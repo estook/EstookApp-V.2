@@ -98,7 +98,7 @@ describe('el redondeo de lo devuelto es el de lo cobrado (la Auditoría 3, 8.1)'
     for (let c = 1; c <= 2000; c++) {
       for (const factor of [1.04, 1.05, 1.1, 1.21]) {
         expect(entreFactor(centimos(-c), factor), `${c} al ${factor}`).toBe(
-          -entreFactor(centimos(c), factor),
+          0 - entreFactor(centimos(c), factor),
         );
       }
     }

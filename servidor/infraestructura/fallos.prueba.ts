@@ -105,7 +105,8 @@ describe('apuntar un fallo', () => {
     );
     const linea = String(registro.mock.calls.at(-1)?.[0]);
     expect(linea).not.toContain('ana@bar.es');
-    expect(JSON.parse(linea)).toMatchObject({ detalle: expect.stringContaining('Key (correo)=') });
+    const apuntado = JSON.parse(linea) as { detalle: string };
+    expect(apuntado.detalle).toContain('Key (correo)=');
   });
 
   it('un avisador que falla no tumba nada', async () => {

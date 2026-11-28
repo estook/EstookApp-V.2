@@ -1,5 +1,5 @@
 import { porcentajeDe } from './cierre.ts';
-import { centimos, conSimbolo } from './dinero.ts';
+import { centimos, conSimbolo, porFraccion } from './dinero.ts';
 import { plural } from './textos.ts';
 
 /**
@@ -394,7 +394,7 @@ export function lasCifrasDelSemaforo(
       ? sabe.ventasSinImpuesto / sabe.ventas
       : null;
   const enVentas = (conIva: number) =>
-    euros(delIva === null ? conIva : Math.round(conIva * delIva));
+    euros(delIva === null ? conIva : porFraccion(centimos(conIva), delIva));
   const deIva = delIva === null ? ' con IVA' : ' sin IVA';
   const ventas = cifra(
     'ventas_semanales',

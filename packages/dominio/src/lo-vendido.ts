@@ -7,6 +7,7 @@ import {
   type LineaDelEscandallo,
   type UnidadDelProducto,
 } from './escandallo.ts';
+import { centimos, porFraccion } from './dinero.ts';
 import { sinElIva } from './lo-que-se-vende.ts';
 import type { UnidadDeUso } from './referencia.ts';
 
@@ -216,7 +217,7 @@ export function sinLoCorregido(
         cantidad: Math.max(0, l.cantidad - propia.devueltas),
         importeCentimos: Math.max(0, l.importeCentimos - propia.devuelto),
         costeMilesimas:
-          l.costeMilesimas === null ? null : Math.round(l.costeMilesimas * (1 - vuelve)),
+          l.costeMilesimas === null ? null : porFraccion(centimos(l.costeMilesimas), 1 - vuelve),
       });
     } else if (
       padre !== undefined &&
@@ -228,10 +229,11 @@ export function sinLoCorregido(
       const dinero = parte(delPadre.devuelto, padre.importeCentimos);
       salida.push({
         ...l,
-        cantidad: Math.round(l.cantidad * (1 - devueltas)),
-        importeCentimos: Math.round(l.importeCentimos * (1 - dinero)),
+        // Las unidades, al entero más cercano (no es dinero); el dinero y el coste, con su motor.
+        cantidad: Math.floor(l.cantidad * (1 - devueltas) + 0.5),
+        importeCentimos: porFraccion(centimos(l.importeCentimos), 1 - dinero),
         costeMilesimas:
-          l.costeMilesimas === null ? null : Math.round(l.costeMilesimas * (1 - vuelve)),
+          l.costeMilesimas === null ? null : porFraccion(centimos(l.costeMilesimas), 1 - vuelve),
       });
     } else salida.push(l);
   }

@@ -14,8 +14,8 @@ export interface AjustesDeLaCaja {
   readonly conCheque: boolean;
   /** R3 · 2 · 1 (0152). Una API de antes no los dice: se toman los de fábrica. */
   readonly contarEscribiendo?: boolean;
-  readonly propinaAlCobrar?: boolean;
-  readonly repartirPropinas?: boolean;
+  /** 0140: las propinas se quedan en el cajón. Sin él (una API de antes), van al bote. */
+  readonly propinasEnElCajon?: boolean;
   readonly retirarDesde?: number;
   readonly avisarDesde?: number;
 }
@@ -47,6 +47,7 @@ export interface LaCajaDelAparato {
 export interface UnMovimiento {
   readonly tipo: 'cambio' | 'sacar' | 'meter' | 'devolucion' | 'propina';
   readonly importe: number;
+  readonly alBote?: boolean;
   readonly motivo: string | null;
   readonly nota: string | null;
   readonly quien: string;
@@ -68,8 +69,9 @@ export interface ComoVaLaCaja {
   readonly deberiaHaber: number;
   readonly cajonSinVenta: number;
   readonly movimientos: readonly UnMovimiento[];
-  /** E5 y E7 (0152). Una API de antes no los dice. */
+  /** E5 y E7 (0152). Una API de antes no los dice. Las propinas, las del cajón; las del bote, aparte (0140). */
   readonly propinas?: number;
+  readonly propinasAlBote?: number;
   readonly recibidaDe?: string | null;
 }
 
@@ -95,23 +97,9 @@ export interface LaCajaCerrada {
   readonly retiras: number;
   readonly diaCerrado: boolean;
   readonly quedanAbiertas: readonly string[];
-  /** Las propinas del día en este cajón y, si toca, entre quiénes repartirlas (E5, 0152). */
+  /** Las propinas del día en este cajón (E5, 0152): las que se quedaron dentro y las del bote (0140). */
   readonly propinas?: number;
-  readonly reparto?: {
-    readonly fichados: readonly UnFichado[];
-    readonly hecho: readonly UnaParte[];
-  } | null;
-}
-
-export interface UnFichado {
-  readonly personaId: string;
-  readonly nombre: string;
-  readonly puesto: string | null;
-}
-
-export interface UnaParte {
-  readonly nombre: string;
-  readonly importe: number;
+  readonly propinasAlBote?: number;
 }
 
 /** Lo que contesta entregar la caja (E7, 0152). */
@@ -133,8 +121,9 @@ export interface Cobrado {
   readonly queda: number;
   readonly liberada: boolean;
   readonly cajonAbierto: boolean;
-  /** La propina que se quedó (E5, 0152). */
+  /** La propina que se quedó (E5, 0152), y si fue al bote (0140). */
   readonly propina?: number;
+  readonly propinaAlBote?: boolean;
 }
 
 /** Lo que contesta dejar el efectivo pendiente en la caja (0145). */

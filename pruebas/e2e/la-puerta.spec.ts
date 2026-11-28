@@ -106,7 +106,7 @@ test('la puerta: vincular la caja con el correo, la tablet con su código, el PI
 
   // ── El engranaje › Aparatos del local › Añadir: la tablet de la sala ──
   await tocarEnElTpv(page, 'Ajustes');
-  for (const grupo of ['Tú', 'El local', 'El dinero']) {
+  for (const grupo of ['Tú', 'El servicio', 'El dinero', 'Los aparatos']) {
     await expect(page.getByRole('region', { name: grupo })).toBeVisible();
   }
   await page.getByRole('button', { name: /^Aparatos del local/ }).click();

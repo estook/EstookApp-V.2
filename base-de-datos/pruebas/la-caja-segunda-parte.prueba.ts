@@ -15,10 +15,11 @@ import { elFallo, entrarFichando, losDatos, montarLaApi, type ApiDePrueba } from
  * **R3 · 2 · 1 · La caja, segunda parte** (decisión 0152, migración 0124), contra la base:
  *
  *   · contar escribiendo el total (E6), solo si el local lo deja
- *   · «Quédate el cambio» (E5): la propina sale del cambio, fuera del ticket, y suma en el cajón
+ *   · «Han dejado propina» (E5; 0140): sale del cambio, fuera del ticket; al bote de fábrica (no
+ *     cuenta en el cajón) o en el cajón si el local lo tiene así (suma)
  *   · «Retirar» (E2): solo a quien lleva la caja, con lo que pasa del fondo en billetes de 50 €
  *   · entregar la caja (E7): quien la recibe teclea su PIN; no cierra el día; nace con lo contado
- *   · repartir las propinas (E5): entre los que han fichado, una vez, y salen en el Z
+ *   · las propinas del día salen en el Z y en Estook, las del cajón y las del bote (0140)
  *   · el aviso del descuadre (E3): al gerente, si pasa de la cifra; uno por caja
  */
 let base: BaseDePrueba;
@@ -163,8 +164,9 @@ afterAll(async () => {
   await base.cerrar();
 });
 
+// Las propinas en el cajón, para que estas cuentas sumen como siempre; las del bote, al final (0140).
 const AJUSTES_DE_SIEMPRE = {
-  propina_al_cobrar: true,
+  propinas_en_el_cajon: true,
   caja_la_abren: 'encargados',
   recuento_al_abrir: false,
   contar_a_ciegas: true,
@@ -202,8 +204,8 @@ describe('contar escribiendo el total (E6)', () => {
     );
     expect(caja.ajustes).toMatchObject({
       contarEscribiendo: false,
-      propinaAlCobrar: true,
-      repartirPropinas: false,
+      // 0140: de fábrica, las propinas van al bote.
+      propinasEnElCajon: false,
       retirarDesde: 80000,
       avisarDesde: 1000,
     });
@@ -241,10 +243,15 @@ describe('contar escribiendo el total (E6)', () => {
   });
 });
 
-describe('«Quédate el cambio» (E5)', () => {
-  it('la propina sale del cambio, no va en el ticket y suma en el cajón', async () => {
+describe('«Han dejado propina» (E5; 0140)', () => {
+  it('en el cajón, la propina sale del cambio, no va en el ticket y suma en el cajón', async () => {
     const { cuenta } = await unaMesaPedida(0);
-    const cobrado = losDatos<{ cambio: number; propina: number; documentoId: string }>(
+    const cobrado = losDatos<{
+      cambio: number;
+      propina: number;
+      propinaAlBote: boolean;
+      documentoId: string;
+    }>(
       await api.ejecutar(await enLaCaja(SARA), 'cobrar', {
         cobro_id: crypto.randomUUID(),
         cuenta_id: cuenta,
@@ -256,6 +263,7 @@ describe('«Quédate el cambio» (E5)', () => {
     );
     expect(cobrado.cambio).toBe(0);
     expect(cobrado.propina).toBe(500);
+    expect(cobrado.propinaAlBote).toBe(false);
     const [ticket] = await comoDuena<{ total: number }>(
       `select total from facturacion.documento where id = $1`,
       [cobrado.documentoId],
@@ -272,7 +280,7 @@ describe('«Quédate el cambio» (E5)', () => {
     expect(x.movimientos).toHaveLength(0);
   });
 
-  it('no puede ser más que el cambio, ni sin el ajuste', async () => {
+  it('no puede ser más que el cambio', async () => {
     const { cuenta } = await unaMesaPedida(1);
     const mas = await api.ejecutar(await enLaCaja(SARA), 'cobrar', {
       cobro_id: crypto.randomUUID(),
@@ -283,18 +291,12 @@ describe('«Quédate el cambio» (E5)', () => {
       propina: 600,
     });
     expect(elFallo(mas)).toBe('faltan_datos');
-
-    await losAjustes({ contar_escribiendo: true, propina_al_cobrar: false });
-    const apagado = await api.ejecutar(await enLaCaja(SARA), 'cobrar', {
-      cobro_id: crypto.randomUUID(),
-      cuenta_id: cuenta,
-      que: 'toda',
-      importe: 4000,
-      pagos: [{ forma: 'efectivo', importe: 4000, entregado: 4500 }],
-      propina: 500,
+    // Un TPV con la página de antes aún manda los ajustes de la 0124: se aceptan y no hacen nada.
+    await losAjustes({
+      contar_escribiendo: true,
+      propina_al_cobrar: false,
+      repartir_propinas: true,
     });
-    expect(elFallo(apagado)).toBe('faltan_datos');
-    await losAjustes({ contar_escribiendo: true });
     losDatos(
       await api.ejecutar(await enLaCaja(SARA), 'cobrar', {
         cobro_id: crypto.randomUUID(),
@@ -418,8 +420,8 @@ describe('entregar la caja (E7)', () => {
     expect(x).toMatchObject({ recibidaDe: 'Sara', fondo: 18300 });
   });
 
-  it('cerrar con más de 10 € de diferencia avisa al gerente; y las propinas se reparten una vez', async () => {
-    await losAjustes({ contar_escribiendo: true, repartir_propinas: true });
+  it('cerrar con más de 10 € de diferencia avisa al gerente; y las propinas del bote no cuentan', async () => {
+    await losAjustes({ contar_escribiendo: true });
     await fichar(SARA);
     await fichar(MARCOS);
     // Una propina más en la caja de Rosa: 3 €. Las del día, 8 €.
@@ -434,30 +436,54 @@ describe('entregar la caja (E7)', () => {
         propina: 300,
       }),
     );
-    // Debería haber 183 + 40 + 3 = 226 €. Sara cierra contando 210 €: faltan 16 €.
+    // **Al bote** (0140): el local lo cambia, y la propina de 2 € de la mesa 4 ya no entra en el cajón.
+    await losAjustes({ contar_escribiendo: true, propinas_en_el_cajon: false });
+    const alBote = await unaMesaPedida(3);
+    const alBoteCobrado = losDatos<{ cambio: number; propina: number; propinaAlBote: boolean }>(
+      await api.ejecutar(await enLaCaja(SARA), 'cobrar', {
+        cobro_id: crypto.randomUUID(),
+        cuenta_id: alBote.cuenta,
+        que: 'toda',
+        importe: 4000,
+        pagos: [{ forma: 'efectivo', importe: 4000, entregado: 5000 }],
+        propina: 200,
+      }),
+    );
+    // Dan 50 € por 40: el cambio son 10 €, dejan 2 y se les dan 8.
+    expect(alBoteCobrado).toMatchObject({ cambio: 800, propina: 200, propinaAlBote: true });
+    const x = losDatos<{ propinas: number; propinasAlBote: number; deberiaHaber: number }>(
+      await api.consultar(await enLaCaja(ROSA), 'como_va_la_caja', {}),
+    );
+    // 183 + 40 + 3 (en el cajón) + 40 = 266 €; los 2 € del bote, aparte.
+    expect(x).toMatchObject({ propinas: 300, propinasAlBote: 200, deberiaHaber: 26600 });
+
+    // Sara cierra contando 250 €: faltan 16 €.
     const cerrada = losDatos<{
       deberiaHaber: number;
       diferencia: number;
       propinas: number;
+      propinasAlBote: number;
       diaCerrado: boolean;
-      reparto: { fichados: { personaId: string; nombre: string; puesto: string | null }[] } | null;
     }>(
       await api.ejecutar(await enLaCaja(SARA), 'cerrar_caja', {
         turno_id: nueva,
-        contado_total: 21000,
+        contado_total: 25000,
         datafono: null,
         para_manana: 15000,
         pin_del_encargado: base.pinDe(ROSA, 'bar-centro'),
       }),
     );
-    expect(cerrada.deberiaHaber).toBe(22600);
+    expect(cerrada.deberiaHaber).toBe(26600);
     expect(cerrada.diferencia).toBe(-1600);
     expect(cerrada.diaCerrado).toBe(true);
+    // Las del día en ese cajón: 5 € de la caja de Rosa y 3 € de esta, en el cajón; 2 €, al bote.
     expect(cerrada.propinas).toBe(800);
-    const nombres = (cerrada.reparto?.fichados ?? []).map((f) => f.nombre);
-    expect(nombres).toContain('Sara');
-    expect(nombres).toContain('Marcos');
-    expect(cerrada.reparto?.fichados.find((f) => f.nombre === 'Marcos')?.puesto).toBe('Cocina');
+    expect(cerrada.propinasAlBote).toBe(200);
+    const [congelada] = await comoDuena<{ propinas: number; propinas_al_bote: number }>(
+      `select propinas, propinas_al_bote from estook.turno_de_caja where id = $1`,
+      [nueva],
+    );
+    expect(congelada).toEqual({ propinas: 300, propinas_al_bote: 200 });
 
     const avisos = await comoDuena<{ titulo: string }>(
       `select titulo from estook.aviso where tipo = 'caja.descuadre'`,
@@ -465,36 +491,20 @@ describe('entregar la caja (E7)', () => {
     expect(avisos.length).toBeGreaterThan(0);
     expect(avisos[0]?.titulo).toBe('Caja 1 · faltan 16,00 €');
 
-    // El día se cierra con las dos manos: 80 € antes de la entrega y 40 € después.
+    // El día se cierra con las dos manos: 80 € antes de la entrega y 80 € después.
     const [dia] = await comoDuena<{ efectivo: number }>(
       `select efectivo_centimos as efectivo from estook.cierre_de_caja where local_id = $1`,
       [barCentro],
     );
-    expect(dia?.efectivo).toBe(12000);
+    expect(dia?.efectivo).toBe(16000);
 
-    const entre = (cerrada.reparto?.fichados ?? []).map((f) => f.personaId);
-    const reparto = losDatos<{ reparto: { nombre: string; importe: number }[] }>(
-      await api.ejecutar(await enLaCaja(SARA), 'repartir_las_propinas', {
-        turno_id: nueva,
-        personas: entre,
-      }),
+    // El reparto se fue (0140): el comando ya no existe.
+    expect(elFallo(await api.ejecutar(await enLaCaja(SARA), 'repartir_las_propinas', {}))).toBe(
+      'no_existe',
     );
-    expect(reparto.reparto.reduce((s, r) => s + r.importe, 0)).toBe(800);
-    // Otra vez: el mismo reparto, sin repartir dos veces.
-    const otraVez = losDatos<{ reparto: unknown[] }>(
-      await api.ejecutar(await enLaCaja(SARA), 'repartir_las_propinas', {
-        turno_id: nueva,
-        personas: entre.slice(0, 1),
-      }),
-    );
-    expect(otraVez.reparto).toHaveLength(entre.length);
-    // Lo repartido no se toca, ni siendo la dueña de la base.
-    await expect(
-      comoDuena(`update estook.reparto_de_propinas set importe = 0 where turno_id = $1`, [nueva]),
-    ).rejects.toThrow();
-  });
+  }, 30_000);
 
-  it('en Estook, el día enseña las dos manos, las propinas y el reparto', async () => {
+  it('en Estook, el día enseña las dos manos y las propinas, las del cajón y las del bote', async () => {
     const hoy = (
       await comoDuena<{ fecha: string }>(
         `select fecha_operativa::text as fecha from estook.turno_de_caja where id = $1`,
@@ -503,14 +513,16 @@ describe('entregar la caja (E7)', () => {
     )[0]?.fecha;
     const dia = losDatos<{
       propinas: number;
-      cajas: { entregadaA: string | null; recibidaDe: string | null; reparto: unknown[] }[];
+      propinasAlBote: number;
+      cajas: { entregadaA: string | null; recibidaDe: string | null; propinasAlBote: number }[];
     }>(await api.consultar(rosaEnEstook, 'un_dia_de_caja', { fecha: hoy ?? '' }));
     expect(dia.propinas).toBe(800);
+    expect(dia.propinasAlBote).toBe(200);
     expect(dia.cajas.map((c) => [c.entregadaA, c.recibidaDe])).toEqual([
       ['Rosa', null],
       [null, 'Sara'],
     ]);
-    expect(dia.cajas[1]?.reparto.length).toBeGreaterThan(0);
+    expect(dia.cajas[1]?.propinasAlBote).toBe(200);
     const lista = losDatos<{ dias: { cajas: number }[] }>(
       await api.consultar(rosaEnEstook, 'cierres_de_caja', {}),
     );

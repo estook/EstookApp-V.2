@@ -135,6 +135,8 @@ export async function loDeLaUltimaVez(contexto: Contexto, cajonId: string): Prom
 export interface UnMovimientoDeLaCaja {
   readonly tipo: 'cambio' | 'sacar' | 'meter' | 'devolucion' | 'propina';
   readonly importe: number;
+  /** Solo en las propinas (0140): fue al bote y no está en el cajón. */
+  readonly alBote: boolean;
   readonly motivo: string | null;
   readonly nota: string | null;
   readonly quien: string;
@@ -151,8 +153,10 @@ export interface LoQueLlevaLaCaja {
   readonly metido: number;
   readonly sacado: number;
   readonly devuelto: number;
-  /** Las propinas en efectivo que se han quedado en el cajón (E5, 0152). */
+  /** Las propinas en efectivo que se han quedado en el cajón (E5, 0152): suman en lo que debería haber. */
   readonly propinas: number;
+  /** Las que fueron al bote (0140): no están en el cajón y no suman; solo se enseñan. */
+  readonly propinasAlBote: number;
   readonly cajonSinVenta: number;
   /** Lo que ha movido el cajón, **sin las propinas**: esas van en una línea, no una por cobro. */
   readonly movimientos: readonly UnMovimientoDeLaCaja[];
@@ -181,6 +185,7 @@ export async function loQueLlevaLaCaja(
         {
           tipo: UnMovimientoDeLaCaja['tipo'];
           importe: number;
+          al_bote: boolean;
           motivo: string | null;
           nota: string | null;
           quien: string;
@@ -188,7 +193,7 @@ export async function loQueLlevaLaCaja(
           en: string;
         }[]
       >`
-        select m.tipo, m.importe, m.motivo, m.nota, p.nombre as quien, a.nombre as aprobado,
+        select m.tipo, m.importe, m.al_bote, m.motivo, m.nota, p.nombre as quien, a.nombre as aprobado,
                to_char(m.en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as en
           from estook.movimiento_de_caja m
           join estook.persona p on p.id = m.hecho_por
@@ -200,7 +205,8 @@ export async function loQueLlevaLaCaja(
   );
   const deLaForma = (f: FormaDePago) => pagos.find((p) => p.forma === f)?.importe ?? 0;
   const deTipo = (t: UnMovimientoDeLaCaja['tipo']) =>
-    movimientos.filter((m) => m.tipo === t).reduce((s, m) => s + m.importe, 0);
+    movimientos.filter((m) => m.tipo === t && !m.al_bote).reduce((s, m) => s + m.importe, 0);
+  const alBote = movimientos.filter((m) => m.al_bote).reduce((s, m) => s + m.importe, 0);
   return {
     efectivo: deLaForma('efectivo'),
     tarjeta: deLaForma('tarjeta'),
@@ -211,11 +217,13 @@ export async function loQueLlevaLaCaja(
     sacado: deTipo('sacar'),
     devuelto: deTipo('devolucion'),
     propinas: deTipo('propina'),
+    propinasAlBote: alBote,
     cajonSinVenta: movimientos.filter((m) => m.tipo === 'cambio').length,
     movimientos: movimientos
       .filter((m) => m.tipo !== 'propina')
-      .map((m) => ({
+      .map(({ al_bote, ...m }) => ({
         ...m,
+        alBote: al_bote,
         quien: m.quien.trim().split(/\s+/)[0] ?? m.quien,
         aprobado: m.aprobado === null ? null : (m.aprobado.trim().split(/\s+/)[0] ?? m.aprobado),
       })),
@@ -245,10 +253,8 @@ export interface LosAjustesDeLaCaja {
   readonly conCheque: boolean;
   /** E6: además de billete a billete, escribir el total. */
   readonly contarEscribiendo: boolean;
-  /** E5: «Quédate el cambio» al cobrar en efectivo. */
-  readonly propinaAlCobrar: boolean;
-  /** E5: repartir las propinas al cerrar. */
-  readonly repartirPropinas: boolean;
+  /** 0140: las propinas se quedan en el cajón y la caja las cuenta. Apagado: van a un bote aparte. */
+  readonly propinasEnElCajon: boolean;
   /** E2: desde cuánto en el cajón sale «Retirar». */
   readonly retirarDesde: number;
   /** E3: desde cuánto de diferencia se avisa al gerente. */
@@ -263,8 +269,7 @@ export const AJUSTES_DE_FABRICA: LosAjustesDeLaCaja = {
   conBizum: false,
   conCheque: false,
   contarEscribiendo: false,
-  propinaAlCobrar: true,
-  repartirPropinas: false,
+  propinasEnElCajon: false,
   retirarDesde: RETIRAR_DESDE_DE_FABRICA,
   avisarDesde: AVISAR_DESDE_DE_FABRICA,
 };
@@ -285,14 +290,13 @@ export async function losAjustesDeLaCaja(
         con_bizum: boolean;
         con_cheque: boolean;
         contar_escribiendo: boolean;
-        propina_al_cobrar: boolean;
-        repartir_propinas: boolean;
+        propinas_en_el_cajon: boolean;
         retirar_desde: number;
         avisar_desde: number;
       }[]
     >`
       select caja_la_abren, recuento_al_abrir, contar_a_ciegas, fondo_de_siempre, con_bizum, con_cheque,
-             contar_escribiendo, propina_al_cobrar, repartir_propinas, retirar_desde, avisar_desde
+             contar_escribiendo, propinas_en_el_cajon, retirar_desde, avisar_desde
         from estook.ajustes_del_tpv where local_id = ${localId}::uuid
     `,
   );
@@ -306,8 +310,7 @@ export async function losAjustesDeLaCaja(
     conBizum: f.con_bizum,
     conCheque: f.con_cheque,
     contarEscribiendo: f.contar_escribiendo,
-    propinaAlCobrar: f.propina_al_cobrar,
-    repartirPropinas: f.repartir_propinas,
+    propinasEnElCajon: f.propinas_en_el_cajon,
     retirarDesde: f.retirar_desde,
     avisarDesde: f.avisar_desde,
   };
@@ -512,7 +515,7 @@ export async function loCobradoDeLaCuenta(
 /**
  * **Las cajas de una cadena de entregas** (E7, 0152): esta y las que se le entregaron antes, hacia
  * atrás, por `recibida_de`. Marcos abre, entrega a Ana y Ana cierra: la cadena de la de Ana son las dos.
- * Es lo que reparte las propinas del día de ese cajón.
+ * Es lo que suma las propinas del día de ese cajón.
  */
 export async function laCadenaDeLaCaja(
   contexto: Contexto,
@@ -534,75 +537,25 @@ export async function laCadenaDeLaCaja(
   return filas.map((f) => f.id);
 }
 
-/** Las propinas en efectivo de unas cajas: las de la cadena, al cerrar. */
+/**
+ * Las propinas en efectivo de unas cajas, las de la cadena, al cerrar: las que se quedaron en el cajón y
+ * las que fueron al bote (0140).
+ */
 export async function lasPropinasDe(
   contexto: Contexto,
   turnos: readonly string[],
-): Promise<number> {
-  if (turnos.length === 0) return 0;
+): Promise<{ readonly propinas: number; readonly propinasAlBote: number }> {
+  if (turnos.length === 0) return { propinas: 0, propinasAlBote: 0 };
   const filas = await enNombreDelSistema(
     contexto,
-    () => contexto.sql<{ propinas: number }[]>`
-      select coalesce(sum(importe), 0)::integer as propinas from estook.movimiento_de_caja
+    () => contexto.sql<{ propinas: number; al_bote: number }[]>`
+      select coalesce(sum(importe) filter (where not al_bote), 0)::integer as propinas,
+             coalesce(sum(importe) filter (where al_bote), 0)::integer as al_bote
+        from estook.movimiento_de_caja
        where tipo = 'propina' and turno_id = any(${turnos as string[]}::uuid[])
     `,
   );
-  return filas[0]?.propinas ?? 0;
-}
-
-export interface UnFichadoDelDia {
-  readonly personaId: string;
-  readonly nombre: string;
-  /** «Sala», «Cocina» o «Gerente»: para que quien reparte sepa quién es quién. */
-  readonly puesto: string | null;
-}
-
-const PUESTO_DEL_ROL: Readonly<Record<string, string>> = {
-  camarero: 'Sala',
-  jefe_de_sala: 'Sala',
-  cocinero: 'Cocina',
-  jefe_de_cocina: 'Cocina',
-  gerente: 'Gerente',
-};
-
-/**
- * **Los que han fichado ese día en el local** (E5, 0152): entre ellos se reparten las propinas, sala y
- * cocina (Richi, 23-nov, con la maqueta corregida). Quien reparte quita a quien no entre, con un toque.
- */
-export async function losFichadosDelDia(
-  contexto: Contexto,
-  localId: string,
-  fecha: string,
-): Promise<readonly UnFichadoDelDia[]> {
-  const filas = await enNombreDelSistema(
-    contexto,
-    () => contexto.sql<{ persona_id: string; nombre: string; rol: string | null }[]>`
-      select persona_id::text as persona_id, nombre, rol
-        from estook.fichados_del_dia(${localId}::uuid, ${fecha}::date)
-    `,
-  );
-  return filas.map((f) => ({
-    personaId: f.persona_id,
-    nombre: nombreCorto(f.nombre),
-    puesto: f.rol === null ? null : (PUESTO_DEL_ROL[f.rol] ?? null),
-  }));
-}
-
-/** Cómo se repartieron las propinas de una caja, o vacío si no se repartieron. */
-export async function elRepartoDe(
-  contexto: Contexto,
-  turnoId: string,
-): Promise<readonly { readonly nombre: string; readonly importe: number }[]> {
-  const filas = await enNombreDelSistema(
-    contexto,
-    () => contexto.sql<{ nombre: string; importe: number }[]>`
-      select p.nombre, r.importe
-        from estook.reparto_de_propinas r join estook.persona p on p.id = r.persona_id
-       where r.turno_id = ${turnoId}::uuid
-       order by r.importe desc, p.nombre
-    `,
-  );
-  return filas.map((f) => ({ nombre: nombreCorto(f.nombre), importe: f.importe }));
+  return { propinas: filas[0]?.propinas ?? 0, propinasAlBote: filas[0]?.al_bote ?? 0 };
 }
 
 /**

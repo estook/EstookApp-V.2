@@ -437,6 +437,12 @@ Cada parte en su rama y su pull request, con su prueba vista fallar sin el arreg
 - **RRHH lleva la ficha de todos menos la del propietario** (rama `rrhh-lleva-la-ficha`, migración **0139**, #217):
   lo pidió Richi el 27-nov.
 - **La copia de seguridad** (rama `la-copia-que-se-restaura`): M6. Encendida, y ya lleva la facturación.
+- **Las propinas y Ajustes del TPV** (rama `ajustes-del-tpv-y-las-propinas`, migración **0140**,
+  [0154](../decisiones/0154-las-propinas-al-bote-y-los-ajustes-del-tpv.md)): lo que pidió Richi. «Han dejado
+  propina» con todo el cambio o una cantidad; de fábrica al bote, y la caja no la cuenta; un interruptor para
+  dejarlas en el cajón; fuera el reparto (y una de las cuatro funciones de repartir, 9). Ajustes del TPV en El
+  servicio, El dinero y Los aparatos, con la declaración al pie; la barra de arriba ya no se sale en una tablet de
+  pie. Y la prueba de la web de reservas que fallaba por azar (10.2): miraba «600» en un enlace aleatorio.
 - **Lo que he decidido yo, para que lo sepas:** entre iguales tampoco se ve lo privado (dos gerentes no se ven el
   DNI ni la nómina); y las dos funciones nuevas leen con privilegio, por la misma razón que las de antes, y están
   en la lista cerrada que vigila su prueba.

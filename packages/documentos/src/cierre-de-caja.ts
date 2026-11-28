@@ -36,6 +36,8 @@ export interface DatosDelZ {
   readonly paraManana: string | null;
   readonly tickets: number;
   readonly cajonSinVenta: number;
+  /** Las propinas que fueron al bote (0140): «18,50 €». No están en el cajón; nulo sin ellas. */
+  readonly propinasAlBote?: string | null;
 }
 
 export function documentoDelZ(datos: DatosDelZ): string {
@@ -76,6 +78,9 @@ export function documentoDelZ(datos: DatosDelZ): string {
         ['Abrió', datos.abrio],
         ['Cerró', datos.cerro ?? 'Sigue abierta'],
         ['Cajón abierto sin venta', `${String(datos.cajonSinVenta)} veces`],
+        ...(datos.propinasAlBote === undefined || datos.propinasAlBote === null
+          ? []
+          : [['Propinas al bote (no cuentan en el cajón)', datos.propinasAlBote]]),
         ...(datos.motivo === null ? [] : [['Motivo de la diferencia', datos.motivo]]),
       ],
     ),

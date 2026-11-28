@@ -54,8 +54,8 @@ export function CobrarElPendiente({
   const [quien, setQuien] = useState<string>(yo.nombre);
   const [entregado, setEntregado] = useState<number | 'justo' | 'otro'>('justo');
   const [otro, setOtro] = useState('');
-  /** «Quédate el cambio» (E5, 0152), también aquí: el cliente puede dejarlo en la caja. */
-  const [propina, setPropina] = useState(false);
+  /** «Han dejado propina» (E5, 0152; 0140), también aquí: cuánto del cambio, en céntimos. */
+  const [propina, setPropina] = useState(0);
   const [cobroId] = useState(idNuevo);
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
@@ -83,7 +83,7 @@ export function CobrarElPendiente({
       pendiente_id: pendiente.id,
       entregado: daAhora,
       ...(pin === null || pin === '' ? {} : { pin }),
-      ...(propina && cambio > 0 ? { propina: cambio } : {}),
+      ...(propina > 0 && cambio > 0 ? { propina: Math.min(propina, cambio) } : {}),
     });
     setOcupado(false);
     if (respuesta.ok) {
@@ -184,8 +184,9 @@ export function CobrarElPendiente({
             </div>
           )}
           {(hecho.propina ?? 0) > 0 && (
-            <p className="rounded-grande bg-bien-suave p-e3 font-bold text-bien">
-              {eurosConSimbolo(hecho.propina ?? 0)} quedan apuntados como propina.
+            <p className="rounded-grande bg-atencion-suave p-e3 font-bold text-atencion">
+              {eurosConSimbolo(hecho.propina ?? 0)} de propina,{' '}
+              {hecho.propinaAlBote === false ? 'en el cajón' : 'al bote'}.
             </p>
           )}
           <p className="text-texto-suave">
@@ -242,7 +243,7 @@ export function CobrarElPendiente({
               aria-pressed={entregado === b}
               onClick={() => {
                 setEntregado(b);
-                setPropina(false);
+                setPropina(0);
               }}
               className={`min-h-toque-cocina rounded-grande border-2 font-bold tabular-nums ${
                 entregado === b ? 'border-naranja bg-naranja-suave' : 'border-borde'
@@ -270,7 +271,7 @@ export function CobrarElPendiente({
           <ElCambio
             cambio={cambio}
             propina={propina}
-            sePuede={caja.data?.ajustes.propinaAlCobrar !== false}
+            alCajon={caja.data?.ajustes.propinasEnElCajon === true}
             alCambiar={setPropina}
           />
         ) : cambio === 0 ? (

@@ -675,10 +675,10 @@ export interface LaCajaEnElPapel {
   readonly copia: boolean;
   /** Las propinas en efectivo del cajón (E5, 0152): una línea, no una por cobro. */
   readonly propinas?: number;
+  /** Las que fueron al bote (0140): una línea aparte, que no suma en el cajón. */
+  readonly propinasAlBote?: number;
   /** El cambio de turno (E7, 0152): «Entregada a Ana» o «Recibida de Marcos». */
   readonly entrega?: string | null;
-  /** Cómo se repartieron las propinas al cerrar (E5, 0152). */
-  readonly reparto?: readonly { readonly nombre: string; readonly importe: number }[];
 }
 
 /**
@@ -711,7 +711,7 @@ export function laCajaEnPapel(c: LaCajaEnElPapel): PapelCompuesto {
   piezas.push(linea('Fondo', c.fondo));
   piezas.push(linea('Cobrado en efectivo', c.efectivo));
   if (c.propinas !== undefined && c.propinas > 0) {
-    piezas.push(linea('Propinas en efectivo', c.propinas));
+    piezas.push(linea('Propinas en el cajón', c.propinas));
   }
   for (const m of c.movimientos) piezas.push(linea(m.que, m.importe));
   piezas.push(linea('Debería haber', c.deberiaHaber, true));
@@ -740,10 +740,10 @@ export function laCajaEnPapel(c: LaCajaEnElPapel): PapelCompuesto {
     piezas.push(linea('Se queda para mañana', c.paraManana));
     piezas.push(linea('Se retira', c.contado - c.paraManana, true));
   }
-  if (c.reparto !== undefined && c.reparto.length > 0) {
+  if (c.propinasAlBote !== undefined && c.propinasAlBote > 0) {
     piezas.push(RAYA);
-    piezas.push(texto('Propinas repartidas', { negrita: true }));
-    for (const r of c.reparto) piezas.push(linea(r.nombre, r.importe));
+    piezas.push(linea('Propinas al bote', c.propinasAlBote));
+    piezas.push(texto('No cuentan en el cajón'));
   }
   piezas.push(CORTAR);
   return papel(piezas);

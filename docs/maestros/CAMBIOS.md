@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 28 de noviembre** ([0154](../decisiones/0154-las-propinas-al-bote-y-los-ajustes-del-tpv.md), decidido por Richi con su maqueta), sin cambiar de versión: el **Anexo** (5.1 y 11.6) dice que la propina en efectivo se apunta con «Han dejado propina» (todo el cambio o una cantidad), que de fábrica va al bote y la caja no la cuenta, que un interruptor la deja en el cajón, y que ya no se reparte.
+
 **El 27 de noviembre, por la tarde** (decidido por Richi), sin cambiar de versión: **Roles** dice que RRHH lleva la ficha del trabajador de todos menos la del propietario (migración 0139).
 
 **El 27 de noviembre** ([la Auditoría 3](../auditorias/auditoria-2026-11-27-la-auditoria-3.md), sus graves), sin cambiar de versión: **Roles** dice que «su gente», en la ficha del trabajador, es quien manda menos (nunca hacia arriba ni entre iguales), y en 1.9 que lo de toda la organización —el nombre, el doble factor de todos, el correo de recuperación y dar puestos de toda ella o de un área— es solo de quien tiene un puesto de toda la organización. Lo decide la base (migración 0137).

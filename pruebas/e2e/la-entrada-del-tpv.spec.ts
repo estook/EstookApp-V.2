@@ -100,7 +100,7 @@ test('la entrada: la sala primero, el engranaje y mantener pulsado', async ({
 
   // ── El engranaje: los grupos, y cada uno dice cómo está ──
   await tocarEnElTpv(page, 'Ajustes');
-  await expect(page.getByRole('region', { name: 'El local' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'El servicio' })).toBeVisible();
   await expect(
     page.getByRole('button', { name: /^La sala y las mesas.*1 zona · 2 mesas/ }),
   ).toBeVisible({

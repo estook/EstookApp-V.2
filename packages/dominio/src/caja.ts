@@ -58,14 +58,15 @@ export interface LoQueMueveElCajon {
   readonly sacado: number;
   /** Lo devuelto en efectivo desde la caja. */
   readonly devuelto: number;
-  /** Las propinas en efectivo que se quedaron en el cajón (E5, 0152). Sin ellas, ninguna. */
+  /** Las propinas en efectivo que se quedaron en el cajón (E5, 0152). Sin ellas, ninguna. Las que fueron al bote (0140) no van aquí. */
   readonly propinas?: number;
 }
 
 /**
  * **Lo que debería haber en el cajón** (0144): el fondo + lo cobrado en efectivo + lo metido + las
- * propinas − lo sacado − lo devuelto. Las propinas cuentan porque están dentro (0152): sin ellas, cada
- * «Quédate el cambio» sería un sobrante. Los cheques y Bizum van aparte: no son efectivo.
+ * propinas del cajón − lo sacado − lo devuelto. Las propinas del cajón cuentan porque están dentro
+ * (0152): sin ellas, cada propina sería un sobrante. Las del bote (0140) no: no están en el cajón. Los
+ * cheques y Bizum van aparte: no son efectivo.
  */
 export function loQueDeberiaHaber(c: LoQueMueveElCajon): number {
   return c.fondo + c.efectivo + c.metido + (c.propinas ?? 0) - c.sacado - c.devuelto;
@@ -95,17 +96,6 @@ export function loQueSeProponeRetirar(a: {
 /** Si una diferencia pide avisar al gerente: **más** de la cifra, a favor o en contra. */
 export function avisaDelDescuadre(diferencia: number, desde: number): boolean {
   return Math.abs(diferencia) > desde;
-}
-
-/**
- * **Las propinas a partes iguales** (E5, 0152): el total entre cuántos, y los céntimos que sobran, uno
- * a cada uno de los primeros. 18,50 € entre tres: 6,17 €, 6,17 € y 6,16 €. Siempre suma el total.
- */
-export function repartirAPartesIguales(total: number, cuantos: number): number[] {
-  if (cuantos <= 0) return [];
-  const base = Math.floor(total / cuantos);
-  const sobran = total - base * cuantos;
-  return Array.from({ length: cuantos }, (_, i) => base + (i < sobran ? 1 : 0));
 }
 
 /** Desde cuánto una diferencia sale en rojo, y no en ámbar: la misma cifra que el aviso (E3). */

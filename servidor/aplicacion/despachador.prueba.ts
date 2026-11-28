@@ -1167,9 +1167,8 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'quitar_el_cobro_pendiente',
         'quien_cobra_con_este_pin',
         'elegir_donde_imprime',
-        // R3 · 2 · 1 (0152): entregar la caja y repartir las propinas, en la caja.
+        // R3 · 2 · 1 (0152): entregar la caja, en la caja.
         'entregar_la_caja',
-        'repartir_las_propinas',
         // La Ampliación 5 · 1 (0153): las reservas, sobre el mismo plano que cobra.
         'horas_para_reservar',
         'poner_reserva',

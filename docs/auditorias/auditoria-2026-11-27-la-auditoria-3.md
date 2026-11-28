@@ -447,6 +447,20 @@ Cada parte en su rama y su pull request, con su prueba vista fallar sin el arreg
 - **Lo que la 0140 dejó sin usar, borrado** (rama `auditoria-3-al-dia-y-fuera-el-reparto`, migración **0141**):
   la tabla del reparto, la función de quién ha fichado y los dos ajustes viejos, ahora que la API desplegada ya no
   los lee (lección 276). La prueba de la caja mira que no queden.
+- **Parte 2 · La prueba que ataca** (rama `auditoria-3-el-barrido`, sin migración): M2 y 10.1. El barrido vive en
+  `el-barrido.ts` y la víctima tiene **un servicio de verdad** (`un-servicio-de-verdad.ts`: caja y comandero
+  vinculados, una mesa cobrada con su ticket y una devolución, otra en cocina, una reserva con su cliente alérgico,
+  la lista de espera, una foto y una nómina en el almacén de ficheros). Cuatro pruebas, **las cuatro con 0
+  hallazgos**: desde otra empresa con la sesión de una persona (279 operaciones pasan); **con un aparato** de otra
+  empresa, su PIN y su caja abierta, cada operación del TPV y las que no piden sesión (76 contestan «no existe»);
+  **entre dos locales de Grupo Costa**, Vera contra Bar Puerto con su sesión y con su caja; y **cada rol** con su
+  `expect`, que además de las cifras mira los DNI, las nóminas y los clientes contra lo que la base deja leer a
+  cada uno. Cada una, **vista fallar** con una fuga puesta a propósito. Lo que se ha visto de paso: la ficha
+  privada está guardada dos veces (el servidor mira la regla y la base no tiene puerta para el sistema), así que
+  abrir una sola de las dos no filtra nada.
+  **Lo que he decidido yo:** en las cifras, la carta (`mi_carta`, `un_plato`, el equilibrio) lleva el precio de
+  venta, que la sala ve, y no cuenta como precio de compra; y cada uno ve su propio sueldo y sus nóminas. La visita
+  de demostración no se lanza en el barrido sin sesión: entra en el restaurante de ejemplo, que es la víctima.
 - **Lo que he decidido yo, para que lo sepas:** entre iguales tampoco se ve lo privado (dos gerentes no se ven el
   DNI ni la nómina); y las dos funciones nuevas leen con privilegio, por la misma razón que las de antes, y están
   en la lista cerrada que vigila su prueba.

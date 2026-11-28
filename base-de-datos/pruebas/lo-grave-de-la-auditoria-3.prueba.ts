@@ -226,3 +226,28 @@ describe('7.2 · las respuestas no mienten', () => {
     );
   });
 });
+
+describe('una sola regla de quién manda más que quién (0143)', () => {
+  it('el rango sale de la base, y un puesto que ya acabó no cuenta, tampoco para el sueldo', async () => {
+    const veraId = await idDe(VERA);
+    // Vera fue dirección hasta ayer: ese puesto ya no le da nada.
+    await q(
+      `insert into estook.membresia (persona_id, organizacion_id, alcance, rol, desde, hasta)
+       values ($1, $2, 'organizacion', 'direccion', '2025-01-01', current_date - 1)`,
+      [veraId, org],
+    );
+    const [rango] = await q<{ a: number }>(`select estook.su_amplitud($1, $2) as a`, [veraId, org]);
+    expect(rango?.a).toBe(70);
+    // Y el sueldo del area manager, que manda más que ella, no se lo pone (antes contaba el caducado).
+    const vera = await api.entrar(VERA);
+    const intento = await api.ejecutar(vera, 'poner_retribucion', {
+      persona_id: await idDe(IGNACIO),
+      forma: 'mensual',
+      importe_centimos: 200_000,
+      horas_semanales: 40,
+    });
+    expect(elFallo(intento)).toBe('sin_permiso');
+    expect(JSON.stringify(intento)).toContain('no manda más que tú');
+    await q(`delete from estook.membresia where persona_id = $1 and rol = 'direccion'`, [veraId]);
+  });
+});

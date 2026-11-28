@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { laOrganizacionDeLaSesion, elLocalDeLaSesion } from '../alta.ts';
 import { MOTIVOS_DE_JUSTIFICACION, laJustificacionPideNota } from '@estook/dominio';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
+import { suAmplitud } from '../jerarquia.ts';
 
 /**
  * La ficha de cada persona (M6½, anticipando M15).
@@ -87,22 +88,10 @@ export const ponerRetribucion = comando<
     // `rol.amplitud` es el número que M1 usa para ordenar los doce roles. Se
     // compara el más amplio de quien mira con el más amplio de la otra persona
     // **dentro de la misma organización**, que es el ámbito donde una jerarquía
-    // significa algo.
-    const jerarquia = await contexto.sql<{ mio: number | null; suyo: number | null }[]>`
-      select
-        (select max(r.amplitud)
-           from estook.membresia m join estook.rol r on r.codigo = m.rol
-          where m.persona_id = ${contexto.personaId}
-            and m.organizacion_id = ${organizacionId}
-            and m.revocada_en is null) as mio,
-        (select max(r.amplitud)
-           from estook.membresia m join estook.rol r on r.codigo = m.rol
-          where m.persona_id = ${entrada.persona_id}
-            and m.organizacion_id = ${organizacionId}
-            and m.revocada_en is null) as suyo
-    `;
-    const mio = jerarquia[0]?.mio ?? 0;
-    const suyo = jerarquia[0]?.suyo ?? 0;
+    // significa algo. **Con la única regla** (`su_amplitud`, 0143): solo los puestos
+    // vivos; antes contaba también los caducados.
+    const mio = await suAmplitud(contexto.sql, organizacionId, contexto.personaId);
+    const suyo = await suAmplitud(contexto.sql, organizacionId, entrada.persona_id);
     if (suyo >= mio) {
       throw new FalloDeAplicacion('sin_permiso', {
         porque:

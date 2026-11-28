@@ -502,6 +502,17 @@ describe('entregar la caja (E7)', () => {
     expect(elFallo(await api.ejecutar(await enLaCaja(SARA), 'repartir_las_propinas', {}))).toBe(
       'no_existe',
     );
+    // Y lo que la 0140 dejó sin usar ya no está en la base (0141): la tabla, la función y los ajustes.
+    const quedan = await comoDuena<{ que: string }>(
+      `select 'reparto_de_propinas' as que where to_regclass('estook.reparto_de_propinas') is not null
+       union all
+       select 'fichados_del_dia' where to_regprocedure('estook.fichados_del_dia(uuid, date)') is not null
+       union all
+       select column_name::text from information_schema.columns
+        where table_schema = 'estook' and table_name = 'ajustes_del_tpv'
+          and column_name in ('propina_al_cobrar', 'repartir_propinas')`,
+    );
+    expect(quedan).toEqual([]);
   }, 30_000);
 
   it('en Estook, el día enseña las dos manos y las propinas, las del cajón y las del bote', async () => {

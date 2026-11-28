@@ -17,7 +17,6 @@ import {
   MOTIVOS_PARA_SACAR,
   avisaDelDescuadre,
   loQueSeProponeRetirar,
-  repartirAPartesIguales,
 } from './caja.ts';
 
 describe('la caja (0144)', () => {
@@ -209,13 +208,6 @@ describe('la caja, segunda parte (0152)', () => {
     expect(avisaDelDescuadre(1001, 1000)).toBe(true);
     expect(avisaDelDescuadre(-1000, 1000)).toBe(false);
     expect(avisaDelDescuadre(-200, 1000)).toBe(false);
-  });
-
-  it('reparte a partes iguales y siempre suma el total', () => {
-    expect(repartirAPartesIguales(1850, 5)).toEqual([370, 370, 370, 370, 370]);
-    expect(repartirAPartesIguales(1850, 3)).toEqual([617, 617, 616]);
-    expect(repartirAPartesIguales(1, 3)).toEqual([1, 0, 0]);
-    expect(repartirAPartesIguales(1850, 0)).toEqual([]);
   });
 
   it('se puede sacar a la caja fuerte', () => {

@@ -62,13 +62,14 @@ export function LaBarraDeArriba({
     direccion !== 'llevar' &&
     direccion !== 'rapida' &&
     direccion !== 'reservas';
+  // En una fila desde 1024 px; en la tablet de pie (820) no cabe y va en dos, como en el móvil (28-nov).
   return (
-    <header className="flex flex-wrap items-center gap-e3 border-b border-borde bg-superficie px-e4 py-e2 md:flex-nowrap md:px-e5">
+    <header className="flex flex-wrap items-center gap-e3 border-b border-borde bg-superficie px-e4 py-e2 md:px-e5 lg:flex-nowrap">
       <button
         type="button"
         aria-label="La sala"
         onClick={irAlPlano}
-        className="flex min-w-0 shrink-0 items-center gap-e3 rounded-grande text-left md:w-[13rem]"
+        className="flex min-w-0 shrink-0 items-center gap-e3 rounded-grande text-left lg:w-[13rem]"
       >
         <span className="flex size-11 shrink-0 items-center justify-center rounded-grande bg-texto text-fondo">
           <ElSimbolo lado={30} />
@@ -85,7 +86,7 @@ export function LaBarraDeArriba({
 
       <nav
         aria-label="Estook TPV"
-        className="order-last flex w-full justify-center gap-e1 md:order-none md:w-auto md:flex-1"
+        className="order-last flex w-full justify-center gap-e1 lg:order-none lg:w-auto lg:flex-1"
       >
         {tomaNota && (
           <DondeIr
@@ -144,7 +145,7 @@ export function LaBarraDeArriba({
 
       {children}
 
-      <div className="ml-auto flex shrink-0 items-center gap-e2 md:ml-0">
+      <div className="ml-auto flex shrink-0 items-center gap-e2 lg:ml-0">
         {/* La caja (0144): verde con la caja abierta, y dentro lo demás. Solo en la caja. */}
         {enLaCaja && <BotonDeLaCaja />}
         {enLaCaja && (

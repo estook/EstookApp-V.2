@@ -14,6 +14,7 @@ import { LosAparatos } from './LosAparatos.tsx';
 import { PinYBloqueo } from './PinYBloqueo.tsx';
 import { LasReservasEnAjustes } from './LasReservasEnAjustes.tsx';
 import { usarLasReservas } from '../ganchos/usarLasReservas.ts';
+import { usarLaCaja } from '../ganchos/usarLaCaja.ts';
 import { CocinaYBarra } from './CocinaYBarra.tsx';
 import { ImpresorasYCajon } from './ImpresorasYCajon.tsx';
 import { LaCajaEnAjustes } from './LaCajaEnAjustes.tsx';
@@ -32,6 +33,11 @@ import { ponerElTema, usarElTemaElegido, type TemaDelTpv } from '../ganchos/usar
  * línea, con su título grande y legible; dos columnas en la tablet y una en el móvil, sin
  * huecos. Desde el rediseño (0148), tres grupos: Tú, El local y El dinero.
  *
+ * **Desde la Auditoría 3 (maqueta del 27-nov), por para qué sirve**: Tú; **El servicio** (lo que se toca
+ * con el local abierto); **El dinero** (la caja, con las propinas, y la facturación); y **Los aparatos**
+ * (aparatos, impresoras y el PIN, que se ajustan una vez). La declaración responsable, al pie: se mira
+ * una vez, pero tiene que estar a mano de todos los de la caja.
+ *
  * Lo que llega con su entrega (el datáfono) **no se enseña hasta que funcione**; la caja, desde R3 · 1 (0144); las
  * impresoras y el cajón, desde T5 · 1 (0119). «Editar sala» vive aquí, en «La sala y las mesas».
  */
@@ -47,11 +53,15 @@ interface Apartado {
 }
 
 /**
- * **Tres grupos** (el rediseño, entrega 2 · 2, 0148): **Tú** (tu sesión y el tema), para todos;
- * **El local** (lo que se vende y se usa en servicio) y **El dinero** (la caja, la facturación, los
- * aparatos y lo de Hacienda), según el permiso.
+ * **Los grupos, por para qué sirven** (la Auditoría 3, maqueta del 27-nov). Antes eran «El local», con
+ * siete cosas mezcladas, y «El dinero», con los aparatos dentro. Cada uno con su línea pequeña.
  */
-const GRUPOS = ['El local', 'El dinero'] as const;
+const GRUPOS = ['El servicio', 'El dinero', 'Los aparatos'] as const;
+const DE_QUE_VA: Readonly<Record<(typeof GRUPOS)[number], string>> = {
+  'El servicio': 'lo de cada día',
+  'El dinero': 'cobrar y Hacienda',
+  'Los aparatos': 'y quién entra',
+};
 const DE_AQUI_DENTRO: readonly string[] = [
   'productos',
   'cocina',
@@ -69,138 +79,133 @@ function losApartados(permisos: Parameters<typeof puedeEditar>[0]): Apartado[] {
   const vincula = puedeEditar(permisos, 'accion.vincular_aparatos');
   const agota = puedeEditar(permisos, 'accion.marcar_agotado');
   const factura = puedeEditar(permisos, 'accion.alta_de_facturacion');
-  return [
-    ...(agota
-      ? [
-          {
-            id: 'agotados',
-            nombre: 'Agotados',
-            dibujo: 'agotado',
-            tono: 'rojo',
-            grupo: 'El local',
-            ir: 'agotados',
-          } as const,
-        ]
-      : []),
-    ...(ajusta
-      ? ([
-          {
-            id: 'sala',
-            nombre: 'La sala y las mesas',
-            dibujo: 'sala',
-            tono: 'verde',
-            grupo: 'El local',
-            ir: 'sala/editar',
-          },
-          {
-            id: 'productos',
-            nombre: 'Productos y precios',
-            dibujo: 'producto',
-            tono: 'naranja',
-            grupo: 'El local',
-            ir: 'ajustes/productos',
-          },
-          {
-            id: 'cocina',
-            nombre: 'Cocina y barra',
-            dibujo: 'cocina',
-            tono: 'ambar',
-            grupo: 'El local',
-            ir: 'ajustes/cocina',
-          },
-          // Las reservas (la Ampliación 5 · 1, 0153): apagadas de fábrica.
-          {
-            id: 'reservas',
-            nombre: 'Reservas',
-            dibujo: 'reservas',
-            tono: 'azul',
-            grupo: 'El local',
-            ir: 'ajustes/reservas',
-          },
-        ] as const)
-      : []),
-    ...(vincula
-      ? [
-          {
-            id: 'aparatos',
-            nombre: 'Aparatos del local',
-            dibujo: 'aparatos',
-            tono: 'azul',
-            grupo: 'El dinero',
-            ir: 'ajustes/aparatos',
-          } as const,
-        ]
-      : []),
-    ...(ajusta
-      ? [
-          {
-            id: 'impresoras',
-            nombre: 'Impresoras y cajón',
-            dibujo: 'impresora',
-            tono: 'naranja',
-            grupo: 'El local',
-            ir: 'ajustes/impresoras',
-          } as const,
-          // La caja (R3 · 1, 0144): quién abre, el recuento, a ciegas, el fondo y las formas de pago.
-          {
-            id: 'caja',
-            nombre: 'La caja',
-            dibujo: 'caja',
-            tono: 'verde',
-            grupo: 'El dinero',
-            ir: 'ajustes/caja',
-          } as const,
-        ]
-      : []),
-    ...(ajusta
-      ? [
-          {
-            id: 'pin',
-            nombre: 'PIN y bloqueo',
-            dibujo: 'candado',
-            tono: 'gris',
-            grupo: 'El local',
-            ir: 'ajustes/pin',
-          } as const,
-        ]
-      : []),
-    // Cómo factura el local (0127): quien hace el alta, como en Estook.
-    ...(factura
-      ? [
-          {
-            id: 'facturacion',
-            nombre: 'Facturación',
-            dibujo: 'documento',
-            tono: 'naranja',
-            grupo: 'El dinero',
-            ir: 'ajustes/facturacion',
-          } as const,
-        ]
-      : []),
-    // La declaración responsable (0126), **para todos los de la caja**: la ley la pide a mano de
-    // quien usa el programa, no solo de quien lo ajusta.
+  const todos: (Apartado & { readonly puede: boolean })[] = [
+    // El servicio
     {
-      id: 'declaracion',
-      nombre: 'Declaración responsable',
-      dibujo: 'declaracion',
-      tono: 'gris',
+      id: 'agotados',
+      nombre: 'Agotados',
+      dibujo: 'agotado',
+      tono: 'rojo',
+      grupo: 'El servicio',
+      ir: 'agotados',
+      puede: agota,
+    },
+    {
+      id: 'sala',
+      nombre: 'La sala y las mesas',
+      dibujo: 'sala',
+      tono: 'verde',
+      grupo: 'El servicio',
+      ir: 'sala/editar',
+      puede: ajusta,
+    },
+    {
+      id: 'productos',
+      nombre: 'Productos y precios',
+      dibujo: 'producto',
+      tono: 'naranja',
+      grupo: 'El servicio',
+      ir: 'ajustes/productos',
+      puede: ajusta,
+    },
+    {
+      id: 'cocina',
+      nombre: 'Cocina y barra',
+      dibujo: 'cocina',
+      tono: 'ambar',
+      grupo: 'El servicio',
+      ir: 'ajustes/cocina',
+      puede: ajusta,
+    },
+    // Las reservas (la Ampliación 5 · 1, 0153): apagadas de fábrica.
+    {
+      id: 'reservas',
+      nombre: 'Reservas',
+      dibujo: 'reservas',
+      tono: 'azul',
+      grupo: 'El servicio',
+      ir: 'ajustes/reservas',
+      puede: ajusta,
+    },
+    // El dinero. La caja (R3 · 1, 0144): quién abre, el recuento, a ciegas, el fondo, las propinas
+    // (0140) y las formas de pago.
+    {
+      id: 'caja',
+      nombre: 'La caja',
+      dibujo: 'caja',
+      tono: 'verde',
       grupo: 'El dinero',
-      ir: 'ajustes/declaracion',
-    } as const,
+      ir: 'ajustes/caja',
+      puede: ajusta,
+    },
+    // Cómo factura el local (0127): quien hace el alta, como en Estook.
+    {
+      id: 'facturacion',
+      nombre: 'Facturación',
+      dibujo: 'documento',
+      tono: 'naranja',
+      grupo: 'El dinero',
+      ir: 'ajustes/facturacion',
+      puede: factura,
+    },
+    // Los aparatos
+    {
+      id: 'aparatos',
+      nombre: 'Aparatos del local',
+      dibujo: 'aparatos',
+      tono: 'azul',
+      grupo: 'Los aparatos',
+      ir: 'ajustes/aparatos',
+      puede: vincula,
+    },
+    {
+      id: 'impresoras',
+      nombre: 'Impresoras y cajón',
+      dibujo: 'impresora',
+      tono: 'naranja',
+      grupo: 'Los aparatos',
+      ir: 'ajustes/impresoras',
+      puede: ajusta,
+    },
+    {
+      id: 'pin',
+      nombre: 'PIN y bloqueo',
+      dibujo: 'candado',
+      tono: 'gris',
+      grupo: 'Los aparatos',
+      ir: 'ajustes/pin',
+      puede: ajusta,
+    },
   ];
+  return todos.filter((a) => a.puede).map(({ puede: _, ...a }) => a);
 }
+
+/**
+ * La declaración responsable (0126), **para todos los de la caja**: la ley la pide a mano de quien usa
+ * el programa, no solo de quien lo ajusta. Va al pie, no en un grupo: se mira una vez.
+ */
+const LA_DECLARACION: Apartado = {
+  id: 'declaracion',
+  nombre: 'Declaración responsable',
+  dibujo: 'declaracion',
+  tono: 'gris',
+  grupo: 'El dinero',
+  ir: 'ajustes/declaracion',
+};
 
 export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
   const { yo, aparato } = usarSesion();
   const apartados = losApartados(yo.permisos);
+  const conLaDeclaracion = [...apartados, LA_DECLARACION];
   const elegido = direccion.split('/')[1];
   const resto = direccion.split('/').slice(2).join('/');
   // La sala y los agotados son pantallas enteras: aquí dentro, solo los otros cuatro.
-  const puede = (id: string) => DE_AQUI_DENTRO.includes(id) && apartados.some((a) => a.id === id);
+  const puede = (id: string) =>
+    DE_AQUI_DENTRO.includes(id) && conLaDeclaracion.some((a) => a.id === id);
 
   // **«Tu sesión», en todos los aparatos** (0143): cambiar de persona y el tema se tocan
   // también en el comandero; lo demás, solo en la caja (0115).
-  if (aparato.funcion !== 'caja' || apartados.length === 0) {
+  if (aparato.funcion !== 'caja' || (apartados.length === 0 && elegido !== 'declaracion')) {
     return (
       <div className="flex min-h-pantalla flex-col bg-fondo text-texto">
         <LaBarraDeArriba titulo="Ajustes" />
@@ -219,6 +224,8 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
             dibujo="candado"
             sinAccionPorque="No hay nada más que hacer aquí."
           />
+          {/* La declaración, a mano de todos los de la caja, también de quien no ajusta nada. */}
+          {aparato.funcion === 'caja' && <ElPie />}
           <LosColoresDeLaSala />
         </main>
       </div>
@@ -245,7 +252,12 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
                   aria-label={grupo}
                   className="mb-e5 flex break-inside-avoid flex-col gap-e2"
                 >
-                  <h2 className="text-pantalla font-bold">{grupo}</h2>
+                  <h2 className="flex flex-wrap items-baseline gap-x-e3 text-pantalla font-bold">
+                    {grupo}
+                    <span className="text-secundario font-semibold text-texto-tenue">
+                      {DE_QUE_VA[grupo]}
+                    </span>
+                  </h2>
                   <div className="flex flex-col overflow-hidden rounded-mayor bg-superficie">
                     {suyos.map((a) => (
                       <Fila key={a.id} apartado={a} />
@@ -254,6 +266,7 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
                 </section>
               );
             })}
+            <ElPie />
           </div>
           <LosColoresDeLaSala />
         </main>
@@ -279,23 +292,23 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
           >
             ‹ Todos los ajustes
           </button>
-          {apartados.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              aria-current={elegido === a.id ? 'page' : undefined}
-              onClick={() => {
-                irA(a.ir);
-              }}
-              className={[
-                'flex min-h-toque shrink-0 items-center gap-e3 rounded-grande px-e3 text-left font-semibold',
-                elegido === a.id ? 'bg-charcoal font-bold' : '',
-              ].join(' ')}
-            >
-              <IconoEnSuColor dibujo={a.dibujo} tono={a.tono} lado={32} />
-              {a.nombre}
-            </button>
-          ))}
+          {GRUPOS.map((grupo) => {
+            const suyos = apartados.filter((a) => a.grupo === grupo);
+            if (suyos.length === 0) return null;
+            return (
+              <div key={grupo} className="contents md:flex md:flex-col md:gap-e1">
+                <span className="hidden px-e3 pt-e3 text-etiqueta font-bold uppercase tracking-wider text-texto-tenue md:block">
+                  {grupo}
+                </span>
+                {suyos.map((a) => (
+                  <BotonDeAlLado key={a.id} apartado={a} elegido={elegido} />
+                ))}
+              </div>
+            );
+          })}
+          {elegido === 'declaracion' && (
+            <BotonDeAlLado apartado={LA_DECLARACION} elegido={elegido} />
+          )}
         </nav>
         <main className="flex-1 p-e4 md:p-e6">
           {elegido === 'productos' ? (
@@ -320,6 +333,49 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
         </main>
       </div>
     </div>
+  );
+}
+
+/** El pie del engranaje: la declaración responsable, a mano de todos y sin ocupar un grupo. */
+function ElPie() {
+  return (
+    <div className="mb-e5 flex break-inside-avoid px-e2">
+      <button
+        type="button"
+        onClick={() => {
+          irA(LA_DECLARACION.ir);
+        }}
+        className="min-h-toque font-semibold text-texto-suave underline underline-offset-4"
+      >
+        Declaración responsable
+      </button>
+    </div>
+  );
+}
+
+/** Un apartado en la barra de al lado: arriba en el móvil, a la izquierda en la tablet. */
+function BotonDeAlLado({
+  apartado: a,
+  elegido,
+}: {
+  readonly apartado: Apartado;
+  readonly elegido: string | undefined;
+}) {
+  return (
+    <button
+      type="button"
+      aria-current={elegido === a.id ? 'page' : undefined}
+      onClick={() => {
+        irA(a.ir);
+      }}
+      className={[
+        'flex min-h-toque shrink-0 items-center gap-e3 rounded-grande px-e3 text-left font-semibold',
+        elegido === a.id ? 'bg-charcoal font-bold' : '',
+      ].join(' ')}
+    >
+      <IconoEnSuColor dibujo={a.dibujo} tono={a.tono} lado={32} />
+      {a.nombre}
+    </button>
   );
 }
 
@@ -445,7 +501,7 @@ function ComoEsta({ id }: { readonly id: string }) {
   if (id === 'reservas') return <ComoVanLasReservas />;
   if (id === 'aparatos') return <LosAparatosDelLocal />;
   if (id === 'impresoras') return <LasImpresorasDelLocal />;
-  if (id === 'caja') return <>Quién la abre, el recuento y las formas de pago</>;
+  if (id === 'caja') return <LaCajaEnUnaLinea />;
   if (id === 'facturacion') return <ComoFacturaEnUnaLinea />;
   if (id === 'declaracion') return <>Lo que Estook declara a Hacienda</>;
   return <ElBloqueo />;
@@ -602,6 +658,19 @@ function LasImpresorasDelLocal() {
       {impresoras.length === 1 ? '1 impresora' : `${String(impresoras.length)} impresoras`}
       {cajones === 0 ? '' : cajones === 1 ? ' · 1 cajón' : ` · ${String(cajones)} cajones`}
       {mal.length === 0 ? '' : ` · ${String(mal.length)} con un problema`}
+    </>
+  );
+}
+
+/** «Propinas al bote · recuento al abrir»: lo que más cambia cómo se cierra. */
+function LaCajaEnUnaLinea() {
+  const caja = usarLaCaja();
+  const a = caja.data?.ajustes;
+  if (a === undefined) return <>Quién la abre, el recuento, las propinas y las formas de pago</>;
+  return (
+    <>
+      Propinas {a.propinasEnElCajon === true ? 'en el cajón' : 'al bote'} ·{' '}
+      {a.recuentoAlAbrir ? 'recuento al abrir' : 'sin recuento al abrir'}
     </>
   );
 }

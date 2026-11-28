@@ -7,7 +7,6 @@ import {
   comoCuadra,
   enDinero,
   loQueSeProponeParaManana,
-  repartirAPartesIguales,
   type MotivoDeLaDiferencia,
 } from '@estook/dominio';
 import { Cargando, ErrorEnCristiano } from '@estook/ui';
@@ -20,7 +19,7 @@ import { SIN_CONTAR, elTotalDe, loContadoParaLaApi, type LoContado } from './loC
 import { AvisoDeLaCaja, ErrorDeLaCaja } from './AbrirCaja.tsx';
 import { deEurosACentimos, enLaCasilla } from './dinero.ts';
 import { pideEncargado, usarLaCaja, usarRecargarLaCaja } from '../ganchos/usarLaCaja.ts';
-import type { ComoVaLaCaja, LaCajaCerrada, UnaParte } from './tipos.ts';
+import type { ComoVaLaCaja, LaCajaCerrada } from './tipos.ts';
 
 type Paso = 1 | 2;
 const LOS_PASOS = ['Contar', 'Para mañana', 'El resultado'] as const;
@@ -34,7 +33,7 @@ const LOS_PASOS = ['Contar', 'Para mañana', 'El resultado'] as const;
  * se sabe, e «Imprimir el Z».
  *
  * **R3 · 2 · 1** (0152): se cuenta también escribiendo el total, si el local lo deja (E6); y el
- * resultado dice las propinas del día y, si el local las reparte, entre quiénes (E5).
+ * resultado dice las propinas del día (E5): al bote o en el cajón (0140).
  */
 export function CerrarCaja({ alAcabar }: { readonly alAcabar: () => void }) {
   const { yo, cliente } = usarSesion();
@@ -336,8 +335,8 @@ function ElResultado({
         </div>
       )}
 
-      {(cerrada.propinas ?? 0) > 0 && (
-        <LasPropinas cerrada={cerrada} propinas={cerrada.propinas ?? 0} />
+      {(cerrada.propinas ?? 0) + (cerrada.propinasAlBote ?? 0) > 0 && (
+        <LasPropinas enElCajon={cerrada.propinas ?? 0} alBote={cerrada.propinasAlBote ?? 0} />
       )}
 
       <section className="flex flex-col gap-e2 rounded-grande border border-borde bg-superficie p-e4">
@@ -345,9 +344,12 @@ function ElResultado({
         <div className="border-t border-borde pt-e2">
           <Renglon que="Retiras" cuanto={cerrada.retiras} fuerte />
         </div>
+        {/* Las del cajón salen de lo que se retira; si se retira menos, se quedan en lo de mañana. */}
         {(cerrada.propinas ?? 0) > 0 && (
           <span className="text-secundario text-texto-tenue">
-            De ahí salen las propinas: {eurosConSimbolo(cerrada.propinas ?? 0)}.
+            {cerrada.retiras >= (cerrada.propinas ?? 0)
+              ? `De ahí, ${eurosConSimbolo(cerrada.propinas ?? 0)} son las propinas.`
+              : `Las propinas (${eurosConSimbolo(cerrada.propinas ?? 0)}) siguen en el cajón: sácalas aparte de lo de mañana.`}
           </span>
         )}
       </section>
@@ -381,130 +383,38 @@ function ElResultado({
 }
 
 /**
- * **Las propinas del día** (E5, 0152; maqueta corregida del 23-nov): cuánto hay y, si el local las
- * reparte, entre los que han fichado hoy, sala y cocina (Richi, 23-nov). Salen todos marcados y se quita
- * a alguien con un toque. Estook no da el dinero: apunta el reparto para el Z.
+ * **Las propinas del día** (0140; maqueta del 27-nov): cuánto han dejado, solo para que se vea. Las del
+ * bote no cuentan en la caja; las del cajón, sí, y se sacan al retirar. El reparto se fue con la 0140.
  */
 function LasPropinas({
-  cerrada,
-  propinas,
+  enElCajon,
+  alBote,
 }: {
-  readonly cerrada: LaCajaCerrada;
-  readonly propinas: number;
+  readonly enElCajon: number;
+  readonly alBote: number;
 }) {
-  const { cliente } = usarSesion();
-  const reparto = cerrada.reparto ?? null;
-  const [quitados, setQuitados] = useState<ReadonlySet<string>>(new Set());
-  const [hecho, setHecho] = useState<readonly UnaParte[]>(reparto?.hecho ?? []);
-  const [ocupado, setOcupado] = useState(false);
-  const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
-
-  if (reparto === null || (reparto.fichados.length === 0 && hecho.length === 0)) {
-    return (
-      <p className="flex justify-between rounded-grande bg-superficie p-e3 font-bold">
-        <span className="text-texto-suave">Propinas en efectivo de hoy</span>
-        <span className="tabular-nums">{eurosConSimbolo(propinas)}</span>
-      </p>
-    );
-  }
-  const entre = reparto.fichados.filter((f) => !quitados.has(f.personaId));
-  const partes = repartirAPartesIguales(propinas, entre.length);
-
-  async function repartir() {
-    setOcupado(true);
-    setFallo(null);
-    const r = await cliente.ejecutar<{ reparto: readonly UnaParte[] }>('repartir_las_propinas', {
-      turno_id: cerrada.turnoId,
-      personas: entre.map((f) => f.personaId),
-    });
-    setOcupado(false);
-    if (r.ok) setHecho(r.datos.reparto);
-    else setFallo(r.error);
-  }
-
   return (
     <section
       aria-label="Las propinas"
-      className="flex flex-col gap-e3 rounded-grande border border-borde bg-superficie p-e4"
+      className="flex flex-col gap-e1 rounded-grande border border-atencion bg-atencion-suave p-e4"
     >
-      <div className="flex items-baseline justify-between gap-e3">
-        <span className="font-bold">Propinas en efectivo de hoy</span>
-        <span className="font-bold tabular-nums">{eurosConSimbolo(propinas)}</span>
-      </div>
-      {hecho.length > 0 ? (
-        <>
-          <ul className="flex flex-col gap-e1">
-            {hecho.map((p) => (
-              <li key={p.nombre} className="flex justify-between">
-                <span>{p.nombre}</span>
-                <span className="font-bold tabular-nums">{eurosConSimbolo(p.importe)}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="rounded-grande bg-bien-suave p-e3 font-bold text-bien">
-            Repartidas entre {hecho.length}. Salen en el Z.
-          </p>
-        </>
-      ) : (
-        <>
-          <span className="text-secundario text-texto-tenue">
-            Entre los que han fichado hoy. Toca a alguien para quitarlo.
-          </span>
-          <ul className="flex flex-col gap-e2">
-            {reparto.fichados.map((f) => {
-              const dentro = !quitados.has(f.personaId);
-              const parte = dentro ? (partes[entre.indexOf(f)] ?? 0) : null;
-              return (
-                <li key={f.personaId}>
-                  <button
-                    type="button"
-                    aria-pressed={dentro}
-                    onClick={() => {
-                      setQuitados((q) => {
-                        const n = new Set(q);
-                        if (n.has(f.personaId)) n.delete(f.personaId);
-                        else n.add(f.personaId);
-                        return n;
-                      });
-                    }}
-                    className={`grid min-h-toque w-full grid-cols-[1.75rem_1fr_auto] items-center gap-e3 rounded-grande border-2 border-borde px-e3 text-left font-bold ${
-                      dentro ? '' : 'opacity-60'
-                    }`}
-                  >
-                    <span
-                      aria-hidden
-                      className={`flex size-6 items-center justify-center rounded-chico border-2 ${
-                        dentro ? 'border-bien bg-bien text-fondo' : 'border-borde'
-                      }`}
-                    >
-                      {dentro ? '✓' : ''}
-                    </span>
-                    <span>
-                      {f.nombre}
-                      {f.puesto !== null && (
-                        <span className="ml-e2 text-secundario font-normal text-texto-tenue">
-                          {f.puesto}
-                        </span>
-                      )}
-                    </span>
-                    <span className="tabular-nums">
-                      {parte === null ? '—' : eurosConSimbolo(parte)}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          {fallo !== null && <ErrorEnCristiano error={fallo} />}
-          <button
-            type="button"
-            disabled={ocupado || entre.length === 0}
-            onClick={() => void repartir()}
-            className="min-h-toque-cocina rounded-grande bg-bien text-seccion font-bold text-fondo disabled:opacity-50"
-          >
-            {ocupado ? 'Repartiendo…' : 'Repartirlas'}
-          </button>
-        </>
+      <span className="flex items-baseline justify-between gap-e3">
+        <span className="font-bold">Propinas del día</span>
+        <span className="text-seccion font-bold tabular-nums text-atencion">
+          {eurosConSimbolo(enElCajon + alBote)}
+        </span>
+      </span>
+      {alBote > 0 && (
+        <span className="text-secundario text-texto-suave">
+          {enElCajon > 0 ? `${eurosConSimbolo(alBote)} fueron` : 'Fueron'} al bote. No cuentan en la
+          caja.
+        </span>
+      )}
+      {enElCajon > 0 && (
+        <span className="text-secundario text-texto-suave">
+          {alBote > 0 ? `${eurosConSimbolo(enElCajon)} están` : 'Están'} en el cajón: sácalas al
+          retirar.
+        </span>
       )}
     </section>
   );

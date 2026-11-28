@@ -12,7 +12,7 @@ import { LA_PUERTA, tocarEnElTpv } from './la-puerta-del-tpv.ts';
  *     en la campana**, que cuenta cuántos hay; «Ya voy» desde la campana lo atiende
  *   · **en el móvil, la barra de abajo**: Sala · Mías · Avisos · Tú; «Tú» lleva el tema, Ajustes y
  *     Bloquear
- *   · **Ajustes en tres grupos**: Tú, El local y El dinero
+ *   · **Ajustes en grupos**: Tú, El servicio, El dinero y Los aparatos
  */
 const TPV = 'http://localhost:5178/';
 const CLAVE = 'una frase que recuerdo';
@@ -149,9 +149,9 @@ test('los avisos: arriba, la «×», la campana y «Ya voy»; en el móvil la ba
   await expect(laCampana).toHaveCount(0);
   await expect(campana).toHaveAccessibleName('Avisos', { timeout: LO_QUE_TARDA });
 
-  // ── Ajustes, en tres grupos ──
+  // ── Ajustes, en sus grupos ──
   await tocarEnElTpv(page, 'Ajustes');
-  for (const grupo of ['Tú', 'El local', 'El dinero']) {
+  for (const grupo of ['Tú', 'El servicio', 'El dinero', 'Los aparatos']) {
     await expect(page.getByRole('region', { name: grupo })).toBeVisible({ timeout: 15_000 });
   }
   await foto('03-ajustes');

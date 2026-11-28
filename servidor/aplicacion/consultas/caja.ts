@@ -15,7 +15,6 @@ import { enNombreDelSistema } from '../pago.ts';
 import { elLocalDelServicio, elTituloDeLaCuenta, laJornadaDeHoy } from '../sala.ts';
 import {
   elCajonDelAparato,
-  elRepartoDe,
   lasFormasDelLocal,
   laCajaAbiertaDe,
   loDeLaUltimaVez,
@@ -161,6 +160,8 @@ export interface ComoVaLaCaja {
   readonly movimientos: readonly UnMovimientoDeLaCaja[];
   /** Las propinas en efectivo que hay en el cajón (E5, 0152). */
   readonly propinas: number;
+  /** Las que fueron al bote (0140): no están en el cajón. */
+  readonly propinasAlBote: number;
   /** De quién se recibió, si llegó entregada (E7, 0152): el fondo es lo que contó al entregarla. */
   readonly recibidaDe: string | null;
 }
@@ -205,6 +206,7 @@ export const comoVaLaCaja = consulta<Record<string, never>, ComoVaLaCaja>({
       cajonSinVenta: lleva.cajonSinVenta,
       movimientos: lleva.movimientos,
       propinas: lleva.propinas,
+      propinasAlBote: lleva.propinasAlBote,
       recibidaDe: recibida[0] === undefined ? null : nombreCorto(recibida[0].nombre),
     };
   },
@@ -267,6 +269,7 @@ interface FilaDelTurno {
   readonly motivo: MotivoDeLaDiferencia | null;
   readonly cajon_id: string;
   readonly propinas: number | null;
+  readonly propinas_al_bote: number | null;
   readonly entregada_a: string | null;
   readonly recibida_de: string | null;
 }
@@ -287,7 +290,7 @@ async function losTurnos(
            t.para_manana, t.efectivo_cobrado, t.tarjeta_cobrada, t.bizum_cobrado, t.cheque_cobrado,
            t.metido, t.sacado, t.devuelto, t.tickets, t.cajon_sin_venta, t.deberia_haber,
            t.diferencia, t.motivo_de_la_diferencia as motivo, t.cajon_id::text as cajon_id,
-           t.propinas, pe.nombre as entregada_a, pr.nombre as recibida_de
+           t.propinas, t.propinas_al_bote, pe.nombre as entregada_a, pr.nombre as recibida_de
       from estook.turno_de_caja t
       join estook.cajon c on c.id = t.cajon_id
       join estook.persona pa on pa.id = t.abierta_por
@@ -418,13 +421,13 @@ export interface UnaCajaCerrada {
   readonly paraManana: number | null;
   readonly tickets: number;
   readonly cajonSinVenta: number;
-  /** Las propinas en efectivo de esta caja (E5, 0152). */
+  /** Las propinas en efectivo de esta caja que se quedaron en el cajón (E5, 0152). */
   readonly propinas: number;
+  /** Las que fueron al bote (0140): no suman en lo que debería haber. */
+  readonly propinasAlBote: number;
   /** E7: a quién se entregó («Ana») o de quién se recibió («Marcos»). */
   readonly entregadaA: string | null;
   readonly recibidaDe: string | null;
-  /** Cómo se repartieron las propinas al cerrarla. */
-  readonly reparto: readonly { readonly nombre: string; readonly importe: number }[];
 }
 
 export interface ElDiaDeCaja {
@@ -438,7 +441,9 @@ export interface ElDiaDeCaja {
   readonly diferencia: number;
   readonly cajonSinVenta: number;
   readonly devuelto: number;
+  /** Las propinas del día, las del cajón y las del bote (0140). */
   readonly propinas: number;
+  readonly propinasAlBote: number;
   readonly cajas: readonly UnaCajaCerrada[];
 }
 
@@ -455,10 +460,7 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
       throw new FalloDeAplicacion('no_existe', { porque: 'Ese día no se abrió la caja.' });
     const cajas: UnaCajaCerrada[] = [];
     for (const t of turnos) {
-      const [lleva, reparto] = await Promise.all([
-        enNombreDelSistema(contexto, () => loQueLlevaLaCaja(contexto, t.id)),
-        elRepartoDe(contexto, t.id),
-      ]);
+      const lleva = await enNombreDelSistema(contexto, () => loQueLlevaLaCaja(contexto, t.id));
       const cerrada = t.cerrada_en !== null;
       cajas.push({
         turnoId: t.id,
@@ -487,9 +489,11 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
         tickets: cerrada ? (t.tickets ?? 0) : lleva.tickets,
         cajonSinVenta: cerrada ? (t.cajon_sin_venta ?? 0) : lleva.cajonSinVenta,
         propinas: cerrada ? (t.propinas ?? lleva.propinas) : lleva.propinas,
+        propinasAlBote: cerrada
+          ? (t.propinas_al_bote ?? lleva.propinasAlBote)
+          : lleva.propinasAlBote,
         entregadaA: t.entregada_a === null ? null : nombreCorto(t.entregada_a),
         recibidaDe: t.recibida_de === null ? null : nombreCorto(t.recibida_de),
-        reparto,
       });
     }
     const suma = (f: (c: UnaCajaCerrada) => number) => cajas.reduce((s, c) => s + f(c), 0);
@@ -507,6 +511,7 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
         c.movimientos.filter((m) => m.tipo === 'devolucion').reduce((s, m) => s + m.importe, 0),
       ),
       propinas: suma((c) => c.propinas),
+      propinasAlBote: suma((c) => c.propinasAlBote),
       cajas,
     };
   },
@@ -761,7 +766,7 @@ export const elZEnPdf = consulta<{ turno_id: string }, UnPdf>({
         },
         { que: 'Cobrado en efectivo', importe: enDinero(efectivo) },
         ...((t.propinas ?? lleva.propinas) > 0
-          ? [{ que: 'Propinas en efectivo', importe: `+${enDinero(t.propinas ?? lleva.propinas)}` }]
+          ? [{ que: 'Propinas en el cajón', importe: `+${enDinero(t.propinas ?? lleva.propinas)}` }]
           : []),
         ...losMovimientosParaElPapel(lleva.movimientos).map((m) => ({
           que: m.que,
@@ -783,6 +788,12 @@ export const elZEnPdf = consulta<{ turno_id: string }, UnPdf>({
       paraManana: t.para_manana === null ? null : enDinero(t.para_manana),
       tickets: cerrada ? (t.tickets ?? 0) : lleva.tickets,
       cajonSinVenta: cerrada ? (t.cajon_sin_venta ?? 0) : lleva.cajonSinVenta,
+      propinasAlBote: (() => {
+        const alBote = cerrada
+          ? (t.propinas_al_bote ?? lleva.propinasAlBote)
+          : lleva.propinasAlBote;
+        return alBote > 0 ? enDinero(alBote) : null;
+      })(),
     });
     const nombre = `z-${t.cajon.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${fecha}.pdf`;
     return hacerElPdf(contexto, html, {

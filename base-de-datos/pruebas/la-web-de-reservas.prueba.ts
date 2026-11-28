@@ -381,7 +381,11 @@ describe('reservar en la web', () => {
     const [elCorreo] = losCorreosA('ane@correo-de-prueba.com');
     expect(elCorreo?.texto).toContain('20:30');
     expect(elCorreo?.texto).toMatch(new RegExp(`#/mi-reserva\\?r=${id}&c=\\d{4}`));
-    expect(elCorreo?.texto).not.toContain('600');
+    // El teléfono no va en el correo. Se mira entero: «600» a secas salía a veces por azar dentro del
+    // enlace (el identificador y el código son aleatorios) y la prueba caía sin motivo (27-nov).
+    const sinElEnlace = (elCorreo?.texto ?? '').replace(/#\/mi-reserva\?\S+/g, '');
+    expect(sinElEnlace).not.toMatch(/600[\s.]?111[\s.]?222/);
+    expect(sinElEnlace).not.toContain('111 222');
 
     const enElTpv = (await lasDelTpv()).find((r) => r.id === id);
     expect(enElTpv).toMatchObject({ origen: 'web', estado: 'reservada', confirmada: false });

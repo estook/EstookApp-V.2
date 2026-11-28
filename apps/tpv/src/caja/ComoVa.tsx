@@ -4,7 +4,7 @@ import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { FalloDeLaSala } from '../ganchos/usarLaSala.ts';
-import { laHora } from '../logica/texto.ts';
+import { eurosConSimbolo, laHora } from '../logica/texto.ts';
 import { RenglonDeLaCaja } from './CerrarCaja.tsx';
 import type { ComoVaLaCaja, UnMovimiento } from './tipos.ts';
 
@@ -77,7 +77,7 @@ export function ComoVa() {
         />
         <RenglonDeLaCaja que="Cobrado en efectivo" cuanto={c.efectivo} />
         {(c.propinas ?? 0) > 0 && (
-          <RenglonDeLaCaja que="Propinas en efectivo" cuanto={c.propinas ?? 0} />
+          <RenglonDeLaCaja que="Propinas en el cajón" cuanto={c.propinas ?? 0} />
         )}
         {sacadoYMetido.map((m, i) => (
           <RenglonDeLaCaja
@@ -90,6 +90,11 @@ export function ComoVa() {
         <div className="border-t border-borde pt-e2">
           <RenglonDeLaCaja que="Debería haber en el cajón" cuanto={c.deberiaHaber} fuerte />
         </div>
+        {(c.propinasAlBote ?? 0) > 0 && (
+          <span className="text-secundario text-texto-tenue">
+            Propinas al bote: {eurosConSimbolo(c.propinasAlBote ?? 0)}. No cuentan en el cajón.
+          </span>
+        )}
       </section>
       <section className="flex flex-col gap-e2 rounded-grande border border-borde bg-superficie p-e4">
         <RenglonDeLaCaja que="Con tarjeta" cuanto={c.tarjeta} />

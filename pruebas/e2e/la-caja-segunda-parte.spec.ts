@@ -13,10 +13,10 @@ import { LA_PUERTA } from './la-puerta-del-tpv.ts';
  * **R3 · 2 · 1 · La caja, segunda parte** (decisión 0152; maqueta corregida del 23-nov), desde la
  * pantalla de la caja, con una cuenta nueva de la casa:
  *
- *   · **«Quédate el cambio»** al cobrar en efectivo: la propina se apunta, no se da el cambio
+ *   · **«Han dejado propina»** al cobrar en efectivo (0140): todo el cambio, y se apunta en el cajón
  *   · **el aviso de retirar**, arriba con los demás: «Retirar» abre el cajón ya rellenado para la caja
  *     fuerte
- *   · **cerrar escribiendo el total**, y en el resultado **las propinas con su reparto**
+ *   · **cerrar escribiendo el total**, y en el resultado **las propinas del día**
  *   · en el menú de la caja, **«Entregar la caja»**, con el PIN de quien la recibe
  *
  * Que los importes, los permisos, la entrega y el aviso al gerente sean los de verdad lo mira
@@ -34,7 +34,7 @@ async function comoAdmin(request: APIRequestContext): Promise<string> {
   return datos.token;
 }
 
-test('la caja, segunda parte: la propina, retirar, escribir el total, el reparto y entregarla', async ({
+test('la caja, segunda parte: la propina, retirar, escribir el total y entregarla', async ({
   page,
   request,
 }, info) => {
@@ -117,8 +117,8 @@ test('la caja, segunda parte: la propina, retirar, escribir el total, el reparto
     con_bizum: false,
     con_cheque: false,
     contar_escribiendo: true,
-    propina_al_cobrar: true,
-    repartir_propinas: true,
+    // Las propinas en el cajón (0140): así suman y sale «Retirar».
+    propinas_en_el_cajon: true,
     retirar_desde: 5000,
   });
   await ejecutarEnLaApi(request, enLaCaja, 'abrir_caja', {
@@ -156,7 +156,7 @@ test('la caja, segunda parte: la propina, retirar, escribir el total, el reparto
   await expect(page.getByText(LA_PUERTA).first()).toBeVisible({ timeout: 15_000 });
   await page.keyboard.type(pin);
 
-  // ── Cobrar la mesa en efectivo: le dan 50 y se queda el cambio ──
+  // ── Cobrar la mesa en efectivo: le dan 50 y dejan todo el cambio de propina ──
   await page.getByRole('button', { name: /^Mesa 1: / }).click({ timeout: 15_000 });
   await page
     .getByRole('dialog', { name: 'Mesa 1' })
@@ -168,11 +168,14 @@ test('la caja, segunda parte: la propina, retirar, escribir el total, el reparto
     .getByRole('group', { name: 'Lo que te da' })
     .getByRole('button', { name: '50 €', exact: true })
     .click();
-  await cobrar.getByRole('button', { name: 'Quédate el cambio' }).click();
-  await expect(cobrar.getByText('Propina', { exact: true })).toBeVisible();
+  await cobrar.getByRole('button', { name: 'Han dejado propina' }).click();
+  const laPropina = cobrar.getByRole('region', { name: 'La propina' });
+  await laPropina.getByRole('button', { name: /^Todo el cambio/ }).click();
+  await expect(laPropina).toContainText('Propina, en el cajón');
+  await expect(laPropina).toContainText('10,00');
   await foto('01-la-propina');
   await page.getByRole('button', { name: /^Cobrar 40,00/ }).click();
-  await expect(page.getByText('10,00 € quedan apuntados como propina.')).toBeVisible({
+  await expect(page.getByText('10,00 € de propina, en el cajón.')).toBeVisible({
     timeout: 15_000,
   });
   await page.getByRole('button', { name: 'Listo · la mesa queda libre' }).click();
@@ -226,10 +229,6 @@ test('la caja, segunda parte: la propina, retirar, escribir el total, el reparto
   await expect(page.getByText('Efectivo · cuadra')).toBeVisible();
   const lasPropinas = page.getByRole('region', { name: 'Las propinas' });
   await expect(lasPropinas).toContainText('10,00');
+  await expect(lasPropinas).toContainText('Están en el cajón');
   await foto('06-las-propinas');
-  await lasPropinas.getByRole('button', { name: 'Repartirlas' }).click();
-  await expect(lasPropinas.getByText('Repartidas entre 1. Salen en el Z.')).toBeVisible({
-    timeout: 15_000,
-  });
-  await foto('07-repartidas');
 });

@@ -1556,7 +1556,6 @@ export {
   AVISAR_DESDE_DE_FABRICA,
   loQueSeProponeRetirar,
   avisaDelDescuadre,
-  repartirAPartesIguales,
 } from './caja.ts';
 export type {
   ElRecuento,

@@ -22,7 +22,8 @@ import { BotonDelDocumento } from '../documentos/BotonDelDocumento.tsx';
  *   · al tocarlo, **el día entero arriba** y **cada caja con su Z** (como Toast; Richi, 9-nov)
  *
  * **R3 · 2 · 1** (0152): una caja entregada a media tarde sale en dos tarjetas, la de quien la entregó
- * con su arqueo y la de quien la recibió; y las propinas en efectivo, con cómo se repartieron.
+ * con su arqueo y la de quien la recibió; y las propinas en efectivo. Desde la 0140, las del cajón
+ * suman en lo que debería haber y las del bote salen aparte, sin sumar; el reparto se fue.
  */
 
 interface UnaCajaDeHoy {
@@ -79,9 +80,10 @@ interface UnaCaja {
   readonly cajonSinVenta: number;
   /** R3 · 2 · 1 (0152). Una API de antes no los dice. */
   readonly propinas?: number;
+  /** 0140: las que fueron al bote. No suman en lo que debería haber. */
+  readonly propinasAlBote?: number;
   readonly entregadaA?: string | null;
   readonly recibidaDe?: string | null;
-  readonly reparto?: readonly { readonly nombre: string; readonly importe: number }[];
 }
 interface ElDia {
   readonly fecha: string;
@@ -95,6 +97,7 @@ interface ElDia {
   readonly cajonSinVenta: number;
   readonly devuelto: number;
   readonly propinas?: number;
+  readonly propinasAlBote?: number;
   readonly cajas: readonly UnaCaja[];
 }
 
@@ -373,7 +376,9 @@ function UnDiaDeCaja({
           <div className="flex flex-wrap gap-e3 text-secundario text-texto-suave">
             <span>Cajón sin venta {d.cajonSinVenta}</span>
             {d.devuelto > 0 && <span>Devuelto {enDinero(d.devuelto)}</span>}
-            {(d.propinas ?? 0) > 0 && <span>Propinas en efectivo {enDinero(d.propinas ?? 0)}</span>}
+            {(d.propinas ?? 0) + (d.propinasAlBote ?? 0) > 0 && (
+              <span>Propinas {enDinero((d.propinas ?? 0) + (d.propinasAlBote ?? 0))}</span>
+            )}
           </div>
         </div>
       </Tarjeta>
@@ -411,7 +416,7 @@ function UnDiaDeCaja({
             )}
             <Linea que="Cobrado en efectivo" cuanto={enDinero(c.efectivo)} />
             {(c.propinas ?? 0) > 0 && (
-              <Linea que="Propinas en efectivo" cuanto={`+${enDinero(c.propinas ?? 0)}`} />
+              <Linea que="Propinas en el cajón" cuanto={`+${enDinero(c.propinas ?? 0)}`} />
             )}
             {c.movimientos
               .filter((m) => m.tipo !== 'cambio' && m.tipo !== 'propina')
@@ -437,13 +442,11 @@ function UnDiaDeCaja({
             {c.paraManana !== null && c.entregadaA == null && (
               <Linea que="Se quedó para mañana" cuanto={enDinero(c.paraManana)} />
             )}
-            {(c.reparto ?? []).length > 0 && (
+            {(c.propinasAlBote ?? 0) > 0 && (
               <Linea
-                que="Propinas repartidas"
-                detalle={(c.reparto ?? [])
-                  .map((r) => `${r.nombre} ${enDinero(r.importe)}`)
-                  .join(' · ')}
-                cuanto={enDinero((c.reparto ?? []).reduce((s, r) => s + r.importe, 0))}
+                que="Propinas al bote"
+                detalle="no cuentan en el cajón"
+                cuanto={enDinero(c.propinasAlBote ?? 0)}
               />
             )}
             <Linea que="Tickets" cuanto={String(c.tickets)} />

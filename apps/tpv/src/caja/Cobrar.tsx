@@ -98,8 +98,8 @@ export function Cobrar({
   const [partes, setPartes] = useState(2);
   const [entregado, setEntregado] = useState<number | 'justo' | 'otro'>('justo');
   const [otro, setOtro] = useState('');
-  /** «Quédate el cambio» (E5, 0152): lo que sobra del efectivo, de propina. */
-  const [propina, setPropina] = useState(false);
+  /** «Han dejado propina» (0140): cuánto del cambio se queda de propina, en céntimos. */
+  const [propina, setPropina] = useState(0);
   const [enEfectivo, setEnEfectivo] = useState('20,00');
   const [enCheques, setEnCheques] = useState('');
   const [restoCon, setRestoCon] = useState<'efectivo' | 'tarjeta' | null>(null);
@@ -236,7 +236,7 @@ export function Cobrar({
     });
     setOcupado(false);
     if (respuesta.ok) {
-      setPropina(false);
+      setPropina(0);
       setHecho(respuesta.datos);
       setCobroId(idNuevo());
       setMarcadas(new Set());
@@ -352,8 +352,9 @@ export function Cobrar({
             </div>
           )}
           {(hecho.propina ?? 0) > 0 && (
-            <p className="rounded-grande bg-bien-suave p-e3 font-bold text-bien">
-              {eurosConSimbolo(hecho.propina ?? 0)} quedan apuntados como propina.
+            <p className="rounded-grande bg-atencion-suave p-e3 font-bold text-atencion">
+              {eurosConSimbolo(hecho.propina ?? 0)} de propina,{' '}
+              {hecho.propinaAlBote === false ? 'en el cajón' : 'al bote'}.
             </p>
           )}
           <p className="text-texto-suave">
@@ -579,7 +580,7 @@ export function Cobrar({
                     aria-pressed={entregado === b}
                     onClick={() => {
                       setEntregado(b);
-                      setPropina(false);
+                      setPropina(0);
                     }}
                     className={`min-h-toque-cocina rounded-grande border-2 font-bold tabular-nums ${
                       entregado === b ? 'border-naranja bg-naranja-suave' : 'border-borde'
@@ -600,7 +601,7 @@ export function Cobrar({
                 <ElCambio
                   cambio={cambio}
                   propina={propina}
-                  sePuede={c.ajustes.propinaAlCobrar !== false}
+                  alCajon={c.ajustes.propinasEnElCajon === true}
                   alCambiar={setPropina}
                 />
               ) : cambio === 0 ? (
@@ -622,7 +623,7 @@ export function Cobrar({
                     queda,
                     [{ forma: 'efectivo', importe: queda, entregado: entregadoAhora }],
                     turnoElegido,
-                    propina && cambio > 0 ? cambio : 0,
+                    cambio > 0 ? Math.min(propina, cambio) : 0,
                   )
                 }
               />
@@ -995,7 +996,7 @@ function BotonDeCobrar({
   );
 }
 
-function CasillaDeEuros({
+export function CasillaDeEuros({
   etiqueta,
   valor,
   alCambiar,
@@ -1024,40 +1025,176 @@ function CasillaDeEuros({
 }
 
 /**
- * **El cambio, o la propina** (E5, 0152; maqueta del 9-nov): con «Quédate el cambio», lo que sobra se
- * queda de propina y se apunta en la caja, **fuera del ticket**. Un toque, y otro para deshacerlo.
+ * **El cambio, y «Han dejado propina»** (0140; maqueta del 27-nov): el cambio, grande, y debajo un botón
+ * que no estorba. Al tocarlo se elige **todo el cambio** o **una cantidad** (1, 2 o 5 €, o escrita). La
+ * propina va **fuera del ticket**: de fábrica al bote, y la caja no la cuenta; con «Las propinas se quedan
+ * en el cajón», al cajón y la caja sí la cuenta.
  */
 export function ElCambio({
   cambio,
   propina,
-  sePuede,
+  alCajon,
   alCambiar,
 }: {
   readonly cambio: number;
-  readonly propina: boolean;
-  readonly sePuede: boolean;
-  readonly alCambiar: (propina: boolean) => void;
+  /** Lo que se queda de propina, en céntimos; cero sin ella. */
+  readonly propina: number;
+  /** Si las propinas se quedan en el cajón (el ajuste de la caja). */
+  readonly alCajon: boolean;
+  readonly alCambiar: (propina: number) => void;
 }) {
+  // Abierto si ya hay propina: al girar la tablet la pantalla se vuelve a pintar y no se pierde.
+  const [abierto, setAbierto] = useState(propina > 0);
+  const [escrita, setEscrita] = useState('');
+  const [escribiendo, setEscribiendo] = useState(false);
+  const deVerdad = Math.min(propina, cambio);
+  const aDar = cambio - deVerdad;
+  const rapidas = [100, 200, 500].filter((r) => r < cambio);
+  const todo = deVerdad === cambio && deVerdad > 0;
+  const donde = alCajon ? 'en el cajón' : 'al bote';
+
+  function sinPropina() {
+    setAbierto(false);
+    setEscribiendo(false);
+    setEscrita('');
+    alCambiar(0);
+  }
+
   return (
-    <div className="flex flex-wrap items-center justify-between gap-e3 rounded-grande bg-bien-suave p-e4 text-bien">
-      <span className="text-seccion font-bold">{propina ? 'Propina' : 'Cambio'}</span>
-      <span className="flex flex-wrap items-center justify-end gap-e3">
-        <span className="text-cifra font-bold tabular-nums">{eurosConSimbolo(cambio)}</span>
-        {sePuede && (
-          <button
-            type="button"
-            aria-pressed={propina}
-            onClick={() => {
-              alCambiar(!propina);
-            }}
-            className={`min-h-toque rounded-redondo px-e4 font-bold ${
-              propina ? 'border-2 border-bien text-bien' : 'bg-bien text-fondo'
-            }`}
+    <div className="flex flex-col gap-e3">
+      <div className="flex flex-wrap items-center justify-between gap-e3 rounded-grande bg-bien-suave p-e4 text-bien">
+        <span className="flex flex-col">
+          <span className="text-seccion font-bold">Cambio</span>
+          <span className="text-secundario text-texto-suave">
+            {deVerdad > 0 ? 'Lo que se le da, ya sin la propina' : 'Lo que se le da al cliente'}
+          </span>
+        </span>
+        <span className="text-cifra font-bold tabular-nums">{eurosConSimbolo(aDar)}</span>
+      </div>
+
+      {!abierto ? (
+        <button
+          type="button"
+          onClick={() => {
+            setAbierto(true);
+          }}
+          className="flex min-h-toque items-center gap-e2 self-start rounded-grande border-2 border-dashed border-borde px-e4 font-bold"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="text-atencion"
           >
-            {propina ? 'Dar el cambio' : 'Quédate el cambio'}
-          </button>
-        )}
-      </span>
+            <path d="M19.5 12.6 12 20l-7.5-7.4A4.8 4.8 0 0 1 12 6.3a4.8 4.8 0 0 1 7.5 6.3Z" />
+          </svg>
+          Han dejado propina
+        </button>
+      ) : (
+        <section
+          aria-label="La propina"
+          className="flex flex-col gap-e3 rounded-grande border border-borde bg-superficie p-e4"
+        >
+          <div className="flex items-center justify-between gap-e3">
+            <h3 className="text-seccion font-bold">¿Cuánto han dejado?</h3>
+            <button
+              type="button"
+              onClick={sinPropina}
+              className="min-h-toque px-e2 font-semibold text-texto-suave underline"
+            >
+              Sin propina
+            </button>
+          </div>
+          <div className="flex flex-col gap-e2">
+            <button
+              type="button"
+              aria-pressed={todo}
+              onClick={() => {
+                setEscribiendo(false);
+                alCambiar(cambio);
+              }}
+              className={`flex min-h-toque-cocina items-center justify-between gap-e3 rounded-grande border-2 px-e4 py-e2 text-left ${
+                todo ? 'border-atencion bg-atencion-suave' : 'border-borde bg-fondo'
+              }`}
+            >
+              <span className="text-secundario font-semibold text-texto-suave">Todo el cambio</span>
+              <span
+                className={`text-cifra-larga font-bold tabular-nums ${todo ? 'text-atencion' : ''}`}
+              >
+                {eurosConSimbolo(cambio)}
+              </span>
+            </button>
+            <div
+              className={`flex min-h-toque-cocina flex-wrap items-center justify-between gap-e3 rounded-grande border-2 px-e4 py-e2 ${
+                deVerdad > 0 && !todo
+                  ? 'border-atencion bg-atencion-suave'
+                  : 'border-borde bg-fondo'
+              }`}
+            >
+              <span className="text-secundario font-semibold text-texto-suave">Otra cantidad</span>
+              <div className="flex flex-wrap gap-e2" role="group" aria-label="Otra cantidad">
+                {rapidas.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    aria-pressed={!escribiendo && deVerdad === r}
+                    onClick={() => {
+                      setEscribiendo(false);
+                      alCambiar(r);
+                    }}
+                    className={`min-h-toque min-w-[3.5rem] rounded-grande px-e3 font-bold tabular-nums ${
+                      !escribiendo && deVerdad === r ? 'bg-atencion text-fondo' : 'bg-charcoal'
+                    }`}
+                  >
+                    {euros(r).replace(',00', '')} €
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  aria-pressed={escribiendo}
+                  onClick={() => {
+                    setEscribiendo(true);
+                    alCambiar(Math.max(0, Math.min(cambio, deEurosACentimos(escrita) ?? 0)));
+                  }}
+                  className={`min-h-toque rounded-grande px-e3 font-bold ${
+                    escribiendo ? 'bg-atencion text-fondo' : 'bg-charcoal'
+                  }`}
+                >
+                  Escribir
+                </button>
+              </div>
+            </div>
+          </div>
+          {escribiendo && (
+            <CasillaDeEuros
+              etiqueta="Han dejado"
+              valor={escrita}
+              alCambiar={(v) => {
+                setEscrita(v);
+                alCambiar(Math.max(0, Math.min(cambio, deEurosACentimos(v) ?? 0)));
+              }}
+            />
+          )}
+          {deVerdad > 0 && (
+            <div className="flex flex-col gap-e1 rounded-grande bg-fondo p-e3 tabular-nums">
+              <span className="flex justify-between gap-e3">
+                <span className="text-texto-suave">Cambio a dar</span>
+                <b>{eurosConSimbolo(aDar)}</b>
+              </span>
+              <span className="flex justify-between gap-e3">
+                <span className="text-texto-suave">Propina, {donde}</span>
+                <b className="text-atencion">{eurosConSimbolo(deVerdad)}</b>
+              </span>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

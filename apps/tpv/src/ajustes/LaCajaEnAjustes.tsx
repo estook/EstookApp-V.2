@@ -13,8 +13,7 @@ function conLoDeFabrica(a: AjustesDeLaCaja): LosAjustes {
   return {
     ...a,
     contarEscribiendo: a.contarEscribiendo ?? false,
-    propinaAlCobrar: a.propinaAlCobrar ?? true,
-    repartirPropinas: a.repartirPropinas ?? false,
+    propinasEnElCajon: a.propinasEnElCajon ?? false,
     retirarDesde: a.retirarDesde ?? RETIRAR_DESDE_DE_FABRICA,
     avisarDesde: a.avisarDesde ?? AVISAR_DESDE_DE_FABRICA,
   };
@@ -28,9 +27,13 @@ import { AVISAR_DESDE_DE_FABRICA, RETIRAR_DESDE_DE_FABRICA } from '@estook/domin
  * obligatorio al abrir, contar a ciegas, el fondo de siempre, y las formas de pago que se encienden:
  * Bizum y el cheque restaurante.
  *
- * **R3 · 2 · 1** (0152; maqueta corregida del 23-nov): contar escribiendo el total (E6), las propinas
- * en efectivo (E5) y las dos cifras de los avisos, retirar (E2) y el descuadre al gerente (E3). Los
- * descuentos llegan con R3 · 2 · 2: no se enseñan hasta que funcionen.
+ * **R3 · 2 · 1** (0152; maqueta corregida del 23-nov): contar escribiendo el total (E6) y las dos
+ * cifras de los avisos, retirar (E2) y el descuadre al gerente (E3). Los descuentos llegan con R3 · 2 ·
+ * 2: no se enseñan hasta que funcionen.
+ *
+ * **Las propinas** (0140; maqueta del 27-nov): un solo interruptor, apagado de fábrica. Apagado, van a
+ * un bote aparte y la caja no las cuenta; encendido, se quedan en el cajón y la caja sí. Al cobrar sale
+ * siempre «Han dejado propina». «Quédate el cambio» y el reparto se fueron.
  */
 export function LaCajaEnAjustes() {
   const caja = usarLaCaja();
@@ -68,8 +71,7 @@ function ElFormulario({
       con_bizum: nuevos.conBizum,
       con_cheque: nuevos.conCheque,
       contar_escribiendo: nuevos.contarEscribiendo,
-      propina_al_cobrar: nuevos.propinaAlCobrar,
-      repartir_propinas: nuevos.repartirPropinas,
+      propinas_en_el_cajon: nuevos.propinasEnElCajon,
       retirar_desde: nuevos.retirarDesde,
       avisar_desde: nuevos.avisarDesde,
     });
@@ -181,21 +183,29 @@ function ElFormulario({
 
         <Apartado titulo="Propinas en efectivo">
           <Interruptor
-            nombre="«Quédate el cambio» al cobrar"
-            detalle="Se apunta en la caja, fuera del ticket"
-            encendido={ajustes.propinaAlCobrar}
+            nombre="Las propinas se quedan en el cajón"
+            detalle={
+              ajustes.propinasEnElCajon
+                ? 'Encendido: la caja las cuenta y al cerrar te dice cuánto sacar'
+                : 'Apagado: van a un bote aparte'
+            }
+            encendido={ajustes.propinasEnElCajon}
             alCambiar={(v) => {
-              cambiar({ propinaAlCobrar: v });
+              cambiar({ propinasEnElCajon: v });
             }}
           />
-          <Interruptor
-            nombre="Repartirlas al cerrar"
-            detalle="A partes iguales entre los que han fichado hoy"
-            encendido={ajustes.repartirPropinas}
-            alCambiar={(v) => {
-              cambiar({ repartirPropinas: v });
-            }}
-          />
+          <p className="rounded-grande bg-info-suave p-e3 text-secundario text-texto">
+            Al cobrar en efectivo sale <b>«Han dejado propina»</b>: todo el cambio o una cantidad.{' '}
+            {ajustes.propinasEnElCajon ? (
+              <>
+                La caja <b>la cuenta</b>: al cerrar espera el dinero con las propinas.
+              </>
+            ) : (
+              <>
+                La caja <b>no la cuenta</b>: al cerrar espera el dinero sin las propinas.
+              </>
+            )}
+          </p>
         </Apartado>
 
         <Apartado titulo="Avisos">

@@ -443,6 +443,10 @@ Cada parte en su rama y su pull request, con su prueba vista fallar sin el arreg
   dejarlas en el cajón; fuera el reparto (y una de las cuatro funciones de repartir, 9). Ajustes del TPV en El
   servicio, El dinero y Los aparatos, con la declaración al pie; la barra de arriba ya no se sale en una tablet de
   pie. Y la prueba de la web de reservas que fallaba por azar (10.2): miraba «600» en un enlace aleatorio.
+  En producción (#219, 28-nov); la prueba 45 de Richi, bien.
+- **Lo que la 0140 dejó sin usar, borrado** (rama `auditoria-3-al-dia-y-fuera-el-reparto`, migración **0141**):
+  la tabla del reparto, la función de quién ha fichado y los dos ajustes viejos, ahora que la API desplegada ya no
+  los lee (lección 276). La prueba de la caja mira que no queden.
 - **Lo que he decidido yo, para que lo sepas:** entre iguales tampoco se ve lo privado (dos gerentes no se ven el
   DNI ni la nómina); y las dos funciones nuevas leen con privilegio, por la misma razón que las de antes, y están
   en la lista cerrada que vigila su prueba.

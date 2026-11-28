@@ -34,6 +34,7 @@ aprobada el 28-nov** («la maqueta me gusta, que esté optimizada en PC, tablets
 - **Fuera:** «Quédate el cambio» como ajuste (el botón sale siempre) y el reparto (`repartir_las_propinas`). La
   tabla `reparto_de_propinas`, la función `fichados_del_dia` y los dos ajustes de la 0124 **se quedan sin usar y
   se borran en una migración de después** (lección 276): la API de antes los lee hasta que se despliega la nueva.
+  Borrados en la **0141**, con la API de la #219 ya desplegada.
   En producción no había ni un reparto ni una propina el 28-nov: nada que perder.
 - **Lo de antes en la caché no rompe:** un TPV con la página vieja aún manda `propina_al_cobrar` y
   `repartir_propinas` al guardar los ajustes; se aceptan y no hacen nada.

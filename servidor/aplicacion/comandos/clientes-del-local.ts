@@ -3,6 +3,7 @@ import { ALERGENOS, telefonoLimpio } from '@estook/dominio';
 import { tocarElServicio } from '../al-segundo.ts';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
 import { elLocalDelServicio } from '../sala.ts';
+import { buscarAlCliente, type ElClienteEncontrado } from '../consultas/clientes-del-local.ts';
 
 /**
  * **Los clientes y la lista de espera** (la Ampliación 5 · 3, decisión 0153, sección 21; migración 0135).
@@ -159,4 +160,19 @@ export const quitarDeEspera = comando<{ id: string }, { estado: string }>({
     await tocarElServicio(contexto, localId);
     return { estado: 'se_fue' };
   },
+});
+
+/**
+ * **Quién es, por su teléfono, sin dejarlo en la dirección** (la Auditoría 3, 6.3): «+ Reserva» lo
+ * pregunta al escribir el número, y una consulta lo llevaba en la dirección, que se queda en los
+ * registros de Supabase. Como comando va en el cuerpo, y no se recuerda: preguntarlo dos veces es lo
+ * mismo, y no hay por qué guardar el teléfono en ningún sitio más.
+ */
+export const encontrarAlCliente = comando<{ telefono: string }, ElClienteEncontrado>({
+  nombre: 'encontrar_al_cliente',
+  entrada: buscarAlCliente.entrada,
+  exige: 'accion.tomar_nota',
+  enElTpv: 'solo',
+  sinRecordar: true,
+  ejecutar: (contexto, entrada) => buscarAlCliente.ejecutar(contexto, entrada),
 });

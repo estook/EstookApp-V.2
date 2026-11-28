@@ -263,6 +263,33 @@ describe('vincular', () => {
       ),
     ).toBe('codigo_no_vale');
   });
+
+  // **La Auditoría 3, M1**: cambiando de dirección en cada intento, el tope de arriba no frenaba nada.
+  it('con trescientos fallos en diez minutos en todo Estook, se para, venga de donde venga', async () => {
+    await base.bd.query(
+      `insert into estook.intento_de_vincular (desde, en, acerto)
+       select encode(sha256(convert_to('otra-' || n, 'UTF8')), 'hex'), $1::timestamptz, false
+         from generate_series(1, 300) n`,
+      [reloj.toISOString()],
+    );
+    expect(
+      elFallo(
+        await api.ejecutarDesde('198.51.100.77', null, 'vincular_con_codigo', { codigo: '000001' }),
+      ),
+    ).toBe('demasiados_codigos');
+    // Pasados los diez minutos, vuelve a dejar.
+    await base.bd.query(
+      `update estook.intento_de_vincular set en = $1::timestamptz - interval '11 minutes'
+        where desde in (select encode(sha256(convert_to('otra-' || n, 'UTF8')), 'hex')
+                          from generate_series(1, 300) n)`,
+      [reloj.toISOString()],
+    );
+    expect(
+      elFallo(
+        await api.ejecutarDesde('198.51.100.78', null, 'vincular_con_codigo', { codigo: '000001' }),
+      ),
+    ).toBe('codigo_no_vale');
+  });
 });
 
 describe('entrar con el PIN', () => {

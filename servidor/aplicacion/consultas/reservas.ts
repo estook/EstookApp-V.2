@@ -118,7 +118,7 @@ export const lasReservas = consulta<{ dia?: string | undefined }, LasReservas>({
           }[]
         >`
           select r.id::text as id, to_char(r.hora, 'HH24:MI') as hora, r.empieza, r.acaba,
-                 r.comensales, r.nombre, r.telefono, r.nota, r.origen, r.estado,
+                 r.comensales, r.nombre, coalesce(r.telefono, '') as telefono, r.nota, r.origen, r.estado,
                  r.cuenta_id::text as cuenta_id, r.creada_en, r.creada_por::text as creada_por,
                  r.confirmada_en, r.cancelada_por, r.cancelada_en, r.cliente_id::text as cliente_id,
                  (select string_agg(m.id::text || ':' || m.nombre, '|' order by m.nombre)

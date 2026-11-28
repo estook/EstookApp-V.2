@@ -340,8 +340,9 @@ function LoEncontrado({
   const consulta = useQuery({
     queryKey: ['buscar_en_el_chat', texto],
     queryFn: async () => {
-      const respuesta = await cliente.consultar<{ encontrados: EncontradoEnElChat[] }>(
-        'buscar_en_el_chat',
+      // En el cuerpo y no en la dirección (la Auditoría 3, 6.3).
+      const respuesta = await cliente.ejecutar<{ encontrados: EncontradoEnElChat[] }>(
+        'encontrar_en_el_chat',
         { texto },
       );
       if (!respuesta.ok) throw new Error(respuesta.error.codigo);

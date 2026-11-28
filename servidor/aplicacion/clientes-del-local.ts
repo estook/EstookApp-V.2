@@ -165,18 +165,30 @@ export async function elClienteDelTelefono(
 }
 
 /**
- * **Lo que el reloj borra de las reservas**, cada hora y como el sistema: la lista de espera de hace dos
- * días (un nombre y quizá un teléfono que ya no sirven) y **los clientes que llevan dos años sin
- * reservar** (RGPD, art. 5: no se guarda a nadie para siempre). Sus reservas viejas se quedan, sin él.
+ * **Lo que el reloj borra de las reservas**, cada hora y como el sistema (RGPD, art. 5: no se guarda a
+ * nadie para siempre):
+ *
+ *   · la lista de espera de hace dos días (un nombre y quizá un teléfono que ya no sirven)
+ *   · **los clientes que llevan ocho meses sin reservar** (Richi, 27-nov; antes, dos años)
+ *   · **las reservas de hace más de ocho meses, sin los datos de la persona** (0142): se quedan para
+ *     contar —cuántos vinieron, a qué hora, en qué mesa—, sin nombre, teléfono, correo ni nota
  */
+export const MESES_QUE_SE_GUARDA_UN_CLIENTE = 8;
+
 export async function limpiarLoDeLasReservas(contexto: Contexto): Promise<void> {
+  const meses = MESES_QUE_SE_GUARDA_UN_CLIENTE;
   await contexto.sql`delete from estook.espera where llego_en < now() - interval '2 days'`;
   await contexto.sql`
+    update estook.reserva
+       set nombre = 'Cliente', telefono = null, correo = null, nota = null, datos_borrados_en = now()
+     where datos_borrados_en is null and empieza < now() - make_interval(months => ${meses})
+  `;
+  await contexto.sql`
     delete from estook.cliente_del_local c
-     where c.creado_en < now() - interval '2 years'
+     where c.creado_en < now() - make_interval(months => ${meses})
        and not exists (
          select 1 from estook.reserva r
-          where r.cliente_id = c.id and r.creada_en >= now() - interval '2 years'
+          where r.cliente_id = c.id and r.creada_en >= now() - make_interval(months => ${meses})
        )
   `;
 }

@@ -8,6 +8,7 @@ import {
   claveDePlato,
   precioPorUnidad,
   sinAcentos,
+  sinElIva,
 } from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
@@ -67,7 +68,10 @@ async function comoCierra(contexto: Contexto, localId: string): Promise<FichaDeC
 export interface UnCierre {
   readonly cierreId: string;
   readonly fecha: string;
+  /** Lo cobrado ese día, **con IVA**: lo que dice la caja. */
   readonly totalCentimos: number;
+  /** Lo mismo **sin IVA** (la Auditoría 3, 16.3), para Negocio › Ventas › Resumen. */
+  readonly sinIvaCentimos: number;
   readonly efectivoCentimos: number | null;
   readonly tarjetaCentimos: number | null;
   readonly otrosCentimos: number | null;
@@ -97,6 +101,8 @@ export interface SalidaMisCierres {
   /** Si la jornada de hoy ya está cerrada. Es lo que decide la tarjeta del Panel. */
   readonly hoyEstaCerrado: boolean;
   readonly totalDelPeriodoCentimos: number;
+  /** Lo facturado en el periodo, sin IVA (16.3): la suma de cada día sin IVA. */
+  readonly sinIvaDelPeriodoCentimos: number;
   readonly diasConVentas: number;
   readonly puedeCerrar: boolean;
   readonly puedeVerCostes: boolean;
@@ -203,20 +209,21 @@ export const misCierres = consulta<EntradaMisCierres, SalidaMisCierres>({
     const total = filas.reduce((suma, f) => suma + Number(f.total), 0);
     const consumo = filas.reduce((suma, f) => suma + Number(f.consumo ?? 0), 0);
     // El food cost, sin IVA (auditoría del 20-oct): el tipo del servicio de
-    // restauración del local, como el food cost real.
-    const tipo = puedeVerCostes
-      ? await elTipoDeRestauracion(
-          contexto,
-          await elRelojYElFisco(contexto, localId),
-          fechaOperativa(hasta),
-        )
-      : null;
+    // restauración del local, como el food cost real. Y lo facturado sin IVA (la Auditoría 3,
+    // 16.3; Richi, 28-nov): Negocio va sin IVA, y la caja y sus cierres, con IVA.
+    const tipo = await elTipoDeRestauracion(
+      contexto,
+      await elRelojYElFisco(contexto, localId),
+      fechaOperativa(hasta),
+    );
+    const sinIva = filas.map((f) => sinElIva(Number(f.total), tipo));
 
     return {
-      cierres: filas.map((f) => ({
+      cierres: filas.map((f, i) => ({
         cierreId: f.id,
         fecha: f.fecha,
         totalCentimos: Number(f.total),
+        sinIvaCentimos: sinIva[i] ?? 0,
         efectivoCentimos: f.efectivo === null ? null : Number(f.efectivo),
         tarjetaCentimos: f.tarjeta === null ? null : Number(f.tarjeta),
         otrosCentimos: f.otros === null ? null : Number(f.otros),
@@ -241,6 +248,7 @@ export const misCierres = consulta<EntradaMisCierres, SalidaMisCierres>({
       hasta,
       hoyEstaCerrado: filas.some((f) => f.fecha === ficha.jornada),
       totalDelPeriodoCentimos: total,
+      sinIvaDelPeriodoCentimos: sinIva.reduce((suma, c) => suma + c, 0),
       diasConVentas: filas.length,
       puedeCerrar,
       puedeVerCostes,
@@ -482,6 +490,16 @@ export const unCierre = consulta<{ fecha?: string | undefined }, SalidaUnCierre>
       }),
     ];
 
+    // Lo mismo sin IVA (la Auditoría 3, 16.3), como en la lista de cierres.
+    const tipoDelCierre =
+      fila === undefined
+        ? null
+        : await elTipoDeRestauracion(
+            contexto,
+            await elRelojYElFisco(contexto, localId),
+            fechaOperativa(fila.fecha),
+          );
+
     return {
       cierre:
         fila === undefined
@@ -490,6 +508,7 @@ export const unCierre = consulta<{ fecha?: string | undefined }, SalidaUnCierre>
               cierreId: fila.id,
               fecha: fila.fecha,
               totalCentimos: Number(fila.total),
+              sinIvaCentimos: sinElIva(Number(fila.total), tipoDelCierre),
               efectivoCentimos: fila.efectivo === null ? null : Number(fila.efectivo),
               tarjetaCentimos: fila.tarjeta === null ? null : Number(fila.tarjeta),
               otrosCentimos: fila.otros === null ? null : Number(fila.otros),

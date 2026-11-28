@@ -247,6 +247,7 @@ function TarjetaDeCifra({
   destacado,
   leyendo,
   cifra,
+  iva,
   medio,
   tendencia,
 }: {
@@ -256,6 +257,8 @@ function TarjetaDeCifra({
   readonly destacado: boolean;
   readonly leyendo?: { readonly isError: boolean; readonly refetch: () => unknown };
   readonly cifra: ReactNode;
+  /** Si la cifra es de dinero, si lleva IVA o no (la Auditoría 3, 16.3): se dice debajo. */
+  readonly iva?: 'sin IVA' | 'con IVA';
   readonly medio?: ReactNode;
   readonly tendencia?: ReactNode;
 }) {
@@ -264,6 +267,16 @@ function TarjetaDeCifra({
     // A dónde lleva se dice al lector de pantalla con el título.
     <Tarjeta titulo={titulo} icono={icono} destacado={destacado} leyendo={leyendo} lleva={ir}>
       {cifra}
+      {iva !== undefined && (
+        <p
+          className={clases(
+            'text-etiqueta font-semibold',
+            destacado ? 'text-sobre-naranja' : 'text-texto-tenue',
+          )}
+        >
+          {iva}
+        </p>
+      )}
       {medio}
       {tendencia !== undefined && <div className="mt-auto pt-e2">{tendencia}</div>}
     </Tarjeta>
@@ -313,6 +326,7 @@ function VentasDeHoy({ destacado }: { readonly destacado: boolean }) {
       ir="/negocio/ventas"
       destacado={destacado}
       leyendo={consulta}
+      iva="sin IVA"
       cifra={
         ventas.hoy === null && !conTpv ? (
           <Cifra apagada>—</Cifra>
@@ -510,6 +524,7 @@ function TicketMedio({ destacado }: { readonly destacado: boolean }) {
       ir="/negocio/ventas/tickets-y-facturas"
       destacado={destacado}
       leyendo={consulta}
+      iva="sin IVA"
       cifra={
         datos === undefined ? (
           <Cargandose que="el ticket medio" />
@@ -857,7 +872,7 @@ function LasCifrasDelDia() {
     filas.push({
       nombre: 'Ventas de hoy',
       valor: datos.ventas.hoy === null ? '—' : euros(datos.ventas.hoy),
-      tip: 'Con IVA, hasta ahora',
+      tip: 'Sin IVA, hasta ahora',
     });
     filas.push({
       nombre: 'Tickets',
@@ -970,7 +985,7 @@ function VentasYCompras() {
           <div className="flex flex-wrap items-baseline gap-x-e3">
             <Cifra>{euros(totalVentas)}</Cifra>
             <small className="text-etiqueta font-semibold text-texto-tenue">
-              en {dias} días{compras.puede ? ` · compras ${euros(totalCompras)}` : ''}
+              en {dias} días, sin IVA{compras.puede ? ` · compras ${euros(totalCompras)}` : ''}
             </small>
             <span className="ml-auto">
               <LeyendaDeLaGrafica
@@ -1115,7 +1130,7 @@ function CuandoSeVende() {
             <div className="flex flex-wrap items-baseline gap-x-e3">
               <Cifra>{`${String(laFuerte.hora).padStart(2, '0')}:00`}</Cifra>
               <small className="text-etiqueta font-semibold text-texto-tenue">
-                la hora fuerte · {euros(laFuerte.media)}
+                la hora fuerte · {euros(laFuerte.media)} sin IVA
               </small>
             </div>
           )}
@@ -1315,7 +1330,7 @@ function ComoSeCobra() {
       icono={<IconoDinero />}
       ir="/negocio/ventas/cobros"
       leyendo={consulta}
-      derecha="hoy"
+      derecha="hoy, con IVA"
     >
       {consulta.data === undefined ? (
         <Cargando que="los cobros" lineas={3} forma="anillo" />
@@ -1860,7 +1875,7 @@ function VentasSegunCanal() {
       icono={<IconoReparto />}
       ir="/negocio/ventas"
       leyendo={consulta}
-      derecha="hoy, con IVA"
+      derecha="hoy, sin IVA"
     >
       {consulta.data === undefined ? (
         <Cargando que="las ventas de cada canal" lineas={2} forma="lista" />

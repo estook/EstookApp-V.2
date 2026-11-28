@@ -99,23 +99,27 @@ interface ComoVaHoy {
 }
 
 describe('cómo va hoy (el Panel, 0148)', () => {
-  it('lo de hoy con IVA, y el martes pasado hasta la misma hora', async () => {
+  // **Sin IVA** desde la Auditoría 3 (16.3, Richi, 28-nov): con el 10 %, 32,00 € cobrados son 29,09.
+  it('lo de hoy sin IVA, y el martes pasado hasta la misma hora', async () => {
     const hoy = losDatos<ComoVaHoy>(await api.consultar(await api.entrar(ROSA), 'como_va_hoy'));
     expect(hoy.origen).toBe('tpv');
-    expect(hoy.ventas.hoy).toBe(3200);
+    // 32,00 / 1,10 = 29,09.
+    expect(hoy.ventas.hoy).toBe(2909);
     expect(hoy.ventas.elOtroDia).toBe('2026-10-13');
-    // A las 21:00 el martes pasado llevaba 10 €; entero, 70 €.
-    expect(hoy.ventas.aEstaHora).toBe(1000);
-    expect(hoy.ventas.entero).toBe(7000);
+    // A las 21:00 el martes pasado llevaba 10 € (9,09 sin IVA); entero, 70 € (63,64).
+    expect(hoy.ventas.aEstaHora).toBe(909);
+    expect(hoy.ventas.entero).toBe(6364);
     expect(hoy.tickets.hoy).toBe(2);
-    expect(hoy.tickets.medio).toBe(1600);
+    // 16,00 / 1,10 = 14,55.
+    expect(hoy.tickets.medio).toBe(1455);
   });
 
   it('cada canal, lo suyo; y la cocina, lo que espera ahora', async () => {
     const hoy = losDatos<ComoVaHoy>(await api.consultar(await api.entrar(ROSA), 'como_va_hoy'));
     expect(hoy.canales).toEqual([
-      { canal: 'barra', ventas: 2000, tickets: 1 },
-      { canal: 'para_llevar', ventas: 1200, tickets: 1 },
+      // 20,00 y 12,00 con IVA: 18,18 y 10,91.
+      { canal: 'barra', ventas: 1818, tickets: 1 },
+      { canal: 'para_llevar', ventas: 1091, tickets: 1 },
     ]);
     expect(hoy.cocina?.esperando).toBe(1);
     expect(hoy.cocina?.mesasEsperando).toBe(1);
@@ -124,10 +128,12 @@ describe('cómo va hoy (el Panel, 0148)', () => {
 
   it('el objetivo de hoy sale del semanal (a partes iguales, sin tres semanas de historial)', async () => {
     const hoy = losDatos<ComoVaHoy>(await api.consultar(await api.entrar(ROSA), 'como_va_hoy'));
-    expect(hoy.objetivo?.semanal).toBe(700000);
+    // El objetivo se escribe con IVA (7.000 €) y el Panel lo compara sin él: 6.363,64 €.
+    expect(hoy.objetivo?.semanal).toBe(636364);
     expect(hoy.objetivo?.reparto).toBe('igual');
-    expect(hoy.objetivo?.hoy).toBe(100000);
-    expect(hoy.objetivo?.llevas).toBe(3200);
+    // 1.000 € al día con IVA: 909,09.
+    expect(hoy.objetivo?.hoy).toBe(90909);
+    expect(hoy.objetivo?.llevas).toBe(2909);
   });
 
   it('un cocinero no lo ve: no tiene las ventas', async () => {

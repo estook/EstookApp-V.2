@@ -175,6 +175,69 @@ export const VUELVE_AL_ALMACEN_CON = 'de_mas' as const;
 
 // ═══ Lo vendido, plato a plato (Negocio › Ventas › Por producto) ═══════════════════
 
+/**
+ * **Lo que se corrigió de un plato después de cobrarlo** (la Auditoría 3, 16.1): «Por producto»
+ * contaba lo que bajó del almacén, y una caña devuelta seguía saliendo como vendida.
+ */
+export interface LoCorregidoDeUnaLinea {
+  /** Su ticket se anuló: nunca debió existir (Anexo 4.5). */
+  readonly anulada: boolean;
+  /** Unidades devueltas, con cualquier motivo. */
+  readonly devueltas: number;
+  /** De ellas, las que volvieron al almacén: solo con «Se cobró de más» (0149). */
+  readonly alAlmacen: number;
+  /** Lo devuelto, con IVA, en céntimos. */
+  readonly devuelto: number;
+}
+
+/**
+ * **Lo cobrado, menos lo que se anuló y lo que se devolvió.** El ticket anulado sale entero; lo
+ * devuelto resta sus unidades y su dinero; **el coste solo baja con lo que volvió al almacén**: un
+ * plato «mal hecho» se cocinó y se gastó, aunque se devolviera el dinero. Los platos de un menú van
+ * con su menú, en la misma proporción.
+ */
+export function sinLoCorregido(
+  lineas: readonly LineaCobrada[],
+  corregido: ReadonlyMap<string, LoCorregidoDeUnaLinea>,
+): LineaCobrada[] {
+  const deLaLinea = new Map(lineas.map((l) => [l.lineaId, l]));
+  const parte = (de: number, sobre: number) =>
+    sobre > 0 ? Math.min(1, Math.max(0, de / sobre)) : 0;
+  const salida: LineaCobrada[] = [];
+  for (const l of lineas) {
+    const propia = corregido.get(l.lineaId);
+    const padre = l.menuDe === null ? undefined : deLaLinea.get(l.menuDe);
+    const delPadre = padre === undefined ? undefined : corregido.get(padre.lineaId);
+    if (propia?.anulada === true || delPadre?.anulada === true) continue;
+    if (propia !== undefined && (propia.devueltas > 0 || propia.devuelto > 0)) {
+      const vuelve = parte(propia.alAlmacen, l.cantidad);
+      salida.push({
+        ...l,
+        cantidad: Math.max(0, l.cantidad - propia.devueltas),
+        importeCentimos: Math.max(0, l.importeCentimos - propia.devuelto),
+        costeMilesimas:
+          l.costeMilesimas === null ? null : Math.round(l.costeMilesimas * (1 - vuelve)),
+      });
+    } else if (
+      padre !== undefined &&
+      delPadre !== undefined &&
+      (delPadre.devueltas > 0 || delPadre.devuelto > 0)
+    ) {
+      const devueltas = parte(delPadre.devueltas, padre.cantidad);
+      const vuelve = parte(delPadre.alAlmacen, padre.cantidad);
+      const dinero = parte(delPadre.devuelto, padre.importeCentimos);
+      salida.push({
+        ...l,
+        cantidad: Math.round(l.cantidad * (1 - devueltas)),
+        importeCentimos: Math.round(l.importeCentimos * (1 - dinero)),
+        costeMilesimas:
+          l.costeMilesimas === null ? null : Math.round(l.costeMilesimas * (1 - vuelve)),
+      });
+    } else salida.push(l);
+  }
+  return salida;
+}
+
 /** Un plato cobrado, como lo guardó `linea_bajada`. */
 export interface LineaCobrada {
   readonly lineaId: string;
@@ -297,20 +360,23 @@ export function loVendidoPorProducto(
     juntos.set(id, fila);
   }
 
-  const productos: ProductoVendido[] = [...juntos.entries()].map(([id, f]) => {
-    const ventas = sinElIva(f.conIva, iva);
-    const coste = f.completo ? Number(aCentimos(f.milesimas)) : null;
-    return {
-      id,
-      nombre: f.nombre,
-      seccion: f.seccion,
-      uds: f.uds,
-      ventas,
-      coste,
-      foodCost: coste === null ? null : elFoodCost(coste, ventas),
-      sinEscandallo: f.sinEscandallo,
-    };
-  });
+  const productos: ProductoVendido[] = [...juntos.entries()]
+    // Lo devuelto entero, sin coste que contar, ya no se vendió.
+    .filter(([, f]) => f.uds > 0 || f.conIva > 0 || f.milesimas > 0 || !f.completo)
+    .map(([id, f]) => {
+      const ventas = sinElIva(f.conIva, iva);
+      const coste = f.completo ? Number(aCentimos(f.milesimas)) : null;
+      return {
+        id,
+        nombre: f.nombre,
+        seccion: f.seccion,
+        uds: f.uds,
+        ventas,
+        coste,
+        foodCost: coste === null ? null : elFoodCost(coste, ventas),
+        sinEscandallo: f.sinEscandallo,
+      };
+    });
   productos.sort(
     (a, b) => b.ventas - a.ventas || b.uds - a.uds || a.nombre.localeCompare(b.nombre),
   );

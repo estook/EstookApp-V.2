@@ -296,10 +296,12 @@ export {
   loQueBajaUnPlato,
   loQueVuelve,
   loVendidoPorProducto,
+  sinLoCorregido,
 } from './lo-vendido.ts';
 export type {
   LibroQueBaja,
   LineaCobrada,
+  LoCorregidoDeUnaLinea,
   LoQueBaja,
   LoVendidoPorProducto,
   OpcionQueBaja,

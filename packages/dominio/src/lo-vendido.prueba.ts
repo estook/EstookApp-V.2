@@ -5,7 +5,9 @@ import {
   loQueBajaUnPlato,
   loQueVuelve,
   loVendidoPorProducto,
+  sinLoCorregido,
   type LibroQueBaja,
+  type LoCorregidoDeUnaLinea,
   type LineaCobrada,
   type PlatoCobrado,
 } from './lo-vendido.ts';
@@ -407,5 +409,83 @@ describe('lo vendido, plato a plato (Por producto)', () => {
     expect(elFoodCost(1396, 4812)).toBe(29);
     expect(elFoodCost(1, 3)).toBe(33.3);
     expect(elFoodCost(5, 0)).toBeNull();
+  });
+});
+
+describe('lo cobrado, menos lo anulado y lo devuelto (la Auditoría 3, 16.1)', () => {
+  const linea = (lineaId: string, extra: Partial<LineaCobrada> = {}): LineaCobrada => ({
+    lineaId,
+    platoId: 'hamburguesa',
+    menuId: null,
+    menuDe: null,
+    nombre: 'Hamburguesa',
+    seccion: 'Principales',
+    cantidad: 3,
+    importeCentimos: 3600,
+    estado: 'bajada',
+    costeMilesimas: 3 * 224_000,
+    ...extra,
+  });
+  const corregida = (c: Partial<LoCorregidoDeUnaLinea>): LoCorregidoDeUnaLinea => ({
+    anulada: false,
+    devueltas: 0,
+    alAlmacen: 0,
+    devuelto: 0,
+    ...c,
+  });
+
+  it('el ticket anulado sale entero', () => {
+    expect(sinLoCorregido([linea('a')], new Map([['a', corregida({ anulada: true })]]))).toEqual(
+      [],
+    );
+  });
+
+  it('una de tres «se cobró de más»: quedan 2, 24,00 € y el coste de 2 (la tercera volvió)', () => {
+    const [l] = sinLoCorregido(
+      [linea('a')],
+      new Map([['a', corregida({ devueltas: 1, alAlmacen: 1, devuelto: 1200 })]]),
+    );
+    expect(l).toMatchObject({ cantidad: 2, importeCentimos: 2400, costeMilesimas: 2 * 224_000 });
+  });
+
+  it('una de tres «mal hecha»: quedan 2 y 24,00 €, pero se cocinaron las tres', () => {
+    const [l] = sinLoCorregido(
+      [linea('a')],
+      new Map([['a', corregida({ devueltas: 1, devuelto: 1200 })]]),
+    );
+    expect(l).toMatchObject({ cantidad: 2, importeCentimos: 2400, costeMilesimas: 3 * 224_000 });
+  });
+
+  it('el plato de dentro de un menú va con su menú', () => {
+    const menu = linea('m', {
+      platoId: null,
+      menuId: 'menu',
+      nombre: 'Menú del día',
+      cantidad: 2,
+      importeCentimos: 2800,
+      estado: 'sin_plato',
+      costeMilesimas: null,
+    });
+    const dentro = linea('d', { menuDe: 'm', cantidad: 2, importeCentimos: 0 });
+    const [, d] = sinLoCorregido(
+      [menu, dentro],
+      new Map([['m', corregida({ devueltas: 1, alAlmacen: 1, devuelto: 1400 })]]),
+    );
+    expect(d).toMatchObject({ cantidad: 1, costeMilesimas: 336_000 });
+  });
+
+  it('en Por producto: 3 cobradas, 1 devuelta y otro ticket de 2 anulado → 2 vendidas', () => {
+    const r = loVendidoPorProducto(
+      sinLoCorregido(
+        [linea('a'), linea('b', { cantidad: 2, importeCentimos: 2400, costeMilesimas: 448_000 })],
+        new Map([
+          ['a', corregida({ devueltas: 1, alAlmacen: 1, devuelto: 1200 })],
+          ['b', corregida({ anulada: true })],
+        ]),
+      ),
+      0.1,
+    );
+    // 24,00 / 1,10 = 21,82 de venta; 2 × 2,24 = 4,48 de coste.
+    expect(r.productos).toEqual([expect.objectContaining({ uds: 2, ventas: 2182, coste: 448 })]);
   });
 });

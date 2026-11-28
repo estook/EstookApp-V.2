@@ -247,10 +247,9 @@ describe('los objetivos y su semáforo', () => {
 
   it('las ventas, frente a su objetivo', async () => {
     const ventas = laCifra(await misObjetivos(rosa), 'ventas_semanales');
-    // 1.000 € de 5.000 €: rojo, y lo dice con los dos números.
+    // 1.000 € de 5.000 €: rojo, y lo dice con los dos números, sin IVA (16.3): 909,09 € de 4.545,45 €.
     expect(ventas?.semaforo).toBe('rojo');
-    expect(ventas?.porque[0]).toContain('1.000,00 €');
-    expect(ventas?.porque[0]).toContain('5.000,00 €');
+    expect(ventas?.porque[0]).toContain('909,09 € de 4.545,45 € sin IVA');
   });
 
   it('y se quita el de ventas, que es el único que se puede no tener', async () => {

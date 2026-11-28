@@ -10,7 +10,10 @@
 export interface UnCierre {
   readonly cierreId: string;
   readonly fecha: string;
+  /** Lo cobrado ese día, con IVA: lo que dice la caja. */
   readonly totalCentimos: number;
+  /** Lo mismo, sin IVA (la Auditoría 3, 16.3): Negocio va sin IVA. */
+  readonly sinIvaCentimos: number;
   readonly efectivoCentimos: number | null;
   readonly tarjetaCentimos: number | null;
   readonly otrosCentimos: number | null;
@@ -35,6 +38,8 @@ export interface MisCierres {
   readonly hasta: string;
   readonly hoyEstaCerrado: boolean;
   readonly totalDelPeriodoCentimos: number;
+  /** Lo facturado en el periodo, sin IVA (16.3). */
+  readonly sinIvaDelPeriodoCentimos: number;
   readonly diasConVentas: number;
   readonly puedeCerrar: boolean;
   readonly puedeVerCostes: boolean;

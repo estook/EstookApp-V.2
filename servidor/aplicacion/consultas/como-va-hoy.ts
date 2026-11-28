@@ -13,6 +13,7 @@ import {
   losPesosDeLaSemana,
   elLunesDe,
   minutosDeCocina,
+  sinElIva,
   type CanalDeVentaDelPanel,
   type DiaDeLaSemana,
   type FormaDePago,
@@ -21,7 +22,7 @@ import {
 import { consulta, type Contexto } from '../contrato.ts';
 import { elLocalDeLaSesion } from '../alta.ts';
 import { enNombreDelSistema } from '../pago.ts';
-import { elRelojYElFisco } from '../desviacion.ts';
+import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
 import {
   importeDe,
   lasLineasVendidas,
@@ -45,8 +46,11 @@ import { lasCuentasAbiertasEnElPlano } from './sala.ts';
  *   · **Ventas según canal**, **cómo se cobra**, **las mesas ahora** (con las que esperan la
  *     cuenta) y **la cocina**: la espera media, lo que más tarda y lo que espera ahora.
  *
- * **Con IVA** (Richi, 21-nov): como la caja, el objetivo semanal y el semáforo. Información sigue
- * sin IVA, porque allí se mira el margen. El ticket medio, por mesa servida, como en Información.
+ * **Sin IVA, y lo devuelto restado** (Richi, 28-nov, la Auditoría 3, 16.2 y 16.3; antes, con IVA,
+ * 21-nov): las ventas, el ticket medio, el objetivo, la previsión, la curva y los canales, como Negocio
+ * y el food cost. El objetivo se escribe con IVA (lo que dice la caja) y aquí se compara sin él. **Lo
+ * cobrado por forma de pago sigue con IVA**: es el dinero de la caja, y el efectivo resta lo que salió
+ * del cajón al devolver. El ticket medio, por mesa servida, como en Información.
  *
  * De dónde sale cada cosa: lo de hoy, de las mesas de Estook TPV; si no las hay, del cierre de caja
  * de hoy, si ya está hecho. El historial (el reparto del objetivo), de los cierres de caja, que
@@ -61,7 +65,7 @@ export interface ComoVaHoy {
   readonly hora: string;
   readonly origen: ComoVaHoyOrigen;
   readonly ventas: {
-    /** Lo vendido hoy hasta ahora, con IVA; nulo si no se sabe (sin mesas ni cierre). */
+    /** Lo vendido hoy hasta ahora, sin IVA y sin lo devuelto; nulo si no se sabe. */
     readonly hoy: number | null;
     /** El mismo día de la semana pasada. */
     readonly elOtroDia: string;
@@ -72,7 +76,7 @@ export interface ComoVaHoy {
   };
   readonly tickets: {
     readonly hoy: number | null;
-    /** Con IVA, por mesa servida. */
+    /** Sin IVA, por mesa servida. */
     readonly medio: number | null;
     /** El de aquel día a esta hora (o entero, sin mesas). */
     readonly medioAntes: number | null;
@@ -100,7 +104,10 @@ export interface ComoVaHoy {
     readonly ventas: number;
     readonly tickets: number;
   }[];
-  /** Lo cobrado hoy por cada forma; nulo si quien mira no ve la caja. */
+  /**
+   * Lo cobrado hoy por cada forma, **con IVA** (es la caja); el efectivo, menos lo devuelto del cajón.
+   * Nulo si quien mira no ve la caja.
+   */
   readonly cobros: Readonly<Record<FormaDePago, number>> | null;
   /** Lo que pasa en la sala ahora (solo con mesas hoy). */
   readonly sala: {
@@ -204,6 +211,33 @@ async function laCurva(
   };
 }
 
+/**
+ * **Lo devuelto en unas jornadas** (la Auditoría 3, 16.2): cada devolución, con su hora y su importe
+ * con IVA. Se lee como el sistema, ya mirado que quien pregunta ve las ventas: las rectificativas son
+ * de la facturación.
+ */
+async function loDevuelto(
+  contexto: Contexto,
+  localId: string,
+  jornadas: readonly string[],
+): Promise<{ jornada: string; en: Date; importe: number }[]> {
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ jornada: string; en: Date | string; importe: number }[]>`
+      select to_char((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval,
+                     'YYYY-MM-DD') as jornada,
+             dr.preparado_en as en, (-dr.total)::integer as importe
+        from facturacion.rectificacion r
+        join facturacion.documento dr on dr.id = r.rectificativa_id
+        join estook.local l on l.id = dr.local_id
+       where dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
+         and ((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
+               = any (${jornadas as string[]}::date[])
+    `,
+  );
+  return filas.map((f) => ({ jornada: f.jornada, en: new Date(f.en), importe: f.importe }));
+}
+
 export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
   nombre: 'como_va_hoy',
   entrada: z.object({}).strict(),
@@ -222,7 +256,7 @@ export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
     const desdeLaSemanaOAyer = lunes < ayer ? lunes : ayer;
     const desdeElHistorial = masDias(hoy, -7 * SEMANAS_DE_HISTORIAL);
 
-    const [lineas, mesas, lineasDeAntes, mesasDeAntes, cierres, objetivos, curva] =
+    const [lineas, mesas, lineasDeAntes, mesasDeAntes, cierres, objetivos, curva, iva, devuelto] =
       await Promise.all([
         lasLineasVendidas(contexto, localId, desdeLaSemanaOAyer, hoy),
         lasMesasDelServicio(contexto, localId, hoy, hoy),
@@ -240,7 +274,12 @@ export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
            where local_id = ${localId}::uuid and clave = 'ventas_semanales' and hasta is null
         `,
         laCurva(contexto, localId, desdeElHistorial, ayer, hoyEs),
+        elTipoDeRestauracion(contexto, local, hoy),
+        loDevuelto(contexto, localId, [hoy, elOtroDia]),
       ]);
+    /** Sin IVA (16.3): lo de las mesas y el cierre va con IVA, que es lo que se cobra. */
+    const sin = (conIva: number) => sinElIva(conIva, iva);
+    const sinONulo = (conIva: number | null) => (conIva === null ? null : sin(conIva));
 
     // ── Las ventas de hoy y las de aquel día a esta hora ─────────────────────────────────
     const deHoy = lineas.filter((l) => l.jornada === hoy);
@@ -249,7 +288,20 @@ export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
     const cierreDeHoy = cierreDe.get(hoy);
     const origen: ComoVaHoyOrigen =
       cifrasDeHoy !== null ? 'tpv' : cierreDeHoy !== undefined ? 'cierre' : 'nada';
-    const ventasDeHoy = cifrasDeHoy?.ventas ?? cierreDeHoy?.total ?? null;
+    // Lo devuelto se resta de lo vendido ese día (16.2). El cierre del TPV ya lo resta al cerrar.
+    const devueltoDe = (jornada: string, hasta?: number) =>
+      devuelto
+        .filter((d) => d.jornada === jornada)
+        .filter((d) => {
+          if (hasta === undefined) return true;
+          const h = laHoraDelLocal(d.en, local.zonaHoraria);
+          return minutosDeLaJornada(h.hora, h.minuto, local.corte) <= hasta;
+        })
+        .reduce((s, d) => s + d.importe, 0);
+    const ventasDeHoy =
+      cifrasDeHoy !== null
+        ? Math.max(0, cifrasDeHoy.ventas - devueltoDe(hoy))
+        : (cierreDeHoy?.total ?? null);
 
     const zona = local.zonaHoraria;
     const hastaEstaHora = (l: LineaVendida) => {
@@ -260,7 +312,17 @@ export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
     const aquelDiaAEstaHora = lasCifrasDe(lineasDeAntes.filter(hastaEstaHora), mesasDeAntes);
     const cierreDeAquel = cierreDe.get(elOtroDia);
     const aEstaHora =
-      origen === 'tpv' ? (aquelDiaAEstaHora?.ventas ?? (aquelDia === null ? null : 0)) : null;
+      origen === 'tpv'
+        ? aquelDiaAEstaHora !== null
+          ? Math.max(0, aquelDiaAEstaHora.ventas - devueltoDe(elOtroDia, ahoraEnLaJornada))
+          : aquelDia === null
+            ? null
+            : 0
+        : null;
+    const aquelDiaEntero =
+      aquelDia !== null
+        ? Math.max(0, aquelDia.ventas - devueltoDe(elOtroDia))
+        : (cierreDeAquel?.total ?? null);
 
     // ── El objetivo, dónde debería ir la semana y la previsión ──────────────────────────
     const delHistorial = cierres
@@ -334,6 +396,21 @@ export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
         `,
       );
       const deCada = new Map(filas.map((f) => [f.forma, Number(f.importe)]));
+      // Lo devuelto en efectivo salió del cajón (0144): el efectivo de hoy es lo que queda (16.2).
+      const sacado = await enNombreDelSistema(
+        contexto,
+        () => contexto.sql<{ importe: number }[]>`
+          select coalesce(sum(m.importe), 0)::integer as importe
+            from estook.movimiento_de_caja m
+            join estook.local l on l.id = m.local_id
+           where m.local_id = ${localId}::uuid and m.tipo = 'devolucion'
+             and ((m.en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date = ${hoy}::date
+        `,
+      );
+      deCada.set(
+        'efectivo',
+        Math.max(0, (deCada.get('efectivo') ?? 0) - (sacado[0]?.importe ?? 0)),
+      );
       cobros = Object.fromEntries(FORMAS_DE_PAGO.map((f) => [f, deCada.get(f) ?? 0])) as Record<
         FormaDePago,
         number
@@ -395,28 +472,39 @@ export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
       hora: `${String(hora).padStart(2, '0')}:${String(minuto).padStart(2, '0')}`,
       origen,
       ventas: {
-        hoy: ventasDeHoy,
+        hoy: sinONulo(ventasDeHoy),
         elOtroDia,
-        aEstaHora,
-        entero: aquelDia?.ventas ?? cierreDeAquel?.total ?? null,
+        aEstaHora: sinONulo(aEstaHora),
+        entero: sinONulo(aquelDiaEntero),
       },
       tickets: {
         hoy: cifrasDeHoy?.tickets ?? cierreDeHoy?.tickets ?? null,
-        medio:
+        medio: sinONulo(
           cifrasDeHoy?.medio ??
-          (cierreDeHoy?.tickets ? alCentimo(cierreDeHoy.total / cierreDeHoy.tickets) : null),
-        medioAntes:
+            (cierreDeHoy?.tickets ? alCentimo(cierreDeHoy.total / cierreDeHoy.tickets) : null),
+        ),
+        medioAntes: sinONulo(
           origen === 'tpv'
             ? (aquelDiaAEstaHora?.medio ?? null)
             : cierreDeAquel?.tickets
               ? alCentimo(cierreDeAquel.total / cierreDeAquel.tickets)
               : null,
+        ),
       },
-      objetivo,
-      prevision,
-      curva: curvaEnOrden,
+      objetivo:
+        objetivo === null
+          ? null
+          : {
+              ...objetivo,
+              semanal: sin(objetivo.semanal),
+              llevas: sin(objetivo.llevas),
+              deberiasIr: sin(objetivo.deberiasIr),
+              hoy: sin(objetivo.hoy),
+            },
+      prevision: sinONulo(prevision),
+      curva: curvaEnOrden.map((h) => ({ ...h, media: sin(h.media) })),
       semanasDeCurva: curva.jornadas,
-      canales,
+      canales: canales.map((c) => ({ ...c, ventas: sin(c.ventas) })),
       cobros,
       sala,
       cocina,

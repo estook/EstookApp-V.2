@@ -227,6 +227,7 @@ export interface UnaCajaDeHoy {
 
 export interface UnDiaDeCaja {
   readonly fecha: string;
+  /** Lo cobrado ese día menos lo devuelto, con IVA: es la caja (16.2 y 16.3). */
   readonly total: number;
   readonly diferencia: number;
   readonly cajas: number;
@@ -348,6 +349,24 @@ export const cierresDeCaja = consulta<{ dia?: string | undefined }, LosCierresDe
     const desde = entrada.dia ?? menosDias(hoy, 62);
     const hasta = entrada.dia ?? hoy;
     const turnos = await losTurnosDelLocal(contexto, localId, desde, hasta);
+    // **Lo devuelto de cada día** (la Auditoría 3, 16.2; Richi: «el dígito final»): el total del día es
+    // lo cobrado menos lo devuelto, como el cierre que escribe la caja. Ya mirado que ve la caja.
+    const devueltos = await enNombreDelSistema(
+      contexto,
+      () => contexto.sql<{ fecha: string; devuelto: number }[]>`
+        select to_char((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval,
+                       'YYYY-MM-DD') as fecha,
+               sum(-dr.total)::integer as devuelto
+          from facturacion.rectificacion r
+          join facturacion.documento dr on dr.id = r.rectificativa_id
+          join estook.local l on l.id = dr.local_id
+         where dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
+           and ((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
+                 between ${desde}::date and ${hasta}::date
+         group by 1
+      `,
+    );
+    const devueltoDe = new Map(devueltos.map((d) => [d.fecha, d.devuelto]));
 
     const abiertos = turnos.filter((t) => t.cerrada_en === null);
     const hoyEnVivo: UnaCajaDeHoy[] = [];
@@ -375,14 +394,17 @@ export const cierresDeCaja = consulta<{ dia?: string | undefined }, LosCierresDe
       );
       dias.push({
         fecha,
-        total: cerradas.reduce(
-          (s, t) =>
-            s +
-            (t.efectivo_cobrado ?? 0) +
-            (t.tarjeta_cobrada ?? 0) +
-            (t.bizum_cobrado ?? 0) +
-            (t.cheque_cobrado ?? 0),
+        total: Math.max(
           0,
+          cerradas.reduce(
+            (s, t) =>
+              s +
+              (t.efectivo_cobrado ?? 0) +
+              (t.tarjeta_cobrada ?? 0) +
+              (t.bizum_cobrado ?? 0) +
+              (t.cheque_cobrado ?? 0),
+            0,
+          ) - (devueltoDe.get(fecha) ?? 0),
         ),
         diferencia: cerradas.reduce((s, t) => s + (t.diferencia ?? 0), 0),
         // Una caja entregada a media tarde sigue siendo una caja: la entregada no cuenta (E7).

@@ -1,15 +1,20 @@
 import { z } from 'zod';
 import {
+  MOTIVO_DE_DEVOLUCION,
+  VUELVE_AL_ALMACEN_CON,
   jornadaDe,
   loVendidoPorProducto,
   masDias,
+  sinLoCorregido,
   type FechaOperativa,
   type LineaCobrada,
+  type LoCorregidoDeUnaLinea,
   type ProductoVendido,
 } from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
+import { enNombreDelSistema } from '../pago.ts';
 
 /**
  * Lo vendido, plato a plato (M20 · 1, decisión 0149):
@@ -20,8 +25,58 @@ import { loQuePuede } from '../lo-que-puede.ts';
  *   vendidos_sin_escandallo   Escandallos › Resumen: los platos cobrados esta semana que no tienen
  *                             escandallo y siguen sin tenerlo. Sin un euro: lo lee también la cocina.
  *
- * Las dos leen `linea_bajada`, que es lo cobrado congelado: lo que dijo la cuenta al cobrarla.
+ * Las dos leen `linea_bajada`, que es lo cobrado congelado: lo que dijo la cuenta al cobrarla. «Por
+ * producto» le quita después lo anulado y lo devuelto (la Auditoría 3, 16.1), como hace Cobros.
  */
+
+/**
+ * **Lo anulado y lo devuelto de cada plato cobrado** (la Auditoría 3, 16.1). Las devoluciones apuntan
+ * la posición de la línea en el ticket (`facturacion.rectificacion`), y cada plato cobrado sabe cuál es
+ * la suya (`cobro_de_linea`). Se lee como el sistema, como Cobros: quien pregunta ya ve las ventas, y
+ * solo se leen los cobros de su local que ya ha leído.
+ */
+async function loCorregido(
+  contexto: Contexto,
+  localId: string,
+  cobros: readonly string[],
+): Promise<Map<string, LoCorregidoDeUnaLinea>> {
+  if (cobros.length === 0) return new Map();
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<
+      {
+        linea_id: string;
+        anulada: boolean;
+        devueltas: number;
+        al_almacen: number;
+        devuelto: number;
+      }[]
+    >`
+      select cl.linea_id::text as linea_id,
+             exists (select 1 from facturacion.anulacion a where a.documento_id = c.documento_id)
+               as anulada,
+             coalesce(sum((e ->> 'cantidad')::int), 0)::int as devueltas,
+             coalesce(sum((e ->> 'cantidad')::int)
+                        filter (where r.motivo = ${MOTIVO_DE_DEVOLUCION[VUELVE_AL_ALMACEN_CON]}), 0)::int
+               as al_almacen,
+             coalesce(sum((e ->> 'importe')::int), 0)::int as devuelto
+        from estook.cobro_de_linea cl
+        join estook.cobro c on c.id = cl.cobro_id and c.local_id = ${localId}::uuid
+        left join facturacion.rectificacion r
+          on r.documento_id = c.documento_id and r.clase = 'devolucion'
+        left join lateral jsonb_array_elements(coalesce(r.lineas, '[]'::jsonb)) e
+          on (e ->> 'linea')::int = cl.posicion
+       where cl.cobro_id = any (${cobros as string[]}::uuid[])
+       group by cl.linea_id, c.documento_id
+    `,
+  );
+  return new Map(
+    filas.map((f) => [
+      f.linea_id,
+      { anulada: f.anulada, devueltas: f.devueltas, alAlmacen: f.al_almacen, devuelto: f.devuelto },
+    ]),
+  );
+}
 
 function elLocal(contexto: Contexto): string {
   const localId = contexto.sesion?.localId;
@@ -70,6 +125,7 @@ export const losVendidosPorProducto = consulta<
       contexto.sql<
         {
           linea_id: string;
+          cobro_id: string;
           plato_id: string | null;
           menu_id: string | null;
           menu_de: string | null;
@@ -82,7 +138,8 @@ export const losVendidosPorProducto = consulta<
           coste_milesimas: string | null;
         }[]
       >`
-        select b.linea_id::text as linea_id, b.plato_id::text as plato_id,
+        select b.linea_id::text as linea_id, b.cobro_id::text as cobro_id,
+               b.plato_id::text as plato_id,
                b.menu_id::text as menu_id, b.menu_de::text as menu_de, b.nombre,
                p.nombre as plato, sc.nombre as seccion, b.cantidad, b.importe_centimos, b.estado,
                b.coste_milesimas::text as coste_milesimas
@@ -94,22 +151,23 @@ export const losVendidosPorProducto = consulta<
       `,
     ]);
     const conCoste = puede.ver('dato.coste_de_plato');
-    const cuenta = loVendidoPorProducto(
-      filas.map((f) => ({
-        lineaId: f.linea_id,
-        platoId: f.plato_id,
-        menuId: f.menu_id,
-        menuDe: f.menu_de,
-        // El nombre de hoy en la carta; si el plato ya no está, el que tenía al cobrarlo.
-        nombre: f.plato ?? f.nombre,
-        seccion: f.seccion,
-        cantidad: f.cantidad,
-        importeCentimos: f.importe_centimos,
-        estado: f.estado,
-        costeMilesimas: f.coste_milesimas === null ? null : Number(f.coste_milesimas),
-      })),
-      iva,
-    );
+    const corregido = await loCorregido(contexto, localId, [
+      ...new Set(filas.map((f) => f.cobro_id)),
+    ]);
+    const cobradas: LineaCobrada[] = filas.map((f) => ({
+      lineaId: f.linea_id,
+      platoId: f.plato_id,
+      menuId: f.menu_id,
+      menuDe: f.menu_de,
+      // El nombre de hoy en la carta; si el plato ya no está, el que tenía al cobrarlo.
+      nombre: f.plato ?? f.nombre,
+      seccion: f.seccion,
+      cantidad: f.cantidad,
+      importeCentimos: f.importe_centimos,
+      estado: f.estado,
+      costeMilesimas: f.coste_milesimas === null ? null : Number(f.coste_milesimas),
+    }));
+    const cuenta = loVendidoPorProducto(sinLoCorregido(cobradas, corregido), iva);
     // **El coste no se esconde: no se manda** a quien no lo ve (la regla de Almacén y Escandallos).
     return {
       desde,

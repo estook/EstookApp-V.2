@@ -504,14 +504,16 @@ describe('lo que se lee', () => {
     expect(r.conCoste).toBe(true);
     const hamburguesa = r.productos.find((p) => p.nombre === 'Hamburguesa M20');
     const pulpo = r.productos.find((p) => p.nombre === 'Pulpo M20');
-    // 2 + 1 + 1 + 2 + 3 hamburguesas cobradas (la anulada y la devuelta, cobradas igual).
-    expect(hamburguesa?.uds).toBe(9);
+    // 2 + 1 + 1 + 2 + 3 hamburguesas cobradas; las 2 del ticket anulado no cuentan, y de las 3 de la mesa
+    // 4 se devolvieron 2 («de más» y «mal hecha»): 9 − 2 − 2 = 5 (la Auditoría 3, 16.1).
+    expect(hamburguesa?.uds).toBe(5);
     expect(pulpo).toMatchObject({ uds: 1, coste: null, sinEscandallo: true });
     // La tabla suma exactamente su total.
     expect(r.ventas).toBe(r.productos.reduce((s, p) => s + p.ventas, 0));
     expect(r.sinEscandallo).toBe(1);
-    // Cada hamburguesa costó 180 g × 12 €/kg + 40 g × 2 €/kg = 2,24 €.
-    expect(hamburguesa?.coste).toBe(9 * 224);
+    // Cada hamburguesa costó 180 g × 12 €/kg + 40 g × 2 €/kg = 2,24 €. Salieron 9, volvieron las 2 del
+    // ticket anulado y la «cobrada de más»; la «mal hecha» se cocinó: 9 − 2 − 1 = 6.
+    expect(hamburguesa?.coste).toBe(6 * 224);
   });
 
   it('Vendidos sin escandallo: el pulpo, y deja de salir al crearle uno', async () => {

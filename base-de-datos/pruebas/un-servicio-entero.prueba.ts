@@ -356,10 +356,9 @@ describe('un servicio entero', () => {
     expect(r.ventas).toBe(r.productos.reduce((s, p) => s + p.ventas, 0));
   });
 
-  // **Fallo conocido** (la Auditoría 3, segunda vuelta): «Por producto» no resta lo devuelto ni lo anulado,
-  // y «Cobros» sí. Se cobraron 3 cañas y se devolvió 1: deberían salir 2 (5,00 / 1,10 = 4,55). Cuando se
-  // arregle, esta prueba se pondrá en rojo: entonces se le quita el `.fails`.
-  it.fails('lo devuelto se resta de lo vendido por producto', async () => {
+  // **Era un fallo** (la Auditoría 3, 16.1): «Por producto» no restaba lo devuelto, y «Cobros» sí. Se
+  // cobraron 3 cañas y se devolvió 1: salen 2 (5,00 / 1,10 = 4,55).
+  it('lo devuelto se resta de lo vendido por producto', async () => {
     const r = losDatos<{ productos: { nombre: string; uds: number; ventas: number }[] }>(
       await api.consultar(rosaEnEstook, 'lo_vendido_por_producto', { dias: '1' }),
     );
@@ -400,5 +399,32 @@ describe('un servicio entero', () => {
     expect(cerrada.diferencia).toBe(0);
     expect(cerrada.tarjeta).toBe(1867);
     expect(cerrada.diferenciaDeTarjeta).toBe(0);
+  });
+
+  // **Era un fallo** (la Auditoría 3, 16.2): el Panel y la lista de cierres decían 57,00 €, sin restar la
+  // caña devuelta. Y el Panel va sin IVA (16.3); lo cobrado por forma de pago, con IVA, que es la caja.
+  it('la lista de cierres dice lo cobrado menos lo devuelto: 54,50 €, y 35,83 en efectivo', async () => {
+    const [dia] = await comoDuena<{ total: string; efectivo: string }>(
+      `select total_centimos::text as total, efectivo_centimos::text as efectivo
+         from estook.cierre_de_caja where local_id = $1`,
+      [barCentro],
+    );
+    // 29,00 + 28,00 − 2,50 = 54,50; en efectivo, 29,00 + 9,33 − 2,50 = 35,83.
+    expect(dia).toEqual({ total: '5450', efectivo: '3583' });
+    // Y la lista de Servicio › Cierres de caja, lo mismo.
+    const lista = losDatos<{ dias: { total: number }[] }>(
+      await api.consultar(rosaEnEstook, 'cierres_de_caja', {}),
+    );
+    expect(lista.dias[0]?.total).toBe(5450);
+  });
+
+  it('el Panel: 49,55 € sin IVA (54,50 / 1,10), y el efectivo con IVA, menos lo devuelto', async () => {
+    const hoy = losDatos<{
+      ventas: { hoy: number | null };
+      tickets: { medio: number | null };
+      cobros: { efectivo: number; tarjeta: number } | null;
+    }>(await api.consultar(rosaEnEstook, 'como_va_hoy', {}));
+    expect(hoy.ventas.hoy).toBe(4955);
+    expect(hoy.cobros).toMatchObject({ efectivo: 3583, tarjeta: 1867 });
   });
 });

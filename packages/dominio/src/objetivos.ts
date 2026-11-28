@@ -387,6 +387,15 @@ export function lasCifrasDelSemaforo(
   );
 
   // ── Ventas ──
+  // **Se dicen sin IVA, como el resto del Panel** (la Auditoría 3, 16.3; Richi, 28-nov). El objetivo se
+  // escribe con IVA, lo que dice la caja, y el color no cambia: se quita el mismo IVA a los dos.
+  const delIva =
+    sabe.ventas > 0 && sabe.ventasSinImpuesto !== null
+      ? sabe.ventasSinImpuesto / sabe.ventas
+      : null;
+  const enVentas = (conIva: number) =>
+    euros(delIva === null ? conIva : Math.round(conIva * delIva));
+  const deIva = delIva === null ? ' con IVA' : ' sin IVA';
   const ventas = cifra(
     'ventas_semanales',
     sabe.diasConCaja > 0 ? sabe.ventas : null,
@@ -396,8 +405,8 @@ export function lasCifrasDelSemaforo(
         ? 'Sin objetivo de ventas: ponle uno y sabrás cómo vas cada día.'
         : sabe.diasConCaja === 0
           ? sinCaja
-          : `${euros(sabe.ventas)} de ${euros(objetivos.ventas_semanales)}${enDias}.`,
-      sabe.ventasDeAntes === null ? null : `La semana anterior, ${euros(sabe.ventasDeAntes)}.`,
+          : `${enVentas(sabe.ventas)} de ${enVentas(objetivos.ventas_semanales)}${deIva}${enDias}.`,
+      sabe.ventasDeAntes === null ? null : `La semana anterior, ${enVentas(sabe.ventasDeAntes)}.`,
     ],
     objetivos.ventas_semanales === null
       ? PONER_OBJETIVOS

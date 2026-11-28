@@ -134,7 +134,7 @@ export function LosCobros() {
         )}
       </div>
 
-      <Tarjeta titulo="Cobrado">
+      <Tarjeta titulo="Cobrado, con IVA">
         <div className="flex flex-col gap-e3">
           <div className="flex items-baseline justify-between gap-e3">
             <span className="text-texto-suave">

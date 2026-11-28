@@ -799,6 +799,16 @@ export const ponerEnLaCarta = comando<{ plato_id: string }, { platoId: string }>
         },
         { en_la_carta: true },
       );
+    } else {
+      // **No contesta «hecho» con un plato que no es del local** (la Auditoría 3, 7.2): si no se ha
+      // puesto, o ya estaba en la carta (y entonces sí está hecho), o no es de esta carta.
+      const suyo = await contexto.sql<{ id: string }[]>`
+        select id::text as id from estook.plato
+         where id = ${entrada.plato_id}::uuid and local_id = ${localId}::uuid and activo
+      `;
+      if (suyo[0] === undefined) {
+        throw new FalloDeAplicacion('no_existe', { porque: 'Ese plato no está en tu carta.' });
+      }
     }
     return { platoId: entrada.plato_id };
   },

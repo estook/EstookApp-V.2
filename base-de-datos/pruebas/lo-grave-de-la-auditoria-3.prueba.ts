@@ -199,3 +199,30 @@ describe('RRHH lleva la ficha de todos, menos la del propietario (0139)', () => 
     expect(loQueVeVera).toEqual([]);
   });
 });
+
+describe('7.2 · las respuestas no mienten', () => {
+  it('«poner en la carta» con un plato de otro local dice que no es suyo, y no «hecho»', async () => {
+    const vera = await api.entrar(VERA);
+    const { creados } = losDatos<{ creados: { platoId: string }[] }>(
+      await api.ejecutar(vera, 'crear_platos', {
+        seccion_id: null,
+        platos: [{ nombre: 'Plato de Bar Ribera', precio_centimos: 1000 }],
+      }),
+    );
+    const deOtro = creados[0]?.platoId ?? '';
+    const rosa = await api.entrar('rosa@ejemplo.estook.com');
+    expect(elFallo(await api.ejecutar(rosa, 'poner_en_la_carta', { plato_id: deOtro }))).toBe(
+      'no_existe',
+    );
+    // Y uno suyo que ya estaba en la carta, sí: está hecho.
+    const suyo = losDatos<{ creados: { platoId: string }[] }>(
+      await api.ejecutar(rosa, 'crear_platos', {
+        seccion_id: null,
+        platos: [{ nombre: 'Plato de Bar Centro', precio_centimos: 1000 }],
+      }),
+    ).creados[0]?.platoId;
+    expect((await api.ejecutar(rosa, 'poner_en_la_carta', { plato_id: suyo ?? '' })).estado).toBe(
+      'ok',
+    );
+  });
+});

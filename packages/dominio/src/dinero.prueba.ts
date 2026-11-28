@@ -4,9 +4,9 @@ import {
   conSimbolo,
   desdeEuros,
   enEuros,
+  entreFactor,
   porCantidad,
   porFraccion,
-  repartir,
   repartirEnPartesIguales,
   resta,
   suma,
@@ -58,9 +58,12 @@ describe('multiplicar', () => {
 });
 
 describe('repartir sin perder ni ganar un centimo', () => {
-  it('lo que sobra va siempre a la primera linea', () => {
+  it('lo que sobra va de uno en uno a las primeras partes', () => {
     // 10 centimos entre 3 no cabe exacto: 4 + 3 + 3.
     expect(repartirEnPartesIguales(centimos(10), 3)).toEqual([4, 3, 3]);
+    // **La Auditoría 3, 9**: 10,01 € entre 3 son 3,34 + 3,34 + 3,33, no 3,35 + 3,33 + 3,33.
+    expect(repartirEnPartesIguales(centimos(1001), 3)).toEqual([334, 334, 333]);
+    expect(repartirEnPartesIguales(centimos(4850), 4)).toEqual([1213, 1213, 1212, 1212]);
   });
 
   it('la suma de las partes es siempre el total, pase lo que pase', () => {
@@ -74,32 +77,31 @@ describe('repartir sin perder ni ganar un centimo', () => {
     }
   });
 
-  it('reparte proporcionalmente a unos pesos, como un prorrateo', () => {
-    // 100 € entre tres platos que pesan 1, 2 y 3.
-    expect(repartir(centimos(10000), [1, 2, 3])).toEqual([1667, 3333, 5000]);
-  });
-
-  it('la suma tambien cuadra con pesos raros', () => {
-    const reparto = repartir(centimos(1000), [0.333, 0.333, 0.334]);
-    expect(reparto.reduce<number>((s, x) => s + x, 0)).toBe(1000);
-  });
-
-  it('es determinista: dos ejecuciones dan lo mismo', () => {
-    const una = repartir(centimos(9999), [7, 3, 11, 2]);
-    const otra = repartir(centimos(9999), [7, 3, 11, 2]);
-    expect(una).toEqual(otra);
-  });
-
-  it('sin pesos, a partes iguales', () => {
-    expect(repartir(centimos(10), [0, 0, 0])).toEqual([4, 3, 3]);
-  });
-
   it('no se reparte entre cero', () => {
-    expect(() => repartir(centimos(100), [])).toThrow(/cero partes/i);
+    expect(() => repartirEnPartesIguales(centimos(100), 0)).toThrow(/0 partes/i);
+  });
+});
+
+describe('el redondeo de lo devuelto es el de lo cobrado (la Auditoría 3, 8.1)', () => {
+  it('0,13 € al 4 %: base 0,13 al cobrar y −0,13 al devolver, y el IVA, 0,00 en los dos', () => {
+    // 13 / 1,04 = 12,5: la mitad va hacia fuera en los dos signos.
+    expect(entreFactor(centimos(13), 1.04)).toBe(13);
+    expect(entreFactor(centimos(-13), 1.04)).toBe(-13);
   });
 
-  it('ni con pesos negativos', () => {
-    expect(() => repartir(centimos(100), [1, -1])).toThrow(/negativos/i);
+  it('lo mismo con un porcentaje: la mitad, hacia fuera', () => {
+    expect(porFraccion(centimos(101), 0.5)).toBe(51);
+    expect(porFraccion(centimos(-101), 0.5)).toBe(-51);
+  });
+
+  it('con cualquier importe, devolver es cobrar con el signo cambiado', () => {
+    for (let c = 1; c <= 2000; c++) {
+      for (const factor of [1.04, 1.05, 1.1, 1.21]) {
+        expect(entreFactor(centimos(-c), factor), `${c} al ${factor}`).toBe(
+          -entreFactor(centimos(c), factor),
+        );
+      }
+    }
   });
 });
 

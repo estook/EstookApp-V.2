@@ -41,7 +41,6 @@ export {
   resta,
   porCantidad,
   porFraccion,
-  repartir,
   repartirEnPartesIguales,
   enEuros,
   conSimbolo,

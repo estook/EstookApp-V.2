@@ -1173,7 +1173,15 @@ test.describe('el Panel de cada uno, que es uno solo', () => {
     expect(guardado.indexOf('repartos')).toBeLessThan(guardado.indexOf('objetivos'));
   });
 
-  test('la gráfica lleva su periodo dentro, y se recuerda en la cuenta', async ({ page }) => {
+  test('la gráfica lleva su periodo dentro, y se recuerda en la cuenta', async ({ page }, info) => {
+    // **Solo en el escritorio** (la Auditoría 3, 10.2): lo que se mira es que el periodo se guarda en la
+    // cuenta de Rosa, y la misma prueba en los otros aparatos, a la vez y con la misma Rosa, le cambiaba
+    // el periodo por debajo (cayó dos veces seguidas en la #213). Cómo se ve la gráfica en el móvil ya
+    // lo miran las demás.
+    test.skip(
+      info.project.name !== 'escritorio',
+      'Cambia el Panel de Rosa: una sola vuelta a la vez.',
+    );
     // «No pongas 7-30 días para elegir el widget, sino que el propio widget tenga esa
     // opción» (la experiencia, 0083). Desde el rediseño, en las dos gráficas grandes.
     await comoGerente(page);

@@ -1,3 +1,4 @@
+import { centimos, repartirEnPartesIguales } from './dinero.ts';
 import { enDinero } from './lo-que-se-vende.ts';
 
 /**
@@ -181,9 +182,8 @@ export interface UnPago {
  * la suma es siempre el total. 48,50 € entre 4: 12,13 + 12,13 + 12,12 + 12,12.
  */
 export function lasPartesIguales(total: number, partes: number): number[] {
-  const base = Math.floor(total / partes);
-  const sobran = total - base * partes;
-  return Array.from({ length: partes }, (_, i) => base + (i < sobran ? 1 : 0));
+  // La única forma de repartir de Estook (la Auditoría 3, 9).
+  return repartirEnPartesIguales(centimos(total), partes);
 }
 
 /** Lo que vale la parte `parte` (de 1 a `de`) de un total. */

@@ -55,11 +55,16 @@ test('se busca el local en Google, se elige y queda su ficha con lo gastado del 
   await expect(encontrado).toBeVisible();
   await encontrado.click();
 
-  const suUbicacion = page.getByRole('checkbox', { name: /Medir los fichajes desde su ubicación/ });
-  await suUbicacion.uncheck();
-  await page.getByRole('button', { name: 'Es este' }).click();
+  // **Pregunta antes de usar lo de Google** (la Auditoría 3, M3; Richi, 28-nov), y «Dejar lo mío» no
+  // cambia nada del local.
+  await expect(
+    page.getByText('¿Usar el teléfono, la dirección y la posición de Google?'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Dejar lo mío' }).click();
 
-  await expect(page.getByText(/La ubicación para fichar sigue siendo la que tenías/)).toBeVisible();
+  await expect(
+    page.getByText(/Tu teléfono, tu dirección y tu ubicación siguen como estaban/),
+  ).toBeVisible();
   await expect(page.getByText('★ 4,4 · 212 reseñas')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Verlo en Google Maps' })).toBeVisible();
   // Y lo gastado del tope, a la vista: es lo que se pidió cuidar.

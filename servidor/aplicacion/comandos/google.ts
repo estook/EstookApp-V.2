@@ -89,6 +89,8 @@ async function guardarLaFicha(
   localId: string,
   ficha: FichaDeGoogle,
   usarSuPosicion: boolean,
+  /** «Usar lo de Google» (la Auditoría 3, M3): su teléfono y su dirección pasan a ser los del local. */
+  usarSusDatos = false,
 ): Promise<{ posicionPuesta: boolean }> {
   const organizacionId = laOrganizacionDeLaSesion(contexto);
   const conPosicion = usarSuPosicion && ficha.latitud !== null && ficha.longitud !== null;
@@ -111,9 +113,13 @@ async function guardarLaFicha(
   if (!(await ponerLaFicha(contexto, localId, ficha))) throw new FalloDeAplicacion('sin_permiso');
   await contexto.sql`
     update estook.local
-       set -- Lo escrito a mano en el alta **no se pisa**: se rellena si está vacío.
-           direccion = coalesce(direccion, ${ficha.direccion}),
-           telefono = coalesce(telefono, ${ficha.telefono}),
+       set -- **Nada de Google pasa a ser del local sin pulsar «Usar lo de Google»** (la Auditoría 3,
+           -- M3; Richi, 28-nov): antes, un teléfono o una dirección vacíos se rellenaban solos, y la
+           -- ficha de IKATZ está unida a un Burger King.
+           direccion = case when ${usarSusDatos} then coalesce(${ficha.direccion}, direccion)
+                            else direccion end,
+           telefono = case when ${usarSusDatos} then coalesce(${ficha.telefono}, telefono)
+                           else telefono end,
            latitud = case when ${conPosicion} then ${ficha.latitud}::numeric else latitud end,
            longitud = case when ${conPosicion} then ${ficha.longitud}::numeric else longitud end,
            posicion_de = case when ${conPosicion} then 'google' else posicion_de end
@@ -162,6 +168,12 @@ export const entradaElegirMiLocalDeGoogle = z
      * porque en un centro comercial el punto de Google cae en el aparcamiento.
      */
     usar_su_posicion: z.boolean(),
+    /**
+     * **«Usar lo de Google» o «Dejar lo mío»** (la Auditoría 3, M3; Richi, 28-nov): con sí, su
+     * teléfono, su dirección y su posición pasan a ser los del local; con no, ninguno. Sin decirlo
+     * (el alta, que rellena las casillas y guarda lo que se ve), solo la posición, si se pide.
+     */
+    usar_lo_de_google: z.boolean().optional(),
   })
   .strict();
 
@@ -207,7 +219,8 @@ export const elegirMiLocalDeGoogle = comando<
       contexto,
       localId,
       ficha,
-      entrada.usar_su_posicion,
+      entrada.usar_lo_de_google ?? entrada.usar_su_posicion,
+      entrada.usar_lo_de_google === true,
     );
     return { nombre: ficha.nombre, posicionPuesta, casillas: paraLasCasillas(ficha) };
   },

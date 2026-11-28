@@ -155,7 +155,7 @@ describe('las tres frases', () => {
       semana,
     );
     expect(frases.mejor).toBe(
-      'Lo mejor: las ventas, 4.210,00 €, un 12 % más que la semana anterior.',
+      'Lo mejor: las ventas sin IVA, 4.210,00 €, un 12 % más que la semana anterior.',
     );
     expect(frases.peor).toBe('Lo peor: la merma, 84,50 €, un 30 % más que la semana anterior.');
     expect(frases.mirar).toBe('Nada más que mirar: todo en su sitio.');
@@ -242,7 +242,7 @@ describe('las cifras del correo', () => {
         semana,
       ),
     ).toEqual([
-      { nombre: 'Ventas', valor: '4.210,00 €', cambio: '+12 %', bueno: true },
+      { nombre: 'Ventas sin IVA', valor: '4.210,00 €', cambio: '+12 %', bueno: true },
       { nombre: 'Food cost', valor: '30 %', cambio: '−1 punto', bueno: true },
       { nombre: 'Cajas cerradas', valor: '6 de 7', cambio: 'igual', bueno: null },
       { nombre: 'Merma', valor: '—', cambio: null, bueno: null },

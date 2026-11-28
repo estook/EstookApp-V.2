@@ -119,7 +119,8 @@ export const COMO_ES_EL_INDICADOR: Readonly<Record<Indicador, ComoEsElIndicador>
     queEnsena: 'Lo facturado, día a día, y cómo va frente al periodo anterior',
     unidad: 'dinero',
     sentido: 'sube_es_bueno',
-    deDonde: 'De tus cierres de caja, con IVA',
+    // Sin IVA desde la Auditoría 3 (16.3; Richi, 28-nov): Negocio y el Panel, sin IVA.
+    deDonde: 'De tus cierres de caja, sin IVA',
     periodo: 'suma',
     grafica: 'linea',
     sinDatoEsCero: false,
@@ -129,7 +130,7 @@ export const COMO_ES_EL_INDICADOR: Readonly<Record<Indicador, ComoEsElIndicador>
     queEnsena: 'Lo que deja cada ticket, en los días que se apuntaron',
     unidad: 'dinero',
     sentido: 'sube_es_bueno',
-    deDonde: 'Cierres de caja con tickets apuntados',
+    deDonde: 'Cierres de caja con tickets apuntados, sin IVA',
     periodo: 'cociente',
     grafica: 'linea',
     sinDatoEsCero: false,

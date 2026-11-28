@@ -254,9 +254,9 @@ describe('el reloj, el lunes a las ocho', () => {
   it('Tu día, a quien ve Negocio, con sus frases y sin correo de fábrica', async () => {
     const [dia] = await deTipo(rosa, 'informe.dia');
     expect(dia?.titulo).toMatch(/^Tu día en Bar Centro: el domingo /);
-    // 1.500 € el domingo frente a 1.100 € el anterior.
-    expect(dia?.detalle).toBe(
-      'Lo mejor: las ventas, 1.500,00 €, un 36,4 % más que el domingo anterior. Nada más que mirar: todo en su sitio.',
+    // 1.500 € el domingo frente a 1.100 € el anterior; sin IVA (16.3), 1.363,64 € y 1.000,00 €.
+    expect(dia?.detalle).toMatch(
+      /^Lo mejor: las ventas sin IVA, 1\.363,64\s€, un 36,4 % más que el domingo anterior\. Nada más que mirar: todo en su sitio\.$/,
     );
     expect(dia?.ir).toBe(`/negocio/informes/dia?del=${masDias(LUNES, -1)}`);
     expect(await deTipo(sara, 'informe.dia')).toEqual([]);
@@ -266,15 +266,15 @@ describe('el reloj, el lunes a las ocho', () => {
   it('Tu semana, el lunes, y por correo si se enciende, con su tabla de cifras', async () => {
     const [semana] = await deTipo(rosa, 'informe.semana');
     expect(semana?.titulo).toMatch(/^Tu semana en Bar Centro: del /);
-    // 3.700 € frente a 2.100 €: lo mejor son las ventas. Y faltan cuatro cajas.
-    expect(semana?.detalle).toContain('Lo mejor: las ventas, 3.700,00 €');
+    // 3.700 € frente a 2.100 €: lo mejor son las ventas (3.363,64 € sin IVA). Y faltan cuatro cajas.
+    expect(semana?.detalle).toMatch(/Lo mejor: las ventas sin IVA, 3\.363,64\s€/);
     expect(semana?.detalle).toContain('4 días sin caja cerrada');
 
     const suyos = correo.mandados.slice(antesDelCorreo).filter((c) => c.para === ROSA);
     const deLaSemana = suyos.find((c) => c.asunto.startsWith('Tu semana en Bar Centro'));
     expect(deLaSemana?.html).toContain('<table');
-    expect(deLaSemana?.html).toContain('3.700,00 €');
-    expect(deLaSemana?.texto).toContain('· Ventas: 3.700,00 € (+');
+    expect(deLaSemana?.html).toMatch(/3\.363,64\s€/);
+    expect(deLaSemana?.texto).toMatch(/· Ventas sin IVA: 3\.363,64\s€ \(\+/);
     // El del día, de fábrica, no va por correo.
     expect(suyos.some((c) => c.asunto.startsWith('Tu día'))).toBe(false);
   });
@@ -298,7 +298,8 @@ describe('el reloj, el lunes a las ocho', () => {
       hasta: masDias(LUNES, -1),
     });
     const ventas = informe.cifras.find((c) => c.indicador === 'ventas');
-    expect(ventas).toMatchObject({ total: 370_000, anterior: 210_000 });
+    // Sin IVA (16.3): 3.700 € y 2.100 € al 10 % son 3.363,64 € y 1.909,09 €.
+    expect(ventas).toMatchObject({ total: 336_364, anterior: 190_909 });
   });
 
   it('lo bajo mínimo no llega si nadie lo enciende', async () => {

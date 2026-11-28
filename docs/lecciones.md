@@ -1226,3 +1226,10 @@
      marcarla en el servidor, pero un disparador de la 0103 la seguía rechazando (`sin_permiso`). **Antes de
      prometer que algo no toca la base, se buscan en las migraciones los disparadores y las políticas de las
      tablas que cambia**, y lo que se promete en la maqueta se dice con eso mirado (0153, sección 10).
+
+281. **Lo que lee las migraciones se queda corto la primera vez que se hace algo nuevo.** La 0141 es la primera
+     migración que borra una tabla de `estook`, y la herramienta que compara lo que cada migración quiso dar a la
+     API con lo que tiene (`los-permisos-de-la-api.mjs`, 0089) solo sabía leer crear, dar y quitar: seguía
+     esperando la tabla borrada con sus permisos y la prueba se puso en rojo en local (28-nov). **Cuando una
+     migración hace algo que no se había hecho nunca (borrar una tabla, renombrar, cambiar de esquema), se buscan
+     las herramientas que leen las migraciones** (`lasMigraciones` y quien la usa) y se les enseña, con su prueba.

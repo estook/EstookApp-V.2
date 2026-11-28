@@ -91,7 +91,8 @@ PIN es solo de los aparatos del local.
 ## 5 · Lo que la máquina ya prueba sola, para no repetirlo a mano
 
 En cada pull request, antes de fusionar: más de tres mil pruebas unitarias y contra la base; **toda
-la API atacada desde otro negocio y con cada rol**; los recorridos de pantalla en ordenador, móvil
+la API atacada desde otro negocio, con un aparato del TPV y entre dos locales de una
+cadena, contra un servicio de verdad, y lo que ve cada rol**; los recorridos de pantalla en ordenador, móvil
 pequeño y Safari de móvil; y las migraciones, que se aplican y se deshacen. Lo que eso no ve —un
 papel que sale de una impresora, un router apagado, un dedo en un iPhone— es lo de arriba.
 

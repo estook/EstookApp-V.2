@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { CABECERA_CORRELACION, correlacionIdDeEntrada, variable } from '@estook/utiles';
 import {
   CONSULTAS_POR_LOTE,
@@ -164,6 +165,14 @@ function cabecerasDeCors(origen: string): Record<string, string> {
  */
 export const RAIZ_DE_LA_API = '/api';
 
+/**
+ * **Lo más que puede pesar una petición** (la Auditoría 3, M4 y apartado 13): la API no ponía un tope
+ * propio, y `zod` 3 —el que se usa, y el que lleva dentro el SDK de Anthropic— puede agotar la memoria
+ * validando algo enorme (su arreglo está en la 4, que cambia mucho por dentro). Lo más grande que se manda
+ * de verdad es un documento de 10 MB (13,4 en base64) o cinco fotos de nómina: 16 MB dejan sitio.
+ */
+export const TOPE_DE_UNA_PETICION = 16 * 1024 * 1024;
+
 export function crearApi(despachador: Despachador) {
   const api = new Hono<{ Variables: Variables }>().basePath(RAIZ_DE_LA_API);
 
@@ -237,6 +246,15 @@ export function crearApi(despachador: Despachador) {
   });
 
   // Nunca guardada: dice si la API está en pie ahora, no hace un rato (0070).
+  // El tope, después de la cabecera de CORS: el navegador tiene que poder leer el «pesa demasiado».
+  api.use(
+    '*',
+    bodyLimit({
+      maxSize: TOPE_DE_UNA_PETICION,
+      onError: (c) => respuestaDeError('demasiado_grande', c.get('correlacionId')),
+    }),
+  );
+
   api.get('/salud', (c) =>
     c.json(
       {

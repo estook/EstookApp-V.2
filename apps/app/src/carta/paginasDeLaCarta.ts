@@ -67,7 +67,7 @@ async function paginasDelPdf(fichero: File, cuantasCaben: number): Promise<Pagin
 
   let documento;
   try {
-    // PDF.js 5 no usa `eval`, que la política de seguridad no deja (script-src
+    // PDF.js (desde la 5; ahora, la 6) no usa `eval`, que la política de seguridad no deja (script-src
     // 'self'): lo prueba `el-repaso-del-25-sep.spec.ts` con un PDF de verdad.
     documento = await pdfjs.getDocument({ data: new Uint8Array(await fichero.arrayBuffer()) })
       .promise;
@@ -87,7 +87,7 @@ async function paginasDelPdf(fichero: File, cuantasCaben: number): Promise<Pagin
     paginas.push(aPagina(lienzo));
     pagina.cleanup();
   }
-  await documento.destroy();
+  await documento.loadingTask.destroy();
   return paginas;
 }
 
@@ -268,7 +268,7 @@ export async function lineasDelPdf(fichero: File): Promise<string[] | null> {
     lineas.push(...lineasDeLaPagina(trozos, ancho));
     pagina.cleanup();
   }
-  await documento.destroy();
+  await documento.loadingTask.destroy();
   const letras = lineas.join('').replace(/[^\p{L}]/gu, '').length;
   return letras < LETRAS_DE_UN_PDF_CON_TEXTO ? null : lineas;
 }
@@ -326,7 +326,7 @@ export async function paginasParaFogon(
         paginas.push(paraFogon(lienzo));
         pagina.cleanup();
       }
-      await documento.destroy();
+      await documento.loadingTask.destroy();
     } else if (fichero.type.startsWith('image/')) {
       paginas.push(paraFogon(await lienzoDeLaFoto(fichero)));
     } else {
@@ -369,7 +369,7 @@ export async function textoDeCadaPagina(fichero: File, tope: number): Promise<st
     paginas.push(lineasDeLaPagina(trozos, ancho).join('\n').slice(0, 19_000));
     pagina.cleanup();
   }
-  await documento.destroy();
+  await documento.loadingTask.destroy();
   const letras = paginas.join('').replace(/[^\p{L}]/gu, '').length;
   return letras < LETRAS_DE_UN_PDF_CON_TEXTO ? null : paginas;
 }
@@ -423,7 +423,7 @@ export async function paginasParaGuardar(
         paginas.push(comoJpeg(lienzo));
         pagina.cleanup();
       }
-      await documento.destroy();
+      await documento.loadingTask.destroy();
     } else if (fichero.type.startsWith('image/')) {
       paginas.push(comoJpeg(await lienzoDeLaFoto(fichero)));
     } else {
@@ -445,7 +445,7 @@ export async function cuantasPaginas(fichero: File): Promise<number> {
     const documento = await pdfjs.getDocument({ data: new Uint8Array(await fichero.arrayBuffer()) })
       .promise;
     const n = documento.numPages;
-    await documento.destroy();
+    await documento.loadingTask.destroy();
     return n;
   } catch {
     throw new NoSeHaPodidoLeer(`«${fichero.name}» no se ha podido abrir. ¿Tiene contraseña?`);

@@ -6,7 +6,8 @@
     "@estook/permisos": "../../../packages/permisos/src/index.ts",
     "@estook/utiles": "../../../packages/utiles/src/index.ts",
     "@sentry/deno": "npm:@sentry/deno@8.55.2",
-    "hono": "npm:hono@4.13.5",
+    "hono": "npm:hono@4.13.23",
+    "hono/body-limit": "npm:hono@4.13.23/body-limit",
     "postgres": "npm:postgres@3.4.9",
     "zod": "npm:zod@3.25.76"
   }

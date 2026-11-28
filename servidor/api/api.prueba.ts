@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crearApi, NUESTROS_ORIGENES } from './index.ts';
+import { crearApi, NUESTROS_ORIGENES, RAIZ_DE_LA_API, TOPE_DE_UNA_PETICION } from './index.ts';
 import {
   crearDespachador,
   ponerElAvisadorDeFallos,
@@ -484,5 +484,24 @@ describe('las dos puertas que no traen persona (0048)', () => {
     const { app } = api();
     const consulta = await app.request('/api/v1/consultas/no_existe_esta');
     expect((await cuerpoDe(consulta)).error?.codigo).toBe('no_existe');
+  });
+});
+
+describe('lo que pesa una petición (la Auditoría 3, M4)', () => {
+  it('más de 16 MB no entra, y se dice con su código', async () => {
+    const { app } = api();
+    const respuesta = await app.request(`${RAIZ_DE_LA_API}/v1/comandos/salir`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ relleno: 'x'.repeat(TOPE_DE_UNA_PETICION + 1) }),
+    });
+    expect(respuesta.status).toBe(413);
+    expect((await cuerpoDe(respuesta)).error?.codigo).toBe('demasiado_grande');
+  });
+
+  it('lo normal sí entra', async () => {
+    const { app } = api();
+    const respuesta = await app.request(`${RAIZ_DE_LA_API}/salud`);
+    expect(respuesta.status).toBe(200);
   });
 });

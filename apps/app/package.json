@@ -19,10 +19,10 @@
     "@estook/utiles": "workspace:*",
     "@tanstack/react-query": "^5",
     "barcode-detector": "^3",
-    "pdfjs-dist": "^5",
+    "pdfjs-dist": "^6.5.438",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6",
+    "react-router-dom": "^7.18.0",
     "uqr": "0.1.3",
     "zxing-wasm": "3.1.3"
   },

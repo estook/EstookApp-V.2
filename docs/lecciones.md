@@ -1233,3 +1233,10 @@
      esperando la tabla borrada con sus permisos y la prueba se puso en rojo en local (28-nov). **Cuando una
      migración hace algo que no se había hecho nunca (borrar una tabla, renombrar, cambiar de esquema), se buscan
      las herramientas que leen las migraciones** (`lasMigraciones` y quien la usa) y se les enseña, con su prueba.
+
+282. **Una regla escrita en cuatro sitios acaba diciendo cuatro cosas.** Quién manda más que quién se decidía en
+     la base (la ficha), en `jerarquia.ts` (el acceso), al invitar y al poner el sueldo, cada uno con su
+     consulta; la del sueldo contaba también los puestos ya acabados, y **quien había sido dirección podía poner
+     el sueldo del area manager** (la Auditoría 3, visto con su prueba el 29-nov). **Una regla vive en un solo
+     sitio** —aquí, `estook.su_amplitud` en la base (0143)— **y las excepciones se escriben aparte, con su
+     nombre**; y una prueba compara el maestro con la base (`roles-contra-la-base`).

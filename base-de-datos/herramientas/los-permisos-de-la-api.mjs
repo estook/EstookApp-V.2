@@ -48,13 +48,14 @@ function permisos(texto) {
 const tablas = (texto) => [...texto.matchAll(/estook\.(\w+)/g)].map((t) => t[1]);
 
 const ORDENES =
-  /create\s+(?:table|view)\s+(?:if\s+not\s+exists\s+)?estook\.(\w+)|grant\s+([\w\s,]+?)\s+on\s+(?:table\s+)?((?:estook\.\w+\s*,\s*)*estook\.\w+)\s+to\s+([^;]+);|revoke\s+([\w\s,]+?)\s+on\s+(?:table\s+)?((?:estook\.\w+\s*,\s*)*estook\.\w+)\s+from\s+([^;]+);/gi;
+  /create\s+(?:table|view)\s+(?:if\s+not\s+exists\s+)?estook\.(\w+)|grant\s+([\w\s,]+?)\s+on\s+(?:table\s+)?((?:estook\.\w+\s*,\s*)*estook\.\w+)\s+to\s+([^;]+);|revoke\s+([\w\s,]+?)\s+on\s+(?:table\s+)?((?:estook\.\w+\s*,\s*)*estook\.\w+)\s+from\s+([^;]+);|drop\s+(?:table|view)\s+(?:if\s+exists\s+)?estook\.(\w+)/gi;
 
 /**
  * Lo que las migraciones quisieron dar a la API, tabla a tabla.
  *
- * Se leen, en el orden en que aparecen, tres cosas: crear una tabla o una vista (nace
- * sin permisos queridos), dar (`grant`, suma) y quitar (`revoke`, resta). Una tabla que
+ * Se leen, en el orden en que aparecen, cuatro cosas: crear una tabla o una vista (nace
+ * sin permisos queridos), dar (`grant`, suma), quitar (`revoke`, resta) y borrarla (ya no
+ * quiere nada). Una tabla que
  * nunca dijo nada no tiene ninguno: lo que no se escribe no se da. Lo que va en los
  * comentarios no cuenta: la 0070 cita un `grant` en uno.
  *
@@ -72,11 +73,22 @@ export function loQueQuisieron(migraciones) {
   };
   for (const sql of migraciones) {
     const sinComentarios = sql.replace(/--[^\n]*/g, '');
-    for (const [, creada, dar, darEn, darA, quitar, quitarEn, quitarA] of sinComentarios.matchAll(
-      ORDENES,
-    )) {
+    for (const [
+      ,
+      creada,
+      dar,
+      darEn,
+      darA,
+      quitar,
+      quitarEn,
+      quitarA,
+      borrada,
+    ] of sinComentarios.matchAll(ORDENES)) {
       if (creada) {
         quiso.set(creada, new Set());
+      } else if (borrada) {
+        // Una tabla borrada ya no quiere nada (la primera, `reparto_de_propinas`, en la 0141).
+        quiso.delete(borrada);
       } else if (dar && /\bestook_api\b/.test(darA)) {
         cambiar(darEn, (suyos) => permisos(dar).forEach((p) => suyos.add(p)));
       } else if (quitar && /\bestook_api\b/.test(quitarA)) {

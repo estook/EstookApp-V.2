@@ -50,6 +50,13 @@ describe('lo que la API puede hacer en cada tabla', () => {
     expect(enTexto(quiso.get('linea_de_receta'))).toBe('DELETE, INSERT, SELECT, UPDATE');
   });
 
+  it('y una tabla borrada deja de querer nada (la 0141 borra el reparto de propinas)', () => {
+    expect(enTexto(loQueQuisieron(lasMigraciones(140)).get('reparto_de_propinas'))).toBe(
+      'INSERT, SELECT',
+    );
+    expect(loQueQuisieron(lasMigraciones(141)).has('reparto_de_propinas')).toBe(false);
+  });
+
   it('y lee la 0070 como la leería Postgres, no como la leería alguien con prisa', () => {
     // Hasta la 0069, el historial «quería» leer y añadir; tener, tenía los cuatro.
     const hastaLa69 = loQueQuisieron(lasMigraciones(69));

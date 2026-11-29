@@ -471,6 +471,13 @@ Cada parte en su rama y su pull request, con su prueba vista fallar sin el arreg
   contra la base. Cada arreglo, con su prueba vista fallar sin él. **Queda sin hacer:** leer la dirección de
   quien llama de la cabecera buena (M1) hasta comprobar en Supabase cómo la escribe su proxy, y quitar las dos
   consultas viejas de 6.3 cuando ninguna pantalla en caché las use.
+- **Parte 4 · Las dependencias** (rama `auditoria-3-las-dependencias`, sin migración): M4. **pdfjs-dist 5.7 → 6.5**
+  (el aviso alto: un PDF preparado podía ejecutar código al abrirlo), **hono 4.13.5 → 4.13.23** (siete medios y
+  uno bajo, también en Deno) y **react-router 6 → 7.18** (dos medios). **De 11 avisos de `pnpm audit` queda
+  uno: zod 3**, que va dentro del SDK de Anthropic y se usa en toda la API; su arreglo está en zod 4, que cambia
+  mucho por dentro (la prueba del barrido lee sus tripas), y se hace en su propia entrega. Mientras, **la API
+  pone un tope de 16 MB a cada petición** (apartado 13: no tenía uno propio), que es lo que frena «validar algo
+  enorme hasta agotar la memoria».
 - **Lo que he decidido yo, para que lo sepas:** entre iguales tampoco se ve lo privado (dos gerentes no se ven el
   DNI ni la nómina); y las dos funciones nuevas leen con privilegio, por la misma razón que las de antes, y están
   en la lista cerrada que vigila su prueba.

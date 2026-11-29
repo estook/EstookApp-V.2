@@ -1031,6 +1031,21 @@ export const vincularConCodigo = comando<
     if ((probados[0]?.cuantos ?? 0) >= CODIGO_PARA_VINCULAR.porHora) {
       throw new FalloDeAplicacion('demasiados_codigos');
     }
+    // **El tope de toda Estook** (la Auditoría 3, M1): no depende de la dirección, que se inventa.
+    const haceUnRato = new Date(
+      contexto.ahora.getTime() - CODIGO_PARA_VINCULAR.minutosDeTodos * 60_000,
+    ).toISOString();
+    const fallidos = await enNombreDelSistema(
+      contexto,
+      () =>
+        contexto.sql<{ cuantos: number }[]>`
+        select count(*)::int as cuantos from estook.intento_de_vincular
+         where not acerto and en > ${haceUnRato}::timestamptz
+      `,
+    );
+    if ((fallidos[0]?.cuantos ?? 0) >= CODIGO_PARA_VINCULAR.fallosDeTodos) {
+      throw new FalloDeAplicacion('demasiados_codigos');
+    }
 
     const apuntarIntento = (acerto: boolean) =>
       enNombreDelSistema(contexto, async () => {

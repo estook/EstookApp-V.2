@@ -41,7 +41,6 @@ export {
   resta,
   porCantidad,
   porFraccion,
-  repartir,
   repartirEnPartesIguales,
   enEuros,
   conSimbolo,
@@ -296,10 +295,12 @@ export {
   loQueBajaUnPlato,
   loQueVuelve,
   loVendidoPorProducto,
+  sinLoCorregido,
 } from './lo-vendido.ts';
 export type {
   LibroQueBaja,
   LineaCobrada,
+  LoCorregidoDeUnaLinea,
   LoQueBaja,
   LoVendidoPorProducto,
   OpcionQueBaja,

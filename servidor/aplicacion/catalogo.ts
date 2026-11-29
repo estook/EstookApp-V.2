@@ -182,6 +182,7 @@ import {
 } from './consultas/clientes-del-local.ts';
 import {
   borrarAlCliente,
+  encontrarAlCliente,
   guardarAlCliente,
   ponerEnEspera,
   quitarDeEspera,
@@ -417,6 +418,7 @@ import {
   confirmarMensaje,
   corregirMensaje,
   crearCanal,
+  encontrarEnElChat,
   escribirEnElChat,
   fijarMensaje,
   leerElCanal,
@@ -1008,6 +1010,8 @@ export const catalogo = {
     [juntarMesasParaReservas.nombre]: juntarMesasParaReservas,
     // La Ampliación 5 · 3 (0153): los clientes y la lista de espera.
     [guardarAlCliente.nombre]: guardarAlCliente,
+    // La Auditoría 3 (6.3): buscar por el teléfono, en el cuerpo y no en la dirección.
+    [encontrarAlCliente.nombre]: encontrarAlCliente,
     [borrarAlCliente.nombre]: borrarAlCliente,
     [ponerEnEspera.nombre]: ponerEnEspera,
     [quitarDeEspera.nombre]: quitarDeEspera,
@@ -1145,6 +1149,7 @@ export const catalogo = {
     // C1 · el chat del equipo (0073).
     [abrirElChat.nombre]: abrirElChat,
     [escribirEnElChat.nombre]: escribirEnElChat,
+    [encontrarEnElChat.nombre]: encontrarEnElChat,
     [corregirMensaje.nombre]: corregirMensaje,
     [borrarMensaje.nombre]: borrarMensaje,
     [retirarMensaje.nombre]: retirarMensaje,

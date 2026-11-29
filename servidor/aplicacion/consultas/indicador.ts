@@ -13,6 +13,7 @@ import {
   ticketMedio,
   esPeriodoDelIndicador,
   cuentaEnLaCifra,
+  sinElIva,
   ventasSinImpuesto,
   type Indicador,
   type LineaDelLibro,
@@ -42,8 +43,8 @@ import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
  *
  * ── De dónde sale cada uno, y ninguno se inventa ────────────────────────────
  *
- *   ventas        cierre de caja, con IVA            dato.ventas
- *   ticket-medio  cierre de caja con tickets          dato.ventas
+ *   ventas        cierre de caja, sin IVA (16.3)     dato.ventas
+ *   ticket-medio  cierre de caja con tickets, sin IVA dato.ventas
  *   food-cost     consumo ÷ caja sin IVA (0101)       dato.ventas + precio de compra
  *   merma         libro, a coste medio                app.almacen + precio de compra
  *   compras       entradas del libro, sin IVA         app.almacen + precio de compra
@@ -428,6 +429,23 @@ export async function calcularElIndicador(
   }
 }
 
+/** Lo de cada día con las ventas sin IVA, con el tipo de restauración del local (10 % sin saberlo). */
+async function sinElIvaDeLasVentas(
+  contexto: Contexto,
+  localId: string,
+  jornada: string,
+  delDia: Map<string, DelDia>,
+): Promise<Map<string, DelDia>> {
+  const tipo = await elTipoDeRestauracion(
+    contexto,
+    await elRelojYElFisco(contexto, localId),
+    fechaOperativa(jornada),
+  );
+  return new Map(
+    [...delDia].map(([fecha, d]) => [fecha, { ...d, arriba: sinElIva(d.arriba, tipo) }]),
+  );
+}
+
 /** Lo que sale de una tabla día a día: ventas, ticket, food cost, merma, compras, horas y cierres. */
 async function porDias(
   contexto: Contexto,
@@ -435,7 +453,14 @@ async function porDias(
   indicador: PorDias,
   { deAntes, deAhora, jornada }: LosDosPeriodos,
 ): Promise<Calculado> {
-  const delDia = await losDias(contexto, localId, indicador, deAntes[0] ?? jornada, jornada);
+  const conIva = await losDias(contexto, localId, indicador, deAntes[0] ?? jornada, jornada);
+  // **Las ventas y el ticket medio, sin IVA** (la Auditoría 3, 16.3; Richi, 28-nov), como el resto del
+  // Panel y Negocio. Se quita aquí, al dar la cifra: `losDias` lo usan también los objetivos, que lo
+  // quitan después para sus porcentajes. La caja y sus cierres siguen con IVA.
+  const delDia =
+    indicador === 'ventas' || indicador === 'ticket-medio'
+      ? await sinElIvaDeLasVentas(contexto, localId, jornada, conIva)
+      : conIva;
 
   const delDiaDe = (fecha: string): number | null => {
     const suyo = delDia.get(fecha);

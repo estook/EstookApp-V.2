@@ -1,5 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { foodCostSinIva, masDias, ticketMedio, type FechaOperativa } from '@estook/dominio';
+import {
+  foodCostSinIva,
+  masDias,
+  sinElIva,
+  ticketMedio,
+  type FechaOperativa,
+} from '@estook/dominio';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
 
@@ -88,10 +94,11 @@ describe('un indicador compara lo mismo con lo mismo', () => {
     await cerrarCaja(masDias(hoy, -1), 120_000, 40);
     await cerrarCaja(masDias(hoy, -10), 80_000, 20);
 
+    // Sin IVA (la Auditoría 3, 16.3): 1.200 € de caja al 10 % son 1.090,91; 800 €, 727,27.
     const despues = await indicador(rosa, 'ventas');
-    expect(despues.total).toBe((antes.total ?? 0) + 120_000);
-    expect(despues.anterior).toBe((antes.anterior ?? 0) + 80_000);
-    expect(despues.serie.find((d) => d.fecha === masDias(hoy, -1))?.valor).toBe(120_000);
+    expect(despues.total).toBe((antes.total ?? 0) + 109_091);
+    expect(despues.anterior).toBe((antes.anterior ?? 0) + 72_727);
+    expect(despues.serie.find((d) => d.fecha === masDias(hoy, -1))?.valor).toBe(109_091);
   });
 
   it('**un día sin caja no vendió cero**: no se sabe, y va como nulo', async () => {
@@ -117,7 +124,8 @@ describe('un indicador compara lo mismo con lo mismo', () => {
           and tickets > 0`,
       [ticket.serie[0]?.fecha, ticket.jornada],
     );
-    const total = cierres.reduce((s, c) => s + Number(c.total), 0);
+    // Cada caja, sin IVA (16.3), y después entre todos sus tickets.
+    const total = cierres.reduce((s, c) => s + sinElIva(Number(c.total), 0.1), 0);
     const tickets = cierres.reduce((s, c) => s + c.tickets, 0);
     expect(ticket.total).toBe(ticketMedio(total, tickets));
   });

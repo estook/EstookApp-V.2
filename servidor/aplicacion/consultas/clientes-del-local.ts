@@ -49,6 +49,11 @@ export interface ElClienteEncontrado {
   readonly cliente: (LasMarcasDelCliente & { readonly nombre: string }) | null;
 }
 
+/**
+ * **Sin uso desde la Auditoría 3 (6.3)**: el teléfono viajaba en la dirección de la petición, que se queda
+ * en los registros de Supabase. Lo hace `encontrar_al_cliente`, en el cuerpo. Se queda para las pantallas
+ * de Estook TPV que aún estén en la caché de algún aparato, y se quita en una entrega de después.
+ */
 export const buscarAlCliente = consulta<{ telefono: string }, ElClienteEncontrado>({
   nombre: 'buscar_al_cliente',
   // Con el número entero (nueve cifras como poco): no se van probando trozos.

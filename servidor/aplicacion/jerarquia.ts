@@ -26,20 +26,20 @@ export const AMPLITUD_DE_DIRECCION = 100;
 
 type Sql = Contexto['sql'];
 
-/** El rol más alto de alguien en una organización, con sus membresías vivas. 0 si ninguna. */
+/**
+ * El rol más alto de alguien en una organización, con sus puestos vivos. 0 si ninguno.
+ *
+ * **Lo dice la base, con la única regla de quién manda más que quién** (`estook.su_amplitud`, 0143; la
+ * Auditoría 3, mejora 1): la misma que usa la ficha (`manda_mas_que`). Antes se contaba aquí, y el
+ * sueldo lo contaba otra vez a su manera, con los puestos caducados dentro.
+ */
 export async function suAmplitud(
   sql: Sql,
   organizacionId: string,
   personaId: string,
 ): Promise<number> {
   const filas = await sql<{ amplitud: number | null }[]>`
-    select max(r.amplitud)::int as amplitud
-      from estook.membresia m
-      join estook.rol r on r.codigo = m.rol
-     where m.persona_id = ${personaId}
-       and m.organizacion_id = ${organizacionId}
-       and m.revocada_en is null
-       and (m.hasta is null or m.hasta >= current_date)
+    select estook.su_amplitud(${personaId}::uuid, ${organizacionId}::uuid) as amplitud
   `;
   return filas[0]?.amplitud ?? 0;
 }

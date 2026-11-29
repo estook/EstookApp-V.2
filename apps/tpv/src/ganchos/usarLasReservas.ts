@@ -91,12 +91,15 @@ export function usarElClienteDelTelefono(telefono: string) {
   const cifras = telefono.replace(/\D/g, '');
   return useQuery({
     queryKey: ['sala', 'buscar_al_cliente', cifras.slice(-9)],
-    queryFn: () =>
-      leer<{ cliente: (MarcasDelCliente & { nombre: string }) | null }>(
-        cliente,
-        'buscar_al_cliente',
+    // En el cuerpo y no en la dirección (la Auditoría 3, 6.3): el teléfono no se queda en los registros.
+    queryFn: async () => {
+      const r = await cliente.ejecutar<{ cliente: (MarcasDelCliente & { nombre: string }) | null }>(
+        'encontrar_al_cliente',
         { telefono },
-      ),
+      );
+      if (!r.ok) throw new Error(r.error.codigo);
+      return r.datos;
+    },
     enabled: cifras.length >= 9,
     staleTime: 60_000,
   });

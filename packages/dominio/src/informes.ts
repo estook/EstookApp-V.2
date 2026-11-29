@@ -274,10 +274,10 @@ export interface CifraDelInforme {
   readonly diasConDato: number;
 }
 
-/** Cómo se nombra cada cifra dentro de una frase. */
+/** Cómo se nombra cada cifra dentro de una frase. El dinero de las ventas, sin IVA (16.3). */
 const CON_SU_ARTICULO: Readonly<Record<Indicador, string>> = {
-  ventas: 'las ventas',
-  'ticket-medio': 'el ticket medio',
+  ventas: 'las ventas sin IVA',
+  'ticket-medio': 'el ticket medio sin IVA',
   'food-cost': 'el food cost',
   merma: 'la merma',
   compras: 'las compras',
@@ -464,7 +464,10 @@ export function lasCifrasDelCorreo(
               : ' puntos'
             : '';
     return {
-      nombre: COMO_ES_EL_INDICADOR[cifra.indicador].nombre,
+      // Las ventas y el ticket medio, sin IVA (la Auditoría 3, 16.3), y la tabla lo dice.
+      nombre: `${COMO_ES_EL_INDICADOR[cifra.indicador].nombre}${
+        cifra.indicador === 'ventas' || cifra.indicador === 'ticket-medio' ? ' sin IVA' : ''
+      }`,
       valor:
         cifra.total === null ? '—' : laCifraEscrita(cifra.indicador, cifra.total, periodo.dias),
       cambio:

@@ -122,7 +122,8 @@ describe('las cifras, con su porqué', () => {
 
   it('los porcentajes, sobre lo vendido sin IVA (auditoría del 20-oct)', () => {
     // 11.000 € de caja al 10 % son 10.000 € sin IVA: 3.000 € de género son un 30 %, no
-    // un 27,3 %. El objetivo de ventas se sigue mirando con lo de la caja.
+    // un 27,3 %. El objetivo de ventas se mira con lo de la caja, y se dice sin IVA (16.3): los
+    // 12.000 € del objetivo son 10.909,09 € sin IVA.
     const [genero, personal, primo, , ventas] = lasCifrasDelSemaforo(
       { ...semana, ventas: 1_100_000, ventasSinImpuesto: 1_000_000, genero: 300_000 },
       objetivos,
@@ -131,7 +132,9 @@ describe('las cifras, con su porqué', () => {
     expect(genero?.porque[0]).toContain('para 10.000,00 € vendidos sin IVA');
     expect(personal).toMatchObject({ valor: 30 });
     expect(primo).toMatchObject({ valor: 60 });
-    expect(ventas?.porque[0]).toContain('11.000,00 €');
+    expect(ventas?.porque[0]).toMatch(/^10\.000,00\s€ de 10\.909,09\s€ sin IVA\.$/);
+    // 11.000 de 12.000 es más del 90 %: ámbar, con IVA y sin él.
+    expect(ventas?.semaforo).toBe('ambar');
   });
 
   it('sin saber el impuesto del local, los porcentajes no se dan', () => {

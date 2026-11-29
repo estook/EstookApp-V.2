@@ -105,7 +105,19 @@ export function leerElTokenDelAparato(
 // ── El código para vincular ──────────────────────────────────────────────────
 
 /** Seis cifras, de un solo uso, diez minutos; y una dirección no prueba más de veinte por hora. */
-export const CODIGO_PARA_VINCULAR = { cifras: 6, minutos: 10, porHora: 20 } as const;
+export const CODIGO_PARA_VINCULAR = {
+  cifras: 6,
+  minutos: 10,
+  porHora: 20,
+  /**
+   * **Y un tope de toda Estook** (la Auditoría 3, M1): la dirección de quien llama se puede
+   * inventar, y cambiándola en cada intento el tope de veinte por hora no frenaba nada. Con
+   * trescientos fallos en diez minutos, en todo Estook, se para diez minutos. Un local de verdad
+   * vincula sus aparatos con uno o dos intentos.
+   */
+  fallosDeTodos: 300,
+  minutosDeTodos: 10,
+} as const;
 
 export function esCodigoConForma(valor: string): boolean {
   return /^[0-9]{6}$/.test(valor);

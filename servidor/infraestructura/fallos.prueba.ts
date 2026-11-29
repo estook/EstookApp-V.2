@@ -94,6 +94,21 @@ describe('apuntar un fallo', () => {
     ]);
   });
 
+  it('al registro va sin datos personales (la Auditoría 3, 6.1)', async () => {
+    const registro = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    ponerElAvisadorDeFallos(null);
+    await apuntarUnFallo(
+      new Error(
+        'duplicate key value violates unique constraint: Key (correo)=(ana@bar.es) already exists',
+      ),
+      { mensaje: 'no se pudo dar de alta', correlacionId: null },
+    );
+    const linea = String(registro.mock.calls.at(-1)?.[0]);
+    expect(linea).not.toContain('ana@bar.es');
+    const apuntado = JSON.parse(linea) as { detalle: string };
+    expect(apuntado.detalle).toContain('Key (correo)=');
+  });
+
   it('un avisador que falla no tumba nada', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     ponerElAvisadorDeFallos({ avisar: () => Promise.reject(new Error('Sentry no contesta')) });

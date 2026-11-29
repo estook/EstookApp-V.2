@@ -748,6 +748,9 @@ export type EntradaBuscarEnElChat = z.infer<typeof entradaBuscarEnElChat>;
 /**
  * Buscar en lo que puedes ver, con y sin acentos (0071, 14). Las políticas deciden qué
  * entra: un privado ajeno no sale nunca.
+ *
+ * **Sin uso desde la Auditoría 3 (6.3)**: lo buscado viajaba en la dirección. Lo hace
+ * `encontrar_en_el_chat`, en el cuerpo; esta se queda para las pantallas viejas en caché.
  */
 export const buscarEnElChat = consulta<
   EntradaBuscarEnElChat,

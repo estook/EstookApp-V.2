@@ -179,8 +179,13 @@ function UnaCifra({
       ? `${String(cifra.diasConDato)} de ${String(dias)} ${dias === 1 ? 'día' : 'días'} con dato`
       : undefined;
 
+  // Las ventas y el ticket medio, sin IVA, y se dice (la Auditoría 3, 16.3).
+  const sinIva = cifra.indicador === 'ventas' || cifra.indicador === 'ticket-medio';
   return (
-    <Tarjeta titulo={como.nombre} {...(origen === undefined ? {} : { origen })}>
+    <Tarjeta
+      titulo={sinIva ? `${como.nombre} sin IVA` : como.nombre}
+      {...(origen === undefined ? {} : { origen })}
+    >
       {cifra.total === null ? (
         <p className="text-secundario text-texto-suave">Sin dato en este periodo.</p>
       ) : (

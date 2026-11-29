@@ -163,6 +163,8 @@ export function LaFichaDelLocal({
           etiqueta="Teléfono"
           tipo="telefono"
           name="telefono"
+          // Richi, 27-nov (la Auditoría 3): que se sepa para qué sirve.
+          ayuda="Es el que se usa para las reservas."
           value={telefono}
           onChange={(evento) => {
             setTelefono(evento.target.value);

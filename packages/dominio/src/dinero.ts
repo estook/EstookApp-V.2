@@ -71,58 +71,35 @@ export function porFraccion(cantidad: Centimos, fraccion: number): Centimos {
   if (!Number.isFinite(fraccion)) {
     throw new Error(`«${fraccion}» no es una fraccion.`);
   }
-  return centimos(Math.round(Number((cantidad * fraccion).toFixed(6))));
+  return centimos(alCentimoSimetrico(cantidad * fraccion));
 }
 
 /**
- * Reparte una cantidad en partes proporcionales a unos pesos, **sin perder ni
- * ganar un céntimo**.
+ * **Reparte a partes iguales, sin perder ni ganar un céntimo** (Anexo 10.5). Los céntimos que no caben
+ * van, de uno en uno, a las primeras: 10,01 € entre 3 son 3,34 + 3,34 + 3,33, y 48,50 € entre 4,
+ * 12,13 + 12,13 + 12,12 + 12,12. La suma es siempre el total.
  *
- * Lo que sobra al redondear va siempre a la primera línea, y eso lo hace
- * determinista: dos ejecuciones con los mismos datos dan exactamente el mismo
- * resultado (Auditoría, parte 7). Sin esa regla, un escandallo prorrateado daría
- * cifras distintas según el orden en que se calculara.
+ * **Es la única forma de repartir de Estook** (la Auditoría 3, apartado 9): había cuatro, y una daba
+ * todo el resto a la primera (3,35 · 3,33 · 3,33). El cobro a partes la usa (`lasPartesIguales`).
  */
-export function repartir(total: Centimos, pesos: readonly number[]): Centimos[] {
-  if (pesos.length === 0) {
-    throw new Error('No se puede repartir entre cero partes.');
-  }
-  if (pesos.some((peso) => !Number.isFinite(peso) || peso < 0)) {
-    throw new Error('Los pesos de un reparto no pueden ser negativos ni indefinidos.');
-  }
-
-  const sumaDePesos = pesos.reduce((total, peso) => total + peso, 0);
-
-  // Sin pesos, se reparte a partes iguales: es lo que espera cualquiera.
-  if (sumaDePesos === 0) {
-    const base = Math.trunc(total / pesos.length);
-    const partes = pesos.map(() => centimos(base));
-    return devolverElResto(total, partes);
-  }
-
-  const partes = pesos.map((peso) =>
-    centimos(Math.trunc(Number(((total * peso) / sumaDePesos).toFixed(6)))),
-  );
-  return devolverElResto(total, partes);
-}
-
-/** Reparte a partes iguales entre `cuantas`. */
 export function repartirEnPartesIguales(total: Centimos, cuantas: number): Centimos[] {
   if (!Number.isInteger(cuantas) || cuantas < 1) {
     throw new Error(`No se puede repartir entre ${cuantas} partes.`);
   }
-  return repartir(total, new Array<number>(cuantas).fill(1));
+  const base = Math.floor(total / cuantas);
+  const sobran = total - base * cuantas;
+  return Array.from({ length: cuantas }, (_, i) => centimos(base + (i < sobran ? 1 : 0)));
 }
 
-function devolverElResto(total: Centimos, partes: readonly Centimos[]): Centimos[] {
-  const repartido = partes.reduce<number>((suma, parte) => suma + parte, 0);
-  const resto = total - repartido;
-  if (resto === 0) return [...partes];
-
-  const primera = partes[0];
-  if (primera === undefined) throw new Error('Un reparto sin partes no debería llegar hasta aquí.');
-
-  return [centimos(primera + resto), ...partes.slice(1)];
+/**
+ * **Redondear al céntimo, la mitad hacia fuera en los dos signos** (la Auditoría 3, 8.1). `Math.round`
+ * lleva las mitades hacia arriba también en negativo (−12,5 → −12), y una devolución de 0,13 € al 4 %
+ * salía con −0,01 de IVA cuando su ticket decía 0,00. Así, lo devuelto es siempre lo cobrado con el
+ * signo cambiado.
+ */
+function alCentimoSimetrico(valor: number): number {
+  const exacto = Number(valor.toFixed(6));
+  return Math.sign(exacto) * Math.round(Math.abs(exacto));
 }
 
 /**
@@ -154,5 +131,5 @@ export function entreFactor(cantidad: Centimos, factor: number): Centimos {
   if (!Number.isFinite(factor) || factor === 0) {
     throw new Error(`No se puede dividir entre «${factor}».`);
   }
-  return centimos(Math.round(Number((cantidad / factor).toFixed(6))));
+  return centimos(alCentimoSimetrico(cantidad / factor));
 }

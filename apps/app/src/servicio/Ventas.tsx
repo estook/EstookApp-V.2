@@ -102,9 +102,11 @@ export function Ventas() {
 
   const datos = consulta.data;
   const tickets = datos.cierres.reduce((suma, c) => suma + (c.tickets ?? 0), 0);
+  // **Sin IVA, como todo Negocio** (la Auditoría 3, 16.3; Richi, 28-nov). La lista de cierres y cómo
+  // se cobró son la caja: van con IVA, y lo dicen.
   const conTickets = datos.cierres
     .filter((c) => c.tickets !== null)
-    .reduce((suma, c) => suma + c.totalCentimos, 0);
+    .reduce((suma, c) => suma + c.sinIvaCentimos, 0);
   const medio = ticketMedio(conTickets, tickets === 0 ? null : tickets);
 
   const columnas: Columna<UnCierre>[] = [
@@ -116,7 +118,7 @@ export function Ventas() {
     },
     {
       clave: 'total',
-      titulo: 'Facturado',
+      titulo: 'Cobrado, con IVA',
       numerica: true,
       celda: (c) => <span className="tabular-nums">{comoDinero(c.totalCentimos)}</span>,
     },
@@ -188,9 +190,9 @@ export function Ventas() {
         <Tarjeta titulo="Facturado" acento="var(--color-app-negocio)">
           <Cifra
             etiqueta="En el periodo"
-            valor={datos.totalDelPeriodoCentimos}
+            valor={datos.sinIvaDelPeriodoCentimos}
             formato={(v) => comoDinero(v)}
-            origen={`${datos.diasConVentas} ${datos.diasConVentas === 1 ? 'día cerrado' : 'días cerrados'}`}
+            origen={`Sin IVA · ${datos.diasConVentas} ${datos.diasConVentas === 1 ? 'día cerrado' : 'días cerrados'}`}
           />
         </Tarjeta>
         <Tarjeta titulo="Ticket medio">
@@ -198,7 +200,9 @@ export function Ventas() {
             etiqueta="Por ticket"
             valor={medio ?? 0}
             formato={(v) => (medio === null ? '—' : comoDinero(v))}
-            origen={medio === null ? 'Apunta los tickets al cerrar' : `Sobre ${tickets} tickets`}
+            origen={
+              medio === null ? 'Apunta los tickets al cerrar' : `Sin IVA · sobre ${tickets} tickets`
+            }
           />
         </Tarjeta>
         {datos.puedeVerCostes && (
@@ -226,26 +230,26 @@ export function Ventas() {
                 tarjeta: cobros.data.tarjeta,
                 efectivo: cobros.data.efectivo,
                 otros: cobros.data.bizum + cobros.data.cheque,
-                origen: `${String(cobros.data.cobros)} ${cobros.data.cobros === 1 ? 'cobro' : 'cobros'} de Estook TPV`,
+                origen: `Con IVA · ${String(cobros.data.cobros)} ${cobros.data.cobros === 1 ? 'cobro' : 'cobros'} de Estook TPV`,
               }
           : {
               total: datos.cierres.reduce((suma, c) => suma + c.totalCentimos, 0),
               tarjeta: datos.cierres.reduce((suma, c) => suma + (c.tarjetaCentimos ?? 0), 0),
               efectivo: datos.cierres.reduce((suma, c) => suma + (c.efectivoCentimos ?? 0), 0),
               otros: datos.cierres.reduce((suma, c) => suma + (c.otrosCentimos ?? 0), 0),
-              origen: 'De lo apuntado al cerrar cada día',
+              origen: 'Con IVA · de lo apuntado al cerrar cada día',
             })}
       />
 
       <Tarjeta titulo="Día a día">
         <Grafica
-          titulo="Lo facturado cada día del periodo"
+          titulo="Lo facturado cada día del periodo, sin IVA"
           forma="barras"
           alto={220}
           eje="dia"
           datos={[...datos.cierres].reverse().map((c) => ({
             dia: comoSeLeeLaFecha(c.fecha),
-            facturado: c.totalCentimos,
+            facturado: c.sinIvaCentimos,
             ...(datos.puedeVerCostes ? { genero: c.consumoCentimos ?? 0 } : {}),
           }))}
           series={[

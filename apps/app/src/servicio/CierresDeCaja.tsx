@@ -281,7 +281,7 @@ function LaLista({ alAbrir }: { readonly alAbrir: (fecha: string) => void }) {
                   <span className="flex min-w-0 flex-1 flex-col">
                     <b>{elDia(d.fecha)}</b>
                     <span className="truncate text-secundario text-texto-tenue">
-                      {enDinero(d.total)} ·{' '}
+                      {enDinero(d.total)} con IVA ·{' '}
                       {d.cajas > 1 ? `${String(d.cajas)} cajas · la última, ` : 'Cerró '}
                       {d.ultimaCerro} {d.ultimaHora === '' ? '' : laHora(d.ultimaHora)}
                       {d.abierto ? ' · alguna sigue abierta' : ''}

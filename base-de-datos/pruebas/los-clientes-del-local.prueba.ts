@@ -189,6 +189,16 @@ describe('cada reserva, con su cliente', () => {
         await api.consultar(saraTpv, 'buscar_al_cliente', { telefono: '699 999 999' }),
       ).cliente,
     ).toBeNull();
+    // **En el cuerpo, no en la dirección** (la Auditoría 3, 6.3): lo mismo, como comando, y no se guarda.
+    const porElCuerpo = losDatos<{ cliente: { id: string } | null }>(
+      await api.ejecutar(saraTpv, 'encontrar_al_cliente', { telefono: '600 12 34 56' }),
+    );
+    expect(porElCuerpo.cliente?.id).toBe(jon.id);
+    const guardadas = await comoDuena<{ n: number }>(
+      `select count(*)::int as n from estook.clave_de_idempotencia where respuesta::text like '%' || $1 || '%'`,
+      [jon.id],
+    );
+    expect(guardadas[0]?.n).toBe(0);
     // Con un trozo no se busca: no se van probando números.
     expect(elFallo(await api.consultar(saraTpv, 'buscar_al_cliente', { telefono: '600 12' }))).toBe(
       'faltan_datos',
@@ -212,6 +222,13 @@ describe('su alergia, sola a la mesa', () => {
       alergenos: ['frutos_de_cascara'],
       nota: 'Trona',
     });
+    // **Su sí, guardado** (la Auditoría 3, M5; RGPD, art. 7.1): cuándo y quién lo apuntó.
+    const [elSi] = await comoDuena<{ en: boolean; por: string | null }>(
+      `select alergias_si_en is not null as en, alergias_si_por::text as por
+         from estook.cliente_del_local where id = $1`,
+      [jon.id],
+    );
+    expect(elSi).toEqual({ en: true, por: await base.personaPorCorreo(SARA) });
   });
 
   it('al sentarlo, la mesa ya lleva la alergia', async () => {
@@ -479,14 +496,17 @@ describe('borrar a un cliente', () => {
 });
 
 describe('lo que borra el reloj', () => {
-  it('la espera de hace dos días y el cliente que lleva dos años sin reservar', async () => {
+  // **A los ocho meses** (Richi, 27-nov; antes, dos años), y las reservas viejas sin datos (0142).
+  it('la espera de hace dos días y el cliente que lleva ocho meses sin reservar', async () => {
     await comoDuena(`update estook.espera set llego_en = now() - interval '3 days'`);
     await comoDuena(
-      `update estook.cliente_del_local set creado_en = now() - interval '3 years'
+      `update estook.cliente_del_local set creado_en = now() - interval '9 months'
         where cifras = '622000111'`,
     );
     await comoDuena(
-      `update estook.reserva set creada_en = now() - interval '3 years' where telefono = '622 000 111'`,
+      `update estook.reserva set creada_en = now() - interval '9 months',
+              empieza = now() - interval '9 months', acaba = now() - interval '9 months' + interval '90 minutes'
+        where telefono = '622 000 111'`,
     );
     await api.despachador.latir(
       { tokenDeSesion: null, correlacionId: crypto.randomUUID() },
@@ -498,5 +518,14 @@ describe('lo que borra el reloj', () => {
               (select count(*) from estook.cliente_del_local where cifras = '600123456')::int as jon`,
     );
     expect(quedan[0]).toEqual({ espera: 0, ane: 0, jon: 1 });
+    // Sus reservas se quedan para contar, sin su nombre, su teléfono, su correo ni su nota.
+    const viejas = await comoDuena<{ nombre: string; telefono: string | null; borrada: boolean }>(
+      `select nombre, telefono, datos_borrados_en is not null as borrada from estook.reserva
+        where empieza < now() - interval '8 months'`,
+    );
+    expect(viejas.length).toBeGreaterThan(0);
+    expect(viejas.every((r) => r.nombre === 'Cliente' && r.telefono === null && r.borrada)).toBe(
+      true,
+    );
   });
 });

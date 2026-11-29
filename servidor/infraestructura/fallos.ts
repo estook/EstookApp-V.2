@@ -50,8 +50,13 @@ export function hayAvisadorDeFallos(): boolean {
 }
 
 /** El detalle de un fallo, en texto. */
+/**
+ * El texto del fallo, **sin datos personales** (la Auditoría 3, 6.1): el registro de Supabase guardaba
+ * el error tal cual, y un choque de Postgres repite la fila («Key (correo)=(…)»). Lo limpio iba solo a
+ * Sentry; ahora va limpio a los dos sitios.
+ */
 function elDetalle(fallo: unknown): string {
-  return fallo instanceof Error ? fallo.message : String(fallo);
+  return sinDatosPersonales(fallo instanceof Error ? fallo.message : String(fallo));
 }
 
 /**

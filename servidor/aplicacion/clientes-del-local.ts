@@ -1,5 +1,6 @@
 import { DIAS_DE_HABITUAL, elGastoMedioPorPersona, esHabitual } from '@estook/dominio';
 import type { Contexto } from './contrato.ts';
+import { enNombreDelSistema } from './pago.ts';
 
 /**
  * **Los clientes de cada local**, leídos (la Ampliación 5 · 3, decisión 0153, sección 21; migración 0135).
@@ -113,18 +114,42 @@ export async function laFichaDelCliente(
   const [f] = await lasFilas(contexto, localId, [clienteId]);
   if (f === undefined) return null;
 
-  // Sus mesas: las cuentas cobradas de sus reservas sentadas, con lo que tomaron.
-  const mesas = await contexto.sql<{ centimos: number; personas: number }[]>`
-    select coalesce(sum(l.precio_centimos * l.cantidad) filter (where l.quitada_en is null), 0)::int
-             as centimos,
-           coalesce(max(cu.personas), max(r.comensales))::int as personas
-      from estook.reserva r
-      join estook.cuenta cu on cu.reserva_id = r.id
-      left join estook.linea_de_cuenta l on l.cuenta_id = cu.id
-     where r.cliente_id = ${clienteId}::uuid and r.local_id = ${localId}::uuid
-       and cu.liberada_en is not null and cu.anulada_en is null
-     group by cu.id
-  `;
+  const veElGasto = await veLasVentas(contexto, localId);
+  // Sus mesas: **lo cobrado de verdad** en las cuentas de sus reservas sentadas, menos lo devuelto y
+  // sin lo anulado (la Auditoría 3, 8.2: contaba las líneas, y una caña devuelta seguía sumando). Una
+  // cuenta sin cobro (se liberó sin cobrarla) cuenta lo que tomó. Solo para quien ve las ventas, y como
+  // el sistema: los cobros y sus rectificativas son de la caja.
+  const mesas = veElGasto
+    ? await enNombreDelSistema(
+        contexto,
+        () => contexto.sql<{ centimos: number; personas: number }[]>`
+          select greatest(0, case when cb.cobros > 0 then cb.cobrado - cb.devuelto
+                                  else ln.tomado end)::int as centimos,
+                 coalesce(cu.personas, r.comensales)::int as personas
+            from estook.reserva r
+            join estook.cuenta cu on cu.reserva_id = r.id
+            cross join lateral (
+              select coalesce(sum(l.precio_centimos * l.cantidad)
+                                filter (where l.quitada_en is null), 0) as tomado
+                from estook.linea_de_cuenta l where l.cuenta_id = cu.id
+            ) ln
+            cross join lateral (
+              select count(*) as cobros, coalesce(sum(c.importe), 0) as cobrado,
+                     coalesce(sum((
+                       select coalesce(sum(-dr.total), 0)
+                         from facturacion.rectificacion rr
+                         join facturacion.documento dr on dr.id = rr.rectificativa_id
+                        where rr.documento_id = c.documento_id and rr.clase = 'devolucion'
+                     )), 0) as devuelto
+                from estook.cobro c
+               where c.cuenta_id = cu.id
+                 and not exists (select 1 from facturacion.anulacion a where a.documento_id = c.documento_id)
+            ) cb
+           where r.cliente_id = ${clienteId}::uuid and r.local_id = ${localId}::uuid
+             and cu.liberada_en is not null and cu.anulada_en is null
+        `,
+      )
+    : [];
   const platos = await contexto.sql<{ nombre: string }[]>`
     select l.nombre
       from estook.reserva r
@@ -136,7 +161,6 @@ export async function laFichaDelCliente(
      order by sum(l.cantidad) desc, l.nombre
      limit 3
   `;
-  const veElGasto = await veLasVentas(contexto, localId);
   return {
     ...comoMarcas(f),
     nombre: f.nombre,
@@ -165,18 +189,30 @@ export async function elClienteDelTelefono(
 }
 
 /**
- * **Lo que el reloj borra de las reservas**, cada hora y como el sistema: la lista de espera de hace dos
- * días (un nombre y quizá un teléfono que ya no sirven) y **los clientes que llevan dos años sin
- * reservar** (RGPD, art. 5: no se guarda a nadie para siempre). Sus reservas viejas se quedan, sin él.
+ * **Lo que el reloj borra de las reservas**, cada hora y como el sistema (RGPD, art. 5: no se guarda a
+ * nadie para siempre):
+ *
+ *   · la lista de espera de hace dos días (un nombre y quizá un teléfono que ya no sirven)
+ *   · **los clientes que llevan ocho meses sin reservar** (Richi, 27-nov; antes, dos años)
+ *   · **las reservas de hace más de ocho meses, sin los datos de la persona** (0142): se quedan para
+ *     contar —cuántos vinieron, a qué hora, en qué mesa—, sin nombre, teléfono, correo ni nota
  */
+export const MESES_QUE_SE_GUARDA_UN_CLIENTE = 8;
+
 export async function limpiarLoDeLasReservas(contexto: Contexto): Promise<void> {
+  const meses = MESES_QUE_SE_GUARDA_UN_CLIENTE;
   await contexto.sql`delete from estook.espera where llego_en < now() - interval '2 days'`;
   await contexto.sql`
+    update estook.reserva
+       set nombre = 'Cliente', telefono = null, correo = null, nota = null, datos_borrados_en = now()
+     where datos_borrados_en is null and empieza < now() - make_interval(months => ${meses})
+  `;
+  await contexto.sql`
     delete from estook.cliente_del_local c
-     where c.creado_en < now() - interval '2 years'
+     where c.creado_en < now() - make_interval(months => ${meses})
        and not exists (
          select 1 from estook.reserva r
-          where r.cliente_id = c.id and r.creada_en >= now() - interval '2 years'
+          where r.cliente_id = c.id and r.creada_en >= now() - make_interval(months => ${meses})
        )
   `;
 }

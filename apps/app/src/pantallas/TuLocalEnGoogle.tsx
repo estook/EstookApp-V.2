@@ -83,7 +83,6 @@ export function TuLocalEnGoogle({
   const [sugerencias, setSugerencias] = useState<readonly Sugerencia[]>([]);
   const [pidiendo, setPidiendo] = useState(false);
   const [elegida, setElegida] = useState<Sugerencia | null>(null);
-  const [usarSuPosicion, setUsarSuPosicion] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [dicho, setDicho] = useState<string | null>(null);
@@ -126,17 +125,25 @@ export function TuLocalEnGoogle({
     setElegida(null);
     setError(null);
     setDicho(null);
-    // La de a mano manda: si ya se marcó desde el local, se propone no tocarla.
-    setUsarSuPosicion(datos?.posicionDe !== 'a_mano');
     setBuscando(true);
   };
 
-  async function elegir(sugerencia: Sugerencia) {
+  /**
+   * **«Usar lo de Google» o «Dejar lo mío»** (la Auditoría 3, M3; Richi, 28-nov): nada de Google pasa a
+   * ser del local sin decirlo. Antes, una casilla encendida de fábrica ponía su posición para fichar, y
+   * un teléfono o una dirección vacíos se rellenaban solos.
+   */
+  async function elegir(sugerencia: Sugerencia, usarLoDeGoogle: boolean) {
     setGuardando(true);
     setError(null);
     const respuesta = await cliente.ejecutar<{ nombre: string | null; posicionPuesta: boolean }>(
       'elegir_mi_local_de_google',
-      { id: sugerencia.id, sesion: sesion.current, usar_su_posicion: usarSuPosicion },
+      {
+        id: sugerencia.id,
+        sesion: sesion.current,
+        usar_su_posicion: usarLoDeGoogle,
+        usar_lo_de_google: usarLoDeGoogle,
+      },
     );
     setGuardando(false);
     if (!respuesta.ok) {
@@ -146,9 +153,11 @@ export function TuLocalEnGoogle({
     setBuscando(false);
     setElegida(null);
     setDicho(
-      respuesta.datos.posicionPuesta
-        ? 'Enlazado con Google, y los fichajes se miden desde su ubicación.'
-        : 'Enlazado con Google. La ubicación para fichar sigue siendo la que tenías.',
+      usarLoDeGoogle
+        ? respuesta.datos.posicionPuesta
+          ? 'Enlazado con Google: su teléfono, su dirección y su ubicación son ya los del local.'
+          : 'Enlazado con Google: su teléfono y su dirección son ya los del local. No trae ubicación.'
+        : 'Enlazado con Google. Tu teléfono, tu dirección y tu ubicación siguen como estaban.',
     );
     await cache.invalidateQueries({ queryKey: ['mi_local_en_google'] });
     await cache.invalidateQueries({ queryKey: ['mi_fichaje'] });
@@ -345,24 +354,14 @@ export function TuLocalEnGoogle({
               )}
 
               {elegida !== null && (
-                <label className="flex min-h-toque items-start gap-e2 text-cuerpo">
-                  <input
-                    type="checkbox"
-                    className="mt-[3px] size-[18px] accent-naranja"
-                    checked={usarSuPosicion}
-                    onChange={(e) => {
-                      setUsarSuPosicion(e.currentTarget.checked);
-                    }}
-                  />
-                  <span>
-                    Medir los fichajes desde su ubicación de Google
-                    <span className="block text-secundario text-texto-suave">
-                      {datos.posicionDe === 'a_mano'
-                        ? 'Ya la marcaste desde el local, y esa suele ser más exacta: déjalo apagado salvo que te mudaras.'
-                        : 'Si el local está dentro de un centro comercial, mejor márcalo desde dentro, abajo.'}
-                    </span>
+                <p className="text-cuerpo font-medium">
+                  ¿Usar el teléfono, la dirección y la posición de Google?
+                  <span className="block text-secundario font-normal text-texto-suave">
+                    {datos.posicionDe === 'a_mano'
+                      ? 'Ya marcaste la ubicación desde el local, y esa suele ser más exacta.'
+                      : 'Con «Dejar lo mío», el local se enlaza con su ficha y no cambia nada de lo tuyo.'}
                   </span>
-                </label>
+                </p>
               )}
 
               <div className="flex flex-wrap gap-e2">
@@ -372,10 +371,19 @@ export function TuLocalEnGoogle({
                   cargando={guardando}
                   textoCargando="Guardando su ficha"
                   onClick={() => {
-                    if (elegida !== null) void elegir(elegida);
+                    if (elegida !== null) void elegir(elegida, true);
                   }}
                 >
-                  Es este
+                  Usar lo de Google
+                </Boton>
+                <Boton
+                  tono="secundario"
+                  disabled={elegida === null || guardando}
+                  onClick={() => {
+                    if (elegida !== null) void elegir(elegida, false);
+                  }}
+                >
+                  Dejar lo mío
                 </Boton>
                 <Boton
                   tono="texto"

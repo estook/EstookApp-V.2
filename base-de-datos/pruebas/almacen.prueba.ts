@@ -882,6 +882,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'sesion_activa',
       // La Ampliación 5 · 1 (0132): al cobrar la mesa de una reserva, suelta sus mesas.
       'soltar_las_mesas_de_la_reserva',
+      // La Auditoría 3 (0143): el rango de cada uno, la única regla de quién manda más que quién.
+      'su_amplitud',
       'suscripcion_al_crear_organizacion',
       'terminal_por_llave',
       'tiene_como_volver_a_entrar',

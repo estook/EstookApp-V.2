@@ -132,6 +132,48 @@ describe('con Google', () => {
     expect(Number(local?.latitud)).toBeCloseTo(43.3183, 3);
   });
 
+  // **Nada de Google pasa a ser del local sin decirlo** (la Auditoría 3, M3; Richi, 28-nov): IKATZ tenía
+  // la posición de Google, y su ficha está unida a un Burger King.
+  it('«Dejar lo mío» no toca el teléfono, la dirección ni la posición; «Usar lo de Google», sí', async () => {
+    await comoDuena(
+      `update estook.local set telefono = null, direccion = null, latitud = null, longitud = null,
+              posicion_de = null where id = $1`,
+      [centro],
+    );
+    losDatos(
+      await conGoogle.ejecutar(rosa, 'elegir_mi_local_de_google', {
+        id: 'lugar-de-prueba',
+        sesion: SESION,
+        usar_su_posicion: false,
+        usar_lo_de_google: false,
+      }),
+    );
+    const leer = async () =>
+      (
+        await comoDuena<{
+          telefono: string | null;
+          direccion: string | null;
+          posicion_de: string | null;
+        }>('select telefono, direccion, posicion_de from estook.local where id = $1', [centro])
+      )[0];
+    expect(await leer()).toEqual({ telefono: null, direccion: null, posicion_de: null });
+
+    await comoDuena(
+      "update estook.local set google_leido_en = now() - interval '2 days' where id = $1",
+      [centro],
+    );
+    losDatos(
+      await conGoogle.ejecutar(rosa, 'elegir_mi_local_de_google', {
+        id: 'lugar-de-prueba',
+        sesion: SESION,
+        usar_su_posicion: true,
+        usar_lo_de_google: true,
+      }),
+    );
+    expect(await leer()).toMatchObject({ telefono: '943 00 00 00', posicion_de: 'google' });
+    expect((await leer())?.direccion).not.toBeNull();
+  });
+
   it('actualizar la ficha el mismo día no vuelve a llamar a Google', async () => {
     const llamadas = google.llamadas.n;
     const hecho = losDatos<{ actualizada: boolean }>(

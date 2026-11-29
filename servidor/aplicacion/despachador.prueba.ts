@@ -846,6 +846,8 @@ describe('los secretos no se guardan para repetirlos', () => {
     // debe hacerse dos veces lo para el canje, con el candado del ticket.
     // La Ampliación 5 · 2 (0153) · la web de reservas, por lo mismo: la reserva no se duplica por su
     // id, confirmar y cancelar los para el estado, y «Avísame» no apunta dos veces el mismo correo.
+    // La Auditoría 3 (6.3) · buscar al cliente por su teléfono y buscar en el chat, en el cuerpo:
+    // preguntarlo dos veces es lo mismo, y no hay por qué guardar lo buscado en ningún sitio.
     expect(sinRecordar).toEqual([
       'abrir_pide_tu_factura',
       'apuntar_lo_impreso',
@@ -859,6 +861,8 @@ describe('los secretos no se guardan para repetirlos', () => {
       'descargar_mi_ticket',
       'destachar_en_la_pantalla',
       'el_modelo_para_firmar',
+      'encontrar_al_cliente',
+      'encontrar_en_el_chat',
       'fichar_aqui',
       'fichar_en_el_tpv',
       'fichar_en_la_caja',
@@ -1179,6 +1183,8 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'buscar_al_cliente',
         'poner_en_espera',
         'quitar_de_espera',
+        // La Auditoría 3 (6.3): lo mismo que buscar al cliente, en el cuerpo y no en la dirección.
+        'encontrar_al_cliente',
       ].sort(),
     );
   });

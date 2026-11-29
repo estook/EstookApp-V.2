@@ -25,6 +25,12 @@ import {
   yaNoHaceFaltaElMovil,
 } from '../chat.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
+import {
+  buscarEnElChat,
+  entradaBuscarEnElChat,
+  type EncontradoEnElChat,
+  type EntradaBuscarEnElChat,
+} from '../consultas/chat.ts';
 import { decodificar, esDeVerdadDeEseTipo } from '../ficheros.ts';
 import { laSemana, unLunes } from '../horario.ts';
 import { comoLista } from '../listas.ts';
@@ -1166,4 +1172,18 @@ export const avisarDelHorario = comando<EntradaAvisarDelHorario, { mensajeId: st
     await tocarElCanal(contexto, canalId);
     return { mensajeId };
   },
+});
+
+/**
+ * **Buscar en el chat sin dejar lo buscado en la dirección** (la Auditoría 3, 6.3): lo mismo que
+ * `buscar_en_el_chat`, en el cuerpo y sin recordarse.
+ */
+export const encontrarEnElChat = comando<
+  EntradaBuscarEnElChat,
+  { readonly encontrados: readonly EncontradoEnElChat[] }
+>({
+  nombre: 'encontrar_en_el_chat',
+  entrada: entradaBuscarEnElChat,
+  sinRecordar: true,
+  ejecutar: (contexto, entrada) => buscarEnElChat.ejecutar(contexto, entrada),
 });

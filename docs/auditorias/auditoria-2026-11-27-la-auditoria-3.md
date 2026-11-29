@@ -461,6 +461,16 @@ Cada parte en su rama y su pull request, con su prueba vista fallar sin el arreg
   **Lo que he decidido yo:** en las cifras, la carta (`mi_carta`, `un_plato`, el equilibrio) lleva el precio de
   venta, que la sala ve, y no cuenta como precio de compra; y cada uno ve su propio sueldo y sus nóminas. La visita
   de demostración no se lanza en el barrido sin sesión: entra en el restaurante de ejemplo, que es la víctima.
+  En producción (#221, 28-nov).
+- **Parte 3 · Lo medio y lo leve** (rama `auditoria-3-lo-medio`, migraciones **0142** y **0143**,
+  [0155](../decisiones/0155-la-auditoria-3-lo-medio-y-lo-leve.md)): 16.1, 16.2 y 16.3 con las respuestas de
+  Richi (lo devuelto restado; el Panel y Negocio sin IVA, la caja con IVA, y cada cifra lo dice), M3 (Google
+  pregunta), M1 (un tope de toda Estook al vincular), M5 (el sí de las alergias guardado), los clientes a los
+  ocho meses, 6.1, 6.3, 8.1, 8.2, una sola forma de repartir, 7.2, el texto del teléfono, 10.2, **una sola
+  regla de quién manda más** (era un fallo: el sueldo contaba los puestos acabados) y la prueba de Roles
+  contra la base. Cada arreglo, con su prueba vista fallar sin él. **Queda sin hacer:** leer la dirección de
+  quien llama de la cabecera buena (M1) hasta comprobar en Supabase cómo la escribe su proxy, y quitar las dos
+  consultas viejas de 6.3 cuando ninguna pantalla en caché las use.
 - **Lo que he decidido yo, para que lo sepas:** entre iguales tampoco se ve lo privado (dos gerentes no se ven el
   DNI ni la nómina); y las dos funciones nuevas leen con privilegio, por la misma razón que las de antes, y están
   en la lista cerrada que vigila su prueba.

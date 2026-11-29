@@ -1505,23 +1505,51 @@ async function elZ(
  * **Cerrar el día con lo de sus cajas** (0144): el cierre de siempre (`cierre_de_caja`, M6½), con
  * `origen = 'tpv'` y lo de todas las cajas del día. Si estaba reabierto, se corrige y queda cerrado;
  * si estaba cerrado (otra caja del día se cerró antes), se reabre con su motivo y se vuelve a cerrar.
+ *
+ * **Lo cobrado menos lo devuelto ese día** (la Auditoría 3, 16.2; Richi, 28-nov: «el dígito final»): el
+ * total resta las devoluciones de la jornada, y el efectivo, lo que salió del cajón al devolver.
  */
 async function cerrarElDia(contexto: Contexto, localId: string, fecha: string): Promise<void> {
   await reabrirElDiaSiEstabaCerrado(contexto, localId, fecha, 'Se cerró otra caja del mismo día');
   const sumas = await enNombreDelSistema(
     contexto,
-    () => contexto.sql<{ efectivo: number; tarjeta: number; otros: number; tickets: number }[]>`
-      select coalesce(sum(efectivo_cobrado), 0)::integer as efectivo,
-             coalesce(sum(tarjeta_cobrada), 0)::integer as tarjeta,
-             coalesce(sum(bizum_cobrado + cheque_cobrado), 0)::integer as otros,
-             coalesce(sum(tickets), 0)::integer as tickets
-        from estook.turno_de_caja
-       where local_id = ${localId}::uuid and fecha_operativa = ${fecha}::date
-         and cerrada_en is not null
+    () => contexto.sql<
+      {
+        efectivo: number;
+        tarjeta: number;
+        otros: number;
+        tickets: number;
+        del_cajon: number;
+        devuelto: number;
+      }[]
+    >`
+      select coalesce(sum(t.efectivo_cobrado), 0)::integer as efectivo,
+             coalesce(sum(t.tarjeta_cobrada), 0)::integer as tarjeta,
+             coalesce(sum(t.bizum_cobrado + t.cheque_cobrado), 0)::integer as otros,
+             coalesce(sum(t.tickets), 0)::integer as tickets,
+             coalesce(sum(t.devuelto), 0)::integer as del_cajon,
+             (select coalesce(sum(-dr.total), 0)::integer
+                from facturacion.rectificacion r
+                join facturacion.documento dr on dr.id = r.rectificativa_id
+                join estook.local l on l.id = dr.local_id
+               where dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
+                 and ((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
+                       = ${fecha}::date) as devuelto
+        from estook.turno_de_caja t
+       where t.local_id = ${localId}::uuid and t.fecha_operativa = ${fecha}::date
+         and t.cerrada_en is not null
     `,
   );
-  const s = sumas[0] ?? { efectivo: 0, tarjeta: 0, otros: 0, tickets: 0 };
-  const total = s.efectivo + s.tarjeta + s.otros;
+  const suma = sumas[0] ?? {
+    efectivo: 0,
+    tarjeta: 0,
+    otros: 0,
+    tickets: 0,
+    del_cajon: 0,
+    devuelto: 0,
+  };
+  const s = { ...suma, efectivo: Math.max(0, suma.efectivo - suma.del_cajon) };
+  const total = Math.max(0, suma.efectivo + suma.tarjeta + suma.otros - suma.devuelto);
   const filas = await enNombreDelSistema(
     contexto,
     () => contexto.sql<{ id: string; corregido: boolean }[]>`

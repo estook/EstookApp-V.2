@@ -18,7 +18,7 @@ import type {
  * `usarLoDelPanel`, que se pone al día sola cada minuto.
  */
 
-/** `como_va_hoy`: las cifras vivas del Panel, con IVA. */
+/** `como_va_hoy`: las cifras vivas del Panel, sin IVA (16.3); lo cobrado por forma de pago, con IVA. */
 export interface ComoVaHoy {
   readonly hoy: string;
   readonly hora: string;

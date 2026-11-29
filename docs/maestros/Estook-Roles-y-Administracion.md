@@ -1,7 +1,7 @@
 ---
 titulo: Roles, vistas, auditorías y administración
 tipo: Documento maestro de comportamiento por rol
-fecha: Septiembre de 2026 · versión 1.4
+fecha: Noviembre de 2026 · versión 1.5
 nota: Qué ve exactamente cada rol pantalla por pantalla, qué le llega a cada uno del centro de alertas, cómo navega el area manager entre sus locales, las auditorías completas y el panel interno. Documentos hermanos: Manifiesto, Arquitectura, Plan de desarrollo, Auditoría de flujos y el Anexo de TPV y facturación.
 ---
 
@@ -14,7 +14,7 @@ Aquí está el detalle que, sin escribir, se acaba improvisando:
 - **Las auditorías de local, enteras:** plantillas, visita, informe y seguimiento.
 - **Nuestro panel de administración**, sección por sección.
 
-**La versión 1.4** (30 de septiembre de 2026) recoge la auditoría profunda ([decisión 0055](../decisiones/0055-la-auditoria-profunda.md)): en el apartado 1.12 entran **el terminal y su operador**, **la aprobación con el PIN de un superior**, **los límites por rol**, **la bolsa del camarero** y **el titular de la empresa fiscal**. Lo que cambió en cada versión, en el [registro de cambios](CAMBIOS.md).
+**La versión 1.5** (29 de noviembre de 2026) la pone al día con [la Auditoría 3](../auditorias/auditoria-2026-11-27-la-auditoria-3.md): lo que estaba «por construir» y ya está (los avisos del Calendario, las notas, las vacaciones, la ficha y la exportación de los fichajes), **fichar antes de entrar en el comandero** como es de verdad, **lo que el area manager no hace** dentro de un local, y **una sola regla de quién manda más que quién**, que la base usa para todo (0143). Una prueba compara ya la tabla 1.12 con la base (`roles-contra-la-base`). Lo que cambió en cada versión, en el [registro de cambios](CAMBIOS.md).
 
 ---
 
@@ -168,7 +168,7 @@ Dos cosas distintas, con dos reglas distintas ([decisión 0025](../decisiones/00
 
 Los publica quien puede editar el Calendario —gerente, jefes—, y **elige qué roles los ven**: toda la plantilla, solo la cocina, solo la sala. Lo filtra la base de datos, como las horas. Lo que publican los módulos —entregas, caducidades, turnos— lo ve quien ve ese módulo: una entrega, quien lleva compras y el almacén; un turno, su dueño y quien lleva a esa persona ([decisión 0031](../decisiones/0031-el-calendario-recoge-lo-de-todos.md)).
 
-**Desde la reorganización del 11-nov-2026** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.1; Plan, M14), y por construir: quien pone un recordatorio en el Calendario es **el gerente, el jefe de cocina o el jefe de sala**, y elige si es **general, solo de sala o solo de cocina**; ese grupo recibe el aviso ese día, y cada día si son varios. **Cada empleado tiene sus notas personales**, con recordatorio si quiere: **no las ve nadie más, tampoco el gerente**. Y **las vacaciones**: los jefes se las ponen a su equipo, o el empleado las pide y su jefe las valida o propone otros días; cada uno ve su saldo y nadie el de otro, salvo quien lleva a esa persona.
+**Desde la reorganización del 11-nov-2026** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.1; Plan, M14), **construido en la Ampliación 4** ([0153](../decisiones/0153-la-ampliacion.md), sección 18): quien pone un recordatorio en Calendario › Equipo es **el gerente, los jefes o RRHH** (quien edita el Calendario), y elige si es **general, solo de sala o solo de cocina**; ese grupo recibe el aviso a la hora que se elija, y cada día si son varios. **Cada empleado tiene sus notas personales**, con recordatorio si quiere: **no las ve nadie más, tampoco el gerente**. Y **las vacaciones**: los jefes se las ponen a su equipo, o el empleado las pide y su jefe las valida o propone otros días; cada uno ve su saldo y nadie el de otro, salvo quien lleva a esa persona.
 
 **El Tablón** es otra cosa: el corcho de la cocina, en el Panel ([decisión 0049](../decisiones/0049-almacen-inventario-congelado-tablon-y-carta.md)). **Escribe cualquiera del local**, a su nombre —quien más lo usa es la sala, con las reservas—, para todos o para la cocina o la sala: la cocina no ve lo de sala ni la sala lo de cocina, y quien lleva las dos lo ve todo. Cada uno marca **leído** lo suyo; **quien la escribió ve quién la ha leído**, y **quien lleva al equipo** (quien ve Equipo) ve además **quién falta** de a quien lleva. La quita su autor o quien lleva al equipo. Con hora, sale también en el Calendario y, una vez leída, en «Hoy», con la misma regla de quién la ve.
 
@@ -224,7 +224,7 @@ _Solo en locales que cobran con Estook TPV. Es la propuesta por defecto: el gere
 | **Límite**      | Hasta cuánto puede un rol sin aprobación. De fábrica, el jefe de sala descuenta o invita hasta un 10 % de la cuenta; más, lo aprueba el gerente. El local lo cambia                                                             |
 | **Solo lo mío** | El camarero ve **sus** tickets, **su** informe X y **su** bolsa. Lo decide la base                                                                                                                                              |
 
-**El terminal y quién lo usa** (Anexo 11.3 y 11.4, [0107](../decisiones/0107-estook-tpv-el-tpv-entero.md), construido en T1, [0108](../decisiones/0108-t1-la-puerta.md)). Cada aparato se vincula una vez, con un código de un solo uso, y se le dice qué es: **caja, comandero (compartido o personal), pantalla de cocina, pantalla de barra o fichar**. **Entra quien teclea su PIN de 6 cifras, sin correo**, y todo lo que hace queda a su nombre hasta que el aparato se bloquea o entra otro. **Se bloquea solo**: la caja y el comandero compartido al acabar cada cobro y a los 2 minutos; el comandero personal, que solo abre su dueño, a los 10; las pantallas de cocina y de barra, nunca. El local puede pedir que **solo quien está fichado use el TPV** (apagado de fábrica). **Una persona sin correo** entra así y solo así: en los aparatos de su local.
+**El terminal y quién lo usa** (Anexo 11.3 y 11.4, [0107](../decisiones/0107-estook-tpv-el-tpv-entero.md), construido en T1, [0108](../decisiones/0108-t1-la-puerta.md)). Cada aparato se vincula una vez, con un código de un solo uso, y se le dice qué es: **caja, comandero (compartido o personal), pantalla de cocina, pantalla de barra o fichar**. **Entra quien teclea su PIN de 6 cifras, sin correo**, y todo lo que hace queda a su nombre hasta que el aparato se bloquea o entra otro. **Se bloquea solo**: la caja y el comandero compartido al acabar cada cobro y a los 2 minutos; el comandero personal, que solo abre su dueño, a los 10; las pantallas de cocina y de barra, nunca. **En el comandero solo entra quien ha fichado, siempre** ([0115](../decisiones/0115-cada-aparato-a-lo-suyo.md)): se ficha en la caja, donde se entra sin haber fichado. **Una persona sin correo** entra así y solo así: en los aparatos de su local.
 
 **Dónde abre cada uno.** **Estook TPV solo se abre en un aparato vinculado** (0107), y abre en su función: el primero que entra cada día, en el inicio; tras un bloqueo, en las mesas. **Desde Estook no se entra al TPV con la sesión**: el botón «Estook TPV» de Ajustes, para gerente y dirección, lleva a su puerta (vincular ese aparato) o a descargar la caja para Windows (Richi, 28-oct); el móvil de un camarero se vincula como su comandero personal. En Estook, el gerente abre el **Panel** de siempre, y lo que se vende se consulta en Servicio.
 
@@ -236,10 +236,10 @@ _Solo en locales que cobran con Estook TPV. Es la propuesta por defecto: el gere
 
 ## 1.13 Lo que añade la reorganización del 11-nov
 
-_Decidido por Richi el 11-nov-2026 ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md)); por construir, cada cosa en su módulo del Plan._
+_Decidido por Richi el 11-nov-2026 ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md)), cada cosa en su módulo del Plan. **Construido**: la ficha (M13), la exportación de los fichajes y cada plan, lo suyo. **Por construir**: el APPCC (M16b)._
 
 - **El APPCC (M16b).** El **gerente** lo configura: controles, equipos, frecuencias, límites, responsables y procedimientos. El **jefe de cocina y el jefe de sala** ejecutan y registran lo de su área. **Los trabajadores** hacen solo los controles que se les asignan: nunca se les obliga a rellenar todo el APPCC. Cada registro queda a nombre de quien lo hace.
-- **El contrato y la ficha del trabajador (M13).** El contrato lo ven **quien lleva el local y la propia persona**; nadie más, y Fogón solo para leerlo cuando el gerente lo sube. Lo que sale de él —jornada, convenio, vacaciones— lo confirma el gerente.
+- **El contrato y la ficha del trabajador (M13).** El contrato, las nóminas y lo privado los ven **la propia persona y quien manda más que ella** (nunca entre iguales; RRHH, a todos menos al propietario; la Auditoría 3, migraciones 0137 y 0139), y Fogón solo para leerlo cuando el gerente lo sube. Lo que sale de él —jornada, convenio, vacaciones— lo confirma el gerente. El detalle, en «La ficha, las nóminas y las vacaciones», al final.
 - **La exportación de los fichajes (M15)**, desde la ficha: quien lleva a esa persona, y cada uno los suyos.
 - **Cada plan, lo suyo (S1; Plan, M26 y E5).** Lo que no lleva un plan lo niegan **el servidor y la base**, no solo la pantalla: Esencial no llega a nada de Pro ni de Estook TPV. Y **los datos de una empresa no los ve otra jamás**; una prueba lo intenta en cada pull request.
 
@@ -290,7 +290,7 @@ Y **cada línea de «necesitan que vayas» es una alerta de verdad**: con su cau
 
 ## 2.2 Entrar en un local y volver
 
-Al pulsar **Entrar** en Puerto, el area manager ve **exactamente lo que vería su gerente**: el Panel completo del local, las siete apps, sus datos y sus avisos. No una versión reducida ni una de solo lectura.
+Al pulsar **Entrar** en Puerto, el area manager ve **exactamente lo que vería su gerente**: el Panel completo del local, las siete apps, sus datos y sus avisos. No una versión reducida ni una de solo lectura. **Lo que no hace**, porque la tabla 1.12 lo deja al gerente del local o a la dirección: **corregir los datos de un documento fiscal ni anular uno** (lo fiscal es la cara del negocio ante Hacienda), ni ver la ficha privada de quien manda más que él (la dirección).
 
 Lo único que cambia es que **queda claro dónde está**:
 

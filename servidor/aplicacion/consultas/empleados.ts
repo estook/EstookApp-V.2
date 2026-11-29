@@ -15,9 +15,12 @@ import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato
 import { loQuePuede } from '../lo-que-puede.ts';
 import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
 import {
+  cantidadVendida,
   importeDe,
   lasLineasVendidas,
   lasMesasDelServicio,
+  loDevueltoEn,
+  seCobro,
   seVendio,
   sinIva,
 } from '../lo-que-se-vende.ts';
@@ -224,10 +227,13 @@ export const laVentaDeCadaUno = consulta<z.infer<typeof entrada>, LaVentaDeCadaU
     }
 
     // ── Quien lleva el local: todo el equipo ──
-    const [lineas, mesas, horas] = await Promise.all([
+    // Lo cobrado (0156): la venta es de quien llevó la mesa, aunque el efectivo lo cobrara otro en
+    // la caja; y lo devuelto resta a quien llevó la mesa del ticket, el día en que se devolvió.
+    const [lineas, mesas, horas, devuelto] = await Promise.all([
       lasLineasVendidas(contexto, localId, periodo.desde, periodo.hasta),
       lasMesasDelServicio(contexto, localId, periodo.desde, periodo.hasta),
       lasHorasDelEquipo(contexto, localId, periodo.desde, periodo.hasta),
+      loDevueltoEn(contexto, localId, periodo.desde, periodo.hasta),
     ]);
     const deCadaUno = new Map<string, { conIva: number; platos: Map<string, number> }>();
     for (const l of lineas.filter(seVendio)) {
@@ -235,12 +241,16 @@ export const laVentaDeCadaUno = consulta<z.infer<typeof entrada>, LaVentaDeCadaU
       const uno = deCadaUno.get(l.camareroId) ?? { conIva: 0, platos: new Map<string, number>() };
       uno.conIva += importeDe(l);
       if (l.destino !== 'ninguno')
-        uno.platos.set(l.nombre, (uno.platos.get(l.nombre) ?? 0) + l.cantidad);
+        uno.platos.set(l.nombre, (uno.platos.get(l.nombre) ?? 0) + cantidadVendida(l));
       deCadaUno.set(l.camareroId, uno);
+    }
+    for (const d of devuelto) {
+      const uno = d.camareroId === null ? undefined : deCadaUno.get(d.camareroId);
+      if (uno !== undefined) uno.conIva = Math.max(0, uno.conIva - d.importe);
     }
     const mesasDe = new Map<string, number>();
     for (const m of mesas) {
-      if (m.anuladaEn !== null || m.camareroId === null) continue;
+      if (!seCobro(m) || m.camareroId === null) continue;
       mesasDe.set(m.camareroId, (mesasDe.get(m.camareroId) ?? 0) + 1);
     }
     const minutosDe = new Map<string, number>();

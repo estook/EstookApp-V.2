@@ -1557,6 +1557,10 @@ export {
   AVISAR_DESDE_DE_FABRICA,
   loQueSeProponeRetirar,
   avisaDelDescuadre,
+  MOTIVOS_DEL_CAMBIO_DE_PAGO,
+  NOMBRE_DEL_MOTIVO_DEL_CAMBIO,
+  porQueNoSeCambiaLaForma,
+  aQueSePuedeCambiar,
 } from './caja.ts';
 export type {
   ElRecuento,
@@ -1567,6 +1571,7 @@ export type {
   UnPago,
   PorQueNoSeCobra,
   ParaQueSeAbre,
+  MotivoDelCambioDePago,
 } from './caja.ts';
 export {
   SEMANAS_DE_HISTORIAL,

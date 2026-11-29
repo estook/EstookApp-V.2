@@ -1,12 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
+import { cobrarLaMesaEscrita } from './un-cobro-escrito.ts';
 
 /**
  * **Lo que se vende y el servicio por dentro** (la pausa del 8-nov, P2, decisión 0142), contra la
  * base: Información e Informes leen las mesas de Estook TPV con las funciones de la 0112.
  *
- *   · lo vendido es lo pedido y no quitado de las mesas que no se anularon, sin IVA
+ *   · lo vendido es **lo cobrado** (desde M20C · 1, 0156) y no quitado, sin IVA: una mesa sin
+ *     cobrar no cuenta
  *   · la cocina tarda de que se manda a que se tacha, y lo de más de 20 minutos va tarde
  *   · lo que se tuerce: lo devuelto, lo quitado tras mandar y las mesas anuladas, con su motivo
  *   · solo lo ve quien ve las ventas: el cocinero, no
@@ -82,6 +84,10 @@ async function unaMesa(
         p.vuelve ?? null,
       ],
     );
+  }
+  // Lo vendido es lo cobrado (0156): la mesa que se liberó, se cobró.
+  if (anulada === undefined && cuenta !== undefined) {
+    await cobrarLaMesaEscrita(base, local, cuenta, '2026-10-20T19:50:00Z');
   }
 }
 

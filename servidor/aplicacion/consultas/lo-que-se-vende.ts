@@ -18,12 +18,16 @@ import { comoLista } from '../listas.ts';
 import { firmarLasFotos, laFirmada } from '../fotos-firmadas.ts';
 import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
 import {
+  cantidadVendida,
   importeDe,
   lasLineasVendidas,
   lasMesasDelServicio,
+  loDevueltoEn,
   losCostesDeLosPlatos,
+  seCobro,
   seVendio,
   sinIva,
+  sumaDe,
   type LineaVendida,
   type MesaDelServicio,
 } from '../lo-que-se-vende.ts';
@@ -37,7 +41,8 @@ import {
  *
  * **De dónde sale**: de las mesas de Estook TPV, si las hay en el periodo; si no, de los cierres
  * de caja (Esencial, o Pro antes de usar el TPV): sus totales y, si los traen, sus platos. Lo dice
- * `origen`, y la pantalla lo cuenta. Con el cobro (T7), lo cobrado.
+ * `origen`, y la pantalla lo cuenta. **Desde M20C · 1 (0156), lo cobrado**: lo cobrado menos lo
+ * devuelto, el día en que se devuelve, como la caja y Tickets.
  */
 
 const entrada = z
@@ -147,18 +152,20 @@ async function lasCifras(
   ticketMedio: number | null;
   personas: number | null;
 }> {
-  const [lineas, mesas] = await Promise.all([
+  const [lineas, mesas, devuelto] = await Promise.all([
     lasLineasVendidas(contexto, localId, desde, hasta),
     lasMesasDelServicio(contexto, localId, desde, hasta),
+    loDevueltoEn(contexto, localId, desde, hasta),
   ]);
   const vendidas = lineas.filter(seVendio);
   if (vendidas.length > 0) {
-    const conIva = vendidas.reduce((s, l) => s + importeDe(l), 0);
-    const servidas = mesas.filter((m) => m.anuladaEn === null);
+    // Lo cobrado menos lo devuelto (0156): la misma cifra que la caja y que Tickets.
+    const conIva = Math.max(0, vendidas.reduce((s, l) => s + importeDe(l), 0) - sumaDe(devuelto));
+    const servidas = mesas.filter(seCobro);
     const personas = servidas.reduce((s, m) => s + (m.personas ?? 0), 0);
     const platos = vendidas
       .filter((l) => l.destino === 'cocina')
-      .reduce((s, l) => s + l.cantidad, 0);
+      .reduce((s, l) => s + cantidadVendida(l), 0);
     return {
       origen: 'tpv',
       lineas,
@@ -252,15 +259,16 @@ function losPlatosVendidos(
       coste = coste === null ? null : coste;
     } else {
       const uno = l.platoId === null ? null : (costes.get(l.platoId) ?? null);
-      coste = uno === null ? null : uno * l.cantidad;
+      coste = uno === null ? null : uno * cantidadVendida(l);
     }
     const antes = juntos.get(id);
     juntos.set(id, {
       nombre: antes?.nombre ?? l.nombre,
       seccion: antes?.seccion ?? l.seccion,
       bebida: l.destino === 'barra',
-      uds: (antes?.uds ?? 0) + l.cantidad,
-      conIva: (antes?.conIva ?? 0) + importeDe(l),
+      // Lo devuelto de un plato deja de contar en él (0156).
+      uds: (antes?.uds ?? 0) + cantidadVendida(l),
+      conIva: (antes?.conIva ?? 0) + l.precioCentimos * cantidadVendida(l),
       coste:
         antes === undefined
           ? coste
@@ -387,14 +395,16 @@ export const loQueSeVende = consulta<Entrada, LoQueSeVende>({
     let ahoraMismo: LoQueSeVende['ahoraMismo'] = null;
     if (periodo.desde === hoy && periodo.hasta === hoy && ahora.mesas.length > 0) {
       const abiertas = ahora.mesas.filter((m) => m.liberadaEn === null && m.anuladaEn === null);
-      const tiempos = vendidas
+      // Lo que pasa ahora sale de las comandas, cobradas o no (0156): lo que no se quitó.
+      const pedidas = ahora.lineas.filter((l) => l.quitadaEn === null);
+      const tiempos = pedidas
         .filter((l) => l.destino === 'cocina')
         .map((l) => minutosDeCocina(l.mandadaEn, l.marchadoEn, l.salioEn))
         .filter((m): m is number => m !== null);
       ahoraMismo = {
         mesas: abiertas.length,
         personas: abiertas.reduce((s, m) => s + (m.personas ?? 0), 0),
-        enCocina: vendidas
+        enCocina: pedidas
           .filter((l) => l.destino === 'cocina' && l.mandadaEn !== null && l.salioEn === null)
           .reduce((s, l) => s + l.cantidad, 0),
         minutosDeCocina:
@@ -513,7 +523,8 @@ function porMotivo(motivos: readonly (string | null)[]): { motivo: string; veces
 }
 
 function lasCuentasDeLaCocina(lineas: readonly LineaVendida[]) {
-  const deCocina = lineas.filter((l) => seVendio(l) && l.destino === 'cocina');
+  // La cocina sale de las comandas, se haya cobrado o no (0156): lo que se cocinó y no se quitó.
+  const deCocina = lineas.filter((l) => l.quitadaEn === null && l.destino === 'cocina');
   const tiempos = deCocina
     .map((l) => ({ l, minutos: minutosDeCocina(l.mandadaEn, l.marchadoEn, l.salioEn) }))
     .filter((t): t is { l: LineaVendida; minutos: number } => t.minutos !== null);
@@ -535,25 +546,40 @@ export const elServicioPorDentro = consulta<Entrada, ElServicioPorDentro>({
       .toISOString()
       .slice(0, 10);
 
-    const [lineas, mesas, lineasAntes, mesasAntes, todasLasSemanas] = await Promise.all([
-      lasLineasVendidas(contexto, localId, periodo.desde, periodo.hasta),
-      lasMesasDelServicio(contexto, localId, periodo.desde, periodo.hasta),
-      lasLineasVendidas(contexto, localId, periodo.antesDesde, periodo.antesHasta),
-      lasMesasDelServicio(contexto, localId, periodo.antesDesde, periodo.antesHasta),
-      lasLineasVendidas(contexto, localId, primerLunes, periodo.hasta),
-    ]);
+    const [lineas, mesas, lineasAntes, mesasAntes, todasLasSemanas, devuelto, devueltoAntes] =
+      await Promise.all([
+        lasLineasVendidas(contexto, localId, periodo.desde, periodo.hasta),
+        lasMesasDelServicio(contexto, localId, periodo.desde, periodo.hasta),
+        lasLineasVendidas(contexto, localId, periodo.antesDesde, periodo.antesHasta),
+        lasMesasDelServicio(contexto, localId, periodo.antesDesde, periodo.antesHasta),
+        lasLineasVendidas(contexto, localId, primerLunes, periodo.hasta),
+        loDevueltoEn(contexto, localId, primerLunes, periodo.hasta),
+        loDevueltoEn(contexto, localId, periodo.antesDesde, periodo.antesHasta),
+      ]);
     const vendidas = lineas.filter(seVendio);
     const vendidasAntes = lineasAntes.filter(seVendio);
+    // Lo devuelto resta a la hora y el día en que se devolvió (0156), como en la caja.
+    const devueltoDelPeriodo = devuelto.filter(
+      (d) => d.jornada >= periodo.desde && d.jornada <= periodo.hasta,
+    );
 
     // Cuándo se vende.
     const porHora = Array.from({ length: 24 }, (_, hora) => ({
       hora,
       ahora: sinIva(
-        vendidas.filter((l) => l.hora === hora).reduce((s, l) => s + importeDe(l), 0),
+        Math.max(
+          0,
+          vendidas.filter((l) => l.hora === hora).reduce((s, l) => s + importeDe(l), 0) -
+            sumaDe(devueltoDelPeriodo.filter((d) => d.hora === hora)),
+        ),
         iva,
       ),
       antes: sinIva(
-        vendidasAntes.filter((l) => l.hora === hora).reduce((s, l) => s + importeDe(l), 0),
+        Math.max(
+          0,
+          vendidasAntes.filter((l) => l.hora === hora).reduce((s, l) => s + importeDe(l), 0) -
+            sumaDe(devueltoAntes.filter((d) => d.hora === hora)),
+        ),
         iva,
       ),
     }));
@@ -561,6 +587,10 @@ export const elServicioPorDentro = consulta<Entrada, ElServicioPorDentro>({
     for (const l of vendidas) {
       const clave = `${String(l.diaDeSemana)}-${String(l.hora)}`;
       calor.set(clave, (calor.get(clave) ?? 0) + importeDe(l));
+    }
+    for (const d of devueltoDelPeriodo) {
+      const clave = `${String(d.diaDeSemana)}-${String(d.hora)}`;
+      calor.set(clave, Math.max(0, (calor.get(clave) ?? 0) - d.importe));
     }
     const porDiaYHora = [...calor.entries()].map(([clave, conIva]) => {
       const [dia, hora] = clave.split('-').map(Number) as [number, number];
@@ -600,6 +630,11 @@ export const elServicioPorDentro = consulta<Entrada, ElServicioPorDentro>({
       const lunes = lunesDe(l.jornada);
       deLasMesas.set(lunes, (deLasMesas.get(lunes) ?? 0) + importeDe(l));
     }
+    for (const d of devuelto) {
+      const lunes = lunesDe(d.jornada);
+      const habia = deLasMesas.get(lunes);
+      if (habia !== undefined) deLasMesas.set(lunes, Math.max(0, habia - d.importe));
+    }
     const cierres = await contexto.sql<{ fecha: string; total: string }[]>`
       select to_char(fecha_operativa, 'YYYY-MM-DD') as fecha, total_centimos::text as total
         from estook.cierre_de_caja
@@ -616,6 +651,10 @@ export const elServicioPorDentro = consulta<Entrada, ElServicioPorDentro>({
     const porDia = new Map<string, number>();
     if (vendidas.length > 0) {
       for (const l of vendidas) porDia.set(l.jornada, (porDia.get(l.jornada) ?? 0) + importeDe(l));
+      for (const d of devueltoDelPeriodo) {
+        const habia = porDia.get(d.jornada);
+        if (habia !== undefined) porDia.set(d.jornada, Math.max(0, habia - d.importe));
+      }
     } else {
       for (const c of cierres) {
         if (c.fecha >= periodo.desde && c.fecha <= periodo.hasta)

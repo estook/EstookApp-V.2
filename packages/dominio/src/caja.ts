@@ -288,3 +288,44 @@ export const MOTIVOS_PARA_SACAR = [
   'Otro',
 ] as const;
 export const MOTIVOS_PARA_METER = ['Cambio del banco', 'Otro'] as const;
+
+// ── Cambiar la forma de pago (M20C · 1, decisión 0156) ─────────────────────────────
+
+/** Por qué se cambia: las justas, como en las devoluciones («para que el camarero no se haga el lío»). */
+export const MOTIVOS_DEL_CAMBIO_DE_PAGO = ['se_marco_mal', 'el_cliente_cambio', 'otro'] as const;
+export type MotivoDelCambioDePago = (typeof MOTIVOS_DEL_CAMBIO_DE_PAGO)[number];
+
+export const NOMBRE_DEL_MOTIVO_DEL_CAMBIO: Readonly<Record<MotivoDelCambioDePago, string>> = {
+  se_marco_mal: 'Se marcó mal',
+  el_cliente_cambio: 'El cliente cambió',
+  otro: 'Otro',
+};
+
+/**
+ * **Por qué no se puede cambiar la forma de pago de un cobro**, en llano; nulo si se puede (0156):
+ *   · con la caja de ese cobro cerrada, no: el arqueo ya está hecho
+ *   · un cobro con dos formas (efectivo y tarjeta), no: se devuelve y se vuelve a cobrar
+ *   · con algo devuelto o el ticket anulado, no: lo devuelto ya salió por donde se pagó
+ */
+export function porQueNoSeCambiaLaForma(c: {
+  readonly cajaCerrada: boolean;
+  readonly pagos: number;
+  readonly conDevolucion: boolean;
+  readonly anulado: boolean;
+}): string | null {
+  if (c.anulado) return 'El ticket está anulado.';
+  if (c.cajaCerrada) return 'La caja de este cobro ya está cerrada: el arqueo está hecho.';
+  if (c.pagos !== 1) {
+    return 'Se pagó de dos formas. Si está mal, devuélvelo y vuelve a cobrarlo.';
+  }
+  if (c.conDevolucion) return 'Ya tiene una devolución: lo devuelto salió por donde se pagó.';
+  return null;
+}
+
+/** A qué se puede cambiar: las formas encendidas del local, menos la que tiene. */
+export function aQueSePuedeCambiar(
+  encendidas: readonly FormaDePago[],
+  laDeAhora: FormaDePago,
+): FormaDePago[] {
+  return encendidas.filter((f) => f !== laDeAhora);
+}

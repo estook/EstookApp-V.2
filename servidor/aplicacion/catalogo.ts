@@ -9,6 +9,7 @@ import {
   imprimirComoVa,
   imprimirElZ,
   moverDinero,
+  cambiarLaFormaDePago,
   quienCobraConEstePin,
   quitarElCobroPendiente,
 } from './comandos/caja.ts';
@@ -1253,6 +1254,7 @@ export const catalogo = {
     [abrirCaja.nombre]: abrirCaja,
     [cobrar.nombre]: cobrar,
     [moverDinero.nombre]: moverDinero,
+    [cambiarLaFormaDePago.nombre]: cambiarLaFormaDePago,
     [cerrarCaja.nombre]: cerrarCaja,
     [explicarLaDiferencia.nombre]: explicarLaDiferencia,
     [imprimirComoVa.nombre]: imprimirComoVa,

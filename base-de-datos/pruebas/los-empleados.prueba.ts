@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
+import { cobrarLaMesaEscrita } from './un-cobro-escrito.ts';
 
 /**
  * **Servicio › Empleados** (la pausa del 8-nov, P3, decisión 0142), contra la base:
@@ -35,6 +36,8 @@ async function unaMesaDe(camarero: string, nombre: string, cantidad: number, pre
      values (gen_random_uuid(), $1, $2, $3, $4, $5, 'cocina', 1, '2026-10-20T19:05:00Z')`,
     [rows[0]?.id, local, nombre, cantidad, precio],
   );
+  // Lo vendido es lo cobrado (M20C · 1, 0156).
+  await cobrarLaMesaEscrita(base, local, rows[0]?.id ?? '', '2026-10-20T19:50:00Z');
 }
 
 beforeAll(async () => {
@@ -179,6 +182,7 @@ describe('lo que vende cada uno', () => {
        values (gen_random_uuid(), $1, $2, 'Croquetas', 3, 990, 'cocina', 1, '2026-10-20T19:05:00Z')`,
       [rows[0]?.id, puerto],
     );
+    await cobrarLaMesaEscrita(base, puerto, rows[0]?.id ?? '', '2026-10-20T19:50:00Z');
     const deLuis = await api.entrar('luis@ejemplo.estook.com');
     const venta = losDatos<LaVenta>(await api.consultar(deLuis, 'la_venta_de_cada_uno', semana));
     expect(venta.modo).toBe('yo');

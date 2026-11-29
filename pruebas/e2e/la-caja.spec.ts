@@ -17,6 +17,8 @@ import { LA_PUERTA, tocarEnElTpv } from './la-puerta-del-tpv.ts';
  *   · **cobrar** una mesa en efectivo (un billete de un toque y su cambio) y otra **dividida** en
  *     efectivo y tarjeta: un ticket cada una, y la mesa queda libre
  *   · **abrir el cajón** para sacar dinero, con su para qué, y **«Cómo va»** con lo que debería haber
+ *   · **Tickets** con las ventas de hoy (M20C · 1, 0156): el total y lo de cada forma de pago, y
+ *     «Cambiar la forma de pago» en el «⋯» de un ticket
  *   · **cerrar caja** en sus tres pasos: contar, lo de mañana y el resultado (sin el datáfono)
  *   · en Estook, **Cierres de caja**, solo para ver: el día con su total y, dentro, su caja; y ni un
  *     botón de cerrar el día a mano
@@ -247,6 +249,32 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   await page.getByRole('button', { name: /^Sacar 15,00/ }).click();
   await expect(page.getByText(/Queda apuntado a nombre de/)).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Listo', exact: true }).click();
+
+  // ── Tickets, las ventas de hoy (M20C · 1, 0156): 80,00 € con IVA, 60 en efectivo y 20 con tarjeta ──
+  await page.getByRole('button', { name: 'Tickets y facturas' }).click();
+  const lasVentas = page.getByRole('main');
+  await expect(lasVentas.getByText('Hoy · con IVA')).toBeVisible({ timeout: 15_000 });
+  await expect(lasVentas).toContainText('80,00');
+  await expect(lasVentas).toContainText('60,00');
+  await expect(lasVentas).toContainText('2 tickets');
+  await foto('09a-las-ventas-de-hoy');
+  // El de la mesa 1, en efectivo: «⋯», «Cambiar la forma de pago» y cómo quedaría la caja. Sin
+  // cambiarlo: lo que sigue cuenta el cajón (cambiarla lo prueba `las-ventas-de-hoy.prueba.ts`).
+  // En el escritorio es una fila de la tabla; en el móvil, una tarjeta con su botón «Abrir …».
+  await page
+    .getByRole('row')
+    .filter({ hasText: /T-CJ-\d{4}-000001/ })
+    .or(page.getByRole('button', { name: /^Abrir T-CJ-\d{4}-000001$/ }))
+    .click();
+  await page.getByRole('button', { name: 'Más' }).click();
+  await page.getByRole('button', { name: 'Cambiar la forma de pago' }).click();
+  const cambiar = page.getByRole('dialog', { name: 'Cambiar la forma de pago' });
+  await expect(cambiar).toContainText('Así queda la caja de hoy');
+  await expect(cambiar.getByRole('button', { name: 'Cambiar a tarjeta' })).toBeVisible();
+  await foto('09b-cambiar-la-forma-de-pago');
+  await page.keyboard.press('Escape');
+  await expect(cambiar).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sala', exact: true }).click();
 
   // ── «Cómo va»: 150 de fondo + 40 + 20 en efectivo − 15 sacados ──
   await laCaja.click();

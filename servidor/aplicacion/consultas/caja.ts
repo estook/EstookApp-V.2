@@ -652,7 +652,7 @@ export const losCobros = consulta<
                coalesce((select jsonb_agg(jsonb_build_object('forma', p.forma, 'importe', p.importe,
                                                             'entregado', p.entregado)
                                           order by p.forma)
-                           from estook.pago p where p.cobro_id = c.id), '[]'::jsonb) as pagos,
+                           from estook.pago_vigente p where p.cobro_id = c.id), '[]'::jsonb) as pagos,
                pc.nombre as cobro_por, pm.nombre as camarero, cj.nombre as cajon,
                t.id::text as turno_id, d.id::text as documento_id, d.serie, d.numero,
                coalesce((select sum(-dr.total)::integer

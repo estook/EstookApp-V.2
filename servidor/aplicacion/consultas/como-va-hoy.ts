@@ -176,7 +176,8 @@ function lasCifrasDe(lineas: readonly LineaVendida[], mesas: readonly MesaDelSer
   return { ventas: conIva, tickets, medio: tickets === 0 ? null : alCentimo(conIva / tickets) };
 }
 
-const DE_LA_COCINA = (l: LineaVendida) => l.destino === 'cocina' && seVendio(l);
+// La cocina sale de las comandas, se hayan cobrado o no (0156): lo que no se quitó.
+const DE_LA_COCINA = (l: LineaVendida) => l.destino === 'cocina' && l.quitadaEn === null;
 
 function laMediaDeCocina(lineas: readonly LineaVendida[]): number | null {
   return media(
@@ -199,9 +200,10 @@ async function laCurva(
            sum(l.precio_centimos * l.cantidad)::text as ventas,
            (select count(distinct x.jornada)
               from estook.las_lineas_vendidas(${localId}::uuid, ${desde}::date, ${hasta}::date) x
-             where x.quitada_en is null and x.dia_de_semana = ${dia})::text as jornadas
+             where x.quitada_en is null and x.cobrada and x.dia_de_semana = ${dia})::text as jornadas
       from estook.las_lineas_vendidas(${localId}::uuid, ${desde}::date, ${hasta}::date) l
-     where l.quitada_en is null and l.dia_de_semana = ${dia}
+     -- Lo cobrado (0156), como el resto del Panel.
+     where l.quitada_en is null and l.cobrada and l.dia_de_semana = ${dia}
      group by l.hora
   `;
   const jornadas = Number(filas[0]?.jornadas ?? '0');
@@ -385,7 +387,7 @@ export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
         contexto,
         () => contexto.sql<{ forma: string; importe: string }[]>`
           select p.forma, sum(p.importe)::text as importe
-            from estook.pago p
+            from estook.pago_vigente p
             join estook.cobro c on c.id = p.cobro_id
             join estook.local l on l.id = c.local_id
            -- El día del cobro, no el de su caja (lección 277): igual que Negocio › Ventas › Cobros.

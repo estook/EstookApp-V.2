@@ -150,7 +150,7 @@ test.describe('el catálogo', () => {
     await expect(page.getByText('null · no es lo mismo que cero')).toBeVisible();
   });
 
-  test('los setenta y seis errores del catálogo se pintan, y ninguno enseña su código', async ({
+  test('los setenta y siete errores del catálogo se pintan, y ninguno enseña su código', async ({
     page,
   }) => {
     // «Ningún mensaje enseña un código ni un error de base de datos» (Auditoría
@@ -224,7 +224,7 @@ test.describe('el catálogo', () => {
       has: page.getByRole('heading', { name: 'ErrorEnCristiano' }),
     });
     const avisos = seccion.getByRole('alert');
-    await expect(avisos).toHaveCount(76);
+    await expect(avisos).toHaveCount(77);
 
     const texto = (await seccion.innerText()).toLowerCase();
     for (const codigo of [

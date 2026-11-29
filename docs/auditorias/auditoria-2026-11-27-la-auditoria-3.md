@@ -479,6 +479,15 @@ Cada parte en su rama y su pull request, con su prueba vista fallar sin el arreg
   app no usa). Pasar a react-router 7 obliga a tocar las 106 llamadas a `navigate`, que ahora devuelve una
   promesa. Mientras, **la API pone un tope de 16 MB a cada petición** (apartado 13: no tenía uno propio), que es lo
   que frena «validar algo enorme hasta agotar la memoria».
+  En producción (#223, 29-nov).
+- **Parte 5 · Los documentos y el Plan** (rama `auditoria-3-los-documentos`, sin migración): D1 a D5. **El Plan**: las
+  fichas de M13, M14 y M32 en «Hecho», «Falta» y «Reglas», repasadas línea a línea contra las de antes para no
+  dejarse nada (lo construido, comprobado en la 0153 y en el código), y el orden de la parte D y E5 al día. **El
+  mapa**: M13, M14 y esta auditoría con lo que falta de verdad. **Roles 1.5**: lo construido, fichar en el comandero
+  (siempre, 0115), lo que no hace el area manager dentro de un local (corregir y anular) y la regla única. **La
+  Auditoría de flujos**: las reservas, los clientes, las propinas y las devoluciones. **ESTADO**, limpio y con lo leído
+  en producción. **La historia de los módulos** y **lo que decidió la IA**, con la auditoría. Con esto, **la Auditoría 3
+  está entera**.
 - **Lo que he decidido yo, para que lo sepas:** entre iguales tampoco se ve lo privado (dos gerentes no se ven el
   DNI ni la nómina); y las dos funciones nuevas leen con privilegio, por la misma razón que las de antes, y están
   en la lista cerrada que vigila su prueba.

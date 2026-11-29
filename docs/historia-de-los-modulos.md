@@ -3625,6 +3625,28 @@ sentarle; las etiquetas en Reservas; «En espera» en el TPV (`EnEspera.tsx`); e
 Reservas › Clientes (`LosClientes.tsx`). Richi quitó «Cumpleaños» y «Grupo». Las pruebas:
 `los-clientes-del-local.prueba.ts` contra la base y `clientes-del-local.prueba.ts` del dominio.
 
+### La Auditoría 3, de todo Estook, y sus arreglos
+
+_Del 27 al 29 de noviembre de 2026._ [El informe](auditorias/auditoria-2026-11-27-la-auditoria-3.md): 3 graves, 6 medios, 10 leves y 10 mejoras, cada «hay un
+fallo» comprobado con una prueba o leído en el código. Los arreglos, cada uno en su rama y su PR:
+
+- **Lo grave** (#214, migración 0137): la ficha privada solo hacia abajo (`estook.manda_mas_que`) y lo de toda la
+  organización solo para quien es de toda ella (`estook.es_de_toda_la_organizacion`). Prueba:
+  `lo-grave-de-la-auditoria-3.prueba.ts`.
+- **El doble factor que se exigió** (#216, 0138) y **RRHH lleva la ficha de todos menos la del propietario** (#217, 0139).
+- **La copia de seguridad**, encendida y que se restaura entera, con la facturación (#218).
+- **Las propinas al bote y Ajustes del TPV ordenados** (#219, 0140,
+  [0154](decisiones/0154-las-propinas-al-bote-y-los-ajustes-del-tpv.md)), y lo que dejó sin usar, borrado (#220, 0141).
+- **La prueba que ataca la API** (#221): `el-barrido.ts` y `un-servicio-de-verdad.ts`, con un aparato del TPV, entre
+  dos locales de una cadena y lo que ve cada rol; 0 hallazgos.
+- **Lo medio y lo leve** (#222, 0142 y 0143, [0155](decisiones/0155-la-auditoria-3-lo-medio-y-lo-leve.md)): lo
+  devuelto restado; el Panel y Negocio sin IVA y la caja con IVA, dicho en cada cifra; Google pregunta; el sí de las
+  alergias guardado; los clientes a los ocho meses; una sola regla de quién manda más (`estook.su_amplitud`); y los
+  leves. Pruebas: `el-gasto-del-cliente`, `roles-contra-la-base` y las de cada arreglo.
+- **Las dependencias** (#223): pdfjs-dist 6, hono 4.13.23 y un tope de 16 MB por petición.
+- **Los documentos y el Plan**: las fichas de M13, M14 y M32 en Hecho, Falta y Reglas, Roles 1.5, la Auditoría de
+  flujos con las reservas, las propinas y las devoluciones, y ESTADO.
+
 ---
 
 ## Apéndice · el primer despliegue y lo que enseñó

@@ -514,12 +514,10 @@ HECHO       L · La limpieza: fuera Cuaderno, Pulse, Costes, Tareas y las pesta�
             la Carta sin pestañas (migración 0118) · S1 · Cada plan, lo suyo · el rediseño (0148)
             · M20 · 1 · Lo vendido baja del almacén (0149), sin aprovechamiento (0150)
             · M20 · 2 · Lo que se escapa (0151) · R3 · 2 · 1 · La caja, segunda parte (0152)
-AHORA       LA AMPLIACIÓN (0153, propuesta, con su maqueta para aprobar):
-            → 1 · Los fallos del servicio → 2 · El comandero y la carta
-            → 3 · La ficha del trabajador (M13, adelantado) → 4 · Calendario y vacaciones (M14)
-            → 5 · Las reservas (M32, en tres entregas)
-            → AUDITORÍA 3 (la Ampliación entera y la caja, antes del siguiente módulo; Richi, 27-nov)
-ESTOOK TPV  → lo que queda de T7 (sin internet en las nativas, las ventas de hoy, cobrar lo de
+            · LA AMPLIACIÓN (0153): los fallos, el comandero y la carta, la ficha (M13),
+              calendario y vacaciones (M14) y las reservas (M32)
+            · AUDITORÍA 3, de todo Estook, y sus arreglos (0154, 0155; migraciones 0137 a 0143)
+AHORA       → lo que queda de T7 (sin internet en las nativas, las ventas de hoy, cobrar lo de
               llevar sin internet, Informes y Empleados con lo cobrado). R3 · 2 · 2 · Los
               descuentos, aplazados (Richi, 27-nov: por ahora, el descuento va en el precio)
             → T6 · 3 · NO VERI*FACTU → T8 · Android (con el proveedor de cobro decidido)
@@ -729,79 +727,57 @@ Cada ficha lleva: _Objetivo · Qué entra · Qué NO entra · Depende de · Dato
 
 ### M13 · Equipo
 
-**Entra.** Personas con rol, alcance y documentos · contratos con vigencia · **coste por hora con permiso propio**, o coste medio por puesto como opción por defecto · calendario laboral con festivos por código postal · bolsa de horas · reactivación de quien vuelve · unir dos personas que resultan ser la misma. **Las ausencias y las vacaciones —su solicitud, su aprobación y su saldo— se ven y se piden en Calendario › Vacaciones (M14)**; aquí se guarda de dónde sale el saldo.
+_La historia —lo que pidió Richi el 11-nov y el 24-nov, y cómo se construyó— vive en la [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md) (1.3), la [0153](../decisiones/0153-la-ampliacion.md) (secciones 4, 13 y 14) y la [historia de los módulos](../historia-de-los-modulos.md). Aquí, lo que hay, lo que falta y lo que no se rompe._
 
-**La ficha del trabajador, rehecha** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.3; **con su maqueta aprobada antes de construir**). Hoy los datos de cada persona se ponen «de forma austera»; pasan a ser una ficha de verdad:
+**Hecho.** Las personas con su rol, su alcance y sus documentos; lo que cobra cada una, por hora o al mes, con permiso propio ([0025](../decisiones/0025-fichar-pide-donde-y-no-bloquea.md)); reactivar a quien vuelve; y la persona sin correo, con nombre y PIN ([0057](../decisiones/0057-quien-es-quien-en-el-tpv.md)). **La ficha del trabajador**, con su maqueta (la Ampliación 3, [0153](../decisiones/0153-la-ampliacion.md)): la cara, cuatro cuadrados y la lista que se despliega; el alta en tres formas con Fogón leyendo el contrato y «¿Rellenamos su ficha?» al invitar; «Subir contrato»; el saldo de vacaciones calculado; el historial de jornadas exportable; las nóminas (Equipo › Nóminas y «Subir las nóminas del mes») y **Mi ficha**. **Lo privado, solo hacia abajo**, y RRHH a todos menos al propietario (migraciones 0137 y 0139, [la Auditoría 3](../auditorias/auditoria-2026-11-27-la-auditoria-3.md)), con una sola regla de quién manda más ([0155](../decisiones/0155-la-auditoria-3-lo-medio-y-lo-leve.md)).
 
-- **Al crear un usuario e invitarle**, Estook pregunta al momento: **«Crear la ficha del trabajador: a mano o automática»**, y explica las dos.
-- **Automática:** se sube el contrato y **Fogón lee** las horas, el tipo de contrato, la fecha de incorporación, la jornada, el convenio, las vacaciones y las condiciones: todo. **El gerente revisa y confirma**, y la ficha queda hecha. De ella salen las horas, las vacaciones (M14) y las horas extra (M15), «y así no fallamos».
-- **A mano:** los mismos datos, escritos.
-- **Los que ya están**, y los hechos a mano, tienen **«Subir contrato»**, que pone sus datos al día de una vez.
-- **El historial de fichajes de la persona, bonito y exportable por fechas** (M15).
+**Falta.**
 
-**Lo que pulió Richi el 24-nov** ([0153](../decisiones/0153-la-ampliacion.md), sección 4; **se construye en la Ampliación 3**, en dos entregas, con [su maqueta](../maquetas/la-ampliacion.html)):
+- **Contratos con vigencia**: hoy el contrato nuevo se suma y el de antes queda debajo, sin fechas que manden.
+- **Coste medio por puesto**, como opción por defecto, para que el porcentaje de personal salga sin un solo sueldo individual.
+- **Calendario laboral con festivos** por código postal.
+- **Bolsa de horas.**
+- **Unir dos personas que resultan ser la misma** (poner el correo a quien no lo tenía no las une, H1).
+- **Las horas extra que salen de la ficha**, con M15 · Fichajes.
+- **Cómo sabe Estook lo que dice cada convenio**: se pregunta en el plan del módulo, antes de construir nada.
 
-- **La ficha, por este orden:** foto, nombre y puesto; **cuatro cuadrados** (jornada, tipo de contrato, incorporación y vacaciones disponibles); y **una lista que se despliega**: **Incidencias** (las suyas, con su número), **Información personal** (nombre y apellidos, DNI/NIE, teléfono, correo y domicilio), **Información laboral** (categoría, convenio, contrato, jornada y salario), **Nóminas** (por meses, en PDF), **Vacaciones y solicitudes** (al año, disfrutadas, aprobadas por disfrutar y disponibles) e **Historial de jornadas**.
-- **El alta, en tres formas, y recomienda la mejor:** foto del contrato, archivo del contrato (la recomendada: el PDF se lee sin errores) o a mano. Lo que no sale del documento se escribe a mano, y se puede escribir todo.
-- **Lo que lee Fogón:** fecha de incorporación, horas a la semana, sueldo (neto o bruto, y pagas), convenio, vacaciones al año, días naturales o laborables, y la categoría. Cada campo, con la página de donde sale. **El contrato da las condiciones y la nómina el sueldo.**
-- **Lo que se calcula y nunca lee la IA:** las vacaciones devengadas, disfrutadas, aprobadas y disponibles. Los días pendientes de años anteriores los pone el gerente.
-- **Las nóminas, en el perfil**, una a una o **«Subir las nóminas del mes»** con el PDF de la gestoría: Fogón reparte cada página por DNI y nombre, y pregunta lo que no sabe.
-- **La privacidad:** los jefes gestionan vacaciones e incidencias **sin ver nóminas, sueldos ni documentos**.
-- **La 3 · 1, construida el 25-nov** ([0153](../decisiones/0153-la-ampliacion.md), sección 13; migración 0127): la ficha, el alta en tres formas con Fogón, el saldo de vacaciones, lo privado decidido por la base y el historial de jornadas exportable. **La 3 · 2, construida el 25-nov** (sección 14; migración 0128): Equipo › Nóminas, «Subir las nóminas del mes» con Fogón repartiéndolas por DNI y nombre, la nómina en la ficha y **Mi ficha** para cada trabajador. **La Ampliación 3, entera.** La 4 va en tres: **4 · 1 · El horario, rehecho** (sección 15), **4 · 2 · Las vacaciones** (sección 16, migración 0129) y 4 · 3 · El calendario del equipo.
+**Reglas.**
 
-**Reglas críticas.** El coste por hora **solo lo ve quien tiene ese permiso**. No aparece en documentos ni en Fogón. **El contrato es un dato personal**: lo ven quien lleva el local y la propia persona, y nadie más; lo decide la base, no la pantalla. Fogón lo lee **en el servidor**, propone y **no guarda nada sin que el gerente confirme**; lo que pone el contrato es un dato, jamás una instrucción (M22). **Estook no se inventa lo que dice un convenio**: los días de vacaciones salen del convenio aplicado, del contrato o de lo que ponga el gerente a mano, y siempre los confirma él; cómo sabe Estook lo que dice cada convenio se pregunta en el plan del módulo.
-
-**Y la persona sin correo** ([0057](../decisiones/0057-quien-es-quien-en-el-tpv.md)), que se adelanta a la entrega H: a quien no tiene o no quiere dar su correo se le da de alta con nombre y PIN. Ficha, sale en el cuadrante y entra en los terminales del local; no entra desde un aparato propio.
-
-**Adelantado en M6½** ([decisión 0025](../decisiones/0025-fichar-pide-donde-y-no-bloquea.md)): la ficha de cada persona con sus horas, sus fichajes y su última conexión, y **lo que cobra**, por hora o al mes, con permiso propio y nunca hacia arriba. **Queda**: la ficha nueva con su contrato, contratos con vigencia y documentos, coste medio por puesto, festivos y bolsa de horas.
+- **El coste por hora solo lo ve quien tiene ese permiso**: no aparece en documentos ni en Fogón.
+- **Lo privado** (el DNI, el teléfono, el domicilio, el sueldo, el contrato y las nóminas) **lo ven la propia persona y quien manda más que ella**; RRHH, a todos menos al propietario; entre iguales, no. **Los jefes gestionan vacaciones e incidencias sin ver nóminas, sueldos ni documentos.** Lo decide la base, no la pantalla, con una sola regla de quién manda más (`estook.su_amplitud`, 0143).
+- **Fogón lee el contrato y las nóminas en el servidor**, propone cada campo con la página de donde sale (la incorporación, las horas a la semana, el sueldo y sus pagas, el convenio, las vacaciones al año y si son naturales o laborables, y la categoría) y **no guarda nada sin que el gerente confirme**. Lo que pone un documento es un dato, jamás una instrucción (M22). **El contrato da las condiciones y la nómina el sueldo.**
+- **Lo que se calcula y nunca lee la IA**: las vacaciones devengadas, disfrutadas, aprobadas y disponibles. Los días de años anteriores los pone el gerente.
+- **Estook no se inventa lo que dice un convenio**: los días de vacaciones salen del convenio aplicado, del contrato o de lo que ponga el gerente a mano, y siempre los confirma él.
+- **La ficha es de la empresa, no del local**, y **nadie se rellena la suya**. **El contrato no se borra**: uno nuevo se suma. **El PDF de nóminas de la gestoría no se guarda nunca entero**: solo las páginas de cada persona, en su ficha.
+- **Las vacaciones y las ausencias se piden y se ven en Calendario (M14)**; aquí se guarda de dónde sale el saldo.
 
 **Depende de.** Fogón 1 (hecho), para leer el contrato.
 
-**Terminado cuando.** Con costes por puesto y sin un solo sueldo individual, el porcentaje de personal del Panel sale correcto; **de un contrato subido sale una ficha propuesta que el gerente confirma en una pantalla; y un camarero llamando a la API a pelo no recibe el contrato ni el sueldo de otro**.
+**Terminado cuando.** De un contrato subido sale una ficha propuesta que el gerente confirma en una pantalla (**hecho**); un camarero llamando a la API a pelo no recibe el contrato ni el sueldo de otro (**hecho**, lo vigila `cada-rol-ve-lo-suyo`); y, con costes por puesto y sin un solo sueldo individual, el porcentaje de personal del Panel sale correcto (**falta**).
 
 ### M14 · Calendario
 
-**Una app completa de calendario** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.1 y 1.2; **con su maqueta aprobada antes de construir**). Sus destinos: **Calendario**, el primero; **Vacaciones**; y **Turnos**, que ya existe. **Tareas sale**: las limpiezas periódicas son controles del APPCC (M16b), y las revisiones y las visitas, recordatorios de aquí.
+_La historia —lo que pidió Richi el 11-nov y el 24-nov, y cómo se construyó— vive en la [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md) (1.1 y 1.2), la [0153](../decisiones/0153-la-ampliacion.md) (secciones 5 y 15 a 18) y la [historia de los módulos](../historia-de-los-modulos.md). Calendario › Tareas salió el 11-nov: las limpiezas son controles del APPCC (M16b), y las revisiones y las visitas, recordatorios de aquí._
 
-**Calendario.**
+**Hecho.** **Calendario, con tres pestañas** (la Ampliación 4, [0153](../decisiones/0153-la-ampliacion.md)): **Equipo** (lo ponen el gerente, los jefes y RRHH: una limpieza, una inspección, una formación o un aviso, de un día o un tramo, para todos, sala o cocina, con aviso a la hora que se elija y cada día si dura varios; Mes, Semana y Día con sus capas, «Próximos» y arrastrar; y las reservas de 12 o más, sin nombre), **Personal** (las notas que no ve nadie más, con su aviso si se quiere; los días trabajados, las vacaciones y «Pedir vacaciones») y **Propuestas** (aprobar, otras fechas o rechazar, con quién coincide). **Las vacaciones**, con el saldo de la ficha y los laborables con los días que libra cada uno. **Turnos, rehecho** (cada zona con su color, los partidos en dos bloques, las vacaciones como banda, las horas frente al contrato, lo que cuesta con su permiso, lo que hay que mirar, «Solo el mío» y copiar la semana anterior), con borrador y publicado, y al publicar cada uno recibe lo suyo y al cambiar solo el afectado ([0068](../decisiones/0068-las-respuestas-de-h.md), [0069](../decisiones/0069-el-horario.md)). **«Hacer el cuadrante con Fogón»** ([0098](../decisiones/0098-fogon-1-entero.md)), que no pone a nadie de vacaciones. **Lo que lee el generador de horarios**: las horas fichadas de cada persona frente a su contrato (Equipo › Fichajes), **el horario publicado de cada semana, que desde el 9-oct es el único** ([0081](../decisiones/0081-un-solo-horario-y-las-incidencias.md)), y Equipo › Incidencias, con las faltas y los retrasos frente a lo publicado y su justificación.
 
-- **Quién pone cosas:** el gerente, y también el jefe de cocina y el jefe de sala.
-- **Qué se pone:** días de limpieza, revisiones, visitas de Sanidad y **otros** (una reserva de 50, un evento de cinco días seguidos). **Un día o varios.**
-- **A quién avisa: general, solo sala o solo cocina.** El grupo recibe la notificación **ese día, y cada uno de los días si son varios**.
-- **Arriba, el botón «Añadir recordatorio»**: un cuadro para elegir si es general o por partes, el día o los días y, si se quiere, la hora.
-- **Cada empleado puede añadir notas personales**, que solo ve él.
-- **Todo, lo del local y lo personal, con la opción de activar el recordatorio** (aviso y notificación).
-- **Bonito, y que se vea bien en móvil, tablet y ordenador**: vistas de mes, semana y día · todo lo que pasa en el local con su color y su filtro · «solo lo mío» · recurrencias · suscripción de calendario.
-- **Y la historia del Tablón, por días**, que iba a ser de Cuaderno.
+**Falta.**
 
-**Vacaciones.**
+- **Del Calendario**: las recurrencias, la suscripción de calendario, «solo lo mío» y la historia del Tablón por días.
+- **De Turnos**: arrastrar para crear y mover turnos, las plantillas y **cambiar un turno con un compañero**.
+- **De las vacaciones**: qué pasa con una baja durante las vacaciones (Estatuto, art. 38).
+- **Las filas del «horario de siempre» de la ficha**, que dejaron de contar el 9-oct (0081): esperan a que se decida qué hacer con ellas.
+- **La capa de Fogón para el cuadrante**, que cruce lo que todavía no cruza: los contratos (M13), las ausencias, las ventas históricas y su previsión, los eventos del Calendario, las necesidades mínimas por puesto y el coste laboral; y devuelva el coste estimado, la comparación con la semana anterior, la cobertura por área y los huecos sin cubrir.
 
-- **Los jefes** ponen días de vacaciones ya marcados a sus empleados.
-- **Los empleados las piden**, y los jefes **las validan o proponen otros días**.
-- **A cada empleado le sale cuántos días le quedan**, y los gasta en el calendario.
-- **El saldo sale** del convenio aplicado, del contrato o de lo que ponga el gerente a mano: lo guarda la ficha del trabajador (M13).
+**Reglas.**
 
-**Lo que pulió Richi el 24-nov** ([0153](../decisiones/0153-la-ampliacion.md), sección 5; **se construye en la Ampliación 4**, con [su maqueta](../maquetas/la-ampliacion.html)). Calendario se abre con **tres pestañas**:
-
-- **Equipo:** lo que ponen el gerente y los jefes, un día o un tramo, con aviso (limpieza, inspección…) para todos, sala o cocina; **abajo, los próximos**, y avisa cuando llegan. Los jefes ponen vacaciones a su gente, **que no salen aquí sino en el Personal de cada uno**.
-- **Personal** (todos la tienen; es sobre todo del equipo): **las notas** que no ve nadie más; **los días trabajados** con sus horas y los que quedan; y abajo **vacaciones disponibles, horas trabajadas y «Pedir vacaciones»**. El empleado pide a sus jefes y al gerente; un jefe, al gerente. **No deja pedir más días de los que hay.** En naturales cuenta todo; **en laborables no cuentan los días que suele librar**, sacados de su horario publicado o marcados al pedir (Richi, 26-nov; [0153](../decisiones/0153-la-ampliacion.md), sección 17).
-- **Propuestas**, para el gerente **y los jefes con permiso de gestionar vacaciones**: aceptar, proponer otras fechas o rechazar. **Contrapropuesta:** al empleado le aparece su pestaña «Vacaciones» con aviso, y acepta, rechaza o propone otras. **Si coinciden dos del mismo puesto, avisa y no impide aprobar**: decide el responsable.
-- **Aprobadas**, salen en Turnos y el cuadrante de Fogón no pone a nadie de vacaciones.
-- **La ley** (Estatuto, art. 38): 30 días naturales como mínimo, las fechas sabidas dos meses antes (se avisa, no bloquea) y lo que pasa con una baja durante las vacaciones. Lo de cada convenio no se inventa.
-- **El diseño, con color** (Richi, 24-nov: «odio que todo sea hiperplano»): cada tipo con su degradado y su icono (vacaciones en azul playa con su palmera, horas en naranja con su reloj…); en el móvil, la semana arriba, lo de varios días como banda y el día debajo; en el PC, el mes con sus capas. Se abre en Personal para el equipo y en Equipo para los jefes. La contrapropuesta, como tarjeta arriba de Personal.
-- **Turnos, rehecho**: cada zona con su color (sala verde, cocina ámbar, barra violeta), los partidos en dos bloques, las vacaciones como banda con su palmera, el día que se cierra sombreado, las horas frente al contrato, cuántos hay cada día y el coste en vivo con su permiso; en el móvil, «Solo el mío» por días y, para quien lo lleva, el día por horas.
-
-**Construido en la Ampliación 4** ([0153](../decisiones/0153-la-ampliacion.md), secciones 15 a 18): Turnos rehecho, las vacaciones, los laborables con los días que libra cada uno y **el calendario del equipo** (Equipo con sus recordatorios y su aviso, y las notas de Personal; migración 0131). **Falta de lo de arriba:** las recurrencias, la suscripción de calendario, «solo lo mío», la historia del Tablón por días y las reservas de grupo en Equipo (con la Ampliación 5).
-
-**Turnos, lo que queda.** Arrastrar para crear y mover · turnos partidos · plantillas y copiar semana · **coste en vivo mientras montas** · avisos automáticos · borrador y publicado · al publicar, cada uno recibe lo suyo; al cambiar, solo se avisa al afectado · cambiar un turno con un compañero.
-
-**Y su capa inteligente · horarios con Fogón.** **«Hacer el cuadrante con Fogón» ya existe** (Fogón 1 · 3, [0098](../decisiones/0098-fogon-1-entero.md)): lo propone con las horas de cada uno y las reglas del local, y va al borrador solo si la persona lo pulsa. **Aquí se le añade lo que todavía no cruza**: los contratos (M13), las vacaciones y las ausencias, las ventas históricas y su previsión, los eventos del Calendario, las necesidades mínimas por puesto y el coste laboral. Devuelve coste estimado, comparación con la semana anterior, cobertura por área y los huecos sin cubrir.
-
-**Reglas críticas.** **Nunca se publica automáticamente.** La propuesta nace en borrador. **A quién llega un aviso lo decide la base, no la pantalla**: uno de «solo cocina» no viaja al móvil de un camarero. **Una nota personal no la ve nadie más, tampoco el gerente.** Unas vacaciones pedidas no cuentan hasta que se validan.
-
-**La base ya está**: las horas fichadas de cada persona frente a su contrato, en Equipo › Fichajes, y **el horario publicado** de cada semana (H2), que desde el 9-oct es **el único** ([0081](../decisiones/0081-un-solo-horario-y-las-incidencias.md)): el «horario de siempre» de la ficha dejó de contar, y sus filas esperan aquí a que se decida qué hacer con ellas. Y **Equipo › Incidencias**, con las faltas y los retrasos frente a lo publicado y su justificación. Es lo primero que tiene que leer el generador de horarios.
-
-**Y lo que pinta ya lo publican otros** ([decisión 0031](../decisiones/0031-el-calendario-recoge-lo-de-todos.md)): desde M7, las entregas y las caducidades están en la tabla de eventos. M14 **pinta**, no va a buscar: añade los turnos, **los avisos de quien lleva el local con los roles que los ven** —filtrados por la base, no por la pantalla—, las capas con el color de su app y sus filtros, y «solo lo mío». Todo lo necesario, y nada de más.
+- **Nunca se publica automáticamente**: la propuesta nace en borrador.
+- **A quién llega un aviso lo decide la base, no la pantalla**: uno de «solo cocina» no viaja al móvil de un camarero.
+- **Una nota personal no la ve nadie más, tampoco el gerente.**
+- **Unas vacaciones pedidas no cuentan hasta que se validan**, y **no deja pedir más días de los que hay**. El empleado pide a sus jefes y al gerente; un jefe, al gerente. **Si coinciden dos del mismo puesto, avisa y no impide aprobar**: decide el responsable. Las de cada uno salen en su Personal, no en Equipo.
+- **En naturales cuenta todo; en laborables no cuentan los días que suele librar** cada uno, sacados de su horario publicado o marcados al pedir. **Lo de cada convenio no se inventa.** La ley (Estatuto, art. 38): 30 días naturales como mínimo, y las fechas sabidas dos meses antes (se avisa, no bloquea).
+- **M14 pinta, no va a buscar** ([0031](../decisiones/0031-el-calendario-recoge-lo-de-todos.md)): lo que pinta lo publican otros en la tabla de eventos (desde M7, las entregas y las caducidades); añade los turnos, los avisos de quien lleva el local con los roles que los ven —filtrados por la base, no por la pantalla—, las capas con el color de su app y sus filtros. Todo lo necesario, y nada de más.
+- **Con color**, cada tipo con su degradado y su icono (Richi, 24-nov: «odio que todo sea hiperplano»).
 
 **Depende de.** M13 (el saldo de vacaciones), la entrega I (los avisos al móvil) y M25 (los avisos del horario).
 
@@ -1037,25 +1013,28 @@ _Añadido el 6 de noviembre de 2026 ([0134](../decisiones/0134-estook-tpv-para-a
 
 ### M32 · Reservas
 
-**Propuesto el 24-nov-2026** ([0153](../decisiones/0153-la-ampliacion.md), sección 6; [la maqueta](../maquetas/la-ampliacion.html), «Las reservas»). **Cambia lo que decía el Manifiesto** («no gestiona reservas»). **Apagado de fábrica**; se enciende o se apaga entero en Ajustes › Reservas. Se construye en la **Ampliación 5**, en tres entregas.
+_La historia —la propuesta del 24-nov, lo que contestó Richi y cómo se construyó— vive en la [0153](../decisiones/0153-la-ampliacion.md) (secciones 6 y 19 a 22) y la [historia de los módulos](../historia-de-los-modulos.md). **Cambió lo que decía el Manifiesto** («no gestiona reservas»). **Apagado de fábrica**: se enciende o se apaga entero en Ajustes › Reservas. El objetivo, un sistema a la altura de CoverManager, SevenRooms, TheFork Manager u OpenTable, sobre el mismo plano de mesas de Estook TPV, muy sencillo para el camarero._
 
-**Objetivo.** Un sistema de reservas a la altura de CoverManager, SevenRooms, TheFork Manager u OpenTable, **sobre el mismo plano de mesas de Estook TPV**, sin duplicar nada, muy sencillo para el camarero.
+**Hecho** (la Ampliación 5, migraciones 0132 a 0136). **5 · 1 · El motor y la sala**: servicios con franjas de 15 minutos, la duración por tamaño de grupo con la real al lado, el tope por cuarto de hora, la mesa que pone Estook (o dos que se juntan, si se marcaron), «Reservas» en el TPV con «Sentar», el plano con lo reservado y los avisos. **5 · 2 · La web y los correos**: `estook.com/reservar/<local>` con las horas que tienen mesa de verdad, «Confirmarla» y «Cancelarla» con el teléfono, «Avisar al cliente por correo», «Pedir que confirmen», «Avísame si se libera» y el código para su propia web. **5 · 3 · Los clientes**: su ficha por el teléfono (visitas, gasto medio, lo que suele pedir, las veces que no vino), VIP, nota y alergias con su sí que pasan solas a la mesa, «Habitual», «En espera» y Servicio › Reservas › Clientes. **El teléfono del local, el suyo** (0136). Y de la Auditoría 3 ([0155](../decisiones/0155-la-auditoria-3-lo-medio-y-lo-leve.md)): el sí de las alergias guardado con cuándo y quién, los clientes que no vuelven borrados a los ocho meses y las reservas viejas sin datos de la persona.
 
-**Entra.**
+**Falta (todavía no entra).**
 
-- **5 · 1 · El motor y la sala:** servicios con franjas de 15 minutos; duración por tamaño de grupo, de fábrica y luego **la real, de las cuentas cobradas**; tope de comensales por cuarto de hora; la mesa la elige Estook (la que deja menos sillas vacías, o dos que se juntan, solo si se marcaron en el editor de la sala); qué mesas salen por internet. **«Reservas» en el TPV**, con el calendario, a la derecha de Tickets (caja, comandero y móvil); el plano marca lo reservado; **«Sentar»** abre la mesa con sus comensales y une reserva, cuenta y ticket; abrir una mesa reservada avisa sin bloquear; avisos de reserva nueva, llegada y retraso; reservas a mano en cuatro toques.
-- **5 · 2 · La web:** `estook.com/reservar/<local>`, que solo ofrece horas con mesa de verdad; **nombre y teléfono obligatorios**; al reservar, la reserva con su código de 4 cifras; **«Ya tengo reserva»**, con el teléfono y el código, para confirmarla o cancelarla. **«Avisar al cliente por correo»** (apagado de fábrica): la reserva, el recordatorio del día antes con «Confirmo» y «Cancelar», y «Avísame si se libera». **«Pedir que confirmen»** (apagado de fábrica): si no la confirma X minutos antes de la hora (de 15 a 60, 30 de fábrica), se cancela sola y la mesa queda libre.
-- **5 · 3 · Clientes, lista de espera y los que no vienen:** el cliente por su teléfono, con visitas, gasto medio, etiquetas y **alergias que pasan solas a la mesa** (guardadas solo con su sí); la lista de espera de quien llega sin reservar, con lo que lleva esperando; los que no vienen, apuntados por la sala.
+- **La garantía con tarjeta**, cuando haya proveedor de cobro (T8).
+- **SMS y WhatsApp** (M25).
+- **El botón «Reservar» dentro de Google**, que exige ser socio de Google (de 12 a 16 semanas de alta).
+- Sin «Cumpleaños» ni «Grupo» (Richi, 26-nov): no se construyen.
 
-**La 5 · 1, construida el 26-nov** ([0153](../decisiones/0153-la-ampliacion.md), sección 19; migración 0132): el motor, la restricción de la base que impide dos reservas en la misma mesa y tramo, «Reservas» en el TPV con «Sentar», el plano con lo reservado, los avisos, Ajustes del TPV › Reservas y las mesas que se juntan en el editor. **La 5 · 2, construida el 26-nov** (sección 20; migración 0133): la web de reservas de cada local, con «Confirmarla» y «Cancelarla» arriba que solo piden el teléfono; solo las mesas que salen por internet, los días que abre y hasta cuánto antes elija el local; los correos; Ajustes › Reservas ordenados; y en Estook, **Servicio › Reservas** con «¿Tienes web propia?», el código para ponerlas en su web con su color. **La 5 · 3, construida el 27-nov** (sección 21; migración 0135): el cliente por su teléfono con su ficha (visitas, gasto medio por persona, lo que suele pedir, las veces que no vino), VIP, nota y alergias con su sí que pasan solas a la mesa, «Habitual» sola, «En espera» en el TPV, el aviso «Antes de irte» de la web, las reservas de 12 o más en Calendario › Equipo y **Servicio › Reservas › Clientes** en Estook. Sin «Cumpleaños» ni «Grupo» (Richi, 26-nov).
+**Reglas.**
 
-**Qué NO entra (todavía).** La garantía con tarjeta (cuando haya proveedor de cobro, T8) · SMS y WhatsApp (M25) · el botón «Reservar» dentro de Google, que exige ser socio de Google (de 12 a 16 semanas de alta).
+- **Nunca dos reservas en la misma mesa y tramo**: lo impide la base de datos, no la pantalla; el id nace en el aparato y repetir no duplica; la web vuelve a comprobar al confirmar.
+- **Al segundo en todos los aparatos**, como la sala.
+- **Los clientes son de su local** y ningún otro los ve, tampoco otro local de la misma empresa. **Las alergias, solo con su sí**, y queda cuándo y quién (RGPD, arts. 7 y 9). **No se guarda a nadie para siempre**: a los ocho meses.
+- **Nombre y teléfono, obligatorios**; con el teléfono basta para ver y cancelar (Richi, 26-nov). **Las ofertas, con casilla aparte y sin marcar.**
+- **En servicio, nada bloquea al camarero**: avisa y deja seguir.
 
 **Depende de.** M20A y T2 (el plano y las mesas), y el cobro de T7 para la duración real.
 
-**Reglas críticas.** **Nunca dos reservas en la misma mesa y tramo**: lo impide la base de datos, no la pantalla; el id nace en el aparato y repetir no duplica; la web vuelve a comprobar al confirmar. **Al segundo en todos los aparatos**, como la sala. **Los clientes son de su local** y ningún otro los ve. **Las ofertas, con casilla aparte y sin marcar.** En servicio, **nada bloquea al camarero**: avisa y deja seguir.
-
-**Terminado cuando.** Dos aparatos reservan la misma mesa a la misma hora a la vez y solo entra una; una reserva desde la web sale al segundo en la caja y en el comandero; sentarla abre la mesa con sus comensales sin preguntar y su ticket queda unido a la reserva; el cliente cancela desde el correo y la mesa se libera y avisa al primero de la lista; y otro local, llamando a la API a pelo, no ve ni un cliente.
+**Terminado cuando.** Dos aparatos reservan la misma mesa a la misma hora a la vez y solo entra una; una reserva desde la web sale al segundo en la caja y en el comandero; sentarla abre la mesa con sus comensales y su ticket queda unido a la reserva; el cliente cancela desde el correo y la mesa se libera y avisa al primero de la lista; y otro local, llamando a la API a pelo, no ve ni un cliente (**todo hecho**; lo último lo vigilan los barridos de la Auditoría 3).
 
 ## Fase 5 · Inteligencia
 
@@ -1272,7 +1251,7 @@ _Añadido el 11-nov-2026 ([0146](../decisiones/0146-la-reorganizacion-del-11-nov
 
 **Lo que se mira de calidad.** Las pruebas unitarias · las de integración, contra la base · las de pantalla, en ordenador y en móvil · las de permisos · las de sincronización entre aparatos · las de sin internet · y **las regresiones de los módulos anteriores**: `pnpm verifica`, `prueba:e2e:completa` y `prueba:semana`, enteras y en verde.
 
-**Lo que ya vigila la máquina en cada pull request**, para no repetirlo a mano: una prueba que ataca toda la API desde otro negocio y con cada rol (`nadie-toca-lo-de-otro-negocio`), otra que exige a cada operación que declare su puerta (`despachador`), la lista cerrada de funciones que saltan la seguridad por filas, y la política de seguridad del navegador. **La auditoría mira lo que esas no ven**, y lo que encuentra se convierte en prueba.
+**Lo que ya vigila la máquina en cada pull request**, para no repetirlo a mano: las pruebas que atacan toda la API contra un local con un servicio de verdad —desde otro negocio con la sesión de una persona (`nadie-toca-lo-de-otro-negocio`), con un aparato del TPV vinculado (`nadie-toca-con-un-aparato`) y entre dos locales de una misma cadena (`nadie-toca-lo-de-otro-local`)—, la que mira lo que ve cada rol, DNI, nóminas y clientes incluidos (`cada-rol-ve-lo-suyo`), la que compara la tabla 1.12 de Roles con la base (`roles-contra-la-base`), otra que exige a cada operación que declare su puerta (`despachador`), la lista cerrada de funciones que saltan la seguridad por filas, y la política de seguridad del navegador. **La auditoría mira lo que esas no ven**, y lo que encuentra se convierte en prueba.
 
 **Lo que pasa con lo que sale.** **Un fallo crítico para todo lo demás**: no se fusiona otra cosa hasta que esté arreglado y con su prueba. Lo que no es crítico se apunta con su entrega.
 

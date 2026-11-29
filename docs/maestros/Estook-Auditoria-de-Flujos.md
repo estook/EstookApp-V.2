@@ -850,12 +850,15 @@ Al cerrar cada módulo se comprueban las que apliquen. **Cada línea es una prue
 - Un descuento por encima del límite del rol **no pasa sin la aprobación de un superior**, llamando a la API a pelo; y una aprobación no vale dos veces.
 - Un camarero no recibe los tickets ni el informe X de otro, llamando a la API a pelo.
 - Un terminal revocado deja de poder hacer nada **en la siguiente petición**.
+- **Lo devuelto se resta** de Por producto, del Panel, de la lista de Cierres de caja y del cierre del día; y el efectivo de hoy, de lo que salió del cajón (la Auditoría 3, 16.1 y 16.2).
+- Una propina **al bote** no suma en lo que debería haber; una **en el cajón**, sí; y cada una dice a dónde fue, aunque el ajuste cambie a mitad del día (0154).
+- **Cada cifra dice si lleva IVA**: el Panel y Negocio, sin IVA; la caja y sus cierres, con IVA (0155).
 
 ## Lo que añade la reorganización del 11-nov
 
-_Decidido por Richi el 11-nov-2026 ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md)) y por construir. Va aquí para que el día que se construya nadie tenga que adivinar quién se entera de qué._
+_Decidido por Richi el 11-nov-2026 ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md)). **Construido en la Ampliación** ([0153](../decisiones/0153-la-ampliacion.md)): el recordatorio, la nota personal, la ficha y las vacaciones. **Por construir**: el control del APPCC (M16b). Va aquí para que nadie tenga que adivinar quién se entera de qué._
 
-**RECORDATORIO DEL CALENDARIO.** _Lo crea:_ el gerente, el jefe de cocina o el jefe de sala, para todos, solo sala o solo cocina, un día o varios (M14). _Lo consume:_ el Calendario · los avisos al móvil de ese grupo, cada día · «Lo de hoy» del Panel. _Si falta:_ nada se rompe. **A quién llega lo decide la base.**
+**RECORDATORIO DEL CALENDARIO.** _Lo crea:_ el gerente, los jefes o RRHH, para todos, solo sala o solo cocina, un día o varios (M14). _Lo consume:_ el Calendario · los avisos al móvil de ese grupo, cada día · «Lo de hoy» del Panel. _Si falta:_ nada se rompe. **A quién llega lo decide la base.**
 
 **NOTA PERSONAL.** _La crea:_ cualquier empleado, para sí. _La consume:_ solo su Calendario y, si lo activa, su aviso. **No sale en ninguna respuesta para otra persona.**
 
@@ -866,3 +869,15 @@ _Decidido por Richi el 11-nov-2026 ([0146](../decisiones/0146-la-reorganizacion-
 **CONTROL DEL APPCC.** _Lo crea:_ el gerente al configurar; después se genera solo con su frecuencia (M16b). _Lo consume:_ el día a día del APPCC · el aviso al responsable · el cuarto paso del cierre del día · el historial y sus informes · las auditorías de local (Roles, 3). _Si queda sin hacer:_ sale `NO REGISTRADO` y pide su acción correctora. **La recepción la rellena recibir un pedido (M7); el mantenimiento y la limpieza viven aquí y en ningún otro sitio.**
 
 **Y lo que se quitó**: Cuaderno, Estook Pulse, Negocio › Costes y la API pública ya no crean ni consumen nada. Donde este documento los nombre más arriba, no cuentan.
+
+## Lo que añaden las reservas y la Auditoría 3
+
+_Construido: las reservas en la Ampliación 5 ([0153](../decisiones/0153-la-ampliacion.md), secciones 19 a 21); las propinas al bote y lo devuelto restado, en la [Auditoría 3](../auditorias/auditoria-2026-11-27-la-auditoria-3.md) ([0154](../decisiones/0154-las-propinas-al-bote-y-los-ajustes-del-tpv.md) y [0155](../decisiones/0155-la-auditoria-3-lo-medio-y-lo-leve.md))._
+
+**RESERVA.** _La crea:_ la sala en Estook TPV o el cliente en la web del local (M32); la mesa la pone Estook. _La consume:_ el plano, con lo reservado · «Sentar», que abre la mesa y une reserva, cuenta y ticket · los avisos de reserva nueva, llegada y retraso · los correos, si el local los enciende · Calendario › Equipo, si son 12 o más (sin nombre) · la ficha de su cliente. _Si se cancela:_ la mesa queda libre y se avisa a quien pidió «Avísame si se libera». **Dos reservas en la misma mesa y tramo, nunca: lo impide la base.** A los ocho meses se queda sin nombre, teléfono, correo ni nota.
+
+**CLIENTE DEL LOCAL.** _Lo crea:_ la base, al guardar una reserva, por las nueve últimas cifras de su teléfono. _Lo consume:_ «+ Reserva», que dice quién es · la mesa al sentarle, que recibe sus alergias · Servicio › Reservas › Clientes · su gasto medio, para quien ve las ventas (lo cobrado menos lo devuelto). **Sus alergias, solo con su sí, y con cuándo y quién lo apuntó.** _Si no vuelve en ocho meses:_ se borra solo. **Otro local no lo ve nunca**, tampoco de la misma empresa.
+
+**PROPINA EN EFECTIVO.** _La crea:_ quien cobra, con «Han dejado propina» (todo el cambio o una cantidad). _La consume:_ el cajón, solo si el local las deja en él (si no, van al bote y no suman en lo que debería haber) · el X y el Z, con las del bote aparte · Cierres de caja. **Nunca el ticket ni Hacienda.**
+
+**DEVOLUCIÓN.** _La crea:_ quien puede devolver, con su motivo y su rectificativa. _La consume:_ el cajón, si es en efectivo · el almacén, solo con «Se cobró de más» · **Por producto, el Panel, la lista de Cierres de caja y el cierre del día, que restan lo devuelto** · el gasto medio del cliente. **Lo devuelto es siempre lo cobrado con el signo cambiado, al céntimo.**

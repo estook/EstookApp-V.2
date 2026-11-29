@@ -260,9 +260,11 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   await foto('09a-las-ventas-de-hoy');
   // El de la mesa 1, en efectivo: «⋯», «Cambiar la forma de pago» y cómo quedaría la caja. Sin
   // cambiarlo: lo que sigue cuenta el cajón (cambiarla lo prueba `las-ventas-de-hoy.prueba.ts`).
+  // En el escritorio es una fila de la tabla; en el móvil, una tarjeta con su botón «Abrir …».
   await page
     .getByRole('row')
     .filter({ hasText: /T-CJ-\d{4}-000001/ })
+    .or(page.getByRole('button', { name: /^Abrir T-CJ-\d{4}-000001$/ }))
     .click();
   await page.getByRole('button', { name: 'Más' }).click();
   await page.getByRole('button', { name: 'Cambiar la forma de pago' }).click();

@@ -321,9 +321,9 @@ describe('cambiar la forma de pago', () => {
   });
 
   it('lo apuntado no se cambia ni se borra, ni siendo la dueña de la base', async () => {
-    await expect(comoDuena(`update estook.cambio_de_forma_de_pago set a_forma = 'bizum'`)).rejects.toThrow(
-      /solo se añade/,
-    );
+    await expect(
+      comoDuena(`update estook.cambio_de_forma_de_pago set a_forma = 'bizum'`),
+    ).rejects.toThrow(/solo se añade/);
     await expect(comoDuena(`delete from estook.cambio_de_forma_de_pago`)).rejects.toThrow(
       /solo se añade/,
     );

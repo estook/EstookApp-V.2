@@ -49,7 +49,8 @@ export async function losCambiosDeLaForma(
      order by x.en, x.id
   `;
   return filas.map((f) => {
-    const motivo = f.motivo === 'otro' ? (f.nota ?? 'Otro') : NOMBRE_DEL_MOTIVO_DEL_CAMBIO[f.motivo];
+    const motivo =
+      f.motivo === 'otro' ? (f.nota ?? 'Otro') : NOMBRE_DEL_MOTIVO_DEL_CAMBIO[f.motivo];
     const quien = [f.quien, f.aprobo === null ? null : `lo aprobó ${f.aprobo}`]
       .filter((x) => x !== null)
       .join(', ');

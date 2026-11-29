@@ -1036,7 +1036,12 @@ export const unDocumento = consulta<{ documento_id: string }, UnDocumento>({
         detalle: null,
       })),
       // Los cambios de forma de pago (0156): mueven la caja, no el ticket.
-      ...cambiosDeForma.map((c) => ({ en: c.en, hora: hora(c.en), que: c.que, detalle: c.detalle })),
+      ...cambiosDeForma.map((c) => ({
+        en: c.en,
+        hora: hora(c.en),
+        que: c.que,
+        detalle: c.detalle,
+      })),
     ];
     const historia: UnPasoDeLaHistoria[] = pasos
       .map((p, i) => ({ p, i }))

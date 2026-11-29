@@ -28,15 +28,21 @@ export async function cobrarLaMesaEscrita(
       `select id::text from estook.empresa where organizacion_id = $1 limit 1`,
       [local?.organizacion_id],
     );
-    const [empresa] = yaHay !== undefined ? [yaHay] : await q<{ id: string }>(
-      `insert into estook.empresa (organizacion_id, nif, nombre, persona, calle, numero,
+    const [empresa] =
+      yaHay !== undefined
+        ? [yaHay]
+        : await q<{ id: string }>(
+            `insert into estook.empresa (organizacion_id, nif, nombre, persona, calle, numero,
                                    codigo_postal, municipio, provincia, comprobada_en)
        values ($1, $2, 'Empresa de prueba', 'juridica', 'Mayor', '1', '48001', 'Bilbao',
                'Bizkaia', now())
        returning id::text`,
-      // Un NIF por empresa: cada organización de prueba, el suyo.
-      [local?.organizacion_id, `B${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}X`],
-    );
+            // Un NIF por empresa: cada organización de prueba, el suyo.
+            [
+              local?.organizacion_id,
+              `B${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}X`,
+            ],
+          );
     await q(`update estook.local set empresa_id = $1 where id = $2`, [empresa?.id, localId]);
     [local] = await q(
       `select empresa_id::text, organizacion_id::text from estook.local where id = $1`,

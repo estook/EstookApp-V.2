@@ -1,0 +1,2896 @@
+<title>M20C · Lo que queda de T7</title>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Courier+Prime:wght@400;700&display=swap"
+/>
+<style>
+  /* Maqueta de M20C · lo que queda de T7 (29-nov-2026): Ventas de hoy en Tickets, cobrar sin
+     internet en la caja para Windows y Estook contando lo cobrado. Estilo de las maquetas
+     aprobadas: Estook TPV oscuro de fábrica (claro con el interruptor), Montserrat, naranja de
+     Estook, y cada forma de pago con su color. Cada pestaña: la explicación a la izquierda y el
+     aparato a la derecha. Todas las cifras salen de un cálculo y cuadran al céntimo entre sí. */
+  :root {
+    color-scheme: dark;
+    --pagina: #0b1113;
+    --pagina-texto: #f1efea;
+    --pagina-suave: #b7c3c6;
+    --pagina-tenue: #8fa0a4;
+    --pagina-linea: rgba(160, 178, 182, 0.22);
+    --tarjeta: #121b1e;
+    --naranja: #ff7a00;
+    --naranja-2: #ff9a3d;
+    --sobre-naranja: #111c1f;
+    --fuente: 'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --papel-fuente: 'Courier Prime', 'Courier New', ui-monospace, monospace;
+
+    /* Estook TPV */
+    --t-fondo: #0f1719;
+    --t-sup: #18252a;
+    --t-sup-2: #1f2f35;
+    --t-borde: #2c4047;
+    --t-texto: #f1efea;
+    --t-suave: #c4cfd1;
+    --t-tenue: #9fb0b3;
+    --t-charcoal: #22343a;
+    --t-bien: #4ec98a;
+    --t-bien-s: #11281e;
+    --t-atencion: #f0ae4e;
+    --t-atencion-s: #2a2212;
+    --t-mal: #f0796c;
+    --t-mal-s: #2b1a18;
+    --t-info: #6fb7e8;
+    --t-info-s: #12232e;
+    --t-naranja: #ff8a1f;
+    --t-naranja-s: #33220f;
+
+    /* Las formas de pago */
+    --efectivo: #3fbf7f;
+    --efectivo-s: #10291d;
+    --tarjeta-p: #f0a83a;
+    --tarjeta-s: #2d2210;
+    --bizum: #45c3d4;
+    --bizum-s: #0f2a2e;
+
+    /* Estook (la app) */
+    --e-fondo: #15181c;
+    --e-sup: #1f2328;
+    --e-sup-2: #262b31;
+    --e-borde: #2d333a;
+    --e-texto: #eef1f3;
+    --e-suave: #b8c0c7;
+    --e-tenue: #9ba5ae;
+    --e-lateral: #0d1013;
+    --e-lateral-texto: #aeb7bd;
+
+    /* El papel */
+    --papel: #fbfaf6;
+    --papel-tinta: #1a1a1a;
+    --papel-sombra: rgba(0, 0, 0, 0.55);
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme='dark']) {
+      color-scheme: light;
+      --pagina: #e9e6df;
+      --pagina-texto: #111c1f;
+      --pagina-suave: #4f5a5d;
+      --pagina-tenue: #5f696c;
+      --pagina-linea: rgba(17, 28, 31, 0.14);
+      --tarjeta: #f7f5f1;
+      --naranja: #c25700;
+      --naranja-2: #ff7a00;
+      --t-fondo: #f1efea;
+      --t-sup: #ffffff;
+      --t-sup-2: #f7f5f1;
+      --t-borde: #e0dcd4;
+      --t-texto: #111c1f;
+      --t-suave: #4f5a5d;
+      --t-tenue: #576063;
+      --t-charcoal: #ebe7e0;
+      --t-bien: #187648;
+      --t-bien-s: #e7f4ee;
+      --t-atencion: #8a5200;
+      --t-atencion-s: #fdf1de;
+      --t-mal: #b3261e;
+      --t-mal-s: #fbeae8;
+      --t-info: #2c6e9b;
+      --t-info-s: #e8f0f6;
+      --t-naranja: #c25700;
+      --t-naranja-s: #fff1e5;
+      --efectivo: #1b7a4b;
+      --efectivo-s: #e5f3ec;
+      --tarjeta-p: #9a5c00;
+      --tarjeta-s: #fdf0dc;
+      --bizum: #12707e;
+      --bizum-s: #e2f3f5;
+      --e-fondo: #f1efea;
+      --e-sup: #ffffff;
+      --e-sup-2: #f7f5f1;
+      --e-borde: #e0dcd4;
+      --e-texto: #111c1f;
+      --e-suave: #5a6568;
+      --e-tenue: #6b7375;
+      --e-lateral: #111c1f;
+      --e-lateral-texto: #c9d1d3;
+      --papel-sombra: rgba(17, 28, 31, 0.25);
+    }
+  }
+  :root[data-theme='light'] {
+    color-scheme: light;
+    --pagina: #e9e6df;
+    --pagina-texto: #111c1f;
+    --pagina-suave: #4f5a5d;
+    --pagina-tenue: #5f696c;
+    --pagina-linea: rgba(17, 28, 31, 0.14);
+    --tarjeta: #f7f5f1;
+    --naranja: #c25700;
+    --naranja-2: #ff7a00;
+    --t-fondo: #f1efea;
+    --t-sup: #ffffff;
+    --t-sup-2: #f7f5f1;
+    --t-borde: #e0dcd4;
+    --t-texto: #111c1f;
+    --t-suave: #4f5a5d;
+    --t-tenue: #576063;
+    --t-charcoal: #ebe7e0;
+    --t-bien: #187648;
+    --t-bien-s: #e7f4ee;
+    --t-atencion: #8a5200;
+    --t-atencion-s: #fdf1de;
+    --t-mal: #b3261e;
+    --t-mal-s: #fbeae8;
+    --t-info: #2c6e9b;
+    --t-info-s: #e8f0f6;
+    --t-naranja: #c25700;
+    --t-naranja-s: #fff1e5;
+    --efectivo: #1b7a4b;
+    --efectivo-s: #e5f3ec;
+    --tarjeta-p: #9a5c00;
+    --tarjeta-s: #fdf0dc;
+    --bizum: #12707e;
+    --bizum-s: #e2f3f5;
+    --e-fondo: #f1efea;
+    --e-sup: #ffffff;
+    --e-sup-2: #f7f5f1;
+    --e-borde: #e0dcd4;
+    --e-texto: #111c1f;
+    --e-suave: #5a6568;
+    --e-tenue: #6b7375;
+    --e-lateral: #111c1f;
+    --e-lateral-texto: #c9d1d3;
+    --papel-sombra: rgba(17, 28, 31, 0.25);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 480px at 8% -8%, color-mix(in srgb, var(--naranja-2) 14%, transparent), transparent 62%),
+      radial-gradient(900px 480px at 100% 0%, color-mix(in srgb, var(--t-info) 12%, transparent), transparent 60%),
+      var(--pagina);
+    color: var(--pagina-texto);
+    font-family: var(--fuente);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .envoltorio {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding-block: 28px 80px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  svg {
+    flex: none;
+  }
+  button:focus-visible,
+  a:focus-visible,
+  summary:focus-visible {
+    outline: 3px solid var(--naranja-2);
+    outline-offset: 2px;
+  }
+
+  /* ── La cabecera ─────────────────────────────────────────────── */
+  header.cabeza {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .cejilla {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--naranja-2);
+  }
+  .cabeza h1 {
+    margin: 6px 0 0;
+    font-size: clamp(26px, 3.4vw, 38px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .cabeza p {
+    margin: 6px 0 0;
+    color: var(--pagina-suave);
+    max-width: 680px;
+  }
+  .interruptor-tema {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--pagina-tenue) 18%, transparent);
+  }
+  .interruptor-tema button {
+    border: 0;
+    border-radius: 999px;
+    padding: 8px 16px;
+    font: 700 14px var(--fuente);
+    background: transparent;
+    color: var(--pagina-texto);
+    cursor: pointer;
+  }
+  .interruptor-tema button[aria-pressed='true'] {
+    background: linear-gradient(135deg, var(--naranja-2), var(--naranja));
+    color: var(--sobre-naranja);
+  }
+
+  /* Lo que trae, en tres */
+  .tres {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .lo-que-trae {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 16px;
+    border-radius: 18px;
+    background: var(--tarjeta);
+    border: 1px solid var(--pagina-linea);
+  }
+  .lo-que-trae .icono {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+  }
+  .lo-que-trae b {
+    display: block;
+    font-size: 16px;
+  }
+  .lo-que-trae span {
+    color: var(--pagina-suave);
+    font-size: 14px;
+  }
+  .g-azul {
+    background: linear-gradient(135deg, #4aa3e0, #2c6e9b);
+  }
+  .g-ambar {
+    background: linear-gradient(135deg, #f5b94e, #c27a0e);
+  }
+  .g-verde {
+    background: linear-gradient(135deg, #4ec98a, #187648);
+  }
+  .g-naranja {
+    background: linear-gradient(135deg, #ff9a3d, #e25f00);
+  }
+  .g-violeta {
+    background: linear-gradient(135deg, #9c8cf0, #5b4bc4);
+  }
+  @media (max-width: 860px) {
+    .tres {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Las pestañas */
+  .pestanas {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .pestanas button {
+    border: 1px solid var(--pagina-linea);
+    background: color-mix(in srgb, var(--pagina-tenue) 8%, transparent);
+    color: var(--pagina-texto);
+    border-radius: 999px;
+    padding: 9px 16px;
+    font: 700 14px var(--fuente);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pestanas button .n {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--pagina-tenue) 25%, transparent);
+    font-size: 12px;
+  }
+  .pestanas button[aria-selected='true'] {
+    background: linear-gradient(135deg, var(--naranja-2), var(--naranja));
+    border-color: transparent;
+    color: var(--sobre-naranja);
+  }
+  .pestanas button[aria-selected='true'] .n {
+    background: rgba(17, 28, 31, 0.18);
+  }
+
+  /* Cada pantalla: la explicación y el dibujo */
+  .pantalla {
+    display: grid;
+    grid-template-columns: minmax(0, 330px) minmax(0, 1fr);
+    gap: 26px;
+    align-items: start;
+  }
+  @media (max-width: 1000px) {
+    .pantalla {
+      grid-template-columns: 1fr;
+    }
+  }
+  .explica {
+    min-width: 0;
+  }
+  .ruta {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--pagina-tenue);
+    text-transform: uppercase;
+  }
+  .explica h2 {
+    margin: 6px 0 8px;
+    font-size: 24px;
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .explica p {
+    margin: 0 0 12px;
+    color: var(--pagina-suave);
+  }
+  .claves {
+    list-style: none;
+    margin: 0 0 14px;
+    padding: 0;
+    display: grid;
+    gap: 9px;
+  }
+  .claves li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 14px;
+  }
+  .claves li svg {
+    margin-top: 2px;
+    color: var(--t-bien);
+  }
+  .etiqueta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .e-mejora {
+    background: color-mix(in srgb, #9c8cf0 22%, transparent);
+    color: var(--pagina-texto);
+  }
+  .e-nuevo {
+    background: color-mix(in srgb, var(--naranja-2) 22%, transparent);
+    color: var(--pagina-texto);
+  }
+  details.plegado {
+    border-top: 1px solid var(--pagina-linea);
+    padding-top: 10px;
+    margin-top: 6px;
+  }
+  details.plegado summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 14px;
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    color: var(--pagina-suave);
+  }
+  details.plegado ul {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    color: var(--pagina-suave);
+    font-size: 13px;
+    display: grid;
+    gap: 6px;
+  }
+  .dibujos {
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: flex-start;
+  }
+  .pie {
+    margin: 8px 0 0;
+    text-align: center;
+    color: var(--pagina-tenue);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .vista[hidden] {
+    display: none !important;
+  }
+
+  /* ── Estook TPV ──────────────────────────────────────────────── */
+  .tablet {
+    border-radius: 28px;
+    padding: 12px;
+    background: linear-gradient(160deg, #2a3338, #11171a);
+    box-shadow:
+      0 30px 60px -30px rgba(0, 0, 0, 0.7),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    min-width: 0;
+    flex: 1 1 640px;
+  }
+  .tpv {
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--t-fondo);
+    color: var(--t-texto);
+    font-size: 14px;
+    min-width: 0;
+  }
+  .barra-tpv {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 12px;
+    background: var(--t-sup);
+    border-bottom: 1px solid var(--t-borde);
+    flex-wrap: wrap;
+  }
+  .marca-local {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding-right: 8px;
+    margin-right: 2px;
+    border-right: 1px solid var(--t-borde);
+  }
+  .logo-local {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, #2b2b2b, #0f0f0f);
+    color: #f5c542;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    box-shadow: inset 0 0 0 1px rgba(245, 197, 66, 0.5);
+  }
+  .marca-local b {
+    display: block;
+    font-size: 14px;
+    line-height: 1.1;
+  }
+  .marca-local small {
+    color: var(--t-tenue);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .sitio {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 11px;
+    border-radius: 11px;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--t-suave);
+    white-space: nowrap;
+  }
+  .sitio.puesto {
+    background: var(--t-naranja-s);
+    color: var(--t-naranja);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t-naranja) 45%, transparent);
+  }
+  .hueco {
+    flex: 1;
+  }
+  .boton-caja {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 11px;
+    border-radius: 11px;
+    font-weight: 700;
+    font-size: 13px;
+    background: var(--t-bien-s);
+    color: var(--t-bien);
+    white-space: nowrap;
+  }
+  .boton-fichar {
+    padding: 8px 12px;
+    border-radius: 11px;
+    font-weight: 800;
+    font-size: 13px;
+    background: linear-gradient(135deg, #ff9a3d, #ff6a00);
+    color: #111c1f;
+  }
+  .redondo {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    background: var(--t-charcoal);
+    color: var(--t-suave);
+    position: relative;
+  }
+  .avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 12px;
+    color: #fff;
+  }
+  .av-sa {
+    background: linear-gradient(135deg, #e0679b, #a33a6c);
+  }
+  .av-mi {
+    background: linear-gradient(135deg, #5aa7e6, #2a6aa8);
+  }
+  .av-an {
+    background: linear-gradient(135deg, #9c8cf0, #5b4bc4);
+  }
+  .cuerpo-tpv {
+    padding: 16px;
+    display: grid;
+    gap: 14px;
+  }
+
+  /* Ventas de hoy */
+  .fila-arriba {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .fila-arriba h3 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 800;
+  }
+  .fila-arriba small {
+    color: var(--t-tenue);
+    font-weight: 600;
+  }
+  .segmentos {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 11px;
+    background: var(--t-charcoal);
+    gap: 2px;
+  }
+  .segmentos span {
+    padding: 6px 12px;
+    border-radius: 9px;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--t-suave);
+  }
+  .segmentos span.si {
+    background: var(--t-sup);
+    color: var(--t-texto);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  }
+  .buscador {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    padding: 8px 12px;
+    border-radius: 11px;
+    border: 1px solid var(--t-borde);
+    background: var(--t-sup);
+    color: var(--t-tenue);
+    font-size: 13px;
+    min-width: 0;
+  }
+  .cifras-hoy {
+    display: grid;
+    grid-template-columns: 1.35fr repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 720px) {
+    .cifras-hoy {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cifras-hoy .total-hoy {
+      grid-column: 1 / -1;
+    }
+  }
+  .cifra-hoy {
+    border-radius: 14px;
+    padding: 12px 14px;
+    background: var(--t-sup);
+    border: 1px solid var(--t-borde);
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  .cifra-hoy .que {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--t-tenue);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .cifra-hoy b {
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .cifra-hoy small {
+    color: var(--t-tenue);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .total-hoy {
+    background: linear-gradient(140deg, color-mix(in srgb, var(--t-naranja) 22%, var(--t-sup)), var(--t-sup) 70%);
+    border-color: color-mix(in srgb, var(--t-naranja) 40%, var(--t-borde));
+  }
+  .total-hoy b {
+    font-size: 30px;
+  }
+  .reparto {
+    display: flex;
+    height: 8px;
+    border-radius: 99px;
+    overflow: hidden;
+    gap: 2px;
+    margin-top: 4px;
+  }
+  .reparto i {
+    display: block;
+    height: 100%;
+  }
+  .barrita {
+    height: 5px;
+    border-radius: 99px;
+    background: var(--t-charcoal);
+    overflow: hidden;
+  }
+  .barrita i {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+  }
+  .p-efe {
+    color: var(--efectivo);
+  }
+  .p-tar {
+    color: var(--tarjeta-p);
+  }
+  .p-biz {
+    color: var(--bizum);
+  }
+  .f-efe {
+    background: var(--efectivo);
+  }
+  .f-tar {
+    background: var(--tarjeta-p);
+  }
+  .f-biz {
+    background: var(--bizum);
+  }
+  .filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .filtro {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--t-borde);
+    background: var(--t-sup);
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--t-suave);
+  }
+  .filtro em {
+    font-style: normal;
+    color: var(--t-texto);
+  }
+  .tabla-env {
+    overflow-x: auto;
+    border-radius: 14px;
+    border: 1px solid var(--t-borde);
+    background: var(--t-sup);
+  }
+  table.tickets {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 560px;
+  }
+  .tickets th {
+    text-align: left;
+    padding: 9px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--t-tenue);
+    border-bottom: 1px solid var(--t-borde);
+    background: var(--t-sup-2);
+  }
+  .tickets td {
+    padding: 8px 12px;
+    border-bottom: 1px solid color-mix(in srgb, var(--t-borde) 60%, transparent);
+    vertical-align: middle;
+  }
+  .tickets tr:last-child td {
+    border-bottom: 0;
+  }
+  .tickets td.der,
+  .tickets th.der {
+    text-align: right;
+  }
+  .tickets .donde b {
+    display: block;
+    font-weight: 700;
+  }
+  .tickets .donde small {
+    color: var(--t-tenue);
+    font-size: 11px;
+  }
+  .quien {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+  }
+  .quien .avatar {
+    width: 24px;
+    height: 24px;
+    font-size: 10px;
+  }
+  .pago {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .pago.efe {
+    background: var(--efectivo-s);
+    color: var(--efectivo);
+  }
+  .pago.tar {
+    background: var(--tarjeta-s);
+    color: var(--tarjeta-p);
+  }
+  .pago.biz {
+    background: var(--bizum-s);
+    color: var(--bizum);
+  }
+  .pago.mix {
+    background: linear-gradient(90deg, var(--efectivo-s), var(--tarjeta-s));
+    color: var(--t-texto);
+  }
+  .importe {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .importe.menos {
+    color: var(--t-mal);
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .chip.mal {
+    background: var(--t-mal-s);
+    color: var(--t-mal);
+  }
+  .chip.aten {
+    background: var(--t-atencion-s);
+    color: var(--t-atencion);
+  }
+  .chip.bien {
+    background: var(--t-bien-s);
+    color: var(--t-bien);
+  }
+  .chip.info {
+    background: var(--t-info-s);
+    color: var(--t-info);
+  }
+  .ok-hacienda {
+    color: var(--t-bien);
+  }
+  tr.resaltada td {
+    background: color-mix(in srgb, var(--t-naranja) 10%, transparent);
+  }
+
+  /* El móvil */
+  .movil {
+    width: 300px;
+    max-width: 100%;
+    border-radius: 38px;
+    padding: 10px;
+    background: linear-gradient(160deg, #2a3338, #0d1214);
+    box-shadow:
+      0 30px 60px -30px rgba(0, 0, 0, 0.75),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+    flex: none;
+  }
+  .movil .pantalla-movil {
+    border-radius: 30px;
+    overflow: hidden;
+    background: var(--t-fondo);
+    color: var(--t-texto);
+    min-height: 560px;
+    display: flex;
+    flex-direction: column;
+    font-size: 13px;
+  }
+  .movil .muesca {
+    height: 26px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 22px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--t-suave);
+    background: var(--t-sup);
+  }
+  .movil .cab {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 14px 10px;
+    background: var(--t-sup);
+    border-bottom: 1px solid var(--t-borde);
+  }
+  .movil .cab b {
+    font-size: 15px;
+  }
+  .movil .cuerpo {
+    padding: 12px;
+    display: grid;
+    gap: 10px;
+    flex: 1;
+    align-content: start;
+  }
+  .barra-abajo {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--t-borde);
+    background: var(--t-sup);
+    padding: 7px 4px 10px;
+  }
+  .barra-abajo span {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--t-tenue);
+  }
+  .barra-abajo span.si {
+    color: var(--t-naranja);
+  }
+  .lista-movil {
+    display: grid;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--t-borde);
+    background: var(--t-sup);
+  }
+  .lista-movil > div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 10px;
+    border-bottom: 1px solid color-mix(in srgb, var(--t-borde) 60%, transparent);
+  }
+  .lista-movil > div:last-child {
+    border-bottom: 0;
+  }
+  .lista-movil .hora {
+    color: var(--t-tenue);
+    font-size: 11px;
+    font-weight: 700;
+    width: 34px;
+  }
+  .lista-movil .donde {
+    flex: 1;
+    font-weight: 700;
+    min-width: 0;
+  }
+  .lista-movil .donde small {
+    display: block;
+    color: var(--t-tenue);
+    font-weight: 600;
+    font-size: 11px;
+  }
+
+  /* Franjas */
+  .franja {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .franja b {
+    font-weight: 800;
+  }
+  .franja.local {
+    background: color-mix(in srgb, var(--t-info) 14%, var(--t-sup));
+    color: var(--t-texto);
+    border-bottom: 1px solid color-mix(in srgb, var(--t-info) 30%, var(--t-borde));
+  }
+  .franja.local svg {
+    color: var(--t-info);
+  }
+  .franja.ambar {
+    background: var(--t-atencion-s);
+    color: var(--t-texto);
+    border-bottom: 1px solid color-mix(in srgb, var(--t-atencion) 40%, var(--t-borde));
+  }
+  .franja.ambar svg {
+    color: var(--t-atencion);
+  }
+  .franja.vuelta {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--t-info) 28%, var(--t-sup)), color-mix(in srgb, var(--t-bien) 18%, var(--t-sup)));
+    color: var(--t-texto);
+  }
+  .franja.vuelta svg {
+    color: var(--t-bien);
+  }
+  .franja .ver {
+    margin-left: auto;
+    font-weight: 800;
+    color: var(--t-naranja);
+  }
+
+  /* La ventana de Windows */
+  .ventana-win {
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--t-fondo);
+    box-shadow:
+      0 30px 60px -30px rgba(0, 0, 0, 0.75),
+      0 0 0 1px rgba(127, 140, 145, 0.35);
+    flex: 1 1 520px;
+    min-width: 0;
+  }
+  .titulo-win {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding-left: 12px;
+    background: #1b2226;
+    color: #d6dcde;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .titulo-win .botones-win {
+    margin-left: auto;
+    display: flex;
+    height: 100%;
+  }
+  .titulo-win .botones-win span {
+    width: 44px;
+    display: grid;
+    place-items: center;
+    color: #c4cbce;
+  }
+  .titulo-win .e-mini {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    background: linear-gradient(135deg, #ff9a3d, #ff6a00);
+    display: grid;
+    place-items: center;
+    color: #111c1f;
+    font-size: 10px;
+    font-weight: 800;
+  }
+
+  /* Cobrar */
+  .cobrar {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+  }
+  .cobrar .cab-cobrar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .cobrar .cab-cobrar h3 {
+    margin: 0;
+    font-size: 17px;
+  }
+  .cobrar .total-grande {
+    text-align: center;
+    font-size: 46px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .cobrar .total-grande small {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--t-tenue);
+    letter-spacing: 0;
+  }
+  .metodos {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .metodo {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 10px 6px;
+    border-radius: 13px;
+    font-weight: 800;
+    font-size: 13px;
+    background: var(--t-sup);
+    border: 1px solid var(--t-borde);
+    color: var(--t-suave);
+  }
+  .metodo.si-efe {
+    background: linear-gradient(140deg, #2fa66a, #1b7a4b);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #2fa66a 35%, transparent);
+  }
+  .metodo.si-tar {
+    background: linear-gradient(140deg, #e7a23a, #b56d06);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #e7a23a 35%, transparent);
+  }
+  .billetes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .billetes .que {
+    color: var(--t-tenue);
+    font-weight: 700;
+    font-size: 12px;
+    width: 100%;
+  }
+  .billete {
+    padding: 9px 14px;
+    border-radius: 11px;
+    background: var(--t-sup);
+    border: 1px solid var(--t-borde);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .billete.si {
+    background: var(--efectivo-s);
+    border-color: var(--efectivo);
+    color: var(--efectivo);
+  }
+  .cambio {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 10px 14px;
+    border-radius: 13px;
+    background: var(--efectivo-s);
+  }
+  .cambio span {
+    font-weight: 700;
+    color: var(--t-suave);
+  }
+  .cambio b {
+    font-size: 26px;
+    color: var(--efectivo);
+    font-variant-numeric: tabular-nums;
+  }
+  .nota-tpv {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--t-info-s);
+    font-size: 13px;
+  }
+  .nota-tpv svg {
+    color: var(--t-info);
+    margin-top: 1px;
+  }
+  .nota-tpv.aten {
+    background: var(--t-atencion-s);
+  }
+  .nota-tpv.aten svg {
+    color: var(--t-atencion);
+  }
+  .boton-grande {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 14px;
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 16px;
+    background: linear-gradient(135deg, #ff9a3d, #ff6a00);
+    color: #111c1f;
+  }
+  .boton-grande.apagado {
+    background: var(--t-charcoal);
+    color: var(--t-tenue);
+  }
+  .boton {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 14px;
+    background: var(--t-charcoal);
+    color: var(--t-texto);
+    border: 1px solid var(--t-borde);
+  }
+  .boton.principal {
+    background: linear-gradient(135deg, #ff9a3d, #ff6a00);
+    color: #111c1f;
+    border-color: transparent;
+  }
+
+  /* El papel */
+  .papel {
+    width: 250px;
+    max-width: 100%;
+    background: var(--papel);
+    color: var(--papel-tinta);
+    font-family: var(--papel-fuente);
+    font-size: 12px;
+    line-height: 1.38;
+    padding: 16px 14px 22px;
+    box-shadow: 0 18px 36px -18px var(--papel-sombra);
+    position: relative;
+    flex: none;
+    -webkit-mask: radial-gradient(circle at 6px 100%, transparent 5px, #000 5.5px) 0 0 / 12px 100% repeat-x;
+    mask: radial-gradient(circle at 6px 100%, transparent 5px, #000 5.5px) 0 0 / 12px 100% repeat-x;
+  }
+  .papel .c {
+    text-align: center;
+  }
+  .papel .gordo {
+    font-weight: 700;
+    font-size: 17px;
+  }
+  .papel .doble {
+    font-weight: 700;
+    font-size: 19px;
+    letter-spacing: 0.04em;
+  }
+  .papel .raya {
+    border-top: 1px dashed #777;
+    margin: 7px 0;
+  }
+  .papel .fila {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .papel .negativo {
+    display: inline-block;
+    background: #1a1a1a;
+    color: #fbfaf6;
+    padding: 1px 8px;
+    font-weight: 700;
+  }
+  .papel .copia {
+    display: inline-block;
+    border: 2px solid #1a1a1a;
+    padding: 0 8px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+  .papel .qr {
+    margin: 8px auto 2px;
+    width: 86px;
+    height: 86px;
+    display: block;
+  }
+  .papel .qr.peque {
+    width: 64px;
+    height: 64px;
+  }
+  .papel small {
+    font-size: 10.5px;
+  }
+
+  /* Hoja sobre el TPV */
+  .con-hoja {
+    position: relative;
+  }
+  .velo {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 10, 12, 0.55);
+  }
+  .hoja {
+    position: relative;
+    margin: -8px auto 0;
+    max-width: 440px;
+    border-radius: 20px;
+    background: var(--t-sup);
+    border: 1px solid var(--t-borde);
+    box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.7);
+    padding: 16px;
+    display: grid;
+    gap: 12px;
+  }
+  .hoja h4 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+  }
+  .hoja .sub {
+    color: var(--t-tenue);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .opciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .opcion {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 13px;
+    border-radius: 12px;
+    border: 1px solid var(--t-borde);
+    background: var(--t-sup-2);
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .opcion.si {
+    border-color: var(--t-naranja);
+    background: var(--t-naranja-s);
+    color: var(--t-naranja);
+  }
+  .opcion.si-tar {
+    border-color: var(--tarjeta-p);
+    background: var(--tarjeta-s);
+    color: var(--tarjeta-p);
+  }
+  .antes-ahora {
+    display: grid;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--t-sup-2);
+    border: 1px solid var(--t-borde);
+  }
+  .antes-ahora .fila {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    gap: 8px;
+    align-items: center;
+    font-size: 13px;
+  }
+  .antes-ahora .viejo {
+    color: var(--t-tenue);
+    text-decoration: line-through;
+    font-variant-numeric: tabular-nums;
+  }
+  .antes-ahora .nuevo {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .menu-mas {
+    border-radius: 14px;
+    background: var(--t-sup-2);
+    border: 1px solid var(--t-borde);
+    overflow: hidden;
+    box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.6);
+  }
+  .menu-mas div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 13px;
+    font-weight: 700;
+    font-size: 13px;
+    border-bottom: 1px solid var(--t-borde);
+  }
+  .menu-mas div:last-child {
+    border-bottom: 0;
+  }
+  .menu-mas div.si {
+    background: var(--t-naranja-s);
+    color: var(--t-naranja);
+  }
+  .menu-mas small {
+    margin-left: auto;
+    color: var(--t-tenue);
+    font-weight: 600;
+    font-size: 11px;
+  }
+
+  /* El ticket abierto */
+  .ticket-abierto {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 18px;
+    padding: 16px;
+    align-items: start;
+  }
+  @media (max-width: 640px) {
+    .ticket-abierto {
+      grid-template-columns: 1fr;
+      justify-items: center;
+    }
+  }
+  .lado {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+    width: 100%;
+  }
+  .lado .resumen b {
+    display: block;
+    font-size: 26px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .lado .resumen span {
+    color: var(--t-tenue);
+    font-weight: 600;
+  }
+  .acciones {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .rastro {
+    display: grid;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--t-tenue);
+  }
+  .rastro div {
+    display: flex;
+    gap: 8px;
+  }
+  .rastro b {
+    color: var(--t-suave);
+    width: 38px;
+    flex: none;
+  }
+
+  /* La línea del tiempo de la noche */
+  .noche {
+    display: grid;
+    gap: 0;
+    padding: 6px 16px 14px;
+  }
+  .paso {
+    display: grid;
+    grid-template-columns: 48px 22px minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+  }
+  .paso .h {
+    font-weight: 800;
+    font-size: 13px;
+    color: var(--t-suave);
+    padding-top: 9px;
+    font-variant-numeric: tabular-nums;
+  }
+  .paso .linea-v {
+    position: relative;
+    align-self: stretch;
+  }
+  .paso .linea-v::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--t-borde);
+  }
+  .paso .linea-v i {
+    position: absolute;
+    left: 4px;
+    top: 11px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 3px solid var(--t-fondo);
+  }
+  .paso .que {
+    padding: 7px 0 12px;
+    min-width: 0;
+  }
+  .paso .que b {
+    display: block;
+  }
+  .paso .que small {
+    color: var(--t-tenue);
+    font-weight: 600;
+  }
+  .flecha-doc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .doc {
+    padding: 2px 8px;
+    border-radius: 7px;
+    font-family: var(--papel-fuente);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .doc.j {
+    background: var(--t-atencion-s);
+    color: var(--t-atencion);
+  }
+  .doc.t {
+    background: var(--t-bien-s);
+    color: var(--t-bien);
+  }
+
+  /* Pantallas del móvil: la página del cliente */
+  .navegador {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 10px 0;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: var(--t-charcoal);
+    font-size: 11px;
+    color: var(--t-suave);
+    font-weight: 600;
+  }
+  .cliente-pag {
+    background: #ffffff;
+    color: #111c1f;
+    flex: 1;
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding: 18px 16px;
+  }
+  .cliente-pag .marca-e {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+  }
+  .cliente-pag .marca-e i {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, #ff9a3d, #ff6a00);
+    display: grid;
+    place-items: center;
+    font-style: normal;
+    font-size: 12px;
+  }
+  .cliente-pag h4 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+  }
+  .cliente-pag .tarj {
+    border-radius: 14px;
+    border: 1px solid #e0dcd4;
+    padding: 12px;
+    display: grid;
+    gap: 4px;
+    background: #f7f5f1;
+  }
+  .cliente-pag .tarj span {
+    color: #5a6568;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .cliente-pag .b1 {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #ff9a3d, #ff6a00);
+    font-weight: 800;
+    color: #111c1f;
+  }
+  .cliente-pag .b2 {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px;
+    border-radius: 12px;
+    border: 1px solid #d6d1c7;
+    font-weight: 700;
+  }
+  .cliente-pag .listo {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    color: #187648;
+    font-weight: 800;
+    font-size: 13px;
+  }
+
+  /* La web en el PC */
+  .pc {
+    flex: 1 1 360px;
+    min-width: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow:
+      0 30px 60px -30px rgba(0, 0, 0, 0.75),
+      0 0 0 1px rgba(127, 140, 145, 0.35);
+    background: var(--t-fondo);
+  }
+  .pc .chrome {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: #20272b;
+  }
+  .pc .chrome i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #4a5559;
+  }
+  .pc .chrome span {
+    flex: 1;
+    margin-left: 6px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: #2c3539;
+    color: #c4cbce;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .aviso-web {
+    margin: 18px;
+    border-radius: 18px;
+    padding: 18px;
+    background: linear-gradient(150deg, color-mix(in srgb, var(--t-info) 18%, var(--t-sup)), var(--t-sup) 70%);
+    border: 1px solid color-mix(in srgb, var(--t-info) 35%, var(--t-borde));
+    display: grid;
+    gap: 10px;
+  }
+  .aviso-web h4 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+  }
+  .aviso-web p {
+    margin: 0;
+    color: var(--t-suave);
+    font-size: 13px;
+  }
+
+  /* ── Estook (la app) ─────────────────────────────────────────── */
+  .ventana-e {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr);
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--e-fondo);
+    color: var(--e-texto);
+    box-shadow:
+      0 30px 60px -30px rgba(0, 0, 0, 0.7),
+      0 0 0 1px rgba(127, 140, 145, 0.3);
+    flex: 1 1 640px;
+    min-width: 0;
+    font-size: 13px;
+  }
+  @media (max-width: 640px) {
+    .ventana-e {
+      grid-template-columns: 1fr;
+    }
+    .ventana-e .lateral {
+      display: none;
+    }
+  }
+  .lateral {
+    background: var(--e-lateral);
+    color: var(--e-lateral-texto);
+    padding: 16px 10px;
+    display: grid;
+    align-content: start;
+    gap: 3px;
+  }
+  .lateral .marca {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 17px;
+    color: #fff;
+    padding: 0 8px 14px;
+  }
+  .lateral .marca i {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #ff9a3d, #ff6a00);
+    display: grid;
+    place-items: center;
+    color: #111c1f;
+    font-style: normal;
+    font-size: 13px;
+  }
+  .lateral a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-weight: 600;
+    color: inherit;
+    text-decoration: none;
+  }
+  .lateral a.activa {
+    background: rgba(255, 138, 31, 0.16);
+    color: #fff;
+  }
+  .lateral a.activa svg {
+    color: #ff9a3d;
+  }
+  .contenido-e {
+    padding: 16px;
+    display: grid;
+    gap: 12px;
+    align-content: start;
+    min-width: 0;
+  }
+  .contenido-e .barra-e {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .contenido-e .barra-e h3 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 800;
+  }
+  .contenido-e .barra-e .local {
+    margin-left: auto;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--e-sup);
+    border: 1px solid var(--e-borde);
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .pestanas-e {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--e-borde);
+  }
+  .pestanas-e span {
+    padding: 8px 12px;
+    font-weight: 700;
+    color: var(--e-tenue);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .pestanas-e span.si {
+    color: var(--e-texto);
+    border-color: #ff8a1f;
+  }
+  .tarjeta-e {
+    border-radius: 14px;
+    background: var(--e-sup);
+    border: 1px solid var(--e-borde);
+    padding: 14px;
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+  }
+  .tarjeta-e .cab-t {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .tarjeta-e .cab-t b {
+    font-size: 15px;
+  }
+  .origen {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--t-bien-s);
+    color: var(--t-bien);
+  }
+  .origen.viejo {
+    background: var(--e-sup-2);
+    color: var(--e-tenue);
+    text-decoration: line-through;
+  }
+  .cuatro {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 720px) {
+    .cuatro {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .cifra-e {
+    border-radius: 12px;
+    padding: 11px 12px;
+    background: var(--e-sup-2);
+    border: 1px solid var(--e-borde);
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .cifra-e small {
+    color: var(--e-tenue);
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .cifra-e b {
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .cifra-e span {
+    color: var(--e-tenue);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .cifra-e.antes b {
+    color: var(--e-tenue);
+    text-decoration: line-through;
+    font-size: 15px;
+  }
+  .gente {
+    display: grid;
+    gap: 8px;
+  }
+  .persona {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: var(--e-sup-2);
+    border: 1px solid var(--e-borde);
+  }
+  .persona .avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 11px;
+  }
+  .persona b {
+    display: block;
+  }
+  .persona small {
+    color: var(--e-tenue);
+    font-weight: 600;
+  }
+  .persona .importe {
+    font-size: 15px;
+  }
+  .persona .barrita {
+    grid-column: 2 / 4;
+    background: var(--e-borde);
+  }
+  .persona .barrita i {
+    background: linear-gradient(90deg, #ff9a3d, #ff6a00);
+  }
+  .nota-e {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--t-info-s);
+    font-size: 12.5px;
+  }
+  .nota-e svg {
+    color: var(--t-info);
+    margin-top: 1px;
+  }
+
+  /* ── Reglas y prueba ─────────────────────────────────────────── */
+  .reglas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 860px) {
+    .reglas {
+      grid-template-columns: 1fr;
+    }
+  }
+  .caja-regla {
+    border-radius: 18px;
+    padding: 18px;
+    background: var(--tarjeta);
+    border: 1px solid var(--pagina-linea);
+    display: grid;
+    gap: 12px;
+    align-content: start;
+  }
+  .caja-regla h3 {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    font-weight: 800;
+  }
+  .caja-regla h3 .icono {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+  }
+  .caja-regla ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 9px;
+  }
+  .caja-regla li {
+    display: flex;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .caja-regla li svg {
+    margin-top: 2px;
+    color: var(--t-bien);
+  }
+  .caja-regla li.no svg {
+    color: var(--pagina-tenue);
+  }
+  .entregas {
+    display: grid;
+    gap: 10px;
+  }
+  .entrega {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--pagina-tenue) 8%, transparent);
+    border: 1px solid var(--pagina-linea);
+  }
+  .entrega .n {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    color: #fff;
+    font-size: 13px;
+  }
+  .entrega b {
+    display: block;
+  }
+  .entrega span {
+    color: var(--pagina-suave);
+    font-size: 13px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .vista:not([hidden]) {
+      animation: entra 0.25s ease-out;
+    }
+    @keyframes entra {
+      from {
+        opacity: 0.4;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  }
+</style>
+
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></symbol>
+    <symbol id="i-no" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+    <symbol id="i-sala" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></symbol>
+    <symbol id="i-rayo" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2L4 14h7l-1.5 8L20 10h-7l.5-8z" /></symbol>
+    <symbol id="i-bolsa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8z" /><path d="M9 8V6a3 3 0 016 0v2" /></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z" /><path d="M9 7h6M9 11h6M9 15h4" /></symbol>
+    <symbol id="i-caja" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="10" rx="2" /><path d="M7 10V5h10v5M12 14h.01" /></symbol>
+    <symbol id="i-campana" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4l2-2z" /><path d="M10 21h4" /></symbol>
+    <symbol id="i-engranaje" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z" /></symbol>
+    <symbol id="i-buscar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></symbol>
+    <symbol id="i-abajo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></symbol>
+    <symbol id="i-billete" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></symbol>
+    <symbol id="i-tarjeta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M6 15h4" /></symbol>
+    <symbol id="i-movil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M11 18h2" /></symbol>
+    <symbol id="i-dividir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8l-3 4 3 4M19 8l3 4-3 4" /></symbol>
+    <symbol id="i-impresora" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M7 14h10v7H7z" /></symbol>
+    <symbol id="i-factura" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7l-4-4z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></symbol>
+    <symbol id="i-mas" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></symbol>
+    <symbol id="i-cambiar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3" /></symbol>
+    <symbol id="i-devolver" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5" /><path d="M4 9h10a6 6 0 010 12h-3" /></symbol>
+    <symbol id="i-anular" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></symbol>
+    <symbol id="i-sinred" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 015.2-3M10.7 5.1A15 15 0 0122 8.8M5 12.5a10 10 0 014.4-2.3M15.8 10.9A10 10 0 0119 12.5M8.5 16a5 5 0 017 0M12 20h.01M3 3l18 18" /></symbol>
+    <symbol id="i-red" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0M12 20h.01" /></symbol>
+    <symbol id="i-casa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9z" /></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></symbol>
+    <symbol id="i-atencion" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2L12 3z" /><path d="M12 10v4M12 17h.01" /></symbol>
+    <symbol id="i-disco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></symbol>
+    <symbol id="i-subir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></symbol>
+    <symbol id="i-descarga" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 10l6 6 6-6M4 20h16" /></symbol>
+    <symbol id="i-windows" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l7.5-1v7H3v-6zm8.5-1.2L21 3v8.5h-9.5V4.3zM3 12.5h7.5v7L3 18.5v-6zm8.5 0H21V21l-9.5-1.3v-7.2z" /></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="5" rx="2" /><rect x="13" y="10" width="8" height="11" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /></symbol>
+    <symbol id="i-almacen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-5 9 5v11H3V9z" /><path d="M7 20v-7h10v7" /></symbol>
+    <symbol id="i-escandallos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h16a8 8 0 01-16 0z" /><path d="M9 9c0-2 2-2 2-4M14 9c0-2 2-2 2-4" /></symbol>
+    <symbol id="i-carta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5z" /><path d="M9 9h6M9 13h6M9 17h3" /></symbol>
+    <symbol id="i-servicio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18M5 18a7 7 0 0114 0M12 8V6M10 6h4" /></symbol>
+    <symbol id="i-negocio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></symbol>
+    <symbol id="i-equipo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14a6 6 0 013.5 6" /></symbol>
+    <symbol id="i-candado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></symbol>
+    <symbol id="i-tu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0116 0" /></symbol>
+    <symbol id="i-prueba" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 001.8 3h10.4a2 2 0 001.8-3l-5-9V3" /></symbol>
+    <symbol id="i-escudo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></symbol>
+    <symbol id="i-caja-cajas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5" /><rect x="3" y="14" width="18" height="6" rx="1.5" /></symbol>
+    <!-- Un QR de mentira, para el papel -->
+    <symbol id="i-qr" viewBox="0 0 29 29">
+      <rect width="29" height="29" fill="#fbfaf6" />
+      <g fill="#1a1a1a">
+        <path d="M1 1h7v7H1zM2 2v5h5V2zM3 3h3v3H3zM21 1h7v7h-7zM22 2v5h5V2zM23 3h3v3h-3zM1 21h7v7H1zM2 22v5h5v-5zM3 23h3v3H3z" fill-rule="evenodd" />
+        <path d="M10 1h1v2h-1zM12 1h2v1h-2zM15 2h2v2h-2zM18 1h1v3h-1zM10 4h2v2h-2zM13 4h1v3h-1zM16 5h2v1h-2zM11 7h1v1h-1zM15 7h1v2h-1zM18 6h1v2h-1zM1 10h2v1H1zM4 9h2v2H4zM7 10h3v1H7zM11 9h2v2h-2zM14 10h3v1h-3zM18 9h2v2h-2zM21 10h1v2h-1zM23 9h2v1h-2zM26 10h2v2h-2zM2 12h1v2H2zM5 12h3v1H5zM9 12h1v3H9zM12 12h2v2h-2zM16 12h1v1h-1zM19 12h3v1h-3zM24 12h1v2h-1zM1 15h3v1H1zM6 14h2v2H6zM11 15h3v1h-3zM15 14h2v3h-2zM18 15h2v1h-2zM22 14h2v2h-2zM26 15h2v1h-2zM3 17h2v2H3zM7 17h1v2H7zM10 17h2v1h-2zM13 18h2v1h-2zM17 18h1v2h-1zM20 17h2v2h-2zM24 17h3v1h-3zM10 20h1v2h-1zM12 21h3v1h-3zM16 21h2v2h-2zM20 20h2v1h-2zM23 21h1v2h-1zM25 20h3v1h-3zM10 23h2v2h-2zM13 24h1v2h-1zM15 24h3v1h-3zM19 23h2v2h-2zM22 24h1v1h-1zM24 23h2v2h-2zM27 23h1v3h-1zM10 26h1v2h-1zM12 27h3v1h-3zM16 26h1v2h-1zM18 27h2v1h-2zM21 26h2v2h-2zM24 27h2v1h-2z" />
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="envoltorio">
+  <header class="cabeza">
+    <div>
+      <span class="cejilla"><svg width="14" height="14"><use href="#i-prueba" /></svg>Maqueta para aprobar · 29-nov-2026 · nada construido</span>
+      <h1>M20C · Lo que queda de T7</h1>
+      <p>
+        Tres cosas: los tickets de hoy con sus totales, cobrar sin internet en la caja para
+        Windows, y Estook contando lo cobrado en vez de lo pedido.
+      </p>
+    </div>
+    <div class="interruptor-tema" role="group" aria-label="Tema">
+      <button type="button" id="tema-oscuro" data-tema="dark" aria-pressed="true">Oscuro</button>
+      <button type="button" id="tema-claro" data-tema="light" aria-pressed="false">Claro</button>
+    </div>
+  </header>
+
+  <div class="tres">
+    <div class="lo-que-trae">
+      <span class="icono g-azul"><svg width="24" height="24"><use href="#i-ticket" /></svg></span>
+      <div>
+        <b>Ventas de hoy</b><span>En Tickets: el total del día, por forma de pago y por camarero, y cambiar cómo se pagó.</span>
+      </div>
+    </div>
+    <div class="lo-que-trae">
+      <span class="icono g-ambar"><svg width="24" height="24"><use href="#i-sinred" /></svg></span>
+      <div>
+        <b>Sin internet se cobra</b><span>En la caja para Windows: justificante al momento y el ticket, solo, al volver.</span>
+      </div>
+    </div>
+    <div class="lo-que-trae">
+      <span class="icono g-verde"><svg width="24" height="24"><use href="#i-negocio" /></svg></span>
+      <div>
+        <b>Estook cuenta lo cobrado</b><span>Información, Informes y Empleados dejan de sumar lo pedido en las mesas.</span>
+      </div>
+    </div>
+  </div>
+
+  <nav class="pestanas" role="tablist" aria-label="Partes de la maqueta">
+    <button type="button" role="tab" id="p-ventas" data-vista="ventas" aria-selected="true"><span class="n">1</span>Ventas de hoy</button>
+    <button type="button" role="tab" id="p-ticket" data-vista="ticket" aria-selected="false"><span class="n">2</span>Un ticket</button>
+    <button type="button" role="tab" id="p-sin-internet" data-vista="sin-internet" aria-selected="false"><span class="n">3</span>Sin internet</button>
+    <button type="button" role="tab" id="p-al-volver" data-vista="al-volver" aria-selected="false"><span class="n">4</span>Al volver</button>
+    <button type="button" role="tab" id="p-comandero" data-vista="comandero" aria-selected="false"><span class="n">5</span>Comandero y web</button>
+    <button type="button" role="tab" id="p-estook" data-vista="estook" aria-selected="false"><span class="n">6</span>En Estook</button>
+    <button type="button" role="tab" id="p-reglas" data-vista="reglas" aria-selected="false"><span class="n">7</span>Reglas y prueba</button>
+  </nav>
+
+  <!-- ═══════════════ 1 · Ventas de hoy ═══════════════ -->
+  <section class="vista" id="vista-ventas" role="tabpanel" aria-labelledby="p-ventas">
+    <div class="pantalla">
+      <div class="explica">
+        <span class="ruta">Estook TPV › Tickets</span>
+        <h2>Los tickets de hoy, con sus totales</h2>
+        <p>
+          Tickets ya está en el TPV. Con el cobro gana lo que faltaba: cuánto se lleva hoy, cómo se
+          pagó y quién lo vendió.
+        </p>
+        <ul class="claves">
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Arriba, el total de hoy: lo cobrado menos lo devuelto, con IVA, como en la caja</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Debajo, cada forma de pago con su parte</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>«Todos» o «Míos», y tres filtros: camarero, pago y tipo</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>El camarero ve solo lo suyo, también sus totales</li>
+        </ul>
+        <span class="etiqueta e-nuevo">Nuevo en la lista</span>
+        <p>Cada ticket dice dónde, de quién era la mesa y cómo se pagó, con el color de su forma de pago.</p>
+        <details class="plegado">
+          <summary><svg width="14" height="14"><use href="#i-info" /></svg>Cómo salen las cifras</summary>
+          <ul>
+            <li>Efectivo 90,00 €: 20,00 de la Mesa 1 + 8,40 + 3,20 + 42,75 + 18,40, menos los 2,75 devueltos.</li>
+            <li>Tarjeta 181,00 €: 4,50 + 27,60 de la Mesa 1 + 60,10 + 27,20 + 61,60.</li>
+            <li>Bizum 27,20 €: la primera parte de la Mesa 12.</li>
+            <li>Hoy: 300,95 € cobrados − 2,75 € devueltos = 298,20 €.</li>
+          </ul>
+        </details>
+      </div>
+
+      <div class="dibujos">
+        <div class="tablet">
+          <div class="tpv">
+            <div class="barra-tpv">
+              <div class="marca-local"><span class="logo-local">IK</span><div><b>IKATZ</b><small>Caja 1</small></div></div>
+              <span class="sitio"><svg width="17" height="17"><use href="#i-sala" /></svg>Sala</span>
+              <span class="sitio"><svg width="17" height="17" style="color: #f5c542"><use href="#i-rayo" /></svg>Rápida</span>
+              <span class="sitio"><svg width="17" height="17"><use href="#i-bolsa" /></svg>Para llevar</span>
+              <span class="sitio puesto"><svg width="17" height="17"><use href="#i-ticket" /></svg>Tickets</span>
+              <span class="hueco"></span>
+              <span class="boton-caja"><svg width="16" height="16"><use href="#i-caja" /></svg>Caja abierta</span>
+              <span class="boton-fichar">Fichar</span>
+              <span class="redondo"><svg width="17" height="17"><use href="#i-campana" /></svg></span>
+              <span class="redondo"><svg width="17" height="17"><use href="#i-engranaje" /></svg></span>
+              <span class="avatar av-an">AN</span>
+            </div>
+            <div class="cuerpo-tpv">
+              <div class="fila-arriba">
+                <h3>Tickets</h3>
+                <span class="segmentos"><span class="si">Hoy</span><span>Ayer</span></span>
+                <span class="segmentos"><span class="si">Todos</span><span>Míos</span></span>
+                <span class="buscador"><svg width="15" height="15"><use href="#i-buscar" /></svg>Número o importe</span>
+              </div>
+
+              <div class="cifras-hoy">
+                <div class="cifra-hoy total-hoy">
+                  <span class="que">Hoy · con IVA</span>
+                  <b class="num">298,20 €</b>
+                  <small>10 tickets · 1 devolución</small>
+                  <div class="reparto" aria-hidden="true">
+                    <i class="f-efe" style="width: 30.2%"></i><i class="f-tar" style="width: 60.7%"></i><i class="f-biz" style="width: 9.1%"></i>
+                  </div>
+                </div>
+                <div class="cifra-hoy">
+                  <span class="que"><svg class="p-efe" width="16" height="16"><use href="#i-billete" /></svg>Efectivo</span>
+                  <b class="num">90,00 €</b>
+                  <div class="barrita"><i class="f-efe" style="width: 30.2%"></i></div>
+                  <small>30 % · el cajón</small>
+                </div>
+                <div class="cifra-hoy">
+                  <span class="que"><svg class="p-tar" width="16" height="16"><use href="#i-tarjeta" /></svg>Tarjeta</span>
+                  <b class="num">181,00 €</b>
+                  <div class="barrita"><i class="f-tar" style="width: 60.7%"></i></div>
+                  <small>61 % · el datáfono</small>
+                </div>
+                <div class="cifra-hoy">
+                  <span class="que"><svg class="p-biz" width="16" height="16"><use href="#i-movil" /></svg>Bizum</span>
+                  <b class="num">27,20 €</b>
+                  <div class="barrita"><i class="f-biz" style="width: 9.1%"></i></div>
+                  <small>9 % · al móvil</small>
+                </div>
+              </div>
+
+              <div class="filtros">
+                <span class="filtro">Camarero <em>Todos</em><svg width="14" height="14"><use href="#i-abajo" /></svg></span>
+                <span class="filtro">Pago <em>Todos</em><svg width="14" height="14"><use href="#i-abajo" /></svg></span>
+                <span class="filtro">Tipo <em>Todos</em><svg width="14" height="14"><use href="#i-abajo" /></svg></span>
+              </div>
+
+              <div class="tabla-env">
+                <table class="tickets">
+                  <thead>
+                    <tr><th>Hora</th><th>Dónde</th><th>Camarero</th><th>Pago</th><th class="der">Total</th><th class="der">Hacienda</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="num">15:20</td>
+                      <td class="donde"><b>Devolución · Mesa 2</b><small>R-IKA-2026-000017 · <span class="chip mal">Se cobró de más</span></small></td>
+                      <td><span class="quien"><span class="avatar av-mi">MI</span>Mikel</span></td>
+                      <td><span class="pago efe"><svg width="13" height="13"><use href="#i-billete" /></svg>Efectivo</span></td>
+                      <td class="der importe menos">−2,75 €</td>
+                      <td class="der ok-hacienda"><svg width="15" height="15"><use href="#i-ok" /></svg></td>
+                    </tr>
+                    <tr>
+                      <td class="num">15:12</td>
+                      <td class="donde"><b>Mesa 6</b><small>T-IKA-2026-000412</small></td>
+                      <td><span class="quien"><span class="avatar av-sa">SA</span>Saioa</span></td>
+                      <td><span class="pago tar"><svg width="13" height="13"><use href="#i-tarjeta" /></svg>Tarjeta</span></td>
+                      <td class="der importe">61,60 €</td>
+                      <td class="der ok-hacienda"><svg width="15" height="15"><use href="#i-ok" /></svg></td>
+                    </tr>
+                    <tr>
+                      <td class="num">15:05</td>
+                      <td class="donde"><b>Para llevar</b><small>T-IKA-2026-000411</small></td>
+                      <td><span class="quien"><span class="avatar av-mi">MI</span>Mikel</span></td>
+                      <td><span class="pago efe"><svg width="13" height="13"><use href="#i-billete" /></svg>Efectivo</span></td>
+                      <td class="der importe">18,40 €</td>
+                      <td class="der ok-hacienda"><svg width="15" height="15"><use href="#i-ok" /></svg></td>
+                    </tr>
+                    <tr>
+                      <td class="num">14:58</td>
+                      <td class="donde"><b>Mesa 2</b><small>T-IKA-2026-000410 · <span class="chip aten">Devuelto en parte</span></small></td>
+                      <td><span class="quien"><span class="avatar av-mi">MI</span>Mikel</span></td>
+                      <td><span class="pago efe"><svg width="13" height="13"><use href="#i-billete" /></svg>Efectivo</span></td>
+                      <td class="der importe">42,75 €</td>
+                      <td class="der ok-hacienda"><svg width="15" height="15"><use href="#i-ok" /></svg></td>
+                    </tr>
+                    <tr>
+                      <td class="num">14:51</td>
+                      <td class="donde"><b>Mesa 12 · parte 2 de 2</b><small>T-IKA-2026-000409</small></td>
+                      <td><span class="quien"><span class="avatar av-sa">SA</span>Saioa</span></td>
+                      <td><span class="pago tar"><svg width="13" height="13"><use href="#i-tarjeta" /></svg>Tarjeta</span></td>
+                      <td class="der importe">27,20 €</td>
+                      <td class="der ok-hacienda"><svg width="15" height="15"><use href="#i-ok" /></svg></td>
+                    </tr>
+                    <tr>
+                      <td class="num">14:51</td>
+                      <td class="donde"><b>Mesa 12 · parte 1 de 2</b><small>T-IKA-2026-000408</small></td>
+                      <td><span class="quien"><span class="avatar av-sa">SA</span>Saioa</span></td>
+                      <td><span class="pago biz"><svg width="13" height="13"><use href="#i-movil" /></svg>Bizum</span></td>
+                      <td class="der importe">27,20 €</td>
+                      <td class="der ok-hacienda"><svg width="15" height="15"><use href="#i-ok" /></svg></td>
+                    </tr>
+                    <tr>
+                      <td class="num">14:40</td>
+                      <td class="donde"><b>Venta rápida</b><small>T-IKA-2026-000407</small></td>
+                      <td><span class="quien"><span class="avatar av-an">AN</span>Ane</span></td>
+                      <td><span class="pago efe"><svg width="13" height="13"><use href="#i-billete" /></svg>Efectivo</span></td>
+                      <td class="der importe">3,20 €</td>
+                      <td class="der ok-hacienda"><svg width="15" height="15"><use href="#i-ok" /></svg></td>
+                    </tr>
+                    <tr>
+                      <td class="num">14:33</td>
+                      <td class="donde"><b>Mesa 4</b><small>T-IKA-2026-000406</small></td>
+                      <td><span class="quien"><span class="avatar av-mi">MI</span>Mikel</span></td>
+                      <td><span class="pago tar"><svg width="13" height="13"><use href="#i-tarjeta" /></svg>Tarjeta</span></td>
+                      <td class="der importe">60,10 €</td>
+                      <td class="der ok-hacienda"><svg width="15" height="15"><use href="#i-ok" /></svg></td>
+                    </tr>
+                    <tr>
+                      <td class="num">14:20</td>
+                      <td class="donde"><b>Barra</b><small>T-IKA-2026-000405</small></td>
+                      <td><span class="quien"><span class="avatar av-an">AN</span>Ane</span></td>
+                      <td><span class="pago efe"><svg width="13" height="13"><use href="#i-billete" /></svg>Efectivo</span></td>
+                      <td class="der importe">8,40 €</td>
+                      <td class="der ok-hacienda"><svg width="15" height="15"><use href="#i-ok" /></svg></td>
+                    </tr>
+                    <tr>
+                      <td class="num">14:02</td>
+                      <td class="donde"><b>Mesa 1</b><small>T-IKA-2026-000404 · 20,00 + 27,60</small></td>
+                      <td><span class="quien"><span class="avatar av-sa">SA</span>Saioa</span></td>
+                      <td><span class="pago mix"><svg width="13" height="13"><use href="#i-dividir" /></svg>Efectivo y tarjeta</span></td>
+                      <td class="der importe">47,60 €</td>
+                      <td class="der ok-hacienda"><svg width="15" height="15"><use href="#i-ok" /></svg></td>
+                    </tr>
+                    <tr>
+                      <td class="num">13:45</td>
+                      <td class="donde"><b>Venta rápida</b><small>T-IKA-2026-000403</small></td>
+                      <td><span class="quien"><span class="avatar av-an">AN</span>Ane</span></td>
+                      <td><span class="pago tar"><svg width="13" height="13"><use href="#i-tarjeta" /></svg>Tarjeta</span></td>
+                      <td class="der importe">4,50 €</td>
+                      <td class="der ok-hacienda"><svg width="15" height="15"><use href="#i-ok" /></svg></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <p class="pie" style="color: #9fb0b3">Ane, jefa de sala, en la caja: todo el día</p>
+        </div>
+
+        <div>
+          <div class="movil">
+            <div class="pantalla-movil">
+              <div class="muesca"><span>15:22</span><span>IKATZ</span></div>
+              <div class="cab"><span class="avatar av-mi" style="width: 28px; height: 28px; font-size: 11px">MI</span><b>Tickets</b><span class="segmentos" style="margin-left: auto"><span>Todos</span><span class="si">Míos</span></span></div>
+              <div class="cuerpo">
+                <div class="cifra-hoy total-hoy">
+                  <span class="que">Lo mío, hoy · con IVA</span>
+                  <b class="num" style="font-size: 26px">118,50 €</b>
+                  <small>3 tickets · 1 devolución</small>
+                  <div class="reparto" aria-hidden="true"><i class="f-efe" style="width: 49.3%"></i><i class="f-tar" style="width: 50.7%"></i></div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+                  <div class="cifra-hoy" style="padding: 9px 10px"><span class="que"><svg class="p-efe" width="14" height="14"><use href="#i-billete" /></svg>Efectivo</span><b class="num" style="font-size: 17px">58,40 €</b></div>
+                  <div class="cifra-hoy" style="padding: 9px 10px"><span class="que"><svg class="p-tar" width="14" height="14"><use href="#i-tarjeta" /></svg>Tarjeta</span><b class="num" style="font-size: 17px">60,10 €</b></div>
+                </div>
+                <div class="lista-movil">
+                  <div><span class="hora">15:20</span><span class="donde">Devolución · Mesa 2<small>Se cobró de más</small></span><span class="importe menos">−2,75</span></div>
+                  <div><span class="hora">15:05</span><span class="donde">Para llevar<small>Efectivo</small></span><span class="importe">18,40</span></div>
+                  <div><span class="hora">14:58</span><span class="donde">Mesa 2<small>Efectivo · cobrado en la caja</small></span><span class="importe">42,75</span></div>
+                  <div><span class="hora">14:33</span><span class="donde">Mesa 4<small>Tarjeta</small></span><span class="importe">60,10</span></div>
+                </div>
+              </div>
+              <div class="barra-abajo">
+                <span><svg width="18" height="18"><use href="#i-sala" /></svg>Sala</span>
+                <span class="si"><svg width="18" height="18"><use href="#i-ticket" /></svg>Tickets</span>
+                <span><svg width="18" height="18"><use href="#i-campana" /></svg>Avisos</span>
+                <span><svg width="18" height="18"><use href="#i-tu" /></svg>Tú</span>
+              </div>
+            </div>
+          </div>
+          <p class="pie">Mikel, camarero, en su móvil: solo lo suyo</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ 2 · Un ticket ═══════════════ -->
+  <section class="vista" id="vista-ticket" role="tabpanel" aria-labelledby="p-ticket" hidden>
+    <div class="pantalla">
+      <div class="explica">
+        <span class="ruta">Tickets › un ticket</span>
+        <h2>Tocar un ticket: reimprimir, factura y cambiar cómo se pagó</h2>
+        <p>Se ve entero, como salió. Un botón principal; lo demás, en «⋯».</p>
+        <ul class="claves">
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>«Reimprimir» sale igual, marcado COPIA, y no crea nada en Hacienda</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>«Cambiar la forma de pago» mueve la caja, no el ticket</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>De quien lleva la caja, con motivo; si quien está no la lleva, lo aprueba uno con su PIN</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Con la caja de ese cobro ya cerrada no se cambia: el arqueo está hecho</li>
+        </ul>
+        <span class="etiqueta e-nuevo">Nuevo</span>
+        <p>«Cambiar la forma de pago», para el error de todos los días: se marcó efectivo y pagó con tarjeta.</p>
+        <details class="plegado">
+          <summary><svg width="14" height="14"><use href="#i-info" /></svg>Por qué el ticket no cambia</summary>
+          <ul>
+            <li>Hacienda recibe lo vendido, el IVA y el total; no cómo se pagó. El ticket emitido sigue siendo correcto.</li>
+            <li>Lo que sí cambia es lo que debería haber en el cajón y en el datáfono. Queda en el rastro: quién, cuándo y por qué.</li>
+            <li>Devolver y Anular siguen como están (T6), con su permiso y su motivo.</li>
+          </ul>
+        </details>
+      </div>
+
+      <div class="dibujos">
+        <div class="tablet">
+          <div class="tpv">
+            <div class="barra-tpv">
+              <div class="marca-local"><span class="logo-local">IK</span><div><b>IKATZ</b><small>Caja 1</small></div></div>
+              <span class="sitio"><svg width="17" height="17"><use href="#i-sala" /></svg>Sala</span>
+              <span class="sitio"><svg width="17" height="17" style="color: #f5c542"><use href="#i-rayo" /></svg>Rápida</span>
+              <span class="sitio"><svg width="17" height="17"><use href="#i-bolsa" /></svg>Para llevar</span>
+              <span class="sitio puesto"><svg width="17" height="17"><use href="#i-ticket" /></svg>Tickets</span>
+              <span class="hueco"></span>
+              <span class="avatar av-an">AN</span>
+            </div>
+            <div class="ticket-abierto">
+              <div class="papel" aria-label="El ticket, como salió">
+                <div class="c gordo">IKATZ</div>
+                <div class="c">Ikatz Restauración, S.L.<br />NIF B12345678<br />Calle Mayor 12, 48001 Bilbao</div>
+                <div class="raya"></div>
+                <div class="c"><b>FACTURA SIMPLIFICADA</b><br />T-IKA-2026-000411<br />29/11/2026 15:05<br />Para llevar · Mikel</div>
+                <div class="raya"></div>
+                <div class="fila"><span>1 Hamburguesa IKATZ</span><span>12,90</span></div>
+                <div class="fila"><span>1 Patatas bravas</span><span>5,50</span></div>
+                <div class="raya"></div>
+                <div class="fila"><b>TOTAL</b><b>18,40 EUR</b></div>
+                <div class="fila"><small>IVA 10 %  Base 16,73</small><small>Cuota 1,67</small></div>
+                <div class="raya"></div>
+                <svg class="qr" aria-hidden="true"><use href="#i-qr" /></svg>
+                <div class="c"><small>QR tributario · VERI*FACTU</small></div>
+                <div class="raya"></div>
+                <div class="c"><small>¿Factura? estook.com/factura</small></div>
+              </div>
+              <div class="lado">
+                <div class="resumen">
+                  <span>Para llevar · 15:05 · Mikel</span>
+                  <b>18,40 €</b>
+                  <span class="pago efe" style="margin-top: 4px"><svg width="13" height="13"><use href="#i-billete" /></svg>Efectivo</span>
+                </div>
+                <div class="acciones">
+                  <span class="boton principal"><svg width="17" height="17"><use href="#i-impresora" /></svg>Reimprimir</span>
+                  <span class="boton"><svg width="17" height="17"><use href="#i-factura" /></svg>Hacer factura</span>
+                  <span class="boton" style="outline: 3px solid var(--t-naranja); outline-offset: 1px" aria-label="Más"><svg width="17" height="17"><use href="#i-mas" /></svg></span>
+                </div>
+                <div class="menu-mas">
+                  <div class="si"><svg width="17" height="17"><use href="#i-cambiar" /></svg>Cambiar la forma de pago<small>Nuevo</small></div>
+                  <div><svg width="17" height="17"><use href="#i-devolver" /></svg>Devolver</div>
+                  <div><svg width="17" height="17"><use href="#i-anular" /></svg>Anular</div>
+                </div>
+                <div class="rastro">
+                  <div><b>15:05</b>Cobrado por Ane en la caja · Efectivo</div>
+                  <div><b>15:05</b>Correcto en Hacienda</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="pie" style="color: #9fb0b3">El ticket entero, y «⋯» abierto</p>
+        </div>
+
+        <div class="tablet" style="flex: 1 1 460px">
+          <div class="tpv con-hoja" style="padding: 26px 14px 18px">
+            <div class="velo"></div>
+            <div class="hoja">
+              <div>
+                <h4>Cambiar la forma de pago</h4>
+                <span class="sub">Para llevar · T-IKA-2026-000411 · 18,40 €</span>
+              </div>
+              <div>
+                <div class="sub" style="margin-bottom: 6px">Se cobró en <b style="color: var(--efectivo)">Efectivo</b>. Pasa a:</div>
+                <div class="opciones">
+                  <span class="opcion si-tar"><svg width="16" height="16"><use href="#i-tarjeta" /></svg>Tarjeta<svg width="14" height="14"><use href="#i-ok" /></svg></span>
+                  <span class="opcion"><svg width="16" height="16"><use href="#i-movil" /></svg>Bizum</span>
+                </div>
+              </div>
+              <div>
+                <div class="sub" style="margin-bottom: 6px">¿Por qué?</div>
+                <div class="opciones">
+                  <span class="opcion si">Se marcó mal<svg width="14" height="14"><use href="#i-ok" /></svg></span>
+                  <span class="opcion">El cliente cambió</span>
+                  <span class="opcion">Otro</span>
+                </div>
+              </div>
+              <div class="antes-ahora">
+                <div class="sub">Así queda la caja de hoy</div>
+                <div class="fila"><span class="pago efe"><svg width="13" height="13"><use href="#i-billete" /></svg>Efectivo</span><span class="viejo">90,00 €</span><span>→</span><span class="nuevo">71,60 €</span></div>
+                <div class="fila"><span class="pago tar"><svg width="13" height="13"><use href="#i-tarjeta" /></svg>Tarjeta</span><span class="viejo">181,00 €</span><span>→</span><span class="nuevo">199,40 €</span></div>
+                <div class="sub" style="font-size: 12px">El ticket no cambia. El total de hoy sigue en 298,20 €.</div>
+              </div>
+              <span class="boton-grande"><svg width="18" height="18"><use href="#i-cambiar" /></svg>Cambiar a tarjeta</span>
+            </div>
+          </div>
+          <p class="pie" style="color: #9fb0b3">Ane lleva la caja: no le pide PIN</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ 3 · Sin internet ═══════════════ -->
+  <section class="vista" id="vista-sin-internet" role="tabpanel" aria-labelledby="p-sin-internet" hidden>
+    <div class="pantalla">
+      <div class="explica">
+        <span class="ruta">Caja para Windows · sin internet</span>
+        <h2>Sin internet, la caja sigue cobrando</h2>
+        <p>
+          Se cobra igual: efectivo, tarjeta en el datáfono o Bizum. Sale un justificante con un
+          código, y el ticket se emite solo al volver.
+        </p>
+        <ul class="claves">
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Se guarda en el disco de la caja: aunque se apague, no se pierde</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Mesas, para llevar, venta rápida y dividir: todo igual que siempre</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>El papel dice claro que no es una factura, y lleva el código para recoger el ticket</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Abrir el cajón, «Cómo va» y cerrar caja también funcionan: la caja sabe todo lo cobrado</li>
+        </ul>
+        <span class="etiqueta e-mejora">Mejora mía</span>
+        <p>
+          El justificante lleva un QR que abre directamente la página para recoger el ticket. Hoy
+          trae el código escrito y nada más.
+        </p>
+        <details class="plegado">
+          <summary><svg width="14" height="14"><use href="#i-info" /></svg>Lo que espera a que vuelva internet</summary>
+          <ul>
+            <li>Hacer una factura, devolver y anular: los tres van a Hacienda y a Estook.</li>
+            <li>Cambiar la forma de pago, también: se hace sobre el ticket ya emitido.</li>
+            <li>La caja lo dice al tocarlo: «Sin internet. Hazlo cuando vuelva».</li>
+          </ul>
+        </details>
+      </div>
+
+      <div class="dibujos">
+        <div class="ventana-win">
+          <div class="titulo-win"><span class="e-mini">e</span>Estook TPV · Caja 1<span class="botones-win"><span>—</span><span>▢</span><span>✕</span></span></div>
+          <div class="tpv" style="border-radius: 0">
+            <div class="franja local"><svg width="18" height="18"><use href="#i-sinred" /></svg><span><b>Sin internet desde las 21:02.</b> Todo sigue funcionando en el local.</span></div>
+            <div class="cobrar">
+              <div class="cab-cobrar"><h3>Cobrar · Mesa 9</h3><span class="quien" style="margin-left: auto"><span class="avatar av-sa">SA</span>Saioa</span></div>
+              <div class="total-grande">47,50 €<small>2 Croquetas · 1 Lubina a la brasa · 2 Caña</small></div>
+              <div class="metodos">
+                <span class="metodo si-efe"><svg width="20" height="20"><use href="#i-billete" /></svg>Efectivo</span>
+                <span class="metodo"><svg width="20" height="20"><use href="#i-tarjeta" /></svg>Tarjeta</span>
+                <span class="metodo"><svg width="20" height="20"><use href="#i-movil" /></svg>Bizum</span>
+                <span class="metodo"><svg width="20" height="20"><use href="#i-dividir" /></svg>Dividir</span>
+              </div>
+              <div class="billetes">
+                <span class="que">¿Cuánto te da?</span>
+                <span class="billete">Exacto</span><span class="billete si">50 €</span><span class="billete">60 €</span><span class="billete">100 €</span>
+              </div>
+              <div class="cambio"><span>Cambio</span><b>2,50 €</b></div>
+              <div class="nota-tpv"><svg width="17" height="17"><use href="#i-info" /></svg><span>Sin internet sale un <b>justificante</b>. El ticket se emite solo cuando vuelva.</span></div>
+              <span class="boton-grande">Cobrar 47,50 €</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="papel" aria-label="El justificante">
+            <div class="c gordo">IKATZ</div>
+            <div class="c">Ikatz Restauración, S.L.<br />NIF B12345678<br />Calle Mayor 12, 48001 Bilbao</div>
+            <div class="raya"></div>
+            <div class="c"><b>JUSTIFICANTE PROVISIONAL DE VENTA</b></div>
+            <div class="c" style="margin: 3px 0"><span class="negativo">NO ES UNA FACTURA</span></div>
+            <div class="c">29/11/2026 21:14<br />Mesa 9</div>
+            <div class="raya"></div>
+            <div class="fila"><span>2 Croquetas</span><span>18,00</span></div>
+            <div class="fila"><span>1 Lubina a la brasa</span><span>24,00</span></div>
+            <div class="fila"><span>2 Caña</span><span>5,50</span></div>
+            <div class="raya"></div>
+            <div class="fila"><b>TOTAL</b><b>47,50 EUR</b></div>
+            <div class="raya"></div>
+            <div class="c"><small>Sin conexión ahora. Tu ticket se emite en cuanto vuelva, con este código:</small></div>
+            <div class="c doble" style="margin: 4px 0">J-4F7A2C91B0</div>
+            <div class="c"><b>Recógelo en estook.com/factura</b></div>
+            <svg class="qr peque" aria-hidden="true"><use href="#i-qr" /></svg>
+            <div class="c"><small>O escanea y lo tienes en el móvil</small></div>
+          </div>
+          <p class="pie">El justificante, por la impresora de la caja</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ 4 · Al volver ═══════════════ -->
+  <section class="vista" id="vista-al-volver" role="tabpanel" aria-labelledby="p-al-volver" hidden>
+    <div class="pantalla">
+      <div class="explica">
+        <span class="ruta">Caja para Windows · al volver internet</span>
+        <h2>Al volver, los tickets salen solos y en orden</h2>
+        <p>
+          Nadie toca nada. La caja sube lo guardado, Hacienda recibe cada ticket con la incidencia
+          marcada, y el cliente lo recoge con su código.
+        </p>
+        <ul class="claves">
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>En el orden en que se cobró, y ninguno dos veces</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>La venta y el almacén, con la hora del cobro (21:14), no la de subida</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Si algo no sube, lo reintenta solo; lo que Estook no acepta se queda en «Por subir» con el porqué</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Más de un día sin internet: el ticket lleva la fecha real de la venta</li>
+        </ul>
+        <details class="plegado">
+          <summary><svg width="14" height="14"><use href="#i-info" /></svg>Qué es «la incidencia»</summary>
+          <ul>
+            <li>Una marca que pide Hacienda en lo que se registra tarde por un corte: dice que se facturó a tiempo y se envió después.</li>
+            <li>Hacienda lo permite: un corte de internet no obliga a dejar de facturar.</li>
+            <li>El texto del justificante está pendiente de que lo mire el asesor, como ya decía el Anexo.</li>
+          </ul>
+        </details>
+      </div>
+
+      <div class="dibujos">
+        <div class="ventana-win">
+          <div class="titulo-win"><span class="e-mini">e</span>Estook TPV · Caja 1<span class="botones-win"><span>—</span><span>▢</span><span>✕</span></span></div>
+          <div class="tpv" style="border-radius: 0">
+            <div class="franja vuelta"><svg width="18" height="18"><use href="#i-red" /></svg><span><b>Conexión recuperada.</b> 14 cosas subidas, ninguna repetida · 3 tickets emitidos</span></div>
+            <div class="noche">
+              <div class="paso">
+                <span class="h">21:02</span><span class="linea-v"><i style="background: var(--t-atencion)"></i></span>
+                <div class="que"><b>Se va internet</b><small>La caja sigue: toma nota, manda a cocina y cobra</small></div>
+              </div>
+              <div class="paso">
+                <span class="h">21:14</span><span class="linea-v"><i style="background: var(--efectivo)"></i></span>
+                <div class="que"><b>Mesa 9 · 47,50 € · Efectivo</b><small>Saioa</small>
+                  <div class="flecha-doc"><span class="doc j">J-4F7A2C91B0</span>→<span class="doc t">T-IKA-2026-000431</span><span class="chip info">con incidencia</span></div>
+                </div>
+              </div>
+              <div class="paso">
+                <span class="h">21:20</span><span class="linea-v"><i style="background: var(--tarjeta-p)"></i></span>
+                <div class="que"><b>Mesa 3 · 37,70 € · Tarjeta</b><small>Mikel, desde el comandero</small>
+                  <div class="flecha-doc"><span class="doc j">J-9B03E6D41C</span>→<span class="doc t">T-IKA-2026-000432</span><span class="chip info">con incidencia</span></div>
+                </div>
+              </div>
+              <div class="paso">
+                <span class="h">21:31</span><span class="linea-v"><i style="background: var(--efectivo)"></i></span>
+                <div class="que"><b>Venta rápida · 3,20 € · Efectivo</b><small>Ane</small>
+                  <div class="flecha-doc"><span class="doc j">J-1C58A0F7E2</span>→<span class="doc t">T-IKA-2026-000433</span><span class="chip info">con incidencia</span></div>
+                </div>
+              </div>
+              <div class="paso">
+                <span class="h">21:48</span><span class="linea-v"><i style="background: var(--t-bien)"></i></span>
+                <div class="que"><b>Vuelve internet</b><small>Los tres, emitidos en un minuto · 88,40 € en total</small></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="movil">
+            <div class="pantalla-movil" style="background: #ffffff">
+              <div class="muesca" style="background: #ffffff; color: #4f5a5d"><span>21:52</span><span>●●●</span></div>
+              <div class="navegador" style="background: #ebe7e0; color: #4f5a5d"><svg width="12" height="12"><use href="#i-candado" /></svg>estook.com/factura/J-4F7A2C91B0</div>
+              <div class="cliente-pag">
+                <span class="marca-e"><i>e</i>Pide tu factura</span>
+                <span class="listo"><svg width="16" height="16"><use href="#i-ok" /></svg>Tu ticket ya está</span>
+                <h4>IKATZ</h4>
+                <div class="tarj">
+                  <span>29 de noviembre · 21:14 · Mesa 9</span>
+                  <b style="font-size: 22px">47,50 €</b>
+                  <span>T-IKA-2026-000431</span>
+                </div>
+                <span class="b1"><svg width="17" height="17"><use href="#i-descarga" /></svg>Descargar el ticket</span>
+                <span class="b2"><svg width="17" height="17"><use href="#i-factura" /></svg>Pedir factura</span>
+                <span style="font-size: 12px; color: #5a6568">Antes de emitirse decía «Se está registrando» y el mismo código.</span>
+              </div>
+            </div>
+          </div>
+          <p class="pie">El cliente de la Mesa 9, con el QR del justificante</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ 5 · Comandero y web ═══════════════ -->
+  <section class="vista" id="vista-comandero" role="tabpanel" aria-labelledby="p-comandero" hidden>
+    <div class="pantalla">
+      <div class="explica">
+        <span class="ruta">El comandero y la versión web</span>
+        <h2>En el comandero y en la web</h2>
+        <p>Cobrar sin internet lo sostiene la caja para Windows, que lo guarda en su disco.</p>
+        <ul class="claves">
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>El comandero que llega a la caja por el wifi del local cobra en la mesa con tarjeta o Bizum, como siempre</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>El justificante sale por la impresora de la caja; el efectivo se deja pendiente para la caja</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Si el móvil no llega a la caja, sigue tomando nota y dice dónde cobrar</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>En la web, sin internet no se cobra: lo dice y ofrece la caja para Windows</li>
+        </ul>
+        <details class="plegado">
+          <summary><svg width="14" height="14"><use href="#i-info" /></svg>Por qué la web no cobra sin internet</summary>
+          <ul>
+            <li>Un navegador puede borrar lo que guarda, y lo cobrado no se puede perder.</li>
+            <li>La caja para Windows y, con M20D, la app de Android guardan en la máquina.</li>
+            <li>Lo decidiste el 11-nov: la web se queda, con su aviso y el botón de descarga.</li>
+          </ul>
+        </details>
+      </div>
+
+      <div class="dibujos">
+        <div>
+          <div class="movil">
+            <div class="pantalla-movil">
+              <div class="muesca"><span>21:20</span><span>Wifi IKATZ</span></div>
+              <div class="franja local" style="font-size: 12px"><svg width="16" height="16"><use href="#i-casa" /></svg><span><b>Sin internet.</b> Todo sigue funcionando en el local.</span></div>
+              <div class="cab"><b>Mesa 3</b><span class="quien" style="margin-left: auto; font-size: 12px"><span class="avatar av-mi">MI</span></span></div>
+              <div class="cuerpo">
+                <div style="text-align: center; padding: 18px 0 6px">
+                  <span style="display: inline-grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: var(--t-bien-s); color: var(--t-bien)"><svg width="30" height="30"><use href="#i-ok" /></svg></span>
+                  <div style="font-size: 18px; font-weight: 800; margin-top: 10px">Cobrado</div>
+                  <div class="importe" style="font-size: 28px">37,70 €</div>
+                  <span class="pago tar" style="margin-top: 6px"><svg width="13" height="13"><use href="#i-tarjeta" /></svg>Tarjeta</span>
+                </div>
+                <div class="nota-tpv"><svg width="17" height="17"><use href="#i-impresora" /></svg><span>El justificante <b>J-9B03E6D41C</b> sale por la impresora de la caja.</span></div>
+                <span class="boton-grande">Liberar la mesa</span>
+              </div>
+              <div class="barra-abajo">
+                <span class="si"><svg width="18" height="18"><use href="#i-sala" /></svg>Sala</span>
+                <span><svg width="18" height="18"><use href="#i-tu" /></svg>Mías</span>
+                <span><svg width="18" height="18"><use href="#i-campana" /></svg>Avisos</span>
+                <span><svg width="18" height="18"><use href="#i-tu" /></svg>Tú</span>
+              </div>
+            </div>
+          </div>
+          <p class="pie">Llega a la caja: cobra en la mesa</p>
+        </div>
+
+        <div>
+          <div class="movil">
+            <div class="pantalla-movil">
+              <div class="muesca"><span>21:24</span><span>4G</span></div>
+              <div class="franja ambar" style="font-size: 12px"><svg width="16" height="16"><use href="#i-atencion" /></svg><span><b>Sin conexión.</b> Se guarda aquí: la cocina aún no lo recibe · 2 por subir</span></div>
+              <div class="cab"><b>Mesa 7</b><span class="importe" style="margin-left: auto">27,80 €</span></div>
+              <div class="cuerpo">
+                <div class="lista-movil">
+                  <div><span class="donde">2 Hamburguesa IKATZ</span><span class="importe">25,80</span></div>
+                  <div><span class="donde">1 Agua<small>Apuntado, sin mandar</small></span><span class="importe">2,00</span></div>
+                </div>
+                <div class="nota-tpv aten"><svg width="17" height="17"><use href="#i-caja" /></svg><span><b>Para cobrar, en la caja.</b> Este móvil no llega a ella: va con datos móviles, no con el wifi del local.</span></div>
+                <span class="boton-grande apagado">Cobrar</span>
+              </div>
+              <div class="barra-abajo">
+                <span class="si"><svg width="18" height="18"><use href="#i-sala" /></svg>Sala</span>
+                <span><svg width="18" height="18"><use href="#i-tu" /></svg>Mías</span>
+                <span><svg width="18" height="18"><use href="#i-campana" /></svg>Avisos</span>
+                <span><svg width="18" height="18"><use href="#i-tu" /></svg>Tú</span>
+              </div>
+            </div>
+          </div>
+          <p class="pie">No llega a la caja: dice dónde cobrar</p>
+        </div>
+
+        <div class="pc">
+          <div class="chrome"><i></i><i></i><i></i><span>tpv.estook.com</span></div>
+          <div class="tpv" style="border-radius: 0; min-height: 300px">
+            <div class="franja ambar"><svg width="18" height="18"><use href="#i-sinred" /></svg><span><b>Sin conexión.</b> Lo apuntado se guarda; cobrar, no.</span></div>
+            <div class="aviso-web">
+              <span style="display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; color: #fff" class="g-azul"><svg width="22" height="22"><use href="#i-windows" /></svg></span>
+              <h4>En la web, sin internet no se cobra</h4>
+              <p>Con la caja para Windows, sí: guarda lo cobrado en el ordenador y lo sube cuando vuelve.</p>
+              <span class="boton principal" style="justify-self: start"><svg width="17" height="17"><use href="#i-descarga" /></svg>Descargar la caja para Windows</span>
+            </div>
+          </div>
+          <p class="pie" style="margin-bottom: 10px">En la web, en un PC: lo dice y ofrece la caja</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ 6 · En Estook ═══════════════ -->
+  <section class="vista" id="vista-estook" role="tabpanel" aria-labelledby="p-estook" hidden>
+    <div class="pantalla">
+      <div class="explica">
+        <span class="ruta">Servicio › Jornadas › Información · Servicio › Empleados · Negocio › Informes</span>
+        <h2>Estook cuenta lo cobrado, no lo pedido</h2>
+        <p>
+          Hasta hoy, Información, Informes y Empleados sumaban lo pedido en las mesas. Ahora suman
+          lo cobrado: las mismas ventas que la caja y que Tickets.
+        </p>
+        <ul class="claves">
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Una mesa abierta no cuenta hasta que se cobra</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Lo devuelto resta; lo anulado no cuenta</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Sin IVA, como en todo Estook; el ticket medio, con IVA, que es lo que paga la mesa</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>La venta es de quien llevó la mesa, aunque el efectivo lo cobre otro en la caja</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Los tiempos de cocina siguen saliendo de las comandas</li>
+        </ul>
+        <details class="plegado">
+          <summary><svg width="14" height="14"><use href="#i-info" /></svg>Cómo salen las cifras (las 15:20 de hoy)</summary>
+          <ul>
+            <li>Ventas: 298,20 € con IVA ÷ 1,10 = 271,09 € sin IVA.</li>
+            <li>Antes: 300,95 € pedidos y cobrados + 62,90 € de la Mesa 8, aún abierta = 363,85 € con IVA, 330,77 € sin IVA.</li>
+            <li>Ticket medio: 298,20 € ÷ 9 mesas y ventas = 33,13 €. La Mesa 12, dividida, es una.</li>
+            <li>Platos de comida: 21. Personas: 12.</li>
+            <li>Saioa 163,60 €, Mikel 118,50 € y Ane 16,10 € con IVA; sin IVA, 148,73 €, 107,73 € y 14,64 €.</li>
+          </ul>
+        </details>
+      </div>
+
+      <div class="dibujos">
+        <div class="ventana-e">
+          <nav class="lateral" aria-label="Menú de Estook">
+            <span class="marca"><i>e</i>estook</span>
+            <a><svg width="16" height="16"><use href="#i-panel" /></svg>Panel</a>
+            <a><svg width="16" height="16"><use href="#i-almacen" /></svg>Almacén</a>
+            <a><svg width="16" height="16"><use href="#i-escandallos" /></svg>Escandallos</a>
+            <a><svg width="16" height="16"><use href="#i-carta" /></svg>Carta</a>
+            <a class="activa"><svg width="16" height="16"><use href="#i-servicio" /></svg>Servicio</a>
+            <a><svg width="16" height="16"><use href="#i-negocio" /></svg>Negocio</a>
+            <a><svg width="16" height="16"><use href="#i-equipo" /></svg>Equipo</a>
+          </nav>
+          <div class="contenido-e">
+            <div class="barra-e"><h3>Jornadas</h3><span class="local">IKATZ</span></div>
+            <div class="pestanas-e"><span class="si">Información</span><span>Cierres de caja</span></div>
+            <div class="tarjeta-e">
+              <div class="cab-t">
+                <b>Hoy, hasta las 15:20</b>
+                <span class="segmentos" style="background: var(--e-sup-2)"><span class="si" style="background: var(--e-sup); color: var(--e-texto)">Hoy</span><span style="color: var(--e-tenue)">Semana</span><span style="color: var(--e-tenue)">Mes</span></span>
+                <span class="origen" style="margin-left: auto"><svg width="13" height="13"><use href="#i-ok" /></svg>De lo cobrado</span>
+              </div>
+              <div class="cuatro">
+                <div class="cifra-e"><small>Ventas sin IVA</small><b>271,09 €</b><span>Antes, de lo pedido: <s>330,77 €</s></span></div>
+                <div class="cifra-e"><small>Platos de comida</small><b>21</b><span>Cobrados</span></div>
+                <div class="cifra-e"><small>Ticket medio</small><b>33,13 €</b><span>Con IVA · 9 mesas y ventas</span></div>
+                <div class="cifra-e"><small>Personas</small><b>12</b><span>En 5 mesas y la barra</span></div>
+              </div>
+              <div class="nota-e"><svg width="16" height="16"><use href="#i-info" /></svg><span>La Mesa 8 sigue abierta con 62,90 €: entra cuando se cobre. Las 3 cañas de la Mesa 2, una devuelta, cuentan como 2.</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ventana-e" style="flex: 1 1 420px">
+          <nav class="lateral" aria-label="Menú de Estook">
+            <span class="marca"><i>e</i>estook</span>
+            <a><svg width="16" height="16"><use href="#i-panel" /></svg>Panel</a>
+            <a class="activa"><svg width="16" height="16"><use href="#i-servicio" /></svg>Servicio</a>
+            <a><svg width="16" height="16"><use href="#i-negocio" /></svg>Negocio</a>
+          </nav>
+          <div class="contenido-e">
+            <div class="barra-e"><h3>Empleados</h3><span class="local">IKATZ</span></div>
+            <div class="tarjeta-e">
+              <div class="cab-t"><b>Hoy</b><span class="origen" style="margin-left: auto"><svg width="13" height="13"><use href="#i-ok" /></svg>De lo cobrado · sin IVA</span></div>
+              <div class="gente">
+                <div class="persona">
+                  <span class="avatar av-sa">SA</span>
+                  <div><b>Saioa</b><small>3 mesas · ticket medio 54,53 €</small></div>
+                  <span class="importe">148,73 €</span>
+                  <div class="barrita"><i style="width: 100%"></i></div>
+                </div>
+                <div class="persona">
+                  <span class="avatar av-mi">MI</span>
+                  <div><b>Mikel</b><small>3 mesas · ticket medio 39,50 €</small></div>
+                  <span class="importe">107,73 €</span>
+                  <div class="barrita"><i style="width: 72.4%"></i></div>
+                </div>
+                <div class="persona">
+                  <span class="avatar av-an">AN</span>
+                  <div><b>Ane</b><small>3 ventas · ticket medio 5,37 €</small></div>
+                  <span class="importe">14,64 €</span>
+                  <div class="barrita"><i style="width: 9.8%"></i></div>
+                </div>
+              </div>
+              <div class="nota-e"><svg width="16" height="16"><use href="#i-info" /></svg><span>Ane cobró en la caja el efectivo de la Mesa 2: la venta es de Mikel, que llevaba la mesa.</span></div>
+            </div>
+            <div class="tarjeta-e" style="gap: 6px">
+              <b style="font-size: 14px">Negocio › Informes, igual</b>
+              <span style="color: var(--e-tenue)">Cuándo se vende y las semanas, de lo cobrado. La cocina y lo que se tuerce siguen con las comandas.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ 7 · Reglas y prueba ═══════════════ -->
+  <section class="vista" id="vista-reglas" role="tabpanel" aria-labelledby="p-reglas" hidden>
+    <div class="reglas">
+      <div class="caja-regla">
+        <h3><span class="icono g-naranja"><svg width="18" height="18"><use href="#i-escudo" /></svg></span>Lo que no se rompe</h3>
+        <ul>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Una venta nace al cobrar y una sola vez, también sin internet: su clave nace en el aparato</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Nunca una mesa cobrada sin su ticket o su justificante</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Lo cobrado sin internet sale en el orden del cobro, ninguno dos veces y con la incidencia</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>El almacén baja con la hora del cobro, una sola vez, como en M20 · 1</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Reimprimir no crea nada: sale igual, marcado COPIA</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Cambiar la forma de pago mueve la caja, nunca el ticket</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>La misma cifra de ventas en la caja, Tickets, el Panel e Información</li>
+        </ul>
+      </div>
+
+      <div class="caja-regla">
+        <h3><span class="icono g-verde"><svg width="18" height="18"><use href="#i-prueba" /></svg></span>La prueba que lo da por bueno</h3>
+        <ul>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Un servicio de prueba: diez mesas, una dividida, un pago mixto, una factura y una devolución. Cuadra al céntimo entre la caja, Tickets, Información y el almacén</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Con internet cortado se cobran tres mesas; al volver salen sus tres tickets, en orden</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>La caja se apaga sin internet y, al encenderla, lo cobrado sigue ahí</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>El mismo cobro subido dos veces deja una venta y un descuento del almacén</li>
+          <li><svg width="15" height="15"><use href="#i-ok" /></svg>Reimprimir sale idéntico, marcado COPIA, sin registro nuevo</li>
+        </ul>
+      </div>
+
+      <div class="caja-regla">
+        <h3><span class="icono g-azul"><svg width="18" height="18"><use href="#i-caja-cajas" /></svg></span>En dos entregas</h3>
+        <div class="entregas">
+          <div class="entrega"><span class="n g-azul">1</span><div><b>M20C · 1 · Ventas de hoy y lo cobrado</b><span>Tickets con sus totales y sus filtros, cambiar la forma de pago, e Información, Informes y Empleados con lo cobrado. Servidor y pantallas.</span></div></div>
+          <div class="entrega"><span class="n g-ambar">2</span><div><b>M20C · 2 · Cobrar sin internet</b><span>La caja para Windows guarda los cobros y los justificantes, y los sube al volver. Con una versión nueva de la caja.</span></div></div>
+        </div>
+      </div>
+
+      <div class="caja-regla">
+        <h3><span class="icono g-violeta"><svg width="18" height="18"><use href="#i-no" /></svg></span>Lo que no entra</h3>
+        <ul>
+          <li class="no"><svg width="15" height="15"><use href="#i-no" /></svg>Estook TPV para Android y cobrar con la tarjeta en el aparato (M20D)</li>
+          <li class="no"><svg width="15" height="15"><use href="#i-no" /></svg>El datáfono conectado, que espera a que elijas proveedor</li>
+          <li class="no"><svg width="15" height="15"><use href="#i-no" /></svg>Los descuentos al cobrar (R3 · 2 · 2), aplazados</li>
+          <li class="no"><svg width="15" height="15"><use href="#i-no" /></svg>Que la caja haga el registro de Hacienda sin internet: más adelante, con el asesor</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  (function () {
+    var raiz = document.documentElement;
+    var botonesTema = document.querySelectorAll('.interruptor-tema button');
+    function ponerTema(tema) {
+      raiz.setAttribute('data-theme', tema);
+      botonesTema.forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.tema === tema));
+      });
+    }
+    var oscuroPorDefecto = !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+    var actual = raiz.getAttribute('data-theme') || (oscuroPorDefecto ? 'dark' : 'light');
+    botonesTema.forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.tema === actual));
+      b.addEventListener('click', function () {
+        ponerTema(b.dataset.tema);
+      });
+    });
+
+    var pestanas = document.querySelectorAll('.pestanas [role="tab"]');
+    var nombres = Array.prototype.map.call(pestanas, function (p) {
+      return p.dataset.vista;
+    });
+    function mostrar(nombre, desdeClic) {
+      if (nombres.indexOf(nombre) === -1) nombre = 'ventas';
+      pestanas.forEach(function (p) {
+        p.setAttribute('aria-selected', String(p.dataset.vista === nombre));
+      });
+      document.querySelectorAll('.vista').forEach(function (v) {
+        v.hidden = v.id !== 'vista-' + nombre;
+      });
+      if (desdeClic && location.hash !== '#' + nombre) history.replaceState(null, '', '#' + nombre);
+    }
+    pestanas.forEach(function (p) {
+      p.addEventListener('click', function () {
+        mostrar(p.dataset.vista, true);
+      });
+    });
+    window.addEventListener('hashchange', function () {
+      mostrar(location.hash.slice(1), false);
+    });
+    mostrar(location.hash.slice(1), false);
+  })();
+</script>

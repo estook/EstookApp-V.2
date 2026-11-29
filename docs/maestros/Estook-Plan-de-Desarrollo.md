@@ -517,9 +517,10 @@ HECHO       L · La limpieza: fuera Cuaderno, Pulse, Costes, Tareas y las pesta�
             · LA AMPLIACIÓN (0153): los fallos, el comandero y la carta, la ficha (M13),
               calendario y vacaciones (M14) y las reservas (M32)
             · AUDITORÍA 3, de todo Estook, y sus arreglos (0154, 0155; migraciones 0137 a 0143)
-AHORA       → lo que queda de T7 (sin internet en las nativas, las ventas de hoy, cobrar lo de
-              llevar sin internet, Informes y Empleados con lo cobrado). R3 · 2 · 2 · Los
-              descuentos, aplazados (Richi, 27-nov: por ahora, el descuento va en el precio)
+AHORA       → lo que queda de T7 (M20C, maqueta aprobada el 29-nov): M20C · 1 · las ventas de
+              hoy y lo cobrado (0156, en su rama) → M20C · 2 · cobrar sin internet en la caja
+              para Windows. R3 · 2 · 2 · Los descuentos, aplazados (Richi, 27-nov: por ahora, el
+              descuento va en el precio)
             → T6 · 3 · NO VERI*FACTU → T8 · Android (con el proveedor de cobro decidido)
             → AUDITORÍA 2 → M29 · Uber Eats (cuando den el acceso)
 PERSONAS    → (M13 y M14, en la Ampliación) → M15 · Fichajes → M16b · APPCC
@@ -982,6 +983,17 @@ _La historia —lo que pidió Richi el 11-nov y el 24-nov, y cómo se construyó
 **Después de M20C, local a local: el datáfono conectado** (Anexo, 10.7), detrás de `ProveedorDatafono`, con el importe que viaja solo y vuelve «aprobado». La cuenta es del local y el dinero no pasa por Estook. **Con qué proveedor se empieza se reabrió el 11-nov-2026** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), sección 4): el banco del local, de app a app, le sale mucho más barato que Stripe (el 6-nov se había decidido Stripe primero, [0134](../decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md)). **Sin decidir, y es de Richi**; la comparación, en [la investigación](../estook-tpv-android-y-el-cobro.md), apartado 9. **Cobrar con tarjeta en el propio aparato** (Tap to Pay) necesita la app de Android: va en M20D. **Estook nunca es entidad de pago ni cobra comisión por cobro** (Arquitectura, capítulo 10).
 
 **Sin internet se sigue cobrando, y no se pierde nada** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 3.3). Es lo que pide VeriFactu y lo que ya estaba pensado: **la facturación no se interrumpe**; lo cobrado y sus registros **se guardan en el aparato y se envían al volver**, en orden y una sola vez; el sistema **reintenta el envío cada cierto tiempo**; y **la incidencia queda identificada** en el documento. **Lo sostienen las apps nativas** —la caja para Windows (M19a) y Estook TPV para Android (M20D)—, que guardan en la máquina: **es donde se recomienda usar Estook TPV**. **La versión web de Estook TPV se queda**, para entrar desde cualquier parte y para probar, con **su aviso de que es mejor la nativa** y **el botón de descarga directa**; cobrar sin internet solo se promete en las nativas.
+
+**Lo que queda, en dos entregas** ([la maqueta](../maquetas/m20c-lo-que-queda-de-t7.html), aprobada el
+29-nov). La caja, cobrar, dividir, el cajón, el X y el Z, el cierre a ciegas y devolver ya están (R3, 0144 y
+0152); lo vendido ya baja del almacén (M20 · 1). **M20C · 1 · Las ventas de hoy y lo cobrado**
+([0156](../decisiones/0156-m20c-1-las-ventas-de-hoy-y-lo-cobrado.md), migración 0144, en su rama): en Tickets,
+el total de hoy con IVA y lo de cada forma de pago, de quién era la mesa, Todos o Míos y los filtros por
+camarero y por pago; **cambiar la forma de pago**, que mueve la caja y nunca el ticket, con la caja abierta,
+y con el PIN de un encargado si quien está no la lleva; e **Información, Informes, Empleados y el Panel con
+lo cobrado** (una mesa abierta no cuenta; lo devuelto resta el día que se devuelve). **M20C · 2 · Cobrar sin
+internet**: la caja para Windows guarda en su disco los cobros y sus justificantes y los sube al volver, en
+orden y una sola vez, con la incidencia; el comandero cobra a través de ella; la web no cobra sin internet.
 
 **Depende de.** M20A, M20B, M16a y M6½.
 

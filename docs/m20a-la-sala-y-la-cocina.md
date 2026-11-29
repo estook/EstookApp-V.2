@@ -753,9 +753,16 @@ envían al volver, en orden y una sola vez; el envío se reintenta cada cierto t
 queda identificada. **Estook TPV se recomienda siempre en la caja para Windows y en la app de Android**;
 la versión web se queda, con su aviso y el botón de descarga, y no promete cobrar sin internet.
 
-**Lo que queda de T7 después de R3**, antes de T6 · 3: cobrar sin internet con su justificante;
-las ventas de hoy con sus totales, la venta rápida y para llevar; que lo cobrado baje del almacén una
-sola vez (M20); Información, Informes y Empleados con lo cobrado; y devolver con el género de vuelta.
+**Lo que queda de T7 después de R3**, antes de T6 · 3 ([la maqueta](maquetas/m20c-lo-que-queda-de-t7.html),
+aprobada el 29-nov). Ya estaban la venta rápida (0148), que lo cobrado baje del almacén una sola vez y
+devolver con el género de vuelta (M20 · 1, 0149). Queda, en dos entregas:
+
+- **M20C · 1 · Las ventas de hoy y lo cobrado** ([0156](decisiones/0156-m20c-1-las-ventas-de-hoy-y-lo-cobrado.md),
+  migración 0144, en su rama): Tickets con el total de hoy y lo de cada forma de pago, de quién era la mesa y
+  sus filtros; cambiar la forma de pago; e Información, Informes, Empleados y el Panel con lo cobrado. Sus
+  pruebas, en `las-ventas-de-hoy.prueba.ts`.
+- **M20C · 2 · Cobrar sin internet**: en la caja para Windows, con su justificante, y lo de llevar y la
+  venta rápida igual.
 
 ## Lo que ya está hecho (M20A · 1 · 1 y 1 · 2)
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  aQueSePuedeCambiar,
+  porQueNoSeCambiaLaForma,
   comoCuadra,
   elCambio,
   elTotalContado,
@@ -212,5 +214,34 @@ describe('la caja, segunda parte (0152)', () => {
 
   it('se puede sacar a la caja fuerte', () => {
     expect(MOTIVOS_PARA_SACAR).toContain('A la caja fuerte');
+  });
+});
+
+describe('cambiar la forma de pago (M20C · 1, 0156)', () => {
+  const bien = { cajaCerrada: false, pagos: 1, conDevolucion: false, anulado: false };
+
+  it('se puede con la caja abierta, un solo pago y nada devuelto', () => {
+    expect(porQueNoSeCambiaLaForma(bien)).toBeNull();
+  });
+
+  it('con la caja cerrada no: el arqueo está hecho', () => {
+    expect(porQueNoSeCambiaLaForma({ ...bien, cajaCerrada: true })).toContain('cerrada');
+  });
+
+  it('pagado de dos formas, no: se devuelve y se vuelve a cobrar', () => {
+    expect(porQueNoSeCambiaLaForma({ ...bien, pagos: 2 })).toContain('dos formas');
+  });
+
+  it('con una devolución o anulado, no', () => {
+    expect(porQueNoSeCambiaLaForma({ ...bien, conDevolucion: true })).toContain('devolución');
+    expect(porQueNoSeCambiaLaForma({ ...bien, anulado: true })).toContain('anulado');
+  });
+
+  it('a las formas encendidas del local, menos la que tiene', () => {
+    expect(aQueSePuedeCambiar(['efectivo', 'tarjeta', 'bizum'], 'efectivo')).toEqual([
+      'tarjeta',
+      'bizum',
+    ]);
+    expect(aQueSePuedeCambiar(['efectivo', 'tarjeta'], 'tarjeta')).toEqual(['efectivo']);
   });
 });

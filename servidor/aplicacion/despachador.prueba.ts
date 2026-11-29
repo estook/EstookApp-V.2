@@ -1161,6 +1161,8 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'abrir_caja',
         'cobrar',
         'mover_dinero',
+        // Cambiar la forma de pago (M20C · 1, 0156): de la caja, mueve la caja y no el ticket.
+        'cambiar_la_forma_de_pago',
         'cerrar_caja',
         'explicar_la_diferencia',
         'imprimir_como_va',

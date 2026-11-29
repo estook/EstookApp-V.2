@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  FORMAS_DE_PAGO,
   LA_CHAPA,
   LO_QUE_TARDA,
   NOMBRE_DEL_DOCUMENTO,
@@ -10,6 +11,7 @@ import {
   fechaEnElLocal,
   hayQueHacerAlgo,
   horaEnElLocal,
+  jornadaDe,
   loQueDiceEnLlano,
   loQueQuedaDeCadaLinea,
   masDias,
@@ -18,6 +20,7 @@ import {
   sePuedeEntregar,
   type ElDestinatario,
   type EstadoDelDocumento,
+  type FormaDePago,
   type FechaOperativa,
   type LineaVendida,
   type LoQueQuedaDeUnaLinea,
@@ -44,6 +47,11 @@ import {
 } from '../emitir.ts';
 import { laImpresoraDe } from '../impresion.ts';
 import { laOrganizacionLlevaEstookTpv } from '../pago.ts';
+import {
+  laFormaQueSeCambia,
+  losCambiosDeLaForma,
+  type LaFormaQueSeCambia,
+} from '../formas-de-pago.ts';
 
 /**
  * **Emitir y mirar lo emitido** (T6 · 2 · 1, decisión 0136; maquetas de T6 aprobadas el 2-nov).
@@ -252,10 +260,19 @@ export interface LoQueFalla {
   readonly seCorrige: boolean;
 }
 
+/** Lo de cada forma de pago, en céntimos con IVA: lo cobrado menos lo devuelto (0156). */
+export type LoDeCadaForma = Readonly<Record<FormaDePago, number>>;
+
+/** Una fila de la lista, con lo de la caja (0156): de quién era la mesa y cómo se pagó. */
+export interface UnoDeLaListaConLaCaja extends UnoDeLaLista {
+  readonly camarero: { readonly id: string; readonly nombre: string } | null;
+  readonly formas: readonly FormaDePago[];
+}
+
 export interface TicketsYFacturas {
   readonly desde: string;
   readonly hasta: string;
-  readonly documentos: readonly UnoDeLaLista[];
+  readonly documentos: readonly UnoDeLaListaConLaCaja[];
   /** Lo que alguien tiene que mirar, arriba y en llano, **sea del día que sea** (Anexo 4.10). */
   readonly loQueFalla: readonly LoQueFalla[];
   /** Cuántos llevan más de un día sin que Hacienda conteste, sean del día que sean. */
@@ -265,6 +282,24 @@ export interface TicketsYFacturas {
   /** Sin contar dos veces: el ticket canjeado no suma si su factura también está (0138). */
   readonly total: number;
   readonly correctos: number;
+  /**
+   * **Las ventas de hoy** (M20C · 1, 0156; Anexo 11.7), de todo lo pedido: cuántos tickets y
+   * devoluciones, y lo de cada forma de pago. Quien no ve todo (el camarero) recibe solo **lo suyo**
+   * (`soloLoTuyo`), como su X (0145: el dinero, del gerente).
+   */
+  readonly cifras: {
+    readonly soloLoTuyo: boolean;
+    readonly total: number;
+    readonly tickets: number;
+    readonly devoluciones: number;
+    readonly porForma: LoDeCadaForma;
+    /** Lo que suma sin cobro de la caja (una factura a mano, una señal). */
+    readonly sinCaja: number;
+  };
+  /** Quiénes llevaron mesas en lo pedido, para el filtro. */
+  readonly camareros: readonly { readonly id: string; readonly nombre: string }[];
+  /** Si quien pregunta es quien está en el TPV: para «Míos». */
+  readonly yo: string | null;
   /** Si la facturación del local está en pruebas: todo lleva «PRUEBA · SIN VALIDEZ». */
   readonly enPruebas: boolean;
   readonly puede: LoQuePuede;
@@ -367,13 +402,6 @@ function loQueFallaDe(linea: UnoDeLaLista, h: LaHistoria, edadMs: number): LoQue
 }
 
 /** El local de la sesión, con su zona: lo de cada día va en la hora del local. */
-async function laZonaDelLocal(contexto: Contexto, localId: string): Promise<string> {
-  const [l] = await contexto.sql<{ zona_horaria: string }[]>`
-    select l.zona_horaria from estook.local l where l.id = ${localId}::uuid
-  `;
-  return l?.zona_horaria ?? 'Europe/Madrid';
-}
-
 // `date()` rechaza también las que no existen, como el 31 de febrero: no llegan a la base.
 const unaFecha = z.string().date().optional();
 
@@ -397,6 +425,8 @@ export const ticketsYFacturas = consulta<
     que?:
       'todos' | 'tickets' | 'facturas' | 'devoluciones' | 'por_cobrar' | 'pendiente' | undefined;
     buscar?: string | undefined;
+    camarero?: string | undefined;
+    pago?: FormaDePago | undefined;
   },
   TicketsYFacturas
 >({
@@ -410,6 +440,9 @@ export const ticketsYFacturas = consulta<
         .enum(['todos', 'tickets', 'facturas', 'devoluciones', 'por_cobrar', 'pendiente'])
         .optional(),
       buscar: z.string().trim().max(60).optional(),
+      /** De quién era la mesa: su persona, o «mios» (0156). */
+      camarero: z.union([z.literal('mios'), z.string().uuid()]).optional(),
+      pago: z.enum(FORMAS_DE_PAGO).optional(),
     })
     .strict(),
   enElTpv: 'tambien',
@@ -417,8 +450,15 @@ export const ticketsYFacturas = consulta<
   async ejecutar(contexto, entrada) {
     const localId = elLocalDeLaSesion(contexto);
     const puede = await loQuePuede(contexto, localId);
-    const zona = await laZonaDelLocal(contexto, localId);
-    const hoy = fechaEnElLocal(contexto.ahora, zona);
+    // **La jornada del local, con su hora de corte** (Anexo 11.7; 0156): lo de la una de la
+    // madrugada es de hoy, como en la caja, el Panel e Información. Hasta la 0156, el día del reloj.
+    const reloj = await elRelojYElFisco(contexto, localId);
+    const zona = reloj.zonaHoraria;
+    const corte = reloj.corte;
+    const hoy = jornadaDe(contexto.ahora, zona, corte);
+    const yo = contexto.personaId;
+    const camarero = entrada.camarero === 'mios' ? yo : (entrada.camarero ?? null);
+    const pago = entrada.pago ?? null;
     const ayer = masDias(hoy, -1);
     const elDia: FechaOperativa = entrada.dia === 'ayer' ? ayer : hoy;
     // Sin el permiso de consultar: hoy y ayer. Una fecha pedida a mano no pasa de ahí (0137).
@@ -437,7 +477,27 @@ export const ticketsYFacturas = consulta<
     // no tiene no suma (0138). «Con algo pendiente» es todo lo que no está bien ni anulado, que es
     // como lo lee `elEstadoDelDocumento`.
     const filas = await contexto.sql<
-      { id: string; cuantos: number; total: number; correctos: number }[]
+      {
+        id: string;
+        camarero_id: string | null;
+        formas: FormaDePago[];
+        cuantos: number;
+        total: number;
+        correctos: number;
+        n_tickets: number;
+        n_devoluciones: number;
+        efectivo: number;
+        tarjeta: number;
+        bizum: number;
+        cheque: number;
+        m_total: number;
+        m_tickets: number;
+        m_devoluciones: number;
+        m_efectivo: number;
+        m_tarjeta: number;
+        m_bizum: number;
+        m_cheque: number;
+      }[]
     >`
       with los as (
         select d.id, d.tipo, d.total, d.modalidad, d.preparado_en,
@@ -448,7 +508,8 @@ export const ticketsYFacturas = consulta<
          where d.local_id = ${localId}::uuid
            and (
              ${buscar === ''}
-               and (d.preparado_en at time zone ${zona})::date between ${desde}::date and ${hasta}::date
+               and ((d.preparado_en at time zone ${zona}) - ${corte}::interval)::date
+                     between ${desde}::date and ${hasta}::date
              or ${buscar !== ''} and (
                d.serie || lpad(d.numero::text, 6, '0') = ${exacto}
                or ${puede.todo} and (
@@ -490,12 +551,86 @@ export const ticketsYFacturas = consulta<
                     ) then 0
                     else p.total end as suma
           from pedidos p
+      ),
+      -- **Los cobros de cada documento** (0156): el suyo; los de sus tickets, si es una factura que
+      -- los canjeó; y los del documento que devuelve, si es una devolución.
+      con_sus_cobros as (
+        select s.*,
+               array(
+                 select c.id from estook.cobro c
+                  where c.local_id = ${localId}::uuid
+                    and (c.documento_id = s.id
+                         or c.documento_id in (select k.ticket_id from facturacion.canje k
+                                                where k.factura_id = s.id)
+                         or c.documento_id in (select r.documento_id from facturacion.rectificacion r
+                                                where r.rectificativa_id = s.id)
+                         or c.documento_id in (select k.ticket_id from facturacion.rectificacion r
+                                                 join facturacion.canje k on k.factura_id = r.documento_id
+                                                where r.rectificativa_id = s.id))
+               ) as cobros
+          from con_lo_que_suma s
+      ),
+      -- De quién era la mesa (no quién cobró) y cómo se pagó, con su forma de ahora.
+      con_la_caja as (
+        select s.*,
+               (select cu.camarero_id from estook.cobro c
+                  join estook.cuenta cu on cu.id = c.cuenta_id
+                 where c.id = any(s.cobros) order by c.cobrado_en limit 1) as camarero_id,
+               coalesce((select array_agg(distinct pv.forma order by pv.forma)
+                           from estook.pago_vigente pv where pv.cobro_id = any(s.cobros)),
+                        '{}'::text[]) as formas
+          from con_sus_cobros s
+      ),
+      -- **Lo de cada forma de pago**, con su signo. Lo cobrado, por sus pagos; lo devuelto, por donde
+      -- se pagó: la única forma, o el efectivo si salió del cajón, o si no la otra (la tarjeta).
+      con_cada_forma as (
+        select s.*,
+               case
+                 when s.suma = 0 or cardinality(s.cobros) = 0 then '{}'::jsonb
+                 when s.tipo not in ('R1', 'R5') then coalesce((
+                   select jsonb_object_agg(x.forma, x.importe) from (
+                     select pv.forma, sum(pv.importe)::int as importe
+                       from estook.pago_vigente pv
+                      where pv.cobro_id = any(s.cobros)
+                      group by pv.forma
+                   ) x
+                 ), '{}'::jsonb)
+                 else jsonb_build_object(
+                   case
+                     when cardinality(s.formas) = 1 then s.formas[1]
+                     when exists (select 1 from estook.movimiento_de_caja m
+                                   where m.tipo = 'devolucion' and m.documento_id = s.id) then 'efectivo'
+                     else coalesce((select min(f) from unnest(s.formas) f where f <> 'efectivo'),
+                                   'efectivo')
+                   end,
+                   s.suma)
+               end as por_forma
+          from con_la_caja s
+      ),
+      filtrados as (
+        select * from con_cada_forma
+         where (${camarero === null} or camarero_id = ${camarero ?? localId}::uuid)
+           and (${pago === null} or formas @> array[${pago ?? ''}]::text[])
       )
-      select id::text as id,
+      select id::text as id, camarero_id::text as camarero_id, formas,
              (count(*) over ())::int as cuantos,
              (sum(suma) over ())::int as total,
-             (count(*) filter (where modalidad = 'fuera_sii' or ultimo in ('correcto', 'duplicado')) over ())::int as correctos
-        from con_lo_que_suma
+             (count(*) filter (where modalidad = 'fuera_sii' or ultimo in ('correcto', 'duplicado')) over ())::int as correctos,
+             -- Las cifras de arriba: de todos, y de quien pregunta (lo suyo).
+             (count(*) filter (where suma > 0 and tipo not in ('R1', 'R5')) over ())::int as n_tickets,
+             (count(*) filter (where suma <> 0 and tipo in ('R1', 'R5')) over ())::int as n_devoluciones,
+             (sum(coalesce((por_forma ->> 'efectivo')::int, 0)) over ())::int as efectivo,
+             (sum(coalesce((por_forma ->> 'tarjeta')::int, 0)) over ())::int as tarjeta,
+             (sum(coalesce((por_forma ->> 'bizum')::int, 0)) over ())::int as bizum,
+             (sum(coalesce((por_forma ->> 'cheque')::int, 0)) over ())::int as cheque,
+             (coalesce(sum(suma) filter (where camarero_id = ${yo ?? localId}::uuid) over (), 0))::int as m_total,
+             (count(*) filter (where camarero_id = ${yo ?? localId}::uuid and suma > 0 and tipo not in ('R1', 'R5')) over ())::int as m_tickets,
+             (count(*) filter (where camarero_id = ${yo ?? localId}::uuid and suma <> 0 and tipo in ('R1', 'R5')) over ())::int as m_devoluciones,
+             (coalesce(sum(coalesce((por_forma ->> 'efectivo')::int, 0)) filter (where camarero_id = ${yo ?? localId}::uuid) over (), 0))::int as m_efectivo,
+             (coalesce(sum(coalesce((por_forma ->> 'tarjeta')::int, 0)) filter (where camarero_id = ${yo ?? localId}::uuid) over (), 0))::int as m_tarjeta,
+             (coalesce(sum(coalesce((por_forma ->> 'bizum')::int, 0)) filter (where camarero_id = ${yo ?? localId}::uuid) over (), 0))::int as m_bizum,
+             (coalesce(sum(coalesce((por_forma ->> 'cheque')::int, 0)) filter (where camarero_id = ${yo ?? localId}::uuid) over (), 0))::int as m_cheque
+        from filtrados
        order by preparado_en desc
        limit 500
     `;
@@ -503,7 +638,29 @@ export const ticketsYFacturas = consulta<
       contexto,
       filas.map((f) => f.id),
     );
-    const documentos = leidos.map((l) => l.linea);
+    // De quién era la mesa, con su nombre (0156).
+    const idsDeCamareros = [
+      ...new Set(filas.flatMap((f) => (f.camarero_id === null ? [] : [f.camarero_id]))),
+    ];
+    const nombres =
+      idsDeCamareros.length === 0
+        ? []
+        : await contexto.sql<{ id: string; nombre: string }[]>`
+            select id::text as id, nombre from estook.persona
+             where id = any(${idsDeCamareros}::uuid[])
+          `;
+    const nombreDe = new Map(nombres.map((n) => [n.id, n.nombre]));
+    const deLaCaja = new Map(filas.map((f) => [f.id, f]));
+    const documentos: UnoDeLaListaConLaCaja[] = leidos.map((l) => {
+      const suya = deLaCaja.get(l.linea.id);
+      const camareroId = suya?.camarero_id ?? null;
+      return {
+        ...l.linea,
+        camarero:
+          camareroId === null ? null : { id: camareroId, nombre: nombreDe.get(camareroId) ?? '' },
+        formas: suya?.formas ?? [],
+      };
+    });
 
     // Lo que falla, **sea del día que sea**: un rechazo de hace tres días sigue por corregir.
     const loQueFalla: LoQueFalla[] = [];
@@ -566,15 +723,45 @@ export const ticketsYFacturas = consulta<
       select e.entorno from estook.local l join estook.empresa e on e.id = l.empresa_id
        where l.id = ${localId}::uuid
     `;
+    // Las cifras de arriba (0156): de todo lo pedido; quien no ve todo, solo lo suyo.
+    const f = filas[0];
+    const soloLoTuyo = !puede.todo;
+    const porForma: LoDeCadaForma = soloLoTuyo
+      ? {
+          efectivo: f?.m_efectivo ?? 0,
+          tarjeta: f?.m_tarjeta ?? 0,
+          bizum: f?.m_bizum ?? 0,
+          cheque: f?.m_cheque ?? 0,
+        }
+      : {
+          efectivo: f?.efectivo ?? 0,
+          tarjeta: f?.tarjeta ?? 0,
+          bizum: f?.bizum ?? 0,
+          cheque: f?.cheque ?? 0,
+        };
+    const totalDeLasCifras = soloLoTuyo ? (f?.m_total ?? 0) : (f?.total ?? 0);
+    const enFormas = porForma.efectivo + porForma.tarjeta + porForma.bizum + porForma.cheque;
     return {
       desde,
       hasta,
       documentos,
       loQueFalla,
       tardan,
-      cuantos: filas[0]?.cuantos ?? 0,
-      total: filas[0]?.total ?? 0,
-      correctos: filas[0]?.correctos ?? 0,
+      cuantos: f?.cuantos ?? 0,
+      total: f?.total ?? 0,
+      correctos: f?.correctos ?? 0,
+      cifras: {
+        soloLoTuyo,
+        total: totalDeLasCifras,
+        tickets: soloLoTuyo ? (f?.m_tickets ?? 0) : (f?.n_tickets ?? 0),
+        devoluciones: soloLoTuyo ? (f?.m_devoluciones ?? 0) : (f?.n_devoluciones ?? 0),
+        porForma,
+        sinCaja: totalDeLasCifras - enFormas,
+      },
+      camareros: idsDeCamareros
+        .map((id) => ({ id, nombre: nombreDe.get(id) ?? '' }))
+        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+      yo: contexto.sesion?.aparato == null ? null : yo,
       enPruebas: empresa === undefined || empresa.entorno === 'pruebas',
       puede,
     };
@@ -639,6 +826,11 @@ export interface UnDocumento extends UnoDeLaLista {
   }[];
   readonly descontadaEn: { readonly id: string; readonly numero: string } | null;
   readonly esSenal: boolean;
+  /**
+   * **Cambiar la forma de pago** (M20C · 1, 0156): la de ahora y a qué se puede cambiar. Solo en
+   * Estook TPV y si se puede; si no, nulo y no sale el botón.
+   */
+  readonly laFormaDePago: LaFormaQueSeCambia | null;
 }
 
 const EL_ENVIO_EN_LLANO = {
@@ -718,6 +910,10 @@ export const unDocumento = consulta<{ documento_id: string }, UnDocumento>({
     const [doc] = await losDocumentos(contexto, [entrada.documento_id]);
     if (doc === undefined || doc.localId !== localId) throw new FalloDeAplicacion('no_existe');
     const h = (await lasHistorias(contexto, [doc.id])).get(doc.id) ?? SIN_HISTORIA;
+    const [cambiosDeForma, laFormaDePago] = await Promise.all([
+      losCambiosDeLaForma(contexto, doc.id),
+      laFormaQueSeCambia(contexto, doc.id, localId),
+    ]);
     const suDia = fechaEnElLocal(new Date(doc.preparadoEn), doc.zonaHoraria);
     const hora = (en: string) => {
       const texto = new Intl.DateTimeFormat('es-ES', {
@@ -839,6 +1035,8 @@ export const unDocumento = consulta<{ documento_id: string }, UnDocumento>({
         que: `Mandada por correo a ${c.para}`,
         detalle: null,
       })),
+      // Los cambios de forma de pago (0156): mueven la caja, no el ticket.
+      ...cambiosDeForma.map((c) => ({ en: c.en, hora: hora(c.en), que: c.que, detalle: c.detalle })),
     ];
     const historia: UnPasoDeLaHistoria[] = pasos
       .map((p, i) => ({ p, i }))
@@ -928,6 +1126,7 @@ export const unDocumento = consulta<{ documento_id: string }, UnDocumento>({
       descontadaEn:
         h.descontadaEn === null ? null : { id: h.descontadaEn.id, numero: h.descontadaEn.numero },
       esSenal: esUnaSenal(doc, h),
+      laFormaDePago,
     };
   },
 });

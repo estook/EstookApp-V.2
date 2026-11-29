@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
+import { cobrarLaMesaEscrita } from './un-cobro-escrito.ts';
 
 /**
  * **Cómo va hoy** · las cifras vivas del Panel (el rediseño, entrega 3 · 0148).
@@ -47,6 +48,11 @@ async function unaCuenta(
                $6::timestamptz + interval '1 minute', $7)`,
       [rows[0]?.id, local, p.nombre, p.cantidad, p.precio, abierta, p.salio ?? null],
     );
+  }
+  // Lo vendido es lo cobrado (M20C · 1, 0156): la que se liberó, se cobró al liberarse.
+  if (libre && rows[0] !== undefined) {
+    const cobrada = new Date(Date.parse(abierta) + 40 * 60_000).toISOString();
+    await cobrarLaMesaEscrita(base, local, rows[0].id, cobrada);
   }
 }
 
@@ -99,28 +105,29 @@ interface ComoVaHoy {
 }
 
 describe('cómo va hoy (el Panel, 0148)', () => {
-  // **Sin IVA** desde la Auditoría 3 (16.3, Richi, 28-nov): con el 10 %, 32,00 € cobrados son 29,09.
+  // **Sin IVA** desde la Auditoría 3 (16.3, Richi, 28-nov), y **lo cobrado** desde M20C · 1 (0156):
+  // la barra, 20,00 € cobrados, son 18,18; la de llevar (12,00 €) aún no se ha cobrado y no cuenta.
   it('lo de hoy sin IVA, y el martes pasado hasta la misma hora', async () => {
     const hoy = losDatos<ComoVaHoy>(await api.consultar(await api.entrar(ROSA), 'como_va_hoy'));
     expect(hoy.origen).toBe('tpv');
-    // 32,00 / 1,10 = 29,09.
-    expect(hoy.ventas.hoy).toBe(2909);
+    // 20,00 / 1,10 = 18,18.
+    expect(hoy.ventas.hoy).toBe(1818);
     expect(hoy.ventas.elOtroDia).toBe('2026-10-13');
     // A las 21:00 el martes pasado llevaba 10 € (9,09 sin IVA); entero, 70 € (63,64).
     expect(hoy.ventas.aEstaHora).toBe(909);
     expect(hoy.ventas.entero).toBe(6364);
-    expect(hoy.tickets.hoy).toBe(2);
-    // 16,00 / 1,10 = 14,55.
-    expect(hoy.tickets.medio).toBe(1455);
+    expect(hoy.tickets.hoy).toBe(1);
+    // 20,00 / 1,10 = 18,18.
+    expect(hoy.tickets.medio).toBe(1818);
   });
 
   it('cada canal, lo suyo; y la cocina, lo que espera ahora', async () => {
     const hoy = losDatos<ComoVaHoy>(await api.consultar(await api.entrar(ROSA), 'como_va_hoy'));
     expect(hoy.canales).toEqual([
-      // 20,00 y 12,00 con IVA: 18,18 y 10,91.
+      // 20,00 con IVA: 18,18. Lo de llevar, sin cobrar, no sale todavía (0156).
       { canal: 'barra', ventas: 1818, tickets: 1 },
-      { canal: 'para_llevar', ventas: 1091, tickets: 1 },
     ]);
+    // La cocina sale de las comandas, cobradas o no: la pizza de llevar sigue esperando.
     expect(hoy.cocina?.esperando).toBe(1);
     expect(hoy.cocina?.mesasEsperando).toBe(1);
     expect(hoy.cocina?.sacados).toBe(2);
@@ -133,7 +140,7 @@ describe('cómo va hoy (el Panel, 0148)', () => {
     expect(hoy.objetivo?.reparto).toBe('igual');
     // 1.000 € al día con IVA: 909,09.
     expect(hoy.objetivo?.hoy).toBe(90909);
-    expect(hoy.objetivo?.llevas).toBe(2909);
+    expect(hoy.objetivo?.llevas).toBe(1818);
   });
 
   it('un cocinero no lo ve: no tiene las ventas', async () => {

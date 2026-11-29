@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import {
   FORMAS_DE_PAGO,
+  MOTIVOS_DEL_CAMBIO_DE_PAGO,
   MOTIVOS_DE_LA_DIFERENCIA,
+  aQueSePuedeCambiar,
+  porQueNoSeCambiaLaForma,
+  type FormaDePago,
   avisaDelDescuadre,
   MOTIVOS_PARA_METER,
   MOTIVOS_PARA_SACAR,
@@ -83,6 +87,8 @@ import {
  *                              0140, si las propinas se quedan en el cajón
  *   entregar_la_caja           el cambio de turno sin cerrar el día: se cuenta a ciegas y sigue abierta
  *                              a nombre de quien la recibe, con lo contado (E7, 0152)
+ *   cambiar_la_forma_de_pago   se marcó efectivo y pagó con tarjeta: mueve la caja, no el ticket, y
+ *                              solo con la caja de ese cobro abierta (M20C · 1, 0156)
  *
  * **Todo en la caja** (el aparato con cajón) y con quien tecleó su PIN. Abrir, cerrar y el cajón los
  * hace quien puede; si quien está no puede, lo aprueba un encargado con su PIN ahí mismo.
@@ -1222,6 +1228,160 @@ export const moverDinero = comando<
       ...(aprobadoPor === null ? {} : { aprobado_por: aprobadoPor }),
     });
     return { movimientoId: entrada.movimiento_id, cajonAbierto };
+  },
+});
+
+// ═══ Cambiar la forma de pago ═══════════════════════════════════════════════════════
+
+export const entradaCambiarLaFormaDePago = z
+  .object({
+    cambio_id: id,
+    /** El ticket, como sale en Tickets (o la factura que lo canjeó). */
+    documento_id: id,
+    a: z.enum(FORMAS_DE_PAGO),
+    motivo: z.enum(MOTIVOS_DEL_CAMBIO_DE_PAGO),
+    /** Con «Otro», qué pasó. */
+    nota: z.string().trim().max(200).optional(),
+    pin_del_encargado: z.string().optional(),
+  })
+  .strict();
+export type EntradaCambiarLaFormaDePago = z.infer<typeof entradaCambiarLaFormaDePago>;
+
+export interface LaFormaCambiada {
+  readonly cambioId: string;
+  readonly de: FormaDePago;
+  readonly a: FormaDePago;
+  readonly importe: number;
+}
+
+/**
+ * **Cambiar la forma de pago** (M20C · 1, decisión 0156; maqueta del 29-nov, pestaña 2): el error de
+ * todos los días, se marcó efectivo y pagó con tarjeta. **Mueve la caja, nunca el ticket**: Hacienda no
+ * guarda cómo se pagó. Lo pagado no se toca (solo se añade): se apunta el cambio, con quién, cuándo y
+ * por qué, y la caja lee `pago_vigente`. Lo hace quien lleva la caja; si no, lo aprueba uno con su PIN.
+ * Solo con la caja de ese cobro abierta, un solo pago y nada devuelto (`porQueNoSeCambiaLaForma`).
+ */
+export const cambiarLaFormaDePago = comando<EntradaCambiarLaFormaDePago, LaFormaCambiada>({
+  nombre: 'cambiar_la_forma_de_pago',
+  entrada: entradaCambiarLaFormaDePago,
+  exige: 'accion.tomar_nota',
+  enElTpv: 'solo',
+
+  async ejecutar(contexto, entrada) {
+    const localId = elLocalDelServicio(contexto);
+    const personaId = contexto.personaId;
+    if (personaId === null) throw new FalloDeAplicacion('sin_sesion');
+
+    // Repetir con el mismo toque no cambia dos veces.
+    const [hecho] = await contexto.sql<
+      { de_forma: FormaDePago; a_forma: FormaDePago; importe: number }[]
+    >`
+      select de_forma, a_forma, importe from estook.cambio_de_forma_de_pago
+       where id = ${entrada.cambio_id}::uuid
+    `;
+    if (hecho !== undefined) {
+      return {
+        cambioId: entrada.cambio_id,
+        de: hecho.de_forma,
+        a: hecho.a_forma,
+        importe: hecho.importe,
+      };
+    }
+
+    // El cobro del ticket (o del único ticket que canjeó esa factura).
+    const cobros = await contexto.sql<
+      {
+        id: string;
+        turno_id: string;
+        cerrada: boolean;
+        en_pie: boolean;
+        con_devolucion: boolean;
+      }[]
+    >`
+      select c.id::text as id, c.turno_id::text as turno_id, t.cerrada_en is not null as cerrada,
+             facturacion.sigue_en_pie(c.documento_id) as en_pie,
+             exists (
+               select 1 from facturacion.rectificacion r
+                where r.clase = 'devolucion'
+                  and facturacion.sigue_en_pie(r.rectificativa_id)
+                  and (r.documento_id = c.documento_id or r.documento_id = ${entrada.documento_id}::uuid)
+             ) as con_devolucion
+        from estook.cobro c
+        join estook.turno_de_caja t on t.id = c.turno_id
+       where c.local_id = ${localId}::uuid
+         and (c.documento_id = ${entrada.documento_id}::uuid
+              or c.documento_id in (select k.ticket_id from facturacion.canje k
+                                     where k.factura_id = ${entrada.documento_id}::uuid))
+    `;
+    const cobro = cobros[0];
+    if (cobro === undefined || cobros.length > 1) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque:
+          cobro === undefined
+            ? 'Este documento no se cobró en la caja de Estook TPV.'
+            : 'Esta factura junta varios tickets: cámbialo en cada ticket.',
+      });
+    }
+    const pagos = await contexto.sql<{ id: string; forma: FormaDePago; importe: number }[]>`
+      select id::text as id, forma, importe from estook.pago_vigente
+       where cobro_id = ${cobro.id}::uuid
+    `;
+    const porQue = porQueNoSeCambiaLaForma({
+      cajaCerrada: cobro.cerrada,
+      pagos: pagos.length,
+      conDevolucion: cobro.con_devolucion,
+      anulado: !cobro.en_pie,
+    });
+    if (porQue !== null) throw new FalloDeAplicacion('faltan_datos', { porque: porQue });
+    const pago = pagos[0];
+    if (pago === undefined) throw new FalloDeAplicacion('faltan_datos', { porque: 'Sin pago.' });
+
+    const encendidas = lasFormasDelLocal(await losAjustesDeLaCaja(contexto, localId));
+    if (!aQueSePuedeCambiar(encendidas, pago.forma).includes(entrada.a)) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque:
+          entrada.a === pago.forma
+            ? 'Ya está cobrado así.'
+            : 'Esa forma de pago no está encendida en Ajustes del TPV › La caja.',
+      });
+    }
+    const nota = (entrada.nota ?? '').trim();
+    if (entrada.motivo === 'otro' && nota.length < 2) {
+      throw new FalloDeAplicacion('faltan_datos', { porque: 'Escribe qué pasó.' });
+    }
+
+    const puede = await puedeLlevarLaCaja(contexto, localId);
+    const { aprobadoPor, aprobacionId } = await quienLoAprueba(contexto, puede, {
+      operacion: 'llevar_la_caja',
+      sobre: entrada.cambio_id,
+      motivo: 'Cambiar la forma de pago',
+      pin: entrada.pin_del_encargado,
+    });
+    await comoQuien(
+      contexto,
+      aprobadoPor !== null,
+      () =>
+        contexto.sql`
+        insert into estook.cambio_de_forma_de_pago
+          (id, pago_id, cobro_id, local_id, turno_id, de_forma, a_forma, importe, motivo, nota,
+           hecho_por, aprobado_por, hecho_desde, en)
+        values (${entrada.cambio_id}::uuid, ${pago.id}::uuid, ${cobro.id}::uuid, ${localId}::uuid,
+                ${cobro.turno_id}::uuid, ${pago.forma}, ${entrada.a}, ${pago.importe},
+                ${entrada.motivo}, ${nota === '' ? null : nota}, ${personaId}::uuid,
+                ${aprobadoPor}::uuid, ${contexto.sesion?.aparato?.terminalId ?? null}::uuid,
+                ${contexto.ahora.toISOString()}::timestamptz)
+      `,
+    );
+    if (aprobacionId !== null) await usarLaAprobacion(contexto, aprobacionId);
+    await apuntar(contexto, 'cambiar_la_forma_de_pago', 'turno_de_caja', cobro.turno_id, localId, {
+      documento_id: entrada.documento_id,
+      de: pago.forma,
+      a: entrada.a,
+      importe: pago.importe,
+      motivo: entrada.motivo,
+      ...(aprobadoPor === null ? {} : { aprobado_por: aprobadoPor }),
+    });
+    return { cambioId: entrada.cambio_id, de: pago.forma, a: entrada.a, importe: pago.importe };
   },
 });
 

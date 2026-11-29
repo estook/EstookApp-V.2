@@ -1,5 +1,6 @@
 import { aCentimos, costeDeLaReceta, porRacion, sinElIva } from '@estook/dominio';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
+import { enNombreDelSistema } from './pago.ts';
 import { elLibroDelLocal } from './escandallos.ts';
 
 /**
@@ -7,7 +8,10 @@ import { elLibroDelLocal } from './escandallos.ts';
  * 0142). Lo comparten Servicio › Jornadas › Información, Negocio › Informes y Servicio › Empleados.
  *
  * Se lee con las dos funciones de la 0112, que solo dan las mesas a quien ve las ventas de ese
- * local. **Hasta T7 es lo pedido** en las mesas que no se anularon; con el cobro, será lo cobrado.
+ * local. **Desde M20C · 1 (0156, migración 0144) es lo cobrado**: un plato cuenta si se cobró y su
+ * ticket sigue en pie; una mesa abierta no cuenta hasta que se cobra. Lo devuelto resta el día en que
+ * se devuelve (`loDevueltoEn`), como en la caja y en Tickets; los platos devueltos dejan de contar
+ * como platos (`cantidadVendida`).
  */
 
 export interface LineaVendida {
@@ -36,6 +40,10 @@ export interface LineaVendida {
   readonly hora: number;
   /** 1 es lunes y 7 domingo. */
   readonly diaDeSemana: number;
+  /** Se cobró, con su ticket en pie (0144). */
+  readonly cobrada: boolean;
+  /** Las raciones devueltas de este plato (0144); las de dentro de un menú, con su menú. */
+  readonly devueltas: number;
 }
 
 export interface MesaDelServicio {
@@ -47,6 +55,8 @@ export interface MesaDelServicio {
   readonly anuladaEn: string | null;
   readonly motivoDeAnular: string | null;
   readonly jornada: string;
+  /** Tiene algún cobro con su ticket en pie (0144). */
+  readonly cobrada: boolean;
 }
 
 const enTexto = (fecha: Date | string | null): string | null =>
@@ -86,11 +96,13 @@ export async function lasLineasVendidas(
         jornada: Date | string;
         hora: number;
         dia_de_semana: number;
+        cobrada: boolean | null;
+        devueltas: string | number | null;
       }[]
     >`
       select * from estook.las_lineas_vendidas(${localId}::uuid, ${desde}::date, ${hasta}::date)
     `;
-    return filas.map((f) => ({
+    const lineas = filas.map((f) => ({
       lineaId: f.linea_id,
       cuentaId: f.cuenta_id,
       platoId: f.plato_id,
@@ -115,7 +127,11 @@ export async function lasLineasVendidas(
       jornada: (enTexto(f.jornada) ?? '').slice(0, 10),
       hora: f.hora,
       diaDeSemana: f.dia_de_semana,
+      // La API de antes de la 0144 no las trae: sin ellas, como hasta ahora (lo pedido).
+      cobrada: f.cobrada ?? true,
+      devueltas: Number(f.devueltas ?? 0),
     }));
+    return conLoDeDentroDeLosMenus(lineas);
   } catch (fallo) {
     throw sinPermisoSiLoEs(fallo);
   }
@@ -139,6 +155,7 @@ export async function lasMesasDelServicio(
         anulada_en: Date | string | null;
         motivo_de_anular: string | null;
         jornada: Date | string;
+        cobrada: boolean | null;
       }[]
     >`
       select * from estook.las_mesas_del_servicio(${localId}::uuid, ${desde}::date, ${hasta}::date)
@@ -152,10 +169,105 @@ export async function lasMesasDelServicio(
       anuladaEn: enTexto(f.anulada_en),
       motivoDeAnular: f.motivo_de_anular,
       jornada: (enTexto(f.jornada) ?? '').slice(0, 10),
+      cobrada: f.cobrada ?? true,
     }));
   } catch (fallo) {
     throw sinPermisoSiLoEs(fallo);
   }
+}
+
+/**
+ * **Lo de dentro de un menú, devuelto con su menú** (0144): la base sabe lo devuelto de la línea que
+ * sale en el ticket; los platos de dentro de un menú no salen, y se devuelven en la misma proporción.
+ */
+function conLoDeDentroDeLosMenus(lineas: readonly LineaVendida[]): LineaVendida[] {
+  const porId = new Map(lineas.map((l) => [l.lineaId, l]));
+  return lineas.map((l) => {
+    if (l.parteDe === null || l.devueltas > 0) return l;
+    const menu = porId.get(l.parteDe);
+    if (menu === undefined || menu.devueltas <= 0 || menu.cantidad <= 0) return l;
+    return { ...l, devueltas: (menu.devueltas / menu.cantidad) * l.cantidad };
+  });
+}
+
+/** Una devolución, con su día, su hora, su importe con IVA y de quién era la mesa. */
+export interface UnaDevolucion {
+  readonly jornada: string;
+  readonly hora: number;
+  readonly diaDeSemana: number;
+  readonly importe: number;
+  readonly camareroId: string | null;
+  readonly cuentaId: string | null;
+}
+
+/**
+ * **Lo devuelto entre dos jornadas** (0156): cada devolución en pie, **el día en que se devolvió**,
+ * como en la caja y en Tickets (la Auditoría 3, 16.2: una sola cifra, lo cobrado menos lo devuelto).
+ * Con la mesa y el camarero del ticket que devuelve, para Empleados. Lo lee el sistema: quien ve las
+ * ventas ya ha pasado por `lasLineasVendidas`.
+ */
+export async function loDevueltoEn(
+  contexto: Contexto,
+  localId: string,
+  desde: string,
+  hasta: string,
+): Promise<readonly UnaDevolucion[]> {
+  // Lo lee el sistema, pero solo para quien ve las ventas de ese local, como las dos funciones.
+  const [permiso] = await contexto.sql<{ ve: boolean }[]>`
+    select estook.puede_ver('dato.ventas', ${localId}::uuid) as ve
+  `;
+  if (permiso?.ve !== true) throw new FalloDeAplicacion('sin_permiso');
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<
+      {
+        jornada: string;
+        hora: number;
+        dia_de_semana: number;
+        importe: number;
+        camarero_id: string | null;
+        cuenta_id: string | null;
+      }[]
+    >`
+      select to_char((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval,
+                     'YYYY-MM-DD') as jornada,
+             extract(hour from (dr.preparado_en at time zone l.zona_horaria))::integer as hora,
+             extract(isodow from (dr.preparado_en at time zone l.zona_horaria))::integer
+               as dia_de_semana,
+             (-dr.total)::integer as importe,
+             (select cu.camarero_id::text from estook.cobro co
+                join estook.cuenta cu on cu.id = co.cuenta_id
+               where co.documento_id = r.documento_id
+                  or co.documento_id in (select k.ticket_id from facturacion.canje k
+                                          where k.factura_id = r.documento_id)
+               order by co.cobrado_en limit 1) as camarero_id,
+             (select co.cuenta_id::text from estook.cobro co
+               where co.documento_id = r.documento_id
+                  or co.documento_id in (select k.ticket_id from facturacion.canje k
+                                          where k.factura_id = r.documento_id)
+               order by co.cobrado_en limit 1) as cuenta_id
+        from facturacion.rectificacion r
+        join facturacion.documento dr on dr.id = r.rectificativa_id
+        join estook.local l on l.id = dr.local_id
+       where dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
+         and facturacion.sigue_en_pie(dr.id)
+         and ((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
+               between ${desde}::date and ${hasta}::date
+    `,
+  );
+  return filas.map((f) => ({
+    jornada: f.jornada,
+    hora: f.hora,
+    diaDeSemana: f.dia_de_semana,
+    importe: f.importe,
+    camareroId: f.camarero_id,
+    cuentaId: f.cuenta_id,
+  }));
+}
+
+/** La suma de unas devoluciones, con IVA. */
+export function sumaDe(devoluciones: readonly UnaDevolucion[]): number {
+  return devoluciones.reduce((s, d) => s + d.importe, 0);
 }
 
 function sinPermisoSiLoEs(fallo: unknown): unknown {
@@ -164,9 +276,19 @@ function sinPermisoSiLoEs(fallo: unknown): unknown {
   return fallo;
 }
 
-/** Lo que cuenta como vendido: lo que no se quitó. */
+/** Lo que cuenta como vendido: **lo cobrado** (0156) que no se quitó. */
 export function seVendio(l: LineaVendida): boolean {
-  return l.quitadaEn === null;
+  return l.quitadaEn === null && l.cobrada;
+}
+
+/** Las raciones que cuentan de un plato vendido: las cobradas menos las devueltas. */
+export function cantidadVendida(l: LineaVendida): number {
+  return Math.max(0, l.cantidad - l.devueltas);
+}
+
+/** Una mesa cuenta (para el ticket medio, las personas) si se cobró y no se anuló. */
+export function seCobro(m: MesaDelServicio): boolean {
+  return m.anuladaEn === null && m.cobrada;
 }
 
 /** El importe de una línea, con IVA, en céntimos. */

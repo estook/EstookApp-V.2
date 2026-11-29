@@ -1,4 +1,13 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  fsyncSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import {
   BrowserWindow,
@@ -102,18 +111,47 @@ function elFicheroDelCentro(): string {
   return join(app.getPath('userData'), 'centro.dat');
 }
 
-function guardarElCentro(texto: string): void {
-  const cifrado = safeStorage.isEncryptionAvailable();
-  const datos = cifrado ? safeStorage.encryptString(texto) : Buffer.from(texto, 'utf8');
-  writeFileSync(elFicheroDelCentro(), Buffer.concat([Buffer.from(cifrado ? 'C' : 'T'), datos]));
+/**
+ * **Lo que espera a subir**, de la pantalla de esta caja (M20C · 2, 0157): lo cobrado sin internet no
+ * se queda en el almacén del navegador, que Windows puede vaciar, sino aquí, en el disco.
+ */
+function elFicheroDeLoPorSubir(): string {
+  return join(app.getPath('userData'), 'por-subir.dat');
 }
 
-function leerElCentro(): string | null {
-  const fichero = elFicheroDelCentro();
+/**
+ * **Escribir sin que un apagón lo deje a medias** (0157): a un fichero aparte, que se fuerza al disco
+ * (`fsync`) y luego ocupa el sitio del de antes de una vez. Si se va la luz, queda el de antes o el
+ * nuevo, nunca medio. Cifrado con la cuenta de Windows (DPAPI) cuando se puede.
+ */
+function escribirEnElDisco(fichero: string, texto: string): void {
+  const cifrado = safeStorage.isEncryptionAvailable();
+  const datos = cifrado ? safeStorage.encryptString(texto) : Buffer.from(texto, 'utf8');
+  const contenido = Buffer.concat([Buffer.from(cifrado ? 'C' : 'T'), datos]);
+  const aparte = `${fichero}.nuevo`;
+  const descriptor = openSync(aparte, 'w');
+  try {
+    writeSync(descriptor, contenido);
+    fsyncSync(descriptor);
+  } finally {
+    closeSync(descriptor);
+  }
+  renameSync(aparte, fichero);
+}
+
+function leerDelDisco(fichero: string): string | null {
   if (!existsSync(fichero)) return null;
   const leido = readFileSync(fichero);
   const datos = leido.subarray(1);
   return leido[0] === 'C'.charCodeAt(0) ? safeStorage.decryptString(datos) : datos.toString('utf8');
+}
+
+function guardarElCentro(texto: string): void {
+  escribirEnElDisco(elFicheroDelCentro(), texto);
+}
+
+function leerElCentro(): string | null {
+  return leerDelDisco(elFicheroDelCentro());
 }
 
 /** Solo la web de Estook TPV habla con el programa; un enlace que se abra no. */
@@ -289,6 +327,28 @@ if (!app.requestSingleInstanceLock()) {
         if (esDeEstook(evento)) {
           desconectar();
           centro?.olvidar();
+        }
+      });
+      // **Lo que espera a subir, en el disco** (0157): síncrono, para que al decir «cobrado» ya esté
+      // escrito. Vacío, se borra el fichero.
+      ipcMain.on('caja:leer-por-subir', (evento) => {
+        try {
+          evento.returnValue = esDeEstook(evento) ? leerDelDisco(elFicheroDeLoPorSubir()) : null;
+        } catch {
+          evento.returnValue = null;
+        }
+      });
+      ipcMain.on('caja:guardar-por-subir', (evento, texto: unknown) => {
+        if (!esDeEstook(evento) || (typeof texto !== 'string' && texto !== null)) {
+          evento.returnValue = false;
+          return;
+        }
+        try {
+          if (texto === null) rmSync(elFicheroDeLoPorSubir(), { force: true });
+          else escribirEnElDisco(elFicheroDeLoPorSubir(), texto);
+          evento.returnValue = true;
+        } catch {
+          evento.returnValue = false;
         }
       });
       ipcMain.handle('caja:el-centro', async (evento) =>

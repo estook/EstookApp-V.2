@@ -518,9 +518,9 @@ HECHO       L · La limpieza: fuera Cuaderno, Pulse, Costes, Tareas y las pesta�
               calendario y vacaciones (M14) y las reservas (M32)
             · AUDITORÍA 3, de todo Estook, y sus arreglos (0154, 0155; migraciones 0137 a 0143)
 AHORA       → lo que queda de T7 (M20C, maqueta aprobada el 29-nov): M20C · 1 · las ventas de
-              hoy y lo cobrado (0156, en su rama) → M20C · 2 · cobrar sin internet en la caja
-              para Windows. R3 · 2 · 2 · Los descuentos, aplazados (Richi, 27-nov: por ahora, el
-              descuento va en el precio)
+              hoy y lo cobrado (0156, en producción) → M20C · 2 · cobrar sin internet en la caja
+              para Windows (0157, migración 0145, caja 1.4.0, en su rama). R3 · 2 · 2 · Los
+              descuentos, aplazados (Richi, 27-nov: por ahora, el descuento va en el precio)
             → T6 · 3 · NO VERI*FACTU → T8 · Android (con el proveedor de cobro decidido)
             → AUDITORÍA 2 → M29 · Uber Eats (cuando den el acceso)
 PERSONAS    → (M13 y M14, en la Ampliación) → M15 · Fichajes → M16b · APPCC

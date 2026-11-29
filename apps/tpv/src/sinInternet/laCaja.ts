@@ -4,10 +4,14 @@ import {
   cerrarElSobre,
   elSistemaDe,
   esDireccionDelLocal,
+  esPapelCompuesto,
   type CaminoAlCentro,
   type EstadoDelFichajeEnLaCaja,
+  type LoCobradoSinInternet,
+  type LoDejadoSinInternet,
   type LoQueSePasaPorLaCaja,
   type LoQueTieneLaCaja,
+  type PapelCompuesto,
   type SistemaDelAparato,
 } from '@estook/dominio';
 import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
@@ -147,6 +151,113 @@ export async function loQueTieneLaCaja(): Promise<readonly LoQueTieneLaCaja[] | 
   const dice = await hablar({ que: 'la_cocina' });
   if (dice?.['ok'] !== true || !Array.isArray(dice['llegado'])) return null;
   return dice['llegado'] as LoQueTieneLaCaja[];
+}
+
+// ── Lo cobrado sin internet (M20C · 2, 0157) ─────────────────────────────────
+
+/**
+ * Lo que contesta la caja a un cobro sin internet:
+ *
+ *   · `ok`                 lo tiene en su disco; `impreso` si salió el justificante
+ *   · `no_llega`           no se llega a la caja: sin ella no se cobra sin internet
+ *   · `ya_cobrada`         esa mesa ya la cobró otro aparato sin internet
+ *   · `sin_facturacion`    la caja aún no sabe los datos del justificante (no ha tenido internet)
+ *   · `no_vale`            lo que llegó no tiene la forma de un cobro
+ */
+export type LoQueDiceAlCobrar =
+  | {
+      readonly ok: true;
+      readonly impreso: boolean;
+      readonly turnoId: string | null;
+      /** El justificante como salió (o saldría): la pantalla lo enseña si no se imprimió. */
+      readonly papel: PapelCompuesto | null;
+    }
+  | {
+      readonly ok: false;
+      readonly porque: 'no_llega' | 'ya_cobrada' | 'sin_facturacion' | 'no_vale';
+      /** Quién la cobró, si fue otro aparato: «Mikel», «Móvil de Mikel». */
+      readonly por?: string;
+      readonly en?: string;
+    };
+
+const POR_QUE_NO_COBRA = new Set(['ya_cobrada', 'sin_facturacion', 'no_vale']);
+
+/** **Cobrar sin internet**: la caja lo guarda en su disco e imprime el justificante. */
+export async function cobrarPorLaCaja(lo: LoCobradoSinInternet): Promise<LoQueDiceAlCobrar> {
+  const dice = await hablar({ que: 'cobrar', lo });
+  if (dice === null) return { ok: false, porque: 'no_llega' };
+  if (dice['ok'] === true) {
+    return {
+      ok: true,
+      impreso: dice['impreso'] === true,
+      turnoId: typeof dice['turnoId'] === 'string' ? dice['turnoId'] : null,
+      papel: esPapelCompuesto(dice['papel']) ? dice['papel'] : null,
+    };
+  }
+  const porque = typeof dice['porque'] === 'string' ? dice['porque'] : 'no_vale';
+  return {
+    ok: false,
+    porque: POR_QUE_NO_COBRA.has(porque)
+      ? (porque as 'ya_cobrada' | 'sin_facturacion' | 'no_vale')
+      : 'no_vale',
+    ...(typeof dice['por'] === 'string' ? { por: dice['por'] } : {}),
+    ...(typeof dice['en'] === 'string' ? { en: dice['en'] } : {}),
+  };
+}
+
+/** **El efectivo que deja el comandero sin internet**, para cobrarlo en la caja. */
+export async function dejarPorLaCaja(
+  lo: LoDejadoSinInternet,
+): Promise<{ readonly ok: true } | { readonly ok: false; readonly porque: string }> {
+  const dice = await hablar({ que: 'dejar', lo });
+  if (dice === null) return { ok: false, porque: 'no_llega' };
+  if (dice['ok'] === true) return { ok: true };
+  return { ok: false, porque: typeof dice['porque'] === 'string' ? dice['porque'] : 'no_vale' };
+}
+
+/** Un cobro sin internet como lo tiene la caja, con el aparato que lo cobró. */
+export interface CobroEnLaCaja {
+  readonly lo: LoCobradoSinInternet;
+  readonly terminalId: string;
+  readonly impreso: boolean;
+}
+
+export interface DejadoEnLaCaja {
+  readonly lo: LoDejadoSinInternet;
+  readonly terminalId: string;
+  readonly cobradoCon: string | null;
+}
+
+/** **Lo cobrado sin internet en el local**, de todos los aparatos: para «Cómo va» y el cierre. */
+export async function loCobradoEnLaCaja(): Promise<{
+  readonly cobros: readonly CobroEnLaCaja[];
+  readonly dejados: readonly DejadoEnLaCaja[];
+} | null> {
+  const dice = await hablar({ que: 'lo_cobrado' });
+  if (dice?.['ok'] !== true || !Array.isArray(dice['cobros']) || !Array.isArray(dice['dejados'])) {
+    return null;
+  }
+  return {
+    cobros: dice['cobros'] as CobroEnLaCaja[],
+    dejados: dice['dejados'] as DejadoEnLaCaja[],
+  };
+}
+
+/** La caja abierta en esta caja: en ella van los cobros de los comanderos. Solo desde la caja. */
+export async function decirLaCajaAbierta(turnoId: string | null): Promise<void> {
+  await hablar({ que: 'mi_caja', turno: turnoId });
+}
+
+/** Abrir el cajón sin internet: la caja manda la orden a su impresora. Solo desde la caja. */
+export async function abrirElCajonPorLaCaja(): Promise<boolean> {
+  const dice = await hablar({ que: 'abrir_cajon' });
+  return dice?.['ok'] === true && dice['abierto'] === true;
+}
+
+/** Otra vez el justificante, con «COPIA». Solo desde la caja. */
+export async function reimprimirPorLaCaja(cobroId: string): Promise<boolean> {
+  const dice = await hablar({ que: 'reimprimir', id: cobroId });
+  return dice?.['ok'] === true && dice['impreso'] === true;
 }
 
 // ── El PIN de cualquiera, y fichar (T5 · 2 · 2 · 2, 0124) ────────────────────

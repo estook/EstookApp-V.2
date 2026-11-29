@@ -593,6 +593,16 @@ export const ERRORES = {
     404,
   ),
 
+  // ── M20C · 2 · Cobrar sin internet (0157) ──────────────────────────────────
+  // Lo hecho sin internet en un aparato que necesita lo de otro (el efectivo que dejó un comandero, o
+  // sus cobros antes del cierre): no es un fallo, se vuelve a intentar solo, en su orden.
+  todavia_no: error(
+    'todavia_no',
+    'Esto espera a que suba lo de otro aparato.',
+    'No hay que hacer nada: se sube solo en cuanto llegue lo del otro aparato.',
+    409,
+  ),
+
   // ── El almacén (3-oct) ─────────────────────────────────────────────────────
   // Santi sacó 2.000 kg de atún donde había 6,6 y nada le preguntó: el stock en
   // negativo se permite (Manifiesto 28), pero no sin que alguien lo confirme.

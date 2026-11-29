@@ -1,6 +1,6 @@
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import type { DentroDelTpv } from '../datos/tipos.ts';
-import { loQueEspera, type CosaPorSubir } from './laCola.ts';
+import { LO_DE_LA_CAJA, loQueEspera, type CosaPorSubir } from './laCola.ts';
 
 /**
  * **Subir lo guardado al volver internet** (T5 · 2 · 1): en orden, una cosa detrás de otra,
@@ -12,6 +12,11 @@ import { loQueEspera, type CosaPorSubir } from './laCola.ts';
  *   · **Sin red otra vez**, se para: lo que queda sigue en la cola, en su orden.
  *   · **Lo que Estook no acepta** se queda apuntado con el porqué, para que alguien lo mire,
  *     y se sigue con lo demás: una cosa rara no deja lo de los otros sin subir.
+ *   · **Lo de la caja nunca se queda sin subir** (M20C · 2, 0157): si el turno de quien cobró ya no
+ *     vale (internet volvió al día siguiente), lo sube quien esté dentro, diciendo quién lo hizo. Si
+ *     no hay nadie dentro, espera.
+ *   · **Lo que espera a otro aparato** (el efectivo que dejó un comandero, sus cobros antes del
+ *     cierre) se queda en su sitio y se para ahí: lo de después no se adelanta. Se vuelve a intentar.
  */
 
 export type Respuesta =
@@ -31,6 +36,8 @@ export type Mandar = (
 export interface AlSubir {
   readonly subida: (id: string) => void;
   readonly fallo: (id: string, porque: string) => void;
+  /** Espera a otro aparato, o a que entre alguien: no es un fallo, se vuelve a intentar (0157). */
+  readonly espera?: (id: string, porque: string) => void;
   /** La entrada de quien entró sin internet ya subió: este es su turno de verdad. */
   readonly entro: (entradaId: string, dentro: DentroDelTpv) => void;
 }
@@ -40,16 +47,23 @@ export interface LoSubido {
   readonly fallidas: number;
   /** Se cortó otra vez: lo que queda espera a la próxima. */
   readonly sinRed: boolean;
+  /** Algo espera a otro aparato o a que entre alguien: lo de después, también (0157). */
+  readonly espera?: boolean;
 }
 
 const SIN_SU_ENTRADA =
   'No se pudo comprobar el PIN de quien lo hizo. Si hace falta, hazlo otra vez desde la mesa.';
+
+const QUE_ENTRE_ALGUIEN =
+  'Espera a que alguien entre en este aparato con su PIN: lo sube a nombre de quien lo hizo.';
 
 export async function subirLaCola(
   cola: readonly CosaPorSubir[],
   mandar: Mandar,
   ahora: () => number,
   al: AlSubir,
+  /** **Quien está dentro ahora** (0157): sube lo de la caja si el turno de quien lo hizo ya no vale. */
+  turnoDeAhora: () => string | null = () => null,
 ): Promise<LoSubido> {
   const turnos = new Map<string, string>();
   let subidas = 0;
@@ -58,26 +72,58 @@ export async function subirLaCola(
   for (const cosa of loQueEspera(cola)) {
     // Lo fichado en la caja sin internet lleva su PIN cifrado: no sube con el turno de nadie.
     const sinTurno = cosa.nombre === 'entrar_con_pin' || 'sinTurno' in cosa.con;
+    const deLaCaja = LO_DE_LA_CAJA.has(cosa.nombre);
     const turno =
       'turno' in cosa.con
         ? cosa.con.turno
         : 'entrada' in cosa.con
           ? turnos.get(cosa.con.entrada)
           : undefined;
+    const haceMs = Math.max(0, ahora() - cosa.hechoEn);
+    /** Lo de la caja, con el turno de quien esté dentro y a nombre de quien lo hizo. */
+    const conQuienEste = async (): Promise<Respuesta | 'nadie'> => {
+      const elDeAhora = turnoDeAhora();
+      if (elDeAhora === null || elDeAhora === turno) return 'nadie';
+      return mandar(
+        elDeAhora,
+        cosa.nombre,
+        { ...(cosa.entrada as Record<string, unknown>), hecho_por: cosa.quien.id },
+        cosa.id,
+        haceMs,
+        cosa.enLaCaja === true,
+      );
+    };
+    let respuesta: Respuesta | 'nadie';
     if (!sinTurno && turno === undefined) {
-      // Su entrada no subió: sin ella no se sabe quién lo hizo, y nadie lo firma por otro.
-      al.fallo(cosa.id, SIN_SU_ENTRADA);
-      fallidas += 1;
-      continue;
+      if (!deLaCaja) {
+        // Su entrada no subió: sin ella no se sabe quién lo hizo, y nadie lo firma por otro.
+        al.fallo(cosa.id, SIN_SU_ENTRADA);
+        fallidas += 1;
+        continue;
+      }
+      respuesta = await conQuienEste();
+    } else {
+      respuesta = await mandar(
+        sinTurno ? null : (turno ?? null),
+        cosa.nombre,
+        cosa.entrada,
+        cosa.id,
+        haceMs,
+        cosa.enLaCaja === true,
+      );
+      if (!respuesta.ok && respuesta.error.codigo === 'sin_sesion' && deLaCaja) {
+        respuesta = await conQuienEste();
+      }
     }
-    const respuesta = await mandar(
-      sinTurno ? null : (turno ?? null),
-      cosa.nombre,
-      cosa.entrada,
-      cosa.id,
-      Math.max(0, ahora() - cosa.hechoEn),
-      cosa.enLaCaja === true,
-    );
+    if (respuesta === 'nadie') {
+      al.espera?.(cosa.id, QUE_ENTRE_ALGUIEN);
+      return { subidas, fallidas, sinRed: false, espera: true };
+    }
+    if (!respuesta.ok && respuesta.error.codigo === 'todavia_no') {
+      const porque = respuesta.error.detalle?.['porque'];
+      al.espera?.(cosa.id, typeof porque === 'string' ? porque : respuesta.error.quePasa);
+      return { subidas, fallidas, sinRed: false, espera: true };
+    }
     if (respuesta.ok) {
       if (cosa.nombre === 'entrar_con_pin') {
         const dentro = respuesta.datos as DentroDelTpv;

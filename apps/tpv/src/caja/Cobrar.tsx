@@ -2,13 +2,38 @@ import { useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
   NOMBRE_DE_LA_FORMA_DE_PAGO,
+  elCambio,
   laParte,
   lasPartesIguales,
+  unJustificanteNuevo,
   type FormaDePago,
+  type LoDejadoSinInternet,
+  type PapelCompuesto,
   type UnPago,
 } from '@estook/dominio';
-import { Cargando, ErrorEnCristiano } from '@estook/ui';
+import { Cargando, ErrorEnCristiano, PapelEnPantalla } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
+import { usarLaCola } from '../ganchos/usarLaSala.ts';
+import { DONDE_SE_DESCARGA, laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
+import { anadirALaCola, ponerElTurno, quitarDeLaCola } from '../sinInternet/laCola.ts';
+import { dichoSinInternet, estamosSinInternet } from '../sinInternet/laConexion.ts';
+import {
+  cobrarPorLaCaja,
+  dejarPorLaCaja,
+  hayCaja,
+  llegamosALaCaja,
+  reimprimirPorLaCaja,
+  vaConDatos,
+  type LoQueDiceAlCobrar,
+} from '../sinInternet/laCaja.ts';
+import {
+  armarElCobro,
+  cuandoEnElPapel,
+  dondeSeCobraSinInternet,
+  laMesaConLoGuardado,
+  lasLineasDelCobro,
+  type DondeSeCobraSinInternet,
+} from '../sinInternet/cobrarSinInternet.ts';
 import { euros, eurosConSimbolo } from '../logica/texto.ts';
 import { irA } from '../navegar.ts';
 import type { CobroPendienteEnLaMesa, LaMesa, PlatoDeLaCuenta } from '../datos/tipos.ts';
@@ -25,6 +50,50 @@ interface UnaCajaAbierta {
 
 type Forma = FormaDePago | 'dividir';
 type ComoSeDivide = 'iguales' | 'platos' | 'mixto';
+
+/** **Cobrado sin internet** (0157): lo que se enseña al acabar. */
+interface CobradoSinInternet {
+  readonly cobroId: string;
+  readonly justificante: string;
+  readonly importe: number;
+  readonly cambio: number;
+  readonly propina: number;
+  readonly liberada: boolean;
+  readonly queda: number;
+  readonly impreso: boolean;
+  readonly papel: PapelCompuesto | null;
+}
+
+/** Por qué la caja no apunta un cobro sin internet, dicho para quien cobra. */
+function porQueNoSeCobroSinInternet(
+  dice: Exclude<LoQueDiceAlCobrar, { ok: true }>,
+  enLaCaja: boolean,
+) {
+  switch (dice.porque) {
+    case 'ya_cobrada':
+      return dichoSinInternet(
+        `Esta cuenta ya la cobró${dice.por === undefined ? ' otro aparato' : ` ${dice.por}`} sin internet${dice.en === undefined ? '' : `, en ${dice.en}`}.`,
+        'No la cobres otra vez: mírala en la caja.',
+      );
+    case 'sin_facturacion':
+      return dichoSinInternet(
+        'La caja aún no tiene los datos del justificante.',
+        'Los aprende en cuanto tiene internet una vez con esta versión: hasta entonces, cobra con internet.',
+      );
+    case 'no_llega':
+      return enLaCaja
+        ? dichoSinInternet(
+            'La caja no contesta por dentro.',
+            'Cierra la caja para Windows y ábrela otra vez: lo cobrado no se pierde.',
+          )
+        : dichoSinInternet(
+            'Este móvil no llega a la caja ahora.',
+            'Acércate al wifi del local y vuelve a darle, o cóbralo en la caja.',
+          );
+    default:
+      return dichoSinInternet('La caja no ha podido apuntar el cobro.', 'Vuelve a darle.');
+  }
+}
 
 /** Lo que cubre un cobro: lo que queda, una parte igual o unos platos. */
 type LoQueSeCobra =
@@ -60,7 +129,7 @@ export function losBilletesQueLoCubren(importe: number): number[] {
  * lo que es de tarjeta se cobra ya, y el efectivo va a la caja en el mismo ticket.
  */
 export function Cobrar({
-  mesa,
+  mesa: laMesaLeida,
   sinMandarAqui,
   pendientes = [],
   alCobrarElPendiente,
@@ -90,9 +159,15 @@ export function Cobrar({
    */
   readonly alDejarloEnLaCaja?: () => void;
 }) {
-  const { cliente } = usarSesion();
+  const { cliente, yo, aparato, seSubeCon } = usarSesion();
   const caja = usarLaCaja();
   const recargar = usarRecargarLaCaja();
+  // **La mesa con lo pedido y lo cobrado sin internet** (0157): se cobra lo que queda de verdad.
+  const cola = usarLaCola();
+  const mesa = laMesaLeida === undefined ? undefined : laMesaConLoGuardado(laMesaLeida, cola);
+  const [hechoSinInternet, setHechoSinInternet] = useState<CobradoSinInternet | null>(null);
+  const [noSeCobra, setNoSeCobra] = useState<DondeSeCobraSinInternet | null>(null);
+  const [reimpreso, setReimpreso] = useState<string | null>(null);
   const [forma, setForma] = useState<Forma>(formaDeEntrada);
   const [divide, setDivide] = useState<ComoSeDivide>('iguales');
   const [partes, setPartes] = useState(2);
@@ -189,6 +264,174 @@ export function Cobrar({
 
   const marcado = deArriba.filter((p) => marcadas.has(p.id)).reduce((s, p) => s + importeDe(p), 0);
 
+  /** Dónde se cobra sin internet, con lo que sabe este aparato ahora. */
+  function dondeSinInternet(): DondeSeCobraSinInternet {
+    return dondeSeCobraSinInternet({
+      enElPrograma: laCajaParaWindows() !== null,
+      conCajon: !enLaMesa,
+      hayCaja: hayCaja(),
+      llega: llegamosALaCaja(),
+    });
+  }
+
+  /**
+   * **Cobrar sin internet** (M20C · 2, 0157): la caja lo guarda en su disco y sale el justificante,
+   * con su código y su QR. El cobro se guarda antes en este aparato: si la caja no lo apunta, se
+   * quita, y si se cae entre medias, sube igual al volver (Hacienda lo tiene; no se pierde la venta).
+   */
+  async function cobrarSinInternet(
+    lo: LoQueSeCobra,
+    importe: number,
+    pagos: readonly UnPago[],
+    turnoId: string | undefined,
+    dePropina: number,
+  ) {
+    if (mesa === undefined) return;
+    const donde = dondeSinInternet();
+    if (donde !== 'en_la_caja' && donde !== 'por_la_caja') {
+      setNoSeCobra(donde);
+      return;
+    }
+    setOcupado(true);
+    setFallo(null);
+    const justificante = unJustificanteNuevo();
+    const armado = armarElCobro({
+      cobroId,
+      justificante,
+      mesa,
+      lo,
+      importe,
+      pagos,
+      propina: dePropina,
+      propinaAlBote: c.ajustes.propinasEnElCajon !== true,
+      turnoId: turnoId ?? null,
+      pendienteId: null,
+      entregado: null,
+      ahora: new Date(Date.now()),
+      aparato: aparato.nombre,
+      quien: { id: yo.personaId, nombre: yo.nombre },
+      enEuros: eurosConSimbolo,
+    });
+    anadirALaCola({
+      id: cobroId,
+      nombre: 'cobrar',
+      entrada: armado.entrada,
+      hechoEn: Date.now(),
+      quien: { id: yo.personaId, nombre: yo.nombre },
+      con: seSubeCon,
+      que: armado.que,
+      cuentaId: mesa.cuentaId,
+      cobro: armado.cobro,
+    });
+    const dice = await cobrarPorLaCaja(armado.lo);
+    setOcupado(false);
+    if (!dice.ok) {
+      quitarDeLaCola(cobroId);
+      setFallo(porQueNoSeCobroSinInternet(dice, donde === 'en_la_caja'));
+      if (dice.porque !== 'no_llega') setCobroId(idNuevo());
+      return;
+    }
+    // En la mesa, la caja dice en qué caja va: la que tiene abierta.
+    if (enLaMesa && turnoId === undefined && dice.turnoId !== null) {
+      ponerElTurno(cobroId, dice.turnoId);
+    }
+    setHechoSinInternet({
+      cobroId,
+      justificante,
+      importe,
+      cambio: elCambio(pagos) - dePropina,
+      propina: dePropina,
+      liberada: armado.cobro.liberada,
+      queda: queda - importe,
+      impreso: dice.impreso,
+      papel: dice.papel,
+    });
+    setPropina(0);
+    setCobroId(idNuevo());
+    setMarcadas(new Set());
+  }
+
+  /**
+   * **El efectivo, para la caja, sin internet** (0157): el comandero lo deja a través de la caja de
+   * centro, y en la caja sale para cobrarlo, también sin internet.
+   */
+  async function dejarSinInternet(
+    lo: LoQueSeCobra,
+    importe: number,
+    yaPagado: readonly {
+      readonly forma: 'tarjeta' | 'bizum' | 'cheque';
+      readonly importe: number;
+    }[],
+  ) {
+    if (mesa === undefined) return;
+    const donde = dondeSinInternet();
+    if (donde !== 'por_la_caja') {
+      setNoSeCobra(donde);
+      return;
+    }
+    setOcupado(true);
+    setFallo(null);
+    const ahora = new Date(Date.now());
+    const enEfectivo = importe - yaPagado.reduce((s, p) => s + p.importe, 0);
+    const dejado: LoDejadoSinInternet = {
+      id: cobroId,
+      cuentaId: mesa.cuentaId,
+      titulo: mesa.titulo,
+      camarero: mesa.camarero,
+      lineas: lasLineasDelCobro(mesa, lo, importe),
+      totalCentimos: importe,
+      enEfectivo,
+      yaPagado,
+      que: lo.que,
+      lineasIds: lo.que === 'platos' ? lo.lineas : [],
+      parte: lo.que === 'parte' ? lo.parte : null,
+      de: lo.que === 'parte' ? lo.de : null,
+      liberada: queda - importe <= 0,
+      cuando: cuandoEnElPapel(ahora),
+      dejadoEn: ahora.toISOString(),
+      aparato: aparato.nombre,
+      quien: { id: yo.personaId, nombre: yo.nombre },
+    };
+    anadirALaCola({
+      id: cobroId,
+      nombre: 'dejar_el_cobro_en_la_caja',
+      entrada: {
+        pendiente_id: cobroId,
+        cuenta_id: mesa.cuentaId,
+        que: lo.que,
+        ...(lo.que === 'parte' ? { parte: lo.parte, de: lo.de } : {}),
+        ...(lo.que === 'platos' ? { lineas: lo.lineas } : {}),
+        importe,
+        ...(yaPagado.length > 0 ? { ya_pagado: yaPagado } : {}),
+      },
+      hechoEn: Date.now(),
+      quien: { id: yo.personaId, nombre: yo.nombre },
+      con: seSubeCon,
+      que: `${mesa.titulo} · ${eurosConSimbolo(enEfectivo)} en efectivo, para la caja`,
+      cuentaId: mesa.cuentaId,
+    });
+    const dice = await dejarPorLaCaja(dejado);
+    setOcupado(false);
+    if (!dice.ok) {
+      quitarDeLaCola(cobroId);
+      setFallo(
+        porQueNoSeCobroSinInternet(
+          {
+            ok: false,
+            porque:
+              dice.porque === 'ya_cobrada' || dice.porque === 'no_llega' ? dice.porque : 'no_vale',
+          },
+          false,
+        ),
+      );
+      if (dice.porque !== 'no_llega') setCobroId(idNuevo());
+      return;
+    }
+    setDejado({ pendienteId: cobroId, enEfectivo, yaEstaba: false });
+    setCobroId(idNuevo());
+    setMarcadas(new Set());
+  }
+
   async function cobrar(
     lo: LoQueSeCobra,
     importe: number,
@@ -196,6 +439,16 @@ export function Cobrar({
     turnoId: string | undefined = turnoElegido,
     dePropina = 0,
   ) {
+    const elEfectivoALaCaja = enLaMesa && pagos.some((p) => p.forma === 'efectivo');
+    const loDeLaMesa = pagos
+      .filter((p) => p.forma !== 'efectivo')
+      .map((p) => ({ forma: p.forma as 'tarjeta' | 'bizum' | 'cheque', importe: p.importe }));
+    // **Sin internet** (0157): con justificante, a través de la caja.
+    if (estamosSinInternet()) {
+      if (elEfectivoALaCaja) await dejarSinInternet(lo, importe, loDeLaMesa);
+      else await cobrarSinInternet(lo, importe, pagos, turnoId, dePropina);
+      return;
+    }
     setOcupado(true);
     setFallo(null);
     const queCubre = {
@@ -221,8 +474,11 @@ export function Cobrar({
         setCobroId(idNuevo());
         setMarcadas(new Set());
         await recargar();
+      } else if (dejar.error.codigo === 'sin_conexion') {
+        // Se cortó justo ahora: el mismo, sin internet, con la misma clave.
+        await dejarSinInternet(lo, importe, loDeLaMesa);
       } else {
-        if (dejar.error.codigo !== 'sin_conexion') setCobroId(idNuevo());
+        setCobroId(idNuevo());
         setFallo(dejar.error);
       }
       return;
@@ -256,8 +512,13 @@ export function Cobrar({
       });
       return;
     }
-    // Sin conexión, el mismo cobro se repite con el mismo id: no cobra dos veces. Lo demás, otro.
-    if (respuesta.error.codigo !== 'sin_conexion') setCobroId(idNuevo());
+    // **Se cortó justo ahora** (0157): el mismo cobro, sin internet y con la misma clave. Si llegó a
+    // Estook, al subir no cobra dos veces y el código del justificante se une a su ticket.
+    if (respuesta.error.codigo === 'sin_conexion') {
+      await cobrarSinInternet(lo, importe, pagos, turnoId, dePropina);
+      return;
+    }
+    setCobroId(idNuevo());
     setFallo(respuesta.error);
   }
 
@@ -266,6 +527,108 @@ export function Cobrar({
     const r = await cliente.ejecutar('quitar_el_cobro_pendiente', { pendiente_id: pendiente.id });
     if (r.ok) await recargar();
     else setFallo(r.error);
+  }
+
+  // ── Sin internet, aquí no se cobra (0157): se dice dónde ─────────────────────────
+  if (noSeCobra !== null) {
+    return (
+      <Marco
+        titulo={mesa.titulo}
+        alVolver={() => {
+          setNoSeCobra(null);
+        }}
+      >
+        <SinInternetNoSeCobra donde={noSeCobra} />
+      </Marco>
+    );
+  }
+
+  // ── Cobrado sin internet (0157) ──────────────────────────────────────────────────
+  if (hechoSinInternet !== null) {
+    const h = hechoSinInternet;
+    return (
+      <Marco titulo={mesa.titulo} alVolver={h.liberada ? alAcabar : alVolver}>
+        <div className="flex max-w-[40rem] flex-col items-start gap-e4">
+          <span
+            aria-hidden
+            className="flex size-14 items-center justify-center rounded-redondo bg-bien text-cifra-media text-fondo"
+          >
+            ✓
+          </span>
+          <h2 className="text-pantalla font-bold">
+            Cobrado {eurosConSimbolo(h.importe)} sin internet
+          </h2>
+          {h.cambio > 0 && (
+            <div className="flex w-full items-center justify-between rounded-grande bg-bien-suave p-e4 text-bien">
+              <span className="text-seccion font-bold">Cambio</span>
+              <span className="text-cifra font-bold tabular-nums">{eurosConSimbolo(h.cambio)}</span>
+            </div>
+          )}
+          {h.propina > 0 && (
+            <p className="rounded-grande bg-atencion-suave p-e3 font-bold text-atencion">
+              {eurosConSimbolo(h.propina)} de propina,{' '}
+              {c.ajustes.propinasEnElCajon === true ? 'en el cajón' : 'al bote'}.
+            </p>
+          )}
+          {h.impreso ? (
+            <p className="text-texto-suave">
+              El justificante <b className="tabular-nums text-texto">{h.justificante}</b> sale por
+              la impresora de la caja. El ticket se emite solo cuando vuelva internet.
+            </p>
+          ) : (
+            <div className="flex w-full flex-col gap-e3 rounded-grande border-2 border-atencion bg-atencion-suave p-e4">
+              <p className="font-bold text-atencion">
+                La impresora de la caja no ha respondido. Enséñale el justificante al cliente: con
+                su QR recoge el ticket en el móvil cuando vuelva internet.
+              </p>
+              {h.papel !== null ? (
+                <PapelEnPantalla papel={h.papel} />
+              ) : (
+                <p className="text-cifra font-bold tabular-nums">{h.justificante}</p>
+              )}
+              {!enLaMesa && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReimpreso(null);
+                    void reimprimirPorLaCaja(h.cobroId).then((salio) => {
+                      setReimpreso(
+                        salio ? 'Ha salido, marcado COPIA.' : 'Sigue sin responder la impresora.',
+                      );
+                    });
+                  }}
+                  className="min-h-toque self-start rounded-redondo border-2 border-borde px-e4 font-bold"
+                >
+                  Imprimirlo otra vez
+                </button>
+              )}
+              {reimpreso !== null && <p className="font-bold">{reimpreso}</p>}
+            </div>
+          )}
+          {!h.liberada && (
+            <p className="rounded-grande bg-info-suave p-e3 font-bold text-info">
+              Queda por cobrar {eurosConSimbolo(h.queda)}.
+            </p>
+          )}
+          <p className="text-secundario text-texto-tenue">
+            Hacer una factura, devolver o cambiar la forma de pago, cuando vuelva internet: van a
+            Hacienda y a Estook.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setHechoSinInternet(null);
+              setReimpreso(null);
+              setEntregado('justo');
+              if (h.liberada) alAcabar();
+            }}
+            className="min-h-toque-cocina w-full rounded-grande bg-naranja text-seccion font-bold text-sobre-naranja"
+          >
+            {h.liberada ? textoDeAcabar : 'Seguir cobrando'}
+          </button>
+        </div>
+      </Marco>
+    );
   }
 
   // ── Dejado para la caja ──────────────────────────────────────────────────────────
@@ -942,6 +1305,52 @@ export function Cobrar({
         </section>
       </div>
     </Marco>
+  );
+}
+
+/**
+ * **Sin internet, aquí no se cobra** (maqueta del 29-nov, pestaña 5): el comandero que no llega a la
+ * caja dice dónde cobrar; la web lo dice y ofrece la caja para Windows. Lo pedido no se pierde.
+ */
+function SinInternetNoSeCobra({ donde }: { readonly donde: DondeSeCobraSinInternet }) {
+  if (donde === 'web') {
+    return (
+      <div className="flex max-w-[34rem] flex-col items-start gap-e4">
+        <h2 className="text-pantalla font-bold">En la web, sin internet no se cobra</h2>
+        <p className="text-texto-suave">
+          Con la caja para Windows, sí: guarda lo cobrado en el ordenador y lo sube cuando vuelve.
+          Un navegador puede borrar lo que guarda, y lo cobrado no se puede perder.
+        </p>
+        <a
+          href={DONDE_SE_DESCARGA}
+          className="min-h-toque-cocina rounded-grande bg-naranja px-e6 py-e3 text-seccion font-bold text-sobre-naranja"
+        >
+          Descargar la caja para Windows
+        </a>
+      </div>
+    );
+  }
+  if (donde === 'no_llega') {
+    return (
+      <div className="flex max-w-[34rem] flex-col items-start gap-e4">
+        <h2 className="text-pantalla font-bold">Para cobrar, en la caja</h2>
+        <p className="text-texto-suave">
+          {vaConDatos()
+            ? 'Este móvil no llega a ella: va con datos móviles, no con el wifi del local.'
+            : 'Este móvil no llega a ella ahora. Conéctalo al wifi del local o cóbralo en la caja.'}{' '}
+          Lo apuntado sigue guardado aquí.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="flex max-w-[34rem] flex-col items-start gap-e4">
+      <h2 className="text-pantalla font-bold">Sin internet no se puede cobrar aquí</h2>
+      <p className="text-texto-suave">
+        Para cobrar sin internet, el local necesita la caja para Windows encendida: guarda lo
+        cobrado y lo sube al volver. Lo apuntado sigue guardado en este aparato.
+      </p>
+    </div>
   );
 }
 

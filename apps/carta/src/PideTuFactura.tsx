@@ -37,6 +37,12 @@ const API = (import.meta.env['VITE_API_URL'] as string | undefined) ?? '';
 
 /** Mientras el ticket se registra, se vuelve a mirar: «la página se pone al día sola». */
 const CADA_CUANTO_SE_MIRA_MS = 30_000;
+/**
+ * **Un justificante cuyo ticket aún no ha llegado** (0157): el local cobró sin internet. Se vuelve a
+ * mirar cada cinco minutos, no cada medio: un código que no es de nadie gasta intentos (0141), y así
+ * nadie se queda fuera por esperar con la página abierta.
+ */
+const CADA_CUANTO_SE_MIRA_EL_JUSTIFICANTE_MS = 5 * 60_000;
 
 interface LoQueEnsena {
   readonly dice: LoQueDiceLaPagina;
@@ -60,6 +66,7 @@ type ComoVa =
   | { readonly que: 'cargando' }
   | { readonly que: 'sin_codigo' }
   | { readonly que: 'no_existe' }
+  | { readonly que: 'aun_no' }
   | { readonly que: 'demasiados' }
   | { readonly que: 'sin_red' }
   | { readonly que: 'lista'; readonly ticket: LoQueEnsena }
@@ -73,6 +80,9 @@ const LAS_CLASES: readonly { readonly valor: ClaseDeCliente; readonly texto: str
 
 /** Con su propio texto: el del catálogo habla de entrar a la app. */
 const sonDemasiados = (error: ErrorDeLaApi) => error.codigo === 'demasiados_intentos';
+
+/** El código de un justificante («J-…»): el de un ticket que se emite después. */
+const esDeUnJustificante = (escrito: string) => elCodigoEscrito(escrito)?.startsWith('J-') === true;
 
 export function PideTuFactura({ codigoInicial }: { readonly codigoInicial: string | null }) {
   const [codigo, setCodigo] = useState(codigoInicial);
@@ -98,6 +108,10 @@ export function PideTuFactura({ codigoInicial }: { readonly codigoInicial: strin
         if (r.datos.dice === 'todavia') {
           reloj = setTimeout(() => void mirar(), CADA_CUANTO_SE_MIRA_MS);
         }
+      } else if (r.error.codigo === 'no_existe' && esDeUnJustificante(codigo)) {
+        // Cobrado sin internet: el ticket llega cuando el local vuelva a tener conexión (0157).
+        setComo({ que: 'aun_no' });
+        reloj = setTimeout(() => void mirar(), CADA_CUANTO_SE_MIRA_EL_JUSTIFICANTE_MS);
       } else if (r.error.codigo === 'no_existe') {
         setComo({ que: 'no_existe' });
       } else if (sonDemasiados(r.error)) {
@@ -139,6 +153,13 @@ export function PideTuFactura({ codigoInicial }: { readonly codigoInicial: strin
           />
           <EscribirElCodigo sinTitulo alEscribir={irAlCodigo} />
         </>
+      )}
+      {como.que === 'aun_no' && (
+        <UnEstado
+          dibujo="espera"
+          titulo="Tu ticket aún no ha llegado"
+          frase="Cuando te cobraron, el local no tenía internet. En cuanto vuelva, tu ticket aparece aquí solo: guarda este enlace o vuelve a escanear el papel más tarde."
+        />
       )}
       {como.que === 'demasiados' && (
         <UnEstado titulo="Demasiados intentos" frase="Espera una hora y vuelve a probar." />

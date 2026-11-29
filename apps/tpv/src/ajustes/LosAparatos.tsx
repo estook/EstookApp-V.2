@@ -24,6 +24,7 @@ import {
   windowsNoLaDeja,
 } from '../logica/quienLlegaALaCaja.ts';
 import { usarLoDeEstaCaja } from '../ganchos/usarLoDeEstaCaja.ts';
+import { laCola, quedaLoCobrado } from '../sinInternet/laCola.ts';
 import type {
   CodigoParaVincular,
   QueSera,
@@ -691,7 +692,13 @@ function ElAparato({
             ? ' Es este aparato: al desvincularlo, habrá que vincularlo otra vez para usarlo.'
             : ''}
         </span>
-        {seguro ? (
+        {/* Lo cobrado sin internet no se pierde (0157): antes sube, luego se desvincula. */}
+        {esEste && quedaLoCobrado(laCola()) ? (
+          <span className="rounded-grande bg-atencion-suave p-e3 font-bold text-atencion">
+            En este aparato hay cobros sin subir. Espera a que suban (lo dice «Por subir») y
+            desvincúlalo después.
+          </span>
+        ) : seguro ? (
           <span className="flex flex-wrap gap-e3">
             <button
               type="button"

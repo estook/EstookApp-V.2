@@ -203,3 +203,81 @@ describe('subir lo guardado', () => {
     ]);
   });
 });
+
+/** M20C · 2 · Cobrar sin internet (0157): lo de la caja nunca se queda sin subir. */
+describe('subir lo cobrado sin internet', () => {
+  it('si el turno de quien cobró ya no vale, lo sube quien está dentro, a su nombre', async () => {
+    const llamadas: unknown[] = [];
+    const mandar: Mandar = (turno, nombre, entrada) => {
+      llamadas.push([turno, nombre, entrada]);
+      return Promise.resolve(turno === 'T-lucia' ? mal('sin_sesion') : bien());
+    };
+    const a = apuntes();
+    const subido = await subirLaCola(
+      [cosa('cobro', 'cobrar', { turno: 'T-lucia' })],
+      mandar,
+      () => 61_000,
+      a.al,
+      () => 'T-marcos',
+    );
+    expect(subido).toEqual({ subidas: 1, fallidas: 0, sinRed: false });
+    expect(llamadas).toEqual([
+      ['T-lucia', 'cobrar', { id: 'cobro' }],
+      ['T-marcos', 'cobrar', { id: 'cobro', hecho_por: 'lucia' }],
+    ]);
+    expect(a.subidas).toEqual(['cobro']);
+  });
+
+  it('sin nadie dentro, espera; y lo de después, también', async () => {
+    const mandar: Mandar = () => Promise.resolve(mal('sin_sesion'));
+    const a = apuntes();
+    const esperas: [string, string][] = [];
+    const subido = await subirLaCola(
+      [cosa('cobro', 'cobrar', { turno: 'T-lucia' }), cosa('pedir', 'pedir', { turno: 'T-lucia' })],
+      mandar,
+      () => 61_000,
+      { ...a.al, espera: (id, porque) => esperas.push([id, porque]) },
+      () => null,
+    );
+    expect(subido).toMatchObject({ subidas: 0, fallidas: 0, espera: true });
+    expect(esperas.map(([id]) => id)).toEqual(['cobro']);
+    expect(a.fallos).toEqual([]);
+  });
+
+  it('lo que espera a otro aparato se queda en su sitio, sin fallar', async () => {
+    const llamadas: string[] = [];
+    const mandar: Mandar = (_turno, nombre) => {
+      llamadas.push(nombre);
+      return Promise.resolve(nombre === 'cerrar_caja' ? mal('todavia_no') : bien());
+    };
+    const a = apuntes();
+    const esperas: string[] = [];
+    const subido = await subirLaCola(
+      [
+        cosa('cobro', 'cobrar', { turno: 'T-lucia' }),
+        cosa('cerrar', 'cerrar_caja', { turno: 'T-lucia' }),
+        cosa('abrir', 'abrir_caja', { turno: 'T-lucia' }),
+      ],
+      mandar,
+      () => 61_000,
+      { ...a.al, espera: (id) => esperas.push(id) },
+    );
+    expect(subido).toMatchObject({ subidas: 1, espera: true });
+    expect(llamadas).toEqual(['cobrar', 'cerrar_caja']);
+    expect(esperas).toEqual(['cerrar']);
+    expect(a.fallos).toEqual([]);
+  });
+
+  it('lo que no es de la caja no sube a nombre de otro: sin su turno, falla como siempre', async () => {
+    const mandar: Mandar = () => Promise.resolve(mal('sin_sesion'));
+    const a = apuntes();
+    await subirLaCola(
+      [cosa('pedir', 'pedir', { turno: 'T-lucia' })],
+      mandar,
+      () => 61_000,
+      a.al,
+      () => 'T-marcos',
+    );
+    expect(a.fallos.map(([id]) => id)).toEqual(['pedir']);
+  });
+});

@@ -184,6 +184,11 @@ export interface LaHistoria {
   readonly envios: readonly UnEnvio[];
   readonly registros: readonly UnRegistro[];
   readonly justificante: string | null;
+  /**
+   * **El justificante se dio en el local sin internet** (M20C · 2, 0157): el ticket se emite al volver,
+   * y su primer envío lleva la incidencia. Sin poner, como antes de la 0145: no.
+   */
+  readonly sinConexion?: boolean;
   /** Los tickets que sustituye esta factura. */
   readonly sustituye: readonly { readonly id: string; readonly numero: string }[];
   /** La factura que sustituye a este ticket, si la tiene. */
@@ -310,6 +315,7 @@ export async function lasHistorias(
       envios: UnEnvio[];
       registros: UnRegistro[];
       justificante: string | null;
+      sinConexion: boolean;
       sustituye: { id: string; numero: string }[];
       factura: { id: string; numero: string; en: string } | null;
       cobradaEn: string | null;
@@ -329,6 +335,7 @@ export async function lasHistorias(
         envios: [],
         registros: [],
         justificante: null,
+        sinConexion: false,
         sustituye: [],
         factura: null,
         cobradaEn: null,
@@ -405,13 +412,18 @@ export async function lasHistorias(
       por: r.por,
     });
   }
-  const justificantes = await contexto.sql<{ documento_id: string; codigo: string }[]>`
-    select documento_id::text as documento_id, codigo from facturacion.justificante
+  const justificantes = await contexto.sql<
+    { documento_id: string; codigo: string; sin_conexion: boolean }[]
+  >`
+    select documento_id::text as documento_id, codigo, sin_conexion from facturacion.justificante
      where documento_id = any (${ids as string[]}::uuid[])
   `;
   for (const j of justificantes) {
     const h = historias.get(j.documento_id);
-    if (h !== undefined) h.justificante = j.codigo;
+    if (h !== undefined) {
+      h.justificante = j.codigo;
+      h.sinConexion = j.sin_conexion;
+    }
   }
   const canjes = await contexto.sql<
     {
@@ -1002,7 +1014,8 @@ export function elPlan(
       que: 'mandar',
       antesBuscar: [],
       fechaExpedicion: hoy,
-      incidencia: false,
+      // **Lo cobrado sin internet va con la incidencia** (0157): se registra tarde por un corte.
+      incidencia: h.sinConexion === true,
       idempotencia: doc.id,
     };
   }
@@ -1816,10 +1829,14 @@ export function elPapelDelDocumento(
     });
   }
   if (doc.modalidad === 'fuera_sii' || conQr !== undefined) {
+    // **La fecha de la venta, si se emitió otro día** (0157): lo cobrado sin internet ayer.
+    const expedicionDelTicket = laFechaDeExpedicion(doc, h);
     return elTicketEnPapel({
       empresa,
       numero: elNumeroEntero(doc.serie, doc.numero),
       cuando,
+      fechaDeLaOperacion:
+        doc.fechaOperacion === expedicionDelTicket ? null : fechaLegible(doc.fechaOperacion),
       donde: doc.donde,
       lineas,
       impuestos: losImpuestos,
@@ -1842,6 +1859,11 @@ export function elPapelDelDocumento(
       totalCentimos: doc.total,
       codigo: h.justificante,
       pruebas: doc.entorno === 'pruebas',
+      // Como el que se da sin internet (0157): con el impuesto incluido y el QR para recogerlo.
+      sinInternet: h.sinConexion === true,
+      impuestos: losImpuestos,
+      direccion: direccionParaPedirLaFactura(h.justificante),
+      copia,
     });
   }
   return null;
@@ -1873,10 +1895,14 @@ export async function imprimirElDocumento(
   );
   const impresora = delAparato[0]?.id ?? (await laImpresoraDe(contexto, doc.localId, 'caja'));
   if (impresora === null) return false;
+  // El justificante también lleva un QR, el de recoger el ticket (0157): lo que lo distingue es que
+  // aún no hay registro de Hacienda, como en `elPapelDelDocumento`.
   const tipo =
-    papel.piezas.some((p) => p.tipo === 'qr') || doc.modalidad === 'fuera_sii'
-      ? 'ticket'
-      : 'justificante';
+    doc.modalidad !== 'fuera_sii' &&
+    h.justificante !== null &&
+    !h.registros.some((r) => r.url !== null)
+      ? 'justificante'
+      : 'ticket';
   await dejarEnLaCola(contexto, doc.localId, impresora, tipo, papel, null);
   return true;
 }

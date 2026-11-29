@@ -1240,3 +1240,12 @@
      el sueldo del area manager** (la Auditoría 3, visto con su prueba el 29-nov). **Una regla vive en un solo
      sitio** —aquí, `estook.su_amplitud` en la base (0143)— **y las excepciones se escriben aparte, con su
      nombre**; y una prueba compara el maestro con la base (`roles-contra-la-base`).
+
+283. **Lo hecho sin conexión sube con un turno que caduca.** Desde T5 · 2 · 1, lo guardado en el aparato sube con
+     el turno de quien lo hizo, y un turno vale 16 horas (`turno_activo`). Para un pedido daba igual; para **lo
+     cobrado sin internet**, un corte por la noche que vuelve por la mañana dejaba el cobro sin subir y el
+     justificante sin ticket (M20C · 2, visto al leer `quien-llama.ts` antes de programar, 29-nov). **Lo que
+     tiene que acabar en Hacienda no puede depender de una sesión**: si el turno ya no vale, lo sube quien esté
+     dentro, a nombre de quien lo hizo (`hecho_por`, solo sin internet y de alguien que podía), y si no hay nadie,
+     espera; y se acepta un mes, no una semana (0157). **Antes de guardar algo «para subir después», se mira con
+     qué credencial subirá y cuánto vive.**

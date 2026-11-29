@@ -16,6 +16,9 @@ import {
   elTotalContado,
   esLoContado,
   fechaEnElLocal,
+  laHoraDeLoHecho,
+  CON_SU_JUSTIFICANTE,
+  LO_COBRADO_SE_SUBE_HASTA_MS,
   laLineaDeUnaParte,
   laParte,
   porQueNoSeCobra,
@@ -190,15 +193,68 @@ async function apuntar(
   `;
 }
 
-function sinInternetNo(contexto: Contexto): void {
-  // Sin internet, la caja de centro lo guarda y lo sube después (0123). Un cobro necesita su número de
-  // ticket ahora: cobrar sin internet, con su justificante, llega con lo siguiente de T7 (0144).
-  if (contexto.porLaCaja === true) {
-    throw new FalloDeAplicacion('sin_conexion', {
-      porque:
-        'Sin internet todavía no se cobra en Estook TPV: cobra como antes y apúntalo después.',
+// ═══ Lo hecho sin internet (M20C · 2, 0157) ═════════════════════════════════════════
+
+/**
+ * **Cuándo se hizo**, si se hizo sin internet: la hora del servidor menos lo que dice el aparato que ha
+ * pasado (0070). Nula si se hace ahora. La venta, el almacén y la caja van con esta hora; el documento
+ * fiscal se prepara y se manda con la de ahora, que es la que pide Hacienda (Anexo 4.11).
+ */
+function laHoraSinInternet(contexto: Contexto): Date | null {
+  const hace = contexto.hechoHaceMs ?? null;
+  return hace === null ? null : laHoraDeLoHecho(contexto.ahora, hace);
+}
+
+/**
+ * **Quién lo hizo**. Lo normal: quien está en el aparato. **Lo hecho sin internet** sube con el turno de
+ * quien lo hizo; si ese turno ya no vale (internet volvió al día siguiente), lo sube quien esté dentro
+ * ahora y dice de quién era. Así lo cobrado nunca se queda sin subir. Solo se acepta sin internet, y de
+ * alguien del local que podía hacerlo.
+ */
+async function quienLoHizo(
+  contexto: Contexto,
+  localId: string,
+  hechoPor: string | undefined,
+  puede: 'cobrar' | 'llevar_la_caja',
+): Promise<{ readonly personaId: string; readonly otro: boolean }> {
+  const enElAparato = contexto.personaId;
+  if (enElAparato === null) throw new FalloDeAplicacion('sin_sesion');
+  if (hechoPor === undefined || hechoPor === enElAparato) {
+    return { personaId: enElAparato, otro: false };
+  }
+  if (laHoraSinInternet(contexto) === null) {
+    throw new FalloDeAplicacion('faltan_datos', {
+      porque: 'Solo lo hecho sin internet sube a nombre de otra persona.',
     });
   }
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ puede: boolean }[]>`
+      select case ${puede}
+               when 'cobrar' then
+                 estook.nivel_de_permiso(${hechoPor}::uuid, ${localId}::uuid, 'accion.cobrar')::text
+                   = 'ver_y_editar'
+               else
+                 estook.nivel_de_permiso(${hechoPor}::uuid, ${localId}::uuid,
+                                         'accion.llevar_la_caja')::text = 'ver_y_editar'
+                 or (estook.nivel_de_permiso(${hechoPor}::uuid, ${localId}::uuid,
+                                             'accion.tomar_nota')::text = 'ver_y_editar'
+                     and exists (select 1 from estook.ajustes_del_tpv a
+                                  where a.local_id = ${localId}::uuid and a.caja_la_abren = 'todos'))
+             end as puede
+    `,
+  );
+  if (filas[0]?.puede !== true) {
+    throw new FalloDeAplicacion('sin_permiso', {
+      porque: 'Quien lo hizo sin internet ya no puede hacerlo en este local.',
+    });
+  }
+  return { personaId: hechoPor, otro: true };
+}
+
+/** «Espera a que suba otro aparato»: lo de este va detrás, en su orden, y se vuelve a intentar. */
+function esperaAOtroAparato(porque: string): FalloDeAplicacion {
+  return new FalloDeAplicacion('todavia_no', { porque });
 }
 
 // ═══ Abrir caja ═════════════════════════════════════════════════════════════════════
@@ -211,6 +267,8 @@ export const entradaAbrirCaja = z
     /** O el total ya contado, si el local lo deja (E6, 0152). */
     contado_total: elTotalEscrito.optional(),
     pin_del_encargado: z.string().optional(),
+    /** Sin internet (0157): quien la abrió, si su turno ya no vale al subir. */
+    hecho_por: id.optional(),
   })
   .strict();
 export type EntradaAbrirCaja = z.infer<typeof entradaAbrirCaja>;
@@ -235,12 +293,19 @@ export const abrirCaja = comando<EntradaAbrirCaja, CajaAbierta>({
   exige: 'accion.tomar_nota',
   enElTpv: 'solo',
   enLosAparatos: ['caja'],
+  // **Sin internet se abre igual** (0157): si el corte pilla al abrir, sin caja no se cobraría.
+  sinConexion: true,
+  sinConexionHastaMs: LO_COBRADO_SE_SUBE_HASTA_MS,
 
   async ejecutar(contexto, entrada) {
     soloEnLaCaja(contexto);
     const localId = elLocalDelServicio(contexto);
-    const personaId = contexto.personaId;
-    if (personaId === null) throw new FalloDeAplicacion('sin_sesion');
+    const sinInternet = laHoraSinInternet(contexto);
+    const quien = await quienLoHizo(contexto, localId, entrada.hecho_por, 'llevar_la_caja');
+    const personaId = quien.personaId;
+    // Lo de la caja va con la hora a la que se hizo; la jornada, también.
+    const enSuHora: Contexto =
+      sinInternet === null ? contexto : { ...contexto, ahora: sinInternet };
     const cajon = await elCajonOFallo(contexto);
 
     const abierta = await laCajaAbiertaDe(contexto, cajon.id);
@@ -253,7 +318,7 @@ export const abrirCaja = comando<EntradaAbrirCaja, CajaAbierta>({
         cajonAbierto: false,
       };
     }
-    const hoy = await laJornadaDeHoy(contexto, localId);
+    const hoy = await laJornadaDeHoy(enSuHora, localId);
     if (abierta !== null) {
       throw new FalloDeAplicacion('faltan_datos', {
         porque:
@@ -265,7 +330,8 @@ export const abrirCaja = comando<EntradaAbrirCaja, CajaAbierta>({
 
     const { aprobadoPor, aprobacionId } = await quienLoAprueba(
       contexto,
-      await puedeLlevarLaCaja(contexto, localId),
+      // Sin internet solo la abre quien puede llevarla (lo mira `quienLoHizo` si es otro).
+      quien.otro || (await puedeLlevarLaCaja(contexto, localId)),
       {
         operacion: 'llevar_la_caja',
         sobre: entrada.turno_id,
@@ -293,14 +359,14 @@ export const abrirCaja = comando<EntradaAbrirCaja, CajaAbierta>({
 
     await comoQuien(
       contexto,
-      aprobadoPor !== null,
+      aprobadoPor !== null || quien.otro,
       () =>
         contexto.sql`
         insert into estook.turno_de_caja
           (id, local_id, cajon_id, fecha_operativa, abierta_en, abierta_por, abierta_desde,
            abierta_aprobada_por, fondo, contado_al_abrir, lo_de_la_ultima_vez)
         values (${entrada.turno_id}::uuid, ${localId}::uuid, ${cajon.id}::uuid, ${hoy}::date,
-                ${contexto.ahora.toISOString()}::timestamptz, ${personaId}::uuid,
+                ${enSuHora.ahora.toISOString()}::timestamptz, ${personaId}::uuid,
                 ${contexto.sesion?.aparato?.terminalId ?? null}::uuid, ${aprobadoPor}::uuid, ${fondo},
                 ${contado === null ? null : JSON.stringify(contado)}::text::jsonb, ${ultima})
       `,
@@ -315,12 +381,16 @@ export const abrirCaja = comando<EntradaAbrirCaja, CajaAbierta>({
       `Se abrió ${cajon.nombre} otra vez el mismo día`,
     );
 
-    const cajonAbierto = await abrirElCajonDeEsteAparato(contexto, localId);
+    // Al subir lo hecho sin internet el cajón no se abre: ya se abrió entonces.
+    const cajonAbierto =
+      sinInternet === null ? await abrirElCajonDeEsteAparato(contexto, localId) : false;
     await apuntar(contexto, 'abrir_caja', 'turno_de_caja', entrada.turno_id, localId, {
       cajon: cajon.nombre,
       fondo,
       contada: contado !== null,
       ...(aprobadoPor === null ? {} : { aprobada_por: aprobadoPor }),
+      ...(sinInternet === null ? {} : { sin_internet: sinInternet.toISOString() }),
+      ...(quien.otro ? { abierta_por: personaId } : {}),
     });
     await tocarElServicio(contexto, localId);
     return {
@@ -406,6 +476,13 @@ export const entradaCobrar = z
     pin: z.string().optional(),
     /** «Han dejado propina» (0140): todo el cambio del efectivo o una parte. Fuera del ticket. */
     propina: z.number().int().min(1).max(100000).optional(),
+    /**
+     * **Cobrado sin internet** (M20C · 2, 0157): el código del justificante que se le dio al cliente,
+     * nacido en el aparato. Con él recoge su ticket en estook.com/factura.
+     */
+    justificante: z.string().regex(CON_SU_JUSTIFICANTE).optional(),
+    /** Sin internet: quien cobró, si su turno ya no vale al subir. */
+    hecho_por: id.optional(),
   })
   .strict();
 export type EntradaCobrar = z.infer<typeof entradaCobrar>;
@@ -575,6 +652,19 @@ interface FilaDelPendiente {
   readonly quitado_en: string | null;
 }
 
+/** Si el efectivo pendiente ya está en Estook (sin internet puede no haber subido aún). */
+async function existeElPendiente(
+  contexto: Contexto,
+  localId: string,
+  pendienteId: string,
+): Promise<boolean> {
+  const filas = await contexto.sql<{ id: string }[]>`
+    select id::text as id from estook.cobro_pendiente
+     where id = ${pendienteId}::uuid and local_id = ${localId}::uuid
+  `;
+  return filas.length > 0;
+}
+
 async function elPendiente(
   contexto: Contexto,
   localId: string,
@@ -667,12 +757,27 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
   exige: 'accion.cobrar',
   enElTpv: 'solo',
   enLosAparatos: ['caja', 'comandero'],
+  // **Sin internet se cobra con justificante** (0157) y sube al volver: lo cobrado no se pierde, y
+  // Hacienda no pone plazo (Anexo 4.11).
+  sinConexion: true,
+  sinConexionHastaMs: LO_COBRADO_SE_SUBE_HASTA_MS,
 
   async ejecutar(contexto, entrada) {
-    sinInternetNo(contexto);
     const localId = elLocalDelServicio(contexto);
     const enElAparato = contexto.personaId;
     if (enElAparato === null) throw new FalloDeAplicacion('sin_sesion');
+    const sinInternet = laHoraSinInternet(contexto);
+    // Sin internet siempre hay justificante: nunca una mesa cobrada sin ticket ni justificante.
+    if ((sinInternet === null) !== (entrada.justificante === undefined)) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque:
+          sinInternet === null
+            ? 'Con internet el cobro lleva su ticket, no un justificante.'
+            : 'Lo cobrado sin internet lleva su justificante.',
+      });
+    }
+    /** La hora del cobro: la de ahora, o la de cuando se cobró sin internet. */
+    const cuando = sinInternet ?? contexto.ahora;
 
     // El mismo cobro otra vez (la respuesta se perdió): lo de entonces, sin cobrar dos veces.
     const repetido = await contexto.sql<
@@ -691,6 +796,21 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
     `;
     const yaCobrado = repetido[0];
     if (yaCobrado !== undefined) {
+      // **Llegó justo antes del corte** y la pantalla dio un justificante (0157): su código se une a
+      // este ticket, para que el cliente lo recoja con él.
+      if (entrada.justificante !== undefined) {
+        const tiene = await contexto.sql<{ codigo: string }[]>`
+          select codigo from facturacion.justificante
+           where documento_id = ${yaCobrado.documento_id}::uuid
+        `;
+        if (tiene.length === 0) {
+          await contexto.sql`
+            select facturacion.apuntar_el_justificante(
+              ${yaCobrado.documento_id}::uuid, ${entrada.justificante},
+              ${(sinInternet ?? contexto.ahora).toISOString()}::timestamptz)
+          `;
+        }
+      }
       const quedaAhora = await loQueQueda(contexto, yaCobrado.cuenta_id);
       return {
         cobroId: entrada.cobro_id,
@@ -707,15 +827,26 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
       };
     }
 
-    // **Quien cobra**: quien teclea su PIN, aunque la caja la tenga abierta otro (0145).
+    // **Quien cobra**: quien teclea su PIN, aunque la caja la tenga abierta otro (0145); sin internet,
+    // quien cobró, aunque lo suba otro (0157).
     const cobradoPor =
-      entrada.pin === undefined
-        ? enElAparato
-        : (await quienEsElPin(contexto, entrada.pin, 'accion.cobrar')).personaId;
+      entrada.pin !== undefined
+        ? (await quienEsElPin(contexto, entrada.pin, 'accion.cobrar')).personaId
+        : (await quienLoHizo(contexto, localId, entrada.hecho_por, 'cobrar')).personaId;
 
     const caja = await laCajaDelCobro(contexto, localId, entrada.turno_id);
 
     // ── Lo pendiente en la caja: lo cubre lo que dejó el camarero, con lo ya pagado en la mesa ──
+    // Sin internet, el efectivo que dejó un comandero puede no haber subido todavía: se espera a él.
+    if (
+      entrada.pendiente_id !== undefined &&
+      sinInternet !== null &&
+      !(await existeElPendiente(contexto, localId, entrada.pendiente_id))
+    ) {
+      throw esperaAOtroAparato(
+        'Este cobro espera a que suba el aparato que dejó el efectivo pendiente.',
+      );
+    }
     const pendiente =
       entrada.pendiente_id === undefined
         ? null
@@ -819,9 +950,11 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
     }
 
     // ── El ticket ────────────────────────────────────────────────────────────────────
+    // **La fecha de la operación es la del cobro** (0157): lo cobrado sin internet ayer es una venta de
+    // ayer, con el impuesto de ayer. La de expedición la pone el envío: la de hoy (Anexo 4.11).
     const fisco = await elRelojYElFisco(contexto, localId);
-    const hoy = fechaEnElLocal(contexto.ahora, fisco.zonaHoraria);
-    const tipo = await elTipoDeRestauracion(contexto, fisco, hoy);
+    const elDia = fechaEnElLocal(cuando, fisco.zonaHoraria);
+    const tipo = await elTipoDeRestauracion(contexto, fisco, elDia);
     if (tipo === null) {
       throw new FalloDeAplicacion('faltan_datos', {
         porque: 'Estook no sabe todavía el impuesto de tu local. Escríbenos y lo miramos.',
@@ -862,7 +995,16 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
       zonaHoraria: fisco.zonaHoraria,
       donde: camarero === null ? cubre.titulo : `${cubre.titulo} · ${camarero}`,
       origen: 'cobro',
+      ...(sinInternet === null ? {} : { fechaOperacion: elDia }),
     });
+    // **El justificante que se dio sin internet** (0157): con su código se recoge este ticket, y el
+    // documento va a Hacienda con la incidencia marcada.
+    if (entrada.justificante !== undefined) {
+      await contexto.sql`
+        select facturacion.apuntar_el_justificante(
+          ${hecho.id}::uuid, ${entrada.justificante}, ${cuando.toISOString()}::timestamptz)
+      `;
+    }
 
     // ── El cobro, lo que cubre y cómo se pagó: a nombre de quien cobra ───────────────
     await comoQuien(contexto, cobradoPor !== enElAparato, async () => {
@@ -874,7 +1016,7 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
                 ${caja.id}::uuid, ${hecho.id}::uuid, ${cubre.importe}, ${cubre.parte?.parte ?? null},
                 ${cubre.parte?.de ?? null}, ${cobradoPor}::uuid,
                 ${contexto.sesion?.aparato?.terminalId ?? null}::uuid,
-                ${contexto.ahora.toISOString()}::timestamptz)
+                ${cuando.toISOString()}::timestamptz)
       `;
       // Con su sitio en el ticket (0149): las líneas del ticket son las de precio, en este orden.
       // Una devolución dice «la línea 2», y así se sabe qué plato es.
@@ -906,7 +1048,7 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
           values (gen_random_uuid(), ${caja.id}::uuid, ${localId}::uuid, 'propina', ${propina},
                   ${propinaAlBote}, ${`Propina · ${cubre.titulo}`.slice(0, 120)}, ${entrada.cobro_id}::uuid,
                   ${cobradoPor}::uuid, ${contexto.sesion?.aparato?.terminalId ?? null}::uuid,
-                  ${contexto.ahora.toISOString()}::timestamptz)
+                  ${cuando.toISOString()}::timestamptz)
         `;
       }
     });
@@ -916,7 +1058,7 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
     if (liberada) {
       await contexto.sql`
         update estook.cuenta
-           set liberada_en = ${contexto.ahora.toISOString()}::timestamptz,
+           set liberada_en = ${cuando.toISOString()}::timestamptz,
                liberada_por = ${enElAparato}::uuid
          where id = ${cubre.cuenta.id}::uuid
       `;
@@ -926,9 +1068,10 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
     await ponerEnLaCola(contexto, localId, 'cobro', entrada.cobro_id);
     await bajarLoPendiente(contexto, localId);
 
-    // **El cajón lo abre la impresora** de esta caja, con su impulso. Un comandero no tiene cajón.
+    // **El cajón lo abre la impresora** de esta caja, con su impulso. Un comandero no tiene cajón. Lo
+    // cobrado sin internet ya lo abrió entonces: al subirlo, no.
     const cajonAbierto =
-      caja.conCajon && pagos.some((p) => abreElCajon(p.forma))
+      sinInternet === null && caja.conCajon && pagos.some((p) => abreElCajon(p.forma))
         ? await abrirElCajonDeEsteAparato(contexto, localId)
         : false;
     await apuntar(contexto, 'cobrar', 'cuenta', cubre.cuenta.id, localId, {
@@ -940,6 +1083,9 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
       ...(pendiente === null ? {} : { pendiente: pendiente.id }),
       ...(cobradoPor === enElAparato ? {} : { cobrado_por: cobradoPor }),
       ...(propina > 0 ? { propina, al_bote: propinaAlBote } : {}),
+      ...(entrada.justificante === undefined
+        ? {}
+        : { justificante: entrada.justificante, cobrado_en: cuando.toISOString() }),
       liberada,
     });
     await tocarElServicio(contexto, localId);
@@ -979,6 +1125,8 @@ export const entradaDejarElCobroEnLaCaja = z
     ...loQueCubreLaEntrada,
     /** Lo cobrado ya en la mesa con tarjeta, Bizum o cheque: va en el mismo ticket. */
     ya_pagado: z.array(unPagoEnLaMesa).max(3).optional(),
+    /** Sin internet (0157): quien lo dejó, si su turno ya no vale al subir. */
+    hecho_por: id.optional(),
   })
   .strict();
 export type EntradaDejarElCobroEnLaCaja = z.infer<typeof entradaDejarElCobroEnLaCaja>;
@@ -1002,11 +1150,15 @@ export const dejarElCobroEnLaCaja = comando<EntradaDejarElCobroEnLaCaja, CobroDe
   exige: 'accion.cobrar',
   enElTpv: 'solo',
   enLosAparatos: ['caja', 'comandero'],
+  // Sin internet, el comandero lo deja a través de la caja de centro (0157), y sube al volver.
+  sinConexion: true,
+  sinConexionHastaMs: LO_COBRADO_SE_SUBE_HASTA_MS,
 
   async ejecutar(contexto, entrada) {
     const localId = elLocalDelServicio(contexto);
-    const personaId = contexto.personaId;
-    if (personaId === null) throw new FalloDeAplicacion('sin_sesion');
+    const sinInternet = laHoraSinInternet(contexto);
+    const quien = await quienLoHizo(contexto, localId, entrada.hecho_por, 'cobrar');
+    const personaId = quien.personaId;
 
     const antes = await contexto.sql<{ importe: number; ya_pagado: { importe: number }[] }[]>`
       select importe, ya_pagado from estook.cobro_pendiente
@@ -1046,17 +1198,21 @@ export const dejarElCobroEnLaCaja = comando<EntradaDejarElCobroEnLaCaja, CobroDe
       });
     }
 
-    await contexto.sql`
-      insert into estook.cobro_pendiente
-        (id, local_id, cuenta_id, que, lineas, parte, de_partes, importe, ya_pagado,
-         marcado_por, marcado_desde, marcado_en)
-      values (${entrada.pendiente_id}::uuid, ${localId}::uuid, ${cubre.cuenta.id}::uuid,
-              ${entrada.que}, ${entrada.que === 'platos' ? (entrada.lineas ?? null) : null}::uuid[],
-              ${cubre.parte?.parte ?? null}, ${cubre.parte?.de ?? null}, ${cubre.importe},
-              ${JSON.stringify(yaPagado)}::text::jsonb, ${personaId}::uuid,
-              ${contexto.sesion?.aparato?.terminalId ?? null}::uuid,
-              ${contexto.ahora.toISOString()}::timestamptz)
-    `;
+    await comoQuien(
+      contexto,
+      quien.otro,
+      () => contexto.sql`
+        insert into estook.cobro_pendiente
+          (id, local_id, cuenta_id, que, lineas, parte, de_partes, importe, ya_pagado,
+           marcado_por, marcado_desde, marcado_en)
+        values (${entrada.pendiente_id}::uuid, ${localId}::uuid, ${cubre.cuenta.id}::uuid,
+                ${entrada.que}, ${entrada.que === 'platos' ? (entrada.lineas ?? null) : null}::uuid[],
+                ${cubre.parte?.parte ?? null}, ${cubre.parte?.de ?? null}, ${cubre.importe},
+                ${JSON.stringify(yaPagado)}::text::jsonb, ${personaId}::uuid,
+                ${contexto.sesion?.aparato?.terminalId ?? null}::uuid,
+                ${(sinInternet ?? contexto.ahora).toISOString()}::timestamptz)
+      `,
+    );
     await apuntar(contexto, 'dejar_el_cobro_en_la_caja', 'cuenta', cubre.cuenta.id, localId, {
       pendiente: entrada.pendiente_id,
       importe: cubre.importe,
@@ -1133,6 +1289,8 @@ export const entradaMoverDinero = z
     motivo: z.string().trim().min(2).max(60).optional(),
     nota: z.string().trim().max(200).optional(),
     pin_del_encargado: z.string().optional(),
+    /** Sin internet (0157): quien abrió el cajón, si su turno ya no vale al subir. */
+    hecho_por: id.optional(),
   })
   .strict();
 export type EntradaMoverDinero = z.infer<typeof entradaMoverDinero>;
@@ -1151,12 +1309,16 @@ export const moverDinero = comando<
   exige: 'accion.tomar_nota',
   enElTpv: 'solo',
   enLosAparatos: ['caja'],
+  // Sin internet el cajón se abre igual (0157): la caja lo apunta y lo sube al volver.
+  sinConexion: true,
+  sinConexionHastaMs: LO_COBRADO_SE_SUBE_HASTA_MS,
 
   async ejecutar(contexto, entrada) {
     soloEnLaCaja(contexto);
     const localId = elLocalDelServicio(contexto);
-    const personaId = contexto.personaId;
-    if (personaId === null) throw new FalloDeAplicacion('sin_sesion');
+    const sinInternet = laHoraSinInternet(contexto);
+    const quien = await quienLoHizo(contexto, localId, entrada.hecho_por, 'llevar_la_caja');
+    const personaId = quien.personaId;
     const cajon = await elCajonOFallo(contexto);
     const caja = await laCajaAbiertaDe(contexto, cajon.id);
     if (caja === null) {
@@ -1194,20 +1356,24 @@ export const moverDinero = comando<
             or estook.puede_llevar_la_caja(${localId}::uuid) as puede
       `
     )[0]?.puede;
-    const { aprobadoPor, aprobacionId } = await quienLoAprueba(contexto, puede === true, {
-      operacion: 'abrir_el_cajon',
-      sobre: entrada.movimiento_id,
-      motivo:
-        entrada.que === 'cambio'
-          ? 'Abrir el cajón para cambio'
-          : `${entrada.que === 'sacar' ? 'Sacar' : 'Meter'} dinero`,
-      pin: entrada.pin_del_encargado,
-    });
+    const { aprobadoPor, aprobacionId } = await quienLoAprueba(
+      contexto,
+      quien.otro || puede === true,
+      {
+        operacion: 'abrir_el_cajon',
+        sobre: entrada.movimiento_id,
+        motivo:
+          entrada.que === 'cambio'
+            ? 'Abrir el cajón para cambio'
+            : `${entrada.que === 'sacar' ? 'Sacar' : 'Meter'} dinero`,
+        pin: entrada.pin_del_encargado,
+      },
+    );
 
     const nota = entrada.motivo === 'Otro' ? null : (entrada.nota ?? null) || null;
     await comoQuien(
       contexto,
-      aprobadoPor !== null,
+      aprobadoPor !== null || quien.otro,
       () =>
         contexto.sql`
         insert into estook.movimiento_de_caja
@@ -1216,16 +1382,19 @@ export const moverDinero = comando<
         values (${entrada.movimiento_id}::uuid, ${caja.id}::uuid, ${localId}::uuid, ${entrada.que},
                 ${importe}, ${motivo}, ${nota}, ${personaId}::uuid, ${aprobadoPor}::uuid,
                 ${contexto.sesion?.aparato?.terminalId ?? null}::uuid,
-                ${contexto.ahora.toISOString()}::timestamptz)
+                ${(sinInternet ?? contexto.ahora).toISOString()}::timestamptz)
       `,
     );
     if (aprobacionId !== null) await usarLaAprobacion(contexto, aprobacionId);
-    const cajonAbierto = await abrirElCajonDeEsteAparato(contexto, localId);
+    // Lo hecho sin internet ya abrió el cajón entonces: al subirlo, no.
+    const cajonAbierto =
+      sinInternet === null ? await abrirElCajonDeEsteAparato(contexto, localId) : false;
     await apuntar(contexto, 'mover_dinero', 'movimiento_de_caja', entrada.movimiento_id, localId, {
       que: entrada.que,
       importe,
       motivo,
       ...(aprobadoPor === null ? {} : { aprobado_por: aprobadoPor }),
+      ...(sinInternet === null ? {} : { sin_internet: sinInternet.toISOString() }),
     });
     return { movimientoId: entrada.movimiento_id, cajonAbierto };
   },
@@ -1398,6 +1567,13 @@ export const entradaCerrarCaja = z
     datafono: z.number().int().min(0).max(100000000).nullable(),
     para_manana: z.number().int().min(0).max(10000000),
     pin_del_encargado: z.string().optional(),
+    /** Sin internet (0157): quien la cerró, si su turno ya no vale al subir. */
+    hecho_por: id.optional(),
+    /**
+     * **Lo cobrado sin internet en otros aparatos** que la caja supo por el wifi (0157): el cierre
+     * espera a que esté en Estook, para que el Z diga lo mismo que el cajón.
+     */
+    con_los_cobros: z.array(id).max(1000).optional(),
   })
   .strict();
 export type EntradaCerrarCaja = z.infer<typeof entradaCerrarCaja>;
@@ -1448,12 +1624,16 @@ export const cerrarCaja = comando<EntradaCerrarCaja, LaCajaCerrada>({
   exige: 'accion.tomar_nota',
   enElTpv: 'solo',
   enLosAparatos: ['caja'],
+  // **Sin internet se cierra igual** (0157): se cuenta, y Estook la cierra al volver con ese recuento.
+  sinConexion: true,
+  sinConexionHastaMs: LO_COBRADO_SE_SUBE_HASTA_MS,
 
   async ejecutar(contexto, entrada) {
     soloEnLaCaja(contexto);
     const localId = elLocalDelServicio(contexto);
-    const personaId = contexto.personaId;
-    if (personaId === null) throw new FalloDeAplicacion('sin_sesion');
+    const sinInternet = laHoraSinInternet(contexto);
+    const quien = await quienLoHizo(contexto, localId, entrada.hecho_por, 'llevar_la_caja');
+    const personaId = quien.personaId;
     const cajon = await elCajonOFallo(contexto);
 
     const ya = await elZ(contexto, localId, entrada.turno_id);
@@ -1471,9 +1651,29 @@ export const cerrarCaja = comando<EntradaCerrarCaja, LaCajaCerrada>({
         porque: 'Esa caja no está abierta en este cajón.',
       });
     }
+    // **Lo que otros aparatos cobraron sin internet**, antes de cerrar (0157): si aún no ha subido, el
+    // cierre espera a él. Sin esperar, el Z diría menos de lo que se cobró.
+    const conLosCobros = entrada.con_los_cobros ?? [];
+    if (sinInternet !== null && conLosCobros.length > 0) {
+      const llegados = await enNombreDelSistema(
+        contexto,
+        () => contexto.sql<{ n: number }[]>`
+          select count(*)::int as n from estook.cobro
+           where local_id = ${localId}::uuid and id = any (${conLosCobros}::uuid[])
+        `,
+      );
+      const faltan = conLosCobros.length - (llegados[0]?.n ?? 0);
+      if (faltan > 0) {
+        throw esperaAOtroAparato(
+          faltan === 1
+            ? 'El cierre espera a un cobro de otro aparato que aún no ha subido.'
+            : `El cierre espera a ${String(faltan)} cobros de otros aparatos que aún no han subido.`,
+        );
+      }
+    }
     const { aprobadoPor, aprobacionId } = await quienLoAprueba(
       contexto,
-      await puedeLlevarLaCaja(contexto, localId),
+      quien.otro || (await puedeLlevarLaCaja(contexto, localId)),
       {
         operacion: 'llevar_la_caja',
         sobre: caja.id,
@@ -1498,11 +1698,11 @@ export const cerrarCaja = comando<EntradaCerrarCaja, LaCajaCerrada>({
 
     await comoQuien(
       contexto,
-      aprobadoPor !== null,
+      aprobadoPor !== null || quien.otro,
       () =>
         contexto.sql`
         update estook.turno_de_caja
-           set cerrada_en = ${contexto.ahora.toISOString()}::timestamptz,
+           set cerrada_en = ${(sinInternet ?? contexto.ahora).toISOString()}::timestamptz,
                cerrada_por = ${personaId}::uuid,
                cerrada_desde = ${contexto.sesion?.aparato?.terminalId ?? null}::uuid,
                cerrada_aprobada_por = ${aprobadoPor}::uuid,
@@ -1548,6 +1748,8 @@ export const cerrarCaja = comando<EntradaCerrarCaja, LaCajaCerrada>({
       diferencia,
       para_manana: entrada.para_manana,
       ...(aprobadoPor === null ? {} : { aprobada_por: aprobadoPor }),
+      ...(sinInternet === null ? {} : { sin_internet: sinInternet.toISOString() }),
+      ...(quien.otro ? { cerrada_por: personaId } : {}),
     });
     // **El aviso del descuadre** (E3, 0152): al gerente, si pasa de la cifra del local. Uno por caja.
     if (avisaDelDescuadre(diferencia, ajustes.avisarDesde)) {

@@ -431,3 +431,163 @@ describe('la caja de centro comprueba el PIN de cualquiera', () => {
     expect((await hablar({ que: 'hola' })).cuerpo).toEqual({ ok: true });
   });
 });
+
+/** **M20C · 2 · Lo cobrado sin internet** (0157): el libro de la caja y el justificante. */
+describe('la caja de centro, al cobrar sin internet', () => {
+  const CUENTA = '44444444-4444-4444-8444-444444444444';
+  const QUIEN = { id: '55555555-5555-4555-8555-555555555555', nombre: 'Saioa' };
+  const CON_EL_JUSTIFICANTE: LoQueSabeElCentro = {
+    ...SABE,
+    elJustificante: {
+      empresa: { local: 'IKATZ', nombre: 'Ikatz, S.L.', nif: 'B12345678', domicilio: 'Mayor 12' },
+      impuesto: { regimen: 'iva', tipo: 0.1 },
+      pruebas: false,
+    },
+  };
+
+  function unCobro(id: string, justificante: string, extra: Record<string, unknown> = {}) {
+    return {
+      id,
+      justificante,
+      cuentaId: CUENTA,
+      titulo: 'Mesa 9',
+      camarero: 'Saioa',
+      lineas: [{ cantidad: 2, nombre: 'Croquetas', importeCentimos: 1800 }],
+      totalCentimos: 1800,
+      pagos: [{ forma: 'efectivo', importe: 1800 }],
+      propina: 0,
+      propinaAlBote: true,
+      liberada: true,
+      turnoId: null,
+      pendienteId: null,
+      cuando: '29/11/2026 21:14',
+      cobradoEn: '2026-11-29T20:14:00.000Z',
+      aparato: 'Caja 1',
+      quien: QUIEN,
+      ...extra,
+    };
+  }
+
+  async function conLaCaja(m = unasManos()) {
+    const c = await unCentro(m);
+    c.centro.saber(c.huella, CON_EL_JUSTIFICANTE);
+    const deLaCaja = await laClaveConLaCaja(c.huella, CAJA);
+    const laCaja = (cuerpo: unknown) => c.hablar(cuerpo, CAJA, deLaCaja);
+    return { ...c, laCaja };
+  }
+
+  it('lo guarda en su disco, saca el justificante con el cajón y lo dice', async () => {
+    const { laCaja, m } = await conLaCaja();
+    await laCaja({ que: 'mi_caja', turno: '66666666-6666-4666-8666-666666666666' });
+    const r = await laCaja({
+      que: 'cobrar',
+      lo: unCobro('aaaaaaaa-0000-4000-8000-0000000000c1', 'J-4F7A2C91B0'),
+    });
+    expect(r.cuerpo).toMatchObject({
+      ok: true,
+      repetido: false,
+      impreso: true,
+      turnoId: '66666666-6666-4666-8666-666666666666',
+    });
+    expect(m.impreso).toHaveLength(1);
+    const papel = m.impreso[0]?.papel;
+    expect(papel?.piezas[0]).toEqual({ tipo: 'cajon' });
+    expect(JSON.stringify(papel)).toContain('NO ES UNA FACTURA');
+    expect(JSON.stringify(papel)).toContain('estook.com/factura/J-4F7A2C91B0');
+    expect(m.disco).toContain('J-4F7A2C91B0');
+  });
+
+  it('repetido no saca otro; la misma mesa desde otro aparato no se cobra dos veces', async () => {
+    const { laCaja, hablar, m } = await conLaCaja();
+    const lo = unCobro('aaaaaaaa-0000-4000-8000-0000000000c2', 'J-00000000A2');
+    await laCaja({ que: 'cobrar', lo });
+    const otraVez = await laCaja({ que: 'cobrar', lo });
+    expect(otraVez.cuerpo).toMatchObject({ ok: true, repetido: true });
+    expect(m.impreso).toHaveLength(1);
+    const desdeElComandero = await hablar({
+      que: 'cobrar',
+      lo: unCobro('aaaaaaaa-0000-4000-8000-0000000000c3', 'J-00000000A3', {
+        aparato: 'Móvil de Mikel',
+        pagos: [{ forma: 'tarjeta', importe: 1800 }],
+      }),
+    });
+    expect(desdeElComandero.cuerpo).toMatchObject({
+      ok: false,
+      porque: 'ya_cobrada',
+      por: 'Saioa',
+    });
+  });
+
+  it('sin la impresora, lo guarda igual, lo reintenta y la pantalla recibe el papel', async () => {
+    const m = unasManos();
+    m.saleBien = false;
+    const { laCaja } = await conLaCaja(m);
+    const r = await laCaja({
+      que: 'cobrar',
+      lo: unCobro('aaaaaaaa-0000-4000-8000-0000000000c4', 'J-00000000A4'),
+    });
+    expect(r.cuerpo).toMatchObject({ ok: true, impreso: false });
+    expect(JSON.stringify(r.cuerpo?.['papel'])).toContain('J-00000000A4');
+    const libro = await laCaja({ que: 'lo_cobrado' });
+    expect((libro.cuerpo?.['cobros'] as unknown[]).length).toBe(1);
+  });
+
+  it('el efectivo que deja un comandero sale en la caja; una vez cobrado, no se cobra otra', async () => {
+    const { laCaja, hablar } = await conLaCaja();
+    const dejado = {
+      id: 'bbbbbbbb-0000-4000-8000-0000000000d1',
+      cuentaId: CUENTA,
+      titulo: 'Mesa 3',
+      camarero: 'Mikel',
+      lineas: [{ cantidad: 1, nombre: 'Chuletón', importeCentimos: 3770 }],
+      totalCentimos: 3770,
+      enEfectivo: 3770,
+      yaPagado: [],
+      que: 'toda',
+      lineasIds: [],
+      parte: null,
+      de: null,
+      liberada: true,
+      cuando: '29/11/2026 21:20',
+      dejadoEn: '2026-11-29T20:20:00.000Z',
+      aparato: 'Móvil de Mikel',
+      quien: { id: QUIEN.id, nombre: 'Mikel' },
+    };
+    expect((await hablar({ que: 'dejar', lo: dejado })).cuerpo).toMatchObject({ ok: true });
+    const libro = await laCaja({ que: 'lo_cobrado' });
+    expect((libro.cuerpo?.['dejados'] as unknown[]).length).toBe(1);
+    const cobro = unCobro('aaaaaaaa-0000-4000-8000-0000000000c5', 'J-00000000A5', {
+      totalCentimos: 3770,
+      lineas: dejado.lineas,
+      pagos: [{ forma: 'efectivo', importe: 3770 }],
+      pendienteId: dejado.id,
+    });
+    expect((await laCaja({ que: 'cobrar', lo: cobro })).cuerpo).toMatchObject({ ok: true });
+    const otro = {
+      ...cobro,
+      id: 'aaaaaaaa-0000-4000-8000-0000000000c6',
+      justificante: 'J-00000000A6',
+    };
+    expect((await laCaja({ que: 'cobrar', lo: otro })).cuerpo).toMatchObject({
+      ok: false,
+      porque: 'ya_cobrada',
+    });
+  });
+
+  it('sin los datos del justificante (una API de antes), no cobra: lo dice', async () => {
+    const { hablar } = await unCentro();
+    const r = await hablar({
+      que: 'cobrar',
+      lo: unCobro('aaaaaaaa-0000-4000-8000-0000000000c7', 'J-00000000A7', {
+        pagos: [{ forma: 'tarjeta', importe: 1800 }],
+      }),
+    });
+    expect(r.cuerpo).toEqual({ ok: false, porque: 'sin_facturacion' });
+  });
+
+  it('un comandero no reimprime ni dice qué caja está abierta: eso es de la caja', async () => {
+    const { hablar } = await conLaCaja();
+    expect((await hablar({ que: 'reimprimir', id: 'x' })).cuerpo).toEqual({ ok: false });
+    expect((await hablar({ que: 'mi_caja', turno: 'x' })).cuerpo).toEqual({ ok: false });
+  });
+});

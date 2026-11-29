@@ -10,11 +10,15 @@
 export interface LaVuelta {
   readonly subidas: number;
   readonly fallidas: number;
+  /** Los tickets emitidos de lo cobrado sin internet (0157). */
+  readonly tickets?: number;
 }
 
 type Escucha = () => void;
 const escuchas = new Set<Escucha>();
 let sinInternet = false;
+/** Desde cuándo, para «Sin internet desde las 21:02» (maqueta del 29-nov, pestaña 3). */
+let desde: number | null = null;
 let vuelta: LaVuelta | null = null;
 
 function avisar(): void {
@@ -25,11 +29,25 @@ function avisar(): void {
 export function marcarLaConexion(hay: boolean): void {
   if (sinInternet === !hay) return;
   sinInternet = !hay;
+  desde = hay ? null : Date.now();
   avisar();
 }
 
 export function estamosSinInternet(): boolean {
   return sinInternet;
+}
+
+/** Desde cuándo no hay internet, en el reloj del aparato; nulo si hay. */
+export function sinInternetDesde(): number | null {
+  return desde;
+}
+
+/**
+ * **Lo que se dice al no poder hacer algo sin internet** (0157), con la forma de un error de la API:
+ * así lo enseña la pantalla de siempre. «Sin internet. Hazlo cuando vuelva», con su porqué.
+ */
+export function dichoSinInternet(quePasa: string, queSePuedeHacer = 'Hazlo cuando vuelva.') {
+  return { codigo: 'sin_conexion', quePasa, queSePuedeHacer, boton: null };
 }
 
 export function laVuelta(): LaVuelta | null {

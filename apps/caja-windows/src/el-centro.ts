@@ -3,16 +3,25 @@ import { networkInterfaces } from 'node:os';
 import {
   LO_DEL_CENTRO_DURA_MS,
   PUERTO_DEL_CENTRO,
+  abreElCajon,
+  abrirElCajonEnPapel,
   abrirElSobre,
   cerrarElSobre,
   deQuienEsElPin,
   deQuienEsElSobre,
+  elJustificanteSinInternet,
   esDireccionDelLocal,
+  esLoCobradoSinInternet,
+  esLoDejadoSinInternet,
   esLoQueSePasaPorLaCaja,
   laClaveConLaCaja,
   laComandaEnPapel,
   laComandaPorLaCaja,
+  type ElImpuestoDelLocal,
   type EstadoDelFichajeEnLaCaja,
+  type LaEmpresaEnElPapel,
+  type LoCobradoSinInternet,
+  type LoDejadoSinInternet,
   type LoQueTieneLaCaja,
   type LosPinDelCentro,
   type PapelCompuesto,
@@ -38,6 +47,10 @@ import type { ComoSalio } from '@estook/impresion';
  *     las huellas de los PIN (las de Estook, nunca un PIN), y sin él dice de quién es un PIN a
  *     un comandero que quiere entrar, y deja fichar en la propia caja. Diez fallos seguidos
  *     desde un aparato lo paran cinco minutos, como en Estook.
+ *   · **Lleva el libro de lo cobrado sin internet** (M20C · 2, 0157): cada cobro, de la propia caja
+ *     o de un comandero, se guarda en su disco y sale su justificante por la impresora de la caja.
+ *     **Una mesa no se cobra dos veces**: si otro aparato ya la cobró sin internet, lo dice. Con
+ *     esto, «Cómo va» y el cierre saben todo lo cobrado. Subirlo lo hace cada aparato, con su clave.
  */
 
 export interface LoQueSabeElCentro {
@@ -50,6 +63,12 @@ export interface LoQueSabeElCentro {
     readonly anchoMm: 58 | 80;
     readonly imprime: readonly string[];
   }[];
+  /** Para el justificante sin internet (0157). Una API de antes no lo dice: sin él, no se cobra. */
+  readonly elJustificante?: {
+    readonly empresa: LaEmpresaEnElPapel;
+    readonly impuesto: ElImpuestoDelLocal | null;
+    readonly pruebas: boolean;
+  } | null;
 }
 
 /** Lo que el centro le pide al programa: imprimir, guardar en el disco y la hora. */
@@ -66,8 +85,27 @@ export interface ManosDelCentro {
 
 interface PorImprimir {
   readonly id: string;
-  readonly sitio: 'cocina' | 'barra';
+  /** `caja`: el justificante de un cobro sin internet (0157), por la impresora de la caja. */
+  readonly sitio: 'cocina' | 'barra' | 'caja';
   readonly intentos: number;
+}
+
+/** **Un cobro hecho sin internet**, como lo guarda la caja (0157). */
+export interface UnCobroEnLaCaja {
+  readonly lo: LoCobradoSinInternet;
+  /** El aparato que lo cobró: es él quien lo sube. */
+  readonly terminalId: string;
+  readonly llegoEn: string;
+  readonly impreso: boolean;
+}
+
+/** **El efectivo que un comandero dejó para la caja sin internet** (0157). */
+export interface UnDejadoEnLaCaja {
+  readonly lo: LoDejadoSinInternet;
+  readonly terminalId: string;
+  readonly llegoEn: string;
+  /** El cobro de la caja que lo cobró. */
+  readonly cobradoCon: string | null;
 }
 
 interface LoGuardado {
@@ -77,7 +115,20 @@ interface LoGuardado {
   readonly porImprimir: readonly PorImprimir[];
   /** Quién es cada persona del local, con la huella de su PIN (0124). */
   readonly personas: LosPinDelCentro | null;
+  /** Lo cobrado sin internet, de todos los aparatos (0157). */
+  readonly cobros: readonly UnCobroEnLaCaja[];
+  readonly dejados: readonly UnDejadoEnLaCaja[];
+  /** La caja abierta en esta caja, como la dijo su pantalla: en ella van los cobros de los comanderos. */
+  readonly turno: string | null;
 }
+
+/** Lo cobrado sin internet se guarda unos días: lo que importa es hasta que sube. */
+const LO_COBRADO_SE_GUARDA_MS = 7 * 24 * 60 * 60 * 1000;
+/** Un justificante que no sale se reintenta unos minutos: luego se reimprime desde la caja. */
+const INTENTOS_DEL_JUSTIFICANTE = 30;
+
+/** Por qué la caja no apunta un cobro hecho sin internet. */
+export type PorQueNoSeCobra = 'sin_facturacion' | 'ya_cobrada' | 'no_vale';
 
 export type QueSeFicha = 'entrada' | 'pausa' | 'vuelta' | 'salida';
 
@@ -181,8 +232,29 @@ export class ElCentro {
   olvidar(): void {
     this.claves.clear();
     this.fallos.clear();
-    this.guardado = { huella: null, sabe: null, llegado: [], porImprimir: [], personas: null };
+    this.guardado = {
+      huella: null,
+      sabe: null,
+      llegado: [],
+      porImprimir: [],
+      personas: null,
+      cobros: [],
+      dejados: [],
+      turno: null,
+    };
     this.guardar();
+  }
+
+  /** Lo cobrado y lo dejado sin internet que aún se guarda (0157). */
+  loCobrado(): {
+    readonly cobros: readonly UnCobroEnLaCaja[];
+    readonly dejados: readonly UnDejadoEnLaCaja[];
+  } {
+    const desde = this.manos.ahora() - LO_COBRADO_SE_GUARDA_MS;
+    return {
+      cobros: this.guardado.cobros.filter((c) => Date.parse(c.llegoEn) >= desde),
+      dejados: this.guardado.dejados.filter((d) => Date.parse(d.llegoEn) >= desde),
+    };
   }
 
   /**
@@ -384,6 +456,32 @@ export class ElCentro {
     if (pide['que'] === 'pin' && typeof pide['pin'] === 'string') {
       return this.quienEs(pide['pin'], terminalId);
     }
+    // ── Lo cobrado sin internet (0157) ──
+    if (pide['que'] === 'cobrar') {
+      return esLoCobradoSinInternet(pide['lo'])
+        ? this.cobrar(pide['lo'], terminalId, esLaCaja)
+        : { ok: false, porque: 'no_vale' };
+    }
+    if (pide['que'] === 'dejar') {
+      return esLoDejadoSinInternet(pide['lo'])
+        ? this.dejar(pide['lo'], terminalId)
+        : { ok: false, porque: 'no_vale' };
+    }
+    if (pide['que'] === 'lo_cobrado') return { ok: true, ...this.loCobrado() };
+    if (pide['que'] === 'mi_caja' && esLaCaja) {
+      const turno = typeof pide['turno'] === 'string' ? pide['turno'] : null;
+      if (turno !== this.guardado.turno) {
+        this.guardado = { ...this.guardado, turno };
+        this.guardar();
+      }
+      return { ok: true };
+    }
+    if (pide['que'] === 'reimprimir' && esLaCaja && typeof pide['id'] === 'string') {
+      return this.reimprimir(pide['id']);
+    }
+    // Sin internet, abrir el cajón (al abrir la caja o sin venta): la orden va a su impresora.
+    if (pide['que'] === 'abrir_cajon' && esLaCaja)
+      return { ok: true, abierto: await this.abrirElCajon() };
     // **Se ficha en la caja** (0115): un comandero no ficha, tampoco por aquí.
     if (
       pide['que'] === 'fichar' &&
@@ -485,6 +583,159 @@ export class ElCentro {
     return { ok: true, ...this.loDeLaPersona(fichada) };
   }
 
+  // ── Lo cobrado sin internet (0157) ─────────────────────────────────────────
+
+  /**
+   * **Un cobro sin internet**: se guarda en el disco antes de contestar y sale su justificante. Si la
+   * mesa ya la cobró otro aparato sin internet, no: lo dice, y nadie cobra dos veces. Repetido (el
+   * aparato reintenta si no le llega la respuesta), no hace nada otra vez.
+   */
+  private async cobrar(
+    lo: LoCobradoSinInternet,
+    terminalId: string,
+    esLaCaja: boolean,
+  ): Promise<unknown> {
+    const ya = this.guardado.cobros.find((c) => c.lo.id === lo.id);
+    if (ya !== undefined) {
+      return {
+        ok: true,
+        repetido: true,
+        impreso: ya.impreso,
+        turnoId: ya.lo.turnoId,
+        papel: this.elPapelDelJustificante(ya, false, false),
+      };
+    }
+    if ((this.guardado.sabe?.elJustificante ?? null) === null) {
+      return { ok: false, porque: 'sin_facturacion' };
+    }
+    const otro = this.guardado.cobros.find(
+      (c) => c.lo.cuentaId === lo.cuentaId && c.lo.liberada && c.lo.id !== lo.id,
+    );
+    const pendiente =
+      lo.pendienteId === null
+        ? undefined
+        : this.guardado.dejados.find((d) => d.lo.id === lo.pendienteId);
+    if (otro !== undefined || (pendiente !== undefined && pendiente.cobradoCon !== null)) {
+      const quien = otro?.lo ?? null;
+      return {
+        ok: false,
+        porque: 'ya_cobrada',
+        ...(quien === null ? {} : { por: quien.quien.nombre, en: quien.aparato }),
+      };
+    }
+    if (this.guardado.cobros.some((c) => c.lo.justificante === lo.justificante)) {
+      return { ok: false, porque: 'no_vale' };
+    }
+    const conTurno: LoCobradoSinInternet =
+      lo.turnoId === null ? { ...lo, turnoId: this.guardado.turno } : lo;
+    const cobro: UnCobroEnLaCaja = {
+      lo: conTurno,
+      terminalId,
+      llegoEn: new Date(this.manos.ahora()).toISOString(),
+      impreso: false,
+    };
+    this.guardado = {
+      ...this.guardado,
+      cobros: [...this.loCobrado().cobros, cobro],
+      dejados: this.guardado.dejados.map((d) =>
+        d.lo.id === lo.pendienteId ? { ...d, cobradoCon: lo.id } : d,
+      ),
+    };
+    this.guardar();
+    const impreso = await this.imprimirElJustificante(cobro, esLaCaja, false);
+    if (!impreso) {
+      this.guardado = {
+        ...this.guardado,
+        porImprimir: [...this.guardado.porImprimir, { id: lo.id, sitio: 'caja', intentos: 1 }],
+      };
+      this.guardar();
+    }
+    // El papel va también en la respuesta: si la impresora no responde, la pantalla lo enseña.
+    return {
+      ok: true,
+      repetido: false,
+      impreso,
+      turnoId: conTurno.turnoId,
+      papel: this.elPapelDelJustificante(cobro, false, false),
+    };
+  }
+
+  /** El efectivo que deja un comandero: se cobra en la caja, con su PIN, también sin internet. */
+  private dejar(lo: LoDejadoSinInternet, terminalId: string): unknown {
+    if (this.guardado.dejados.some((d) => d.lo.id === lo.id)) return { ok: true, repetido: true };
+    const yaCobrada = this.guardado.cobros.some(
+      (c) => c.lo.cuentaId === lo.cuentaId && c.lo.liberada,
+    );
+    if (yaCobrada) return { ok: false, porque: 'ya_cobrada' };
+    const dejado: UnDejadoEnLaCaja = {
+      lo,
+      terminalId,
+      llegoEn: new Date(this.manos.ahora()).toISOString(),
+      cobradoCon: null,
+    };
+    this.guardado = { ...this.guardado, dejados: [...this.loCobrado().dejados, dejado] };
+    this.guardar();
+    return { ok: true, repetido: false };
+  }
+
+  /** El cajón va enchufado a la impresora de la caja: se abre con su orden (Anexo 10.6). */
+  private async abrirElCajon(): Promise<boolean> {
+    const impresora = this.guardado.sabe?.impresoras.find((i) => i.imprime.includes('caja'));
+    if (impresora === undefined) return false;
+    const salio = await this.manos
+      .imprimir(impresora.direccion, impresora.anchoMm, abrirElCajonEnPapel())
+      .catch((): ComoSalio => ({ salio: false, porque: 'No responde' }));
+    return salio.salio;
+  }
+
+  /** Reimprimir sale igual, con «COPIA»: no crea nada. */
+  private async reimprimir(id: string): Promise<unknown> {
+    const cobro = this.guardado.cobros.find((c) => c.lo.id === id);
+    if (cobro === undefined) return { ok: false, porque: 'no_vale' };
+    return { ok: true, impreso: await this.imprimirElJustificante(cobro, false, true) };
+  }
+
+  /** Por la impresora de la caja; con efectivo cobrado en la propia caja, abre el cajón. */
+  /** El justificante de un cobro, con lo que la caja sabe del local. Nulo sin esos datos. */
+  private elPapelDelJustificante(
+    cobro: UnCobroEnLaCaja,
+    conCajon: boolean,
+    copia: boolean,
+  ): PapelCompuesto | null {
+    const datos = this.guardado.sabe?.elJustificante ?? null;
+    if (datos === null) return null;
+    return elJustificanteSinInternet(cobro.lo, {
+      empresa: datos.empresa,
+      impuesto: datos.impuesto,
+      pruebas: datos.pruebas,
+      abreElCajon: conCajon && cobro.lo.pagos.some((p) => abreElCajon(p.forma)),
+      copia,
+    });
+  }
+
+  private async imprimirElJustificante(
+    cobro: UnCobroEnLaCaja,
+    conCajon: boolean,
+    copia: boolean,
+  ): Promise<boolean> {
+    const impresora = this.guardado.sabe?.impresoras.find((i) => i.imprime.includes('caja'));
+    const papel = this.elPapelDelJustificante(cobro, conCajon, copia);
+    if (papel === null || impresora === undefined) return false;
+    const salio = await this.manos
+      .imprimir(impresora.direccion, impresora.anchoMm, papel)
+      .catch((): ComoSalio => ({ salio: false, porque: 'No responde' }));
+    if (salio.salio && !copia) {
+      this.guardado = {
+        ...this.guardado,
+        cobros: this.guardado.cobros.map((c) =>
+          c.lo.id === cobro.lo.id ? { ...c, impreso: true } : c,
+        ),
+      };
+      this.guardar();
+    }
+    return salio.salio;
+  }
+
   // ── Lo que llega ───────────────────────────────────────────────────────────
 
   /**
@@ -529,6 +780,16 @@ export class ElCentro {
     try {
       const quedan: PorImprimir[] = [];
       for (const falta of this.guardado.porImprimir) {
+        // El justificante de un cobro sin internet (0157): unos minutos, por si se cambia el papel.
+        if (falta.sitio === 'caja') {
+          const cobro = this.guardado.cobros.find((c) => c.lo.id === falta.id);
+          if (cobro === undefined || cobro.impreso) continue;
+          const salio = await this.imprimirElJustificante(cobro, false, false);
+          if (!salio && falta.intentos + 1 < INTENTOS_DEL_JUSTIFICANTE) {
+            quedan.push({ ...falta, intentos: falta.intentos + 1 });
+          }
+          continue;
+        }
         const lo = this.guardado.llegado.find((l) => l.id === falta.id);
         const comanda = lo === undefined ? null : laComandaPorLaCaja(lo, falta.sitio);
         const impresora = this.guardado.sabe?.impresoras.find((i) =>
@@ -558,6 +819,9 @@ export class ElCentro {
       llegado: [],
       porImprimir: [],
       personas: null,
+      cobros: [],
+      dejados: [],
+      turno: null,
     };
     try {
       const texto = this.manos.leer();
@@ -569,6 +833,9 @@ export class ElCentro {
         llegado: Array.isArray(leido.llegado) ? leido.llegado : [],
         porImprimir: Array.isArray(leido.porImprimir) ? leido.porImprimir : [],
         personas: Array.isArray(leido.personas?.personas) ? leido.personas : null,
+        cobros: Array.isArray(leido.cobros) ? leido.cobros : [],
+        dejados: Array.isArray(leido.dejados) ? leido.dejados : [],
+        turno: typeof leido.turno === 'string' ? leido.turno : null,
       };
     } catch {
       return vacio;

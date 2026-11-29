@@ -6,6 +6,7 @@ import { crearClienteDelTpv } from '../datos/cliente.ts';
 import type { DentroDelTpv } from '../datos/tipos.ts';
 import {
   apuntarElFallo,
+  apuntarQueEspera,
   escucharLaCola,
   laCola,
   loQueEspera,
@@ -36,6 +37,8 @@ let enMarcha: Promise<void> | null = null;
 export function subirLoGuardado(
   llave: string,
   alEntrar: (entradaId: string, dentro: DentroDelTpv) => void,
+  /** Quien está dentro ahora (0157): sube lo de la caja si el turno de quien lo hizo ya no vale. */
+  turnoDeAhora: () => string | null = () => null,
 ): Promise<void> {
   if (enMarcha !== null) return enMarcha;
   if (loQueEspera(laCola()).length === 0) return Promise.resolve();
@@ -59,23 +62,34 @@ export function subirLoGuardado(
       const antes = laCola();
       // Se cuenta lo que se enseña: entrar y bloquear también suben, pero no son del servicio.
       const seCuenta = new Set(antes.filter(seEnsena).map((c) => c.id));
+      // **Los tickets que se emiten** (0157): cada cobro sin internet que sube es un ticket.
+      const sonCobros = new Set(antes.filter((c) => c.nombre === 'cobrar').map((c) => c.id));
       let subidas = 0;
       let fallidas = 0;
-      await subirLaCola(antes, mandar, () => Date.now(), {
-        subida: (id) => {
-          if (seCuenta.has(id)) subidas += 1;
-          quitarDeLaCola(id);
+      let tickets = 0;
+      await subirLaCola(
+        antes,
+        mandar,
+        () => Date.now(),
+        {
+          subida: (id) => {
+            if (seCuenta.has(id)) subidas += 1;
+            if (sonCobros.has(id)) tickets += 1;
+            quitarDeLaCola(id);
+          },
+          fallo: (id, porque) => {
+            fallidas += 1;
+            apuntarElFallo(id, porque);
+          },
+          espera: apuntarQueEspera,
+          entro: (entradaId, dentro) => {
+            pasarAlTurno(entradaId, dentro.turno);
+            alEntrar(entradaId, dentro);
+          },
         },
-        fallo: (id, porque) => {
-          fallidas += 1;
-          apuntarElFallo(id, porque);
-        },
-        entro: (entradaId, dentro) => {
-          pasarAlTurno(entradaId, dentro.turno);
-          alEntrar(entradaId, dentro);
-        },
-      });
-      if (subidas + fallidas > 0) avisarDeLaVuelta({ subidas, fallidas });
+        turnoDeAhora,
+      );
+      if (subidas + fallidas > 0) avisarDeLaVuelta({ subidas, fallidas, tickets });
     } finally {
       enMarcha = null;
     }
@@ -89,20 +103,31 @@ const CADA_A_LA_CAJA = 5_000;
 export function usarSubirLoGuardado(
   llave: string,
   alEntrar: (entradaId: string, dentro: DentroDelTpv) => void,
+  /** El turno de quien está dentro ahora, o nulo (0157). */
+  turnoDeAhora: () => string | null = () => null,
 ): () => Promise<void> {
   const cache = useQueryClient();
   const cola = useSyncExternalStore(escucharLaCola, laCola);
   const sinInternet = useSyncExternalStore(escucharLaConexion, estamosSinInternet);
   const entrar = useRef(alEntrar);
   entrar.current = alEntrar;
+  const elTurno = useRef(turnoDeAhora);
+  elTurno.current = turnoDeAhora;
   const esperan = loQueEspera(cola).length;
 
   const subir = useCallback(async () => {
-    await subirLoGuardado(llave, (entradaId, dentro) => {
-      entrar.current(entradaId, dentro);
-    });
-    // Lo que se ve es lo que dice Estook: con lo subido, se vuelve a leer la sala.
-    await cache.invalidateQueries({ queryKey: ['sala'] });
+    await subirLoGuardado(
+      llave,
+      (entradaId, dentro) => {
+        entrar.current(entradaId, dentro);
+      },
+      () => elTurno.current(),
+    );
+    // Lo que se ve es lo que dice Estook: con lo subido, se vuelve a leer la sala y la caja.
+    await Promise.all([
+      cache.invalidateQueries({ queryKey: ['sala'] }),
+      cache.invalidateQueries({ queryKey: ['caja'] }),
+    ]);
   }, [llave, cache]);
 
   useEffect(() => {

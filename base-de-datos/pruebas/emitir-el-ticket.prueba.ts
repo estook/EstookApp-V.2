@@ -77,10 +77,12 @@ const elDocumento = async (id: string) =>
 const laLista = async () => losDatos<Lista>(await api.consultar(pablo, 'tickets_y_facturas'));
 
 const losPapeles = async () =>
-  comoDuena<{ tipo: string; papel: { version: number } }>(
-    `select tipo, papel from estook.trabajo_de_impresion where local_id = $1 order by creado_en`,
-    [casaLola],
-  );
+  comoDuena<{
+    tipo: string;
+    papel: { version: number; piezas: { tipo: string; contenido?: string }[] };
+  }>(`select tipo, papel from estook.trabajo_de_impresion where local_id = $1 order by creado_en`, [
+    casaLola,
+  ]);
 
 const quienLlama = () => ({ tokenDeSesion: null, correlacionId: crypto.randomUUID() });
 
@@ -272,7 +274,11 @@ describe('cuando algo falla', () => {
     const ultimo = (await losPapeles()).at(-1);
     expect(ultimo?.tipo).toBe('justificante');
     expect(JSON.stringify(ultimo?.papel)).toContain('NO ES UNA FACTURA');
-    expect(JSON.stringify(ultimo?.papel)).not.toContain('"qr"');
+    // Sin QR tributario: solo el de recoger el ticket con su código (0157).
+    const qrs = (ultimo?.papel.piezas ?? []).filter((p) => p.tipo === 'qr');
+    expect(qrs.map((p) => p.contenido)).toEqual([
+      `https://estook.com/factura/${doc.justificante ?? ''}`,
+    ]);
 
     // Sigue caído: el reloj lo intenta y lo deja como estaba.
     ahora = new Date(ahora.getTime() + 3 * UN_MINUTO);

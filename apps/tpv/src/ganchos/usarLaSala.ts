@@ -26,10 +26,13 @@ import {
   laCola,
   loQueEspera,
   type LineaGuardada,
+  type PlatoGuardado,
 } from '../sinInternet/laCola.ts';
-import { estamosSinInternet } from '../sinInternet/laConexion.ts';
-import { hayCaja, pasarLoQueFalta } from '../sinInternet/laCaja.ts';
+import { escucharLaConexion, estamosSinInternet } from '../sinInternet/laConexion.ts';
+import { hayCaja, loCobradoEnLaCaja, pasarLoQueFalta } from '../sinInternet/laCaja.ts';
 import { elPlanoConLoGuardado, laMesaGuardada } from '../sinInternet/loGuardado.ts';
+import { elPlanoConLoDejado, elPlanoSinLoCobrado } from '../sinInternet/cobrarSinInternet.ts';
+import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
 
 /**
  * Lo que la sala lee de la API y cómo se mantiene al día (0106).
@@ -168,16 +171,27 @@ export class FalloDeLaSala extends Error {
 export function usarElPlano(conectado: boolean) {
   const { cliente } = usarSesion();
   const cola = usarLaCola();
+  const sinInternet = useSyncExternalStore(escucharLaConexion, estamosSinInternet);
   const leido = useQuery({
     queryKey: ['sala', 'el_plano'],
     queryFn: () => leer<ElPlano>(cliente, 'el_plano', {}, conCopia<ElPlano>('el_plano')),
     refetchInterval: cadaCuanto(conectado),
   });
-  const data = useMemo(
-    () =>
-      leido.data === undefined ? undefined : elPlanoConLoGuardado(leido.data, cola, Date.now()),
-    [leido.data, cola],
-  );
+  // **En la caja, sin internet** (0157): el efectivo que dejan los comanderos a través de ella.
+  const enLaCaja = laCajaParaWindows() !== null;
+  const dejado = useQuery({
+    queryKey: ['sala', 'lo_dejado_en_la_caja'],
+    enabled: enLaCaja && sinInternet,
+    queryFn: async () => (await loCobradoEnLaCaja())?.dejados ?? [],
+    refetchInterval: 5_000,
+  });
+  const dejados = enLaCaja && sinInternet ? dejado.data : undefined;
+  const data = useMemo(() => {
+    if (leido.data === undefined) return undefined;
+    // Lo cobrado del todo sin internet deja la mesa libre, como al cobrar con red (0157).
+    const plano = elPlanoSinLoCobrado(elPlanoConLoGuardado(leido.data, cola, Date.now()), cola);
+    return dejados === undefined ? plano : elPlanoConLoDejado(plano, dejados);
+  }, [leido.data, cola, dejados]);
   return { ...leido, data };
 }
 
@@ -285,6 +299,8 @@ export interface ComoSeGuarda<T> {
   readonly que: string;
   readonly cuentaId?: string;
   readonly lineas?: readonly LineaGuardada[];
+  /** Todos los platos pedidos, con su id y su menú: para cobrarlos sin internet (0157). */
+  readonly platos?: readonly PlatoGuardado[];
   readonly respuesta: T;
   /**
    * **Lo que la cocina tiene que ver** (T5 · 2 · 2, 0123), armado con la clave de lo hecho: se
@@ -338,6 +354,7 @@ export function usarAcciones() {
           que: sinInternet.que,
           ...(sinInternet.cuentaId === undefined ? {} : { cuentaId: sinInternet.cuentaId }),
           ...(sinInternet.lineas === undefined ? {} : { lineas: sinInternet.lineas }),
+          ...(sinInternet.platos === undefined ? {} : { platos: sinInternet.platos }),
           ...(paraLaCaja === null ? {} : { paraLaCaja }),
         });
         // Con la caja de centro, la cocina lo recibe ya: se espera a saberlo para decirlo.

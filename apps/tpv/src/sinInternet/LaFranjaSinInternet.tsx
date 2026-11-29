@@ -15,6 +15,7 @@ import {
   escucharLaConexion,
   estamosSinInternet,
   laVuelta,
+  sinInternetDesde,
 } from './laConexion.ts';
 
 /**
@@ -33,6 +34,12 @@ function cosas(cuantas: number): string {
   return cuantas === 1 ? '1 cosa' : `${String(cuantas)} cosas`;
 }
 
+/** «· 3 tickets emitidos» (0157): lo cobrado sin internet que ya tiene su ticket. */
+function losTickets(cuantos: number | undefined): string {
+  if (cuantos === undefined || cuantos === 0) return '';
+  return cuantos === 1 ? ' · 1 ticket emitido' : ` · ${String(cuantos)} tickets emitidos`;
+}
+
 export function LaFranjaSinInternet({
   enLaMesa = false,
 }: {
@@ -43,7 +50,10 @@ export function LaFranjaSinInternet({
   const sinInternet = useSyncExternalStore(escucharLaConexion, estamosSinInternet);
   const vuelta = useSyncExternalStore(escucharLaConexion, laVuelta);
   const llega = useSyncExternalStore(escucharLaCaja, llegamosALaCaja);
+  const desde = useSyncExternalStore(escucharLaConexion, sinInternetDesde);
   const [viendo, setViendo] = useState(false);
+  /** Quitar un cobro de la lista pide confirmarlo: sin él, su ticket no se emite (0157). */
+  const [quitando, setQuitando] = useState<string | null>(null);
 
   useEffect(() => {
     if (vuelta === null) return undefined;
@@ -66,7 +76,7 @@ export function LaFranjaSinInternet({
   if (sinInternet && porLaCaja) {
     franja = {
       tono: 'tranquila',
-      texto: `Sin internet. Todo sigue funcionando en el local${esperan > 0 ? ` · ${String(esperan)} por subir` : ''}`,
+      texto: `Sin internet${desde === null ? '' : ` desde las ${laHora(new Date(desde).toISOString())}`}. Todo sigue funcionando en el local${esperan > 0 ? ` · ${String(esperan)} por subir` : ''}`,
     };
   } else if (sinInternet) {
     franja = {
@@ -79,7 +89,7 @@ export function LaFranjaSinInternet({
       texto:
         vuelta.fallidas > 0
           ? `Conexión recuperada · ${cosas(vuelta.subidas)} subidas · ${cosas(vuelta.fallidas)} hay que mirarla`
-          : `Conexión recuperada · ${cosas(vuelta.subidas)} subidas, ninguna repetida`,
+          : `Conexión recuperada · ${cosas(vuelta.subidas)} subidas, ninguna repetida${losTickets(vuelta.tickets)}`,
     };
   } else if (fallidas > 0) {
     franja = { tono: 'ambar', texto: `${cosas(fallidas)} sin subir: hay que mirarlo` };
@@ -133,12 +143,19 @@ export function LaFranjaSinInternet({
                   <span className="font-bold">{cosa.que}</span>
                   <span className="text-secundario text-texto-suave">
                     {cosa.fallo ??
+                      cosa.espera ??
                       (cosa.nombre === 'fichar_en_la_caja'
                         ? 'Fichado en la caja'
                         : cosa.enLaCaja === true
                           ? `${cosa.quien.nombre} · en cocina`
                           : cosa.quien.nombre)}
                   </span>
+                  {cosa.fallo !== undefined && cosa.cobro !== undefined && (
+                    <span className="text-secundario font-bold text-atencion">
+                      Cobrado con el justificante {cosa.cobro.justificante}: hasta que se resuelva,
+                      su ticket no se emite. Díselo a quien lleva el local.
+                    </span>
+                  )}
                 </span>
                 <span className="text-secundario tabular-nums text-texto-suave">
                   {laHora(new Date(cosa.hechoEn).toISOString())}
@@ -150,11 +167,34 @@ export function LaFranjaSinInternet({
                   ) : (
                     <span className="text-secundario font-bold text-atencion">En este aparato</span>
                   )
+                ) : quitando === cosa.id ? (
+                  <span className="flex flex-wrap items-center gap-e2">
+                    <span className="text-secundario font-bold text-mal">¿Resuelto ya a mano?</span>
+                    <Boton
+                      tono="peligro"
+                      onClick={() => {
+                        setQuitando(null);
+                        quitarDeLaCola(cosa.id);
+                      }}
+                    >
+                      Sí, quitar
+                    </Boton>
+                    <Boton
+                      tono="secundario"
+                      onClick={() => {
+                        setQuitando(null);
+                      }}
+                    >
+                      No
+                    </Boton>
+                  </span>
                 ) : (
                   <Boton
                     tono="secundario"
                     onClick={() => {
-                      quitarDeLaCola(cosa.id);
+                      // Un cobro no se quita de un toque: con él se va su ticket (0157).
+                      if (cosa.cobro !== undefined) setQuitando(cosa.id);
+                      else quitarDeLaCola(cosa.id);
                     }}
                   >
                     Ya está mirado

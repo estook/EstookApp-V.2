@@ -132,9 +132,14 @@ function ConLlave({
   const [dentro, setDentro] = useState<Dentro | null>(() => leerQuienEstaDentro(llave));
   // **Lo guardado sin internet sube solo** al volver (T5 · 2 · 1). Si sube la entrada de quien
   // está dentro sin turno, pasa a su turno de verdad sin volver a teclear.
-  const subirAhora = usarSubirLoGuardado(llave, (entradaId, real) => {
-    setDentro((ahora) => (ahora?.sinInternet === entradaId ? real : ahora));
-  });
+  const subirAhora = usarSubirLoGuardado(
+    llave,
+    (entradaId, real) => {
+      setDentro((ahora) => (ahora?.sinInternet === entradaId ? real : ahora));
+    },
+    // **Lo de la caja lo sube quien esté dentro** si el turno de quien cobró ya no vale (0157).
+    () => (dentro !== null && dentro.sinInternet === undefined ? dentro.turno : null),
+  );
 
   // **Dentro de la caja para Windows** (T5 · 1, 0119): el programa imprime la cola de esta
   // caja con su llave, también bloqueada. Si no es una caja, la API se lo dice y no hace nada.
@@ -187,7 +192,7 @@ function ConLlave({
 
   const aparato = latido.data;
   if (aparato !== undefined) local.current = aparato.local.nombre;
-  usarLaCajaDeCentro(aparato);
+  usarLaCajaDeCentro(aparato, llave);
   const retirado =
     latido.error instanceof FalloDeLaSala && latido.error.error.codigo === 'aparato_retirado';
 

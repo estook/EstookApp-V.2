@@ -21,7 +21,10 @@ export type LoQueSeGuarda =
   | 'impresoras'
   | 'la_cocina'
   // Las reservas de hoy (la Ampliación 5 · 1, 0153): sin internet se ven las guardadas.
-  | 'las_reservas';
+  | 'las_reservas'
+  // La caja de este aparato y su «Cómo va» (M20C · 2, 0157): sin internet sigue cobrando.
+  | 'la_caja'
+  | 'como_va';
 
 export function guardarLaCopia(que: LoQueSeGuarda, datos: unknown): void {
   try {

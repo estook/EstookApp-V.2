@@ -178,9 +178,12 @@ export function laHoraDeLoHecho(ahora: Date, haceMs: number): Date {
   return new Date(ahora.getTime() - Math.max(0, Math.trunc(haceMs)));
 }
 
-/** Si lo hecho sin conexión se acepta: ni negativo, ni de hace más de una semana. */
-export function seAceptaLoHecho(haceMs: number): boolean {
-  return Number.isFinite(haceMs) && haceMs >= 0 && haceMs <= SIN_CONEXION_COMO_MUCHO_MS;
+/**
+ * Si lo hecho sin conexión se acepta: ni negativo, ni de hace más de una semana. Lo cobrado, más
+ * (`LO_COBRADO_SE_SUBE_HASTA_MS`, 0157): cada comando dice hasta cuándo.
+ */
+export function seAceptaLoHecho(haceMs: number, comoMuchoMs = SIN_CONEXION_COMO_MUCHO_MS): boolean {
+  return Number.isFinite(haceMs) && haceMs >= 0 && haceMs <= comoMuchoMs;
 }
 
 /** Si un fichaje hecho sin conexión lo revisa quien lleva el equipo. */

@@ -245,16 +245,16 @@ export function crearApi(despachador: Despachador) {
     return respuestaDeError('fallo_nuestro', correlacionId);
   });
 
-  // Nunca guardada: dice si la API está en pie ahora, no hace un rato (0070).
   // El tope, después de la cabecera de CORS: el navegador tiene que poder leer el «pesa demasiado».
   api.use(
     '*',
     bodyLimit({
       maxSize: TOPE_DE_UNA_PETICION,
-      onError: (c) => respuestaDeError('demasiado_grande', c.get('correlacionId')),
+      onError: (c) => respuestaDeError('demasiado_grande', String(c.get('correlacionId') ?? '')),
     }),
   );
 
+  // Nunca guardada: dice si la API está en pie ahora, no hace un rato (0070).
   api.get('/salud', (c) =>
     c.json(
       {

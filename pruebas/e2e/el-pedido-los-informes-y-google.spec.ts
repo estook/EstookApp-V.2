@@ -60,8 +60,10 @@ test('Negocio → Informes: Tu día frente al mismo día de la semana anterior, 
   await expect(page.getByRole('heading', { level: 2, name: 'Tu día' })).toBeVisible();
   await expect(page.getByText(`El lunes ${enLetra}`, { exact: true })).toBeVisible();
   // Desde la pausa del 8-nov (0142) las tres frases solo van en el correo de los lunes: en la
-  // pantalla, la cifra de las ventas con su flecha, frente al lunes anterior.
-  await expect(page.getByText('1.234,00 €', { exact: true })).toBeVisible();
+  // pantalla, la cifra de las ventas con su flecha, frente al lunes anterior. **Sin IVA** desde la
+  // Auditoría 3 (16.3): 1.234,00 € de caja al 10 % son 1.121,82 €, y la tarjeta lo dice.
+  await expect(page.getByRole('heading', { name: 'Ventas sin IVA' })).toBeVisible();
+  await expect(page.getByText('1.121,82 €', { exact: true })).toBeVisible();
 
   // Hacia atrás, **un día**: el domingo de antes, no el lunes con el que se compara
   // (Richi, 9-oct: atrás saltaba una semana y adelante, un día). Y adelante, de vuelta.

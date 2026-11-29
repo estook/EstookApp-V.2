@@ -514,12 +514,10 @@ HECHO       L · La limpieza: fuera Cuaderno, Pulse, Costes, Tareas y las pesta�
             la Carta sin pestañas (migración 0118) · S1 · Cada plan, lo suyo · el rediseño (0148)
             · M20 · 1 · Lo vendido baja del almacén (0149), sin aprovechamiento (0150)
             · M20 · 2 · Lo que se escapa (0151) · R3 · 2 · 1 · La caja, segunda parte (0152)
-AHORA       LA AMPLIACIÓN (0153, propuesta, con su maqueta para aprobar):
-            → 1 · Los fallos del servicio → 2 · El comandero y la carta
-            → 3 · La ficha del trabajador (M13, adelantado) → 4 · Calendario y vacaciones (M14)
-            → 5 · Las reservas (M32, en tres entregas)
-            → AUDITORÍA 3 (la Ampliación entera y la caja, antes del siguiente módulo; Richi, 27-nov)
-ESTOOK TPV  → lo que queda de T7 (sin internet en las nativas, las ventas de hoy, cobrar lo de
+            · LA AMPLIACIÓN (0153): los fallos, el comandero y la carta, la ficha (M13),
+              calendario y vacaciones (M14) y las reservas (M32)
+            · AUDITORÍA 3, de todo Estook, y sus arreglos (0154, 0155; migraciones 0137 a 0143)
+AHORA       → lo que queda de T7 (sin internet en las nativas, las ventas de hoy, cobrar lo de
               llevar sin internet, Informes y Empleados con lo cobrado). R3 · 2 · 2 · Los
               descuentos, aplazados (Richi, 27-nov: por ahora, el descuento va en el precio)
             → T6 · 3 · NO VERI*FACTU → T8 · Android (con el proveedor de cobro decidido)
@@ -1253,7 +1251,7 @@ _Añadido el 11-nov-2026 ([0146](../decisiones/0146-la-reorganizacion-del-11-nov
 
 **Lo que se mira de calidad.** Las pruebas unitarias · las de integración, contra la base · las de pantalla, en ordenador y en móvil · las de permisos · las de sincronización entre aparatos · las de sin internet · y **las regresiones de los módulos anteriores**: `pnpm verifica`, `prueba:e2e:completa` y `prueba:semana`, enteras y en verde.
 
-**Lo que ya vigila la máquina en cada pull request**, para no repetirlo a mano: una prueba que ataca toda la API desde otro negocio y con cada rol (`nadie-toca-lo-de-otro-negocio`), otra que exige a cada operación que declare su puerta (`despachador`), la lista cerrada de funciones que saltan la seguridad por filas, y la política de seguridad del navegador. **La auditoría mira lo que esas no ven**, y lo que encuentra se convierte en prueba.
+**Lo que ya vigila la máquina en cada pull request**, para no repetirlo a mano: las pruebas que atacan toda la API contra un local con un servicio de verdad —desde otro negocio con la sesión de una persona (`nadie-toca-lo-de-otro-negocio`), con un aparato del TPV vinculado (`nadie-toca-con-un-aparato`) y entre dos locales de una misma cadena (`nadie-toca-lo-de-otro-local`)—, la que mira lo que ve cada rol, DNI, nóminas y clientes incluidos (`cada-rol-ve-lo-suyo`), la que compara la tabla 1.12 de Roles con la base (`roles-contra-la-base`), otra que exige a cada operación que declare su puerta (`despachador`), la lista cerrada de funciones que saltan la seguridad por filas, y la política de seguridad del navegador. **La auditoría mira lo que esas no ven**, y lo que encuentra se convierte en prueba.
 
 **Lo que pasa con lo que sale.** **Un fallo crítico para todo lo demás**: no se fusiona otra cosa hasta que esté arreglado y con su prueba. Lo que no es crítico se apunta con su entrega.
 

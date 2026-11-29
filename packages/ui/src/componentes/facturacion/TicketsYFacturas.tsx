@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   direccionParaPedirLaFactura,
   importeDelDocumento,
   type ElDestinatario,
+  type FormaDePago,
   type LoQueQuedaDeUnaLinea,
   type PapelCompuesto,
   type TipoDeDocumento,
@@ -25,6 +26,13 @@ import {
   HacerSenal,
 } from './CorregirDocumento.tsx';
 import { HacerFactura, type TicketParaFacturar } from './HacerFactura.tsx';
+import {
+  CambiarLaFormaDePago,
+  ComoSePago,
+  LasCifrasDeHoy,
+  type LasCifras,
+  type PedirElPinDeUnEncargado,
+} from './LasVentasDeHoy.tsx';
 import { usarConPausa, usarLectura, type ClienteDeFacturas } from '../../ganchos/usarLectura.ts';
 
 /**
@@ -48,6 +56,9 @@ interface UnoDeLaLista extends TicketParaFacturar {
   readonly justificante: string | null;
   readonly porCobrar: string | null;
   readonly pedidaPorElCliente: boolean;
+  /** De quién era la mesa y cómo se pagó (0156). La API de antes no los trae. */
+  readonly camarero?: { readonly id: string; readonly nombre: string } | null;
+  readonly formas?: readonly FormaDePago[];
 }
 
 interface LoQueFalla {
@@ -82,6 +93,10 @@ interface LaLista {
   readonly correctos: number;
   readonly enPruebas: boolean;
   readonly puede: LoQuePuede;
+  /** Las ventas de hoy (0156). La API de antes de la 0156 no las trae: sin ellas, como antes. */
+  readonly cifras?: LasCifras;
+  readonly camareros?: readonly { readonly id: string; readonly nombre: string }[];
+  readonly yo?: string | null;
 }
 
 interface UnDocumento extends UnoDeLaLista {
@@ -115,6 +130,12 @@ interface UnDocumento extends UnoDeLaLista {
   readonly descontadaEn: OtroDocumento | null;
   readonly codigoParaPedirla: string | null;
   readonly correoDelClienteNoSalio: boolean;
+  /** Cambiar la forma de pago (0156): solo en Estook TPV y si se puede. */
+  readonly laFormaDePago?: {
+    readonly forma: FormaDePago;
+    readonly importe: number;
+    readonly aQue: readonly FormaDePago[];
+  } | null;
 }
 
 type Que = 'todos' | 'tickets' | 'facturas' | 'devoluciones' | 'por_cobrar' | 'pendiente';
@@ -144,10 +165,19 @@ type Abierta =
   | { readonly que: 'factura'; readonly tickets: readonly TicketParaFacturar[] | null }
   | { readonly que: 'senal' }
   | { readonly que: 'devolver' | 'corregir' | 'anular' | 'rechazado'; readonly id: string }
+  | {
+      readonly que: 'forma';
+      readonly id: string;
+      readonly numero: string;
+      readonly forma: FormaDePago;
+      readonly importe: number;
+      readonly aQue: readonly FormaDePago[];
+    }
   | null;
 
 const LOS_TITULOS = {
   documento: 'El documento',
+  forma: 'Cambiar la forma de pago',
   senal: 'Factura de la señal',
   devolver: 'Devolver',
   corregir: 'Corregir los datos del cliente',
@@ -181,18 +211,80 @@ function UnFiltro({
   );
 }
 
+/**
+ * «Mesa 2 · Lucía» → «Mesa 2» cuando Lucía ya sale en la columna Camarero (0156): sin redundancia.
+ */
+function sinElCamarero(donde: string | null, camarero: string | undefined): string | null {
+  if (donde === null || camarero === undefined || camarero === '') return donde;
+  const cola = ` · ${camarero}`;
+  return donde.endsWith(cola) ? donde.slice(0, -cola.length) : donde;
+}
+
+/** Un filtro que se elige de una lista (camarero, forma de pago): un `<select>` de verdad. */
+function UnDesplegable({
+  etiqueta,
+  valor,
+  opciones,
+  alElegir,
+}: {
+  readonly etiqueta: string;
+  readonly valor: string;
+  readonly opciones: readonly { readonly valor: string; readonly texto: string }[];
+  readonly alElegir: (valor: string) => void;
+}) {
+  return (
+    <label
+      className={clases(
+        'inline-flex min-h-toque items-center gap-e2 rounded-redondo border px-e3 text-secundario',
+        valor === ''
+          ? 'border-borde bg-superficie text-texto-suave'
+          : 'border-naranja bg-naranja-suave',
+      )}
+    >
+      {etiqueta}
+      <select
+        value={valor}
+        onChange={(e) => {
+          alElegir(e.target.value);
+        }}
+        className="bg-transparent font-medium text-texto outline-none"
+      >
+        {opciones.map((o) => (
+          <option key={o.valor} value={o.valor}>
+            {o.texto}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+const LAS_FORMAS_DEL_FILTRO = [
+  { valor: '', texto: 'Todas' },
+  { valor: 'efectivo', texto: 'Efectivo' },
+  { valor: 'tarjeta', texto: 'Tarjeta' },
+  { valor: 'bizum', texto: 'Bizum' },
+  { valor: 'cheque', texto: 'Cheque' },
+] as const;
+
 export function TicketsYFacturas({
   cliente,
   conLaImpresora,
+  pedirElPin,
 }: {
   readonly cliente: ClienteDeFacturas;
   /** En Estook TPV hay impresora al lado: imprimir va primero. */
   readonly conLaImpresora?: boolean;
+  /** En Estook TPV, el teclado del PIN de un encargado, para lo que tiene que aprobar (0156). */
+  readonly pedirElPin?: PedirElPinDeUnEncargado;
 }) {
   const [cuando, setCuando] = useState<Cuando>('hoy');
   const [desde, setDesde] = useState('');
   const [hasta, setHasta] = useState('');
   const [que, setQue] = useState<Que>('todos');
+  const [mios, setMios] = useState(false);
+  const [camarero, setCamarero] = useState('');
+  const [pago, setPago] = useState('');
   const [buscar, setBuscar] = useState('');
   const buscado = usarConPausa(buscar.trim());
   const [abierta, setAbierta] = useState<Abierta>(null);
@@ -202,6 +294,8 @@ export function TicketsYFacturas({
     ...(conFechas ? { desde, hasta } : {}),
     ...(que === 'todos' ? {} : { que }),
     ...(buscado === '' ? {} : { buscar: buscado }),
+    ...(mios ? { camarero: 'mios' } : camarero === '' ? {} : { camarero }),
+    ...(pago === '' ? {} : { pago }),
   };
   const lista = usarLectura<LaLista>(
     () => cliente.consultar('tickets_y_facturas', parametros),
@@ -218,6 +312,15 @@ export function TicketsYFacturas({
   }
 
   const l = lista.datos;
+  // Sin el permiso de consultar, cuatro: los demás son de quien lleva el local.
+  const losTipos = LO_QUE_SE_FILTRA.filter(
+    (f) =>
+      l.puede.todo ||
+      f.valor === 'todos' ||
+      f.valor === 'tickets' ||
+      f.valor === 'facturas' ||
+      f.valor === 'devoluciones',
+  );
   const columnas: readonly Columna<UnoDeLaLista>[] = [
     {
       clave: 'hora',
@@ -242,7 +345,25 @@ export function TicketsYFacturas({
       ),
     },
     { clave: 'que', titulo: 'Qué es', celda: (d) => d.que },
-    { clave: 'donde', titulo: 'Cliente o dónde', celda: (d) => d.cliente ?? d.donde ?? '—' },
+    {
+      clave: 'donde',
+      titulo: 'Cliente o dónde',
+      celda: (d) => d.cliente ?? sinElCamarero(d.donde, d.camarero?.nombre) ?? '—',
+    },
+    ...(l.cifras === undefined
+      ? []
+      : [
+          {
+            clave: 'camarero',
+            titulo: 'Camarero',
+            celda: (d: UnoDeLaLista) => d.camarero?.nombre ?? '—',
+          },
+          {
+            clave: 'pago',
+            titulo: 'Pago',
+            celda: (d: UnoDeLaLista) => <ComoSePago formas={d.formas ?? []} />,
+          },
+        ]),
     {
       clave: 'total',
       titulo: 'Total',
@@ -330,14 +451,23 @@ export function TicketsYFacturas({
         </Aviso>
       )}
 
-      <div className="grid grid-cols-3 gap-e3">
-        <LaCifra valor={String(l.cuantos)} que={l.cuantos === 1 ? 'documento' : 'documentos'} />
-        <LaCifra valor={importeDelDocumento(l.total)} que="en total" />
-        <LaCifra
-          valor={`${String(l.correctos)} de ${String(l.cuantos)}`}
-          que="correctos en Hacienda"
+      {l.cifras === undefined ? (
+        <div className="grid grid-cols-3 gap-e3">
+          <LaCifra valor={String(l.cuantos)} que={l.cuantos === 1 ? 'documento' : 'documentos'} />
+          <LaCifra valor={importeDelDocumento(l.total)} que="en total" />
+          <LaCifra
+            valor={`${String(l.correctos)} de ${String(l.cuantos)}`}
+            que="correctos en Hacienda"
+          />
+        </div>
+      ) : (
+        <LasCifrasDeHoy
+          cifras={l.cifras}
+          cuando={
+            cuando === 'hoy' ? 'Hoy' : cuando === 'ayer' ? 'Ayer' : `Del ${l.desde} al ${l.hasta}`
+          }
         />
-      </div>
+      )}
 
       <Campo
         etiqueta={l.puede.todo ? 'Buscar por número, cliente o NIF' : 'Buscar por su número'}
@@ -371,25 +501,74 @@ export function TicketsYFacturas({
         <span aria-hidden className="mx-e1 text-texto-tenue">
           ·
         </span>
-        {LO_QUE_SE_FILTRA.filter(
-          (f) =>
-            l.puede.todo ||
-            f.valor === 'todos' ||
-            f.valor === 'tickets' ||
-            f.valor === 'facturas' ||
-            f.valor === 'devoluciones',
-        ).map((f) => (
-          <UnFiltro
-            key={f.valor}
-            elegido={que === f.valor}
-            alPulsar={() => {
-              setQue(f.valor);
-            }}
-          >
-            {f.texto}
-          </UnFiltro>
-        ))}
+        {/* Con la API de antes de la 0156, el tipo en pastillas, como estaba. */}
+        {l.cifras === undefined &&
+          losTipos.map((f) => (
+            <UnFiltro
+              key={f.valor}
+              elegido={que === f.valor}
+              alPulsar={() => {
+                setQue(f.valor);
+              }}
+            >
+              {f.texto}
+            </UnFiltro>
+          ))}
+        {l.cifras !== undefined && l.yo != null && (
+          <>
+            <UnFiltro
+              elegido={!mios}
+              alPulsar={() => {
+                setMios(false);
+              }}
+            >
+              Todos
+            </UnFiltro>
+            <UnFiltro
+              elegido={mios}
+              alPulsar={() => {
+                setMios(true);
+                setCamarero('');
+              }}
+            >
+              Míos
+            </UnFiltro>
+          </>
+        )}
       </div>
+      {/* Las ventas de hoy (0156; maqueta, pestaña 1): camarero, pago y tipo, cada uno su lista. */}
+      {l.cifras !== undefined && (
+        <div className="flex flex-wrap items-center gap-e2">
+          {l.puede.todo && !mios && (l.camareros?.length ?? 0) > 0 && (
+            <UnDesplegable
+              etiqueta="Camarero"
+              valor={camarero}
+              opciones={[
+                { valor: '', texto: 'Todos' },
+                ...(l.camareros ?? []).map((c) => ({ valor: c.id, texto: c.nombre })),
+              ]}
+              alElegir={setCamarero}
+            />
+          )}
+          <UnDesplegable
+            etiqueta="Pago"
+            valor={pago}
+            opciones={LAS_FORMAS_DEL_FILTRO}
+            alElegir={setPago}
+          />
+          <UnDesplegable
+            etiqueta="Tipo"
+            valor={que === 'todos' ? '' : que}
+            opciones={losTipos.map((f) => ({
+              valor: f.valor === 'todos' ? '' : f.valor,
+              texto: f.texto,
+            }))}
+            alElegir={(v) => {
+              setQue(v === '' ? 'todos' : (v as Que));
+            }}
+          />
+        </div>
+      )}
       {cuando === 'fechas' && (
         <div className="grid max-w-md grid-cols-2 gap-e3">
           <Campo
@@ -497,6 +676,30 @@ export function TicketsYFacturas({
             }}
             alCorregir={(que) => {
               setAbierta({ que, id: abierta.id });
+            }}
+            alCambiarLaForma={(f) => {
+              setAbierta({ que: 'forma', id: abierta.id, ...f });
+            }}
+          />
+        )}
+        {abierta?.que === 'forma' && (
+          <CambiarLaFormaDePago
+            key={abierta.id}
+            cliente={cliente}
+            documentoId={abierta.id}
+            numero={abierta.numero}
+            forma={abierta.forma}
+            importe={abierta.importe}
+            aQue={abierta.aQue}
+            hoy={
+              cuando === 'hoy' && l.cifras !== undefined && !l.cifras.soloLoTuyo && !mios
+                ? l.cifras.porForma
+                : null
+            }
+            pedirElPin={pedirElPin}
+            alHecho={() => {
+              setAbierta({ que: 'documento', id: abierta.id });
+              void lista.otraVez();
             }}
           />
         )}
@@ -681,6 +884,7 @@ function ElDocumento({
   alAbrir,
   alFacturar,
   alCorregir,
+  alCambiarLaForma,
 }: {
   readonly id: string;
   readonly correoNoSalio: boolean;
@@ -690,6 +894,12 @@ function ElDocumento({
   readonly alAbrir: (id: string) => void;
   readonly alFacturar: (t: TicketParaFacturar) => void;
   readonly alCorregir: (que: 'devolver' | 'corregir' | 'anular' | 'rechazado') => void;
+  readonly alCambiarLaForma: (f: {
+    readonly numero: string;
+    readonly forma: FormaDePago;
+    readonly importe: number;
+    readonly aQue: readonly FormaDePago[];
+  }) => void;
 }) {
   const doc = usarLectura<UnDocumento>(
     () => cliente.consultar('un_documento', { documento_id: id }),
@@ -701,6 +911,7 @@ function ElDocumento({
   const [haciendo, setHaciendo] = useState<string | null>(null);
   const [mandando, setMandando] = useState(false);
   const [para, setPara] = useState('');
+  const [conMas, setConMas] = useState(false);
 
   async function hacer(
     que: string,
@@ -731,7 +942,8 @@ function ElDocumento({
 
   const imprimir = puedeImprimir && (
     <Boton
-      tono="secundario"
+      // En Estook TPV, reimprimir es lo de todos los días: el botón principal (maqueta del 29-nov).
+      tono={conLaImpresora ? 'principal' : 'secundario'}
       cargando={haciendo === 'imprimir'}
       textoCargando="Mandando"
       onClick={() => {
@@ -825,125 +1037,142 @@ function ElDocumento({
         </Aviso>
       )}
 
-      <div className="flex flex-wrap gap-e2">
-        {d.sePuede.corregirLoRechazado && (
-          <Boton
-            tono="principal"
-            onClick={() => {
-              alCorregir('rechazado');
-            }}
-          >
-            Corregir
-          </Boton>
-        )}
-        {puedeFacturar && (
-          <Boton
-            tono="principal"
-            onClick={() => {
-              alFacturar(d);
-            }}
-          >
-            Hacer factura
-          </Boton>
-        )}
-        {d.factura !== null && (
-          <Boton
-            tono="secundario"
-            onClick={() => {
-              if (d.factura !== null) alAbrir(d.factura.id);
-            }}
-          >
-            Ir a su factura
-          </Boton>
-        )}
-        {conLaImpresora ? (
-          <>
-            {imprimir}
-            {descargar}
-          </>
-        ) : (
-          <>
-            {descargar}
-            {imprimir}
-          </>
-        )}
-        {d.puede.deUnTicket && d.papel !== null && d.seEntrega && (
-          <Boton
-            tono="secundario"
-            onClick={() => {
-              setMandando((m) => !m);
-            }}
-          >
-            Mandar por correo
-          </Boton>
-        )}
-        {d.porCobrar !== null && d.puede.aMano && (
-          <Boton
-            tono="secundario"
-            cargando={haciendo === 'cobrar'}
-            textoCargando="Marcando"
-            onClick={() => {
-              void hacer(
-                'cobrar',
-                () => cliente.ejecutar('marcar_cobrada', { documento_id: id }),
-                'Marcada como cobrada. La caja no se mueve.',
-              );
-            }}
-          >
-            Marcar cobrada
-          </Boton>
-        )}
-        {d.sePuede.devolver && (
-          <Boton
-            tono="secundario"
-            onClick={() => {
-              alCorregir('devolver');
-            }}
-          >
-            {d.devoluciones.length > 0 ? 'Devolver lo que queda' : 'Devolver'}
-          </Boton>
-        )}
-        {d.sePuede.corregirDatos && (
-          <Boton
-            tono="secundario"
-            onClick={() => {
-              alCorregir('corregir');
-            }}
-          >
-            Corregir los datos
-          </Boton>
-        )}
-        {d.sePuede.anular && (
-          <Boton
-            tono="secundario"
-            onClick={() => {
-              alCorregir('anular');
-            }}
-          >
-            Anular
-          </Boton>
-        )}
-        {d.corregidaPor !== null && (
-          <Boton
-            tono="secundario"
-            onClick={() => {
-              if (d.corregidaPor !== null) alAbrir(d.corregidaPor.id);
-            }}
-          >
-            Ir a su corrección
-          </Boton>
-        )}
-        {d.descontadaEn !== null && (
-          <Boton
-            tono="secundario"
-            onClick={() => {
-              if (d.descontadaEn !== null) alAbrir(d.descontadaEn.id);
-            }}
-          >
-            Ir a la factura que la descuenta
-          </Boton>
-        )}
-      </div>
+      {conLaImpresora ? (
+        <ConMasEnElTpv
+          d={d}
+          imprimir={imprimir}
+          descargar={descargar}
+          puedeFacturar={puedeFacturar}
+          haciendo={haciendo}
+          conMas={conMas}
+          alConMas={setConMas}
+          alAbrir={alAbrir}
+          alFacturar={alFacturar}
+          alCorregir={alCorregir}
+          alCambiarLaForma={alCambiarLaForma}
+          alMandar={() => {
+            setMandando((m) => !m);
+          }}
+          alMarcarCobrada={() => {
+            void hacer(
+              'cobrar',
+              () => cliente.ejecutar('marcar_cobrada', { documento_id: id }),
+              'Marcada como cobrada. La caja no se mueve.',
+            );
+          }}
+        />
+      ) : (
+        <div className="flex flex-wrap gap-e2">
+          {d.sePuede.corregirLoRechazado && (
+            <Boton
+              tono="principal"
+              onClick={() => {
+                alCorregir('rechazado');
+              }}
+            >
+              Corregir
+            </Boton>
+          )}
+          {puedeFacturar && (
+            <Boton
+              tono="principal"
+              onClick={() => {
+                alFacturar(d);
+              }}
+            >
+              Hacer factura
+            </Boton>
+          )}
+          {d.factura !== null && (
+            <Boton
+              tono="secundario"
+              onClick={() => {
+                if (d.factura !== null) alAbrir(d.factura.id);
+              }}
+            >
+              Ir a su factura
+            </Boton>
+          )}
+          {descargar}
+          {imprimir}
+          {d.puede.deUnTicket && d.papel !== null && d.seEntrega && (
+            <Boton
+              tono="secundario"
+              onClick={() => {
+                setMandando((m) => !m);
+              }}
+            >
+              Mandar por correo
+            </Boton>
+          )}
+          {d.porCobrar !== null && d.puede.aMano && (
+            <Boton
+              tono="secundario"
+              cargando={haciendo === 'cobrar'}
+              textoCargando="Marcando"
+              onClick={() => {
+                void hacer(
+                  'cobrar',
+                  () => cliente.ejecutar('marcar_cobrada', { documento_id: id }),
+                  'Marcada como cobrada. La caja no se mueve.',
+                );
+              }}
+            >
+              Marcar cobrada
+            </Boton>
+          )}
+          {d.sePuede.devolver && (
+            <Boton
+              tono="secundario"
+              onClick={() => {
+                alCorregir('devolver');
+              }}
+            >
+              {d.devoluciones.length > 0 ? 'Devolver lo que queda' : 'Devolver'}
+            </Boton>
+          )}
+          {d.sePuede.corregirDatos && (
+            <Boton
+              tono="secundario"
+              onClick={() => {
+                alCorregir('corregir');
+              }}
+            >
+              Corregir los datos
+            </Boton>
+          )}
+          {d.sePuede.anular && (
+            <Boton
+              tono="secundario"
+              onClick={() => {
+                alCorregir('anular');
+              }}
+            >
+              Anular
+            </Boton>
+          )}
+          {d.corregidaPor !== null && (
+            <Boton
+              tono="secundario"
+              onClick={() => {
+                if (d.corregidaPor !== null) alAbrir(d.corregidaPor.id);
+              }}
+            >
+              Ir a su corrección
+            </Boton>
+          )}
+          {d.descontadaEn !== null && (
+            <Boton
+              tono="secundario"
+              onClick={() => {
+                if (d.descontadaEn !== null) alAbrir(d.descontadaEn.id);
+              }}
+            >
+              Ir a la factura que la descuenta
+            </Boton>
+          )}
+        </div>
+      )}
       {mandando && (
         <div className="flex flex-wrap items-end gap-e2">
           <div className="min-w-0 flex-1">
@@ -1019,6 +1248,178 @@ function ElDocumento({
           <LosQueVan titulo="Descuenta las señales" documentos={d.descuenta} alAbrir={alAbrir} />
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * **El ticket en Estook TPV** (M20C · 1, 0156; maqueta del 29-nov, pestaña 2; «Lo más sencillo gana»):
+ * un botón principal, «Reimprimir»; al lado, «Hacer factura» y lo que lleva a otro documento; y lo
+ * demás en «⋯», con «Cambiar la forma de pago» el primero. En Estook se queda como estaba.
+ */
+function ConMasEnElTpv({
+  d,
+  imprimir,
+  descargar,
+  puedeFacturar,
+  haciendo,
+  conMas,
+  alConMas,
+  alAbrir,
+  alFacturar,
+  alCorregir,
+  alCambiarLaForma,
+  alMandar,
+  alMarcarCobrada,
+}: {
+  readonly d: UnDocumento;
+  readonly imprimir: ReactNode;
+  readonly descargar: ReactNode;
+  readonly puedeFacturar: boolean;
+  readonly haciendo: string | null;
+  readonly conMas: boolean;
+  readonly alConMas: (abierto: boolean) => void;
+  readonly alAbrir: (id: string) => void;
+  readonly alFacturar: (t: TicketParaFacturar) => void;
+  readonly alCorregir: (que: 'devolver' | 'corregir' | 'anular' | 'rechazado') => void;
+  readonly alCambiarLaForma: (f: {
+    readonly numero: string;
+    readonly forma: FormaDePago;
+    readonly importe: number;
+    readonly aQue: readonly FormaDePago[];
+  }) => void;
+  readonly alMandar: () => void;
+  readonly alMarcarCobrada: () => void;
+}) {
+  const forma = d.laFormaDePago ?? null;
+  const mas: { readonly clave: string; readonly texto: string; readonly hacer: () => void }[] = [
+    ...(forma === null
+      ? []
+      : [
+          {
+            clave: 'forma',
+            texto: 'Cambiar la forma de pago',
+            hacer: () => {
+              alCambiarLaForma({ numero: d.numero, ...forma });
+            },
+          },
+        ]),
+    ...(d.sePuede.devolver
+      ? [
+          {
+            clave: 'devolver',
+            texto: d.devoluciones.length > 0 ? 'Devolver lo que queda' : 'Devolver',
+            hacer: () => {
+              alCorregir('devolver');
+            },
+          },
+        ]
+      : []),
+    ...(d.sePuede.corregirDatos
+      ? [
+          {
+            clave: 'corregir',
+            texto: 'Corregir los datos',
+            hacer: () => {
+              alCorregir('corregir');
+            },
+          },
+        ]
+      : []),
+    ...(d.sePuede.anular
+      ? [
+          {
+            clave: 'anular',
+            texto: 'Anular',
+            hacer: () => {
+              alCorregir('anular');
+            },
+          },
+        ]
+      : []),
+    ...(d.puede.deUnTicket && d.papel !== null && d.seEntrega
+      ? [{ clave: 'correo', texto: 'Mandar por correo', hacer: alMandar }]
+      : []),
+    ...(d.porCobrar !== null && d.puede.aMano
+      ? [{ clave: 'cobrada', texto: 'Marcar cobrada', hacer: alMarcarCobrada }]
+      : []),
+  ];
+  const ir = (texto: string, a: { readonly id: string } | null): ReactNode =>
+    a !== null && (
+      <Boton
+        tono="secundario"
+        onClick={() => {
+          alAbrir(a.id);
+        }}
+      >
+        {texto}
+      </Boton>
+    );
+  return (
+    <div className="flex flex-col gap-e2">
+      <div className="flex flex-wrap gap-e2">
+        {d.sePuede.corregirLoRechazado && (
+          <Boton
+            tono="principal"
+            onClick={() => {
+              alCorregir('rechazado');
+            }}
+          >
+            Corregir
+          </Boton>
+        )}
+        {imprimir}
+        {puedeFacturar && (
+          <Boton
+            tono={imprimir === false ? 'principal' : 'secundario'}
+            onClick={() => {
+              alFacturar(d);
+            }}
+          >
+            Hacer factura
+          </Boton>
+        )}
+        {ir('Ir a su factura', d.factura)}
+        {ir('Ir a su corrección', d.corregidaPor)}
+        {ir('Ir a la factura que la descuenta', d.descontadaEn)}
+        {descargar}
+        {mas.length > 0 && (
+          <Boton
+            tono="secundario"
+            aria-label="Más"
+            aria-expanded={conMas}
+            cargando={haciendo === 'cobrar'}
+            textoCargando="Marcando"
+            onClick={() => {
+              alConMas(!conMas);
+            }}
+          >
+            ⋯
+          </Boton>
+        )}
+      </div>
+      {conMas && mas.length > 0 && (
+        <ul className="flex max-w-sm flex-col overflow-hidden rounded-grande border border-borde bg-superficie">
+          {mas.map((m, i) => (
+            <li key={m.clave}>
+              <button
+                type="button"
+                onClick={() => {
+                  alConMas(false);
+                  m.hacer();
+                }}
+                className={clases(
+                  'flex min-h-toque w-full items-center px-e3 text-left font-medium',
+                  i > 0 && 'border-t border-borde',
+                  m.clave === 'forma' && 'bg-naranja-suave',
+                )}
+              >
+                {m.texto}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

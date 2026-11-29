@@ -174,7 +174,7 @@ test('el ticket de prueba sale con su número, y en Tickets y facturas con su QR
   await page.keyboard.press('Escape');
 
   // La lista, con el filtro y el buscador.
-  await page.getByRole('button', { name: 'Facturas', exact: true }).click();
+  await page.getByRole('combobox', { name: /Tipo/ }).selectOption('facturas');
   await expect(page.getByRole('row').filter({ hasText: numero })).toHaveCount(0);
   await expect(page.getByRole('row').filter({ hasText: 'EJEMPLO NORTE SL' }).first()).toBeVisible();
   await pasar('5-la-lista');
@@ -198,7 +198,7 @@ test('el ticket de prueba sale con su número, y en Tickets y facturas con su QR
       cobrada: true,
     },
   );
-  await page.getByRole('button', { name: 'Todos', exact: true }).click();
+  await page.getByRole('combobox', { name: /Tipo/ }).selectOption('');
   await page.getByLabel('Buscar por número, cliente o NIF').fill(conDos.numero);
   await page.getByRole('row').filter({ hasText: conDos.numero }).click();
   const laDos = page.getByRole('dialog', { name: 'El documento' });
@@ -376,9 +376,9 @@ test('el ticket de prueba sale con su número, y en Tickets y facturas con su QR
   await expect(page.getByText('Un dato no cuadra')).toHaveCount(0);
 
   // Las devoluciones, en su filtro.
-  await page.getByRole('button', { name: 'Devoluciones', exact: true }).click();
+  await page.getByRole('combobox', { name: /Tipo/ }).selectOption('devoluciones');
   await expect(page.getByRole('row').filter({ hasText: 'Devolución' }).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Todos', exact: true }).click();
+  await page.getByRole('combobox', { name: /Tipo/ }).selectOption('');
 
   // Ajustes › Facturación › Quién hace qué: hacer facturas, sin lo fiscal.
   await abrirSinQueSeCaiga(page, `${APP}#/ajustes/facturacion`);

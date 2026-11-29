@@ -8,6 +8,9 @@ import { eurosConSimbolo } from '../logica/texto.ts';
 import { AvisoDeLaCaja, ErrorDeLaCaja } from './AbrirCaja.tsx';
 import { deEurosACentimos, enLaCasilla } from './dinero.ts';
 import { idNuevo, pideEncargado, usarLaCaja, usarRecargarLaCaja } from '../ganchos/usarLaCaja.ts';
+import { dichoSinInternet, estamosSinInternet } from '../sinInternet/laConexion.ts';
+import { anadirALaCola } from '../sinInternet/laCola.ts';
+import { abrirElCajonPorLaCaja } from '../sinInternet/laCaja.ts';
 
 const PARA_QUE: readonly { readonly que: ParaQueSeAbre; readonly nombre: string }[] = [
   { que: 'cambio', nombre: 'Cambio' },
@@ -31,7 +34,7 @@ export function AbrirElCajon({
   /** Lo que se propone sacar a la caja fuerte, si se llega desde el aviso de retirar. */
   readonly retirar?: number | null;
 }) {
-  const { yo, cliente } = usarSesion();
+  const { yo, cliente, seSubeCon } = usarSesion();
   const caja = usarLaCaja();
   const recargar = usarRecargarLaCaja();
   const [movimientoId, setMovimientoId] = useState(idNuevo);
@@ -67,29 +70,69 @@ export function AbrirElCajon({
     que !== 'cambio' &&
     (centimos === null || centimos <= 0 || (motivo === 'Otro' && nota.trim().length < 2));
 
+  const loHecho =
+    que === 'cambio'
+      ? 'Cajón abierto para dar cambio.'
+      : `${que === 'sacar' ? 'Sacados' : 'Metidos'} ${eurosConSimbolo(centimos ?? 0)}: ${motivo === 'Otro' ? nota.trim() : motivo}.`;
+  const laEntrada = {
+    movimiento_id: movimientoId,
+    que,
+    ...(que === 'cambio'
+      ? {}
+      : {
+          importe: centimos ?? 0,
+          motivo,
+          ...(nota.trim() === '' ? {} : { nota: nota.trim() }),
+        }),
+  };
+
+  /**
+   * **Sin internet el cajón se abre igual** (0157): se apunta en el aparato, sale en «Cómo va» y en
+   * el cierre, y sube al volver. Lo hace quien puede abrirlo: el PIN de otro no se comprueba sin red.
+   */
+  async function hacerSinInternet(): Promise<void> {
+    const c = caja.data;
+    if (c === undefined || (!c.puedoAbrirElCajon && !c.puedoLlevarla)) {
+      setFallo(
+        dichoSinInternet(
+          'Sin internet, el cajón lo abre quien lleva la caja.',
+          'Que lo haga un encargado con su PIN en este aparato.',
+        ),
+      );
+      return;
+    }
+    anadirALaCola({
+      id: movimientoId,
+      nombre: 'mover_dinero',
+      entrada: laEntrada,
+      hechoEn: Date.now(),
+      quien: { id: yo.personaId, nombre: yo.nombre },
+      con: seSubeCon,
+      que: loHecho,
+    });
+    await abrirElCajonPorLaCaja();
+    setHecho(loHecho);
+  }
+
   async function hacer(pin?: string): Promise<ErrorDeLaApi | null> {
-    setOcupado(true);
     setFallo(null);
+    if (estamosSinInternet() && pin === undefined) {
+      await hacerSinInternet();
+      return null;
+    }
+    setOcupado(true);
     const respuesta = await cliente.ejecutar('mover_dinero', {
-      movimiento_id: movimientoId,
-      que,
-      ...(que === 'cambio'
-        ? {}
-        : {
-            importe: centimos ?? 0,
-            motivo,
-            ...(nota.trim() === '' ? {} : { nota: nota.trim() }),
-          }),
+      ...laEntrada,
       ...(pin === undefined ? {} : { pin_del_encargado: pin }),
     });
     setOcupado(false);
+    if (!respuesta.ok && respuesta.error.codigo === 'sin_conexion' && pin === undefined) {
+      await hacerSinInternet();
+      return null;
+    }
     if (respuesta.ok) {
       setAprobar(false);
-      setHecho(
-        que === 'cambio'
-          ? 'Cajón abierto para dar cambio.'
-          : `${que === 'sacar' ? 'Sacados' : 'Metidos'} ${eurosConSimbolo(centimos ?? 0)}: ${motivo === 'Otro' ? nota.trim() : motivo}.`,
-      );
+      setHecho(loHecho);
       await recargar();
       return null;
     }

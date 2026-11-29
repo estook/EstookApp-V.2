@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { FalloDeLaSala } from '../ganchos/usarLaSala.ts';
+import { usarComoVa } from '../ganchos/usarLaCaja.ts';
 import { eurosConSimbolo, laHora } from '../logica/texto.ts';
+import { estamosSinInternet } from '../sinInternet/laConexion.ts';
 import { RenglonDeLaCaja } from './CerrarCaja.tsx';
-import type { ComoVaLaCaja, UnMovimiento } from './tipos.ts';
+import type { UnMovimiento } from './tipos.ts';
 
 function elMovimiento(m: UnMovimiento): string {
   const que =
@@ -29,26 +30,24 @@ export function ComoVa() {
   const { cliente } = usarSesion();
   const [impreso, setImpreso] = useState<string | null>(null);
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
-  const x = useQuery({
-    queryKey: ['caja', 'como_va_la_caja'],
-    queryFn: async () => {
-      const r = await cliente.consultar<ComoVaLaCaja>('como_va_la_caja', {});
-      if (!r.ok) throw new FalloDeLaSala(r.error);
-      return r.datos;
-    },
-  });
+  // Sin internet (0157), con lo cobrado aquí y por los comanderos a través de la caja.
+  const x = usarComoVa();
 
   async function imprimir() {
     setFallo(null);
+    if (estamosSinInternet()) {
+      setImpreso('Sin internet. Imprímelo cuando vuelva: saldrá con todo lo cobrado.');
+      return;
+    }
     const r = await cliente.ejecutar<{ impreso: boolean }>('imprimir_como_va', {});
     if (!r.ok) setFallo(r.error);
     else setImpreso(r.datos.impreso ? 'Sale por la impresora.' : 'No hay impresora de caja.');
   }
 
-  if (x.isLoading) return <Cargando que="la caja" />;
+  if (x.isLoading || x.cajaCargando) return <Cargando que="la caja" />;
   if (x.error instanceof FalloDeLaSala) return <ErrorEnCristiano error={x.error.error} />;
   const c = x.data;
-  if (c === undefined) return null;
+  if (c === undefined || c === null) return null;
   const sacadoYMetido = c.movimientos.filter((m) => m.tipo !== 'cambio');
   const sinVenta = c.movimientos.filter((m) => m.tipo === 'cambio');
 
@@ -66,6 +65,12 @@ export function ComoVa() {
       </div>
       {impreso !== null && <p className="font-bold text-bien">{impreso}</p>}
       {fallo !== null && <ErrorEnCristiano error={fallo} />}
+      {c.sinInternet > 0 && (
+        <p className="rounded-grande bg-info-suave p-e3 font-bold text-info">
+          Con {c.sinInternet === 1 ? '1 cobro' : `${String(c.sinInternet)} cobros`} sin internet: se
+          confirma{c.sinInternet === 1 ? '' : 'n'} al volver.
+        </p>
+      )}
       <section className="flex flex-col gap-e2 rounded-grande border border-borde bg-superficie p-e4">
         <RenglonDeLaCaja
           que={

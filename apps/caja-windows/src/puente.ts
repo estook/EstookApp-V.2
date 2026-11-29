@@ -29,6 +29,12 @@ const puente: PuenteDeLaCaja = {
   abrirEnWindows: async (que) => {
     await ipcRenderer.invoke('caja:abrir-en-windows', que);
   },
+  // Desde la 1.4.0 (M20C · 2, 0157): lo que espera a subir, en el disco de la caja.
+  leerLoPorSubir: () => {
+    const leido: unknown = ipcRenderer.sendSync('caja:leer-por-subir');
+    return typeof leido === 'string' ? leido : null;
+  },
+  guardarLoPorSubir: (texto) => ipcRenderer.sendSync('caja:guardar-por-subir', texto) === true,
 };
 
 contextBridge.exposeInMainWorld('estookCaja', puente);

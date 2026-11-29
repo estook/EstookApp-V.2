@@ -10,6 +10,9 @@ import { ContarOEscribir } from './ContarOEscribir.tsx';
 import { SIN_CONTAR, elTotalDe, loContadoParaLaApi, type LoContado } from './loContado.ts';
 import { idNuevo, pideEncargado, usarLaCaja, usarRecargarLaCaja } from '../ganchos/usarLaCaja.ts';
 import type { CajaAbierta } from './tipos.ts';
+import { dichoSinInternet, estamosSinInternet } from '../sinInternet/laConexion.ts';
+import { anadirALaCola } from '../sinInternet/laCola.ts';
+import { abrirElCajonPorLaCaja } from '../sinInternet/laCaja.ts';
 
 /**
  * **Abrir caja** (Anexo 11.6; maqueta del 9-nov, tramo 1; Richi, 9-nov): se propone lo que se dejó
@@ -26,7 +29,7 @@ export function AbrirCaja({
   readonly alAbrir: () => void;
   readonly alVolver: () => void;
 }) {
-  const { yo, cliente } = usarSesion();
+  const { yo, cliente, seSubeCon } = usarSesion();
   const caja = usarLaCaja();
   const recargar = usarRecargarLaCaja();
   const [turnoId] = useState(idNuevo);
@@ -72,15 +75,59 @@ export function AbrirCaja({
   // Escrito mal, -1: no deja abrir.
   const total = elTotalDe(loContado) ?? -1;
 
+  /**
+   * **Abrir sin internet** (0157): si el corte pilla al abrir, sin caja no se cobraría. Se guarda en el
+   * aparato y sube al volver; el cajón se abre por la caja. Solo quien lleva la caja: sin internet no
+   * se puede aprobar con el PIN de otro.
+   */
+  async function abrirSinInternet(contado: LoContado | null): Promise<void> {
+    if (!c.puedoLlevarla) {
+      setFallo(
+        dichoSinInternet(
+          'Sin internet, la caja la abre quien la lleva.',
+          'Que la abra un encargado con su PIN en este aparato.',
+        ),
+      );
+      return;
+    }
+    const entrada = { turno_id: turnoId, ...(contado === null ? {} : loContadoParaLaApi(contado)) };
+    const fondo = contado === null ? (ultima ?? 0) : (elTotalDe(contado) ?? 0);
+    anadirALaCola({
+      id: idNuevo(),
+      nombre: 'abrir_caja',
+      entrada,
+      hechoEn: Date.now(),
+      quien: { id: yo.personaId, nombre: yo.nombre },
+      con: seSubeCon,
+      que: `${c.cajon?.nombre ?? 'Caja'} · abrir caja con ${eurosConSimbolo(fondo)}`,
+    });
+    const cajonAbierto = await abrirElCajonPorLaCaja();
+    setHecho({
+      turnoId,
+      fondo,
+      frenteALaUltimaVez: contado === null || ultima === null ? 0 : fondo - ultima,
+      yaEstaba: false,
+      cajonAbierto,
+    });
+  }
+
   async function abrir(contado: LoContado | null, pin?: string): Promise<ErrorDeLaApi | null> {
-    setOcupado(true);
     setFallo(null);
+    if (estamosSinInternet() && pin === undefined) {
+      await abrirSinInternet(contado);
+      return null;
+    }
+    setOcupado(true);
     const respuesta = await cliente.ejecutar<CajaAbierta>('abrir_caja', {
       turno_id: turnoId,
       ...(contado === null ? {} : loContadoParaLaApi(contado)),
       ...(pin === undefined ? {} : { pin_del_encargado: pin }),
     });
     setOcupado(false);
+    if (!respuesta.ok && respuesta.error.codigo === 'sin_conexion' && pin === undefined) {
+      await abrirSinInternet(contado);
+      return null;
+    }
     if (respuesta.ok) {
       setAprobar(null);
       setHecho(respuesta.datos);

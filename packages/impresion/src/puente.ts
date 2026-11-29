@@ -69,6 +69,14 @@ export interface PuenteDeLaCaja {
   escucharEnLaRed?(): Promise<void>;
   /** Abre en Windows lo que hay que cambiar: el cortafuegos, o esa red. */
   abrirEnWindows?(que: 'cortafuegos' | 'red'): Promise<void>;
+  /**
+   * **Lo que espera a subir, en el disco de la caja** (M20C · 2, 0157): lo cobrado sin internet no
+   * puede perderse, y el almacén del navegador se puede vaciar. Síncrono: al decir «cobrado», ya está
+   * escrito. Nulo sin nada guardado. Una caja de antes de la 1.4.0 no lo tiene.
+   */
+  readonly leerLoPorSubir?: () => string | null;
+  /** Verdadero si quedó escrito. Con `null`, se borra. */
+  readonly guardarLoPorSubir?: (texto: string | null) => boolean;
 }
 
 /**

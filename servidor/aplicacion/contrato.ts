@@ -217,6 +217,11 @@ export interface Puertas {
    */
   readonly sinConexion?: true;
   /**
+   * **Hasta cuándo** se acepta lo hecho sin conexión, si no es la semana de siempre: lo cobrado sin
+   * internet, un mes (0157), para que nada cobrado se quede sin su ticket.
+   */
+  readonly sinConexionHastaMs?: number;
+  /**
    * Se puede llamar con la sesion a medias, esperando el segundo factor. Solo lo
    * que hace falta para terminarlo o para irse.
    */

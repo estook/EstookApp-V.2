@@ -8,12 +8,51 @@
  * delante, cifrada). La pantalla dice cuántas faltan: guardar sin decir que no se ha mandado
  * es peor que no guardar.
  *
- * Sobrevive a recargar el aparato, y se borra al desvincularlo.
+ * Sobrevive a recargar el aparato, y se borra al desvincularlo. **En la caja para Windows va a su
+ * disco** (M20C · 2, 0157): lo cobrado sin internet no puede depender del almacén del navegador.
  */
 
 import type { LoQueSePasaPorLaCaja } from '@estook/dominio';
+import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
 
 const DONDE = 'estook.tpv.por-subir';
+
+/**
+ * Dónde se guarda: el disco de la caja si el programa lo sabe (1.4.0), y si no el del navegador. Al
+ * pasar a una caja que ya lo sabe, lo que hubiera en el navegador se lleva al disco una vez.
+ */
+function elAlmacen(): { leer(): string | null; escribir(texto: string | null): void } {
+  const caja = laCajaParaWindows();
+  const leerDelDisco = caja?.leerLoPorSubir;
+  const guardarEnElDisco = caja?.guardarLoPorSubir;
+  if (leerDelDisco !== undefined && guardarEnElDisco !== undefined) {
+    return {
+      leer: () => {
+        const enElDisco = leerDelDisco();
+        if (enElDisco !== null) return enElDisco;
+        const deAntes = window.localStorage.getItem(DONDE);
+        if (deAntes !== null && guardarEnElDisco(deAntes)) {
+          window.localStorage.removeItem(DONDE);
+        }
+        return deAntes;
+      },
+      escribir: (texto) => {
+        // Si el disco no lo coge, que al menos quede en el navegador.
+        if (!guardarEnElDisco(texto)) {
+          if (texto === null) window.localStorage.removeItem(DONDE);
+          else window.localStorage.setItem(DONDE, texto);
+        }
+      },
+    };
+  }
+  return {
+    leer: () => window.localStorage.getItem(DONDE),
+    escribir: (texto) => {
+      if (texto === null) window.localStorage.removeItem(DONDE);
+      else window.localStorage.setItem(DONDE, texto);
+    },
+  };
+}
 
 /**
  * Con qué se sube: el turno vivo de quien lo hizo, o su entrada sin internet; o **sin turno**,
@@ -29,6 +68,39 @@ export interface LineaGuardada {
   readonly precioCentimos: number;
 }
 
+/** **Un plato pedido sin internet**, con su id y su menú: para cobrarlo, también por platos (0157). */
+export interface PlatoGuardado extends LineaGuardada {
+  readonly id: string;
+  readonly parteDe: string | null;
+}
+
+/** **Lo cobrado sin internet** (M20C · 2, 0157), para la mesa, el plano y «Cómo va». */
+export interface CobroGuardado {
+  readonly justificante: string;
+  readonly importe: number;
+  readonly que: 'toda' | 'platos' | 'parte';
+  readonly lineas: readonly string[];
+  readonly parte: { readonly parte: number; readonly de: number } | null;
+  /** Con esto la mesa queda pagada del todo. */
+  readonly liberada: boolean;
+  readonly pagos: readonly { readonly forma: string; readonly importe: number }[];
+  readonly propina: number;
+  readonly propinaAlBote: boolean;
+  readonly turnoId: string | null;
+}
+
+/**
+ * **Lo de la caja que sube con el turno de quien esté** si el de quien lo hizo ya no vale (0157): lo
+ * cobrado y el dinero de la caja nunca se quedan sin subir porque internet volviera al día siguiente.
+ */
+export const LO_DE_LA_CAJA: ReadonlySet<string> = new Set([
+  'cobrar',
+  'dejar_el_cobro_en_la_caja',
+  'abrir_caja',
+  'cerrar_caja',
+  'mover_dinero',
+]);
+
 export interface CosaPorSubir {
   /** También su clave de idempotencia. */
   readonly id: string;
@@ -42,8 +114,17 @@ export interface CosaPorSubir {
   readonly que: string;
   readonly cuentaId?: string;
   readonly lineas?: readonly LineaGuardada[];
+  /** Todos los platos pedidos, con su id y su menú (0157): para cobrarlos sin internet. */
+  readonly platos?: readonly PlatoGuardado[];
+  /** Lo cobrado sin internet (0157). */
+  readonly cobro?: CobroGuardado;
   /** Lo que no se pudo hacer al subir, dicho para quien lo mira. Sin poner, aún espera. */
   readonly fallo?: string;
+  /**
+   * **Espera a otro aparato** (0157): no es un fallo; se vuelve a intentar solo, en su orden. Lo dice
+   * para quien mira «Por subir».
+   */
+  readonly espera?: string;
   /**
    * **Lo que la cocina tiene que ver**, para pasárselo a la caja de centro (T5 · 2 · 2, 0123):
    * lo mandado y lo marchado sin internet.
@@ -60,7 +141,7 @@ let enMemoria: readonly CosaPorSubir[] | null = null;
 function leer(): readonly CosaPorSubir[] {
   if (enMemoria !== null) return enMemoria;
   try {
-    const guardada = window.localStorage.getItem(DONDE);
+    const guardada = elAlmacen().leer();
     enMemoria = guardada === null ? [] : (JSON.parse(guardada) as CosaPorSubir[]);
   } catch {
     enMemoria = [];
@@ -71,8 +152,7 @@ function leer(): readonly CosaPorSubir[] {
 function escribir(cola: readonly CosaPorSubir[]): void {
   enMemoria = cola;
   try {
-    if (cola.length === 0) window.localStorage.removeItem(DONDE);
-    else window.localStorage.setItem(DONDE, JSON.stringify(cola));
+    elAlmacen().escribir(cola.length === 0 ? null : JSON.stringify(cola));
   } catch {
     // Sin sitio, se queda en la memoria hasta subir o recargar.
   }
@@ -136,6 +216,28 @@ export function laCocinaLoTiene(cuentaId: string, cola: readonly CosaPorSubir[])
 
 export function apuntarElFallo(id: string, fallo: string): void {
   escribir(leer().map((c) => (c.id === id ? { ...c, fallo } : c)));
+}
+
+/** Espera a otro aparato (0157): sigue en la cola, en su sitio, con el porqué. */
+export function apuntarQueEspera(id: string, porque: string): void {
+  if (!leer().some((c) => c.id === id && c.espera !== porque)) return;
+  escribir(leer().map((c) => (c.id === id ? { ...c, espera: porque } : c)));
+}
+
+/** La caja en la que va un cobro sin internet, dicha por la caja de centro al apuntarlo (0157). */
+export function ponerElTurno(id: string, turnoId: string): void {
+  escribir(
+    leer().map((c) => {
+      if (c.id !== id || c.cobro === undefined) return c;
+      const entrada = { ...(c.entrada as Record<string, unknown>), turno_id: turnoId };
+      return { ...c, entrada, cobro: { ...c.cobro, turnoId } };
+    }),
+  );
+}
+
+/** **Si queda algo cobrado sin internet** (0157): con ello, desvincular se lo llevaría por delante. */
+export function quedaLoCobrado(cola: readonly CosaPorSubir[]): boolean {
+  return loQueEspera(cola).some((c) => LO_DE_LA_CAJA.has(c.nombre));
 }
 
 /**

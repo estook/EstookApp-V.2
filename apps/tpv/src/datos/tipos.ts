@@ -84,6 +84,19 @@ export interface CobroPendienteEnLaMesa {
   /** Quién lo dejó: «Ricardo». */
   readonly por: string;
   readonly desde: string;
+  /**
+   * **Dejado sin internet** a través de la caja (M20C · 2, 0157): lo que sale en el justificante, y si
+   * con él la cuenta queda pagada. Solo lo trae la caja de centro.
+   */
+  readonly sinInternet?: {
+    readonly lineas: readonly {
+      readonly cantidad: number;
+      readonly nombre: string;
+      readonly importeCentimos: number;
+    }[];
+    readonly liberada: boolean;
+    readonly camarero: string | null;
+  };
 }
 
 /** Una mesa como se dibujó en el TPV (T2): su forma, su sitio, su tamaño y su giro. */

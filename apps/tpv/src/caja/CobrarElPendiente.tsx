@@ -14,6 +14,18 @@ import { irAlPlano } from '../navegar.ts';
 import { deEurosACentimos } from './dinero.ts';
 import { ElCambio, losBilletesQueLoCubren } from './Cobrar.tsx';
 import type { Cobrado } from './tipos.ts';
+import { unJustificanteNuevo } from '@estook/dominio';
+import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
+import type { LaMesa } from '../datos/tipos.ts';
+import { anadirALaCola, laCola, quitarDeLaCola } from '../sinInternet/laCola.ts';
+import { leerLaMesa } from '../sinInternet/laCopia.ts';
+import { dichoSinInternet, estamosSinInternet } from '../sinInternet/laConexion.ts';
+import { cobrarPorLaCaja, elPinPorLaCaja, hayCaja } from '../sinInternet/laCaja.ts';
+import {
+  armarElCobro,
+  laMesaConLoGuardado,
+  lasLineasDelCobro,
+} from '../sinInternet/cobrarSinInternet.ts';
 
 /**
  * **Cobrar en la caja el efectivo que dejó un camarero** (0145; Richi, 10 y 11-nov): «Cobrar efectivo ·
@@ -46,12 +58,15 @@ export function CobrarElPendiente({
   readonly alVolver: () => void;
   readonly alAcabar: () => void;
 }) {
-  const { cliente, yo } = usarSesion();
+  const { cliente, yo, aparato, seSubeCon } = usarSesion();
   const caja = usarLaCaja();
   const recargar = usarRecargarLaCaja();
   const [abriendoLaCaja, setAbriendoLaCaja] = useState(false);
   const [pin, setPin] = useState<string | null>(conPin ? null : '');
   const [quien, setQuien] = useState<string>(yo.nombre);
+  /** Sin internet (0157): quien tecleó su PIN, que comprobó la caja. Sube a su nombre. */
+  const [quienId, setQuienId] = useState<string>(yo.personaId);
+  const [justificante, setJustificante] = useState<string | null>(null);
   const [entregado, setEntregado] = useState<number | 'justo' | 'otro'>('justo');
   const [otro, setOtro] = useState('');
   /** «Han dejado propina» (E5, 0152; 0140), también aquí: cuánto del cambio, en céntimos. */
@@ -70,7 +85,117 @@ export function CobrarElPendiente({
         : entregado;
   const cambio = daAhora - aCobrar;
 
+  /**
+   * **Cobrar el efectivo sin internet** (0157): en la caja, con justificante, como cualquier cobro. Lo
+   * que dejó un comandero a través de la caja trae sus líneas; lo que dejó antes del corte, las de la
+   * mesa como se leyó.
+   */
+  async function cobrarSinInternet() {
+    if (laCajaParaWindows() === null || !hayCaja()) {
+      setFallo(
+        dichoSinInternet(
+          'Sin internet, el efectivo se cobra en la caja para Windows.',
+          'Cóbralo cuando vuelva internet.',
+        ),
+      );
+      return;
+    }
+    setOcupado(true);
+    setFallo(null);
+    const leida = leerLaMesa<LaMesa>(cuentaId);
+    const mesa: LaMesa =
+      leida === undefined
+        ? {
+            cuentaId,
+            titulo,
+            tipo: 'barra',
+            mesaId: null,
+            personas: null,
+            camarero: pendiente.sinInternet?.camarero ?? null,
+            porPases: false,
+            notaParaCocina: null,
+            conPrisa: false,
+            cocinaLlamaEn: null,
+            abierta: true,
+            minutos: 0,
+            totalCentimos: pendiente.importe,
+            platos: [],
+            pases: [],
+            loSiguiente: { que: 'cobrar' },
+          }
+        : laMesaConLoGuardado(leida, laCola());
+    const lo =
+      pendiente.que === 'platos'
+        ? ({ que: 'platos', lineas: pendiente.lineas } as const)
+        : pendiente.que === 'parte' && pendiente.parte !== null && pendiente.de !== null
+          ? ({ que: 'parte', parte: pendiente.parte, de: pendiente.de } as const)
+          : ({ que: 'toda' } as const);
+    const conPropina = propina > 0 && cambio > 0 ? Math.min(propina, cambio) : 0;
+    const elCodigo = unJustificanteNuevo();
+    const armado = armarElCobro({
+      cobroId,
+      justificante: elCodigo,
+      mesa,
+      lo,
+      importe: pendiente.importe,
+      pagos: [...pendiente.yaPagado, { forma: 'efectivo', importe: aCobrar, entregado: daAhora }],
+      propina: conPropina,
+      propinaAlBote: caja.data?.ajustes.propinasEnElCajon !== true,
+      turnoId: caja.data?.abierta?.turnoId ?? null,
+      pendienteId: pendiente.id,
+      entregado: daAhora,
+      ahora: new Date(Date.now()),
+      aparato: aparato.nombre,
+      quien: { id: quienId, nombre: quien },
+      enEuros: eurosConSimbolo,
+      lineas: pendiente.sinInternet?.lineas ?? lasLineasDelCobro(mesa, lo, pendiente.importe),
+      ...(pendiente.sinInternet === undefined ? {} : { liberada: pendiente.sinInternet.liberada }),
+    });
+    anadirALaCola({
+      id: cobroId,
+      nombre: 'cobrar',
+      entrada:
+        quienId === yo.personaId ? armado.entrada : { ...armado.entrada, hecho_por: quienId },
+      hechoEn: Date.now(),
+      quien: { id: quienId, nombre: quien },
+      con: seSubeCon,
+      que: armado.que,
+      cuentaId,
+      cobro: armado.cobro,
+    });
+    const dice = await cobrarPorLaCaja(armado.lo);
+    setOcupado(false);
+    if (!dice.ok) {
+      quitarDeLaCola(cobroId);
+      setFallo(
+        dichoSinInternet(
+          dice.porque === 'ya_cobrada'
+            ? 'Este efectivo ya se cobró sin internet.'
+            : 'La caja no ha podido apuntar el cobro.',
+          dice.porque === 'ya_cobrada' ? 'No lo cobres otra vez.' : 'Vuelve a darle.',
+        ),
+      );
+      return;
+    }
+    setJustificante(elCodigo);
+    setHecho({
+      cobroId,
+      documentoId: '',
+      numero: elCodigo,
+      cambio: daAhora - aCobrar - conPropina,
+      queda: 0,
+      liberada: armado.cobro.liberada,
+      cajonAbierto: dice.impreso,
+      propina: conPropina,
+      propinaAlBote: caja.data?.ajustes.propinasEnElCajon !== true,
+    });
+  }
+
   async function cobrar() {
+    if (estamosSinInternet()) {
+      await cobrarSinInternet();
+      return;
+    }
     setOcupado(true);
     setFallo(null);
     const respuesta = await cliente.ejecutar<Cobrado>('cobrar', {
@@ -89,6 +214,8 @@ export function CobrarElPendiente({
     if (respuesta.ok) {
       setHecho(respuesta.datos);
       await recargar();
+    } else if (respuesta.error.codigo === 'sin_conexion') {
+      await cobrarSinInternet();
     } else {
       setFallo(respuesta.error);
     }
@@ -152,6 +279,20 @@ export function CobrarElPendiente({
         <TuPin
           pendiente={pendiente}
           alTeclear={async (tecleado) => {
+            // Sin internet, el PIN lo comprueba la caja (0124) y el cobro sube a su nombre (0157).
+            if (estamosSinInternet()) {
+              const dice = await elPinPorLaCaja(tecleado);
+              if (!dice.ok || dice.permisos['accion.cobrar'] !== 'ver_y_editar') {
+                return dichoSinInternet(
+                  dice.ok ? 'Ese PIN no puede cobrar.' : 'La caja no reconoce ese PIN.',
+                  'Prueba otra vez con el PIN de quien cobra.',
+                );
+              }
+              setQuien(dice.persona.nombre);
+              setQuienId(dice.persona.id);
+              setPin('');
+              return null;
+            }
             const r = await cliente.ejecutar<{ nombre: string }>('quien_cobra_con_este_pin', {
               pin: tecleado,
             });
@@ -189,11 +330,23 @@ export function CobrarElPendiente({
               {hecho.propinaAlBote === false ? 'en el cajón' : 'al bote'}.
             </p>
           )}
-          <p className="text-texto-suave">
-            {hecho.cajonAbierto ? 'El cajón se ha abierto. ' : ''}El ticket{' '}
-            <b className="tabular-nums text-texto">{hecho.numero}</b> sale por la impresora: llévalo
-            a la mesa con el cambio. Cobrado por {quien}.
-          </p>
+          {justificante !== null ? (
+            <p className="text-texto-suave">
+              Sin internet: el justificante{' '}
+              <b className="tabular-nums text-texto">{justificante}</b>{' '}
+              {hecho.cajonAbierto
+                ? 'sale por la impresora'
+                : 'no ha salido (la impresora no responde)'}
+              : llévalo a la mesa con el cambio. El ticket se emite solo al volver. Cobrado por{' '}
+              {quien}.
+            </p>
+          ) : (
+            <p className="text-texto-suave">
+              {hecho.cajonAbierto ? 'El cajón se ha abierto. ' : ''}El ticket{' '}
+              <b className="tabular-nums text-texto">{hecho.numero}</b> sale por la impresora:
+              llévalo a la mesa con el cambio. Cobrado por {quien}.
+            </p>
+          )}
           <button
             type="button"
             onClick={alAcabar}

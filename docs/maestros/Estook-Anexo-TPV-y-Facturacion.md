@@ -573,6 +573,8 @@ Al volver la conexion: se emiten en ese orden
 
 **[VERIFICAR con el asesor el texto del justificante y que esta forma de trabajar cumple.]** En el alta se recomienda un router con 4G de respaldo.
 
+**Construido en M20C · 2** ([0157](../decisiones/0157-m20c-2-cobrar-sin-internet.md), migración 0145, caja 1.4.0), y manda sobre lo de arriba: **sin conexión en el local** cobra la caja para Windows (y el comandero a través de ella), con un justificante que lleva también el impuesto incluido y **un QR** a estook.com/factura con su código, nacido en el aparato. Lo cobrado se guarda en el disco de la caja; al volver sube **en el orden de cada aparato**, una sola vez, y el ticket va a Hacienda **con la incidencia**, con la fecha de expedición de ese día y la de la operación si es otra (también en el papel). Comprobado el 29-nov: la AEAT pide que la fecha de expedición coincida con la de generación del registro, y Verifacti lo genera al mandarlo; por eso sin conexión no se imprime un ticket. Lo cobrado sube hasta un mes después, y lo sube quien esté dentro si el turno de quien cobró caducó.
+
 > **El futuro, y la ventaja:** que **la caja para Windows** genere el registro en el local cuando no hay internet y lo mande después con la incidencia, como permite la AEAT. Sería facturar de verdad sin conexión, que pocos TPV en la nube pueden. Exige saber **cómo se encadenan los registros de varios locales del mismo NIF**, si Verifacti admite registros generados fuera, y el visto bueno del asesor. Se estudia después de M20B.
 
 ## 4.12 Lo que el software no puede tener nunca

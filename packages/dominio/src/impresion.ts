@@ -387,6 +387,11 @@ export interface ElTicketQueSeImprime {
   readonly numero: string;
   /** «06/11/2026 14:31», en la hora del local. */
   readonly cuando: string;
+  /**
+   * **La fecha de la venta, si es otra** (M20C · 2, 0157): lo cobrado sin internet que se emite otro
+   * día lleva las dos, como pide el Reglamento de facturación (art. 7.1).
+   */
+  readonly fechaDeLaOperacion?: string | null | undefined;
   /** «Mesa 6 · Sara», o nada. */
   readonly donde: string | null;
   readonly lineas: readonly LineaDelTicket[];
@@ -454,6 +459,9 @@ export function elTicketEnPapel(t: ElTicketQueSeImprime): PapelCompuesto {
   if (t.copia) piezas.push(texto(' COPIA ', { negativo: true, alinear: 'centro' }));
   piezas.push(texto(t.numero, { alinear: 'centro', negrita: true }));
   piezas.push(texto(t.cuando, { alinear: 'centro' }));
+  if (t.fechaDeLaOperacion !== undefined && t.fechaDeLaOperacion !== null) {
+    piezas.push(texto(`Fecha de la venta: ${t.fechaDeLaOperacion}`, { alinear: 'centro' }));
+  }
   if (t.donde !== null && t.donde !== '') piezas.push(texto(t.donde, { alinear: 'centro' }));
   if (t.rectifica !== undefined) {
     piezas.push(texto(`Rectifica: ${t.rectifica.numero}`, { alinear: 'centro' }));
@@ -601,6 +609,18 @@ export interface ElJustificanteQueSeImprime {
   /** El código con el que se recoge el ticket cuando se emita. */
   readonly codigo: string;
   readonly pruebas: boolean;
+  /**
+   * **Sin conexión en el local** (M20C · 2, 0157): el ticket se emite al volver internet. Sin ello,
+   * es que Hacienda no responde y lo emite Estook en cuanto conteste.
+   */
+  readonly sinInternet?: boolean;
+  /** El impuesto incluido, como en el ticket: un justificante lleva lo que llevaría el ticket. */
+  readonly impuestos?: readonly ImpuestoDelTicket[];
+  /** La dirección para recoger el ticket en el móvil: va en un QR. */
+  readonly direccion?: string;
+  /** Con efectivo, la impresora abre el cajón (Anexo 10.6). */
+  readonly abreElCajon?: boolean;
+  readonly copia?: boolean;
 }
 
 /**
@@ -611,11 +631,13 @@ export interface ElJustificanteQueSeImprime {
  */
 export function elJustificanteEnPapel(j: ElJustificanteQueSeImprime): PapelCompuesto {
   const piezas: PiezaDelPapel[] = [];
+  if (j.abreElCajon === true) piezas.push({ tipo: 'cajon' });
   if (j.pruebas) piezas.push(MARCA_DE_PRUEBAS);
   piezas.push(...empresaEnPapel(j.empresa));
   piezas.push(RAYA);
   piezas.push(texto('JUSTIFICANTE PROVISIONAL DE VENTA', { alinear: 'centro', negrita: true }));
   piezas.push(texto(' NO ES UNA FACTURA ', { alinear: 'centro', negativo: true }));
+  if (j.copia === true) piezas.push(texto(' COPIA ', { negativo: true, alinear: 'centro' }));
   piezas.push(texto(j.cuando, { alinear: 'centro' }));
   if (j.donde !== null && j.donde !== '') piezas.push(texto(j.donde, { alinear: 'centro' }));
   piezas.push(RAYA);
@@ -627,15 +649,35 @@ export function elJustificanteEnPapel(j: ElJustificanteQueSeImprime): PapelCompu
     derecha: `${importeEnElPapel(j.totalCentimos)} EUR`,
     negrita: true,
   });
+  for (const i of j.impuestos ?? []) {
+    piezas.push({
+      tipo: 'dos_columnas',
+      izquierda: `${i.nombre} incluido`,
+      derecha: importeEnElPapel(i.cuotaCentimos),
+    });
+    piezas.push({
+      tipo: 'dos_columnas',
+      izquierda: 'Base',
+      derecha: importeEnElPapel(i.baseCentimos),
+    });
+  }
   piezas.push(RAYA);
   piezas.push(
-    texto('Hacienda no responde ahora. Tu ticket se emite en cuanto vuelva, con este código:', {
-      alinear: 'centro',
-    }),
+    texto(
+      j.sinInternet === true
+        ? 'Sin conexión ahora. Tu ticket se emite en cuanto vuelva, con este código:'
+        : 'Hacienda no responde ahora. Tu ticket se emite en cuanto vuelva, con este código:',
+      { alinear: 'centro' },
+    ),
   );
   piezas.push(texto(j.codigo, { alinear: 'centro', tamano: 'doble', negrita: true }));
   // Sin esto el código no servía de nada: nadie sabía dónde usarlo (maqueta del 7-nov, 4).
   piezas.push(texto('Recógelo en estook.com/factura', { alinear: 'centro', negrita: true }));
+  // **Con su QR** (maqueta del 29-nov, pestaña 3): lo abre en el móvil sin escribir nada.
+  if (j.direccion !== undefined) {
+    piezas.push({ tipo: 'qr', contenido: j.direccion, milimetros: 25 });
+    piezas.push(texto('O escanea y lo tienes en el móvil', { alinear: 'centro' }));
+  }
   if (j.pruebas) piezas.push(MARCA_DE_PRUEBAS);
   piezas.push(CORTAR);
   return papel(piezas);

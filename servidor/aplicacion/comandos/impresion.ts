@@ -2,9 +2,13 @@ import { z } from 'zod';
 import {
   abrirElCajonEnPapel,
   esPapelCompuesto,
+  fechaEnElLocal,
   laPruebaEnPapel,
+  type ElImpuestoDelLocal,
+  type LaEmpresaEnElPapel,
   type PapelCompuesto,
 } from '@estook/dominio';
+import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
 import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { elLocalDelServicio, laCuentaAbierta, losPlatos } from '../sala.ts';
@@ -559,6 +563,56 @@ export interface LoQueSabeElCentro {
     readonly anchoMm: 58 | 80;
     readonly imprime: readonly string[];
   }[];
+  /**
+   * **Para el justificante de lo cobrado sin internet** (M20C · 2, 0157): quién lo emite, como en el
+   * ticket, y el impuesto de la restauración del local. Nulo si el local aún no factura con Estook:
+   * entonces tampoco se cobra sin internet.
+   */
+  readonly elJustificante: {
+    readonly empresa: LaEmpresaEnElPapel;
+    readonly impuesto: ElImpuestoDelLocal | null;
+    readonly pruebas: boolean;
+  } | null;
+}
+
+/**
+ * Lo que lleva el justificante sin internet, **igual que la copia de la empresa del ticket**
+ * (`preparar_el_documento`, 0116): el nombre comercial, la razón social, el NIF y el domicilio.
+ */
+async function loDelJustificante(
+  contexto: Contexto,
+  localId: string,
+): Promise<LoQueSabeElCentro['elJustificante']> {
+  const filas = await contexto.sql<
+    {
+      local: string;
+      nombre: string;
+      nif: string;
+      domicilio: string;
+      entorno: string;
+      modalidad: string;
+    }[]
+  >`
+    select coalesce(nullif(btrim(e.nombre_comercial), ''), l.nombre) as local, e.nombre, e.nif,
+           e.calle || ' ' || e.numero || ', ' || e.codigo_postal || ' ' || e.municipio as domicilio,
+           e.entorno, e.modalidad
+      from estook.local l join estook.empresa e on e.id = l.empresa_id
+     where l.id = ${localId}::uuid
+  `;
+  const e = filas[0];
+  if (e === undefined || e.modalidad === 'sin_envio') return null;
+  const fisco = await elRelojYElFisco(contexto, localId);
+  const tipo = await elTipoDeRestauracion(
+    contexto,
+    fisco,
+    fechaEnElLocal(contexto.ahora, fisco.zonaHoraria),
+  );
+  return {
+    empresa: { local: e.local, nombre: e.nombre, nif: e.nif, domicilio: e.domicilio },
+    impuesto:
+      tipo === null ? null : { regimen: fisco.regimen as ElImpuestoDelLocal['regimen'], tipo },
+    pruebas: e.entorno === 'pruebas',
+  };
 }
 
 /** Lo que la caja necesita saber para hacer de centro sin internet (0123). */
@@ -568,7 +622,7 @@ async function loQueSabeElCentro(
   localId: string,
 ): Promise<LoQueSabeElCentro> {
   return enNombreDelSistema(contexto, async () => {
-    const [aparatos, local, impresoras] = await Promise.all([
+    const [aparatos, local, impresoras, elJustificante] = await Promise.all([
       contexto.sql<{ id: string }[]>`
         select id::text as id from estook.terminal
          where local_id = ${localId}::uuid and retirado_en is null and id <> ${cajaId}::uuid
@@ -578,6 +632,7 @@ async function loQueSabeElCentro(
       contexto.sql<{ direccion: string; ancho_mm: number; imprime: string[] }[]>`
         select direccion, ancho_mm, imprime from estook.las_impresoras_del_centro(${cajaId}::uuid)
       `,
+      loDelJustificante(contexto, localId),
     ]);
     return {
       caja: cajaId,
@@ -589,6 +644,7 @@ async function loQueSabeElCentro(
         anchoMm: ancho(i.ancho_mm),
         imprime: i.imprime,
       })),
+      elJustificante,
     };
   });
 }

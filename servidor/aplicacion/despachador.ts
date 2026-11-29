@@ -442,7 +442,7 @@ export function crearDespachador(puertos: Puertos): Despachador {
             detalle: { porque: 'Esto no se puede hacer sin conexión: hazlo cuando tengas señal.' },
           };
         }
-        if (!seAceptaLoHecho(hechoHaceMs))
+        if (!seAceptaLoHecho(hechoHaceMs, elComando.sinConexionHastaMs))
           return { estado: 'fallo', codigo: 'hecho_hace_demasiado' };
       }
       // **Por la caja** (0123): solo lo hecho sin conexión puede haber pasado por ella.
@@ -558,9 +558,11 @@ export function crearDespachador(puertos: Puertos): Despachador {
       const documentos = loQueHayQueMandar(quien.correlacionId);
       if (documentos.length > 0 && resultado.estado === 'ok') {
         // Con la sesión de quien lo pidió: el papel sale por la impresora de **su** local.
+        // **Lo cobrado sin internet no se imprime al subir** (0157): el cliente se fue con su
+        // justificante, y su ticket lo recoge con el código. Se manda igual, al momento.
         await mandarLosDocumentos((hacer) => puertos.enTransaccion(quien, hacer), documentos, {
           alMomento: true,
-          imprimir: true,
+          imprimir: (opciones.hechoHaceMs ?? null) === null,
         });
       }
 

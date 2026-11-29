@@ -37,6 +37,8 @@ import {
 import type { PestanaDelPase } from '../logica/losPases.ts';
 import { eurosConSimbolo } from '../logica/texto.ts';
 import { estamosSinInternet } from '../sinInternet/laConexion.ts';
+import { laCola } from '../sinInternet/laCola.ts';
+import { laHoraDeAhora, loMandadoParaLaCaja } from '../sinInternet/paraLaCaja.ts';
 import { irAlPlano } from '../navegar.ts';
 import {
   guardarLaVentaAMedias,
@@ -61,7 +63,8 @@ import type { MesaDelPlano } from '../datos/tipos.ts';
  * lleva lo ticado a esa mesa sin cobrar.
  *
  * Lo ticado se queda en el aparato hasta cobrar o pasarlo: si se bloquea a medias, sigue ahí. **Sin
- * internet todavía no se cobra** (T7): se dice, y lo ticado no se pierde.
+ * internet se cobra igual** (M20C · 2, 0157): se abre, se pide y se manda guardado en el aparato, y se
+ * cobra con justificante, como una mesa.
  *
  * **Y lo ya mandado, también** (la Ampliación, 0153, fallo 1): en cuanto la venta se abre y se manda,
  * el aparato guarda esa cuenta y olvida el ticket suelto. Si se sale antes de cobrar, al volver sale
@@ -74,6 +77,9 @@ export function LaVentaRapida() {
   const plano = usarElPlano(conectado);
   const caja = usarLaCaja();
   const ejecutar = usarAcciones();
+  // Lo que lleva cada plato, para «LLEVA GLUTEN» en el papel de la caja sin internet (0123).
+  const alergenosDe = (platoId: string): readonly string[] =>
+    carta.data?.paginas.flatMap((p) => p.platos).find((p) => p.id === platoId)?.alergenos ?? [];
   const clave = `venta-rapida-${aparato.terminalId}`;
   const [borrador, setBorrador] = useState<Borrador>(() => leerBorrador(clave));
   const [tipo, setTipo] = useState<'barra' | 'para_llevar'>('barra');
@@ -145,14 +151,94 @@ export function LaVentaRapida() {
   /** **Sin cajón** (el comandero, 0153): el efectivo no se cobra aquí, se deja para la caja. */
   const sinCajon = caja.data?.cajon === null;
 
-  /** Abre la cuenta y la manda: lo de cobrar y lo de pasarla, igual. */
-  async function abrirYMandar(): Promise<string | null> {
-    if (estamosSinInternet()) {
-      setAviso(
-        'Sin internet la venta rápida todavía no cobra. Lo ticado se queda aquí; ábrelo en «Para llevar» si no puede esperar.',
-      );
+  /**
+   * **Sin internet** (0157): se abre, se pide y se manda guardado en el aparato, en su orden, y la
+   * cocina lo recibe por la caja. Luego se cobra con justificante, como una mesa.
+   */
+  async function abrirYMandarSinInternet(): Promise<string | null> {
+    setOcupado(true);
+    setFallo(null);
+    setAviso(null);
+    const cuentaId = crypto.randomUUID();
+    const conNombre = nombre.trim();
+    const titulo =
+      tipo === 'para_llevar'
+        ? conNombre === ''
+          ? 'Para llevar'
+          : `Para llevar · ${conNombre}`
+        : conNombre === ''
+          ? 'Barra'
+          : `Barra · ${conNombre}`;
+    const abierta = await ejecutar(
+      'abrir_mesa',
+      {
+        cuenta_id: cuentaId,
+        tipo,
+        por_pases: false,
+        ...(conNombre === '' ? {} : { nombre: conNombre }),
+      },
+      cuentaId,
+      { que: `${titulo} · abrir`, cuentaId, respuesta: { cuentaId } },
+    );
+    if (!abierta.ok) {
+      setOcupado(false);
+      setFallo(abierta.error);
       return null;
     }
+    const lineas = borrador
+      .filter((l) => l.parteDe === null)
+      .map((l) => ({ nombre: l.nombre, cantidad: l.cantidad, precioCentimos: l.precioCentimos }));
+    const pedido = await ejecutar(
+      'pedir',
+      { cuenta_id: cuentaId, platos: comoPedido(borrador) },
+      undefined,
+      {
+        que: `${titulo} · ${String(lineas.reduce((s, l) => s + l.cantidad, 0))} pedidos`,
+        cuentaId,
+        lineas,
+        platos: borrador.map((l) => ({
+          id: l.id,
+          parteDe: l.parteDe,
+          nombre: l.nombre,
+          cantidad: l.cantidad,
+          precioCentimos: l.precioCentimos,
+        })),
+        respuesta: { pedidos: borrador.length, yaEstaban: 0 },
+      },
+    );
+    if (!pedido.ok) {
+      setOcupado(false);
+      setFallo(pedido.error);
+      return null;
+    }
+    const loQueVa = borrador;
+    const mesaGuardada = { ...laVentaSinMesa(tipo), cuentaId, titulo };
+    const mandado = await ejecutar('mandar_a_cocina', { cuenta_id: cuentaId }, undefined, {
+      que: `${titulo} · mandar a cocina`,
+      cuentaId,
+      respuesta: { aCocina: 0, aLaBarra: 0, salen: [], esperan: [], guardado: true },
+      paraLaCaja: (claveDeLoMandado) =>
+        loMandadoParaLaCaja(
+          claveDeLoMandado,
+          mesaGuardada,
+          loQueVa,
+          laCola(),
+          { hora: laHoraDeAhora(), aparato: aparato.nombre },
+          alergenosDe,
+        ),
+    });
+    setOcupado(false);
+    if (!mandado.ok) {
+      setFallo(mandado.error);
+      return null;
+    }
+    setBorrador([]);
+    return cuentaId;
+  }
+
+  /** Abre la cuenta y la manda: lo de cobrar y lo de pasarla, igual. */
+  async function abrirYMandar(): Promise<string | null> {
+    if (estamosSinInternet()) return abrirYMandarSinInternet();
     setOcupado(true);
     setFallo(null);
     setAviso(null);

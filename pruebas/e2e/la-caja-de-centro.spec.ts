@@ -149,7 +149,10 @@ test('sin internet, lo mandado llega a la caja de centro por el wifi, y al volve
       page.getByText('Sin internet: la cocina ya lo tiene, por la caja').locator('visible=true'),
     ).toBeVisible({ timeout: 15_000 });
     await expect(
-      page.getByText(/^Sin internet\. Todo sigue funcionando en el local/).locator('visible=true'),
+      // «Sin internet desde las 21:02. Todo sigue…» (maqueta del 29-nov, pestaña 3).
+      page
+        .getByText(/^Sin internet( desde las \d{2}:\d{2})?\. Todo sigue funcionando en el local/)
+        .locator('visible=true'),
     ).toBeVisible();
 
     // La caja lo tiene, para la impresora y la pantalla de cocina.

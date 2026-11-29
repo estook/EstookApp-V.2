@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
   MOTIVOS_DE_LA_DIFERENCIA,
@@ -11,15 +10,27 @@ import {
 } from '@estook/dominio';
 import { Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import { FalloDeLaSala } from '../ganchos/usarLaSala.ts';
 import { LoApruebaUnEncargado } from '../mesa/LoApruebaUnEncargado.tsx';
 import { eurosConSimbolo } from '../logica/texto.ts';
 import { ContarOEscribir } from './ContarOEscribir.tsx';
 import { SIN_CONTAR, elTotalDe, loContadoParaLaApi, type LoContado } from './loContado.ts';
 import { AvisoDeLaCaja, ErrorDeLaCaja } from './AbrirCaja.tsx';
 import { deEurosACentimos, enLaCasilla } from './dinero.ts';
-import { pideEncargado, usarLaCaja, usarRecargarLaCaja } from '../ganchos/usarLaCaja.ts';
-import type { ComoVaLaCaja, LaCajaCerrada } from './tipos.ts';
+import {
+  idNuevo,
+  pideEncargado,
+  usarComoVa,
+  usarLaCaja,
+  usarRecargarLaCaja,
+} from '../ganchos/usarLaCaja.ts';
+import { estamosSinInternet } from '../sinInternet/laConexion.ts';
+import { anadirALaCola } from '../sinInternet/laCola.ts';
+import { loCobradoEnLaCaja } from '../sinInternet/laCaja.ts';
+import { laCajaCerradaSinInternet } from '../sinInternet/laCajaSinInternet.ts';
+import type { LaCajaCerrada } from './tipos.ts';
+
+/** El resultado, y si se cerró sin internet (0157): entonces Estook la cierra al volver. */
+type Cerrada = LaCajaCerrada & { readonly sinInternet?: true };
 
 type Paso = 1 | 2;
 const LOS_PASOS = ['Contar', 'Para mañana', 'El resultado'] as const;
@@ -36,7 +47,7 @@ const LOS_PASOS = ['Contar', 'Para mañana', 'El resultado'] as const;
  * resultado dice las propinas del día (E5): al bote o en el cajón (0140).
  */
 export function CerrarCaja({ alAcabar }: { readonly alAcabar: () => void }) {
-  const { yo, cliente } = usarSesion();
+  const { yo, cliente, aparato, seSubeCon } = usarSesion();
   const caja = usarLaCaja();
   const recargar = usarRecargarLaCaja();
   const [paso, setPaso] = useState<Paso>(1);
@@ -45,18 +56,12 @@ export function CerrarCaja({ alAcabar }: { readonly alAcabar: () => void }) {
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
   const [aprobar, setAprobar] = useState(false);
-  const [cerrada, setCerrada] = useState<LaCajaCerrada | null>(null);
+  const [cerrada, setCerrada] = useState<Cerrada | null>(null);
+  const [sinInternetNo, setSinInternetNo] = useState<string | null>(null);
   const aCiegas = caja.data?.ajustes.contarACiegas !== false;
-  // Sin «a ciegas», quien cuenta ve lo que debería haber: se lee el X.
-  const comoVa = useQuery({
-    queryKey: ['caja', 'como_va_la_caja'],
-    enabled: !aCiegas && caja.data?.abierta != null && caja.data.puedoLlevarla,
-    queryFn: async () => {
-      const r = await cliente.consultar<ComoVaLaCaja>('como_va_la_caja', {});
-      if (!r.ok) throw new FalloDeLaSala(r.error);
-      return r.datos;
-    },
-  });
+  // Sin «a ciegas», quien cuenta ve lo que debería haber: se lee el X. Sin internet, también para
+  // cerrar (0157): la caja sabe lo cobrado.
+  const comoVa = usarComoVa(caja.data?.abierta != null && caja.data.puedoLlevarla);
 
   if (caja.isLoading || caja.data === undefined) {
     return caja.error === null ? <Cargando que="la caja" /> : <ErrorDeLaCaja />;
@@ -85,10 +90,56 @@ export function CerrarCaja({ alAcabar }: { readonly alAcabar: () => void }) {
   });
   const paraManana = manana === null ? propuesto : (deEurosACentimos(manana) ?? -1);
 
+  /**
+   * **Cerrar sin internet** (0157): con lo que sabe la caja, el mismo resultado que daría Estook. El
+   * cierre sube al volver y espera a lo que los comanderos cobraron a través de la caja.
+   */
+  async function cerrarSinInternet(): Promise<void> {
+    if (abierta === null) return;
+    const x = comoVa.data;
+    if (!c.puedoLlevarla) {
+      setSinInternetNo(
+        'Sin internet, la caja la cierra quien la lleva: no se puede aprobar con PIN.',
+      );
+      return;
+    }
+    if (x === undefined || x === null) {
+      setSinInternetNo('Sin internet y sin saber lo que llevaba la caja: ciérrala cuando vuelva.');
+      return;
+    }
+    setOcupado(true);
+    const enLaCaja = await loCobradoEnLaCaja();
+    const deOtros = (enLaCaja?.cobros ?? [])
+      .filter((cb) => cb.terminalId !== aparato.terminalId && cb.lo.turnoId === abierta.turnoId)
+      .map((cb) => cb.lo.id);
+    anadirALaCola({
+      id: idNuevo(),
+      nombre: 'cerrar_caja',
+      entrada: {
+        turno_id: abierta.turnoId,
+        ...loContadoParaLaApi(loContado),
+        datafono: null,
+        para_manana: paraManana,
+        ...(deOtros.length > 0 ? { con_los_cobros: deOtros } : {}),
+      },
+      hechoEn: Date.now(),
+      quien: { id: yo.personaId, nombre: yo.nombre },
+      con: seSubeCon,
+      que: `${c.cajon?.nombre ?? 'Caja'} · cerrar caja`,
+    });
+    setOcupado(false);
+    setCerrada({ ...laCajaCerradaSinInternet(x, contado, paraManana), sinInternet: true });
+  }
+
   async function cerrar(pin?: string): Promise<ErrorDeLaApi | null> {
     if (abierta === null) return null;
-    setOcupado(true);
     setFallo(null);
+    setSinInternetNo(null);
+    if (estamosSinInternet() && pin === undefined) {
+      await cerrarSinInternet();
+      return null;
+    }
+    setOcupado(true);
     const respuesta = await cliente.ejecutar<LaCajaCerrada>('cerrar_caja', {
       turno_id: abierta.turnoId,
       ...loContadoParaLaApi(loContado),
@@ -97,6 +148,10 @@ export function CerrarCaja({ alAcabar }: { readonly alAcabar: () => void }) {
       ...(pin === undefined ? {} : { pin_del_encargado: pin }),
     });
     setOcupado(false);
+    if (!respuesta.ok && respuesta.error.codigo === 'sin_conexion' && pin === undefined) {
+      await cerrarSinInternet();
+      return null;
+    }
     if (respuesta.ok) {
       setAprobar(false);
       setCerrada(respuesta.datos);
@@ -182,7 +237,7 @@ export function CerrarCaja({ alAcabar }: { readonly alAcabar: () => void }) {
             <span className="max-w-[16rem] text-secundario text-texto-tenue">
               {aCiegas
                 ? 'Lo que debería haber sale al final.'
-                : comoVa.data === undefined
+                : comoVa.data === undefined || comoVa.data === null
                   ? ''
                   : `Debería haber ${eurosConSimbolo(comoVa.data.deberiaHaber)}.`}
             </span>
@@ -232,6 +287,11 @@ export function CerrarCaja({ alAcabar }: { readonly alAcabar: () => void }) {
               Para mañana no se puede dejar más de lo que has contado ({eurosConSimbolo(contado)}).
             </p>
           )}
+          {sinInternetNo !== null && (
+            <p className="rounded-grande bg-atencion-suave p-e3 font-bold text-atencion">
+              {sinInternetNo}
+            </p>
+          )}
           <button
             type="button"
             disabled={ocupado || paraManana < 0 || paraManana > contado}
@@ -251,9 +311,10 @@ function ElResultado({
   cerrada,
   alAcabar,
 }: {
-  readonly cerrada: LaCajaCerrada;
+  readonly cerrada: Cerrada;
   readonly alAcabar: () => void;
 }) {
+  const sinInternet = cerrada.sinInternet === true;
   const { cliente, yo } = usarSesion();
   const [motivo, setMotivo] = useState<MotivoDeLaDiferencia | null>(null);
   const [impreso, setImpreso] = useState<string | null>(null);
@@ -311,7 +372,13 @@ function ElResultado({
         </section>
       </div>
 
-      {cerrada.diferencia !== 0 && (
+      {sinInternet && (
+        <p className="rounded-grande bg-info-suave p-e3 font-bold text-info">
+          Cerrada sin internet. Estook la cierra en cuanto vuelva, con este recuento, después de lo
+          cobrado sin internet. El Z, entonces, en Estook › Cierres de caja.
+        </p>
+      )}
+      {cerrada.diferencia !== 0 && !sinInternet && (
         <div className="flex flex-col gap-e2">
           <span className="text-secundario font-bold text-texto-suave">
             ¿Por qué? Si lo sabes (no hace falta)
@@ -354,22 +421,26 @@ function ElResultado({
         )}
       </section>
 
-      <p className="text-secundario text-texto-suave">
-        {cerrada.diaCerrado
-          ? 'Era la última caja abierta: el día queda cerrado y ya está en Estook › Cierres de caja.'
-          : `Sigue abierta ${cerrada.quedanAbiertas.join(', ')}: el día se cierra con ella.`}{' '}
-        A nombre de {yo.nombre}. La diferencia no bloquea nada.
-      </p>
+      {!sinInternet && (
+        <p className="text-secundario text-texto-suave">
+          {cerrada.diaCerrado
+            ? 'Era la última caja abierta: el día queda cerrado y ya está en Estook › Cierres de caja.'
+            : `Sigue abierta ${cerrada.quedanAbiertas.join(', ')}: el día se cierra con ella.`}{' '}
+          A nombre de {yo.nombre}. La diferencia no bloquea nada.
+        </p>
+      )}
       {fallo !== null && <ErrorEnCristiano error={fallo} />}
       {impreso !== null && <p className="font-bold text-bien">{impreso}</p>}
-      <div className="grid grid-cols-1 gap-e3 sm:grid-cols-[1fr_2fr]">
-        <button
-          type="button"
-          onClick={() => void imprimir()}
-          className="min-h-toque-cocina rounded-grande border-2 border-borde font-bold"
-        >
-          Imprimir el Z
-        </button>
+      <div className={`grid grid-cols-1 gap-e3 ${sinInternet ? '' : 'sm:grid-cols-[1fr_2fr]'}`}>
+        {!sinInternet && (
+          <button
+            type="button"
+            onClick={() => void imprimir()}
+            className="min-h-toque-cocina rounded-grande border-2 border-borde font-bold"
+          >
+            Imprimir el Z
+          </button>
+        )}
         <button
           type="button"
           onClick={alAcabar}

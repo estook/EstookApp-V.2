@@ -238,6 +238,14 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
           que: `${titulo} · ${platosPedidos(lineas)}`,
           cuentaId,
           lineas,
+          // Con su id y su menú: para cobrarlo sin internet, también por platos (0157).
+          platos: borrador.map((l) => ({
+            id: l.id,
+            parteDe: l.parteDe,
+            nombre: l.nombre,
+            cantidad: l.cantidad,
+            precioCentimos: l.precioCentimos,
+          })),
           respuesta: { pedidos: borrador.length, yaEstaban: 0 },
         },
       );

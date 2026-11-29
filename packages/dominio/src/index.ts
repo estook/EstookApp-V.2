@@ -1363,6 +1363,25 @@ export {
   laHuellaDeLaLlave,
 } from './centro-cifrado.ts';
 
+// ── M20C · 2 · Cobrar sin internet (0157): el justificante y lo que viaja a la caja ──
+export {
+  CON_SU_JUSTIFICANTE,
+  LO_COBRADO_SE_SUBE_HASTA_MS,
+  elJustificanteSinInternet,
+  elNombreDelImpuesto,
+  esLoCobradoSinInternet,
+  esLoDejadoSinInternet,
+  laDireccionDelJustificante,
+  losImpuestosDe,
+  unJustificanteNuevo,
+} from './cobro-sin-internet.ts';
+export type {
+  ElImpuestoDelLocal,
+  LoCobradoSinInternet,
+  LoDejadoSinInternet,
+  UnPagoSinInternet,
+} from './cobro-sin-internet.ts';
+
 // ── T5 · 2 · 2 · 2 · Los PIN y Aparatos (0124): el PIN de cualquiera en la caja, y quién llega ──
 export {
   CAMINOS_AL_CENTRO,

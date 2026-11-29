@@ -571,6 +571,14 @@ export const ERRORES = {
     422,
   ),
 
+  // La Auditoría 3 (M4): lo que llega a la API no pasa de 16 MB.
+  demasiado_grande: error(
+    'demasiado_grande',
+    'Lo que mandas pesa demasiado.',
+    'Si es un fichero, que no pase de 10 MB; si son fotos, mándalas de pocas en pocas.',
+    413,
+  ),
+
   faltan_datos: error(
     'faltan_datos',
     'Falta algo por rellenar.',

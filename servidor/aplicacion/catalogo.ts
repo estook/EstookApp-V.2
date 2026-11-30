@@ -526,6 +526,18 @@ import {
   lasSenalesDelCliente,
 } from './comandos/corregir-documentos.ts';
 import {
+  apuntarLaRevocacion,
+  comoVaSinEnvio,
+  contestarALaPeticion,
+  guardarLoFirmado,
+  guardarLosEventos,
+  laRespuestaDeLaCaja,
+  lasFirmasDelPeriodo,
+  loQueTieneQueHacerLaCaja,
+  pedirALaCaja,
+  ponerElCertificadoDeLaCaja,
+} from './comandos/sin-envio.ts';
+import {
   abrirPideTuFactura,
   comprobarEnPideTuFactura,
   descargarMiTicket,
@@ -654,6 +666,9 @@ export const catalogo = {
     [quienTieneAcceso.nombre]: quienTieneAcceso,
     // M5 · el alta y el catalogo de referencia.
     [elAlta.nombre]: elAlta,
+    // T6 · 3 · Sin envío (0158).
+    [comoVaSinEnvio.nombre]: comoVaSinEnvio,
+    [laRespuestaDeLaCaja.nombre]: laRespuestaDeLaCaja,
     [catalogoDeReferencia.nombre]: catalogoDeReferencia,
     [recetasDeReferencia.nombre]: recetasDeReferencia,
     // M6 · el genero.
@@ -1416,6 +1431,16 @@ export const catalogo = {
     [corregirLosDatos.nombre]: corregirLosDatos,
     [anularElDocumento.nombre]: anularElDocumento,
     [corregirLoRechazado.nombre]: corregirLoRechazado,
+
+    // ── T6 · 3 · Sin envío (0158): la caja que firma y lo que se ve en Estook ──
+    [loQueTieneQueHacerLaCaja.nombre]: loQueTieneQueHacerLaCaja,
+    [guardarLoFirmado.nombre]: guardarLoFirmado,
+    [guardarLosEventos.nombre]: guardarLosEventos,
+    [apuntarLaRevocacion.nombre]: apuntarLaRevocacion,
+    [lasFirmasDelPeriodo.nombre]: lasFirmasDelPeriodo,
+    [contestarALaPeticion.nombre]: contestarALaPeticion,
+    [ponerElCertificadoDeLaCaja.nombre]: ponerElCertificadoDeLaCaja,
+    [pedirALaCaja.nombre]: pedirALaCaja,
 
     // ── T6 · 2 · 3 · Pide tu factura (0141): el cliente, sin sesión ───────────
     [abrirPideTuFactura.nombre]: abrirPideTuFactura,

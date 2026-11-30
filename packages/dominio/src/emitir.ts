@@ -372,7 +372,9 @@ export type EstadoDelDocumento =
   /** Verifacti no lo aceptó por los datos: no llegó a Hacienda. */
   | 'rechazado_por_datos'
   /** Anulado ante Hacienda (T6 · 2 · 2). */
-  | 'anulado';
+  | 'anulado'
+  /** Sin envío (T6 · 3, 0158): la caja del local ya lo ha firmado. Está emitido y vale. */
+  | 'firmado';
 
 const DE_VERIFACTI: Readonly<Record<string, EstadoDelDocumento>> = {
   pendiente: 'pendiente',
@@ -386,6 +388,8 @@ const DE_VERIFACTI: Readonly<Record<string, EstadoDelDocumento>> = {
   duplicado: 'correcto',
   // Un fallo de Hacienda que Verifacti reintenta solo.
   'error servidor aeat': 'pendiente',
+  // Sin envío (0158): lo apunta la base al llegar la firma de la caja. No es de Verifacti.
+  firmado: 'firmado',
 };
 
 const DEL_DUPLICADO: Readonly<Record<string, string>> = {
@@ -469,7 +473,22 @@ export const LA_CHAPA: Readonly<
   rechazado: { texto: 'Rechazado', tono: 'mal' },
   rechazado_por_datos: { texto: 'No se ha emitido', tono: 'mal' },
   anulado: { texto: 'Anulado', tono: 'atencion' },
+  firmado: { texto: 'Firmado', tono: 'bien' },
 };
+
+/**
+ * **La chapa con la forma de facturar** (0158): sin envío, lo que aún no ha firmado la caja no se
+ * está «enviando» a nadie, está **esperando a la caja** (maqueta de T6 · 3, apartado 4).
+ */
+export function laChapaSegunComoFactura(
+  estado: EstadoDelDocumento,
+  modalidad: 'verifactu' | 'fuera_sii' | 'sin_envio',
+): (typeof LA_CHAPA)[EstadoDelDocumento] {
+  if (modalidad === 'sin_envio' && (estado === 'preparado' || estado === 'enviando')) {
+    return { texto: 'Esperando a la caja', tono: 'info' };
+  }
+  return LA_CHAPA[estado];
+}
 
 // ── Lo que dice Hacienda, en llano ────────────────────────────────────────────────
 

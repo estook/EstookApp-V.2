@@ -36,10 +36,16 @@ export const LA_POLITICA_DE_FIRMA = {
   direccion: 'https://sede.administracion.gob.es/politica_de_firma_anexo_1.pdf',
 } as const;
 
+/**
+ * Una clave de `crypto.subtle`, dicha sin el nombre `CryptoKey`: el servidor compila sin los tipos
+ * del navegador y la caja y Android sí los tienen.
+ */
+export type ClaveDeFirma = Parameters<typeof crypto.subtle.sign>[1];
+
 /** Quien firma: la clave que no sale de la caja y su certificado. */
 export interface ElFirmante {
   /** RSASSA-PKCS1-v1_5 con SHA-256, privada y no exportable. */
-  readonly clave: CryptoKey;
+  readonly clave: ClaveDeFirma;
   /** El certificado del titular, en DER. */
   readonly certificado: Uint8Array;
   /** Los intermedios que vengan en el fichero, en DER (opcional). */

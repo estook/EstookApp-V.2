@@ -100,7 +100,7 @@ export interface ElDocumento {
   readonly id: string;
   readonly localId: string;
   readonly entorno: 'pruebas' | 'real';
-  readonly modalidad: 'verifactu' | 'fuera_sii';
+  readonly modalidad: 'verifactu' | 'fuera_sii' | 'sin_envio';
   readonly tipo: TipoDeDocumento;
   readonly serie: string;
   readonly numero: number;
@@ -241,7 +241,7 @@ interface FilaDelDocumento {
   id: string;
   local_id: string;
   entorno: 'pruebas' | 'real';
-  modalidad: 'verifactu' | 'fuera_sii';
+  modalidad: 'verifactu' | 'fuera_sii' | 'sin_envio';
   tipo: TipoDeDocumento;
   serie: string;
   numero: number;
@@ -748,9 +748,15 @@ export async function laRectificacionParaVerifacti(
     { id: string; serie: string; numero: number; fecha: string; expedicion: string | null }[]
   >`
     select d.id::text as id, d.serie, d.numero, to_char(d.fecha_operacion, 'YYYY-MM-DD') as fecha,
-           (select to_char(e.fecha_expedicion, 'YYYY-MM-DD') from facturacion.envio e
-             where e.documento_id = d.id and e.resultado = 'aceptado'
-             order by e.en desc, e.id desc limit 1) as expedicion
+           coalesce(
+             (select to_char(e.fecha_expedicion, 'YYYY-MM-DD') from facturacion.envio e
+               where e.documento_id = d.id and e.resultado = 'aceptado'
+               order by e.en desc, e.id desc limit 1),
+             -- Sin envío (0158): el día en que lo firmó la caja, en la hora del local.
+             (select to_char((f.generado_en at time zone l.zona_horaria)::date, 'YYYY-MM-DD')
+                from facturacion.firma f join estook.local l on l.id = d.local_id
+               where f.documento_id = d.id and f.clase = 'alta')
+           ) as expedicion
       from facturacion.documento d
      where d.id = any (${ids}::uuid[])
      order by d.preparado_en
@@ -780,9 +786,15 @@ export async function lasSustituidas(
     { serie: string; numero: number; fecha: string; expedicion: string | null }[]
   >`
     select t.serie, t.numero, to_char(t.fecha_operacion, 'YYYY-MM-DD') as fecha,
-           (select to_char(e.fecha_expedicion, 'YYYY-MM-DD') from facturacion.envio e
-             where e.documento_id = t.id and e.resultado = 'aceptado'
-             order by e.en desc, e.id desc limit 1) as expedicion
+           coalesce(
+             (select to_char(e.fecha_expedicion, 'YYYY-MM-DD') from facturacion.envio e
+               where e.documento_id = t.id and e.resultado = 'aceptado'
+               order by e.en desc, e.id desc limit 1),
+             -- Sin envío (0158): el día en que lo firmó la caja, en la hora del local.
+             (select to_char((f.generado_en at time zone l.zona_horaria)::date, 'YYYY-MM-DD')
+                from facturacion.firma f join estook.local l on l.id = t.local_id
+               where f.documento_id = t.id and f.clase = 'alta')
+           ) as expedicion
       from facturacion.canje c
       join facturacion.documento t on t.id = c.ticket_id
      where c.factura_id = ${facturaId}::uuid
@@ -826,8 +838,11 @@ export function comoEsta(doc: ElDocumento, h: LaHistoria): EstadoDelDocumento | 
  * otra que la de prepararlo si se mandó otro día, al volver la conexión (Anexo 4.11).
  */
 export function laFechaDeExpedicion(doc: ElDocumento, h: LaHistoria): FechaOperativa {
+  // Sin envío (0158), la del día en que lo firmó la caja: es la que lleva su registro.
+  const firmado = doc.modalidad === 'sin_envio' ? h.registros.find((r) => r.url !== null) : undefined;
   return (
     h.envios.findLast((e) => e.resultado === 'aceptado')?.fechaExpedicion ??
+    (firmado === undefined ? null : fechaEnElLocal(new Date(firmado.en), doc.zonaHoraria)) ??
     fechaEnElLocal(new Date(doc.preparadoEn), doc.zonaHoraria)
   );
 }
@@ -980,6 +995,8 @@ export function elPlan(
 ): ElPlan {
   const estado = comoEsta(doc, h);
   if (estado === 'fuera_sii') return { que: 'nada' };
+  // Sin envío (0158) no va a Verifacti: lo firma la caja del local, y sus anulaciones también.
+  if (doc.modalidad === 'sin_envio') return { que: 'nada' };
   const hace = (en: string) => ahora.getTime() - new Date(en).getTime();
   // Lo que se está anulando manda sobre lo demás: su alta ya terminó (0140).
   const anulando = laAnulacionEnCurso(h);
@@ -1358,9 +1375,11 @@ export async function mandarLosDocumentos(
           // El papel del ticket de prueba y el de un cobro (0144), la primera vez: con su QR si
           // Verifacti lo aceptó, y el justificante si no se llegó (4.11). Lo rechazado por los datos
           // no se imprime.
+          // Sin envío (0158), el papel sale cuando llega la firma de la caja (`guardarLoFirmado`).
           if (
             como.imprimir &&
             primeraVez &&
+            doc.modalidad !== 'sin_envio' &&
             (doc.origen === 'ticket_de_prueba' || doc.origen === 'cobro')
           ) {
             if (ahora === 'pendiente' || ahora === 'correcto' || ahora === 'fuera_sii') {
@@ -1825,6 +1844,7 @@ export function elPapelDelDocumento(
       impuestos: losImpuestos,
       totalCentimos: doc.total,
       qr: doc.modalidad === 'fuera_sii' ? null : (conQr?.url ?? null),
+      sinEnvio: doc.modalidad === 'sin_envio',
       pruebas: doc.entorno === 'pruebas',
     });
   }
@@ -1842,6 +1862,7 @@ export function elPapelDelDocumento(
       impuestos: losImpuestos,
       totalCentimos: doc.total,
       qr: doc.modalidad === 'fuera_sii' ? null : (conQr?.url ?? null),
+      sinEnvio: doc.modalidad === 'sin_envio',
       pruebas: doc.entorno === 'pruebas',
       copia,
       ...(h.rectifica === null

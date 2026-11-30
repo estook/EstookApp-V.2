@@ -600,7 +600,8 @@ async function loDelJustificante(
      where l.id = ${localId}::uuid
   `;
   const e = filas[0];
-  if (e === undefined || e.modalidad === 'sin_envio') return null;
+  // Sin envío (0158) también: sin internet se da el justificante, y el ticket lo firma la caja al volver.
+  if (e === undefined) return null;
   const fisco = await elRelojYElFisco(contexto, localId);
   const tipo = await elTipoDeRestauracion(
     contexto,

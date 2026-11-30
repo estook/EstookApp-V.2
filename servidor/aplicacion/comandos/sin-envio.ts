@@ -137,11 +137,14 @@ export const loQueTieneQueHacerLaCaja = comando<
           entorno: 'pruebas' | 'real';
           modalidad: string;
           desde: string;
+          activa: boolean;
           zona_horaria: string;
           organizacion_id: string;
         }[]
       >`
-        select e.nif, e.nombre, e.entorno, e.modalidad, e.modalidad_desde::text as desde,
+        select e.nif, e.nombre, e.entorno, e.modalidad, to_json(e.modalidad_desde) #>> '{}' as desde,
+               (e.modalidad = 'sin_envio'
+                and e.modalidad_desde <= ${contexto.ahora.toISOString()}::timestamptz) as activa,
                l.zona_horaria, l.organizacion_id::text as organizacion_id
           from estook.local l join estook.empresa e on e.id = l.empresa_id
          where l.id = ${aparato.localId}::uuid
@@ -157,15 +160,12 @@ export const loQueTieneQueHacerLaCaja = comando<
       `;
       const [caja] = await contexto.sql<{ id: string; numero: string; hasta: string | null }[]>`
         select c.id::text as id, c.numero_instalacion as numero,
-               (select k.hasta::text from facturacion.certificado_de_la_caja k
+               (select to_json(k.hasta) #>> '{}' from facturacion.certificado_de_la_caja k
                  where k.caja_id = c.id order by k.puesto_en desc limit 1) as hasta
           from facturacion.la_caja_de_la_terminal(${aparato.terminalId}::uuid) c
          where c.id is not null
       `;
-      const activa =
-        empresa !== undefined &&
-        empresa.modalidad === 'sin_envio' &&
-        Date.parse(empresa.desde) <= contexto.ahora.getTime();
+      const activa = empresa?.activa === true;
 
       const [ultimaFirma] =
         caja === undefined
@@ -321,8 +321,12 @@ export const guardarLoFirmado = comando<
 
   async ejecutar(contexto, entrada) {
     const aparato = await laCaja(contexto, entrada.llave);
-    return enNombreDelSistema(contexto, async () => {
-      const [doc] = await losDocumentos(contexto, [entrada.documentoId]);
+    // Leer como el sistema; escribir fuera: si la base dice que no, no queda nada a medias dentro.
+    const doc = await enNombreDelSistema(contexto, async () => {
+      const [elDoc] = await losDocumentos(contexto, [entrada.documentoId]);
+      return elDoc;
+    });
+    {
       if (doc === undefined || doc.localId !== aparato.localId || doc.modalidad !== 'sin_envio') {
         throw new FalloDeAplicacion('faltan_datos', {
           porque: 'Ese documento no es de este local o no va sin envío.',
@@ -330,11 +334,14 @@ export const guardarLoFirmado = comando<
       }
       const firma = await comprobarLaFirma(entrada.xml);
       if (!firma.bien) {
-        throw new FalloDeAplicacion('faltan_datos', { porque: `La firma no vale: ${firma.motivo}` });
+        throw new FalloDeAplicacion('faltan_datos', {
+          porque: `La firma no vale: ${firma.motivo}`,
+        });
       }
       const leido = leerRegistro(entrada.xml);
       const esperada = laSerieYElNumero(doc.serie, doc.numero);
-      const raizEsperada = entrada.clase === 'alta' ? '<sum1:RegistroAlta' : '<sum1:RegistroAnulacion';
+      const raizEsperada =
+        entrada.clase === 'alta' ? '<sum1:RegistroAlta' : '<sum1:RegistroAnulacion';
       if (
         !entrada.xml.startsWith(raizEsperada) ||
         leido.nif !== doc.empresa.nif.toUpperCase() ||
@@ -375,12 +382,14 @@ export const guardarLoFirmado = comando<
         entrada.clase === 'alta' &&
         (doc.origen === 'cobro' || doc.origen === 'ticket_de_prueba')
       ) {
-        const h = (await lasHistorias(contexto, [doc.id])).get(doc.id) ?? SIN_HISTORIA;
-        // Si ya se dio un justificante (la caja tardó), el cliente recoge el ticket con su código.
-        if (h.justificante === null) await imprimirElDocumento(contexto, doc, h, false);
+        await enNombreDelSistema(contexto, async () => {
+          const h = (await lasHistorias(contexto, [doc.id])).get(doc.id) ?? SIN_HISTORIA;
+          // Si ya se dio un justificante (la caja tardó), el cliente recoge el ticket con su código.
+          if (h.justificante === null) await imprimirElDocumento(contexto, doc, h, false);
+        });
       }
       return { guardado: nuevo };
-    });
+    }
   },
 });
 
@@ -434,7 +443,11 @@ export const guardarLosEventos = comando<
 });
 
 export const apuntarLaRevocacion = comando<
-  { llave: string; estado: 'bueno' | 'revocado' | 'desconocido' | 'no_vale'; detalle?: string | undefined },
+  {
+    llave: string;
+    estado: 'bueno' | 'revocado' | 'desconocido' | 'no_vale';
+    detalle?: string | undefined;
+  },
   { readonly apuntada: true }
 >({
   nombre: 'apuntar_la_revocacion',
@@ -492,7 +505,7 @@ export const lasFirmasDelPeriodo = comando<
           instalacion: string;
         }[]
       >`
-        select orden::int as orden, clase, xml, generado_en::text as generado_en, instalacion
+        select orden::int as orden, clase, xml, to_json(generado_en) #>> '{}' as generado_en, instalacion
           from facturacion.las_firmas_del_periodo(${aparato.terminalId}::uuid, ${entrada.desde}::date, ${entrada.hasta}::date)
       `,
     );
@@ -571,7 +584,11 @@ export const ponerElCertificadoDeLaCaja = comando<
   entrada: z
     .object({
       numeroInstalacion: z.string().regex(/^[0-9A-Za-z-]{1,100}$/),
-      nif: z.string().trim().toUpperCase().regex(/^[0-9A-Z]{9}$/),
+      nif: z
+        .string()
+        .trim()
+        .toUpperCase()
+        .regex(/^[0-9A-Z]{9}$/),
       nombre: z.string().trim().min(1).max(300),
       emisor: z.string().trim().min(1).max(500),
       numeroDeSerie: z.string().trim().min(1).max(100),
@@ -663,15 +680,18 @@ export const comoVaSinEnvio = consulta<Record<string, never>, ComoVaSinEnvio>({
 
   async ejecutar(contexto) {
     const localId = elLocalDeLaSesion(contexto);
-    const [empresa] = await contexto.sql<{ modalidad: ComoVaSinEnvio['modalidad']; desde: string }[]>`
-      select e.modalidad, e.modalidad_desde::text as desde
+    const [empresa] = await contexto.sql<
+      { modalidad: ComoVaSinEnvio['modalidad']; desde: string }[]
+    >`
+      select e.modalidad, to_json(e.modalidad_desde) #>> '{}' as desde
         from estook.local l join estook.empresa e on e.id = l.empresa_id
        where l.id = ${localId}::uuid
     `;
     const [caja] = await contexto.sql<
       { id: string; nombre: string; numero: string; desde: string }[]
     >`
-      select c.id::text as id, t.nombre, c.numero_instalacion as numero, c.desde::text as desde
+      select c.id::text as id, t.nombre, c.numero_instalacion as numero,
+             to_json(c.desde) #>> '{}' as desde
         from facturacion.caja_que_firma c join estook.terminal t on t.id = c.terminal_id
        where c.local_id = ${localId}::uuid and t.retirado_en is null
        order by c.desde desc limit 1
@@ -688,7 +708,8 @@ export const comoVaSinEnvio = consulta<Record<string, never>, ComoVaSinEnvio>({
               mirada_en: string | null;
             }[]
           >`
-            select k.nombre, k.emisor, k.hasta::text as hasta, r.estado, r.mirada_en::text as mirada_en
+            select k.nombre, k.emisor, to_json(k.hasta) #>> '{}' as hasta, r.estado,
+                   to_json(r.mirada_en) #>> '{}' as mirada_en
               from facturacion.certificado_de_la_caja k
               left join lateral (
                 select x.estado, x.mirada_en from facturacion.revocacion_mirada x
@@ -702,7 +723,7 @@ export const comoVaSinEnvio = consulta<Record<string, never>, ComoVaSinEnvio>({
     >`
       select count(*) filter (where f.clase = 'alta')::int as altas,
              count(*) filter (where f.clase = 'anulacion')::int as anulaciones,
-             max(f.subido_en)::text as ultima
+             to_json(max(f.subido_en)) #>> '{}' as ultima
         from facturacion.firma f join facturacion.caja_que_firma c on c.id = f.caja_id
        where c.local_id = ${localId}::uuid
     `;
@@ -715,7 +736,7 @@ export const comoVaSinEnvio = consulta<Record<string, never>, ComoVaSinEnvio>({
       caja === undefined
         ? []
         : await contexto.sql<{ orden: number; tipo: string; resumen: string; en: string }[]>`
-            select orden::int as orden, tipo, resumen, generado_en::text as en
+            select orden::int as orden, tipo, resumen, to_json(generado_en) #>> '{}' as en
               from facturacion.evento_de_la_caja
              where caja_id = ${caja.id}::uuid
              order by orden desc limit 50
@@ -735,8 +756,8 @@ export const comoVaSinEnvio = consulta<Record<string, never>, ComoVaSinEnvio>({
       }[]
     >`
       select p.id::text as id, p.clase, p.referencia, p.desde::text as desde, p.hasta::text as hasta,
-             p.pedida_en::text as pedida_en, r.resultado, r.registros, r.mensaje,
-             r.en::text as contestada_en
+             to_json(p.pedida_en) #>> '{}' as pedida_en, r.resultado, r.registros, r.mensaje,
+             to_json(r.en) #>> '{}' as contestada_en
         from facturacion.peticion_a_la_caja p
         left join facturacion.respuesta_de_la_caja r on r.peticion_id = p.id
        where p.local_id = ${localId}::uuid
@@ -771,7 +792,15 @@ export const comoVaSinEnvio = consulta<Record<string, never>, ComoVaSinEnvio>({
         const tipo = DEL_CODIGO.get(e.tipo);
         return tipo === undefined
           ? []
-          : [{ orden: e.orden, tipo, nombre: NOMBRE_DEL_EVENTO[tipo], resumen: e.resumen, en: e.en }];
+          : [
+              {
+                orden: e.orden,
+                tipo,
+                nombre: NOMBRE_DEL_EVENTO[tipo],
+                resumen: e.resumen,
+                en: e.en,
+              },
+            ];
       }),
       peticiones: peticiones.map((p) => ({
         id: p.id,
@@ -790,14 +819,23 @@ export const comoVaSinEnvio = consulta<Record<string, never>, ComoVaSinEnvio>({
 });
 
 export const pedirALaCaja = comando<
-  { clase: 'requerimiento' | 'descarga'; referencia?: string | undefined; desde: string; hasta: string },
+  {
+    clase: 'requerimiento' | 'descarga';
+    referencia?: string | undefined;
+    desde: string;
+    hasta: string;
+  },
   { readonly id: string }
 >({
   nombre: 'pedir_a_la_caja',
   entrada: z
     .object({
       clase: z.enum(['requerimiento', 'descarga']),
-      referencia: z.string().trim().regex(/^[0-9A-Za-z]{1,18}$/).optional(),
+      referencia: z
+        .string()
+        .trim()
+        .regex(/^[0-9A-Za-z]{1,18}$/)
+        .optional(),
       desde: fecha,
       hasta: fecha,
     })

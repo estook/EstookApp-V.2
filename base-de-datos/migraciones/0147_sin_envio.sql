@@ -1,4 +1,4 @@
--- 0146 · T6 · 3 · Sin envío, la modalidad «NO VERI*FACTU» (decisión 0158; maqueta aprobada el 30-nov)
+-- 0147 · T6 · 3 · Sin envío, la modalidad «NO VERI*FACTU» (decisión 0158; maqueta aprobada el 30-nov)
 --
 -- Sin envío, cada registro lo crea **y lo firma la caja del local** con el certificado del restaurante,
 -- que nunca sube a Estook (Orden HAC/1177/2024, art. 14; especificación de firma de la AEAT v0.1.5,

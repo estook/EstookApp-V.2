@@ -1,10 +1,10 @@
--- Deshace la 0146. Solo se puede si ninguna empresa factura sin envío ni hay documentos sin envío: lo
+-- Deshace la 0147. Solo se puede si ninguna empresa factura sin envío ni hay documentos sin envío: lo
 -- firmado es fiscal y no se tira (Anexo 2). Si los hay, falla antes de tocar nada.
 do $$
 begin
   if exists (select 1 from facturacion.documento where modalidad = 'sin_envio')
      or exists (select 1 from estook.empresa where modalidad = 'sin_envio') then
-    raise exception 'Hay documentos o empresas sin envío: la 0146 no se deshace.';
+    raise exception 'Hay documentos o empresas sin envío: la 0147 no se deshace.';
   end if;
 end;
 $$;

@@ -97,7 +97,8 @@ const LO_QUE_SE_EXPLICA: Readonly<Record<string, string>> = {
   // Sin envío (0158).
   sin_envio_sin_caja:
     'Para facturar sin envío, el local necesita su caja para Windows con el certificado puesto y en vigor.',
-  certificado_de_otro: 'Ese certificado es de otra persona o empresa: tiene que ser el de la empresa que factura.',
+  certificado_de_otro:
+    'Ese certificado es de otra persona o empresa: tiene que ser el de la empresa que factura.',
   certificado_fuera_de_plazo: 'Ese certificado no está en vigor hoy.',
   no_es_una_caja: 'El certificado se pone en la caja para Windows del local.',
   instalacion_de_otra_caja: 'Esa instalación es de otra caja.',

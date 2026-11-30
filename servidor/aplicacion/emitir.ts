@@ -839,7 +839,8 @@ export function comoEsta(doc: ElDocumento, h: LaHistoria): EstadoDelDocumento | 
  */
 export function laFechaDeExpedicion(doc: ElDocumento, h: LaHistoria): FechaOperativa {
   // Sin envío (0158), la del día en que lo firmó la caja: es la que lleva su registro.
-  const firmado = doc.modalidad === 'sin_envio' ? h.registros.find((r) => r.url !== null) : undefined;
+  const firmado =
+    doc.modalidad === 'sin_envio' ? h.registros.find((r) => r.url !== null) : undefined;
   return (
     h.envios.findLast((e) => e.resultado === 'aceptado')?.fechaExpedicion ??
     (firmado === undefined ? null : fechaEnElLocal(new Date(firmado.en), doc.zonaHoraria)) ??

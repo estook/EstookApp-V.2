@@ -44,12 +44,7 @@ export {
   firmarRegistro,
   laClavePublicaDelCertificado,
 } from './firma.ts';
-export type {
-  ClaveDeFirma,
-  ComoFirmar,
-  ElFirmante,
-  ResultadoDeLaComprobacion,
-} from './firma.ts';
+export type { ClaveDeFirma, ComoFirmar, ElFirmante, ResultadoDeLaComprobacion } from './firma.ts';
 export {
   CADA_CUANTO_EL_RESUMEN_MS,
   ESPACIO_DE_LOS_EVENTOS,

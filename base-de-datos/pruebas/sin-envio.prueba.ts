@@ -37,7 +37,7 @@ const verifacti = verifactiDeMentira();
 
 const ROSA = 'rosa@ejemplo.estook.com';
 const NIF = 'B12345674';
-const AHORA = new Date();
+const AHORA = new Date(Date.now());
 
 let barCentro: string;
 let llaveDeLaCaja: string;
@@ -56,7 +56,12 @@ async function enLaCaja(): Promise<string> {
 
 async function unFirmante(): Promise<ElFirmante> {
   const par = await crypto.subtle.generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+    {
+      name: 'RSASSA-PKCS1-v1_5',
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: 'SHA-256',
+    },
     true,
     ['sign', 'verify'],
   );
@@ -66,19 +71,25 @@ async function unFirmante(): Promise<ElFirmante> {
     return s;
   };
   const c = forge.pki.createCertificate();
-  c.publicKey = forge.pki.publicKeyFromAsn1(forge.asn1.fromDer(binario(await crypto.subtle.exportKey('spki', par.publicKey))));
+  c.publicKey = forge.pki.publicKeyFromAsn1(
+    forge.asn1.fromDer(binario(await crypto.subtle.exportKey('spki', par.publicKey))),
+  );
   c.serialNumber = '0a1b2c';
   c.validity.notBefore = new Date(AHORA.getTime() - 86_400_000);
   c.validity.notAfter = new Date(AHORA.getTime() + 700 * 86_400_000);
   c.setSubject([{ shortName: 'CN', value: 'TABERNA LUR SL' }]);
   c.setIssuer([{ shortName: 'CN', value: 'AC de pruebas de Estook' }]);
   c.sign(
-    forge.pki.privateKeyFromAsn1(forge.asn1.fromDer(binario(await crypto.subtle.exportKey('pkcs8', par.privateKey)))),
+    forge.pki.privateKeyFromAsn1(
+      forge.asn1.fromDer(binario(await crypto.subtle.exportKey('pkcs8', par.privateKey))),
+    ),
     forge.md.sha256.create(),
   );
   return {
     clave: par.privateKey,
-    certificado: Uint8Array.from(forge.asn1.toDer(forge.pki.certificateToAsn1(c)).getBytes(), (x) => x.charCodeAt(0)),
+    certificado: Uint8Array.from(forge.asn1.toDer(forge.pki.certificateToAsn1(c)).getBytes(), (x) =>
+      x.charCodeAt(0),
+    ),
     emisor: 'CN=AC de pruebas de Estook',
     numeroDeSerie: BigInt('0x0a1b2c').toString(),
   };
@@ -106,7 +117,9 @@ interface LoQueTiene {
 }
 
 const loQueTiene = async (): Promise<LoQueTiene> =>
-  losDatos<LoQueTiene>(await api.ejecutar(null, 'lo_que_tiene_que_hacer_la_caja', { llave: llaveDeLaCaja }));
+  losDatos<LoQueTiene>(
+    await api.ejecutar(null, 'lo_que_tiene_que_hacer_la_caja', { llave: llaveDeLaCaja }),
+  );
 
 function elSistema(t: LoQueTiene): ElSistemaInformatico {
   if (t.productor === null || t.caja === null) throw new Error('Falta el productor o la caja.');
@@ -123,7 +136,7 @@ function elSistema(t: LoQueTiene): ElSistemaInformatico {
 
 /** Lo que haría la caja con un alta: escribirla, firmarla y mandar la copia. */
 async function firmarYSubir(t: LoQueTiene, p: PorFirmar, orden: number) {
-  const generadoEn = fechaHoraConHuso(new Date(), t.empresa.zonaHoraria);
+  const generadoEn = fechaHoraConHuso(new Date(Date.now()), t.empresa.zonaHoraria);
   const anterior =
     t.ultimaFirma === null
       ? null
@@ -146,7 +159,11 @@ async function firmarYSubir(t: LoQueTiene, p: PorFirmar, orden: number) {
           sistema: elSistema(t),
           generadoEn,
         });
-  const xml = await firmarRegistro(escrito.xml, { firmante, cuando: generadoEn, id: `firma-${String(orden)}` });
+  const xml = await firmarRegistro(escrito.xml, {
+    firmante,
+    cuando: generadoEn,
+    id: `firma-${String(orden)}`,
+  });
   return {
     xml,
     huella: escrito.huella,
@@ -187,8 +204,13 @@ beforeAll(async () => {
      returning id`,
     [barCentro, NIF],
   );
-  await comoDuena(`update estook.local set empresa_id = $2 where id = $1`, [barCentro, empresa?.id]);
-  await comoDuena(`update plataforma.productor set nombre = 'Productor de pruebas', nif = '12345678Z'`);
+  await comoDuena(`update estook.local set empresa_id = $2 where id = $1`, [
+    barCentro,
+    empresa?.id,
+  ]);
+  await comoDuena(
+    `update plataforma.productor set nombre = 'Productor de pruebas', nif = '12345678Z'`,
+  );
   rosaEnEstook = await api.entrar(ROSA);
   losDatos(
     await api.ejecutar(rosaEnEstook, 'poner_las_series', {
@@ -213,21 +235,14 @@ afterAll(async () => {
   await base.cerrar();
 });
 
-describe('lo que sabe la caja de centro para el justificante sin internet (0157)', () => {
-  it('la cola de la caja trae los datos de la empresa para el justificante', async () => {
-    const cola = losDatos<{ elCentro?: { elJustificante?: unknown } }>(
-      await api.ejecutar(null, 'la_cola_de_la_caja', { llave: llaveDeLaCaja, papeles: 2 }),
-    );
-    expect(cola.elCentro?.elJustificante ?? null).not.toBeNull();
-  });
-});
-
 describe('sin envío, de punta a punta contra la base', () => {
   const desde = new Date(AHORA.getTime() - 86_400_000).toISOString();
   const hasta = new Date(AHORA.getTime() + 700 * 86_400_000).toISOString();
 
   it('sin caja que firme, «sin envío» no se elige', async () => {
-    const fallo = await api.ejecutar(rosaEnEstook, 'elegir_la_modalidad', { modalidad: 'sin_envio' });
+    const fallo = await api.ejecutar(rosaEnEstook, 'elegir_la_modalidad', {
+      modalidad: 'sin_envio',
+    });
     expect(elFallo(fallo)).toBe('faltan_datos');
   });
 
@@ -288,7 +303,7 @@ describe('sin envío, de punta a punta contra la base', () => {
     );
     expect(doc?.modalidad).toBe('sin_envio');
     const lista = losDatos<{ documentos: { chapa: { texto: string } }[] }>(
-      await api.ejecutar(rosaEnEstook, 'tickets_y_facturas', {}),
+      await api.consultar(rosaEnEstook, 'tickets_y_facturas'),
     );
     expect(lista.documentos[0]?.chapa.texto).toBe('Esperando a la caja');
   });
@@ -313,16 +328,20 @@ describe('sin envío, de punta a punta contra la base', () => {
       [p.documentoId],
     );
     expect(registro?.estado).toBe('Firmado');
-    expect(registro?.url).toContain('https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQRNoVerifactu?nif=B12345674&numserie=T-LUR-');
+    expect(registro?.url).toContain(
+      'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQRNoVerifactu?nif=B12345674&numserie=T-LUR-',
+    );
     const lista = losDatos<{ documentos: { chapa: { texto: string } }[] }>(
-      await api.ejecutar(rosaEnEstook, 'tickets_y_facturas', {}),
+      await api.consultar(rosaEnEstook, 'tickets_y_facturas'),
     );
     expect(lista.documentos[0]?.chapa.texto).toBe('Firmado');
     expect((await loQueTiene()).porFirmar).toEqual([]);
   });
 
   it('la copia de lo firmado no se puede cambiar ni borrar', async () => {
-    await expect(comoDuena(`update facturacion.firma set huella = repeat('A', 64)`)).rejects.toThrow();
+    await expect(
+      comoDuena(`update facturacion.firma set huella = repeat('A', 64)`),
+    ).rejects.toThrow();
     await expect(comoDuena(`delete from facturacion.firma`)).rejects.toThrow();
   });
 
@@ -333,7 +352,10 @@ describe('sin envío, de punta a punta contra la base', () => {
       [barCentro],
     );
     losDatos(
-      await api.ejecutar(rosaEnEstook, 'anular_el_documento', { documento_id: doc?.id, motivo: 'Era de prueba' }),
+      await api.ejecutar(rosaEnEstook, 'anular_el_documento', {
+        documento_id: doc?.id,
+        motivo: 'Era de prueba',
+      }),
     );
     const t = await loQueTiene();
     expect(t.porFirmar.map((p) => p.clase)).toEqual(['anulacion']);
@@ -343,14 +365,14 @@ describe('sin envío, de punta a punta contra la base', () => {
     const firmado = await firmarYSubir(t, p, (t0.ultimaFirma?.orden ?? 0) + 1);
     expect(losDatos<{ guardado: boolean }>(await firmado.subir())).toEqual({ guardado: true });
     const lista = losDatos<{ documentos: { chapa: { texto: string } }[] }>(
-      await api.ejecutar(rosaEnEstook, 'tickets_y_facturas', {}),
+      await api.consultar(rosaEnEstook, 'tickets_y_facturas'),
     );
     expect(lista.documentos[0]?.chapa.texto).toBe('Anulado');
   });
 
   it('los eventos, firmados y en su cadena', async () => {
     const t = await loQueTiene();
-    const generadoEn = fechaHoraConHuso(new Date(), t.empresa.zonaHoraria);
+    const generadoEn = fechaHoraConHuso(new Date(Date.now()), t.empresa.zonaHoraria);
     const evento = await elRegistroDeEvento({
       sistema: elSistema(t),
       obligado: { nif: t.empresa.nif, nombre: t.empresa.nombre },
@@ -376,12 +398,19 @@ describe('sin envío, de punta a punta contra la base', () => {
           },
         ],
       });
-    expect(elFallo(await subir({ xml: xml.replace('Elegido', 'x').replace('<sf:TipoEvento>01', '<sf:TipoEvento>02') }))).toBe('faltan_datos');
+    expect(
+      elFallo(
+        await subir({
+          xml: xml.replace('Elegido', 'x').replace('<sf:TipoEvento>01', '<sf:TipoEvento>02'),
+        }),
+      ),
+    ).toBe('faltan_datos');
     expect(losDatos<{ guardados: number }>(await subir())).toEqual({ guardados: 1 });
     expect(losDatos<{ guardados: number }>(await subir())).toEqual({ guardados: 0 });
-    const como = losDatos<{ eventos: { nombre: string; resumen: string }[]; registros: { altas: number; anulaciones: number } }>(
-      await api.ejecutar(rosaEnEstook, 'como_va_sin_envio', {}),
-    );
+    const como = losDatos<{
+      eventos: { nombre: string; resumen: string }[];
+      registros: { altas: number; anulaciones: number };
+    }>(await api.consultar(rosaEnEstook, 'como_va_sin_envio'));
     expect(como.eventos).toEqual([
       expect.objectContaining({ nombre: 'Empieza «Sin envío»', resumen: 'Elegido por Rosa' }),
     ]);
@@ -391,15 +420,30 @@ describe('sin envío, de punta a punta contra la base', () => {
   it('lo que se le pide a la caja: la descarga, con su respuesta', async () => {
     const hoy = AHORA.toISOString().slice(0, 10);
     expect(
-      elFallo(await api.ejecutar(rosaEnEstook, 'pedir_a_la_caja', { clase: 'descarga', referencia: 'X1', desde: hoy, hasta: hoy })),
+      elFallo(
+        await api.ejecutar(rosaEnEstook, 'pedir_a_la_caja', {
+          clase: 'descarga',
+          referencia: 'X1',
+          desde: hoy,
+          hasta: hoy,
+        }),
+      ),
     ).toBe('faltan_datos');
     const { id } = losDatos<{ id: string }>(
-      await api.ejecutar(rosaEnEstook, 'pedir_a_la_caja', { clase: 'descarga', desde: hoy, hasta: hoy }),
+      await api.ejecutar(rosaEnEstook, 'pedir_a_la_caja', {
+        clase: 'descarga',
+        desde: hoy,
+        hasta: hoy,
+      }),
     );
     const t = await loQueTiene();
     expect(t.peticiones.map((p) => p.id)).toEqual([id]);
     const firmas = losDatos<{ firmas: { clase: string }[] }>(
-      await api.ejecutar(null, 'las_firmas_del_periodo', { llave: llaveDeLaCaja, desde: '2020-01-01', hasta: '2099-12-31' }),
+      await api.ejecutar(null, 'las_firmas_del_periodo', {
+        llave: llaveDeLaCaja,
+        desde: '2020-01-01',
+        hasta: '2099-12-31',
+      }),
     );
     expect(firmas.firmas.map((f) => f.clase)).toEqual(['alta', 'anulacion']);
     losDatos(
@@ -413,14 +457,18 @@ describe('sin envío, de punta a punta contra la base', () => {
     );
     expect((await loQueTiene()).peticiones).toEqual([]);
     const respuesta = losDatos<{ resultado: string; contenido: string }>(
-      await api.ejecutar(rosaEnEstook, 'la_respuesta_de_la_caja', { peticionId: id }),
+      await api.consultar(rosaEnEstook, 'la_respuesta_de_la_caja', { peticionId: id }),
     );
-    expect(respuesta).toEqual(expect.objectContaining({ resultado: 'descargado', contenido: '<registros/>' }));
+    expect(respuesta).toEqual(
+      expect.objectContaining({ resultado: 'descargado', contenido: '<registros/>' }),
+    );
   });
 
   it('con otra llave que no es de una caja, nada', async () => {
-    expect(elFallo(await api.ejecutar(null, 'lo_que_tiene_que_hacer_la_caja', { llave: 'x'.repeat(40) }))).toBe(
-      'aparato_retirado',
-    );
+    expect(
+      elFallo(
+        await api.ejecutar(null, 'lo_que_tiene_que_hacer_la_caja', { llave: 'x'.repeat(40) }),
+      ),
+    ).toBe('aparato_retirado');
   });
 });

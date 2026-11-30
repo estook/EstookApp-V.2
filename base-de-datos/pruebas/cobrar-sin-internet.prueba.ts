@@ -355,3 +355,13 @@ describe('lo cobrado sin internet, al subir', () => {
     expect(abierta?.cerrada_en).toBeNull();
   });
 });
+
+describe('lo que sabe la caja de centro para dar el justificante sin internet', () => {
+  it('la cola de la caja trae la empresa del justificante, que lee el sistema (0146)', async () => {
+    const cola = losDatos<{
+      elCentro?: { elJustificante?: { empresa: { nif: string; nombre: string } } | null };
+    }>(await api.ejecutar(null, 'la_cola_de_la_caja', { llave: llaveDeLaCaja, papeles: 2 }));
+    // Sin esto, sin internet la caja decía «sin facturación» y no cobraba.
+    expect(cola.elCentro?.elJustificante?.empresa.nif).toBe('B75777847');
+  });
+});

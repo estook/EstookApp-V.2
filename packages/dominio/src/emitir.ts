@@ -168,7 +168,11 @@ export function tipoParaVerifacti(tipo: number): string {
 }
 
 /** El impuesto, como lo cuenta Hacienda: 01 IVA, 02 IPSI, 03 IGIC. */
-const CLAVE_DEL_IMPUESTO: Readonly<Record<Regimen, string>> = { iva: '01', ipsi: '02', igic: '03' };
+export const CLAVE_DEL_IMPUESTO: Readonly<Record<Regimen, string>> = {
+  iva: '01',
+  ipsi: '02',
+  igic: '03',
+};
 
 /** Quién recibe una factura (RD 1619/2012, art. 6.1; lo investigado, A18). */
 export type ClaseDeCliente = 'empresa' | 'particular' | 'de_fuera';

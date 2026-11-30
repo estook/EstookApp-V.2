@@ -1694,3 +1694,6 @@ export type {
   EtiquetaDelCliente,
   LoQueMarcaAlCliente,
 } from './clientes-del-local.ts';
+
+// ── T6 · 3 · Sin envío: el motor que firma en la caja (0158) ───────────────────────
+export * from './sin-envio/index.ts';

@@ -1257,3 +1257,10 @@
      ninguna miraba lo que trae la cola de la caja; lo encontró la de T6 · 3 al leer la empresa como el sistema
      (30-nov). **Cuando un camino nuevo lee como el sistema, una prueba mira que llega lo que tiene que llegar**,
      y cada tabla que se lee así deja verla a `estook.es_el_sistema()` (0146).
+
+285. **Una regla escrita no basta si no se busca.** Al día siguiente de la 284, la caja tenía que leer como el
+     sistema el prefijo de los tickets del local, para su serie de sin internet (0159), y la política de
+     `facturacion.serie` tampoco dejaba verla al sistema: llegaba `sinInternet: null` y la caja habría dado
+     justificante para siempre sin decir por qué. Lo cazó la prueba contra la base, que miraba justo lo que
+     llega. **Antes de leer como el sistema una tabla que no se leía así, se busca su política**, y la prueba
+     mira el valor que llega, no solo que no falle.

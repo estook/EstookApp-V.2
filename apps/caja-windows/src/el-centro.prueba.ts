@@ -4,13 +4,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   abrirElSobre,
   cerrarElSobre,
+  elTicketDeLaCaja,
   laClaveConLaCaja,
   laHuellaDeLaLlave,
   type LoQueSePasaPorLaCaja,
   type LosPinDelCentro,
+  type FechaOperativa,
   type PapelCompuesto,
 } from '@estook/dominio';
 import { ElCentro, type LoQueSabeElCentro, type ManosDelCentro } from './el-centro.ts';
+import type { CobroParaFirmar, TicketFirmadoSinInternet } from './el-firmador.ts';
 
 /**
  * **La caja de centro, sin internet** (T5 · 2 · 2, 0123): un comandero de mentira le habla en
@@ -589,5 +592,116 @@ describe('la caja de centro, al cobrar sin internet', () => {
     const { hablar } = await conLaCaja();
     expect((await hablar({ que: 'reimprimir', id: 'x' })).cuerpo).toEqual({ ok: false });
     expect((await hablar({ que: 'mi_caja', turno: 'x' })).cuerpo).toEqual({ ok: false });
+  });
+
+  // ── En «sin envío», el ticket de verdad (T6 · 3, 0159) ──
+
+  /** Un firmador de mentira: firma con el número siguiente, o no puede (nulo), o falla. */
+  function conElFirmador(como: 'firma' | 'no_puede' | 'falla') {
+    const m = unasManos();
+    const pedidos: CobroParaFirmar[] = [];
+    let numero = 0;
+    const firmarSinInternet = (c: CobroParaFirmar): Promise<TicketFirmadoSinInternet | null> => {
+      pedidos.push(c);
+      if (como === 'falla') return Promise.reject(new Error('Sin el certificado.'));
+      if (como === 'no_puede') return Promise.resolve(null);
+      numero += 1;
+      const ticket = elTicketDeLaCaja({
+        lineas: c.lineas,
+        totalCentimos: c.totalCentimos,
+        impuesto: c.impuesto,
+        serie: 'T-IKA-C-2026-',
+        numero,
+        fecha: '2026-11-29' as FechaOperativa,
+      });
+      if (ticket === null) return Promise.resolve(null);
+      const n = `T-IKA-C-2026-${String(numero).padStart(6, '0')}`;
+      return Promise.resolve({
+        ticket,
+        numero: n,
+        qr: `https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQRNoVerifactu?nif=B12345678&numserie=${n}`,
+      });
+    };
+    return { m: { ...m, manos: { ...m.manos, firmarSinInternet } } as Mentira, pedidos, base: m };
+  }
+
+  it('en «sin envío» sale el ticket firmado, no el justificante; repetido, el mismo', async () => {
+    const f = conElFirmador('firma');
+    const { laCaja } = await conLaCaja(f.m);
+    const lo = unCobro('aaaaaaaa-0000-4000-8000-0000000000d1', 'J-00000000D1');
+    const r = await laCaja({ que: 'cobrar', lo });
+    expect(r.cuerpo).toMatchObject({
+      ok: true,
+      repetido: false,
+      impreso: true,
+      ticket: 'T-IKA-C-2026-000001',
+    });
+    expect(f.pedidos).toEqual([
+      {
+        justificante: 'J-00000000D1',
+        lineas: [{ cantidad: 2, nombre: 'Croquetas', importeCentimos: 1800 }],
+        totalCentimos: 1800,
+        impuesto: { regimen: 'iva', tipo: 0.1 },
+        donde: 'Mesa 9 · Saioa',
+      },
+    ]);
+    const papel = JSON.stringify(f.base.impreso[0]?.papel);
+    expect(f.base.impreso[0]?.papel.piezas[0]).toEqual({ tipo: 'cajon' });
+    expect(papel).toContain('T-IKA-C-2026-000001');
+    expect(papel).toContain('ValidarQRNoVerifactu');
+    expect(papel).not.toContain('NO ES UNA FACTURA');
+    expect(papel).not.toContain('VERI*FACTU');
+    expect(papel).toContain('IVA 10 %');
+
+    // El aparato reintenta: el mismo ticket, sin firmar otro ni imprimirlo otra vez.
+    const otraVez = await laCaja({ que: 'cobrar', lo });
+    expect(otraVez.cuerpo).toMatchObject({
+      ok: true,
+      repetido: true,
+      ticket: 'T-IKA-C-2026-000001',
+    });
+    expect(f.pedidos).toHaveLength(1);
+    expect(f.base.impreso).toHaveLength(1);
+
+    // Reimprimirlo sale igual, con «COPIA».
+    await laCaja({ que: 'reimprimir', id: lo.id });
+    const copia = JSON.stringify(f.base.impreso[1]?.papel);
+    expect(copia).toContain('COPIA');
+    expect(copia).toContain('T-IKA-C-2026-000001');
+  });
+
+  it('si la caja no puede firmar, o el firmador falla, sale el justificante como siempre', async () => {
+    for (const como of ['no_puede', 'falla'] as const) {
+      const f = conElFirmador(como);
+      const { laCaja } = await conLaCaja(f.m);
+      const r = await laCaja({
+        que: 'cobrar',
+        lo: unCobro('aaaaaaaa-0000-4000-8000-0000000000d2', 'J-00000000D2'),
+      });
+      expect(r.cuerpo).toMatchObject({ ok: true, impreso: true, ticket: null });
+      expect(JSON.stringify(f.base.impreso[0]?.papel)).toContain('NO ES UNA FACTURA');
+    }
+  });
+
+  it('dos cobros de la misma mesa a la vez: uno firma y el otro no la cobra otra vez', async () => {
+    const f = conElFirmador('firma');
+    const { laCaja, hablar } = await conLaCaja(f.m);
+    const [a, b] = await Promise.all([
+      laCaja({
+        que: 'cobrar',
+        lo: unCobro('aaaaaaaa-0000-4000-8000-0000000000d3', 'J-00000000D3'),
+      }),
+      hablar({
+        que: 'cobrar',
+        lo: unCobro('aaaaaaaa-0000-4000-8000-0000000000d4', 'J-00000000D4', {
+          aparato: 'Móvil de Mikel',
+          pagos: [{ forma: 'tarjeta', importe: 1800 }],
+        }),
+      }),
+    ]);
+    const cuerpos = [a.cuerpo, b.cuerpo];
+    expect(cuerpos.filter((c) => c?.['ok'] === true)).toHaveLength(1);
+    expect(cuerpos.filter((c) => c?.['porque'] === 'ya_cobrada')).toHaveLength(1);
+    expect(f.pedidos).toHaveLength(1);
   });
 });

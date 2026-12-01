@@ -108,6 +108,9 @@ const LO_QUE_SE_EXPLICA: Readonly<Record<string, string>> = {
   anulacion_no_pedida: 'Nadie ha pedido anular ese documento.',
   peticion_de_otro: 'Esa petición es de otro local.',
   sin_certificado: 'Esta caja todavía no tiene el certificado puesto.',
+  // El ticket firmado sin internet (0159).
+  serie_de_otro: 'Esa serie no es la de esta caja para cuando no hay internet.',
+  no_encaja_en_la_serie: 'Ese número no es el siguiente de la serie de la caja.',
 };
 
 function esElNifRepetido(fallo: unknown): boolean {

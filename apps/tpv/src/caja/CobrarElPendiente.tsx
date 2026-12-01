@@ -17,7 +17,7 @@ import type { Cobrado } from './tipos.ts';
 import { unJustificanteNuevo } from '@estook/dominio';
 import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
 import type { LaMesa } from '../datos/tipos.ts';
-import { anadirALaCola, laCola, quitarDeLaCola } from '../sinInternet/laCola.ts';
+import { anadirALaCola, laCola, ponerElTicket, quitarDeLaCola } from '../sinInternet/laCola.ts';
 import { leerLaMesa } from '../sinInternet/laCopia.ts';
 import { dichoSinInternet, estamosSinInternet } from '../sinInternet/laConexion.ts';
 import { cobrarPorLaCaja, elPinPorLaCaja, hayCaja } from '../sinInternet/laCaja.ts';
@@ -67,6 +67,8 @@ export function CobrarElPendiente({
   /** Sin internet (0157): quien tecleó su PIN, que comprobó la caja. Sube a su nombre. */
   const [quienId, setQuienId] = useState<string>(yo.personaId);
   const [justificante, setJustificante] = useState<string | null>(null);
+  /** El ticket que firmó la caja sin internet, en «sin envío» (0159). */
+  const [ticketDeLaCaja, setTicketDeLaCaja] = useState<string | null>(null);
   const [entregado, setEntregado] = useState<number | 'justo' | 'otro'>('justo');
   const [otro, setOtro] = useState('');
   /** «Han dejado propina» (E5, 0152; 0140), también aquí: cuánto del cambio, en céntimos. */
@@ -177,11 +179,14 @@ export function CobrarElPendiente({
       );
       return;
     }
+    // En «sin envío» la caja firmó el ticket (0159): el cobro sube unido a él.
+    if (dice.ticket !== null) ponerElTicket(cobroId, dice.ticket);
     setJustificante(elCodigo);
+    setTicketDeLaCaja(dice.ticket);
     setHecho({
       cobroId,
       documentoId: '',
-      numero: elCodigo,
+      numero: dice.ticket ?? elCodigo,
       cambio: daAhora - aCobrar - conPropina,
       queda: 0,
       liberada: armado.cobro.liberada,
@@ -330,7 +335,16 @@ export function CobrarElPendiente({
               {hecho.propinaAlBote === false ? 'en el cajón' : 'al bote'}.
             </p>
           )}
-          {justificante !== null ? (
+          {justificante !== null && ticketDeLaCaja !== null ? (
+            <p className="text-texto-suave">
+              Sin internet: el ticket <b className="tabular-nums text-texto">{ticketDeLaCaja}</b>{' '}
+              {hecho.cajonAbierto
+                ? 'sale por la impresora, firmado'
+                : 'no ha salido (la impresora no responde)'}
+              : llévalo a la mesa con el cambio. Sube a Estook al volver internet. Cobrado por{' '}
+              {quien}.
+            </p>
+          ) : justificante !== null ? (
             <p className="text-texto-suave">
               Sin internet: el justificante{' '}
               <b className="tabular-nums text-texto">{justificante}</b>{' '}

@@ -235,6 +235,29 @@ export function ponerElTurno(id: string, turnoId: string): void {
   );
 }
 
+/**
+ * **El ticket que firmó la caja para un cobro sin internet** (T6 · 3, 0159): sube con él, y Estook
+ * une el cobro a ese ticket en vez de hacer otro.
+ */
+export function ponerElTicket(id: string, ticket: string): void {
+  escribir(
+    leer().map((c) =>
+      c.id !== id
+        ? c
+        : {
+            ...c,
+            entrada: { ...(c.entrada as Record<string, unknown>), ticket_sin_internet: ticket },
+          },
+    ),
+  );
+}
+
+/** El ticket que firmó la caja para este cobro sin internet (0159), o nulo si se dio un justificante. */
+export function elTicketFirmadoDe(cosa: CosaPorSubir): string | null {
+  const ticket = (cosa.entrada as Record<string, unknown> | null)?.['ticket_sin_internet'];
+  return typeof ticket === 'string' ? ticket : null;
+}
+
 /** **Si queda algo cobrado sin internet** (0157): con ello, desvincular se lo llevaría por delante. */
 export function quedaLoCobrado(cola: readonly CosaPorSubir[]): boolean {
   return loQueEspera(cola).some((c) => LO_DE_LA_CAJA.has(c.nombre));

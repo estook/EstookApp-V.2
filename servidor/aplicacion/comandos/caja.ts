@@ -257,6 +257,31 @@ function esperaAOtroAparato(porque: string): FalloDeAplicacion {
   return new FalloDeAplicacion('todavia_no', { porque });
 }
 
+/**
+ * **El ticket que la caja firmó sin internet para este cobro** (0159), por el código que nació al
+ * cobrar, si ya lo subió y aún no tiene cobro. Nulo si no hay.
+ */
+async function elTicketDeLaCajaSinInternet(
+  contexto: Contexto,
+  localId: string,
+  codigo: string,
+): Promise<{ readonly id: string; readonly numero: string } | null> {
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ id: string; serie: string; numero: number }[]>`
+      select d.id::text as id, d.serie, d.numero
+        from facturacion.ticket_sin_internet t
+        join facturacion.documento d on d.id = t.documento_id
+       where t.codigo = ${codigo} and d.local_id = ${localId}::uuid
+         and not exists (select 1 from estook.cobro c where c.documento_id = d.id)
+    `,
+  );
+  const fila = filas[0];
+  return fila === undefined
+    ? null
+    : { id: fila.id, numero: elNumeroEntero(fila.serie, fila.numero) };
+}
+
 // ═══ Abrir caja ═════════════════════════════════════════════════════════════════════
 
 export const entradaAbrirCaja = z
@@ -481,6 +506,11 @@ export const entradaCobrar = z
      * nacido en el aparato. Con él recoge su ticket en estook.com/factura.
      */
     justificante: z.string().regex(CON_SU_JUSTIFICANTE).optional(),
+    /**
+     * **El ticket que firmó la caja sin internet** (T6 · 3, 0159), «T-LUR-C-2027-000012»: en vez del
+     * justificante, el cliente se llevó el ticket. Lo sube la caja; el cobro se une a él.
+     */
+    ticket_sin_internet: z.string().min(1).max(60).optional(),
     /** Sin internet: quien cobró, si su turno ya no vale al subir. */
     hecho_por: id.optional(),
   })
@@ -986,20 +1016,33 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
             },
           ];
     const camarero = cubre.cuenta.camarero === null ? null : nombreCorto(cubre.cuenta.camarero);
-    const hecho = await prepararUnDocumento(contexto, {
-      localId,
-      tipo: 'F2',
-      descripcion: 'Servicio de restauración',
-      lineas,
-      regimenDelLocal: regimen,
-      zonaHoraria: fisco.zonaHoraria,
-      donde: camarero === null ? cubre.titulo : `${cubre.titulo} · ${camarero}`,
-      origen: 'cobro',
-      ...(sinInternet === null ? {} : { fechaOperacion: elDia }),
-    });
+    // **El ticket que firmó la caja sin internet** (0159): ya es la factura del cliente; el cobro se
+    // une a él y Estook no hace otro. Si la caja aún no lo ha subido, este cobro espera, en su orden.
+    const deLaCaja =
+      entrada.justificante === undefined
+        ? null
+        : await elTicketDeLaCajaSinInternet(contexto, localId, entrada.justificante);
+    if (deLaCaja === null && entrada.ticket_sin_internet !== undefined) {
+      throw esperaAOtroAparato(
+        `Espera a que la caja suba el ticket ${entrada.ticket_sin_internet}, que firmó sin internet.`,
+      );
+    }
+    const hecho =
+      deLaCaja ??
+      (await prepararUnDocumento(contexto, {
+        localId,
+        tipo: 'F2',
+        descripcion: 'Servicio de restauración',
+        lineas,
+        regimenDelLocal: regimen,
+        zonaHoraria: fisco.zonaHoraria,
+        donde: camarero === null ? cubre.titulo : `${cubre.titulo} · ${camarero}`,
+        origen: 'cobro',
+        ...(sinInternet === null ? {} : { fechaOperacion: elDia }),
+      }));
     // **El justificante que se dio sin internet** (0157): con su código se recoge este ticket, y el
     // documento va a Hacienda con la incidencia marcada.
-    if (entrada.justificante !== undefined) {
+    if (entrada.justificante !== undefined && deLaCaja === null) {
       await contexto.sql`
         select facturacion.apuntar_el_justificante(
           ${hecho.id}::uuid, ${entrada.justificante}, ${cuando.toISOString()}::timestamptz)

@@ -14,12 +14,15 @@ import {
   aBase64,
   elRegistroDeAlta,
   elRegistroDeAnulacion,
+  elQrSinEnvio,
   elRegistroDeEvento,
+  elTicketDeLaCaja,
   fechaHoraConHuso,
   firmarRegistro,
   importeParaVerifacti,
   laHoraDesviadaEnTexto,
   laHoraQueVale,
+  laSerieSinInternet,
   leerRegistro,
   tocaElResumen,
   TIPOS_DE_EVENTO,
@@ -28,8 +31,12 @@ import {
   type DatosDelEvento,
   type DocumentoParaEmitir,
   type ElFirmante,
+  type ElImpuestoDelLocal,
   type ElSistemaInformatico,
+  type ElTicketDeLaCaja,
   type FechaOperativa,
+  type LineaDelTicket,
+  type LineaVendida,
   type RegistroNombrado,
   type TipoDeEvento,
 } from '@estook/dominio';
@@ -49,6 +56,9 @@ import {
  *     arrancar, las anomalías, un resumen cada 6 horas y al apagarse, y las exportaciones.
  *   · **Contesta a Hacienda** si pide los registros (art. 18), con el certificado, y **descarga** un
  *     periodo entero (art. 8.2).
+ *   · **Sin internet, firma el ticket en el momento** (0159): lo numera en su serie («T-LUR-C-2027-»),
+ *     lo encadena detrás de lo último que firmó y lo sube con su documento al volver. Lo que firma
+ *     con internet y lo de sin internet van **uno detrás de otro**, nunca a la vez: es una cadena.
  *
  * Lo que toca el disco, la red y la hora llega de fuera (`ManosDelFirmador`), para probarlo entero.
  * Todo lo fiscal es el motor de `@estook/dominio`, el mismo que usará Estook TPV para Android.
@@ -77,6 +87,14 @@ export interface LoQueTieneQueHacer {
   readonly sistema: { readonly nombre: string; readonly id: string; readonly version: string };
   readonly multiplesOT: boolean;
   readonly caja: { readonly numeroInstalacion: string } | null;
+  /**
+   * **Para firmar sin internet** (0159): el prefijo de los tickets del local y el último número de
+   * cada serie de la caja que ya tiene Estook. Una API de antes no lo dice: sin él, justificante.
+   */
+  readonly sinInternet?: {
+    readonly prefijo: string;
+    readonly ultimos: Readonly<Record<string, number>>;
+  } | null;
   readonly porFirmar: readonly PorFirmar[];
   readonly peticiones: readonly {
     readonly id: string;
@@ -136,8 +154,17 @@ interface ElUltimo {
   readonly xml: string;
 }
 
+/** Lo que sube con un ticket firmado sin internet: Estook aún no tiene su documento. */
+interface ElDocumentoSinInternet {
+  readonly justificante: string;
+  readonly documento: DocumentoParaEmitir;
+  readonly lineas: readonly LineaVendida[];
+  readonly donde: string | null;
+}
+
 interface UnaFirmaPorSubir {
-  readonly documentoId: string;
+  /** Nulo si se firmó sin internet: el documento sube con ella (`sinInternet`). */
+  readonly documentoId: string | null;
   readonly anulacionId: string | null;
   readonly clase: 'alta' | 'anulacion';
   readonly orden: number;
@@ -145,6 +172,7 @@ interface UnaFirmaPorSubir {
   readonly huella: string;
   readonly huellaAnterior: string | null;
   readonly generadoEn: string;
+  readonly sinInternet?: ElDocumentoSinInternet;
 }
 
 interface UnEventoPorSubir {
@@ -185,6 +213,10 @@ interface LoGuardado {
   readonly desdeElResumen: LoQueLlevaDesdeElResumen;
   /** Lo último que se supo de la empresa: para firmar el resumen al apagar sin red. */
   readonly ultimoContexto: Contexto | null;
+  /** El prefijo de los tickets del local, para la serie de sin internet (0159). */
+  readonly prefijo: string | null;
+  /** El último número de cada serie de sin internet: lo firmado aquí y lo que dice Estook. */
+  readonly numeros: Readonly<Record<string, number>>;
 }
 
 interface Contexto {
@@ -216,6 +248,8 @@ const VACIO: LoGuardado = {
   revocacion: null,
   desdeElResumen: NADA_DESDE_EL_RESUMEN,
   ultimoContexto: null,
+  prefijo: null,
+  numeros: {},
 };
 
 /** Lo que se le enseña a quien pone el certificado (apartado 2 de la maqueta). */
@@ -251,7 +285,42 @@ export interface ComoVaElFirmador {
   readonly activa: boolean;
   readonly porSubir: number;
   readonly firmados: number;
+  /** Si sin internet sale el ticket firmado (0159); si no, el justificante. */
+  readonly firmaSinInternet: boolean;
 }
+
+/** Lo que necesita la caja para firmar un cobro sin internet (0159). */
+export interface CobroParaFirmar {
+  readonly justificante: string;
+  readonly lineas: readonly LineaDelTicket[];
+  readonly totalCentimos: number;
+  readonly impuesto: ElImpuestoDelLocal;
+  readonly donde: string | null;
+}
+
+/** El ticket firmado sin internet, para su papel. */
+export interface TicketFirmadoSinInternet {
+  readonly ticket: ElTicketDeLaCaja;
+  /** «T-LUR-C-2027-000012». */
+  readonly numero: string;
+  readonly qr: string;
+}
+
+/** Lo que va a la cadena: un alta o una anulación, con su documento si es de sin internet. */
+type LoQueSeFirma =
+  | {
+      readonly clase: 'alta';
+      readonly documento: DocumentoParaEmitir;
+      readonly documentoId: string | null;
+      readonly sinInternet?: ElDocumentoSinInternet;
+    }
+  | {
+      readonly clase: 'anulacion';
+      readonly documentoId: string;
+      readonly anulacionId: string | null;
+      readonly numSerie: string;
+      readonly fechaDelAlta: string;
+    };
 
 const PRUEBAS_DE_HACIENDA =
   'https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/RequerimientoSOAP';
@@ -273,6 +342,8 @@ export class ElFirmador {
   private trabajando: Promise<void> | null = null;
   private desfaseConEstookMs: number | null = null;
   private arrancoEn: number;
+  /** Lo que toca las cadenas va de uno en uno: con internet y sin él, nunca a la vez. */
+  private candado: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly manos: ManosDelFirmador) {
     this.guardado = this.leerLoGuardado();
@@ -296,6 +367,17 @@ export class ElFirmador {
   private cambiar(c: Partial<LoGuardado>): void {
     this.guardado = { ...this.guardado, ...c };
     this.guardar();
+  }
+
+  /**
+   * **Uno detrás de otro**: firmar y apuntar eventos lee lo último de la cadena, escribe y guarda.
+   * Si un cobro sin internet llegara mientras se firma lo de Estook, los dos se engancharían al
+   * mismo anterior. Dentro no se espera a la red: solo cálculo y el disco.
+   */
+  private enOrden<T>(hacer: () => Promise<T>): Promise<T> {
+    const r = this.candado.then(hacer, hacer);
+    this.candado = r.catch(() => undefined);
+    return r;
   }
 
   // ── El certificado ──────────────────────────────────────────────────────────────
@@ -418,7 +500,19 @@ export class ElFirmador {
       activa: this.guardado.activa,
       porSubir: this.guardado.firmasPorSubir.length + this.guardado.eventosPorSubir.length,
       firmados: this.guardado.cadena?.orden ?? 0,
+      firmaSinInternet: this.sePuedeFirmarSinInternet(ahora),
     };
+  }
+
+  /** Sin internet sale el ticket firmado si sin envío iba en marcha y el certificado vale. */
+  private sePuedeFirmarSinInternet(ahora: Date): boolean {
+    return (
+      this.guardado.activa &&
+      this.guardado.ultimoContexto !== null &&
+      this.guardado.instalacion !== null &&
+      this.guardado.prefijo !== null &&
+      this.puedeFirmar(ahora)
+    );
   }
 
   /** El certificado vale ahora: en vigor y no revocado la última vez que se preguntó. */
@@ -483,6 +577,14 @@ export class ElFirmador {
       entorno: lo.empresa.entorno,
     };
     this.cambiar({ ultimoContexto: contexto });
+    // La serie de sin internet: el último número de cada una, lo de aquí o lo de Estook, el mayor.
+    if (lo.sinInternet !== undefined) {
+      const numeros: Record<string, number> = { ...this.guardado.numeros };
+      for (const [serie, n] of Object.entries(lo.sinInternet?.ultimos ?? {})) {
+        numeros[serie] = Math.max(numeros[serie] ?? 0, n);
+      }
+      this.cambiar({ prefijo: lo.sinInternet?.prefijo ?? null, numeros });
+    }
 
     // La hora: la de Estook manda si la del ordenador se aparta más de un minuto (art. 7.f).
     const antes = this.desfaseConEstookMs;
@@ -511,8 +613,21 @@ export class ElFirmador {
 
     if (this.puedeFirmar(this.laHora())) {
       for (const p of lo.porFirmar) {
-        const bien = await this.firmarUno(contexto, p);
-        if (!bien) break;
+        await this.enOrden(() =>
+          this.firmarEnLaCadena(
+            contexto,
+            p.clase === 'alta'
+              ? { clase: 'alta', documento: p.documento, documentoId: p.documentoId }
+              : {
+                  clase: 'anulacion',
+                  documentoId: p.documentoId,
+                  anulacionId: p.anulacionId,
+                  numSerie: p.numSerie,
+                  fechaDelAlta: p.fechaDelAlta ?? '',
+                },
+          ),
+        );
+        if (!(await this.subirLoPendiente())) break;
       }
     }
 
@@ -540,12 +655,77 @@ export class ElFirmador {
     }).ahora;
   }
 
-  /** **Firma uno**: mira el anterior, escribe, firma, lo guarda en el disco y luego lo sube. */
-  private async firmarUno(contexto: Contexto, p: PorFirmar): Promise<boolean> {
+  /**
+   * **Un cobro sin internet, firmado en el momento** (0159): el siguiente número de la serie de la
+   * caja, su registro encadenado detrás de lo último, firmado y guardado en el disco **antes** de
+   * imprimir. Nulo si no se puede (sin envío no iba en marcha, el certificado no vale, Estook aún no
+   * le ha dicho su serie, o el cobro no se puede emitir tal cual): entonces sale el justificante.
+   */
+  firmarSinInternet(cobro: CobroParaFirmar): Promise<TicketFirmadoSinInternet | null> {
+    return this.enOrden(async () => {
+      const contexto = this.guardado.ultimoContexto;
+      const prefijo = this.guardado.prefijo;
+      const ahora = this.laHora();
+      if (contexto === null || prefijo === null || !this.sePuedeFirmarSinInternet(ahora)) {
+        return null;
+      }
+      const fecha = fechaHoraConHuso(ahora, contexto.zonaHoraria).slice(0, 10) as FechaOperativa;
+      const serie = laSerieSinInternet(prefijo, fecha);
+      const numero = (this.guardado.numeros[serie] ?? 0) + 1;
+      const ticket = elTicketDeLaCaja({
+        lineas: cobro.lineas,
+        totalCentimos: cobro.totalCentimos,
+        impuesto: cobro.impuesto,
+        serie,
+        numero,
+        fecha,
+      });
+      if (ticket === null) return null;
+      // El número se apunta en el mismo guardado del disco que lo firmado: nunca uno sin el otro.
+      const firmado = await this.firmarEnLaCadena(
+        contexto,
+        {
+          clase: 'alta',
+          documento: ticket.documento,
+          documentoId: null,
+          sinInternet: {
+            justificante: cobro.justificante,
+            documento: ticket.documento,
+            lineas: ticket.lineas,
+            donde: cobro.donde,
+          },
+        },
+        { numeros: { ...this.guardado.numeros, [serie]: numero } },
+      );
+      const leido = leerRegistro(firmado.xml);
+      return {
+        ticket,
+        numero: leido.numSerie,
+        qr: elQrSinEnvio({
+          entorno: contexto.entorno,
+          nif: leido.nif,
+          numSerie: leido.numSerie,
+          fechaExpedicion: leido.fechaExpedicion,
+          importeTotal: leido.importeTotal,
+        }),
+      };
+    });
+  }
+
+  /**
+   * **Firma uno en la cadena**: mira el anterior, escribe, firma y lo guarda en el disco. Subirlo va
+   * aparte, fuera del candado. Siempre dentro de `enOrden`.
+   */
+  private async firmarEnLaCadena(
+    contexto: Contexto,
+    p: LoQueSeFirma,
+    /** Lo que se guarda a la vez que lo firmado (el número de sin internet). */
+    conLoFirmado: Partial<LoGuardado> = {},
+  ): Promise<UnaFirmaPorSubir> {
     const ahora = this.laHora();
     const anomalia = await antesDelSiguiente(this.guardado.cadena?.xml ?? null, ahora);
     if (anomalia !== null) {
-      await this.apuntarElEvento(contexto, 'anomalia_en_registros', {
+      await this.apuntarYa(contexto, 'anomalia_en_registros', {
         que: 'anomalia_en_registros',
         tipo: anomalia.tipo,
         detalle: anomalia.detalle,
@@ -575,7 +755,7 @@ export class ElFirmador {
         : await elRegistroDeAnulacion({
             emisor: contexto.obligado,
             numSerie: p.numSerie,
-            fechaExpedicion: p.fechaDelAlta ?? '',
+            fechaExpedicion: p.fechaDelAlta,
             anterior,
             sistema: contexto.sistema,
             generadoEn,
@@ -588,13 +768,14 @@ export class ElFirmador {
     });
     const porSubir: UnaFirmaPorSubir = {
       documentoId: p.documentoId,
-      anulacionId: p.anulacionId,
+      anulacionId: p.clase === 'anulacion' ? p.anulacionId : null,
       clase: p.clase,
       orden,
       xml,
       huella: escrito.huella,
       huellaAnterior: anterior?.huella ?? null,
       generadoEn,
+      ...(p.clase === 'alta' && p.sinInternet !== undefined ? { sinInternet: p.sinInternet } : {}),
     };
     // Primero en el disco: si se va la luz o internet, ya está firmado y sube después.
     const r = this.guardado.desdeElResumen;
@@ -606,6 +787,7 @@ export class ElFirmador {
     };
     const leido = leerRegistro(xml);
     this.cambiar({
+      ...conLoFirmado,
       cadena: {
         orden,
         huella: escrito.huella,
@@ -625,23 +807,40 @@ export class ElFirmador {
         ultimo: nombrado,
       },
     });
-    return this.subirLoPendiente();
+    return porSubir;
   }
 
   /** Sube lo firmado y los eventos que esperan, en orden. Para en el primero que no entra. */
   private async subirLoPendiente(): Promise<boolean> {
     for (const f of this.guardado.firmasPorSubir) {
-      const r = await this.manos.ejecutar<{ guardado: boolean }>('guardar_lo_firmado', {
-        documentoId: f.documentoId,
-        ...(f.anulacionId === null ? {} : { anulacionId: f.anulacionId }),
-        clase: f.clase,
+      const firma = {
         orden: f.orden,
         xml: f.xml,
         huella: f.huella,
         huellaAnterior: f.huellaAnterior,
         generadoEn: f.generadoEn,
-      });
-      if (!r.ok) return false;
+      };
+      // Lo firmado sin internet sube con su documento: Estook lo guarda con el número de la caja.
+      const r =
+        f.sinInternet !== undefined
+          ? await this.manos.ejecutar<{ guardado: boolean }>('guardar_lo_firmado_sin_internet', {
+              ...firma,
+              justificante: f.sinInternet.justificante,
+              serie: f.sinInternet.documento.serie,
+              numero: f.sinInternet.documento.numero,
+              fecha: f.sinInternet.documento.fechaOperacion,
+              lineas: f.sinInternet.lineas,
+              donde: f.sinInternet.donde,
+            })
+          : f.documentoId === null
+            ? null
+            : await this.manos.ejecutar<{ guardado: boolean }>('guardar_lo_firmado', {
+                ...firma,
+                documentoId: f.documentoId,
+                ...(f.anulacionId === null ? {} : { anulacionId: f.anulacionId }),
+                clase: f.clase,
+              });
+      if (r === null || !r.ok) return false;
       this.cambiar({
         firmasPorSubir: this.guardado.firmasPorSubir.filter((x) => x.orden !== f.orden),
       });
@@ -662,7 +861,18 @@ export class ElFirmador {
 
   // ── Los eventos ─────────────────────────────────────────────────────────────────
 
-  private async apuntarElEvento(
+  /** Apunta un evento, en orden con todo lo que toca las cadenas. */
+  private apuntarElEvento(
+    contexto: Contexto,
+    tipo: TipoDeEvento,
+    datos: DatosDelEvento,
+    otros?: string,
+  ): Promise<void> {
+    return this.enOrden(() => this.apuntarYa(contexto, tipo, datos, otros));
+  }
+
+  /** Apunta un evento ya dentro de `enOrden`. */
+  private async apuntarYa(
     contexto: Contexto,
     tipo: TipoDeEvento,
     datos: DatosDelEvento,

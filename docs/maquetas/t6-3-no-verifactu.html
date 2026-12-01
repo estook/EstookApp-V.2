@@ -1,0 +1,2326 @@
+<title>T6 · 3 · Sin envío</title>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<link
+  href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Courier+Prime:wght@400;700&display=swap"
+  rel="stylesheet"
+/>
+<style>
+  /* La maqueta de siempre: Estook en claro u oscuro (lo de la web) y Estook TPV siempre oscuro
+     (la caja). Cada apartado: qué es, la pantalla dibujada y, plegado, el porqué con su norma.
+     Colores por tipo: verde = firmado y bien, azul = esperando, ámbar = aviso, rojo = mal,
+     naranja = lo de Estook y lo que hay que mirar. */
+  :root {
+    --pagina: #e9e4dc;
+    --fondo: #f3f0ea;
+    --superficie: #ffffff;
+    --borde: #e0dbd2;
+    --texto: #111c1f;
+    --suave: #56636a;
+    --charcoal: #111c1f;
+    --sobre-charcoal: #f1efea;
+    --naranja: #ff7a00;
+    --naranja-oscuro: #c45a00;
+    --sobre-naranja: #1a0d00;
+    --naranja-suave: #fff0e2;
+    --bien: #187648;
+    --bien-suave: #e2f3e9;
+    --aviso: #8a5a00;
+    --aviso-suave: #fcf0d6;
+    --mal: #b3261e;
+    --mal-suave: #fbe5e2;
+    --info: #1f5f8b;
+    --info-suave: #e2eef8;
+    --violeta: #5b3fa8;
+    --violeta-suave: #eee8fb;
+    --papel: #fbfaf6;
+    --tinta: #141414;
+    --sombra: 0 1px 2px rgb(17 28 31 / 6%), 0 8px 24px rgb(17 28 31 / 7%);
+    /* Estook TPV, que es oscuro en los dos temas (Anexo 11.12). */
+    --tpv-fondo: #0f1719;
+    --tpv-barra: #111c1f;
+    --tpv-tarjeta: #18252a;
+    --tpv-marcado: #22343a;
+    --tpv-borde: #2c4047;
+    --tpv-texto: #f1efea;
+    --tpv-suave: #9fb0b3;
+    --tpv-verde: #4ec98a;
+    --tpv-verde-fondo: #12301f;
+    --tpv-ambar: #f0ae4e;
+    --tpv-ambar-fondo: #352708;
+    --tpv-rojo: #f0796c;
+    --tpv-rojo-fondo: #3a1714;
+    --tpv-azul: #6fb7e8;
+    --tpv-azul-fondo: #10283a;
+    --letra: Montserrat, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --letra-papel: 'Courier Prime', 'Courier New', ui-monospace, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --pagina: #0b1113;
+      --fondo: #0f1719;
+      --superficie: #18252a;
+      --borde: #2c4047;
+      --texto: #f1efea;
+      --suave: #9fb0b3;
+      --charcoal: #22343a;
+      --sobre-charcoal: #f1efea;
+      --naranja-oscuro: #ff9a3d;
+      --naranja-suave: #3a2410;
+      --bien: #4ec98a;
+      --bien-suave: #12301f;
+      --aviso: #f0ae4e;
+      --aviso-suave: #352708;
+      --mal: #f0796c;
+      --mal-suave: #3a1714;
+      --info: #6fb7e8;
+      --info-suave: #10283a;
+      --violeta: #b9a4f2;
+      --violeta-suave: #261d3d;
+      --sombra: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 25%);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme='dark'] {
+    --pagina: #0b1113;
+    --fondo: #0f1719;
+    --superficie: #18252a;
+    --borde: #2c4047;
+    --texto: #f1efea;
+    --suave: #9fb0b3;
+    --charcoal: #22343a;
+    --sobre-charcoal: #f1efea;
+    --naranja-oscuro: #ff9a3d;
+    --naranja-suave: #3a2410;
+    --bien: #4ec98a;
+    --bien-suave: #12301f;
+    --aviso: #f0ae4e;
+    --aviso-suave: #352708;
+    --mal: #f0796c;
+    --mal-suave: #3a1714;
+    --info: #6fb7e8;
+    --info-suave: #10283a;
+    --violeta: #b9a4f2;
+    --violeta-suave: #261d3d;
+    --sombra: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 25%);
+    color-scheme: dark;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    background: var(--pagina);
+    color: var(--texto);
+    font-family: var(--letra);
+    font-size: 15px;
+    line-height: 1.45;
+    padding-block: 28px 72px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .hoja-entera {
+    max-width: 1160px;
+    margin: 0 auto;
+    display: grid;
+    gap: 56px;
+  }
+  h1 {
+    font-size: clamp(26px, 4.4vw, 38px);
+    font-weight: 800;
+    margin: 0;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+  h2 {
+    font-size: 22px;
+    font-weight: 800;
+    margin: 0;
+    text-wrap: balance;
+  }
+  h3 {
+    font-size: 16px;
+    font-weight: 800;
+    margin: 0;
+  }
+  p {
+    margin: 0;
+  }
+  svg.icono {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .rotulo {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--naranja-oscuro);
+  }
+  .seccion {
+    display: grid;
+    gap: 16px;
+    scroll-margin-top: 16px;
+  }
+  .cabecera {
+    display: grid;
+    gap: 8px;
+  }
+  .lead {
+    color: var(--suave);
+    max-width: 72ch;
+  }
+  .lead b {
+    color: var(--texto);
+  }
+  details.porque {
+    color: var(--suave);
+    max-width: 80ch;
+    font-size: 14px;
+  }
+  details.porque summary {
+    cursor: pointer;
+    color: var(--info);
+    font-weight: 700;
+    width: fit-content;
+  }
+  details.porque > div {
+    padding-top: 8px;
+    display: grid;
+    gap: 6px;
+  }
+  details.porque b {
+    color: var(--texto);
+  }
+  :focus-visible {
+    outline: 3px solid var(--naranja);
+    outline-offset: 2px;
+  }
+
+  /* ── La portada ── */
+  .portada {
+    border-radius: 24px;
+    padding: 28px clamp(18px, 4vw, 36px);
+    background:
+      radial-gradient(120% 140% at 100% 0%, rgb(255 122 0 / 22%), transparent 55%),
+      radial-gradient(90% 120% at 0% 100%, rgb(78 201 138 / 14%), transparent 60%), var(--tpv-barra);
+    color: var(--tpv-texto);
+    display: grid;
+    gap: 14px;
+  }
+  .portada .rotulo {
+    color: var(--naranja);
+  }
+  .portada .lead {
+    color: var(--tpv-suave);
+  }
+  .portada .lead b {
+    color: var(--tpv-texto);
+  }
+  .respuestas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .respuestas span {
+    background: rgb(255 255 255 / 8%);
+    border: 1px solid rgb(255 255 255 / 14%);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .respuestas b {
+    color: var(--naranja);
+  }
+  .indice {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+    gap: 10px;
+  }
+  .indice a {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: 14px;
+    padding: 11px 13px;
+    color: var(--texto);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+    box-shadow: var(--sombra);
+  }
+  .indice a span.num {
+    font-size: 12px;
+    color: var(--suave);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Las baldosas con icono ── */
+  .baldosa {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    color: #fff;
+  }
+  .b-naranja {
+    background: linear-gradient(135deg, #ff9a3d, #e8620a);
+  }
+  .b-verde {
+    background: linear-gradient(135deg, #4ec98a, #1f8f57);
+  }
+  .b-azul {
+    background: linear-gradient(135deg, #6fb7e8, #2f73b5);
+  }
+  .b-ambar {
+    background: linear-gradient(135deg, #f6c56b, #d68a1a);
+  }
+  .b-rojo {
+    background: linear-gradient(135deg, #f49a8f, #c8392f);
+  }
+  .b-violeta {
+    background: linear-gradient(135deg, #a98cf0, #6343c4);
+  }
+  .b-gris {
+    background: linear-gradient(135deg, #8aa0a6, #4f6469);
+  }
+
+  /* ── Estook en la web ── */
+  .lado-a-lado {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+  .figura {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+  }
+  .pie {
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .sello {
+    font-size: 11px;
+    font-weight: 800;
+    border-radius: 999px;
+    padding: 2px 8px;
+    background: var(--naranja-suave);
+    color: var(--naranja-oscuro);
+  }
+  .sello.ya {
+    background: var(--bien-suave);
+    color: var(--bien);
+  }
+  .ventana {
+    background: var(--fondo);
+    border: 1px solid var(--borde);
+    border-radius: 18px;
+    overflow: hidden;
+    min-width: 0;
+    box-shadow: var(--sombra);
+  }
+  .ventana-barra {
+    background: var(--charcoal);
+    color: var(--sobre-charcoal);
+    font-weight: 700;
+    font-size: 13px;
+    padding: 9px 14px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .ventana-barra .ruta {
+    opacity: 0.72;
+    font-weight: 500;
+  }
+  .ventana-barra .logo-mini {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: var(--naranja);
+    color: var(--sobre-naranja);
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .cuerpo {
+    padding: 16px;
+    display: grid;
+    gap: 12px;
+  }
+  .tarjeta {
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: 16px;
+    padding: 13px 14px;
+    display: grid;
+    gap: 9px;
+    min-width: 0;
+  }
+  .tarjeta.marcada {
+    border-color: var(--naranja);
+    box-shadow: 0 0 0 3px var(--naranja-suave);
+  }
+  .tarjeta.apagada {
+    opacity: 0.6;
+  }
+  .fila {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-width: 0;
+  }
+  .fila.entre {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .fila > .texto {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+  .suave {
+    color: var(--suave);
+  }
+  .pequena {
+    font-size: 13px;
+  }
+  .diminuta {
+    font-size: 12px;
+  }
+  .cifras {
+    font-variant-numeric: tabular-nums;
+  }
+  .redondo {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--borde);
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+  }
+  .redondo.si {
+    border-color: var(--naranja);
+  }
+  .redondo.si::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--naranja);
+  }
+  .chapa {
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 2px 9px;
+    white-space: nowrap;
+  }
+  .chapa.verde {
+    background: var(--bien-suave);
+    color: var(--bien);
+  }
+  .chapa.azul {
+    background: var(--info-suave);
+    color: var(--info);
+  }
+  .chapa.ambar {
+    background: var(--aviso-suave);
+    color: var(--aviso);
+  }
+  .chapa.rojo {
+    background: var(--mal-suave);
+    color: var(--mal);
+  }
+  .chapa.naranja {
+    background: var(--naranja-suave);
+    color: var(--naranja-oscuro);
+  }
+  .lista-pasos {
+    display: grid;
+    gap: 8px;
+  }
+  .paso {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 14px;
+  }
+  .paso .marca {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .paso .marca.hecho {
+    background: var(--bien-suave);
+    color: var(--bien);
+  }
+  .paso .marca.falta {
+    background: var(--info-suave);
+    color: var(--info);
+  }
+  .paso .marca.espera {
+    background: var(--aviso-suave);
+    color: var(--aviso);
+  }
+  .paso .marca svg {
+    width: 14px;
+    height: 14px;
+  }
+  .paso > div {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+  .boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 12px;
+    border: 1px solid var(--borde);
+    background: var(--superficie);
+    color: var(--texto);
+    font-weight: 700;
+    font-size: 14px;
+    padding: 10px 14px;
+    font-family: inherit;
+  }
+  .boton.principal {
+    background: linear-gradient(180deg, #ff8f26, var(--naranja));
+    border-color: var(--naranja);
+    color: var(--sobre-naranja);
+  }
+  .boton.ancho {
+    width: 100%;
+  }
+  .botones {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .mas {
+    margin-left: auto;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: var(--suave);
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--borde);
+  }
+  .campo {
+    display: grid;
+    gap: 4px;
+  }
+  .campo .nombre {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--suave);
+  }
+  .caja-texto {
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 14px;
+    min-height: 38px;
+    overflow-wrap: anywhere;
+  }
+  .dos-campos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: 10px;
+  }
+  .grande {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .mosaico {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: 10px;
+  }
+  .losa {
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: grid;
+    gap: 2px;
+  }
+  .losa.verde {
+    background: linear-gradient(140deg, var(--bien-suave), var(--superficie));
+    border: 1px solid var(--borde);
+  }
+  .losa.azul {
+    background: linear-gradient(140deg, var(--info-suave), var(--superficie));
+    border: 1px solid var(--borde);
+  }
+  .losa.naranja {
+    background: linear-gradient(140deg, var(--naranja-suave), var(--superficie));
+    border: 1px solid var(--borde);
+  }
+  .eventos {
+    display: grid;
+    gap: 0;
+  }
+  .evento {
+    display: grid;
+    grid-template-columns: 38px 1fr auto;
+    gap: 10px;
+    align-items: center;
+    padding: 9px 0;
+    border-top: 1px solid var(--borde);
+  }
+  .evento:first-child {
+    border-top: 0;
+  }
+  .evento .baldosa {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .evento .baldosa svg {
+    width: 17px;
+    height: 17px;
+  }
+  .evento .texto {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+    font-size: 14px;
+  }
+  .evento .hora {
+    font-size: 12px;
+    color: var(--suave);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .filas-doc {
+    display: grid;
+  }
+  .doc {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    padding: 11px 0;
+    border-top: 1px solid var(--borde);
+    align-items: center;
+  }
+  .doc:first-child {
+    border-top: 0;
+  }
+  .doc .num {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+  }
+  .doc .importe {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  /* ── Estook TPV, la caja (siempre oscuro) ── */
+  .tpv {
+    background: var(--tpv-fondo);
+    color: var(--tpv-texto);
+    border: 1px solid var(--tpv-borde);
+    border-radius: 18px;
+    overflow: hidden;
+    min-width: 0;
+    box-shadow: var(--sombra);
+  }
+  .tpv-ventana {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    background: #070b0c;
+    color: var(--tpv-suave);
+    font-size: 12px;
+  }
+  .tpv-ventana .puntos {
+    margin-left: auto;
+    letter-spacing: 6px;
+  }
+  .tpv-cab {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--tpv-barra);
+    border-bottom: 1px solid var(--tpv-marcado);
+  }
+  .tpv-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: var(--naranja);
+    color: var(--sobre-naranja);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .tpv-cab .local b {
+    display: block;
+    font-size: 14px;
+  }
+  .tpv-cab .local span {
+    font-size: 12px;
+    color: var(--tpv-suave);
+  }
+  .tpv-cab .quien {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--tpv-suave);
+    text-align: right;
+  }
+  .tpv-cuerpo {
+    padding: 14px;
+    display: grid;
+    gap: 12px;
+  }
+  .tpv-tarjeta {
+    background: var(--tpv-tarjeta);
+    border: 1px solid var(--tpv-borde);
+    border-radius: 16px;
+    padding: 13px 14px;
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+  }
+  .tpv .suave {
+    color: var(--tpv-suave);
+  }
+  .tpv .caja-texto {
+    background: var(--tpv-fondo);
+    border-color: var(--tpv-borde);
+    color: var(--tpv-texto);
+  }
+  .tpv .campo .nombre {
+    color: var(--tpv-suave);
+  }
+  .tpv .boton {
+    background: var(--tpv-marcado);
+    border-color: var(--tpv-borde);
+    color: var(--tpv-texto);
+    min-height: 48px;
+  }
+  .tpv .boton.principal {
+    background: linear-gradient(180deg, #ff8f26, var(--naranja));
+    border-color: var(--naranja);
+    color: var(--sobre-naranja);
+  }
+  .fichero {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    border: 1.5px dashed var(--tpv-borde);
+    border-radius: 14px;
+    padding: 12px;
+  }
+  .comprobaciones {
+    display: grid;
+    gap: 8px;
+  }
+  .comprobacion {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 14px;
+  }
+  .comprobacion .marca {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    background: var(--tpv-verde-fondo);
+    color: var(--tpv-verde);
+  }
+  .comprobacion .marca.mal {
+    background: var(--tpv-rojo-fondo);
+    color: var(--tpv-rojo);
+  }
+  .comprobacion .marca svg {
+    width: 14px;
+    height: 14px;
+  }
+  .comprobacion > div {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+  .guardado {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: linear-gradient(120deg, var(--tpv-verde-fondo), var(--tpv-tarjeta));
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--tpv-texto);
+  }
+  .guardado svg {
+    color: var(--tpv-verde);
+  }
+  .franja {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .franja.verde {
+    background: var(--tpv-verde-fondo);
+    color: var(--tpv-verde);
+  }
+  .franja.ambar {
+    background: var(--tpv-ambar-fondo);
+    color: var(--tpv-ambar);
+  }
+  .franja.azul {
+    background: var(--tpv-azul-fondo);
+    color: var(--tpv-azul);
+  }
+  .franja.rojo {
+    background: var(--tpv-rojo-fondo);
+    color: var(--tpv-rojo);
+  }
+  .franja span {
+    font-weight: 500;
+    color: var(--tpv-texto);
+    opacity: 0.85;
+  }
+  .error-tpv {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    background: var(--tpv-rojo-fondo);
+    color: var(--tpv-texto);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+  .error-tpv svg {
+    color: var(--tpv-rojo);
+    margin-top: 1px;
+  }
+  .error-tpv b {
+    color: var(--tpv-rojo);
+  }
+  .hoja {
+    background: linear-gradient(180deg, #1d2d33, var(--tpv-tarjeta));
+    border: 1px solid var(--tpv-borde);
+    border-radius: 20px;
+    padding: 18px 16px;
+    display: grid;
+    gap: 12px;
+    text-align: center;
+    justify-items: center;
+  }
+  .hoja .baldosa {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+  }
+  .hoja .baldosa svg {
+    width: 26px;
+    height: 26px;
+  }
+  .tpv-gran-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .tpv-gran-total b {
+    font-size: 30px;
+    font-variant-numeric: tabular-nums;
+  }
+  .movil-tpv {
+    max-width: 340px;
+  }
+
+  /* ── El papel ── */
+  .papel-y-notas {
+    display: grid;
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 720px) {
+    .papel-y-notas {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .papel {
+    background: var(--papel);
+    color: var(--tinta);
+    font-family: var(--letra-papel);
+    font-size: 13px;
+    line-height: 1.35;
+    border-radius: 4px;
+    padding: 16px 14px 20px;
+    display: grid;
+    gap: 3px;
+    text-align: center;
+    box-shadow: var(--sombra);
+    max-width: 300px;
+    width: 100%;
+    justify-self: center;
+    -webkit-mask: radial-gradient(6px 6px at 50% 100%, transparent 98%, #000) 0 0 / 12px 100%;
+    mask: radial-gradient(6px 6px at 50% 100%, transparent 98%, #000) 0 0 / 12px 100%;
+  }
+  .papel .raya {
+    border-top: 1px dashed var(--tinta);
+    margin-block: 5px;
+  }
+  .papel .doble {
+    font-size: 19px;
+    font-weight: 700;
+  }
+  .papel .dos {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+  }
+  .papel .qr {
+    width: 118px;
+    height: 118px;
+    margin: 4px auto;
+    display: block;
+  }
+  .papel .qr.pequeno {
+    width: 84px;
+    height: 84px;
+  }
+  .papel .sin-leyenda {
+    outline: 1.5px dashed var(--naranja);
+    background: rgb(255 122 0 / 10%);
+    color: #8a4200;
+    font-family: var(--letra);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 6px;
+    border-radius: 4px;
+    width: fit-content;
+    margin: 0 auto;
+  }
+  .notas {
+    display: grid;
+    gap: 10px;
+  }
+  .nota {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: 16px;
+    padding: 12px 14px;
+  }
+  .nota > div {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  /* ── La tabla de la ley ── */
+  .tabla-envoltura {
+    overflow-x: auto;
+    border-radius: 16px;
+    border: 1px solid var(--borde);
+    background: var(--superficie);
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 760px;
+    font-size: 13px;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 10px 12px;
+    border-top: 1px solid var(--borde);
+    vertical-align: top;
+  }
+  thead th {
+    border-top: 0;
+    background: var(--fondo);
+    font-size: 12px;
+    color: var(--suave);
+    font-weight: 700;
+  }
+  td:first-child {
+    font-weight: 700;
+  }
+  td.norma {
+    color: var(--suave);
+    white-space: nowrap;
+  }
+  .tres {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 14px;
+  }
+  .tres .tarjeta {
+    align-content: start;
+  }
+</style>
+
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="i-escudo" viewBox="0 0 24 24">
+    <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" />
+    <path d="M8.5 12l2.5 2.5 4.5-5" />
+  </symbol>
+  <symbol id="i-llave" viewBox="0 0 24 24">
+    <circle cx="8" cy="15" r="4" />
+    <path d="M11 12l9-9M17 6l3 3M15 8l2 2" />
+  </symbol>
+  <symbol id="i-candado" viewBox="0 0 24 24">
+    <rect x="5" y="11" width="14" height="10" rx="2" />
+    <path d="M8 11V8a4 4 0 018 0v3" />
+  </symbol>
+  <symbol id="i-bien" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></symbol>
+  <symbol id="i-mal" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </symbol>
+  <symbol id="i-cadena" viewBox="0 0 24 24">
+    <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1" />
+    <path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" />
+  </symbol>
+  <symbol id="i-sin-wifi" viewBox="0 0 24 24">
+    <path
+      d="M3 3l18 18M8.5 16.4a5 5 0 017 0M5 12.9a10 10 0 014.1-2.4M14.9 10.5A10 10 0 0119 12.9M2 9.3a15 15 0 014.6-2.8M17.4 6.5A15 15 0 0122 9.3"
+    />
+    <circle cx="12" cy="20" r="0.6" />
+  </symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24">
+    <path d="M8.5 16.4a5 5 0 017 0M5 12.9a10 10 0 0114 0M2 9.3a15 15 0 0120 0" />
+    <circle cx="12" cy="20" r="0.6" />
+  </symbol>
+  <symbol id="i-impresora" viewBox="0 0 24 24">
+    <path d="M7 9V3h10v6" />
+    <rect x="3" y="9" width="18" height="8" rx="2" />
+    <path d="M7 14h10v7H7z" />
+  </symbol>
+  <symbol id="i-caja" viewBox="0 0 24 24">
+    <rect x="3" y="4" width="18" height="12" rx="2" />
+    <path d="M8 20h8M12 16v4" />
+  </symbol>
+  <symbol id="i-movil" viewBox="0 0 24 24">
+    <rect x="7" y="2" width="10" height="20" rx="2" />
+    <path d="M11 18h2" />
+  </symbol>
+  <symbol id="i-papel" viewBox="0 0 24 24">
+    <path d="M6 2h9l4 4v16l-2-1.5L15 22l-2-1.5L11 22l-2-1.5L7 22l-1-.8z" />
+    <path d="M9 8h6M9 12h6M9 16h4" />
+  </symbol>
+  <symbol id="i-campana" viewBox="0 0 24 24">
+    <path d="M6 16V11a6 6 0 0112 0v5l2 2H4z" />
+    <path d="M10 21h4" />
+  </symbol>
+  <symbol id="i-encender" viewBox="0 0 24 24">
+    <path d="M12 3v8" />
+    <path d="M6.3 7.3a8 8 0 1011.4 0" />
+  </symbol>
+  <symbol id="i-resumen" viewBox="0 0 24 24">
+    <rect x="4" y="3" width="16" height="18" rx="2" />
+    <path d="M8 8h8M8 12h8M8 16h5" />
+  </symbol>
+  <symbol id="i-bandera" viewBox="0 0 24 24">
+    <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
+  </symbol>
+  <symbol id="i-enviar" viewBox="0 0 24 24">
+    <path d="M21 3L10 14" />
+    <path d="M21 3l-7 18-4-7-7-4z" />
+  </symbol>
+  <symbol id="i-bajar" viewBox="0 0 24 24">
+    <path d="M12 3v12M7 10l5 5 5-5M4 21h16" />
+  </symbol>
+  <symbol id="i-hacienda" viewBox="0 0 24 24">
+    <path d="M3 10l9-6 9 6M5 10v9M19 10v9M9 10v9M15 10v9M3 21h18" />
+  </symbol>
+  <symbol id="i-android" viewBox="0 0 24 24">
+    <path d="M6 10h12v8a2 2 0 01-2 2H8a2 2 0 01-2-2z" />
+    <path d="M6 9a6 6 0 0112 0M8 4l1.5 2.5M16 4l-1.5 2.5" />
+  </symbol>
+  <symbol id="i-matraz" viewBox="0 0 24 24">
+    <path d="M9 3h6M10 3v6l-5 9a2 2 0 001.7 3h10.6a2 2 0 001.7-3l-5-9V3" />
+    <path d="M7.5 15h9" />
+  </symbol>
+  <symbol id="i-persona" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21a8 8 0 0116 0" />
+  </symbol>
+  <symbol id="i-tienda" viewBox="0 0 24 24">
+    <path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-6h6v6" />
+  </symbol>
+  <symbol id="i-aviso" viewBox="0 0 24 24">
+    <path d="M12 3l10 18H2z" />
+    <path d="M12 10v5M12 18h.01" />
+  </symbol>
+</svg>
+
+<main class="hoja-entera">
+  <!-- ── Portada ── -->
+  <header class="portada">
+    <p class="rotulo">Maqueta · T6 · 3</p>
+    <h1>Sin envío · NO VERI*FACTU</h1>
+    <p class="lead">
+      Facturar sin mandar cada ticket a Hacienda, como manda la ley.
+      <b
+        >La firma se hace en la caja del local, con el certificado del restaurante, y el certificado
+        nunca sube a Estook.</b
+      >
+      A cambio, <b>sin internet salen tickets de verdad</b>, no justificantes. Todo lo de esta
+      maqueta es nuevo.
+    </p>
+    <div class="respuestas" aria-label="Tus respuestas del 30-nov">
+      <span><b>1A</b> · el certificado, en la caja (Windows y Android)</span>
+      <span><b>2A</b> · si caduca, decide el dueño</span>
+      <span><b>3</b> · todo de una vez</span>
+    </div>
+  </header>
+
+  <nav class="indice" aria-label="Apartados">
+    <a href="#elegir"><span class="num">1</span> Elegirla en Estook</a>
+    <a href="#certificado"><span class="num">2</span> El certificado en la caja</a>
+    <a href="#cobrar"><span class="num">3</span> Cobrar y el ticket</a>
+    <a href="#web"><span class="num">4</span> Lo que sale desde Estook</a>
+    <a href="#caduca"><span class="num">5</span> Si caduca</a>
+    <a href="#cadena"><span class="num">6</span> La cadena y los eventos</a>
+    <a href="#hacienda"><span class="num">7</span> Si Hacienda los pide</a>
+    <a href="#android"><span class="num">8</span> Y en Android</a>
+    <a href="#probar"><span class="num">9</span> Probarlo sin tu certificado</a>
+    <a href="#ley"><span class="num">10</span> La ley, punto por punto</a>
+  </nav>
+
+  <!-- ── 1 · Elegirla ── -->
+  <section class="seccion" id="elegir" aria-labelledby="t-elegir">
+    <div class="cabecera">
+      <p class="rotulo">1 · En Estook · Ajustes › Facturación</p>
+      <h2 id="t-elegir">Elegir «Sin envío»</h2>
+      <p class="lead">
+        La pieza «Cómo factura» de siempre, con «Sin envío» ya elegible.
+        <b>Antes de elegirla dice qué hace falta</b> y desde cuándo empieza. Solo puede elegirla
+        quien lleva la facturación.
+      </p>
+    </div>
+    <div class="lado-a-lado">
+      <div class="figura">
+        <div class="ventana">
+          <div class="ventana-barra">
+            <span class="logo-mini">E</span> Taberna Lur
+            <span class="ruta">· Ajustes › Facturación › Cómo factura</span>
+          </div>
+          <div class="cuerpo">
+            <div class="tarjeta">
+              <div class="fila">
+                <span class="redondo"></span>
+                <div class="texto">
+                  <b>Con VERI*FACTU</b>
+                  <span class="pequena suave"
+                    >Recomendada. Cada ticket llega a Hacienda al momento.</span
+                  >
+                </div>
+              </div>
+            </div>
+            <div class="tarjeta marcada">
+              <div class="fila">
+                <span class="redondo si"></span>
+                <div class="texto">
+                  <b>Sin envío (NO VERI*FACTU)</b>
+                  <span class="pequena suave"
+                    >Los tickets se firman en tu caja y no se mandan a Hacienda.</span
+                  >
+                </div>
+              </div>
+              <div class="lista-pasos">
+                <div class="paso">
+                  <span class="marca hecho"
+                    ><svg class="icono"><use href="#i-bien" /></svg
+                  ></span>
+                  <div>
+                    <b>Una caja para Windows de centro</b>
+                    <span class="pequena suave">Caja de barra · en línea</span>
+                  </div>
+                </div>
+                <div class="paso">
+                  <span class="marca falta"
+                    ><svg class="icono"><use href="#i-llave" /></svg
+                  ></span>
+                  <div>
+                    <b>Tu certificado, puesto en esa caja</b>
+                    <span class="pequena suave"
+                      >Se pone en la caja, no aquí: así no sale del local</span
+                    >
+                  </div>
+                </div>
+                <div class="paso">
+                  <span class="marca espera"
+                    ><svg class="icono"><use href="#i-reloj" /></svg
+                  ></span>
+                  <div>
+                    <b>Empieza el 1 de enero de 2027</b>
+                    <span class="pequena suave"
+                      >Con VERI*FACTU te quedas hasta el 31 de diciembre de 2026: lo pide la
+                      ley.</span
+                    >
+                  </div>
+                </div>
+              </div>
+              <div class="botones">
+                <span class="boton principal">Elegir «Sin envío»</span>
+                <span class="mas" aria-label="Más">ⓘ</span>
+              </div>
+            </div>
+            <div class="tarjeta apagada">
+              <div class="fila">
+                <span class="redondo"></span>
+                <div class="texto">
+                  <b>Fuera de VERI*FACTU, por el SII</b>
+                  <span class="pequena suave"
+                    >Solo para empresas en el SII. La tuya no lo está.</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="pie">Ane, que lleva la facturación <span class="sello">Nuevo</span></p>
+      </div>
+
+      <div class="figura">
+        <div class="ventana">
+          <div class="ventana-barra">
+            <span class="logo-mini">E</span> Taberna Lur
+            <span class="ruta">· Ajustes › Facturación</span>
+          </div>
+          <div class="cuerpo">
+            <div class="tarjeta">
+              <div class="fila">
+                <span class="baldosa b-naranja"
+                  ><svg class="icono"><use href="#i-escudo" /></svg
+                ></span>
+                <div class="texto">
+                  <b>Sin envío, desde el 1 de enero</b>
+                  <span class="pequena suave">Elegido por Ane el 30/11/2026 a las 18:02</span>
+                </div>
+              </div>
+              <div class="mosaico">
+                <div class="losa verde">
+                  <span class="diminuta suave">Caja que firma</span>
+                  <b>Caja de barra</b>
+                </div>
+                <div class="losa verde">
+                  <span class="diminuta suave">Certificado</span>
+                  <b>Puesto · hasta 12/10/2028</b>
+                </div>
+              </div>
+              <div class="botones">
+                <span class="boton">Seguir con VERI*FACTU</span>
+              </div>
+            </div>
+            <div class="tarjeta">
+              <div class="fila">
+                <span class="baldosa b-gris"
+                  ><svg class="icono"><use href="#i-caja" /></svg
+                ></span>
+                <div class="texto">
+                  <b>Sin caja para Windows</b>
+                  <span class="pequena suave"
+                    >Así se ve en un local que solo usa el TPV en el navegador</span
+                  >
+                </div>
+              </div>
+              <p class="pequena">
+                «Sin envío» necesita una caja para Windows de centro: es la que guarda el
+                certificado y firma.
+              </p>
+              <div class="botones"><span class="boton">Descargar la caja para Windows</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="pie">Después de elegirla, y el caso sin caja <span class="sello">Nuevo</span></p>
+      </div>
+    </div>
+    <details class="porque">
+      <summary>¿Por qué así?</summary>
+      <div>
+        <p>
+          <b>El año natural:</b> quien factura de verdad con VERI*FACTU se queda en ella hasta el 31
+          de diciembre (RD 1007/2023, art. 16.5). Se puede elegir ya y empieza sola el 1 de enero:
+          la decisión es del dueño y queda apuntada con su nombre y su hora.
+        </p>
+        <p>
+          <b>Volver a VERI*FACTU</b> se puede cuando quieras. Queda apuntado como evento («fin de NO
+          VERI*FACTU», Orden HAC/1177/2024, art. 9.1).
+        </p>
+        <p>
+          <b>Nada de cambios «dinámicos»:</b> la AEAT no deja que la forma de facturar cambie según
+          el día o la sesión (aclaraciones a desarrolladores, punto 3). Por eso solo cambia quien
+          lleva la facturación, nunca el programa solo.
+        </p>
+        <p>
+          <b>Taberna Lur está en Logroño.</b> En el País Vasco y en Navarra no aplica: allí rige su
+          propio sistema (Anexo 1.4).
+        </p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ── 2 · El certificado ── -->
+  <section class="seccion" id="certificado" aria-labelledby="t-certificado">
+    <div class="cabecera">
+      <p class="rotulo">2 · En la caja · Ajustes › Facturación</p>
+      <h2 id="t-certificado">Poner el certificado en la caja</h2>
+      <p class="lead">
+        Se elige el fichero del certificado y se escribe su contraseña <b>una sola vez</b>. La caja
+        hace <b>cuatro comprobaciones</b> y lo guarda cifrado. No queda en Windows a mano de nadie,
+        y no sube a Estook.
+      </p>
+    </div>
+    <div class="lado-a-lado">
+      <div class="figura">
+        <div class="tpv">
+          <div class="tpv-ventana">
+            Estook TPV · Caja de barra <span class="puntos">— ▢ ✕</span>
+          </div>
+          <div class="tpv-cab">
+            <span class="tpv-logo">E</span>
+            <div class="local"><b>Ajustes › Facturación</b><span>Taberna Lur</span></div>
+            <div class="quien">Ane<br />lleva la facturación</div>
+          </div>
+          <div class="tpv-cuerpo">
+            <div class="tpv-tarjeta">
+              <div class="fila">
+                <span class="baldosa b-naranja"
+                  ><svg class="icono"><use href="#i-llave" /></svg
+                ></span>
+                <div class="texto">
+                  <b>Tu certificado</b>
+                  <span class="pequena suave"
+                    >El de Taberna Lur SL o el de quien la representa</span
+                  >
+                </div>
+              </div>
+              <div class="fichero">
+                <svg class="icono"><use href="#i-papel" /></svg>
+                <div class="texto">
+                  <b>TABERNA_LUR_SL.pfx</b>
+                  <span class="diminuta suave">Elegido de este ordenador</span>
+                </div>
+              </div>
+              <div class="campo">
+                <span class="nombre">Contraseña del certificado</span>
+                <span class="caja-texto">••••••••••••</span>
+              </div>
+              <span class="boton principal ancho">Comprobar</span>
+            </div>
+          </div>
+        </div>
+        <p class="pie">Elegir el fichero <span class="sello">Nuevo</span></p>
+      </div>
+
+      <div class="figura">
+        <div class="tpv">
+          <div class="tpv-ventana">
+            Estook TPV · Caja de barra <span class="puntos">— ▢ ✕</span>
+          </div>
+          <div class="tpv-cab">
+            <span class="tpv-logo">E</span>
+            <div class="local"><b>Ajustes › Facturación</b><span>Taberna Lur</span></div>
+            <div class="quien">Ane<br />lleva la facturación</div>
+          </div>
+          <div class="tpv-cuerpo">
+            <div class="tpv-tarjeta">
+              <b>Comprobado</b>
+              <div class="comprobaciones">
+                <div class="comprobacion">
+                  <span class="marca"
+                    ><svg class="icono"><use href="#i-bien" /></svg
+                  ></span>
+                  <div>
+                    <b>Es de Taberna Lur SL</b>
+                    <span class="pequena suave cifras"
+                      >NIF B12345674, el de tu empresa · representante: Ane Etxeberria</span
+                    >
+                  </div>
+                </div>
+                <div class="comprobacion">
+                  <span class="marca"
+                    ><svg class="icono"><use href="#i-bien" /></svg
+                  ></span>
+                  <div>
+                    <b>Es cualificado</b>
+                    <span class="pequena suave">Emitido por la FNMT (AC Representación)</span>
+                  </div>
+                </div>
+                <div class="comprobacion">
+                  <span class="marca"
+                    ><svg class="icono"><use href="#i-bien" /></svg
+                  ></span>
+                  <div>
+                    <b>Está en vigor</b>
+                    <span class="pequena suave cifras">Del 12/10/2026 al 12/10/2028</span>
+                  </div>
+                </div>
+                <div class="comprobacion">
+                  <span class="marca"
+                    ><svg class="icono"><use href="#i-bien" /></svg
+                  ></span>
+                  <div>
+                    <b>No está revocado</b>
+                    <span class="pequena suave cifras"
+                      >Preguntado a la FNMT hoy, 30/11/2026 a las 18:05</span
+                    >
+                  </div>
+                </div>
+              </div>
+              <div class="guardado">
+                <svg class="icono"><use href="#i-candado" /></svg>
+                <span>Se guarda cifrado en esta caja. Solo sirve para firmar tus tickets.</span>
+              </div>
+              <span class="boton principal ancho">Usar este certificado</span>
+            </div>
+          </div>
+        </div>
+        <p class="pie">Las cuatro comprobaciones <span class="sello">Nuevo</span></p>
+      </div>
+
+      <div class="figura">
+        <div class="tpv">
+          <div class="tpv-ventana">
+            Estook TPV · Caja de barra <span class="puntos">— ▢ ✕</span>
+          </div>
+          <div class="tpv-cuerpo">
+            <div class="error-tpv">
+              <svg class="icono"><use href="#i-persona" /></svg>
+              <span>
+                <b>Es de otra persona.</b> Este certificado es de Ane Etxeberria (NIF 12345678Z).
+                Tiene que ser el de Taberna Lur SL (B12345674): el de representante de la sociedad.
+              </span>
+            </div>
+            <div class="error-tpv">
+              <svg class="icono"><use href="#i-escudo" /></svg>
+              <span>
+                <b>No es cualificado.</b> Lo ha hecho el propio ordenador, como los de Windows. Pide
+                uno a la FNMT.
+              </span>
+            </div>
+            <div class="error-tpv">
+              <svg class="icono"><use href="#i-reloj" /></svg>
+              <span><b>Ha caducado.</b> Venció el 03/05/2026. Renuévalo en la FNMT.</span>
+            </div>
+            <div class="error-tpv">
+              <svg class="icono"><use href="#i-candado" /></svg>
+              <span
+                ><b>La contraseña no es esa.</b> Es la que pusiste al descargar el
+                certificado.</span
+              >
+            </div>
+          </div>
+        </div>
+        <p class="pie">Cuando algo no vale <span class="sello">Nuevo</span></p>
+      </div>
+    </div>
+    <details class="porque">
+      <summary>¿Por qué así?</summary>
+      <div>
+        <p>
+          <b>De quién:</b> la especificación de firma de la AEAT (v0.1.5, apartado 3) pide un
+          certificado cualificado, en vigor y no revocado, cuyo titular sea la empresa o «un
+          representante autorizado». La caja compara el NIF del certificado con el de la empresa. De
+          momento no acepta el de un apoderado: Estook no puede comprobar su poder.
+        </p>
+        <p>
+          <b>Por qué en la caja y no en Estook:</b> la FNMT dice que el titular es el custodio y el
+          responsable de su clave (sus normas, 4.5.1). Un autónomo usa ese mismo certificado para
+          Hacienda, la Seguridad Social y el banco: guardado en un servidor, un robo valdría para
+          todo.
+        </p>
+        <p>
+          <b>Por qué cifrado dentro de Estook TPV y no en el almacén de Windows:</b> en el almacén,
+          cualquiera que use ese ordenador podría usarlo desde el navegador. Cifrado con la llave
+          del propio Windows, solo lo usa la caja para firmar.
+        </p>
+        <p>
+          <b>Sin internet</b>, «no revocado» se comprueba en cuanto vuelve la conexión, y queda
+          apuntado. Solo lo pone quien lleva la facturación, con su PIN.
+        </p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ── 3 · Cobrar ── -->
+  <section class="seccion" id="cobrar" aria-labelledby="t-cobrar">
+    <div class="cabecera">
+      <p class="rotulo">3 · Cobrar</p>
+      <h2 id="t-cobrar">El ticket, con o sin internet</h2>
+      <p class="lead">
+        <b>Cobrar es igual que hoy.</b> La caja crea el registro, lo firma y entonces imprime. El
+        papel lleva el QR tributario, pero <b>no la palabra «VERI*FACTU»</b>. Sin internet sigue
+        saliendo el ticket de verdad.
+      </p>
+    </div>
+    <div class="papel-y-notas">
+      <div class="papel" aria-label="El ticket impreso">
+        <span>QR tributario:</span>
+        <canvas
+          class="qr"
+          width="118"
+          height="118"
+          data-semilla="431"
+          aria-label="QR de ejemplo"
+        ></canvas>
+        <span class="sin-leyenda">Aquí ya no va «VERI*FACTU»</span>
+        <div class="raya"></div>
+        <span class="doble">Taberna Lur</span>
+        <span>Taberna Lur SL</span>
+        <span>NIF B12345674</span>
+        <span>C/ del Sol 12, 26001 Logroño</span>
+        <div class="raya"></div>
+        <b>Factura simplificada</b>
+        <b>T-LUR-2027-000431</b>
+        <span>14/01/2027 21:37</span>
+        <span>Mesa 4 · Iker</span>
+        <div class="raya"></div>
+        <div class="dos"><span>2 Caña</span><span>4,40</span></div>
+        <div class="dos"><span>1 Ración de rabas</span><span>9,50</span></div>
+        <div class="dos"><span>1 Pintxo de tortilla</span><span>3,20</span></div>
+        <div class="raya"></div>
+        <div class="dos"><b>TOTAL</b><b>17,10 EUR</b></div>
+        <div class="dos"><span>IVA 10% incluido</span><span>1,55</span></div>
+        <div class="dos"><span>Base</span><span>15,55</span></div>
+        <div class="raya"></div>
+        <span>¿Quieres factura? Pídela en tu móvil:</span>
+        <canvas
+          class="qr pequeno"
+          width="84"
+          height="84"
+          data-semilla="77"
+          aria-label="QR de Pide tu factura"
+        ></canvas>
+        <span>Código K7Q-431</span>
+      </div>
+
+      <div class="notas">
+        <div class="tpv">
+          <div class="franja verde">
+            <svg class="icono"><use href="#i-sin-wifi" /></svg>
+            Sin internet desde las 21:14 <span>· los tickets salen firmados igual</span>
+          </div>
+          <div class="tpv-cuerpo">
+            <div class="tpv-gran-total">
+              <span class="suave">Mesa 4 · cobrado en efectivo</span><b>17,10 €</b>
+            </div>
+            <div class="guardado">
+              <svg class="icono"><use href="#i-impresora" /></svg>
+              <span
+                >Ticket T-LUR-2027-000431 firmado e impreso. Se copia a Estook al volver
+                internet.</span
+              >
+            </div>
+          </div>
+        </div>
+        <div class="nota">
+          <span class="baldosa b-azul"
+            ><svg class="icono"><use href="#i-wifi" /></svg
+          ></span>
+          <div>
+            <b>Cobrar en la mesa, con el comandero</b>
+            <span class="pequena suave">
+              El cobro viaja por el wifi del local a la caja de barra, que firma e imprime el
+              ticket. Igual con internet que sin él.
+            </span>
+          </div>
+        </div>
+        <div class="nota">
+          <span class="baldosa b-ambar"
+            ><svg class="icono"><use href="#i-caja" /></svg
+          ></span>
+          <div>
+            <b>Si la caja de barra no responde</b>
+            <span class="pequena suave">
+              El comandero cobra con justificante, como hoy sin internet, y el ticket sale en cuanto
+              la caja vuelve. Nada se pierde.
+            </span>
+          </div>
+        </div>
+        <div class="nota">
+          <span class="baldosa b-verde"
+            ><svg class="icono"><use href="#i-cadena" /></svg
+          ></span>
+          <div>
+            <b>Antes de cada ticket, la caja mira la cadena</b>
+            <span class="pequena suave">
+              Si algo no cuadra, lo apunta y avisa a quien lleva la facturación. El servicio no se
+              para.
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <details class="porque">
+      <summary>¿Por qué así?</summary>
+      <div>
+        <p>
+          <b>Sin «VERI*FACTU» en el papel:</b> la Orden HAC/1177/2024 (art. 20.1.b) pide esa palabra
+          solo a los tickets que van a Hacienda. El QR lleva al cotejo de la AEAT para facturas no
+          verificables (especificación del QR v0.5.0):
+          <span class="cifras"
+            >…/wlpl/TIKE-CONT/ValidarQRNoVerifactu?nif=B12345674&amp;numserie=T-LUR-2027-000431&amp;fecha=14-01-2027&amp;importe=17.10</span
+          >
+        </p>
+        <p>
+          <b>Firmar antes de imprimir:</b> en «sin envío», el registro solo existe cuando está
+          firmado, y tiene que hacerse a la vez que el ticket (aclaraciones a desarrolladores, punto
+          5).
+        </p>
+        <p>
+          <b>Una sola caja firma en cada local:</b> la AEAT deja que cada local sea un sistema
+          propio, con su número de instalación y su propia cadena (punto 4). Las series de Estook ya
+          son por local. Los comanderos no firman: mandan el cobro a la caja.
+        </p>
+        <p>
+          <b>La hora:</b> la caja compara la suya con la de Estook. Si se aparta más de un minuto,
+          usa la buena y lo apunta (Orden, art. 7.f y 7.i).
+        </p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ── 4 · Lo que sale desde Estook ── -->
+  <section class="seccion" id="web" aria-labelledby="t-web">
+    <div class="cabecera">
+      <p class="rotulo">4 · En Estook · Tickets y facturas</p>
+      <h2 id="t-web">Lo que se pide desde Estook también lo firma la caja</h2>
+      <p class="lead">
+        Una factura de «Pide tu factura», una factura hecha desde el Panel o una corrección
+        <b>van a la caja a firmarse</b>, porque el certificado está allí. Con la caja encendida
+        tarda un segundo. <b>Con la caja apagada, espera</b> y sale al encenderla.
+      </p>
+    </div>
+    <div class="ventana">
+      <div class="ventana-barra">
+        <span class="logo-mini">E</span> Taberna Lur
+        <span class="ruta">· Ventas › Tickets y facturas · 15/01/2027</span>
+      </div>
+      <div class="cuerpo">
+        <div class="tarjeta">
+          <div class="filas-doc">
+            <div class="doc">
+              <div class="fila">
+                <span class="baldosa b-azul"
+                  ><svg class="icono"><use href="#i-reloj" /></svg
+                ></span>
+                <div class="texto">
+                  <span class="num">Factura para Construcciones Ebro SL</span>
+                  <span class="pequena suave"
+                    >Pedida por el cliente a las 00:12 · sale al encender la caja de barra</span
+                  >
+                </div>
+              </div>
+              <div class="fila">
+                <span class="chapa azul">Esperando a la caja</span
+                ><span class="importe">64,90 €</span>
+              </div>
+            </div>
+            <div class="doc">
+              <div class="fila">
+                <span class="baldosa b-verde"
+                  ><svg class="icono"><use href="#i-papel" /></svg
+                ></span>
+                <div class="texto">
+                  <span class="num">T-LUR-2027-000431</span>
+                  <span class="pequena suave">Mesa 4 · 14/01/2027 21:37</span>
+                </div>
+              </div>
+              <div class="fila">
+                <span class="chapa verde">Firmado</span><span class="importe">17,10 €</span>
+              </div>
+            </div>
+            <div class="doc">
+              <div class="fila">
+                <span class="baldosa b-violeta"
+                  ><svg class="icono"><use href="#i-papel" /></svg
+                ></span>
+                <div class="texto">
+                  <span class="num">R-LUR-2027-000003</span>
+                  <span class="pequena suave"
+                    >Devolución de T-LUR-2027-000398 · 14/01/2027 20:05</span
+                  >
+                </div>
+              </div>
+              <div class="fila">
+                <span class="chapa verde">Firmado</span><span class="importe">−6,40 €</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <details class="porque">
+      <summary>¿Por qué así?</summary>
+      <div>
+        <p>
+          <b>Es el precio de no subir el certificado:</b> si la clave está solo en la caja, solo la
+          caja puede firmar. Lo que se pide de noche sale por la mañana con la fecha y la hora en
+          que se firma, que es cuando se expide.
+        </p>
+        <p>
+          <b>El cliente de «Pide tu factura»</b> ve «Recibida: te llega al correo en cuanto el local
+          la emita». Si la caja está encendida, le llega al momento, como hoy.
+        </p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ── 5 · Si caduca ── -->
+  <section class="seccion" id="caduca" aria-labelledby="t-caduca">
+    <div class="cabecera">
+      <p class="rotulo">5 · El certificado caduca</p>
+      <h2 id="t-caduca">Avisos con tiempo, y la decisión es del dueño</h2>
+      <p class="lead">
+        Avisa <b>30 días antes, 7 días antes y la víspera</b>. Si llega el día sin renovarlo,
+        <b>se sigue cobrando con justificante</b> y la caja le pregunta a quien lleva la facturación
+        qué hacer. Nada cambia solo.
+      </p>
+    </div>
+    <div class="lado-a-lado">
+      <div class="figura">
+        <div class="ventana">
+          <div class="ventana-barra">
+            <span class="logo-mini">E</span> Taberna Lur
+            <span class="ruta">· La campana · 12/09/2028</span>
+          </div>
+          <div class="cuerpo">
+            <div class="tarjeta">
+              <div class="fila">
+                <span class="baldosa b-ambar"
+                  ><svg class="icono"><use href="#i-campana" /></svg
+                ></span>
+                <div class="texto">
+                  <b>Tu certificado caduca el 12/10/2028</b>
+                  <span class="pequena suave"
+                    >Quedan 30 días. Renuévalo en la FNMT y ponlo en la caja de barra.</span
+                  >
+                </div>
+              </div>
+              <div class="botones"><span class="boton">Cómo renovarlo</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="pie">
+          A los 30 días, a quien lleva la facturación <span class="sello">Nuevo</span>
+        </p>
+        <div class="tpv">
+          <div class="franja ambar">
+            <svg class="icono"><use href="#i-aviso" /></svg>
+            El certificado caduca mañana <span>· Ane lo pone en Ajustes › Facturación</span>
+          </div>
+        </div>
+        <p class="pie">En la caja, a los 7 días y la víspera <span class="sello">Nuevo</span></p>
+      </div>
+
+      <div class="figura">
+        <div class="tpv">
+          <div class="tpv-ventana">
+            Estook TPV · Caja de barra <span class="puntos">— ▢ ✕</span>
+          </div>
+          <div class="franja rojo">
+            <svg class="icono"><use href="#i-llave" /></svg>
+            Certificado caducado <span>· los cobros salen con justificante</span>
+          </div>
+          <div class="tpv-cuerpo">
+            <div class="hoja">
+              <span class="baldosa b-rojo"
+                ><svg class="icono"><use href="#i-llave" /></svg
+              ></span>
+              <b>Ha caducado el certificado</b>
+              <span class="pequena suave">
+                Desde las 00:00 los cobros salen con justificante. Los tickets se harán en cuanto
+                elijas.
+              </span>
+              <span class="boton principal ancho">Poner el certificado nuevo</span>
+              <span class="boton ancho">Pasar a VERI*FACTU</span>
+              <span class="diminuta suave"
+                >Con VERI*FACTU te quedas hasta el 31/12/2028. Con tu PIN, Ane.</span
+              >
+            </div>
+          </div>
+        </div>
+        <p class="pie">
+          El día que caduca, solo a quien lleva la facturación <span class="sello">Nuevo</span>
+        </p>
+      </div>
+    </div>
+    <details class="porque">
+      <summary>¿Por qué así?</summary>
+      <div>
+        <p>
+          <b>Por qué no pasa sola a VERI*FACTU:</b> la forma de facturar la decide quien factura, y
+          la AEAT pide que el programa no la cambie por su cuenta (aclaraciones, punto 3). Tu
+          investigación lo decía bien.
+        </p>
+        <p>
+          <b>Por qué justificante y no parar:</b> con el certificado caducado no se puede firmar, y
+          sin firma no hay ticket. El justificante es lo mismo que sin internet con VERI*FACTU: el
+          servicio sigue, y los tickets salen con la fecha de la venta en cuanto se elige.
+        </p>
+        <p>
+          <b>Los camareros</b> solo ven la franja. La decisión la ve quien lleva la facturación, con
+          su PIN, porque es una decisión fiscal.
+        </p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ── 6 · La cadena y los eventos ── -->
+  <section class="seccion" id="cadena" aria-labelledby="t-cadena">
+    <div class="cabecera">
+      <p class="rotulo">6 · En Estook · Ajustes › Facturación › Sin envío</p>
+      <h2 id="t-cadena">La cadena y lo que pasa en la caja</h2>
+      <p class="lead">
+        De un vistazo: <b>cuántos registros hay, si están todos encadenados y firmados</b>, y el
+        registro de eventos que pide la ley. Las firmas se comprueban con un botón cuando quieras.
+      </p>
+    </div>
+    <div class="lado-a-lado">
+      <div class="ventana">
+        <div class="ventana-barra">
+          <span class="logo-mini">E</span> Taberna Lur
+          <span class="ruta">· Sin envío · 14/01/2027 22:00</span>
+        </div>
+        <div class="cuerpo">
+          <div class="mosaico">
+            <div class="losa verde">
+              <span class="diminuta suave">Registros desde el 1 de enero</span>
+              <span class="grande cifras">443</span>
+              <span class="diminuta suave cifras">431 tickets · 9 facturas · 3 correcciones</span>
+            </div>
+            <div class="losa verde">
+              <span class="diminuta suave">Encadenados y firmados</span>
+              <span class="grande">Todos</span>
+              <span class="diminuta suave cifras">Comprobado a las 09:58, al arrancar</span>
+            </div>
+            <div class="losa azul">
+              <span class="diminuta suave">Copia en Estook</span>
+              <span class="grande">Al día</span>
+              <span class="diminuta suave cifras">Última, a las 21:58</span>
+            </div>
+          </div>
+          <div class="botones">
+            <span class="boton">Comprobar las firmas</span>
+            <span class="mas" aria-label="Más">⋯</span>
+          </div>
+          <p class="diminuta suave cifras">Caja de barra · instalación del 30/11/2026 18:05</p>
+        </div>
+      </div>
+
+      <div class="ventana">
+        <div class="ventana-barra">
+          <span class="logo-mini">E</span> Taberna Lur
+          <span class="ruta">· Registro de eventos</span>
+        </div>
+        <div class="cuerpo">
+          <div class="tarjeta">
+            <div class="eventos">
+              <div class="evento">
+                <span class="baldosa b-azul"
+                  ><svg class="icono"><use href="#i-resumen" /></svg
+                ></span>
+                <div class="texto">
+                  <b>Resumen de 6 horas</b
+                  ><span class="pequena suave">38 tickets · sin nada raro</span>
+                </div>
+                <span class="hora">14/01 21:58</span>
+              </div>
+              <div class="evento">
+                <span class="baldosa b-ambar"
+                  ><svg class="icono"><use href="#i-reloj" /></svg
+                ></span>
+                <div class="texto">
+                  <b>La hora del ordenador iba 2 minutos adelantada</b
+                  ><span class="pequena suave">Se usa la de Estook</span>
+                </div>
+                <span class="hora">14/01 18:02</span>
+              </div>
+              <div class="evento">
+                <span class="baldosa b-azul"
+                  ><svg class="icono"><use href="#i-resumen" /></svg
+                ></span>
+                <div class="texto">
+                  <b>Resumen de 6 horas</b
+                  ><span class="pequena suave">21 tickets · sin nada raro</span>
+                </div>
+                <span class="hora">14/01 15:58</span>
+              </div>
+              <div class="evento">
+                <span class="baldosa b-verde"
+                  ><svg class="icono"><use href="#i-encender" /></svg
+                ></span>
+                <div class="texto">
+                  <b>Arranque de la caja</b
+                  ><span class="pequena suave">Cadena comprobada: bien</span>
+                </div>
+                <span class="hora">14/01 09:58</span>
+              </div>
+              <div class="evento">
+                <span class="baldosa b-gris"
+                  ><svg class="icono"><use href="#i-encender" /></svg
+                ></span>
+                <div class="texto">
+                  <b>Apagado, con su resumen</b
+                  ><span class="pequena suave">Antes de cerrar la caja</span>
+                </div>
+                <span class="hora">14/01 02:14</span>
+              </div>
+              <div class="evento">
+                <span class="baldosa b-naranja"
+                  ><svg class="icono"><use href="#i-bandera" /></svg
+                ></span>
+                <div class="texto">
+                  <b>Empieza «Sin envío»</b><span class="pequena suave">Elegido por Ane</span>
+                </div>
+                <span class="hora">01/01 00:00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <details class="porque">
+      <summary>¿Por qué así?</summary>
+      <div>
+        <p>
+          <b>El registro de eventos</b> lo pide el RD 1007/2023 (art. 8.3) y lo detalla la Orden
+          (art. 9): empezar y acabar «sin envío», anomalías, copias, exportaciones y un resumen cada
+          6 horas de funcionamiento y al apagar. Cada evento va encadenado y firmado como los
+          tickets.
+        </p>
+        <p>
+          <b>«Comprobar las firmas»</b>: la AEAT pide que se puedan comprobar a petición del usuario
+          (preguntas frecuentes, «Firma»). En «⋯» van «Descargar todo» y los eventos completos.
+        </p>
+        <p>
+          <b>La instalación:</b> cada caja que firma tiene su número, que nunca se repite. Si el
+          ordenador se rompe, el nuevo empieza otra cadena con otro número (aclaraciones, punto 4).
+          Lo firmado no se pierde: ya estaba copiado en Estook.
+        </p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ── 7 · Hacienda ── -->
+  <section class="seccion" id="hacienda" aria-labelledby="t-hacienda">
+    <div class="cabecera">
+      <p class="rotulo">7 · En Estook · Sin envío › ⋯</p>
+      <h2 id="t-hacienda">Si Hacienda pide los registros</h2>
+      <p class="lead">
+        Se escribe la referencia de la carta de Hacienda y el periodo.
+        <b>La caja los manda tal cual se hicieron</b>, con el certificado, y la respuesta de
+        Hacienda queda guardada.
+      </p>
+    </div>
+    <div class="lado-a-lado">
+      <div class="ventana">
+        <div class="ventana-barra">
+          <span class="logo-mini">E</span> Taberna Lur
+          <span class="ruta">· Hacienda me pide los registros</span>
+        </div>
+        <div class="cuerpo">
+          <div class="tarjeta">
+            <div class="fila">
+              <span class="baldosa b-violeta"
+                ><svg class="icono"><use href="#i-hacienda" /></svg
+              ></span>
+              <div class="texto">
+                <b>Contestar a Hacienda</b>
+                <span class="pequena suave">Con la referencia que viene en su carta</span>
+              </div>
+            </div>
+            <div class="campo">
+              <span class="nombre">Referencia del requerimiento</span>
+              <span class="caja-texto cifras">La de la carta de Hacienda</span>
+            </div>
+            <div class="dos-campos">
+              <div class="campo">
+                <span class="nombre">Desde</span>
+                <span class="caja-texto cifras">01/01/2027</span>
+              </div>
+              <div class="campo">
+                <span class="nombre">Hasta</span>
+                <span class="caja-texto cifras">31/03/2027</span>
+              </div>
+            </div>
+            <p class="pequena suave cifras">
+              2.947 registros · los manda la caja de barra (en línea)
+            </p>
+            <span class="boton principal ancho">
+              <svg class="icono"><use href="#i-enviar" /></svg> Mandar a Hacienda
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="figura">
+        <div class="ventana">
+          <div class="ventana-barra">
+            <span class="logo-mini">E</span> Taberna Lur
+            <span class="ruta">· 14/04/2027 10:21</span>
+          </div>
+          <div class="cuerpo">
+            <div class="tarjeta">
+              <div class="fila">
+                <span class="baldosa b-verde"
+                  ><svg class="icono"><use href="#i-bien" /></svg
+                ></span>
+                <div class="texto">
+                  <b>Hacienda los ha recibido</b>
+                  <span class="pequena suave cifras"
+                    >2.947 registros, del 01/01 al 31/03/2027, tal cual se hicieron</span
+                  >
+                </div>
+              </div>
+              <div class="botones">
+                <span class="boton">Ver la respuesta de Hacienda</span>
+              </div>
+            </div>
+            <div class="tarjeta">
+              <div class="fila">
+                <span class="baldosa b-azul"
+                  ><svg class="icono"><use href="#i-bajar" /></svg
+                ></span>
+                <div class="texto">
+                  <b>Descargar todo</b>
+                  <span class="pequena suave"
+                    >Todos los registros y eventos de un periodo, para tu asesor o una
+                    inspección</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <details class="porque">
+      <summary>¿Por qué así?</summary>
+      <div>
+        <p>
+          <b>Tal cual:</b> la AEAT pide mandar los registros exactamente como se generaron, sin
+          tocarlos, aunque alguno salga rechazado (aclaraciones, punto 18). Va por su servicio web
+          de remisión bajo requerimiento (documento de la AEAT v1.0.3), que es el mismo para todos
+          con otra dirección.
+        </p>
+        <p>
+          <b>Lo manda la caja</b> porque hace falta el certificado. Si la caja está apagada, el
+          botón dice «Enciende la caja de barra».
+        </p>
+        <p>
+          <b>Descargar todo:</b> la Orden pide poder exportar todos los registros de un periodo
+          (art. 8.2). Y si un inspector va al local, los ve en la caja (RD 1007/2023, art. 14.1).
+        </p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ── 8 · Android ── -->
+  <section class="seccion" id="android" aria-labelledby="t-android">
+    <div class="cabecera">
+      <p class="rotulo">8 · Windows y Android</p>
+      <h2 id="t-android">El mismo motor en las dos cajas</h2>
+      <p class="lead">
+        La firma, la cadena y los eventos se escriben <b>una sola vez</b> y valen para las dos. Lo
+        único distinto es dónde se guarda el certificado.
+      </p>
+    </div>
+    <div class="tres">
+      <div class="tarjeta">
+        <div class="fila">
+          <span class="baldosa b-azul"
+            ><svg class="icono"><use href="#i-caja" /></svg
+          ></span>
+          <div class="texto">
+            <b>Caja para Windows</b><span class="chapa verde">Con T6 · 3</span>
+          </div>
+        </div>
+        <p class="pequena suave">
+          El certificado, cifrado con la llave del propio Windows. Solo lo abre Estook TPV en ese
+          ordenador.
+        </p>
+      </div>
+      <div class="tarjeta">
+        <div class="fila">
+          <span class="baldosa b-verde"
+            ><svg class="icono"><use href="#i-android" /></svg
+          ></span>
+          <div class="texto">
+            <b>Caja Android</b><span class="chapa azul">Con la app de Android (T8)</span>
+          </div>
+        </div>
+        <p class="pequena suave">
+          El certificado, en la caja fuerte del propio Android. Un TPV Android de centro firmará
+          igual en cuanto exista la app.
+        </p>
+      </div>
+      <div class="tarjeta">
+        <div class="fila">
+          <span class="baldosa b-gris"
+            ><svg class="icono"><use href="#i-movil" /></svg
+          ></span>
+          <div class="texto">
+            <b>Comanderos y navegador</b><span class="chapa naranja">No firman</span>
+          </div>
+        </div>
+        <p class="pequena suave">
+          Mandan el cobro a la caja de su local, que firma. Así hay una sola cadena por local.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 9 · Probarlo ── -->
+  <section class="seccion" id="probar" aria-labelledby="t-probar">
+    <div class="cabecera">
+      <p class="rotulo">9 · Probarlo</p>
+      <h2 id="t-probar">Cómo se prueba sin tu certificado</h2>
+      <p class="lead">
+        <b>Casi todo se prueba ya, sin certificado de nadie.</b> Para lo único que hace falta uno de
+        verdad (que Hacienda lo reconozca), te vale el tuyo de persona física, que es gratis.
+      </p>
+    </div>
+    <div class="tres">
+      <div class="tarjeta">
+        <div class="fila">
+          <span class="baldosa b-violeta"
+            ><svg class="icono"><use href="#i-matraz" /></svg
+          ></span>
+          <div class="texto">
+            <b>Ya, sin ningún certificado</b><span class="chapa verde">Lo hago yo</span>
+          </div>
+        </div>
+        <p class="pequena suave">
+          Certificados de prueba hechos por Estook: uno bueno, uno caducado, uno de otro NIF y uno
+          autofirmado. La huella se prueba con los ejemplos oficiales de la AEAT. Prueba todo menos
+          que Hacienda reconozca el certificado.
+        </p>
+      </div>
+      <div class="tarjeta">
+        <div class="fila">
+          <span class="baldosa b-naranja"
+            ><svg class="icono"><use href="#i-persona" /></svg
+          ></span>
+          <div class="texto">
+            <b>Con el tuyo, gratis</b><span class="chapa azul">Cuando quieras</span>
+          </div>
+        </div>
+        <p class="pequena suave">
+          Tu certificado de persona física de la FNMT es gratis (en una oficina o con el DNI
+          electrónico; por videollamada, 2,99 € + IVA). Con una empresa de pruebas con tu NIF, se
+          prueba contra el entorno de pruebas de Hacienda, requerimiento incluido.
+        </p>
+      </div>
+      <div class="tarjeta">
+        <div class="fila">
+          <span class="baldosa b-verde"
+            ><svg class="icono"><use href="#i-tienda" /></svg
+          ></span>
+          <div class="texto">
+            <b>En el local de tu amigo</b><span class="chapa ambar">Al final</span>
+          </div>
+        </div>
+        <p class="pequena suave">
+          Con su certificado, primero en pruebas y luego de verdad, como hicimos con VERI*FACTU.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 10 · La ley ── -->
+  <section class="seccion" id="ley" aria-labelledby="t-ley">
+    <div class="cabecera">
+      <p class="rotulo">10 · La ley, punto por punto</p>
+      <h2 id="t-ley">Nada se da por cumplido sin su norma y su prueba</h2>
+      <p class="lead">
+        Lo que pide la ley, dónde lo dice y cómo se comprobará. Esta lista irá a la decisión y cada
+        fila tendrá su prueba automática.
+      </p>
+    </div>
+    <div class="tabla-envoltura">
+      <table>
+        <thead>
+          <tr>
+            <th>Qué pide</th>
+            <th>Dónde lo dice</th>
+            <th>Cómo lo hace Estook</th>
+            <th>Cómo se comprueba</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Un registro por ticket, a la vez que el ticket</td>
+            <td class="norma">RD 1007/2023, art. 9</td>
+            <td>La caja lo crea y lo firma antes de imprimir</td>
+            <td>Sin registro firmado no se imprime ningún ticket</td>
+          </tr>
+          <tr>
+            <td>Huella SHA-256 encadenada</td>
+            <td class="norma">Orden, arts. 7 y 13</td>
+            <td>Calculada en la caja, con los campos de la Orden</td>
+            <td>Los ejemplos oficiales de la AEAT dan la misma huella</td>
+          </tr>
+          <tr>
+            <td>Firma XAdES EPES con certificado cualificado del titular</td>
+            <td class="norma">Orden, art. 14 · firma v0.1.5</td>
+            <td>Con el certificado de la caja, RSA-SHA256</td>
+            <td>Firmar, verificar y validar contra el esquema de la AEAT</td>
+          </tr>
+          <tr>
+            <td>Mirar la cadena antes de cada registro</td>
+            <td class="norma">Orden, art. 7.i</td>
+            <td>Antes de cada ticket</td>
+            <td>Una cadena rota a propósito: evento y aviso, sin parar</td>
+          </tr>
+          <tr>
+            <td>La hora, a un minuto de la oficial</td>
+            <td class="norma">Orden, art. 7.f</td>
+            <td>Comparada con la de Estook</td>
+            <td>Un reloj adelantado deja su evento</td>
+          </tr>
+          <tr>
+            <td>Registro de eventos encadenado y firmado</td>
+            <td class="norma">RD, art. 8.3 · Orden, art. 9</td>
+            <td>En la caja, con el esquema EventosSIF</td>
+            <td>Una prueba por cada tipo de evento</td>
+          </tr>
+          <tr>
+            <td>Resumen cada 6 horas y al apagar</td>
+            <td class="norma">Orden, art. 9.2</td>
+            <td>Lo hace la caja sola</td>
+            <td>Con un reloj simulado de 6 horas</td>
+          </tr>
+          <tr>
+            <td>Guardarlo sin poder cambiarlo</td>
+            <td class="norma">RD, art. 8.2 · Orden, art. 8</td>
+            <td>En el disco de la caja y en Estook, solo añadiendo</td>
+            <td>Cambiar o borrar un registro se detecta</td>
+          </tr>
+          <tr>
+            <td>Exportar un periodo entero</td>
+            <td class="norma">Orden, art. 8.2</td>
+            <td>«Descargar todo»</td>
+            <td>Lo exportado coincide byte a byte con lo firmado</td>
+          </tr>
+          <tr>
+            <td>Mandarlos si Hacienda los pide</td>
+            <td class="norma">Orden, art. 18 · AEAT v1.0.3</td>
+            <td>Desde la caja, por el servicio web</td>
+            <td>En el entorno de pruebas de Hacienda, con certificado real</td>
+          </tr>
+          <tr>
+            <td>QR sin la palabra «VERI*FACTU»</td>
+            <td class="norma">Orden, arts. 20 y 21 · QR v0.5.0</td>
+            <td>Cotejo de facturas no verificables</td>
+            <td>El papel y la dirección del QR, comparados</td>
+          </tr>
+          <tr>
+            <td>Un número de instalación que nunca se repite</td>
+            <td class="norma">Aclaraciones AEAT, punto 4</td>
+            <td>Cada caja que firma, el suyo</td>
+            <td>Reinstalar da otro número y otra cadena</td>
+          </tr>
+          <tr>
+            <td>Sin cambios «dinámicos» de modalidad</td>
+            <td class="norma">Aclaraciones, punto 3 · RD, art. 16.5</td>
+            <td>Solo quien lleva la facturación, con el año natural</td>
+            <td>El programa no cambia nunca solo</td>
+          </tr>
+          <tr>
+            <td>Comprobar las firmas cuando se pida</td>
+            <td class="norma">AEAT, preguntas de «Firma»</td>
+            <td>«Comprobar las firmas»</td>
+            <td>Una firma tocada sale mal</td>
+          </tr>
+          <tr>
+            <td>Declaración responsable nueva</td>
+            <td class="norma">RD, art. 13 · Orden, art. 15</td>
+            <td>Estook pasa a ser «no solo VERI*FACTU»</td>
+            <td>La versión que se enseña es la que se ejecuta</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+  // QR de mentira, siempre el mismo para cada semilla: solo para que el papel se parezca al de
+  // verdad. Tres cuadros de las esquinas y puntos repartidos.
+  (function () {
+    function dibujar(lienzo) {
+      var ctx = lienzo.getContext('2d');
+      if (!ctx) return;
+      var n = 25;
+      var lado = lienzo.width;
+      var m = lado / n;
+      var semilla = Number(lienzo.getAttribute('data-semilla')) || 1;
+      function azar() {
+        semilla = (semilla * 9301 + 49297) % 233280;
+        return semilla / 233280;
+      }
+      ctx.fillStyle = '#fbfaf6';
+      ctx.fillRect(0, 0, lado, lado);
+      ctx.fillStyle = '#141414';
+      function esquina(x, y) {
+        ctx.fillRect(x * m, y * m, 7 * m, 7 * m);
+        ctx.fillStyle = '#fbfaf6';
+        ctx.fillRect((x + 1) * m, (y + 1) * m, 5 * m, 5 * m);
+        ctx.fillStyle = '#141414';
+        ctx.fillRect((x + 2) * m, (y + 2) * m, 3 * m, 3 * m);
+      }
+      for (var y = 0; y < n; y++) {
+        for (var x = 0; x < n; x++) {
+          var enEsquina = (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
+          if (!enEsquina && azar() > 0.52) ctx.fillRect(x * m, y * m, m, m);
+        }
+      }
+      esquina(0, 0);
+      esquina(n - 7, 0);
+      esquina(0, n - 7);
+    }
+    document.querySelectorAll('canvas.qr').forEach(dibujar);
+  })();
+</script>

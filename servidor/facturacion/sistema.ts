@@ -12,7 +12,8 @@ export const EL_SISTEMA = {
   nombre: 'Estook',
   /** Lo elige el productor: dos caracteres. Lo confirma el asesor al redactar la declaración. */
   id: 'ES',
-  version: '1.0',
+  // 1.1 (T6 · 3, 0158): también «sin envío», firmando en la caja del local. Se vuelve a firmar.
+  version: '1.1',
 } as const;
 
 export const LOS_COMPONENTES: readonly { readonly nombre: string; readonly queHace: string }[] = [
@@ -26,6 +27,11 @@ export const LOS_COMPONENTES: readonly { readonly nombre: string; readonly queHa
     queHace: 'Cobran en el local e imprimen el ticket con su QR tributario.',
   },
   {
+    nombre: 'La caja para Windows que firma (sin envío)',
+    queHace:
+      'En la modalidad «sin envío» (NO VERI*FACTU), genera cada registro de facturación y de evento, su huella y su encadenamiento, lo firma con el certificado cualificado del obligado tributario, que guarda cifrado y no sale de ella, lo conserva y lo remite a la AEAT si lo requiere. Lleva el registro de eventos.',
+  },
+  {
     nombre: 'La API de Estook (Supabase, en la Unión Europea)',
     queHace:
       'Numera cada documento en su serie, lo guarda sin poder cambiarlo y lo manda al componente externo.',
@@ -33,12 +39,15 @@ export const LOS_COMPONENTES: readonly { readonly nombre: string; readonly queHa
   {
     nombre: 'Verifacti, componente externo',
     queHace:
-      'Genera el registro de facturación, su huella y su encadenamiento, y lo remite a la AEAT.',
+      'En la modalidad VERI*FACTU, genera el registro de facturación, su huella y su encadenamiento, y lo remite a la AEAT.',
   },
 ];
 
 export const LA_FIRMA =
-  'En VERI*FACTU los registros no se firman electrónicamente: los remite a la AEAT el componente externo, con su certificado de colaborador social (convenio 017 con la AEAT).';
+  'En VERI*FACTU los registros no se firman electrónicamente: los remite a la AEAT el componente externo, con su certificado de colaborador social (convenio 017 con la AEAT). Sin envío (NO VERI*FACTU), cada registro de facturación y de evento se firma en la caja con XAdES Enveloped, clase EPES (política de firma de la AGE), RSA con SHA-256, con el certificado cualificado del obligado tributario o de su representante.';
+
+/** Si Estook funciona solo como VERI*FACTU (Orden HAC/1177/2024, art. 15): desde la 1.1, no. */
+export const SOLO_VERIFACTU = false;
 
 /** Lo que dice mientras el asesor no escriba la suya. Es un borrador y lo dice. */
 export const EL_CUMPLIMIENTO_EN_BORRADOR =

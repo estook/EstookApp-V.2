@@ -470,6 +470,15 @@ describe('las puertas se cierran solas', () => {
         // solo la de una caja. Lee lo suyo con la dirección de sus impresoras y dice cómo salió.
         'la_cola_de_la_caja',
         'apuntar_lo_impreso',
+        // T6 · 3 (0158) · la caja que firma, sin nadie dentro y solo con la llave de una caja: lo que
+        // espera su firma, la copia de lo firmado y de sus eventos (Estook comprueba cada firma), lo
+        // que dijo el emisor del certificado y contestar a Hacienda. Nunca la clave.
+        'lo_que_tiene_que_hacer_la_caja',
+        'guardar_lo_firmado',
+        'guardar_los_eventos',
+        'apuntar_la_revocacion',
+        'las_firmas_del_periodo',
+        'contestar_a_la_peticion',
         // 0124 · la caja de centro recoge con su llave, y solo si ya hace de centro, las huellas
         // de los PIN de su local, para comprobarlos sin internet. Nunca un PIN.
         'los_pin_del_centro',
@@ -868,9 +877,11 @@ describe('los secretos no se guardan para repetirlos', () => {
       'fichar_en_la_caja',
       'la_cola_de_la_caja',
       'la_pantalla_de_cocina',
+      'las_firmas_del_periodo',
       'latir_el_aparato',
       'leer_el_canal',
       'llamar_al_camarero',
+      'lo_que_tiene_que_hacer_la_caja',
       'mandar_otra_vez_mi_factura',
       'mi_reserva_en_la_web',
       'mis_reservas_en_la_web',
@@ -1052,6 +1063,8 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         // Cómo factura el local (0127): también en los Ajustes del TPV, con el permiso del alta.
         'mi_facturacion',
         'elegir_la_modalidad',
+        // Sin envío (0158): cómo va la caja que firma, también en los Ajustes del TPV.
+        'como_va_sin_envio',
         // La Ampliación 5 · 2 (0153): las reservas del día y sus ajustes, también en Estook, en
         // Servicio › Reservas (el gerente las vigila y saca el código de su web).
         'las_reservas',
@@ -1175,6 +1188,8 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'elegir_donde_imprime',
         // R3 · 2 · 1 (0152): entregar la caja, en la caja.
         'entregar_la_caja',
+        // Sin envío (0158): el certificado se pone en la propia caja que firma.
+        'poner_el_certificado_de_la_caja',
         // La Ampliación 5 · 1 (0153): las reservas, sobre el mismo plano que cobra.
         'horas_para_reservar',
         'poner_reserva',

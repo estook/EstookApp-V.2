@@ -235,13 +235,10 @@ describe('cómo factura (0127)', () => {
     });
   });
 
-  it('sin envío espera a que exista, y lo dice', () => {
-    const sin = { ...empresa, modalidad: 'sin_envio' } as const;
-    expect(comoVaLaFacturacion({ ...lista, empresa: sin })).toMatchObject({
-      estado: 'en_marcha',
-      paso: 4,
-    });
-    expect(LAS_MODALIDADES.sin_envio.todaviaNo).not.toBeNull();
+  it('sin envío ya se elige (T6 · 3, 0158) y no pasa por Verifacti', () => {
+    const sin = { ...empresa, modalidad: 'sin_envio', enVerifacti: false } as const;
+    expect(comoVaLaFacturacion({ ...lista, empresa: sin })).toEqual({ estado: 'lista' });
+    expect(LAS_MODALIDADES.sin_envio.todaviaNo).toBeNull();
     expect(LAS_MODALIDADES.verifactu.todaviaNo).toBeNull();
   });
 

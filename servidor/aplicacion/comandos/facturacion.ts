@@ -19,6 +19,7 @@ import {
   EL_SISTEMA,
   LA_FIRMA,
   LOS_COMPONENTES,
+  SOLO_VERIFACTU,
 } from '../../facturacion/sistema.ts';
 import { apuntarUnFallo } from '../../infraestructura/fallos.ts';
 import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
@@ -893,7 +894,7 @@ export async function laDeclaracion(contexto: Contexto): Promise<DeclaracionResp
     sistema: { ...EL_SISTEMA },
     componentes: LOS_COMPONENTES,
     verifacti,
-    soloVerifactu: true,
+    soloVerifactu: SOLO_VERIFACTU,
     variosObligados: true,
     firma: LA_FIRMA,
     productor,

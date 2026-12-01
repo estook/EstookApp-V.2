@@ -27,7 +27,7 @@ export interface DeclaracionResponsable {
     readonly version: string;
     readonly url: string;
   } | null;
-  readonly soloVerifactu: true;
+  readonly soloVerifactu: boolean;
   readonly variosObligados: true;
   readonly firma: string;
   readonly productor: {
@@ -66,7 +66,10 @@ export function documentoDeLaDeclaracion(datos: DeclaracionResponsable, hechoEl:
       fila('Nombre', datos.sistema.nombre),
       fila('Código identificador', datos.sistema.id),
       fila('Versión', datos.sistema.version),
-      fila('Funciona solo como VERI*FACTU', 'Sí'),
+      fila(
+        'Funciona solo como VERI*FACTU',
+        datos.soloVerifactu ? 'Sí' : 'No: también sin envío (NO VERI*FACTU)',
+      ),
       fila('Sirve a varios obligados tributarios', 'Sí'),
       fila('Firma', datos.firma),
     ].join('')}</dl>`,

@@ -94,6 +94,20 @@ const LO_QUE_SE_EXPLICA: Readonly<Record<string, string>> = {
   senal_de_otro_cliente: 'Esa señal es de otro cliente.',
   senal_sin_nada: 'A esa señal no le queda nada que descontar.',
   no_esta_rechazado: 'Este documento no está rechazado: no hay que volver a hacerlo.',
+  // Sin envío (0158).
+  sin_envio_sin_caja:
+    'Para facturar sin envío, el local necesita su caja para Windows con el certificado puesto y en vigor.',
+  certificado_de_otro:
+    'Ese certificado es de otra persona o empresa: tiene que ser el de la empresa que factura.',
+  certificado_fuera_de_plazo: 'Ese certificado no está en vigor hoy.',
+  no_es_una_caja: 'El certificado se pone en la caja para Windows del local.',
+  instalacion_de_otra_caja: 'Esa instalación es de otra caja.',
+  no_encaja_en_la_cadena: 'Lo firmado no encaja en la cadena de esta caja.',
+  documento_de_otro: 'Ese documento no es de este local o no va sin envío.',
+  ya_firmado: 'Ese documento ya tiene otra firma.',
+  anulacion_no_pedida: 'Nadie ha pedido anular ese documento.',
+  peticion_de_otro: 'Esa petición es de otro local.',
+  sin_certificado: 'Esta caja todavía no tiene el certificado puesto.',
 };
 
 function esElNifRepetido(fallo: unknown): boolean {

@@ -399,6 +399,11 @@ export interface ElTicketQueSeImprime {
   readonly totalCentimos: number;
   /** Lo que lleva el QR tributario: la dirección de cotejo que devuelve Verifacti. */
   readonly qr: string | null;
+  /**
+   * **Sin envío** (T6 · 3, 0158): el QR va igual, pero **sin la frase «VERI*FACTU»**, que solo
+   * llevan los tickets que van a Hacienda (Orden HAC/1177/2024, art. 20.1.b).
+   */
+  readonly sinEnvio?: boolean | undefined;
   readonly pruebas: boolean;
   readonly copia: boolean;
   /** Si es una devolución (R5): qué ticket rectifica y por qué (maqueta de T6, 6). */
@@ -442,7 +447,7 @@ export function elTicketEnPapel(t: ElTicketQueSeImprime): PapelCompuesto {
   if (t.qr !== null) {
     piezas.push(texto('QR tributario:', { alinear: 'centro' }));
     piezas.push({ tipo: 'qr', contenido: t.qr, milimetros: MILIMETROS_DEL_QR });
-    piezas.push(texto('VERI*FACTU', { alinear: 'centro', negrita: true }));
+    if (t.sinEnvio !== true) piezas.push(texto('VERI*FACTU', { alinear: 'centro', negrita: true }));
     piezas.push(RAYA);
   }
   piezas.push(...empresaEnPapel(t.empresa));
@@ -535,6 +540,8 @@ export interface LaFacturaQueSeImprime {
   readonly impuestos: readonly ImpuestoDelTicket[];
   readonly totalCentimos: number;
   readonly qr: string | null;
+  /** Sin envío (0158): sin la frase «VERI*FACTU» debajo del QR. */
+  readonly sinEnvio?: boolean | undefined;
   readonly pruebas: boolean;
 }
 
@@ -549,7 +556,7 @@ export function laFacturaEnPapel(f: LaFacturaQueSeImprime): PapelCompuesto {
   if (f.qr !== null) {
     piezas.push(texto('QR tributario:', { alinear: 'centro' }));
     piezas.push({ tipo: 'qr', contenido: f.qr, milimetros: MILIMETROS_DEL_QR });
-    piezas.push(texto('VERI*FACTU', { alinear: 'centro', negrita: true }));
+    if (f.sinEnvio !== true) piezas.push(texto('VERI*FACTU', { alinear: 'centro', negrita: true }));
     piezas.push(RAYA);
   }
   piezas.push(...empresaEnPapel(f.empresa));

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
   FORMAS_DE_PAGO,
-  LA_CHAPA,
+  laChapaSegunComoFactura,
   LO_QUE_TARDA,
   NOMBRE_DEL_DOCUMENTO,
   POR_QUE_NO_SE_CANJEA,
@@ -74,9 +74,14 @@ const EXIGE = 'accion.alta_de_facturacion' as const;
 export type EstadoEnLaLista = EstadoDelDocumento | 'fuera_sii';
 export type TonoDeLaChapa = 'bien' | 'info' | 'mal' | 'atencion' | 'neutro';
 
-/** La chapa de cada estado, y la de lo que va por el SII (0127). */
-function laChapa(estado: EstadoEnLaLista): { texto: string; tono: TonoDeLaChapa } {
-  return estado === 'fuera_sii' ? { texto: 'Por el SII', tono: 'info' } : LA_CHAPA[estado];
+/** La chapa de cada estado, la de lo que va por el SII (0127) y la de sin envío (0158). */
+function laChapa(
+  estado: EstadoEnLaLista,
+  modalidad: 'verifactu' | 'fuera_sii' | 'sin_envio' = 'verifactu',
+): { texto: string; tono: TonoDeLaChapa } {
+  return estado === 'fuera_sii'
+    ? { texto: 'Por el SII', tono: 'info' }
+    : laChapaSegunComoFactura(estado, modalidad);
 }
 
 // ── Imprimir un ticket de prueba ──────────────────────────────────────────────────
@@ -330,7 +335,7 @@ function laChapaDelDocumento(
   if (h.justificante !== null && (estado === 'preparado' || estado === 'enviando')) {
     return { texto: 'Se emite al volver', tono: 'atencion' };
   }
-  return laChapa(estado);
+  return laChapa(estado, doc.modalidad);
 }
 
 function laLinea(

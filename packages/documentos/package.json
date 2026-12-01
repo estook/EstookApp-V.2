@@ -11,7 +11,8 @@
     "tipos": "tsc --noEmit"
   },
   "dependencies": {
-    "@estook/dominio": "workspace:*"
+    "@estook/dominio": "workspace:*",
+    "uqr": "0.1.3"
   },
   "devDependencies": {
     "typescript": "^5.7.2"

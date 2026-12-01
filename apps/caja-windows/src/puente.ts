@@ -35,6 +35,10 @@ const puente: PuenteDeLaCaja = {
     return typeof leido === 'string' ? leido : null;
   },
   guardarLoPorSubir: (texto) => ipcRenderer.sendSync('caja:guardar-por-subir', texto) === true,
+  // Desde la 1.5.0 (T6 · 3, 0158): el certificado de «sin envío», que se queda en la caja.
+  ponerElCertificado: (fichero, contrasena, nif, zona) =>
+    ipcRenderer.invoke('caja:poner-el-certificado', fichero, contrasena, nif, zona),
+  comoVaElFirmador: () => ipcRenderer.invoke('caja:como-va-el-firmador'),
 };
 
 contextBridge.exposeInMainWorld('estookCaja', puente);

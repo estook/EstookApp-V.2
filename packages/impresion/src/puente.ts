@@ -77,6 +77,62 @@ export interface PuenteDeLaCaja {
   readonly leerLoPorSubir?: () => string | null;
   /** Verdadero si quedó escrito. Con `null`, se borra. */
   readonly guardarLoPorSubir?: (texto: string | null) => boolean;
+  /**
+   * **El certificado de «sin envío»** (T6 · 3, 0158): se abre en la caja con su contraseña, que no
+   * se guarda, y su clave se queda cifrada en el disco de la caja. Devuelve lo que se ve de él para
+   * decírselo a Estook. Una caja de antes de la 1.5.0 no lo tiene.
+   */
+  readonly ponerElCertificado?: (
+    fichero: Uint8Array,
+    contrasena: string,
+    nifDeLaEmpresa: string,
+    zonaHoraria: string,
+  ) => Promise<ResultadoDePonerElCertificado>;
+  /** Cómo va el firmador: el certificado, hasta cuándo vale y lo que espera a subir. */
+  readonly comoVaElFirmador?: () => Promise<ComoVaElFirmadorDeLaCaja | null>;
+}
+
+/** Lo que no cuadra de un certificado, como lo dice `@estook/certificado`. */
+export type LoQueNoCuadraDelCertificado =
+  | { readonly que: 'otro_titular'; readonly nifDelCertificado: string | null }
+  | { readonly que: 'no_cualificado' }
+  | { readonly que: 'autofirmado' }
+  | { readonly que: 'caducado'; readonly hasta: Date }
+  | { readonly que: 'todavia_no'; readonly desde: Date }
+  | { readonly que: 'no_sirve_para_firmar' };
+
+export type ResultadoDePonerElCertificado =
+  | {
+      readonly ok: true;
+      readonly datos: {
+        readonly numeroInstalacion: string;
+        readonly nif: string;
+        readonly nombre: string;
+        readonly emisor: string;
+        readonly numeroDeSerie: string;
+        readonly desde: string;
+        readonly hasta: string;
+      };
+      readonly revocacion: 'bueno' | 'sin_preguntar';
+    }
+  | {
+      readonly ok: false;
+      readonly porque: 'contrasena' | 'no_se_lee' | 'no_vale' | 'revocado';
+      readonly problemas: readonly LoQueNoCuadraDelCertificado[];
+    };
+
+export interface ComoVaElFirmadorDeLaCaja {
+  readonly conCertificado: boolean;
+  readonly nombre: string | null;
+  readonly emisor: string | null;
+  readonly hasta: string | null;
+  readonly diasQueQuedan: number | null;
+  readonly caducado: boolean;
+  readonly revocacion: { readonly estado: string; readonly en: string } | null;
+  readonly instalacion: string | null;
+  readonly activa: boolean;
+  readonly porSubir: number;
+  readonly firmados: number;
 }
 
 /**

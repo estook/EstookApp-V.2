@@ -8,6 +8,7 @@ import {
   rmSync,
   writeSync,
 } from 'node:fs';
+import { request } from 'node:https';
 import { join } from 'node:path';
 import {
   BrowserWindow,
@@ -35,6 +36,7 @@ import {
 } from './buscar.ts';
 import { LaColaEnMarcha, type LaColaQueDaLaApi, type LoQueSeApunta } from './la-cola.ts';
 import { ElCentro, SOLO_POR_DENTRO } from './el-centro.ts';
+import { ElFirmador } from './el-firmador.ts';
 import { abrirEnWindows, mirarLoQueDiceWindows } from './windows.ts';
 import type { LosPinDelCentro } from '@estook/dominio';
 import type { LoQueDiceWindows } from '@estook/impresion';
@@ -73,6 +75,12 @@ let laHuella: string | null = null;
 let loDeWindows: { readonly dice: LoQueDiceWindows; readonly en: number } | null = null;
 let mirandoWindows: Promise<LoQueDiceWindows> | null = null;
 let relojDeLasPersonas: ReturnType<typeof setInterval> | null = null;
+/** El firmador de «sin envío» (T6 · 3, 0158) y con qué habla con Estook ahora. */
+let firmador: ElFirmador | null = null;
+let conEstook: ReturnType<typeof crearCliente> | null = null;
+let relojDelFirmador: ReturnType<typeof setInterval> | null = null;
+/** Cada cuánto mira la caja si hay algo que firmar, además de cuando Estook avisa al segundo. */
+const EL_FIRMADOR_CADA_MS = 20_000;
 
 /** Lo que dice Windows; si se miró hace poco, lo de entonces (tarda un par de segundos). */
 function loQueDiceWindows(hace = 20_000): Promise<LoQueDiceWindows> {
@@ -146,6 +154,87 @@ function leerDelDisco(fichero: string): string | null {
   return leido[0] === 'C'.charCodeAt(0) ? safeStorage.decryptString(datos) : datos.toString('utf8');
 }
 
+/** **Lo del firmador, en el disco** (0158): la clave del certificado, cifrada con la cuenta de Windows. */
+function elFicheroDelFirmador(): string {
+  return join(app.getPath('userData'), 'firmador.dat');
+}
+
+/** De DER a PEM, para el TLS con el certificado al hablar con Hacienda. */
+function aPem(der: Uint8Array, etiqueta: string): string {
+  const b64 = Buffer.from(der).toString('base64').replace(/.{64}/g, '$&\n');
+  return `-----BEGIN ${etiqueta}-----\n${b64}\n-----END ${etiqueta}-----\n`;
+}
+
+/**
+ * **A Hacienda, con el certificado** (requerimiento, art. 18): SOAP por HTTPS con TLS mutuo. La clave
+ * solo vive en memoria mientras dura la llamada.
+ */
+function aHacienda(
+  direccion: string,
+  soap: string,
+  clave: Uint8Array,
+  certificado: Uint8Array,
+): Promise<string> {
+  return new Promise((resolver, fallar) => {
+    const peticion = request(
+      direccion,
+      {
+        method: 'POST',
+        key: aPem(clave, 'PRIVATE KEY'),
+        cert: aPem(certificado, 'CERTIFICATE'),
+        headers: { 'content-type': 'text/xml; charset=utf-8', soapaction: '' },
+        timeout: 120_000,
+      },
+      (respuesta) => {
+        const trozos: Buffer[] = [];
+        respuesta.on('data', (t: Buffer) => trozos.push(t));
+        respuesta.on('end', () => {
+          resolver(Buffer.concat(trozos).toString('utf8'));
+        });
+      },
+    );
+    peticion.on('timeout', () => {
+      peticion.destroy(new Error('Hacienda no contesta.'));
+    });
+    peticion.on('error', fallar);
+    peticion.end(soap);
+  });
+}
+
+async function enBytes(respuesta: Response): Promise<Uint8Array> {
+  if (!respuesta.ok) throw new Error(`Contesta ${String(respuesta.status)}`);
+  return new Uint8Array(await respuesta.arrayBuffer());
+}
+
+function crearElFirmador(): ElFirmador {
+  return new ElFirmador({
+    ejecutar: async (nombre, entrada) => {
+      if (conEstook === null || conLaLlave === null) {
+        return { ok: false, error: { codigo: 'sin_red' } };
+      }
+      const r = await conEstook.ejecutar<never>(nombre, { llave: conLaLlave, ...entrada });
+      return r.ok ? { ok: true, datos: r.datos } : { ok: false, error: { codigo: r.error.codigo } };
+    },
+    ocsp: async (direccion, pregunta) =>
+      enBytes(
+        await fetch(direccion, {
+          method: 'POST',
+          headers: { 'content-type': 'application/ocsp-request' },
+          body: Buffer.from(pregunta),
+          signal: AbortSignal.timeout(15_000),
+        }),
+      ),
+    descargar: async (direccion) =>
+      enBytes(await fetch(direccion, { signal: AbortSignal.timeout(15_000) })),
+    aHacienda,
+    guardar: (texto) => {
+      escribirEnElDisco(elFicheroDelFirmador(), texto);
+    },
+    leer: () => leerDelDisco(elFicheroDelFirmador()),
+    ahora: () => Date.now(),
+  });
+}
+
 function guardarElCentro(texto: string): void {
   escribirEnElDisco(elFicheroDelCentro(), texto);
 }
@@ -175,6 +264,12 @@ function conectar(datos: LoQueNecesitaLaCaja): void {
   });
   void empezarElCentro();
   const cliente = crearCliente({ base: datos.api, token: () => null });
+  conEstook = cliente;
+  // **El firmador** (0158): con la llave, mira cada poco si hay algo que firmar.
+  void firmador?.trabajar().catch(() => undefined);
+  relojDelFirmador = setInterval(() => {
+    void firmador?.trabajar().catch(() => undefined);
+  }, EL_FIRMADOR_CADA_MS);
   // **Los PIN del local** (0124): con internet, cada poco, para comprobarlos cuando falte. La
   // API solo los da a una caja que ya dijo dónde escucha: hasta entonces contesta que no.
   const recogerLasPersonas = async () => {
@@ -226,7 +321,10 @@ function conectar(datos: LoQueNecesitaLaCaja): void {
           datos.supabase,
           vuelta.temaAlSegundo,
           (canal) => {
-            if (canal.startsWith('impresion:') || canal.startsWith('servicio:')) cola?.despertar();
+            if (canal.startsWith('impresion:') || canal.startsWith('servicio:')) {
+              cola?.despertar();
+              void firmador?.trabajar().catch(() => undefined);
+            }
           },
           () => undefined,
         );
@@ -239,6 +337,9 @@ function conectar(datos: LoQueNecesitaLaCaja): void {
 function desconectar(): void {
   if (relojDeLasPersonas !== null) clearInterval(relojDeLasPersonas);
   relojDeLasPersonas = null;
+  if (relojDelFirmador !== null) clearInterval(relojDelFirmador);
+  relojDelFirmador = null;
+  conEstook = null;
   cola?.parar();
   escucha?.parar();
   cola = null;
@@ -351,6 +452,26 @@ if (!app.requestSingleInstanceLock()) {
           evento.returnValue = false;
         }
       });
+      // **El certificado de «sin envío»** (0158): se abre aquí y su clave no sale de la caja.
+      ipcMain.handle(
+        'caja:poner-el-certificado',
+        async (evento, fichero: unknown, contrasena: unknown, nif: unknown, zona: unknown) => {
+          if (
+            !esDeEstook(evento) ||
+            firmador === null ||
+            !(fichero instanceof Uint8Array) ||
+            typeof contrasena !== 'string' ||
+            typeof nif !== 'string' ||
+            typeof zona !== 'string'
+          ) {
+            return { ok: false, porque: 'no_se_lee', problemas: [] };
+          }
+          return firmador.ponerElCertificado(fichero, contrasena, nif, zona);
+        },
+      );
+      ipcMain.handle('caja:como-va-el-firmador', (evento) =>
+        esDeEstook(evento) && firmador !== null ? firmador.comoVa() : null,
+      );
       ipcMain.handle('caja:el-centro', async (evento) =>
         esDeEstook(evento) && centro !== null
           ? { ...centro.comoEsta(), windows: await loQueDiceWindows() }
@@ -416,6 +537,8 @@ if (!app.requestSingleInstanceLock()) {
         ahora: () => Date.now(),
       });
       if (centro.loLlegado().length > 0 || leerElCentro() !== null) void empezarElCentro();
+      firmador = crearElFirmador();
+      void firmador.alArrancar().catch(() => undefined);
       // Lo que dice Windows cambia poco: se mira cada pocos minutos, sin parar nada.
       setInterval(() => {
         void loQueDiceWindows(0);
@@ -437,6 +560,19 @@ if (!app.requestSingleInstanceLock()) {
     .catch(() => {
       app.quit();
     });
+
+  // **Antes de apagarse, el resumen de eventos** (Orden HAC/1177/2024, art. 9.2): se espera un momento
+  // a que quede firmado y guardado en el disco; sube con la red cuando la haya.
+  let resumenHecho = false;
+  app.on('before-quit', (evento) => {
+    if (resumenHecho || firmador === null) return;
+    evento.preventDefault();
+    resumenHecho = true;
+    const espera = new Promise((resolver) => setTimeout(resolver, 5_000));
+    void Promise.race([firmador.alApagar().catch(() => undefined), espera]).finally(() => {
+      app.quit();
+    });
+  });
 
   app.on('window-all-closed', () => {
     desconectar();

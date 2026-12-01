@@ -7,6 +7,7 @@ import {
   type LineaVendida,
   type TipoDeDocumento,
 } from '@estook/dominio';
+import { renderSVG } from 'uqr';
 import { escapar, paginaDelDocumento, unaMarca, type MarcaDelDocumento } from './base.ts';
 
 /**
@@ -35,6 +36,11 @@ export interface LaFacturaEnA4 {
   readonly desglose: ElDesglose;
   /** La imagen que da Verifacti, sin tocar (Anexo 4.7). Nula por el SII. */
   readonly qrEnBase64: string | null;
+  /**
+   * **Sin envío** (T6 · 3, 0158): la dirección de cotejo de facturas no verificables. El QR se dibuja
+   * aquí (corrección M, como pide la Orden, art. 21.1) y va **sin la frase «VERI*FACTU»**.
+   */
+  readonly qrSinEnvio?: string | null | undefined;
   readonly pruebas: boolean;
 }
 
@@ -63,10 +69,13 @@ export function documentoDeLaFactura(
   marca: MarcaDelDocumento,
   hechoEl: string,
 ): string {
+  const sinEnvio = f.qrSinEnvio ?? null;
   const qr =
-    f.qrEnBase64 === null
-      ? ''
-      : `<div class="qr-tributario"><span>QR tributario:</span><img alt="QR tributario" src="data:image/png;base64,${escapar(f.qrEnBase64)}"/><b>VERI*FACTU</b></div>`;
+    sinEnvio !== null
+      ? `<div class="qr-tributario"><span>QR tributario:</span><img alt="QR tributario" src="data:image/svg+xml;base64,${btoa(renderSVG(sinEnvio, { ecc: 'M', border: 0 }))}"/></div>`
+      : f.qrEnBase64 === null
+        ? ''
+        : `<div class="qr-tributario"><span>QR tributario:</span><img alt="QR tributario" src="data:image/png;base64,${escapar(f.qrEnBase64)}"/><b>VERI*FACTU</b></div>`;
   const datos = [
     `Fecha: ${f.fecha}`,
     ...(f.fechaOperacion === null ? [] : [`Fecha de la operación: ${f.fechaOperacion}`]),

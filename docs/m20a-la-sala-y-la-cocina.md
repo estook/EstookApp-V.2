@@ -674,6 +674,9 @@ numerados igual en sus series, y nada va a Verifacti.
 
 ### T6 · 3 · Sin envío (NO VERI\*FACTU), terminado cuando
 
+**Hecha** ([0158](decisiones/0158-t6-3-sin-envio.md), migración 0147, caja 1.5.0), con lo que no está hecho en su
+sección 6: sin internet, todavía con justificante.
+
 Va después de T6 · 2, porque comparte su motor. Pedido por Richi el 4-nov
 ([0127](decisiones/0127-con-verifactu-sin-envio-o-fuera.md)). **Verifacti no la hace**: la construye
 Estook, y la revisa el asesor antes de poder elegirla.

@@ -20,6 +20,8 @@ export interface DatosDeLaDeclaracion {
     readonly version: string;
     readonly url: string;
   } | null;
+  /** Desde la 1.1 (0158), no: también sin envío. Sin decir, como antes: sí. */
+  readonly soloVerifactu?: boolean;
   readonly firma: string;
   readonly productor: {
     readonly nombre: string | null;
@@ -68,7 +70,9 @@ export function DeclaracionResponsable({
           <Fila que="Nombre">{datos.sistema.nombre}</Fila>
           <Fila que="Código identificador">{datos.sistema.id}</Fila>
           <Fila que="Versión">{datos.sistema.version}</Fila>
-          <Fila que="Funciona solo como VERI*FACTU">Sí</Fila>
+          <Fila que="Funciona solo como VERI*FACTU">
+            {datos.soloVerifactu === false ? 'No: también sin envío (NO VERI*FACTU)' : 'Sí'}
+          </Fila>
           <Fila que="Sirve a varios obligados">Sí</Fila>
           <Fila que="Firma">{datos.firma}</Fila>
         </dl>

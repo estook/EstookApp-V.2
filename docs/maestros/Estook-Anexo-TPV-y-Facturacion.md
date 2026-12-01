@@ -69,6 +69,13 @@ Las dos últimas las fijó el Real Decreto-ley 15/2025, que retrasó un año las
 
 **Anunciado, y todavía sin norma** (mirado el 17 de octubre de 2026): el 5 de octubre Hacienda publicó una [nota informativa](https://www.hacienda.gob.es/sgt/gabsehacienda/nota-informativa-verifactu.pdf) con la **previsión** de aplazar las obligaciones pendientes del RD 1007/2023 **hasta octubre de 2028**, para que coincidan con la factura electrónica obligatoria de quien factura menos de 8 millones al año. **No está en el BOE**, y la nota de la AEAT de arriba sigue diciendo 2027: **hasta que se publique, mandan las fechas de la tabla**. No cambia nada de lo que se construye (la nota dice que los requisitos técnicos se mantienen «en términos sustancialmente equivalentes») ni la primera fila, que ya está vencida. Si se publica, se revisa con Richi si el orden de la 0061 sigue teniendo sentido.
 
+**Y ya en norma** (mirado el 30 de noviembre de 2026): el **Real Decreto-ley 43/2026** (BOE del 25-nov,
+[disposición final primera](https://www.boe.es/buscar/doc.php?id=BOE-A-2026-24701)) cambia la disposición final
+cuarta del RD 1007/2023: los restaurantes tienen que tener su programa adaptado **cuando venza el plazo de la letra
+b) del apartado 1 de la disposición final cuarta del RD 238/2026** (la factura electrónica): 24 meses desde la
+orden ministerial que lo desarrolla. **La fecha exacta, sin confirmar en el BOE** (un despacho la pone en octubre de
+2028). Hasta confirmarla, las dos últimas filas de la tabla ya no valen como fecha; la primera, sí ([0158](../decisiones/0158-t6-3-sin-envio.md)).
+
 **La primera fila es la nuestra y ya está vencida:** solo se puede comercializar software de facturación conforme. Vender uno que no lo sea expone a la infracción del artículo 201 bis de la Ley General Tributaria.
 
 Y una que no se aplazó: **el software de doble uso** —el que permite borrar o alterar ventas— está prohibido desde la Ley Antifraude, con multas de hasta 50.000 € para quien lo use. Es la razón de fondo del principio 17 del Manifiesto.
@@ -80,12 +87,12 @@ _Cambiado el 4-nov-2026 a petición de Richi ([0127](../decisiones/0127-con-veri
 Cada empresa factura de una de tres formas, que elige en el alta y en Ajustes del TPV, cada una con su «i»:
 
 - **Con VERI\*FACTU, la recomendada y la de fábrica**: cada registro se envía a la AEAT al emitir, por Verifacti. No hay que conservar los registros, porque los tiene Hacienda. **Quien la elige se queda en ella al menos hasta el fin del año natural** (preguntas frecuentes de la AEAT).
-- **Sin envío, la modalidad «NO VERI\*FACTU»**: los registros se generan igual, encadenados, pero **firmados en el momento con un certificado electrónico cualificado**. Se comprueba la cadena antes de cada uno, se lleva **un registro de eventos** (que vigila también la hora del sistema) y todo se conserva sin poder cambiarlo. A la AEAT se le mandan **solo si los pide**, tal cual se hicieron, por su servicio web. **Verifacti no la hace**: la construye Estook en **T6 · 3**. Hasta entonces, se ve y no se elige. La AEAT ha dicho que revisará más a quien la use y que es temporal.
+- **Sin envío, la modalidad «NO VERI\*FACTU»** (T6 · 3, [0158](../decisiones/0158-t6-3-sin-envio.md)): los registros se generan igual, encadenados, pero **firmados en el momento con el certificado cualificado del restaurante** (o de quien lo representa), **en la caja para Windows del local**, que lo guarda cifrado y nunca lo sube. Se comprueba la cadena antes de cada uno, se lleva **un registro de eventos** (que vigila también la hora) y Estook guarda una copia sin poder cambiarla. A la AEAT se le mandan **solo si los pide**, tal cual se hicieron, por su servicio web. **Verifacti no la hace**: la hace Estook. La AEAT ha dicho que revisará más a quien la use.
 - **Fuera de VERI\*FACTU, por el SII**: quien lleva los libros por el SII queda fuera del reglamento (1.4). Estook emite tickets y facturas según el RD 1619/2012, sin QR tributario ni registros, y la empresa los informa por su SII. Sale sola al contestar el SII.
 
-**«Sin envío» va antes de vender** (Richi, 11-nov-2026; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.1): hay clientes que piden facturar sin VERI\*FACTU. **Siempre dentro de la ley**: el certificado que pida —Richi: «el gratuito»—, la cadena y el QR. Qué certificado cualificado vale para una sociedad y para un autónomo, y cuál es gratuito, **se comprueba en la fuente oficial al empezar T6 · 3 [VERIFICAR]**.
+**«Sin envío» va antes de vender** (Richi, 11-nov-2026; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.1): hay clientes que piden facturar sin VERI\*FACTU. **Siempre dentro de la ley**. El certificado, comprobado el 30-nov-2026 en la especificación de firma de la AEAT (v0.1.5, apartado 3): **cualificado, del obligado tributario o de su representante**. El de persona física de la FNMT es gratis; el de representante de una sociedad, 14 € + IVA y dos años.
 
-**Mientras «sin envío» no exista, Estook declara que funciona solo como VERI\*FACTU** (4.14). Cuando llegue será un programa «dual»: el registro de eventos tiene que estar en el código, y la declaración se cambia y se vuelve a firmar.
+**Desde la 1.1 del sistema fiscal, Estook declara que no funciona solo como VERI\*FACTU** (4.14): es un programa «dual», con el registro de eventos en el código, y la declaración se vuelve a firmar.
 
 ## 1.4 Quién queda fuera, y por qué
 
@@ -600,20 +607,20 @@ Una sección fija en **Ajustes › Facturación › Declaración responsable**, 
 
 **Qué lleva, comprobado el 20 de septiembre de 2026 en el [artículo 15 de la Orden HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138)** —capítulo IV, que tiene ese único artículo—:
 
-| Dato                                                           | De dónde sale en Estook                                                                |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Nombre del sistema informático                                 | Constante del código                                                                   |
-| **Código identificador único** del sistema                     | Constante del código                                                                   |
-| **Identificador completo de la versión**                       | La versión desplegada, **la misma que viaja en cada registro**                         |
-| Componentes de hardware y software, con sus funcionalidades    | Redactado, e incluye a **Verifacti como componente externo** (1.5)                     |
-| Si funciona **exclusivamente** como VERI\*FACTU                | **Sí** mientras «sin envío» no exista; con T6 · 3, **no**, y se declara de nuevo (1.3) |
-| Si permite **varios obligados tributarios**                    | **Sí**: un mismo despliegue sirve a muchos restaurantes                                |
-| Tipos de firma utilizados                                      | Los del proveedor, que es quien firma                                                  |
-| Nombre o razón social del productor                            | **Los datos del titular de Estook**                                                    |
-| NIF del productor                                              | Ídem                                                                                   |
-| Dirección postal completa de contacto                          | Ídem                                                                                   |
-| Declaración de cumplimiento de la normativa                    | La redacta el asesor                                                                   |
-| **Fecha y lugar** de suscripción, con día, mes y año completos | Se fija al firmarla                                                                    |
+| Dato                                                           | De dónde sale en Estook                                                       |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Nombre del sistema informático                                 | Constante del código                                                          |
+| **Código identificador único** del sistema                     | Constante del código                                                          |
+| **Identificador completo de la versión**                       | La versión desplegada, **la misma que viaja en cada registro**                |
+| Componentes de hardware y software, con sus funcionalidades    | Redactado, e incluye a **Verifacti como componente externo** (1.5)            |
+| Si funciona **exclusivamente** como VERI\*FACTU                | **No**, desde la 1.1 (T6 · 3, 0158): también sin envío, y se declara de nuevo |
+| Si permite **varios obligados tributarios**                    | **Sí**: un mismo despliegue sirve a muchos restaurantes                       |
+| Tipos de firma utilizados                                      | Con VERI\*FACTU, los del proveedor; sin envío, XAdES EPES en la caja (0158)   |
+| Nombre o razón social del productor                            | **Los datos del titular de Estook**                                           |
+| NIF del productor                                              | Ídem                                                                          |
+| Dirección postal completa de contacto                          | Ídem                                                                          |
+| Declaración de cumplimiento de la normativa                    | La redacta el asesor                                                          |
+| **Fecha y lugar** de suscripción, con día, mes y año completos | Se fija al firmarla                                                           |
 
 **Y tres reglas que van con esto:**
 

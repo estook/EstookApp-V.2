@@ -54,6 +54,8 @@ const SE_CIERRAN = [
   'el_modelo_para_firmar',
   'mandar_el_modelo_firmado',
   'elegir_la_modalidad',
+  // Sin envío (0158): poner el certificado en la caja es montar la facturación.
+  'poner_el_certificado_de_la_caja',
   'poner_pide_tu_factura',
   'dar_la_facturacion',
   'dar_un_permiso',
@@ -98,6 +100,11 @@ const SE_QUEDAN: Readonly<Record<string, string>> = {
   las_senales_del_cliente: 'ver las señales que cobró',
   lo_que_se_puede_facturar: 'ver qué tickets cobrados quedan por facturar',
   quitar_la_empresa: 'irse sin dejar la empresa a medias (0129)',
+  // Sin envío (0158): lo firmado es suyo, y lo que pide Hacienda se contesta siempre (arts. 8 y 18).
+  como_va_sin_envio: 'ver cómo va lo firmado en su caja',
+  las_firmas_para_comprobar: 'comprobar las firmas de lo ya emitido',
+  pedir_a_la_caja: 'contestar a Hacienda o descargar lo suyo (Orden HAC/1177/2024, arts. 8 y 18)',
+  la_respuesta_de_la_caja: 'lo que contestó Hacienda, o su descarga',
   // Lo que la ley pide sobre lo ya cobrado (RD 1619/2012; lo investigado, A5 y A19).
   comprobar_al_cliente: 'el NIF del cliente que pide su factura',
   hacer_factura_de_tickets: 'la factura completa de un ticket ya cobrado (F3, A19)',

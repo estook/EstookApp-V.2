@@ -277,10 +277,10 @@ describe('paso 2 · dónde tributa: el territorio no se pregunta, y lo foral par
     expect((await mia(rosa)).empresa?.modalidad).toBe('verifactu');
   });
 
-  it('sin envío todavía no se puede elegir, y lo dice; VERI*FACTU, sí', async () => {
+  it('sin envío no se elige sin la caja que firma (0158), y lo dice; VERI*FACTU, sí', async () => {
     expect(
       elFallo(await api.ejecutar(rosa, 'elegir_la_modalidad', { modalidad: 'sin_envio' })),
-    ).toBe('sin_envio_todavia_no');
+    ).toBe('faltan_datos');
     losDatos(await api.ejecutar(rosa, 'elegir_la_modalidad', { modalidad: 'verifactu' }));
     expect((await mia(rosa)).empresa?.modalidad).toBe('verifactu');
     // Y fuera sin el SII no se puede ni a mano en la base.

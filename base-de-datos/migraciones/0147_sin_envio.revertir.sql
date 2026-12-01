@@ -209,6 +209,7 @@ drop function facturacion.lo_que_hay_que_firmar(uuid, integer);
 drop function facturacion.apuntar_la_revocacion(uuid, text, text, timestamptz);
 drop function facturacion.poner_la_caja_que_firma(uuid, uuid, text, text, text, text, text, timestamptz, timestamptz, timestamptz);
 drop function facturacion.la_caja_de_la_terminal(uuid);
+drop function facturacion.hay_caja_que_firma(uuid);
 drop function facturacion.la_caja_que_firma_en(uuid, timestamptz);
 
 drop table facturacion.respuesta_de_la_caja;

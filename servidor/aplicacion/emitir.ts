@@ -116,7 +116,20 @@ export interface ElDocumento {
   readonly zonaHoraria: string;
   readonly destinatario: ElDestinatario | null;
   readonly vencimiento: FechaOperativa | null;
+  /**
+   * **Sin envío que va por Verifacti** (0158): se volvió a VERI*FACTU antes de que la caja lo
+   * firmara (el certificado caducó), así que lo manda Verifacti. Sin poner, no.
+   */
+  readonly porVerifacti?: boolean;
 }
+
+/** Si a un documento le toca Verifacti: los de VERI*FACTU y los sin envío que no firmó la caja. */
+export const vaPorVerifacti = (doc: ElDocumento): boolean =>
+  doc.modalidad === 'verifactu' || doc.porVerifacti === true;
+
+/** Si lo firma la caja: sin envío y sin haberse pasado a Verifacti (0158). */
+export const loFirmaLaCaja = (doc: ElDocumento): boolean =>
+  doc.modalidad === 'sin_envio' && doc.porVerifacti !== true;
 
 export interface UnEnvio {
   readonly en: string;
@@ -259,6 +272,7 @@ interface FilaDelDocumento {
   zona_horaria: string;
   destinatario: ElDestinatario | null;
   vencimiento: string | null;
+  por_verifacti: boolean;
 }
 
 function delaFila(f: FilaDelDocumento): ElDocumento {
@@ -282,6 +296,7 @@ function delaFila(f: FilaDelDocumento): ElDocumento {
     zonaHoraria: f.zona_horaria,
     destinatario: f.destinatario,
     vencimiento: f.vencimiento as FechaOperativa | null,
+    ...(f.por_verifacti ? { porVerifacti: true } : {}),
   };
 }
 
@@ -296,7 +311,14 @@ export async function losDocumentos(
            d.numero, to_char(d.fecha_operacion, 'YYYY-MM-DD') as fecha_operacion, d.descripcion,
            d.lineas, d.desglose, d.base, d.cuota, d.total, d.empresa_copia, d.donde, d.origen,
            d.preparado_en::text as preparado_en, l.zona_horaria, d.destinatario,
-           to_char(d.vencimiento, 'YYYY-MM-DD') as vencimiento
+           to_char(d.vencimiento, 'YYYY-MM-DD') as vencimiento,
+           -- Sin envío que ya no firma la caja (0158): fue a Verifacti, o la empresa volvió a
+           -- VERI*FACTU antes de que la caja lo firmara.
+           (d.modalidad = 'sin_envio'
+            and not exists (select 1 from facturacion.firma f where f.documento_id = d.id and f.clase = 'alta')
+            and (exists (select 1 from facturacion.envio v where v.documento_id = d.id)
+                 or coalesce((select e.modalidad from estook.empresa e where e.id = d.empresa_id), '') = 'verifactu')
+           ) as por_verifacti
       from facturacion.documento d
       join estook.local l on l.id = d.local_id
      where d.id = any (${ids as string[]}::uuid[])
@@ -839,8 +861,7 @@ export function comoEsta(doc: ElDocumento, h: LaHistoria): EstadoDelDocumento | 
  */
 export function laFechaDeExpedicion(doc: ElDocumento, h: LaHistoria): FechaOperativa {
   // Sin envío (0158), la del día en que lo firmó la caja: es la que lleva su registro.
-  const firmado =
-    doc.modalidad === 'sin_envio' ? h.registros.find((r) => r.url !== null) : undefined;
+  const firmado = loFirmaLaCaja(doc) ? h.registros.find((r) => r.url !== null) : undefined;
   return (
     h.envios.findLast((e) => e.resultado === 'aceptado')?.fechaExpedicion ??
     (firmado === undefined ? null : fechaEnElLocal(new Date(firmado.en), doc.zonaHoraria)) ??
@@ -897,6 +918,15 @@ export async function prepararUnDocumento(
   if (fila === undefined) throw new Error('El documento no se preparó.');
   dejarParaMandar(contexto.correlacionId, fila.id);
   return { id: fila.id, numero: elNumeroEntero(fila.serie, fila.numero) };
+}
+
+/** Si la caja que firma del local puede firmar ahora, con su certificado en vigor (0158). */
+async function laCajaPuedeFirmar(contexto: Contexto, localId: string): Promise<boolean> {
+  const [fila] = await contexto.sql<{ puede: boolean }[]>`
+    select facturacion.la_caja_que_firma_en(${localId}::uuid, ${contexto.ahora.toISOString()}::timestamptz)
+           is not null as puede
+  `;
+  return fila?.puede === true;
 }
 
 // ── Qué toca con cada uno ─────────────────────────────────────────────────────────
@@ -997,7 +1027,7 @@ export function elPlan(
   const estado = comoEsta(doc, h);
   if (estado === 'fuera_sii') return { que: 'nada' };
   // Sin envío (0158) no va a Verifacti: lo firma la caja del local, y sus anulaciones también.
-  if (doc.modalidad === 'sin_envio') return { que: 'nada' };
+  if (loFirmaLaCaja(doc)) return { que: 'nada' };
   const hace = (en: string) => ahora.getTime() - new Date(en).getTime();
   // Lo que se está anulando manda sobre lo demás: su alta ya terminó (0140).
   const anulando = laAnulacionEnCurso(h);
@@ -1376,11 +1406,14 @@ export async function mandarLosDocumentos(
           // El papel del ticket de prueba y el de un cobro (0144), la primera vez: con su QR si
           // Verifacti lo aceptó, y el justificante si no se llegó (4.11). Lo rechazado por los datos
           // no se imprime.
-          // Sin envío (0158), el papel sale cuando llega la firma de la caja (`guardarLoFirmado`).
+          // Sin envío (0158), el papel sale cuando llega la firma de la caja (`guardarLoFirmado`);
+          // si la caja no puede firmar (su certificado caducó), sale el justificante ya.
+          const esperaALaCaja =
+            loFirmaLaCaja(doc) && (await laCajaPuedeFirmar(contexto, doc.localId));
           if (
             como.imprimir &&
             primeraVez &&
-            doc.modalidad !== 'sin_envio' &&
+            !esperaALaCaja &&
             (doc.origen === 'ticket_de_prueba' || doc.origen === 'cobro')
           ) {
             if (ahora === 'pendiente' || ahora === 'correcto' || ahora === 'fuera_sii') {
@@ -1845,7 +1878,7 @@ export function elPapelDelDocumento(
       impuestos: losImpuestos,
       totalCentimos: doc.total,
       qr: doc.modalidad === 'fuera_sii' ? null : (conQr?.url ?? null),
-      sinEnvio: doc.modalidad === 'sin_envio',
+      sinEnvio: loFirmaLaCaja(doc),
       pruebas: doc.entorno === 'pruebas',
     });
   }
@@ -1863,7 +1896,7 @@ export function elPapelDelDocumento(
       impuestos: losImpuestos,
       totalCentimos: doc.total,
       qr: doc.modalidad === 'fuera_sii' ? null : (conQr?.url ?? null),
-      sinEnvio: doc.modalidad === 'sin_envio',
+      sinEnvio: loFirmaLaCaja(doc),
       pruebas: doc.entorno === 'pruebas',
       copia,
       ...(h.rectifica === null

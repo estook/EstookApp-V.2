@@ -21,6 +21,8 @@ import {
   fechaLegible,
   laFechaDeExpedicion,
   lasHistorias,
+  loFirmaLaCaja,
+  vaPorVerifacti,
   lasReferencias,
   lasSenalesConSusLineas,
   losDocumentos,
@@ -524,12 +526,13 @@ export async function elPdfDeEsteDocumento(
   const registrado = h.registros.find((r) => r.qr !== null);
   // Sin envío (0158): el QR sale de la dirección de cotejo que apuntó la firma de la caja.
   const firmado = h.registros.find((r) => r.url !== null);
-  if (doc.modalidad === 'sin_envio' && firmado === undefined) {
+  const laCaja = loFirmaLaCaja(doc);
+  if (laCaja && firmado === undefined) {
     throw new FalloDeAplicacion('faltan_datos', {
       porque: 'Todavía no lo ha firmado la caja del local: en cuanto lo firme, se podrá descargar.',
     });
   }
-  if (doc.modalidad === 'verifactu' && registrado === undefined) {
+  if (vaPorVerifacti(doc) && registrado === undefined) {
     throw new FalloDeAplicacion('faltan_datos', {
       porque:
         comoEsta(doc, h) === 'rechazado_por_datos'
@@ -554,8 +557,8 @@ export async function elPdfDeEsteDocumento(
       ...lasReferencias(h),
       lineas: doc.lineas,
       desglose: doc.desglose,
-      qrEnBase64: doc.modalidad === 'verifactu' ? (registrado?.qr ?? null) : null,
-      qrSinEnvio: doc.modalidad === 'sin_envio' ? (firmado?.url ?? null) : null,
+      qrEnBase64: vaPorVerifacti(doc) ? (registrado?.qr ?? null) : null,
+      qrSinEnvio: laCaja ? (firmado?.url ?? null) : null,
       pruebas: doc.entorno === 'pruebas',
     },
     marca,

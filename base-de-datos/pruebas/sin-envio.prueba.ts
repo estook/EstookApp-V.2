@@ -472,3 +472,40 @@ describe('sin envío, de punta a punta contra la base', () => {
     ).toBe('aparato_retirado');
   });
 });
+
+describe('si caduca el certificado (la 2A de Richi)', () => {
+  let elTicket: string;
+
+  it('se sigue cobrando: el documento espera a la caja y sale el justificante ya', async () => {
+    const [caja] = await comoDuena<{ id: string }>(
+      `select id from facturacion.caja_que_firma where local_id = $1 order by desde desc limit 1`,
+      [barCentro],
+    );
+    await comoDuena(
+      `insert into facturacion.certificado_de_la_caja
+         (caja_id, nif, nombre, emisor, numero_de_serie, desde, hasta, puesto_en)
+       values ($1, $2, 'TABERNA LUR SL', 'CN=AC de pruebas de Estook', '658220',
+               now() - interval '700 days', now() - interval '1 day', now())`,
+      [caja?.id, NIF],
+    );
+    elTicket = losDatos<{ documentoId: string }>(
+      await api.ejecutar(rosaEnEstook, 'imprimir_un_ticket_de_prueba', {}),
+    ).documentoId;
+    const [justificante] = await comoDuena<{ codigo: string }>(
+      `select codigo from facturacion.justificante where documento_id = $1`,
+      [elTicket],
+    );
+    expect(justificante?.codigo).toBeTruthy();
+    expect((await loQueTiene()).porFirmar.map((p) => p.documentoId)).toContain(elTicket);
+  });
+
+  it('al pasar a VERI*FACTU, lo que esperaba a la caja lo manda Verifacti y la caja ya no', async () => {
+    losDatos(await api.ejecutar(rosaEnEstook, 'elegir_la_modalidad', { modalidad: 'verifactu' }));
+    const enLaCola = await comoDuena<{ documento_id: string }>(
+      `select documento_id::text from facturacion.por_repasar where documento_id = $1`,
+      [elTicket],
+    );
+    expect(enLaCola).toHaveLength(1);
+    expect((await loQueTiene()).porFirmar.map((p) => p.documentoId)).not.toContain(elTicket);
+  });
+});

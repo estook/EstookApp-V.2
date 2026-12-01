@@ -245,6 +245,22 @@ as $$
    limit 1
 $$;
 
+-- **Si el local tiene caja que firma**, aunque su certificado haya caducado: con ella se sigue
+-- emitiendo (con justificante) mientras quien lleva la facturación decide (0158, la 2A de Richi).
+create function facturacion.hay_caja_que_firma(p_local uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = facturacion, estook, pg_catalog, pg_temp
+as $$
+  select exists (
+    select 1 from facturacion.caja_que_firma c
+     where c.local_id = p_local and estook.es_una_caja_viva(c.terminal_id)
+       and exists (select 1 from facturacion.certificado_de_la_caja k where k.caja_id = c.id)
+  )
+$$;
+
 -- La caja que firma de una terminal (la última que puso), viva. Nula si no es una.
 create function facturacion.la_caja_de_la_terminal(p_terminal uuid)
 returns facturacion.caja_que_firma
@@ -387,7 +403,11 @@ begin
   select * from (
     select 'alta'::text, d.id, null::uuid, d.preparado_en
       from facturacion.documento d
+      join estook.empresa e on e.id = d.empresa_id
      where d.local_id = la_caja.local_id and d.modalidad = 'sin_envio'
+       -- Si se volvió a VERI*FACTU antes de firmarlo, lo manda Verifacti y la caja ya no (0158).
+       and e.modalidad = 'sin_envio'
+       and not exists (select 1 from facturacion.envio v where v.documento_id = d.id)
        and not exists (select 1 from facturacion.firma f where f.documento_id = d.id and f.clase = 'alta')
     union all
     select 'anulacion'::text, a.documento_id, a.id, a.en
@@ -439,6 +459,9 @@ begin
   if el_documento.id is null or el_documento.local_id <> la_caja.local_id
      or el_documento.modalidad <> 'sin_envio' then
     raise exception 'documento_de_otro' using errcode = 'P0001';
+  end if;
+  if p_clase = 'alta' and exists (select 1 from facturacion.envio v where v.documento_id = p_documento) then
+    raise exception 'ya_firmado' using errcode = 'P0001';
   end if;
   if p_clase = 'anulacion' and not exists (
     select 1 from facturacion.anulacion a where a.id = p_anulacion and a.documento_id = p_documento
@@ -665,6 +688,7 @@ declare
 begin
   foreach la_funcion in array array[
     'facturacion.la_caja_que_firma_en(uuid, timestamptz)',
+    'facturacion.hay_caja_que_firma(uuid)',
     'facturacion.la_caja_de_la_terminal(uuid)',
     'facturacion.poner_la_caja_que_firma(uuid, uuid, text, text, text, text, text, timestamptz, timestamptz, timestamptz)',
     'facturacion.apuntar_la_revocacion(uuid, text, text, timestamptz)',
@@ -735,6 +759,16 @@ begin
      set modalidad = p_modalidad, modalidad_desde = el_desde, modalidad_por = estook.persona_actual(),
          cambiada_en = now()
    where id = la_empresa.id;
+  -- **Volver a VERI*FACTU con algo sin firmar** (0158, la 2A de Richi: el certificado caducó y se
+  -- elige VERI*FACTU): lo que esperaba a la caja lo manda Verifacti, por la cola del reloj.
+  if p_modalidad = 'verifactu' and la_empresa.modalidad = 'sin_envio' then
+    insert into facturacion.por_repasar (documento_id, desde)
+    select d.id, now()
+      from facturacion.documento d
+     where d.empresa_id = la_empresa.id and d.modalidad = 'sin_envio'
+       and not exists (select 1 from facturacion.firma f where f.documento_id = d.id and f.clase = 'alta')
+    on conflict (documento_id) do nothing;
+  end if;
   perform estook.apuntar_lo_del_alta(
     p_local, 'elegir', 'modalidad', la_empresa.id,
     jsonb_build_object('de', la_empresa.modalidad, 'a', p_modalidad, 'desde', el_desde)
@@ -831,10 +865,10 @@ begin
     when la_empresa.modalidad = 'sin_envio' and la_empresa.modalidad_desde > p_en then 'verifactu'
     else la_empresa.modalidad
   end;
-  -- Lo que pide el alta antes de emitir (Anexo 4.3): sin envío, una caja que firma con su
-  -- certificado en vigor en el local; con VERI*FACTU, el alta en Verifacti y la autorización
-  -- (salvo la de pruebas).
-  if la_modalidad = 'sin_envio' and facturacion.la_caja_que_firma_en(p_local, p_en) is null then
+  -- Lo que pide el alta antes de emitir (Anexo 4.3): sin envío, una caja que firma en el local (si
+  -- su certificado ha caducado, el documento espera y se da justificante); con VERI*FACTU, el alta
+  -- en Verifacti y la autorización (salvo la de pruebas).
+  if la_modalidad = 'sin_envio' and not facturacion.hay_caja_que_firma(p_local) then
     raise exception 'sin_envio_sin_caja' using errcode = 'P0001';
   end if;
   if la_modalidad = 'verifactu' and (

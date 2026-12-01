@@ -1249,3 +1249,11 @@
      dentro, a nombre de quien lo hizo (`hecho_por`, solo sin internet y de alguien que podía), y si no hay nadie,
      espera; y se acepta un mes, no una semana (0157). **Antes de guardar algo «para subir después», se mira con
      qué credencial subirá y cuánto vive.**
+
+284. **Lo que lee el sistema tiene que poder verlo el sistema.** En M20C · 2 la caja de centro recibe, con su
+     llave y sin nadie dentro, lo que necesita para el justificante sin internet: la empresa. La API lo lee como
+     el sistema, pero la política de `estook.empresa` solo deja verla a quien lleva la facturación, y el sistema
+     no es nadie: llegaba `elJustificante: null` y, sin internet, la caja no cobraba. Ninguna prueba lo vio porque
+     ninguna miraba lo que trae la cola de la caja; lo encontró la de T6 · 3 al leer la empresa como el sistema
+     (30-nov). **Cuando un camino nuevo lee como el sistema, una prueba mira que llega lo que tiene que llegar**,
+     y cada tabla que se lee así deja verla a `estook.es_el_sistema()` (0146).

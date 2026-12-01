@@ -533,6 +533,7 @@ import {
   guardarLosEventos,
   laRespuestaDeLaCaja,
   lasFirmasDelPeriodo,
+  lasFirmasParaComprobar,
   loQueTieneQueHacerLaCaja,
   pedirALaCaja,
   ponerElCertificadoDeLaCaja,
@@ -669,6 +670,7 @@ export const catalogo = {
     // T6 · 3 · Sin envío (0158).
     [comoVaSinEnvio.nombre]: comoVaSinEnvio,
     [laRespuestaDeLaCaja.nombre]: laRespuestaDeLaCaja,
+    [lasFirmasParaComprobar.nombre]: lasFirmasParaComprobar,
     [catalogoDeReferencia.nombre]: catalogoDeReferencia,
     [recetasDeReferencia.nombre]: recetasDeReferencia,
     // M6 · el genero.

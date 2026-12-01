@@ -8,6 +8,7 @@ export interface LaFacturacionEnElTpv {
   readonly como: ComoVaLaFacturacion;
   readonly empresa: {
     readonly nombre: string;
+    readonly nif: string;
     readonly enSii: boolean | null;
     readonly modalidad: ModalidadDeFacturacion;
     readonly entorno: 'pruebas' | 'real';

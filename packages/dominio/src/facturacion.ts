@@ -308,14 +308,14 @@ export const LAS_MODALIDADES: Readonly<Record<ModalidadDeFacturacion, LaModalida
   sin_envio: {
     modalidad: 'sin_envio',
     nombre: 'Sin envío (NO VERI*FACTU)',
-    corto: 'Tickets y facturas igual, pero no se mandan a Hacienda.',
+    corto: 'Los tickets se firman en tu caja y no se mandan a Hacienda.',
     queEs: [
-      'La ley la permite: cada ticket deja su registro, encadenado y firmado con un certificado, y se guarda en Estook. A Hacienda se le manda solo si lo pide.',
-      'Pide más que la otra: un certificado electrónico, un registro de lo que pasa en el programa y guardarlo todo. Hacienda ha dicho que revisará más a quien la elija y que es temporal.',
-      'Se puede pasar a VERI*FACTU cuando quieras; volver a esta, solo a partir del 1 de enero.',
+      'La ley la permite: cada ticket deja su registro, encadenado y firmado con tu certificado en la caja para Windows del local. A Hacienda se le manda solo si lo pide.',
+      'Tu certificado se pone en esa caja y no sale de allí: Estook guarda una copia de lo firmado, nunca la clave.',
+      'Pide más que la otra: la caja que firma, el certificado en vigor y un registro de lo que pasa. Hacienda ha dicho que revisará más a quien la elija.',
+      'Se puede volver a VERI*FACTU cuando quieras; si este año ya has facturado con VERI*FACTU, «sin envío» empieza el 1 de enero.',
     ],
-    todaviaNo:
-      'Todavía no: el proveedor de Estook no la hace, y la construye Estook. Llegará después de emitir con VERI*FACTU, revisada por el asesor.',
+    todaviaNo: null,
   },
   fuera_sii: {
     modalidad: 'fuera_sii',
@@ -528,9 +528,8 @@ export function comoVaLaFacturacion(datos: LoQueSeSabeDeLaFacturacion): ComoVaLa
   }
   // Fuera de VERI*FACTU, por el SII, no hay alta en Verifacti ni autorización: ya está.
   if (e.modalidad === 'fuera_sii') return { estado: 'lista' };
-  if (e.modalidad === 'sin_envio') {
-    return { estado: 'en_marcha', paso: 4, falta: 'Facturar sin envío, que todavía no está' };
-  }
+  // Sin envío (0158) no pasa por Verifacti: la caja que firma se pide al elegirla.
+  if (e.modalidad === 'sin_envio') return { estado: 'lista' };
   if (!e.enVerifacti) {
     return { estado: 'en_marcha', paso: 4, falta: 'El alta en Verifacti, que se hace sola' };
   }

@@ -883,3 +883,34 @@ export const laRespuestaDeLaCaja = consulta<
     return fila;
   },
 });
+
+/**
+ * **Para comprobar las firmas en Estook** (preguntas frecuentes de la AEAT, «Firma»): las últimas
+ * quinientas copias firmadas del local, en el orden de su cadena. Las comprueba el navegador con el
+ * mismo motor que firma la caja: que cada huella sale igual, que cada una enlaza con la anterior y
+ * que cada firma cuadra.
+ */
+export const lasFirmasParaComprobar = consulta<
+  Record<string, never>,
+  { readonly firmas: readonly string[] }
+>({
+  nombre: 'las_firmas_para_comprobar',
+  entrada: z.object({}).strict(),
+  exige: EXIGE,
+
+  async ejecutar(contexto) {
+    const localId = elLocalDeLaSesion(contexto);
+    const filas = await contexto.sql<{ xml: string }[]>`
+      select xml from (
+        select f.xml, c.desde, f.orden
+          from facturacion.firma f join facturacion.caja_que_firma c on c.id = f.caja_id
+         where c.local_id = ${localId}::uuid
+           and c.id = (select x.id from facturacion.caja_que_firma x
+                        where x.local_id = ${localId}::uuid order by x.desde desc limit 1)
+         order by f.orden desc limit 500
+      ) ultimas
+      order by orden
+    `;
+    return { firmas: filas.map((f) => f.xml) };
+  },
+});

@@ -20,6 +20,7 @@ import { usarLaDeclaracion } from '../ganchos/usarLaFacturacion.ts';
 import { BotonDelDocumento } from '../documentos/BotonDelDocumento.tsx';
 import type { MiFacturacion } from './contrato.ts';
 import { QuienLaLleva } from './QuienLaLleva.tsx';
+import { SinEnvio } from './SinEnvio.tsx';
 import { ElTicketDePrueba } from './ElTicketDePrueba.tsx';
 import {
   PasoDeDondeTributa,
@@ -98,7 +99,8 @@ function detalleDelPaso(lo: MiFacturacion, paso: PasoDeFacturacion): string {
         : `${lo.series.ticket} · ${lo.series.factura ?? '—'} · ${lo.series.rectificativa ?? '—'}`;
     case 4:
       if (e?.modalidad === 'fuera_sii') return 'No hace falta: tu empresa está en el SII';
-      if (e?.modalidad === 'sin_envio') return 'Sin envío no pasa por Verifacti';
+      if (e?.modalidad === 'sin_envio')
+        return 'Sin envío no pasa por Verifacti: firma la caja del local';
       return e?.enVerifacti === true ? 'Hecha' : 'Se hace sola';
     case 5:
       if (e === null) return 'La firma el titular';
@@ -304,6 +306,9 @@ export function TuFacturacion() {
           </ol>
         </div>
       </Tarjeta>
+
+      {/* Sin envío (T6 · 3, 0158): la caja que firma, el certificado, los eventos y Hacienda. */}
+      {!sinPro && e?.modalidad === 'sin_envio' && <SinEnvio />}
 
       {!sinPro && <QuienHaceQue cliente={cliente} />}
 

@@ -5,11 +5,12 @@ import { LAS_MODALIDADES, enMinuscula, type ModalidadDeFacturacion } from '@esto
 import { Cargando, ComoFactura, ErrorEnCristiano, QuienHaceQue } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { FalloDeLaSala } from '../ganchos/usarLaSala.ts';
+import { TuCertificado } from './TuCertificado.tsx';
 import { usarLaFacturacionDelTpv } from '../ganchos/usarLaFacturacionDelTpv.ts';
 
 /**
  * **Ajustes del TPV › Facturación** (0127): cómo factura el local —con VERI*FACTU, la recomendada;
- * sin envío, que todavía no está; o fuera, por el SII— con su «i», y cómo va el alta. Para quien
+ * sin envío, que firma la caja con tu certificado (0158); o fuera, por el SII— con su «i», y cómo va el alta. Para quien
  * lleva la facturación (la dirección, y a quien ella se la dé, 0128), con el mismo permiso que
  * en Estook. **El alta se hace en Estook**: aquí solo se ve y se elige cómo factura.
  */
@@ -72,6 +73,8 @@ export function LaFacturacion() {
         />
       )}
       {error !== null && <ErrorEnCristiano error={error} />}
+      {/* Sin envío (T6 · 3, 0158): el certificado se pone en la caja para Windows, que firma. */}
+      {e !== null && e.enSii !== true && <TuCertificado nifDeLaEmpresa={e.nif} />}
     </section>
   );
 }

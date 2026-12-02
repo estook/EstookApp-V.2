@@ -64,6 +64,12 @@ OpenAPI). Richi se lo pregunta por WhatsApp a su contacto de Tapaya:
 4. **La certificación MPoC**: no aparece. Publican PCI DSS y, en los Sunmi P3 certificados,
    una versión PCI PTS de su app en la tienda de Sunmi.
 
+**Casi todo se comprueba sin preguntar** (Richi está negociando el precio y prefiere no
+cargar a Tapaya): los correos se ven al hacer un alta de prueba en su entorno de pruebas; los
+céntimos, cobrando en un Android de pruebas (Pay · 2 · 3: lo más probable es que su texto lo
+simplifique, porque el pago ya se crea antes con su importe exacto); y lo de Google Play, en su
+panel («Settings › Application»), que puede mirar Richi. La MPoC no corre prisa.
+
 **Lo que sí está y no es pregunta, sino pedirlo:** encender los aparatos sin Google («request
 GMS-free support… at developers@tapaya.com»). **Y lo que depende de lo que se negocie:** la
 tarifa en euros (la oferta se crea en su panel, con lo acordado).

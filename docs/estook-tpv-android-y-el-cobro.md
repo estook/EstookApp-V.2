@@ -504,9 +504,17 @@ su servidor MCP (`https://docs.tapaya.com/mcp`) y su OpenAPI. La decisión es la
 
 - **Tapaya ingresa al local a los dos días hábiles**; su banco es Shift4. **Estook no toca el
   dinero.**
-- **La comisión la paga el bar a Tapaya**, que se la factura directamente: **0,90 % + 0,10 €** por
-  cobro con el móvil (la tarifa para plataformas). Un ticket de 12 € le cuesta unos 21 céntimos; un
-  bar con 30.000 € al mes en 2.000 cobros, unos 470 € al mes. **Estook no pone nada encima.**
+- **La comisión la paga el bar a Tapaya**, que se la factura directamente, y **depende de la
+  tarjeta** (la oferta de precio del panel de Tapaya, en pruebas, 2-dic): **0,90 % + 0,10 €** con
+  una tarjeta de particular de España o de Europa, 1,45 % + 0,20 € de particular de fuera, **2,40 %
+  - 0,10 € de empresa** de España o de Europa y 2,90 % + 0,20 € de empresa de fuera. Un
+    contracargo le cuesta además entre 12,80 y 42,50 (en el panel de pruebas salen en libras; en euros
+    hay que confirmarlo). Un ticket de 12 € con tarjeta de particular le cuesta unos 21 céntimos; un
+    bar con 30.000 € al mes en 2.000 cobros, unos 470 € al mes si todas fueran de particular.
+    **Estook no pone nada encima**: en la oferta, «Your commission» se deja a cero.
+- **Richi está negociando con Tapaya una tarifa más baja** (2-dic). Una oferta de precio que ya
+  tiene bares apuntados **no se puede cambiar** (solo de nombre): la de verdad se crea con lo que se
+  acuerde, antes de dar de alta el primer bar real.
 - Tapaya también tiene una tarifa directa del 1,39 % sin fijo: hay que preguntar si el bar puede
   elegirla.
 

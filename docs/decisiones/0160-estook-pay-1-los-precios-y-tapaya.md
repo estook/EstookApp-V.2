@@ -55,9 +55,25 @@ más de diez locales se habla con nosotros**, como antes.
 - **Tapaya ingresa el dinero al local a los dos días** (su banco es Shift4). **Estook no toca el
   dinero.**
 
-**Las comisiones las paga el bar a Tapaya, no Estook**: 0,90 % + 0,10 € por cobro con el móvil,
-que Tapaya y su procesador **le facturan directamente al local**. Estook ni paga ni adelanta nada.
-Un ticket de 12 € le cuesta al bar unos 21 céntimos.
+**Las comisiones las paga el bar a Tapaya, no Estook**, y Tapaya y su procesador **se las facturan
+directamente al local**. Estook ni paga ni adelanta nada. **Dependen de la tarjeta** (la oferta de
+precio del panel de Tapaya, en pruebas, 2-dic):
+
+| Tarjeta                           | Lo que paga el bar por cobro |
+| --------------------------------- | ---------------------------- |
+| De particular, de España o Europa | 0,90 % + 0,10 €              |
+| De particular, de fuera de Europa | 1,45 % + 0,20 €              |
+| De empresa, de España o Europa    | 2,40 % + 0,10 €              |
+| De empresa, de fuera de Europa    | 2,90 % + 0,20 €              |
+
+Devolver y una tarjeta rechazada no cuestan nada; un contracargo (el cliente reclama a su banco),
+entre 12,80 y 42,50. En el panel de pruebas salen en libras: los de euros se confirman al crear la
+oferta de verdad. Un ticket de 12 € con tarjeta de particular le cuesta al bar unos 21 céntimos;
+con una de empresa, unos 39. **En la oferta, la comisión de Estook («Your commission») va a cero.**
+
+**Richi está negociando con Tapaya una tarifa más baja** (2-dic, con su director comercial).
+Una oferta de precio con bares apuntados ya no se puede cambiar: **la de verdad se crea con lo que
+se acuerde**, antes de dar de alta el primer bar real.
 
 ## 4 · La verificación de Tapaya (lo que contestó Richi)
 
@@ -112,6 +128,7 @@ abierto Estook TPV, el plan B es esa app**, sin perder lo hecho.
 - La certificación MPoC, que no tienen publicada.
 - Encender los Sunmi sin Google (se pide a `developers@tapaya.com`).
 - El alta de autónomos y sociedades españoles, y las condiciones para integradores.
+- **La tarifa**, que Richi está negociando, y que la oferta de precio se pueda poner en euros.
 
 ## 8 · Lo siguiente
 

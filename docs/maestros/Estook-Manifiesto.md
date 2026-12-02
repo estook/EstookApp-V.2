@@ -1479,7 +1479,7 @@ _Lo que cuesta y lo que deja, con TPV y sin él, en [`coste-por-local.md`](../co
 
 Todo lo de Pro, y **se cobra con tarjeta sin datáfono**: en el móvil Android del camarero o en un TPV Android con NFC e impresora, con **Tapaya** ([0160](../decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)). La caja de Windows también cobra, mandando el cobro al aparato vinculado.
 
-- **La comisión la paga el bar a Tapaya**: 0,90 % + 0,10 € por cobro, que Tapaya le factura directamente. Estook ni cobra ni paga nada por los cobros.
+- **La comisión la paga el bar a Tapaya**, que se la factura directamente: desde 0,90 % + 0,10 € por cobro con una tarjeta de particular europea, más con las de empresa o de fuera de Europa ([0160](../decisiones/0160-estook-pay-1-los-precios-y-tapaya.md), sección 3). Estook ni cobra ni paga nada por los cobros. **Richi está negociando con Tapaya una tarifa más baja** (2-dic).
 - **Pay cuesta 79 € desde el primer día.** Mientras Tapaya verifica la cuenta (suele ser cuestión de minutos, casi siempre menos de 48 horas), todo funciona menos el cobro con tarjeta, que se enciende solo al aprobarse. Si Tapaya la rechaza, el local elige pasar a Pro, que le devuelvan parte de lo pagado o cancelar.
 - **Se contrata cuando el cobro con Tapaya esté hecho** (Estook Pay · 2).
 - **Pedir y cobrar en la mesa desde el móvil del cliente**: pendiente de valorar.

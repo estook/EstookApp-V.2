@@ -131,7 +131,7 @@ Lo decidió Richi el 2-dic-2026 ([decisión 0160](decisiones/0160-estook-pay-1-l
 - **El tiempo de soporte** y la puesta en marcha remota de Pro.
 - **El certificado para firmar la caja para Windows** ([0119](decisiones/0119-t5-la-caja-para-windows.md)), y la cuenta de Google Play (25 $, una vez).
 - **Los minutos de GitHub** si el repositorio privado pasa de 2.000 al mes: cada vuelta entera de las comprobaciones son unos 20 minutos, así que caben unas cien.
-- **El datáfono y Tapaya**: la comisión es del local con su banco, o con Tapaya si tiene Pay (0,90 % + 0,10 € por cobro, que Tapaya y su procesador le facturan directamente: [0160](decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)). Estook no cobra ni paga nada ahí.
+- **El datáfono y Tapaya**: la comisión es del local con su banco, o con Tapaya si tiene Pay (desde 0,90 % + 0,10 € por cobro, más con tarjetas de empresa o de fuera de Europa, que Tapaya y su procesador le facturan directamente: [0160](decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)). Estook no cobra ni paga nada ahí.
 - **Las comisiones de Stripe si un cobro se devuelve o se disputa.**
 - **Más base de datos de la incluida** (8 GB con Pro; hoy son 20 MB): 0,125 $ por GB de más.
 

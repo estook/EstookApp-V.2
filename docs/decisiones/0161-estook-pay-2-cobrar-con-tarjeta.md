@@ -59,6 +59,7 @@ OpenAPI). Richi se lo pregunta por WhatsApp a su contacto de Tapaya:
 1. **Sus correos al dueño**: no dice si pueden llevar la marca del integrador.
 2. **Su ficha de Google Play**: en su panel hay «Custom Google Play listing» (sale en una
    captura de «Settings › Application»), pero no explica qué hace ni hay nada en la API.
+   **Resuelta el 3-dic** con el propio panel (abajo).
 3. **Los céntimos en su enlace de pago**: dice literalmente «`amount=15` cobra 15,00». Solo
    afecta a cobrar en el mismo teléfono sin nuestra app de Android.
 4. **La certificación MPoC**: no aparece. Publican PCI DSS y, en los Sunmi P3 certificados,
@@ -69,6 +70,18 @@ cargar a Tapaya): los correos se ven al hacer un alta de prueba en su entorno de
 céntimos, cobrando en un Android de pruebas (Pay · 2 · 3: lo más probable es que su texto lo
 simplifique, porque el pago ya se crea antes con su importe exacto); y lo de Google Play, en su
 panel («Settings › Application»), que puede mirar Richi. La MPoC no corre prisa.
+
+**Su panel, mirado por Richi el 3-dic** («Settings › Application», en el entorno de pruebas),
+y lo que se hace con cada cosa:
+
+| En su panel                      | Qué es                                                                                                                                                                       | Qué se hace                                                                                                                                                                                                                                                          |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Mode of operations**           | Cómo usa el bar su app: «Application for merchants» (su app de cobro, suelta) o «Plugin» (dentro de una app nuestra). Se pueden marcar las dos. Estaba solo «Plugin».        | **Marcar también «Application for merchants».** Cloud Accept funciona con «la app de Tapaya para comercios» o con una app de Android nuestra con su SDK; hasta T8 no tenemos la nuestra, así que en Pay · 2 · 2 el bar cobra con la suya. «Plugin» se queda para T8. |
+| **Custom Google Play listing**   | Una ficha de Google Play con nuestra marca para su app «plugin», en vez de la de Tapaya. **Se pide una sola vez**; ellos la preparan y la publican cuando Google la aprueba. | **No pedirla todavía.** Es para el plugin (T8), y al ser una sola vez se pide con el logo definitivo y en la cuenta real, no en la de pruebas. Responde a la duda 2.                                                                                                 |
+| **Tipping**                      | Propina: apagada, en todos los bares o bar a bar.                                                                                                                            | **Apagada**, como en la maqueta aprobada (sin propina).                                                                                                                                                                                                              |
+| **Custom onboarding appearance** | El aspecto de **su** página de alta.                                                                                                                                         | Nada: el alta se hace con el formulario de Estook (apartado 5). Si algún correo suyo lleva a su página, se le pone el logo entonces.                                                                                                                                 |
+| **App Theme**                    | Logo con texto, símbolo, símbolo con fondo, logo del recibo y colores (claro y oscuro) de su app y su SDK. Se aplica al momento.                                             | **Subir los logos de Estook y su naranja.** El **logo del recibo se deja sin poner**: así sale el nombre de cada bar, que es su ticket.                                                                                                                              |
+| **POS mode**                     | La pantalla de espera que ve el cliente (reloj, nombre del bar; «Powered by Tapaya» siempre).                                                                                | Dejarla como está («Ambient», con reloj y nombre).                                                                                                                                                                                                                   |
 
 **Lo que sí está y no es pregunta, sino pedirlo:** encender los aparatos sin Google («request
 GMS-free support… at developers@tapaya.com»). **Y lo que depende de lo que se negocie:** la

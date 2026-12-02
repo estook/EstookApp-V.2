@@ -67,12 +67,13 @@ plan sola**. Un diseño increíble y avanzado, viva (iconos, animaciones, imáge
 graphics» donde ayuden), **nada de diseño típico de IA**, todo ordenado como lo hacen las
 empresas de software, y **muy buen SEO**, que es lo más importante.
 
-### El menú: tres entradas y dos botones (Richi, 2-dic: «15 páginas en el menú, estás loco»)
+### El menú: cuatro entradas y dos botones (Richi, 2-dic: «15 páginas en el menú, estás loco»; 3-dic: «y Inicio, claro»)
 
 Como las empresas de software serias, **el menú de arriba es corto**:
 
 | En el menú                                             | Qué abre                                                                                                                          |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Inicio** (y el logo)                                 | El resumen de todo: qué es Estook, las cinco áreas, el TPV y Pay, cifras, planes en corto y las llamadas a lo demás               |
 | **Funciones**                                          | Un desplegable con las cinco áreas (abajo), cada una con su icono y una línea. **Estook TPV y Estook Pay van dentro**, en «Vende» |
 | **Precios**                                            | Los tres planes en pestañas                                                                                                       |
 | **Contacto**                                           | El formulario                                                                                                                     |
@@ -87,7 +88,7 @@ desde Precios y desde Estook Pay) y desde **el pie de página**, ordenado en col
 
 | Página                    | Dirección             | Cómo se llega                                            | Para qué                                                                                                                                                                                                                        |
 | ------------------------- | --------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Inicio**                | `/`                   | El logo                                                  | Qué es Estook, para quién y por qué, en cinco segundos; el producto moviéndose de verdad, las cinco áreas, cifras y los planes en corto                                                                                         |
+| **Inicio**                | `/`                   | **Menú**, Inicio, y el logo                              | Qué es Estook, para quién y por qué, en cinco segundos; el producto moviéndose de verdad, las cinco áreas, cifras y los planes en corto                                                                                         |
 | **Cada área**             | `/funciones/<área>`   | **Menú**, Funciones                                      | Qué problema resuelve, cómo se ve y cada función con su icono                                                                                                                                                                   |
 | **Estook TPV**            | `/tpv`                | **Menú**, Funciones › Vende                              | El TPV entero, con la facturación                                                                                                                                                                                               |
 | **Estook Pay**            | `/pay`                | **Menú**, Funciones › Vende                              | Cobrar con tarjeta con el teléfono Android                                                                                                                                                                                      |

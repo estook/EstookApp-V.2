@@ -130,7 +130,7 @@ vende («comida y bebida servidas en el local»), a quién (particulares), cuán
 el momento), sin señales, en un sitio fijo, cobrado al servir, y el código de actividad
 (5812 restaurantes, 5813 bares, según el local).
 
-**Lo que se guarda en Estook** (una tabla nueva, `plataforma.cobro_con_tarjeta`, una fila por
+**Lo que se guarda en Estook** (una tabla nueva, `estook.cobro_con_tarjeta`, una fila por
 local): el identificador de Tapaya (`merchantId`), el nuestro (`merchantToken`, el del
 local), el estado («sin empezar», «revisando», «falta algo», «activado», «rechazado»), el
 motivo y lo que falta, y las fechas. **Los datos del DNI, el IBAN y los documentos no se
@@ -142,6 +142,13 @@ vez por su identificador, y **cada uno confirmado contra
 `GET /integrator/merchant/{id}/onboarding/status`**: manda lo que dice la API, no el aviso.
 De su `pipeline.onboardingTone` sale el estado de Estook: `actionRequired` es «falta algo»,
 `inProgress` «revisando», `live` «activado» y `ended` «rechazado».
+
+**Quién lo empieza**: quien lleva el plan y la facturación de la cuenta (`dato.facturacion`,
+la dirección), como la suscripción. Con el Tapaya de pruebas, cualquier local, para probarlo en
+IKATZ; con el real, solo con el plan Pay. **La IP del dueño** (su consentimiento) va después del
+alta, en la cuenta del procesador (`PUT …/processor` con `signerIp`, sin `final` para no mandar
+correos de más): si esa llamada falla, el alta sigue hecha. **Si su aviso no llega**, «Mirar cómo
+va» pregunta a su API. El aviso a la campana y al correo es `tarjeta.alta`.
 
 **Lo que falta algo** se contesta desde Estook (sus `action-required/items`: un texto, un
 documento o una persona), y se vuelve a mandar.

@@ -113,7 +113,7 @@ export function ElegirPlan() {
             titulo={`Con ${datos.descuento.codigo}: ${(elDescuentoEnPalabras(datos.descuento.porcentaje) ?? '').toLowerCase()}`}
           >
             {anual
-              ? 'El descuento es para el pago mensual: el anual ya lleva dos meses gratis.'
+              ? 'El descuento es para el pago mensual: el anual ya lleva un mes gratis.'
               : diasDePrueba === null
                 ? 'Se aplica en el pago de hoy.'
                 : 'Se aplica en tu primer cobro, al acabar la prueba.'}
@@ -136,7 +136,7 @@ export function ElegirPlan() {
       >
         {[
           { valor: false, texto: 'Cada mes' },
-          { valor: true, texto: 'Cada año · 2 meses gratis' },
+          { valor: true, texto: 'Cada año · 1 mes gratis' },
         ].map((opcion) => (
           <button
             key={opcion.texto}

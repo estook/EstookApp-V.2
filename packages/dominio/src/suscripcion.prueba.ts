@@ -121,7 +121,7 @@ describe('lo que cuesta, por los locales (0160)', () => {
     expect(laCuota('pro', 'mes', 2)).toBe(13_800);
     expect(laCuota('pro', 'mes', 3)).toBe(19_665);
     expect(laCuota('pay', 'mes', 1)).toBe(7_900);
-    expect(laCuota('pro', 'ano', 1)).toBe(69_000);
+    expect(laCuota('pro', 'ano', 1)).toBe(75_900);
     expect(laCuota('pausa', 'ano', 1)).toBeNull();
   });
 

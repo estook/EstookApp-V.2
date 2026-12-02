@@ -47,10 +47,10 @@ describe('los planes', () => {
     expect(planPorCodigo('cadena')).toBeUndefined();
   });
 
-  it('el anual son diez meses: dos gratis', () => {
+  it('el anual son once meses: uno gratis (Richi, 2-dic)', () => {
     for (const plan of PLANES) {
       if (plan.alAnoPorLocal === null) continue;
-      expect(plan.alAnoPorLocal, plan.codigo).toBe(plan.alMesPorLocal * 10);
+      expect(plan.alAnoPorLocal, plan.codigo).toBe(plan.alMesPorLocal * 11);
     }
   });
 

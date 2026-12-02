@@ -18,14 +18,14 @@ servidor MCP y su OpenAPI) y le dio el visto bueno. Richi contestó las dudas el
 
 | Plan         | Al mes, por local | Al año, por local | Qué es                                                                  |
 | ------------ | ----------------- | ----------------- | ----------------------------------------------------------------------- |
-| **Esencial** | 39 € + IVA        | 390 € + IVA       | Conecta tu TPV y usa la app de Estook (primero Ágora). **Próximamente** |
-| **Pro**      | 69 € + IVA        | 690 € + IVA       | Estook y Estook TPV, cobrando con tu propio datáfono                    |
-| **Pay**      | 79 € + IVA        | 790 € + IVA       | Todo lo de Pro, y cobras con tarjeta en el móvil o el TPV Android       |
+| **Esencial** | 39 € + IVA        | 429 € + IVA       | Conecta tu TPV y usa la app de Estook (primero Ágora). **Próximamente** |
+| **Pro**      | 69 € + IVA        | 759 € + IVA       | Estook y Estook TPV, cobrando con tu propio datáfono                    |
+| **Pay**      | 79 € + IVA        | 869 € + IVA       | Todo lo de Pro, y cobras con tarjeta en el móvil o el TPV Android       |
 | **Pausa**    | 9 € + IVA         | —                 | Solo lectura, hasta seis meses (0135, sin cambios)                      |
 
 - **Desde tres locales, cada uno paga un 5 % menos, en cualquier plan.** Con dos, el precio normal.
   Tres locales en Pro: 3 × 65,55 € = 196,65 € + IVA al mes.
-- **El anual sigue siendo diez meses** (dos gratis).
+- **El anual pasa a once meses: un mes gratis**, no dos (Richi, 2-dic: «sino es demasiado»).
 - **Aparatos y empleados ilimitados, sin permanencia**, y la facturación fiscal dentro de la cuota.
 - **Estook no cobra comisión por los cobros: cero.** Estook gana solo con la cuota.
 - **Esencial, próximamente** (Richi: «esta versión se va a quedar aún parada hasta que metamos los
@@ -86,8 +86,10 @@ Richi: **nada de cambios automáticos entre Pro y Pay ni prorrateos por la verif
    en cada cambio y enciende el cobro con tarjeta solo cuando Tapaya lo aprueba (con sus avisos
    firmados, comprobados siempre contra su API).
 3. **Si Tapaya lo rechaza del todo**, o el local no puede activar el cobro, elige: **pasar a Pro (69
-   €), que le devuelvan parte de lo pagado, o cancelar.** Cómo se calcula la devolución se enseña en
-   las maquetas de Estook Pay · 2.
+   €), que le devuelvan parte de lo pagado, o cancelar.** La devolución (Richi, 2-dic):
+   - **Si pasa a Pro**, se le devuelven **los 10 € + IVA por local** de diferencia del tiempo que pagó
+     Pay sin poder cobrar con tarjeta.
+   - **Si cancela**, se le devuelve **solo lo que no ha usado** del periodo pagado.
 
 ## 5 · La app de Android, más tarde
 
@@ -129,6 +131,12 @@ abierto Estook TPV, el plan B es esa app**, sin perder lo hecho.
 - Encender los Sunmi sin Google (se pide a `developers@tapaya.com`).
 - El alta de autónomos y sociedades españoles, y las condiciones para integradores.
 - **La tarifa**, que Richi está negociando, y que la oferta de precio se pueda poner en euros.
+
+**Ya preparado en el panel de Tapaya (2-dic)**: la clave de la API (`TAPAYA_CLAVE_SECRETA`) y los
+avisos, con la dirección `https://efgtzujwjztihyiwgpwg.supabase.co/functions/v1/api/tapaya/aviso`,
+todos los eventos de «In-store card payments» y «Merchants», y **«Send webhooks» apagado**; su
+secreto, en `TAPAYA_SECRETO_DE_LOS_AVISOS`. **Estook Pay · 2 tiene que escuchar justo en
+`/tapaya/aviso`**, y al desplegarlo se enciende «Send webhooks».
 
 ## 8 · Lo siguiente
 

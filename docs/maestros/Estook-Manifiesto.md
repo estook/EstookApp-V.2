@@ -1488,7 +1488,7 @@ Todo lo de Pro, y **se cobra con tarjeta sin datáfono**: en el móvil Android d
 
 **PAUSA · 9 € + IVA por local y mes.** Para chiringuitos que cierran en invierno o locales en reforma. Solo lectura, datos conservados y exportables. **Empieza al momento, dura como mucho seis meses y se puede una vez cada doce.** Se vuelve cuando se quiera, sin penalización, pagando solo la parte del mes que queda; a los seis meses vuelve sola al plan de antes, con un correo siete días antes.
 
-**Anual:** dos meses gratis pagando por adelantado. Esencial 390 € · Pro 690 € · Pay 790 € por local, más IVA.
+**Anual:** un mes gratis pagando por adelantado (once meses). Esencial 429 € · Pro 759 € · Pay 869 € por local, más IVA.
 
 ## Los créditos de Fogón
 

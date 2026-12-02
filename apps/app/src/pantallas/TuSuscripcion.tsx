@@ -425,7 +425,7 @@ function CambiarDePlan({
                 : 'text-texto-suave',
             )}
           >
-            {valor === 'mes' ? 'Cada mes' : 'Cada año · 2 meses gratis'}
+            {valor === 'mes' ? 'Cada mes' : 'Cada año · 1 mes gratis'}
           </button>
         ))}
       </div>

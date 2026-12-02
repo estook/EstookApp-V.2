@@ -117,7 +117,7 @@ export const CORREO_DE_AYUDA = 'info@estook.com';
  * Los planes del Manifiesto (32), **sin IVA**: el IVA se suma aparte en cada cobro.
  *
  * **Los precios de verdad los cobra Stripe**: estos son los que se enseñan, y una prueba
- * comprueba que el anual sea diez meses. Si un día cambian, se cambian aquí y se sube la versión
+ * comprueba que el anual sea **once meses: uno gratis** (Richi, 2-dic: «dos es demasiado»). Si un día cambian, se cambian aquí y se sube la versión
  * de su precio en `suscripcion.ts`, con su decisión. Los de hoy son los del 2-dic-2026 (0160):
  * **Esencial 39 €, Pro 69 € y Pay 79 €** por local, y Pausa 9 €, todos más IVA; desde tres
  * locales, un 5 % menos cada uno.
@@ -128,7 +128,7 @@ export const PLANES: readonly Plan[] = [
     nombre: 'Esencial',
     paraQuien: 'Conecta tu TPV y lleva tu restaurante con la app de Estook.',
     alMesPorLocal: 3_900,
-    alAnoPorLocal: 39_000,
+    alAnoPorLocal: 42_900,
     // Richi, 2-dic: «esta versión se va a quedar aún parada hasta que metamos los conectores».
     proximamente: true,
     loQueLleva: [
@@ -145,7 +145,7 @@ export const PLANES: readonly Plan[] = [
     nombre: 'Pro',
     paraQuien: 'Estook y Estook TPV, cobrando con tu propio datáfono.',
     alMesPorLocal: 6_900,
-    alAnoPorLocal: 69_000,
+    alAnoPorLocal: 75_900,
     proximamente: false,
     loQueLleva: [
       'Todo lo de Esencial',
@@ -162,7 +162,7 @@ export const PLANES: readonly Plan[] = [
     nombre: 'Pay',
     paraQuien: 'Todo lo de Pro, y cobras con tarjeta en el móvil o en el TPV, sin datáfono.',
     alMesPorLocal: 7_900,
-    alAnoPorLocal: 79_000,
+    alAnoPorLocal: 86_900,
     // Se enciende cuando el cobro con Tapaya esté hecho (Estook Pay · 2, 0160).
     proximamente: true,
     loQueLleva: [

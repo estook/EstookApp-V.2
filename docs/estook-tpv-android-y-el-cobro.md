@@ -535,6 +535,12 @@ inseguros.
 
 ### 11.4 Lo que hay que confirmar con Tapaya
 
+> **Contestado casi todo el 2-dic** en su documentación, en la
+> [0161](decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md), apartado 2: el 1 (en el mismo aparato,
+> no con Cloud Accept: sí con su enlace de pago o con la app de Android) y el 2 (los avisos ya
+> existen, uno por local). Siguen abiertos el 3 (el enlace dice «euros enteros»), el 4, el 5, el 6 y
+> el 7.
+
 1. Si Cloud Accept funciona **en el mismo aparato** donde está abierto Estook TPV, y si Tapaya
    Terminal tiene que estar abierta o le basta con estar en segundo plano.
 2. **Los avisos de Cloud Accept salen como «Coming soon»** en su panel (2-dic): cuándo llegan.

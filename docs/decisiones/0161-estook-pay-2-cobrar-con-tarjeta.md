@@ -86,7 +86,50 @@ cuando Richi lo diga; enviar un correo en su nombre necesita su sí):
 
 Cada entrega tiene su PR, sus pruebas y sus pasos para Richi.
 
-## 5 · Lo siguiente
+## 5 · Cómo se construye el alta (Pay · 2 · 1), antes de escribir código
+
+**El formulario de Estook** (Ajustes › Cobro con tarjeta › «Activar el cobro con tarjeta»), en
+cuatro pasos cortos, y con todo lo que Estook ya sabe puesto de antemano:
+
+| Paso                   | Lo que se le pregunta al dueño                                                                                                                                                                                                                             | Lo que pone Estook solo                                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **1 · El negocio**     | Autónomo o sociedad; nombre fiscal; NIF o CIF; dirección fiscal; correo y teléfono                                                                                                                                                                         | El nombre del local, que es el que sale en el banco del cliente (de 5 a 22 letras)                                                |
+| **2 · Quién lo lleva** | Autónomo: él (nombre, apellidos, fecha de nacimiento, nacionalidad, DNI o NIE con su caducidad, domicilio). Sociedad: cada administrador y cada socio con más del 25 %; de cada uno basta su correo, y Tapaya le escribe para que ponga lo suyo            | —                                                                                                                                 |
+| **3 · Dónde cobras**   | El IBAN y el titular de la cuenta                                                                                                                                                                                                                          | Lo que se cobra de media y al mes, **sacado de sus ventas en Estook** (o una estimación si es nuevo), que el dueño puede corregir |
+| **4 · Los papeles**    | El DNI o NIE por las dos caras, **un justificante de domicilio de cada persona** (factura, contrato de alquiler o extracto, de menos de seis meses) y, si es autónomo, una foto del local o una factura a su nombre; si es sociedad, la escritura o el CIF | —                                                                                                                                 |
+
+Y la casilla, obligatoria: «Acepto las condiciones y la política de privacidad de nuestro
+proveedor de pagos», con los dos enlaces de Tapaya. **Lo de hostelería no se pregunta**: qué
+vende («comida y bebida servidas en el local»), a quién (particulares), cuándo lo recibe (en
+el momento), sin señales, en un sitio fijo, cobrado al servir, y el código de actividad
+(5812 restaurantes, 5813 bares, según el local).
+
+**Lo que se guarda en Estook** (una tabla nueva, `plataforma.cobro_con_tarjeta`, una fila por
+local): el identificador de Tapaya (`merchantId`), el nuestro (`merchantToken`, el del
+local), el estado («sin empezar», «revisando», «falta algo», «activado», «rechazado»), el
+motivo y lo que falta, y las fechas. **Los datos del DNI, el IBAN y los documentos no se
+guardan en Estook**: se mandan a Tapaya y se olvidan (menos datos, menos riesgo).
+
+**Los avisos**: `/tapaya/aviso`, firmados como dice Tapaya (`X-Tapaya-Signature`, HMAC-SHA256
+de `t.cuerpo` con el secreto `twhsec_…` entero, cinco minutos de margen), apuntados una sola
+vez por su identificador, y **cada uno confirmado contra
+`GET /integrator/merchant/{id}/onboarding/status`**: manda lo que dice la API, no el aviso.
+De su `pipeline.onboardingTone` sale el estado de Estook: `actionRequired` es «falta algo»,
+`inProgress` «revisando», `live` «activado» y `ended` «rechazado».
+
+**Lo que falta algo** se contesta desde Estook (sus `action-required/items`: un texto, un
+documento o una persona), y se vuelve a mandar.
+
+**La clave de la API** (`TAPAYA_CLAVE_SECRETA`) y **el entorno** (`TAPAYA_ENTORNO`: «pruebas»
+usa `api.sandbox.tapaya.com`, «real» `api.tapaya.com`; sin poner, pruebas) van en los secretos
+de Supabase. Sin clave, «Activar» dice que el cobro con tarjeta todavía no está abierto, en vez
+de romperse, como Stripe.
+
+**Las pruebas**: la firma (buena, de otro secreto, caducada, mal escrita), la traducción del
+formulario a lo que pide Tapaya, la del estado de Tapaya al de Estook, y el alta entera con
+un Tapaya de mentira, como el Stripe de mentira.
+
+## 6 · Lo siguiente
 
 1. **Pay · 2 · 1 · El alta.**
 2. **La web de estook.com**, justo después de Pay · 2 ([web-publica.md](../web-publica.md)).

@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 2 de diciembre de 2026 · **En `main` todo hasta la #228, en producción**: 147 migraciones, la API desplegada el 1-dic con todo `main` y la caja para Windows 1.5.0 publicada. **T6 · 3** en producción; **el ticket sin internet** ([0159](docs/decisiones/0159-t6-3-el-ticket-sin-internet.md), migración 0148, caja 1.6.0), fusionado en la #230: **falta confirmar** la 0148 migrada y la API desplegada. **Estook Pay · 1 · Los precios** ([0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md), migración 0149), en su PR.
+Última actualización: 2 de diciembre de 2026 · **En `main` todo hasta la #228, en producción**: 147 migraciones, la API desplegada el 1-dic con todo `main` y la caja para Windows 1.5.0 publicada. **T6 · 3** en producción; **el ticket sin internet** ([0159](docs/decisiones/0159-t6-3-el-ticket-sin-internet.md), migración 0148, caja 1.6.0), fusionado en la #230: **falta confirmar** la 0148 migrada y la API desplegada. **Estook Pay · 1 · Los precios** ([0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md), migración 0149), en la #231 sin fusionar.
 
 > La memoria del proyecto. Se lee lo primero de cada sesión y se escribe lo último, **en el mismo pull request que el trabajo**.
 > **Nunca afirma algo que no sea cierto en ese momento**, **no pasa de 250 líneas** y ninguna línea de texto pasa de 700 caracteres
@@ -218,7 +218,7 @@ Las quince reglas, en el Plan (A1); el porqué de cada costumbre, en [`docs/lecc
 
 ## 6 · El siguiente paso
 
-**Estook Pay · 1 · Los precios**, en su PR ([0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)): Esencial 39 €, Pro 69 € y Pay 79 € + IVA, desde tres locales un 5 % menos, Esencial y Pay «próximamente» (hoy solo se contrata Pro). **Lo siguiente: las maquetas de Estook Pay · 2** (activar el cobro con Tapaya, la verificación y el rechazo, el aparato y la caja de Windows), **luego Uber Eats (M29)**; la app de Android, más adelante.
+**Estook Pay · 1 · Los precios**, en la #231 sin fusionar ([0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)): Esencial 39 €, Pro 69 € y Pay 79 € + IVA, desde tres locales un 5 % menos, Esencial y Pay «próximamente» (hoy solo se contrata Pro). **Lo siguiente: las maquetas de Estook Pay · 2** (activar el cobro con Tapaya, la verificación y el rechazo, el aparato y la caja de Windows), **luego Uber Eats (M29)**; la app de Android, más adelante.
 
 **M20C · 2 · Cobrar sin internet**, en producción ([0157](docs/decisiones/0157-m20c-2-cobrar-sin-internet.md)); **su arreglo** (0146): la caja de centro no recibía la empresa del justificante (lección 284). **T6 · 3 · Sin envío**, hecha en su PR ([0158](docs/decisiones/0158-t6-3-sin-envio.md)): la caja firma con el certificado del restaurante; si caduca, decide el dueño. **Pendiente de Richi**: si el ticket de verdad sin internet va en una segunda vuelta, y volver a firmar la declaración (1.1).
 

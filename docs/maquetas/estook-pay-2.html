@@ -1672,6 +1672,552 @@
     display: grid;
     gap: 10px;
   }
+
+  /* ═══ La segunda vuelta (Richi, 2-dic): el cobro con efecto, la letra pequeña y la web ═══ */
+
+  /* La letra pequeña: plegada, discreta, pero ahí (la ley pide que se sepa). */
+  details.letra {
+    font-size: 12px;
+    color: var(--suave);
+  }
+  details.letra summary {
+    cursor: pointer;
+    font-weight: 700;
+    width: fit-content;
+  }
+  details.letra p {
+    margin-top: 6px;
+  }
+  details.letra .enlace {
+    font-size: 12px;
+  }
+  .tpv details.letra {
+    color: var(--tpv-suave);
+  }
+
+  /* El cobro: colores de Estook y su efecto. */
+  .cobro {
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    padding: 18px 14px 16px;
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    text-align: center;
+    color: #fff;
+  }
+  .cobro.espera {
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgb(255 138 31 / 38%), transparent 62%),
+      radial-gradient(80% 70% at 100% 100%, rgb(138 99 232 / 22%), transparent 60%),
+      linear-gradient(180deg, #1f2c31, #121b1e);
+    border: 1px solid rgb(255 138 31 / 35%);
+  }
+  .cobro.hecho {
+    background:
+      radial-gradient(110% 80% at 50% 0%, rgb(78 201 138 / 45%), transparent 62%),
+      linear-gradient(180deg, #17402c, #0f2219);
+    border: 1px solid rgb(78 201 138 / 40%);
+  }
+  .cobro.mal {
+    background:
+      radial-gradient(110% 80% at 50% 0%, rgb(240 121 108 / 40%), transparent 62%),
+      linear-gradient(180deg, #3d1b18, #1f0f0d);
+    border: 1px solid rgb(240 121 108 / 40%);
+  }
+  .cobro .rotulo-cobro {
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0.8;
+  }
+  .cobro .cifra-cobro {
+    font-size: 40px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .cobro .cifra-cobro small {
+    font-size: 24px;
+    color: #ffb36b;
+  }
+  .cobro.hecho .cifra-cobro small {
+    color: #8ee6b6;
+  }
+  .cobro .pastilla {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    background: rgb(255 255 255 / 12%);
+    border: 1px solid rgb(255 255 255 / 18%);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .cobro .pastilla svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  /* La tarjeta que se acerca y las ondas que salen. */
+  .escena {
+    position: relative;
+    width: 150px;
+    height: 112px;
+    display: grid;
+    place-items: center;
+  }
+  .escena .onda {
+    position: absolute;
+    left: 50%;
+    top: 58%;
+    width: 64px;
+    height: 64px;
+    margin: -32px 0 0 -32px;
+    border-radius: 50%;
+    border: 2px solid rgb(255 154 61 / 70%);
+    opacity: 0;
+  }
+  .escena .centro {
+    position: absolute;
+    left: 50%;
+    top: 58%;
+    width: 52px;
+    height: 52px;
+    margin: -26px 0 0 -26px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ff9a3d, #e8620a);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 8px 24px -6px rgb(255 122 0 / 70%);
+  }
+  .escena .centro svg {
+    width: 26px;
+    height: 26px;
+    color: #fff;
+  }
+  .tarjeta-dibujo {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 78px;
+    height: 50px;
+    margin-left: -39px;
+    border-radius: 9px;
+    background:
+      linear-gradient(120deg, rgb(255 255 255 / 25%), transparent 45%),
+      linear-gradient(135deg, #8a63e8, #ff7a00);
+    box-shadow: 0 10px 22px -8px rgb(0 0 0 / 70%);
+    transform: rotate(-10deg);
+    z-index: 2;
+  }
+  .tarjeta-dibujo::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 15px;
+    width: 14px;
+    height: 11px;
+    border-radius: 3px;
+    background: linear-gradient(135deg, #ffe39a, #d6a43a);
+  }
+  .tarjeta-dibujo::after {
+    content: '';
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 9px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 45%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .escena .onda {
+      animation: onda 2.4s ease-out infinite;
+    }
+    .escena .onda:nth-child(2) {
+      animation-delay: 0.8s;
+    }
+    .escena .onda:nth-child(3) {
+      animation-delay: 1.6s;
+    }
+    .tarjeta-dibujo {
+      animation: acercar 2.4s ease-in-out infinite;
+    }
+  }
+  @keyframes onda {
+    0% {
+      transform: scale(0.8);
+      opacity: 0.9;
+    }
+    100% {
+      transform: scale(2.1);
+      opacity: 0;
+    }
+  }
+  @keyframes acercar {
+    0%,
+    100% {
+      transform: translateY(-6px) rotate(-12deg);
+    }
+    50% {
+      transform: translateY(14px) rotate(-4deg);
+    }
+  }
+  .puntos-espera {
+    display: inline-flex;
+    gap: 4px;
+    margin-left: 4px;
+  }
+  .puntos-espera i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.4;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .puntos-espera i {
+      animation: punto 1.2s infinite;
+    }
+    .puntos-espera i:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+    .puntos-espera i:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+  }
+  @keyframes punto {
+    40% {
+      opacity: 1;
+    }
+  }
+
+  /* Cobrado: el visto que se dibuja y el confeti de Estook. */
+  .visto {
+    position: relative;
+    width: 78px;
+    height: 78px;
+    display: grid;
+    place-items: center;
+  }
+  .visto .circulo {
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #5fd89a, #1f8f57);
+    display: grid;
+    place-items: center;
+    box-shadow:
+      0 0 0 8px rgb(78 201 138 / 18%),
+      0 12px 26px -8px rgb(31 143 87 / 80%);
+  }
+  .visto svg {
+    width: 34px;
+    height: 34px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .visto svg path {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 0;
+  }
+  .confeti {
+    position: absolute;
+    inset: -10px;
+    pointer-events: none;
+  }
+  .confeti i {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+  }
+  .confeti i:nth-child(1) {
+    left: 2px;
+    top: 18px;
+    background: #ff9a3d;
+    transform: rotate(20deg);
+  }
+  .confeti i:nth-child(2) {
+    right: 0;
+    top: 10px;
+    background: #f6c56b;
+    border-radius: 50%;
+  }
+  .confeti i:nth-child(3) {
+    left: 12px;
+    bottom: 4px;
+    background: #a98cf0;
+    transform: rotate(-30deg);
+  }
+  .confeti i:nth-child(4) {
+    right: 8px;
+    bottom: 10px;
+    background: #ff7a00;
+    border-radius: 50%;
+  }
+  .confeti i:nth-child(5) {
+    left: 46px;
+    top: -4px;
+    background: #8ee6b6;
+    transform: rotate(45deg);
+  }
+  .confeti i:nth-child(6) {
+    right: -6px;
+    top: 44px;
+    background: #ffb36b;
+    transform: rotate(60deg);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .visto .circulo {
+      animation: aparecer 2.6s cubic-bezier(0.2, 1.4, 0.4, 1) infinite;
+    }
+    .visto svg path {
+      animation: dibujar 2.6s ease-out infinite;
+    }
+    .confeti i {
+      animation: estallar 2.6s ease-out infinite;
+    }
+  }
+  @keyframes aparecer {
+    0% {
+      transform: scale(0.4);
+    }
+    18%,
+    100% {
+      transform: scale(1);
+    }
+  }
+  @keyframes dibujar {
+    0%,
+    12% {
+      stroke-dashoffset: 24;
+    }
+    35%,
+    100% {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes estallar {
+    0%,
+    10% {
+      opacity: 0;
+      scale: 0.3;
+    }
+    25% {
+      opacity: 1;
+      scale: 1.2;
+    }
+    70%,
+    100% {
+      opacity: 0;
+      scale: 1;
+    }
+  }
+  .equis {
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #f49a8f, #c8392f);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 0 8px rgb(240 121 108 / 16%);
+  }
+  .equis svg {
+    width: 30px;
+    height: 30px;
+    color: #fff;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cobro.mal .equis {
+      animation: temblar 2.6s ease-in-out infinite;
+    }
+  }
+  @keyframes temblar {
+    0%,
+    20%,
+    100% {
+      transform: translateX(0);
+    }
+    5%,
+    15% {
+      transform: translateX(-5px);
+    }
+    10% {
+      transform: translateX(5px);
+    }
+  }
+
+  /* La app de cobro, con la marca de Estook. */
+  .telefono.app-cobro .pantalla {
+    background:
+      radial-gradient(110% 70% at 50% 0%, rgb(255 138 31 / 34%), transparent 60%),
+      linear-gradient(180deg, #1f2c31, #0f1719);
+  }
+  .app-cobro .tapaya {
+    color: #fff;
+  }
+  .app-cobro .marca-app {
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    font-weight: 800;
+    font-size: 14px;
+  }
+  .app-cobro .marca-app i {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #ff9a3d, #ff6a00);
+    color: #111c1f;
+    display: grid;
+    place-items: center;
+    font-style: normal;
+    font-size: 12px;
+  }
+  .app-cobro .quien-cobra {
+    color: var(--tpv-suave);
+  }
+  .app-cobro .marcas span {
+    background: rgb(255 255 255 / 10%);
+    border-color: rgb(255 255 255 / 18%);
+    color: #f1efea;
+  }
+  .app-cobro .pie-tapaya {
+    color: var(--tpv-suave);
+  }
+
+  /* El código para escribir, si el aparato no tiene cámara. */
+  .o-separa {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    font-size: 12px;
+    color: var(--tpv-suave);
+    font-weight: 700;
+  }
+  .o-separa::before,
+  .o-separa::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--tpv-borde);
+  }
+  .codigo-grande {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+  }
+  .codigo-grande span {
+    width: 34px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--tpv-fondo);
+    border: 1px solid var(--tpv-borde);
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #ffb36b;
+  }
+  .codigo-grande span.raya {
+    width: 10px;
+    background: none;
+    border: 0;
+    color: var(--tpv-suave);
+  }
+
+  /* La web de Estook, en el navegador. */
+  .navegador {
+    background: #fff;
+    color: #111c1f;
+    border: 1px solid var(--borde);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--sombra);
+    min-width: 0;
+  }
+  .navegador .barra-nav {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 12px;
+    background: #ece8e1;
+    font-size: 12px;
+  }
+  .navegador .barra-nav .bolas {
+    display: flex;
+    gap: 5px;
+  }
+  .navegador .barra-nav .bolas i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #cfc8bd;
+  }
+  .navegador .barra-nav .direccion {
+    flex: 1;
+    background: #fff;
+    border-radius: 999px;
+    padding: 4px 12px;
+    color: #56636a;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .navegador .barra-nav .direccion svg {
+    width: 12px;
+    height: 12px;
+  }
+  .navegador .web {
+    padding: 18px;
+    display: grid;
+    gap: 12px;
+  }
+  .navegador .web h4 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+  }
+  .navegador .web .suave {
+    color: #56636a;
+  }
+  .navegador .tabla-envoltura {
+    background: #fff;
+    border-color: #e0dbd2;
+  }
+  .navegador th,
+  .navegador td {
+    border-color: #e0dbd2;
+  }
+  .navegador thead th {
+    background: #f3f0ea;
+    color: #56636a;
+  }
+  .navegador .ejemplo {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: linear-gradient(120deg, #fff0e2, #fff);
+    border: 1px solid #f3dcc4;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+  .navegador .ejemplo svg {
+    color: #c45a00;
+  }
 </style>
 
 <svg width="0" height="0" style="position: absolute" aria-hidden="true">
@@ -1809,33 +2355,35 @@
 <main class="hoja-entera">
   <!-- ── Portada ── -->
   <header class="portada">
-    <p class="rotulo">Maqueta · Estook Pay · 2</p>
-    <h1>Cobrar con tarjeta, sin datáfono</h1>
+    <p class="rotulo">Maqueta · Estook Pay · 2 · segunda vuelta</p>
+    <h1>Cobrar con tarjeta con tu teléfono</h1>
     <p class="lead">
-      Con Pay, el local cobra con tarjeta en el móvil del camarero, en un TPV Android o desde la
-      caja de Windows, con <b>Tapaya</b>.
-      <b>Tapaya ingresa el dinero al local a los dos días; Estook ni lo toca ni cobra comisión.</b>
-      Todo lo de esta maqueta es nuevo.
+      Con Pay, el cliente acerca la tarjeta <b>al teléfono Android del camarero</b>, a un TPV
+      Android o al que tiene al lado la caja de Windows, sin datáfono.
+      <b>En pantalla todo es Estook</b>: el proveedor de pagos solo sale en la letra pequeña, como
+      pide la ley. El dinero lo ingresa el proveedor al local a los dos días; Estook ni lo toca ni
+      cobra comisión.
     </p>
-    <div class="respuestas" aria-label="Lo que contestaste el 2-dic">
+    <div class="respuestas" aria-label="Lo que contestaste">
       <span><b>79 €</b> + IVA desde el primer día</span>
-      <span><b>Se enciende solo</b> cuando Tapaya aprueba</span>
-      <span><b>Si Tapaya rechaza</b> · Pro o cancelar, con devolución</span>
-      <span><b>Comisión</b> · la paga el bar a Tapaya, Estook 0 €</span>
+      <span><b>Se enciende solo</b> al aprobarse</span>
+      <span><b>Si se rechaza</b> · Pro o cancelar</span>
+      <span><b>Una sola marca</b> · el proveedor, en letra pequeña</span>
+      <span><b>Las tarifas</b> · en la web, con su enlace</span>
     </div>
   </header>
 
   <nav class="indice" aria-label="Apartados">
     <a href="#contratar"><span class="num">1</span> Pasar a Pay</a>
     <a href="#activar"><span class="num">2</span> Activar el cobro</a>
-    <a href="#respuesta"><span class="num">3</span> Aprobado o rechazado</a>
+    <a href="#respuesta"><span class="num">3</span> Activado o rechazado</a>
     <a href="#aparatos"><span class="num">4</span> Vincular los aparatos</a>
     <a href="#cobrar"><span class="num">5</span> Cobrar en la caja</a>
     <a href="#mesa"><span class="num">6</span> Cobrar en la mesa</a>
     <a href="#windows"><span class="num">7</span> La caja de Windows</a>
     <a href="#devolver"><span class="num">8</span> Devolver y cerrar la caja</a>
-    <a href="#comisiones"><span class="num">9</span> Las comisiones</a>
-    <a href="#tapaya"><span class="num">10</span> Lo que falta de Tapaya</a>
+    <a href="#comisiones"><span class="num">9</span> Lo cobrado y las tarifas</a>
+    <a href="#tapaya"><span class="num">10</span> Lo que falta del proveedor</a>
   </nav>
 
   <!-- ── 1 · Pasar a Pay ── -->
@@ -1844,8 +2392,9 @@
       <p class="rotulo">1 · En Estook · Ajustes › Suscripción</p>
       <h2 id="t-contratar">Pasar a Pay</h2>
       <p class="lead">
-        Pay deja de ser «próximamente». Quien paga la suscripción lo elige como cualquier plan, y
-        <b>lo que queda de mes se ajusta en la factura</b>, como hoy al cambiar de plan.
+        Lo primero que se lee de Pay es lo que llama la atención:
+        <b>cobrar con tarjeta con tu teléfono Android</b>, dicho para que lo entienda cualquiera. Lo
+        que queda de mes se ajusta en la factura, como hoy al cambiar de plan.
       </p>
     </div>
     <div class="lado-a-lado">
@@ -1902,16 +2451,24 @@
                 <span class="precio">79 € <small>+ IVA al mes</small></span>
                 <ul>
                   <li>
+                    <svg class="icono"><use href="#i-movil" /></svg
+                    ><span
+                      ><b>Cobra con tarjeta con tu teléfono Android.</b> El cliente acerca la
+                      tarjeta al móvil y listo</span
+                    >
+                  </li>
+                  <li>
+                    <svg class="icono"><use href="#i-sin-contacto" /></svg>Sin datáfono
+                  </li>
+                  <li>
+                    <svg class="icono"><use href="#i-caja" /></svg>También en un TPV Android y desde
+                    la caja de Windows
+                  </li>
+                  <li>
                     <svg class="icono"><use href="#i-bien" /></svg>Todo lo de Pro
                   </li>
-                  <li>
-                    <svg class="icono"><use href="#i-sin-contacto" /></svg>Cobras con tarjeta en el
-                    móvil o el TPV Android
-                  </li>
-                  <li>
-                    <svg class="icono"><use href="#i-caja" /></svg>Y desde la caja de Windows
-                  </li>
                 </ul>
+                <span class="diminuta suave">En iPhone, no.</span>
                 <span class="boton principal ancho">Pasar a Pay</span>
               </div>
             </div>
@@ -1929,11 +2486,11 @@
           <div class="cuerpo">
             <div class="cabeza violeta">
               <span class="baldosa"
-                ><svg class="icono"><use href="#i-sin-contacto" /></svg
+                ><svg class="icono"><use href="#i-movil" /></svg
               ></span>
               <div>
                 <b>Pasar a Pay</b>
-                <span>1 local · al mes</span>
+                <span>Cobra con tarjeta con tu teléfono · 1 local · al mes</span>
               </div>
             </div>
             <div class="tarjeta">
@@ -1956,7 +2513,7 @@
             <div class="aviso-fila azul">
               <svg class="icono"><use href="#i-info" /></svg>
               <span
-                >Después activas el cobro con Tapaya. Mientras lo aprueba, todo funciona y cobras
+                >Después activas el cobro con tarjeta. Mientras lo revisamos, todo funciona y cobras
                 con tu datáfono o en efectivo.</span
               >
             </div>
@@ -1964,6 +2521,16 @@
               <span class="boton principal">Pasar a Pay</span>
               <span class="boton">Ahora no</span>
             </div>
+            <details class="letra">
+              <summary>Cobros con tarjeta: proveedor y tarifas</summary>
+              <p>
+                Los cobros con tarjeta los procesa nuestro proveedor de pagos, Tapaya s.r.o. (Praga,
+                República Checa). Cada cobro lleva una comisión según la tarjeta, que se descuenta
+                al ingresártelo; Estook no cobra nada por los cobros.
+                <span class="enlace">Ver tarifas</span> ·
+                <span class="enlace">Condiciones del servicio de pagos</span>
+              </p>
+            </details>
           </div>
         </div>
         <p class="pie">Al tocar «Pasar a Pay» <span class="sello">Nuevo</span></p>
@@ -1973,17 +2540,20 @@
       <summary>¿Por qué así?</summary>
       <div>
         <p>
-          <b>79 € desde el primer día</b>, sin pasar solo de Pro a Pay ni prorrateos por la
-          verificación (tu respuesta del 2-dic, decisión 0160, apartado 4).
+          <b>«Cobra con tarjeta con tu teléfono Android»</b>, la primera línea y en negrita: es lo
+          que vende Pay, y un dueño que no sabe qué es NFC lo entiende igual (tu petición del
+          2-dic). «En iPhone, no» va justo debajo para que nadie lo contrate sin poder usarlo.
+        </p>
+        <p>
+          <b>La letra pequeña, al pagar</b>: quién procesa los cobros, que hay comisión y dónde
+          verla, plegado bajo el botón. Es como lo hacen las tiendas online y las apps de pago: a la
+          vista antes de pagar, sin llenar la pantalla.
         </p>
         <p>
           <b>Los 13 días:</b> Taberna Lur paga Pro del 15 de noviembre al 15 de diciembre (30 días).
           Quedan 13: 10 € × 13 ÷ 30 = <b>4,33 €</b>, más el 21 % de IVA, 0,91 €: 5,24 €. Stripe lo
-          calcula y lo suma a la factura del 15, como ya hace hoy al cambiar de plan.
-        </p>
-        <p>
-          <b>Con tres locales o más</b>, cada uno a 75,05 € (un 5 % menos). <b>Al año</b>, 869 € por
-          local. Pay lleva todo lo de Pro, también los 500 créditos de Fogón.
+          calcula y lo suma a la factura del 15, como ya hace hoy al cambiar de plan. Con tres
+          locales o más, cada uno a 75,05 €; al año, 869 € por local.
         </p>
       </div>
     </details>
@@ -1996,8 +2566,8 @@
       <h2 id="t-activar">Activar el cobro con tarjeta</h2>
       <p class="lead">
         Una sección nueva de Ajustes, para quien paga la suscripción.
-        <b>Los datos se ponen en la página de Tapaya</b> y Estook enseña en qué paso va, con un
-        aviso en cada cambio.
+        <b>Habla Estook: «estamos revisando tus datos»</b>, con un aviso en cada paso. Quién procesa
+        los pagos, en la letra pequeña.
       </p>
     </div>
     <div class="tres">
@@ -2010,11 +2580,11 @@
           <div class="cuerpo">
             <div class="cabeza naranja">
               <span class="baldosa"
-                ><svg class="icono"><use href="#i-tarjeta" /></svg
+                ><svg class="icono"><use href="#i-movil" /></svg
               ></span>
               <div>
-                <b>Cobra con tarjeta en tu móvil</b>
-                <span>Con Tapaya, sin datáfono</span>
+                <b>Cobra con tarjeta con tu teléfono</b>
+                <span>El cliente acerca la tarjeta a tu móvil Android</span>
               </div>
             </div>
             <div class="tarjeta">
@@ -2043,19 +2613,24 @@
                     ><svg class="icono"><use href="#i-movil" /></svg
                   ></span>
                   <div>
-                    <b>Un Android con NFC</b>
-                    <span class="pequena suave">Un móvil o un TPV Android. En iPhone, no.</span>
+                    <b>Un teléfono Android</b>
+                    <span class="pequena suave"
+                      >Que pague sin contacto (NFC). O un TPV Android. En iPhone, no.</span
+                    >
                   </div>
                 </div>
               </div>
-              <span class="boton principal ancho"
-                >Activar con Tapaya <svg class="icono"><use href="#i-fuera" /></svg
-              ></span>
+              <span class="boton principal ancho">Activar el cobro con tarjeta</span>
             </div>
-            <p class="pequena suave">
-              Desde 0,90 % + 0,10 € por cobro, que te cobra Tapaya. Estook, nada.
-              <span class="enlace">Ver comisiones</span>
-            </p>
+            <details class="letra">
+              <summary>Quién procesa los pagos</summary>
+              <p>
+                Los cobros con tarjeta los procesa Tapaya s.r.o., nuestro proveedor de pagos. Tus
+                datos se usan para comprobar el negocio, como exige la ley.
+                <span class="enlace">Tarifas</span> · <span class="enlace">Condiciones</span> ·
+                <span class="enlace">Privacidad</span>
+              </p>
+            </details>
           </div>
         </div>
         <p class="pie">Sin empezar <span class="sello">Nuevo</span></p>
@@ -2073,7 +2648,7 @@
                 ><svg class="icono"><use href="#i-reloj" /></svg
               ></span>
               <div>
-                <b>Tapaya está revisando tus datos</b>
+                <b>Estamos revisando tus datos</b>
                 <span>Suele tardar minutos; casi siempre, menos de 48 horas</span>
               </div>
             </div>
@@ -2104,7 +2679,7 @@
                   <span class="marca ahora"
                     ><svg class="icono"><use href="#i-escudo" /></svg
                   ></span>
-                  <div><b>La revisión de Tapaya</b></div>
+                  <div><b>La revisión</b></div>
                   <span class="cuando">Ahora</span>
                 </div>
               </div>
@@ -2130,16 +2705,13 @@
                 ><svg class="icono"><use href="#i-documento" /></svg
               ></span>
               <div>
-                <b>Tapaya necesita una cosa más</b>
+                <b>Necesitamos una cosa más</b>
                 <span>Desde el 2/12 a las 19:30</span>
               </div>
             </div>
             <div class="tarjeta">
-              <p class="pequena suave">Lo que pide Tapaya:</p>
               <p><b>Un justificante del domicilio del negocio</b></p>
-              <span class="boton principal ancho"
-                >Responder en Tapaya <svg class="icono"><use href="#i-fuera" /></svg
-              ></span>
+              <span class="boton principal ancho">Enviarlo</span>
             </div>
             <div class="tarjeta">
               <div class="fila">
@@ -2150,46 +2722,48 @@
               </div>
               <div class="aviso-fila ambar">
                 <svg class="icono"><use href="#i-documento" /></svg>
-                <span><b>Tapaya necesita una cosa más</b> · 19:30</span>
+                <span><b>Necesitamos una cosa más</b> · 19:30</span>
               </div>
               <div class="aviso-fila azul">
                 <svg class="icono"><use href="#i-escudo" /></svg>
-                <span><b>Tus datos han llegado a Tapaya</b> · 18:11</span>
+                <span><b>Hemos recibido tus datos</b> · 18:11</span>
               </div>
             </div>
           </div>
         </div>
-        <p class="pie">Si Tapaya pide algo <span class="sello">Nuevo</span></p>
+        <p class="pie">Si falta algo <span class="sello">Nuevo</span></p>
       </div>
     </div>
     <details class="porque">
       <summary>¿Por qué así?</summary>
       <div>
         <p>
-          <b>En la página de Tapaya:</b> si el formulario fuera de Estook, tendría que recoger la
-          aceptación de sus condiciones y la prueba de domicilio. Con su página, Tapaya lo pide todo
-          y Estook solo enseña el paso (investigación del cobro, apartado 11.1).
+          <b>Una sola empresa</b> (tu petición del 2-dic): en pantalla nunca sale el proveedor, ni
+          en los pasos, ni en los avisos, ni en los botones. Solo en «Quién procesa los pagos»,
+          plegado: la ley pide que el bar sepa quién le presta el servicio de pago y acepte sus
+          condiciones, y la privacidad de Estook tiene que decir que sus datos van al proveedor (se
+          añade a la web al construirlo, y se repasa con el asesor).
         </p>
         <p>
-          <b>Cada paso llega con un aviso firmado de Tapaya</b>
-          (<code>merchant.onboarding.*</code>), y Estook lo comprueba siempre preguntando a su API
-          antes de cambiar nada. El aviso va a la campana y al correo de quien paga.
+          <b>Los datos los recoge el proveedor en su página segura</b> (investigación del cobro,
+          11.1): así no pasan por Estook el DNI ni los documentos. «Activar» abre esa página; si el
+          proveedor deja ponerle la marca de Estook, mejor (apartado 10).
         </p>
         <p>
-          <b>Solo lo ve quien paga la suscripción</b>, como Ajustes › Suscripción: el IBAN y el DNI
-          son del dueño, no de la plantilla.
+          <b>Cada paso llega con un aviso firmado del proveedor</b>, que Estook comprueba siempre
+          con su API antes de cambiar nada. Va a la campana y al correo de quien paga.
         </p>
       </div>
     </details>
   </section>
 
-  <!-- ── 3 · Aprobado o rechazado ── -->
+  <!-- ── 3 · Activado o rechazado ── -->
   <section class="seccion" id="respuesta" aria-labelledby="t-respuesta">
     <div class="cabecera">
       <p class="rotulo">3 · En Estook · Ajustes › Cobro con tarjeta</p>
-      <h2 id="t-respuesta">Aprobado, o rechazado</h2>
+      <h2 id="t-respuesta">Activado, o rechazado</h2>
       <p class="lead">
-        <b>Aprobado, el cobro con tarjeta se enciende solo</b> en todos los aparatos vinculados.
+        <b>Activado, el cobro con tarjeta se enciende solo</b> en todos los aparatos vinculados.
         Rechazado, el dueño elige con la devolución ya calculada.
       </p>
     </div>
@@ -2206,8 +2780,8 @@
                 ><svg class="icono"><use href="#i-rayo" /></svg
               ></span>
               <div>
-                <b>Cobro con tarjeta encendido</b>
-                <span>Aprobado por Tapaya el 3 de diciembre a las 10:12</span>
+                <b>Ya cobras con tarjeta</b>
+                <span>Activado el 3 de diciembre a las 10:12</span>
               </div>
             </div>
             <div class="mosaico">
@@ -2225,14 +2799,14 @@
                 <b>Los aparatos que cobran</b>
                 <span class="chapa naranja">Ninguno aún</span>
               </div>
-              <p class="pequena suave">Vincula un móvil o un TPV Android para empezar.</p>
+              <p class="pequena suave">Vincula un teléfono o un TPV Android para empezar.</p>
               <span class="boton principal"
                 ><svg class="icono"><use href="#i-qr" /></svg>Vincular un aparato</span
               >
             </div>
           </div>
         </div>
-        <p class="pie">Aprobado <span class="sello">Nuevo</span></p>
+        <p class="pie">Activado <span class="sello">Nuevo</span></p>
       </div>
 
       <div class="figura">
@@ -2247,13 +2821,13 @@
                 ><svg class="icono"><use href="#i-mal" /></svg
               ></span>
               <div>
-                <b>Tapaya no ha aprobado la cuenta</b>
+                <b>No hemos podido activar el cobro con tarjeta</b>
                 <span>El sábado 5 de diciembre</span>
               </div>
             </div>
             <p class="pequena">
-              <span class="suave">Lo que dice Tapaya:</span> no se ha podido comprobar la actividad
-              del negocio.
+              <span class="suave">El motivo:</span> no se ha podido comprobar la actividad del
+              negocio.
             </p>
             <div class="salida marcada">
               <div class="fila">
@@ -2311,8 +2885,8 @@
           <b>23,00 €</b>, más 4,83 € de IVA. Y los 4,33 € de Pay, que no había pagado, no se cobran.
         </p>
         <p>
-          <b>«No puede activar el cobro»</b> (por ejemplo, no consigue un Android con NFC) da las
-          mismas dos salidas, desde «⋯» en esta misma sección.
+          <b>«El motivo»</b> es el que da el proveedor, dicho por Estook. «No puede activar el
+          cobro» (por ejemplo, no consigue un Android) da las mismas dos salidas, desde «⋯».
         </p>
       </div>
     </details>
@@ -2324,9 +2898,9 @@
       <p class="rotulo">4 · En Estook TPV · Ajustes › Aparatos del local</p>
       <h2 id="t-aparatos">Vincular los aparatos que cobran</h2>
       <p class="lead">
-        Cobra con tarjeta un Android con NFC que tenga <b>Tapaya Terminal</b>, la app de Tapaya.
-        <b>Se vincula una vez</b>, con un código de diez minutos: en el mismo aparato, de un toque;
-        desde otro, escaneando el QR.
+        Cobra un teléfono o un TPV Android con <b>la app de cobro</b> instalada. Se vincula una vez:
+        <b>escaneando el QR o, si el aparato no tiene cámara, escribiendo el código</b>. Los dos
+        duran diez minutos.
       </p>
     </div>
     <div class="tres">
@@ -2364,7 +2938,7 @@
                 ></span>
                 <div class="texto">
                   <b>Móvil de Mikel</b>
-                  <span class="pequena suave">Abre Tapaya Terminal en ese móvil</span>
+                  <span class="pequena suave">Abre la app de cobro en ese móvil</span>
                 </div>
                 <span class="chapa-tpv ambar">Hace 2 h</span>
               </div>
@@ -2385,22 +2959,28 @@
           </div>
           <div class="tpv-cuerpo">
             <div class="hoja">
+              <span class="pequena suave"
+                >1. En el aparato, instala la app de cobro: <span class="enlace">bájala aquí</span
+                ><br />2. Ábrela y apunta la cámara a este código</span
+              >
               <div class="qr-caja">
                 <canvas class="qr" width="168" height="168" data-semilla="77"></canvas>
               </div>
-              <b>Escanéalo con el Android que va a cobrar</b>
-              <span class="pequena suave">Caduca en <span class="cuenta-atras">9:41</span></span>
-              <div class="numerados">
-                <div>
-                  <i>1</i><span>Instala <b>Tapaya Terminal</b> desde Google Play</span>
-                </div>
-                <div><i>2</i><span>Escanea este código con su cámara</span></div>
-                <div><i>3</i><span>Ponle nombre, como «Sunmi P3 · barra»</span></div>
+              <b>Escanéalo con su cámara</b>
+              <span class="o-separa">o, si no tiene cámara</span>
+              <b>Escribe este código en la app</b>
+              <div class="codigo-grande" aria-label="Código 482 917">
+                <span>4</span><span>8</span><span>2</span><span class="raya">·</span><span>9</span
+                ><span>1</span><span>7</span>
               </div>
+              <span class="pequena suave"
+                >Caducan en <span class="cuenta-atras">9:41</span> · luego ponle nombre, como «Sunmi
+                P3 · barra»</span
+              >
             </div>
           </div>
         </div>
-        <p class="pie">Desde otro aparato <span class="sello">Nuevo</span></p>
+        <p class="pie">QR o código <span class="sello">Nuevo</span></p>
       </div>
 
       <div class="figura">
@@ -2426,7 +3006,7 @@
                   <span class="marca"
                     ><svg class="icono"><use href="#i-bien" /></svg
                   ></span>
-                  <div><b>Tapaya Terminal, vinculada</b></div>
+                  <div><b>La app de cobro, vinculada</b></div>
                 </div>
                 <div class="comprobacion">
                   <span class="marca"
@@ -2438,8 +3018,8 @@
               <div class="guardado">
                 <svg class="icono"><use href="#i-escudo" /></svg>
                 <span
-                  >El NFC y la seguridad del móvil los comprueba Tapaya Terminal: si no vale, no
-                  deja cobrar y lo dice.</span
+                  >El pago sin contacto y la seguridad del móvil los comprueba la app: si no vale,
+                  no deja cobrar y lo dice.</span
                 >
               </div>
             </div>
@@ -2453,18 +3033,20 @@
       <summary>¿Por qué así?</summary>
       <div>
         <p>
-          <b>El código lo da Tapaya</b>: dura diez minutos y su QR abre Tapaya Terminal, que se
-          vincula sola (Cloud Accept, «pairing codes»). En el mismo aparato no hace falta QR: el
-          botón abre la app directamente.
+          <b>QR o código</b> (tu petición del 2-dic): un Sunmi o un TPV de mostrador puede no tener
+          cámara. El proveedor da el código y su QR, que duran diez minutos; en el mismo móvil ni
+          hace falta: el botón abre la app directamente. Falta que confirme que su app deja escribir
+          el código a mano (apartado 10).
         </p>
         <p>
-          <b>Desde la web solo se ve una parte</b>: la versión de Android (la dice el navegador) y
-          si Tapaya Terminal está conectada y libre (lo dice Tapaya). El NFC, el parche de seguridad
-          y el root no se ven: los comprueba Tapaya Terminal (apartado 11.3).
+          <b>«La app de cobro»</b>: es la del proveedor (Tapaya Terminal), que se puede poner con la
+          marca de Estook. En pantalla no se nombra; en Google Play saldrá con su nombre, y por eso
+          Estook da el enlace directo.
         </p>
         <p>
-          <b>Se vincula desde que Tapaya aprueba</b>, y puede hacerlo quien lleva los aparatos del
-          local, no solo el dueño. Los Sunmi sin Google necesitan que Tapaya los active antes.
+          <b>Desde la web solo se ve una parte</b>: la versión de Android y si la app está conectada
+          y libre. El NFC, el parche de seguridad y el root los comprueba la app (investigación del
+          cobro, 11.3). Vincula quien lleva los aparatos del local.
         </p>
       </div>
     </details>
@@ -2477,8 +3059,8 @@
       <h2 id="t-cobrar">Cobrar con tarjeta en la caja o la tablet</h2>
       <p class="lead">
         «Tarjeta» manda el cobro al aparato que cobra para esa caja.
-        <b>Nadie teclea el importe</b>: sale solo en el aparato, el cliente acerca la tarjeta y la
-        venta se cierra sola, con su ticket.
+        <b>Nadie teclea el importe</b>: la tarjeta que se acerca, las ondas, y al pasar, el visto
+        que se dibuja con el confeti de Estook. Se ve de lejos cómo va.
       </p>
     </div>
     <div class="tres">
@@ -2490,7 +3072,6 @@
             <span class="quien">Mikel</span>
           </div>
           <div class="tpv-cuerpo">
-            <div class="tpv-gran-total"><span class="suave">Total</span><b>42,80 €</b></div>
             <div class="formas">
               <span
                 ><svg class="icono"><use href="#i-euro" /></svg>Efectivo</span
@@ -2502,12 +3083,22 @@
                 ><svg class="icono"><use href="#i-movil" /></svg>Bizum</span
               >
             </div>
-            <div class="esperando">
-              <span class="ondas"
-                ><svg class="icono"><use href="#i-sin-contacto" /></svg
-              ></span>
-              <b>Que acerque la tarjeta</b>
-              <span class="pequena suave">Al Sunmi P3 · barra</span>
+            <div class="cobro espera">
+              <span class="rotulo-cobro">Mesa 4 · con tarjeta</span>
+              <span class="cifra-cobro">42,80<small> €</small></span>
+              <div class="escena" aria-hidden="true">
+                <span class="onda"></span><span class="onda"></span><span class="onda"></span>
+                <span class="centro"
+                  ><svg class="icono"><use href="#i-sin-contacto" /></svg
+                ></span>
+                <span class="tarjeta-dibujo"></span>
+              </div>
+              <b
+                >Que acerque la tarjeta<span class="puntos-espera"><i></i><i></i><i></i></span
+              ></b>
+              <span class="pastilla"
+                ><svg class="icono"><use href="#i-datafono" /></svg>Sunmi P3 · barra</span
+              >
             </div>
             <span class="boton">Cancelar el cobro</span>
           </div>
@@ -2522,22 +3113,30 @@
             <div class="local"><b>Mesa 4</b><span>Cobrar</span></div>
             <span class="quien">Mikel</span>
           </div>
-          <div class="franja verde">
-            <svg class="icono"><use href="#i-bien" /></svg>Cobrado
-            <span>· el ticket sale solo</span>
-          </div>
           <div class="tpv-cuerpo">
-            <div class="hoja">
-              <span class="baldosa b-verde"
-                ><svg class="icono"><use href="#i-bien" /></svg
-              ></span>
-              <span class="tpv-total">42,80 €</span>
-              <span class="suave">Visa ···· 4417</span>
+            <div class="cobro hecho">
+              <div class="visto" aria-hidden="true">
+                <span class="confeti"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="circulo"
+                  ><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg
+                ></span>
+              </div>
+              <span class="rotulo-cobro">Cobrado</span>
+              <span class="cifra-cobro">42,80<small> €</small></span>
+              <span class="pastilla"
+                ><svg class="icono"><use href="#i-tarjeta" /></svg>Visa ···· 4417</span
+              >
+              <span class="pequena" style="opacity: 0.85"
+                ><svg class="icono" style="width: 15px; height: 15px; vertical-align: -3px">
+                  <use href="#i-impresora" />
+                </svg>
+                El ticket ya sale</span
+              >
             </div>
             <span class="boton principal">Listo · la mesa queda libre</span>
           </div>
         </div>
-        <p class="pie">Aprobada <span class="sello">Nuevo</span></p>
+        <p class="pie">Cobrado <span class="sello">Nuevo</span></p>
       </div>
 
       <div class="figura">
@@ -2547,15 +3146,16 @@
             <div class="local"><b>Mesa 4</b><span>Cobrar</span></div>
             <span class="quien">Mikel</span>
           </div>
-          <div class="franja rojo">
-            <svg class="icono"><use href="#i-mal" /></svg>No ha pasado
-            <span>· no se ha cobrado nada</span>
-          </div>
           <div class="tpv-cuerpo">
-            <div class="tpv-gran-total"><span class="suave">Total</span><b>42,80 €</b></div>
-            <div class="error-tpv">
-              <svg class="icono"><use href="#i-tarjeta" /></svg>
-              <span><b>Tarjeta rechazada.</b> Su banco no la ha aceptado.</span>
+            <div class="cobro mal">
+              <span class="equis"
+                ><svg class="icono"><use href="#i-mal" /></svg
+              ></span>
+              <span class="rotulo-cobro">No ha pasado · no se ha cobrado nada</span>
+              <span class="cifra-cobro">42,80<small> €</small></span>
+              <span class="pastilla"
+                ><svg class="icono"><use href="#i-tarjeta" /></svg>Su banco no la ha aceptado</span
+              >
             </div>
             <span class="boton principal">Probar otra vez</span>
             <span class="boton">Otra forma de pago</span>
@@ -2568,18 +3168,20 @@
       <summary>¿Por qué así?</summary>
       <div>
         <p>
-          <b>Una venta no se da por cobrada solo con el aviso</b>: Estook pregunta a Tapaya cómo
+          <b>Un color por estado, como en los pagos de las grandes apps</b>: naranja de Estook
+          mientras espera, verde al cobrar, rojo si no pasa. La animación es corta y se apaga sola
+          en los aparatos que piden menos movimiento.
+        </p>
+        <p>
+          <b>Una venta no se da por cobrada solo con el aviso</b>: Estook pregunta al proveedor cómo
           acabó, y cada cobro lleva una clave para que nunca se cobre dos veces aunque se toque dos
           veces o se corte internet (0160).
         </p>
         <p>
-          <b>Mientras Tapaya no aprueba</b>, «Tarjeta» sigue como hoy: «Cóbralo en el datáfono». Si
-          el local se queda también su datáfono, va en «⋯ › Con el datáfono».
-        </p>
-        <p>
-          <b>Sin internet, Tapaya no puede cobrar</b>: la caja lo dice y deja efectivo o el
-          datáfono. Dividir la cuenta y «efectivo y tarjeta» funcionan igual: la parte de tarjeta va
-          a Tapaya.
+          <b>Mientras no está activado</b>, «Tarjeta» sigue como hoy: «Cóbralo en el datáfono». Si
+          el local se queda también su datáfono, va en «⋯ › Con el datáfono». Sin internet no se
+          puede cobrar con el teléfono: la caja lo dice y deja efectivo o el datáfono. Dividir la
+          cuenta y «efectivo y tarjeta» funcionan igual.
         </p>
       </div>
     </details>
@@ -2588,11 +3190,11 @@
   <!-- ── 6 · Cobrar en la mesa ── -->
   <section class="seccion" id="mesa" aria-labelledby="t-mesa">
     <div class="cabecera">
-      <p class="rotulo">6 · En el móvil del camarero</p>
-      <h2 id="t-mesa">Cobrar en la mesa con el móvil</h2>
+      <p class="rotulo">6 · En el teléfono del camarero</p>
+      <h2 id="t-mesa">Cobrar en la mesa con el teléfono</h2>
       <p class="lead">
-        El comandero cobra en la mesa: Estook abre Tapaya Terminal en el mismo móvil, el cliente
-        acerca la tarjeta <b>al móvil</b> y se vuelve solo a Estook.
+        El comandero cobra en la mesa: se abre la app de cobro, con la marca de Estook, el cliente
+        acerca la tarjeta <b>al teléfono</b> y se vuelve solo a Estook.
       </p>
     </div>
     <div class="moviles">
@@ -2617,7 +3219,7 @@
                   ><svg class="icono"><use href="#i-movil" /></svg>Bizum</span
                 >
               </div>
-              <span class="pequena suave">Con este móvil, en la mesa</span>
+              <span class="pequena suave">Con este teléfono, en la mesa</span>
               <span class="boton principal">Cobrar 31,50 €</span>
             </div>
           </div>
@@ -2626,23 +3228,27 @@
       </div>
 
       <div class="figura">
-        <div class="telefono de-tapaya">
+        <div class="telefono app-cobro">
           <div class="pantalla">
             <div class="barra-movil"><span>21:42</span><span>5G · 82 %</span></div>
             <div></div>
             <div class="tapaya">
+              <span class="marca-app"><i>e</i>Estook Pay</span>
               <span class="quien-cobra">Taberna Lur</span>
               <span class="importe">31,50 €</span>
-              <span class="ondas"
-                ><svg class="icono"><use href="#i-sin-contacto" /></svg
-              ></span>
-              <b>Acerca la tarjeta a la parte de atrás del móvil</b>
+              <div class="escena" aria-hidden="true">
+                <span class="onda"></span><span class="onda"></span><span class="onda"></span>
+                <span class="centro"
+                  ><svg class="icono"><use href="#i-sin-contacto" /></svg
+                ></span>
+                <span class="tarjeta-dibujo"></span>
+              </div>
+              <b>Acerca la tarjeta a la parte de atrás del teléfono</b>
               <div class="marcas"><span>VISA</span><span>Mastercard</span></div>
-              <span class="pie-tapaya">Tapaya Terminal, con la marca de Estook</span>
             </div>
           </div>
         </div>
-        <p class="pie">2 · Tapaya Terminal <span class="sello">Nuevo</span></p>
+        <p class="pie">2 · La app de cobro <span class="sello">Nuevo</span></p>
       </div>
 
       <div class="figura">
@@ -2654,13 +3260,19 @@
               <div class="local"><b>Mesa 7</b><span>Saioa</span></div>
             </div>
             <div class="tpv-cuerpo">
-              <div class="hoja">
-                <span class="baldosa b-verde"
-                  ><svg class="icono"><use href="#i-bien" /></svg
-                ></span>
-                <span class="tpv-total">31,50 €</span>
-                <span class="suave">Mastercard ···· 0083</span>
-                <span class="pequena suave">Ticket LUR-2026-000418</span>
+              <div class="cobro hecho">
+                <div class="visto" aria-hidden="true">
+                  <span class="confeti"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                  <span class="circulo"
+                    ><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg
+                  ></span>
+                </div>
+                <span class="rotulo-cobro">Cobrado</span>
+                <span class="cifra-cobro">31,50<small> €</small></span>
+                <span class="pastilla"
+                  ><svg class="icono"><use href="#i-tarjeta" /></svg>Mastercard ···· 0083</span
+                >
+                <span class="pequena" style="opacity: 0.85">Ticket LUR-2026-000418</span>
               </div>
               <span class="boton principal">Listo · la mesa queda libre</span>
             </div>
@@ -2673,9 +3285,13 @@
       <summary>¿Por qué así?</summary>
       <div>
         <p>
-          <b>Depende de una respuesta de Tapaya</b>: que Cloud Accept funcione en el mismo aparato
+          <b>Depende de una respuesta del proveedor</b>: que el cobro funcione en el mismo aparato
           donde está abierto Estook TPV (0160, apartado 7). Si no, el plan B es la app de Android de
-          Estook, con estas mismas pantallas: solo cambia por dentro cómo se pide el cobro.
+          Estook, con estas mismas pantallas: solo cambia por dentro cómo se pide.
+        </p>
+        <p>
+          <b>La app de cobro, con la marca de Estook</b>: el proveedor deja ponerle nuestra marca
+          (investigación del cobro, 11.1). Arriba dice «Estook Pay», como el plan.
         </p>
         <p>
           <b>El efectivo sigue yendo a la caja</b>, como hasta ahora (0145). Lo nuevo es que la
@@ -2737,27 +3353,20 @@
             <span class="quien">Ane</span>
           </div>
           <div class="tpv-cuerpo">
-            <div class="tpv-gran-total"><span class="suave">Total</span><b>23,40 €</b></div>
-            <div class="tpv-tarjeta">
-              <div class="comprobaciones">
-                <div class="comprobacion">
-                  <span class="marca"
-                    ><svg class="icono"><use href="#i-bien" /></svg
-                  ></span>
-                  <div><b>Enviado al Sunmi P3 · barra</b></div>
-                </div>
-                <div class="comprobacion">
-                  <span
-                    class="marca"
-                    style="background: var(--tpv-azul-fondo); color: var(--tpv-azul)"
-                    ><svg class="icono"><use href="#i-sin-contacto" /></svg
-                  ></span>
-                  <div>
-                    <b>Que acerque la tarjeta</b>
-                    <span class="pequena suave">El importe ya sale en el Sunmi</span>
-                  </div>
-                </div>
+            <div class="cobro espera">
+              <span class="rotulo-cobro">Barra · con tarjeta</span>
+              <span class="cifra-cobro">23,40<small> €</small></span>
+              <div class="escena" aria-hidden="true">
+                <span class="onda"></span><span class="onda"></span><span class="onda"></span>
+                <span class="centro"
+                  ><svg class="icono"><use href="#i-sin-contacto" /></svg
+                ></span>
+                <span class="tarjeta-dibujo"></span>
               </div>
+              <b
+                >Enviado al Sunmi P3 · barra<span class="puntos-espera"><i></i><i></i><i></i></span
+              ></b>
+              <span class="pequena" style="opacity: 0.85">El importe ya sale en el Sunmi</span>
             </div>
             <span class="boton">Cancelar el cobro</span>
           </div>
@@ -2766,18 +3375,22 @@
       </div>
 
       <div class="figura">
-        <div class="telefono de-tapaya sunmi">
+        <div class="telefono app-cobro sunmi">
           <div class="pantalla">
             <div class="barra-movil"><span>13:05</span><span>Wi-Fi</span></div>
             <div></div>
             <div class="tapaya">
+              <span class="marca-app"><i>e</i>Estook Pay</span>
               <span class="quien-cobra">Taberna Lur · Caja de barra</span>
               <span class="importe">23,40 €</span>
-              <span class="ondas"
-                ><svg class="icono"><use href="#i-sin-contacto" /></svg
-              ></span>
+              <div class="escena" aria-hidden="true">
+                <span class="onda"></span><span class="onda"></span><span class="onda"></span>
+                <span class="centro"
+                  ><svg class="icono"><use href="#i-sin-contacto" /></svg
+                ></span>
+                <span class="tarjeta-dibujo"></span>
+              </div>
               <b>Acerca la tarjeta</b>
-              <span class="pie-tapaya">Sunmi P3 · Tapaya Terminal</span>
             </div>
           </div>
         </div>
@@ -2788,19 +3401,16 @@
       <summary>¿Por qué así?</summary>
       <div>
         <p>
-          <b>Cloud Accept</b>: Estook pide el cobro desde su servidor y Tapaya lo manda al aparato
-          vinculado. Por eso sirve igual para la caja de Windows que para Estook TPV abierto en
-          cualquier aparato.
+          <b>El cobro se pide desde el servidor de Estook</b> y el proveedor lo manda al aparato
+          vinculado (Cloud Accept). Por eso sirve igual para la caja de Windows que para Estook TPV
+          abierto en cualquier aparato.
         </p>
         <p>
-          <b>En su panel, los avisos de Cloud Accept salen «Coming soon»</b>: hasta que lleguen, la
-          caja pregunta a Tapaya cada pocos segundos mientras espera. Para quien cobra no cambia
-          nada.
+          <b>Los avisos de ese camino salen «Coming soon»</b> en el panel del proveedor: hasta que
+          lleguen, la caja le pregunta cada pocos segundos mientras espera. Para quien cobra no
+          cambia nada.
         </p>
-        <p>
-          <b>El ticket sale en la impresora de la caja</b>, como siempre. Tapaya también puede
-          imprimir en el Sunmi: queda para cuando un local lo pida.
-        </p>
+        <p><b>El ticket sale en la impresora de la caja</b>, como siempre.</p>
       </div>
     </details>
   </section>
@@ -2811,8 +3421,8 @@
       <p class="rotulo">8 · En Estook TPV · Tickets y La caja</p>
       <h2 id="t-devolver">Devolver a la tarjeta, y la caja que cuadra sola</h2>
       <p class="lead">
-        Anular un ticket pagado con Tapaya <b>devuelve el dinero a la misma tarjeta</b>. Y al cerrar
-        la caja, lo de Tapaya no se cuenta: lo dice Tapaya, cobro a cobro.
+        Anular un ticket pagado con el teléfono <b>devuelve el dinero a la misma tarjeta</b>. Y al
+        cerrar la caja, esa tarjeta no se cuenta: está apuntada cobro a cobro.
       </p>
     </div>
     <div class="lado-a-lado">
@@ -2838,8 +3448,7 @@
               ></span>
               <b>Anular y devolver 23,40 €</b>
               <span class="pequena suave"
-                >Sale su factura rectificativa y Tapaya devuelve el dinero a la Mastercard ····
-                0083.</span
+                >Sale su factura rectificativa y el dinero vuelve a la Mastercard ···· 0083.</span
               >
               <span class="boton principal ancho">Anular y devolver</span>
               <span class="boton ancho">No, dejarlo</span>
@@ -2860,10 +3469,10 @@
             <div class="tpv-tarjeta">
               <div class="aparato">
                 <span class="baldosa b-violeta"
-                  ><svg class="icono"><use href="#i-sin-contacto" /></svg
+                  ><svg class="icono"><use href="#i-movil" /></svg
                 ></span>
                 <div class="texto">
-                  <b>Tarjeta · Tapaya</b>
+                  <b>Tarjeta · Estook Pay</b>
                   <span class="pequena suave">41 cobros · no hay que contarla</span>
                 </div>
                 <b class="cifras">1.248,60 €</b>
@@ -2881,7 +3490,7 @@
             </div>
             <div class="franja verde" style="border-radius: 12px">
               <svg class="icono"><use href="#i-bien" /></svg>La tarjeta cuadra
-              <span>· lo dice Tapaya</span>
+              <span>· cobro a cobro</span>
             </div>
           </div>
         </div>
@@ -2893,92 +3502,33 @@
       <div>
         <p>
           <b>Anular ya existe</b> (la factura rectificativa de T6 · 2 · 2 · 2). Lo nuevo es que, si
-          se pagó con Tapaya, la devolución a la tarjeta va en el mismo toque: devolver no le cuesta
-          nada al bar.
+          se pagó con Estook Pay, la devolución a la tarjeta va en el mismo toque. Devolver no le
+          cuesta nada al bar.
         </p>
         <p>
-          <b>El cuadre del datáfono desaparece con Tapaya</b>: cada cobro está apuntado con su
-          importe. Si el local sigue con un datáfono, ese sí se cuadra como hoy.
+          <b>El cuadre del datáfono desaparece</b>: cada cobro está apuntado con su importe. Si el
+          local sigue con un datáfono, ese sí se cuadra como hoy.
         </p>
         <p>
-          <b>Los 1.248,60 € del viernes</b> son los del apartado 9: Tapaya los ingresa el martes 15,
-          menos su comisión.
+          <b>Los 1.248,60 € del viernes</b> son los del apartado 9: llegan el martes 15, sin la
+          comisión de cada cobro.
         </p>
       </div>
     </details>
   </section>
 
-  <!-- ── 9 · Las comisiones ── -->
+  <!-- ── 9 · Lo cobrado y las tarifas ── -->
   <section class="seccion" id="comisiones" aria-labelledby="t-comisiones">
     <div class="cabecera">
-      <p class="rotulo">9 · En Estook · Ajustes › Cobro con tarjeta</p>
-      <h2 id="t-comisiones">Las comisiones, claras, y lo cobrado</h2>
+      <p class="rotulo">9 · En Estook y en estook.com</p>
+      <h2 id="t-comisiones">Lo cobrado, en Ajustes; las tarifas, en la web</h2>
       <p class="lead">
-        Antes de activar y siempre a mano.
-        <b>La comisión la paga el bar a Tapaya, que se la factura directamente.</b> Estook no cobra
-        nada por los cobros.
+        En Ajustes solo lo útil: lo cobrado y cuándo llega.
+        <b>Las tarifas viven en una página de estook.com</b>, con su enlace en la letra pequeña, al
+        pagar Pay y al activar.
       </p>
     </div>
     <div class="lado-a-lado">
-      <div class="figura">
-        <div class="ventana">
-          <div class="ventana-barra">
-            <span class="logo-mini">E</span> Taberna Lur
-            <span class="ruta">· Ajustes › Cobro con tarjeta › Comisiones</span>
-          </div>
-          <div class="cuerpo">
-            <div class="mosaico">
-              <div class="losa naranja">
-                <span class="diminuta suave">Estook</span>
-                <b>0 € por cobro</b>
-              </div>
-              <div class="losa verde">
-                <span class="diminuta suave">Tapaya te ingresa</span>
-                <b>A los 2 días hábiles</b>
-              </div>
-            </div>
-            <div class="tabla-envoltura tabla-corta">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Tarjeta</th>
-                    <th class="cifras">Por cobro</th>
-                    <th class="cifras">En 12 €</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>De particular, de Europa</td>
-                    <td class="cifras">0,90 % + 0,10 €</td>
-                    <td class="cifras">0,21 €</td>
-                  </tr>
-                  <tr>
-                    <td>De particular, de fuera</td>
-                    <td class="cifras">1,45 % + 0,20 €</td>
-                    <td class="cifras">0,37 €</td>
-                  </tr>
-                  <tr>
-                    <td>De empresa, de Europa</td>
-                    <td class="cifras">2,40 % + 0,10 €</td>
-                    <td class="cifras">0,39 €</td>
-                  </tr>
-                  <tr>
-                    <td>De empresa, de fuera</td>
-                    <td class="cifras">2,90 % + 0,20 €</td>
-                    <td class="cifras">0,55 €</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="pequena suave">
-              Devolver y una tarjeta rechazada, gratis. Si un cliente reclama a su banco (un
-              contracargo), Tapaya cobra aparte.
-            </p>
-          </div>
-        </div>
-        <p class="pie">Comisiones <span class="sello">Nuevo</span></p>
-      </div>
-
       <div class="figura">
         <div class="ventana">
           <div class="ventana-barra">
@@ -3026,57 +3576,143 @@
               <div class="cuentas">
                 <div class="cuenta"><b>Esta semana</b><span class="cifra">3.339,80 €</span></div>
               </div>
-              <span class="pequena suave"
-                >Tapaya descuenta su comisión al ingresarlo y te manda la factura.</span
-              >
             </div>
+            <details class="letra">
+              <summary>Comisiones y proveedor</summary>
+              <p>
+                Llega sin la comisión de cada cobro, que factura nuestro proveedor de pagos, Tapaya
+                s.r.o. <span class="enlace">Ver tarifas</span>
+              </p>
+            </details>
           </div>
         </div>
-        <p class="pie">Ya cobrando <span class="sello">Nuevo</span></p>
+        <p class="pie">En Ajustes, ya cobrando <span class="sello">Nuevo</span></p>
+      </div>
+
+      <div class="figura">
+        <div class="navegador">
+          <div class="barra-nav">
+            <span class="bolas"><i></i><i></i><i></i></span>
+            <span class="direccion"
+              ><svg class="icono"><use href="#i-candado" /></svg>estook.com/tarifas-de-pago</span
+            >
+          </div>
+          <div class="web">
+            <h4>Tarifas de los cobros con tarjeta</h4>
+            <p class="pequena suave">
+              Con Estook Pay pagas una comisión por cada cobro con tarjeta, según la tarjeta. Estook
+              no cobra nada por los cobros: solo la cuota del plan.
+            </p>
+            <div class="tabla-envoltura tabla-corta">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tarjeta</th>
+                    <th class="cifras">Por cobro</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>De particular, de Europa</td>
+                    <td class="cifras">0,90 % + 0,10 €</td>
+                  </tr>
+                  <tr>
+                    <td>De particular, de fuera</td>
+                    <td class="cifras">1,45 % + 0,20 €</td>
+                  </tr>
+                  <tr>
+                    <td>De empresa, de Europa</td>
+                    <td class="cifras">2,40 % + 0,10 €</td>
+                  </tr>
+                  <tr>
+                    <td>De empresa, de fuera</td>
+                    <td class="cifras">2,90 % + 0,20 €</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="ejemplo">
+              <svg class="icono"><use href="#i-info" /></svg>
+              <span
+                >Un ticket de 12 € con una tarjeta de particular: <b>0,21 €</b> de comisión.</span
+              >
+            </div>
+            <p class="diminuta suave">
+              Devolver y una tarjeta rechazada no cuestan nada. Si un cliente reclama el cobro a su
+              banco (un contracargo), se cobra aparte. Los cobros los procesa Tapaya s.r.o., que
+              descuenta la comisión al ingresar el dinero, a los dos días hábiles.
+            </p>
+          </div>
+        </div>
+        <p class="pie">En estook.com, con su enlace <span class="sello">Nuevo</span></p>
       </div>
     </div>
     <details class="porque">
-      <summary>¿Cómo sale cada cifra?</summary>
+      <summary>¿Por qué así?</summary>
       <div>
         <p>
-          <b>En 12 €:</b> 12 × 0,90 % + 0,10 = 0,21 €; 12 × 1,45 % + 0,20 = 0,37 €; 12 × 2,40 % +
-          0,10 = 0,39 €; 12 × 2,90 % + 0,20 = 0,55 €, redondeado al céntimo.
+          <b>Fuera de Ajustes</b> (tu petición del 2-dic): las cuatro tarifas sueltas en la app
+          asustan y no hacen falta cada día. Las empresas de pagos lo resuelven igual: una página de
+          tarifas pública y un «Ver tarifas» junto al botón de contratar. La ley pide que se
+          conozcan antes de contratar, y ahí están.
         </p>
         <p>
-          <b>Las tarifas son las de la oferta de pruebas de Tapaya</b> (2-dic). Estás negociando una
-          más baja: en pantalla saldrán las acordadas, leídas de Tapaya, no escritas a mano. Los
-          contracargos, de 12,80 a 42,50, se confirman en euros con la oferta de verdad.
+          <b>En 12 €:</b> 12 × 0,90 % + 0,10 = 0,208, redondeado, 0,21 €. Las tarifas son las de la
+          oferta de pruebas del proveedor (2-dic); estás negociando una más baja, y la página tendrá
+          las acordadas. Los contracargos (12,80 a 42,50) se confirman en euros.
         </p>
         <p>
-          <b>Los ingresos:</b> Tapaya ingresa lo cobrado menos su comisión (su API da las dos cifras
-          de cada cobro), a los dos días hábiles (el 8 de diciembre es fiesta y no cae en medio).
-          986,30 + 1.104,90 + 1.248,60 = 3.339,80 €; 33 + 44 + 41 = 118 cobros. Lo dice Tapaya.
+          <b>Lo cobrado:</b> 986,30 + 1.104,90 + 1.248,60 = 3.339,80 €; 33 + 44 + 41 = 118 cobros. A
+          los dos días hábiles (el 8 de diciembre, fiesta, no cae en medio). El proveedor ingresa ya
+          sin su comisión; su API da las dos cifras de cada cobro.
         </p>
       </div>
     </details>
   </section>
 
-  <!-- ── 10 · Lo que falta de Tapaya ── -->
+  <!-- ── 10 · Lo que falta del proveedor ── -->
   <section class="seccion" id="tapaya" aria-labelledby="t-tapaya">
     <div class="cabecera">
-      <p class="rotulo">10 · Antes de construir</p>
+      <p class="rotulo">10 · Antes de construir · solo para Richi</p>
       <h2 id="t-tapaya">Lo que falta que confirme Tapaya</h2>
       <p class="lead">
         Las pantallas no cambian por esto, pero <b>se construye sobre lo confirmado</b>. Todo va
-        detrás de una sola pieza de Estook (<code>ProveedorDatafono</code>), así que un «no» de
-        Tapaya cambia el cómo, no lo que se ve.
+        detrás de una sola pieza de Estook (<code>ProveedorDatafono</code>): un «no» cambia el cómo,
+        no lo que se ve.
       </p>
     </div>
     <div class="tres">
+      <div class="nota">
+        <span class="baldosa b-naranja"
+          ><svg class="icono"><use href="#i-tienda" /></svg
+        ></span>
+        <div>
+          <b>Nuestra marca en su página y su correo</b>
+          <span class="pequena suave"
+            >Si la página de alta puede llevar la marca de Estook, y abrirla sin que les llegue un
+            correo suyo.</span
+          >
+        </div>
+      </div>
+      <div class="nota">
+        <span class="baldosa b-violeta"
+          ><svg class="icono"><use href="#i-qr" /></svg
+        ></span>
+        <div>
+          <b>Escribir el código a mano</b>
+          <span class="pequena suave"
+            >Que su app deje escribirlo, para los aparatos sin cámara, y cuántas cifras tiene.</span
+          >
+        </div>
+      </div>
       <div class="nota">
         <span class="baldosa b-azul"
           ><svg class="icono"><use href="#i-movil" /></svg
         ></span>
         <div>
-          <b>Cobrar en el mismo móvil</b>
+          <b>Cobrar en el mismo teléfono</b>
           <span class="pequena suave"
-            >Si Cloud Accept funciona donde está abierto Estook TPV (apartado 6). Si no: la app de
-            Android.</span
+            >Si funciona donde está abierto Estook TPV (apartado 6). Si no: la app de Android.</span
           >
         </div>
       </div>
@@ -3092,24 +3728,13 @@
         </div>
       </div>
       <div class="nota">
-        <span class="baldosa b-violeta"
+        <span class="baldosa b-verde"
           ><svg class="icono"><use href="#i-euro" /></svg
         ></span>
         <div>
-          <b>La tarifa en euros</b>
+          <b>La tarifa, en euros</b>
           <span class="pequena suave"
             >La que negocias, en una oferta nueva antes del primer bar real.</span
-          >
-        </div>
-      </div>
-      <div class="nota">
-        <span class="baldosa b-verde"
-          ><svg class="icono"><use href="#i-tienda" /></svg
-        ></span>
-        <div>
-          <b>Autónomos y sociedades</b>
-          <span class="pequena suave"
-            >El alta de los dos en España, y las condiciones para integradores.</span
           >
         </div>
       </div>
@@ -3118,18 +3743,10 @@
           ><svg class="icono"><use href="#i-datafono" /></svg
         ></span>
         <div>
-          <b>Los Sunmi sin Google</b>
-          <span class="pequena suave">Se piden a Tapaya, uno a uno.</span>
-        </div>
-      </div>
-      <div class="nota">
-        <span class="baldosa b-rojo"
-          ><svg class="icono"><use href="#i-escudo" /></svg
-        ></span>
-        <div>
-          <b>MPoC</b>
+          <b>Sunmi sin Google, autónomos y MPoC</b>
           <span class="pequena suave"
-            >La certificación del cobro en el móvil, que no tienen publicada.</span
+            >Activar los Sunmi, el alta de autónomos y sociedades, y la certificación del cobro en
+            el móvil.</span
           >
         </div>
       </div>

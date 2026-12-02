@@ -73,7 +73,8 @@ HECHO       M20 · 2 · Lo que se escapa (0151) · R3 · 2 · 1 · La caja, segu
 HECHO       LA AMPLIACIÓN (0153): fallos, comandero y carta, la ficha (M13), calendario y vacaciones (M14)
             y las reservas (M32) · la AUDITORÍA 3 y sus arreglos (0154, 0155)
 HECHO       M20C · lo que queda de T7 (0156, 0157)
-AHORA       → T6 · 3 · NO VERI*FACTU (0158), en su PR · los descuentos (R3 · 2 · 2), aplazados
+HECHO       T6 · 3 · NO VERI*FACTU (0158, 0159) · Estook Pay · 1 · Los precios (0160)
+AHORA       → Estook Pay · 2 → La web de estook.com (propuesta, sale de M26) · los descuentos (R3 · 2 · 2), aplazados
 ESTOOK TPV  → T8 · Android → AUDITORÍA 2 → M29 · Uber Eats
 PERSONAS    → (M13 y M14, en la Ampliación) → M15 · Fichajes → M16b · APPCC
 DESPUÉS     → M12 y M11 · La carta online → M18 · Otro TPV (Esencial) → M21 → M22 → M23 → M25

@@ -53,6 +53,27 @@ de cada página están en `src/paginas/`.
 - **Una revisión de alguien que sepa**, antes de crecer.
 - **Stripe** se añadirá a la lista de proveedores de la privacidad cuando se conecte (E2).
 
+## Lo que pidió Richi para la web (2-dic-2026)
+
+Se hace **justo después de Estook Pay · 2** (propuesto el 2-dic): es la parte de la web de
+M26, adelantada; el antiabuso y las facturas de la cuota se quedan en M26. Va antes porque
+ya hay cosas que apuntan a ella: el «Más información» y el «Ver tarifas» de Pay, la ficha
+de Estook TPV en Google Play (T8), que pide una política de privacidad publicada, y Uber
+Eats (M29), que pide la dirección de privacidad.
+
+- **Inicio, Planes y Contacto**, una web cuidada, no la portada básica.
+- **Los tres planes en pestañas** (Esencial, Pro y Pay), bien hechos y diseñados. De cada
+  uno: qué es, qué ofrece y **los aparatos que valen** (Pay: teléfono o TPV Android con
+  pago sin contacto, la caja de Windows con un Android al lado; en iPhone, no). A esta
+  página lleva el botón **«Más información»** al pasar a Pay
+  ([la maqueta](maquetas/estook-pay-2.html), apartado 1). Hasta que exista, el botón no
+  se enseña.
+- **Las tarifas de los cobros con tarjeta** (`estook.com/tarifas-de-pago`), con el enlace
+  de la letra pequeña al pagar Pay y al activarlo (apartado 9 de la maqueta).
+- **Los textos legales**: privacidad, condiciones de uso, **condiciones del servicio de
+  pagos** (quién procesa los cobros: Tapaya s.r.o.), cookies y aviso legal. Piden el
+  titular (razón social, NIF y domicilio) y la revisión del asesor antes de vender.
+
 ## Lo que será la web de verdad (Parte C del Plan)
 
 El encabezado con el problema en números, las siete apps, cómo se conecta con tu TPV

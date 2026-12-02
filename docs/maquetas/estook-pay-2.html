@@ -1320,6 +1320,20 @@
   .salida .devuelve svg {
     color: var(--bien);
   }
+  .mas-info {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px;
+    color: var(--info);
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .mas-info .icono {
+    width: 14px;
+    height: 14px;
+  }
   .enlace {
     color: var(--info);
     font-weight: 700;
@@ -2470,6 +2484,9 @@
                 </ul>
                 <span class="diminuta suave">En iPhone, no.</span>
                 <span class="boton principal ancho">Pasar a Pay</span>
+                <span class="mas-info"
+                  >Más información <svg class="icono"><use href="#i-fuera" /></svg
+                ></span>
               </div>
             </div>
           </div>
@@ -2521,6 +2538,9 @@
               <span class="boton principal">Pasar a Pay</span>
               <span class="boton">Ahora no</span>
             </div>
+            <span class="mas-info"
+              >Más información sobre Pay <svg class="icono"><use href="#i-fuera" /></svg
+            ></span>
             <details class="letra">
               <summary>Cobros con tarjeta: proveedor y tarifas</summary>
               <p>
@@ -2543,6 +2563,11 @@
           <b>«Cobra con tarjeta con tu teléfono Android»</b>, la primera línea y en negrita: es lo
           que vende Pay, y un dueño que no sabe qué es NFC lo entiende igual (tu petición del
           2-dic). «En iPhone, no» va justo debajo para que nadie lo contrate sin poder usarlo.
+        </p>
+        <p>
+          <b>«Más información»</b> abre una página de estook.com con los tres planes en pestañas
+          (Esencial, Pro y Pay): qué es, qué ofrece y los aparatos que valen. Se hace con la web de
+          estook.com; hasta entonces el botón no se enseña.
         </p>
         <p>
           <b>La letra pequeña, al pagar</b>: quién procesa los cobros, que hay comisión y dónde
@@ -3094,7 +3119,8 @@
                 <span class="tarjeta-dibujo"></span>
               </div>
               <b
-                >Que acerque la tarjeta<span class="puntos-espera"><i></i><i></i><i></i></span
+                >Acerca la tarjeta al lector NFC<span class="puntos-espera"
+                  ><i></i><i></i><i></i></span
               ></b>
               <span class="pastilla"
                 ><svg class="icono"><use href="#i-datafono" /></svg>Sunmi P3 · barra</span

@@ -127,10 +127,16 @@ ponerla.
 > gmail.com domain is not verified»**. **Desde Gmail no se envía**: ese dominio no es
 > tuyo y no hay forma de verificarlo.
 >
-> Se escribe `Estook <hola@estook.com>`, con un dominio que salga **verificado** en
+> Se escribe `Estook <info@estook.com>`, con un dominio que salga **verificado** en
 > Resend → Domains. Desde entonces el servidor lo comprueba antes de llamar a Resend:
 > si el remitente es de un correo gratuito, lo dice en el registro y usa el de siempre
 > en vez de quedarse sin mandar nada (`servidor/infraestructura/correo.ts`).
+
+**El correo de los clientes es `info@estook.com`** (Richi, 2-dic): es un buzón de verdad. Lo
+enseñan Ajustes → Mi cuenta («¿Dudas? Escríbenos»), la web y los mensajes que dicen «escríbenos»,
+y **responder a cualquier correo de Estook llega ahí**, firme quien firme. Hasta el 2-dic se
+firmaba con `hola@estook.com`, que no tiene buzón. `estookapp@gmail.com` es solo para entrar en
+el admin y no se enseña a nadie.
 
 **Business Profile no funciona con una clave**, y el nombre `GOOGLE_BUSINESS_KEY`
 que había aquí era un error: esa API exige que **el dueño de la ficha autorice con

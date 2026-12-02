@@ -757,6 +757,7 @@ export type {
 
 // ── 0042 · crear cuenta, la oferta de prueba y los planes ────────────────────
 export {
+  CORREO_DE_AYUDA,
   CUENTAS_POR_DIRECCION_A_LA_HORA,
   DESCUENTO_DE_GRUPO,
   DIAS_DE_OFERTA_MAXIMOS,

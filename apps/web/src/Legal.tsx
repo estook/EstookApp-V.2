@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CORREO_DE_AYUDA } from '@estook/dominio';
 import { Marco } from './Marco.tsx';
 
 /**
@@ -36,11 +37,12 @@ export const TITULAR = {
   razonSocial: 'Ricardo Ruiz García' as string | null,
   nif: '54217804L' as string | null,
   domicilio: 'Avenida del Monte 59, 28250 Torrelodones, Madrid, España' as string | null,
-  correo: 'estookapp@gmail.com',
+  /** El de los clientes (Richi, 2-dic): `info@estook.com`. El de entrar en el admin no sale aquí. */
+  correo: CORREO_DE_AYUDA,
 } as const;
 
 /** La fecha de la versión vigente. Se cambia cada vez que cambie el texto. */
-export const VERSION_DE_LOS_TEXTOS = '25 de septiembre de 2026';
+export const VERSION_DE_LOS_TEXTOS = '2 de diciembre de 2026';
 
 export function PaginaLegal({
   titulo,

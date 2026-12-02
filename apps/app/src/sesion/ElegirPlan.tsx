@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Aviso, Boton, Cargando, ErrorEnCristiano, Etiqueta, clases } from '@estook/ui';
 import {
+  CORREO_DE_AYUDA,
   DESCUENTO_DE_GRUPO,
   LOCALES_PARA_EL_DESCUENTO,
   LOCALES_SIN_HABLAR_CON_NOSOTROS,
@@ -161,7 +162,7 @@ export function ElegirPlan() {
         ── Cuántos locales, lo primero (la pausa del 8-nov, 0142) ─────────────────
         Richi: «preguntar por locales antes, ahora lo pregunta después, no tiene sentido».
         Se paga por todos, y en el alta solo se les pone nombre. Desde tres, cada uno un 5 %
-        menos (0160). Más de diez, se habla con nosotros.
+        menos (0160). Más de diez, se escribe a info@estook.com (Richi, 2-dic).
       */}
       <div className="mb-e4 flex flex-wrap items-center justify-between gap-e3 rounded-mayor border border-borde bg-superficie p-e4">
         <div className="min-w-0">
@@ -208,7 +209,11 @@ export function ElegirPlan() {
         </div>
         {locales >= MAS_DE_ESTOS_SE_HABLA && (
           <p className="w-full text-secundario text-texto-suave">
-            Al empezar, hasta {MAS_DE_ESTOS_SE_HABLA} locales.
+            ¿Más de {MAS_DE_ESTOS_SE_HABLA}? Escríbenos a{' '}
+            <a className="font-medium text-texto underline" href={`mailto:${CORREO_DE_AYUDA}`}>
+              {CORREO_DE_AYUDA}
+            </a>
+            .
           </p>
         )}
       </div>

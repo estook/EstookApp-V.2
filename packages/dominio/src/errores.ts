@@ -1,3 +1,5 @@
+import { CORREO_DE_AYUDA } from './registro.ts';
+
 /**
  * Catálogo de errores en cristiano (M2).
  *
@@ -158,7 +160,7 @@ export const ERRORES = {
   demasiadas_cuentas: error(
     'demasiadas_cuentas',
     'Se han empezado demasiadas cuentas desde aquí en poco tiempo.',
-    'Vuelve a intentarlo dentro de una hora. Si es un error, escríbenos.',
+    `Vuelve a intentarlo dentro de una hora. Si es un error, escríbenos a ${CORREO_DE_AYUDA}.`,
     429,
   ),
 
@@ -376,7 +378,7 @@ export const ERRORES = {
   nif_de_otra_empresa: error(
     'nif_de_otra_empresa',
     'Ese NIF ya es de otra cuenta de Estook.',
-    'Si es tuyo, escríbenos desde Ajustes y lo vemos contigo.',
+    `Si es tuyo, escríbenos a ${CORREO_DE_AYUDA} y lo vemos contigo.`,
     409,
   ),
 
@@ -425,7 +427,7 @@ export const ERRORES = {
   empresa_en_real: error(
     'empresa_en_real',
     'Una empresa que ya factura de verdad no se quita del local.',
-    'Sus tickets los firmó ella. Si el local cambia de dueño, escríbenos desde Ajustes y lo vemos.',
+    `Sus tickets los firmó ella. Si el local cambia de dueño, escríbenos a ${CORREO_DE_AYUDA} y lo vemos.`,
     409,
   ),
 

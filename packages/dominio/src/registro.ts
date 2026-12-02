@@ -107,6 +107,13 @@ export const DESCUENTO_DE_GRUPO = 5;
 export const LOCALES_SIN_HABLAR_CON_NOSOTROS = 10;
 
 /**
+ * **El correo de Estook para los clientes** (Richi, 2-dic): la ayuda, las dudas, lo que quieran
+ * contarnos. Lo enseñan Ajustes, la web, los mensajes que dicen «escríbenos» y la respuesta de
+ * los correos que manda Estook. El de entrar en el admin es otro, y no se enseña.
+ */
+export const CORREO_DE_AYUDA = 'info@estook.com';
+
+/**
  * Los planes del Manifiesto (32), **sin IVA**: el IVA se suma aparte en cada cobro.
  *
  * **Los precios de verdad los cobra Stripe**: estos son los que se enseñan, y una prueba

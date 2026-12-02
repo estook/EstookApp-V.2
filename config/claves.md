@@ -108,6 +108,10 @@ ponerla.
 | **Los PDF** (Cloudflare)    | `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_PDF_TOKEN`                        | Secretos de Supabase                     | **Sí** · los informes y el registro (0068)                                                           |
 | **Los avisos al móvil**     | `VAPID_CLAVE_PUBLICA` y `VAPID_CLAVE_PRIVADA` (sin cuenta)              | Secretos de Supabase                     | **Sí** · I, desde que se despliegue (0070)                                                           |
 | **Sentry de la API**        | `SENTRY_DSN` (un proyecto `estook-api`, plataforma Deno)                | Secretos de Supabase                     | **Sí** · desde que se despliegue (0082)                                                              |
+| **Tapaya** (Estook Pay)     | `TAPAYA_CLAVE_SECRETA`: la «Secret key» de la organización «Estook»     | Secretos de Supabase                     | **No** · Estook Pay · 2; de momento la de pruebas (sandbox) (0160)                                   |
+| **Los avisos de Tapaya**    | `TAPAYA_SECRETO_DE_LOS_AVISOS` (empieza por `twhsec_`)                  | Secretos de Supabase                     | **No** · se crea en Estook Pay · 2, al poner la dirección de los avisos (0160)                       |
+
+**Tapaya (0160)**: la clave se crea en platform.tapaya.com → Settings → APIs → «Create key». Da acceso a **todo** lo de la organización (Tapaya no permite limitarla), así que solo la tiene la API: ni al chat, ni a un documento, ni a la app. Si se escapa, se borra en esa misma página y se crea otra. El secreto de los avisos **Tapaya lo enseña una sola vez**, al crear la dirección de los avisos.
 
 **Los PDF (0068)** los hace Cloudflare Browser Run. La clave de los PDF es **una aparte**, con un solo permiso («Browser Rendering - Edit»): si se escapa, solo sirve para imprimir páginas, no para tocar la cuenta. No es la misma que `CLOUDFLARE_API_TOKEN`, la de publicar la web en la mudanza, que va en GitHub. Sin las dos de aquí, pedir un PDF dice que todavía no están encendidos y todo lo demás funciona.
 

@@ -131,7 +131,7 @@ Siete cuentas (27-nov): `ikatz` (la de Richi, de la casa; 14 platos, Uber Eats a
 
 **Ahora:**
 
-- **IMPORTANTE, que no se olvide: Estook todavía no es una empresa constituida** (Richi, 2-dic). Sin ella no hay titular para los textos legales de la web (razón social, NIF y domicilio), ni contrato de verdad con Tapaya, Stripe y Verifacti, ni declaración responsable del sistema de facturación, ni se puede vender. Se resuelve antes de vender (M28), con el asesor.
+- **IMPORTANTE, que no se olvide: Estook todavía no es una empresa.** Será **una S.L.** (Richi, 2-dic), que se crea cuando el código esté acabado y la prueba en **Giulietta**, el restaurante de su amigo (M28), haya ido bien; entonces se cambian los datos donde haga falta (textos legales, Stripe, Tapaya, Verifacti, la declaración responsable del sistema de facturación) y se vende. **Ojo:** si en Giulietta se cobra con tarjeta o se hacen tickets de verdad, eso ya pide un titular: se decide con Richi antes de M28.
 
 1. **El ticket sin internet** (0159): fusionado y migrado (2-dic), con la API desplegada y la caja 1.6.0 publicada; falta **la prueba 49** (con su paso 10, sin internet) y **la 48**. Y **la prueba 47** (M20C · 1, ya en producción). De la Auditoría 3, **las pruebas 44 y 46**. La 45, bien (28-nov). Siguen pendientes las pruebas 33 a 43 de la Ampliación, cada una con sus pasos en [`pruebas-pendientes.md`](docs/pruebas-pendientes.md).
 2. **La prueba 32 · R3 · 2 · 1** ([sus pasos](docs/pasos/pasos-de-r3-2-1-la-caja.md)), ya en producción; siguen pendientes de la **27** a la **31** de [`pruebas-pendientes.md`](docs/pruebas-pendientes.md).

@@ -53,13 +53,20 @@ Richi preguntó si la IA podía averiguarlo sola. **Sí**: Tapaya publica toda s
 | **Devolver**                       | Entera o en parte (`/integrator/organization/payment/{token}/refund`), con su aviso.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | **Lo que llega al banco**          | Ya sin la comisión (`netAmount`), a los dos días hábiles.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
-**Lo que queda por preguntar a Tapaya** (lo hace la IA por escrito a `developers@tapaya.com`
-cuando Richi lo diga; enviar un correo en su nombre necesita su sí):
+**Lo que no está en su documentación** (buscado otra vez el 2-dic, en la guía entera y en su
+OpenAPI). Richi se lo pregunta por WhatsApp a su contacto de Tapaya:
 
-1. Si sus correos al dueño y su ficha de Google Play pueden llevar la marca de Estook.
-2. Si su enlace de pago acepta céntimos.
-3. La certificación MPoC, los Sunmi sin Google, y el alta de autónomos y sociedades españoles.
-4. La tarifa en euros (Richi la negocia).
+1. **Sus correos al dueño**: no dice si pueden llevar la marca del integrador.
+2. **Su ficha de Google Play**: en su panel hay «Custom Google Play listing» (sale en una
+   captura de «Settings › Application»), pero no explica qué hace ni hay nada en la API.
+3. **Los céntimos en su enlace de pago**: dice literalmente «`amount=15` cobra 15,00». Solo
+   afecta a cobrar en el mismo teléfono sin nuestra app de Android.
+4. **La certificación MPoC**: no aparece. Publican PCI DSS y, en los Sunmi P3 certificados,
+   una versión PCI PTS de su app en la tienda de Sunmi.
+
+**Lo que sí está y no es pregunta, sino pedirlo:** encender los aparatos sin Google («request
+GMS-free support… at developers@tapaya.com»). **Y lo que depende de lo que se negocie:** la
+tarifa en euros (la oferta se crea en su panel, con lo acordado).
 
 ## 3 · Lo que decidió la IA (lo lógico no se pregunta)
 

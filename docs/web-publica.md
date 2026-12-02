@@ -158,18 +158,34 @@ aparatos de prueba. La propuesta: `app.estook.com` (Estook), `tpv.estook.com` (E
 donde están**, porque van impresos en QR (en las mesas y en los tickets) y un papel impreso
 no se puede cambiar.
 
-**Qué hay que tocar, para que no se rompa nada:**
+**Richi, 2-dic: «lo veo más profesional»**, y como todos los aparatos son de prueba, se
+vuelven a vincular y listo. **Se hace en la mudanza (M27), y no antes, por una razón técnica**:
+GitHub Pages, donde está hoy la web, solo admite un dominio por repositorio; Cloudflare Pages
+admite los que hagan falta. **Las direcciones nuevas sustituyen a las viejas en todas partes**
+(Richi: «que los dominios permitidos sean los nuevos»).
 
-- **Cada aparato vinculado tendría que vincularse otra vez**: lo que guarda (el aparato, su
-  PIN, los cobros sin internet) va atado a la dirección. Hoy son de prueba; con bares de
-  verdad sería una molestia en cada local. **Por eso, antes de vender.**
-- **La caja de Windows** abre `https://estook.com/tpv/` (`apps/caja-windows/src/principal.ts`):
-  una versión nueva de la caja con la dirección nueva, y la vieja redirigida un tiempo.
-- **Las apps instaladas en el móvil** (Estook y el TPV) se instalan otra vez.
-- **El inicio de sesión** (Supabase y Google), **Stripe**, **Tapaya** y **Uber Eats** guardan
-  las direcciones de vuelta: se añaden las nuevas.
-- **La API** solo deja entrar a las direcciones que conoce: se añaden.
-- **Las direcciones viejas redirigen** a las nuevas (`estook.com/app` a `app.estook.com`).
+**La lista de lo que se cambia** (mirado en el código el 2-dic):
 
-Con Cloudflare Pages (la mudanza) cada subdominio es un dominio más del mismo sitio: no
-cuesta más. **Se hace en M27, con la mudanza, como pidió Richi.**
+| Dónde                       | Qué                                                                                     | Fichero o sitio                                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **La API**                  | Los orígenes que deja entrar: los nuevos, no `estook.com/app`                           | `NUESTROS_ORIGENES` en `servidor/api/index.ts`                                                              |
+| **Volver de Stripe**        | La dirección de vuelta al pagar                                                         | `APP_URL` en `servidor/aplicacion/pago.ts` (y el secreto `APP_URL` de Supabase)                             |
+| **Entrar con Google**       | La dirección de vuelta y los orígenes autorizados                                       | `identidad-de-google.ts`, `packages/cliente-api/src/con-google.ts` y **la consola de Google Cloud** (Richi) |
+| **Google Business Profile** | Su dirección de vuelta (OAuth)                                                          | La consola de Google Cloud (Richi)                                                                          |
+| **Supabase**                | Las direcciones de vuelta permitidas al entrar                                          | El panel de Supabase, «Authentication › URL Configuration» (Richi)                                          |
+| **Tapaya**                  | La vuelta tras el alta y la dirección de sus avisos (esta no cambia: es la de Supabase) | `redirectUrl` en el código                                                                                  |
+| **Uber Eats**               | Sus direcciones de vuelta y de privacidad                                               | Su panel (Richi, al empezar M29)                                                                            |
+| **La caja de Windows**      | La web que abre                                                                         | `LA_WEB` en `apps/caja-windows/src/principal.ts`: versión nueva                                             |
+| **Estook TPV**              | El QR de vincular (`estook.com/tpv/vincular/#…`) y sus enlaces                          | `apps/tpv/vite.config.ts`, `Vincular.tsx`, `LaPuerta.tsx`, `LosAparatos.tsx`                                |
+| **Estook**                  | El botón de Estook TPV, los enlaces a la web y la vuelta del pago                       | `BotonDeEstookTpv.tsx`, `SinEntrar.tsx`, `usarLaVueltaDelPago.ts`, `TusVentasConEstookTpv.tsx`              |
+| **Los correos**             | Los enlaces que llevan                                                                  | `servidor/aplicacion/correos.ts`                                                                            |
+| **Los textos**              | «entra en estook.com/admin» y parecidos                                                 | `packages/dominio/src/destino.ts` y los que salgan al buscar                                                |
+| **Publicar**                | El dominio de cada parte                                                                | `.github/workflows/publicar.yml` (hoy escribe un solo `CNAME`)                                              |
+| **Las direcciones viejas**  | Redirigen a las nuevas durante un tiempo                                                | Cloudflare                                                                                                  |
+
+**Lo que no cambia:** `estook.com/carta/<local>` y `estook.com/factura/<código>`, impresos en QR,
+y la dirección de los avisos (Stripe, Verifacti y Tapaya llaman a la API, que sigue donde está).
+**Lo que se gana sin buscarlo:** cada app guarda su sesión aparte por estar en su dirección (hoy
+la puerta del TPV tiene que usar otro nombre para no pisar la de Estook).
+
+Con Cloudflare Pages cada subdominio es un dominio más: no cuesta más.

@@ -36,7 +36,10 @@ jobs:
     needs: ya-probado
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04 # Fijo, como Construccion: el 19-oct-2026 `ubuntu-latest` pasa a la 26 (ver integracion.yml)
-    timeout-minutes: 15
+    # 25 y no 15 (1-dic): con T6 · 3 las pruebas pasaron de 3.500 y la vuelta entera rozaba
+    # los 14 minutos; la de `main` tras la #228 iba un minuto más lenta y GitHub la cortó a los
+    # 15 cuando ya iba por las últimas, sin ningún fallo. El tope es para lo que se cuelga.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
         if: needs.ya-probado.outputs.fotos != 'true'

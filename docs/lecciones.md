@@ -1264,3 +1264,13 @@
      justificante para siempre sin decir por qué. Lo cazó la prueba contra la base, que miraba justo lo que
      llega. **Antes de leer como el sistema una tabla que no se leía así, se busca su política**, y la prueba
      mira el valor que llega, no solo que no falle.
+
+286. **Antes de subir, todas las pruebas de pantalla, no una muestra.** En Estook Pay · 1 (0160) se pasaron solo
+     las que parecían tocadas, y GitHub cazó dos más: el catálogo contaba 77 errores (había 78) y Clientes
+     pagaba Esencial, que ya no se contrataba (2-dic). Pasar las 402 en escritorio tarda diez minutos.
+     **Un cambio en el dominio o en el catálogo de errores se prueba con todas las pantallas antes de subir.**
+
+287. **Si lo último de la rama es el commit de «Las fotos nuevas», el PR se queda en naranja para siempre.**
+     La vuelta que lanza ese trabajo es «a mano» (`workflow_dispatch`): pasa en verde, pero GitHub no la enlaza
+     al PR y las comprobaciones obligatorias se quedan «Waiting for status to be reported». Pasó en la #226 y
+     en la #231 (2-dic). **Se arregla con un commit nuestro encima, y antes `git pull`** para traer las fotos.

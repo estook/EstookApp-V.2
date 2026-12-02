@@ -8,6 +8,7 @@
 --       empezar»), con su identificador en Tapaya, su estado y lo que falta
 --   B · `plataforma.aviso_de_tapaya`: cada aviso de Tapaya, una vez, por su identificador
 --   C · quién lee y quién escribe
+--   D · el aviso «tarjeta.alta», a la campana y al correo
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- A · El cobro con tarjeta de cada local
@@ -101,3 +102,53 @@ create policy aviso_de_tapaya_el_sistema on plataforma.aviso_de_tapaya
 revoke all on estook.cobro_con_tarjeta, plataforma.aviso_de_tapaya from public;
 grant select, insert, update on estook.cobro_con_tarjeta to estook_api;
 grant select, insert on plataforma.aviso_de_tapaya to estook_api;
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- D · El aviso del alta
+-- ═══════════════════════════════════════════════════════════════════════════
+--
+-- Las dos listas, copiadas enteras de la 0131 con `tarjeta.alta`: activado, rechazado o que
+-- falta algo, a quien lleva la facturación de la cuenta.
+
+alter table estook.aviso drop constraint aviso_tipo_conocido;
+alter table estook.aviso add constraint aviso_tipo_conocido check (tipo in (
+  'pedido.empezado', 'pedido.mandado', 'pedido.invitacion', 'pedido.listo',
+  'albaran.incidencias', 'merma.grande', 'precio.subida', 'carta.publicada', 'tablon.nota',
+  'pedido.toca', 'almacen.bajo_minimo', 'informe.dia', 'informe.semana', 'informe.mes',
+  'google.nota',
+  'fichaje.corregido',
+  'horario.publicado', 'horario.cambiado',
+  'turno.entras', 'lote.caduca', 'pedido.no_llega', 'fichaje.sin_apuntar',
+  'chat.confirmar',
+  'inventario.toca', 'inventario.contado', 'inventario.recontar',
+  'inventario.falta',
+  'plato.raya',
+  'fogon.revision',
+  'documento.rechazado',
+  'caja.descuadre',
+  'nomina.subida',
+  'vacaciones.pedidas', 'vacaciones.respondidas',
+  'calendario.recordatorio', 'calendario.nota',
+  'tarjeta.alta'
+));
+alter table estook.preferencia_de_aviso drop constraint preferencia_tipo_conocido;
+alter table estook.preferencia_de_aviso add constraint preferencia_tipo_conocido check (tipo in (
+  'pedido.empezado', 'pedido.mandado', 'pedido.invitacion', 'pedido.listo',
+  'albaran.incidencias', 'merma.grande', 'precio.subida', 'carta.publicada', 'tablon.nota',
+  'pedido.toca', 'almacen.bajo_minimo', 'informe.dia', 'informe.semana', 'informe.mes',
+  'google.nota',
+  'fichaje.corregido',
+  'horario.publicado', 'horario.cambiado',
+  'turno.entras', 'lote.caduca', 'pedido.no_llega', 'fichaje.sin_apuntar',
+  'chat.confirmar',
+  'inventario.toca', 'inventario.contado', 'inventario.recontar',
+  'inventario.falta',
+  'plato.raya',
+  'fogon.revision',
+  'documento.rechazado',
+  'caja.descuadre',
+  'nomina.subida',
+  'vacaciones.pedidas', 'vacaciones.respondidas',
+  'calendario.recordatorio', 'calendario.nota',
+  'tarjeta.alta'
+));

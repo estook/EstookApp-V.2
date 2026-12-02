@@ -9,6 +9,7 @@ import type { MovilSaliente } from '../infraestructura/movil.ts';
 import type { AlSegundo } from '../infraestructura/al-segundo.ts';
 import type { MotorDePdf } from '../infraestructura/pdf.ts';
 import type { Pagos } from '../infraestructura/stripe.ts';
+import type { Tapaya } from '../infraestructura/tapaya.ts';
 import type { SesionViva, Sql } from '../infraestructura/postgres.ts';
 import type { ModeloDeFogon } from '../ia/modelo.ts';
 import type { Verifacti } from '../facturacion/verifacti.ts';
@@ -97,6 +98,12 @@ export interface Contexto {
    * Opcional para que lo que no es la facturación no tenga que saber que existe.
    */
   readonly facturacion?: Verifacti | null;
+  /**
+   * El cobro con tarjeta, con Tapaya (Estook Pay · 2, 0161). Nulo sin `TAPAYA_CLAVE_SECRETA`,
+   * y entonces activarlo **dice que todavía no está abierto** en vez de romperse. Opcional
+   * para que lo que no es el cobro con tarjeta no tenga que saber que existe.
+   */
+  readonly cobroConTarjeta?: Tapaya | null;
   /**
    * **Lo hecho sin conexión** (0070): cuántos milisegundos hace que se hizo, según el
    * móvil, que lo ha tenido guardado hasta volver la señal. Nulo, o sin poner, si se

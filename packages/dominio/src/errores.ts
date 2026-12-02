@@ -361,6 +361,28 @@ export const ERRORES = {
     { texto: 'Reintentar', accion: 'reintentar' },
   ),
 
+  tarjeta_sin_abrir: error(
+    'tarjeta_sin_abrir',
+    'El cobro con tarjeta todavía no está abierto.',
+    'Lo demás de Estook funciona igual. En cuanto lo abramos, lo activas desde aquí.',
+    503,
+  ),
+
+  tarjeta_no_contesta: error(
+    'tarjeta_no_contesta',
+    'Nuestro proveedor de pagos no ha contestado ahora.',
+    'No se ha perdido nada de lo que has escrito. Espera un minuto y vuelve a darle.',
+    502,
+    { texto: 'Reintentar', accion: 'reintentar' },
+  ),
+
+  tarjeta_no_acepta: error(
+    'tarjeta_no_acepta',
+    'Nuestro proveedor de pagos no acepta algún dato.',
+    'Los que tienes que mirar están marcados. Corrígelos y vuelve a mandarlo.',
+    422,
+  ),
+
   nif_no_vale: error(
     'nif_no_vale',
     'Ese NIF no tiene la forma que toca.',

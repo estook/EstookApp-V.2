@@ -419,6 +419,28 @@ export function crearApi(despachador: Despachador) {
     return respuestaConDatos({ recibido: true }, correlacionId, 200, {});
   });
 
+  /*
+    Los avisos de Tapaya (Estook Pay · 2 · 1, 0161): el alta del cobro con tarjeta de cada
+    local. Firmados con `X-Tapaya-Signature` sobre el cuerpo exacto, por eso se lee en texto.
+    Se contesta 2xx en cuanto se apunta: Tapaya reintenta lo que no lo recibe, y el aviso solo
+    dice «mira este comercio», que se confirma en su API. Fuera de `/v1`, como los otros.
+  */
+  api.post('/tapaya/aviso', async (c) => {
+    const correlacionId = c.get('correlacionId');
+    const cuerpo = await c.req.text();
+    const recibido = await despachador.avisoDeTapaya(
+      quienLlama(undefined, correlacionId, c.req.header(CABECERA_DIRECCION)),
+      cuerpo,
+      c.req.header('x-tapaya-signature') ?? null,
+    );
+    if (!recibido.firmaValida) {
+      return respuestaDeError('sin_permiso', correlacionId, {
+        porque: 'La firma no es de Tapaya.',
+      });
+    }
+    return respuestaConDatos({ recibido: true }, correlacionId, 200, {});
+  });
+
   // El latido del reloj (0016, 0048): lo llama `pg_cron` con su secreto.
   // Fuera de `/v1`, como el aviso de Stripe: la dirección la guarda `pg_cron` y no
   // cambia con una versión nuestra. Y dentro no se puede: una ruta más que empiece por

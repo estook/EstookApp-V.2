@@ -1,3 +1,5 @@
+import { variable } from '@estook/utiles';
+
 /**
  * El cobro con tarjeta, con Tapaya (Estook Pay · 2 · decisión 0161).
  *
@@ -104,6 +106,8 @@ export interface PipelineDeTapaya {
   readonly actionRequired?: {
     readonly reason?: string | null;
     readonly requiredAction?: string | null;
+    /** Lo que pide, para contestarlo desde Estook: un texto, un documento o una persona. */
+    readonly items?: readonly unknown[] | null;
   } | null;
   readonly channels?: { readonly inStore?: string | null } | null;
 }
@@ -345,6 +349,181 @@ export function cuerpoDelAlta(datos: DatosDelAlta) {
       ],
       individual: autonomo && titular !== undefined ? persona(titular) : null,
       company: autonomo ? null : { people: datos.personas.map(persona) },
+    },
+  };
+}
+
+// ── El puerto: lo que Estook le pide a Tapaya ────────────────────────────────
+
+/** El procesador de los cobros en tienda («`5` is for terminals»). */
+const PROCESADOR_EN_TIENDA = 5;
+
+/** Diez segundos: lo que espera una pantalla antes de decir que no contesta. */
+const ESPERA_MAXIMA_MS = 10_000;
+
+/** Un campo que Tapaya no acepta, tal como lo dice su 422 («field-level errors»). */
+export interface LoQueNoAcepta {
+  readonly paso: string | null;
+  readonly campo: string | null;
+  readonly mensaje: string;
+  readonly codigo: string | null;
+}
+
+/** Tapaya no ha contestado, o ha contestado algo que no es un sí ni un 422. */
+export class TapayaNoContesta extends Error {
+  // Sin propiedades en el constructor: la API de pruebas corre con Node quitando tipos.
+  readonly estado: number | null;
+  readonly detalle: string;
+
+  constructor(estado: number | null, detalle = '') {
+    super(
+      `Tapaya ha contestado ${estado === null ? 'nada' : String(estado)}${detalle === '' ? '' : ` · ${detalle}`}`,
+    );
+    this.name = 'TapayaNoContesta';
+    this.estado = estado;
+    this.detalle = detalle;
+  }
+}
+
+/** El alta no vale (422): **no se ha creado nada** en Tapaya, y se dice qué campo falla. */
+export class TapayaNoLoAcepta extends Error {
+  readonly errores: readonly LoQueNoAcepta[];
+
+  constructor(errores: readonly LoQueNoAcepta[]) {
+    super(`Tapaya no acepta el alta · ${errores.map((e) => e.campo ?? e.paso ?? '?').join(', ')}`);
+    this.name = 'TapayaNoLoAcepta';
+    this.errores = errores;
+  }
+}
+
+/** En qué punto está el alta, según su API (que es la que manda, no el aviso). */
+export interface ElAltaEnTapaya {
+  readonly estado: Exclude<EstadoDelCobroConTarjeta, 'sin_empezar'>;
+  /** Lo que dice Tapaya cuando falta algo o lo rechaza, tal cual. */
+  readonly motivo: string | null;
+  /** Lo que pide cuando falta algo (sus `actionRequired.items`). */
+  readonly loQueFalta: readonly unknown[];
+}
+
+/**
+ * **Lo que Estook le pide a Tapaya**, y nada más (0161, 3.4: detrás de una sola pieza). Las
+ * pantallas no saben de Tapaya: si mañana es otro proveedor, cambia esto.
+ */
+export interface Tapaya {
+  readonly entorno: EntornoDeTapaya;
+  /**
+   * Crea el comercio y manda el alta en una sola llamada. Con la IP del dueño, que es su
+   * consentimiento («Record the merchant's consent with their IP address»).
+   */
+  darDeAlta(datos: DatosDelAlta, ipDelDueno: string | null): Promise<{ readonly comercio: string }>;
+  /** En qué punto está (`GET /integrator/merchant/{id}/onboarding/status`). */
+  elAlta(comercio: string): Promise<ElAltaEnTapaya>;
+}
+
+function textoONulo(valor: unknown): string | null {
+  return typeof valor === 'string' && valor.trim() !== '' ? valor : null;
+}
+
+/** Su 422, en lo que se enseña: cada campo con su mensaje. */
+export function loQueNoAceptaDe(cuerpo: unknown): readonly LoQueNoAcepta[] {
+  const errores = (cuerpo as { errors?: unknown } | null)?.errors;
+  if (!Array.isArray(errores)) return [];
+  return errores.map((e: unknown) => {
+    const uno = (e ?? {}) as Record<string, unknown>;
+    return {
+      paso: textoONulo(uno.step),
+      campo: textoONulo(uno.field),
+      mensaje: textoONulo(uno.message) ?? 'Hay un dato que no vale.',
+      codigo: textoONulo(uno.code),
+    };
+  });
+}
+
+/** Su estado del alta, en lo que guarda Estook. */
+export function elAltaDe(cuerpo: unknown): ElAltaEnTapaya {
+  const pipeline = ((cuerpo ?? {}) as { pipeline?: PipelineDeTapaya | null }).pipeline ?? null;
+  // Si contesta, el alta existe: sin `pipeline` está «revisando», nunca «sin empezar».
+  const leido = estadoDelAlta(pipeline ?? {});
+  const estado = leido === 'sin_empezar' ? 'revisando' : leido;
+  const pide = pipeline?.actionRequired ?? null;
+  const motivo = textoONulo(pide?.reason) ?? textoONulo(pide?.requiredAction);
+  return {
+    estado,
+    motivo: estado === 'falta_algo' || estado === 'rechazado' ? motivo : null,
+    loQueFalta: estado === 'falta_algo' && Array.isArray(pide?.items) ? pide.items : [],
+  };
+}
+
+/**
+ * El de verdad. **Nulo sin `TAPAYA_CLAVE_SECRETA`**, y entonces activar el cobro con tarjeta
+ * dice que todavía no está abierto, en vez de romperse (como Stripe y Verifacti).
+ */
+export function tapayaDeVerdad(
+  clave: string | undefined = variable('TAPAYA_CLAVE_SECRETA'),
+  entornoPuesto: string | undefined = variable('TAPAYA_ENTORNO'),
+): Tapaya | null {
+  const secreta = (clave ?? '').trim();
+  if (secreta === '') return null;
+  const entorno = entornoDeTapaya(entornoPuesto?.trim());
+  const raiz = RAIZ_DE_TAPAYA[entorno];
+
+  async function pedir(metodo: 'GET' | 'POST' | 'PUT', camino: string, cuerpo?: unknown) {
+    let respuesta: Response;
+    try {
+      respuesta = await fetch(`${raiz}${camino}`, {
+        method: metodo,
+        // «Pass it as-is in the `Authorization` header»: sin «Bearer».
+        headers: {
+          Authorization: secreta,
+          ...(cuerpo === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }),
+        signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),
+      });
+    } catch (fallo) {
+      throw new TapayaNoContesta(null, fallo instanceof Error ? fallo.name : 'sin respuesta');
+    }
+    const leido: unknown = await respuesta.json().catch(() => null);
+    return { estado: respuesta.status, ok: respuesta.ok, cuerpo: leido };
+  }
+
+  function mensajeDe(cuerpo: unknown): string {
+    const c = (cuerpo ?? {}) as { message?: unknown; title?: unknown };
+    return (textoONulo(c.message) ?? textoONulo(c.title) ?? '').slice(0, 400);
+  }
+
+  return {
+    entorno,
+
+    async darDeAlta(datos, ipDelDueno) {
+      const cuerpo = cuerpoDelAlta(datos);
+      const alta = await pedir('POST', '/integrator/merchant/onboarding', cuerpo);
+      if (alta.estado === 422) throw new TapayaNoLoAcepta(loQueNoAceptaDe(alta.cuerpo));
+      if (!alta.ok) throw new TapayaNoContesta(alta.estado, mensajeDe(alta.cuerpo));
+      const comercio = textoONulo((alta.cuerpo as { merchantId?: unknown } | null)?.merchantId);
+      if (comercio === null) throw new TapayaNoContesta(alta.estado, 'sin merchantId');
+      // La IP del dueño, que es su consentimiento, va en la cuenta del procesador. Sin
+      // `final`, para que no salga ningún correo de más. Si falla, el alta ya está hecha y
+      // Tapaya se queda con la IP de nuestro servidor: no se para (se mira en pruebas).
+      if (ipDelDueno !== null) {
+        await pedir('PUT', `/integrator/merchant/${encodeURIComponent(comercio)}/processor`, {
+          paymentProcessorId: PROCESADOR_EN_TIENDA,
+          capability: cuerpo.capability,
+          supportPhone: cuerpo.business.supportPhone,
+          terminal: cuerpo.terminal,
+          signerIp: ipDelDueno,
+        }).catch(() => null);
+      }
+      return { comercio };
+    },
+
+    async elAlta(comercio) {
+      const estado = await pedir(
+        'GET',
+        `/integrator/merchant/${encodeURIComponent(comercio)}/onboarding/status`,
+      );
+      if (!estado.ok) throw new TapayaNoContesta(estado.estado, mensajeDe(estado.cuerpo));
+      return elAltaDe(estado.cuerpo);
     },
   };
 }

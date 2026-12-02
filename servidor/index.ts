@@ -12,6 +12,7 @@ import { pdfDeCloudflare } from './infraestructura/pdf.ts';
 import { pagosDeStripe } from './infraestructura/stripe.ts';
 import { modeloDeAnthropic } from './ia/modelo.ts';
 import { verifactiDeVerdad } from './facturacion/verifacti.ts';
+import { tapayaDeVerdad } from './infraestructura/tapaya.ts';
 
 /**
  * El punto donde se juntan las capas (M2).
@@ -69,6 +70,9 @@ const fogon = modeloDeAnthropic();
 /** La facturación (0126): Verifacti con `VERIFACTI_CLAVE_DE_CUENTA`. Nulo sin ella: se dice. */
 const facturacion = verifactiDeVerdad();
 
+/** El cobro con tarjeta (0161): Tapaya con `TAPAYA_CLAVE_SECRETA`. Nulo sin ella: se dice. */
+const cobroConTarjeta = tapayaDeVerdad();
+
 const puertos: Puertos = {
   movilEncendido: movil !== null,
   enTransaccion: (quien, hacer) =>
@@ -89,6 +93,7 @@ const puertos: Puertos = {
         alSegundo,
         fogon,
         facturacion,
+        cobroConTarjeta,
         correlacionId: quien.correlacionId,
         desde: quien.desde ?? null,
         // El instante lo pone el servidor, nunca el navegador (regla 10).

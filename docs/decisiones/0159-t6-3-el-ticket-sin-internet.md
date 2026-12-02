@@ -2,8 +2,8 @@
 
 **1 de diciembre de 2026.** Lo que quedó abierto en la [0158](0158-t6-3-sin-envio.md) (apartado 6): la
 [maqueta aprobada](../maquetas/t6-3-no-verifactu.html) decía que, sin internet, en «sin envío» saldría **el
-ticket de verdad**, y se construyó con justificante. Migración **0148**. Caja para Windows **1.5.0** (la misma
-versión, aún sin publicar). **Cambia:** el Anexo (4.14), la 0158, los pasos de T6 · 3, las pruebas pendientes
+ticket de verdad**, y se construyó con justificante. Migración **0148**. Caja para Windows **1.6.0** (la 1.5.0
+se publicó con la 0158, sin esto). **Cambia:** el Anexo (4.14), la 0158, los pasos de T6 · 3, las pruebas pendientes
 (la 49), ESTADO y las lecciones (285).
 
 ## 1 · Lo que dijo Richi (1-dic)

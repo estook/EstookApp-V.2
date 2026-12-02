@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 1 de diciembre de 2026 · **En `main` todo hasta la #228**: 147 migraciones (la 0146 y la 0147, migradas el 1-dic). **Falta desplegar la API** (en producción, 152 consultas y 402 comandos, leído el 30-nov) y **publicar la caja 1.5.0**. **T6 · 3 · Sin envío** ([0158](docs/decisiones/0158-t6-3-sin-envio.md)), en `main`. **El ticket de verdad sin internet** ([0159](docs/decisiones/0159-t6-3-el-ticket-sin-internet.md), migración 0148), en su PR (rama `t6-3-el-ticket-sin-internet`). La #229 da 25 minutos a la comprobación «Calidad».
+Última actualización: 2 de diciembre de 2026 · **En `main` todo hasta la #228, en producción**: 147 migraciones, la API desplegada el 1-dic con todo `main` y la caja para Windows 1.5.0 publicada. **T6 · 3 · Sin envío** ([0158](docs/decisiones/0158-t6-3-sin-envio.md)), en producción. **El ticket de verdad sin internet** ([0159](docs/decisiones/0159-t6-3-el-ticket-sin-internet.md), migración 0148, caja 1.6.0), en su PR (rama `t6-3-el-ticket-sin-internet`). La #229 da 25 minutos a la comprobación «Calidad».
 
 > La memoria del proyecto. Se lee lo primero de cada sesión y se escribe lo último, **en el mismo pull request que el trabajo**.
 > **Nunca afirma algo que no sea cierto en ese momento**, **no pasa de 250 líneas** y ninguna línea de texto pasa de 700 caracteres
@@ -130,7 +130,7 @@ Siete cuentas (27-nov): `ikatz` (la de Richi, de la casa; 14 platos, Uber Eats a
 
 **Ahora:**
 
-1. **El arreglo de M20C · 2**: fusionar `arreglo-el-justificante-sin-internet` y **migrar** la 0146 (sin desplegar: no cambia la API); luego **la prueba 48**. **T6 · 3**: fusionar `t6-3-no-verifactu`, migrar la 0147, desplegar la API y publicar la caja 1.5.0; luego **la prueba 49**. Y **la prueba 47** (M20C · 1, ya en producción). De la Auditoría 3, **las pruebas 44 y 46**. La 45, bien (28-nov). Siguen pendientes las pruebas 33 a 43 de la Ampliación, cada una con sus pasos en [`pruebas-pendientes.md`](docs/pruebas-pendientes.md).
+1. **El ticket sin internet** (0159): fusionar la #229 y `t6-3-el-ticket-sin-internet`, migrar la 0148, desplegar la API y publicar la caja 1.6.0; luego **la prueba 49** (con su paso 10, sin internet) y **la 48**. Y **la prueba 47** (M20C · 1, ya en producción). De la Auditoría 3, **las pruebas 44 y 46**. La 45, bien (28-nov). Siguen pendientes las pruebas 33 a 43 de la Ampliación, cada una con sus pasos en [`pruebas-pendientes.md`](docs/pruebas-pendientes.md).
 2. **La prueba 32 · R3 · 2 · 1** ([sus pasos](docs/pasos/pasos-de-r3-2-1-la-caja.md)), ya en producción; siguen pendientes de la **27** a la **31** de [`pruebas-pendientes.md`](docs/pruebas-pendientes.md).
 3. **Las pruebas pendientes, cuanto antes** ([`pruebas-pendientes.md`](docs/pruebas-pendientes.md)): la 2 y la 3, **bien** (14-nov); la 4 espera a la impresora; **quedan la 5 (sin internet) y la 6 (el local del amigo)**, y las importantes. Lo que salga se dice en el chat y se apunta ahí.
 4. **El cobro con tarjeta integrado** ([la investigación](docs/estook-tpv-android-y-el-cobro.md), apartado 10, con las preguntas para los correos en 10.6): Richi está escribiendo a todos. **La IA le avisa al llegar a T8**, y entonces se decide con quién se empieza y cuánto es el fijo por aparato.

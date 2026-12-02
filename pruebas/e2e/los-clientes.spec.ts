@@ -55,7 +55,7 @@ async function cuentaNueva(
   return ((await confirmar.json()) as { datos: { token: string } }).datos.token;
 }
 
-/** Pagar Esencial por la API: la página del Stripe de mentira paga al abrirla. */
+/** Pagar Pro por la API (Esencial está «próximamente», 0160): la página del Stripe de mentira paga al abrirla. */
 async function pagar(request: APIRequestContext, token: string) {
   const cabeceras = (que: string) => ({
     authorization: `Bearer ${token}`,
@@ -63,7 +63,7 @@ async function pagar(request: APIRequestContext, token: string) {
   });
   const empezar = await request.post(`${API}/v1/comandos/empezar_a_pagar`, {
     headers: cabeceras('pagar'),
-    data: { plan: 'esencial', intervalo: 'mes' },
+    data: { plan: 'pro', intervalo: 'mes' },
   });
   const { url } = ((await empezar.json()) as { datos: { url: string } }).datos;
   await request.get(url, { maxRedirects: 0 });

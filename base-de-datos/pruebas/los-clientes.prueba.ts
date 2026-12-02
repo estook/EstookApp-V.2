@@ -90,7 +90,7 @@ async function cuentaNueva(para: string, negocio: string, nombre = 'Lucía'): Pr
 
 async function pagar(token: string): Promise<void> {
   const { url } = losDatos<{ url: string }>(
-    await api.ejecutar(token, 'empezar_a_pagar', { plan: 'esencial', intervalo: 'mes' }),
+    await api.ejecutar(token, 'empezar_a_pagar', { plan: 'pro', intervalo: 'mes' }),
   );
   const sesion = new URL(url).searchParams.get('sesion') ?? '';
   await pagos.pagar(sesion);
@@ -223,7 +223,7 @@ describe('la lista', () => {
     expect(lista.clientes[0]).toMatchObject({ como: 'al_dia', tipo: 'independiente' });
     expect(lista.porPestana['pagando']).toBe(1);
     expect(lista.porPestana['baja']).toBe(0);
-    // Y lo que se cobra lo cuenta de todos, sin filtros: Esencial al mes, con el IVA.
+    // Y lo que se cobra lo cuenta de todos, sin filtros: Pro al mes, con el IVA.
     expect(lista.cobro.pagan).toBeGreaterThanOrEqual(1);
     expect(lista.cobro.alMes).toBeGreaterThan(0);
   });

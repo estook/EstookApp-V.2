@@ -90,7 +90,7 @@ async function suscripcionDe(para: string) {
 /** Pagar como se paga: pedir la página de pago y abrirla (en el de mentira, abrirla es pagar). */
 async function pagar(
   token: string,
-  plan = 'esencial',
+  plan = 'pro',
   intervalo = 'mes',
   locales?: number,
 ): Promise<void> {
@@ -152,7 +152,7 @@ describe('sin pago no hay app (0048)', () => {
     const token = await cuentaNueva('sinclave@correo-de-prueba.com', 'Bar Sin Clave');
     expect(
       elFallo(
-        await sinStripe.ejecutar(token, 'empezar_a_pagar', { plan: 'esencial', intervalo: 'mes' }),
+        await sinStripe.ejecutar(token, 'empezar_a_pagar', { plan: 'pro', intervalo: 'mes' }),
       ),
     ).toBe('pago_sin_abrir');
   });
@@ -170,7 +170,7 @@ describe('pagar abre la app', () => {
     await pagar(token);
 
     const suya = await suscripcionDe(para);
-    expect(suya).toMatchObject({ estado: 'activa', plan: 'esencial', locales_pagados: 1 });
+    expect(suya).toMatchObject({ estado: 'activa', plan: 'pro', locales_pagados: 1 });
 
     const yo = losDatos<{ destino: string; cuenta: { como: string } }>(
       await api.consultar(token, 'quien_soy'),
@@ -191,7 +191,7 @@ describe('pagar abre la app', () => {
     // estar dentro de un local» (lo cazó esta batería, 25-sep).
     const token = await cuentaNueva('sinvolver@correo-de-prueba.com', 'Bar Sin Volver');
     const { url } = losDatos<{ url: string }>(
-      await api.ejecutar(token, 'empezar_a_pagar', { plan: 'esencial', intervalo: 'mes' }),
+      await api.ejecutar(token, 'empezar_a_pagar', { plan: 'pro', intervalo: 'mes' }),
     );
     await pagos.pagar(new URL(url).searchParams.get('sesion') ?? '');
 
@@ -286,8 +286,8 @@ describe('un cobro que falla', () => {
       como: 'impago',
       diasQuedan: 7,
       laLlevo: true,
-      // Paga Esencial: sin Estook TPV (0120).
-      conEstookTpv: false,
+      // Paga Pro: con Estook TPV (0120).
+      conEstookTpv: true,
       enPausa: false,
     });
     losDatos(
@@ -334,20 +334,25 @@ describe('un cobro que falla', () => {
 });
 
 describe('la cuota sigue a los locales', () => {
-  it('un local más suma uno, y Pro con dos locales pasa a Cadena', async () => {
-    const para = 'cadena@correo-de-prueba.com';
+  it('un local más suma uno, y desde tres cada uno paga un 5 % menos (0160)', async () => {
+    const para = 'grupo@correo-de-prueba.com';
     const token = await cuentaNueva(para, 'Grupo Que Crece');
     await pagar(token, 'pro', 'mes');
     expect(await suscripcionDe(para)).toMatchObject({ plan: 'pro', locales_pagados: 1 });
 
-    const antes = losDatos<{ conUnLocalMas: { plan: string; cuota: number } }>(
+    // Dos locales en Pro, a 69 € cada uno: el plan no cambia por crecer.
+    const conUno = losDatos<{ conUnLocalMas: { plan: string; cuota: number } }>(
       await api.consultar(token, 'mi_suscripcion'),
     );
-    // Dos locales en Cadena, a 89 € cada uno (0067).
-    expect(antes.conUnLocalMas).toEqual({ plan: 'cadena', cuota: 17_800 });
-
+    expect(conUno.conUnLocalMas).toEqual({ plan: 'pro', cuota: 13_800 });
     losDatos(await api.ejecutar(token, 'crear_local', { nombre: 'Segundo local' }));
-    expect(await suscripcionDe(para)).toMatchObject({ plan: 'cadena', locales_pagados: 2 });
+    expect(await suscripcionDe(para)).toMatchObject({ plan: 'pro', locales_pagados: 2 });
+
+    // Con el tercero, los tres a 65,55 € (el precio de grupo, lo prueba la 0142 de abajo).
+    const conDos = losDatos<{ conUnLocalMas: { plan: string; cuota: number } }>(
+      await api.consultar(token, 'mi_suscripcion'),
+    );
+    expect(conDos.conUnLocalMas).toEqual({ plan: 'pro', cuota: 19_665 });
   });
 });
 
@@ -355,17 +360,28 @@ describe('los locales se dicen al pagar (0142)', () => {
   it('se pagan tres, crear el segundo no cambia la cuota, y «Solo tengo dos» la baja', async () => {
     const para = 'tres-locales@correo-de-prueba.com';
     const token = await cuentaNueva(para, 'Grupo De Tres');
-    // Pro con tres es Cadena: lo decide el servidor, no la pantalla.
+    // Pro con tres sigue siendo Pro, con el precio de grupo (0160).
     await pagar(token, 'pro', 'mes', 3);
-    expect(await suscripcionDe(para)).toMatchObject({ plan: 'cadena', locales_pagados: 3 });
+    const conTres = await suscripcionDe(para);
+    expect(conTres).toMatchObject({ plan: 'pro', locales_pagados: 3 });
+    // Stripe cobra el precio de grupo: tres a 65,55 €.
+    const loDeStripe = async () =>
+      (
+        await comoDuena<{ importe: number }>(
+          `select importe from plataforma.cuota_de_stripe where organizacion_id = $1`,
+          [conTres.organizacion_id],
+        )
+      )[0]?.importe;
+    expect(await loDeStripe()).toBe(19_665);
 
     // El segundo ya está pagado: la cuota no se mueve, y no se avisa de nada.
-    const antes = losDatos<{ conUnLocalMas: unknown }>(
+    const antes = losDatos<{ conUnLocalMas: unknown; cuota: number }>(
       await api.consultar(token, 'mi_suscripcion'),
     );
     expect(antes.conUnLocalMas).toBeNull();
+    expect(antes.cuota).toBe(19_665);
     losDatos(await api.ejecutar(token, 'crear_local', { nombre: 'Segundo local' }));
-    expect(await suscripcionDe(para)).toMatchObject({ plan: 'cadena', locales_pagados: 3 });
+    expect(await suscripcionDe(para)).toMatchObject({ plan: 'pro', locales_pagados: 3 });
 
     // Al final son dos: la cuota baja a los que hay, cuando lo pide quien paga.
     expect(
@@ -373,7 +389,11 @@ describe('los locales se dicen al pagar (0142)', () => {
         await api.ejecutar(token, 'ajustar_mi_cuota_a_mis_locales', {}),
       ),
     ).toEqual({ locales: 2 });
-    expect(await suscripcionDe(para)).toMatchObject({ plan: 'cadena', locales_pagados: 2 });
+    expect(await suscripcionDe(para)).toMatchObject({ plan: 'pro', locales_pagados: 2 });
+    const despues = losDatos<{ cuota: number }>(await api.consultar(token, 'mi_suscripcion'));
+    expect(despues.cuota).toBe(13_800);
+    // Y Stripe vuelve al precio normal: dos a 69 €.
+    expect(await loDeStripe()).toBe(13_800);
   });
 
   it('nunca se pagan menos de los que ya hay, ni más de diez', async () => {
@@ -388,8 +408,26 @@ describe('los locales se dicen al pagar (0142)', () => {
         }),
       ),
     ).toBe('faltan_datos');
-    await pagar(token, 'esencial', 'mes', 1);
-    expect(await suscripcionDe(para)).toMatchObject({ plan: 'esencial', locales_pagados: 1 });
+    await pagar(token, 'pro', 'mes', 1);
+    expect(await suscripcionDe(para)).toMatchObject({ plan: 'pro', locales_pagados: 1 });
+  });
+});
+
+describe('Esencial y Pay, próximamente (0160)', () => {
+  it('se ven, pero no se contratan ni se cambia a ellos', async () => {
+    const para = 'pronto@correo-de-prueba.com';
+    const token = await cuentaNueva(para, 'Bar Con Prisa');
+    for (const plan of ['esencial', 'pay']) {
+      expect(
+        elFallo(await api.ejecutar(token, 'empezar_a_pagar', { plan, intervalo: 'mes' })),
+      ).toBe('plan_proximamente');
+    }
+    await pagar(token, 'pro', 'mes');
+    expect(
+      elFallo(await api.ejecutar(token, 'cambiar_de_plan', { plan: 'pay', intervalo: 'mes' })),
+    ).toBe('plan_proximamente');
+    // A anual, en su mismo plan, sí.
+    losDatos(await api.ejecutar(token, 'cambiar_de_plan', { plan: 'pro', intervalo: 'ano' }));
   });
 });
 

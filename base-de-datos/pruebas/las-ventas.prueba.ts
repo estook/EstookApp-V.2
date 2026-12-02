@@ -96,7 +96,7 @@ async function organizacionDe(para: string): Promise<string> {
 
 async function pagar(token: string): Promise<void> {
   const { url } = losDatos<{ url: string }>(
-    await api.ejecutar(token, 'empezar_a_pagar', { plan: 'esencial', intervalo: 'mes' }),
+    await api.ejecutar(token, 'empezar_a_pagar', { plan: 'pro', intervalo: 'mes' }),
   );
   const sesion = new URL(url).searchParams.get('sesion') ?? '';
   await pagos.pagar(sesion);
@@ -170,12 +170,12 @@ describe('las ventas solo las lee el admin', () => {
 // ── Lo que cobra Stripe ──────────────────────────────────────────────────────
 
 describe('lo que cobra Stripe a cada uno, con el precio con el que se apuntó', () => {
-  it('al pagar se apunta lo que dice Stripe: Esencial, 39 € sin IVA (0135)', async () => {
+  it('al pagar se apunta lo que dice Stripe: Pro, 69 € sin IVA (0160)', async () => {
     const [cuota] = await comoDuena<{ importe: number; modo: string }>(
       `select importe, modo from plataforma.cuota_de_stripe where organizacion_id = $1`,
       [pagadora],
     );
-    expect(cuota).toEqual({ importe: 3_900, modo: 'prueba' });
+    expect(cuota).toEqual({ importe: 6_900, modo: 'prueba' });
   });
 
   it('y manda sobre el precio de hoy: quien entró a 29 € sigue contando 29 €', async () => {
@@ -188,7 +188,7 @@ describe('lo que cobra Stripe a cada uno, con el precio con el que se apuntó', 
     );
     expect(lista.clientes.find((c) => c.organizacionId === pagadora)?.cuotaAlMes).toBe(2_900);
     await comoDuena(
-      `update plataforma.cuota_de_stripe set importe = 3900 where organizacion_id = $1`,
+      `update plataforma.cuota_de_stripe set importe = 6900 where organizacion_id = $1`,
       [pagadora],
     );
   });
@@ -203,8 +203,8 @@ describe('lo cobrado y lo devuelto (2A)', () => {
       `select importe, sin_iva, motivo from plataforma.cobro where organizacion_id = $1`,
       [pagadora],
     );
-    // 39 € más el 21 % de IVA: 47,19 € cobrados, 39 € de Estook.
-    expect(cobros).toEqual([{ importe: 4_719, sin_iva: 3_900, motivo: 'subscription_create' }]);
+    // 69 € más el 21 % de IVA: 83,49 € cobrados, 69 € de Estook.
+    expect(cobros).toEqual([{ importe: 8_349, sin_iva: 6_900, motivo: 'subscription_create' }]);
   });
 
   it('lo devuelto se apunta por partes, sin contar dos veces lo de antes', async () => {
@@ -242,7 +242,7 @@ describe('lo cobrado y lo devuelto (2A)', () => {
     );
     expect(t.dinero.cobrado.conIva).toBe(Number(aMano?.con_iva));
     expect(t.dinero.cobrado.ahora).toBe(Number(aMano?.sin_iva));
-    expect(t.dinero.cobrado.conIva).toBe(4_719 - 1_500);
+    expect(t.dinero.cobrado.conIva).toBe(8_349 - 1_500);
     expect(t.modo).toBe('prueba');
   });
 });
@@ -345,7 +345,7 @@ describe('la foto de cada noche dice cómo está la cuenta y cuánto deja', () =
     expect(foto).toEqual({
       como: 'al_dia',
       en_pausa: false,
-      cuota_al_mes: 3_900,
+      cuota_al_mes: 6_900,
       de_la_casa: false,
       modo: 'prueba',
     });

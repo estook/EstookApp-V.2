@@ -12,8 +12,9 @@ import {
   dejaMirar,
   elCorreoDeHoy,
   elEstadoDeStripe,
-  elPlanPorLosLocales,
+  elPrecioPorLocal,
   laCuota,
+  llevaDescuentoDeGrupo,
   llevaEstookTpv,
   type LaSuscripcion,
 } from './suscripcion.ts';
@@ -104,30 +105,41 @@ describe('cómo está la cuenta (0048)', () => {
   });
 });
 
-describe('el plan por los locales', () => {
-  it('Pro con dos locales pasa a Cadena, y Cadena con uno vuelve a Pro', () => {
-    expect(elPlanPorLosLocales('pro', 1)).toBe('pro');
-    expect(elPlanPorLosLocales('pro', 2)).toBe('cadena');
-    expect(elPlanPorLosLocales('cadena', 1)).toBe('pro');
-    expect(elPlanPorLosLocales('esencial', 5)).toBe('esencial');
+describe('lo que cuesta, por los locales (0160)', () => {
+  it('desde tres locales, un 5 % menos cada uno, en cualquier plan', () => {
+    expect(llevaDescuentoDeGrupo(2)).toBe(false);
+    expect(llevaDescuentoDeGrupo(3)).toBe(true);
+    expect(elPrecioPorLocal(6_900, 2)).toBe(6_900);
+    expect(elPrecioPorLocal(6_900, 3)).toBe(6_555);
+    expect(elPrecioPorLocal(7_900, 4)).toBe(7_505);
+    expect(elPrecioPorLocal(3_900, 3)).toBe(3_705);
+    expect(elPrecioPorLocal(69_000, 3)).toBe(65_550);
   });
 
-  it('la cuota es por local, y crecer nunca sube el precio de cada uno', () => {
+  it('la cuota es el precio de cada local por los locales', () => {
     expect(laCuota('esencial', 'mes', 1)).toBe(3_900);
-    expect(laCuota('cadena', 'mes', 3)).toBe(26_700);
-    expect(laCuota('pro', 'ano', 1)).toBe(99_000);
+    expect(laCuota('pro', 'mes', 2)).toBe(13_800);
+    expect(laCuota('pro', 'mes', 3)).toBe(19_665);
+    expect(laCuota('pay', 'mes', 1)).toBe(7_900);
+    expect(laCuota('pro', 'ano', 1)).toBe(69_000);
     expect(laCuota('pausa', 'ano', 1)).toBeNull();
-    // Dos locales en Pro se cobran como Cadena: menos que dos Pro.
-    const conDos = laCuota(elPlanPorLosLocales('pro', 2), 'mes', 2) ?? 0;
-    expect(conDos).toBeLessThan(2 * (laCuota('pro', 'mes', 1) ?? 0));
   });
 
-  it('cada precio tiene su nombre en Stripe, y el que cambia de importe cambia de versión', () => {
-    // Todos pasaron a sin IVA el 6-nov (0135): cada uno, su versión nueva.
-    expect(claveDelPrecio('pro', 'ano')).toBe('estook-pro-ano-v3');
-    expect(claveDelPrecio('cadena', 'mes')).toBe('estook-cadena-mes-v3');
-    expect(claveDelPrecio('esencial', 'mes')).toBe('estook-esencial-mes-v2');
-    expect(claveDelPrecio('pausa', 'mes')).toBe('estook-pausa-mes-v2');
+  it('crecer nunca sube el precio de cada local', () => {
+    for (let locales = 1; locales < 12; locales += 1) {
+      const ahora = (laCuota('pro', 'mes', locales) ?? 0) / locales;
+      const conUnoMas = (laCuota('pro', 'mes', locales + 1) ?? 0) / (locales + 1);
+      expect(conUnoMas).toBeLessThanOrEqual(ahora);
+    }
+  });
+
+  it('cada precio tiene su nombre en Stripe, el de grupo aparte, y estrenan versión', () => {
+    expect(claveDelPrecio('pro', 'ano')).toBe('estook-pro-ano-v4');
+    expect(claveDelPrecio('pro', 'mes', 2)).toBe('estook-pro-mes-v4');
+    expect(claveDelPrecio('pro', 'mes', 3)).toBe('estook-pro-mes-grupo-v4');
+    expect(claveDelPrecio('pay', 'mes')).toBe('estook-pay-mes-v1');
+    expect(claveDelPrecio('esencial', 'mes')).toBe('estook-esencial-mes-v3');
+    expect(claveDelPrecio('pausa', 'mes')).toBe('estook-pausa-mes-v3');
   });
 });
 
@@ -203,9 +215,9 @@ describe('el correo de cada día', () => {
 });
 
 describe('Estook TPV es de Pro (0120)', () => {
-  it('Pro y Cadena lo llevan; Esencial, Pausa y sin plan, no', () => {
+  it('Pro y Pay lo llevan; Esencial, Pausa y sin plan, no', () => {
     expect(llevaEstookTpv(una({ plan: 'pro' }))).toBe(true);
-    expect(llevaEstookTpv(una({ plan: 'cadena' }))).toBe(true);
+    expect(llevaEstookTpv(una({ plan: 'pay' }))).toBe(true);
     expect(llevaEstookTpv(una({ plan: 'esencial' }))).toBe(false);
     expect(llevaEstookTpv(una({ plan: 'pausa' }))).toBe(false);
     expect(llevaEstookTpv(una({ plan: null }))).toBe(false);

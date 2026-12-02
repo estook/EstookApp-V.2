@@ -104,7 +104,7 @@ const OPCIONES: Readonly<
     opciones: [
       { valor: 'esencial', texto: 'Esencial' },
       { valor: 'pro', texto: 'Pro' },
-      { valor: 'cadena', texto: 'Cadena' },
+      { valor: 'pay', texto: 'Pay' },
       { valor: 'pausa', texto: 'Pausa' },
       { valor: 'sin_plan', texto: 'Sin plan' },
     ],

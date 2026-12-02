@@ -41,8 +41,7 @@ export function Condiciones() {
           </li>
           <li>
             La cuota es por local: si abres otro, se suma, y lo de ese periodo se ajusta en la
-            siguiente factura. Con dos locales o más en el plan Pro pasas al plan Cadena, que es más
-            barato por local.
+            siguiente factura. Desde tres locales, cada uno paga un 5 % menos, en cualquier plan.
           </li>
           <li>
             A veces hay una oferta de prueba gratis. Si creas la cuenta mientras está activa, tienes

@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 2 de diciembre** ([0160](../decisiones/0160-estook-pay-1-los-precios-y-tapaya.md), Estook Pay · 1), sin cambiar de versión, **decidido por Richi**: el **Manifiesto** (32) pone **los precios nuevos** —Esencial 39 €, Pro 69 € y Pay 79 € por local, y Pausa 9 €, más IVA—, **Cadena deja de ser un plan** (desde tres locales, un 5 % menos cada uno, en cualquier plan), Esencial y Pay **próximamente**, **Estook Pay con Tapaya**, cuya comisión paga el bar a Tapaya, y la verificación sin cambios automáticos de plan; en el 33, Pro a 69 € y Pay a 79 €.
+
 **También el 1 de diciembre** ([0159](../decisiones/0159-t6-3-el-ticket-sin-internet.md)), sin cambiar de versión: el **Anexo** dice en 1.3 que, en «sin envío», sin internet sale el ticket de verdad, numerado por la caja en su serie.
 
 **El 1 de diciembre** ([0158](../decisiones/0158-t6-3-sin-envio.md), T6 · 3), sin cambiar de versión: el **Anexo** dice en 1.3 que «sin envío» ya existe y firma en la caja con el certificado del restaurante; en 1.2, el Real Decreto-ley 43/2026, que liga la fecha de los restaurantes a la factura electrónica; y en 4.14, que Estook ya no funciona solo como VERI\*FACTU.

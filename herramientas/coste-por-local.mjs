@@ -33,14 +33,17 @@ const EUROS_POR_DOLAR = 0.9;
 
 /**
  * DOCUMENTO: los planes, **sin IVA** y con el IVA aparte, los finales del 6-nov-2026
- * (Manifiesto 32, decisión 0135): Esencial 39 €, Pro 99 € y Cadena 89 € por local. Y
- * **la IA a un tercio**: 100 créditos en Esencial y 500 en Pro y Cadena.
+ * los del 2-dic-2026 (Manifiesto 32, decisión 0160): Esencial 39 €, Pro 69 € y Pay 79 € por
+ * local, y **desde tres locales un 5 % menos cada uno** (Cadena ya no es un plan). Pay es Pro con
+ * el cobro con tarjeta de Tapaya, que **no le cuesta nada a Estook**: la comisión la paga el bar a
+ * Tapaya. Y **la IA a un tercio** (0135): 100 créditos en Esencial y 500 en Pro y Pay.
  */
 const IVA = 0.21;
 const PLANES = {
   esencial: { nombre: 'Esencial', sinIva: 39, creditos: 100 },
-  pro: { nombre: 'Pro', sinIva: 99, creditos: 500 },
-  cadena: { nombre: 'Cadena (por local)', sinIva: 89, creditos: 500 },
+  pro: { nombre: 'Pro', sinIva: 69, creditos: 500 },
+  pay: { nombre: 'Pay', sinIva: 79, creditos: 500 },
+  proEnGrupo: { nombre: 'Pro desde 3 locales (por local)', sinIva: 65.55, creditos: 500 },
 };
 
 /**
@@ -256,8 +259,15 @@ function casos() {
     LOCALES_CON_TPV[2].ticketsAlDia,
   );
   caso(
-    'Cadena con TPV · por local, uso normal',
-    PLANES.cadena,
+    'Pay con TPV · bar de tapas, uso normal',
+    PLANES.pay,
+    ia.pro.normal,
+    'normal',
+    LOCALES_CON_TPV[1].ticketsAlDia,
+  );
+  caso(
+    'Pro con TPV en un grupo de 3 · por local, uso normal',
+    PLANES.proEnGrupo,
     ia.pro.normal,
     'normal',
     LOCALES_CON_TPV[0].ticketsAlDia,

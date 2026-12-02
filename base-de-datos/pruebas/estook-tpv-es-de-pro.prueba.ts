@@ -121,11 +121,11 @@ describe('Estook TPV es de Pro (0120)', () => {
       await api.consultar(rosa, 'quien_soy'),
     );
     expect(conEsencial.cuenta.conEstookTpv).toBe(false);
-    await conElPlan('cadena');
-    const conCadena = losDatos<{ cuenta: { conEstookTpv: boolean } }>(
+    await conElPlan('pay');
+    const conPay = losDatos<{ cuenta: { conEstookTpv: boolean } }>(
       await api.consultar(rosa, 'quien_soy'),
     );
-    expect(conCadena.cuenta.conEstookTpv).toBe(true);
+    expect(conPay.cuenta.conEstookTpv).toBe(true);
   });
 
   it('al volver a Pro, el mismo aparato entra como siempre', async () => {

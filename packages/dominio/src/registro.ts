@@ -67,7 +67,12 @@ export interface OfertaDePrueba {
 
 // ── Los planes ───────────────────────────────────────────────────────────────
 
-export type CodigoDePlan = 'esencial' | 'pro' | 'cadena' | 'pausa';
+/**
+ * Los planes que se cobran. **Cadena ya no es un plan** (0160; Richi, 2-dic-2026): los grupos
+ * tienen un descuento por local. Las suscripciones que eran de Cadena pasaron a Pro (migración
+ * 0149).
+ */
+export type CodigoDePlan = 'esencial' | 'pro' | 'pay' | 'pausa';
 
 export interface Plan {
   readonly codigo: CodigoDePlan;
@@ -78,72 +83,86 @@ export interface Plan {
   readonly alMesPorLocal: number;
   /** Céntimos por local y año, sin IVA. Nulo si no hay pago anual. */
   readonly alAnoPorLocal: number | null;
-  readonly localesDesde: number;
-  /** Nulo: sin tope. */
-  readonly localesHasta: number | null;
+  /**
+   * **Próximamente** (0160): se enseña, pero todavía no se puede contratar. Quien ya lo tenía
+   * sigue con él. Esencial espera a los conectores; Pay, a que el cobro con Tapaya esté hecho.
+   */
+  readonly proximamente: boolean;
   /** Lo que se cuenta en la pantalla de elegir plan. */
   readonly loQueLleva: readonly string[];
 }
 
 /**
+ * **El descuento de los grupos** (0160; Richi, 2-dic-2026: «cadenas a partir de 3 restaurantes
+ * descuento del 5 %»): desde tres locales, cada uno paga un 5 % menos, en cualquier plan. Con
+ * dos, el precio normal.
+ */
+export const LOCALES_PARA_EL_DESCUENTO = 3;
+export const DESCUENTO_DE_GRUPO = 5;
+
+/**
+ * Hasta cuántos locales se contratan solos, desde la pantalla. Con más, se habla con nosotros
+ * (Manifiesto 32).
+ */
+export const LOCALES_SIN_HABLAR_CON_NOSOTROS = 10;
+
+/**
  * Los planes del Manifiesto (32), **sin IVA**: el IVA se suma aparte en cada cobro.
  *
- * **Los precios de verdad los cobra Stripe** (entrega 2): estos son los que se
- * enseñan, y una prueba comprueba que el anual sea diez meses. Si un día cambian,
- * se cambian aquí y se sube la versión de su precio en `suscripcion.ts`, con su
- * decisión. Los de hoy son los finales del 6-nov-2026 (0135): Esencial 39 €, Pro 99 €,
- * Cadena 89 € por local y Pausa 9 €, todos más IVA.
+ * **Los precios de verdad los cobra Stripe**: estos son los que se enseñan, y una prueba
+ * comprueba que el anual sea diez meses. Si un día cambian, se cambian aquí y se sube la versión
+ * de su precio en `suscripcion.ts`, con su decisión. Los de hoy son los del 2-dic-2026 (0160):
+ * **Esencial 39 €, Pro 69 € y Pay 79 €** por local, y Pausa 9 €, todos más IVA; desde tres
+ * locales, un 5 % menos cada uno.
  */
 export const PLANES: readonly Plan[] = [
   {
     codigo: 'esencial',
     nombre: 'Esencial',
-    paraQuien: 'Para controlar tu cocina sin cambiar nada más.',
+    paraQuien: 'Conecta tu TPV y lleva tu restaurante con la app de Estook.',
     alMesPorLocal: 3_900,
     alAnoPorLocal: 39_000,
-    localesDesde: 1,
-    localesHasta: null,
+    // Richi, 2-dic: «esta versión se va a quedar aún parada hasta que metamos los conectores».
+    proximamente: true,
     loQueLleva: [
       'Las ocho apps completas',
       'Carta digital con QR',
       'Documentos sin límite',
       'Acceso para tu gestoría',
-      // Los conectores de otro TPV son de Esencial (0120; Richi, 28-oct: «no usan nuestro
-      // sistema de TPV, solo traen los datos de otro»). Hoy, por fichero; los automáticos, al final.
-      'Las ventas de tu TPV, por fichero o conectado',
+      // Los conectores de otro TPV son de Esencial (0120). El primero, Ágora (0160).
+      'Las ventas de tu TPV, conectadas (primero Ágora)',
     ],
   },
   {
     codigo: 'pro',
     nombre: 'Pro',
-    paraQuien: 'Para el local que factura de verdad y quiere que Estook trabaje solo.',
-    alMesPorLocal: 9_900,
-    alAnoPorLocal: 99_000,
-    localesDesde: 1,
-    localesHasta: null,
+    paraQuien: 'Estook y Estook TPV, cobrando con tu propio datáfono.',
+    alMesPorLocal: 6_900,
+    alAnoPorLocal: 69_000,
+    proximamente: false,
     loQueLleva: [
       'Todo lo de Esencial',
       // Estook TPV es de Pro (0120): la sala, la cocina y la caja, unidas a Estook.
       'Estook TPV: la sala, la cocina y la caja',
+      'Cobra con tu propio datáfono',
       'Canales de reparto conectados',
       'Reseñas con respuesta propuesta',
       'Soporte prioritario y puesta en marcha',
     ],
   },
   {
-    codigo: 'cadena',
-    nombre: 'Cadena',
-    paraQuien: 'Todo lo de Pro para grupos de 2 a 10 locales.',
-    alMesPorLocal: 8_900,
-    alAnoPorLocal: 89_000,
-    localesDesde: 2,
-    localesHasta: 10,
+    codigo: 'pay',
+    nombre: 'Pay',
+    paraQuien: 'Todo lo de Pro, y cobras con tarjeta en el móvil o en el TPV, sin datáfono.',
+    alMesPorLocal: 7_900,
+    alAnoPorLocal: 79_000,
+    // Se enciende cuando el cobro con Tapaya esté hecho (Estook Pay · 2, 0160).
+    proximamente: true,
     loQueLleva: [
-      'Todo lo de Pro en cada local',
-      'Panel de cadena y gestión por excepción',
-      'Catálogo maestro',
-      'Áreas y area managers sin límite',
-      'Una sola factura con desglose por local',
+      'Todo lo de Pro',
+      'Cobra con tarjeta en el móvil y en los TPV Android',
+      'Cobra desde la caja de Windows en el aparato vinculado',
+      'Sin datáfono y sin comisión de Estook',
     ],
   },
   {
@@ -152,8 +171,7 @@ export const PLANES: readonly Plan[] = [
     paraQuien: 'Para cierres de temporada o reformas: tus datos, guardados.',
     alMesPorLocal: 900,
     alAnoPorLocal: null,
-    localesDesde: 1,
-    localesHasta: null,
+    proximamente: false,
     loQueLleva: [
       'Solo lectura, con tus datos guardados y exportables',
       'Hasta seis meses, una vez al año',
@@ -161,6 +179,11 @@ export const PLANES: readonly Plan[] = [
     ],
   },
 ];
+
+/** Los planes que se pueden contratar hoy, sin la Pausa. */
+export function losPlanesQueSeContratan(): readonly Plan[] {
+  return PLANES.filter((p) => p.codigo !== 'pausa' && !p.proximamente);
+}
 
 export function planPorCodigo(codigo: string): Plan | undefined {
   return PLANES.find((p) => p.codigo === codigo);

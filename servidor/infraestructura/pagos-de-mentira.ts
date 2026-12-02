@@ -325,7 +325,9 @@ export function pagosDeMentira(
       // Después, por su cuenta, como Stripe: esto se llama dentro de un comando, y la
       // API de pruebas atiende de una en una. Esperar aquí al aviso sería esperarse a
       // sí mismo.
-      const copia = structuredClone(s);
+      // Con `object: 'subscription'`, como lo manda Stripe: sin él, el aviso no dice de qué
+      // suscripción habla y la API lo deja pasar (0160).
+      const copia = { object: 'subscription', ...structuredClone(s) };
       setTimeout(() => {
         void avisar('customer.subscription.updated', copia);
       }, 0);

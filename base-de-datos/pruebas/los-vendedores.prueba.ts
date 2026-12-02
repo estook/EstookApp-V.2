@@ -119,7 +119,7 @@ async function laLlegada(para: string) {
 /** Abre la página de pago y devuelve su sesión, sin pagar. */
 async function abrirElPago(token: string, intervalo: 'mes' | 'ano' = 'mes'): Promise<string> {
   const { url } = losDatos<{ url: string }>(
-    await api.ejecutar(token, 'empezar_a_pagar', { plan: 'esencial', intervalo }),
+    await api.ejecutar(token, 'empezar_a_pagar', { plan: 'pro', intervalo }),
   );
   return new URL(url).searchParams.get('sesion') ?? '';
 }

@@ -58,6 +58,7 @@ import { verifactiDeMentira } from '../../servidor/facturacion/verifacti-de-ment
 import { laFirmaDelAviso } from '../../servidor/aplicacion/emitir.ts';
 import { anotar, recordar } from '../../servidor/infraestructura/idempotencia.ts';
 import { resolverLaSesion } from '../../servidor/infraestructura/quien-llama.ts';
+import { claveDelPrecio } from '../../packages/dominio/src/suscripcion.ts';
 import { sembrarAcceso } from '../semillas/acceso.ts';
 
 const RAIZ = fileURLToPath(new URL('../', import.meta.url));
@@ -359,7 +360,24 @@ const servidor = createServer((peticion, respuesta) => {
         // A4 (0077) · devolver parte de lo último cobrado.
         else if (que === 'devolver')
           await pagos.devolver(organizacion, Number(pedido.searchParams.get('centimos') ?? 0));
-        else throw new Error(`No sé hacer «${que}».`);
+        // 0160 · Esencial está «próximamente» y no se contrata: una cuenta Esencial de las
+        // pruebas es **la de un cliente de antes**. Stripe le cambia el precio y avisa, como
+        // en producción, y el aviso pone el plan.
+        else if (que === 'plan') {
+          const plan = pedido.searchParams.get('plan') ?? 'esencial';
+          const { rows } = await deUnaEnUna(() =>
+            bd.query(
+              `select stripe_suscripcion, coalesce(locales_pagados, 1) as locales
+                 from estook.suscripcion where organizacion_id = $1`,
+              [organizacion],
+            ),
+          );
+          const fila = rows[0];
+          if (fila?.stripe_suscripcion == null) throw new Error('Esa cuenta todavía no paga.');
+          await pagos.cambiarSuscripcion(fila.stripe_suscripcion, {
+            precio: `price_${claveDelPrecio(plan, 'mes', Number(fila.locales))}`,
+          });
+        } else throw new Error(`No sé hacer «${que}».`);
         return { a: null };
       })();
       hecho

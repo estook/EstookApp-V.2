@@ -1,6 +1,6 @@
 # Lo que cuesta un local, contándolo todo
 
-**Escrito el 30 de septiembre de 2026** ([decisión 0065](decisiones/0065-el-coste-por-local-y-la-copia-aplazada.md)) y **rehecho el 6 de noviembre** con los precios finales sin IVA, la IA a un tercio y el precio nuevo de Verifacti ([0135](decisiones/0135-r4-precios-ia-y-papeles.md)). Es **la única cuenta de costes de Estook**: el Manifiesto, el precio de Verifacti y el panel interno enlazan aquí.
+**Escrito el 30 de septiembre de 2026** ([decisión 0065](decisiones/0065-el-coste-por-local-y-la-copia-aplazada.md)) y **rehecho el 6 de noviembre** con los precios sin IVA, la IA a un tercio y el precio nuevo de Verifacti ([0135](decisiones/0135-r4-precios-ia-y-papeles.md)), y **el 2 de diciembre** con los precios de Estook Pay ([0160](decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)). Es **la única cuenta de costes de Estook**: el Manifiesto, el precio de Verifacti y el panel interno enlazan aquí.
 
 > **Para qué existe este papel.** Para saber, antes de poner un precio o de meter una función, **cuánto le cuesta a Estook cada local al mes** —la inteligencia artificial, Google, el servidor, Stripe, Verifacti y lo fijo— y cuánto deja. Y para que esa cuenta no se quede vieja: **las tablas de abajo salen de un fichero** (`herramientas/coste-por-local.mjs`) y `verifica` comprueba que el documento dice lo mismo.
 
@@ -18,8 +18,8 @@
 
 | Qué                           | Precio                                                                                                                 | Etiqueta                                                                                                                                                                                     |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Los planes**                | Esencial 39 €, Pro 99 €, Cadena 89 € por local y Pausa 9 €, **sin IVA**: el IVA va aparte                              | DOCUMENTO (Manifiesto 32, [0135](decisiones/0135-r4-precios-ia-y-papeles.md)). El ingreso es el precio tal cual                                                                              |
-| **Los créditos y el tope**    | 100 créditos en Esencial y 500 en Pro y Cadena; **nunca más de 1,65 € de IA por local y mes**                          | DOCUMENTO ([0135](decisiones/0135-r4-precios-ia-y-papeles.md)). El tope lo cumple el servidor antes de cada llamada                                                                          |
+| **Los planes**                | Esencial 39 €, Pro 69 €, Pay 79 € por local y Pausa 9 €, **sin IVA**; desde 3 locales, un 5 % menos cada uno           | DOCUMENTO (Manifiesto 32, [0160](decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)). El ingreso es el precio tal cual                                                                    |
+| **Los créditos y el tope**    | 100 créditos en Esencial y 500 en Pro y Pay; **nunca más de 1,65 € de IA por local y mes**                             | DOCUMENTO ([0135](decisiones/0135-r4-precios-ia-y-papeles.md)). El tope lo cumple el servidor antes de cada llamada                                                                          |
 | **Modelo económico**          | Claude Haiku 5.5: 0,10 $ por millón de tokens de entrada, 0,01 $ lo cacheado, 0,50 $ la salida (el de Fogón 1, 0097)   | COMPROBADO ([precios de Anthropic](https://platform.claude.com/docs/en/about-claude/pricing))                                                                                                |
 | **Modelo grande**             | Claude Sonnet 5.5: 2 $, 0,20 $ y 10 $                                                                                  | COMPROBADO. **Qué modelo es «el grande» no está decidido**: es de Richi, en M22                                                                                                              |
 | **El más caro que se usaría** | Claude Opus 5.5: 4 $, 0,20 $ y 20 $                                                                                    | COMPROBADO. Está en la tabla para ver el techo                                                                                                                                               |
@@ -59,16 +59,17 @@ En las cuentas de abajo, el de 10 clientes, más las facturas que pasen de 3.000
 
 ### Lo que cuesta un local al mes, y lo que deja
 
-| Caso                                              | Ingreso sin IVA | IA     | Google, servidor y conector | Stripe | Verifacti | Coste total | Margen             |
-| ------------------------------------------------- | --------------- | ------ | --------------------------- | ------ | --------- | ----------- | ------------------ |
-| Esencial · uso normal                             | 39,00 €         | 0,01 € | 1,85 €                      | 1,29 € | —         | **3,15 €**  | **35,85 € · 92 %** |
-| Esencial · gasta todos sus créditos               | 39,00 €         | 0,04 € | 1,85 €                      | 1,90 € | —         | **3,79 €**  | **35,21 € · 90 %** |
-| Pro sin TPV · uso normal                          | 99,00 €         | 0,49 € | 1,85 €                      | 2,89 € | —         | **5,23 €**  | **93,77 € · 95 %** |
-| Pro sin TPV · gasta todos sus créditos            | 99,00 €         | 1,65 € | 1,85 €                      | 4,44 € | —         | **7,94 €**  | **91,06 € · 92 %** |
-| Pro con TPV · restaurante de carta, uso normal    | 99,00 €         | 0,49 € | 1,85 €                      | 2,89 € | 3,29 €    | **8,52 €**  | **90,48 € · 91 %** |
-| Pro con TPV · bar de tapas, uso normal            | 99,00 €         | 0,49 € | 1,85 €                      | 2,89 € | 12,29 €   | **17,52 €** | **81,48 € · 82 %** |
-| Pro con TPV · bar muy ocupado, todos sus créditos | 99,00 €         | 1,65 € | 1,85 €                      | 4,44 € | 27,29 €   | **35,23 €** | **63,77 € · 64 %** |
-| Cadena con TPV · por local, uso normal            | 89,00 €         | 0,49 € | 1,85 €                      | 2,62 € | 3,29 €    | **8,25 €**  | **80,75 € · 91 %** |
+| Caso                                                 | Ingreso sin IVA | IA     | Google, servidor y conector | Stripe | Verifacti | Coste total | Margen             |
+| ---------------------------------------------------- | --------------- | ------ | --------------------------- | ------ | --------- | ----------- | ------------------ |
+| Esencial · uso normal                                | 39,00 €         | 0,01 € | 1,85 €                      | 1,29 € | —         | **3,15 €**  | **35,85 € · 92 %** |
+| Esencial · gasta todos sus créditos                  | 39,00 €         | 0,04 € | 1,85 €                      | 1,90 € | —         | **3,79 €**  | **35,21 € · 90 %** |
+| Pro sin TPV · uso normal                             | 69,00 €         | 0,49 € | 1,85 €                      | 2,09 € | —         | **4,43 €**  | **64,57 € · 94 %** |
+| Pro sin TPV · gasta todos sus créditos               | 69,00 €         | 1,65 € | 1,85 €                      | 3,17 € | —         | **6,67 €**  | **62,33 € · 90 %** |
+| Pro con TPV · restaurante de carta, uso normal       | 69,00 €         | 0,49 € | 1,85 €                      | 2,09 € | 3,29 €    | **7,72 €**  | **61,28 € · 89 %** |
+| Pro con TPV · bar de tapas, uso normal               | 69,00 €         | 0,49 € | 1,85 €                      | 2,09 € | 12,29 €   | **16,72 €** | **52,28 € · 76 %** |
+| Pro con TPV · bar muy ocupado, todos sus créditos    | 69,00 €         | 1,65 € | 1,85 €                      | 3,17 € | 27,29 €   | **33,96 €** | **35,04 € · 51 %** |
+| Pay con TPV · bar de tapas, uso normal               | 79,00 €         | 0,49 € | 1,85 €                      | 2,35 € | 12,29 €   | **16,99 €** | **62,01 € · 78 %** |
+| Pro con TPV en un grupo de 3 · por local, uso normal | 65,55 €         | 0,49 € | 1,85 €                      | 1,99 € | 3,29 €    | **7,63 €**  | **57,92 € · 88 %** |
 
 ### Lo fijo de cada mes
 
@@ -99,28 +100,28 @@ En las cuentas de abajo, el de 10 clientes, más las facturas que pasen de 3.000
 
 Con 600,00 € fijos al mes, uso normal, sin TPV y **sin el IVA, que no es ingreso**:
 
-| Clientes                           | Ingreso sin IVA | Margen     | Resultado       |
-| ---------------------------------- | --------------- | ---------- | --------------- |
-| 10 Esencial                        | 390,00 €        | 358,47 €   | **−241,53 €**   |
-| 15 mixtos (9 Esencial + 6 Pro)     | 945,00 €        | 885,24 €   | **+285,24 €**   |
-| 50 mixtos (30 Esencial + 20 Pro)   | 3150,00 €       | 2950,82 €  | **+2350,82 €**  |
-| 200 mixtos (120 Esencial + 80 Pro) | 12600,00 €      | 11803,26 € | **+11203,26 €** |
+| Clientes                           | Ingreso sin IVA | Margen    | Resultado      |
+| ---------------------------------- | --------------- | --------- | -------------- |
+| 10 Esencial                        | 390,00 €        | 358,47 €  | **−241,53 €**  |
+| 15 mixtos (9 Esencial + 6 Pro)     | 765,00 €        | 710,04 €  | **+110,04 €**  |
+| 50 mixtos (30 Esencial + 20 Pro)   | 2550,00 €       | 2366,79 € | **+1766,79 €** |
+| 200 mixtos (120 Esencial + 80 Pro) | 10200,00 €      | 9467,15 € | **+8867,15 €** |
 
 <!-- coste:fin -->
 
 ## Lo que dicen estas cuentas
 
-1. **Un local normal deja entre el 91 y el 95 %.** Esencial cuesta unos 3,15 € y Pro unos 5,20 €; con Estook TPV, unos 8,50 €.
-2. **El caso malo sigue siendo Pro con TPV**, y ahora deja un 64 %: un bar muy ocupado que cobra con Estook y gasta todos sus créditos cuesta unos 35 € de 99. Lo mueven **los tickets** (Verifacti cobra 0,002 € cada uno por encima de 3.000 al mes) más que la IA, que ya no pasa de 1,65 €.
+1. **Un local normal deja entre el 89 y el 94 %.** Esencial cuesta unos 3,15 € y Pro unos 4,40 €; con Estook TPV, unos 7,70 €.
+2. **El caso malo sigue siendo Pro con TPV**, y con Pro a 69 € deja un 51 %: un bar muy ocupado que cobra con Estook y gasta todos sus créditos cuesta unos 34 € de 69. Lo mueven **los tickets** (Verifacti cobra 0,002 € cada uno por encima de 3.000 al mes) más que la IA, que ya no pasa de 1,65 €. **Pay deja 10 € más que Pro con el mismo coste**: el cobro con tarjeta de Tapaya no le cuesta nada a Estook, porque la comisión la paga el bar a Tapaya.
 3. **La IA tiene techo.** Con el tope de 1,65 €, gastar todos los créditos de Pro con un modelo grande ya no son 11 €: son 1,65 €. Si Fogón se queda corto con ese tope, se ve en el admin y se decide con lo medido (M22).
 4. **Verifacti, el primer cliente es el caro**: 14,99 € al mes para uno solo; con diez que cobren con Estook, 3,29 € cada uno, y con doscientos, unos 2 €.
 5. **Stripe cobra sobre lo que paga el cliente**, IVA incluido: entre 1,30 y 4,40 € por local.
-6. **El punto de equilibrio**, sin IVA: quince clientes mixtos cubren los 600 € fijos y dejan unos 285 €; con diez Esencial se pierden unos 240 € al mes.
+6. **El punto de equilibrio**, sin IVA: quince clientes mixtos cubren los 600 € fijos y dejan unos 110 €; con diez Esencial se pierden unos 240 € al mes.
 7. **Hoy Estook no gasta nada al mes**, porque todo va en planes gratuitos. **Para vender hacen falta unos 65 € al mes**, y con Estook TPV, unos 163 €.
 
-## Los precios finales, desde el 6 de noviembre
+## Los precios, desde el 2 de diciembre
 
-Lo decidió Richi el 6-nov-2026 ([decisión 0135](decisiones/0135-r4-precios-ia-y-papeles.md)): **Esencial 39 €, Pro 99 €, Cadena 89 € por local y Pausa 9 €, todos más IVA**, y la IA a un tercio. Las tablas de arriba ya son con todo eso.
+Lo decidió Richi el 2-dic-2026 ([decisión 0160](decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)): **Esencial 39 €, Pro 69 € y Pay 79 € por local, y Pausa 9 €, todos más IVA**; **Cadena ya no es un plan**: desde tres locales, cada uno paga un 5 % menos. La IA sigue a un tercio (0135). Las tablas de arriba ya son con todo eso.
 
 ## Lo que no está en la cuenta
 
@@ -130,7 +131,7 @@ Lo decidió Richi el 6-nov-2026 ([decisión 0135](decisiones/0135-r4-precios-ia-
 - **El tiempo de soporte** y la puesta en marcha remota de Pro.
 - **El certificado para firmar la caja para Windows** ([0119](decisiones/0119-t5-la-caja-para-windows.md)), y la cuenta de Google Play (25 $, una vez).
 - **Los minutos de GitHub** si el repositorio privado pasa de 2.000 al mes: cada vuelta entera de las comprobaciones son unos 20 minutos, así que caben unas cien.
-- **El datáfono**: su comisión es del local con su banco, o con su proveedor si cobra con tarjeta en el propio aparato (M20D, [0134](decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md)). Estook no cobra ni paga nada ahí.
+- **El datáfono y Tapaya**: la comisión es del local con su banco, o con Tapaya si tiene Pay (0,90 % + 0,10 € por cobro, que Tapaya y su procesador le facturan directamente: [0160](decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)). Estook no cobra ni paga nada ahí.
 - **Las comisiones de Stripe si un cobro se devuelve o se disputa.**
 - **Más base de datos de la incluida** (8 GB con Pro; hoy son 20 MB): 0,125 $ por GB de más.
 

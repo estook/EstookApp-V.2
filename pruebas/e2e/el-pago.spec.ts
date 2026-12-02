@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { recargarSinQueSeCaiga } from './abrir.ts';
 import { entrarEnLaApp, irA } from './en-la-app.ts';
 import { entrarEnElAdmin } from './entrar-en-el-admin.ts';
-import { cuentaNueva, pagarEsencial, sinElAlta, unico } from './cuenta-nueva.ts';
+import { cuentaNueva, pagarEsencial, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
 
 /**
  * El pago con Stripe (entrega E2 · decisión 0048), desde la pantalla.
@@ -29,7 +29,10 @@ test('sin pago no hay app: se elige plan, se paga y se entra al alta', async ({
   await page.getByText('Cómo funciona el pago').click();
   await expect(page.getByText(/se renueva\s+sola/)).toBeVisible();
 
-  await pagarEsencial(page);
+  // Esencial y Pay se ven, pero llegan pronto (0160): hoy se contrata Pro.
+  await expect(page.getByRole('button', { name: 'Llega pronto' })).toHaveCount(2);
+  await expect(page.getByText('Próximamente')).toHaveCount(2);
+  await pagarPro(page);
 });
 
 test('Ajustes → Suscripción: el plan, la renovación, cancelar y seguir', async ({
@@ -86,7 +89,7 @@ test('Ajustes → Suscripción: el plan, la renovación, cancelar y seguir', asy
     .getByRole('button', { name: 'Cambiar' })
     .click();
   await expect(deNuevo).toContainText('Pro · mensual');
-  await expect(deNuevo).toContainText('99,00 € + IVA');
+  await expect(deNuevo).toContainText('69,00 € + IVA');
 
   // La Pausa (0135): al instante, en solo lectura, y se vuelve cuando se quiere.
   await deNuevo.getByRole('button', { name: 'Cambiar de plan' }).click();

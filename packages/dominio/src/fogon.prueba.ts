@@ -71,7 +71,7 @@ describe('lo que gasta cada cosa', () => {
 
 describe('la IA a un tercio (0135)', () => {
   it('100 créditos en Esencial, 500 en Pro y Cadena, y 1,65 € al mes por local', () => {
-    expect(CREDITOS_AL_MES).toEqual({ esencial: 100, pro: 500, cadena: 500, pausa: 0 });
+    expect(CREDITOS_AL_MES).toEqual({ esencial: 100, pro: 500, pay: 500, pausa: 0 });
     expect(TOPE_EN_EUROS.mes).toBe(1_650_000);
     expect(TOPE_EN_EUROS.dia).toBe(TOPE_EN_EUROS.mes / PARTE_DEL_MES_AL_DIA);
   });

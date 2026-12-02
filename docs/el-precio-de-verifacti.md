@@ -46,16 +46,17 @@ que cobran con Estook (3,29 € el NIF):
 | Bar de tapas con movimiento | 250         | 7.500  | 9,00 €          | **12,29 €**     |
 | Bar muy ocupado             | 500         | 15.000 | 24,00 €         | **27,29 €**     |
 
-**El TPV cabe en Pro sin tocar el precio**: con Pro a 99 € sin IVA, el peor caso
-razonable deja un 64 % ([`coste-por-local.md`](coste-por-local.md)). Y el primer cliente,
-el más caro (14,99 €), sigue dejando margen de sobra.
+**El TPV cabe en Pro**: con Pro a 69 € sin IVA (desde el 2-dic-2026,
+[0160](decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)), el peor caso razonable deja un
+51 % ([`coste-por-local.md`](coste-por-local.md)). Y el primer cliente, el más caro (14,99 €),
+sigue dejando margen.
 
 ### Y una cosa que juega a favor, y no es obvia
 
 **Una cadena de cinco locales bajo un mismo NIF paga un NIF.** Estook le cobra cinco
-veces 89 € —445 € sin IVA— y Verifacti cobra un NIF, más las facturas que se pasen de
-3.000. **Las cadenas son el cliente más rentable del TPV**, y eso encaja con que el plan
-Cadena exista.
+veces 65,55 € (Pro con el 5 % de los grupos) —327,75 € sin IVA— y Verifacti cobra un NIF,
+más las facturas que se pasen de 3.000. **Las cadenas son el cliente más rentable del TPV**,
+y eso encaja con el descuento desde tres locales.
 
 ---
 

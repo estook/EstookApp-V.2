@@ -235,6 +235,14 @@ export const ERRORES = {
     { texto: 'Reintentar', accion: 'reintentar' },
   ),
 
+  // Esencial y Pay se enseñan, pero todavía no se contratan (0160).
+  plan_proximamente: error(
+    'plan_proximamente',
+    'Ese plan llega pronto: todavía no se puede contratar.',
+    'De momento puedes empezar con Pro, y cambiar cuando llegue. Quien ya lo tenía sigue con él.',
+    409,
+  ),
+
   // ── El aparato del local para fichar (H1 · 0068) ───────────────────────────
   //
   // El mismo texto para un PIN que no existe y para uno de otro local: el aparato
@@ -257,7 +265,7 @@ export const ERRORES = {
   estook_tpv_es_de_pro: error(
     'estook_tpv_es_de_pro',
     'Este local no tiene Estook TPV: es de Pro.',
-    'El aparato sigue vinculado y no se ha borrado nada. En cuanto el local pase a Pro, entra como siempre. Lo cambia quien lleva la suscripción, en Estook › Ajustes › Suscripción.',
+    'El aparato sigue vinculado y no se ha borrado nada. En cuanto el local pase a Pro o a Pay, entra como siempre. Lo cambia quien lleva la suscripción, en Estook › Ajustes › Suscripción.',
     403,
   ),
 

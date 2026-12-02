@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import {
   cuandoAcabaLaPausa,
-  elPlanPorLosLocales,
   laCuota,
   porQueNoSePausaEnLetra,
   porQueNoSePuedePausar,
@@ -87,7 +86,7 @@ export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
       fila.deLaCasa ||
       fila.localesActivos + 1 <= locales
         ? null
-        : elPlanPorLosLocales(fila.plan, fila.localesActivos + 1);
+        : fila.plan;
     const todaviaSinCobrar =
       !fila.deLaCasa &&
       (fila.stripeSuscripcion === null || (ahora.como === 'prueba' && fila.intervalo !== 'ano'));

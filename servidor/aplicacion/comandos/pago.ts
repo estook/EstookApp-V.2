@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import {
+  LOCALES_SIN_HABLAR_CON_NOSOTROS,
   claveDelPrecio,
-  elPlanPorLosLocales,
+  planPorCodigo,
   porQueNoSePausaEnLetra,
   porQueNoSePuedePausar,
   type CodigoDePlan,
@@ -33,7 +34,16 @@ import {
  * esté pagada** (`sinPagar`): son justo lo que hace falta para pagar.
  */
 
-const PLANES_QUE_SE_ELIGEN = ['esencial', 'pro', 'cadena', 'pausa'] as const;
+const PLANES_QUE_SE_ELIGEN = ['esencial', 'pro', 'pay', 'pausa'] as const;
+
+/**
+ * **Próximamente** (0160): Esencial y Pay se enseñan, pero no se contratan todavía. Quien ya
+ * tenía el plan sigue con él, y puede cambiar de mensual a anual o volver a él de la Pausa.
+ */
+function noSiEsProximamente(plan: CodigoDePlan, elQueTiene: CodigoDePlan | null): void {
+  if (plan === elQueTiene) return;
+  if (planPorCodigo(plan)?.proximamente === true) throw new FalloDeAplicacion('plan_proximamente');
+}
 
 /**
  * El texto junto al botón de pagar de Stripe: la renovación y cómo cancelar (0048,
@@ -73,21 +83,22 @@ function tieneStripe(
 
 export const entradaEmpezarAPagar = z
   .object({
-    plan: z.enum(['esencial', 'pro', 'cadena']),
+    plan: z.enum(['esencial', 'pro', 'pay']),
     intervalo: z.enum(['mes', 'ano']),
     /**
      * Cuántos locales se pagan (la pausa del 8-nov, 0142): se dice al pagar, y en el alta solo
-     * se les pone nombre. Nunca menos de los que ya hay. Cadena llega hasta diez.
+     * se les pone nombre. Nunca menos de los que ya hay. Hasta diez; con más, se habla con
+     * nosotros.
      */
-    locales: z.number().int().min(1).max(10).optional(),
+    locales: z.number().int().min(1).max(LOCALES_SIN_HABLAR_CON_NOSOTROS).optional(),
   })
   .strict();
 
 /**
  * La página de pago de Stripe, para la organización de la sesión.
  *
- * El plan se ajusta a los locales (Pro con dos o más es Cadena) y la cantidad son los
- * locales que dice al pagar, nunca menos de los activos (0142). Los días de prueba son los que se guardaron al crear la cuenta, y
+ * La cantidad son los locales que dice al pagar, nunca menos de los activos (0142), y desde
+ * tres va el precio de grupo, un 5 % menos cada uno (0160). Los días de prueba son los que se guardaron al crear la cuenta, y
  * solo la primera vez: quien ya tuvo una suscripción no vuelve a probar gratis.
  */
 export const empezarAPagar = comando<z.infer<typeof entradaEmpezarAPagar>, { url: string }>({
@@ -112,10 +123,11 @@ export const empezarAPagar = comando<z.infer<typeof entradaEmpezarAPagar>, { url
       });
     }
 
+    noSiEsProximamente(entrada.plan, null);
     const catalogo = await elCatalogo(contexto);
     const locales = Math.max(1, fila.localesActivos, entrada.locales ?? 1);
-    const plan = elPlanPorLosLocales(entrada.plan, locales);
-    const precio = catalogo.precios[claveDelPrecio(plan, entrada.intervalo)];
+    const plan = entrada.plan;
+    const precio = catalogo.precios[claveDelPrecio(plan, entrada.intervalo, locales)];
     if (precio === undefined)
       throw new FalloDeAplicacion('faltan_datos', { campos: ['intervalo'] });
 
@@ -310,10 +322,12 @@ export const cambiarDePlan = comando<
       return { plan, intervalo: fila.vuelveAIntervalo ?? 'mes' };
     }
 
+    noSiEsProximamente(entrada.plan, antes);
     const intervalo: Intervalo = pausar ? 'mes' : entrada.intervalo;
-    const plan = elPlanPorLosLocales(entrada.plan, Math.max(1, fila.localesActivos));
+    const plan = entrada.plan;
+    const locales = Math.max(1, fila.localesActivos);
     const catalogo = await elCatalogo(contexto);
-    const precio = catalogo.precios[claveDelPrecio(plan, intervalo)];
+    const precio = catalogo.precios[claveDelPrecio(plan, intervalo, locales)];
     if (precio === undefined)
       throw new FalloDeAplicacion('faltan_datos', { campos: ['intervalo'] });
 
@@ -323,7 +337,7 @@ export const cambiarDePlan = comando<
       pagos.cambiarSuscripcion(id, {
         linea: actual.linea,
         precio,
-        cantidad: Math.max(1, fila.localesActivos),
+        cantidad: locales,
         iva: catalogo.iva,
       }),
     );
@@ -431,18 +445,22 @@ export async function laCuotaSigueALosLocales(
   const locales = bajar
     ? Math.max(1, fila.localesActivos)
     : Math.max(1, fila.localesActivos, fila.localesPagados ?? 1);
-  const plan = elPlanPorLosLocales(fila.plan, locales);
-  if (locales === fila.localesPagados && plan === fila.plan) return;
+  const intervalo = fila.intervalo ?? 'mes';
+  // El precio cambia solo si se cruza el de grupo, desde tres locales (0160).
+  const otroPrecio =
+    claveDelPrecio(fila.plan, intervalo, locales) !==
+    claveDelPrecio(fila.plan, intervalo, fila.localesPagados ?? 1);
+  if (locales === fila.localesPagados && !otroPrecio) return;
 
   const catalogo = await elCatalogo(contexto);
-  const precio = catalogo.precios[claveDelPrecio(plan, fila.intervalo ?? 'mes')];
+  const precio = catalogo.precios[claveDelPrecio(fila.plan, intervalo, locales)];
   const id = fila.stripeSuscripcion;
   const actual = await conStripe(contexto, () => pagos.leerSuscripcion(id));
   const nueva = await conStripe(contexto, () =>
     pagos.cambiarSuscripcion(id, {
       linea: actual.linea,
       cantidad: locales,
-      ...(plan === fila.plan || precio === undefined ? {} : { precio, iva: catalogo.iva }),
+      ...(!otroPrecio || precio === undefined ? {} : { precio, iva: catalogo.iva }),
     }),
   );
   await aplicarLoDeStripe(

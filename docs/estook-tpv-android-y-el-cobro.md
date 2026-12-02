@@ -3,7 +3,7 @@
 **Investigado el 6 de noviembre de 2026**, a petición de Richi. Las fuentes están al final, con su
 fecha. **Nada de esto se ha probado todavía con un aparato de verdad.** Lo marcado **[VERIFICAR]**
 no se programa hasta comprobarlo con el proveedor o con el aparato en la mano (regla 13 del Plan).
-La decisión que sale de aquí es la [0134](decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md), **ya contestada por Richi el mismo día** (apartado 8). **El 11-nov Richi reabrió con qué proveedor se cobra y cuánto cobra Estook: apartado 9**, que manda sobre «Stripe primero». **El 17-nov, los dos aparatos, los precios de cada proveedor y el precio de Pro: apartado 10**, lo último.
+La decisión que sale de aquí es la [0134](decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md), **ya contestada por Richi el mismo día** (apartado 8). **El 11-nov Richi reabrió con qué proveedor se cobra y cuánto cobra Estook: apartado 9**, que manda sobre «Stripe primero». **El 17-nov, los dos aparatos, los precios de cada proveedor y el precio de Pro: apartado 10.** **El 2-dic Richi eligió Tapaya y los precios nuevos (Pro 69 €, Pay 79 €): apartado 11, que manda sobre todo lo anterior** ([0160](decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)).
 
 ## En corto
 
@@ -466,6 +466,74 @@ Stripe es el más fácil de conectar y el más caro en tickets pequeños.
 **Sin decidir, y es de Richi** (cuando lleguen las respuestas, y antes de T8 · 2): con qué proveedor
 se empieza, y **cuánto es el fijo por aparato**.
 
+## 11 · Lo que eligió Richi el 2-dic: Tapaya y Estook Pay
+
+**Manda sobre los apartados 4, 9 y 10.** Richi trajo su propia investigación y eligió **Tapaya**
+(Tapaya s.r.o., Praga). La IA la comprobó el 2-dic con la documentación oficial de Tapaya, leída por
+su servidor MCP (`https://docs.tapaya.com/mcp`) y su OpenAPI. La decisión es la
+[0160](decisiones/0160-estook-pay-1-los-precios-y-tapaya.md).
+
+### 11.1 Qué es y cómo se integra
+
+- **Tapaya Terminal**, su app de Android, **tiene que estar instalada en el aparato**: es la que lee
+  la tarjeta. Estook no toca la tarjeta nunca.
+- **Tres formas de pedir un cobro:**
+
+| Forma                  | Cómo                                                                                     | Para qué en Estook                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **SDK de Android**     | `com.tapaya:accept`, en Kotlin (también para React Native): de la app de Estook a Tapaya | La app nativa de Android, cuando se haga (T8 · 1)                    |
+| **Enlace directo**     | `tapaya-accept://pay?paymentId=…&amount=…&currency=…`, sin respuesta de vuelta           | Solo como apaño: hay que preguntar a Tapaya cómo acabó el cobro      |
+| **Cloud Accept** (ECR) | Estook pide el cobro desde su servidor y Tapaya lo manda a un Android vinculado          | **Lo primero**: la caja de Windows y Estook TPV en cualquier aparato |
+
+- **Cloud Accept, por dentro:** Estook se identifica con su clave secreta y la del comercio
+  (`POST /ecr/auth`), lista los aparatos vinculados y si están libres (`GET /ecr/devices`), pide el
+  cobro (`POST /ecr/payment-requests`, con una clave para no cobrar dos veces) y consulta cómo va.
+  Tapaya avisa con webhooks firmados (`payment_request.updated`, `payment.updated`, `device.*`), y
+  **una venta nunca se da por cobrada solo con el aviso: se confirma preguntando a la API**. También
+  imprime en el aparato vinculado (`POST /ecr/print-jobs`).
+- **El alta del local**: Estook pide una invitación (`send-registration-invite`) y el dueño pone sus
+  datos fiscales, su IBAN y sus documentos en la página de Tapaya. Tapaya avisa de cada paso
+  (`merchant.onboarding.started`, `…profile_completed`, `…submitted`, `…approved`, `…rejected`,
+  `…action_required`). Si el formulario lo hiciera Estook, tendría que recoger el consentimiento a
+  sus términos y, desde el 2-dic-2026, una prueba de domicilio: **por eso se usa la página de
+  Tapaya**.
+- **Devoluciones** por la API; **el comprobante** trae la marca de la tarjeta y sus cuatro últimas
+  cifras; Tapaya Terminal se puede poner con la marca de Estook.
+
+### 11.2 El dinero
+
+- **Tapaya ingresa al local a los dos días hábiles**; su banco es Shift4. **Estook no toca el
+  dinero.**
+- **La comisión la paga el bar a Tapaya**, que se la factura directamente: **0,90 % + 0,10 €** por
+  cobro con el móvil (la tarifa para plataformas). Un ticket de 12 € le cuesta unos 21 céntimos; un
+  bar con 30.000 € al mes en 2.000 cobros, unos 470 € al mes. **Estook no pone nada encima.**
+- Tapaya también tiene una tarifa directa del 1,39 % sin fijo: hay que preguntar si el bar puede
+  elegirla.
+
+### 11.3 Los aparatos
+
+**Android 11 o más, NFC, el parche de seguridad de menos de 1.000 días, el cargador bloqueado, sin
+root y sin depuración USB**, y Tapaya Terminal instalada. La lista de Richi (Sunmi T3, P3, D3 Mini,
+iMin, Telpo, Zebra, Samsung Galaxy S21 a S25 y A, Pixel 5 a 10…) es la de Tapaya. **En iPhone, no.**
+Los Sunmi sin Google necesitan que Tapaya los active. **Para probar hace falta un aparato de verdad
+con NFC**: Richi usará el móvil de su madre, que es compatible.
+
+**«Configuración del dispositivo» desde la web, solo en parte**: se puede saber el modelo y la versión
+de Android, si está en la lista y si Tapaya Terminal está conectada (lo dice Cloud Accept). **La
+impresora de dentro y el root no se ven desde la web**; Tapaya Terminal rechaza sola los aparatos
+inseguros.
+
+### 11.4 Lo que hay que confirmar con Tapaya
+
+1. Si Cloud Accept funciona **en el mismo aparato** donde está abierto Estook TPV, y si Tapaya
+   Terminal tiene que estar abierta o le basta con estar en segundo plano.
+2. **Los avisos de Cloud Accept salen como «Coming soon»** en su panel (2-dic): cuándo llegan.
+3. Si el importe del enlace directo va en céntimos.
+4. La certificación MPoC, que no tienen publicada (tienen PCI DSS de nivel 1 y Secure SLC).
+5. Encender los Sunmi sin Google.
+6. El alta de autónomos y sociedades españoles, y las condiciones para integradores.
+7. Si el bar puede elegir el 1,39 % sin fijo.
+
 ## Fuentes
 
 Leídas el 6 de noviembre de 2026.
@@ -503,3 +571,7 @@ Leídas el 17 de noviembre de 2026, para el apartado 10.
 - Redsys · [Pago presencial](https://redsys.es/en/pago-presencial) · [Integración inApp para Android](https://pagosonline.redsys.es/desarrolladores-inicio/documentacion-operativa/integracion-inapp-para-dispositivos-android/)
 - Sunmi · [La familia P3](https://www.sunmi.com/es/p3-family) · [Distribuidor en España (Iberoti)](https://iberoti.com/categoria-producto/marcas/sunmi/) · [V3 PLUS con Google, en una tienda](https://shopnfc.com/en/nfc-printers/801-sunmi-v3-plus-nfc-gms-edla.html)
 - Comparadores (sin valor oficial) · [Comisiones de TPV en 2026](https://rankiabusiness.com/comisiones-tpv/) · [Datáfonos libres](https://finantres.com/datafono-libre/)
+
+Leídas el 2 de diciembre de 2026, para el apartado 11.
+
+- Tapaya · [Documentación](https://docs.tapaya.com) (por su servidor MCP: Cloud Accept, Card Terminal, el alta de comercios, los webhooks, los pagos a comercios y a plataformas) · [OpenAPI](https://api.tapaya.com/openapi/v1.json)

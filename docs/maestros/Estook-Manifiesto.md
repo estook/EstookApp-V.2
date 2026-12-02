@@ -1428,7 +1428,7 @@ Al acabar la prueba sin contratar: **solo lectura, con todo exportable**. A los 
 
 # 32 · Negocio
 
-Estook no toca dinero. Si el local cobra con Estook, sus tickets y facturas pasan por un proveedor de VeriFactu que se paga por NIF. La estructura de costes sigue siendo ligera: unos pocos euros por local y mes.
+Estook no toca dinero: ni con Estook Pay, que lo ingresa Tapaya al local. Si el local cobra con Estook, sus tickets y facturas pasan por un proveedor de VeriFactu que se paga por NIF. La estructura de costes sigue siendo ligera: unos pocos euros por local y mes.
 
 ## Lo que cuesta servir a un local
 
@@ -1437,9 +1437,10 @@ Estook no toca dinero. Si el local cobra con Estook, sus tickets y facturas pasa
 | Local                                        | Le cuesta a Estook | Deja |
 | -------------------------------------------- | ------------------ | ---- |
 | Esencial, uso normal                         | ≈ 3,15 €           | 92 % |
-| Pro sin TPV, uso normal                      | ≈ 5,20 €           | 95 % |
-| Pro con Estook TPV, restaurante de carta     | ≈ 8,50 €           | 91 % |
-| Pro con Estook TPV, bar muy ocupado y a tope | ≈ 35,20 €          | 64 % |
+| Pro sin TPV, uso normal                      | ≈ 4,40 €           | 94 % |
+| Pro con Estook TPV, restaurante de carta     | ≈ 7,70 €           | 89 % |
+| Pro con Estook TPV, bar muy ocupado y a tope | ≈ 34,00 €          | 51 % |
+| Pay con Estook TPV, bar de tapas             | ≈ 17,00 €          | 78 % |
 
 **Lo fijo:** hoy, nada; para vender, unos 65 € al mes; con Estook TPV, unos 163 €. **La IA tiene techo: nunca más de 1,65 € por local y mes**, que el servidor corta antes de llamar al modelo ([0135](../decisiones/0135-r4-precios-ia-y-papeles.md)); lo que gasta de verdad se mide con el piloto (Fogón 1 usa Claude Haiku 5.5, el más barato: [0097](../decisiones/0097-fogon-1-las-respuestas-y-la-base.md)).
 
@@ -1447,23 +1448,23 @@ Estook no toca dinero. Si el local cobra con Estook, sus tickets y facturas pasa
 
 ## Los planes
 
-Tres planes, con una diferencia clara: **el primero es gestión a mano, el segundo lo hace solo, y el tercero es lo mismo para varios locales.** **Todos los precios son sin IVA: el IVA va aparte** (los finales, decididos el 6-nov-2026: [0135](../decisiones/0135-r4-precios-ia-y-papeles.md)). **En estudio desde el 11-nov-2026** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), sección 4): que el cobro con tarjeta integrado en el aparato se pague aparte, con un fijo pequeño por aparato. Sin decidir; Estook sigue sin cobrar un porcentaje de los cobros.
+Tres planes, con una diferencia clara: **el primero trae los datos de tu TPV, el segundo es Estook con su propio TPV, y el tercero cobra además con tarjeta sin datáfono.** **Todos los precios son sin IVA: el IVA va aparte**, son **por local**, y **desde tres locales cada uno paga un 5 % menos**, en cualquier plan (los del 2-dic-2026: [0160](../decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)). Aparatos y empleados ilimitados, sin permanencia y con la facturación fiscal dentro. **Estook no cobra comisión por los cobros: gana solo con la cuota.**
 
-### ESTOOK ESENCIAL · 39 € + IVA por local y mes
+### ESTOOK ESENCIAL · 39 € + IVA por local y mes · próximamente
 
-Para el bar que quiere controlar su cocina sin cambiar nada más.
+Para el bar que sigue con su TPV y quiere llevar el restaurante con Estook. **Se enseña, pero todavía no se contrata**: llega con los conectores, y el primero es Ágora (Richi, 2-dic-2026).
 
 Las siete apps completas · carta digital con QR · documentos sin límite · auditorías con autoevaluación · acceso para la gestoría · **Fogón Esencial**: 100 créditos al mes, con el modelo económico.
 
-Las ventas y el catálogo de **su TPV** entran **por fichero**, con la guía de exportación, y **conectadas, o por foto del ticket de cierre, cuando llegue M18**: quien cobra con otro TPV solo trae sus datos, y no se le pide Pro ([0120](../decisiones/0120-estook-tpv-es-de-pro.md); Richi, 28-oct).
+Las ventas y el catálogo de **su TPV** entran **conectadas**: quien cobra con otro TPV solo trae sus datos, y no se le pide Pro ([0120](../decisiones/0120-estook-tpv-es-de-pro.md); Richi, 28-oct).
 
 _Lo que cuesta y lo que deja, en [`coste-por-local.md`](../coste-por-local.md)._
 
-### ESTOOK PRO · 99 € + IVA por local y mes
+### ESTOOK PRO · 69 € + IVA por local y mes
 
-Para el local que factura de verdad y quiere que Estook trabaje solo. Todo lo de Esencial, y además:
+Estook y Estook TPV, cobrando con **tu propio datáfono**. Todo lo de Esencial, y además:
 
-- **Cobro con Estook**, que es **Estook TPV, solo de Pro** ([0120](../decisiones/0120-estook-tpv-es-de-pro.md)): sala, cocina, caja y tickets y facturas cumpliendo VeriFactu. _Las cuentas salen con el precio del proveedor delante: el margen aguanta entre el 91 % y el 64 % según cuántos tickets haga el local ([`el-precio-de-verifacti.md`](../el-precio-de-verifacti.md))._
+- **Cobro con Estook**, que es **Estook TPV**, de Pro y de Pay ([0120](../decisiones/0120-estook-tpv-es-de-pro.md)): sala, cocina, caja y tickets y facturas cumpliendo VeriFactu. _Las cuentas salen con el precio del proveedor delante: el margen aguanta entre el 89 % y el 51 % según cuántos tickets haga el local ([`el-precio-de-verifacti.md`](../el-precio-de-verifacti.md))._
 - **Canales de reparto conectados**, con su comisión descontada.
 - **Fogón Pro**: 500 créditos al mes, con el modelo grande. Análisis del cierre cada noche, resumen semanal, propuestas de menú, de precios y de cuadrante.
 - Previsión de ventas y presupuesto por mes.
@@ -1474,17 +1475,20 @@ Para el local que factura de verdad y quiere que Estook trabaje solo. Todo lo de
 
 _Lo que cuesta y lo que deja, con TPV y sin él, en [`coste-por-local.md`](../coste-por-local.md)._
 
-### ESTOOK CADENA · 89 € + IVA por local y mes · de 2 a 10 locales
+### ESTOOK PAY · 79 € + IVA por local y mes · próximamente
 
-Todo lo de Pro en cada local, y encima la capa que solo necesita un grupo: panel de cadena con gestión por excepción · catálogo maestro con sus tres políticas · áreas y area managers sin límite · auditorías comparadas · informes de grupo · **bolsa común de 500 créditos por local** · una sola factura con desglose por local.
+Todo lo de Pro, y **se cobra con tarjeta sin datáfono**: en el móvil Android del camarero o en un TPV Android con NFC e impresora, con **Tapaya** ([0160](../decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)). La caja de Windows también cobra, mandando el cobro al aparato vinculado.
 
-_4 locales: 356 € + IVA al mes. Lo que cuesta cada uno, en [`coste-por-local.md`](../coste-por-local.md)._
+- **La comisión la paga el bar a Tapaya**: 0,90 % + 0,10 € por cobro, que Tapaya le factura directamente. Estook ni cobra ni paga nada por los cobros.
+- **Pay cuesta 79 € desde el primer día.** Mientras Tapaya verifica la cuenta (suele ser cuestión de minutos, casi siempre menos de 48 horas), todo funciona menos el cobro con tarjeta, que se enciende solo al aprobarse. Si Tapaya la rechaza, el local elige pasar a Pro, que le devuelvan parte de lo pagado o cancelar.
+- **Se contrata cuando el cobro con Tapaya esté hecho** (Estook Pay · 2).
+- **Pedir y cobrar en la mesa desde el móvil del cliente**: pendiente de valorar.
 
-**A partir de 11 locales** no hay precio en la web: formulario corto y presupuesto, porque a ese tamaño entran integración con su ERP, informes propios, formación y responsable asignado. Punto de partida orientativo: **desde 59 € + IVA por local**.
+**Varios locales.** Desde tres, un 5 % menos cada uno: cuatro locales en Pro, 4 × 65,55 € = 262,20 € + IVA al mes. Lo de un grupo —la vista de cadena, el catálogo maestro, las áreas y los informes de grupo— va con tener varios locales, no con un plan (Cadena dejó de serlo el 2-dic-2026). **A partir de 11 locales** no hay precio en la web: formulario corto y presupuesto, porque a ese tamaño entran integración con su ERP, informes propios, formación y responsable asignado.
 
 **PAUSA · 9 € + IVA por local y mes.** Para chiringuitos que cierran en invierno o locales en reforma. Solo lectura, datos conservados y exportables. **Empieza al momento, dura como mucho seis meses y se puede una vez cada doce.** Se vuelve cuando se quiera, sin penalización, pagando solo la parte del mes que queda; a los seis meses vuelve sola al plan de antes, con un correo siete días antes.
 
-**Anual:** dos meses gratis pagando por adelantado. Esencial 390 € · Pro 990 € · Cadena 890 € por local, más IVA.
+**Anual:** dos meses gratis pagando por adelantado. Esencial 390 € · Pro 690 € · Pay 790 € por local, más IVA.
 
 ## Los créditos de Fogón
 
@@ -1544,7 +1548,8 @@ _Investigado en septiembre de 2026._
 | **Estook Esencial** | **39 € + IVA**                     | Gestión completa con IA                                    |
 | ia.rest             | 59 €/local                         | TPV con IA                                                 |
 | Gstock ONE          | ~82 € · **no publica precio**      | El comparable directo, sin carta, calendario ni auditorías |
-| **Estook Pro**      | **99 € + IVA**                     | Todo automatizado con IA potente, y con Estook TPV dentro  |
+| **Estook Pro**      | **69 € + IVA**                     | Todo automatizado con IA potente, y con Estook TPV dentro  |
+| **Estook Pay**      | **79 € + IVA**                     | Lo de Pro, y cobra con tarjeta sin datáfono (Tapaya)       |
 | Gstock Premium      | ~124 € · **no publica precio**     | Informes y analítica de proveedores                        |
 | Apicbase            | ~160-249 € · **no publica precio** | Internacional, para grupos y cocinas centrales             |
 | MarketMan           | ~220 € / local                     | Internacional                                              |
@@ -1554,7 +1559,7 @@ _Investigado en septiembre de 2026._
 
 **1 · Los dos competidores directos esconden el precio.** Gstock manda a «solicitar tarifas»; Apicbase tampoco publica. Para un bar de veinte mesas, pedir presupuesto es una barrera. **Nosotros publicamos el precio, y eso cuesta cero construirlo.**
 
-**2 · Somos bastante más baratos que el comparable internacional**, con un margen del 90 %: Esencial, entre tres y cinco veces; Pro, a 99 €, alrededor de la mitad, y con el TPV dentro. No hay que bajar el precio: hay que **decir el del comparable**, porque nos favorece. **Lo que cambia con Pro a 99 €** es que queda por encima de Gstock ONE (~82 €): mientras Estook TPV no esté, Pro se defiende por lo que hace de más, no por el precio.
+**2 · Somos bastante más baratos que el comparable internacional**, con un margen del 90 %: Esencial, entre tres y cinco veces; Pro, a 69 €, menos de la mitad, y con el TPV dentro. Hay que **decir el del comparable**, porque nos favorece. **Desde el 2-dic-2026 Pro (69 €) queda por debajo de Gstock ONE (~82 €)** y con el TPV dentro, y Pay (79 €) también, cobrando con tarjeta sin datáfono.
 
 **3 · Last.app se integra con Apicbase y con Gstock.** Un TPV moderno quiere un back-office conectado, no construirlo. De ahí salen dos decisiones: **la API pública subía de prioridad** —se quitó del plan el 11-nov-2026 ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md))—, y en la web dejamos de hablar de los TPV como rivales. Con el TPV propio competimos con ellos en una parte del mercado: se dice con respeto y sin atacar a nadie.
 

@@ -1,7 +1,18 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Aviso, Boton, Cargando, ErrorEnCristiano, Etiqueta, clases } from '@estook/ui';
-import { PLANES, centimos, conSimbolo, elDescuentoEnPalabras, type Plan } from '@estook/dominio';
+import {
+  DESCUENTO_DE_GRUPO,
+  LOCALES_PARA_EL_DESCUENTO,
+  LOCALES_SIN_HABLAR_CON_NOSOTROS,
+  PLANES,
+  centimos,
+  conSimbolo,
+  elDescuentoEnPalabras,
+  elPrecioPorLocal,
+  llevaDescuentoDeGrupo,
+  type Plan,
+} from '@estook/dominio';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { FalloDeLaApi } from '../datos/FalloDeLaApi.ts';
 import { usarMiSuscripcion } from '../ganchos/usarMiSuscripcion.ts';
@@ -17,12 +28,12 @@ import { usarSesion } from './Sesion.tsx';
  * se paga en la página de Stripe; con oferta, la prueba empieza con la tarjeta
  * puesta y hoy no se cobra nada. Lo legal va plegado en «Cómo funciona».
  *
- * Los planes salen de `PLANES`. Con un local se ofrecen Esencial y Pro; con dos o
- * más, Esencial y Cadena, que es Pro para grupos y más barato por local. Pausa no se
- * contrata al empezar: es para quien ya lleva tiempo y cierra una temporada.
+ * Los planes salen de `PLANES`: Esencial, Pro y Pay (0160). **Los que llegan pronto se ven, pero
+ * no se eligen** (Esencial espera a los conectores; Pay, al cobro con Tapaya). Desde tres locales,
+ * cada uno un 5 % menos. Pausa no se contrata al empezar: es para quien ya lleva tiempo y cierra
+ * una temporada.
  */
-/** Cadena llega hasta diez locales (`PLANES`); con más, se habla con nosotros. */
-const MAS_DE_ESTOS_SE_HABLA = 10;
+const MAS_DE_ESTOS_SE_HABLA = LOCALES_SIN_HABLAR_CON_NOSOTROS;
 
 export function ElegirPlan() {
   const { yo, salir, cliente } = usarSesion();
@@ -79,10 +90,7 @@ export function ElegirPlan() {
   const datos = suya.data;
   const yaTiene = Math.max(1, datos?.localesActivos ?? 1);
   const locales = Math.max(yaTiene, cuantos ?? yaTiene);
-  const planes = PLANES.filter(
-    (plan) =>
-      plan.codigo !== 'pausa' && (locales >= 2 ? plan.codigo !== 'pro' : plan.codigo !== 'cadena'),
-  );
+  const planes = PLANES.filter((plan) => plan.codigo !== 'pausa');
   const diasDePrueba = datos?.diasDePrueba ?? null;
 
   return (
@@ -152,14 +160,16 @@ export function ElegirPlan() {
       {/*
         ── Cuántos locales, lo primero (la pausa del 8-nov, 0142) ─────────────────
         Richi: «preguntar por locales antes, ahora lo pregunta después, no tiene sentido».
-        Se paga por todos, y en el alta solo se les pone nombre. Con dos o más, Pro pasa a
-        Cadena, que es Pro más barato por local. Más de diez, se habla con nosotros.
+        Se paga por todos, y en el alta solo se les pone nombre. Desde tres, cada uno un 5 %
+        menos (0160). Más de diez, se habla con nosotros.
       */}
       <div className="mb-e4 flex flex-wrap items-center justify-between gap-e3 rounded-mayor border border-borde bg-superficie p-e4">
         <div className="min-w-0">
           <p className="text-cuerpo font-semibold">¿Cuántos locales tienes?</p>
           <p className="text-secundario text-texto-suave">
-            Cada local, su cuota. Se pueden añadir más cuando quieras.
+            {llevaDescuentoDeGrupo(locales)
+              ? `Con ${String(locales)} locales, cada uno paga un ${String(DESCUENTO_DE_GRUPO)} % menos.`
+              : `Cada local, su cuota. Desde ${String(LOCALES_PARA_EL_DESCUENTO)}, un ${String(DESCUENTO_DE_GRUPO)} % menos cada uno.`}
           </p>
         </div>
         <div
@@ -282,25 +292,34 @@ function TarjetaDePlan({
   readonly ocupado: boolean;
   readonly alElegir: () => void;
 }) {
-  const precio = anual && plan.alAnoPorLocal !== null ? plan.alAnoPorLocal : plan.alMesPorLocal;
+  const normal = anual && plan.alAnoPorLocal !== null ? plan.alAnoPorLocal : plan.alMesPorLocal;
+  const precio = elPrecioPorLocal(normal, locales);
   const cada = anual && plan.alAnoPorLocal !== null ? 'al año' : 'al mes';
-  const recomendado = plan.codigo === 'pro' || plan.codigo === 'cadena';
+  const pronto = plan.proximamente;
+  const recomendado = plan.codigo === 'pro';
 
   return (
     <li
       className={clases(
         'rounded-mayor border bg-superficie p-e4',
         recomendado ? 'border-naranja/60 [box-shadow:var(--sombra-tarjeta)]' : 'border-borde',
+        pronto && 'bg-superficie/70',
       )}
     >
       <div className="flex items-baseline justify-between gap-e3">
         <h2 className="text-seccion font-semibold">{plan.nombre}</h2>
         {recomendado && <Etiqueta tono="marca">Recomendado</Etiqueta>}
+        {pronto && <Etiqueta tono="info">Próximamente</Etiqueta>}
       </div>
       <p className="mt-e1 text-secundario text-texto-suave">{plan.paraQuien}</p>
       <p className="mt-e3">
         <span className="text-pantalla font-semibold">{conSimbolo(centimos(precio))}</span>{' '}
         <span className="text-secundario text-texto-suave">+ IVA por local {cada}</span>
+        {precio !== normal && (
+          <span className="ml-e2 text-secundario text-texto-tenue line-through">
+            {conSimbolo(centimos(normal))}
+          </span>
+        )}
       </p>
       {locales > 1 && (
         <p className="text-secundario font-medium text-texto">
@@ -316,12 +335,16 @@ function TarjetaDePlan({
         <Boton
           tono={recomendado ? 'principal' : 'secundario'}
           ancho
-          disabled={!abierto || ocupado}
+          disabled={pronto || !abierto || ocupado}
           cargando={yendo}
           textoCargando="Abriendo el pago"
           onClick={alElegir}
         >
-          {conPrueba ? `Probar ${plan.nombre} gratis` : `Elegir ${plan.nombre}`}
+          {pronto
+            ? 'Llega pronto'
+            : conPrueba
+              ? `Probar ${plan.nombre} gratis`
+              : `Elegir ${plan.nombre}`}
         </Boton>
       </div>
     </li>

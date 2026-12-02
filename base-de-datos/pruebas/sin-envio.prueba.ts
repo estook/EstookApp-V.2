@@ -4,8 +4,10 @@ import {
   elRegistroDeAlta,
   elRegistroDeAnulacion,
   elRegistroDeEvento,
+  elTicketDeLaCaja,
   fechaHoraConHuso,
   firmarRegistro,
+  laSerieSinInternet,
   tokenDelAparato,
   type DocumentoParaEmitir,
   type ElFirmante,
@@ -30,6 +32,8 @@ import { elFallo, entrarFichando, losDatos, montarLaApi, type ApiDePrueba } from
  *   · los eventos, firmados y en su cadena; anular, firmado por la caja; lo que se le pide a la
  *     caja, con su respuesta
  *   · todo de solo inserción
+ *   · sin internet (0159), el ticket que firma la caja en su serie: el cobro espera a que suba, lo
+ *     que no es de la caja o no es el siguiente no entra, y al subir el cobro se une a él
  */
 let base: BaseDePrueba;
 let api: ApiDePrueba;
@@ -110,6 +114,7 @@ interface LoQueTiene {
   sistema: { nombre: string; id: string; version: string };
   multiplesOT: boolean;
   caja: { numeroInstalacion: string } | null;
+  sinInternet: { prefijo: string; ultimos: Record<string, number> } | null;
   ultimaFirma: { orden: number; huella: string } | null;
   ultimoEvento: { orden: number; huella: string } | null;
   porFirmar: PorFirmar[];
@@ -470,6 +475,238 @@ describe('sin envío, de punta a punta contra la base', () => {
         await api.ejecutar(null, 'lo_que_tiene_que_hacer_la_caja', { llave: 'x'.repeat(40) }),
       ),
     ).toBe('aparato_retirado');
+  });
+});
+
+describe('el ticket que firma la caja sin internet (0159)', () => {
+  const CODIGO = 'J-5A1C0000D1';
+  const cobroId = crypto.randomUUID();
+  let cuenta: string;
+  let elDocumento: string;
+
+  /** Lo que haría la caja sin internet: el ticket de ese cobro, numerado, firmado y encadenado. */
+  async function elFirmadoSinInternet(numero: number) {
+    const t = await loQueTiene();
+    if (t.sinInternet === null) throw new Error('Estook no ha dicho la serie.');
+    const generadoEn = fechaHoraConHuso(new Date(Date.now()), t.empresa.zonaHoraria);
+    const fecha = generadoEn.slice(0, 10) as FechaOperativa;
+    const serie = laSerieSinInternet(t.sinInternet.prefijo, fecha);
+    const ticket = elTicketDeLaCaja({
+      lineas: [{ cantidad: 2, nombre: 'Croquetas', importeCentimos: 1800 }],
+      totalCentimos: 1800,
+      impuesto: { regimen: 'iva', tipo: 0.1 },
+      serie,
+      numero,
+      fecha,
+    });
+    if (ticket === null) throw new Error('Tenía que salir el ticket.');
+    const anterior = t.ultimaFirma;
+    const escrito = await elRegistroDeAlta({
+      emisor: { nif: t.empresa.nif, nombre: t.empresa.nombre },
+      documento: ticket.documento,
+      fechaExpedicion: fecha,
+      anterior:
+        anterior === null
+          ? null
+          : { nif: NIF, numSerie: 'X', fechaExpedicion: '01-01-2026', huella: anterior.huella },
+      sistema: elSistema(t),
+      generadoEn,
+    });
+    const orden = (anterior?.orden ?? 0) + 1;
+    const xml = await firmarRegistro(escrito.xml, {
+      firmante,
+      cuando: generadoEn,
+      id: `sin-internet-${String(orden)}`,
+    });
+    return {
+      serie,
+      numSerie: escrito.numSerie,
+      subir: (cambios: Record<string, unknown> = {}) =>
+        api.ejecutar(null, 'guardar_lo_firmado_sin_internet', {
+          llave: llaveDeLaCaja,
+          justificante: CODIGO,
+          serie,
+          numero,
+          fecha,
+          lineas: ticket.lineas,
+          donde: 'Barra · Rosa',
+          orden,
+          xml,
+          huella: escrito.huella,
+          huellaAnterior: anterior?.huella ?? null,
+          generadoEn,
+          ...cambios,
+        }),
+    };
+  }
+
+  const elCobro = (ticket: string) => ({
+    cobro_id: cobroId,
+    cuenta_id: cuenta,
+    que: 'toda',
+    importe: 1800,
+    pagos: [{ forma: 'efectivo', importe: 1800, entregado: 2000 }],
+    justificante: CODIGO,
+    ticket_sin_internet: ticket,
+  });
+
+  beforeAll(async () => {
+    const { seccionId } = losDatos<{ seccionId: string }>(
+      await api.ejecutar(rosaEnEstook, 'crear_seccion', { nombre: 'Entrantes' }),
+    );
+    const plato =
+      losDatos<{ creados: { platoId: string }[] }>(
+        await api.ejecutar(rosaEnEstook, 'crear_platos', {
+          seccion_id: seccionId,
+          platos: [{ nombre: 'Croquetas', precio_centimos: 900 }],
+        }),
+      ).creados[0]?.platoId ?? '';
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'abrir_caja', {
+        turno_id: crypto.randomUUID(),
+        contado: { '5000': 3 },
+      }),
+    );
+    cuenta = crypto.randomUUID();
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'abrir_mesa', {
+        cuenta_id: cuenta,
+        tipo: 'barra',
+        por_pases: false,
+      }),
+    );
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'pedir', {
+        cuenta_id: cuenta,
+        platos: [{ id: crypto.randomUUID(), plato_id: plato, pase: 1, cantidad: 2 }],
+      }),
+    );
+  }, 120_000);
+
+  it('Estook le dice a la caja la serie de sus tickets para cuando no hay internet', async () => {
+    const t = await loQueTiene();
+    expect(t.sinInternet).toEqual({ prefijo: 'T-LUR', ultimos: {} });
+  });
+
+  it('el cobro que trae el ticket de la caja espera a que la caja lo suba: no se hace otro', async () => {
+    const { numSerie } = await elFirmadoSinInternet(1);
+    const antes = await comoDuena<{ n: number }>(
+      `select count(*)::int as n from facturacion.documento where local_id = $1`,
+      [barCentro],
+    );
+    const fallo = await api.ejecutar(await enLaCaja(), 'cobrar', elCobro(numSerie), cobroId, {
+      hechoHaceMs: 120_000,
+    });
+    expect(elFallo(fallo)).toBe('todavia_no');
+    const despues = await comoDuena<{ n: number }>(
+      `select count(*)::int as n from facturacion.documento where local_id = $1`,
+      [barCentro],
+    );
+    expect(despues[0]?.n).toBe(antes[0]?.n);
+  });
+
+  it('lo que no es de la caja, no es el siguiente o está tocado no entra; lo bueno sí, una vez', async () => {
+    const porque = (r: unknown): unknown =>
+      (r as { detalle?: { porque?: string } }).detalle?.porque;
+    // Un número que no es el siguiente, aunque esté bien firmado: lo para la base.
+    expect(porque(await (await elFirmadoSinInternet(2)).subir())).toBe(
+      'Ese número no es el siguiente de la serie de la caja.',
+    );
+    const bueno = await elFirmadoSinInternet(1);
+    // En una serie de Estook.
+    expect(porque(await bueno.subir({ serie: 'T-LUR-2027-' }))).toBe(
+      'Esa serie no es la de la caja.',
+    );
+    // Con otras líneas que las que dice el registro firmado.
+    expect(
+      elFallo(
+        await bueno.subir({
+          lineas: [{ nombre: 'Croquetas', cantidad: 2, importe: 1700, regimen: 'iva', tipo: 0.1 }],
+        }),
+      ),
+    ).toBe('faltan_datos');
+    // Fuera de su sitio en la cadena.
+    expect(elFallo(await bueno.subir({ orden: 99 }))).toBe('faltan_datos');
+
+    // Renovado al volver internet, con uno que empieza más tarde: lo firmado con el anterior entra.
+    await comoDuena(
+      `insert into facturacion.certificado_de_la_caja
+         (caja_id, nif, nombre, emisor, numero_de_serie, desde, hasta, puesto_en)
+       select c.id, $2, 'TABERNA LUR SL', 'CN=AC de pruebas de Estook', '777777',
+              now() + interval '1 hour', now() + interval '800 days', now()
+         from facturacion.caja_que_firma c where c.local_id = $1 order by c.desde desc limit 1`,
+      [barCentro, NIF],
+    );
+    expect(losDatos<{ guardado: boolean }>(await bueno.subir())).toEqual({ guardado: true });
+    expect(losDatos<{ guardado: boolean }>(await bueno.subir())).toEqual({ guardado: false });
+
+    const [doc] = await comoDuena<{
+      id: string;
+      serie: string;
+      numero: number;
+      modalidad: string;
+      origen: string;
+      total: number;
+      estado: string;
+      url: string;
+      codigo: string;
+    }>(
+      `select d.id::text as id, d.serie, d.numero, d.modalidad, d.origen, d.total, r.estado, r.url,
+              t.codigo
+         from facturacion.documento d
+         join facturacion.registro r on r.documento_id = d.id
+         join facturacion.ticket_sin_internet t on t.documento_id = d.id
+        where d.serie = $1`,
+      [bueno.serie],
+    );
+    elDocumento = doc?.id ?? '';
+    expect(doc).toEqual(
+      expect.objectContaining({
+        numero: 1,
+        modalidad: 'sin_envio',
+        origen: 'cobro',
+        total: 1800,
+        estado: 'Firmado',
+        codigo: CODIGO,
+      }),
+    );
+    expect(doc?.url).toContain(`numserie=${bueno.numSerie}`);
+    const t = await loQueTiene();
+    expect(t.sinInternet?.ultimos).toEqual({ [bueno.serie]: 1 });
+    expect(t.porFirmar.map((p) => p.documentoId)).not.toContain(elDocumento);
+  });
+
+  it('al subir, el cobro se une a ese ticket: Estook no hace otro ni lo imprime', async () => {
+    const antes = await comoDuena<{ docs: number; papeles: number }>(
+      `select (select count(*)::int from facturacion.documento where local_id = $1) as docs,
+              (select count(*)::int from estook.trabajo_de_impresion where local_id = $1) as papeles`,
+      [barCentro],
+    );
+    const hecho = losDatos<{ documentoId: string; numero: string }>(
+      await api.ejecutar(await enLaCaja(), 'cobrar', elCobro('T-LUR-C'), cobroId, {
+        hechoHaceMs: 120_000,
+      }),
+    );
+    expect(hecho.documentoId).toBe(elDocumento);
+    expect(hecho.numero).toMatch(/^T-LUR-C-\d{4}-000001$/);
+    const despues = await comoDuena<{ docs: number; papeles: number }>(
+      `select (select count(*)::int from facturacion.documento where local_id = $1) as docs,
+              (select count(*)::int from estook.trabajo_de_impresion where local_id = $1) as papeles`,
+      [barCentro],
+    );
+    expect(despues[0]).toEqual(antes[0]);
+    const [cobro] = await comoDuena<{ documento_id: string }>(
+      `select documento_id::text from estook.cobro where id = $1`,
+      [cobroId],
+    );
+    expect(cobro?.documento_id).toBe(elDocumento);
+  });
+
+  it('lo que une el ticket a su cobro no se cambia ni se borra', async () => {
+    await expect(
+      comoDuena(`update facturacion.ticket_sin_internet set codigo = 'J-0000000000'`),
+    ).rejects.toThrow();
+    await expect(comoDuena(`delete from facturacion.ticket_sin_internet`)).rejects.toThrow();
   });
 });
 

@@ -76,3 +76,10 @@ export {
 export type { AnomaliaEncontrada, ComoVaLaCadena, RegistroLeido } from './cadena.ts';
 export { elQrSinEnvio } from './qr.ts';
 export type { LoQueLlevaElQr } from './qr.ts';
+export {
+  elTicketDeLaCaja,
+  elTicketDeLaCajaEnPapel,
+  esSerieSinInternet,
+  laSerieSinInternet,
+} from './sin-internet.ts';
+export type { ElTicketDeLaCaja } from './sin-internet.ts';

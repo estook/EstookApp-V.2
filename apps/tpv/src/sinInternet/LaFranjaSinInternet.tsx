@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Boton, Hoja } from '@estook/ui';
 import { laHora } from '../logica/texto.ts';
 import {
+  elTicketFirmadoDe,
   escucharLaCola,
   laCola,
   loQueEspera,
@@ -152,8 +153,9 @@ export function LaFranjaSinInternet({
                   </span>
                   {cosa.fallo !== undefined && cosa.cobro !== undefined && (
                     <span className="text-secundario font-bold text-atencion">
-                      Cobrado con el justificante {cosa.cobro.justificante}: hasta que se resuelva,
-                      su ticket no se emite. Díselo a quien lleva el local.
+                      {elTicketFirmadoDe(cosa) !== null
+                        ? `Cobrado con el ticket ${elTicketFirmadoDe(cosa) ?? ''}, ya firmado: el cobro no ha entrado en Estook. Díselo a quien lleva el local.`
+                        : `Cobrado con el justificante ${cosa.cobro.justificante}: hasta que se resuelva, su ticket no se emite. Díselo a quien lleva el local.`}
                     </span>
                   )}
                 </span>

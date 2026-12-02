@@ -10,6 +10,7 @@ import {
   deQuienEsElPin,
   deQuienEsElSobre,
   elJustificanteSinInternet,
+  elTicketDeLaCajaEnPapel,
   esDireccionDelLocal,
   esLoCobradoSinInternet,
   esLoDejadoSinInternet,
@@ -28,6 +29,7 @@ import {
   type PersonaDelCentro,
 } from '@estook/dominio';
 import type { ComoSalio } from '@estook/impresion';
+import type { CobroParaFirmar, TicketFirmadoSinInternet } from './el-firmador.ts';
 
 /**
  * **La caja de centro** (T5 · 2 · 2, decisión 0123; Anexo 3.6 y 6.4): sin internet, los
@@ -51,6 +53,9 @@ import type { ComoSalio } from '@estook/impresion';
  *     o de un comandero, se guarda en su disco y sale su justificante por la impresora de la caja.
  *     **Una mesa no se cobra dos veces**: si otro aparato ya la cobró sin internet, lo dice. Con
  *     esto, «Cómo va» y el cierre saben todo lo cobrado. Subirlo lo hace cada aparato, con su clave.
+ *   · **En «sin envío», el ticket de verdad** (T6 · 3, 0159): si la caja firma y su certificado vale,
+ *     en vez del justificante sale el ticket, numerado y firmado aquí en el momento. Lo sube el
+ *     firmador al volver internet; el cobro lo sigue subiendo cada aparato.
  */
 
 export interface LoQueSabeElCentro {
@@ -81,6 +86,11 @@ export interface ManosDelCentro {
   readonly guardar: (texto: string) => void;
   readonly leer: () => string | null;
   readonly ahora: () => number;
+  /**
+   * **Firmar el ticket sin internet** (0159), si la caja firma en «sin envío». Nulo si no puede: sale
+   * el justificante. Sin esta mano (una caja que no firma), siempre justificante.
+   */
+  readonly firmarSinInternet?: (cobro: CobroParaFirmar) => Promise<TicketFirmadoSinInternet | null>;
 }
 
 interface PorImprimir {
@@ -97,6 +107,8 @@ export interface UnCobroEnLaCaja {
   readonly terminalId: string;
   readonly llegoEn: string;
   readonly impreso: boolean;
+  /** El ticket que firmó la caja en el momento (0159). Sin él, se dio un justificante. */
+  readonly ticket?: TicketFirmadoSinInternet;
 }
 
 /** **El efectivo que un comandero dejó para la caja sin internet** (0157). */
@@ -198,6 +210,8 @@ export class ElCentro {
   private host: string | null = null;
   private empezando: Promise<void> | null = null;
   private readonly fallos = new Map<string, { readonly veces: number; readonly hasta: number }>();
+  /** Cobrar y dejar, de uno en uno: firmar espera, y una mesa no se cobra dos veces a la vez. */
+  private cobrando: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly origenes: readonly string[],
@@ -458,13 +472,15 @@ export class ElCentro {
     }
     // ── Lo cobrado sin internet (0157) ──
     if (pide['que'] === 'cobrar') {
-      return esLoCobradoSinInternet(pide['lo'])
-        ? this.cobrar(pide['lo'], terminalId, esLaCaja)
+      const lo = pide['lo'];
+      return esLoCobradoSinInternet(lo)
+        ? this.deUnoEnUno(() => this.cobrar(lo, terminalId, esLaCaja))
         : { ok: false, porque: 'no_vale' };
     }
     if (pide['que'] === 'dejar') {
-      return esLoDejadoSinInternet(pide['lo'])
-        ? this.dejar(pide['lo'], terminalId)
+      const lo = pide['lo'];
+      return esLoDejadoSinInternet(lo)
+        ? this.deUnoEnUno(() => Promise.resolve(this.dejar(lo, terminalId)))
         : { ok: false, porque: 'no_vale' };
     }
     if (pide['que'] === 'lo_cobrado') return { ok: true, ...this.loCobrado() };
@@ -585,6 +601,25 @@ export class ElCentro {
 
   // ── Lo cobrado sin internet (0157) ─────────────────────────────────────────
 
+  private deUnoEnUno<T>(hacer: () => Promise<T>): Promise<T> {
+    const r = this.cobrando.then(hacer, hacer);
+    this.cobrando = r.catch(() => undefined);
+    return r;
+  }
+
+  /** Lo que se le contesta al aparato: el papel va también, por si la impresora no responde. */
+  private loQueSeContesta(cobro: UnCobroEnLaCaja, repetido: boolean, impreso: boolean): unknown {
+    return {
+      ok: true,
+      repetido,
+      impreso,
+      turnoId: cobro.lo.turnoId,
+      papel: this.elPapelDelJustificante(cobro, false, false),
+      // «T-LUR-C-2027-000012» si salió el ticket firmado (0159); nulo si un justificante.
+      ticket: cobro.ticket?.numero ?? null,
+    };
+  }
+
   /**
    * **Un cobro sin internet**: se guarda en el disco antes de contestar y sale su justificante. Si la
    * mesa ya la cobró otro aparato sin internet, no: lo dice, y nadie cobra dos veces. Repetido (el
@@ -596,18 +631,9 @@ export class ElCentro {
     esLaCaja: boolean,
   ): Promise<unknown> {
     const ya = this.guardado.cobros.find((c) => c.lo.id === lo.id);
-    if (ya !== undefined) {
-      return {
-        ok: true,
-        repetido: true,
-        impreso: ya.impreso,
-        turnoId: ya.lo.turnoId,
-        papel: this.elPapelDelJustificante(ya, false, false),
-      };
-    }
-    if ((this.guardado.sabe?.elJustificante ?? null) === null) {
-      return { ok: false, porque: 'sin_facturacion' };
-    }
+    if (ya !== undefined) return this.loQueSeContesta(ya, true, ya.impreso);
+    const datos = this.guardado.sabe?.elJustificante ?? null;
+    if (datos === null) return { ok: false, porque: 'sin_facturacion' };
     const otro = this.guardado.cobros.find(
       (c) => c.lo.cuentaId === lo.cuentaId && c.lo.liberada && c.lo.id !== lo.id,
     );
@@ -628,11 +654,26 @@ export class ElCentro {
     }
     const conTurno: LoCobradoSinInternet =
       lo.turnoId === null ? { ...lo, turnoId: this.guardado.turno } : lo;
+    // **En «sin envío», el ticket firmado aquí y ahora** (0159). El firmador lo deja en su disco
+    // antes de contestar; si no puede (o algo falla), justificante, como siempre.
+    const ticket =
+      this.manos.firmarSinInternet === undefined || datos.impuesto === null
+        ? null
+        : await this.manos
+            .firmarSinInternet({
+              justificante: lo.justificante,
+              lineas: lo.lineas,
+              totalCentimos: lo.totalCentimos,
+              impuesto: datos.impuesto,
+              donde: elDonde(lo),
+            })
+            .catch(() => null);
     const cobro: UnCobroEnLaCaja = {
       lo: conTurno,
       terminalId,
       llegoEn: new Date(this.manos.ahora()).toISOString(),
       impreso: false,
+      ...(ticket === null ? {} : { ticket }),
     };
     this.guardado = {
       ...this.guardado,
@@ -650,14 +691,7 @@ export class ElCentro {
       };
       this.guardar();
     }
-    // El papel va también en la respuesta: si la impresora no responde, la pantalla lo enseña.
-    return {
-      ok: true,
-      repetido: false,
-      impreso,
-      turnoId: conTurno.turnoId,
-      papel: this.elPapelDelJustificante(cobro, false, false),
-    };
+    return this.loQueSeContesta(cobro, false, impreso);
   }
 
   /** El efectivo que deja un comandero: se cobra en la caja, con su PIN, también sin internet. */
@@ -695,8 +729,10 @@ export class ElCentro {
     return { ok: true, impreso: await this.imprimirElJustificante(cobro, false, true) };
   }
 
-  /** Por la impresora de la caja; con efectivo cobrado en la propia caja, abre el cajón. */
-  /** El justificante de un cobro, con lo que la caja sabe del local. Nulo sin esos datos. */
+  /**
+   * El papel de un cobro, con lo que la caja sabe del local: **el ticket firmado** si lo hubo (0159)
+   * o el justificante. Nulo sin esos datos. Con efectivo cobrado en la propia caja, abre el cajón.
+   */
   private elPapelDelJustificante(
     cobro: UnCobroEnLaCaja,
     conCajon: boolean,
@@ -704,6 +740,18 @@ export class ElCentro {
   ): PapelCompuesto | null {
     const datos = this.guardado.sabe?.elJustificante ?? null;
     if (datos === null) return null;
+    if (cobro.ticket !== undefined) {
+      return elTicketDeLaCajaEnPapel({
+        empresa: datos.empresa,
+        ticket: cobro.ticket.ticket,
+        cuando: cobro.lo.cuando,
+        donde: elDonde(cobro.lo),
+        qr: cobro.ticket.qr,
+        pruebas: datos.pruebas,
+        copia,
+        abreElCajon: conCajon && cobro.lo.pagos.some((p) => abreElCajon(p.forma)),
+      });
+    }
     return elJustificanteSinInternet(cobro.lo, {
       empresa: datos.empresa,
       impuesto: datos.impuesto,
@@ -849,6 +897,11 @@ export class ElCentro {
       // Sin disco, sigue en la memoria hasta cerrar el programa.
     }
   }
+}
+
+/** «Mesa 9 · Saioa», como en el ticket y el justificante. */
+function elDonde(lo: LoCobradoSinInternet): string {
+  return lo.camarero === null ? lo.titulo : `${lo.titulo} · ${lo.camarero}`;
 }
 
 function leerElCuerpo(peticion: IncomingMessage): Promise<string | null> {

@@ -15,7 +15,12 @@ import { Cargando, ErrorEnCristiano, PapelEnPantalla } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLaCola } from '../ganchos/usarLaSala.ts';
 import { DONDE_SE_DESCARGA, laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
-import { anadirALaCola, ponerElTurno, quitarDeLaCola } from '../sinInternet/laCola.ts';
+import {
+  anadirALaCola,
+  ponerElTicket,
+  ponerElTurno,
+  quitarDeLaCola,
+} from '../sinInternet/laCola.ts';
 import { dichoSinInternet, estamosSinInternet } from '../sinInternet/laConexion.ts';
 import {
   cobrarPorLaCaja,
@@ -62,6 +67,8 @@ interface CobradoSinInternet {
   readonly queda: number;
   readonly impreso: boolean;
   readonly papel: PapelCompuesto | null;
+  /** El ticket que firmó la caja en «sin envío» (0159); nulo si se dio el justificante. */
+  readonly ticket: string | null;
 }
 
 /** Por qué la caja no apunta un cobro sin internet, dicho para quien cobra. */
@@ -335,6 +342,8 @@ export function Cobrar({
     if (enLaMesa && turnoId === undefined && dice.turnoId !== null) {
       ponerElTurno(cobroId, dice.turnoId);
     }
+    // En «sin envío» la caja firmó el ticket (0159): el cobro sube unido a él.
+    if (dice.ticket !== null) ponerElTicket(cobroId, dice.ticket);
     setHechoSinInternet({
       cobroId,
       justificante,
@@ -345,6 +354,7 @@ export function Cobrar({
       queda: queda - importe,
       impreso: dice.impreso,
       papel: dice.papel,
+      ticket: dice.ticket,
     });
     setPropina(0);
     setCobroId(idNuevo());
@@ -571,20 +581,28 @@ export function Cobrar({
             </p>
           )}
           {h.impreso ? (
-            <p className="text-texto-suave">
-              El justificante <b className="tabular-nums text-texto">{h.justificante}</b> sale por
-              la impresora de la caja. El ticket se emite solo cuando vuelva internet.
-            </p>
+            h.ticket !== null ? (
+              <p className="text-texto-suave">
+                El ticket <b className="tabular-nums text-texto">{h.ticket}</b> sale por la
+                impresora de la caja, firmado. Sube a Estook cuando vuelva internet.
+              </p>
+            ) : (
+              <p className="text-texto-suave">
+                El justificante <b className="tabular-nums text-texto">{h.justificante}</b> sale por
+                la impresora de la caja. El ticket se emite solo cuando vuelva internet.
+              </p>
+            )
           ) : (
             <div className="flex w-full flex-col gap-e3 rounded-grande border-2 border-atencion bg-atencion-suave p-e4">
               <p className="font-bold text-atencion">
-                La impresora de la caja no ha respondido. Enséñale el justificante al cliente: con
-                su QR recoge el ticket en el móvil cuando vuelva internet.
+                {h.ticket !== null
+                  ? 'La impresora de la caja no ha respondido. Enséñale el ticket al cliente: ya está firmado, con su QR.'
+                  : 'La impresora de la caja no ha respondido. Enséñale el justificante al cliente: con su QR recoge el ticket en el móvil cuando vuelva internet.'}
               </p>
               {h.papel !== null ? (
                 <PapelEnPantalla papel={h.papel} />
               ) : (
-                <p className="text-cifra font-bold tabular-nums">{h.justificante}</p>
+                <p className="text-cifra font-bold tabular-nums">{h.ticket ?? h.justificante}</p>
               )}
               {!enLaMesa && (
                 <button

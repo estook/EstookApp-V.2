@@ -158,7 +158,8 @@ export async function loQueTieneLaCaja(): Promise<readonly LoQueTieneLaCaja[] | 
 /**
  * Lo que contesta la caja a un cobro sin internet:
  *
- *   · `ok`                 lo tiene en su disco; `impreso` si salió el justificante
+ *   · `ok`                 lo tiene en su disco; `impreso` si salió el papel: el ticket firmado
+ *                          (`ticket`, en «sin envío», 0159) o el justificante
  *   · `no_llega`           no se llega a la caja: sin ella no se cobra sin internet
  *   · `ya_cobrada`         esa mesa ya la cobró otro aparato sin internet
  *   · `sin_facturacion`    la caja aún no sabe los datos del justificante (no ha tenido internet)
@@ -169,8 +170,13 @@ export type LoQueDiceAlCobrar =
       readonly ok: true;
       readonly impreso: boolean;
       readonly turnoId: string | null;
-      /** El justificante como salió (o saldría): la pantalla lo enseña si no se imprimió. */
+      /** El papel como salió (o saldría): la pantalla lo enseña si no se imprimió. */
       readonly papel: PapelCompuesto | null;
+      /**
+       * **El ticket que firmó la caja** (T6 · 3, 0159), «T-LUR-C-2027-000012». Nulo si se dio un
+       * justificante. Va en el cobro que espera a subir: Estook lo une a ese ticket.
+       */
+      readonly ticket: string | null;
     }
   | {
       readonly ok: false;
@@ -182,7 +188,7 @@ export type LoQueDiceAlCobrar =
 
 const POR_QUE_NO_COBRA = new Set(['ya_cobrada', 'sin_facturacion', 'no_vale']);
 
-/** **Cobrar sin internet**: la caja lo guarda en su disco e imprime el justificante. */
+/** **Cobrar sin internet**: la caja lo guarda en su disco e imprime el ticket o el justificante. */
 export async function cobrarPorLaCaja(lo: LoCobradoSinInternet): Promise<LoQueDiceAlCobrar> {
   const dice = await hablar({ que: 'cobrar', lo });
   if (dice === null) return { ok: false, porque: 'no_llega' };
@@ -192,6 +198,8 @@ export async function cobrarPorLaCaja(lo: LoCobradoSinInternet): Promise<LoQueDi
       impreso: dice['impreso'] === true,
       turnoId: typeof dice['turnoId'] === 'string' ? dice['turnoId'] : null,
       papel: esPapelCompuesto(dice['papel']) ? dice['papel'] : null,
+      ticket:
+        typeof dice['ticket'] === 'string' && dice['ticket'].length <= 60 ? dice['ticket'] : null,
     };
   }
   const porque = typeof dice['porque'] === 'string' ? dice['porque'] : 'no_vale';

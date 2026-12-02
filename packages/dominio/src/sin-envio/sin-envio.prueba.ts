@@ -19,6 +19,12 @@ import { comprobarLaFirma, firmarRegistro, type ElFirmante } from './firma.ts';
 import { esUnaHuella } from './huella.ts';
 import { elQrSinEnvio } from './qr.ts';
 import {
+  elTicketDeLaCaja,
+  elTicketDeLaCajaEnPapel,
+  esSerieSinInternet,
+  laSerieSinInternet,
+} from './sin-internet.ts';
+import {
   elRegistroDeAlta,
   elRegistroDeAnulacion,
   fechaHoraConHuso,
@@ -669,5 +675,167 @@ describe('el QR de sin envío', () => {
     ).toBe(
       'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQRNoVerifactu?nif=89890001K&numserie=12345678%26G33&fecha=01-01-2024&importe=241.40',
     );
+  });
+});
+
+describe('el ticket de verdad sin internet (0159)', () => {
+  const COBRO = {
+    lineas: [
+      { cantidad: 2, nombre: 'Txakoli', importeCentimos: 900 },
+      { cantidad: 1, nombre: 'Gilda', importeCentimos: 810 },
+      // Un plato de un menú sin suplemento: va dentro de su menú, no en el ticket.
+      { cantidad: 1, nombre: 'Postre del menú', importeCentimos: 0 },
+    ],
+    totalCentimos: 1710,
+    impuesto: { regimen: 'iva' as const, tipo: 0.1 },
+  };
+
+  it('la serie de la caja: la del local con «-C» delante del año, y solo esa', () => {
+    expect(laSerieSinInternet('T-LUR', fecha('2027-12-31'))).toBe('T-LUR-C-2027-');
+    expect(laSerieSinInternet('T-LUR', fecha('2028-01-01'))).toBe('T-LUR-C-2028-');
+    expect(esSerieSinInternet('T-LUR-C-2027-')).toBe(true);
+    expect(esSerieSinInternet('T-LUR-2027-')).toBe(false);
+    expect(esSerieSinInternet('T-LUR-C-2027')).toBe(false);
+  });
+
+  it('el mismo documento que haría Estook: las líneas con precio, el impuesto y el desglose', () => {
+    const t = elTicketDeLaCaja({
+      ...COBRO,
+      serie: 'T-LUR-C-2027-',
+      numero: 12,
+      fecha: fecha('2027-01-14'),
+    });
+    expect(t?.lineas).toEqual([
+      { nombre: 'Txakoli', cantidad: 2, importe: 900, regimen: 'iva', tipo: 0.1 },
+      { nombre: 'Gilda', cantidad: 1, importe: 810, regimen: 'iva', tipo: 0.1 },
+    ]);
+    expect(t?.documento).toEqual({
+      tipo: 'F2',
+      serie: 'T-LUR-C-2027-',
+      numero: 12,
+      fechaOperacion: '2027-01-14',
+      descripcion: 'Servicio de restauración',
+      desglose: {
+        lineas: [{ regimen: 'iva', tipo: 0.1, base: 1555, cuota: 155, total: 1710 }],
+        base: 1555,
+        cuota: 155,
+        total: 1710,
+      },
+    });
+  });
+
+  it('lo que no se puede emitir tal cual no se firma: sale el justificante', () => {
+    const base = { serie: 'T-LUR-C-2027-', numero: 1, fecha: fecha('2027-01-14') };
+    // No cuadra al céntimo con lo cobrado.
+    expect(elTicketDeLaCaja({ ...COBRO, ...base, totalCentimos: 1711 })).toBeNull();
+    // Sin nada con precio.
+    expect(elTicketDeLaCaja({ ...COBRO, ...base, lineas: [], totalCentimos: 0 })).toBeNull();
+    // Un ticket no pasa de 3.000 €.
+    expect(
+      elTicketDeLaCaja({
+        ...COBRO,
+        ...base,
+        lineas: [{ cantidad: 1, nombre: 'Banquete', importeCentimos: 300_100 }],
+        totalCentimos: 300_100,
+      }),
+    ).toBeNull();
+  });
+
+  it('su registro, firmado, cumple el esquema de la AEAT y la firma vale para otra biblioteca', async () => {
+    const t = elTicketDeLaCaja({
+      ...COBRO,
+      serie: 'T-LUR-C-2027-',
+      numero: 12,
+      fecha: fecha('2027-01-14'),
+    });
+    if (t === null) throw new Error('Tenía que salir.');
+    const { firmante, pem } = await unFirmante();
+    const r = await elRegistroDeAlta({
+      emisor: EMISOR,
+      documento: t.documento,
+      fechaExpedicion: fecha('2027-01-14'),
+      anterior: {
+        nif: EMISOR.nif,
+        numSerie: 'T-LUR-2027-000431',
+        fechaExpedicion: '14-01-2027',
+        huella: 'A'.repeat(64),
+      },
+      sistema: SISTEMA,
+      generadoEn: '2027-01-14T22:05:00+01:00',
+    });
+    expect(r.numSerie).toBe('T-LUR-C-2027-000012');
+    const firmado = await firmarRegistro(r.xml, {
+      firmante,
+      cuando: '2027-01-14T22:05:00+01:00',
+      id: 'estook-prueba-2',
+    });
+    expect(await cumpleElEsquema(firmado, 'SuministroInformacion.xsd')).toEqual([]);
+    expect(await canonicoSegunLibxml2(r.xml)).toBe(r.xml);
+    expect((await comprobarLaFirma(firmado)).bien).toBe(true);
+    expect(laFirmaSegunXmlCrypto(firmado, pem)).toBe(true);
+    expect(leerRegistro(firmado)).toEqual(
+      expect.objectContaining({
+        numSerie: 'T-LUR-C-2027-000012',
+        numSerieAnterior: 'T-LUR-2027-000431',
+        tipoFactura: 'F2',
+        cuotaTotal: '1.55',
+        importeTotal: '17.10',
+      }),
+    );
+  });
+
+  it('su papel: el número de la caja, el QR de cotejo, sin «VERI*FACTU», y el cajón si toca', () => {
+    const t = elTicketDeLaCaja({
+      ...COBRO,
+      serie: 'T-LUR-C-2027-',
+      numero: 12,
+      fecha: fecha('2027-01-14'),
+    });
+    if (t === null) throw new Error('Tenía que salir.');
+    const qr = elQrSinEnvio({
+      entorno: 'real',
+      nif: EMISOR.nif,
+      numSerie: 'T-LUR-C-2027-000012',
+      fechaExpedicion: '14-01-2027',
+      importeTotal: '17.10',
+    });
+    const papel = elTicketDeLaCajaEnPapel({
+      empresa: {
+        local: 'Taberna Lur',
+        nombre: 'Taberna Lur SL',
+        nif: EMISOR.nif,
+        domicilio: 'Mayor 3, Logroño',
+      },
+      ticket: t,
+      cuando: '14/01/2027 22:05',
+      donde: 'Mesa 4 · Saioa',
+      qr,
+      pruebas: false,
+      copia: false,
+      abreElCajon: true,
+    });
+    const texto = JSON.stringify(papel);
+    expect(papel.piezas[0]).toEqual({ tipo: 'cajon' });
+    expect(texto).toContain('T-LUR-C-2027-000012');
+    expect(texto).toContain(qr);
+    expect(texto).not.toContain('VERI*FACTU');
+    expect(texto).not.toContain('Postre del menú');
+    expect(texto).toContain('IVA 10 %');
+    const sinCajon = elTicketDeLaCajaEnPapel({
+      empresa: {
+        local: 'Taberna Lur',
+        nombre: 'Taberna Lur SL',
+        nif: EMISOR.nif,
+        domicilio: 'Mayor 3, Logroño',
+      },
+      ticket: t,
+      cuando: '14/01/2027 22:05',
+      donde: null,
+      qr,
+      pruebas: false,
+      copia: true,
+    });
+    expect(sinCajon.piezas.some((p) => p.tipo === 'cajon')).toBe(false);
+    expect(JSON.stringify(sinCajon)).toContain('COPIA');
   });
 });

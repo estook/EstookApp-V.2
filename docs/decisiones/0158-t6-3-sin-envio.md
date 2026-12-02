@@ -95,10 +95,9 @@ sin una prueba»**.
 
 ## 6 · Lo que no está hecho, y hay que saberlo
 
-- **Sin internet, también en sin envío sale un justificante** y el ticket se firma al volver, como con VERI\*FACTU.
-  **La maqueta aprobada decía que sin internet saldría el ticket de verdad**: eso necesita que la caja numere sola
-  (con su propia serie) y que el TPV guarde el impuesto de cada plato sin internet. **Se le pregunta a Richi** si va en
-  una segunda vuelta.
+- **Sin internet, en esta entrega salía un justificante**, como con VERI\*FACTU; la maqueta aprobada decía que
+  saldría el ticket de verdad. **Hecho en la [0159](0159-t6-3-el-ticket-sin-internet.md)** (la caja lo numera en su
+  serie). Lo que aquí se decía del impuesto de cada plato no era verdad: basta el del local.
 - **Estook TPV para Android** firmará con este mismo motor cuando exista la app (T8 · 4, la caja Android de centro).
 - **El requerimiento contra Hacienda** solo se puede probar con un certificado real (la prueba 49).
 - **La declaración responsable** pasa a la 1.1 («no solo VERI\*FACTU») y **hay que volver a firmarla**, con el

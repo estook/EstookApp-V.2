@@ -475,6 +475,7 @@ describe('las puertas se cierran solas', () => {
         // que dijo el emisor del certificado y contestar a Hacienda. Nunca la clave.
         'lo_que_tiene_que_hacer_la_caja',
         'guardar_lo_firmado',
+        'guardar_lo_firmado_sin_internet',
         'guardar_los_eventos',
         'apuntar_la_revocacion',
         'las_firmas_del_periodo',

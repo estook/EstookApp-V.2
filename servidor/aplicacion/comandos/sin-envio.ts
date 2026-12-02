@@ -1,14 +1,23 @@
 import { z } from 'zod';
 import {
+  CON_SU_JUSTIFICANTE,
   comprobarLaFirma,
+  elDesglose,
   elQrSinEnvio,
+  esSerieSinInternet,
   esUnaHuella,
+  fechaParaVerifacti,
+  importeParaVerifacti,
   laHuellaQueDeberiaTener,
   laSerieYElNumero,
   leerRegistro,
   NOMBRE_DEL_EVENTO,
+  POR_QUE_NO_SE_EMITE,
+  porQueNoSeEmite,
   TIPOS_DE_EVENTO,
   type DocumentoParaEmitir,
+  type FechaOperativa,
+  type Regimen,
   type TipoDeEvento,
 } from '@estook/dominio';
 import { EL_SISTEMA } from '../../facturacion/sistema.ts';
@@ -103,6 +112,14 @@ export interface LoQueTieneQueHacerLaCaja {
     readonly numeroInstalacion: string;
     readonly hasta: string | null;
   } | null;
+  /**
+   * **Para firmar sin internet** (0159): el prefijo de los tickets del local y el último número que
+   * Estook tiene de cada serie de la caja («T-LUR-C-2027-»). Nulo si esta caja no firma.
+   */
+  readonly sinInternet: {
+    readonly prefijo: string;
+    readonly ultimos: Readonly<Record<string, number>>;
+  } | null;
   /** Lo último que Estook tiene de su cadena, para comprobar que la de la caja sigue igual. */
   readonly ultimaFirma: { readonly orden: number; readonly huella: string } | null;
   readonly ultimoEvento: { readonly orden: number; readonly huella: string } | null;
@@ -180,6 +197,27 @@ export const loQueTieneQueHacerLaCaja = comando<
           : await contexto.sql<{ orden: number; huella: string }[]>`
               select orden::int as orden, huella from facturacion.evento_de_la_caja
                where caja_id = ${caja.id}::uuid order by orden desc limit 1
+            `;
+
+      // La serie de sin internet (0159): el prefijo de los tickets y lo último de cada año.
+      const [prefijo] =
+        caja === undefined
+          ? []
+          : await contexto.sql<{ prefijo: string }[]>`
+              select s.prefijo from facturacion.serie s
+               where s.local_id = ${aparato.localId}::uuid and s.tipo = 'ticket'
+               order by s.puesta_en desc limit 1
+            `;
+      const ultimos =
+        prefijo === undefined || empresa === undefined
+          ? []
+          : await contexto.sql<{ serie: string; numero: number }[]>`
+              select d.serie, max(d.numero)::int as numero
+                from facturacion.documento d
+                join estook.local l on l.empresa_id = d.empresa_id
+               where l.id = ${aparato.localId}::uuid and d.entorno = ${empresa.entorno}
+                 and left(d.serie, ${prefijo.prefijo.length + 3}::int) = ${`${prefijo.prefijo}-C-`}
+               group by d.serie
             `;
 
       const pendientes =
@@ -270,6 +308,13 @@ export const loQueTieneQueHacerLaCaja = comando<
         sistema: { nombre: EL_SISTEMA.nombre, id: EL_SISTEMA.id, version: EL_SISTEMA.version },
         multiplesOT: (cuantas?.cuantas ?? 0) > 1,
         caja: caja === undefined ? null : { numeroInstalacion: caja.numero, hasta: caja.hasta },
+        sinInternet:
+          prefijo === undefined
+            ? null
+            : {
+                prefijo: prefijo.prefijo,
+                ultimos: Object.fromEntries(ultimos.map((u) => [u.serie, u.numero])),
+              },
         ultimaFirma: ultimaFirma ?? null,
         ultimoEvento: ultimoEvento ?? null,
         porFirmar,
@@ -390,6 +435,129 @@ export const guardarLoFirmado = comando<
       }
       return { guardado: nuevo };
     }
+  },
+});
+
+// ── Lo firmado sin internet (0159) ──────────────────────────────────────────────────
+
+const unaLineaVendida = z
+  .object({
+    nombre: z.string().trim().min(1).max(200),
+    cantidad: z.number().int().min(1).max(10_000),
+    importe: z.number().int().min(-10_000_000).max(10_000_000),
+    regimen: z.enum(['iva', 'igic', 'ipsi']),
+    tipo: z.number().min(0).max(1),
+  })
+  .strict();
+
+/**
+ * **Un ticket que la caja firmó sin internet** (0159), con su documento: Estook aún no lo tenía. Antes
+ * de guardarlo comprueba, como con lo demás, **que la firma cuadra** y la huella sale igual, y además
+ * **que el registro dice lo mismo que el documento**: su serie y número, la fecha, la cuota y el
+ * importe, recalculados aquí con el motor fiscal. La base mira la serie (la de la caja), el número
+ * (el siguiente), la caja que firmaba entonces y la cadena. No se imprime: el cliente ya se lo llevó.
+ */
+export const guardarLoFirmadoSinInternet = comando<
+  {
+    llave: string;
+    justificante: string;
+    serie: string;
+    numero: number;
+    fecha: string;
+    lineas: z.infer<typeof unaLineaVendida>[];
+    donde: string | null;
+    orden: number;
+    xml: string;
+    huella: string;
+    huellaAnterior: string | null;
+    generadoEn: string;
+  },
+  { readonly guardado: boolean }
+>({
+  nombre: 'guardar_lo_firmado_sin_internet',
+  entrada: z
+    .object({
+      llave,
+      justificante: z.string().regex(CON_SU_JUSTIFICANTE),
+      serie: z.string().min(1).max(54),
+      numero: z.number().int().min(1).max(999_999),
+      fecha,
+      lineas: z.array(unaLineaVendida).min(1).max(300),
+      donde: z.string().max(200).nullable(),
+      orden: z.number().int().min(1),
+      xml: z.string().min(100).max(200_000),
+      huella,
+      huellaAnterior: huella.nullable(),
+      generadoEn: instante,
+    })
+    .strict(),
+  sinSesion: true,
+
+  async ejecutar(contexto, entrada) {
+    const aparato = await laCaja(contexto, entrada.llave);
+    const [empresa] = await enNombreDelSistema(
+      contexto,
+      () => contexto.sql<{ nif: string; entorno: 'pruebas' | 'real'; regimen: string }[]>`
+        select e.nif, e.entorno, l.regimen::text as regimen
+          from estook.local l join estook.empresa e on e.id = l.empresa_id
+         where l.id = ${aparato.localId}::uuid
+      `,
+    );
+    if (empresa === undefined) {
+      throw new FalloDeAplicacion('faltan_datos', { porque: 'Este local no factura.' });
+    }
+    if (!esSerieSinInternet(entrada.serie)) {
+      throw new FalloDeAplicacion('faltan_datos', { porque: 'Esa serie no es la de la caja.' });
+    }
+    const lineas = entrada.lineas;
+    const no = porQueNoSeEmite('F2', lineas, empresa.regimen as Regimen);
+    if (no !== null) {
+      throw new FalloDeAplicacion('faltan_datos', { porque: POR_QUE_NO_SE_EMITE[no] });
+    }
+    const desglose = elDesglose(lineas);
+    const firma = await comprobarLaFirma(entrada.xml);
+    if (!firma.bien) {
+      throw new FalloDeAplicacion('faltan_datos', { porque: `La firma no vale: ${firma.motivo}` });
+    }
+    const leido = leerRegistro(entrada.xml);
+    if (
+      !entrada.xml.startsWith('<sum1:RegistroAlta') ||
+      leido.nif !== empresa.nif.toUpperCase() ||
+      leido.numSerie !== laSerieYElNumero(entrada.serie, entrada.numero) ||
+      leido.tipoFactura !== 'F2' ||
+      leido.fechaExpedicion !== fechaParaVerifacti(entrada.fecha as FechaOperativa) ||
+      leido.cuotaTotal !== importeParaVerifacti(desglose.cuota) ||
+      leido.importeTotal !== importeParaVerifacti(desglose.total) ||
+      leido.huella !== entrada.huella ||
+      leido.huellaAnterior !== (entrada.huellaAnterior ?? '') ||
+      (await laHuellaQueDeberiaTener(leido)) !== entrada.huella ||
+      !esUnaHuella(leido.huella)
+    ) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'El registro firmado no dice lo mismo que el ticket.',
+      });
+    }
+    const qr = elQrSinEnvio({
+      entorno: empresa.entorno,
+      nif: leido.nif,
+      numSerie: leido.numSerie,
+      fechaExpedicion: leido.fechaExpedicion,
+      importeTotal: leido.importeTotal,
+    });
+    const [fila] = await enLaBase(
+      () => contexto.sql<{ nuevo: boolean }[]>`
+        select facturacion.guardar_lo_firmado_sin_internet(
+          ${aparato.terminalId}::uuid, ${entrada.justificante}, ${entrada.serie},
+          ${entrada.numero}::integer, ${entrada.fecha}::date,
+          ${JSON.stringify(lineas)}::text::jsonb, ${JSON.stringify(desglose.lineas)}::text::jsonb,
+          ${desglose.base}::integer, ${desglose.cuota}::integer, ${desglose.total}::integer,
+          ${entrada.donde}, ${entrada.orden}::bigint, ${entrada.xml}, ${entrada.huella},
+          ${entrada.huellaAnterior}, ${entrada.generadoEn}::timestamptz, ${qr},
+          ${contexto.ahora.toISOString()}::timestamptz
+        ) as nuevo
+      `,
+    );
+    return { guardado: fila?.nuevo === true };
   },
 });
 

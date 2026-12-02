@@ -535,6 +535,9 @@ if (!app.requestSingleInstanceLock()) {
         guardar: guardarElCentro,
         leer: leerElCentro,
         ahora: () => Date.now(),
+        // En «sin envío», sin internet sale el ticket firmado aquí (0159); si no puede, justificante.
+        firmarSinInternet: (cobro) =>
+          firmador === null ? Promise.resolve(null) : firmador.firmarSinInternet(cobro),
       });
       if (centro.loLlegado().length > 0 || leerElCentro() !== null) void empezarElCentro();
       firmador = crearElFirmador();

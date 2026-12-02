@@ -530,6 +530,7 @@ import {
   comoVaSinEnvio,
   contestarALaPeticion,
   guardarLoFirmado,
+  guardarLoFirmadoSinInternet,
   guardarLosEventos,
   laRespuestaDeLaCaja,
   lasFirmasDelPeriodo,
@@ -1437,6 +1438,7 @@ export const catalogo = {
     // ── T6 · 3 · Sin envío (0158): la caja que firma y lo que se ve en Estook ──
     [loQueTieneQueHacerLaCaja.nombre]: loQueTieneQueHacerLaCaja,
     [guardarLoFirmado.nombre]: guardarLoFirmado,
+    [guardarLoFirmadoSinInternet.nombre]: guardarLoFirmadoSinInternet,
     [guardarLosEventos.nombre]: guardarLosEventos,
     [apuntarLaRevocacion.nombre]: apuntarLaRevocacion,
     [lasFirmasDelPeriodo.nombre]: lasFirmasDelPeriodo,

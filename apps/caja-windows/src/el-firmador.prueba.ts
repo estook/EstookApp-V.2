@@ -11,7 +11,8 @@ import {
 /**
  * **El firmador de la caja** (T6 · 3, 0158), con un certificado de prueba hecho aquí y un Estook de
  * mentira: pone el certificado, firma lo que espera en orden, apunta los eventos (empieza, la hora,
- * el resumen de 6 horas), no firma con el certificado caducado y contesta a Hacienda.
+ * el resumen de 6 horas), no firma con el certificado caducado y contesta a Hacienda. Y sin internet
+ * (0159) firma el ticket en su serie, encadenado, y lo sube con su documento al volver.
  */
 
 const AHORA = Date.parse('2027-01-14T20:37:05Z');
@@ -78,12 +79,18 @@ interface Llamada {
 }
 
 function unEstook(
-  opciones: { activa?: boolean; peticion?: boolean; horaDeEstook?: () => string } = {},
+  opciones: {
+    activa?: boolean;
+    peticion?: boolean;
+    horaDeEstook?: () => string;
+    sinInternet?: { prefijo: string; ultimos: Record<string, number> };
+  } = {},
 ) {
   let disco: string | null = null;
   let ahora = AHORA;
+  let sinRed = false;
   const llamadas: Llamada[] = [];
-  let pendientes = [
+  const elPrimero = [
     {
       clase: 'alta' as const,
       documentoId: '00000000-0000-4000-8000-000000000431',
@@ -105,9 +112,11 @@ function unEstook(
       },
     },
   ];
+  let pendientes = elPrimero;
   const aHacienda: { direccion: string; soap: string }[] = [];
   const manos: ManosDelFirmador = {
     ejecutar: (nombre, entrada) => {
+      if (sinRed) return Promise.resolve({ ok: false, error: { codigo: 'sin_conexion' } });
       llamadas.push({ nombre, entrada });
       if (nombre === 'lo_que_tiene_que_hacer_la_caja') {
         return Promise.resolve({
@@ -124,6 +133,7 @@ function unEstook(
             sistema: { nombre: 'Estook', id: 'ES', version: '1.1' },
             multiplesOT: false,
             caja: null,
+            ...(opciones.sinInternet === undefined ? {} : { sinInternet: opciones.sinInternet }),
             porFirmar: pendientes,
             peticiones:
               opciones.peticion === true
@@ -142,7 +152,10 @@ function unEstook(
         } as never);
       }
       if (nombre === 'guardar_lo_firmado') {
-        pendientes = [];
+        pendientes = pendientes.filter((p) => p.documentoId !== entrada['documentoId']);
+        return Promise.resolve({ ok: true, datos: { guardado: true } } as never);
+      }
+      if (nombre === 'guardar_lo_firmado_sin_internet') {
         return Promise.resolve({ ok: true, datos: { guardado: true } } as never);
       }
       if (nombre === 'las_firmas_del_periodo') {
@@ -178,7 +191,51 @@ function unEstook(
     pasar: (ms: number) => {
       ahora += ms;
     },
+    cortar: (si: boolean) => {
+      sinRed = si;
+    },
+    /** Estook tiene otro ticket esperando su firma: el siguiente de su serie. */
+    otro: () => {
+      const [uno] = elPrimero;
+      if (uno === undefined) return;
+      pendientes = [
+        {
+          ...uno,
+          documentoId: '00000000-0000-4000-8000-000000000432',
+          numSerie: 'T-LUR-2027-000432',
+          documento: { ...uno.documento, numero: 432 },
+        },
+      ];
+    },
   };
+}
+
+/** Un cobro de Mesa 4: dos txakolis y un pintxo, 17,10 € con el 10 % dentro. */
+const UN_COBRO = {
+  justificante: 'J-4F7A2C91B0',
+  lineas: [
+    { cantidad: 2, nombre: 'Txakoli', importeCentimos: 900 },
+    { cantidad: 1, nombre: 'Gilda', importeCentimos: 810 },
+  ],
+  totalCentimos: 1710,
+  impuesto: { regimen: 'iva' as const, tipo: 0.1 },
+  donde: 'Mesa 4 · Saioa',
+};
+
+/** Lo subido a Estook, firmado, en el orden de la cadena: el de antes de cada uno es el anterior. */
+function laCadenaSubida(
+  llamadas: readonly Llamada[],
+): { orden: number; huella: string; anterior: string | null }[] {
+  return llamadas
+    .filter(
+      (l) => l.nombre === 'guardar_lo_firmado' || l.nombre === 'guardar_lo_firmado_sin_internet',
+    )
+    .map((l) => ({
+      orden: Number(l.entrada['orden']),
+      huella: String(l.entrada['huella']),
+      anterior: (l.entrada['huellaAnterior'] as string | null) ?? null,
+    }))
+    .sort((a, b) => a.orden - b.orden);
 }
 
 const eventosSubidos = (llamadas: readonly Llamada[]): string[] =>
@@ -293,6 +350,125 @@ describe('el firmador de la caja', () => {
     expect(contestada?.entrada).toEqual(
       expect.objectContaining({ peticionId: 'p1', resultado: 'mandado', registros: 1 }),
     );
+  });
+
+  it('sin internet firma el ticket en su serie, encadenado, y al volver lo sube con su documento', async () => {
+    const e = unEstook({ sinInternet: { prefijo: 'T-LUR', ultimos: { 'T-LUR-C-2027-': 11 } } });
+    const f = new ElFirmador(e.manos);
+    await f.ponerElCertificado(await unFichero(), 'Lur-2026', NIF, 'Europe/Madrid');
+    await f.trabajar();
+    expect(f.comoVa().firmaSinInternet).toBe(true);
+
+    e.cortar(true);
+    e.pasar(60_000);
+    const uno = await f.firmarSinInternet(UN_COBRO);
+    const dos = await f.firmarSinInternet({ ...UN_COBRO, justificante: 'J-4F7A2C91B1' });
+    // Sigue la serie de la caja donde la dejó Estook, sin huecos.
+    expect(uno?.numero).toBe('T-LUR-C-2027-000012');
+    expect(dos?.numero).toBe('T-LUR-C-2027-000013');
+    expect(uno?.qr).toBe(
+      'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQRNoVerifactu?nif=B12345674&numserie=T-LUR-C-2027-000012&fecha=14-01-2027&importe=17.10',
+    );
+    expect(uno?.ticket.documento.desglose).toEqual({
+      lineas: [{ regimen: 'iva', tipo: 0.1, base: 1555, cuota: 155, total: 1710 }],
+      base: 1555,
+      cuota: 155,
+      total: 1710,
+    });
+    expect(f.comoVa()).toEqual(expect.objectContaining({ firmados: 3, porSubir: 2 }));
+    // Lo firmado ya está en el disco, antes de que nadie lo imprima.
+    expect(e.disco()).toContain('T-LUR-C-2027-000013');
+
+    e.cortar(false);
+    await f.trabajar();
+    const subidas = e.llamadas.filter((l) => l.nombre === 'guardar_lo_firmado_sin_internet');
+    expect(
+      subidas.map((l) => [l.entrada['serie'], l.entrada['numero'], l.entrada['orden']]),
+    ).toEqual([
+      ['T-LUR-C-2027-', 12, 2],
+      ['T-LUR-C-2027-', 13, 3],
+    ]);
+    expect(subidas[0]?.entrada).toEqual(
+      expect.objectContaining({
+        justificante: 'J-4F7A2C91B0',
+        fecha: '2027-01-14',
+        donde: 'Mesa 4 · Saioa',
+        lineas: [
+          { nombre: 'Txakoli', cantidad: 2, importe: 900, regimen: 'iva', tipo: 0.1 },
+          { nombre: 'Gilda', cantidad: 1, importe: 810, regimen: 'iva', tipo: 0.1 },
+        ],
+      }),
+    );
+    const xml = String(subidas[0]?.entrada['xml']);
+    expect((await comprobarLaFirma(xml)).bien).toBe(true);
+    expect(leerRegistro(xml)).toEqual(
+      expect.objectContaining({
+        numSerie: 'T-LUR-C-2027-000012',
+        numSerieAnterior: 'T-LUR-2027-000431',
+        importeTotal: '17.10',
+        cuotaTotal: '1.55',
+      }),
+    );
+    const cadena = laCadenaSubida(e.llamadas);
+    expect(cadena.map((c) => c.orden)).toEqual([1, 2, 3]);
+    cadena.forEach((c, i) => {
+      expect(c.anterior).toBe(i === 0 ? null : cadena[i - 1]?.huella);
+    });
+    expect(f.comoVa().porSubir).toBe(0);
+  });
+
+  it('sin «sin envío» en marcha, sin la serie o con el certificado caducado: justificante', async () => {
+    // Sin la serie: una API de antes no la dice.
+    const sinSerie = unEstook();
+    const a = new ElFirmador(sinSerie.manos);
+    await a.ponerElCertificado(await unFichero(), 'Lur-2026', NIF, 'Europe/Madrid');
+    await a.trabajar();
+    expect(await a.firmarSinInternet(UN_COBRO)).toBeNull();
+
+    // Sin envío no iba en marcha.
+    const apagada = unEstook({ activa: false, sinInternet: { prefijo: 'T-LUR', ultimos: {} } });
+    const b = new ElFirmador(apagada.manos);
+    await b.ponerElCertificado(await unFichero(), 'Lur-2026', NIF, 'Europe/Madrid');
+    await b.trabajar();
+    expect(await b.firmarSinInternet(UN_COBRO)).toBeNull();
+
+    // El certificado caducó mientras no había internet.
+    const caduca = unEstook({ sinInternet: { prefijo: 'T-LUR', ultimos: {} } });
+    const c = new ElFirmador(caduca.manos);
+    await c.ponerElCertificado(
+      await unFichero(new Date('2027-01-15T00:00:00Z')),
+      'Lur-2026',
+      NIF,
+      'Europe/Madrid',
+    );
+    await c.trabajar();
+    expect(await c.firmarSinInternet(UN_COBRO)).not.toBeNull();
+    caduca.pasar(2 * 24 * 60 * 60 * 1000);
+    expect(await c.firmarSinInternet(UN_COBRO)).toBeNull();
+
+    // Lo que no cuadra al céntimo no se firma: sale el justificante y Estook lo hace al volver.
+    expect(await c.firmarSinInternet({ ...UN_COBRO, totalCentimos: 1711 })).toBeNull();
+  });
+
+  it('con internet y sin él a la vez, una sola cadena: nunca dos detrás del mismo', async () => {
+    const e = unEstook({ sinInternet: { prefijo: 'T-LUR', ultimos: {} } });
+    const f = new ElFirmador(e.manos);
+    await f.ponerElCertificado(await unFichero(), 'Lur-2026', NIF, 'Europe/Madrid');
+    await f.trabajar();
+    e.otro();
+    // La vuelta firma el 432 de Estook mientras llegan dos cobros sin internet.
+    const [, uno, dos] = await Promise.all([
+      f.trabajar(),
+      f.firmarSinInternet(UN_COBRO),
+      f.firmarSinInternet({ ...UN_COBRO, justificante: 'J-4F7A2C91B1' }),
+    ]);
+    expect([uno?.numero, dos?.numero]).toEqual(['T-LUR-C-2027-000001', 'T-LUR-C-2027-000002']);
+    await f.trabajar();
+    const cadena = laCadenaSubida(e.llamadas);
+    expect(cadena.map((c) => c.orden)).toEqual([1, 2, 3, 4]);
+    cadena.forEach((c, i) => {
+      expect(c.anterior).toBe(i === 0 ? null : cadena[i - 1]?.huella);
+    });
   });
 
   it('el SOAP sin «FinRequerimiento» en las tandas de en medio, y el número de instalación', () => {

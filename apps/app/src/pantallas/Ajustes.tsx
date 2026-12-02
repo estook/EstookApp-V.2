@@ -11,6 +11,7 @@ import {
   IconoPausa,
   IconoReloj,
   IconoBuscar,
+  IconoChat,
   IconoColor,
   IconoDocumento,
   IconoFlechaAbajo,
@@ -27,7 +28,7 @@ import {
   IconoVer,
   type Icono,
 } from '@estook/iconos';
-import { IDIOMAS, NOMBRE_DEL_IDIOMA } from '@estook/dominio';
+import { CORREO_DE_AYUDA, IDIOMAS, NOMBRE_DEL_IDIOMA } from '@estook/dominio';
 import { puedeEditar } from '@estook/permisos';
 import {
   Aviso,
@@ -52,6 +53,7 @@ import {
   type Tema,
 } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { EnlaceComoBoton } from '../compras/Comun.tsx';
 import { TuMarca } from '../marca/TuMarca.tsx';
 import { AjustesDeOrganizacion } from './AjustesDeOrganizacion.tsx';
 import { MiAcceso } from './MiAcceso.tsx';
@@ -463,8 +465,19 @@ function LaSeccion({
       {id === 'cuenta' && (
         <>
           <MosaicoDeAjustes seccion={id} ajustes={deLaCuenta} />
-          <Ancla id="salir">
-            <div>
+          {/* La ayuda (Richi, 2-dic): un correo de verdad, `info@estook.com`, que abre el del
+              aparato. Va junto a salir, sin tarjeta, para no dejar un hueco en el mosaico. */}
+          <div className="flex flex-wrap gap-e3">
+            <Ancla id="ayuda">
+              <EnlaceComoBoton
+                icono={<IconoChat size={18} />}
+                href={`mailto:${CORREO_DE_AYUDA}`}
+                title={CORREO_DE_AYUDA}
+              >
+                ¿Dudas? Escríbenos
+              </EnlaceComoBoton>
+            </Ancla>
+            <Ancla id="salir">
               <Boton
                 tono="secundario"
                 icono={<IconoSalir size={18} />}
@@ -474,8 +487,8 @@ function LaSeccion({
               >
                 Salir de este aparato{yo ? `, ${yo.nombre}` : ''}
               </Boton>
-            </div>
-          </Ancla>
+            </Ancla>
+          </div>
         </>
       )}
 

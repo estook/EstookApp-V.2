@@ -150,7 +150,7 @@ test.describe('el catálogo', () => {
     await expect(page.getByText('null · no es lo mismo que cero')).toBeVisible();
   });
 
-  test('los setenta y siete errores del catálogo se pintan, y ninguno enseña su código', async ({
+  test('los setenta y ocho errores del catálogo se pintan, y ninguno enseña su código', async ({
     page,
   }) => {
     // «Ningún mensaje enseña un código ni un error de base de datos» (Auditoría
@@ -217,6 +217,8 @@ test.describe('el catálogo', () => {
     // `es_el_titular`. Setenta y cuatro. Y la 0129 añade uno, quitar la empresa en real:
     // `empresa_en_real`. Setenta y cinco. Y la Auditoría 3 (M4) añade `demasiado_grande`: lo que
     // llega a la API no pasa de 16 MB. Setenta y seis, y falló en GitHub, como tenía que pasar.
+    // Y la 0160 añade `plan_proximamente`: Esencial y Pay se ven, pero aún no se contratan.
+    // Setenta y ocho.
     await abrir(page);
     await irA(page, 'Avisos y vacíos');
 
@@ -224,7 +226,7 @@ test.describe('el catálogo', () => {
       has: page.getByRole('heading', { name: 'ErrorEnCristiano' }),
     });
     const avisos = seccion.getByRole('alert');
-    await expect(avisos).toHaveCount(77);
+    await expect(avisos).toHaveCount(78);
 
     const texto = (await seccion.innerText()).toLowerCase();
     for (const codigo of [

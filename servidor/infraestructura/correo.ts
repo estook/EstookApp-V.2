@@ -1,3 +1,4 @@
+import { CORREO_DE_AYUDA } from '@estook/dominio';
 import { variable } from '@estook/utiles';
 import { apuntarUnFallo } from './fallos.ts';
 
@@ -68,10 +69,6 @@ export class CorreoNoSale extends Error {
 }
 
 /**
- * Quién firma. Tiene que ser de un dominio verificado en Resend, y por eso se puede
- * cambiar sin tocar código; si no se dice, `hola@estook.com`.
- */
-/**
  * Los dominios desde los que **nunca** se puede enviar.
  *
  * No es una lista de seguridad: es una lista de cosas que no funcionan. Resend
@@ -119,20 +116,21 @@ export function dominioDelRemitente(remitente: string): string {
 export function porQueNoValeElRemitente(remitente: string): string | null {
   const dominio = dominioDelRemitente(remitente);
   if (dominio === '') {
-    return `«${remitente}» no tiene una dirección de correo dentro. Se escribe «Estook <hola@estook.com>».`;
+    return `«${remitente}» no tiene una dirección de correo dentro. Se escribe «Estook <info@estook.com>».`;
   }
   if (DE_ESTOS_NO_SE_PUEDE_ENVIAR.includes(dominio)) {
     return (
       `Desde «${dominio}» no se puede enviar: ese dominio no es tuyo y no se puede verificar. ` +
       'CORREO_REMITENTE tiene que ser una dirección de un dominio verificado en Resend, ' +
-      'como «Estook <hola@estook.com>».'
+      'como «Estook <info@estook.com>».'
     );
   }
   return null;
 }
 
 /**
- * Quién firma. Tiene que ser de un dominio verificado en Resend.
+ * Quién firma. Tiene que ser de un dominio verificado en Resend, y por eso se puede cambiar sin
+ * tocar código (`CORREO_REMITENTE`); si no se dice, `info@estook.com` (Richi, 2-dic).
  *
  * Si `CORREO_REMITENTE` no vale, **se ignora y se usa el de siempre**, dejando
  * dicho por qué en el registro. Quedarse con un remitente imposible sería
@@ -140,7 +138,7 @@ export function porQueNoValeElRemitente(remitente: string): string | null {
  * costó un día.
  */
 function remitente(): string {
-  const porDefecto = 'Estook <hola@estook.com>';
+  const porDefecto = `Estook <${CORREO_DE_AYUDA}>`;
   const puesto = variable('CORREO_REMITENTE');
   if (puesto === undefined || puesto.trim() === '') return porDefecto;
 
@@ -170,6 +168,9 @@ export function correoDeResend(
         },
         body: JSON.stringify({
           from: remitente(),
+          // Responder a cualquier correo de Estook llega al buzón de los clientes (Richi, 2-dic):
+          // aunque firme otra dirección, nadie escribe a un buzón que no existe.
+          reply_to: CORREO_DE_AYUDA,
           to: [correo.para],
           subject: correo.asunto,
           text: correo.texto,

@@ -757,17 +757,22 @@ export type {
 
 // ── 0042 · crear cuenta, la oferta de prueba y los planes ────────────────────
 export {
+  CORREO_DE_AYUDA,
   CUENTAS_POR_DIRECCION_A_LA_HORA,
+  DESCUENTO_DE_GRUPO,
   DIAS_DE_OFERTA_MAXIMOS,
   DIAS_DE_OFERTA_MINIMOS,
   DIAS_DE_OFERTA_POR_DEFECTO,
   INTENTOS_DEL_CODIGO_DE_REGISTRO,
+  LOCALES_PARA_EL_DESCUENTO,
+  LOCALES_SIN_HABLAR_CON_NOSOTROS,
   MINUTOS_DEL_CODIGO_DE_REGISTRO,
   PLANES,
   SEGUNDOS_ENTRE_CODIGOS,
   VUELTAS_DE_GOOGLE,
   codigoDeRegistro,
   esCodigoDeRegistro,
+  losPlanesQueSeContratan,
   planPorCodigo,
 } from './registro.ts';
 export type { CodigoDePlan, OfertaDePrueba, Plan, VueltaDeGoogle } from './registro.ts';
@@ -791,8 +796,9 @@ export {
   dejaMirar,
   elCorreoDeHoy,
   elEstadoDeStripe,
-  elPlanPorLosLocales,
+  elPrecioPorLocal,
   laCuota,
+  llevaDescuentoDeGrupo,
   llevaEstookTpv,
 } from './suscripcion.ts';
 export type {

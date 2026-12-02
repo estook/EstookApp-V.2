@@ -5,7 +5,7 @@ import {
   PLANES,
   centimos,
   conSimbolo,
-  elPlanPorLosLocales,
+  elPrecioPorLocal,
   fechaEnLetra,
   planPorCodigo,
   type CodigoDePlan,
@@ -346,7 +346,10 @@ function EnPausa({
   );
 }
 
-/** Los planes a los que se puede cambiar, con el que toca por los locales. */
+/**
+ * Los planes a los que se puede cambiar, con el precio por los locales (desde tres, el de grupo).
+ * Los que llegan pronto se ven, pero no se eligen (0160).
+ */
 function CambiarDePlan({
   s,
   ocupado,
@@ -361,9 +364,7 @@ function CambiarDePlan({
   const [intervalo, setIntervalo] = useState<Intervalo>(s.intervalo ?? 'mes');
   const [pausando, setPausando] = useState(false);
   const locales = Math.max(1, s.localesActivos);
-  const opciones = PLANES.filter((p) =>
-    locales >= 2 ? p.codigo !== 'pro' : p.codigo !== 'cadena',
-  );
+  const opciones = PLANES;
   const pausa = planPorCodigo('pausa');
 
   if (pausando && pausa !== undefined) {
@@ -394,7 +395,8 @@ function CambiarDePlan({
           </div>
         }
       >
-        Desde hoy, solo lectura por {conSimbolo(centimos(pausa.alMesPorLocal * locales))} + IVA al
+        Desde hoy, solo lectura por{' '}
+        {conSimbolo(centimos(elPrecioPorLocal(pausa.alMesPorLocal, locales) * locales))} + IVA al
         mes. Hasta {MESES_DE_PAUSA} meses, una vez al año; vuelves cuando quieras, sin penalización.
       </Aviso>
     );
@@ -423,17 +425,19 @@ function CambiarDePlan({
                 : 'text-texto-suave',
             )}
           >
-            {valor === 'mes' ? 'Cada mes' : 'Cada año · 2 meses gratis'}
+            {valor === 'mes' ? 'Cada mes' : 'Cada año · 1 mes gratis'}
           </button>
         ))}
       </div>
       <ul className="flex flex-col divide-y divide-borde">
         {opciones.map((p) => {
-          const elQueToca = elPlanPorLosLocales(p.codigo, locales);
           const soloMensual = p.alAnoPorLocal === null;
-          const cadaUno = intervalo === 'ano' && !soloMensual ? p.alAnoPorLocal : p.alMesPorLocal;
+          const normal =
+            intervalo === 'ano' && p.alAnoPorLocal !== null ? p.alAnoPorLocal : p.alMesPorLocal;
+          const cadaUno = elPrecioPorLocal(normal, locales);
           const esElSuyo =
-            s.plan === elQueToca && (s.intervalo ?? 'mes') === (soloMensual ? 'mes' : intervalo);
+            s.plan === p.codigo && (s.intervalo ?? 'mes') === (soloMensual ? 'mes' : intervalo);
+          const pronto = p.proximamente && s.plan !== p.codigo;
           const esLaPausa = p.codigo === 'pausa';
           const noSePuede = esLaPausa && !esElSuyo ? s.noPuedePausar : null;
           return (
@@ -451,6 +455,8 @@ function CambiarDePlan({
               </span>
               {esElSuyo ? (
                 <Etiqueta tono="neutro">El tuyo</Etiqueta>
+              ) : pronto ? (
+                <Etiqueta tono="info">Próximamente</Etiqueta>
               ) : (
                 <Boton
                   tono="secundario"

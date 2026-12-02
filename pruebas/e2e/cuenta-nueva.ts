@@ -48,9 +48,34 @@ export async function cuentaNueva(
   );
 }
 
-/** Elegir Esencial y pagar en la página de Stripe (la de mentira paga al abrirla). */
+/**
+ * **Una cuenta Esencial, de las de antes** (0160): Esencial está «próximamente» y no se contrata,
+ * así que se paga Pro y Stripe le pasa al precio de Esencial, como a un cliente que ya lo tenía.
+ * Lo que se prueba con ella es lo de Esencial (sin Estook TPV), no la pantalla de elegir plan.
+ */
 export async function pagarEsencial(page: Page) {
-  await pagarElPlan(page, 'Esencial');
+  await pagarElPlan(page, 'Pro');
+  const token = await page.evaluate(() => window.localStorage.getItem('estook.sesion'));
+  const quienSoy = async () => {
+    const yo = await page.request.get(`${API}/v1/consultas/quien_soy`, {
+      headers: { authorization: `Bearer ${token ?? ''}` },
+    });
+    return (
+      (await yo.json()) as {
+        datos?: { correo?: string; cuenta?: { conEstookTpv?: boolean } | null };
+      }
+    ).datos;
+  };
+  const correo = (await quienSoy())?.correo ?? '';
+  const r = await page.request.get(
+    `${API}/pruebas/stripe/plan?plan=esencial&correo=${encodeURIComponent(correo)}`,
+  );
+  expect(r.ok(), await r.text()).toBe(true);
+  // El aviso de Stripe llega un instante después, como el de verdad: se espera a que la
+  // cuenta ya sea Esencial (sin Estook TPV) antes de seguir.
+  await expect
+    .poll(async () => (await quienSoy())?.cuenta?.conEstookTpv, { timeout: 10_000 })
+    .toBe(false);
 }
 
 /** Pro, que es el que lleva Estook TPV (0120): sin él, el local no vincula ni un aparato. */

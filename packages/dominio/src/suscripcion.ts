@@ -1,5 +1,10 @@
-import { centimos, conSimbolo } from './dinero.ts';
-import { planPorCodigo, type CodigoDePlan } from './registro.ts';
+import { centimos, conSimbolo, porFraccion } from './dinero.ts';
+import {
+  DESCUENTO_DE_GRUPO,
+  LOCALES_PARA_EL_DESCUENTO,
+  planPorCodigo,
+  type CodigoDePlan,
+} from './registro.ts';
 import { fechaEnLetra, plural } from './textos.ts';
 import type { FechaOperativa } from './tiempo.ts';
 
@@ -105,57 +110,67 @@ export function dejaMirar(como: ComoEstaLaCuenta): boolean {
 }
 
 /**
- * **Estook TPV es de Pro** (0120; Richi, 28-oct: «TPV es únicamente Pro»). Cadena es Pro en
- * cada local, y durante la prueba vale el plan elegido. Esencial y Pausa, no. La casa (IKATZ,
- * «prueba en modo Pro») y los locales de ejemplo, donde se practica, lo tienen todo. Lo mira la
- * API en cada petición de un aparato; la pantalla solo lo pinta.
+ * **Estook TPV es de Pro** (0120; Richi, 28-oct: «TPV es únicamente Pro»), y de Pay, que es Pro
+ * con el cobro con tarjeta (0160). Durante la prueba vale el plan elegido. Esencial y Pausa, no.
+ * La casa (IKATZ, «prueba en modo Pro») y los locales de ejemplo, donde se practica, lo tienen
+ * todo. Lo mira la API en cada petición de un aparato; la pantalla solo lo pinta.
  */
 export function llevaEstookTpv(s: Pick<LaSuscripcion, 'plan' | 'deLaCasa' | 'esEjemplo'>): boolean {
   if (s.deLaCasa || s.esEjemplo) return true;
-  return s.plan === 'pro' || s.plan === 'cadena';
+  return s.plan === 'pro' || s.plan === 'pay';
 }
 
 // ── El plan y lo que cuesta ──────────────────────────────────────────────────
 
 /**
- * El plan que toca por los locales que hay.
- *
- * **Pro con dos locales o más pasa a Cadena**, que es Pro para grupos y más barato
- * por local (89 € frente a 99 €): nadie paga más por crecer. Y al revés, Cadena con
- * un local vuelve a Pro. Esencial y Pausa no dependen de los locales.
+ * Si los locales llevan **el descuento de los grupos** (0160): desde tres, un 5 % menos cada
+ * uno, en cualquier plan. El plan no cambia por los locales: cambia el precio de cada uno.
  */
-export function elPlanPorLosLocales(plan: CodigoDePlan, locales: number): CodigoDePlan {
-  if (plan === 'pro' && locales >= 2) return 'cadena';
-  if (plan === 'cadena' && locales < 2) return 'pro';
-  return plan;
+export function llevaDescuentoDeGrupo(locales: number): boolean {
+  return locales >= LOCALES_PARA_EL_DESCUENTO;
+}
+
+/** Lo que paga un local, con el descuento de los grupos si le toca. Céntimos sin IVA. */
+export function elPrecioPorLocal(precioNormal: number, locales: number): number {
+  if (!llevaDescuentoDeGrupo(locales)) return precioNormal;
+  return porFraccion(centimos(precioNormal), (100 - DESCUENTO_DE_GRUPO) / 100);
 }
 
 /**
  * Por qué versión va el precio de cada plan. **Un precio de Stripe no se cambia, se
  * sustituye**: subir un plan es subirle aquí la versión, y el catálogo crea el precio
- * nuevo la primera vez que hace falta. Desde la 0135 (6-nov-2026) todos son **sin IVA**,
- * con el IVA aparte (`tax_behavior: exclusive`): Esencial va por la 2, Pro y Cadena por
- * la 3 y Pausa por la 2. Quien pagaba con un precio de antes sigue con él hasta que
- * cambie de plan; nadie paga todavía de verdad (solo hay pagos de prueba).
+ * nuevo la primera vez que hace falta. Todos son **sin IVA**, con el IVA aparte
+ * (`tax_behavior: exclusive`, 0135). Desde la 0160 (2-dic-2026) cada plan tiene **dos precios**,
+ * el normal y el de grupo (desde tres locales, un 5 % menos), y estrenan versión: Esencial la 3,
+ * Pro la 4, Pay la 1 y Pausa la 3. Quien pagaba con un precio de antes pasa al de hoy la próxima
+ * vez que cambie su plan o sus locales; nadie paga todavía de verdad (solo hay pagos de prueba).
  */
 const VERSION_DEL_PRECIO: Readonly<Record<CodigoDePlan, number>> = {
-  esencial: 2,
-  pro: 3,
-  cadena: 3,
-  pausa: 2,
+  esencial: 3,
+  pro: 4,
+  pay: 1,
+  pausa: 3,
 };
 
-/** El nombre del precio en Stripe (`estook-pro-mes-v2`). */
-export function claveDelPrecio(plan: CodigoDePlan, intervalo: Intervalo): string {
-  return `estook-${plan}-${intervalo}-v${String(VERSION_DEL_PRECIO[plan])}`;
+/**
+ * El nombre del precio en Stripe: `estook-pro-mes-v4`, y con tres locales o más el de grupo,
+ * `estook-pro-mes-grupo-v4`.
+ */
+export function claveDelPrecio(plan: CodigoDePlan, intervalo: Intervalo, locales = 1): string {
+  const grupo = llevaDescuentoDeGrupo(locales) ? '-grupo' : '';
+  return `estook-${plan}-${intervalo}${grupo}-v${String(VERSION_DEL_PRECIO[plan])}`;
 }
 
-/** Lo que se paga por periodo, en céntimos. Nulo si ese plan no tiene ese intervalo. */
+/**
+ * Lo que se paga por periodo, en céntimos y sin IVA: el precio de cada local por los locales,
+ * con el descuento de los grupos desde tres. Nulo si ese plan no tiene ese intervalo.
+ */
 export function laCuota(plan: CodigoDePlan, intervalo: Intervalo, locales: number): number | null {
   const elPlan = planPorCodigo(plan);
   if (elPlan === undefined) return null;
   const porLocal = intervalo === 'mes' ? elPlan.alMesPorLocal : elPlan.alAnoPorLocal;
-  return porLocal === null ? null : porLocal * Math.max(1, locales);
+  const cuantos = Math.max(1, locales);
+  return porLocal === null ? null : elPrecioPorLocal(porLocal, cuantos) * cuantos;
 }
 
 /** Los estados de Stripe, traducidos a los de Estook (tabla de la 0048). */

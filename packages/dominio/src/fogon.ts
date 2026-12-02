@@ -55,13 +55,13 @@ export type QueSeLePide = keyof typeof CREDITOS_DE_FOGON;
 
 /**
  * Los créditos del mes de cada plan (Manifiesto 32). Pausa no tiene Fogón. **A un tercio
- * desde el 6-nov-2026** (Richi, 0135): 100 en Esencial y 500 en Pro y Cadena; antes, 300 y
- * 1.500.
+ * desde el 6-nov-2026** (Richi, 0135): 100 en Esencial y 500 en Pro; antes, 300 y 1.500. Pay
+ * es Pro con el cobro con tarjeta (0160): los mismos 500.
  */
 export const CREDITOS_AL_MES = {
   esencial: 100,
   pro: 500,
-  cadena: 500,
+  pay: 500,
   pausa: 0,
 } as const;
 

@@ -108,6 +108,10 @@ ponerla.
 | **Los PDF** (Cloudflare)    | `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_PDF_TOKEN`                        | Secretos de Supabase                     | **Sí** · los informes y el registro (0068)                                                           |
 | **Los avisos al móvil**     | `VAPID_CLAVE_PUBLICA` y `VAPID_CLAVE_PRIVADA` (sin cuenta)              | Secretos de Supabase                     | **Sí** · I, desde que se despliegue (0070)                                                           |
 | **Sentry de la API**        | `SENTRY_DSN` (un proyecto `estook-api`, plataforma Deno)                | Secretos de Supabase                     | **Sí** · desde que se despliegue (0082)                                                              |
+| **Tapaya** (Estook Pay)     | `TAPAYA_CLAVE_SECRETA`: la «Secret key» de la organización «Estook»     | Secretos de Supabase                     | **No** · Estook Pay · 2; de momento la de pruebas (sandbox) (0160)                                   |
+| **Los avisos de Tapaya**    | `TAPAYA_SECRETO_DE_LOS_AVISOS` (empieza por `twhsec_`)                  | Secretos de Supabase                     | **No** · sale al guardar los avisos en el panel de Tapaya; los lee Estook Pay · 2 (0160)             |
+
+**Tapaya (0160)**: la clave se crea en platform.tapaya.com → Settings → APIs → «Create key». Da acceso a **todo** lo de la organización (Tapaya no permite limitarla), así que solo la tiene la API: ni al chat, ni a un documento, ni a la app. Si se escapa, se borra en esa misma página y se crea otra. El secreto de los avisos **Tapaya lo enseña una sola vez**, al guardar la dirección de los avisos (si se pierde, se pide otro, «rotate»). **La dirección de los avisos es `https://efgtzujwjztihyiwgpwg.supabase.co/functions/v1/api/tapaya/aviso`** (como la de Stripe, `/api/stripe/aviso`), con los eventos de «In-store card payments» y «Merchants» marcados y **«Send webhooks» apagado** hasta que Estook Pay · 2 esté desplegado: apagado, Tapaya no guarda ni manda nada.
 
 **Los PDF (0068)** los hace Cloudflare Browser Run. La clave de los PDF es **una aparte**, con un solo permiso («Browser Rendering - Edit»): si se escapa, solo sirve para imprimir páginas, no para tocar la cuenta. No es la misma que `CLOUDFLARE_API_TOKEN`, la de publicar la web en la mudanza, que va en GitHub. Sin las dos de aquí, pedir un PDF dice que todavía no están encendidos y todo lo demás funciona.
 
@@ -123,10 +127,16 @@ ponerla.
 > gmail.com domain is not verified»**. **Desde Gmail no se envía**: ese dominio no es
 > tuyo y no hay forma de verificarlo.
 >
-> Se escribe `Estook <hola@estook.com>`, con un dominio que salga **verificado** en
+> Se escribe `Estook <info@estook.com>`, con un dominio que salga **verificado** en
 > Resend → Domains. Desde entonces el servidor lo comprueba antes de llamar a Resend:
 > si el remitente es de un correo gratuito, lo dice en el registro y usa el de siempre
 > en vez de quedarse sin mandar nada (`servidor/infraestructura/correo.ts`).
+
+**El correo de los clientes es `info@estook.com`** (Richi, 2-dic): es un buzón de verdad. Lo
+enseñan Ajustes → Mi cuenta («¿Dudas? Escríbenos»), la web y los mensajes que dicen «escríbenos»,
+y **responder a cualquier correo de Estook llega ahí**, firme quien firme. Hasta el 2-dic se
+firmaba con `hola@estook.com`, que no tiene buzón. `estookapp@gmail.com` es solo para entrar en
+el admin y no se enseña a nadie.
 
 **Business Profile no funciona con una clave**, y el nombre `GOOGLE_BUSINESS_KEY`
 que había aquí era un error: esa API exige que **el dueño de la ficha autorice con

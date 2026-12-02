@@ -2,7 +2,6 @@ import {
   DIAS_QUE_SE_GUARDA_UN_AVISO,
   comoEstaLaCuenta,
   elCorreoDeHoy,
-  elPlanPorLosLocales,
   laCuota,
   claveDelPrecio,
   tocaVolverDeLaPausa,
@@ -464,24 +463,27 @@ async function elDiario(
       plan !== 'pausa' &&
       (cuenta.estado === 'activa' || cuenta.estado === 'prueba') &&
       cuenta.locales_activos > 0 &&
-      (cuenta.locales_activos !== cuenta.locales_pagados ||
-        elPlanPorLosLocales(plan, cuenta.locales_activos) !== plan);
+      cuenta.locales_activos !== cuenta.locales_pagados;
     if (cobraEsto) {
       const idDeStripe = cuenta.stripe_suscripcion ?? '';
       try {
         const catalogo = await elCatalogo(contexto);
-        const elQueToca = elPlanPorLosLocales(plan, cuenta.locales_activos);
+        // El precio cambia solo si se cruza el de grupo, desde tres locales (0160).
+        const otroPrecio =
+          claveDelPrecio(plan, intervalo, cuenta.locales_activos) !==
+          claveDelPrecio(plan, intervalo, cuenta.locales_pagados ?? 1);
         const actual = await conStripe(contexto, () => pagos.leerSuscripcion(idDeStripe));
         const nueva = await conStripe(contexto, () =>
           pagos.cambiarSuscripcion(idDeStripe, {
             linea: actual.linea,
             cantidad: cuenta.locales_activos,
-            ...(elQueToca === plan
-              ? {}
-              : {
-                  precio: catalogo.precios[claveDelPrecio(elQueToca, intervalo)] ?? '',
+            ...(otroPrecio
+              ? {
+                  precio:
+                    catalogo.precios[claveDelPrecio(plan, intervalo, cuenta.locales_activos)] ?? '',
                   iva: catalogo.iva,
-                }),
+                }
+              : {}),
           }),
         );
         await aplicarLoDeStripe(

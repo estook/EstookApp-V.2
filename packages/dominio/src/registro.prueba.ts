@@ -4,6 +4,7 @@ import {
   DIAS_DE_OFERTA_MINIMOS,
   DIAS_DE_OFERTA_POR_DEFECTO,
   PLANES,
+  losPlanesQueSeContratan,
   codigoDeRegistro,
   esCodigoDeRegistro,
   planPorCodigo,
@@ -38,17 +39,18 @@ describe('la oferta de prueba', () => {
 });
 
 describe('los planes', () => {
-  it('son los finales del Manifiesto, sin IVA (0135)', () => {
+  it('son los del 2-dic, sin IVA (0160): 39, 69 y 79, y la Pausa a 9', () => {
     expect(planPorCodigo('esencial')?.alMesPorLocal).toBe(3_900);
-    expect(planPorCodigo('pro')?.alMesPorLocal).toBe(9_900);
-    expect(planPorCodigo('cadena')?.alMesPorLocal).toBe(8_900);
+    expect(planPorCodigo('pro')?.alMesPorLocal).toBe(6_900);
+    expect(planPorCodigo('pay')?.alMesPorLocal).toBe(7_900);
     expect(planPorCodigo('pausa')?.alMesPorLocal).toBe(900);
+    expect(planPorCodigo('cadena')).toBeUndefined();
   });
 
-  it('el anual son diez meses: dos gratis', () => {
+  it('el anual son once meses: uno gratis (Richi, 2-dic)', () => {
     for (const plan of PLANES) {
       if (plan.alAnoPorLocal === null) continue;
-      expect(plan.alAnoPorLocal, plan.codigo).toBe(plan.alMesPorLocal * 10);
+      expect(plan.alAnoPorLocal, plan.codigo).toBe(plan.alMesPorLocal * 11);
     }
   });
 
@@ -58,8 +60,9 @@ describe('los planes', () => {
     }
   });
 
-  it('cadena es de 2 a 10 locales', () => {
-    expect(planPorCodigo('cadena')?.localesDesde).toBe(2);
-    expect(planPorCodigo('cadena')?.localesHasta).toBe(10);
+  it('Esencial y Pay, próximamente: hoy solo se contrata Pro (0160)', () => {
+    expect(planPorCodigo('esencial')?.proximamente).toBe(true);
+    expect(planPorCodigo('pay')?.proximamente).toBe(true);
+    expect(losPlanesQueSeContratan().map((p) => p.codigo)).toEqual(['pro']);
   });
 });

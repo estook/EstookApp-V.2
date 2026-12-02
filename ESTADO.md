@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 2 de diciembre de 2026 · **En `main` todo hasta la #228, en producción**: 147 migraciones, la API desplegada el 1-dic con todo `main` y la caja para Windows 1.5.0 publicada. **T6 · 3 · Sin envío** ([0158](docs/decisiones/0158-t6-3-sin-envio.md)), en producción. **El ticket de verdad sin internet** ([0159](docs/decisiones/0159-t6-3-el-ticket-sin-internet.md), migración 0148, caja 1.6.0), en su PR (rama `t6-3-el-ticket-sin-internet`). La #229 da 25 minutos a la comprobación «Calidad».
+Última actualización: 2 de diciembre de 2026 · **En `main` todo hasta la #230**: la API desplegada el 2-dic con todo `main` y la caja para Windows 1.6.0 publicada. **El ticket sin internet** ([0159](docs/decisiones/0159-t6-3-el-ticket-sin-internet.md)) entra con la #230: **falta confirmar** la 0148 migrada. **Estook Pay · 1 · Los precios** ([0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md), migración 0149), en la #231 sin fusionar.
 
 > La memoria del proyecto. Se lee lo primero de cada sesión y se escribe lo último, **en el mismo pull request que el trabajo**.
 > **Nunca afirma algo que no sea cierto en ese momento**, **no pasa de 250 líneas** y ninguna línea de texto pasa de 700 caracteres
@@ -16,15 +16,15 @@
 > | Quién ve qué                                    | [Roles](docs/maestros/Estook-Roles-y-Administracion.md)                                                                                                                                                         |
 > | Qué desencadena cada cambio                     | [Auditoría de flujos](docs/maestros/Estook-Auditoria-de-Flujos.md)                                                                                                                                              |
 > | Estook TPV y la facturación                     | [Anexo](docs/maestros/Estook-Anexo-TPV-y-Facturacion.md), **que manda en lo suyo**                                                                                                                              |
-> | Por qué está hecho así                          | [`docs/decisiones/`](docs/decisiones/LEEME.md) (159)                                                                                                                                                            |
+> | Por qué está hecho así                          | [`docs/decisiones/`](docs/decisiones/LEEME.md) (160)                                                                                                                                                            |
 > | Lo que decidió la IA por su cuenta              | [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md)                                                                                                                                                  |
 > | Lo legal, y lo ya investigado                   | [`docs/legal/`](docs/legal/cumplimiento.md) · [lo investigado](docs/legal/lo-investigado.md)                                                                                                                    |
 > | Lo que cuesta cada local                        | [`docs/coste-por-local.md`](docs/coste-por-local.md)                                                                                                                                                            |
 > | Lo que hizo cada entrega                        | [`docs/historia-de-los-modulos.md`](docs/historia-de-los-modulos.md)                                                                                                                                            |
-> | Lo aprendido fallando (285)                     | [`docs/lecciones.md`](docs/lecciones.md)                                                                                                                                                                        |
+> | Lo aprendido fallando (287)                     | [`docs/lecciones.md`](docs/lecciones.md)                                                                                                                                                                        |
 > | Lo que Richi tiene que probar                   | [`docs/pruebas-pendientes.md`](docs/pruebas-pendientes.md): todo, por orden de importancia, con sus pasos ([`docs/pasos/`](docs/pasos/)) y su resultado                                                         |
 > | Las auditorías, hechas y por hacer              | [`docs/auditorias/`](docs/auditorias/LEEME.md)                                                                                                                                                                  |
-> | Con quién se cobra con tarjeta, y cuánto cuesta | [`docs/estook-tpv-android-y-el-cobro.md`](docs/estook-tpv-android-y-el-cobro.md), apartado 9                                                                                                                    |
+> | Con quién se cobra con tarjeta, y cuánto cuesta | [`docs/estook-tpv-android-y-el-cobro.md`](docs/estook-tpv-android-y-el-cobro.md), apartado 11 (Tapaya, [0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md))                                       |
 > | Dónde vive cada clave                           | [`config/claves.md`](config/claves.md) (los nombres, nunca los valores)                                                                                                                                         |
 
 ---
@@ -130,12 +130,12 @@ Siete cuentas (27-nov): `ikatz` (la de Richi, de la casa; 14 platos, Uber Eats a
 
 **Ahora:**
 
-1. **El ticket sin internet** (0159): fusionar la #229 y `t6-3-el-ticket-sin-internet`, migrar la 0148, desplegar la API y publicar la caja 1.6.0; luego **la prueba 49** (con su paso 10, sin internet) y **la 48**. Y **la prueba 47** (M20C · 1, ya en producción). De la Auditoría 3, **las pruebas 44 y 46**. La 45, bien (28-nov). Siguen pendientes las pruebas 33 a 43 de la Ampliación, cada una con sus pasos en [`pruebas-pendientes.md`](docs/pruebas-pendientes.md).
+1. **El ticket sin internet** (0159): fusionado, con la API desplegada y la caja 1.6.0 publicada (2-dic); confirmar la 0148 migrada, y luego **la prueba 49** (con su paso 10, sin internet) y **la 48**. Y **la prueba 47** (M20C · 1, ya en producción). De la Auditoría 3, **las pruebas 44 y 46**. La 45, bien (28-nov). Siguen pendientes las pruebas 33 a 43 de la Ampliación, cada una con sus pasos en [`pruebas-pendientes.md`](docs/pruebas-pendientes.md).
 2. **La prueba 32 · R3 · 2 · 1** ([sus pasos](docs/pasos/pasos-de-r3-2-1-la-caja.md)), ya en producción; siguen pendientes de la **27** a la **31** de [`pruebas-pendientes.md`](docs/pruebas-pendientes.md).
 3. **Las pruebas pendientes, cuanto antes** ([`pruebas-pendientes.md`](docs/pruebas-pendientes.md)): la 2 y la 3, **bien** (14-nov); la 4 espera a la impresora; **quedan la 5 (sin internet) y la 6 (el local del amigo)**, y las importantes. Lo que salga se dice en el chat y se apunta ahí.
-4. **El cobro con tarjeta integrado** ([la investigación](docs/estook-tpv-android-y-el-cobro.md), apartado 10, con las preguntas para los correos en 10.6): Richi está escribiendo a todos. **La IA le avisa al llegar a T8**, y entonces se decide con quién se empieza y cuánto es el fijo por aparato.
-5. **Uber Eats**: el acceso de integrador está pedido y esperando respuesta. Sin él, M29 no empieza.
-6. **Contestar lo que quedó de la pausa del 8-nov** (0142, sección 8): los cambios que la IA hizo a la maqueta sin preguntar y qué correo se da a los clientes. **Y cuánto dura el logo al abrir Estook** (0130).
+4. **Estook Pay con Tapaya** ([0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)): fusionar la #231, migrar la 0149 y desplegar la API; crear la clave de la API en el panel de pruebas de Tapaya (a los secretos de Supabase, nunca al chat); **negociar la tarifa** (habla con su director comercial; la oferta de precio de verdad se crea con lo acordado); preguntarle lo del apartado 7 de la 0160; guardar los avisos de Tapaya con su dirección y apagados ([claves](config/claves.md)); y mirar las maquetas de Estook Pay · 2 cuando lleguen. Prueba con el móvil de su madre.
+5. **Uber Eats**, después de Estook Pay · 2: la app de pruebas ya está creada en Uber; faltan firmar los acuerdos («Ver acuerdos»), pedir el acceso a la zona de pruebas, y la dirección de vuelta y la de privacidad, que le da la IA al empezar M29.
+6. **Contestar lo que quedó de la pausa del 8-nov** (0142, sección 8): los cambios que la IA hizo a la maqueta sin preguntar. (El correo de los clientes ya está: `info@estook.com`, 2-dic; poner `CORREO_REMITENTE` a `Estook <info@estook.com>` en Supabase.) **Y cuánto dura el logo al abrir Estook** (0130).
 
 **Con fecha o con condición:**
 
@@ -150,7 +150,7 @@ Siete cuentas (27-nov): `ikatz` (la de Richi, de la casa; 14 platos, Uber Eats a
 **Sin decidir, y es de Richi:**
 
 1. **Fogón**: qué modelo es «el grande» (con el tope de 1,65 € no llega a la mitad de los 500 créditos de Pro) y si se venden créditos de más, que tendrían que subir el tope. Se decide en M22, con lo medido ([0135](docs/decisiones/0135-r4-precios-ia-y-papeles.md), [el coste](docs/coste-por-local.md)).
-2. **Para Estook TPV** (Anexo, «Lo que sigue pendiente de Richi»): el soporte en horario de servicio, si el camarero cobra por defecto, el tope de tickets dentro del precio, y **con qué proveedor se cobra con tarjeta y si se paga por aparato** ([0146](docs/decisiones/0146-la-reorganizacion-del-11-nov.md), sección 4). **Y el certificado de NO VERI\*FACTU**: Richi dijo «el gratuito»; se comprueba en la fuente oficial al empezar T6 · 3.
+2. **Para Estook TPV** (Anexo, «Lo que sigue pendiente de Richi»): el soporte en horario de servicio, si el camarero cobra por defecto, y el tope de tickets dentro del precio. (Con qué se cobra con tarjeta ya está decidido: Tapaya, con el plan Pay, [0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md).) **Y el certificado de NO VERI\*FACTU**: Richi dijo «el gratuito»; se comprueba en la fuente oficial al empezar T6 · 3.
 3. **Si VeriFactu se aplaza de verdad a 2028** (cuando salga en el BOE): si el orden de la 0061 —el TPV justo después de M10— se mantiene. Hasta entonces, no cambia nada.
 
 **Cuando quiera:** las alertas de Dependabot, quitar «Automatically expose new tables» en Supabase y regenerar las claves de Google que pasaron por un chat. **Las claves nunca por el chat**: se ponen como secretos y se dice solo el nombre ([`config/claves.md`](config/claves.md)). **Y no se toca jamás el borrado permanente de un NIF en Verifacti.**
@@ -217,6 +217,8 @@ Las quince reglas, en el Plan (A1); el porqué de cada costumbre, en [`docs/lecc
 ---
 
 ## 6 · El siguiente paso
+
+**Estook Pay · 1 · Los precios**, en la #231 sin fusionar ([0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)): Esencial 39 €, Pro 69 € y Pay 79 € + IVA, desde tres locales un 5 % menos, Esencial y Pay «próximamente» (hoy solo se contrata Pro). **Lo siguiente: las maquetas de Estook Pay · 2** (activar el cobro con Tapaya, la verificación y el rechazo, el aparato y la caja de Windows), **luego Uber Eats (M29)**; la app de Android, más adelante.
 
 **M20C · 2 · Cobrar sin internet**, en producción ([0157](docs/decisiones/0157-m20c-2-cobrar-sin-internet.md)); **su arreglo** (0146): la caja de centro no recibía la empresa del justificante (lección 284). **T6 · 3 · Sin envío**, hecha en su PR ([0158](docs/decisiones/0158-t6-3-sin-envio.md)): la caja firma con el certificado del restaurante; si caduca, decide el dueño. **Pendiente de Richi**: si el ticket de verdad sin internet va en una segunda vuelta, y volver a firmar la declaración (1.1).
 

@@ -14,7 +14,7 @@ import { DIRECCION_DE_ESTOOK_TPV } from './direccionDeEstookTpv.ts';
  * Es lo único con color propio en Ajustes: oscuro y con el borde naranja. Lo ve quien vincula
  * los aparatos del local (gerente y dirección), que es quien monta Estook TPV.
  *
- *   · **Con Pro** (o Cadena, o la casa): en el ordenador, una hoja con «Abrir Estook TPV» y
+ *   · **Con Pro** (o Pay, o la casa): en el ordenador, una hoja con «Abrir Estook TPV» y
  *     «Descargar para Windows»; en el móvil abre Estook TPV, que la descarga no sirve ahí.
  *   · **Con Esencial**, en gris y con «PRO»: al tocarlo **vende** Estook TPV —lo que gana el
  *     local con los dos unidos— y lleva a cambiar de plan. Quien no lleva la suscripción lee

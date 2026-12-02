@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { CorreoNoSale, dominioDelRemitente, porQueNoValeElRemitente } from './correo.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  CorreoNoSale,
+  correoDeResend,
+  dominioDelRemitente,
+  porQueNoValeElRemitente,
+} from './correo.ts';
 
 /**
  * El correo que sale de Estook · el remitente.
@@ -75,7 +80,7 @@ describe('qué remitente vale', () => {
   it('y uno sin dirección dentro tampoco, diciendo cómo se escribe', () => {
     const porque = porQueNoValeElRemitente('Estook');
     expect(porque).not.toBeNull();
-    expect(porque).toContain('Estook <hola@estook.com>');
+    expect(porque).toContain('Estook <info@estook.com>');
   });
 
   it('un dominio propio que se parezca a uno gratuito sí vale', () => {
@@ -100,5 +105,30 @@ describe('cuando Resend dice que no', () => {
 
   it('y sin motivo sigue diciendo el código', () => {
     expect(new CorreoNoSale(429).message).toContain('429');
+  });
+});
+
+describe('a quién llega la respuesta (Richi, 2-dic)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('responder a un correo de Estook llega a info@estook.com', async () => {
+    const pedidos: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init: { body: string }) => {
+        pedidos.push(JSON.parse(init.body));
+        return Promise.resolve(new Response('{}', { status: 200 }));
+      }),
+    );
+    const correo = correoDeResend('re_de_mentira');
+    await correo?.mandar({
+      para: 'ana@bar.es',
+      asunto: 'Hola',
+      texto: 'Hola',
+      html: '<p>Hola</p>',
+    });
+    expect(pedidos).toEqual([expect.objectContaining({ reply_to: 'info@estook.com' })]);
   });
 });

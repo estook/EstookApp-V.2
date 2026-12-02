@@ -1,4 +1,5 @@
 import {
+  LOCALES_PARA_EL_DESCUENTO,
   PLANES,
   centimos,
   claveDelPrecio,
@@ -7,7 +8,7 @@ import {
   dejaEscribir,
   dejaMirar,
   elEstadoDeStripe,
-  elPlanPorLosLocales,
+  elPrecioPorLocal,
   laCuotaSinIva,
   llevaEstookTpv,
   type CodigoDePlan,
@@ -276,29 +277,28 @@ export async function laOrganizacionLlevaEstookTpv(
 
 // ── El catálogo de Stripe ────────────────────────────────────────────────────
 
-/** Lo que Estook vende, sacado de `PLANES`: un precio por plan y por intervalo. */
+/**
+ * Lo que Estook vende, sacado de `PLANES`: por plan y por intervalo, **dos precios**, el normal y
+ * el de grupo, un 5 % menos para tres locales o más (0160).
+ */
 export function losPreciosDeEstook(): readonly PrecioQueHaceFalta[] {
-  return PLANES.flatMap((plan) => {
-    const precios: PrecioQueHaceFalta[] = [
-      {
-        clave: claveDelPrecio(plan.codigo, 'mes'),
+  const intervalos = [
+    { intervalo: 'mes', deStripe: 'month' },
+    { intervalo: 'ano', deStripe: 'year' },
+  ] as const;
+  return PLANES.flatMap((plan) =>
+    intervalos.flatMap(({ intervalo, deStripe }) => {
+      const normal = intervalo === 'mes' ? plan.alMesPorLocal : plan.alAnoPorLocal;
+      if (normal === null) return [];
+      return [1, LOCALES_PARA_EL_DESCUENTO].map((locales) => ({
+        clave: claveDelPrecio(plan.codigo, intervalo, locales),
         producto: `estook-${plan.codigo}`,
         nombreDelProducto: `Estook ${plan.nombre}`,
-        centimos: plan.alMesPorLocal,
-        intervalo: 'month',
-      },
-    ];
-    if (plan.alAnoPorLocal !== null) {
-      precios.push({
-        clave: claveDelPrecio(plan.codigo, 'ano'),
-        producto: `estook-${plan.codigo}`,
-        nombreDelProducto: `Estook ${plan.nombre}`,
-        centimos: plan.alAnoPorLocal,
-        intervalo: 'year',
-      });
-    }
-    return precios;
-  });
+        centimos: elPrecioPorLocal(normal, locales),
+        intervalo: deStripe,
+      }));
+    }),
+  );
 }
 
 export function lasDirecciones() {
@@ -498,13 +498,20 @@ async function ponerElDescuentoAlAcabarLaPrueba(
 
 // ── Lo que dice Stripe, guardado ─────────────────────────────────────────────
 
-/** El plan y el intervalo, de su nombre en Stripe (`estook-pro-mes-v1`). */
+/**
+ * El plan y el intervalo, de su nombre en Stripe (`estook-pro-mes-v4`, `estook-pro-mes-grupo-v4`).
+ * **Cadena ya no es un plan** (0160): un precio de Cadena que quede en Stripe se lee como Pro, que
+ * es lo que era.
+ */
 export function delNombreDelPrecio(
   clave: string | null,
 ): { plan: CodigoDePlan; intervalo: Intervalo } | null {
-  const partes = /^estook-(esencial|pro|cadena|pausa)-(mes|ano)-v\d+$/.exec(clave ?? '');
+  const partes = /^estook-(esencial|pro|pay|cadena|pausa)-(mes|ano)(?:-grupo)?-v\d+$/.exec(
+    clave ?? '',
+  );
   if (partes === null) return null;
-  return { plan: partes[1] as CodigoDePlan, intervalo: partes[2] as Intervalo };
+  const plan = partes[1] === 'cadena' ? 'pro' : (partes[1] as CodigoDePlan);
+  return { plan, intervalo: partes[2] as Intervalo };
 }
 
 /**
@@ -621,8 +628,7 @@ export async function apuntarLaDevolucion(
 // ── Volver de la Pausa (0135) ────────────────────────────────────────────────
 
 /**
- * De la Pausa al plan que tenía antes, con los locales de hoy (Pro con dos o más es
- * Cadena). **Sin penalización**: Stripe prorratea lo que quede del mes. Lo llaman «Volver»
+ * De la Pausa al plan que tenía antes, con los locales de hoy (desde tres, el precio de grupo). **Sin penalización**: Stripe prorratea lo que quede del mes. Lo llaman «Volver»
  * en Ajustes → Suscripción y el reloj el día que la Pausa llega a sus seis meses.
  */
 export async function volverDeLaPausa(
@@ -635,11 +641,10 @@ export async function volverDeLaPausa(
   porque: string,
 ): Promise<CodigoDePlan> {
   const pagos = losPagos(contexto);
-  const antes = fila.vuelveAPlan ?? 'esencial';
+  const plan = fila.vuelveAPlan ?? 'pro';
   const intervalo = fila.vuelveAIntervalo ?? 'mes';
-  const plan = elPlanPorLosLocales(antes, Math.max(1, fila.localesActivos));
   const catalogo = await elCatalogo(contexto);
-  const precio = catalogo.precios[claveDelPrecio(plan, intervalo)];
+  const precio = catalogo.precios[claveDelPrecio(plan, intervalo, fila.localesActivos)];
   if (precio === undefined) throw new FalloDeAplicacion('faltan_datos', { campos: ['plan'] });
   const id = fila.stripeSuscripcion;
   const actual = await conStripe(contexto, () => pagos.leerSuscripcion(id));

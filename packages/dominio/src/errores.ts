@@ -1,3 +1,5 @@
+import { CORREO_DE_AYUDA } from './registro.ts';
+
 /**
  * Catálogo de errores en cristiano (M2).
  *
@@ -158,7 +160,7 @@ export const ERRORES = {
   demasiadas_cuentas: error(
     'demasiadas_cuentas',
     'Se han empezado demasiadas cuentas desde aquí en poco tiempo.',
-    'Vuelve a intentarlo dentro de una hora. Si es un error, escríbenos.',
+    `Vuelve a intentarlo dentro de una hora. Si es un error, escríbenos a ${CORREO_DE_AYUDA}.`,
     429,
   ),
 
@@ -235,6 +237,14 @@ export const ERRORES = {
     { texto: 'Reintentar', accion: 'reintentar' },
   ),
 
+  // Esencial y Pay se enseñan, pero todavía no se contratan (0160).
+  plan_proximamente: error(
+    'plan_proximamente',
+    'Ese plan llega pronto: todavía no se puede contratar.',
+    'De momento puedes empezar con Pro, y cambiar cuando llegue. Quien ya lo tenía sigue con él.',
+    409,
+  ),
+
   // ── El aparato del local para fichar (H1 · 0068) ───────────────────────────
   //
   // El mismo texto para un PIN que no existe y para uno de otro local: el aparato
@@ -257,7 +267,7 @@ export const ERRORES = {
   estook_tpv_es_de_pro: error(
     'estook_tpv_es_de_pro',
     'Este local no tiene Estook TPV: es de Pro.',
-    'El aparato sigue vinculado y no se ha borrado nada. En cuanto el local pase a Pro, entra como siempre. Lo cambia quien lleva la suscripción, en Estook › Ajustes › Suscripción.',
+    'El aparato sigue vinculado y no se ha borrado nada. En cuanto el local pase a Pro o a Pay, entra como siempre. Lo cambia quien lleva la suscripción, en Estook › Ajustes › Suscripción.',
     403,
   ),
 
@@ -368,7 +378,7 @@ export const ERRORES = {
   nif_de_otra_empresa: error(
     'nif_de_otra_empresa',
     'Ese NIF ya es de otra cuenta de Estook.',
-    'Si es tuyo, escríbenos desde Ajustes y lo vemos contigo.',
+    `Si es tuyo, escríbenos a ${CORREO_DE_AYUDA} y lo vemos contigo.`,
     409,
   ),
 
@@ -417,7 +427,7 @@ export const ERRORES = {
   empresa_en_real: error(
     'empresa_en_real',
     'Una empresa que ya factura de verdad no se quita del local.',
-    'Sus tickets los firmó ella. Si el local cambia de dueño, escríbenos desde Ajustes y lo vemos.',
+    `Sus tickets los firmó ella. Si el local cambia de dueño, escríbenos a ${CORREO_DE_AYUDA} y lo vemos.`,
     409,
   ),
 

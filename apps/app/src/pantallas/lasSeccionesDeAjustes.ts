@@ -39,7 +39,7 @@ export const SECCIONES: readonly Seccion[] = [
   // «Pantalla» (la Ampliación, 0153, arreglo 3.1): antes «Este aparato»; es como lo llaman el
   // iPhone y Android, y dentro va el tema y la letra.
   { id: 'aparato', nombre: 'Pantalla', queHay: 'Tema, letra y modo cocina' },
-  { id: 'cuenta', nombre: 'Mi cuenta', queHay: 'Contraseña, PIN, doble factor e idioma' },
+  { id: 'cuenta', nombre: 'Mi cuenta', queHay: 'Contraseña, PIN, idioma y ayuda' },
   // Los avisos son de cada uno, como la cuenta: qué te llega y si también al correo (0052).
   { id: 'avisos', nombre: 'Avisos', queHay: 'Notificaciones, este móvil y cuándo suena' },
   {
@@ -94,6 +94,12 @@ export const AJUSTES: readonly Ajuste[] = [
     palabras: 'contraseña clave pin doble segundo factor sesiones seguridad acceso',
   },
   { id: 'idioma', seccion: 'cuenta', nombre: 'Idioma', palabras: 'idioma lengua' },
+  {
+    id: 'ayuda',
+    seccion: 'cuenta',
+    nombre: 'Escribir a Estook',
+    palabras: 'ayuda soporte contacto correo email duda problema escribir estook info',
+  },
   {
     id: 'salir',
     seccion: 'cuenta',

@@ -270,7 +270,7 @@ export const entradaLosClientes = z
     buscar: z.string().trim().max(120).optional(),
     contrato: z.enum(COMOS).optional(),
     actividad: z.enum(ACTIVIDADES).optional(),
-    plan: z.enum(['esencial', 'pro', 'cadena', 'pausa', 'sin_plan']).optional(),
+    plan: z.enum(['esencial', 'pro', 'pay', 'pausa', 'sin_plan']).optional(),
     tipo: z.enum(['independiente', 'grupo', 'cadena']).optional(),
     ejemplos: z.enum(['si', 'no']).optional(),
     /** Por tramos: dados de alta en los últimos 30 o 90 días, o antes. */

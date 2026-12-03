@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CODIGO_DEL_CONTRATO, type LoQueFalta } from './contrato.ts';
-import { laCabezaDeLoQueFalta, queFalta } from './queFalta.ts';
+import { laCabezaDeLoQueFalta, laCabezaDelActivado, queFalta } from './queFalta.ts';
 
 /**
  * Lo que falta, en palabras de Estook (0161; Richi, 3-dic): **los 16 códigos del proveedor**
@@ -213,5 +213,22 @@ describe('el contrato (revisión del 3-dic)', () => {
       detalle: 'Se resuelve mejor hablando: llámanos o escríbenos',
       soloPersonas: false,
     });
+  });
+});
+
+describe('la cabeza con el cobro activado (Richi, 3-dic)', () => {
+  it('sin aparatos no dice «Ya cobras»: dice lo que falta', () => {
+    expect(laCabezaDelActivado(0)).toEqual({
+      titulo: 'Cobro con tarjeta activado',
+      detalle: 'Falta vincular el teléfono con el que cobras',
+    });
+  });
+
+  it('con un aparato vinculado, ya cobra', () => {
+    expect(laCabezaDelActivado(1)).toEqual({
+      titulo: 'Ya cobras con tarjeta',
+      detalle: 'Con 1 aparato vinculado',
+    });
+    expect(laCabezaDelActivado(3).detalle).toBe('Con 3 aparatos vinculados');
   });
 });

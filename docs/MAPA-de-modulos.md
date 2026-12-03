@@ -159,4 +159,4 @@ Lo que ya existe a medias y el módulo que lo acaba. Vivía en `ESTADO.md` hasta
 Facturas a `usarListaLarga` cuando una crezca; subir a React Router 7; **pasar las máquinas de GitHub a Ubuntu 26**
 cuando convenga (desde el 17-oct todas van fijas en la 24, y no en `ubuntu-latest`, que
 cambia el 19-oct: se sube a mano, todas a la vez y con las capturas rehechas en el mismo
-cambio); y el vectorial del logotipo y de Fogón cuando aparezcan.
+cambio); y el vectorial de Fogón cuando aparezca (el del logo llegó el 3-dic-2026).

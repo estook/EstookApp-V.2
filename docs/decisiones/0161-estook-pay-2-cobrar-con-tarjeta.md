@@ -275,7 +275,23 @@ el estado de IKATZ en su entorno de pruebas):
 - **«Ya cobras con tarjeta» confunde**: con el alta aprobada aún no se puede cobrar con ningún
   aparato (falta Pay · 2 · 2) y la campana decía «Vincula el teléfono… en Ajustes», que no existe.
   Propuesto a Richi «Tu cuenta de cobro está lista · Falta vincular el teléfono con el que cobras»;
-  **sin cambiar hasta que lo apruebe**, porque la maqueta está aprobada.
+  **sin cambiar hasta que lo apruebe**, porque la maqueta está aprobada. Lo contestó esa misma noche: abajo.
+
+**Lo que contestó Richi (3-dic, noche)**: que el texto no lie a nadie y que dependa de lo que tiene cada
+uno: «si es TPV y cobran con datáfono, la app lo sepa y diga ya cobrado con tarjeta, y si es Pay
+con dispositivo de pago y tienes que cobrar desde Estook, que ponga cobrar con tarjeta… el rol, el
+plan que tienen contratado, la interfaz para cada plan». Hecho así:
+
+| Dónde                                       | Lo que se ve                                                                                                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ajustes, activado y **sin aparatos**        | «**Cobro con tarjeta activado** · Falta vincular el teléfono con el que cobras». En «Los aparatos que cobran»: llega con la app de Android; mientras, el datáfono. |
+| Ajustes, activado y **con un aparato**      | «**Ya cobras con tarjeta** · Con 1 aparato vinculado» (`laCabezaDelActivado`, lista para Pay · 2 · 2).                                                             |
+| La campana y el correo, al activarse        | «Cobro con tarjeta activado · Falta vincular el teléfono con el que cobras: llega con la app de Estook TPV para Android».                                          |
+| El botón de tarjeta de la caja, **Pro**     | «**Cobrado con tarjeta**», como hoy: apunta lo cobrado con el datáfono de siempre.                                                                                 |
+| Ese botón, **Pay con el aparato vinculado** | «**Cobrar con tarjeta**»: abre el cobro en el teléfono. Se construye en Pay · 2 · 2; en un aparato sin vincular sigue «Cobrado con tarjeta».                       |
+
+Ajustes › Cobro con tarjeta solo lo ve quien lleva la suscripción en un local (hoy, solo las
+cuentas de `TAPAYA_PRUEBAN_EN`); la plantilla no ve nada de esto.
 
 **Lo que necesita el teléfono que cobra** (su documentación, «Supported devices» y «Device
 security»; para Pay · 2 · 2, pero se sabe ya):
@@ -300,8 +316,12 @@ un Tapaya de mentira, como el Stripe de mentira.
 
 ## 6 · Lo siguiente
 
-1. **Pay · 2 · 1 · El alta**: en `main` (#232 a #235, la migración 0150) y su revisión final
-   (arriba). Luego **Pay · 2 · 2 · Vincular y cobrar**.
+1. **Pay · 2 · 1 · El alta**: en `main` (#232 a #236, la migración 0150), con su revisión final
+   y los textos que contestó esa noche (arriba). Luego **Pay · 2 · 2 · Vincular y cobrar**, que **solo se
+   puede probar con un Android con NFC de verdad**: su entorno de pruebas no funciona en un
+   emulador («Sandbox mode still requires a physical, NFC-capable device; only the funds movement
+   is simulated»). Se cobra con una tarjeta de verdad sin mover dinero, y el importe decide lo que
+   pasa: 1,01 € aprobado, 1,07 € rechazado, 6,05 € caducada, 6,06 € PIN mal.
 2. **La web de estook.com**, justo después de Pay · 2 ([web-publica.md](../web-publica.md)).
 3. **Uber Eats** (M29) y la app de Android (T8), que trae el código a mano, cobrar en el mismo
    teléfono en céntimos y la pantalla de cobro con nuestros colores.

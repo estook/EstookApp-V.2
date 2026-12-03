@@ -1282,3 +1282,11 @@
      etapa a etapa (3-dic). Esa misma lectura vio que su guía exige nombrarlo en nuestra privacidad.
      **Al traducir los estados de un proveedor se recorre su lista entera (etapas y pasos), y lo que su entorno
      de pruebas se salta se prueba simulándolo.**
+
+289. **El Fogón de mentira no rechaza lo que rechaza el de verdad.** Leer un contrato (y las nóminas, y la
+     carta) le mandaba a Anthropic las instrucciones con un bloque vacío, el del resumen del local, que esas
+     tres no llevan. Anthropic no admite un bloque de texto vacío y contestaba con un error, que llegaba a la
+     persona como «Fogón no ha podido contestar»: **el contrato no se pudo leer nunca en producción**. Las
+     pruebas pasaban porque el Fogón de mentira contesta a todo. Lo vio Richi subiendo un contrato (3-dic, noche).
+     **Lo que se le manda a un proveedor se arma en una función con su prueba (`lasInstrucciones`), y una
+     función nueva de Fogón se prueba una vez con el de verdad antes de darla por buena.**

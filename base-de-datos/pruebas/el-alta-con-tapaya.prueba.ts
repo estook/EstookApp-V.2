@@ -512,7 +512,7 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
       `select a.titulo from estook.aviso a join estook.persona p on p.id = a.persona_id
         where a.tipo = 'tarjeta.alta' and p.correo = 'elena@ejemplo.estook.com'`,
     );
-    expect(rows.map((r) => r.titulo)).toEqual(['Ya cobras con tarjeta']);
+    expect(rows.map((r) => r.titulo)).toEqual(['Cobro con tarjeta activado']);
     // El mismo aviso otra vez (Tapaya reintenta con el mismo id): no hace nada.
     expect(await avisar(aviso)).toEqual({ firmaValida: true, nuevo: false, cambiado: false });
     expect(mentira.preguntas()).toBe(antes + 1);

@@ -115,9 +115,9 @@ test.describe('con el sistema en oscuro', () => {
       );
       expect(fondo, 'la web pública no tiene modo oscuro').toBe('#f1efea');
 
-      const logos = page.getByRole('img', { name: /Estook · tu cocina/ });
+      const logos = page.getByRole('img', { name: 'Estook', exact: true });
       if ((await logos.count()) > 0) {
-        await expect(logos.first()).toHaveAttribute('src', /estook-logo.png/);
+        await expect(logos.first()).toHaveAttribute('src', /estook-logo\.svg/);
       }
     });
   }

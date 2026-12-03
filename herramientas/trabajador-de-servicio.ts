@@ -70,13 +70,14 @@ const DE_PUBLIC = [
   'manifest.webmanifest',
   // El tema antes de pintar (18-oct): sin él, abrir sin señal salía siempre en claro.
   'tema-al-arrancar.js',
-  'marca/estook-logo.png',
-  'marca/estook-logo-oscuro.png',
+  'marca/estook-logo.svg',
+  'marca/estook-logo-oscuro.svg',
   'marca/fogon.png',
   'marca/favicon.svg',
   'marca/apple-touch-icon.png',
   'marca/pwa-192.png',
   'marca/pwa-512.png',
+  'marca/pwa-512-recortable.png',
   'marca/insignia-96.png',
 ];
 
@@ -92,11 +93,12 @@ function cuantoPesa(trozo: TrozoDelPaquete): number {
  */
 export const DE_PUBLIC_DEL_TPV = [
   'manifest.webmanifest',
-  'marca/estook-logo-oscuro.png',
+  'marca/estook-logo-oscuro.svg',
   'marca/favicon.svg',
   'marca/apple-touch-icon.png',
   'marca/pwa-192.png',
   'marca/pwa-512.png',
+  'marca/pwa-512-recortable.png',
   'marca/insignia-96.png',
 ];
 

@@ -1,77 +1,47 @@
 # Marca
 
-Los dos colores, para que no se inventen: **charcoal `#111C1F`** y **naranja
-`#FF7A00`**. Los valores vive en las fichas de B1
-([`estilos/fichas.css`](../estilos/fichas.css)); aquí solo están las formas.
+Los dos colores, para que no se inventen: **negro** (las letras y el símbolo) y
+**naranja `#FF7A00`**. El resto de la interfaz usa el charcoal `#111C1F` de las
+fichas de B1 ([`estilos/fichas.css`](../estilos/fichas.css)); aquí solo están las
+formas.
 
-## Lo que hay, y para qué sirve cada cosa
+## Los originales
 
-| Fichero                       | Qué es                             | Dónde se usa                       |
-| ----------------------------- | ---------------------------------- | ---------------------------------- |
-| `estook-simbolo.svg`          | La E de tres barras                | La marca en cualquier sitio        |
-| `estook-simbolo-blanco.svg`   | La misma, para fondos oscuros      | Sobre charcoal                     |
-| `favicon.svg`                 | El símbolo con margen, en cuadrado | La pestaña del navegador           |
-| `apple-touch-icon.png`        | 180 px, sin transparencia          | La pantalla de inicio de un iPhone |
-| `pwa-192.png` · `pwa-512.png` | Iconos de aplicación instalable    | Android y escritorio               |
-| `estook-logo.png`             | El logo, 462 × 96 · 23 KB          | La barra de escritorio             |
-| `fogon.png`                   | La mascota, 128 × 128 · 13 KB      | El botón de Fogón                  |
-| `Logohorizontal.png`          | El original · **468 KB**           | Fuente de `estook-logo.png`        |
-| `Fogonicono.png`              | El original · **1,2 MB**           | Fuente de `fogon.png`              |
-| `Faviconestook.png`           | El símbolo original · 231 KB       | Referencia. De aquí salió el SVG   |
+Desde el **3-dic-2026** la marca son los **vectoriales originales de Richi**
+(antes había PNG y un símbolo vectorizado a mano). Son los únicos dueños de la forma:
 
-## Cómo se hicieron
+| Fichero                     | Qué es                                       | Dónde se usa                                 |
+| --------------------------- | -------------------------------------------- | -------------------------------------------- |
+| `estook-logo.svg`           | El logo horizontal (símbolo + ESTOOK), negro | Fondos claros: la barra, la puerta, la web   |
+| `estook-logo-oscuro.svg`    | El mismo, con las letras en blanco           | Fondos oscuros: el menú, el tema oscuro, TPV |
+| `estook-simbolo.svg`        | El símbolo solo, negro                       | De él salen el favicon y los iconos          |
+| `estook-simbolo-blanco.svg` | El símbolo solo, blanco                      | Sobre fondos oscuros                         |
+| `Fogonicono.png`            | Fogón, la mascota · el original · 1,2 MB     | Fuente de `fogon.png`                        |
 
-El **símbolo se vectorizó en M3** a partir de `Faviconestook.png`. Son cinco
-rectángulos redondeados y un triángulo, así que salió exacto: se comprobó
-comparando el PNG generado con el original.
+**En la app va el logo horizontal sin texto debajo.** El que lleva «tu cocina, bajo
+control» se queda para el marketing (Richi, 3-dic): no está en el repositorio.
 
-Los tres PNG los genera
-[`herramientas/iconos-de-marca.mjs`](../../../herramientas/iconos-de-marca.mjs)
-**a partir del mismo SVG**, y los reparte a las cuatro aplicaciones. No se editan
-a mano: si cambia el símbolo, se vuelve a ejecutar y cambian los cinco sitios a la
-vez.
+## Lo que se genera, y no se edita a mano
 
-Solo existen en PNG porque iOS y las aplicaciones instalables lo exigen. Todo lo
-demás va en SVG: 800 bytes contra 231 KB, y escala sin pixelarse.
+[`herramientas/iconos-de-marca.mjs`](../../../herramientas/iconos-de-marca.mjs) saca
+del símbolo todo lo demás y lo reparte a las cinco aplicaciones y a la caja de Windows:
 
-**El logo y Fogón sí son PNG**, porque es lo que hay: los reduce
-[`herramientas/reducir-marca.mjs`](../../../herramientas/reducir-marca.mjs) al
-doble del tamaño en que se pintan. Es el mismo dibujo con menos píxeles, no una
-versión distinta: 468 KB → 23 y 1,2 MB → 13. Los originales se quedan aquí porque
-son la fuente, y **no se publican**.
+| Fichero                                | Qué es                                                               |
+| -------------------------------------- | -------------------------------------------------------------------- |
+| `favicon.svg`                          | El símbolo en cuadrado, con margen; **blanco en una pestaña oscura** |
+| `apple-touch-icon.png`                 | 180 px, sin transparencia (la pantalla de inicio del iPhone)         |
+| `pwa-192.png` · `pwa-512.png`          | La app instalable                                                    |
+| `pwa-512-recortable.png`               | La misma con más margen: Android la recorta en círculo               |
+| `insignia-96.png`                      | Blanca y sin fondo: la insignia de los avisos al móvil               |
+| `apps/caja-windows/recursos/icono.png` | El icono de la caja de Windows                                       |
 
-## Lo que sigue faltando, y no lo puede resolver el código
+Los PNG solo existen porque iOS, Android y Windows los exigen; los pinta el Chromium
+de las pruebas de pantalla a partir del SVG, así que no pueden separarse de él.
+`fogon.png` (128 px, 13 KB) lo reduce
+[`herramientas/reducir-marca.mjs`](../../../herramientas/reducir-marca.mjs).
 
-Dos cosas, y las dos son **marca, no programación**. Redibujarlas sería
-inventarse la identidad de Estook, y eso no se decide desde aquí (regla 13):
+## Si cambia la marca
 
-### El logo horizontal
-
-`Logohorizontal.png` lleva la palabra ESTOOK en una tipografía propia —las **O**
-cuadradas, la **K** con su ángulo— que no es Montserrat ni ninguna otra que
-tengamos. Redibujar esas letras a ojo daría un logo **parecido**, que es lo peor
-que puede pasarle a una marca.
-
-Hace falta **el archivo original** (`.ai`, `.svg`, `.eps` o el Figma de quien lo
-diseñó). Con él, `estook-logo.svg` y `estook-logo-blanco.svg` salen en cinco
-minutos.
-
-**Qué bloquea:** la cabecera de la web pública (Parte C). **La aplicación no lo
-necesita**: en la barra usa la palabra «ESTOOK» compuesta con Montserrat, y el
-símbolo para todo lo demás.
-
-### El icono de Fogón
-
-`Fogonicono.png` es una **ilustración** —un cocinero robot con gorro, auriculares
-y dos utensilios cruzados—, no una figura geométrica. Vectorizarla a ojo daría
-otra mascota.
-
-**Qué bloquea:** nada de M3. El Plan (B3) ya dice que **dentro de la aplicación
-Fogón es el icono `flame` de Lucide**, con el naranja de marca, y eso es lo que
-usa la barra. La ilustración es para la web y para la tienda de aplicaciones.
-
-## Si aparecen los originales
-
-1. Se dejan los SVG en esta carpeta con los nombres de la tabla.
-2. Se ejecuta `node herramientas/iconos-de-marca.mjs` si cambia el símbolo.
-3. Se borran los PNG de referencia, que ya no harán falta.
+1. Se sustituyen los SVG de esta carpeta, con los mismos nombres.
+2. `node herramientas/iconos-de-marca.mjs`
+3. Se sube todo lo que haya cambiado.

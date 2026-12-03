@@ -155,8 +155,10 @@ export function loQueDice(
   switch (estado) {
     case 'activado':
       return {
-        titulo: 'Ya cobras con tarjeta',
-        detalle: 'Vincula el teléfono o el TPV con el que vas a cobrar, en Ajustes.',
+        // Aún no se cobra con nada: falta vincular el teléfono (Richi, 3-dic).
+        titulo: 'Cobro con tarjeta activado',
+        detalle:
+          'Falta vincular el teléfono con el que cobras: llega con la app de Estook TPV para Android.',
       };
     case 'falta_algo':
       return {

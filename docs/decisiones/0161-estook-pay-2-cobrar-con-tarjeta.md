@@ -100,22 +100,31 @@ ninguna por defecto no elige: es el precio de Richi, y decide Tapaya.
 sociedad): su OpenAPI marca estos campos como opcionales (`null`), pero al validar el alta contesta
 422 con cada uno. Desde ese día el formulario los pide y Estook los manda:
 
-| Lo que pidió su 422                             | Qué se pregunta al dueño                                          |
-| ----------------------------------------------- | ----------------------------------------------------------------- |
-| `identity.incorporationDate`                    | Sociedad: la fecha de constitución. Autónomo: su alta en Hacienda |
-| `business.numberOfEmployees`, `annualTurnover`  | Cuántas personas trabajan y lo facturado el último año, sin IVA   |
-| `business.balanceSheetTotal`                    | Solo la sociedad: el total del balance de sus últimas cuentas     |
-| `company.people[].title`, `ownershipPercentage` | El cargo de cada persona y, si es socio, qué parte tiene          |
-| `kyb.bankAccount.bic`, `bankName`               | El banco y el BIC («Required by Shift4», dice su esquema)         |
-| `productDescriptionAnswers.giftVouchers`        | Nada: lo pone Estook (un bar no vende tarjetas regalo, `false`)   |
+| Lo que pidió su 422                             | Qué se pregunta al dueño                                                                                                                                       |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `identity.incorporationDate`                    | Sociedad: la fecha de constitución. Autónomo: su alta en Hacienda                                                                                              |
+| `business.numberOfEmployees`, `annualTurnover`  | Cuántas personas trabajan y lo facturado el último año, sin IVA                                                                                                |
+| `business.balanceSheetTotal`                    | Sociedad: el total del balance de sus últimas cuentas. Autónomo: lo que vale lo que tiene en el negocio (maquinaria, mobiliario, género y dinero), más o menos |
+| `company.people[].title`, `ownershipPercentage` | El cargo de cada persona y, si es socio, qué parte tiene                                                                                                       |
+| `kyb.bankAccount.bic`, `bankName`               | El banco y el BIC («Required by Shift4», dice su esquema)                                                                                                      |
+| `productDescriptionAnswers.giftVouchers`        | Nada: lo pone Estook (un bar no vende tarjetas regalo, `false`)                                                                                                |
 
 **El BIC lo escribe el dueño**: no hay una tabla oficial de los bancos de España que Estook
 pueda dar por buena, y uno mal puesto lo rechaza el banco. **El autónomo**, además: su cargo
 es «Titular» (lo pone Estook), su país de nacimiento (`placeOfBirthCountryId`, que su esquema
 dice que se manda al banco) y, con pasaporte, dónde se expidió (`passportPlaceOfIssue`,
-obligatorio con pasaporte). **Sin confirmar**: si a un autónomo le pide también el balance;
-no tiene, y no se manda. Si lo pide, su 422 lo dirá campo a campo, con su mensaje, en el
-registro de errores.
+obligatorio con pasaporte).
+
+**Comprobado contra el Tapaya de pruebas** (3-dic), con sus rutas que validan sin crear nada
+(`POST …/onboarding/validate/identity`, `address`, `business` y `kyb`). Primero, el alta de
+antes: repitió **los nueve campos del 422 de IKATZ**, así que esas rutas dicen lo mismo que el
+alta. Después, con lo de ahora, pasan los diez casos: sociedad con una persona y con dos (una
+que administra sin ser socia), autónomo con DNI, NIE y pasaporte, balance 0, BIC de 8 letras y
+sin facturar todavía. **Al autónomo también le exige el balance** («Balance sheet total is
+required for payment processor onboarding»). Acepta un 0, pero un autónomo con cosas en el
+negocio no tiene por qué decir 0, así que se le pregunta. **Lo que estas rutas no prueban**: la
+llamada entera del alta (la oferta de precio y nuestro identificador), que solo se ve haciendo
+un alta de verdad.
 
 **Lo que sí está y no es pregunta, sino pedirlo:** encender los aparatos sin Google («request
 GMS-free support… at developers@tapaya.com»). **Y lo que depende de lo que se negocie:** la

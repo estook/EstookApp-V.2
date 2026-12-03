@@ -137,7 +137,12 @@ describe('el formulario de Estook, en lo que pide el alta de Tapaya', () => {
       bic: 'caix es bb',
       banco: 'CaixaBank',
     },
-    cifras: { empleados: 3, facturacion: 18_000_000, constituida: '2021-02-01' },
+    cifras: {
+      empleados: 3,
+      facturacion: 18_000_000,
+      constituida: '2021-02-01',
+      balance: 1_200_000,
+    },
     ticketMedio: 1240,
     alMes: 2_400_000,
     aparatos: 2,
@@ -238,7 +243,7 @@ describe('el formulario de Estook, en lo que pide el alta de Tapaya', () => {
     expect(cuerpo.kyb.bankAccounts[0]).toMatchObject({ bic: 'CAIXESBB', bankName: 'CaixaBank' });
   });
 
-  it('el autónomo: titular, su país de nacimiento, desde cuándo y sin balance', () => {
+  it('el autónomo: titular, su país de nacimiento, desde cuándo y lo que vale su negocio', () => {
     const cuerpo = cuerpoDelAlta(autonomo);
     expect(cuerpo.kyb.individual).toMatchObject({
       title: 'Titular',
@@ -247,7 +252,8 @@ describe('el formulario de Estook, en lo que pide el alta de Tapaya', () => {
       passportPlaceOfIssue: null,
     });
     expect(cuerpo.identity.incorporationDate).toBe('2021-02-01');
-    expect(cuerpo.business.balanceSheetTotal).toBeNull();
+    // Tapaya lo exige también al autónomo (sus rutas de validar, 3-dic).
+    expect(cuerpo.business.balanceSheetTotal).toBe(1_200_000);
     const conPasaporte = cuerpoDelAlta({
       ...autonomo,
       personas: autonomo.personas.map((p) => ({

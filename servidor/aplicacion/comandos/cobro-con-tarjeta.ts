@@ -274,14 +274,14 @@ const persona = z
 
 /**
  * Las cifras del negocio, en céntimos: desde cuándo existe (la constitución, o el alta del
- * autónomo) y, de una sociedad, también el total de su balance.
+ * autónomo) y el total del balance, que Tapaya pide también al autónomo.
  */
 const cifras = z
   .object({
     empleados: z.number().int().min(0).max(100_000),
     facturacion: z.number().int().min(0).max(1_000_000_000_000),
     constituida: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    balance: z.number().int().min(0).max(1_000_000_000_000).optional(),
+    balance: z.number().int().min(0).max(1_000_000_000_000),
   })
   .strict();
 
@@ -357,8 +357,6 @@ export function loQueFaltaEnElAlta(entrada: z.infer<typeof entradaDelAlta>): rea
         faltan.push(`personas.${String(i)}.porcentaje`);
       }
     });
-    // Y de la sociedad, el total de su balance (un autónomo no tiene).
-    if (entrada.cifras.balance === undefined) faltan.push('cifras.balance');
   }
   return faltan;
 }
@@ -448,9 +446,7 @@ export const empezarElCobroConTarjeta = comando<
         empleados: entrada.cifras.empleados,
         facturacion: entrada.cifras.facturacion,
         constituida: entrada.cifras.constituida,
-        ...(entrada.forma === 'sociedad' && entrada.cifras.balance !== undefined
-          ? { balance: entrada.cifras.balance }
-          : {}),
+        balance: entrada.cifras.balance,
       },
       ticketMedio: entrada.ticket_medio,
       alMes: entrada.al_mes,

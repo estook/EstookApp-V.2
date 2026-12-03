@@ -119,7 +119,7 @@ const autonomo = {
     bic: 'caixesbbxxx',
     banco: 'CaixaBank',
   },
-  cifras: { empleados: 3, facturacion: 18_000_000, constituida: '2021-02-01' },
+  cifras: { empleados: 3, facturacion: 18_000_000, constituida: '2021-02-01', balance: 1_200_000 },
   ticket_medio: 1850,
   al_mes: 3_000_000,
   aparatos: 2,
@@ -234,7 +234,7 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
   });
 
   it('lo que Tapaya exige de una sociedad se pide antes de mandarle nada', async () => {
-    // Su 422 del 3-dic: el cargo de cada persona, la parte de cada socio y el balance.
+    // Su 422 del 3-dic: el cargo de cada persona y la parte de cada socio.
     const sociedad = {
       ...autonomo,
       forma: 'sociedad',
@@ -252,12 +252,12 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
     const fallo = await api.ejecutar(elena, 'empezar_el_cobro_con_tarjeta', sociedad);
     expect(elFallo(fallo)).toBe('faltan_datos');
     expect(fallo).toMatchObject({
-      detalle: { campos: ['personas.0.cargo', 'personas.0.porcentaje', 'cifras.balance'] },
+      detalle: { campos: ['personas.0.cargo', 'personas.0.porcentaje'] },
     });
-    // Sin la fecha de alta (o de constitución) no pasa ni de la entrada.
+    // Sin la fecha de alta (o de constitución) ni el balance no pasa ni de la entrada.
     const sinFecha = { ...autonomo, cifras: { empleados: 3, facturacion: 0 } };
     expect(await api.ejecutar(elena, 'empezar_el_cobro_con_tarjeta', sinFecha)).toMatchObject({
-      detalle: { campos: ['cifras.constituida'] },
+      detalle: { campos: ['cifras.constituida', 'cifras.balance'] },
     });
     // Con pasaporte, dónde se expidió.
     const [el] = autonomo.personas;
@@ -312,6 +312,7 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
       empleados: 3,
       facturacion: 18_000_000,
       constituida: '2021-02-01',
+      balance: 1_200_000,
     });
     const dice = await mio(elena);
     expect(dice.estado).toBe('revisando');

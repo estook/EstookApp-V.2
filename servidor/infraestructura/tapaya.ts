@@ -195,16 +195,18 @@ export interface PersonaDelAlta {
 
 /**
  * Las cifras del negocio que Tapaya pide además (su 422 del 3-dic, con IKATZ): cuántos trabajan,
- * lo facturado el último año y desde cuándo existe el negocio; de una sociedad, también el total
- * de su balance (un autónomo no tiene balance). Las cifras, en céntimos (`minor currency units`).
+ * lo facturado el último año, desde cuándo existe el negocio y el total de su balance. Al
+ * autónomo también se lo pide (comprobado en sus rutas de validar el 3-dic: «Balance sheet total
+ * is required»): lo que vale lo que tiene en el negocio. Las cifras, en céntimos (`minor
+ * currency units`).
  */
 export interface CifrasDelNegocio {
   readonly empleados: number;
   readonly facturacion: number;
   /** «2019-04-01»: la constitución de la sociedad, o el alta del autónomo en Hacienda. */
   readonly constituida: string;
-  /** Solo de una sociedad. */
-  readonly balance?: number;
+  /** De una sociedad, el de sus cuentas; de un autónomo, lo que vale lo que tiene en el negocio. */
+  readonly balance: number;
 }
 
 export interface DatosDelAlta {
@@ -383,7 +385,7 @@ export function cuerpoDelAlta(datos: DatosDelAlta, oferta: string | null = null)
       supportPhone: datos.telefono,
       numberOfEmployees: datos.cifras.empleados,
       annualTurnover: datos.cifras.facturacion,
-      balanceSheetTotal: datos.cifras.balance ?? null,
+      balanceSheetTotal: datos.cifras.balance,
     },
     productDescriptionAnswers: LO_DE_HOSTELERIA,
     terminal: {

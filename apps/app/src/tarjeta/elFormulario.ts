@@ -43,7 +43,7 @@ export interface Formulario {
   readonly facturacion: number | null;
   /** La constitución de la sociedad, o el alta del autónomo en Hacienda. */
   readonly constituida: string;
-  /** Solo de una sociedad. */
+  /** De una sociedad, el de sus cuentas; de un autónomo, lo que vale lo que tiene en el negocio. */
   readonly balance: number | null;
   // ── El autónomo ──
   readonly nombre: string;
@@ -202,10 +202,12 @@ export function loQueFaltaEnElPaso(
     } else if (f.constituida > hoy) {
       falta['constituida'] = 'No puede ser una fecha que no ha llegado.';
     }
-    if (f.forma === 'sociedad') {
-      if (f.balance === null || f.balance < 0) {
-        falta['balance'] = 'Sale en las últimas cuentas anuales (si es nueva, pon 0).';
-      }
+    // El proveedor lo pide también al autónomo, que no hace cuentas anuales: lo que vale lo suyo.
+    if (f.balance === null || f.balance < 0) {
+      falta['balance'] =
+        f.forma === 'sociedad'
+          ? 'Sale en las últimas cuentas anuales (si es nueva, pon 0).'
+          : 'Lo que vale, más o menos, lo que tienes en el negocio (si empiezas, pon 0).';
     }
   }
   if (paso === 1) {
@@ -356,7 +358,7 @@ export function laEntrada(f: Formulario): Record<string, unknown> {
       empleados: Number(f.empleados),
       facturacion: f.facturacion ?? 0,
       constituida: f.constituida,
-      ...(f.forma === 'sociedad' ? { balance: f.balance ?? 0 } : {}),
+      balance: f.balance ?? 0,
     },
     ticket_medio: f.ticketMedio ?? 0,
     al_mes: f.alMes ?? 0,

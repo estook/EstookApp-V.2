@@ -651,17 +651,19 @@ function ElFormulario({
                   poner({ constituida: e.currentTarget.value });
                 }}
               />
-              {f.forma === 'sociedad' && (
-                <CampoMoneda
-                  etiqueta="Total del balance"
-                  ayuda="De las últimas cuentas anuales; si es nueva, 0"
-                  valor={f.balance as Centimos | null}
-                  {...err('balance')}
-                  alCambiar={(balance) => {
-                    poner({ balance });
-                  }}
-                />
-              )}
+              <CampoMoneda
+                etiqueta={f.forma === 'sociedad' ? 'Total del balance' : 'Lo que vale tu negocio'}
+                ayuda={
+                  f.forma === 'sociedad'
+                    ? 'De las últimas cuentas anuales; si es nueva, 0'
+                    : 'Maquinaria, mobiliario, género y dinero del negocio, más o menos'
+                }
+                valor={f.balance as Centimos | null}
+                {...err('balance')}
+                alCambiar={(balance) => {
+                  poner({ balance });
+                }}
+              />
             </Fila>
             <p className="text-secundario text-texto-suave">
               En el banco de tus clientes saldrá «{lo.delLocal.nombre}».

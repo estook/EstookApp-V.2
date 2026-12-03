@@ -44,7 +44,7 @@ const autonomo: Formulario = {
   empleados: '3',
   facturacion: 18_000_000,
   constituida: '2021-02-01',
-  balance: null,
+  balance: 1_200_000,
   nacioEn: 'ES',
   expedidoEn: '',
   ticketMedio: 1850,
@@ -111,11 +111,12 @@ describe('el formulario del cobro con tarjeta', () => {
       bic: 'CAIXESBBXXX',
       banco: 'CaixaBank',
     });
-    // Un autónomo no tiene balance: no se manda.
+    // El balance también: Tapaya se lo pide al autónomo (lo que vale lo que tiene en el negocio).
     expect(entrada['cifras']).toEqual({
       empleados: 3,
       facturacion: 18_000_000,
       constituida: '2021-02-01',
+      balance: 1_200_000,
     });
     const [el] = entrada['personas'] as Record<string, unknown>[];
     expect(el).toMatchObject({ cargo: 'Titular', porcentaje: 100, nacio_en: 'ES' });
@@ -138,6 +139,7 @@ describe('el formulario del cobro con tarjeta', () => {
       empleados: '',
       facturacion: null,
       constituida: '',
+      balance: null,
       nacioEn: '',
       banco: ' ',
       bic: '',
@@ -146,8 +148,10 @@ describe('el formulario del cobro con tarjeta', () => {
       'empleados',
       'facturacion',
       'constituida',
+      'balance',
     ]);
     expect(loQueFaltaEnElPaso(0, vacio, HOY)['constituida']).toMatch(/Hacienda/);
+    expect(loQueFaltaEnElPaso(0, vacio, HOY)['balance']).toMatch(/negocio/);
     expect(Object.keys(loQueFaltaEnElPaso(1, vacio, HOY))).toEqual(['nacioEn']);
     expect(Object.keys(loQueFaltaEnElPaso(2, vacio, HOY))).toEqual(['banco', 'bic']);
     // Un BIC de fuera de España, o mal escrito, no vale; con espacios y en minúsculas, sí.
@@ -221,7 +225,7 @@ describe('el formulario del cobro con tarjeta', () => {
       constituida: '2019-05-20',
       balance: 25_000_000,
     });
-    // Sin cargo, o socio sin parte, no se sigue; el balance, de una sociedad, también se pide.
+    // Sin cargo, o socio sin parte, no se sigue; sin balance, tampoco.
     const aMedias: Formulario = {
       ...sociedad,
       balance: null,

@@ -110,6 +110,19 @@ export interface PipelineDeTapaya {
     readonly items?: readonly unknown[] | null;
   } | null;
   readonly channels?: { readonly inStore?: string | null } | null;
+  /**
+   * Lo que el dueño aún no ha dado (`pipeline.missingItems`): no es una petición de Tapaya, sino
+   * lo que le falta para mandarlo al banco (un papel sin subir, sobre todo). Nunca cambia el tono.
+   */
+  readonly missingItems?: readonly unknown[] | null;
+}
+
+/** Una persona del alta, como la cuenta Tapaya en su estado (`stakeholders`): solo lo que se usa. */
+interface PersonaEnTapaya {
+  readonly personId?: unknown;
+  readonly firstName?: unknown;
+  readonly lastName?: unknown;
+  readonly email?: unknown;
 }
 
 /**
@@ -396,13 +409,160 @@ export class TapayaNoLoAcepta extends Error {
   }
 }
 
+// ── Los papeles ──────────────────────────────────────────────────────────────
+
+/**
+ * Los papeles que se suben, en el `DocumentTypeEnum` de Tapaya (su OpenAPI, leída el 3-dic):
+ *
+ *   identidad  2 · el DNI o el NIE, por las dos caras («Id»)
+ *   pasaporte  6 · la hoja de la foto
+ *   domicilio  3 · un justificante de domicilio de cada persona, de menos de seis meses
+ *   cuenta     5 · que la cuenta es suya: un certificado del banco o un extracto («BankStatement»,
+ *                  obligatorio para todos: «Upload proof of bank account for the merchant regardless»)
+ *   negocio    8 · de un autónomo, que el negocio es suyo: una foto del local o una factura a su
+ *                  nombre («ProofOfBusiness»; se queda en Tapaya, no va al banco)
+ *   sociedad   4 · la escritura o el CIF de una sociedad (opcional)
+ *   otro       1 · lo que pida Tapaya con sus palabras (solo para contestar su petición)
+ */
+export type PapelDelAlta =
+  'identidad' | 'pasaporte' | 'domicilio' | 'cuenta' | 'negocio' | 'sociedad' | 'otro';
+
+export const TIPO_DEL_PAPEL: Readonly<Record<PapelDelAlta, number>> = {
+  identidad: 2,
+  pasaporte: 6,
+  domicilio: 3,
+  cuenta: 5,
+  negocio: 8,
+  sociedad: 4,
+  otro: 1,
+};
+
+/** El papel de un número de Tapaya, o nulo si no es de los que sube Estook. */
+export function papelDelTipo(tipo: number): PapelDelAlta | null {
+  const hallado = Object.entries(TIPO_DEL_PAPEL).find(([, n]) => n === tipo);
+  return hallado === undefined ? null : (hallado[0] as PapelDelAlta);
+}
+
+/** Los de una persona, que Tapaya casa con ella por el número de su documento. */
+export function esDeUnaPersona(papel: PapelDelAlta): boolean {
+  return papel === 'identidad' || papel === 'pasaporte' || papel === 'domicilio';
+}
+
+/** Lo que acepta Tapaya: JPEG, PNG o PDF, de hasta 10 MB cada uno. */
+export type FormatoDelPapel = 'image/jpeg' | 'image/png' | 'application/pdf';
+export const TOPE_DEL_PAPEL = 10 * 1024 * 1024;
+
+export interface FicheroDelPapel {
+  readonly formato: FormatoDelPapel;
+  readonly bytes: Uint8Array;
+}
+
+export interface PapelParaSubir {
+  readonly papel: PapelDelAlta;
+  readonly delantera: FicheroDelPapel;
+  /** La otra cara del DNI o del NIE. */
+  readonly trasera?: FicheroDelPapel;
+  /** El número del documento de la persona (`relatedOfficialIdNumber`), en los suyos. */
+  readonly documentoDeLaPersona?: string;
+}
+
+/** Cómo se contesta una petición de Tapaya: con un texto, o con un papel. */
+export type RespuestaATapaya =
+  | { readonly texto: string }
+  | {
+      readonly delantera: FicheroDelPapel;
+      readonly trasera?: FicheroDelPapel;
+      /** Si la petición admite varios tipos de papel, cuál es este. */
+      readonly tipo?: number;
+    };
+
+// ── Lo que falta ─────────────────────────────────────────────────────────────
+
+/**
+ * Una cosa que falta, ya leída: o la pide Tapaya o el banco (`actionRequired.items`, «pedido»),
+ * o el dueño aún no la ha dado (`missingItems`). Se enseña con palabras de Estook, en la app.
+ */
+export interface LoQueFaltaDelAlta {
+  /** Su identificador en la petición de Tapaya (`itemId`), para contestarla. Nulo si no hay. */
+  readonly item: string | null;
+  /** Su código (`document`, `bankStatement`, `custom`…). Uno nuevo se enseña igual, sin romper. */
+  readonly codigo: string;
+  /** La persona a la que se refiere (`personId`), y su nombre si Tapaya lo sabe. */
+  readonly persona: string | null;
+  readonly nombre: string | null;
+  /** Los tipos de papel que valen (`documentType` o `acceptedDocumentTypes`). */
+  readonly papeles: readonly number[];
+  /** Lo que pide con sus palabras (`description`): texto llano, nunca marcado. */
+  readonly texto: string | null;
+  /** Cómo se contesta (`answerType`): un texto, un papel, un correo, un teléfono, una persona. */
+  readonly comoSeContesta: string | null;
+  /** Si es una petición expresa de Tapaya o del banco, que se contesta y se manda. */
+  readonly pedido: boolean;
+}
+
+/** Los papeles que vale cada código sin `documentType` (su `ActionRequiredItem`). */
+const PAPELES_DEL_CODIGO: Readonly<Record<string, readonly number[]>> = {
+  identityDocument: [2, 6],
+  bankStatement: [5],
+  proofOfBusiness: [8],
+};
+
+function numeros(valor: unknown): readonly number[] {
+  if (typeof valor === 'number' && Number.isInteger(valor)) return [valor];
+  if (!Array.isArray(valor)) return [];
+  return valor.filter((n): n is number => typeof n === 'number' && Number.isInteger(n));
+}
+
+/** Lo que falta, con lo pedido primero y cada cosa una vez (Tapaya avisa que puede estar en los dos). */
+export function loQueFaltaDe(
+  pipeline: PipelineDeTapaya | null,
+  personas: readonly PersonaEnTapaya[],
+): readonly LoQueFaltaDelAlta[] {
+  const nombres = new Map<string, string>();
+  for (const p of personas) {
+    if (typeof p.personId !== 'string') continue;
+    const nombre = [textoONulo(p.firstName), textoONulo(p.lastName)].filter(Boolean).join(' ');
+    const correo = textoONulo(p.email);
+    if (nombre !== '' || correo !== null)
+      nombres.set(p.personId, nombre !== '' ? nombre : (correo ?? ''));
+  }
+  const leer = (bruto: unknown, pedido: boolean): LoQueFaltaDelAlta | null => {
+    const uno = (bruto ?? {}) as Record<string, unknown>;
+    const codigo = textoONulo(uno.code);
+    if (codigo === null) return null;
+    const persona = textoONulo(uno.personId);
+    const deTapaya = [...numeros(uno.documentType), ...numeros(uno.acceptedDocumentTypes)];
+    return {
+      item: textoONulo(uno.itemId),
+      codigo,
+      persona,
+      nombre: persona === null ? null : (nombres.get(persona) ?? null),
+      papeles: deTapaya.length > 0 ? [...new Set(deTapaya)] : (PAPELES_DEL_CODIGO[codigo] ?? []),
+      texto: textoONulo(uno.description)?.slice(0, 500) ?? null,
+      comoSeContesta: textoONulo(uno.answerType),
+      pedido,
+    };
+  };
+  const todos = [
+    ...(pipeline?.actionRequired?.items ?? []).map((i) => leer(i, true)),
+    ...(pipeline?.missingItems ?? []).map((i) => leer(i, false)),
+  ].filter((i): i is LoQueFaltaDelAlta => i !== null);
+  const vistos = new Set<string>();
+  return todos.filter((i) => {
+    const clave = `${i.codigo}|${i.persona ?? ''}|${i.papeles.join(',')}|${i.texto ?? ''}`;
+    if (vistos.has(clave)) return false;
+    vistos.add(clave);
+    return true;
+  });
+}
+
 /** En qué punto está el alta, según su API (que es la que manda, no el aviso). */
 export interface ElAltaEnTapaya {
   readonly estado: Exclude<EstadoDelCobroConTarjeta, 'sin_empezar'>;
   /** Lo que dice Tapaya cuando falta algo o lo rechaza, tal cual. */
   readonly motivo: string | null;
-  /** Lo que pide cuando falta algo (sus `actionRequired.items`). */
-  readonly loQueFalta: readonly unknown[];
+  /** Lo que pide o lo que aún no se ha dado, ya leído. Vacío si está activado o rechazado. */
+  readonly loQueFalta: readonly LoQueFaltaDelAlta[];
 }
 
 /**
@@ -412,12 +572,28 @@ export interface ElAltaEnTapaya {
 export interface Tapaya {
   readonly entorno: EntornoDeTapaya;
   /**
+   * Con el Tapaya de pruebas, **las cuentas que pueden probarlo** (sus códigos, como `ikatz`):
+   * el de pruebas no cobra de verdad, y no se le ofrece a ningún cliente (Richi, 3-dic: nadie
+   * cobra con tarjeta hasta acabar Pay · 2 y el piloto). Con el real no se mira: manda el plan.
+   */
+  readonly pruebanEn: readonly string[];
+  /**
    * Crea el comercio y manda el alta en una sola llamada. Con la IP del dueño, que es su
    * consentimiento («Record the merchant's consent with their IP address»).
    */
   darDeAlta(datos: DatosDelAlta, ipDelDueno: string | null): Promise<{ readonly comercio: string }>;
   /** En qué punto está (`GET /integrator/merchant/{id}/onboarding/status`). */
   elAlta(comercio: string): Promise<ElAltaEnTapaya>;
+  /**
+   * Sube un papel (`POST …/document`, en `multipart/form-data`). Cuando estén todos, Tapaya lo
+   * revisa y lo manda al banco solo («You do not need to mark the last upload»).
+   */
+  subirUnPapel(comercio: string, papel: PapelParaSubir): Promise<void>;
+  /**
+   * Contesta una cosa que pide Tapaya (con un texto o con un papel) y le dice que ya está para
+   * revisar (`…/action-required/submit`). Lo que falta sin petición se sube con `subirUnPapel`.
+   */
+  contestar(comercio: string, item: string, respuesta: RespuestaATapaya): Promise<void>;
 }
 
 function textoONulo(valor: unknown): string | null {
@@ -441,17 +617,40 @@ export function loQueNoAceptaDe(cuerpo: unknown): readonly LoQueNoAcepta[] {
 
 /** Su estado del alta, en lo que guarda Estook. */
 export function elAltaDe(cuerpo: unknown): ElAltaEnTapaya {
-  const pipeline = ((cuerpo ?? {}) as { pipeline?: PipelineDeTapaya | null }).pipeline ?? null;
+  const leidoEntero = (cuerpo ?? {}) as {
+    pipeline?: PipelineDeTapaya | null;
+    stakeholders?: unknown;
+  };
+  const pipeline = leidoEntero.pipeline ?? null;
   // Si contesta, el alta existe: sin `pipeline` está «revisando», nunca «sin empezar».
   const leido = estadoDelAlta(pipeline ?? {});
   const estado = leido === 'sin_empezar' ? 'revisando' : leido;
   const pide = pipeline?.actionRequired ?? null;
   const motivo = textoONulo(pide?.reason) ?? textoONulo(pide?.requiredAction);
+  const personas = Array.isArray(leidoEntero.stakeholders)
+    ? (leidoEntero.stakeholders as readonly PersonaEnTapaya[])
+    : [];
   return {
     estado,
     motivo: estado === 'falta_algo' || estado === 'rechazado' ? motivo : null,
-    loQueFalta: estado === 'falta_algo' && Array.isArray(pide?.items) ? pide.items : [],
+    // Activado o rechazado ya no falta nada; revisando puede faltar un papel sin subir.
+    loQueFalta:
+      estado === 'activado' || estado === 'rechazado' ? [] : loQueFaltaDe(pipeline, personas),
   };
+}
+
+/** Las cuentas que prueban el cobro con tarjeta con el Tapaya de pruebas: «ikatz, otra». */
+export function cuentasQuePrueban(valor: string | undefined): readonly string[] {
+  return (valor ?? '')
+    .split(',')
+    .map((c) => c.trim().toLowerCase())
+    .filter((c) => /^[a-z0-9-]{2,48}$/.test(c));
+}
+
+/** Un fichero, para el `FormData` de Tapaya: con su nombre y su tipo, que es lo que mira. */
+function comoFichero(fichero: FicheroDelPapel, nombre: string): Blob {
+  const extension = fichero.formato === 'application/pdf' ? 'pdf' : fichero.formato.slice(6);
+  return new File([fichero.bytes.slice()], `${nombre}.${extension}`, { type: fichero.formato });
 }
 
 /**
@@ -461,24 +660,33 @@ export function elAltaDe(cuerpo: unknown): ElAltaEnTapaya {
 export function tapayaDeVerdad(
   clave: string | undefined = variable('TAPAYA_CLAVE_SECRETA'),
   entornoPuesto: string | undefined = variable('TAPAYA_ENTORNO'),
+  pruebanEnPuesto: string | undefined = variable('TAPAYA_PRUEBAN_EN'),
 ): Tapaya | null {
   const secreta = (clave ?? '').trim();
   if (secreta === '') return null;
   const entorno = entornoDeTapaya(entornoPuesto?.trim());
   const raiz = RAIZ_DE_TAPAYA[entorno];
 
-  async function pedir(metodo: 'GET' | 'POST' | 'PUT', camino: string, cuerpo?: unknown) {
+  async function pedir(
+    metodo: 'GET' | 'POST' | 'PUT',
+    camino: string,
+    cuerpo?: unknown,
+    espera = ESPERA_MAXIMA_MS,
+  ) {
     let respuesta: Response;
+    // Un papel va en `multipart/form-data`, y el navegador de `fetch` pone su cabecera (con el
+    // separador); lo demás, en JSON.
+    const formulario = cuerpo instanceof FormData;
     try {
       respuesta = await fetch(`${raiz}${camino}`, {
         method: metodo,
         // «Pass it as-is in the `Authorization` header»: sin «Bearer».
         headers: {
           Authorization: secreta,
-          ...(cuerpo === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(cuerpo === undefined || formulario ? {} : { 'Content-Type': 'application/json' }),
         },
-        ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }),
-        signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),
+        ...(cuerpo === undefined ? {} : { body: formulario ? cuerpo : JSON.stringify(cuerpo) }),
+        signal: AbortSignal.timeout(espera),
       });
     } catch (fallo) {
       throw new TapayaNoContesta(null, fallo instanceof Error ? fallo.name : 'sin respuesta');
@@ -492,8 +700,73 @@ export function tapayaDeVerdad(
     return (textoONulo(c.message) ?? textoONulo(c.title) ?? '').slice(0, 400);
   }
 
+  /** Un papel de 10 MB tarda en subir: medio minuto antes de decir que no contesta. */
+  const ESPERA_DE_UN_PAPEL_MS = 30_000;
+
+  function falloDe(respuesta: { estado: number; ok: boolean; cuerpo: unknown }): never {
+    if (respuesta.estado === 422 || respuesta.estado === 400) {
+      const errores = loQueNoAceptaDe(respuesta.cuerpo);
+      throw new TapayaNoLoAcepta(
+        errores.length > 0
+          ? errores
+          : [{ paso: null, campo: null, mensaje: mensajeDe(respuesta.cuerpo), codigo: null }],
+      );
+    }
+    throw new TapayaNoContesta(respuesta.estado, mensajeDe(respuesta.cuerpo));
+  }
+
   return {
     entorno,
+    pruebanEn: cuentasQuePrueban(pruebanEnPuesto),
+
+    async subirUnPapel(comercio, papel) {
+      const formulario = new FormData();
+      formulario.append('paymentProcessorId', String(PROCESADOR_EN_TIENDA));
+      formulario.append('documentType', String(TIPO_DEL_PAPEL[papel.papel]));
+      formulario.append('frontFile', comoFichero(papel.delantera, `${papel.papel}-delante`));
+      if (papel.trasera !== undefined) {
+        formulario.append('backFile', comoFichero(papel.trasera, `${papel.papel}-detras`));
+      }
+      if (papel.documentoDeLaPersona !== undefined) {
+        formulario.append('relatedOfficialIdNumber', papel.documentoDeLaPersona);
+      }
+      const subido = await pedir(
+        'POST',
+        `/integrator/merchant/${encodeURIComponent(comercio)}/document`,
+        formulario,
+        ESPERA_DE_UN_PAPEL_MS,
+      );
+      if (!subido.ok) falloDe(subido);
+    },
+
+    async contestar(comercio, item, respuesta) {
+      const camino = `/integrator/merchant/${encodeURIComponent(comercio)}/onboarding/action-required`;
+      const contestado =
+        'texto' in respuesta
+          ? await pedir('PUT', `${camino}/items/${encodeURIComponent(item)}/text`, {
+              text: respuesta.texto,
+            })
+          : await (() => {
+              const formulario = new FormData();
+              formulario.append('frontFile', comoFichero(respuesta.delantera, 'papel-delante'));
+              if (respuesta.trasera !== undefined) {
+                formulario.append('backFile', comoFichero(respuesta.trasera, 'papel-detras'));
+              }
+              if (respuesta.tipo !== undefined) {
+                formulario.append('documentType', String(respuesta.tipo));
+              }
+              return pedir(
+                'POST',
+                `${camino}/items/${encodeURIComponent(item)}/files`,
+                formulario,
+                ESPERA_DE_UN_PAPEL_MS,
+              );
+            })();
+      if (!contestado.ok) falloDe(contestado);
+      // «Tell Tapaya the answers … are ready for review»: sin esto, Tapaya no se entera.
+      const mandado = await pedir('POST', `${camino}/submit`);
+      if (!mandado.ok) falloDe(mandado);
+    },
 
     async darDeAlta(datos, ipDelDueno) {
       const cuerpo = cuerpoDelAlta(datos);

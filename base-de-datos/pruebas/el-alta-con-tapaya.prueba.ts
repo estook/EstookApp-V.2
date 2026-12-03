@@ -4,7 +4,10 @@ import {
   TapayaNoLoAcepta,
   type DatosDelAlta,
   type ElAltaEnTapaya,
+  type LoQueFaltaDelAlta,
   type LoQueNoAcepta,
+  type PapelParaSubir,
+  type RespuestaATapaya,
   type Tapaya,
 } from '../../servidor/infraestructura/tapaya.ts';
 import type { MiCobroConTarjeta } from '../../servidor/aplicacion/comandos/cobro-con-tarjeta.ts';
@@ -16,12 +19,15 @@ import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.
  * de Ajustes al aviso firmado que la activa.
  *
  *   · sin la clave de Tapaya, «todavía no está abierto», y nada se rompe
+ *   · con el de pruebas, solo las cuentas que lo prueban: a las demás ni se les enseña
  *   · lo empieza la dirección, no el area manager; lo que falta se dice campo a campo
  *   · lo que Tapaya no acepta (su 422) se dice, y en Estook no queda nada
  *   · empezado, «revisando», con el local como nuestro identificador y la IP del dueño
  *   · su aviso, firmado, se apunta una vez y **se confirma en su API**; sin firma, nada
  *   · activado, a la campana de quien lleva la facturación
  *   · «Mirar cómo va» lee su API si el aviso no llega
+ *   · los papeles, uno a uno, con el número del documento de la persona, y nada se guarda
+ *   · lo que pide Tapaya se contesta (con un papel o un texto) y se le manda a revisar
  */
 
 const SECRETO = 'twhsec_el-secreto-de-pruebas';
@@ -31,8 +37,11 @@ function tapayaDeMentira() {
   let estado: ElAltaEnTapaya = { estado: 'revisando', motivo: null, loQueFalta: [] };
   let noAcepta: readonly LoQueNoAcepta[] | null = null;
   let preguntas = 0;
+  const papeles: { comercio: string; papel: PapelParaSubir }[] = [];
+  const respuestas: { comercio: string; item: string; respuesta: RespuestaATapaya }[] = [];
   const tapaya: Tapaya = {
     entorno: 'pruebas',
+    pruebanEn: ['grupo-costa'],
     darDeAlta(datos, ip) {
       if (noAcepta !== null) return Promise.reject(new TapayaNoLoAcepta(noAcepta));
       altas.push({ datos, ip });
@@ -42,10 +51,20 @@ function tapayaDeMentira() {
       preguntas += 1;
       return Promise.resolve(estado);
     },
+    subirUnPapel(comercio, papel) {
+      papeles.push({ comercio, papel });
+      return Promise.resolve();
+    },
+    contestar(comercio, item, respuesta) {
+      respuestas.push({ comercio, item, respuesta });
+      return Promise.resolve();
+    },
   };
   return {
     tapaya,
     altas,
+    papeles,
+    respuestas,
     preguntas: () => preguntas,
     decir: (nuevo: ElAltaEnTapaya) => {
       estado = nuevo;
@@ -148,15 +167,31 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
     );
   });
 
-  it('con el Tapaya de pruebas, cualquier local puede probarlo, con su nombre puesto', async () => {
+  it('con el Tapaya de pruebas, la cuenta que lo prueba puede, con su nombre puesto', async () => {
     const dice = await mio(elena);
     expect(dice).toMatchObject({
       abierto: true,
       entorno: 'pruebas',
       sePuedeEmpezar: true,
       estado: 'sin_empezar',
+      cuentaAcabaEn: null,
     });
     expect(dice.delLocal.nombre.length).toBeGreaterThan(0);
+    // Sin ventas de verdad en Estook TPV, una estimación que el dueño corrige.
+    expect(dice.ventas).toEqual({ ticketMedio: 2000, alMes: 1_500_000, deSusVentas: false });
+  });
+
+  it('una cuenta que no lo prueba no puede empezarlo, y la app no se lo enseña', async () => {
+    const otra = montarLaApi(base.bd, {
+      cobroConTarjeta: { ...mentira.tapaya, pruebanEn: ['ikatz'] },
+    });
+    const token = await dentro(otra, 'elena@ejemplo.estook.com');
+    const dice = losDatos<MiCobroConTarjeta>(await otra.consultar(token, 'mi_cobro_con_tarjeta'));
+    expect(dice).toMatchObject({ abierto: true, sePuedeEmpezar: false, estado: 'sin_empezar' });
+    expect(elFallo(await otra.ejecutar(token, 'empezar_el_cobro_con_tarjeta', autonomo))).toBe(
+      'plan_proximamente',
+    );
+    expect(mentira.altas).toHaveLength(0);
   });
 
   it('no lo empieza el area manager, que no lleva la facturación', async () => {
@@ -202,9 +237,80 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
     const dice = await mio(elena);
     expect(dice.estado).toBe('revisando');
     expect(dice.empezadoEn).not.toBeNull();
+    // De la cuenta solo quedan sus cuatro últimas cifras; el IBAN entero, ni el DNI, en ningún sitio.
+    expect(dice.cuentaAcabaEn).toBe('1332');
+    const { rows } = await base.bd.query<{ fila: string }>(
+      `select row_to_json(c)::text as fila from estook.cobro_con_tarjeta c where local_id = $1`,
+      [localId],
+    );
+    expect(rows[0]?.fila).not.toContain('0418');
+    expect(rows[0]?.fila).not.toContain('12345678Z');
     expect(elFallo(await api.ejecutar(elena, 'empezar_el_cobro_con_tarjeta', autonomo))).toBe(
       'ya_hecho',
     );
+  });
+
+  it('un papel de una persona necesita el número de su documento; uno roto no sale', async () => {
+    const jpg =
+      'data:image/jpeg;base64,' +
+      Buffer.from(
+        new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...new Array<number>(120).fill(7)]),
+      ).toString('base64');
+    const sinNumero = await api.ejecutar(elena, 'subir_un_papel_del_cobro_con_tarjeta', {
+      papel: 'domicilio',
+      ficheros: [{ mime: 'image/jpeg', base64: jpg }],
+    });
+    expect(elFallo(sinNumero)).toBe('faltan_datos');
+    const mentiroso = await api.ejecutar(elena, 'subir_un_papel_del_cobro_con_tarjeta', {
+      papel: 'cuenta',
+      ficheros: [{ mime: 'application/pdf', base64: jpg }],
+    });
+    expect(elFallo(mentiroso)).toBe('faltan_datos');
+    expect(mentira.papeles).toHaveLength(0);
+
+    const hecho = await api.ejecutar(elena, 'subir_un_papel_del_cobro_con_tarjeta', {
+      papel: 'identidad',
+      ficheros: [
+        { mime: 'image/jpeg', base64: jpg },
+        { mime: 'image/jpeg', base64: jpg },
+      ],
+      documento_de_la_persona: '12345678z',
+    });
+    expect(losDatos<{ estado: string }>(hecho).estado).toBe('revisando');
+    expect(mentira.papeles).toHaveLength(1);
+    expect(mentira.papeles[0]).toMatchObject({
+      comercio: 'comercio-1',
+      papel: { papel: 'identidad', documentoDeLaPersona: '12345678Z' },
+    });
+    expect(mentira.papeles[0]?.papel.trasera?.formato).toBe('image/jpeg');
+    expect((await mio(elena)).papelesEn).not.toBeNull();
+
+    // La cuenta y el negocio no son de una persona: sin número.
+    losDatos(
+      await api.ejecutar(elena, 'subir_un_papel_del_cobro_con_tarjeta', {
+        papel: 'cuenta',
+        ficheros: [{ mime: 'image/jpeg', base64: jpg }],
+      }),
+    );
+    expect(mentira.papeles[1]?.papel).not.toHaveProperty('documentoDeLaPersona');
+  });
+
+  it('lo que pide Tapaya se contesta con un texto, desde la dirección', async () => {
+    const item = crypto.randomUUID();
+    expect(
+      elFallo(
+        await api.ejecutar(ignacio, 'contestar_el_cobro_con_tarjeta', { item, texto: 'Hola' }),
+      ),
+    ).toBe('sin_permiso');
+    losDatos(
+      await api.ejecutar(elena, 'contestar_el_cobro_con_tarjeta', {
+        item,
+        texto: 'Abrimos de martes a domingo',
+      }),
+    );
+    expect(mentira.respuestas).toEqual([
+      { comercio: 'comercio-1', item, respuesta: { texto: 'Abrimos de martes a domingo' } },
+    ]);
   });
 
   it('un aviso sin la firma de Tapaya no hace nada', async () => {
@@ -241,11 +347,32 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
     expect((await mio(elena)).estado).toBe('activado');
   });
 
+  it('activado, ya no se suben papeles', async () => {
+    const jpg = Buffer.from(
+      new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...new Array<number>(120).fill(7)]),
+    ).toString('base64');
+    const fallo = await api.ejecutar(elena, 'subir_un_papel_del_cobro_con_tarjeta', {
+      papel: 'cuenta',
+      ficheros: [{ mime: 'image/jpeg', base64: jpg }],
+    });
+    expect(elFallo(fallo)).toBe('ya_hecho');
+  });
+
   it('«Mirar cómo va» lee su API si el aviso no llega: lo que falta, con su motivo', async () => {
+    const falta: LoQueFaltaDelAlta = {
+      item: null,
+      codigo: 'document',
+      persona: null,
+      nombre: null,
+      papeles: [3],
+      texto: null,
+      comoSeContesta: null,
+      pedido: true,
+    };
     mentira.decir({
       estado: 'falta_algo',
       motivo: 'Falta un justificante de domicilio.',
-      loQueFalta: [{ code: 'document', documentType: 3 }],
+      loQueFalta: [falta],
     });
     const hecho = losDatos<{ estado: string }>(
       await api.ejecutar(elena, 'mirar_el_cobro_con_tarjeta', {}),
@@ -255,7 +382,7 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
     expect(dice).toMatchObject({
       estado: 'falta_algo',
       motivo: 'Falta un justificante de domicilio.',
-      loQueFalta: [{ code: 'document', documentType: 3 }],
+      loQueFalta: [falta],
       activadoEn: null,
     });
   });

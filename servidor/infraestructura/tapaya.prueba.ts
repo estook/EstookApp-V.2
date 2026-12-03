@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   elAltaDe,
   loQueNoAceptaDe,
+  loQueFaltaDe,
   tapayaDeVerdad,
   TapayaNoContesta,
   TapayaNoLoAcepta,
@@ -227,12 +228,72 @@ describe('lo que contesta Tapaya, en lo que guarda Estook', () => {
     ).toEqual({
       estado: 'falta_algo',
       motivo: 'Falta el domicilio',
-      loQueFalta: [{ code: 'document' }],
+      loQueFalta: [
+        {
+          item: null,
+          codigo: 'document',
+          persona: null,
+          nombre: null,
+          papeles: [],
+          texto: null,
+          comoSeContesta: null,
+          pedido: true,
+        },
+      ],
     });
     expect(elAltaDe({})).toEqual({ estado: 'revisando', motivo: null, loQueFalta: [] });
+    // Revisando, pero con un papel sin subir: se dice, con el nombre de la persona.
+    expect(
+      elAltaDe({
+        pipeline: {
+          onboardingTone: 'inProgress',
+          missingItems: [{ code: 'document', personId: 'p1', documentType: 3 }],
+        },
+        stakeholders: [{ personId: 'p1', firstName: 'Ane', lastName: 'Etxeberria' }],
+      }).loQueFalta,
+    ).toEqual([
+      {
+        item: null,
+        codigo: 'document',
+        persona: 'p1',
+        nombre: 'Ane Etxeberria',
+        papeles: [3],
+        texto: null,
+        comoSeContesta: null,
+        pedido: false,
+      },
+    ]);
     expect(
       elAltaDe({ pipeline: { onboardingTone: 'live', channels: { inStore: 'processing' } } }),
     ).toEqual({ estado: 'activado', motivo: null, loQueFalta: [] });
+  });
+});
+
+describe('lo que falta', () => {
+  it('lo pedido va primero, cada cosa una vez, y un código sin papel trae los suyos', () => {
+    const falta = loQueFaltaDe(
+      {
+        actionRequired: {
+          items: [
+            { itemId: 'i1', code: 'bankStatement', answerType: 'file' },
+            {
+              itemId: 'i2',
+              code: 'custom',
+              description: '¿Abres los domingos?',
+              answerType: 'singleLine',
+            },
+          ],
+        },
+        missingItems: [{ code: 'bankStatement' }, { code: 'proofOfBusiness' }, { nada: 1 }],
+      },
+      [],
+    );
+    expect(falta.map((f) => [f.codigo, f.item, f.pedido, f.papeles])).toEqual([
+      ['bankStatement', 'i1', true, [5]],
+      ['custom', 'i2', true, []],
+      ['proofOfBusiness', null, false, [8]],
+    ]);
+    expect(falta[1]?.texto).toBe('¿Abres los domingos?');
   });
 });
 
@@ -279,6 +340,65 @@ describe('el Tapaya de verdad', () => {
     expect(tapayaDeVerdad('  ', 'real')).toBeNull();
     expect(tapayaDeVerdad('sk_prueba', undefined)?.entorno).toBe('pruebas');
     expect(tapayaDeVerdad('sk_prueba', 'real')?.entorno).toBe('real');
+  });
+
+  it('las cuentas que lo prueban con el de pruebas, y sin ponerlas, ninguna', () => {
+    expect(tapayaDeVerdad('sk_prueba', undefined, undefined)?.pruebanEn).toEqual([]);
+    expect(
+      tapayaDeVerdad('sk_prueba', undefined, ' IKATZ, otra-cuenta ,, no vale!')?.pruebanEn,
+    ).toEqual(['ikatz', 'otra-cuenta']);
+  });
+
+  it('un papel: en multipart, con el procesador de tienda, su tipo y el documento de la persona', async () => {
+    const llamadas = contestar({ estado: 200, cuerpo: { frontFileId: 'f1' } });
+    const tapaya = tapayaDeVerdad('sk_prueba', undefined);
+    const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+    await tapaya?.subirUnPapel('comercio-9', {
+      papel: 'identidad',
+      delantera: { formato: 'image/jpeg', bytes: jpg },
+      trasera: { formato: 'image/jpeg', bytes: jpg },
+      documentoDeLaPersona: '12345678Z',
+    });
+    expect(llamadas[0]?.url).toBe(
+      'https://api.sandbox.tapaya.com/integrator/merchant/comercio-9/document',
+    );
+    const enviado = llamadas[0]?.init.body as FormData;
+    expect(enviado).toBeInstanceOf(FormData);
+    expect(enviado.get('paymentProcessorId')).toBe('5');
+    expect(enviado.get('documentType')).toBe('2');
+    expect(enviado.get('relatedOfficialIdNumber')).toBe('12345678Z');
+    expect((enviado.get('frontFile') as File).type).toBe('image/jpeg');
+    expect((enviado.get('backFile') as File).name).toBe('identidad-detras.jpeg');
+    // El tipo lo pone `fetch` con su separador: si lo pusiéramos nosotros, se rompería.
+    expect(llamadas[0]?.init.headers as Record<string, string>).not.toHaveProperty('Content-Type');
+  });
+
+  it('un papel que no acepta (400) se dice; contestar una petición la manda a revisar', async () => {
+    contestar({ estado: 400, cuerpo: { message: 'El fichero no es legible' } });
+    const tapaya = tapayaDeVerdad('sk_prueba', undefined);
+    const pdf = {
+      formato: 'application/pdf' as const,
+      bytes: new Uint8Array([0x25, 0x50, 0x44, 0x46]),
+    };
+    await expect(
+      tapaya?.subirUnPapel('comercio-9', { papel: 'cuenta', delantera: pdf }),
+    ).rejects.toBeInstanceOf(TapayaNoLoAcepta);
+
+    const llamadas = contestar({ estado: 200, cuerpo: {} }, { estado: 200, cuerpo: {} });
+    await tapaya?.contestar('comercio-9', 'item-1', { texto: 'Abrimos de 12 a 24' });
+    expect(llamadas[0]?.url).toBe(
+      'https://api.sandbox.tapaya.com/integrator/merchant/comercio-9/onboarding/action-required/items/item-1/text',
+    );
+    expect(JSON.parse(llamadas[0]?.init.body as string)).toEqual({ text: 'Abrimos de 12 a 24' });
+    expect(llamadas[1]?.url).toBe(
+      'https://api.sandbox.tapaya.com/integrator/merchant/comercio-9/onboarding/action-required/submit',
+    );
+    expect(llamadas[1]?.init.body).toBeUndefined();
+
+    const otras = contestar({ estado: 200, cuerpo: {} }, { estado: 200, cuerpo: {} });
+    await tapaya?.contestar('comercio-9', 'item-2', { delantera: pdf, tipo: 3 });
+    expect(otras[0]?.url).toContain('/action-required/items/item-2/files');
+    expect((otras[0]?.init.body as FormData).get('documentType')).toBe('3');
   });
 
   it('el alta: la clave tal cual, a su API de pruebas, y luego la IP del dueño', async () => {

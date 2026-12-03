@@ -566,9 +566,11 @@ import {
   usarLaEmpresa,
 } from './comandos/facturacion.ts';
 import {
+  contestarElCobroConTarjeta,
   empezarElCobroConTarjeta,
   miCobroConTarjeta,
   mirarElCobroConTarjeta,
+  subirUnPapelDelCobroConTarjeta,
 } from './comandos/cobro-con-tarjeta.ts';
 import {
   guardarElProductor,
@@ -1416,6 +1418,8 @@ export const catalogo = {
     // ── Estook Pay · 2 · 1 · El alta del cobro con tarjeta (0161) ─────────────
     [empezarElCobroConTarjeta.nombre]: empezarElCobroConTarjeta,
     [mirarElCobroConTarjeta.nombre]: mirarElCobroConTarjeta,
+    [subirUnPapelDelCobroConTarjeta.nombre]: subirUnPapelDelCobroConTarjeta,
+    [contestarElCobroConTarjeta.nombre]: contestarElCobroConTarjeta,
 
     // ── T6 · 1 · El alta de facturación (0126) ───────────────────────────────
     //

@@ -28,6 +28,11 @@ create table estook.cobro_con_tarjeta (
   motivo           text,
   -- Lo que pide cuando falta algo (sus `actionRequired.items`), para contestarlo desde Estook.
   lo_que_falta     jsonb        not null default '[]'::jsonb,
+  -- Las cuatro últimas cifras de la cuenta donde cobra («A la cuenta acabada en 7781», la
+  -- maqueta, apartado 3). El IBAN entero va a Tapaya y no se guarda.
+  cuenta_acaba_en  text,
+  -- Cuándo se subió el último papel, para la línea «Los documentos» de «Estamos revisando».
+  papeles_en       timestamptz,
   empezado_en      timestamptz  not null default now(),
   empezado_por     uuid         references estook.persona (id),
   activado_en      timestamptz,
@@ -36,6 +41,8 @@ create table estook.cobro_con_tarjeta (
   constraint cobro_con_tarjeta_estado_conocido
     check (estado in ('revisando', 'falta_algo', 'activado', 'rechazado')),
   constraint cobro_con_tarjeta_entorno_conocido check (entorno in ('pruebas', 'real')),
+  constraint cobro_con_tarjeta_cuatro_cifras
+    check (cuenta_acaba_en is null or cuenta_acaba_en ~ '^[0-9]{4}$'),
   constraint cobro_con_tarjeta_activado_con_fecha
     check (estado <> 'activado' or activado_en is not null),
   constraint cobro_con_tarjeta_rechazado_con_fecha

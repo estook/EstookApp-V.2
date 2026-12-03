@@ -96,6 +96,27 @@ Estook lee las ofertas de tienda (`GET …/commission-profiles?pricingType=insto
 alta la marcada por defecto o, si no hay, la única activa (`commissionProfileIds`). Con varias y
 ninguna por defecto no elige: es el precio de Richi, y decide Tapaya.
 
+**Lo que Tapaya exige aunque su esquema lo deje en blanco** (3-dic, el segundo alta de IKATZ, una
+sociedad): su OpenAPI marca estos campos como opcionales (`null`), pero al validar el alta contesta
+422 con cada uno. Desde ese día el formulario los pide y Estook los manda:
+
+| Lo que pidió su 422                             | Qué se pregunta al dueño                                          |
+| ----------------------------------------------- | ----------------------------------------------------------------- |
+| `identity.incorporationDate`                    | Sociedad: la fecha de constitución. Autónomo: su alta en Hacienda |
+| `business.numberOfEmployees`, `annualTurnover`  | Cuántas personas trabajan y lo facturado el último año, sin IVA   |
+| `business.balanceSheetTotal`                    | Solo la sociedad: el total del balance de sus últimas cuentas     |
+| `company.people[].title`, `ownershipPercentage` | El cargo de cada persona y, si es socio, qué parte tiene          |
+| `kyb.bankAccount.bic`, `bankName`               | El banco y el BIC («Required by Shift4», dice su esquema)         |
+| `productDescriptionAnswers.giftVouchers`        | Nada: lo pone Estook (un bar no vende tarjetas regalo, `false`)   |
+
+**El BIC lo escribe el dueño**: no hay una tabla oficial de los bancos de España que Estook
+pueda dar por buena, y uno mal puesto lo rechaza el banco. **El autónomo**, además: su cargo
+es «Titular» (lo pone Estook), su país de nacimiento (`placeOfBirthCountryId`, que su esquema
+dice que se manda al banco) y, con pasaporte, dónde se expidió (`passportPlaceOfIssue`,
+obligatorio con pasaporte). **Sin confirmar**: si a un autónomo le pide también el balance;
+no tiene, y no se manda. Si lo pide, su 422 lo dirá campo a campo, con su mensaje, en el
+registro de errores.
+
 **Lo que sí está y no es pregunta, sino pedirlo:** encender los aparatos sin Google («request
 GMS-free support… at developers@tapaya.com»). **Y lo que depende de lo que se negocie:** la
 tarifa en euros (la oferta se crea en su panel, con lo acordado).
@@ -134,9 +155,9 @@ cuatro pasos cortos, y con todo lo que Estook ya sabe puesto de antemano:
 
 | Paso                   | Lo que se le pregunta al dueño                                                                                                                                                                                                                                                                                                                                                                                                                       | Lo que pone Estook solo                                                                                                           |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **1 · El negocio**     | Autónomo o sociedad; nombre fiscal; NIF o CIF; dirección fiscal; correo y teléfono                                                                                                                                                                                                                                                                                                                                                                   | El nombre del local, que es el que sale en el banco del cliente (de 5 a 22 letras)                                                |
-| **2 · Quién lo lleva** | Autónomo: él (nombre, apellidos, fecha de nacimiento, nacionalidad, DNI o NIE con su caducidad, domicilio). Sociedad: cada administrador y cada socio con más del 25 %; de cada uno basta su correo, y Tapaya le escribe para que ponga lo suyo                                                                                                                                                                                                      | —                                                                                                                                 |
-| **3 · Dónde cobras**   | El IBAN y el titular de la cuenta                                                                                                                                                                                                                                                                                                                                                                                                                    | Lo que se cobra de media y al mes, **sacado de sus ventas en Estook** (o una estimación si es nuevo), que el dueño puede corregir |
+| **1 · El negocio**     | Autónomo o sociedad; nombre fiscal; NIF o CIF; dirección fiscal; correo y teléfono; cuántos trabajan, lo facturado el último año y desde cuándo existe; de una sociedad, el total del balance                                                                                                                                                                                                                                                        | El nombre del local, que es el que sale en el banco del cliente (de 5 a 22 letras)                                                |
+| **2 · Quién lo lleva** | Autónomo: él (nombre, apellidos, fecha de nacimiento, nacionalidad, país de nacimiento, DNI, NIE o pasaporte con su caducidad y, con pasaporte, dónde se expidió; domicilio). Sociedad: cada administrador y cada socio con más del 25 %; de cada uno, su correo, su cargo y, si es socio, su parte, y Tapaya le escribe para que ponga lo suyo                                                                                                      | —                                                                                                                                 |
+| **3 · Dónde cobras**   | El IBAN y el titular de la cuenta; el banco y su BIC                                                                                                                                                                                                                                                                                                                                                                                                 | Lo que se cobra de media y al mes, **sacado de sus ventas en Estook** (o una estimación si es nuevo), que el dueño puede corregir |
 | **4 · Los papeles**    | Autónomo: el DNI o NIE por las dos caras (o la hoja del pasaporte), **un justificante de domicilio** (factura, contrato de alquiler o extracto, de menos de seis meses), **que la cuenta es suya** (el certificado de titularidad o un extracto con el titular y el IBAN) y una foto del local o una factura a su nombre. Sociedad: que la cuenta es suya y, si la tiene, la escritura o el CIF; cada persona pone lo suyo desde el correo de Tapaya | —                                                                                                                                 |
 
 Y la casilla, obligatoria: «Acepto las condiciones y la política de privacidad de nuestro

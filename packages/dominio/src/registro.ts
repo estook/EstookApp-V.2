@@ -114,6 +114,14 @@ export const LOCALES_SIN_HABLAR_CON_NOSOTROS = 10;
 export const CORREO_DE_AYUDA = 'info@estook.com';
 
 /**
+ * **El teléfono de Estook para los clientes** (Richi, 3-dic): el «¿Te has atascado?» de lo que
+ * no se puede acabar solo, como el alta del cobro con tarjeta. Escrito para leerlo; para
+ * llamar, `TELEFONO_DE_AYUDA_PARA_LLAMAR`.
+ */
+export const TELEFONO_DE_AYUDA = '672 29 62 26';
+export const TELEFONO_DE_AYUDA_PARA_LLAMAR = 'tel:+34672296226';
+
+/**
  * Los planes del Manifiesto (32), **sin IVA**: el IVA se suma aparte en cada cobro.
  *
  * **Los precios de verdad los cobra Stripe**: estos son los que se enseñan, y una prueba

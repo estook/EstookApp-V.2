@@ -200,6 +200,38 @@ va» pregunta a su API. El aviso a la campana y al correo es `tarjeta.alta`.
 **Lo que falta algo** se contesta desde Estook (sus `action-required/items`: un texto, un
 documento o una persona), y se vuelve a mandar.
 
+**Lo que falta, explicado** (3-dic, tras el alta de IKATZ; Richi: «tú y yo lo sabemos, pero ellos
+no», y no sabía que tenía que salir de la app). Sus 16 códigos se dicen en castellano llano, cada
+uno con qué hay que hacer y **cómo**: se sube un papel, se contesta un texto, se abre el
+formulario de una persona, o se habla con Estook. Nada se queda en «Un dato más del negocio».
+
+- **Los datos de cada persona no se pueden poner desde Estook**: el banco pide que los ponga ella,
+  en la página segura de Tapaya, con su enlace (su API no deja rellenarlos por ella). Lo más cerca
+  posible: el botón «Poner mis datos» (o «Abrir sus datos», si es otra persona) abre una hoja con
+  tres pasos y «Abrir el formulario», que es su enlace. Se pide cada vez a
+  `POST …/stakeholder/{personId}/invite/resend?sendEmail=false`, que da el enlace sin mandar
+  correo y sin la espera de 10 minutos. **No se guarda**: quien lo tiene rellena lo de esa
+  persona (es `conSecreto`). Solo se abre si es de `tapaya.com` por `https`.
+- **«Mandarle el correo otra vez»**, para otra persona: la misma ruta con correo. Antes de 10
+  minutos Tapaya contesta 409 `API-0032`, y se dice «espera un poco», sin fallo.
+- **Una línea por persona**: la invitación (`stakeholderInvite`), sus datos (`stakeholderKyb`) y
+  los de su documento (`identityDetails`, `passportDetails`) son lo mismo para el dueño. Con en qué
+  va (sus `stakeholders[].state`: sin empezar, datos, documentos, aceptada o rechazada con su
+  motivo) y hasta cuándo vale el enlace del correo.
+- **Tapaya no devuelve el nombre de la persona hasta que pone sus datos**: mientras, se enseña su
+  correo; si es el de quien mira, «tus datos».
+- **La cabeza dice lo que hay**: con solo datos de personas, «Falta un paso: tus datos» (no
+  «Contéstalo aquí»); con varias cosas, cuántas.
+- **«¿Te has atascado?»** en cada estado donde uno se puede quedar parado (revisando con algo
+  pendiente, falta algo y rechazado): llamar al **672 29 62 26** o escribir a **info@estook.com**
+  (`TELEFONO_DE_AYUDA`, `CORREO_DE_AYUDA`). Lo que no se puede hacer desde la app (la cuenta,
+  los socios, cuánto tardas en servir…) lleva su botón «Llamar».
+
+Comprobado contra el Tapaya de pruebas con el alta de IKATZ: una sola línea en vez de dos y el
+enlace de `platform.tapaya.com`, sin mandar ningún correo. **Sin confirmar**: qué pide
+exactamente su formulario a cada persona (su documentación no lo describe); por eso los pasos
+dicen «si te los pide, sube tus documentos».
+
 **Los papeles, tal como los pide su API** (leída otra vez el 3-dic, al construirlo; esto
 corrige lo de arriba, que no los nombraba bien): se suben uno a uno a
 `POST /integrator/merchant/{id}/document`, en `multipart/form-data`, en JPEG, PNG o PDF de hasta
@@ -212,7 +244,7 @@ antes de subirlas (JPEG de 2.400 px) y comprueba que un PDF lo es de verdad.
 
 **El rechazo, sin sus dos salidas por ahora**: la maqueta dibuja «Pasar a Pro» o «Cancelar»
 con la devolución calculada, pero eso solo tiene sentido con el plan Pay, y hoy nadie puede
-tenerlo (apartado 3, punto 5). Se enseñan el motivo y «escríbenos», y las dos salidas llegan
+tenerlo (apartado 3, punto 5). Se enseñan el motivo y «¿Te has atascado?», y las dos salidas llegan
 cuando Pay se pueda contratar. **Tampoco hay enlace a las tarifas** hasta que exista la web.
 
 **Lo que necesita el teléfono que cobra** (su documentación, «Supported devices» y «Device

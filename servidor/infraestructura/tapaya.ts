@@ -123,7 +123,28 @@ interface PersonaEnTapaya {
   readonly firstName?: unknown;
   readonly lastName?: unknown;
   readonly email?: unknown;
+  /** `pending`, `dataSubmitted`, `documentsSubmitted`, `accepted` o `rejected`. */
+  readonly state?: unknown;
+  /** Por qué se la rechazó, con las palabras de Tapaya o del banco. */
+  readonly rejectedMsg?: unknown;
+  /** Hasta cuándo vale el enlace de su correo. */
+  readonly inviteExpiresAt?: unknown;
 }
+
+/**
+ * En qué va una persona con lo suyo (sus datos y sus papeles), en lo que se enseña: sin
+ * empezar, con los datos puestos, con los papeles subidos, aceptada o rechazada. Un estado que
+ * Tapaya añada mañana se lee como «sin empezar»: se le sigue ofreciendo el enlace.
+ */
+export type EnQueVaLaPersona = 'sin_empezar' | 'datos' | 'papeles' | 'aceptada' | 'rechazada';
+
+const EN_QUE_VA: Readonly<Record<string, EnQueVaLaPersona>> = {
+  pending: 'sin_empezar',
+  dataSubmitted: 'datos',
+  documentsSubmitted: 'papeles',
+  accepted: 'aceptada',
+  rejected: 'rechazada',
+};
 
 /**
  * Su estado, en el de Estook. Manda **el canal de tienda** (`channels.inStore`), que es el
@@ -604,7 +625,31 @@ export interface LoQueFaltaDelAlta {
   readonly comoSeContesta: string | null;
   /** Si es una petición expresa de Tapaya o del banco, que se contesta y se manda. */
   readonly pedido: boolean;
+  /**
+   * Cuando lo que falta es **lo de una persona** (sus datos y sus papeles, que pone ella en la
+   * página segura de Tapaya): en qué va, por qué la rechazaron y hasta cuándo vale su enlace.
+   * Lo guardado antes del 3-dic no lo trae.
+   */
+  readonly deLaPersona?: {
+    readonly enQueVa: EnQueVaLaPersona;
+    readonly motivo: string | null;
+    readonly caduca: string | null;
+  } | null;
 }
+
+/**
+ * Los códigos que son **lo de una persona**, que no se contesta desde Estook sino en su enlace
+ * («The person receives an email link to complete their details and upload their own
+ * documents»): la invitación sin abrir (`stakeholderInvite`), sus datos sin acabar o rechazados
+ * (`stakeholderKyb`) y los de su documento (`identityDetails`, `passportDetails`). Con su
+ * `personId`. Para el dueño es lo mismo, y se enseña una sola vez por persona.
+ */
+export const CODIGOS_DE_LA_PERSONA: readonly string[] = [
+  'stakeholderInvite',
+  'stakeholderKyb',
+  'identityDetails',
+  'passportDetails',
+];
 
 /** Los papeles que vale cada código sin `documentType` (su `ActionRequiredItem`). */
 const PAPELES_DEL_CODIGO: Readonly<Record<string, readonly number[]>> = {
@@ -625,12 +670,20 @@ export function loQueFaltaDe(
   personas: readonly PersonaEnTapaya[],
 ): readonly LoQueFaltaDelAlta[] {
   const nombres = new Map<string, string>();
+  const enQueVan = new Map<string, NonNullable<LoQueFaltaDelAlta['deLaPersona']>>();
   for (const p of personas) {
     if (typeof p.personId !== 'string') continue;
     const nombre = [textoONulo(p.firstName), textoONulo(p.lastName)].filter(Boolean).join(' ');
     const correo = textoONulo(p.email);
+    // Tapaya no devuelve el nombre hasta que la persona pone sus datos: mientras, su correo.
     if (nombre !== '' || correo !== null)
       nombres.set(p.personId, nombre !== '' ? nombre : (correo ?? ''));
+    const estado = textoONulo(p.state);
+    enQueVan.set(p.personId, {
+      enQueVa: (estado === null ? undefined : EN_QUE_VA[estado]) ?? 'sin_empezar',
+      motivo: textoONulo(p.rejectedMsg)?.slice(0, 500) ?? null,
+      caduca: textoONulo(p.inviteExpiresAt),
+    });
   }
   const leer = (bruto: unknown, pedido: boolean): LoQueFaltaDelAlta | null => {
     const uno = (bruto ?? {}) as Record<string, unknown>;
@@ -647,6 +700,10 @@ export function loQueFaltaDe(
       texto: textoONulo(uno.description)?.slice(0, 500) ?? null,
       comoSeContesta: textoONulo(uno.answerType),
       pedido,
+      deLaPersona:
+        persona !== null && CODIGOS_DE_LA_PERSONA.includes(codigo)
+          ? (enQueVan.get(persona) ?? { enQueVa: 'sin_empezar', motivo: null, caduca: null })
+          : null,
     };
   };
   const todos = [
@@ -655,7 +712,11 @@ export function loQueFaltaDe(
   ].filter((i): i is LoQueFaltaDelAlta => i !== null);
   const vistos = new Set<string>();
   return todos.filter((i) => {
-    const clave = `${i.codigo}|${i.persona ?? ''}|${i.papeles.join(',')}|${i.texto ?? ''}`;
+    // Lo de una persona sale una vez por persona, aunque Tapaya diga la invitación y los datos.
+    const clave =
+      i.deLaPersona !== null && i.deLaPersona !== undefined
+        ? `persona|${i.persona ?? ''}`
+        : `${i.codigo}|${i.persona ?? ''}|${i.papeles.join(',')}|${i.texto ?? ''}`;
     if (vistos.has(clave)) return false;
     vistos.add(clave);
     return true;
@@ -700,6 +761,39 @@ export interface Tapaya {
    * revisar (`…/action-required/submit`). Lo que falta sin petición se sube con `subirUnPapel`.
    */
   contestar(comercio: string, item: string, respuesta: RespuestaATapaya): Promise<void>;
+  /**
+   * **El enlace donde una persona del alta pone sus datos y sus papeles**
+   * (`POST …/stakeholder/{personId}/invite/resend`). Con `correo`, Tapaya se lo manda también
+   * por correo (una vez cada 10 minutos); sin él, solo lo da, y no cuenta para esa espera. Si
+   * el enlace sigue valiendo, es el mismo; si caducó, uno nuevo.
+   */
+  invitar(comercio: string, persona: string, correo: boolean): Promise<InvitacionDeTapaya>;
+}
+
+/**
+ * Lo que contesta Tapaya al pedir el enlace de una persona: el enlace (y hasta cuándo vale),
+ * que hay que esperar (el correo salió hace menos de 10 minutos, su 409 `API-0032`) o que ya
+ * no le falta nada (su otro 409: datos aceptados y papeles subidos).
+ */
+export type InvitacionDeTapaya =
+  | { readonly como: 'hecho'; readonly enlace: string; readonly caduca: string | null }
+  | { readonly como: 'espera' }
+  | { readonly como: 'ya_esta' };
+
+/**
+ * El enlace solo se da si es una página segura de Tapaya: es un botón que abre el dueño, y no
+ * se le abre nada que no sea de ellos.
+ */
+export function esEnlaceDeTapaya(enlace: string): boolean {
+  try {
+    const url = new URL(enlace);
+    return (
+      url.protocol === 'https:' &&
+      (url.hostname === 'tapaya.com' || url.hostname.endsWith('.tapaya.com'))
+    );
+  } catch {
+    return false;
+  }
 }
 
 function textoONulo(valor: unknown): string | null {
@@ -949,6 +1043,31 @@ export function tapayaDeVerdad(
       // «Tell Tapaya the answers … are ready for review»: sin esto, Tapaya no se entera.
       const mandado = await pedir('POST', `${camino}/submit`);
       if (!mandado.ok) falloDe(mandado);
+    },
+
+    async invitar(comercio, persona, correo) {
+      const respuesta = await pedir(
+        'POST',
+        `/integrator/merchant/${encodeURIComponent(comercio)}/stakeholder/${encodeURIComponent(persona)}/invite/resend${correo ? '' : '?sendEmail=false'}`,
+      );
+      if (respuesta.estado === 409) {
+        return codigoDe(respuesta.cuerpo) === 'API-0032' ? { como: 'espera' } : { como: 'ya_esta' };
+      }
+      // Ese comercio o esa persona no los tiene: es de nuestro lado, no del dueño.
+      if (respuesta.estado === 404) {
+        throw new TapayaSinPreparar(404, codigoDe(respuesta.cuerpo), mensajeDe(respuesta.cuerpo));
+      }
+      if (!respuesta.ok) falloDe(respuesta);
+      const leido = (respuesta.cuerpo ?? {}) as { inviteUrl?: unknown; expiresAt?: unknown };
+      const enlace = textoONulo(leido.inviteUrl);
+      if (enlace === null || !esEnlaceDeTapaya(enlace)) {
+        throw new TapayaSinPreparar(
+          respuesta.estado,
+          null,
+          'el enlace de la persona no es de Tapaya',
+        );
+      }
+      return { como: 'hecho', enlace, caduca: textoONulo(leido.expiresAt) };
     },
 
     async darDeAlta(datos, ipDelDueno) {

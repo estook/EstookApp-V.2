@@ -5,6 +5,7 @@ import {
   TapayaSinPreparar,
   type DatosDelAlta,
   type ElAltaEnTapaya,
+  type InvitacionDeTapaya,
   type LoQueFaltaDelAlta,
   type LoQueNoAcepta,
   type PapelParaSubir,
@@ -32,6 +33,7 @@ import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.
  *   · «Mirar cómo va» lee su API si el aviso no llega
  *   · los papeles, uno a uno, con el número del documento de la persona, y nada se guarda
  *   · lo que pide Tapaya se contesta (con un papel o un texto) y se le manda a revisar
+ *   · lo de una persona: su enlace, solo suyo y sin guardarlo, y el correo otra vez
  */
 
 const SECRETO = 'twhsec_el-secreto-de-pruebas';
@@ -44,6 +46,12 @@ function tapayaDeMentira() {
   let preguntas = 0;
   const papeles: { comercio: string; papel: PapelParaSubir }[] = [];
   const respuestas: { comercio: string; item: string; respuesta: RespuestaATapaya }[] = [];
+  const invitaciones: { comercio: string; persona: string; correo: boolean }[] = [];
+  let invitacion: InvitacionDeTapaya = {
+    como: 'hecho',
+    enlace: 'https://platform.tapaya.com/stakeholder/el-enlace-de-pruebas',
+    caduca: '2026-12-10T19:02:22Z',
+  };
   const tapaya: Tapaya = {
     entorno: 'pruebas',
     pruebanEn: ['grupo-costa'],
@@ -69,12 +77,20 @@ function tapayaDeMentira() {
       respuestas.push({ comercio, item, respuesta });
       return Promise.resolve();
     },
+    invitar(comercio, persona, correo) {
+      invitaciones.push({ comercio, persona, correo });
+      return Promise.resolve(invitacion);
+    },
   };
   return {
     tapaya,
     altas,
     papeles,
     respuestas,
+    invitaciones,
+    invitara: (nueva: InvitacionDeTapaya) => {
+      invitacion = nueva;
+    },
     preguntas: () => preguntas,
     decir: (nuevo: ElAltaEnTapaya) => {
       estado = nuevo;
@@ -391,6 +407,78 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
     expect(mentira.respuestas).toEqual([
       { comercio: 'comercio-1', item, respuesta: { texto: 'Abrimos de martes a domingo' } },
     ]);
+  });
+
+  it('lo de una persona: su enlace se pide cada vez, solo de quien lo tiene pendiente', async () => {
+    const persona = crypto.randomUUID();
+    const deLaPersona = { enQueVa: 'sin_empezar', motivo: null, caduca: '2026-12-10T19:02:22Z' };
+    mentira.decir({
+      estado: 'revisando',
+      motivo: null,
+      loQueFalta: [
+        {
+          item: null,
+          codigo: 'stakeholderKyb',
+          persona,
+          nombre: 'socia@ejemplo.estook.com',
+          papeles: [],
+          texto: null,
+          comoSeContesta: null,
+          pedido: false,
+          deLaPersona: { enQueVa: 'sin_empezar', motivo: null, caduca: '2026-12-10T19:02:22Z' },
+        },
+      ],
+    });
+    losDatos(await api.ejecutar(elena, 'mirar_el_cobro_con_tarjeta', {}));
+    expect((await mio(elena)).loQueFalta[0]).toMatchObject({ persona, deLaPersona });
+
+    // Quien no lleva la facturación, no; y de alguien que no tiene nada pendiente, tampoco.
+    expect(
+      elFallo(await api.ejecutar(ignacio, 'abrir_los_datos_de_una_persona', { persona })),
+    ).toBe('sin_permiso');
+    expect(
+      elFallo(
+        await api.ejecutar(elena, 'abrir_los_datos_de_una_persona', {
+          persona: crypto.randomUUID(),
+        }),
+      ),
+    ).toBe('no_existe');
+    expect(mentira.invitaciones).toHaveLength(0);
+
+    const abierto = losDatos<{ enlace: string | null; caduca: string | null }>(
+      await api.ejecutar(elena, 'abrir_los_datos_de_una_persona', { persona }),
+    );
+    expect(abierto.enlace).toBe('https://platform.tapaya.com/stakeholder/el-enlace-de-pruebas');
+    // Sin correo: solo el enlace, que no se guarda para repetirlo.
+    expect(mentira.invitaciones).toEqual([{ comercio: 'comercio-1', persona, correo: false }]);
+    const { rows } = await base.bd.query<{ n: string }>(
+      `select count(*)::text as n from estook.clave_de_idempotencia
+        where respuesta::text like '%el-enlace-de-pruebas%'`,
+    );
+    expect(rows[0]?.n).toBe('0');
+
+    expect(
+      losDatos<{ como: string }>(
+        await api.ejecutar(elena, 'mandar_otra_vez_el_correo_de_una_persona', { persona }),
+      ).como,
+    ).toBe('mandado');
+    expect(mentira.invitaciones[1]).toEqual({ comercio: 'comercio-1', persona, correo: true });
+
+    mentira.invitara({ como: 'espera' });
+    expect(
+      losDatos<{ como: string }>(
+        await api.ejecutar(elena, 'mandar_otra_vez_el_correo_de_una_persona', { persona }),
+      ).como,
+    ).toBe('espera');
+
+    // Si ya no le falta nada, se pone al día cómo va, y la lista se queda sin ella.
+    mentira.invitara({ como: 'ya_esta' });
+    mentira.decir({ estado: 'revisando', motivo: null, loQueFalta: [] });
+    const yaEsta = losDatos<{ enlace: string | null }>(
+      await api.ejecutar(elena, 'abrir_los_datos_de_una_persona', { persona }),
+    );
+    expect(yaEsta.enlace).toBeNull();
+    expect((await mio(elena)).loQueFalta).toEqual([]);
   });
 
   it('un aviso sin la firma de Tapaya no hace nada', async () => {

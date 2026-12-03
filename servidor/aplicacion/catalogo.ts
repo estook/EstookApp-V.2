@@ -566,8 +566,10 @@ import {
   usarLaEmpresa,
 } from './comandos/facturacion.ts';
 import {
+  abrirLosDatosDeUnaPersona,
   contestarElCobroConTarjeta,
   empezarElCobroConTarjeta,
+  mandarOtraVezElCorreoDeUnaPersona,
   miCobroConTarjeta,
   mirarElCobroConTarjeta,
   subirUnPapelDelCobroConTarjeta,
@@ -1420,6 +1422,8 @@ export const catalogo = {
     [mirarElCobroConTarjeta.nombre]: mirarElCobroConTarjeta,
     [subirUnPapelDelCobroConTarjeta.nombre]: subirUnPapelDelCobroConTarjeta,
     [contestarElCobroConTarjeta.nombre]: contestarElCobroConTarjeta,
+    [abrirLosDatosDeUnaPersona.nombre]: abrirLosDatosDeUnaPersona,
+    [mandarOtraVezElCorreoDeUnaPersona.nombre]: mandarOtraVezElCorreoDeUnaPersona,
 
     // ── T6 · 1 · El alta de facturación (0126) ───────────────────────────────
     //

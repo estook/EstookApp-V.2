@@ -9,6 +9,7 @@ import {
   TapayaNoLoAcepta,
   TapayaSinPreparar,
   esDatoDelDueno,
+  esEnlaceDeTapaya,
   laOfertaDeTienda,
   cuerpoDelAlta,
   entornoDeTapaya,
@@ -314,6 +315,7 @@ describe('lo que contesta Tapaya, en lo que guarda Estook', () => {
           texto: null,
           comoSeContesta: null,
           pedido: true,
+          deLaPersona: null,
         },
       ],
     });
@@ -337,6 +339,7 @@ describe('lo que contesta Tapaya, en lo que guarda Estook', () => {
         texto: null,
         comoSeContesta: null,
         pedido: false,
+        deLaPersona: null,
       },
     ]);
     expect(
@@ -370,6 +373,61 @@ describe('lo que falta', () => {
       ['proofOfBusiness', null, false, [8]],
     ]);
     expect(falta[1]?.texto).toBe('¿Abres los domingos?');
+  });
+
+  it('lo de una persona sale una vez, con en qué va y hasta cuándo vale su enlace (IKATZ, 3-dic)', () => {
+    // Lo que contestó el Tapaya de pruebas para IKATZ: la invitación y sus datos, de la misma
+    // persona, y sin su nombre (Tapaya no lo devuelve hasta que lo pone ella).
+    const falta = loQueFaltaDe(
+      {
+        missingItems: [
+          { code: 'stakeholderInvite', personId: 'p1' },
+          { code: 'stakeholderKyb', personId: 'p1' },
+          { code: 'stakeholderKyb', personId: 'p2' },
+        ],
+      },
+      [
+        {
+          personId: 'p1',
+          firstName: null,
+          lastName: null,
+          email: 'richi@ejemplo.es',
+          state: 'pending',
+          rejectedMsg: null,
+          inviteExpiresAt: '2026-12-10T19:02:22.951246Z',
+        },
+        { personId: 'p2', firstName: 'Ane', state: 'rejected', rejectedMsg: 'La foto no se lee' },
+      ],
+    );
+    expect(falta.map((f) => [f.codigo, f.persona, f.nombre, f.deLaPersona])).toEqual([
+      [
+        'stakeholderInvite',
+        'p1',
+        'richi@ejemplo.es',
+        { enQueVa: 'sin_empezar', motivo: null, caduca: '2026-12-10T19:02:22.951246Z' },
+      ],
+      [
+        'stakeholderKyb',
+        'p2',
+        'Ane',
+        { enQueVa: 'rechazada', motivo: 'La foto no se lee', caduca: null },
+      ],
+    ]);
+    // Un estado que añadan mañana se lee como «sin empezar»: se le sigue ofreciendo su enlace.
+    expect(
+      loQueFaltaDe({ missingItems: [{ code: 'stakeholderKyb', personId: 'p3' }] }, [
+        { personId: 'p3', state: 'algoNuevo' },
+      ])[0]?.deLaPersona?.enQueVa,
+    ).toBe('sin_empezar');
+  });
+
+  it('el enlace de una persona solo vale si es una página segura de Tapaya', () => {
+    expect(esEnlaceDeTapaya('https://platform.tapaya.com/stakeholder/abc')).toBe(true);
+    expect(esEnlaceDeTapaya('https://tapaya.com/x')).toBe(true);
+    expect(esEnlaceDeTapaya('http://platform.tapaya.com/x')).toBe(false);
+    expect(esEnlaceDeTapaya('https://tapaya.com.malo.es/x')).toBe(false);
+    expect(esEnlaceDeTapaya('https://eviltapaya.com/x')).toBe(false);
+    expect(esEnlaceDeTapaya('no es un enlace')).toBe(false);
   });
 });
 
@@ -626,6 +684,45 @@ describe('el Tapaya de verdad', () => {
     const sin = contestar({ estado: 201, cuerpo: { merchantId: 'comercio-9' } });
     await tapaya?.darDeAlta(datos, null);
     expect(JSON.parse(sin[0]?.init.body as string)).not.toHaveProperty('commissionProfileIds');
+  });
+
+  it('el enlace de una persona: sin correo, con `sendEmail=false`; con correo, sin él', async () => {
+    const enlace = 'https://platform.tapaya.com/stakeholder/el-enlace';
+    const llamadas = contestar({
+      estado: 200,
+      cuerpo: { inviteUrl: enlace, expiresAt: '2026-12-10T19:02:22Z' },
+    });
+    const tapaya = tapayaDeVerdad('sk_prueba', undefined);
+    expect(await tapaya?.invitar('comercio-9', 'p1', false)).toEqual({
+      como: 'hecho',
+      enlace,
+      caduca: '2026-12-10T19:02:22Z',
+    });
+    expect(llamadas[0]?.url).toBe(
+      'https://api.sandbox.tapaya.com/integrator/merchant/comercio-9/stakeholder/p1/invite/resend?sendEmail=false',
+    );
+    expect(llamadas[0]?.init.method).toBe('POST');
+    await tapaya?.invitar('comercio-9', 'p1', true);
+    expect(llamadas[1]?.url).toBe(
+      'https://api.sandbox.tapaya.com/integrator/merchant/comercio-9/stakeholder/p1/invite/resend',
+    );
+  });
+
+  it('el correo otra vez antes de 10 minutos espera; si ya no le falta nada, «ya está»', async () => {
+    const tapaya = tapayaDeVerdad('sk_prueba', undefined);
+    contestar({ estado: 409, cuerpo: { errorCode: 'API-0032', message: 'Try after 19:12 UTC' } });
+    expect(await tapaya?.invitar('comercio-9', 'p1', true)).toEqual({ como: 'espera' });
+    contestar({ estado: 409, cuerpo: { message: 'Nothing left to complete' } });
+    expect(await tapaya?.invitar('comercio-9', 'p1', true)).toEqual({ como: 'ya_esta' });
+    // Una persona que no tiene, o un enlace que no es suyo: de nuestro lado, nunca se abre.
+    contestar({ estado: 404, cuerpo: { message: 'Stakeholder not found' } });
+    await expect(tapaya?.invitar('comercio-9', 'p9', false)).rejects.toBeInstanceOf(
+      TapayaSinPreparar,
+    );
+    contestar({ estado: 200, cuerpo: { inviteUrl: 'https://malo.es/x' } });
+    await expect(tapaya?.invitar('comercio-9', 'p1', false)).rejects.toBeInstanceOf(
+      TapayaSinPreparar,
+    );
   });
 
   it('cómo va: su `onboarding/status`, ya traducido', async () => {

@@ -1,13 +1,15 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { usarMiCobroConTarjeta } from '../ganchos/usarMiCobroConTarjeta.ts';
 import {
+  IconoAbrirFuera,
   IconoAparatos,
   IconoAtencion,
   IconoBien,
   IconoChat,
   IconoDinero,
   IconoDocumento,
+  IconoEnviar,
   IconoFlechaDerecha,
   IconoLocal,
   IconoOrganizacion,
@@ -19,7 +21,7 @@ import {
   IconoCandado,
   type Icono,
 } from '@estook/iconos';
-import { CORREO_DE_AYUDA } from '@estook/dominio';
+import { CORREO_DE_AYUDA, TELEFONO_DE_AYUDA, TELEFONO_DE_AYUDA_PARA_LLAMAR } from '@estook/dominio';
 import {
   Aviso,
   Boton,
@@ -35,13 +37,8 @@ import {
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { FalloDeLaApi } from '../datos/FalloDeLaApi.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import {
-  EL_PAPEL,
-  esDeUnaPersona,
-  papelDelTipo,
-  type LoQueFalta,
-  type PapelDelAlta,
-} from './contrato.ts';
+import { EL_PAPEL, esDeUnaPersona, type LoQueFalta, type PapelDelAlta } from './contrato.ts';
+import { laCabezaDeLoQueFalta, queFalta } from './queFalta.ts';
 import {
   ActivarElCobro,
   CONDICIONES_DEL_PROVEEDOR,
@@ -238,40 +235,6 @@ function enLargo(iso: string): string {
 
 // ── Lo que falta, en palabras de Estook ───────────────────────────────────────────
 
-/** Qué es una cosa que falta y cómo se contesta: con un papel, con un texto, o escribiéndonos. */
-function queEs(f: LoQueFalta): {
-  readonly titulo: string;
-  readonly papel: PapelDelAlta | null;
-  readonly conTexto: boolean;
-} {
-  const de = f.nombre === null ? '' : ` de ${f.nombre}`;
-  const conocido = f.papeles.map(papelDelTipo).find((p): p is PapelDelAlta => p !== null) ?? null;
-  if (f.codigo === 'custom') {
-    return {
-      titulo: f.texto ?? 'Una aclaración',
-      papel: f.comoSeContesta === 'file' ? 'otro' : null,
-      conTexto: f.comoSeContesta !== 'file' && f.item !== null,
-    };
-  }
-  if (f.codigo === 'stakeholderEmail') {
-    return { titulo: `El correo${de}`, papel: null, conTexto: f.item !== null };
-  }
-  if (f.codigo === 'stakeholderPhone') {
-    return { titulo: `El teléfono${de}`, papel: null, conTexto: f.item !== null };
-  }
-  if (f.codigo === 'stakeholderInvite') {
-    return {
-      titulo: `${f.nombre ?? 'Una persona de la sociedad'} tiene que poner sus datos: le ha llegado un correo`,
-      papel: null,
-      conTexto: false,
-    };
-  }
-  if (conocido !== null) {
-    return { titulo: `${EL_PAPEL[conocido].nombre}${de}`, papel: conocido, conTexto: false };
-  }
-  return { titulo: f.texto ?? 'Un dato más del negocio', papel: null, conTexto: false };
-}
-
 /** Contestar una cosa que falta: subir su papel o escribir la respuesta, en su hoja. */
 function Contestar({
   falta,
@@ -282,7 +245,8 @@ function Contestar({
 }) {
   const { cliente } = usarSesion();
   const cache = useQueryClient();
-  const que = queEs(falta);
+  const que = queFalta(falta);
+  const conTexto = que.como === 'texto';
   const [papel, setPapel] = useState<PapelDelAlta | null>(que.papel);
   const [ficheros, setFicheros] = useState<readonly PapelLeido[]>([]);
   const [numero, setNumero] = useState(elDocumentoRecordado() ?? '');
@@ -295,7 +259,7 @@ function Contestar({
   const pideElNumero = papel !== null && falta.item === null && esDeUnaPersona(papel);
   const admitePasaporte = falta.papeles.includes(6) && falta.papeles.includes(2);
   const caras = papel === null ? 0 : EL_PAPEL[papel].caras;
-  const listo = que.conTexto ? texto.trim() !== '' : ficheros.length >= caras && caras > 0;
+  const listo = conTexto ? texto.trim() !== '' : ficheros.length >= caras && caras > 0;
 
   async function enviar() {
     if (pideElNumero && !/^[A-Za-z0-9-]{5,30}$/.test(numero.trim())) {
@@ -304,7 +268,7 @@ function Contestar({
     }
     setError(null);
     setEnviando(true);
-    const respuesta = que.conTexto
+    const respuesta = conTexto
       ? await cliente.ejecutar('contestar_el_cobro_con_tarjeta', {
           item: falta.item,
           texto: texto.trim(),
@@ -328,7 +292,7 @@ function Contestar({
     <Hoja
       abierta
       alCerrar={alCerrar}
-      titulo={que.conTexto ? 'Contestar' : 'Enviarlo'}
+      titulo={conTexto ? 'Contestar' : 'Subirlo'}
       pie={
         <Botones>
           <Boton tono="secundario" disabled={enviando} onClick={alCerrar}>
@@ -350,7 +314,7 @@ function Contestar({
     >
       <div className="flex flex-col gap-e4 pt-e2">
         {error !== null && <ErrorEnCristiano error={error} />}
-        {que.conTexto ? (
+        {conTexto ? (
           <>
             <p className="text-cuerpo font-semibold">{que.titulo}</p>
             <label className="flex flex-col gap-e2">
@@ -419,15 +383,299 @@ function Contestar({
   );
 }
 
-/** La lista de lo que falta, cada cosa con su botón, o con «Escríbenos» si no se contesta aquí. */
+/** Un enlace pintado como botón: llamar y escribir los abre el sistema, no la app. */
+const ENLACE_COMO_BOTON =
+  'inline-flex min-h-toque items-center justify-center gap-e2 rounded-medio border px-e4 text-cuerpo font-medium';
+
+/**
+ * **¿Te has atascado?** (Richi, 3-dic): llamar o escribir a Estook, en el paso donde uno se
+ * puede quedar parado. El teléfono y el correo son los de Estook, nunca los del proveedor.
+ */
+function Atascado() {
+  return (
+    <Tarjeta titulo="¿Te has atascado?" icono={<IconoChat size={18} />}>
+      <div className="flex flex-col gap-e3">
+        <p className="text-secundario text-texto-suave">
+          Te ayudamos a acabarlo: llámanos o escríbenos.
+        </p>
+        <div className="flex flex-wrap gap-e2">
+          <a
+            href={TELEFONO_DE_AYUDA_PARA_LLAMAR}
+            className={clases(ENLACE_COMO_BOTON, 'border-borde-fuerte bg-superficie')}
+          >
+            <IconoMovil size={18} aria-hidden />
+            Llamar al {TELEFONO_DE_AYUDA}
+          </a>
+          <a
+            href={`mailto:${CORREO_DE_AYUDA}?subject=${encodeURIComponent('Cobro con tarjeta')}`}
+            className={clases(ENLACE_COMO_BOTON, 'border-borde-fuerte bg-superficie')}
+          >
+            <IconoEnviar size={18} aria-hidden />
+            Escribir a {CORREO_DE_AYUDA}
+          </a>
+        </div>
+      </div>
+    </Tarjeta>
+  );
+}
+
+/** «Puedes volver a mandarlo dentro de 10 minutos»: lo que Tapaya deja, dicho en llano. */
+const CORREO_DICE: Readonly<Record<'mandado' | 'espera' | 'ya_esta', string>> = {
+  mandado: 'Correo mandado. Que mire también en la carpeta de correo no deseado.',
+  espera: 'El correo se mandó hace menos de 10 minutos. Espera un poco y vuelve a probar.',
+  ya_esta: 'Ya no le falta nada: lo estamos revisando.',
+};
+
+/**
+ * **Los datos de una persona**, en su hoja. El banco exige que cada persona ponga lo suyo en la
+ * página segura del proveedor: desde aquí se abre de un toque (su enlace se pide al abrir la
+ * hoja, y es un enlace de verdad: un `window.open` después de esperar lo bloquea el navegador).
+ * Si es otra persona, se le puede volver a mandar el correo.
+ */
+function DatosDeUnaPersona({
+  falta,
+  alCerrar,
+}: {
+  readonly falta: LoQueFalta;
+  readonly alCerrar: () => void;
+}) {
+  const { cliente, yo } = usarSesion();
+  const cache = useQueryClient();
+  const que = queFalta(falta, yo?.correo ?? null);
+  const persona = falta.persona ?? '';
+  const [enlace, setEnlace] = useState<string | null | undefined>(undefined);
+  const [error, setError] = useState<ErrorDeLaApi | null>(null);
+  const [correo, setCorreo] = useState<keyof typeof CORREO_DICE | null>(null);
+  const [mandando, setMandando] = useState(false);
+  const [mirando, setMirando] = useState(false);
+
+  useEffect(() => {
+    let sigue = true;
+    void cliente
+      .ejecutar<{ enlace: string | null }>('abrir_los_datos_de_una_persona', { persona })
+      .then(async (respuesta) => {
+        if (!sigue) return;
+        if (!respuesta.ok) {
+          setError(respuesta.error);
+          setEnlace(null);
+          return;
+        }
+        setEnlace(respuesta.datos.enlace);
+        // Si ya no le falta nada, la lista se pone al día sola.
+        if (respuesta.datos.enlace === null) {
+          await cache.invalidateQueries({ queryKey: ['mi_cobro_con_tarjeta'] });
+        }
+      });
+    return () => {
+      sigue = false;
+    };
+  }, [cliente, cache, persona]);
+
+  async function mandarElCorreo() {
+    setError(null);
+    setMandando(true);
+    const respuesta = await cliente.ejecutar<{ como: keyof typeof CORREO_DICE }>(
+      'mandar_otra_vez_el_correo_de_una_persona',
+      { persona },
+    );
+    setMandando(false);
+    if (!respuesta.ok) {
+      setError(respuesta.error);
+      return;
+    }
+    setCorreo(respuesta.datos.como);
+    if (respuesta.datos.como === 'ya_esta') {
+      await cache.invalidateQueries({ queryKey: ['mi_cobro_con_tarjeta'] });
+    }
+  }
+
+  async function yaEsta() {
+    setMirando(true);
+    await cliente.ejecutar('mirar_el_cobro_con_tarjeta', {});
+    await cache.invalidateQueries({ queryKey: ['mi_cobro_con_tarjeta'] });
+    setMirando(false);
+    alCerrar();
+  }
+
+  // Los pasos, según quién es y en qué va: con los datos puestos, solo quedan los documentos.
+  const papeles = 'el DNI o el pasaporte, y un justificante de domicilio';
+  const soloPapeles = falta.deLaPersona?.enQueVa === 'datos';
+  const pasos = que.esYo
+    ? [
+        'Pulsa «Abrir el formulario». Se abre en otra pestaña la página segura de nuestro proveedor de pagos.',
+        soloPapeles
+          ? `Sube tus documentos: ${papeles}.`
+          : `Rellena tus datos personales y, si te los pide, sube tus documentos: ${papeles}.`,
+        'Al acabar, vuelve aquí y pulsa «Ya está».',
+      ]
+    : [
+        'Le ha llegado un correo con su enlace. Si está contigo, también puede abrirlo aquí, con «Abrir el formulario».',
+        soloPapeles
+          ? `Sube sus documentos: ${papeles}.`
+          : `Rellena sus datos personales y, si se los pide, sube sus documentos: ${papeles}.`,
+        'Cuando acabe, vuelve aquí y pulsa «Ya está».',
+      ];
+
+  return (
+    <Hoja
+      abierta
+      alCerrar={alCerrar}
+      titulo={que.esYo ? 'Tus datos' : `Los datos de ${falta.nombre ?? 'esa persona'}`}
+      pie={
+        <Botones>
+          <Boton tono="texto" disabled={mirando} onClick={alCerrar}>
+            Ahora no
+          </Boton>
+          {/* El botón principal es «Abrir el formulario»: este, en segundo plano. */}
+          <Boton
+            tono="secundario"
+            cargando={mirando}
+            textoCargando="Mirando"
+            onClick={() => {
+              void yaEsta();
+            }}
+          >
+            Ya está
+          </Boton>
+        </Botones>
+      }
+    >
+      <div className="flex flex-col gap-e4 pt-e2">
+        <p className="text-cuerpo">
+          El banco pide que cada persona del negocio ponga sus propios datos. Se hace fuera de
+          Estook, en tres pasos:
+        </p>
+        <ol className="flex flex-col gap-e3">
+          {pasos.map((paso, i) => (
+            <li key={paso} className="flex gap-e3">
+              <span
+                aria-hidden
+                className="grid size-7 shrink-0 place-items-center rounded-redondo bg-naranja-suave text-secundario font-semibold text-naranja"
+              >
+                {i + 1}
+              </span>
+              <span className="text-cuerpo">{paso}</span>
+            </li>
+          ))}
+        </ol>
+        {falta.deLaPersona?.enQueVa === 'rechazada' && falta.deLaPersona.motivo !== null && (
+          <Linea color="rojo" icono={IconoAtencion}>
+            <b>Lo que hay que corregir:</b> {falta.deLaPersona.motivo}
+          </Linea>
+        )}
+        {error !== null && <ErrorEnCristiano error={error} />}
+        {enlace === undefined ? (
+          <Cargando que="el formulario" lineas={1} />
+        ) : enlace === null ? (
+          error === null && (
+            <Linea color="verde" icono={IconoBien}>
+              Ya no le falta nada: lo estamos revisando.
+            </Linea>
+          )
+        ) : (
+          <a
+            href={enlace}
+            target="_blank"
+            rel="noreferrer noopener"
+            className={clases(
+              ENLACE_COMO_BOTON,
+              'border-naranja bg-naranja text-sobre-naranja shadow-s1 hover:brightness-95',
+            )}
+          >
+            <IconoAbrirFuera size={18} aria-hidden />
+            Abrir el formulario
+          </a>
+        )}
+        {falta.deLaPersona?.caduca !== null &&
+          falta.deLaPersona?.caduca !== undefined &&
+          enlace !== null && (
+            <p className="text-secundario text-texto-suave">
+              El enlace del correo vale hasta {enLargo(falta.deLaPersona.caduca)}. Si caduca, el de
+              aquí siempre funciona.
+            </p>
+          )}
+        {!que.esYo && enlace !== null && (
+          <div className="flex flex-col gap-e2 border-t border-borde pt-e4">
+            <p className="text-secundario text-texto-suave">
+              ¿No le ha llegado el correo? Se lo mandamos otra vez a {falta.nombre ?? 'esa persona'}
+              .
+            </p>
+            <div>
+              <Boton
+                tono="secundario"
+                icono={<IconoEnviar size={16} />}
+                cargando={mandando}
+                textoCargando="Mandando"
+                onClick={() => {
+                  void mandarElCorreo();
+                }}
+              >
+                Mandarle el correo otra vez
+              </Boton>
+            </div>
+            {correo !== null && (
+              <Linea color={correo === 'espera' ? 'ambar' : 'verde'} icono={IconoEnviar}>
+                {CORREO_DICE[correo]}
+              </Linea>
+            )}
+          </div>
+        )}
+      </div>
+    </Hoja>
+  );
+}
+
+/** En qué va una persona, en tres puntos: sus datos, sus documentos, la revisión. */
+function EnQueVa({ falta }: { readonly falta: LoQueFalta }) {
+  const va = falta.deLaPersona?.enQueVa ?? 'sin_empezar';
+  const hecho = {
+    datos: va === 'datos' || va === 'papeles' || va === 'aceptada',
+    papeles: va === 'papeles' || va === 'aceptada',
+  };
+  const tramos: readonly { readonly nombre: string; readonly hecho: boolean }[] = [
+    { nombre: 'Datos', hecho: hecho.datos },
+    { nombre: 'Documentos', hecho: hecho.papeles },
+    { nombre: 'Revisión', hecho: va === 'aceptada' },
+  ];
+  return (
+    <ol className="flex flex-wrap items-center gap-e2 text-diminuta" aria-label="En qué va">
+      {tramos.map((t) => (
+        <li
+          key={t.nombre}
+          className={clases(
+            'inline-flex items-center gap-e1 rounded-redondo px-e2 py-px',
+            t.hecho ? 'bg-bien-suave text-bien' : 'bg-fondo text-texto-suave',
+          )}
+        >
+          {t.hecho && <IconoBien size={12} aria-hidden />}
+          {t.nombre}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * La lista de lo que falta: cada cosa con qué hay que hacer y su botón. Un papel se sube, un
+ * texto se contesta, los datos de una persona se abren en su formulario, y lo que no se puede
+ * hacer desde aquí se habla con Estook (el «¿Te has atascado?» de debajo).
+ */
 function LoQueFaltaEnLista({ faltas }: { readonly faltas: readonly LoQueFalta[] }) {
+  const { yo } = usarSesion();
   const [abierta, setAbierta] = useState<LoQueFalta | null>(null);
+  const miCorreo = yo?.correo ?? null;
+  const abiertaEs = abierta === null ? null : queFalta(abierta, miCorreo).como;
   return (
     <>
       <ul className="flex flex-col gap-e3">
         {faltas.map((f, i) => {
-          const que = queEs(f);
-          const seContesta = que.papel !== null || que.conTexto;
+          const que = queFalta(f, miCorreo);
+          const color =
+            que.como === 'nada'
+              ? 'bg-info-suave text-info'
+              : f.deLaPersona?.enQueVa === 'rechazada'
+                ? 'bg-mal-suave text-mal'
+                : 'bg-atencion-suave text-atencion';
           return (
             <li
               key={`${f.codigo}-${f.persona ?? ''}-${String(i)}`}
@@ -435,28 +683,48 @@ function LoQueFaltaEnLista({ faltas }: { readonly faltas: readonly LoQueFalta[] 
             >
               <span
                 aria-hidden
-                className="grid size-10 shrink-0 place-items-center rounded-grande bg-atencion-suave text-atencion"
+                className={clases('grid size-10 shrink-0 place-items-center rounded-grande', color)}
               >
-                {que.papel !== null ? <IconoDocumento size={19} /> : <IconoAtencion size={19} />}
+                {que.como === 'papel' ? (
+                  <IconoDocumento size={19} />
+                ) : que.como === 'persona' || que.como === 'nada' ? (
+                  <IconoPersona size={19} />
+                ) : que.como === 'hablando' ? (
+                  <IconoChat size={19} />
+                ) : (
+                  <IconoAtencion size={19} />
+                )}
               </span>
-              <p className="min-w-0 flex-1 text-cuerpo font-semibold">{que.titulo}</p>
-              {seContesta ? (
+              <div className="flex min-w-0 flex-1 flex-col gap-e1">
+                <p className="text-cuerpo font-semibold">{que.titulo}</p>
+                {que.detalle !== null && (
+                  <p className="text-secundario text-texto-suave">{que.detalle}</p>
+                )}
+                {f.deLaPersona !== null && f.deLaPersona !== undefined && <EnQueVa falta={f} />}
+              </div>
+              {que.como === 'papel' || que.como === 'texto' || que.como === 'persona' ? (
                 <Boton
                   tono="principal"
                   onClick={() => {
                     setAbierta(f);
                   }}
                 >
-                  {que.conTexto ? 'Contestar' : 'Enviarlo'}
+                  {que.como === 'texto'
+                    ? 'Contestar'
+                    : que.como === 'papel'
+                      ? 'Subirlo'
+                      : que.esYo
+                        ? 'Poner mis datos'
+                        : 'Abrir sus datos'}
                 </Boton>
               ) : (
-                f.codigo !== 'stakeholderInvite' && (
+                que.como === 'hablando' && (
                   <a
-                    href={`mailto:${CORREO_DE_AYUDA}`}
-                    className="inline-flex min-h-toque items-center gap-e2 rounded-redondo border border-borde-fuerte px-e4 text-cuerpo font-medium"
+                    href={TELEFONO_DE_AYUDA_PARA_LLAMAR}
+                    className={clases(ENLACE_COMO_BOTON, 'border-borde-fuerte bg-superficie')}
                   >
-                    <IconoChat size={18} />
-                    Escríbenos
+                    <IconoMovil size={18} aria-hidden />
+                    Llamar
                   </a>
                 )
               )}
@@ -464,14 +732,22 @@ function LoQueFaltaEnLista({ faltas }: { readonly faltas: readonly LoQueFalta[] 
           );
         })}
       </ul>
-      {abierta !== null && (
-        <Contestar
-          falta={abierta}
-          alCerrar={() => {
-            setAbierta(null);
-          }}
-        />
-      )}
+      {abierta !== null &&
+        (abiertaEs === 'persona' ? (
+          <DatosDeUnaPersona
+            falta={abierta}
+            alCerrar={() => {
+              setAbierta(null);
+            }}
+          />
+        ) : (
+          <Contestar
+            falta={abierta}
+            alCerrar={() => {
+              setAbierta(null);
+            }}
+          />
+        ))}
     </>
   );
 }
@@ -479,7 +755,7 @@ function LoQueFaltaEnLista({ faltas }: { readonly faltas: readonly LoQueFalta[] 
 // ── La sección ────────────────────────────────────────────────────────────────────
 
 export function TuCobroConTarjeta() {
-  const { cliente } = usarSesion();
+  const { cliente, yo } = usarSesion();
   const cache = useQueryClient();
   const consulta = usarMiCobroConTarjeta(true);
   const [activando, setActivando] = useState(false);
@@ -603,6 +879,9 @@ export function TuCobroConTarjeta() {
     </Aviso>
   );
   const papelesQueFaltan = lo.loQueFalta.filter((f) => f.papeles.length > 0);
+  const personasQueFaltan = lo.loQueFalta.filter(
+    (f) => queFalta(f, yo?.correo ?? null).como === 'persona',
+  );
 
   // ── Revisando ──
   if (lo.estado === 'revisando') {
@@ -625,10 +904,12 @@ export function TuCobroConTarjeta() {
               cuando={enCorto(lo.empezadoEn)}
             />
             <Paso
-              como="hecho"
+              como={personasQueFaltan.length > 0 ? 'falta' : 'hecho'}
               icono={IconoPersona}
-              titulo="El titular"
-              cuando={enCorto(lo.empezadoEn)}
+              titulo="Las personas del negocio"
+              {...(personasQueFaltan.length > 0
+                ? { detalle: 'Faltan sus datos: aquí abajo' }
+                : { cuando: enCorto(lo.empezadoEn) })}
             />
             <Paso
               como={papelesQueFaltan.length > 0 ? 'falta' : 'hecho'}
@@ -646,6 +927,7 @@ export function TuCobroConTarjeta() {
         <Linea color="azul" icono={IconoMovil}>
           Mientras, cobras con tu datáfono o en efectivo.
         </Linea>
+        {lo.loQueFalta.length > 0 && <Atascado />}
         <LetraPequena />
       </div>
     );
@@ -653,13 +935,15 @@ export function TuCobroConTarjeta() {
 
   // ── Falta algo ──
   if (lo.estado === 'falta_algo') {
+    const cabeza = laCabezaDeLoQueFalta(lo.loQueFalta, yo?.correo ?? null);
     return (
       <div className="flex flex-col gap-e4">
         <Cabeza
           color="ambar"
-          icono={IconoDocumento}
-          titulo="Necesitamos una cosa más"
-          detalle={lo.motivo ?? 'Contéstalo aquí y lo revisamos enseguida'}
+          icono={cabeza.soloPersonas ? IconoPersona : IconoDocumento}
+          titulo={cabeza.titulo}
+          // El motivo del proveedor, si lo da; con solo los datos de las personas, el nuestro.
+          detalle={cabeza.soloPersonas ? cabeza.detalle : (lo.motivo ?? cabeza.detalle)}
           etiqueta={enPruebas}
         />
         {avisoDeLosPapeles}
@@ -669,21 +953,19 @@ export function TuCobroConTarjeta() {
         ) : (
           <Tarjeta>
             <p className="text-cuerpo">
-              Nos piden algo que se resuelve mejor hablando.{' '}
-              <a href={`mailto:${CORREO_DE_AYUDA}`} className="font-medium underline">
-                Escríbenos
-              </a>{' '}
-              y te ayudamos.
+              Nos piden algo que se resuelve mejor hablando: llámanos o escríbenos y lo acabamos
+              contigo.
             </p>
           </Tarjeta>
         )}
+        <Atascado />
         <Tarjeta titulo="Los avisos" accion={botonDeMirar}>
           <div className="flex flex-col gap-e2">
-            <Linea color="ambar" icono={IconoDocumento}>
-              <b>Necesitamos una cosa más</b>
+            <Linea color="ambar" icono={cabeza.soloPersonas ? IconoPersona : IconoDocumento}>
+              <b>{cabeza.titulo}</b>
             </Linea>
             <Linea color="azul" icono={IconoCandado}>
-              <b>Hemos recibido tus datos</b>
+              <b>Hemos recibido los datos del negocio</b>
               {enCorto(lo.papelesEn ?? lo.empezadoEn) === undefined
                 ? ''
                 : ` · ${enCorto(lo.papelesEn ?? lo.empezadoEn) ?? ''}`}
@@ -750,14 +1032,12 @@ export function TuCobroConTarjeta() {
             </p>
           )}
           <p className="text-cuerpo">
-            Si crees que es un error o quieres saber más,{' '}
-            <a href={`mailto:${CORREO_DE_AYUDA}`} className="font-medium underline">
-              escríbenos
-            </a>{' '}
-            y lo miramos contigo.
+            Si crees que es un error o quieres saber más, llámanos o escríbenos y lo miramos
+            contigo.
           </p>
         </div>
       </Tarjeta>
+      <Atascado />
       <LetraPequena />
       {/* El día que alguien tenga Pay y le rechacen, aquí van sus dos salidas: pasar a Pro o
           cancelar, con la devolución ya calculada (la maqueta, apartado 3). Hoy nadie puede

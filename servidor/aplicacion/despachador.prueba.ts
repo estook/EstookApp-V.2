@@ -813,6 +813,9 @@ describe('los secretos no se guardan para repetirlos', () => {
         // es del titular, y no se guarda para repetirlo.
         'firmar_en_linea',
         'mirar_la_autorizacion',
+        // 0161 · el enlace donde una persona del alta del cobro con tarjeta pone sus datos y
+        // sus papeles: quien lo tiene, rellena lo de esa persona; se pide cada vez.
+        'abrir_los_datos_de_una_persona',
       ].sort(),
     );
   });

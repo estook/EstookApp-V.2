@@ -1121,7 +1121,10 @@
      son fotos, la integración continua las sube sola y se prueba otra vez** («Las fotos nuevas», con
      `herramientas/solo-las-fotos.mjs`, que es estricto). Las fotos se siguen mirando, en el pull request. Y
      **la regla de `main` no da por buena una comprobación obligatoria «saltada»**: lo que se salta son los pasos,
-     y el trabajo sale en verde.
+     y el trabajo sale en verde. **Pero esa vuelta la lanza el bot a mano (`workflow_dispatch`) y el pull request
+     no la cuenta** (#237, 4-dic): si el commit de las fotos queda el último, las tres obligatorias salen
+     «Expected — Waiting for status» y «BLOCKED». Se miran las fotos, se hace `git pull` y se sube un commit
+     encima, que se prueba entero (el atajo de «Ya probado en su rama» solo vale si el último es el del bot).
 
 266. **Una regla de la base que lee otra tabla solo ve lo que puede ver quien está.** Al abrir una caja en un día
      ya cerrado, la caja reabre el día escribiendo su motivo, y la regla de la 0080 comprueba que ese motivo esté.

@@ -83,6 +83,15 @@ y lo que se hace con cada cosa:
 | **App Theme**                    | Logo con texto, símbolo, símbolo con fondo, logo del recibo y colores (claro y oscuro) de su app y su SDK. Se aplica al momento.                                             | **Subir los logos de Estook y su naranja.** El **logo del recibo se deja sin poner**: así sale el nombre de cada bar, que es su ticket.                                                                                                                                                                                                  |
 | **POS mode**                     | La pantalla de espera que ve el cliente (reloj, nombre del bar; «Powered by Tapaya» siempre).                                                                                | Dejarla como está («Ambient», con reloj y nombre).                                                                                                                                                                                                                                                                                       |
 
+**Sin oferta de precio por defecto no se da de alta a nadie** (3-dic, el primer alta de IKATZ):
+Tapaya contesta 400 «Set a default commission profile for every requested processor». Se arregla
+en su panel, en «Settings › Pricing offers»: una oferta en **In-store payments** (lo que paga el
+bar: su tarifa base más la comisión de Estook, que hoy es 0) **marcada por defecto**. Se hace en el
+de pruebas y otra vez en el real, con la tarifa negociada. Desde el arreglo del 3-dic Estook lo dice como «no
+está listo de nuestro lado» (`tarjeta_sin_preparar`), no como «no ha contestado»; un dato del
+dueño que no acepta se marca en rojo en su campo; y si el alta se hizo sin llegar la respuesta,
+volver a darle recupera el comercio por nuestro identificador en vez de quedarse atascado.
+
 **Lo que sí está y no es pregunta, sino pedirlo:** encender los aparatos sin Google («request
 GMS-free support… at developers@tapaya.com»). **Y lo que depende de lo que se negocie:** la
 tarifa en euros (la oferta se crea en su panel, con lo acordado).

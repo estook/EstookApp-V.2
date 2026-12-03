@@ -17,6 +17,7 @@ import type { MovilSaliente } from '../../servidor/infraestructura/movil.ts';
 import type { AlSegundo } from '../../servidor/infraestructura/al-segundo.ts';
 import type { ModeloDeFogon } from '../../servidor/ia/modelo.ts';
 import type { Verifacti } from '../../servidor/facturacion/verifacti.ts';
+import type { Tapaya } from '../../servidor/infraestructura/tapaya.ts';
 import {
   comoPostgres,
   elSqlDePglite,
@@ -97,6 +98,8 @@ export function montarLaApi(
     readonly fogon?: ModeloDeFogon | null;
     /** Verifacti (0126): sin decir nada, no hay (como en la API sin su clave). */
     readonly facturacion?: Verifacti | null;
+    /** Tapaya, el cobro con tarjeta (0161): sin decir nada, no hay (como sin su clave). */
+    readonly cobroConTarjeta?: Tapaya | null;
     /** La hora que ve la API, para probar lo que depende de los días que pasan. */
     readonly ahora?: () => Date;
   } = {},
@@ -153,6 +156,7 @@ export function montarLaApi(
             alSegundo: opciones.alSegundo ?? null,
             fogon: opciones.fogon ?? null,
             facturacion: opciones.facturacion ?? null,
+            cobroConTarjeta: opciones.cobroConTarjeta ?? null,
             correlacionId: quien.correlacionId,
             desde: quien.desde ?? null,
             ahora: opciones.ahora?.() ?? new Date(Date.now()),

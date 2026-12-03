@@ -52,7 +52,9 @@ describe('los avisos', () => {
     // corregido (0068), que es el registro horario de quien lo recibe y pasa poco.
     // Lo demás llega a la campana y, lo que pide hacer algo ya, al móvil.
     const conCorreo = TIPOS_DE_AVISO.filter((tipo) => deFabrica(tipo, 70).porCorreo);
-    expect(conCorreo).toEqual(['informe.mes', 'fichaje.corregido']);
+    // Y el alta del cobro con tarjeta (0161, maqueta aprobada el 2-dic: «la campana y el correo»):
+    // tarda días, nadie se queda mirando, y llegan dos o tres en la vida de un local.
+    expect(conCorreo).toEqual(['informe.mes', 'fichaje.corregido', 'tarjeta.alta']);
   });
 
   it('el aviso de un fichaje corregido dice quién, qué día y por qué, y que el de antes sigue', () => {
@@ -292,6 +294,8 @@ describe('los avisos al móvil (I · 0070)', () => {
       // La Ampliación 4 · 3 (0153): el día de lo del calendario del equipo, y tus notas.
       'calendario.recordatorio',
       'calendario.nota',
+      // Estook Pay · 2 · 1 (0161): ya cobras con tarjeta, o falta algo para activarlo.
+      'tarjeta.alta',
     ]);
   });
 

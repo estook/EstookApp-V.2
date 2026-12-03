@@ -506,12 +506,14 @@ su servidor MCP (`https://docs.tapaya.com/mcp`) y su OpenAPI. La decisión es la
   dinero.**
 - **La comisión la paga el bar a Tapaya**, que se la factura directamente, y **depende de la
   tarjeta** (la oferta de precio del panel de Tapaya, en pruebas, 2-dic): **0,90 % + 0,10 €** con
-  una tarjeta de particular de España o de Europa, 1,45 % + 0,20 € de particular de fuera, **2,40 %
-  - 0,10 € de empresa** de España o de Europa y 2,90 % + 0,20 € de empresa de fuera. Un
-    contracargo le cuesta además entre 12,80 y 42,50 (en el panel de pruebas salen en libras; en euros
-    hay que confirmarlo). Un ticket de 12 € con tarjeta de particular le cuesta unos 21 céntimos; un
-    bar con 30.000 € al mes en 2.000 cobros, unos 470 € al mes si todas fueran de particular.
-    **Estook no pone nada encima**: en la oferta, «Your commission» se deja a cero.
+  una tarjeta de particular de España o de Europa, 1,45 % + 0,20 € de particular de fuera,
+  **2,40 % + 0,10 € de empresa** de España o de Europa y 2,90 % + 0,20 € de empresa de fuera. Un
+  contracargo le cuesta además entre 12,80 y 42,50 (en el panel de pruebas salen en libras; en euros
+  hay que confirmarlo). Un ticket de 12 € con tarjeta de particular le cuesta unos 21 céntimos; un
+  bar con 30.000 € al mes en 2.000 cobros, unos 470 € al mes si todas fueran de particular.
+  **Estook no pone nada encima**: en la oferta, «Your commission» se deja a cero.
+- **Tapaya ingresa lo cobrado ya sin su comisión**: su API da, de cada cobro, lo cobrado y lo que
+  llega al local (`netAmount`), y la comisión descontada (comprobado en su OpenAPI el 2-dic).
 - **Richi está negociando con Tapaya una tarifa más baja** (2-dic). Una oferta de precio que ya
   tiene bares apuntados **no se puede cambiar** (solo de nombre): la de verdad se crea con lo que se
   acuerde, antes de dar de alta el primer bar real.
@@ -532,6 +534,12 @@ impresora de dentro y el root no se ven desde la web**; Tapaya Terminal rechaza 
 inseguros.
 
 ### 11.4 Lo que hay que confirmar con Tapaya
+
+> **Contestado casi todo el 2-dic** en su documentación, en la
+> [0161](decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md), apartado 2: el 1 (en el mismo aparato,
+> no con Cloud Accept: sí con su enlace de pago o con la app de Android) y el 2 (los avisos ya
+> existen, uno por local). Siguen abiertos el 3 (el enlace dice «euros enteros»), el 4, el 5, el 6 y
+> el 7.
 
 1. Si Cloud Accept funciona **en el mismo aparato** donde está abierto Estook TPV, y si Tapaya
    Terminal tiene que estar abierta o le basta con estar en segundo plano.

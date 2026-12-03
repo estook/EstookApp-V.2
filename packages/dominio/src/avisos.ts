@@ -79,6 +79,8 @@ export const TIPOS_DE_AVISO = [
   // ── La Ampliación 4 · 3 (decisión 0153) ─────────────────────────────────
   'calendario.recordatorio',
   'calendario.nota',
+  // ── Estook Pay · 2 · 1 (decisión 0161) ──────────────────────────────────
+  'tarjeta.alta',
 ] as const;
 
 export type TipoDeAviso = (typeof TIPOS_DE_AVISO)[number];
@@ -494,6 +496,17 @@ export const COMO_ES_EL_AVISO: Readonly<Record<TipoDeAviso, ComoEsElAviso>> = {
     grupo: 'Equipo',
     deTuEquipo: false,
     correoDeFabrica: false,
+    movilDeFabrica: true,
+  },
+  // El alta del cobro con tarjeta (0161): activado, rechazado o que falta algo. A quien lleva la
+  // facturación, **en la campana y por correo**, que es lo que dice la maqueta aprobada: el alta
+  // tarda días y nadie se queda mirando la pantalla.
+  'tarjeta.alta': {
+    nombre: 'El cobro con tarjeta',
+    explica: 'Cuando se activa, si falta algo o si no se puede activar. A quien lleva el plan.',
+    grupo: 'Negocio',
+    deTuEquipo: false,
+    correoDeFabrica: true,
     movilDeFabrica: true,
   },
 };

@@ -25,6 +25,7 @@ export type IdDeSeccion =
   | 'local'
   | 'conexiones'
   | 'facturacion'
+  | 'cobro-con-tarjeta'
   | 'suscripcion'
   | 'organizacion';
 
@@ -50,6 +51,13 @@ export const SECCIONES: readonly Seccion[] = [
   { id: 'conexiones', nombre: 'Conexiones', queHay: 'Cómo entran tus ventas' },
   // T6 · 1 (0126): el alta de facturación del local, con Hacienda y Verifacti.
   { id: 'facturacion', nombre: 'Facturación', queHay: 'Tickets, facturas y Hacienda' },
+  // Estook Pay · 2 · 1 (0161): cobrar con tarjeta con el teléfono. Solo para quien puede
+  // empezarlo o ya lo empezó: a nadie más se le ofrece hasta acabar Pay · 2 y el piloto.
+  {
+    id: 'cobro-con-tarjeta',
+    nombre: 'Cobro con tarjeta',
+    queHay: 'Cobra con tarjeta con tu teléfono Android',
+  },
   // La suscripción, a mano de quien la paga (Richi, 25-sep · 0048).
   { id: 'suscripcion', nombre: 'Suscripción', queHay: 'Plan, tarjeta, facturas y renovación' },
   { id: 'organizacion', nombre: 'Organización', queHay: 'El nombre y la seguridad del negocio' },
@@ -185,6 +193,12 @@ export const AJUSTES: readonly Ajuste[] = [
       'facturación factura facturas ticket tickets hacienda verifactu verifacti nif cif series autorización declaración responsable aeat',
   },
   {
+    id: 'cobro-con-tarjeta',
+    seccion: 'cobro-con-tarjeta',
+    nombre: 'Cobrar con tarjeta con el teléfono',
+    palabras: 'tarjeta cobrar cobro datáfono datafono nfc android contactless pay móvil teléfono',
+  },
+  {
     id: 'suscripcion',
     seccion: 'suscripcion',
     nombre: 'Tu suscripción',
@@ -214,6 +228,8 @@ export interface QuienMira {
   readonly llevaLaSuscripcion?: boolean;
   /** Si tiene un puesto de toda la organización (`quien_soy` → `organizacion.alcance`, 0137). */
   readonly deTodaLaOrganizacion?: boolean;
+  /** Si `mi_cobro_con_tarjeta` dice que puede empezarlo o ya lo empezó (0161). */
+  readonly veElCobroConTarjeta?: boolean;
 }
 
 /**
@@ -230,6 +246,7 @@ export function seccionesQueVe({
   tieneOrganizacion,
   llevaLaSuscripcion = false,
   deTodaLaOrganizacion = false,
+  veElCobroConTarjeta = false,
 }: QuienMira): readonly Seccion[] {
   const llevaElLocal = tieneLocal && puedeEditar(permisos, 'app.ajustes');
   return SECCIONES.filter((seccion) => {
@@ -241,6 +258,10 @@ export function seccionesQueVe({
     if (seccion.id === 'conexiones') return llevaElLocal;
     // La facturación, quien puede hacer el alta en este local (Roles 1.12, 0126).
     if (seccion.id === 'facturacion') return llevaLaFacturacion(permisos, tieneLocal);
+    // El cobro con tarjeta, quien lleva la suscripción en un local, si se le ofrece (0161).
+    if (seccion.id === 'cobro-con-tarjeta') {
+      return tieneLocal && llevaLaSuscripcion && veElCobroConTarjeta;
+    }
     // La suscripción, quien lleva la facturación: lo mismo que pide `mi_suscripcion`, y
     // de la organización, que en la vista de cadena no hay local del que sacarlo.
     if (seccion.id === 'suscripcion') return tieneOrganizacion && llevaLaSuscripcion;

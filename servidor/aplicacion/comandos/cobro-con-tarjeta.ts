@@ -1,0 +1,632 @@
+import { z } from 'zod';
+import { centimos, entreFactor, porCantidad } from '@estook/dominio';
+import {
+  TapayaNoLoAcepta,
+  TIPO_DEL_PAPEL,
+  TOPE_DEL_PAPEL,
+  esDeUnaPersona,
+  type DatosDelAlta,
+  type DireccionDelAlta,
+  type EntornoDeTapaya,
+  type FicheroDelPapel,
+  type LoQueFaltaDelAlta,
+  type PapelDelAlta,
+  type PersonaDelAlta,
+  type EstadoDelCobroConTarjeta,
+  type Tapaya,
+  type TipoDeLocal,
+} from '../../infraestructura/tapaya.ts';
+import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
+import { elLocalDeLaSesion } from '../alta.ts';
+import { decodificar, esDeVerdadDeEseTipo } from '../ficheros.ts';
+import { enNombreDelSistema } from '../pago.ts';
+import { laTapaya, loQueNoHizoTapaya, ponerAlDia } from '../cobro-con-tarjeta.ts';
+
+/**
+ * **El alta del cobro con tarjeta** (Estook Pay · 2 · 1, decisión 0161; maqueta aprobada el
+ * 2-dic): Ajustes › Cobro con tarjeta.
+ *
+ *   mi_cobro_con_tarjeta                 cómo va: abierto o no, el estado, el motivo y lo que falta
+ *   empezar_el_cobro_con_tarjeta         los cuatro pasos del formulario, mandados de una vez
+ *   subir_un_papel_del_cobro_con_tarjeta un papel (el DNI, el domicilio, la cuenta…), uno a uno
+ *   contestar_el_cobro_con_tarjeta       lo que pide Tapaya con un texto («Necesitamos una cosa más»)
+ *   mirar_el_cobro_con_tarjeta           pregunta a Tapaya cómo va, por si no ha llegado su aviso
+ *
+ * Lo lleva **quien lleva el plan y la facturación de la cuenta** (`dato.facturacion`, la
+ * dirección), como la suscripción. Los datos del DNI, el IBAN y los papeles van a Tapaya y no
+ * se guardan en Estook (0161, 5): aquí solo queda en qué punto está.
+ *
+ * **Quién puede empezarlo**: con el Tapaya de pruebas, solo las cuentas que lo prueban
+ * (`TAPAYA_PRUEBAN_EN`, como `ikatz`); con el real, solo con el plan Pay, que es el que lo
+ * incluye. **A nadie más se le enseña** (Richi, 3-dic: nadie cobra con tarjeta hasta acabar
+ * Pay · 2 y el piloto de Giulietta).
+ */
+
+const EXIGE = 'dato.facturacion' as const;
+
+export type EstadoEnAjustes = EstadoDelCobroConTarjeta;
+
+export interface MiCobroConTarjeta {
+  /** Si Estook tiene el cobro con tarjeta conectado (la clave de Tapaya puesta). */
+  readonly abierto: boolean;
+  readonly entorno: EntornoDeTapaya | null;
+  /** Si este local puede empezarlo (con el Tapaya real, solo con el plan Pay). */
+  readonly sePuedeEmpezar: boolean;
+  readonly estado: EstadoEnAjustes;
+  readonly motivo: string | null;
+  readonly loQueFalta: readonly LoQueFaltaDelAlta[];
+  readonly empezadoEn: string | null;
+  readonly papelesEn: string | null;
+  readonly activadoEn: string | null;
+  /** Las cuatro últimas cifras de la cuenta donde cobra. */
+  readonly cuentaAcabaEn: string | null;
+  /** Lo que el formulario pone de antemano. */
+  readonly delLocal: { readonly nombre: string; readonly tipo: TipoDeLocal };
+  /**
+   * Lo que se cobra de media y al mes, en céntimos, **sacado de sus ventas en Estook** de los
+   * últimos 90 días (0161, 5); sin ventas, una estimación que el dueño corrige.
+   */
+  readonly ventas: {
+    readonly ticketMedio: number;
+    readonly alMes: number;
+    readonly deSusVentas: boolean;
+  };
+}
+
+interface FilaDelLocal {
+  nombre: string;
+  tipo: string | null;
+  organizacion_id: string;
+  cuenta: string;
+  plan: string | null;
+}
+
+async function elLocal(contexto: Contexto, localId: string): Promise<FilaDelLocal> {
+  const [local] = await contexto.sql<FilaDelLocal[]>`
+    select l.nombre, l.tipo::text as tipo, l.organizacion_id::text as organizacion_id,
+           o.codigo as cuenta,
+           (select s.plan from estook.suscripcion s where s.organizacion_id = l.organizacion_id
+             order by s.creado_en desc limit 1) as plan
+      from estook.local l join estook.organizacion o on o.id = l.organizacion_id
+     where l.id = ${localId}::uuid
+  `;
+  if (local === undefined) throw new FalloDeAplicacion('no_existe');
+  return local;
+}
+
+/** Sin ventas en Estook: 20 € por ticket y 15.000 € al mes, que el dueño corrige en el paso 3. */
+const TICKET_ESTIMADO = 2_000;
+const MES_ESTIMADO = 1_500_000;
+
+/**
+ * Lo cobrado en Estook TPV los últimos 90 días: el ticket medio por cobro, y lo de un mes
+ * (lo de esos días, llevado a 30). Lo lee el sistema: es solo una cifra para el formulario.
+ */
+async function susVentas(
+  contexto: Contexto,
+  localId: string,
+): Promise<MiCobroConTarjeta['ventas']> {
+  const [fila] = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ cobros: number; centimos: string | null; desde: Date | null }[]>`
+      select count(*)::int as cobros, sum(importe)::text as centimos, min(cobrado_en) as desde
+        from estook.cobro
+       where local_id = ${localId}::uuid
+         and cobrado_en >= ${contexto.ahora.toISOString()}::timestamptz - interval '90 days'
+    `,
+  );
+  const cobros = fila?.cobros ?? 0;
+  const vendido = Number(fila?.centimos ?? 0);
+  if (cobros < 20 || vendido <= 0 || fila?.desde == null) {
+    return { ticketMedio: TICKET_ESTIMADO, alMes: MES_ESTIMADO, deSusVentas: false };
+  }
+  // Los días que lleva cobrando, si son menos de 90; nunca menos de 7, que una semana no es un mes.
+  const dias = Math.min(
+    90,
+    Math.max(7, Math.ceil((contexto.ahora.getTime() - fila.desde.getTime()) / 86_400_000)),
+  );
+  const total = centimos(vendido);
+  return {
+    ticketMedio: Math.max(1, entreFactor(total, cobros)),
+    alMes: Math.max(1, porCantidad(total, 30 / dias)),
+    deSusVentas: true,
+  };
+}
+
+/** El tipo de local de Estook, en el que decide el código de actividad del banco. */
+export function tipoParaElBanco(tipo: string | null): TipoDeLocal {
+  if (tipo === 'bar_de_tapas') return 'bar';
+  if (tipo === 'cafeteria') return 'cafeteria';
+  return 'restaurante';
+}
+
+/** Con el de pruebas, las cuentas que lo prueban; con el real, el plan Pay. */
+function sePuedeEmpezar(tapaya: Tapaya, local: FilaDelLocal): boolean {
+  return tapaya.entorno === 'pruebas'
+    ? tapaya.pruebanEn.includes(local.cuenta)
+    : local.plan === 'pay';
+}
+
+interface FilaDelCobro {
+  estado: EstadoEnAjustes;
+  entorno: EntornoDeTapaya;
+  tapaya_comercio: string | null;
+  motivo: string | null;
+  lo_que_falta: unknown;
+  cuenta_acaba_en: string | null;
+  empezado_en: Date;
+  papeles_en: Date | null;
+  activado_en: Date | null;
+}
+
+async function elCobro(contexto: Contexto, localId: string): Promise<FilaDelCobro | null> {
+  const [fila] = await contexto.sql<FilaDelCobro[]>`
+    select estado, entorno, tapaya_comercio, motivo, lo_que_falta, cuenta_acaba_en,
+           empezado_en, papeles_en, activado_en
+      from estook.cobro_con_tarjeta where local_id = ${localId}::uuid
+  `;
+  return fila ?? null;
+}
+
+/** Lo guardado de lo que falta: solo lo que tiene la forma de ahora (lo viejo no se enseña). */
+function loQueFaltaGuardado(valor: unknown): readonly LoQueFaltaDelAlta[] {
+  if (!Array.isArray(valor)) return [];
+  return valor.filter(
+    (i: unknown): i is LoQueFaltaDelAlta =>
+      typeof i === 'object' &&
+      i !== null &&
+      typeof (i as { codigo?: unknown }).codigo === 'string' &&
+      Array.isArray((i as { papeles?: unknown }).papeles),
+  );
+}
+
+// ── Cómo va ───────────────────────────────────────────────────────────────────────
+
+export const miCobroConTarjeta = consulta<Record<string, never>, MiCobroConTarjeta>({
+  nombre: 'mi_cobro_con_tarjeta',
+  entrada: z.object({}).strict(),
+  exige: EXIGE,
+
+  async ejecutar(contexto) {
+    const localId = elLocalDeLaSesion(contexto);
+    const tapaya = contexto.cobroConTarjeta ?? null;
+    const local = await elLocal(contexto, localId);
+    const fila = await elCobro(contexto, localId);
+    // Un alta hecha en el Tapaya de pruebas no vale en el real: ahí está sin empezar.
+    const vale = fila !== null && (tapaya === null || fila.entorno === tapaya.entorno);
+    const puede = tapaya !== null && sePuedeEmpezar(tapaya, local);
+    return {
+      abierto: tapaya !== null,
+      entorno: tapaya?.entorno ?? null,
+      sePuedeEmpezar: puede,
+      estado: vale ? fila.estado : 'sin_empezar',
+      motivo: vale ? fila.motivo : null,
+      loQueFalta: vale ? loQueFaltaGuardado(fila.lo_que_falta) : [],
+      empezadoEn: vale ? fila.empezado_en.toISOString() : null,
+      papelesEn: vale && fila.papeles_en !== null ? fila.papeles_en.toISOString() : null,
+      activadoEn: vale && fila.activado_en !== null ? fila.activado_en.toISOString() : null,
+      cuentaAcabaEn: vale ? fila.cuenta_acaba_en : null,
+      delLocal: { nombre: local.nombre, tipo: tipoParaElBanco(local.tipo) },
+      // Las ventas solo hacen falta para el formulario: si no lo puede empezar, ni se leen.
+      ventas:
+        puede && !vale
+          ? await susVentas(contexto, localId)
+          : { ticketMedio: TICKET_ESTIMADO, alMes: MES_ESTIMADO, deSusVentas: false },
+    };
+  },
+});
+
+// ── Empezarlo: los cuatro pasos, de una vez ───────────────────────────────────────
+
+const texto = (max: number) => z.string().trim().min(1).max(max);
+
+const direccion = z
+  .object({
+    linea1: texto(200),
+    linea2: z.string().trim().max(200).optional(),
+    ciudad: texto(100),
+    codigo_postal: z
+      .string()
+      .trim()
+      .regex(/^\d{5}$/),
+    provincia: z.string().trim().max(100).optional(),
+  })
+  .strict();
+
+const persona = z
+  .object({
+    correo: z.string().trim().email().max(200),
+    nombre: z.string().trim().max(100).optional(),
+    apellidos: z.string().trim().max(150).optional(),
+    telefono: z.string().trim().max(30).optional(),
+    nacimiento: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    nacionalidad: z
+      .string()
+      .regex(/^[A-Za-z]{2}$/)
+      .optional(),
+    documento: z
+      .object({
+        tipo: z.enum(['dni', 'nie', 'pasaporte']),
+        numero: texto(30),
+        caduca: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      })
+      .strict()
+      .optional(),
+    domicilio: direccion.optional(),
+    socio: z.boolean(),
+    administrador: z.boolean(),
+    firma: z.boolean(),
+    contacto: z.boolean(),
+    porcentaje: z.number().min(0).max(100).optional(),
+  })
+  .strict();
+
+export const entradaDelAlta = z
+  .object({
+    forma: z.enum(['autonomo', 'sociedad']),
+    nombre_fiscal: texto(200),
+    nif: z
+      .string()
+      .trim()
+      .regex(/^(ES)?[\s.-]*[A-Za-z0-9][A-Za-z0-9\s.-]{7,12}$/i),
+    correo: z.string().trim().email().max(200),
+    telefono: z
+      .string()
+      .trim()
+      .regex(/^\+?[\d\s]{9,20}$/),
+    direccion,
+    personas: z.array(persona).min(1).max(10),
+    cuenta: z
+      .object({
+        iban: z
+          .string()
+          .trim()
+          .regex(/^ES\d{2}[\d\s]{20,30}$/i),
+        titular: texto(200),
+      })
+      .strict(),
+    // En céntimos: lo que se cobra de media por ticket y al mes (de sus ventas, o estimado).
+    ticket_medio: z.number().int().min(1).max(10_000_000),
+    al_mes: z.number().int().min(1).max(10_000_000_000),
+    aparatos: z.number().int().min(1).max(50),
+    // La casilla de las condiciones y la privacidad de nuestro proveedor de pagos (0161, 5).
+    acepta_las_condiciones: z.literal(true),
+  })
+  .strict();
+
+/** Lo que el formulario debe traer en cada forma, dicho campo a campo. */
+export function loQueFaltaEnElAlta(entrada: z.infer<typeof entradaDelAlta>): readonly string[] {
+  const faltan: string[] = [];
+  if (entrada.forma === 'autonomo') {
+    const el = entrada.personas[0];
+    if (entrada.personas.length !== 1 || el === undefined) return ['personas'];
+    const suyos = [
+      ['nombre', el.nombre],
+      ['apellidos', el.apellidos],
+      ['nacimiento', el.nacimiento],
+      ['nacionalidad', el.nacionalidad],
+      ['documento', el.documento],
+      ['domicilio', el.domicilio],
+    ] as const;
+    for (const [campo, valor] of suyos) if (valor === undefined) faltan.push(`personas.0.${campo}`);
+  } else {
+    // De una sociedad: alguien que la administre y alguien que firme (Tapaya escribe a cada uno).
+    if (!entrada.personas.some((p) => p.administrador)) faltan.push('personas.administrador');
+    if (!entrada.personas.some((p) => p.firma)) faltan.push('personas.firma');
+  }
+  return faltan;
+}
+
+/** La dirección del formulario, en la del alta (sin campos vacíos). */
+function aDireccion(d: z.infer<typeof direccion>): DireccionDelAlta {
+  return {
+    linea1: d.linea1,
+    ciudad: d.ciudad,
+    codigoPostal: d.codigo_postal,
+    ...(d.linea2 === undefined || d.linea2 === '' ? {} : { linea2: d.linea2 }),
+    ...(d.provincia === undefined || d.provincia === '' ? {} : { provincia: d.provincia }),
+  };
+}
+
+/** Una persona del formulario, en la del alta: lo que no se ha escrito no se manda. */
+function aPersona(p: z.infer<typeof persona>): PersonaDelAlta {
+  return {
+    correo: p.correo,
+    socio: p.socio,
+    administrador: p.administrador,
+    firma: p.firma,
+    contacto: p.contacto,
+    ...(p.nombre === undefined ? {} : { nombre: p.nombre }),
+    ...(p.apellidos === undefined ? {} : { apellidos: p.apellidos }),
+    ...(p.telefono === undefined ? {} : { telefono: p.telefono }),
+    ...(p.nacimiento === undefined ? {} : { nacimiento: p.nacimiento }),
+    ...(p.nacionalidad === undefined ? {} : { nacionalidad: p.nacionalidad.toUpperCase() }),
+    ...(p.documento === undefined ? {} : { documento: p.documento }),
+    ...(p.domicilio === undefined ? {} : { domicilio: aDireccion(p.domicilio) }),
+    ...(p.porcentaje === undefined ? {} : { porcentaje: p.porcentaje }),
+  };
+}
+
+export const empezarElCobroConTarjeta = comando<
+  z.infer<typeof entradaDelAlta>,
+  { readonly estado: EstadoEnAjustes }
+>({
+  nombre: 'empezar_el_cobro_con_tarjeta',
+  entrada: entradaDelAlta,
+  exige: EXIGE,
+
+  async ejecutar(contexto, entrada) {
+    const tapaya = laTapaya(contexto);
+    const localId = elLocalDeLaSesion(contexto);
+    const local = await elLocal(contexto, localId);
+    if (!sePuedeEmpezar(tapaya, local)) {
+      throw new FalloDeAplicacion('plan_proximamente', {
+        porque: 'El cobro con tarjeta viene con el plan Pay.',
+      });
+    }
+    const faltan = loQueFaltaEnElAlta(entrada);
+    if (faltan.length > 0) throw new FalloDeAplicacion('faltan_datos', { campos: faltan });
+    const antes = await elCobro(contexto, localId);
+    if (antes !== null && antes.entorno === tapaya.entorno) throw new FalloDeAplicacion('ya_hecho');
+
+    const datos: DatosDelAlta = {
+      localId,
+      nombreDelLocal: local.nombre,
+      tipoDeLocal: tipoParaElBanco(local.tipo),
+      forma: entrada.forma,
+      nombreFiscal: entrada.nombre_fiscal,
+      nif: entrada.nif,
+      correo: entrada.correo,
+      telefono: entrada.telefono.replace(/\s+/g, ''),
+      direccion: aDireccion(entrada.direccion),
+      personas: entrada.personas.map(aPersona),
+      cuenta: entrada.cuenta,
+      ticketMedio: entrada.ticket_medio,
+      alMes: entrada.al_mes,
+      aparatos: entrada.aparatos,
+    };
+
+    let comercio: string;
+    try {
+      ({ comercio } = await tapaya.darDeAlta(datos, contexto.desde));
+    } catch (fallo) {
+      // Un 422 no ha creado nada en Tapaya: se dice qué campo mirar, y se puede corregir.
+      if (fallo instanceof TapayaNoLoAcepta) {
+        throw new FalloDeAplicacion('tarjeta_no_acepta', {
+          campos: fallo.errores.map((e) => ({ campo: e.campo, mensaje: e.mensaje })),
+        });
+      }
+      return loQueNoHizoTapaya(contexto, fallo, 'alta del cobro con tarjeta');
+    }
+
+    // Una fila por local: si había una del Tapaya de pruebas, la sustituye la del real.
+    const acabaEn = entrada.cuenta.iban.replace(/\s+/g, '').slice(-4);
+    await contexto.sql`
+      insert into estook.cobro_con_tarjeta (
+        local_id, organizacion_id, estado, tapaya_comercio, entorno, empezado_por,
+        cuenta_acaba_en
+      )
+      values (
+        ${localId}::uuid, ${local.organizacion_id}::uuid, 'revisando', ${comercio},
+        ${tapaya.entorno}, ${contexto.personaId}::uuid, ${acabaEn}
+      )
+      on conflict (local_id) do update
+         set estado = 'revisando', tapaya_comercio = excluded.tapaya_comercio,
+             entorno = excluded.entorno, motivo = null, lo_que_falta = '[]'::jsonb,
+             empezado_en = now(), empezado_por = excluded.empezado_por,
+             cuenta_acaba_en = excluded.cuenta_acaba_en, papeles_en = null,
+             activado_en = null, rechazado_en = null
+    `;
+    return { estado: 'revisando' };
+  },
+});
+
+// ── Los papeles, uno a uno ────────────────────────────────────────────────────────
+
+/** Lo que cabe de un papel en base64 (10 MB son 13,4 en base64), con un poco de aire. */
+const BASE64_DE_UN_PAPEL = Math.ceil((TOPE_DEL_PAPEL * 4) / 3) + 1024;
+
+const fichero = z
+  .object({
+    mime: z.enum(['image/jpeg', 'image/png', 'application/pdf']),
+    base64: z.string().min(100).max(BASE64_DE_UN_PAPEL),
+  })
+  .strict();
+
+export const entradaDeUnPapel = z
+  .object({
+    papel: z.enum(['identidad', 'pasaporte', 'domicilio', 'cuenta', 'negocio', 'sociedad', 'otro']),
+    /** Una cara, o las dos del DNI o del NIE. */
+    ficheros: z.array(fichero).min(1).max(2),
+    /** El número del DNI, del NIE o del pasaporte de la persona: Tapaya casa sus papeles por él. */
+    documento_de_la_persona: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9-]{5,30}$/)
+      .optional(),
+    /** Si contesta una petición de Tapaya («Necesitamos una cosa más»): su identificador. */
+    item: z.string().uuid().optional(),
+  })
+  .strict();
+
+/** Un fichero de un papel, comprobado: que pesa lo que debe y que es lo que dice ser. */
+function elFichero(f: z.infer<typeof fichero>, cara: string): FicheroDelPapel {
+  const bytes = decodificar(f.base64, 'ficheros');
+  if (bytes.byteLength > TOPE_DEL_PAPEL) {
+    throw new FalloDeAplicacion('faltan_datos', {
+      campos: ['ficheros'],
+      porque: `${cara} pesa más de 10 MB. Hazle una foto o pide el PDF sin escanear.`,
+    });
+  }
+  if (!esDeVerdadDeEseTipo(bytes, f.mime)) {
+    throw new FalloDeAplicacion('faltan_datos', {
+      campos: ['ficheros'],
+      porque: `${cara} no es una foto ni un PDF. Prueba con otro.`,
+    });
+  }
+  return { formato: f.mime, bytes };
+}
+
+/** El comercio del local en el Tapaya de ahora, o el fallo de que aún no se ha empezado. */
+async function elComercio(contexto: Contexto, tapaya: Tapaya, localId: string): Promise<string> {
+  const fila = await elCobro(contexto, localId);
+  if (fila === null || fila.entorno !== tapaya.entorno || fila.tapaya_comercio === null) {
+    throw new FalloDeAplicacion('no_existe');
+  }
+  if (fila.estado === 'activado' || fila.estado === 'rechazado')
+    throw new FalloDeAplicacion('ya_hecho');
+  return fila.tapaya_comercio;
+}
+
+/** Después de subir o contestar, se pregunta cómo va: **si no contesta, no pasa nada**. */
+async function mirarDespues(
+  contexto: Contexto,
+  tapaya: Tapaya,
+  comercio: string,
+): Promise<EstadoEnAjustes | null> {
+  try {
+    const alta = await tapaya.elAlta(comercio);
+    await ponerAlDia(contexto, comercio, alta);
+    return alta.estado;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * **Un papel**, el del paso 4 del formulario o el que pide Tapaya después. Va de uno en uno: un
+ * DNI por las dos caras y tres justificantes no caben juntos en una petición. **No se guarda
+ * en Estook**: se manda a Tapaya y se olvida (0161, 5); aquí solo queda cuándo se subió.
+ */
+export const subirUnPapelDelCobroConTarjeta = comando<
+  z.infer<typeof entradaDeUnPapel>,
+  { readonly estado: EstadoEnAjustes | null }
+>({
+  nombre: 'subir_un_papel_del_cobro_con_tarjeta',
+  entrada: entradaDeUnPapel,
+  exige: EXIGE,
+
+  async ejecutar(contexto, entrada) {
+    const tapaya = laTapaya(contexto);
+    const localId = elLocalDeLaSesion(contexto);
+    const comercio = await elComercio(contexto, tapaya, localId);
+    const papel: PapelDelAlta = entrada.papel;
+    const [delante, detras] = entrada.ficheros;
+    if (delante === undefined)
+      throw new FalloDeAplicacion('faltan_datos', { campos: ['ficheros'] });
+    const delantera = elFichero(
+      delante,
+      entrada.ficheros.length > 1 ? 'La cara de delante' : 'Ese fichero',
+    );
+    const trasera = detras === undefined ? undefined : elFichero(detras, 'La cara de detrás');
+
+    try {
+      if (entrada.item !== undefined) {
+        // Con su tipo, que hace falta cuando la petición admite varios (el DNI o el pasaporte).
+        await tapaya.contestar(comercio, entrada.item, {
+          delantera,
+          ...(trasera === undefined ? {} : { trasera }),
+          ...(papel === 'otro' ? {} : { tipo: TIPO_DEL_PAPEL[papel] }),
+        });
+      } else {
+        if (papel === 'otro') throw new FalloDeAplicacion('faltan_datos', { campos: ['item'] });
+        // Sin petición, Tapaya casa el papel de una persona por el número de su documento.
+        if (esDeUnaPersona(papel) && entrada.documento_de_la_persona === undefined) {
+          throw new FalloDeAplicacion('faltan_datos', { campos: ['documento_de_la_persona'] });
+        }
+        await tapaya.subirUnPapel(comercio, {
+          papel,
+          delantera,
+          ...(trasera === undefined ? {} : { trasera }),
+          ...(esDeUnaPersona(papel) && entrada.documento_de_la_persona !== undefined
+            ? { documentoDeLaPersona: entrada.documento_de_la_persona.toUpperCase() }
+            : {}),
+        });
+      }
+    } catch (fallo) {
+      if (fallo instanceof TapayaNoLoAcepta) {
+        throw new FalloDeAplicacion('tarjeta_no_acepta', {
+          campos: fallo.errores.map((e) => ({ campo: e.campo, mensaje: e.mensaje })),
+        });
+      }
+      return loQueNoHizoTapaya(contexto, fallo, 'papel del cobro con tarjeta');
+    }
+
+    await contexto.sql`
+      update estook.cobro_con_tarjeta set papeles_en = now() where local_id = ${localId}::uuid
+    `;
+    return { estado: await mirarDespues(contexto, tapaya, comercio) };
+  },
+});
+
+// ── Contestar con un texto ────────────────────────────────────────────────────────
+
+/**
+ * Lo que pide Tapaya con sus palabras y se contesta escribiendo (un texto, un correo o un
+ * teléfono): «Necesitamos una cosa más». Contestado, se le dice que ya está para revisar.
+ */
+export const contestarElCobroConTarjeta = comando<
+  { readonly item: string; readonly texto: string },
+  { readonly estado: EstadoEnAjustes | null }
+>({
+  nombre: 'contestar_el_cobro_con_tarjeta',
+  entrada: z
+    .object({
+      item: z.string().uuid(),
+      texto: z.string().trim().min(1).max(4000),
+    })
+    .strict(),
+  exige: EXIGE,
+
+  async ejecutar(contexto, entrada) {
+    const tapaya = laTapaya(contexto);
+    const localId = elLocalDeLaSesion(contexto);
+    const comercio = await elComercio(contexto, tapaya, localId);
+    try {
+      await tapaya.contestar(comercio, entrada.item, { texto: entrada.texto });
+    } catch (fallo) {
+      if (fallo instanceof TapayaNoLoAcepta) {
+        throw new FalloDeAplicacion('tarjeta_no_acepta', {
+          campos: fallo.errores.map((e) => ({ campo: e.campo, mensaje: e.mensaje })),
+        });
+      }
+      return loQueNoHizoTapaya(contexto, fallo, 'contestar el cobro con tarjeta');
+    }
+    return { estado: await mirarDespues(contexto, tapaya, comercio) };
+  },
+});
+
+// ── Mirar cómo va ─────────────────────────────────────────────────────────────────
+
+/**
+ * Pregunta a Tapaya cómo va, por si su aviso no ha llegado («Si no llega aviso, pregunta»,
+ * 0161, 3.3). Lo guarda el sistema, igual que si hubiera llegado el aviso.
+ */
+export const mirarElCobroConTarjeta = comando<
+  Record<string, never>,
+  { readonly estado: EstadoEnAjustes }
+>({
+  nombre: 'mirar_el_cobro_con_tarjeta',
+  entrada: z.object({}).strict(),
+  exige: EXIGE,
+
+  async ejecutar(contexto) {
+    const tapaya = laTapaya(contexto);
+    const localId = elLocalDeLaSesion(contexto);
+    const fila = await elCobro(contexto, localId);
+    if (fila === null || fila.entorno !== tapaya.entorno || fila.tapaya_comercio === null) {
+      return { estado: 'sin_empezar' };
+    }
+    const comercio = fila.tapaya_comercio;
+    try {
+      const alta = await tapaya.elAlta(comercio);
+      await ponerAlDia(contexto, comercio, alta);
+      return { estado: alta.estado };
+    } catch (fallo) {
+      return loQueNoHizoTapaya(contexto, fallo, 'mirar cómo va el alta');
+    }
+  },
+});

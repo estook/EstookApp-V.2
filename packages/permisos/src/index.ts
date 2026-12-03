@@ -357,6 +357,8 @@ export const LO_QUE_PIDE_EL_AVISO: Readonly<Record<TipoDeAviso, readonly Permiso
   // a quien la apuntó.
   'calendario.recordatorio': ['app.calendario'],
   'calendario.nota': [],
+  // A quien lleva el plan y la facturación de la cuenta: es quien da de alta el cobro (0161).
+  'tarjeta.alta': ['dato.facturacion'],
 };
 
 export function puedeRecibirElAviso(

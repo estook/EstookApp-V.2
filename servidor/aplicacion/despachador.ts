@@ -21,6 +21,12 @@ import {
   type EnUnaTransaccion,
 } from './emitir.ts';
 import { mandarLoPedido } from './pide-tu-factura.ts';
+import {
+  aplicarElAvisoDeTapaya,
+  esDeTapaya,
+  leerElAvisoDeTapaya,
+  type LoQueHizoElAviso,
+} from './cobro-con-tarjeta.ts';
 
 export type { LoQueHizoElMovil } from './al-movil.ts';
 
@@ -165,6 +171,11 @@ export interface Despachador {
     firma: string | null,
     id: string | null,
   ): Promise<{ readonly firmaValida: boolean; readonly apuntados?: number }>;
+  /**
+   * Un aviso de Tapaya (Estook Pay · 2 · 1, 0161): el cuerpo sin tocar y su cabecera
+   * `X-Tapaya-Signature`. Solo dice «mira este comercio»: manda lo que conteste su API.
+   */
+  avisoDeTapaya(quien: QuienLlama, cuerpo: string, firma: string | null): Promise<LoQueHizoElAviso>;
   /** El latido del reloj (0016, 0048), con el secreto que manda `pg_cron`. */
   latir(quien: QuienLlama, secreto: string | null): Promise<LoQueHizoElReloj | null>;
   /**
@@ -671,6 +682,17 @@ export function crearDespachador(puertos: Puertos): Despachador {
         aplicarElAvisoDeVerifacti(contexto, id ?? firma ?? '', leido),
       );
       return { firmaValida: true, apuntados };
+    },
+
+    async avisoDeTapaya(quien, cuerpo, firma) {
+      if (!(await esDeTapaya(cuerpo, firma, new Date(Date.now())))) return { firmaValida: false };
+      const aviso = leerElAvisoDeTapaya(cuerpo);
+      // Firmado pero sin id ni tipo: no hay nada que hacer, y reintentarlo no lo arregla.
+      if (aviso === null) return { firmaValida: true, nuevo: false, cambiado: false };
+      const hecho = await puertos.enTransaccion(quien, (contexto) =>
+        aplicarElAvisoDeTapaya(contexto, aviso),
+      );
+      return { firmaValida: true, ...hecho };
     },
   };
   return despachador;

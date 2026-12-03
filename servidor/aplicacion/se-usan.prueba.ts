@@ -57,12 +57,6 @@ const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
  * motivo que se sostenga, lo que se ha hecho es apagar la comprobación.
  */
 const NO_LAS_LLAMA_NADIE: Readonly<Record<string, string>> = {
-  // Estook Pay · 2 · 1 (0161): la parte del servidor va primero; Ajustes › Cobro con tarjeta
-  // llega en esta misma entrega, y entonces estas tres salen de aquí.
-  mi_cobro_con_tarjeta: 'Su pantalla de Ajustes llega en Pay · 2 · 1 (0161)',
-  empezar_el_cobro_con_tarjeta: 'Su pantalla de Ajustes llega en Pay · 2 · 1 (0161)',
-  mirar_el_cobro_con_tarjeta: 'Su pantalla de Ajustes llega en Pay · 2 · 1 (0161)',
-
   // El cliente de la API la llama por su cuenta, dentro de `@estook/cliente-api`,
   // y no desde una pantalla: es el latido que dice si hay servidor.
   salud: 'La llama el cliente de la API, no una pantalla',

@@ -12,6 +12,7 @@ import {
   IconoReloj,
   IconoBuscar,
   IconoChat,
+  IconoCobrar,
   IconoColor,
   IconoDocumento,
   IconoFlechaAbajo,
@@ -73,6 +74,9 @@ import { TuSuscripcion } from './TuSuscripcion.tsx';
 import { TuFacturacion } from '../facturacion/TuFacturacion.tsx';
 import { TusAvisos } from './TusAvisos.tsx';
 import { BotonDeEstookTpv } from './BotonDeEstookTpv.tsx';
+import { TuCobroConTarjeta } from '../tarjeta/TuCobroConTarjeta.tsx';
+import { usarMiCobroConTarjeta } from '../ganchos/usarMiCobroConTarjeta.ts';
+import { seVeElCobroConTarjeta } from '../tarjeta/contrato.ts';
 import type { MiFichaje } from '../equipo/contrato.ts';
 import {
   ajustesQueVe,
@@ -117,12 +121,17 @@ export function Ajustes() {
   const { yo, permisos } = usarSesion();
   const [buscando, setBuscando] = useState('');
 
+  const tieneLocal = yo?.local !== null && yo?.local !== undefined;
+  const llevaLaSuscripcion = yo?.cuenta?.laLlevo === true;
+  // El cobro con tarjeta solo se enseña si se le ofrece (0161): lo dice la API.
+  const cobroConTarjeta = usarMiCobroConTarjeta(tieneLocal && llevaLaSuscripcion);
   const quien = {
     permisos,
-    tieneLocal: yo?.local !== null && yo?.local !== undefined,
+    tieneLocal,
     tieneOrganizacion: yo?.organizacion !== null && yo?.organizacion !== undefined,
-    llevaLaSuscripcion: yo?.cuenta?.laLlevo === true,
+    llevaLaSuscripcion,
     deTodaLaOrganizacion: yo?.organizacion?.alcance === 'organizacion',
+    veElCobroConTarjeta: seVeElCobroConTarjeta(cobroConTarjeta.data),
   };
   const secciones = seccionesQueVe(quien);
   const encontrados = buscarAjustes(ajustesQueVe(quien), buscando);
@@ -137,7 +146,9 @@ export function Ajustes() {
     document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
   }, [hash, abierta]);
 
-  // Una sección que no existe, o que esta persona no ve: a la lista.
+  // Una sección que no existe, o que esta persona no ve: a la lista. El cobro con tarjeta espera
+  // a saber si se ve, para que su aviso de la campana no acabe en la lista.
+  if (pedida === 'cobro-con-tarjeta' && cobroConTarjeta.isLoading) return null;
   if (pedida !== undefined && laSeccion === undefined) return <Navigate to="/ajustes" replace />;
 
   const irA = (ruta: string) => {
@@ -301,6 +312,7 @@ const ICONO: Readonly<Record<IdDeSeccion, Icono>> = {
   local: IconoLocal,
   conexiones: IconoAbrirFuera,
   facturacion: IconoDocumento,
+  'cobro-con-tarjeta': IconoCobrar,
   suscripcion: IconoDinero,
   organizacion: IconoOrganizacion,
 };
@@ -511,6 +523,12 @@ function LaSeccion({
       {id === 'facturacion' && (
         <Ancla id="facturacion">
           <TuFacturacion />
+        </Ancla>
+      )}
+
+      {id === 'cobro-con-tarjeta' && (
+        <Ancla id="cobro-con-tarjeta">
+          <TuCobroConTarjeta />
         </Ancla>
       )}
 

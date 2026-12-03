@@ -103,6 +103,11 @@ export interface PipelineDeTapaya {
   readonly stage?: string | null;
   readonly onboardingStage?: string | null;
   readonly onboardingTone?: string | null;
+  /**
+   * El primer paso que no está hecho (`agreementSigned`, `kybCheck`…), o nulo si están todos.
+   * Con `agreementSigned`, lo que falta es que quien firma por el negocio firme el contrato.
+   */
+  readonly currentStep?: string | null;
   readonly actionRequired?: {
     readonly reason?: string | null;
     readonly requiredAction?: string | null;
@@ -129,6 +134,8 @@ interface PersonaEnTapaya {
   readonly rejectedMsg?: unknown;
   /** Hasta cuándo vale el enlace de su correo. */
   readonly inviteExpiresAt?: unknown;
+  /** Si firma por el negocio: a ella le llega el contrato del procesador por correo. */
+  readonly isAuthorizedSignatory?: unknown;
 }
 
 /**
@@ -635,6 +642,75 @@ export interface LoQueFaltaDelAlta {
     readonly motivo: string | null;
     readonly caduca: string | null;
   } | null;
+  /**
+   * Cuando lo que falta es **firmar el contrato** (`CODIGO_DEL_CONTRATO`): en qué va. Su API
+   * solo dice que se espera la firma; lo demás lo cuentan sus avisos `merchant.agreement.*`
+   * (enviado, firmado, rechazado o caducado). Sin aviso todavía, `por_llegar`.
+   */
+  readonly contrato?: EnQueVaElContrato | null;
+}
+
+/**
+ * **El contrato del procesador** (0161, revisión del 3-dic). En real, cuando Tapaya ha revisado
+ * el alta, a quien firma por el negocio le llega el contrato por correo para firmarlo
+ * («The agreement was sent and the signer was emailed»), y hasta que firma el alta no sigue.
+ * Su API no tiene forma de reenviarlo: si se rechaza o caduca, Tapaya manda otro («A merchant
+ * can get a new request after one was declined or canceled»), y eso se pide hablando.
+ */
+export const CODIGO_DEL_CONTRATO = 'firmarElContrato';
+
+export type EnQueVaElContrato = 'por_llegar' | 'enviado' | 'firmado' | 'rechazado' | 'caducado';
+
+/** Su aviso del contrato, en lo que se enseña. Uno que no conoce no dice nada. */
+export function contratoDelAviso(tipo: string): EnQueVaElContrato | null {
+  switch (tipo) {
+    case 'merchant.agreement.sent':
+      return 'enviado';
+    case 'merchant.agreement.signed':
+      return 'firmado';
+    case 'merchant.agreement.declined':
+      return 'rechazado';
+    case 'merchant.agreement.canceled':
+      return 'caducado';
+    default:
+      return null;
+  }
+}
+
+/**
+ * Si el alta espera la firma del contrato: su etapa (`waitingForSignature`, en la fina o en la
+ * de siempre) o su primer paso sin hacer (`agreementSigned`).
+ */
+export function esperaLaFirma(pipeline: PipelineDeTapaya | null): boolean {
+  if (pipeline === null) return false;
+  return (
+    pipeline.onboardingStage === 'waitingForSignature' ||
+    pipeline.stage === 'waitingForSignature' ||
+    pipeline.currentStep === 'agreementSigned'
+  );
+}
+
+/**
+ * La línea «Firma el contrato»: con quien firma (su correo, que es donde le llega; si no lo
+ * hay, su nombre). Si Tapaya no dice quién firma, sin nadie: «a quien firma por el negocio».
+ */
+function laLineaDelContrato(personas: readonly PersonaEnTapaya[]): LoQueFaltaDelAlta {
+  const firma = personas.find((p) => p.isAuthorizedSignatory === true);
+  const nombre = [textoONulo(firma?.firstName), textoONulo(firma?.lastName)]
+    .filter(Boolean)
+    .join(' ');
+  return {
+    item: null,
+    codigo: CODIGO_DEL_CONTRATO,
+    persona: textoONulo(firma?.personId),
+    nombre: textoONulo(firma?.email) ?? (nombre === '' ? null : nombre),
+    papeles: [],
+    texto: null,
+    comoSeContesta: null,
+    pedido: false,
+    deLaPersona: null,
+    contrato: 'por_llegar',
+  };
 }
 
 /**
@@ -748,9 +824,22 @@ export interface Tapaya {
    * Crea el comercio y manda el alta en una sola llamada. Con la IP del dueño, que es su
    * consentimiento («Record the merchant's consent with their IP address»).
    */
-  darDeAlta(datos: DatosDelAlta, ipDelDueno: string | null): Promise<{ readonly comercio: string }>;
-  /** En qué punto está (`GET /integrator/merchant/{id}/onboarding/status`). */
-  elAlta(comercio: string): Promise<ElAltaEnTapaya>;
+  darDeAlta(
+    datos: DatosDelAlta,
+    ipDelDueno: string | null,
+  ): Promise<{
+    readonly comercio: string;
+    /**
+     * Si Tapaya apuntó la IP del dueño (su consentimiento). `false` si la mandó y no la
+     * aceptó: el alta sigue hecha, pero hay que saberlo (0161, 5). Sin IP, no se dice.
+     */
+    readonly ipApuntada?: boolean;
+  }>;
+  /**
+   * En qué punto está (`GET /integrator/merchant/{id}/onboarding/status`). Con `esperaMs`, lo
+   * que se le espera: dentro de un aviso hay que contestar a Tapaya en menos de 10 segundos.
+   */
+  elAlta(comercio: string, esperaMs?: number): Promise<ElAltaEnTapaya>;
   /**
    * Sube un papel (`POST …/document`, en `multipart/form-data`). Cuando estén todos, Tapaya lo
    * revisa y lo manda al banco solo («You do not need to mark the last upload»).
@@ -824,18 +913,23 @@ export function elAltaDe(cuerpo: unknown): ElAltaEnTapaya {
   const pipeline = leidoEntero.pipeline ?? null;
   // Si contesta, el alta existe: sin `pipeline` está «revisando», nunca «sin empezar».
   const leido = estadoDelAlta(pipeline ?? {});
-  const estado = leido === 'sin_empezar' ? 'revisando' : leido;
+  const terminado = leido === 'activado' || leido === 'rechazado';
+  // Esperando la firma le toca al dueño (o a quien firma por el negocio): «falta algo», aunque
+  // su tono diga otra cosa, con la línea del contrato delante. Sin esto salía «Necesitamos una
+  // cosa más» con la lista vacía, o «revisando» sin decir nada del contrato.
+  const firmar = !terminado && esperaLaFirma(pipeline);
+  const estado = firmar ? 'falta_algo' : leido === 'sin_empezar' ? 'revisando' : leido;
   const pide = pipeline?.actionRequired ?? null;
   const motivo = textoONulo(pide?.reason) ?? textoONulo(pide?.requiredAction);
   const personas = Array.isArray(leidoEntero.stakeholders)
     ? (leidoEntero.stakeholders as readonly PersonaEnTapaya[])
     : [];
+  const resto = terminado ? [] : loQueFaltaDe(pipeline, personas);
   return {
     estado,
     motivo: estado === 'falta_algo' || estado === 'rechazado' ? motivo : null,
     // Activado o rechazado ya no falta nada; revisando puede faltar un papel sin subir.
-    loQueFalta:
-      estado === 'activado' || estado === 'rechazado' ? [] : loQueFaltaDe(pipeline, personas),
+    loQueFalta: firmar ? [laLineaDelContrato(personas), ...resto] : resto,
   };
 }
 
@@ -1106,21 +1200,28 @@ export function tapayaDeVerdad(
       // `final`, para que no salga ningún correo de más. Si falla, el alta ya está hecha y
       // Tapaya se queda con la IP de nuestro servidor: no se para (se mira en pruebas).
       if (ipDelDueno !== null) {
-        await pedir('PUT', `/integrator/merchant/${encodeURIComponent(comercio)}/processor`, {
-          paymentProcessorId: PROCESADOR_EN_TIENDA,
-          capability: cuerpo.capability,
-          supportPhone: cuerpo.business.supportPhone,
-          terminal: cuerpo.terminal,
-          signerIp: ipDelDueno,
-        }).catch(() => null);
+        const apuntada = await pedir(
+          'PUT',
+          `/integrator/merchant/${encodeURIComponent(comercio)}/processor`,
+          {
+            paymentProcessorId: PROCESADOR_EN_TIENDA,
+            capability: cuerpo.capability,
+            supportPhone: cuerpo.business.supportPhone,
+            terminal: cuerpo.terminal,
+            signerIp: ipDelDueno,
+          },
+        ).catch(() => null);
+        return { comercio, ipApuntada: apuntada?.ok === true };
       }
       return { comercio };
     },
 
-    async elAlta(comercio) {
+    async elAlta(comercio, esperaMs = ESPERA_MAXIMA_MS) {
       const estado = await pedir(
         'GET',
         `/integrator/merchant/${encodeURIComponent(comercio)}/onboarding/status`,
+        undefined,
+        esperaMs,
       );
       if (!estado.ok) {
         if (esNuestraClave(estado.estado)) falloDe(estado);

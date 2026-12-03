@@ -247,6 +247,36 @@ con la devolución calculada, pero eso solo tiene sentido con el plan Pay, y hoy
 tenerlo (apartado 3, punto 5). Se enseñan el motivo y «¿Te has atascado?», y las dos salidas llegan
 cuando Pay se pueda contratar. **Tampoco hay enlace a las tarifas** hasta que exista la web.
 
+**La revisión final** (3-dic, noche, antes de Pay · 2 · 2; leídos otra vez su OpenAPI y su guía, y
+el estado de IKATZ en su entorno de pruebas):
+
+- **El contrato.** En real, cuando Tapaya ha revisado el alta, a quien firma por el negocio
+  (`isAuthorizedSignatory`) le llega el contrato por correo, y su etapa es `waitingForSignature`
+  (paso `agreementSigned`). **Estook no lo trataba**: habría salido «Necesitamos una cosa más» con
+  la lista vacía, o «revisando» sin decir nada. En pruebas no se ve porque la firma se da por hecha
+  (`done` con `inferred: true`, lo que tiene IKATZ). Ahora esa etapa es «falta algo» con la línea
+  **«Firma el contrato»** y a quién le ha llegado (su correo), sin botón: se firma en el correo.
+  Sus avisos `merchant.agreement.sent`, `.signed`, `.declined` y `.canceled` ya entraban (Estook
+  confirma en su API todo aviso `merchant.*`); ahora además cuentan en qué va el contrato: enviado,
+  **rechazado** o **caducado** («El contrato caducó sin firmar · Llámanos y te mandamos otro», con
+  su botón «Llamar» y aviso a la campana). Firmado, pasa a «Estamos revisando tus datos» mientras su
+  API se pone al día: un aviso nunca enciende el cobro.
+- **Reenviar el contrato: su API no tiene forma.** No hay ninguna ruta para ello en su OpenAPI ni en
+  su guía; solo dice que tras un rechazo o una caducidad el comercio puede recibir otro. Por eso se
+  pide hablando (Estook se lo pide a Tapaya). **Tampoco dice cuánto dura** antes de caducar.
+- **La IP del dueño**: si Tapaya no la acepta, el alta sigue hecha (se queda con la de nuestro
+  servidor), pero ahora se apunta como fallo para soporte, sin la IP.
+- **La política de privacidad de estook.com no nombraba a Tapaya**, y su guía lo exige («list
+  Tapaya as a data processor in your own privacy policy»). Añadido en «Quién nos ayuda a darte el
+  servicio» (versión del 3-dic).
+- **Sus avisos, en menos de 10 segundos** («answer 2xx within 10 seconds»): la confirmación en su
+  API dentro de un aviso espera 6 como mucho; si no contesta, el aviso queda apuntado y «Mirar cómo
+  va» lo recoge.
+- **«Ya cobras con tarjeta» confunde**: con el alta aprobada aún no se puede cobrar con ningún
+  aparato (falta Pay · 2 · 2) y la campana decía «Vincula el teléfono… en Ajustes», que no existe.
+  Propuesto a Richi «Tu cuenta de cobro está lista · Falta vincular el teléfono con el que cobras»;
+  **sin cambiar hasta que lo apruebe**, porque la maqueta está aprobada.
+
 **Lo que necesita el teléfono que cobra** (su documentación, «Supported devices» y «Device
 security»; para Pay · 2 · 2, pero se sabe ya):
 
@@ -270,8 +300,8 @@ un Tapaya de mentira, como el Stripe de mentira.
 
 ## 6 · Lo siguiente
 
-1. **Pay · 2 · 1 · El alta**: hecha el 3-dic (el servidor, la migración 0150, Ajustes › Cobro con
-   tarjeta y subir los papeles), en su PR. Luego **Pay · 2 · 2 · Vincular y cobrar**.
+1. **Pay · 2 · 1 · El alta**: en `main` (#232 a #235, la migración 0150) y su revisión final
+   (arriba). Luego **Pay · 2 · 2 · Vincular y cobrar**.
 2. **La web de estook.com**, justo después de Pay · 2 ([web-publica.md](../web-publica.md)).
 3. **Uber Eats** (M29) y la app de Android (T8), que trae el código a mano, cobrar en el mismo
    teléfono en céntimos y la pantalla de cobro con nuestros colores.

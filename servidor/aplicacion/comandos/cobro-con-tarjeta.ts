@@ -20,6 +20,7 @@ import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato
 import { elLocalDeLaSesion } from '../alta.ts';
 import { decodificar, esDeVerdadDeEseTipo } from '../ficheros.ts';
 import { enNombreDelSistema } from '../pago.ts';
+import { apuntarUnFallo } from '../../infraestructura/fallos.ts';
 import { laTapaya, loQueNoHizoTapaya, ponerAlDia } from '../cobro-con-tarjeta.ts';
 
 /**
@@ -458,7 +459,16 @@ export const empezarElCobroConTarjeta = comando<
 
     let comercio: string;
     try {
-      ({ comercio } = await tapaya.darDeAlta(datos, contexto.desde));
+      const hecha = await tapaya.darDeAlta(datos, contexto.desde);
+      comercio = hecha.comercio;
+      // La IP del dueño es su consentimiento: si no la apuntó, Tapaya se queda con la de
+      // nuestro servidor. El alta sigue, pero soporte lo sabe (sin la IP: es un dato personal).
+      if (hecha.ipApuntada === false) {
+        await apuntarUnFallo(new Error('Tapaya no ha apuntado la IP del dueño'), {
+          mensaje: 'el alta del cobro con tarjeta se hizo sin la IP del dueño',
+          correlacionId: contexto.correlacionId,
+        });
+      }
     } catch (fallo) {
       // Un dato suyo que no vale (no se ha creado nada), algo nuestro, o que no contesta.
       return loQueNoHizoTapaya(contexto, fallo, 'alta del cobro con tarjeta');
@@ -551,8 +561,7 @@ async function mirarDespues(
 ): Promise<EstadoEnAjustes | null> {
   try {
     const alta = await tapaya.elAlta(comercio);
-    await ponerAlDia(contexto, comercio, alta);
-    return alta.estado;
+    return (await ponerAlDia(contexto, comercio, alta)).estado;
   } catch {
     return null;
   }
@@ -756,8 +765,7 @@ export const mirarElCobroConTarjeta = comando<
     const comercio = fila.tapaya_comercio;
     try {
       const alta = await tapaya.elAlta(comercio);
-      await ponerAlDia(contexto, comercio, alta);
-      return { estado: alta.estado };
+      return { estado: (await ponerAlDia(contexto, comercio, alta)).estado };
     } catch (fallo) {
       return loQueNoHizoTapaya(contexto, fallo, 'mirar cómo va el alta');
     }

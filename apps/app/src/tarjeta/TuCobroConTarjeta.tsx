@@ -9,6 +9,7 @@ import {
   IconoChat,
   IconoDinero,
   IconoDocumento,
+  IconoEditar,
   IconoEnviar,
   IconoFlechaDerecha,
   IconoLocal,
@@ -391,13 +392,17 @@ const ENLACE_COMO_BOTON =
  * **¿Te has atascado?** (Richi, 3-dic): llamar o escribir a Estook, en el paso donde uno se
  * puede quedar parado. El teléfono y el correo son los de Estook, nunca los del proveedor.
  */
-function Atascado() {
+function Atascado({
+  titulo = '¿Te has atascado?',
+  texto = 'Te ayudamos a acabarlo: llámanos o escríbenos.',
+}: {
+  readonly titulo?: string;
+  readonly texto?: string;
+}) {
   return (
-    <Tarjeta titulo="¿Te has atascado?" icono={<IconoChat size={18} />}>
+    <Tarjeta titulo={titulo} icono={<IconoChat size={18} />}>
       <div className="flex flex-col gap-e3">
-        <p className="text-secundario text-texto-suave">
-          Te ayudamos a acabarlo: llámanos o escríbenos.
-        </p>
+        <p className="text-secundario text-texto-suave">{texto}</p>
         <div className="flex flex-wrap gap-e2">
           <a
             href={TELEFONO_DE_AYUDA_PARA_LLAMAR}
@@ -685,7 +690,9 @@ function LoQueFaltaEnLista({ faltas }: { readonly faltas: readonly LoQueFalta[] 
                 aria-hidden
                 className={clases('grid size-10 shrink-0 place-items-center rounded-grande', color)}
               >
-                {que.como === 'papel' ? (
+                {que.como === 'firmar' ? (
+                  <IconoEditar size={19} />
+                ) : que.como === 'papel' ? (
                   <IconoDocumento size={19} />
                 ) : que.como === 'persona' || que.como === 'nada' ? (
                   <IconoPersona size={19} />
@@ -936,32 +943,32 @@ export function TuCobroConTarjeta() {
   // ── Falta algo ──
   if (lo.estado === 'falta_algo') {
     const cabeza = laCabezaDeLoQueFalta(lo.loQueFalta, yo?.correo ?? null);
+    const iconoDeLaCabeza = cabeza.contrato
+      ? IconoEditar
+      : cabeza.soloPersonas
+        ? IconoPersona
+        : IconoDocumento;
     return (
       <div className="flex flex-col gap-e4">
         <Cabeza
           color="ambar"
-          icono={cabeza.soloPersonas ? IconoPersona : IconoDocumento}
+          icono={iconoDeLaCabeza}
           titulo={cabeza.titulo}
-          // El motivo del proveedor, si lo da; con solo los datos de las personas, el nuestro.
-          detalle={cabeza.soloPersonas ? cabeza.detalle : (lo.motivo ?? cabeza.detalle)}
+          // El motivo del proveedor, si lo da; con las personas o el contrato, el nuestro.
+          detalle={
+            cabeza.soloPersonas || cabeza.contrato === true
+              ? cabeza.detalle
+              : (lo.motivo ?? cabeza.detalle)
+          }
           etiqueta={enPruebas}
         />
         {avisoDeLosPapeles}
         {errorAlMirar !== null && <ErrorEnCristiano error={errorAlMirar} />}
-        {lo.loQueFalta.length > 0 ? (
-          <LoQueFaltaEnLista faltas={lo.loQueFalta} />
-        ) : (
-          <Tarjeta>
-            <p className="text-cuerpo">
-              Nos piden algo que se resuelve mejor hablando: llámanos o escríbenos y lo acabamos
-              contigo.
-            </p>
-          </Tarjeta>
-        )}
+        {lo.loQueFalta.length > 0 && <LoQueFaltaEnLista faltas={lo.loQueFalta} />}
         <Atascado />
         <Tarjeta titulo="Los avisos" accion={botonDeMirar}>
           <div className="flex flex-col gap-e2">
-            <Linea color="ambar" icono={cabeza.soloPersonas ? IconoPersona : IconoDocumento}>
+            <Linea color="ambar" icono={iconoDeLaCabeza}>
               <b>{cabeza.titulo}</b>
             </Linea>
             <Linea color="azul" icono={IconoCandado}>
@@ -1024,20 +1031,17 @@ export function TuCobroConTarjeta() {
         detalle="Sigues cobrando con tu datáfono o en efectivo"
         etiqueta={enPruebas}
       />
-      <Tarjeta>
-        <div className="flex flex-col gap-e3">
-          {lo.motivo !== null && (
-            <p className="text-cuerpo">
-              <span className="text-texto-suave">El motivo:</span> {lo.motivo}
-            </p>
-          )}
+      {lo.motivo !== null && (
+        <Tarjeta>
           <p className="text-cuerpo">
-            Si crees que es un error o quieres saber más, llámanos o escríbenos y lo miramos
-            contigo.
+            <span className="text-texto-suave">El motivo:</span> {lo.motivo}
           </p>
-        </div>
-      </Tarjeta>
-      <Atascado />
+        </Tarjeta>
+      )}
+      <Atascado
+        titulo="¿Crees que es un error?"
+        texto="Llámanos o escríbenos y lo miramos contigo."
+      />
       <LetraPequena />
       {/* El día que alguien tenga Pay y le rechacen, aquí van sus dos salidas: pasar a Pro o
           cancelar, con la devolución ya calculada (la maqueta, apartado 3). Hoy nadie puede

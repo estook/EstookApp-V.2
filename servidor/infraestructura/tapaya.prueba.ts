@@ -1,7 +1,10 @@
 import { createHmac } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  CODIGO_DEL_CONTRATO,
+  contratoDelAviso,
   elAltaDe,
+  esperaLaFirma,
   loQueNoAceptaDe,
   loQueFaltaDe,
   tapayaDeVerdad,
@@ -558,7 +561,10 @@ describe('el Tapaya de verdad', () => {
       { estado: 200, cuerpo: {} },
     );
     const tapaya = tapayaDeVerdad('sk_prueba', undefined);
-    expect(await tapaya?.darDeAlta(datos, '203.0.113.42')).toEqual({ comercio: 'comercio-9' });
+    expect(await tapaya?.darDeAlta(datos, '203.0.113.42')).toEqual({
+      comercio: 'comercio-9',
+      ipApuntada: true,
+    });
     expect(llamadas[0]?.url).toBe('https://api.sandbox.tapaya.com/integrator/merchant/onboarding');
     expect((llamadas[0]?.init.headers as Record<string, string>)['Authorization']).toBe(
       'sk_prueba',
@@ -572,6 +578,21 @@ describe('el Tapaya de verdad', () => {
       signerIp: '203.0.113.42',
     });
     expect(JSON.parse(llamadas[1]?.init.body as string)).not.toHaveProperty('final');
+  });
+
+  it('si no apunta la IP del dueño, el alta sigue hecha, pero se dice (para soporte)', async () => {
+    contestar(
+      { estado: 201, cuerpo: { merchantId: 'comercio-9', processors: [] } },
+      { estado: 409, cuerpo: { errorCode: 'PROC-0003' } },
+    );
+    const tapaya = tapayaDeVerdad('sk_prueba', undefined);
+    expect(await tapaya?.darDeAlta(datos, '203.0.113.42')).toEqual({
+      comercio: 'comercio-9',
+      ipApuntada: false,
+    });
+    // Sin IP no se manda nada más, y no se dice nada.
+    contestar({ estado: 201, cuerpo: { merchantId: 'comercio-9', processors: [] } });
+    expect(await tapaya?.darDeAlta(datos, null)).toEqual({ comercio: 'comercio-9' });
   });
 
   it('su 422 no crea nada y dice qué campo; lo demás es que no contesta', async () => {
@@ -739,6 +760,101 @@ describe('el Tapaya de verdad', () => {
     expect(llamadas[0]?.url).toBe(
       'https://api.tapaya.com/integrator/merchant/comercio-9/onboarding/status',
     );
+  });
+});
+
+describe('el contrato (revisión del 3-dic)', () => {
+  /** Lo que contesta Tapaya mientras espera la firma, con la persona que firma. */
+  const esperandoLaFirma = (pipeline: Record<string, unknown>) => ({
+    pipeline: { missingItems: [], actionRequired: null, ...pipeline },
+    stakeholders: [
+      {
+        personId: 'p1',
+        firstName: 'Ane',
+        lastName: 'Etxeberria',
+        email: 'ane@ejemplo.es',
+        isAuthorizedSignatory: true,
+        state: 'accepted',
+      },
+      { personId: 'p2', email: 'socio@ejemplo.es', isAuthorizedSignatory: false },
+    ],
+  });
+
+  it('esperando la firma, falta algo: firmar el contrato, con el correo de quien firma', () => {
+    // Con su tono «el dueño mueve ficha»: antes salía «Necesitamos una cosa más» sin nada.
+    const alta = elAltaDe(
+      esperandoLaFirma({
+        stage: 'waitingForSignature',
+        onboardingStage: 'waitingForSignature',
+        onboardingTone: 'actionRequired',
+        currentStep: 'agreementSigned',
+      }),
+    );
+    expect(alta).toEqual({
+      estado: 'falta_algo',
+      motivo: null,
+      loQueFalta: [
+        {
+          item: null,
+          codigo: CODIGO_DEL_CONTRATO,
+          persona: 'p1',
+          nombre: 'ane@ejemplo.es',
+          papeles: [],
+          texto: null,
+          comoSeContesta: null,
+          pedido: false,
+          deLaPersona: null,
+          contrato: 'por_llegar',
+        },
+      ],
+    });
+    // Y con su tono «revisando»: igual, que el contrato no lo firma Tapaya.
+    expect(
+      elAltaDe(esperandoLaFirma({ onboardingTone: 'inProgress', currentStep: 'agreementSigned' }))
+        .estado,
+    ).toBe('falta_algo');
+  });
+
+  it('sin saber quién firma, la línea va sin nadie; sin esperar la firma, no hay línea', () => {
+    const sinNadie = elAltaDe({ pipeline: { onboardingStage: 'waitingForSignature' } });
+    expect(sinNadie.loQueFalta[0]).toMatchObject({ persona: null, nombre: null });
+    expect(esperaLaFirma(null)).toBe(false);
+    expect(esperaLaFirma({ onboardingStage: 'processorReview', currentStep: 'kybCheck' })).toBe(
+      false,
+    );
+  });
+
+  it('lo que contestó a IKATZ el 3-dic: firma «hecha» sin firmar (en pruebas), activado', () => {
+    // `agreementSigned` sale «done» con `inferred: true` y `currentStep` nulo: no hay contrato.
+    const ikatz = {
+      pipeline: {
+        stage: 'live',
+        onboardingStage: 'liveInStore',
+        onboardingTone: 'live',
+        currentStep: null,
+        steps: [{ step: 'agreementSigned', status: 'done', inferred: true }],
+        channels: { inStore: 'processing', online: 'notRequested' },
+        actionRequired: null,
+        missingItems: [],
+      },
+      stakeholders: [{ personId: 'p1', isAuthorizedSignatory: true, state: 'accepted' }],
+    };
+    expect(elAltaDe(ikatz)).toEqual({ estado: 'activado', motivo: null, loQueFalta: [] });
+  });
+
+  it('rechazado manda sobre la firma: no se pide firmar lo que ya no sigue', () => {
+    expect(
+      elAltaDe(esperandoLaFirma({ stage: 'rejected', currentStep: 'agreementSigned' })),
+    ).toEqual({ estado: 'rechazado', motivo: null, loQueFalta: [] });
+  });
+
+  it('sus cuatro avisos del contrato, en lo que se enseña; los demás no dicen nada', () => {
+    expect(contratoDelAviso('merchant.agreement.sent')).toBe('enviado');
+    expect(contratoDelAviso('merchant.agreement.signed')).toBe('firmado');
+    expect(contratoDelAviso('merchant.agreement.declined')).toBe('rechazado');
+    expect(contratoDelAviso('merchant.agreement.canceled')).toBe('caducado');
+    expect(contratoDelAviso('merchant.agreement.viewed')).toBeNull();
+    expect(contratoDelAviso('merchant.onboarding.approved')).toBeNull();
   });
 });
 

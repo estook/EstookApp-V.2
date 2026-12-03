@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LoQueFalta } from './contrato.ts';
+import { CODIGO_DEL_CONTRATO, type LoQueFalta } from './contrato.ts';
 import { laCabezaDeLoQueFalta, queFalta } from './queFalta.ts';
 
 /**
@@ -148,6 +148,70 @@ describe('la cabeza cuando falta algo', () => {
     expect(laCabezaDeLoQueFalta([falta({ codigo: 'fulfillmentTime' })], null)).toMatchObject({
       titulo: 'Necesitamos una cosa más',
       detalle: 'Mira aquí abajo qué falta: lo completamos contigo',
+    });
+  });
+});
+
+describe('el contrato (revisión del 3-dic)', () => {
+  const contrato = (
+    estado: NonNullable<LoQueFalta['contrato']>,
+    nombre: string | null = 'richi@ejemplo.estook.com',
+  ) => falta({ codigo: CODIGO_DEL_CONTRATO, persona: PERSONA, nombre, contrato: estado });
+
+  it('por firmar: a quién le ha llegado, y sin botón (se firma en el correo)', () => {
+    expect(queFalta(contrato('enviado'), 'richi@ejemplo.estook.com')).toEqual({
+      titulo: 'Firma el contrato',
+      detalle:
+        'Te ha llegado por correo a richi@ejemplo.estook.com. Si no lo encuentras, mira en el correo no deseado o llámanos.',
+      como: 'firmar',
+      papel: null,
+      esYo: true,
+    });
+    expect(queFalta(contrato('por_llegar'), 'otra@ejemplo.estook.com')).toMatchObject({
+      titulo: 'Falta que firme richi@ejemplo.estook.com',
+      como: 'firmar',
+      esYo: false,
+    });
+    expect(queFalta(contrato('enviado', null), null)).toMatchObject({
+      titulo: 'Firma el contrato',
+      detalle: expect.stringContaining(
+        'Ha llegado por correo a quien firma por el negocio',
+      ) as string,
+    });
+  });
+
+  it('rechazado o caducado: llamar, que desde aquí no se puede reenviar; firmado, nada', () => {
+    expect(queFalta(contrato('rechazado'), null)).toMatchObject({
+      titulo: 'El contrato se rechazó',
+      como: 'hablando',
+    });
+    expect(queFalta(contrato('caducado'), null)).toMatchObject({
+      titulo: 'El contrato caducó sin firmar',
+      detalle: 'Llámanos y te mandamos otro.',
+      como: 'hablando',
+    });
+    expect(queFalta(contrato('firmado'), null).como).toBe('nada');
+  });
+
+  it('la cabeza dice el contrato, no «Necesitamos una cosa más»', () => {
+    expect(laCabezaDeLoQueFalta([contrato('enviado')], null)).toEqual({
+      titulo: 'Falta firmar el contrato',
+      detalle: 'Es el último paso: firmado, lo activamos',
+      soloPersonas: false,
+      contrato: true,
+    });
+    expect(laCabezaDeLoQueFalta([contrato('caducado')], null)).toMatchObject({
+      titulo: 'El contrato caducó',
+      contrato: true,
+    });
+    expect(laCabezaDeLoQueFalta([contrato('firmado')], null).titulo).toBe('Contrato firmado');
+  });
+
+  it('sin nada en la lista no dice «mira aquí abajo»', () => {
+    expect(laCabezaDeLoQueFalta([], null)).toEqual({
+      titulo: 'Necesitamos una cosa más',
+      detalle: 'Se resuelve mejor hablando: llámanos o escríbenos',
+      soloPersonas: false,
     });
   });
 });

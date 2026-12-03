@@ -26,7 +26,15 @@ export interface LoQueFalta {
     readonly motivo: string | null;
     readonly caduca: string | null;
   } | null;
+  /**
+   * Si es **firmar el contrato** (código `firmarElContrato`): en qué va. Sin aviso todavía,
+   * `por_llegar`; luego enviado, firmado, rechazado o caducado.
+   */
+  readonly contrato?: 'por_llegar' | 'enviado' | 'firmado' | 'rechazado' | 'caducado' | null;
 }
+
+/** El código de «Firma el contrato», el mismo que pone la API. */
+export const CODIGO_DEL_CONTRATO = 'firmarElContrato';
 
 export interface MiCobroConTarjeta {
   readonly abierto: boolean;

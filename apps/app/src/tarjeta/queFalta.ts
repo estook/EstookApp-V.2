@@ -1,4 +1,10 @@
-import { EL_PAPEL, papelDelTipo, type LoQueFalta, type PapelDelAlta } from './contrato.ts';
+import {
+  CODIGO_DEL_CONTRATO,
+  EL_PAPEL,
+  papelDelTipo,
+  type LoQueFalta,
+  type PapelDelAlta,
+} from './contrato.ts';
 
 /**
  * **Lo que falta para activar el cobro con tarjeta, en palabras de Estook** (0161; Richi, 3-dic:
@@ -10,13 +16,14 @@ import { EL_PAPEL, papelDelTipo, type LoQueFalta, type PapelDelAlta } from './co
  *   persona   lo pone esa persona en la página segura del proveedor, con su enlace (lo exige
  *             el banco: no se puede rellenar desde Estook), que se abre desde aquí
  *   hablando  no hay forma de contestarlo desde la app: se llama o se escribe a Estook
+ *   firmar    el contrato, que ha llegado por correo a quien firma por el negocio
  *   nada      ya está hecho y lo están revisando
  *
  * Un código desconocido nunca rompe: «treat an unknown code as something to show to the
  * merchant, not as an error» (su API).
  */
 
-export type ComoSeHace = 'papel' | 'texto' | 'persona' | 'hablando' | 'nada';
+export type ComoSeHace = 'papel' | 'texto' | 'persona' | 'hablando' | 'firmar' | 'nada';
 
 export interface QueFalta {
   readonly titulo: string;
@@ -85,8 +92,56 @@ function deUnaPersona(
   }
 }
 
+/**
+ * **El contrato** (revisión del 3-dic): llega por correo a quien firma por el negocio, y se firma
+ * ahí. Desde Estook no se puede reenviar (el proveedor no lo deja): si se rechaza o caduca, se
+ * llama y se pide otro.
+ */
+function elContrato(f: LoQueFalta, miCorreo: string | null): QueFalta {
+  const correo = f.nombre !== null && f.nombre.includes('@') ? f.nombre : null;
+  const esYo = mismoCorreo(correo, miCorreo);
+  const base = { papel: null, esYo } as const;
+  switch (f.contrato) {
+    case 'firmado':
+      return {
+        ...base,
+        titulo: 'Contrato firmado',
+        detalle: 'Estamos acabando de activarlo. No tienes que hacer nada.',
+        como: 'nada',
+      };
+    case 'rechazado':
+      return {
+        ...base,
+        titulo: 'El contrato se rechazó',
+        detalle: 'Si fue sin querer, llámanos y te mandamos otro.',
+        como: 'hablando',
+      };
+    case 'caducado':
+      return {
+        ...base,
+        titulo: 'El contrato caducó sin firmar',
+        detalle: 'Llámanos y te mandamos otro.',
+        como: 'hablando',
+      };
+    default: {
+      const dondeLlega = esYo
+        ? `Te ha llegado por correo a ${correo ?? ''}`
+        : f.nombre === null
+          ? 'Ha llegado por correo a quien firma por el negocio'
+          : `Ha llegado por correo a ${f.nombre}, que firma por el negocio`;
+      return {
+        ...base,
+        titulo: esYo || f.nombre === null ? 'Firma el contrato' : `Falta que firme ${f.nombre}`,
+        detalle: `${dondeLlega}. Si no lo encuentras, mira en el correo no deseado o llámanos.`,
+        como: 'firmar',
+      };
+    }
+  }
+}
+
 /** Qué es una cosa que falta y cómo se hace. */
 export function queFalta(f: LoQueFalta, miCorreo: string | null = null): QueFalta {
+  if (f.codigo === CODIGO_DEL_CONTRATO) return elContrato(f, miCorreo);
   if (f.deLaPersona !== undefined && f.deLaPersona !== null && f.persona !== null) {
     return deUnaPersona(f, f.deLaPersona, miCorreo);
   }
@@ -205,8 +260,51 @@ export function queFalta(f: LoQueFalta, miCorreo: string | null = null): QueFalt
 export function laCabezaDeLoQueFalta(
   faltas: readonly LoQueFalta[],
   miCorreo: string | null,
-): { readonly titulo: string; readonly detalle: string; readonly soloPersonas: boolean } {
+): {
+  readonly titulo: string;
+  readonly detalle: string;
+  readonly soloPersonas: boolean;
+  /** Si lo que falta es el contrato: la cabeza lo dice, y no el motivo del proveedor. */
+  readonly contrato?: boolean;
+} {
+  // Nada en la lista (lo pide sin decir qué): no hay «aquí abajo» que mirar, se habla.
+  if (faltas.length === 0) {
+    return {
+      titulo: 'Necesitamos una cosa más',
+      detalle: 'Se resuelve mejor hablando: llámanos o escríbenos',
+      soloPersonas: false,
+    };
+  }
   const leidas = faltas.map((f) => ({ f, que: queFalta(f, miCorreo) }));
+  // El contrato, si es lo único que queda por hacer (lo demás, hecho o en revisión).
+  const delContrato = leidas.find(({ f }) => f.codigo === CODIGO_DEL_CONTRATO);
+  const loDemasHecho = leidas.every(
+    ({ f, que }) => f.codigo === CODIGO_DEL_CONTRATO || que.como === 'nada',
+  );
+  if (delContrato !== undefined && loDemasHecho) {
+    const { f } = delContrato;
+    if (f.contrato === 'rechazado' || f.contrato === 'caducado') {
+      return {
+        titulo: f.contrato === 'rechazado' ? 'El contrato se rechazó' : 'El contrato caducó',
+        detalle: 'Sin firmarlo no se puede activar el cobro',
+        soloPersonas: false,
+        contrato: true,
+      };
+    }
+    return f.contrato === 'firmado'
+      ? {
+          titulo: 'Contrato firmado',
+          detalle: 'Estamos acabando de activarlo',
+          soloPersonas: false,
+          contrato: true,
+        }
+      : {
+          titulo: 'Falta firmar el contrato',
+          detalle: 'Es el último paso: firmado, lo activamos',
+          soloPersonas: false,
+          contrato: true,
+        };
+  }
   const personas = leidas.filter(({ que }) => que.como === 'persona');
   const soloPersonas =
     personas.length > 0 && leidas.every(({ que }) => que.como === 'persona' || que.como === 'nada');

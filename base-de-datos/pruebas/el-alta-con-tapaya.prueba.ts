@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  CODIGO_DEL_CONTRATO,
   firmarComoTapaya,
+  TapayaNoContesta,
   TapayaNoLoAcepta,
   TapayaSinPreparar,
   type DatosDelAlta,
@@ -34,6 +36,8 @@ import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.
  *   · los papeles, uno a uno, con el número del documento de la persona, y nada se guarda
  *   · lo que pide Tapaya se contesta (con un papel o un texto) y se le manda a revisar
  *   · lo de una persona: su enlace, solo suyo y sin guardarlo, y el correo otra vez
+ *   · el contrato: su API dice que falta la firma, y sus avisos si se mandó, caducó…
+ *   · si su API no contesta o no acepta nuestra clave, qué se dice (y nada se rompe)
  */
 
 const SECRETO = 'twhsec_el-secreto-de-pruebas';
@@ -44,6 +48,7 @@ function tapayaDeMentira() {
   let noAcepta: readonly LoQueNoAcepta[] | null = null;
   let sinPreparar = false;
   let preguntas = 0;
+  let falla: Error | null = null;
   const papeles: { comercio: string; papel: PapelParaSubir }[] = [];
   const respuestas: { comercio: string; item: string; respuesta: RespuestaATapaya }[] = [];
   const invitaciones: { comercio: string; persona: string; correo: boolean }[] = [];
@@ -67,7 +72,7 @@ function tapayaDeMentira() {
     },
     elAlta() {
       preguntas += 1;
-      return Promise.resolve(estado);
+      return falla === null ? Promise.resolve(estado) : Promise.reject(falla);
     },
     subirUnPapel(comercio, papel) {
       papeles.push({ comercio, papel });
@@ -100,6 +105,10 @@ function tapayaDeMentira() {
     },
     sinPreparar: (si: boolean) => {
       sinPreparar = si;
+    },
+    /** Que su API de «cómo va» falle así (no contesta, nuestra clave…), o que vuelva. */
+    fallar: (fallo: Error | null) => {
+      falla = fallo;
     },
   };
 }
@@ -553,5 +562,124 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
       loQueFalta: [falta],
       activadoEn: null,
     });
+  });
+
+  /** La línea del contrato, como la pone el Tapaya de verdad mientras espera la firma. */
+  const firmar: LoQueFaltaDelAlta = {
+    item: null,
+    codigo: CODIGO_DEL_CONTRATO,
+    persona: 'p-elena',
+    nombre: 'elena@ejemplo.estook.com',
+    papeles: [],
+    texto: null,
+    comoSeContesta: null,
+    pedido: false,
+    deLaPersona: null,
+    contrato: 'por_llegar',
+  };
+
+  const losAvisosDeElena = async () => {
+    const { rows } = await base.bd.query<{ titulo: string }>(
+      `select a.titulo from estook.aviso a join estook.persona p on p.id = a.persona_id
+        where a.tipo = 'tarjeta.alta' and p.correo = 'elena@ejemplo.estook.com'
+        order by a.creado_en`,
+    );
+    return rows.map((r) => r.titulo);
+  };
+
+  it('el contrato: su aviso «enviado» se confirma en su API, pide firmarlo y va a la campana', async () => {
+    mentira.decir({ estado: 'falta_algo', motivo: null, loQueFalta: [firmar] });
+    const aviso = {
+      id: 'evt-contrato-1',
+      type: 'merchant.agreement.sent',
+      merchantId: 'comercio-1',
+      data: { agreement: { status: 'sent', testMode: true } },
+    };
+    expect(await avisar(aviso)).toEqual({ firmaValida: true, nuevo: true, cambiado: true });
+    const dice = await mio(elena);
+    expect(dice.estado).toBe('falta_algo');
+    expect(dice.loQueFalta).toEqual([{ ...firmar, contrato: 'enviado' }]);
+    expect(await losAvisosDeElena()).toContain('Falta firmar el contrato del cobro con tarjeta');
+  });
+
+  it('caducado: se dice, con su aviso a la campana; el mismo aviso otra vez no hace nada', async () => {
+    const aviso = {
+      id: 'evt-contrato-2',
+      type: 'merchant.agreement.canceled',
+      merchantId: 'comercio-1',
+      data: { agreement: { status: 'canceled', testMode: true } },
+    };
+    expect(await avisar(aviso)).toEqual({ firmaValida: true, nuevo: true, cambiado: true });
+    expect((await mio(elena)).loQueFalta[0]?.contrato).toBe('caducado');
+    expect(await losAvisosDeElena()).toContain('El contrato del cobro con tarjeta ha caducado');
+    expect(await avisar(aviso)).toEqual({ firmaValida: true, nuevo: false, cambiado: false });
+  });
+
+  it('firmado: ya no le queda nada al dueño, «revisando»; nunca enciende el cobro', async () => {
+    const aviso = {
+      id: 'evt-contrato-firma',
+      type: 'merchant.agreement.signed',
+      merchantId: 'comercio-1',
+    };
+    expect(await avisar(aviso)).toEqual({ firmaValida: true, nuevo: true, cambiado: true });
+    // Su API aún dice que espera la firma; lo guardado, «revisando», sin la línea del contrato.
+    expect(await mio(elena)).toMatchObject({
+      estado: 'revisando',
+      loQueFalta: [],
+      activadoEn: null,
+    });
+    // Y si se rechaza después (otro contrato, otro aviso), vuelve a «falta algo».
+    const otro = {
+      id: 'evt-contrato-rechazo',
+      type: 'merchant.agreement.declined',
+      merchantId: 'comercio-1',
+    };
+    expect(await avisar(otro)).toEqual({ firmaValida: true, nuevo: true, cambiado: true });
+    expect((await mio(elena)).loQueFalta[0]?.contrato).toBe('rechazado');
+    expect(await losAvisosDeElena()).toContain(
+      'El contrato del cobro con tarjeta no se ha firmado',
+    );
+  });
+
+  it('un aviso del contrato de otro comercio no toca el nuestro', async () => {
+    const aviso = {
+      id: 'evt-contrato-3',
+      type: 'merchant.agreement.signed',
+      merchantId: 'de-otro',
+    };
+    expect(await avisar(aviso)).toEqual({ firmaValida: true, nuevo: true, cambiado: false });
+    expect((await mio(elena)).loQueFalta[0]?.contrato).toBe('rechazado');
+  });
+
+  it('si su API no contesta, el aviso queda apuntado, nada cambia y «Mirar cómo va» lo dice', async () => {
+    mentira.fallar(new TapayaNoContesta(null, 'TimeoutError'));
+    const aviso = {
+      id: 'evt-sin-api',
+      type: 'merchant.onboarding.approved',
+      merchantId: 'comercio-1',
+    };
+    expect(await avisar(aviso)).toEqual({ firmaValida: true, nuevo: true, cambiado: false });
+    expect((await mio(elena)).estado).toBe('falta_algo');
+    expect(elFallo(await api.ejecutar(elena, 'mirar_el_cobro_con_tarjeta', {}))).toBe(
+      'tarjeta_no_contesta',
+    );
+  });
+
+  it('nuestra clave que no vale (401) es «de nuestro lado», nunca culpa del dueño', async () => {
+    mentira.fallar(new TapayaSinPreparar(401, null, 'Unauthorized'));
+    expect(elFallo(await api.ejecutar(elena, 'mirar_el_cobro_con_tarjeta', {}))).toBe(
+      'tarjeta_sin_preparar',
+    );
+    expect((await mio(elena)).estado).toBe('falta_algo');
+  });
+
+  it('cuando su API vuelve, «Mirar cómo va» recoge lo que no confirmó el aviso', async () => {
+    mentira.fallar(null);
+    mentira.decir({ estado: 'activado', motivo: null, loQueFalta: [] });
+    const hecho = losDatos<{ estado: string }>(
+      await api.ejecutar(elena, 'mirar_el_cobro_con_tarjeta', {}),
+    );
+    expect(hecho.estado).toBe('activado');
+    expect(await mio(elena)).toMatchObject({ estado: 'activado', loQueFalta: [] });
   });
 });

@@ -379,8 +379,17 @@ export const ERRORES = {
   tarjeta_no_acepta: error(
     'tarjeta_no_acepta',
     'Nuestro proveedor de pagos no acepta algún dato.',
-    'Los que tienes que mirar están marcados. Corrígelos y vuelve a mandarlo.',
+    'Los que tienes que mirar están marcados en rojo. Corrígelos y vuelve a mandarlo.',
     422,
+  ),
+
+  // El 3-dic, el primer alta de IKATZ salió como «no ha contestado» y era un ajuste que faltaba
+  // en el panel del proveedor (la comisión por defecto). No es nada del dueño: se dice así.
+  tarjeta_sin_preparar: error(
+    'tarjeta_sin_preparar',
+    'El cobro con tarjeta no está listo de nuestro lado.',
+    'No es nada de lo que has escrito, y no se ha perdido. Ya nos ha llegado el aviso: en cuanto esté, vuelve a darle.',
+    503,
   ),
 
   nif_no_vale: error(

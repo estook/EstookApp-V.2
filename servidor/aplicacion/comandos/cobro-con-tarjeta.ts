@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { centimos, entreFactor, porCantidad } from '@estook/dominio';
 import {
-  TapayaNoLoAcepta,
   TIPO_DEL_PAPEL,
   TOPE_DEL_PAPEL,
   esDeUnaPersona,
@@ -320,6 +319,17 @@ export function loQueFaltaEnElAlta(entrada: z.infer<typeof entradaDelAlta>): rea
   return faltan;
 }
 
+/**
+ * El teléfono con el prefijo del país, como lo pide el proveedor («with its country code»): uno
+ * de España sin prefijo lleva el +34; uno con 00 delante, el + en su lugar.
+ */
+export function conPrefijo(telefono: string): string {
+  const limpio = telefono.replace(/\s+/g, '');
+  if (limpio.startsWith('+')) return limpio;
+  if (limpio.startsWith('00')) return `+${limpio.slice(2)}`;
+  return `+34${limpio}`;
+}
+
 /** La dirección del formulario, en la del alta (sin campos vacíos). */
 function aDireccion(d: z.infer<typeof direccion>): DireccionDelAlta {
   return {
@@ -341,7 +351,7 @@ function aPersona(p: z.infer<typeof persona>): PersonaDelAlta {
     contacto: p.contacto,
     ...(p.nombre === undefined ? {} : { nombre: p.nombre }),
     ...(p.apellidos === undefined ? {} : { apellidos: p.apellidos }),
-    ...(p.telefono === undefined ? {} : { telefono: p.telefono }),
+    ...(p.telefono === undefined ? {} : { telefono: conPrefijo(p.telefono) }),
     ...(p.nacimiento === undefined ? {} : { nacimiento: p.nacimiento }),
     ...(p.nacionalidad === undefined ? {} : { nacionalidad: p.nacionalidad.toUpperCase() }),
     ...(p.documento === undefined ? {} : { documento: p.documento }),
@@ -380,7 +390,7 @@ export const empezarElCobroConTarjeta = comando<
       nombreFiscal: entrada.nombre_fiscal,
       nif: entrada.nif,
       correo: entrada.correo,
-      telefono: entrada.telefono.replace(/\s+/g, ''),
+      telefono: conPrefijo(entrada.telefono),
       direccion: aDireccion(entrada.direccion),
       personas: entrada.personas.map(aPersona),
       cuenta: entrada.cuenta,
@@ -393,12 +403,7 @@ export const empezarElCobroConTarjeta = comando<
     try {
       ({ comercio } = await tapaya.darDeAlta(datos, contexto.desde));
     } catch (fallo) {
-      // Un 422 no ha creado nada en Tapaya: se dice qué campo mirar, y se puede corregir.
-      if (fallo instanceof TapayaNoLoAcepta) {
-        throw new FalloDeAplicacion('tarjeta_no_acepta', {
-          campos: fallo.errores.map((e) => ({ campo: e.campo, mensaje: e.mensaje })),
-        });
-      }
+      // Un dato suyo que no vale (no se ha creado nada), algo nuestro, o que no contesta.
       return loQueNoHizoTapaya(contexto, fallo, 'alta del cobro con tarjeta');
     }
 
@@ -547,11 +552,6 @@ export const subirUnPapelDelCobroConTarjeta = comando<
         });
       }
     } catch (fallo) {
-      if (fallo instanceof TapayaNoLoAcepta) {
-        throw new FalloDeAplicacion('tarjeta_no_acepta', {
-          campos: fallo.errores.map((e) => ({ campo: e.campo, mensaje: e.mensaje })),
-        });
-      }
       return loQueNoHizoTapaya(contexto, fallo, 'papel del cobro con tarjeta');
     }
 
@@ -588,11 +588,6 @@ export const contestarElCobroConTarjeta = comando<
     try {
       await tapaya.contestar(comercio, entrada.item, { texto: entrada.texto });
     } catch (fallo) {
-      if (fallo instanceof TapayaNoLoAcepta) {
-        throw new FalloDeAplicacion('tarjeta_no_acepta', {
-          campos: fallo.errores.map((e) => ({ campo: e.campo, mensaje: e.mensaje })),
-        });
-      }
       return loQueNoHizoTapaya(contexto, fallo, 'contestar el cobro con tarjeta');
     }
     return { estado: await mirarDespues(contexto, tapaya, comercio) };

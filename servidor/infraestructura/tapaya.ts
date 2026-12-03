@@ -374,6 +374,9 @@ const PROCESADOR_EN_TIENDA = 5;
 /** Diez segundos: lo que espera una pantalla antes de decir que no contesta. */
 const ESPERA_MAXIMA_MS = 10_000;
 
+/** El alta crea el comercio y lo manda a revisar en una llamada: se le da más aire. */
+const ESPERA_DEL_ALTA_MS = 25_000;
+
 /** Un campo que Tapaya no acepta, tal como lo dice su 422 («field-level errors»). */
 export interface LoQueNoAcepta {
   readonly paso: string | null;
@@ -397,6 +400,62 @@ export class TapayaNoContesta extends Error {
     this.detalle = detalle;
   }
 }
+
+/**
+ * **Lo que falla es de nuestro lado, no de los datos del dueño** (3-dic: el primer alta de IKATZ
+ * contestó 400 «Set a default commission profile…», sin campos). Una clave que no vale (401,
+ * 403), un 400 sin campos, un 404 o un 409 del alta sin comercio, o campos que pone Estook (el
+ * MCC, el nombre en el banco, lo de hostelería). El dueño no puede arreglarlo: se apunta el
+ * fallo, con lo que dice Tapaya, y la pantalla lo dice así.
+ */
+export class TapayaSinPreparar extends Error {
+  readonly estado: number;
+  readonly codigo: string | null;
+  readonly detalle: string;
+
+  constructor(estado: number, codigo: string | null, detalle: string) {
+    super(
+      `Tapaya no acepta lo nuestro · ${String(estado)}${codigo === null ? '' : ` ${codigo}`}${detalle === '' ? '' : ` · ${detalle}`}`,
+    );
+    this.name = 'TapayaSinPreparar';
+    this.estado = estado;
+    this.codigo = codigo;
+    this.detalle = detalle;
+  }
+}
+
+/**
+ * Si un campo que no acepta es un dato del dueño (lo que escribe en el formulario) o lo pone
+ * Estook. Por su paso (`step`, en el 422) o por cómo empieza el campo (`identity.legalName`).
+ * Lo que no se reconoce cuenta como del dueño: así se le enseña, en vez de esconderlo.
+ */
+export function esDatoDelDueno(paso: string | null, campo: string | null): boolean {
+  const ruta = `${paso ?? ''}.${campo ?? ''}`.toLowerCase();
+  if (/productdescription|commission/.test(ruta)) return false;
+  // La última parte, sin el número de la lista: `kyb.bankAccounts[0].currencyId` → `currencyid`.
+  const ultimo =
+    (campo ?? '')
+      .toLowerCase()
+      .replace(/\[\d+\]/g, '')
+      .split('.')
+      .pop() ?? '';
+  // `name` a secas es el nombre del local; `countryId` siempre es España (la nacionalidad de una
+  // persona es `nationalityCountryId`, que sí es suya).
+  return !LO_QUE_PONE_ESTOOK.has(ultimo);
+}
+
+const LO_QUE_PONE_ESTOOK = new Set([
+  'name',
+  'mcc',
+  'statementdescriptor',
+  'capability',
+  'merchanttoken',
+  'useremail',
+  'currencyid',
+  'bankcountryid',
+  'businesstypeid',
+  'countryid',
+]);
 
 /** El alta no vale (422): **no se ha creado nada** en Tapaya, y se dice qué campo falla. */
 export class TapayaNoLoAcepta extends Error {
@@ -703,7 +762,65 @@ export function tapayaDeVerdad(
   /** Un papel de 10 MB tarda en subir: medio minuto antes de decir que no contesta. */
   const ESPERA_DE_UN_PAPEL_MS = 30_000;
 
+  /** Su código de error (`errorCode`, «API-0001»), si lo da. */
+  function codigoDe(cuerpo: unknown): string | null {
+    return textoONulo((cuerpo as { errorCode?: unknown } | null)?.errorCode)?.slice(0, 40) ?? null;
+  }
+
+  /** Nuestra clave, que no vale o no deja: no es cosa del dueño. */
+  function esNuestraClave(estado: number): boolean {
+    return estado === 401 || estado === 403;
+  }
+
+  /**
+   * Por qué no vale un alta. Con campos del dueño, se le marcan (`TapayaNoLoAcepta`); sin campos,
+   * o con campos que pone Estook, es de nuestro lado (`TapayaSinPreparar`); un 5xx, que no
+   * contesta. Un 400 trae `errors` con `field` («PublicExceptionPayload»); un 422, con `step`.
+   */
+  function falloDelAlta(respuesta: { estado: number; cuerpo: unknown }): never {
+    const { estado, cuerpo } = respuesta;
+    if (estado === 400 || estado === 422) {
+      const errores = loQueNoAceptaDe(cuerpo);
+      if (errores.length > 0 && errores.every((e) => esDatoDelDueno(e.paso, e.campo))) {
+        throw new TapayaNoLoAcepta(errores);
+      }
+      const campos = errores.map((e) => e.campo ?? e.paso ?? '?').join(', ');
+      throw new TapayaSinPreparar(
+        estado,
+        codigoDe(cuerpo),
+        [mensajeDe(cuerpo), campos].filter((t) => t !== '').join(' · '),
+      );
+    }
+    if (estado < 500) throw new TapayaSinPreparar(estado, codigoDe(cuerpo), mensajeDe(cuerpo));
+    throw new TapayaNoContesta(estado, mensajeDe(cuerpo));
+  }
+
+  /**
+   * El comercio de este local, si Tapaya ya lo tiene (`GET /integrator/merchant`, por nuestro
+   * `merchantToken`). Por si el alta se hizo y no llegó la respuesta: un tiempo agotado, un 5xx,
+   * o el 409 de volver a darle. Si no se puede mirar, nulo, y sigue el fallo de antes.
+   */
+  async function elComercioDe(localId: string): Promise<string | null> {
+    try {
+      const lista = await pedir('GET', '/integrator/merchant?includeInactive=true');
+      if (!lista.ok || !Array.isArray(lista.cuerpo)) return null;
+      const suyo = (lista.cuerpo as readonly Record<string, unknown>[]).find(
+        (m) => m.merchantToken === localId,
+      );
+      return textoONulo(suyo?.merchantId);
+    } catch {
+      return null;
+    }
+  }
+
   function falloDe(respuesta: { estado: number; ok: boolean; cuerpo: unknown }): never {
+    if (esNuestraClave(respuesta.estado)) {
+      throw new TapayaSinPreparar(
+        respuesta.estado,
+        codigoDe(respuesta.cuerpo),
+        mensajeDe(respuesta.cuerpo),
+      );
+    }
     if (respuesta.estado === 422 || respuesta.estado === 400) {
       const errores = loQueNoAceptaDe(respuesta.cuerpo);
       throw new TapayaNoLoAcepta(
@@ -770,11 +887,28 @@ export function tapayaDeVerdad(
 
     async darDeAlta(datos, ipDelDueno) {
       const cuerpo = cuerpoDelAlta(datos);
-      const alta = await pedir('POST', '/integrator/merchant/onboarding', cuerpo);
-      if (alta.estado === 422) throw new TapayaNoLoAcepta(loQueNoAceptaDe(alta.cuerpo));
-      if (!alta.ok) throw new TapayaNoContesta(alta.estado, mensajeDe(alta.cuerpo));
+      let alta: Awaited<ReturnType<typeof pedir>>;
+      try {
+        alta = await pedir('POST', '/integrator/merchant/onboarding', cuerpo, ESPERA_DEL_ALTA_MS);
+      } catch (fallo) {
+        // Sin respuesta no se sabe si lo creó: si está, el alta está hecha.
+        const yaEsta = await elComercioDe(datos.localId);
+        if (yaEsta !== null) return { comercio: yaEsta };
+        throw fallo;
+      }
+      if (!alta.ok) {
+        if (alta.estado === 409 || alta.estado >= 500) {
+          const yaEsta = await elComercioDe(datos.localId);
+          if (yaEsta !== null) return { comercio: yaEsta };
+        }
+        falloDelAlta(alta);
+      }
       const comercio = textoONulo((alta.cuerpo as { merchantId?: unknown } | null)?.merchantId);
-      if (comercio === null) throw new TapayaNoContesta(alta.estado, 'sin merchantId');
+      if (comercio === null) {
+        const yaEsta = await elComercioDe(datos.localId);
+        if (yaEsta !== null) return { comercio: yaEsta };
+        throw new TapayaNoContesta(alta.estado, 'sin merchantId');
+      }
       // La IP del dueño, que es su consentimiento, va en la cuenta del procesador. Sin
       // `final`, para que no salga ningún correo de más. Si falla, el alta ya está hecha y
       // Tapaya se queda con la IP de nuestro servidor: no se para (se mira en pruebas).
@@ -795,7 +929,10 @@ export function tapayaDeVerdad(
         'GET',
         `/integrator/merchant/${encodeURIComponent(comercio)}/onboarding/status`,
       );
-      if (!estado.ok) throw new TapayaNoContesta(estado.estado, mensajeDe(estado.cuerpo));
+      if (!estado.ok) {
+        if (esNuestraClave(estado.estado)) falloDe(estado);
+        throw new TapayaNoContesta(estado.estado, mensajeDe(estado.cuerpo));
+      }
       return elAltaDe(estado.cuerpo);
     },
   };

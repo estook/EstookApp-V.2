@@ -3,6 +3,8 @@ import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import {
   laFirmaEsDeTapaya,
   TapayaNoContesta,
+  TapayaNoLoAcepta,
+  TapayaSinPreparar,
   type ElAltaEnTapaya,
   type Tapaya,
 } from '../infraestructura/tapaya.ts';
@@ -29,13 +31,34 @@ export function laTapaya(contexto: Contexto): Tapaya {
   return tapaya;
 }
 
-/** Lo que no contestó Tapaya: se apunta para soporte, y al dueño se le dice que reintente. */
+/**
+ * Lo que no hizo Tapaya, en lo que se le dice al dueño. Tres casos, y cada uno con lo suyo:
+ *
+ *   · un dato suyo que no vale   `tarjeta_no_acepta`, con los campos para marcarlos en el formulario
+ *   · algo de nuestro lado       `tarjeta_sin_preparar`: no es nada suyo; se apunta para soporte
+ *   · no contesta                `tarjeta_no_contesta`: que reintente; se apunta para soporte
+ *
+ * Antes del 3-dic todo lo que no era un 422 salía como «no ha contestado», y el primer alta de
+ * IKATZ (un 400 por la comisión) parecía una caída en vez de un ajuste que faltaba en Tapaya.
+ */
 export async function loQueNoHizoTapaya(
   contexto: Contexto,
   fallo: unknown,
   que: string,
 ): Promise<never> {
   if (fallo instanceof FalloDeAplicacion) throw fallo;
+  if (fallo instanceof TapayaNoLoAcepta) {
+    throw new FalloDeAplicacion('tarjeta_no_acepta', {
+      campos: fallo.errores.map((e) => ({ paso: e.paso, campo: e.campo, mensaje: e.mensaje })),
+    });
+  }
+  if (fallo instanceof TapayaSinPreparar) {
+    await apuntarUnFallo(fallo, {
+      mensaje: `Tapaya no acepta lo nuestro en el ${que}`,
+      correlacionId: contexto.correlacionId,
+    });
+    throw new FalloDeAplicacion('tarjeta_sin_preparar', { estado: fallo.estado });
+  }
   await apuntarUnFallo(fallo, {
     mensaje: `Tapaya no ha contestado al ${que}`,
     correlacionId: contexto.correlacionId,

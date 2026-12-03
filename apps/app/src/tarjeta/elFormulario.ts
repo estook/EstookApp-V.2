@@ -281,6 +281,105 @@ export function laEntrada(f: Formulario): Record<string, unknown> {
   };
 }
 
+/** Un dato que el proveedor no acepta, como lo devuelve la API (`tarjeta_no_acepta`). */
+export interface LoQueNoAcepta {
+  readonly paso: string | null;
+  readonly campo: string | null;
+}
+
+/** Dónde está en el formulario: el paso (0 a 3) y el campo, para marcarlo en rojo. */
+export interface DondeEsta {
+  readonly paso: number;
+  readonly campo: string;
+}
+
+/**
+ * **Dónde está en el formulario un dato que el proveedor no acepta** (`identity.registrationNumber`,
+ * `kyb.bankAccounts[0].iban`…). Por la última parte del campo y por dónde cuelga: el correo del
+ * negocio y el de una persona no son el mismo campo. Nulo si no es nada del formulario.
+ */
+export function dondeEstaLoQueNoAcepta(no: LoQueNoAcepta, f: Formulario): DondeEsta | null {
+  const ruta = `${no.paso ?? ''}.${no.campo ?? ''}`.toLowerCase();
+  const ultimo =
+    (no.campo ?? '')
+      .toLowerCase()
+      .replace(/\[\d+\]/g, '')
+      .split('.')
+      .pop() ?? '';
+  const deLaSociedad = /people\[(\d+)\]/.exec(ruta);
+  if (deLaSociedad !== null || ruta.includes('company')) {
+    const i = deLaSociedad?.[1] ?? '0';
+    return { paso: 1, campo: ultimo === 'email' ? `persona${i}` : 'personas' };
+  }
+  const deLaPersona = /individual|person|stakeholder/.test(ruta);
+  const enLaDireccion = /address/.test(ruta);
+  if (deLaPersona) {
+    if (enLaDireccion) {
+      if (f.domicilioIgual) return direccionDelNegocio(ultimo);
+      const dom: Record<string, string> = {
+        line1: 'domCalle',
+        line2: 'domCalle',
+        postalcode: 'domCodigoPostal',
+        city: 'domCiudad',
+      };
+      return { paso: 1, campo: dom[ultimo] ?? 'domCalle' };
+    }
+    const persona: Record<string, DondeEsta> = {
+      firstname: { paso: 1, campo: 'nombre' },
+      lastname: { paso: 1, campo: 'apellidos' },
+      dateofbirth: { paso: 1, campo: 'nacimiento' },
+      nationalitycountryid: { paso: 1, campo: 'nacionalidad' },
+      officialidnumber: { paso: 1, campo: 'numero' },
+      officialidtype: { paso: 1, campo: 'numero' },
+      officialidexpirydate: { paso: 1, campo: 'caduca' },
+      email: { paso: 0, campo: 'correo' },
+      phone: { paso: 0, campo: 'telefono' },
+    };
+    return persona[ultimo] ?? null;
+  }
+  if (enLaDireccion) return direccionDelNegocio(ultimo);
+  const negocio: Record<string, DondeEsta> = {
+    legalname: { paso: 0, campo: 'nombreFiscal' },
+    registrationnumber: { paso: 0, campo: 'nif' },
+    taxid: { paso: 0, campo: 'nif' },
+    email: { paso: 0, campo: 'correo' },
+    supportphone: { paso: 0, campo: 'telefono' },
+    iban: { paso: 2, campo: 'iban' },
+    beneficiaryname: { paso: 2, campo: 'titular' },
+    averageitemvalue: { paso: 2, campo: 'ticketMedio' },
+    expectedmonthlyturnover: { paso: 2, campo: 'alMes' },
+    softposdevices: { paso: 2, campo: 'aparatos' },
+  };
+  return negocio[ultimo] ?? null;
+}
+
+function direccionDelNegocio(ultimo: string): DondeEsta {
+  const campos: Record<string, string> = {
+    line1: 'calle',
+    line2: 'calle',
+    postalcode: 'codigoPostal',
+    city: 'ciudad',
+    // La provincia sale del código postal: no tiene campo propio.
+    state: 'codigoPostal',
+  };
+  return { paso: 0, campo: campos[ultimo] ?? 'calle' };
+}
+
+/** Los campos de `tarjeta_no_acepta` (su `detalle.campos`), ya en el formulario. */
+export function losCamposQueNoAcepta(campos: unknown, f: Formulario): readonly DondeEsta[] {
+  if (!Array.isArray(campos)) return [];
+  const texto = (v: unknown) => (typeof v === 'string' ? v : null);
+  return campos
+    .map((c: unknown) => {
+      const uno = (c ?? {}) as Record<string, unknown>;
+      return dondeEstaLoQueNoAcepta({ paso: texto(uno['paso']), campo: texto(uno['campo']) }, f);
+    })
+    .filter((d): d is DondeEsta => d !== null);
+}
+
+/** Lo que dice debajo de un campo que el proveedor no acepta. */
+export const NO_LO_ACEPTA = 'Nuestro proveedor de pagos no acepta este dato: míralo.';
+
 /** Los papeles que se suben después del alta, en orden, con el número de la persona si es suyo. */
 export function papelesParaSubir(f: Formulario): readonly {
   readonly papel: PapelDelAlta;

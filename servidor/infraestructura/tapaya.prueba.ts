@@ -7,6 +7,9 @@ import {
   tapayaDeVerdad,
   TapayaNoContesta,
   TapayaNoLoAcepta,
+  TapayaSinPreparar,
+  esDatoDelDueno,
+  laOfertaDeTienda,
   cuerpoDelAlta,
   entornoDeTapaya,
   estadoDelAlta,
@@ -321,10 +324,16 @@ describe('el Tapaya de verdad', () => {
     aparatos: 1,
   };
 
+  /** Las ofertas de precio que tiene la organización: el alta las lee antes, aparte de lo demás. */
+  let ofertas: unknown = [];
+
   function contestar(...respuestas: { estado: number; cuerpo: unknown }[]) {
     const llamadas: { url: string; init: RequestInit }[] = [];
     let i = 0;
     vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+      if (url.includes('/commission-profiles')) {
+        return Promise.resolve(new Response(JSON.stringify(ofertas), { status: 200 }));
+      }
       llamadas.push({ url, init });
       const r = respuestas[Math.min(i, respuestas.length - 1)];
       i += 1;
@@ -433,6 +442,108 @@ describe('el Tapaya de verdad', () => {
     await expect(tapaya?.elAlta('comercio-9')).rejects.toBeInstanceOf(TapayaNoContesta);
   });
 
+  it('el 400 de la comisión (lo que contestó a IKATZ el 3-dic) es de nuestro lado, no «no contesta»', async () => {
+    contestar({
+      estado: 400,
+      cuerpo: {
+        errorCode: 'API-0001',
+        message:
+          'Set a default commission profile for every requested processor, or select commission profiles explicitly.',
+        errors: null,
+      },
+    });
+    const tapaya = tapayaDeVerdad('sk_prueba', undefined);
+    const fallo = await tapaya?.darDeAlta(datos, null).catch((e: unknown) => e);
+    expect(fallo).toBeInstanceOf(TapayaSinPreparar);
+    expect((fallo as TapayaSinPreparar).estado).toBe(400);
+    expect((fallo as TapayaSinPreparar).codigo).toBe('API-0001');
+    expect((fallo as TapayaSinPreparar).message).toContain('commission profile');
+  });
+
+  it('un 400 con campos del dueño se le marcan; con campos que pone Estook, es nuestro', async () => {
+    contestar({
+      estado: 400,
+      cuerpo: {
+        errorCode: 'API-0001',
+        message: 'Validation failed',
+        errors: [{ field: 'identity.registrationNumber', message: 'Invalid' }],
+      },
+    });
+    const tapaya = tapayaDeVerdad('sk_prueba', undefined);
+    await expect(tapaya?.darDeAlta(datos, null)).rejects.toBeInstanceOf(TapayaNoLoAcepta);
+    contestar({
+      estado: 422,
+      cuerpo: { errors: [{ step: 'terminal', field: 'mcc', message: 'Not allowed' }] },
+    });
+    await expect(tapaya?.darDeAlta(datos, null)).rejects.toBeInstanceOf(TapayaSinPreparar);
+  });
+
+  it('una clave que no vale (401) es nuestra en todo, también al mirar cómo va', async () => {
+    contestar({ estado: 401, cuerpo: { errorCode: 'API-0002', message: 'Unauthorized' } });
+    const tapaya = tapayaDeVerdad('sk_mala', undefined);
+    await expect(tapaya?.darDeAlta(datos, null)).rejects.toBeInstanceOf(TapayaSinPreparar);
+    await expect(tapaya?.elAlta('comercio-9')).rejects.toBeInstanceOf(TapayaSinPreparar);
+    const pdf = { formato: 'application/pdf' as const, bytes: new Uint8Array([0x25, 0x50]) };
+    await expect(
+      tapaya?.subirUnPapel('comercio-9', { papel: 'cuenta', delantera: pdf }),
+    ).rejects.toBeInstanceOf(TapayaSinPreparar);
+  });
+
+  it('si el alta se hizo y no llegó la respuesta, volver a darle recupera el comercio', async () => {
+    // Un 409 al repetir: el comercio de este local ya está, y se busca por nuestro token.
+    const llamadas = contestar(
+      { estado: 409, cuerpo: { errorCode: 'API-0010', message: 'Conflict' } },
+      {
+        estado: 200,
+        cuerpo: [
+          { merchantId: 'otro', merchantToken: 'local-2' },
+          { merchantId: 'comercio-9', merchantToken: 'local-1' },
+        ],
+      },
+    );
+    const tapaya = tapayaDeVerdad('sk_prueba', undefined);
+    expect(await tapaya?.darDeAlta(datos, null)).toEqual({ comercio: 'comercio-9' });
+    expect(llamadas[1]?.url).toBe(
+      'https://api.sandbox.tapaya.com/integrator/merchant?includeInactive=true',
+    );
+    // Sin respuesta (tiempo agotado) y sin comercio: sigue siendo que no contesta.
+    vi.stubGlobal('fetch', () => Promise.reject(new DOMException('tarde', 'TimeoutError')));
+    await expect(tapaya?.darDeAlta(datos, null)).rejects.toBeInstanceOf(TapayaNoContesta);
+    // Un 409 sin comercio de este local: es nuestro, no del dueño.
+    contestar(
+      { estado: 409, cuerpo: { errorCode: 'API-0010', message: 'Conflict' } },
+      { estado: 200, cuerpo: [] },
+    );
+    await expect(tapaya?.darDeAlta(datos, null)).rejects.toBeInstanceOf(TapayaSinPreparar);
+  });
+
+  it('la oferta de precio: la de por defecto, o la única activa; con varias sin marcar, ninguna', async () => {
+    const oferta = (id: string, isDefault: boolean, isEnable = true) => ({
+      id,
+      isDefault,
+      isEnable,
+    });
+    expect(laOfertaDeTienda([oferta('pruebas', false)])).toBe('pruebas');
+    expect(laOfertaDeTienda([oferta('a', false), oferta('b', true)])).toBe('b');
+    expect(laOfertaDeTienda([oferta('a', false), oferta('b', false)])).toBeNull();
+    expect(laOfertaDeTienda([oferta('retirada', true, false), oferta('viva', false)])).toBe('viva');
+    expect(laOfertaDeTienda(null)).toBeNull();
+
+    // Va en el alta como `commissionProfileIds`, leída de las de tienda.
+    ofertas = [oferta('9a1c7d3e-0000-4000-8000-000000000001', false)];
+    const llamadas = contestar({ estado: 201, cuerpo: { merchantId: 'comercio-9' } });
+    const tapaya = tapayaDeVerdad('sk_prueba', undefined);
+    await tapaya?.darDeAlta(datos, null);
+    expect(JSON.parse(llamadas[0]?.init.body as string)).toMatchObject({
+      commissionProfileIds: ['9a1c7d3e-0000-4000-8000-000000000001'],
+    });
+    // Sin ofertas, no se manda el campo: decide Tapaya con la suya por defecto.
+    ofertas = [];
+    const sin = contestar({ estado: 201, cuerpo: { merchantId: 'comercio-9' } });
+    await tapaya?.darDeAlta(datos, null);
+    expect(JSON.parse(sin[0]?.init.body as string)).not.toHaveProperty('commissionProfileIds');
+  });
+
   it('cómo va: su `onboarding/status`, ya traducido', async () => {
     const llamadas = contestar({
       estado: 200,
@@ -447,5 +558,22 @@ describe('el Tapaya de verdad', () => {
     expect(llamadas[0]?.url).toBe(
       'https://api.tapaya.com/integrator/merchant/comercio-9/onboarding/status',
     );
+  });
+});
+
+describe('de quién es un dato que no acepta', () => {
+  it('lo que escribe el dueño, suyo; lo que pone Estook, nuestro', () => {
+    expect(esDatoDelDueno('identity', 'registrationNumber')).toBe(true);
+    expect(esDatoDelDueno(null, 'kyb.bankAccounts[0].iban')).toBe(true);
+    expect(esDatoDelDueno('kyb', 'individual.nationalityCountryId')).toBe(true);
+    expect(esDatoDelDueno('terminal', 'averageItemValue')).toBe(true);
+    expect(esDatoDelDueno('terminal', 'mcc')).toBe(false);
+    expect(esDatoDelDueno(null, 'terminal.statementDescriptor')).toBe(false);
+    expect(esDatoDelDueno(null, 'productDescriptionAnswers.products')).toBe(false);
+    expect(esDatoDelDueno(null, 'commissionProfileIds')).toBe(false);
+    expect(esDatoDelDueno(null, 'name')).toBe(false);
+    expect(esDatoDelDueno(null, 'address.countryId')).toBe(false);
+    // Lo que no se reconoce se le enseña al dueño, en vez de esconderlo.
+    expect(esDatoDelDueno('kyb', 'algoNuevo')).toBe(true);
   });
 });

@@ -27,10 +27,12 @@ import type { MiFacturacion } from '../facturacion/contrato.ts';
 import { EL_PAPEL, esDeUnaPersona, type MiCobroConTarjeta, type PapelDelAlta } from './contrato.ts';
 import {
   NACIONALIDADES,
+  NO_LO_ACEPTA,
   PASOS,
   ibanBonito,
   laEntrada,
   loQueFaltaEnElPaso,
+  losCamposQueNoAcepta,
   papelDelDocumento,
   papelesParaSubir,
   papelesQueSePiden,
@@ -398,15 +400,30 @@ function ElFormulario({
   const [mirado, setMirado] = useState(false);
   const [enviando, setEnviando] = useState<string | null>(null);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
+  // Los campos que el proveedor no ha aceptado, marcados hasta que se tocan.
+  const [noAcepta, setNoAcepta] = useState<ReadonlySet<string>>(new Set());
   const hoy = hoyAqui();
 
   const poner = (cambio: Partial<Formulario>) => {
     setF((antes) => ({ ...antes, ...cambio }));
+    const tocados = Object.keys(cambio);
+    if (tocados.some((c) => noAcepta.has(c) || c === 'personas')) {
+      setNoAcepta((antes) => {
+        const quedan = new Set(antes);
+        for (const c of tocados) quedan.delete(c);
+        if (tocados.includes('personas')) {
+          for (const c of antes) if (c.startsWith('persona')) quedan.delete(c);
+        }
+        return quedan;
+      });
+    }
   };
   const falta = mirado ? loQueFaltaEnElPaso(paso, f, hoy) : {};
   // Con `exactOptionalPropertyTypes`, un campo sin error no lleva la propiedad: se esparce.
+  const textoDelError = (campo: string): string | undefined =>
+    falta[campo] ?? (noAcepta.has(campo) ? NO_LO_ACEPTA : undefined);
   const err = (campo: string) => {
-    const texto = falta[campo];
+    const texto = textoDelError(campo);
     return texto === undefined ? {} : { error: texto };
   };
 
@@ -433,6 +450,13 @@ function ElFormulario({
     if (!alta.ok) {
       setEnviando(null);
       setError(alta.error);
+      // Lo que no acepta se marca en su campo, y se vuelve al primer paso donde hay algo.
+      if (alta.error.codigo === 'tarjeta_no_acepta') {
+        const donde = losCamposQueNoAcepta(alta.error.detalle?.['campos'], f);
+        setNoAcepta(new Set(donde.map((d) => d.campo)));
+        const primero = Math.min(...donde.map((d) => d.paso));
+        if (Number.isFinite(primero)) setPaso(primero);
+      }
       return;
     }
     // El número del documento no se guarda en Estook: se recuerda en este aparato un rato, por
@@ -627,6 +651,7 @@ function ElFormulario({
                 etiqueta="Nacionalidad"
                 opciones={NACIONALIDADES}
                 value={f.nacionalidad}
+                {...err('nacionalidad')}
                 onChange={(e) => {
                   poner({ nacionalidad: e.currentTarget.value });
                 }}
@@ -778,9 +803,9 @@ function ElFormulario({
                 </div>
               );
             })}
-            {falta['personas'] !== undefined && (
+            {textoDelError('personas') !== undefined && (
               <p role="alert" className="text-secundario text-mal">
-                {falta['personas']}
+                {textoDelError('personas')}
               </p>
             )}
             {f.personas.length < 10 && (

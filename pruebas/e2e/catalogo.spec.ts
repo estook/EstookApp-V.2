@@ -219,7 +219,8 @@ test.describe('el catálogo', () => {
     // llega a la API no pasa de 16 MB. Setenta y seis, y falló en GitHub, como tenía que pasar.
     // Y la 0160 añade `plan_proximamente`: Esencial y Pay se ven, pero aún no se contratan.
     // Setenta y ocho. Y la 0161 añade tres, los del cobro con tarjeta: `tarjeta_sin_abrir`,
-    // `tarjeta_no_contesta` y `tarjeta_no_acepta`. Ochenta y uno.
+    // `tarjeta_no_contesta` y `tarjeta_no_acepta`. Ochenta y uno. Y `tarjeta_sin_preparar` (3-dic):
+    // lo que falla de nuestro lado ya no se hace pasar por «no ha contestado». Ochenta y dos.
     await abrir(page);
     await irA(page, 'Avisos y vacíos');
 
@@ -227,7 +228,7 @@ test.describe('el catálogo', () => {
       has: page.getByRole('heading', { name: 'ErrorEnCristiano' }),
     });
     const avisos = seccion.getByRole('alert');
-    await expect(avisos).toHaveCount(81);
+    await expect(avisos).toHaveCount(82);
 
     const texto = (await seccion.innerText()).toLowerCase();
     for (const codigo of [

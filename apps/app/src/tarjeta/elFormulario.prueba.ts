@@ -4,6 +4,7 @@ import {
   ibanBonito,
   ibanValido,
   laEntrada,
+  losCamposQueNoAcepta,
   loQueFaltaEnElPaso,
   papelesParaSubir,
   papelesQueSePiden,
@@ -127,5 +128,50 @@ describe('el formulario del cobro con tarjeta', () => {
     expect(papelesQueSePiden({ forma: 'autonomo', documento: 'pasaporte' }).obligatorios[0]).toBe(
       'pasaporte',
     );
+  });
+});
+
+describe('lo que el proveedor no acepta, marcado en su campo', () => {
+  it('cada campo de su alta va a su paso y a su casilla', () => {
+    const campos = [
+      { paso: 'identity', campo: 'registrationNumber', mensaje: 'Invalid' },
+      { paso: null, campo: 'kyb.bankAccounts[0].iban', mensaje: 'Invalid' },
+      { paso: 'kyb', campo: 'individual.dateOfBirth', mensaje: 'Invalid' },
+      { paso: 'kyb', campo: 'individual.address.postalCode', mensaje: 'Invalid' },
+      { paso: 'address', campo: 'city', mensaje: 'Invalid' },
+      { paso: 'terminal', campo: 'expectedMonthlyTurnover', mensaje: 'Invalid' },
+    ];
+    expect(losCamposQueNoAcepta(campos, autonomo)).toEqual([
+      { paso: 0, campo: 'nif' },
+      { paso: 2, campo: 'iban' },
+      { paso: 1, campo: 'nacimiento' },
+      // Con el domicilio igual que el negocio, se marca la dirección del negocio.
+      { paso: 0, campo: 'codigoPostal' },
+      { paso: 0, campo: 'ciudad' },
+      { paso: 2, campo: 'alMes' },
+    ]);
+    expect(
+      losCamposQueNoAcepta([{ campo: 'kyb.individual.address.line1' }], {
+        ...autonomo,
+        domicilioIgual: false,
+      }),
+    ).toEqual([{ paso: 1, campo: 'domCalle' }]);
+  });
+
+  it('de una sociedad, el correo de cada persona; lo que no es del formulario no se marca', () => {
+    expect(
+      losCamposQueNoAcepta(
+        [
+          { campo: 'kyb.company.people[1].email' },
+          { campo: 'kyb.company.people[0].role' },
+          { campo: 'algoQueNoConocemos' },
+        ],
+        { ...autonomo, forma: 'sociedad' },
+      ),
+    ).toEqual([
+      { paso: 1, campo: 'persona1' },
+      { paso: 1, campo: 'personas' },
+    ]);
+    expect(losCamposQueNoAcepta(null, autonomo)).toEqual([]);
   });
 });

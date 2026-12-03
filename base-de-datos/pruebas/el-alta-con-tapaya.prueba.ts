@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   firmarComoTapaya,
   TapayaNoLoAcepta,
+  TapayaSinPreparar,
   type DatosDelAlta,
   type ElAltaEnTapaya,
   type LoQueFaltaDelAlta,
@@ -10,7 +11,10 @@ import {
   type RespuestaATapaya,
   type Tapaya,
 } from '../../servidor/infraestructura/tapaya.ts';
-import type { MiCobroConTarjeta } from '../../servidor/aplicacion/comandos/cobro-con-tarjeta.ts';
+import {
+  conPrefijo,
+  type MiCobroConTarjeta,
+} from '../../servidor/aplicacion/comandos/cobro-con-tarjeta.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
 
@@ -36,6 +40,7 @@ function tapayaDeMentira() {
   const altas: { datos: DatosDelAlta; ip: string | null }[] = [];
   let estado: ElAltaEnTapaya = { estado: 'revisando', motivo: null, loQueFalta: [] };
   let noAcepta: readonly LoQueNoAcepta[] | null = null;
+  let sinPreparar = false;
   let preguntas = 0;
   const papeles: { comercio: string; papel: PapelParaSubir }[] = [];
   const respuestas: { comercio: string; item: string; respuesta: RespuestaATapaya }[] = [];
@@ -44,6 +49,11 @@ function tapayaDeMentira() {
     pruebanEn: ['grupo-costa'],
     darDeAlta(datos, ip) {
       if (noAcepta !== null) return Promise.reject(new TapayaNoLoAcepta(noAcepta));
+      if (sinPreparar) {
+        return Promise.reject(
+          new TapayaSinPreparar(400, 'API-0001', 'Set a default commission profile'),
+        );
+      }
       altas.push({ datos, ip });
       return Promise.resolve({ comercio: `comercio-${String(altas.length)}` });
     },
@@ -71,6 +81,9 @@ function tapayaDeMentira() {
     },
     noAceptar: (errores: readonly LoQueNoAcepta[] | null) => {
       noAcepta = errores;
+    },
+    sinPreparar: (si: boolean) => {
+      sinPreparar = si;
     },
   };
 }
@@ -219,7 +232,15 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
     const fallo = await api.ejecutar(elena, 'empezar_el_cobro_con_tarjeta', autonomo);
     mentira.noAceptar(null);
     expect(elFallo(fallo)).toBe('tarjeta_no_acepta');
-    expect(fallo).toMatchObject({ detalle: { campos: [{ campo: 'iban' }] } });
+    expect(fallo).toMatchObject({ detalle: { campos: [{ paso: 'kyb', campo: 'iban' }] } });
+    expect((await mio(elena)).estado).toBe('sin_empezar');
+  });
+
+  it('lo que falla de nuestro lado (la comisión en Tapaya) se dice así, no «no ha contestado»', async () => {
+    mentira.sinPreparar(true);
+    const fallo = await api.ejecutar(elena, 'empezar_el_cobro_con_tarjeta', autonomo);
+    mentira.sinPreparar(false);
+    expect(elFallo(fallo)).toBe('tarjeta_sin_preparar');
     expect((await mio(elena)).estado).toBe('sin_empezar');
   });
 
@@ -232,6 +253,9 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
     const alta = mentira.altas[0]?.datos;
     expect(alta?.nif).toBe('12345678Z');
     expect(alta?.telefono).toBe('+34600000000');
+    // Sin prefijo, el de España; con 00, el + en su lugar.
+    expect(conPrefijo('600 111 222')).toBe('+34600111222');
+    expect(conPrefijo('0033 6 12 34 56 78')).toBe('+33612345678');
     expect(alta?.personas[0]?.nacionalidad).toBe('ES');
     expect(alta?.personas[0]?.domicilio?.codigoPostal).toBe('29005');
     const dice = await mio(elena);

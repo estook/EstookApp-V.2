@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { centimos, entreFactor, porCantidad } from '@estook/dominio';
 import {
+  CODIGOS_DE_LA_PERSONA,
   TIPO_DEL_PAPEL,
   TOPE_DEL_PAPEL,
   esDeUnaPersona,
@@ -29,6 +30,8 @@ import { laTapaya, loQueNoHizoTapaya, ponerAlDia } from '../cobro-con-tarjeta.ts
  *   empezar_el_cobro_con_tarjeta         los cuatro pasos del formulario, mandados de una vez
  *   subir_un_papel_del_cobro_con_tarjeta un papel (el DNI, el domicilio, la cuenta…), uno a uno
  *   contestar_el_cobro_con_tarjeta       lo que pide Tapaya con un texto («Necesitamos una cosa más»)
+ *   abrir_los_datos_de_una_persona       el enlace donde una persona pone sus datos y sus papeles
+ *   mandar_otra_vez_el_correo_de_una_persona  el correo con ese enlace, otra vez
  *   mirar_el_cobro_con_tarjeta           pregunta a Tapaya cómo va, por si no ha llegado su aviso
  *
  * Lo lleva **quien lleva el plan y la facturación de la cuenta** (`dato.facturacion`, la
@@ -645,6 +648,87 @@ export const contestarElCobroConTarjeta = comando<
       return loQueNoHizoTapaya(contexto, fallo, 'contestar el cobro con tarjeta');
     }
     return { estado: await mirarDespues(contexto, tapaya, comercio) };
+  },
+});
+
+// ── Lo de una persona: sus datos, en su enlace ────────────────────────────────────
+
+const entradaDeUnaPersona = z.object({ persona: z.string().uuid() }).strict();
+
+/**
+ * El comercio, si esa persona es una de las que tienen algo pendiente en lo que falta: no se
+ * pide a Tapaya el enlace de nadie más.
+ */
+async function elComercioDeLaPersona(
+  contexto: Contexto,
+  tapaya: Tapaya,
+  persona: string,
+): Promise<string> {
+  const localId = elLocalDeLaSesion(contexto);
+  const comercio = await elComercio(contexto, tapaya, localId);
+  const fila = await elCobro(contexto, localId);
+  const suya = loQueFaltaGuardado(fila?.lo_que_falta).some(
+    (f) => f.persona === persona && CODIGOS_DE_LA_PERSONA.includes(f.codigo),
+  );
+  if (!suya) throw new FalloDeAplicacion('no_existe');
+  return comercio;
+}
+
+/**
+ * **El enlace de una persona**, para el botón «Abrir el formulario»: ahí pone sus datos y sube
+ * sus papeles, en la página segura del proveedor (eso no se puede hacer desde Estook: lo pide
+ * así el banco). Lleva un secreto (quien lo tiene, rellena lo de esa persona): no se guarda en
+ * ninguna tabla, se pide cada vez. Si ya no le falta nada, nulo, y se pone al día cómo va.
+ */
+export const abrirLosDatosDeUnaPersona = comando<
+  z.infer<typeof entradaDeUnaPersona>,
+  { readonly enlace: string | null; readonly caduca: string | null }
+>({
+  nombre: 'abrir_los_datos_de_una_persona',
+  entrada: entradaDeUnaPersona,
+  exige: EXIGE,
+  conSecreto: true,
+
+  async ejecutar(contexto, entrada) {
+    const tapaya = laTapaya(contexto);
+    const comercio = await elComercioDeLaPersona(contexto, tapaya, entrada.persona);
+    let invitacion: Awaited<ReturnType<Tapaya['invitar']>>;
+    try {
+      invitacion = await tapaya.invitar(comercio, entrada.persona, false);
+    } catch (fallo) {
+      return loQueNoHizoTapaya(contexto, fallo, 'enlace de una persona del alta');
+    }
+    if (invitacion.como === 'hecho')
+      return { enlace: invitacion.enlace, caduca: invitacion.caduca };
+    await mirarDespues(contexto, tapaya, comercio);
+    return { enlace: null, caduca: null };
+  },
+});
+
+/**
+ * **Volver a mandarle el correo** a una persona, por si no le llegó o se le pasó. Tapaya deja
+ * uno cada 10 minutos: antes, «espera», sin fallo. Si ya no le falta nada, se pone al día.
+ */
+export const mandarOtraVezElCorreoDeUnaPersona = comando<
+  z.infer<typeof entradaDeUnaPersona>,
+  { readonly como: 'mandado' | 'espera' | 'ya_esta' }
+>({
+  nombre: 'mandar_otra_vez_el_correo_de_una_persona',
+  entrada: entradaDeUnaPersona,
+  exige: EXIGE,
+
+  async ejecutar(contexto, entrada) {
+    const tapaya = laTapaya(contexto);
+    const comercio = await elComercioDeLaPersona(contexto, tapaya, entrada.persona);
+    let invitacion: Awaited<ReturnType<Tapaya['invitar']>>;
+    try {
+      invitacion = await tapaya.invitar(comercio, entrada.persona, true);
+    } catch (fallo) {
+      return loQueNoHizoTapaya(contexto, fallo, 'correo de una persona del alta');
+    }
+    if (invitacion.como === 'ya_esta') await mirarDespues(contexto, tapaya, comercio);
+    // El enlace no sale de aquí: lo lleva el correo, y esta respuesta sí se recuerda.
+    return { como: invitacion.como === 'hecho' ? 'mandado' : invitacion.como };
   },
 });
 

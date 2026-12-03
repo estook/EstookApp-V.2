@@ -22,6 +22,10 @@ export interface PersonaDeLaSociedad {
   readonly administra: boolean;
   readonly socio: boolean;
   readonly firma: boolean;
+  /** Su cargo: el proveedor lo pide a cada persona. */
+  readonly cargo: string;
+  /** La parte que tiene, si es socio («25»). */
+  readonly porcentaje: string;
 }
 
 export interface Formulario {
@@ -34,11 +38,22 @@ export interface Formulario {
   readonly codigoPostal: string;
   readonly ciudad: string;
   readonly provincia: string;
+  // ── Las cifras del negocio (el proveedor las pide) ──
+  readonly empleados: string;
+  readonly facturacion: number | null;
+  /** La constitución de la sociedad, o el alta del autónomo en Hacienda. */
+  readonly constituida: string;
+  /** Solo de una sociedad. */
+  readonly balance: number | null;
   // ── El autónomo ──
   readonly nombre: string;
   readonly apellidos: string;
   readonly nacimiento: string;
   readonly nacionalidad: string;
+  /** El país donde nació (el proveedor lo manda al banco). */
+  readonly nacioEn: string;
+  /** Dónde se expidió el pasaporte: solo con pasaporte. */
+  readonly expedidoEn: string;
   readonly documento: Documento;
   readonly numero: string;
   readonly caduca: string;
@@ -51,6 +66,8 @@ export interface Formulario {
   // ── Dónde cobras ──
   readonly iban: string;
   readonly titular: string;
+  readonly banco: string;
+  readonly bic: string;
   readonly ticketMedio: number | null;
   readonly alMes: number | null;
   readonly aparatos: string;
@@ -117,6 +134,19 @@ export function edad(nacimiento: string, hoy: string): number {
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TELEFONO = /^\+?[\d\s]{9,20}$/;
 const CODIGO_POSTAL = /^\d{5}$/;
+/** El BIC de un banco de España: 4 letras del banco, «ES», 2 más y, a veces, 3 de la oficina. */
+const BIC = /^[A-Z]{4}ES[A-Z0-9]{2}([A-Z0-9]{3})?$/;
+
+/** El BIC sin espacios y en mayúsculas. */
+export function bicLimpio(bic: string): string {
+  return bic.replace(/\s+/g, '').toUpperCase();
+}
+
+/** Un porcentaje escrito («25», «33,5»), en número; nulo si no lo es. */
+export function porcentajeDe(texto: string): number | null {
+  const n = Number(texto.trim().replace(',', '.'));
+  return texto.trim() !== '' && Number.isFinite(n) ? n : null;
+}
 
 /** El papel del DNI según el documento: el pasaporte es una hoja, el DNI y el NIE dos caras. */
 export function papelDelDocumento(documento: Documento): PapelDelAlta {
@@ -157,6 +187,26 @@ export function loQueFaltaEnElPaso(
     if (vacio(f.ciudad)) falta['ciudad'] = 'Pon la población.';
     if (!CORREO.test(f.correo.trim())) falta['correo'] = 'Ese correo no está bien escrito.';
     if (!TELEFONO.test(f.telefono.trim())) falta['telefono'] = 'Un teléfono de 9 números o más.';
+    const empleados = Number(f.empleados);
+    if (f.empleados.trim() === '' || !Number.isInteger(empleados) || empleados < 0) {
+      falta['empleados'] = 'Cuántas personas trabajan, contándote a ti.';
+    }
+    if (f.facturacion === null || f.facturacion < 0) {
+      falta['facturacion'] = 'Lo facturado el último año (si empezaste hace poco, lo que llevas).';
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.constituida)) {
+      falta['constituida'] =
+        f.forma === 'sociedad'
+          ? 'Sale en la escritura de la sociedad.'
+          : 'El día que te diste de alta en Hacienda (sale en tu modelo 036 o 037).';
+    } else if (f.constituida > hoy) {
+      falta['constituida'] = 'No puede ser una fecha que no ha llegado.';
+    }
+    if (f.forma === 'sociedad') {
+      if (f.balance === null || f.balance < 0) {
+        falta['balance'] = 'Sale en las últimas cuentas anuales (si es nueva, pon 0).';
+      }
+    }
   }
   if (paso === 1) {
     if (f.forma === 'autonomo') {
@@ -172,6 +222,10 @@ export function loQueFaltaEnElPaso(
         const dni = comoEsElNif(f.numero);
         if (!dni.valido) falta['numero'] = dni.porque;
       }
+      if (!/^[A-Z]{2}$/.test(f.nacioEn)) falta['nacioEn'] = 'Elige el país donde naciste.';
+      if (f.documento === 'pasaporte' && f.expedidoEn.trim().length < 2) {
+        falta['expedidoEn'] = 'Sale en la hoja de la foto del pasaporte.';
+      }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(f.caduca)) falta['caduca'] = 'Pon hasta cuándo vale.';
       else if (f.caduca <= hoy)
         falta['caduca'] = 'Ese documento está caducado: hace falta uno en vigor.';
@@ -185,6 +239,13 @@ export function loQueFaltaEnElPaso(
       f.personas.forEach((p, i) => {
         if (!CORREO.test(p.correo.trim()))
           falta[`persona${String(i)}`] = 'Ese correo no está bien escrito.';
+        if (p.cargo.trim().length < 2) falta[`cargo${String(i)}`] = 'Pon su cargo.';
+        if (p.socio) {
+          const parte = porcentajeDe(p.porcentaje);
+          if (parte === null || parte <= 0 || parte > 100) {
+            falta[`porcentaje${String(i)}`] = 'Qué parte tiene, de 1 a 100.';
+          }
+        }
       });
       if (!f.personas.some((p) => p.administra)) {
         falta['personas'] = 'Marca quién administra la sociedad.';
@@ -200,6 +261,12 @@ export function loQueFaltaEnElPaso(
         : 'Ese IBAN no es correcto: mira que estén todos los números.';
     }
     if (vacio(f.titular)) falta['titular'] = 'Pon a nombre de quién está la cuenta.';
+    if (vacio(f.banco)) falta['banco'] = 'Pon el nombre de tu banco.';
+    if (!BIC.test(bicLimpio(f.bic))) {
+      falta['bic'] = vacio(f.bic)
+        ? 'Pon el BIC: sale en tu app del banco o en el certificado de la cuenta.'
+        : 'Ese BIC no es de un banco de España: son 8 u 11 letras y números con «ES».';
+    }
     if (f.ticketMedio === null || f.ticketMedio < 100)
       falta['ticketMedio'] = 'Pon lo que cobras de media.';
     if (f.alMes === null || f.alMes < 100) falta['alMes'] = 'Pon lo que cobras al mes.';
@@ -237,6 +304,8 @@ export function laEntrada(f: Formulario): Record<string, unknown> {
             apellidos: f.apellidos.trim(),
             nacimiento: f.nacimiento,
             nacionalidad: f.nacionalidad,
+            nacio_en: f.nacioEn,
+            ...(f.documento === 'pasaporte' ? { expedido_en: f.expedidoEn.trim() } : {}),
             documento: {
               tipo: f.documento,
               numero: f.numero.trim().toUpperCase(),
@@ -254,16 +323,20 @@ export function laEntrada(f: Formulario): Record<string, unknown> {
             firma: true,
             contacto: true,
             porcentaje: 100,
+            // El proveedor pide el cargo de cada persona: el de un autónomo es el de titular.
+            cargo: 'Titular',
           },
         ]
-      : // De una sociedad, solo el correo y lo que hace: el proveedor le escribe para lo demás,
-        // y una persona a medias la rechaza («partially filled people are rejected»).
+      : // De una sociedad, el correo, lo que hace, su cargo y su parte: el proveedor le escribe
+        // para lo demás. El cargo y la parte los exige al validar el alta, aunque su esquema no.
         f.personas.map((p, i) => ({
           correo: p.correo.trim(),
           socio: p.socio,
           administrador: p.administra,
           firma: p.firma,
           contacto: i === 0,
+          cargo: p.cargo.trim(),
+          porcentaje: p.socio ? (porcentajeDe(p.porcentaje) ?? 0) : 0,
         }));
   return {
     forma: f.forma,
@@ -273,7 +346,18 @@ export function laEntrada(f: Formulario): Record<string, unknown> {
     telefono: f.telefono.trim(),
     direccion,
     personas,
-    cuenta: { iban: ibanLimpio(f.iban), titular: f.titular.trim() },
+    cuenta: {
+      iban: ibanLimpio(f.iban),
+      titular: f.titular.trim(),
+      bic: bicLimpio(f.bic),
+      banco: f.banco.trim(),
+    },
+    cifras: {
+      empleados: Number(f.empleados),
+      facturacion: f.facturacion ?? 0,
+      constituida: f.constituida,
+      ...(f.forma === 'sociedad' ? { balance: f.balance ?? 0 } : {}),
+    },
     ticket_medio: f.ticketMedio ?? 0,
     al_mes: f.alMes ?? 0,
     aparatos: Number(f.aparatos),
@@ -309,7 +393,10 @@ export function dondeEstaLoQueNoAcepta(no: LoQueNoAcepta, f: Formulario): DondeE
   const deLaSociedad = /people\[(\d+)\]/.exec(ruta);
   if (deLaSociedad !== null || ruta.includes('company')) {
     const i = deLaSociedad?.[1] ?? '0';
-    return { paso: 1, campo: ultimo === 'email' ? `persona${i}` : 'personas' };
+    if (ultimo === 'email') return { paso: 1, campo: `persona${i}` };
+    if (ultimo === 'title') return { paso: 1, campo: `cargo${i}` };
+    if (ultimo === 'ownershippercentage') return { paso: 1, campo: `porcentaje${i}` };
+    return { paso: 1, campo: 'personas' };
   }
   const deLaPersona = /individual|person|stakeholder/.test(ruta);
   const enLaDireccion = /address/.test(ruta);
@@ -329,6 +416,8 @@ export function dondeEstaLoQueNoAcepta(no: LoQueNoAcepta, f: Formulario): DondeE
       lastname: { paso: 1, campo: 'apellidos' },
       dateofbirth: { paso: 1, campo: 'nacimiento' },
       nationalitycountryid: { paso: 1, campo: 'nacionalidad' },
+      placeofbirthcountryid: { paso: 1, campo: 'nacioEn' },
+      passportplaceofissue: { paso: 1, campo: 'expedidoEn' },
       officialidnumber: { paso: 1, campo: 'numero' },
       officialidtype: { paso: 1, campo: 'numero' },
       officialidexpirydate: { paso: 1, campo: 'caduca' },
@@ -344,7 +433,13 @@ export function dondeEstaLoQueNoAcepta(no: LoQueNoAcepta, f: Formulario): DondeE
     taxid: { paso: 0, campo: 'nif' },
     email: { paso: 0, campo: 'correo' },
     supportphone: { paso: 0, campo: 'telefono' },
+    incorporationdate: { paso: 0, campo: 'constituida' },
+    numberofemployees: { paso: 0, campo: 'empleados' },
+    annualturnover: { paso: 0, campo: 'facturacion' },
+    balancesheettotal: { paso: 0, campo: 'balance' },
     iban: { paso: 2, campo: 'iban' },
+    bic: { paso: 2, campo: 'bic' },
+    bankname: { paso: 2, campo: 'banco' },
     beneficiaryname: { paso: 2, campo: 'titular' },
     averageitemvalue: { paso: 2, campo: 'ticketMedio' },
     expectedmonthlyturnover: { paso: 2, campo: 'alMes' },

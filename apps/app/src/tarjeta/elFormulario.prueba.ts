@@ -39,6 +39,14 @@ const autonomo: Formulario = {
   personas: [],
   iban: 'ES91 2100 0418 4502 0005 1332',
   titular: 'Elena Prueba Costa',
+  banco: 'CaixaBank',
+  bic: 'caix es bb xxx',
+  empleados: '3',
+  facturacion: 18_000_000,
+  constituida: '2021-02-01',
+  balance: null,
+  nacioEn: 'ES',
+  expedidoEn: '',
   ticketMedio: 1850,
   alMes: 3_000_000,
   aparatos: '2',
@@ -95,32 +103,144 @@ describe('el formulario del cobro con tarjeta', () => {
     expect(el?.domicilio).toEqual(entrada['direccion']);
   });
 
-  it('de una sociedad, cada persona solo con su correo y lo que hace', () => {
+  it('lo que pide el proveedor del autónomo: cargo, parte, nacimiento, cifras, banco y BIC', () => {
+    const entrada = laEntrada(autonomo);
+    expect(entrada['cuenta']).toEqual({
+      iban: 'ES9121000418450200051332',
+      titular: 'Elena Prueba Costa',
+      bic: 'CAIXESBBXXX',
+      banco: 'CaixaBank',
+    });
+    // Un autónomo no tiene balance: no se manda.
+    expect(entrada['cifras']).toEqual({
+      empleados: 3,
+      facturacion: 18_000_000,
+      constituida: '2021-02-01',
+    });
+    const [el] = entrada['personas'] as Record<string, unknown>[];
+    expect(el).toMatchObject({ cargo: 'Titular', porcentaje: 100, nacio_en: 'ES' });
+    // Con DNI no hay lugar de expedición que mandar.
+    expect(el).not.toHaveProperty('expedido_en');
+  });
+
+  it('con pasaporte, dónde se expidió: se pide y se manda', () => {
+    const conPasaporte: Formulario = { ...autonomo, documento: 'pasaporte', numero: 'PAB123456' };
+    expect(loQueFaltaEnElPaso(1, conPasaporte, HOY)['expedidoEn']).toMatch(/pasaporte/);
+    const bien = { ...conPasaporte, expedidoEn: ' Lisboa ' };
+    expect(loQueFaltaEnElPaso(1, bien, HOY)).toEqual({});
+    const [el] = laEntrada(bien)['personas'] as Record<string, unknown>[];
+    expect(el?.['expedido_en']).toBe('Lisboa');
+  });
+
+  it('las cifras, el país de nacimiento, el banco y el BIC se piden', () => {
+    const vacio: Formulario = {
+      ...autonomo,
+      empleados: '',
+      facturacion: null,
+      constituida: '',
+      nacioEn: '',
+      banco: ' ',
+      bic: '',
+    };
+    expect(Object.keys(loQueFaltaEnElPaso(0, vacio, HOY))).toEqual([
+      'empleados',
+      'facturacion',
+      'constituida',
+    ]);
+    expect(loQueFaltaEnElPaso(0, vacio, HOY)['constituida']).toMatch(/Hacienda/);
+    expect(Object.keys(loQueFaltaEnElPaso(1, vacio, HOY))).toEqual(['nacioEn']);
+    expect(Object.keys(loQueFaltaEnElPaso(2, vacio, HOY))).toEqual(['banco', 'bic']);
+    // Un BIC de fuera de España, o mal escrito, no vale; con espacios y en minúsculas, sí.
+    expect(loQueFaltaEnElPaso(2, { ...autonomo, bic: 'DEUTDEFFXXX' }, HOY)['bic']).toMatch(
+      /España/,
+    );
+    expect(loQueFaltaEnElPaso(2, { ...autonomo, bic: 'CAIXES' }, HOY)).toHaveProperty('bic');
+    expect(loQueFaltaEnElPaso(2, { ...autonomo, bic: 'bsch es mm' }, HOY)).toEqual({});
+    // Una fecha que no ha llegado no es la de un alta.
+    expect(loQueFaltaEnElPaso(0, { ...autonomo, constituida: '2027-01-01' }, HOY)).toHaveProperty(
+      'constituida',
+    );
+  });
+
+  it('de una sociedad, cada persona con su correo, lo que hace, su cargo y su parte', () => {
     const sociedad: Formulario = {
       ...autonomo,
       forma: 'sociedad',
       nif: 'B12345674',
       personas: [
-        { correo: 'ane@ejemplo.es', administra: true, socio: true, firma: true },
-        { correo: 'jon@ejemplo.es', administra: false, socio: true, firma: false },
+        {
+          correo: 'ane@ejemplo.es',
+          administra: true,
+          socio: true,
+          firma: true,
+          cargo: 'Administradora única',
+          porcentaje: '60',
+        },
+        {
+          correo: 'jon@ejemplo.es',
+          administra: false,
+          socio: true,
+          firma: false,
+          cargo: 'Socio',
+          porcentaje: '40,5',
+        },
       ],
+      constituida: '2019-05-20',
+      balance: 25_000_000,
       papeles: { cuenta: [jpg] },
     };
     expect(papelesQueSePiden(sociedad)).toEqual({
       obligatorios: ['cuenta'],
       opcionales: ['sociedad'],
     });
+    expect(loQueFaltaEnElPaso(0, sociedad, HOY)).toEqual({});
     expect(loQueFaltaEnElPaso(1, sociedad, HOY)).toEqual({});
     expect(laEntrada(sociedad)['personas']).toEqual([
-      { correo: 'ane@ejemplo.es', socio: true, administrador: true, firma: true, contacto: true },
+      {
+        correo: 'ane@ejemplo.es',
+        socio: true,
+        administrador: true,
+        firma: true,
+        contacto: true,
+        cargo: 'Administradora única',
+        porcentaje: 60,
+      },
       {
         correo: 'jon@ejemplo.es',
         socio: true,
         administrador: false,
         firma: false,
         contacto: false,
+        cargo: 'Socio',
+        porcentaje: 40.5,
       },
     ]);
+    expect(laEntrada(sociedad)['cifras']).toEqual({
+      empleados: 3,
+      facturacion: 18_000_000,
+      constituida: '2019-05-20',
+      balance: 25_000_000,
+    });
+    // Sin cargo, o socio sin parte, no se sigue; el balance, de una sociedad, también se pide.
+    const aMedias: Formulario = {
+      ...sociedad,
+      balance: null,
+      personas: sociedad.personas.map((p) => ({ ...p, cargo: '', porcentaje: '' })),
+    };
+    expect(Object.keys(loQueFaltaEnElPaso(0, aMedias, HOY))).toEqual(['balance']);
+    expect(Object.keys(loQueFaltaEnElPaso(1, aMedias, HOY))).toEqual([
+      'cargo0',
+      'porcentaje0',
+      'cargo1',
+      'porcentaje1',
+    ]);
+    // Quien no es socio no tiene parte: no se le pide y se manda 0.
+    const sinParte: Formulario = {
+      ...sociedad,
+      personas: sociedad.personas.slice(0, 1).map((p) => ({ ...p, socio: false, porcentaje: '' })),
+    };
+    expect(loQueFaltaEnElPaso(1, sinParte, HOY)).toEqual({});
+    expect((laEntrada(sinParte)['personas'] as { porcentaje: number }[])[0]?.porcentaje).toBe(0);
     expect(papelesParaSubir(sociedad).map((p) => p.papel)).toEqual(['cuenta']);
   });
 
@@ -173,5 +293,42 @@ describe('lo que el proveedor no acepta, marcado en su campo', () => {
       { paso: 1, campo: 'personas' },
     ]);
     expect(losCamposQueNoAcepta(null, autonomo)).toEqual([]);
+  });
+
+  it('el 422 de IKATZ del 3-dic: cada campo que pidió, en su casilla', () => {
+    const campos = [
+      'terminal.productDescriptionAnswers.giftVouchers',
+      'company.people[0].ownershipPercentage',
+      'company.people[0].title',
+      'identity.incorporationDate',
+      'business.numberOfEmployees',
+      'business.annualTurnover',
+      'business.balanceSheetTotal',
+      'kyb.bankAccount.bic',
+      'kyb.bankAccount.bankName',
+    ].map((campo) => ({ campo }));
+    expect(losCamposQueNoAcepta(campos, { ...autonomo, forma: 'sociedad' })).toEqual([
+      // Lo de las tarjetas regalo lo pone Estook: no es de ninguna casilla.
+      { paso: 1, campo: 'porcentaje0' },
+      { paso: 1, campo: 'cargo0' },
+      { paso: 0, campo: 'constituida' },
+      { paso: 0, campo: 'empleados' },
+      { paso: 0, campo: 'facturacion' },
+      { paso: 0, campo: 'balance' },
+      { paso: 2, campo: 'bic' },
+      { paso: 2, campo: 'banco' },
+    ]);
+    expect(
+      losCamposQueNoAcepta(
+        [
+          { campo: 'kyb.individual.placeOfBirthCountryId' },
+          { campo: 'kyb.individual.passportPlaceOfIssue' },
+        ],
+        autonomo,
+      ),
+    ).toEqual([
+      { paso: 1, campo: 'nacioEn' },
+      { paso: 1, campo: 'expedidoEn' },
+    ]);
   });
 });

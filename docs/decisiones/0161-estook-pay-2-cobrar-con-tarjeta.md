@@ -2,7 +2,7 @@
 
 **Fecha:** 2 de diciembre de 2026
 **Estado:** la maqueta, aprobada por Richi el 2-dic («me encanta»). Se construye en tres entregas
-en la rama `estook-pay-2-las-maquetas`.
+en la rama `estook-pay-2-las-maquetas`; **Pay · 2 · 1 · El alta, hecha el 3-dic**.
 **Sigue:** la [0160](0160-estook-pay-1-los-precios-y-tapaya.md) (los precios y Tapaya), cuyo
 apartado 7 (lo que había que confirmar con Tapaya) **queda casi entero resuelto aquí**, y la
 [0134](0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md) (cobrar en el aparato).
@@ -104,11 +104,11 @@ tarifa en euros (la oferta se crea en su panel, con lo acordado).
 
 ## 4 · Las tres entregas
 
-| Entrega                              | Qué lleva                                                                                                                                                                                                                                                                                                | Cuándo se puede probar             |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| **Pay · 2 · 1 · El alta**            | La cuenta de cobro de cada local, el formulario propio (negocio, titular, IBAN, documentos), «Estamos revisando tus datos», los avisos firmados de Tapaya en `/tapaya/aviso` (alta aprobada, rechazada o falta algo), la campana y el correo, «Ya cobras con tarjeta» y el rechazo con sus dos salidas   | Con la cuenta de pruebas de Tapaya |
-| **Pay · 2 · 2 · Vincular y cobrar**  | **La app de Android de Estook TPV** (lo justo de T8 · 1: Capacitor con el SDK de Tapaya, 0134), activar el cobro en el propio aparato, los aparatos con su estado, la suscripción de avisos de cada local, cobrar desde la caja y desde Estook TPV con las pantallas de la maqueta y el ticket al cobrar | Con un Android de pruebas          |
-| **Pay · 2 · 3 · Devolver y cuadrar** | Devolver a la tarjeta, el cierre de caja con la tarjeta cobro a cobro, lo cobrado en Ajustes, imprimir en el Sunmi, y cobrar en el mismo teléfono si Tapaya confirma los céntimos                                                                                                                        | Con la entrega 2                   |
+| Entrega                              | Qué lleva                                                                                                                                                                                                                                                                                                                   | Cuándo se puede probar             |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| **Pay · 2 · 1 · El alta**            | La cuenta de cobro de cada local, el formulario propio (negocio, titular, IBAN, documentos), «Estamos revisando tus datos», los avisos firmados de Tapaya en `/tapaya/aviso` (alta aprobada, rechazada o falta algo), la campana y el correo, «Ya cobras con tarjeta» y el rechazo (sus dos salidas, aplazadas: apartado 5) | Con la cuenta de pruebas de Tapaya |
+| **Pay · 2 · 2 · Vincular y cobrar**  | **La app de Android de Estook TPV** (lo justo de T8 · 1: Capacitor con el SDK de Tapaya, 0134), activar el cobro en el propio aparato, los aparatos con su estado, la suscripción de avisos de cada local, cobrar desde la caja y desde Estook TPV con las pantallas de la maqueta y el ticket al cobrar                    | Con un Android de pruebas          |
+| **Pay · 2 · 3 · Devolver y cuadrar** | Devolver a la tarjeta, el cierre de caja con la tarjeta cobro a cobro, lo cobrado en Ajustes, imprimir en el Sunmi, y cobrar en el mismo teléfono si Tapaya confirma los céntimos                                                                                                                                           | Con la entrega 2                   |
 
 Cada entrega tiene su PR, sus pruebas y sus pasos para Richi.
 
@@ -119,12 +119,12 @@ Cada entrega tiene su PR, sus pruebas y sus pasos para Richi.
 **El formulario de Estook** (Ajustes › Cobro con tarjeta › «Activar el cobro con tarjeta»), en
 cuatro pasos cortos, y con todo lo que Estook ya sabe puesto de antemano:
 
-| Paso                   | Lo que se le pregunta al dueño                                                                                                                                                                                                                             | Lo que pone Estook solo                                                                                                           |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **1 · El negocio**     | Autónomo o sociedad; nombre fiscal; NIF o CIF; dirección fiscal; correo y teléfono                                                                                                                                                                         | El nombre del local, que es el que sale en el banco del cliente (de 5 a 22 letras)                                                |
-| **2 · Quién lo lleva** | Autónomo: él (nombre, apellidos, fecha de nacimiento, nacionalidad, DNI o NIE con su caducidad, domicilio). Sociedad: cada administrador y cada socio con más del 25 %; de cada uno basta su correo, y Tapaya le escribe para que ponga lo suyo            | —                                                                                                                                 |
-| **3 · Dónde cobras**   | El IBAN y el titular de la cuenta                                                                                                                                                                                                                          | Lo que se cobra de media y al mes, **sacado de sus ventas en Estook** (o una estimación si es nuevo), que el dueño puede corregir |
-| **4 · Los papeles**    | El DNI o NIE por las dos caras, **un justificante de domicilio de cada persona** (factura, contrato de alquiler o extracto, de menos de seis meses) y, si es autónomo, una foto del local o una factura a su nombre; si es sociedad, la escritura o el CIF | —                                                                                                                                 |
+| Paso                   | Lo que se le pregunta al dueño                                                                                                                                                                                                                                                                                                                                                                                                                       | Lo que pone Estook solo                                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **1 · El negocio**     | Autónomo o sociedad; nombre fiscal; NIF o CIF; dirección fiscal; correo y teléfono                                                                                                                                                                                                                                                                                                                                                                   | El nombre del local, que es el que sale en el banco del cliente (de 5 a 22 letras)                                                |
+| **2 · Quién lo lleva** | Autónomo: él (nombre, apellidos, fecha de nacimiento, nacionalidad, DNI o NIE con su caducidad, domicilio). Sociedad: cada administrador y cada socio con más del 25 %; de cada uno basta su correo, y Tapaya le escribe para que ponga lo suyo                                                                                                                                                                                                      | —                                                                                                                                 |
+| **3 · Dónde cobras**   | El IBAN y el titular de la cuenta                                                                                                                                                                                                                                                                                                                                                                                                                    | Lo que se cobra de media y al mes, **sacado de sus ventas en Estook** (o una estimación si es nuevo), que el dueño puede corregir |
+| **4 · Los papeles**    | Autónomo: el DNI o NIE por las dos caras (o la hoja del pasaporte), **un justificante de domicilio** (factura, contrato de alquiler o extracto, de menos de seis meses), **que la cuenta es suya** (el certificado de titularidad o un extracto con el titular y el IBAN) y una foto del local o una factura a su nombre. Sociedad: que la cuenta es suya y, si la tiene, la escritura o el CIF; cada persona pone lo suyo desde el correo de Tapaya | —                                                                                                                                 |
 
 Y la casilla, obligatoria: «Acepto las condiciones y la política de privacidad de nuestro
 proveedor de pagos», con los dos enlaces de Tapaya. **Lo de hostelería no se pregunta**: qué
@@ -136,7 +136,8 @@ el momento), sin señales, en un sitio fijo, cobrado al servir, y el código de 
 local): el identificador de Tapaya (`merchantId`), el nuestro (`merchantToken`, el del
 local), el estado («sin empezar», «revisando», «falta algo», «activado», «rechazado»), el
 motivo y lo que falta, y las fechas. **Los datos del DNI, el IBAN y los documentos no se
-guardan en Estook**: se mandan a Tapaya y se olvidan (menos datos, menos riesgo).
+guardan en Estook**: se mandan a Tapaya y se olvidan (menos datos, menos riesgo). Del IBAN solo
+se guardan **las cuatro últimas cifras**, para enseñar «Acabada en 1332», como hace un banco.
 
 **Los avisos**: `/tapaya/aviso`, firmados como dice Tapaya (`X-Tapaya-Signature`, HMAC-SHA256
 de `t.cuerpo` con el secreto `twhsec_…` entero, cinco minutos de margen), apuntados una sola
@@ -146,14 +147,42 @@ De su `pipeline.onboardingTone` sale el estado de Estook: `actionRequired` es «
 `inProgress` «revisando», `live` «activado» y `ended` «rechazado».
 
 **Quién lo empieza**: quien lleva el plan y la facturación de la cuenta (`dato.facturacion`,
-la dirección), como la suscripción. Con el Tapaya de pruebas, cualquier local, para probarlo en
-IKATZ; con el real, solo con el plan Pay. **La IP del dueño** (su consentimiento) va después del
+la dirección), como la suscripción. Con el Tapaya de pruebas, **solo las cuentas de
+`TAPAYA_PRUEBAN_EN`** (los códigos de cuenta, separados por comas; hoy, IKATZ): así nadie más ve
+el cobro con tarjeta mientras se prueba. Con el real, solo con el plan Pay. **La IP del dueño** (su consentimiento) va después del
 alta, en la cuenta del procesador (`PUT …/processor` con `signerIp`, sin `final` para no mandar
 correos de más): si esa llamada falla, el alta sigue hecha. **Si su aviso no llega**, «Mirar cómo
 va» pregunta a su API. El aviso a la campana y al correo es `tarjeta.alta`.
 
 **Lo que falta algo** se contesta desde Estook (sus `action-required/items`: un texto, un
 documento o una persona), y se vuelve a mandar.
+
+**Los papeles, tal como los pide su API** (leída otra vez el 3-dic, al construirlo; esto
+corrige lo de arriba, que no los nombraba bien): se suben uno a uno a
+`POST /integrator/merchant/{id}/document`, en `multipart/form-data`, en JPEG, PNG o PDF de hasta
+10 MB. Sus tipos: **2 el DNI o NIE** (dos caras), **6 el pasaporte**, **3 el domicilio**, **5 la
+cuenta, obligatorio para todos** (faltaba aquí), **8 la prueba de negocio** del autónomo y **4 la
+sociedad**. Los de una persona llevan el número de su documento (`relatedOfficialIdNumber`), que
+es como Tapaya los casa con ella. Lo que pide además (`action-required/items`) se contesta con un
+texto o con su papel, y después `…/action-required/submit`. La app hace las fotos más ligeras
+antes de subirlas (JPEG de 2.400 px) y comprueba que un PDF lo es de verdad.
+
+**El rechazo, sin sus dos salidas por ahora**: la maqueta dibuja «Pasar a Pro» o «Cancelar»
+con la devolución calculada, pero eso solo tiene sentido con el plan Pay, y hoy nadie puede
+tenerlo (apartado 3, punto 5). Se enseñan el motivo y «escríbenos», y las dos salidas llegan
+cuando Pay se pueda contratar. **Tampoco hay enlace a las tarifas** hasta que exista la web.
+
+**Lo que necesita el teléfono que cobra** (su documentación, «Supported devices» y «Device
+security»; para Pay · 2 · 2, pero se sabe ya):
+
+| Qué                              | Lo que dice Tapaya                                                                                                                                                                                                                                                                                                     |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Su app de cobro, una vez**     | Todo cobro pasa por su app «Tapaya Terminal» (el plugin). **Se instala una vez y se activa una vez por aparato** (`Accept.plugin.install()`, `activateTerminal()`): lo hace nuestra app, que lleva a la tienda. **No hay que abrirla nunca a mano**: en cada cobro nuestra app la abre sola y, al acabar, vuelve sola. |
+| **Con la marca de Estook**       | Su pantalla de cobro sale con nuestros colores (`Accept.setTheme` y «App Theme») y, pidiendo «Custom Google Play listing» una vez (T8), su ficha de la tienda también.                                                                                                                                                 |
+| **El teléfono**                  | Android 11 o más, con NFC, con el parche de seguridad de hace menos de 1.000 días, almacén de claves por hardware, el arranque bloqueado, sin root y que no sea un emulador. En iPhone, no.                                                                                                                            |
+| **La depuración USB, apagada**   | Si está encendida, no cobra. Y la comprobación es continua: si un día deja de cumplir algo, ese aparato deja de cobrar.                                                                                                                                                                                                |
+| **La ubicación**                 | Nuestra app tiene que tener el permiso de ubicación: sin él, no cobra.                                                                                                                                                                                                                                                 |
+| **Los cobros que manda la caja** | Los de la caja de Windows (Cloud Accept) solo se abren con nuestra app en pantalla (o con su pantalla de espera); unos 30 segundos después de salir de ella, el aparato se desconecta, y vuelve al volver.                                                                                                             |
 
 **La clave de la API** (`TAPAYA_CLAVE_SECRETA`) y **el entorno** (`TAPAYA_ENTORNO`: «pruebas»
 usa `api.sandbox.tapaya.com`, «real» `api.tapaya.com`; sin poner, pruebas) van en los secretos
@@ -166,7 +195,8 @@ un Tapaya de mentira, como el Stripe de mentira.
 
 ## 6 · Lo siguiente
 
-1. **Pay · 2 · 1 · El alta.**
+1. **Pay · 2 · 1 · El alta**: hecha el 3-dic (el servidor, la migración 0150, Ajustes › Cobro con
+   tarjeta y subir los papeles), en su PR. Luego **Pay · 2 · 2 · Vincular y cobrar**.
 2. **La web de estook.com**, justo después de Pay · 2 ([web-publica.md](../web-publica.md)).
 3. **Uber Eats** (M29) y la app de Android (T8), que trae el código a mano, cobrar en el mismo
    teléfono en céntimos y la pantalla de cobro con nuestros colores.

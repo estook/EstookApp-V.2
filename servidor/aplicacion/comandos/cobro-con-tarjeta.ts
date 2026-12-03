@@ -246,6 +246,13 @@ const persona = z
       .string()
       .regex(/^[A-Za-z]{2}$/)
       .optional(),
+    /** El país donde nació: Tapaya lo manda al banco (`placeOfBirthCountryId`). */
+    nacio_en: z
+      .string()
+      .regex(/^[A-Za-z]{2}$/)
+      .optional(),
+    /** Dónde se expidió el pasaporte (`passportPlaceOfIssue`): con pasaporte, obligatorio. */
+    expedido_en: z.string().trim().min(2).max(100).optional(),
     documento: z
       .object({
         tipo: z.enum(['dni', 'nie', 'pasaporte']),
@@ -260,6 +267,21 @@ const persona = z
     firma: z.boolean(),
     contacto: z.boolean(),
     porcentaje: z.number().min(0).max(100).optional(),
+    /** Su cargo en la sociedad: Tapaya lo pide a cada persona (`title`). */
+    cargo: z.string().trim().min(2).max(100).optional(),
+  })
+  .strict();
+
+/**
+ * Las cifras del negocio, en céntimos: desde cuándo existe (la constitución, o el alta del
+ * autónomo) y el total del balance, que Tapaya pide también al autónomo.
+ */
+const cifras = z
+  .object({
+    empleados: z.number().int().min(0).max(100_000),
+    facturacion: z.number().int().min(0).max(1_000_000_000_000),
+    constituida: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    balance: z.number().int().min(0).max(1_000_000_000_000),
   })
   .strict();
 
@@ -285,8 +307,17 @@ export const entradaDelAlta = z
           .trim()
           .regex(/^ES\d{2}[\d\s]{20,30}$/i),
         titular: texto(200),
+        // El BIC de un banco de España: 4 letras del banco, «ES» y 2 más; y a veces 3 de la oficina.
+        // Se limpia antes de mirarlo (sin espacios y en mayúsculas), como lo escriba el dueño.
+        bic: z
+          .string()
+          .max(20)
+          .transform((bic) => bic.replace(/\s+/g, '').toUpperCase())
+          .pipe(z.string().regex(/^[A-Z]{4}ES[A-Z0-9]{2}([A-Z0-9]{3})?$/)),
+        banco: texto(100),
       })
       .strict(),
+    cifras,
     // En céntimos: lo que se cobra de media por ticket y al mes (de sus ventas, o estimado).
     ticket_medio: z.number().int().min(1).max(10_000_000),
     al_mes: z.number().int().min(1).max(10_000_000_000),
@@ -307,14 +338,25 @@ export function loQueFaltaEnElAlta(entrada: z.infer<typeof entradaDelAlta>): rea
       ['apellidos', el.apellidos],
       ['nacimiento', el.nacimiento],
       ['nacionalidad', el.nacionalidad],
+      ['nacio_en', el.nacio_en],
       ['documento', el.documento],
       ['domicilio', el.domicilio],
     ] as const;
     for (const [campo, valor] of suyos) if (valor === undefined) faltan.push(`personas.0.${campo}`);
+    if (el.documento?.tipo === 'pasaporte' && el.expedido_en === undefined) {
+      faltan.push('personas.0.expedido_en');
+    }
   } else {
     // De una sociedad: alguien que la administre y alguien que firme (Tapaya escribe a cada uno).
     if (!entrada.personas.some((p) => p.administrador)) faltan.push('personas.administrador');
     if (!entrada.personas.some((p) => p.firma)) faltan.push('personas.firma');
+    // Lo que Tapaya pide de cada una (su 422 del 3-dic): su cargo, y a un socio, cuánto tiene.
+    entrada.personas.forEach((p, i) => {
+      if (p.cargo === undefined) faltan.push(`personas.${String(i)}.cargo`);
+      if (p.socio && (p.porcentaje === undefined || p.porcentaje <= 0)) {
+        faltan.push(`personas.${String(i)}.porcentaje`);
+      }
+    });
   }
   return faltan;
 }
@@ -354,9 +396,15 @@ function aPersona(p: z.infer<typeof persona>): PersonaDelAlta {
     ...(p.telefono === undefined ? {} : { telefono: conPrefijo(p.telefono) }),
     ...(p.nacimiento === undefined ? {} : { nacimiento: p.nacimiento }),
     ...(p.nacionalidad === undefined ? {} : { nacionalidad: p.nacionalidad.toUpperCase() }),
+    ...(p.nacio_en === undefined ? {} : { nacioEn: p.nacio_en.toUpperCase() }),
+    ...(p.expedido_en === undefined || p.documento?.tipo !== 'pasaporte'
+      ? {}
+      : { expedidoEn: p.expedido_en }),
     ...(p.documento === undefined ? {} : { documento: p.documento }),
     ...(p.domicilio === undefined ? {} : { domicilio: aDireccion(p.domicilio) }),
-    ...(p.porcentaje === undefined ? {} : { porcentaje: p.porcentaje }),
+    // Quien no es socio no tiene parte: se dice 0, que Tapaya pide el porcentaje a todos.
+    porcentaje: p.porcentaje ?? 0,
+    ...(p.cargo === undefined ? {} : { cargo: p.cargo }),
   };
 }
 
@@ -394,6 +442,12 @@ export const empezarElCobroConTarjeta = comando<
       direccion: aDireccion(entrada.direccion),
       personas: entrada.personas.map(aPersona),
       cuenta: entrada.cuenta,
+      cifras: {
+        empleados: entrada.cifras.empleados,
+        facturacion: entrada.cifras.facturacion,
+        constituida: entrada.cifras.constituida,
+        balance: entrada.cifras.balance,
+      },
       ticketMedio: entrada.ticket_medio,
       alMes: entrada.al_mes,
       aparatos: entrada.aparatos,

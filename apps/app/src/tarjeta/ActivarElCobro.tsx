@@ -78,10 +78,16 @@ function delPrincipio(
     codigoPostal: e?.codigoPostal ?? '',
     ciudad: e?.municipio ?? '',
     provincia: e?.provincia ?? '',
+    empleados: '',
+    facturacion: null,
+    constituida: '',
+    balance: null,
     nombre: '',
     apellidos: '',
     nacimiento: '',
     nacionalidad: 'ES',
+    nacioEn: 'ES',
+    expedidoEn: '',
     documento: 'dni',
     numero: e?.persona === 'fisica' ? e.nif : '',
     caduca: '',
@@ -89,9 +95,11 @@ function delPrincipio(
     domCalle: '',
     domCodigoPostal: '',
     domCiudad: '',
-    personas: [{ correo, administra: true, socio: true, firma: true }],
+    personas: [{ correo, administra: true, socio: true, firma: true, cargo: '', porcentaje: '' }],
     iban: '',
     titular: e?.nombre ?? '',
+    banco: '',
+    bic: '',
     ticketMedio: lo.ventas.ticketMedio,
     alMes: lo.ventas.alMes,
     aparatos: '1',
@@ -609,6 +617,54 @@ function ElFormulario({
                 }}
               />
             </Fila>
+            <Fila>
+              <Campo
+                tipo="numero"
+                etiqueta="Personas que trabajan"
+                ayuda="Contándote a ti"
+                inputMode="numeric"
+                min={0}
+                value={f.empleados}
+                {...err('empleados')}
+                onChange={(e) => {
+                  poner({ empleados: e.currentTarget.value });
+                }}
+              />
+              <CampoMoneda
+                etiqueta="Facturación del último año"
+                ayuda="Sin IVA. Si empezaste hace poco, lo que llevas"
+                valor={f.facturacion as Centimos | null}
+                {...err('facturacion')}
+                alCambiar={(facturacion) => {
+                  poner({ facturacion });
+                }}
+              />
+            </Fila>
+            <Fila>
+              <Campo
+                tipo="fecha"
+                etiqueta={f.forma === 'sociedad' ? 'Fecha de constitución' : 'Autónomo desde'}
+                ayuda={f.forma === 'sociedad' ? 'Sale en la escritura' : 'Tu alta en Hacienda'}
+                value={f.constituida}
+                {...err('constituida')}
+                onChange={(e) => {
+                  poner({ constituida: e.currentTarget.value });
+                }}
+              />
+              <CampoMoneda
+                etiqueta={f.forma === 'sociedad' ? 'Total del balance' : 'Lo que vale tu negocio'}
+                ayuda={
+                  f.forma === 'sociedad'
+                    ? 'De las últimas cuentas anuales; si es nueva, 0'
+                    : 'Maquinaria, mobiliario, género y dinero del negocio, más o menos'
+                }
+                valor={f.balance as Centimos | null}
+                {...err('balance')}
+                alCambiar={(balance) => {
+                  poner({ balance });
+                }}
+              />
+            </Fila>
             <p className="text-secundario text-texto-suave">
               En el banco de tus clientes saldrá «{lo.delLocal.nombre}».
             </p>
@@ -657,6 +713,17 @@ function ElFormulario({
                 }}
               />
             </Fila>
+            <Fila>
+              <Selector
+                etiqueta="País donde naciste"
+                opciones={NACIONALIDADES}
+                value={f.nacioEn}
+                {...err('nacioEn')}
+                onChange={(e) => {
+                  poner({ nacioEn: e.currentTarget.value });
+                }}
+              />
+            </Fila>
             <Pastillas
               titulo="Tu documento"
               opciones={[
@@ -693,6 +760,19 @@ function ElFormulario({
                 }}
               />
             </Fila>
+            {f.documento === 'pasaporte' && (
+              <Fila>
+                <Campo
+                  etiqueta="Dónde se expidió"
+                  ayuda="Sale en la hoja de la foto"
+                  value={f.expedidoEn}
+                  {...err('expedidoEn')}
+                  onChange={(e) => {
+                    poner({ expedidoEn: e.currentTarget.value });
+                  }}
+                />
+              </Fila>
+            )}
             <label className="flex cursor-pointer items-center gap-e3 text-cuerpo">
               <input
                 type="checkbox"
@@ -743,7 +823,7 @@ function ElFormulario({
           <div className="flex flex-col gap-e4">
             <p className="text-cuerpo">
               Quién administra la sociedad, quién firma y cada socio con más del 25 %. De cada uno,
-              solo su correo: <b>le llegará un correo para poner sus datos y su DNI</b>.
+              su correo y su cargo: <b>le llegará un correo para poner sus datos y su DNI</b>.
             </p>
             {f.personas.map((p, i) => {
               const cambiar = (cambio: Partial<typeof p>) => {
@@ -800,6 +880,28 @@ function ElFormulario({
                       </label>
                     ))}
                   </div>
+                  <Fila>
+                    <Campo
+                      etiqueta="Su cargo"
+                      ayuda="Administrador único, consejero delegado, apoderado…"
+                      value={p.cargo}
+                      {...err(`cargo${String(i)}`)}
+                      onChange={(e) => {
+                        cambiar({ cargo: e.currentTarget.value });
+                      }}
+                    />
+                    {p.socio && (
+                      <Campo
+                        etiqueta="Qué parte tiene (%)"
+                        inputMode="decimal"
+                        value={p.porcentaje}
+                        {...err(`porcentaje${String(i)}`)}
+                        onChange={(e) => {
+                          cambiar({ porcentaje: e.currentTarget.value });
+                        }}
+                      />
+                    )}
+                  </Fila>
                 </div>
               );
             })}
@@ -816,7 +918,14 @@ function ElFormulario({
                   poner({
                     personas: [
                       ...f.personas,
-                      { correo: '', administra: false, socio: false, firma: false },
+                      {
+                        correo: '',
+                        administra: false,
+                        socio: false,
+                        firma: false,
+                        cargo: '',
+                        porcentaje: '',
+                      },
                     ],
                   });
                 }}
@@ -849,6 +958,26 @@ function ElFormulario({
                 poner({ titular: e.currentTarget.value });
               }}
             />
+            <Fila>
+              <Campo
+                etiqueta="Tu banco"
+                value={f.banco}
+                {...err('banco')}
+                onChange={(e) => {
+                  poner({ banco: e.currentTarget.value });
+                }}
+              />
+              <Campo
+                etiqueta="BIC"
+                ayuda="Sale en tu app del banco o en el certificado de la cuenta"
+                value={f.bic}
+                {...err('bic')}
+                autoCapitalize="characters"
+                onChange={(e) => {
+                  poner({ bic: e.currentTarget.value });
+                }}
+              />
+            </Fila>
             <Fila>
               <CampoMoneda
                 etiqueta="Lo que cobras de media"

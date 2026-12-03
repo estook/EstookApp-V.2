@@ -17,6 +17,15 @@ export interface LoQueFalta {
   readonly texto: string | null;
   readonly comoSeContesta: string | null;
   readonly pedido: boolean;
+  /**
+   * Si es **lo de una persona** (sus datos y sus papeles, que pone ella en la página segura del
+   * proveedor): en qué va, por qué la rechazaron y hasta cuándo vale su enlace.
+   */
+  readonly deLaPersona?: {
+    readonly enQueVa: 'sin_empezar' | 'datos' | 'papeles' | 'aceptada' | 'rechazada';
+    readonly motivo: string | null;
+    readonly caduca: string | null;
+  } | null;
 }
 
 export interface MiCobroConTarjeta {

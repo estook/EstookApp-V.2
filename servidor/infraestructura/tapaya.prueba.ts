@@ -9,6 +9,7 @@ import {
   TapayaNoLoAcepta,
   TapayaSinPreparar,
   esDatoDelDueno,
+  laOfertaDeTienda,
   cuerpoDelAlta,
   entornoDeTapaya,
   estadoDelAlta,
@@ -323,10 +324,16 @@ describe('el Tapaya de verdad', () => {
     aparatos: 1,
   };
 
+  /** Las ofertas de precio que tiene la organización: el alta las lee antes, aparte de lo demás. */
+  let ofertas: unknown = [];
+
   function contestar(...respuestas: { estado: number; cuerpo: unknown }[]) {
     const llamadas: { url: string; init: RequestInit }[] = [];
     let i = 0;
     vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+      if (url.includes('/commission-profiles')) {
+        return Promise.resolve(new Response(JSON.stringify(ofertas), { status: 200 }));
+      }
       llamadas.push({ url, init });
       const r = respuestas[Math.min(i, respuestas.length - 1)];
       i += 1;
@@ -508,6 +515,33 @@ describe('el Tapaya de verdad', () => {
       { estado: 200, cuerpo: [] },
     );
     await expect(tapaya?.darDeAlta(datos, null)).rejects.toBeInstanceOf(TapayaSinPreparar);
+  });
+
+  it('la oferta de precio: la de por defecto, o la única activa; con varias sin marcar, ninguna', async () => {
+    const oferta = (id: string, isDefault: boolean, isEnable = true) => ({
+      id,
+      isDefault,
+      isEnable,
+    });
+    expect(laOfertaDeTienda([oferta('pruebas', false)])).toBe('pruebas');
+    expect(laOfertaDeTienda([oferta('a', false), oferta('b', true)])).toBe('b');
+    expect(laOfertaDeTienda([oferta('a', false), oferta('b', false)])).toBeNull();
+    expect(laOfertaDeTienda([oferta('retirada', true, false), oferta('viva', false)])).toBe('viva');
+    expect(laOfertaDeTienda(null)).toBeNull();
+
+    // Va en el alta como `commissionProfileIds`, leída de las de tienda.
+    ofertas = [oferta('9a1c7d3e-0000-4000-8000-000000000001', false)];
+    const llamadas = contestar({ estado: 201, cuerpo: { merchantId: 'comercio-9' } });
+    const tapaya = tapayaDeVerdad('sk_prueba', undefined);
+    await tapaya?.darDeAlta(datos, null);
+    expect(JSON.parse(llamadas[0]?.init.body as string)).toMatchObject({
+      commissionProfileIds: ['9a1c7d3e-0000-4000-8000-000000000001'],
+    });
+    // Sin ofertas, no se manda el campo: decide Tapaya con la suya por defecto.
+    ofertas = [];
+    const sin = contestar({ estado: 201, cuerpo: { merchantId: 'comercio-9' } });
+    await tapaya?.darDeAlta(datos, null);
+    expect(JSON.parse(sin[0]?.init.body as string)).not.toHaveProperty('commissionProfileIds');
   });
 
   it('cómo va: su `onboarding/status`, ya traducido', async () => {

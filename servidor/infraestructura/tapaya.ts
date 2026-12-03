@@ -323,14 +323,18 @@ export const LO_DE_HOSTELERIA = {
  * El cuerpo de `POST /integrator/merchant/onboarding` («Submit Onboarding through the
  * API»), que crea el comercio y manda el alta en una llamada. Si algo no vale, Tapaya
  * contesta 422 con el campo y **no crea nada**: no queda un alta a medias que limpiar.
+ *
+ * `oferta` es la oferta de precio de tienda que paga el bar (`commissionProfileIds`); sin ella,
+ * Tapaya usa la marcada por defecto, y si no hay ninguna contesta 400 (ver `laOfertaDeTienda`).
  */
-export function cuerpoDelAlta(datos: DatosDelAlta) {
+export function cuerpoDelAlta(datos: DatosDelAlta, oferta: string | null = null) {
   const autonomo = datos.forma === 'autonomo';
   const titular = datos.personas[0];
   return {
     name: datos.nombreDelLocal,
     capability: SOLO_EN_TIENDA,
     merchantToken: datos.localId,
+    ...(oferta === null ? {} : { commissionProfileIds: [oferta] }),
     identity: {
       legalName: datos.nombreFiscal,
       businessTypeId: autonomo ? 1 : 2,
@@ -698,6 +702,22 @@ export function elAltaDe(cuerpo: unknown): ElAltaEnTapaya {
   };
 }
 
+/**
+ * **La oferta de precio con la que se da de alta un bar** (3-dic). Tapaya pide una por defecto,
+ * pero su panel no deja marcarla («Pricing offers» solo tiene «Create new version» y «Retire»).
+ * De sus ofertas de tienda activas: la marcada por defecto; si no hay, la única que haya. Con
+ * varias y ninguna por defecto no se elige por Richi (es su precio): nula, y decide Tapaya.
+ */
+export function laOfertaDeTienda(ofertas: unknown): string | null {
+  if (!Array.isArray(ofertas)) return null;
+  const activas = (ofertas as readonly Record<string, unknown>[]).filter(
+    (o) => o.isEnable === true && typeof o.id === 'string',
+  );
+  const porDefecto = activas.find((o) => o.isDefault === true);
+  if (porDefecto !== undefined) return porDefecto.id as string;
+  return activas.length === 1 ? (activas[0]?.id as string) : null;
+}
+
 /** Las cuentas que prueban el cobro con tarjeta con el Tapaya de pruebas: «ikatz, otra». */
 export function cuentasQuePrueban(valor: string | undefined): readonly string[] {
   return (valor ?? '')
@@ -886,7 +906,15 @@ export function tapayaDeVerdad(
     },
 
     async darDeAlta(datos, ipDelDueno) {
-      const cuerpo = cuerpoDelAlta(datos);
+      // Sus ofertas de tienda: si no se pueden leer, sin oferta, y Tapaya usa la de por defecto.
+      const ofertas = await pedir(
+        'GET',
+        '/integrator/organization/commission-profiles?pricingType=instore',
+      ).catch(() => null);
+      const cuerpo = cuerpoDelAlta(
+        datos,
+        ofertas?.ok === true ? laOfertaDeTienda(ofertas.cuerpo) : null,
+      );
       let alta: Awaited<ReturnType<typeof pedir>>;
       try {
         alta = await pedir('POST', '/integrator/merchant/onboarding', cuerpo, ESPERA_DEL_ALTA_MS);

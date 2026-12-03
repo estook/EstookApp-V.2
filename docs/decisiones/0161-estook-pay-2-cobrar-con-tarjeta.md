@@ -86,11 +86,15 @@ y lo que se hace con cada cosa:
 **Sin oferta de precio por defecto no se da de alta a nadie** (3-dic, el primer alta de IKATZ):
 Tapaya contesta 400 «Set a default commission profile for every requested processor». Se arregla
 en su panel, en «Settings › Pricing offers»: una oferta en **In-store payments** (lo que paga el
-bar: su tarifa base más la comisión de Estook, que hoy es 0) **marcada por defecto**. Se hace en el
+bar: su tarifa base más la comisión de Estook, que hoy es 0). Se hace en el
 de pruebas y otra vez en el real, con la tarifa negociada. Desde el arreglo del 3-dic Estook lo dice como «no
 está listo de nuestro lado» (`tarjeta_sin_preparar`), no como «no ha contestado»; un dato del
 dueño que no acepta se marca en rojo en su campo; y si el alta se hizo sin llegar la respuesta,
 volver a darle recupera el comercio por nuestro identificador en vez de quedarse atascado.
+**Su panel no deja marcar una oferta por defecto** (solo «Create new version» y «Retire»), así que
+Estook lee las ofertas de tienda (`GET …/commission-profiles?pricingType=instore`) y manda en el
+alta la marcada por defecto o, si no hay, la única activa (`commissionProfileIds`). Con varias y
+ninguna por defecto no elige: es el precio de Richi, y decide Tapaya.
 
 **Lo que sí está y no es pregunta, sino pedirlo:** encender los aparatos sin Google («request
 GMS-free support… at developers@tapaya.com»). **Y lo que depende de lo que se negocie:** la

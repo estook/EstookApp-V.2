@@ -102,6 +102,7 @@ const autonomo = {
       apellidos: 'Prueba Costa',
       nacimiento: '1985-03-02',
       nacionalidad: 'es',
+      nacio_en: 'es',
       documento: { tipo: 'dni', numero: '12345678Z', caduca: '2031-01-01' },
       domicilio: { linea1: 'Calle Larios 2', ciudad: 'Málaga', codigo_postal: '29005' },
       socio: true,
@@ -109,9 +110,16 @@ const autonomo = {
       firma: true,
       contacto: true,
       porcentaje: 100,
+      cargo: 'Titular',
     },
   ],
-  cuenta: { iban: 'ES91 2100 0418 4502 0005 1332', titular: 'Elena Prueba Costa' },
+  cuenta: {
+    iban: 'ES91 2100 0418 4502 0005 1332',
+    titular: 'Elena Prueba Costa',
+    bic: 'caixesbbxxx',
+    banco: 'CaixaBank',
+  },
+  cifras: { empleados: 3, facturacion: 18_000_000, constituida: '2021-02-01' },
   ticket_medio: 1850,
   al_mes: 3_000_000,
   aparatos: 2,
@@ -225,6 +233,45 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
     expect(mentira.altas).toHaveLength(0);
   });
 
+  it('lo que Tapaya exige de una sociedad se pide antes de mandarle nada', async () => {
+    // Su 422 del 3-dic: el cargo de cada persona, la parte de cada socio y el balance.
+    const sociedad = {
+      ...autonomo,
+      forma: 'sociedad',
+      nif: 'B12345674',
+      personas: [
+        {
+          correo: 'ane@ejemplo.estook.com',
+          socio: true,
+          administrador: true,
+          firma: true,
+          contacto: true,
+        },
+      ],
+    };
+    const fallo = await api.ejecutar(elena, 'empezar_el_cobro_con_tarjeta', sociedad);
+    expect(elFallo(fallo)).toBe('faltan_datos');
+    expect(fallo).toMatchObject({
+      detalle: { campos: ['personas.0.cargo', 'personas.0.porcentaje', 'cifras.balance'] },
+    });
+    // Sin la fecha de alta (o de constitución) no pasa ni de la entrada.
+    const sinFecha = { ...autonomo, cifras: { empleados: 3, facturacion: 0 } };
+    expect(await api.ejecutar(elena, 'empezar_el_cobro_con_tarjeta', sinFecha)).toMatchObject({
+      detalle: { campos: ['cifras.constituida'] },
+    });
+    // Con pasaporte, dónde se expidió.
+    const [el] = autonomo.personas;
+    const conPasaporte = {
+      ...autonomo,
+      personas: [
+        { ...el, documento: { tipo: 'pasaporte', numero: 'PAB123456', caduca: '2031-01-01' } },
+      ],
+    };
+    const sinLugar = await api.ejecutar(elena, 'empezar_el_cobro_con_tarjeta', conPasaporte);
+    expect(sinLugar).toMatchObject({ detalle: { campos: ['personas.0.expedido_en'] } });
+    expect(mentira.altas).toHaveLength(0);
+  });
+
   it('lo que Tapaya no acepta se dice campo a campo, y en Estook no queda nada', async () => {
     mentira.noAceptar([
       { paso: 'kyb', campo: 'iban', mensaje: 'IBAN no válido', codigo: 'INVALID_IBAN' },
@@ -258,6 +305,14 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
     expect(conPrefijo('0033 6 12 34 56 78')).toBe('+33612345678');
     expect(alta?.personas[0]?.nacionalidad).toBe('ES');
     expect(alta?.personas[0]?.domicilio?.codigoPostal).toBe('29005');
+    // Lo que pide Tapaya además: cargo, país de nacimiento, banco, BIC y las cifras.
+    expect(alta?.personas[0]).toMatchObject({ cargo: 'Titular', nacioEn: 'ES' });
+    expect(alta?.cuenta).toMatchObject({ bic: 'CAIXESBBXXX', banco: 'CaixaBank' });
+    expect(alta?.cifras).toEqual({
+      empleados: 3,
+      facturacion: 18_000_000,
+      constituida: '2021-02-01',
+    });
     const dice = await mio(elena);
     expect(dice.estado).toBe('revisando');
     expect(dice.empezadoEn).not.toBeNull();

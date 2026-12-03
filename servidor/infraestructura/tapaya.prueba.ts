@@ -120,6 +120,7 @@ describe('el formulario de Estook, en lo que pide el alta de Tapaya', () => {
         apellidos: 'Etxeberria Goñi',
         nacimiento: '1980-05-21',
         nacionalidad: 'ES',
+        nacioEn: 'FR',
         documento: { tipo: 'dni', numero: '12345678Z', caduca: '2030-01-01' },
         domicilio: { linea1: 'Calle Alta 1', ciudad: 'Bilbao', codigoPostal: '48002' },
         socio: true,
@@ -127,9 +128,16 @@ describe('el formulario de Estook, en lo que pide el alta de Tapaya', () => {
         firma: true,
         contacto: true,
         porcentaje: 100,
+        cargo: 'Titular',
       },
     ],
-    cuenta: { iban: 'es91 2100 0418 4502 0005 1332', titular: 'Ane Etxeberria Goñi' },
+    cuenta: {
+      iban: 'es91 2100 0418 4502 0005 1332',
+      titular: 'Ane Etxeberria Goñi',
+      bic: 'caix es bb',
+      banco: 'CaixaBank',
+    },
+    cifras: { empleados: 3, facturacion: 18_000_000, constituida: '2021-02-01' },
     ticketMedio: 1240,
     alMes: 2_400_000,
     aparatos: 2,
@@ -190,6 +198,65 @@ describe('el formulario de Estook, en lo que pide el alta de Tapaya', () => {
       'ane@ejemplo.es',
       'jon@ejemplo.es',
     ]);
+  });
+
+  it('lo que pidió su 422 del 3-dic: cargo, parte, cifras, constitución, banco y BIC', () => {
+    const cuerpo = cuerpoDelAlta({
+      ...autonomo,
+      forma: 'sociedad',
+      nif: 'B12345678',
+      personas: [
+        {
+          correo: 'ane@ejemplo.es',
+          socio: true,
+          administrador: true,
+          firma: true,
+          contacto: true,
+          porcentaje: 60,
+          cargo: 'Administradora única',
+        },
+      ],
+      cifras: {
+        empleados: 5,
+        facturacion: 30_000_000,
+        constituida: '2019-05-20',
+        balance: 25_000_000,
+      },
+    });
+    expect(cuerpo.productDescriptionAnswers.giftVouchers).toBe(false);
+    expect(cuerpo.kyb.company?.people[0]).toMatchObject({
+      ownershipPercentage: 60,
+      title: 'Administradora única',
+    });
+    expect(cuerpo.identity.incorporationDate).toBe('2019-05-20');
+    expect(cuerpo.business).toMatchObject({
+      numberOfEmployees: 5,
+      annualTurnover: 30_000_000,
+      balanceSheetTotal: 25_000_000,
+    });
+    // El BIC, sin espacios y en mayúsculas.
+    expect(cuerpo.kyb.bankAccounts[0]).toMatchObject({ bic: 'CAIXESBB', bankName: 'CaixaBank' });
+  });
+
+  it('el autónomo: titular, su país de nacimiento, desde cuándo y sin balance', () => {
+    const cuerpo = cuerpoDelAlta(autonomo);
+    expect(cuerpo.kyb.individual).toMatchObject({
+      title: 'Titular',
+      ownershipPercentage: 100,
+      placeOfBirthCountryId: 250,
+      passportPlaceOfIssue: null,
+    });
+    expect(cuerpo.identity.incorporationDate).toBe('2021-02-01');
+    expect(cuerpo.business.balanceSheetTotal).toBeNull();
+    const conPasaporte = cuerpoDelAlta({
+      ...autonomo,
+      personas: autonomo.personas.map((p) => ({
+        ...p,
+        documento: { tipo: 'pasaporte' as const, numero: 'PAB123456', caduca: '2030-01-01' },
+        expedidoEn: 'Lisboa',
+      })),
+    });
+    expect(conPasaporte.kyb.individual?.passportPlaceOfIssue).toBe('Lisboa');
   });
 
   it('el nombre en el banco: de 5 a 22 letras, sin tildes ni símbolos', () => {
@@ -318,7 +385,18 @@ describe('el Tapaya de verdad', () => {
     personas: [
       { correo: 'ane@ejemplo.es', socio: true, administrador: true, firma: true, contacto: true },
     ],
-    cuenta: { iban: 'ES9121000418450200051332', titular: 'Lur S.L.' },
+    cuenta: {
+      iban: 'ES9121000418450200051332',
+      titular: 'Lur S.L.',
+      bic: 'CAIXESBBXXX',
+      banco: 'CaixaBank',
+    },
+    cifras: {
+      empleados: 5,
+      facturacion: 30_000_000,
+      constituida: '2019-05-20',
+      balance: 25_000_000,
+    },
     ticketMedio: 1200,
     alMes: 1_000_000,
     aparatos: 1,

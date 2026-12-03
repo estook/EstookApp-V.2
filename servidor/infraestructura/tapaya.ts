@@ -174,6 +174,10 @@ export interface PersonaDelAlta {
   readonly nacimiento?: string;
   /** El país, en dos letras: «ES». */
   readonly nacionalidad?: string;
+  /** El país donde nació, en dos letras: su API lo manda al banco («Used for Shift4 submission»). */
+  readonly nacioEn?: string;
+  /** Dónde se expidió el pasaporte: obligatorio con pasaporte («Mandatory when … Passport»). */
+  readonly expedidoEn?: string;
   readonly documento?: {
     readonly tipo: DocumentoDeIdentidad;
     readonly numero: string;
@@ -185,6 +189,22 @@ export interface PersonaDelAlta {
   readonly firma: boolean;
   readonly contacto: boolean;
   readonly porcentaje?: number;
+  /** Su cargo («Administrador único»; de un autónomo, «Titular»): Tapaya lo pide (`title`). */
+  readonly cargo?: string;
+}
+
+/**
+ * Las cifras del negocio que Tapaya pide además (su 422 del 3-dic, con IKATZ): cuántos trabajan,
+ * lo facturado el último año y desde cuándo existe el negocio; de una sociedad, también el total
+ * de su balance (un autónomo no tiene balance). Las cifras, en céntimos (`minor currency units`).
+ */
+export interface CifrasDelNegocio {
+  readonly empleados: number;
+  readonly facturacion: number;
+  /** «2019-04-01»: la constitución de la sociedad, o el alta del autónomo en Hacienda. */
+  readonly constituida: string;
+  /** Solo de una sociedad. */
+  readonly balance?: number;
 }
 
 export interface DatosDelAlta {
@@ -199,7 +219,14 @@ export interface DatosDelAlta {
   readonly telefono: string;
   readonly direccion: DireccionDelAlta;
   readonly personas: readonly PersonaDelAlta[];
-  readonly cuenta: { readonly iban: string; readonly titular: string };
+  /** La cuenta, con su banco y su BIC: Tapaya los pide aparte del IBAN (`bic`, `bankName`). */
+  readonly cuenta: {
+    readonly iban: string;
+    readonly titular: string;
+    readonly bic: string;
+    readonly banco: string;
+  };
+  readonly cifras: CifrasDelNegocio;
   /** Lo que se cobra de media y al mes, en céntimos (de sus ventas en Estook, o estimado). */
   readonly ticketMedio: number;
   readonly alMes: number;
@@ -290,6 +317,8 @@ function persona(p: PersonaDelAlta) {
     phone: p.telefono ?? null,
     dateOfBirth: p.nacimiento ?? null,
     nationalityCountryId: p.nacionalidad === undefined ? null : numeroDelPais(p.nacionalidad),
+    placeOfBirthCountryId: p.nacioEn === undefined ? null : numeroDelPais(p.nacioEn),
+    passportPlaceOfIssue: p.expedidoEn ?? null,
     officialIdType: p.documento === undefined ? null : tipoDeDocumento(p.documento.tipo),
     officialIdNumber: p.documento?.numero ?? null,
     officialIdExpiryDate: p.documento?.caduca ?? null,
@@ -301,6 +330,7 @@ function persona(p: PersonaDelAlta) {
       isRepresentative: p.contacto,
     },
     ownershipPercentage: p.porcentaje ?? null,
+    title: p.cargo ?? null,
   };
 }
 
@@ -317,6 +347,9 @@ export const LO_DE_HOSTELERIA = {
   deposits: false,
   salesLocation: ['fixed'],
   chargeTiming: 'orderReceived',
+  // Tarjetas regalo: no. Un bar que las venda tiene que decir qué parte de lo vendido son y
+  // cuánto tardan en canjearse (`giftVoucherPercentage`…): no es lo de un bar normal.
+  giftVouchers: false,
 } as const;
 
 /**
@@ -343,9 +376,15 @@ export function cuerpoDelAlta(datos: DatosDelAlta, oferta: string | null = null)
       // El NIF de España, sin el «ES» de delante: Tapaya lo exige a los de España (`taxId`).
       // El número de IVA europeo no se manda: no todo autónomo está dado de alta en él.
       taxId: nifLimpio(datos.nif),
+      incorporationDate: datos.cifras.constituida,
     },
     address: direccion(datos.direccion),
-    business: { supportPhone: datos.telefono },
+    business: {
+      supportPhone: datos.telefono,
+      numberOfEmployees: datos.cifras.empleados,
+      annualTurnover: datos.cifras.facturacion,
+      balanceSheetTotal: datos.cifras.balance ?? null,
+    },
     productDescriptionAnswers: LO_DE_HOSTELERIA,
     terminal: {
       mcc: codigoDeActividad(datos.tipoDeLocal),
@@ -360,6 +399,8 @@ export function cuerpoDelAlta(datos: DatosDelAlta, oferta: string | null = null)
           isPrimary: true,
           iban: datos.cuenta.iban.replace(/\s+/g, '').toUpperCase(),
           beneficiaryName: datos.cuenta.titular,
+          bic: datos.cuenta.bic.replace(/ /g, '').toUpperCase(),
+          bankName: datos.cuenta.banco,
           currencyId: EURO,
           bankCountryId: ESPANA,
         },
@@ -804,7 +845,10 @@ export function tapayaDeVerdad(
       if (errores.length > 0 && errores.every((e) => esDatoDelDueno(e.paso, e.campo))) {
         throw new TapayaNoLoAcepta(errores);
       }
-      const campos = errores.map((e) => e.campo ?? e.paso ?? '?').join(', ');
+      // Cada campo con lo que dice Tapaya de él: sin su mensaje, solo se sabe qué falla, no por qué.
+      const campos = errores
+        .map((e) => `${e.campo ?? e.paso ?? '?'} (${e.mensaje.slice(0, 90)})`)
+        .join(', ');
       throw new TapayaSinPreparar(
         estado,
         codigoDe(cuerpo),

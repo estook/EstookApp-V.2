@@ -1274,3 +1274,11 @@
      La vuelta que lanza ese trabajo es «a mano» (`workflow_dispatch`): pasa en verde, pero GitHub no la enlaza
      al PR y las comprobaciones obligatorias se quedan «Waiting for status to be reported». Pasó en la #226 y
      en la #231 (2-dic). **Se arregla con un commit nuestro encima, y antes `git pull`** para traer las fotos.
+
+288. **Un estado del proveedor que no se traduce no es «revisando».** En Pay · 2 · 1 se tradujo el tono del
+     alta de Tapaya a los cinco estados de Estook, pero no su etapa `waitingForSignature`: en real, mientras
+     espera la firma del contrato, la app habría dicho «Necesitamos una cosa más» con la lista vacía. En su
+     entorno de pruebas nunca sale (la firma se da por hecha), y lo cazó la revisión final leyendo su OpenAPI
+     etapa a etapa (3-dic). Esa misma lectura vio que su guía exige nombrarlo en nuestra privacidad.
+     **Al traducir los estados de un proveedor se recorre su lista entera (etapas y pasos), y lo que su entorno
+     de pruebas se salta se prueba simulándolo.**

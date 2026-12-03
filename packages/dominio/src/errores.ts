@@ -371,7 +371,8 @@ export const ERRORES = {
   tarjeta_no_contesta: error(
     'tarjeta_no_contesta',
     'Nuestro proveedor de pagos no ha contestado ahora.',
-    'No se ha perdido nada de lo que has escrito. Espera un minuto y vuelve a darle.',
+    // También sale al «Mirar cómo va», donde no se ha escrito nada: dicho para los dos casos.
+    'No se ha perdido nada. Espera un minuto y vuelve a darle.',
     502,
     { texto: 'Reintentar', accion: 'reintentar' },
   ),

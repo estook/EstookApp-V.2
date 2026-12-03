@@ -90,6 +90,12 @@ export function Privacidad() {
             Stripe: el pago de la suscripción. Tu tarjeta la guarda Stripe, nunca Estook; nosotros
             solo sabemos su marca y sus cuatro últimas cifras, para enseñártelas.
           </li>
+          <li>
+            Tapaya s.r.o.: el cobro con tarjeta, si lo activas. Recibe los datos del negocio, de
+            quienes lo llevan y la cuenta del banco que pones al activarlo, para comprobar el
+            negocio como exige la ley. Estook no guarda esos datos ni los documentos: solo en qué
+            punto está y las cuatro últimas cifras de la cuenta.
+          </li>
           <li>Sentry: el registro de errores de la aplicación.</li>
           <li>GitHub: la publicación de esta web y de la aplicación.</li>
           <li>

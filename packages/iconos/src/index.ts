@@ -15,3 +15,4 @@ export type { IconoProps, Icono } from './crearIcono.tsx';
 
 export * from './generados.tsx';
 export { ICONO_DEL_ALERGENO, IconoPicante } from './alergenos.tsx';
+export { IconoTamanoGrande, IconoTamanoLista, IconoTamanoNormal } from './tamanos.tsx';

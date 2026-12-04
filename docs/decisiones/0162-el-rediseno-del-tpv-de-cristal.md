@@ -5,7 +5,8 @@
 construye por entregas; **la 1 · La sala, hecha el 4-dic** en la rama `el-rediseno-del-tpv-1`
 (migración 0151). **La 2 · 1**, los estados de la mesa y los pases, en la
 [0163](0163-los-estados-de-la-mesa-y-los-pases.md), que cambia sus colores, «¿Cuenta?» por «Cobro» y
-«Extra» por P3.
+«Extra» por P3. **El repaso del 4-dic** (sección 6), en la rama `el-rediseno-del-tpv-repaso`: el
+plano que llena su sitio y la barra de arriba simétrica en la caja.
 **Sigue:** la [0148](0148-el-rediseno.md) (el primer rediseño: la puerta,
 la barra, los seis colores, la columna «Ahora»), que se mantiene en lo que esta no cambia.
 **Cambia:** Estook TPV en la caja, el comandero y el móvil, y Ajustes › Cocina y barra.
@@ -88,3 +89,32 @@ Se hacen en ese orden porque la sala es lo que se ve ocho horas al día, y la me
 
 La mesa por dentro, la venta rápida, cobrar y la entrada siguen como antes (con los colores
 nuevos donde los comparten) hasta su entrega.
+
+## 6 · El repaso del 4-dic: lo que vio Richi en la caja
+
+Richi, tras fusionar la 2 · 1: «la sala tiene que ser la misma proporción a la que la editas a la que
+lo guardas… si pongo la puerta pegada hacia la derecha, tiene que salir pegada hacia la derecha», y
+«la barra de arriba del ordenador está pegada a la izquierda… igual de distancia del logo de la
+izquierda que de la derecha».
+
+- **El plano llena su sitio.** Se encogía de una pieza hasta caber y se centraba: como la pantalla de
+  la caja es más ancha que el 16 por 10 del editor, sobraban franjas a los lados y la puerta pegada a
+  la pared salía con un hueco. Ahora se encoge igual (las mesas, las letras y las sillas no se
+  deforman) y lo que sobra se reparte entre los huecos: **lo pegado a una pared sigue pegado a ella**,
+  lo demás guarda su esquina de arriba a la izquierda (por donde alinea el imán: lo que iba en fila
+  sigue en fila), lo que va de pared a pared se estira hasta las dos y nada se pisa
+  (`apps/tpv/src/plano/elLienzo.ts`, con su prueba).
+- **La barra de arriba, simétrica en todos los aparatos.** La maqueta solo centraba los sitios en el
+  comandero; Richi los quiere así también en la caja. Entre 1024 y 1280 (la tablet tumbada), como
+  en la maqueta, solo el símbolo a la izquierda y el avatar sin el nombre: con la caja abierta y
+  «Fichar», el candado se salía de la barra. La prueba de la sala mide los dos huecos.
+- **«En línea»**, como en la maqueta, en vez de «Al segundo».
+
+**Lo que decidió la IA:** el reparto tiene un tope, la mitad más de hueco (en una tablet de pie el
+plano no se estira como un chicle; pasado el tope, se centra); «pegado» es estar a menos de un paso
+del imán de la pared, y lo girado cuenta por lo que se ve.
+
+**La pantalla de bloqueo** (la entrada y el PIN) **no se ha tocado todavía**: es la entrega 4. Lo que
+queda, en orden: la 2 · 2 (el raíl, los tres tamaños y las iniciales), la 3 (vender y cobrar) y la 4
+(la entrada y Ajustes con su barra lateral). El puesto bajo el nombre («Encargado») pide que el TPV
+sepa el puesto de quien entra: va con la 4.

@@ -611,11 +611,7 @@
       .tb .hueco {
         flex: 1;
       }
-      .tb.centrada .nav {
-        position: absolute;
-        left: 50%;
-        transform: translateX(-50%);
-      }
+
       .tb .der {
         display: flex;
         align-items: center;
@@ -3021,6 +3017,34 @@
         border-radius: 8px;
         flex: none;
       }
+      .aj-fila.desp {
+        width: 100%;
+        text-align: left;
+        border-top: 1px solid var(--line);
+      }
+      .aj-fila.desp .min {
+        font-size: 13.5px;
+        font-weight: 800;
+        color: var(--ink2);
+        padding: 5px 10px;
+        border-radius: 9px;
+        background: var(--raise2);
+        white-space: nowrap;
+      }
+      .aj-fila.desp .flecha {
+        transition: transform 0.15s;
+      }
+      .aj-fila.desp.ab .flecha {
+        transform: rotate(180deg);
+      }
+      .aj-fila.desp.ab .min {
+        display: none;
+      }
+      .aj-min {
+        display: flex;
+        justify-content: flex-end;
+        padding: 0 18px 12px;
+      }
       .estado-ok {
         font-size: 12.5px;
         font-weight: 700;
@@ -4261,7 +4285,7 @@
     <header class="cab">
       <h1>Estook TPV, rediseñado</h1>
       <p>
-        Tercera vuelta: la entrada, la sala, la mesa, la venta rápida y los ajustes, en cada aparato
+        Cuarta vuelta: la entrada, la sala, la mesa, la venta rápida y los ajustes, en cada aparato
         que tendrá un local y con cada forma de cobrar la tarjeta. Toca lo que quieras: funciona.
       </p>
     </header>
@@ -4569,7 +4593,8 @@
           ambar: 10,
           rojo: 18,
           cuenta: 15,
-          marchar: 12,
+          marchar: 10,
+          abre: null,
           bloq: 10,
           fondo: 150,
         };
@@ -4655,7 +4680,7 @@
           { t: '', x: 80, y: 35, d: 6, r: 1 },
           { t: 'ENTRADA', x: 52, y: 66, w: 22, h: 3 },
         ];
-        /* Mesa 4: el 1.º salió hace 14 min y el local avisa a los 12 (Ajustes › Cocina y barra) */
+        /* Mesa 4: el 1.º salió hace 14 min y el local avisa a los 10; la 7 acabó hace 18 y «¿Cuenta?» sale a los 15 (Ajustes › Colores) */
         const LIO = {
           2: { pax: 2, min: 24, w: 'AN' },
           3: { e: 'esperando', pax: 3, min: 12, w: 'LU', tot: 46.3 },
@@ -5169,7 +5194,7 @@
           const caja = esCaja();
           return `<header class="tb vidrio ${caja ? '' : 'centrada'}">
     <div class="marca">${simbolo()}<div><b>IKATZ</b><small>${perfil().nombre}</small></div></div>
-    <nav class="nav">${NAV.map(([id, n, i, c]) => `<button class="${on === id ? 'on' : ''}" data-go="${id}">${ic(i, id === 'rapida' ? 'rayo-i' : '')}<span>${n}</span>${c ? `<span class="cuenta">${c}</span>` : ''}</button>`).join('')}</nav>
+    ${caja ? '' : '<span class="hueco"></span>'}<nav class="nav">${NAV.map(([id, n, i, c]) => `<button class="${on === id ? 'on' : ''}" data-go="${id}">${ic(i, id === 'rapida' ? 'rayo-i' : '')}<span>${n}</span>${c ? `<span class="cuenta">${c}</span>` : ''}</button>`).join('')}</nav>
     <span class="hueco"></span>
     <div class="der">
       ${caja ? `<button class="pild caja-ok" data-toast="La caja: abierta desde las 12:02"><span class="punto"></span>Caja abierta</button><button class="pild fichar" data-toast="Fichar: entrada, pausa o salida">${ic('Reloj')}<span>Fichar</span></button><span class="sep"></span>` : ''}
@@ -5200,7 +5225,8 @@
           if (S.lio) {
             o[2].e = nuevos() ? 'por_mandar' : 'esperando';
             o[2].tot = mesaTotal();
-            if (S.hechas.m4) o[4].e = 'esperando';
+            if (S.hechas.m4 || S.marchar > 14) o[4].e = 'esperando';
+            if (S.cuenta > 18 && o[7]) o[7].e = 'comiendo';
             if (S.hechas.m11) o[11].e = 'comiendo';
             if (S.hechas.m7) delete o[7];
           }
@@ -5212,7 +5238,7 @@
             n = nuevos(),
             g = [];
           const toca = [];
-          if (!S.hechas.m4)
+          if (!S.hechas.m4 && S.marchar <= 14)
             toca.push({
               k: 'm4',
               m: 4,
@@ -5247,23 +5273,7 @@
             b: 'Tomar nota',
           });
           g.push(['Te toca', toca]);
-          if (!S.hechas.m11)
-            g.push([
-              'Recoger en la barra',
-              [
-                {
-                  k: 'm11',
-                  m: 11,
-                  w: 'LU',
-                  c: 'bebl',
-                  i: 'Cerveza',
-                  t: 'Bebida lista',
-                  d: '2 bebidas en la barra',
-                  b: 'Servida',
-                },
-              ],
-            ]);
-          if (!S.hechas.m7)
+          if (!S.hechas.m7 && S.cuenta <= 18)
             g.push([
               '¿Cuenta?',
               [
@@ -5274,7 +5284,7 @@
                   c: 'cue',
                   i: 'Cuenta',
                   t: '¿Cuenta?',
-                  d: `Comieron hace 18 min · ${eur(e[7]?.tot || 89.6)}`,
+                  d: `Acabaron hace 18 min · ${eur(e[7]?.tot || 89.6)}`,
                   b: 'Cobrar',
                 },
               ],
@@ -5825,7 +5835,7 @@
     <div class="bloque">${SEC.map((s) => `<div class="aj-fila"><span class="tono" style="background:${s.c}"></span><div class="tx"><b>${s.n}</b><small>${P.filter((p) => p.s === s.id).length} productos · en este aparato se ve en ${S.dens[s.id]}</small></div>${ic('FlechaDerecha', 'f')}</div>`).join('')}</div>`,
           cocina: () => `<h2>Cocina y barra</h2><p class="lead">Cuándo avisa cada cosa</p>
     <div class="bloque"><h4>El color del tiempo en cocina</h4>${paso('ambar', 'Ámbar a los', '')}${paso('rojo', 'Rojo a los', 'Tarde')}<div class="barra-tiempo"><span style="left:34%">${S.ambar} min</span><span style="left:62%">${S.rojo} min</span></div><div style="height:12px"></div>${inter('suena', 'Suena al entrar un pedido')}</div>
-    <div class="bloque"><h4>La sala</h4>${paso('marchar', 'Avisar de marchar el siguiente pase', 'A los minutos de salir el anterior')}${inter('servido', 'Los camareros marcan lo servido')}${paso('cuenta', '«¿Cuenta?» a los', 'Desde que sale el último plato')}</div>`,
+    <div class="bloque"><h4>La sala</h4>${inter('servido', 'Los camareros marcan lo servido')}</div>`,
           reservas: () => `<h2>Reservas</h2><p class="lead">Las de la web y las del teléfono</p>
     <div class="bloque">${inter('reservas', 'Reservas encendidas')}${inter('correo', 'Avisar al cliente por correo')}</div>
     <div class="bloque"><h4>Las mesas</h4>${ir('Si no llegan, la mesa se libera a los', '', '<span class="estado-n">15 min</span>')}${ir('Qué mesas salen en la web', '10 de 18')}</div>`,
@@ -5880,23 +5890,32 @@
           pin: () => `<h2>PIN y bloqueo</h2><p class="lead">Cuándo se bloquea solo</p>
     <div class="bloque">${paso('bloq', 'Caja y comanderos, a los', 'Sin tocar la pantalla')}${inter('cobro', 'Y al acabar cada cobro')}${inter('movil', 'El móvil de cada camarero, nunca', 'Es suyo')}</div>
     <div class="bloque">${inter('fichado', 'En la caja solo entra quien ha fichado', 'En el comandero, siempre')}</div>`,
-          colores:
-            () => `<h2>Los colores de la sala</h2><p class="lead">Iguales en todos los aparatos</p>
+          colores: () => {
+            const tono = (c) =>
+              `<span class="tono" style="background:${c ? COL[c][0] : 'var(--libre)'};${c ? '' : 'box-shadow:inset 0 0 0 1.5px var(--libre-b)'}"></span>`;
+            const fija = ([nn, c, sub]) =>
+              `<div class="aj-fila">${tono(c)}<div class="tx"><b>${nn}</b><small>${sub}</small></div></div>`;
+            const conMin = ([k, nn, c, sub]) => {
+              const ab = S.abre === k;
+              return `<button class="aj-fila desp ${ab ? 'ab' : ''}" data-abre="${k}" aria-expanded="${ab}">${tono(c)}<div class="tx"><b>${nn}</b><small>${sub.replace('#', S[k])}</small></div><span class="min">${S[k]} min</span>${ic('FlechaAbajo', 'f flecha')}</button>${ab ? `<div class="aj-min"><div class="pasos2"><button data-paso="${k}" data-d="-1" aria-label="Un minuto menos">${ic('Quitar')}</button><span>${S[k]} min</span><button data-paso="${k}" data-d="1" aria-label="Un minuto más">${ic('Anadir')}</button></div></div>` : ''}`;
+            };
+            return `<h2>Los colores de la sala</h2><p class="lead">Iguales en todos los aparatos</p>
     <div class="bloque">${[
       ['Libre', null, 'Nadie sentado'],
       ['Te toca', 'toca', 'Sentados sin pedir o algo sin mandar'],
       ['Bebida', 'beb', 'Han pedido de beber'],
       ['Bebida lista', 'bebl', 'La bebida espera en la barra'],
       ['Esperando', 'esp', 'La cocina está con lo suyo'],
-      ['Marchar', 'mar', 'Ya toca el siguiente pase'],
       ['Comiendo', 'com', 'Todo servido'],
-      ['¿Cuenta?', 'cue', 'Comieron hace rato'],
     ]
-      .map(
-        ([nn, c, s]) =>
-          `<div class="aj-fila"><span class="tono" style="background:${c ? COL[c][0] : 'var(--libre)'};${c ? '' : 'box-shadow:inset 0 0 0 1.5px var(--libre-b)'}"></span><div class="tx"><b>${nn}</b><small>${s}</small></div></div>`,
-      )
-      .join('')}</div>`,
+      .map(fija)
+      .join('')}${[
+      ['marchar', 'Marchar', 'mar', 'A los # min de salir el pase anterior'],
+      ['cuenta', '¿Cuenta?', 'cue', 'A los # min de acabar de comer'],
+    ]
+      .map(conMin)
+      .join('')}</div>`;
+          },
           declaracion:
             () => `<h2>Declaración responsable</h2><p class="lead">La que pide la ley a quien usa un programa de caja</p>
     <div class="bloque">${ir('Ver la declaración', 'Estook TPV · versión 1.6')}</div>`,
@@ -6152,8 +6171,7 @@
               'El plano se dibuja una vez y se encoge entero: en la tablet es el mismo que en el PC, más pequeño, con las mismas palabras.',
               'Si se ve pequeño, «Mesas»: todas del mismo tamaño y numeradas. En el móvil es la única forma.',
               '«Ahora» es la guía del camarero, con su botón. «Todo en orden» solo si no hay nada: prueba «Sala tranquila».',
-              '«Marchar el 2.º» ya no salta en cuanto sale el 1.º: espera los minutos del local (12 de fábrica, en Ajustes › Cocina y barra).',
-              'Nuevo en «Ahora»: «Recoger en la barra» cuando una bebida está lista.',
+              '«Marchar el 2.º» ya no salta en cuanto sale el 1.º: espera 10 min, y «¿Cuenta?» 15 min desde que acaban. Se cambian en Ajustes › Colores.',
               'Los colores, abajo y fuera del plano. Lo que pide atención late en el plano.',
             ],
           ],
@@ -6164,7 +6182,7 @@
               'Pases: Bebidas, 1.º, 2.º y Postre. El que ya se marchó se cierra con su candado y no se elige.',
               'En cuanto se marcha uno, aparece «Extra»: lo que se pida después es un pase extra, nunca otro 1.º. Prueba «Marchar» en el 2.º.',
               'Al tocar una sección se marca su pase: bebidas, vinos y cafés a Bebidas; postres a Postre.',
-              'Tres tamaños, Lista, Normal y Grande, guardados por sección. Sin foto, las iniciales.',
+              'Tres tamaños, Lista, Normal y Grande, guardados por sección en cada aparato. Sin foto, las iniciales.',
               'Cobrar abre lo de cada aparato y cada forma de cobrar la tarjeta: cámbialo arriba en «Tarjeta» y en el aparato.',
             ],
           ],
@@ -6185,7 +6203,7 @@
               'Un solo color, el naranja, para saber dónde estás.',
               'El ajuste se cambia a la derecha, sin abrir otra pantalla.',
               'En un comandero solo «Tu sesión»: el tema y bloquear. Los ajustes del local, en la caja (0115).',
-              'Nuevo en Cocina y barra: a los cuántos minutos avisa de marchar el siguiente pase.',
+              'En Colores, Marchar y ¿Cuenta? al final, con sus minutos plegados: se abren y se suben o bajan.',
             ],
           ],
         };
@@ -6230,7 +6248,7 @@
           const matriz = `<div class="nota ${S.scr === 'mesa' || S.scr === 'rapida' ? '' : 'ancha'}"><h2>Qué tiene cada aparato</h2><div class="tabla"><table><thead><tr><th></th><th>Caja Windows</th><th>Caja tablet Android</th><th>Comandero (tablet o móvil)</th><th>TPV portátil</th></tr></thead><tbody>${MATRIZ.map(([a, ...r]) => `<tr><td>${a}</td>${r.map((x) => `<td>${v(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="peq">Cámbialo arriba: el aparato, «Hace de» en la tablet y «Tarjeta». La pantalla de cocina va aparte (T4). Las fotos de los platos son dibujos de la maqueta; los datos, inventados pero cuadran entre pantallas.</p></div>`;
           const dens =
             S.scr === 'mesa' || S.scr === 'rapida'
-              ? `<div class="nota"><h2>Los tres tamaños, por sección</h2><p>Se elige con los tres botones de arriba a la derecha y se queda guardado para esa sección.</p><div class="dens3">${[
+              ? `<div class="nota"><h2>Los tres tamaños, por sección</h2><p>Se elige con los tres botones de arriba a la derecha y se queda guardado para esa sección, en este aparato.</p><div class="dens3">${[
                   ['Lista', 'lista'],
                   ['Normal', 'normal'],
                   ['Grande', 'grande'],
@@ -6295,7 +6313,7 @@
         };
         app.addEventListener('click', (ev) => {
           const b = ev.target.closest(
-            '[data-go],[data-toast],[data-cat],[data-dens],[data-add],[data-pase],[data-mas],[data-menos],[data-rmas],[data-rmenos],[data-mandar],[data-marchar],[data-hecho],[data-mias],[data-mesa],[data-aj],[data-ajm],[data-inter],[data-paso],[data-tema],[data-aqui],[data-vaciar],[data-busca],[data-pinon],[data-pinoff],[data-tecla],[data-borra],[data-tabm],[data-vista],[data-hoja],[data-cierra],[data-cobrar],[data-cobrado],[data-tarjeta],[data-pasa]',
+            '[data-go],[data-toast],[data-cat],[data-dens],[data-add],[data-pase],[data-mas],[data-menos],[data-rmas],[data-rmenos],[data-mandar],[data-marchar],[data-hecho],[data-mias],[data-mesa],[data-aj],[data-ajm],[data-inter],[data-paso],[data-tema],[data-aqui],[data-vaciar],[data-busca],[data-pinon],[data-pinoff],[data-tecla],[data-borra],[data-tabm],[data-vista],[data-hoja],[data-cierra],[data-cobrar],[data-cobrado],[data-tarjeta],[data-pasa],[data-abre]',
           );
           if (!b || b.disabled) return;
           const d = b.dataset;
@@ -6361,7 +6379,7 @@
           if (d.dens) {
             const c = S.cat[S.scr === 'mesa' ? 'mesa' : 'rapida'];
             S.dens[c] = d.dens;
-            return tostada(`${SECC[c].n}: se verá en ${d.dens} · guardado`);
+            return tostada(`${SECC[c].n}: se verá en ${d.dens} en este aparato`);
           }
           if (d.add) {
             const p = PR[d.add];
@@ -6436,6 +6454,10 @@
           }
           if (d.aj) {
             S.aj = d.aj;
+            return pinta();
+          }
+          if (d.abre) {
+            S.abre = S.abre === d.abre ? null : d.abre;
             return pinta();
           }
           if (d.inter) {

@@ -185,7 +185,7 @@ test('la botonera: montarla en el TPV con toda la carta, cambiar lo suyo y pedir
   await page.getByRole('button', { name: /^Tortilla, 8,00 €/ }).click();
   // La comida va a P1, y se marca: el pase lo elige el camarero (28-oct).
   await expect(page.getByRole('radio', { name: 'P1', checked: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Mandar' }).click();
+  await page.getByRole('button', { name: /^Mandar \d/ }).click();
   await expect(page.getByRole('status')).toHaveText(
     'Mandado: a cocina 1, a la barra 1 y 1 tal cual · sale P1',
     { timeout: 15_000 },

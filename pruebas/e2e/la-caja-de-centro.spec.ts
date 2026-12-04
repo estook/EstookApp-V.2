@@ -144,7 +144,7 @@ test('sin internet, lo mandado llega a la caja de centro por el wifi, y al volve
     await page.getByRole('button', { name: 'Entrantes', exact: true }).click({ timeout: 15_000 });
     await page.getByRole('button', { name: /^Croquetas, 9,00 €/ }).click();
     await page.getByRole('button', { name: /^Croquetas, 9,00 €/ }).click();
-    await page.getByRole('button', { name: 'Mandar' }).click();
+    await page.getByRole('button', { name: /^Mandar \d/ }).click();
     await expect(
       page.getByText('Sin internet: la cocina ya lo tiene, por la caja').locator('visible=true'),
     ).toBeVisible({ timeout: 15_000 });

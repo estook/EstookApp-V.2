@@ -134,11 +134,11 @@ test('las opciones: montar la guarnición, el jamón a peso, y pedirlos', async 
   await pesar.getByLabel('Lo que pesa, en gramos').fill('120');
   await pesar.getByRole('button', { name: 'Añadir · 14,40' }).click();
   // En la cuenta, lo elegido y lo que pesó, debajo de cada uno (en el móvil, en «Ver la cuenta»).
-  if (!enElOrdenador) await page.getByRole('button', { name: /^Ver la cuenta/ }).click();
+  if (!enElOrdenador) await page.getByRole('button', { name: /^Ver el pedido/ }).click();
   await expect(page.locator('text="Patatas" >> visible=true').first()).toBeVisible();
   await expect(page.locator('text="120 g" >> visible=true').first()).toBeVisible();
   if (!enElOrdenador) await page.getByRole('button', { name: 'Cerrar' }).first().click();
 
-  await page.getByRole('button', { name: 'Mandar' }).click();
+  await page.getByRole('button', { name: /^Mandar \d/ }).click();
   await expect(page.getByRole('status')).toHaveText(/^Mandado: a cocina 2/, { timeout: 15_000 });
 });

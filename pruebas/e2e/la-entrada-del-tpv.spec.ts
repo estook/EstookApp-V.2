@@ -142,7 +142,7 @@ test('la entrada: la sala primero, el engranaje y mantener pulsado', async ({
   });
   // Un toque en lo agotado no lo pide.
   await page.getByRole('button', { name: /^Croquetas, 9,00 €, agotado/ }).click();
-  await expect(page.getByRole('button', { name: 'Mandar' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Mandar \d/ })).toHaveCount(0);
   // Con el botón derecho, lo mismo que mantener: vuelve.
   await page
     .getByRole('button', { name: /^Croquetas, 9,00 €, agotado/ })
@@ -161,6 +161,6 @@ test('la entrada: la sala primero, el engranaje y mantener pulsado', async ({
   await conNota.getByRole('button', { name: '✎ Con una nota para cocina' }).click();
   await conNota.getByLabel('Nota para cocina').fill('sin jamón');
   await conNota.getByRole('button', { name: 'Pedirlo con la nota' }).click();
-  if (!enElOrdenador) await page.getByRole('button', { name: /^Ver la cuenta/ }).click();
+  if (!enElOrdenador) await page.getByRole('button', { name: /^Ver el pedido/ }).click();
   await expect(page.locator('text="sin jamón" >> visible=true').first()).toBeVisible();
 });

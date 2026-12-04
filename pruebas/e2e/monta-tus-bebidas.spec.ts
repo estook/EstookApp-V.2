@@ -121,9 +121,9 @@ test('monta tus bebidas: la caña, la Coca-Cola y una copa, y pedirlas', async (
     .getByRole('radio', { name: 'Coca-Cola' })
     .click();
   await expect(page.getByRole('dialog', { name: 'Ron Havana 7' })).toHaveCount(0);
-  if (!enElOrdenador) await page.getByRole('button', { name: /^Ver la cuenta/ }).click();
+  if (!enElOrdenador) await page.getByRole('button', { name: /^Ver el pedido/ }).click();
   await expect(page.locator('text="Coca-Cola" >> visible=true').first()).toBeVisible();
   if (!enElOrdenador) await page.getByRole('button', { name: 'Cerrar' }).first().click();
-  await page.getByRole('button', { name: 'Mandar' }).click();
+  await page.getByRole('button', { name: /^Mandar \d/ }).click();
   await expect(page.getByRole('status')).toHaveText('Mandado: a la barra 2', { timeout: 15_000 });
 });

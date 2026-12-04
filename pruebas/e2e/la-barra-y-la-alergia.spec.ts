@@ -154,7 +154,7 @@ test('la barra y la alergia: avisar al pedir, la franja en rojo, y el ✓ con su
   await expect(aviso).toHaveCount(0);
   await page.getByRole('button', { name: 'Bebidas', exact: true }).click();
   await page.getByRole('button', { name: /^Caña, 2,20 €/ }).click();
-  await page.getByRole('button', { name: 'Mandar' }).click();
+  await page.getByRole('button', { name: /^Mandar \d/ }).click();
   await expect(page.getByRole('status')).toHaveText(/^Mandado/, { timeout: 15_000 });
 
   // ── La barra: solo la caña, con la franja de la alergia ──
@@ -182,7 +182,7 @@ test('la barra y la alergia: avisar al pedir, la franja en rojo, y el ✓ con su
   await barra.contexto.close();
 
   await page.bringToFront();
-  if (!enElOrdenador) await page.getByRole('button', { name: /^Ver la cuenta/ }).click();
+  if (!enElOrdenador) await page.getByRole('button', { name: /^Ver el pedido/ }).click();
   await expect(page.locator('text=/^✓ \\d\\d:\\d\\d$/ >> visible=true').first()).toBeVisible({
     timeout: LO_QUE_TARDA,
   });

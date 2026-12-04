@@ -1123,8 +1123,8 @@
      **la regla de `main` no da por buena una comprobación obligatoria «saltada»**: lo que se salta son los pasos,
      y el trabajo sale en verde. **Pero la vuelta que se pedía a mano (`workflow_dispatch`) el pull request no la
      cuenta** (#237, 4-dic; GitHub solo cuenta las de `push`, `pull_request` y pocas más): con el commit de las
-     fotos el último, las tres obligatorias se quedaban en «Expected — Waiting for status». Ninguna PR había
-     acabado así, y por eso no se vio. Ahora el bot sube las fotos con una clave de despliegue
+     fotos el último, las tres obligatorias se quedaban en «Expected — Waiting for status». Ya pasó en la #190
+     (lección 275) y se tapó con un commit vacío sin saber la causa. Ahora el bot sube las fotos con una clave de despliegue
      (`CLAVE_DE_LAS_FOTOS`), cuyo `push` sí lanza la vuelta normal; sin la clave, hay que subir un commit encima.
 
 266. **Una regla de la base que lee otra tabla solo ve lo que puede ver quien está.** Al abrir una caja en un día
@@ -1192,8 +1192,9 @@
      que lanzó «Las fotos nuevas» sobre su commit salió en verde, pero GitHub no la enlazó con el pull request,
      que seguía esperando las tres comprobaciones obligatorias («Expected — waiting»). **Se mira el pull
      request (`gh pr checks`), no solo la vuelta**; y si pasa, un commit vacío lanza una vuelta normal que sí
-     se enlaza. Y las vueltas de `main` que se quedan «en cola» sin ningún trabajo dentro (11-nov) no se pueden
-     cancelar ni borrar, ni desde la web ni desde la API: son de GitHub, y no frenan las demás.
+     se enlaza (la causa y el arreglo, en la 265, 4-dic). Y las vueltas de `main` que se quedan «en cola» sin
+     ningún trabajo dentro (11-nov) no se pueden cancelar ni borrar, ni desde la web ni desde la API: son de
+     GitHub, y no frenan las demás.
 
 276. **Una migración no borra lo que lee la API de antes.** Al pasar «fijado» del botón del TPV al plato
      (0120, 21-nov) la primera versión borraba `boton_del_tpv.fijado`. Pero el orden es fusionar, migrar y

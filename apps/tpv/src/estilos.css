@@ -34,7 +34,9 @@
  *     izquierda, azul abajo a la derecha y un verde muy flojo en medio)
  *   · `vidrio`: un panel; `vidrio-firme`, el que va encima de otro (lo elegido de un segmentado)
  *   · `relieve`: un botón o una fila dentro del cristal
- *   · `llama`: el pulso de una mesa que pide algo (te toca, marchar, ¿cuenta?, bebida lista)
+ *   · `llama`: el pulso de una mesa que pide algo, en cuatro fuerzas (0163): `llama-suave` (sin
+ *     pedir), `llama` (marchar y cobro), `llama-fuerte` (retraso) y `llama-breve` (unos segundos al
+ *     marchar, al salir un plato o al acabar un pase)
  */
 :root[data-tema='tpv'] {
   --vidrio: rgba(23, 34, 39, 0.62);
@@ -148,10 +150,15 @@
 }
 
 /*
- * **El pulso** de lo que pide algo: un aro de su color que crece y se apaga. Con «menos movimiento»
- * en el aparato, el aro se queda quieto.
+ * **El pulso** de lo que pide algo: un aro de su color que crece y se apaga (0163). Uno solo por
+ * mesa, el de lo más importante: el retraso, fuerte; marchar y cobro, medio; sin pedir, suave y
+ * lento; y el breve, tres latidos al marchar, al salir un plato o al acabar un pase. Con «menos
+ * movimiento» en el aparato, el aro se queda quieto.
  */
-.llama::after {
+.llama::after,
+.llama-suave::after,
+.llama-fuerte::after,
+.llama-breve::after {
   content: '';
   position: absolute;
   inset: -6px;
@@ -162,6 +169,19 @@
   pointer-events: none;
 }
 
+.llama-suave::after {
+  animation: llama-suave 3.6s ease-in-out infinite;
+}
+
+.llama-fuerte::after {
+  border-width: 3px;
+  animation: llama-fuerte 1.5s ease-out infinite;
+}
+
+.llama-breve::after {
+  animation: llama 1.1s ease-out 3;
+}
+
 @keyframes llama {
   0% {
     opacity: 0.75;
@@ -170,6 +190,33 @@
   100% {
     opacity: 0;
     transform: scale(1.12);
+  }
+}
+
+@keyframes llama-suave {
+  0% {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  45% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.07);
+  }
+}
+
+@keyframes llama-fuerte {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.96);
+    box-shadow: 0 0 0 0 var(--color-llama, #dc2626);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.16);
+    box-shadow: 0 0 18px 4px transparent;
   }
 }
 
@@ -191,7 +238,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .llama::after {
+  .llama::after,
+  .llama-suave::after,
+  .llama-fuerte::after,
+  .llama-breve::after {
     animation: none;
     opacity: 0.5;
   }

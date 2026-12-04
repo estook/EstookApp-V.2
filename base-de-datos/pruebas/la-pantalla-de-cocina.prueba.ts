@@ -174,6 +174,12 @@ describe('la pantalla de cocina, sin PIN', () => {
     );
     expect(otraVez.paseFuera).toBe(true);
     expect(laTarjeta(await laPantalla())?.estado).toBe('esperando');
+    // Un local que quiere el aviso al momento (0162): 0 minutos para marchar.
+    await base.bd.query(
+      `insert into estook.ajustes_del_tpv (local_id, minutos_para_marchar) values ($1, 0)
+       on conflict (local_id) do update set minutos_para_marchar = 0`,
+      [barCentro],
+    );
     const plano = losDatos<{ tocaMarchar: { cuentaId: string }[] }>(
       await api.consultar(sara, 'el_plano'),
     );
@@ -303,6 +309,8 @@ describe('Ajustes del TPV › Cocina y barra', () => {
       minutosParaLaCuenta: 15,
       // Y al abrir una mesa (0153): de fábrica, preguntar cómo sale la cocina.
       comoSaleLaCocina: 'preguntar',
+      // Los minutos de «Marchar» (0162): 0, los que puso la prueba de antes (de fábrica, 10).
+      minutosParaMarchar: 0,
     });
     expect((await laPantalla()).ajustes).toEqual({ avisoMin: 8, tardeMin: 15, suena: false });
     // En la tablet de la sala no: los ajustes, en la caja (0115).

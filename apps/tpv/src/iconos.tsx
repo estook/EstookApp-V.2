@@ -2,6 +2,7 @@ import {
   IconoCalendario,
   IconoAgotado,
   IconoAjustes,
+  IconoColor,
   IconoAparatos,
   IconoCaja,
   IconoCandado,
@@ -47,10 +48,12 @@ export type Dibujo =
   | 'persona'
   | 'tema'
   | 'salir'
-  | 'reservas';
+  | 'reservas'
+  | 'colores';
 
 const DE_LUCIDE: Readonly<Record<Dibujo, IconoDeLucide>> = {
   ajustes: IconoAjustes,
+  colores: IconoColor,
   sala: IconoRejilla,
   agotado: IconoAgotado,
   producto: IconoEtiqueta,
@@ -124,6 +127,32 @@ export function ElSimbolo({ lado = 28 }: { readonly lado?: number }) {
         <path d="M322 940 H533 L427.5 1075 Z" />
       </g>
       <rect x="184.5" y="532.2" width="564.3" height="102.3" rx="14.5" fill="#FF7A00" />
+    </svg>
+  );
+}
+
+/**
+ * **El símbolo original de Estook, sin fondo** (el rediseño del TPV, 0162; Richi, 4-dic: «el logo
+ * original, sin el cuadrado»): el de `packages/ui/marca/estook-simbolo.svg`, con lo negro en
+ * `currentColor`, así sale negro en claro y blanco en oscuro sin pedir otra imagen. La barra, siempre
+ * naranja. Se dibuja por su alto.
+ */
+export function ElSimboloDeLaMarca({ alto = 36 }: { readonly alto?: number }) {
+  return (
+    <svg
+      viewBox="0 0 113.11285 139.82874"
+      height={alto}
+      width={(alto * 113.11285) / 139.82874}
+      fill="currentColor"
+      aria-hidden="true"
+      className="block shrink-0"
+    >
+      <path d="M113.11285,17.06433V1.51623c0-.83739-.67884-1.51623-1.51623-1.51623H1.56457C.72718,0,.04834.67884.04834,1.51623H.04834v55.01599c0,.83739.67884,1.51623,1.51623,1.51623h110.03205c.83739,0,1.51623-.67884,1.51623-1.51623v-15.54822c0-.83739-.67884-1.51623-1.51623-1.51623H21.14526c-.83739,0-1.51623-.67884-1.51623-1.51623v-17.85474c0-.83739.67884-1.51623,1.51623-1.51623h90.45136c.83739,0,1.51623-.67884,1.51623-1.51623Z" />
+      <path
+        d="M1.67386,72.496h109.39937c1.1257,0,2.03962.91392,2.03962,2.03962v17.17086c0,1.1257-.91392,2.03962-2.03962,2.03962H2.08796c-1.1257,0-2.03962-.91392-2.03962-2.03962v-17.58495c0-.89715.72837-1.62552,1.62552-1.62552Z"
+        fill="#FF7A00"
+      />
+      <path d="M111.15729,108.34686H1.51996c-.83948,0-1.51996.68054-1.51996,1.52002v15.15344c0,.52667.2135,1.00348.55859,1.34857.5459.5459,1.22156.55859,1.34857.55859h41.70569l11.95166,12.12091c.96771,1.06451,2.08063,1.01611,2.9516,0l11.61292-12.12091h41.02826c1.05328,0,1.90723-.85388,1.90723-1.90717v-14.76624c0-1.05334-.85394-1.90723-1.90723-1.90723Z" />
     </svg>
   );
 }

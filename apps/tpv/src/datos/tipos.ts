@@ -149,6 +149,8 @@ export interface ElPlano {
     readonly titulo: string;
     readonly pase: number;
     readonly salioEl: number;
+    /** Hace cuántos minutos salió entero el pase de antes (0162). Una API de antes no lo dice. */
+    readonly haceMin?: number;
   }[];
   readonly camareros: readonly { readonly id: string; readonly nombre: string }[];
   /** Si la sala marca lo servido (0132): el botón «Servido». Una API de antes no lo dice. */

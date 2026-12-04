@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { ColorDelTiempo } from '@estook/dominio';
 import {
   IconoAdelante,
@@ -27,6 +28,7 @@ import {
 import { euros, laHora } from '../logica/texto.ts';
 import { enderezar, estiloEnElPlano, redondeoDeLaForma } from './dibujo.tsx';
 import { lasSillas } from './sillas.ts';
+import { Avatar } from '../inicio/Avatar.tsx';
 
 /**
  * **Una mesa en el plano, sin abrirla** (T2, Anexo 11.8; rehecha en el rediseño, 0148): su nombre,
@@ -49,6 +51,13 @@ import { lasSillas } from './sillas.ts';
 interface ComoSeVe {
   /** El color de la mesa, su texto y su borde. */
   readonly caja: string;
+  /**
+   * Su color, para el brillo de cristal y para el pulso (el rediseño del TPV, 0162). Nulo en la
+   * libre, que es de cristal.
+   */
+  readonly color: string | null;
+  /** **El pulso** (0162): te toca, marchar, ¿cuenta? y bebida lista piden que alguien vaya. */
+  readonly llama: boolean;
   /** El color de sus sillas, el mismo de la mesa con menos fuerza. */
   readonly sillas: string;
   /** La chapa de los minutos, si no es la de siempre (la cocina va justa o tarde). */
@@ -60,25 +69,33 @@ const CHAPA = 'bg-sobre-mesa-libre/20';
 
 const DE_SIEMPRE: Readonly<Record<Exclude<EstadoDeLaMesa, 'esperando'>, ComoSeVe>> = {
   libre: {
-    caja: 'border-2 border-mesa-libre-borde bg-mesa-libre text-sobre-mesa-libre',
-    sillas: 'bg-mesa-libre-borde/70',
+    caja: 'mesa-libre-vidrio',
+    color: null,
+    llama: false,
+    sillas: 'bg-[var(--silla-libre)]',
     minutos: CHAPA,
     icono: IconoLibre,
   },
   sin_pedir: {
-    caja: 'bg-mesa-te-toca text-sobre-mesa-te-toca',
+    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-te-toca',
+    color: 'var(--color-mesa-te-toca)',
+    llama: true,
     sillas: 'bg-mesa-te-toca/60',
     minutos: CHAPA,
     icono: IconoCuaderno,
   },
   por_mandar: {
-    caja: 'bg-mesa-te-toca text-sobre-mesa-te-toca',
+    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-te-toca',
+    color: 'var(--color-mesa-te-toca)',
+    llama: true,
     sillas: 'bg-mesa-te-toca/60',
     minutos: CHAPA,
     icono: IconoEnviar,
   },
   toca_marchar: {
-    caja: 'bg-mesa-marchar text-sobre-mesa-marchar',
+    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-marchar',
+    color: 'var(--color-mesa-marchar)',
+    llama: true,
     sillas: 'bg-mesa-marchar/60',
     minutos: CHAPA,
     icono: IconoAdelante,
@@ -86,55 +103,71 @@ const DE_SIEMPRE: Readonly<Record<Exclude<EstadoDeLaMesa, 'esperando'>, ComoSeVe
   // **La bebida, hasta que se sirve** (0153): en violeta mientras nadie la ha llevado; en turquesa
   // si la barra ya la ha hecho y está para ir a por ella.
   bebida_en_camino: {
-    caja: 'bg-mesa-bebida text-sobre-mesa-bebida',
+    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-bebida',
+    color: 'var(--color-mesa-bebida)',
+    llama: false,
     sillas: 'bg-mesa-bebida/60',
     minutos: CHAPA,
     icono: IconoRefresco,
   },
   bebida_lista: {
-    caja: 'bg-mesa-bebida-lista text-sobre-mesa-bebida-lista',
+    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-bebida-lista',
+    color: 'var(--color-mesa-bebida-lista)',
+    llama: true,
     sillas: 'bg-mesa-bebida-lista/60',
     minutos: CHAPA,
     icono: IconoBien,
   },
   comiendo: {
-    caja: 'bg-mesa-comiendo text-sobre-mesa-comiendo',
+    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-comiendo',
+    color: 'var(--color-mesa-comiendo)',
+    llama: false,
     sillas: 'bg-mesa-comiendo/60',
     minutos: CHAPA,
     icono: IconoComiendo,
   },
   para_cobrar: {
-    caja: 'bg-mesa-cuenta text-sobre-mesa-cuenta',
+    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-cuenta',
+    color: 'var(--color-mesa-cuenta)',
+    llama: true,
     sillas: 'bg-mesa-cuenta/60',
     minutos: CHAPA,
     icono: IconoCuenta,
   },
 };
 
-const ESPERANDO_BASE = 'bg-mesa-esperando text-sobre-mesa-esperando';
+const ESPERANDO_BASE = 'mesa-con-brillo mesa-ocupada text-sobre-mesa-esperando';
 
 /** Esperando, en azul; los minutos, del color del tiempo en cocina. */
 const ESPERANDO: Readonly<Record<ColorDelTiempo | 'sin_color', ComoSeVe>> = {
   sin_color: {
     caja: ESPERANDO_BASE,
+    color: 'var(--color-mesa-esperando)',
+    llama: false,
     sillas: 'bg-mesa-esperando/60',
     minutos: CHAPA,
     icono: IconoReloj,
   },
   en_hora: {
     caja: ESPERANDO_BASE,
+    color: 'var(--color-mesa-esperando)',
+    llama: false,
     sillas: 'bg-mesa-esperando/60',
     minutos: CHAPA,
     icono: IconoReloj,
   },
   justo: {
     caja: ESPERANDO_BASE,
+    color: 'var(--color-mesa-esperando)',
+    llama: false,
     sillas: 'bg-mesa-esperando/60',
     minutos: 'bg-mesa-te-toca text-sobre-mesa-te-toca',
     icono: IconoReloj,
   },
   tarde: {
     caja: `${ESPERANDO_BASE} outline outline-[3px] outline-offset-2 outline-mal`,
+    color: 'var(--color-mesa-esperando)',
+    llama: false,
     sillas: 'bg-mesa-esperando/60',
     minutos: 'bg-mal text-fondo',
     icono: IconoReloj,
@@ -170,18 +203,28 @@ function IconoDelEstado({ como }: { readonly como: ComoSeVe }) {
   return <Dibujo size={16} aria-hidden className="shrink-0" />;
 }
 
-/** Las iniciales del camarero: las mías, en blanco; las de otro, en la chapa oscura. */
-export function Pastilla({ cuenta }: { readonly cuenta: CuentaEnElPlano }) {
+/**
+ * **Quién la lleva**, en su círculo de color en la esquina (el rediseño del TPV, 0162): cada
+ * camarero el suyo, el mismo que en la barra de arriba; **las mías, con el aro blanco**.
+ */
+export function Pastilla({
+  cuenta,
+  enLaEsquina = true,
+}: {
+  readonly cuenta: CuentaEnElPlano;
+  readonly enLaEsquina?: boolean;
+}) {
   if (cuenta.iniciales === null) return null;
   return (
     <span
       title={cuenta.camarero ?? undefined}
       className={[
-        'shrink-0 rounded-redondo px-e2 py-[2px] text-etiqueta font-bold',
-        cuenta.esMia ? 'bg-mesa-libre text-sobre-mesa-libre' : 'bg-sobre-mesa-libre/25',
+        'rounded-redondo',
+        enLaEsquina ? 'absolute -right-e2 -top-e2 z-10' : 'shrink-0',
+        cuenta.esMia ? 'shadow-[0_0_0_2px_#ffffff]' : 'shadow-[0_0_0_2px_var(--color-fondo)]',
       ].join(' ')}
     >
-      {cuenta.iniciales}
+      <Avatar nombre={cuenta.camarero ?? cuenta.iniciales} iniciales={cuenta.iniciales} lado={25} />
     </span>
   );
 }
@@ -243,70 +286,54 @@ export function MesaEnElPlano({
     reservada ? `reservada a las ${reserva.hora}` : null,
   ].filter((a) => a !== null);
 
+  // El color de su estado, para el brillo y para el pulso (0162).
+  const color = como.color === null ? undefined : ({ '--color-mesa': como.color } as CSSProperties);
+  const forma = enElPlano ? redondeoDeLaForma(mesa.forma) : 'rounded-[22px]';
   const boton = (
     <button
       type="button"
       onClick={alTocar}
       aria-pressed={elegida || undefined}
       aria-label={`Mesa ${mesa.nombre}: ${linea}${avisos.length > 0 ? `, ${avisos.join(', ')}` : ''}`}
+      style={color}
       className={[
-        'flex overflow-hidden transition-transform active:scale-[0.98]',
-        enElPlano
-          ? `absolute inset-0 items-center justify-center ${redondeoDeLaForma(mesa.forma)}`
-          : 'relative min-h-[6.5rem] w-full flex-col rounded-mayor p-e3 text-left',
+        'flex items-center justify-center overflow-hidden text-center transition-transform hover:scale-[1.03] active:scale-[0.98]',
+        enElPlano ? 'absolute inset-0' : 'relative aspect-[1/0.9] w-full p-e1',
+        forma,
         como.caja,
         seHaIdo || demasiado ? 'outline outline-[3px] outline-offset-2 outline-mal' : '',
         demasiado ? 'outline-dashed' : '',
-        elegida ? 'ring-4 ring-texto ring-offset-2 ring-offset-superficie' : '',
+        elegida ? 'ring-4 ring-texto ring-offset-2 ring-offset-[var(--color-fondo)]' : '',
       ].join(' ')}
     >
       <span
         style={enElPlano ? enderezar(mesa.giro) : undefined}
-        className={[
-          'flex min-w-0 flex-col gap-[3px]',
-          enElPlano ? 'items-center p-e1 text-center' : 'w-full',
-        ].join(' ')}
+        className="flex min-w-0 max-w-full flex-col items-center gap-[2px] p-e1"
       >
         <span
           className={[
-            'flex w-full items-center gap-e1',
-            enElPlano ? 'justify-center' : 'justify-between',
+            'font-extrabold leading-none tabular-nums',
+            enElPlano ? 'text-[25px]' : 'text-[30px]',
           ].join(' ')}
         >
-          <span className="text-pantalla font-bold leading-none">{mesa.nombre}</span>
-          {cuenta !== null && !pequena && <Pastilla cuenta={cuenta} />}
-          {reservada && (
-            <span
-              className="shrink-0 rounded-redondo px-e1 text-etiqueta font-bold leading-snug tabular-nums text-white"
-              style={fondoDegradado('fechas')}
-            >
-              {reserva.hora}
-            </span>
-          )}
+          {mesa.nombre}
         </span>
         {!pequena && (
           <span
             className={[
-              'flex w-full min-w-0 items-center gap-e1 text-secundario font-bold leading-tight',
-              enElPlano ? 'justify-center' : '',
-              cuenta === null ? 'opacity-80' : '',
+              'mt-[2px] flex max-w-full min-w-0 items-center justify-center gap-1 text-[12.5px] font-bold leading-tight',
+              cuenta === null ? 'font-semibold opacity-80' : '',
             ].join(' ')}
           >
-            <IconoDelEstado como={como} />
+            {cuenta !== null && <IconoDelEstado como={como} />}
             <span className="truncate">
               {cuenta === null ? linea : laPalabra(mesa.estado, cuenta)}
             </span>
           </span>
         )}
         {cuenta !== null && !pequena && (
-          <span
-            className={[
-              'flex w-full min-w-0 items-center gap-e2 text-etiqueta font-semibold leading-tight opacity-90',
-              enElPlano ? 'justify-center' : '',
-            ].join(' ')}
-          >
-            {/* Los minutos, en su chapa: la de la cocina si va justa o tarde. Debajo de la palabra,
-                que en una mesa pequeña no caben los dos. */}
+          <span className="flex max-w-full min-w-0 items-center justify-center gap-e2 text-[12px] font-semibold leading-tight opacity-90">
+            {/* Los minutos, en su chapa: la de la cocina si va justa o tarde. */}
             {minutos !== null && (
               <span
                 className={[
@@ -317,8 +344,8 @@ export function MesaEnElPlano({
                 {minutosCortos(minutos)}
               </span>
             )}
-            {/* Los comensales con su muñeco, que en una casilla pequeña no cabe la palabra. */}
-            {cuenta.personas !== null && (
+            {/* Los comensales con su muñeco, en el plano; en la casilla de las mesas iguales no caben. */}
+            {cuenta.personas !== null && enElPlano && (
               <span
                 className="flex shrink-0 items-center gap-[2px]"
                 aria-label={
@@ -329,28 +356,50 @@ export function MesaEnElPlano({
                 {cuenta.personas}
               </span>
             )}
-            <span className="truncate tabular-nums">{euros(cuenta.totalCentimos)} €</span>
+            <span className="truncate font-bold tabular-nums">{euros(cuenta.totalCentimos)} €</span>
+          </span>
+        )}
+        {reservada && (
+          <span
+            className="mt-[2px] shrink-0 rounded-redondo px-e2 text-etiqueta font-bold leading-snug tabular-nums text-white"
+            style={fondoDegradado('fechas')}
+          >
+            {reserva.hora}
           </span>
         )}
         {enCaja && (
-          <span className="truncate rounded-redondo bg-mesa-libre px-e2 text-etiqueta font-bold text-sobre-mesa-libre">
+          <span className="mt-[2px] max-w-full truncate rounded-redondo bg-mesa-libre px-e2 text-etiqueta font-bold text-sobre-mesa-libre">
             Cobro en caja
           </span>
         )}
         {seHaIdo && !pequena && !enElPlano && (
-          <span className="truncate text-etiqueta font-bold">
+          <span className="max-w-full truncate text-etiqueta font-bold">
             {cuenta.camarero ?? 'Su camarero'} ha fichado la salida
           </span>
         )}
       </span>
     </button>
   );
+  // Lo que va por fuera de la mesa, que el botón recorta: el pulso, quién la lleva y el «!».
+  const porFuera = (
+    <>
+      {como.llama && (
+        <span
+          aria-hidden
+          style={{ '--color-llama': como.color ?? undefined } as CSSProperties}
+          className={['llama pointer-events-none absolute inset-0', forma].join(' ')}
+        />
+      )}
+      {cuenta !== null && !pequena && <Pastilla cuenta={cuenta} />}
+      {demasiado && <Exclamacion />}
+    </>
+  );
 
   if (!enElPlano) {
     return (
       <div className="relative">
         {boton}
-        {demasiado && <Exclamacion />}
+        {porFuera}
       </div>
     );
   }
@@ -374,7 +423,7 @@ export function MesaEnElPlano({
         />
       ))}
       {boton}
-      {demasiado && <Exclamacion />}
+      {porFuera}
     </div>
   );
 }
@@ -395,14 +444,15 @@ export function TarjetaSinMesa({
       type="button"
       onClick={alTocar}
       aria-label={`${cuenta.titulo}: ${linea}${(cuenta.pendientes ?? []).length > 0 ? ', cobro pendiente en la caja' : ''}`}
+      style={como.color === null ? undefined : ({ '--color-mesa': como.color } as CSSProperties)}
       className={[
-        'flex min-h-[7.5rem] flex-col gap-[3px] rounded-mayor p-e3 text-left',
+        'relative flex min-h-[7.5rem] flex-col gap-[3px] rounded-[22px] p-e3 text-left',
         como.caja,
       ].join(' ')}
     >
       <span className="flex w-full items-start justify-between gap-e1">
         <span className="text-cuerpo font-bold">{cuenta.titulo}</span>
-        <Pastilla cuenta={cuenta} />
+        <Pastilla cuenta={cuenta} enLaEsquina={false} />
       </span>
       <span className="flex items-center gap-e1 text-secundario font-bold">
         <IconoDelEstado como={como} />
@@ -427,7 +477,7 @@ export function TarjetaSinMesa({
 }
 
 /** Con una API de antes, que no dice cómo va: lo de entonces, por lo que toca hacer. */
-function comoVaDeAntes(cuenta: CuentaEnElPlano): EstadoDeLaMesa {
+export function comoVaDeAntes(cuenta: CuentaEnElPlano): EstadoDeLaMesa {
   switch (cuenta.loSiguiente.que) {
     case 'pedir':
       return 'sin_pedir';

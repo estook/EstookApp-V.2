@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
 import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
-import { LA_PUERTA, tocarEnElTpv } from './la-puerta-del-tpv.ts';
+import { LA_PUERTA, tocarEnElTpv, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
  * **El rediseño, entrega 2 · 2 · Los avisos, el móvil y Ajustes** (decisión 0148), con una cuenta
@@ -10,8 +10,9 @@ import { LA_PUERTA, tocarEnElTpv } from './la-puerta-del-tpv.ts';
  *
  *   · el aviso sale **arriba a la derecha**, con su botón; la «×» lo quita de la vista y **se queda
  *     en la campana**, que cuenta cuántos hay; «Ya voy» desde la campana lo atiende
- *   · **en el móvil, la barra de abajo**: Sala · Mías · Avisos · Tú; «Tú» lleva el tema, Ajustes y
- *     Bloquear
+ *   · **en el móvil, la barra de abajo** con los mismos sitios que arriba en la tablet (el rediseño
+ *     de cristal, 0162): Sala · Rápida · Llevar · Tickets; arriba, la campana y quien está, que
+ *     abre «Tú» con el tema, Ajustes y Bloquear
  *   · **Ajustes en grupos**: Tú, El servicio, El dinero y Los aparatos
  */
 const TPV = 'http://localhost:5178/';
@@ -112,16 +113,23 @@ test('los avisos: arriba, la «×», la campana y «Ya voy»; en el móvil la ba
   await expect(page.getByText(LA_PUERTA).first()).toBeVisible({ timeout: 15_000 });
   await page.keyboard.type(pin);
   await page.getByRole('button', { name: 'Entrar sin fichar' }).click();
+  await verLasMesas(page);
   await expect(page.getByRole('button', { name: /^Mesa 1: / })).toBeVisible({ timeout: 15_000 });
   const campana = page.getByRole('button', { name: /^Avisos/ });
   await expect(campana).toHaveAccessibleName('Avisos');
 
-  // ── En el móvil, la barra de abajo: Sala · Mías · Avisos · Tú ──
+  // ── En el móvil, la barra de abajo: los sitios, como arriba en la tablet (0162) ──
   if (enElMovil) {
-    const abajo = page.getByRole('navigation', { name: 'Abajo' });
-    for (const nombre of ['Sala', 'Mías', 'Avisos', 'Tú']) {
+    const abajo = page.getByRole('navigation', { name: 'Estook TPV' });
+    for (const nombre of ['Sala', 'Venta rápida', 'Para llevar', 'Tickets y facturas']) {
       await expect(abajo.getByRole('button', { name: new RegExp(`^${nombre}`) })).toBeVisible();
     }
+    await expect(abajo.getByRole('button', { name: 'Sala' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    // «Mías», en la sala, junto a las pestañas.
+    await expect(page.getByRole('button', { name: /^Mías/ })).toBeVisible();
     // Arriba ya no están el engranaje ni Bloquear: van en «Tú».
     await expect(page.getByRole('banner').getByRole('button', { name: 'Ajustes' })).toHaveCount(0);
   }
@@ -160,10 +168,7 @@ test('los avisos: arriba, la «×», la campana y «Ya voy»; en el móvil la ba
   await page.getByRole('banner').getByRole('button', { name: 'La sala' }).click();
   await expect(page.getByRole('button', { name: /^Mesa 1: / })).toBeVisible({ timeout: 15_000 });
   if (enElMovil) {
-    await page
-      .getByRole('navigation', { name: 'Abajo' })
-      .getByRole('button', { name: 'Tú' })
-      .click();
+    await page.getByRole('banner').getByRole('button', { name: /: tú$/ }).click();
     await expect(page.getByRole('dialog', { name: 'Tú' })).toBeVisible();
     await foto('04-tu');
     await page.keyboard.press('Escape');

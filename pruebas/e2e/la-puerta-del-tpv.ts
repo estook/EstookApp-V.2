@@ -9,9 +9,9 @@ import { expect, type Page } from '@playwright/test';
 export const LA_PUERTA = /^(Teclea tu PIN|Entrar)$/;
 
 /**
- * **Fichar, Ajustes y Bloquear**: arriba en la tablet y el PC; **en el móvil de la sala, dentro de
- * «Tú»**, en la barra de abajo (el rediseño, entrega 2 · 2, 0148). Lo toca donde esté, con el mismo
- * nombre en los dos sitios.
+ * **Fichar, Ajustes y Bloquear**: arriba en la tablet y el PC; **en el móvil, dentro de «Tú»**, que
+ * se abre con el círculo de quien está, arriba (el rediseño de cristal, 0162). Lo toca donde esté,
+ * con el mismo nombre en los dos sitios.
  */
 export async function tocarEnElTpv(page: Page, nombre: string | RegExp): Promise<void> {
   const como = typeof nombre === 'string' ? { name: nombre, exact: true } : { name: nombre };
@@ -21,6 +21,18 @@ export async function tocarEnElTpv(page: Page, nombre: string | RegExp): Promise
     await arriba.click();
     return;
   }
-  await page.getByRole('navigation', { name: 'Abajo' }).getByRole('button', { name: 'Tú' }).click();
+  await page.getByRole('banner').getByRole('button', { name: /: tú$/ }).click();
   await page.getByRole('dialog', { name: 'Tú' }).getByRole('button', como).click();
+}
+
+/**
+ * **Las mesas, en el móvil** (el rediseño de cristal, 0162): la sala del móvil abre en «Ahora», lo
+ * que hay que hacer, y las mesas están en su pestaña. Esto la toca en el móvil; en la tablet y el
+ * PC las mesas ya se ven y no hace nada. La pestaña se queda hasta recargar.
+ */
+export async function verLasMesas(page: Page): Promise<void> {
+  if ((page.viewportSize()?.width ?? 1280) >= 768) return;
+  const mesas = page.getByRole('tab', { name: 'Mesas', exact: true });
+  await mesas.click({ timeout: 15_000 });
+  await expect(mesas).toHaveAttribute('aria-selected', 'true');
 }

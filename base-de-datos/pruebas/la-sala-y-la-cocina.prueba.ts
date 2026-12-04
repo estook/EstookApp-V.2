@@ -88,7 +88,13 @@ interface Plano {
     minutosEnElEstado: number | null;
     colorDelTiempo: string | null;
   }[];
-  tocaMarchar: { cuentaId: string; titulo: string; pase: number; salioEl: number }[];
+  tocaMarchar: {
+    cuentaId: string;
+    titulo: string;
+    pase: number;
+    salioEl: number;
+    haceMin?: number;
+  }[];
   camareros: { id: string; nombre: string }[];
 }
 
@@ -744,8 +750,21 @@ describe('la mesa 6, de principio a fin', () => {
       ).paseFuera,
     ).toBe(true);
 
+    // Ha salido todo el 1.º, pero se lo están comiendo: «Marchar» espera los 10 minutos de fábrica
+    // (0162). El botón de la mesa ya deja marcharlo.
+    // Su bebida sigue sin servir, y eso es lo que dice la mesa mientras tanto.
+    const recien = await elPlano(saraTpv);
+    expect(recien.tocaMarchar).toEqual([]);
+    expect(laMesaDelPlano(recien, '6').estado).toBe('bebida_en_camino');
+    expect((await laMesa(seis)).loSiguiente).toEqual({ que: 'marchar', pase: 2 });
+    pasan(9);
+    expect((await elPlano(saraTpv)).tocaMarchar).toEqual([]);
+    pasan(1);
+
     const plano = await elPlano(saraTpv);
-    expect(plano.tocaMarchar).toEqual([{ cuentaId: seis, titulo: 'Mesa 6', pase: 2, salioEl: 1 }]);
+    expect(plano.tocaMarchar).toEqual([
+      { cuentaId: seis, titulo: 'Mesa 6', pase: 2, salioEl: 1, haceMin: 10 },
+    ]);
     expect(laMesaDelPlano(plano, '6').estado).toBe('toca_marchar');
     expect((await laMesa(seis)).loSiguiente).toEqual({ que: 'marchar', pase: 2 });
     // La cocina la tiene esperando: no puede marchar, pero sabe que viene.
@@ -1686,6 +1705,26 @@ describe('servido y cambiar un plato (R2 · 2, 0132)', () => {
       ),
     ).toBe('faltan_datos');
     await losAjustes({ como_sale_la_cocina: 'preguntar' });
+  });
+
+  it('los minutos de «Marchar» son del local: 10 de fábrica, de 0 a 60 (0162)', async () => {
+    expect(await losAjustes({})).toMatchObject({ minutosParaMarchar: 10 });
+    expect(await losAjustes({ minutos_para_marchar: 15 })).toMatchObject({
+      minutosParaMarchar: 15,
+    });
+    // Sin decirlo (un TPV de antes), se queda como estaba.
+    expect(await losAjustes({})).toMatchObject({ minutosParaMarchar: 15 });
+    expect(
+      elFallo(
+        await api.ejecutar(rosaTpv, 'guardar_la_cocina_y_la_barra', {
+          aviso_min: 10,
+          tarde_min: 20,
+          suena: true,
+          minutos_para_marchar: 61,
+        }),
+      ),
+    ).toBe('faltan_datos');
+    await losAjustes({ minutos_para_marchar: 10 });
   });
 
   it('los minutos de «¿Cuenta?» son del local: con 30, a los 20 todavía comen', async () => {

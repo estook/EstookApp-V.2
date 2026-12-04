@@ -7,7 +7,7 @@ import {
   ADMIN_DE_EJEMPLO,
   CLAVE_DE_EJEMPLO,
 } from '../../base-de-datos/semillas/claves-de-ejemplo.ts';
-import { LA_PUERTA } from './la-puerta-del-tpv.ts';
+import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
  * **R3 · 2 · 1 · La caja, segunda parte** (decisión 0152; maqueta corregida del 23-nov), desde la
@@ -157,6 +157,7 @@ test('la caja, segunda parte: la propina, retirar, escribir el total y entregarl
   await page.keyboard.type(pin);
 
   // ── Cobrar la mesa en efectivo: le dan 50 y dejan todo el cambio de propina ──
+  await verLasMesas(page);
   await page.getByRole('button', { name: /^Mesa 1: / }).click({ timeout: 15_000 });
   await page
     .getByRole('dialog', { name: 'Mesa 1' })
@@ -197,7 +198,8 @@ test('la caja, segunda parte: la propina, retirar, escribir el total y entregarl
   await expect(page.getByText('El cajón pasa de 50 €')).toHaveCount(0, { timeout: 45_000 });
 
   // ── «Entregar la caja», en el menú: pide el PIN de quien la recibe ──
-  const laCaja = page.getByRole('button', { name: 'Caja', exact: true });
+  // «Caja abierta» en el PC, «Caja» en la tablet de pie (0162).
+  const laCaja = page.getByRole('button', { name: /^Caja( abierta)?$/ });
   await laCaja.click();
   await page.getByRole('menuitem', { name: 'Entregar la caja' }).click();
   await expect(page.getByRole('heading', { name: 'Cuenta lo que hay en el cajón' })).toBeVisible({

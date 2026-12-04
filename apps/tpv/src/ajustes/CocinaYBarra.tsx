@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { TOPES_DE_LOS_MINUTOS_PARA_LA_CUENTA } from '@estook/dominio';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { Boton, Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
@@ -36,7 +35,8 @@ const COMO_SALE: readonly {
  * todo el local; la pantalla lo coge en su siguiente vuelta.
  *
  * Y lo de la sala (R2 · 2, 0132): **si los camareros también marcan lo servido** (apagado de
- * fábrica: tacha la cocina) y **a los cuántos minutos una mesa sale en «¿Cuenta?»**.
+ * fábrica: tacha la cocina). Los minutos de «¿Cuenta?» y de «Marchar» están, desde el rediseño de
+ * cristal (0162), en Ajustes › Colores, con su color.
  *
  * Y **cómo sale la cocina al abrir una mesa** (la Ampliación, 0153): preguntar cada vez, o, si el local
  * siempre va igual, no preguntar; la ventana de abrir mesa se salta entonces su segundo paso.
@@ -143,7 +143,7 @@ export function CocinaYBarra() {
       </section>
 
       {/* Lo de la sala (0132). Una API de antes no lo dice: no se enseña. */}
-      {ajustes.camarerosMarcan !== undefined && ajustes.minutosParaLaCuenta !== undefined && (
+      {ajustes.camarerosMarcan !== undefined && (
         <section className="flex flex-col gap-e4 rounded-mayor bg-superficie p-e5">
           <span className="text-seccion font-bold">La sala</span>
           <Casilla
@@ -156,16 +156,6 @@ export function CocinaYBarra() {
             puesta={ajustes.camarerosMarcan || ajustes.cocinaSaleEn === 'papel'}
             ocupado={ocupado || ajustes.cocinaSaleEn === 'papel'}
             alCambiar={(camarerosMarcan) => void guardar({ ...ajustes, camarerosMarcan })}
-          />
-          <Minutos
-            titulo="«¿Cuenta?» a los"
-            frase="Desde lo último servido o pedido, en una mesa que ha comido"
-            valor={ajustes.minutosParaLaCuenta}
-            desde={TOPES_DE_LOS_MINUTOS_PARA_LA_CUENTA.minimo}
-            hasta={TOPES_DE_LOS_MINUTOS_PARA_LA_CUENTA.maximo}
-            paso={5}
-            ocupado={ocupado}
-            alCambiar={(minutosParaLaCuenta) => void guardar({ ...ajustes, minutosParaLaCuenta })}
           />
         </section>
       )}

@@ -1,9 +1,10 @@
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { puedeEditar } from '@estook/permisos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { CosaEnElPlano } from './dibujo.tsx';
 import { Aviso, Boton, Cargando, EstadoVacio, ErrorEnCristiano, Hoja, usarMedia } from '@estook/ui';
 import { LaBarraDeArriba } from '../inicio/LaBarraDeArriba.tsx';
+import { usarLaVista } from '../ganchos/usarLaVista.ts';
 import {
   FalloDeLaSala,
   usarAcciones,
@@ -12,7 +13,6 @@ import {
   usarLaCarta,
 } from '../ganchos/usarLaSala.ts';
 import type { CuentaEnElPlano, ElPlano as ElPlanoDeLaApi, MesaDelPlano } from '../datos/tipos.ts';
-import { elPase } from '../logica/laCuenta.ts';
 import { escucharLaDireccion, irA, irALaMesa, laDireccion } from '../navegar.ts';
 import { LaColumnaAhora, cuantoPideAhora } from './LaColumnaAhora.tsx';
 import { LOS_COLORES_DE_LA_SALA } from './losColores.ts';
@@ -24,12 +24,12 @@ import { LaFranjaDeLaCaja } from '../sinInternet/LaFranjaDeLaCaja.tsx';
 import { DescargaLaCajaParaWindows } from './LasImpresorasAvisan.tsx';
 import { LaVentanaDeLaMesa } from '../mesa/OpcionesDeLaMesa.tsx';
 import { MesaEnElPlano, TarjetaSinMesa } from './MesaEnElPlano.tsx';
-import { minutosCortos } from '../logica/comoVaLaMesa.ts';
-import { IconoAvisos, IconoCuenta, IconoPersona } from '@estook/iconos';
+import { IconoAvisos, IconoLocal, IconoRejilla } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { ElAvisoDeWindows } from '../sinInternet/ElAvisoDeWindows.tsx';
 import { ponerSoloMias, usarSoloMias } from '../ganchos/usarElFiltroMias.ts';
 import { LaBarraDeAbajo } from '../inicio/LaBarraDeAbajo.tsx';
+import { Avatar } from '../inicio/Avatar.tsx';
 
 /**
  * **Las mesas en servicio** (T2 · La sala, maqueta 8; Anexo 11.8): las salas en pestañas,
@@ -65,8 +65,19 @@ export function ElPlano() {
   const ejecutar = usarAcciones();
   const { aparato, yo } = usarSesion();
   const direccion = useSyncExternalStore(escucharLaDireccion, laDireccion);
-  // En el PC, la columna «Ahora» a la derecha y la mesa tocada dentro de ella (0148).
+  // En el PC, la mesa tocada se abre en la columna de la derecha (0148); «Ahora» va ahí desde la
+  // tablet apaisada (0162), y en la de pie, en su botón.
   const ancho = usarMedia('(min-width: 1280px)');
+  const conColumna = usarMedia('(min-width: 1024px)');
+  const esTablet = usarMedia('(min-width: 768px)');
+  // En el móvil, «Ahora» o «Mesas» (maqueta del 4-dic): empieza en «Ahora», lo que hay que hacer,
+  // y al volver de una mesa sigue en la que estaba.
+  const [pestana, setPestanaAqui] = useState<'ahora' | 'mesas'>(() => laPestanaDelMovil);
+  const setPestana = (nueva: 'ahora' | 'mesas') => {
+    laPestanaDelMovil = nueva;
+    setPestanaAqui(nueva);
+  };
+  const [vista, ponerLaVista] = usarLaVista();
   const [conAhora, setConAhora] = useState(false);
   const [zonaElegida, setZonaElegida] = useState<string | null>(null);
   const soloMias = usarSoloMias(aparato.esPersonal);
@@ -129,7 +140,6 @@ export function ElPlano() {
     ...datos.zonas.flatMap((z) => z.mesas.flatMap((m) => (m.cuenta === null ? [] : [m.cuenta]))),
     ...datos.sinMesa,
   ];
-  const cuantas = abiertas.length;
   const mias = abiertas.filter((c) => c.esMia).length;
   const comensales = abiertas.reduce((n, c) => n + (c.personas ?? 0), 0);
   const laCuenta = (cuentaId: string): CuentaEnElPlano | undefined =>
@@ -148,10 +158,20 @@ export function ElPlano() {
   const filtradas = abiertas.filter((c) => !soloMias || c.esMia);
   const esEncargado = puedeEditar(yo.permisos, 'accion.quitar_de_cocina');
   const pideAhora = cuantoPideAhora(datos, filtradas, aparato.funcion === 'caja', esEncargado);
-  const laColumna = (
+  const totalDeMesas = datos.zonas.reduce((n, z) => n + z.mesas.length, 0);
+  const mesasAbiertas = datos.zonas.reduce(
+    (n, z) => n + z.mesas.filter((m) => m.cuenta !== null).length,
+    0,
+  );
+  const alTocarLaMesa = (m: MesaDelPlano) => {
+    if (m.cuenta === null) setAbriendo(m);
+    else setOpciones(m.cuenta.cuentaId);
+  };
+  const laColumna = (conCabecera: boolean) => (
     <LaColumnaAhora
       plano={datos}
       abiertas={filtradas}
+      conCabecera={conCabecera}
       alMarchar={(cuentaId, pase) => {
         void marchar(cuentaId, pase);
       }}
@@ -159,242 +179,94 @@ export function ElPlano() {
         setConAhora(false);
         setOpciones(cuentaId);
       }}
+      alTomarNota={(cuentaId) => {
+        setConAhora(false);
+        irALaMesa(cuentaId);
+      }}
     />
   );
-
-  return (
-    <div className="flex min-h-pantalla flex-col bg-fondo text-texto md:h-pantalla md:min-h-0">
-      <LaBarraDeArriba conBarraDeAbajo />
-
+  const lasZonas = (enElMovil: boolean) => (
+    <nav
+      aria-label="Zonas"
+      className={[
+        'vidrio flex min-w-0 gap-1 overflow-x-auto rounded-[14px] p-1',
+        enElMovil ? 'w-full' : 'shrink-0',
+      ].join(' ')}
+    >
+      {zonas.length === 0 && datos.puedeDibujar && (
+        <BotonDeZona
+          puesto
+          lleno={enElMovil}
+          onClick={() => {
+            setZonaElegida(null);
+          }}
+        >
+          Sala
+        </BotonDeZona>
+      )}
+      {zonas.map((z) => (
+        <BotonDeZona
+          key={z.id}
+          puesto={zona === z.id}
+          lleno={enElMovil}
+          cuantas={z.mesas.filter((m) => m.cuenta !== null).length}
+          onClick={() => {
+            setZonaElegida(z.id);
+          }}
+        >
+          {z.nombre}
+        </BotonDeZona>
+      ))}
+    </nav>
+  );
+  const mesasDeLaZona =
+    deLaZona === undefined ? [] : [...deLaZona.mesas].sort(porSuNombre).filter(filtrar);
+  // **Las mesas, todas iguales y numeradas** (Richi, 4-dic): en el móvil siempre, y en el PC y la
+  // tablet con «Mesas». Las de otro camarero, con «Mías» puesto, ni salen.
+  const lasMesasIguales = (
+    <div className="grid grid-cols-3 gap-e3 md:grid-cols-[repeat(auto-fill,minmax(8.25rem,1fr))]">
+      {mesasDeLaZona.map((m) => (
+        <MesaEnElPlano
+          key={m.id}
+          mesa={m}
+          reserva={deLaMesa(m)}
+          juntaCon={juntaCon(m)}
+          enElPlano={false}
+          elegida={ancho && opciones !== null && m.cuenta?.cuentaId === opciones}
+          alTocar={() => {
+            alTocarLaMesa(m);
+          }}
+        />
+      ))}
+    </div>
+  );
+  const laBarraDeLlevar = (
+    <LaBarra
+      cuentas={datos.sinMesa}
+      alAbrir={() => {
+        setAbriendo('barra');
+      }}
+      alTocar={(cuentaId) => {
+        setOpciones(cuentaId);
+      }}
+    />
+  );
+  const lasFranjas = (
+    <>
       <LaFranjaSinInternet />
       <LaFranjaDeLaCaja />
       <ElAvisoDeWindows />
       <DescargaLaCajaParaWindows />
-
-      <div className="flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">
-          {/* En el móvil, lo que pide atención sigue en franjas encima de las mesas. */}
-          <div className="md:hidden">
-            <ParaCobrar
-              cuentas={filtradas}
-              alTocar={(cuentaId) => {
-                setOpciones(cuentaId);
-              }}
-            />
-            {datos.tocaMarchar.map((t) => (
-              <div
-                key={t.cuentaId}
-                className="mx-e4 mt-e3 flex flex-wrap items-center gap-e3 rounded-grande bg-mesa-marchar py-e2 pl-e4 pr-e2 text-sobre-mesa-marchar"
-              >
-                <span className="flex-1 font-bold">
-                  {t.titulo} · ha salido todo el {elPase(t.salioEl)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void marchar(t.cuentaId, t.pase);
-                  }}
-                  className="min-h-toque rounded-medio bg-sobre-mesa-libre/20 px-e4 font-bold"
-                >
-                  Marchar el {elPase(t.pase)}
-                </button>
-              </div>
-            ))}
-          </div>
-          {fallo !== null && (
-            <div className="mx-e4 mt-e3 md:mx-e5">
-              <ErrorEnCristiano error={fallo} />
-            </div>
-          )}
-
-          {/* Las zonas de la sala, «Mías» y, en la tablet, «Ahora». */}
-          {zona !== BARRA && (
-            <nav
-              aria-label="Zonas"
-              className="mx-e4 mt-e3 flex min-w-0 items-center gap-e2 overflow-x-auto md:mx-e5"
-            >
-              {zonas.length === 0 && datos.puedeDibujar && (
-                <BotonDeZona
-                  puesto
-                  onClick={() => {
-                    setZonaElegida(null);
-                  }}
-                >
-                  Sala
-                </BotonDeZona>
-              )}
-              {zonas.map((z) => (
-                <BotonDeZona
-                  key={z.id}
-                  puesto={zona === z.id}
-                  cuantas={z.mesas.filter((m) => m.cuenta !== null).length}
-                  onClick={() => {
-                    setZonaElegida(z.id);
-                  }}
-                >
-                  {z.nombre}
-                </BotonDeZona>
-              ))}
-              <div className="flex-1" />
-              <BotonMias soloMias={soloMias} mias={mias} alCambiar={ponerSoloMias} />
-              {!ancho && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setConAhora(true);
-                  }}
-                  className="flex min-h-toque shrink-0 items-center gap-e2 rounded-grande bg-naranja px-e3 font-bold text-sobre-naranja max-md:hidden"
-                >
-                  <IconoAvisos size={18} aria-hidden />
-                  Ahora
-                  {pideAhora > 0 && (
-                    <span className="rounded-redondo bg-sobre-naranja px-e2 text-etiqueta text-naranja">
-                      {pideAhora}
-                    </span>
-                  )}
-                </button>
-              )}
-            </nav>
-          )}
-
-          <main className="mx-e4 mt-e3 flex flex-1 flex-col md:mx-e5 md:min-h-0 md:overflow-y-auto">
-            {zona === BARRA ? (
-              <LaBarra
-                cuentas={datos.sinMesa}
-                alAbrir={() => {
-                  setAbriendo('barra');
-                }}
-                alTocar={(cuentaId) => {
-                  setOpciones(cuentaId);
-                }}
-              />
-            ) : deLaZona === undefined ? (
-              <SinPlano puedeDibujar={datos.puedeDibujar} />
-            ) : (
-              <>
-                {/* La tablet y la caja: el plano como se dibujó, con su barra, sus paredes y las
-                    sillas, y entero: del ancho que quepa sin pasarse del alto (16 por 10). */}
-                <div className="hidden min-h-0 flex-1 items-center justify-center [container-type:size] md:flex">
-                  <div
-                    aria-label="El plano"
-                    className="relative aspect-[16/10] w-[min(100cqw,160cqh)] rounded-mayor border border-borde bg-superficie"
-                    style={{
-                      backgroundImage:
-                        'radial-gradient(var(--color-borde) 1.2px, transparent 1.3px)',
-                      backgroundSize: '22px 22px',
-                    }}
-                  >
-                    {deLaZona.cosas.map((c) => (
-                      <CosaEnElPlano key={c.id} cosa={c} />
-                    ))}
-                    {deLaZona.mesas.filter(filtrar).map((m) => (
-                      <MesaEnElPlano
-                        key={m.id}
-                        mesa={m}
-                        reserva={deLaMesa(m)}
-                        juntaCon={juntaCon(m)}
-                        enElPlano
-                        elegida={ancho && opciones !== null && m.cuenta?.cuentaId === opciones}
-                        alTocar={() => {
-                          if (m.cuenta === null) setAbriendo(m);
-                          else setOpciones(m.cuenta.cuentaId);
-                        }}
-                      />
-                    ))}
-                  </div>
-                </div>
-                {/* El móvil: de dos en fila, en el orden de sus nombres, que se tocan con el pulgar. */}
-                <div className="grid grid-cols-2 gap-e3 md:hidden">
-                  {[...deLaZona.mesas]
-                    .sort(porSuNombre)
-                    .filter(filtrar)
-                    .map((m) => (
-                      <MesaEnElPlano
-                        key={m.id}
-                        mesa={m}
-                        reserva={deLaMesa(m)}
-                        juntaCon={juntaCon(m)}
-                        enElPlano={false}
-                        alTocar={() => {
-                          if (m.cuenta === null) setAbriendo(m);
-                          else setOpciones(m.cuenta.cuentaId);
-                        }}
-                      />
-                    ))}
-                </div>
-              </>
-            )}
-          </main>
-
-          <footer className="flex flex-wrap items-center gap-e3 px-e4 py-e3 text-secundario text-texto-suave max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-e5">
-            <span>
-              {cuantas === 1 ? '1 mesa abierta' : `${cuantas} mesas abiertas`}
-              {comensales > 0
-                ? ` · ${comensales === 1 ? '1 comensal' : `${String(comensales)} comensales`}`
-                : ''}
-            </span>
-            <div className="flex-1" />
-            <LaLeyenda />
-            <span
-              className={[
-                'rounded-redondo px-e3 py-e1 font-semibold',
-                conectado ? 'bg-bien-suave text-bien' : 'bg-superficie text-texto-suave',
-              ].join(' ')}
-            >
-              {conectado ? 'Cocina y sala, al segundo' : 'Al día cada pocos segundos'}
-            </span>
-          </footer>
+      {fallo !== null && (
+        <div className="mx-e3 mt-e3">
+          <ErrorEnCristiano error={fallo} />
         </div>
-
-        {/* **En el PC, la columna de la derecha** (0148): «Ahora», o la mesa tocada. */}
-        {ancho && (
-          <aside
-            aria-label={opciones === null ? 'Ahora' : 'La mesa'}
-            className="flex w-[24rem] shrink-0 flex-col border-l border-borde bg-superficie"
-          >
-            {opciones !== null ? (
-              <LaVentanaDeLaMesa
-                key={opciones}
-                cuenta={laCuenta(opciones)}
-                plano={datos}
-                enLinea
-                alCerrar={() => {
-                  setOpciones(null);
-                }}
-                alAbrir={() => {
-                  irALaMesa(opciones);
-                }}
-              />
-            ) : (
-              <>
-                <header className="flex items-center gap-e2 border-b border-borde px-e4 py-e3">
-                  <h2 className="flex-1 text-pantalla font-bold">Ahora</h2>
-                  <span className="rounded-redondo bg-fondo px-e3 py-e1 text-secundario font-semibold text-texto-suave">
-                    {cuantas === 1 ? '1 abierta' : `${String(cuantas)} abiertas`}
-                  </span>
-                </header>
-                <div className="min-h-0 flex-1 overflow-y-auto">{laColumna}</div>
-              </>
-            )}
-          </aside>
-        )}
-      </div>
-
-      {!ancho && (
-        <Hoja
-          abierta={conAhora}
-          ajustada
-          alCerrar={() => {
-            setConAhora(false);
-          }}
-          titulo="Ahora"
-        >
-          {laColumna}
-        </Hoja>
       )}
+    </>
+  );
 
-      <LaBarraDeAbajo />
-
+  const losModales = (
+    <>
       {abriendo !== null && (
         <AbrirMesa
           key={abriendo === 'barra' ? 'barra' : abriendo.id}
@@ -436,60 +308,262 @@ export function ElPlano() {
           }}
         />
       )}
-    </div>
+    </>
   );
-}
 
-/**
- * **Para cobrar** (0131; Richi, 5-nov: «avisar a los camareros de pendiente de pago»): las
- * mesas que comieron y llevan 15 minutos desde lo último, la que más lleva primero. Sin
- * sonido: un compañero, no un policía. Se toca y se abre la mesa.
- */
-function ParaCobrar({
-  cuentas,
-  alTocar,
-}: {
-  readonly cuentas: readonly CuentaEnElPlano[];
-  readonly alTocar: (cuentaId: string) => void;
-}) {
-  const paraCobrar = cuentas
-    .filter((c) => c.comoVa === 'para_cobrar')
-    .sort((a, b) => (b.minutosEnElEstado ?? 0) - (a.minutosEnElEstado ?? 0));
-  if (paraCobrar.length === 0) return null;
+  // ─── El móvil: «Ahora | Mesas», las mesas de tres en fila ──────────────────────
+  if (!esTablet) {
+    return (
+      <div className="fondo-con-luz flex min-h-pantalla flex-col text-texto">
+        <LaBarraDeArriba titulo={zona === BARRA ? 'Para llevar' : 'Sala'} />
+        {lasFranjas}
+        <main className="flex flex-1 flex-col px-e3 pt-e3">
+          {zona === BARRA ? (
+            laBarraDeLlevar
+          ) : deLaZona === undefined ? (
+            // Sin sala dibujada, ni «Ahora» ni «Mesas»: lo primero es dibujarla.
+            <SinPlano puedeDibujar={datos.puedeDibujar} />
+          ) : (
+            <>
+              <div className="mb-e3 flex items-center gap-e2">
+                <div
+                  role="tablist"
+                  aria-label="La sala"
+                  className="vidrio flex flex-1 rounded-[15px] p-1"
+                >
+                  {(
+                    [
+                      ['ahora', 'Ahora', pideAhora],
+                      ['mesas', 'Mesas', null],
+                    ] as const
+                  ).map(([id, texto, n]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      aria-selected={pestana === id}
+                      onClick={() => {
+                        setPestana(id);
+                      }}
+                      className={[
+                        'flex h-10 flex-1 items-center justify-center gap-[6px] rounded-[11px] text-[14px] font-bold',
+                        pestana === id ? 'bg-texto text-[var(--color-fondo)]' : 'text-texto-suave',
+                      ].join(' ')}
+                    >
+                      {texto}
+                      {n !== null && n > 0 && (
+                        <span className="text-[11.5px] font-extrabold opacity-80">{n}</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+                <BotonMias soloMias={soloMias} mias={mias} enElMovil alCambiar={ponerSoloMias} />
+              </div>
+              {pestana === 'ahora' ? (
+                <div className="vidrio -mx-[2px] flex flex-col rounded-[22px] py-e2">
+                  {laColumna(false)}
+                </div>
+              ) : (
+                <>
+                  <div className="mb-e3">{lasZonas(true)}</div>
+                  {lasMesasIguales}
+                  <LaLeyenda centrada />
+                </>
+              )}
+            </>
+          )}
+        </main>
+        <LaBarraDeAbajo />
+        {losModales}
+      </div>
+    );
+  }
+
+  // ─── La tablet y el PC: zonas, «Plano | Mesas», el plano y «Ahora» a la derecha ───
   return (
-    <section
-      aria-label="Para cobrar"
-      className="mx-e4 mt-e3 flex flex-wrap items-center gap-e2 rounded-grande bg-mesa-cuenta py-e2 pl-e3 pr-e2 text-sobre-mesa-cuenta md:mx-e5"
-    >
-      <span className="flex items-center gap-e1 font-bold">
-        <IconoCuenta size={18} aria-hidden />
-        Para cobrar
-      </span>
-      {paraCobrar.map((c) => (
-        <button
-          key={c.cuentaId}
-          type="button"
-          onClick={() => {
-            alTocar(c.cuentaId);
+    <div className="fondo-con-luz flex h-pantalla flex-col text-texto">
+      <LaBarraDeArriba />
+      {lasFranjas}
+
+      {/* Lo de encima del plano: las zonas, cómo se ve, cuántas y «Mías». */}
+      <div className="mx-e3 mt-e3 flex min-h-[3.25rem] flex-wrap items-center gap-e3">
+        {zona === BARRA ? (
+          <h1 className="px-e2 text-[22px] font-extrabold">En barra o para llevar</h1>
+        ) : (
+          <>
+            {lasZonas(false)}
+            {deLaZona !== undefined && (
+              <div
+                role="radiogroup"
+                aria-label="Cómo se ve la sala"
+                className="vidrio flex gap-[2px] rounded-[14px] p-1"
+              >
+                {(
+                  [
+                    ['plano', 'Plano', IconoLocal, 'El plano del local'],
+                    ['mesas', 'Mesas', IconoRejilla, 'Todas las mesas iguales'],
+                  ] as const
+                ).map(([id, texto, Dibujo, titulo]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={vista === id}
+                    title={titulo}
+                    onClick={() => {
+                      ponerLaVista(id);
+                    }}
+                    className={[
+                      'flex h-10 items-center gap-[6px] rounded-[10px] px-e3 text-[13.5px] font-bold',
+                      vista === id ? 'vidrio-firme text-texto' : 'text-texto-suave',
+                    ].join(' ')}
+                  >
+                    <Dibujo size={17} aria-hidden />
+                    <span className="max-lg:sr-only">{texto}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+        <Dato
+          cifra={String(mesasAbiertas + datos.sinMesa.length)}
+          de={totalDeMesas > 0 ? String(totalDeMesas) : null}
+          texto="Abiertas"
+        />
+        <Dato cifra={String(comensales)} de={null} texto="Comensales" />
+        <span aria-hidden className="flex-1" />
+        <BotonMias soloMias={soloMias} mias={mias} enElMovil={false} alCambiar={ponerSoloMias} />
+        <span className="flex items-center gap-e2 whitespace-nowrap px-[6px] text-[13px] font-semibold text-texto-tenue max-lg:hidden">
+          <span
+            aria-hidden
+            className={[
+              'size-2 rounded-redondo',
+              conectado
+                ? 'bg-bien shadow-[0_0_0_3px_var(--color-bien-suave)]'
+                : 'bg-[var(--linea-vidrio-fuerte)]',
+            ].join(' ')}
+          />
+          {conectado ? 'Al segundo' : 'Cada pocos segundos'}
+        </span>
+        {!conColumna && (
+          <button
+            type="button"
+            onClick={() => {
+              setConAhora(true);
+            }}
+            className="flex h-11 shrink-0 items-center gap-e2 rounded-[13px] px-e3 font-bold boton-naranja"
+          >
+            <IconoAvisos size={18} aria-hidden />
+            Ahora
+            {pideAhora > 0 && (
+              <span className="rounded-redondo bg-[#1a0d00] px-e2 text-etiqueta text-naranja">
+                {pideAhora}
+              </span>
+            )}
+          </button>
+        )}
+      </div>
+
+      <div className="mx-e3 mb-e3 mt-e3 flex min-h-0 flex-1 gap-e3">
+        <div className="flex min-w-0 flex-1 flex-col gap-[10px]">
+          <main
+            aria-label={zona === BARRA ? 'En barra o para llevar' : 'La sala'}
+            className="vidrio relative min-h-0 flex-1 overflow-hidden rounded-[24px]"
+          >
+            {zona === BARRA ? (
+              <div className="absolute inset-0 overflow-y-auto p-e4">{laBarraDeLlevar}</div>
+            ) : deLaZona === undefined ? (
+              <div className="absolute inset-0 overflow-y-auto p-e4">
+                <SinPlano puedeDibujar={datos.puedeDibujar} />
+              </div>
+            ) : vista === 'plano' ? (
+              <>
+                <div
+                  aria-hidden
+                  className="papel-del-plano pointer-events-none absolute inset-0 opacity-55"
+                />
+                <ElLienzo>
+                  {deLaZona.cosas.map((c) => (
+                    <CosaEnElPlano key={c.id} cosa={c} />
+                  ))}
+                  {deLaZona.mesas.filter(filtrar).map((m) => (
+                    <MesaEnElPlano
+                      key={m.id}
+                      mesa={m}
+                      reserva={deLaMesa(m)}
+                      juntaCon={juntaCon(m)}
+                      enElPlano
+                      elegida={ancho && opciones !== null && m.cuenta?.cuentaId === opciones}
+                      alTocar={() => {
+                        alTocarLaMesa(m);
+                      }}
+                    />
+                  ))}
+                </ElLienzo>
+              </>
+            ) : (
+              <div className="absolute inset-0 overflow-y-auto p-e4">{lasMesasIguales}</div>
+            )}
+          </main>
+          {zona !== BARRA && <LaLeyenda centrada={false} />}
+        </div>
+
+        {/* **A la derecha** (0148, 0162): «Ahora», o la mesa tocada en el PC ancho. */}
+        {conColumna && (
+          <aside
+            aria-label={opciones !== null && ancho ? 'La mesa' : 'Ahora'}
+            className="vidrio flex w-[18.75rem] shrink-0 flex-col overflow-hidden rounded-[24px] xl:w-[22.5rem]"
+          >
+            {opciones !== null && ancho ? (
+              <LaVentanaDeLaMesa
+                key={opciones}
+                cuenta={laCuenta(opciones)}
+                plano={datos}
+                enLinea
+                alCerrar={() => {
+                  setOpciones(null);
+                }}
+                alAbrir={() => {
+                  irALaMesa(opciones);
+                }}
+              />
+            ) : (
+              laColumna(true)
+            )}
+          </aside>
+        )}
+      </div>
+
+      {!conColumna && (
+        <Hoja
+          abierta={conAhora}
+          ajustada
+          alCerrar={() => {
+            setConAhora(false);
           }}
-          className="min-h-toque rounded-medio bg-sobre-mesa-libre/20 px-e3 font-bold"
+          titulo="Ahora"
         >
-          {c.titulo} · {minutosCortos(c.minutosEnElEstado ?? 0)}
-        </button>
-      ))}
-    </section>
+          {laColumna(false)}
+        </Hoja>
+      )}
+      {losModales}
+    </div>
   );
 }
 
 function BotonDeZona({
   puesto,
   cuantas,
+  lleno = false,
   onClick,
   children,
 }: {
   readonly puesto: boolean;
   /** Las mesas abiertas de la zona: se ve dónde hay jaleo sin entrar. */
   readonly cuantas?: number;
+  /** En el móvil, las zonas se reparten el ancho. */
+  readonly lleno?: boolean;
   readonly onClick: () => void;
   readonly children: ReactNode;
 }) {
@@ -499,20 +573,16 @@ function BotonDeZona({
       aria-pressed={puesto}
       onClick={onClick}
       className={[
-        'flex min-h-toque shrink-0 items-center gap-e2 rounded-grande border px-e4 font-bold',
-        puesto
-          ? 'border-texto bg-texto text-superficie'
-          : 'border-borde bg-superficie text-texto-suave',
+        'flex h-10 shrink-0 items-center justify-center gap-e2 whitespace-nowrap rounded-[10px] px-[14px] text-[14px] font-bold',
+        lleno ? 'flex-1' : '',
+        puesto ? 'bg-texto text-[var(--color-fondo)]' : 'text-texto-suave',
       ].join(' ')}
     >
       {children}
       {cuantas !== undefined && (
         <span
           aria-label={cuantas === 1 ? '1 abierta' : `${String(cuantas)} abiertas`}
-          className={[
-            'min-w-6 rounded-redondo px-e1 text-center text-etiqueta',
-            puesto ? 'bg-naranja text-sobre-naranja' : 'bg-fondo',
-          ].join(' ')}
+          className="text-[12px] font-extrabold opacity-75"
         >
           {cuantas}
         </span>
@@ -521,43 +591,80 @@ function BotonDeZona({
   );
 }
 
-/** «Mías», un solo botón que se pulsa y se suelta (0131). Puesto, solo se ven las mías. */
+/**
+ * «Mías», un solo botón que se pulsa y se suelta (0131): con mis iniciales en su círculo. Puesto,
+ * solo se ven las mías. En el móvil, el círculo solo, junto a «Ahora | Mesas».
+ */
 function BotonMias({
   soloMias,
   mias,
+  enElMovil,
   alCambiar,
 }: {
   readonly soloMias: boolean;
   readonly mias: number;
+  readonly enElMovil: boolean;
   readonly alCambiar: (mias: boolean) => void;
 }) {
+  const { yo } = usarSesion();
   return (
     <button
       type="button"
       aria-pressed={soloMias}
+      aria-label={enElMovil ? (mias > 0 ? `Mías · ${String(mias)}` : 'Mías') : undefined}
+      title="Solo las mías"
       onClick={() => {
         alCambiar(!soloMias);
       }}
       className={[
-        'flex min-h-toque shrink-0 items-center gap-e1 rounded-grande border px-e3 font-bold max-md:hidden',
-        soloMias ? 'border-texto bg-texto text-superficie' : 'border-borde bg-superficie',
+        'flex shrink-0 items-center whitespace-nowrap font-bold',
+        enElMovil
+          ? 'vidrio size-[3.125rem] justify-center rounded-[15px]'
+          : 'relieve h-11 gap-e2 rounded-[13px] pl-[6px] pr-e3 text-[14px]',
+        soloMias ? 'elegido-naranja' : '',
       ].join(' ')}
     >
-      <IconoPersona size={16} aria-hidden />
-      {mias > 0 ? `Mías · ${String(mias)}` : 'Mías'}
+      <Avatar nombre={yo.nombre} lado={30} />
+      {!enElMovil && (mias > 0 ? `Mías · ${String(mias)}` : 'Mías')}
     </button>
   );
 }
 
-/** La leyenda de los colores, pequeña al pie del plano (0148). */
-function LaLeyenda() {
+/** Una cifra de la sala: «12 de 20 abiertas», «38 comensales». */
+function Dato({
+  cifra,
+  de,
+  texto,
+}: {
+  readonly cifra: string;
+  readonly de: string | null;
+  readonly texto: string;
+}) {
+  return (
+    <div className="flex h-11 flex-col justify-center border-l border-[var(--linea-vidrio-fuerte)] px-e3 max-md:hidden">
+      <b className="whitespace-nowrap text-[17px] font-extrabold leading-tight tabular-nums">
+        {cifra}
+        {de !== null && <span className="text-[13px] font-bold text-texto-tenue"> de {de}</span>}
+      </b>
+      <small className="whitespace-nowrap text-[12px] font-semibold text-texto-tenue">
+        {texto}
+      </small>
+    </div>
+  );
+}
+
+/** La leyenda de los colores, pequeña y fuera del plano (0148, 0162). */
+function LaLeyenda({ centrada }: { readonly centrada: boolean }) {
   return (
     <ul
       aria-label="Los colores de las mesas"
-      className="flex flex-wrap items-center gap-e3 max-md:hidden"
+      className={[
+        'flex flex-wrap items-center gap-x-[16px] gap-y-[6px] px-[10px] py-1 text-[13px] font-semibold text-texto-suave max-lg:text-[12px]',
+        centrada ? 'mt-e3 justify-center' : '',
+      ].join(' ')}
     >
       {LOS_COLORES_DE_LA_SALA.map((c) => (
-        <li key={c.nombre} className="flex items-center gap-e1 font-semibold">
+        <li key={c.nombre} className="flex items-center gap-[7px] whitespace-nowrap">
           <span aria-hidden className={['size-3 rounded-[4px]', c.fondo].join(' ')} />
           {c.nombre}
         </li>
@@ -565,6 +672,59 @@ function LaLeyenda() {
     </ul>
   );
 }
+
+/** El tamaño al que se dibuja el plano: 16 por 10, como en el editor (dibujo.tsx). */
+const ANCHO_DEL_PLANO = 1000;
+const ALTO_DEL_PLANO = 625;
+
+/**
+ * **El plano, entero y a escala** (Richi, 4-dic: «la tablet, el mismo plano que el PC, solo más
+ * pequeño»): se dibuja una vez a 1000 por 625 y se encoge o se estira de una pieza, con las letras y
+ * las sillas, hasta llenar lo que queda sin pasarse. Así la tablet ve exactamente el plano del PC.
+ */
+function ElLienzo({ children }: { readonly children: ReactNode }) {
+  const caja = useRef<HTMLDivElement>(null);
+  const [medida, setMedida] = useState<{ escala: number; x: number; y: number } | null>(null);
+  useEffect(() => {
+    const el = caja.current;
+    if (el === null) return undefined;
+    const medir = () => {
+      const ancho = el.clientWidth;
+      const alto = el.clientHeight;
+      const escala = Math.min(ancho / ANCHO_DEL_PLANO, alto / ALTO_DEL_PLANO);
+      setMedida({
+        escala,
+        x: (ancho - ANCHO_DEL_PLANO * escala) / 2,
+        y: (alto - ALTO_DEL_PLANO * escala) / 2,
+      });
+    };
+    medir();
+    const mirar = new ResizeObserver(medir);
+    mirar.observe(el);
+    return () => {
+      mirar.disconnect();
+    };
+  }, []);
+  return (
+    <div ref={caja} aria-label="El plano" className="absolute inset-[14px]">
+      {medida !== null && (
+        <div
+          className="absolute left-0 top-0 origin-top-left"
+          style={{
+            width: ANCHO_DEL_PLANO,
+            height: ALTO_DEL_PLANO,
+            transform: `translate(${String(medida.x)}px, ${String(medida.y)}px) scale(${String(medida.escala)})`,
+          }}
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** La pestaña del móvil mientras la app está abierta: al recargar, otra vez «Ahora». */
+let laPestanaDelMovil: 'ahora' | 'mesas' = 'ahora';
 
 function LaBarra({
   cuentas,

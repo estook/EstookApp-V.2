@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
 import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
-import { LA_PUERTA } from './la-puerta-del-tpv.ts';
+import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
  * **T5 · 1 · Imprimir y el cajón** (decisión 0119; maquetas de T5), en la pantalla y con una
@@ -48,13 +48,15 @@ async function entrarEnLaCaja(page: Page, llave: string, pin: string) {
   // Al recargar en la misma pestaña se sigue dentro mientras no salte el bloqueo (0153, fallo 4): si
   // sale el PIN se teclea, y si ya está dentro, se sigue.
   const puerta = page.getByText(LA_PUERTA).first();
-  const laSala = page.getByRole('button', { name: /^Mesa 1/ });
+  // Arriba, la «E» que vuelve a la sala: está en el móvil también, con las mesas en su pestaña.
+  const laSala = page.getByRole('button', { name: 'La sala', exact: true });
   await expect(puerta.or(laSala).first()).toBeVisible({ timeout: 15_000 });
   if (await puerta.isVisible()) {
     await page.keyboard.type(pin);
     await page.getByRole('button', { name: 'Entrar sin fichar' }).click();
   }
   await expect(laSala).toBeVisible({ timeout: 15_000 });
+  await verLasMesas(page);
 }
 
 async function darDeAlta(page: Page, nombre: string, imprime: 'Cocina' | 'Caja') {
@@ -199,7 +201,8 @@ test('la caja para Windows: impresoras, la cuenta, marchar en papel y sin papel'
   await page.evaluate(() => {
     window.location.hash = '/';
   });
-  await page.getByRole('button', { name: /^Mesa 1/ }).click({ timeout: 15_000 });
+  await verLasMesas(page);
+  await page.getByRole('button', { name: /^Mesa 1: / }).click({ timeout: 15_000 });
   const opciones = page.getByRole('dialog', { name: 'Mesa 1' });
   await opciones.getByRole('button', { name: /Imprimir la cuenta/ }).click({ timeout: 15_000 });
   await expect(opciones.getByRole('status')).toHaveText(

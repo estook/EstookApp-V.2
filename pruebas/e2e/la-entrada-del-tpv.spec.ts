@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
 import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
-import { LA_PUERTA, tocarEnElTpv } from './la-puerta-del-tpv.ts';
+import { LA_PUERTA, tocarEnElTpv, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
  * **La entrada nueva de Estook TPV** (decisión 0118; maquetas de la entrada, 26-oct), en la
@@ -75,17 +75,16 @@ test('la entrada: la sala primero, el engranaje y mantener pulsado', async ({
   await expect(page.getByText(LA_PUERTA).first()).toBeVisible({ timeout: 15_000 });
   await page.keyboard.type(pin);
   await page.getByRole('button', { name: 'Entrar sin fichar' }).click();
+  await verLasMesas(page);
   await expect(page.getByRole('button', { name: /^Mesa 1: Libre/ })).toBeVisible({
     timeout: 15_000,
   });
-  // Fichar y Ajustes: arriba; en el móvil, en «Tú», abajo (0148).
+  // Fichar y Ajustes: arriba; en el móvil, en «Tú», que abre quien está, arriba (0162).
   if (info.project.name === 'escritorio') {
     await expect(page.getByRole('button', { name: 'Fichar', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ajustes', exact: true })).toBeVisible();
   } else {
-    await expect(
-      page.getByRole('navigation', { name: 'Abajo' }).getByRole('button', { name: 'Tú' }),
-    ).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('button', { name: /: tú$/ })).toBeVisible();
   }
   await expect(page.getByRole('button', { name: /Editar sala/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Mesas/ })).toHaveCount(0);

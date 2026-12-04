@@ -21,7 +21,7 @@ import { LaCajaEnAjustes } from './LaCajaEnAjustes.tsx';
 import { Productos } from '../productos/Productos.tsx';
 import { LaDeclaracion } from './LaDeclaracion.tsx';
 import { ComoFacturaEnUnaLinea, LaFacturacion } from './LaFacturacion.tsx';
-import { ponerElTema, usarElTemaElegido, type TemaDelTpv } from '../ganchos/usarElTema.ts';
+import { ElegirElTema } from './ElegirElTema.tsx';
 
 /**
  * **Ajustes del TPV**, detrás del engranaje (la entrada nueva, maqueta 2; Anexo 11.13): todo lo
@@ -72,6 +72,7 @@ const DE_AQUI_DENTRO: readonly string[] = [
   'pin',
   'facturacion',
   'declaracion',
+  'colores',
 ];
 
 function losApartados(permisos: Parameters<typeof puedeEditar>[0]): Apartado[] {
@@ -193,10 +194,25 @@ const LA_DECLARACION: Apartado = {
   ir: 'ajustes/declaracion',
 };
 
+/**
+ * **Los colores de la sala** (0148; con sus minutos desde el rediseño de cristal, 0162): para todos
+ * los de la caja, al pie junto a la declaración y, dentro, en El servicio. Los minutos, solo quien
+ * ajusta el TPV.
+ */
+const LOS_COLORES: Apartado = {
+  id: 'colores',
+  nombre: 'Colores',
+  dibujo: 'colores',
+  tono: 'naranja',
+  grupo: 'El servicio',
+  ir: 'ajustes/colores',
+};
+
 export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
   const { yo, aparato } = usarSesion();
   const apartados = losApartados(yo.permisos);
-  const conLaDeclaracion = [...apartados, LA_DECLARACION];
+  const conLaDeclaracion = [...apartados, LA_DECLARACION, LOS_COLORES];
+  const ajustaElTpv = puedeEditar(yo.permisos, 'accion.ajustes_del_tpv');
   const elegido = direccion.split('/')[1];
   const resto = direccion.split('/').slice(2).join('/');
   // La sala y los agotados son pantallas enteras: aquí dentro, solo los otros cuatro.
@@ -205,7 +221,10 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
 
   // **«Tu sesión», en todos los aparatos** (0143): cambiar de persona y el tema se tocan
   // también en el comandero; lo demás, solo en la caja (0115).
-  if (aparato.funcion !== 'caja' || (apartados.length === 0 && elegido !== 'declaracion')) {
+  if (
+    aparato.funcion !== 'caja' ||
+    (apartados.length === 0 && elegido !== 'declaracion' && elegido !== 'colores')
+  ) {
     return (
       <div className="flex min-h-pantalla flex-col bg-fondo text-texto">
         <LaBarraDeArriba titulo="Ajustes" />
@@ -226,7 +245,7 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
           />
           {/* La declaración, a mano de todos los de la caja, también de quien no ajusta nada. */}
           {aparato.funcion === 'caja' && <ElPie />}
-          <LosColoresDeLaSala />
+          <LosColoresDeLaSala conMinutos={false} />
         </main>
       </div>
     );
@@ -244,7 +263,8 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
               <TuSesion desvincular={puedeEditar(yo.permisos, 'accion.vincular_aparatos')} />
             </div>
             {GRUPOS.map((grupo) => {
-              const suyos = apartados.filter((a) => a.grupo === grupo);
+              // Los colores, siempre a mano en El servicio, con los minutos de Marchar y ¿Cuenta?.
+              const suyos = [...apartados, LOS_COLORES].filter((a) => a.grupo === grupo);
               if (suyos.length === 0) return null;
               return (
                 <section
@@ -268,7 +288,6 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
             })}
             <ElPie />
           </div>
-          <LosColoresDeLaSala />
         </main>
       </div>
     );
@@ -293,7 +312,8 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
             ‹ Todos los ajustes
           </button>
           {GRUPOS.map((grupo) => {
-            const suyos = apartados.filter((a) => a.grupo === grupo);
+            // Los colores, siempre a mano en El servicio, con los minutos de Marchar y ¿Cuenta?.
+            const suyos = [...apartados, LOS_COLORES].filter((a) => a.grupo === grupo);
             if (suyos.length === 0) return null;
             return (
               <div key={grupo} className="contents md:flex md:flex-col md:gap-e1">
@@ -327,6 +347,8 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
             <LaFacturacion />
           ) : elegido === 'declaracion' ? (
             <LaDeclaracion />
+          ) : elegido === 'colores' ? (
+            <LosColoresDeLaSala conMinutos={ajustaElTpv} />
           ) : (
             <LosAparatos resto={resto} />
           )}
@@ -336,19 +358,26 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
   );
 }
 
-/** El pie del engranaje: la declaración responsable, a mano de todos y sin ocupar un grupo. */
+/**
+ * El pie del engranaje (maqueta del 4-dic): **Colores** y **Declaración**, a mano de todos y sin
+ * ocupar un grupo.
+ */
 function ElPie() {
   return (
-    <div className="mb-e5 flex break-inside-avoid px-e2">
-      <button
-        type="button"
-        onClick={() => {
-          irA(LA_DECLARACION.ir);
-        }}
-        className="min-h-toque font-semibold text-texto-suave underline underline-offset-4"
-      >
-        Declaración responsable
-      </button>
+    <div className="mb-e5 flex break-inside-avoid gap-e2">
+      {[LOS_COLORES, LA_DECLARACION].map((a) => (
+        <button
+          key={a.id}
+          type="button"
+          onClick={() => {
+            irA(a.ir);
+          }}
+          className="flex min-h-toque flex-1 items-center justify-center gap-e2 rounded-grande bg-superficie px-e4 font-semibold"
+        >
+          <IconoEnSuColor dibujo={a.dibujo} tono={a.tono} lado={28} />
+          {a.id === 'declaracion' ? 'Declaración' : a.nombre}
+        </button>
+      ))}
     </div>
   );
 }
@@ -398,42 +427,6 @@ function Fila({ apartado: a }: { readonly apartado: Apartado }) {
       </span>
       <IconoFlechaDerecha size={22} className="shrink-0 text-texto-tenue" />
     </button>
-  );
-}
-
-const LOS_TEMAS: readonly { readonly valor: TemaDelTpv; readonly texto: string }[] = [
-  { valor: 'claro', texto: 'Claro' },
-  { valor: 'oscuro', texto: 'Oscuro' },
-  { valor: 'auto', texto: 'Auto' },
-];
-
-/** Oscuro, claro o automático, de este aparato (0143): en Ajustes y en «Tú», abajo en el móvil. */
-export function ElegirElTema({ etiquetadoPor }: { readonly etiquetadoPor: string }) {
-  const tema = usarElTemaElegido();
-  return (
-    <div
-      role="radiogroup"
-      aria-labelledby={etiquetadoPor}
-      className="flex rounded-grande bg-charcoal p-[3px]"
-    >
-      {LOS_TEMAS.map((t) => (
-        <button
-          key={t.valor}
-          type="button"
-          role="radio"
-          aria-checked={tema === t.valor}
-          onClick={() => {
-            ponerElTema(t.valor);
-          }}
-          className={[
-            'min-h-toque rounded-medio px-e4 font-bold',
-            tema === t.valor ? 'bg-superficie text-texto shadow' : 'text-texto-suave',
-          ].join(' ')}
-        >
-          {t.texto}
-        </button>
-      ))}
-    </div>
   );
 }
 

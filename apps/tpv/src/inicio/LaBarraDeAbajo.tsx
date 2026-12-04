@@ -1,123 +1,114 @@
-import { useState, useSyncExternalStore } from 'react';
-import { inicialesDe } from '@estook/dominio';
+import { useSyncExternalStore } from 'react';
 import {
   IconoAjustes,
   IconoCandado,
   IconoFlechaDerecha,
-  IconoMenu,
-  IconoPersona,
-  IconoRejilla,
   IconoReloj,
   type Icono,
 } from '@estook/iconos';
 import { Hoja } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import { escucharLaDireccion, irA, irAlPlano, laDireccion } from '../navegar.ts';
-import { ponerSoloMias, usarSoloMias } from '../ganchos/usarElFiltroMias.ts';
-import { BotonDeLaCampana } from '../avisos/LosAvisos.tsx';
-import { ElegirElTema } from '../ajustes/AjustesDelTpv.tsx';
+import { irA } from '../navegar.ts';
+import { ElegirElTema } from '../ajustes/ElegirElTema.tsx';
+import { usarLosSitios } from '../ganchos/usarLosSitios.ts';
+import { Avatar } from './Avatar.tsx';
 
 /**
- * **La barra de abajo del móvil** (el rediseño, entrega 2 · 2, 0148; maqueta aprobada el 18-nov):
- * donde llega el pulgar, **Sala · Mías · Avisos · Tú**. «Tú» lleva el tema, Ajustes y Bloquear
- * (y, en la caja, Fichar: la pausa se ficha donde se ficha todo, 0115). Solo en el móvil y en la
- * sala; en la tablet y el PC, todo eso está arriba.
+ * **Abajo, en el móvil** (el rediseño del TPV de cristal, 0162; maqueta aprobada el 4-dic): **los
+ * mismos cinco sitios** que arriba en la tablet, en cristal y donde llega el pulgar: Sala · Rápida
+ * (con su rayo amarillo) · Llevar · Tickets · Reservas, con su número. Los avisos y «Tú» van arriba;
+ * «Mías», en la sala, junto a las zonas. En la tablet y el PC no sale.
  */
 export function LaBarraDeAbajo() {
-  const { aparato } = usarSesion();
-  const direccion = useSyncExternalStore(escucharLaDireccion, laDireccion);
-  const soloMias = usarSoloMias(aparato.esPersonal);
-  const [conTu, setConTu] = useState(false);
-  const enLaSala = direccion !== 'llevar';
-
+  const sitios = usarLosSitios(undefined);
+  if (sitios.length === 0) return null;
   return (
     <>
+      {/* Lo que ocupa, para que nada quede debajo. */}
+      <div aria-hidden className="h-[calc(4.5rem+env(safe-area-inset-bottom))] md:hidden" />
       <nav
-        aria-label="Abajo"
-        className="fixed inset-x-0 bottom-0 z-20 flex gap-e1 border-t border-borde bg-superficie px-e2 pb-[calc(env(safe-area-inset-bottom)+var(--spacing-e1))] pt-e1 md:hidden"
+        aria-label="Estook TPV"
+        className="vidrio fixed inset-x-e2 bottom-[calc(env(safe-area-inset-bottom)+var(--spacing-e2))] z-30 flex gap-1 rounded-[22px] p-[6px] md:hidden"
       >
-        <Pestana
-          icono={IconoRejilla}
-          texto="Sala"
-          puesta={enLaSala && !soloMias}
-          onClick={() => {
-            ponerSoloMias(false);
-            irAlPlano();
-          }}
-        />
-        {/* «Mías» es un filtro, como el botón de encima del plano: se pulsa y se suelta. */}
-        <Pestana
-          icono={IconoPersona}
-          texto="Mías"
-          puesta={enLaSala && soloMias}
-          esFiltro
-          onClick={() => {
-            ponerSoloMias(!(enLaSala && soloMias));
-            irAlPlano();
-          }}
-        />
-        <BotonDeLaCampana conTexto />
-        <Pestana
-          icono={IconoMenu}
-          texto="Tú"
-          puesta={conTu}
-          onClick={() => {
-            setConTu(true);
-          }}
-        />
+        {sitios.map((s) => {
+          const Dibujo = s.icono;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              aria-current={s.puesto ? 'page' : undefined}
+              aria-label={s.cuantos === null ? s.etiqueta : `${s.etiqueta}: ${String(s.cuantos)}`}
+              onClick={s.ir}
+              className={[
+                'relative flex min-h-[3.25rem] flex-1 flex-col items-center justify-center gap-[3px] rounded-[16px] text-[11.5px] font-bold',
+                s.puesto ? 'elegido-naranja' : 'text-texto-suave',
+              ].join(' ')}
+            >
+              <Dibujo
+                size={21}
+                aria-hidden
+                className={s.amarillo ? 'text-[var(--rayo)]' : undefined}
+              />
+              {s.corto}
+              {s.cuantos !== null && (
+                <span
+                  aria-hidden
+                  className="absolute right-[calc(50%-1.5rem)] top-[3px] grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-naranja px-[5px] text-[11px] font-extrabold text-sobre-naranja"
+                >
+                  {s.cuantos}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </nav>
-      <Hoja
-        abierta={conTu}
-        ajustada
-        titulo="Tú"
-        alCerrar={() => {
-          setConTu(false);
-        }}
-      >
-        <Tu
-          alCerrar={() => {
-            setConTu(false);
-          }}
-        />
-      </Hoja>
     </>
   );
 }
 
-function Pestana({
-  icono: Dibujo,
-  texto,
-  puesta,
-  esFiltro = false,
-  onClick,
-}: {
-  readonly icono: Icono;
-  readonly texto: string;
-  readonly puesta: boolean;
-  /** Un filtro que se pulsa y se suelta («Mías»), no un sitio. */
-  readonly esFiltro?: boolean;
-  readonly onClick: () => void;
-}) {
+// ─── «Tú»: se abre desde quien está, arriba en el móvil ─────────────────────────
+
+let tuAbierta = false;
+const oyentes = new Set<() => void>();
+function avisar() {
+  for (const o of oyentes) o();
+}
+
+/** Abre «Tú» (el círculo de quien está, arriba en el móvil). */
+export function abrirTu(): void {
+  tuAbierta = true;
+  avisar();
+}
+
+function cerrarTu(): void {
+  tuAbierta = false;
+  avisar();
+}
+
+function escucharTu(oyente: () => void): () => void {
+  oyentes.add(oyente);
+  return () => {
+    oyentes.delete(oyente);
+  };
+}
+
+/**
+ * **«Tú»** (maqueta del 4-dic): quién está, el tema y bloquear; en la caja, también Fichar y los
+ * Ajustes del TPV. En el comandero, Ajustes es solo tu sesión: lo del local se cambia en la caja
+ * (0115), y se dice.
+ */
+export function LaHojaDeTu() {
+  const abierta = useSyncExternalStore(escucharTu, () => tuAbierta);
   return (
-    <button
-      type="button"
-      aria-current={!esFiltro && puesta ? 'page' : undefined}
-      aria-pressed={esFiltro ? puesta : undefined}
-      onClick={onClick}
-      className={[
-        'flex min-h-toque flex-1 flex-col items-center justify-center gap-[2px] rounded-grande text-etiqueta font-semibold',
-        puesta ? 'bg-naranja-suave text-texto' : 'text-texto-suave',
-      ].join(' ')}
-    >
-      <Dibujo size={22} aria-hidden className={puesta ? 'text-naranja' : undefined} />
-      {texto}
-    </button>
+    <Hoja abierta={abierta} ajustada titulo="Tú" alCerrar={cerrarTu}>
+      <Tu alCerrar={cerrarTu} />
+    </Hoja>
   );
 }
 
-/** Lo de «Tú»: quién está, el tema, y a un toque Fichar (en la caja), Ajustes y Bloquear. */
 function Tu({ alCerrar }: { readonly alCerrar: () => void }) {
   const { yo, aparato, bloquear } = usarSesion();
+  const enLaCaja = aparato.funcion === 'caja';
   const ir = (donde: string) => {
     alCerrar();
     irA(donde);
@@ -125,9 +116,7 @@ function Tu({ alCerrar }: { readonly alCerrar: () => void }) {
   return (
     <div className="flex flex-col gap-e3 pb-e2">
       <div className="flex items-center gap-e3">
-        <span className="flex size-11 items-center justify-center rounded-grande bg-app-servicio font-bold text-fondo">
-          {inicialesDe(yo.nombre)}
-        </span>
+        <Avatar nombre={yo.nombre} lado={44} />
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-seccion font-bold">{yo.nombre}</span>
           <span className="truncate text-secundario text-texto-suave">
@@ -142,7 +131,7 @@ function Tu({ alCerrar }: { readonly alCerrar: () => void }) {
         <ElegirElTema etiquetadoPor="tema-de-tu" />
       </div>
       <div className="flex flex-col overflow-hidden rounded-grande bg-fondo">
-        {aparato.funcion === 'caja' && (
+        {enLaCaja && (
           <FilaDeTu
             icono={IconoReloj}
             texto="Fichar"
@@ -157,7 +146,7 @@ function Tu({ alCerrar }: { readonly alCerrar: () => void }) {
           icono={IconoAjustes}
           texto="Ajustes"
           etiqueta="Ajustes"
-          detalle={aparato.funcion === 'caja' ? 'Del TPV y de tu sesión' : 'Tu sesión y el tema'}
+          detalle={enLaCaja ? 'Del TPV y de tu sesión' : 'Tu sesión'}
           onClick={() => {
             ir('ajustes');
           }}
@@ -173,6 +162,11 @@ function Tu({ alCerrar }: { readonly alCerrar: () => void }) {
           }}
         />
       </div>
+      {!enLaCaja && (
+        <p className="px-e2 text-secundario text-texto-tenue">
+          Los ajustes del local se cambian en la caja.
+        </p>
+      )}
     </div>
   );
 }

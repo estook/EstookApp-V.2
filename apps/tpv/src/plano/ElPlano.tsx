@@ -320,6 +320,9 @@ export function ElPlano() {
         <main className="flex flex-1 flex-col px-e3 pt-e3">
           {zona === BARRA ? (
             laBarraDeLlevar
+          ) : deLaZona === undefined ? (
+            // Sin sala dibujada, ni «Ahora» ni «Mesas»: lo primero es dibujarla.
+            <SinPlano puedeDibujar={datos.puedeDibujar} />
           ) : (
             <>
               <div className="mb-e3 flex items-center gap-e2">
@@ -360,8 +363,6 @@ export function ElPlano() {
                 <div className="vidrio -mx-[2px] flex flex-col rounded-[22px] py-e2">
                   {laColumna(false)}
                 </div>
-              ) : deLaZona === undefined ? (
-                <SinPlano puedeDibujar={datos.puedeDibujar} />
               ) : (
                 <>
                   <div className="mb-e3">{lasZonas(true)}</div>

@@ -154,6 +154,23 @@
         padding: 11px;
         border-radius: 58px;
       }
+      .marco.p {
+        padding: 14px 14px 34px;
+        border-radius: 40px;
+        background: linear-gradient(180deg, #24292d, #121518);
+      }
+      .marco.p::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: 12px;
+        width: 120px;
+        height: 8px;
+        margin-left: -60px;
+        border-radius: 4px;
+        background: #050607;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8);
+      }
       .marco > .app {
         border-radius: 10px;
       }
@@ -162,6 +179,9 @@
       }
       .marco.m > .app {
         border-radius: 47px;
+      }
+      .marco.p > .app {
+        border-radius: 28px;
       }
       .notas {
         max-width: 1400px;
@@ -209,7 +229,7 @@
         border-collapse: collapse;
         width: 100%;
         font-size: 14px;
-        min-width: 640px;
+        min-width: 760px;
       }
       .tabla th,
       .tabla td {
@@ -591,6 +611,11 @@
       .tb .hueco {
         flex: 1;
       }
+      .tb.centrada .nav {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+      }
       .tb .der {
         display: flex;
         align-items: center;
@@ -936,6 +961,10 @@
         }
       }
       @media (prefers-reduced-motion: reduce) {
+        .ondas i,
+        .ondas .tarj {
+          animation: none;
+        }
         .llama::after {
           animation: none;
           opacity: 0.5;
@@ -2128,6 +2157,109 @@
         color: var(--ink3);
         margin-top: 2px;
       }
+      .metodo.pay {
+        background: linear-gradient(135deg, #ffa047 0%, #ff7a00 55%, #f06400 100%);
+        color: #1a0d00;
+        border-color: transparent;
+        box-shadow:
+          0 14px 28px -14px rgba(255, 122, 0, 0.9),
+          inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      }
+      .metodo.pay small {
+        color: #3a1d00;
+      }
+      .metodo.pay .c {
+        background: rgba(255, 255, 255, 0.28);
+        color: #1a0d00;
+      }
+      .cobrando {
+        text-align: center;
+        padding: 4px 0;
+      }
+      .ondas {
+        position: relative;
+        width: 150px;
+        height: 150px;
+        margin: 6px auto 12px;
+        display: grid;
+        place-items: center;
+      }
+      .ondas i {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 2px solid #ff7a00;
+        opacity: 0;
+        animation: onda 2.4s ease-out infinite;
+      }
+      .ondas i:nth-child(2) {
+        animation-delay: 0.8s;
+      }
+      .ondas i:nth-child(3) {
+        animation-delay: 1.6s;
+      }
+      @keyframes onda {
+        0% {
+          transform: scale(0.45);
+          opacity: 0.85;
+        }
+        100% {
+          transform: scale(1.1);
+          opacity: 0;
+        }
+      }
+      .ondas .tarj {
+        width: 86px;
+        height: 58px;
+        border-radius: 11px;
+        background: linear-gradient(135deg, #ffa047, #f06400);
+        display: grid;
+        place-items: center;
+        color: #1a0d00;
+        box-shadow: 0 12px 26px -10px rgba(255, 122, 0, 0.9);
+        animation: acerca 2.4s ease-in-out infinite;
+      }
+      .ondas .tarj .ico {
+        width: 28px;
+        height: 28px;
+      }
+      @keyframes acerca {
+        0%,
+        100% {
+          transform: translateY(8px) rotate(-8deg);
+        }
+        50% {
+          transform: translateY(-6px) rotate(-3deg);
+        }
+      }
+      .ondas .vale {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #6fe0a6, #17864c);
+        display: grid;
+        place-items: center;
+        color: #fff;
+        box-shadow:
+          0 0 0 10px var(--bienbg),
+          0 16px 34px -12px rgba(23, 134, 76, 0.9);
+      }
+      .ondas .vale .ico {
+        width: 46px;
+        height: 46px;
+        stroke-width: 2.6;
+      }
+      .cob-tx {
+        margin: 12px 0 0;
+        font-size: 19px;
+        font-weight: 800;
+      }
+      .cob-sub {
+        margin: 4px 0 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
       .metodo.grande {
         grid-column: 1/-1;
         height: 96px;
@@ -2968,6 +3100,11 @@
       }
 
       /* El móvil */
+      .app[data-aparato='p'] .isla {
+        width: 13px;
+        height: 13px;
+        top: 17px;
+      }
       .isla {
         position: absolute;
         top: 11px;
@@ -4124,8 +4261,8 @@
     <header class="cab">
       <h1>Estook TPV, rediseñado</h1>
       <p>
-        Segunda vuelta de la maqueta: la entrada, la sala, la mesa, la venta rápida y los ajustes,
-        en cada aparato y con lo que hace cada uno. Toca lo que quieras: funciona.
+        Tercera vuelta: la entrada, la sala, la mesa, la venta rápida y los ajustes, en cada aparato
+        que tendrá un local y con cada forma de cobrar la tarjeta. Toca lo que quieras: funciona.
       </p>
     </header>
     <nav class="ctl" aria-label="Qué ver">
@@ -4141,8 +4278,13 @@
           <button data-dev="w">Caja Windows</button>
           <button data-dev="t">Tablet</button>
           <button data-dev="m">Móvil</button>
+          <button data-dev="p">TPV portátil</button>
         </div>
         <div class="grupo" id="g-rol" role="group" aria-label="Qué hace el aparato"></div>
+        <div class="grupo" id="g-pay" role="group" aria-label="Cómo se cobra la tarjeta">
+          <span>Tarjeta</span><button data-pay="0">Con datáfono</button
+          ><button data-pay="1">Estook Pay</button>
+        </div>
         <div class="grupo" id="g-t" role="group" aria-label="Tema">
           <button data-t="oscuro">Oscuro</button>
           <button data-t="claro">Claro</button>
@@ -4358,14 +4500,12 @@
             },
           },
           m: {
+            comandero: { nombre: 'Comandero de Ana', tipo: 'Móvil', yo: ['AN', 'Ana', 'Camarera'] },
+          },
+          p: {
             comandero: {
-              nombre: 'Comandero de Ana',
-              tipo: 'Datáfono aparte',
-              yo: ['AN', 'Ana', 'Camarera'],
-            },
-            cobra: {
-              nombre: 'Comandero de Ana',
-              tipo: 'Cobra con tarjeta',
+              nombre: 'TPV portátil',
+              tipo: 'Imprime el ticket',
               yo: ['AN', 'Ana', 'Camarera'],
             },
           },
@@ -4375,15 +4515,13 @@
             ['caja', 'Caja'],
             ['comandero', 'Comandero'],
           ],
-          m: [
-            ['comandero', 'Datáfono aparte'],
-            ['cobra', 'Cobra con tarjeta'],
-          ],
         };
         const S = {
           scr: 'sala',
           dev: 'w',
-          rol: { w: 'caja', t: 'caja', m: 'comandero' },
+          rol: { w: 'caja', t: 'caja', m: 'comandero', p: 'comandero' },
+          pay: false,
+          cobrando: null,
           t: 'oscuro',
           lio: true,
           vista: 'plano',
@@ -4438,6 +4576,28 @@
         const rol = () => S.rol[S.dev];
         const esCaja = () => rol() === 'caja';
         const perfil = () => PERFIL[S.dev][rol()];
+        const movil = () => S.dev === 'm' || S.dev === 'p';
+        /* La tarjeta: con datáfono (Pro) se apunta lo cobrado; con Estook Pay se cobra en el propio Android, y la caja de Windows lo manda a uno vinculado (0161) */
+        const tarjeta = () =>
+          !S.pay
+            ? { modo: 'dat', b: 'Cobrado con tarjeta', s: 'En el datáfono', corto: 'Datáfono' }
+            : S.dev === 'w'
+              ? {
+                  modo: 'env',
+                  b: 'Cobrar con tarjeta',
+                  s: 'Se cobra en el TPV portátil',
+                  corto: 'En el portátil',
+                }
+              : {
+                  modo: 'aqui',
+                  b: 'Cobrar con tarjeta',
+                  s: 'Acerca la tarjeta a este aparato',
+                  corto: 'Aquí',
+                };
+        const ticketSale = () =>
+          S.dev === 'p'
+            ? 'el ticket sale por este aparato'
+            : 'el ticket sale por la impresora de la caja';
         const yo = () => perfil().yo;
 
         const COL = {
@@ -5007,7 +5167,7 @@
         function barra(on) {
           const [ini, nom, pue] = yo();
           const caja = esCaja();
-          return `<header class="tb vidrio">
+          return `<header class="tb vidrio ${caja ? '' : 'centrada'}">
     <div class="marca">${simbolo()}<div><b>IKATZ</b><small>${perfil().nombre}</small></div></div>
     <nav class="nav">${NAV.map(([id, n, i, c]) => `<button class="${on === id ? 'on' : ''}" data-go="${id}">${ic(i, id === 'rapida' ? 'rayo-i' : '')}<span>${n}</span>${c ? `<span class="cuenta">${c}</span>` : ''}</button>`).join('')}</nav>
     <span class="hueco"></span>
@@ -5330,7 +5490,7 @@
           const cuenta = (s) => P.filter((p) => p.s === s.id).length;
           const herr = `<div class="herr vidrio">${S.busca ? `<label class="buscador">${ic('Buscar')}<input id="q" value="${S.q}" placeholder="Buscar producto" autocomplete="off"/></label>` : `<button class="b" data-busca="1" aria-label="Buscar">${ic('Buscar')}</button>`}<span class="sepv"></span>${dens.map(([id, n, i]) => `<button class="b ${d === id ? 'on' : ''}" data-dens="${id}" aria-label="${n}" title="${n}">${ic(i)}</button>`).join('')}</div>`;
           const rej = `<div class="rej ${d}">${lista.map(tile).join('')}</div>`;
-          if (S.dev === 'm') {
+          if (movil()) {
             const secc = SEC.map(
               (s) =>
                 `<button class="secc ${s.id === cat && !S.q ? 'on' : ''}" style="--sc:${s.c}" data-cat="${s.id}"><span class="bola">${ic(s.i)}</span>${s.n}<i>${cuenta(s)}</i></button>`,
@@ -5348,7 +5508,7 @@
     <div class="cat-cuerpo"><nav class="riel vidrio">${riel}</nav><div class="prods vidrio">${rej}</div></div>
   </div>`;
         }
-        /* Los pases: el que ya se marchó se cierra y no se elige; después, «Extra», que sale al momento */
+        /* Los pases: el que ya se marchó se cierra y no se elige; después, «Extra», un pase más */
         function pasesHtml() {
           return `<div class="pases">${PASES.filter(([id]) => paseVisible(id))
             .map(([id, n]) => {
@@ -5356,18 +5516,16 @@
                 cv = comoVaElPase(id);
               const sub = ce
                 ? `<small>${ic('Candado')}<span>${cv === 'servido' ? 'salió' : 'en marcha'}</span></small>`
-                : id === 'x'
-                  ? '<small>al momento</small>'
-                  : cv === 'espera'
-                    ? '<small>en espera</small>'
-                    : '';
+                : cv === 'espera'
+                  ? '<small>en espera</small>'
+                  : '';
               return `<button class="${S.pase === id ? 'on' : ''} ${ce ? 'cerrado' : ''} ${id === 'x' ? 'extra' : ''}" data-pase="${id}" ${ce ? 'disabled aria-disabled="true"' : ''} aria-pressed="${S.pase === id}">${n}${sub}</button>`;
             })
             .join('')}</div>`;
         }
         function notaDelPase() {
-          if (S.pase === 'b') return 'Lo de beber va a la barra al momento';
-          if (S.pase === 'x') return 'Extra: sale a cocina al momento, aparte de los pases';
+          if (S.pase === 'b') return 'Lo de beber va a la barra';
+          if (S.pase === 'x') return 'Añade un pase extra';
           if (S.pase === 'p') return 'El postre espera hasta que lo marches';
           const cv = comoVaElPase(S.pase);
           return cv === 'espera'
@@ -5383,7 +5541,7 @@
               servido: `<span class="est servido">${ic('Hecho')}Servido</span>`,
               marcha: `<span class="est marcha">En marcha</span>`,
               espera: `<span class="est espera">En espera</span>`,
-              nuevo: `<span class="est nuevo">${id === 'x' ? 'Sale al mandar' : 'Nuevo'}</span>`,
+              nuevo: `<span class="est nuevo">Nuevo</span>`,
             }[cv];
             const suma = ls.reduce((a, l) => a + l.q * PR[l.p].p, 0);
             return `<div class="pase"><div class="pase-cab">${PASEN[id]} ${chip}${cv === 'espera' ? `<button class="marchar" data-marchar="${id}">Marchar</button>` : ''}<span class="suma">${eur(suma)}</span></div>
@@ -5420,115 +5578,105 @@
     </div>
   </aside>`;
         }
-        /* Cómo se cobra en cada aparato: la caja con su cajón; el comandero con el datáfono, y el efectivo a la caja */
+        /* Cómo se cobra en cada aparato: la caja con su cajón; el comandero deja el efectivo para la caja (0145); la tarjeta, según el datáfono o Estook Pay */
         function metodosHtml(tot) {
-          const r = rol();
-          const m = (cls, c, i, b, s, attr) =>
-            `<button class="metodo ${cls}" ${attr}><span class="c" style="${c}">${ic(i)}</span><span><b>${b}</b><small>${s}</small></span></button>`;
+          const caja = esCaja(),
+            tj = tarjeta();
+          const m = (cls, c, i, b, sub, attr) =>
+            `<button class="metodo ${cls}" ${attr}><span class="c" style="${c}">${ic(i)}</span><span><b>${b}</b><small>${sub}</small></span></button>`;
           const verde = 'background:var(--bienbg);color:var(--bien)',
             azul = 'background:rgba(15,122,148,.18);color:#3ec6c8',
             naranja = 'background:var(--orbg);color:var(--or2)',
             gris = 'background:var(--raise2);color:var(--ink2)';
-          if (r === 'caja')
-            return (
-              m(
+          const bTarjeta =
+            tj.modo === 'dat'
+              ? m(
+                  '',
+                  naranja,
+                  'Cobrar',
+                  tj.b,
+                  tj.s,
+                  `data-cobrado="Tarjeta (datáfono) · ${eur(tot)}"`,
+                )
+              : m('pay', '', 'Cobrar', tj.b, tj.s, `data-tarjeta="${tot}"`);
+          const bEfectivo = caja
+            ? m(
                 '',
                 verde,
                 'Dinero',
                 'Efectivo',
                 'Se abre el cajón',
                 `data-cobrado="Efectivo · ${eur(tot)}"`,
-              ) +
-              m(
-                '',
-                naranja,
-                'Cobrar',
-                'Tarjeta',
-                'En el datáfono',
-                `data-cobrado="Tarjeta · ${eur(tot)}"`,
-              ) +
-              m(
-                '',
-                azul,
-                'Movil',
-                'Bizum',
-                'Al móvil del local',
-                `data-cobrado="Bizum · ${eur(tot)}"`,
-              ) +
-              m(
-                '',
-                gris,
-                'Juntar',
-                'Dividir',
-                'A partes o por platos',
-                'data-toast="Dividir la cuenta"',
               )
-            );
-          const tarjeta =
-            r === 'cobra'
-              ? m(
-                  'grande',
-                  '',
-                  'Cobrar',
-                  'Cobrar con tarjeta',
-                  'Acerca la tarjeta a este móvil',
-                  `data-cobrado="Tarjeta en este móvil · ${eur(tot)}"`,
-                )
-              : m(
-                  '',
-                  naranja,
-                  'Cobrar',
-                  'Tarjeta',
-                  'Cobrado en el datáfono',
-                  `data-cobrado="Tarjeta · ${eur(tot)}"`,
-                );
-          return (
-            tarjeta +
-            m(
-              '',
-              azul,
-              'Movil',
-              'Bizum',
-              'Al móvil del local',
-              `data-cobrado="Bizum · ${eur(tot)}"`,
-            ) +
-            m(
-              '',
-              verde,
-              'Dinero',
-              'Efectivo',
-              'Se deja para la caja',
-              `data-cobrado="Efectivo para la caja · ${eur(tot)}"`,
-            ) +
-            m(
-              '',
-              gris,
-              'Juntar',
-              'Dividir',
-              'A partes o por platos',
-              'data-toast="Dividir la cuenta"',
-            )
+            : m(
+                '',
+                verde,
+                'Dinero',
+                'Efectivo',
+                'Se deja para la caja',
+                `data-cobrado="Efectivo · ${eur(tot)} · queda para cobrar en la caja"`,
+              );
+          const bBizum = m(
+            '',
+            azul,
+            'Movil',
+            'Bizum',
+            'Al móvil del local',
+            `data-cobrado="Bizum · ${eur(tot)}"`,
           );
+          const bDividir = m(
+            '',
+            gris,
+            'Juntar',
+            'Dividir',
+            'A partes o por platos',
+            'data-toast="Dividir la cuenta"',
+          );
+          return caja && tj.modo === 'dat'
+            ? bEfectivo + bTarjeta + bBizum + bDividir
+            : bTarjeta + bEfectivo + bBizum + bDividir;
         }
         function cobrarHtml() {
           const tot = S.cobrar === 'mesa' ? mesaTotal() : rapTotal();
           const titulo = S.cobrar === 'mesa' ? 'Cobrar · Mesa 2' : 'Cobrar · Venta rápida';
-          if (S.dev === 'm')
-            return `<div class="velo" data-cierra="1"></div><div class="hoja vidrio"><div class="asa"></div><div class="hoja-cab"><h2>${titulo}</h2><button class="ib" data-cierra="1" aria-label="Cerrar">${ic('Cerrar')}</button></div><div style="padding:0 18px 22px;overflow:auto"><div class="modal" style="all:unset;display:block"><div class="cifra">${eur(tot)}</div><div class="sub2">IVA incluido</div><div class="metodos">${metodosHtml(tot)}</div></div></div></div>`;
-          return `<div class="velo" data-cierra="1"></div><div class="modal vidrio"><button class="cerrar-x" data-cierra="1" aria-label="Cerrar">${ic('Cerrar')}</button><h2>${titulo}</h2><div class="cifra">${eur(tot)}</div><div class="sub2">IVA incluido · ${esCaja() ? 'Caja 1' : 'el ticket sale en la impresora de este aparato'}</div><div class="metodos">${metodosHtml(tot)}</div></div>`;
+          const sub = `IVA incluido · ${ticketSale()}`;
+          if (movil())
+            return `<div class="velo" data-cierra="1"></div><div class="hoja vidrio"><div class="asa"></div><div class="hoja-cab"><h2>${titulo}</h2><button class="ib" data-cierra="1" aria-label="Cerrar">${ic('Cerrar')}</button></div><div style="padding:0 18px 22px;overflow:auto"><div class="cifra" style="font-size:46px;font-weight:800;letter-spacing:-.03em;line-height:1;margin:6px 0 4px">${eur(tot)}</div><div class="sub2" style="color:var(--ink3);font-weight:600;font-size:13px;margin-bottom:16px">${sub}</div><div class="metodos">${metodosHtml(tot)}</div></div></div>`;
+          return `<div class="velo" data-cierra="1"></div><div class="modal vidrio"><button class="cerrar-x" data-cierra="1" aria-label="Cerrar">${ic('Cerrar')}</button><h2>${titulo}</h2><div class="cifra">${eur(tot)}</div><div class="sub2">${sub}</div><div class="metodos">${metodosHtml(tot)}</div></div>`;
+        }
+        /* Con Estook Pay: la pantalla de cobro (la de la maqueta de Pay · 2, con ondas y la tarjeta que se acerca) */
+        function cobrandoHtml() {
+          const c = S.cobrando,
+            tj = tarjeta(),
+            ok = c.fase === 'ok';
+          const cuerpo = `<div class="cobrando"><div class="ondas">${ok ? `<span class="vale">${ic('Hecho')}</span>` : `<i></i><i></i><i></i><span class="tarj">${ic('Cobrar')}</span>`}</div>
+    <div class="cifra" style="font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1">${eur(c.tot)}</div>
+    <p class="cob-tx">${ok ? 'Cobrado' : tj.modo === 'env' ? 'Acerca la tarjeta al TPV portátil' : 'Acerca la tarjeta al lector NFC'}</p>
+    <p class="cob-sub">${ok ? ticketSale().replace('el ticket', 'El ticket') : tj.modo === 'env' ? 'Enviado desde la caja · espera a que lo cobren' : 'Sin contacto: tarjeta, móvil o reloj'}</p>
+    ${ok ? '' : `<div class="dos" style="margin-top:18px"><button class="bt" data-cierra="1">Cancelar</button><button class="bt pri" data-pasa="1">Pasar una tarjeta</button></div><p class="cob-sub" style="margin-top:10px;font-size:11.5px">En la maqueta, «Pasar una tarjeta» hace de cliente.</p>`}
+  </div>`;
+          if (movil())
+            return `<div class="velo"></div><div class="hoja vidrio" style="padding:10px 18px 26px"><div class="asa"></div>${cuerpo}</div>`;
+          return `<div class="velo"></div><div class="modal vidrio" style="width:440px">${cuerpo}</div>`;
         }
         function pagoRapida(tot) {
-          const r = rol();
-          if (r === 'caja')
-            return `<div class="tres"><button class="bt pago efe" data-cobrado="Efectivo · ${eur(tot)}">${ic('Dinero')}Efectivo</button><button class="bt pago pri" data-cobrado="Tarjeta · ${eur(tot)}">${ic('Cobrar')}Tarjeta<small>Datáfono</small></button><button class="bt pago biz" data-cobrado="Bizum · ${eur(tot)}">${ic('Movil')}Bizum</button></div>`;
-          return `<div class="tres"><button class="bt pago pri" data-cobrado="Tarjeta · ${eur(tot)}">${ic('Cobrar')}Tarjeta<small>${r === 'cobra' ? 'En este móvil' : 'Datáfono'}</small></button><button class="bt pago biz" data-cobrado="Bizum · ${eur(tot)}">${ic('Movil')}Bizum</button><button class="bt pago efe" data-cobrado="Efectivo para la caja · ${eur(tot)}">${ic('Dinero')}Efectivo<small>A la caja</small></button></div>`;
+          const tj = tarjeta();
+          const bt =
+            tj.modo === 'dat'
+              ? `data-cobrado="Tarjeta (datáfono) · ${eur(tot)}"`
+              : `data-tarjeta="${tot}"`;
+          const bTarjeta = `<button class="bt pago pri" ${bt}>${ic('Cobrar')}Tarjeta<small>${tj.corto}</small></button>`;
+          const bBizum = `<button class="bt pago biz" data-cobrado="Bizum · ${eur(tot)}">${ic('Movil')}Bizum</button>`;
+          if (esCaja())
+            return `<div class="tres"><button class="bt pago efe" data-cobrado="Efectivo · ${eur(tot)}">${ic('Dinero')}Efectivo<small>Cajón</small></button>${bTarjeta}${bBizum}</div>`;
+          return `<div class="tres">${bTarjeta}${bBizum}<button class="bt pago efe" data-cobrado="Efectivo · ${eur(tot)} · queda para cobrar en la caja">${ic('Dinero')}Efectivo<small>A la caja</small></button></div>`;
         }
         function pedidoRapida() {
           const tot = rapTotal(),
             uds = S.rap.reduce((a, l) => a + l.q, 0);
           return `<aside class="pedido vidrio">
     <div class="ped-cab" style="align-items:center"><span class="rayo">${ic('Prisa')}</span><div><h2>Venta rápida</h2><p>Pedido nuevo · ${uds} ${uds === 1 ? 'unidad' : 'unidades'}</p></div><div class="acciones"><button aria-label="Más" data-toast="Más: repetir el último, descuento">${ic('Mas')}</button></div></div>
-    <div class="seg"><button class="${S.aqui ? 'on' : ''}" data-aqui="1">Aquí</button><button class="${S.aqui ? '' : 'on'}" data-aqui="0">Para llevar</button></div>
+    <div class="seg"><button class="${S.aqui ? 'on' : ''}" data-aqui="1">Aquí</button><button class="${S.aqui ? '' : 'on'}" data-aqui="0">Llevar</button></div>
     <div class="lineas">${
       S.rap.length
         ? S.rap
@@ -5553,7 +5701,7 @@
           return `<div class="tarjetas">
     <div class="tj vidrio"><div class="t1"><span class="cua" style="background:var(--bienbg);color:var(--bien)">${ic('Caja')}</span>Caja</div><b>Abierta</b><p>Desde las 12:02 · Ricardo</p></div>
     <div class="tj vidrio"><div class="t1"><span class="cua" style="background:var(--orbg);color:var(--or2)">${ic('Reloj')}</span>Han fichado</div><div class="pila"><span class="avatar av-MA">MA</span><span class="avatar av-RI">RI</span><span class="avatar av-AN">AN</span><span class="avatar av-LU">LU</span></div><p>4 en el turno de comida</p></div>
-    <div class="tj vidrio"><div class="t1"><span class="cua" style="background:var(--infobg);color:var(--info)">${ic('Aparatos')}</span>Conectados</div><b>7 de 8</b><p class="aviso">${ic('Atencion')}La impresora de la barra no responde</p></div>
+    <div class="tj vidrio"><div class="t1"><span class="cua" style="background:var(--infobg);color:var(--info)">${ic('Aparatos')}</span>Conectados</div><b>8 de 9</b><p class="aviso">${ic('Atencion')}La impresora de la barra no responde</p></div>
     <div class="tj vidrio"><div class="t1"><span class="cua" style="background:rgba(168,148,232,.16);color:#a894e8">${ic('Calendario')}</span>Reservas hoy</div><b>3</b><p>La próxima, 14:30 · 4 personas</p></div>
   </div>`;
         }
@@ -5562,7 +5710,7 @@
             { length: 6 },
             (_, i) => `<i class="${i < S.pin.length ? 'on' : ''}"></i>`,
           ).join('');
-          const cancelar = esCaja() && S.dev !== 'm' ? 'Cancelar' : '';
+          const cancelar = esCaja() && !movil() ? 'Cancelar' : '';
           return `<div class="puntos">${puntos}</div><div class="teclado">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-tecla="${n}">${n}</button>`).join('')}<button class="muda" ${cancelar ? 'data-pinoff="1"' : ''}>${cancelar}</button><button data-tecla="0">0</button><button class="muda" data-borra="1" aria-label="Borrar">${ic('Atras')}</button></div>`;
         }
         const salaHoy = () => {
@@ -5580,7 +5728,7 @@
         function entradaHtml() {
           const caja = esCaja();
           const n = ahoraItems().reduce((a, [, it]) => a + it.length, 0);
-          if (S.dev === 'm')
+          if (movil())
             return (
               estadoMovil() +
               `<div class="m-ent">
@@ -5645,7 +5793,7 @@
           [
             'Los aparatos',
             [
-              ['aparatos', 'Aparatos del local', 'Aparatos', '5'],
+              ['aparatos', 'Aparatos del local', 'Aparatos', '6'],
               ['impresoras', 'Impresoras y cajón', 'Imprimir', '1 aviso'],
               ['pin', 'PIN y bloqueo', 'Candado', '10 min'],
             ],
@@ -5683,24 +5831,49 @@
     <div class="bloque"><h4>Las mesas</h4>${ir('Si no llegan, la mesa se libera a los', '', '<span class="estado-n">15 min</span>')}${ir('Qué mesas salen en la web', '10 de 18')}</div>`,
           caja: () => `<h2>La caja</h2><p class="lead">Abrir, cerrar y cobrar</p>
     <div class="bloque"><h4>Abrir y cerrar</h4>${paso('fondo', 'El fondo de siempre', 'Con lo que se abre cada día', '€', 10)}${ir('Al contar el cajón', '', '<span class="estado-n">Billete a billete</span>')}${ir('Propinas en efectivo', '', '<span class="estado-n">Al bote</span>')}</div>
-    <div class="bloque"><h4>Formas de pago</h4><div class="aj-fila"><div class="tx"><b>Efectivo y tarjeta</b></div><span class="estado-ok">${ic('Hecho')}Siempre</span></div>${inter('bizum', 'Bizum')}${inter('cheque', 'Cheque restaurante')}</div>`,
+    <div class="bloque"><h4>Formas de pago</h4><div class="aj-fila"><div class="tx"><b>Efectivo</b><small>Con el cajón de la caja</small></div><span class="estado-ok">${ic('Hecho')}Siempre</span></div><div class="aj-fila"><div class="tx"><b>Tarjeta</b><small>${S.pay ? 'Estook Pay: se cobra en tus aparatos Android · 3 cobran' : 'Con tu datáfono: se apunta lo cobrado'}</small></div><span class="estado-ok">${ic('Hecho')}Siempre</span></div>${inter('bizum', 'Bizum')}${inter('cheque', 'Cheque restaurante')}</div>`,
           factura: () => `<h2>Facturación</h2><p class="lead">Lo que pide Hacienda</p>
     <div class="bloque"><div class="aj-fila"><div class="tx"><b>VERI*FACTU</b><small>Cada ticket se manda a Hacienda al momento</small></div><span class="estado-ok">${ic('Bien')}Al día</span></div>${ir('Tu certificado', 'Caduca el 12-mar-2028')}${ir('Datos fiscales del local', 'IKATZ · NIF y dirección')}</div>`,
-          aparatos:
-            () => `<h2>Aparatos del local</h2><p class="lead">Los 5 conectados · las impresoras, en su apartado</p>
-    <div class="bloque">${[
-      ['Caja', 'Caja 1', 'Caja · Windows', 'ok'],
-      ['Movil', 'Comandero de Ana', 'Comandero · móvil', 'ok'],
-      ['Movil', 'Comandero de Luis', 'Comandero · móvil', 'ok'],
-      ['Tableta', 'Tablet de la terraza', 'Comandero · tablet', 'ok'],
-      ['Tableta', 'Pantalla de cocina', 'Cocina · tablet', 'ok'],
-    ]
-      .map(
-        ([i, n, s]) =>
-          `<div class="aj-fila"><span class="cua">${ic(i)}</span><div class="tx"><b>${n}</b><small>${s}</small></div><span class="estado-ok"><span class="punto"></span>En línea</span></div>`,
-      )
-      .join('')}</div>
-    <button class="bt pri" style="padding:0 20px;display:inline-flex" data-toast="Añadir aparato: con código o QR">${ic('Anadir')}Añadir aparato</button>`,
+          aparatos: () => {
+            const cajaT = S.dev === 't' && esCaja();
+            const pay = S.pay;
+            const L = [
+              [
+                'Caja',
+                'Caja 1',
+                cajaT ? 'Caja · tablet Android' : 'Caja · Windows',
+                pay ? (cajaT ? 'Cobra con tarjeta' : 'Manda la tarjeta al TPV portátil') : '',
+              ],
+              [
+                'Movil',
+                'Comandero de Ana',
+                'Comandero · móvil Android',
+                pay ? 'Cobra con tarjeta' : '',
+              ],
+              [
+                'Movil',
+                'Comandero de Luis',
+                'Comandero · iPhone',
+                pay ? 'En iPhone, no cobra' : '',
+              ],
+              [
+                'Tableta',
+                'Tablet de la terraza',
+                'Comandero · tablet Android',
+                pay ? 'Cobra con tarjeta' : '',
+              ],
+              [
+                'Movil',
+                'TPV portátil',
+                'Comandero · imprime el ticket',
+                pay ? 'Cobra con tarjeta' : '',
+              ],
+              ['Tableta', 'Pantalla de cocina', 'Cocina · tablet', ''],
+            ];
+            return `<h2>Aparatos del local</h2><p class="lead">Los 6 conectados · las impresoras, en su apartado</p>
+    <div class="bloque">${L.map(([i, n, sub, c]) => `<div class="aj-fila"><span class="cua">${ic(i)}</span><div class="tx"><b>${n}</b><small>${sub}${c ? ` · <span style="color:${c.startsWith('En iPhone') ? 'var(--ink3)' : 'var(--or2)'}">${c}</span>` : ''}</small></div><span class="estado-ok"><span class="punto"></span>En línea</span></div>`).join('')}</div>
+    <button class="bt pri" style="padding:0 20px;display:inline-flex" data-toast="Añadir aparato: con código o QR">${ic('Anadir')}Añadir aparato</button>`;
+          },
           impresoras: () => `<h2>Impresoras y cajón</h2><p class="lead">Qué sale por cada una</p>
     <div class="bloque">${ir('Cocina', 'Comandas de cocina', '<span class="estado-ok">En línea</span>')}${ir('Barra', 'Bebidas y cafés', '<span class="estado-mal">No responde</span>')}${ir('Caja', 'Tickets y cuentas', '<span class="estado-ok">En línea</span>')}</div>
     <div class="bloque"><div class="aj-fila"><div class="tx"><b>El cajón</b><small>Enchufado a la impresora de la caja</small></div><button class="btn-l" data-toast="Cajón abierto">Abrir el cajón</button></div>${inter('estrecho', 'Papel estrecho (58 mm)')}</div>`,
@@ -5830,7 +6003,7 @@
             `
   <div class="m-cuerpo" style="bottom:176px">
     <div class="m-sec">${c.secc}</div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin:-2px 0 10px"><div class="seg" style="margin:0;padding:3px"><button class="${S.aqui ? 'on' : ''}" style="padding:0 14px;height:36px" data-aqui="1">Aquí</button><button class="${S.aqui ? '' : 'on'}" style="padding:0 14px;height:36px" data-aqui="0">Para llevar</button></div>${c.densM}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:-2px 0 10px"><div class="seg" style="margin:0;padding:3px"><button class="${S.aqui ? 'on' : ''}" style="padding:0 14px;height:36px" data-aqui="1">Aquí</button><button class="${S.aqui ? '' : 'on'}" style="padding:0 14px;height:36px" data-aqui="0">Llevar</button></div>${c.densM}</div>
     ${c.rej}
   </div>
   <div class="m-barra vidrio" style="bottom:94px" data-hoja="1"><div class="tx"><b>${eur(tot)}</b><small>${uds} ${uds === 1 ? 'unidad' : 'unidades'} · ver el pedido</small></div><button class="bt pri" data-cobrar="rapida">${ic('Cobrar')}Cobrar</button></div>
@@ -5859,7 +6032,7 @@
         }
 
         /* ─────────── Pintar ─────────── */
-        const DEV = { w: [1366, 768], t: [1024, 768], m: [390, 844] };
+        const DEV = { w: [1366, 768], t: [1024, 768], m: [390, 844], p: [390, 844] };
         const app = document.getElementById('app'),
           marco = document.getElementById('marco'),
           caja = document.getElementById('cajaEscala'),
@@ -5870,9 +6043,10 @@
           app.style.width = w + 'px';
           app.style.height = h + 'px';
           app.dataset.t = S.t;
-          app.dataset.dev = S.dev;
+          app.dataset.dev = movil() ? 'm' : S.dev;
+          app.dataset.aparato = S.dev;
           marco.className = 'marco ' + S.dev;
-          const M = S.dev === 'm';
+          const M = movil();
           let html = '';
           if (S.scr === 'entrada') html = entradaHtml();
           else if (S.scr === 'sala') html = M ? salaMovil() : salaHtml();
@@ -5885,6 +6059,7 @@
                 `<div class="toma conbarra">${catalogo('rapida')}${pedidoRapida()}</div>`;
           else if (S.scr === 'ajustes') html = M ? ajustesMovil() : ajustesHtml();
           if (S.cobrar) html += cobrarHtml();
+          if (S.cobrando) html += cobrandoHtml();
           if (S.toast) html += `<div class="tostada">${ic('Bien')}${S.toast}</div>`;
           const sel = '.prods,.m-cuerpo,.ahora-lista,.lineas,.aj-lado';
           const scroll = [...app.querySelectorAll(sel)].map((e) => e.scrollTop);
@@ -5910,6 +6085,11 @@
               .querySelectorAll(`#${g} button`)
               .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[k] === S[k])));
           document
+            .querySelectorAll('#g-pay button')
+            .forEach((b) =>
+              b.setAttribute('aria-pressed', String((b.dataset.pay === '1') === S.pay)),
+            );
+          document
             .querySelectorAll('#g-lio button')
             .forEach((b) =>
               b.setAttribute('aria-pressed', String((b.dataset.lio === '1') === S.lio)),
@@ -5932,16 +6112,17 @@
         }
         function escala() {
           const [w, h] = DEV[S.dev];
-          const pad = { w: 24, t: 32, m: 22 }[S.dev];
+          const pad = { w: 24, t: 32, m: 22, p: 28 }[S.dev];
+          const padH = { w: 24, t: 32, m: 22, p: 48 }[S.dev];
           const fw = w + pad,
             fh = h + pad;
           const disp = escena.clientWidth - 24;
           const k = Math.min(1, disp / fw);
           marco.style.width = fw + 'px';
-          marco.style.height = fh + 'px';
+          marco.style.height = h + padH + 'px';
           marco.style.transform = `scale(${k})`;
           caja.style.width = fw * k + 'px';
-          caja.style.height = fh * k + 'px';
+          caja.style.height = (h + padH) * k + 'px';
         }
         function tostada(t) {
           S.toast = t;
@@ -5962,7 +6143,7 @@
               'A la izquierda la hora y el saludo, que cambia solo: buenos días, buenas tardes o buenas noches.',
               'El efectivo que deja un camarero sale aquí para cobrarlo, como ya hace la caja (0145).',
               'Abajo, de un vistazo: la caja, quién ha fichado, lo conectado y las reservas. Lo que falla, en ámbar.',
-              'En un comandero (tablet o móvil) el teclado sale directo: no ficha, no abre caja y va a la sala (0115).',
+              'En un comandero (tablet, móvil o TPV portátil) el teclado sale directo: no ficha, no abre caja y va a la sala (0115).',
             ],
           ],
           sala: [
@@ -5981,18 +6162,19 @@
             [
               'Secciones a la izquierda, platos en medio y comanda a la derecha.',
               'Pases: Bebidas, 1.º, 2.º y Postre. El que ya se marchó se cierra con su candado y no se elige.',
-              'En cuanto sale uno, aparece «Extra»: lo que se pida después va a cocina al momento, aparte, y nunca como otro 1.º. Prueba «Marchar» en el 2.º.',
+              'En cuanto se marcha uno, aparece «Extra»: lo que se pida después es un pase extra, nunca otro 1.º. Prueba «Marchar» en el 2.º.',
               'Al tocar una sección se marca su pase: bebidas, vinos y cafés a Bebidas; postres a Postre.',
               'Tres tamaños, Lista, Normal y Grande, guardados por sección. Sin foto, las iniciales.',
-              'Cobrar abre lo de cada aparato: la caja con su cajón; el comandero con el datáfono, y el efectivo se deja para la caja.',
+              'Cobrar abre lo de cada aparato y cada forma de cobrar la tarjeta: cámbialo arriba en «Tarjeta» y en el aparato.',
             ],
           ],
           rapida: [
             'La venta rápida',
             [
               'El mismo catálogo que la mesa, con los mismos tamaños por sección.',
-              'En la caja: Efectivo, Tarjeta (datáfono) y Bizum. En el comandero: Tarjeta, Bizum y Efectivo «a la caja».',
-              'Con «Cobra con tarjeta» (Estook Pay), la tarjeta se cobra en el propio móvil.',
+              'En la caja: Efectivo, Tarjeta y Bizum. En el comandero: Tarjeta, Bizum y Efectivo, que se deja para la caja.',
+              'Con datáfono, «Tarjeta» apunta lo cobrado. Con Estook Pay se cobra en el propio aparato Android; desde la caja de Windows, en el TPV portátil.',
+              'Aquí o Llevar, arriba del pedido.',
               'En el móvil, los cinco sitios abajo, como en el PC: Sala, Rápida, Llevar, Tickets y Reservas.',
             ],
           ],
@@ -6008,14 +6190,34 @@
           ],
         };
         const MATRIZ = [
-          ['Sala, Rápida, Llevar, Tickets y Reservas', 'si', 'si', 'si'],
-          ['Cobrar con tarjeta', 'Datáfono', 'Datáfono', 'En el móvil'],
-          ['Cobrar en efectivo', 'Con cajón', 'Se deja para la caja', 'Se deja para la caja'],
-          ['Bizum y cheque', 'si', 'si', 'si'],
-          ['Fichar', 'si', 'En la caja o en Estook', 'En la caja o en Estook'],
-          ['Abrir y cerrar la caja', 'si', 'no', 'no'],
-          ['Agotados y ajustes del local', 'si', 'no', 'no'],
-          ['Tema y bloquear', 'si', 'si', 'si'],
+          ['Sala, Rápida, Llevar, Tickets y Reservas', 'si', 'si', 'si', 'si'],
+          [
+            'Tarjeta, con datáfono',
+            '«Cobrado con tarjeta»',
+            '«Cobrado con tarjeta»',
+            '«Cobrado con tarjeta»',
+            '«Cobrado con tarjeta»',
+          ],
+          [
+            'Tarjeta, con Estook Pay',
+            'La manda al TPV portátil',
+            'En la propia tablet',
+            'En el propio aparato (en iPhone, no)',
+            'En el propio aparato',
+          ],
+          ['Efectivo', 'Con cajón', 'Con cajón', 'Se deja para la caja', 'Se deja para la caja'],
+          ['Bizum', 'si', 'si', 'si', 'si'],
+          [
+            'El ticket',
+            'Impresora de la caja',
+            'Impresora de la caja',
+            'Impresora de la caja',
+            'El propio aparato',
+          ],
+          ['Fichar', 'si', 'si', 'En la caja o en Estook', 'En la caja o en Estook'],
+          ['Abrir y cerrar la caja', 'si', 'si', 'no', 'no'],
+          ['Agotados y ajustes del local', 'si', 'si', 'no', 'no'],
+          ['Tema y bloquear', 'si', 'si', 'si', 'si'],
         ];
         function notas() {
           const [t, l] = NOTAS[S.scr];
@@ -6025,7 +6227,7 @@
               : x === 'no'
                 ? '<span class="no">No</span>'
                 : x;
-          const matriz = `<div class="nota ${S.scr === 'mesa' || S.scr === 'rapida' ? '' : 'ancha'}"><h2>Qué tiene cada aparato</h2><div class="tabla"><table><thead><tr><th></th><th>Caja (Windows o tablet)</th><th>Comandero (tablet o móvil)</th><th>Comandero que cobra</th></tr></thead><tbody>${MATRIZ.map(([a, ...r]) => `<tr><td>${a}</td>${r.map((x) => `<td>${v(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="peq">Cámbialo arriba con «Hace de». Las fotos de los platos son dibujos de la maqueta; los datos, inventados pero cuadran entre pantallas.</p></div>`;
+          const matriz = `<div class="nota ${S.scr === 'mesa' || S.scr === 'rapida' ? '' : 'ancha'}"><h2>Qué tiene cada aparato</h2><div class="tabla"><table><thead><tr><th></th><th>Caja Windows</th><th>Caja tablet Android</th><th>Comandero (tablet o móvil)</th><th>TPV portátil</th></tr></thead><tbody>${MATRIZ.map(([a, ...r]) => `<tr><td>${a}</td>${r.map((x) => `<td>${v(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="peq">Cámbialo arriba: el aparato, «Hace de» en la tablet y «Tarjeta». La pantalla de cocina va aparte (T4). Las fotos de los platos son dibujos de la maqueta; los datos, inventados pero cuadran entre pantallas.</p></div>`;
           const dens =
             S.scr === 'mesa' || S.scr === 'rapida'
               ? `<div class="nota"><h2>Los tres tamaños, por sección</h2><p>Se elige con los tres botones de arriba a la derecha y se queda guardado para esa sección.</p><div class="dens3">${[
@@ -6052,6 +6254,7 @@
           S.scr = scr;
           S.hoja = false;
           S.cobrar = false;
+          S.cobrando = null;
           S.busca = false;
           S.q = '';
           S.pinOn = false;
@@ -6066,7 +6269,14 @@
             S.dev = d.dev;
             S.hoja = false;
             S.cobrar = false;
+            S.cobrando = null;
             S.mias = false;
+            S.pinOn = false;
+            if (S.aj !== 'aparato' && !esCaja()) S.aj = 'aparato';
+          }
+          if (d.pay) {
+            S.pay = d.pay === '1';
+            S.cobrando = null;
           }
           if (d.rol) {
             S.rol[S.dev] = d.rol;
@@ -6085,7 +6295,7 @@
         };
         app.addEventListener('click', (ev) => {
           const b = ev.target.closest(
-            '[data-go],[data-toast],[data-cat],[data-dens],[data-add],[data-pase],[data-mas],[data-menos],[data-rmas],[data-rmenos],[data-mandar],[data-marchar],[data-hecho],[data-mias],[data-mesa],[data-aj],[data-ajm],[data-inter],[data-paso],[data-tema],[data-aqui],[data-vaciar],[data-busca],[data-pinon],[data-pinoff],[data-tecla],[data-borra],[data-tabm],[data-vista],[data-hoja],[data-cierra],[data-cobrar],[data-cobrado]',
+            '[data-go],[data-toast],[data-cat],[data-dens],[data-add],[data-pase],[data-mas],[data-menos],[data-rmas],[data-rmenos],[data-mandar],[data-marchar],[data-hecho],[data-mias],[data-mesa],[data-aj],[data-ajm],[data-inter],[data-paso],[data-tema],[data-aqui],[data-vaciar],[data-busca],[data-pinon],[data-pinoff],[data-tecla],[data-borra],[data-tabm],[data-vista],[data-hoja],[data-cierra],[data-cobrar],[data-cobrado],[data-tarjeta],[data-pasa]',
           );
           if (!b || b.disabled) return;
           const d = b.dataset;
@@ -6114,6 +6324,23 @@
             S.cobrar = false;
             S.hoja = false;
             return tostada(`Cobrado · ${d.cobrado}`);
+          }
+          if (d.tarjeta) {
+            S.cobrar = false;
+            S.hoja = false;
+            S.cobrando = { tot: +d.tarjeta, fase: 'espera' };
+            return pinta();
+          }
+          if (d.pasa !== undefined) {
+            S.cobrando.fase = 'ok';
+            pinta();
+            clearTimeout(tTostada);
+            tTostada = setTimeout(() => {
+              const t = S.cobrando?.tot;
+              S.cobrando = null;
+              if (t != null) tostada(`Cobrado con tarjeta · ${eur(t)}`);
+            }, 1400);
+            return;
           }
           if (d.go !== undefined) {
             if (FUERA[d.go]) return tostada(`${FUERA[d.go]}: no cambia en esta maqueta`);
@@ -6272,6 +6499,7 @@
           if (d.cierra !== undefined) {
             S.hoja = false;
             S.cobrar = false;
+            S.cobrando = null;
             return pinta();
           }
         });
@@ -6291,7 +6519,7 @@
         });
         const ro = new ResizeObserver(() => {
           escala();
-          if (S.scr === 'sala' && S.dev !== 'm' && S.vista === 'plano')
+          if (S.scr === 'sala' && !movil() && S.vista === 'plano')
             dibujarPlano(document.getElementById('planoIn'));
         });
         ro.observe(escena);

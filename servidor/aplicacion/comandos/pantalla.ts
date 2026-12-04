@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   TOPES_DE_LOS_MINUTOS_PARA_LA_CUENTA,
+  TOPES_DE_LOS_MINUTOS_DE_LA_CAMPANA,
   TOPES_DE_LOS_MINUTOS_PARA_MARCHAR,
 } from '@estook/dominio';
 import { tocarElServicio } from '../al-segundo.ts';
@@ -16,7 +17,7 @@ import {
 } from './aparatos.ts';
 import { destacharEnElLocal, tacharEnElLocal, type DondeSeTacha } from './cocina.ts';
 import { loDelLocalParaImprimir, type DondeSale } from '../impresion.ts';
-import { losMinutosParaMarchar } from '../servido.ts';
+import { losMinutosDeLaSala } from '../servido.ts';
 
 /**
  * **La pantalla de cocina** (T4 · 1, decisión 0116; Anexo 3.2 y 3.4), **y la de barra** (T4 · 2,
@@ -199,16 +200,18 @@ export interface LaCocinaYLaBarra {
   readonly barraSaleEn: DondeSale;
   /** Los camareros también marcan lo servido (0132). */
   readonly camarerosMarcan: boolean;
-  /** Los minutos de «¿Cuenta?» (0131, 0132). */
+  /** Los minutos de «Cobro», antes «¿Cuenta?» (0131, 0132, 0163). */
   readonly minutosParaLaCuenta: number;
   /** Al abrir una mesa (0153): preguntar, o siempre por pases, o siempre todo junto. */
   readonly comoSaleLaCocina: ComoSaleLaCocina;
-  /** A los cuántos minutos de salir un pase avisa de marchar el siguiente (0162). */
-  readonly minutosParaMarchar: number;
+  /** A los cuántos minutos de salir un pase avisa de marchar el siguiente (0162); nulo, no avisa. */
+  readonly minutosParaMarchar: number | null;
+  /** Cuántos minutos lleva la campana lo que la cocina acaba de sacar (0163). */
+  readonly minutosDeLaCampana: number;
 }
 
 async function losDeLaCocina(contexto: Contexto, localId: string): Promise<LaCocinaYLaBarra> {
-  const [filas, local, comoSale, minutosParaMarchar] = await Promise.all([
+  const [filas, local, comoSale, minutos] = await Promise.all([
     contexto.sql<
       {
         aviso_min: number;
@@ -223,7 +226,7 @@ async function losDeLaCocina(contexto: Contexto, localId: string): Promise<LaCoc
     `,
     loDelLocalParaImprimir(contexto, localId),
     comoSaleLaCocina(contexto, localId),
-    losMinutosParaMarchar(contexto, localId),
+    losMinutosDeLaSala(contexto, localId),
   ]);
   const fila = filas[0];
   if (fila === undefined || local === null) throw new FalloDeAplicacion('local_ajeno');
@@ -236,7 +239,8 @@ async function losDeLaCocina(contexto: Contexto, localId: string): Promise<LaCoc
     camarerosMarcan: fila.camareros_marcan,
     minutosParaLaCuenta: fila.minutos_para_la_cuenta,
     comoSaleLaCocina: comoSale,
-    minutosParaMarchar,
+    minutosParaMarchar: minutos.marchar,
+    minutosDeLaCampana: minutos.campana,
   };
 }
 
@@ -270,12 +274,23 @@ const entradaCocinaYBarra = z
       .optional(),
     /** Al abrir una mesa (0153). Sin él (un TPV de antes), se queda como estaba. */
     como_sale_la_cocina: z.enum(['preguntar', 'pases', 'junto']).optional(),
-    /** Los minutos de «Marchar» (0162), en Ajustes › Colores. Sin él, se quedan como estaban. */
+    /**
+     * Los minutos de «Marchar» (0162), en Ajustes › Colores; nulo, no avisa (0163). Sin él, se quedan
+     * como estaban.
+     */
     minutos_para_marchar: z
       .number()
       .int()
       .min(TOPES_DE_LOS_MINUTOS_PARA_MARCHAR.minimo)
       .max(TOPES_DE_LOS_MINUTOS_PARA_MARCHAR.maximo)
+      .nullable()
+      .optional(),
+    /** Los minutos de la campana (0163), también en Colores. */
+    minutos_de_la_campana: z
+      .number()
+      .int()
+      .min(TOPES_DE_LOS_MINUTOS_DE_LA_CAMPANA.minimo)
+      .max(TOPES_DE_LOS_MINUTOS_DE_LA_CAMPANA.maximo)
       .optional(),
   })
   .strict()
@@ -327,6 +342,18 @@ export const guardarLaCocinaYLaBarra = comando<
                 ${contexto.ahora.toISOString()}::timestamptz)
         on conflict (local_id) do update
           set minutos_para_marchar = excluded.minutos_para_marchar,
+              cambiado_por = excluded.cambiado_por,
+              cambiado_en = excluded.cambiado_en
+      `;
+      await tocarElServicio(contexto, localId);
+    }
+    if (entrada.minutos_de_la_campana !== undefined) {
+      await contexto.sql`
+        insert into estook.ajustes_del_tpv (local_id, minutos_de_la_campana, cambiado_por, cambiado_en)
+        values (${localId}::uuid, ${entrada.minutos_de_la_campana}::smallint, ${contexto.personaId}::uuid,
+                ${contexto.ahora.toISOString()}::timestamptz)
+        on conflict (local_id) do update
+          set minutos_de_la_campana = excluded.minutos_de_la_campana,
               cambiado_por = excluded.cambiado_por,
               cambiado_en = excluded.cambiado_en
       `;

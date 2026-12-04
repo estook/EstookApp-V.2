@@ -1,4 +1,8 @@
-import { MINUTOS_PARA_LA_CUENTA, MINUTOS_PARA_MARCHAR } from '@estook/dominio';
+import {
+  MINUTOS_DE_LA_CAMPANA,
+  MINUTOS_PARA_LA_CUENTA,
+  MINUTOS_PARA_MARCHAR,
+} from '@estook/dominio';
 import type { Contexto } from './contrato.ts';
 import { loDelLocalParaImprimir } from './impresion.ts';
 import { enNombreDelSistema } from './pago.ts';
@@ -17,7 +21,7 @@ import { enNombreDelSistema } from './pago.ts';
 export interface LoServidoDelLocal {
   /** La opción del local: los camareros también marcan lo servido. */
   readonly camarerosMarcan: boolean;
-  /** Los minutos de «¿Cuenta?» del local. */
+  /** Los minutos de «Cobro» del local (0163). */
   readonly minutosParaLaCuenta: number;
   /** Lo de la cocina y lo de la barra solo en papel: nadie lo tacha. */
   readonly cocinaSoloEnPapel: boolean;
@@ -55,17 +59,32 @@ export function laSalaMarcaAlgo(_lo: LoServidoDelLocal): boolean {
   return true;
 }
 
+/** Los minutos de la sala que van en Ajustes del TPV › Colores (0162, 0163). */
+export interface LosMinutosDeLaSala {
+  /** A los cuántos minutos de salir un pase avisa de marchar el siguiente; nulo, no avisa. */
+  readonly marchar: number | null;
+  /** Cuántos minutos lleva la campana lo que la cocina acaba de sacar. */
+  readonly campana: number;
+}
+
 /**
- * **A los cuántos minutos de salir un pase avisa la sala de marchar el siguiente** (el rediseño del
- * TPV, 0162): de los ajustes del TPV, como cómo sale la cocina (0126). Lo lee el plano en cualquier
- * aparato de sala, y lo cambia la caja en Ajustes › Colores.
+ * **Los minutos de «Marchar» y de la campana** (el rediseño del TPV, 0162 y 0163): de los ajustes del
+ * TPV, como cómo sale la cocina (0126). Los lee el plano en cualquier aparato de sala, y los cambia
+ * la caja en Ajustes › Colores. Sin ajustes, los de fábrica.
  */
-export async function losMinutosParaMarchar(contexto: Contexto, localId: string): Promise<number> {
+export async function losMinutosDeLaSala(
+  contexto: Contexto,
+  localId: string,
+): Promise<LosMinutosDeLaSala> {
   const filas = await enNombreDelSistema(
     contexto,
-    () => contexto.sql<{ minutos_para_marchar: number }[]>`
-      select minutos_para_marchar from estook.ajustes_del_tpv where local_id = ${localId}::uuid
+    () => contexto.sql<{ minutos_para_marchar: number | null; minutos_de_la_campana: number }[]>`
+      select minutos_para_marchar, minutos_de_la_campana
+        from estook.ajustes_del_tpv where local_id = ${localId}::uuid
     `,
   );
-  return filas[0]?.minutos_para_marchar ?? MINUTOS_PARA_MARCHAR;
+  const fila = filas[0];
+  return fila === undefined
+    ? { marchar: MINUTOS_PARA_MARCHAR, campana: MINUTOS_DE_LA_CAMPANA }
+    : { marchar: fila.minutos_para_marchar, campana: fila.minutos_de_la_campana };
 }

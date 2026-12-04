@@ -9,8 +9,10 @@ import {
   jornadaDe,
   fechaOperativa,
   laJornadaEntera,
-  laBebidaDeLaMesa,
+  elPaseListo,
+  hayRetraso,
   laMesaEnCocina,
+  losPasesEnMarcha,
   lasAlergiasQueLleva,
   laRondaDeLaBarra,
   loSiguienteDeLaMesa,
@@ -28,15 +30,18 @@ import {
   type LaMesaEnCocina,
   type LoSiguiente,
   type PaseDeLaBotonera,
+  type PaseEnMarcha,
   type QuienLoPrepara,
 } from '@estook/dominio';
 import { laBotoneraGuardada } from '../botonera.ts';
+import { enNombreDelSistema } from '../pago.ts';
 import { losGruposDeLosPlatos } from '../opciones.ts';
 import {
   laSalaMarca,
   laSalaMarcaAlgo,
-  losMinutosParaMarchar,
+  losMinutosDeLaSala,
   loServidoDelLocal,
+  type LosMinutosDeLaSala,
 } from '../servido.ts';
 import { lasSalasDibujadas, type MesaDibujada, type SalaDibujada } from './plano.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
@@ -112,8 +117,8 @@ function lasIniciales(nombre: string | null): string | null {
 // ═══ El plano ═════════════════════════════════════════════════════════════════
 
 /**
- * Libre, o cómo va la mesa (`comoVaLaMesa`, 0131): sentados y sin pedir; con algo sin mandar;
- * toca marchar; **esperando a la cocina**; comiendo; y **para cobrar**.
+ * Libre, o cómo va la mesa (`comoVaLaMesa`, 0163): sin pedir, sin mandar, bebidas, en cocina,
+ * listo, toca marchar y cobro.
  */
 export type EstadoDeLaMesa = 'libre' | ComoVaLaMesa;
 
@@ -143,18 +148,26 @@ export interface CuentaEnElPlano {
   readonly loSiguiente: LoSiguiente;
   /** Su camarero ha fichado la salida: «Ana ha fichado la salida» (Anexo 11.8). */
   readonly suCamareroSeHaIdo: boolean;
-  /** Cómo va (0131), también para lo de la barra y para llevar, que no tienen mesa. */
+  /** Cómo va (0163), también para lo de la barra y para llevar, que no tienen mesa. */
   readonly comoVa: ComoVaLaMesa;
   /**
-   * Los minutos de lo que dice: sin pedir, desde que se sentaron; esperando, desde que la
-   * cocina lo recibió (como su tarjeta); para cobrar, desde lo último; marchar, desde que salió el
-   * pase de antes (0162). Nulo comiendo.
+   * Los minutos de lo que dice (0163): sin pedir, desde que se sentaron; en cocina, desde que se
+   * marchó (como su tarjeta); listo y marchar, desde que salió el pase; cobro, desde que la pidieron
+   * (o desde lo último). Nulo en lo demás.
    */
   readonly minutosEnElEstado: number | null;
-  /** Esperando: el color de la cocina (verde, ámbar o rojo). Nulo si no, o si nadie tacha. */
+  /** En cocina: el color de su pantalla (verde, ámbar o rojo). Nulo si no, o si nadie tacha. */
   readonly colorDelTiempo: ColorDelTiempo | null;
-  /** Si pidió algo de cocina: una mesa solo de bebida dice «Bebiendo», no «Comiendo». */
+  /** Si pidió algo de cocina. */
   readonly conComida: boolean;
+  /** Los pases en marcha con sus platos (0163): «P1 · 2/3», o «M/P · 5/8» con «Marcha y pasa». */
+  readonly enMarcha: readonly PaseEnMarcha[];
+  /** El pase que acaba de salir mientras el siguiente espera: «P1 listo». Nulo en «Todo listo». */
+  readonly paseListo: number | null;
+  /** Lleva más de lo de «tarde» en cocina (0163): la mesa en rojo, con lo que dice de siempre. */
+  readonly retraso: boolean;
+  /** La cocina ha sacado algo hace menos de los minutos de la campana (0163). */
+  readonly campana: boolean;
   /** El efectivo que espera en la caja (0145): «Cobrar efectivo · Ricardo · 40,00 €». */
   readonly pendientes: readonly CobroPendienteEnLaMesa[];
 }
@@ -235,10 +248,10 @@ interface LaCocinaParaElPlano {
   readonly tardeMin: number;
   /** Solo en papel: nadie tacha, y el tiempo no se pone en rojo (lo marca el camarero, 0132). */
   readonly nadieTacha: boolean;
-  /** Los minutos de «¿Cuenta?» del local (0132). */
+  /** Los minutos de «Cobro» del local (0132, 0163). */
   readonly minutosParaLaCuenta: number;
-  /** Los minutos de «Marchar» del local (0162). */
-  readonly minutosParaMarchar: number;
+  /** Los minutos de «Marchar» y de la campana del local (0162, 0163). */
+  readonly minutos: LosMinutosDeLaSala;
 }
 
 export interface SalidaElPlano {
@@ -286,14 +299,16 @@ function enElPlano(
   seHanIdo: ReadonlySet<string>,
   cocina: LaCocinaParaElPlano,
   pendientes: readonly CobroPendienteEnLaMesa[],
+  /** Cuándo pidieron la cuenta (0163): se imprimió, se cobró una parte o se dejó en la caja. */
+  laPidieronEn: string | null,
 ): CuentaEnElPlano {
   const minutos = minutosDesde(contexto, cuenta.abierta_en) ?? 0;
-  const loSiguiente = loSiguienteDeLaMesa(
-    platos.map(comoPlatoDeLaMesa),
-    pases.map(comoPaseDeLaMesa),
-  );
+  const enElDominio = platos.map(comoPlatoDeLaMesa);
+  const susPases = pases.map(comoPaseDeLaMesa);
+  const loSiguiente = loSiguienteDeLaMesa(enElDominio, susPases);
   const vivos = platos.filter((l) => l.quitada_en === null);
   const deCocina = vivos.filter((l) => l.destino === 'cocina' && l.mandada_en !== null);
+  const deLaBarra = vivos.filter((l) => l.destino === 'barra' && l.mandada_en !== null);
   const desde = desdeCuandoEnCocina(
     deCocina.map((l) => l.mandada_en as string),
     pases.flatMap((p) => (p.marchado_en === null ? [] : [p.marchado_en])),
@@ -302,6 +317,12 @@ function enElPlano(
   const loUltimo = laMasReciente([
     ...vivos.map((l) => l.salio_en),
     ...vivos.map((l) => l.mandada_en),
+    ...pases.map((p) => p.fuera_en),
+  ]);
+  // Lo último que sacó la cocina (0163): de ahí cuentan «Todo listo» y la campana. Lo que marcó
+  // servido el propio camarero no le avisa a él.
+  const loUltimoDeCocina = laMasReciente([
+    ...deCocina.filter((l) => !l.servida_en_sala).map((l) => l.salio_en),
     ...pases.map((p) => p.fuera_en),
   ]);
   // Cuándo salió entero lo de antes del pase que toca marchar (0162): lo último tachado de los
@@ -318,23 +339,19 @@ function enElPlano(
   const minutosDesdeQueSalioElPase = minutosDesde(contexto, salioElPase);
   const comoVa = comoVaLaMesa({
     loSiguiente,
-    enCocina: laMesaEnCocina(platos.map(comoPlatoDeLaMesa), pases.map(comoPaseDeLaMesa)),
-    bebida: laBebidaDeLaMesa(
-      platos.map((l) => ({
-        destino: l.destino,
-        mandado: l.mandada_en !== null,
-        quitado: l.quitada_en !== null,
-        salio: l.salio_en !== null,
-        servidaEnSala: l.servida_en_sala,
-      })),
-    ),
+    enCocina: laMesaEnCocina(enElDominio, susPases),
     conComida: deCocina.length > 0,
+    conBebida: deLaBarra.length > 0,
+    // Lo servido es lo que la sala marcó: lo tachado en la barra aún hay que llevarlo (0153).
+    bebidaPorServir: deLaBarra.some((l) => !(l.salio_en !== null && l.servida_en_sala)),
+    pidieronLaCuenta: laPidieronEn !== null,
     minutosDesdeLoUltimo: minutosDesde(contexto, loUltimo),
     minutosParaLaCuenta: cocina.minutosParaLaCuenta,
     minutosDesdeQueSalioElPase,
-    minutosParaMarchar: cocina.minutosParaMarchar,
+    minutosParaMarchar: cocina.minutos.marchar,
   });
   const minutosEnCocina = minutosDesde(contexto, desde) ?? 0;
+  const minutosDesdeQueSalio = minutosDesde(contexto, loUltimoDeCocina);
   return {
     cuentaId: cuenta.id,
     titulo: elTituloDeLaCuenta(cuenta),
@@ -359,18 +376,27 @@ function enElPlano(
     minutosEnElEstado:
       comoVa === 'sin_pedir'
         ? minutos
-        : comoVa === 'esperando'
+        : comoVa === 'cocina'
           ? minutosEnCocina
           : comoVa === 'para_cobrar'
-            ? (minutosDesde(contexto, loUltimo) ?? 0)
+            ? (minutosDesde(contexto, laPidieronEn ?? loUltimo) ?? 0)
             : comoVa === 'toca_marchar'
               ? minutosDesdeQueSalioElPase
-              : null,
+              : comoVa === 'listo'
+                ? loSiguiente.que === 'marchar'
+                  ? minutosDesdeQueSalioElPase
+                  : minutosDesdeQueSalio
+                : null,
     colorDelTiempo:
-      comoVa === 'esperando' && !cocina.nadieTacha
-        ? elColorDelTiempo(minutosEnCocina, cocina)
-        : null,
+      comoVa === 'cocina' && !cocina.nadieTacha ? elColorDelTiempo(minutosEnCocina, cocina) : null,
     conComida: deCocina.length > 0,
+    enMarcha: losPasesEnMarcha(enElDominio, susPases, cuenta.por_pases),
+    paseListo:
+      comoVa === 'listo' && loSiguiente.que === 'marchar'
+        ? elPaseListo(enElDominio, susPases, loSiguiente.pase)
+        : null,
+    retraso: hayRetraso(comoVa, minutosEnCocina, cocina),
+    campana: minutosDesdeQueSalio !== null && minutosDesdeQueSalio < cocina.minutos.campana,
     pendientes,
   };
 }
@@ -390,6 +416,33 @@ function elEstado(cuenta: CuentaEnElPlano | null): EstadoDeLaMesa {
 }
 
 /**
+ * **Cuándo pidieron la cuenta** (0163): lo primero de imprimir la cuenta o de cobrar una parte. Se
+ * mira en nombre del sistema: quien no cobra también tiene que ver la mesa en «Cobro», como la caja.
+ */
+async function cuandoPidieronLaCuenta(
+  contexto: Contexto,
+  cuentas: readonly string[],
+): Promise<Map<string, string>> {
+  if (cuentas.length === 0) return new Map();
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ cuenta_id: string; desde: string }[]>`
+      select cuenta_id::text as cuenta_id,
+             to_char(min(desde) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as desde
+        from (
+          select t.cuenta_id, t.creado_en as desde from estook.trabajo_de_impresion t
+           where t.tipo = 'precuenta' and t.cuenta_id = any (${cuentas as string[]}::uuid[])
+          union all
+          select c.cuenta_id, c.cobrado_en from estook.cobro c
+           where c.cuenta_id = any (${cuentas as string[]}::uuid[])
+        ) pedida
+       group by cuenta_id
+    `,
+  );
+  return new Map(filas.map((f) => [f.cuenta_id, f.desde]));
+}
+
+/**
  * **Las cuentas abiertas como las pinta el plano**, cada una con cómo va (`comoVaLaMesa`), con sus
  * platos y lo servido del local. La usan el plano y el Panel (el rediseño, entrega 3: «Mesas
  * ahora», con las que esperan la cuenta): las dos cuentan las mesas igual.
@@ -406,19 +459,20 @@ export async function lasCuentasAbiertasEnElPlano(contexto: Contexto, localId: s
   const seHanIdo = new Set(idos.map((f) => f.persona_id));
   // Los minutos del semáforo de la cocina y si la cocina tacha (0131): el plano pinta el
   // tiempo de cada mesa como lo pinta la pantalla de cocina.
-  const [minutosDeLaCocina, servido, minutosParaMarchar] = await Promise.all([
+  const [minutosDeLaCocina, servido, minutos, laPidieron] = await Promise.all([
     contexto.sql<{ aviso_min: number; tarde_min: number }[]>`
       select aviso_min, tarde_min from estook.la_cocina_del_local(${localId}::uuid)
     `,
     loServidoDelLocal(contexto, localId),
-    losMinutosParaMarchar(contexto, localId),
+    losMinutosDeLaSala(contexto, localId),
+    cuandoPidieronLaCuenta(contexto, ids),
   ]);
   const cocina: LaCocinaParaElPlano = {
     avisoMin: minutosDeLaCocina[0]?.aviso_min ?? 10,
     tardeMin: minutosDeLaCocina[0]?.tarde_min ?? 20,
     nadieTacha: servido.cocinaSoloEnPapel,
     minutosParaLaCuenta: servido.minutosParaLaCuenta,
-    minutosParaMarchar,
+    minutos,
   };
   const enPlano = cuentas.map((c) => ({
     fila: c,
@@ -430,6 +484,10 @@ export async function lasCuentasAbiertasEnElPlano(contexto: Contexto, localId: s
       seHanIdo,
       cocina,
       pendientes.get(c.id) ?? [],
+      // Lo primero: imprimirla, cobrar una parte o dejar el efectivo en la caja.
+      [laPidieron.get(c.id), ...(pendientes.get(c.id) ?? []).map((p) => p.desde)]
+        .filter((h): h is string => h !== undefined)
+        .sort()[0] ?? null,
     ),
   }));
   return { enPlano, platos, servido };

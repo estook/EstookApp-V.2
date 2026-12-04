@@ -1269,12 +1269,12 @@ export const marchar = comando<{ cuenta_id: string; pase: number }, { pase: numb
       throw new FalloDeAplicacion(existe.length === 0 ? 'no_existe' : 'ya_hecho', {
         porque:
           existe.length === 0
-            ? `Esta mesa no tiene nada en el ${entrada.pase}.º.`
-            : `El ${entrada.pase}.º ya está marchado.`,
+            ? `Esta mesa no tiene nada en ${elNombreDelPase(entrada.pase)}.`
+            : `${elNombreDelPase(entrada.pase)} ya está marchado.`,
       });
     }
     await avisar(contexto, localId, 'marchar', cuenta.id, { pase: entrada.pase });
-    // En papel (T5 · 1): «¡Marcha el 2.º!», con lo que falta por salir de ese pase.
+    // En papel (T5 · 1): «¡MARCHA P2!», con lo que falta por salir de ese pase.
     const delPase = (await losPlatos(contexto, [cuenta.id])).filter(
       (l) =>
         l.pase === entrada.pase &&
@@ -1314,7 +1314,7 @@ export const cambiarLaMesa = comando<EntradaCambiarLaMesa, { cuentaId: string }>
     const cuenta = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
     if (entrada.por_pases === true && cuenta.tipo === 'para_llevar') {
       throw new FalloDeAplicacion('faltan_datos', {
-        porque: 'Lo de llevar sale todo junto: no va por pases.',
+        porque: 'Lo de llevar sale a la vez: no va por pases.',
       });
     }
     const nota =

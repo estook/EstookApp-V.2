@@ -21,7 +21,7 @@ import { LaCajaEnAjustes } from './LaCajaEnAjustes.tsx';
 import { Productos } from '../productos/Productos.tsx';
 import { LaDeclaracion } from './LaDeclaracion.tsx';
 import { ComoFacturaEnUnaLinea, LaFacturacion } from './LaFacturacion.tsx';
-import { ponerElTema, usarElTemaElegido, type TemaDelTpv } from '../ganchos/usarElTema.ts';
+import { ElegirElTema } from './ElegirElTema.tsx';
 
 /**
  * **Ajustes del TPV**, detrás del engranaje (la entrada nueva, maqueta 2; Anexo 11.13): todo lo
@@ -427,42 +427,6 @@ function Fila({ apartado: a }: { readonly apartado: Apartado }) {
       </span>
       <IconoFlechaDerecha size={22} className="shrink-0 text-texto-tenue" />
     </button>
-  );
-}
-
-const LOS_TEMAS: readonly { readonly valor: TemaDelTpv; readonly texto: string }[] = [
-  { valor: 'claro', texto: 'Claro' },
-  { valor: 'oscuro', texto: 'Oscuro' },
-  { valor: 'auto', texto: 'Auto' },
-];
-
-/** Oscuro, claro o automático, de este aparato (0143): en Ajustes y en «Tú», abajo en el móvil. */
-export function ElegirElTema({ etiquetadoPor }: { readonly etiquetadoPor: string }) {
-  const tema = usarElTemaElegido();
-  return (
-    <div
-      role="radiogroup"
-      aria-labelledby={etiquetadoPor}
-      className="flex rounded-grande bg-charcoal p-[3px]"
-    >
-      {LOS_TEMAS.map((t) => (
-        <button
-          key={t.valor}
-          type="button"
-          role="radio"
-          aria-checked={tema === t.valor}
-          onClick={() => {
-            ponerElTema(t.valor);
-          }}
-          className={[
-            'min-h-toque rounded-medio px-e4 font-bold',
-            tema === t.valor ? 'bg-superficie text-texto shadow' : 'text-texto-suave',
-          ].join(' ')}
-        >
-          {t.texto}
-        </button>
-      ))}
-    </div>
   );
 }
 

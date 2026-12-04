@@ -9,7 +9,7 @@ import {
 import { Hoja } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { irA } from '../navegar.ts';
-import { ElegirElTema } from '../ajustes/AjustesDelTpv.tsx';
+import { ElegirElTema } from '../ajustes/ElegirElTema.tsx';
 import { usarLosSitios } from '../ganchos/usarLosSitios.ts';
 import { Avatar } from './Avatar.tsx';
 

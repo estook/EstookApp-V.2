@@ -1,9 +1,9 @@
 # 0163 · Los estados de la mesa y los pases P1, P2, P3…
 
 **Fecha:** 4 de diciembre de 2026
-**Estado:** hecho el 4-dic en la rama `el-rediseno-del-tpv-2` (migración 0152). Es la **entrega 2 ·
-1** del rediseño del TPV ([0162](0162-el-rediseno-del-tpv-de-cristal.md)). El raíl de secciones,
-los tres tamaños y las iniciales van en la **2 · 2**.
+**Estado:** en producción (#239, migración 0152). Es la **entrega 2 · 1** del rediseño del TPV
+([0162](0162-el-rediseno-del-tpv-de-cristal.md)). El raíl de secciones, los tres tamaños y las
+iniciales, en la **2 · 2** (la 0162, sección 7).
 **Sale de:** la investigación de Richi del 4-dic, con capturas para los iconos («prioriza nuestro
 diseño; si algo queda mejor en nuestro sistema, hazlo»).
 **Cambia:** los seis colores de la [0148](0148-el-rediseno.md), «Todo junto», el botón «Extra» de
@@ -79,5 +79,7 @@ la maqueta de la 0162, «Comiendo» y los pases «1.º, 2.º».
 
 ## 4 · Lo que queda
 
-La **entrega 2 · 2**: el raíl de secciones, los tres tamaños por sección y aparato, y las iniciales
-sin foto. Luego **3 · Vender** y **4 · La entrada**.
+La **entrega 2 · 2** (el raíl de secciones, los tres tamaños por sección y aparato, y las iniciales
+sin foto), hecha: en la 0162, sección 7. Allí la comanda enseña cada pase con su estado (Servido,
+Listo, En marcha, En espera, Nuevo) y «Marchar» en el suyo. Quedan **3 · Vender** y **4 · La
+entrada**.

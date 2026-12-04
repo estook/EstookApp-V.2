@@ -161,10 +161,11 @@ test('la sala: dibujarla en el TPV, abrir la mesa, pedir con los pases en pesta�
     timeout: 15_000,
   });
   await tocar(page.getByRole('button', { name: /^Caña, 2,50 €/ }));
-  // **El pase lo elige el camarero** (Richi, 28-oct): cambiar de página no lo cambia. La
-  // comida tocada con «Bebidas» marcada va a P1, y se marca P1.
+  // **Al tocar una sección se marca su pase** (la maqueta de cristal, 0162): de Bebidas a la
+  // comida, P1. Entre secciones de comida **el pase lo elige el camarero** (Richi, 28-oct):
+  // cambiar de página no lo cambia.
   await tocar(page.getByRole('button', { name: 'Entrantes', exact: true }));
-  await expect(page.getByRole('radio', { name: 'Bebidas', checked: true })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'P1', checked: true })).toBeVisible();
   await tocar(page.getByRole('button', { name: /^Croquetas, 9,00 €/ }));
   await expect(page.getByRole('radio', { name: 'P1', checked: true })).toBeVisible();
   await tocar(page.getByRole('button', { name: /^Croquetas, 9,00 €/ }));
@@ -173,7 +174,7 @@ test('la sala: dibujarla en el TPV, abrir la mesa, pedir con los pases en pesta�
   // El entrecot, de segundo: un toque en su pestaña.
   await tocar(page.getByRole('radio', { name: 'P2', exact: true }));
   await tocar(page.getByRole('button', { name: /^Entrecot, 22,00 €/ }));
-  await tocar(page.getByRole('button', { name: 'Mandar' }));
+  await tocar(page.getByRole('button', { name: /^Mandar \d/ }));
   expect(
     toques,
     'una comanda de cuatro platos en diez toques, y uno por cada pase que elige el camarero (10.3)',
@@ -189,14 +190,14 @@ test('la sala: dibujarla en el TPV, abrir la mesa, pedir con los pases en pesta�
 
   // Marcha el camarero, cuando quiera: la cocina no ve si la mesa va acabando.
   if (!enElOrdenador) {
-    await page.getByRole('button', { name: /Ver la cuenta/ }).click();
+    await page.getByRole('button', { name: /^Ver el pedido/ }).click();
   }
-  await expect(page.getByRole('heading', { name: 'P2 · en espera' })).toBeVisible();
-  await page.getByRole('button', { name: 'Marchar ya' }).click();
+  // En la comanda, cada pase con su estado, y «Marchar» en el suyo (la maqueta de cristal, 0162).
+  const elP2 = page.getByRole('region', { name: 'P2', exact: true });
+  await expect(elP2.getByText('En espera', { exact: true })).toBeVisible();
+  await elP2.getByRole('button', { name: 'Marchar ya P2' }).click();
   await page.getByRole('button', { name: 'Marchar P2' }).click();
-  await expect(page.getByRole('heading', { name: 'P2 · en marcha' })).toBeVisible({
-    timeout: 15_000,
-  });
+  await expect(elP2.getByText('En marcha', { exact: true })).toBeVisible({ timeout: 15_000 });
   if (!enElOrdenador) {
     await page.getByRole('button', { name: 'Cerrar' }).first().click();
   }

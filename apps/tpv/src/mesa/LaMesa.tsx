@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { Aviso, Boton, Cargando, ErrorEnCristiano, Hoja } from '@estook/ui';
+import { puedeEditar } from '@estook/permisos';
+import { Aviso, Boton, Cargando, ErrorEnCristiano, Hoja, usarMedia } from '@estook/ui';
 import {
   FalloDeLaSala,
   usarAcciones,
@@ -28,12 +29,13 @@ import {
   loQueVale,
   type Borrador,
 } from '../logica/comanda.ts';
-import { elPase, losGruposDeLaCuenta } from '../logica/laCuenta.ts';
-import { comensales, cuantoLlevan, eurosConSimbolo, laHora } from '../logica/texto.ts';
+import { elPase } from '../logica/laCuenta.ts';
+import { lasUnidades, laNotaDelPase, losPasesDeLaComanda } from '../logica/laComanda.ts';
+import { eurosConSimbolo } from '../logica/texto.ts';
 import { irAlPlano } from '../navegar.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import { LaCuenta } from './LaCuenta.tsx';
-import { LoQueSePide } from './LoQueSePide.tsx';
+import { ElCatalogo } from './ElCatalogo.tsx';
+import { ElPieDeLaComanda, LaCabeceraDeLaComanda, LasLineasDeLaComanda } from './LaComanda.tsx';
 import { LosPasesEnPestanas } from './LosPasesEnPestanas.tsx';
 import {
   laPestanaDeFabrica,
@@ -42,19 +44,21 @@ import {
   type PestanaDelPase,
 } from '../logica/losPases.ts';
 import { LaVentanaDeLaMesa, type PasoDeLaMesa } from './OpcionesDeLaMesa.tsx';
-import {
-  IconoCuaderno,
-  IconoFlechaIzquierda,
-  IconoMas,
-  IconoMover,
-  type Icono,
-} from '@estook/iconos';
+import { IconoCobrar, IconoEnviar } from '@estook/iconos';
 
 /**
- * Una mesa (0106, «Comanda»; T2, maqueta 9): a la izquierda, **las pestañas de los pases**
- * y la cuenta en el orden en que se come; a la derecha, lo que se pide, por páginas. **El botón grande dice siempre lo siguiente**: mandar lo
- * nuevo, marchar el pase que toca o, si todo va, nada que hacer. En el móvil, lo que se
- * pide ocupa la pantalla y la cuenta se abre desde abajo («Movil»).
+ * **Una mesa** (0106, «Comanda»; el rediseño de cristal, 0162, entrega 2 · 2; maqueta del 4-dic):
+ *
+ * - **En la caja y la tablet tumbada** (desde 1024 px): los platos a la izquierda, con el raíl de
+ *   secciones, y la comanda a la derecha (`LaComanda.tsx`): sus pases, lo pedido y, abajo, el total
+ *   con «Cobrar» y «Mandar 3», o «Cuenta» y «Cobrar 42,50 €».
+ * - **En la tablet de pie** (768 a 1023): el raíl y los platos ocupan la pantalla, los pases encima,
+ *   y la comanda se abre desde la barra de abajo (Richi, 4-dic: «Raíl + platos»).
+ * - **En el móvil**: las secciones en una fila que se desliza y la barra de abajo con el total y
+ *   «Mandar»; el pedido, en una hoja.
+ *
+ * **Marchar** va en la cabecera de cada pase que espera: en naranja lleno cuando ya toca; antes de
+ * tiempo pregunta, salvo con la cocina en papel (0119).
  *
  * Lo nuevo se queda en el aparato hasta «Mandar» (`comanda.ts`): sale a la vez a cocina
  * y a la barra, y lo que sale en marcha lo decide la API (el 1.º sale; el 2.º espera).
@@ -69,7 +73,9 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   const sinPreguntarAlMarchar = impresoras.data?.cocinaSaleEn === 'papel';
   const carta = usarLaCarta();
   const ejecutar = usarAcciones();
-  const { aparato } = usarSesion();
+  const { aparato, yo } = usarSesion();
+  const esTablet = usarMedia('(min-width: 768px)');
+  const tumbada = usarMedia('(min-width: 1024px)');
   // Lo que lleva cada plato de la carta, para «LLEVA GLUTEN» en el papel de la caja (0123).
   const alergenosDe = (platoId: string): readonly string[] =>
     carta.data?.paginas.flatMap((p) => p.platos).find((p) => p.id === platoId)?.alergenos ?? [];
@@ -153,22 +159,18 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
     );
   }
 
-  const guardadas = datos.platos.filter((p) => p.estado === 'sin_mandar').length;
-  const porMandar = borrador.length + guardadas;
-  const grupos = losGruposDeLaCuenta(datos, borrador);
+  // Las unidades sin mandar, para «Mandar 3»: las de este aparato y las guardadas en otro.
+  const porMandar =
+    borrador.filter((l) => l.parteDe === null).reduce((suma, l) => suma + l.cantidad, 0) +
+    datos.platos
+      .filter((p) => p.estado === 'sin_mandar' && p.parteDe === null)
+      .reduce((suma, p) => suma + p.cantidad, 0);
+  const grupos = losPasesDeLaComanda(datos, borrador);
   const total =
     datos.totalCentimos +
     loQueVale(borrador) +
     loGuardado.reduce((suma, l) => suma + l.precioCentimos * l.cantidad, 0);
-  // Lo que se lleva, para «La cuenta · 9 platos»: sin lo quitado, y un menú cuenta una vez.
-  const cuantos = grupos
-    .flatMap((g) => g.lineas)
-    .filter((l) => l.quitada === null && !l.delMenu)
-    .reduce((suma, l) => suma + l.cantidad, 0);
   const pestana = laPestanaQueVale(datos, marcada ?? laPestanaDeFabrica(datos));
-  const lasPestanas = datos.porPases ? (
-    <LosPasesEnPestanas mesa={datos} marcada={pestana} alMarcar={setMarcada} />
-  ) : null;
   // Lo marchado sin internet no se vuelve a ofrecer: ya va camino de la cocina.
   const siguiente =
     datos.loSiguiente.que === 'marchar' &&
@@ -320,56 +322,60 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
     } else setHecho(`Marchado ${elPase(pase)}: la cocina ya lo tiene`);
   }
 
-  const elBoton =
-    porMandar > 0 ? (
-      <Boton
-        tono="principal"
-        tamano="l"
-        ancho
-        cargando={mandando}
-        textoCargando="Mandando"
-        onClick={() => {
-          void mandar();
-        }}
-      >
-        Mandar
-      </Boton>
-    ) : siguiente.que === 'marchar' ? (
-      <Boton
-        tono="principal"
-        tamano="l"
-        ancho
-        cargando={mandando}
-        textoCargando="Marchando"
-        onClick={() => {
-          void marchar(siguiente.pase);
-        }}
-      >
-        Marchar {elPase(siguiente.pase)}
-      </Boton>
-    ) : null;
+  const unidades = lasUnidades(grupos);
+  const notaDelPase = datos.porPases ? laNotaDelPase(datos, pestana) : null;
+  const listas = enElPlano !== undefined && plano.data !== undefined;
+  const abrirOpciones = (paso: PasoDeLaMesa) =>
+    listas
+      ? () => {
+          setOpciones(paso);
+        }
+      : null;
+  const cobra = puedeEditar(yo.permisos, 'accion.cobrar');
+  const hayParaLaCuenta = impresoras.data?.hayParaLaCuenta === true;
 
-  // Lo que dice abajo cuando no hay nada que pulsar: qué espera, o que todo va.
-  const espera = datos.pases.find((p) => p.marchadoEn === null);
-  const comoVa =
-    espera === undefined
-      ? 'Todo en marcha o servido.'
-      : `${elPase(espera.numero)} espera: te avisamos cuando salga todo lo de antes.`;
+  async function imprimirLaCuenta() {
+    setFallo(null);
+    const impreso = await ejecutar('imprimir_la_cuenta', { cuenta_id: cuentaId });
+    if (impreso.ok) setHecho('La cuenta sale por la impresora de la caja');
+    else setFallo(impreso.error);
+  }
 
-  const subtitulo = [
-    datos.paraLas === undefined || datos.paraLas === null
-      ? null
-      : `Para las ${laHora(datos.paraLas)}`,
-    comensales(datos.personas),
-    cuantoLlevan(datos.minutos),
-    // El camarero, lo último (0131): en el móvil es lo que se corta, y ya está en su pastilla.
-    datos.camarero,
-  ]
-    .filter((x) => x !== null)
-    .join(' · ');
+  const volver = () => {
+    if (borrador.length > 0) setSalir(true);
+    else irAlPlano();
+  };
 
-  const laCuenta = (
-    <LaCuenta
+  const avisos = (
+    <>
+      <LaFranjaSinInternet enLaMesa />
+      <Avisos hecho={hecho} fallo={fallo} />
+    </>
+  );
+  const elPie = (enHoja: boolean) => (
+    <ElPieDeLaComanda
+      totalCentimos={total}
+      porMandar={porMandar}
+      mandando={mandando}
+      alMandar={() => {
+        void mandar();
+      }}
+      alCobrar={cobra ? abrirOpciones('cobrar') : null}
+      alImprimir={
+        hayParaLaCuenta
+          ? () => {
+              void imprimirLaCuenta();
+            }
+          : null
+      }
+      sinCobrarPorque={cobra ? 'Un momento: llega la sala' : 'Sin permiso para cobrar'}
+      sinImprimirPorque="No hay impresora para la cuenta"
+      avisos={avisos}
+      enHoja={enHoja}
+    />
+  );
+  const lasLineas = (
+    <LasLineasDeLaComanda
       grupos={grupos}
       borrador={borrador}
       alCambiarElBorrador={setBorrador}
@@ -380,108 +386,172 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
       alMarchar={(pase) => {
         void marchar(pase);
       }}
+      antes={<LoGuardado lineas={loGuardado} enCocina={laCocinaLoTiene(cuentaId, cola)} />}
+    />
+  );
+  const lasPestanas = (compacta: boolean) =>
+    datos.porPases ? (
+      <LosPasesEnPestanas
+        mesa={datos}
+        marcada={pestana}
+        alMarcar={setMarcada}
+        compacta={compacta}
+      />
+    ) : null;
+  const elCatalogo = (enMovil: boolean, encima: ReactNode, conMas: boolean) => (
+    <ElCatalogo
+      carta={carta.data}
+      cargando={carta.isLoading}
+      mesa={datos}
+      borrador={borrador}
+      alCambiarElBorrador={setBorrador}
+      marcada={pestana}
+      alMarcar={setMarcada}
+      enMovil={enMovil}
+      alVolver={volver}
+      {...(conMas ? { alMas: abrirOpciones('mas') } : {})}
+      encima={encima}
+      notaDelPase={notaDelPase}
     />
   );
 
-  const volver = () => {
-    if (borrador.length > 0) setSalir(true);
-    else irAlPlano();
-  };
+  let pantalla: ReactNode;
+  if (tumbada) {
+    // **La caja y la tablet tumbada**: los platos a la izquierda y la comanda a la derecha.
+    pantalla = (
+      <div className="grid h-full grid-cols-[minmax(0,1fr)_336px] gap-3 p-3 xl:grid-cols-[minmax(0,1fr)_404px]">
+        {elCatalogo(false, null, false)}
+        <aside
+          aria-label="La cuenta de la mesa"
+          className="vidrio flex min-h-0 flex-col overflow-hidden rounded-[24px]"
+        >
+          <LaCabeceraDeLaComanda
+            mesa={datos}
+            alMover={abrirOpciones('mover')}
+            alNota={abrirOpciones('nota')}
+            alMas={abrirOpciones('mas')}
+          />
+          {datos.porPases && <div className="px-[14px] pt-[10px]">{lasPestanas(false)}</div>}
+          <p className="px-4 pt-[7px] text-[12px] font-semibold text-texto-tenue">
+            {[notaDelPase, `${String(unidades)} ${unidades === 1 ? 'unidad' : 'unidades'}`]
+              .filter((x) => x !== null)
+              .join(' · ')}
+          </p>
+          <div className="min-h-0 flex-1 overflow-y-auto px-[14px] py-[10px] [scrollbar-width:thin]">
+            {lasLineas}
+          </div>
+          {elPie(false)}
+        </aside>
+      </div>
+    );
+  } else {
+    // **La tablet de pie y el móvil**: los platos ocupan la pantalla y la comanda se abre desde la
+    // barra de abajo (en la tablet de pie, con el raíl; en el móvil, las secciones en fila).
+    const encima = datos.porPases ? (
+      <div className="flex flex-col gap-[7px]">
+        {lasPestanas(!esTablet)}
+        {esTablet && notaDelPase !== null && (
+          <p className="px-1 text-[12px] font-semibold text-texto-tenue">{notaDelPase}</p>
+        )}
+      </div>
+    ) : null;
+    const laBarra = (
+      <div
+        className={[
+          'vidrio flex h-[72px] shrink-0 items-center gap-[10px] rounded-[24px] pl-4 pr-[10px]',
+          esTablet ? '' : 'absolute inset-x-3 bottom-4 z-10',
+        ].join(' ')}
+      >
+        <button
+          type="button"
+          aria-label={`Ver el pedido: ${porMandar > 0 ? `${String(porMandar)} sin mandar, ` : ''}${eurosConSimbolo(total)}`}
+          onClick={() => {
+            setCuentaEnElMovil(true);
+          }}
+          className="flex min-w-0 flex-1 flex-col items-start text-left"
+        >
+          <b className="text-[19px] font-extrabold tabular-nums">{eurosConSimbolo(total)}</b>
+          <small className="truncate text-[12.5px] font-semibold text-texto-suave">
+            {/* En la tablet de pie no hay otra cabecera que diga qué mesa es: aquí. */}
+            {[
+              esTablet ? datos.titulo : null,
+              porMandar > 0 ? `${String(porMandar)} sin mandar · ver el pedido` : 'Ver el pedido',
+            ]
+              .filter((x) => x !== null)
+              .join(' · ')}
+          </small>
+        </button>
+        {porMandar > 0 ? (
+          <button
+            type="button"
+            aria-label={`Mandar ${String(porMandar)}`}
+            aria-busy={mandando}
+            disabled={mandando}
+            onClick={() => {
+              void mandar();
+            }}
+            className="boton-naranja-grande flex h-[52px] items-center gap-2 rounded-[14px] px-[18px] text-[14.5px] font-bold disabled:opacity-60"
+          >
+            <IconoEnviar size={20} />
+            {mandando ? 'Mandando' : 'Mandar'}
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={!cobra || !listas}
+            title={cobra ? undefined : 'Sin permiso para cobrar'}
+            onClick={() => {
+              setOpciones('cobrar');
+            }}
+            className="boton-naranja-grande flex h-[52px] items-center gap-2 rounded-[14px] px-[18px] text-[14.5px] font-bold disabled:opacity-50"
+          >
+            <IconoCobrar size={20} />
+            Cobrar
+          </button>
+        )}
+      </div>
+    );
+    const losAvisos =
+      hecho !== null || fallo !== null ? <Avisos hecho={hecho} fallo={fallo} /> : null;
+    pantalla = esTablet ? (
+      <div className="flex h-full flex-col gap-3 p-3">
+        {elCatalogo(false, encima, true)}
+        {losAvisos}
+        <LaFranjaSinInternet enLaMesa />
+        {/* Con el pedido abierto, su «Mandar» es el de la hoja: uno solo a la vez. */}
+        {!cuentaEnElMovil && laBarra}
+      </div>
+    ) : (
+      <div className="relative flex h-full flex-col">
+        {elCatalogo(true, encima, true)}
+        {!cuentaEnElMovil && (
+          <>
+            <div className="absolute inset-x-3 bottom-[100px] z-10 flex flex-col gap-2">
+              {losAvisos}
+              <LaFranjaSinInternet enLaMesa />
+            </div>
+            {laBarra}
+          </>
+        )}
+      </div>
+    );
+  }
 
   return (
-    <div className="flex h-pantalla flex-col bg-fondo text-texto md:flex-row">
-      {/* La cuenta: a la izquierda en la tablet. */}
-      <section
-        aria-label="La cuenta de la mesa"
-        className="hidden w-[26rem] shrink-0 flex-col border-r border-borde bg-superficie md:flex"
-      >
-        <Cabecera
-          titulo={datos.titulo}
-          subtitulo={subtitulo}
-          nota={datos.notaParaCocina}
-          alVolver={volver}
-          alAbrir={setOpciones}
-          listas={enElPlano !== undefined}
-        />
-        {lasPestanas}
-        <div className="flex-1 overflow-y-auto px-e4">
-          <LoGuardado lineas={loGuardado} enCocina={laCocinaLoTiene(cuentaId, cola)} />
-          {laCuenta}
-        </div>
-        <div className="flex flex-col gap-e3 border-t border-borde p-e4">
-          <LaFranjaSinInternet enLaMesa />
-          <Avisos hecho={hecho} fallo={fallo} />
-          <div className="flex items-baseline justify-between">
-            <span className="text-texto-suave">Total</span>
-            <span className="text-cifra">{eurosConSimbolo(total)}</span>
-          </div>
-          {elBoton}
-          {elBoton === null && datos.platos.length > 0 && (
-            <p className="text-center text-secundario text-texto-suave">{comoVa}</p>
-          )}
-        </div>
-      </section>
+    <div className="fondo-con-luz h-pantalla text-texto">
+      {/* El interlineado de la maqueta (1,35), solo en la pantalla: las hojas, como siempre. */}
+      <div className="h-full leading-[1.35]">{pantalla}</div>
 
-      {/* Lo que se pide: la pantalla entera en el móvil. */}
-      <section aria-label="Lo que se pide" className="flex min-h-0 flex-1 flex-col">
-        <div className="md:hidden">
-          <Cabecera
-            titulo={datos.titulo}
-            subtitulo={subtitulo}
-            nota={datos.notaParaCocina}
-            alVolver={volver}
-            alAbrir={setOpciones}
-            listas={enElPlano !== undefined}
-          />
-          {lasPestanas}
-        </div>
-        <LoQueSePide
-          carta={carta.data}
-          cargando={carta.isLoading}
-          mesa={datos}
-          borrador={borrador}
-          alCambiarElBorrador={setBorrador}
-          marcada={pestana}
-          alMarcar={setMarcada}
-        />
-        <div className="flex flex-col gap-e2 border-t border-borde bg-superficie p-e3 md:hidden">
-          <LaFranjaSinInternet enLaMesa />
-          <Avisos hecho={hecho} fallo={fallo} />
-          <div className="flex items-center gap-e2">
-            {/* **La cuenta, siempre a un toque** (0131): cuántos platos y cuánto, ya con lo nuevo. */}
-            <button
-              type="button"
-              aria-label={`Ver la cuenta: ${cuantosPlatos(cuantos)}, ${eurosConSimbolo(total)}`}
-              onClick={() => {
-                setCuentaEnElMovil(true);
-              }}
-              className="flex min-h-toque flex-1 flex-col items-start justify-center rounded-grande bg-fondo px-e3 py-e1 text-left"
-            >
-              <span className="text-secundario text-texto-suave">
-                La cuenta · {cuantosPlatos(cuantos)}
-              </span>
-              <span className="font-bold">{eurosConSimbolo(total)}</span>
-            </button>
-            {elBoton !== null && <div className="flex-1">{elBoton}</div>}
-          </div>
-        </div>
-      </section>
-
-      {cuentaEnElMovil && (
+      {cuentaEnElMovil && !tumbada && (
         <Hoja
           abierta
-          titulo={`La cuenta · ${datos.titulo}`}
+          titulo={`Pedido · ${datos.titulo}`}
           alCerrar={() => {
             setCuentaEnElMovil(false);
           }}
-          pie={elBoton ?? undefined}
+          pie={elPie(true)}
         >
-          <LoGuardado lineas={loGuardado} enCocina={laCocinaLoTiene(cuentaId, cola)} />
-          {laCuenta}
-          <div className="mt-e4 flex items-baseline justify-between">
-            <span className="text-texto-suave">Total</span>
-            <span className="text-cifra">{eurosConSimbolo(total)}</span>
-          </div>
+          <div className="pt-e2">{lasLineas}</div>
         </Hoja>
       )}
 
@@ -491,6 +561,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
           plano={plano.data}
           sinMandarAqui={borrador.length}
           empiezaEn={opciones}
+          conMoverYNota={!tumbada}
           alCerrar={() => {
             setOpciones(null);
           }}
@@ -535,11 +606,6 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
       )}
     </div>
   );
-}
-
-/** «1 plato», «9 platos». */
-function cuantosPlatos(cuantos: number): string {
-  return cuantos === 1 ? '1 plato' : `${String(cuantos)} platos`;
 }
 
 /** «2 Croquetas, 1 Ensalada» → «3 platos pedidos». */
@@ -587,120 +653,6 @@ function LoGuardado({
         ))}
       </ul>
     </section>
-  );
-}
-
-function Cabecera({
-  titulo,
-  subtitulo,
-  nota,
-  alVolver,
-  alAbrir,
-  listas,
-}: {
-  readonly titulo: string;
-  readonly subtitulo: string;
-  readonly nota: string | null;
-  readonly alVolver: () => void;
-  /** Los tres iconos (0131): mover la mesa, la nota para cocina y «···». */
-  readonly alAbrir: (paso: PasoDeLaMesa) => void;
-  /** Las opciones necesitan el plano (las mesas libres, quién toma nota): hasta que llega, espera. */
-  readonly listas: boolean;
-}) {
-  return (
-    <div className="flex items-center gap-e2 border-b border-borde bg-superficie px-e3 py-e2">
-      <button
-        type="button"
-        aria-label="Volver al plano"
-        onClick={alVolver}
-        className="grid size-toque shrink-0 place-items-center rounded-medio bg-fondo"
-      >
-        <IconoFlechaIzquierda size={22} aria-hidden />
-      </button>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <h1 className="truncate text-seccion font-bold">{titulo}</h1>
-        <span className="truncate text-secundario text-texto-suave">{subtitulo}</span>
-        {nota !== null && (
-          <span className="truncate text-secundario font-semibold text-atencion">
-            Cocina: {nota}
-          </span>
-        )}
-      </div>
-      {/* **Los mismos tres iconos que la mesa en el plano** (0131), en vez de «Opciones», que
-          abría una lista de trece. Hasta que llega el plano, apagados. */}
-      <IconoDeArriba
-        etiqueta="Mover la mesa: cambiar, juntar o pasar"
-        icono={IconoMover}
-        listo={listas}
-        onClick={() => {
-          alAbrir('mover');
-        }}
-      />
-      <IconoDeArriba
-        etiqueta={nota === null ? 'Nota para cocina' : `Nota para cocina: ${nota}`}
-        icono={IconoCuaderno}
-        listo={listas}
-        puesto={nota !== null}
-        onClick={() => {
-          alAbrir('nota');
-        }}
-      />
-      <IconoDeArriba
-        etiqueta="Más opciones de la mesa"
-        icono={IconoMas}
-        listo={listas}
-        onClick={() => {
-          alAbrir('mas');
-        }}
-      />
-      <BotonDeBloquear />
-    </div>
-  );
-}
-
-function IconoDeArriba({
-  etiqueta,
-  icono: Dibujo,
-  listo,
-  onClick,
-  puesto = false,
-}: {
-  readonly etiqueta: string;
-  readonly icono: Icono;
-  readonly listo: boolean;
-  readonly onClick: () => void;
-  readonly puesto?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={etiqueta}
-      title={etiqueta}
-      disabled={!listo}
-      onClick={onClick}
-      className={[
-        'grid size-toque shrink-0 place-items-center rounded-redondo disabled:opacity-45',
-        puesto ? 'bg-naranja-suave text-naranja' : 'bg-fondo text-texto',
-      ].join(' ')}
-    >
-      <Dibujo size={20} aria-hidden />
-    </button>
-  );
-}
-
-/**
- * **Bloquear** (Anexo 11.4), en la tablet y la caja. En el móvil no cabe con los tres iconos
- * (0131): ahí se bloquea desde el plano, con tu nombre y el candado, y solo al rato sin tocarlo.
- * Lo que se estaba pidiendo se queda en la mesa, sin mandar, y el siguiente que la abre lo ve.
- */
-function BotonDeBloquear() {
-  const { bloquear } = usarSesion();
-  return (
-    <span className="max-md:hidden">
-      <Boton tono="secundario" onClick={bloquear}>
-        Bloquear
-      </Boton>
-    </span>
   );
 }
 

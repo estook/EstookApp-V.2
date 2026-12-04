@@ -209,7 +209,7 @@ export function LaCuenta({
 
 const EJEMPLO_DE_NOTA = 'Lo que necesite la cocina: sin cebolla, poco hecho, el pan aparte…';
 
-function ElPlato({
+export function ElPlato({
   linea,
   borrador,
   alCambiarElBorrador,

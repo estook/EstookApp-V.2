@@ -6,7 +6,8 @@ construye por entregas; **la 1 · La sala, hecha el 4-dic** en la rama `el-redis
 (migración 0151). **La 2 · 1**, los estados de la mesa y los pases, en la
 [0163](0163-los-estados-de-la-mesa-y-los-pases.md), que cambia sus colores, «¿Cuenta?» por «Cobro» y
 «Extra» por P3. **El repaso del 4-dic** (sección 6), en la rama `el-rediseno-del-tpv-repaso`: el
-plano que llena su sitio y la barra de arriba simétrica en la caja.
+plano que llena su sitio y la barra de arriba simétrica en la caja. **La 2 · 2 · La mesa** (sección
+7), en la rama `el-rediseno-del-tpv-la-mesa`, sin migración.
 **Sigue:** la [0148](0148-el-rediseno.md) (el primer rediseño: la puerta,
 la barra, los seis colores, la columna «Ahora»), que se mantiene en lo que esta no cambia.
 **Cambia:** Estook TPV en la caja, el comandero y el móvil, y Ajustes › Cocina y barra.
@@ -118,3 +119,51 @@ del imán de la pared, y lo girado cuenta por lo que se ve.
 queda, en orden: la 2 · 2 (el raíl, los tres tamaños y las iniciales), la 3 (vender y cobrar) y la 4
 (la entrada y Ajustes con su barra lateral). El puesto bajo el nombre («Encargado») pide que el TPV
 sepa el puesto de quien entra: va con la 4.
+
+## 7 · La entrega 2 · 2 · La mesa
+
+La mesa por dentro, **igual que la maqueta**, medida lado a lado en la caja (1280 × 800), la tablet
+tumbada (1024 × 768), la tablet de pie (768 × 1024) y el móvil (390 × 844): los mismos tamaños, y 12
+px de margen por los cuatro lados. Sin migración y sin tocar la API.
+
+- **La caja y la tablet tumbada**: a la izquierda, «‹ Sala», el nombre de la sección con cuántos
+  productos tiene, «Buscar» y los tres tamaños; debajo, **el raíl de secciones** (cada una con su
+  icono y su color) y los platos. A la derecha, **la comanda**: la mesa, quién la lleva, para
+  cuántos y cuánto lleva; mover, la nota y «···»; las pestañas de los pases; **lo pedido por pases**,
+  cada uno con su estado (Servido, Listo, En marcha, En espera, Nuevo), su total y «Marchar» en el
+  que espera; lo nuevo en naranja con «− 1 +»; y al pie el total con «Cobrar» y «Mandar N» (o
+  «Cuenta» y «Cobrar» cuando no queda nada por mandar).
+- **La tablet de pie** (elegido por Richi el 4-dic): el raíl y los platos ocupan la pantalla, con
+  los pases encima; la comanda se abre desde la barra de abajo («Ver el pedido»).
+- **El móvil**: arriba la mesa, «Buscar» y «···»; los pases; las secciones en una fila que se
+  desliza (la tocada, siempre a la vista); los tamaños; y abajo la barra con el total, «Ver el
+  pedido» y «Mandar» o «Cobrar».
+- **Tres tamaños por sección y por aparato** (Lista, Normal y Grande): se guardan en el aparato, cada
+  sección el suyo. **Sin foto, las iniciales** del plato sobre el color de su sección.
+- **Al tocar una sección se marca su pase**, como dice la maqueta: lo de beber, Bebidas; los
+  postres, Postre; la comida, P1 si venía de Bebidas. Entre secciones de comida el pase no cambia:
+  lo elige el camarero (Richi, 28-oct).
+
+**Lo que decidió la IA** (lo lógico no se pregunta):
+
+1. **El tamaño de fábrica es Normal**, el de la maqueta.
+2. **Los pases se llaman P1, P2, Postre y P3** (0163), no «1.º, 2.º, Extra» como en la maqueta.
+3. **«Marchar» va en la cabecera de su pase**: lleno cuando toca; antes de tiempo, pregunta
+   «¿Marchar ya P2?» (con la cocina en papel, no pregunta, como antes).
+4. **«Imprimir la cuenta» pasa al pie, como «Cuenta»**, y sale de «···». **«Bloquear» sale de la
+   mesa**: está arriba, en la sala.
+5. **En el móvil y la tablet de pie, mover y la nota van en «···»**, que es lo que cabe en la
+   cabecera de la maqueta.
+6. **El pan y lo «tal cual» salen en el grupo de Bebidas**, que es a donde van al tocarlos (antes
+   no salían en ningún pase).
+7. **Se quedan** «¿Pan para la mesa?», Recomendados, el menú del día, el aviso de alergia (borde y
+   chapa roja) y la franja sin internet, que la maqueta no dibuja.
+8. **La venta rápida sigue con sus platos de antes** hasta la entrega 3, que la rehace entera.
+9. **En el móvil, los botones de los tamaños miden 40 px** y no se encogen con una nota larga.
+10. **En la tablet de pie, la barra de abajo dice qué mesa es**, porque no hay cabecera de la
+    comanda a la vista.
+11. **El interlineado de la mesa es el de la maqueta** (1,35), sin tocar el resto de la app.
+
+**Lo que queda del rediseño:** la **3 · Vender** (la venta rápida «Aquí | Llevar» y cobrar según el
+aparato, con la tarjeta) y la **4 · La entrada** (la puerta, el PIN y Ajustes con su barra lateral).
+Ninguna de las dos se ha tocado en esta entrega.

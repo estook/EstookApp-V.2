@@ -214,14 +214,14 @@ test('la caja para Windows: impresoras, la cuenta, marchar en papel y sin papel'
 
   // ── Con la cocina en papel, «Marchar ya» va directo, sin preguntar ──
   await opciones.getByRole('button', { name: 'Pedir' }).click();
-  // En el móvil, la cuenta va detrás de «Ver la cuenta».
-  const verLaCuenta = page.getByRole('button', { name: /^Ver la cuenta/ });
+  // En el móvil, la cuenta va detrás de «Ver el pedido».
+  const verLaCuenta = page.getByRole('button', { name: /^Ver el pedido/ });
   // Sin nada marcado no sale «Lo más pedido» (R3, 0133): el Entrecot está en su sección.
   await page.getByRole('button', { name: 'Principales', exact: true }).click({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: /^Entrecot/ })).toBeVisible({ timeout: 15_000 });
   if (await verLaCuenta.isVisible()) await verLaCuenta.click();
   await page.getByRole('button', { name: 'Marchar ya' }).click({ timeout: 15_000 });
-  await expect(page.getByRole('dialog', { name: /¿Marchar ya el 2\.º\?/ })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: /¿Marchar ya P2\?/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Marchar ya' })).toHaveCount(0, {
     timeout: 15_000,
   });

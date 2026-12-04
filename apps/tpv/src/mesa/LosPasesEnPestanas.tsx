@@ -3,75 +3,80 @@ import type { LaMesa } from '../datos/tipos.ts';
 import {
   comoVaElPase,
   elNombreDeLaPestana,
+  elPaseQueSeAnade,
   estaCerrado,
   lasPestanasDeLosPases,
   type PestanaDelPase,
 } from '../logica/losPases.ts';
 
 /**
- * **Bebidas · P1 · P2 · Postre · P3**, encima de la cuenta (T2; la maqueta de cristal, 0162; los
- * estados, 0163). Lo que se toca va al pase marcado; cada pestaña dice cómo va el suyo.
+ * **Bebidas · P1 · P2 · Postre · P3**, encima de la comanda (T2; la maqueta de cristal, 0162; los
+ * estados, 0163). Lo que se toca va al pase marcado, en naranja; cada pestaña dice cómo va el suyo.
  *
- * - **El pase marchado se cierra** con su candado y no se elige: «en marcha» o «salió».
+ * - **El pase marchado se cierra** con su candado, el borde de puntos, y no se elige.
  * - **La última es el pase que se añade**: P3, y en cuanto se marcha, P4. Siempre en el mismo sitio,
- *   para que la mano no la busque.
+ *   para que la mano no la busque; con el borde naranja, como el «Extra» de la maqueta.
+ * - **En el móvil** (`compacta`) son un punto más bajas, y la cerrada solo lleva el candado.
  */
 export function LosPasesEnPestanas({
   mesa,
   marcada,
   alMarcar,
+  compacta = false,
 }: {
   readonly mesa: LaMesa;
   readonly marcada: PestanaDelPase;
   readonly alMarcar: (p: PestanaDelPase) => void;
+  readonly compacta?: boolean;
 }) {
+  const laQueSeAnade = elPaseQueSeAnade(mesa);
   return (
-    <div className="flex flex-col gap-e1 border-b border-borde bg-superficie px-e3 py-e2">
-      <div role="radiogroup" aria-label="Va en el pase" className="flex gap-e1">
-        {lasPestanasDeLosPases(mesa).map((p) => {
-          const como = comoVaElPase(mesa, p);
-          const cerrado = p !== 'bebidas' && estaCerrado(mesa, p);
-          const dice = como === 'salio' ? 'salió' : como === 'en_marcha' ? 'en marcha' : null;
-          return (
-            <button
-              key={String(p)}
-              type="button"
-              role="radio"
-              aria-checked={marcada === p}
-              aria-disabled={cerrado}
-              disabled={cerrado}
-              aria-label={`${elNombreDeLaPestana(p)}${cerrado ? `, cerrado: ${dice ?? 'en marcha'}` : como === 'en_espera' ? ', en espera' : ''}`}
-              onClick={() => {
-                alMarcar(p);
-              }}
-              className={[
-                'flex min-h-toque flex-1 flex-col items-center justify-center rounded-grande px-e1 leading-tight',
-                cerrado
-                  ? 'bg-fondo font-semibold text-texto-tenue'
-                  : marcada === p
-                    ? 'bg-texto font-bold text-fondo'
-                    : 'bg-fondo font-semibold',
-              ].join(' ')}
-            >
-              <span>{elNombreDeLaPestana(p)}</span>
-              {cerrado ? (
-                <span className="flex items-center gap-[0.2em] text-etiqueta font-normal whitespace-nowrap">
-                  <IconoCandado size={11} strokeWidth={2.4} />
-                  {dice ?? 'en marcha'}
-                </span>
-              ) : (
-                como === 'en_espera' && <span className="text-etiqueta font-normal">en espera</span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-      {/* En el móvil no cabe (0131): la pestaña marcada ya dice a dónde va lo que se toca. */}
-      <span className="text-etiqueta text-texto-tenue max-md:hidden">
-        {marcada === 'bebidas'
-          ? 'Lo de beber va a la barra al momento; la comida, al pase que toque.'
-          : `Lo que toques va a ${elNombreDeLaPestana(marcada)}. Lo marchado se cierra: lo de después, al último.`}
-      </span>
+    <div role="radiogroup" aria-label="Va en el pase" className="flex gap-1">
+      {lasPestanasDeLosPases(mesa).map((p) => {
+        const como = comoVaElPase(mesa, p);
+        const cerrado = p !== 'bebidas' && estaCerrado(mesa, p);
+        const dice = como === 'salio' ? 'salió' : 'en marcha';
+        const puesta = marcada === p;
+        return (
+          <button
+            key={String(p)}
+            type="button"
+            role="radio"
+            aria-checked={puesta}
+            aria-disabled={cerrado}
+            disabled={cerrado}
+            aria-label={`${elNombreDeLaPestana(p)}${cerrado ? `, cerrado: ${dice}` : como === 'en_espera' ? ', en espera' : ''}`}
+            onClick={() => {
+              alMarcar(p);
+            }}
+            className={[
+              'flex flex-1 flex-col items-center justify-center gap-[2px] rounded-xl border px-[2px] py-1 font-bold leading-[1.1]',
+              compacta ? 'min-h-11 text-[13px]' : 'min-h-12 text-[14px]',
+              puesta
+                ? 'boton-naranja border-transparent'
+                : cerrado
+                  ? 'border-dashed border-[var(--linea-vidrio)] bg-transparent text-texto-suave opacity-55'
+                  : p === laQueSeAnade
+                    ? 'border-[rgba(255,122,0,0.4)] bg-[var(--relieve)] text-[var(--naranja-letra)]'
+                    : 'border-[var(--linea-vidrio)] bg-[var(--relieve)] text-texto-suave',
+            ].join(' ')}
+          >
+            {elNombreDeLaPestana(p)}
+            {cerrado ? (
+              <small className="flex items-center gap-[3px] whitespace-nowrap text-[10.5px] font-bold opacity-85">
+                <IconoCandado size={11} strokeWidth={2.4} />
+                {!compacta && <span>{dice}</span>}
+              </small>
+            ) : (
+              como === 'en_espera' && (
+                <small className="whitespace-nowrap text-[10.5px] font-bold opacity-85">
+                  en espera
+                </small>
+              )
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }

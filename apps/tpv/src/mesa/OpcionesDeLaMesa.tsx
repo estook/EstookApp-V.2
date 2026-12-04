@@ -121,6 +121,7 @@ export function OpcionesDeLaMesa({
   sinMandarAqui = 0,
   enLinea = false,
   alRepetir,
+  conMoverYNota = false,
 }: {
   readonly cuenta: CuentaEnElPlano;
   readonly plano: ElPlano;
@@ -140,6 +141,11 @@ export function OpcionesDeLaMesa({
    * Desde el plano no hace falta: se guarda en lo que se pide de esa mesa y se entra en ella.
    */
   readonly alRepetir?: (lineas: readonly LineaNueva[]) => void;
+  /**
+   * **Mover y la nota, dentro de «···»** (el rediseño de cristal, 0162, entrega 2 · 2): en el móvil,
+   * la cabecera de la mesa solo lleva volver, el título, buscar y «···», como en la maqueta.
+   */
+  readonly conMoverYNota?: boolean;
 }) {
   const { porPases, notaParaCocina } = cuenta;
   const { yo, aparato } = usarSesion();
@@ -199,7 +205,9 @@ export function OpcionesDeLaMesa({
   const volver = () => {
     setFallo(null);
     setTexto('');
-    const menu = VUELVE_A[paso];
+    const menu =
+      VUELVE_A[paso] ??
+      (conMoverYNota && (paso === 'mover' || paso === 'nota') ? 'mas' : undefined);
     if (menu !== undefined) setPaso(menu);
     else if (empiezaEn === 'mesa') setPaso('mesa');
     else alCerrar();
@@ -486,6 +494,28 @@ export function OpcionesDeLaMesa({
       {/* **«···»**: lo que se usa menos; lo que borra, al final y en rojo. */}
       {paso === 'mas' && (
         <Menu alVolver={volver} volverEsCerrar={empiezaEn !== 'mesa'}>
+          {conMoverYNota && (
+            <>
+              <OpcionDelMenu
+                icono={IconoMover}
+                texto="Mover la mesa"
+                detalle="Cambiar, juntar o pasar"
+                onClick={() => {
+                  setPaso('mover');
+                }}
+              />
+              <OpcionDelMenu
+                icono={IconoCuaderno}
+                texto="Nota para cocina"
+                {...(notaParaCocina === null ? {} : { detalle: notaParaCocina })}
+                onClick={() => {
+                  setTexto(notaParaCocina ?? '');
+                  setPaso('nota');
+                }}
+              />
+              <hr className="my-e1 border-borde" />
+            </>
+          )}
           {/* **Repetir pedido** (0148): lo último que se mandó a la vez, a lo que se pide, para
               mandarlo con un toque o cambiar algo antes. Siempre en su sitio, apagado si no hay
               nada: que no aparezca de golpe al llegar la cuenta y empuje lo de debajo. */}
@@ -546,14 +576,7 @@ export function OpcionesDeLaMesa({
               }}
             />
           )}
-          {/* Dentro de la mesa no hay botón de la cuenta: aquí. */}
-          {empiezaEn !== 'mesa' && hayParaLaCuenta && (
-            <OpcionDelMenu
-              icono={IconoCuenta}
-              texto="Imprimir la cuenta"
-              onClick={imprimirLaCuenta}
-            />
-          )}
+          {/* La cuenta se imprime con «Cuenta», abajo de la comanda (0162, entrega 2 · 2). */}
           {impresoras.data?.hayParaLaComanda === true && (
             <OpcionDelMenu
               icono={IconoImprimir}

@@ -93,7 +93,7 @@ test('sin internet se sigue: abrir la mesa, pedir, mandar, bloquear y entrar; al
   await page.getByRole('button', { name: 'Entrantes', exact: true }).click({ timeout: 15_000 });
   await page.getByRole('button', { name: /^Croquetas, 9,00 €/ }).click();
   await page.getByRole('button', { name: /^Croquetas, 9,00 €/ }).click();
-  await page.getByRole('button', { name: 'Mandar' }).click();
+  await page.getByRole('button', { name: /^Mandar \d/ }).click();
   await expect(
     page
       .getByText('Guardado en este aparato: la cocina lo recibe al volver internet')

@@ -3,7 +3,9 @@
 **Fecha:** 4 de diciembre de 2026
 **Estado:** la maqueta, aprobada por Richi el 4-dic tras cuatro vueltas («genial, hazlo»). Se
 construye por entregas; **la 1 · La sala, hecha el 4-dic** en la rama `el-rediseno-del-tpv-1`
-(migración 0151).
+(migración 0151). **La 2 · 1**, los estados de la mesa y los pases, en la
+[0163](0163-los-estados-de-la-mesa-y-los-pases.md), que cambia sus colores, «¿Cuenta?» por «Cobro» y
+«Extra» por P3.
 **Sigue:** la [0148](0148-el-rediseno.md) (el primer rediseño: la puerta,
 la barra, los seis colores, la columna «Ahora»), que se mantiene en lo que esta no cambia.
 **Cambia:** Estook TPV en la caja, el comandero y el móvil, y Ajustes › Cocina y barra.

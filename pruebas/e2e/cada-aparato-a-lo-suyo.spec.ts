@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
 import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
-import { LA_PUERTA } from './la-puerta-del-tpv.ts';
+import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
  * **Cada aparato, a lo suyo** (decisión 0115; Richi, 25-oct), en la pantalla y con una cuenta
@@ -100,6 +100,7 @@ test('el comandero sin fichar no entra; se ficha en la caja; y el comandero va a
 
   // ── Y en el comandero, ya fichado: directo a la sala ──
   await page.keyboard.type(pin);
+  await verLasMesas(page);
   await expect(page.getByRole('button', { name: /^Mesa 1: Libre/ })).toBeVisible({
     timeout: 15_000,
   });

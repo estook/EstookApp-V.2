@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Browser } from '@playwright/
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
 import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
-import { LA_PUERTA } from './la-puerta-del-tpv.ts';
+import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
  * **T4 · 2 · La barra y la alergia de la mesa** (decisión 0117; maquetas de T4 3, 4 y 5), en la
@@ -129,6 +129,7 @@ test('la barra y la alergia: avisar al pedir, la franja en rojo, y el ✓ con su
   await page.evaluate(() => {
     window.location.hash = '/';
   });
+  await verLasMesas(page);
   await page.getByRole('button', { name: /^Mesa 1: Libre/ }).click({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
   await page.getByRole('button', { name: /^Por pases/ }).click();

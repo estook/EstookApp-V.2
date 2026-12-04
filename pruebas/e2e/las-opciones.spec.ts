@@ -3,7 +3,7 @@ import { abrirSinQueSeCaiga } from './abrir.ts';
 import { laSeccion } from './la-seccion.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
 import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
-import { LA_PUERTA } from './la-puerta-del-tpv.ts';
+import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
  * **T3 · 2 · 1 · Las opciones y los extras, y lo que se vende a peso** (decisión 0113; Anexo
@@ -115,6 +115,7 @@ test('las opciones: montar la guarnición, el jamón a peso, y pedirlos', async 
   await page.evaluate(() => {
     window.location.hash = '/';
   });
+  await verLasMesas(page);
   await page.getByRole('button', { name: /^Mesa 1: Libre/ }).click({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
   await page.getByRole('button', { name: /^Por pases/ }).click();

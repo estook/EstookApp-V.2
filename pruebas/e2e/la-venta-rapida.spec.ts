@@ -7,7 +7,7 @@ import {
   ADMIN_DE_EJEMPLO,
   CLAVE_DE_EJEMPLO,
 } from '../../base-de-datos/semillas/claves-de-ejemplo.ts';
-import { LA_PUERTA } from './la-puerta-del-tpv.ts';
+import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
  * **La venta rápida y Repetir pedido** (el rediseño, entrega 2; decisión 0148), desde la pantalla y
@@ -188,6 +188,7 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
     .getByRole('dialog', { name: 'Pasar a una mesa' })
     .getByRole('button', { name: 'Mesa 1: libre' })
     .click({ timeout: 15_000 });
+  await verLasMesas(page);
   await expect(page.getByRole('button', { name: /^Mesa 1: / })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: /^Mesa 1: Libre/ })).toHaveCount(0);
 

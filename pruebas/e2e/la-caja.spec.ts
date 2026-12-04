@@ -7,7 +7,7 @@ import {
   ADMIN_DE_EJEMPLO,
   CLAVE_DE_EJEMPLO,
 } from '../../base-de-datos/semillas/claves-de-ejemplo.ts';
-import { LA_PUERTA, tocarEnElTpv } from './la-puerta-del-tpv.ts';
+import { LA_PUERTA, tocarEnElTpv, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
  * **R3 · 1 · La caja** (decisión 0144; maqueta del 9-nov), desde la pantalla y con una cuenta nueva
@@ -192,6 +192,7 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   await page.getByRole('button', { name: 'Seguir', exact: true }).click();
 
   // ── Cobrar la mesa 1 en efectivo: le dan 50 y el cambio son 10 ──
+  await verLasMesas(page);
   await page.getByRole('button', { name: /^Mesa 1: / }).click({ timeout: 15_000 });
   await page
     .getByRole('dialog', { name: 'Mesa 1' })
@@ -237,7 +238,8 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   });
 
   // ── Abrir el cajón: sacar 15 € para una compra ──
-  const laCaja = page.getByRole('button', { name: 'Caja', exact: true });
+  // «Caja abierta» en el PC, «Caja» en la tablet de pie (0162).
+  const laCaja = page.getByRole('button', { name: /^Caja( abierta)?$/ });
   await laCaja.click();
   await foto('07-el-menu-de-la-caja');
   await page.getByRole('menuitem', { name: 'Abrir el cajón' }).click();
@@ -511,6 +513,7 @@ test('cobrar en la mesa: el comandero cobra con tarjeta y deja el efectivo, y la
   if (await sinFichar.isVisible({ timeout: 3_000 }).catch(() => false)) await sinFichar.click();
 
   // La mesa 1, con tarjeta, en la mesa: el datáfono de siempre, y «Cobrado con tarjeta».
+  await verLasMesas(movil);
   await movil.getByRole('button', { name: /^Mesa 1: / }).click({ timeout: 15_000 });
   await movil
     .getByRole('dialog', { name: 'Mesa 1' })
@@ -554,6 +557,7 @@ test('cobrar en la mesa: el comandero cobra con tarjeta y deja el efectivo, y la
   await abrirSinQueSeCaiga(page, TPV);
   await expect(page.getByText(LA_PUERTA).first()).toBeVisible({ timeout: 15_000 });
   await page.keyboard.type(pin);
+  await verLasMesas(page);
   await page
     .getByRole('button', { name: /^Mesa 2: .*cobro pendiente en la caja/ })
     .click({ timeout: 15_000 });

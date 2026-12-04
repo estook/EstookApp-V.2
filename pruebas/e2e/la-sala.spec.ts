@@ -2,7 +2,7 @@ import { expect, test, type Locator } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
 import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
-import { LA_PUERTA } from './la-puerta-del-tpv.ts';
+import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
  * **T2 · La sala** (decisión 0110; Anexo 11.8 a 11.10), en la pantalla y con una cuenta
@@ -132,6 +132,7 @@ test('la sala: dibujarla en el TPV, abrir la mesa, pedir con los pases en pesta�
     toques += 1;
     await donde.click();
   };
+  await verLasMesas(page);
   await tocar(page.getByRole('button', { name: /^Mesa 1: Libre/ }));
   await tocar(page.getByRole('button', { name: 'Siguiente', exact: true }));
   await tocar(page.getByRole('button', { name: /^Por pases/ }));

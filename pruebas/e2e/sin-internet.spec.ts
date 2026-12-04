@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
 import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
-import { LA_PUERTA, tocarEnElTpv } from './la-puerta-del-tpv.ts';
+import { LA_PUERTA, tocarEnElTpv, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
  * **T5 · 2 · 1 · Cada aparato aguanta solo** (decisión 0122), con el navegador sin red de
@@ -71,6 +71,7 @@ test('sin internet se sigue: abrir la mesa, pedir, mandar, bloquear y entrar; al
   await expect(page.getByText(LA_PUERTA).first()).toBeVisible({ timeout: 15_000 });
   await page.keyboard.type(pin);
   await page.getByRole('button', { name: 'Entrar sin fichar' }).click();
+  await verLasMesas(page);
   await expect(page.getByRole('button', { name: /^Mesa 1: Libre/ })).toBeVisible({
     timeout: 15_000,
   });

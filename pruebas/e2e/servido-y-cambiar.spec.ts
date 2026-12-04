@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
 import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
-import { LA_PUERTA } from './la-puerta-del-tpv.ts';
+import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
  * **R2 · 2 · Servido y cambiar un plato** (decisión 0132; la pausa del 5-nov, puntos 1.2 y
@@ -113,6 +113,7 @@ test('servido y cambiar un plato: la sala marca lo que lleva y cambia sin PIN', 
   await page.getByRole('button', { name: 'Entrar sin fichar' }).click();
 
   // **Servido**: la mesa lo tiene; las croquetas, con un toque.
+  await verLasMesas(page);
   await page.getByRole('button', { name: /^Mesa 1: Esperando/ }).click({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Marcar lo servido' }).click();
   const servido = page.getByRole('dialog', { name: 'Servido · Mesa 1' });

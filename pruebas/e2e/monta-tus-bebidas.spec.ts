@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
 import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
-import { LA_PUERTA } from './la-puerta-del-tpv.ts';
+import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
  * **T3 · 2 · 2 · «Monta tus bebidas»** (decisión 0114; maquetas 1 a 3), en la pantalla y con una
@@ -108,6 +108,7 @@ test('monta tus bebidas: la caña, la Coca-Cola y una copa, y pedirlas', async (
   await page.evaluate(() => {
     window.location.hash = '/';
   });
+  await verLasMesas(page);
   await page.getByRole('button', { name: /^Mesa 1: Libre/ }).click({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
   await page.getByRole('button', { name: /^Por pases/ }).click();

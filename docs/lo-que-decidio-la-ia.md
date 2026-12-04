@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Los del rediseño del TPV · 1 · La sala (4-dic), en la [0162](decisiones/0162-el-rediseno-del-tpv-de-cristal.md), sección 4: mientras espera los 10 min de Marchar la mesa dice «Comiendo» (o su bebida), no «Esperando»; «Sin mandar» en «Ahora» abre la mesa en vez de mandar de un toque; «Para el encargado» (más de 6 h) se queda; bajo el nombre no sale el puesto; el comandero ve los colores sin minutos; y la pestaña del móvil se queda al volver de una mesa.
 - Los de la Auditoría 3 · los documentos (29-nov), en [el informe](auditorias/auditoria-2026-11-27-la-auditoria-3.md), 14½: las fichas del Plan dicen «Hecho», «Falta» y «Reglas», y la historia queda en sus decisiones; Roles pasa a la 1.5; la Auditoría de flujos suma las reservas, los clientes, las propinas y las devoluciones.
 - Los de la Auditoría 3 · las dependencias (29-nov), en [el informe](auditorias/auditoria-2026-11-27-la-auditoria-3.md), 14½: react-router se queda en la 6 y zod en la 3, para su propia entrega (la 7 obliga a tocar 106 llamadas a `navigate`; zod 4 cambia mucho por dentro); mientras, un tope de 16 MB por petición.
 - Los de la Auditoría 3 · lo medio y lo leve (29-nov), en la [0155](decisiones/0155-la-auditoria-3-lo-medio-y-lo-leve.md), sección 8: el Resumen de Negocio sin IVA y su tabla de cierres con IVA; lo anulado no se resta en el Panel (cuenta lo pedido); la cabecera de la dirección se deja hasta comprobar Supabase; los ocho meses de una reserva cuentan desde su día.

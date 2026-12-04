@@ -22,7 +22,8 @@ import { FalloDeLaSala, usarAcciones, type Resultado } from '../ganchos/usarLaSa
 import { usarLosAjustesDeReservas } from '../ganchos/usarLasReservas.ts';
 import { irAlPlano } from '../navegar.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import { enderezar, estiloEnElPlano, redondeoDeLaForma } from '../plano/dibujo.tsx';
+import { enderezar, redondeoDeLaForma } from '../plano/dibujo.tsx';
+import { estiloEnElPlano } from '../plano/elLienzo.ts';
 import {
   alLado,
   estirarHasta,

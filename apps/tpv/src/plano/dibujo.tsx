@@ -1,33 +1,15 @@
 import type { CSSProperties } from 'react';
-import { enTantoPorCiento, type FormaDeMesa } from '@estook/dominio';
+import type { FormaDeMesa } from '@estook/dominio';
 import type { CosaDibujada } from '../datos/tipos.ts';
+import { usarElSitio } from '../ganchos/usarElSitio.ts';
 
 /**
  * **Cómo se pinta lo dibujado** (T2, Anexo 11.9): lo mismo en el plano del servicio y en
  * el editor, para que una mesa no salga en otro sitio del que se puso. Todo en tanto por
  * ciento del plano (16:10), así que se ve igual en la caja, en la tablet y en una pantalla
- * de cocina; y el giro, alrededor de su centro.
+ * de cocina; y el giro, alrededor de su centro. El sitio, en `elLienzo.ts`; en el plano del
+ * servicio, repartido para llenar la pantalla (`ganchos/usarElSitio.ts`).
  */
-
-export interface Colocado {
-  readonly x: number;
-  readonly y: number;
-  readonly ancho: number;
-  readonly fondo: number;
-  readonly giro: number;
-}
-
-/** El sitio, el tamaño y el giro, para `style`. */
-export function estiloEnElPlano(c: Colocado): CSSProperties {
-  const sitio = enTantoPorCiento(c);
-  return {
-    left: `${String(sitio.izquierda)}%`,
-    top: `${String(sitio.arriba)}%`,
-    width: `${String(sitio.ancho)}%`,
-    height: `${String(sitio.alto)}%`,
-    transform: c.giro === 0 ? undefined : `rotate(${String(c.giro)}deg)`,
-  };
-}
 
 /** Lo de dentro, derecho aunque la mesa esté girada: el número se lee siempre. */
 export function enderezar(giro: number): CSSProperties | undefined {
@@ -49,10 +31,11 @@ export function CosaEnElPlano({
   readonly cosa: CosaDibujada;
   readonly marcada?: boolean;
 }) {
+  const sitio = usarElSitio(cosa);
   return (
     <div
       aria-hidden="true"
-      style={estiloEnElPlano(cosa)}
+      style={sitio}
       className={[
         'pointer-events-none absolute flex items-center justify-center overflow-hidden',
         COMO_SE_VE_LA_COSA[cosa.tipo],

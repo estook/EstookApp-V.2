@@ -28,7 +28,8 @@ import {
 } from '../logica/comoVaLaMesa.ts';
 import { euros, laHora } from '../logica/texto.ts';
 import { usarElLatido } from '../ganchos/usarElLatido.ts';
-import { enderezar, estiloEnElPlano, redondeoDeLaForma } from './dibujo.tsx';
+import { enderezar, redondeoDeLaForma } from './dibujo.tsx';
+import { usarElSitio } from '../ganchos/usarElSitio.ts';
 import { lasSillas } from './sillas.ts';
 import { Avatar } from '../inicio/Avatar.tsx';
 
@@ -273,6 +274,8 @@ export function MesaEnElPlano({
       : null,
   );
   const pulso = laClaseDelPulso(como.pulso ?? (late ? 'breve' : null));
+  // Donde se dibujó: en el plano del servicio, repartido para llenar la pantalla (elLienzo.ts).
+  const sitio = usarElSitio(mesa);
   const campana = cuenta?.campana === true;
   const pequena = mesa.forma === 'taburete';
   const seHaIdo = cuenta?.suCamareroSeHaIdo === true;
@@ -420,7 +423,6 @@ export function MesaEnElPlano({
   }
 
   // En el plano: la caja dibujada lleva las sillas alrededor y la mesa dentro.
-  const sitio = estiloEnElPlano(mesa);
   const apaisada = mesa.ancho * 16 >= mesa.fondo * 10;
   return (
     <div style={sitio} className="absolute">

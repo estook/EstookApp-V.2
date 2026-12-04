@@ -90,6 +90,9 @@ test('los atajos se cambian en su tarjeta del Panel', async ({ page }) => {
   const catalogo = page.getByRole('dialog', { name: 'Añadir un widget' });
   await catalogo.getByRole('button', { name: 'Añadir Tus atajos' }).click();
   await page.keyboard.press('Escape');
+  // Con el catálogo aún cerrándose, el botón de la tarjeta se mueve y la pulsación no
+  // llega (en el móvil de GitHub, 4-dic): se espera a que se haya ido.
+  await expect(catalogo).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Elegir tus atajos' }).click();
   const elegir = page.getByRole('dialog', { name: 'Tus atajos' });

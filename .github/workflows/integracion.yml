@@ -17,10 +17,10 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # Un `push` nuevo corta la vuelta de antes, que ya no sirve. La que lanza «Las fotos
-  # nuevas» (abajo) no: espera a que acabe la que la lanzó, que es la que tiene que
+  # Un `push` nuevo corta la vuelta de antes, que ya no sirve. La del commit de «Las
+  # fotos nuevas» (abajo) no: espera a que acabe la que la lanzó, que es la que tiene que
   # quedar terminada para que la nueva sepa que las fotos se subieron bien.
-  cancel-in-progress: ${{ github.event_name == 'push' }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.event.head_commit.author.email != '41898282+github-actions[bot]@users.noreply.github.com' }}
 
 env:
   ENTORNO: pruebas
@@ -324,9 +324,17 @@ jobs:
   #
   #   1. pone las fotos nuevas en `pruebas/e2e/capturas/linux/`, en un commit aparte en
   #      la misma rama, firmado por el bot de GitHub (se ven en «Files changed»);
-  #   2. lanza otra vuelta sobre ese commit. Un `push` hecho con el token de GitHub no
-  #      lanza ninguna vuelta, pero una vuelta pedida a mano (`workflow_dispatch`) sí;
-  #   3. esa vuelta ve en `ya-probado` que solo trae fotos y se salta lo ya probado.
+  #   2. lo sube con la clave de despliegue `CLAVE_DE_LAS_FOTOS`, y ese `push` lanza la
+  #      vuelta normal sobre ese commit;
+  #   3. esa vuelta ve en `ya-probado` que solo trae fotos y se salta lo ya probado, y el
+  #      pull request se queda en verde solo.
+  #
+  # Por qué la clave (4-dic, #237): un `push` con el token de GitHub no lanza ninguna
+  # vuelta, y la que se pedía a mano (`workflow_dispatch`) salía en verde pero **el pull
+  # request no la cuenta** (GitHub solo cuenta las de `push`, `pull_request` y pocas más):
+  # se quedaba «Expected — Waiting for status». Un `push` con una clave de despliegue sí
+  # lanza las vueltas. Si la clave no está, se hace como antes y se avisa de que hay que
+  # subir un commit encima.
   #
   # Si hay cualquier otra cosa en rojo, no hace nada y la vuelta se queda en rojo. Nunca
   # en `main`, que no recibe commits más que por pull request.
@@ -341,10 +349,13 @@ jobs:
       actions: write
     outputs:
       subidas: ${{ steps.subir.outputs.subidas }}
+      clave: ${{ steps.subir.outputs.clave }}
     steps:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.ref }}
+          # Vacía, si no está: entonces baja y sube con el token de GitHub, como antes.
+          ssh-key: ${{ secrets.CLAVE_DE_LAS_FOTOS }}
 
       # Si alguien ha subido algo encima mientras tanto, esa vuelta nueva ya hará sus fotos.
       - name: Que la rama siga donde estaba
@@ -382,6 +393,7 @@ jobs:
         if: steps.mira.outputs.solo_fotos == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          HAY_CLAVE: ${{ secrets.CLAVE_DE_LAS_FOTOS != '' }}
         run: |
           set -euo pipefail
           cp "$RUNNER_TEMP"/fotos/linux/*.png pruebas/e2e/capturas/linux/
@@ -400,7 +412,12 @@ jobs:
             commit -q -m "Las fotos de referencia, rehechas por la integración continua" \
             -m "Lo único en rojo en la vuelta ${{ github.run_id }} eran fotos que no coincidían (herramientas/solo-las-fotos.mjs)."
           git push origin "HEAD:${{ github.ref_name }}"
-          gh workflow run integracion.yml --ref "${{ github.ref_name }}"
+          if [ "$HAY_CLAVE" = "true" ]; then
+            echo "clave=true" >> "$GITHUB_OUTPUT"
+          else
+            gh workflow run integracion.yml --ref "${{ github.ref_name }}"
+            echo "clave=false" >> "$GITHUB_OUTPUT"
+          fi
           echo "subidas=true" >> "$GITHUB_OUTPUT"
 
   construccion:
@@ -418,8 +435,12 @@ jobs:
             echo "El mismo código ya pasó las pruebas de pantalla en su rama."
             exit 0
           fi
-          if [ "${{ needs.fotos.outputs.subidas }}" = "true" ]; then
+          if [ "${{ needs.fotos.outputs.subidas }}" = "true" ] && [ "${{ needs.fotos.outputs.clave }}" = "true" ]; then
             echo "::error::Lo único en rojo eran fotos de pantallas que cambian a propósito. Las nuevas ya están en la rama, en un commit aparte, y se está probando ese commit: no hace falta hacer nada."
+            exit 1
+          fi
+          if [ "${{ needs.fotos.outputs.subidas }}" = "true" ]; then
+            echo "::error::Lo único en rojo eran fotos, y las nuevas ya están en la rama. Falta la clave CLAVE_DE_LAS_FOTOS: el pull request no cuenta la vuelta que se ha lanzado. Mira las fotos, haz git pull y sube un commit encima."
             exit 1
           fi
           if [ "${{ needs.pantalla.result }}" != "success" ]; then

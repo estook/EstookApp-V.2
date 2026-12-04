@@ -1,5 +1,6 @@
 import { centimos, enEuros } from './dinero.ts';
 import { NOMBRE_CORTO_DEL_ALERGENO, type Alergeno } from './referencia.ts';
+import { elNombreDelPase } from './sala.ts';
 
 /**
  * **El formato intermedio de lo que se imprime** (T5 · 1, decisión 0119; Anexo 6.5).
@@ -128,11 +129,6 @@ export interface LaComandaQueSeImprime {
   readonly aparato: string;
 }
 
-/** «2.º», y del 4 en adelante «Postre», como en la sala. */
-export function elNombreDelPase(numero: number): string {
-  return numero >= 4 ? 'Postre' : `${numero}.º`;
-}
-
 /** Lo que sale arriba, en negro, cuando no es lo de siempre. */
 const TITULO: Record<QueSaleEnLaComanda, string | null> = {
   nueva: null,
@@ -179,7 +175,7 @@ export function laComandaEnPapel(c: LaComandaQueSeImprime): PapelCompuesto {
   const titulo = TITULO[c.que];
   if (c.que === 'marcha') {
     const numeros = c.pases.map((p) => p.numero).filter((n): n is number => n !== null);
-    const cual = numeros.length === 0 ? '' : ` EL ${elNombreDelPase(Math.min(...numeros))}`;
+    const cual = numeros.length === 0 ? '' : ` ${elNombreDelPase(Math.min(...numeros))}`;
     piezas.push(texto(`¡MARCHA${cual.toUpperCase()}!`, { tamano: 'doble', negrita: true }));
   } else if (titulo !== null) {
     piezas.push(texto(titulo, { tamano: 'doble', negrita: true, negativo: true }));

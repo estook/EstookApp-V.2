@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   comoVaLaMesa,
-  laBebidaDeLaMesa,
+  elNombreCortoDelPase,
+  elNombreDelPase,
+  elPaseListo,
+  hayRetraso,
+  losPasesEnMarcha,
+  PASE_DEL_POSTRE,
   desdeCuandoEnCocina,
   elColorDelTiempo,
   MINUTOS_PARA_LA_CUENTA,
@@ -193,90 +198,61 @@ describe('dónde está la mesa en la pantalla de cocina', () => {
   });
 });
 
-describe('la bebida, hasta que la sirve el camarero (la Ampliación, 0153)', () => {
-  const linea = (cambios: Partial<Parameters<typeof laBebidaDeLaMesa>[0][number]> = {}) => ({
-    destino: 'barra' as const,
-    mandado: true,
-    quitado: false,
-    salio: false,
-    servidaEnSala: false,
-    ...cambios,
-  });
-
-  it('lo de la barra mandado y sin servir va de camino; si la barra lo tachó, está listo', () => {
-    expect(laBebidaDeLaMesa([linea()])).toBe('en_camino');
-    expect(laBebidaDeLaMesa([linea({ salio: true })])).toBe('lista');
-    expect(laBebidaDeLaMesa([linea({ salio: true }), linea()])).toBe('en_camino');
-  });
-
-  it('servido por la sala, quitado, sin mandar o de cocina no cuenta', () => {
-    expect(laBebidaDeLaMesa([linea({ salio: true, servidaEnSala: true })])).toBe('nada');
-    expect(laBebidaDeLaMesa([linea({ quitado: true })])).toBe('nada');
-    expect(laBebidaDeLaMesa([linea({ mandado: false })])).toBe('nada');
-    expect(laBebidaDeLaMesa([linea({ destino: 'cocina' })])).toBe('nada');
-  });
-
-  it('la mesa espera la bebida antes de comer o de pedir la cuenta; la cocina va primero', () => {
-    const base = {
-      loSiguiente: { que: 'cobrar' } as const,
-      enCocina: 'fuera' as const,
-      conComida: true,
-      minutosDesdeLoUltimo: 90,
-    };
-    expect(comoVaLaMesa({ ...base, bebida: 'en_camino' })).toBe('bebida_en_camino');
-    expect(comoVaLaMesa({ ...base, bebida: 'lista' })).toBe('bebida_lista');
-    expect(comoVaLaMesa({ ...base, bebida: 'nada' })).toBe('para_cobrar');
-    expect(comoVaLaMesa({ ...base, enCocina: 'en_marcha', bebida: 'en_camino' })).toBe('esperando');
-  });
-});
-
-describe('cómo va la mesa en el plano (0131)', () => {
+describe('cómo va la mesa en el plano: los siete estados (0163)', () => {
   const base = {
     loSiguiente: { que: 'cobrar' } as const,
     enCocina: 'fuera' as const,
     conComida: true,
     minutosDesdeLoUltimo: 3,
   };
+  const marchar = {
+    ...base,
+    loSiguiente: { que: 'marchar', pase: 2 } as const,
+    enCocina: 'esperando' as const,
+  };
 
-  it('lo de siempre sigue igual: sin pedir, sin mandar y toca marchar', () => {
+  it('sin pedir y sin mandar, en amarillo; han pedido la cuenta, cobro antes que nada', () => {
     expect(comoVaLaMesa({ ...base, loSiguiente: { que: 'pedir' } })).toBe('sin_pedir');
     expect(comoVaLaMesa({ ...base, loSiguiente: { que: 'mandar' } })).toBe('por_mandar');
-    expect(comoVaLaMesa({ ...base, loSiguiente: { que: 'marchar', pase: 2 } })).toBe(
-      'toca_marchar',
+    expect(comoVaLaMesa({ ...base, enCocina: 'en_marcha', pidieronLaCuenta: true })).toBe(
+      'para_cobrar',
+    );
+    expect(comoVaLaMesa({ ...base, loSiguiente: { que: 'mandar' }, pidieronLaCuenta: true })).toBe(
+      'para_cobrar',
     );
   });
 
-  it('«Marchar» espera los minutos del local desde que salió el pase de antes (0162)', () => {
-    const marchar = {
-      ...base,
-      loSiguiente: { que: 'marchar', pase: 2 } as const,
-      enCocina: 'esperando' as const,
-    };
-    expect(comoVaLaMesa({ ...marchar, minutosDesdeQueSalioElPase: 3 })).toBe('comiendo');
+  it('con algo en marcha en cocina, «cocina», aunque toque marchar otro pase', () => {
+    expect(comoVaLaMesa({ ...base, enCocina: 'en_marcha' })).toBe('cocina');
+    expect(
+      comoVaLaMesa({ ...marchar, enCocina: 'en_marcha', minutosDesdeQueSalioElPase: 30 }),
+    ).toBe('cocina');
+  });
+
+  it('el pase sale: «listo»; a los minutos del local, «marchar» (y nunca se marcha solo)', () => {
+    expect(comoVaLaMesa({ ...marchar, minutosDesdeQueSalioElPase: 3 })).toBe('listo');
     expect(comoVaLaMesa({ ...marchar, minutosDesdeQueSalioElPase: MINUTOS_PARA_MARCHAR - 1 })).toBe(
-      'comiendo',
+      'listo',
     );
     expect(comoVaLaMesa({ ...marchar, minutosDesdeQueSalioElPase: MINUTOS_PARA_MARCHAR })).toBe(
       'toca_marchar',
     );
-    // 0 es al momento, como antes; y con 20 del local, a los 15 aún comen.
+    // 0 es al momento; con 20 del local, a los 15 aún no avisa.
     expect(comoVaLaMesa({ ...marchar, minutosDesdeQueSalioElPase: 0, minutosParaMarchar: 0 })).toBe(
       'toca_marchar',
     );
     expect(
       comoVaLaMesa({ ...marchar, minutosDesdeQueSalioElPase: 15, minutosParaMarchar: 20 }),
-    ).toBe('comiendo');
+    ).toBe('listo');
   });
 
-  it('mientras espera para marchar, la bebida manda y nunca pide la cuenta (0162)', () => {
-    const marchar = {
-      ...base,
-      loSiguiente: { que: 'marchar', pase: 2 } as const,
-      enCocina: 'esperando' as const,
-    };
-    expect(comoVaLaMesa({ ...marchar, minutosDesdeQueSalioElPase: 2, bebida: 'lista' })).toBe(
-      'bebida_lista',
-    );
+  it('sin minutos para marchar, el aviso está apagado: sigue «listo» hasta que lo marchan', () => {
+    expect(
+      comoVaLaMesa({ ...marchar, minutosDesdeQueSalioElPase: 300, minutosParaMarchar: null }),
+    ).toBe('listo');
+  });
+
+  it('con un pase por marchar no se pide la cuenta sola', () => {
     expect(
       comoVaLaMesa({
         ...marchar,
@@ -285,43 +261,105 @@ describe('cómo va la mesa en el plano (0131)', () => {
         minutosDesdeLoUltimo: 25,
         minutosParaLaCuenta: 15,
       }),
-    ).toBe('comiendo');
+    ).toBe('listo');
   });
 
-  it('con algo en cocina sin salir, «esperando», no «comiendo» (Richi, 5-nov)', () => {
-    expect(comoVaLaMesa({ ...base, enCocina: 'en_marcha' })).toBe('esperando');
-  });
-
-  it('cuando ha salido todo, «comiendo»; y a los 15 minutos de lo último, «para cobrar»', () => {
-    expect(comoVaLaMesa(base)).toBe('comiendo');
+  it('ha salido todo: «listo» («Todo listo»); a los minutos del local, cobro', () => {
+    expect(comoVaLaMesa(base)).toBe('listo');
     expect(comoVaLaMesa({ ...base, minutosDesdeLoUltimo: MINUTOS_PARA_LA_CUENTA - 1 })).toBe(
-      'comiendo',
+      'listo',
     );
     expect(comoVaLaMesa({ ...base, minutosDesdeLoUltimo: MINUTOS_PARA_LA_CUENTA })).toBe(
       'para_cobrar',
     );
-  });
-
-  it('una mesa solo de bebida no pide la cuenta sola', () => {
-    expect(comoVaLaMesa({ ...base, conComida: false, minutosDesdeLoUltimo: 90 })).toBe('comiendo');
-  });
-
-  it('los minutos de «¿Cuenta?» son del local (0132): con 30, a los 20 sigue comiendo', () => {
     expect(comoVaLaMesa({ ...base, minutosDesdeLoUltimo: 20, minutosParaLaCuenta: 30 })).toBe(
-      'comiendo',
+      'listo',
     );
-    expect(comoVaLaMesa({ ...base, minutosDesdeLoUltimo: 30, minutosParaLaCuenta: 30 })).toBe(
-      'para_cobrar',
-    );
+  });
+
+  it('solo de beber: «bebidas», en azul, y no pide la cuenta sola', () => {
+    expect(
+      comoVaLaMesa({ ...base, conComida: false, conBebida: true, minutosDesdeLoUltimo: 90 }),
+    ).toBe('bebidas');
   });
 
   it('con la cocina solo en papel, lo marcado servido por la sala también cuenta (0132)', () => {
-    // Nada tachado: el pase sigue en marcha y la mesa espera.
     expect(comoVaLaMesa({ ...base, enCocina: 'en_marcha', minutosDesdeLoUltimo: 90 })).toBe(
-      'esperando',
+      'cocina',
     );
-    // El camarero lo marca servido: el pase sale y la mesa come, y luego pide la cuenta.
     expect(comoVaLaMesa({ ...base, minutosDesdeLoUltimo: 90 })).toBe('para_cobrar');
+  });
+});
+
+describe('los pases en marcha, con sus platos (0163)', () => {
+  it('«P1 · 2/3»: cuenta unidades, no líneas, y lo quitado no cuenta', () => {
+    const platos = [
+      plato(1, { salio: true, cantidad: 2 }),
+      plato(1),
+      plato(1, { quitado: true }),
+      plato(2),
+    ];
+    const pases = [pase(1, { marchado: true }), pase(2)];
+    expect(losPasesEnMarcha(platos, pases)).toEqual([{ pase: 1, hechos: 2, de: 3 }]);
+  });
+
+  it('varios a la vez, cada uno con lo suyo; el que salió entero ya no está', () => {
+    const platos = [plato(2), plato(2, { salio: true }), plato(3), plato(1, { salio: true })];
+    const pases = [
+      pase(1, { marchado: true }),
+      pase(2, { marchado: true }),
+      pase(3, { marchado: true }),
+    ];
+    expect(losPasesEnMarcha(platos, pases)).toEqual([
+      { pase: 2, hechos: 1, de: 2 },
+      { pase: 3, hechos: 0, de: 1 },
+    ]);
+  });
+
+  it('lo que espera a la sala y lo del «Todo fuera» no está en marcha', () => {
+    const platos = [plato(1), plato(2)];
+    expect(losPasesEnMarcha(platos, [pase(1, { marchado: true, fuera: true }), pase(2)])).toEqual(
+      [],
+    );
+  });
+
+  it('con «Marcha y pasa», todo es uno: «M/P · 1/3»', () => {
+    const platos = [plato(1, { salio: true }), plato(2), plato(PASE_DEL_POSTRE)];
+    const pases = [
+      pase(1, { marchado: true }),
+      pase(2, { marchado: true }),
+      pase(PASE_DEL_POSTRE, { marchado: true }),
+    ];
+    expect(losPasesEnMarcha(platos, pases, false)).toEqual([{ pase: null, hechos: 1, de: 3 }]);
+  });
+
+  it('el pase listo es el último que salió de los de delante', () => {
+    const platos = [plato(1, { salio: true }), plato(3, { salio: true }), plato(PASE_DEL_POSTRE)];
+    const pases = [pase(1, { marchado: true }), pase(3, { marchado: true }), pase(PASE_DEL_POSTRE)];
+    expect(elPaseListo(platos, pases, PASE_DEL_POSTRE)).toBe(3);
+    expect(elPaseListo(platos, pases, 1)).toBeNull();
+  });
+});
+
+describe('el retraso pinta de rojo sin cambiar el estado (0163)', () => {
+  const ajustes = { tardeMin: 20, nadieTacha: false };
+  it('solo en cocina, a partir de los minutos de «tarde»', () => {
+    expect(hayRetraso('cocina', 19, ajustes)).toBe(false);
+    expect(hayRetraso('cocina', 20, ajustes)).toBe(true);
+    expect(hayRetraso('toca_marchar', 90, ajustes)).toBe(false);
+    expect(hayRetraso('listo', 90, ajustes)).toBe(false);
+  });
+  it('con la cocina en papel nadie tacha: no se retrasa', () => {
+    expect(hayRetraso('cocina', 90, { tardeMin: 20, nadieTacha: true })).toBe(false);
+  });
+});
+
+describe('los nombres de los pases (0163)', () => {
+  it('P1, P2, P3… y el postre, el 9', () => {
+    expect(elNombreDelPase(1)).toBe('P1');
+    expect(elNombreDelPase(4)).toBe('P4');
+    expect(elNombreDelPase(PASE_DEL_POSTRE)).toBe('Postre');
+    expect(elNombreCortoDelPase(PASE_DEL_POSTRE)).toBe('Post.');
   });
 });
 
@@ -388,7 +426,7 @@ describe('en qué pase sale cada sección del menú', () => {
     esBebida,
   });
 
-  it('primeros el 1.º, segundos el 2.º, el postre al final y la bebida a la barra', () => {
+  it('primeros en P1, segundos en P2, el postre en el suyo y la bebida a la barra', () => {
     const pases = losPasesDelMenu([
       seccion('bebida', 3, false, true),
       seccion('primeros', 0),
@@ -398,13 +436,13 @@ describe('en qué pase sale cada sección del menú', () => {
     expect(Object.fromEntries(pases)).toEqual({
       primeros: 1,
       segundos: 2,
-      postre: 3,
+      postre: PASE_DEL_POSTRE,
       bebida: null,
     });
   });
 
-  it('un menú de plato único: el plato en el 1.º y el postre en el 2.º', () => {
+  it('un menú de plato único: el plato en P1 y el postre en el suyo', () => {
     const pases = losPasesDelMenu([seccion('plato', 0), seccion('postre', 1, true)]);
-    expect(Object.fromEntries(pases)).toEqual({ plato: 1, postre: 2 });
+    expect(Object.fromEntries(pases)).toEqual({ plato: 1, postre: PASE_DEL_POSTRE });
   });
 });

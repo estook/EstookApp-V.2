@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   abrirElCajonEnPapel,
-  elNombreDelPase,
   esPapelCompuesto,
   importeEnElPapel,
   laComandaEnPapel,
@@ -10,6 +9,7 @@ import {
   type LaComandaQueSeImprime,
   type PiezaDelPapel,
 } from './impresion.ts';
+import { elNombreDelPase, PASE_DEL_POSTRE } from './sala.ts';
 
 const MESA_4: LaComandaQueSeImprime = {
   sitio: 'cocina',
@@ -83,8 +83,8 @@ describe('la comanda en papel (T5 · 1, 0119)', () => {
       expect.arrayContaining([
         'COCINA · 13:42',
         '4 comensales · Lucía',
-        '1.º · YA',
-        '2.º · EN ESPERA',
+        'P1 · YA',
+        'P2 · EN ESPERA',
       ]),
     );
     expect(papel.piezas.at(-1)).toEqual({ tipo: 'cortar' });
@@ -116,8 +116,8 @@ describe('la comanda en papel (T5 · 1, 0119)', () => {
   it('al marchar dice cuál sale, sin «YA» ni «EN ESPERA»', () => {
     const papel = laComandaEnPapel({ ...MESA_4, que: 'marcha', pases: MESA_4.pases.slice(1) });
     const lo = textos(papel.piezas);
-    expect(lo).toContain('¡MARCHA EL 2.º!');
-    expect(lo).toContain('2.º');
+    expect(lo).toContain('¡MARCHA P2!');
+    expect(lo).toContain('P2');
     expect(lo.join(' ')).not.toContain('EN ESPERA');
   });
 
@@ -167,12 +167,12 @@ describe('la comanda en papel (T5 · 1, 0119)', () => {
 
   it('un pase sin platos no sale', () => {
     const papel = laComandaEnPapel({ ...MESA_4, pases: [{ numero: 3, espera: true, lineas: [] }] });
-    expect(textos(papel.piezas).join(' ')).not.toContain('3.º');
+    expect(textos(papel.piezas).join(' ')).not.toContain('P3');
   });
 
-  it('el postre se llama postre, como en la sala', () => {
-    expect(elNombreDelPase(2)).toBe('2.º');
-    expect(elNombreDelPase(4)).toBe('Postre');
+  it('P1, P2… y el postre se llama postre, como en la sala (0163)', () => {
+    expect(elNombreDelPase(2)).toBe('P2');
+    expect(elNombreDelPase(PASE_DEL_POSTRE)).toBe('Postre');
   });
 });
 

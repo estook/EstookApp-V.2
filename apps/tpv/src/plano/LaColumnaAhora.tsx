@@ -13,234 +13,399 @@ import {
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { CuentaEnElPlano, ElPlano } from '../datos/tipos.ts';
 import { elPase } from '../logica/laCuenta.ts';
-import { HORAS_PARA_AVISAR, llevaDemasiado, minutosCortos } from '../logica/comoVaLaMesa.ts';
+import {
+  HORAS_PARA_AVISAR,
+  laPalabra,
+  llevaDemasiado,
+  losMinutos,
+  minutosCortos,
+} from '../logica/comoVaLaMesa.ts';
 import { cuantoLlevan, eurosConSimbolo } from '../logica/texto.ts';
+import { comoSeVe, comoVaDeAntes } from './MesaEnElPlano.tsx';
 
 /**
- * **La columna «Ahora»** (el rediseño, 0148; maqueta aprobada el 18-nov): lo que pide atención
- * en la sala, por orden y con su botón, para no tener que buscarlo en el plano.
+ * **«Ahora», la guía del camarero** (el rediseño del TPV de cristal, 0162; maqueta aprobada el
+ * 4-dic): lo que pide atención en la sala, por grupos y con su botón, para no tener que buscarlo
+ * en el plano.
  *
- *   · **Te toca**: marchar el siguiente pase, la mesa sentada sin pedir y lo apuntado sin mandar
- *   · **¿Cuenta?**: las que comieron y llevan un rato, la que más lleva primero (0131)
- *   · **Efectivo por cobrar**: lo que dejó un camarero en la caja (0145), solo en la caja
- *   · **Para el encargado**: una mesa abierta más de seis horas, que se quedó sin cobrar
+ *   · **Te toca**: marchar el siguiente pase (a los minutos del local de salir el anterior, 10 de
+ *     fábrica), lo apuntado sin mandar y la mesa sentada sin pedir
+ *   · **¿Cuenta?**: las que acabaron hace los minutos del local (15 de fábrica), la que más lleva
+ *     primero (0131)
+ *   · **Efectivo por cobrar**: lo que dejó un camarero para la caja (0145), solo en la caja
+ *   · **Para el encargado**: una mesa abierta más de seis horas (0148)
  *
- * En el PC va a la derecha del plano, siempre a la vista; en la tablet, en el botón «Ahora». Lo
- * mismo que antes salía en franjas encima del plano, que en el móvil siguen ahí.
+ * Debajo, **En marcha**: las demás abiertas, con su color, cómo van y su total. **«Todo en orden»**
+ * solo cuando no hay nada por hacer. Sin «Recoger en la barra» (Richi, 4-dic: la barra no avisa; el
+ * camarero que toma la nota va a por las bebidas).
+ *
+ * En el PC y la tablet apaisada va a la derecha del plano; en la tablet de pie, en el botón
+ * «Ahora»; en el móvil, en su pestaña.
  */
+
+interface UnaTarea {
+  readonly clave: string;
+  readonly cuentaId: string;
+  readonly mesa: string;
+  readonly que: string;
+  readonly detalle: string;
+  readonly icono: Icono;
+  /** El color del cuadro: el de la mesa en ese estado. */
+  readonly fondo: string;
+  readonly letra: string;
+  readonly boton: string;
+  readonly principal: boolean;
+  readonly alTocar: () => void;
+}
+
+/** Lo que pide «Ahora», por grupos y en su orden. Vacío si no hay nada. */
+function lasTareas(
+  plano: ElPlano,
+  abiertas: readonly CuentaEnElPlano[],
+  enLaCaja: boolean,
+  esEncargado: boolean,
+  acciones: {
+    readonly alMarchar: (cuentaId: string, pase: number) => void;
+    readonly alAbrir: (cuentaId: string) => void;
+    readonly alTomarNota: (cuentaId: string) => void;
+  },
+): (readonly [string, readonly UnaTarea[]])[] {
+  const ids = new Set(abiertas.map((c) => c.cuentaId));
+  const marchar: UnaTarea[] = plano.tocaMarchar
+    .filter((t) => ids.has(t.cuentaId))
+    .map((t) => ({
+      clave: `marchar-${t.cuentaId}`,
+      cuentaId: t.cuentaId,
+      mesa: t.titulo,
+      que: `Marchar el ${elPase(t.pase)}`,
+      detalle:
+        t.haceMin === undefined
+          ? `Ha salido todo el ${elPase(t.salioEl)}`
+          : `El ${elPase(t.salioEl)} salió hace ${cuantoLlevan(t.haceMin)}`,
+      icono: IconoAdelante,
+      fondo: 'var(--color-mesa-marchar)',
+      letra: 'var(--color-sobre-mesa-marchar)',
+      boton: 'Marchar',
+      principal: true,
+      alTocar: () => {
+        acciones.alMarchar(t.cuentaId, t.pase);
+      },
+    }));
+  const sinMandar: UnaTarea[] = abiertas
+    .filter((c) => c.comoVa === 'por_mandar')
+    .map((c) => ({
+      clave: `mandar-${c.cuentaId}`,
+      cuentaId: c.cuentaId,
+      mesa: c.titulo,
+      que: 'Sin mandar',
+      detalle: [c.camarero, 'algo apuntado sin mandar a cocina']
+        .filter((x) => x !== null)
+        .join(' · '),
+      icono: IconoEnviar,
+      fondo: 'var(--color-mesa-te-toca)',
+      letra: 'var(--color-sobre-mesa-te-toca)',
+      boton: 'Abrir',
+      principal: true,
+      alTocar: () => {
+        acciones.alTomarNota(c.cuentaId);
+      },
+    }));
+  const sinPedir: UnaTarea[] = abiertas
+    .filter((c) => c.comoVa === 'sin_pedir')
+    .map((c) => ({
+      clave: `pedir-${c.cuentaId}`,
+      cuentaId: c.cuentaId,
+      mesa: c.titulo,
+      que: 'Sin pedir',
+      detalle: [
+        c.personas === null ? null : `${String(c.personas)} pers.`,
+        `sentados hace ${cuantoLlevan(c.minutos)}`,
+      ]
+        .filter((x) => x !== null)
+        .join(' · '),
+      icono: IconoCuaderno,
+      fondo: 'var(--color-mesa-te-toca)',
+      letra: 'var(--color-sobre-mesa-te-toca)',
+      boton: 'Tomar nota',
+      principal: false,
+      alTocar: () => {
+        acciones.alTomarNota(c.cuentaId);
+      },
+    }));
+  const cuenta: UnaTarea[] = abiertas
+    .filter((c) => c.comoVa === 'para_cobrar')
+    .sort((a, b) => (b.minutosEnElEstado ?? 0) - (a.minutosEnElEstado ?? 0))
+    .map((c) => ({
+      clave: `cuenta-${c.cuentaId}`,
+      cuentaId: c.cuentaId,
+      mesa: c.titulo,
+      que: '¿Cuenta?',
+      detalle: `Acabaron hace ${cuantoLlevan(c.minutosEnElEstado ?? 0)} · ${eurosConSimbolo(c.totalCentimos)}`,
+      icono: IconoCuenta,
+      fondo: 'var(--color-mesa-cuenta)',
+      letra: 'var(--color-sobre-mesa-cuenta)',
+      boton: 'Cobrar',
+      principal: false,
+      alTocar: () => {
+        acciones.alAbrir(c.cuentaId);
+      },
+    }));
+  const efectivo: UnaTarea[] = enLaCaja
+    ? abiertas.flatMap((c) =>
+        (c.pendientes ?? []).map((p) => ({
+          clave: `efectivo-${p.id}`,
+          cuentaId: c.cuentaId,
+          mesa: c.titulo,
+          que: `Lo deja ${p.por}`,
+          detalle: `${eurosConSimbolo(p.enEfectivo)} en efectivo, para la caja`,
+          icono: IconoDinero,
+          fondo: 'var(--color-mesa-comiendo)',
+          letra: 'var(--color-sobre-mesa-comiendo)',
+          boton: 'Cobrar',
+          principal: false,
+          alTocar: () => {
+            acciones.alAbrir(c.cuentaId);
+          },
+        })),
+      )
+    : [];
+  const demasiado: UnaTarea[] = esEncargado
+    ? abiertas
+        .filter((c) => llevaDemasiado(c))
+        .map((c) => ({
+          clave: `demasiado-${c.cuentaId}`,
+          cuentaId: c.cuentaId,
+          mesa: c.titulo,
+          que: `Abierta hace ${cuantoLlevan(c.minutos)}`,
+          detalle: `Más de ${String(HORAS_PARA_AVISAR)} h · ${eurosConSimbolo(c.totalCentimos)} sin cobrar`,
+          icono: IconoAtencion,
+          fondo: 'var(--color-mal)',
+          letra: 'var(--color-fondo)',
+          boton: 'Ver',
+          principal: false,
+          alTocar: () => {
+            acciones.alAbrir(c.cuentaId);
+          },
+        }))
+    : [];
+  const grupos: (readonly [string, readonly UnaTarea[]])[] = [
+    ['Te toca', [...marchar, ...sinMandar, ...sinPedir]],
+    ['¿Cuenta?', cuenta],
+    ['Efectivo por cobrar', efectivo],
+    ['Para el encargado', demasiado],
+  ];
+  return grupos.filter(([, tareas]) => tareas.length > 0);
+}
+
 export function LaColumnaAhora({
   plano,
   abiertas,
   alMarchar,
   alAbrir,
+  alTomarNota,
+  conCabecera = true,
 }: {
   readonly plano: ElPlano;
   /** Las cuentas abiertas, ya filtradas por «Mías» si está puesto. */
   readonly abiertas: readonly CuentaEnElPlano[];
   readonly alMarchar: (cuentaId: string, pase: number) => void;
-  /** Abre la mesa (en la columna del PC o en su hoja). */
+  /** Abre lo que se puede hacer con la mesa (en la columna del PC o en su ventana). */
   readonly alAbrir: (cuentaId: string) => void;
+  /** Entra en la mesa, a tomar nota o a mandar lo apuntado. */
+  readonly alTomarNota: (cuentaId: string) => void;
+  /** En la hoja de la tablet ya lleva su título: sin cabecera. */
+  readonly conCabecera?: boolean;
 }) {
   const { yo, aparato } = usarSesion();
-  const ids = new Set(abiertas.map((c) => c.cuentaId));
-  const marchar = plano.tocaMarchar.filter((t) => ids.has(t.cuentaId));
-  const sinPedir = abiertas.filter((c) => c.comoVa === 'sin_pedir' || c.comoVa === 'por_mandar');
-  const paraCobrar = abiertas
-    .filter((c) => c.comoVa === 'para_cobrar')
-    .sort((a, b) => (b.minutosEnElEstado ?? 0) - (a.minutosEnElEstado ?? 0));
-  const enLaCaja = aparato.funcion === 'caja';
-  const efectivo = enLaCaja ? abiertas.filter((c) => (c.pendientes ?? []).length > 0) : [];
-  const esEncargado = puedeEditar(yo.permisos, 'accion.quitar_de_cocina');
-  const demasiado = esEncargado ? abiertas.filter((c) => llevaDemasiado(c)) : [];
-  const nada =
-    marchar.length + sinPedir.length + paraCobrar.length + efectivo.length + demasiado.length === 0;
-
-  if (nada) {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-e2 p-e5 text-center text-texto-suave">
-        <IconoBien size={28} aria-hidden className="text-bien" />
-        <span className="font-bold text-texto">Todo en orden</span>
-        <span className="text-secundario">Aquí sale lo que pida atención en la sala.</span>
-      </div>
-    );
-  }
+  const grupos = lasTareas(
+    plano,
+    abiertas,
+    aparato.funcion === 'caja',
+    puedeEditar(yo.permisos, 'accion.quitar_de_cocina'),
+    { alMarchar, alAbrir, alTomarNota },
+  );
+  const cuantas = grupos.reduce((n, [, t]) => n + t.length, 0);
+  const conTarea = new Set(grupos.flatMap(([, t]) => t.map((x) => x.cuentaId)));
+  const enMarcha = abiertas.filter((c) => !conTarea.has(c.cuentaId));
 
   return (
-    <div className="flex flex-col gap-e4 p-e4">
-      {(marchar.length > 0 || sinPedir.length > 0) && (
-        <Grupo titulo="Te toca">
-          {marchar.map((t) => (
-            <Fila
-              key={`marchar-${t.cuentaId}`}
-              icono={IconoAdelante}
-              color="bg-mesa-marchar text-sobre-mesa-marchar"
-              titulo={`${t.titulo} · marchar el ${elPase(t.pase)}`}
-              detalle={`Ha salido todo el ${elPase(t.salioEl)}`}
-              boton="Marchar"
-              principal
-              alTocar={() => {
-                alMarchar(t.cuentaId, t.pase);
-              }}
-            />
-          ))}
-          {sinPedir.map((c) => (
-            <Fila
-              key={`pedir-${c.cuentaId}`}
-              icono={c.comoVa === 'por_mandar' ? IconoEnviar : IconoCuaderno}
-              color="bg-mesa-te-toca text-sobre-mesa-te-toca"
-              titulo={`${c.titulo} · ${c.comoVa === 'por_mandar' ? 'sin mandar' : 'sin pedir'}`}
-              detalle={[
-                c.camarero,
-                c.comoVa === 'sin_pedir' ? `sentados hace ${cuantoLlevan(c.minutos)}` : null,
-              ]
-                .filter((x) => x !== null)
-                .join(' · ')}
-              boton="Abrir"
-              alTocar={() => {
-                alAbrir(c.cuentaId);
-              }}
-            />
-          ))}
-        </Grupo>
-      )}
-
-      {paraCobrar.length > 0 && (
-        <Grupo titulo="¿Cuenta?">
-          {paraCobrar.map((c) => (
-            <Fila
-              key={`cuenta-${c.cuentaId}`}
-              icono={IconoCuenta}
-              color="bg-mesa-cuenta text-sobre-mesa-cuenta"
-              titulo={`${c.titulo} · ${eurosConSimbolo(c.totalCentimos)}`}
-              detalle={[c.camarero, `acabaron hace ${minutosCortos(c.minutosEnElEstado ?? 0)}`]
-                .filter((x) => x !== null)
-                .join(' · ')}
-              boton="Cobrar"
-              alTocar={() => {
-                alAbrir(c.cuentaId);
-              }}
-            />
-          ))}
-        </Grupo>
-      )}
-
-      {efectivo.length > 0 && (
-        <Grupo titulo="Efectivo por cobrar">
-          {efectivo.flatMap((c) =>
-            (c.pendientes ?? []).map((p) => (
-              <Fila
-                key={`efectivo-${p.id}`}
-                icono={IconoDinero}
-                color="bg-atencion-suave text-atencion"
-                titulo={`${eurosConSimbolo(p.enEfectivo)} · ${c.titulo}`}
-                detalle={`Lo dejó ${p.por}`}
-                boton="Cobrar"
-                alTocar={() => {
-                  alAbrir(c.cuentaId);
-                }}
-              />
-            )),
+    <div className="flex min-h-0 flex-1 flex-col">
+      {conCabecera && (
+        <div className="flex items-center justify-between gap-e2 px-[18px] pb-e2 pt-e4">
+          <h2 className="flex items-center gap-[9px] text-[22px] font-extrabold tracking-[-0.01em]">
+            Ahora
+            {cuantas > 0 && (
+              <span aria-hidden className="punto-vivo size-[9px] rounded-redondo bg-naranja" />
+            )}
+          </h2>
+          {cuantas > 0 && (
+            <span className="whitespace-nowrap rounded-[9px] px-[10px] py-[5px] text-[12.5px] font-bold elegido-naranja">
+              {cuantas === 1 ? '1 por hacer' : `${String(cuantas)} por hacer`}
+            </span>
           )}
-        </Grupo>
+        </div>
       )}
-
-      {demasiado.length > 0 && (
-        <Grupo titulo="Para el encargado">
-          {demasiado.map((c) => (
-            <Fila
-              key={`demasiado-${c.cuentaId}`}
-              icono={IconoAtencion}
-              color="bg-mal-suave text-mal"
-              titulo={`${c.titulo}, abierta hace ${cuantoLlevan(c.minutos)}`}
-              detalle={`Más de ${String(HORAS_PARA_AVISAR)} h · ${eurosConSimbolo(c.totalCentimos)} sin cobrar`}
-              boton="Ver"
-              alTocar={() => {
-                alAbrir(c.cuentaId);
-              }}
-            />
-          ))}
-        </Grupo>
-      )}
+      <div className="flex min-h-0 flex-1 flex-col gap-[14px] overflow-y-auto px-e3 pb-[14px]">
+        {cuantas === 0 ? (
+          <TodoEnOrden />
+        ) : (
+          grupos.map(([titulo, tareas]) => (
+            <Grupo key={titulo} titulo={titulo} cuantas={tareas.length}>
+              {tareas.map((t) => (
+                <Tarea key={t.clave} tarea={t} />
+              ))}
+            </Grupo>
+          ))
+        )}
+        {enMarcha.length > 0 && (
+          <Grupo titulo="En marcha" cuantas={enMarcha.length}>
+            <li className="relieve rounded-[16px] px-[6px] py-1">
+              <ul>
+                {enMarcha.map((c) => (
+                  <EnMarcha key={c.cuentaId} cuenta={c} alAbrir={alAbrir} />
+                ))}
+              </ul>
+            </li>
+          </Grupo>
+        )}
+      </div>
     </div>
   );
 }
 
-/** Cuántas cosas pide «Ahora»: el número del botón en la tablet. */
+/** Cuántas cosas pide «Ahora»: el número del botón en la tablet y de la pestaña en el móvil. */
 export function cuantoPideAhora(
   plano: ElPlano,
   abiertas: readonly CuentaEnElPlano[],
   enLaCaja: boolean,
   esEncargado: boolean,
 ): number {
-  const ids = new Set(abiertas.map((c) => c.cuentaId));
+  const nada = () => undefined;
+  return lasTareas(plano, abiertas, enLaCaja, esEncargado, {
+    alMarchar: nada,
+    alAbrir: nada,
+    alTomarNota: nada,
+  }).reduce((n, [, t]) => n + t.length, 0);
+}
+
+/** Nada pendiente: el círculo verde. */
+function TodoEnOrden() {
   return (
-    plano.tocaMarchar.filter((t) => ids.has(t.cuentaId)).length +
-    abiertas.filter(
-      (c) => c.comoVa === 'sin_pedir' || c.comoVa === 'por_mandar' || c.comoVa === 'para_cobrar',
-    ).length +
-    (enLaCaja ? abiertas.reduce((n, c) => n + (c.pendientes ?? []).length, 0) : 0) +
-    (esEncargado ? abiertas.filter((c) => llevaDemasiado(c)).length : 0)
+    <div className="flex flex-col items-center gap-[6px] px-e4 pb-e4 pt-[26px] text-center">
+      <span
+        aria-hidden
+        className="grid size-16 place-items-center rounded-redondo text-white shadow-[0_12px_30px_-10px_rgba(23,134,76,0.8),0_0_0_8px_var(--color-bien-suave)]"
+        style={{ backgroundImage: 'radial-gradient(circle at 35% 30%, #6fe0a6, #17864c)' }}
+      >
+        <IconoBien size={30} strokeWidth={2.6} />
+      </span>
+      <span className="mt-e2 text-[18px] font-bold">Todo en orden</span>
+      <span className="text-[13px] text-texto-tenue">Nada pendiente en la sala.</span>
+    </div>
   );
 }
 
-function Grupo({ titulo, children }: { readonly titulo: string; readonly children: ReactNode }) {
+function Grupo({
+  titulo,
+  cuantas,
+  children,
+}: {
+  readonly titulo: string;
+  readonly cuantas: number;
+  readonly children: ReactNode;
+}) {
   return (
-    <section aria-label={titulo} className="flex flex-col gap-e2">
-      <h3 className="text-etiqueta font-bold uppercase tracking-[0.07em] text-texto-tenue">
-        {titulo}
+    <section aria-label={titulo} className="flex flex-col">
+      <h3 className="mx-[6px] mb-[7px] flex justify-between text-[13px] font-bold text-texto-tenue">
+        <span>{titulo}</span>
+        <span>{cuantas}</span>
       </h3>
-      <ul className="flex flex-col gap-e2">{children}</ul>
+      <ul className="flex flex-col gap-[7px]">{children}</ul>
     </section>
   );
 }
 
-function Fila({
-  icono: Dibujo,
-  color,
-  titulo,
-  detalle,
-  boton,
-  principal = false,
-  alTocar,
-}: {
-  readonly icono: Icono;
-  readonly color: string;
-  readonly titulo: string;
-  readonly detalle: string;
-  readonly boton: string;
-  readonly principal?: boolean;
-  readonly alTocar: () => void;
-}) {
+function Tarea({ tarea: t }: { readonly tarea: UnaTarea }) {
+  const Dibujo = t.icono;
   return (
-    <li className="flex items-center gap-e3 rounded-grande border border-borde bg-fondo p-e2">
+    <li className="relieve grid grid-cols-[2.625rem_minmax(0,1fr)_auto] items-center gap-[11px] rounded-[16px] p-[10px]">
       <span
         aria-hidden
-        className={['flex size-10 shrink-0 items-center justify-center rounded-medio', color].join(
-          ' ',
-        )}
+        className="grid size-[2.625rem] place-items-center rounded-[13px]"
+        style={{ backgroundColor: t.fondo, color: t.letra }}
       >
-        <Dibujo size={20} />
+        <Dibujo size={21} />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col leading-tight">
-        <span className="truncate font-bold">{titulo}</span>
-        {detalle !== '' && (
-          <span className="truncate text-secundario text-texto-tenue">{detalle}</span>
-        )}
+      <span className="flex min-w-0 flex-col">
+        <span className="flex flex-wrap items-baseline gap-x-[7px] whitespace-nowrap text-[15px] font-extrabold">
+          {t.mesa}
+          <em
+            className="text-[13px] font-bold not-italic"
+            style={{ color: elColorDelTexto(t.fondo) }}
+          >
+            {t.que}
+          </em>
+        </span>
+        <span className="line-clamp-3 text-[12.5px] leading-[1.3] text-texto-suave">
+          {t.detalle}
+        </span>
       </span>
       <button
         type="button"
-        onClick={alTocar}
-        aria-label={`${boton}: ${titulo}`}
+        onClick={t.alTocar}
+        aria-label={`${t.boton}: ${t.mesa}`}
         className={[
-          'min-h-toque shrink-0 rounded-medio px-e3 text-secundario font-bold',
-          principal
-            ? 'bg-naranja text-sobre-naranja'
-            : boton === 'Cobrar'
-              ? 'bg-mesa-cuenta text-sobre-mesa-cuenta'
-              : 'border border-borde bg-superficie',
+          'h-9 whitespace-nowrap rounded-[11px] px-[13px] text-[13px] font-bold',
+          t.principal ? 'boton-naranja' : 'relieve-fuerte',
         ].join(' ')}
       >
-        {boton}
+        {t.boton}
+      </button>
+    </li>
+  );
+}
+
+/**
+ * El color de la palabra al lado del nombre: el de la mesa, salvo el ámbar y el verde, que sobre el
+ * cristal no se leen y van en su tono de texto.
+ */
+function elColorDelTexto(fondo: string): string {
+  if (fondo === 'var(--color-mesa-te-toca)') return 'var(--color-atencion)';
+  if (fondo === 'var(--color-mesa-comiendo)') return 'var(--color-bien)';
+  if (fondo === 'var(--color-mal)') return 'var(--color-mal)';
+  return fondo;
+}
+
+/** Una mesa en marcha: su color, cómo va, cuánto lleva y su total. */
+function EnMarcha({
+  cuenta: c,
+  alAbrir,
+}: {
+  readonly cuenta: CuentaEnElPlano;
+  readonly alAbrir: (cuentaId: string) => void;
+}) {
+  const estado = c.comoVa ?? comoVaDeAntes(c);
+  const como = comoSeVe(estado, c.colorDelTiempo);
+  const minutos = losMinutos(estado, c);
+  return (
+    <li className="border-t border-[var(--linea-vidrio)] first:border-t-0">
+      <button
+        type="button"
+        onClick={() => {
+          alAbrir(c.cuentaId);
+        }}
+        className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-[10px] rounded-[12px] px-e2 py-[9px] text-left text-[14px]"
+      >
+        <span
+          aria-hidden
+          className="block size-[10px] rounded-[3px]"
+          style={{ backgroundColor: como.color ?? 'var(--mesa-libre-linea)' }}
+        />
+        <span className="truncate text-[13px] text-texto-suave">
+          <b className="text-texto">{c.titulo}</b> · {laPalabra(estado, c)}
+          {minutos === null ? '' : ` · ${minutosCortos(minutos)}`}
+        </span>
+        <b className="whitespace-nowrap tabular-nums">{eurosConSimbolo(c.totalCentimos)}</b>
       </button>
     </li>
   );

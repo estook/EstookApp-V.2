@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conLaFoto, contestaDePrueba, type PeticionAFogon } from './modelo.ts';
+import { conLaFoto, contestaDePrueba, lasInstrucciones, type PeticionAFogon } from './modelo.ts';
 
 /**
  * El puerto del modelo (Fogón 1 · 2, decisión 0098): la foto va donde la lee mejor, y el
@@ -94,5 +94,21 @@ describe('el Fogón de mentira contesta lo nuevo', () => {
 
   it('la revisión, sin nada que mirar', () => {
     expect(pide({ repetidos: {}, pasos: {} }, '# DATOS')).toEqual({ repetidos: [], pasos: [] });
+  });
+});
+
+describe('las instrucciones, sin bloques vacíos (revisión del 3-dic)', () => {
+  it('con resumen, van las dos, cada una con su caché', () => {
+    expect(lasInstrucciones('Reglas.', 'Lo del local.')).toEqual([
+      { type: 'text', text: 'Reglas.', cache_control: { type: 'ephemeral' } },
+      { type: 'text', text: 'Lo del local.', cache_control: { type: 'ephemeral' } },
+    ]);
+  });
+
+  it('leer un contrato no lleva resumen: no se manda un bloque vacío, que Anthropic rechaza', () => {
+    expect(lasInstrucciones('Reglas.', '')).toEqual([
+      { type: 'text', text: 'Reglas.', cache_control: { type: 'ephemeral' } },
+    ]);
+    expect(lasInstrucciones('Reglas.', '  \n ')).toHaveLength(1);
   });
 });

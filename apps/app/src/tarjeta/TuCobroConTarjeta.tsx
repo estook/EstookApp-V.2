@@ -39,7 +39,7 @@ import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { FalloDeLaApi } from '../datos/FalloDeLaApi.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { EL_PAPEL, esDeUnaPersona, type LoQueFalta, type PapelDelAlta } from './contrato.ts';
-import { laCabezaDeLoQueFalta, queFalta } from './queFalta.ts';
+import { laCabezaDeLoQueFalta, laCabezaDelActivado, queFalta } from './queFalta.ts';
 import {
   ActivarElCobro,
   CONDICIONES_DEL_PROVEEDOR,
@@ -986,13 +986,15 @@ export function TuCobroConTarjeta() {
 
   // ── Activado ──
   if (lo.estado === 'activado') {
+    // Aún no se vincula ningún aparato (llega con la app de Android, Pay · 2 · 2).
+    const cabeza = laCabezaDelActivado(0);
     return (
       <div className="flex flex-col gap-e4">
         <Cabeza
           color="verde"
           icono={IconoBien}
-          titulo="Ya cobras con tarjeta"
-          detalle={lo.activadoEn === null ? 'Activado' : `Activado ${enLargo(lo.activadoEn)}`}
+          titulo={cabeza.titulo}
+          detalle={cabeza.detalle}
           etiqueta={enPruebas}
         />
         <div className="grid grid-cols-2 gap-e3">
@@ -1013,7 +1015,8 @@ export function TuCobroConTarjeta() {
           accion={<Etiqueta tono="marca">Ninguno aún</Etiqueta>}
         >
           <p className="text-secundario text-texto-suave">
-            Pronto: vincular aquí tu teléfono o tu TPV Android, con la app de Estook TPV.
+            Llega con la app de Estook TPV para Android. Mientras, cobra con tu datáfono y márcalo
+            en la caja como «Cobrado con tarjeta».
           </p>
         </Tarjeta>
         <LetraPequena />

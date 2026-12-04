@@ -14,8 +14,8 @@ export function ElArranque({ que }: { readonly que: string }) {
     <main aria-busy="true" aria-live="polite">
       <span className="sr-only">Cargando {que}</span>
       <div className="arrancando" aria-hidden="true">
-        <img className="en-claro" src={`${base}marca/estook-logo.png`} alt="" />
-        <img className="en-oscuro" src={`${base}marca/estook-logo-oscuro.png`} alt="" />
+        <img className="en-claro" src={`${base}marca/estook-logo.svg`} alt="" />
+        <img className="en-oscuro" src={`${base}marca/estook-logo-oscuro.svg`} alt="" />
       </div>
     </main>
   );

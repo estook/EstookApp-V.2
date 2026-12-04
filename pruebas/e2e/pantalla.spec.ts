@@ -781,8 +781,8 @@ test.describe('cómo se ve · el tema y el color del local', () => {
     */
     await abrirLimpio(page);
 
-    const elLogo = page.getByRole('img', { name: /Estook · tu cocina/ }).first();
-    await expect(elLogo).toHaveAttribute('src', /estook-logo.png/);
+    const elLogo = page.getByRole('img', { name: 'Estook', exact: true }).first();
+    await expect(elLogo).toHaveAttribute('src', /estook-logo\.svg/);
 
     // El tema vive en este aparato, así que se pone donde vive y se recarga.
     await page.evaluate(() => {
@@ -791,7 +791,7 @@ test.describe('cómo se ve · el tema y el color del local', () => {
     await recargarSinQueSeCaiga(page);
 
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'oscuro');
-    await expect(elLogo).toHaveAttribute('src', /estook-logo-oscuro.png/);
+    await expect(elLogo).toHaveAttribute('src', /estook-logo-oscuro\.svg/);
   });
 
   test('con el color del local, el texto del botón principal se sigue leyendo', async ({

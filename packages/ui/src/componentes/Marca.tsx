@@ -12,29 +12,18 @@ import { usarSeVeOscuro } from '../ganchos/usarTema.ts';
  * que la pantalla ya esté**. Como imagen suelta, el navegador las pide en
  * paralelo y no retrasan nada.
  *
- * Las reparte `herramientas/reducir-marca.mjs`, que además las deja al tamaño en
- * el que se ven: el logo pasa de 468 KB a 23, y Fogón de 1,2 MB a 13. Es el mismo
- * dibujo con menos píxeles, no una versión distinta.
- *
- * ── Y por qué son PNG ────────────────────────────────────────────────────────
- *
- * Porque son los originales que hay. El logotipo lleva una tipografía propia y
- * Fogón es una ilustración: ninguno de los dos se puede vectorizar a ojo sin
- * cambiar la marca. Cuando aparezcan los vectoriales se sustituyen aquí y ya
- * está. Está contado en `packages/ui/marca/LEEME.md`.
+ * **El logo es el SVG original de Richi** (3-dic-2026): el horizontal, sin «tu cocina,
+ * bajo control» debajo, que se queda para el marketing. Hay dos, porque el negro
+ * desaparece sobre un fondo oscuro: `estook-logo.svg` y `estook-logo-oscuro.svg`, con
+ * las letras en blanco. Los reparte `herramientas/iconos-de-marca.mjs`. Fogón sigue en
+ * PNG, que es su ilustración: lo reduce `herramientas/reducir-marca.mjs`.
  */
 const BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 
 export const IMAGENES_DE_MARCA = {
-  logo: `${BASE}marca/estook-logo.png`,
-  /**
-   * El mismo logotipo, con la tipografia en claro y el naranja intacto.
-   *
-   * El logotipo es charcoal sobre transparente: en el tema oscuro se quedaba
-   * **negro sobre negro** en la barra de arriba. Lo genera
-   * `herramientas/reducir-marca.mjs` del mismo original, tocando solo lo gris.
-   */
-  logoOscuro: `${BASE}marca/estook-logo-oscuro.png`,
+  logo: `${BASE}marca/estook-logo.svg`,
+  /** El mismo logo con las letras en blanco y el naranja intacto, para fondos oscuros. */
+  logoOscuro: `${BASE}marca/estook-logo-oscuro.svg`,
   fogon: `${BASE}marca/fogon.png`,
   simbolo: `${BASE}marca/favicon.svg`,
 } as const;
@@ -48,15 +37,14 @@ export interface LogoProps {
 }
 
 export function Logo({ alto = 26, className, enOscuro: siempre = false }: LogoProps) {
-  // El logotipo es charcoal: sobre el tema oscuro hay que darle la vuelta, o no
-  // se ve. Es lo primero que aparecio al mirar el modo oscuro de verdad.
+  // El logo es negro: sobre el tema oscuro va el de letras blancas, o no se ve.
   const enOscuro = usarSeVeOscuro() || siempre;
 
   return (
     <img
       src={enOscuro ? IMAGENES_DE_MARCA.logoOscuro : IMAGENES_DE_MARCA.logo}
-      // El nombre y el claim ya están en la imagen; para quien no la ve, aquí.
-      alt="Estook · tu cocina, bajo control"
+      // El nombre ya está en la imagen; para quien no la ve, aquí.
+      alt="Estook"
       height={alto}
       style={{ height: alto }}
       className={clases('w-auto', className)}

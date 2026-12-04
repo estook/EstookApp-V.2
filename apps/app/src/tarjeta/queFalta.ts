@@ -341,3 +341,23 @@ export function laCabezaDeLoQueFalta(
     soloPersonas: true,
   };
 }
+
+/**
+ * La cabeza con el cobro activado (Richi, 3-dic: «Ya cobras con tarjeta» confundía). Con la
+ * cuenta aprobada aún no se cobra con nada: falta vincular el teléfono, y eso llega con la app
+ * de Estook TPV para Android (Pay · 2 · 2). Solo cuando haya un aparato vinculado se dice que
+ * ya cobra. Hasta entonces, en la caja, lo del datáfono se marca «Cobrado con tarjeta».
+ */
+export function laCabezaDelActivado(aparatos: number): { titulo: string; detalle: string } {
+  if (aparatos <= 0) {
+    return {
+      titulo: 'Cobro con tarjeta activado',
+      detalle: 'Falta vincular el teléfono con el que cobras',
+    };
+  }
+  return {
+    titulo: 'Ya cobras con tarjeta',
+    detalle:
+      aparatos === 1 ? 'Con 1 aparato vinculado' : `Con ${String(aparatos)} aparatos vinculados`,
+  };
+}

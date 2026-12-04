@@ -168,6 +168,22 @@ export function conLaFoto(
   );
 }
 
+/**
+ * Las reglas y el resumen del local, como las instrucciones de Anthropic, **sin bloques
+ * vacíos**: Anthropic rechaza un bloque de texto vacío (y más con `cache_control`), con un
+ * 400 que llegaba a la persona como «Fogón no ha podido contestar». Leer un contrato, las
+ * nóminas o la carta no lleva resumen (revisión del 3-dic: el contrato no se leía nunca).
+ */
+export function lasInstrucciones(reglas: string, resumen: string): Anthropic.TextBlockParam[] {
+  return [reglas, resumen]
+    .filter((texto) => texto.trim() !== '')
+    .map((text) => ({
+      type: 'text' as const,
+      text,
+      cache_control: { type: 'ephemeral' as const },
+    }));
+}
+
 /** Lo más que se espera a una respuesta: una persona con la mano en el móvil. */
 const ESPERA_MAXIMA_MS = 25_000;
 /**
@@ -270,10 +286,7 @@ export function modeloDeAnthropic(
           // Sin pensar en voz alta, que también se paga. Al buscar no se dice: el plan B,
           // Sonnet 5.5, no admite `disabled` (da error), y con esfuerzo bajo piensa poco.
           ...(busca === undefined ? { thinking: { type: 'disabled' as const } } : {}),
-          system: [
-            { type: 'text', text: peticion.reglas, cache_control: { type: 'ephemeral' } },
-            { type: 'text', text: peticion.resumen, cache_control: { type: 'ephemeral' } },
-          ],
+          system: lasInstrucciones(peticion.reglas, peticion.resumen),
           messages: mensajes,
           ...(herramientas.length === 0 ? {} : { tools: herramientas }),
           output_config: {

@@ -1121,7 +1121,11 @@
      son fotos, la integración continua las sube sola y se prueba otra vez** («Las fotos nuevas», con
      `herramientas/solo-las-fotos.mjs`, que es estricto). Las fotos se siguen mirando, en el pull request. Y
      **la regla de `main` no da por buena una comprobación obligatoria «saltada»**: lo que se salta son los pasos,
-     y el trabajo sale en verde.
+     y el trabajo sale en verde. **Pero la vuelta que se pedía a mano (`workflow_dispatch`) el pull request no la
+     cuenta** (#237, 4-dic; GitHub solo cuenta las de `push`, `pull_request` y pocas más): con el commit de las
+     fotos el último, las tres obligatorias se quedaban en «Expected — Waiting for status». Ninguna PR había
+     acabado así, y por eso no se vio. Ahora el bot sube las fotos con una clave de despliegue
+     (`CLAVE_DE_LAS_FOTOS`), cuyo `push` sí lanza la vuelta normal; sin la clave, hay que subir un commit encima.
 
 266. **Una regla de la base que lee otra tabla solo ve lo que puede ver quien está.** Al abrir una caja en un día
      ya cerrado, la caja reabre el día escribiendo su motivo, y la regla de la 0080 comprueba que ese motivo esté.
@@ -1282,3 +1286,11 @@
      etapa a etapa (3-dic). Esa misma lectura vio que su guía exige nombrarlo en nuestra privacidad.
      **Al traducir los estados de un proveedor se recorre su lista entera (etapas y pasos), y lo que su entorno
      de pruebas se salta se prueba simulándolo.**
+
+289. **El Fogón de mentira no rechaza lo que rechaza el de verdad.** Leer un contrato (y las nóminas, y la
+     carta) le mandaba a Anthropic las instrucciones con un bloque vacío, el del resumen del local, que esas
+     tres no llevan. Anthropic no admite un bloque de texto vacío y contestaba con un error, que llegaba a la
+     persona como «Fogón no ha podido contestar»: **el contrato no se pudo leer nunca en producción**. Las
+     pruebas pasaban porque el Fogón de mentira contesta a todo. Lo vio Richi subiendo un contrato (3-dic, noche).
+     **Lo que se le manda a un proveedor se arma en una función con su prueba (`lasInstrucciones`), y una
+     función nueva de Fogón se prueba una vez con el de verdad antes de darla por buena.**

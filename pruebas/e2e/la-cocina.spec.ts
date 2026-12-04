@@ -8,9 +8,9 @@ import { LA_PUERTA } from './la-puerta-del-tpv.ts';
  * **T4 · 1 · La cocina** (decisión 0116; maquetas de T4 1, 1b y 2), en la pantalla y con una
  * cuenta nueva:
  *
- *   · la pantalla de cocina **entra sin PIN**, y la mesa sale entera: el 1.º en marcha y el
- *     2.º en espera, **sin un euro**
- *   · un toque tacha; al marchar el 2.º, «¡MARCHA EL 2.º!»
+ *   · la pantalla de cocina **entra sin PIN**, y la mesa sale entera: P1 en marcha y P2 en
+ *     espera, **sin un euro**
+ *   · un toque tacha; al marchar P2, «¡MARCHA P2!»
  *   · «Llamar a …» le sale a la sala, que dice «Ya voy»
  *   · al tachar el último, la mesa se va a **Acabados**, y otro toque la devuelve
  */
@@ -114,7 +114,7 @@ test('la pantalla de cocina: el ticket entero, tachar, marchar, llamar y Acabado
   await expect(page.getByText('Nada que sacar')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Teclea tu PIN')).toHaveCount(0);
 
-  // ── La sala pide y manda: el 1.º en marcha, el 2.º en espera ──
+  // ── La sala pide y manda: P1 en marcha, P2 en espera ──
   const cuenta = crypto.randomUUID();
   await ejecutarEnLaApi(request, enLaCaja, 'abrir_mesa', {
     cuenta_id: cuenta,
@@ -132,8 +132,8 @@ test('la pantalla de cocina: el ticket entero, tachar, marchar, llamar y Acabado
 
   const tarjeta = page.getByRole('article', { name: 'Mesa 1' });
   await expect(tarjeta).toBeVisible({ timeout: LO_QUE_TARDA });
-  await expect(tarjeta.getByText('1.º · en marcha')).toBeVisible();
-  await expect(tarjeta.getByText('2.º · en espera')).toBeVisible();
+  await expect(tarjeta.getByText('P1 · en marcha')).toBeVisible();
+  await expect(tarjeta.getByText('P2 · en espera')).toBeVisible();
   await expect(tarjeta.getByText('poco hecho')).toBeVisible();
   // Ni un euro.
   await expect(page.locator('body')).not.toContainText('€');
@@ -147,9 +147,9 @@ test('la pantalla de cocina: el ticket entero, tachar, marchar, llamar y Acabado
   await expect(tarjeta.getByText('ESPERANDO A QUE MARCHEN')).toBeVisible({ timeout: 15_000 });
   await expect(tarjeta.getByRole('button', { name: /Entrecot/ })).toBeDisabled();
 
-  // ── La sala marcha el 2.º ──
+  // ── La sala marcha P2 ──
   await ejecutarEnLaApi(request, enLaCaja, 'marchar', { cuenta_id: cuenta, pase: 2 });
-  await expect(tarjeta.getByText('¡MARCHA EL 2.º!')).toBeVisible({ timeout: LO_QUE_TARDA });
+  await expect(tarjeta.getByText('¡MARCHA P2!')).toBeVisible({ timeout: LO_QUE_TARDA });
 
   // ── «Llamar a …»: le sale a la sala, que dice «Ya voy» ──
   await tarjeta.getByRole('button', { name: /^🛎 Llamar a / }).click();

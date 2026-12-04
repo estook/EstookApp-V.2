@@ -140,7 +140,7 @@ test('la caja para Windows: impresoras, la cuenta, marchar en papel y sin papel'
     x: 60,
     y: 60,
   });
-  // La mesa 1, con el 1.º en marcha y el 2.º esperando (antes de que la caja entre en la pantalla).
+  // La mesa 1, con P1 en marcha y P2 esperando (antes de que la caja entre en la pantalla).
   const cuenta = crypto.randomUUID();
   await ejecutarEnLaApi(request, enLaCaja, 'abrir_mesa', {
     cuenta_id: cuenta,
@@ -226,7 +226,7 @@ test('la caja para Windows: impresoras, la cuenta, marchar en papel y sin papel'
     timeout: 15_000,
   });
 
-  // Y en la cola de la caja: la cuenta y «¡Marcha el 2.º!», cada una por su impresora.
+  // Y en la cola de la caja: la cuenta y «¡MARCHA P2!», cada una por su impresora.
   const cola = (await (
     await request.post(`${API}/v1/comandos/la_cola_de_la_caja`, {
       headers: { 'x-idempotencia': `cola-${unico(info)}` },
@@ -248,7 +248,7 @@ test('la caja para Windows: impresoras, la cuenta, marchar en papel y sin papel'
       ['comanda', 'Cocina'],
     ]),
   );
-  expect(JSON.stringify(trabajos)).toContain('¡MARCHA EL 2.º!');
+  expect(JSON.stringify(trabajos)).toContain('¡MARCHA P2!');
 
   // ── La de cocina se queda sin papel: la sala lo ve arriba ──
   const cocina = trabajos.find((t) => t.impresora.nombre === 'Cocina')?.impresora.id ?? '';

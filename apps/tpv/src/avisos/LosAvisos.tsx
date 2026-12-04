@@ -200,10 +200,10 @@ export function BotonDeLaCampana({ conTexto = false }: { readonly conTexto?: boo
       className={
         conTexto
           ? 'relative flex min-h-toque flex-1 flex-col items-center justify-center gap-[2px] rounded-grande text-etiqueta font-semibold text-texto-suave'
-          : 'relative flex size-11 shrink-0 items-center justify-center rounded-grande border border-borde bg-charcoal'
+          : 'relieve relative flex size-10 shrink-0 items-center justify-center rounded-[12px]'
       }
     >
-      <IconoAvisos size={22} aria-hidden />
+      <IconoAvisos size={conTexto ? 22 : 20} aria-hidden />
       {conTexto && <span>Avisos</span>}
       {cuantos > 0 && (
         <span

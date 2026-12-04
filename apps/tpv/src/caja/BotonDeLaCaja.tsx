@@ -36,7 +36,7 @@ export function BotonDeLaCaja() {
         onClick={() => {
           irA('caja/abrir');
         }}
-        className="flex min-h-toque items-center gap-e2 rounded-redondo border-2 border-bien px-e3 font-bold text-bien sm:px-e4"
+        className="flex h-10 items-center gap-e2 whitespace-nowrap rounded-[12px] border-2 border-bien px-e3 text-secundario font-bold text-bien"
       >
         Abrir caja
       </button>
@@ -49,7 +49,7 @@ export function BotonDeLaCaja() {
         onClick={() => {
           irA('caja/cerrar');
         }}
-        className="flex min-h-toque items-center gap-e2 rounded-redondo bg-atencion px-e3 font-bold text-fondo sm:px-e4"
+        className="flex h-10 items-center gap-e2 whitespace-nowrap rounded-[12px] bg-atencion px-e3 text-secundario font-bold text-fondo"
       >
         Cerrar la de ayer
       </button>
@@ -69,10 +69,15 @@ export function BotonDeLaCaja() {
         onClick={() => {
           setAbierto((a) => !a);
         }}
-        className="flex min-h-toque items-center gap-e2 rounded-redondo bg-bien px-e3 font-bold text-fondo sm:px-e4"
+        className="flex h-10 items-center gap-e2 whitespace-nowrap rounded-[12px] border border-bien/35 bg-bien-suave px-e3 text-secundario font-bold text-bien"
       >
-        <span aria-hidden className="size-2.5 rounded-redondo bg-fondo" />
-        Caja
+        {/* El punto verde con su halo (maqueta del 4-dic): la caja está abierta. */}
+        <span
+          aria-hidden
+          className="size-2 rounded-redondo bg-bien shadow-[0_0_0_3px_var(--color-bien-suave)]"
+        />
+        <span className="max-lg:hidden">Caja abierta</span>
+        <span className="lg:hidden">Caja</span>
       </button>
       {abierto && (
         <div

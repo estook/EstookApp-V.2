@@ -32,7 +32,12 @@ import {
 } from '@estook/dominio';
 import { laBotoneraGuardada } from '../botonera.ts';
 import { losGruposDeLosPlatos } from '../opciones.ts';
-import { laSalaMarca, laSalaMarcaAlgo, loServidoDelLocal } from '../servido.ts';
+import {
+  laSalaMarca,
+  laSalaMarcaAlgo,
+  losMinutosParaMarchar,
+  loServidoDelLocal,
+} from '../servido.ts';
 import { lasSalasDibujadas, type MesaDibujada, type SalaDibujada } from './plano.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { lasSeccionesDeLosMenus, losMenusDelLocal, losPlatosDelDia } from '../menus.ts';
@@ -142,7 +147,8 @@ export interface CuentaEnElPlano {
   readonly comoVa: ComoVaLaMesa;
   /**
    * Los minutos de lo que dice: sin pedir, desde que se sentaron; esperando, desde que la
-   * cocina lo recibió (como su tarjeta); para cobrar, desde lo último. Nulo comiendo.
+   * cocina lo recibió (como su tarjeta); para cobrar, desde lo último; marchar, desde que salió el
+   * pase de antes (0162). Nulo comiendo.
    */
   readonly minutosEnElEstado: number | null;
   /** Esperando: el color de la cocina (verde, ámbar o rojo). Nulo si no, o si nadie tacha. */
@@ -231,6 +237,8 @@ interface LaCocinaParaElPlano {
   readonly nadieTacha: boolean;
   /** Los minutos de «¿Cuenta?» del local (0132). */
   readonly minutosParaLaCuenta: number;
+  /** Los minutos de «Marchar» del local (0162). */
+  readonly minutosParaMarchar: number;
 }
 
 export interface SalidaElPlano {
@@ -255,6 +263,8 @@ export interface SalidaElPlano {
     readonly pase: number;
     /** El pase que ha salido entero: «ha salido todo el 1.º». */
     readonly salioEl: number;
+    /** Hace cuántos minutos salió entero (0162): sale aquí a los minutos del local. */
+    readonly haceMin?: number;
   }[];
   /** Quién toma nota en el local: a quién se le pueden pasar las mesas. */
   readonly camareros: readonly { readonly id: string; readonly nombre: string }[];
@@ -294,6 +304,18 @@ function enElPlano(
     ...vivos.map((l) => l.mandada_en),
     ...pases.map((p) => p.fuera_en),
   ]);
+  // Cuándo salió entero lo de antes del pase que toca marchar (0162): lo último tachado de los
+  // pases de delante, o su «Todo fuera».
+  const salioElPase =
+    loSiguiente.que === 'marchar'
+      ? laMasReciente([
+          ...vivos
+            .filter((l) => l.destino === 'cocina' && l.pase !== null && l.pase < loSiguiente.pase)
+            .map((l) => l.salio_en),
+          ...pases.filter((p) => p.numero < loSiguiente.pase).map((p) => p.fuera_en),
+        ])
+      : null;
+  const minutosDesdeQueSalioElPase = minutosDesde(contexto, salioElPase);
   const comoVa = comoVaLaMesa({
     loSiguiente,
     enCocina: laMesaEnCocina(platos.map(comoPlatoDeLaMesa), pases.map(comoPaseDeLaMesa)),
@@ -309,6 +331,8 @@ function enElPlano(
     conComida: deCocina.length > 0,
     minutosDesdeLoUltimo: minutosDesde(contexto, loUltimo),
     minutosParaLaCuenta: cocina.minutosParaLaCuenta,
+    minutosDesdeQueSalioElPase,
+    minutosParaMarchar: cocina.minutosParaMarchar,
   });
   const minutosEnCocina = minutosDesde(contexto, desde) ?? 0;
   return {
@@ -339,7 +363,9 @@ function enElPlano(
           ? minutosEnCocina
           : comoVa === 'para_cobrar'
             ? (minutosDesde(contexto, loUltimo) ?? 0)
-            : null,
+            : comoVa === 'toca_marchar'
+              ? minutosDesdeQueSalioElPase
+              : null,
     colorDelTiempo:
       comoVa === 'esperando' && !cocina.nadieTacha
         ? elColorDelTiempo(minutosEnCocina, cocina)
@@ -380,17 +406,19 @@ export async function lasCuentasAbiertasEnElPlano(contexto: Contexto, localId: s
   const seHanIdo = new Set(idos.map((f) => f.persona_id));
   // Los minutos del semáforo de la cocina y si la cocina tacha (0131): el plano pinta el
   // tiempo de cada mesa como lo pinta la pantalla de cocina.
-  const [minutosDeLaCocina, servido] = await Promise.all([
+  const [minutosDeLaCocina, servido, minutosParaMarchar] = await Promise.all([
     contexto.sql<{ aviso_min: number; tarde_min: number }[]>`
       select aviso_min, tarde_min from estook.la_cocina_del_local(${localId}::uuid)
     `,
     loServidoDelLocal(contexto, localId),
+    losMinutosParaMarchar(contexto, localId),
   ]);
   const cocina: LaCocinaParaElPlano = {
     avisoMin: minutosDeLaCocina[0]?.aviso_min ?? 10,
     tardeMin: minutosDeLaCocina[0]?.tarde_min ?? 20,
     nadieTacha: servido.cocinaSoloEnPapel,
     minutosParaLaCuenta: servido.minutosParaLaCuenta,
+    minutosParaMarchar,
   };
   const enPlano = cuentas.map((c) => ({
     fila: c,
@@ -444,14 +472,18 @@ export const elPlano = consulta<Record<string, never>, SalidaElPlano>({
       // La sala se dibuja en la caja (0115), como el resto de los ajustes del TPV.
       puedeDibujar: dibuja[0]?.puede === true && contexto.sesion?.aparato?.funcion === 'caja',
       sinMesa: enPlano.filter((c) => c.fila.mesa_id === null).map((c) => c.cuenta),
+      // Solo lo que ya avisa (0162): a los minutos del local de salir el pase de antes.
       tocaMarchar: enPlano.flatMap((c) =>
-        c.cuenta.loSiguiente.que === 'marchar'
+        c.cuenta.loSiguiente.que === 'marchar' && c.cuenta.comoVa === 'toca_marchar'
           ? [
               {
                 cuentaId: c.cuenta.cuentaId,
                 titulo: c.cuenta.titulo,
                 pase: c.cuenta.loSiguiente.pase,
                 salioEl: elDeAntes(platos.get(c.fila.id) ?? [], c.cuenta.loSiguiente.pase),
+                ...(c.cuenta.minutosEnElEstado === null
+                  ? {}
+                  : { haceMin: c.cuenta.minutosEnElEstado }),
               },
             ]
           : [],

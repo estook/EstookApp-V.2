@@ -5,6 +5,7 @@ import {
   desdeCuandoEnCocina,
   elColorDelTiempo,
   MINUTOS_PARA_LA_CUENTA,
+  MINUTOS_PARA_MARCHAR,
   elPaseHaSalido,
   elPaseQueTocaMarchar,
   laMesaEnCocina,
@@ -243,6 +244,48 @@ describe('cómo va la mesa en el plano (0131)', () => {
     expect(comoVaLaMesa({ ...base, loSiguiente: { que: 'marchar', pase: 2 } })).toBe(
       'toca_marchar',
     );
+  });
+
+  it('«Marchar» espera los minutos del local desde que salió el pase de antes (0162)', () => {
+    const marchar = {
+      ...base,
+      loSiguiente: { que: 'marchar', pase: 2 } as const,
+      enCocina: 'esperando' as const,
+    };
+    expect(comoVaLaMesa({ ...marchar, minutosDesdeQueSalioElPase: 3 })).toBe('comiendo');
+    expect(comoVaLaMesa({ ...marchar, minutosDesdeQueSalioElPase: MINUTOS_PARA_MARCHAR - 1 })).toBe(
+      'comiendo',
+    );
+    expect(comoVaLaMesa({ ...marchar, minutosDesdeQueSalioElPase: MINUTOS_PARA_MARCHAR })).toBe(
+      'toca_marchar',
+    );
+    // 0 es al momento, como antes; y con 20 del local, a los 15 aún comen.
+    expect(comoVaLaMesa({ ...marchar, minutosDesdeQueSalioElPase: 0, minutosParaMarchar: 0 })).toBe(
+      'toca_marchar',
+    );
+    expect(
+      comoVaLaMesa({ ...marchar, minutosDesdeQueSalioElPase: 15, minutosParaMarchar: 20 }),
+    ).toBe('comiendo');
+  });
+
+  it('mientras espera para marchar, la bebida manda y nunca pide la cuenta (0162)', () => {
+    const marchar = {
+      ...base,
+      loSiguiente: { que: 'marchar', pase: 2 } as const,
+      enCocina: 'esperando' as const,
+    };
+    expect(comoVaLaMesa({ ...marchar, minutosDesdeQueSalioElPase: 2, bebida: 'lista' })).toBe(
+      'bebida_lista',
+    );
+    expect(
+      comoVaLaMesa({
+        ...marchar,
+        minutosDesdeQueSalioElPase: 25,
+        minutosParaMarchar: 30,
+        minutosDesdeLoUltimo: 25,
+        minutosParaLaCuenta: 15,
+      }),
+    ).toBe('comiendo');
   });
 
   it('con algo en cocina sin salir, «esperando», no «comiendo» (Richi, 5-nov)', () => {

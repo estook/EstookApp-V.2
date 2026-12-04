@@ -216,6 +216,16 @@ export const MINUTOS_PARA_LA_CUENTA = 15;
 export const TOPES_DE_LOS_MINUTOS_PARA_LA_CUENTA = { minimo: 5, maximo: 120 } as const;
 
 /**
+ * **A los cuántos minutos de salir entero un pase avisa la sala de marchar el siguiente** (el
+ * rediseño del TPV, 0162; Richi, 4-dic): antes saltaba al momento y la mesa aún se estaba comiendo
+ * el 1.º. De fábrica 10; cada local pone los suyos en Ajustes del TPV › Colores. 0 es al momento.
+ */
+export const MINUTOS_PARA_MARCHAR = 10;
+
+/** Lo que dejan Ajustes del TPV › Colores para «Marchar» (la base dice lo mismo, 0151). */
+export const TOPES_DE_LOS_MINUTOS_PARA_MARCHAR = { minimo: 0, maximo: 60 } as const;
+
+/**
  * **Lo que la sala marca servido, la cocina lo puede deshacer** durante estos minutos (0132): se
  * ve en verde en su tarjeta, con quién y «Deshacer». Después se queda tachado, como lo suyo.
  */
@@ -224,7 +234,8 @@ export const MINUTOS_PARA_DESHACER_SERVIDO = 5;
 /**
  * **Cómo va una mesa abierta**, de lo que se sabe sin preguntar a nadie (0131):
  *
- *   · `sin_pedir`, `por_mandar` y `toca_marchar`, lo de siempre (lo que dice el botón grande)
+ *   · `sin_pedir`, `por_mandar` y `toca_marchar`, lo de siempre (lo que dice el botón grande);
+ *     `toca_marchar`, a los minutos del local de salir el pase de antes (10 de fábrica, 0162)
  *   · `esperando`: algo suyo está en la cocina y aún no ha salido; el tiempo, desde que le
  *     llegó (`desdeCuandoEnCocina`)
  *   · `bebida_en_camino` y `bebida_lista`: lo de la barra está pedido y la sala aún no lo ha
@@ -282,14 +293,29 @@ export function comoVaLaMesa(datos: {
   readonly minutosDesdeLoUltimo: number | null;
   /** Los minutos de «¿Cuenta?» del local; sin ellos, los de fábrica. */
   readonly minutosParaLaCuenta?: number;
+  /**
+   * Minutos desde que salió entero el pase de antes del que toca marchar (0162). Sin saberlo, como
+   * antes: toca marchar en cuanto sale.
+   */
+  readonly minutosDesdeQueSalioElPase?: number | null;
+  /** Los minutos de «Marchar» del local; sin ellos, los de fábrica. */
+  readonly minutosParaMarchar?: number;
 }): ComoVaLaMesa {
   const { loSiguiente } = datos;
   if (loSiguiente.que === 'pedir') return 'sin_pedir';
   if (loSiguiente.que === 'mandar') return 'por_mandar';
-  if (loSiguiente.que === 'marchar') return 'toca_marchar';
+  if (loSiguiente.que === 'marchar') {
+    // Hasta los minutos del local, la mesa se está comiendo lo de antes (0162): no se avisa.
+    const desde = datos.minutosDesdeQueSalioElPase ?? null;
+    if (desde === null || desde >= (datos.minutosParaMarchar ?? MINUTOS_PARA_MARCHAR)) {
+      return 'toca_marchar';
+    }
+  }
   if (datos.enCocina === 'en_marcha') return 'esperando';
   if (datos.bebida === 'en_camino') return 'bebida_en_camino';
   if (datos.bebida === 'lista') return 'bebida_lista';
+  // Con un pase por marchar no se pide la cuenta, por muchos minutos que pongan los dos ajustes.
+  if (loSiguiente.que === 'marchar') return 'comiendo';
   if (
     datos.conComida &&
     datos.minutosDesdeLoUltimo !== null &&

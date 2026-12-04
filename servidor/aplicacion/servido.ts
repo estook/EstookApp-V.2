@@ -1,6 +1,7 @@
-import { MINUTOS_PARA_LA_CUENTA } from '@estook/dominio';
+import { MINUTOS_PARA_LA_CUENTA, MINUTOS_PARA_MARCHAR } from '@estook/dominio';
 import type { Contexto } from './contrato.ts';
 import { loDelLocalParaImprimir } from './impresion.ts';
+import { enNombreDelSistema } from './pago.ts';
 
 /**
  * **Quién marca lo servido en un local** (R2 · 2, decisión 0132; la pausa del 5-nov, punto 1.2).
@@ -52,4 +53,19 @@ export function laSalaMarca(lo: LoServidoDelLocal, destino: 'cocina' | 'barra'):
 export function laSalaMarcaAlgo(_lo: LoServidoDelLocal): boolean {
   // Lo de la barra lo marca siempre la sala (0153): el botón «Servido» sale en todos los locales.
   return true;
+}
+
+/**
+ * **A los cuántos minutos de salir un pase avisa la sala de marchar el siguiente** (el rediseño del
+ * TPV, 0162): de los ajustes del TPV, como cómo sale la cocina (0126). Lo lee el plano en cualquier
+ * aparato de sala, y lo cambia la caja en Ajustes › Colores.
+ */
+export async function losMinutosParaMarchar(contexto: Contexto, localId: string): Promise<number> {
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ minutos_para_marchar: number }[]>`
+      select minutos_para_marchar from estook.ajustes_del_tpv where local_id = ${localId}::uuid
+    `,
+  );
+  return filas[0]?.minutos_para_marchar ?? MINUTOS_PARA_MARCHAR;
 }

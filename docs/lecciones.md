@@ -1294,3 +1294,12 @@
      pruebas pasaban porque el Fogón de mentira contesta a todo. Lo vio Richi subiendo un contrato (3-dic, noche).
      **Lo que se le manda a un proveedor se arma en una función con su prueba (`lasInstrucciones`), y una
      función nueva de Fogón se prueba una vez con el de verdad antes de darla por buena.**
+
+290. **El cristal encierra lo que va fijo a la pantalla, y una mesa redonda no es un cuadrado.** En el rediseño
+     del TPV (0162), Cobrar se abría desde la columna de cristal del plano y salía aplastado dentro de ella:
+     el efecto del cristal (`backdrop-filter`) hace que lo `fixed` de dentro se mida desde la columna, no
+     desde la pantalla. Y el texto de las mesas redondas se salía del círculo con una mesa abierta 20 horas.
+     Lo vio Richi en producción (4-dic), no las pruebas ni yo: solo se había mirado con datos bonitos y
+     abriendo Cobrar desde la mesa, no desde la columna. **Lo que ocupa toda la pantalla se pinta en el cuerpo
+     de la página (`createPortal`), y antes del PR se abre cada pantalla desde todos los sitios que la abren,
+     en los cuatro tamaños, con datos difíciles.**

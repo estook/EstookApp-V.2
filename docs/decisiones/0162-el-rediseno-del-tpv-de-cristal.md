@@ -167,3 +167,27 @@ px de margen por los cuatro lados. Sin migración y sin tocar la API.
 **Lo que queda del rediseño:** la **3 · Vender** (la venta rápida «Aquí | Llevar» y cobrar según el
 aparato, con la tarjeta) y la **4 · La entrada** (la puerta, el PIN y Ajustes con su barra lateral).
 Ninguna de las dos se ha tocado en esta entrega.
+
+## 8 · Los arreglos del 5-dic: lo que vio Richi en producción
+
+Con la 2 · 2 ya en producción, Richi vio dos cosas mal (4-dic): «solo cambiamos el diseño, no la
+funcionalidad; queríamos mejorarlo, no estropearlo». Se arreglan en `el-rediseno-del-tpv-arreglos`,
+sin migración ni API, y **sin cambiar nada de lo que hace cada pantalla**:
+
+1. **Cobrar, abierto desde la columna de la derecha del plano, salía aplastado dentro de la columna**
+   (los botones «Efectivo · Tarjeta · Bizum» montados). La columna es de cristal, y el cristal encierra
+   lo que va «fijo» a la pantalla. Ahora **Cobrar, cobrar un pendiente y el PIN del encargado se pintan
+   en el cuerpo de la página**, a pantalla completa, como siempre.
+2. **En la mesa redonda del plano, el texto se salía del círculo** («20 h 02'» y los comensales). Ahora
+   lo de dentro **se mide fila a fila contra la forma de la mesa** (redonda, ovalada, girada): si no cabe,
+   se quitan primero los comensales y los minutos, luego el total, y lo que queda se encoge lo justo
+   (nunca por debajo del 85 %, salvo que no quede otra).
+3. **Lo que se encontró al repasarlo todo** (cada pantalla en la caja, 1024, la tablet y el móvil):
+   - La venta rápida se salía por la derecha: se cortaban «Para llevar», el total y «Tarjeta».
+   - En la caja de 1024, la columna «Ahora» cortaba «sentados hace 4 h…»: si no cabe, el botón baja
+     bajo el texto.
+   - La cabecera de la mesa cortaba «4 h 1…»: pasa a dos líneas.
+
+**Cómo se revisa desde ahora** (la lección 290): antes de cada PR del rediseño, todas las pantallas que
+toca, **también las que se abren desde otro sitio** (la columna, las hojas, los diálogos), en los cuatro
+tamaños y con datos difíciles (mesas abiertas horas, nombres largos, importes grandes).

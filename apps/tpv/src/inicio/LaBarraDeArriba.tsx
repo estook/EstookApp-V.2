@@ -20,8 +20,9 @@ import { Avatar } from './Avatar.tsx';
  *   · a la derecha, **«Caja abierta» y «Fichar»** solo en la caja (0115, 0144); **la campana**, **el
  *     engranaje**, quién está y **el candado**, en todos
  *
- * **En el comandero**, sin caja ni Fichar, los sitios van **a la misma distancia del símbolo que de
- * los botones de la derecha** (Richi, 4-dic: «que haya armonía y sea simétrico»), no al centro de
+ * **En todos los aparatos**, también en la caja, los sitios van **a la misma distancia del símbolo
+ * que de los botones de la derecha** (Richi, 4-dic: «que haya armonía y sea simétrico»; y otra vez
+ * al ver la caja: «igual de distancia del logo de la izquierda que de la derecha»), no al centro de
  * la pantalla. En la tablet de pie no caben en una fila y bajan a la suya.
  *
  * **En el móvil**, arriba solo el símbolo, el título, la campana y quién está (que abre «Tú»); los
@@ -55,7 +56,9 @@ export function LaBarraDeArriba({
           <span className="shrink-0 text-texto">
             <ElSimboloDeLaMarca alto={34} />
           </span>
-          <span className="flex min-w-0 flex-col">
+          {/* Entre 1024 y 1280 (la tablet tumbada), solo el símbolo, como en la maqueta: los sitios caben
+              con aire a los dos lados. */}
+          <span className="flex min-w-0 flex-col lg:max-xl:hidden">
             <span className="truncate text-cuerpo font-extrabold leading-tight max-md:hidden">
               {titulo ?? aparato.local.nombre}
             </span>
@@ -71,8 +74,8 @@ export function LaBarraDeArriba({
           </span>
         </button>
 
-        {/* En el comandero, un hueco a cada lado: los sitios, a igual distancia de los dos. */}
-        {!enLaCaja && sitios.length > 0 && <span aria-hidden className="hidden flex-1 lg:block" />}
+        {/* Un hueco a cada lado, iguales: los sitios, a la misma distancia de los dos. */}
+        {sitios.length > 0 && <span aria-hidden className="hidden flex-1 lg:block" />}
         {sitios.length > 0 && (
           <div className="order-last flex w-full justify-center max-md:hidden lg:order-none lg:w-auto">
             <nav aria-label="Estook TPV" className="relieve flex gap-1 rounded-[15px] p-1">
@@ -131,9 +134,10 @@ export function LaBarraDeArriba({
           >
             <Avatar nombre={yo.nombre} />
           </button>
-          <div className="relieve flex h-11 items-center gap-e2 rounded-[14px] pl-[5px] pr-e3 max-md:hidden">
+          {/* Con su nombre desde 1280: a 1024 la caja no cabe en una fila con él (se salía el candado). */}
+          <div className="relieve flex h-11 items-center gap-e2 rounded-[14px] pl-[5px] pr-[5px] max-md:hidden xl:pr-e3">
             <Avatar nombre={yo.nombre} />
-            <span className="max-w-[9rem] truncate text-secundario font-bold max-lg:hidden">
+            <span className="max-w-[9rem] truncate text-secundario font-bold max-xl:hidden">
               {yo.nombre}
             </span>
           </div>

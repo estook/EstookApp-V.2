@@ -60,6 +60,10 @@ Se hacen en ese orden porque la sala es lo que se ve ocho horas al día, y la me
   están juntos, donde se explican los colores.
 - **Colores** sale en Ajustes, en El servicio, para todos los de la caja; los minutos solo los
   cambia quien ajusta el TPV. El comandero ve los colores en su Ajustes, sin minutos.
+- **En el móvil, la barra de abajo sale en los cinco sitios** (la sala, Rápida, Para llevar,
+  Tickets y Reservas), no solo en la sala: sin ella no había cómo ir de uno a otro. En Rápida, el
+  total y «Cobrar» van justo encima. Arriba, el título es el sitio, corto («Tickets»), y nunca baja
+  a otra línea.
 - **«Plano» o «Mesas»** se guarda en el aparato (una tablet puede preferir las mesas). **La
   pestaña del móvil** empieza en «Ahora» y, al volver de una mesa, sigue en la que estaba.
 

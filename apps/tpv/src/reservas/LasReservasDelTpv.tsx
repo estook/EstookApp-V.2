@@ -3,6 +3,7 @@ import { Aviso, Boton, ErrorEnCristiano, Hoja, fondoDegradado } from '@estook/ui
 import { IconoAnadir, IconoFlechaDerecha, IconoFlechaIzquierda } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { LaBarraDeArriba } from '../inicio/LaBarraDeArriba.tsx';
+import { LaBarraDeAbajo } from '../inicio/LaBarraDeAbajo.tsx';
 import { usarAcciones, usarAlSegundo, usarElPlano } from '../ganchos/usarLaSala.ts';
 import { usarLasReservas } from '../ganchos/usarLasReservas.ts';
 import { irALaMesa } from '../navegar.ts';
@@ -447,6 +448,8 @@ export function LasReservasDelTpv() {
           </div>
         </Hoja>
       )}
+      {/* En el móvil, los cinco sitios abajo, como en la sala (0162). */}
+      <LaBarraDeAbajo />
     </div>
   );
 }

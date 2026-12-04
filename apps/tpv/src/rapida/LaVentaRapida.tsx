@@ -23,6 +23,7 @@ import {
 } from '../ganchos/usarLaSala.ts';
 import { usarLaCaja } from '../ganchos/usarLaCaja.ts';
 import { LaBarraDeArriba } from '../inicio/LaBarraDeArriba.tsx';
+import { LaBarraDeAbajo } from '../inicio/LaBarraDeAbajo.tsx';
 import { LoQueSePide } from '../mesa/LoQueSePide.tsx';
 import { LaCuenta } from '../mesa/LaCuenta.tsx';
 import { Cobrar } from '../caja/Cobrar.tsx';
@@ -457,8 +458,11 @@ export function LaVentaRapida() {
           {aMedias === null && elPie('hidden md:flex')}
         </aside>
       </div>
-      {/* En el móvil, el total y el cobro siempre a la vista, al pie: sin bajar para cobrar. */}
-      {aMedias === null && elPie('sticky bottom-0 z-10 md:hidden')}
+      {/* En el móvil, el total y el cobro siempre a la vista, al pie: sin bajar para cobrar, y
+          encima de los cinco sitios (0162). */}
+      {aMedias === null &&
+        elPie('sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 md:hidden')}
+      <LaBarraDeAbajo />
 
       <Hoja
         abierta={poniendoNombre}

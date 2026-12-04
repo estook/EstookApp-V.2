@@ -1,5 +1,6 @@
 import { TicketsYFacturas } from '@estook/ui';
 import { LaBarraDeArriba } from '../inicio/LaBarraDeArriba.tsx';
+import { LaBarraDeAbajo } from '../inicio/LaBarraDeAbajo.tsx';
 import { LoApruebaUnEncargado } from '../mesa/LoApruebaUnEncargado.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
@@ -24,6 +25,8 @@ export function TicketsYFacturasDelTpv() {
           pedirElPin={(p) => <LoApruebaUnEncargado {...p} />}
         />
       </main>
+      {/* En el móvil, los cinco sitios abajo, como en la sala (0162). */}
+      <LaBarraDeAbajo />
     </div>
   );
 }

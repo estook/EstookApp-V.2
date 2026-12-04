@@ -42,21 +42,26 @@ export function LaBarraDeArriba({
   const enLaCaja = aparato.funcion === 'caja';
   const tomaNota = puedeEditar(yo.permisos, 'accion.tomar_nota');
   const sitios = usarLosSitios(titulo);
+  const enElMovil = sitios.find((s) => s.puesto)?.texto ?? titulo ?? aparato.local.nombre;
   return (
     <>
-      <header className="vidrio relative z-20 mx-e2 mt-e2 flex min-h-16 shrink-0 flex-wrap items-center gap-x-e3 gap-y-e2 rounded-[20px] py-e2 pl-e4 pr-e3 md:mx-e3 md:mt-e3 lg:flex-nowrap">
+      <header className="vidrio relative z-20 mx-e2 mt-e2 flex min-h-16 shrink-0 flex-wrap items-center gap-x-e3 gap-y-e2 rounded-[20px] py-e2 pl-e4 pr-e3 max-md:flex-nowrap md:mx-e3 md:mt-e3 lg:flex-nowrap">
         <button
           type="button"
           aria-label="La sala"
           onClick={irAlPlano}
-          className="flex min-w-0 shrink-0 items-center gap-e3 rounded-grande pr-e1 text-left"
+          className="flex min-w-0 items-center gap-e3 rounded-grande pr-e1 text-left max-md:flex-1 md:shrink-0"
         >
-          <span className="text-texto">
+          <span className="shrink-0 text-texto">
             <ElSimboloDeLaMarca alto={34} />
           </span>
           <span className="flex min-w-0 flex-col">
-            <span className="truncate text-cuerpo font-extrabold leading-tight max-md:text-[22px] max-md:tracking-[-0.015em]">
+            <span className="truncate text-cuerpo font-extrabold leading-tight max-md:hidden">
               {titulo ?? aparato.local.nombre}
+            </span>
+            {/* En el móvil, el sitio en el que se está, corto: «Tickets», «Rápida». */}
+            <span className="truncate text-[22px] font-extrabold leading-tight tracking-[-0.015em] md:hidden">
+              {enElMovil}
             </span>
             <span className="truncate text-etiqueta font-semibold text-texto-tenue max-md:hidden">
               {titulo === undefined
@@ -77,7 +82,7 @@ export function LaBarraDeArriba({
             </nav>
           </div>
         )}
-        <span aria-hidden className="flex-1" />
+        <span aria-hidden className="flex-1 max-md:hidden" />
 
         {children}
 

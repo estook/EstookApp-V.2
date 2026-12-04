@@ -126,6 +126,26 @@ test('la sala: dibujarla en el TPV, abrir la mesa, pedir con los pases en pesta�
     timeout: 15_000,
   });
 
+  if (enElOrdenador) {
+    // **Arriba, simétrico** (Richi, 4-dic): los sitios, a la misma distancia del símbolo que de los
+    // botones de la derecha, también en la caja.
+    const laBarra = page.locator('header', {
+      has: page.getByRole('navigation', { name: 'Estook TPV' }),
+    });
+    const huecos = await laBarra.evaluate((barra) => {
+      const simbolo = barra.querySelector('button[aria-label="La sala"]');
+      const sitios = barra.querySelector('nav');
+      const derecha = barra.lastElementChild;
+      if (simbolo === null || sitios === null || derecha === null) return null;
+      return {
+        izquierda: sitios.getBoundingClientRect().left - simbolo.getBoundingClientRect().right,
+        derecha: derecha.getBoundingClientRect().left - sitios.getBoundingClientRect().right,
+      };
+    });
+    expect(huecos, 'la barra de arriba, con el símbolo, los sitios y los botones').not.toBeNull();
+    expect(Math.abs((huecos?.izquierda ?? 0) - (huecos?.derecha ?? 99))).toBeLessThanOrEqual(2);
+  }
+
   // **Cuatro platos en diez toques o menos, desde el plano** (10.3): se cuentan.
   let toques = 0;
   const tocar = async (donde: Locator) => {

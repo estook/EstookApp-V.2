@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { elNombreDelPase } from '@estook/dominio';
 import { puedeEditar } from '@estook/permisos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { CosaEnElPlano } from './dibujo.tsx';
+import { ElRepartoDelLienzo } from '../ganchos/usarElSitio.ts';
+import { elEncaje, type Encaje } from './elLienzo.ts';
 import { Aviso, Boton, Cargando, EstadoVacio, ErrorEnCristiano, Hoja, usarMedia } from '@estook/ui';
 import { LaBarraDeArriba } from '../inicio/LaBarraDeArriba.tsx';
 import { usarLaVista } from '../ganchos/usarLaVista.ts';
@@ -445,7 +447,7 @@ export function ElPlano() {
                 : 'bg-[var(--linea-vidrio-fuerte)]',
             ].join(' ')}
           />
-          {conectado ? 'Al segundo' : 'Cada pocos segundos'}
+          {conectado ? 'En línea' : 'Cada pocos segundos'}
         </span>
         {!conColumna && (
           <button
@@ -674,30 +676,20 @@ function LaLeyenda({ centrada }: { readonly centrada: boolean }) {
   );
 }
 
-/** El tamaño al que se dibuja el plano: 16 por 10, como en el editor (dibujo.tsx). */
-const ANCHO_DEL_PLANO = 1000;
-const ALTO_DEL_PLANO = 625;
-
 /**
- * **El plano, entero y a escala** (Richi, 4-dic: «la tablet, el mismo plano que el PC, solo más
- * pequeño»): se dibuja una vez a 1000 por 625 y se encoge o se estira de una pieza, con las letras y
- * las sillas, hasta llenar lo que queda sin pasarse. Así la tablet ve exactamente el plano del PC.
+ * **El plano, entero y a escala, llenando su sitio** (Richi, 4-dic: «la tablet, el mismo plano que el
+ * PC, solo más pequeño»; y «si pongo la puerta pegada a la derecha, tiene que salir pegada a la
+ * derecha»). Se encoge de una pieza, con las letras y las sillas, hasta que cabe; lo que sobra se
+ * reparte entre los huecos, con lo pegado a la pared pegado a la pared (elLienzo.ts).
  */
 function ElLienzo({ children }: { readonly children: ReactNode }) {
   const caja = useRef<HTMLDivElement>(null);
-  const [medida, setMedida] = useState<{ escala: number; x: number; y: number } | null>(null);
+  const [encaje, setEncaje] = useState<Encaje | null>(null);
   useEffect(() => {
     const el = caja.current;
     if (el === null) return undefined;
     const medir = () => {
-      const ancho = el.clientWidth;
-      const alto = el.clientHeight;
-      const escala = Math.min(ancho / ANCHO_DEL_PLANO, alto / ALTO_DEL_PLANO);
-      setMedida({
-        escala,
-        x: (ancho - ANCHO_DEL_PLANO * escala) / 2,
-        y: (alto - ALTO_DEL_PLANO * escala) / 2,
-      });
+      setEncaje(elEncaje(el.clientWidth, el.clientHeight));
     };
     medir();
     const mirar = new ResizeObserver(medir);
@@ -706,18 +698,22 @@ function ElLienzo({ children }: { readonly children: ReactNode }) {
       mirar.disconnect();
     };
   }, []);
+  const reparto = useMemo(
+    () => (encaje === null ? null : { x: encaje.repartoX, y: encaje.repartoY }),
+    [encaje],
+  );
   return (
     <div ref={caja} aria-label="El plano" className="absolute inset-[14px]">
-      {medida !== null && (
+      {encaje !== null && (
         <div
           className="absolute left-0 top-0 origin-top-left"
           style={{
-            width: ANCHO_DEL_PLANO,
-            height: ALTO_DEL_PLANO,
-            transform: `translate(${String(medida.x)}px, ${String(medida.y)}px) scale(${String(medida.escala)})`,
+            width: encaje.ancho,
+            height: encaje.alto,
+            transform: `translate(${String(encaje.x)}px, ${String(encaje.y)}px) scale(${String(encaje.escala)})`,
           }}
         >
-          {children}
+          <ElRepartoDelLienzo.Provider value={reparto}>{children}</ElRepartoDelLienzo.Provider>
         </div>
       )}
     </div>

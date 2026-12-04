@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { elNombreDelPase } from '@estook/dominio';
 import { puedeEditar } from '@estook/permisos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { CosaEnElPlano } from './dibujo.tsx';
@@ -148,7 +149,7 @@ export function ElPlano() {
   async function marchar(cuentaId: string, pase: number) {
     setFallo(null);
     const hecho = await ejecutar('marchar', { cuenta_id: cuentaId, pase }, undefined, {
-      que: `${laCuenta(cuentaId)?.titulo ?? 'Una mesa'} · marchar el ${pase}.º`,
+      que: `${laCuenta(cuentaId)?.titulo ?? 'Una mesa'} · marchar ${elNombreDelPase(pase)}`,
       cuentaId,
       respuesta: { pase },
     });

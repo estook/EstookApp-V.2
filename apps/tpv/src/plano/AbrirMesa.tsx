@@ -251,7 +251,7 @@ function AbrirUnaMesa({
             <Cuadrado
               icono={IconoPases}
               titulo="Por pases"
-              detalle="El 2.º espera a que lo marches"
+              detalle="P2 espera a que lo marches"
               apagado={abriendo}
               onClick={() => {
                 abrirCon(true);
@@ -259,7 +259,7 @@ function AbrirUnaMesa({
             />
             <Cuadrado
               icono={IconoJuntar}
-              titulo="Todo junto"
+              titulo="Marcha y pasa"
               detalle="Sale todo a la vez"
               apagado={abriendo}
               onClick={() => {
@@ -428,8 +428,8 @@ function AbrirSinMesa({ alCerrar }: { readonly alCerrar: () => void }) {
           <Eleccion
             pregunta="¿Cómo sale la cocina?"
             opciones={[
-              { valor: 'pases', texto: 'Por pases', ayuda: 'el 2.º espera a que lo marches' },
-              { valor: 'junto', texto: 'Todo junto', ayuda: 'sale todo a la vez' },
+              { valor: 'pases', texto: 'Por pases', ayuda: 'P2 espera a que lo marches' },
+              { valor: 'junto', texto: 'Marcha y pasa', ayuda: 'sale todo a la vez' },
             ]}
             elegida={porPases ? 'pases' : 'junto'}
             alElegir={(v) => {

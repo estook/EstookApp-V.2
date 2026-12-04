@@ -1,15 +1,116 @@
 import { describe, expect, it } from 'vitest';
+import type { CuentaEnElPlano } from '../datos/tipos.ts';
+import { elEstadoDeHoy, laPalabra, laPalabraCorta } from '../logica/comoVaLaMesa.ts';
 import { comoSeVe } from './MesaEnElPlano.tsx';
 
-describe('cómo se ve una mesa', () => {
-  it('cada estado conocido, con lo suyo', () => {
-    expect(comoSeVe('libre', null).caja).not.toBe(comoSeVe('comiendo', null).caja);
-    expect(comoSeVe('esperando', 'tarde').caja).not.toBe(comoSeVe('esperando', 'justo').caja);
+describe('cómo se ve una mesa (0163)', () => {
+  it('cada estado, su color y su icono', () => {
+    const estados = [
+      'libre',
+      'sin_pedir',
+      'bebidas',
+      'cocina',
+      'listo',
+      'toca_marchar',
+      'para_cobrar',
+    ] as const;
+    expect(new Set(estados.map((e) => comoSeVe(e).color)).size).toBe(estados.length);
+    expect(new Set(estados.map((e) => comoSeVe(e).icono)).size).toBe(estados.length);
+    // «Sin mandar» va con «Sin pedir»: el mismo amarillo, otro icono.
+    expect(comoSeVe('por_mandar').color).toBe(comoSeVe('sin_pedir').color);
+  });
+
+  it('un solo pulso, el que toca: sin pedir suave, marchar y cobro medio, nada en bebidas', () => {
+    expect(comoSeVe('sin_pedir').pulso).toBe('suave');
+    expect(comoSeVe('toca_marchar').pulso).toBe('medio');
+    expect(comoSeVe('para_cobrar').pulso).toBe('medio');
+    expect(comoSeVe('bebidas').pulso).toBeNull();
+    expect(comoSeVe('cocina').pulso).toBeNull();
+    expect(comoSeVe('libre').pulso).toBeNull();
+  });
+
+  it('el retraso la pone en rojo con pulso fuerte, y se queda su icono', () => {
+    const roja = comoSeVe('cocina', true);
+    expect(roja.color).toBe('var(--color-mesa-retraso)');
+    expect(roja.pulso).toBe('fuerte');
+    expect(roja.icono).toBe(comoSeVe('cocina').icono);
+    // La libre no se retrasa nunca.
+    expect(comoSeVe('libre', true).color).toBeNull();
   });
 
   it('lo que no conoce no tumba la sala: una pestaña vieja y una API nueva (Sentry, 5-nov)', () => {
-    const abierta = comoSeVe('sin_pedir', null);
-    expect(comoSeVe('uno_que_llegara_despues' as never, null)).toBe(abierta);
-    expect(comoSeVe('esperando', 'otro_color' as never)).toBe(abierta);
+    expect(comoSeVe('uno_que_llegara_despues' as never)).toBe(comoSeVe('sin_pedir'));
+  });
+});
+
+describe('lo que dice la mesa (0163)', () => {
+  const cuenta = (cambios: Partial<CuentaEnElPlano> = {}): CuentaEnElPlano => ({
+    cuentaId: 'c',
+    titulo: 'Mesa 3',
+    tipo: 'mesa',
+    personas: 2,
+    camarero: null,
+    camareroId: null,
+    iniciales: null,
+    esMia: false,
+    minutos: 30,
+    totalCentimos: 4600,
+    porPases: true,
+    notaParaCocina: null,
+    conPrisa: false,
+    cocinaLlamaEn: null,
+    loSiguiente: { que: 'cobrar' },
+    suCamareroSeHaIdo: false,
+    ...cambios,
+  });
+
+  it('en cocina, el pase con sus platos; varios a la vez, cada uno; y «M/P»', () => {
+    expect(laPalabra('cocina', cuenta({ enMarcha: [{ pase: 1, hechos: 2, de: 3 }] }))).toBe(
+      'P1 · 2/3',
+    );
+    expect(
+      laPalabra(
+        'cocina',
+        cuenta({
+          enMarcha: [
+            { pase: 2, hechos: 1, de: 4 },
+            { pase: 3, hechos: 0, de: 1 },
+          ],
+        }),
+      ),
+    ).toBe('P2 1/4 · P3 0/1');
+    // En la casilla del móvil no cabe: el primero y cuántos más.
+    const dos = cuenta({
+      enMarcha: [
+        { pase: 2, hechos: 1, de: 4 },
+        { pase: 3, hechos: 0, de: 1 },
+      ],
+    });
+    expect(laPalabraCorta('cocina', dos)).toBe('P2 1/4 +1');
+    expect(laPalabraCorta('listo', cuenta({ paseListo: 1 }))).toBe('P1 listo');
+    expect(laPalabra('cocina', cuenta({ enMarcha: [{ pase: null, hechos: 5, de: 8 }] }))).toBe(
+      'M/P · 5/8',
+    );
+  });
+
+  it('«P1 listo», «Todo listo», «Marchar P2», «Marchar post.» y «Cobro»', () => {
+    expect(laPalabra('listo', cuenta({ paseListo: 1 }))).toBe('P1 listo');
+    expect(laPalabra('listo', cuenta({ paseListo: null }))).toBe('Todo listo');
+    expect(laPalabra('toca_marchar', cuenta({ loSiguiente: { que: 'marchar', pase: 2 } }))).toBe(
+      'Marchar P2',
+    );
+    expect(laPalabra('toca_marchar', cuenta({ loSiguiente: { que: 'marchar', pase: 9 } }))).toBe(
+      'Marchar post.',
+    );
+    expect(laPalabra('para_cobrar', cuenta())).toBe('Cobro');
+  });
+
+  it('una API de antes se lee en los estados de ahora, sin tumbar la sala', () => {
+    expect(elEstadoDeHoy('esperando', cuenta())).toBe('cocina');
+    expect(elEstadoDeHoy('comiendo', cuenta())).toBe('listo');
+    expect(elEstadoDeHoy('bebida_lista', cuenta())).toBe('bebidas');
+    expect(elEstadoDeHoy('para_cobrar', cuenta())).toBe('para_cobrar');
+    expect(elEstadoDeHoy('uno_nuevo', cuenta({ loSiguiente: { que: 'pedir' } }))).toBe('sin_pedir');
+    expect(elEstadoDeHoy('cocina', null)).toBe('libre');
   });
 });

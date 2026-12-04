@@ -102,7 +102,7 @@ export function loQueSuena(
   return suena;
 }
 
-/** «¡MARCHA EL 2.º!» durante los primeros minutos de la marcha, para que se vea. */
+/** «¡MARCHA P2!» durante los primeros minutos de la marcha, para que se vea. */
 export function elPaseQueAcabaDeMarchar(t: TarjetaDeCocina): number | null {
   if (t.ultimaMarcha === null || t.minutos >= 5) return null;
   const marchados = t.pases.filter((p) => p.marchadoEn === t.ultimaMarcha);

@@ -1,19 +1,21 @@
 import type { ReactNode } from 'react';
 import { puedeEditar } from '@estook/permisos';
 import {
-  IconoAdelante,
   IconoAtencion,
   IconoBien,
-  IconoCuaderno,
-  IconoCuenta,
+  IconoCobrar,
+  IconoComanda,
   IconoDinero,
   IconoEnviar,
+  IconoFogon,
   type Icono,
 } from '@estook/iconos';
+import { elNombreDelPase } from '@estook/dominio';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { CuentaEnElPlano, ElPlano } from '../datos/tipos.ts';
-import { elPase } from '../logica/laCuenta.ts';
 import {
+  elEstadoDeHoy,
+  elQueSeMarcha,
   HORAS_PARA_AVISAR,
   laPalabra,
   llevaDemasiado,
@@ -21,7 +23,7 @@ import {
   minutosCortos,
 } from '../logica/comoVaLaMesa.ts';
 import { cuantoLlevan, eurosConSimbolo } from '../logica/texto.ts';
-import { comoSeVe, comoVaDeAntes } from './MesaEnElPlano.tsx';
+import { comoSeVe } from './MesaEnElPlano.tsx';
 
 /**
  * **«Ahora», la guía del camarero** (el rediseño del TPV de cristal, 0162; maqueta aprobada el
@@ -30,8 +32,8 @@ import { comoSeVe, comoVaDeAntes } from './MesaEnElPlano.tsx';
  *
  *   · **Te toca**: marchar el siguiente pase (a los minutos del local de salir el anterior, 10 de
  *     fábrica), lo apuntado sin mandar y la mesa sentada sin pedir
- *   · **¿Cuenta?**: las que acabaron hace los minutos del local (15 de fábrica), la que más lleva
- *     primero (0131)
+ *   · **Cobro**: las que han pedido la cuenta, o acabaron hace los minutos del local (15 de
+ *     fábrica), la que más lleva primero (0131, 0163)
  *   · **Efectivo por cobrar**: lo que dejó un camarero para la caja (0145), solo en la caja
  *   · **Para el encargado**: una mesa abierta más de seis horas (0148)
  *
@@ -77,12 +79,12 @@ function lasTareas(
       clave: `marchar-${t.cuentaId}`,
       cuentaId: t.cuentaId,
       mesa: t.titulo,
-      que: `Marchar el ${elPase(t.pase)}`,
+      que: `Marchar ${elQueSeMarcha(t.pase)}`,
       detalle:
         t.haceMin === undefined
-          ? `Ha salido todo el ${elPase(t.salioEl)}`
-          : `El ${elPase(t.salioEl)} salió hace ${cuantoLlevan(t.haceMin)}`,
-      icono: IconoAdelante,
+          ? `${elNombreDelPase(t.salioEl)} listo`
+          : `${elNombreDelPase(t.salioEl)} listo hace ${cuantoLlevan(t.haceMin)}`,
+      icono: IconoFogon,
       fondo: 'var(--color-mesa-marchar)',
       letra: 'var(--color-sobre-mesa-marchar)',
       boton: 'Marchar',
@@ -102,8 +104,8 @@ function lasTareas(
         .filter((x) => x !== null)
         .join(' · '),
       icono: IconoEnviar,
-      fondo: 'var(--color-mesa-te-toca)',
-      letra: 'var(--color-sobre-mesa-te-toca)',
+      fondo: 'var(--color-mesa-sin-pedir)',
+      letra: 'var(--color-sobre-mesa-sin-pedir)',
       boton: 'Abrir',
       principal: true,
       alTocar: () => {
@@ -123,9 +125,9 @@ function lasTareas(
       ]
         .filter((x) => x !== null)
         .join(' · '),
-      icono: IconoCuaderno,
-      fondo: 'var(--color-mesa-te-toca)',
-      letra: 'var(--color-sobre-mesa-te-toca)',
+      icono: IconoComanda,
+      fondo: 'var(--color-mesa-sin-pedir)',
+      letra: 'var(--color-sobre-mesa-sin-pedir)',
       boton: 'Tomar nota',
       principal: false,
       alTocar: () => {
@@ -139,9 +141,9 @@ function lasTareas(
       clave: `cuenta-${c.cuentaId}`,
       cuentaId: c.cuentaId,
       mesa: c.titulo,
-      que: '¿Cuenta?',
-      detalle: `Acabaron hace ${cuantoLlevan(c.minutosEnElEstado ?? 0)} · ${eurosConSimbolo(c.totalCentimos)}`,
-      icono: IconoCuenta,
+      que: 'Cobro',
+      detalle: `Hace ${cuantoLlevan(c.minutosEnElEstado ?? 0)} · ${eurosConSimbolo(c.totalCentimos)}`,
+      icono: IconoCobrar,
       fondo: 'var(--color-mesa-cuenta)',
       letra: 'var(--color-sobre-mesa-cuenta)',
       boton: 'Cobrar',
@@ -159,8 +161,8 @@ function lasTareas(
           que: `Lo deja ${p.por}`,
           detalle: `${eurosConSimbolo(p.enEfectivo)} en efectivo, para la caja`,
           icono: IconoDinero,
-          fondo: 'var(--color-mesa-comiendo)',
-          letra: 'var(--color-sobre-mesa-comiendo)',
+          fondo: 'var(--color-mesa-listo)',
+          letra: 'var(--color-sobre-mesa-listo)',
           boton: 'Cobrar',
           principal: false,
           alTocar: () => {
@@ -190,7 +192,7 @@ function lasTareas(
     : [];
   const grupos: (readonly [string, readonly UnaTarea[]])[] = [
     ['Te toca', [...marchar, ...sinMandar, ...sinPedir]],
-    ['¿Cuenta?', cuenta],
+    ['Cobro', cuenta],
     ['Efectivo por cobrar', efectivo],
     ['Para el encargado', demasiado],
   ];
@@ -366,14 +368,14 @@ function Tarea({ tarea: t }: { readonly tarea: UnaTarea }) {
 }
 
 /**
- * El color de la palabra al lado del nombre: el de la mesa, salvo el ámbar y el verde, que sobre el
- * cristal no se leen y van en su tono de texto.
+ * El color de la palabra al lado del nombre: el de la mesa, aclarado con el del texto para que se lea
+ * sobre el cristal en los dos temas (el morado y el magenta, sin mezclar, no se leen en oscuro).
  */
 function elColorDelTexto(fondo: string): string {
-  if (fondo === 'var(--color-mesa-te-toca)') return 'var(--color-atencion)';
-  if (fondo === 'var(--color-mesa-comiendo)') return 'var(--color-bien)';
+  if (fondo === 'var(--color-mesa-sin-pedir)') return 'var(--color-atencion)';
+  if (fondo === 'var(--color-mesa-listo)') return 'var(--color-bien)';
   if (fondo === 'var(--color-mal)') return 'var(--color-mal)';
-  return fondo;
+  return `color-mix(in srgb, ${fondo} 72%, var(--color-texto))`;
 }
 
 /** Una mesa en marcha: su color, cómo va, cuánto lleva y su total. */
@@ -384,8 +386,8 @@ function EnMarcha({
   readonly cuenta: CuentaEnElPlano;
   readonly alAbrir: (cuentaId: string) => void;
 }) {
-  const estado = c.comoVa ?? comoVaDeAntes(c);
-  const como = comoSeVe(estado, c.colorDelTiempo);
+  const estado = elEstadoDeHoy(c.comoVa, c);
+  const como = comoSeVe(estado, c.retraso === true);
   const minutos = losMinutos(estado, c);
   return (
     <li className="border-t border-[var(--linea-vidrio)] first:border-t-0">

@@ -4,7 +4,7 @@ import type { Sonido } from './laCocina.ts';
  * **Los sonidos de la cocina** (T4 · 1, decisión 0116; Anexo 3.2), hechos aquí, sin ficheros:
  *
  *   nueva    dos toques: ha entrado una mesa
- *   marcha   tres hacia arriba: «¡MARCHA EL 2.º!»
+ *   marcha   tres hacia arriba: «¡MARCHA P2!»
  *   aviso    tres arriba y abajo, fuerte: algo anulado o «tienen prisa»
  *
  * **Para sonar, el navegador pide que alguien toque la pantalla una vez** cada vez que se

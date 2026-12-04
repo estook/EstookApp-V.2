@@ -391,7 +391,7 @@ export function LaVentaRapida() {
           <header className="flex items-center gap-e3 border-b border-borde px-e4 py-e3">
             <span
               aria-hidden
-              className="flex size-10 items-center justify-center rounded-medio bg-mesa-te-toca text-sobre-mesa-te-toca"
+              className="flex size-10 items-center justify-center rounded-medio bg-mesa-sin-pedir text-sobre-mesa-sin-pedir"
             >
               <IconoPrisa size={22} />
             </span>
@@ -531,7 +531,7 @@ export function LaVentaRapida() {
                   'flex min-h-[4.5rem] flex-col items-center justify-center rounded-grande font-bold',
                   m.cuenta === null
                     ? 'border-2 border-mesa-libre-borde bg-mesa-libre text-sobre-mesa-libre'
-                    : 'bg-mesa-esperando text-sobre-mesa-esperando',
+                    : 'bg-mesa-bebidas text-sobre-mesa-bebidas',
                 ].join(' ')}
               >
                 <span className="text-pantalla leading-none">{m.nombre}</span>
@@ -669,12 +669,12 @@ const COMO_SE_VE_EL_METODO: Readonly<
   efectivo: {
     texto: 'Efectivo',
     icono: IconoDinero,
-    color: 'bg-mesa-comiendo text-sobre-mesa-comiendo',
+    color: 'bg-mesa-listo text-sobre-mesa-listo',
   },
   tarjeta: {
     texto: 'Tarjeta',
     icono: IconoCobrar,
-    color: 'bg-mesa-esperando text-sobre-mesa-esperando',
+    color: 'bg-mesa-bebidas text-sobre-mesa-bebidas',
   },
   bizum: { texto: 'Bizum', icono: IconoMovil, color: 'border border-borde bg-charcoal text-texto' },
 };

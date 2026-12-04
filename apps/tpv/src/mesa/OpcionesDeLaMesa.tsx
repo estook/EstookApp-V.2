@@ -33,6 +33,7 @@ import {
 } from '../ganchos/usarLaSala.ts';
 import type { CuentaEnElPlano, ElPlano } from '../datos/tipos.ts';
 import { elPase, losGruposDeLaCuenta } from '../logica/laCuenta.ts';
+import { losPasesQueSeEligen } from '../logica/losPases.ts';
 import { comensales, cuantoLlevan, euros, eurosConSimbolo, losNombres } from '../logica/texto.ts';
 import { irAlPlano, irALaMesa } from '../navegar.ts';
 import { guardarBorrador, leerBorrador, type LineaNueva } from '../logica/comanda.ts';
@@ -411,7 +412,7 @@ export function OpcionesDeLaMesa({
                 void hacer('marchar', { cuenta_id: cuenta.cuentaId, pase: toca }, () => undefined);
               }}
             >
-              Marchar el {elPase(toca)}
+              Marchar {elPase(toca)}
             </Boton>
           )}
           {mesa.data === undefined ? (
@@ -422,7 +423,7 @@ export function OpcionesDeLaMesa({
               borrador={[]}
               alCambiarElBorrador={() => undefined}
               porPases={mesa.data.porPases}
-              pases={mesa.data.pases.map((p) => p.numero)}
+              pases={losPasesQueSeEligen(mesa.data)}
               tocaMarchar={toca}
               sinPreguntarAlMarchar={impresoras.data?.cocinaSaleEn === 'papel'}
               alMarchar={(pase) => {
@@ -539,7 +540,7 @@ export function OpcionesDeLaMesa({
           {cuenta.tipo !== 'para_llevar' && (
             <OpcionDelMenu
               icono={IconoPases}
-              texto={porPases ? 'Sacadlo todo junto' : 'Por pases'}
+              texto={porPases ? 'Marcha y pasa' : 'Por pases'}
               onClick={() => {
                 void hacer('cambiar_la_mesa', { cuenta_id: cuenta.cuentaId, por_pases: !porPases });
               }}

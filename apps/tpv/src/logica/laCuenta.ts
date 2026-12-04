@@ -1,13 +1,14 @@
-import { comoSeLeeElPeso, lasAlergiasQueLleva } from '@estook/dominio';
+import { comoSeLeeElPeso, elNombreDelPase, lasAlergiasQueLleva } from '@estook/dominio';
 import type { EstadoDelPlato, LaMesa, PlatoDeLaCuenta } from '../datos/tipos.ts';
 import type { Borrador, LineaNueva } from './comanda.ts';
+import { elPaseDeLaComida } from './losPases.ts';
 
 /**
  * Cómo se lee la cuenta de una mesa en la pantalla (0106), en el orden en que se come:
  *
  *   1. **Bebidas**, lo de la barra.
  *   2. **Los menús**: cuántos y a cuánto (lo que se cobra).
- *   3. **El 1.º, el 2.º…**, cada uno con cómo va: en espera, en marcha o ha salido todo.
+ *   3. **P1, P2… y el postre**, cada uno con cómo va: en espera, en marcha o ha salido todo.
  *   4. **Lo nuevo**, sin mandar, abajo, que es lo que el camarero tiene entre manos.
  *
  * Lo quitado sale tachado en su sitio, con su motivo: nadie tiene que preguntar dónde
@@ -125,9 +126,9 @@ function delBorrador(l: LineaNueva): LineaALaVista {
   };
 }
 
-/** «1.º», «2.º»… como se dice en sala; el 4.º, desde T2, es **el postre** (Anexo 11.10). */
+/** «P1», «P2»… y «Postre» (0163): lo mismo que la cocina y el papel. */
 export function elPase(numero: number): string {
-  return numero >= 4 ? 'postre' : `${numero}.º`;
+  return elNombreDelPase(numero);
 }
 
 const COMO_VA: Record<ComoVaElPase, string> = {
@@ -213,22 +214,9 @@ export function losGruposDeLaCuenta(
 }
 
 /**
- * Qué pase se pide por defecto al tocar un plato de comida: el 1.º si la mesa no tiene
- * nada en cocina; si ya tiene, **el último pase con algo**, que es lo que suele querer
- * el camarero cuando añade («otro pan con tomate con lo que están comiendo»). Lo cambia
- * con un toque.
+ * Qué pase se pide por defecto al tocar un plato de comida (0163): el último abierto con algo, o el
+ * primero abierto; nunca uno que la cocina ya tiene. Lo cambia con un toque.
  */
 export function elPaseDeFabrica(mesa: LaMesa | undefined, borrador: Borrador): number {
-  const enLaMesa = (mesa?.platos ?? []).flatMap((p) =>
-    p.destino === 'cocina' && p.pase !== null && p.estado !== 'quitado' ? [p.pase] : [],
-  );
-  const nuevos = borrador.flatMap((l) => (l.pase === null ? [] : [l.pase]));
-  const todos = [...enLaMesa, ...nuevos];
-  return todos.length === 0 ? 1 : Math.max(...todos);
-}
-
-/** Cuántos pases se pueden elegir: los que hay, y uno más (el siguiente). */
-export function losPasesQueSeEligen(mesa: LaMesa | undefined, borrador: Borrador): number[] {
-  const hasta = Math.min(Math.max(elPaseDeFabrica(mesa, borrador), 1) + 1, 9);
-  return Array.from({ length: Math.max(hasta, 3) }, (_, i) => i + 1).slice(0, 9);
+  return elPaseDeLaComida(mesa, borrador);
 }

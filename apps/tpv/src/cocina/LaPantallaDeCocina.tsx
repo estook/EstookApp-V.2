@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { escucharAlSegundo, haySegundo } from '@estook/cliente-api/al-segundo';
+import { elNombreDelPase } from '@estook/dominio';
 import { Cargando, EstadoVacio } from '@estook/ui';
 import { crearClienteDelTpv } from '../datos/cliente.ts';
 import type { ElAparatoPorDentro, LaPantallaDeCocina, TarjetaDeCocina } from '../datos/tipos.ts';
@@ -495,7 +496,7 @@ function Tarjeta({
           )}
           {marcha !== null && (
             <p className="bg-bien px-e3 py-e1 text-seccion font-bold text-fondo">
-              ¡MARCHA EL {marcha}.º!
+              ¡MARCHA {elNombreDelPase(marcha).toUpperCase()}!
             </p>
           )}
           {t.estado === 'esperando' && (
@@ -565,10 +566,10 @@ function Tarjeta({
           {pase.numero > 0 && (
             <p className="pt-e2 text-etiqueta font-bold uppercase tracking-wide text-texto-suave">
               {!t.porPases
-                ? 'Todo junto'
+                ? 'Marcha y pasa'
                 : acabada
-                  ? `${String(pase.numero)}.º`
-                  : `${String(pase.numero)}.º · ${pase.marchadoEn === null ? 'en espera' : 'en marcha'}`}
+                  ? elNombreDelPase(pase.numero)
+                  : `${elNombreDelPase(pase.numero)} · ${pase.marchadoEn === null ? 'en espera' : 'en marcha'}`}
             </p>
           )}
           {pase.platos.map((p) => {

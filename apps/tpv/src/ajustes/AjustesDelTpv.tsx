@@ -263,7 +263,7 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
               <TuSesion desvincular={puedeEditar(yo.permisos, 'accion.vincular_aparatos')} />
             </div>
             {GRUPOS.map((grupo) => {
-              // Los colores, siempre a mano en El servicio, con los minutos de Marchar y ¿Cuenta?.
+              // Los colores, siempre a mano en El servicio, con los minutos de Marchar, Cobro y la campana (0163).
               const suyos = [...apartados, LOS_COLORES].filter((a) => a.grupo === grupo);
               if (suyos.length === 0) return null;
               return (
@@ -312,7 +312,7 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
             ‹ Todos los ajustes
           </button>
           {GRUPOS.map((grupo) => {
-            // Los colores, siempre a mano en El servicio, con los minutos de Marchar y ¿Cuenta?.
+            // Los colores, siempre a mano en El servicio, con los minutos de Marchar, Cobro y la campana (0163).
             const suyos = [...apartados, LOS_COLORES].filter((a) => a.grupo === grupo);
             if (suyos.length === 0) return null;
             return (

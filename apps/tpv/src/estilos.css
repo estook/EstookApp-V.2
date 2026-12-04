@@ -57,6 +57,9 @@
   --mesa-libre-letra: #dfe6e8;
   --silla-libre: rgba(201, 211, 214, 0.22);
   --rayo: #f4b731;
+  --bien-tinte: rgba(78, 201, 138, 0.14);
+  --info-tinte: rgba(111, 183, 232, 0.14);
+  --sombra-inicial: none;
 }
 
 :root[data-tema='tpv-claro'] {
@@ -78,6 +81,9 @@
   --mesa-libre-letra: #2b383c;
   --silla-libre: rgba(17, 28, 31, 0.14);
   --rayo: #e0a100;
+  --bien-tinte: rgba(24, 118, 72, 0.1);
+  --info-tinte: rgba(31, 95, 139, 0.09);
+  --sombra-inicial: 0 2px 12px rgba(0, 0, 0, 0.25);
 }
 
 @utility fondo-con-luz {
@@ -258,4 +264,56 @@
     color-mix(in srgb, var(--color-mesa) 78%, #fff 22%),
     var(--color-mesa) 60%
   );
+}
+
+/*
+ * **Los platos de la mesa** (0162, entrega 2 · 2; maqueta aprobada el 4-dic). Cada botón lleva su
+ * foto o, sin foto, **las iniciales** sobre el color de su sección (`--sc`), con un brillo arriba a
+ * la izquierda. El nombre y el precio van encima, sobre una sombra que sube desde abajo.
+ */
+@utility plato-de-cristal {
+  background-color: #1b2427;
+  box-shadow:
+    0 10px 22px -14px rgba(0, 0, 0, 0.7),
+    0 0 0 1px var(--linea-vidrio);
+}
+
+@utility iniciales-del-plato {
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: color-mix(in srgb, var(--color-fondo) 88%, transparent);
+  text-shadow: var(--sombra-inicial);
+  background-image: radial-gradient(
+    120% 90% at 20% 10%,
+    color-mix(in srgb, var(--sc) 92%, #fff 8%),
+    color-mix(in srgb, var(--sc) 70%, #000 30%)
+  );
+}
+
+@utility etiqueta-del-plato {
+  color: #ffffff;
+  background-image: linear-gradient(
+    180deg,
+    rgba(8, 12, 14, 0),
+    rgba(8, 12, 14, 0.62) 42%,
+    rgba(8, 12, 14, 0.86)
+  );
+}
+
+/* La sección marcada en el raíl: un tinte de su color, con su aro. */
+@utility seccion-puesta {
+  background-color: color-mix(in srgb, var(--sc) 20%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sc) 70%, transparent);
+  color: var(--color-texto);
+}
+
+/* El botón grande de la comanda (Mandar, Cobrar): el naranja con su brillo arriba. */
+@utility boton-naranja-grande {
+  background-image: linear-gradient(180deg, #ff9030, #ff7a00);
+  color: #1a0d00;
+  box-shadow:
+    0 10px 22px -10px rgba(255, 122, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }

@@ -4,7 +4,6 @@ import {
   comoSeVeElNombre,
   elDestinoDeLaLinea,
   enSuOrden,
-  esElPan,
   type ColorDeLaBotonera,
   type IconoDeLaSeccion,
 } from '@estook/dominio';
@@ -20,22 +19,14 @@ import {
   laBaldosa,
 } from '@estook/ui';
 import type { LaCartaDeLaSala, LaMesa, PaginaDeLaSala, PlatoDeLaSala } from '../datos/tipos.ts';
-import {
-  anadirConLoElegido,
-  anadirConNota,
-  anadirPlato,
-  type Borrador,
-} from '../logica/comanda.ts';
-import { elPaseDeFabrica } from '../logica/laCuenta.ts';
-import { elNumeroDelPase, laPestanaDelPase, type PestanaDelPase } from '../logica/losPases.ts';
+import type { Borrador } from '../logica/comanda.ts';
+import type { PestanaDelPase } from '../logica/losPases.ts';
 import { elAlergeno, euros } from '../logica/texto.ts';
 import { irA } from '../navegar.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { ElMenuDelDia } from './ElMenuDelDia.tsx';
-import { LoQueSeElige } from './LoQueSeElige.tsx';
-import { usarElAvisoDeAlergia } from '../ganchos/usarElAvisoDeAlergia.tsx';
 import { usarPulsacionLarga } from '../ganchos/usarPulsacionLarga.ts';
-import { LoDelProducto } from './LoDelProducto.tsx';
+import { usarLoQueSePide } from '../ganchos/usarLoQueSePide.tsx';
 
 /**
  * **Lo que se pide** (T3, maqueta 9; Anexo 11.10 y 11.11): **la botonera por secciones**,
@@ -83,10 +74,17 @@ export function LoQueSePide({
   const menus = carta?.menus ?? [];
   const [pagina, setPagina] = useState<string | null>(null);
   const [buscando, setBuscando] = useState('');
-  const [eligiendo, setEligiendo] = useState<PlatoDeLaSala | null>(null);
-  const [pulsado, setPulsado] = useState<PlatoDeLaSala | null>(null);
-  const alergias = mesa.alergias ?? [];
-  const { avisar, elAviso } = usarElAvisoDeAlergia(alergias);
+  const {
+    alergias,
+    avisar,
+    pedir,
+    mantener: setPulsado,
+    cuantos,
+    panQueSeOfrece: elPan,
+    comensales,
+    ponerElPan,
+    lasHojas,
+  } = usarLoQueSePide({ paginas, mesa, borrador, alCambiarElBorrador, marcada, alMarcar });
 
   // Sin elegir todavía: con «Bebidas» marcada (la mesa recién abierta), la primera página de lo
   // que prepara la barra, que se sientan y piden de beber; si no, «Recomendados»; si no, la
@@ -129,65 +127,6 @@ export function LoQueSePide({
       .filter((p) => (vistos.has(p.id) ? false : (vistos.add(p.id), true)));
     return filtrarPorParecido(todos, texto, (p) => p.nombre);
   }, [buscando, paginas]);
-
-  function comoVa(plato: PlatoDeLaSala) {
-    const destino = elDestinoDeLaLinea(plato.quienLoPrepara);
-    // Lo de la cocina, al pase marcado; con «Bebidas» marcada, al que toca: el último abierto con
-    // algo, o P1 (0163).
-    const pase =
-      destino !== 'cocina'
-        ? null
-        : !mesa.porPases
-          ? 1
-          : (elNumeroDelPase(marcada) ?? elPaseDeFabrica(mesa, borrador));
-    return { destino, pase };
-  }
-
-  /**
-   * Lo añade, y si estaba marcada «Bebidas» y era comida, **marca el pase al que ha ido**: el
-   * camarero ve dónde está y, si no es ese, toca otra pestaña.
-   */
-  function anadir(como: ReturnType<typeof comoVa>, nuevo: Borrador) {
-    alCambiarElBorrador(nuevo);
-    if (mesa.porPases && marcada === 'bebidas' && como.pase !== null) {
-      alMarcar(laPestanaDelPase(como.pase));
-    }
-  }
-
-  function pedir(plato: PlatoDeLaSala) {
-    avisar(plato.nombre, plato.alergenos, () => {
-      // Lo que pregunta algo (sus opciones, o cuánto pesa) abre su hoja; lo demás, un toque.
-      if ((plato.grupos ?? []).length > 0 || plato.aPeso === true) {
-        setEligiendo(plato);
-        return;
-      }
-      const como = comoVa(plato);
-      anadir(como, anadirPlato(borrador, plato, como));
-    });
-  }
-
-  const cuantos = (p: PlatoDeLaSala) =>
-    borrador
-      .filter((l) => l.platoId === p.id && l.parteDe === null)
-      .reduce((n, l) => n + l.cantidad, 0);
-
-  // **«Pan para 4»** (0112): el pan se pregunta al sentarse y no se cobra si no se pide; con
-  // un toque, uno por comensal. Sale mientras la mesa no tiene pan.
-  const elPan = paginas.flatMap((g) => g.platos).find((p) => esElPan(p.nombre) && !p.agotado);
-  const yaTienePan =
-    elPan !== undefined &&
-    (borrador.some((l) => l.platoId === elPan.id) ||
-      mesa.platos.some((l) => l.platoId === elPan.id && l.estado !== 'quitado'));
-  const comensales = mesa.personas ?? 0;
-  function ponerElPan() {
-    if (elPan === undefined) return;
-    let nuevo = borrador;
-    const destino = elDestinoDeLaLinea(elPan.quienLoPrepara);
-    for (let i = 0; i < comensales; i += 1) {
-      nuevo = anadirPlato(nuevo, elPan, { destino, pase: destino === 'cocina' ? 1 : null });
-    }
-    alCambiarElBorrador(nuevo);
-  }
 
   // El icono y el color de la sección de cada plato: un botón sin foto lleva los suyos
   // (0143). Lo encontrado y «Recomendados» vienen de varias secciones.
@@ -263,7 +202,7 @@ export function LoQueSePide({
         />
       </div>
 
-      {elPan !== undefined && !yaTienePan && comensales > 0 && buscando.trim() === '' && (
+      {elPan !== null && buscando.trim() === '' && (
         <div className="flex items-center gap-e3 border-b border-borde bg-superficie px-e3 py-e2">
           <span className="text-secundario text-texto-suave">¿Pan para la mesa?</span>
           <button
@@ -361,45 +300,7 @@ export function LoQueSePide({
           />
         </div>
       )}
-      {eligiendo !== null && (
-        <LoQueSeElige
-          plato={eligiendo}
-          alCerrar={() => {
-            setEligiendo(null);
-          }}
-          alElegir={(elegido) => {
-            const plato = eligiendo;
-            setEligiendo(null);
-            // Lo del plato ya se avisó al tocarlo: aquí, solo lo que añaden sus opciones.
-            const deLasOpciones = new Set(elegido.opciones.map((o) => o.id));
-            const anaden = (plato.grupos ?? [])
-              .flatMap((g) => g.opciones)
-              .filter((o) => deLasOpciones.has(o.id))
-              .flatMap((o) => o.alergenos ?? [])
-              .filter((a) => !plato.alergenos.includes(a));
-            avisar(plato.nombre, anaden, () => {
-              const como = comoVa(plato);
-              anadir(como, anadirConLoElegido(borrador, plato, como, elegido));
-            });
-          }}
-        />
-      )}
-      {pulsado !== null && (
-        <LoDelProducto
-          plato={pulsado}
-          alCerrar={() => {
-            setPulsado(null);
-          }}
-          alPedirConNota={(nota) => {
-            const plato = pulsado;
-            avisar(plato.nombre, plato.alergenos, () => {
-              const como = comoVa(plato);
-              anadir(como, anadirConNota(borrador, plato, como, nota));
-            });
-          }}
-        />
-      )}
-      {elAviso}
+      {lasHojas}
     </div>
   );
 }

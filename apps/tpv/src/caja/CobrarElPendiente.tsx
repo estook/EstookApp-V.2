@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { CIFRAS_DEL_PIN, NOMBRE_DE_LA_FORMA_DE_PAGO } from '@estook/dominio';
@@ -536,7 +537,10 @@ function Marco({
   readonly alVolver: () => void;
   readonly children: ReactNode;
 }) {
-  return (
+  // **A pantalla completa, por encima de todo** (Richi, 4-dic): abierta desde la columna de la derecha
+  // del plano, que es de cristal, lo «fijo» quedaba encerrado en la columna y el cobro salía aplastado.
+  // Se pinta en el cuerpo de la página para que nada de alrededor la encierre.
+  return createPortal(
     <div className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-fondo text-texto">
       <header className="flex items-center gap-e3 border-b border-borde bg-superficie px-e4 py-e3">
         <span className="min-w-0 flex-1 truncate text-seccion font-bold">
@@ -553,7 +557,8 @@ function Marco({
       <main className="mx-auto flex w-full max-w-[64rem] flex-col gap-e4 p-e4 md:p-e5">
         {children}
       </main>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -365,7 +365,7 @@ export function LaVentaRapida() {
     <div className="flex min-h-pantalla flex-col bg-fondo text-texto md:h-pantalla md:min-h-0">
       <LaBarraDeArriba />
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <section aria-label="Lo que se vende" className="flex min-h-0 flex-1 flex-col">
+        <section aria-label="Lo que se vende" className="flex min-h-0 min-w-0 flex-1 flex-col">
           <LoQueSePide
             carta={carta.data}
             cargando={carta.isLoading}

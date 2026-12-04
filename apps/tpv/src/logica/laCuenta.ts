@@ -47,6 +47,8 @@ export interface LineaALaVista {
   readonly estado: EstadoDelPlato | null;
   /** El plato nuevo de un cambio: lo de antes, «1 Croquetas» (0132). */
   readonly cambioDe: string | null;
+  /** Lo marcó servido la sala (0132): el pase sale «Servido» en la comanda (0162). */
+  readonly servida: boolean;
 }
 
 export type ComoVaElPase = 'en_espera' | 'en_marcha' | 'ha_salido';
@@ -64,7 +66,7 @@ export function elDetalle(opciones: readonly string[], pesoGramos: number | null
   return partes.length === 0 ? null : partes.join(' · ');
 }
 
-function deLaApi(
+export function deLaApi(
   p: PlatoDeLaCuenta,
   alergias: readonly string[],
   menuDe: (lineaId: string) => string | null,
@@ -92,10 +94,11 @@ function deLaApi(
     menuDelPlato: p.parteDe === null ? null : menuDe(p.parteDe),
     estado: p.estado,
     cambioDe: p.cambioDe ?? null,
+    servida: p.servidoEnSala === true,
   };
 }
 
-function delBorrador(l: LineaNueva): LineaALaVista {
+export function delBorrador(l: LineaNueva): LineaALaVista {
   return {
     id: l.id,
     nombre: l.nombre,
@@ -123,6 +126,7 @@ function delBorrador(l: LineaNueva): LineaALaVista {
     menuDelPlato: null,
     estado: null,
     cambioDe: null,
+    servida: false,
   };
 }
 

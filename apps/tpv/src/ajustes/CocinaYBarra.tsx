@@ -12,7 +12,7 @@ interface LaCocinaYLaBarra {
   readonly suena: boolean;
   /** Los camareros también marcan lo servido (0132). Una API de antes no lo dice. */
   readonly camarerosMarcan?: boolean;
-  /** Los minutos de «¿Cuenta?» (0132). Una API de antes no lo dice. */
+  /** Los minutos de «Cobro», antes «¿Cuenta?» (0132, 0163). Una API de antes no lo dice. */
   readonly minutosParaLaCuenta?: number;
   readonly cocinaSaleEn?: 'pantalla' | 'papel' | 'las_dos';
   /** Al abrir una mesa (0153). Una API de antes no lo dice: no se enseña. */
@@ -25,8 +25,8 @@ const COMO_SALE: readonly {
   frase: string;
 }[] = [
   { valor: 'preguntar', texto: 'Preguntar', frase: 'Cada vez, al abrir' },
-  { valor: 'pases', texto: 'Por pases', frase: 'Siempre: el 2.º espera' },
-  { valor: 'junto', texto: 'Todo junto', frase: 'Siempre: sale a la vez' },
+  { valor: 'pases', texto: 'Por pases', frase: 'Siempre: P2 espera' },
+  { valor: 'junto', texto: 'Marcha y pasa', frase: 'Siempre: sale a la vez' },
 ];
 
 /**
@@ -35,7 +35,7 @@ const COMO_SALE: readonly {
  * todo el local; la pantalla lo coge en su siguiente vuelta.
  *
  * Y lo de la sala (R2 · 2, 0132): **si los camareros también marcan lo servido** (apagado de
- * fábrica: tacha la cocina). Los minutos de «¿Cuenta?» y de «Marchar» están, desde el rediseño de
+ * fábrica: tacha la cocina). Los minutos de «Cobro» y de «Marchar» están, desde el rediseño de
  * cristal (0162), en Ajustes › Colores, con su color.
  *
  * Y **cómo sale la cocina al abrir una mesa** (la Ampliación, 0153): preguntar cada vez, o, si el local
@@ -92,7 +92,7 @@ export function CocinaYBarra() {
       <div className="flex flex-col gap-e1">
         <h1 className="text-cifra-media font-bold">Cocina y barra</h1>
         <span className="text-secundario text-texto-tenue">
-          El tiempo cuenta desde que el pase llega a la cocina, o desde que se marcha el 2.º.
+          El tiempo cuenta desde que el pase llega a la cocina, o desde que se marcha P2.
         </span>
       </div>
       {error !== null && <ErrorEnCristiano error={error} />}
@@ -124,7 +124,7 @@ export function CocinaYBarra() {
       <section className="flex flex-col gap-e4 rounded-mayor bg-superficie p-e5">
         <Casilla
           titulo="Suena"
-          frase="Al entrar una mesa, al marchar el 2.º, y distinto con algo anulado o «tienen prisa»"
+          frase="Al entrar una mesa, al marchar un pase, y distinto con algo anulado o «tienen prisa»"
           puesta={ajustes.suena}
           ocupado={ocupado}
           alCambiar={(suena) => void guardar({ ...ajustes, suena })}

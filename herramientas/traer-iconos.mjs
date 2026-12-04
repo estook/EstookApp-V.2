@@ -259,6 +259,10 @@ const ICONOS = {
   // La Ampliación 3 (0153): la ficha del trabajador. La palmera de las vacaciones (Richi,
   // 24-nov: «vacaciones, una palmera»), la tarjeta de la ficha y el maletín de lo laboral.
   'tree-palm': 'Palmera',
+  // Los estados de la mesa (0163; Richi, 4-dic): la silla de la libre y el bloc de «Sin pedir». La
+  // copa, el gorro, el check, la llama, la tarjeta, la alerta y la campana ya estaban.
+  armchair: 'Silla',
+  'clipboard-list': 'Comanda',
   'id-card': 'Ficha',
   briefcase: 'Maletin',
   // La Ampliación 4 · 3 (0153): el calendario del equipo, cada tipo con su icono (Richi, 24-nov).

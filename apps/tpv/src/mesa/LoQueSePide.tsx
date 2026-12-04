@@ -132,8 +132,8 @@ export function LoQueSePide({
 
   function comoVa(plato: PlatoDeLaSala) {
     const destino = elDestinoDeLaLinea(plato.quienLoPrepara);
-    // Lo de la cocina, al pase marcado; con «Bebidas» marcada, al que toca: el último con
-    // algo, o el 1.º.
+    // Lo de la cocina, al pase marcado; con «Bebidas» marcada, al que toca: el último abierto con
+    // algo, o P1 (0163).
     const pase =
       destino !== 'cocina'
         ? null

@@ -158,7 +158,7 @@ export function LaCuenta({
       {antesDeTiempo !== null && (
         <Hoja
           abierta
-          titulo={`¿Marchar ya el ${elPase(antesDeTiempo)}?`}
+          titulo={`¿Marchar ya ${elPase(antesDeTiempo)}?`}
           alCerrar={() => {
             setAntesDeTiempo(null);
           }}
@@ -166,7 +166,7 @@ export function LaCuenta({
           <div className="flex flex-col gap-e4 pb-e4">
             <p>
               Lo de antes aún no ha salido entero de cocina. Si la mesa ya va acabando, márchalo: la
-              cocina empieza con el {elPase(antesDeTiempo)} ahora.
+              cocina empieza con {elPase(antesDeTiempo)} ahora.
             </p>
             <div className="flex flex-wrap justify-end gap-e2">
               <Boton
@@ -184,7 +184,7 @@ export function LaCuenta({
                   setAntesDeTiempo(null);
                 }}
               >
-                Marchar el {elPase(antesDeTiempo)}
+                Marchar {elPase(antesDeTiempo)}
               </Boton>
             </div>
           </div>
@@ -242,7 +242,8 @@ function ElPlato({
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
   const [pidiendo, setPidiendo] = useState(false);
   const esMenu = enElBorrador?.menuId != null;
-  const opcionesDePase = [...new Set([...pases, 1, 2, 3, linea.pase ?? 1])].sort((a, b) => a - b);
+  // Los pases abiertos (0163), y el suyo aunque ya no lo esté, para que se vea dónde estaba.
+  const opcionesDePase = [...new Set([...pases, linea.pase ?? 1])].sort((a, b) => a - b);
 
   async function hacer(nombre: string, entrada: unknown) {
     setHaciendo(true);

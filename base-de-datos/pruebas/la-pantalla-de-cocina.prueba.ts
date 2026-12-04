@@ -304,13 +304,15 @@ describe('Ajustes del TPV › Cocina y barra', () => {
       suena: false,
       cocinaSaleEn: 'pantalla',
       barraSaleEn: 'pantalla',
-      // Lo de la sala (0132): de fábrica tacha la cocina, y «¿Cuenta?» a los 15.
+      // Lo de la sala (0132): de fábrica tacha la cocina, y «Cobro» a los 15.
       camarerosMarcan: false,
       minutosParaLaCuenta: 15,
       // Y al abrir una mesa (0153): de fábrica, preguntar cómo sale la cocina.
       comoSaleLaCocina: 'preguntar',
       // Los minutos de «Marchar» (0162): 0, los que puso la prueba de antes (de fábrica, 10).
       minutosParaMarchar: 0,
+      // La campana (0163): 3 minutos de fábrica.
+      minutosDeLaCampana: 3,
     });
     expect((await laPantalla()).ajustes).toEqual({ avisoMin: 8, tardeMin: 15, suena: false });
     // En la tablet de la sala no: los ajustes, en la caja (0115).

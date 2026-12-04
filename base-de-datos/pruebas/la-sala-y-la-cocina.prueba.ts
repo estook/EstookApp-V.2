@@ -76,6 +76,7 @@ interface Plano {
         minutosEnElEstado: number | null;
         colorDelTiempo: string | null;
         conComida: boolean;
+        paseListo?: number | null;
       } | null;
     }[];
   }[];
@@ -87,6 +88,7 @@ interface Plano {
     comoVa: string;
     minutosEnElEstado: number | null;
     colorDelTiempo: string | null;
+    campana?: boolean;
   }[];
   tocaMarchar: {
     cuentaId: string;
@@ -679,9 +681,9 @@ describe('la mesa 6, de principio a fin', () => {
     expect(lamesa.loSiguiente).toEqual({ que: 'cobrar' });
     // **Esperando, no comiendo** (0131; Richi, 5-nov): el 1.º está en la cocina.
     const seisEnElPlano = laMesaDelPlano(await elPlano(saraTpv), '6');
-    expect(seisEnElPlano.estado).toBe('esperando');
+    expect(seisEnElPlano.estado).toBe('cocina');
     expect(seisEnElPlano.cuenta).toMatchObject({
-      comoVa: 'esperando',
+      comoVa: 'cocina',
       minutosEnElEstado: 0,
       colorDelTiempo: 'en_hora',
       conComida: true,
@@ -739,7 +741,7 @@ describe('la mesa 6, de principio a fin', () => {
     );
     // Doce minutos esperando: ámbar, con los mismos minutos que su tarjeta en cocina (0131).
     const esperando = laMesaDelPlano(await elPlano(saraTpv), '6').cuenta;
-    expect(esperando).toMatchObject({ comoVa: 'esperando', colorDelTiempo: 'justo' });
+    expect(esperando).toMatchObject({ comoVa: 'cocina', colorDelTiempo: 'justo' });
     expect(esperando?.minutosEnElEstado).toBe(enCocina(await laCocina(), seis)?.[1].minutos);
     expect(esperando?.minutosEnElEstado).toBe(12);
 
@@ -752,10 +754,11 @@ describe('la mesa 6, de principio a fin', () => {
 
     // Ha salido todo el 1.º, pero se lo están comiendo: «Marchar» espera los 10 minutos de fábrica
     // (0162). El botón de la mesa ya deja marcharlo.
-    // Su bebida sigue sin servir, y eso es lo que dice la mesa mientras tanto.
+    // Mientras tanto, «P1 listo» (0163): verde, con el pase que ha salido.
     const recien = await elPlano(saraTpv);
     expect(recien.tocaMarchar).toEqual([]);
-    expect(laMesaDelPlano(recien, '6').estado).toBe('bebida_en_camino');
+    expect(laMesaDelPlano(recien, '6').estado).toBe('listo');
+    expect(laMesaDelPlano(recien, '6').cuenta?.paseListo).toBe(1);
     expect((await laMesa(seis)).loSiguiente).toEqual({ que: 'marchar', pase: 2 });
     pasan(9);
     expect((await elPlano(saraTpv)).tocaMarchar).toEqual([]);
@@ -861,7 +864,7 @@ describe('la mesa 6, de principio a fin', () => {
     expect((await elPlano(saraTpv)).tocaMarchar).toEqual([]);
     // Marchado el 2.º, la mesa vuelve a esperar, con el tiempo desde la marcha (0131).
     expect(laMesaDelPlano(await elPlano(saraTpv), '6').cuenta).toMatchObject({
-      comoVa: 'esperando',
+      comoVa: 'cocina',
       minutosEnElEstado: 0,
       colorDelTiempo: 'en_hora',
     });
@@ -1417,7 +1420,7 @@ describe('pedir y mandar de una vez: la cocina lo tiene con una sola orden', () 
     expect((await laMesa(barra)).platos).toHaveLength(2);
   });
 
-  it('en el plano: esperando, comiendo al salir todo, y a los 15 minutos «para cobrar» (0131)', async () => {
+  it('en el plano: cocina, «Todo listo» al salir todo con su campana, y a los 15 minutos «Cobro» (0163)', async () => {
     const barra = crypto.randomUUID();
     losDatos(
       await api.ejecutar(saraTpv, 'abrir_mesa', {
@@ -1435,25 +1438,31 @@ describe('pedir y mandar de una vez: la cocina lo tiene con una sola orden', () 
     );
     const enLaBarra = async () =>
       (await elPlano(saraTpv)).sinMesa.find((c) => c.cuentaId === barra);
-    expect(await enLaBarra()).toMatchObject({ comoVa: 'esperando', minutosEnElEstado: 0 });
+    expect(await enLaBarra()).toMatchObject({ comoVa: 'cocina', minutosEnElEstado: 0 });
 
     pasan(25);
-    expect(await enLaBarra()).toMatchObject({ comoVa: 'esperando', colorDelTiempo: 'tarde' });
+    expect(await enLaBarra()).toMatchObject({ comoVa: 'cocina', colorDelTiempo: 'tarde' });
 
     losDatos(await api.ejecutar(marcos, 'tachar', { linea_id: ensalada }));
+    // «Listo» cuenta desde que la cocina lo acaba, y la campana suena sus 3 minutos de fábrica.
     expect(await enLaBarra()).toMatchObject({
-      comoVa: 'comiendo',
-      minutosEnElEstado: null,
+      comoVa: 'listo',
+      minutosEnElEstado: 0,
       colorDelTiempo: null,
+      paseListo: null,
+      campana: true,
     });
+    pasan(3);
+    expect((await enLaBarra())?.campana).toBe(false);
 
-    pasan(14);
-    expect((await enLaBarra())?.comoVa).toBe('comiendo');
+    pasan(11);
+    expect((await enLaBarra())?.comoVa).toBe('listo');
     pasan(1);
     expect(await enLaBarra()).toMatchObject({ comoVa: 'para_cobrar', minutosEnElEstado: 15 });
 
     // Piden una caña: vuelve a contar desde lo último (0131), y **hasta que el camarero la lleva,
-    // la mesa la espera** (la Ampliación, 0153, fallo 2): ni «comiendo» ni «¿Cuenta?».
+    // no esperan la cuenta** (la Ampliación, 0153, fallo 2). Con comida, «Listo» manda sobre
+    // «Bebidas» (0163).
     const cana = crypto.randomUUID();
     losDatos(
       await api.ejecutar(saraTpv, 'mandar_a_cocina', {
@@ -1461,18 +1470,18 @@ describe('pedir y mandar de una vez: la cocina lo tiene con una sola orden', () 
         platos: [{ id: cana, plato_id: plato['Caña'], destino: 'barra' }],
       }),
     );
-    expect((await enLaBarra())?.comoVa).toBe('bebida_en_camino');
+    expect((await enLaBarra())?.comoVa).toBe('listo');
     pasan(30);
-    expect((await enLaBarra())?.comoVa).toBe('bebida_en_camino');
+    expect((await enLaBarra())?.comoVa).toBe('listo');
     expect(
       losDatos(
         await api.ejecutar(saraTpv, 'marcar_servido', { cuenta_id: barra, servidos: [cana] }),
       ),
     ).toEqual({ servidos: 1, noServidos: 0 });
-    expect((await enLaBarra())?.comoVa).toBe('comiendo');
+    expect((await enLaBarra())?.comoVa).toBe('listo');
   });
 
-  it('una mesa que solo pide bebida no sale «bebiendo» hasta que se la llevan (0153)', async () => {
+  it('una mesa que solo pide bebida es «Bebidas», servida o no, y nunca pide la cuenta sola (0163)', async () => {
     const barra = crypto.randomUUID();
     losDatos(
       await api.ejecutar(saraTpv, 'abrir_mesa', {
@@ -1490,9 +1499,11 @@ describe('pedir y mandar de una vez: la cocina lo tiene con una sola orden', () 
     );
     const enLaBarra = async () =>
       (await elPlano(saraTpv)).sinMesa.find((c) => c.cuentaId === barra);
-    expect((await enLaBarra())?.comoVa).toBe('bebida_en_camino');
+    expect((await enLaBarra())?.comoVa).toBe('bebidas');
     losDatos(await api.ejecutar(saraTpv, 'marcar_servido', { cuenta_id: barra, servidos: [fuze] }));
-    expect(await enLaBarra()).toMatchObject({ comoVa: 'comiendo', conComida: false });
+    expect(await enLaBarra()).toMatchObject({ comoVa: 'bebidas', conComida: false });
+    pasan(60);
+    expect((await enLaBarra())?.comoVa).toBe('bebidas');
   });
 
   it('si un plato no vale, no entra nada: ni lo pedido ni lo mandado', async () => {
@@ -1603,7 +1614,7 @@ describe('servido y cambiar un plato (R2 · 2, 0132)', () => {
       servidoEnSala: true,
       servidoPor: 'Sara',
     });
-    expect((await enElPlano(barra))?.comoVa).toBe('comiendo');
+    expect((await enElPlano(barra))?.comoVa).toBe('listo');
   });
 
   it('lo de un pase sin marchar no se marca; y desmarcar solo devuelve lo de la sala', async () => {
@@ -1664,7 +1675,7 @@ describe('servido y cambiar un plato (R2 · 2, 0132)', () => {
       servidoEnSala: false,
       servidoPor: null,
     });
-    expect((await enElPlano(barra))?.comoVa).toBe('esperando');
+    expect((await enElPlano(barra))?.comoVa).toBe('cocina');
   });
 
   it('con la cocina solo en papel, la sala lo marca aunque la opción esté apagada', async () => {
@@ -1674,11 +1685,11 @@ describe('servido y cambiar un plato (R2 · 2, 0132)', () => {
     expect((await laMesa(barra)) as unknown as { marcanServido: unknown }).toMatchObject({
       marcanServido: { cocina: true },
     });
-    expect((await enElPlano(barra))?.comoVa).toBe('esperando');
+    expect((await enElPlano(barra))?.comoVa).toBe('cocina');
     losDatos(
       await api.ejecutar(saraTpv, 'marcar_servido', { cuenta_id: barra, servidos: [ensalada] }),
     );
-    expect((await enElPlano(barra))?.comoVa).toBe('comiendo');
+    expect((await enElPlano(barra))?.comoVa).toBe('listo');
     await losAjustes({ camareros_marcan: true, cocina_sale_en: 'pantalla' });
   });
 
@@ -1749,7 +1760,7 @@ describe('servido y cambiar un plato (R2 · 2, 0132)', () => {
       await api.ejecutar(saraTpv, 'marcar_servido', { cuenta_id: barra, servidos: [ensalada] }),
     );
     pasan(20);
-    expect((await enElPlano(barra))?.comoVa).toBe('comiendo');
+    expect((await enElPlano(barra))?.comoVa).toBe('listo');
     pasan(10);
     expect((await enElPlano(barra))?.comoVa).toBe('para_cobrar');
     await losAjustes({ minutos_para_la_cuenta: 15 });

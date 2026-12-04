@@ -35,7 +35,12 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 import { LaCuenta } from './LaCuenta.tsx';
 import { LoQueSePide } from './LoQueSePide.tsx';
 import { LosPasesEnPestanas } from './LosPasesEnPestanas.tsx';
-import { laPestanaDeFabrica, type PestanaDelPase } from '../logica/losPases.ts';
+import {
+  laPestanaDeFabrica,
+  laPestanaQueVale,
+  losPasesQueSeEligen,
+  type PestanaDelPase,
+} from '../logica/losPases.ts';
 import { LaVentanaDeLaMesa, type PasoDeLaMesa } from './OpcionesDeLaMesa.tsx';
 import {
   IconoCuaderno,
@@ -160,7 +165,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
     .flatMap((g) => g.lineas)
     .filter((l) => l.quitada === null && !l.delMenu)
     .reduce((suma, l) => suma + l.cantidad, 0);
-  const pestana = marcada ?? laPestanaDeFabrica(datos);
+  const pestana = laPestanaQueVale(datos, marcada ?? laPestanaDeFabrica(datos));
   const lasPestanas = datos.porPases ? (
     <LosPasesEnPestanas mesa={datos} marcada={pestana} alMarcar={setMarcada} />
   ) : null;
@@ -295,7 +300,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
       { cuenta_id: cuentaId, pase },
       undefined,
       {
-        que: `${titulo} · marchar el ${elPase(pase)}`,
+        que: `${titulo} · marchar ${elPase(pase)}`,
         cuentaId,
         respuesta: { pase, guardado: true },
         paraLaCaja: (clave) =>
@@ -309,10 +314,10 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
     setMandando(false);
     if (!marchado.ok) setFallo(marchado.error);
     else if (marchado.datos.porLaCaja === true) {
-      setHecho(`Sin internet: marchado el ${elPase(pase)}, la cocina ya lo tiene por la caja`);
+      setHecho(`Sin internet: marchado ${elPase(pase)}, la cocina ya lo tiene por la caja`);
     } else if (marchado.datos.guardado === true) {
-      setHecho(`Guardado: el ${elPase(pase)} se marcha al volver internet`);
-    } else setHecho(`Marchado el ${elPase(pase)}: la cocina ya lo tiene`);
+      setHecho(`Guardado: ${elPase(pase)} se marcha al volver internet`);
+    } else setHecho(`Marchado ${elPase(pase)}: la cocina ya lo tiene`);
   }
 
   const elBoton =
@@ -340,7 +345,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
           void marchar(siguiente.pase);
         }}
       >
-        Marchar el {elPase(siguiente.pase)}
+        Marchar {elPase(siguiente.pase)}
       </Boton>
     ) : null;
 
@@ -349,7 +354,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   const comoVa =
     espera === undefined
       ? 'Todo en marcha o servido.'
-      : `El ${elPase(espera.numero)} espera: te avisamos cuando salga todo lo de antes.`;
+      : `${elPase(espera.numero)} espera: te avisamos cuando salga todo lo de antes.`;
 
   const subtitulo = [
     datos.paraLas === undefined || datos.paraLas === null
@@ -369,7 +374,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
       borrador={borrador}
       alCambiarElBorrador={setBorrador}
       porPases={datos.porPases}
-      pases={datos.pases.map((p) => p.numero)}
+      pases={losPasesQueSeEligen(datos)}
       tocaMarchar={siguiente.que === 'marchar' ? siguiente.pase : null}
       sinPreguntarAlMarchar={sinPreguntarAlMarchar}
       alMarchar={(pase) => {
@@ -717,7 +722,7 @@ function Avisos({
   return null;
 }
 
-/** «A cocina 4, a la barra 2 y 1 tal cual · sale el 1.º, el 2.º espera». */
+/** «A cocina 4, a la barra 2 y 1 tal cual · sale P1 · P2 espera». */
 function loQueSeMando(m: {
   readonly aCocina: number;
   readonly aLaBarra: number;
@@ -735,9 +740,9 @@ function loQueSeMando(m: {
     .join(', ')
     .replace(/, ([^,]*)$/, ' y $1');
   const pases = [
-    m.salen.length > 0 ? `sale el ${m.salen.map(elPase).join(' y el ')}` : null,
+    m.salen.length > 0 ? `sale ${m.salen.map(elPase).join(' y ')}` : null,
     m.esperan.length > 0
-      ? `el ${m.esperan.map(elPase).join(' y el ')} espera${m.esperan.length > 1 ? 'n' : ''}`
+      ? `${m.esperan.map(elPase).join(' y ')} espera${m.esperan.length > 1 ? 'n' : ''}`
       : null,
   ]
     .filter((x) => x !== null)

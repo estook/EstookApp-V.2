@@ -148,8 +148,8 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   await page.getByRole('button', { name: /^Margarita, 9,50 €/ }).click();
   // El total, a la vista (en el móvil, fijo al pie).
   await expect(page.getByText(/^14,50\s€$/).filter({ visible: true })).toBeVisible();
-  // Sin pases: ni «1.º» ni «Bebidas» como pase en el ticket.
-  await expect(laVenta.getByText('1.º')).toHaveCount(0);
+  // Sin pases: ni «P1» ni «Bebidas» como pase en el ticket.
+  await expect(laVenta.getByText('P1', { exact: true })).toHaveCount(0);
   await foto('01-la-venta');
 
   // ── Cobrar con tarjeta, de un toque: el cobro de siempre, ya en tarjeta ──

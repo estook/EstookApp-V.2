@@ -13,9 +13,9 @@ import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
  *     → dos mesas tocando la paleta, una de 6 plazas; «Listo» (en el móvil no se dibuja:
  *     «Edita la sala en una tablet o en la caja», y el plano se pone por la API)
  *   · el plano con **Todas · Mías**; abrir la mesa para dos y pedir con **los pases en
- *     pestañas**: Bebidas se marca solo, la comida va al 1.º y el 2.º lo elige el camarero
+ *     pestañas**: Bebidas se marca solo, la comida va a P1 y P2 lo elige el camarero
  *   · **cuatro platos en diez toques o menos, desde el plano** (10.3), contados
- *   · lo que dice al mandar, marchar el 2.º, y la mesa en el plano con sus iniciales
+ *   · lo que dice al mandar, marchar P2, y la mesa en el plano con sus iniciales
  */
 const TPV = 'http://localhost:5178/';
 
@@ -142,16 +142,16 @@ test('la sala: dibujarla en el TPV, abrir la mesa, pedir con los pases en pesta�
   });
   await tocar(page.getByRole('button', { name: /^Caña, 2,50 €/ }));
   // **El pase lo elige el camarero** (Richi, 28-oct): cambiar de página no lo cambia. La
-  // comida tocada con «Bebidas» marcada va al 1.º, y se marca el 1.º.
+  // comida tocada con «Bebidas» marcada va a P1, y se marca P1.
   await tocar(page.getByRole('button', { name: 'Entrantes', exact: true }));
   await expect(page.getByRole('radio', { name: 'Bebidas', checked: true })).toBeVisible();
   await tocar(page.getByRole('button', { name: /^Croquetas, 9,00 €/ }));
-  await expect(page.getByRole('radio', { name: '1.º', checked: true })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'P1', checked: true })).toBeVisible();
   await tocar(page.getByRole('button', { name: /^Croquetas, 9,00 €/ }));
   await tocar(page.getByRole('button', { name: 'Principales', exact: true }));
-  await expect(page.getByRole('radio', { name: '1.º', checked: true })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'P1', checked: true })).toBeVisible();
   // El entrecot, de segundo: un toque en su pestaña.
-  await tocar(page.getByRole('radio', { name: '2.º', exact: true }));
+  await tocar(page.getByRole('radio', { name: 'P2', exact: true }));
   await tocar(page.getByRole('button', { name: /^Entrecot, 22,00 €/ }));
   await tocar(page.getByRole('button', { name: 'Mandar' }));
   expect(
@@ -159,11 +159,11 @@ test('la sala: dibujarla en el TPV, abrir la mesa, pedir con los pases en pesta�
     'una comanda de cuatro platos en diez toques, y uno por cada pase que elige el camarero (10.3)',
   ).toBeLessThanOrEqual(11);
   await expect(page.getByRole('status')).toHaveText(
-    'Mandado: a cocina 2 y a la barra 1 · sale el 1.º, el 2.º espera',
+    'Mandado: a cocina 2 y a la barra 1 · sale P1, P2 espera',
     { timeout: 15_000 },
   );
-  // La pestaña del 2.º dice cómo va.
-  await expect(page.getByRole('radio', { name: /^2\.º, en espera/ })).toBeVisible({
+  // La pestaña de P2 dice cómo va.
+  await expect(page.getByRole('radio', { name: /^P2, en espera/ })).toBeVisible({
     timeout: 15_000,
   });
 
@@ -171,20 +171,20 @@ test('la sala: dibujarla en el TPV, abrir la mesa, pedir con los pases en pesta�
   if (!enElOrdenador) {
     await page.getByRole('button', { name: /Ver la cuenta/ }).click();
   }
-  await expect(page.getByRole('heading', { name: '2.º · en espera' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'P2 · en espera' })).toBeVisible();
   await page.getByRole('button', { name: 'Marchar ya' }).click();
-  await page.getByRole('button', { name: 'Marchar el 2.º' }).click();
-  await expect(page.getByRole('heading', { name: '2.º · en marcha' })).toBeVisible({
+  await page.getByRole('button', { name: 'Marchar P2' }).click();
+  await expect(page.getByRole('heading', { name: 'P2 · en marcha' })).toBeVisible({
     timeout: 15_000,
   });
   if (!enElOrdenador) {
     await page.getByRole('button', { name: 'Cerrar' }).first().click();
   }
 
-  // Y en el plano, la mesa 1 **espera a la cocina** (el 2.º acaba de marchar), con mis
-  // iniciales, y «Mías» la enseña (0131).
+  // Y en el plano, la mesa 1 **en cocina** con los dos pases y lo hecho de cada uno (0163): P1
+  // sin tachar y P2 recién marchado. Con mis iniciales, y «Mías» la enseña (0131).
   await page.getByRole('button', { name: 'Volver al plano' }).click();
-  await expect(page.getByRole('button', { name: /^Mesa 1: Esperando/ })).toBeVisible({
+  await expect(page.getByRole('button', { name: /^Mesa 1: P1 0\/2 · P2 0\/1/ })).toBeVisible({
     timeout: 15_000,
   });
   await expect(page.getByRole('button', { name: /^Mesa 2: Libre · 6/ })).toBeVisible();

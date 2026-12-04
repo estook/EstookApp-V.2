@@ -1,45 +1,47 @@
 import type { CSSProperties } from 'react';
-import type { ColorDelTiempo } from '@estook/dominio';
 import {
-  IconoAdelante,
   IconoAtencion,
-  IconoComiendo,
-  IconoCuaderno,
+  IconoAvisos,
   IconoBien,
-  IconoCuenta,
+  IconoCobrar,
+  IconoComanda,
   IconoEnviar,
-  IconoLibre,
-  IconoRefresco,
+  IconoFogon,
+  IconoModoCocina,
   IconoPersona,
-  IconoReloj,
+  IconoSilla,
+  IconoVino,
   type Icono,
 } from '@estook/iconos';
 import { fondoDegradado } from '@estook/ui';
 import { abrirlaPisaLaReserva } from '../reservas/logica.ts';
 import type { CuentaEnElPlano, EstadoDeLaMesa, MesaDelPlano, UnaReserva } from '../datos/tipos.ts';
 import {
+  elEstadoDeHoy,
   HORAS_PARA_AVISAR,
   laPalabra,
+  laPalabraCorta,
   llevaDemasiado,
   losMinutos,
   loQueDice,
   minutosCortos,
 } from '../logica/comoVaLaMesa.ts';
 import { euros, laHora } from '../logica/texto.ts';
+import { usarElLatido } from '../ganchos/usarElLatido.ts';
 import { enderezar, estiloEnElPlano, redondeoDeLaForma } from './dibujo.tsx';
 import { lasSillas } from './sillas.ts';
 import { Avatar } from '../inicio/Avatar.tsx';
 
 /**
- * **Una mesa en el plano, sin abrirla** (T2, Anexo 11.8; rehecha en el rediseño, 0148): su nombre,
- * **su estado con color, icono y texto** (nunca solo el color, B1), cuánto lleva, sus comensales,
- * su total y **las iniciales de su camarero**.
+ * **Una mesa en el plano, sin abrirla** (T2, Anexo 11.8; rehecha en el rediseño, 0148 y 0162): su
+ * nombre, **su estado con color, icono y texto** (nunca solo el color, B1), cuánto lleva, sus
+ * comensales, su total y **las iniciales de su camarero**.
  *
- * **Colores sólidos** (Richi, 17 y 18-nov: «que se vean a la perfección, no tan opacos, que se
- * confunden con el fondo»): seis, con el texto que contrasta encima, los mismos en oscuro y en
- * claro. «Sin pedir» y «Sin mandar» comparten el ámbar: los dos son «te toca a ti», y la palabra
- * dice cuál. **Esperando** es azul; si la cocina va justa o tarde (el color de su pantalla), lo
- * dicen los minutos, en su chapa, y tarde lleva además el borde rojo.
+ * **Los siete estados de Richi** (4-dic, 0163), en colores sólidos con el texto que contrasta
+ * encima, los mismos en oscuro y en claro: sin pedir (amarillo, y «Sin mandar» con él), bebidas
+ * (azul), cocina con sus platos (naranja, «P1 · 2/3»), listo (verde, «P1 listo» o «Todo listo»),
+ * marchar (morado) y cobro (magenta). **El retraso** la pone en rojo con su triángulo, sin cambiar
+ * lo que dice; **la campanita**, lo que la cocina acaba de sacar.
  *
  * **Sus sillas**, tantas como plazas, alrededor (`sillas.ts`). Y **la mesa abierta más de seis
  * horas**, con el borde rojo de puntos y un «!»: se quedó sin cobrar o sin cerrar.
@@ -48,7 +50,17 @@ import { Avatar } from '../inicio/Avatar.tsx';
  * casilla de la cuadrícula.
  */
 
-interface ComoSeVe {
+/** **El pulso** de la mesa (0163): uno solo, el de lo más importante. Nulo, quieta. */
+export type ElPulso = 'fuerte' | 'medio' | 'suave' | 'breve' | null;
+
+const CLASE_DEL_PULSO: Readonly<Record<Exclude<ElPulso, null>, string>> = {
+  fuerte: 'llama-fuerte',
+  medio: 'llama',
+  suave: 'llama-suave',
+  breve: 'llama-breve',
+};
+
+export interface ComoSeVe {
   /** El color de la mesa, su texto y su borde. */
   readonly caja: string;
   /**
@@ -56,138 +68,105 @@ interface ComoSeVe {
    * libre, que es de cristal.
    */
   readonly color: string | null;
-  /** **El pulso** (0162): te toca, marchar, ¿cuenta? y bebida lista piden que alguien vaya. */
-  readonly llama: boolean;
+  /**
+   * **El pulso que lleva siempre** (0163): sin pedir, suave y lento; marchar y cobro, medio; el
+   * retraso, fuerte. Bebidas, cocina y listo, ninguno: la cocina y lo listo laten unos segundos al
+   * cambiar (`breve`), no siempre.
+   */
+  readonly pulso: ElPulso;
   /** El color de sus sillas, el mismo de la mesa con menos fuerza. */
   readonly sillas: string;
-  /** La chapa de los minutos, si no es la de siempre (la cocina va justa o tarde). */
-  readonly minutos: string;
   readonly icono: Icono;
 }
 
-const CHAPA = 'bg-sobre-mesa-libre/20';
-
-const DE_SIEMPRE: Readonly<Record<Exclude<EstadoDeLaMesa, 'esperando'>, ComoSeVe>> = {
+/**
+ * **Cada estado, su color y su icono** (Richi, 4-dic): la silla de la libre, el bloc de «Sin pedir»,
+ * la copa de «Bebidas», el gorro de la cocina, el check de «Listo», la llama de «Marchar» y la
+ * tarjeta del cobro. Nunca solo el color (B1): el icono y la palabra dicen lo mismo.
+ */
+const COMO_SE_VE: Readonly<Record<EstadoDeLaMesa, ComoSeVe>> = {
   libre: {
     caja: 'mesa-libre-vidrio',
     color: null,
-    llama: false,
+    pulso: null,
     sillas: 'bg-[var(--silla-libre)]',
-    minutos: CHAPA,
-    icono: IconoLibre,
+    icono: IconoSilla,
   },
   sin_pedir: {
-    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-te-toca',
-    color: 'var(--color-mesa-te-toca)',
-    llama: true,
-    sillas: 'bg-mesa-te-toca/60',
-    minutos: CHAPA,
-    icono: IconoCuaderno,
+    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-sin-pedir',
+    color: 'var(--color-mesa-sin-pedir)',
+    pulso: 'suave',
+    sillas: 'bg-mesa-sin-pedir/60',
+    icono: IconoComanda,
   },
   por_mandar: {
-    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-te-toca',
-    color: 'var(--color-mesa-te-toca)',
-    llama: true,
-    sillas: 'bg-mesa-te-toca/60',
-    minutos: CHAPA,
+    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-sin-pedir',
+    color: 'var(--color-mesa-sin-pedir)',
+    pulso: 'suave',
+    sillas: 'bg-mesa-sin-pedir/60',
     icono: IconoEnviar,
+  },
+  bebidas: {
+    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-bebidas',
+    color: 'var(--color-mesa-bebidas)',
+    pulso: null,
+    sillas: 'bg-mesa-bebidas/60',
+    icono: IconoVino,
+  },
+  cocina: {
+    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-cocina',
+    color: 'var(--color-mesa-cocina)',
+    pulso: null,
+    sillas: 'bg-mesa-cocina/60',
+    icono: IconoModoCocina,
+  },
+  listo: {
+    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-listo',
+    color: 'var(--color-mesa-listo)',
+    pulso: null,
+    sillas: 'bg-mesa-listo/60',
+    icono: IconoBien,
   },
   toca_marchar: {
     caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-marchar',
     color: 'var(--color-mesa-marchar)',
-    llama: true,
+    pulso: 'medio',
     sillas: 'bg-mesa-marchar/60',
-    minutos: CHAPA,
-    icono: IconoAdelante,
-  },
-  // **La bebida, hasta que se sirve** (0153): en violeta mientras nadie la ha llevado; en turquesa
-  // si la barra ya la ha hecho y está para ir a por ella.
-  bebida_en_camino: {
-    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-bebida',
-    color: 'var(--color-mesa-bebida)',
-    llama: false,
-    sillas: 'bg-mesa-bebida/60',
-    minutos: CHAPA,
-    icono: IconoRefresco,
-  },
-  bebida_lista: {
-    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-bebida-lista',
-    color: 'var(--color-mesa-bebida-lista)',
-    llama: true,
-    sillas: 'bg-mesa-bebida-lista/60',
-    minutos: CHAPA,
-    icono: IconoBien,
-  },
-  comiendo: {
-    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-comiendo',
-    color: 'var(--color-mesa-comiendo)',
-    llama: false,
-    sillas: 'bg-mesa-comiendo/60',
-    minutos: CHAPA,
-    icono: IconoComiendo,
+    icono: IconoFogon,
   },
   para_cobrar: {
     caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-cuenta',
     color: 'var(--color-mesa-cuenta)',
-    llama: true,
+    pulso: 'medio',
     sillas: 'bg-mesa-cuenta/60',
-    minutos: CHAPA,
-    icono: IconoCuenta,
-  },
-};
-
-const ESPERANDO_BASE = 'mesa-con-brillo mesa-ocupada text-sobre-mesa-esperando';
-
-/** Esperando, en azul; los minutos, del color del tiempo en cocina. */
-const ESPERANDO: Readonly<Record<ColorDelTiempo | 'sin_color', ComoSeVe>> = {
-  sin_color: {
-    caja: ESPERANDO_BASE,
-    color: 'var(--color-mesa-esperando)',
-    llama: false,
-    sillas: 'bg-mesa-esperando/60',
-    minutos: CHAPA,
-    icono: IconoReloj,
-  },
-  en_hora: {
-    caja: ESPERANDO_BASE,
-    color: 'var(--color-mesa-esperando)',
-    llama: false,
-    sillas: 'bg-mesa-esperando/60',
-    minutos: CHAPA,
-    icono: IconoReloj,
-  },
-  justo: {
-    caja: ESPERANDO_BASE,
-    color: 'var(--color-mesa-esperando)',
-    llama: false,
-    sillas: 'bg-mesa-esperando/60',
-    minutos: 'bg-mesa-te-toca text-sobre-mesa-te-toca',
-    icono: IconoReloj,
-  },
-  tarde: {
-    caja: `${ESPERANDO_BASE} outline outline-[3px] outline-offset-2 outline-mal`,
-    color: 'var(--color-mesa-esperando)',
-    llama: false,
-    sillas: 'bg-mesa-esperando/60',
-    minutos: 'bg-mal text-fondo',
-    icono: IconoReloj,
+    icono: IconoCobrar,
   },
 };
 
 /**
- * **Lo que no conoce no tumba la sala** (Sentry, 5-nov, «s.caja»): una pestaña abierta con la versión
- * de antes y una API que ya manda un estado nuevo dejaban la pantalla en blanco en pleno servicio.
- * Se ve como una mesa abierta, y al recargar ya lo conoce.
+ * **Cómo se ve una mesa** (0163). **El retraso** la pinta de rojo con su pulso fuerte, pero con el
+ * icono y lo que dice de siempre: no cambia lo que pasa en la mesa, solo avisa.
+ *
+ * **Lo que no conoce no tumba la sala** (Sentry, 5-nov): un estado que esta pestaña no conoce se ve
+ * como una mesa abierta, y al recargar ya lo conoce.
  */
-export function comoSeVe(
-  estado: EstadoDeLaMesa,
-  color: ColorDelTiempo | null | undefined,
-): ComoSeVe {
+export function comoSeVe(estado: EstadoDeLaMesa, retraso = false): ComoSeVe {
   // Lo que llega de la API puede ser más nuevo que esta pestaña: aquí no se da por conocido.
-  const conocidos: Readonly<Partial<Record<string, ComoSeVe>>> =
-    estado === 'esperando' ? ESPERANDO : DE_SIEMPRE;
-  const clave: string = estado === 'esperando' ? (color ?? 'sin_color') : estado;
-  return conocidos[clave] ?? DE_SIEMPRE.sin_pedir;
+  const conocidos: Readonly<Partial<Record<string, ComoSeVe>>> = COMO_SE_VE;
+  const como = conocidos[estado] ?? COMO_SE_VE.sin_pedir;
+  if (!retraso || como.color === null) return como;
+  return {
+    caja: 'mesa-con-brillo mesa-ocupada text-sobre-mesa-retraso',
+    color: 'var(--color-mesa-retraso)',
+    pulso: 'fuerte',
+    sillas: 'bg-mesa-retraso/60',
+    icono: como.icono,
+  };
+}
+
+/** La clase del pulso, para el aro que va por fuera de la mesa. */
+function laClaseDelPulso(pulso: ElPulso): string | null {
+  return pulso === null ? null : CLASE_DEL_PULSO[pulso];
 }
 
 /** Lo que dice la mesa debajo de su nombre. */
@@ -229,14 +208,35 @@ export function Pastilla({
   );
 }
 
-/** El «!» de una mesa que lleva demasiado, arriba a la izquierda. */
-function Exclamacion() {
+/**
+ * El triángulo, arriba a la izquierda: rojo con el «!» si lleva más de seis horas abierta; blanco
+ * con el triángulo rojo si va con retraso (0163), que sobre la mesa roja se ve.
+ */
+function Exclamacion({ porRetraso }: { readonly porRetraso: boolean }) {
   return (
     <span
       aria-hidden
-      className="absolute -left-e2 -top-e2 z-10 flex size-6 items-center justify-center rounded-redondo bg-mal text-fondo"
+      className={[
+        'absolute -left-e2 -top-e2 z-10 flex size-6 items-center justify-center rounded-redondo',
+        porRetraso ? 'bg-white text-[var(--color-mesa-retraso)] shadow-md' : 'bg-mal text-fondo',
+      ].join(' ')}
     >
-      <IconoAtencion size={14} />
+      <IconoAtencion size={14} strokeWidth={2.4} />
+    </span>
+  );
+}
+
+/**
+ * **La campanita** (0163): la cocina acaba de sacar algo. Va abajo a la izquierda, pase lo que pase
+ * con el color de la mesa, y se va sola a los minutos del local.
+ */
+function Campana() {
+  return (
+    <span
+      aria-hidden
+      className="absolute -bottom-e2 -left-e2 z-10 flex size-6 items-center justify-center rounded-redondo bg-white text-[#15803d] shadow-md"
+    >
+      <IconoAvisos size={14} strokeWidth={2.4} />
     </span>
   );
 }
@@ -264,7 +264,16 @@ export function MesaEnElPlano({
   readonly alTocar: () => void;
 }) {
   const cuenta = mesa.cuenta;
-  const como = comoSeVe(mesa.estado, cuenta?.colorDelTiempo);
+  const retraso = cuenta?.retraso === true;
+  const como = comoSeVe(mesa.estado, retraso);
+  // Late tres veces al marchar, al salir un plato o al acabar un pase (0163).
+  const late = usarElLatido(
+    cuenta !== null && (mesa.estado === 'cocina' || mesa.estado === 'listo')
+      ? `${mesa.estado}:${laPalabra(mesa.estado, cuenta)}`
+      : null,
+  );
+  const pulso = laClaseDelPulso(como.pulso ?? (late ? 'breve' : null));
+  const campana = cuenta?.campana === true;
   const pequena = mesa.forma === 'taburete';
   const seHaIdo = cuenta?.suCamareroSeHaIdo === true;
   const demasiado = llevaDemasiado(cuenta);
@@ -280,6 +289,8 @@ export function MesaEnElPlano({
   // El efectivo que espera en la caja (0145): se ve desde lejos, en la misma mesa.
   const enCaja = (cuenta?.pendientes ?? []).length > 0;
   const avisos = [
+    retraso ? 'con retraso' : null,
+    campana ? 'la cocina acaba de sacar algo' : null,
     enCaja ? 'cobro pendiente en la caja' : null,
     seHaIdo ? `${cuenta.camarero ?? 'su camarero'} ha fichado la salida` : null,
     demasiado ? `lleva más de ${String(HORAS_PARA_AVISAR)} horas abierta` : null,
@@ -326,21 +337,21 @@ export function MesaEnElPlano({
             ].join(' ')}
           >
             {cuenta !== null && <IconoDelEstado como={como} />}
-            <span className="truncate">
-              {cuenta === null ? linea : laPalabra(mesa.estado, cuenta)}
-            </span>
+            {cuenta === null ? (
+              <span className="truncate">{linea}</span>
+            ) : (
+              <>
+                <span className="truncate max-md:hidden">{laPalabra(mesa.estado, cuenta)}</span>
+                <span className="truncate md:hidden">{laPalabraCorta(mesa.estado, cuenta)}</span>
+              </>
+            )}
           </span>
         )}
         {cuenta !== null && !pequena && (
           <span className="flex max-w-full min-w-0 items-center justify-center gap-e2 text-[12px] font-semibold leading-tight opacity-90">
-            {/* Los minutos, en su chapa: la de la cocina si va justa o tarde. */}
+            {/* Los minutos, en su chapa. */}
             {minutos !== null && (
-              <span
-                className={[
-                  'shrink-0 rounded-redondo px-e1 font-bold tabular-nums',
-                  como.minutos,
-                ].join(' ')}
-              >
+              <span className="shrink-0 rounded-redondo bg-sobre-mesa-libre/20 px-e1 font-bold tabular-nums">
                 {minutosCortos(minutos)}
               </span>
             )}
@@ -380,18 +391,22 @@ export function MesaEnElPlano({
       </span>
     </button>
   );
-  // Lo que va por fuera de la mesa, que el botón recorta: el pulso, quién la lleva y el «!».
+  // Lo que va por fuera de la mesa, que el botón recorta: el pulso, quién la lleva, el triángulo y
+  // la campana.
   const porFuera = (
     <>
-      {como.llama && (
+      {pulso !== null && (
         <span
+          // Otra clave al cambiar de pulso: el latido breve vuelve a empezar.
+          key={pulso}
           aria-hidden
           style={{ '--color-llama': como.color ?? undefined } as CSSProperties}
-          className={['llama pointer-events-none absolute inset-0', forma].join(' ')}
+          className={[pulso, 'pointer-events-none absolute inset-0', forma].join(' ')}
         />
       )}
       {cuenta !== null && !pequena && <Pastilla cuenta={cuenta} />}
-      {demasiado && <Exclamacion />}
+      {(demasiado || retraso) && <Exclamacion porRetraso={retraso && !demasiado} />}
+      {campana && !pequena && <Campana />}
     </>
   );
 
@@ -436,8 +451,8 @@ export function TarjetaSinMesa({
   readonly cuenta: CuentaEnElPlano;
   readonly alTocar: () => void;
 }) {
-  const estado = cuenta.comoVa ?? comoVaDeAntes(cuenta);
-  const como = comoSeVe(estado, cuenta.colorDelTiempo);
+  const estado = elEstadoDeHoy(cuenta.comoVa, cuenta);
+  const como = comoSeVe(estado, cuenta.retraso === true);
   const linea = loQueDice(estado, cuenta);
   return (
     <button
@@ -474,18 +489,4 @@ export function TarjetaSinMesa({
       )}
     </button>
   );
-}
-
-/** Con una API de antes, que no dice cómo va: lo de entonces, por lo que toca hacer. */
-export function comoVaDeAntes(cuenta: CuentaEnElPlano): EstadoDeLaMesa {
-  switch (cuenta.loSiguiente.que) {
-    case 'pedir':
-      return 'sin_pedir';
-    case 'mandar':
-      return 'por_mandar';
-    case 'marchar':
-      return 'toca_marchar';
-    case 'cobrar':
-      return 'comiendo';
-  }
 }

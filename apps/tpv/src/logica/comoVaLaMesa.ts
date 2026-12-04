@@ -1,9 +1,10 @@
-import type { CuentaEnElPlano, EstadoDeLaMesa } from '../datos/tipos.ts';
-import { elPase } from './laCuenta.ts';
+import { elNombreCortoDelPase, PASE_DEL_POSTRE, type ComoVaLaMesa } from '@estook/dominio';
+import type { CuentaEnElPlano, ElPlano, EstadoDeLaMesa } from '../datos/tipos.ts';
 
 /**
- * **Lo que dice cada mesa en el plano** (la pausa del 5-nov, 0131), sin pintar nada: «Esperando
- * 12'», «Comiendo», «¿Cuenta? 31'». Lo usan la mesa del plano, lo de la barra y «Para cobrar».
+ * **Lo que dice cada mesa en el plano** (el sistema de estados, 0163), sin pintar nada: «Sin pedir
+ * 4'», «P1 · 2/3», «P1 listo», «Marchar P2», «Cobro». Lo usan la mesa del plano, lo de la barra,
+ * «Ahora» y la leyenda.
  *
  * En la casilla del móvil la palabra y los minutos van en líneas distintas (`laPalabra` y
  * `losMinutos`): en un tercio de pantalla no caben juntos sin cortarse.
@@ -15,44 +16,149 @@ export function minutosCortos(minutos: number): string {
   return `${String(Math.floor(minutos / 60))} h ${String(minutos % 60).padStart(2, '0')}'`;
 }
 
-/** La palabra de cómo va: «Esperando», «Marchar 2.º», «Comiendo». */
+/**
+ * **Lo que dice una API de antes** (0131 a 0162): la web se publica al fusionar y la API se despliega
+ * después. Entretanto, «esperando» es cocina, «comiendo» es listo y la bebida es «Bebidas»; y lo que
+ * no se conoce, una mesa abierta sin pedir, para que la sala no se caiga.
+ */
+const DE_ANTES: Readonly<Record<string, EstadoDeLaMesa>> = {
+  esperando: 'cocina',
+  comiendo: 'listo',
+  bebida_en_camino: 'bebidas',
+  bebida_lista: 'bebidas',
+};
+
+const DE_HOY: ReadonlySet<string> = new Set<EstadoDeLaMesa>([
+  'libre',
+  'sin_pedir',
+  'por_mandar',
+  'bebidas',
+  'cocina',
+  'listo',
+  'toca_marchar',
+  'para_cobrar',
+]);
+
+/** Un estado que llega de la API, en los siete de ahora (0163). */
+export function elEstadoDeHoy(
+  estado: string | undefined,
+  cuenta: CuentaEnElPlano | null,
+): EstadoDeLaMesa {
+  if (cuenta === null) return 'libre';
+  const que = estado ?? cuenta.comoVa;
+  if (que !== undefined && DE_HOY.has(que) && que !== 'libre') return que as EstadoDeLaMesa;
+  if (que !== undefined && que in DE_ANTES) return DE_ANTES[que] ?? 'sin_pedir';
+  // Una API muy de antes, que no dice cómo va: por lo que toca hacer.
+  switch (cuenta.loSiguiente.que) {
+    case 'pedir':
+      return 'sin_pedir';
+    case 'mandar':
+      return 'por_mandar';
+    case 'marchar':
+      return 'toca_marchar';
+    case 'cobrar':
+      return 'listo';
+  }
+}
+
+/** El plano tal cual llega, con cada mesa y cada cuenta en los estados de ahora. */
+export function elPlanoDeHoy(plano: ElPlano): ElPlano {
+  const deHoy = (c: CuentaEnElPlano): CuentaEnElPlano => ({
+    ...c,
+    comoVa: elEstadoDeHoy(c.comoVa, c) as ComoVaLaMesa,
+  });
+  return {
+    ...plano,
+    zonas: plano.zonas.map((z) => ({
+      ...z,
+      mesas: z.mesas.map((m) =>
+        m.cuenta === null
+          ? { ...m, estado: 'libre' }
+          : { ...m, estado: elEstadoDeHoy(m.estado, m.cuenta), cuenta: deHoy(m.cuenta) },
+      ),
+    })),
+    sinMesa: plano.sinMesa.map(deHoy),
+  };
+}
+
+/** «P1 · 2/3», o varios a la vez: «P2 1/4 · P3 0/1». Con «Marcha y pasa», «M/P · 5/8». */
+function loDeLaCocina(cuenta: CuentaEnElPlano): string {
+  const enMarcha = cuenta.enMarcha ?? [];
+  const nombre = (pase: number | null) => (pase === null ? 'M/P' : elNombreCortoDelPase(pase));
+  if (enMarcha.length === 0) return 'En cocina';
+  if (enMarcha.length === 1) {
+    const [p] = enMarcha;
+    return p === undefined
+      ? 'En cocina'
+      : `${nombre(p.pase)} · ${String(p.hechos)}/${String(p.de)}`;
+  }
+  return enMarcha.map((p) => `${nombre(p.pase)} ${String(p.hechos)}/${String(p.de)}`).join(' · ');
+}
+
+/** La palabra de cómo va: «Sin pedir», «P1 · 2/3», «P1 listo», «Marchar P2», «Cobro». */
 export function laPalabra(estado: EstadoDeLaMesa, cuenta: CuentaEnElPlano): string {
   switch (estado) {
     case 'libre':
       return 'Libre';
-    case 'toca_marchar':
-      return cuenta.loSiguiente.que === 'marchar'
-        ? `Marchar ${elPase(cuenta.loSiguiente.pase)}`
-        : 'Marchar';
-    case 'por_mandar':
-      return 'Sin mandar';
     case 'sin_pedir':
       return 'Sin pedir';
-    case 'esperando':
-      return 'Esperando';
-    case 'bebida_en_camino':
-      return 'Bebida en camino';
-    case 'bebida_lista':
-      return 'Bebida lista';
+    case 'por_mandar':
+      return 'Sin mandar';
+    case 'bebidas':
+      return 'Bebidas';
+    case 'cocina':
+      return loDeLaCocina(cuenta);
+    case 'listo':
+      return cuenta.paseListo === undefined || cuenta.paseListo === null
+        ? 'Todo listo'
+        : `${elNombreCortoDelPase(cuenta.paseListo)} listo`;
+    case 'toca_marchar':
+      return cuenta.loSiguiente.que === 'marchar'
+        ? `Marchar ${elQueSeMarcha(cuenta.loSiguiente.pase)}`
+        : 'Marchar';
     case 'para_cobrar':
-      return '¿Cuenta?';
-    case 'comiendo':
-      return cuenta.conComida === false ? 'Bebiendo' : 'Comiendo';
+      return 'Cobro';
   }
 }
 
 /**
- * Los minutos de lo que dice, si los tiene: sin pedir, desde que se sentaron; esperando,
- * desde que la cocina lo recibió; para cobrar, desde lo último. Nulo en lo demás.
+ * **La palabra, para la casilla del móvil** (un tercio de pantalla): con varios pases en cocina, el
+ * primero y cuántos más, «P2 0/1 +1». Entera, en el ordenador y para quien no ve.
+ */
+export function laPalabraCorta(estado: EstadoDeLaMesa, cuenta: CuentaEnElPlano): string {
+  const enMarcha = cuenta.enMarcha ?? [];
+  const [p] = enMarcha;
+  if (estado !== 'cocina' || enMarcha.length < 2 || p === undefined)
+    return laPalabra(estado, cuenta);
+  const nombre = p.pase === null ? 'M/P' : elNombreCortoDelPase(p.pase);
+  return `${nombre} ${String(p.hechos)}/${String(p.de)} +${String(enMarcha.length - 1)}`;
+}
+
+/** «P2», y el postre en corto y en minúscula, como en «Marchar post.». */
+export function elQueSeMarcha(pase: number): string {
+  return pase >= PASE_DEL_POSTRE ? 'post.' : elNombreCortoDelPase(pase);
+}
+
+/**
+ * Los minutos de lo que dice, si los tiene (0163): sin pedir, desde que se sentaron; en cocina,
+ * desde que se marchó; listo y marchar, desde que salió; cobro, desde que la pidieron. Nulo en lo
+ * demás.
  */
 export function losMinutos(estado: EstadoDeLaMesa, cuenta: CuentaEnElPlano): number | null {
   // Una API de antes no dice los minutos del estado: sin pedir, los de sentados, que son esos.
   if (estado === 'sin_pedir') return cuenta.minutosEnElEstado ?? cuenta.minutos;
-  if (estado === 'esperando' || estado === 'para_cobrar') return cuenta.minutosEnElEstado ?? null;
+  if (
+    estado === 'cocina' ||
+    estado === 'listo' ||
+    estado === 'toca_marchar' ||
+    estado === 'para_cobrar'
+  ) {
+    return cuenta.minutosEnElEstado ?? null;
+  }
   return null;
 }
 
-/** Lo que dice una cuenta, entero: «Esperando 12'». Para quien no ve, y donde cabe. */
+/** Lo que dice una cuenta, entero: «P1 · 2/3 12'». Para quien no ve, y donde cabe. */
 export function loQueDice(estado: EstadoDeLaMesa, cuenta: CuentaEnElPlano): string {
   const minutos = losMinutos(estado, cuenta);
   const palabra = laPalabra(estado, cuenta);

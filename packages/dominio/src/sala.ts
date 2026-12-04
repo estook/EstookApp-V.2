@@ -37,14 +37,43 @@ export function esDeBebidas(nombre: string): boolean {
   return PALABRAS_DE_BEBIDAS.test(sinAcentos(nombre));
 }
 
+// ═══ Los pases: P1, P2, Postre y los que se van añadiendo (0163) ═══════════════
+
+/**
+ * **El postre, por dentro, es el pase 9** (el sistema de estados, 0163): el último, para que salga
+ * cuando ha salido lo de antes. Antes era el 4, y con los pases que se añaden (P3, P4…) chocaba.
+ */
+export const PASE_DEL_POSTRE = 9;
+
+/**
+ * **El primer pase que se añade** (Richi, 4-dic: «el botón Extra pasa a ser P3; una vez enviado se
+ * convierte en P4»): del 3 al 8. P1 y P2 son los de siempre.
+ */
+export const PRIMER_PASE_QUE_SE_ANADE = 3;
+export const ULTIMO_PASE_QUE_SE_ANADE = 8;
+
+/** «P1», «P2», «P3»… y «Postre». Lo mismo en la sala, en la cocina y en el papel. */
+export function elNombreDelPase(numero: number): string {
+  return numero >= PASE_DEL_POSTRE ? 'Postre' : `P${String(numero)}`;
+}
+
+/** Corto, para la mesa del plano, que es pequeña: «P1», «Post.». */
+export function elNombreCortoDelPase(numero: number): string {
+  return numero >= PASE_DEL_POSTRE ? 'Post.' : `P${String(numero)}`;
+}
+
 /** Lo que hace falta de un plato de la cuenta para saber cómo va la mesa. */
 export interface PlatoDeLaMesa {
   readonly destino: DestinoDeLaLinea;
-  /** El pase, si va a cocina: 1, 2… */
+  /** El pase, si va a cocina: 1, 2… y el postre, 9. */
   readonly pase: number | null;
   readonly mandado: boolean;
   readonly salio: boolean;
   readonly quitado: boolean;
+  /**
+   * Cuántos son (0163): «P1 · 2/3» cuenta platos de verdad, no líneas. Sin decirlo, uno.
+   */
+  readonly cantidad?: number;
 }
 
 export interface PaseDeLaMesa {
@@ -218,12 +247,23 @@ export const TOPES_DE_LOS_MINUTOS_PARA_LA_CUENTA = { minimo: 5, maximo: 120 } as
 /**
  * **A los cuántos minutos de salir entero un pase avisa la sala de marchar el siguiente** (el
  * rediseño del TPV, 0162; Richi, 4-dic): antes saltaba al momento y la mesa aún se estaba comiendo
- * el 1.º. De fábrica 10; cada local pone los suyos en Ajustes del TPV › Colores. 0 es al momento.
+ * el 1.º. De fábrica 10; cada local pone los suyos en Ajustes del TPV › Colores. 0 es al momento, y
+ * **sin minutos (nulo) no avisa nunca** (0163): la mesa sigue en «P1 listo» hasta que la marchan.
  */
 export const MINUTOS_PARA_MARCHAR = 10;
 
 /** Lo que dejan Ajustes del TPV › Colores para «Marchar» (la base dice lo mismo, 0151). */
 export const TOPES_DE_LOS_MINUTOS_PARA_MARCHAR = { minimo: 0, maximo: 60 } as const;
+
+/**
+ * **La campana de lo que acaba de salir** (0163): cuando la cocina tacha platos nuevos, la mesa lleva
+ * una campanita estos minutos, pase lo que pase con su color. Dice «ha salido algo», no que siga en
+ * el pase ni que esté servido. De fábrica 3; cada local los suyos en Ajustes del TPV › Colores.
+ */
+export const MINUTOS_DE_LA_CAMPANA = 3;
+
+/** Lo que dejan Ajustes del TPV › Colores para la campana (la base dice lo mismo, 0152). */
+export const TOPES_DE_LOS_MINUTOS_DE_LA_CAMPANA = { minimo: 1, maximo: 30 } as const;
 
 /**
  * **Lo que la sala marca servido, la cocina lo puede deshacer** durante estos minutos (0132): se
@@ -232,98 +272,159 @@ export const TOPES_DE_LOS_MINUTOS_PARA_MARCHAR = { minimo: 0, maximo: 60 } as co
 export const MINUTOS_PARA_DESHACER_SERVIDO = 5;
 
 /**
- * **Cómo va una mesa abierta**, de lo que se sabe sin preguntar a nadie (0131):
+ * **Cómo va una mesa abierta** (el sistema de estados, 0163; Richi, 4-dic): siete estados y nada
+ * más, de lo que se sabe sin preguntar a nadie ni pedirle un toque de más al camarero.
  *
- *   · `sin_pedir`, `por_mandar` y `toca_marchar`, lo de siempre (lo que dice el botón grande);
- *     `toca_marchar`, a los minutos del local de salir el pase de antes (10 de fábrica, 0162)
- *   · `esperando`: algo suyo está en la cocina y aún no ha salido; el tiempo, desde que le
- *     llegó (`desdeCuandoEnCocina`)
- *   · `bebida_en_camino` y `bebida_lista`: lo de la barra está pedido y la sala aún no lo ha
- *     servido; «lista» si la barra ya lo tachó (0153)
- *   · `comiendo`: lo de cocina ha salido entero y lo de la barra está servido
- *   · `para_cobrar`: comieron, ha salido todo y hace los minutos del local de lo último (15 de
- *     fábrica; lo último servido o lo último pedido: si piden cafés, vuelve a contar)
+ *   · `sin_pedir` (amarillo): sentados, sin nada mandado
+ *   · `por_mandar` (amarillo): hay algo pedido y guardado que no ha salido del aparato
+ *   · `bebidas` (azul): solo han pedido de beber
+ *   · `cocina` (naranja): un pase en marcha, «P1 · 2/3»
+ *   · `listo` (verde): ha salido entero un pase y el siguiente espera, «P1 listo»; o ha salido
+ *     todo y no queda nada por marchar, «Todo listo»
+ *   · `toca_marchar` (morado): a los minutos del local de salir el pase de antes, «Marchar P2».
+ *     **Nunca se marcha solo**: lo marcha el camarero, antes o después del aviso
+ *   · `para_cobrar` (magenta): han pedido la cuenta (se imprimió, hay un cobro a medias o uno
+ *     esperando en la caja), o hace los minutos del local de lo último (15 de fábrica)
  *
- * **Con la cocina solo en papel** nadie tacha: la mesa se queda «esperando» hasta que el camarero
- * lo marca servido (0132), que es la única forma de que la sala sepa qué ha salido.
+ * **Si coinciden varios**, manda en este orden: cobro, sin mandar, cocina, marchar, listo, bebidas,
+ * sin pedir. **El retraso no es un estado**: pinta la mesa de rojo sin cambiarle lo que dice
+ * (`hayRetraso`). Y «Comiendo» ya no existe: la cocina dice cuándo sale, no cuándo se lo comen.
+ *
+ * **Con la cocina solo en papel** nadie tacha: el pase sigue «en cocina» hasta que el camarero lo
+ * marca servido (0132), que es la única forma de que la sala sepa qué ha salido.
  */
 export type ComoVaLaMesa =
-  | 'sin_pedir'
-  | 'por_mandar'
-  | 'toca_marchar'
-  | 'esperando'
-  | 'bebida_en_camino'
-  | 'bebida_lista'
-  | 'comiendo'
-  | 'para_cobrar';
-
-/** Lo de la barra que la mesa todavía no tiene: nada, pedido sin servir, o hecho y por llevar. */
-export type LaBebidaDeLaMesa = 'nada' | 'en_camino' | 'lista';
-
-/**
- * **La bebida, hasta que el camarero la sirve** (la Ampliación, 0153, fallo 2). Antes solo contaba
- * lo de la cocina, y un Fuze Tea recién mandado ponía la mesa en verde «Bebiendo» sin que nadie lo
- * hubiera llevado. Ahora lo de la barra mandado y sin quitar espera hasta que **la sala lo marca
- * servido**; si la barra (con pantalla) ya lo tachó, está «lista» para ir a por ella.
- */
-export function laBebidaDeLaMesa(
-  lineas: readonly {
-    readonly destino: DestinoDeLaLinea;
-    readonly mandado: boolean;
-    readonly quitado: boolean;
-    readonly salio: boolean;
-    readonly servidaEnSala: boolean;
-  }[],
-): LaBebidaDeLaMesa {
-  const porServir = lineas.filter(
-    (l) => l.destino === 'barra' && l.mandado && !l.quitado && !(l.salio && l.servidaEnSala),
-  );
-  if (porServir.length === 0) return 'nada';
-  return porServir.every((l) => l.salio) ? 'lista' : 'en_camino';
-}
+  'sin_pedir' | 'por_mandar' | 'bebidas' | 'cocina' | 'listo' | 'toca_marchar' | 'para_cobrar';
 
 export function comoVaLaMesa(datos: {
   readonly loSiguiente: LoSiguiente;
   readonly enCocina: LaMesaEnCocina;
-  /** Lo de la barra por servir (0153). Sin decirlo, como antes: solo cuenta la cocina. */
-  readonly bebida?: LaBebidaDeLaMesa;
-  /** Si tiene algo de cocina mandado y sin quitar: una mesa solo de bebida no pide la cuenta. */
+  /** Si tiene algo de cocina mandado y sin quitar: una mesa solo de bebida no pide la cuenta sola. */
   readonly conComida: boolean;
+  /** Si tiene algo de la barra mandado y sin quitar: «Bebidas». */
+  readonly conBebida?: boolean;
+  /**
+   * **Lo de la barra que la sala aún no ha llevado** (la Ampliación, 0153, fallo 2): mientras esperan
+   * su bebida, no están esperando la cuenta, y «Cobro» no salta solo.
+   */
+  readonly bebidaPorServir?: boolean;
+  /**
+   * **Han pedido la cuenta** (0163): se imprimió, se cobró una parte o un camarero dejó el efectivo
+   * en la caja. Manda sobre todo lo demás.
+   */
+  readonly pidieronLaCuenta?: boolean;
   /** Minutos desde lo último servido o pedido; nulo si no hay nada. */
   readonly minutosDesdeLoUltimo: number | null;
-  /** Los minutos de «¿Cuenta?» del local; sin ellos, los de fábrica. */
+  /** Los minutos de «Cobro» solo del local; sin ellos, los de fábrica. */
   readonly minutosParaLaCuenta?: number;
   /**
    * Minutos desde que salió entero el pase de antes del que toca marchar (0162). Sin saberlo, como
    * antes: toca marchar en cuanto sale.
    */
   readonly minutosDesdeQueSalioElPase?: number | null;
-  /** Los minutos de «Marchar» del local; sin ellos, los de fábrica. */
-  readonly minutosParaMarchar?: number;
+  /** Los minutos de «Marchar» del local; sin ellos, los de fábrica; nulo, no avisa nunca (0163). */
+  readonly minutosParaMarchar?: number | null;
 }): ComoVaLaMesa {
   const { loSiguiente } = datos;
   if (loSiguiente.que === 'pedir') return 'sin_pedir';
+  if (datos.pidieronLaCuenta === true) return 'para_cobrar';
   if (loSiguiente.que === 'mandar') return 'por_mandar';
+  if (datos.enCocina === 'en_marcha') return 'cocina';
   if (loSiguiente.que === 'marchar') {
-    // Hasta los minutos del local, la mesa se está comiendo lo de antes (0162): no se avisa.
+    // Hasta los minutos del local, la mesa se está comiendo lo de antes (0162): «P1 listo».
+    const avisa =
+      datos.minutosParaMarchar === undefined ? MINUTOS_PARA_MARCHAR : datos.minutosParaMarchar;
     const desde = datos.minutosDesdeQueSalioElPase ?? null;
-    if (desde === null || desde >= (datos.minutosParaMarchar ?? MINUTOS_PARA_MARCHAR)) {
-      return 'toca_marchar';
-    }
+    if (avisa !== null && (desde === null || desde >= avisa)) return 'toca_marchar';
+    // Con un pase por marchar no se pide la cuenta, por muchos minutos que pongan los dos ajustes.
+    return 'listo';
   }
-  if (datos.enCocina === 'en_marcha') return 'esperando';
-  if (datos.bebida === 'en_camino') return 'bebida_en_camino';
-  if (datos.bebida === 'lista') return 'bebida_lista';
-  // Con un pase por marchar no se pide la cuenta, por muchos minutos que pongan los dos ajustes.
-  if (loSiguiente.que === 'marchar') return 'comiendo';
-  if (
-    datos.conComida &&
-    datos.minutosDesdeLoUltimo !== null &&
-    datos.minutosDesdeLoUltimo >= (datos.minutosParaLaCuenta ?? MINUTOS_PARA_LA_CUENTA)
-  ) {
-    return 'para_cobrar';
+  if (datos.conComida) {
+    const cuenta = datos.minutosParaLaCuenta ?? MINUTOS_PARA_LA_CUENTA;
+    const desde = datos.minutosDesdeLoUltimo;
+    if (datos.bebidaPorServir === true) return 'listo';
+    return desde !== null && desde >= cuenta ? 'para_cobrar' : 'listo';
   }
-  return 'comiendo';
+  return datos.conBebida === true ? 'bebidas' : 'listo';
+}
+
+/** Cómo va un pase que la cocina tiene entre manos: «P1 · 2/3». */
+export interface PaseEnMarcha {
+  /** El pase; nulo con «Marcha y pasa», que lo saca todo a la vez («M/P · 5/8»). */
+  readonly pase: number | null;
+  /** Los platos que han salido, y cuántos son: unidades, no líneas (0163). */
+  readonly hechos: number;
+  readonly de: number;
+}
+
+/**
+ * **Los pases que la cocina tiene en marcha** (0163), con lo que ha salido de cada uno: marchados,
+ * con algo por salir y sin «Todo fuera». Varios a la vez si los hay (un P3 que salió solo mientras
+ * acababa el P2). Con «Marcha y pasa» (`porPases` falso), todo es uno: «M/P».
+ *
+ * Cuenta **lo que se cocina**: lo quitado no cuenta, y el menú cuenta por sus platos, nunca por su
+ * línea (que no va a cocina).
+ */
+export function losPasesEnMarcha(
+  platos: readonly PlatoDeLaMesa[],
+  pases: readonly PaseDeLaMesa[],
+  porPases = true,
+): PaseEnMarcha[] {
+  const mandados = platos.filter((p) => p.mandado && cuentaEnCocina(p));
+  const elPase = (n: number) => pases.find((p) => p.numero === n);
+  const enMarcha = losPasesConPlatos(mandados).filter(
+    (n) => elPase(n)?.marchado === true && elPase(n)?.fuera !== true && lePendiente(mandados, n),
+  );
+  const cuantos = (lista: readonly PlatoDeLaMesa[]) =>
+    lista.reduce((suma, p) => suma + (p.cantidad ?? 1), 0);
+  const delPase = (n: number) => mandados.filter((p) => p.pase === n);
+  if (!porPases) {
+    if (enMarcha.length === 0) return [];
+    // Lo de un pase con «Todo fuera» cuenta como salido.
+    const todos = mandados;
+    const hechos = todos.filter((p) => p.salio || elPase(p.pase ?? 0)?.fuera === true);
+    return [{ pase: null, hechos: cuantos(hechos), de: cuantos(todos) }];
+  }
+  return enMarcha.map((n) => ({
+    pase: n,
+    hechos: cuantos(delPase(n).filter((p) => p.salio)),
+    de: cuantos(delPase(n)),
+  }));
+}
+
+/**
+ * **El pase que acaba de salir** (0163), el de «P1 listo»: el más alto marchado y salido entero,
+ * de los que van delante del que espera. Nulo si no hay ninguno.
+ */
+export function elPaseListo(
+  platos: readonly PlatoDeLaMesa[],
+  pases: readonly PaseDeLaMesa[],
+  antesDe: number,
+): number | null {
+  const mandados = platos.filter((p) => p.mandado && cuentaEnCocina(p));
+  const listos = losPasesConPlatos(mandados).filter(
+    (n) => n < antesDe && pases.some((p) => p.numero === n && p.marchado),
+  );
+  return listos[listos.length - 1] ?? null;
+}
+
+/**
+ * **El retraso** (0163): un pase en cocina más de los minutos de «tarde» del local (los de su
+ * pantalla, Ajustes del TPV › Cocina y barra) pinta la mesa de rojo, con lo que dice y su icono
+ * de siempre. No es un estado: al salir, vuelve sola a su color. Lo que espera a que la sala lo
+ * marche no se retrasa nunca, y con la cocina solo en papel tampoco (nadie tacha).
+ */
+export function hayRetraso(
+  comoVa: ComoVaLaMesa,
+  minutosEnCocina: number | null,
+  ajustes: { readonly tardeMin: number; readonly nadieTacha: boolean },
+): boolean {
+  return (
+    comoVa === 'cocina' &&
+    !ajustes.nadieTacha &&
+    minutosEnCocina !== null &&
+    minutosEnCocina >= ajustes.tardeMin
+  );
 }
 
 /** Si un pase ha salido entero: cada plato suyo en cocina, tachado. */
@@ -347,8 +448,8 @@ export interface SeccionDelMenuEnLaSala {
 
 /**
  * En qué pase sale lo de cada sección de un menú (0106): las de comida, una detrás de
- * otra (Primeros el 1.º, Segundos el 2.º); **el postre, al final**, en el pase siguiente;
- * y la bebida no tiene pase, porque va a la barra (nulo).
+ * otra (Primeros en P1, Segundos en P2); **el postre, en el suyo** (el 9, 0163), que sale al
+ * final; y la bebida no tiene pase, porque va a la barra (nulo).
  */
 export function losPasesDelMenu(
   secciones: readonly SeccionDelMenuEnLaSala[],
@@ -358,13 +459,12 @@ export function losPasesDelMenu(
   let pase = 0;
   for (const s of enOrden) {
     if (s.esBebida || s.esPostre) continue;
-    pase = Math.min(pase + 1, 9);
+    pase = Math.min(pase + 1, ULTIMO_PASE_QUE_SE_ANADE);
     pases.set(s.id, pase);
   }
-  const elDelPostre = Math.min(pase + 1, 9);
   for (const s of enOrden) {
     if (s.esBebida) pases.set(s.id, null);
-    else if (s.esPostre) pases.set(s.id, elDelPostre);
+    else if (s.esPostre) pases.set(s.id, PASE_DEL_POSTRE);
   }
   return pases;
 }

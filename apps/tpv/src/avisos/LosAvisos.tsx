@@ -35,11 +35,11 @@ import { losQueSalen, type AvisoDelTpv, type ClaseDeAviso } from './losAvisos.ts
 const COMO_SE_VE: Readonly<
   Record<ClaseDeAviso, { readonly icono: Icono; readonly color: string }>
 > = {
-  cocina: { icono: IconoOlla, color: 'bg-mesa-esperando text-sobre-mesa-esperando' },
-  efectivo: { icono: IconoDinero, color: 'bg-mesa-te-toca text-sobre-mesa-te-toca' },
+  cocina: { icono: IconoOlla, color: 'bg-mesa-cocina text-sobre-mesa-cocina' },
+  efectivo: { icono: IconoDinero, color: 'bg-mesa-sin-pedir text-sobre-mesa-sin-pedir' },
   impresora: { icono: IconoImprimir, color: 'bg-mal-suave text-mal' },
   seis_horas: { icono: IconoAtencion, color: 'bg-mal-suave text-mal' },
-  retirar: { icono: IconoCaja, color: 'bg-mesa-te-toca text-sobre-mesa-te-toca' },
+  retirar: { icono: IconoCaja, color: 'bg-mesa-sin-pedir text-sobre-mesa-sin-pedir' },
   reserva: { icono: IconoCalendario, color: 'bg-[var(--base-fechas)] text-white' },
 };
 

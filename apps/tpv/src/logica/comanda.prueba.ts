@@ -11,7 +11,7 @@ import {
   quitarLinea,
   type Borrador,
 } from './comanda.ts';
-import { elPaseDeFabrica, losGruposDeLaCuenta, losPasesQueSeEligen } from './laCuenta.ts';
+import { elPaseDeFabrica, losGruposDeLaCuenta } from './laCuenta.ts';
 
 const croquetas = { id: 'p-croquetas', nombre: 'Croquetas', precioCentimos: 900 };
 const cana = { id: 'p-cana', nombre: 'Caña', precioCentimos: 250 };
@@ -158,7 +158,7 @@ const plato = (parte: Partial<LaMesa['platos'][number]>): LaMesa['platos'][numbe
 });
 
 describe('cómo se lee la cuenta', () => {
-  it('bebidas, menús, el 1.º y el 2.º con cómo van, y lo nuevo abajo', () => {
+  it('bebidas, menús, P1 y P2 con cómo van, y lo nuevo abajo', () => {
     const mesa = unaMesa({
       platos: [
         plato({ nombre: 'Caña', destino: 'barra', pase: null, estado: 'en_la_barra' }),
@@ -182,21 +182,17 @@ describe('cómo se lee la cuenta', () => {
     const grupos = losGruposDeLaCuenta(mesa, borrador);
     expect(grupos.map((g) => g.titulo)).toEqual([
       'Bebidas',
-      '1.º · ha salido todo',
-      '2.º · en espera',
+      'P1 · ha salido todo',
+      'P2 · en espera',
       'Nuevo · sin mandar',
     ]);
     expect(grupos[2]?.lineas.find((l) => l.nombre === 'Pollo')?.quitada).toBe('no lo pidieron');
     expect(grupos[3]?.lineas[0]).toMatchObject({ nombre: 'Tarta', nueva: true, pase: 3 });
   });
 
-  it('el pase de fábrica: el 1.º en una mesa sin nada, y si no, el último con algo', () => {
+  it('el pase de fábrica: P1 en una mesa sin nada, y si no, el último abierto con algo', () => {
     expect(elPaseDeFabrica(unaMesa({}), [])).toBe(1);
     const mesa = unaMesa({ platos: [plato({ pase: 1 }), plato({ pase: 2 })] });
     expect(elPaseDeFabrica(mesa, [])).toBe(2);
-    expect(losPasesQueSeEligen(mesa, [])).toEqual([1, 2, 3]);
-    expect(losPasesQueSeEligen(unaMesa({ platos: [plato({ pase: 3 })] }), [])).toEqual([
-      1, 2, 3, 4,
-    ]);
   });
 });

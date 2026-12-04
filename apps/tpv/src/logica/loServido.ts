@@ -1,5 +1,6 @@
 import type { LaMesa, PlatoDeLaCuenta } from '../datos/tipos.ts';
-import { elDetalle, elPase } from './laCuenta.ts';
+import { elNombreDelPase } from '@estook/dominio';
+import { elDetalle } from './laCuenta.ts';
 
 /**
  * **Lo que el camarero marca servido** (R2 · 2, decisión 0132; la pausa del 5-nov, punto 1.2),
@@ -87,7 +88,7 @@ export function losGruposParaServir(mesa: LaMesa): GrupoParaServir[] {
           : 'en cocina';
       grupos.push({
         clave: `pase-${String(numero)}`,
-        titulo: mesa.porPases ? `${elPase(numero)} · ${como}` : `Todo junto · ${como}`,
+        titulo: mesa.porPases ? `${elNombreDelPase(numero)} · ${como}` : `Marcha y pasa · ${como}`,
         platos,
       });
     }

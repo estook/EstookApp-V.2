@@ -56,16 +56,16 @@ describe('la hoja «Servido» (0132)', () => {
         plato('Ensalada', { estado: 'salio' }),
         plato('Entrecot', { pase: 2 }),
         plato('Bravas', { pase: 2, estado: 'salio' }),
-        plato('Tarta', { pase: 4, estado: 'en_espera' }),
+        plato('Tarta', { pase: 9, estado: 'en_espera' }),
         plato('Pan', { destino: 'ninguno', pase: null, estado: 'salio' }),
         plato('Quitado', { estado: 'quitado' }),
       ]),
     );
     expect(grupos.map((g) => g.titulo)).toEqual([
       'Bebidas',
-      '1.º · ya servido',
-      '2.º · en cocina',
-      'postre · espera a marchar',
+      'P1 · ya servido',
+      'P2 · en cocina',
+      'Postre · espera a marchar',
     ]);
     expect(grupos[1]?.platos.map((p) => [p.nombre, p.como, p.deLaSala])).toEqual([
       ['Croquetas', 'servido', true],

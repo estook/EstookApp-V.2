@@ -655,7 +655,7 @@ export function ElPin({
               detalle={
                 enLaCaja ? 'Ticar y cobrar, sin mesa' : 'Ticar y cobrar; el efectivo, a la caja'
               }
-              color="bg-mesa-te-toca text-sobre-mesa-te-toca"
+              color="bg-mesa-sin-pedir text-sobre-mesa-sin-pedir"
               alto="min-h-[6.5rem]"
               onClick={() => {
                 elegir('rapida');
@@ -679,8 +679,8 @@ export function ElPin({
                   color="border border-borde bg-charcoal text-texto"
                   colorDelIcono={
                     aparato.cajaAbierta
-                      ? 'bg-mesa-te-toca text-sobre-mesa-te-toca'
-                      : 'bg-mesa-comiendo text-sobre-mesa-comiendo'
+                      ? 'bg-mesa-sin-pedir text-sobre-mesa-sin-pedir'
+                      : 'bg-mesa-listo text-sobre-mesa-listo'
                   }
                   alto="min-h-[7rem]"
                   pequeno
@@ -693,7 +693,7 @@ export function ElPin({
                 icono={IconoCuenta}
                 titulo="Tickets"
                 color="border border-borde bg-charcoal text-texto"
-                colorDelIcono="bg-mesa-esperando text-sobre-mesa-esperando"
+                colorDelIcono="bg-mesa-bebidas text-sobre-mesa-bebidas"
                 alto="min-h-[7rem]"
                 pequeno
                 onClick={() => {
@@ -845,7 +845,7 @@ const COMO_SE_VE_LA_INTENCION: Readonly<
     titulo: 'Venta rápida',
     detalle: null,
     icono: IconoPrisa,
-    color: 'bg-mesa-te-toca text-sobre-mesa-te-toca',
+    color: 'bg-mesa-sin-pedir text-sobre-mesa-sin-pedir',
   }),
   tickets: () => ({
     titulo: 'Tickets',

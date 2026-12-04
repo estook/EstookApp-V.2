@@ -208,6 +208,7 @@ export function comoPlatoDeLaMesa(linea: FilaDeLinea): PlatoDeLaMesa {
     mandado: linea.mandada_en !== null,
     salio: linea.salio_en !== null,
     quitado: linea.quitada_en !== null,
+    cantidad: linea.cantidad,
   };
 }
 

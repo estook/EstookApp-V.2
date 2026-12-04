@@ -6,7 +6,7 @@
  * preguntas que cualquiera entiende, por página, y que hereda cada botón de la página:
  *
  *   · **¿Quién lo prepara?** Cocina · Barra · Nadie: a qué pantalla o impresora va al mandar
- *   · **¿En qué pase sale?** Bebidas · 1.º · 2.º · 3.º · Postre: qué pestaña se marca sola
+ *   · **¿En qué pase sale?** Bebidas · P1 · P2 · P3 · Postre: qué pestaña se marca sola
  *
  * **Vienen propuestas por el nombre** de la sección (`loQueProponeElNombre`), y se cambian con
  * un toque. La botonera no copia la carta: cada botón apunta a su plato, con su precio, su
@@ -31,9 +31,10 @@ export type PaseDeLaBotonera = (typeof PASES_DE_LA_BOTONERA)[number];
 
 export const NOMBRE_DEL_PASE: Readonly<Record<PaseDeLaBotonera, string>> = {
   bebidas: 'Bebidas',
-  '1': '1.º',
-  '2': '2.º',
-  '3': '3.º',
+  '1': 'P1',
+  '2': 'P2',
+  // Desde 0163, el primero de los que se añaden: si P3 ya está marchado, va al siguiente.
+  '3': 'P3',
   postre: 'Postre',
 };
 

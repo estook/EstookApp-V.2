@@ -14,6 +14,7 @@ import type {
   CosaDeLaSala,
   FormaDeMesa,
   PaseDeLaBotonera,
+  PaseEnMarcha,
   QuienLoPrepara,
   SistemaDelAparato,
   UnidadDeUso,
@@ -25,7 +26,10 @@ export type LoSiguiente =
   | { readonly que: 'marchar'; readonly pase: number }
   | { readonly que: 'cobrar' };
 
-/** Libre, o cómo va (0131). «Esperando» y «para cobrar» no los dice una API de antes. */
+/**
+ * Libre, o cómo va (0163). Lo que diga una API de antes se pasa a esto al leer el plano
+ * (`elPlanoDeHoy`).
+ */
 export type EstadoDeLaMesa = 'libre' | ComoVaLaMesa;
 
 export interface CuentaEnElPlano {
@@ -54,14 +58,22 @@ export interface CuentaEnElPlano {
   /** Su camarero ha fichado la salida: «Ana ha fichado la salida» (Anexo 11.8). */
   readonly suCamareroSeHaIdo: boolean;
   /**
-   * **Cómo va** (0131), también sin mesa; los minutos de lo que dice, el color de la cocina
-   * si espera, y si pidió algo de cocina (sin ella, «Bebiendo»). **Una API de antes no lo dice**: la web se publica al
-   * fusionar y la API se despliega después, y entretanto el plano se pinta como antes.
+   * **Cómo va** (0163), también sin mesa; los minutos de lo que dice, el color de la cocina y si
+   * pidió algo de cocina. **Una API de antes no lo dice todo**: la web se publica al fusionar y la API
+   * se despliega después, y entretanto el plano se pinta con lo que llega (`elPlanoDeHoy`).
    */
   readonly comoVa?: ComoVaLaMesa;
   readonly minutosEnElEstado?: number | null;
   readonly colorDelTiempo?: ColorDelTiempo | null;
   readonly conComida?: boolean;
+  /** Los pases en marcha con sus platos: «P1 · 2/3», o «M/P · 5/8» (0163). */
+  readonly enMarcha?: readonly PaseEnMarcha[];
+  /** El pase que acaba de salir mientras el siguiente espera: «P1 listo» (0163). */
+  readonly paseListo?: number | null;
+  /** Lleva más de lo de «tarde» en cocina: en rojo, con lo que dice de siempre (0163). */
+  readonly retraso?: boolean;
+  /** La cocina acaba de sacar algo: la campanita (0163). */
+  readonly campana?: boolean;
   /** El efectivo que espera en la caja (0145). Una API de antes no lo dice. */
   readonly pendientes?: readonly CobroPendienteEnLaMesa[];
 }

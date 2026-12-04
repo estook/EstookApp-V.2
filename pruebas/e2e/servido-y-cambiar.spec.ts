@@ -114,10 +114,10 @@ test('servido y cambiar un plato: la sala marca lo que lleva y cambia sin PIN', 
 
   // **Servido**: la mesa lo tiene; las croquetas, con un toque.
   await verLasMesas(page);
-  await page.getByRole('button', { name: /^Mesa 1: Esperando/ }).click({ timeout: 15_000 });
+  await page.getByRole('button', { name: /^Mesa 1: P1 · 0\/2/ }).click({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Marcar lo servido' }).click();
   const servido = page.getByRole('dialog', { name: 'Servido · Mesa 1' });
-  await expect(servido.getByRole('heading', { name: '1.º · en cocina' })).toBeVisible({
+  await expect(servido.getByRole('heading', { name: 'P1 · en cocina' })).toBeVisible({
     timeout: 15_000,
   });
   await servido.getByRole('checkbox', { name: /Croquetas/ }).click();

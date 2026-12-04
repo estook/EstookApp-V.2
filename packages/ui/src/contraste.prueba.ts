@@ -701,9 +701,19 @@ describe('B8 en Estook TPV claro', () => {
  * Seis colores sólidos con su texto encima: el número, la palabra y los minutos se leen con
  * holgura en los dos temas. Y la mesa libre, que no tiene color, se separa del plano por su borde.
  */
-const LAS_MESAS = ['libre', 'te-toca', 'esperando', 'marchar', 'comiendo', 'cuenta'] as const;
+/** Los siete estados de la mesa y el rojo del retraso (el sistema de estados, 0163). */
+const LAS_MESAS = [
+  'libre',
+  'sin-pedir',
+  'bebidas',
+  'cocina',
+  'listo',
+  'marchar',
+  'cuenta',
+  'retraso',
+] as const;
 
-describe('las mesas de Estook TPV (0148)', () => {
+describe('las mesas de Estook TPV (0148, 0163)', () => {
   for (const [tema, de] of [
     ['oscuro', delTpv],
     ['claro', delTpvClaro],
@@ -722,7 +732,7 @@ describe('las mesas de Estook TPV (0148)', () => {
     });
   }
 
-  it('son seis colores distintos', () => {
-    expect(new Set(LAS_MESAS.map((m) => delTpv(`mesa-${m}`))).size).toBe(6);
+  it('son ocho colores distintos', () => {
+    expect(new Set(LAS_MESAS.map((m) => delTpv(`mesa-${m}`))).size).toBe(8);
   });
 });

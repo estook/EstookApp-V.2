@@ -1,23 +1,40 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  MINUTOS_DE_LA_CAMPANA,
   MINUTOS_PARA_LA_CUENTA,
   MINUTOS_PARA_MARCHAR,
+  TOPES_DE_LOS_MINUTOS_DE_LA_CAMPANA,
   TOPES_DE_LOS_MINUTOS_PARA_LA_CUENTA,
   TOPES_DE_LOS_MINUTOS_PARA_MARCHAR,
 } from '@estook/dominio';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { IconoAnadir, IconoFlechaAbajo, IconoQuitar } from '@estook/iconos';
+import {
+  IconoAnadir,
+  IconoAtencion,
+  IconoAvisos,
+  IconoBien,
+  IconoCobrar,
+  IconoComanda,
+  IconoFlechaAbajo,
+  IconoFogon,
+  IconoModoCocina,
+  IconoQuitar,
+  IconoSilla,
+  IconoVino,
+  type Icono,
+} from '@estook/iconos';
 import { ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { HORAS_PARA_AVISAR } from '../logica/comoVaLaMesa.ts';
 
 /**
  * **Los colores de la sala** (el rediseño, 0148; Richi, 17-nov: «una guía de colores explicándolos
- * en ajustes»), y desde el rediseño de cristal (0162; Richi, 4-dic) **con los minutos de los dos
- * que avisan**: **Marchar**, a los minutos de salir el pase anterior (10 de fábrica), y **¿Cuenta?**,
- * a los minutos de acabar de comer (15). Son las dos últimas filas, plegadas con sus minutos: se
- * abren y se suben o bajan. Antes, los de «¿Cuenta?» estaban en Cocina y barra.
+ * en ajustes»), con **los siete estados de Richi** (4-dic, 0163), cada uno con su color y su icono,
+ * y **los minutos de lo que avisa**: **Marchar**, a los minutos de salir el pase anterior (10 de
+ * fábrica, y se puede apagar); **Cobro**, al pedir la cuenta o a los minutos de acabar (15); y **la
+ * campana**, cuánto dura (3). Van plegadas con sus minutos: se abren y se suben o bajan. El rojo
+ * del retraso sale de los minutos de «tarde» de Cocina y barra.
  *
  * Los minutos solo los cambia quien ajusta el TPV, en la caja; los demás ven los colores.
  */
@@ -27,29 +44,42 @@ interface LosMinutos {
   readonly tardeMin: number;
   readonly suena: boolean;
   readonly minutosParaLaCuenta?: number;
-  /** Una API de antes no los dice: no se enseñan para cambiarlos. */
-  readonly minutosParaMarchar?: number;
+  /** Nulo, apagado (0163). Una API de antes no los dice: no se enseñan para cambiarlos. */
+  readonly minutosParaMarchar?: number | null;
+  readonly minutosDeLaCampana?: number;
 }
 
-const LOS_FIJOS: readonly { nombre: string; color: string | null; explica: string }[] = [
-  { nombre: 'Libre', color: null, explica: 'Nadie sentado' },
+const LOS_FIJOS: readonly {
+  nombre: string;
+  color: string | null;
+  icono: Icono;
+  explica: string;
+}[] = [
+  { nombre: 'Libre', color: null, icono: IconoSilla, explica: 'Mesa disponible' },
   {
-    nombre: 'Te toca',
-    color: 'var(--color-mesa-te-toca)',
-    explica: 'Sentados sin pedir o algo sin mandar',
-  },
-  { nombre: 'Bebida', color: 'var(--color-mesa-bebida)', explica: 'Han pedido de beber' },
-  {
-    nombre: 'Bebida lista',
-    color: 'var(--color-mesa-bebida-lista)',
-    explica: 'La bebida espera en la barra',
+    nombre: 'Sin pedir',
+    color: 'var(--color-mesa-sin-pedir)',
+    icono: IconoComanda,
+    explica: 'Sentados sin pedir, o algo sin mandar',
   },
   {
-    nombre: 'Esperando',
-    color: 'var(--color-mesa-esperando)',
-    explica: 'La cocina está con lo suyo',
+    nombre: 'Bebidas',
+    color: 'var(--color-mesa-bebidas)',
+    icono: IconoVino,
+    explica: 'Solo han pedido de beber',
   },
-  { nombre: 'Comiendo', color: 'var(--color-mesa-comiendo)', explica: 'Todo servido' },
+  {
+    nombre: 'Cocina',
+    color: 'var(--color-mesa-cocina)',
+    icono: IconoModoCocina,
+    explica: 'Un pase en marcha y lo que ha salido: «P1 · 2/3»',
+  },
+  {
+    nombre: 'Listo',
+    color: 'var(--color-mesa-listo)',
+    icono: IconoBien,
+    explica: 'Ha salido el pase («P1 listo») o todo («Todo listo»)',
+  },
 ];
 
 export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolean }) {
@@ -65,14 +95,15 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
       return respuesta.datos;
     },
   });
-  const [abierta, setAbierta] = useState<'marchar' | 'cuenta' | null>(null);
+  const [abierta, setAbierta] = useState<'marchar' | 'cuenta' | 'campana' | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const datos = conMinutos ? leido.data : undefined;
 
   async function guardar(cambio: {
-    minutos_para_marchar?: number;
+    minutos_para_marchar?: number | null;
     minutos_para_la_cuenta?: number;
+    minutos_de_la_campana?: number;
   }) {
     if (datos === undefined) return;
     setOcupado(true);
@@ -93,8 +124,9 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
     void memoria.invalidateQueries({ queryKey: ['sala', 'el_plano'] });
   }
 
-  const marchar = datos?.minutosParaMarchar;
-  const cuenta = datos?.minutosParaLaCuenta;
+  const abrir = (cual: 'marchar' | 'cuenta' | 'campana') => () => {
+    setAbierta(abierta === cual ? null : cual);
+  };
   return (
     <section aria-label="Los colores de la sala" className="flex max-w-[44rem] flex-col gap-e3">
       <div className="flex flex-col gap-e1">
@@ -104,38 +136,76 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
       {error !== null && <ErrorEnCristiano error={error} />}
       <div className="flex flex-col overflow-hidden rounded-mayor bg-superficie">
         {LOS_FIJOS.map((c) => (
-          <Fila key={c.nombre} nombre={c.nombre} color={c.color} explica={c.explica} />
+          <Fila
+            key={c.nombre}
+            nombre={c.nombre}
+            color={c.color}
+            icono={c.icono}
+            explica={c.explica}
+          />
         ))}
         <ConMinutos
           nombre="Marchar"
           color="var(--color-mesa-marchar)"
-          explica={(n) => `A los ${String(n)} min de salir el pase anterior`}
+          icono={IconoFogon}
+          explica={(n) =>
+            n === null
+              ? 'Aviso apagado: el siguiente pase lo marchas tú'
+              : `A los ${String(n)} min de salir el pase anterior`
+          }
           deFabrica={MINUTOS_PARA_MARCHAR}
-          minutos={marchar}
+          minutos={datos === undefined ? undefined : (datos.minutosParaMarchar ?? undefined)}
+          apagado={datos?.minutosParaMarchar === null}
           topes={TOPES_DE_LOS_MINUTOS_PARA_MARCHAR}
           abierta={abierta === 'marchar'}
           ocupado={ocupado}
-          alAbrir={() => {
-            setAbierta(abierta === 'marchar' ? null : 'marchar');
-          }}
+          alAbrir={abrir('marchar')}
           alCambiar={(n) => void guardar({ minutos_para_marchar: n })}
         />
         <ConMinutos
-          nombre="¿Cuenta?"
+          nombre="Cobro"
           color="var(--color-mesa-cuenta)"
-          explica={(n) => `A los ${String(n)} min de acabar de comer`}
+          icono={IconoCobrar}
+          explica={(n) => `Al pedir la cuenta, o a los ${String(n ?? 0)} min de acabar`}
           deFabrica={MINUTOS_PARA_LA_CUENTA}
-          minutos={cuenta}
+          minutos={datos?.minutosParaLaCuenta}
           topes={TOPES_DE_LOS_MINUTOS_PARA_LA_CUENTA}
           abierta={abierta === 'cuenta'}
           ocupado={ocupado}
-          alAbrir={() => {
-            setAbierta(abierta === 'cuenta' ? null : 'cuenta');
+          alAbrir={abrir('cuenta')}
+          alCambiar={(n) => {
+            if (n !== null) void guardar({ minutos_para_la_cuenta: n });
           }}
-          alCambiar={(n) => void guardar({ minutos_para_la_cuenta: n })}
         />
       </div>
-      {/* Lo que no es un color de mesa, pero también se ve en el plano. */}
+      {/* Lo que no es un estado, pero también se ve en la mesa. */}
+      <div className="flex flex-col overflow-hidden rounded-mayor bg-superficie">
+        <Fila
+          nombre="Retraso"
+          color="var(--color-mesa-retraso)"
+          icono={IconoAtencion}
+          explica={
+            datos === undefined
+              ? 'Más de lo de «tarde» en cocina: la mesa en rojo, con lo suyo'
+              : `A los ${String(datos.tardeMin)} min en cocina (Cocina y barra): en rojo`
+          }
+        />
+        <ConMinutos
+          nombre="La campana"
+          color="#ffffff"
+          icono={IconoAvisos}
+          explica={(n) => `La cocina acaba de sacar algo: se ve ${String(n ?? 0)} min`}
+          deFabrica={MINUTOS_DE_LA_CAMPANA}
+          minutos={datos?.minutosDeLaCampana}
+          topes={TOPES_DE_LOS_MINUTOS_DE_LA_CAMPANA}
+          abierta={abierta === 'campana'}
+          ocupado={ocupado}
+          alAbrir={abrir('campana')}
+          alCambiar={(n) => {
+            if (n !== null) void guardar({ minutos_de_la_campana: n });
+          }}
+        />
+      </div>
       <ul className="flex flex-col gap-e3 rounded-mayor bg-superficie p-e4">
         <li className="flex items-center gap-e3">
           <span
@@ -168,31 +238,49 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
   );
 }
 
-function Muestra({ color }: { readonly color: string | null }) {
+/** El cuadradito del color con su icono dentro, como en la mesa del plano (0163). */
+function Muestra({
+  color,
+  icono: Dibujo,
+}: {
+  readonly color: string | null;
+  readonly icono: Icono;
+}) {
+  // Sobre el amarillo, el naranja, el verde y el blanco de la campana, el icono va oscuro.
+  const oscuro =
+    color === '#ffffff' ||
+    color === 'var(--color-mesa-sin-pedir)' ||
+    color === 'var(--color-mesa-cocina)' ||
+    color === 'var(--color-mesa-listo)';
   return (
     <span
       aria-hidden
       className={[
-        'size-[26px] shrink-0 rounded-[8px]',
-        color === null ? 'mesa-libre-vidrio' : '',
+        'grid size-[30px] shrink-0 place-items-center rounded-[9px]',
+        color === null ? 'mesa-libre-vidrio' : 'mesa-ocupada',
+        oscuro ? 'text-[#1d1600]' : color === null ? '' : 'text-white',
       ].join(' ')}
       style={color === null ? undefined : { backgroundColor: color }}
-    />
+    >
+      <Dibujo size={17} strokeWidth={2.2} />
+    </span>
   );
 }
 
 function Fila({
   nombre,
   color,
+  icono,
   explica,
 }: {
   readonly nombre: string;
   readonly color: string | null;
+  readonly icono: Icono;
   readonly explica: string;
 }) {
   return (
-    <div className="flex min-h-[3.75rem] items-center gap-e3 border-b border-borde px-[18px] py-e2">
-      <Muestra color={color} />
+    <div className="flex min-h-[3.75rem] items-center gap-e3 border-b border-borde px-[18px] py-e2 last:border-b-0">
+      <Muestra color={color} icono={icono} />
       <span className="flex min-w-0 flex-1 flex-col leading-tight">
         <b>{nombre}</b>
         <small className="text-secundario text-texto-suave">{explica}</small>
@@ -201,13 +289,18 @@ function Fila({
   );
 }
 
-/** Una de las dos filas con minutos: plegada, su chapa; abierta, − N min +. */
+/**
+ * Una fila con minutos: plegada, su chapa; abierta, − N min +. **Marchar se puede apagar** (0163):
+ * entonces la mesa sigue en «P1 listo» hasta que la marchan.
+ */
 function ConMinutos({
   nombre,
   color,
+  icono,
   explica,
   deFabrica,
   minutos,
+  apagado = false,
   topes,
   abierta,
   ocupado,
@@ -216,19 +309,24 @@ function ConMinutos({
 }: {
   readonly nombre: string;
   readonly color: string;
-  readonly explica: (minutos: number) => string;
+  readonly icono: Icono;
+  readonly explica: (minutos: number | null) => string;
   readonly deFabrica: number;
   /** Sin ellos (quien no ajusta, o una API de antes), la fila no se abre. */
   readonly minutos: number | undefined;
+  /** Solo en «Marchar»: el aviso está apagado. Se ofrece apagarlo y encenderlo. */
+  readonly apagado?: boolean;
   readonly topes: { readonly minimo: number; readonly maximo: number };
   readonly abierta: boolean;
   readonly ocupado: boolean;
   readonly alAbrir: () => void;
-  readonly alCambiar: (minutos: number) => void;
+  /** Nulo, apagarlo (solo en «Marchar»). */
+  readonly alCambiar: (minutos: number | null) => void;
 }) {
   const n = minutos ?? deFabrica;
-  if (minutos === undefined) {
-    return <Fila nombre={nombre} color={color} explica={explica(n)} />;
+  const seApaga = nombre === 'Marchar';
+  if (minutos === undefined && !apagado) {
+    return <Fila nombre={nombre} color={color} icono={icono} explica={explica(n)} />;
   }
   return (
     <div className="border-b border-borde last:border-b-0">
@@ -238,14 +336,14 @@ function ConMinutos({
         onClick={alAbrir}
         className="flex min-h-[3.75rem] w-full items-center gap-e3 px-[18px] py-e2 text-left"
       >
-        <Muestra color={color} />
+        <Muestra color={color} icono={icono} />
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
           <b>{nombre}</b>
-          <small className="text-secundario text-texto-suave">{explica(n)}</small>
+          <small className="text-secundario text-texto-suave">{explica(apagado ? null : n)}</small>
         </span>
         {!abierta && (
           <span className="whitespace-nowrap rounded-[9px] bg-charcoal px-[10px] py-[5px] text-[13.5px] font-extrabold text-texto-suave tabular-nums">
-            {n} min
+            {apagado ? 'Apagado' : `${String(n)} min`}
           </span>
         )}
         <IconoFlechaAbajo
@@ -258,37 +356,51 @@ function ConMinutos({
         />
       </button>
       {abierta && (
-        <div className="flex justify-end px-[18px] pb-e3">
-          <div className="flex items-center gap-e2 rounded-grande bg-fondo p-1">
+        <div className="flex flex-wrap items-center justify-end gap-e2 px-[18px] pb-e3">
+          {seApaga && (
             <button
               type="button"
-              aria-label="Un minuto menos"
-              disabled={ocupado || n <= topes.minimo}
+              disabled={ocupado}
               onClick={() => {
-                alCambiar(n - 1);
+                alCambiar(apagado ? deFabrica : null);
               }}
-              className="grid size-11 place-items-center rounded-medio bg-charcoal disabled:opacity-40"
+              className="min-h-11 rounded-medio bg-charcoal px-e3 text-secundario font-bold disabled:opacity-40"
             >
-              <IconoQuitar size={18} aria-hidden />
+              {apagado ? 'Encender el aviso' : 'Apagar el aviso'}
             </button>
-            <span
-              className="min-w-[4.5rem] text-center font-extrabold tabular-nums"
-              aria-live="polite"
-            >
-              {n} min
-            </span>
-            <button
-              type="button"
-              aria-label="Un minuto más"
-              disabled={ocupado || n >= topes.maximo}
-              onClick={() => {
-                alCambiar(n + 1);
-              }}
-              className="grid size-11 place-items-center rounded-medio bg-charcoal disabled:opacity-40"
-            >
-              <IconoAnadir size={18} aria-hidden />
-            </button>
-          </div>
+          )}
+          {!apagado && (
+            <div className="flex items-center gap-e2 rounded-grande bg-fondo p-1">
+              <button
+                type="button"
+                aria-label="Un minuto menos"
+                disabled={ocupado || n <= topes.minimo}
+                onClick={() => {
+                  alCambiar(n - 1);
+                }}
+                className="grid size-11 place-items-center rounded-medio bg-charcoal disabled:opacity-40"
+              >
+                <IconoQuitar size={18} aria-hidden />
+              </button>
+              <span
+                className="min-w-[4.5rem] text-center font-extrabold tabular-nums"
+                aria-live="polite"
+              >
+                {n} min
+              </span>
+              <button
+                type="button"
+                aria-label="Un minuto más"
+                disabled={ocupado || n >= topes.maximo}
+                onClick={() => {
+                  alCambiar(n + 1);
+                }}
+                className="grid size-11 place-items-center rounded-medio bg-charcoal disabled:opacity-40"
+              >
+                <IconoAnadir size={18} aria-hidden />
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

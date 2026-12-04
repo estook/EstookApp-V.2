@@ -33,6 +33,7 @@ import { hayCaja, loCobradoEnLaCaja, pasarLoQueFalta } from '../sinInternet/laCa
 import { elPlanoConLoGuardado, laMesaGuardada } from '../sinInternet/loGuardado.ts';
 import { elPlanoConLoDejado, elPlanoSinLoCobrado } from '../sinInternet/cobrarSinInternet.ts';
 import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
+import { elPlanoDeHoy } from '../logica/comoVaLaMesa.ts';
 
 /**
  * Lo que la sala lee de la API y cómo se mantiene al día (0106).
@@ -174,7 +175,9 @@ export function usarElPlano(conectado: boolean) {
   const sinInternet = useSyncExternalStore(escucharLaConexion, estamosSinInternet);
   const leido = useQuery({
     queryKey: ['sala', 'el_plano'],
-    queryFn: () => leer<ElPlano>(cliente, 'el_plano', {}, conCopia<ElPlano>('el_plano')),
+    // Lo que diga una API de antes, en los estados de ahora (0163).
+    queryFn: async () =>
+      elPlanoDeHoy(await leer<ElPlano>(cliente, 'el_plano', {}, conCopia<ElPlano>('el_plano'))),
     refetchInterval: cadaCuanto(conectado),
   });
   // **En la caja, sin internet** (0157): el efectivo que dejan los comanderos a través de ella.

@@ -272,8 +272,8 @@ describe('lo que sale en papel', () => {
     expect(textos(comanda?.papel ?? { piezas: [] })).toEqual(
       expect.arrayContaining([
         'MESA 6',
-        '1.º · YA',
-        '2.º · EN ESPERA',
+        'P1 · YA',
+        'P2 · EN ESPERA',
         '1  Croquetas',
         '   » poco hecho',
       ]),
@@ -286,12 +286,12 @@ describe('lo que sale en papel', () => {
     expect((await imprimirlo(cola.trabajos)).apuntados).toBe(1);
     expect((await imprimirlo(cola.trabajos)).apuntados).toBe(0);
 
-    // Al marchar, «¡Marcha el 2.º!» con lo que falta de ese pase.
+    // Al marchar, «¡MARCHA P2!» con lo que falta de ese pase.
     losDatos(await api.ejecutar(sara, 'marchar', { cuenta_id: cuenta, pase: 2 }));
     const marcha = (await laCola()).trabajos;
     expect(marcha).toHaveLength(1);
     expect(textos(marcha[0]?.papel ?? { piezas: [] })).toEqual(
-      expect.arrayContaining(['¡MARCHA EL 2.º!', '1  Entrecot', '   » poco hecho']),
+      expect.arrayContaining(['¡MARCHA P2!', '1  Entrecot', '   » poco hecho']),
     );
     await imprimirlo(marcha);
   });

@@ -191,3 +191,54 @@ sin migración ni API, y **sin cambiar nada de lo que hace cada pantalla**:
 **Cómo se revisa desde ahora** (la lección 290): antes de cada PR del rediseño, todas las pantallas que
 toca, **también las que se abren desde otro sitio** (la columna, las hojas, los diálogos), en los cuatro
 tamaños y con datos difíciles (mesas abiertas horas, nombres largos, importes grandes).
+
+## 9 · La entrega 3 · Vender: Cobrar y la venta rápida
+
+En `el-rediseno-del-tpv-vender`, sin migración ni API. **El aspecto es el de la maqueta; lo que hace
+cada pantalla, el de hoy** (Richi, 4-dic).
+
+**Cobrar** (desde la mesa, desde la columna del plano o desde la venta rápida):
+
+- Una **ventana de cristal en el centro**, con un velo detrás; en el móvil, **una hoja que sube**. La ✕,
+  tocar fuera o Escape hacen lo que hacía «Volver»: no cobran nada.
+- Arriba, «A cobrar» y la cifra grande. **La cuenta va plegada** («La cuenta · 8 platos» con su total) y
+  se abre al tocarla; al dividir por platos se abre sola, para tocar lo que paga cada uno.
+- **Las formas de pago, en tarjetas con su color y su icono**: Efectivo, Tarjeta, Bizum, Cheque y
+  Dividir. En el comandero, la tarjeta primero, como hoy.
+- **Todo lo de dentro, igual**: los billetes y el cambio, la propina, el datáfono, el Bizum, el cheque,
+  dividir (a partes iguales, por platos, efectivo y tarjeta), sin internet, el cobro a medias y abrir la
+  caja antes de cobrar (la ventana se ensancha para los billetes). Cobrar el efectivo que deja el
+  comandero va en la misma ventana.
+
+**La venta rápida**:
+
+- En la caja y la tablet tumbada, **la carta a la izquierda** (la misma de la mesa) y **el pedido a la
+  derecha**: el rayo y «Venta rápida», «Aquí | Llevar», las líneas con − y +, «Vaciar», el nombre y
+  pasar a una mesa, el total y **Efectivo · Tarjeta · Bizum** de un toque.
+- En la tablet de pie y el móvil, la carta a pantalla y **abajo una barra con el total y «Cobrar»**, que
+  abre el pedido en una hoja.
+- La venta a medias, el nombre, pasar a una mesa y el «A la caja» del comandero, como hoy.
+
+**Lo que decidió la IA al construirla** (lo lógico no se pregunta):
+
+1. **El botón de cobrar se queda pegado al pie de la ventana**: con los billetes y la propina, en una
+   pantalla de 768 de alto se salía por abajo.
+2. **«Vaciar»**, que está en la maqueta, quita lo ticado sin cobrar: lo mismo que quitar las líneas una a
+   una.
+3. **No se ponen «+ Nota» ni «⋯» (repetir el último, descuento)** de la maqueta: hoy no existen en la
+   venta rápida, y los descuentos están aplazados (R3 · 2 · 2).
+4. **Los nombres largos van en dos líneas** en el pedido y en la venta a medias, nunca cortados.
+5. **«Nombre o número» y «Pasar a una mesa» dicen «Nombre o nº» y «Pasar a mesa»** donde no caben enteros
+   (por debajo de 1280 de ancho); el botón sigue llamándose entero para quien no ve.
+6. **En el móvil, lo que dice el pie sale en la barra** («Cobrado. Otra venta.», «Primero cobra la venta
+   a medias…»), y si algo falla se abre la hoja para verlo: el pie está dentro de la hoja, cerrada.
+7. **El título de Cobrar es el de hoy** («Cobrar · Mesa 1», «Cobrar · Barra»), no el «Venta rápida» de la
+   maqueta: es el nombre de la cuenta, y cambiarlo sería cambiar lo que hace.
+8. **Las pantallas de «cobrando» de Estook Pay** (la tarjeta que se acerca) son de Pay · 2 · 2, no de esta
+   entrega.
+
+**Revisado** en 1280 × 800, 1024 × 768, 768 × 1024 y 390 × 844, en oscuro y en claro, con datos
+difíciles: una mesa de 8 con 376,60 € y 8 platos de nombre largo, una venta a medias, efectivo con
+cambio, tarjeta, Bizum, dividir y pasar a una mesa.
+
+**Lo que queda del rediseño:** la **4 · La entrada** (la puerta, el PIN y Ajustes con su barra lateral).

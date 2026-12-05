@@ -4,17 +4,28 @@ import { escucharAlSegundo, haySegundo } from '@estook/cliente-api/al-segundo';
 import { DONDE } from '../ganchos/usarLaSala.ts';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { CIFRAS_DEL_PIN, tokenDelAparato } from '@estook/dominio';
-import { ErrorEnCristiano } from '@estook/ui';
+import { ErrorEnCristiano, Logo } from '@estook/ui';
 import {
-  IconoCerrar,
+  IconoAtras,
+  IconoCaja,
   IconoCuenta,
   IconoDinero,
+  IconoFlechaDerecha,
   IconoPersona,
   IconoPrisa,
   IconoReloj,
   type Icono,
 } from '@estook/iconos';
-import { ElSimbolo } from '../iconos.tsx';
+import { ElSimboloDeLaMarca } from '../iconos.tsx';
+import { Avatar } from '../inicio/Avatar.tsx';
+import { usarElTemaElegido } from '../ganchos/usarElTema.ts';
+import {
+  EnLinea,
+  LaSalaEnElMovil,
+  LasTarjetas,
+  elSaludo,
+  laLineaDeLaSala,
+} from './DeUnVistazo.tsx';
 import { crearClienteDelTpv } from '../datos/cliente.ts';
 import type { Dentro, DentroDelTpv, ElAparatoPorDentro } from '../datos/tipos.ts';
 import { escucharLaConexion, estamosSinInternet } from '../sinInternet/laConexion.ts';
@@ -517,108 +528,119 @@ export function ElPin({
         : null;
 
   return (
-    <main className="flex min-h-pantalla flex-col bg-fondo text-texto md:flex-row">
-      <section
-        className={[
-          'flex flex-col gap-e5 p-e5 md:flex-1 md:p-e7',
-          conTeclado ? 'max-md:hidden' : '',
-        ].join(' ')}
-      >
+    <main className="fondo-con-luz flex min-h-pantalla flex-col text-texto md:grid md:grid-cols-[minmax(0,1fr)_360px] lg:grid-cols-[minmax(0,1fr)_404px] xl:grid-cols-[minmax(0,1fr)_452px]">
+      {/* **A la izquierda, la hora y el saludo; abajo, de un vistazo** (0162, entrega 4). En el
+          móvil, arriba y en pequeño, con la sala en un cuadro. */}
+      <section className="flex flex-col px-[22px] pb-2 pt-4 md:px-6 md:py-8 lg:px-8 xl:pb-[34px] xl:pt-[38px] min-[1440px]:px-11">
         {enLaCaja && <ElAvisoDeWindows enLaPuerta />}
-        <div className="flex items-center gap-e3">
-          <span className="flex size-12 items-center justify-center rounded-grande bg-texto text-fondo">
-            <ElSimbolo lado={34} />
+        <div className="flex items-center gap-[14px]">
+          <span className="md:hidden">
+            <ElSimboloDeLaMarca alto={38} />
           </span>
-          <span className="flex flex-col leading-tight">
-            <span className="text-seccion font-bold">{aparato.local.nombre}</span>
-            <span className="text-secundario font-semibold text-texto-tenue">{aparato.nombre}</span>
+          <span className="max-md:hidden">
+            <ElSimboloDeLaMarca alto={46} />
           </span>
+          <span className="flex min-w-0 flex-col leading-tight">
+            <b className="break-words letra-[16px] font-extrabold md:letra-[18px]">
+              {aparato.local.nombre}
+            </b>
+            <span className="break-words letra-[13px] font-semibold text-texto-tenue">
+              {aparato.nombre}
+            </span>
+          </span>
+          <EnLinea sinInternet={sinInternet} />
         </div>
-        <div className="flex flex-col gap-e1">
-          <span className="text-[5.5rem] font-bold leading-none tracking-tight tabular-nums max-md:text-[4rem]">
+        <div className="flex flex-col py-[10px] md:flex-1 md:justify-center">
+          <span className="mt-[22px] letra-[76px] font-light leading-[0.9] tracking-[-0.045em] tabular-nums md:mt-0 md:letra-[104px] xl:letra-[136px]">
             {hora}
           </span>
-          <span className="text-seccion font-semibold text-texto-suave first-letter:uppercase">
+          <span className="mt-[6px] letra-[16px] font-semibold text-texto-suave first-letter:uppercase md:mt-3 md:letra-[20px]">
             {dia}
           </span>
-        </div>
-        <div className="flex-1" />
-        {aparato.dueno === null && aparato.fichados.length > 0 && (
-          <div className="flex flex-col gap-e3 max-md:hidden">
-            <span className="text-etiqueta font-bold uppercase tracking-[0.07em] text-texto-tenue">
-              Fichados ahora
-            </span>
-            <ul className="flex flex-wrap gap-e2">
-              {aparato.fichados.map((f) => (
-                <li
-                  key={`${f.nombre}-${f.desde}`}
-                  className="flex items-center gap-e2 rounded-grande border border-borde bg-superficie py-e1 pl-e1 pr-e4"
-                >
-                  <span className="flex size-9 items-center justify-center rounded-medio bg-charcoal text-secundario font-bold">
-                    {f.iniciales}
-                  </span>
-                  <span className="flex flex-col leading-tight">
-                    <span className="font-bold">{f.nombre}</span>
-                    <span className="text-secundario font-semibold text-bien">
-                      desde{' '}
-                      {new Date(f.desde).toLocaleTimeString('es-ES', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {(pendientes.length > 0 || (enLaCaja && aparato.cajaAbierta != null)) && (
-          <div className="grid gap-e3 sm:grid-cols-2">
-            {enLaCaja && aparato.cajaAbierta != null && (
-              <div className="flex flex-col rounded-grande border border-borde bg-superficie p-e4">
-                <span className="text-secundario font-semibold text-texto-tenue">La caja</span>
-                <span
+          <span className="mt-5 flex flex-col letra-[30px] font-extrabold tracking-[-0.015em] max-md:hidden">
+            {elSaludo(reloj)}
+            {laLineaDeLaSala(aparato) !== null && (
+              <span className="mt-1 letra-[15px] font-semibold tracking-normal text-texto-tenue">
+                {laLineaDeLaSala(aparato)}
+              </span>
+            )}
+          </span>
+          {/* **Los cobros en efectivo que esperan** (0145; Richi, 10-nov): los de todos, a la
+              vista. Se toca uno, se teclea el PIN de quien cobra y se entra directo a cobrarlo. */}
+          {pendientes.length > 0 && (
+            <div
+              className={[
+                'mt-[18px] flex flex-col gap-2 md:mt-[22px]',
+                conTeclado ? 'max-md:hidden' : '',
+              ].join(' ')}
+            >
+              {pendientes.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={paraCobrar?.id === p.id}
+                  aria-label={`${p.titulo}: ${eurosConSimbolo(p.enEfectivo)} en efectivo que dejó ${p.por}`}
+                  onClick={() => {
+                    setParaCobrar(p);
+                    setIntencion(null);
+                    setPin('');
+                    window.location.hash = `/cobro/${p.id}`;
+                  }}
                   className={[
-                    'text-pantalla font-bold',
-                    aparato.cajaAbierta ? 'text-bien' : 'text-texto-suave',
+                    'vidrio flex w-full max-w-[520px] items-center gap-3 rounded-[18px] py-[10px] pl-3 pr-[10px] text-left active:scale-[0.99]',
+                    paraCobrar?.id === p.id ? 'elegido-naranja' : '',
                   ].join(' ')}
                 >
-                  {aparato.cajaAbierta ? 'Abierta' : 'Cerrada'}
-                </span>
-              </div>
-            )}
-            {/* **Los cobros en efectivo que esperan** (0145; Richi, 10-nov): los de todos, a la
-                vista. Se toca uno, se teclea el PIN de quien cobra y se entra directo a cobrarlo. */}
-            {pendientes.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                aria-pressed={paraCobrar?.id === p.id}
-                aria-label={`${p.titulo}: ${eurosConSimbolo(p.enEfectivo)} en efectivo que dejó ${p.por}`}
-                onClick={() => {
-                  setParaCobrar(p);
-                  setIntencion(null);
-                  setPin('');
-                  window.location.hash = `/cobro/${p.id}`;
-                }}
-                className="flex flex-col rounded-grande bg-atencion-suave p-e4 text-left"
-              >
-                <span className="text-secundario font-bold text-atencion">Efectivo por cobrar</span>
-                <span className="text-pantalla font-bold tabular-nums">
-                  {eurosConSimbolo(p.enEfectivo)}
-                </span>
-                <span className="text-secundario text-texto-suave">
-                  {p.titulo} · lo dejó {p.por}
-                </span>
-              </button>
-            ))}
+                  <span
+                    aria-hidden
+                    className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-[var(--bien-tinte)] text-bien"
+                  >
+                    <IconoDinero size={22} />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <b className="letra-[15px]">Efectivo por cobrar</b>
+                    <span className="break-words letra-[12.5px] font-semibold text-texto-tenue">
+                      {p.titulo} · lo dejó {p.por}
+                    </span>
+                  </span>
+                  <span className="whitespace-nowrap letra-[17px] font-extrabold tabular-nums">
+                    {eurosConSimbolo(p.enEfectivo)}
+                  </span>
+                  <span
+                    aria-hidden
+                    className="boton-naranja-grande grid h-10 shrink-0 place-items-center rounded-[12px] px-[14px] letra-[13.5px] font-bold"
+                  >
+                    Cobrar
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="mt-[14px] md:hidden">
+          <LaSalaEnElMovil aparato={aparato} />
+        </div>
+        {aparato.dueno === null && (
+          <div className="max-md:hidden">
+            <LasTarjetas aparato={aparato} enLaCaja={enLaCaja} />
           </div>
         )}
       </section>
 
-      <section className="relative flex flex-1 flex-col gap-e4 border-borde bg-superficie p-e5 md:w-[34rem] md:flex-none md:border-l md:p-e7">
+      {/* **A la derecha, «Acceso al terminal»** (maqueta del 4-dic), repartido en toda la altura:
+          Entrar al TPV, Venta rápida y, abajo, la caja, Tickets y Fichar. Al tocar uno, el
+          teclado en su sitio, con lo que se va a hacer arriba. */}
+      <section className="relative flex flex-1 flex-col gap-[14px] px-[22px] pb-[22px] pt-3 md:vidrio md:m-[14px] md:ml-0 md:rounded-[30px] md:px-5 md:pb-[22px] md:pt-[30px] lg:px-7">
         {!conTeclado ? (
-          <div className="flex flex-1 flex-col justify-center gap-e4">
+          <>
+            <div className="flex flex-col max-md:items-center max-md:text-center">
+              <h2 className="letra-[18px] font-extrabold tracking-[-0.015em] md:letra-[28px]">
+                Acceso al terminal
+              </h2>
+              <p className="mt-1 letra-[13px] font-semibold text-texto-tenue md:letra-[14px]">
+                Elige qué quieres hacer
+              </p>
+            </div>
             {/* Sin internet se dice ya aquí, antes de tocar nada (T5 · 2 · 1 y 0124). */}
             {sinInternet && (
               <div className="flex flex-col items-center gap-e2">
@@ -637,78 +659,90 @@ export function ElPin({
                 </p>
               </div>
             )}
-            <BotonGrande
-              icono={IconoPersona}
-              titulo="Entrar"
-              detalle="Con tu PIN. Si no has fichado, fichas aquí."
-              color="bg-naranja text-sobre-naranja"
-              alto="min-h-[9rem]"
+            <button
+              type="button"
               onClick={() => {
                 elegir('entrar');
               }}
-            />
+              className="boton-entrar flex min-h-[96px] items-center gap-[14px] rounded-[24px] px-[18px] text-left transition-transform active:scale-[0.98] md:flex-[1.3] xl:gap-[18px] xl:px-[22px]"
+            >
+              <span
+                aria-hidden
+                className="grid size-[54px] shrink-0 place-items-center rounded-[17px] bg-white/30 xl:size-[62px] xl:rounded-[19px]"
+              >
+                <IconoPersona size={30} />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <b className="letra-[22px] font-extrabold leading-tight xl:letra-[24px]">
+                  Entrar al TPV
+                </b>
+                <span className="letra-[14px] font-semibold opacity-80">Con tu PIN</span>
+              </span>
+              <IconoFlechaDerecha size={26} aria-hidden className="shrink-0 max-lg:hidden" />
+            </button>
             {/* **La venta rápida** (0148): ticar y cobrar, sin mesa. En la caja y en el comandero
                 (la Ampliación, 0153, fallo 3); en el comandero, el efectivo va a la caja. */}
-            <BotonGrande
-              icono={IconoPrisa}
-              titulo="Venta rápida"
-              detalle={
-                enLaCaja ? 'Ticar y cobrar, sin mesa' : 'Ticar y cobrar; el efectivo, a la caja'
-              }
-              color="bg-mesa-sin-pedir text-sobre-mesa-sin-pedir"
-              alto="min-h-[6.5rem]"
+            <button
+              type="button"
               onClick={() => {
                 elegir('rapida');
               }}
-            />
+              className="relieve-fuerte flex min-h-[80px] items-center gap-[14px] rounded-[22px] px-[18px] text-left transition-transform active:scale-[0.98] md:flex-1 xl:gap-[18px] xl:px-[22px]"
+            >
+              <span
+                aria-hidden
+                className="rayo-de-la-rapida grid size-[54px] shrink-0 place-items-center rounded-[17px]"
+              >
+                <IconoPrisa size={26} />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <b className="letra-[20px] font-extrabold leading-tight">Venta rápida</b>
+                <span className="letra-[13.5px] font-semibold text-texto-tenue">
+                  {enLaCaja ? 'Cobrar sin mesa' : 'Sin mesa; el efectivo, a la caja'}
+                </span>
+              </span>
+            </button>
             {hecho !== null && (
               <span
                 role="status"
-                className="rounded-grande bg-bien-suave p-e3 text-center font-bold text-bien"
+                className="rounded-[16px] bg-[var(--bien-tinte)] p-e3 text-center font-bold text-bien"
               >
                 {hecho}
               </span>
             )}
             {/* **Abajo, la caja, Tickets y Fichar** (Richi, 18-nov), cada uno con su icono en su color:
                 la caja en verde (en ámbar para cerrarla), los tickets en azul y fichar en naranja. */}
-            <div className={`grid gap-e4 ${enLaCaja ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            <div className="grid min-h-[100px] auto-cols-fr grid-flow-col gap-[10px] md:flex-[1.1]">
               {enLaCaja && aparato.cajaAbierta != null && (
-                <BotonGrande
-                  icono={IconoDinero}
-                  titulo={aparato.cajaAbierta ? 'Cerrar caja' : 'Abrir caja'}
-                  color="border border-borde bg-charcoal text-texto"
-                  colorDelIcono={
+                <BotonPequeno
+                  icono={IconoCaja}
+                  titulo="Caja"
+                  detalle={aparato.cajaAbierta ? 'Cerrar' : 'Abrir'}
+                  etiqueta={aparato.cajaAbierta ? 'Cerrar caja' : 'Abrir caja'}
+                  color={
                     aparato.cajaAbierta
-                      ? 'bg-mesa-sin-pedir text-sobre-mesa-sin-pedir'
-                      : 'bg-mesa-listo text-sobre-mesa-listo'
+                      ? 'bg-atencion-suave text-atencion'
+                      : 'bg-[var(--bien-tinte)] text-bien'
                   }
-                  alto="min-h-[7rem]"
-                  pequeno
                   onClick={() => {
                     elegir('caja');
                   }}
                 />
               )}
-              <BotonGrande
+              <BotonPequeno
                 icono={IconoCuenta}
                 titulo="Tickets"
-                color="border border-borde bg-charcoal text-texto"
-                colorDelIcono="bg-mesa-bebidas text-sobre-mesa-bebidas"
-                alto="min-h-[7rem]"
-                pequeno
+                color="bg-[var(--info-tinte)] text-info"
                 onClick={() => {
                   elegir('tickets');
                 }}
               />
               {/* **Fichar sin entrar** (0115), solo en la caja: la pausa y la salida en un toque. */}
               {enLaCaja && (
-                <BotonGrande
+                <BotonPequeno
                   icono={IconoReloj}
                   titulo="Fichar"
-                  color="border border-borde bg-charcoal text-texto"
-                  colorDelIcono="bg-naranja text-sobre-naranja"
-                  alto="min-h-[7rem]"
-                  pequeno
+                  color="bg-[var(--naranja-tinte)] text-[var(--naranja-letra)]"
                   onClick={() => {
                     setFichando(true);
                     setHecho(null);
@@ -723,85 +757,99 @@ export function ElPin({
                 setOlvidado(true);
                 setPin('');
               }}
-              className="min-h-toque self-center text-secundario font-semibold text-texto-tenue underline underline-offset-4"
+              className="min-h-toque self-center letra-[14px] font-semibold text-texto-tenue underline-offset-4 hover:underline"
             >
               ¿Has olvidado tu PIN?
             </button>
-          </div>
+            <ElPie />
+          </>
         ) : (
-          <div className="flex flex-1 flex-col items-center gap-e4 anima-sube">
+          <div className="flex flex-1 flex-col gap-[14px] anima-sube">
             {aparato.dueno !== null ? (
               <div className="flex flex-col items-center gap-e2 text-center">
-                <span className="flex size-16 items-center justify-center rounded-grande bg-charcoal text-pantalla font-bold">
-                  {aparato.dueno.nombre.slice(0, 2).toUpperCase()}
-                </span>
-                <span className="text-pantalla font-bold">Hola, {aparato.dueno.nombre}</span>
+                <Avatar nombre={aparato.dueno.nombre} lado={56} />
+                <span className="letra-[22px] font-extrabold">Hola, {aparato.dueno.nombre}</span>
               </div>
             ) : (
               laDeAhora !== null && (
-                <div className="flex w-full items-center gap-e3">
-                  <span
-                    aria-hidden
-                    className={[
-                      'flex size-12 shrink-0 items-center justify-center rounded-grande',
-                      laDeAhora.color,
-                    ].join(' ')}
-                  >
-                    <laDeAhora.icono size={24} />
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                    <span className="truncate text-pantalla font-bold">{laDeAhora.titulo}</span>
-                    {laDeAhora.detalle !== null && (
-                      <span className="text-secundario text-texto-suave">{laDeAhora.detalle}</span>
-                    )}
-                  </span>
+                <div className="flex w-full items-center gap-3">
                   <button
                     type="button"
                     onClick={volver}
                     aria-label="Volver"
-                    className="grid size-toque shrink-0 place-items-center rounded-grande border border-borde"
+                    className="relieve grid size-[42px] shrink-0 place-items-center rounded-[12px]"
                   >
-                    <IconoCerrar size={20} aria-hidden />
+                    <IconoAtras size={20} aria-hidden />
                   </button>
+                  <span
+                    aria-hidden
+                    className={[
+                      'grid size-[42px] shrink-0 place-items-center rounded-[12px]',
+                      laDeAhora.color,
+                    ].join(' ')}
+                  >
+                    <laDeAhora.icono size={22} />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                    <span className="break-words letra-[22px] font-extrabold md:letra-[24px]">
+                      {laDeAhora.titulo}
+                    </span>
+                    {laDeAhora.detalle !== null && (
+                      <span className="letra-[13px] font-semibold text-texto-tenue">
+                        {laDeAhora.detalle}
+                      </span>
+                    )}
+                  </span>
                 </div>
               )
             )}
-            <span className="mt-e3 text-cuerpo font-bold text-texto-suave">Teclea tu PIN</span>
-            {porLaCaja && (
-              <span className="rounded-redondo bg-info-suave px-e3 py-e1 text-secundario font-bold text-info">
-                Por la caja
-              </span>
-            )}
-            <Puntos tecleadas={pin.length} de={CIFRAS_DEL_PIN} />
-            {error !== null && <ErrorEnCristiano error={error} />}
-            {noSePuedeSinInternet !== null ? (
-              <p
-                role="alert"
-                className="rounded-grande bg-atencion-suave p-e3 text-center text-atencion"
-              >
-                <b>{noSePuedeSinInternet.titulo}</b> {noSePuedeSinInternet.frase}
-              </p>
-            ) : (
-              sinInternet && (
+            <div className="flex flex-1 flex-col items-center justify-center gap-[14px]">
+              <span className="letra-[15px] font-bold text-texto-suave">Teclea tu PIN</span>
+              {porLaCaja && (
+                <span className="rounded-redondo bg-info-suave px-e3 py-e1 text-secundario font-bold text-info">
+                  Por la caja
+                </span>
+              )}
+              <Puntos tecleadas={pin.length} de={CIFRAS_DEL_PIN} />
+              {error !== null && <ErrorEnCristiano error={error} />}
+              {noSePuedeSinInternet !== null ? (
                 <p
-                  role="status"
-                  className="text-center text-secundario font-semibold text-atencion"
+                  role="alert"
+                  className="rounded-grande bg-atencion-suave p-e3 text-center text-atencion"
                 >
-                  {porLaCaja
-                    ? 'Sin internet: el PIN lo mira la caja'
-                    : 'Sin conexión: entra quien ya entró hoy en este aparato.'}
+                  <b>{noSePuedeSinInternet.titulo}</b> {noSePuedeSinInternet.frase}
                 </p>
-              )
+              ) : (
+                sinInternet && (
+                  <p
+                    role="status"
+                    className="text-center text-secundario font-semibold text-atencion"
+                  >
+                    {porLaCaja
+                      ? 'Sin internet: el PIN lo mira la caja'
+                      : 'Sin conexión: entra quien ya entró hoy en este aparato.'}
+                  </p>
+                )
+              )}
+              <Teclado alTeclear={teclear} alBorrar={borrar} ocupado={ocupado} />
+            </div>
+            {!enLaCaja && (
+              <p className="flex items-center justify-center gap-2 text-center letra-[13px] font-semibold text-texto-tenue">
+                <IconoReloj
+                  size={16}
+                  aria-hidden
+                  className="shrink-0 text-[var(--naranja-letra)]"
+                />
+                Ficha en la caja o en Estook antes de entrar
+              </p>
             )}
-            <div className="flex-1" />
-            <Teclado alTeclear={teclear} alBorrar={borrar} ocupado={ocupado} />
             <button
               type="button"
               onClick={() => {
                 setOlvidado(true);
                 setPin('');
               }}
-              className="min-h-toque text-secundario font-semibold text-texto-tenue underline underline-offset-4"
+              className="min-h-toque self-center letra-[14px] font-semibold text-texto-tenue underline-offset-4 hover:underline"
             >
               ¿Has olvidado tu PIN?
             </button>
@@ -809,6 +857,20 @@ export function ElPin({
         )}
       </section>
     </main>
+  );
+}
+
+/** El pie del panel: el logo de Estook y el nombre de la aplicación (maqueta del 4-dic). */
+function ElPie() {
+  const tema = usarElTemaElegido();
+  const oscuro =
+    tema === 'oscuro' ||
+    (tema === 'auto' && !window.matchMedia('(prefers-color-scheme: light)').matches);
+  return (
+    <div className="flex items-center justify-between border-t border-[var(--linea-vidrio)] pt-[14px] max-md:hidden">
+      <Logo alto={18} enOscuro={oscuro} />
+      <small className="letra-[12px] font-semibold text-texto-tenue">Estook TPV</small>
+    </div>
   );
 }
 
@@ -861,55 +923,42 @@ const COMO_SE_VE_LA_INTENCION: Readonly<
   }),
 };
 
-/** Un botón grande de la puerta: su icono en su cuadro, el nombre y, si cabe, una línea. */
-function BotonGrande({
+/** Uno de los tres de abajo (la caja, Tickets y Fichar): su icono en su cuadro de color y el nombre. */
+function BotonPequeno({
   icono: Dibujo,
   titulo,
   detalle,
+  etiqueta,
   color,
-  colorDelIcono = 'bg-sobre-mesa-libre/15',
-  alto,
-  pequeno = false,
   onClick,
 }: {
   readonly icono: Icono;
   readonly titulo: string;
+  /** Debajo, en pequeño: «Cerrar» o «Abrir» en la caja (maqueta del 4-dic). */
   readonly detalle?: string;
-  readonly color: string;
+  /** Lo que se lee en voz alta, si no es el título: «Cerrar caja». */
+  readonly etiqueta?: string;
   /** El cuadro del icono, con su color: lo que hace que se reconozca de un vistazo. */
-  readonly colorDelIcono?: string;
-  readonly alto: string;
-  readonly pequeno?: boolean;
+  readonly color: string;
   readonly onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={[
-        'flex rounded-mayor font-bold transition-transform active:scale-[0.98]',
-        // Los pequeños, de tres en fila: el icono encima y el nombre debajo, sin partirse.
-        pequeno
-          ? 'flex-col items-center justify-center gap-e2 px-e2 text-center'
-          : 'items-center gap-e4 px-e5 text-left',
-        color,
-        alto,
-      ].join(' ')}
+      aria-label={etiqueta}
+      className="relieve-fuerte flex min-h-[100px] flex-col items-center justify-center gap-2 rounded-[20px] px-2 text-center letra-[14.5px] font-bold transition-transform active:scale-[0.98]"
     >
       <span
         aria-hidden
-        className={[
-          'flex shrink-0 items-center justify-center rounded-grande',
-          colorDelIcono,
-          pequeno ? 'size-14' : 'size-16',
-        ].join(' ')}
+        className={`grid size-[46px] shrink-0 place-items-center rounded-[14px] ${color}`}
       >
-        <Dibujo size={pequeno ? 28 : 32} />
+        <Dibujo size={23} />
       </span>
-      <span className="flex min-w-0 flex-col">
-        <span className={pequeno ? 'text-cuerpo' : 'text-cifra-media'}>{titulo}</span>
+      <span className="flex flex-col leading-tight">
+        <span className="break-words">{titulo}</span>
         {detalle !== undefined && (
-          <span className="text-secundario font-semibold opacity-85">{detalle}</span>
+          <span className="letra-[11.5px] font-semibold text-texto-tenue">{detalle}</span>
         )}
       </span>
     </button>

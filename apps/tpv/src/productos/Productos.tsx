@@ -599,8 +599,10 @@ function FilaDeSeccion({
           <LaBaldosaDeLaSeccion icono={icono} color={color} lado={36} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-bold">{nombre}</span>
-          <span className="truncate text-secundario text-texto-suave">{linea}</span>
+          <span className="[overflow-wrap:break-word] font-bold">{nombre}</span>
+          <span className="[overflow-wrap:break-word] text-secundario text-texto-suave">
+            {linea}
+          </span>
         </span>
         <IconoFlechaDerecha size={18} className="shrink-0 text-texto-tenue" />
       </button>
@@ -869,7 +871,7 @@ function HojaIconoYColor({
         <div className="flex items-center gap-e3 rounded-mayor bg-fondo p-e3">
           <LaBaldosaDeLaSeccion icono={icono} color={color} lado={52} />
           <div className="flex min-w-0 flex-col">
-            <strong className="truncate">{pagina.nombre}</strong>
+            <strong className="[overflow-wrap:break-word]">{pagina.nombre}</strong>
             <span className="text-secundario text-texto-suave">
               {pagina.deLaSeccion === null
                 ? 'Así se verá en el comandero'
@@ -1030,7 +1032,7 @@ function NuevosEnLaCarta({ datos, orden }: { readonly datos: LaBotonera; readonl
         {nuevos.slice(0, 12).map((p) => (
           <li key={p.id} className="flex items-center gap-e2">
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">{p.nombre}</span>
+              <span className="block [overflow-wrap:break-word] font-semibold">{p.nombre}</span>
               <span className="block text-etiqueta text-texto-suave">
                 {p.seccion ?? 'Sin sección'}
               </span>
@@ -1595,7 +1597,7 @@ function ElegirDeLaCarta({
                       }}
                       className="size-[1.2rem] accent-naranja"
                     />
-                    <span className="min-w-0 flex-1 truncate">{p.nombre}</span>
+                    <span className="min-w-0 flex-1 [overflow-wrap:break-word]">{p.nombre}</span>
                     <span className="text-secundario text-texto-suave">
                       {esta
                         ? 'ya está'

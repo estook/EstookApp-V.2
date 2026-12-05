@@ -1303,3 +1303,12 @@
      abriendo Cobrar desde la mesa, no desde la columna. **Lo que ocupa toda la pantalla se pinta en el cuerpo
      de la página (`createPortal`), y antes del PR se abre cada pantalla desde todos los sitios que la abren,
      en los cuatro tamaños, con datos difíciles.**
+
+291. **Un `<dialog>` abierto tapa todo lo que no sea otro `<dialog>`, y la letra no crece en lo fijo.** En
+     la entrega 4 del cristal (0162), en el móvil, Cobrar desde la hoja del pedido se abría debajo de la
+     hoja y no se veía: la hoja es un `<dialog>` (va en la capa de arriba del navegador) y la ventana de
+     Cobrar de la entrega 3 ya no lo era. Las pruebas no lo vieron porque cobran desde la tablet y el PC.
+     Y con la letra grande, lo medido en píxeles fijos (anchos de columna, avisos, baldosas) no crecía: el
+     texto se cortaba con «…» o se montaba. **Al cambiar una ventana de hoja a cristal, se abre desde la
+     hoja del móvil; y lo que lleva texto se mide con la letra (`letra-[…]`, `calc(…*var(--escala))`) y se
+     mira en las tres letras.** Una baldosa con proporción solo crece con `overflow: clip`, no con `hidden`.

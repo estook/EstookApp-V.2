@@ -234,14 +234,14 @@ export function LaColumnaAhora({
     <div className="flex min-h-0 flex-1 flex-col">
       {conCabecera && (
         <div className="flex items-center justify-between gap-e2 px-[18px] pb-e2 pt-e4">
-          <h2 className="flex items-center gap-[9px] text-[22px] font-extrabold tracking-[-0.01em]">
+          <h2 className="flex items-center gap-[9px] letra-[22px] font-extrabold tracking-[-0.01em]">
             Ahora
             {cuantas > 0 && (
               <span aria-hidden className="punto-vivo size-[9px] rounded-redondo bg-naranja" />
             )}
           </h2>
           {cuantas > 0 && (
-            <span className="whitespace-nowrap rounded-[9px] px-[10px] py-[5px] text-[12.5px] font-bold elegido-naranja">
+            <span className="whitespace-nowrap rounded-[9px] px-[10px] py-[5px] letra-[12.5px] font-bold elegido-naranja">
               {cuantas === 1 ? '1 por hacer' : `${String(cuantas)} por hacer`}
             </span>
           )}
@@ -301,8 +301,8 @@ function TodoEnOrden() {
       >
         <IconoBien size={30} strokeWidth={2.6} />
       </span>
-      <span className="mt-e2 text-[18px] font-bold">Todo en orden</span>
-      <span className="text-[13px] text-texto-tenue">Nada pendiente en la sala.</span>
+      <span className="mt-e2 letra-[18px] font-bold">Todo en orden</span>
+      <span className="letra-[13px] text-texto-tenue">Nada pendiente en la sala.</span>
     </div>
   );
 }
@@ -318,7 +318,7 @@ function Grupo({
 }) {
   return (
     <section aria-label={titulo} className="flex flex-col">
-      <h3 className="mx-[6px] mb-[7px] flex justify-between text-[13px] font-bold text-texto-tenue">
+      <h3 className="mx-[6px] mb-[7px] flex justify-between letra-[13px] font-bold text-texto-tenue">
         <span>{titulo}</span>
         <span>{cuantas}</span>
       </h3>
@@ -341,16 +341,16 @@ function Tarea({ tarea: t }: { readonly tarea: UnaTarea }) {
         <Dibujo size={21} />
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className="flex flex-wrap items-baseline gap-x-[7px] whitespace-nowrap text-[15px] font-extrabold">
+        <span className="flex flex-wrap items-baseline gap-x-[7px] whitespace-nowrap letra-[15px] font-extrabold">
           {t.mesa}
           <em
-            className="text-[13px] font-bold not-italic"
+            className="letra-[13px] font-bold not-italic"
             style={{ color: elColorDelTexto(t.fondo) }}
           >
             {t.que}
           </em>
         </span>
-        <span className="line-clamp-3 text-[12.5px] leading-[1.3] text-texto-suave">
+        <span className="line-clamp-3 letra-[12.5px] leading-[1.3] text-texto-suave">
           {t.detalle}
         </span>
       </span>
@@ -359,7 +359,7 @@ function Tarea({ tarea: t }: { readonly tarea: UnaTarea }) {
         onClick={t.alTocar}
         aria-label={`${t.boton}: ${t.mesa}`}
         className={[
-          'col-start-2 h-9 justify-self-start whitespace-nowrap rounded-[11px] px-[13px] text-[13px] font-bold @xs:col-start-auto @xs:justify-self-auto',
+          'col-start-2 h-9 justify-self-start whitespace-nowrap rounded-[11px] px-[13px] letra-[13px] font-bold @xs:col-start-auto @xs:justify-self-auto',
           t.principal ? 'boton-naranja' : 'relieve-fuerte',
         ].join(' ')}
       >
@@ -398,14 +398,14 @@ function EnMarcha({
         onClick={() => {
           alAbrir(c.cuentaId);
         }}
-        className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-[10px] rounded-[12px] px-e2 py-[9px] text-left text-[14px]"
+        className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-[10px] rounded-[12px] px-e2 py-[9px] text-left letra-[14px]"
       >
         <span
           aria-hidden
           className="block size-[10px] rounded-[3px]"
           style={{ backgroundColor: como.color ?? 'var(--mesa-libre-linea)' }}
         />
-        <span className="truncate text-[13px] text-texto-suave">
+        <span className="[overflow-wrap:break-word] letra-[13px] text-texto-suave">
           <b className="text-texto">{c.titulo}</b> · {laPalabra(estado, c)}
           {minutos === null ? '' : ` · ${minutosCortos(minutos)}`}
         </span>

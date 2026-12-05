@@ -337,7 +337,7 @@ export function MesaEnElPlano({
         <span
           className={[
             'whitespace-nowrap font-extrabold leading-none tabular-nums',
-            enElPlano ? 'text-[25px]' : 'text-[30px]',
+            enElPlano ? 'letra-[25px]' : 'letra-[30px]',
           ].join(' ')}
         >
           {mesa.nombre}
@@ -345,7 +345,7 @@ export function MesaEnElPlano({
         {!pequena && (
           <span
             className={[
-              'mt-[2px] flex items-center justify-center gap-1 whitespace-nowrap text-[12.5px] font-bold leading-tight',
+              'mt-[2px] flex items-center justify-center gap-1 whitespace-nowrap letra-[12.5px] font-bold leading-tight',
               cuenta === null ? 'font-semibold opacity-80' : '',
             ].join(' ')}
           >
@@ -363,7 +363,7 @@ export function MesaEnElPlano({
         {cuenta !== null && !pequena && (
           <span
             data-se-quita="2"
-            className="whitespace-nowrap text-[13px] font-bold leading-tight tabular-nums"
+            className="whitespace-nowrap letra-[13px] font-bold leading-tight tabular-nums"
           >
             {euros(cuenta.totalCentimos)} €
           </span>
@@ -373,7 +373,7 @@ export function MesaEnElPlano({
           (minutos !== null || (cuenta.personas !== null && enElPlano)) && (
             <span
               data-se-quita="1"
-              className="flex items-center justify-center gap-[5px] whitespace-nowrap text-[11.5px] font-semibold leading-tight tabular-nums opacity-90"
+              className="flex items-center justify-center gap-[5px] whitespace-nowrap letra-[11.5px] font-semibold leading-tight tabular-nums opacity-90"
             >
               {/* Los comensales con su muñeco, en el plano; en la casilla de las mesas iguales no caben. */}
               {cuenta.personas !== null && enElPlano && (

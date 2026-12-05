@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { puedeEditar } from '@estook/permisos';
 import { Aviso, Boton, Cargando, ErrorEnCristiano, Hoja, usarMedia } from '@estook/ui';
@@ -419,7 +419,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   if (tumbada) {
     // **La caja y la tablet tumbada**: los platos a la izquierda y la comanda a la derecha.
     pantalla = (
-      <div className="grid h-full grid-cols-[minmax(0,1fr)_336px] gap-3 p-3 xl:grid-cols-[minmax(0,1fr)_404px]">
+      <div className="grid h-full grid-cols-[minmax(0,1fr)_max(336px,calc(336px*var(--escala)))] gap-3 p-3 xl:grid-cols-[minmax(0,1fr)_max(404px,calc(404px*var(--escala)))]">
         {elCatalogo(false, null, false)}
         <aside
           aria-label="La cuenta de la mesa"
@@ -432,7 +432,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
             alMas={abrirOpciones('mas')}
           />
           {datos.porPases && <div className="px-[14px] pt-[10px]">{lasPestanas(false)}</div>}
-          <p className="px-4 pt-[7px] text-[12px] font-semibold text-texto-tenue">
+          <p className="px-4 pt-[7px] letra-[12px] font-semibold text-texto-tenue">
             {[notaDelPase, `${String(unidades)} ${unidades === 1 ? 'unidad' : 'unidades'}`]
               .filter((x) => x !== null)
               .join(' · ')}
@@ -451,14 +451,14 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
       <div className="flex flex-col gap-[7px]">
         {lasPestanas(!esTablet)}
         {esTablet && notaDelPase !== null && (
-          <p className="px-1 text-[12px] font-semibold text-texto-tenue">{notaDelPase}</p>
+          <p className="px-1 letra-[12px] font-semibold text-texto-tenue">{notaDelPase}</p>
         )}
       </div>
     ) : null;
     const laBarra = (
       <div
         className={[
-          'vidrio flex h-[72px] shrink-0 items-center gap-[10px] rounded-[24px] pl-4 pr-[10px]',
+          'vidrio flex min-h-[72px] shrink-0 items-center gap-[10px] rounded-[24px] py-2 pl-4 pr-[10px]',
           esTablet ? '' : 'absolute inset-x-3 bottom-4 z-10',
         ].join(' ')}
       >
@@ -470,15 +470,25 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
           }}
           className="flex min-w-0 flex-1 flex-col items-start text-left"
         >
-          <b className="text-[19px] font-extrabold tabular-nums">{eurosConSimbolo(total)}</b>
-          <small className="truncate text-[12.5px] font-semibold text-texto-suave">
+          <b className="letra-[19px] font-extrabold tabular-nums">{eurosConSimbolo(total)}</b>
+          <small className="[overflow-wrap:break-word] letra-[12.5px] font-semibold text-texto-suave">
             {/* En la tablet de pie no hay otra cabecera que diga qué mesa es: aquí. */}
+            {/* A trozos enteros: si no cabe, baja «ver el pedido», no «pedido» solo. */}
             {[
               esTablet ? datos.titulo : null,
-              porMandar > 0 ? `${String(porMandar)} sin mandar · ver el pedido` : 'Ver el pedido',
+              porMandar > 0 ? `${String(porMandar)} sin mandar` : null,
+              porMandar > 0 ? 'ver el pedido' : 'Ver el pedido',
             ]
               .filter((x) => x !== null)
-              .join(' · ')}
+              .map((trozo, i, todos) => (
+                <Fragment key={trozo}>
+                  <span className="whitespace-nowrap">
+                    {trozo}
+                    {i < todos.length - 1 ? ' ·' : ''}
+                  </span>
+                  {i < todos.length - 1 ? ' ' : ''}
+                </Fragment>
+              ))}
           </small>
         </button>
         {porMandar > 0 ? (
@@ -490,7 +500,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
             onClick={() => {
               void mandar();
             }}
-            className="boton-naranja-grande flex h-[52px] items-center gap-2 rounded-[14px] px-[18px] text-[14.5px] font-bold disabled:opacity-60"
+            className="boton-naranja-grande flex h-[52px] items-center gap-2 rounded-[14px] px-[18px] letra-[14.5px] font-bold disabled:opacity-60"
           >
             <IconoEnviar size={20} />
             {mandando ? 'Mandando' : 'Mandar'}
@@ -503,7 +513,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
             onClick={() => {
               setOpciones('cobrar');
             }}
-            className="boton-naranja-grande flex h-[52px] items-center gap-2 rounded-[14px] px-[18px] text-[14.5px] font-bold disabled:opacity-50"
+            className="boton-naranja-grande flex h-[52px] items-center gap-2 rounded-[14px] px-[18px] letra-[14.5px] font-bold disabled:opacity-50"
           >
             <IconoCobrar size={20} />
             Cobrar
@@ -542,7 +552,9 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
       {/* El interlineado de la maqueta (1,35), solo en la pantalla: las hojas, como siempre. */}
       <div className="h-full leading-[1.35]">{pantalla}</div>
 
-      {cuentaEnElMovil && !tumbada && (
+      {/* Mientras está abierta una ventana de la mesa (Cobrar…), la hoja se aparta: es un
+          <dialog> y se quedaba encima de la ventana, que no se veía. Al cerrarla, vuelve. */}
+      {cuentaEnElMovil && !tumbada && opciones === null && (
         <Hoja
           abierta
           titulo={`Pedido · ${datos.titulo}`}

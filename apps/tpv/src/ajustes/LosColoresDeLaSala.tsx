@@ -134,7 +134,7 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
         <span className="text-secundario text-texto-tenue">Iguales en todos los aparatos</span>
       </div>
       {error !== null && <ErrorEnCristiano error={error} />}
-      <div className="flex flex-col overflow-hidden rounded-mayor bg-superficie">
+      <div className="@container flex flex-col overflow-hidden rounded-mayor bg-superficie">
         {LOS_FIJOS.map((c) => (
           <Fila
             key={c.nombre}
@@ -179,7 +179,7 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
         />
       </div>
       {/* Lo que no es un estado, pero también se ve en la mesa. */}
-      <div className="flex flex-col overflow-hidden rounded-mayor bg-superficie">
+      <div className="@container flex flex-col overflow-hidden rounded-mayor bg-superficie">
         <Fila
           nombre="Retraso"
           color="var(--color-mesa-retraso)"
@@ -222,7 +222,7 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
         <li className="flex items-center gap-e3">
           <span
             aria-hidden
-            className="grid size-[26px] shrink-0 place-items-center rounded-redondo bg-charcoal text-[10px] font-extrabold"
+            className="grid size-[26px] shrink-0 place-items-center rounded-redondo bg-charcoal letra-[10px] font-extrabold"
           >
             AB
           </span>
@@ -338,14 +338,15 @@ function ConMinutos({
       >
         <Muestra color={color} icono={icono} />
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
-          <b>{nombre}</b>
+          {/* En lo estrecho (el móvil, la letra grande), los minutos junto al nombre: a la
+              derecha dejaban la frase en cuatro renglones. */}
+          <span className="flex flex-wrap items-center gap-x-e2 gap-y-e1">
+            <b>{nombre}</b>
+            {!abierta && <LosMinutos texto={apagado ? 'Apagado' : `${String(n)} min`} estrecho />}
+          </span>
           <small className="text-secundario text-texto-suave">{explica(apagado ? null : n)}</small>
         </span>
-        {!abierta && (
-          <span className="whitespace-nowrap rounded-[9px] bg-charcoal px-[10px] py-[5px] text-[13.5px] font-extrabold text-texto-suave tabular-nums">
-            {apagado ? 'Apagado' : `${String(n)} min`}
-          </span>
-        )}
+        {!abierta && <LosMinutos texto={apagado ? 'Apagado' : `${String(n)} min`} />}
         <IconoFlechaAbajo
           size={20}
           aria-hidden
@@ -404,5 +405,25 @@ function ConMinutos({
         </div>
       )}
     </div>
+  );
+}
+
+/** Los minutos de un color: a la derecha de la fila, o junto al nombre si no hay sitio. */
+function LosMinutos({
+  texto,
+  estrecho = false,
+}: {
+  readonly texto: string;
+  readonly estrecho?: boolean;
+}) {
+  return (
+    <span
+      className={[
+        'whitespace-nowrap rounded-[9px] bg-charcoal px-[10px] py-[5px] letra-[13.5px] font-extrabold text-texto-suave tabular-nums',
+        estrecho ? 'w-fit @min-[30em]:hidden' : '@max-[30em]:hidden',
+      ].join(' ')}
+    >
+      {texto}
+    </span>
   );
 }

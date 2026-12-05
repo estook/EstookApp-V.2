@@ -341,7 +341,7 @@ export function LaVentaRapida() {
             setTipo(cual);
           }}
           className={[
-            'whitespace-nowrap rounded-[10px] text-[14px] font-bold',
+            'whitespace-nowrap rounded-[10px] letra-[14px] font-bold',
             compacto ? 'h-9 px-[14px]' : 'h-10 flex-1',
             tipo === cual ? 'vidrio-firme text-texto' : 'text-texto-suave',
           ].join(' ')}
@@ -372,8 +372,8 @@ export function LaVentaRapida() {
           <span aria-hidden className="mb-2 text-[var(--rayo)]">
             <IconoPrisa size={30} />
           </span>
-          <b className="text-[16px] font-extrabold">Toca un producto</b>
-          <span className="text-[13.5px] font-semibold text-texto-tenue">
+          <b className="letra-[16px] font-extrabold">Toca un producto</b>
+          <span className="letra-[13.5px] font-semibold text-texto-tenue">
             Se cobra sin abrir mesa.
           </span>
         </div>
@@ -405,7 +405,7 @@ export function LaVentaRapida() {
             setBorrador([]);
             setAviso(null);
           }}
-          className="text-[13.5px] font-bold text-mal"
+          className="letra-[13.5px] font-bold text-mal"
         >
           Vaciar
         </button>
@@ -417,7 +417,7 @@ export function LaVentaRapida() {
     aMedias !== null ? null : (
       <div className="grid gap-[10px] border-t border-[var(--linea-vidrio)] bg-[linear-gradient(180deg,transparent,var(--relieve))] p-[14px]">
         {aviso !== null && (
-          <p role="status" className="text-center text-[13px] font-semibold text-texto-suave">
+          <p role="status" className="text-center letra-[13px] font-semibold text-texto-suave">
             {aviso}
           </p>
         )}
@@ -444,12 +444,14 @@ export function LaVentaRapida() {
         </div>
         <div className="flex items-end justify-between px-1">
           <div>
-            <small className="block text-[13px] font-semibold text-texto-suave">
+            <small className="block letra-[13px] font-semibold text-texto-suave">
               Total del pedido
             </small>
-            <small className="block text-[12px] font-semibold text-texto-tenue">IVA incluido</small>
+            <small className="block letra-[12px] font-semibold text-texto-tenue">
+              IVA incluido
+            </small>
           </div>
-          <b className="text-[34px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
+          <b className="letra-[34px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
             {eurosConSimbolo(total)}
           </b>
         </div>
@@ -482,10 +484,10 @@ export function LaVentaRapida() {
         <IconoPrisa size={24} />
       </span>
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-[24px] font-extrabold leading-[1.1] tracking-[-0.01em]">
+        <h1 className="letra-[24px] font-extrabold leading-[1.1] tracking-[-0.01em] [overflow-wrap:break-word]">
           Venta rápida{nombre.trim() === '' ? '' : ` · ${nombre.trim()}`}
         </h1>
-        <p className="mt-1 text-[13px] font-semibold text-texto-suave">
+        <p className="mt-1 letra-[13px] font-semibold text-texto-suave">
           {aMedias !== null
             ? 'Un cobro a medias'
             : `Pedido nuevo · ${String(unidades)} ${unidades === 1 ? 'unidad' : 'unidades'}`}
@@ -512,7 +514,7 @@ export function LaVentaRapida() {
   if (tumbada) {
     // **La caja y la tablet tumbada**: la carta a la izquierda y el pedido a la derecha.
     pantalla = (
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_336px] gap-3 p-3 xl:grid-cols-[minmax(0,1fr)_404px]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_max(336px,calc(336px*var(--escala)))] gap-3 p-3 xl:grid-cols-[minmax(0,1fr)_max(404px,calc(404px*var(--escala)))]">
         {elCatalogo(false, null)}
         <aside
           aria-label="La venta rápida"
@@ -547,7 +549,7 @@ export function LaVentaRapida() {
           }}
           className="flex min-w-0 flex-1 flex-col items-start text-left"
         >
-          <b className="text-[19px] font-extrabold tabular-nums">
+          <b className="letra-[19px] font-extrabold tabular-nums">
             {aMedias !== null ? (
               <LoQueFaltaAMedias cuentaId={aMedias} conectado={conectado} />
             ) : (
@@ -557,7 +559,7 @@ export function LaVentaRapida() {
           {/* Lo que dice el pie (que en el móvil está en la hoja, cerrada), aquí a la vista. */}
           <small
             role={aviso !== null ? 'status' : undefined}
-            className="max-w-full truncate text-[12.5px] font-semibold text-texto-suave"
+            className="max-w-full [overflow-wrap:break-word] letra-[12.5px] font-semibold text-texto-suave"
           >
             {aviso ??
               (aMedias !== null
@@ -571,7 +573,7 @@ export function LaVentaRapida() {
           onClick={() => {
             setVerElPedido(true);
           }}
-          className="boton-naranja-grande flex h-[52px] items-center gap-2 rounded-[14px] px-[18px] text-[14.5px] font-bold disabled:opacity-50"
+          className="boton-naranja-grande flex h-[52px] items-center gap-2 rounded-[14px] px-[18px] letra-[14.5px] font-bold disabled:opacity-50"
         >
           <IconoCobrar size={20} />
           Cobrar
@@ -599,7 +601,8 @@ export function LaVentaRapida() {
       <div className="flex min-h-0 flex-1 flex-col leading-[1.35]">{pantalla}</div>
       <LaBarraDeAbajo />
 
-      {verElPedido && !tumbada && (
+      {/* Mientras se cobra, la hoja se aparta: es un <dialog> y tapaba la ventana de Cobrar. */}
+      {verElPedido && !tumbada && cobrando === null && (
         <Hoja
           abierta
           titulo={`Venta rápida${nombre.trim() === '' ? '' : ` · ${nombre.trim()}`}`}
@@ -708,11 +711,11 @@ export function LaVentaRapida() {
                   m.cuenta === null ? 'relieve-fuerte' : 'bg-[var(--naranja-tinte)]',
                 ].join(' ')}
               >
-                <span className="text-[24px] font-extrabold leading-none text-texto">
+                <span className="letra-[24px] font-extrabold leading-none text-texto">
                   {m.nombre}
                 </span>
                 <span
-                  className={`text-[12px] font-semibold ${m.cuenta === null ? 'text-texto-tenue' : 'text-[var(--naranja-letra)]'}`}
+                  className={`letra-[12px] font-semibold ${m.cuenta === null ? 'text-texto-tenue' : 'text-[var(--naranja-letra)]'}`}
                 >
                   {m.cuenta === null ? 'Libre' : 'Ocupada'}
                 </span>
@@ -784,20 +787,22 @@ function LaVentaAMedias({
             ].join(' ')}
           >
             <span className="min-w-0">
-              <b className="line-clamp-2 block break-words text-[15px] font-semibold">{p.nombre}</b>
-              <small className="mt-px block text-[12.5px] font-semibold text-texto-tenue">
+              <b className="block letra-[15px] font-semibold [overflow-wrap:break-word]">
+                {p.nombre}
+              </b>
+              <small className="mt-px block letra-[12.5px] font-semibold text-texto-tenue">
                 {String(p.cantidad)} × {eurosConSimbolo(p.precioCentimos)}
               </small>
             </span>
-            <b className="whitespace-nowrap text-[15px] font-extrabold tabular-nums">
+            <b className="whitespace-nowrap letra-[15px] font-extrabold tabular-nums">
               {eurosConSimbolo(p.precioCentimos * p.cantidad)}
             </b>
           </li>
         ))}
       </ul>
       <div className="flex items-end justify-between gap-3 border-t border-[var(--linea-vidrio)] pt-3">
-        <span className="text-[13px] font-semibold text-texto-suave">Por cobrar</span>
-        <b className="text-[34px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
+        <span className="letra-[13px] font-semibold text-texto-suave">Por cobrar</span>
+        <b className="letra-[34px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
           {eurosConSimbolo(falta)}
         </b>
       </div>
@@ -914,13 +919,13 @@ function BotonDelMetodo({
       disabled={apagado}
       aria-label={`Cobrar en ${forma === 'efectivo' && sinCajon ? 'a la caja' : como.texto.toLowerCase()}`}
       className={[
-        'flex h-[76px] flex-col items-center justify-center gap-[2px] rounded-[14px] text-[15px] font-bold leading-[1.1] disabled:opacity-45',
+        'flex h-[76px] flex-col items-center justify-center gap-[2px] rounded-[14px] letra-[15px] font-bold leading-[1.1] disabled:opacity-45',
         como.clase,
       ].join(' ')}
     >
       <Dibujo size={24} aria-hidden className="mb-[2px]" />
       {como.texto}
-      {debajo !== null && <small className="text-[11px] font-semibold opacity-85">{debajo}</small>}
+      {debajo !== null && <small className="letra-[11px] font-semibold opacity-85">{debajo}</small>}
     </button>
   );
 }
@@ -945,7 +950,7 @@ function BotonOpcional({
       aria-label={texto}
       onClick={onClick}
       disabled={apagado}
-      className="relieve-fuerte flex h-12 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] px-2 text-[13.5px] font-bold disabled:opacity-45 md:gap-2 md:text-[14px]"
+      className="relieve-fuerte flex h-12 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] px-2 letra-[13.5px] font-bold disabled:opacity-45 md:gap-2 md:letra-[14px]"
     >
       <Dibujo size={18} aria-hidden className="shrink-0" />
       <span aria-hidden className="min-w-0 truncate xl:hidden">

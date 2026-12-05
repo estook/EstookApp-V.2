@@ -88,12 +88,13 @@ function ElFormulario({
       <h2 className="text-pantalla font-bold">La caja</h2>
       {fallo !== null && <ErrorEnCristiano error={fallo} />}
       {guardado && <p className="font-bold text-bien">Guardado.</p>}
-      <div className="gap-e4 lg:columns-2">
+      <div className="gap-e4 @min-[51em]:columns-2">
         <Apartado titulo="Abrir y cerrar">
           <div className="flex flex-col gap-e2">
             <span>Quién puede abrir y cerrar la caja</span>
             <div
-              className="inline-flex w-fit rounded-redondo border border-borde bg-fondo p-e1"
+              // Si los dos no caben en fila con la letra elegida, el segundo baja (0162, entrega 4).
+              className="inline-flex w-fit max-w-full flex-wrap rounded-[22px] border border-borde bg-fondo p-e1"
               role="group"
             >
               {(
@@ -109,7 +110,7 @@ function ElFormulario({
                   onClick={() => {
                     cambiar({ cajaLaAbren: valor });
                   }}
-                  className={`min-h-toque rounded-redondo px-e4 font-bold ${
+                  className={`min-h-toque whitespace-nowrap rounded-redondo px-e4 font-bold ${
                     ajustes.cajaLaAbren === valor
                       ? 'bg-naranja text-sobre-naranja'
                       : 'text-texto-suave'

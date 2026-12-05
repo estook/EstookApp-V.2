@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
 import { LA_PUERTA, tocarEnElTpv } from './la-puerta-del-tpv.ts';
@@ -106,7 +106,9 @@ test('la puerta: vincular la caja con el correo, la tablet con su código, el PI
 
   // ── El engranaje › Aparatos del local › Añadir: la tablet de la sala ──
   await tocarEnElTpv(page, 'Ajustes');
-  for (const grupo of ['Tú', 'El servicio', 'El dinero', 'Los aparatos']) {
+  // La lista a la izquierda (la entrega 4, 0162): «Este aparato» arriba y los tres grupos.
+  await expect(page.getByRole('button', { name: /Este aparato/ })).toBeVisible();
+  for (const grupo of ['El servicio', 'El dinero', 'Los aparatos']) {
     await expect(page.getByRole('region', { name: grupo })).toBeVisible();
   }
   await page.getByRole('button', { name: /^Aparatos del local/ }).click();
@@ -144,12 +146,12 @@ test('la puerta: vincular la caja con el correo, la tablet con su código, el PI
   await expect(page.getByRole('button', { name: /Tablet terraza/ })).toBeVisible({
     timeout: 15_000,
   });
-  await page.getByRole('button', { name: 'PIN y bloqueo' }).click();
+  await irAlApartado(page, 'PIN y bloqueo');
   await page.getByLabel(/solo entra quien ha fichado/i).check();
   await expect(page.getByRole('status')).toContainText('Guardado');
 
   // ── Volver a vincular (0121): la tablet que borró la app vuelve la misma, sin otra ──
-  await page.getByRole('button', { name: 'Aparatos' }).click();
+  await irAlApartado(page, 'Aparatos');
   await page.getByRole('button', { name: /Tablet terraza/ }).click();
   await page.getByRole('button', { name: 'Sacar el código' }).click();
   await expect(
@@ -237,3 +239,14 @@ test('la puerta: vincular la caja con el correo, la tablet con su código, el PI
     timeout: 15_000,
   });
 });
+
+/**
+ * **Otro apartado de Ajustes** (la entrega 4, 0162): en el PC la lista sigue a la izquierda; en el
+ * móvil y la tablet de pie, el apartado va a todo el ancho y se vuelve a la lista con «Todos los
+ * ajustes».
+ */
+async function irAlApartado(page: Page, nombre: string): Promise<void> {
+  const volver = page.getByRole('button', { name: 'Todos los ajustes' });
+  if (await volver.isVisible()) await volver.click();
+  await page.getByRole('button', { name: nombre }).click();
+}

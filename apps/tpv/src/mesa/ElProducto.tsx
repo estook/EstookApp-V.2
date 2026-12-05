@@ -96,23 +96,23 @@ export function ElProducto({
         ].join(' ')}
       >
         <span className="plato-de-cristal relative size-12 overflow-hidden rounded-xl">
-          {foto('text-[17px]')}
+          {foto('letra-[17px]')}
         </span>
         <span className="flex min-w-0 flex-col">
-          <b className="truncate text-[15px] font-bold">{plato.nombre}</b>
+          <b className="[overflow-wrap:break-word] letra-[15px] font-bold">{plato.nombre}</b>
           {lleva.length > 0 && (
-            <span className="truncate text-[12px] font-bold text-mal">
+            <span className="[overflow-wrap:break-word] letra-[12px] font-bold text-mal">
               ⚠ {lleva.map(elAlergeno).join(', ')}
             </span>
           )}
         </span>
         {plato.agotado ? (
-          <span className="whitespace-nowrap text-[13px] font-extrabold text-mal">Agotado</span>
+          <span className="whitespace-nowrap letra-[13px] font-extrabold text-mal">Agotado</span>
         ) : (
-          <span className="whitespace-nowrap text-[15px] font-extrabold">{precio}</span>
+          <span className="whitespace-nowrap letra-[15px] font-extrabold">{precio}</span>
         )}
         {cuantos > 0 && (
-          <span className="absolute -top-1.5 left-10 grid h-[22px] min-w-[22px] place-items-center rounded-lg bg-[#ff7a00] px-[5px] text-[12px] font-extrabold text-[#1a0d00]">
+          <span className="absolute -top-1.5 left-10 grid h-[22px] min-w-[22px] place-items-center rounded-lg bg-[#ff7a00] px-[5px] letra-[12px] font-extrabold text-[#1a0d00]">
             {cuantos}
           </span>
         )}
@@ -128,7 +128,10 @@ export function ElProducto({
       {...pulsar}
       aria-label={etiqueta}
       className={[
-        'plato-de-cristal relative overflow-hidden text-left transition-transform',
+        // La baldosa crece si el nombre entero no cabe (letra grande, nombres largos): el nombre
+        // va debajo de las iniciales, nunca encima ni cortado. «clip» y no «hidden»: con «hidden»
+        // la proporción no deja crecer la baldosa.
+        'plato-de-cristal relative flex w-full min-w-0 flex-col self-stretch overflow-clip text-left transition-transform',
         grande
           ? enMovil
             ? 'aspect-[1/1.05] rounded-[18px]'
@@ -140,22 +143,44 @@ export function ElProducto({
         lleva.length > 0 ? 'ring-2 ring-inset ring-mal' : '',
       ].join(' ')}
     >
-      {foto(
-        grande
-          ? enMovil
-            ? 'pb-[26%] text-[42px]'
-            : 'pb-[26%] text-[60px]'
-          : pequeno
-            ? 'pb-[26%] text-[28px]'
-            : 'pb-[26%] text-[44px]',
+      {plato.miniatura !== null ? (
+        foto('')
+      ) : (
+        <span
+          aria-hidden="true"
+          style={seccion}
+          className={[
+            'iniciales-del-plato absolute inset-0',
+            plato.agotado ? 'brightness-[0.55] grayscale' : '',
+          ].join(' ')}
+        />
       )}
+      {/* Las iniciales, en el sitio que deja el nombre; con foto, ese sitio va vacío. */}
+      <span
+        aria-hidden="true"
+        style={{ backgroundImage: 'none' }}
+        className={[
+          'relative flex-1',
+          plato.miniatura !== null ? '' : 'iniciales-del-plato pt-[6%] leading-none',
+          plato.agotado ? 'brightness-[0.55] grayscale' : '',
+          grande
+            ? enMovil
+              ? 'letra-[42px]'
+              : 'letra-[60px]'
+            : pequeno
+              ? 'letra-[28px]'
+              : 'letra-[44px]',
+        ].join(' ')}
+      >
+        {plato.miniatura !== null ? null : lasInicialesDelPlato(plato.nombre)}
+      </span>
       {(plato.agotado || lleva.length > 0) && (
         <span
           className={[
-            'absolute max-w-[calc(100%-18px)] truncate rounded-lg bg-[rgba(10,14,16,0.78)] font-extrabold text-[#f0796c]',
+            'absolute z-[1] max-w-[calc(100%-18px)] rounded-lg bg-[rgba(10,14,16,0.78)] font-extrabold leading-tight text-[#f0796c] [overflow-wrap:break-word]',
             pequeno
-              ? 'left-[5px] top-[5px] px-[6px] py-[2px] text-[10.5px]'
-              : 'left-[9px] top-[9px] px-[9px] py-1 text-[12px]',
+              ? 'left-[5px] top-[5px] px-[6px] py-[2px] letra-[10.5px]'
+              : 'left-[9px] top-[9px] px-[9px] py-1 letra-[12px]',
           ].join(' ')}
         >
           {plato.agotado ? 'Agotado' : `⚠ ${lleva.map(elAlergeno).join(', ')}`}
@@ -164,10 +189,10 @@ export function ElProducto({
       {cuantos > 0 && (
         <span
           className={[
-            'absolute grid place-items-center bg-[#ff7a00] font-extrabold text-[#1a0d00] shadow-[0_4px_12px_-2px_rgba(0,0,0,0.45)]',
+            'absolute z-[1] grid place-items-center bg-[#ff7a00] font-extrabold text-[#1a0d00] shadow-[0_4px_12px_-2px_rgba(0,0,0,0.45)]',
             pequeno
-              ? 'right-[5px] top-[5px] h-[22px] min-w-[22px] rounded-lg px-[5px] text-[12px]'
-              : 'right-[9px] top-[9px] h-7 min-w-7 rounded-[10px] px-[7px] text-[14px]',
+              ? 'right-[5px] top-[5px] h-[22px] min-w-[22px] rounded-lg px-[5px] letra-[12px]'
+              : 'right-[9px] top-[9px] h-7 min-w-7 rounded-[10px] px-[7px] letra-[14px]',
           ].join(' ')}
         >
           {cuantos}
@@ -175,7 +200,7 @@ export function ElProducto({
       )}
       <span
         className={[
-          'etiqueta-del-plato absolute inset-x-0 bottom-0 flex flex-col',
+          'etiqueta-del-plato relative flex flex-col',
           grande
             ? 'px-[14px] pb-[13px] pt-[34px]'
             : pequeno
@@ -185,14 +210,14 @@ export function ElProducto({
       >
         <b
           className={[
-            'line-clamp-2 font-bold leading-[1.2] [overflow-wrap:anywhere]',
+            'line-clamp-4 font-bold leading-[1.2] [overflow-wrap:anywhere]',
             grande
               ? enMovil
-                ? 'text-[14px]'
-                : 'text-[16px]'
+                ? 'letra-[14px]'
+                : 'letra-[16px]'
               : pequeno
-                ? 'text-[11.5px]'
-                : 'text-[14px]',
+                ? 'letra-[11.5px]'
+                : 'letra-[14px]',
           ].join(' ')}
         >
           {plato.nombre}
@@ -200,7 +225,7 @@ export function ElProducto({
         <span
           className={[
             'mt-[3px] font-extrabold text-[#ffd9b3]',
-            grande ? 'text-[17px]' : pequeno ? 'text-[12.5px]' : 'text-[15px]',
+            grande ? 'letra-[17px]' : pequeno ? 'letra-[12.5px]' : 'letra-[15px]',
           ].join(' ')}
         >
           {precio}

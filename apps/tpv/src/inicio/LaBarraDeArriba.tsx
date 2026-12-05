@@ -9,6 +9,7 @@ import { BotonDeLaCampana } from '../avisos/LosAvisos.tsx';
 import { usarLosSitios, type UnSitio } from '../ganchos/usarLosSitios.ts';
 import { abrirTu, LaHojaDeTu } from './LaBarraDeAbajo.tsx';
 import { Avatar } from './Avatar.tsx';
+import { usarLaBarraQueCabe } from '../ganchos/usarLaBarraQueCabe.ts';
 
 /**
  * **Arriba, siempre** (el rediseño del TPV de cristal, decisión 0162; maqueta aprobada el 4-dic):
@@ -27,6 +28,10 @@ import { Avatar } from './Avatar.tsx';
  *
  * **En el móvil**, arriba solo el símbolo, el título, la campana y quién está (que abre «Tú»); los
  * sitios van abajo, donde llega el pulgar (`LaBarraDeAbajo`).
+ *
+ * **Con cualquier letra, en una fila** (la entrega 4, 0162): la barra mide si cabe y, si no, quita
+ * por orden lo que ya se ve de otra forma —el nombre junto a las iniciales, el título junto al
+ * símbolo, los dibujos de los sitios y la palabra «Fichar» junto a su reloj—, nunca un botón.
  */
 export function LaBarraDeArriba({
   titulo,
@@ -44,9 +49,13 @@ export function LaBarraDeArriba({
   const tomaNota = puedeEditar(yo.permisos, 'accion.tomar_nota');
   const sitios = usarLosSitios(titulo);
   const enElMovil = sitios.find((s) => s.puesto)?.texto ?? titulo ?? aparato.local.nombre;
+  const cabecera = usarLaBarraQueCabe();
   return (
     <>
-      <header className="vidrio relative z-20 mx-e2 mt-e2 flex min-h-16 shrink-0 flex-wrap items-center gap-x-e3 gap-y-e2 rounded-[20px] py-e2 pl-e4 pr-e3 max-md:flex-nowrap md:mx-e3 md:mt-e3 lg:flex-nowrap">
+      <header
+        ref={cabecera}
+        className="group/barra vidrio relative z-20 mx-e2 mt-e2 flex min-h-16 shrink-0 flex-wrap items-center gap-x-e3 gap-y-e2 rounded-[20px] py-e2 pl-e4 pr-e3 max-md:flex-nowrap md:mx-e3 md:mt-e3 lg:flex-nowrap"
+      >
         <button
           type="button"
           aria-label="La sala"
@@ -58,12 +67,15 @@ export function LaBarraDeArriba({
           </span>
           {/* Entre 1024 y 1280 (la tablet tumbada), solo el símbolo, como en la maqueta: los sitios caben
               con aire a los dos lados. */}
-          <span className="flex min-w-0 flex-col lg:max-xl:hidden">
+          <span className="flex min-w-0 flex-col lg:max-xl:hidden md:group-data-[sin-titulo]/barra:hidden">
             <span className="truncate text-cuerpo font-extrabold leading-tight max-md:hidden">
               {titulo ?? aparato.local.nombre}
             </span>
             {/* En el móvil, el sitio en el que se está, corto: «Tickets», «Rápida». */}
-            <span className="truncate text-[22px] font-extrabold leading-tight tracking-[-0.015em] md:hidden">
+            <span
+              data-titulo-del-movil
+              className="overflow-hidden whitespace-nowrap letra-[22px] font-extrabold leading-tight tracking-[-0.015em] group-data-[titulo-en-dos]/barra:whitespace-normal group-data-[titulo-pequeno]/barra:letra-[18px] group-data-[titulo-en-dos]/barra:leading-[1.05] md:hidden"
+            >
               {enElMovil}
             </span>
             <span className="truncate text-etiqueta font-semibold text-texto-tenue max-md:hidden">
@@ -101,7 +113,7 @@ export function LaBarraDeArriba({
               className="flex h-10 items-center gap-e2 rounded-[12px] px-e3 font-bold boton-naranja max-md:hidden"
             >
               <IconoReloj size={18} aria-hidden />
-              <span className="max-lg:hidden">Fichar</span>
+              <span className="max-lg:hidden group-data-[sin-fichar]/barra:hidden">Fichar</span>
             </button>
           )}
           {enLaCaja && (
@@ -135,9 +147,9 @@ export function LaBarraDeArriba({
             <Avatar nombre={yo.nombre} />
           </button>
           {/* Con su nombre desde 1280: a 1024 la caja no cabe en una fila con él (se salía el candado). */}
-          <div className="relieve flex h-11 items-center gap-e2 rounded-[14px] pl-[5px] pr-[5px] max-md:hidden xl:pr-e3">
+          <div className="relieve flex h-11 items-center gap-e2 rounded-[14px] pl-[5px] pr-[5px] max-md:hidden xl:pr-e3 xl:group-data-[sin-nombre]/barra:pr-[5px]">
             <Avatar nombre={yo.nombre} />
-            <span className="max-w-[9rem] truncate text-secundario font-bold max-xl:hidden">
+            <span className="max-w-[9rem] truncate text-secundario font-bold max-xl:hidden group-data-[sin-nombre]/barra:hidden">
               {yo.nombre}
             </span>
           </div>
@@ -171,7 +183,14 @@ function DondeIr({ sitio: s }: { readonly sitio: UnSitio }) {
         s.puesto ? 'elegido-naranja' : 'text-texto-suave hover:bg-[var(--relieve)]',
       ].join(' ')}
     >
-      <Dibujo size={19} aria-hidden className={s.amarillo ? 'text-[var(--rayo)]' : undefined} />
+      <Dibujo
+        size={19}
+        aria-hidden
+        className={[
+          'shrink-0 group-data-[sin-iconos]/barra:hidden',
+          s.amarillo ? 'text-[var(--rayo)]' : '',
+        ].join(' ')}
+      />
       <span>{s.texto}</span>
       {s.cuantos !== null && (
         <span className="grid h-5 min-w-5 place-items-center rounded-[10px] bg-[var(--relieve-fuerte)] px-[6px] text-etiqueta font-extrabold text-texto-suave max-lg:hidden">

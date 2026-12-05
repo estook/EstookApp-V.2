@@ -818,10 +818,25 @@ describe('cobrar en la mesa, y el efectivo pendiente en la caja (0145)', () => {
     ]);
     const latido = losDatos<{
       cobrosPendientes: { id: string; titulo: string; enEfectivo: number }[];
+      deUnVistazo: {
+        sala: { mesas: number; comensales: number; porHacer: number };
+        caja: { desde: string; por: string } | null;
+        conectados: { estan: number; de: number; aviso: string | null };
+      } | null;
     }>(await api.ejecutar(null, 'latir_el_aparato', { llave: llaveDeLaCaja, version: 'prueba' }));
     expect(latido.cobrosPendientes).toEqual([
       expect.objectContaining({ id: pendiente, titulo: 'Mesa 2', enEfectivo: 3000 }),
     ]);
+    // **De un vistazo** (0162, entrega 4): la caja, abierta y por quién; la mesa, que pide su
+    // cobro; y la caja, que acaba de latir, conectada. Antes del PIN, sin nadie dentro.
+    const vistazo = latido.deUnVistazo;
+    expect(vistazo).not.toBeNull();
+    expect(vistazo?.caja?.por).toMatch(/\S/);
+    expect(vistazo?.sala.mesas).toBeGreaterThanOrEqual(1);
+    // El efectivo que dejó Sara: la mesa pide su cobro y la caja lo tiene por cobrar.
+    expect(vistazo?.sala.porHacer).toBeGreaterThanOrEqual(2);
+    expect(vistazo?.conectados.estan).toBeGreaterThanOrEqual(1);
+    expect(vistazo?.conectados.de).toBeGreaterThanOrEqual(vistazo?.conectados.estan ?? 0);
 
     // Con el efectivo pendiente, la cuenta no se cobra por otro lado.
     expect(

@@ -1,8 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import type { FuncionDelAparato } from '@estook/dominio';
 import { puedeEditar } from '@estook/permisos';
-import { IconoFlechaDerecha } from '@estook/iconos';
-import { EstadoVacio } from '@estook/ui';
+import {
+  IconoAtras,
+  IconoColor,
+  IconoDeclaracion,
+  IconoDesvincular,
+  IconoFlechaDerecha,
+  IconoInfo,
+} from '@estook/iconos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { irA } from '../navegar.ts';
 import { LosColoresDeLaSala } from './LosColoresDeLaSala.tsx';
@@ -14,14 +19,17 @@ import { LosAparatos } from './LosAparatos.tsx';
 import { PinYBloqueo } from './PinYBloqueo.tsx';
 import { LasReservasEnAjustes } from './LasReservasEnAjustes.tsx';
 import { usarLasReservas } from '../ganchos/usarLasReservas.ts';
-import { usarLaCaja } from '../ganchos/usarLaCaja.ts';
 import { CocinaYBarra } from './CocinaYBarra.tsx';
 import { ImpresorasYCajon } from './ImpresorasYCajon.tsx';
 import { LaCajaEnAjustes } from './LaCajaEnAjustes.tsx';
 import { Productos } from '../productos/Productos.tsx';
 import { LaDeclaracion } from './LaDeclaracion.tsx';
-import { ComoFacturaEnUnaLinea, LaFacturacion } from './LaFacturacion.tsx';
+import { LaFacturacion } from './LaFacturacion.tsx';
 import { ElegirElTema } from './ElegirElTema.tsx';
+import { ElegirLaLetra } from './ElegirLaLetra.tsx';
+import { Avatar } from '../inicio/Avatar.tsx';
+import { LaBarraDeAbajo } from '../inicio/LaBarraDeAbajo.tsx';
+import { usarLaFacturacionDelTpv } from '../ganchos/usarLaFacturacionDelTpv.ts';
 
 /**
  * **Ajustes del TPV**, detrás del engranaje (la entrada nueva, maqueta 2; Anexo 11.13): todo lo
@@ -40,6 +48,12 @@ import { ElegirElTema } from './ElegirElTema.tsx';
  *
  * Lo que llega con su entrega (el datáfono) **no se enseña hasta que funcione**; la caja, desde R3 · 1 (0144); las
  * impresoras y el cajón, desde T5 · 1 (0119). «Editar sala» vive aquí, en «La sala y las mesas».
+ *
+ * **Desde el rediseño de cristal (0162, entrega 4), como la maqueta**: en la caja, la lista a la
+ * izquierda —«Este aparato» arriba, los tres grupos con lo que dice cada uno en corto y, al pie,
+ * Colores y Declaración— y lo elegido a la derecha; sin elegir nada, «Este aparato». Por debajo de
+ * 1024 (la tablet de pie y el móvil), la lista y, al tocar, el apartado a todo el ancho con su
+ * «Todos los ajustes». En el comandero, solo «Tu sesión». Lo que hace cada cosa, el de antes.
  */
 
 interface Apartado {
@@ -57,12 +71,8 @@ interface Apartado {
  * siete cosas mezcladas, y «El dinero», con los aparatos dentro. Cada uno con su línea pequeña.
  */
 const GRUPOS = ['El servicio', 'El dinero', 'Los aparatos'] as const;
-const DE_QUE_VA: Readonly<Record<(typeof GRUPOS)[number], string>> = {
-  'El servicio': 'lo de cada día',
-  'El dinero': 'cobrar y Hacienda',
-  'Los aparatos': 'y quién entra',
-};
 const DE_AQUI_DENTRO: readonly string[] = [
+  'aparato',
   'productos',
   'cocina',
   'reservas',
@@ -196,8 +206,8 @@ const LA_DECLARACION: Apartado = {
 
 /**
  * **Los colores de la sala** (0148; con sus minutos desde el rediseño de cristal, 0162): para todos
- * los de la caja, al pie junto a la declaración y, dentro, en El servicio. Los minutos, solo quien
- * ajusta el TPV.
+ * los de la caja, al pie de la lista junto a la declaración (desde la entrega 4, solo ahí, como en
+ * la maqueta). Los minutos, solo quien ajusta el TPV.
  */
 const LOS_COLORES: Apartado = {
   id: 'colores',
@@ -213,294 +223,298 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
   const apartados = losApartados(yo.permisos);
   const conLaDeclaracion = [...apartados, LA_DECLARACION, LOS_COLORES];
   const ajustaElTpv = puedeEditar(yo.permisos, 'accion.ajustes_del_tpv');
+  const vincula = puedeEditar(yo.permisos, 'accion.vincular_aparatos');
   const elegido = direccion.split('/')[1];
   const resto = direccion.split('/').slice(2).join('/');
-  // La sala y los agotados son pantallas enteras: aquí dentro, solo los otros cuatro.
+  // La sala y los agotados son pantallas enteras: aquí dentro, solo los demás.
   const puede = (id: string) =>
-    DE_AQUI_DENTRO.includes(id) && conLaDeclaracion.some((a) => a.id === id);
+    DE_AQUI_DENTRO.includes(id) && (id === 'aparato' || conLaDeclaracion.some((a) => a.id === id));
 
-  // **«Tu sesión», en todos los aparatos** (0143): cambiar de persona y el tema se tocan
-  // también en el comandero; lo demás, solo en la caja (0115).
+  // **«Tu sesión», en todos los aparatos** (0143): cambiar de persona, el tema y la letra se
+  // tocan también en el comandero; lo demás, solo en la caja (0115).
   if (
     aparato.funcion !== 'caja' ||
     (apartados.length === 0 && elegido !== 'declaracion' && elegido !== 'colores')
   ) {
     return (
-      <div className="flex min-h-pantalla flex-col bg-fondo text-texto">
+      <div className="fondo-con-luz flex min-h-pantalla flex-col text-texto">
         <LaBarraDeArriba titulo="Ajustes" />
-        <main className="flex w-full max-w-[40rem] flex-col gap-e5 p-e4 md:p-e5">
-          <TuSesion desvincular={false} />
-          <EstadoVacio
-            compacto
-            titulo={
-              aparato.funcion !== 'caja' ? 'Lo demás, en la caja' : 'Lo demás, quien lleva el local'
-            }
-            frase={
-              aparato.funcion !== 'caja'
-                ? 'La sala, los productos, las impresoras y los aparatos se ajustan en la caja.'
-                : 'La sala, los productos, las impresoras y los aparatos los ajusta quien lleva el local.'
-            }
-            dibujo="candado"
-            sinAccionPorque="No hay nada más que hacer aquí."
-          />
-          {/* La declaración, a mano de todos los de la caja, también de quien no ajusta nada. */}
-          {aparato.funcion === 'caja' && <ElPie />}
-          <LosColoresDeLaSala conMinutos={false} />
-        </main>
-      </div>
-    );
-  }
-
-  // **El engranaje**: los grupos, con lo que dice cada uno. Dos columnas en la tablet que se
-  // reparten solas, para que ningún grupo deje media fila vacía.
-  if (elegido === undefined || !puede(elegido)) {
-    return (
-      <div className="flex min-h-pantalla flex-col bg-fondo text-texto">
-        <LaBarraDeArriba titulo="Ajustes" />
-        <main className="flex flex-col gap-e4 p-e4 md:p-e5">
-          <div className="gap-e5 md:columns-2">
-            <div className="mb-e5 break-inside-avoid">
-              <TuSesion desvincular={puedeEditar(yo.permisos, 'accion.vincular_aparatos')} />
+        <main className="flex w-full flex-1 justify-center p-[12px]">
+          <section className="vidrio flex w-full max-w-[760px] flex-col gap-[16px] self-start rounded-[24px] px-[18px] py-[20px] md:px-[30px] md:py-[26px]">
+            <TuSesion desvincular={false} />
+            <div className="flex items-start gap-[10px] rounded-[16px] bg-[var(--info-tinte)] px-[16px] py-[14px] text-info">
+              <IconoInfo size={20} className="mt-[1px] shrink-0" />
+              <span className="flex min-w-0 flex-col gap-[2px]">
+                <b className="letra-[14.5px] font-bold">
+                  {aparato.funcion !== 'caja'
+                    ? 'Lo demás, en la caja'
+                    : 'Lo demás, quien lleva el local'}
+                </b>
+                <span className="letra-[13.5px] font-semibold">
+                  {aparato.funcion !== 'caja'
+                    ? 'La sala, los productos, las impresoras y los aparatos se ajustan en la caja.'
+                    : 'La sala, los productos, las impresoras y los aparatos los ajusta quien lleva el local.'}
+                </span>
+              </span>
             </div>
-            {GRUPOS.map((grupo) => {
-              // Los colores, siempre a mano en El servicio, con los minutos de Marchar, Cobro y la campana (0163).
-              const suyos = [...apartados, LOS_COLORES].filter((a) => a.grupo === grupo);
-              if (suyos.length === 0) return null;
-              return (
-                <section
-                  key={grupo}
-                  aria-label={grupo}
-                  className="mb-e5 flex break-inside-avoid flex-col gap-e2"
-                >
-                  <h2 className="flex flex-wrap items-baseline gap-x-e3 text-pantalla font-bold">
-                    {grupo}
-                    <span className="text-secundario font-semibold text-texto-tenue">
-                      {DE_QUE_VA[grupo]}
-                    </span>
-                  </h2>
-                  <div className="flex flex-col overflow-hidden rounded-mayor bg-superficie">
-                    {suyos.map((a) => (
-                      <Fila key={a.id} apartado={a} />
-                    ))}
-                  </div>
-                </section>
-              );
-            })}
-            <ElPie />
-          </div>
+            {/* La declaración, a mano de todos los de la caja, también de quien no ajusta nada. */}
+            {aparato.funcion === 'caja' && <ElPie elegido={elegido} />}
+            <LosColoresDeLaSala conMinutos={false} />
+          </section>
         </main>
+        <LaBarraDeAbajo />
       </div>
     );
   }
 
-  // **Un apartado**, con los demás a un lado para pasar de uno a otro.
+  // Sin elegir nada (o algo que no está), «Este aparato»: a la derecha desde 1024; por debajo (la
+  // tablet de pie y el móvil), solo la lista, y lo elegido a todo el ancho con su «Todos los ajustes».
+  const enLaLista = elegido === undefined || !puede(elegido);
+  const loElegido = enLaLista ? 'aparato' : elegido;
   return (
-    <div className="flex min-h-pantalla flex-col bg-fondo text-texto">
+    <div className="fondo-con-luz flex min-h-pantalla flex-col text-texto lg:h-pantalla lg:min-h-0">
       <LaBarraDeArriba titulo="Ajustes" />
-      <div className="flex flex-1 flex-col md:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col p-[12px] lg:grid lg:grid-cols-[max(318px,calc(318px*var(--escala)))_minmax(0,1fr)] lg:gap-[12px]">
         <nav
           aria-label="Ajustes del TPV"
-          className="flex gap-e2 overflow-x-auto border-b border-borde bg-superficie p-e3 md:w-[16rem] md:flex-col md:border-b-0 md:border-r"
+          className={[
+            'vidrio flex flex-col gap-[4px] rounded-[24px] p-[10px] [scrollbar-width:thin] lg:min-h-0 lg:overflow-y-auto',
+            enLaLista ? '' : 'max-lg:hidden',
+          ].join(' ')}
+        >
+          <button
+            type="button"
+            aria-current={loElegido === 'aparato' ? 'page' : undefined}
+            onClick={() => {
+              irA('ajustes/aparato');
+            }}
+            className={[
+              'flex w-full shrink-0 items-center gap-[11px] rounded-[16px] px-[10px] py-[8px] text-left',
+              loElegido === 'aparato' ? 'lg:elegido-naranja relieve' : 'relieve',
+            ].join(' ')}
+          >
+            <Avatar nombre={yo.nombre} lado={42} />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <b className="letra-[15px] font-bold text-texto">{yo.nombre}</b>
+              <span className="letra-[12.5px] font-semibold text-texto-tenue">
+                Este aparato · {aparato.nombre}
+              </span>
+            </span>
+            <IconoFlechaDerecha size={18} className="shrink-0 text-texto-tenue" />
+          </button>
+          {GRUPOS.map((grupo) => {
+            // Los colores, al pie con la declaración (la maqueta del 4-dic), no también aquí.
+            const suyos = apartados.filter((a) => a.grupo === grupo);
+            if (suyos.length === 0) return null;
+            return (
+              <section key={grupo} aria-label={grupo} className="flex flex-col gap-[2px]">
+                <h2 className="mx-[10px] mb-[2px] mt-[4px] letra-[12.5px] font-bold text-texto-tenue">
+                  {grupo}
+                </h2>
+                {suyos.map((a) => (
+                  <Fila key={a.id} apartado={a} elegido={loElegido} />
+                ))}
+              </section>
+            );
+          })}
+          <div className="mt-auto pt-[6px]">
+            <ElPie elegido={loElegido} />
+          </div>
+        </nav>
+        <main
+          className={[
+            '@container vidrio flex min-w-0 flex-col rounded-[24px] px-[18px] py-[20px] [scrollbar-width:thin] md:px-[30px] md:py-[26px] lg:min-h-0 lg:overflow-y-auto',
+            enLaLista ? 'max-lg:hidden' : '',
+          ].join(' ')}
         >
           <button
             type="button"
             onClick={() => {
               irA('ajustes');
             }}
-            className="min-h-toque shrink-0 rounded-grande px-e4 text-left font-semibold text-texto-suave"
+            className="mb-[14px] flex min-h-toque items-center gap-[8px] self-start rounded-[12px] pr-[10px] letra-[14.5px] font-bold text-texto-suave lg:hidden"
           >
-            ‹ Todos los ajustes
+            <IconoAtras size={20} />
+            Todos los ajustes
           </button>
-          {GRUPOS.map((grupo) => {
-            // Los colores, siempre a mano en El servicio, con los minutos de Marchar, Cobro y la campana (0163).
-            const suyos = [...apartados, LOS_COLORES].filter((a) => a.grupo === grupo);
-            if (suyos.length === 0) return null;
-            return (
-              <div key={grupo} className="contents md:flex md:flex-col md:gap-e1">
-                <span className="hidden px-e3 pt-e3 text-etiqueta font-bold uppercase tracking-wider text-texto-tenue md:block">
-                  {grupo}
-                </span>
-                {suyos.map((a) => (
-                  <BotonDeAlLado key={a.id} apartado={a} elegido={elegido} />
-                ))}
-              </div>
-            );
-          })}
-          {elegido === 'declaracion' && (
-            <BotonDeAlLado apartado={LA_DECLARACION} elegido={elegido} />
-          )}
-        </nav>
-        <main className="flex-1 p-e4 md:p-e6">
-          {elegido === 'productos' ? (
+          {loElegido === 'aparato' ? (
+            <TuSesion desvincular={vincula} />
+          ) : loElegido === 'productos' ? (
             <Productos resto={resto} />
-          ) : elegido === 'pin' ? (
+          ) : loElegido === 'pin' ? (
             <PinYBloqueo />
-          ) : elegido === 'cocina' ? (
+          ) : loElegido === 'cocina' ? (
             <CocinaYBarra />
-          ) : elegido === 'reservas' ? (
+          ) : loElegido === 'reservas' ? (
             <LasReservasEnAjustes />
-          ) : elegido === 'impresoras' ? (
+          ) : loElegido === 'impresoras' ? (
             <ImpresorasYCajon />
-          ) : elegido === 'caja' ? (
+          ) : loElegido === 'caja' ? (
             <LaCajaEnAjustes />
-          ) : elegido === 'facturacion' ? (
+          ) : loElegido === 'facturacion' ? (
             <LaFacturacion />
-          ) : elegido === 'declaracion' ? (
+          ) : loElegido === 'declaracion' ? (
             <LaDeclaracion />
-          ) : elegido === 'colores' ? (
+          ) : loElegido === 'colores' ? (
             <LosColoresDeLaSala conMinutos={ajustaElTpv} />
           ) : (
             <LosAparatos resto={resto} />
           )}
         </main>
       </div>
+      <LaBarraDeAbajo />
     </div>
   );
 }
 
 /**
- * El pie del engranaje (maqueta del 4-dic): **Colores** y **Declaración**, a mano de todos y sin
+ * El pie de la lista (maqueta del 4-dic): **Colores** y **Declaración**, a mano de todos y sin
  * ocupar un grupo.
  */
-function ElPie() {
+function ElPie({ elegido }: { readonly elegido: string | undefined }) {
   return (
-    <div className="mb-e5 flex break-inside-avoid gap-e2">
-      {[LOS_COLORES, LA_DECLARACION].map((a) => (
-        <button
-          key={a.id}
-          type="button"
-          onClick={() => {
-            irA(a.ir);
-          }}
-          className="flex min-h-toque flex-1 items-center justify-center gap-e2 rounded-grande bg-superficie px-e4 font-semibold"
-        >
-          <IconoEnSuColor dibujo={a.dibujo} tono={a.tono} lado={28} />
-          {a.id === 'declaracion' ? 'Declaración' : a.nombre}
-        </button>
-      ))}
+    <div className="flex gap-[6px] border-t border-[var(--linea-vidrio)] pt-[6px]">
+      {[LOS_COLORES, LA_DECLARACION].map((a) => {
+        const Dibujo = a.id === 'declaracion' ? IconoDeclaracion : IconoColor;
+        return (
+          <button
+            key={a.id}
+            type="button"
+            aria-current={elegido === a.id ? 'page' : undefined}
+            onClick={() => {
+              irA(a.ir);
+            }}
+            className={[
+              'flex min-h-toque flex-1 items-center justify-center gap-[7px] whitespace-nowrap rounded-[11px] px-[9px] letra-[12.5px] font-bold',
+              elegido === a.id ? 'elegido-naranja' : 'text-texto-suave',
+            ].join(' ')}
+          >
+            <Dibujo size={16} className="shrink-0" />
+            {a.id === 'declaracion' ? 'Declaración' : a.nombre}
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-/** Un apartado en la barra de al lado: arriba en el móvil, a la izquierda en la tablet. */
-function BotonDeAlLado({
+/** Una fila de la lista: su dibujo, su nombre y, a la derecha, cómo está en corto. */
+function Fila({
   apartado: a,
   elegido,
 }: {
   readonly apartado: Apartado;
   readonly elegido: string | undefined;
 }) {
+  const puesto = elegido === a.id;
   return (
     <button
       type="button"
-      aria-current={elegido === a.id ? 'page' : undefined}
+      aria-current={puesto ? 'page' : undefined}
       onClick={() => {
         irA(a.ir);
       }}
       className={[
-        'flex min-h-toque shrink-0 items-center gap-e3 rounded-grande px-e3 text-left font-semibold',
-        elegido === a.id ? 'bg-charcoal font-bold' : '',
+        'flex min-h-[42px] w-full shrink-0 items-center gap-[11px] whitespace-nowrap rounded-[13px] px-[10px] text-left letra-[14.5px] font-semibold',
+        puesto ? 'elegido-naranja' : 'active:bg-[var(--relieve)]',
       ].join(' ')}
     >
-      <IconoEnSuColor dibujo={a.dibujo} tono={a.tono} lado={32} />
-      {a.nombre}
-    </button>
-  );
-}
-
-/** Una fila de la lista: su dibujo, su nombre y cómo está, en una línea cada uno. */
-function Fila({ apartado: a }: { readonly apartado: Apartado }) {
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        irA(a.ir);
-      }}
-      className="flex min-h-[4.5rem] items-center gap-e4 border-b border-borde px-e4 py-e3 text-left last:border-b-0 active:bg-charcoal"
-    >
-      <IconoEnSuColor dibujo={a.dibujo} tono={a.tono} lado={44} />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-seccion font-bold">{a.nombre}</span>
-        <span className="truncate text-cuerpo text-texto-suave">
-          <ComoEsta id={a.id} />
-        </span>
+      <IconoEnSuColor dibujo={a.dibujo} tono={a.tono} lado={30} />
+      <span className="text-texto">{a.nombre}</span>
+      <span className="ml-auto pl-[6px] letra-[12.5px] font-semibold text-texto-tenue">
+        <ComoEsta id={a.id} />
       </span>
-      <IconoFlechaDerecha size={22} className="shrink-0 text-texto-tenue" />
+      <IconoFlechaDerecha size={16} className="shrink-0 text-texto-tenue lg:hidden" />
     </button>
   );
 }
 
 /**
- * **Tu sesión** (el repaso del 8-nov, 0143): **cambiar de persona** (vuelve al PIN y deja el
- * aparato listo para el siguiente), **el tema** de este aparato y, a quien vincula aparatos en
- * la caja, **desvincular este aparato**, que lleva a su ficha y pide confirmar allí.
+ * **Tu sesión** (el repaso del 8-nov, 0143), «Este aparato» en la caja: **cambiar de persona**
+ * (vuelve al PIN y deja el aparato listo para el siguiente), **cómo se ve** —el tema y la letra de
+ * este aparato— y, a quien vincula aparatos en la caja, **desvincular este aparato**, que lleva a
+ * su ficha y pide confirmar allí.
  */
 function TuSesion({ desvincular }: { readonly desvincular: boolean }) {
   const { yo, aparato, bloquear } = usarSesion();
+  const titulo = aparato.funcion === 'caja' ? 'Este aparato' : 'Tu sesión';
   return (
-    <section aria-label="Tú" className="flex flex-col gap-e2">
-      <h2 className="text-pantalla font-bold">Tú</h2>
-      <div className="flex flex-col overflow-hidden rounded-mayor bg-superficie">
+    <section aria-labelledby="tu-sesion" className="flex flex-col gap-[16px]">
+      <div>
+        <h2 id="tu-sesion" className="letra-[28px] font-extrabold tracking-[-0.015em]">
+          {titulo}
+        </h2>
+        <p className="mt-[4px] letra-[14px] font-semibold text-texto-tenue">
+          {aparato.nombre} · {aparato.local.nombre}
+        </p>
+      </div>
+      <div className="relieve flex flex-wrap items-center gap-x-[14px] gap-y-[10px] rounded-[18px] px-[18px] py-[12px]">
+        <Avatar nombre={yo.nombre} lado={40} />
+        <span className="flex min-w-[8rem] flex-1 flex-col">
+          <b className="letra-[15px] font-semibold">{yo.nombre}</b>
+          <span className="letra-[12.5px] font-semibold text-texto-tenue">Vuelve al PIN</span>
+        </span>
         <button
           type="button"
           onClick={bloquear}
-          className="flex min-h-[4.5rem] items-center gap-e4 border-b border-borde px-e4 py-e3 text-left active:bg-charcoal"
+          className="relieve-fuerte min-h-toque shrink-0 whitespace-nowrap rounded-[11px] px-[14px] letra-[13.5px] font-bold"
         >
-          <IconoEnSuColor dibujo="persona" tono="azul" lado={44} />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-seccion font-bold">Cambiar de persona</span>
-            <span className="truncate text-cuerpo text-texto-suave">
-              Ahora {yo.nombre} · vuelve al PIN
-            </span>
-          </span>
-          <IconoFlechaDerecha size={22} className="shrink-0 text-texto-tenue" />
+          Cambiar de persona
         </button>
-        <div className="flex min-h-[4.5rem] flex-wrap items-center gap-e4 px-e4 py-e3">
-          <IconoEnSuColor dibujo="tema" tono="ambar" lado={44} />
-          <span id="el-tema" className="flex-1 text-seccion font-bold">
+      </div>
+      <div className="relieve flex flex-col rounded-[18px]">
+        <h3 className="px-[18px] pt-[13px] letra-[13px] font-bold text-texto-tenue">Cómo se ve</h3>
+        <div className="flex flex-wrap items-center gap-x-[14px] gap-y-[8px] px-[18px] py-[10px]">
+          <span id="el-tema" className="flex-1 whitespace-nowrap letra-[15px] font-semibold">
             Tema
           </span>
           <ElegirElTema etiquetadoPor="el-tema" />
         </div>
-        {desvincular && (
+        <div className="flex flex-wrap items-center gap-x-[14px] gap-y-[8px] border-t border-[var(--linea-vidrio)] px-[18px] py-[10px]">
+          <span id="la-letra" className="flex-1 whitespace-nowrap letra-[15px] font-semibold">
+            Tamaño de letra
+          </span>
+          <ElegirLaLetra etiquetadoPor="la-letra" />
+        </div>
+      </div>
+      {desvincular && (
+        <div className="relieve flex flex-wrap items-center gap-x-[14px] gap-y-[6px] rounded-[18px] px-[18px] py-[12px]">
+          <span className="flex min-w-[12rem] flex-1 flex-col">
+            <b className="letra-[15px] font-semibold">Desvincular este aparato</b>
+            <span className="letra-[12.5px] font-semibold text-texto-tenue">
+              Para volver a usarlo hará falta un código nuevo
+            </span>
+          </span>
           <button
             type="button"
             onClick={() => {
               irA(`ajustes/aparatos/${aparato.terminalId}`);
             }}
-            className="flex min-h-[4.5rem] items-center gap-e4 border-t border-borde px-e4 py-e3 text-left active:bg-charcoal"
+            className="flex min-h-toque shrink-0 items-center gap-[8px] whitespace-nowrap px-[2px] letra-[14.5px] font-bold text-mal"
           >
-            <IconoEnSuColor dibujo="salir" tono="rojo" lado={44} />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-seccion font-bold text-mal">Desvincular este aparato</span>
-              <span className="truncate text-cuerpo text-texto-suave">
-                {aparato.nombre} deja de valer · se vuelve con un código
-              </span>
-            </span>
-            <IconoFlechaDerecha size={22} className="shrink-0 text-texto-tenue" />
+            <IconoDesvincular size={18} />
+            Desvincular
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }
 
-/** La línea de cada fila: cómo está ahora, o qué se hace ahí si no se sabe todavía. */
+/** Cómo está cada cosa, en corto (maqueta del 4-dic): lo que cabe a la derecha de su fila. */
 function ComoEsta({ id }: { readonly id: string }) {
   if (id === 'agotados') return <LosAgotadosDeHoy />;
   if (id === 'sala') return <LaSala />;
   if (id === 'productos') return <LosProductos />;
-  if (id === 'cocina') return <LaCocina />;
   if (id === 'reservas') return <ComoVanLasReservas />;
   if (id === 'aparatos') return <LosAparatosDelLocal />;
   if (id === 'impresoras') return <LasImpresorasDelLocal />;
-  if (id === 'caja') return <LaCajaEnUnaLinea />;
-  if (id === 'facturacion') return <ComoFacturaEnUnaLinea />;
-  if (id === 'declaracion') return <>Lo que Estook declara a Hacienda</>;
-  return <ElBloqueo />;
+  if (id === 'facturacion') return <ComoFacturaEnCorto />;
+  if (id === 'pin') return <ElBloqueo />;
+  return null;
 }
 
-/** «8 secciones · 40 productos», o qué se hace ahí si aún no hay botonera. */
+/** Cuántos productos tiene la botonera, si ya hay. */
 function LosProductos() {
   const { cliente } = usarSesion();
   // La misma clave que Productos y precios: al entrar, ya está leída.
@@ -513,18 +527,11 @@ function LosProductos() {
     },
   });
   const datos = botonera.data;
-  if (datos === undefined || datos.camino === null)
-    return <>Las secciones, sus productos y sus precios</>;
-  const secciones = datos.paginas.length;
-  const productos = datos.paginas.reduce((n, g) => n + g.botones.length, 0);
-  return (
-    <>
-      {secciones === 1 ? '1 sección' : `${String(secciones)} secciones`} ·{' '}
-      {productos === 1 ? '1 producto' : `${String(productos)} productos`}
-    </>
-  );
+  if (datos === undefined || datos.camino === null) return null;
+  return <>{datos.paginas.reduce((n, g) => n + g.botones.length, 0)}</>;
 }
 
+/** Cuántos platos están agotados; sin ninguno, nada. */
 function LosAgotadosDeHoy() {
   const { cliente } = usarSesion();
   const platos = useQuery({
@@ -537,73 +544,20 @@ function LosAgotadosDeHoy() {
       return respuesta.datos.platos;
     },
   });
-  const agotados = (platos.data ?? []).filter((p) => p.agotado !== null);
-  if (platos.data === undefined) return <>Marcar lo que se ha acabado</>;
-  if (agotados.length === 0) return <>Nada agotado</>;
-  const nombres = agotados.slice(0, 3).map((p) => p.nombre);
-  return (
-    <>
-      {agotados.length === 1 ? '1 plato' : `${String(agotados.length)} platos`}:{' '}
-      {nombres.join(', ')}
-      {agotados.length > 3 ? '…' : ''}
-    </>
-  );
+  const agotados = (platos.data ?? []).filter((p) => p.agotado !== null).length;
+  return agotados === 0 ? null : <>{agotados}</>;
 }
 
 function LaSala() {
   const conectado = usarAlSegundo();
   const plano = usarElPlano(conectado);
   const zonas = (plano.data?.zonas ?? []).filter((z) => z.mesas.length > 0 || z.cosas.length > 0);
-  if (plano.data === undefined) return <>Dibujar, mover y añadir</>;
-  if (zonas.length === 0) return <>Sin dibujar. Dibújala aquí, a ojo</>;
-  const mesas = zonas.reduce((n, z) => n + z.mesas.length, 0);
-  return (
-    <>
-      {zonas.length === 1 ? '1 zona' : `${String(zonas.length)} zonas`} ·{' '}
-      {mesas === 1 ? '1 mesa' : `${String(mesas)} mesas`}
-    </>
-  );
+  if (plano.data === undefined) return null;
+  if (zonas.length === 0) return <>Sin dibujar</>;
+  return <>{zonas.length === 1 ? '1 zona' : `${String(zonas.length)} zonas`}</>;
 }
 
-function LaCocina() {
-  const { cliente } = usarSesion();
-  const ajustes = useQuery({
-    queryKey: ['la_cocina_y_la_barra'],
-    queryFn: async () => {
-      const respuesta = await cliente.consultar<{
-        avisoMin: number;
-        tardeMin: number;
-        suena: boolean;
-      }>('la_cocina_y_la_barra');
-      if (!respuesta.ok) throw new FalloDeLaSala(respuesta.error);
-      return respuesta.datos;
-    },
-  });
-  const a = ajustes.data;
-  if (a === undefined) return <>Los minutos del color y el sonido</>;
-  return (
-    <>
-      Ámbar {a.avisoMin}′, rojo {a.tardeMin}′ · {a.suena ? 'suena' : 'sin sonido'}
-    </>
-  );
-}
-
-const EN_SINGULAR: Readonly<Record<FuncionDelAparato, string>> = {
-  caja: 'caja',
-  comandero: 'comandero',
-  cocina: 'pantalla de cocina',
-  barra: 'pantalla de barra',
-  fichar: 'para fichar',
-};
-
-const EN_PLURAL: Readonly<Record<FuncionDelAparato, string>> = {
-  caja: 'cajas',
-  comandero: 'comanderos',
-  cocina: 'pantallas de cocina',
-  barra: 'pantallas de barra',
-  fichar: 'para fichar',
-};
-
+/** Cuántos aparatos valen ahora. */
 function LosAparatosDelLocal() {
   const { cliente } = usarSesion();
   const aparatos = useQuery({
@@ -614,20 +568,11 @@ function LosAparatosDelLocal() {
       return respuesta.datos;
     },
   });
-  if (aparatos.data === undefined) return <>Vincular, cambiar y quitar</>;
-  const cuantos = new Map<FuncionDelAparato, number>();
-  for (const a of aparatos.data.aparatos.filter((x) => x.vale)) {
-    cuantos.set(a.funcion, (cuantos.get(a.funcion) ?? 0) + 1);
-  }
-  const partes = (['caja', 'comandero', 'cocina', 'barra', 'fichar'] as const).flatMap((f) => {
-    const n = cuantos.get(f) ?? 0;
-    if (n === 0) return [];
-    return [n === 1 ? `1 ${EN_SINGULAR[f]}` : `${String(n)} ${EN_PLURAL[f]}`];
-  });
-  return <>{partes.join(' · ')}</>;
+  if (aparatos.data === undefined) return null;
+  return <>{aparatos.data.aparatos.filter((x) => x.vale).length}</>;
 }
 
-/** «2 impresoras · 1 cajón», o qué se hace ahí si todavía no hay ninguna. */
+/** «1 aviso» si alguna se ha quedado sin papel o no responde; si no, cuántas hay. */
 function LasImpresorasDelLocal() {
   const { cliente } = usarSesion();
   const lista = useQuery({
@@ -641,41 +586,38 @@ function LasImpresorasDelLocal() {
     },
   });
   const impresoras = lista.data?.impresoras;
-  if (impresoras === undefined || impresoras.length === 0) {
-    return <>Imprimir las comandas y la cuenta, y el cajón</>;
-  }
-  const cajones = impresoras.filter((i) => i.tieneCajon).length;
-  const mal = impresoras.filter((i) => i.estado === 'sin_papel' || i.estado === 'no_responde');
-  return (
-    <>
-      {impresoras.length === 1 ? '1 impresora' : `${String(impresoras.length)} impresoras`}
-      {cajones === 0 ? '' : cajones === 1 ? ' · 1 cajón' : ` · ${String(cajones)} cajones`}
-      {mal.length === 0 ? '' : ` · ${String(mal.length)} con un problema`}
-    </>
-  );
+  if (impresoras === undefined || impresoras.length === 0) return null;
+  const mal = impresoras.filter(
+    (i) => i.estado === 'sin_papel' || i.estado === 'no_responde',
+  ).length;
+  if (mal > 0) return <>{mal === 1 ? '1 aviso' : `${String(mal)} avisos`}</>;
+  return <>{impresoras.length}</>;
 }
 
-/** «Propinas al bote · recuento al abrir»: lo que más cambia cómo se cierra. */
-function LaCajaEnUnaLinea() {
-  const caja = usarLaCaja();
-  const a = caja.data?.ajustes;
-  if (a === undefined) return <>Quién la abre, el recuento, las propinas y las formas de pago</>;
+/** VERI*FACTU, NO VERI*FACTU o SII; sin el alta, dicho. */
+function ComoFacturaEnCorto() {
+  const lo = usarLaFacturacionDelTpv();
+  if (lo.data === undefined) return null;
+  const e = lo.data.empresa;
+  if (e === null) return <>Sin alta</>;
   return (
     <>
-      Propinas {a.propinasEnElCajon === true ? 'en el cajón' : 'al bote'} ·{' '}
-      {a.recuentoAlAbrir ? 'recuento al abrir' : 'sin recuento al abrir'}
+      {e.modalidad === 'verifactu'
+        ? 'VERI*FACTU'
+        : e.modalidad === 'sin_envio'
+          ? 'NO VERI*FACTU'
+          : 'SII'}
     </>
   );
 }
 
 function ElBloqueo() {
   const { aparato } = usarSesion();
-  const minutos = aparato.bloqueo.minutos;
-  return <>Se bloquea {minutos === 1 ? 'al minuto' : `a los ${String(minutos)} min`}</>;
+  return <>{aparato.bloqueo.minutos} min</>;
 }
 
 function ComoVanLasReservas() {
   const lo = usarLasReservas();
-  if (lo.data === undefined) return <>Apagadas de fábrica</>;
+  if (lo.data === undefined) return null;
   return <>{lo.data.encendidas ? 'Encendidas' : 'Apagadas'}</>;
 }

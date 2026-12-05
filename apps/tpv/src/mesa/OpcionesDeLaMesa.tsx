@@ -280,7 +280,7 @@ export function OpcionesDeLaMesa({
   const pie = (
     <div className="flex flex-col gap-e2">
       {loPendiente}
-      <div className={`grid gap-e2 ${marcanServido ? 'grid-cols-4' : 'grid-cols-3'}`}>
+      <div className={`@container grid gap-e2 ${marcanServido ? 'grid-cols-4' : 'grid-cols-3'}`}>
         <BotonDeLaMesa
           icono={IconoAnadir}
           texto="Pedir"
@@ -303,6 +303,8 @@ export function OpcionesDeLaMesa({
           texto="Cuenta"
           etiqueta="Imprimir la cuenta"
           detalle={hayParaLaCuenta ? 'imprimir' : 'sin impresora'}
+          // Si no cabe en su botón, sin la línea: lo apagado ya se ve, y el porqué va en la etiqueta.
+          detalleSoloSiCabe={marcanServido ? '@max-[25em]:hidden' : '@max-[19em]:hidden'}
           {...(hayParaLaCuenta ? { onClick: imprimirLaCuenta } : { apagado: 'sin impresora' })}
         />
         {/* Cobrar (R3 · 1, 0144): en la caja; en un comandero, dice que se cobra en la caja. */}
@@ -373,6 +375,8 @@ export function OpcionesDeLaMesa({
       {...(paso === 'mesa' ? { acciones: iconos, pie } : {})}
     >
       {paso === 'mesa' && (
+        // Si no cabe en una fila (la letra grande), baja entera la parte que no cabe, nunca a
+        // media frase (la entrega 4, 0162).
         <p className="mb-e2 mt-e2 text-secundario text-texto-suave">
           {[
             comensales(cuenta.personas),
@@ -380,7 +384,12 @@ export function OpcionesDeLaMesa({
             `sentados hace ${cuantoLlevan(cuenta.minutos)}`,
           ]
             .filter((x) => x !== null)
-            .join(' · ')}
+            .map((x, i) => (
+              <span key={i} className="whitespace-nowrap">
+                {i > 0 ? ' · ' : ''}
+                {x}
+              </span>
+            ))}
         </p>
       )}
 
@@ -861,7 +870,9 @@ function LaHojaDeLaMesa({
       className="flex min-h-0 flex-1 flex-col"
     >
       <header className="flex shrink-0 items-center gap-e2 border-b border-borde px-e4 py-e3">
-        <h2 className="min-w-0 flex-1 truncate text-pantalla font-bold">{titulo}</h2>
+        <h2 className="min-w-0 flex-1 [overflow-wrap:break-word] text-pantalla font-bold">
+          {titulo}
+        </h2>
         {acciones}
         <button
           type="button"
@@ -916,6 +927,7 @@ function BotonDeLaMesa({
   texto,
   etiqueta = texto,
   detalle,
+  detalleSoloSiCabe = '',
   principal = false,
   onClick,
   apagado,
@@ -925,6 +937,8 @@ function BotonDeLaMesa({
   /** Lo que oye quien no ve, si dice más que el texto: «Imprimir la cuenta». */
   readonly etiqueta?: string;
   readonly detalle?: string;
+  /** Cuándo se quita la línea pequeña, por el ancho de la fila de botones (su `@container`). */
+  readonly detalleSoloSiCabe?: string;
   readonly principal?: boolean;
   readonly onClick?: () => void;
   /** Por qué no se puede: «llega pronto», «sin impresora». */
@@ -946,7 +960,8 @@ function BotonDeLaMesa({
       {detalle !== undefined && (
         <span
           className={[
-            'text-etiqueta font-semibold',
+            'whitespace-nowrap text-etiqueta font-semibold',
+            detalleSoloSiCabe,
             principal ? 'text-sobre-naranja/80' : 'text-texto-suave',
           ].join(' ')}
         >

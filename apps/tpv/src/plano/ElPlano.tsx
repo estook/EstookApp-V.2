@@ -349,13 +349,13 @@ export function ElPlano() {
                         setPestana(id);
                       }}
                       className={[
-                        'flex h-10 flex-1 items-center justify-center gap-[6px] rounded-[11px] text-[14px] font-bold',
+                        'flex h-10 flex-1 items-center justify-center gap-[6px] rounded-[11px] letra-[14px] font-bold',
                         pestana === id ? 'bg-texto text-[var(--color-fondo)]' : 'text-texto-suave',
                       ].join(' ')}
                     >
                       {texto}
                       {n !== null && n > 0 && (
-                        <span className="text-[11.5px] font-extrabold opacity-80">{n}</span>
+                        <span className="letra-[11.5px] font-extrabold opacity-80">{n}</span>
                       )}
                     </button>
                   ))}
@@ -391,7 +391,7 @@ export function ElPlano() {
       {/* Lo de encima del plano: las zonas, cómo se ve, cuántas y «Mías». */}
       <div className="mx-e3 mt-e3 flex min-h-[3.25rem] flex-wrap items-center gap-e3">
         {zona === BARRA ? (
-          <h1 className="px-e2 text-[22px] font-extrabold">En barra o para llevar</h1>
+          <h1 className="px-e2 letra-[22px] font-extrabold">En barra o para llevar</h1>
         ) : (
           <>
             {lasZonas(false)}
@@ -417,7 +417,7 @@ export function ElPlano() {
                       ponerLaVista(id);
                     }}
                     className={[
-                      'flex h-10 items-center gap-[6px] rounded-[10px] px-e3 text-[13.5px] font-bold',
+                      'flex h-10 items-center gap-[6px] rounded-[10px] px-e3 letra-[13.5px] font-bold',
                       vista === id ? 'vidrio-firme text-texto' : 'text-texto-suave',
                     ].join(' ')}
                   >
@@ -437,7 +437,7 @@ export function ElPlano() {
         <Dato cifra={String(comensales)} de={null} texto="Comensales" />
         <span aria-hidden className="flex-1" />
         <BotonMias soloMias={soloMias} mias={mias} enElMovil={false} alCambiar={ponerSoloMias} />
-        <span className="flex items-center gap-e2 whitespace-nowrap px-[6px] text-[13px] font-semibold text-texto-tenue max-lg:hidden">
+        <span className="flex items-center gap-e2 whitespace-nowrap px-[6px] letra-[13px] font-semibold text-texto-tenue max-lg:hidden">
           <span
             aria-hidden
             className={[
@@ -516,7 +516,7 @@ export function ElPlano() {
         {conColumna && (
           <aside
             aria-label={opciones !== null && ancho ? 'La mesa' : 'Ahora'}
-            className="vidrio flex w-[18.75rem] shrink-0 flex-col overflow-hidden rounded-[24px] xl:w-[22.5rem]"
+            className="vidrio flex w-[max(18.75rem,calc(18.75rem*var(--escala)))] shrink-0 flex-col overflow-hidden rounded-[24px] xl:w-[max(22.5rem,calc(22.5rem*var(--escala)))]"
           >
             {opciones !== null && ancho ? (
               <LaVentanaDeLaMesa
@@ -576,7 +576,7 @@ function BotonDeZona({
       aria-pressed={puesto}
       onClick={onClick}
       className={[
-        'flex h-10 shrink-0 items-center justify-center gap-e2 whitespace-nowrap rounded-[10px] px-[14px] text-[14px] font-bold',
+        'flex h-10 shrink-0 items-center justify-center gap-e2 whitespace-nowrap rounded-[10px] px-[14px] letra-[14px] font-bold',
         lleno ? 'flex-1' : '',
         puesto ? 'bg-texto text-[var(--color-fondo)]' : 'text-texto-suave',
       ].join(' ')}
@@ -585,7 +585,7 @@ function BotonDeZona({
       {cuantas !== undefined && (
         <span
           aria-label={cuantas === 1 ? '1 abierta' : `${String(cuantas)} abiertas`}
-          className="text-[12px] font-extrabold opacity-75"
+          className="letra-[12px] font-extrabold opacity-75"
         >
           {cuantas}
         </span>
@@ -623,7 +623,7 @@ function BotonMias({
         'flex shrink-0 items-center whitespace-nowrap font-bold',
         enElMovil
           ? 'vidrio size-[3.125rem] justify-center rounded-[15px]'
-          : 'relieve h-11 gap-e2 rounded-[13px] pl-[6px] pr-e3 text-[14px]',
+          : 'relieve h-11 gap-e2 rounded-[13px] pl-[6px] pr-e3 letra-[14px]',
         soloMias ? 'elegido-naranja' : '',
       ].join(' ')}
     >
@@ -645,11 +645,11 @@ function Dato({
 }) {
   return (
     <div className="flex h-11 flex-col justify-center border-l border-[var(--linea-vidrio-fuerte)] px-e3 max-md:hidden">
-      <b className="whitespace-nowrap text-[17px] font-extrabold leading-tight tabular-nums">
+      <b className="whitespace-nowrap letra-[17px] font-extrabold leading-tight tabular-nums">
         {cifra}
-        {de !== null && <span className="text-[13px] font-bold text-texto-tenue"> de {de}</span>}
+        {de !== null && <span className="letra-[13px] font-bold text-texto-tenue"> de {de}</span>}
       </b>
-      <small className="whitespace-nowrap text-[12px] font-semibold text-texto-tenue">
+      <small className="whitespace-nowrap letra-[12px] font-semibold text-texto-tenue">
         {texto}
       </small>
     </div>
@@ -662,7 +662,7 @@ function LaLeyenda({ centrada }: { readonly centrada: boolean }) {
     <ul
       aria-label="Los colores de las mesas"
       className={[
-        'flex flex-wrap items-center gap-x-[16px] gap-y-[6px] px-[10px] py-1 text-[13px] font-semibold text-texto-suave max-lg:text-[12px]',
+        'flex flex-wrap items-center gap-x-[16px] gap-y-[6px] px-[10px] py-1 letra-[13px] font-semibold text-texto-suave max-lg:letra-[12px]',
         centrada ? 'mt-e3 justify-center' : '',
       ].join(' ')}
     >

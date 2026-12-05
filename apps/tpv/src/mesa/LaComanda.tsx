@@ -57,16 +57,18 @@ export function LaCabeceraDeLaComanda({
   return (
     <div className="flex items-start gap-3 border-b border-[var(--linea-vidrio)] px-4 pb-3 pt-4">
       <div className="min-w-0 flex-1">
-        <h2 className="truncate text-[24px] font-extrabold leading-[1.1] tracking-[-0.01em]">
+        <h2 className="[overflow-wrap:break-word] letra-[24px] font-extrabold leading-[1.1] tracking-[-0.01em]">
           {mesa.titulo}
         </h2>
         {/* En dos líneas si no cabe: cortado, «4 h 1…» no decía cuánto llevan (Richi, 4-dic). */}
-        <p className="mt-1 flex items-center gap-[6px] text-[13px] font-semibold leading-[1.3] text-texto-suave">
+        <p className="mt-1 flex items-center gap-[6px] letra-[13px] font-semibold leading-[1.3] text-texto-suave">
           {mesa.camarero !== null && <Avatar nombre={mesa.camarero} lado={22} />}
           <span className="min-w-0">{quien}</span>
         </p>
         {nota !== null && (
-          <p className="mt-1 truncate text-[12.5px] font-bold text-atencion">Cocina: {nota}</p>
+          <p className="mt-1 [overflow-wrap:break-word] letra-[12.5px] font-bold text-atencion">
+            Cocina: {nota}
+          </p>
         )}
       </div>
       <div className="flex shrink-0 gap-[6px]">
@@ -198,17 +200,17 @@ export function LasLineasDeLaComanda({
             ))}
         </div>
       ) : grupos.length === 0 ? (
-        <p className="py-e6 text-center text-[14px] font-semibold text-texto-tenue">
+        <p className="py-e6 text-center letra-[14px] font-semibold text-texto-tenue">
           Aún no han pedido. Primero, las bebidas.
         </p>
       ) : (
         grupos.map((g) => (
           <section key={g.clave} aria-label={g.nombre} className="mb-3">
-            <div className="flex items-center gap-2 whitespace-nowrap py-[6px] pl-2 pr-1 text-[13px] font-extrabold lg:max-xl:gap-[6px] lg:max-xl:text-[12.5px]">
+            <div className="flex items-center gap-2 whitespace-nowrap py-[6px] pl-2 pr-1 letra-[13px] font-extrabold lg:max-xl:gap-[6px] lg:max-xl:letra-[12.5px]">
               {g.nombre}
               {g.como !== null && (
                 <span
-                  className={`inline-flex items-center gap-[5px] rounded-[7px] px-2 py-[3px] text-[11.5px] font-bold ${EL_CHIP[g.como].clase}`}
+                  className={`inline-flex items-center gap-[5px] rounded-[7px] px-2 py-[3px] letra-[11.5px] font-bold ${EL_CHIP[g.como].clase}`}
                 >
                   {g.como === 'servido' && <IconoHecho size={12} strokeWidth={2.4} />}
                   {EL_CHIP[g.como].texto}
@@ -229,7 +231,7 @@ export function LasLineasDeLaComanda({
                     else setAntesDeTiempo(pase);
                   }}
                   className={[
-                    'h-[30px] rounded-[9px] px-[11px] text-[12.5px] font-extrabold',
+                    'h-[30px] rounded-[9px] px-[11px] letra-[12.5px] font-extrabold',
                     g.marchar === tocaMarchar ? 'boton-naranja' : 'elegido-naranja',
                   ].join(' ')}
                 >
@@ -354,7 +356,7 @@ function LoDeDebajo({ l }: { readonly l: LineaALaVista }) {
   }
   if (partes.length === 0) return null;
   return (
-    <small className="mt-px block text-[12.5px] font-semibold text-texto-tenue [text-decoration:none]">
+    <small className="mt-px block letra-[12.5px] font-semibold text-texto-tenue [text-decoration:none]">
       <LasPartes partes={partes} />
     </small>
   );
@@ -390,13 +392,13 @@ function LineaMandada({
         quitada ? 'text-texto-tenue' : '',
       ].join(' ')}
     >
-      <span className="grid size-[30px] place-items-center rounded-[9px] bg-[var(--relieve-fuerte)] text-[14px] font-extrabold">
+      <span className="grid size-[30px] place-items-center rounded-[9px] bg-[var(--relieve-fuerte)] letra-[14px] font-extrabold">
         {l.cantidad}
       </span>
       <span className="min-w-0">
         <b
           className={[
-            'block truncate text-[15px] font-semibold',
+            'block [overflow-wrap:break-word] letra-[15px] font-semibold',
             quitada ? 'line-through' : l.servida ? 'text-texto-suave' : '',
           ].join(' ')}
         >
@@ -456,14 +458,12 @@ function LineaNueva({
       }
     >
       <button type="button" onClick={alTocar} className="row-span-2 min-w-0 text-left">
-        <b
-          className={`block text-[15px] font-semibold ${enLaRapida ? 'line-clamp-2 break-words' : 'truncate'}`}
-        >
+        <b className="block letra-[15px] font-semibold [overflow-wrap:break-word]">
           {l.cantidad > 1 && !conPaso ? `${String(l.cantidad)} ` : ''}
           {l.nombre}
         </b>
         <small
-          className={`mt-px block text-[12.5px] font-semibold ${enLaRapida ? 'text-texto-tenue' : 'text-[var(--naranja-letra)]'}`}
+          className={`mt-px block letra-[12.5px] font-semibold ${enLaRapida ? 'text-texto-tenue' : 'text-[var(--naranja-letra)]'}`}
         >
           <LasPartes
             partes={[
@@ -572,14 +572,16 @@ export function ElPieDeLaComanda({
       {avisos}
       <div className="flex items-end justify-between px-1">
         <div>
-          <small className="block text-[13px] font-semibold text-texto-suave">
+          <small className="block letra-[13px] font-semibold text-texto-suave">
             Total de la mesa
           </small>
           {conIva && (
-            <small className="block text-[12px] font-semibold text-texto-tenue">IVA incluido</small>
+            <small className="block letra-[12px] font-semibold text-texto-tenue">
+              IVA incluido
+            </small>
           )}
         </div>
-        <b className="text-[34px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
+        <b className="letra-[34px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
           {eurosConSimbolo(totalCentimos)}
         </b>
       </div>
@@ -653,7 +655,7 @@ function BotonDelPie({
       disabled={apagado}
       onClick={onClick ?? undefined}
       className={[
-        'flex h-12 min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-[14px] px-2 text-[14.5px] font-bold disabled:opacity-50',
+        'flex h-12 min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-[14px] px-2 letra-[14.5px] font-bold disabled:opacity-50',
         principal
           ? 'boton-naranja-grande'
           : 'border border-[var(--linea-vidrio-fuerte)] bg-[var(--relieve)]',

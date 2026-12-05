@@ -453,6 +453,34 @@ export interface ElAparatoPorDentro {
     readonly por: string;
     readonly desde: string;
   }[];
+  /**
+   * **De un vistazo, en la entrada** (0162, entrega 4): la sala, la caja, lo conectado y las
+   * reservas, antes del PIN. Solo en la caja y el comandero. Una API de antes no lo dice, y nulo si
+   * no se pudo leer: la entrada sale sin esas tarjetas.
+   */
+  readonly deUnVistazo?: DeUnVistazo | null;
+}
+
+export interface DeUnVistazo {
+  readonly sala: {
+    readonly mesas: number;
+    readonly comensales: number;
+    /** Las cosas de «Ahora», sin las del encargado. */
+    readonly porHacer: number;
+  };
+  /** Nula si está cerrada o el aparato no tiene cajón. `desde`, ISO; `por`, el nombre de pila. */
+  readonly caja: { readonly desde: string; readonly por: string } | null;
+  /** Aparatos e impresoras; el aviso, «Barra: no responde» o «Barra: sin papel». */
+  readonly conectados: {
+    readonly estan: number;
+    readonly de: number;
+    readonly aviso: string | null;
+  };
+  /** Nula si el local no tiene reservas. La próxima, la de hoy que aún no ha empezado. */
+  readonly reservas: {
+    readonly hoy: number;
+    readonly proxima: { readonly hora: string; readonly personas: number } | null;
+  } | null;
 }
 
 export interface AparatoVinculado {

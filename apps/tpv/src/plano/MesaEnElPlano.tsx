@@ -28,7 +28,8 @@ import {
 } from '../logica/comoVaLaMesa.ts';
 import { euros, laHora } from '../logica/texto.ts';
 import { usarElLatido } from '../ganchos/usarElLatido.ts';
-import { enderezar, redondeoDeLaForma } from './dibujo.tsx';
+import { redondeoDeLaForma } from './dibujo.tsx';
+import { usarQueQuepa } from '../ganchos/usarQueQuepa.ts';
 import { usarElSitio } from '../ganchos/usarElSitio.ts';
 import { lasSillas } from './sillas.ts';
 import { Avatar } from '../inicio/Avatar.tsx';
@@ -303,8 +304,19 @@ export function MesaEnElPlano({
   // El color de su estado, para el brillo y para el pulso (0162).
   const color = como.color === null ? undefined : ({ '--color-mesa': como.color } as CSSProperties);
   const forma = enElPlano ? redondeoDeLaForma(mesa.forma) : 'rounded-[22px]';
+  const redonda = mesa.forma === 'redonda' || mesa.forma === 'ovalada' || mesa.forma === 'taburete';
+  const palabra = cuenta === null ? linea : laPalabra(mesa.estado, cuenta);
+  // Lo de dentro cabe siempre (Richi, 4-dic): lo que no cabe se quita y lo que queda se encoge.
+  const { caja, dentro } = usarQueQuepa(
+    enElPlano && redonda,
+    enElPlano ? mesa.giro : 0,
+    [mesa.nombre, palabra, minutos ?? '', cuenta?.personas ?? '', cuenta?.totalCentimos ?? ''].join(
+      '|',
+    ),
+  );
   const boton = (
     <button
+      ref={caja}
       type="button"
       onClick={alTocar}
       aria-pressed={elegida || undefined}
@@ -320,13 +332,11 @@ export function MesaEnElPlano({
         elegida ? 'ring-4 ring-texto ring-offset-2 ring-offset-[var(--color-fondo)]' : '',
       ].join(' ')}
     >
-      <span
-        style={enElPlano ? enderezar(mesa.giro) : undefined}
-        className="flex min-w-0 max-w-full flex-col items-center gap-[2px] p-e1"
-      >
+      {/* Como en la maqueta: el número, lo que pasa, el total y, si cabe, comensales y minutos. */}
+      <span ref={dentro} className="relative flex w-max shrink-0 flex-col items-center gap-[2px]">
         <span
           className={[
-            'font-extrabold leading-none tabular-nums',
+            'whitespace-nowrap font-extrabold leading-none tabular-nums',
             enElPlano ? 'text-[25px]' : 'text-[30px]',
           ].join(' ')}
         >
@@ -335,59 +345,69 @@ export function MesaEnElPlano({
         {!pequena && (
           <span
             className={[
-              'mt-[2px] flex max-w-full min-w-0 items-center justify-center gap-1 text-[12.5px] font-bold leading-tight',
+              'mt-[2px] flex items-center justify-center gap-1 whitespace-nowrap text-[12.5px] font-bold leading-tight',
               cuenta === null ? 'font-semibold opacity-80' : '',
             ].join(' ')}
           >
             {cuenta !== null && <IconoDelEstado como={como} />}
             {cuenta === null ? (
-              <span className="truncate">{linea}</span>
+              linea
             ) : (
               <>
-                <span className="truncate max-md:hidden">{laPalabra(mesa.estado, cuenta)}</span>
-                <span className="truncate md:hidden">{laPalabraCorta(mesa.estado, cuenta)}</span>
+                <span className="max-md:hidden">{palabra}</span>
+                <span className="md:hidden">{laPalabraCorta(mesa.estado, cuenta)}</span>
               </>
             )}
           </span>
         )}
         {cuenta !== null && !pequena && (
-          <span className="flex max-w-full min-w-0 items-center justify-center gap-e2 text-[12px] font-semibold leading-tight opacity-90">
-            {/* Los minutos, en su chapa. */}
-            {minutos !== null && (
-              <span className="shrink-0 rounded-redondo bg-sobre-mesa-libre/20 px-e1 font-bold tabular-nums">
-                {minutosCortos(minutos)}
-              </span>
-            )}
-            {/* Los comensales con su muñeco, en el plano; en la casilla de las mesas iguales no caben. */}
-            {cuenta.personas !== null && enElPlano && (
-              <span
-                className="flex shrink-0 items-center gap-[2px]"
-                aria-label={
-                  cuenta.personas === 1 ? '1 comensal' : `${String(cuenta.personas)} comensales`
-                }
-              >
-                <IconoPersona size={12} aria-hidden />
-                {cuenta.personas}
-              </span>
-            )}
-            <span className="truncate font-bold tabular-nums">{euros(cuenta.totalCentimos)} €</span>
+          <span
+            data-se-quita="2"
+            className="whitespace-nowrap text-[13px] font-bold leading-tight tabular-nums"
+          >
+            {euros(cuenta.totalCentimos)} €
           </span>
         )}
+        {cuenta !== null &&
+          !pequena &&
+          (minutos !== null || (cuenta.personas !== null && enElPlano)) && (
+            <span
+              data-se-quita="1"
+              className="flex items-center justify-center gap-[5px] whitespace-nowrap text-[11.5px] font-semibold leading-tight tabular-nums opacity-90"
+            >
+              {/* Los comensales con su muñeco, en el plano; en la casilla de las mesas iguales no caben. */}
+              {cuenta.personas !== null && enElPlano && (
+                <span
+                  className="flex items-center gap-[2px]"
+                  aria-label={
+                    cuenta.personas === 1 ? '1 comensal' : `${String(cuenta.personas)} comensales`
+                  }
+                >
+                  <IconoPersona size={12} aria-hidden />
+                  {cuenta.personas}
+                </span>
+              )}
+              {cuenta.personas !== null && enElPlano && minutos !== null && (
+                <span aria-hidden>·</span>
+              )}
+              {minutos !== null && <span className="font-bold">{minutosCortos(minutos)}</span>}
+            </span>
+          )}
         {reservada && (
           <span
-            className="mt-[2px] shrink-0 rounded-redondo px-e2 text-etiqueta font-bold leading-snug tabular-nums text-white"
+            className="mt-[2px] whitespace-nowrap rounded-redondo px-e2 text-etiqueta font-bold leading-snug tabular-nums text-white"
             style={fondoDegradado('fechas')}
           >
             {reserva.hora}
           </span>
         )}
         {enCaja && (
-          <span className="mt-[2px] max-w-full truncate rounded-redondo bg-mesa-libre px-e2 text-etiqueta font-bold text-sobre-mesa-libre">
+          <span className="mt-[2px] whitespace-nowrap rounded-redondo bg-mesa-libre px-e2 text-etiqueta font-bold text-sobre-mesa-libre">
             Cobro en caja
           </span>
         )}
         {seHaIdo && !pequena && !enElPlano && (
-          <span className="max-w-full truncate text-etiqueta font-bold">
+          <span data-se-quita="1" className="whitespace-nowrap text-etiqueta font-bold">
             {cuenta.camarero ?? 'Su camarero'} ha fichado la salida
           </span>
         )}

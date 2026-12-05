@@ -59,9 +59,10 @@ export function LaCabeceraDeLaComanda({
         <h2 className="truncate text-[24px] font-extrabold leading-[1.1] tracking-[-0.01em]">
           {mesa.titulo}
         </h2>
-        <p className="mt-1 flex items-center gap-[6px] whitespace-nowrap text-[13px] font-semibold text-texto-suave">
+        {/* En dos líneas si no cabe: cortado, «4 h 1…» no decía cuánto llevan (Richi, 4-dic). */}
+        <p className="mt-1 flex items-center gap-[6px] text-[13px] font-semibold leading-[1.3] text-texto-suave">
           {mesa.camarero !== null && <Avatar nombre={mesa.camarero} lado={22} />}
-          <span className="truncate">{quien}</span>
+          <span className="min-w-0">{quien}</span>
         </p>
         {nota !== null && (
           <p className="mt-1 truncate text-[12.5px] font-bold text-atencion">Cocina: {nota}</p>

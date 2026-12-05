@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { CIFRAS_DEL_PIN } from '@estook/dominio';
 import { ErrorEnCristiano } from '@estook/ui';
@@ -77,7 +78,9 @@ export function LoApruebaUnEncargado({
     };
   }, [teclear, borrar]);
 
-  return (
+  // En el cuerpo de la página, como Cobrar: abierto desde la columna de cristal del plano, lo «fijo»
+  // quedaba encerrado en la columna (Richi, 4-dic).
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-fondo/80 p-e4">
       <div
         role="dialog"
@@ -116,6 +119,7 @@ export function LoApruebaUnEncargado({
           </span>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

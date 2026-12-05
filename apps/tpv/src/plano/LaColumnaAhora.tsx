@@ -322,7 +322,7 @@ function Grupo({
         <span>{titulo}</span>
         <span>{cuantas}</span>
       </h3>
-      <ul className="flex flex-col gap-[7px]">{children}</ul>
+      <ul className="@container flex flex-col gap-[7px]">{children}</ul>
     </section>
   );
 }
@@ -330,7 +330,9 @@ function Grupo({
 function Tarea({ tarea: t }: { readonly tarea: UnaTarea }) {
   const Dibujo = t.icono;
   return (
-    <li className="relieve grid grid-cols-[2.625rem_minmax(0,1fr)_auto] items-center gap-[11px] rounded-[16px] p-[10px]">
+    // En la columna estrecha (la caja de 1024) el botón baja bajo el texto: al lado lo apretaba y
+    // «sentados hace 4 h 15 min» se cortaba (Richi, 4-dic: revisarlo todo).
+    <li className="relieve grid grid-cols-[2.625rem_minmax(0,1fr)] items-center gap-x-[11px] gap-y-[8px] rounded-[16px] p-[10px] @xs:grid-cols-[2.625rem_minmax(0,1fr)_auto]">
       <span
         aria-hidden
         className="grid size-[2.625rem] place-items-center rounded-[13px]"
@@ -357,7 +359,7 @@ function Tarea({ tarea: t }: { readonly tarea: UnaTarea }) {
         onClick={t.alTocar}
         aria-label={`${t.boton}: ${t.mesa}`}
         className={[
-          'h-9 whitespace-nowrap rounded-[11px] px-[13px] text-[13px] font-bold',
+          'col-start-2 h-9 justify-self-start whitespace-nowrap rounded-[11px] px-[13px] text-[13px] font-bold @xs:col-start-auto @xs:justify-self-auto',
           t.principal ? 'boton-naranja' : 'relieve-fuerte',
         ].join(' ')}
       >

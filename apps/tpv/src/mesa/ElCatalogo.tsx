@@ -91,6 +91,7 @@ export function ElCatalogo({
   alMas,
   encima,
   notaDelPase,
+  enLaRapida,
 }: {
   readonly carta: LaCartaDeLaSala | undefined;
   readonly cargando: boolean;
@@ -100,7 +101,8 @@ export function ElCatalogo({
   readonly marcada: PestanaDelPase;
   readonly alMarcar: (p: PestanaDelPase) => void;
   readonly enMovil: boolean;
-  readonly alVolver: () => void;
+  /** «← Sala»: en la mesa. La venta rápida es un sitio, no tiene a dónde volver. */
+  readonly alVolver?: () => void;
   /**
    * El «···» de la mesa: en el móvil, en su cabecera; en la tablet de pie, al lado de las
    * herramientas (la comanda va en una hoja). Nulo hasta que llega el plano; sin él, no sale.
@@ -110,6 +112,11 @@ export function ElCatalogo({
   readonly encima?: ReactNode;
   /** A dónde va lo que se toca, en el móvil al lado de los tamaños. */
   readonly notaDelPase?: string | null;
+  /**
+   * **En la venta rápida** (0162, entrega 3): sin «Sala» ni cabecera propia en el móvil (la pone la
+   * barra de arriba), y al lado de los tamaños, «Aquí | Llevar» y la lupa (la maqueta).
+   */
+  readonly enLaRapida?: { readonly alLado: ReactNode };
 }) {
   const { yo } = usarSesion();
   const paginas = useMemo(() => carta?.paginas ?? [], [carta]);
@@ -328,31 +335,38 @@ export function ElCatalogo({
   if (enMovil) {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        <div className="flex h-[58px] shrink-0 items-center gap-[10px] px-4">
-          <BotonRedondo etiqueta="Volver al plano" onClick={alVolver}>
-            <IconoAtras size={20} />
-          </BotonRedondo>
-          <h1 className="min-w-0 flex-1 truncate text-[26px] font-extrabold tracking-[-0.015em]">
-            {mesa.titulo}
-          </h1>
-          <BotonRedondo
-            etiqueta="Buscar un producto"
-            puesto={conBuscador}
-            onClick={() => {
-              if (conBuscador) setBuscando('');
-              setConBuscador(!conBuscador);
-            }}
-          >
-            <IconoBuscar size={20} />
-          </BotonRedondo>
-          <BotonRedondo
-            etiqueta="Más opciones de la mesa"
-            {...(alMas === undefined || alMas === null ? { apagado: true } : { onClick: alMas })}
-          >
-            <IconoMas size={20} />
-          </BotonRedondo>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-[14px] pb-[110px] [scrollbar-width:none]">
+        {enLaRapida === undefined && (
+          <div className="flex h-[58px] shrink-0 items-center gap-[10px] px-4">
+            <BotonRedondo etiqueta="Volver al plano" onClick={alVolver ?? (() => undefined)}>
+              <IconoAtras size={20} />
+            </BotonRedondo>
+            <h1 className="min-w-0 flex-1 truncate text-[26px] font-extrabold tracking-[-0.015em]">
+              {mesa.titulo}
+            </h1>
+            <BotonRedondo
+              etiqueta="Buscar un producto"
+              puesto={conBuscador}
+              onClick={() => {
+                if (conBuscador) setBuscando('');
+                setConBuscador(!conBuscador);
+              }}
+            >
+              <IconoBuscar size={20} />
+            </BotonRedondo>
+            <BotonRedondo
+              etiqueta="Más opciones de la mesa"
+              {...(alMas === undefined || alMas === null ? { apagado: true } : { onClick: alMas })}
+            >
+              <IconoMas size={20} />
+            </BotonRedondo>
+          </div>
+        )}
+        <div
+          className={[
+            'min-h-0 flex-1 overflow-y-auto px-[14px] [scrollbar-width:none]',
+            enLaRapida === undefined ? 'pb-[110px]' : 'pb-[100px] pt-[2px]',
+          ].join(' ')}
+        >
           {conBuscador && (
             <div className="mb-[10px]">
               <Buscador
@@ -373,9 +387,25 @@ export function ElCatalogo({
             alAbrir={abrir}
           />
           <div className="-mt-0.5 mb-[10px] flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-[12px] font-semibold text-texto-tenue">
-              {texto !== '' ? titulo : (notaDelPase ?? '')}
-            </span>
+            {enLaRapida === undefined ? (
+              <span className="min-w-0 truncate text-[12px] font-semibold text-texto-tenue">
+                {texto !== '' ? titulo : (notaDelPase ?? '')}
+              </span>
+            ) : (
+              <div className="flex min-w-0 items-center gap-2">
+                {enLaRapida.alLado}
+                <BotonRedondo
+                  etiqueta="Buscar un producto"
+                  puesto={conBuscador}
+                  onClick={() => {
+                    if (conBuscador) setBuscando('');
+                    setConBuscador(!conBuscador);
+                  }}
+                >
+                  <IconoBuscar size={20} />
+                </BotonRedondo>
+              </div>
+            )}
             {conTamanos && (
               <div className="vidrio flex shrink-0 rounded-2xl p-[3px]">
                 <LosTamanos
@@ -399,15 +429,17 @@ export function ElCatalogo({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-[10px]">
       <div className="flex min-h-14 shrink-0 items-center gap-2">
-        <button
-          type="button"
-          aria-label="Sala, volver al plano"
-          onClick={alVolver}
-          className="vidrio flex h-[52px] shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl pl-3 pr-4 text-[14px] font-bold"
-        >
-          <IconoAtras size={20} />
-          Sala
-        </button>
+        {alVolver !== undefined && (
+          <button
+            type="button"
+            aria-label="Sala, volver al plano"
+            onClick={alVolver}
+            className="vidrio flex h-[52px] shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl pl-3 pr-4 text-[14px] font-bold"
+          >
+            <IconoAtras size={20} />
+            Sala
+          </button>
+        )}
         <div className="flex min-w-0 flex-1 items-baseline gap-[10px] px-[6px]">
           <h2 className="truncate text-[26px] font-extrabold tracking-[-0.015em]">{titulo}</h2>
           <span className="shrink-0 whitespace-nowrap text-[14px] font-bold text-texto-tenue">

@@ -1,4 +1,5 @@
 import { Fragment, useState, type ReactNode } from 'react';
+import { centimos, entreFactor } from '@estook/dominio';
 import { Boton, Hoja } from '@estook/ui';
 import {
   IconoAnadir,
@@ -137,6 +138,7 @@ export function LasLineasDeLaComanda({
   sinPreguntarAlMarchar,
   alMarchar,
   antes,
+  enLaRapida = false,
 }: {
   readonly grupos: readonly PaseDeLaComanda[];
   readonly borrador: Borrador;
@@ -151,6 +153,11 @@ export function LasLineasDeLaComanda({
   readonly alMarchar: (pase: number) => void;
   /** Lo que va antes de los pases: lo guardado sin internet. */
   readonly antes?: ReactNode;
+  /**
+   * **En la venta rápida** (0162, entrega 3; la maqueta): las líneas seguidas, sin pases ni «Sin
+   * mandar» (ahí todo es nuevo), cada una con su precio por unidad, su − y su +.
+   */
+  readonly enLaRapida?: boolean;
 }) {
   const [tocada, setTocada] = useState<LineaALaVista | null>(null);
   // Marchar no tiene vuelta atrás: si lo de antes aún no ha salido, se pregunta.
@@ -165,7 +172,32 @@ export function LasLineasDeLaComanda({
   return (
     <>
       {antes}
-      {grupos.length === 0 ? (
+      {enLaRapida ? (
+        <div>
+          {grupos
+            .flatMap((g) => g.lineas)
+            .map((l, i) => (
+              <LineaNueva
+                key={l.id}
+                linea={l}
+                pegada={false}
+                enLaRapida
+                separada={i > 0}
+                conPaso={enElBorrador.has(l.id) && !l.esMenu && !l.delMenu}
+                conQuitar={enElBorrador.has(l.id) && l.esMenu}
+                alTocar={() => {
+                  setTocada(l);
+                }}
+                alCambiar={(mas) => {
+                  cambiarCuantos(l, mas);
+                }}
+                alQuitar={() => {
+                  alCambiarElBorrador(quitarLinea(borrador, l.id));
+                }}
+              />
+            ))}
+        </div>
+      ) : grupos.length === 0 ? (
         <p className="py-e6 text-center text-[14px] font-semibold text-texto-tenue">
           Aún no han pedido. Primero, las bebidas.
         </p>
@@ -387,6 +419,8 @@ function LineaMandada({
 function LineaNueva({
   linea: l,
   pegada,
+  enLaRapida = false,
+  separada = false,
   conPaso,
   conQuitar,
   alTocar,
@@ -395,6 +429,10 @@ function LineaNueva({
 }: {
   readonly linea: LineaALaVista;
   readonly pegada: boolean;
+  /** En la venta rápida: sin el tinte naranja ni «Sin mandar», con el precio por unidad. */
+  readonly enLaRapida?: boolean;
+  /** En la venta rápida, la raya de arriba entre una línea y la anterior. */
+  readonly separada?: boolean;
   /** El − y el +: lo nuevo de este aparato, que no es un menú. */
   readonly conPaso: boolean;
   /** Un menú de este aparato: se quita entero, con sus platos. */
@@ -405,20 +443,37 @@ function LineaNueva({
 }) {
   return (
     <div
-      className={[
-        'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-[10px] gap-y-1 rounded-xl bg-[var(--naranja-tinte)] pb-2 pl-3 pr-[10px] pt-[10px]',
-        pegada ? 'mt-1' : '',
-      ].join(' ')}
+      className={
+        enLaRapida
+          ? [
+              'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-1 py-[10px]',
+              separada ? 'border-t border-[var(--linea-vidrio)]' : '',
+            ].join(' ')
+          : [
+              'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-[10px] gap-y-1 rounded-xl bg-[var(--naranja-tinte)] pb-2 pl-3 pr-[10px] pt-[10px]',
+              pegada ? 'mt-1' : '',
+            ].join(' ')
+      }
     >
       <button type="button" onClick={alTocar} className="row-span-2 min-w-0 text-left">
-        <b className="block truncate text-[15px] font-semibold">
+        <b
+          className={`block text-[15px] font-semibold ${enLaRapida ? 'line-clamp-2 break-words' : 'truncate'}`}
+        >
           {l.cantidad > 1 && !conPaso ? `${String(l.cantidad)} ` : ''}
           {l.nombre}
         </b>
-        <small className="mt-px block text-[12.5px] font-semibold text-[var(--naranja-letra)]">
+        <small
+          className={`mt-px block text-[12.5px] font-semibold ${enLaRapida ? 'text-texto-tenue' : 'text-[var(--naranja-letra)]'}`}
+        >
           <LasPartes
             partes={[
-              l.guardada ? 'Sin mandar · en otro aparato' : 'Sin mandar',
+              enLaRapida
+                ? l.importeCentimos === null || l.cantidad === 0
+                  ? null
+                  : `${eurosConSimbolo(entreFactor(centimos(l.importeCentimos), l.cantidad))} / ud.`
+                : l.guardada
+                  ? 'Sin mandar · en otro aparato'
+                  : 'Sin mandar',
               l.delMenu ? 'del menú' : null,
               l.detalle,
               l.nota,

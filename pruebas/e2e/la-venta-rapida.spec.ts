@@ -132,13 +132,32 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   await expect(page.getByText('Teclea tu PIN')).toBeVisible();
   await page.keyboard.type(pin);
   await page.getByRole('button', { name: 'Entrar sin fichar' }).click();
-  const laVenta = page.getByRole('complementary', { name: 'La venta rápida' });
-  await expect(laVenta.getByRole('heading', { name: 'Venta rápida' })).toBeVisible({
-    timeout: 15_000,
-  });
+  // En la caja (y la tablet tumbada), el pedido es la columna de la derecha; en el móvil, una barra
+  // abajo con el total que abre el pedido en una hoja (el rediseño de cristal, 0162, entrega 3).
+  const enElMovil = (page.viewportSize()?.width ?? 1280) < 1024;
+  const laVenta = enElMovil
+    ? page.getByRole('dialog', { name: /^Venta rápida/ })
+    : page.getByRole('complementary', { name: 'La venta rápida' });
+  const abrirElPedido = async () => {
+    if (enElMovil) await page.getByRole('button', { name: /^Ver el pedido/ }).click();
+    await expect(laVenta).toBeVisible();
+  };
+  if (enElMovil) {
+    await expect(page.getByRole('button', { name: 'Ver el pedido: 0,00 €' })).toBeVisible({
+      timeout: 15_000,
+    });
+    // Vacía, no se cobra.
+    await expect(page.getByRole('button', { name: 'Cobrar', exact: true })).toBeDisabled();
+  } else {
+    await expect(laVenta.getByRole('heading', { name: 'Venta rápida' })).toBeVisible({
+      timeout: 15_000,
+    });
+  }
   await expect(page).toHaveURL(/#\/rapida$/);
   // Vacía, no se cobra ni se pasa.
+  await abrirElPedido();
   await expect(page.getByRole('button', { name: 'Cobrar en efectivo' })).toBeDisabled();
+  if (enElMovil) await page.keyboard.press('Escape');
 
   // ── Dos cañas y una pizza: 14,50 € ──
   await page.getByRole('button', { name: 'Bebidas', exact: true }).click();
@@ -149,6 +168,7 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   // El total, a la vista (en el móvil, fijo al pie).
   await expect(page.getByText(/^14,50\s€$/).filter({ visible: true })).toBeVisible();
   // Sin pases: ni «P1» ni «Bebidas» como pase en el ticket.
+  await abrirElPedido();
   await expect(laVenta.getByText('P1', { exact: true })).toHaveCount(0);
   await foto('01-la-venta');
 
@@ -156,7 +176,9 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   await page.getByRole('button', { name: 'Cobrar en tarjeta' }).click();
   // El primer día, la caja se abre antes de cobrar: ahí mismo, sin perder la venta (no con el
   // «Abrir caja» de arriba, que lleva a la sala).
-  const antes = page.getByRole('main').filter({ hasText: 'Abre la caja para cobrar' });
+  const antes = page.getByRole('dialog', { name: /^Cobrar/ }).filter({
+    hasText: 'Abre la caja para cobrar',
+  });
   await expect(antes).toBeVisible({ timeout: 15_000 });
   await antes.getByRole('button', { name: 'Abrir caja', exact: true }).click();
   await page.getByRole('button', { name: 'Uno más de 50 €', exact: true }).click();
@@ -176,12 +198,15 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   await expect(page.getByText('Cobrado. Otra venta.').filter({ visible: true })).toBeVisible({
     timeout: 15_000,
   });
-  await expect(laVenta.getByText('Toca un producto para empezar.')).toBeVisible();
+  await abrirElPedido();
+  await expect(laVenta.getByText('Toca un producto', { exact: true })).toBeVisible();
   await foto('03-otra-venta');
+  if (enElMovil) await page.keyboard.press('Escape');
 
   // ── «Pasar a una mesa»: una caña a la Mesa 1, libre, sin cobrar ──
   await page.getByRole('button', { name: 'Bebidas', exact: true }).click();
   await page.getByRole('button', { name: /^Caña, 2,50 €/ }).click();
+  await abrirElPedido();
   await page.getByRole('button', { name: 'Pasar a una mesa' }).click();
   await foto('04-pasar-a-una-mesa');
   await page

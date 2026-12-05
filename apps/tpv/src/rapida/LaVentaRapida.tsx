@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import type { FormaDePago } from '@estook/dominio';
-import { Aviso, ErrorEnCristiano, Hoja } from '@estook/ui';
+import { Aviso, ErrorEnCristiano, Hoja, usarMedia } from '@estook/ui';
 import {
   IconoCobrar,
   IconoDinero,
@@ -24,10 +24,10 @@ import {
 import { usarLaCaja } from '../ganchos/usarLaCaja.ts';
 import { LaBarraDeArriba } from '../inicio/LaBarraDeArriba.tsx';
 import { LaBarraDeAbajo } from '../inicio/LaBarraDeAbajo.tsx';
-import { LoQueSePide } from '../mesa/LoQueSePide.tsx';
-import { LaCuenta } from '../mesa/LaCuenta.tsx';
+import { ElCatalogo } from '../mesa/ElCatalogo.tsx';
+import { LasLineasDeLaComanda } from '../mesa/LaComanda.tsx';
 import { Cobrar } from '../caja/Cobrar.tsx';
-import { losGruposDeLaCuenta } from '../logica/laCuenta.ts';
+import { lasUnidades, losPasesDeLaComanda } from '../logica/laComanda.ts';
 import {
   comoPedido,
   guardarBorrador,
@@ -57,8 +57,11 @@ import type { MesaDelPlano } from '../datos/tipos.ts';
  * **También en el comandero** (la Ampliación, 0153, fallo 3): tarjeta y Bizum se cobran ahí mismo, y el
  * efectivo se deja para la caja, como al cobrar en la mesa (0145); su botón dice «A la caja».
  *
- * A la izquierda, la botonera de siempre; a la derecha, el ticket, **«Aquí · Para llevar»** y,
- * abajo, **un toque por método**: efectivo, tarjeta o Bizum (si el local lo usa). Cobrar abre la
+ * **Con el aspecto de cristal** (0162, entrega 3 · Vender; la maqueta del 4-dic): a la izquierda, la
+ * misma carta que la mesa (el raíl de secciones y los platos en tres tamaños); a la derecha, el pedido
+ * de cristal, **«Aquí | Llevar»** y, abajo, **un toque por método**: efectivo (verde, «Cajón»),
+ * tarjeta (naranja, «Datáfono») o Bizum (azul), si el local lo usa. En el móvil y la tablet de pie,
+ * la carta ocupa la pantalla y el pedido sube desde la barra de abajo. Cobrar abre la
  * cuenta, la manda a cocina y a la barra y cobra con el cobro de siempre (0144), ya en ese método.
  * Lo opcional, al final: **el nombre o el número** para cantarlo, y **«Pasar a una mesa»**, que se
  * lleva lo ticado a esa mesa sin cobrar.
@@ -98,11 +101,26 @@ export function LaVentaRapida() {
   const [aMedias, setAMedias] = useState<string | null>(() =>
     leerLaVentaAMedias(aparato.terminalId),
   );
+  /** En el móvil y la tablet de pie: el pedido, en su hoja. */
+  const [verElPedido, setVerElPedido] = useState(false);
+  const esTablet = usarMedia('(min-width: 768px)');
+  const tumbada = usarMedia('(min-width: 1024px)');
 
   const olvidarAMedias = useCallback(() => {
     olvidarLaVentaAMedias(aparato.terminalId);
     setAMedias(null);
   }, [aparato.terminalId]);
+
+  // En la tablet y el móvil, lo que falla se cuenta en el pie del pedido: se abre la hoja para verlo.
+  useEffect(() => {
+    if (fallo !== null && !tumbada) setVerElPedido(true);
+  }, [fallo, tumbada]);
+
+  /** Dejarla en «Para llevar» (o que ya no esté): se olvida, y en la tablet y el móvil se cierra la hoja. */
+  const dejarLaAMedias = useCallback(() => {
+    setVerElPedido(false);
+    olvidarAMedias();
+  }, [olvidarAMedias]);
 
   useEffect(() => {
     guardarBorrador(clave, borrador);
@@ -115,35 +133,9 @@ export function LaVentaRapida() {
     setFallo(null);
   };
 
-  if (cobrando !== null) {
-    return (
-      <ElCobro
-        cuentaId={cobrando.cuentaId}
-        forma={cobrando.forma}
-        alAcabar={() => {
-          setCobrando(null);
-          olvidarAMedias();
-          deNuevo();
-          setAviso('Cobrado. Otra venta.');
-        }}
-        alVolver={() => {
-          // Sigue a medias: al volver aquí se ve para cobrarla, y también está en «Para llevar».
-          setCobrando(null);
-          setFallo(null);
-        }}
-        alDejarloEnLaCaja={() => {
-          // En el comandero, el efectivo va a la caja: la venta ya está hecha aquí.
-          setCobrando(null);
-          olvidarAMedias();
-          deNuevo();
-          setAviso('El efectivo, para la caja. Otra venta.');
-        }}
-      />
-    );
-  }
-
   const mesa = laVentaSinMesa(tipo);
-  const grupos = losGruposDeLaCuenta(mesa, borrador);
+  const grupos = losPasesDeLaComanda(mesa, borrador);
+  const unidades = lasUnidades(grupos);
   const total = loQueVale(borrador);
   const vacia = borrador.length === 0;
   const formas = (caja.data?.formas ?? ['efectivo', 'tarjeta']).filter((f) =>
@@ -151,6 +143,9 @@ export function LaVentaRapida() {
   );
   /** **Sin cajón** (el comandero, 0153): el efectivo no se cobra aquí, se deja para la caja. */
   const sinCajon = caja.data?.cajon === null;
+  const formasEnOrden = sinCajon
+    ? [...formas.filter((f) => f !== 'efectivo'), ...formas.filter((f) => f === 'efectivo')]
+    : [...formas.filter((f) => f === 'efectivo'), ...formas.filter((f) => f !== 'efectivo')];
 
   /**
    * **Sin internet** (0157): se abre, se pide y se manda guardado en el aparato, en su orden, y la
@@ -312,157 +307,338 @@ export function LaVentaRapida() {
 
   const mesas = (plano.data?.zonas ?? []).flatMap((z) => z.mesas);
 
-  /** El pie de la venta: lo opcional, el total y un toque por método. */
-  const elPie = (donde: string) => (
-    <div className={`flex flex-col gap-e3 border-t border-borde bg-superficie p-e4 ${donde}`}>
-      {aviso !== null && (
-        <p role="status" className="text-center text-secundario font-semibold text-texto-suave">
-          {aviso}
-        </p>
+  const cambiarElBorrador = (b: Borrador) => {
+    if (aMedias !== null) {
+      setAviso('Primero cobra la venta a medias, o déjala en «Para llevar».');
+      return;
+    }
+    setBorrador(b);
+    setAviso(null);
+  };
+
+  /** «Aquí | Llevar» (la maqueta). */
+  const aquiOLlevar = (compacto: boolean) => (
+    <div
+      role="radiogroup"
+      aria-label="Dónde se lo toman"
+      className={[
+        'relieve flex rounded-[14px]',
+        compacto ? 'shrink-0 p-[3px]' : 'mx-[14px] mt-3 p-1',
+      ].join(' ')}
+    >
+      {(
+        [
+          ['barra', 'Aquí'],
+          ['para_llevar', 'Llevar'],
+        ] as const
+      ).map(([cual, texto]) => (
+        <button
+          key={cual}
+          type="button"
+          role="radio"
+          aria-checked={tipo === cual}
+          onClick={() => {
+            setTipo(cual);
+          }}
+          className={[
+            'whitespace-nowrap rounded-[10px] text-[14px] font-bold',
+            compacto ? 'h-9 px-[14px]' : 'h-10 flex-1',
+            tipo === cual ? 'vidrio-firme text-texto' : 'text-texto-suave',
+          ].join(' ')}
+        >
+          {texto}
+        </button>
+      ))}
+    </div>
+  );
+
+  /** Las líneas del pedido, o «Toca un producto», o la venta a medias. */
+  const lasLineas = (
+    <>
+      {aMedias !== null ? (
+        <LaVentaAMedias
+          cuentaId={aMedias}
+          conectado={conectado}
+          formas={formasEnOrden}
+          sinCajon={sinCajon}
+          alCobrar={(forma) => {
+            setVerElPedido(false);
+            setCobrando({ cuentaId: aMedias, forma });
+          }}
+          alDejarla={dejarLaAMedias}
+        />
+      ) : vacia ? (
+        <div className="flex flex-col items-center gap-1 px-4 pt-[60px] text-center">
+          <span aria-hidden className="mb-2 text-[var(--rayo)]">
+            <IconoPrisa size={30} />
+          </span>
+          <b className="text-[16px] font-extrabold">Toca un producto</b>
+          <span className="text-[13.5px] font-semibold text-texto-tenue">
+            Se cobra sin abrir mesa.
+          </span>
+        </div>
+      ) : (
+        <LasLineasDeLaComanda
+          grupos={grupos}
+          borrador={borrador}
+          alCambiarElBorrador={setBorrador}
+          porPases={false}
+          pases={[]}
+          tocaMarchar={null}
+          sinPreguntarAlMarchar
+          alMarchar={() => undefined}
+          enLaRapida
+        />
       )}
-      {fallo !== null && <ErrorEnCristiano error={fallo} />}
-      <div className="grid grid-cols-2 gap-e2">
-        <BotonOpcional
-          icono={IconoEditar}
-          texto={nombre.trim() === '' ? 'Nombre o número' : 'Cambiar el nombre'}
-          onClick={() => {
-            setPoniendoNombre(true);
-          }}
-        />
-        <BotonOpcional
-          icono={IconoRejilla}
-          texto="Pasar a una mesa"
-          apagado={vacia || ocupado}
-          onClick={() => {
-            setPasando(true);
-          }}
-        />
-      </div>
-      <div className="flex items-baseline justify-between">
-        <span className="font-bold text-texto-suave">Cobrar</span>
-        <span className="text-cifra tabular-nums">{eurosConSimbolo(total)}</span>
-      </div>
+    </>
+  );
+
+  /** «Vaciar» (la maqueta): se quita lo ticado, sin cobrar. */
+  const vaciar =
+    aMedias === null && !vacia ? (
       <div
-        className="grid gap-e2"
-        style={{ gridTemplateColumns: `repeat(${String(formas.length)}, minmax(0, 1fr))` }}
+        className={`flex justify-end px-[18px] pb-2 pt-2 ${tumbada ? 'border-t border-[var(--linea-vidrio)]' : ''}`}
       >
-        {formas.map((f) => (
-          <BotonDelMetodo
-            key={f}
-            forma={f}
-            sinCajon={sinCajon}
-            apagado={vacia || ocupado}
+        <button
+          type="button"
+          onClick={() => {
+            setBorrador([]);
+            setAviso(null);
+          }}
+          className="text-[13.5px] font-bold text-mal"
+        >
+          Vaciar
+        </button>
+      </div>
+    ) : null;
+
+  /** El pie del pedido: lo opcional, el total y un toque por método. */
+  const elPie =
+    aMedias !== null ? null : (
+      <div className="grid gap-[10px] border-t border-[var(--linea-vidrio)] bg-[linear-gradient(180deg,transparent,var(--relieve))] p-[14px]">
+        {aviso !== null && (
+          <p role="status" className="text-center text-[13px] font-semibold text-texto-suave">
+            {aviso}
+          </p>
+        )}
+        {fallo !== null && <ErrorEnCristiano error={fallo} />}
+        <div className="grid grid-cols-2 gap-2">
+          <BotonOpcional
+            icono={IconoEditar}
+            texto={nombre.trim() === '' ? 'Nombre o número' : 'Cambiar el nombre'}
+            corto={nombre.trim() === '' ? 'Nombre o nº' : 'Otro nombre'}
             onClick={() => {
-              void cobrar(f);
+              setPoniendoNombre(true);
             }}
           />
-        ))}
+          <BotonOpcional
+            icono={IconoRejilla}
+            texto="Pasar a una mesa"
+            corto="Pasar a mesa"
+            apagado={vacia || ocupado}
+            onClick={() => {
+              setVerElPedido(false);
+              setPasando(true);
+            }}
+          />
+        </div>
+        <div className="flex items-end justify-between px-1">
+          <div>
+            <small className="block text-[13px] font-semibold text-texto-suave">
+              Total del pedido
+            </small>
+            <small className="block text-[12px] font-semibold text-texto-tenue">IVA incluido</small>
+          </div>
+          <b className="text-[34px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
+            {eurosConSimbolo(total)}
+          </b>
+        </div>
+        <div
+          className="grid gap-2"
+          style={{ gridTemplateColumns: `repeat(${String(formas.length)}, minmax(0, 1fr))` }}
+        >
+          {formasEnOrden.map((f) => (
+            <BotonDelMetodo
+              key={f}
+              forma={f}
+              sinCajon={sinCajon}
+              apagado={vacia || ocupado}
+              onClick={() => {
+                setVerElPedido(false);
+                void cobrar(f);
+              }}
+            />
+          ))}
+        </div>
+      </div>
+    );
+
+  const laCabecera = (
+    <div className="flex items-center gap-3 border-b border-[var(--linea-vidrio)] px-4 pb-3 pt-4">
+      <span
+        aria-hidden
+        className="rayo-de-la-rapida grid size-[46px] shrink-0 place-items-center rounded-[14px]"
+      >
+        <IconoPrisa size={24} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate text-[24px] font-extrabold leading-[1.1] tracking-[-0.01em]">
+          Venta rápida{nombre.trim() === '' ? '' : ` · ${nombre.trim()}`}
+        </h1>
+        <p className="mt-1 text-[13px] font-semibold text-texto-suave">
+          {aMedias !== null
+            ? 'Un cobro a medias'
+            : `Pedido nuevo · ${String(unidades)} ${unidades === 1 ? 'unidad' : 'unidades'}`}
+        </p>
       </div>
     </div>
   );
 
-  return (
-    <div className="flex min-h-pantalla flex-col bg-fondo text-texto md:h-pantalla md:min-h-0">
-      <LaBarraDeArriba />
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <section aria-label="Lo que se vende" className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <LoQueSePide
-            carta={carta.data}
-            cargando={carta.isLoading}
-            mesa={mesa}
-            borrador={borrador}
-            alCambiarElBorrador={(b) => {
-              if (aMedias !== null) {
-                setAviso('Primero cobra la venta a medias, o déjala en «Para llevar».');
-                return;
-              }
-              setBorrador(b);
-              setAviso(null);
-            }}
-            marcada={marcada}
-            alMarcar={setMarcada}
-          />
-        </section>
+  const elCatalogo = (enMovil: boolean, alLado: ReactNode) => (
+    <ElCatalogo
+      carta={carta.data}
+      cargando={carta.isLoading}
+      mesa={mesa}
+      borrador={borrador}
+      alCambiarElBorrador={cambiarElBorrador}
+      marcada={marcada}
+      alMarcar={setMarcada}
+      enMovil={enMovil}
+      enLaRapida={{ alLado }}
+    />
+  );
 
+  let pantalla: ReactNode;
+  if (tumbada) {
+    // **La caja y la tablet tumbada**: la carta a la izquierda y el pedido a la derecha.
+    pantalla = (
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_336px] gap-3 p-3 xl:grid-cols-[minmax(0,1fr)_404px]">
+        {elCatalogo(false, null)}
         <aside
           aria-label="La venta rápida"
-          className="flex shrink-0 flex-col border-borde bg-superficie md:w-[24rem] md:border-l"
+          className="vidrio flex min-h-0 flex-col overflow-hidden rounded-[24px]"
         >
-          <header className="flex items-center gap-e3 border-b border-borde px-e4 py-e3">
-            <span
-              aria-hidden
-              className="flex size-10 items-center justify-center rounded-medio bg-mesa-sin-pedir text-sobre-mesa-sin-pedir"
-            >
-              <IconoPrisa size={22} />
-            </span>
-            <h1 className="flex-1 text-pantalla font-bold">
-              Venta rápida{nombre.trim() === '' ? '' : ` · ${nombre.trim()}`}
-            </h1>
-          </header>
-          <div
-            role="radiogroup"
-            aria-label="Dónde se lo toman"
-            className="mx-e4 mt-e3 grid grid-cols-2 gap-e1 rounded-grande border border-borde bg-fondo p-e1"
-          >
-            {(
-              [
-                ['barra', 'Aquí'],
-                ['para_llevar', 'Para llevar'],
-              ] as const
-            ).map(([cual, texto]) => (
-              <button
-                key={cual}
-                type="button"
-                role="radio"
-                aria-checked={tipo === cual}
-                onClick={() => {
-                  setTipo(cual);
-                }}
-                className={[
-                  'min-h-toque rounded-medio font-bold',
-                  tipo === cual ? 'bg-texto text-superficie' : 'text-texto-suave',
-                ].join(' ')}
-              >
-                {texto}
-              </button>
-            ))}
+          {laCabecera}
+          {aquiOLlevar(false)}
+          <div className="min-h-0 flex-1 overflow-y-auto px-[14px] py-[10px] [scrollbar-width:thin]">
+            {lasLineas}
           </div>
-
-          <div className="min-h-0 flex-1 overflow-y-auto px-e4 py-e2">
-            {aMedias !== null ? (
-              <LaVentaAMedias
-                cuentaId={aMedias}
-                conectado={conectado}
-                formas={formas}
-                sinCajon={sinCajon}
-                alCobrar={(forma) => {
-                  setCobrando({ cuentaId: aMedias, forma });
-                }}
-                alDejarla={olvidarAMedias}
-              />
-            ) : vacia ? (
-              <p className="py-e6 text-center text-texto-suave">Toca un producto para empezar.</p>
-            ) : (
-              <LaCuenta
-                grupos={grupos}
-                borrador={borrador}
-                alCambiarElBorrador={setBorrador}
-                porPases={false}
-                pases={[]}
-                tocaMarchar={null}
-                alMarchar={() => undefined}
-              />
-            )}
-          </div>
-
-          {aMedias === null && elPie('hidden md:flex')}
+          {vaciar}
+          {elPie}
         </aside>
       </div>
-      {/* En el móvil, el total y el cobro siempre a la vista, al pie: sin bajar para cobrar, y
-          encima de los cinco sitios (0162). */}
-      {aMedias === null &&
-        elPie('sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 md:hidden')}
+    );
+  } else {
+    // **La tablet de pie y el móvil**: la carta ocupa la pantalla y el pedido sube desde la barra.
+    const laBarra = (
+      <div
+        className={[
+          'vidrio flex h-[72px] shrink-0 items-center gap-[10px] rounded-[24px] pl-4 pr-[10px]',
+          esTablet ? '' : 'absolute inset-x-3 bottom-3 z-10',
+        ].join(' ')}
+      >
+        <button
+          type="button"
+          aria-label={
+            aMedias !== null ? 'Ver el cobro a medias' : `Ver el pedido: ${eurosConSimbolo(total)}`
+          }
+          onClick={() => {
+            setVerElPedido(true);
+          }}
+          className="flex min-w-0 flex-1 flex-col items-start text-left"
+        >
+          <b className="text-[19px] font-extrabold tabular-nums">
+            {aMedias !== null ? (
+              <LoQueFaltaAMedias cuentaId={aMedias} conectado={conectado} />
+            ) : (
+              eurosConSimbolo(total)
+            )}
+          </b>
+          {/* Lo que dice el pie (que en el móvil está en la hoja, cerrada), aquí a la vista. */}
+          <small
+            role={aviso !== null ? 'status' : undefined}
+            className="max-w-full truncate text-[12.5px] font-semibold text-texto-suave"
+          >
+            {aviso ??
+              (aMedias !== null
+                ? 'Un cobro a medias · ver el pedido'
+                : `${String(unidades)} ${unidades === 1 ? 'unidad' : 'unidades'} · ver el pedido`)}
+          </small>
+        </button>
+        <button
+          type="button"
+          disabled={aMedias === null && vacia}
+          onClick={() => {
+            setVerElPedido(true);
+          }}
+          className="boton-naranja-grande flex h-[52px] items-center gap-2 rounded-[14px] px-[18px] text-[14.5px] font-bold disabled:opacity-50"
+        >
+          <IconoCobrar size={20} />
+          Cobrar
+        </button>
+      </div>
+    );
+    pantalla = esTablet ? (
+      <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
+        {elCatalogo(false, null)}
+        <div className="flex items-center gap-3">{aquiOLlevar(true)}</div>
+        {!verElPedido && laBarra}
+      </div>
+    ) : (
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {elCatalogo(true, aquiOLlevar(true))}
+        {!verElPedido && laBarra}
+      </div>
+    );
+  }
+
+  return (
+    <div className="fondo-con-luz flex h-pantalla flex-col text-texto">
+      <LaBarraDeArriba titulo="Venta rápida" />
+      {/* El interlineado de la maqueta (1,35), solo en la pantalla: las hojas, como siempre. */}
+      <div className="flex min-h-0 flex-1 flex-col leading-[1.35]">{pantalla}</div>
       <LaBarraDeAbajo />
+
+      {verElPedido && !tumbada && (
+        <Hoja
+          abierta
+          titulo={`Venta rápida${nombre.trim() === '' ? '' : ` · ${nombre.trim()}`}`}
+          alCerrar={() => {
+            setVerElPedido(false);
+          }}
+          pie={elPie ?? undefined}
+        >
+          <div className="flex flex-col gap-2 pt-e2">
+            {lasLineas}
+            {vaciar}
+          </div>
+        </Hoja>
+      )}
+
+      {cobrando !== null && (
+        <ElCobro
+          cuentaId={cobrando.cuentaId}
+          forma={cobrando.forma}
+          alAcabar={() => {
+            setCobrando(null);
+            olvidarAMedias();
+            deNuevo();
+            setAviso('Cobrado. Otra venta.');
+          }}
+          alVolver={() => {
+            // Sigue a medias: al volver aquí se ve para cobrarla, y también está en «Para llevar».
+            setCobrando(null);
+            setFallo(null);
+          }}
+          alDejarloEnLaCaja={() => {
+            // En el comandero, el efectivo va a la caja: la venta ya está hecha aquí.
+            setCobrando(null);
+            olvidarAMedias();
+            deNuevo();
+            setAviso('El efectivo, para la caja. Otra venta.');
+          }}
+        />
+      )}
 
       <Hoja
         abierta={poniendoNombre}
@@ -491,11 +667,11 @@ export function LaVentaRapida() {
               setNombre(e.target.value);
             }}
             placeholder="Laura, o el 23"
-            className="min-h-toque rounded-grande border border-borde bg-fondo px-e3 text-cuerpo"
+            className="min-h-toque rounded-[14px] border border-borde bg-fondo px-e3 text-cuerpo"
           />
           <button
             type="submit"
-            className="min-h-toque-cocina rounded-grande bg-naranja font-bold text-sobre-naranja"
+            className="boton-naranja-grande min-h-toque-cocina rounded-[14px] font-bold"
           >
             Listo
           </button>
@@ -528,14 +704,18 @@ export function LaVentaRapida() {
                   void pasarA(m);
                 }}
                 className={[
-                  'flex min-h-[4.5rem] flex-col items-center justify-center rounded-grande font-bold',
-                  m.cuenta === null
-                    ? 'border-2 border-mesa-libre-borde bg-mesa-libre text-sobre-mesa-libre'
-                    : 'bg-mesa-bebidas text-sobre-mesa-bebidas',
+                  'flex min-h-[4.5rem] flex-col items-center justify-center gap-1 rounded-[18px] font-bold',
+                  m.cuenta === null ? 'relieve-fuerte' : 'bg-[var(--naranja-tinte)]',
                 ].join(' ')}
               >
-                <span className="text-pantalla leading-none">{m.nombre}</span>
-                <span className="text-etiqueta">{m.cuenta === null ? 'Libre' : 'Ocupada'}</span>
+                <span className="text-[24px] font-extrabold leading-none text-texto">
+                  {m.nombre}
+                </span>
+                <span
+                  className={`text-[12px] font-semibold ${m.cuenta === null ? 'text-texto-tenue' : 'text-[var(--naranja-letra)]'}`}
+                >
+                  {m.cuenta === null ? 'Libre' : 'Ocupada'}
+                </span>
               </button>
             ))}
           </div>
@@ -583,7 +763,7 @@ function LaVentaAMedias({
     <div className="flex flex-col gap-e3 py-e2">
       <div
         role="status"
-        className="flex items-start gap-e3 rounded-grande bg-info-suave p-e3 text-info"
+        className="flex items-start gap-e3 rounded-[16px] bg-info-suave p-e3 text-info"
       >
         <IconoReintentar size={20} aria-hidden className="mt-[2px] shrink-0" />
         <div>
@@ -594,19 +774,32 @@ function LaVentaAMedias({
           </p>
         </div>
       </div>
-      <ul className="flex flex-col gap-e1 rounded-grande bg-fondo p-e3 text-secundario">
-        {platos.map((p) => (
-          <li key={p.id} className="flex justify-between gap-e2">
-            <span>
-              {String(p.cantidad)} · {p.nombre}
+      <ul className="flex flex-col">
+        {platos.map((p, i) => (
+          <li
+            key={p.id}
+            className={[
+              'grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-1 py-[10px]',
+              i > 0 ? 'border-t border-[var(--linea-vidrio)]' : '',
+            ].join(' ')}
+          >
+            <span className="min-w-0">
+              <b className="line-clamp-2 block break-words text-[15px] font-semibold">{p.nombre}</b>
+              <small className="mt-px block text-[12.5px] font-semibold text-texto-tenue">
+                {String(p.cantidad)} × {eurosConSimbolo(p.precioCentimos)}
+              </small>
             </span>
-            <span className="tabular-nums">{eurosConSimbolo(p.precioCentimos * p.cantidad)}</span>
+            <b className="whitespace-nowrap text-[15px] font-extrabold tabular-nums">
+              {eurosConSimbolo(p.precioCentimos * p.cantidad)}
+            </b>
           </li>
         ))}
       </ul>
-      <div className="flex items-baseline justify-between">
-        <span className="font-bold text-texto-suave">Por cobrar</span>
-        <span className="text-cifra tabular-nums">{eurosConSimbolo(falta)}</span>
+      <div className="flex items-end justify-between gap-3 border-t border-[var(--linea-vidrio)] pt-3">
+        <span className="text-[13px] font-semibold text-texto-suave">Por cobrar</span>
+        <b className="text-[34px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
+          {eurosConSimbolo(falta)}
+        </b>
       </div>
       <div
         className="grid gap-e2"
@@ -627,12 +820,25 @@ function LaVentaAMedias({
       <button
         type="button"
         onClick={alDejarla}
-        className="min-h-toque rounded-grande text-secundario font-bold text-texto-suave underline underline-offset-4"
+        className="min-h-toque rounded-[14px] text-secundario font-bold text-texto-suave underline underline-offset-4"
       >
         Dejarla en «Para llevar» y empezar otra
       </button>
     </div>
   );
+}
+
+/** Lo que falta por cobrar de la venta a medias, para la barra de la tablet y el móvil. */
+function LoQueFaltaAMedias({
+  cuentaId,
+  conectado,
+}: {
+  readonly cuentaId: string;
+  readonly conectado: boolean;
+}) {
+  const mesa = usarLaMesa(cuentaId, conectado);
+  if (mesa.data === undefined) return <>…</>;
+  return <>{eurosConSimbolo(mesa.data.totalCentimos - (mesa.data.cobrado?.importe ?? 0))}</>;
 }
 
 /** El cobro de siempre (0144), con la cuenta ya abierta y mandada, empezando en el método tocado. */
@@ -664,21 +870,25 @@ function ElCobro({
 }
 
 const COMO_SE_VE_EL_METODO: Readonly<
-  Record<'efectivo' | 'tarjeta' | 'bizum', { texto: string; icono: Icono; color: string }>
+  Record<
+    'efectivo' | 'tarjeta' | 'bizum',
+    { texto: string; debajo: string | null; icono: Icono; clase: string }
+  >
 > = {
-  efectivo: {
-    texto: 'Efectivo',
-    icono: IconoDinero,
-    color: 'bg-mesa-listo text-sobre-mesa-listo',
-  },
+  efectivo: { texto: 'Efectivo', debajo: 'Cajón', icono: IconoDinero, clase: 'boton-efectivo' },
   tarjeta: {
     texto: 'Tarjeta',
+    debajo: 'Datáfono',
     icono: IconoCobrar,
-    color: 'bg-mesa-bebidas text-sobre-mesa-bebidas',
+    clase: 'boton-naranja-grande',
   },
-  bizum: { texto: 'Bizum', icono: IconoMovil, color: 'border border-borde bg-charcoal text-texto' },
+  bizum: { texto: 'Bizum', debajo: null, icono: IconoMovil, clase: 'boton-bizum' },
 };
 
+/**
+ * **Un toque por método** (la maqueta): grande, con su color, su icono y, debajo, a dónde va. En el
+ * comandero el efectivo no se cobra: «Efectivo · A la caja» (0153).
+ */
 function BotonDelMetodo({
   forma,
   sinCajon = false,
@@ -691,25 +901,26 @@ function BotonDelMetodo({
   readonly apagado: boolean;
   readonly onClick: () => void;
 }) {
-  const deSiempre =
+  const como =
     forma === 'efectivo' || forma === 'tarjeta' || forma === 'bizum'
       ? COMO_SE_VE_EL_METODO[forma]
       : COMO_SE_VE_EL_METODO.tarjeta;
-  const como = forma === 'efectivo' && sinCajon ? { ...deSiempre, texto: 'A la caja' } : deSiempre;
+  const debajo = forma === 'efectivo' && sinCajon ? 'A la caja' : como.debajo;
   const Dibujo = como.icono;
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={apagado}
-      aria-label={`Cobrar en ${como.texto.toLowerCase()}`}
+      aria-label={`Cobrar en ${forma === 'efectivo' && sinCajon ? 'a la caja' : como.texto.toLowerCase()}`}
       className={[
-        'flex min-h-[4.5rem] flex-col items-center justify-center gap-e1 rounded-grande font-bold disabled:opacity-45',
-        como.color,
+        'flex h-[76px] flex-col items-center justify-center gap-[2px] rounded-[14px] text-[15px] font-bold leading-[1.1] disabled:opacity-45',
+        como.clase,
       ].join(' ')}
     >
-      <Dibujo size={24} aria-hidden />
+      <Dibujo size={24} aria-hidden className="mb-[2px]" />
       {como.texto}
+      {debajo !== null && <small className="text-[11px] font-semibold opacity-85">{debajo}</small>}
     </button>
   );
 }
@@ -717,23 +928,32 @@ function BotonDelMetodo({
 function BotonOpcional({
   icono: Dibujo,
   texto,
+  corto,
   apagado = false,
   onClick,
 }: {
   readonly icono: Icono;
   readonly texto: string;
+  /** Donde los dos no caben enteros (el móvil, la tablet y la caja de 1024); el nombre completo lo sigue diciendo el botón. */
+  readonly corto: string;
   readonly apagado?: boolean;
   readonly onClick: () => void;
 }) {
   return (
     <button
       type="button"
+      aria-label={texto}
       onClick={onClick}
       disabled={apagado}
-      className="flex min-h-toque items-center justify-center gap-e2 rounded-grande border border-dashed border-borde-fuerte px-e2 text-secundario font-bold text-texto-suave disabled:opacity-45"
+      className="relieve-fuerte flex h-12 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] px-2 text-[13.5px] font-bold disabled:opacity-45 md:gap-2 md:text-[14px]"
     >
-      <Dibujo size={18} aria-hidden />
-      {texto}
+      <Dibujo size={18} aria-hidden className="shrink-0" />
+      <span aria-hidden className="min-w-0 truncate xl:hidden">
+        {corto}
+      </span>
+      <span aria-hidden className="hidden min-w-0 truncate xl:inline">
+        {texto}
+      </span>
     </button>
   );
 }

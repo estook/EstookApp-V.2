@@ -1,4 +1,3 @@
-import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { CIFRAS_DEL_PIN, NOMBRE_DE_LA_FORMA_DE_PAGO } from '@estook/dominio';
@@ -27,6 +26,7 @@ import {
   laMesaConLoGuardado,
   lasLineasDelCobro,
 } from '../sinInternet/cobrarSinInternet.ts';
+import { LaVentanaDeCobrar } from './LaVentanaDeCobrar.tsx';
 
 /**
  * **Cobrar en la caja el efectivo que dejó un camarero** (0145; Richi, 10 y 11-nov): «Cobrar efectivo ·
@@ -259,7 +259,7 @@ export function CobrarElPendiente({
                 onClick={() => {
                   setAbriendoLaCaja(true);
                 }}
-                className="min-h-toque-cocina rounded-grande bg-bien px-e6 text-seccion font-bold text-fondo"
+                className="min-h-toque-cocina rounded-[16px] boton-efectivo px-e6 text-[17px] font-bold"
               >
                 Abrir caja
               </button>
@@ -318,12 +318,12 @@ export function CobrarElPendiente({
         <div className="flex flex-col items-start gap-e4">
           <span
             aria-hidden
-            className="flex size-14 items-center justify-center rounded-redondo bg-bien text-cifra-media text-fondo"
+            className="flex size-16 items-center justify-center rounded-redondo boton-efectivo text-cifra-media"
           >
             ✓
           </span>
           {hecho.cambio > 0 && (
-            <div className="flex w-full items-center justify-between rounded-grande bg-bien-suave p-e4 text-bien">
+            <div className="flex w-full items-center justify-between rounded-[16px] bg-bien-suave p-e4 text-bien">
               <span className="text-seccion font-bold">Cambio</span>
               <span className="text-cifra font-bold tabular-nums">
                 {eurosConSimbolo(hecho.cambio)}
@@ -331,7 +331,7 @@ export function CobrarElPendiente({
             </div>
           )}
           {(hecho.propina ?? 0) > 0 && (
-            <p className="rounded-grande bg-atencion-suave p-e3 font-bold text-atencion">
+            <p className="rounded-[16px] bg-atencion-suave p-e3 font-bold text-atencion">
               {eurosConSimbolo(hecho.propina ?? 0)} de propina,{' '}
               {hecho.propinaAlBote === false ? 'en el cajón' : 'al bote'}.
             </p>
@@ -365,7 +365,7 @@ export function CobrarElPendiente({
           <button
             type="button"
             onClick={alAcabar}
-            className="min-h-toque-cocina w-full rounded-grande bg-naranja text-seccion font-bold text-sobre-naranja"
+            className="min-h-toque-cocina w-full rounded-[16px] boton-naranja-grande text-[17px] font-bold"
           >
             {hecho.liberada ? 'Listo · la mesa queda libre' : 'Listo'}
           </button>
@@ -389,7 +389,7 @@ export function CobrarElPendiente({
           </span>
         </div>
         {pendiente.yaPagado.length > 0 && (
-          <p className="rounded-grande bg-superficie p-e3 text-texto-suave">
+          <p className="rounded-[16px] relieve p-e3 text-texto-suave">
             Ya cobrado en la mesa:{' '}
             {pendiente.yaPagado
               .map((p) => `${NOMBRE_DE_LA_FORMA_DE_PAGO[p.forma]} ${eurosConSimbolo(p.importe)}`)
@@ -413,8 +413,8 @@ export function CobrarElPendiente({
                 setEntregado(b);
                 setPropina(0);
               }}
-              className={`min-h-toque-cocina rounded-grande border-2 font-bold tabular-nums ${
-                entregado === b ? 'border-naranja bg-naranja-suave' : 'border-borde'
+              className={`min-h-toque-cocina rounded-[14px] font-bold tabular-nums ${
+                entregado === b ? 'elegido-naranja' : 'relieve-fuerte'
               }`}
             >
               {b === 'justo' ? 'Justo' : b === 'otro' ? 'Otro' : `${euros(b).replace(',00', '')} €`}
@@ -422,7 +422,7 @@ export function CobrarElPendiente({
           ))}
         </div>
         {entregado === 'otro' && (
-          <label className="flex items-center justify-between gap-e3 rounded-grande border-2 border-borde bg-fondo px-e4 py-e2 focus-within:border-naranja">
+          <label className="flex items-center justify-between gap-e3 rounded-[16px] relieve-fuerte px-e4 py-e2 focus-within:ring-2 focus-within:ring-naranja">
             <span className="text-texto-suave">Te da</span>
             <input
               inputMode="decimal"
@@ -443,9 +443,9 @@ export function CobrarElPendiente({
             alCambiar={setPropina}
           />
         ) : cambio === 0 ? (
-          <p className="rounded-grande bg-superficie p-e4 text-texto-suave">Justo, sin cambio</p>
+          <p className="rounded-[16px] relieve p-e4 text-texto-suave">Justo, sin cambio</p>
         ) : (
-          <p className="rounded-grande bg-atencion-suave p-e4 font-bold text-atencion">
+          <p className="rounded-[16px] bg-atencion-suave p-e4 font-bold text-atencion">
             Faltan {eurosConSimbolo(-cambio)}
           </p>
         )}
@@ -453,7 +453,7 @@ export function CobrarElPendiente({
           type="button"
           disabled={ocupado || cambio < 0}
           onClick={() => void cobrar()}
-          className="min-h-[3.75rem] rounded-grande bg-naranja text-pantalla font-bold text-sobre-naranja disabled:opacity-50"
+          className="min-h-[60px] rounded-[16px] boton-naranja-grande text-[17px] font-bold disabled:opacity-50"
         >
           {ocupado ? 'Cobrando…' : `Cobrar ${eurosConSimbolo(aCobrar)}`}
         </button>
@@ -537,28 +537,10 @@ function Marco({
   readonly alVolver: () => void;
   readonly children: ReactNode;
 }) {
-  // **A pantalla completa, por encima de todo** (Richi, 4-dic): abierta desde la columna de la derecha
-  // del plano, que es de cristal, lo «fijo» quedaba encerrado en la columna y el cobro salía aplastado.
-  // Se pinta en el cuerpo de la página para que nada de alrededor la encierre.
-  return createPortal(
-    <div className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-fondo text-texto">
-      <header className="flex items-center gap-e3 border-b border-borde bg-superficie px-e4 py-e3">
-        <span className="min-w-0 flex-1 truncate text-seccion font-bold">
-          {titulo === '' ? 'Cobrar efectivo' : `Cobrar efectivo · ${titulo}`}
-        </span>
-        <button
-          type="button"
-          onClick={alVolver}
-          className="min-h-toque rounded-redondo border-2 border-borde px-e4 font-bold"
-        >
-          Volver
-        </button>
-      </header>
-      <main className="mx-auto flex w-full max-w-[64rem] flex-col gap-e4 p-e4 md:p-e5">
-        {children}
-      </main>
-    </div>,
-    document.body,
+  return (
+    <LaVentanaDeCobrar que="Cobrar efectivo" titulo={titulo} alVolver={alVolver}>
+      {children}
+    </LaVentanaDeCobrar>
   );
 }
 
@@ -618,7 +600,7 @@ export function CobroPendienteDesdeLaPuerta({
         <button
           type="button"
           onClick={irAlPlano}
-          className="min-h-toque-cocina rounded-grande bg-naranja px-e6 text-seccion font-bold text-sobre-naranja"
+          className="min-h-toque-cocina rounded-[16px] boton-naranja-grande px-e6 text-[17px] font-bold"
         >
           Volver a la sala
         </button>

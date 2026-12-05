@@ -317,3 +317,38 @@
     0 10px 22px -10px rgba(255, 122, 0, 0.85),
     inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
+
+/*
+ * **Vender** (0162, entrega 3; la maqueta del 4-dic): la ventana de cobrar, de cristal firme para que se
+ * lea encima de cualquier pantalla; el rayo de la venta rápida; y los botones de pago con su color,
+ * el efectivo en verde y Bizum en azul (la tarjeta es el naranja de siempre).
+ */
+@utility ventana-de-cobrar {
+  background-color: var(--vidrio-firme);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+  border: 1px solid var(--linea-vidrio-fuerte);
+  box-shadow:
+    var(--brillo-vidrio),
+    0 30px 70px -24px rgba(0, 0, 0, 0.7);
+}
+
+@utility rayo-de-la-rapida {
+  background-image: linear-gradient(140deg, #ffd76b, #f5a623);
+  color: #2a1a00;
+  box-shadow: 0 8px 18px -8px rgba(245, 166, 35, 0.8);
+}
+
+@utility boton-efectivo {
+  background-image: linear-gradient(180deg, #22a463, #17864c);
+  color: #ffffff;
+  box-shadow:
+    0 10px 22px -12px rgba(23, 134, 76, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+@utility boton-bizum {
+  background-image: linear-gradient(180deg, #1aa3b8, #0f7a94);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}

@@ -10,7 +10,6 @@ export function Teclado({
   alBorrar,
   extra,
   ocupado = false,
-  redondo = true,
 }: {
   readonly alTeclear: (cifra: string) => void;
   readonly alBorrar: () => void;
@@ -19,7 +18,8 @@ export function Teclado({
   readonly ocupado?: boolean;
   readonly redondo?: boolean;
 }) {
-  const forma = redondo ? 'rounded-redondo' : 'rounded-grande';
+  // El cristal (0162, entrega 4): teclas de relieve, la cifra grande y fina, y el naranja al tocar.
+  // Con `redondo` o sin él, la misma forma: la de la maqueta.
   const tecla = (cifra: string) => (
     <button
       key={cifra}
@@ -28,13 +28,13 @@ export function Teclado({
       onClick={() => {
         alTeclear(cifra);
       }}
-      className={`min-h-toque-cocina ${forma} bg-superficie text-cifra-media font-bold text-texto active:bg-charcoal disabled:opacity-60`}
+      className="relieve h-[62px] rounded-[18px] letra-[26px] font-semibold tabular-nums text-texto active:bg-[var(--naranja-tinte)] disabled:opacity-60 md:h-[70px]"
     >
       {cifra}
     </button>
   );
   return (
-    <div className="grid w-full grid-cols-3 gap-e3">
+    <div className="grid w-full grid-cols-3 gap-[10px]">
       {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(tecla)}
       {extra ?? <span />}
       {tecla('0')}
@@ -43,7 +43,7 @@ export function Teclado({
         aria-label="Borrar"
         disabled={ocupado}
         onClick={alBorrar}
-        className={`flex min-h-toque-cocina items-center justify-center ${forma} text-texto-tenue active:bg-charcoal disabled:opacity-60`}
+        className="flex h-[62px] items-center justify-center rounded-[18px] text-texto-tenue active:bg-[var(--naranja-tinte)] disabled:opacity-60 md:h-[70px]"
       >
         <svg
           width="28"
@@ -68,7 +68,7 @@ export function Teclado({
 export function Puntos({ tecleadas, de }: { readonly tecleadas: number; readonly de: number }) {
   return (
     <div
-      className="flex gap-e4"
+      className="flex justify-center gap-[14px]"
       role="img"
       aria-label={`${String(tecleadas)} de ${String(de)} cifras`}
     >
@@ -77,7 +77,9 @@ export function Puntos({ tecleadas, de }: { readonly tecleadas: number; readonly
           key={i}
           className={[
             'size-4 rounded-redondo',
-            i < tecleadas ? 'bg-naranja' : 'border-2 border-borde-fuerte',
+            i < tecleadas
+              ? 'bg-naranja shadow-[0_0_12px_rgba(255,122,0,0.6)]'
+              : 'border-2 border-[var(--linea-vidrio-fuerte)]',
           ].join(' ')}
         />
       ))}

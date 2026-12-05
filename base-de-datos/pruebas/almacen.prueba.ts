@@ -866,6 +866,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'poner_pide_tu_factura',
       'puede_llevar_la_caja',
       'puede_ver_el_canal',
+      // El rediseño del TPV, la entrada (0153): la hora y el nombre de pila de quien abrió la caja.
+      'quien_abrio_la_caja',
       'quien_hace_que',
       'quien_lleva_el_servicio',
       'quien_lleva_la_facturacion',

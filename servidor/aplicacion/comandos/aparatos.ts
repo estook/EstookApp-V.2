@@ -32,6 +32,9 @@ import {
 } from '../contrato.ts';
 import { enNombreDelSistema, queLleveEstookTpv } from '../pago.ts';
 import { leerPermisos } from '../consultas/quien-soy.ts';
+import { lasCuentasAbiertasEnElPlano } from '../consultas/sala.ts';
+import { enUnPuntoDeGuardado } from '../punto-de-guardado.ts';
+import { hoyEnElLocal, laZonaHoraria, losAjustesDeReservas } from '../reservas.ts';
 import { comoLista } from '../listas.ts';
 import { ponerPinNuevo } from '../pines.ts';
 import { cerrarLaSesion } from './salir.ts';
@@ -293,6 +296,45 @@ export interface ElAparatoPorDentro {
     readonly por: string;
     readonly desde: string;
   }[];
+  /**
+   * **De un vistazo, en la entrada** (el rediseño del TPV, 0162, entrega 4): lo que enseña la
+   * pantalla del PIN para no dejarla vacía. Solo lo da el latido, y solo a la caja y al comandero.
+   * Nulo si no se pudo leer: la entrada sale igual, sin esas tarjetas.
+   */
+  readonly deUnVistazo?: DeUnVistazo | null;
+}
+
+/**
+ * Lo de la entrada (0162, entrega 4). Cada cosa se cuenta como ya la cuenta su pantalla: la sala
+ * como «Ahora», la caja como su botón, los aparatos como Ajustes y las reservas como Reservas.
+ */
+export interface DeUnVistazo {
+  /**
+   * «10 mesas abiertas · 5 cosas por hacer». Las cosas, como las cuenta «Ahora» (`LaColumnaAhora`):
+   * marchar, lo apuntado sin mandar, sentados sin pedir, la cuenta pedida y, en la caja, el
+   * efectivo que dejó un camarero. Sin «Para el encargado»: antes del PIN no se sabe quién mira.
+   */
+  readonly sala: {
+    readonly mesas: number;
+    readonly comensales: number;
+    readonly porHacer: number;
+  };
+  /** «Abierta · desde las 12:02 · Ricardo». Nula si el aparato no tiene cajón o está cerrada. */
+  readonly caja: { readonly desde: string; readonly por: string } | null;
+  /**
+   * «Conectados 8 de 9»: los aparatos que han latido en los últimos dos minutos (como Ajustes ›
+   * Aparatos) y las impresoras que responden. El aviso, la primera impresora que no.
+   */
+  readonly conectados: {
+    readonly estan: number;
+    readonly de: number;
+    readonly aviso: string | null;
+  };
+  /** «Reservas hoy: 3 · la próxima, 14:30 · 4 personas». Nula si el local no tiene reservas. */
+  readonly reservas: {
+    readonly hoy: number;
+    readonly proxima: { readonly hora: string; readonly personas: number } | null;
+  } | null;
 }
 
 export interface ElCentroParaElAparato {
@@ -419,6 +461,125 @@ async function elAparatoPorDentro(
       desde: p.desde,
     })),
   };
+}
+
+/** Un aparato está conectado si ha latido en estos minutos: los mismos que Ajustes › Aparatos. */
+const CONECTADO_SI_LATIO_HACE_MS = 2 * 60_000;
+
+/**
+ * **De un vistazo** (0162, entrega 4): lo de la entrada, antes del PIN. Se lee en nombre del
+ * sistema, porque aún no ha entrado nadie, y **en su propio punto de guardado**: si algo falla, la
+ * entrada sale sin las tarjetas, pero el latido no se cae (lección 225).
+ */
+async function deUnVistazo(
+  contexto: Contexto,
+  aparato: AparatoDelTpv,
+  /** Los cobros en efectivo que esperan en la caja: los de la pantalla del PIN. */
+  pendientes: number,
+): Promise<DeUnVistazo | null> {
+  if (aparato.funcion !== 'caja' && aparato.funcion !== 'comandero') return null;
+  const enLaCaja = aparato.funcion === 'caja';
+  const localId = aparato.localId;
+  const haceUnRato = new Date(contexto.ahora.getTime() - CONECTADO_SI_LATIO_HACE_MS).toISOString();
+  try {
+    return await enUnPuntoDeGuardado(contexto, (aparte) =>
+      enNombreDelSistema(aparte, async () => {
+        const { enPlano } = await lasCuentasAbiertasEnElPlano(aparte, localId);
+        const conMesa = enPlano.filter((c) => c.fila.mesa_id !== null).map((c) => c.cuenta);
+        // El efectivo que espera, el de la pantalla del PIN: el sistema no lee los nombres de las
+        // personas, y el plano, sin ellos, no ve los pendientes de cada mesa.
+        const porHacer = enPlano.reduce(
+          (n, { cuenta: c }) => {
+            const pide =
+              (c.loSiguiente.que === 'marchar' && c.comoVa === 'toca_marchar') ||
+              c.comoVa === 'por_mandar' ||
+              c.comoVa === 'sin_pedir' ||
+              c.comoVa === 'para_cobrar';
+            return n + (pide ? 1 : 0);
+          },
+          enLaCaja ? pendientes : 0,
+        );
+        // La hora y el nombre de pila, sin abrir la tabla de personas al sistema (0153). Aparte: con
+        // la API desplegada antes de migrar, falta esa línea y no las demás tarjetas.
+        const caja =
+          aparato.nombreDelCajon === null
+            ? []
+            : await enUnPuntoDeGuardado(
+                aparte,
+                (solo) => solo.sql<{ desde: string; por: string }[]>`
+                  select to_char(desde at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as desde, por
+                    from estook.quien_abrio_la_caja(${aparato.terminalId}::uuid)
+                `,
+              ).catch(() => []);
+        const aparatos = await aparte.sql<{ estan: number; de: number }[]>`
+          select count(*) filter (where ultimo_latido_en > ${haceUnRato}::timestamptz)::int as estan,
+                 count(*)::int as de
+            from estook.terminal
+           where local_id = ${localId}::uuid and retirado_en is null
+        `;
+        const impresoras = await aparte.sql<{ nombre: string; estado: string }[]>`
+          select nombre, estado from estook.impresora
+           where local_id = ${localId}::uuid and retirada_en is null
+           order by creada_en
+        `;
+        const sinResponder = impresoras.filter(
+          (i) => i.estado === 'no_responde' || i.estado === 'sin_papel',
+        );
+        const primera = sinResponder[0];
+        const deReservas = await losAjustesDeReservas(aparte, localId);
+        let reservas: DeUnVistazo['reservas'] = null;
+        if (deReservas.encendidas) {
+          const hoy = hoyEnElLocal(aparte, await laZonaHoraria(aparte, localId));
+          const filas = await aparte.sql<
+            { hoy: number; hora: string | null; personas: number | null }[]
+          >`
+            select count(*)::int as hoy,
+                   (select to_char(r.hora, 'HH24:MI') from estook.reserva r
+                     where r.local_id = ${localId}::uuid and r.dia = ${hoy}::date
+                       and r.estado = 'reservada' and r.empieza >= ${contexto.ahora.toISOString()}::timestamptz
+                     order by r.empieza limit 1) as hora,
+                   (select r.comensales::int from estook.reserva r
+                     where r.local_id = ${localId}::uuid and r.dia = ${hoy}::date
+                       and r.estado = 'reservada' and r.empieza >= ${contexto.ahora.toISOString()}::timestamptz
+                     order by r.empieza limit 1) as personas
+              from estook.reserva
+             where local_id = ${localId}::uuid and dia = ${hoy}::date
+               and estado in ('reservada', 'sentada')
+          `;
+          const fila = filas[0];
+          reservas = {
+            hoy: fila?.hoy ?? 0,
+            proxima:
+              fila?.hora == null || fila.personas == null
+                ? null
+                : { hora: fila.hora, personas: fila.personas },
+          };
+        }
+        const abierta = caja[0];
+        return {
+          sala: {
+            mesas: conMesa.length,
+            comensales: conMesa.reduce((n, c) => n + (c.personas ?? 0), 0),
+            porHacer,
+          },
+          caja: abierta === undefined ? null : { desde: abierta.desde, por: abierta.por },
+          conectados: {
+            estan: (aparatos[0]?.estan ?? 0) + impresoras.length - sinResponder.length,
+            de: (aparatos[0]?.de ?? 0) + impresoras.length,
+            aviso:
+              primera === undefined
+                ? null
+                : primera.estado === 'sin_papel'
+                  ? `${primera.nombre}: sin papel`
+                  : `${primera.nombre}: no responde`,
+          },
+          reservas,
+        };
+      }),
+    );
+  } catch {
+    return null;
+  }
 }
 
 /** Quién toma nota en el local: los que pueden tener su móvil como comandero. */
@@ -1187,6 +1348,7 @@ export const latirElAparato = comando<z.infer<typeof entradaLatir>, ElAparatoPor
       ...dentro,
       clavePublica: conPin ? await laClavePublicaDe(contexto, aparato.terminalId) : null,
       elCentro: await elCentroPara(contexto, aparato),
+      deUnVistazo: await deUnVistazo(contexto, aparato, dentro.cobrosPendientes.length),
     };
   },
 });

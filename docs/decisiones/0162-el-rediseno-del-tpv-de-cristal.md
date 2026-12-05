@@ -241,4 +241,74 @@ cada pantalla, el de hoy** (Richi, 4-dic).
 difíciles: una mesa de 8 con 376,60 € y 8 platos de nombre largo, una venta a medias, efectivo con
 cambio, tarjeta, Bizum, dividir y pasar a una mesa.
 
-**Lo que queda del rediseño:** la **4 · La entrada** (la puerta, el PIN y Ajustes con su barra lateral).
+**Lo que quedaba del rediseño:** la **4 · La entrada**, en la sección 10.
+
+## 10 · La entrega 4 · La entrada, Ajustes y la letra
+
+En `el-rediseno-del-tpv-la-entrada`, con la migración 0153 y la API. **El aspecto es el de la maqueta; lo
+que hace cada pantalla, el de hoy** (Richi, 5-dic: «solo cómo se colocan y se ven»).
+
+**La entrada** (la puerta del TPV):
+
+- A la izquierda, el local y el aparato, «En línea», **la hora grande**, la fecha, el saludo y cómo va la
+  sala («2 mesas abiertas · 2 cosas por hacer»). Los cobros que dejó un camarero, en sus filas con «Cobrar».
+- Abajo, **cuatro tarjetas para no dejarlo vacío** (Richi: «para dar más info»): **la caja** (abierta desde
+  qué hora y quién), **han fichado**, **conectados** (los aparatos que laten, y si una impresora no responde
+  o no tiene papel) y **las reservas de hoy** con la próxima. En el comandero, la sala y las reservas. Van
+  las cuatro en fila, en dos o en una, según quepan.
+- A la derecha, **«Acceso al terminal»**: Entrar al TPV (en naranja), Venta rápida y Caja · Tickets ·
+  Fichar. El PIN sale en la misma columna, con «Volver».
+- Lo de las tarjetas lo trae **el latido del aparato** (`deUnVistazo`), sin pedir nada más. Quién abrió la
+  caja sale de una función nueva, **`estook.quien_abrio_la_caja`** (migración 0153): el sistema no ve la
+  tabla de personas.
+
+**La letra** (Richi: «pequeño, mediano y grande… la pequeña es la predeterminada»):
+
+- El TPV tiene **su propia letra: Pequeña · Normal · Grande**, en «Tú» y en Ajustes › Este aparato. De
+  fábrica, la pequeña. Antes seguía la de Estook.
+- Las pantallas de cristal tenían **tamaños fijos en píxeles, que no crecían con la letra**: ahora crecen
+  todos (`letra-[…]`). Las columnas de ancho fijo (el pedido, la columna de la sala, la carta, Reservas y
+  Ajustes) crecen con ella, sin encoger por debajo del diseño.
+- **La barra de arriba mide si cabe**. Si no, quita por orden el nombre junto a las iniciales, el título
+  junto al símbolo, los dibujos de los sitios y la palabra «Fichar» junto a su reloj. Nunca quita un botón.
+
+**Ajustes**: en la caja, **la lista a la izquierda** («Este aparato» arriba, los tres grupos con su cifra
+en corto y, al pie, Colores y Declaración) y **lo elegido a la derecha**; sin elegir nada, «Este aparato».
+Por debajo de 1024, la lista y, al tocar, el apartado a todo el ancho con «Todos los ajustes». En el
+comandero, solo **«Tu sesión»**: cambiar de persona, el tema, la letra y que lo demás se cambia en la caja.
+Lo de dentro de cada apartado, igual que hoy.
+
+**Lo que decidió la IA al construirla** (lo lógico no se pregunta):
+
+1. **Sin buscador** en Ajustes, como dijo Richi («por ahora no es necesario»).
+2. **«Colores» sale solo al pie**, como en la maqueta, y no también en El servicio.
+3. **En la lista, la cifra corta de la maqueta** («1 zona», «46», «Encendidas», «2 min»). La línea larga de
+   antes ya está dentro de cada apartado.
+4. **«Cambiar de persona» y «Desvincular» hacen lo de hoy**: volver al PIN, e ir a la ficha del aparato,
+   que pide confirmar.
+5. **Sin «Bloquear» aparte en el comandero**, aunque la maqueta lo tiene: hace lo mismo que «Cambiar de
+   persona».
+6. **Nada se corta con «…» y no baja de línea ni un botón, ni una cifra, ni una etiqueta corta.** Un nombre
+   largo o una frase que explica algo sí pueden ir en dos líneas, enteros. Se quitaron los cortes de
+   Reservas, Aparatos, la web de reservas, el título de la venta rápida, la comanda, los avisos, Productos y
+   la barra de abajo. Lo que va con «·» baja a trozos enteros: nunca un «· 4» solo en su línea.
+7. **En la mesa, «sin impresora» se quita si no cabe en su botón**: lo apagado ya se ve y el porqué va en
+   la etiqueta. La línea de comensales baja entera, no a media frase.
+8. **«La caja» de Ajustes va en dos columnas solo si caben con la letra elegida**; las opciones de «Cocina y
+   barra», igual (una debajo de otra si no caben).
+9. **La baldosa del producto crece si el nombre entero no cabe**: el nombre va debajo de las iniciales, ya
+   no encima, y no se corta (antes, dos líneas y «…»). En el móvil, con la letra grande, la carta va en dos
+   columnas en vez de tres.
+10. **En Colores, los minutos van junto al nombre** cuando la fila es estrecha; a la derecha, la frase
+    quedaba en cuatro líneas. Los avisos que flotan crecen con la letra y no se montan en «Ahora».
+
+**Un fallo que había en `main`** (de la entrega 3): en el móvil, Cobrar desde la hoja del pedido (la mesa y
+la venta rápida) se abría **debajo** de la hoja y no se veía. Ahora la hoja se aparta mientras se cobra y
+vuelve al cerrar Cobrar.
+
+**Revisado** con las tres letras en 1280 × 800, 1024 × 768, 768 × 1024 y 390 × 844 en la caja, y en 768 y
+390 en el comandero: la sala, la mesa, Cobrar, la venta rápida, Tickets, Reservas, Fichar, Agotados, la caja, el
+editor de la sala, la entrada, el PIN y cada apartado de Ajustes. Cada pantalla se repasó en el navegador
+con un recorrido que avisa de lo que se corta, se sale o baja de línea (no queda como prueba del repositorio).
+
+**Con esta entrega, el rediseño del TPV de cristal está entero.** Lo siguiente es Estook Pay · 2 · 2.

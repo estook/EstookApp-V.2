@@ -59,6 +59,9 @@
   --rayo: #f4b731;
   --bien-tinte: rgba(78, 201, 138, 0.14);
   --info-tinte: rgba(111, 183, 232, 0.14);
+  /* Las reservas, en violeta (la entrada, 0162 entrega 4). */
+  --violeta-tinte: rgba(168, 148, 232, 0.16);
+  --violeta-letra: #a894e8;
   --sombra-inicial: none;
 }
 
@@ -83,7 +86,19 @@
   --rayo: #e0a100;
   --bien-tinte: rgba(24, 118, 72, 0.1);
   --info-tinte: rgba(31, 95, 139, 0.09);
+  --violeta-tinte: rgba(106, 75, 196, 0.1);
+  --violeta-letra: #6a4bc4;
   --sombra-inicial: 0 2px 12px rgba(0, 0, 0, 0.25);
+}
+
+/*
+ * **La letra del cristal crece y mengua con la que elige el aparato** (0162, entrega 4). Las
+ * pantallas nuevas medían la letra en píxeles (`letra-[12.5px]`), y esa no se enteraba de
+ * «Pequeña», «Normal» o «Grande»: Richi lo pidió coherente en todo el TPV. `letra-[12.5px]` es lo
+ * mismo multiplicado por `--escala`, como las fichas de B2 (`text-cuerpo`, `text-seccion`…).
+ */
+@utility letra-* {
+  font-size: calc(--value([length]) * var(--escala));
 }
 
 @utility fondo-con-luz {
@@ -323,6 +338,15 @@
  * lea encima de cualquier pantalla; el rayo de la venta rápida; y los botones de pago con su color,
  * el efectivo en verde y Bizum en azul (la tarjeta es el naranja de siempre).
  */
+/* «Entrar al TPV», en la entrada (0162, entrega 4): el naranja en diagonal, el más fuerte de la pantalla. */
+@utility boton-entrar {
+  background-image: linear-gradient(135deg, #ffa047 0%, #ff7a00 55%, #f06400 100%);
+  color: #1a0d00;
+  box-shadow:
+    0 18px 34px -16px rgba(255, 122, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
 @utility ventana-de-cobrar {
   background-color: var(--vidrio-firme);
   -webkit-backdrop-filter: blur(28px) saturate(1.5);

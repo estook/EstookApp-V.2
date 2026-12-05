@@ -120,7 +120,8 @@ function LaLista({ datos }: { readonly datos: LosAparatosDeLaApi }) {
                   irA(`ajustes/aparatos/${a.id}`);
                 }}
                 className={[
-                  'flex min-w-0 flex-1 items-center gap-e4 rounded-mayor bg-superficie p-e4 text-left',
+                  // Si el estado no cabe al lado, baja debajo del nombre (0162, entrega 4).
+                  'flex min-w-0 flex-1 flex-wrap items-center gap-x-e4 gap-y-e2 rounded-mayor bg-superficie p-e4 text-left',
                   esEste ? 'border-2 border-borde-fuerte' : '',
                 ].join(' ')}
               >
@@ -128,13 +129,13 @@ function LaLista({ datos }: { readonly datos: LosAparatosDeLaApi }) {
                   dibujo={COMO_SE_VE_LA_FUNCION[a.funcion].dibujo}
                   tono={COMO_SE_VE_LA_FUNCION[a.funcion].tono}
                 />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-seccion font-bold">
+                <span className="flex min-w-[11em] flex-1 flex-col">
+                  <span className="text-seccion font-bold [overflow-wrap:break-word]">
                     {a.nombre}
                     {esEste ? ' · este aparato' : ''}
                   </span>
                   <span
-                    className={`truncate text-secundario ${sinEscuchar ? 'font-bold text-atencion' : 'text-texto-tenue'}`}
+                    className={`text-secundario [overflow-wrap:break-word] ${sinEscuchar ? 'font-bold text-atencion' : 'text-texto-tenue'}`}
                   >
                     {linea}
                     {enSuLinea && !a.enLinea && a.vale ? ` · ${visto.toLowerCase()}` : ''}
@@ -142,7 +143,7 @@ function LaLista({ datos }: { readonly datos: LosAparatosDeLaApi }) {
                 </span>
                 {!sinEscuchar && (estado === null || typeof estado === 'object') && (
                   <span
-                    className={`text-secundario font-bold ${
+                    className={`ml-auto whitespace-nowrap text-secundario font-bold ${
                       estado === null
                         ? a.enLinea
                           ? 'text-bien'

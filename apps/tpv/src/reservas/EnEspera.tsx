@@ -127,11 +127,11 @@ export function EnEspera({
                   {minutos}′
                 </span>
                 <span className="min-w-0 flex-1">
-                  <strong className="block truncate">
+                  <strong className="block [overflow-wrap:break-word]">
                     {e.nombre} · {e.comensales}
                   </strong>
                   {(e.telefono !== null || e.nota !== null) && (
-                    <span className="block truncate text-secundario text-texto-suave">
+                    <span className="block text-secundario text-texto-suave [overflow-wrap:break-word]">
                       {[e.telefono, e.nota].filter((x) => x !== null).join(' · ')}
                     </span>
                   )}

@@ -1,8 +1,9 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { puedeEditar } from '@estook/permisos';
-import { Boton, EstadoVacio, usarTamanoDeLetra } from '@estook/ui';
+import { Boton, EstadoVacio } from '@estook/ui';
 import { usarElTemaDelTpv } from './ganchos/usarElTema.ts';
+import { usarLaLetraDelTpv } from './ganchos/usarLaLetra.ts';
 import { LaPuerta } from './puerta/LaPuerta.tsx';
 import { InstalaEstookTpv } from './puerta/InstalaEstookTpv.tsx';
 import { LaVentaRapida } from './rapida/LaVentaRapida.tsx';
@@ -118,10 +119,9 @@ function Dentro() {
 export function Aplicacion() {
   // Oscuro de fábrica (0107, Anexo 11.12); claro o automático, si se elige en Ajustes (0143).
   usarElTemaDelTpv();
-  // La letra «Automática», como en Estook (la Ampliación, 0153, arreglo 3.1): la pequeña en el
-  // móvil, la normal en la caja y la tablet. Antes la de fábrica era «Normal» y el comandero del
-  // móvil se veía grande. Quien eligió un tamaño en Estook lo conserva (se guarda en el aparato).
-  usarTamanoDeLetra();
+  // La letra de este aparato, pequeña de fábrica (0162, entrega 4): se elige en «Tú» y en Ajustes.
+  // Antes seguía la «Automática» de Estook (0153, arreglo 3.1) y en el TPV no se podía elegir.
+  usarLaLetraDelTpv();
   const cache = useMemo(
     () =>
       new QueryClient({

@@ -234,7 +234,7 @@ export function Cobrar({
               onClick={() => {
                 setAbriendoLaCaja(true);
               }}
-              className="min-h-toque-cocina rounded-[16px] boton-efectivo px-e6 text-[17px] font-bold"
+              className="min-h-toque-cocina rounded-[16px] boton-efectivo px-e6 letra-[17px] font-bold"
             >
               Abrir caja
             </button>
@@ -653,7 +653,7 @@ export function Cobrar({
               setEntregado('justo');
               if (h.liberada) alAcabar();
             }}
-            className="min-h-toque-cocina w-full rounded-[16px] boton-naranja-grande text-[17px] font-bold"
+            className="min-h-toque-cocina w-full rounded-[16px] boton-naranja-grande letra-[17px] font-bold"
           >
             {h.liberada ? textoDeAcabar : 'Seguir cobrando'}
           </button>
@@ -686,7 +686,7 @@ export function Cobrar({
               setDejado(null);
               (alDejarloEnLaCaja ?? alVolver)();
             }}
-            className="min-h-toque-cocina w-full rounded-[16px] boton-naranja-grande text-[17px] font-bold"
+            className="min-h-toque-cocina w-full rounded-[16px] boton-naranja-grande letra-[17px] font-bold"
           >
             Listo
           </button>
@@ -778,7 +778,7 @@ export function Cobrar({
                 setEntregado('justo');
                 if (hecho.liberada) alAcabar();
               }}
-              className="min-h-toque-cocina rounded-[16px] boton-naranja-grande text-[17px] font-bold"
+              className="min-h-toque-cocina rounded-[16px] boton-naranja-grande letra-[17px] font-bold"
             >
               {hecho.liberada ? textoDeAcabar : 'Seguir cobrando'}
             </button>
@@ -841,11 +841,11 @@ export function Cobrar({
       ))}
       <section className="flex flex-col gap-4" aria-label="Cobrar">
         <div>
-          <span className="text-[13px] font-bold text-texto-tenue">A cobrar</span>
-          <p className="text-[46px] font-extrabold leading-none tracking-[-0.03em] tabular-nums md:text-[52px]">
+          <span className="letra-[13px] font-bold text-texto-tenue">A cobrar</span>
+          <p className="letra-[46px] font-extrabold leading-none tracking-[-0.03em] tabular-nums md:letra-[52px]">
             {eurosConSimbolo(queda)}
           </p>
-          <p className="mt-[6px] text-[13px] font-semibold text-texto-tenue md:text-[14px]">
+          <p className="mt-[6px] letra-[13px] font-semibold text-texto-tenue md:letra-[14px]">
             {cobrado.importe > 0
               ? `IVA incluido · de ${eurosConSimbolo(total)}, ya cobrado ${eurosConSimbolo(cobrado.importe)}`
               : 'IVA incluido'}
@@ -861,7 +861,7 @@ export function Cobrar({
               onClick={() => {
                 setVerLaCuenta((v) => !v);
               }}
-              className="flex min-h-[48px] items-center justify-between gap-3 px-4 text-left text-[14px] font-bold"
+              className="flex min-h-[48px] items-center justify-between gap-3 px-4 text-left letra-[14px] font-bold"
             >
               <span>
                 La cuenta · {deArriba.length} {deArriba.length === 1 ? 'plato' : 'platos'}
@@ -875,7 +875,7 @@ export function Cobrar({
           {(porPlatos || verLaCuenta) && (
             <div className={`flex flex-col gap-1 px-2 pb-2 ${porPlatos ? 'pt-3' : ''}`}>
               {porPlatos && (
-                <span className="px-2 pb-1 text-[13px] font-bold text-texto-tenue">
+                <span className="px-2 pb-1 letra-[13px] font-bold text-texto-tenue">
                   Toca lo que paga
                 </span>
               )}
@@ -920,7 +920,7 @@ export function Cobrar({
               })}
               <div className="mt-1 flex items-baseline justify-between border-t border-[var(--linea-vidrio)] px-e2 pt-2">
                 <span className="font-bold">Total</span>
-                <span className="text-[20px] font-extrabold tabular-nums">
+                <span className="letra-[20px] font-extrabold tabular-nums">
                   {eurosConSimbolo(total)}
                 </span>
               </div>
@@ -967,8 +967,8 @@ export function Cobrar({
                   <Dibujo size={22} />
                 </span>
                 <span className="min-w-0">
-                  <b className="block text-[16px] font-extrabold text-texto">{como.nombre}</b>
-                  <small className="block text-[12px] font-semibold leading-[1.25] text-texto-tenue md:text-[12.5px]">
+                  <b className="block letra-[16px] font-extrabold text-texto">{como.nombre}</b>
+                  <small className="block letra-[12px] font-semibold leading-[1.25] text-texto-tenue md:letra-[12.5px]">
                     {como.detalle}
                   </small>
                 </span>
@@ -1390,7 +1390,7 @@ function SinInternetNoSeCobra({ donde }: { readonly donde: DondeSeCobraSinIntern
         </p>
         <a
           href={DONDE_SE_DESCARGA}
-          className="min-h-toque-cocina rounded-[16px] boton-naranja-grande px-e6 py-e3 text-[17px] font-bold"
+          className="min-h-toque-cocina rounded-[16px] boton-naranja-grande px-e6 py-e3 letra-[17px] font-bold"
         >
           Descargar la caja para Windows
         </a>
@@ -1515,7 +1515,7 @@ function BotonDeCobrar({
       type="button"
       disabled={ocupado || apagado}
       onClick={alTocar}
-      className="sticky bottom-0 z-[1] min-h-[60px] rounded-[16px] boton-naranja-grande text-[17px] font-bold shadow-[0_-10px_24px_-6px_rgba(0,0,0,0.45)] disabled:brightness-[0.6] disabled:saturate-[0.4]"
+      className="sticky bottom-0 z-[1] min-h-[60px] rounded-[16px] boton-naranja-grande letra-[17px] font-bold shadow-[0_-10px_24px_-6px_rgba(0,0,0,0.45)] disabled:brightness-[0.6] disabled:saturate-[0.4]"
     >
       {ocupado ? 'Cobrando…' : texto}
     </button>

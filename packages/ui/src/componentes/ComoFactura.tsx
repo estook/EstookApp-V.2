@@ -95,10 +95,12 @@ export function ComoFactura({
                 }}
               />
               <span className="flex min-w-0 flex-col gap-[2px]">
-                <span className="text-cuerpo font-semibold">
-                  {m.nombre}
+                {/* El nombre entero en su renglón; si no cabe con la etiqueta, la etiqueta baja
+                    (no «Con» solo arriba y «VERI*FACTU» abajo). */}
+                <span className="flex flex-wrap items-center gap-x-e2 gap-y-e1 text-cuerpo font-semibold">
+                  <span>{m.nombre}</span>
                   {m.modalidad === 'verifactu' && (
-                    <span className="ml-e2 rounded-redondo bg-bien-suave px-e2 text-etiqueta font-medium text-bien">
+                    <span className="rounded-redondo bg-bien-suave px-e2 text-etiqueta font-medium text-bien">
                       Recomendada
                     </span>
                   )}

@@ -199,8 +199,13 @@ export function AbrirElCajon({
   }
 
   return (
-    <div className="flex max-w-[32rem] flex-col gap-e4">
-      <div className="grid grid-cols-3 gap-e2" role="group" aria-label="Para qué se abre">
+    <div className="@container flex max-w-[32rem] flex-col gap-e4">
+      {/* Los tres en fila si caben con la letra elegida; si no, uno debajo de otro (0162, entrega 4). */}
+      <div
+        className="grid grid-cols-1 gap-e2 @min-[27em]:grid-cols-3"
+        role="group"
+        aria-label="Para qué se abre"
+      >
         {PARA_QUE.map((p) => (
           <button
             key={p.que}
@@ -214,7 +219,7 @@ export function AbrirElCajon({
                 if (!lista.includes(motivo)) setMotivo(lista[0] ?? 'Otro');
               }
             }}
-            className={`min-h-toque-cocina rounded-redondo border-2 px-e2 font-bold ${
+            className={`min-h-toque-cocina whitespace-nowrap rounded-redondo border-2 px-e2 font-bold ${
               que === p.que ? 'border-naranja bg-naranja-suave' : 'border-borde'
             }`}
           >

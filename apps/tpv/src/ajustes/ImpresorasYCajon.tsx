@@ -766,7 +766,7 @@ function DondeSaleCadaCosa({
                 disabled={ocupado}
                 onClick={() => void guardar(f.sitio, d.valor)}
                 className={[
-                  'min-h-toque rounded-grande border-2 px-e4 font-bold',
+                  'min-h-toque whitespace-nowrap rounded-grande border-2 px-e4 font-bold',
                   f.valor === d.valor
                     ? 'border-naranja bg-naranja-suave text-naranja'
                     : 'border-borde',

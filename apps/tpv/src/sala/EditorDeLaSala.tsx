@@ -733,7 +733,7 @@ export function EditorDeLaSala() {
         ) : (
           <div className="flex min-h-0 flex-1">
             {/* La paleta: lo que se abre y lo que no. */}
-            <aside className="flex w-[11rem] shrink-0 flex-col gap-e3 overflow-y-auto border-r border-borde bg-superficie p-e3">
+            <aside className="flex w-[max(11rem,calc(11rem*var(--escala)))] shrink-0 flex-col gap-e3 overflow-y-auto border-r border-borde bg-superficie p-e3">
               <LaPaleta
                 titulo="Mesas"
                 cosas={FORMAS_DE_MESA.map((f) => ({ cual: f, nombre: NOMBRE_DE_LA_FORMA[f] }))}
@@ -841,7 +841,9 @@ export function EditorDeLaSala() {
                       >
                         <span className="text-seccion font-bold">{m.nombre}</span>
                         {m.forma !== 'taburete' && (
-                          <span className="text-etiqueta text-texto-tenue">{m.plazas} pl.</span>
+                          <span className="whitespace-nowrap text-etiqueta text-texto-tenue">
+                            {m.plazas} pl.
+                          </span>
                         )}
                       </span>
                     </Pieza>

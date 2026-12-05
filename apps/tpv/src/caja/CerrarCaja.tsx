@@ -503,7 +503,9 @@ function Renglon({
   return (
     <div className="flex items-baseline justify-between gap-e3">
       <span className={fuerte ? 'font-bold' : 'text-texto-suave'}>{que}</span>
-      <span className={`font-bold tabular-nums ${fuerte ? 'text-cifra-larga' : ''}`}>
+      <span
+        className={`shrink-0 whitespace-nowrap font-bold tabular-nums ${fuerte ? 'text-cifra-larga' : ''}`}
+      >
         {eurosConSimbolo(cuanto)}
       </span>
     </div>

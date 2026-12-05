@@ -170,7 +170,7 @@ export function CocinaYBarra() {
           <div
             role="radiogroup"
             aria-label="Al abrir una mesa, cómo sale la cocina"
-            className="grid grid-cols-3 gap-e2"
+            className="grid grid-cols-1 gap-e2 @min-[38em]:grid-cols-3"
           >
             {COMO_SALE.map((o) => (
               <button

@@ -56,7 +56,10 @@ export function usarLosSitios(titulo: string | undefined): readonly UnSitio[] {
     direccion !== 'llevar' &&
     direccion !== 'rapida' &&
     direccion !== 'reservas' &&
-    direccion !== 'facturas';
+    direccion !== 'facturas' &&
+    // Ajustes lleva la barra de abajo en el móvil (0162, entrega 4): ahí no se está en la sala.
+    direccion !== 'ajustes' &&
+    !direccion.startsWith('ajustes/');
 
   const sitios: (UnSitio | null)[] = [
     tomaNota

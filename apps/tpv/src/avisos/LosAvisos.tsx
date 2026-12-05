@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { Fragment, useEffect, useRef, useSyncExternalStore } from 'react';
 import {
   IconoAtencion,
   IconoAvisos,
@@ -74,12 +74,12 @@ export function LosAvisos() {
         <section
           aria-label="Avisos"
           className={[
-            'pointer-events-none fixed inset-x-e3 top-[calc(env(safe-area-inset-top)+4.75rem)] z-20 flex flex-col gap-e2 md:inset-x-auto md:right-e4 md:w-[24rem]',
+            'pointer-events-none fixed inset-x-e3 top-[calc(env(safe-area-inset-top)+4.75rem)] z-20 flex flex-col gap-e2 md:inset-x-auto md:right-e4 md:w-[max(24rem,calc(24rem*var(--escala)))]',
             // **Debajo de las pantallas enteras** (cobrar, abrir la caja: `z-30`): el aviso del
             // efectivo tapaba en un iPhone pequeño el «Cobrar» de ese mismo efectivo (la #194).
             // En el móvil de la sala, encima de la barra de abajo: arriba taparía los iconos.
             enLaSala
-              ? 'max-md:bottom-[calc(env(safe-area-inset-bottom)+5rem)] max-md:top-auto xl:right-[25rem]'
+              ? 'max-md:bottom-[calc(env(safe-area-inset-bottom)+5rem)] max-md:top-auto xl:right-[calc(max(22.5rem,calc(22.5rem*var(--escala)))+2.5rem)]'
               : '',
           ].join(' ')}
         >
@@ -152,8 +152,12 @@ function ElAviso({
         <Dibujo size={20} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col leading-tight">
-        <span className="font-bold">{a.titulo}</span>
-        <span className="truncate text-secundario text-texto-tenue">{a.detalle}</span>
+        <span className="font-bold [overflow-wrap:break-word]">
+          <SinHuerfano texto={a.titulo} />
+        </span>
+        <span className="text-secundario text-texto-tenue [overflow-wrap:break-word]">
+          {a.detalle}
+        </span>
       </span>
       {a.boton !== null && (
         <button
@@ -217,5 +221,30 @@ export function BotonDeLaCampana({ conTexto = false }: { readonly conTexto?: boo
         </span>
       )}
     </button>
+  );
+}
+
+/**
+ * Que el aviso baje de renglón bien: el «·» nunca empieza renglón, y un último dato corto (los
+ * comensales: «· 4») va pegado al anterior en vez de quedarse solo. El texto es el mismo.
+ */
+function SinHuerfano({ texto }: { readonly texto: string }) {
+  const trozos = texto.split(' · ');
+  const n = trozos.length;
+  if (n < 2) return <>{texto}</>;
+  const ultimo = trozos[n - 1] ?? '';
+  const penultimo = trozos[n - 2] ?? '';
+  const pegar = ultimo.length <= 4 && penultimo.length + ultimo.length <= 24;
+  const cabeza = pegar ? trozos.slice(0, -2) : trozos.slice(0, -1);
+  return (
+    <>
+      {cabeza.map((t, i) => (
+        <Fragment key={i}>
+          {t}
+          <span className="whitespace-nowrap"> ·</span>{' '}
+        </Fragment>
+      ))}
+      {pegar ? <span className="whitespace-nowrap">{`${penultimo} · ${ultimo}`}</span> : ultimo}
+    </>
   );
 }

@@ -320,11 +320,11 @@ export function ElCatalogo({
   const elPan =
     pide.panQueSeOfrece !== null && texto === '' ? (
       <div className="relieve mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[15px] py-2 pl-4 pr-2">
-        <span className="text-[13px] font-semibold text-texto-suave">¿Pan para la mesa?</span>
+        <span className="letra-[13px] font-semibold text-texto-suave">¿Pan para la mesa?</span>
         <button
           type="button"
           onClick={pide.ponerElPan}
-          className="relieve-fuerte ml-auto min-h-10 rounded-xl px-4 text-[14px] font-bold"
+          className="relieve-fuerte ml-auto min-h-10 rounded-xl px-4 letra-[14px] font-bold"
         >
           {pide.panQueSeOfrece.nombre} para {String(pide.comensales)} ·{' '}
           {eurosConSimbolo(pide.panQueSeOfrece.precioCentimos * pide.comensales)}
@@ -340,7 +340,7 @@ export function ElCatalogo({
             <BotonRedondo etiqueta="Volver al plano" onClick={alVolver ?? (() => undefined)}>
               <IconoAtras size={20} />
             </BotonRedondo>
-            <h1 className="min-w-0 flex-1 truncate text-[26px] font-extrabold tracking-[-0.015em]">
+            <h1 className="min-w-0 flex-1 [overflow-wrap:break-word] letra-[26px] font-extrabold tracking-[-0.015em]">
               {mesa.titulo}
             </h1>
             <BotonRedondo
@@ -388,7 +388,7 @@ export function ElCatalogo({
           />
           <div className="-mt-0.5 mb-[10px] flex items-center justify-between gap-2">
             {enLaRapida === undefined ? (
-              <span className="min-w-0 truncate text-[12px] font-semibold text-texto-tenue">
+              <span className="min-w-0 [overflow-wrap:break-word] letra-[12px] font-semibold text-texto-tenue">
                 {texto !== '' ? titulo : (notaDelPase ?? '')}
               </span>
             ) : (
@@ -434,15 +434,17 @@ export function ElCatalogo({
             type="button"
             aria-label="Sala, volver al plano"
             onClick={alVolver}
-            className="vidrio flex h-[52px] shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl pl-3 pr-4 text-[14px] font-bold"
+            className="vidrio flex h-[52px] shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl pl-3 pr-4 letra-[14px] font-bold"
           >
             <IconoAtras size={20} />
             Sala
           </button>
         )}
         <div className="flex min-w-0 flex-1 items-baseline gap-[10px] px-[6px]">
-          <h2 className="truncate text-[26px] font-extrabold tracking-[-0.015em]">{titulo}</h2>
-          <span className="shrink-0 whitespace-nowrap text-[14px] font-bold text-texto-tenue">
+          <h2 className="[overflow-wrap:break-word] letra-[26px] font-extrabold tracking-[-0.015em]">
+            {titulo}
+          </h2>
+          <span className="shrink-0 whitespace-nowrap letra-[14px] font-bold text-texto-tenue">
             {cuantosSeVen} {cuantosSeVen === 1 ? 'producto' : 'productos'}
           </span>
         </div>
@@ -461,7 +463,7 @@ export function ElCatalogo({
         )}
       </div>
       {encima}
-      <div className="grid min-h-0 flex-1 grid-cols-[156px_minmax(0,1fr)] gap-3 xl:grid-cols-[184px_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-[max(156px,calc(156px*var(--escala)))_minmax(0,1fr)] gap-3 xl:grid-cols-[max(184px,calc(184px*var(--escala)))_minmax(0,1fr)]">
         <nav
           aria-label="Las secciones de la botonera"
           className="vidrio flex min-h-0 flex-col gap-1 overflow-y-auto rounded-[22px] p-2 [scrollbar-width:none]"
@@ -503,13 +505,15 @@ function laRejilla(tamano: ElTamano, enMovil: boolean): string {
   if (enMovil) {
     if (tamano === 'lista') return 'grid grid-cols-1 gap-2';
     if (tamano === 'grande') return 'grid grid-cols-2 gap-[10px]';
-    return 'grid grid-cols-3 gap-2';
+    // Tres en pequeña y normal; con la letra grande, dos: en tres no cabía el nombre.
+    return 'grid grid-cols-[repeat(auto-fill,minmax(max(104px,calc(104px*var(--escala))),1fr))] gap-2';
   }
-  if (tamano === 'lista') return 'grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-2';
+  if (tamano === 'lista')
+    return 'grid grid-cols-[repeat(auto-fill,minmax(calc(250px*var(--escala)),1fr))] gap-2';
   if (tamano === 'grande') {
-    return 'grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3 xl:grid-cols-[repeat(auto-fill,minmax(226px,1fr))]';
+    return 'grid grid-cols-[repeat(auto-fill,minmax(calc(200px*var(--escala)),1fr))] gap-3 xl:grid-cols-[repeat(auto-fill,minmax(calc(226px*var(--escala)),1fr))]';
   }
-  return 'grid grid-cols-[repeat(auto-fill,minmax(134px,1fr))] gap-[10px] xl:grid-cols-[repeat(auto-fill,minmax(152px,1fr))] xl:gap-3';
+  return 'grid grid-cols-[repeat(auto-fill,minmax(calc(134px*var(--escala)),1fr))] gap-[10px] xl:grid-cols-[repeat(auto-fill,minmax(calc(152px*var(--escala)),1fr))] xl:gap-3';
 }
 
 function LosTamanos({
@@ -585,7 +589,7 @@ function Buscador({
         onBlur={() => {
           if (valor.trim() === '') alCerrar();
         }}
-        className="min-w-0 flex-1 bg-transparent text-[15px] outline-none [&::-webkit-search-cancel-button]:hidden"
+        className="min-w-0 flex-1 bg-transparent letra-[15px] outline-none [&::-webkit-search-cancel-button]:hidden"
       />
       {valor !== '' && (
         <button
@@ -630,7 +634,7 @@ function BotonDeSeccion({
         }}
         style={estilo}
         className={[
-          'flex min-h-[58px] shrink-0 items-center gap-2 rounded-[15px] p-[6px] text-left text-[13px] font-bold leading-[1.15] xl:gap-[10px] xl:px-2 xl:py-[7px] xl:text-[14px]',
+          'flex min-h-[58px] shrink-0 items-center gap-2 rounded-[15px] p-[6px] text-left letra-[13px] font-bold leading-[1.15] xl:gap-[10px] xl:px-2 xl:py-[7px] xl:letra-[14px]',
           puesta ? 'seccion-puesta' : 'text-texto-suave',
         ].join(' ')}
       >
@@ -644,7 +648,7 @@ function BotonDeSeccion({
           {s.nombre}
           <i
             aria-hidden="true"
-            className="mt-[2px] text-[12px] font-bold not-italic text-texto-tenue"
+            className="mt-[2px] letra-[12px] font-bold not-italic text-texto-tenue"
           >
             {s.cuantos}
           </i>
@@ -663,7 +667,7 @@ function BotonDeSeccion({
       }}
       style={estilo}
       className={[
-        'flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[13px] pl-[6px] pr-[13px] text-[14px] font-bold',
+        'flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[13px] pl-[6px] pr-[13px] letra-[14px] font-bold',
         puesta ? 'seccion-puesta' : 'text-texto-suave',
       ].join(' ')}
     >
@@ -674,7 +678,7 @@ function BotonDeSeccion({
         <ElIcono size={17} strokeWidth={2.2} />
       </span>
       {s.nombre}
-      <i aria-hidden="true" className="text-[12px] font-bold not-italic text-texto-tenue">
+      <i aria-hidden="true" className="letra-[12px] font-bold not-italic text-texto-tenue">
         {s.cuantos}
       </i>
     </button>

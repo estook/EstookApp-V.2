@@ -97,20 +97,16 @@ test('la entrada: la sala primero, el engranaje y mantener pulsado', async ({
     expect((caja?.y ?? 0) + (caja?.height ?? 0)).toBeLessThanOrEqual(alto);
   }
 
-  // ── El engranaje: los grupos, y cada uno dice cómo está ──
+  // ── El engranaje: los grupos, y cada uno dice cómo está, en corto (la entrega 4, 0162) ──
   await tocarEnElTpv(page, 'Ajustes');
   await expect(page.getByRole('region', { name: 'El servicio' })).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: /^La sala y las mesas.*1 zona · 2 mesas/ }),
-  ).toBeVisible({
+  await expect(page.getByRole('button', { name: /^La sala y las mesas\s*1 zona$/ })).toBeVisible({
     timeout: 15_000,
   });
-  await expect(page.getByRole('button', { name: /^Aparatos del local.*1 caja/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Agotados.*Nada agotado/ })).toBeVisible();
-  // Impresoras y cajón, desde T5 · 1 (0119), con lo que se hace ahí mientras no hay ninguna.
-  await expect(
-    page.getByRole('button', { name: /^Impresoras y cajón.*Imprimir las comandas y la cuenta/ }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Aparatos del local\s*1$/ })).toBeVisible();
+  // Sin nada agotado ni impresoras, sin cifra: solo su nombre.
+  await expect(page.getByRole('button', { name: 'Agotados', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Impresoras y cajón', exact: true })).toBeVisible();
   // La «E» devuelve a la sala desde cualquier sitio.
   await page.getByRole('button', { name: 'La sala', exact: true }).click();
   await expect(page.getByRole('button', { name: /^Mesa 1: Libre/ })).toBeVisible({

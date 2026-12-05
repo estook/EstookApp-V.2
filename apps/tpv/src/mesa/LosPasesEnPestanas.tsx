@@ -51,7 +51,7 @@ export function LosPasesEnPestanas({
             }}
             className={[
               'flex flex-1 flex-col items-center justify-center gap-[2px] rounded-xl border px-[2px] py-1 font-bold leading-[1.1]',
-              compacta ? 'min-h-11 text-[13px]' : 'min-h-12 text-[14px]',
+              compacta ? 'min-h-11 letra-[13px]' : 'min-h-12 letra-[14px]',
               puesta
                 ? 'boton-naranja border-transparent'
                 : cerrado
@@ -63,13 +63,13 @@ export function LosPasesEnPestanas({
           >
             {elNombreDeLaPestana(p)}
             {cerrado ? (
-              <small className="flex items-center gap-[3px] whitespace-nowrap text-[10.5px] font-bold opacity-85">
+              <small className="flex items-center gap-[3px] whitespace-nowrap letra-[10.5px] font-bold opacity-85">
                 <IconoCandado size={11} strokeWidth={2.4} />
                 {!compacta && <span>{dice}</span>}
               </small>
             ) : (
               como === 'en_espera' && (
-                <small className="whitespace-nowrap text-[10.5px] font-bold opacity-85">
+                <small className="whitespace-nowrap letra-[10.5px] font-bold opacity-85">
                   en espera
                 </small>
               )

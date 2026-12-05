@@ -119,7 +119,9 @@ export function LasReservasDelTpv() {
           <IconoFlechaIzquierda size={18} />
         </button>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-seccion font-bold">{elDiaEnLetra(elDia, hoy)}</h2>
+          <h2 className="text-seccion font-bold [overflow-wrap:break-word]">
+            {elDiaEnLetra(elDia, hoy)}
+          </h2>
           <p className="text-secundario text-texto-suave">
             {comensales} {comensales === 1 ? 'comensal' : 'comensales'} · {vivas.length}{' '}
             {vivas.length === 1 ? 'reserva' : 'reservas'}
@@ -194,10 +196,10 @@ export function LasReservasDelTpv() {
                     {r.hora}
                   </span>
                   <span className="min-w-0">
-                    <strong className="block truncate">
+                    <strong className="block [overflow-wrap:break-word]">
                       {r.nombre} · {r.comensales}
                     </strong>
-                    <span className="block truncate text-secundario text-texto-suave">
+                    <span className="block text-secundario text-texto-suave [overflow-wrap:break-word]">
                       {[
                         r.mesas.length === 0 ? 'Sin mesa' : `Mesa ${susMesas(r)}`,
                         r.origen === 'web'
@@ -352,7 +354,7 @@ export function LasReservasDelTpv() {
                             </span>
                           )}
                         </span>
-                        <span className="truncate text-secundario font-semibold">
+                        <span className="text-secundario font-semibold [overflow-wrap:break-word]">
                           {abiertaYa
                             ? 'Ocupada'
                             : r !== null
@@ -366,7 +368,7 @@ export function LasReservasDelTpv() {
               </div>
             ))}
           </section>
-          <div className="flex min-w-0 flex-[2] flex-col rounded-mayor border border-borde bg-superficie p-e4">
+          <div className="flex min-w-0 flex-[2] flex-col rounded-mayor border border-borde bg-superficie p-e4 lg:min-w-[calc(23rem*var(--escala))]">
             {laLista}
           </div>
         </main>

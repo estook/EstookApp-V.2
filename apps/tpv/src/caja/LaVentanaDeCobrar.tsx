@@ -60,7 +60,7 @@ export function LaVentanaDeCobrar({
         <header className="flex shrink-0 items-start gap-3 px-[18px] pt-3 md:px-6 md:pt-6">
           <h2
             id={elTitulo}
-            className="min-w-0 flex-1 text-[22px] font-extrabold leading-[1.15] tracking-[-0.01em] md:text-[24px]"
+            className="min-w-0 flex-1 letra-[22px] font-extrabold leading-[1.15] tracking-[-0.01em] md:letra-[24px]"
           >
             {titulo === '' ? que : `${que} · ${titulo}`}
           </h2>

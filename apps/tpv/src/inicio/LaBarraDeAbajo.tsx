@@ -10,6 +10,7 @@ import { Hoja } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { irA } from '../navegar.ts';
 import { ElegirElTema } from '../ajustes/ElegirElTema.tsx';
+import { ElegirLaLetra } from '../ajustes/ElegirLaLetra.tsx';
 import { usarLosSitios } from '../ganchos/usarLosSitios.ts';
 import { Avatar } from './Avatar.tsx';
 
@@ -40,7 +41,7 @@ export function LaBarraDeAbajo() {
               aria-label={s.cuantos === null ? s.etiqueta : `${s.etiqueta}: ${String(s.cuantos)}`}
               onClick={s.ir}
               className={[
-                'relative flex min-h-[3.25rem] flex-1 flex-col items-center justify-center gap-[3px] rounded-[16px] text-[11.5px] font-bold',
+                'relative flex min-h-[3.25rem] flex-1 flex-col items-center justify-center gap-[3px] rounded-[16px] letra-[11.5px] font-bold',
                 s.puesto ? 'elegido-naranja' : 'text-texto-suave',
               ].join(' ')}
             >
@@ -53,7 +54,7 @@ export function LaBarraDeAbajo() {
               {s.cuantos !== null && (
                 <span
                   aria-hidden
-                  className="absolute right-[calc(50%-1.5rem)] top-[3px] grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-naranja px-[5px] text-[11px] font-extrabold text-sobre-naranja"
+                  className="absolute right-[calc(50%-1.5rem)] top-[3px] grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-naranja px-[5px] letra-[11px] font-extrabold text-sobre-naranja"
                 >
                   {s.cuantos}
                 </span>
@@ -118,8 +119,8 @@ function Tu({ alCerrar }: { readonly alCerrar: () => void }) {
       <div className="flex items-center gap-e3">
         <Avatar nombre={yo.nombre} lado={44} />
         <span className="flex min-w-0 flex-col">
-          <span className="truncate text-seccion font-bold">{yo.nombre}</span>
-          <span className="truncate text-secundario text-texto-suave">
+          <span className="[overflow-wrap:break-word] text-seccion font-bold">{yo.nombre}</span>
+          <span className="[overflow-wrap:break-word] text-secundario text-texto-suave">
             {aparato.local.nombre} · {aparato.nombre}
           </span>
         </span>
@@ -129,6 +130,12 @@ function Tu({ alCerrar }: { readonly alCerrar: () => void }) {
           Tema
         </span>
         <ElegirElTema etiquetadoPor="tema-de-tu" />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-e3 rounded-grande bg-fondo p-e3">
+        <span id="letra-de-tu" className="font-bold">
+          Letra
+        </span>
+        <ElegirLaLetra etiquetadoPor="letra-de-tu" />
       </div>
       <div className="flex flex-col overflow-hidden rounded-grande bg-fondo">
         {enLaCaja && (
@@ -195,7 +202,9 @@ function FilaDeTu({
       <Dibujo size={22} aria-hidden className="shrink-0 text-texto-suave" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-bold">{texto}</span>
-        <span className="truncate text-secundario text-texto-suave">{detalle}</span>
+        <span className="[overflow-wrap:break-word] text-secundario text-texto-suave">
+          {detalle}
+        </span>
       </span>
       <IconoFlechaDerecha size={20} aria-hidden className="shrink-0 text-texto-tenue" />
     </button>

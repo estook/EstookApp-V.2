@@ -159,8 +159,10 @@ test('los avisos: arriba, la «×», la campana y «Ya voy»; en el móvil la ba
 
   // ── Ajustes, en sus grupos ──
   await tocarEnElTpv(page, 'Ajustes');
-  for (const grupo of ['Tú', 'El servicio', 'El dinero', 'Los aparatos']) {
-    await expect(page.getByRole('region', { name: grupo })).toBeVisible({ timeout: 15_000 });
+  // La lista (la entrega 4, 0162): «Este aparato» arriba y los tres grupos.
+  await expect(page.getByRole('button', { name: /Este aparato/ })).toBeVisible({ timeout: 15_000 });
+  for (const grupo of ['El servicio', 'El dinero', 'Los aparatos']) {
+    await expect(page.getByRole('region', { name: grupo })).toBeVisible();
   }
   await foto('03-ajustes');
 

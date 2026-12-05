@@ -259,7 +259,7 @@ export function CobrarElPendiente({
                 onClick={() => {
                   setAbriendoLaCaja(true);
                 }}
-                className="min-h-toque-cocina rounded-[16px] boton-efectivo px-e6 text-[17px] font-bold"
+                className="min-h-toque-cocina rounded-[16px] boton-efectivo px-e6 letra-[17px] font-bold"
               >
                 Abrir caja
               </button>
@@ -365,7 +365,7 @@ export function CobrarElPendiente({
           <button
             type="button"
             onClick={alAcabar}
-            className="min-h-toque-cocina w-full rounded-[16px] boton-naranja-grande text-[17px] font-bold"
+            className="min-h-toque-cocina w-full rounded-[16px] boton-naranja-grande letra-[17px] font-bold"
           >
             {hecho.liberada ? 'Listo · la mesa queda libre' : 'Listo'}
           </button>
@@ -453,7 +453,7 @@ export function CobrarElPendiente({
           type="button"
           disabled={ocupado || cambio < 0}
           onClick={() => void cobrar()}
-          className="min-h-[60px] rounded-[16px] boton-naranja-grande text-[17px] font-bold disabled:opacity-50"
+          className="min-h-[60px] rounded-[16px] boton-naranja-grande letra-[17px] font-bold disabled:opacity-50"
         >
           {ocupado ? 'Cobrando…' : `Cobrar ${eurosConSimbolo(aCobrar)}`}
         </button>
@@ -600,7 +600,7 @@ export function CobroPendienteDesdeLaPuerta({
         <button
           type="button"
           onClick={irAlPlano}
-          className="min-h-toque-cocina rounded-[16px] boton-naranja-grande px-e6 text-[17px] font-bold"
+          className="min-h-toque-cocina rounded-[16px] boton-naranja-grande px-e6 letra-[17px] font-bold"
         >
           Volver a la sala
         </button>

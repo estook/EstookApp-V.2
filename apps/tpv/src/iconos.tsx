@@ -6,6 +6,7 @@ import {
   IconoAparatos,
   IconoCaja,
   IconoCandado,
+  IconoCobrar,
   IconoDeclaracion,
   IconoDocumento,
   IconoEtiqueta,
@@ -39,6 +40,7 @@ export type Dibujo =
   | 'aparatos'
   | 'candado'
   | 'caja'
+  | 'cobros'
   | 'movil'
   | 'pantalla'
   | 'reloj'
@@ -61,6 +63,7 @@ const DE_LUCIDE: Readonly<Record<Dibujo, IconoDeLucide>> = {
   aparatos: IconoAparatos,
   candado: IconoCandado,
   caja: IconoCaja,
+  cobros: IconoCobrar,
   movil: IconoMovil,
   pantalla: IconoTableta,
   reloj: IconoReloj,

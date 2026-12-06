@@ -203,6 +203,12 @@ export function Cobrar({
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
   const [hecho, setHecho] = useState<Cobrado | null>(null);
+  /**
+   * **La parte cobrada, sin salir de Dividir** (Richi, 6-dic: «que no te saque de la cuenta y te
+   * deje cobrar uno a uno»). Una parte o unos platos que no son los últimos se confirman aquí
+   * mismo, en verde, con su ticket; la pantalla del ✓ sale con el último cobro o si hay cambio.
+   */
+  const [parteCobrada, setParteCobrada] = useState<Cobrado | null>(null);
   const [dejado, setDejado] = useState<CobroDejadoEnLaCaja | null>(null);
   const [abriendoLaCaja, setAbriendoLaCaja] = useState(false);
   /** Con más de una caja abierta, en cuál va lo que se cobra en la mesa. */
@@ -516,7 +522,13 @@ export function Cobrar({
     setOcupado(false);
     if (respuesta.ok) {
       setPropina(0);
-      setHecho(respuesta.datos);
+      const sigueDividiendo =
+        lo.que !== 'toda' && !respuesta.datos.liberada && respuesta.datos.cambio === 0;
+      if (sigueDividiendo) setParteCobrada(respuesta.datos);
+      else {
+        setParteCobrada(null);
+        setHecho(respuesta.datos);
+      }
       setCobroId(idNuevo());
       setMarcadas(new Set());
       await recargar();
@@ -753,8 +765,8 @@ export function Cobrar({
           )}
           <p className="text-texto-suave">
             {hecho.cajonAbierto ? 'El cajón se ha abierto. ' : ''}El ticket{' '}
-            <b className="tabular-nums text-texto">{hecho.numero}</b> sale por la impresora en
-            cuanto lo tiene Hacienda.
+            <b className="whitespace-nowrap tabular-nums text-texto">{hecho.numero}</b> sale por la
+            impresora en cuanto lo tiene Hacienda.
           </p>
           {!hecho.liberada && (
             <p className="rounded-[16px] bg-info-suave p-e3 font-bold text-info">
@@ -1167,6 +1179,14 @@ export function Cobrar({
 
         {formaVista === 'dividir' && (
           <>
+            {parteCobrada !== null && (
+              <ParteCobrada
+                cobrado={parteCobrada}
+                alVerLaFactura={() => {
+                  irA('facturas');
+                }}
+              />
+            )}
             {/* Las tres maneras en una fila, del mismo ancho (el repaso del 6-dic: en el móvil se
                 partían en dos filas desiguales). */}
             <div className="grid grid-cols-3 gap-e2" role="group" aria-label="Cómo se divide">
@@ -1431,6 +1451,51 @@ function SinInternetNoSeCobra({ donde }: { readonly donde: DondeSeCobraSinIntern
         Para cobrar sin internet, el local necesita la caja para Windows encendida: guarda lo
         cobrado y lo sube al volver. Lo apuntado sigue guardado en este aparato.
       </p>
+    </div>
+  );
+}
+
+/**
+ * **Una parte cobrada**, arriba de Dividir: el ✓, el ticket, la propina y lo que queda. Se queda a
+ * la vista hasta el siguiente cobro, para que quien cobra sepa que ha ido bien sin salir.
+ */
+function ParteCobrada({
+  cobrado,
+  alVerLaFactura,
+}: {
+  readonly cobrado: Cobrado;
+  readonly alVerLaFactura: () => void;
+}) {
+  return (
+    <div
+      role="status"
+      className="flex items-center gap-e3 rounded-[16px] bg-bien-suave py-e2 pl-e3 pr-e2 text-bien"
+    >
+      <span
+        aria-hidden
+        className="grid size-9 shrink-0 place-items-center rounded-redondo boton-efectivo letra-[17px] font-extrabold"
+      >
+        ✓
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col leading-tight">
+        <b className="letra-[15px]">
+          Cobrado · ticket <span className="whitespace-nowrap tabular-nums">{cobrado.numero}</span>
+        </b>
+        <span className="letra-[13px] font-semibold text-texto-suave">
+          {(cobrado.propina ?? 0) > 0
+            ? `${eurosConSimbolo(cobrado.propina ?? 0)} de propina · `
+            : ''}
+          Queda {eurosConSimbolo(cobrado.queda)}
+          {cobrado.cajonAbierto ? ' · el cajón se ha abierto' : ''}
+        </span>
+      </span>
+      <button
+        type="button"
+        onClick={alVerLaFactura}
+        className="h-10 shrink-0 rounded-[12px] px-e3 letra-[13.5px] font-bold text-texto hover:bg-[var(--relieve-fuerte)]"
+      >
+        Factura
+      </button>
     </div>
   );
 }

@@ -3,7 +3,9 @@ import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { FalloDeLaSala } from '../ganchos/usarLaSala.ts';
-import { usarComoVa } from '../ganchos/usarLaCaja.ts';
+import { usarComoVa, usarLaCaja } from '../ganchos/usarLaCaja.ts';
+import { irAlPlano } from '../navegar.ts';
+import { AvisoDeLaCaja } from './AbrirCaja.tsx';
 import { eurosConSimbolo, laHora } from '../logica/texto.ts';
 import { estamosSinInternet } from '../sinInternet/laConexion.ts';
 import { RenglonDeLaCaja } from './CerrarCaja.tsx';
@@ -32,6 +34,7 @@ export function ComoVa() {
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
   // Sin internet (0157), con lo cobrado aquí y por los comanderos a través de la caja.
   const x = usarComoVa();
+  const caja = usarLaCaja();
 
   async function imprimir() {
     setFallo(null);
@@ -44,6 +47,17 @@ export function ComoVa() {
     else setImpreso(r.datos.impreso ? 'Sale por la impresora.' : 'No hay impresora de caja.');
   }
 
+  // **Con la caja cerrada, se dice así** (6-dic: salía «Falta algo por rellenar»), y se abre ahí.
+  if (caja.data?.abierta === null && !estamosSinInternet()) {
+    return (
+      <AvisoDeLaCaja
+        titulo="La caja no está abierta"
+        frase="«Cómo va» cuenta lo cobrado desde que se abre la caja."
+        conAbrirCaja
+        alVolver={irAlPlano}
+      />
+    );
+  }
   if (x.isLoading || x.cajaCargando) return <Cargando que="la caja" />;
   if (x.error instanceof FalloDeLaSala) return <ErrorEnCristiano error={x.error.error} />;
   const c = x.data;

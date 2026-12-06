@@ -35,7 +35,7 @@ export function LaCaja({ pantalla }: { readonly pantalla: PantallaDeLaCaja }) {
   return (
     <div className="flex min-h-pantalla flex-col bg-fondo text-texto">
       <LaBarraDeArriba titulo={TITULO[pantalla]} />
-      <main className="mx-auto flex w-full max-w-[60rem] flex-col gap-e5 p-e4 md:p-e6">
+      <main className="mx-auto flex w-full max-w-[68rem] flex-col gap-e5 p-e4 md:px-e6 md:py-e4">
         {pantalla === 'abrir' && <AbrirCaja alAbrir={irAlPlano} alVolver={irAlPlano} />}
         {pantalla === 'cerrar' && <CerrarCaja alAcabar={irAlPlano} />}
         {pantalla === 'cajon' && <AbrirElCajon alAcabar={irAlPlano} />}

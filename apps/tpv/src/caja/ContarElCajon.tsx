@@ -26,7 +26,7 @@ export function ContarElCajon({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-e4 md:grid-cols-2 md:gap-e5">
+    <div className="grid grid-cols-1 gap-e4 md:grid-cols-2 md:gap-e4">
       {(
         [
           ['Billetes', BILLETES],
@@ -37,14 +37,14 @@ export function ContarElCajon({
           <h3 className="text-etiqueta font-bold uppercase tracking-wider text-texto-tenue">
             {titulo}
           </h3>
-          <ul className="flex flex-col divide-y divide-borde rounded-grande border border-borde bg-superficie">
+          <ul className="relieve flex flex-col divide-y divide-[var(--linea-vidrio)] rounded-[16px]">
             {lista.map((d) => {
               const cuantos = recuento[String(d)] ?? 0;
               const nombre = nombreDeLaDenominacion(d);
               return (
                 <li
                   key={d}
-                  className="grid grid-cols-[4rem_auto_minmax(0,1fr)] items-center gap-e3 px-e3 py-e2"
+                  className="grid grid-cols-[3.5rem_auto_minmax(4.5rem,1fr)] items-center gap-e2 px-e3 py-[5px]"
                 >
                   <label htmlFor={`contar-${String(d)}`} className="whitespace-nowrap font-bold">
                     {nombre}
@@ -56,7 +56,7 @@ export function ContarElCajon({
                       onClick={() => {
                         poner(d, cuantos - 1);
                       }}
-                      className="flex size-11 items-center justify-center rounded-grande bg-charcoal text-seccion font-bold"
+                      className="relieve-fuerte flex size-10 items-center justify-center rounded-[11px] text-seccion font-bold"
                     >
                       −
                     </button>
@@ -70,7 +70,7 @@ export function ContarElCajon({
                       onChange={(e) => {
                         poner(d, Number(e.currentTarget.value.replace(/\D/g, '') || '0'));
                       }}
-                      className="h-11 w-14 rounded-chico border border-borde bg-fondo text-center font-bold tabular-nums"
+                      className="h-10 w-12 rounded-[10px] border border-[var(--linea-vidrio-fuerte)] bg-fondo text-center font-bold tabular-nums"
                     />
                     <button
                       type="button"
@@ -78,7 +78,7 @@ export function ContarElCajon({
                       onClick={() => {
                         poner(d, cuantos + 1);
                       }}
-                      className="flex size-11 items-center justify-center rounded-grande bg-charcoal text-seccion font-bold"
+                      className="relieve-fuerte flex size-10 items-center justify-center rounded-[11px] text-seccion font-bold"
                     >
                       +
                     </button>

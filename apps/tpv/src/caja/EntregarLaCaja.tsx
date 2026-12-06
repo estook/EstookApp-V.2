@@ -48,6 +48,7 @@ export function EntregarLaCaja({ alAcabar }: { readonly alAcabar: () => void }) 
       <AvisoDeLaCaja
         titulo="La caja no está abierta"
         frase="No hay nada que entregar en este cajón."
+        conAbrirCaja
         alVolver={alAcabar}
       />
     );

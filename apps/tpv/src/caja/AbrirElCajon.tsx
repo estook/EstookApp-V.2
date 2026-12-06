@@ -59,6 +59,7 @@ export function AbrirElCajon({
       <AvisoDeLaCaja
         titulo="La caja no está abierta"
         frase="Lo que se mete o se saca va a una caja abierta: ábrela primero."
+        conAbrirCaja
         alVolver={alAcabar}
       />
     );

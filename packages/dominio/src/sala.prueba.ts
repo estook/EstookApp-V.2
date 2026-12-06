@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   comoVaLaMesa,
+  laBebidaSeRetrasa,
+  MINUTOS_DE_LA_BEBIDA,
   elNombreCortoDelPase,
   elNombreDelPase,
   elPaseListo,
@@ -444,5 +446,40 @@ describe('en qué pase sale cada sección del menú', () => {
   it('un menú de plato único: el plato en P1 y el postre en el suyo', () => {
     const pases = losPasesDelMenu([seccion('plato', 0), seccion('postre', 1, true)]);
     expect(Object.fromEntries(pases)).toEqual({ plato: 1, postre: PASE_DEL_POSTRE });
+  });
+});
+
+describe('la mesa que paga y se queda (0167)', () => {
+  const base = {
+    loSiguiente: { que: 'cobrar' } as const,
+    enCocina: 'fuera' as const,
+    conComida: true,
+    minutosDesdeLoUltimo: 3,
+  };
+
+  it('pagada y abierta no sale en «Cobro», ni por haberla pedido ni por los minutos', () => {
+    expect(comoVaLaMesa({ ...base, pidieronLaCuenta: true, pagada: true })).toBe('listo');
+    expect(comoVaLaMesa({ ...base, minutosDesdeLoUltimo: 90, pagada: true })).toBe('listo');
+    // Sin pagar, como siempre.
+    expect(comoVaLaMesa({ ...base, pidieronLaCuenta: true })).toBe('para_cobrar');
+    expect(comoVaLaMesa({ ...base, minutosDesdeLoUltimo: 90 })).toBe('para_cobrar');
+  });
+
+  it('pagada, lo demás sigue igual: lo nuevo en cocina es «cocina», y sin mandar, «por mandar»', () => {
+    expect(comoVaLaMesa({ ...base, enCocina: 'en_marcha', pagada: true })).toBe('cocina');
+    expect(comoVaLaMesa({ ...base, loSiguiente: { que: 'mandar' }, pagada: true })).toBe(
+      'por_mandar',
+    );
+  });
+
+  it('una bebida sin servir se retrasa a los minutos del local, solo en bebidas y listo', () => {
+    expect(MINUTOS_DE_LA_BEBIDA).toBe(5);
+    expect(laBebidaSeRetrasa('bebidas', 4)).toBe(false);
+    expect(laBebidaSeRetrasa('bebidas', 5)).toBe(true);
+    expect(laBebidaSeRetrasa('listo', 7)).toBe(true);
+    expect(laBebidaSeRetrasa('bebidas', 7, 10)).toBe(false);
+    // Servida, nada que esperar; en cocina manda el retraso de la cocina.
+    expect(laBebidaSeRetrasa('bebidas', null)).toBe(false);
+    expect(laBebidaSeRetrasa('cocina', 30)).toBe(false);
   });
 });

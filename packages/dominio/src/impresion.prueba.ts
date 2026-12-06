@@ -176,6 +176,45 @@ describe('la comanda en papel (T5 · 1, 0119)', () => {
   });
 });
 
+describe('la precuenta de una mesa con algo pagado (0167)', () => {
+  const papel = laCuentaEnPapel({
+    local: 'IKATZ',
+    mesa: 'Mesa 4',
+    personas: 4,
+    camarero: 'Lucía',
+    cuando: '06/12/2026 22:10',
+    lineas: [
+      { cantidad: 3, nombre: 'Caña', importeCentimos: 660 },
+      { cantidad: 1, nombre: 'Entrecot', importeCentimos: 2200 },
+    ],
+    totalCentimos: 2860,
+    yaPagadoCentimos: 1000,
+    copia: false,
+  });
+
+  it('dice el total, lo ya pagado y lo pendiente', () => {
+    expect(textos(papel.piezas)).toEqual(
+      expect.arrayContaining(['Total|28,60', 'Ya pagado|-10,00', 'PENDIENTE|18,60 EUR']),
+    );
+  });
+
+  it('sin nada pagado, el total de siempre', () => {
+    const sin = laCuentaEnPapel({
+      local: 'IKATZ',
+      mesa: 'Mesa 4',
+      personas: 4,
+      camarero: 'Lucía',
+      cuando: '06/12/2026 22:10',
+      lineas: [{ cantidad: 1, nombre: 'Entrecot', importeCentimos: 2200 }],
+      totalCentimos: 2200,
+      yaPagadoCentimos: 0,
+      copia: false,
+    });
+    expect(textos(sin.piezas)).toContain('TOTAL|22,00 EUR');
+    expect(textos(sin.piezas).join(' ')).not.toMatch(/PENDIENTE|Ya pagado/);
+  });
+});
+
 describe('la cuenta en papel (la precuenta, Anexo 3.5)', () => {
   const papel = laCuentaEnPapel({
     local: 'IKATZ',

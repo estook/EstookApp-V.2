@@ -49,6 +49,7 @@ interface ParaMontar {
       puesta: boolean;
       costeCentimos: number | null;
       yaEsta: boolean;
+      platoId: string | null;
     }[];
   }[];
   botellas: {
@@ -228,7 +229,11 @@ describe('montarlas', () => {
     ).toEqual(['Agua mineral']);
     // Su escandallo, tal cual con su ración: la caña, 200 ml del barril.
     const carta = losDatos<{
-      platos: { nombre: string; vinculadoA: { id: string; racion: string | null } | null }[];
+      platos: {
+        id: string;
+        nombre: string;
+        vinculadoA: { id: string; racion: string | null } | null;
+      }[];
     }>(await api.consultar(rosa, 'mi_carta'));
     expect(carta.platos.find((p) => p.nombre === 'Caña')?.vinculadoA).toMatchObject({
       id: producto['Cerveza de barril'],
@@ -240,6 +245,12 @@ describe('montarlas', () => {
         .find((b) => b.nombre === 'Cerveza de barril')
         ?.raciones.map((r) => r.yaEsta),
     ).toEqual([true, true, false]);
+    // Y dice cuál es cada una, para cambiarla o quitarla desde la misma pantalla (6-dic).
+    const delBarril = (await paraMontar(enLaCaja)).bebidas.find(
+      (b) => b.nombre === 'Cerveza de barril',
+    )?.raciones;
+    expect(delBarril?.[0]?.platoId).toBe(carta.platos.find((p) => p.nombre === 'Caña')?.id);
+    expect(delBarril?.[2]?.platoId).toBeNull();
     expect(
       losDatos(
         await api.ejecutar(enLaCaja, 'montar_bebidas', {

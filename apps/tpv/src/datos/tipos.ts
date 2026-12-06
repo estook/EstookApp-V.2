@@ -619,6 +619,8 @@ export interface RacionParaMontar {
   readonly puesta: boolean;
   readonly costeCentimos: number | null;
   readonly yaEsta: boolean;
+  /** El plato que ya se vende así, para cambiarlo o quitarlo (6-dic). Una API de antes no lo dice. */
+  readonly platoId?: string | null;
 }
 
 export interface LasBebidasParaMontar {
@@ -634,6 +636,7 @@ export interface LasBebidasParaMontar {
     readonly nombre: string;
     readonly costeDeLaDosisCentimos: number | null;
     readonly yaEsCopa: boolean;
+    readonly platoId?: string | null;
   }[];
   readonly otrasBotellas: readonly { readonly productoId: string; readonly nombre: string }[];
   readonly conQue: readonly { readonly productoId: string; readonly nombre: string }[];
@@ -645,6 +648,7 @@ export interface LasBebidasParaMontar {
     readonly aproximado: boolean;
     readonly falta: readonly string[];
     readonly yaEsta: boolean;
+    readonly platoId?: string | null;
   }[];
   readonly puedeMontarlas: boolean;
 }

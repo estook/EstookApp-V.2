@@ -34,6 +34,11 @@ export interface RacionParaMontar {
   readonly costeCentimos: number | null;
   /** Ya hay un plato que se vende así: no se repite. */
   readonly yaEsta: boolean;
+  /**
+   * **Cuál es** (Richi, 6-dic: «una vez se meten al TPV no se pueden quitar o editar»): el plato
+   * que ya se vende así, para cambiar su precio o quitarlo desde la misma pantalla.
+   */
+  readonly platoId: string | null;
 }
 
 export interface SalidaLasBebidasParaMontar {
@@ -49,6 +54,8 @@ export interface SalidaLasBebidasParaMontar {
     readonly nombre: string;
     readonly costeDeLaDosisCentimos: number | null;
     readonly yaEsCopa: boolean;
+    /** La copa que ya se vende de esta botella (6-dic). */
+    readonly platoId: string | null;
   }[];
   /** Lo demás del almacén que se mide en ml: por si una botella no se reconoce por su nombre. */
   readonly otrasBotellas: readonly { readonly productoId: string; readonly nombre: string }[];
@@ -62,6 +69,8 @@ export interface SalidaLasBebidasParaMontar {
     readonly aproximado: boolean;
     readonly falta: readonly string[];
     readonly yaEsta: boolean;
+    /** El café que ya se vende con ese nombre (6-dic). */
+    readonly platoId: string | null;
   }[];
   /** Montarlas escribe en la carta y en Escandallos: hacen falta los dos permisos. */
   readonly puedeMontarlas: boolean;
@@ -111,12 +120,12 @@ export const lasBebidasParaMontar = consulta<Record<string, never>, SalidaLasBeb
     // Lo que ya se vende «tal cual» de cada producto: el producto y la cantidad.
     const vinculos = platos.flatMap((p) => {
       const v = elVinculado(libro.recetaDelPlato.get(p.id));
-      return v === null ? [] : [v];
+      return v === null ? [] : [{ ...v, platoId: p.id }];
     });
-    const yaSeVende = (productoId: string, cantidad: number, unidad: UnidadDeUso) =>
-      vinculos.some(
+    const elQueSeVende = (productoId: string, cantidad: number, unidad: UnidadDeUso) =>
+      vinculos.find(
         (v) => v.productoId === productoId && v.cantidad === cantidad && v.unidad === unidad,
-      );
+      )?.platoId ?? null;
     const cuesta = (productoId: string, cantidad: number, unidad: UnidadDeUso) => {
       const coste = costeDeLaReceta(
         [{ productoId, elaboracionId: null, cantidad, unidad }],
@@ -140,7 +149,8 @@ export const lasBebidasParaMontar = consulta<Record<string, never>, SalidaLasBeb
             unidad: r.unidad,
             puesta: r.puesta,
             costeCentimos: cuesta(p.id, r.cantidad, r.unidad),
-            yaEsta: yaSeVende(p.id, r.cantidad, r.unidad),
+            yaEsta: elQueSeVende(p.id, r.cantidad, r.unidad) !== null,
+            platoId: elQueSeVende(p.id, r.cantidad, r.unidad),
           })),
         };
       })
@@ -155,6 +165,7 @@ export const lasBebidasParaMontar = consulta<Record<string, never>, SalidaLasBeb
         nombre: p.nombre,
         costeDeLaDosisCentimos: cuesta(p.id, dosis.copaMl, 'ml'),
         yaEsCopa: vinculos.some((v) => v.productoId === p.id),
+        platoId: vinculos.find((v) => v.productoId === p.id)?.platoId ?? null,
       }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 
@@ -174,7 +185,7 @@ export const lasBebidasParaMontar = consulta<Record<string, never>, SalidaLasBeb
       .map((p) => ({ productoId: p.id, nombre: p.nombre }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 
-    const nombres = new Set(platos.map((p) => sinAcentos(p.nombre)));
+    const porNombre = new Map(platos.map((p) => [sinAcentos(p.nombre), p.id]));
     const cafes = CAFES_DE_SERIE.map((c) => {
       const lineas = c.lleva.map((l) => ({ ...l, producto: elProductoDelCafe(l.que, productos) }));
       const falta = lineas
@@ -199,7 +210,8 @@ export const lasBebidasParaMontar = consulta<Record<string, never>, SalidaLasBeb
         costeCentimos: real === null ? c.aproximadoCentimos : aCentimos(real),
         aproximado: real === null,
         falta,
-        yaEsta: nombres.has(sinAcentos(c.nombre)),
+        yaEsta: porNombre.has(sinAcentos(c.nombre)),
+        platoId: porNombre.get(sinAcentos(c.nombre)) ?? null,
       };
     });
 

@@ -47,9 +47,19 @@ import {
   elTituloDeLaCuenta,
   laCuentaAbierta,
   laJornadaDeHoy,
+  lasCuentas,
   losPlatos,
 } from '../sala.ts';
 import { soloEnLaCaja } from './aparatos.ts';
+import {
+  comoVaLaRonda,
+  lasQueSeCobran,
+  loCobradoDeUna,
+  loCobradoEnLaRonda,
+  loQueFaltaDe,
+  loQueQuedaDe,
+  loQueValen,
+} from '../lo-cobrado.ts';
 import {
   abrirElCajonDeEsteAparato,
   avisarDelDescuadre,
@@ -75,8 +85,9 @@ import {
  * **La caja de Estook TPV** (R3 · 1, decisión 0144; Anexo 5.1, 10.5, 10.6 y 11.6; maqueta del 9-nov):
  *
  *   abrir_caja                 con lo de la última vez («Está correcto») o contando el cajón
- *   cobrar                     una cuenta entera, unos platos o una parte igual: un cobro, un ticket;
- *                              en la caja, y en el comandero lo que no es efectivo (0145)
+ *   cobrar                     una cuenta entera, unos platos (o unas unidades), una parte igual o un
+ *                              importe: un cobro, un ticket; en la caja, y en el comandero lo que no es
+ *                              efectivo (0145). La mesa sigue abierta si se pide (0167)
  *   dejar_el_cobro_en_la_caja  el efectivo de una mesa, pendiente en la caja a nombre del camarero
  *   quitar_el_cobro_pendiente  el cliente pagó al final de otra forma
  *   quien_cobra_con_este_pin   en la caja, el PIN de quien cobra un pendiente, antes de cobrarlo
@@ -475,14 +486,29 @@ const unPagoEnLaMesa = z
 /** Lo que cubre un cobro, igual al cobrar que al dejarlo pendiente en la caja. */
 const loQueCubreLaEntrada = {
   cuenta_id: id,
-  /** Lo que queda de la cuenta, unos platos o una parte igual. */
-  que: z.enum(['toda', 'platos', 'parte']),
+  /** Lo que queda de la cuenta, unos platos, una parte igual o un importe (0167). */
+  que: z.enum(['toda', 'platos', 'parte', 'importe']),
   lineas: z.array(id).min(1).max(200).optional(),
+  /**
+   * **Por platos, cuántas unidades de cada uno** (0167): 1 de «4 Cañas». Sin él, lo que quede de cada
+   * plato elegido. Un menú se cobra entero.
+   */
+  cantidades: z
+    .record(id, z.number().int().min(1).max(999))
+    .refine((c) => Object.keys(c).length <= 200)
+    .optional(),
   parte: z.number().int().min(1).max(20).optional(),
   de: z.number().int().min(2).max(20).optional(),
   /** Lo que el aparato enseñó: si la cuenta cambió entre medias, no se cobra a ciegas. */
   importe: z.number().int().min(1).max(300000),
 };
+
+/**
+ * **«Liberar mesa después del cobro»** (0167): sin él, como hasta hoy, se libera con lo último. Con
+ * `false`, la mesa sigue abierta, pagada, y se libera después. Aun con `true`, una mesa con algo por
+ * cobrar o sin mandar no se libera.
+ */
+const liberarLaMesa = z.boolean().optional();
 
 export const entradaCobrar = z
   .object({
@@ -513,6 +539,7 @@ export const entradaCobrar = z
     ticket_sin_internet: z.string().min(1).max(60).optional(),
     /** Sin internet: quien cobró, si su turno ya no vale al subir. */
     hecho_por: id.optional(),
+    liberar: liberarLaMesa,
   })
   .strict();
 export type EntradaCobrar = z.infer<typeof entradaCobrar>;
@@ -525,8 +552,10 @@ export interface Cobrado {
   readonly cambio: number;
   /** Lo que queda por cobrar de la cuenta después de este cobro. */
   readonly queda: number;
-  /** La mesa ha quedado libre: era lo último. */
+  /** La mesa ha quedado libre: era lo último y se quería liberar. */
   readonly liberada: boolean;
+  /** **No queda nada por cobrar** (0167), aunque la mesa siga abierta. */
+  readonly pagada: boolean;
   readonly cajonAbierto: boolean;
   readonly yaEstaba: boolean;
   /** Quién cobró: quien tecleó su PIN, o quien está en el aparato. */
@@ -537,35 +566,52 @@ export interface Cobrado {
   readonly propinaAlBote: boolean;
 }
 
-interface CobroAnterior {
-  readonly importe: number;
-  readonly parte: number | null;
-  readonly de_partes: number | null;
+type LineaViva = Awaited<ReturnType<typeof losPlatos>>[number];
+
+/** Un plato de un cobro, con las unidades que cubre de él. */
+interface LoDeUnPlato {
+  readonly linea: LineaViva;
+  readonly unidades: number;
 }
 
-type LineaViva = Awaited<ReturnType<typeof losPlatos>>[number];
+/** Lo que dice el ticket cuando el cobro no dice platos. */
+type SinPlatos = 'el_resto' | 'a_cuenta' | 'parte';
 
 interface LoQueCubre {
   readonly cuenta: Awaited<ReturnType<typeof laCuentaAbierta>>;
   readonly importe: number;
   readonly queda: number;
-  readonly lineasDelCobro: readonly LineaViva[];
+  readonly lineasDelCobro: readonly LoDeUnPlato[];
+  /** Cuando no dice platos, cómo se llama su línea en el ticket. */
+  readonly sinPlatos: SinPlatos;
   readonly parte: { readonly parte: number; readonly de: number } | null;
   readonly titulo: string;
+  readonly ronda: number;
+  /** Lo que se cobra de la cuenta, y lo cubierto ya de cada plato: para saldar la ronda. */
+  readonly cobrables: readonly LineaViva[];
+  readonly cubiertas: ReadonlyMap<string, number>;
+  /** Hay algo pedido en la mesa sin mandar: aunque quede pagada, no se libera sola. */
+  readonly sinMandar: boolean;
 }
 
 /**
- * **Lo que cubre un cobro** (0144): lo que queda de la cuenta, unos platos o una parte igual, mirado con
- * la cuenta bloqueada. Lo usan cobrar y dejar un cobro pendiente en la caja (0145), para que los dos
- * digan lo mismo. Si lo que enseñó el aparato no es lo que hay, no se cobra a ciegas.
+ * **Lo que cubre un cobro** (0144; la mesa que paga y se queda, 0167): lo que queda de la cuenta, unos
+ * platos (o unas unidades de ellos), una parte igual o un importe, mirado con la cuenta bloqueada. Lo
+ * usan cobrar y dejar un cobro pendiente en la caja (0145), para que los dos digan lo mismo. Si lo que
+ * enseñó el aparato no es lo que hay, no se cobra a ciegas.
+ *
+ * **Nada se cobra dos veces**: solo entra lo que falta de cada plato, y nunca más de lo que queda. En
+ * una mesa, solo lo mandado. Una ronda que se empezó a partes o con importes no dice platos hasta el
+ * final; una por platos, no se parte.
  */
 async function loQueCubre(
   contexto: Contexto,
   localId: string,
   que: {
     readonly cuenta_id: string;
-    readonly que: 'toda' | 'platos' | 'parte';
+    readonly que: 'toda' | 'platos' | 'parte' | 'importe';
     readonly lineas?: readonly string[] | undefined;
+    readonly cantidades?: Readonly<Record<string, number>> | undefined;
     readonly parte?: number | undefined;
     readonly de?: number | undefined;
     readonly importe: number;
@@ -578,108 +624,164 @@ async function loQueCubre(
      for update
   `;
   const cuenta = await laCuentaAbierta(contexto, localId, que.cuenta_id);
-  const vivas = (await losPlatos(contexto, [cuenta.id])).filter((l) => l.quitada_en === null);
-  const total = vivas.reduce((s, l) => s + l.precio_centimos * l.cantidad, 0);
-  const [anteriores, lineasCobradas] = await Promise.all([
-    contexto.sql<CobroAnterior[]>`
-      select importe, parte, de_partes from estook.cobro where cuenta_id = ${cuenta.id}::uuid
-    `,
-    contexto.sql<{ linea_id: string }[]>`
-      select l.linea_id::text as linea_id
-        from estook.cobro_de_linea l join estook.cobro c on c.id = l.cobro_id
-       where c.cuenta_id = ${cuenta.id}::uuid
-    `,
-  ]);
-  const cobrado = anteriores.reduce((s, c) => s + c.importe, 0);
-  const queda = total - cobrado;
-  const cobradas = new Set(lineasCobradas.map((l) => l.linea_id));
-  const partesAnteriores = anteriores.filter((c) => c.parte !== null);
-  const sinCobrar = vivas.filter((l) => !cobradas.has(l.id));
+  const lineas = await losPlatos(contexto, [cuenta.id]);
+  const lo = await loCobradoDeUna(contexto, cuenta.id);
+  const cobrables = lasQueSeCobran(cuenta.tipo, lineas, lo.cubiertas);
+  const queda = loQueValen(cobrables) - lo.cobrado;
+  const pendientes = cobrables.filter((l) => loQueFaltaDe(l, lo.cubiertas) > 0);
+  const como = comoVaLaRonda(lo);
+  const partesAnteriores = lo.enLaRonda.filter((c) => c.parte !== null);
+  const sinMandar =
+    cuenta.tipo === 'mesa' &&
+    lineas.some((l) => l.quitada_en === null && l.mandada_en === null && !lo.cubiertas.has(l.id));
+  const entero = (ls: readonly LineaViva[]): LoDeUnPlato[] =>
+    ls.map((l) => ({ linea: l, unidades: loQueFaltaDe(l, lo.cubiertas) }));
+  const loQueValeEsto = (ds: readonly LoDeUnPlato[]) =>
+    ds.reduce((s, d) => s + d.linea.precio_centimos * d.unidades, 0);
 
   if (queda <= 0) {
-    throw new FalloDeAplicacion('ya_hecho', { porque: 'Esta cuenta ya está cobrada entera.' });
+    throw new FalloDeAplicacion('ya_hecho', {
+      porque:
+        cobrables.length === 0
+          ? 'Aún no hay nada mandado que cobrar en esta mesa.'
+          : 'Esta cuenta ya está cobrada entera.',
+    });
   }
 
   let importe: number;
-  let lineasDelCobro: LineaViva[] = [];
+  let lineasDelCobro: LoDeUnPlato[] = [];
+  let sinPlatos: SinPlatos = 'el_resto';
   let parte: { readonly parte: number; readonly de: number } | null = null;
 
   if (que.que === 'toda') {
     const aMedias =
-      partesAnteriores.length > 0 &&
-      partesAnteriores.length < (partesAnteriores[0]?.de_partes ?? 0);
+      partesAnteriores.length > 0 && partesAnteriores.length < (partesAnteriores[0]?.dePartes ?? 0);
     if (aMedias) {
       throw new FalloDeAplicacion('faltan_datos', {
         porque: 'Esta cuenta se está cobrando a partes iguales: cobra las que quedan.',
       });
     }
     importe = queda;
-    // Si ya se cobró a partes, lo que queda no son platos: es el resto.
-    lineasDelCobro = partesAnteriores.length > 0 ? [] : sinCobrar;
+    // Si la ronda ya se cobró a partes o con importes, lo que queda no son platos: es el resto.
+    const todo = entero(pendientes);
+    if (como === 'sin_empezar' || como === 'platos') {
+      if (loQueValeEsto(todo) === queda) lineasDelCobro = todo;
+    }
   } else if (que.que === 'platos') {
-    if (partesAnteriores.length > 0) {
+    if (como === 'partes' || como === 'importe') {
       throw new FalloDeAplicacion('faltan_datos', {
-        porque: 'Esta cuenta se está cobrando a partes iguales, no por platos.',
+        porque:
+          como === 'partes'
+            ? 'Esta cuenta se está cobrando a partes iguales, no por platos.'
+            : 'De esta cuenta ya se ha cobrado un importe a cuenta: cobra lo que queda o otro importe.',
       });
     }
-    const elegidas = new Set(que.lineas ?? []);
-    const arriba = sinCobrar.filter((l) => elegidas.has(l.id));
-    if (arriba.length !== elegidas.size || arriba.some((l) => l.parte_de !== null)) {
-      throw new FalloDeAplicacion('lo_cambio_otra_persona', {
-        porque: 'Algún plato ya no está o ya se cobró: mira la cuenta otra vez.',
-      });
+    const cuantas = que.cantidades ?? {};
+    const elegidas = [...new Set(que.lineas ?? [])];
+    for (const lineaId of elegidas) {
+      const l = pendientes.find((p) => p.id === lineaId && p.parte_de === null);
+      const falta = l === undefined ? 0 : loQueFaltaDe(l, lo.cubiertas);
+      const unidades = cuantas[lineaId] ?? falta;
+      if (l === undefined || unidades < 1 || unidades > falta) {
+        throw new FalloDeAplicacion('lo_cambio_otra_persona', {
+          porque: 'Algún plato ya no está o ya se cobró: mira la cuenta otra vez.',
+        });
+      }
+      // Los platos de un menú van con su menú, y un menú se cobra entero.
+      const deSuMenu = pendientes.filter((h) => h.parte_de === l.id);
+      if (deSuMenu.length > 0 && unidades !== falta) {
+        throw new FalloDeAplicacion('faltan_datos', {
+          porque: 'Un menú se cobra entero, con sus platos.',
+        });
+      }
+      lineasDelCobro.push({ linea: l, unidades }, ...entero(deSuMenu));
     }
-    // Los platos de un menú van con su menú.
-    lineasDelCobro = [
-      ...arriba,
-      ...sinCobrar.filter((l) => l.parte_de !== null && elegidas.has(l.parte_de)),
-    ];
-    importe = lineasDelCobro.reduce((s, l) => s + l.precio_centimos * l.cantidad, 0);
-  } else {
+    importe = loQueValeEsto(lineasDelCobro);
+  } else if (que.que === 'parte') {
     const de = que.de;
     const cual = que.parte;
     if (de === undefined || cual === undefined || cual > de) {
       throw new FalloDeAplicacion('faltan_datos', { porque: 'Di qué parte y de cuántas.' });
     }
-    if (cobradas.size > 0 || anteriores.some((c) => c.parte === null)) {
+    if (como === 'platos' || como === 'importe') {
       throw new FalloDeAplicacion('faltan_datos', {
         porque: 'Esta cuenta ya se ha empezado a cobrar de otra forma.',
       });
     }
-    if (partesAnteriores.some((c) => c.de_partes !== de)) {
+    if (partesAnteriores.some((c) => c.dePartes !== de)) {
       throw new FalloDeAplicacion('lo_cambio_otra_persona', {
-        porque: `Esta cuenta se está cobrando en ${String(partesAnteriores[0]?.de_partes ?? de)} partes.`,
+        porque: `Esta cuenta se está cobrando en ${String(partesAnteriores[0]?.dePartes ?? de)} partes.`,
       });
     }
     if (partesAnteriores.some((c) => c.parte === cual)) {
       throw new FalloDeAplicacion('ya_hecho', { porque: 'Esa parte ya está cobrada.' });
     }
-    // La última parte se lleva lo que quede: si se pidió algo entre medias, la cuenta cuadra igual.
+    // Las partes son de lo de esta ronda: lo de antes ya está pagado. La última se lleva lo que
+    // quede: si se pidió algo entre medias, la cuenta cuadra igual.
+    const deLaRonda = queda + loCobradoEnLaRonda(lo);
     const esLaUltima = partesAnteriores.length === de - 1;
-    importe = esLaUltima ? queda : laParte(total, cual, de);
+    importe = esLaUltima ? queda : Math.min(queda, laParte(deLaRonda, cual, de));
     parte = { parte: cual, de };
+    sinPlatos = 'parte';
+  } else {
+    if (como === 'partes') {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'Esta cuenta se está cobrando a partes iguales: cobra las que quedan.',
+      });
+    }
+    if (que.importe > queda) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'Es más de lo que queda por cobrar: mira la cuenta otra vez.',
+      });
+    }
+    importe = que.importe;
+    sinPlatos = importe === queda ? 'el_resto' : 'a_cuenta';
+    // Si paga todo lo que queda de una ronda sin empezar, el ticket dice los platos.
+    const todo = entero(pendientes);
+    if (
+      importe === queda &&
+      (como === 'sin_empezar' || como === 'platos') &&
+      loQueValeEsto(todo) === queda
+    ) {
+      lineasDelCobro = todo;
+    }
   }
 
-  if (importe !== que.importe) {
+  if (importe !== que.importe || importe > queda) {
     throw new FalloDeAplicacion('lo_cambio_otra_persona', {
       porque: 'La cuenta ha cambiado mientras cobrabas: mírala otra vez.',
     });
   }
-  return { cuenta, importe, queda, lineasDelCobro, parte, titulo: elTituloDeLaCuenta(cuenta) };
+  return {
+    cuenta,
+    importe,
+    queda,
+    lineasDelCobro,
+    sinPlatos,
+    parte,
+    titulo: elTituloDeLaCuenta(cuenta),
+    ronda: lo.ronda,
+    cobrables,
+    cubiertas: lo.cubiertas,
+    sinMandar,
+  };
 }
 
 /** Un cobro pendiente que sigue esperando en la caja, como lo lee la API. */
 interface FilaDelPendiente {
   readonly id: string;
   readonly cuenta_id: string;
-  readonly que: 'toda' | 'platos' | 'parte';
+  readonly que: 'toda' | 'platos' | 'parte' | 'importe';
   readonly lineas: string[] | null;
+  readonly cantidades: Record<string, number> | null;
   readonly parte: number | null;
   readonly de_partes: number | null;
   readonly importe: number;
   readonly ya_pagado: { forma: 'tarjeta' | 'bizum' | 'cheque'; importe: number }[];
   readonly cobro_id: string | null;
   readonly quitado_en: string | null;
+  /** Si la mesa se libera al cobrarlo (0167); nulo, como diga quien lo cobra. */
+  readonly liberar: boolean | null;
 }
 
 /** Si el efectivo pendiente ya está en Estook (sin internet puede no haber subido aún). */
@@ -701,8 +803,9 @@ async function elPendiente(
   pendienteId: string,
 ): Promise<FilaDelPendiente> {
   const filas = await contexto.sql<FilaDelPendiente[]>`
-    select id::text as id, cuenta_id::text as cuenta_id, que, lineas::text[] as lineas, parte,
-           de_partes, importe, ya_pagado, cobro_id::text as cobro_id, quitado_en::text as quitado_en
+    select id::text as id, cuenta_id::text as cuenta_id, que, lineas::text[] as lineas, cantidades,
+           parte, de_partes, importe, ya_pagado, cobro_id::text as cobro_id,
+           quitado_en::text as quitado_en, liberar
       from estook.cobro_pendiente
      where id = ${pendienteId}::uuid and local_id = ${localId}::uuid
      for update
@@ -841,14 +944,15 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
           `;
         }
       }
-      const quedaAhora = await loQueQueda(contexto, yaCobrado.cuenta_id);
+      const ahora = await comoQuedaLaCuenta(contexto, localId, yaCobrado.cuenta_id);
       return {
         cobroId: entrada.cobro_id,
         documentoId: yaCobrado.documento_id,
         numero: elNumeroEntero(yaCobrado.serie, yaCobrado.numero),
         cambio: entrada.pagos === undefined ? 0 : elCambio(entrada.pagos),
-        queda: quedaAhora,
-        liberada: quedaAhora === 0,
+        queda: ahora.queda,
+        liberada: ahora.liberada,
+        pagada: ahora.queda === 0,
         cajonAbierto: false,
         yaEstaba: true,
         cobradoPor: yaCobrado.cobrado_por,
@@ -903,6 +1007,7 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
             cuenta_id: pendiente.cuenta_id,
             que: pendiente.que,
             lineas: pendiente.lineas ?? undefined,
+            cantidades: pendiente.cantidades ?? undefined,
             parte: pendiente.parte ?? undefined,
             de: pendiente.de_partes ?? undefined,
             importe: pendiente.importe,
@@ -991,24 +1096,26 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
       });
     }
     const regimen = fisco.regimen as LineaVendida['regimen'];
+    // **Cada cobro, su ticket con lo suyo** (0167): los platos que cubre, con las unidades que cubre
+    // de cada uno; o, si no dice platos, «el resto», «a cuenta» o la parte. Nunca lo de otro cobro.
     const lineas: LineaVendida[] =
       cubre.lineasDelCobro.length > 0
         ? cubre.lineasDelCobro
             // Los platos de un menú sin suplemento no cobran: van dentro de su menú.
-            .filter((l) => l.precio_centimos > 0)
-            .map((l) => ({
-              nombre: l.nombre,
-              cantidad: l.cantidad,
-              importe: l.precio_centimos * l.cantidad,
+            .filter((d) => d.linea.precio_centimos > 0)
+            .map((d) => ({
+              nombre: d.linea.nombre,
+              cantidad: d.unidades,
+              importe: d.linea.precio_centimos * d.unidades,
               regimen,
               tipo,
             }))
         : [
             {
               nombre:
-                cubre.parte === null
-                  ? `Servicio de restauración · ${cubre.titulo} · el resto`
-                  : laLineaDeUnaParte(cubre.titulo, cubre.parte.parte, cubre.parte.de),
+                cubre.parte !== null
+                  ? laLineaDeUnaParte(cubre.titulo, cubre.parte.parte, cubre.parte.de)
+                  : `Servicio de restauración · ${cubre.titulo} · ${cubre.sinPlatos === 'a_cuenta' ? 'a cuenta' : 'el resto'}`,
               cantidad: 1,
               importe: cubre.importe,
               regimen,
@@ -1054,21 +1161,39 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
       await contexto.sql`
         insert into estook.cobro
           (id, local_id, cuenta_id, turno_id, documento_id, importe, parte, de_partes,
-           cobrado_por, cobrado_desde, cobrado_en)
+           cobrado_por, cobrado_desde, cobrado_en, ronda)
         values (${entrada.cobro_id}::uuid, ${localId}::uuid, ${cubre.cuenta.id}::uuid,
                 ${caja.id}::uuid, ${hecho.id}::uuid, ${cubre.importe}, ${cubre.parte?.parte ?? null},
                 ${cubre.parte?.de ?? null}, ${cobradoPor}::uuid,
                 ${contexto.sesion?.aparato?.terminalId ?? null}::uuid,
-                ${cuando.toISOString()}::timestamptz)
+                ${cuando.toISOString()}::timestamptz, ${cubre.ronda})
       `;
       // Con su sitio en el ticket (0149): las líneas del ticket son las de precio, en este orden.
-      // Una devolución dice «la línea 2», y así se sabe qué plato es.
-      const enElTicket = cubre.lineasDelCobro.filter((l) => l.precio_centimos > 0);
-      for (const l of cubre.lineasDelCobro) {
-        const posicion = enElTicket.indexOf(l);
+      // Una devolución dice «la línea 2», y así se sabe qué plato es. Y las unidades que cubre (0167).
+      const enElTicket = cubre.lineasDelCobro.filter((d) => d.linea.precio_centimos > 0);
+      for (const d of cubre.lineasDelCobro) {
+        const posicion = enElTicket.indexOf(d);
         await contexto.sql`
-          insert into estook.cobro_de_linea (cobro_id, linea_id, posicion)
-          values (${entrada.cobro_id}::uuid, ${l.id}::uuid, ${posicion < 0 ? null : posicion})
+          insert into estook.cobro_de_linea (cobro_id, linea_id, posicion, cantidad)
+          values (${entrada.cobro_id}::uuid, ${d.linea.id}::uuid, ${posicion < 0 ? null : posicion},
+                  ${d.unidades})
+        `;
+      }
+      // **La ronda saldada** (0167): si con este cobro no queda nada, lo que no dijo platos (las
+      // partes, los importes) se apunta pagado con él, sin salir en su ticket, y la cuenta empieza otra
+      // ronda. Así lo que pidan después se cobra aparte, y lo de ahora no se vuelve a cobrar nunca.
+      if (cubre.queda - cubre.importe === 0) {
+        const enEste = new Map(cubre.lineasDelCobro.map((d) => [d.linea.id, d.unidades]));
+        for (const l of cubre.cobrables) {
+          const falta = loQueFaltaDe(l, cubre.cubiertas) - (enEste.get(l.id) ?? 0);
+          if (falta <= 0 || enEste.has(l.id)) continue;
+          await contexto.sql`
+            insert into estook.cobro_de_linea (cobro_id, linea_id, posicion, cantidad, al_saldar)
+            values (${entrada.cobro_id}::uuid, ${l.id}::uuid, null, ${falta}, true)
+          `;
+        }
+        await contexto.sql`
+          update estook.cuenta set ronda = ronda + 1 where id = ${cubre.cuenta.id}::uuid
         `;
       }
       for (const p of pagos) {
@@ -1097,7 +1222,13 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
     });
 
     const quedaDespues = cubre.queda - cubre.importe;
-    const liberada = quedaDespues === 0;
+    // **Cobrar no es liberar** (0167): la mesa queda libre si no queda nada, nada sin mandar y se pidió
+    // («Liberar mesa después del cobro»; sin decirlo, como esté en los ajustes, marcada de fábrica).
+    // Liberar no hace ningún ticket. **La barra y para llevar, como siempre**: cobrada, cerrada.
+    const quiereLiberar =
+      cubre.cuenta.tipo !== 'mesa' ||
+      (entrada.liberar ?? pendiente?.liberar ?? ajustes.liberarAlCobrar);
+    const liberada = quedaDespues === 0 && quiereLiberar && !cubre.sinMandar;
     if (liberada) {
       await contexto.sql`
         update estook.cuenta
@@ -1139,6 +1270,7 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
       cambio: elCambio(pagos) - propina,
       queda: quedaDespues,
       liberada,
+      pagada: quedaDespues === 0,
       cajonAbierto,
       yaEstaba: false,
       cobradoPor,
@@ -1148,15 +1280,20 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
   },
 });
 
-/** Lo que queda por cobrar de una cuenta, ahora. */
-async function loQueQueda(contexto: Contexto, cuentaId: string): Promise<number> {
-  const filas = await contexto.sql<{ queda: number }[]>`
-    select (coalesce((select sum(l.precio_centimos * l.cantidad) from estook.linea_de_cuenta l
-                       where l.cuenta_id = ${cuentaId}::uuid and l.quitada_en is null), 0)
-          - coalesce((select sum(c.importe) from estook.cobro c
-                       where c.cuenta_id = ${cuentaId}::uuid), 0))::integer as queda
-  `;
-  return Math.max(0, filas[0]?.queda ?? 0);
+/** Cómo queda una cuenta ahora: lo que falta por cobrar y si ya está libre. */
+async function comoQuedaLaCuenta(
+  contexto: Contexto,
+  localId: string,
+  cuentaId: string,
+): Promise<{ readonly queda: number; readonly liberada: boolean }> {
+  const [cuenta] = await lasCuentas(contexto, localId, [cuentaId]);
+  if (cuenta === undefined) return { queda: 0, liberada: false };
+  const queda = loQueQuedaDe(
+    cuenta.tipo,
+    await losPlatos(contexto, [cuentaId]),
+    await loCobradoDeUna(contexto, cuentaId),
+  );
+  return { queda: Math.max(0, queda), liberada: cuenta.liberada_en !== null };
 }
 
 // ═══ El efectivo, pendiente en la caja (0145) ═══════════════════════════════════════
@@ -1170,6 +1307,8 @@ export const entradaDejarElCobroEnLaCaja = z
     ya_pagado: z.array(unPagoEnLaMesa).max(3).optional(),
     /** Sin internet (0157): quien lo dejó, si su turno ya no vale al subir. */
     hecho_por: id.optional(),
+    /** Si la mesa se libera al cobrarlo en la caja, si con él queda pagada (0167). */
+    liberar: liberarLaMesa,
   })
   .strict();
 export type EntradaDejarElCobroEnLaCaja = z.infer<typeof entradaDejarElCobroEnLaCaja>;
@@ -1246,12 +1385,14 @@ export const dejarElCobroEnLaCaja = comando<EntradaDejarElCobroEnLaCaja, CobroDe
       quien.otro,
       () => contexto.sql`
         insert into estook.cobro_pendiente
-          (id, local_id, cuenta_id, que, lineas, parte, de_partes, importe, ya_pagado,
-           marcado_por, marcado_desde, marcado_en)
+          (id, local_id, cuenta_id, que, lineas, cantidades, parte, de_partes, importe, ya_pagado,
+           liberar, marcado_por, marcado_desde, marcado_en)
         values (${entrada.pendiente_id}::uuid, ${localId}::uuid, ${cubre.cuenta.id}::uuid,
                 ${entrada.que}, ${entrada.que === 'platos' ? (entrada.lineas ?? null) : null}::uuid[],
+                ${entrada.que === 'platos' && entrada.cantidades !== undefined ? JSON.stringify(entrada.cantidades) : null}::text::jsonb,
                 ${cubre.parte?.parte ?? null}, ${cubre.parte?.de ?? null}, ${cubre.importe},
-                ${JSON.stringify(yaPagado)}::text::jsonb, ${personaId}::uuid,
+                ${JSON.stringify(yaPagado)}::text::jsonb, ${entrada.liberar ?? null}::boolean,
+                ${personaId}::uuid,
                 ${contexto.sesion?.aparato?.terminalId ?? null}::uuid,
                 ${(sinInternet ?? contexto.ahora).toISOString()}::timestamptz)
       `,
@@ -2414,6 +2555,8 @@ export const entradaAjustesDeLaCaja = z
     contar_escribiendo: z.boolean().optional(),
     // 0140: si las propinas se quedan en el cajón. Sin él, se queda como estaba.
     propinas_en_el_cajon: z.boolean().optional(),
+    // 0167: cómo sale la casilla «Liberar mesa después del cobro». Sin él, se queda como estaba.
+    liberar_al_cobrar: z.boolean().optional(),
     // Los de la 0124, que la 0140 quitó: un TPV con la página de antes en la caché aún los manda. Se
     // aceptan y no hacen nada, para que no falle al guardar lo demás.
     propina_al_cobrar: z.boolean().optional(),
@@ -2438,13 +2581,14 @@ export const guardarAjustesDeLaCaja = comando<EntradaAjustesDeLaCaja, EntradaAju
       insert into estook.ajustes_del_tpv
         (local_id, caja_la_abren, recuento_al_abrir, contar_a_ciegas, fondo_de_siempre, con_bizum,
          con_cheque, contar_escribiendo, propinas_en_el_cajon, retirar_desde,
-         avisar_desde, cambiado_por, cambiado_en)
+         avisar_desde, liberar_al_cobrar, cambiado_por, cambiado_en)
       values (${localId}::uuid, ${entrada.caja_la_abren}, ${entrada.recuento_al_abrir},
               ${entrada.contar_a_ciegas}, ${entrada.fondo_de_siempre}, ${entrada.con_bizum},
               ${entrada.con_cheque}, coalesce(${entrada.contar_escribiendo ?? null}::boolean, false),
               coalesce(${entrada.propinas_en_el_cajon ?? null}::boolean, false),
               coalesce(${entrada.retirar_desde ?? null}::integer, 80000),
               coalesce(${entrada.avisar_desde ?? null}::integer, 1000),
+              coalesce(${entrada.liberar_al_cobrar ?? null}::boolean, true),
               ${contexto.personaId}::uuid, ${contexto.ahora.toISOString()}::timestamptz)
       on conflict (local_id) do update
         set caja_la_abren = excluded.caja_la_abren,
@@ -2461,6 +2605,8 @@ export const guardarAjustesDeLaCaja = comando<EntradaAjustesDeLaCaja, EntradaAju
                                      ajustes_del_tpv.retirar_desde),
             avisar_desde = coalesce(${entrada.avisar_desde ?? null}::integer,
                                     ajustes_del_tpv.avisar_desde),
+            liberar_al_cobrar = coalesce(${entrada.liberar_al_cobrar ?? null}::boolean,
+                                         ajustes_del_tpv.liberar_al_cobrar),
             cambiado_por = excluded.cambiado_por,
             cambiado_en = excluded.cambiado_en
     `;

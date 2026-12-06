@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   TOPES_DE_LOS_MINUTOS_PARA_LA_CUENTA,
+  TOPES_DE_LOS_MINUTOS_DE_LA_BEBIDA,
   TOPES_DE_LOS_MINUTOS_DE_LA_CAMPANA,
   TOPES_DE_LOS_MINUTOS_PARA_MARCHAR,
 } from '@estook/dominio';
@@ -208,6 +209,8 @@ export interface LaCocinaYLaBarra {
   readonly minutosParaMarchar: number | null;
   /** Cuántos minutos lleva la campana lo que la cocina acaba de sacar (0163). */
   readonly minutosDeLaCampana: number;
+  /** A los cuántos minutos se pone en rojo la bebida pedida y sin servir (0167). */
+  readonly minutosDeLaBebida: number;
 }
 
 async function losDeLaCocina(contexto: Contexto, localId: string): Promise<LaCocinaYLaBarra> {
@@ -241,6 +244,7 @@ async function losDeLaCocina(contexto: Contexto, localId: string): Promise<LaCoc
     comoSaleLaCocina: comoSale,
     minutosParaMarchar: minutos.marchar,
     minutosDeLaCampana: minutos.campana,
+    minutosDeLaBebida: minutos.bebida,
   };
 }
 
@@ -291,6 +295,13 @@ const entradaCocinaYBarra = z
       .int()
       .min(TOPES_DE_LOS_MINUTOS_DE_LA_CAMPANA.minimo)
       .max(TOPES_DE_LOS_MINUTOS_DE_LA_CAMPANA.maximo)
+      .optional(),
+    /** A los cuántos minutos avisa la bebida sin servir (0167), también en Colores. */
+    minutos_de_la_bebida: z
+      .number()
+      .int()
+      .min(TOPES_DE_LOS_MINUTOS_DE_LA_BEBIDA.minimo)
+      .max(TOPES_DE_LOS_MINUTOS_DE_LA_BEBIDA.maximo)
       .optional(),
   })
   .strict()
@@ -354,6 +365,18 @@ export const guardarLaCocinaYLaBarra = comando<
                 ${contexto.ahora.toISOString()}::timestamptz)
         on conflict (local_id) do update
           set minutos_de_la_campana = excluded.minutos_de_la_campana,
+              cambiado_por = excluded.cambiado_por,
+              cambiado_en = excluded.cambiado_en
+      `;
+      await tocarElServicio(contexto, localId);
+    }
+    if (entrada.minutos_de_la_bebida !== undefined) {
+      await contexto.sql`
+        insert into estook.ajustes_del_tpv (local_id, minutos_de_la_bebida, cambiado_por, cambiado_en)
+        values (${localId}::uuid, ${entrada.minutos_de_la_bebida}::smallint, ${contexto.personaId}::uuid,
+                ${contexto.ahora.toISOString()}::timestamptz)
+        on conflict (local_id) do update
+          set minutos_de_la_bebida = excluded.minutos_de_la_bebida,
               cambiado_por = excluded.cambiado_por,
               cambiado_en = excluded.cambiado_en
       `;

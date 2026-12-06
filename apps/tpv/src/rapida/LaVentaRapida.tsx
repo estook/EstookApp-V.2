@@ -7,6 +7,7 @@ import {
   IconoDinero,
   IconoEditar,
   IconoMovil,
+  IconoParaLlevar,
   IconoPrisa,
   IconoRejilla,
   IconoReintentar,
@@ -59,12 +60,13 @@ import type { MesaDelPlano } from '../datos/tipos.ts';
  *
  * **Con el aspecto de cristal** (0162, entrega 3 · Vender; la maqueta del 4-dic): a la izquierda, la
  * misma carta que la mesa (el raíl de secciones y los platos en tres tamaños); a la derecha, el pedido
- * de cristal, **«Aquí | Llevar»** y, abajo, **un toque por método**: efectivo (verde, «Cajón»),
+ * de cristal y, abajo, **un toque por método**: efectivo (verde, «Cajón»),
  * tarjeta (naranja, «Datáfono») o Bizum (azul), si el local lo usa. En el móvil y la tablet de pie,
  * la carta ocupa la pantalla y el pedido sube desde la barra de abajo. Cobrar abre la
  * cuenta, la manda a cocina y a la barra y cobra con el cobro de siempre (0144), ya en ese método.
- * Lo opcional, al final: **el nombre o el número** para cantarlo, y **«Pasar a una mesa»**, que se
- * lleva lo ticado a esa mesa sin cobrar.
+ * Lo opcional, al final y en una fila: **el nombre o el número** para cantarlo, **«Pasar a una
+ * mesa»**, que se lleva lo ticado a esa mesa sin cobrar, y **«Para llevar»**, que se enciende y se
+ * apaga (Richi, 6-dic: el «Aquí | Llevar» de arriba ocupaba demasiado).
  *
  * Lo ticado se queda en el aparato hasta cobrar o pasarlo: si se bloquea a medias, sigue ahí. **Sin
  * internet se cobra igual** (M20C · 2, 0157): se abre, se pide y se manda guardado en el aparato, y se
@@ -316,42 +318,6 @@ export function LaVentaRapida() {
     setAviso(null);
   };
 
-  /** «Aquí | Llevar» (la maqueta). */
-  const aquiOLlevar = (compacto: boolean) => (
-    <div
-      role="radiogroup"
-      aria-label="Dónde se lo toman"
-      className={[
-        'relieve flex rounded-[14px]',
-        compacto ? 'shrink-0 p-[3px]' : 'mx-[14px] mt-3 p-1',
-      ].join(' ')}
-    >
-      {(
-        [
-          ['barra', 'Aquí'],
-          ['para_llevar', 'Llevar'],
-        ] as const
-      ).map(([cual, texto]) => (
-        <button
-          key={cual}
-          type="button"
-          role="radio"
-          aria-checked={tipo === cual}
-          onClick={() => {
-            setTipo(cual);
-          }}
-          className={[
-            'whitespace-nowrap rounded-[10px] letra-[14px] font-bold',
-            compacto ? 'h-9 px-[14px]' : 'h-10 flex-1',
-            tipo === cual ? 'vidrio-firme text-texto' : 'text-texto-suave',
-          ].join(' ')}
-        >
-          {texto}
-        </button>
-      ))}
-    </div>
-  );
-
   /** Las líneas del pedido, o «Toca un producto», o la venta a medias. */
   const lasLineas = (
     <>
@@ -422,7 +388,9 @@ export function LaVentaRapida() {
           </p>
         )}
         {fallo !== null && <ErrorEnCristiano error={fallo} />}
-        <div className="grid grid-cols-2 gap-2">
+        {/* Las tres opciones en una fila (Richi, 6-dic): «Aquí | Llevar» ocupaba demasiado, y
+            «Para llevar» es un botón que se enciende y se apaga, con su bolsa. */}
+        <div className="grid grid-cols-3 gap-2">
           <BotonOpcional
             icono={IconoEditar}
             texto={nombre.trim() === '' ? 'Nombre o número' : 'Cambiar el nombre'}
@@ -439,6 +407,15 @@ export function LaVentaRapida() {
             onClick={() => {
               setVerElPedido(false);
               setPasando(true);
+            }}
+          />
+          <BotonOpcional
+            icono={IconoParaLlevar}
+            texto="Para llevar"
+            corto="Para llevar"
+            puesto={tipo === 'para_llevar'}
+            onClick={() => {
+              setTipo(tipo === 'para_llevar' ? 'barra' : 'para_llevar');
             }}
           />
         </div>
@@ -521,7 +498,6 @@ export function LaVentaRapida() {
           className="vidrio flex min-h-0 flex-col overflow-hidden rounded-[24px]"
         >
           {laCabecera}
-          {aquiOLlevar(false)}
           <div className="min-h-0 flex-1 overflow-y-auto px-[14px] py-[10px] [scrollbar-width:thin]">
             {lasLineas}
           </div>
@@ -583,12 +559,11 @@ export function LaVentaRapida() {
     pantalla = esTablet ? (
       <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
         {elCatalogo(false, null)}
-        <div className="flex items-center gap-3">{aquiOLlevar(true)}</div>
         {!verElPedido && laBarra}
       </div>
     ) : (
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {elCatalogo(true, aquiOLlevar(true))}
+        {elCatalogo(true, null)}
         {!verElPedido && laBarra}
       </div>
     );
@@ -935,11 +910,14 @@ function BotonOpcional({
   texto,
   corto,
   apagado = false,
+  puesto,
   onClick,
 }: {
   readonly icono: Icono;
   readonly texto: string;
-  /** Donde los dos no caben enteros (el móvil, la tablet y la caja de 1024); el nombre completo lo sigue diciendo el botón. */
+  /** Si es un botón que se enciende y se apaga («Para llevar»): encendido, en naranja. */
+  readonly puesto?: boolean;
+  /** Lo que se lee debajo del icono; el nombre completo lo dice el botón a quien no ve. */
   readonly corto: string;
   readonly apagado?: boolean;
   readonly onClick: () => void;
@@ -948,16 +926,19 @@ function BotonOpcional({
     <button
       type="button"
       aria-label={texto}
+      aria-pressed={puesto}
       onClick={onClick}
       disabled={apagado}
-      className="relieve-fuerte flex h-12 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] px-2 letra-[13.5px] font-bold disabled:opacity-45 md:gap-2 md:letra-[14px]"
+      className={[
+        // El icono encima y la palabra debajo (el repaso del 6-dic): tres en fila caben enteros
+        // en el móvil y en la columna de la caja; en una línea se cortaban («Nombre o…»).
+        'flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-[5px] rounded-[14px] px-1 py-[7px] letra-[12.5px] font-bold leading-tight disabled:opacity-45 md:letra-[13px]',
+        puesto === true ? 'elegido-naranja' : 'relieve-fuerte',
+      ].join(' ')}
     >
-      <Dibujo size={18} aria-hidden className="shrink-0" />
-      <span aria-hidden className="min-w-0 truncate xl:hidden">
+      <Dibujo size={19} aria-hidden className="shrink-0" />
+      <span aria-hidden className="max-w-full truncate">
         {corto}
-      </span>
-      <span aria-hidden className="hidden min-w-0 truncate xl:inline">
-        {texto}
       </span>
     </button>
   );

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Boton } from '@estook/ui';
+import { IconoImprimir } from '@estook/iconos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import {
   DONDE_SE_DESCARGA,
@@ -24,27 +24,38 @@ export function DescargaLaCajaParaWindows() {
   ) {
     return null;
   }
+  // De cristal y en una línea (el repaso del rediseño, 6-dic): el icono, lo que gana y sus dos
+  // botones; en el móvil, el texto baja y los botones se quedan a la derecha.
   return (
-    <div className="mx-e4 mt-e3 flex flex-wrap items-center gap-e3 rounded-grande bg-info-suave py-e2 pl-e4 pr-e2 md:mx-e5">
-      <span className="flex-1 font-bold text-info">
-        🖨 Descarga la caja para Windows: imprime, abre el cajón y sigue sin internet.
+    <div className="vidrio mx-e4 mt-e3 flex items-center gap-[12px] rounded-[18px] py-[8px] pl-[10px] pr-[8px] md:mx-e5">
+      <span
+        aria-hidden
+        className="grid size-[38px] shrink-0 place-items-center rounded-[12px] bg-info/15 text-info"
+      >
+        <IconoImprimir size={20} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="letra-[14px] font-bold leading-tight">Descarga la caja para Windows</span>
+        <span className="letra-[12.5px] leading-snug text-texto-suave max-sm:line-clamp-2">
+          Imprime, abre el cajón y sigue sin internet.
+        </span>
       </span>
       <a
         href={DONDE_SE_DESCARGA}
-        className="inline-flex min-h-toque items-center rounded-medio bg-naranja px-e4 font-bold text-sobre-naranja"
+        className="boton-naranja inline-flex h-10 shrink-0 items-center rounded-[12px] px-[14px] letra-[13.5px] font-bold"
       >
         Descargar
       </a>
-      <Boton
-        tono="texto"
-        tamano="s"
+      <button
+        type="button"
         onClick={() => {
           cerrarLaFranja();
           setCerrada(true);
         }}
+        className="h-10 shrink-0 rounded-[12px] px-[10px] letra-[13px] font-semibold text-texto-suave hover:text-texto"
       >
         Ahora no
-      </Boton>
+      </button>
     </div>
   );
 }

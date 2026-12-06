@@ -11,7 +11,7 @@ import {
   IconoOlla,
   type Icono,
 } from '@estook/iconos';
-import { Hoja } from '@estook/ui';
+import { Hoja, usarMedia } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarAcciones } from '../ganchos/usarLaSala.ts';
 import {
@@ -64,9 +64,18 @@ export function LosAvisos() {
     if (nuevos.some((a) => a.clase === 'impresora') && aparato.funcion === 'caja') tocar('aviso');
   }, [avisos, aparato.funcion]);
 
-  const salen = losQueSalen(avisos, fuera);
   // En el PC, la sala lleva a la derecha la columna «Ahora»: los avisos, a su izquierda.
   const enLaSala = direccion === '' || direccion === 'llevar' || direccion === 'inicio';
+  // **Lo que ya dice «Ahora» no sale dos veces** (el repaso del 6-dic): con la columna a la vista
+  // (la sala desde 1024), el efectivo que espera y la mesa de más de seis horas ya están en ella,
+  // con su botón. Siguen en la campana.
+  const conLaColumna = usarMedia('(min-width: 1024px)') && enLaSala;
+  const salen = losQueSalen(
+    conLaColumna
+      ? avisos.filter((a) => a.clase !== 'efectivo' && a.clase !== 'seis_horas')
+      : avisos,
+    fuera,
+  );
 
   return (
     <>

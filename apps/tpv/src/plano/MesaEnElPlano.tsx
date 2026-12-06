@@ -190,10 +190,14 @@ function IconoDelEstado({ como }: { readonly como: ComoSeVe }) {
  */
 export function Pastilla({
   cuenta,
-  enLaEsquina = true,
+  enLaEsquina = 'fuera',
 }: {
   readonly cuenta: CuentaEnElPlano;
-  readonly enLaEsquina?: boolean;
+  /**
+   * En el plano, por fuera de la esquina; en la cuadrícula del móvil, por dentro (el repaso del
+   * 6-dic: por fuera chocaba con el triángulo de la mesa de al lado); en una tarjeta, en su fila.
+   */
+  readonly enLaEsquina?: 'fuera' | 'dentro' | false;
 }) {
   if (cuenta.iniciales === null) return null;
   return (
@@ -201,7 +205,11 @@ export function Pastilla({
       title={cuenta.camarero ?? undefined}
       className={[
         'rounded-redondo',
-        enLaEsquina ? 'absolute -right-e2 -top-e2 z-10' : 'shrink-0',
+        enLaEsquina === 'fuera'
+          ? 'absolute -right-e2 -top-e2 z-10'
+          : enLaEsquina === 'dentro'
+            ? 'absolute right-[6px] top-[6px] z-10'
+            : 'shrink-0',
         cuenta.esMia ? 'shadow-[0_0_0_2px_#ffffff]' : 'shadow-[0_0_0_2px_var(--color-fondo)]',
       ].join(' ')}
     >
@@ -214,12 +222,19 @@ export function Pastilla({
  * El triángulo, arriba a la izquierda: rojo con el «!» si lleva más de seis horas abierta; blanco
  * con el triángulo rojo si va con retraso (0163), que sobre la mesa roja se ve.
  */
-function Exclamacion({ porRetraso }: { readonly porRetraso: boolean }) {
+function Exclamacion({
+  porRetraso,
+  dentro,
+}: {
+  readonly porRetraso: boolean;
+  readonly dentro: boolean;
+}) {
   return (
     <span
       aria-hidden
       className={[
-        'absolute -left-e2 -top-e2 z-10 flex size-6 items-center justify-center rounded-redondo',
+        'absolute z-10 flex size-6 items-center justify-center rounded-redondo',
+        dentro ? 'left-[6px] top-[6px]' : '-left-e2 -top-e2',
         porRetraso ? 'bg-white text-[var(--color-mesa-retraso)] shadow-md' : 'bg-mal text-fondo',
       ].join(' ')}
     >
@@ -232,11 +247,14 @@ function Exclamacion({ porRetraso }: { readonly porRetraso: boolean }) {
  * **La campanita** (0163): la cocina acaba de sacar algo. Va abajo a la izquierda, pase lo que pase
  * con el color de la mesa, y se va sola a los minutos del local.
  */
-function Campana() {
+function Campana({ dentro }: { readonly dentro: boolean }) {
   return (
     <span
       aria-hidden
-      className="absolute -bottom-e2 -left-e2 z-10 flex size-6 items-center justify-center rounded-redondo bg-white text-[#15803d] shadow-md"
+      className={[
+        'absolute z-10 flex size-6 items-center justify-center rounded-redondo bg-white text-[#15803d] shadow-md',
+        dentro ? 'bottom-[6px] left-[6px]' : '-bottom-e2 -left-e2',
+      ].join(' ')}
     >
       <IconoAvisos size={14} strokeWidth={2.4} />
     </span>
@@ -323,11 +341,16 @@ export function MesaEnElPlano({
       aria-label={`Mesa ${mesa.nombre}: ${linea}${avisos.length > 0 ? `, ${avisos.join(', ')}` : ''}`}
       style={color}
       className={[
-        'flex items-center justify-center overflow-hidden text-center transition-transform hover:scale-[1.03] active:scale-[0.98]',
+        // Al pasar el ratón, un aro fino alrededor y nada más (Richi, 6-dic: «se desplaza hacia
+        // abajo»): la mesa no crece ni se mueve, ni deja atrás sus sillas. Al tocarla, se hunde un
+        // poco desde su centro.
+        'flex items-center justify-center overflow-hidden text-center transition-[transform,outline-color] duration-150 active:scale-[0.97]',
         enElPlano ? 'absolute inset-0' : 'relative aspect-[1/0.9] w-full p-e1',
         forma,
         como.caja,
-        seHaIdo || demasiado ? 'outline outline-[3px] outline-offset-2 outline-mal' : '',
+        seHaIdo || demasiado
+          ? 'outline outline-[3px] outline-offset-2 outline-mal'
+          : 'outline outline-2 outline-offset-[3px] outline-transparent hover:outline-[var(--linea-vidrio-fuerte)]',
         demasiado ? 'outline-dashed' : '',
         elegida ? 'ring-4 ring-texto ring-offset-2 ring-offset-[var(--color-fondo)]' : '',
       ].join(' ')}
@@ -427,9 +450,13 @@ export function MesaEnElPlano({
           className={[pulso, 'pointer-events-none absolute inset-0', forma].join(' ')}
         />
       )}
-      {cuenta !== null && !pequena && <Pastilla cuenta={cuenta} />}
-      {(demasiado || retraso) && <Exclamacion porRetraso={retraso && !demasiado} />}
-      {campana && !pequena && <Campana />}
+      {cuenta !== null && !pequena && (
+        <Pastilla cuenta={cuenta} enLaEsquina={enElPlano ? 'fuera' : 'dentro'} />
+      )}
+      {(demasiado || retraso) && (
+        <Exclamacion porRetraso={retraso && !demasiado} dentro={!enElPlano} />
+      )}
+      {campana && !pequena && <Campana dentro={!enElPlano} />}
     </>
   );
 

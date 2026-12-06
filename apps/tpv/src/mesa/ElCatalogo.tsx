@@ -463,7 +463,7 @@ export function ElCatalogo({
         )}
       </div>
       {encima}
-      <div className="grid min-h-0 flex-1 grid-cols-[max(156px,calc(156px*var(--escala)))_minmax(0,1fr)] gap-3 xl:grid-cols-[max(184px,calc(184px*var(--escala)))_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-[max(168px,calc(168px*var(--escala)))_minmax(0,1fr)] gap-3 xl:grid-cols-[max(192px,calc(192px*var(--escala)))_minmax(0,1fr)]">
         <nav
           aria-label="Las secciones de la botonera"
           className="vidrio flex min-h-0 flex-col gap-1 overflow-y-auto rounded-[22px] p-2 [scrollbar-width:none]"
@@ -644,7 +644,9 @@ function BotonDeSeccion({
         >
           <ElIcono size={19} strokeWidth={2.2} />
         </span>
-        <span className="flex min-w-0 flex-col items-start [overflow-wrap:anywhere]">
+        {/* Las palabras enteras (Richi, 6-dic: «Recomendados» se partía en «Recomendado-s»): solo
+            una que no quepa sola se corta, por sus sílabas. */}
+        <span className="flex min-w-0 flex-col items-start hyphens-auto [overflow-wrap:break-word]">
           {s.nombre}
           <i
             aria-hidden="true"

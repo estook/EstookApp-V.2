@@ -396,10 +396,17 @@ export function ElPin({
   if (sinFichar !== null && !sinFichar.enLaCaja) {
     // **En un comandero no se entra sin fichar, ni se ficha** (0115).
     return (
-      <main className="flex min-h-pantalla items-center justify-center bg-fondo p-e5 text-texto">
-        <section className="flex w-full max-w-[32rem] flex-col gap-e4 rounded-mayor border-2 border-mal bg-superficie p-e6">
-          <h1 className="text-cifra-media font-bold text-mal">Sin fichar</h1>
-          <p className="text-seccion">
+      // De cristal, como la entrada (el repaso del 6-dic): el reloj en rojo, lo que pasa y «Volver».
+      <main className="fondo-con-luz flex min-h-pantalla items-center justify-center p-e5 text-texto">
+        <section className="vidrio flex w-full max-w-[30rem] flex-col items-center gap-[14px] rounded-[28px] px-6 py-8 text-center">
+          <span
+            aria-hidden
+            className="grid size-16 place-items-center rounded-[20px] bg-mal/15 text-mal"
+          >
+            <IconoReloj size={30} />
+          </span>
+          <h1 className="letra-[26px] font-extrabold tracking-[-0.01em]">Sin fichar</h1>
+          <p className="letra-[15.5px] font-semibold text-texto-suave">
             {sinFichar.nombre === '' ? 'Ficha' : `${sinFichar.nombre}, ficha`} la entrada en la caja
             o en Estook con el móvil, y entra.
           </p>
@@ -409,7 +416,7 @@ export function ElPin({
               setSinFichar(null);
               setError(null);
             }}
-            className="min-h-toque rounded-grande border-2 border-borde text-cuerpo font-bold"
+            className="relieve-fuerte mt-2 h-12 w-full rounded-[14px] letra-[15px] font-bold"
           >
             Volver
           </button>
@@ -420,13 +427,29 @@ export function ElPin({
 
   if (sinFichar !== null) {
     return (
-      <main className="flex min-h-pantalla items-center justify-center bg-fondo p-e5 text-texto">
-        <section className="flex w-full max-w-[32rem] flex-col gap-e4 rounded-mayor bg-superficie p-e6">
-          <h1 className="text-cifra-media font-bold">
-            Hola{sinFichar.nombre === '' ? '' : `, ${sinFichar.nombre}`}.
-            <br />
-            No has fichado la entrada.
-          </h1>
+      // De cristal, como la entrada (el repaso del 6-dic): quién es, lo que pasa y un botón grande.
+      <main className="fondo-con-luz flex min-h-pantalla items-center justify-center p-e5 text-texto">
+        <section className="vidrio flex w-full max-w-[30rem] flex-col items-stretch gap-[12px] rounded-[28px] px-6 py-8">
+          <span className="flex flex-col items-center gap-[10px] pb-2 text-center">
+            {sinFichar.nombre === '' ? (
+              <span
+                aria-hidden
+                className="grid size-16 place-items-center rounded-[20px] bg-naranja/15 text-naranja"
+              >
+                <IconoReloj size={30} />
+              </span>
+            ) : (
+              <Avatar nombre={sinFichar.nombre} lado={64} />
+            )}
+            <h1 className="flex flex-col gap-[6px]">
+              <span className="letra-[26px] font-extrabold tracking-[-0.01em]">
+                Hola{sinFichar.nombre === '' ? '' : `, ${sinFichar.nombre}`}.
+              </span>
+              <span className="letra-[15.5px] font-semibold text-texto-suave">
+                No has fichado la entrada.
+              </span>
+            </h1>
+          </span>
           {error !== null && <ErrorEnCristiano error={error} />}
           <button
             type="button"
@@ -456,8 +479,9 @@ export function ElPin({
                 alEntrar({ ...sinFichar.dentro, fichaje: 'dentro' });
               })();
             }}
-            className="min-h-toque-cocina rounded-grande bg-naranja text-seccion font-bold text-sobre-naranja disabled:opacity-60"
+            className="boton-naranja flex h-14 items-center justify-center gap-2 rounded-[16px] letra-[16px] font-bold disabled:opacity-60"
           >
+            <IconoReloj size={20} aria-hidden />
             {ocupado ? 'Fichando…' : 'Fichar la entrada y entrar'}
           </button>
           {(sinFichar.dentro !== null ||
@@ -471,7 +495,7 @@ export function ElPin({
                   void entrarPorLaCaja(sinFichar.pin, sinFichar.porLaCaja, aparato.clavePublica);
                 }
               }}
-              className="min-h-toque rounded-grande border-2 border-borde text-cuerpo font-bold"
+              className="relieve-fuerte h-12 rounded-[14px] letra-[15px] font-bold disabled:opacity-60"
             >
               Entrar sin fichar
             </button>
@@ -482,7 +506,7 @@ export function ElPin({
               setSinFichar(null);
               setError(null);
             }}
-            className="self-start text-secundario font-semibold text-texto-tenue"
+            className="mt-1 h-10 self-center rounded-[12px] px-3 letra-[14px] font-semibold text-texto-tenue"
           >
             No soy yo
           </button>
@@ -528,10 +552,12 @@ export function ElPin({
         : null;
 
   return (
-    <main className="fondo-con-luz flex min-h-pantalla flex-col text-texto md:grid md:grid-cols-[minmax(0,1fr)_360px] lg:grid-cols-[minmax(0,1fr)_404px] xl:grid-cols-[minmax(0,1fr)_452px]">
-      {/* **A la izquierda, la hora y el saludo; abajo, de un vistazo** (0162, entrega 4). En el
-          móvil, arriba y en pequeño, con la sala en un cuadro. */}
-      <section className="flex flex-col px-[22px] pb-2 pt-4 md:px-6 md:py-8 lg:px-8 xl:pb-[34px] xl:pt-[38px] min-[1440px]:px-11">
+    // **Un tercio para «Acceso al terminal»** (maqueta del 4-dic; Richi, 6-dic): crece con la pantalla
+    // y no se queda en una tira estrecha a la derecha del monitor grande.
+    <main className="fondo-con-luz flex min-h-pantalla flex-col text-texto md:grid md:h-pantalla md:grid-cols-[minmax(0,1fr)_360px] md:grid-rows-[minmax(0,1fr)_auto] md:overflow-hidden lg:grid-cols-[minmax(0,1fr)_clamp(404px,33vw,600px)]">
+      {/* **A la izquierda, arriba, la hora grande y en negrita con el saludo; abajo, de un
+          vistazo** (Richi, 6-dic). En el móvil, arriba y en pequeño, con la sala en un cuadro. */}
+      <section className="flex min-h-0 flex-col px-[22px] pb-2 pt-4 md:px-6 md:pb-2 md:pt-8 lg:px-8 xl:pt-[34px] min-[1440px]:px-11">
         {enLaCaja && <ElAvisoDeWindows enLaPuerta />}
         <div className="flex items-center gap-[14px]">
           <span className="md:hidden">
@@ -550,17 +576,17 @@ export function ElPin({
           </span>
           <EnLinea sinInternet={sinInternet} />
         </div>
-        <div className="flex flex-col py-[10px] md:flex-1 md:justify-center">
-          <span className="mt-[22px] letra-[76px] font-light leading-[0.9] tracking-[-0.045em] tabular-nums md:mt-0 md:letra-[104px] xl:letra-[136px]">
+        <div className="flex min-h-0 flex-col py-[10px] md:mt-[clamp(16px,5vh,64px)]">
+          <span className="mt-[22px] letra-[76px] font-bold leading-[0.88] tracking-[-0.05em] tabular-nums md:mt-0 md:letra-[112px] lg:letra-[136px] xl:letra-[164px] min-[1700px]:letra-[188px]">
             {hora}
           </span>
-          <span className="mt-[6px] letra-[16px] font-semibold text-texto-suave first-letter:uppercase md:mt-3 md:letra-[20px]">
+          <span className="mt-[6px] letra-[16px] font-semibold text-texto-suave first-letter:uppercase md:mt-[14px] md:letra-[20px] xl:letra-[22px]">
             {dia}
           </span>
-          <span className="mt-5 flex flex-col letra-[30px] font-extrabold tracking-[-0.015em] max-md:hidden">
+          <span className="mt-[18px] flex flex-col letra-[30px] font-extrabold tracking-[-0.015em] max-md:hidden xl:letra-[34px]">
             {elSaludo(reloj)}
             {laLineaDeLaSala(aparato) !== null && (
-              <span className="mt-1 letra-[15px] font-semibold tracking-normal text-texto-tenue">
+              <span className="mt-1 letra-[15px] font-semibold tracking-normal text-texto-tenue xl:letra-[16px]">
                 {laLineaDeLaSala(aparato)}
               </span>
             )}
@@ -570,7 +596,8 @@ export function ElPin({
           {pendientes.length > 0 && (
             <div
               className={[
-                'mt-[18px] flex flex-col gap-2 md:mt-[22px]',
+                // Muchos a la vez (sala llena), con su barra: nunca empujan las tarjetas fuera.
+                'mt-[18px] flex flex-col gap-2 md:mt-[22px] md:min-h-0 md:overflow-y-auto md:pb-1',
                 conTeclado ? 'max-md:hidden' : '',
               ].join(' ')}
             >
@@ -620,17 +647,12 @@ export function ElPin({
         <div className="mt-[14px] md:hidden">
           <LaSalaEnElMovil aparato={aparato} />
         </div>
-        {aparato.dueno === null && (
-          <div className="max-md:hidden">
-            <LasTarjetas aparato={aparato} enLaCaja={enLaCaja} />
-          </div>
-        )}
       </section>
 
       {/* **A la derecha, «Acceso al terminal»** (maqueta del 4-dic), repartido en toda la altura:
           Entrar al TPV, Venta rápida y, abajo, la caja, Tickets y Fichar. Al tocar uno, el
           teclado en su sitio, con lo que se va a hacer arriba. */}
-      <section className="relative flex flex-1 flex-col gap-[14px] px-[22px] pb-[22px] pt-3 md:vidrio md:m-[14px] md:ml-0 md:rounded-[30px] md:px-5 md:pb-[22px] md:pt-[30px] lg:px-7">
+      <section className="relative flex flex-1 flex-col gap-[14px] px-[22px] pb-[22px] pt-3 max-md:justify-end md:vidrio md:m-[14px] md:ml-0 md:max-h-[calc(100%-28px)] md:self-start md:overflow-y-auto md:rounded-[30px] md:px-5 md:pb-[22px] md:pt-[30px] lg:px-7 xl:px-8">
         {!conTeclado ? (
           <>
             <div className="flex flex-col max-md:items-center max-md:text-center">
@@ -659,108 +681,112 @@ export function ElPin({
                 </p>
               </div>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                elegir('entrar');
-              }}
-              className="boton-entrar flex min-h-[96px] items-center gap-[14px] rounded-[24px] px-[18px] text-left transition-transform active:scale-[0.98] md:flex-[1.3] xl:gap-[18px] xl:px-[22px]"
-            >
-              <span
-                aria-hidden
-                className="grid size-[54px] shrink-0 place-items-center rounded-[17px] bg-white/30 xl:size-[62px] xl:rounded-[19px]"
-              >
-                <IconoPersona size={30} />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <b className="letra-[22px] font-extrabold leading-tight xl:letra-[24px]">
-                  Entrar al TPV
-                </b>
-                <span className="letra-[14px] font-semibold opacity-80">Con tu PIN</span>
-              </span>
-              <IconoFlechaDerecha size={26} aria-hidden className="shrink-0 max-lg:hidden" />
-            </button>
-            {/* **La venta rápida** (0148): ticar y cobrar, sin mesa. En la caja y en el comandero
-                (la Ampliación, 0153, fallo 3); en el comandero, el efectivo va a la caja. */}
-            <button
-              type="button"
-              onClick={() => {
-                elegir('rapida');
-              }}
-              className="relieve-fuerte flex min-h-[80px] items-center gap-[14px] rounded-[22px] px-[18px] text-left transition-transform active:scale-[0.98] md:flex-1 xl:gap-[18px] xl:px-[22px]"
-            >
-              <span
-                aria-hidden
-                className="rayo-de-la-rapida grid size-[54px] shrink-0 place-items-center rounded-[17px]"
-              >
-                <IconoPrisa size={26} />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <b className="letra-[20px] font-extrabold leading-tight">Venta rápida</b>
-                <span className="letra-[13.5px] font-semibold text-texto-tenue">
-                  {enLaCaja ? 'Cobrar sin mesa' : 'Sin mesa; el efectivo, a la caja'}
-                </span>
-              </span>
-            </button>
-            {hecho !== null && (
-              <span
-                role="status"
-                className="rounded-[16px] bg-[var(--bien-tinte)] p-e3 text-center font-bold text-bien"
-              >
-                {hecho}
-              </span>
-            )}
-            {/* **Abajo, la caja, Tickets y Fichar** (Richi, 18-nov), cada uno con su icono en su color:
-                la caja en verde (en ámbar para cerrarla), los tickets en azul y fichar en naranja. */}
-            <div className="grid min-h-[100px] auto-cols-fr grid-flow-col gap-[10px] md:flex-[1.1]">
-              {enLaCaja && aparato.cajaAbierta != null && (
-                <BotonPequeno
-                  icono={IconoCaja}
-                  titulo="Caja"
-                  detalle={aparato.cajaAbierta ? 'Cerrar' : 'Abrir'}
-                  etiqueta={aparato.cajaAbierta ? 'Cerrar caja' : 'Abrir caja'}
-                  color={
-                    aparato.cajaAbierta
-                      ? 'bg-atencion-suave text-atencion'
-                      : 'bg-[var(--bien-tinte)] text-bien'
-                  }
-                  onClick={() => {
-                    elegir('caja');
-                  }}
-                />
-              )}
-              <BotonPequeno
-                icono={IconoCuenta}
-                titulo="Tickets"
-                color="bg-[var(--info-tinte)] text-info"
+            {/* Juntos y a su altura: nada de botones estirados a lo alto del monitor (Richi, 6-dic). El
+                panel abraza lo que lleva; lo que sobra de pantalla es fondo, no cristal vacío. */}
+            <div className="flex flex-col gap-[14px] md:mt-2">
+              <button
+                type="button"
                 onClick={() => {
-                  elegir('tickets');
+                  elegir('entrar');
                 }}
-              />
-              {/* **Fichar sin entrar** (0115), solo en la caja: la pausa y la salida en un toque. */}
-              {enLaCaja && (
+                className="boton-entrar flex min-h-[clamp(84px,10.5vh,116px)] items-center gap-[14px] rounded-[24px] px-[18px] text-left transition-transform active:scale-[0.98] xl:gap-[18px] xl:px-[22px]"
+              >
+                <span
+                  aria-hidden
+                  className="grid size-[54px] shrink-0 place-items-center rounded-[17px] bg-white/30 xl:size-[62px] xl:rounded-[19px]"
+                >
+                  <IconoPersona size={30} />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <b className="letra-[22px] font-extrabold leading-tight xl:letra-[24px]">
+                    Entrar al TPV
+                  </b>
+                  <span className="letra-[14px] font-semibold opacity-80">Con tu PIN</span>
+                </span>
+                <IconoFlechaDerecha size={26} aria-hidden className="shrink-0 max-lg:hidden" />
+              </button>
+              {/* **La venta rápida** (0148): ticar y cobrar, sin mesa. En la caja y en el comandero
+                (la Ampliación, 0153, fallo 3); en el comandero, el efectivo va a la caja. */}
+              <button
+                type="button"
+                onClick={() => {
+                  elegir('rapida');
+                }}
+                className="relieve-fuerte flex min-h-[clamp(72px,8.5vh,92px)] items-center gap-[14px] rounded-[22px] px-[18px] text-left transition-transform active:scale-[0.98] xl:gap-[18px] xl:px-[22px]"
+              >
+                <span
+                  aria-hidden
+                  className="rayo-de-la-rapida grid size-[54px] shrink-0 place-items-center rounded-[17px]"
+                >
+                  <IconoPrisa size={26} />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <b className="letra-[20px] font-extrabold leading-tight">Venta rápida</b>
+                  <span className="letra-[13.5px] font-semibold text-texto-tenue">
+                    {enLaCaja ? 'Cobrar sin mesa' : 'Sin mesa; el efectivo, a la caja'}
+                  </span>
+                </span>
+              </button>
+              {hecho !== null && (
+                <span
+                  role="status"
+                  className="rounded-[16px] bg-[var(--bien-tinte)] p-e3 text-center font-bold text-bien"
+                >
+                  {hecho}
+                </span>
+              )}
+              {/* **Abajo, la caja, Tickets y Fichar** (Richi, 18-nov), cada uno con su icono en su color:
+                la caja en verde (en ámbar para cerrarla), los tickets en azul y fichar en naranja. */}
+              <div className="grid auto-cols-fr grid-flow-col gap-[10px]">
+                {enLaCaja && aparato.cajaAbierta != null && (
+                  <BotonPequeno
+                    icono={IconoCaja}
+                    titulo="Caja"
+                    detalle={aparato.cajaAbierta ? 'Cerrar' : 'Abrir'}
+                    etiqueta={aparato.cajaAbierta ? 'Cerrar caja' : 'Abrir caja'}
+                    color={
+                      aparato.cajaAbierta
+                        ? 'bg-atencion-suave text-atencion'
+                        : 'bg-[var(--bien-tinte)] text-bien'
+                    }
+                    onClick={() => {
+                      elegir('caja');
+                    }}
+                  />
+                )}
                 <BotonPequeno
-                  icono={IconoReloj}
-                  titulo="Fichar"
-                  color="bg-[var(--naranja-tinte)] text-[var(--naranja-letra)]"
+                  icono={IconoCuenta}
+                  titulo="Tickets"
+                  color="bg-[var(--info-tinte)] text-info"
                   onClick={() => {
-                    setFichando(true);
-                    setHecho(null);
-                    setPin('');
+                    elegir('tickets');
                   }}
                 />
-              )}
+                {/* **Fichar sin entrar** (0115), solo en la caja: la pausa y la salida en un toque. */}
+                {enLaCaja && (
+                  <BotonPequeno
+                    icono={IconoReloj}
+                    titulo="Fichar"
+                    color="bg-[var(--naranja-tinte)] text-[var(--naranja-letra)]"
+                    onClick={() => {
+                      setFichando(true);
+                      setHecho(null);
+                      setPin('');
+                    }}
+                  />
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setOlvidado(true);
+                  setPin('');
+                }}
+                className="min-h-toque self-center letra-[14px] font-semibold text-texto-tenue underline-offset-4 hover:underline"
+              >
+                ¿Has olvidado tu PIN?
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setOlvidado(true);
-                setPin('');
-              }}
-              className="min-h-toque self-center letra-[14px] font-semibold text-texto-tenue underline-offset-4 hover:underline"
-            >
-              ¿Has olvidado tu PIN?
-            </button>
             <ElPie />
           </>
         ) : (
@@ -856,6 +882,13 @@ export function ElPin({
           </div>
         )}
       </section>
+
+      {/* **Abajo, de lado a lado, de un vistazo** (Richi, 6-dic): compactas, aprovechando el ancho. */}
+      {aparato.dueno === null && (
+        <div className="max-md:hidden md:col-span-2 md:pb-[14px] md:pl-6 md:pr-[14px] lg:pl-8 min-[1440px]:pl-11">
+          <LasTarjetas aparato={aparato} enLaCaja={enLaCaja} />
+        </div>
+      )}
     </main>
   );
 }
@@ -947,7 +980,7 @@ function BotonPequeno({
       type="button"
       onClick={onClick}
       aria-label={etiqueta}
-      className="relieve-fuerte flex min-h-[100px] flex-col items-center justify-center gap-2 rounded-[20px] px-2 text-center letra-[14.5px] font-bold transition-transform active:scale-[0.98]"
+      className="relieve-fuerte flex min-h-[clamp(88px,10vh,112px)] flex-col items-center justify-center gap-2 rounded-[20px] px-2 py-3 text-center letra-[14.5px] font-bold transition-transform active:scale-[0.98]"
     >
       <span
         aria-hidden

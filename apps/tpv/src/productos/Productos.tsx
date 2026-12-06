@@ -90,6 +90,8 @@ export function Productos({ resto = '' }: { readonly resto?: string }) {
   const cache = useQueryClient();
   const ejecutar = usarAcciones();
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
+  /** En «Monta tus bebidas», el producto que ya está en el TPV y se toca para cambiarlo. */
+  const [elBotonAbierto, setElBotonAbierto] = useState<string | null>(null);
   const botonera = useQuery({
     queryKey: CLAVE,
     queryFn: async () => {
@@ -120,6 +122,12 @@ export function Productos({ resto = '' }: { readonly resto?: string }) {
   }
   const datos = botonera.data;
   if (datos === undefined) return null;
+  const elAbierto =
+    elBotonAbierto === null
+      ? undefined
+      : datos.paginas
+          .flatMap((pagina) => pagina.botones.map((boton) => ({ pagina, boton })))
+          .find((x) => x.boton.platoId === elBotonAbierto);
 
   return (
     <div className="flex flex-col gap-e4">
@@ -127,7 +135,26 @@ export function Productos({ resto = '' }: { readonly resto?: string }) {
       {datos.camino === null ? (
         <TresCaminos datos={datos} orden={orden} />
       ) : resto === 'bebidas' ? (
-        <MontaTusBebidas />
+        <>
+          <MontaTusBebidas botonera={datos} alAbrirElBoton={setElBotonAbierto} />
+          {/* Lo que ya está en el TPV se cambia o se quita con la misma hoja de aquí (6-dic). */}
+          {elAbierto !== undefined && (
+            <HojaDeBoton
+              pagina={elAbierto.pagina}
+              boton={elAbierto.boton}
+              paginas={datos.paginas}
+              puedeTocarLaCarta={datos.puedeCrearProductos}
+              orden={async <T,>(nombre: string, entrada: unknown) => {
+                const hecho = await orden<T>(nombre, entrada);
+                await cache.invalidateQueries({ queryKey: ['bebidas_para_montar'] });
+                return hecho;
+              }}
+              alCerrar={() => {
+                setElBotonAbierto(null);
+              }}
+            />
+          )}
+        </>
       ) : (
         <LaBotoneraMontada
           datos={datos}

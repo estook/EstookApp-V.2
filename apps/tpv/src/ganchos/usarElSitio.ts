@@ -1,5 +1,11 @@
 import { createContext, useContext, type CSSProperties } from 'react';
-import { estiloEnElLienzo, estiloEnElPlano, type Colocado } from '../plano/elLienzo.ts';
+import {
+  estiloDerechoEnElLienzo,
+  estiloDerechoEnElPlano,
+  estiloEnElLienzo,
+  estiloEnElPlano,
+  type Colocado,
+} from '../plano/elLienzo.ts';
 
 /**
  * **Lo que crecen los huecos del plano del servicio** para llenar la pantalla (Richi, 4-dic: «lo
@@ -14,4 +20,10 @@ export const ElRepartoDelLienzo = createContext<{ readonly x: number; readonly y
 export function usarElSitio(c: Colocado): CSSProperties {
   const reparto = useContext(ElRepartoDelLienzo);
   return reparto === null ? estiloEnElPlano(c) : estiloEnElLienzo(c, reparto);
+}
+
+/** Donde van las esquinas de una mesa, sin girar con ella (`plano/elLienzo.ts`, 6-dic). */
+export function usarElSitioDerecho(c: Colocado): CSSProperties {
+  const reparto = useContext(ElRepartoDelLienzo);
+  return reparto === null ? estiloDerechoEnElPlano(c) : estiloDerechoEnElLienzo(c, reparto);
 }

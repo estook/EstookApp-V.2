@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { CuentaEnElPlano } from '../datos/tipos.ts';
-import { elEstadoDeHoy, laPalabra, laPalabraCorta } from '../logica/comoVaLaMesa.ts';
+import {
+  elEstadoDeHoy,
+  laPalabra,
+  laPalabraCorta,
+  loHechoEnCocina,
+  minutosEnLaMesa,
+} from '../logica/comoVaLaMesa.ts';
 import { comoSeVe } from './MesaEnElPlano.tsx';
 
 describe('cómo se ve una mesa (0163)', () => {
@@ -91,6 +97,24 @@ describe('lo que dice la mesa (0163)', () => {
     expect(laPalabra('cocina', cuenta({ enMarcha: [{ pase: null, hechos: 5, de: 8 }] }))).toBe(
       'M/P · 5/8',
     );
+  });
+
+  it('la barra de lo hecho y los minutos con su palabra (el boceto de Richi, 6-dic)', () => {
+    expect(loHechoEnCocina(cuenta({ enMarcha: [{ pase: 1, hechos: 2, de: 4 }] }))).toBe(0.5);
+    // Varios pases a la vez: todo junto.
+    expect(
+      loHechoEnCocina(
+        cuenta({
+          enMarcha: [
+            { pase: 2, hechos: 1, de: 4 },
+            { pase: 3, hechos: 0, de: 1 },
+          ],
+        }),
+      ),
+    ).toBe(0.2);
+    expect(loHechoEnCocina(cuenta())).toBeNull();
+    expect(minutosEnLaMesa(6)).toBe('6 min');
+    expect(minutosEnLaMesa(65)).toBe('1 h 05');
   });
 
   it('«P1 listo», «Todo listo», «Marchar P2», «Marchar post.» y «Cobro»', () => {

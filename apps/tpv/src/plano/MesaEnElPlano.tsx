@@ -9,6 +9,7 @@ import {
   IconoFogon,
   IconoModoCocina,
   IconoPersona,
+  IconoReloj,
   IconoSilla,
   IconoVino,
   type Icono,
@@ -24,13 +25,14 @@ import {
   llevaDemasiado,
   losMinutos,
   loQueDice,
-  minutosCortos,
+  loHechoEnCocina,
+  minutosEnLaMesa,
 } from '../logica/comoVaLaMesa.ts';
 import { euros, laHora } from '../logica/texto.ts';
 import { usarElLatido } from '../ganchos/usarElLatido.ts';
 import { redondeoDeLaForma } from './dibujo.tsx';
 import { usarQueQuepa } from '../ganchos/usarQueQuepa.ts';
-import { usarElSitio } from '../ganchos/usarElSitio.ts';
+import { usarElSitio, usarElSitioDerecho } from '../ganchos/usarElSitio.ts';
 import { lasSillas } from './sillas.ts';
 import { Avatar } from '../inicio/Avatar.tsx';
 
@@ -295,6 +297,7 @@ export function MesaEnElPlano({
   const pulso = laClaseDelPulso(como.pulso ?? (late ? 'breve' : null));
   // Donde se dibujó: en el plano del servicio, repartido para llenar la pantalla (elLienzo.ts).
   const sitio = usarElSitio(mesa);
+  const derecho = usarElSitioDerecho(mesa);
   const campana = cuenta?.campana === true;
   const pequena = mesa.forma === 'taburete';
   const seHaIdo = cuenta?.suCamareroSeHaIdo === true;
@@ -308,6 +311,8 @@ export function MesaEnElPlano({
       ? `Con la ${juntaCon}`
       : comoVaLaMesa(mesa);
   const minutos = cuenta === null ? null : losMinutos(mesa.estado, cuenta);
+  // Lo que lleva hecho la cocina, para la barra de debajo de «P1 · 2/4» (el boceto de Richi).
+  const hecho = cuenta === null || mesa.estado !== 'cocina' ? null : loHechoEnCocina(cuenta);
   // El efectivo que espera en la caja (0145): se ve desde lejos, en la misma mesa.
   const enCaja = (cuenta?.pendientes ?? []).length > 0;
   const avisos = [
@@ -355,51 +360,67 @@ export function MesaEnElPlano({
         elegida ? 'ring-4 ring-texto ring-offset-2 ring-offset-[var(--color-fondo)]' : '',
       ].join(' ')}
     >
-      {/* Como en la maqueta: el número, lo que pasa, el total y, si cabe, comensales y minutos. */}
-      <span ref={dentro} className="relative flex w-max shrink-0 flex-col items-center gap-[2px]">
+      {/* **Lo que pasa, primero** (el boceto de Richi, 6-dic): el número; cómo va, con la barra de
+          lo que lleva hecho la cocina; cuánto lleva esperando, con su reloj; y abajo, en pequeño,
+          los comensales y el total, que se ven en la cuenta. Lo que no cabe se quita por abajo. */}
+      <span ref={dentro} className="relative flex w-max shrink-0 flex-col items-center gap-[3px]">
         <span
           className={[
             'whitespace-nowrap font-extrabold leading-none tabular-nums',
-            enElPlano ? 'letra-[25px]' : 'letra-[30px]',
+            enElPlano ? 'letra-[27px]' : 'letra-[30px]',
           ].join(' ')}
         >
           {mesa.nombre}
         </span>
         {!pequena && (
-          <span
-            className={[
-              'mt-[2px] flex items-center justify-center gap-1 whitespace-nowrap letra-[12.5px] font-bold leading-tight',
-              cuenta === null ? 'font-semibold opacity-80' : '',
-            ].join(' ')}
-          >
-            {cuenta !== null && <IconoDelEstado como={como} />}
-            {cuenta === null ? (
-              linea
-            ) : (
-              <>
-                <span className="max-md:hidden">{palabra}</span>
-                <span className="md:hidden">{laPalabraCorta(mesa.estado, cuenta)}</span>
-              </>
+          <span className="mt-[1px] flex flex-col items-center gap-[3px]">
+            <span
+              className={[
+                'flex items-center justify-center gap-1 whitespace-nowrap leading-tight',
+                cuenta === null
+                  ? 'letra-[12.5px] font-semibold opacity-80'
+                  : 'letra-[14.5px] font-extrabold',
+              ].join(' ')}
+            >
+              {cuenta !== null && <IconoDelEstado como={como} />}
+              {cuenta === null ? (
+                linea
+              ) : (
+                <>
+                  <span className="max-md:hidden">{palabra}</span>
+                  <span className="md:hidden">{laPalabraCorta(mesa.estado, cuenta)}</span>
+                </>
+              )}
+            </span>
+            {hecho !== null && (
+              <span
+                aria-hidden
+                className="h-[4px] w-full min-w-[3.5rem] overflow-hidden rounded-redondo bg-current/20"
+              >
+                <span
+                  className="block h-full rounded-redondo bg-current"
+                  style={{ width: `${String(hecho * 100)}%` }}
+                />
+              </span>
             )}
+          </span>
+        )}
+        {cuenta !== null && !pequena && minutos !== null && (
+          <span
+            data-se-quita="2"
+            className="mt-[2px] flex items-center justify-center gap-1 whitespace-nowrap letra-[14px] font-bold leading-tight tabular-nums"
+          >
+            <IconoReloj size={15} aria-hidden className="shrink-0" />
+            {minutosEnLaMesa(minutos)}
           </span>
         )}
         {cuenta !== null && !pequena && (
           <span
-            data-se-quita="2"
-            className="whitespace-nowrap letra-[13px] font-bold leading-tight tabular-nums"
+            data-se-quita="1"
+            className="mt-[3px] flex items-center justify-center gap-[6px] whitespace-nowrap rounded-redondo bg-black/10 px-[8px] py-[2px] letra-[11.5px] font-bold leading-tight tabular-nums"
           >
-            {euros(cuenta.totalCentimos)} €
-          </span>
-        )}
-        {cuenta !== null &&
-          !pequena &&
-          (minutos !== null || (cuenta.personas !== null && enElPlano)) && (
-            <span
-              data-se-quita="1"
-              className="flex items-center justify-center gap-[5px] whitespace-nowrap letra-[11.5px] font-semibold leading-tight tabular-nums opacity-90"
-            >
-              {/* Los comensales con su muñeco, en el plano; en la casilla de las mesas iguales no caben. */}
-              {cuenta.personas !== null && enElPlano && (
+            {cuenta.personas !== null && (
+              <>
                 <span
                   className="flex items-center gap-[2px]"
                   aria-label={
@@ -409,13 +430,12 @@ export function MesaEnElPlano({
                   <IconoPersona size={12} aria-hidden />
                   {cuenta.personas}
                 </span>
-              )}
-              {cuenta.personas !== null && enElPlano && minutos !== null && (
-                <span aria-hidden>·</span>
-              )}
-              {minutos !== null && <span className="font-bold">{minutosCortos(minutos)}</span>}
-            </span>
-          )}
+                <span aria-hidden className="h-[10px] w-px bg-current opacity-40" />
+              </>
+            )}
+            <span>{euros(cuenta.totalCentimos)} €</span>
+          </span>
+        )}
         {reservada && (
           <span
             className="mt-[2px] whitespace-nowrap rounded-redondo px-e2 text-etiqueta font-bold leading-snug tabular-nums text-white"
@@ -437,9 +457,9 @@ export function MesaEnElPlano({
       </span>
     </button>
   );
-  // Lo que va por fuera de la mesa, que el botón recorta: el pulso, quién la lleva, el triángulo y
-  // la campana.
-  const porFuera = (
+  // Lo que va por fuera de la mesa, que el botón recorta: el pulso, que gira con ella, y en sus
+  // esquinas quién la lleva, el triángulo y la campana, que no giran (6-dic).
+  const elPulso = (
     <>
       {pulso !== null && (
         <span
@@ -450,6 +470,10 @@ export function MesaEnElPlano({
           className={[pulso, 'pointer-events-none absolute inset-0', forma].join(' ')}
         />
       )}
+    </>
+  );
+  const lasEsquinas = (
+    <>
       {cuenta !== null && !pequena && (
         <Pastilla cuenta={cuenta} enLaEsquina={enElPlano ? 'fuera' : 'dentro'} />
       )}
@@ -464,14 +488,15 @@ export function MesaEnElPlano({
     return (
       <div className="relative">
         {boton}
-        {porFuera}
+        {elPulso}
+        {lasEsquinas}
       </div>
     );
   }
 
   // En el plano: la caja dibujada lleva las sillas alrededor y la mesa dentro.
   const apaisada = mesa.ancho * 16 >= mesa.fondo * 10;
-  return (
+  const laMesa = (
     <div style={sitio} className="absolute">
       {lasSillas(mesa.forma, mesa.plazas, apaisada).map((s) => (
         <span
@@ -487,8 +512,17 @@ export function MesaEnElPlano({
         />
       ))}
       {boton}
-      {porFuera}
+      {elPulso}
     </div>
+  );
+  return (
+    <>
+      {laMesa}
+      {/* Las esquinas, derechas aunque la mesa esté girada (Richi, 6-dic). */}
+      <div aria-hidden style={derecho} className="pointer-events-none absolute">
+        {lasEsquinas}
+      </div>
+    </>
   );
 }
 

@@ -614,11 +614,11 @@ export function ElPieDeLaComanda({
             </BotonDelPie>
             <BotonDelPie
               icono={IconoCobrar}
-              principal
+              principal={totalCentimos > 0}
               onClick={alCobrar}
               sinPorque={sinCobrarPorque}
             >
-              {`Cobrar ${eurosConSimbolo(totalCentimos)}`}
+              {totalCentimos > 0 ? `Cobrar ${eurosConSimbolo(totalCentimos)}` : 'Cobrar'}
             </BotonDelPie>
           </>
         )}

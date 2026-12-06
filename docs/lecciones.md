@@ -1327,3 +1327,11 @@
      rediseño; las pruebas cobraban desde el plano, no desde la mesa. **Cuando una pantalla cambia
      entera por un dato que llega (cerrada, borrada, sin permiso), se mira si dentro hay algo a medias
      que deba terminar antes, y se prueba desde cada sitio que lo abre.**
+
+294. **Lo que se dibuja a proporción tiene que caber también por lo alto, y se mira en el aparato de
+     quien lo usa.** El editor de la sala (0165) se comprobó en 1366 × 768 y cabía; en el portátil de
+     Richi, con Windows al 150 %, la ventana es de 1333 × 690 y la última fila de mesas quedaba fuera:
+     la sala, a 16 por 10, tomaba todo el ancho sin mirar el alto. **Lo que guarda su proporción se
+     encaja en los dos lados (`min(100cqw, 160cqh)`), y cada pantalla se recorre con capturas en el
+     portátil de Richi, la caja, la tablet, el móvil y la pantalla de cocina antes de dar nada por
+     bueno.**

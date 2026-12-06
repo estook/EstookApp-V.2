@@ -558,7 +558,7 @@ export function ElPin({
       {/* **A la izquierda, arriba, la hora grande y en negrita con el saludo; abajo, de un
           vistazo** (Richi, 6-dic). En el móvil, arriba y en pequeño, con la sala en un cuadro. */}
       <section className="flex min-h-0 flex-col px-[22px] pb-2 pt-4 md:px-6 md:pb-2 md:pt-8 lg:px-8 xl:pt-[34px] min-[1440px]:px-11">
-        {enLaCaja && <ElAvisoDeWindows enLaPuerta />}
+        {enLaCaja && <ElAvisoDeWindows />}
         <div className="flex items-center gap-[14px]">
           <span className="md:hidden">
             <ElSimboloDeLaMarca alto={38} />

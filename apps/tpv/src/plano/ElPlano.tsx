@@ -22,14 +22,10 @@ import { LOS_COLORES_DE_LA_SALA } from './losColores.ts';
 import { usarLasReservas } from '../ganchos/usarLasReservas.ts';
 import { laReservaDeLaMesa } from '../reservas/logica.ts';
 import { AbrirMesa } from './AbrirMesa.tsx';
-import { LaFranjaSinInternet } from '../sinInternet/LaFranjaSinInternet.tsx';
-import { LaFranjaDeLaCaja } from '../sinInternet/LaFranjaDeLaCaja.tsx';
-import { DescargaLaCajaParaWindows } from './LasImpresorasAvisan.tsx';
 import { LaVentanaDeLaMesa } from '../mesa/OpcionesDeLaMesa.tsx';
 import { MesaEnElPlano, TarjetaSinMesa } from './MesaEnElPlano.tsx';
 import { IconoAvisos, IconoLocal, IconoRejilla } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { ElAvisoDeWindows } from '../sinInternet/ElAvisoDeWindows.tsx';
 import { ponerSoloMias, usarSoloMias } from '../ganchos/usarElFiltroMias.ts';
 import { LaBarraDeAbajo } from '../inicio/LaBarraDeAbajo.tsx';
 import { Avatar } from '../inicio/Avatar.tsx';
@@ -256,10 +252,6 @@ export function ElPlano() {
   );
   const lasFranjas = (
     <>
-      <LaFranjaSinInternet />
-      <LaFranjaDeLaCaja />
-      <ElAvisoDeWindows />
-      <DescargaLaCajaParaWindows />
       {fallo !== null && (
         <div className="mx-e3 mt-e3">
           <ErrorEnCristiano error={fallo} />

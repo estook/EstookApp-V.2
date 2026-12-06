@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ALERGENOS, enSuOrden, NOMBRE_CORTO_DEL_ALERGENO } from '@estook/dominio';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { puedeEditar } from '@estook/permisos';
@@ -99,16 +99,30 @@ const VUELVE_A: Readonly<Partial<Record<PasoDeLaMesa, PasoDeLaMesa>>> = {
  */
 export function LaVentanaDeLaMesa({
   cuenta,
+  alCambiarElCobro,
   ...lo
 }: Omit<Parameters<typeof OpcionesDeLaMesa>[0], 'cuenta' | 'alCobrar'> & {
   readonly cuenta: CuentaEnElPlano | undefined;
+  /**
+   * Dentro de la mesa, para que la mesa no se vaya mientras se cobra (la auditoría del TPV,
+   * 6-dic): al cobrar lo último, la mesa se cerraba y tapaba el ✓ con «ya no está abierta».
+   */
+  readonly alCambiarElCobro?: (cobrando: boolean) => void;
 }) {
   const [ultima, setUltima] = useState(cuenta);
   const [cobrando, setCobrando] = useState(false);
   if (cuenta !== undefined && cuenta !== ultima) setUltima(cuenta);
+  // Fija entre pintados: `OpcionesDeLaMesa` la llama en un efecto que depende de ella.
+  const alCobrar = useCallback(
+    (si: boolean) => {
+      setCobrando(si);
+      alCambiarElCobro?.(si);
+    },
+    [alCambiarElCobro],
+  );
   const laDeAhora = cuenta ?? (cobrando ? ultima : undefined);
   if (laDeAhora === undefined) return null;
-  return <OpcionesDeLaMesa cuenta={laDeAhora} alCobrar={setCobrando} {...lo} />;
+  return <OpcionesDeLaMesa cuenta={laDeAhora} alCobrar={alCobrar} {...lo} />;
 }
 
 export function OpcionesDeLaMesa({

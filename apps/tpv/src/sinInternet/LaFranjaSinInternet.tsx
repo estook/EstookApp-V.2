@@ -1,5 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Boton, Hoja } from '@estook/ui';
+import { IconoSinConexion, IconoSubir } from '@estook/iconos';
+import { BotonDeLaFranja, LaFranja } from '../inicio/LaFranja.tsx';
 import { laHora } from '../logica/texto.ts';
 import {
   elTicketFirmadoDe,
@@ -41,12 +43,8 @@ function losTickets(cuantos: number | undefined): string {
   return cuantos === 1 ? ' · 1 ticket emitido' : ` · ${String(cuantos)} tickets emitidos`;
 }
 
-export function LaFranjaSinInternet({
-  enLaMesa = false,
-}: {
-  /** En la mesa va abajo, encima de «Mandar»: sin márgenes propios. */
-  readonly enLaMesa?: boolean;
-}) {
+/** Sin márgenes propios: los pone quien la coloca (debajo de la barra de arriba, o en la mesa). */
+export function LaFranjaSinInternet() {
   const cola = useSyncExternalStore(escucharLaCola, laCola);
   const sinInternet = useSyncExternalStore(escucharLaConexion, estamosSinInternet);
   const vuelta = useSyncExternalStore(escucharLaConexion, laVuelta);
@@ -101,30 +99,29 @@ export function LaFranjaSinInternet({
   return (
     <>
       {franja !== null && (
-        <div className={enLaMesa ? '' : 'px-e4 pt-e3 md:px-e5'}>
-          <div
-            role="status"
-            className={`flex flex-wrap items-center gap-e3 rounded-grande py-e2 pl-e4 pr-e2 font-bold ${
-              franja.tono === 'ambar'
-                ? 'bg-atencion-suave text-atencion'
-                : franja.tono === 'tranquila'
-                  ? 'border border-borde bg-superficie text-texto'
-                  : 'bg-info-suave text-info'
-            }`}
-          >
-            <span className="flex-1">{franja.texto}</span>
-            {visibles.length > 0 && (
-              <Boton
-                tono="secundario"
-                onClick={() => {
-                  setViendo(true);
-                }}
-              >
-                Ver
-              </Boton>
-            )}
-          </div>
-        </div>
+        // De cristal y debajo de la barra de arriba, como todas las del aparato (la auditoría del
+        // TPV, 6-dic). En la mesa va en su sitio, con el pedido.
+        <LaFranja
+          tono={
+            franja.tono === 'ambar'
+              ? 'atencion'
+              : franja.tono === 'tranquila'
+                ? 'tranquila'
+                : 'info'
+          }
+          icono={franja.tono === 'azul' ? IconoSubir : IconoSinConexion}
+          titulo={franja.texto}
+        >
+          {visibles.length > 0 && (
+            <BotonDeLaFranja
+              onClick={() => {
+                setViendo(true);
+              }}
+            >
+              Ver
+            </BotonDeLaFranja>
+          )}
+        </LaFranja>
       )}
       {viendo && (
         <Hoja

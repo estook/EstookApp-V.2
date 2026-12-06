@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { IconoInfo } from '@estook/iconos';
+import { LaFranja } from '../inicio/LaFranja.tsx';
 import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
 import { usarLoDeEstaCaja } from '../ganchos/usarLoDeEstaCaja.ts';
 
@@ -15,7 +17,7 @@ let yaSePidio = false;
  *
  * Solo en la caja para Windows, y solo mientras Windows no haya preguntado nunca.
  */
-export function ElAvisoDeWindows({ enLaPuerta = false }: { readonly enLaPuerta?: boolean }) {
+export function ElAvisoDeWindows() {
   const caja = usarLoDeEstaCaja();
   const cache = useQueryClient();
   const espera = caja?.soloPorDentro === true;
@@ -37,14 +39,11 @@ export function ElAvisoDeWindows({ enLaPuerta = false }: { readonly enLaPuerta?:
 
   if (!espera) return null;
   return (
-    <div className={enLaPuerta ? '' : 'px-e4 pt-e3 md:px-e5'}>
-      <div
-        role="status"
-        className="rounded-grande bg-info-suave py-e2 pl-e4 pr-e2 font-bold text-info"
-      >
-        Windows va a preguntar si Estook TPV puede usar la red. Deja marcado «Redes privadas» y toca
-        «Permitir acceso»
-      </div>
-    </div>
+    <LaFranja
+      tono="info"
+      icono={IconoInfo}
+      titulo="Windows va a preguntar si Estook TPV puede usar la red"
+      detalle="Deja marcado «Redes privadas» y toca «Permitir acceso»"
+    />
   );
 }

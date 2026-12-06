@@ -88,6 +88,8 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   const [hecho, setHecho] = useState<string | null>(null);
   /** La hoja de la mesa, abierta por uno de sus tres iconos de arriba (0131). */
   const [opciones, setOpciones] = useState<PasoDeLaMesa | null>(null);
+  /** Cobrando aquí: si lo cobrado cierra la mesa, se queda hasta «Listo» (el ✓ y el cambio). */
+  const [cobrandoAqui, setCobrandoAqui] = useState(false);
   const [cuentaEnElMovil, setCuentaEnElMovil] = useState(false);
   const [salir, setSalir] = useState(false);
   /** El pase marcado: lo que se toca va aquí (Anexo 11.10). Sin tocar, el que toca. */
@@ -133,7 +135,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
 
   // Otro la liberó, la anuló o la juntó con otra mientras se miraba: se dice, y lo que
   // no se llegó a mandar se enseña para pedirlo donde toque, en vez de perderlo callado.
-  if (!datos.abierta) {
+  if (!datos.abierta && !(cobrandoAqui && opciones !== null)) {
     return (
       <main className="flex min-h-pantalla flex-col items-center justify-center gap-e4 bg-fondo p-e5">
         <div className="w-full max-w-[32rem]">
@@ -348,7 +350,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
 
   const avisos = (
     <>
-      <LaFranjaSinInternet enLaMesa />
+      <LaFranjaSinInternet />
       <Avisos hecho={hecho} fallo={fallo} />
     </>
   );
@@ -527,7 +529,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
       <div className="flex h-full flex-col gap-3 p-3">
         {elCatalogo(false, encima, true)}
         {losAvisos}
-        <LaFranjaSinInternet enLaMesa />
+        <LaFranjaSinInternet />
         {/* Con el pedido abierto, su «Mandar» es el de la hoja: uno solo a la vez. */}
         {!cuentaEnElMovil && laBarra}
       </div>
@@ -538,7 +540,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
           <>
             <div className="absolute inset-x-3 bottom-[100px] z-10 flex flex-col gap-2">
               {losAvisos}
-              <LaFranjaSinInternet enLaMesa />
+              <LaFranjaSinInternet />
             </div>
             {laBarra}
           </>
@@ -576,7 +578,9 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
           conMoverYNota={!tumbada}
           alCerrar={() => {
             setOpciones(null);
+            setCobrandoAqui(false);
           }}
+          alCambiarElCobro={setCobrandoAqui}
           alRepetir={(lineas) => {
             setBorrador([...borrador, ...lineas]);
           }}

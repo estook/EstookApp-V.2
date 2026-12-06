@@ -10,6 +10,7 @@ import { usarLosSitios, type UnSitio } from '../ganchos/usarLosSitios.ts';
 import { abrirTu, LaHojaDeTu } from './LaBarraDeAbajo.tsx';
 import { Avatar } from './Avatar.tsx';
 import { usarLaBarraQueCabe } from '../ganchos/usarLaBarraQueCabe.ts';
+import { LasFranjasDelAparato } from './LasFranjasDelAparato.tsx';
 
 /**
  * **Arriba, siempre** (el rediseño del TPV de cristal, decisión 0162; maqueta aprobada el 4-dic):
@@ -181,6 +182,7 @@ export function LaBarraDeArriba({
           </button>
         </div>
       </header>
+      <LasFranjasDelAparato />
       <LaHojaDeTu />
     </>
   );

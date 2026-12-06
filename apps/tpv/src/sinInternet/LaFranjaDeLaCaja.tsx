@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { Boton, Hoja } from '@estook/ui';
+import { Hoja } from '@estook/ui';
+import { IconoAtencion, IconoSinConexion } from '@estook/iconos';
+import { BotonDeLaFranja, LaFranja } from '../inicio/LaFranja.tsx';
 import {
   elPermisoDeChrome,
   escucharLaCaja,
@@ -88,24 +90,17 @@ export function LaFranjaDeLaCaja() {
 
   return (
     <>
-      <div className="px-e4 pt-e3 md:px-e5">
-        <div
-          role="status"
-          className={`flex flex-wrap items-center gap-e3 rounded-grande py-e2 pl-e4 pr-e2 font-bold ${
-            franja.tono === 'ambar' ? 'bg-atencion-suave text-atencion' : 'bg-info-suave text-info'
-          }`}
-        >
-          <span className="flex-1">{franja.texto}</span>
-          {franja.boton !== null && (
-            <Boton
-              tono={franja.tono === 'azul' ? 'principal' : 'secundario'}
-              onClick={franja.alTocar}
-            >
-              {franja.boton}
-            </Boton>
-          )}
-        </div>
-      </div>
+      <LaFranja
+        tono={franja.tono === 'ambar' ? 'atencion' : 'info'}
+        icono={franja.tono === 'ambar' ? IconoAtencion : IconoSinConexion}
+        titulo={franja.texto}
+      >
+        {franja.boton !== null && (
+          <BotonDeLaFranja principal={franja.tono === 'azul'} onClick={franja.alTocar}>
+            {franja.boton}
+          </BotonDeLaFranja>
+        )}
+      </LaFranja>
       {viendo && (
         <Hoja
           abierta

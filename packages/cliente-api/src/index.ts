@@ -31,6 +31,11 @@ export {
 
 export const VERSION_DE_LA_API = 1;
 
+/** Las ocho primeras cifras del hilo: se dicen por teléfono y se buscan en Sentry. */
+export function laReferencia(correlacionId: string): string {
+  return correlacionId.replace(/-/g, '').slice(0, 8);
+}
+
 export interface ErrorDeLaApi {
   readonly codigo: string;
   readonly quePasa: string;
@@ -240,6 +245,19 @@ export function crearCliente(opciones: OpcionesDelCliente): ClienteApi {
       // vez de que cada pantalla tenga que acordarse.
       if (error.codigo === 'sin_sesion') opciones.alCaducarLaSesion?.();
 
+      // **Lo que se nos rompe lleva su código** (Richi, 6-dic: «un número de identificación del
+      // error para que lo sepas»): el principio de su hilo, que va en el aviso de Sentry como
+      // `correlacion_id`. Quien lo ve lo puede decir, y con él se encuentra el fallo entero.
+      if (error.codigo === 'fallo_nuestro') {
+        return {
+          ok: false,
+          error: {
+            ...error,
+            detalle: { ...error.detalle, referencia: laReferencia(correlacionId) },
+          },
+          correlacionId,
+        };
+      }
       return { ok: false, error, correlacionId };
     }
 

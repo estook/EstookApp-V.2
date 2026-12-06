@@ -134,11 +134,31 @@ function loConcreto(error: ErrorDeEstook | ErrorDeLaApi): string | null {
   return typeof porque === 'string' && porque.trim() !== '' ? porque : null;
 }
 
+/**
+ * **El título que no engaña** (Richi, 6-dic): la API dice «Falta algo por rellenar» también cuando
+ * no falta nada y lo que pasa es otra cosa («La caja ya está abierta»). Con un porqué y sin campos
+ * marcados, el título es «No se ha podido hacer» y el porqué va debajo.
+ */
+function elTitulo(error: ErrorDeEstook | ErrorDeLaApi): string {
+  const detalle = (error as ErrorDeLaApi).detalle;
+  const conCampos = Array.isArray(detalle?.['campos']);
+  return error.codigo === 'faltan_datos' && loConcreto(error) !== null && !conCampos
+    ? 'No se ha podido hacer.'
+    : error.quePasa;
+}
+
+/** El código de lo que se nos rompió (cliente-api, `laReferencia`), para decirlo si se repite. */
+function laReferenciaDe(error: ErrorDeEstook | ErrorDeLaApi): string | null {
+  const referencia = (error as ErrorDeLaApi).detalle?.['referencia'];
+  return typeof referencia === 'string' && referencia !== '' ? referencia : null;
+}
+
 export function ErrorEnCristiano({ error, alActuar }: ErrorEnCristianoProps) {
+  const referencia = laReferenciaDe(error);
   return (
     <Aviso
       tono="mal"
-      titulo={error.quePasa}
+      titulo={elTitulo(error)}
       esNoticia
       accion={
         error.boton !== null && alActuar !== undefined ? (
@@ -159,6 +179,12 @@ export function ErrorEnCristiano({ error, alActuar }: ErrorEnCristianoProps) {
         debajo» no, sobre todo cuando no falta ninguno.
       */}
       {loConcreto(error) ?? error.queSePuedeHacer}
+      {referencia !== null && (
+        <>
+          {' '}
+          Si vuelve a pasar, da este código a Estook: <b className="font-mono">{referencia}</b>.
+        </>
+      )}
     </Aviso>
   );
 }

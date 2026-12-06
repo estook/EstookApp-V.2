@@ -1,11 +1,15 @@
 import type { Sonido } from './laCocina.ts';
 
 /**
- * **Los sonidos de la cocina** (T4 · 1, decisión 0116; Anexo 3.2), hechos aquí, sin ficheros:
+ * **Los sonidos de la cocina** (T4 · 1, decisión 0116; Anexo 3.2), hechos aquí, sin ficheros.
  *
- *   nueva    dos toques: ha entrado una mesa
- *   marcha   tres hacia arriba: «¡MARCHA P2!»
- *   aviso    tres arriba y abajo, fuerte: algo anulado o «tienen prisa»
+ * **El pitido de toda la vida** (Richi, 6-dic: «suena muy bajito… cuatro pitidos muy cortos y
+ * seguidos»): cuatro pitidos agudos y secos, en la cocina, en la barra y en los avisos de la sala.
+ * Lo que no se puede dejar pasar (algo anulado, «tienen prisa») suena dos veces.
+ *
+ *   nueva    cuatro pitidos: ha entrado una mesa
+ *   marcha   cuatro pitidos: «¡MARCHA P2!»
+ *   aviso    cuatro y otros cuatro: algo anulado o «tienen prisa»
  *
  * **Para sonar, el navegador pide que alguien toque la pantalla una vez** cada vez que se
  * abre. Instalado en Chrome o Edge (Android o el ordenador), suena sin eso. Si no puede, la
@@ -14,24 +18,25 @@ import type { Sonido } from './laCocina.ts';
 
 type Nota = readonly [frecuencia: number, empieza: number, dura: number];
 
+/** El tono del pitido: agudo, el de las impresoras de cocina, que se oye por encima del ruido. */
+const TONO = 2600;
+/** Lo que dura cada pitido y lo que va de uno al siguiente, en segundos. */
+const PITIDO = 0.07;
+const PASO = 0.12;
+
+/** Cuatro pitidos seguidos, desde `desde`. */
+function cuatroPitidos(desde: number): readonly Nota[] {
+  return [0, 1, 2, 3].map((i) => [TONO, desde + i * PASO, PITIDO] as const);
+}
+
 const LAS_NOTAS: Readonly<Record<Sonido, readonly Nota[]>> = {
-  nueva: [
-    [880, 0, 0.14],
-    [880, 0.22, 0.14],
-  ],
-  marcha: [
-    [660, 0, 0.14],
-    [880, 0.18, 0.14],
-    [1175, 0.36, 0.22],
-  ],
-  aviso: [
-    [1175, 0, 0.16],
-    [784, 0.2, 0.16],
-    [1175, 0.4, 0.16],
-    [784, 0.6, 0.16],
-    [1175, 0.8, 0.24],
-  ],
+  nueva: cuatroPitidos(0),
+  marcha: cuatroPitidos(0),
+  aviso: [...cuatroPitidos(0), ...cuatroPitidos(0.75)],
 };
+
+/** El volumen de cada pitido: fuerte (antes, 0,5 con un tono suave, sonaba bajito). */
+const VOLUMEN = 0.85;
 
 let contexto: AudioContext | null = null;
 const oyentes = new Set<() => void>();
@@ -72,11 +77,13 @@ export function tocar(sonido: Sonido): void {
   for (const [frecuencia, empieza, dura] of LAS_NOTAS[sonido]) {
     const oscilador = ctx.createOscillator();
     const volumen = ctx.createGain();
-    oscilador.type = sonido === 'aviso' ? 'square' : 'sine';
+    // Cuadrada: es la que pita, y la que más se oye con el mismo volumen.
+    oscilador.type = 'square';
     oscilador.frequency.value = frecuencia;
-    // Sube y baja suave: sin el chasquido de cortarlo de golpe.
+    // Entra y sale en un instante (seco, como un pitido), sin el chasquido de cortarlo de golpe.
     volumen.gain.setValueAtTime(0.0001, ahora + empieza);
-    volumen.gain.exponentialRampToValueAtTime(0.5, ahora + empieza + 0.02);
+    volumen.gain.exponentialRampToValueAtTime(VOLUMEN, ahora + empieza + 0.005);
+    volumen.gain.setValueAtTime(VOLUMEN, ahora + empieza + dura - 0.01);
     volumen.gain.exponentialRampToValueAtTime(0.0001, ahora + empieza + dura);
     oscilador.connect(volumen).connect(ctx.destination);
     oscilador.start(ahora + empieza);

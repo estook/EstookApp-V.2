@@ -1335,3 +1335,10 @@
      encaja en los dos lados (`min(100cqw, 160cqh)`), y cada pantalla se recorre con capturas en el
      portátil de Richi, la caja, la tablet, el móvil y la pantalla de cocina antes de dar nada por
      bueno.**
+
+295. **Un botón apagado que espera un paso que el propio botón podría dar es un fallo de diseño.**
+     «Cobrar» se apagaba mientras hubiera platos sin mandar, y el camarero tenía que adivinar que
+     primero tocaba «Mandar». Richi: «¿por qué pondrías algo que no se puede usar?». Ahora «Cobrar»
+     manda lo que falta y abre el cobro (0166). **Antes de apagar un botón se mira si lo que falta lo
+     puede hacer él mismo, sin riesgo y sin preguntar; solo se apaga cuando hace falta una decisión
+     de quien lo usa, y entonces se dice cuál.**

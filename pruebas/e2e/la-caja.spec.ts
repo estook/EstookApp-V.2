@@ -549,7 +549,7 @@ test('cobrar en la mesa: el comandero cobra con tarjeta y deja el efectivo, y la
   });
   await otro.close();
 
-  // ── La caja, abierta: «Cobrar efectivo · Lucía» en la mesa, con el PIN de quien cobra ──
+  // ── La caja, abierta: «Cobrar el efectivo · lo dejó Lucía», con el PIN de quien cobra ──
   await abrirSinQueSeCaiga(page, TPV);
   await page.evaluate((laLlave) => {
     window.localStorage.setItem('estook.tpv.llave', laLlave);
@@ -563,7 +563,7 @@ test('cobrar en la mesa: el comandero cobra con tarjeta y deja el efectivo, y la
     .click({ timeout: 15_000 });
   await page
     .getByRole('dialog', { name: 'Mesa 2' })
-    .getByRole('button', { name: /^Cobrar efectivo · Lucía/ })
+    .getByRole('button', { name: /^Cobrar el efectivo · lo dejó Lucía/ })
     .click();
   await expect(page.getByText('Cobrar efectivo · tu PIN')).toBeVisible({ timeout: 15_000 });
   await foto(page, '23-caja-el-pin');

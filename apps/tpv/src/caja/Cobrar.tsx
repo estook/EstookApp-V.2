@@ -846,7 +846,7 @@ export function Cobrar({
         >
           <span className="font-bold text-atencion">
             {enLaMesa ? 'Pendiente en la caja' : 'Efectivo pendiente'} ·{' '}
-            <span className="tabular-nums">{eurosConSimbolo(p.enEfectivo)}</span> · de {p.por}
+            <span className="tabular-nums">{eurosConSimbolo(p.enEfectivo)}</span> · lo dejó {p.por}
           </span>
           {enLaMesa ? (
             <button
@@ -865,7 +865,7 @@ export function Cobrar({
                 }}
                 className="min-h-toque rounded-redondo bg-bien px-e5 font-bold text-fondo"
               >
-                Cobrar efectivo · {p.por}
+                Cobrarlo con tu PIN
               </button>
             )
           )}

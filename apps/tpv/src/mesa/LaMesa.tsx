@@ -364,7 +364,22 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
       }}
       // Con nada pedido no hay nada que cobrar (6-dic: salía «Cobrar 0,00 €» en naranja). Una mesa
       // vacía se libera en «⋯».
-      alCobrar={cobra && total > 0 ? abrirOpciones('cobrar') : null}
+      // **Cobrar con algo sin mandar, lo manda** (Richi, 6-dic: «que te deje cobrar, y al pagar que
+      // se envíe directamente a cocina»). Antes llevaba a «Mándalo antes de cobrar», sin salida. Lo
+      // que se cobra tiene que estar en la cuenta, así que se manda primero y luego se cobra.
+      alCobrar={
+        cobra && total > 0 && listas
+          ? () => {
+              if (porMandar === 0) {
+                setOpciones('cobrar');
+                return;
+              }
+              void mandar().then((bien) => {
+                if (bien) setOpciones('cobrar');
+              });
+            }
+          : null
+      }
       alImprimir={
         hayParaLaCuenta
           ? () => {

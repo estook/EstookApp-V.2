@@ -265,8 +265,9 @@ export function OpcionesDeLaMesa({
   );
 
   const marcanServido = plano.marcanServido === true;
-  // **El efectivo que espera en la caja** (0145): en la caja, «Cobrar efectivo · Ricardo», con el PIN
-  // de quien cobra; en el comandero, que está pendiente.
+  // **El efectivo que espera en la caja** (0145): en la caja, «Cobrar el efectivo», con el PIN de
+  // quien cobra, sea quien sea; en el comandero, que está pendiente. «Lo dejó Ricardo» y no
+  // «· Ricardo», que parecía que solo podía cobrarlo él (Richi, 6-dic).
   const loPendiente = pendientes.map((p) =>
     conCajon && cobra ? (
       <button
@@ -278,7 +279,7 @@ export function OpcionesDeLaMesa({
         }}
         className="flex min-h-toque-cocina items-center justify-between gap-e3 rounded-grande bg-bien px-e4 font-bold text-fondo"
       >
-        <span>Cobrar efectivo · {p.por}</span>
+        <span>Cobrar el efectivo · lo dejó {p.por}</span>
         <span className="tabular-nums">{eurosConSimbolo(p.enEfectivo)}</span>
       </button>
     ) : (
@@ -286,7 +287,7 @@ export function OpcionesDeLaMesa({
         key={p.id}
         className="flex items-center justify-between gap-e3 rounded-grande bg-atencion-suave px-e4 py-e3 font-bold text-atencion"
       >
-        <span>Pendiente en la caja · {p.por}</span>
+        <span>Para cobrar en la caja · lo dejó {p.por}</span>
         <span className="tabular-nums">{eurosConSimbolo(p.enEfectivo)}</span>
       </p>
     ),

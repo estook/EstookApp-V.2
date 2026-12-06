@@ -50,6 +50,8 @@ import {
   type DondeSeCobraSinInternet,
 } from '../sinInternet/cobrarSinInternet.ts';
 import { euros, eurosConSimbolo } from '../logica/texto.ts';
+import { loPagadoDeLaMesa, loQueFaltaDelPlato, seCobra } from '../logica/loPagado.ts';
+import { Pagado } from '../mesa/Pagado.tsx';
 import { irA } from '../navegar.ts';
 import type { CobroPendienteEnLaMesa, LaMesa, PlatoDeLaCuenta } from '../datos/tipos.ts';
 import { AbrirCaja, ErrorDeLaCaja } from './AbrirCaja.tsx';
@@ -65,7 +67,7 @@ interface UnaCajaAbierta {
 }
 
 type Forma = FormaDePago | 'dividir';
-type ComoSeDivide = 'iguales' | 'platos' | 'mixto';
+type ComoSeDivide = 'iguales' | 'platos' | 'importe' | 'mixto';
 
 /** **Cobrado sin internet** (0157): lo que se enseña al acabar. */
 interface CobradoSinInternet {
@@ -113,11 +115,30 @@ function porQueNoSeCobroSinInternet(
   }
 }
 
-/** Lo que cubre un cobro: lo que queda, una parte igual o unos platos. */
+/**
+ * Lo que cubre un cobro: lo que queda, una parte igual, unos platos (o unas unidades de ellos) o un
+ * importe a cuenta (0167).
+ */
 type LoQueSeCobra =
   | { readonly que: 'toda' }
   | { readonly que: 'parte'; readonly parte: number; readonly de: number }
-  | { readonly que: 'platos'; readonly lineas: readonly string[] };
+  | {
+      readonly que: 'platos';
+      readonly lineas: readonly string[];
+      /** Las unidades de los platos que no se pagan enteros: 1 de «4 Cañas» (0167). */
+      readonly cantidades?: Readonly<Record<string, number>>;
+    }
+  | { readonly que: 'importe' };
+
+/** Lo que se cobra sin internet: la cuenta, una parte o platos enteros (la caja no sabe más). */
+function vaSinInternet(lo: LoQueSeCobra): lo is Exclude<LoQueSeCobra, { readonly que: 'importe' }> {
+  return lo.que !== 'importe' && !(lo.que === 'platos' && lo.cantidades !== undefined);
+}
+
+const NO_VA_SIN_INTERNET = dichoSinInternet(
+  'Sin internet no se cobra un importe ni unas unidades sueltas.',
+  'Cóbralo entero, a partes iguales o por platos enteros, o espera a que vuelva internet.',
+);
 
 /**
  * **Los billetes que cubren un importe** (Anexo 10.5): el justo y los siguientes redondos, para
@@ -197,6 +218,12 @@ export function Cobrar({
   const [enCheques, setEnCheques] = useState('');
   const [restoCon, setRestoCon] = useState<'efectivo' | 'tarjeta' | null>(null);
   const [marcadas, setMarcadas] = useState<ReadonlySet<string>>(new Set());
+  /** Por platos, cuántas unidades paga de cada uno (0167); sin decirlo, las que faltan. */
+  const [cuantas, setCuantas] = useState<ReadonlyMap<string, number>>(new Map());
+  /** «Un importe» (0167): lo que paga a cuenta, escrito. */
+  const [aCuenta, setACuenta] = useState('');
+  /** «Liberar mesa después del cobro» (0167): sin tocarla, como esté en los ajustes. */
+  const [liberar, setLiberar] = useState<boolean | null>(null);
   /** La cuenta, plegada bajo la cifra (la maqueta no la enseña); por platos, siempre abierta. */
   const [verLaCuenta, setVerLaCuenta] = useState(false);
   const [cobroId, setCobroId] = useState(idNuevo);
@@ -261,7 +288,10 @@ export function Cobrar({
       </Marco>
     );
   }
-  if (sinMandarAqui > 0) {
+  // **En sala, cobrar no manda nada** (Richi, 6-dic): se cobra lo mandado, y lo que está sin mandar en
+  // este aparato se queda para después. En la barra y para llevar, como siempre (la venta rápida
+  // manda y cobra a la vez). Con una API de antes, que cobra la cuenta entera, como antes.
+  if (sinMandarAqui > 0 && (mesa.tipo !== 'mesa' || mesa.cobrado?.ronda === undefined)) {
     return (
       <Marco titulo={mesa.titulo} alVolver={alVolver}>
         <p className="text-pantalla font-bold">Hay algo sin mandar en este aparato</p>
@@ -273,25 +303,65 @@ export function Cobrar({
   }
 
   // ── Lo que hay que cobrar ────────────────────────────────────────────────────────
-  const total = mesa.totalCentimos;
+  // **En sala, lo mandado** (0167): lo que no ha salido del aparato no se ha servido y no se cobra.
+  // Con una API de antes, la cuenta entera, como siempre.
+  const loPagado = loPagadoDeLaMesa(mesa);
+  const nueva = loPagado.conLaApiNueva;
+  const esMesa = mesa.tipo === 'mesa';
+  const total = nueva ? loPagado.consumido : mesa.totalCentimos;
   const cobrado = mesa.cobrado ?? { importe: 0, lineas: [], partes: null };
   const queda = total - cobrado.importe;
   const pagadas = new Set(cobrado.lineas);
-  const vivas = mesa.platos.filter((p) => p.estado !== 'quitado');
+  const vivas = mesa.platos.filter((p) =>
+    nueva ? seCobra(mesa.tipo, p, loPagado.unidades) : p.estado !== 'quitado',
+  );
   const deArriba = vivas.filter((p) => p.parteDe === null);
   const deUnMenu = (p: PlatoDeLaCuenta) => vivas.filter((h) => h.parteDe === p.id);
   const importeDe = (p: PlatoDeLaCuenta) =>
     [p, ...deUnMenu(p)].reduce((s, l) => s + l.precioCentimos * l.cantidad, 0);
+  const esUnMenu = (p: PlatoDeLaCuenta) => deUnMenu(p).length > 0 || p.menuId !== null;
+  const falta = (p: PlatoDeLaCuenta) => loQueFaltaDelPlato(p, loPagado.unidades);
   const aPartes = cobrado.partes;
   const yaPorPlatos = cobrado.lineas.length > 0;
   const de = aPartes?.de ?? partes;
+  const sinRed = estamosSinInternet();
 
-  // Lo que se divide manda: ya empezado a partes, sigue a partes; por platos, por platos.
-  const forzado: ComoSeDivide | null = aPartes !== null ? 'iguales' : yaPorPlatos ? 'platos' : null;
+  // **Cómo va la ronda** (0167): empezada a partes, sigue a partes; por platos, por platos (o un
+  // importe); con un importe a cuenta, con importes. Una API de antes no dice la ronda.
+  const comoVaLaRonda =
+    cobrado.ronda?.como ?? (aPartes !== null ? 'partes' : yaPorPlatos ? 'platos' : 'sin_empezar');
+  const forzado: ComoSeDivide | null =
+    comoVaLaRonda === 'partes'
+      ? 'iguales'
+      : comoVaLaRonda === 'platos'
+        ? 'platos'
+        : comoVaLaRonda === 'importe'
+          ? 'importe'
+          : null;
   const formaVista: Forma = forzado !== null ? 'dividir' : forma;
-  const divideVisto: ComoSeDivide = forzado ?? divide;
+  const divideVisto: ComoSeDivide =
+    forzado === 'platos' && divide === 'importe' && nueva ? 'importe' : (forzado ?? divide);
+  // Las partes son de lo de esta ronda: lo de antes ya está pagado.
+  const baseDeLasPartes = cobrado.ronda === undefined ? total : queda + cobrado.ronda.importe;
 
-  const marcado = deArriba.filter((p) => marcadas.has(p.id)).reduce((s, p) => s + importeDe(p), 0);
+  /** Las unidades que paga de un plato marcado: las que diga, o las que faltan. */
+  const lasQuePaga = (p: PlatoDeLaCuenta) =>
+    esUnMenu(p) ? falta(p) : Math.min(falta(p), cuantas.get(p.id) ?? falta(p));
+  const marcado = deArriba
+    .filter((p) => marcadas.has(p.id))
+    .reduce((s, p) => s + (esUnMenu(p) ? importeDe(p) : p.precioCentimos * lasQuePaga(p)), 0);
+  const lasCantidades = Object.fromEntries(
+    deArriba
+      .filter((p) => marcadas.has(p.id) && !esUnMenu(p) && lasQuePaga(p) < falta(p))
+      .map((p) => [p.id, lasQuePaga(p)]),
+  );
+  const aCuentaEnCentimos = Math.min(queda, deEurosACentimos(aCuenta) ?? 0);
+
+  // **«Liberar mesa después del cobro»** (0167): en una mesa y con una API que la entiende. Con algo
+  // sin mandar, la mesa no se libera: lo que espera en el aparato se perdería.
+  const conLaCasilla = esMesa && nueva;
+  const hayAlgoSinMandar = sinMandarAqui > 0 || loPagado.sinMandar > 0;
+  const liberarAhora = !hayAlgoSinMandar && (liberar ?? c.ajustes.liberarAlCobrar ?? true);
 
   /** Dónde se cobra sin internet, con lo que sabe este aparato ahora. */
   function dondeSinInternet(): DondeSeCobraSinInternet {
@@ -316,6 +386,10 @@ export function Cobrar({
     dePropina: number,
   ) {
     if (mesa === undefined) return;
+    if (!vaSinInternet(lo)) {
+      setFallo(NO_VA_SIN_INTERNET);
+      return;
+    }
     const donde = dondeSinInternet();
     if (donde !== 'en_la_caja' && donde !== 'por_la_caja') {
       setNoSeCobra(donde);
@@ -340,6 +414,7 @@ export function Cobrar({
       aparato: aparato.nombre,
       quien: { id: yo.personaId, nombre: yo.nombre },
       enEuros: eurosConSimbolo,
+      ...(conLaCasilla ? { liberar: liberarAhora } : {}),
     });
     anadirALaCola({
       id: cobroId,
@@ -366,6 +441,7 @@ export function Cobrar({
     }
     // En «sin envío» la caja firmó el ticket (0159): el cobro sube unido a él.
     if (dice.ticket !== null) ponerElTicket(cobroId, dice.ticket);
+    setCuantas(new Map());
     setHechoSinInternet({
       cobroId,
       justificante,
@@ -396,6 +472,10 @@ export function Cobrar({
     }[],
   ) {
     if (mesa === undefined) return;
+    if (!vaSinInternet(lo)) {
+      setFallo(NO_VA_SIN_INTERNET);
+      return;
+    }
     const donde = dondeSinInternet();
     if (donde !== 'por_la_caja') {
       setNoSeCobra(donde);
@@ -418,7 +498,7 @@ export function Cobrar({
       lineasIds: lo.que === 'platos' ? lo.lineas : [],
       parte: lo.que === 'parte' ? lo.parte : null,
       de: lo.que === 'parte' ? lo.de : null,
-      liberada: queda - importe <= 0,
+      liberada: queda - importe <= 0 && (!conLaCasilla || liberarAhora),
       cuando: cuandoEnElPapel(ahora),
       dejadoEn: ahora.toISOString(),
       aparato: aparato.nombre,
@@ -435,6 +515,7 @@ export function Cobrar({
         ...(lo.que === 'platos' ? { lineas: lo.lineas } : {}),
         importe,
         ...(yaPagado.length > 0 ? { ya_pagado: yaPagado } : {}),
+        ...(conLaCasilla ? { liberar: liberarAhora } : {}),
       },
       hechoEn: Date.now(),
       quien: { id: yo.personaId, nombre: yo.nombre },
@@ -488,7 +569,10 @@ export function Cobrar({
       que: lo.que,
       ...(lo.que === 'parte' ? { parte: lo.parte, de: lo.de } : {}),
       ...(lo.que === 'platos' ? { lineas: lo.lineas } : {}),
+      ...(lo.que === 'platos' && lo.cantidades !== undefined ? { cantidades: lo.cantidades } : {}),
       importe,
+      // La casilla (0167): solo en una mesa y con una API que la entiende.
+      ...(conLaCasilla ? { liberar: liberarAhora } : {}),
     };
     // **En la mesa, el efectivo va a la caja** (0145): lo demás que se paga a la vez (la tarjeta de un
     // pago mixto, los cheques) ya se ha cobrado aquí, y va en el mismo ticket.
@@ -526,7 +610,10 @@ export function Cobrar({
     if (respuesta.ok) {
       setPropina(0);
       const sigueDividiendo =
-        lo.que !== 'toda' && !respuesta.datos.liberada && respuesta.datos.cambio === 0;
+        lo.que !== 'toda' &&
+        !respuesta.datos.liberada &&
+        respuesta.datos.queda > 0 &&
+        respuesta.datos.cambio === 0;
       if (lo.que !== 'toda') setLosTickets((antes) => [...antes, respuesta.datos.numero]);
       if (sigueDividiendo) setParteCobrada(respuesta.datos);
       else {
@@ -535,6 +622,8 @@ export function Cobrar({
       }
       setCobroId(idNuevo());
       setMarcadas(new Set());
+      setCuantas(new Map());
+      setACuenta('');
       await recargar();
       return;
     }
@@ -652,11 +741,7 @@ export function Cobrar({
               {reimpreso !== null && <p className="font-bold">{reimpreso}</p>}
             </div>
           )}
-          {!h.liberada && (
-            <p className="rounded-[16px] bg-info-suave p-e3 font-bold text-info">
-              Queda por cobrar {eurosConSimbolo(h.queda)}.
-            </p>
-          )}
+          {!h.liberada && <LoQueQueda queda={h.queda} />}
           <p className="text-secundario text-texto-tenue">
             Hacer una factura, devolver o cambiar la forma de pago, cuando vuelva internet: van a
             Hacienda y a Estook.
@@ -668,10 +753,11 @@ export function Cobrar({
               setReimpreso(null);
               setEntregado('justo');
               if (h.liberada) alAcabar();
+              else if (h.queda <= 0) alVolver();
             }}
             className="min-h-toque-cocina w-full rounded-[16px] boton-naranja-grande letra-[17px] font-bold"
           >
-            {h.liberada ? textoDeAcabar : 'Seguir cobrando'}
+            {h.liberada ? textoDeAcabar : h.queda <= 0 ? 'Volver a la mesa' : 'Seguir cobrando'}
           </button>
         </div>
       </Marco>
@@ -788,11 +874,7 @@ export function Cobrar({
               la impresora en cuanto lo tiene Hacienda.
             </p>
           )}
-          {!hecho.liberada && (
-            <p className="rounded-[16px] bg-info-suave p-e3 font-bold text-info">
-              Queda por cobrar {eurosConSimbolo(hecho.queda)}.
-            </p>
-          )}
+          {!hecho.liberada && <LoQueQueda queda={hecho.queda} />}
           <div className="grid w-full grid-cols-1 gap-e3 sm:grid-cols-[1fr_2fr]">
             <button
               type="button"
@@ -809,10 +891,15 @@ export function Cobrar({
                 setHecho(null);
                 setEntregado('justo');
                 if (hecho.liberada) alAcabar();
+                else if (hecho.queda <= 0) alVolver();
               }}
               className="min-h-toque-cocina rounded-[16px] boton-naranja-grande letra-[17px] font-bold"
             >
-              {hecho.liberada ? textoDeAcabar : 'Seguir cobrando'}
+              {hecho.liberada
+                ? textoDeAcabar
+                : hecho.queda <= 0
+                  ? 'Volver a la mesa'
+                  : 'Seguir cobrando'}
             </button>
           </div>
         </div>
@@ -879,10 +966,20 @@ export function Cobrar({
           </p>
           <p className="mt-[6px] letra-[13px] font-semibold text-texto-tenue md:letra-[14px]">
             {cobrado.importe > 0
-              ? `IVA incluido · de ${eurosConSimbolo(total)}, ya cobrado ${eurosConSimbolo(cobrado.importe)}`
+              ? `IVA incluido · consumido ${eurosConSimbolo(total)}, pagado ${eurosConSimbolo(cobrado.importe)}`
               : 'IVA incluido'}
           </p>
         </div>
+
+        {/* En sala, lo que no se ha mandado no entra (0167): se dice, no se manda. */}
+        {esMesa && nueva && hayAlgoSinMandar && (
+          <p className="rounded-[14px] bg-atencion-suave px-e4 py-e3 letra-[14px] font-semibold text-atencion">
+            {sinMandarAqui + loPagado.sinMandar === 1
+              ? '1 sin mandar: no entra en este cobro.'
+              : `${String(sinMandarAqui + loPagado.sinMandar)} sin mandar: no entran en este cobro.`}{' '}
+            Mándalo desde la mesa y se cobra después.
+          </p>
+        )}
 
         {/* La cuenta: plegada; por platos, abierta, y se tocan los que paga. */}
         <div className="relieve flex flex-col rounded-[16px]" aria-label="La cuenta" role="group">
@@ -912,41 +1009,93 @@ export function Cobrar({
                 </span>
               )}
               {deArriba.map((p) => {
-                const pagada = pagadas.has(p.id);
+                // **Lo pagado, atenuado y en dorado** (0167): entero, «Pagado»; unas unidades,
+                // «1 de 4 pagadas», y lo que falta se sigue pudiendo pagar.
+                const yaPagadas = loPagado.unidades.get(p.id) ?? 0;
+                const pagada = pagadas.has(p.id) || (nueva && falta(p) === 0);
+                const aMedias = !pagada && yaPagadas > 0;
                 const tocable = porPlatos && !pagada;
                 const marcada = marcadas.has(p.id);
+                const conUnidades = marcada && !esUnMenu(p) && falta(p) > 1 && nueva && !sinRed;
                 const linea = (
                   <>
                     <span className="w-8 shrink-0 font-bold text-texto-tenue">{p.cantidad}×</span>
-                    <span className="min-w-0 flex-1">{p.nombre}</span>
-                    <span className="font-bold tabular-nums">{euros(importeDe(p))}</span>
+                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="min-w-0">{p.nombre}</span>
+                      {pagada && <Pagado />}
+                      {aMedias && <Pagado pagadas={yaPagadas} de={p.cantidad} />}
+                    </span>
+                    <span className="font-bold tabular-nums">
+                      {/* Marcado con unas unidades, lo que paga: «1 de 4» son 2,50. */}
+                      {euros(
+                        marcada && !esUnMenu(p) ? p.precioCentimos * lasQuePaga(p) : importeDe(p),
+                      )}
+                    </span>
                   </>
                 );
-                return tocable ? (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-pressed={marcada}
-                    onClick={() => {
-                      setMarcadas((antes) => {
-                        const nuevo = new Set(antes);
-                        if (nuevo.has(p.id)) nuevo.delete(p.id);
-                        else nuevo.add(p.id);
-                        return nuevo;
-                      });
-                    }}
-                    className={`flex min-h-toque items-center gap-e2 rounded-[12px] px-e2 text-left ${
-                      marcada ? 'elegido-naranja' : ''
-                    }`}
-                  >
-                    {linea}
-                  </button>
-                ) : (
+                if (!tocable) {
+                  return (
+                    <div
+                      key={p.id}
+                      className={`flex min-h-[40px] items-center gap-e2 px-e2 ${pagada ? 'opacity-55' : ''}`}
+                    >
+                      {linea}
+                    </div>
+                  );
+                }
+                return (
                   <div
                     key={p.id}
-                    className={`flex min-h-[40px] items-center gap-e2 px-e2 ${pagada ? 'text-texto-tenue line-through' : ''}`}
+                    className={`flex flex-col rounded-[12px] ${marcada ? 'elegido-naranja' : ''}`}
                   >
-                    {linea}
+                    <button
+                      type="button"
+                      aria-pressed={marcada}
+                      onClick={() => {
+                        setMarcadas((antes) => {
+                          const nuevo = new Set(antes);
+                          if (nuevo.has(p.id)) nuevo.delete(p.id);
+                          else nuevo.add(p.id);
+                          return nuevo;
+                        });
+                      }}
+                      className="flex min-h-toque items-center gap-e2 px-e2 text-left"
+                    >
+                      {linea}
+                    </button>
+                    {conUnidades && (
+                      // **Unas unidades** (0167): «de 4 Cañas, paga 1». Sin tocarlo, las que faltan.
+                      <div className="flex items-center justify-between gap-e2 px-e2 pb-2">
+                        <span className="letra-[13px] font-bold">
+                          Paga {lasQuePaga(p)} de {falta(p)}
+                          {yaPagadas > 0 ? ' que faltan' : ''}
+                        </span>
+                        <span className="flex items-center gap-2">
+                          <BotonDeUnidades
+                            etiqueta={`Una ${p.nombre} menos`}
+                            disabled={lasQuePaga(p) <= 1}
+                            alTocar={() => {
+                              setCuantas((antes) =>
+                                new Map(antes).set(p.id, Math.max(1, lasQuePaga(p) - 1)),
+                              );
+                            }}
+                          >
+                            −
+                          </BotonDeUnidades>
+                          <BotonDeUnidades
+                            etiqueta={`Una ${p.nombre} más`}
+                            disabled={lasQuePaga(p) >= falta(p)}
+                            alTocar={() => {
+                              setCuantas((antes) =>
+                                new Map(antes).set(p.id, Math.min(falta(p), lasQuePaga(p) + 1)),
+                              );
+                            }}
+                          >
+                            +
+                          </BotonDeUnidades>
+                        </span>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -957,10 +1106,16 @@ export function Cobrar({
                 </span>
               </div>
               {cobrado.importe > 0 && (
-                <div className="flex items-baseline justify-between px-e2 text-texto-suave">
-                  <span>Ya cobrado</span>
-                  <span className="tabular-nums">{eurosConSimbolo(cobrado.importe)}</span>
-                </div>
+                <>
+                  <div className="flex items-baseline justify-between px-e2 text-texto-suave">
+                    <span>Pagado</span>
+                    <span className="tabular-nums">−{eurosConSimbolo(cobrado.importe)}</span>
+                  </div>
+                  <div className="flex items-baseline justify-between px-e2">
+                    <span className="font-bold">Pendiente</span>
+                    <span className="font-extrabold tabular-nums">{eurosConSimbolo(queda)}</span>
+                  </div>
+                </>
               )}
             </div>
           )}
@@ -1008,6 +1163,37 @@ export function Cobrar({
             );
           })}
         </div>
+
+        {conLaCasilla && (
+          // **«Liberar mesa después del cobro»** (0167), como Revo XEF: marcada de fábrica (se cambia
+          // en Ajustes · Caja). Sin marcar, la mesa pagada sigue abierta con su cuenta. Con algo
+          // pendiente nunca se libera, esté como esté.
+          <label
+            className={`flex min-h-toque items-center gap-e3 rounded-[14px] relieve px-e4 py-e2 ${
+              hayAlgoSinMandar ? 'opacity-60' : ''
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={liberarAhora}
+              disabled={hayAlgoSinMandar}
+              onChange={(e) => {
+                setLiberar(e.currentTarget.checked);
+              }}
+              className="size-6 shrink-0 accent-naranja"
+            />
+            <span className="flex flex-col">
+              <span className="letra-[15px] font-bold">Liberar mesa después del cobro</span>
+              <span className="letra-[12.5px] font-semibold text-texto-tenue">
+                {hayAlgoSinMandar
+                  ? 'Hay algo sin mandar: la mesa sigue abierta.'
+                  : liberarAhora
+                    ? 'Cuando esté todo pagado, la mesa queda libre.'
+                    : 'Pagada, sigue abierta con su cuenta: pueden pedir más.'}
+              </span>
+            </span>
+          </label>
+        )}
 
         {fallo !== null && <ErrorEnCristiano error={fallo} />}
 
@@ -1209,11 +1395,17 @@ export function Cobrar({
             )}
             {/* Las tres maneras en una fila, del mismo ancho (el repaso del 6-dic: en el móvil se
                 partían en dos filas desiguales). */}
-            <div className="grid grid-cols-3 gap-e2" role="group" aria-label="Cómo se divide">
+            <div
+              className={`grid gap-e2 ${nueva ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-3'}`}
+              role="group"
+              aria-label="Cómo se divide"
+            >
               {(
                 [
                   ['iguales', 'A partes iguales'],
                   ['platos', 'Por platos'],
+                  // **Un importe a cuenta** (0167): «paga 20 €». Con una API de antes, no.
+                  ...(nueva ? ([['importe', 'Un importe']] as const) : []),
                   ['mixto', 'Efectivo y tarjeta'],
                 ] as const
               ).map(([d, nombre]) => (
@@ -1221,7 +1413,9 @@ export function Cobrar({
                   key={d}
                   type="button"
                   aria-pressed={divideVisto === d}
-                  disabled={forzado !== null && forzado !== d}
+                  disabled={
+                    forzado !== null && forzado !== d && !(forzado === 'platos' && d === 'importe')
+                  }
                   onClick={() => {
                     setDivide(d);
                   }}
@@ -1265,11 +1459,14 @@ export function Cobrar({
                   </span>
                 </div>
                 <ul className="flex flex-col gap-e2">
-                  {lasPartesIguales(total, de).map((_, i) => {
+                  {lasPartesIguales(baseDeLasPartes, de).map((_, i) => {
                     const parte = i + 1;
                     const pagada = aPartes?.pagadas.includes(parte) === true;
                     const ultima = (aPartes?.pagadas.length ?? 0) === de - 1 && !pagada;
-                    const importe = ultima ? queda : laParte(total, parte, de);
+                    // Las partes, de lo de esta ronda (0167): lo pagado antes no se reparte.
+                    const importe = ultima
+                      ? queda
+                      : Math.min(queda, laParte(baseDeLasPartes, parte, de));
                     return (
                       <li
                         key={parte}
@@ -1317,8 +1514,11 @@ export function Cobrar({
                   })}
                 </ul>
                 <p className="text-secundario text-texto-tenue">
-                  Cada parte, su ticket. La mesa queda libre con la última. Los céntimos que sobran,
-                  a las primeras.
+                  Cada parte, su ticket.{' '}
+                  {conLaCasilla && !liberarAhora
+                    ? 'Con la última, la mesa queda pagada y sigue abierta.'
+                    : 'La mesa queda libre con la última.'}{' '}
+                  Los céntimos que sobran, a las primeras.
                 </p>
               </>
             )}
@@ -1340,6 +1540,9 @@ export function Cobrar({
                           {
                             que: 'platos',
                             lineas: deArriba.filter((p) => marcadas.has(p.id)).map((p) => p.id),
+                            ...(Object.keys(lasCantidades).length > 0
+                              ? { cantidades: lasCantidades }
+                              : {}),
                           },
                           marcado,
                           [
@@ -1365,7 +1568,88 @@ export function Cobrar({
                   ))}
                 </div>
                 <p className="text-secundario text-texto-tenue">
-                  Toca los platos de la cuenta. Cada cobro, su ticket con lo que paga esa persona.
+                  Toca los platos de la cuenta.
+                  {nueva && !sinRed ? ' De uno con varias unidades, elige cuántas paga.' : ''} Cada
+                  cobro, su ticket con lo que paga esa persona.
+                </p>
+              </>
+            )}
+
+            {divideVisto === 'importe' && (
+              // **Un importe a cuenta** (0167): «yo pongo 20 €». Su ticket es «a cuenta» de la mesa;
+              // con todo lo que falta, «el resto». Hacienda lo tiene al pagarse (art. 75 de la LIVA).
+              <>
+                <CasillaDeEuros etiqueta="Paga" valor={aCuenta} alCambiar={setACuenta} />
+                <div className="grid grid-cols-2 gap-e2">
+                  {[500, 1000, 2000]
+                    .filter((v) => v < queda)
+                    .map((v) => (
+                      <button
+                        key={v}
+                        type="button"
+                        aria-pressed={aCuentaEnCentimos === v}
+                        onClick={() => {
+                          setACuenta(enLaCasilla(v));
+                        }}
+                        className={`min-h-toque-cocina rounded-[14px] font-bold ${
+                          aCuentaEnCentimos === v ? 'elegido-naranja' : 'relieve-fuerte'
+                        }`}
+                      >
+                        {v / 100} €
+                      </button>
+                    ))}
+                  <button
+                    type="button"
+                    aria-pressed={aCuentaEnCentimos === queda && queda > 0}
+                    onClick={() => {
+                      setACuenta(enLaCasilla(queda));
+                    }}
+                    className={`min-h-toque-cocina rounded-[14px] font-bold ${
+                      aCuentaEnCentimos === queda && queda > 0
+                        ? 'elegido-naranja'
+                        : 'relieve-fuerte'
+                    }`}
+                  >
+                    Todo · {eurosConSimbolo(queda)}
+                  </button>
+                </div>
+                {sinRed ? (
+                  <ErrorEnCristiano error={NO_VA_SIN_INTERNET} />
+                ) : (
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.25rem),1fr))] gap-e2">
+                    {c.formas.map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        disabled={ocupado || aCuentaEnCentimos <= 0}
+                        onClick={() =>
+                          void cobrar({ que: 'importe' }, aCuentaEnCentimos, [
+                            f === 'efectivo'
+                              ? {
+                                  forma: f,
+                                  importe: aCuentaEnCentimos,
+                                  entregado: aCuentaEnCentimos,
+                                }
+                              : { forma: f, importe: aCuentaEnCentimos },
+                          ])
+                        }
+                        className="flex min-h-toque-cocina flex-col items-center justify-center gap-[2px] rounded-[14px] relieve-fuerte px-e2 py-e1 font-bold leading-tight disabled:opacity-40"
+                      >
+                        <span className="letra-[14px]">
+                          {enLaMesa && f === 'efectivo'
+                            ? 'Efectivo · caja'
+                            : NOMBRE_DE_LA_FORMA_DE_PAGO[f]}
+                        </span>
+                        <span className="letra-[13px] tabular-nums text-texto-suave">
+                          {eurosConSimbolo(aCuentaEnCentimos)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <p className="text-secundario text-texto-tenue">
+                  Cada importe, su ticket «a cuenta» de la mesa; el último, «el resto». Lo pagado ya
+                  no se vuelve a cobrar.
                 </p>
               </>
             )}
@@ -1470,6 +1754,53 @@ function SinInternetNoSeCobra({ donde }: { readonly donde: DondeSeCobraSinIntern
       <p className="text-texto-suave">
         Para cobrar sin internet, el local necesita la caja para Windows encendida: guarda lo
         cobrado y lo sube al volver. Lo apuntado sigue guardado en este aparato.
+      </p>
+    </div>
+  );
+}
+
+/**
+ * **Lo que queda tras un cobro que no libera** (0167): o falta dinero, o la mesa está pagada y sigue
+ * abierta (la casilla sin marcar): pueden pedir más, y se libera desde la mesa.
+ */
+function BotonDeUnidades({
+  etiqueta,
+  disabled,
+  alTocar,
+  children,
+}: {
+  readonly etiqueta: string;
+  readonly disabled: boolean;
+  readonly alTocar: () => void;
+  readonly children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={etiqueta}
+      disabled={disabled}
+      onClick={alTocar}
+      className="flex size-[44px] items-center justify-center rounded-redondo relieve-fuerte letra-[22px] font-bold disabled:opacity-40"
+    >
+      {children}
+    </button>
+  );
+}
+
+function LoQueQueda({ queda }: { readonly queda: number }) {
+  if (queda > 0) {
+    return (
+      <p className="rounded-[16px] bg-info-suave p-e3 font-bold text-info">
+        Queda por cobrar {eurosConSimbolo(queda)}.
+      </p>
+    );
+  }
+  return (
+    <div className="flex w-full items-center gap-e3 rounded-[16px] bg-superficie-elevada p-e3 relieve">
+      <Pagado grande />
+      <p className="text-texto-suave">
+        <b className="text-texto">Mesa pagada · sigue abierta.</b> Si piden algo más, se cobra
+        aparte. Cuando se vayan, «Liberar mesa» en la mesa: no sale ningún ticket.
       </p>
     </div>
   );

@@ -16,6 +16,7 @@ function conLoDeFabrica(a: AjustesDeLaCaja): LosAjustes {
     propinasEnElCajon: a.propinasEnElCajon ?? false,
     retirarDesde: a.retirarDesde ?? RETIRAR_DESDE_DE_FABRICA,
     avisarDesde: a.avisarDesde ?? AVISAR_DESDE_DE_FABRICA,
+    liberarAlCobrar: a.liberarAlCobrar ?? true,
   };
 }
 import { eurosConSimbolo } from '../logica/texto.ts';
@@ -100,6 +101,10 @@ function ElFormulario({
       propinas_en_el_cajon: nuevos.propinasEnElCajon,
       retirar_desde: nuevos.retirarDesde,
       avisar_desde: nuevos.avisarDesde,
+      // Una API de antes no lo entiende (y rechaza lo que no conoce): solo si ya lo dice.
+      ...(inicial.liberarAlCobrar !== undefined
+        ? { liberar_al_cobrar: nuevos.liberarAlCobrar }
+        : {}),
     });
     if (r.ok) {
       setGuardado(true);
@@ -265,6 +270,28 @@ function ElFormulario({
                 cambiar({ conCheque: v });
               }}
             />
+          </Apartado>
+        )}
+
+        {parte === 'cobros' && inicial.liberarAlCobrar !== undefined && (
+          // **«Liberar mesa después del cobro»** (0167): cómo sale la casilla al cobrar una mesa.
+          <Apartado titulo="Al cobrar una mesa">
+            <Interruptor
+              nombre="Liberar la mesa al cobrarla entera"
+              detalle={
+                ajustes.liberarAlCobrar
+                  ? 'Encendido: pagada del todo, queda libre. Se puede desmarcar en cada cobro'
+                  : 'Apagado: pagada, sigue abierta con su cuenta hasta tocar «Liberar mesa»'
+              }
+              encendido={ajustes.liberarAlCobrar}
+              alCambiar={(v) => {
+                cambiar({ liberarAlCobrar: v });
+              }}
+            />
+            <p className="rounded-grande bg-info-suave p-e3 text-secundario text-texto">
+              Con algo por cobrar, la mesa nunca se libera. Liberarla no hace ningún ticket: cada
+              cobro ya tiene el suyo.
+            </p>
           </Apartado>
         )}
 

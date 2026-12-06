@@ -18,6 +18,11 @@ export interface AjustesDeLaCaja {
   readonly propinasEnElCajon?: boolean;
   readonly retirarDesde?: number;
   readonly avisarDesde?: number;
+  /**
+   * **«Liberar mesa después del cobro»**, marcada de fábrica (0167): cómo sale la casilla al cobrar
+   * una mesa. Una API de antes no lo dice: marcada, como siempre.
+   */
+  readonly liberarAlCobrar?: boolean;
 }
 
 export interface LaCajaDelAparato {
@@ -120,6 +125,8 @@ export interface Cobrado {
   readonly cambio: number;
   readonly queda: number;
   readonly liberada: boolean;
+  /** Pagada entera (0167): con «liberada» falsa, la mesa sigue abierta. Una API de antes no lo dice. */
+  readonly pagada?: boolean;
   readonly cajonAbierto: boolean;
   /** La propina que se quedó (E5, 0152), y si fue al bote (0140). */
   readonly propina?: number;
@@ -136,8 +143,20 @@ export interface CobroDejadoEnLaCaja {
 /** Lo ya cobrado de una cuenta, en `la_mesa`. Una API de antes no lo dice. */
 export interface LoCobradoDeLaMesa {
   readonly importe: number;
+  /** Los platos pagados enteros. */
   readonly lineas: readonly string[];
+  /** A partes iguales, en la ronda de ahora (0167): de cuántas, y cuáles están pagadas. */
   readonly partes: { readonly de: number; readonly pagadas: readonly number[] } | null;
+  /** **Los platos pagados a medias** (0167): «1 de 4 Cañas». Una API de antes no lo dice. */
+  readonly unidades?: Readonly<Record<string, number>>;
+  /**
+   * **La ronda de ahora** (0167): lo cobrado en ella y cómo se empezó. Una mesa pagada que sigue
+   * abierta empieza otra. Una API de antes no lo dice: entonces no se le manda nada nuevo.
+   */
+  readonly ronda?: {
+    readonly importe: number;
+    readonly como: 'sin_empezar' | 'platos' | 'partes' | 'importe';
+  };
 }
 
 export type { ElRecuento, FormaDePago, MotivoDeLaDiferencia };

@@ -161,6 +161,8 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
         { id: crypto.randomUUID(), plato_id: plato['Entrecot'], pase: 2 },
       ],
     });
+    // En sala se cobra lo mandado (0167): como en el TPV, se manda.
+    await ejecutarEnLaApi(request, enLaCaja, 'mandar_a_cocina', { cuenta_id: cuenta });
   }
 
   // ── Abrir caja, desde el botón de al lado de Fichar ──
@@ -484,6 +486,8 @@ test('cobrar en la mesa: el comandero cobra con tarjeta y deja el efectivo, y la
       cuenta_id: cuenta,
       platos: [{ id: crypto.randomUUID(), plato_id: entrecot, pase: 1, cantidad: 2 }],
     });
+    // En sala se cobra lo mandado (0167): como en el TPV, se manda.
+    await ejecutarEnLaApi(request, enLaCaja, 'mandar_a_cocina', { cuenta_id: cuenta });
     cuentas.push(cuenta);
   }
   const comandero = await ejecutarEnLaApi<{ llave: string }>(

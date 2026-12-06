@@ -250,7 +250,7 @@ test('la caja para Windows: impresoras, la cuenta, marchar en papel y sin papel'
   );
   expect(JSON.stringify(trabajos)).toContain('¡MARCHA P2!');
 
-  // ── La de cocina se queda sin papel: la sala lo ve arriba ──
+  // ── La de cocina se queda sin papel: la sala lo ve en la campana (desde el 6-dic, solo en ella) ──
   const cocina = trabajos.find((t) => t.impresora.nombre === 'Cocina')?.impresora.id ?? '';
   await request.post(`${API}/v1/comandos/apuntar_lo_impreso`, {
     headers: { 'x-idempotencia': `papel-${unico(info)}` },
@@ -259,7 +259,10 @@ test('la caja para Windows: impresoras, la cuenta, marchar en papel y sin papel'
   await page.evaluate(() => {
     window.location.hash = '/';
   });
-  await expect(page.getByRole('alert').filter({ hasText: 'Sin papel · Cocina' })).toBeVisible({
-    timeout: 20_000,
-  });
+  const campana = page.getByRole('banner').getByRole('button', { name: /^Avisos/ });
+  await expect(campana).toHaveAccessibleName(/^Avisos: /, { timeout: 20_000 });
+  await campana.click();
+  await expect(
+    page.getByRole('dialog', { name: 'Avisos' }).getByText('Sin papel · Cocina'),
+  ).toBeVisible();
 });

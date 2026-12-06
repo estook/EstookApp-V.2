@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CuentaEnElPlano } from '../datos/tipos.ts';
-import { losAvisosDeAhora, losQueSalen } from './losAvisos.ts';
+import { losAvisosDeAhora } from './losAvisos.ts';
 
 function cuenta(titulo: string, cambios: Partial<CuentaEnElPlano> = {}): CuentaEnElPlano {
   return {
@@ -24,7 +24,7 @@ function cuenta(titulo: string, cambios: Partial<CuentaEnElPlano> = {}): CuentaE
   };
 }
 
-const NADA = { impresoras: [], enLaCaja: false, esEncargado: false } as const;
+const NADA = { impresoras: [], enLaCaja: false } as const;
 
 describe('los avisos del TPV (0148, entrega 2 · 2)', () => {
   it('la cocina llama: primero a mí, con «Ya voy»; una llamada nueva es otro aviso', () => {
@@ -82,28 +82,8 @@ describe('los avisos del TPV (0148, entrega 2 · 2)', () => {
     expect(enLaCaja[0]?.boton?.texto).toBe('Ver');
   });
 
-  it('la mesa de más de 6 horas, solo al encargado', () => {
+  it('la mesa de más de 6 horas no va en la campana: está en «A revisar» de «Ahora»', () => {
     const vieja = cuenta('Mesa 9', { minutos: 6 * 60 + 5 });
     expect(losAvisosDeAhora({ ...NADA, cuentas: [vieja] })).toEqual([]);
-    const [aviso] = losAvisosDeAhora({ ...NADA, esEncargado: true, cuentas: [vieja] });
-    expect(aviso?.clase).toBe('seis_horas');
-    expect(aviso?.boton?.hace).toEqual({ tipo: 'ir', donde: 'mesa/c-Mesa 9' });
-  });
-
-  it('arriba, como mucho tres y sin los quitados; el resto, en la campana', () => {
-    const avisos = losAvisosDeAhora({
-      ...NADA,
-      cuentas: ['1', '2', '3', '4'].map((n) =>
-        cuenta(`Mesa ${n}`, { cocinaLlamaEn: '2026-11-18T20:00:00Z' }),
-      ),
-    });
-    expect(avisos).toHaveLength(4);
-    expect(losQueSalen(avisos, new Set())).toHaveLength(3);
-    const sinLaPrimera = losQueSalen(avisos, new Set([avisos[0]?.id ?? '']));
-    expect(sinLaPrimera.map((a) => a.titulo)).toEqual([
-      'Cocina llama · Mesa 2',
-      'Cocina llama · Mesa 3',
-      'Cocina llama · Mesa 4',
-    ]);
   });
 });

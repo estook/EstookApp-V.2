@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { BotonDeLaCampana } from '../avisos/LosAvisos.tsx';
 import {
   COMO_SE_VE_LOS_RECOMENDADOS,
   comoSeVeElNombre,
@@ -343,6 +344,7 @@ export function ElCatalogo({
             <h1 className="min-w-0 flex-1 [overflow-wrap:break-word] letra-[26px] font-extrabold tracking-[-0.015em]">
               {mesa.titulo}
             </h1>
+            <BotonDeLaCampana />
             <BotonRedondo
               etiqueta="Buscar un producto"
               puesto={conBuscador}
@@ -449,6 +451,13 @@ export function ElCatalogo({
           </span>
         </div>
         {lasHerramientas}
+        {/* **La campana, también dentro de la mesa** (6-dic): los avisos ya no salen encima de la
+            pantalla; aquí no está la barra de arriba, y la cocina que llama tiene que verse. */}
+        {alVolver !== undefined && (
+          <div className="vidrio flex shrink-0 items-center rounded-2xl p-[6px]">
+            <BotonDeLaCampana />
+          </div>
+        )}
         {alMas !== undefined && (
           <button
             type="button"

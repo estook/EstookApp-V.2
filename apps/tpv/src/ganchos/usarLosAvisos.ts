@@ -8,15 +8,15 @@ import { losAvisosDeLasReservas } from '../reservas/logica.ts';
 import { usarLasReservas } from './usarLasReservas.ts';
 
 /**
- * **Los avisos y la campana** (el rediseño, entrega 2 · 2, 0148): qué avisos hay ahora para quien
- * está en este aparato, si la campana está abierta y qué se ha quitado de la vista. Lo comparten la
- * barra de arriba, la de abajo del móvil y los avisos apilados.
+ * **Los avisos y la campana** (el rediseño, entrega 2 · 2, 0148; desde el 6-dic, solo en la
+ * campana): qué avisos hay ahora para quien está en este aparato, si la campana está abierta y qué
+ * se ha visto ya. Lo comparten la campana de arriba y su hoja.
  */
 
-// ── La campana, abierta o cerrada, y lo quitado de la vista: lo comparten la barra y los avisos ──
+// ── La campana, abierta o cerrada, y lo ya visto: lo comparten el botón y la hoja ──
 
 let campanaAbierta = false;
-const quitados = new Set<string>();
+const vistos = new Set<string>();
 let version = 0;
 const quienEscucha = new Set<() => void>();
 
@@ -39,14 +39,17 @@ export function cerrarLaCampana(): void {
   campanaAbierta = false;
   avisar();
 }
-export function quitarDeLaVista(id: string): void {
-  quitados.add(id);
+/** Lo que hay en la campana al abrirla queda visto: deja de agitarse hasta que llegue otro. */
+export function darPorVistos(ids: readonly string[]): void {
+  const nuevos = ids.filter((id) => !vistos.has(id));
+  if (nuevos.length === 0) return;
+  for (const id of nuevos) vistos.add(id);
   avisar();
 }
 
 export function usarLaCampana() {
   useSyncExternalStore(escuchar, () => version);
-  return { abierta: campanaAbierta, quitados };
+  return { abierta: campanaAbierta, vistos };
 }
 
 /** Los avisos de ahora, para quien está en este aparato. */
@@ -88,7 +91,6 @@ export function usarLosAvisos(): readonly AvisoDelTpv[] {
       cuentas,
       impresoras: impresoras.data?.avisos ?? [],
       enLaCaja: aparato.funcion === 'caja',
-      esEncargado: puedeEditar(yo.permisos, 'accion.quitar_de_cocina'),
       retirar: retirar === null || turnoId === null ? null : { ...retirar, turnoId },
       reservas:
         reservas.data?.encendidas === true
@@ -97,14 +99,5 @@ export function usarLosAvisos(): readonly AvisoDelTpv[] {
             )
           : [],
     });
-  }, [
-    plano.data,
-    impresoras.data,
-    aparato.funcion,
-    yo.permisos,
-    retirar,
-    turnoId,
-    reservas.data,
-    ahora,
-  ]);
+  }, [plano.data, impresoras.data, aparato.funcion, retirar, turnoId, reservas.data, ahora]);
 }

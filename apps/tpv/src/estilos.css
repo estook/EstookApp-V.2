@@ -258,7 +258,54 @@
   }
 }
 
+/* **La cocina y la barra en una pantalla grande** (6-dic): la letra y las comandas crecen, porque
+   se miran desde los fogones. Encima de lo que elija el aparato. */
+@media (min-width: 1500px) and (min-height: 800px) {
+  :root[data-pantalla='cocina'] {
+    --escala: calc(var(--escala-del-aparato) * 1.3);
+  }
+}
+@media (min-width: 2200px) and (min-height: 1200px) {
+  :root[data-pantalla='cocina'] {
+    --escala: calc(var(--escala-del-aparato) * 1.7);
+  }
+}
+
+/* **La campana que se agita** (Richi, 6-dic): un meneo corto y quieta el resto, cada 2,5 s, mientras
+   haya avisos sin ver. Con «reducir movimiento», quieta: queda el número. */
+.campana-agitada {
+  display: inline-flex;
+  transform-origin: 50% 8%;
+  animation: campana-agitada 2.5s ease-in-out infinite;
+}
+
+@keyframes campana-agitada {
+  0%,
+  36%,
+  100% {
+    transform: rotate(0);
+  }
+  6% {
+    transform: rotate(16deg);
+  }
+  12% {
+    transform: rotate(-14deg);
+  }
+  18% {
+    transform: rotate(10deg);
+  }
+  24% {
+    transform: rotate(-7deg);
+  }
+  30% {
+    transform: rotate(3deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .campana-agitada {
+    animation: none;
+  }
   .llama::after,
   .llama-suave::after,
   .llama-fuerte::after,

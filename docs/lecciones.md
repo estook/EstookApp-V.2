@@ -1320,3 +1320,10 @@
      el compilador vigilante se paró sin avisar. **Después de cada cambio a mano en un fichero, se pasa
      `tsc` antes de mirar la pantalla; y si la compilación habla de un fichero que falta, se busca primero
      un error de antes.**
+
+293. **Lo que protege el hijo no sirve si el padre lo quita.** Al cobrar lo último desde dentro de la
+     mesa (0164), la mesa se cerraba y su pantalla cambiaba entera a «ya no está abierta»: con ella se
+     iba la ventana de cobrar, que sí sabía quedarse hasta «Listo» (0144). Venía de antes del
+     rediseño; las pruebas cobraban desde el plano, no desde la mesa. **Cuando una pantalla cambia
+     entera por un dato que llega (cerrada, borrada, sin permiso), se mira si dentro hay algo a medias
+     que deba terminar antes, y se prueba desde cada sitio que lo abre.**

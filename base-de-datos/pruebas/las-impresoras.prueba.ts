@@ -86,9 +86,23 @@ async function imprimirlo(trabajos: readonly Trabajo[]) {
 
 let laAbierta: string | null = null;
 
-/** La mesa 6, otra vez: se libera la de la prueba anterior (una mesa, una cuenta abierta). */
+/**
+ * La mesa 6, otra vez: se deja libre la de la prueba anterior (una mesa, una cuenta abierta). Con lo
+ * mandado sin cobrar no se libera (0167): se anula, y lo que sale en papel se da por impreso.
+ */
 async function abrirLaMesa(personas: number): Promise<string> {
-  if (laAbierta !== null) await api.ejecutar(sara, 'liberar_mesa', { cuenta_id: laAbierta });
+  if (laAbierta !== null) {
+    const libre = await api.ejecutar(sara, 'liberar_mesa', { cuenta_id: laAbierta });
+    if (libre.estado === 'fallo') {
+      losDatos(
+        await api.ejecutar(rosaEnLaTablet, 'anular_mesa', {
+          cuenta_id: laAbierta,
+          motivo: 'Otra prueba',
+        }),
+      );
+      await imprimirlo((await laCola()).trabajos);
+    }
+  }
   const cuenta = crypto.randomUUID();
   losDatos(
     await api.ejecutar(sara, 'abrir_mesa', { cuenta_id: cuenta, mesa_id: mesaId, personas }),
@@ -355,6 +369,9 @@ describe('lo que sale en papel', () => {
       { id: crypto.randomUUID(), plato: 'Croquetas', pase: 1 },
       { id: crypto.randomUUID(), plato: 'Entrecot', pase: 2 },
     ]);
+    // La cuenta lleva lo mandado (0167): lo que no ha salido del aparato no se ha servido.
+    losDatos(await api.ejecutar(sara, 'mandar_a_cocina', { cuenta_id: cuenta }));
+    await imprimirlo((await laCola()).trabajos);
     losDatos(await api.ejecutar(sara, 'imprimir_la_cuenta', { cuenta_id: cuenta }));
     const cola = (await laCola()).trabajos;
     expect(cola).toHaveLength(1);

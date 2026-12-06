@@ -76,7 +76,7 @@ async function cobrarUnaMesa(
     }),
   );
   losDatos(
-    await api.ejecutar(await enLaCaja(SARA), 'pedir', {
+    await api.ejecutar(await enLaCaja(SARA), 'mandar_a_cocina', {
       cuenta_id: cuenta,
       platos: platos.map((p) => ({
         id: crypto.randomUUID(),

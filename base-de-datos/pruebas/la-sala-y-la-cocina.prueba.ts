@@ -1142,7 +1142,16 @@ describe('la mesa 6, de principio a fin', () => {
   });
 
   it('se van: la mesa queda libre, y la cocina la sigue teniendo en «Fuera» hoy', async () => {
-    losDatos(await api.ejecutar(saraTpv, 'liberar_mesa', { cuenta_id: seis }));
+    // Con lo mandado sin cobrar no se libera (0167): aquí nadie ha cobrado, así que la anula un jefe.
+    expect(elFallo(await api.ejecutar(saraTpv, 'liberar_mesa', { cuenta_id: seis }))).toBe(
+      'faltan_datos',
+    );
+    losDatos(
+      await api.ejecutar(rosaTpv, 'anular_mesa', {
+        cuenta_id: seis,
+        motivo: 'Se fueron sin pagar',
+      }),
+    );
     expect(laMesaDelPlano(await elPlano(saraTpv), '7').estado).toBe('libre');
     expect(enCocina(await laCocina(), seis)?.[0]).toBe('fuera');
     expect(
@@ -1176,7 +1185,7 @@ describe('la mesa 6, de principio a fin', () => {
       'pasar_a_otro_camarero',
       'cambiar_de_mesa',
       'juntar_mesas',
-      'liberar_mesa',
+      'anular_mesa',
     ]) {
       expect(acciones, accion).toContain(accion);
     }

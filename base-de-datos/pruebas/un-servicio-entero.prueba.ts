@@ -263,7 +263,7 @@ describe('un servicio entero', () => {
       }),
     );
     losDatos(
-      await api.ejecutar(await enLaCaja(SARA), 'pedir', {
+      await api.ejecutar(await enLaCaja(SARA), 'mandar_a_cocina', {
         cuenta_id: cuenta,
         platos: [
           { id: crypto.randomUUID(), plato_id: plato['Hamburguesa'], pase: 1 },

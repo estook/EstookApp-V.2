@@ -61,7 +61,7 @@ async function unaMesaPedida(mesa: number): Promise<string> {
     }),
   );
   losDatos(
-    await api.ejecutar(await enLaCaja(SARA), 'pedir', {
+    await api.ejecutar(await enLaCaja(SARA), 'mandar_a_cocina', {
       cuenta_id: cuenta,
       platos: [
         { id: crypto.randomUUID(), plato_id: plato['Croquetas'], pase: 1, cantidad: 2 },

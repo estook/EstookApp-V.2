@@ -838,6 +838,10 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       // La Ampliación 5 · 3 (0135): las reservas de 12 o más, sin nombre, para el calendario.
       'las_reservas_grandes',
       'lleva_la_facturacion',
+      // La mesa que paga y se queda (0167): los guardianes de lo cobrado. Son de disparo (no se
+      // pueden llamar), no cambian nada y miran todo, también lo que no ve un camarero sin la caja.
+      'lo_cobrado_no_pasa_de_lo_pedido',
+      'lo_cobrado_no_se_toca',
       'lo_gastado_en_fogon',
       // La Ampliación 4 · 3 (0131): lo que avisa el calendario, para el reloj. Solo al sistema.
       'lo_que_avisa_el_calendario',
@@ -892,6 +896,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'turno_activo',
       'turnos_de',
       'un_cliente',
+      'una_unidad_se_cobra_una_vez',
       'unir_identidad',
       'usar_la_empresa',
       // La Ampliación 4 · 2 (0129): los días aprobados de un local, sin notas, para Turnos.

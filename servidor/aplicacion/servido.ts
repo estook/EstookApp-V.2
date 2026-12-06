@@ -1,4 +1,5 @@
 import {
+  MINUTOS_DE_LA_BEBIDA,
   MINUTOS_DE_LA_CAMPANA,
   MINUTOS_PARA_LA_CUENTA,
   MINUTOS_PARA_MARCHAR,
@@ -65,6 +66,8 @@ export interface LosMinutosDeLaSala {
   readonly marchar: number | null;
   /** Cuántos minutos lleva la campana lo que la cocina acaba de sacar. */
   readonly campana: number;
+  /** A los cuántos minutos se pone en rojo la bebida pedida y sin servir (0167). */
+  readonly bebida: number;
 }
 
 /**
@@ -78,13 +81,27 @@ export async function losMinutosDeLaSala(
 ): Promise<LosMinutosDeLaSala> {
   const filas = await enNombreDelSistema(
     contexto,
-    () => contexto.sql<{ minutos_para_marchar: number | null; minutos_de_la_campana: number }[]>`
-      select minutos_para_marchar, minutos_de_la_campana
+    () => contexto.sql<
+      {
+        minutos_para_marchar: number | null;
+        minutos_de_la_campana: number;
+        minutos_de_la_bebida: number;
+      }[]
+    >`
+      select minutos_para_marchar, minutos_de_la_campana, minutos_de_la_bebida
         from estook.ajustes_del_tpv where local_id = ${localId}::uuid
     `,
   );
   const fila = filas[0];
   return fila === undefined
-    ? { marchar: MINUTOS_PARA_MARCHAR, campana: MINUTOS_DE_LA_CAMPANA }
-    : { marchar: fila.minutos_para_marchar, campana: fila.minutos_de_la_campana };
+    ? {
+        marchar: MINUTOS_PARA_MARCHAR,
+        campana: MINUTOS_DE_LA_CAMPANA,
+        bebida: MINUTOS_DE_LA_BEBIDA,
+      }
+    : {
+        marchar: fila.minutos_para_marchar,
+        campana: fila.minutos_de_la_campana,
+        bebida: fila.minutos_de_la_bebida,
+      };
 }

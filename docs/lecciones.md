@@ -1342,3 +1342,12 @@
      manda lo que falta y abre el cobro (0166). **Antes de apagar un botón se mira si lo que falta lo
      puede hacer él mismo, sin riesgo y sin preguntar; solo se apaga cuando hace falta una decisión
      de quien lo usa, y entonces se dice cuál.**
+
+296. **Lo que está bien en un sitio puede estar mal en el de al lado.** En la #248 «Cobrar» pasó a mandar
+     a cocina lo que faltaba («que al pagar se envíe directamente a cocina», 0166), y se hizo en todas
+     partes. En la venta rápida es así; en una mesa se manda y se paga al final, y Richi se encontró la
+     cocina con lo que la mesa aún no había pedido. Al revisarlo salió además que «Liberar la mesa»
+     dejaba irse una mesa sin cobrar. **Antes de cambiar lo que hace un botón se mira cada sitio donde
+     sale (sala, barra, venta rápida, comandero); si lo pedido puede valer para uno y no para otro, se
+     pregunta para cuál; y lo que toca dinero se protege también en la base (guardianes que no dejen
+     cobrar dos veces ni de más).**

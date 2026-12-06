@@ -8,6 +8,7 @@ import {
   IconoEnviar,
   IconoHecho,
   IconoImprimir,
+  IconoLibre,
   IconoMas,
   IconoMover,
   IconoNota,
@@ -21,6 +22,7 @@ import type { ComoVaElGrupo, PaseDeLaComanda } from '../logica/laComanda.ts';
 import { comensales, cuantoLlevan, eurosConSimbolo, laHora, losNombres } from '../logica/texto.ts';
 import { Avatar } from '../inicio/Avatar.tsx';
 import { ElPlato } from './LaCuenta.tsx';
+import { DORADO, Pagado } from './Pagado.tsx';
 
 /**
  * **La comanda de la mesa** (el rediseño de cristal, 0162, entrega 2 · 2; maqueta del 4-dic): la
@@ -382,6 +384,10 @@ function LineaMandada({
   readonly alTocar: () => void;
 }) {
   const quitada = l.quitada !== null;
+  // **Lo pagado, atenuado y en dorado** (0167): se distingue de lo que falta por servir y de lo
+  // servido sin pagar.
+  const pagada = !quitada && l.pagadas !== undefined && l.pagadas >= l.cantidad;
+  const aMedias = !quitada && l.pagadas !== undefined && l.pagadas > 0 && !pagada;
   return (
     <button
       type="button"
@@ -390,6 +396,7 @@ function LineaMandada({
         'grid w-full grid-cols-[30px_minmax(0,1fr)_auto] items-center gap-[10px] rounded-xl px-2 py-[9px] text-left',
         separada ? 'rounded-t-none border-t border-[var(--linea-vidrio)]' : '',
         quitada ? 'text-texto-tenue' : '',
+        pagada ? 'opacity-60' : '',
       ].join(' ')}
     >
       <span className="grid size-[30px] place-items-center rounded-[9px] bg-[var(--relieve-fuerte)] letra-[14px] font-extrabold">
@@ -405,6 +412,11 @@ function LineaMandada({
           {l.nombre}
         </b>
         <LoDeDebajo l={l} />
+        {(pagada || aMedias) && (
+          <span className="mt-1 flex">
+            {pagada ? <Pagado /> : <Pagado pagadas={l.pagadas} de={l.cantidad} />}
+          </span>
+        )}
       </span>
       <span
         className={[
@@ -545,8 +557,17 @@ export function ElPieDeLaComanda({
   avisos,
   conIva = true,
   enHoja = false,
+  pagadoCentimos = 0,
+  aCobrarCentimos,
+  alLiberar = null,
 }: {
   readonly totalCentimos: number;
+  /** Lo pagado ya (0167): con algo, «Consumido · Pagado · Pendiente». */
+  readonly pagadoCentimos?: number;
+  /** Lo que se cobra ahora: en sala, lo mandado que falta. Sin decirlo, el total. */
+  readonly aCobrarCentimos?: number;
+  /** Pagada del todo y sin nada por mandar (0167): «Liberar mesa» en vez de «Cobrar». */
+  readonly alLiberar?: (() => void) | null;
   /** Las unidades sin mandar: «Mandar 3». */
   readonly porMandar: number;
   readonly mandando: boolean;
@@ -570,10 +591,25 @@ export function ElPieDeLaComanda({
       }
     >
       {avisos}
+      {pagadoCentimos > 0 && (
+        // **Consumido, pagado y pendiente** (0167): lo pagado, en dorado.
+        <div className="flex flex-col gap-1 px-1 letra-[13px] font-semibold">
+          <span className="flex items-center justify-between text-texto-suave">
+            <span>Consumido</span>
+            <span className="tabular-nums">{eurosConSimbolo(totalCentimos)}</span>
+          </span>
+          <span className="flex items-center justify-between">
+            <span style={DORADO} className="rounded-[7px] px-[7px] py-[1px] font-extrabold">
+              Pagado
+            </span>
+            <span className="font-bold tabular-nums">−{eurosConSimbolo(pagadoCentimos)}</span>
+          </span>
+        </div>
+      )}
       <div className="flex items-end justify-between px-1">
         <div>
           <small className="block letra-[13px] font-semibold text-texto-suave">
-            Total de la mesa
+            {pagadoCentimos > 0 ? 'Pendiente' : 'Total de la mesa'}
           </small>
           {conIva && (
             <small className="block letra-[12px] font-semibold text-texto-tenue">
@@ -582,7 +618,7 @@ export function ElPieDeLaComanda({
           )}
         </div>
         <b className="letra-[34px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
-          {eurosConSimbolo(totalCentimos)}
+          {eurosConSimbolo(Math.max(0, totalCentimos - pagadoCentimos))}
         </b>
       </div>
       <div className="grid grid-cols-2 gap-2">
@@ -612,14 +648,22 @@ export function ElPieDeLaComanda({
             >
               Cuenta
             </BotonDelPie>
-            <BotonDelPie
-              icono={IconoCobrar}
-              principal={totalCentimos > 0}
-              onClick={alCobrar}
-              sinPorque={sinCobrarPorque}
-            >
-              {totalCentimos > 0 ? `Cobrar ${eurosConSimbolo(totalCentimos)}` : 'Cobrar'}
-            </BotonDelPie>
+            {alLiberar !== null ? (
+              <BotonDelPie icono={IconoLibre} principal onClick={alLiberar} sinPorque="">
+                Liberar mesa
+              </BotonDelPie>
+            ) : (
+              <BotonDelPie
+                icono={IconoCobrar}
+                principal={(aCobrarCentimos ?? totalCentimos) > 0}
+                onClick={alCobrar}
+                sinPorque={sinCobrarPorque}
+              >
+                {(aCobrarCentimos ?? totalCentimos) > 0
+                  ? `Cobrar ${eurosConSimbolo(aCobrarCentimos ?? totalCentimos)}`
+                  : 'Cobrar'}
+              </BotonDelPie>
+            )}
           </>
         )}
       </div>

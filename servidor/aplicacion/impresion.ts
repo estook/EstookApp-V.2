@@ -12,6 +12,7 @@ import {
 } from '@estook/dominio';
 import { tocarLaCaja } from './al-segundo.ts';
 import type { Contexto } from './contrato.ts';
+import { lasQueSeCobran, loCobradoDeUna, loQueFaltaDe } from './lo-cobrado.ts';
 import { enNombreDelSistema } from './pago.ts';
 import { enUnPuntoDeGuardado } from './punto-de-guardado.ts';
 import { elTituloDeLaCuenta, lasCuentas, losPases, losPlatos, type FilaDeLinea } from './sala.ts';
@@ -266,16 +267,26 @@ export async function laCuentaALaCola(
   if (impresoraId === null) return null;
   const [cuenta] = await lasCuentas(contexto, localId, [cuentaId]);
   if (cuenta === undefined) return null;
-  const platos = (await losPlatos(contexto, [cuentaId])).filter((l) => l.quitada_en === null);
+  // **Solo lo que falta por pagar** (la mesa que paga y se queda, 0167): lo cobrado ya tiene su
+  // ticket y no vuelve a salir. En una mesa, lo mandado: lo que no ha salido del aparato no se ha
+  // servido. Lo pagado a cuenta en esta ronda (un importe, unas partes) se resta al pie.
+  const [todas, lo] = await Promise.all([
+    losPlatos(contexto, [cuentaId]),
+    loCobradoDeUna(contexto, cuentaId),
+  ]);
+  const porPagar = lasQueSeCobran(cuenta.tipo, todas, lo.cubiertas)
+    .map((l) => ({ l, unidades: loQueFaltaDe(l, lo.cubiertas) }))
+    .filter((x) => x.unidades > 0);
 
-  const lineas = platos
-    .filter((l) => l.precio_centimos !== 0 || l.parte_de === null)
-    .map((l) => ({
-      cantidad: l.cantidad,
+  const lineas = porPagar
+    .filter(({ l }) => l.precio_centimos !== 0 || l.parte_de === null)
+    .map(({ l, unidades }) => ({
+      cantidad: unidades,
       nombre: l.parte_de === null ? l.nombre : `  ${l.nombre}`,
-      importeCentimos: l.precio_centimos * l.cantidad,
+      importeCentimos: l.precio_centimos * unidades,
     }));
   const total = lineas.reduce((suma, l) => suma + l.importeCentimos, 0);
+  const yaPagado = lo.enLaRonda.filter((c) => !c.conPlatos).reduce((s, c) => s + c.importe, 0);
   const papel = laCuentaEnPapel({
     local: local.nombre,
     mesa: elTituloDeLaCuenta(cuenta),
@@ -285,6 +296,7 @@ export async function laCuentaALaCola(
     lineas,
     totalCentimos: total,
     copia,
+    yaPagadoCentimos: Math.min(yaPagado, total),
   });
   return dejarEnLaCola(contexto, localId, impresoraId, 'precuenta', papel, cuentaId);
 }

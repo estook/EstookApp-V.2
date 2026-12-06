@@ -2,6 +2,7 @@ import { comoSeLeeElPeso, elNombreDelPase, lasAlergiasQueLleva } from '@estook/d
 import type { EstadoDelPlato, LaMesa, PlatoDeLaCuenta } from '../datos/tipos.ts';
 import type { Borrador, LineaNueva } from './comanda.ts';
 import { elPaseDeLaComida } from './losPases.ts';
+import { lasUnidadesPagadas } from './loPagado.ts';
 
 /**
  * Cómo se lee la cuenta de una mesa en la pantalla (0106), en el orden en que se come:
@@ -49,6 +50,11 @@ export interface LineaALaVista {
   readonly cambioDe: string | null;
   /** Lo marcó servido la sala (0132): el pase sale «Servido» en la comanda (0162). */
   readonly servida: boolean;
+  /**
+   * **Las unidades ya pagadas** (0167): todas, «Pagado» en dorado y atenuada; unas, «1 de 4
+   * pagadas». Sin él, nada pagado.
+   */
+  readonly pagadas?: number;
 }
 
 export type ComoVaElPase = 'en_espera' | 'en_marcha' | 'ha_salido';
@@ -150,7 +156,13 @@ export function losGruposDeLaCuenta(
   const grupos: GrupoDeLaCuenta[] = [];
   const alergias = mesa?.alergias ?? [];
   const menuDe = (lineaId: string) => platos.find((x) => x.id === lineaId)?.menuId ?? null;
-  const deLaApiConAlergias = (p: PlatoDeLaCuenta) => deLaApi(p, alergias, menuDe);
+  // Lo pagado de cada plato (0167), para decirlo en dorado.
+  const pagadas = mesa === undefined ? new Map<string, number>() : lasUnidadesPagadas(mesa);
+  const deLaApiConAlergias = (p: PlatoDeLaCuenta): LineaALaVista => {
+    const linea = deLaApi(p, alergias, menuDe);
+    const cuantas = pagadas.get(p.id);
+    return cuantas === undefined ? linea : { ...linea, pagadas: cuantas };
+  };
 
   const bebidas = yaMandados.filter((p) => p.destino === 'barra' && p.parteDe === null);
   if (bebidas.length > 0) {

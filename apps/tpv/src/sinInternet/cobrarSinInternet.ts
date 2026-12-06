@@ -89,7 +89,8 @@ function comoPlatoDeLaCuenta(p: PlatoGuardado): PlatoDeLaCuenta {
     destino: 'ninguno',
     pase: null,
     nota: null,
-    estado: 'sin_mandar',
+    // Lo guardado sin internet se pidió con «Mandar»: va camino de la cocina, y se cobra (0167).
+    estado: 'en_espera',
     salioEn: null,
     motivoDeQuitar: null,
     vuelve: null,
@@ -269,10 +270,19 @@ export function lasLineasDelCobro(
   lo: LoQueSeCobraSinInternet,
   importe: number,
 ): LineaDelTicket[] {
-  const vivas = mesa.platos.filter((p) => p.estado !== 'quitado');
   const cobrado = mesa.cobrado ?? { importe: 0, lineas: [], partes: null };
   const pagadas = new Set(cobrado.lineas);
-  const sinCobrar = vivas.filter((p) => !pagadas.has(p.id));
+  // En una mesa, lo mandado (0167); y de lo pagado a medias, lo que falta: «3 Cañas» de 4.
+  const vivas = mesa.platos.filter(
+    (p) => p.estado !== 'quitado' && (mesa.tipo !== 'mesa' || p.estado !== 'sin_mandar'),
+  );
+  const sinCobrar = vivas
+    .filter((p) => !pagadas.has(p.id))
+    .map((p) => {
+      const ya = cobrado.unidades?.[p.id] ?? 0;
+      return ya > 0 ? { ...p, cantidad: Math.max(0, p.cantidad - ya) } : p;
+    })
+    .filter((p) => p.cantidad > 0);
   let lineas: LineaDelTicket[];
   if (lo.que === 'platos') {
     const elegidas = new Set(lo.lineas);
@@ -289,7 +299,12 @@ export function lasLineasDelCobro(
       },
     ];
   } else {
-    lineas = cobrado.partes !== null ? [] : enElTicket(sinCobrar);
+    // A partes o con un importe a cuenta, lo que queda no son platos: es «el resto».
+    const sinPlatos =
+      cobrado.partes !== null ||
+      cobrado.ronda?.como === 'partes' ||
+      cobrado.ronda?.como === 'importe';
+    lineas = sinPlatos ? [] : enElTicket(sinCobrar);
   }
   if (lineas.length > 0) return lineas;
   return [
@@ -340,10 +355,15 @@ export function armarElCobro(a: {
   readonly lineas?: readonly LineaDelTicket[];
   /** Si la cuenta queda pagada, si ya se sabe: si no, con lo que queda de la mesa. */
   readonly liberada?: boolean;
+  /**
+   * **«Liberar mesa después del cobro»** (0167): sin marcar, la mesa pagada sigue abierta. Sin
+   * decirlo (una API de antes, o la barra), como siempre.
+   */
+  readonly liberar?: boolean;
 }): ElCobroArmado {
   const cobrado = a.mesa.cobrado ?? { importe: 0, lineas: [], partes: null };
   const queda = a.mesa.totalCentimos - cobrado.importe;
-  const liberada = a.liberada ?? queda - a.importe <= 0;
+  const liberada = a.liberada ?? (queda - a.importe <= 0 && a.liberar !== false);
   const lineasCobradas =
     a.lo.que === 'platos'
       ? a.mesa.platos
@@ -386,6 +406,7 @@ export function armarElCobro(a: {
     ...(a.pendienteId !== null && a.entregado !== null ? { entregado: a.entregado } : {}),
     ...(a.turnoId === null ? {} : { turno_id: a.turnoId }),
     ...(a.propina > 0 ? { propina: a.propina } : {}),
+    ...(a.liberar === undefined ? {} : { liberar: a.liberar }),
     justificante: a.justificante,
   };
   return {

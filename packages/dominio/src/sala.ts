@@ -266,6 +266,17 @@ export const MINUTOS_DE_LA_CAMPANA = 3;
 export const TOPES_DE_LOS_MINUTOS_DE_LA_CAMPANA = { minimo: 1, maximo: 30 } as const;
 
 /**
+ * **La bebida que no llega** (la mesa que paga y se queda, 0167; Richi, 6-dic: «si pides solo bebidas
+ * no sale ningún contador de tiempo ni avisa si te pasas»): una bebida pedida y sin servir más de
+ * estos minutos pone la mesa en rojo, como el retraso de la cocina. De fábrica 5; cada local los
+ * suyos en Ajustes del TPV › Colores.
+ */
+export const MINUTOS_DE_LA_BEBIDA = 5;
+
+/** Lo que dejan Ajustes del TPV › Colores para la bebida (la base dice lo mismo, 0154). */
+export const TOPES_DE_LOS_MINUTOS_DE_LA_BEBIDA = { minimo: 1, maximo: 60 } as const;
+
+/**
  * **Lo que la sala marca servido, la cocina lo puede deshacer** durante estos minutos (0132): se
  * ve en verde en su tarjeta, con quién y «Deshacer». Después se queda tachado, como lo suyo.
  */
@@ -324,10 +335,15 @@ export function comoVaLaMesa(datos: {
   readonly minutosDesdeQueSalioElPase?: number | null;
   /** Los minutos de «Marchar» del local; sin ellos, los de fábrica; nulo, no avisa nunca (0163). */
   readonly minutosParaMarchar?: number | null;
+  /**
+   * **Pagada y abierta** (0167): todo lo pedido está cobrado y la mesa sigue. No espera la cuenta, y
+   * no se pone en «Cobro» ni por haberla pedido ni por los minutos.
+   */
+  readonly pagada?: boolean;
 }): ComoVaLaMesa {
   const { loSiguiente } = datos;
   if (loSiguiente.que === 'pedir') return 'sin_pedir';
-  if (datos.pidieronLaCuenta === true) return 'para_cobrar';
+  if (datos.pidieronLaCuenta === true && datos.pagada !== true) return 'para_cobrar';
   if (loSiguiente.que === 'mandar') return 'por_mandar';
   if (datos.enCocina === 'en_marcha') return 'cocina';
   if (loSiguiente.que === 'marchar') {
@@ -342,7 +358,7 @@ export function comoVaLaMesa(datos: {
   if (datos.conComida) {
     const cuenta = datos.minutosParaLaCuenta ?? MINUTOS_PARA_LA_CUENTA;
     const desde = datos.minutosDesdeLoUltimo;
-    if (datos.bebidaPorServir === true) return 'listo';
+    if (datos.bebidaPorServir === true || datos.pagada === true) return 'listo';
     return desde !== null && desde >= cuenta ? 'para_cobrar' : 'listo';
   }
   return datos.conBebida === true ? 'bebidas' : 'listo';
@@ -424,6 +440,25 @@ export function hayRetraso(
     !ajustes.nadieTacha &&
     minutosEnCocina !== null &&
     minutosEnCocina >= ajustes.tardeMin
+  );
+}
+
+/**
+ * **La bebida que se retrasa** (0167): con lo de la barra pedido y sin servir más de los minutos del
+ * local, la mesa se pone en rojo, igual que el retraso de la cocina, sin cambiar lo que dice. Solo
+ * cuando la cocina no tiene nada que ver: con «Bebidas» o con todo listo. Con un pase en cocina, el
+ * rojo es de la cocina, y no se mezclan.
+ */
+export function laBebidaSeRetrasa(
+  comoVa: ComoVaLaMesa,
+  /** Minutos desde que se pidió la bebida más antigua sin servir; nulo si no hay ninguna. */
+  minutosSinServir: number | null,
+  minutosDeLaBebida: number = MINUTOS_DE_LA_BEBIDA,
+): boolean {
+  return (
+    (comoVa === 'bebidas' || comoVa === 'listo') &&
+    minutosSinServir !== null &&
+    minutosSinServir >= minutosDeLaBebida
   );
 }
 

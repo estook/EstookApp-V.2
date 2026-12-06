@@ -313,6 +313,8 @@ describe('Ajustes del TPV › Cocina y barra', () => {
       minutosParaMarchar: 0,
       // La campana (0163): 3 minutos de fábrica.
       minutosDeLaCampana: 3,
+      // La bebida sin servir (0167): avisa a los 5 de fábrica.
+      minutosDeLaBebida: 5,
     });
     expect((await laPantalla()).ajustes).toEqual({ avisoMin: 8, tardeMin: 15, suena: false });
     // En la tablet de la sala no: los ajustes, en la caja (0115).

@@ -161,13 +161,15 @@ export function elQueSeMarcha(pase: number): string {
 
 /**
  * Los minutos de lo que dice, si los tiene (0163): sin pedir, desde que se sentaron; en cocina,
- * desde que se marchó; listo y marchar, desde que salió; cobro, desde que la pidieron. Nulo en lo
- * demás.
+ * desde que se marchó; bebidas, desde la que espera (0167); listo y marchar, desde que salió;
+ * cobro, desde que la pidieron. Nulo en lo demás.
  */
 export function losMinutos(estado: EstadoDeLaMesa, cuenta: CuentaEnElPlano): number | null {
   // Una API de antes no dice los minutos del estado: sin pedir, los de sentados, que son esos.
   if (estado === 'sin_pedir') return cuenta.minutosEnElEstado ?? cuenta.minutos;
   if (
+    // Con solo bebidas, desde la que espera (0167; Richi, 6-dic: «no salía el temporizador»).
+    estado === 'bebidas' ||
     estado === 'cocina' ||
     estado === 'listo' ||
     estado === 'toca_marchar' ||

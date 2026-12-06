@@ -14,6 +14,13 @@ import { avisar, losQueLoQuieren, quienesPuedenRecibir } from './avisos.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { enNombreDelSistema } from './pago.ts';
 import {
+  comoVaLaRonda,
+  loCobradoDeUna,
+  loCobradoEnLaRonda,
+  type ComoVaLaRonda,
+  type LineaQueSeCobra,
+} from './lo-cobrado.ts';
+import {
   cuandoEnElLocal,
   dejarEnLaCola,
   laImpresoraDe,
@@ -259,6 +266,11 @@ export interface LosAjustesDeLaCaja {
   readonly retirarDesde: number;
   /** E3: desde cuánto de diferencia se avisa al gerente. */
   readonly avisarDesde: number;
+  /**
+   * **«Liberar mesa después del cobro»** (0167): cómo sale la casilla al cobrar en la sala. Marcada de
+   * fábrica, como hasta hoy. Aun marcada, una mesa con algo por cobrar no se libera.
+   */
+  readonly liberarAlCobrar: boolean;
 }
 
 export const AJUSTES_DE_FABRICA: LosAjustesDeLaCaja = {
@@ -272,6 +284,7 @@ export const AJUSTES_DE_FABRICA: LosAjustesDeLaCaja = {
   propinasEnElCajon: false,
   retirarDesde: RETIRAR_DESDE_DE_FABRICA,
   avisarDesde: AVISAR_DESDE_DE_FABRICA,
+  liberarAlCobrar: true,
 };
 
 /** Los ajustes de la caja de un local, o los de fábrica. Los lee también quien cobra. */
@@ -293,10 +306,11 @@ export async function losAjustesDeLaCaja(
         propinas_en_el_cajon: boolean;
         retirar_desde: number;
         avisar_desde: number;
+        liberar_al_cobrar: boolean;
       }[]
     >`
       select caja_la_abren, recuento_al_abrir, contar_a_ciegas, fondo_de_siempre, con_bizum, con_cheque,
-             contar_escribiendo, propinas_en_el_cajon, retirar_desde, avisar_desde
+             contar_escribiendo, propinas_en_el_cajon, retirar_desde, avisar_desde, liberar_al_cobrar
         from estook.ajustes_del_tpv where local_id = ${localId}::uuid
     `,
   );
@@ -313,6 +327,7 @@ export async function losAjustesDeLaCaja(
     propinasEnElCajon: f.propinas_en_el_cajon,
     retirarDesde: f.retirar_desde,
     avisarDesde: f.avisar_desde,
+    liberarAlCobrar: f.liberar_al_cobrar,
   };
 }
 
@@ -479,34 +494,43 @@ export { laCajaEnPapel, loDelLocalParaImprimir };
 export interface LoCobradoDeLaCuenta {
   /** Lo cobrado ya, en todos sus cobros. */
   readonly importe: number;
-  /** Los platos ya cobrados (por platos, o la cuenta entera). */
+  /** Los platos ya pagados enteros (por platos, la cuenta entera o al saldar una ronda). */
   readonly lineas: readonly string[];
-  /** A partes iguales: de cuántas, y cuáles están pagadas. Nulo si no se cobra así. */
+  /** A partes iguales, en la ronda de ahora: de cuántas, y cuáles están pagadas. Nulo si no. */
   readonly partes: { readonly de: number; readonly pagadas: readonly number[] } | null;
+  /** **Los platos pagados a medias** (0167): cuántas unidades, «1 de 4 Cañas». */
+  readonly unidades: Readonly<Record<string, number>>;
+  /**
+   * **La ronda de ahora** (0167): lo cobrado en ella y cómo se empezó. Una mesa pagada que sigue
+   * abierta empieza otra, y lo nuevo se cobra como quieran.
+   */
+  readonly ronda: { readonly importe: number; readonly como: ComoVaLaRonda };
 }
 
-/** **Lo que ya se ha cobrado de una cuenta** (0144): para seguir cobrando por donde se dejó. */
+/** **Lo que ya se ha cobrado de una cuenta** (0144, 0167): para seguir cobrando por donde se dejó. */
 export async function loCobradoDeLaCuenta(
   contexto: Contexto,
   cuentaId: string,
+  platos: readonly LineaQueSeCobra[],
 ): Promise<LoCobradoDeLaCuenta> {
-  const [cobros, lineas] = await Promise.all([
-    contexto.sql<{ importe: number; parte: number | null; de_partes: number | null }[]>`
-      select importe, parte, de_partes from estook.cobro where cuenta_id = ${cuentaId}::uuid
-    `,
-    contexto.sql<{ linea_id: string }[]>`
-      select l.linea_id::text as linea_id
-        from estook.cobro_de_linea l join estook.cobro c on c.id = l.cobro_id
-       where c.cuenta_id = ${cuentaId}::uuid
-    `,
-  ]);
-  const aPartes = cobros.filter((c) => c.parte !== null);
-  const de = aPartes[0]?.de_partes ?? null;
+  const lo = await loCobradoDeUna(contexto, cuentaId);
+  const aPartes = lo.enLaRonda.filter((c) => c.parte !== null);
+  const de = aPartes[0]?.dePartes ?? null;
+  const lineas: string[] = [];
+  const unidades: Record<string, number> = {};
+  for (const l of platos) {
+    const cubiertas = lo.cubiertas.get(l.id) ?? 0;
+    if (cubiertas <= 0) continue;
+    if (cubiertas >= l.cantidad) lineas.push(l.id);
+    else unidades[l.id] = cubiertas;
+  }
   return {
-    importe: cobros.reduce((s, c) => s + c.importe, 0),
-    lineas: lineas.map((l) => l.linea_id),
+    importe: lo.cobrado,
+    lineas,
     partes:
       de === null ? null : { de, pagadas: aPartes.map((c) => c.parte ?? 0).sort((a, b) => a - b) },
+    unidades,
+    ronda: { importe: loCobradoEnLaRonda(lo), como: comoVaLaRonda(lo) },
   };
 }
 

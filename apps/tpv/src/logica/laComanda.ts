@@ -2,6 +2,7 @@ import { PASE_DEL_POSTRE } from '@estook/dominio';
 import type { LaMesa } from '../datos/tipos.ts';
 import type { Borrador } from './comanda.ts';
 import { deLaApi, delBorrador, type LineaALaVista } from './laCuenta.ts';
+import { lasUnidadesPagadas } from './loPagado.ts';
 import { elNombreDeLaPestana, type PestanaDelPase } from './losPases.ts';
 
 /**
@@ -85,9 +86,13 @@ export function losPasesDeLaComanda(
     if (ya === undefined) grupos.set(donde, [linea]);
     else ya.push(linea);
   };
+  // Lo pagado de cada plato (0167), para decirlo en dorado.
+  const pagadas = mesa === undefined ? new Map<string, number>() : lasUnidadesPagadas(mesa);
   // Lo de la API, en su orden; lo del aparato, detrás: es lo último que se ha tocado.
   for (const p of platos) {
-    poner(aDondeVa(p), deLaApi(p, alergias, menuDe));
+    const linea = deLaApi(p, alergias, menuDe);
+    const cuantas = pagadas.get(p.id);
+    poner(aDondeVa(p), cuantas === undefined ? linea : { ...linea, pagadas: cuantas });
   }
   for (const l of borrador) poner(aDondeVa(l), delBorrador(l));
 

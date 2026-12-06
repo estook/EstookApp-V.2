@@ -251,6 +251,12 @@ export interface LaCuentaQueSeImprime {
   readonly lineas: readonly LineaDeLaCuenta[];
   readonly totalCentimos: number;
   readonly copia: boolean;
+  /**
+   * **Lo pagado ya a cuenta** de lo que sale arriba (la mesa que paga y se queda, 0167): un importe o
+   * unas partes que no dicen platos. Se resta y queda «PENDIENTE». Lo pagado por platos no sale: esos
+   * platos ya no están en la cuenta.
+   */
+  readonly yaPagadoCentimos?: number;
 }
 
 /** 7890 → «78,90». Sin el símbolo: la columna ya es de euros. */
@@ -287,10 +293,23 @@ export function laCuentaEnPapel(c: LaCuentaQueSeImprime): PapelCompuesto {
     });
   }
   piezas.push(RAYA);
+  const aCuenta = c.yaPagadoCentimos ?? 0;
+  if (aCuenta > 0) {
+    piezas.push({
+      tipo: 'dos_columnas',
+      izquierda: 'Total',
+      derecha: importeEnElPapel(c.totalCentimos),
+    });
+    piezas.push({
+      tipo: 'dos_columnas',
+      izquierda: 'Ya pagado',
+      derecha: `-${importeEnElPapel(aCuenta)}`,
+    });
+  }
   piezas.push({
     tipo: 'dos_columnas',
-    izquierda: 'TOTAL',
-    derecha: `${importeEnElPapel(c.totalCentimos)} EUR`,
+    izquierda: aCuenta > 0 ? 'PENDIENTE' : 'TOTAL',
+    derecha: `${importeEnElPapel(Math.max(0, c.totalCentimos - aCuenta))} EUR`,
     negrita: true,
   });
   piezas.push(RAYA);

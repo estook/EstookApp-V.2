@@ -146,6 +146,8 @@ test('la caja, segunda parte: la propina, retirar, escribir el total y entregarl
     cuenta_id: cuenta,
     platos: [{ id: crypto.randomUUID(), plato_id: plato, pase: 1 }],
   });
+  // En sala se cobra lo mandado (0167): como en el TPV, se manda.
+  await ejecutarEnLaApi(request, enLaCaja, 'mandar_a_cocina', { cuenta_id: cuenta });
 
   // ── En la caja ──
   await abrirSinQueSeCaiga(page, TPV);

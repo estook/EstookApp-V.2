@@ -30,6 +30,8 @@ import { apuntarUnaMerma } from './merma.ts';
 import { comoLista } from '../listas.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
 import { aprobarConElPin, usarLaAprobacion } from '../aprobaciones.ts';
+import { enNombreDelSistema } from '../pago.ts';
+import { loCobradoDeUna, loQueQuedaDe } from '../lo-cobrado.ts';
 import {
   apuntarEnLaMesa,
   comoPaseDeLaMesa,
@@ -68,6 +70,35 @@ import {
  * Todo lo que cambia una mesa se apunta en la auditoría y se avisa al segundo a la sala
  * y a la cocina. Cada plato y cada mesa nacen con su id en el aparato: repetir no duplica.
  */
+
+/**
+ * **Un plato cobrado no se quita ni se cambia** (0167): para devolverlo está su ticket (una
+ * rectificativa). Antes se podía, y la cuenta quedaba por debajo de lo cobrado. La base también lo
+ * para; esto lo dice antes, en cristiano. Se mira como el sistema: quien quita quizá no ve la caja.
+ */
+async function siYaEstaCobrado(contexto: Contexto, lineaId: string): Promise<void> {
+  const cobrado = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ si: boolean }[]>`
+      select exists (
+        select 1 from estook.cobro_de_linea
+         where linea_id = ${lineaId}::uuid
+            or linea_id in (select id from estook.linea_de_cuenta where parte_de = ${lineaId}::uuid)
+      ) as si
+    `,
+  );
+  if (cobrado[0]?.si === true) {
+    throw new FalloDeAplicacion('ya_hecho', {
+      porque:
+        'Ese plato ya está cobrado: no se quita ni se cambia. Si hay que devolverlo, se hace desde Tickets, con su ticket.',
+    });
+  }
+}
+
+/** Euros para un mensaje: «12,50 €». */
+function enEurosConSimbolo(importe: number): string {
+  return `${(importe / 100).toFixed(2).replace('.', ',')} €`;
+}
 
 const id = z.string().uuid();
 
@@ -639,6 +670,9 @@ export const cambiarPlatoDeLaMesa = comando<EntradaCambiarPlato, { lineaId: stri
       throw new FalloDeAplicacion('ya_hecho', { porque: 'Ese plato ya está quitado.' });
     }
     const mandada = linea.mandada_en !== null;
+    if (entrada.cantidad !== undefined && entrada.cantidad !== linea.cantidad) {
+      await siYaEstaCobrado(contexto, linea.id);
+    }
     if (mandada && entrada.cantidad !== undefined && entrada.cantidad !== linea.cantidad) {
       throw new FalloDeAplicacion('ya_hecho', {
         porque: 'Ya está en cocina: quítalo con su motivo y pide los que sean.',
@@ -703,6 +737,7 @@ export const quitarPlato = comando<EntradaQuitarPlato, { lineaId: string; borrad
     if (linea.quitada_en !== null) {
       throw new FalloDeAplicacion('ya_hecho', { porque: 'Ese plato ya está quitado.' });
     }
+    await siYaEstaCobrado(contexto, linea.id);
 
     if (linea.mandada_en === null) {
       // Antes de mandar, quitar es libre: se borra con sus platos de menú.
@@ -993,6 +1028,7 @@ export const cambiarUnPlato = comando<EntradaCambiarUnPlato, SalidaCambiarUnPlat
         porque: 'Un menú no se cambia entero: cambia el plato de dentro que quieran cambiar.',
       });
     }
+    await siYaEstaCobrado(contexto, linea.id);
     if (
       entrada.por.plato_id === linea.plato_id &&
       (entrada.por.opciones ?? []).length === 0 &&
@@ -1403,6 +1439,23 @@ export const juntarMesas = comando<{ cuenta_id: string; con: string }, { cuentaI
     }
     const queda = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
     const otra = await laCuentaAbierta(contexto, localId, entrada.con);
+    // **Lo cobrado se queda en su cuenta** (0167): antes, juntar se llevaba los platos ya pagados de
+    // la otra, y aquí salían otra vez por cobrar. Una mesa con algo cobrado o con efectivo esperando
+    // en la caja no se junta a otra: se junta la otra a ella.
+    const conCobros = await enNombreDelSistema(
+      contexto,
+      () => contexto.sql<{ si: boolean }[]>`
+        select exists (select 1 from estook.cobro where cuenta_id = ${otra.id}::uuid)
+            or exists (select 1 from estook.cobro_pendiente
+                        where cuenta_id = ${otra.id}::uuid and cobro_id is null and quitado_en is null)
+           as si
+      `,
+    );
+    if (conCobros[0]?.si === true) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: `${elTituloDeLaCuenta(otra)} ya tiene algo cobrado: júntala al revés, esta a ${elTituloDeLaCuenta(otra)}.`,
+      });
+    }
 
     // Los pases de la otra se juntan con los de esta: el marchado antes y el «fuera» se
     // rehace con lo que llega.
@@ -1495,7 +1548,41 @@ export const liberarMesa = comando<{ cuenta_id: string }, { cuentaId: string }>(
 
   async ejecutar(contexto, entrada) {
     const localId = elLocalDelServicio(contexto);
+    // Bloqueada, como al cobrar: nadie la cobra a la vez que se libera.
+    await contexto.sql`
+      select id from estook.cuenta
+       where id = ${entrada.cuenta_id}::uuid and local_id = ${localId}::uuid
+       for update
+    `;
     const cuenta = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
+    // **Nunca con algo por cobrar** (0167; Richi, 6-dic). Lo que no se ha mandado no cuenta: no
+    // está en la cuenta. Si se fueron sin pagar, la anula un jefe, con su motivo.
+    const queda = loQueQuedaDe(
+      cuenta.tipo,
+      await losPlatos(contexto, [cuenta.id]),
+      await loCobradoDeUna(contexto, cuenta.id),
+    );
+    if (queda > 0) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: `Quedan ${enEurosConSimbolo(queda)} por cobrar: cóbralos antes de liberarla. Si se fueron sin pagar, la anula un jefe, con su motivo.`,
+      });
+    }
+    const esperan = await enNombreDelSistema(
+      contexto,
+      () => contexto.sql<{ si: boolean }[]>`
+        select exists (select 1 from estook.cobro_pendiente
+                        where cuenta_id = ${cuenta.id}::uuid and cobro_id is null and quitado_en is null)
+           as si
+      `,
+    );
+    if (esperan[0]?.si === true) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque:
+          'Esta mesa tiene efectivo pendiente en la caja: cóbralo allí, o quítalo, antes de liberarla.',
+      });
+    }
+    // **Liberar no hace ningún ticket** (0167): el ticket es de cada cobro, y ya está hecho. La mesa
+    // solo deja de estar ocupada.
     await contexto.sql`
       update estook.cuenta
          set liberada_en = ${contexto.ahora.toISOString()}::timestamptz,

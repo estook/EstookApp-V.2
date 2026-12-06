@@ -43,6 +43,13 @@ export interface CuentaEnElPlano {
   readonly esMia: boolean;
   readonly minutos: number;
   readonly totalCentimos: number;
+  /**
+   * **Lo pagado y lo que queda** (0167): la mesa que paga y sigue abierta. El plano enseña lo que
+   * queda, y «Pagada» en dorado. Una API de antes no lo dice.
+   */
+  readonly pagadoCentimos?: number;
+  readonly pendienteCentimos?: number;
+  readonly pagada?: boolean;
   readonly porPases: boolean;
   readonly notaParaCocina: string | null;
   /** Lo de llevar programado (0121): para cuándo. Una API de antes no lo dice. */
@@ -81,7 +88,7 @@ export interface CuentaEnElPlano {
 /** Un cobro en efectivo que dejó un camarero para la caja (0145). */
 export interface CobroPendienteEnLaMesa {
   readonly id: string;
-  readonly que: 'toda' | 'platos' | 'parte';
+  readonly que: 'toda' | 'platos' | 'parte' | 'importe';
   readonly lineas: readonly string[];
   readonly parte: number | null;
   readonly de: number | null;

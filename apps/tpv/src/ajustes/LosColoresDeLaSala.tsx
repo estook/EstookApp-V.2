@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  MINUTOS_DE_LA_BEBIDA,
   MINUTOS_DE_LA_CAMPANA,
   MINUTOS_PARA_LA_CUENTA,
   MINUTOS_PARA_MARCHAR,
+  TOPES_DE_LOS_MINUTOS_DE_LA_BEBIDA,
   TOPES_DE_LOS_MINUTOS_DE_LA_CAMPANA,
   TOPES_DE_LOS_MINUTOS_PARA_LA_CUENTA,
   TOPES_DE_LOS_MINUTOS_PARA_MARCHAR,
@@ -27,6 +29,7 @@ import {
 import { ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { HORAS_PARA_AVISAR } from '../logica/comoVaLaMesa.ts';
+import { DORADO } from '../mesa/Pagado.tsx';
 
 /**
  * **Los colores de la sala** (el rediseño, 0148; Richi, 17-nov: «una guía de colores explicándolos
@@ -47,6 +50,8 @@ interface LosMinutos {
   /** Nulo, apagado (0163). Una API de antes no los dice: no se enseñan para cambiarlos. */
   readonly minutosParaMarchar?: number | null;
   readonly minutosDeLaCampana?: number;
+  /** Una bebida sin servir, en rojo a los minutos (0167). Una API de antes no lo dice. */
+  readonly minutosDeLaBebida?: number;
 }
 
 const LOS_FIJOS: readonly {
@@ -95,7 +100,7 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
       return respuesta.datos;
     },
   });
-  const [abierta, setAbierta] = useState<'marchar' | 'cuenta' | 'campana' | null>(null);
+  const [abierta, setAbierta] = useState<'marchar' | 'cuenta' | 'campana' | 'bebida' | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const datos = conMinutos ? leido.data : undefined;
@@ -104,6 +109,7 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
     minutos_para_marchar?: number | null;
     minutos_para_la_cuenta?: number;
     minutos_de_la_campana?: number;
+    minutos_de_la_bebida?: number;
   }) {
     if (datos === undefined) return;
     setOcupado(true);
@@ -124,7 +130,7 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
     void memoria.invalidateQueries({ queryKey: ['sala', 'el_plano'] });
   }
 
-  const abrir = (cual: 'marchar' | 'cuenta' | 'campana') => () => {
+  const abrir = (cual: 'marchar' | 'cuenta' | 'campana' | 'bebida') => () => {
     setAbierta(abierta === cual ? null : cual);
   };
   return (
@@ -191,6 +197,23 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
           }
         />
         <ConMinutos
+          nombre="Bebida sin servir"
+          color="var(--color-mesa-retraso)"
+          icono={IconoVino}
+          explica={(n) => `Una bebida sin servir a los ${String(n ?? 0)} min: la mesa en rojo`}
+          deFabrica={MINUTOS_DE_LA_BEBIDA}
+          minutos={datos?.minutosDeLaBebida}
+          topes={TOPES_DE_LOS_MINUTOS_DE_LA_BEBIDA}
+          abierta={abierta === 'bebida'}
+          ocupado={ocupado}
+          alAbrir={abrir('bebida')}
+          alCambiar={(n) => {
+            if (n !== null && datos?.minutosDeLaBebida !== undefined) {
+              void guardar({ minutos_de_la_bebida: n });
+            }
+          }}
+        />
+        <ConMinutos
           nombre="La campana"
           color="#ffffff"
           icono={IconoAvisos}
@@ -207,6 +230,21 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
         />
       </div>
       <ul className="flex flex-col gap-e3 rounded-mayor bg-superficie p-e4">
+        <li className="flex items-center gap-e3">
+          <span
+            aria-hidden
+            style={DORADO}
+            className="grid h-[26px] shrink-0 place-items-center rounded-redondo px-e2 letra-[10px] font-extrabold"
+          >
+            Pagada
+          </span>
+          <span className="flex flex-col leading-tight">
+            <span className="font-bold">Pagada, sigue abierta</span>
+            <span className="text-secundario text-texto-suave">
+              Todo cobrado y la mesa ocupada: «Liberar mesa» cuando se vayan
+            </span>
+          </span>
+        </li>
         <li className="flex items-center gap-e3">
           <span
             aria-hidden

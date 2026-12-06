@@ -44,7 +44,8 @@ import {
   type PestanaDelPase,
 } from '../logica/losPases.ts';
 import { LaVentanaDeLaMesa, type PasoDeLaMesa } from './OpcionesDeLaMesa.tsx';
-import { IconoCobrar, IconoEnviar } from '@estook/iconos';
+import { IconoCobrar, IconoEnviar, IconoLibre } from '@estook/iconos';
+import { loPagadoDeLaMesa } from '../logica/loPagado.ts';
 
 /**
  * **Una mesa** (0106, «Comanda»; el rediseño de cristal, 0162, entrega 2 · 2; maqueta del 4-dic):
@@ -335,6 +336,42 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
       : null;
   const cobra = puedeEditar(yo.permisos, 'accion.cobrar');
   const hayParaLaCuenta = impresoras.data?.hayParaLaCuenta === true;
+  // **La mesa que paga y se queda** (0167): en sala se cobra lo mandado, y pagada del todo sale
+  // «Liberar mesa» en vez de «Cobrar». Si piden algo más y se manda, vuelve «Cobrar».
+  const loPagado = loPagadoDeLaMesa(datos);
+  const enSala = datos.tipo === 'mesa';
+  const nueva = loPagado.conLaApiNueva;
+  const aCobrar = enSala && nueva ? loPagado.pendiente : total;
+  const pagadaYSinNada = enSala && nueva && loPagado.pagada && porMandar === 0;
+  const alCobrarLaMesa: (() => void) | null =
+    !cobra || !listas
+      ? null
+      : enSala
+        ? // **En sala, cobrar no manda nada** (Richi, 6-dic): lo sin mandar se queda para después.
+          aCobrar > 0
+          ? () => {
+              setOpciones('cobrar');
+            }
+          : null
+        : // En la barra y para llevar, como en la venta rápida: lo sin mandar se manda y se cobra.
+          total > 0
+          ? () => {
+              if (porMandar === 0) {
+                setOpciones('cobrar');
+                return;
+              }
+              void mandar().then((bien) => {
+                if (bien) setOpciones('cobrar');
+              });
+            }
+          : null;
+  const sinCobrarPorque = !cobra
+    ? 'Sin permiso para cobrar'
+    : total === 0
+      ? 'Aún no hay nada que cobrar'
+      : enSala && aCobrar === 0
+        ? 'Mándalo y se cobra: lo sin mandar no entra en la cuenta'
+        : 'Un momento: llega la sala';
 
   async function imprimirLaCuenta() {
     setFallo(null);
@@ -364,22 +401,10 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
       }}
       // Con nada pedido no hay nada que cobrar (6-dic: salía «Cobrar 0,00 €» en naranja). Una mesa
       // vacía se libera en «⋯».
-      // **Cobrar con algo sin mandar, lo manda** (Richi, 6-dic: «que te deje cobrar, y al pagar que
-      // se envíe directamente a cocina»). Antes llevaba a «Mándalo antes de cobrar», sin salida. Lo
-      // que se cobra tiene que estar en la cuenta, así que se manda primero y luego se cobra.
-      alCobrar={
-        cobra && total > 0 && listas
-          ? () => {
-              if (porMandar === 0) {
-                setOpciones('cobrar');
-                return;
-              }
-              void mandar().then((bien) => {
-                if (bien) setOpciones('cobrar');
-              });
-            }
-          : null
-      }
+      alCobrar={alCobrarLaMesa}
+      pagadoCentimos={loPagado.pagado}
+      aCobrarCentimos={aCobrar}
+      alLiberar={pagadaYSinNada ? abrirOpciones('liberar') : null}
       alImprimir={
         hayParaLaCuenta
           ? () => {
@@ -387,13 +412,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
             }
           : null
       }
-      sinCobrarPorque={
-        !cobra
-          ? 'Sin permiso para cobrar'
-          : total === 0
-            ? 'Aún no hay nada que cobrar'
-            : 'Un momento: llega la sala'
-      }
+      sinCobrarPorque={sinCobrarPorque}
       sinImprimirPorque="No hay impresora para la cuenta"
       avisos={avisos}
       enHoja={enHoja}
@@ -530,14 +549,25 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
             <IconoEnviar size={20} />
             {mandando ? 'Mandando' : 'Mandar'}
           </button>
+        ) : pagadaYSinNada ? (
+          // Pagada del todo (0167): se libera cuando se vayan. No hace ningún ticket.
+          <button
+            type="button"
+            disabled={!listas}
+            onClick={() => {
+              setOpciones('liberar');
+            }}
+            className="boton-naranja-grande flex h-[52px] items-center gap-2 rounded-[14px] px-[18px] letra-[14.5px] font-bold disabled:opacity-50"
+          >
+            <IconoLibre size={20} />
+            Liberar mesa
+          </button>
         ) : (
           <button
             type="button"
-            disabled={!cobra || !listas}
-            title={cobra ? undefined : 'Sin permiso para cobrar'}
-            onClick={() => {
-              setOpciones('cobrar');
-            }}
+            disabled={alCobrarLaMesa === null}
+            title={alCobrarLaMesa === null ? sinCobrarPorque : undefined}
+            onClick={alCobrarLaMesa ?? undefined}
             className="boton-naranja-grande flex h-[52px] items-center gap-2 rounded-[14px] px-[18px] letra-[14.5px] font-bold disabled:opacity-50"
           >
             <IconoCobrar size={20} />

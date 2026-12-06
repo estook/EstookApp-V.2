@@ -9,6 +9,7 @@ import { CambiarElPlato } from './CambiarElPlato.tsx';
 import { cambiarLinea, quitarLinea, type Borrador } from '../logica/comanda.ts';
 import { elPase, type GrupoDeLaCuenta, type LineaALaVista } from '../logica/laCuenta.ts';
 import { euros, laHora, losNombres } from '../logica/texto.ts';
+import { Pagado } from './Pagado.tsx';
 
 /**
  * La cuenta de la mesa, por grupos (`laCuenta.ts`): bebidas, menús, el 1.º y el 2.º con
@@ -104,6 +105,8 @@ export function LaCuenta({
                 'flex min-h-toque items-start justify-between gap-e3 rounded-medio px-e2 py-e1 text-left',
                 l.nueva ? 'bg-naranja-suave' : 'hover:bg-fondo',
                 l.quitada !== null ? 'text-texto-tenue line-through' : '',
+                // Lo pagado, atenuado (0167).
+                l.quitada === null && (l.pagadas ?? 0) >= l.cantidad ? 'opacity-60' : '',
               ].join(' ')}
             >
               <span className="flex min-w-0 flex-col">
@@ -139,6 +142,15 @@ export function LaCuenta({
                 {l.quitada !== null && (
                   <span className="text-secundario">
                     Quitado{l.quitada === '' ? '' : `: ${l.quitada}`}
+                  </span>
+                )}
+                {l.quitada === null && l.pagadas !== undefined && l.pagadas > 0 && (
+                  <span className="mt-1 flex">
+                    {l.pagadas >= l.cantidad ? (
+                      <Pagado />
+                    ) : (
+                      <Pagado pagadas={l.pagadas} de={l.cantidad} />
+                    )}
                   </span>
                 )}
               </span>

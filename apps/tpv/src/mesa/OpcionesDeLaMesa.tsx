@@ -6,6 +6,7 @@ import {
   IconoAtencion,
   IconoCambiarDeMesa,
   IconoCobrar,
+  IconoLibre,
   IconoEquipo,
   IconoCuaderno,
   IconoCuenta,
@@ -35,6 +36,7 @@ import type { CuentaEnElPlano, ElPlano } from '../datos/tipos.ts';
 import { elPase, losGruposDeLaCuenta } from '../logica/laCuenta.ts';
 import { losPasesQueSeEligen } from '../logica/losPases.ts';
 import { comensales, cuantoLlevan, euros, eurosConSimbolo, losNombres } from '../logica/texto.ts';
+import { Pagado } from './Pagado.tsx';
 import { irAlPlano, irALaMesa } from '../navegar.ts';
 import { guardarBorrador, leerBorrador, type LineaNueva } from '../logica/comanda.ts';
 import { comoLineasNuevas, loQueSeRepite, loUltimoPedido } from '../logica/repetirPedido.ts';
@@ -322,18 +324,30 @@ export function OpcionesDeLaMesa({
           detalleSoloSiCabe={marcanServido ? '@max-[25em]:hidden' : '@max-[19em]:hidden'}
           {...(hayParaLaCuenta ? { onClick: imprimirLaCuenta } : { apagado: 'sin impresora' })}
         />
-        {/* Cobrar (R3 · 1, 0144): en la caja; en un comandero, dice que se cobra en la caja. */}
-        <BotonDeLaMesa
-          icono={IconoCobrar}
-          texto="Cobrar"
-          {...(puedeEditar(yo.permisos, 'accion.cobrar')
-            ? {
-                onClick: () => {
-                  setPaso('cobrar');
-                },
-              }
-            : { apagado: 'sin permiso' })}
-        />
+        {/* Cobrar (R3 · 1, 0144): en la caja; en un comandero, dice que se cobra en la caja.
+            Pagada del todo y sin nada por mandar (0167), «Liberar»: no hace ningún ticket. */}
+        {cuenta.pagada === true && cuenta.loSiguiente.que !== 'mandar' ? (
+          <BotonDeLaMesa
+            icono={IconoLibre}
+            texto="Liberar"
+            detalle="pagada"
+            onClick={() => {
+              setPaso('liberar');
+            }}
+          />
+        ) : (
+          <BotonDeLaMesa
+            icono={IconoCobrar}
+            texto="Cobrar"
+            {...(puedeEditar(yo.permisos, 'accion.cobrar')
+              ? {
+                  onClick: () => {
+                    setPaso('cobrar');
+                  },
+                }
+              : { apagado: 'sin permiso' })}
+          />
+        )}
       </div>
     </div>
   );
@@ -467,6 +481,18 @@ export function OpcionesDeLaMesa({
             <span className="font-bold">Total</span>
             <span className="text-cifra">{eurosConSimbolo(cuenta.totalCentimos)}</span>
           </div>
+          {(cuenta.pagadoCentimos ?? 0) > 0 && (
+            // Lo pagado y lo que falta (0167).
+            <div className="flex items-center justify-between gap-e3">
+              <span className="flex items-center gap-e2">
+                <Pagado />
+                <span className="tabular-nums">{eurosConSimbolo(cuenta.pagadoCentimos ?? 0)}</span>
+              </span>
+              <span className="font-bold tabular-nums">
+                Pendiente {eurosConSimbolo(cuenta.pendienteCentimos ?? 0)}
+              </span>
+            </div>
+          )}
         </div>
       )}
 
@@ -798,7 +824,43 @@ export function OpcionesDeLaMesa({
         </div>
       )}
 
-      {paso === 'liberar' && (
+      {paso === 'liberar' && (cuenta.pendienteCentimos ?? 0) > 0 && (
+        // **Con algo por cobrar, no se libera** (0167; Richi, 6-dic: «nunca liberar con importes
+        // pendientes»). Se cobra, o, si se fueron sin pagar, la anula un jefe con su motivo.
+        <div className="flex flex-col gap-e4">
+          <p className="rounded-medio bg-atencion-suave px-e3 py-e2 font-semibold text-atencion">
+            Quedan {eurosConSimbolo(cuenta.pendienteCentimos ?? 0)} por cobrar: cóbralos antes de
+            liberarla.
+          </p>
+          <p className="text-texto-suave">
+            Si se fueron sin pagar, la anula un jefe, con su motivo: queda apuntado quién y por qué.
+          </p>
+          <Botonera alVolver={volver}>
+            {esJefe && (
+              <Boton
+                onClick={() => {
+                  setTexto('');
+                  setPaso('anular');
+                }}
+              >
+                Se fueron sin pagar
+              </Boton>
+            )}
+            {cobra && (
+              <Boton
+                tono="principal"
+                onClick={() => {
+                  setPaso('cobrar');
+                }}
+              >
+                Cobrar {eurosConSimbolo(cuenta.pendienteCentimos ?? 0)}
+              </Boton>
+            )}
+          </Botonera>
+        </div>
+      )}
+
+      {paso === 'liberar' && (cuenta.pendienteCentimos ?? 0) <= 0 && (
         <div className="flex flex-col gap-e4">
           {(cuenta.loSiguiente.que === 'mandar' || sinMandarAqui > 0) && (
             <p className="rounded-medio bg-atencion-suave px-e3 py-e2 font-semibold text-atencion">
@@ -806,8 +868,8 @@ export function OpcionesDeLaMesa({
             </p>
           )}
           <p>
-            La mesa queda libre en el plano. Hasta que se cobre con Estook TPV, cóbrala en tu TPV de
-            siempre. Lo que quede en cocina se sigue haciendo.
+            La mesa queda libre en el plano. Liberarla no hace ningún ticket: cada cobro ya tiene el
+            suyo, y lo pagado no se vuelve a cobrar. Lo que quede en cocina se sigue haciendo.
           </p>
           <Botonera alVolver={volver}>
             <Boton

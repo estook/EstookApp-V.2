@@ -195,3 +195,56 @@ export function estiloEnElLienzo(
     transform: elGiro(c.giro),
   };
 }
+
+/**
+ * **Lo que va en las esquinas de una mesa, siempre derecho** (Richi, 6-dic: «¿por qué los iconos se
+ * giran? que siempre estén rectos»). Quién la lleva, la campanita y el triángulo iban dentro de la
+ * mesa girada: giraban con ella y se iban a un lado. Van en esta caja: el mismo centro, sin girar, y
+ * de lado (ancho por fondo cambiados) si la mesa está más tumbada que derecha. En una redonda cae
+ * justo; en una cuadrada girada en diagonal, a un paso de su borde.
+ */
+function sinGirar(
+  sitio: SitioEnElLienzo,
+  giro: number,
+  aLoAncho: number,
+  aLoAlto: number,
+): SitioEnElLienzo {
+  // Más cerca de 90° (o de 270°) que de 0° o 180°.
+  const media = ((giro % 180) + 180) % 180;
+  const tumbada = media > 45 && media < 135;
+  if (!tumbada) return sitio;
+  // De lado: su fondo, a lo ancho. En tanto por ciento, cada eje mide distinto (16 por 10).
+  const ancho = (sitio.alto * aLoAlto) / aLoAncho;
+  const alto = (sitio.ancho * aLoAncho) / aLoAlto;
+  return {
+    izquierda: sitio.izquierda + sitio.ancho / 2 - ancho / 2,
+    arriba: sitio.arriba + sitio.alto / 2 - alto / 2,
+    ancho,
+    alto,
+  };
+}
+
+/** Las esquinas derechas, en el editor (tanto por ciento del plano de 16 por 10). */
+export function estiloDerechoEnElPlano(c: Colocado): CSSProperties {
+  const s = sinGirar(enTantoPorCiento(c), c.giro, ANCHO_DEL_LIENZO, ALTO_DEL_LIENZO);
+  return {
+    left: `${String(s.izquierda)}%`,
+    top: `${String(s.arriba)}%`,
+    width: `${String(s.ancho)}%`,
+    height: `${String(s.alto)}%`,
+  };
+}
+
+/** Las esquinas derechas, en el plano del servicio (píxeles del lienzo). */
+export function estiloDerechoEnElLienzo(
+  c: Colocado,
+  reparto: { readonly x: number; readonly y: number },
+): CSSProperties {
+  const s = sinGirar(elSitioEnElLienzo(c, reparto), c.giro, 1, 1);
+  return {
+    left: `${String(s.izquierda)}px`,
+    top: `${String(s.arriba)}px`,
+    width: `${String(s.ancho)}px`,
+    height: `${String(s.alto)}px`,
+  };
+}

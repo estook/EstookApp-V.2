@@ -17,6 +17,26 @@ export function minutosCortos(minutos: number): string {
 }
 
 /**
+ * **Los minutos dentro de la mesa** (el boceto de Richi, 6-dic): con su reloj delante y la palabra,
+ * «6 min», «1 h 05». En la mesa caben; en la lista de «Ahora» siguen cortos.
+ */
+export function minutosEnLaMesa(minutos: number): string {
+  if (minutos < 60) return `${String(minutos)} min`;
+  return `${String(Math.floor(minutos / 60))} h ${String(minutos % 60).padStart(2, '0')}`;
+}
+
+/**
+ * **Lo que lleva hecho la cocina**, de 0 a 1, para la barra de debajo de «P1 · 2/4» (el boceto de
+ * Richi, 6-dic): de todos los pases en marcha a la vez. Nulo si no hay nada en marcha.
+ */
+export function loHechoEnCocina(cuenta: CuentaEnElPlano): number | null {
+  const enMarcha = cuenta.enMarcha ?? [];
+  const de = enMarcha.reduce((suma, p) => suma + p.de, 0);
+  if (de <= 0) return null;
+  return Math.min(1, enMarcha.reduce((suma, p) => suma + p.hechos, 0) / de);
+}
+
+/**
  * **Lo que dice una API de antes** (0131 a 0162): la web se publica al fusionar y la API se despliega
  * después. Entretanto, «esperando» es cocina, «comiendo» es listo y la bebida es «Bebidas»; y lo que
  * no se conoce, una mesa abierta sin pedir, para que la sala no se caiga.

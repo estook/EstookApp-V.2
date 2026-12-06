@@ -16,8 +16,9 @@ import { abrirElCajonPorLaCaja } from '../sinInternet/laCaja.ts';
 
 /**
  * **Abrir caja** (Anexo 11.6; maqueta del 9-nov, tramo 1; Richi, 9-nov): se propone lo que se dejó
- * anoche en el cajón. **«Está correcto · Abrir caja»** abre con eso, en un toque; **«Contar»** va
- * billete a billete y dice si hay más o menos que anoche, sin parar. El primer día, o con «Recuento
+ * en el cajón al cerrar. **«Está correcto · Abrir caja»** abre con eso, en un toque; **«Contar»** va
+ * billete a billete y dice si hay más o menos que entonces, sin parar. «Al cerrar», no «anoche»: no
+ * todos los locales cierran de noche (6-dic). El primer día, o con «Recuento
  * obligatorio al abrir», se cuenta siempre. Si quien está no puede, lo aprueba un encargado con su
  * PIN ahí mismo. El cajón se abre para meter el fondo.
  */
@@ -149,7 +150,7 @@ export function AbrirCaja({
         pide={yo.nombre}
         motivo={
           aprobar.contado === null
-            ? `Con ${eurosConSimbolo(ultima ?? 0)}, lo que se quedó anoche`
+            ? `Con ${eurosConSimbolo(ultima ?? 0)}, lo que quedó al cerrar`
             : `Con ${eurosConSimbolo(elTotalDe(aprobar.contado) ?? 0)}, contados`
         }
         alAprobar={(pin) => abrir(aprobar.contado, pin)}
@@ -163,18 +164,20 @@ export function AbrirCaja({
   if (hecho !== null) {
     const frente = hecho.frenteALaUltimaVez;
     return (
-      <div className="flex flex-col items-start gap-e4">
+      <div className="vidrio mx-auto flex w-full max-w-[34rem] flex-col items-start gap-e4 rounded-[22px] p-e5">
         <span
           aria-hidden
-          className="flex size-14 items-center justify-center rounded-redondo bg-bien text-cifra-media text-fondo"
+          className="boton-efectivo flex size-14 items-center justify-center rounded-redondo text-cifra-media"
         >
           ✓
         </span>
-        <h2 className="text-pantalla font-bold">Caja abierta con {eurosConSimbolo(hecho.fondo)}</h2>
+        <h2 className="letra-[22px] font-extrabold tracking-[-0.01em]">
+          Caja abierta con {eurosConSimbolo(hecho.fondo)}
+        </h2>
         {frente !== 0 && (
-          <p className="rounded-grande bg-atencion-suave p-e3 font-bold text-atencion">
-            Había {enDinero(Math.abs(frente))} {frente < 0 ? 'menos' : 'más'} que lo que se quedó
-            anoche. Queda apuntado.
+          <p className="rounded-[14px] bg-atencion-suave p-e3 font-bold text-atencion">
+            Había {enDinero(Math.abs(frente))} {frente < 0 ? 'menos' : 'más'} que lo que quedó al
+            cerrar. Queda apuntado.
           </p>
         )}
         <p className="text-texto-suave">
@@ -184,7 +187,7 @@ export function AbrirCaja({
         <button
           type="button"
           onClick={alAbrir}
-          className="min-h-toque-cocina rounded-grande bg-naranja px-e6 text-seccion font-bold text-sobre-naranja"
+          className="boton-naranja-grande min-h-toque-cocina w-full rounded-[16px] letra-[16px] font-bold"
         >
           Seguir
         </button>
@@ -192,37 +195,38 @@ export function AbrirCaja({
     );
   }
 
-  return (
-    <div className="flex flex-col gap-e4">
-      {ultima === null ? (
-        <div>
-          <h2 className="text-pantalla font-bold">¿Con cuánto empiezas?</h2>
-          <p className="text-texto-suave">
-            Es la primera vez: cuenta lo que metes en el cajón. Será lo que se proponga mañana.
-          </p>
-        </div>
-      ) : (
-        <div className="flex flex-col items-center gap-e1 rounded-mayor border border-borde bg-superficie p-e5 text-center">
-          <span className="text-texto-suave">Anoche se quedó en el cajón</span>
-          <span className="text-cifra font-bold tabular-nums">{eurosConSimbolo(ultima)}</span>
-          {c.ajustes.recuentoAlAbrir && (
-            <span className="text-secundario text-texto-tenue">
-              En este local se cuenta siempre al abrir.
-            </span>
-          )}
-        </div>
-      )}
+  // **Abrir caja, de cristal y sin bajar** (Richi, 6-dic: «sigue con el aspecto de antes y hay que
+  // bajar para ver el botón»): al contar, el recuento a la izquierda y, a la derecha, lo que hay, lo
+  // de la última vez y el botón, siempre a la vista. Lo que hace es lo mismo.
+  const loDeLaUltimaVez =
+    ultima === null ? null : (
+      <div className="flex flex-col gap-[2px]">
+        <span className="letra-[13px] font-semibold text-texto-suave">
+          Al cerrar se quedó en el cajón
+        </span>
+        <span className="letra-[26px] font-extrabold tabular-nums">{eurosConSimbolo(ultima)}</span>
+        {c.ajustes.recuentoAlAbrir && (
+          <span className="letra-[12.5px] text-texto-tenue">
+            En este local se cuenta siempre al abrir.
+          </span>
+        )}
+      </div>
+    );
 
-      {fallo !== null && <ErrorEnCristiano error={fallo} />}
-
-      {!cuenta ? (
+  if (!cuenta) {
+    return (
+      <div className="mx-auto flex w-full max-w-[34rem] flex-col gap-e4">
+        <div className="vidrio flex flex-col items-center gap-e2 rounded-[22px] p-e5 text-center">
+          {loDeLaUltimaVez}
+        </div>
+        {fallo !== null && <ErrorEnCristiano error={fallo} />}
         <div className="grid grid-cols-1 gap-e3 sm:grid-cols-[1fr_2fr]">
           <button
             type="button"
             onClick={() => {
               setContando(true);
             }}
-            className="min-h-toque-cocina rounded-grande border-2 border-borde text-seccion font-bold"
+            className="relieve-fuerte min-h-toque-cocina rounded-[16px] letra-[16px] font-bold"
           >
             Contar
           </button>
@@ -230,45 +234,67 @@ export function AbrirCaja({
             type="button"
             disabled={ocupado}
             onClick={() => void abrir(null)}
-            className="min-h-toque-cocina rounded-grande bg-bien text-seccion font-bold text-fondo disabled:opacity-60"
+            className="boton-efectivo min-h-toque-cocina rounded-[16px] letra-[16px] font-bold disabled:opacity-60"
           >
             {ocupado ? 'Abriendo…' : 'Está correcto · Abrir caja'}
           </button>
         </div>
-      ) : (
-        <>
-          <ContarOEscribir
-            valor={loContado}
-            alCambiar={setLoContado}
-            sePuedeEscribir={c.ajustes.contarEscribiendo === true}
-          />
-          <div className="flex flex-wrap items-center justify-between gap-e3 rounded-grande bg-superficie p-e4">
-            <span className="text-texto-suave">En el cajón</span>
-            <span className="text-cifra-media font-bold tabular-nums">
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-e4">
+      {ultima === null && (
+        <div>
+          <h2 className="letra-[22px] font-extrabold tracking-[-0.01em]">¿Con cuánto empiezas?</h2>
+          <p className="text-texto-suave">
+            Es la primera vez: cuenta lo que metes en el cajón. Será lo que se proponga la próxima
+            vez.
+          </p>
+        </div>
+      )}
+      <div className="grid grid-cols-1 items-start gap-e4 lg:grid-cols-[minmax(0,1fr)_17rem]">
+        <ContarOEscribir
+          valor={loContado}
+          alCambiar={setLoContado}
+          sePuedeEscribir={c.ajustes.contarEscribiendo === true}
+        />
+        <aside className="vidrio flex flex-col gap-e3 rounded-[22px] p-e4 lg:sticky lg:top-e3">
+          {loDeLaUltimaVez}
+          <div
+            className={[
+              'flex flex-col gap-[2px]',
+              ultima === null ? '' : 'border-t border-[var(--linea-vidrio)] pt-e3',
+            ].join(' ')}
+          >
+            <span className="letra-[13px] font-semibold text-texto-suave">En el cajón</span>
+            <span className="letra-[32px] font-extrabold tabular-nums">
               {total < 0 ? '—' : eurosConSimbolo(total)}
             </span>
           </div>
           {ultima !== null && total > 0 && total !== ultima && (
-            <p className="rounded-grande bg-atencion-suave p-e3 font-bold text-atencion">
+            <p className="rounded-[14px] bg-atencion-suave p-e3 letra-[13.5px] font-bold text-atencion">
               Hay {enDinero(Math.abs(total - ultima))} {total < ultima ? 'menos' : 'más'} que lo que
-              se quedó anoche. Se apunta y se abre igual.
+              quedó al cerrar. Se apunta y se abre igual.
             </p>
           )}
           {ultima !== null && total === ultima && (
-            <p className="rounded-grande bg-bien-suave p-e3 font-bold text-bien">
-              Igual que lo que se quedó anoche
+            <p className="rounded-[14px] bg-bien-suave p-e3 letra-[13.5px] font-bold text-bien">
+              Igual que lo que quedó al cerrar
             </p>
           )}
+          {fallo !== null && <ErrorEnCristiano error={fallo} />}
           <button
             type="button"
             disabled={ocupado || total <= 0}
             onClick={() => void abrir(loContado)}
-            className="min-h-toque-cocina rounded-grande bg-bien text-seccion font-bold text-fondo disabled:opacity-60"
+            className="boton-efectivo min-h-toque-cocina rounded-[16px] letra-[16px] font-bold disabled:opacity-60"
           >
             {ocupado ? 'Abriendo…' : `Abrir caja con ${eurosConSimbolo(Math.max(0, total))}`}
           </button>
-        </>
-      )}
+        </aside>
+      </div>
     </div>
   );
 }
@@ -277,31 +303,45 @@ function Aviso({
   titulo,
   frase,
   accion,
+  conAbrirCaja = false,
   alVolver,
 }: {
   readonly titulo: string;
   readonly frase: string;
   readonly accion?: { readonly texto: string; readonly alTocar: () => void };
+  /** Con la caja cerrada, el botón para abrirla ahí mismo, no solo «Volver» (6-dic). */
+  readonly conAbrirCaja?: boolean;
   readonly alVolver: () => void;
 }) {
   return (
-    <div className="flex flex-col items-start gap-e4">
-      <h2 className="text-pantalla font-bold">{titulo}</h2>
+    <div className="vidrio mx-auto flex w-full max-w-[34rem] flex-col items-start gap-e3 rounded-[22px] p-e5">
+      <h2 className="letra-[22px] font-extrabold tracking-[-0.01em]">{titulo}</h2>
       <p className="text-texto-suave">{frase}</p>
-      <div className="flex flex-wrap gap-e3">
+      <div className="mt-e2 flex w-full flex-wrap gap-e3">
         {accion !== undefined && (
           <button
             type="button"
             onClick={accion.alTocar}
-            className="min-h-toque-cocina rounded-grande bg-atencion px-e6 text-seccion font-bold text-fondo"
+            className="min-h-toque-cocina flex-1 rounded-[16px] bg-atencion px-e5 letra-[16px] font-bold text-fondo"
           >
             {accion.texto}
+          </button>
+        )}
+        {conAbrirCaja && (
+          <button
+            type="button"
+            onClick={() => {
+              irA('caja/abrir');
+            }}
+            className="boton-efectivo min-h-toque-cocina flex-1 rounded-[16px] px-e5 letra-[16px] font-bold"
+          >
+            Abrir caja
           </button>
         )}
         <button
           type="button"
           onClick={alVolver}
-          className="min-h-toque-cocina rounded-grande border-2 border-borde px-e6 text-seccion font-bold"
+          className="relieve-fuerte min-h-toque-cocina rounded-[16px] px-e5 letra-[16px] font-bold"
         >
           Volver
         </button>

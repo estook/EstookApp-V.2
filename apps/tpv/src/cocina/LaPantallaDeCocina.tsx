@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { escucharAlSegundo, haySegundo } from '@estook/cliente-api/al-segundo';
 import { elNombreDelPase } from '@estook/dominio';
 import { Cargando, EstadoVacio } from '@estook/ui';
+import { IconoAvisos, IconoSilenciado } from '@estook/iconos';
 import { crearClienteDelTpv } from '../datos/cliente.ts';
 import type { ElAparatoPorDentro, LaPantallaDeCocina, TarjetaDeCocina } from '../datos/tipos.ts';
 import { FalloDeLaSala } from '../ganchos/usarLaSala.ts';
@@ -86,6 +87,14 @@ export function LaPantallaDeCocina({
   const [deDonde, setDeDonde] = useState<DeDonde>('estook');
   const tachados = useSyncExternalStore(escucharLosTachados, losTachados);
   usarPantallaEncendida();
+  // **En una pantalla grande, todo más grande** (6-dic): la de cocina o barra de 24" o más se mira
+  // de lejos. Lo hace el CSS (`data-pantalla`), por el tamaño de la pantalla.
+  useEffect(() => {
+    document.documentElement.dataset['pantalla'] = 'cocina';
+    return () => {
+      delete document.documentElement.dataset['pantalla'];
+    };
+  }, []);
 
   const clave = useMemo(() => ['pantalla_de_cocina', llave], [llave]);
   const datos = useQuery({
@@ -291,9 +300,10 @@ export function LaPantallaDeCocina({
         <button
           type="button"
           onClick={despertar}
-          className="bg-atencion-suave px-e4 py-e3 text-left text-seccion font-bold text-atencion"
+          className="flex items-center gap-e2 bg-atencion-suave px-e4 py-e3 text-left text-seccion font-bold text-atencion"
         >
-          🔇 Toca la pantalla para que suene
+          <IconoSilenciado size={20} aria-hidden />
+          Toca la pantalla para que suene
         </button>
       )}
       {/* Sin internet (0123): con la caja todo sigue; sin ella, lo de antes sigue aquí. */}
@@ -327,7 +337,7 @@ export function LaPantallaDeCocina({
               sinAccionPorque="Llega sola."
             />
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] items-start gap-e3">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(calc(17rem*var(--escala)),1fr))] items-start gap-e3">
               {ya.map((t, i) => (
                 <Tarjeta
                   key={t.cuentaId}
@@ -378,7 +388,7 @@ export function LaPantallaDeCocina({
         ) : (
           <div className="flex flex-col gap-e4">
             {acabados.recientes.length > 0 && (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] items-start gap-e3">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(calc(17rem*var(--escala)),1fr))] items-start gap-e3">
                 {acabados.recientes.map((t) => (
                   <Tarjeta
                     key={t.cuentaId}
@@ -658,13 +668,15 @@ function Tarjeta({
             <button
               type="button"
               onClick={alLlamar}
-              className="min-h-toque rounded-grande border-2 border-borde px-e4 font-bold"
+              className="inline-flex min-h-toque items-center gap-e2 rounded-grande border-2 border-borde px-e4 font-bold"
             >
-              🛎 Llamar a {t.camarero}
+              <IconoAvisos size={18} aria-hidden />
+              Llamar a {t.camarero}
             </button>
           ) : (
-            <span className="text-secundario font-bold text-info">
-              🛎 Llamada a las {laHora(t.cocinaLlamaEn)}
+            <span className="inline-flex items-center gap-e2 text-secundario font-bold text-info">
+              <IconoAvisos size={16} aria-hidden />
+              Llamada a las {laHora(t.cocinaLlamaEn)}
             </span>
           )}
         </div>

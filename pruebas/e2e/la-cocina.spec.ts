@@ -152,8 +152,8 @@ test('la pantalla de cocina: el ticket entero, tachar, marchar, llamar y Acabado
   await expect(tarjeta.getByText('¡MARCHA P2!')).toBeVisible({ timeout: LO_QUE_TARDA });
 
   // ── «Llamar a …»: le sale a la sala, que dice «Ya voy» ──
-  await tarjeta.getByRole('button', { name: /^🛎 Llamar a / }).click();
-  await expect(tarjeta.getByText(/^🛎 Llamada a las \d\d:\d\d$/)).toBeVisible({ timeout: 15_000 });
+  await tarjeta.getByRole('button', { name: /^Llamar a / }).click();
+  await expect(tarjeta.getByText(/^Llamada a las \d\d:\d\d$/)).toBeVisible({ timeout: 15_000 });
   const otro = await browser.newContext();
   const enLaSala = await otro.newPage();
   await abrirSinQueSeCaiga(enLaSala, TPV);
@@ -168,14 +168,17 @@ test('la pantalla de cocina: el ticket entero, tachar, marchar, llamar y Acabado
   await enLaSala.evaluate(() => {
     window.location.hash = '/';
   });
-  // Arriba a la derecha, con los demás avisos (el rediseño, 0148).
+  // En la campana, que cuenta uno (el rediseño, 0148; desde el 6-dic, solo en ella).
+  const campana = enLaSala.getByRole('banner').getByRole('button', { name: /^Avisos/ });
+  await expect(campana).toHaveAccessibleName('Avisos: 1', { timeout: LO_QUE_TARDA });
+  await campana.click();
   const aviso = enLaSala
-    .getByRole('region', { name: 'Avisos' })
-    .getByRole('status')
+    .getByRole('dialog', { name: 'Avisos' })
+    .getByRole('listitem')
     .filter({ hasText: 'Cocina llama · Mesa 1' });
-  await expect(aviso).toBeVisible({ timeout: LO_QUE_TARDA });
+  await expect(aviso).toBeVisible();
   await aviso.getByRole('button', { name: /^Ya voy/ }).click();
-  await expect(aviso).toHaveCount(0, { timeout: LO_QUE_TARDA });
+  await expect(campana).toHaveAccessibleName('Avisos', { timeout: LO_QUE_TARDA });
   await otro.close();
 
   // ── Al tachar el último, a Acabados; y otro toque la devuelve ──

@@ -139,21 +139,18 @@ test('los avisos: arriba, la «×», la campana y «Ya voy»; en el móvil la ba
     await expect(page.getByRole('banner').getByRole('button', { name: 'Ajustes' })).toHaveCount(0);
   }
 
-  // ── La cocina llama a la Mesa 1: el aviso sale arriba, y la campana cuenta uno ──
+  // ── La cocina llama a la Mesa 1: la campana cuenta uno y se agita hasta que se abre ──
+  // (6-dic: los avisos ya no salen apilados encima de la pantalla; solo en la campana).
   const llamada = await request.post(`${API}/v1/comandos/llamar_al_camarero`, {
     headers: { 'x-idempotencia': `llamar-${unico(info)}` },
     data: { llave: cocina.llave, cuenta_id: cuenta },
   });
   expect(llamada.ok(), await llamada.text()).toBe(true);
-  const arriba = page.getByRole('region', { name: 'Avisos' });
-  await expect(arriba.getByText('Cocina llama · Mesa 1')).toBeVisible({ timeout: LO_QUE_TARDA });
-  await expect(campana).toHaveAccessibleName('Avisos: 1');
-  await foto('01-el-aviso-arriba');
+  await expect(campana).toHaveAccessibleName('Avisos: 1', { timeout: LO_QUE_TARDA });
+  await expect(campana.locator('[data-sin-ver]')).toHaveCount(1);
+  await expect(page.getByRole('region', { name: 'Avisos' })).toHaveCount(0);
+  await foto('01-la-campana-se-agita');
 
-  // La «×» lo quita de la vista; sigue en la campana.
-  await arriba.getByRole('button', { name: /^Quitar de aquí/ }).click();
-  await expect(arriba).toHaveCount(0);
-  await expect(campana).toHaveAccessibleName('Avisos: 1');
   await campana.click();
   const laCampana = page.getByRole('dialog', { name: 'Avisos' });
   await expect(laCampana.getByText('Cocina llama · Mesa 1')).toBeVisible();

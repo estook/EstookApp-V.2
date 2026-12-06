@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
   NOMBRE_DE_LA_FORMA_DE_PAGO,
@@ -209,6 +209,8 @@ export function Cobrar({
    * mismo, en verde, con su ticket; la pantalla del ✓ sale con el último cobro o si hay cambio.
    */
   const [parteCobrada, setParteCobrada] = useState<Cobrado | null>(null);
+  // Los tickets de cada parte, para decirlos todos al acabar (Richi, 6-dic).
+  const [losTickets, setLosTickets] = useState<readonly string[]>([]);
   const [dejado, setDejado] = useState<CobroDejadoEnLaCaja | null>(null);
   const [abriendoLaCaja, setAbriendoLaCaja] = useState(false);
   /** Con más de una caja abierta, en cuál va lo que se cobra en la mesa. */
@@ -233,7 +235,8 @@ export function Cobrar({
           <div className="flex flex-col items-start gap-e4">
             <p className="text-pantalla font-bold">Abre la caja para cobrar</p>
             <p className="text-texto-suave">
-              Pedir y mandar a cocina siguen igual. Se abre aquí mismo, con lo que se quedó anoche.
+              Pedir y mandar a cocina siguen igual. Se abre aquí mismo, con lo que quedó en el cajón
+              al cerrar.
             </p>
             <button
               type="button"
@@ -524,6 +527,7 @@ export function Cobrar({
       setPropina(0);
       const sigueDividiendo =
         lo.que !== 'toda' && !respuesta.datos.liberada && respuesta.datos.cambio === 0;
+      if (lo.que !== 'toda') setLosTickets((antes) => [...antes, respuesta.datos.numero]);
       if (sigueDividiendo) setParteCobrada(respuesta.datos);
       else {
         setParteCobrada(null);
@@ -763,11 +767,27 @@ export function Cobrar({
               {hecho.propinaAlBote === false ? 'en el cajón' : 'al bote'}.
             </p>
           )}
-          <p className="text-texto-suave">
-            {hecho.cajonAbierto ? 'El cajón se ha abierto. ' : ''}El ticket{' '}
-            <b className="whitespace-nowrap tabular-nums text-texto">{hecho.numero}</b> sale por la
-            impresora en cuanto lo tiene Hacienda.
-          </p>
+          {hecho.liberada && losTickets.length > 1 ? (
+            // **La mesa, cobrada a partes: todos sus tickets** (Richi, 6-dic). Cada parte es su
+            // ticket, con «Mesa 3 · parte 1 de 3».
+            <p className="text-texto-suave">
+              {hecho.cajonAbierto ? 'El cajón se ha abierto. ' : ''}La mesa queda cobrada en{' '}
+              {losTickets.length} partes. Los tickets{' '}
+              {losTickets.map((numero, i) => (
+                <Fragment key={numero}>
+                  {i === 0 ? '' : i === losTickets.length - 1 ? ' y ' : ', '}
+                  <b className="whitespace-nowrap tabular-nums text-texto">{numero}</b>
+                </Fragment>
+              ))}{' '}
+              salen por la impresora en cuanto los tiene Hacienda.
+            </p>
+          ) : (
+            <p className="text-texto-suave">
+              {hecho.cajonAbierto ? 'El cajón se ha abierto. ' : ''}El ticket{' '}
+              <b className="whitespace-nowrap tabular-nums text-texto">{hecho.numero}</b> sale por
+              la impresora en cuanto lo tiene Hacienda.
+            </p>
+          )}
           {!hecho.liberada && (
             <p className="rounded-[16px] bg-info-suave p-e3 font-bold text-info">
               Queda por cobrar {eurosConSimbolo(hecho.queda)}.

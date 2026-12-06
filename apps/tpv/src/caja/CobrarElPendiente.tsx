@@ -252,7 +252,7 @@ export function CobrarElPendiente({
               <p className="text-pantalla font-bold">Abre la caja para cobrar</p>
               <p className="text-texto-suave">
                 {eurosConSimbolo(aCobrar)} que dejó {pendiente.por} esperan a que la caja esté
-                abierta. Se abre aquí mismo, con lo que se quedó anoche.
+                abierta. Se abre aquí mismo, con lo que quedó en el cajón al cerrar.
               </p>
               <button
                 type="button"

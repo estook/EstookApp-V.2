@@ -785,7 +785,7 @@ export function EditorDeLaSala() {
             </aside>
 
             {/* La sala. */}
-            <main className="flex min-w-0 flex-1 flex-col gap-e3 p-e4">
+            <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-e3 p-e4">
               <div className="flex flex-wrap items-center gap-e2">
                 <BotonSuave
                   onClick={() => {
@@ -800,120 +800,125 @@ export function EditorDeLaSala() {
                   <BotonSuave onClick={() => void quitar(elegidas)}>Quitar las elegidas</BotonSuave>
                 )}
               </div>
-              <div
-                ref={lienzo}
-                aria-label={`La sala ${sala.nombre}`}
-                onPointerDown={() => {
-                  setElegidas([]);
-                }}
-                className="vidrio papel-del-plano relative aspect-[16/10] w-full touch-none overflow-hidden rounded-[22px]"
-              >
-                {/* **A la misma escala que la sala** (Richi, 6-dic: «las mesas tienen que ser iguales
+              {/* **La sala cabe entera** (Richi, 6-dic: «se ve enorme y se corta abajo»): el hueco
+                  se mide a lo ancho y a lo alto, y la sala, en 16 por 10, toma lo que quepa de
+                  los dos; sin bajar para ver la última fila. */}
+              <div className="grid min-h-0 flex-1 place-items-center [container-type:size]">
+                <div
+                  ref={lienzo}
+                  aria-label={`La sala ${sala.nombre}`}
+                  onPointerDown={() => {
+                    setElegidas([]);
+                  }}
+                  className="vidrio papel-del-plano relative aspect-[16/10] w-[min(100cqw,160cqh)] touch-none overflow-hidden rounded-[22px]"
+                >
+                  {/* **A la misma escala que la sala** (Richi, 6-dic: «las mesas tienen que ser iguales
                     al crearlas que en la sala final»): se dibuja en 1000 por 625, como el plano del
                     servicio, y se encoge de una pieza. Las esquinas, las letras y las sillas guardan
                     su proporción. */}
-                <ElLienzoDelEditor caja={lienzo}>
-                  {sala.cosas.map((c) => {
-                    const que: Que = { tipo: 'cosa', id: c.id };
-                    const caja = colocacionDe(que) ?? c;
-                    return (
-                      <Pieza
-                        key={c.id}
-                        caja={caja}
-                        redondeo={
-                          c.tipo === 'texto'
-                            ? 'border border-dashed border-[var(--linea-vidrio-fuerte)]'
-                            : COMO_SE_VE_LA_COSA[c.tipo]
-                        }
-                        etiqueta={
-                          c.tipo === 'texto' ? (c.texto ?? 'Texto') : NOMBRE_DE_LA_COSA[c.tipo]
-                        }
-                        elegida={elegidas.some((e) => esLaMisma(e, que))}
-                        sola={unaSola !== undefined && esLaMisma(unaSola, que)}
-                        alEmpezar={(e) => {
-                          empezarAMover(e, que);
-                        }}
-                        alEstirar={(e, esquina) => {
-                          empezarAEstirar(e, que, esquina);
-                        }}
-                        alGirar={(e) => {
-                          empezarAGirar(e, que);
-                        }}
-                      >
-                        {(c.tipo === 'barra' || c.tipo === 'texto') && (
-                          <LoQuePone texto={loQuePoneLaCosa(c)} giro={caja.giro} />
-                        )}
-                      </Pieza>
-                    );
-                  })}
-                  {sala.mesas.map((m) => {
-                    const que: Que = { tipo: 'mesa', id: m.id };
-                    const caja = colocacionDe(que) ?? m;
-                    return (
-                      <Pieza
-                        key={m.id}
-                        caja={caja}
-                        // La misma mesa de cristal que en la sala, con sus sillas; abierta, con el borde verde.
-                        redondeo={`mesa-libre-vidrio ${m.abierta ? '!border-bien' : ''} ${redondeoDeLaForma(m.forma)}`}
-                        etiqueta={`Mesa ${m.nombre}`}
-                        elegida={elegidas.some((e) => esLaMisma(e, que))}
-                        sola={unaSola !== undefined && esLaMisma(unaSola, que)}
-                        alEmpezar={(e) => {
-                          empezarAMover(e, que);
-                        }}
-                        alEstirar={(e, esquina) => {
-                          empezarAEstirar(e, que, esquina);
-                        }}
-                        alGirar={(e) => {
-                          empezarAGirar(e, que);
-                        }}
-                      >
-                        {lasSillas(m.forma, m.plazas, caja.ancho * 16 >= caja.fondo * 10).map(
-                          (silla) => (
-                            <span
-                              key={`${String(silla.x)}-${String(silla.y)}`}
-                              aria-hidden
-                              className="pointer-events-none absolute h-[7px] w-[22px] rounded-redondo bg-[var(--silla-libre)]"
-                              style={{
-                                left: `${String(silla.x)}%`,
-                                top: `${String(silla.y)}%`,
-                                transform: `translate(-50%, -50%) rotate(${String(silla.giro)}deg) translateY(-9px)`,
-                              }}
-                            />
-                          ),
-                        )}
-                        <span
-                          style={enderezar(caja.giro)}
-                          className="flex flex-col items-center gap-[2px] leading-none text-[var(--mesa-libre-letra)]"
+                  <ElLienzoDelEditor caja={lienzo}>
+                    {sala.cosas.map((c) => {
+                      const que: Que = { tipo: 'cosa', id: c.id };
+                      const caja = colocacionDe(que) ?? c;
+                      return (
+                        <Pieza
+                          key={c.id}
+                          caja={caja}
+                          redondeo={
+                            c.tipo === 'texto'
+                              ? 'border border-dashed border-[var(--linea-vidrio-fuerte)]'
+                              : COMO_SE_VE_LA_COSA[c.tipo]
+                          }
+                          etiqueta={
+                            c.tipo === 'texto' ? (c.texto ?? 'Texto') : NOMBRE_DE_LA_COSA[c.tipo]
+                          }
+                          elegida={elegidas.some((e) => esLaMisma(e, que))}
+                          sola={unaSola !== undefined && esLaMisma(unaSola, que)}
+                          alEmpezar={(e) => {
+                            empezarAMover(e, que);
+                          }}
+                          alEstirar={(e, esquina) => {
+                            empezarAEstirar(e, que, esquina);
+                          }}
+                          alGirar={(e) => {
+                            empezarAGirar(e, que);
+                          }}
                         >
-                          <span className="whitespace-nowrap letra-[25px] font-extrabold tabular-nums">
-                            {m.nombre}
-                          </span>
-                          {m.forma !== 'taburete' && (
-                            <span className="mt-[2px] whitespace-nowrap letra-[12.5px] font-semibold opacity-80">
-                              {m.plazas} pl.
-                            </span>
+                          {(c.tipo === 'barra' || c.tipo === 'texto') && (
+                            <LoQuePone texto={loQuePoneLaCosa(c)} giro={caja.giro} />
                           )}
-                        </span>
-                      </Pieza>
-                    );
-                  })}
-                  {guias.map((g) => (
-                    <span
-                      key={`${g.eje}-${String(g.en)}`}
-                      aria-hidden="true"
-                      className={[
-                        'pointer-events-none absolute bg-naranja',
-                        g.eje === 'x' ? 'top-0 h-full w-[2px]' : 'left-0 h-[2px] w-full',
-                      ].join(' ')}
-                      style={
-                        g.eje === 'x'
-                          ? { left: `${String(g.en / 10)}%` }
-                          : { top: `${String(g.en / 10)}%` }
-                      }
-                    />
-                  ))}
-                </ElLienzoDelEditor>
+                        </Pieza>
+                      );
+                    })}
+                    {sala.mesas.map((m) => {
+                      const que: Que = { tipo: 'mesa', id: m.id };
+                      const caja = colocacionDe(que) ?? m;
+                      return (
+                        <Pieza
+                          key={m.id}
+                          caja={caja}
+                          // La misma mesa de cristal que en la sala, con sus sillas; abierta, con el borde verde.
+                          redondeo={`mesa-libre-vidrio ${m.abierta ? '!border-bien' : ''} ${redondeoDeLaForma(m.forma)}`}
+                          etiqueta={`Mesa ${m.nombre}`}
+                          elegida={elegidas.some((e) => esLaMisma(e, que))}
+                          sola={unaSola !== undefined && esLaMisma(unaSola, que)}
+                          alEmpezar={(e) => {
+                            empezarAMover(e, que);
+                          }}
+                          alEstirar={(e, esquina) => {
+                            empezarAEstirar(e, que, esquina);
+                          }}
+                          alGirar={(e) => {
+                            empezarAGirar(e, que);
+                          }}
+                        >
+                          {lasSillas(m.forma, m.plazas, caja.ancho * 16 >= caja.fondo * 10).map(
+                            (silla) => (
+                              <span
+                                key={`${String(silla.x)}-${String(silla.y)}`}
+                                aria-hidden
+                                className="pointer-events-none absolute h-[7px] w-[22px] rounded-redondo bg-[var(--silla-libre)]"
+                                style={{
+                                  left: `${String(silla.x)}%`,
+                                  top: `${String(silla.y)}%`,
+                                  transform: `translate(-50%, -50%) rotate(${String(silla.giro)}deg) translateY(-9px)`,
+                                }}
+                              />
+                            ),
+                          )}
+                          <span
+                            style={enderezar(caja.giro)}
+                            className="flex flex-col items-center gap-[2px] leading-none text-[var(--mesa-libre-letra)]"
+                          >
+                            <span className="whitespace-nowrap letra-[25px] font-extrabold tabular-nums">
+                              {m.nombre}
+                            </span>
+                            {m.forma !== 'taburete' && (
+                              <span className="mt-[2px] whitespace-nowrap letra-[12.5px] font-semibold opacity-80">
+                                {m.plazas} pl.
+                              </span>
+                            )}
+                          </span>
+                        </Pieza>
+                      );
+                    })}
+                    {guias.map((g) => (
+                      <span
+                        key={`${g.eje}-${String(g.en)}`}
+                        aria-hidden="true"
+                        className={[
+                          'pointer-events-none absolute bg-naranja',
+                          g.eje === 'x' ? 'top-0 h-full w-[2px]' : 'left-0 h-[2px] w-full',
+                        ].join(' ')}
+                        style={
+                          g.eje === 'x'
+                            ? { left: `${String(g.en / 10)}%` }
+                            : { top: `${String(g.en / 10)}%` }
+                        }
+                      />
+                    ))}
+                  </ElLienzoDelEditor>
+                </div>
               </div>
             </main>
 

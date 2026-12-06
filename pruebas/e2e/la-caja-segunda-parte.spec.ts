@@ -182,8 +182,12 @@ test('la caja, segunda parte: la propina, retirar, escribir el total y entregarl
   await page.getByRole('button', { name: 'Listo · la mesa queda libre' }).click();
 
   // ── En el cajón hay 20 + 40 + 10 = 70 €: pasa de 50 y sale «Retirar» ──
-  const avisos = page.getByRole('region', { name: 'Avisos' });
-  await expect(avisos.getByText('El cajón pasa de 50 €')).toBeVisible({ timeout: 45_000 });
+  // En la campana (6-dic: los avisos ya no salen apilados encima de la pantalla).
+  const campana = page.getByRole('banner').getByRole('button', { name: /^Avisos/ });
+  await expect(campana).toHaveAccessibleName(/^Avisos: /, { timeout: 45_000 });
+  await campana.click();
+  const avisos = page.getByRole('dialog', { name: 'Avisos' });
+  await expect(avisos.getByText('El cajón pasa de 50 €')).toBeVisible({ timeout: 15_000 });
   await foto('02-el-aviso-de-retirar');
   await avisos.getByRole('button', { name: /^Retirar/ }).click();
   // Lo que pasa del fondo (20 €), en billetes de 50: 50 €.

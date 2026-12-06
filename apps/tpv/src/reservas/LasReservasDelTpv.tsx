@@ -1,12 +1,19 @@
 import { useState } from 'react';
 import { Aviso, Boton, ErrorEnCristiano, Hoja, fondoDegradado } from '@estook/ui';
-import { IconoAnadir, IconoFlechaDerecha, IconoFlechaIzquierda } from '@estook/iconos';
+import {
+  IconoAnadir,
+  IconoCalendario,
+  IconoFlechaDerecha,
+  IconoFlechaIzquierda,
+} from '@estook/iconos';
+import { puedeEditar } from '@estook/permisos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { LaBarraDeArriba } from '../inicio/LaBarraDeArriba.tsx';
 import { LaBarraDeAbajo } from '../inicio/LaBarraDeAbajo.tsx';
 import { usarAcciones, usarAlSegundo, usarElPlano } from '../ganchos/usarLaSala.ts';
 import { usarLasReservas } from '../ganchos/usarLasReservas.ts';
-import { irALaMesa } from '../navegar.ts';
+import { irA, irALaMesa } from '../navegar.ts';
+import { usarSesion } from '../sesion/Sesion.tsx';
 import type { MesaDelPlano, UnaReserva } from '../datos/tipos.ts';
 import { NuevaReserva } from './NuevaReserva.tsx';
 import { LaFichaDelCliente, LasEtiquetas } from './ElCliente.tsx';
@@ -45,6 +52,10 @@ export function LasReservasDelTpv() {
   const lo = usarLasReservas(dia);
   const plano = usarElPlano(usarAlSegundo());
   const ejecutar = usarAcciones();
+  const { yo, aparato } = usarSesion();
+  // Los ajustes del TPV se tocan en la caja (0143).
+  const puedeEncenderlas =
+    aparato.funcion === 'caja' && puedeEditar(yo.permisos, 'accion.ajustes_del_tpv');
   const [nueva, setNueva] = useState<UnaReserva | 'nueva' | null>(null);
   const [abierta, setAbierta] = useState<UnaReserva | null>(null);
   const [noticia, setNoticia] = useState<string | null>(null);
@@ -296,13 +307,35 @@ export function LasReservasDelTpv() {
 
   return (
     <div className="flex h-pantalla flex-col bg-fondo text-texto">
-      <LaBarraDeArriba />
+      <LaBarraDeArriba titulo="Reservas" />
       {datos !== undefined && !datos.encendidas ? (
         <main className="flex flex-1 items-center justify-center p-e5">
-          <p className="max-w-[28rem] text-center text-texto-suave">
-            Las reservas están apagadas. Las enciende quien lleva el local en Ajustes del TPV ›
-            Reservas.
-          </p>
+          {/* Apagadas: dicho de cristal, y quien puede encenderlas, a un toque (6-dic). */}
+          <div className="vidrio flex max-w-[28rem] flex-col items-center gap-e3 rounded-[22px] p-e5 text-center">
+            <span
+              aria-hidden
+              className="grid size-12 place-items-center rounded-[14px] bg-[var(--base-fechas)] text-white"
+            >
+              <IconoCalendario size={24} />
+            </span>
+            <span className="letra-[18px] font-bold">Las reservas están apagadas</span>
+            <span className="text-texto-suave">
+              {puedeEncenderlas
+                ? 'Al encenderlas se reserva desde el TPV y, si quieres, por internet.'
+                : 'Las enciende quien lleva el local en Ajustes del TPV › Reservas.'}
+            </span>
+            {puedeEncenderlas && (
+              <button
+                type="button"
+                onClick={() => {
+                  irA('ajustes/reservas');
+                }}
+                className="boton-naranja mt-e1 h-11 rounded-[13px] px-e5 letra-[15px] font-bold"
+              >
+                Encenderlas
+              </button>
+            )}
+          </div>
         </main>
       ) : (
         <main className="flex min-h-0 flex-1 gap-e4 p-e4 md:p-e5">

@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { puedeEditar } from '@estook/permisos';
 import {
   IconoAtencion,
   IconoBien,
@@ -16,7 +15,6 @@ import type { CuentaEnElPlano, ElPlano } from '../datos/tipos.ts';
 import {
   elEstadoDeHoy,
   elQueSeMarcha,
-  HORAS_PARA_AVISAR,
   laPalabra,
   llevaDemasiado,
   losMinutos,
@@ -35,7 +33,9 @@ import { comoSeVe } from './MesaEnElPlano.tsx';
  *   · **Cobro**: las que han pedido la cuenta, o acabaron hace los minutos del local (15 de
  *     fábrica), la que más lleva primero (0131, 0163)
  *   · **Efectivo por cobrar**: lo que dejó un camarero para la caja (0145), solo en la caja
- *   · **Para el encargado**: una mesa abierta más de seis horas (0148)
+ *   · **A revisar**: una mesa abierta más de seis horas (0148), que casi siempre es una que se
+ *     quedó sin cerrar. Antes «Para el encargado» y solo a él (Richi, 6-dic: «¿por qué deberían
+ *     avisar al encargado?»): la ve quien está en la sala, y va solo aquí, no también en «Cobro»
  *
  * Debajo, **En marcha**: las demás abiertas, con su color, cómo van y su total. **«Todo en orden»**
  * solo cuando no hay nada por hacer. Sin «Recoger en la barra» (Richi, 4-dic: la barra no avisa; el
@@ -65,14 +65,16 @@ function lasTareas(
   plano: ElPlano,
   abiertas: readonly CuentaEnElPlano[],
   enLaCaja: boolean,
-  esEncargado: boolean,
   acciones: {
     readonly alMarchar: (cuentaId: string, pase: number) => void;
     readonly alAbrir: (cuentaId: string) => void;
     readonly alTomarNota: (cuentaId: string) => void;
   },
 ): (readonly [string, readonly UnaTarea[]])[] {
-  const ids = new Set(abiertas.map((c) => c.cuentaId));
+  // Lo que lleva más de seis horas va solo en «A revisar»: en otro grupo saldría dos veces.
+  const viejas = new Set(abiertas.filter((c) => llevaDemasiado(c)).map((c) => c.cuentaId));
+  const ids = new Set(abiertas.filter((c) => !viejas.has(c.cuentaId)).map((c) => c.cuentaId));
+  const deHoy = abiertas.filter((c) => !viejas.has(c.cuentaId));
   const marchar: UnaTarea[] = plano.tocaMarchar
     .filter((t) => ids.has(t.cuentaId))
     .map((t) => ({
@@ -93,7 +95,7 @@ function lasTareas(
         acciones.alMarchar(t.cuentaId, t.pase);
       },
     }));
-  const sinMandar: UnaTarea[] = abiertas
+  const sinMandar: UnaTarea[] = deHoy
     .filter((c) => c.comoVa === 'por_mandar')
     .map((c) => ({
       clave: `mandar-${c.cuentaId}`,
@@ -112,7 +114,7 @@ function lasTareas(
         acciones.alTomarNota(c.cuentaId);
       },
     }));
-  const sinPedir: UnaTarea[] = abiertas
+  const sinPedir: UnaTarea[] = deHoy
     .filter((c) => c.comoVa === 'sin_pedir')
     .map((c) => ({
       clave: `pedir-${c.cuentaId}`,
@@ -134,7 +136,7 @@ function lasTareas(
         acciones.alTomarNota(c.cuentaId);
       },
     }));
-  const cuenta: UnaTarea[] = abiertas
+  const cuenta: UnaTarea[] = deHoy
     .filter((c) => c.comoVa === 'para_cobrar')
     .sort((a, b) => (b.minutosEnElEstado ?? 0) - (a.minutosEnElEstado ?? 0))
     .map((c) => ({
@@ -153,7 +155,7 @@ function lasTareas(
       },
     }));
   const efectivo: UnaTarea[] = enLaCaja
-    ? abiertas.flatMap((c) =>
+    ? deHoy.flatMap((c) =>
         (c.pendientes ?? []).map((p) => ({
           clave: `efectivo-${p.id}`,
           cuentaId: c.cuentaId,
@@ -171,28 +173,26 @@ function lasTareas(
         })),
       )
     : [];
-  const demasiado: UnaTarea[] = esEncargado
-    ? abiertas
-        .filter((c) => llevaDemasiado(c))
-        .map((c) => ({
-          clave: `demasiado-${c.cuentaId}`,
-          cuentaId: c.cuentaId,
-          mesa: c.titulo,
-          que: `Abierta hace ${cuantoLlevan(c.minutos)}`,
-          detalle: `Más de ${String(HORAS_PARA_AVISAR)} h · ${eurosConSimbolo(c.totalCentimos)} sin cobrar`,
-          icono: IconoAtencion,
-          fondo: 'var(--color-mal)',
-          letra: 'var(--color-fondo)',
-          boton: 'Ver',
-          principal: false,
-          alTocar: () => {
-            acciones.alAbrir(c.cuentaId);
-          },
-        }))
-    : [];
+  const demasiado: UnaTarea[] = abiertas
+    .filter((c) => viejas.has(c.cuentaId))
+    .map((c) => ({
+      clave: `demasiado-${c.cuentaId}`,
+      cuentaId: c.cuentaId,
+      mesa: c.titulo,
+      que: `Abierta ${cuantoLlevan(c.minutos)}`,
+      detalle: `${eurosConSimbolo(c.totalCentimos)} sin cobrar · ¿se quedó sin cerrar?`,
+      icono: IconoAtencion,
+      fondo: 'var(--color-mal)',
+      letra: 'var(--color-fondo)',
+      boton: 'Ver',
+      principal: false,
+      alTocar: () => {
+        acciones.alAbrir(c.cuentaId);
+      },
+    }));
   // **El retraso, el primero** (Richi, 6-dic: «hay un plato que lleva 20 min sin salir y sigue en
   // "todo en orden"»): la mesa en rojo del plano sale aquí, con lo que lleva y cuánto.
-  const conRetraso: UnaTarea[] = abiertas
+  const conRetraso: UnaTarea[] = deHoy
     .filter((c) => c.retraso === true)
     .map((c) => {
       const estado = elEstadoDeHoy(c.comoVa, c);
@@ -224,7 +224,7 @@ function lasTareas(
     ['Te toca', [...marchar, ...sinMandar, ...sinPedir]],
     ['Cobro', cuenta],
     ['Efectivo por cobrar', efectivo],
-    ['Para el encargado', demasiado],
+    ['A revisar', demasiado],
   ];
   return grupos.filter(([, tareas]) => tareas.length > 0);
 }
@@ -248,14 +248,12 @@ export function LaColumnaAhora({
   /** En la hoja de la tablet ya lleva su título: sin cabecera. */
   readonly conCabecera?: boolean;
 }) {
-  const { yo, aparato } = usarSesion();
-  const grupos = lasTareas(
-    plano,
-    abiertas,
-    aparato.funcion === 'caja',
-    puedeEditar(yo.permisos, 'accion.quitar_de_cocina'),
-    { alMarchar, alAbrir, alTomarNota },
-  );
+  const { aparato } = usarSesion();
+  const grupos = lasTareas(plano, abiertas, aparato.funcion === 'caja', {
+    alMarchar,
+    alAbrir,
+    alTomarNota,
+  });
   const cuantas = grupos.reduce((n, [, t]) => n + t.length, 0);
   const conTarea = new Set(grupos.flatMap(([, t]) => t.map((x) => x.cuentaId)));
   const enMarcha = abiertas.filter((c) => !conTarea.has(c.cuentaId));
@@ -310,10 +308,9 @@ export function cuantoPideAhora(
   plano: ElPlano,
   abiertas: readonly CuentaEnElPlano[],
   enLaCaja: boolean,
-  esEncargado: boolean,
 ): number {
   const nada = () => undefined;
-  return lasTareas(plano, abiertas, enLaCaja, esEncargado, {
+  return lasTareas(plano, abiertas, enLaCaja, {
     alMarchar: nada,
     alAbrir: nada,
     alTomarNota: nada,

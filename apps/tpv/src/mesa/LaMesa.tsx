@@ -362,7 +362,9 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
       alMandar={() => {
         void mandar();
       }}
-      alCobrar={cobra ? abrirOpciones('cobrar') : null}
+      // Con nada pedido no hay nada que cobrar (6-dic: salía «Cobrar 0,00 €» en naranja). Una mesa
+      // vacía se libera en «⋯».
+      alCobrar={cobra && total > 0 ? abrirOpciones('cobrar') : null}
       alImprimir={
         hayParaLaCuenta
           ? () => {
@@ -370,7 +372,13 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
             }
           : null
       }
-      sinCobrarPorque={cobra ? 'Un momento: llega la sala' : 'Sin permiso para cobrar'}
+      sinCobrarPorque={
+        !cobra
+          ? 'Sin permiso para cobrar'
+          : total === 0
+            ? 'Aún no hay nada que cobrar'
+            : 'Un momento: llega la sala'
+      }
       sinImprimirPorque="No hay impresora para la cuenta"
       avisos={avisos}
       enHoja={enHoja}

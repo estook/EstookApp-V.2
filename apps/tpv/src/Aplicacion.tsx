@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { puedeEditar } from '@estook/permisos';
 import { Boton, EstadoVacio } from '@estook/ui';
 import { usarElTemaDelTpv } from './ganchos/usarElTema.ts';
+import { GiraElAparato } from './inicio/GiraElAparato.tsx';
 import { usarLaLetraDelTpv } from './ganchos/usarLaLetra.ts';
 import { LaPuerta } from './puerta/LaPuerta.tsx';
 import { InstalaEstookTpv } from './puerta/InstalaEstookTpv.tsx';
@@ -112,6 +113,7 @@ function Dentro() {
       {/* **Los avisos** (0148, entrega 2 · 2): arriba a la derecha y en la campana, en todo lo de la
           sala. Quien no toma nota no tiene sala que atender; y el editor de la sala, a lo suyo. */}
       {tomaNota && direccion !== 'sala/editar' && <LosAvisos />}
+      <GiraElAparato />
     </ContextoAlSegundo.Provider>
   );
 }

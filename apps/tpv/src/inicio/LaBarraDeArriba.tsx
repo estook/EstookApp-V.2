@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type ReactNode } from 'react';
-import { IconoAjustes, IconoCandado, IconoReloj } from '@estook/iconos';
+import { IconoAjustes, IconoCandado, IconoCuenta, IconoReloj } from '@estook/iconos';
 import { puedeEditar } from '@estook/permisos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { escucharLaDireccion, irA, irAlPlano, laDireccion } from '../navegar.ts';
@@ -26,8 +26,8 @@ import { usarLaBarraQueCabe } from '../ganchos/usarLaBarraQueCabe.ts';
  * al ver la caja: «igual de distancia del logo de la izquierda que de la derecha»), no al centro de
  * la pantalla. En la tablet de pie no caben en una fila y bajan a la suya.
  *
- * **En el móvil**, arriba solo el símbolo, el título, la campana y quién está (que abre «Tú»); los
- * sitios van abajo, donde llega el pulgar (`LaBarraDeAbajo`).
+ * **En el móvil**, arriba solo el símbolo, el título, la campana, **Tickets** (Richi, 6-dic) y quién
+ * está (que abre «Tú»); los sitios del servicio van abajo, donde llega el pulgar (`LaBarraDeAbajo`).
  *
  * **Con cualquier letra, en una fila** (la entrega 4, 0162): la barra mide si cabe y, si no, quita
  * por orden lo que ya se ve de otra forma —el nombre junto a las iniciales, el título junto al
@@ -48,6 +48,7 @@ export function LaBarraDeArriba({
   const enLaCaja = aparato.funcion === 'caja';
   const tomaNota = puedeEditar(yo.permisos, 'accion.tomar_nota');
   const sitios = usarLosSitios(titulo);
+  const ticketsEnElMovil = sitios.find((s) => s.id === 'tickets');
   const enElMovil = sitios.find((s) => s.puesto)?.texto ?? titulo ?? aparato.local.nombre;
   const cabecera = usarLaBarraQueCabe();
   return (
@@ -123,6 +124,22 @@ export function LaBarraDeArriba({
             />
           )}
           {tomaNota && <BotonDeLaCampana />}
+          {/* **Tickets, arriba en el móvil** (Richi, 6-dic): entre la campana y quién está; abajo
+              quedan los sitios del servicio, con más sitio cada uno. */}
+          {ticketsEnElMovil !== undefined && (
+            <button
+              type="button"
+              aria-label={ticketsEnElMovil.etiqueta}
+              aria-current={ticketsEnElMovil.puesto ? 'page' : undefined}
+              onClick={ticketsEnElMovil.ir}
+              className={[
+                'flex size-10 shrink-0 items-center justify-center rounded-[12px] md:hidden',
+                ticketsEnElMovil.puesto ? 'elegido-naranja' : 'relieve',
+              ].join(' ')}
+            >
+              <IconoCuenta size={20} aria-hidden />
+            </button>
+          )}
           <button
             type="button"
             aria-label="Ajustes"

@@ -11,7 +11,7 @@ import { LA_PUERTA, tocarEnElTpv, verLasMesas } from './la-puerta-del-tpv.ts';
  *   · el aviso sale **arriba a la derecha**, con su botón; la «×» lo quita de la vista y **se queda
  *     en la campana**, que cuenta cuántos hay; «Ya voy» desde la campana lo atiende
  *   · **en el móvil, la barra de abajo** con los mismos sitios que arriba en la tablet (el rediseño
- *     de cristal, 0162): Sala · Rápida · Llevar · Tickets; arriba, la campana y quien está, que
+ *     de cristal, 0162): Sala · Rápida · Llevar; arriba, la campana, Tickets y quien está, que
  *     abre «Tú» con el tema, Ajustes y Bloquear
  *   · **Ajustes en grupos**: Tú, El servicio, El dinero y Los aparatos
  */
@@ -121,9 +121,14 @@ test('los avisos: arriba, la «×», la campana y «Ya voy»; en el móvil la ba
   // ── En el móvil, la barra de abajo: los sitios, como arriba en la tablet (0162) ──
   if (enElMovil) {
     const abajo = page.getByRole('navigation', { name: 'Estook TPV' });
-    for (const nombre of ['Sala', 'Venta rápida', 'Para llevar', 'Tickets y facturas']) {
+    for (const nombre of ['Sala', 'Venta rápida', 'Para llevar']) {
       await expect(abajo.getByRole('button', { name: new RegExp(`^${nombre}`) })).toBeVisible();
     }
+    // Tickets va arriba, entre la campana y la persona (0162, sección 11), no abajo.
+    await expect(abajo.getByRole('button', { name: /^Tickets y facturas/ })).toHaveCount(0);
+    await expect(
+      page.getByRole('banner').getByRole('button', { name: /^Tickets y facturas/ }),
+    ).toBeVisible();
     await expect(abajo.getByRole('button', { name: 'Sala' })).toHaveAttribute(
       'aria-current',
       'page',

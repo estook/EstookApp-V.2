@@ -17,11 +17,12 @@ import { Avatar } from './Avatar.tsx';
 /**
  * **Abajo, en el móvil** (el rediseño del TPV de cristal, 0162; maqueta aprobada el 4-dic): **los
  * mismos cinco sitios** que arriba en la tablet, en cristal y donde llega el pulgar: Sala · Rápida
- * (con su rayo amarillo) · Llevar · Tickets · Reservas, con su número. Los avisos y «Tú» van arriba;
+ * (con su rayo amarillo) · Llevar · Reservas, con su número. Los avisos, Tickets (Richi, 6-dic) y «Tú» van arriba;
  * «Mías», en la sala, junto a las zonas. En la tablet y el PC no sale.
  */
 export function LaBarraDeAbajo() {
-  const sitios = usarLosSitios(undefined);
+  // Tickets va arriba, entre la campana y quién está (Richi, 6-dic): abajo, lo del servicio.
+  const sitios = usarLosSitios(undefined).filter((s) => s.id !== 'tickets');
   if (sitios.length === 0) return null;
   return (
     <>

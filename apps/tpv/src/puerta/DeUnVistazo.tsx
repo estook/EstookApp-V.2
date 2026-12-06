@@ -84,7 +84,7 @@ function LaPila({
   readonly lado: number;
 }) {
   return (
-    <span className="flex">
+    <span className="flex items-center">
       {fichados.slice(0, 5).map((f, i) => (
         <span
           key={`${f.nombre}-${f.desde}`}
@@ -94,6 +94,15 @@ function LaPila({
           <Avatar nombre={f.nombre} iniciales={f.iniciales} lado={lado} />
         </span>
       ))}
+      {/* Más de cinco: «+3», en su círculo, para que se sepa que hay más (Richi, 6-dic). */}
+      {fichados.length > 5 && (
+        <span
+          className="relieve-fuerte grid place-items-center rounded-redondo letra-[11px] font-extrabold tabular-nums shadow-[0_0_0_2px_var(--color-fondo)]"
+          style={{ marginLeft: -8, width: lado, height: lado }}
+        >
+          +{fichados.length - 5}
+        </span>
+      )}
     </span>
   );
 }
@@ -178,7 +187,7 @@ export function LasTarjetas({
         icono={IconoReloj}
         color="bg-[var(--naranja-tinte)] text-[var(--naranja-letra)]"
         titulo="Han fichado"
-        cifra={fichados.length === 0 ? 'Nadie' : <LaPila fichados={fichados} lado={32} />}
+        cifra={fichados.length === 0 ? 'Nadie' : <LaPila fichados={fichados} lado={28} />}
         etiqueta={
           fichados.length === 0
             ? undefined
@@ -246,7 +255,7 @@ export function LasTarjetas({
  * Lo que necesita una tarjeta para que nada se parta, con la letra normal: su texto más largo
  * («Próxima 21:00 · 4 pers.») y sus márgenes. Con la grande, más; con la pequeña, menos.
  */
-const ANCHO_DE_UNA_TARJETA = 188;
+const ANCHO_DE_UNA_TARJETA = 210;
 
 /**
  * **En fila si caben; si no, de dos en dos, o de una en una** (maqueta del 4-dic; Richi, 5-dic: con
@@ -334,29 +343,34 @@ function Tarjeta({
   readonly etiqueta?: string | undefined;
   readonly avisa?: boolean;
 }) {
+  // **Compacta** (Richi, 6-dic: «no hagas fichas enormes si no hay tanto texto»): el icono a la
+  // izquierda y, al lado, el título, la cifra y el detalle. Llena (diez fichados, un aviso largo),
+  // el detalle se queda en dos renglones como mucho, sin empujar nada.
   return (
     <section
       aria-label={etiqueta ?? titulo}
-      className="vidrio flex min-w-0 flex-col gap-2 rounded-[20px] px-[14px] py-[13px] xl:min-h-[128px] xl:px-4 xl:py-[15px]"
+      className="vidrio flex min-w-0 items-start gap-3 rounded-[18px] px-[14px] py-3 xl:px-4"
     >
-      <span className="flex items-center gap-[9px] letra-[13px] font-bold text-texto-suave">
-        <Cuadro icono={icono} color={color} lado={30} />
-        <span className="min-w-0 break-words">{titulo}</span>
-      </span>
-      <span className="flex min-h-8 items-center letra-[22px] font-extrabold leading-[1.1] tracking-[-0.01em]">
-        {cifra}
-      </span>
-      {detalle !== null && (
-        <span
-          className={[
-            'flex items-start gap-[6px] break-words letra-[12.5px] font-semibold leading-[1.3]',
-            avisa ? 'text-atencion' : 'text-texto-tenue',
-          ].join(' ')}
-        >
-          {avisa && <IconoAtencion size={15} aria-hidden className="mt-px shrink-0" />}
-          <span className="min-w-0">{detalle}</span>
+      <Cuadro icono={icono} color={color} lado={34} />
+      <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+        <span className="break-words letra-[12.5px] font-bold leading-tight text-texto-suave">
+          {titulo}
         </span>
-      )}
+        <span className="flex min-h-7 items-center letra-[20px] font-extrabold leading-[1.1] tracking-[-0.01em]">
+          {cifra}
+        </span>
+        {detalle !== null && (
+          <span
+            className={[
+              'flex items-start gap-[5px] letra-[12px] font-semibold leading-[1.3]',
+              avisa ? 'text-atencion' : 'text-texto-tenue',
+            ].join(' ')}
+          >
+            {avisa && <IconoAtencion size={14} aria-hidden className="mt-px shrink-0" />}
+            <span className="line-clamp-2 min-w-0 break-words">{detalle}</span>
+          </span>
+        )}
+      </span>
     </section>
   );
 }

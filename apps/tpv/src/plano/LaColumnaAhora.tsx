@@ -190,7 +190,37 @@ function lasTareas(
           },
         }))
     : [];
+  // **El retraso, el primero** (Richi, 6-dic: «hay un plato que lleva 20 min sin salir y sigue en
+  // "todo en orden"»): la mesa en rojo del plano sale aquí, con lo que lleva y cuánto.
+  const conRetraso: UnaTarea[] = abiertas
+    .filter((c) => c.retraso === true)
+    .map((c) => {
+      const estado = elEstadoDeHoy(c.comoVa, c);
+      const minutos = losMinutos(estado, c);
+      return {
+        clave: `retraso-${c.cuentaId}`,
+        cuentaId: c.cuentaId,
+        mesa: c.titulo,
+        que: 'Retraso',
+        // «P1 · 0/1 · 22 min en cocina»: qué lleva y cuánto, en palabras.
+        detalle: [
+          laPalabra(estado, c),
+          minutos === null ? null : `${cuantoLlevan(minutos)} en cocina`,
+        ]
+          .filter((t) => t !== null)
+          .join(' · '),
+        icono: IconoAtencion,
+        fondo: 'var(--color-mesa-retraso)',
+        letra: 'var(--color-sobre-mesa-retraso)',
+        boton: 'Ver',
+        principal: false,
+        alTocar: () => {
+          acciones.alAbrir(c.cuentaId);
+        },
+      };
+    });
   const grupos: (readonly [string, readonly UnaTarea[]])[] = [
+    ['Con retraso', conRetraso],
     ['Te toca', [...marchar, ...sinMandar, ...sinPedir]],
     ['Cobro', cuenta],
     ['Efectivo por cobrar', efectivo],
@@ -248,17 +278,17 @@ export function LaColumnaAhora({
         </div>
       )}
       <div className="flex min-h-0 flex-1 flex-col gap-[14px] overflow-y-auto px-e3 pb-[14px]">
-        {cuantas === 0 ? (
-          <TodoEnOrden />
-        ) : (
-          grupos.map(([titulo, tareas]) => (
-            <Grupo key={titulo} titulo={titulo} cuantas={tareas.length}>
-              {tareas.map((t) => (
-                <Tarea key={t.clave} tarea={t} />
-              ))}
-            </Grupo>
-          ))
-        )}
+        {/* «Todo en orden» solo con la sala parada de verdad: nada por hacer y nada en marcha, ni en
+            cocina (Richi, 6-dic: con bebidas y platos pedidos no puede decir «nada pendiente»). */}
+        {cuantas === 0
+          ? enMarcha.length === 0 && <TodoEnOrden />
+          : grupos.map(([titulo, tareas]) => (
+              <Grupo key={titulo} titulo={titulo} cuantas={tareas.length}>
+                {tareas.map((t) => (
+                  <Tarea key={t.clave} tarea={t} />
+                ))}
+              </Grupo>
+            ))}
         {enMarcha.length > 0 && (
           <Grupo titulo="En marcha" cuantas={enMarcha.length}>
             <li className="relieve rounded-[16px] px-[6px] py-1">
@@ -302,7 +332,7 @@ function TodoEnOrden() {
         <IconoBien size={30} strokeWidth={2.6} />
       </span>
       <span className="mt-e2 letra-[18px] font-bold">Todo en orden</span>
-      <span className="letra-[13px] text-texto-tenue">Nada pendiente en la sala.</span>
+      <span className="letra-[13px] text-texto-tenue">Ninguna mesa abierta ni nada pendiente.</span>
     </div>
   );
 }
@@ -330,9 +360,10 @@ function Grupo({
 function Tarea({ tarea: t }: { readonly tarea: UnaTarea }) {
   const Dibujo = t.icono;
   return (
-    // En la columna estrecha (la caja de 1024) el botón baja bajo el texto: al lado lo apretaba y
-    // «sentados hace 4 h 15 min» se cortaba (Richi, 4-dic: revisarlo todo).
-    <li className="relieve grid grid-cols-[2.625rem_minmax(0,1fr)] items-center gap-x-[11px] gap-y-[8px] rounded-[16px] p-[10px] @xs:grid-cols-[2.625rem_minmax(0,1fr)_auto]">
+    // El botón, siempre a la derecha del texto; el texto baja de línea si no cabe (el repaso del
+    // 6-dic: en la caja de 1024, «Ver» solo en su fila debajo parecía roto). Solo en una columna
+    // de menos de 15rem, que no hay, bajaría.
+    <li className="relieve grid grid-cols-[2.625rem_minmax(0,1fr)] items-center gap-x-[11px] gap-y-[8px] rounded-[16px] p-[10px] @[15rem]:grid-cols-[2.625rem_minmax(0,1fr)_auto]">
       <span
         aria-hidden
         className="grid size-[2.625rem] place-items-center rounded-[13px]"
@@ -359,7 +390,7 @@ function Tarea({ tarea: t }: { readonly tarea: UnaTarea }) {
         onClick={t.alTocar}
         aria-label={`${t.boton}: ${t.mesa}`}
         className={[
-          'col-start-2 h-9 justify-self-start whitespace-nowrap rounded-[11px] px-[13px] letra-[13px] font-bold @xs:col-start-auto @xs:justify-self-auto',
+          'col-start-2 h-9 justify-self-start whitespace-nowrap rounded-[11px] px-[13px] letra-[13px] font-bold @[15rem]:col-start-auto @[15rem]:justify-self-auto',
           t.principal ? 'boton-naranja' : 'relieve-fuerte',
         ].join(' ')}
       >

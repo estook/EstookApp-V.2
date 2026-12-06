@@ -376,3 +376,58 @@
   color: #ffffff;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
+
+/*
+ * **Gira el aparato** (Richi, 6-dic; `inicio/GiraElAparato.tsx`): el móvil, en vertical; la tablet,
+ * en horizontal. Solo en aparatos táctiles: el PC y la caja de Windows no lo ven nunca.
+ */
+.gira-el-movil,
+.gira-la-tablet {
+  display: none;
+}
+
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .gira-el-aparato {
+    display: flex;
+  }
+  .gira-el-aparato .gira-el-movil {
+    display: grid;
+  }
+  .gira-el-aparato b.gira-el-movil,
+  .gira-el-aparato span.gira-el-movil:not([aria-hidden]) {
+    display: block;
+  }
+}
+
+@media (pointer: coarse) and (orientation: portrait) and (min-width: 600px) {
+  .gira-el-aparato {
+    display: flex;
+  }
+  .gira-el-aparato .gira-la-tablet {
+    display: grid;
+  }
+  .gira-el-aparato b.gira-la-tablet,
+  .gira-el-aparato span.gira-la-tablet:not([aria-hidden]) {
+    display: block;
+  }
+}
+
+@keyframes girar {
+  0%,
+  20% {
+    transform: rotate(0deg);
+  }
+  50%,
+  70% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gira-el-aparato svg {
+    animation: none;
+  }
+}

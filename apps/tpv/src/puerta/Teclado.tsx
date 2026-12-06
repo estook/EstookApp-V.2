@@ -34,7 +34,7 @@ export function Teclado({
     </button>
   );
   return (
-    <div className="grid w-full grid-cols-3 gap-[10px]">
+    <div className="mx-auto grid w-full max-w-[max(25rem,calc(25rem*var(--escala)))] grid-cols-3 gap-[10px]">
       {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(tecla)}
       {extra ?? <span />}
       {tecla('0')}

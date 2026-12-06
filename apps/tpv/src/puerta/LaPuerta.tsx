@@ -17,6 +17,7 @@ import { irA, laDireccion } from '../navegar.ts';
 import { ContextoDeSesion, type SesionDeLaSala } from '../sesion/Sesion.tsx';
 import { ElPin } from './ElPin.tsx';
 import { LaPantallaDeCocina } from '../cocina/LaPantallaDeCocina.tsx';
+import { GiraElAparato } from '../inicio/GiraElAparato.tsx';
 import { usarElBloqueo } from '../ganchos/usarElBloqueo.ts';
 import { Vincular } from './Vincular.tsx';
 import { YaNoEstaVinculado } from './YaNoEstaVinculado.tsx';
@@ -276,23 +277,27 @@ function ConLlave({
   }
 
   if (dentro === null) {
+    // La puerta también: el móvil en vertical y la tablet en horizontal (Richi, 6-dic).
     return (
-      <ElPin
-        llave={llave}
-        aparato={aparato}
-        antesDeEntrar={subirAhora}
-        alDesvincularse={() => {
-          alDesvincular(local.current);
-        }}
-        alEntrar={(nuevo) => {
-          // **Todos a la sala** (la entrada nueva, 26-oct): ya no hay inicio de baldosas. Salvo
-          // quien tocó «Abrir caja» o «Cerrar caja» al lado de Fichar (0144): entra directo a
-          // hacerlo, que es para lo que tecleó su PIN. Y quien tocó un cobro pendiente (0145), a cobrarlo.
-          // Y desde el rediseño (0148), la venta rápida y los tickets, los otros botones de la puerta.
-          if (!LO_QUE_SE_TOCA_EN_LA_PUERTA.test(laDireccion())) irA('');
-          setDentro(nuevo);
-        }}
-      />
+      <>
+        <GiraElAparato />
+        <ElPin
+          llave={llave}
+          aparato={aparato}
+          antesDeEntrar={subirAhora}
+          alDesvincularse={() => {
+            alDesvincular(local.current);
+          }}
+          alEntrar={(nuevo) => {
+            // **Todos a la sala** (la entrada nueva, 26-oct): ya no hay inicio de baldosas. Salvo
+            // quien tocó «Abrir caja» o «Cerrar caja» al lado de Fichar (0144): entra directo a
+            // hacerlo, que es para lo que tecleó su PIN. Y quien tocó un cobro pendiente (0145), a cobrarlo.
+            // Y desde el rediseño (0148), la venta rápida y los tickets, los otros botones de la puerta.
+            if (!LO_QUE_SE_TOCA_EN_LA_PUERTA.test(laDireccion())) irA('');
+            setDentro(nuevo);
+          }}
+        />
+      </>
     );
   }
   return (

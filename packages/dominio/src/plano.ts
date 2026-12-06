@@ -340,7 +340,6 @@ export const PLANTILLAS_DE_SALA: readonly PlantillaDeSala[] = [
       { que: 'barra', x: 60, y: 60, ancho: 460 },
       ...[0, 1, 2, 3].map((i) => ({ que: 'taburete' as const, x: 90 + i * 100, y: 200 })),
       ...filas('cuadrada', 4, 3, 2, 600, 80, 130, 300),
-      { que: 'puerta', x: 420, y: 950 },
     ],
   },
   {
@@ -352,7 +351,6 @@ export const PLANTILLAS_DE_SALA: readonly PlantillaDeSala[] = [
       ...filas('cuadrada', 2, 4, 1, 80, 70, 230, 0),
       ...filas('cuadrada', 4, 4, 1, 80, 380, 230, 0),
       ...filas('redonda', 4, 4, 1, 80, 690, 230, 0),
-      { que: 'puerta', x: 450, y: 960 },
     ],
   },
   {
@@ -360,10 +358,10 @@ export const PLANTILLAS_DE_SALA: readonly PlantillaDeSala[] = [
     nombre: 'Terraza de 8',
     frase: 'Ocho mesas redondas de dos y de cuatro, en dos filas.',
     sala: 'Terraza',
+    // Sin puertas ni plantas (Richi, 6-dic, 0162): en el plano no decían nada y parecían un fallo.
     cosas: [
       ...filas('redonda', 2, 4, 1, 80, 120, 230, 0),
       ...filas('redonda', 4, 4, 1, 80, 560, 230, 0),
-      ...[0, 1, 2].map((i) => ({ que: 'planta' as const, x: 200 + i * 230, y: 420 })),
     ],
   },
 ];

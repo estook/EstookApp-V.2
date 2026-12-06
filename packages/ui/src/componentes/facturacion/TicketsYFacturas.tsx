@@ -386,7 +386,9 @@ export function TicketsYFacturas({
   return (
     <div className="flex flex-col gap-e4">
       {l.puede.aMano && (
-        <div className="flex flex-wrap justify-end gap-e2">
+        // En el móvil, los dos a lo ancho y del mismo tamaño (el repaso del TPV, 6-dic): a la
+        // derecha quedaban sueltos, con un hueco a la izquierda.
+        <div className="grid grid-cols-2 gap-e2 sm:flex sm:flex-wrap sm:justify-end">
           <Boton
             tono="secundario"
             onClick={() => {
@@ -498,9 +500,8 @@ export function TicketsYFacturas({
             Elegir fechas
           </UnFiltro>
         )}
-        <span aria-hidden className="mx-e1 text-texto-tenue">
-          ·
-        </span>
+        {/* Una raya entre los días y de quién; en el móvil, donde bajan de fila, no hace falta. */}
+        <span aria-hidden className="mx-e1 h-6 w-px bg-borde max-sm:hidden" />
         {/* Con la API de antes de la 0156, el tipo en pastillas, como estaba. */}
         {l.cifras === undefined &&
           losTipos.map((f) => (

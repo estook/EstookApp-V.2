@@ -312,3 +312,60 @@ editor de la sala, la entrada, el PIN y cada apartado de Ajustes. Cada pantalla 
 con un recorrido que avisa de lo que se corta, se sale o baja de línea (no queda como prueba del repositorio).
 
 **Con esta entrega, el rediseño del TPV de cristal está entero.** Lo siguiente es Estook Pay · 2 · 2.
+
+## 11 · El repaso del 6-dic
+
+En `el-rediseno-del-tpv-el-repaso`, sin migración; **la API se despliega** porque cambian las plantillas de
+la sala (`packages/dominio`). Richi, tras la entrega 4: «hay muchas cosas a arreglar del diseño… pon a
+prueba como trabajador el TPV». Lo que hace cada pantalla sigue siendo el de hoy, salvo lo que él pidió.
+
+**Lo que pidió Richi:**
+
+1. **El móvil, en vertical; la tablet, en horizontal.** Si se gira al revés, una pantalla encima lo dice
+   («Gira el móvil», «Gira la tablet») sin perder lo de debajo; instalada en Android, además, el aparato no
+   gira. Solo en aparatos táctiles: el PC, la caja para Windows y las pantallas de cocina y barra, no.
+2. **Las formas de pago, en Ajustes**: un apartado nuevo, **«Formas de pago»** (grupo El dinero), con
+   efectivo y tarjeta siempre, Bizum y cheque restaurante para encender, y las propinas en efectivo. Antes
+   iban escondidas dentro de «La caja». Se guardan igual que antes (mismo comando).
+3. **El ratón sobre una mesa ya no la mueve**: en vez de agrandarse, la rodea un anillo. Nada se desplaza.
+4. **En el móvil, Tickets va arriba**, entre la campana y la persona; la barra de abajo queda en tres.
+5. **El editor de la sala**: las mesas, iguales que en la sala (el mismo cristal); la paleta, con el dibujo
+   de cada pieza; una barra o una columna **puestas de lado llegan al borde derecho**; fuera **pared, puerta
+   y planta** (las plantillas ya no las traen; las que tenga un local se ven y se pueden borrar); el texto
+   de la columna ya no se sale.
+6. **«Recomendados» cabe** en la columna de categorías: la columna crece con la letra y la palabra larga
+   se parte bien.
+7. **«Ahora» no dice «Todo en orden» si hay algo pendiente**, y un plato que pasa del tiempo de la cocina
+   sale primero, en rojo, en **«Con retraso»**, con los minutos que lleva («25 min en cocina»).
+8. **Dividir en el móvil**: las cuatro formas de pago de cada parte van en una rejilla que cabe (dos y
+   dos), y los botones de Tickets y facturas, en dos columnas.
+9. **La venta rápida en el móvil**: fuera «Aquí | Llevar»; **«Para llevar»** es un botón más, con su dibujo,
+   junto a «Nombre o nº» y «Pasar a mesa».
+
+**La entrada** (Richi: «no hagas fichas enormes si no hay tanto texto»): las cuatro tarjetas son
+compactas, con el dibujo a la izquierda y el título, la cifra y el detalle al lado; el detalle va en dos
+renglones como mucho. Con más de cinco fichados, un círculo «+3» dice que hay más. El teclado del PIN ya no
+se estira a todo el ancho en las pantallas grandes.
+
+**Lo que se arregló al probarlo como camarero** (abrir mesas, pedir, mandar, cobrar y dividir en los cuatro
+tamaños):
+
+- «Sin fichar» y «No has fichado la entrada» tenían el aspecto de antes: ahora, de cristal, como la puerta.
+- El aviso de «Descarga la caja» para imprimir, de cristal y con «Ahora no».
+- Con la columna «Ahora» a la vista (de 1024 en adelante), los avisos de efectivo pendiente y de las seis
+  horas ya no flotan encima: están en la columna y en la campana.
+- En las mesas pequeñas del móvil, la pastilla, la exclamación y la campana van dentro de la mesa y ya no
+  chocan con la de al lado.
+
+**Lo que decidió la IA:**
+
+1. **Bloquear el giro, sí**: un TPV se usa siempre igual, y así cada pantalla se diseña para una forma.
+   Se avisa en vez de girar a la fuerza porque solo Android instalado deja bloquearlo.
+2. **El cheque restaurante no sale en la venta rápida**, como hasta hoy: es para comidas en el local.
+3. **Lo que se queda para otra entrega**: Abrir caja con su aspecto de antes (en 1366 × 768 su botón queda
+   bajo el borde y hay que bajar), el asa de girar del editor se corta si la pieza toca el borde de arriba, y
+   «Sale en un hueco» puede caer encima de una mesa. **Ajustes que aún no hay**: el texto de arriba y de
+   abajo del ticket y los descuentos (R3 · 2 · 2, aplazados).
+
+**Revisado** en 1366 × 768, 1024 × 768, 820 × 1180 (para ver el aviso de girar) y 390 × 844, en la caja y en el comandero, con
+la cocina en pantalla y el rojo a los dos minutos para ver el retraso.

@@ -1167,7 +1167,9 @@ export function Cobrar({
 
         {formaVista === 'dividir' && (
           <>
-            <div className="flex flex-wrap gap-e2" role="group" aria-label="Cómo se divide">
+            {/* Las tres maneras en una fila, del mismo ancho (el repaso del 6-dic: en el móvil se
+                partían en dos filas desiguales). */}
+            <div className="grid grid-cols-3 gap-e2" role="group" aria-label="Cómo se divide">
               {(
                 [
                   ['iguales', 'A partes iguales'],
@@ -1183,7 +1185,7 @@ export function Cobrar({
                   onClick={() => {
                     setDivide(d);
                   }}
-                  className={`min-h-toque rounded-redondo px-e4 font-bold disabled:opacity-40 ${
+                  className={`min-h-12 rounded-[14px] px-e2 text-center letra-[13.5px] font-bold leading-tight disabled:opacity-40 md:letra-[14.5px] ${
                     divideVisto === d ? 'elegido-naranja' : 'relieve-fuerte'
                   }`}
                 >
@@ -1231,18 +1233,24 @@ export function Cobrar({
                     return (
                       <li
                         key={parte}
-                        className={`flex flex-wrap items-center justify-between gap-e2 rounded-[16px] relieve p-e3 ${pagada ? 'opacity-60' : ''}`}
+                        // La parte arriba y sus botones debajo, en una rejilla que se reparte el
+                        // ancho (Richi, 6-dic: en el móvil, Efectivo · caja, Tarjeta, Bizum y
+                        // Cheque se salían de la caja). Con dos formas van en una fila; con
+                        // cuatro, en dos de dos en el móvil y en una en la caja.
+                        className={`flex flex-col gap-e2 rounded-[16px] relieve p-e3 ${pagada ? 'opacity-60' : ''}`}
                       >
-                        <span className="font-bold">
-                          Parte {parte} ·{' '}
-                          <span className="tabular-nums">{eurosConSimbolo(importe)}</span>
+                        <span className="flex items-center justify-between gap-e2">
+                          <span className="font-bold">Parte {parte}</span>
+                          {pagada ? (
+                            <span className="rounded-redondo bg-bien-suave px-e3 py-e1 font-bold text-bien">
+                              ✓ Cobrada · {eurosConSimbolo(importe)}
+                            </span>
+                          ) : (
+                            <b className="letra-[17px] tabular-nums">{eurosConSimbolo(importe)}</b>
+                          )}
                         </span>
-                        {pagada ? (
-                          <span className="rounded-redondo bg-bien-suave px-e3 py-e1 font-bold text-bien">
-                            ✓ Cobrada
-                          </span>
-                        ) : (
-                          <span className="flex gap-e2">
+                        {!pagada && (
+                          <span className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.25rem),1fr))] gap-e2">
                             {c.formas.map((f) => (
                               <button
                                 key={f}
@@ -1255,7 +1263,7 @@ export function Cobrar({
                                       : { forma: f, importe },
                                   ])
                                 }
-                                className="min-h-toque min-w-[6rem] rounded-redondo relieve-fuerte px-e3 font-bold"
+                                className="min-h-12 rounded-[13px] relieve-fuerte px-e2 letra-[14px] font-bold leading-tight disabled:opacity-40"
                               >
                                 {enLaMesa && f === 'efectivo'
                                   ? 'Efectivo · caja'
@@ -1281,7 +1289,7 @@ export function Cobrar({
                   <span className="text-texto-suave">Marcado</span>
                   <b className="tabular-nums">{eurosConSimbolo(marcado)}</b>
                 </div>
-                <div className="grid grid-cols-2 gap-e2">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.25rem),1fr))] gap-e2">
                   {c.formas.map((f) => (
                     <button
                       key={f}
@@ -1301,12 +1309,18 @@ export function Cobrar({
                           ],
                         )
                       }
-                      className="min-h-toque-cocina rounded-[14px] relieve-fuerte font-bold disabled:opacity-40"
+                      // El nombre arriba y el importe debajo: «Efectivo · caja 34,90 €» en una
+                      // línea no cabía en el móvil.
+                      className="flex min-h-toque-cocina flex-col items-center justify-center gap-[2px] rounded-[14px] relieve-fuerte px-e2 py-e1 font-bold leading-tight disabled:opacity-40"
                     >
-                      {enLaMesa && f === 'efectivo'
-                        ? 'Efectivo · caja'
-                        : NOMBRE_DE_LA_FORMA_DE_PAGO[f]}{' '}
-                      {eurosConSimbolo(marcado)}
+                      <span className="letra-[14px]">
+                        {enLaMesa && f === 'efectivo'
+                          ? 'Efectivo · caja'
+                          : NOMBRE_DE_LA_FORMA_DE_PAGO[f]}
+                      </span>
+                      <span className="letra-[13px] tabular-nums text-texto-suave">
+                        {eurosConSimbolo(marcado)}
+                      </span>
                     </button>
                   ))}
                 </div>

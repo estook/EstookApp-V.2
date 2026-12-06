@@ -21,7 +21,7 @@ import { LasReservasEnAjustes } from './LasReservasEnAjustes.tsx';
 import { usarLasReservas } from '../ganchos/usarLasReservas.ts';
 import { CocinaYBarra } from './CocinaYBarra.tsx';
 import { ImpresorasYCajon } from './ImpresorasYCajon.tsx';
-import { LaCajaEnAjustes } from './LaCajaEnAjustes.tsx';
+import { LaCajaEnAjustes, LosCobrosEnAjustes } from './LaCajaEnAjustes.tsx';
 import { Productos } from '../productos/Productos.tsx';
 import { LaDeclaracion } from './LaDeclaracion.tsx';
 import { LaFacturacion } from './LaFacturacion.tsx';
@@ -30,6 +30,7 @@ import { ElegirLaLetra } from './ElegirLaLetra.tsx';
 import { Avatar } from '../inicio/Avatar.tsx';
 import { LaBarraDeAbajo } from '../inicio/LaBarraDeAbajo.tsx';
 import { usarLaFacturacionDelTpv } from '../ganchos/usarLaFacturacionDelTpv.ts';
+import { usarLaCaja } from '../ganchos/usarLaCaja.ts';
 
 /**
  * **Ajustes del TPV**, detrás del engranaje (la entrada nueva, maqueta 2; Anexo 11.13): todo lo
@@ -79,6 +80,7 @@ const DE_AQUI_DENTRO: readonly string[] = [
   'aparatos',
   'impresoras',
   'caja',
+  'cobros',
   'pin',
   'facturacion',
   'declaracion',
@@ -147,6 +149,17 @@ function losApartados(permisos: Parameters<typeof puedeEditar>[0]): Apartado[] {
       tono: 'verde',
       grupo: 'El dinero',
       ir: 'ajustes/caja',
+      puede: ajusta,
+    },
+    // **Las formas de pago y las propinas, con su apartado** (Richi, 6-dic: «no veo el tema pagos,
+    // si aceptar Bizum, cheques… ¿dónde está eso?»). Estaban dentro de «La caja», al fondo.
+    {
+      id: 'cobros',
+      nombre: 'Formas de pago',
+      dibujo: 'cobros',
+      tono: 'azul',
+      grupo: 'El dinero',
+      ir: 'ajustes/cobros',
       puede: ajusta,
     },
     // Cómo factura el local (0127): quien hace el alta, como en Estook.
@@ -351,6 +364,8 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
             <ImpresorasYCajon />
           ) : loElegido === 'caja' ? (
             <LaCajaEnAjustes />
+          ) : loElegido === 'cobros' ? (
+            <LosCobrosEnAjustes />
           ) : loElegido === 'facturacion' ? (
             <LaFacturacion />
           ) : loElegido === 'declaracion' ? (
@@ -511,7 +526,16 @@ function ComoEsta({ id }: { readonly id: string }) {
   if (id === 'impresoras') return <LasImpresorasDelLocal />;
   if (id === 'facturacion') return <ComoFacturaEnCorto />;
   if (id === 'pin') return <ElBloqueo />;
+  if (id === 'cobros') return <LasFormasDePago />;
   return null;
+}
+
+/** Cuántas formas de pago acepta el local: efectivo y tarjeta siempre, más Bizum y el cheque. */
+function LasFormasDePago() {
+  const caja = usarLaCaja();
+  const a = caja.data?.ajustes;
+  if (a === undefined) return null;
+  return <>{2 + (a.conBizum ? 1 : 0) + (a.conCheque ? 1 : 0)}</>;
 }
 
 /** Cuántos productos tiene la botonera, si ya hay. */

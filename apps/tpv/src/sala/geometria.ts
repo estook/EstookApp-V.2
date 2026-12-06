@@ -1,9 +1,12 @@
 import {
+  LADO_DEL_PLANO,
   LO_MAS_PEQUENO,
   PASO_DEL_IMAN,
+  PROPORCION_DEL_PLANO,
   alIman,
   dentroDelPlano,
   elGiroConIman,
+  enUnidades,
   lasGuias,
   type Caja,
   type Guia,
@@ -146,4 +149,26 @@ export function moverVariasHasta(
   const pasoX = Math.min(Math.max(alIman(du), -minX), 1000 - maxX);
   const pasoY = Math.min(Math.max(alIman(dv), -minY), 1000 - maxY);
   return desde.map((c) => ({ ...c, x: c.x + pasoX, y: c.y + pasoY }));
+}
+
+/**
+ * **De lado, se guarda derecha** (Richi, 6-dic: «la puerta en vertical no se puede pegar a la
+ * derecha, lo cuenta como si estuviera en horizontal»). El plano limita cada cosa por su caja sin
+ * girar, y una caja tumbada a 90° asoma por los lados aunque se vea estrecha. Así que lo girado a
+ * 90°, 180° o 270° pasa a 0° con el ancho y el fondo cambiados: **se ve igual**, en el mismo sitio,
+ * y se pega a cualquier pared. El plano se pinta 16 por 10: un lado de ancho mide en la pantalla lo
+ * que 1,6 de fondo, por eso se convierte al cambiarlos. Lo demás (0° o en diagonal), tal cual.
+ */
+export function derechaSiEstaDeLado(c: Colocacion): Colocacion {
+  if (c.giro !== 90 && c.giro !== 180 && c.giro !== 270) return c;
+  if (c.giro === 180) return { ...c, giro: 0 };
+  const entre = (v: number) => Math.min(Math.max(v, LO_MAS_PEQUENO), LADO_DEL_PLANO);
+  const ancho = entre(enUnidades(c.fondo / PROPORCION_DEL_PLANO));
+  const fondo = entre(enUnidades(c.ancho * PROPORCION_DEL_PLANO));
+  const centroX = c.x + c.ancho / 2;
+  const centroY = c.y + c.fondo / 2;
+  return {
+    ...dentroDelPlano({ x: centroX - ancho / 2, y: centroY - fondo / 2, ancho, fondo }),
+    giro: 0,
+  };
 }

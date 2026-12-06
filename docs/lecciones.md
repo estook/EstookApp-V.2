@@ -1312,3 +1312,11 @@
      texto se cortaba con «…» o se montaba. **Al cambiar una ventana de hoja a cristal, se abre desde la
      hoja del móvil; y lo que lleva texto se mide con la letra (`letra-[…]`, `calc(…*var(--escala))`) y se
      mira en las tres letras.** Una baldosa con proporción solo crece con `overflow: clip`, no con `hidden`.
+
+292. **Un fallo de compilación puede salir disfrazado de otro.** En el repaso del 6-dic (0162, sección 11),
+     al mover un bloque de Ajustes quedó un JSX roto. La compilación de Estook TPV no dijo dónde: el
+     complemento que escribe la dirección del QR busca `dist/index.html` al acabar y, como no existía,
+     **el único error visible era «ENOENT» en ese complemento**. La vista del navegador se quedó en blanco y
+     el compilador vigilante se paró sin avisar. **Después de cada cambio a mano en un fichero, se pasa
+     `tsc` antes de mirar la pantalla; y si la compilación habla de un fichero que falta, se busca primero
+     un error de antes.**

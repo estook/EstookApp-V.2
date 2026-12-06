@@ -35,6 +35,17 @@ import { usarQueQuepa } from '../ganchos/usarQueQuepa.ts';
 import { usarElSitio, usarElSitioDerecho } from '../ganchos/usarElSitio.ts';
 import { lasSillas } from './sillas.ts';
 import { Avatar } from '../inicio/Avatar.tsx';
+import { DORADO } from '../mesa/Pagado.tsx';
+
+/**
+ * **La cifra de la mesa en el plano** (0167): con algo pagado, lo que falta por cobrar; si no, el
+ * total. Una API de antes no dice lo pagado: el total, como siempre.
+ */
+export function laCifraDeLaMesa(cuenta: CuentaEnElPlano): number {
+  return (cuenta.pagadoCentimos ?? 0) > 0 && cuenta.pendienteCentimos !== undefined
+    ? cuenta.pendienteCentimos
+    : cuenta.totalCentimos;
+}
 
 /**
  * **Una mesa en el plano, sin abrirla** (T2, Anexo 11.8; rehecha en el rediseño, 0148 y 0162): su
@@ -319,6 +330,7 @@ export function MesaEnElPlano({
     retraso ? 'con retraso' : null,
     campana ? 'la cocina acaba de sacar algo' : null,
     enCaja ? 'cobro pendiente en la caja' : null,
+    cuenta?.pagada === true ? 'pagada, sigue abierta' : null,
     seHaIdo ? `${cuenta.camarero ?? 'su camarero'} ha fichado la salida` : null,
     demasiado ? `lleva más de ${String(HORAS_PARA_AVISAR)} horas abierta` : null,
     reservada ? `reservada a las ${reserva.hora}` : null,
@@ -433,7 +445,16 @@ export function MesaEnElPlano({
                 <span aria-hidden className="h-[10px] w-px bg-current opacity-40" />
               </>
             )}
-            <span>{euros(cuenta.totalCentimos)} €</span>
+            <span>{euros(laCifraDeLaMesa(cuenta))} €</span>
+          </span>
+        )}
+        {cuenta?.pagada === true && (
+          // **Pagada, sigue abierta** (0167): en dorado, sin tocar su estado ni su color.
+          <span
+            style={DORADO}
+            className="mt-[2px] whitespace-nowrap rounded-redondo px-e2 text-etiqueta font-extrabold"
+          >
+            Pagada
           </span>
         )}
         {reservada && (
@@ -563,8 +584,16 @@ export function TarjetaSinMesa({
         </span>
       )}
       <span className="text-secundario font-semibold opacity-90">
-        {euros(cuenta.totalCentimos)} €
+        {euros(laCifraDeLaMesa(cuenta))} €
       </span>
+      {cuenta.pagada === true && (
+        <span
+          style={DORADO}
+          className="self-start rounded-redondo px-e2 text-etiqueta font-extrabold"
+        >
+          Pagada
+        </span>
+      )}
       {(cuenta.pendientes ?? []).length > 0 && (
         <span className="self-start rounded-redondo bg-mesa-libre px-e2 text-etiqueta font-bold text-sobre-mesa-libre">
           Cobro en caja

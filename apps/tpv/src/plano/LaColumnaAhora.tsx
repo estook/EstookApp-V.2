@@ -21,7 +21,7 @@ import {
   minutosCortos,
 } from '../logica/comoVaLaMesa.ts';
 import { cuantoLlevan, eurosConSimbolo } from '../logica/texto.ts';
-import { comoSeVe } from './MesaEnElPlano.tsx';
+import { comoSeVe, laCifraDeLaMesa } from './MesaEnElPlano.tsx';
 
 /**
  * **«Ahora», la guía del camarero** (el rediseño del TPV de cristal, 0162; maqueta aprobada el
@@ -144,7 +144,7 @@ function lasTareas(
       cuentaId: c.cuentaId,
       mesa: c.titulo,
       que: 'Cobro',
-      detalle: `Hace ${cuantoLlevan(c.minutosEnElEstado ?? 0)} · ${eurosConSimbolo(c.totalCentimos)}`,
+      detalle: `Hace ${cuantoLlevan(c.minutosEnElEstado ?? 0)} · ${eurosConSimbolo(laCifraDeLaMesa(c))}`,
       icono: IconoCobrar,
       fondo: 'var(--color-mesa-cuenta)',
       letra: 'var(--color-sobre-mesa-cuenta)',
@@ -180,7 +180,10 @@ function lasTareas(
       cuentaId: c.cuentaId,
       mesa: c.titulo,
       que: `Abierta ${cuantoLlevan(c.minutos)}`,
-      detalle: `${eurosConSimbolo(c.totalCentimos)} sin cobrar · ¿se quedó sin cerrar?`,
+      detalle:
+        c.pagada === true
+          ? 'Pagada · ¿se quedó sin liberar?'
+          : `${eurosConSimbolo(laCifraDeLaMesa(c))} sin cobrar · ¿se quedó sin cerrar?`,
       icono: IconoAtencion,
       fondo: 'var(--color-mal)',
       letra: 'var(--color-fondo)',
@@ -202,10 +205,13 @@ function lasTareas(
         cuentaId: c.cuentaId,
         mesa: c.titulo,
         que: 'Retraso',
-        // «P1 · 0/1 · 22 min en cocina»: qué lleva y cuánto, en palabras.
+        // «P1 · 0/1 · 22 min en cocina»: qué lleva y cuánto, en palabras. Una bebida que no llega
+        // (0167): «Bebidas · 6 min sin servir».
         detalle: [
           laPalabra(estado, c),
-          minutos === null ? null : `${cuantoLlevan(minutos)} en cocina`,
+          minutos === null
+            ? null
+            : `${cuantoLlevan(minutos)} ${estado === 'cocina' ? 'en cocina' : 'sin servir'}`,
         ]
           .filter((t) => t !== null)
           .join(' · '),
@@ -437,7 +443,7 @@ function EnMarcha({
           <b className="text-texto">{c.titulo}</b> · {laPalabra(estado, c)}
           {minutos === null ? '' : ` · ${minutosCortos(minutos)}`}
         </span>
-        <b className="whitespace-nowrap tabular-nums">{eurosConSimbolo(c.totalCentimos)}</b>
+        <b className="whitespace-nowrap tabular-nums">{eurosConSimbolo(laCifraDeLaMesa(c))}</b>
       </button>
     </li>
   );

@@ -233,7 +233,9 @@ describe('Rosa dibuja el salón en la caja, a ojo', () => {
     const terraza = (await elDibujo(rosa)).salas.find((s) => s.id === hecha.zonaId);
     expect(terraza?.nombre).toBe('Terraza');
     expect(terraza?.mesas.map((m) => m.nombre)).toContain('3');
-    expect(terraza?.cosas.length).toBeGreaterThan(0);
+    // Sin puertas ni plantas (el repaso del 6-dic, 0162): la terraza son sus ocho mesas.
+    expect(terraza?.mesas).toHaveLength(8);
+    expect(terraza?.cosas).toEqual([]);
   });
 
   it('las salas se ordenan', async () => {

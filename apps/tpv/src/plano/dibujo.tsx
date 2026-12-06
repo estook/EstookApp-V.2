@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import type { FormaDeMesa } from '@estook/dominio';
 import type { CosaDibujada } from '../datos/tipos.ts';
 import { usarElSitio } from '../ganchos/usarElSitio.ts';
+import { usarElTextoQueCabe } from '../ganchos/usarElTextoQueCabe.ts';
 
 /**
  * **Cómo se pinta lo dibujado** (T2, Anexo 11.9): lo mismo en el plano del servicio y en
@@ -43,21 +44,48 @@ export function CosaEnElPlano({
       ].join(' ')}
     >
       {(cosa.tipo === 'barra' || cosa.tipo === 'texto') && (
-        <span
-          style={enderezar(cosa.giro)}
-          className="truncate px-e2 text-etiqueta font-bold uppercase tracking-[0.12em] text-texto-tenue"
-        >
-          {cosa.tipo === 'barra' ? 'Barra' : (cosa.texto ?? 'Texto')}
-        </span>
+        <LoQuePone texto={loQuePoneLaCosa(cosa)} giro={cosa.giro} />
       )}
     </div>
   );
 }
 
-const COMO_SE_VE_LA_COSA: Readonly<Record<CosaDibujada['tipo'], string>> = {
-  barra: 'rounded-medio border-2 border-borde-fuerte bg-charcoal',
+/** «BARRA», o lo que pone el texto. */
+export function loQuePoneLaCosa(cosa: Pick<CosaDibujada, 'tipo' | 'texto'>): string {
+  return cosa.tipo === 'barra' ? 'Barra' : (cosa.texto ?? 'Texto');
+}
+
+/**
+ * **Lo que pone, siempre dentro** (Richi, 6-dic: «mira el texto, se sale»): derecho aunque la cosa
+ * esté girada, y encogido lo justo para caber en su caja, sin «…» ni salirse. El mismo en el plano
+ * del servicio y en el editor.
+ */
+export function LoQuePone({ texto, giro }: { readonly texto: string; readonly giro: number }) {
+  const { caja, texto: elTexto } = usarElTextoQueCabe(`${texto}|${String(giro)}`);
+  return (
+    <div
+      ref={caja}
+      className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+    >
+      <span
+        ref={elTexto}
+        style={enderezar(giro)}
+        className="whitespace-nowrap text-etiqueta font-bold uppercase tracking-[0.12em] text-texto-tenue"
+      >
+        {texto}
+      </span>
+    </div>
+  );
+}
+
+/** Cómo se ve cada cosa de la sala: lo mismo en el plano del servicio y en el editor. */
+export const COMO_SE_VE_LA_COSA: Readonly<Record<CosaDibujada['tipo'], string>> = {
+  // La barra y la columna, de cristal como las mesas (el repaso del 6-dic): se ven, sin pesar.
+  barra:
+    'rounded-[10px] border-[1.5px] border-[var(--linea-vidrio-fuerte)] bg-[var(--relieve-fuerte)]',
   pared: 'rounded-[2px] bg-borde-fuerte',
-  columna: 'rounded-[3px] bg-borde-fuerte',
+  columna:
+    'rounded-[5px] border-[1.5px] border-[var(--linea-vidrio-fuerte)] bg-[var(--relieve-fuerte)]',
   puerta: 'rounded-t-redondo border-2 border-dashed border-borde-fuerte',
   planta: 'rounded-redondo bg-bien-suave border-2 border-bien',
   texto: 'bg-transparent',

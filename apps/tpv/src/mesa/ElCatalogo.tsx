@@ -346,16 +346,6 @@ export function ElCatalogo({
             </h1>
             <BotonDeLaCampana />
             <BotonRedondo
-              etiqueta="Buscar un producto"
-              puesto={conBuscador}
-              onClick={() => {
-                if (conBuscador) setBuscando('');
-                setConBuscador(!conBuscador);
-              }}
-            >
-              <IconoBuscar size={20} />
-            </BotonRedondo>
-            <BotonRedondo
               etiqueta="Más opciones de la mesa"
               {...(alMas === undefined || alMas === null ? { apagado: true } : { onClick: alMas })}
             >
@@ -369,45 +359,48 @@ export function ElCatalogo({
             enLaRapida === undefined ? 'pb-[110px]' : 'pb-[100px] pt-[2px]',
           ].join(' ')}
         >
-          {conBuscador && (
-            <div className="mb-[10px]">
-              <Buscador
-                valor={buscando}
-                alCambiar={setBuscando}
-                alCerrar={() => {
-                  setBuscando('');
-                  setConBuscador(false);
-                }}
-                ancho="w-full"
-              />
-            </div>
-          )}
           {encima !== undefined && encima !== null && <div className="mb-[10px]">{encima}</div>}
           <FilaDeSecciones
             secciones={secciones}
             puesta={texto === '' ? idDeAhora : null}
             alAbrir={abrir}
           />
-          <div className="-mt-0.5 mb-[10px] flex items-center justify-between gap-2">
-            {enLaRapida === undefined ? (
-              <span className="min-w-0 [overflow-wrap:break-word] letra-[12px] font-semibold text-texto-tenue">
-                {texto !== '' ? titulo : (notaDelPase ?? '')}
-              </span>
-            ) : (
-              <div className="flex min-w-0 items-center gap-2">
-                {enLaRapida.alLado}
-                <BotonRedondo
-                  etiqueta="Buscar un producto"
-                  puesto={conBuscador}
-                  onClick={() => {
-                    if (conBuscador) setBuscando('');
-                    setConBuscador(!conBuscador);
+          {/* **La lupa, a la derecha y en su fila** (6-dic, Richi): el campo se abre en el hueco de
+              la izquierda, en la misma fila; antes salía arriba y empujaba toda la carta hacia abajo. */}
+          <div className="-mt-0.5 mb-[10px] flex min-h-[44px] items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              {conBuscador ? (
+                <Buscador
+                  valor={buscando}
+                  alCambiar={setBuscando}
+                  alCerrar={() => {
+                    setBuscando('');
+                    setConBuscador(false);
                   }}
-                >
-                  <IconoBuscar size={20} />
-                </BotonRedondo>
-              </div>
-            )}
+                  ancho="w-full"
+                  sinLupa
+                />
+              ) : (
+                <>
+                  {enLaRapida?.alLado}
+                  {enLaRapida === undefined && (
+                    <span className="min-w-0 [overflow-wrap:break-word] letra-[12px] font-semibold text-texto-tenue">
+                      {notaDelPase ?? ''}
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+            <BotonRedondo
+              etiqueta={conBuscador ? 'Cerrar el buscador' : 'Buscar un producto'}
+              puesto={conBuscador}
+              onClick={() => {
+                if (conBuscador) setBuscando('');
+                setConBuscador(!conBuscador);
+              }}
+            >
+              {conBuscador ? <IconoCerrar size={20} /> : <IconoBuscar size={20} />}
+            </BotonRedondo>
             {conTamanos && (
               <div className="vidrio flex shrink-0 rounded-2xl p-[3px]">
                 <LosTamanos
@@ -567,11 +560,17 @@ function Buscador({
   alCambiar,
   alCerrar,
   ancho,
+  sinLupa = false,
 }: {
   readonly valor: string;
   readonly alCambiar: (v: string) => void;
   readonly alCerrar: () => void;
   readonly ancho: string;
+  /**
+   * En el móvil la lupa está al lado, hecha «×»: el campo no repite la lupa ni se cierra al
+   * salir de él (al tocar la «×» se cerraría y la «×» lo volvería a abrir).
+   */
+  readonly sinLupa?: boolean;
 }) {
   const campo = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -581,7 +580,7 @@ function Buscador({
     <label
       className={`flex h-11 items-center gap-2 rounded-xl bg-[var(--relieve-fuerte)] px-3 ${ancho}`}
     >
-      <IconoBuscar size={20} className="shrink-0 text-texto-suave" />
+      {!sinLupa && <IconoBuscar size={20} className="shrink-0 text-texto-suave" />}
       <input
         ref={campo}
         type="search"
@@ -596,11 +595,11 @@ function Buscador({
           if (e.key === 'Escape') alCerrar();
         }}
         onBlur={() => {
-          if (valor.trim() === '') alCerrar();
+          if (!sinLupa && valor.trim() === '') alCerrar();
         }}
         className="min-w-0 flex-1 bg-transparent letra-[15px] outline-none [&::-webkit-search-cancel-button]:hidden"
       />
-      {valor !== '' && (
+      {valor !== '' && !sinLupa && (
         <button
           type="button"
           aria-label="Borrar lo buscado"

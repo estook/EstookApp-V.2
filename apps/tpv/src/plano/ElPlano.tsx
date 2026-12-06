@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { elNombreDelPase } from '@estook/dominio';
-import { puedeEditar } from '@estook/permisos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { CosaEnElPlano } from './dibujo.tsx';
 import { ElRepartoDelLienzo } from '../ganchos/usarElSitio.ts';
@@ -24,7 +23,7 @@ import { laReservaDeLaMesa } from '../reservas/logica.ts';
 import { AbrirMesa } from './AbrirMesa.tsx';
 import { LaVentanaDeLaMesa } from '../mesa/OpcionesDeLaMesa.tsx';
 import { MesaEnElPlano, TarjetaSinMesa } from './MesaEnElPlano.tsx';
-import { IconoAvisos, IconoLocal, IconoRejilla } from '@estook/iconos';
+import { IconoAvisos, IconoBien, IconoLocal, IconoRejilla } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { ponerSoloMias, usarSoloMias } from '../ganchos/usarElFiltroMias.ts';
 import { LaBarraDeAbajo } from '../inicio/LaBarraDeAbajo.tsx';
@@ -62,7 +61,7 @@ export function ElPlano() {
   // aún no se hubiera abierto ninguna mesa en este aparato (T5 · 2 · 1).
   usarLaCarta();
   const ejecutar = usarAcciones();
-  const { aparato, yo } = usarSesion();
+  const { aparato } = usarSesion();
   const direccion = useSyncExternalStore(escucharLaDireccion, laDireccion);
   // En el PC, la mesa tocada se abre en la columna de la derecha (0148); «Ahora» va ahí desde la
   // tablet apaisada (0162), y en la de pie, en su botón.
@@ -155,8 +154,7 @@ export function ElPlano() {
   }
 
   const filtradas = abiertas.filter((c) => !soloMias || c.esMia);
-  const esEncargado = puedeEditar(yo.permisos, 'accion.quitar_de_cocina');
-  const pideAhora = cuantoPideAhora(datos, filtradas, aparato.funcion === 'caja', esEncargado);
+  const pideAhora = cuantoPideAhora(datos, filtradas, aparato.funcion === 'caja');
   const totalDeMesas = datos.zonas.reduce((n, z) => n + z.mesas.length, 0);
   const mesasAbiertas = datos.zonas.reduce(
     (n, z) => n + z.mesas.filter((m) => m.cuenta !== null).length,
@@ -362,7 +360,7 @@ export function ElPlano() {
                 <>
                   <div className="mb-e3">{lasZonas(true)}</div>
                   {lasMesasIguales}
-                  <LaLeyenda centrada />
+                  <LaLeyendaPlegada />
                 </>
               )}
             </>
@@ -588,7 +586,8 @@ function BotonDeZona({
 
 /**
  * «Mías», un solo botón que se pulsa y se suelta (0131): con mis iniciales en su círculo. Puesto,
- * solo se ven las mías. En el móvil, el círculo solo, junto a «Ahora | Mesas».
+ * solo se ven las mías, y se ve naranja con su ✓. En el móvil, la palabra (Richi, 6-dic: el círculo
+ * solo, con mis iniciales, se confundía con el de arriba y no se veía si estaba puesto).
  */
 function BotonMias({
   soloMias,
@@ -606,7 +605,6 @@ function BotonMias({
     <button
       type="button"
       aria-pressed={soloMias}
-      aria-label={enElMovil ? (mias > 0 ? `Mías · ${String(mias)}` : 'Mías') : undefined}
       title="Solo las mías"
       onClick={() => {
         alCambiar(!soloMias);
@@ -614,13 +612,18 @@ function BotonMias({
       className={[
         'flex shrink-0 items-center whitespace-nowrap font-bold',
         enElMovil
-          ? 'vidrio size-[3.125rem] justify-center rounded-[15px]'
-          : 'relieve h-11 gap-e2 rounded-[13px] pl-[6px] pr-e3 letra-[14px]',
-        soloMias ? 'elegido-naranja' : '',
+          ? 'h-[3.125rem] justify-center gap-[6px] rounded-[15px] px-[14px] letra-[14px]'
+          : 'h-11 gap-e2 rounded-[13px] pl-[6px] pr-e3 letra-[14px]',
+        soloMias ? 'elegido-naranja' : enElMovil ? 'vidrio text-texto-suave' : 'relieve',
       ].join(' ')}
     >
-      <Avatar nombre={yo.nombre} lado={30} />
-      {!enElMovil && (mias > 0 ? `Mías · ${String(mias)}` : 'Mías')}
+      {enElMovil ? (
+        soloMias && <IconoBien size={17} strokeWidth={2.6} aria-hidden />
+      ) : (
+        <Avatar nombre={yo.nombre} lado={30} />
+      )}
+      {mias > 0 ? `Mías · ${String(mias)}` : 'Mías'}
+      {!enElMovil && soloMias && <IconoBien size={16} strokeWidth={2.6} aria-hidden />}
     </button>
   );
 }
@@ -649,6 +652,27 @@ function Dato({
 }
 
 /** La leyenda de los colores, pequeña y fuera del plano (0148, 0162). */
+/**
+ * **En el móvil, la leyenda plegada** (Richi, 6-dic: «para ver el mapa de mesas mejor»): debajo de
+ * las mesas, un toque la abre. Los colores se aprenden en dos días; luego solo ocupa sitio.
+ */
+function LaLeyendaPlegada() {
+  return (
+    <details className="group mb-e2 mt-e3">
+      <summary className="mx-auto flex h-9 w-fit cursor-pointer list-none items-center gap-[6px] rounded-[11px] px-[12px] letra-[13px] font-semibold text-texto-suave [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="flex gap-[3px]">
+          {LOS_COLORES_DE_LA_SALA.slice(1, 5).map((c) => (
+            <span key={c.nombre} className={['size-[9px] rounded-[3px]', c.fondo].join(' ')} />
+          ))}
+        </span>
+        <span className="group-open:hidden">Qué es cada color</span>
+        <span className="hidden group-open:inline">Ocultar los colores</span>
+      </summary>
+      <LaLeyenda centrada />
+    </details>
+  );
+}
+
 function LaLeyenda({ centrada }: { readonly centrada: boolean }) {
   return (
     <ul

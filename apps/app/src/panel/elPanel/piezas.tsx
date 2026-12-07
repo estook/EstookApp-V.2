@@ -101,8 +101,11 @@ export function Tarjeta({
       {...oyentes}
       className={clases(
         '@container relative flex h-full min-w-0 flex-col rounded-mayor border p-e4',
+        // **La destacada, en blanco** (Richi, 7-dic: «no me gustan las letras negras con el naranja, le
+        // pega más el blanco»): todo lo de dentro que va «sobre naranja» pasa a blanco, y el naranja
+        // baja a un degradado más hondo para que el blanco se lea.
         destacado
-          ? 'border-naranja bg-naranja text-sobre-naranja'
+          ? 'border-transparent bg-[linear-gradient(145deg,#ff8f2a_0%,#f26b0a_55%,#d9520a_100%)] text-white [--color-sobre-naranja:#ffffff] shadow-[0_14px_34px_-18px_rgba(217,82,10,0.85)]'
           : 'border-borde bg-superficie [box-shadow:var(--sombra-tarjeta)]',
         className,
       )}
@@ -112,7 +115,7 @@ export function Tarjeta({
           aria-hidden
           className={clases(
             'grid size-[30px] shrink-0 place-items-center rounded-medio [&_svg]:size-[17px]',
-            destacado ? 'bg-texto/15 text-sobre-naranja' : 'bg-fondo text-texto-suave',
+            destacado ? 'bg-white/20 text-sobre-naranja' : 'bg-fondo text-texto-suave',
           )}
         >
           {icono}
@@ -159,7 +162,7 @@ export function Tarjeta({
               'relative grid size-[30px] shrink-0 place-items-center rounded-redondo border transition-colors duration-[--rapido]',
               'before:absolute before:-inset-[7px] before:content-[""]',
               destacado
-                ? 'border-texto/20 text-sobre-naranja hover:bg-texto/10'
+                ? 'border-white/35 text-sobre-naranja hover:bg-white/15'
                 : 'border-borde text-texto-suave hover:bg-fondo hover:text-texto',
             )}
           >

@@ -26,6 +26,7 @@ import {
 } from '@estook/iconos';
 import { Boton, CAJA, Cargando, Envoltorio, ErrorEnCristiano, Hoja } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
+import { losGruposParaServir } from '../logica/loServido.ts';
 import {
   usarAcciones,
   usarAlSegundo,
@@ -294,61 +295,94 @@ export function OpcionesDeLaMesa({
       </p>
     ),
   );
+  const conAlgo = cuenta.comoVa !== 'sin_pedir' && cuenta.totalCentimos > 0;
+  // Lo que queda por cobrar (0167): en sala, lo mandado; con una API de antes, el total.
+  const loQueQueda = cuenta.pendienteCentimos ?? cuenta.totalCentimos;
+  const pagada = cuenta.pagada === true && cuenta.loSiguiente.que !== 'mandar';
+  const porServir =
+    marcanServido &&
+    mesa.data !== undefined &&
+    losGruposParaServir(mesa.data).some((g) => g.platos.some((p) => p.como === 'por_servir'));
+  const botones = [
+    alAbrir === undefined ? null : (
+      <BotonDeLaMesa
+        key="pedir"
+        icono={IconoAnadir}
+        texto="Pedir"
+        tono="naranja"
+        onClick={alAbrir}
+      />
+    ),
+    // **Servido** (0132): lo que el camarero lleva a la mesa, si el local lo deja.
+    porServir ? (
+      <BotonDeLaMesa
+        key="servido"
+        icono={IconoServido}
+        texto="Servido"
+        etiqueta="Marcar lo servido"
+        tono="verde"
+        onClick={() => {
+          setPaso('servido');
+        }}
+      />
+    ) : null,
+    conAlgo && loQueQueda > 0 && hayParaLaCuenta ? (
+      <BotonDeLaMesa
+        key="cuenta"
+        icono={IconoCuenta}
+        texto="Cuenta"
+        etiqueta="Imprimir la cuenta"
+        tono="azul"
+        onClick={imprimirLaCuenta}
+      />
+    ) : null,
+    // Pagada del todo y sin nada por mandar (0167), «Liberar»: no hace ningún ticket.
+    pagada ? (
+      <BotonDeLaMesa
+        key="liberar"
+        icono={IconoLibre}
+        texto="Liberar"
+        tono="rosa"
+        onClick={() => {
+          setPaso('liberar');
+        }}
+      />
+    ) : conAlgo && loQueQueda > 0 && cobra ? (
+      // Cobrar (R3 · 1, 0144): en la caja; en un comandero, dice que se cobra en la caja.
+      <BotonDeLaMesa
+        key="cobrar"
+        icono={IconoCobrar}
+        texto="Cobrar"
+        tono="rosa"
+        onClick={() => {
+          setPaso('cobrar');
+        }}
+      />
+    ) : null,
+  ].filter((b) => b !== null);
   const pie = (
     <div className="flex flex-col gap-e2">
       {loPendiente}
-      <div className={`@container grid gap-e2 ${marcanServido ? 'grid-cols-4' : 'grid-cols-3'}`}>
-        <BotonDeLaMesa
-          icono={IconoAnadir}
-          texto="Pedir"
-          principal
-          {...(alAbrir === undefined ? { apagado: 'ya estás dentro' } : { onClick: alAbrir })}
-        />
-        {/* **Servido** (0132): lo que el camarero lleva a la mesa, si el local lo deja. */}
-        {marcanServido && (
-          <BotonDeLaMesa
-            icono={IconoServido}
-            texto="Servido"
-            etiqueta="Marcar lo servido"
-            onClick={() => {
-              setPaso('servido');
-            }}
-          />
-        )}
-        <BotonDeLaMesa
-          icono={IconoCuenta}
-          texto="Cuenta"
-          etiqueta="Imprimir la cuenta"
-          detalle={hayParaLaCuenta ? 'imprimir' : 'sin impresora'}
-          // Si no cabe en su botón, sin la línea: lo apagado ya se ve, y el porqué va en la etiqueta.
-          detalleSoloSiCabe={marcanServido ? '@max-[25em]:hidden' : '@max-[19em]:hidden'}
-          {...(hayParaLaCuenta ? { onClick: imprimirLaCuenta } : { apagado: 'sin impresora' })}
-        />
-        {/* Cobrar (R3 · 1, 0144): en la caja; en un comandero, dice que se cobra en la caja.
-            Pagada del todo y sin nada por mandar (0167), «Liberar»: no hace ningún ticket. */}
-        {cuenta.pagada === true && cuenta.loSiguiente.que !== 'mandar' ? (
-          <BotonDeLaMesa
-            icono={IconoLibre}
-            texto="Liberar"
-            detalle="pagada"
-            onClick={() => {
-              setPaso('liberar');
-            }}
-          />
-        ) : (
-          <BotonDeLaMesa
-            icono={IconoCobrar}
-            texto="Cobrar"
-            {...(puedeEditar(yo.permisos, 'accion.cobrar')
-              ? {
-                  onClick: () => {
-                    setPaso('cobrar');
-                  },
-                }
-              : { apagado: 'sin permiso' })}
-          />
-        )}
-      </div>
+      {/* **Cada botón cuando sirve** (Richi, 7-dic: «que estén apagados queda raro… un diseño más
+          inteligente»): sin nada pedido, solo «Pedir»; «Servido», con algo que llevar a la mesa;
+          «Cuenta», con algo que cobrar e impresora; «Cobrar», con algo que cobrar. Cada uno con su
+          color, suave, que se lee igual en el tema claro y en el oscuro. */}
+      {botones.length > 0 && (
+        <div
+          className={[
+            'grid gap-e2',
+            botones.length === 1
+              ? 'grid-cols-1'
+              : botones.length === 2
+                ? 'grid-cols-2'
+                : botones.length === 3
+                  ? 'grid-cols-3'
+                  : 'grid-cols-4',
+          ].join(' ')}
+        >
+          {botones}
+        </div>
+      )}
     </div>
   );
 
@@ -996,55 +1030,68 @@ function BotonRedondo({
 }
 
 /**
- * Un botón de abajo: Pedir, Cuenta y Cobrar, con su icono encima y grande, que en pleno
- * servicio se pulsa con el pulgar. Apagado dice por qué, también a quien no ve.
+ * **Los colores de los botones de abajo** (Richi, 7-dic: «pedir en naranja, servido en otro, cuenta
+ * en otro y cobrar en otro, que no sean chillones»). Pedir, lleno y en degradado: es lo de cada
+ * minuto. Los demás, un tinte de su color con el icono en su color y la letra de siempre, que se lee
+ * igual en el tema claro y en el oscuro. Cobrar, del rosa de «Cobro» en el plano.
+ */
+const TONOS = {
+  naranja: {
+    boton:
+      'bg-[linear-gradient(135deg,#ff9a3d_0%,#ff7a00_55%,#f06400_100%)] text-sobre-naranja shadow-[0_10px_24px_-14px_rgba(255,122,0,0.9)]',
+    icono: 'bg-white/20 text-sobre-naranja',
+  },
+  verde: {
+    boton:
+      'bg-[linear-gradient(160deg,var(--bien-tinte),transparent_140%)] text-texto ring-1 ring-inset ring-[color-mix(in_srgb,var(--color-bien)_28%,transparent)]',
+    icono: 'bg-[color-mix(in_srgb,var(--color-bien)_20%,transparent)] text-bien',
+  },
+  azul: {
+    boton:
+      'bg-[linear-gradient(160deg,var(--info-tinte),transparent_140%)] text-texto ring-1 ring-inset ring-[color-mix(in_srgb,var(--color-info)_28%,transparent)]',
+    icono: 'bg-[color-mix(in_srgb,var(--color-info)_20%,transparent)] text-info',
+  },
+  rosa: {
+    boton:
+      'bg-[linear-gradient(160deg,color-mix(in_srgb,var(--color-mesa-cuenta)_14%,transparent),transparent_140%)] text-texto ring-1 ring-inset ring-[color-mix(in_srgb,var(--color-mesa-cuenta)_30%,transparent)]',
+    icono:
+      'bg-[color-mix(in_srgb,var(--color-mesa-cuenta)_20%,transparent)] text-[var(--color-mesa-cuenta)]',
+  },
+} as const;
+
+/**
+ * Un botón de abajo: Pedir, Servido, Cuenta y Cobrar, con su icono encima, que en pleno servicio
+ * se pulsa con el pulgar. **Nunca apagado** (7-dic): lo que no sirve, no sale.
  */
 function BotonDeLaMesa({
   icono: Dibujo,
   texto,
   etiqueta = texto,
-  detalle,
-  detalleSoloSiCabe = '',
-  principal = false,
+  tono,
   onClick,
-  apagado,
 }: {
   readonly icono: Icono;
   readonly texto: string;
   /** Lo que oye quien no ve, si dice más que el texto: «Imprimir la cuenta». */
   readonly etiqueta?: string;
-  readonly detalle?: string;
-  /** Cuándo se quita la línea pequeña, por el ancho de la fila de botones (su `@container`). */
-  readonly detalleSoloSiCabe?: string;
-  readonly principal?: boolean;
-  readonly onClick?: () => void;
-  /** Por qué no se puede: «llega pronto», «sin impresora». */
-  readonly apagado?: string;
+  readonly tono: keyof typeof TONOS;
+  readonly onClick: () => void;
 }) {
+  const color = TONOS[tono];
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={apagado !== undefined}
-      aria-label={apagado === undefined ? etiqueta : `${etiqueta}: ${apagado}`}
+      aria-label={etiqueta}
       className={[
-        'flex min-h-toque-cocina flex-col items-center justify-center gap-[2px] rounded-grande px-e2 py-e2 font-bold disabled:opacity-45',
-        principal ? 'bg-naranja text-sobre-naranja' : 'bg-fondo text-texto',
+        'flex min-h-toque-cocina flex-col items-center justify-center gap-[5px] rounded-grande px-e2 py-e2 font-bold transition-transform active:scale-[0.97]',
+        color.boton,
       ].join(' ')}
     >
-      <Dibujo size={22} aria-hidden />
+      <span className={`grid size-8 place-items-center rounded-[10px] ${color.icono}`}>
+        <Dibujo size={19} strokeWidth={2.2} aria-hidden />
+      </span>
       <span>{texto}</span>
-      {detalle !== undefined && (
-        <span
-          className={[
-            'whitespace-nowrap text-etiqueta font-semibold',
-            detalleSoloSiCabe,
-            principal ? 'text-sobre-naranja/80' : 'text-texto-suave',
-          ].join(' ')}
-        >
-          {detalle}
-        </span>
-      )}
     </button>
   );
 }

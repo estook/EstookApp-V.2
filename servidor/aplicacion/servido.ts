@@ -1,4 +1,5 @@
 import {
+  MINUTOS_DE_ESPERA,
   MINUTOS_DE_LA_BEBIDA,
   MINUTOS_DE_LA_CAMPANA,
   MINUTOS_PARA_LA_CUENTA,
@@ -68,12 +69,20 @@ export interface LosMinutosDeLaSala {
   readonly campana: number;
   /** A los cuántos minutos se pone en rojo la bebida pedida y sin servir (0167). */
   readonly bebida: number;
+  /**
+   * A los cuántos minutos se pone en rojo lo que la sala tiene que hacer y no hace (0169): sin pedir,
+   * sin mandar, «Marchar» desde el aviso y la cuenta pedida sin cobrar.
+   */
+  readonly espera: number;
 }
 
 /**
- * **Los minutos de «Marchar» y de la campana** (el rediseño del TPV, 0162 y 0163): de los ajustes del
- * TPV, como cómo sale la cocina (0126). Los lee el plano en cualquier aparato de sala, y los cambia
- * la caja en Ajustes › Colores. Sin ajustes, los de fábrica.
+ * **Los minutos de «Marchar», de la campana, de la bebida y de la espera** (el rediseño del TPV, 0162,
+ * 0163, 0167 y 0169): de los ajustes del TPV, como cómo sale la cocina (0126). Los lee el plano en
+ * cualquier aparato de sala, y los cambia la caja en Ajustes › Colores. Sin ajustes, los de fábrica.
+ *
+ * Se leen de la fila entera (`to_jsonb`): **con la API desplegada antes de migrar** falta la columna
+ * de la espera, y entonces vale la de fábrica en vez de tumbar el plano (lección 225).
  */
 export async function losMinutosDeLaSala(
   contexto: Contexto,
@@ -83,25 +92,30 @@ export async function losMinutosDeLaSala(
     contexto,
     () => contexto.sql<
       {
-        minutos_para_marchar: number | null;
-        minutos_de_la_campana: number;
-        minutos_de_la_bebida: number;
+        fila: {
+          minutos_para_marchar: number | null;
+          minutos_de_la_campana: number;
+          minutos_de_la_bebida: number;
+          minutos_de_espera?: number;
+        };
       }[]
     >`
-      select minutos_para_marchar, minutos_de_la_campana, minutos_de_la_bebida
-        from estook.ajustes_del_tpv where local_id = ${localId}::uuid
+      select to_jsonb(a) as fila
+        from estook.ajustes_del_tpv a where a.local_id = ${localId}::uuid
     `,
   );
-  const fila = filas[0];
+  const fila = filas[0]?.fila;
   return fila === undefined
     ? {
         marchar: MINUTOS_PARA_MARCHAR,
         campana: MINUTOS_DE_LA_CAMPANA,
         bebida: MINUTOS_DE_LA_BEBIDA,
+        espera: MINUTOS_DE_ESPERA,
       }
     : {
         marchar: fila.minutos_para_marchar,
         campana: fila.minutos_de_la_campana,
         bebida: fila.minutos_de_la_bebida,
+        espera: fila.minutos_de_espera ?? MINUTOS_DE_ESPERA,
       };
 }

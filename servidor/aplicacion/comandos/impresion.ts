@@ -17,12 +17,14 @@ import {
   dejarEnLaCola,
   laComandaALaCola,
   laCuentaALaCola,
+  laCuentaCompuesta,
   loDelLocalParaImprimir,
   type DondeSale,
 } from '../impresion.ts';
 import { tocarElServicio } from '../al-segundo.ts';
 import { elAparatoDeLaLlave, soloEnLaCaja } from './aparatos.ts';
 import { enNombreDelSistema } from '../pago.ts';
+import { enUnPuntoDeGuardado } from '../punto-de-guardado.ts';
 
 /**
  * **Imprimir y el cajón** (T5 · 1, decisión 0119; Anexo 6, 10.6 y 11.13).
@@ -466,7 +468,16 @@ export const comoEstanLasImpresoras = consulta<Record<string, never>, ComoEstanL
   },
 });
 
-export const imprimirLaCuenta = comando<{ cuenta_id: string }, { trabajoId: string }>({
+/**
+ * **«Cuenta»** (T5 · 1, 0119; la 0169): con impresora para la cuenta, sale por ella, como siempre.
+ * **Sin impresora, se enseña en la pantalla** (Richi, 7-dic: «¿por qué cojones no sale la cuenta?»):
+ * vuelve el papel compuesto, el mismo que se imprimiría, y la base apunta que la pidieron, para que
+ * la mesa pase a «Cobro» igual que al imprimirla. Antes el botón se escondía sin impresora.
+ */
+export const imprimirLaCuenta = comando<
+  { cuenta_id: string },
+  { trabajoId: string | null; papel?: PapelCompuesto }
+>({
   nombre: 'imprimir_la_cuenta',
   entrada: z.object({ cuenta_id: id }).strict(),
   exige: 'accion.tomar_nota',
@@ -474,14 +485,28 @@ export const imprimirLaCuenta = comando<{ cuenta_id: string }, { trabajoId: stri
 
   async ejecutar(contexto, entrada) {
     const localId = elLocalDelServicio(contexto);
-    await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
-    const trabajoId = await laCuentaALaCola(contexto, localId, entrada.cuenta_id, false);
-    if (trabajoId === null) {
-      throw new FalloDeAplicacion('no_existe', {
-        porque: 'No hay ninguna impresora para la cuenta: dala de alta en la caja.',
-      });
-    }
-    return { trabajoId };
+    const cuenta = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
+    const trabajoId = await laCuentaALaCola(contexto, localId, cuenta.id, false);
+    if (trabajoId !== null) return { trabajoId };
+    const papel = await laCuentaCompuesta(contexto, localId, cuenta.id, false);
+    if (papel === null) throw new FalloDeAplicacion('no_existe');
+    // La primera vez después de lo último mandado, como el plano cuenta lo impreso (0167). Aparte:
+    // con la API desplegada antes de migrar falta la columna, y la cuenta se enseña igual (lección 225).
+    await enUnPuntoDeGuardado(
+      contexto,
+      (aparte) => aparte.sql`
+        update estook.cuenta c set la_cuenta_en_pantalla_en = ${contexto.ahora.toISOString()}::timestamptz
+         where c.id = ${cuenta.id}::uuid
+           and (c.la_cuenta_en_pantalla_en is null
+                or c.la_cuenta_en_pantalla_en <= coalesce(
+                     (select max(l.mandada_en) from estook.linea_de_cuenta l
+                       where l.cuenta_id = c.id and l.quitada_en is null),
+                     '-infinity'::timestamptz))
+      `,
+    ).catch(() => undefined);
+    // Los demás aparatos la ven en «Cobro» al momento.
+    await tocarElServicio(contexto, localId);
+    return { trabajoId: null, papel };
   },
 });
 

@@ -14,6 +14,7 @@ import {
 import { Cargando, ErrorEnCristiano, PapelEnPantalla } from '@estook/ui';
 import {
   IconoCobrar,
+  IconoCuenta,
   IconoDesplegar,
   IconoDinero,
   IconoDocumento,
@@ -177,6 +178,8 @@ export function Cobrar({
   formaDeEntrada = 'efectivo',
   textoDeAcabar = 'Listo · la mesa queda libre',
   alDejarloEnLaCaja,
+  alPedirLaCuenta,
+  conImpresoraParaLaCuenta = true,
 }: {
   readonly mesa: LaMesa | undefined;
   /** Lo pedido en esta tablet que no ha salido de ella: hay que mandarlo antes. */
@@ -197,8 +200,22 @@ export function Cobrar({
    * venta rápida ya está hecha, no queda a medias. Sin esto, «Listo» vuelve como siempre.
    */
   readonly alDejarloEnLaCaja?: () => void;
+  /**
+   * **La cuenta para el cliente, sin salir del cobro** (0169; Richi, 7-dic: «no sale la cuenta, ni al
+   * cobrar»): la imprime o, sin impresora, la enseña en la pantalla. Devuelve lo que decir aquí («sale
+   * por la impresora», o lo que falló), o nulo si se va a enseñar. Sin esto (la venta rápida), no sale.
+   */
+  readonly alPedirLaCuenta?: () => Promise<{
+    readonly dice: string;
+    readonly bien: boolean;
+  } | null>;
+  readonly conImpresoraParaLaCuenta?: boolean;
 }) {
   const { cliente, yo, aparato, seSubeCon } = usarSesion();
+  const [laCuentaDice, setLaCuentaDice] = useState<{
+    readonly dice: string;
+    readonly bien: boolean;
+  } | null>(null);
   const caja = usarLaCaja();
   const recargar = usarRecargarLaCaja();
   // **La mesa con lo pedido y lo cobrado sin internet** (0157): se cobra lo que queda de verdad.
@@ -1120,6 +1137,33 @@ export function Cobrar({
             </div>
           )}
         </div>
+
+        {alPedirLaCuenta !== undefined && queda > 0 && (
+          <div className="flex flex-col gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setLaCuentaDice(null);
+                void alPedirLaCuenta().then(setLaCuentaDice);
+              }}
+              className="relieve flex min-h-[48px] items-center justify-center gap-2 rounded-[14px] px-4 letra-[14px] font-bold"
+            >
+              <IconoCuenta size={18} aria-hidden />
+              {conImpresoraParaLaCuenta ? 'Imprimir la cuenta' : 'Enseñar la cuenta'}
+            </button>
+            {laCuentaDice !== null && (
+              <p
+                role="status"
+                className={[
+                  'px-1 letra-[13px] font-semibold',
+                  laCuentaDice.bien ? 'text-bien' : 'text-mal',
+                ].join(' ')}
+              >
+                {laCuentaDice.dice}
+              </p>
+            )}
+          </div>
+        )}
 
         <div
           className="grid grid-cols-2 gap-[10px] [&>*:last-child:nth-child(odd)]:col-span-2"

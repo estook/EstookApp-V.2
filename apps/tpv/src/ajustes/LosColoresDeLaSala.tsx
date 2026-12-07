@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  MINUTOS_DE_ESPERA,
   MINUTOS_DE_LA_BEBIDA,
   MINUTOS_DE_LA_CAMPANA,
   MINUTOS_PARA_LA_CUENTA,
   MINUTOS_PARA_MARCHAR,
+  TOPES_DE_LOS_MINUTOS_DE_ESPERA,
   TOPES_DE_LOS_MINUTOS_DE_LA_BEBIDA,
   TOPES_DE_LOS_MINUTOS_DE_LA_CAMPANA,
   TOPES_DE_LOS_MINUTOS_PARA_LA_CUENTA,
@@ -13,7 +15,6 @@ import {
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
   IconoAnadir,
-  IconoAtencion,
   IconoAvisos,
   IconoBien,
   IconoCobrar,
@@ -22,6 +23,7 @@ import {
   IconoFogon,
   IconoModoCocina,
   IconoQuitar,
+  IconoReloj,
   IconoSilla,
   IconoVino,
   type Icono,
@@ -36,8 +38,13 @@ import { DORADO } from '../mesa/Pagado.tsx';
  * en ajustes»), con **los siete estados de Richi** (4-dic, 0163), cada uno con su color y su icono,
  * y **los minutos de lo que avisa**: **Marchar**, a los minutos de salir el pase anterior (10 de
  * fábrica, y se puede apagar); **Cobro**, al pedir la cuenta o a los minutos de acabar (15); y **la
- * campana**, cuánto dura (3). Van plegadas con sus minutos: se abren y se suben o bajan. El rojo
- * del retraso sale de los minutos de «tarde» de Cocina y barra.
+ * campana**, cuánto dura (3). Van plegadas con sus minutos: se abren y se suben o bajan.
+ *
+ * **El rojo, con todos sus porqués** (0169; Richi, 7-dic: «unos salen listo en verde, otros en rojo…
+ * no entiendo»): la cocina a lo de «tarde» de Cocina y barra, la bebida sin servir a sus minutos, y
+ * lo que la sala tiene que hacer y no hace (sin pedir, sin mandar, marchar, la cuenta pedida) a los
+ * minutos de espera. Y lo que la mesa lleva encima de su color: la campana, «Pagada», el borde de más
+ * de seis horas y quién la lleva.
  *
  * Los minutos solo los cambia quien ajusta el TPV, en la caja; los demás ven los colores.
  */
@@ -52,6 +59,8 @@ interface LosMinutos {
   readonly minutosDeLaCampana?: number;
   /** Una bebida sin servir, en rojo a los minutos (0167). Una API de antes no lo dice. */
   readonly minutosDeLaBebida?: number;
+  /** Lo que la sala tiene que hacer, en rojo a los minutos (0169). Una API de antes no lo dice. */
+  readonly minutosDeEspera?: number;
 }
 
 const LOS_FIJOS: readonly {
@@ -100,7 +109,9 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
       return respuesta.datos;
     },
   });
-  const [abierta, setAbierta] = useState<'marchar' | 'cuenta' | 'campana' | 'bebida' | null>(null);
+  const [abierta, setAbierta] = useState<
+    'marchar' | 'cuenta' | 'campana' | 'bebida' | 'espera' | null
+  >(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const datos = conMinutos ? leido.data : undefined;
@@ -110,6 +121,7 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
     minutos_para_la_cuenta?: number;
     minutos_de_la_campana?: number;
     minutos_de_la_bebida?: number;
+    minutos_de_espera?: number;
   }) {
     if (datos === undefined) return;
     setOcupado(true);
@@ -130,7 +142,7 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
     void memoria.invalidateQueries({ queryKey: ['sala', 'el_plano'] });
   }
 
-  const abrir = (cual: 'marchar' | 'cuenta' | 'campana' | 'bebida') => () => {
+  const abrir = (cual: 'marchar' | 'cuenta' | 'campana' | 'bebida' | 'espera') => () => {
     setAbierta(abierta === cual ? null : cual);
   };
   return (
@@ -184,23 +196,28 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
           }}
         />
       </div>
-      {/* Lo que no es un estado, pero también se ve en la mesa. */}
+      {/* **En rojo, y por qué** (0169): cada rojo de la mesa con sus minutos. */}
+      <h3 className="-mb-e1 mt-e2 text-secundario font-bold text-texto-tenue">
+        En rojo, y por qué
+      </h3>
       <div className="@container flex flex-col overflow-hidden rounded-mayor bg-superficie">
         <Fila
-          nombre="Retraso"
+          nombre="Cocina tarde"
           color="var(--color-mesa-retraso)"
-          icono={IconoAtencion}
+          icono={IconoModoCocina}
           explica={
             datos === undefined
-              ? 'Más de lo de «tarde» en cocina: la mesa en rojo, con lo suyo'
-              : `A los ${String(datos.tardeMin)} min en cocina (Cocina y barra): en rojo`
+              ? 'El pase en cocina más de lo de «tarde» (Cocina y barra)'
+              : `El pase a los ${String(datos.tardeMin)} min en cocina (se cambia en Cocina y barra)`
           }
         />
         <ConMinutos
           nombre="Bebida sin servir"
           color="var(--color-mesa-retraso)"
           icono={IconoVino}
-          explica={(n) => `Una bebida sin servir a los ${String(n ?? 0)} min: la mesa en rojo`}
+          explica={(n) =>
+            `Una bebida sin servir a los ${String(n ?? 0)} min: la mesa dice «Sin servir»`
+          }
           deFabrica={MINUTOS_DE_LA_BEBIDA}
           minutos={datos?.minutosDeLaBebida}
           topes={TOPES_DE_LOS_MINUTOS_DE_LA_BEBIDA}
@@ -213,6 +230,31 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
             }
           }}
         />
+        <ConMinutos
+          nombre="Espera"
+          color="var(--color-mesa-retraso)"
+          icono={IconoReloj}
+          explica={(n) =>
+            `Sin pedir, sin mandar, sin marchar tras el aviso o la cuenta pedida sin cobrar: a los ${String(n ?? 0)} min`
+          }
+          deFabrica={MINUTOS_DE_ESPERA}
+          minutos={datos?.minutosDeEspera}
+          topes={TOPES_DE_LOS_MINUTOS_DE_ESPERA}
+          abierta={abierta === 'espera'}
+          ocupado={ocupado}
+          alAbrir={abrir('espera')}
+          alCambiar={(n) => {
+            if (n !== null && datos?.minutosDeEspera !== undefined) {
+              void guardar({ minutos_de_espera: n });
+            }
+          }}
+        />
+      </div>
+      {/* **Lo que lleva encima**, sin cambiar su color. */}
+      <h3 className="-mb-e1 mt-e2 text-secundario font-bold text-texto-tenue">
+        Lo que lleva encima
+      </h3>
+      <div className="@container flex flex-col overflow-hidden rounded-mayor bg-superficie">
         <ConMinutos
           nombre="La campana"
           color="#ffffff"
@@ -228,50 +270,42 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
             if (n !== null) void guardar({ minutos_de_la_campana: n });
           }}
         />
+        <FilaConMuestra
+          nombre="Pagada, sigue abierta"
+          explica="Todo cobrado y la mesa ocupada: «Liberar» cuando se vayan"
+          muestra={
+            <span
+              aria-hidden
+              style={DORADO}
+              className="grid h-[26px] w-[30px] shrink-0 place-items-center rounded-redondo letra-[8.5px] font-extrabold"
+            >
+              Pagada
+            </span>
+          }
+        />
+        <FilaConMuestra
+          nombre={`Más de ${String(HORAS_PARA_AVISAR)} h`}
+          explica="Abierta desde hace mucho: cóbrala o libérala. Sale en «A revisar»"
+          muestra={
+            <span
+              aria-hidden
+              className="size-[30px] shrink-0 rounded-[9px] border-[3px] border-dashed border-mal"
+            />
+          }
+        />
+        <FilaConMuestra
+          nombre="Quién la lleva"
+          explica="Sus iniciales en la esquina; las tuyas, con el aro blanco"
+          muestra={
+            <span
+              aria-hidden
+              className="grid size-[30px] shrink-0 place-items-center rounded-redondo bg-charcoal letra-[10px] font-extrabold"
+            >
+              AB
+            </span>
+          }
+        />
       </div>
-      <ul className="flex flex-col gap-e3 rounded-mayor bg-superficie p-e4">
-        <li className="flex items-center gap-e3">
-          <span
-            aria-hidden
-            style={DORADO}
-            className="grid h-[26px] shrink-0 place-items-center rounded-redondo px-e2 letra-[10px] font-extrabold"
-          >
-            Pagada
-          </span>
-          <span className="flex flex-col leading-tight">
-            <span className="font-bold">Pagada, sigue abierta</span>
-            <span className="text-secundario text-texto-suave">
-              Todo cobrado y la mesa ocupada: «Liberar mesa» cuando se vayan
-            </span>
-          </span>
-        </li>
-        <li className="flex items-center gap-e3">
-          <span
-            aria-hidden
-            className="size-[26px] shrink-0 rounded-[8px] border-[3px] border-dashed border-mal"
-          />
-          <span className="flex flex-col leading-tight">
-            <span className="font-bold">Más de {HORAS_PARA_AVISAR} h</span>
-            <span className="text-secundario text-texto-suave">
-              Abierta desde hace mucho: cóbrala o ciérrala
-            </span>
-          </span>
-        </li>
-        <li className="flex items-center gap-e3">
-          <span
-            aria-hidden
-            className="grid size-[26px] shrink-0 place-items-center rounded-redondo bg-charcoal letra-[10px] font-extrabold"
-          >
-            AB
-          </span>
-          <span className="flex flex-col leading-tight">
-            <span className="font-bold">Quién la lleva</span>
-            <span className="text-secundario text-texto-suave">
-              Sus iniciales en la esquina; las tuyas, con el aro blanco
-            </span>
-          </span>
-        </li>
-      </ul>
     </section>
   );
 }
@@ -317,8 +351,27 @@ function Fila({
   readonly explica: string;
 }) {
   return (
+    <FilaConMuestra
+      nombre={nombre}
+      explica={explica}
+      muestra={<Muestra color={color} icono={icono} />}
+    />
+  );
+}
+
+/** Una fila sin minutos, con lo que se ve en la mesa a la izquierda. */
+function FilaConMuestra({
+  nombre,
+  explica,
+  muestra,
+}: {
+  readonly nombre: string;
+  readonly explica: string;
+  readonly muestra: ReactNode;
+}) {
+  return (
     <div className="flex min-h-[3.75rem] items-center gap-e3 border-b border-borde px-[18px] py-e2 last:border-b-0">
-      <Muestra color={color} icono={icono} />
+      {muestra}
       <span className="flex min-w-0 flex-1 flex-col leading-tight">
         <b>{nombre}</b>
         <small className="text-secundario text-texto-suave">{explica}</small>

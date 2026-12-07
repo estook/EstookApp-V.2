@@ -18,6 +18,8 @@ import type { CuentaEnElPlano, ElPlano as ElPlanoDeLaApi, MesaDelPlano } from '.
 import { escucharLaDireccion, irA, irALaMesa, laDireccion } from '../navegar.ts';
 import { LaColumnaAhora, cuantoPideAhora } from './LaColumnaAhora.tsx';
 import { LOS_COLORES_DE_LA_SALA } from './losColores.ts';
+import { HORAS_PARA_AVISAR } from '../logica/comoVaLaMesa.ts';
+import { DORADO } from '../mesa/Pagado.tsx';
 import { usarLasReservas } from '../ganchos/usarLasReservas.ts';
 import { laReservaDeLaMesa } from '../reservas/logica.ts';
 import { AbrirMesa } from './AbrirMesa.tsx';
@@ -688,6 +690,31 @@ function LaLeyenda({ centrada }: { readonly centrada: boolean }) {
           {c.nombre}
         </li>
       ))}
+      {/* **Lo que no es un color, también** (0169; Richi, 7-dic: «mira la tabla de colores»): lo que
+          lleva la mesa encima de su color, para que nada de lo que se ve quede sin explicar. */}
+      <li className="flex items-center gap-[7px] whitespace-nowrap">
+        <span
+          aria-hidden
+          style={DORADO}
+          className="rounded-redondo px-[5px] letra-[9px] font-extrabold leading-[14px]"
+        >
+          Pagada
+        </span>
+        Pagada, sigue abierta
+      </li>
+      <li className="flex items-center gap-[7px] whitespace-nowrap">
+        <span aria-hidden className="size-3 rounded-[4px] border-2 border-dashed border-mal" />
+        Más de {HORAS_PARA_AVISAR} h
+      </li>
+      <li className="flex items-center gap-[7px] whitespace-nowrap">
+        <span
+          aria-hidden
+          className="grid size-[15px] place-items-center rounded-redondo bg-white text-[#15803d] shadow-sm"
+        >
+          <IconoAvisos size={10} strokeWidth={2.6} />
+        </span>
+        Acaba de salir
+      </li>
     </ul>
   );
 }

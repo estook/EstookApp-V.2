@@ -1,5 +1,10 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ALERGENOS, enSuOrden, NOMBRE_CORTO_DEL_ALERGENO } from '@estook/dominio';
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
+import {
+  ALERGENOS,
+  enSuOrden,
+  NOMBRE_CORTO_DEL_ALERGENO,
+  type PapelCompuesto,
+} from '@estook/dominio';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { puedeEditar } from '@estook/permisos';
 import {
@@ -24,7 +29,15 @@ import {
   IconoReintentar,
   type Icono,
 } from '@estook/iconos';
-import { Boton, CAJA, Cargando, Envoltorio, ErrorEnCristiano, Hoja } from '@estook/ui';
+import {
+  Boton,
+  CAJA,
+  Cargando,
+  Envoltorio,
+  ErrorEnCristiano,
+  Hoja,
+  PapelEnPantalla,
+} from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { losGruposParaServir } from '../logica/loServido.ts';
 import {
@@ -61,9 +74,12 @@ import type { CobroPendienteEnLaMesa } from '../datos/tipos.ts';
  *
  * Dentro de la mesa se abre igual, desde sus tres iconos, por el paso que toque.
  *
- * **Imprimir la cuenta y reimprimir la comanda** (T5 · 1, 0119), si hay impresora para ello:
- * lo imprime la caja para Windows, desde cualquier aparato. **Alergias** (T4 · 2, 0117): los
- * catorce, de un toque; al pedir lo que lleva alguno, la sala avisa, y en cocina sale en rojo.
+ * **«Cuenta», siempre que haya algo que cobrar** (0169; Richi, 7-dic: «pon el botón visible y ya
+ * está»): con impresora para la cuenta, la imprime la caja para Windows, desde cualquier aparato
+ * (T5 · 1, 0119); sin ella, **la enseña en la pantalla**, la misma que saldría en papel, para que el
+ * cliente la vea, con «Cobrar» debajo. En los dos casos la mesa pasa a «Cobro». **Reimprimir la
+ * comanda**, si hay impresora para ella. **Alergias** (T4 · 2, 0117): los catorce, de un toque; al
+ * pedir lo que lleva alguno, la sala avisa, y en cocina sale en rojo.
  */
 
 /** Por dónde se entra: la mesa entera (desde el plano), o uno de sus tres iconos. */
@@ -81,7 +97,9 @@ export type PasoDeLaMesa =
   | 'anular'
   | 'servido'
   | 'cobrar'
-  | 'cobrar_pendiente';
+  | 'cobrar_pendiente'
+  /** La cuenta en la pantalla, sin impresora para ella (0169). */
+  | 'cuenta';
 
 /** De qué menú sale cada paso, para «Volver». */
 const VUELVE_A: Readonly<Partial<Record<PasoDeLaMesa, PasoDeLaMesa>>> = {
@@ -139,6 +157,7 @@ export function OpcionesDeLaMesa({
   enLinea = false,
   alRepetir,
   conMoverYNota = false,
+  laCuentaEnPapel = null,
 }: {
   readonly cuenta: CuentaEnElPlano;
   readonly plano: ElPlano;
@@ -163,6 +182,11 @@ export function OpcionesDeLaMesa({
    * la cabecera de la mesa solo lleva volver, el título, buscar y «···», como en la maqueta.
    */
   readonly conMoverYNota?: boolean;
+  /**
+   * **La cuenta ya pedida** (0169): desde dentro de la mesa, sin impresora, la pide «Cuenta» y aquí se
+   * enseña (`empiezaEn` «cuenta»).
+   */
+  readonly laCuentaEnPapel?: PapelCompuesto | null;
 }) {
   const { porPases, notaParaCocina } = cuenta;
   const { yo, aparato } = usarSesion();
@@ -191,6 +215,9 @@ export function OpcionesDeLaMesa({
   const esJefe = puedeEditar(yo.permisos, 'accion.quitar_de_cocina');
   const impresoras = usarLasImpresoras(usarAlSegundo());
   const [impreso, setImpreso] = useState<string | null>(null);
+  const [papel, setPapel] = useState<PapelCompuesto | null>(laCuentaEnPapel);
+  /** De dónde se fue a la cuenta en la pantalla: «Volver» vuelve ahí (la mesa o el cobro). */
+  const [antesDeLaCuenta, setAntesDeLaCuenta] = useState<PasoDeLaMesa | null>(null);
 
   async function hacer(nombre: string, entrada: unknown, despues: () => void = alCerrar) {
     setHaciendo(true);
@@ -222,6 +249,10 @@ export function OpcionesDeLaMesa({
   const volver = () => {
     setFallo(null);
     setTexto('');
+    if (paso === 'cuenta' && antesDeLaCuenta !== null && antesDeLaCuenta !== 'cuenta') {
+      setPaso(antesDeLaCuenta);
+      return;
+    }
     const menu =
       VUELVE_A[paso] ??
       (conMoverYNota && (paso === 'mover' || paso === 'nota') ? 'mas' : undefined);
@@ -230,11 +261,32 @@ export function OpcionesDeLaMesa({
     else alCerrar();
   };
 
-  function imprimirLaCuenta() {
+  /**
+   * **«Cuenta»** (0169): con impresora, sale por ella; sin ella, la API devuelve el papel y se enseña
+   * aquí. Lo decide la API, no lo que este aparato cree de las impresoras.
+   */
+  async function pedirLaCuenta(): Promise<{ dice: string; bien: boolean } | null> {
     setImpreso(null);
-    void hacer('imprimir_la_cuenta', { cuenta_id: cuenta.cuentaId }, () => {
-      setImpreso('La cuenta sale por la impresora de la caja.');
-    });
+    setHaciendo(true);
+    setFallo(null);
+    const hecho = await ejecutar<{ trabajoId: string | null; papel?: PapelCompuesto }>(
+      'imprimir_la_cuenta',
+      { cuenta_id: cuenta.cuentaId },
+    );
+    setHaciendo(false);
+    if (!hecho.ok) {
+      setFallo(hecho.error);
+      return { dice: hecho.error.quePasa, bien: false };
+    }
+    if (hecho.datos.papel !== undefined) {
+      setPapel(hecho.datos.papel);
+      if (paso !== 'cuenta') setAntesDeLaCuenta(paso);
+      setPaso('cuenta');
+      return null;
+    }
+    const dice = 'La cuenta sale por la impresora de la caja.';
+    setImpreso(dice);
+    return { dice, bien: true };
   }
 
   const iconos = (
@@ -326,14 +378,17 @@ export function OpcionesDeLaMesa({
         }}
       />
     ) : null,
-    conAlgo && loQueQueda > 0 && hayParaLaCuenta ? (
+    // **Siempre que haya algo que cobrar** (0169): sin impresora, se enseña en la pantalla.
+    conAlgo && loQueQueda > 0 ? (
       <BotonDeLaMesa
         key="cuenta"
         icono={IconoCuenta}
         texto="Cuenta"
-        etiqueta="Imprimir la cuenta"
+        etiqueta={hayParaLaCuenta ? 'Imprimir la cuenta' : 'Enseñar la cuenta en la pantalla'}
         tono="azul"
-        onClick={imprimirLaCuenta}
+        onClick={() => {
+          void pedirLaCuenta();
+        }}
       />
     ) : null,
     // Pagada del todo y sin nada por mandar (0167), «Liberar»: no hace ningún ticket.
@@ -365,8 +420,8 @@ export function OpcionesDeLaMesa({
       {loPendiente}
       {/* **Cada botón cuando sirve** (Richi, 7-dic: «que estén apagados queda raro… un diseño más
           inteligente»): sin nada pedido, solo «Pedir»; «Servido», con algo que llevar a la mesa;
-          «Cuenta», con algo que cobrar e impresora; «Cobrar», con algo que cobrar. Cada uno con su
-          color, suave, que se lee igual en el tema claro y en el oscuro. */}
+          «Cuenta» y «Cobrar», con algo que cobrar (la cuenta, con impresora o sin ella, 0169). Cada
+          uno con su color, suave, que se lee igual en el tema claro y en el oscuro. */}
       {botones.length > 0 && (
         <div
           className={[
@@ -409,6 +464,8 @@ export function OpcionesDeLaMesa({
     return (
       <Cobrar
         mesa={mesa.data}
+        alPedirLaCuenta={pedirLaCuenta}
+        conImpresoraParaLaCuenta={hayParaLaCuenta}
         sinMandarAqui={sinMandarAqui}
         pendientes={pendientes}
         alCobrarElPendiente={(p) => {
@@ -430,6 +487,64 @@ export function OpcionesDeLaMesa({
     );
   }
 
+  if (paso === 'cuenta') {
+    // **La cuenta en la pantalla** (0169): la misma que saldría en papel, para enseñársela al cliente.
+    return (
+      <LaHojaDeLaMesa
+        enLinea={enLinea}
+        alCerrar={alCerrar}
+        titulo={`La cuenta · ${cuenta.titulo}`}
+        pie={
+          <div className="grid grid-cols-2 gap-e2">
+            <Boton tono="secundario" tamano="l" ancho onClick={volver}>
+              Volver
+            </Boton>
+            {cobra && loQueQueda > 0 ? (
+              <Boton
+                tono="principal"
+                tamano="l"
+                ancho
+                icono={<IconoCobrar size={20} aria-hidden />}
+                onClick={() => {
+                  setPaso('cobrar');
+                }}
+              >
+                Cobrar
+              </Boton>
+            ) : (
+              <span />
+            )}
+          </div>
+        }
+      >
+        <p className="mb-e3 mt-e2 text-secundario text-texto-suave">
+          Sin impresora para la cuenta: enséñasela al cliente. La mesa ya está en «Cobro».
+        </p>
+        {fallo !== null && (
+          <div className="mb-e4">
+            <ErrorEnCristiano error={fallo} />
+          </div>
+        )}
+        {papel !== null ? (
+          <PapelEnPantalla papel={papel} />
+        ) : haciendo ? (
+          <Cargando que="la cuenta" />
+        ) : (
+          <Boton
+            tono="secundario"
+            tamano="l"
+            ancho
+            onClick={() => {
+              void pedirLaCuenta();
+            }}
+          >
+            Ver la cuenta
+          </Boton>
+        )}
+      </LaHojaDeLaMesa>
+    );
+  }
+
   return (
     <LaHojaDeLaMesa
       enLinea={enLinea}
@@ -448,10 +563,12 @@ export function OpcionesDeLaMesa({
           ]
             .filter((x) => x !== null)
             .map((x, i) => (
-              <span key={i} className="whitespace-nowrap">
+              // El « · », fuera de lo que no se parte: si no, nada se podía partir y la línea se
+              // salía de la columna (Richi, 7-dic).
+              <Fragment key={i}>
                 {i > 0 ? ' · ' : ''}
-                {x}
-              </span>
+                <span className="whitespace-nowrap">{x}</span>
+              </Fragment>
             ))}
         </p>
       )}

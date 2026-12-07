@@ -48,7 +48,9 @@ entero. Entero siempre al pasar el ratón y para quien no ve.
 ## 5 · El Panel: la tarjeta destacada, en blanco
 
 La tarjeta naranja del Panel («Ventas de hoy») llevaba la letra negra. Richi: «le pega más el blanco».
-Todo lo de dentro va en blanco y el naranja baja a un degradado más hondo para que el blanco se lea.
+Todo lo de dentro va en blanco. **El naranja de la marca no deja leer el blanco** (2,6:1, y el mínimo de
+lectura que nos pusimos es 4,5:1, WCAG AA): la tarjeta pasa a un **naranja tostado**, de #cc4e0a a #b23c08,
+que da 4,5:1 o más en toda ella. La prueba de contraste de las pantallas lo vigila.
 
 **Lo que se vio en la misma captura y no se ha podido mirar aquí:** «Semana 73.686.504 / 58.591 €» y
 «Hoy 0 % de 58.591 €». La semana suma los cierres de caja del lunes a ayer; una cifra así sale de un

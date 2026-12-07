@@ -103,9 +103,10 @@ export function Tarjeta({
         '@container relative flex h-full min-w-0 flex-col rounded-mayor border p-e4',
         // **La destacada, en blanco** (Richi, 7-dic: «no me gustan las letras negras con el naranja, le
         // pega más el blanco»): todo lo de dentro que va «sobre naranja» pasa a blanco, y el naranja
-        // baja a un degradado más hondo para que el blanco se lea.
+        // baja a un naranja tostado (de #cc4e0a a #b23c08) para que el blanco pase de 4,5:1 en toda la
+        // tarjeta: sobre el naranja de la marca se queda en 2,6:1 y no se lee (B8, WCAG AA).
         destacado
-          ? 'border-transparent bg-[linear-gradient(145deg,#ff8f2a_0%,#f26b0a_55%,#d9520a_100%)] text-white [--color-sobre-naranja:#ffffff] shadow-[0_14px_34px_-18px_rgba(217,82,10,0.85)]'
+          ? 'border-transparent bg-[#c2410c] bg-[linear-gradient(145deg,#cc4e0a_0%,#c2410c_55%,#b23c08_100%)] text-white [--color-sobre-naranja:#ffffff] shadow-[0_14px_34px_-18px_rgba(178,60,8,0.85)]'
           : 'border-borde bg-superficie [box-shadow:var(--sombra-tarjeta)]',
         className,
       )}

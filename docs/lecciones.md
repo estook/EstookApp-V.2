@@ -1358,3 +1358,17 @@
      **Cada estado en el que alguien espera lleva su tope y su rojo, también los que dependen de la
      sala; y un botón que no se entiende sin explicación («No ha pasado») o que sale apagado sin
      servir, no se pone: se quita o sale solo cuando sirve.**
+
+298. **Lo que falta en un local no se arregla quitando la función.** La 0168 escondió «Cuenta» donde no
+     hay impresora para la cuenta; IKATZ no tiene, y la cuenta desapareció de la mesa, de la comanda y
+     del cobro. Richi: «¿por qué no sale la cuenta?… mira cómo afecta cada cambio a lo demás». **Antes
+     de esconder algo por cómo es un local (sin impresora, sin cajón, sin cocina) se mira qué local de
+     verdad está así y qué hace entonces el camarero; si la función sigue haciendo falta, se da de otra
+     forma (en la pantalla), nunca se quita.**
+
+299. **Un aviso sin su porqué no avisa: confunde.** La Mesa 4 salía «Todo listo» en rojo por una bebida
+     sin servir que la mesa no nombraba; el «!» quería decir retraso y también «más de seis horas»; y
+     la entrada contaba las cosas por hacer de otra manera que «Ahora». Richi: «unos listo en verde,
+     otros listo en rojo… no entiendo». **Cada aviso sale de una sola regla, dice siempre por qué, tiene
+     un solo dibujo que significa una sola cosa, y lo que se cuenta en dos sitios se cuenta con la misma
+     función.**

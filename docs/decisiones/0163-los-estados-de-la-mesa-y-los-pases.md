@@ -19,16 +19,16 @@ la maqueta de la 0162, «Comiendo» y los pases «1.º, 2.º».
 4. **Siete estados**, cada uno con su color y su icono, y **el retraso en rojo encima**, sin cambiar
    lo que pasa en la mesa:
 
-| Estado    | Color   | Icono     | Lo que dice                     | Sus minutos                 |
-| --------- | ------- | --------- | ------------------------------- | --------------------------- |
-| Libre     | #94A3B8 | silla     | «Libre»                         | —                           |
-| Sin pedir | #EAB308 | bloc      | «Sin pedir» (o «Sin mandar»)    | desde que se sentaron       |
-| Bebidas   | #2563EB | copa      | «Bebidas»                       | —                           |
-| Cocina    | #EA580C | gorro     | «P1 · 2/3», «P2 1/4 · P3 0/1»   | desde que se marchó         |
-| Listo     | #16A34A | check     | «P1 listo», «Todo listo»        | desde que salió de cocina   |
-| Marchar   | #7C3AED | llama     | «Marchar P2», «Marchar post.»   | desde que salió lo de antes |
-| Cobro     | #DB2777 | tarjeta   | «Cobro»                         | desde que la pidieron       |
-| Retraso   | #DC2626 | triángulo | lo mismo, en rojo, con su aviso | los de cocina               |
+| Estado    | Color   | Icono                  | Lo que dice                         | Sus minutos                 |
+| --------- | ------- | ---------------------- | ----------------------------------- | --------------------------- |
+| Libre     | #94A3B8 | silla                  | «Libre»                             | —                           |
+| Sin pedir | #EAB308 | bloc                   | «Sin pedir» (o «Sin mandar»)        | desde que se sentaron       |
+| Bebidas   | #2563EB | copa                   | «Bebidas»                           | —                           |
+| Cocina    | #EA580C | gorro                  | «P1 · 2/3», «P2 1/4 · P3 0/1»       | desde que se marchó         |
+| Listo     | #16A34A | check                  | «P1 listo», «Todo listo»            | desde que salió de cocina   |
+| Marchar   | #7C3AED | llama                  | «Marchar P2», «Marchar post.»       | desde que salió lo de antes |
+| Cobro     | #DB2777 | tarjeta                | «Cobro»                             | desde que la pidieron       |
+| Retraso   | #DC2626 | el de su porqué, y «!» | lo mismo, en rojo, y por qué (0169) | los de lo que se retrasa    |
 
 5. **Se cuentan unidades, no líneas**: dos croquetas son «0/2». **Sin «Comiendo»**: la cocina dice
    lo que ha hecho, no si ya está en la mesa. **Nada se marcha solo** y el aviso de Marchar se puede
@@ -64,7 +64,10 @@ la maqueta de la 0162, «Comiendo» y los pases «1.º, 2.º».
 3. **Mientras esperan su bebida, Cobro no salta solo** (el fallo 2 de la 0153 sigue arreglado). Una
    mesa que **solo ha pedido bebida es «Bebidas»**, servida o no, y nunca pide la cuenta sola.
 4. **El retraso solo cuenta en cocina**, con los minutos del rojo de Cocina y barra. Un pase que
-   espera a marchar no va con retraso: se retiene a propósito.
+   espera a marchar no va con retraso: se retiene a propósito. **Cambiado**: «Marchar» sin marchar se
+   pone rojo desde la [0168](0168-lo-que-vio-richi-el-7-dic.md), y desde la
+   [0169](0169-los-colores-de-la-sala.md) hay un solo rojo, siempre con su porqué (sin pedir, sin
+   mandar, cocina, marchar, la cuenta pedida y la bebida).
 5. **La campana es de la cocina**: lo que el camarero marca servido no le avisa a él mismo.
 6. **Sin «Marchar café» ni aviso de platos del menú por elegir**: Estook no manda los cafés a cocina
    por pases, y lo del menú se elige al pedir. Se añadirán si un local los usa.

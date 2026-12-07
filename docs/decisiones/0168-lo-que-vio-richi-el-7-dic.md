@@ -33,8 +33,10 @@ Richi: «más modernos y bonitos… que no sean chillones… que la cuenta, si n
 salga… lo mismo que servido; que estén apagados queda raro».
 
 - **Cada botón cuando sirve**: sin nada pedido, solo «Pedir»; «Servido», si hay algo que llevar a la
-  mesa; «Cuenta», si hay algo que cobrar y una impresora para la cuenta; «Cobrar», si hay algo que
-  cobrar y quien lo usa puede cobrar. **Ninguno apagado.**
+  mesa; «Cuenta», si hay algo que cobrar y una impresora para la cuenta (**mal**: IKATZ se quedó sin
+  cuenta; desde la [0169](0169-los-colores-de-la-sala.md) sale siempre que hay algo por cobrar y, sin
+  impresora, se enseña en la pantalla); «Cobrar», si hay algo que cobrar y quien lo usa puede cobrar.
+  **Ninguno apagado.**
 - **Cada uno con su color**: Pedir, naranja lleno en degradado; Servido, verde; Cuenta, azul; Cobrar
   (y Liberar), el rosa de «Cobro» en el plano. Los tres últimos, un tinte suave con el icono en su
   color, que se lee igual en el tema claro y en el oscuro.

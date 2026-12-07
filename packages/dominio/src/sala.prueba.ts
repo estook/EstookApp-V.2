@@ -4,6 +4,12 @@ import {
   laBebidaSeRetrasa,
   laMarchaSeRetrasa,
   MINUTOS_DE_LA_BEBIDA,
+  MINUTOS_DE_ESPERA,
+  elRetrasoDeLaMesa,
+  HORAS_PARA_AVISAR,
+  llevaDemasiado,
+  loQuePideLaMesa,
+  cuantoPideLaSala,
   elNombreCortoDelPase,
   elNombreDelPase,
   elPaseListo,
@@ -473,27 +479,176 @@ describe('la mesa que paga y se queda (0167)', () => {
     );
   });
 
-  it('una bebida sin servir se retrasa a los minutos del local, solo en bebidas y listo', () => {
+  it('una bebida sin servir se retrasa a los minutos del local, esté como esté, salvo en Cobro', () => {
     expect(MINUTOS_DE_LA_BEBIDA).toBe(5);
     expect(laBebidaSeRetrasa('bebidas', 4)).toBe(false);
     expect(laBebidaSeRetrasa('bebidas', 5)).toBe(true);
     expect(laBebidaSeRetrasa('listo', 7)).toBe(true);
     expect(laBebidaSeRetrasa('bebidas', 7, 10)).toBe(false);
-    // Servida, nada que esperar; en cocina manda el retraso de la cocina.
+    // Servida, nada que esperar.
     expect(laBebidaSeRetrasa('bebidas', null)).toBe(false);
-    expect(laBebidaSeRetrasa('cocina', 30)).toBe(false);
+    // Desde la 0169, también con un pase en cocina o por marchar: la caña espera igual.
+    expect(laBebidaSeRetrasa('cocina', 30)).toBe(true);
+    expect(laBebidaSeRetrasa('toca_marchar', 30)).toBe(true);
+    expect(laBebidaSeRetrasa('por_mandar', 30)).toBe(true);
+    // Con la cuenta pedida ya se van; sin pedir no hay bebida.
+    expect(laBebidaSeRetrasa('para_cobrar', 30)).toBe(false);
+    expect(laBebidaSeRetrasa('sin_pedir', 30)).toBe(false);
   });
 
-  it('«Marchar» que nadie marcha se pone en rojo a los 10 minutos del aviso (7-dic)', () => {
+  it('«Marchar» que nadie marcha se pone en rojo a los minutos de espera del aviso', () => {
+    expect(MINUTOS_DE_ESPERA).toBe(10);
     // El aviso sale a los 10 de salir el P1; a los 20, sin marchar, en rojo.
     expect(laMarchaSeRetrasa('toca_marchar', 19, 10)).toBe(false);
     expect(laMarchaSeRetrasa('toca_marchar', 20, 10)).toBe(true);
     expect(laMarchaSeRetrasa('toca_marchar', 226, 10)).toBe(true);
     // Con el aviso al momento, a los 10 de salir.
     expect(laMarchaSeRetrasa('toca_marchar', 10, 0)).toBe(true);
+    // Con 5 de espera, a los 15.
+    expect(laMarchaSeRetrasa('toca_marchar', 14, 10, 5)).toBe(false);
+    expect(laMarchaSeRetrasa('toca_marchar', 15, 10, 5)).toBe(true);
     // Un local que no quiere el aviso tampoco quiere el rojo; y fuera de «Marchar», nada.
     expect(laMarchaSeRetrasa('toca_marchar', 300, null)).toBe(false);
     expect(laMarchaSeRetrasa('listo', 300, 10)).toBe(false);
     expect(laMarchaSeRetrasa('toca_marchar', null, 10)).toBe(false);
+  });
+});
+
+describe('por qué se pone roja una mesa (0169)', () => {
+  const minutos = { marchar: 10, bebida: 5, espera: 10 };
+  const cocina = { tardeMin: 20, nadieTacha: false };
+  const nada = {
+    minutosSentados: 2,
+    minutosSinMandar: null,
+    minutosEnCocina: null,
+    cocina,
+    minutosDesdeQueSalioElPase: null,
+    minutosDesdeQueLaPidieron: null,
+    minutosSinServir: null,
+    minutos,
+  };
+
+  it('una mesa que va bien no se pone roja', () => {
+    for (const comoVa of [
+      'sin_pedir',
+      'por_mandar',
+      'bebidas',
+      'cocina',
+      'listo',
+      'toca_marchar',
+      'para_cobrar',
+    ] as const) {
+      expect(elRetrasoDeLaMesa({ ...nada, comoVa })).toBeNull();
+    }
+  });
+
+  it('sentados sin pedir y lo apuntado sin mandar, a los minutos de espera', () => {
+    expect(elRetrasoDeLaMesa({ ...nada, comoVa: 'sin_pedir', minutosSentados: 9 })).toBeNull();
+    expect(elRetrasoDeLaMesa({ ...nada, comoVa: 'sin_pedir', minutosSentados: 10 })).toEqual({
+      por: 'pedir',
+      minutos: 10,
+    });
+    expect(elRetrasoDeLaMesa({ ...nada, comoVa: 'por_mandar', minutosSinMandar: 12 })).toEqual({
+      por: 'mandar',
+      minutos: 12,
+    });
+    // Con 15 de espera, a los 12 aún no.
+    expect(
+      elRetrasoDeLaMesa({
+        ...nada,
+        comoVa: 'por_mandar',
+        minutosSinMandar: 12,
+        minutos: { ...minutos, espera: 15 },
+      }),
+    ).toBeNull();
+  });
+
+  it('la cocina, a lo de «tarde»; con la cocina solo en papel, nunca', () => {
+    expect(elRetrasoDeLaMesa({ ...nada, comoVa: 'cocina', minutosEnCocina: 19 })).toBeNull();
+    expect(elRetrasoDeLaMesa({ ...nada, comoVa: 'cocina', minutosEnCocina: 22 })).toEqual({
+      por: 'cocina',
+      minutos: 22,
+    });
+    expect(
+      elRetrasoDeLaMesa({
+        ...nada,
+        comoVa: 'cocina',
+        minutosEnCocina: 90,
+        cocina: { tardeMin: 20, nadieTacha: true },
+      }),
+    ).toBeNull();
+  });
+
+  it('marchar, a la espera después del aviso', () => {
+    expect(
+      elRetrasoDeLaMesa({ ...nada, comoVa: 'toca_marchar', minutosDesdeQueSalioElPase: 28 }),
+    ).toEqual({ por: 'marchar', minutos: 28 });
+    expect(
+      elRetrasoDeLaMesa({ ...nada, comoVa: 'toca_marchar', minutosDesdeQueSalioElPase: 15 }),
+    ).toBeNull();
+  });
+
+  it('el cobro solo si la pidieron; el que salta solo a los minutos de acabar no', () => {
+    expect(
+      elRetrasoDeLaMesa({ ...nada, comoVa: 'para_cobrar', minutosDesdeQueLaPidieron: 11 }),
+    ).toEqual({ por: 'cobro', minutos: 11 });
+    expect(elRetrasoDeLaMesa({ ...nada, comoVa: 'para_cobrar' })).toBeNull();
+  });
+
+  it('la bebida que no llega dice «bebida», y no «Todo listo» en rojo (la Mesa 4 del 7-dic)', () => {
+    expect(elRetrasoDeLaMesa({ ...nada, comoVa: 'listo', minutosSinServir: 1310 })).toEqual({
+      por: 'bebida',
+      minutos: 1310,
+    });
+    expect(
+      elRetrasoDeLaMesa({ ...nada, comoVa: 'cocina', minutosEnCocina: 4, minutosSinServir: 7 }),
+    ).toEqual({ por: 'bebida', minutos: 7 });
+    // En Cobro, no.
+    expect(elRetrasoDeLaMesa({ ...nada, comoVa: 'para_cobrar', minutosSinServir: 30 })).toBeNull();
+  });
+
+  it('si coinciden, primero lo de su estado y luego la bebida', () => {
+    expect(
+      elRetrasoDeLaMesa({ ...nada, comoVa: 'cocina', minutosEnCocina: 25, minutosSinServir: 40 }),
+    ).toEqual({ por: 'cocina', minutos: 25 });
+    expect(
+      elRetrasoDeLaMesa({
+        ...nada,
+        comoVa: 'toca_marchar',
+        minutosDesdeQueSalioElPase: 30,
+        minutosSinServir: 40,
+      }),
+    ).toEqual({ por: 'marchar', minutos: 30 });
+  });
+});
+
+describe('lo que pide atención en la sala (0169)', () => {
+  const mesa = { comoVa: 'listo' as const, retraso: false, minutos: 30, efectivo: 0 };
+
+  it('cada mesa pide una cosa, la más importante', () => {
+    expect(loQuePideLaMesa(mesa)).toBeNull();
+    expect(loQuePideLaMesa({ ...mesa, comoVa: 'toca_marchar' })).toBe('marchar');
+    expect(loQuePideLaMesa({ ...mesa, comoVa: 'por_mandar' })).toBe('mandar');
+    expect(loQuePideLaMesa({ ...mesa, comoVa: 'sin_pedir' })).toBe('pedir');
+    expect(loQuePideLaMesa({ ...mesa, comoVa: 'para_cobrar' })).toBe('cobro');
+    // En rojo, «Con retraso», sea lo que sea.
+    expect(loQuePideLaMesa({ ...mesa, comoVa: 'para_cobrar', retraso: true })).toBe('retraso');
+    // Más de seis horas, «A revisar», y nada más.
+    expect(HORAS_PARA_AVISAR).toBe(6);
+    expect(loQuePideLaMesa({ ...mesa, retraso: true, minutos: 360 })).toBe('a_revisar');
+    expect(llevaDemasiado({ minutos: 359 })).toBe(false);
+  });
+
+  it('la entrada y «Ahora» cuentan lo mismo: el efectivo, solo en la caja', () => {
+    const sala = [
+      mesa,
+      { ...mesa, comoVa: 'toca_marchar' as const },
+      { ...mesa, comoVa: 'para_cobrar' as const, efectivo: 1 },
+      { ...mesa, efectivo: 2 },
+      // La de más de seis horas cuenta una vez, con su efectivo dentro.
+      { ...mesa, minutos: 400, efectivo: 1 },
+    ];
+    expect(cuantoPideLaSala(sala, false)).toBe(3);
+    expect(cuantoPideLaSala(sala, true)).toBe(6);
   });
 });

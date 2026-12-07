@@ -99,9 +99,20 @@ export function ElProducto({
           {foto('letra-[17px]')}
         </span>
         <span className="flex min-w-0 flex-col">
-          <b className="[overflow-wrap:break-word] letra-[15px] font-bold">{plato.nombre}</b>
+          {/* Siempre en dos líneas como mucho (Richi, 7-dic: «Barril de cerveza sin filtrar» salía en
+              tres y se bajaba de la fila); un nombre largo, un poco más pequeño, para que se lea
+              entero. Entero siempre en `aria-label` y al pasar el ratón. */}
+          <b
+            title={plato.nombre}
+            className={[
+              'line-clamp-2 font-bold leading-[1.15] [overflow-wrap:anywhere]',
+              plato.nombre.length > 18 ? 'letra-[13px]' : 'letra-[15px]',
+            ].join(' ')}
+          >
+            {plato.nombre}
+          </b>
           {lleva.length > 0 && (
-            <span className="[overflow-wrap:break-word] letra-[12px] font-bold text-mal">
+            <span className="line-clamp-1 [overflow-wrap:anywhere] letra-[12px] font-bold text-mal">
               ⚠ {lleva.map(elAlergeno).join(', ')}
             </span>
           )}

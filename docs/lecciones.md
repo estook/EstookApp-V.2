@@ -1351,3 +1351,10 @@
      sale (sala, barra, venta rápida, comandero); si lo pedido puede valer para uno y no para otro, se
      pregunta para cuál; y lo que toca dinero se protege también en la base (guardianes que no dejen
      cobrar dos veces ni de más).**
+
+297. **Lo que se retiene a propósito también hace esperar a alguien.** La 0163 decidió que un pase que
+     espera a que la sala lo marche no se retrasa nunca, porque se retiene adrede; la Mesa 4 pasó casi
+     cuatro horas en «Marchar P2» sin ponerse roja. El cliente no sabe de quién es la culpa: espera.
+     **Cada estado en el que alguien espera lleva su tope y su rojo, también los que dependen de la
+     sala; y un botón que no se entiende sin explicación («No ha pasado») o que sale apagado sin
+     servir, no se pone: se quita o sale solo cuando sirve.**

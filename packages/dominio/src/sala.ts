@@ -427,8 +427,8 @@ export function elPaseListo(
 /**
  * **El retraso** (0163): un pase en cocina más de los minutos de «tarde» del local (los de su
  * pantalla, Ajustes del TPV › Cocina y barra) pinta la mesa de rojo, con lo que dice y su icono
- * de siempre. No es un estado: al salir, vuelve sola a su color. Lo que espera a que la sala lo
- * marche no se retrasa nunca, y con la cocina solo en papel tampoco (nadie tacha).
+ * de siempre. No es un estado: al salir, vuelve sola a su color. Con la cocina solo en papel no se
+ * retrasa (nadie tacha). Lo que espera a que la sala lo marche, en `laMarchaSeRetrasa` (7-dic).
  */
 export function hayRetraso(
   comoVa: ComoVaLaMesa,
@@ -440,6 +440,34 @@ export function hayRetraso(
     !ajustes.nadieTacha &&
     minutosEnCocina !== null &&
     minutosEnCocina >= ajustes.tardeMin
+  );
+}
+
+/**
+ * **Los minutos que puede esperar «Marchar» sin que lo marchen** (Richi, 7-dic: «¿por qué no avisa
+ * cuando llevan mucho esperando en la mesa?»). La Mesa 4 llevaba casi cuatro horas en «Marchar P2» sin
+ * ponerse en rojo: la 0163 decía que lo retenido a propósito no se retrasa nunca. Pero quien espera el
+ * segundo plato espera igual, la culpa sea de la cocina o de la sala.
+ */
+export const MINUTOS_SIN_MARCHAR = 10;
+
+/**
+ * **La marcha que se retrasa** (7-dic): en «Marchar», a los `MINUTOS_SIN_MARCHAR` del aviso sin que
+ * nadie lo marche, la mesa se pone en rojo, como el retraso de la cocina, sin cambiar lo que dice. El
+ * aviso sale a los minutos de «Marchar» del local; sin minutos (no avisa nunca), tampoco se pone roja.
+ */
+export function laMarchaSeRetrasa(
+  comoVa: ComoVaLaMesa,
+  /** Minutos desde que salió entero el pase de antes; nulo si no se sabe. */
+  minutosDesdeQueSalioElPase: number | null,
+  /** Los minutos de «Marchar» del local; nulo, no avisa nunca. */
+  minutosParaMarchar: number | null = MINUTOS_PARA_MARCHAR,
+): boolean {
+  return (
+    comoVa === 'toca_marchar' &&
+    minutosParaMarchar !== null &&
+    minutosDesdeQueSalioElPase !== null &&
+    minutosDesdeQueSalioElPase >= minutosParaMarchar + MINUTOS_SIN_MARCHAR
   );
 }
 

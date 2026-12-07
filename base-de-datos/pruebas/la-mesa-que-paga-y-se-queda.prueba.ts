@@ -26,6 +26,7 @@ vi.setConfig({ testTimeout: 30_000 });
  *   · lo cobrado no se quita, ni se junta con otra mesa, ni la base deja cobrar de más
  *   · lo que no se ha mandado no se cobra en sala; en la barra, todo, como siempre
  *   · la bebida que no llega pone la mesa en rojo
+ *   · «Marchar» que nadie marcha, también (7-dic)
  */
 let base: BaseDePrueba;
 let api: ApiDePrueba;
@@ -240,7 +241,7 @@ beforeAll(async () => {
   const { zonaId } = losDatos<{ zonaId: string }>(
     await api.ejecutar(await enLaCaja(ROSA), 'crear_zona_de_sala', { nombre: 'Salón' }),
   );
-  for (const nombre of ['1', '2', '3', '4', '5', '6']) {
+  for (const nombre of ['1', '2', '3', '4', '5', '6', '7']) {
     mesas.push(
       losDatos<{ mesaId: string }>(
         await api.ejecutar(await enLaCaja(ROSA), 'crear_mesa', {
@@ -593,5 +594,42 @@ describe('la bebida que no llega', () => {
     expect((await enElPlano(cuenta))?.retraso).toBe(false);
     adelanto = 0;
     losDatos(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 500 }));
+  });
+});
+
+describe('«Marchar» que nadie marcha (7-dic)', () => {
+  it('sale el P1, avisa «Marchar P2» y, a los 10 minutos del aviso sin marcharlo, en rojo', async () => {
+    const cuenta = await abrir(6);
+    const [croquetas, entrecot] = [crypto.randomUUID(), crypto.randomUUID()];
+    losDatos(
+      await api.ejecutar(await enLaCaja(SARA), 'mandar_a_cocina', {
+        cuenta_id: cuenta,
+        platos: [
+          { id: croquetas, plato_id: plato['Croquetas'], pase: 1 },
+          { id: entrecot, plato_id: plato['Entrecot'], pase: 2 },
+        ],
+      }),
+    );
+    // La cocina saca el P1 (como «tachar»).
+    await comoDuena(`update estook.linea_de_cuenta set salio_en = now() where id = $1`, [
+      croquetas,
+    ]);
+    // Un poco después: ya avisa, pero aún no es tarde.
+    adelanto = 12 * 60_000;
+    const avisa = await enElPlano(cuenta);
+    expect(avisa?.comoVa).toBe('toca_marchar');
+    expect(avisa?.retraso).toBe(false);
+    // Una hora sin marcharlo: en rojo, sin cambiar lo que dice.
+    adelanto = 60 * 60_000;
+    const tarde = await enElPlano(cuenta);
+    expect(tarde?.comoVa).toBe('toca_marchar');
+    expect(tarde?.retraso).toBe(true);
+    // Marchado, el rojo se va (lo de la cocina cuenta desde ahora).
+    losDatos(await api.ejecutar(await enLaCaja(SARA), 'marchar', { cuenta_id: cuenta, pase: 2 }));
+    const marchado = await enElPlano(cuenta);
+    expect(marchado?.comoVa).toBe('cocina');
+    expect(marchado?.retraso).toBe(false);
+    adelanto = 0;
+    losDatos(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 3100 }));
   });
 });

@@ -1176,6 +1176,8 @@ export {
   elPaseQueTocaMarchar,
   hayRetraso,
   laBebidaSeRetrasa,
+  laMarchaSeRetrasa,
+  MINUTOS_SIN_MARCHAR,
   losPasesEnMarcha,
   enSuOrden,
   esDeBebidas,

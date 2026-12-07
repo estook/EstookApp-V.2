@@ -65,6 +65,12 @@ function cifrasEn(datos: unknown, patron: RegExp, ruta = '', salida: string[] = 
   return salida;
 }
 
+/** «La venta de cada uno» de quien no lleva el local (0142): una sola fila, y es la suya. */
+function soloLoSuyo(datos: unknown, personaId: string): boolean {
+  const d = datos as { modo?: string; personas?: readonly { personaId?: string }[] };
+  return d.modo === 'yo' && (d.personas ?? []).every((p) => p.personaId === personaId);
+}
+
 /** Los DNI de Grupo Costa, uno por persona y todos válidos, para saber de quién es cada uno. */
 const DNI_DE: Record<string, string> = {
   'elena@ejemplo.estook.com': '10000001G',
@@ -197,6 +203,14 @@ it('cada rol ve solo las cifras y lo privado que le tocan', async () => {
           if (dato === 'dato.precio_de_compra' && LA_CARTA.has(op.nombre)) continue;
           // Su propia ficha: cada uno ve su sueldo y sus nóminas (Roles, la ficha).
           if (dato === 'dato.coste_de_personal' && entrada['persona_id'] === id) continue;
+          // Lo que ha vendido él (0142): quien no lleva el local ve lo suyo, si el gerente lo deja.
+          // Solo salía con ventas suyas en el periodo, según la hora a la que corría la prueba.
+          if (
+            dato === 'dato.ventas' &&
+            op.nombre === 'la_venta_de_cada_uno' &&
+            soloLoSuyo(r.datos, id)
+          )
+            continue;
           const pillado = cifrasEn(r.datos, DELATAN[dato] ?? /$^/);
           if (pillado.length > 0)
             sospechas.push(

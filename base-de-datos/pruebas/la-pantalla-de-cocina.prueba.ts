@@ -315,6 +315,8 @@ describe('Ajustes del TPV › Cocina y barra', () => {
       minutosDeLaCampana: 3,
       // La bebida sin servir (0167): avisa a los 5 de fábrica.
       minutosDeLaBebida: 5,
+      // Lo que la sala tiene en la mano y no hace (0169): en rojo a los 10 de fábrica.
+      minutosDeEspera: 10,
     });
     expect((await laPantalla()).ajustes).toEqual({ avisoMin: 8, tardeMin: 15, suena: false });
     // En la tablet de la sala no: los ajustes, en la caja (0115).

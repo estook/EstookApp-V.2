@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   TOPES_DE_LOS_MINUTOS_PARA_LA_CUENTA,
   TOPES_DE_LOS_MINUTOS_DE_LA_BEBIDA,
+  TOPES_DE_LOS_MINUTOS_DE_ESPERA,
   TOPES_DE_LOS_MINUTOS_DE_LA_CAMPANA,
   TOPES_DE_LOS_MINUTOS_PARA_MARCHAR,
 } from '@estook/dominio';
@@ -211,6 +212,11 @@ export interface LaCocinaYLaBarra {
   readonly minutosDeLaCampana: number;
   /** A los cuántos minutos se pone en rojo la bebida pedida y sin servir (0167). */
   readonly minutosDeLaBebida: number;
+  /**
+   * A los cuántos minutos se pone en rojo lo que la sala tiene que hacer y no hace (0169): sin pedir,
+   * sin mandar, «Marchar» desde el aviso y la cuenta pedida sin cobrar.
+   */
+  readonly minutosDeEspera: number;
 }
 
 async function losDeLaCocina(contexto: Contexto, localId: string): Promise<LaCocinaYLaBarra> {
@@ -245,6 +251,7 @@ async function losDeLaCocina(contexto: Contexto, localId: string): Promise<LaCoc
     minutosParaMarchar: minutos.marchar,
     minutosDeLaCampana: minutos.campana,
     minutosDeLaBebida: minutos.bebida,
+    minutosDeEspera: minutos.espera,
   };
 }
 
@@ -302,6 +309,13 @@ const entradaCocinaYBarra = z
       .int()
       .min(TOPES_DE_LOS_MINUTOS_DE_LA_BEBIDA.minimo)
       .max(TOPES_DE_LOS_MINUTOS_DE_LA_BEBIDA.maximo)
+      .optional(),
+    /** Los minutos de espera (0169), también en Colores. Sin él, se quedan como estaban. */
+    minutos_de_espera: z
+      .number()
+      .int()
+      .min(TOPES_DE_LOS_MINUTOS_DE_ESPERA.minimo)
+      .max(TOPES_DE_LOS_MINUTOS_DE_ESPERA.maximo)
       .optional(),
   })
   .strict()
@@ -377,6 +391,18 @@ export const guardarLaCocinaYLaBarra = comando<
                 ${contexto.ahora.toISOString()}::timestamptz)
         on conflict (local_id) do update
           set minutos_de_la_bebida = excluded.minutos_de_la_bebida,
+              cambiado_por = excluded.cambiado_por,
+              cambiado_en = excluded.cambiado_en
+      `;
+      await tocarElServicio(contexto, localId);
+    }
+    if (entrada.minutos_de_espera !== undefined) {
+      await contexto.sql`
+        insert into estook.ajustes_del_tpv (local_id, minutos_de_espera, cambiado_por, cambiado_en)
+        values (${localId}::uuid, ${entrada.minutos_de_espera}::smallint, ${contexto.personaId}::uuid,
+                ${contexto.ahora.toISOString()}::timestamptz)
+        on conflict (local_id) do update
+          set minutos_de_espera = excluded.minutos_de_espera,
               cambiado_por = excluded.cambiado_por,
               cambiado_en = excluded.cambiado_en
       `;

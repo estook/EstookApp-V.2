@@ -1,4 +1,11 @@
-import { elNombreCortoDelPase, PASE_DEL_POSTRE, type ComoVaLaMesa } from '@estook/dominio';
+import {
+  elNombreCortoDelPase,
+  HORAS_PARA_AVISAR,
+  llevaDemasiado,
+  PASE_DEL_POSTRE,
+  type ComoVaLaMesa,
+  type PorQueSeRetrasa,
+} from '@estook/dominio';
 import type { CuentaEnElPlano, ElPlano, EstadoDeLaMesa } from '../datos/tipos.ts';
 
 /**
@@ -115,8 +122,42 @@ function loDeLaCocina(cuenta: CuentaEnElPlano): string {
   return enMarcha.map((p) => `${nombre(p.pase)} ${String(p.hechos)}/${String(p.de)}`).join(' · ');
 }
 
-/** La palabra de cómo va: «Sin pedir», «P1 · 2/3», «P1 listo», «Marchar P2», «Cobro». */
+/**
+ * **Por qué está en rojo** (0169), o nulo si va bien. Con una API de antes, que solo dice si está en
+ * rojo, también nulo: la mesa se pinta roja con lo suyo, como antes.
+ */
+export function elPorQue(cuenta: CuentaEnElPlano): PorQueSeRetrasa | null {
+  return cuenta.retrasoPor?.por ?? null;
+}
+
+/**
+ * **El rojo, en palabras** (0169), para «Ahora» y para quien no ve: «sin pedir», «bebida sin
+ * servir», «la cocina va tarde»…
+ */
+export function elPorQueEnPalabras(por: PorQueSeRetrasa): string {
+  switch (por) {
+    case 'pedir':
+      return 'sin pedir';
+    case 'mandar':
+      return 'algo sin mandar';
+    case 'cocina':
+      return 'la cocina va tarde';
+    case 'bebida':
+      return 'bebida sin servir';
+    case 'marchar':
+      return 'sin marchar';
+    case 'cobro':
+      return 'esperan para pagar';
+  }
+}
+
+/**
+ * La palabra de cómo va: «Sin pedir», «P1 · 2/3», «P1 listo», «Marchar P2», «Cobro». **En rojo por una
+ * bebida, «Sin servir»** (0169; Richi, 7-dic: «otras salen listo en rojo… no entiendo»): «Todo listo»
+ * en rojo no decía qué pasaba. En los demás rojos, lo de su estado ya lo dice.
+ */
 export function laPalabra(estado: EstadoDeLaMesa, cuenta: CuentaEnElPlano): string {
+  if (estado !== 'libre' && elPorQue(cuenta) === 'bebida') return 'Sin servir';
   switch (estado) {
     case 'libre':
       return 'Libre';
@@ -148,7 +189,12 @@ export function laPalabra(estado: EstadoDeLaMesa, cuenta: CuentaEnElPlano): stri
 export function laPalabraCorta(estado: EstadoDeLaMesa, cuenta: CuentaEnElPlano): string {
   const enMarcha = cuenta.enMarcha ?? [];
   const [p] = enMarcha;
-  if (estado !== 'cocina' || enMarcha.length < 2 || p === undefined)
+  if (
+    estado !== 'cocina' ||
+    enMarcha.length < 2 ||
+    p === undefined ||
+    elPorQue(cuenta) === 'bebida'
+  )
     return laPalabra(estado, cuenta);
   const nombre = p.pase === null ? 'M/P' : elNombreCortoDelPase(p.pase);
   return `${nombre} ${String(p.hechos)}/${String(p.de)} +${String(enMarcha.length - 1)}`;
@@ -160,14 +206,20 @@ export function elQueSeMarcha(pase: number): string {
 }
 
 /**
- * Los minutos de lo que dice, si los tiene (0163): sin pedir, desde que se sentaron; en cocina,
- * desde que se marchó; bebidas, desde la que espera (0167); listo y marchar, desde que salió;
- * cobro, desde que la pidieron. Nulo en lo demás.
+ * Los minutos de lo que dice, si los tiene (0163): sin pedir, desde que se sentaron; sin mandar,
+ * desde que se apuntó (0169); en cocina, desde que se marchó; bebidas, desde la que espera (0167);
+ * listo y marchar, desde que salió; cobro, desde que la pidieron. **En rojo, los de lo que se
+ * retrasa** (0169): «Sin servir», desde que se pidió la bebida. Nulo en lo demás.
  */
 export function losMinutos(estado: EstadoDeLaMesa, cuenta: CuentaEnElPlano): number | null {
+  if (estado !== 'libre' && cuenta.retrasoPor !== undefined && cuenta.retrasoPor !== null) {
+    return cuenta.retrasoPor.minutos;
+  }
   // Una API de antes no dice los minutos del estado: sin pedir, los de sentados, que son esos.
   if (estado === 'sin_pedir') return cuenta.minutosEnElEstado ?? cuenta.minutos;
   if (
+    // Sin mandar, desde que se apuntó (0169): una API de antes no los dice, y no salen.
+    estado === 'por_mandar' ||
     // Con solo bebidas, desde la que espera (0167; Richi, 6-dic: «no salía el temporizador»).
     estado === 'bebidas' ||
     estado === 'cocina' ||
@@ -187,11 +239,8 @@ export function loQueDice(estado: EstadoDeLaMesa, cuenta: CuentaEnElPlano): stri
   return minutos === null ? palabra : `${palabra} ${minutosCortos(minutos)}`;
 }
 
-/** **Más de seis horas abierta** (el rediseño, 0148; Richi, 18-nov: «con estar abierta más de 5-6
- * horas ya avisaría»): se quedó sin cobrar o sin cerrar. */
-export const HORAS_PARA_AVISAR = 6;
-
-/** Si la cuenta lleva abierta más de seis horas, desde que se sentaron. */
-export function llevaDemasiado(cuenta: Pick<CuentaEnElPlano, 'minutos'> | null): boolean {
-  return cuenta !== null && cuenta.minutos >= HORAS_PARA_AVISAR * 60;
-}
+/**
+ * **Más de seis horas abierta** (el rediseño, 0148): se quedó sin cobrar o sin cerrar. Desde la 0169,
+ * en el dominio, porque la entrada del TPV la cuenta igual que «Ahora».
+ */
+export { HORAS_PARA_AVISAR, llevaDemasiado };

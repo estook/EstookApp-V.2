@@ -1,6 +1,7 @@
 /**
  * **La leyenda de los colores** (el sistema de estados, 0163), pequeña al pie del plano: los siete
- * estados de Richi y el rojo del retraso. Entera, con lo que quiere decir cada uno y sus minutos, en
+ * estados de Richi y el rojo del retraso, y detrás (0169) lo que la mesa lleva encima: «Pagada», el
+ * borde de más de seis horas y la campana. Entera, con lo que quiere decir cada uno y sus minutos, en
  * Ajustes del TPV › Colores.
  */
 export const LOS_COLORES_DE_LA_SALA = [

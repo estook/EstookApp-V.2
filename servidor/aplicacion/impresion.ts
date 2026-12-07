@@ -261,10 +261,26 @@ export async function laCuentaALaCola(
   cuentaId: string,
   copia: boolean,
 ): Promise<string | null> {
-  const local = await loDelLocalParaImprimir(contexto, localId);
-  if (local === null) return null;
   const impresoraId = await laImpresoraDe(contexto, localId, 'caja');
   if (impresoraId === null) return null;
+  const papel = await laCuentaCompuesta(contexto, localId, cuentaId, copia);
+  if (papel === null) return null;
+  return dejarEnLaCola(contexto, localId, impresoraId, 'precuenta', papel, cuentaId);
+}
+
+/**
+ * **La cuenta, compuesta y sin imprimir** (0169): la misma que sale por la impresora, para enseñarla
+ * en la pantalla del aparato cuando el local no tiene impresora para la cuenta. Nula si el local o la
+ * cuenta no se encuentran.
+ */
+export async function laCuentaCompuesta(
+  contexto: Contexto,
+  localId: string,
+  cuentaId: string,
+  copia: boolean,
+): Promise<PapelCompuesto | null> {
+  const local = await loDelLocalParaImprimir(contexto, localId);
+  if (local === null) return null;
   const [cuenta] = await lasCuentas(contexto, localId, [cuentaId]);
   if (cuenta === undefined) return null;
   // **Solo lo que falta por pagar** (la mesa que paga y se queda, 0167): lo cobrado ya tiene su
@@ -287,7 +303,7 @@ export async function laCuentaALaCola(
     }));
   const total = lineas.reduce((suma, l) => suma + l.importeCentimos, 0);
   const yaPagado = lo.enLaRonda.filter((c) => !c.conPlatos).reduce((s, c) => s + c.importe, 0);
-  const papel = laCuentaEnPapel({
+  return laCuentaEnPapel({
     local: local.nombre,
     mesa: elTituloDeLaCuenta(cuenta),
     personas: cuenta.personas,
@@ -298,5 +314,4 @@ export async function laCuentaALaCola(
     copia,
     yaPagadoCentimos: Math.min(yaPagado, total),
   });
-  return dejarEnLaCola(contexto, localId, impresoraId, 'precuenta', papel, cuentaId);
 }

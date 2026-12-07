@@ -298,8 +298,9 @@ export const MINUTOS_PARA_DESHACER_SERVIDO = 5;
  *     esperando en la caja), o hace los minutos del local de lo último (15 de fábrica)
  *
  * **Si coinciden varios**, manda en este orden: cobro, sin mandar, cocina, marchar, listo, bebidas,
- * sin pedir. **El retraso no es un estado**: pinta la mesa de rojo sin cambiarle lo que dice
- * (`hayRetraso`). Y «Comiendo» ya no existe: la cocina dice cuándo sale, no cuándo se lo comen.
+ * sin pedir. **El retraso no es un estado**: pinta la mesa de rojo y dice por qué
+ * (`elRetrasoDeLaMesa`, 0169). Y «Comiendo» ya no existe: la cocina dice cuándo sale, no cuándo se lo
+ * comen.
  *
  * **Con la cocina solo en papel** nadie tacha: el pase sigue «en cocina» hasta que el camarero lo
  * marca servido (0132), que es la única forma de que la sala sepa qué ha salido.
@@ -444,17 +445,21 @@ export function hayRetraso(
 }
 
 /**
- * **Los minutos que puede esperar «Marchar» sin que lo marchen** (Richi, 7-dic: «¿por qué no avisa
- * cuando llevan mucho esperando en la mesa?»). La Mesa 4 llevaba casi cuatro horas en «Marchar P2» sin
- * ponerse en rojo: la 0163 decía que lo retenido a propósito no se retrasa nunca. Pero quien espera el
- * segundo plato espera igual, la culpa sea de la cocina o de la sala.
+ * **Los minutos de espera** (los colores de la sala, 0169; Richi, 7-dic: «audita tiempos, unifica
+ * todo»): lo que la sala tiene en la mano y no hace se pone en rojo a estos minutos, sea lo que sea.
+ * Sentados sin pedir, lo apuntado sin mandar, «Marchar» sin marchar (contados desde el aviso) y la
+ * cuenta pedida sin cobrar. Antes solo «Marchar» se ponía en rojo, a 10 fijos (7-dic); ahora es uno
+ * para todo, 10 de fábrica, y cada local pone los suyos en Ajustes del TPV › Colores.
  */
-export const MINUTOS_SIN_MARCHAR = 10;
+export const MINUTOS_DE_ESPERA = 10;
+
+/** Lo que dejan Ajustes del TPV › Colores para la espera (la base dice lo mismo, 0155). */
+export const TOPES_DE_LOS_MINUTOS_DE_ESPERA = { minimo: 1, maximo: 60 } as const;
 
 /**
- * **La marcha que se retrasa** (7-dic): en «Marchar», a los `MINUTOS_SIN_MARCHAR` del aviso sin que
- * nadie lo marche, la mesa se pone en rojo, como el retraso de la cocina, sin cambiar lo que dice. El
- * aviso sale a los minutos de «Marchar» del local; sin minutos (no avisa nunca), tampoco se pone roja.
+ * **La marcha que se retrasa** (7-dic): en «Marchar», a los minutos de espera del aviso sin que nadie
+ * lo marche, la mesa se pone en rojo. El aviso sale a los minutos de «Marchar» del local; sin minutos
+ * (no avisa nunca), tampoco se pone roja.
  */
 export function laMarchaSeRetrasa(
   comoVa: ComoVaLaMesa,
@@ -462,20 +467,21 @@ export function laMarchaSeRetrasa(
   minutosDesdeQueSalioElPase: number | null,
   /** Los minutos de «Marchar» del local; nulo, no avisa nunca. */
   minutosParaMarchar: number | null = MINUTOS_PARA_MARCHAR,
+  minutosDeEspera: number = MINUTOS_DE_ESPERA,
 ): boolean {
   return (
     comoVa === 'toca_marchar' &&
     minutosParaMarchar !== null &&
     minutosDesdeQueSalioElPase !== null &&
-    minutosDesdeQueSalioElPase >= minutosParaMarchar + MINUTOS_SIN_MARCHAR
+    minutosDesdeQueSalioElPase >= minutosParaMarchar + minutosDeEspera
   );
 }
 
 /**
- * **La bebida que se retrasa** (0167): con lo de la barra pedido y sin servir más de los minutos del
- * local, la mesa se pone en rojo, igual que el retraso de la cocina, sin cambiar lo que dice. Solo
- * cuando la cocina no tiene nada que ver: con «Bebidas» o con todo listo. Con un pase en cocina, el
- * rojo es de la cocina, y no se mezclan.
+ * **La bebida que se retrasa** (0167; desde la 0169, esté como esté la mesa): lo de la barra pedido y
+ * sin servir más de los minutos del local pone la mesa en rojo, y la mesa dice «Sin servir». Antes
+ * solo con «Bebidas» o con todo listo, y la mesa seguía diciendo «Todo listo» en rojo (Richi, 7-dic:
+ * «unos salen listo en verde, otros listo en rojo… no entiendo»). Nunca en «Cobro»: ya se van.
  */
 export function laBebidaSeRetrasa(
   comoVa: ComoVaLaMesa,
@@ -484,10 +490,172 @@ export function laBebidaSeRetrasa(
   minutosDeLaBebida: number = MINUTOS_DE_LA_BEBIDA,
 ): boolean {
   return (
-    (comoVa === 'bebidas' || comoVa === 'listo') &&
+    comoVa !== 'para_cobrar' &&
+    comoVa !== 'sin_pedir' &&
     minutosSinServir !== null &&
     minutosSinServir >= minutosDeLaBebida
   );
+}
+
+/** Lo que pone roja una mesa (0169): cada rojo dice por qué. */
+export type PorQueSeRetrasa = 'pedir' | 'mandar' | 'cocina' | 'bebida' | 'marchar' | 'cobro';
+
+export interface ElRetrasoDeLaMesa {
+  readonly por: PorQueSeRetrasa;
+  /**
+   * Cuánto lleva esperando lo que se retrasa: desde que se sentaron, desde que se apuntó lo que no se
+   * ha mandado, desde que se marchó el pase, desde que se pidió la bebida, desde que salió el pase de
+   * antes o desde que pidieron la cuenta. Son los minutos que enseña la mesa en rojo.
+   */
+  readonly minutos: number;
+}
+
+/**
+ * **Por qué se pone roja una mesa** (los colores de la sala, 0169). Un solo rojo, y siempre con su
+ * porqué, que la mesa enseña con su palabra y sus minutos:
+ *
+ *   · **Sin pedir**: sentados más de los minutos de espera
+ *   · **Sin mandar**: algo apuntado y sin mandar más de los minutos de espera
+ *   · **Cocina**: el pase en cocina más de lo de «tarde» (Cocina y barra); con la cocina solo en papel,
+ *     nunca (nadie tacha)
+ *   · **Marchar**: los minutos de espera después del aviso, sin marcharlo
+ *   · **Cobro**: pidieron la cuenta (imprimirla, enseñarla, cobrar una parte o dejar el efectivo en la
+ *     caja) y siguen sin cobrar los minutos de espera. El «Cobro» que salta solo a los minutos de
+ *     acabar no se pone rojo: nadie la ha pedido
+ *   · **Sin servir**: una bebida sin servir más de sus minutos, esté como esté la mesa, salvo en Cobro
+ *
+ * **Si coinciden, primero lo de su estado** (una mesa en cocina tarde es de la cocina, aunque además
+ * espere una caña) y, si no, la bebida. Nulo: la mesa va bien.
+ */
+export function elRetrasoDeLaMesa(datos: {
+  readonly comoVa: ComoVaLaMesa;
+  /** Desde que se sentaron. */
+  readonly minutosSentados: number;
+  /** Desde que se apuntó lo más antiguo sin mandar; nulo si no hay nada. */
+  readonly minutosSinMandar: number | null;
+  /** Desde que se marchó lo que está en cocina (`desdeCuandoEnCocina`); nulo si nada. */
+  readonly minutosEnCocina: number | null;
+  readonly cocina: { readonly tardeMin: number; readonly nadieTacha: boolean };
+  /** Desde que salió entero el pase de antes del que toca marchar; nulo si no se sabe. */
+  readonly minutosDesdeQueSalioElPase: number | null;
+  /** Desde que pidieron la cuenta de verdad; nulo si no la han pedido. */
+  readonly minutosDesdeQueLaPidieron: number | null;
+  /** Desde que se pidió la bebida más antigua sin servir; nulo si no hay ninguna. */
+  readonly minutosSinServir: number | null;
+  /** Los minutos del local: Marchar (nulo, no avisa), la bebida y la espera. */
+  readonly minutos: {
+    readonly marchar: number | null;
+    readonly bebida: number;
+    readonly espera: number;
+  };
+}): ElRetrasoDeLaMesa | null {
+  const { comoVa, minutos } = datos;
+  const pasa = (n: number | null): n is number => n !== null && n >= minutos.espera;
+  const deSuEstado = ((): ElRetrasoDeLaMesa | null => {
+    switch (comoVa) {
+      case 'sin_pedir':
+        return pasa(datos.minutosSentados)
+          ? { por: 'pedir', minutos: datos.minutosSentados }
+          : null;
+      case 'por_mandar':
+        return pasa(datos.minutosSinMandar)
+          ? { por: 'mandar', minutos: datos.minutosSinMandar }
+          : null;
+      case 'cocina':
+        return datos.minutosEnCocina !== null &&
+          hayRetraso(comoVa, datos.minutosEnCocina, datos.cocina)
+          ? { por: 'cocina', minutos: datos.minutosEnCocina }
+          : null;
+      case 'toca_marchar':
+        return datos.minutosDesdeQueSalioElPase !== null &&
+          laMarchaSeRetrasa(
+            comoVa,
+            datos.minutosDesdeQueSalioElPase,
+            minutos.marchar,
+            minutos.espera,
+          )
+          ? { por: 'marchar', minutos: datos.minutosDesdeQueSalioElPase }
+          : null;
+      case 'para_cobrar':
+        return pasa(datos.minutosDesdeQueLaPidieron)
+          ? { por: 'cobro', minutos: datos.minutosDesdeQueLaPidieron }
+          : null;
+      default:
+        return null;
+    }
+  })();
+  if (deSuEstado !== null) return deSuEstado;
+  return datos.minutosSinServir !== null &&
+    laBebidaSeRetrasa(comoVa, datos.minutosSinServir, minutos.bebida)
+    ? { por: 'bebida', minutos: datos.minutosSinServir }
+    : null;
+}
+
+// ═══ Lo que pide atención en la sala (0169) ═══════════════════════════════════
+
+/**
+ * **Más de seis horas abierta** (el rediseño, 0148; Richi, 18-nov: «con estar abierta más de 5-6 horas
+ * ya avisaría»): se quedó sin cobrar o sin cerrar. Se ve con el borde rojo de puntos y va en «A
+ * revisar».
+ */
+export const HORAS_PARA_AVISAR = 6;
+
+/** Si una cuenta lleva abierta más de seis horas, desde que se sentaron. */
+export function llevaDemasiado(cuenta: { readonly minutos: number } | null): boolean {
+  return cuenta !== null && cuenta.minutos >= HORAS_PARA_AVISAR * 60;
+}
+
+/**
+ * **El grupo de «Ahora» de una mesa** (0162, 0165, 0169): cada mesa pide una cosa, como mucho, y la
+ * más importante. Más de seis horas, «A revisar» (y nada más: saldría dos veces); en rojo, «Con
+ * retraso»; si no, «Te toca» (marchar, mandar, pedir) o «Cobro». Nulo: no pide nada.
+ *
+ * Lo usan «Ahora» y la entrada del TPV («10 mesas abiertas · 5 cosas por hacer»): las dos cuentan lo
+ * mismo, con la misma función.
+ */
+export type LoQuePideLaMesa = 'a_revisar' | 'retraso' | 'marchar' | 'mandar' | 'pedir' | 'cobro';
+
+export function loQuePideLaMesa(mesa: {
+  readonly comoVa: ComoVaLaMesa;
+  readonly retraso: boolean;
+  /** Desde que se sentaron. */
+  readonly minutos: number;
+}): LoQuePideLaMesa | null {
+  if (llevaDemasiado(mesa)) return 'a_revisar';
+  if (mesa.retraso) return 'retraso';
+  switch (mesa.comoVa) {
+    case 'toca_marchar':
+      return 'marchar';
+    case 'por_mandar':
+      return 'mandar';
+    case 'sin_pedir':
+      return 'pedir';
+    case 'para_cobrar':
+      return 'cobro';
+    default:
+      return null;
+  }
+}
+
+/**
+ * **Cuántas cosas pide la sala** (0169): una por mesa que pide algo y, en la caja, cada efectivo que
+ * dejó un camarero (0145), salvo el de una mesa «A revisar», que ya va allí.
+ */
+export function cuantoPideLaSala(
+  mesas: readonly {
+    readonly comoVa: ComoVaLaMesa;
+    readonly retraso: boolean;
+    readonly minutos: number;
+    /** Los cobros en efectivo que esperan en la caja. */
+    readonly efectivo: number;
+  }[],
+  enLaCaja: boolean,
+): number {
+  return mesas.reduce((n, m) => {
+    const pide = loQuePideLaMesa(m);
+    const efectivo = enLaCaja && pide !== 'a_revisar' ? m.efectivo : 0;
+    return n + (pide === null ? 0 : 1) + efectivo;
+  }, 0);
 }
 
 /** Si un pase ha salido entero: cada plato suyo en cocina, tachado. */

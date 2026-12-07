@@ -7,6 +7,7 @@ import {
   IconoCobrar,
   IconoEnviar,
   IconoHecho,
+  IconoCuenta,
   IconoImprimir,
   IconoLibre,
   IconoMas,
@@ -542,8 +543,8 @@ function LineaNueva({
 
 /**
  * **El pie de la comanda**: el total con el IVA incluido, y dos botones. Con algo sin mandar,
- * «Cobrar» y **«Mandar 3»**, el naranja; sin nada, «Cuenta» (la imprime la caja) y **«Cobrar
- * 42,50 €»**.
+ * «Cobrar» y **«Mandar 3»**, el naranja; sin nada, «Cuenta» (la imprime la caja o, sin impresora, se
+ * enseña en la pantalla, 0169) y **«Cobrar 42,50 €»**.
  */
 export function ElPieDeLaComanda({
   totalCentimos,
@@ -560,6 +561,7 @@ export function ElPieDeLaComanda({
   pagadoCentimos = 0,
   aCobrarCentimos,
   alLiberar = null,
+  conImpresora = true,
 }: {
   readonly totalCentimos: number;
   /** Lo pagado ya (0167): con algo, «Consumido · Pagado · Pendiente». */
@@ -581,6 +583,8 @@ export function ElPieDeLaComanda({
   readonly conIva?: boolean;
   /** En la hoja del móvil y la tablet de pie: el marco ya lo pone la hoja. */
   readonly enHoja?: boolean;
+  /** Sin impresora para la cuenta, «Cuenta» la enseña en la pantalla (0169). */
+  readonly conImpresora?: boolean;
 }) {
   return (
     <div
@@ -641,8 +645,8 @@ export function ElPieDeLaComanda({
         ) : (
           <>
             <BotonDelPie
-              icono={IconoImprimir}
-              etiqueta="Imprimir la cuenta"
+              icono={conImpresora ? IconoImprimir : IconoCuenta}
+              etiqueta={conImpresora ? 'Imprimir la cuenta' : 'Enseñar la cuenta en la pantalla'}
               onClick={alImprimir}
               sinPorque={sinImprimirPorque}
             >

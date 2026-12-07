@@ -11,9 +11,7 @@ import {
   fechaOperativa,
   laJornadaEntera,
   elPaseListo,
-  hayRetraso,
-  laBebidaSeRetrasa,
-  laMarchaSeRetrasa,
+  elRetrasoDeLaMesa,
   laMesaEnCocina,
   losPasesEnMarcha,
   lasAlergiasQueLleva,
@@ -29,6 +27,7 @@ import {
   type ColorDeLaBotonera,
   type ColorDelTiempo,
   type ComoVaLaMesa,
+  type ElRetrasoDeLaMesa,
   type IconoDeLaSeccion,
   type LaMesaEnCocina,
   type LoSiguiente,
@@ -162,10 +161,10 @@ export interface CuentaEnElPlano {
   /** Cómo va (0163), también para lo de la barra y para llevar, que no tienen mesa. */
   readonly comoVa: ComoVaLaMesa;
   /**
-   * Los minutos de lo que dice (0163): sin pedir, desde que se sentaron; en cocina, desde que se
-   * marchó (como su tarjeta); listo y marchar, desde que salió el pase; cobro, desde que la pidieron
-   * (o desde lo último); bebidas, desde que se pidió la que no ha llegado o, servido todo, desde que
-   * se sirvió (0167). Nulo en lo demás.
+   * Los minutos de lo que dice (0163): sin pedir, desde que se sentaron; sin mandar, desde que se
+   * apuntó lo que no se ha mandado (0169); en cocina, desde que se marchó (como su tarjeta); listo y
+   * marchar, desde que salió el pase; cobro, desde que la pidieron (o desde lo último); bebidas, desde
+   * que se pidió la que no ha llegado o, servido todo, desde que se sirvió (0167). Nulo en lo demás.
    */
   readonly minutosEnElEstado: number | null;
   /** En cocina: el color de su pantalla (verde, ámbar o rojo). Nulo si no, o si nadie tacha. */
@@ -176,11 +175,18 @@ export interface CuentaEnElPlano {
   readonly enMarcha: readonly PaseEnMarcha[];
   /** El pase que acaba de salir mientras el siguiente espera: «P1 listo». Nulo en «Todo listo». */
   readonly paseListo: number | null;
-  /**
-   * Lleva más de lo de «tarde» en cocina (0163), o una bebida sin servir más de sus minutos (0167):
-   * la mesa en rojo, con lo que dice de siempre.
-   */
+  /** En rojo (0163, 0167, 0169): lo mismo que `retrasoPor`, en sí o no, para los TPV de antes. */
   readonly retraso: boolean;
+  /**
+   * **Por qué está en rojo y desde cuándo** (`elRetrasoDeLaMesa`, 0169): sin pedir, sin mandar, la
+   * cocina, una bebida, marchar o la cuenta pedida. Nulo si va bien.
+   */
+  readonly retrasoPor: ElRetrasoDeLaMesa | null;
+  /**
+   * **Han pedido la cuenta de verdad** (0169): se imprimió o se enseñó, se cobró una parte o se dejó el
+   * efectivo en la caja. Sin esto, «Cobro» es el que salta solo a los minutos de acabar.
+   */
+  readonly pidieronLaCuenta: boolean;
   /** La cocina ha sacado algo hace menos de los minutos de la campana (0163). */
   readonly campana: boolean;
   /** El efectivo que espera en la caja (0145): «Cobrar efectivo · Ricardo · 40,00 €». */
@@ -265,7 +271,7 @@ interface LaCocinaParaElPlano {
   readonly nadieTacha: boolean;
   /** Los minutos de «Cobro» del local (0132, 0163). */
   readonly minutosParaLaCuenta: number;
-  /** Los minutos de «Marchar» y de la campana del local (0162, 0163). */
+  /** Los minutos de «Marchar», de la campana, de la bebida y de la espera (0162, 0163, 0167, 0169). */
   readonly minutos: LosMinutosDeLaSala;
 }
 
@@ -354,6 +360,13 @@ function enElPlano(
     contexto,
     laMasAntigua(bebidaSinServir.map((l) => l.mandada_en)),
   );
+  // Lo apuntado que no ha salido del aparato (0169): desde que se apuntó lo más antiguo.
+  const minutosSinMandar = minutosDesde(
+    contexto,
+    laMasAntigua(
+      vivos.filter((l) => l.mandada_en === null && l.destino !== 'ninguno').map((l) => l.pedida_en),
+    ),
+  );
   const desde = desdeCuandoEnCocina(
     deCocina.map((l) => l.mandada_en as string),
     pases.flatMap((p) => (p.marchado_en === null ? [] : [p.marchado_en])),
@@ -398,6 +411,18 @@ function enElPlano(
   });
   const minutosEnCocina = minutosDesde(contexto, desde) ?? 0;
   const minutosDesdeQueSalio = minutosDesde(contexto, loUltimoDeCocina);
+  // **Por qué se pone roja** (0169): un solo rojo, y siempre con su porqué.
+  const retrasoPor = elRetrasoDeLaMesa({
+    comoVa,
+    minutosSentados: minutos,
+    minutosSinMandar,
+    minutosEnCocina,
+    cocina,
+    minutosDesdeQueSalioElPase,
+    minutosDesdeQueLaPidieron: minutosDesde(contexto, laPidieronEn),
+    minutosSinServir,
+    minutos: cocina.minutos,
+  });
   return {
     cuentaId: cuenta.id,
     titulo: elTituloDeLaCuenta(cuenta),
@@ -425,20 +450,21 @@ function enElPlano(
     minutosEnElEstado:
       comoVa === 'sin_pedir'
         ? minutos
-        : comoVa === 'cocina'
-          ? minutosEnCocina
-          : comoVa === 'para_cobrar'
-            ? (minutosDesde(contexto, laPidieronEn ?? loUltimo) ?? 0)
-            : comoVa === 'toca_marchar'
-              ? minutosDesdeQueSalioElPase
-              : comoVa === 'listo'
-                ? loSiguiente.que === 'marchar'
-                  ? minutosDesdeQueSalioElPase
-                  : minutosDesdeQueSalio
-                : comoVa === 'bebidas'
-                  ? (minutosSinServir ??
-                    minutosDesde(contexto, laMasReciente(deLaBarra.map((l) => l.salio_en))))
-                  : null,
+        : comoVa === 'por_mandar'
+          ? minutosSinMandar
+          : comoVa === 'cocina'
+            ? minutosEnCocina
+            : comoVa === 'para_cobrar'
+              ? (minutosDesde(contexto, laPidieronEn ?? loUltimo) ?? 0)
+              : comoVa === 'toca_marchar'
+                ? minutosDesdeQueSalioElPase
+                : comoVa === 'listo'
+                  ? loSiguiente.que === 'marchar'
+                    ? minutosDesdeQueSalioElPase
+                    : minutosDesdeQueSalio
+                  : // Bebidas: desde que se pidió lo que no ha llegado, o desde que salió lo último.
+                    (minutosSinServir ??
+                    minutosDesde(contexto, laMasReciente(deLaBarra.map((l) => l.salio_en)))),
     colorDelTiempo:
       comoVa === 'cocina' && !cocina.nadieTacha ? elColorDelTiempo(minutosEnCocina, cocina) : null,
     conComida: deCocina.length > 0,
@@ -447,11 +473,9 @@ function enElPlano(
       comoVa === 'listo' && loSiguiente.que === 'marchar'
         ? elPaseListo(enElDominio, susPases, loSiguiente.pase)
         : null,
-    retraso:
-      hayRetraso(comoVa, minutosEnCocina, cocina) ||
-      laBebidaSeRetrasa(comoVa, minutosSinServir, cocina.minutos.bebida) ||
-      // «Marchar» que nadie marcha (7-dic): quien espera el segundo plato espera igual.
-      laMarchaSeRetrasa(comoVa, minutosDesdeQueSalioElPase, cocina.minutos.marchar),
+    retraso: retrasoPor !== null,
+    retrasoPor,
+    pidieronLaCuenta: comoVa === 'para_cobrar' && laPidieronEn !== null,
     campana: minutosDesdeQueSalio !== null && minutosDesdeQueSalio < cocina.minutos.campana,
     pendientes,
   };
@@ -472,9 +496,13 @@ function elEstado(cuenta: CuentaEnElPlano | null): EstadoDeLaMesa {
 }
 
 /**
- * **Cuándo pidieron la cuenta** (0163): cada vez que se imprimió o se cobró algo. El plano se queda
- * con la primera después de lo último mandado (0167). Se mira en nombre del sistema: quien no cobra
- * también tiene que ver la mesa en «Cobro», como la caja.
+ * **Cuándo pidieron la cuenta** (0163): cada vez que se imprimió o se cobró algo y, sin impresora,
+ * cuando se enseñó en la pantalla (0169). El plano se queda con la primera después de lo último
+ * mandado (0167). Se mira en nombre del sistema: quien no cobra también tiene que ver la mesa en
+ * «Cobro», como la caja.
+ *
+ * Lo de la pantalla se lee de la fila entera (`to_jsonb`): con la API desplegada antes de migrar no
+ * está la columna, y el plano sigue (lección 225).
  */
 async function cuandoPidieronLaCuenta(
   contexto: Contexto,
@@ -492,6 +520,11 @@ async function cuandoPidieronLaCuenta(
           union all
           select c.cuenta_id, c.cobrado_en from estook.cobro c
            where c.cuenta_id = any (${cuentas as string[]}::uuid[])
+          union all
+          select e.id, (to_jsonb(e) ->> 'la_cuenta_en_pantalla_en')::timestamptz
+            from estook.cuenta e
+           where e.id = any (${cuentas as string[]}::uuid[])
+             and to_jsonb(e) ->> 'la_cuenta_en_pantalla_en' is not null
         ) pedida
          -- Si piden más, ya no esperan la cuenta (0167): cuenta lo de después de lo último mandado,
          -- mirado aquí con toda su precisión (pagar y pedir otra caña caen en el mismo segundo).

@@ -27,6 +27,9 @@ vi.setConfig({ testTimeout: 30_000 });
  *   · lo que no se ha mandado no se cobra en sala; en la barra, todo, como siempre
  *   · la bebida que no llega pone la mesa en rojo
  *   · «Marchar» que nadie marcha, también (7-dic)
+ *   · sin impresora para la cuenta, se enseña en la pantalla y la mesa pasa a «Cobro» (0169)
+ *   · un solo rojo, con su porqué: sin pedir, sin mandar, la cuenta pedida sin cobrar y la bebida
+ *     sin servir aunque haya comida; los minutos de espera, en los ajustes (0169)
  */
 let base: BaseDePrueba;
 let api: ApiDePrueba;
@@ -122,6 +125,8 @@ interface CuentaDelPlano {
   totalCentimos: number;
   minutosEnElEstado: number | null;
   retraso: boolean;
+  retrasoPor: { por: string; minutos: number } | null;
+  pidieronLaCuenta: boolean;
 }
 async function enElPlano(cuenta: string): Promise<CuentaDelPlano | undefined> {
   const plano = losDatos<{ zonas: { mesas: { cuenta: CuentaDelPlano | null }[] }[] }>(
@@ -631,5 +636,162 @@ describe('«Marchar» que nadie marcha (7-dic)', () => {
     expect(marchado?.retraso).toBe(false);
     adelanto = 0;
     losDatos(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 3100 }));
+  });
+});
+
+describe('la cuenta sin impresora (0169)', () => {
+  it('se enseña en la pantalla, la mesa pasa a «Cobro» y, a los 10 minutos sin cobrar, en rojo', async () => {
+    // Un local sin impresora para la cuenta: se retira la de la caja y, al acabar, vuelve.
+    const retiradas = await comoDuena<{ id: string }>(
+      `update estook.impresora set retirada_en = now()
+        where local_id = $1 and retirada_en is null returning id::text as id`,
+      [barCentro],
+    );
+    const cuenta = await abrir(4);
+    const pedirLaCuenta = async () =>
+      losDatos<{
+        trabajoId: string | null;
+        papel?: { piezas: { texto?: string; izquierda?: string; derecha?: string }[] };
+      }>(await api.ejecutar(await enLaCaja(SARA), 'imprimir_la_cuenta', { cuenta_id: cuenta }));
+    try {
+      await mandar(cuenta, [{ nombre: 'Croquetas' }]);
+      const hecho = await pedirLaCuenta();
+      // La misma cuenta que saldría en papel, para la pantalla; nada a la cola.
+      expect(hecho.trabajoId).toBeNull();
+      const lineas = (hecho.papel?.piezas ?? []).flatMap((x) =>
+        x.texto !== undefined
+          ? [x.texto]
+          : x.izquierda !== undefined
+            ? [`${x.izquierda}|${x.derecha ?? ''}`]
+            : [],
+      );
+      expect(lineas).toEqual(expect.arrayContaining(['PRECUENTA', 'TOTAL|9,00 EUR']));
+      const [cola] = await comoDuena<{ n: number }>(
+        `select count(*)::int as n from estook.trabajo_de_impresion where cuenta_id = $1`,
+        [cuenta],
+      );
+      expect(cola?.n).toBe(0);
+      // Como al imprimirla: «Cobro», y la pidieron de verdad.
+      expect(await enElPlano(cuenta)).toMatchObject({
+        comoVa: 'para_cobrar',
+        pidieronLaCuenta: true,
+        retraso: false,
+        retrasoPor: null,
+      });
+      // Doce minutos sin cobrarla: en rojo, por el cobro.
+      adelanto = 12 * 60_000;
+      const tarde = await enElPlano(cuenta);
+      expect(tarde?.retraso).toBe(true);
+      expect(tarde?.retrasoPor?.por).toBe('cobro');
+      expect(tarde?.retrasoPor?.minutos).toBeGreaterThanOrEqual(12);
+      // Enseñarla otra vez no pone el reloj a cero: cuenta la primera.
+      await pedirLaCuenta();
+      expect((await enElPlano(cuenta))?.retrasoPor?.por).toBe('cobro');
+      // Si piden más, ya no esperan la cuenta (0167)…
+      await mandar(cuenta, [{ nombre: 'Caña' }]);
+      const otraRonda = await enElPlano(cuenta);
+      expect(otraRonda?.comoVa).not.toBe('para_cobrar');
+      expect(otraRonda?.pidieronLaCuenta).toBe(false);
+      // …y enseñada de nuevo, «Cobro» desde ahora, sin rojo.
+      await pedirLaCuenta();
+      expect(await enElPlano(cuenta)).toMatchObject({
+        comoVa: 'para_cobrar',
+        pidieronLaCuenta: true,
+        retraso: false,
+      });
+    } finally {
+      adelanto = 0;
+      await comoDuena(
+        `update estook.impresora set retirada_en = null where id = any ($1::uuid[])`,
+        [retiradas.map((r) => r.id)],
+      );
+    }
+    losDatos(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 1150 }));
+  });
+});
+
+describe('un solo rojo, con su porqué (0169)', () => {
+  it('sin pedir y lo apuntado sin mandar, a los minutos de espera; y se cambian en Colores', async () => {
+    const cuenta = await abrir(5);
+    expect(await enElPlano(cuenta)).toMatchObject({ comoVa: 'sin_pedir', retrasoPor: null });
+    // Once minutos sentados sin pedir.
+    adelanto = 11 * 60_000;
+    const sinPedir = await enElPlano(cuenta);
+    expect(sinPedir?.comoVa).toBe('sin_pedir');
+    expect(sinPedir?.retrasoPor?.por).toBe('pedir');
+    // Lo apuntado cuenta desde que se apuntó, no desde que se sentaron.
+    losDatos(
+      await api.ejecutar(await enLaCaja(SARA), 'pedir', {
+        cuenta_id: cuenta,
+        platos: [{ id: crypto.randomUUID(), plato_id: plato['Croquetas'], pase: 1 }],
+      }),
+    );
+    expect(await enElPlano(cuenta)).toMatchObject({
+      comoVa: 'por_mandar',
+      minutosEnElEstado: 0,
+      retraso: false,
+      retrasoPor: null,
+    });
+    adelanto = 23 * 60_000;
+    const sinMandar = await enElPlano(cuenta);
+    expect(sinMandar?.retrasoPor?.por).toBe('mandar');
+    expect(sinMandar?.minutosEnElEstado).toBe(12);
+
+    // Los minutos de espera, de los ajustes: a 30, aún no es tarde; vuelven a 10. Cada vez se
+    // entra de nuevo: en la caja hay una sesión, y la de Sara (el plano) echa a la de Rosa.
+    const antes = losDatos<{
+      avisoMin: number;
+      tardeMin: number;
+      suena: boolean;
+      minutosDeEspera: number;
+    }>(await api.consultar(await enLaCaja(ROSA), 'la_cocina_y_la_barra'));
+    expect(antes.minutosDeEspera).toBe(10);
+    const guardar = async (minutos: number) =>
+      api.ejecutar(await enLaCaja(ROSA), 'guardar_la_cocina_y_la_barra', {
+        aviso_min: antes.avisoMin,
+        tarde_min: antes.tardeMin,
+        suena: antes.suena,
+        minutos_de_espera: minutos,
+      });
+    losDatos(await guardar(30));
+    expect((await enElPlano(cuenta))?.retrasoPor).toBeNull();
+    expect(elFallo(await guardar(0))).toBe('faltan_datos');
+    losDatos(await guardar(10));
+    expect((await enElPlano(cuenta))?.retrasoPor?.por).toBe('mandar');
+    adelanto = 0;
+    losDatos(
+      await api.ejecutar(await enLaCaja(ROSA), 'anular_mesa', {
+        cuenta_id: cuenta,
+        motivo: 'era una prueba',
+      }),
+    );
+  });
+
+  it('la bebida sin servir pone roja también la mesa con comida, y «Todo listo» con ella', async () => {
+    const cuenta = await abrir(6);
+    const [croquetas, cana] = await mandar(cuenta, [{ nombre: 'Croquetas' }, { nombre: 'Caña' }]);
+    // Siete minutos: la comida va bien, la caña no ha llegado.
+    adelanto = 7 * 60_000;
+    const enCocina = await enElPlano(cuenta);
+    expect(enCocina?.comoVa).toBe('cocina');
+    expect(enCocina?.retrasoPor?.por).toBe('bebida');
+    expect(enCocina?.retrasoPor?.minutos).toBeGreaterThanOrEqual(7);
+    // La cocina saca las croquetas: «Todo listo», y en rojo por la caña (la Mesa 4 de Richi).
+    await comoDuena(`update estook.linea_de_cuenta set salio_en = now() where id = $1`, [
+      croquetas,
+    ]);
+    const listo = await enElPlano(cuenta);
+    expect(listo?.comoVa).toBe('listo');
+    expect(listo?.retrasoPor?.por).toBe('bebida');
+    // Servida la caña, se acaba el rojo.
+    losDatos(
+      await api.ejecutar(await enLaCaja(SARA), 'marcar_servido', {
+        cuenta_id: cuenta,
+        servidos: [cana],
+      }),
+    );
+    expect((await enElPlano(cuenta))?.retrasoPor).toBeNull();
+    adelanto = 0;
+    losDatos(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 1150 }));
   });
 });

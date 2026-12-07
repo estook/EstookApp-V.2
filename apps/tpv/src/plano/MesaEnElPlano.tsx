@@ -14,11 +14,14 @@ import {
   IconoVino,
   type Icono,
 } from '@estook/iconos';
+import type { PorQueSeRetrasa } from '@estook/dominio';
 import { fondoDegradado } from '@estook/ui';
 import { abrirlaPisaLaReserva } from '../reservas/logica.ts';
 import type { CuentaEnElPlano, EstadoDeLaMesa, MesaDelPlano, UnaReserva } from '../datos/tipos.ts';
 import {
   elEstadoDeHoy,
+  elPorQue,
+  elPorQueEnPalabras,
   HORAS_PARA_AVISAR,
   laPalabra,
   laPalabraCorta,
@@ -55,11 +58,13 @@ export function laCifraDeLaMesa(cuenta: CuentaEnElPlano): number {
  * **Los siete estados de Richi** (4-dic, 0163), en colores sólidos con el texto que contrasta
  * encima, los mismos en oscuro y en claro: sin pedir (amarillo, y «Sin mandar» con él), bebidas
  * (azul), cocina con sus platos (naranja, «P1 · 2/3»), listo (verde, «P1 listo» o «Todo listo»),
- * marchar (morado) y cobro (magenta). **El retraso** la pone en rojo con su triángulo, sin cambiar
- * lo que dice; **la campanita**, lo que la cocina acaba de sacar.
+ * marchar (morado) y cobro (magenta). **El retraso** la pone en rojo con su triángulo, y dice por
+ * qué (0169): lo de su estado, o «Sin servir» si es una bebida; **la campanita**, lo que la cocina
+ * acaba de sacar.
  *
  * **Sus sillas**, tantas como plazas, alrededor (`sillas.ts`). Y **la mesa abierta más de seis
- * horas**, con el borde rojo de puntos y un «!»: se quedó sin cobrar o sin cerrar.
+ * horas**, con el borde rojo de puntos: se quedó sin cobrar o sin cerrar. Desde la 0169 sin el «!»,
+ * que se confundía con el triángulo del retraso (Richi, 7-dic: «en rojo con avisos… no entiendo»).
  *
  * En la tablet y en la caja va donde se dibujó, con su forma y su giro; en el móvil, en su
  * casilla de la cuadrícula.
@@ -159,13 +164,17 @@ const COMO_SE_VE: Readonly<Record<EstadoDeLaMesa, ComoSeVe>> = {
 };
 
 /**
- * **Cómo se ve una mesa** (0163). **El retraso** la pinta de rojo con su pulso fuerte, pero con el
- * icono y lo que dice de siempre: no cambia lo que pasa en la mesa, solo avisa.
+ * **Cómo se ve una mesa** (0163). **El retraso** la pinta de rojo con su pulso fuerte y el icono de lo
+ * que se retrasa (0169): el de su estado, o la copa si es una bebida sin servir.
  *
  * **Lo que no conoce no tumba la sala** (Sentry, 5-nov): un estado que esta pestaña no conoce se ve
  * como una mesa abierta, y al recargar ya lo conoce.
  */
-export function comoSeVe(estado: EstadoDeLaMesa, retraso = false): ComoSeVe {
+export function comoSeVe(
+  estado: EstadoDeLaMesa,
+  retraso = false,
+  por: PorQueSeRetrasa | null = null,
+): ComoSeVe {
   // Lo que llega de la API puede ser más nuevo que esta pestaña: aquí no se da por conocido.
   const conocidos: Readonly<Partial<Record<string, ComoSeVe>>> = COMO_SE_VE;
   const como = conocidos[estado] ?? COMO_SE_VE.sin_pedir;
@@ -175,7 +184,7 @@ export function comoSeVe(estado: EstadoDeLaMesa, retraso = false): ComoSeVe {
     color: 'var(--color-mesa-retraso)',
     pulso: 'fuerte',
     sillas: 'bg-mesa-retraso/60',
-    icono: como.icono,
+    icono: por === 'bebida' ? IconoVino : como.icono,
   };
 }
 
@@ -232,23 +241,17 @@ export function Pastilla({
 }
 
 /**
- * El triángulo, arriba a la izquierda: rojo con el «!» si lleva más de seis horas abierta; blanco
- * con el triángulo rojo si va con retraso (0163), que sobre la mesa roja se ve.
+ * **El triángulo del retraso**, arriba a la izquierda (0163): blanco con el triángulo rojo, que sobre
+ * la mesa roja se ve. Solo el retraso lo lleva (0169): la mesa de más de seis horas ya no, que con el
+ * mismo dibujo parecía otro retraso; ella lleva el borde rojo de puntos.
  */
-function Exclamacion({
-  porRetraso,
-  dentro,
-}: {
-  readonly porRetraso: boolean;
-  readonly dentro: boolean;
-}) {
+function Exclamacion({ dentro }: { readonly dentro: boolean }) {
   return (
     <span
       aria-hidden
       className={[
-        'absolute z-10 flex size-6 items-center justify-center rounded-redondo',
+        'absolute z-10 flex size-6 items-center justify-center rounded-redondo bg-white text-[var(--color-mesa-retraso)] shadow-md',
         dentro ? 'left-[6px] top-[6px]' : '-left-e2 -top-e2',
-        porRetraso ? 'bg-white text-[var(--color-mesa-retraso)] shadow-md' : 'bg-mal text-fondo',
       ].join(' ')}
     >
       <IconoAtencion size={14} strokeWidth={2.4} />
@@ -298,7 +301,8 @@ export function MesaEnElPlano({
 }) {
   const cuenta = mesa.cuenta;
   const retraso = cuenta?.retraso === true;
-  const como = comoSeVe(mesa.estado, retraso);
+  const porQue = cuenta === null ? null : elPorQue(cuenta);
+  const como = comoSeVe(mesa.estado, retraso, porQue);
   // Late tres veces al marchar, al salir un plato o al acabar un pase (0163).
   const late = usarElLatido(
     cuenta !== null && (mesa.estado === 'cocina' || mesa.estado === 'listo')
@@ -327,7 +331,7 @@ export function MesaEnElPlano({
   // El efectivo que espera en la caja (0145): se ve desde lejos, en la misma mesa.
   const enCaja = (cuenta?.pendientes ?? []).length > 0;
   const avisos = [
-    retraso ? 'con retraso' : null,
+    retraso ? (porQue === null ? 'con retraso' : `en rojo: ${elPorQueEnPalabras(porQue)}`) : null,
     campana ? 'la cocina acaba de sacar algo' : null,
     enCaja ? 'cobro pendiente en la caja' : null,
     cuenta?.pagada === true ? 'pagada, sigue abierta' : null,
@@ -341,13 +345,23 @@ export function MesaEnElPlano({
   const forma = enElPlano ? redondeoDeLaForma(mesa.forma) : 'rounded-[22px]';
   const redonda = mesa.forma === 'redonda' || mesa.forma === 'ovalada' || mesa.forma === 'taburete';
   const palabra = cuenta === null ? linea : laPalabra(mesa.estado, cuenta);
-  // Lo de dentro cabe siempre (Richi, 4-dic): lo que no cabe se quita y lo que queda se encoge.
+  // Lo de dentro cabe siempre (Richi, 4-dic): lo que no cabe se quita y lo que queda se encoge. La
+  // clave lleva todo lo que cambia su tamaño, «Pagada» y «Cobro en caja» también (Richi, 7-dic: «sale
+  // pagada mal al principio y luego se coloca»); y si algo más cambia, lo ve el gancho.
   const { caja, dentro } = usarQueQuepa(
     enElPlano && redonda,
     enElPlano ? mesa.giro : 0,
-    [mesa.nombre, palabra, minutos ?? '', cuenta?.personas ?? '', cuenta?.totalCentimos ?? ''].join(
-      '|',
-    ),
+    [
+      mesa.nombre,
+      palabra,
+      minutos ?? '',
+      cuenta?.personas ?? '',
+      cuenta === null ? '' : laCifraDeLaMesa(cuenta),
+      cuenta?.pagada === true ? 'pagada' : '',
+      enCaja ? 'en caja' : '',
+      reservada ? reserva.hora : '',
+      hecho === null ? '' : 'barra',
+    ].join('|'),
   );
   const boton = (
     <button
@@ -498,9 +512,7 @@ export function MesaEnElPlano({
       {cuenta !== null && !pequena && (
         <Pastilla cuenta={cuenta} enLaEsquina={enElPlano ? 'fuera' : 'dentro'} />
       )}
-      {(demasiado || retraso) && (
-        <Exclamacion porRetraso={retraso && !demasiado} dentro={!enElPlano} />
-      )}
+      {retraso && <Exclamacion dentro={!enElPlano} />}
       {campana && !pequena && <Campana dentro={!enElPlano} />}
     </>
   );
@@ -556,7 +568,7 @@ export function TarjetaSinMesa({
   readonly alTocar: () => void;
 }) {
   const estado = elEstadoDeHoy(cuenta.comoVa, cuenta);
-  const como = comoSeVe(estado, cuenta.retraso === true);
+  const como = comoSeVe(estado, cuenta.retraso === true, elPorQue(cuenta));
   const linea = loQueDice(estado, cuenta);
   return (
     <button

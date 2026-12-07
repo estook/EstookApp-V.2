@@ -11,6 +11,7 @@ import type {
   IconoDeLaSeccion,
   ColorDelTiempo,
   ComoVaLaMesa,
+  ElRetrasoDeLaMesa,
   CosaDeLaSala,
   FormaDeMesa,
   PaseDeLaBotonera,
@@ -77,8 +78,15 @@ export interface CuentaEnElPlano {
   readonly enMarcha?: readonly PaseEnMarcha[];
   /** El pase que acaba de salir mientras el siguiente espera: «P1 listo» (0163). */
   readonly paseListo?: number | null;
-  /** Lleva más de lo de «tarde» en cocina: en rojo, con lo que dice de siempre (0163). */
+  /** En rojo (0163, 0167, 0169). Con una API de antes, sin saber por qué. */
   readonly retraso?: boolean;
+  /**
+   * **Por qué está en rojo y desde cuándo** (0169): sin pedir, sin mandar, la cocina, una bebida,
+   * marchar o la cuenta pedida. Nulo si va bien; una API de antes no lo dice.
+   */
+  readonly retrasoPor?: ElRetrasoDeLaMesa | null;
+  /** Han pedido la cuenta de verdad (0169), no el «Cobro» que salta solo. Una API de antes no lo dice. */
+  readonly pidieronLaCuenta?: boolean;
   /** La cocina acaba de sacar algo: la campanita (0163). */
   readonly campana?: boolean;
   /** El efectivo que espera en la caja (0145). Una API de antes no lo dice. */

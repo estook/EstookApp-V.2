@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import type { CuentaEnElPlano } from '../datos/tipos.ts';
+import { cuantoPideLaSala } from '@estook/dominio';
+import { IconoVino } from '@estook/iconos';
+import type { CuentaEnElPlano, ElPlano } from '../datos/tipos.ts';
 import {
   elEstadoDeHoy,
   laPalabra,
   laPalabraCorta,
   loHechoEnCocina,
+  losMinutos,
   minutosEnLaMesa,
 } from '../logica/comoVaLaMesa.ts';
 import { comoSeVe } from './MesaEnElPlano.tsx';
+import { cuantoPideAhora } from './LaColumnaAhora.tsx';
 
 describe('cómo se ve una mesa (0163)', () => {
   it('cada estado, su color y su icono', () => {
@@ -42,6 +46,11 @@ describe('cómo se ve una mesa (0163)', () => {
     expect(roja.icono).toBe(comoSeVe('cocina').icono);
     // La libre no se retrasa nunca.
     expect(comoSeVe('libre', true).color).toBeNull();
+  });
+
+  it('en rojo por una bebida, la copa (0169)', () => {
+    expect(comoSeVe('listo', true, 'bebida').icono).toBe(IconoVino);
+    expect(comoSeVe('cocina', true, 'cocina').icono).toBe(comoSeVe('cocina').icono);
   });
 
   it('lo que no conoce no tumba la sala: una pestaña vieja y una API nueva (Sentry, 5-nov)', () => {
@@ -127,6 +136,95 @@ describe('lo que dice la mesa (0163)', () => {
       'Marchar post.',
     );
     expect(laPalabra('para_cobrar', cuenta())).toBe('Cobro');
+  });
+
+  it('en rojo dice por qué: la bebida, «Sin servir», con sus minutos (0169, la Mesa 4)', () => {
+    const mesa4 = cuenta({
+      paseListo: null,
+      minutosEnElEstado: 1290,
+      retraso: true,
+      retrasoPor: { por: 'bebida', minutos: 1310 },
+    });
+    expect(laPalabra('listo', mesa4)).toBe('Sin servir');
+    expect(laPalabraCorta('listo', mesa4)).toBe('Sin servir');
+    expect(losMinutos('listo', mesa4)).toBe(1310);
+    // Los demás rojos dicen lo de su estado, con los minutos de lo que se retrasa.
+    const marchar = cuenta({
+      loSiguiente: { que: 'marchar', pase: 2 },
+      minutosEnElEstado: 28,
+      retraso: true,
+      retrasoPor: { por: 'marchar', minutos: 28 },
+    });
+    expect(laPalabra('toca_marchar', marchar)).toBe('Marchar P2');
+    expect(losMinutos('toca_marchar', marchar)).toBe(28);
+    // Una API de antes: en rojo sin saber por qué, lo de siempre.
+    const deAntes = cuenta({ paseListo: null, retraso: true, minutosEnElEstado: 40 });
+    expect(laPalabra('listo', deAntes)).toBe('Todo listo');
+    expect(losMinutos('listo', deAntes)).toBe(40);
+  });
+
+  it('sin mandar, con los minutos desde que se apuntó (0169)', () => {
+    expect(losMinutos('por_mandar', cuenta({ minutosEnElEstado: 12 }))).toBe(12);
+    expect(losMinutos('por_mandar', cuenta())).toBeNull();
+  });
+
+  it('«Ahora» y la entrada cuentan lo mismo (0169)', () => {
+    const abiertas: CuentaEnElPlano[] = [
+      cuenta({ cuentaId: 'a', comoVa: 'listo' }),
+      cuenta({ cuentaId: 'b', comoVa: 'toca_marchar', loSiguiente: { que: 'marchar', pase: 2 } }),
+      cuenta({ cuentaId: 'c', comoVa: 'sin_pedir', loSiguiente: { que: 'pedir' } }),
+      // En rojo por una bebida: «Con retraso», una vez.
+      cuenta({
+        cuentaId: 'd',
+        comoVa: 'listo',
+        retraso: true,
+        retrasoPor: { por: 'bebida', minutos: 9 },
+      }),
+      // En «Cobro» y en rojo: una vez, no dos.
+      cuenta({
+        cuentaId: 'e',
+        comoVa: 'para_cobrar',
+        retraso: true,
+        retrasoPor: { por: 'cobro', minutos: 12 },
+        pendientes: [
+          {
+            id: 'p',
+            que: 'toda',
+            lineas: [],
+            parte: null,
+            de: null,
+            importe: 1000,
+            enEfectivo: 1000,
+            yaPagado: [],
+            por: 'Ana',
+            desde: '2026-12-07T10:00:00Z',
+          },
+        ],
+      }),
+      // Más de seis horas: solo «A revisar».
+      cuenta({ cuentaId: 'f', comoVa: 'sin_pedir', minutos: 400, retraso: true }),
+    ];
+    const plano: ElPlano = {
+      zonas: [],
+      puedeDibujar: false,
+      sinMesa: abiertas,
+      tocaMarchar: [{ cuentaId: 'b', titulo: 'Mesa 3', pase: 2, salioEl: 1, haceMin: 12 }],
+      camareros: [],
+    };
+    const igual = (enLaCaja: boolean) =>
+      cuantoPideLaSala(
+        abiertas.map((c) => ({
+          comoVa: c.comoVa ?? 'listo',
+          retraso: c.retraso === true,
+          minutos: c.minutos,
+          efectivo: (c.pendientes ?? []).length,
+        })),
+        enLaCaja,
+      );
+    expect(cuantoPideAhora(plano, abiertas, false)).toBe(5);
+    expect(cuantoPideAhora(plano, abiertas, false)).toBe(igual(false));
+    expect(cuantoPideAhora(plano, abiertas, true)).toBe(6);
+    expect(cuantoPideAhora(plano, abiertas, true)).toBe(igual(true));
   });
 
   it('una API de antes se lee en los estados de ahora, sin tumbar la sala', () => {

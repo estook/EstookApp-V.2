@@ -9,14 +9,21 @@ import {
   IconoFogon,
   type Icono,
 } from '@estook/iconos';
-import { elNombreDelPase } from '@estook/dominio';
+import {
+  elNombreDelPase,
+  loQuePideLaMesa,
+  type ComoVaLaMesa,
+  type LoQuePideLaMesa,
+  type PorQueSeRetrasa,
+} from '@estook/dominio';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { CuentaEnElPlano, ElPlano } from '../datos/tipos.ts';
 import {
   elEstadoDeHoy,
+  elPorQue,
+  elPorQueEnPalabras,
   elQueSeMarcha,
   laPalabra,
-  llevaDemasiado,
   losMinutos,
   minutosCortos,
 } from '../logica/comoVaLaMesa.ts';
@@ -28,6 +35,7 @@ import { comoSeVe, laCifraDeLaMesa } from './MesaEnElPlano.tsx';
  * 4-dic): lo que pide atención en la sala, por grupos y con su botón, para no tener que buscarlo
  * en el plano.
  *
+ *   · **Con retraso**: la mesa en rojo del plano, con por qué (0169) y el botón que lo arregla
  *   · **Te toca**: marchar el siguiente pase (a los minutos del local de salir el anterior, 10 de
  *     fábrica), lo apuntado sin mandar y la mesa sentada sin pedir
  *   · **Cobro**: las que han pedido la cuenta, o acabaron hace los minutos del local (15 de
@@ -36,6 +44,9 @@ import { comoSeVe, laCifraDeLaMesa } from './MesaEnElPlano.tsx';
  *   · **A revisar**: una mesa abierta más de seis horas (0148), que casi siempre es una que se
  *     quedó sin cerrar. Antes «Para el encargado» y solo a él (Richi, 6-dic: «¿por qué deberían
  *     avisar al encargado?»): la ve quien está en la sala, y va solo aquí, no también en «Cobro»
+ *
+ * **Cada mesa sale una vez**, en lo más importante que pide (`loQuePideLaMesa`, 0169), y la entrada
+ * del TPV cuenta «cosas por hacer» con la misma regla.
  *
  * Debajo, **En marcha**: las demás abiertas, con su color, cómo van y su total. **«Todo en orden»**
  * solo cuando no hay nada por hacer. Sin «Recoger en la barra» (Richi, 4-dic: la barra no avisa; el
@@ -71,40 +82,57 @@ function lasTareas(
     readonly alTomarNota: (cuentaId: string) => void;
   },
 ): (readonly [string, readonly UnaTarea[]])[] {
-  // Lo que lleva más de seis horas va solo en «A revisar»: en otro grupo saldría dos veces.
-  const viejas = new Set(abiertas.filter((c) => llevaDemasiado(c)).map((c) => c.cuentaId));
-  const ids = new Set(abiertas.filter((c) => !viejas.has(c.cuentaId)).map((c) => c.cuentaId));
-  const deHoy = abiertas.filter((c) => !viejas.has(c.cuentaId));
-  // Lo que se retrasa va solo en «Con retraso», con su botón (7-dic): aquí saldría dos veces.
-  const enRojo = new Set(deHoy.filter((c) => c.retraso === true).map((c) => c.cuentaId));
-  const marchar: UnaTarea[] = plano.tocaMarchar
-    .filter((t) => ids.has(t.cuentaId) && !enRojo.has(t.cuentaId))
-    .map((t) => ({
-      clave: `marchar-${t.cuentaId}`,
-      cuentaId: t.cuentaId,
-      mesa: t.titulo,
-      que: `Marchar ${elQueSeMarcha(t.pase)}`,
-      detalle:
-        t.haceMin === undefined
-          ? `${elNombreDelPase(t.salioEl)} listo`
-          : `${elNombreDelPase(t.salioEl)} listo hace ${cuantoLlevan(t.haceMin)}`,
-      icono: IconoFogon,
-      fondo: 'var(--color-mesa-marchar)',
-      letra: 'var(--color-sobre-mesa-marchar)',
-      boton: 'Marchar',
-      principal: true,
-      alTocar: () => {
-        acciones.alMarchar(t.cuentaId, t.pase);
+  // **Cada mesa, en un grupo como mucho** (`loQuePideLaMesa`, 0169): más de seis horas, solo en «A
+  // revisar»; en rojo, solo en «Con retraso»; si no, en lo suyo. La entrada del TPV cuenta igual.
+  const estadoDe = (c: CuentaEnElPlano) => elEstadoDeHoy(c.comoVa, c) as ComoVaLaMesa;
+  const pide = new Map(
+    abiertas.map((c) => [
+      c.cuentaId,
+      loQuePideLaMesa({ comoVa: estadoDe(c), retraso: c.retraso === true, minutos: c.minutos }),
+    ]),
+  );
+  const lasQue = (que: LoQuePideLaMesa) => abiertas.filter((c) => pide.get(c.cuentaId) === que);
+  const marchar: UnaTarea[] = lasQue('marchar').flatMap((c) => {
+    const t = plano.tocaMarchar.find((x) => x.cuentaId === c.cuentaId);
+    const pase = t?.pase ?? (c.loSiguiente.que === 'marchar' ? c.loSiguiente.pase : null);
+    if (pase === null) return [];
+    const salio = t === undefined ? null : `${elNombreDelPase(t.salioEl)} listo`;
+    return [
+      {
+        clave: `marchar-${c.cuentaId}`,
+        cuentaId: c.cuentaId,
+        mesa: c.titulo,
+        que: `Marchar ${elQueSeMarcha(pase)}`,
+        detalle:
+          salio === null
+            ? 'Ya puede salir el siguiente pase'
+            : t?.haceMin === undefined
+              ? salio
+              : `${salio} hace ${cuantoLlevan(t.haceMin)}`,
+        icono: IconoFogon,
+        fondo: 'var(--color-mesa-marchar)',
+        letra: 'var(--color-sobre-mesa-marchar)',
+        boton: 'Marchar',
+        principal: true,
+        alTocar: () => {
+          acciones.alMarchar(c.cuentaId, pase);
+        },
       },
-    }));
-  const sinMandar: UnaTarea[] = deHoy
-    .filter((c) => c.comoVa === 'por_mandar')
-    .map((c) => ({
+    ];
+  });
+  const sinMandar: UnaTarea[] = lasQue('mandar').map((c) => {
+    const minutos = losMinutos('por_mandar', c);
+    return {
       clave: `mandar-${c.cuentaId}`,
       cuentaId: c.cuentaId,
       mesa: c.titulo,
       que: 'Sin mandar',
-      detalle: [c.camarero, 'algo apuntado sin mandar a cocina']
+      detalle: [
+        c.camarero,
+        minutos === null
+          ? 'algo apuntado sin mandar a cocina'
+          : `apuntado hace ${cuantoLlevan(minutos)}, sin mandar`,
+      ]
         .filter((x) => x !== null)
         .join(' · '),
       icono: IconoEnviar,
@@ -115,38 +143,44 @@ function lasTareas(
       alTocar: () => {
         acciones.alTomarNota(c.cuentaId);
       },
-    }));
-  const sinPedir: UnaTarea[] = deHoy
-    .filter((c) => c.comoVa === 'sin_pedir')
-    .map((c) => ({
-      clave: `pedir-${c.cuentaId}`,
-      cuentaId: c.cuentaId,
-      mesa: c.titulo,
-      que: 'Sin pedir',
-      detalle: [
-        c.personas === null ? null : `${String(c.personas)} pers.`,
-        `sentados hace ${cuantoLlevan(c.minutos)}`,
-      ]
-        .filter((x) => x !== null)
-        .join(' · '),
-      icono: IconoComanda,
-      fondo: 'var(--color-mesa-sin-pedir)',
-      letra: 'var(--color-sobre-mesa-sin-pedir)',
-      boton: 'Tomar nota',
-      principal: false,
-      alTocar: () => {
-        acciones.alTomarNota(c.cuentaId);
-      },
-    }));
-  const cuenta: UnaTarea[] = deHoy
-    .filter((c) => c.comoVa === 'para_cobrar')
+    };
+  });
+  const sinPedir: UnaTarea[] = lasQue('pedir').map((c) => ({
+    clave: `pedir-${c.cuentaId}`,
+    cuentaId: c.cuentaId,
+    mesa: c.titulo,
+    que: 'Sin pedir',
+    detalle: [
+      c.personas === null ? null : `${String(c.personas)} pers.`,
+      `sentados hace ${cuantoLlevan(c.minutos)}`,
+    ]
+      .filter((x) => x !== null)
+      .join(' · '),
+    icono: IconoComanda,
+    fondo: 'var(--color-mesa-sin-pedir)',
+    letra: 'var(--color-sobre-mesa-sin-pedir)',
+    boton: 'Tomar nota',
+    principal: false,
+    alTocar: () => {
+      acciones.alTomarNota(c.cuentaId);
+    },
+  }));
+  const cuenta: UnaTarea[] = lasQue('cobro')
     .sort((a, b) => (b.minutosEnElEstado ?? 0) - (a.minutosEnElEstado ?? 0))
     .map((c) => ({
       clave: `cuenta-${c.cuentaId}`,
       cuentaId: c.cuentaId,
       mesa: c.titulo,
       que: 'Cobro',
-      detalle: `Hace ${cuantoLlevan(c.minutosEnElEstado ?? 0)} · ${eurosConSimbolo(laCifraDeLaMesa(c))}`,
+      // **Si la pidieron o si es la que salta sola** (0169): «La pidieron hace 3 min» no es lo mismo
+      // que «Acabaron hace 20 min». Una API de antes no lo dice: «Hace…», como antes.
+      detalle: `${
+        c.pidieronLaCuenta === undefined
+          ? 'Hace'
+          : c.pidieronLaCuenta
+            ? 'La pidieron hace'
+            : 'Acabaron hace'
+      } ${cuantoLlevan(c.minutosEnElEstado ?? 0)} · ${eurosConSimbolo(laCifraDeLaMesa(c))}`,
       icono: IconoCobrar,
       fondo: 'var(--color-mesa-cuenta)',
       letra: 'var(--color-sobre-mesa-cuenta)',
@@ -157,80 +191,77 @@ function lasTareas(
       },
     }));
   const efectivo: UnaTarea[] = enLaCaja
-    ? deHoy.flatMap((c) =>
-        (c.pendientes ?? []).map((p) => ({
-          clave: `efectivo-${p.id}`,
-          cuentaId: c.cuentaId,
-          mesa: c.titulo,
-          que: 'Efectivo por cobrar',
-          detalle: `${eurosConSimbolo(p.enEfectivo)} · lo dejó ${p.por}`,
-          icono: IconoDinero,
-          fondo: 'var(--color-mesa-listo)',
-          letra: 'var(--color-sobre-mesa-listo)',
-          boton: 'Cobrar',
-          principal: false,
-          alTocar: () => {
-            acciones.alAbrir(c.cuentaId);
-          },
-        })),
-      )
+    ? abiertas
+        .filter((c) => pide.get(c.cuentaId) !== 'a_revisar')
+        .flatMap((c) =>
+          (c.pendientes ?? []).map((p) => ({
+            clave: `efectivo-${p.id}`,
+            cuentaId: c.cuentaId,
+            mesa: c.titulo,
+            que: 'Efectivo por cobrar',
+            detalle: `${eurosConSimbolo(p.enEfectivo)} · lo dejó ${p.por}`,
+            icono: IconoDinero,
+            fondo: 'var(--color-mesa-listo)',
+            letra: 'var(--color-sobre-mesa-listo)',
+            boton: 'Cobrar',
+            principal: false,
+            alTocar: () => {
+              acciones.alAbrir(c.cuentaId);
+            },
+          })),
+        )
     : [];
-  const demasiado: UnaTarea[] = abiertas
-    .filter((c) => viejas.has(c.cuentaId))
-    .map((c) => ({
-      clave: `demasiado-${c.cuentaId}`,
+  const demasiado: UnaTarea[] = lasQue('a_revisar').map((c) => ({
+    clave: `demasiado-${c.cuentaId}`,
+    cuentaId: c.cuentaId,
+    mesa: c.titulo,
+    que: `Abierta ${cuantoLlevan(c.minutos)}`,
+    detalle:
+      c.pagada === true
+        ? 'Pagada · ¿se quedó sin liberar?'
+        : // Sin nada pedido, «0,00 € sin cobrar» no dice nada (0169).
+          c.totalCentimos === 0
+          ? 'Nada pedido · ¿se quedó abierta?'
+          : `${eurosConSimbolo(laCifraDeLaMesa(c))} sin cobrar · ¿se quedó sin cerrar?`,
+    icono: IconoAtencion,
+    fondo: 'var(--color-mal)',
+    letra: 'var(--color-fondo)',
+    boton: 'Ver',
+    principal: false,
+    alTocar: () => {
+      acciones.alAbrir(c.cuentaId);
+    },
+  }));
+  // **El retraso, el primero** (Richi, 6-dic: «hay un plato que lleva 20 min sin salir y sigue en
+  // "todo en orden"»): la mesa en rojo del plano sale aquí, con **por qué** y cuánto (0169), y el
+  // botón de lo que la arregla.
+  const conRetraso: UnaTarea[] = lasQue('retraso').map((c) => {
+    const estado = estadoDe(c);
+    const por = elPorQue(c);
+    const minutos = losMinutos(estado, c);
+    const hace = minutos === null ? null : cuantoLlevan(minutos);
+    const pase =
+      estado === 'toca_marchar' && c.loSiguiente.que === 'marchar' ? c.loSiguiente.pase : null;
+    const conNota = por === 'pedir' || por === 'mandar';
+    return {
+      clave: `retraso-${c.cuentaId}`,
       cuentaId: c.cuentaId,
       mesa: c.titulo,
-      que: `Abierta ${cuantoLlevan(c.minutos)}`,
-      detalle:
-        c.pagada === true
-          ? 'Pagada · ¿se quedó sin liberar?'
-          : `${eurosConSimbolo(laCifraDeLaMesa(c))} sin cobrar · ¿se quedó sin cerrar?`,
+      // El grupo ya dice «Con retraso»: aquí, por qué. «Bebida sin servir», «Sin pedir»…
+      que: por === null ? 'Retraso' : conMayuscula(elPorQueEnPalabras(por)),
+      detalle: elDetalleDelRetraso(estado, c, por, hace),
       icono: IconoAtencion,
-      fondo: 'var(--color-mal)',
-      letra: 'var(--color-fondo)',
-      boton: 'Ver',
-      principal: false,
+      fondo: 'var(--color-mesa-retraso)',
+      letra: 'var(--color-sobre-mesa-retraso)',
+      boton: pase !== null ? 'Marchar' : conNota ? 'Abrir' : por === 'cobro' ? 'Cobrar' : 'Ver',
+      principal: pase !== null || conNota,
       alTocar: () => {
-        acciones.alAbrir(c.cuentaId);
+        if (pase !== null) acciones.alMarchar(c.cuentaId, pase);
+        else if (conNota) acciones.alTomarNota(c.cuentaId);
+        else acciones.alAbrir(c.cuentaId);
       },
-    }));
-  // **El retraso, el primero** (Richi, 6-dic: «hay un plato que lleva 20 min sin salir y sigue en
-  // "todo en orden"»): la mesa en rojo del plano sale aquí, con lo que lleva y cuánto.
-  const conRetraso: UnaTarea[] = deHoy
-    .filter((c) => c.retraso === true)
-    .map((c) => {
-      const estado = elEstadoDeHoy(c.comoVa, c);
-      const minutos = losMinutos(estado, c);
-      // «Marchar» que nadie marcha (7-dic): el botón es marcharlo, no mirarlo.
-      const pase =
-        estado === 'toca_marchar' && c.loSiguiente.que === 'marchar' ? c.loSiguiente.pase : null;
-      return {
-        clave: `retraso-${c.cuentaId}`,
-        cuentaId: c.cuentaId,
-        mesa: c.titulo,
-        que: 'Retraso',
-        // «P1 · 0/1 · 22 min en cocina»: qué lleva y cuánto, en palabras. Una bebida que no llega
-        // (0167): «Bebidas · 6 min sin servir». Un pase sin marchar (7-dic): «Marchar P2 · 25 min esperando».
-        detalle: [
-          laPalabra(estado, c),
-          minutos === null
-            ? null
-            : `${cuantoLlevan(minutos)} ${estado === 'cocina' ? 'en cocina' : estado === 'toca_marchar' ? 'esperando' : 'sin servir'}`,
-        ]
-          .filter((t) => t !== null)
-          .join(' · '),
-        icono: IconoAtencion,
-        fondo: 'var(--color-mesa-retraso)',
-        letra: 'var(--color-sobre-mesa-retraso)',
-        boton: pase === null ? 'Ver' : 'Marchar',
-        principal: pase !== null,
-        alTocar: () => {
-          if (pase === null) acciones.alAbrir(c.cuentaId);
-          else acciones.alMarchar(c.cuentaId, pase);
-        },
-      };
-    });
+    };
+  });
   const grupos: (readonly [string, readonly UnaTarea[]])[] = [
     ['Con retraso', conRetraso],
     ['Te toca', [...marchar, ...sinMandar, ...sinPedir]],
@@ -239,6 +270,51 @@ function lasTareas(
     ['A revisar', demasiado],
   ];
   return grupos.filter(([, tareas]) => tareas.length > 0);
+}
+
+function conMayuscula(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+/**
+ * **Lo que dice una mesa en rojo** (0169): qué se retrasa y desde cuándo, en palabras. «P1 · 0/2 · 22
+ * min en cocina», «Bebida sin servir · pedida hace 8 min», «P1 listo hace 28 min»… Con una API de
+ * antes, que no dice por qué, lo de su estado, como antes.
+ */
+function elDetalleDelRetraso(
+  estado: ComoVaLaMesa,
+  c: CuentaEnElPlano,
+  por: PorQueSeRetrasa | null,
+  hace: string | null,
+): string {
+  const conHace = (texto: string) => (hace === null ? texto : `${texto} ${hace}`);
+  switch (por) {
+    case 'pedir':
+      return conHace('Sentados sin pedir desde hace');
+    case 'mandar':
+      return conHace('Apuntado sin mandar desde hace');
+    case 'cocina':
+      return [laPalabra(estado, c), hace === null ? null : `${hace} en cocina`]
+        .filter((t) => t !== null)
+        .join(' · ');
+    case 'bebida':
+      return conHace('Pedida y sin servir desde hace');
+    case 'marchar':
+      return [laPalabra(estado, c), hace === null ? null : `esperando ${hace}`]
+        .filter((t) => t !== null)
+        .join(' · ');
+    case 'cobro':
+      return `${conHace('Pidieron la cuenta hace')} · ${eurosConSimbolo(laCifraDeLaMesa(c))}`;
+    case null:
+      return [
+        laPalabra(estado, c),
+        hace === null
+          ? null
+          : `${hace} ${estado === 'cocina' ? 'en cocina' : estado === 'toca_marchar' ? 'esperando' : 'sin servir'}`,
+      ]
+        .filter((t) => t !== null)
+        .join(' · ');
+  }
 }
 
 export function LaColumnaAhora({
@@ -429,7 +505,7 @@ function EnMarcha({
   readonly alAbrir: (cuentaId: string) => void;
 }) {
   const estado = elEstadoDeHoy(c.comoVa, c);
-  const como = comoSeVe(estado, c.retraso === true);
+  const como = comoSeVe(estado, c.retraso === true, elPorQue(c));
   const minutos = losMinutos(estado, c);
   return (
     <li className="border-t border-[var(--linea-vidrio)] first:border-t-0">

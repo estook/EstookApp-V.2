@@ -7,6 +7,7 @@ import {
   LIMITES_DEL_BLOQUEO,
   dondeCae,
   esCodigoConForma,
+  cuantoPideLaSala,
   esDireccionDelLocal,
   horaDeCorte,
   inicialesDe,
@@ -310,9 +311,9 @@ export interface ElAparatoPorDentro {
  */
 export interface DeUnVistazo {
   /**
-   * «10 mesas abiertas · 5 cosas por hacer». Las cosas, como las cuenta «Ahora» (`LaColumnaAhora`):
-   * marchar, lo apuntado sin mandar, sentados sin pedir, la cuenta pedida y, en la caja, el
-   * efectivo que dejó un camarero. Sin «Para el encargado»: antes del PIN no se sabe quién mira.
+   * «10 mesas abiertas · 5 cosas por hacer». Las cosas, con la misma función que «Ahora»
+   * (`cuantoPideLaSala`, 0169): una por mesa que pide algo (con retraso, marchar, sin mandar, sin
+   * pedir, cobro o «A revisar») y, en la caja, cada efectivo que dejó un camarero.
    */
   readonly sala: {
     readonly mesas: number;
@@ -475,7 +476,7 @@ async function deUnVistazo(
   contexto: Contexto,
   aparato: AparatoDelTpv,
   /** Los cobros en efectivo que esperan en la caja: los de la pantalla del PIN. */
-  pendientes: number,
+  pendientes: readonly { readonly cuentaId: string }[],
 ): Promise<DeUnVistazo | null> {
   if (aparato.funcion !== 'caja' && aparato.funcion !== 'comandero') return null;
   const enLaCaja = aparato.funcion === 'caja';
@@ -488,16 +489,14 @@ async function deUnVistazo(
         const conMesa = enPlano.filter((c) => c.fila.mesa_id !== null).map((c) => c.cuenta);
         // El efectivo que espera, el de la pantalla del PIN: el sistema no lee los nombres de las
         // personas, y el plano, sin ellos, no ve los pendientes de cada mesa.
-        const porHacer = enPlano.reduce(
-          (n, { cuenta: c }) => {
-            const pide =
-              (c.loSiguiente.que === 'marchar' && c.comoVa === 'toca_marchar') ||
-              c.comoVa === 'por_mandar' ||
-              c.comoVa === 'sin_pedir' ||
-              c.comoVa === 'para_cobrar';
-            return n + (pide ? 1 : 0);
-          },
-          enLaCaja ? pendientes : 0,
+        const porHacer = cuantoPideLaSala(
+          enPlano.map(({ cuenta: c }) => ({
+            comoVa: c.comoVa,
+            retraso: c.retraso,
+            minutos: c.minutos,
+            efectivo: pendientes.filter((p) => p.cuentaId === c.cuentaId).length,
+          })),
+          enLaCaja,
         );
         // La hora y el nombre de pila, sin abrir la tabla de personas al sistema (0153). Aparte: con
         // la API desplegada antes de migrar, falta esa línea y no las demás tarjetas.
@@ -1348,7 +1347,7 @@ export const latirElAparato = comando<z.infer<typeof entradaLatir>, ElAparatoPor
       ...dentro,
       clavePublica: conPin ? await laClavePublicaDe(contexto, aparato.terminalId) : null,
       elCentro: await elCentroPara(contexto, aparato),
-      deUnVistazo: await deUnVistazo(contexto, aparato, dentro.cobrosPendientes.length),
+      deUnVistazo: await deUnVistazo(contexto, aparato, dentro.cobrosPendientes),
     };
   },
 });

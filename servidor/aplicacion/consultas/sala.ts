@@ -13,6 +13,7 @@ import {
   elPaseListo,
   hayRetraso,
   laBebidaSeRetrasa,
+  laMarchaSeRetrasa,
   laMesaEnCocina,
   losPasesEnMarcha,
   lasAlergiasQueLleva,
@@ -448,7 +449,9 @@ function enElPlano(
         : null,
     retraso:
       hayRetraso(comoVa, minutosEnCocina, cocina) ||
-      laBebidaSeRetrasa(comoVa, minutosSinServir, cocina.minutos.bebida),
+      laBebidaSeRetrasa(comoVa, minutosSinServir, cocina.minutos.bebida) ||
+      // «Marchar» que nadie marcha (7-dic): quien espera el segundo plato espera igual.
+      laMarchaSeRetrasa(comoVa, minutosDesdeQueSalioElPase, cocina.minutos.marchar),
     campana: minutosDesdeQueSalio !== null && minutosDesdeQueSalio < cocina.minutos.campana,
     pendientes,
   };

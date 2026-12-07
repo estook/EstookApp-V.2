@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   comoVaLaMesa,
   laBebidaSeRetrasa,
+  laMarchaSeRetrasa,
   MINUTOS_DE_LA_BEBIDA,
   elNombreCortoDelPase,
   elNombreDelPase,
@@ -481,5 +482,18 @@ describe('la mesa que paga y se queda (0167)', () => {
     // Servida, nada que esperar; en cocina manda el retraso de la cocina.
     expect(laBebidaSeRetrasa('bebidas', null)).toBe(false);
     expect(laBebidaSeRetrasa('cocina', 30)).toBe(false);
+  });
+
+  it('«Marchar» que nadie marcha se pone en rojo a los 10 minutos del aviso (7-dic)', () => {
+    // El aviso sale a los 10 de salir el P1; a los 20, sin marchar, en rojo.
+    expect(laMarchaSeRetrasa('toca_marchar', 19, 10)).toBe(false);
+    expect(laMarchaSeRetrasa('toca_marchar', 20, 10)).toBe(true);
+    expect(laMarchaSeRetrasa('toca_marchar', 226, 10)).toBe(true);
+    // Con el aviso al momento, a los 10 de salir.
+    expect(laMarchaSeRetrasa('toca_marchar', 10, 0)).toBe(true);
+    // Un local que no quiere el aviso tampoco quiere el rojo; y fuera de «Marchar», nada.
+    expect(laMarchaSeRetrasa('toca_marchar', 300, null)).toBe(false);
+    expect(laMarchaSeRetrasa('listo', 300, 10)).toBe(false);
+    expect(laMarchaSeRetrasa('toca_marchar', null, 10)).toBe(false);
   });
 });

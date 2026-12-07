@@ -75,8 +75,10 @@ function lasTareas(
   const viejas = new Set(abiertas.filter((c) => llevaDemasiado(c)).map((c) => c.cuentaId));
   const ids = new Set(abiertas.filter((c) => !viejas.has(c.cuentaId)).map((c) => c.cuentaId));
   const deHoy = abiertas.filter((c) => !viejas.has(c.cuentaId));
+  // Lo que se retrasa va solo en «Con retraso», con su botón (7-dic): aquí saldría dos veces.
+  const enRojo = new Set(deHoy.filter((c) => c.retraso === true).map((c) => c.cuentaId));
   const marchar: UnaTarea[] = plano.tocaMarchar
-    .filter((t) => ids.has(t.cuentaId))
+    .filter((t) => ids.has(t.cuentaId) && !enRojo.has(t.cuentaId))
     .map((t) => ({
       clave: `marchar-${t.cuentaId}`,
       cuentaId: t.cuentaId,
@@ -200,28 +202,32 @@ function lasTareas(
     .map((c) => {
       const estado = elEstadoDeHoy(c.comoVa, c);
       const minutos = losMinutos(estado, c);
+      // «Marchar» que nadie marcha (7-dic): el botón es marcharlo, no mirarlo.
+      const pase =
+        estado === 'toca_marchar' && c.loSiguiente.que === 'marchar' ? c.loSiguiente.pase : null;
       return {
         clave: `retraso-${c.cuentaId}`,
         cuentaId: c.cuentaId,
         mesa: c.titulo,
         que: 'Retraso',
         // «P1 · 0/1 · 22 min en cocina»: qué lleva y cuánto, en palabras. Una bebida que no llega
-        // (0167): «Bebidas · 6 min sin servir».
+        // (0167): «Bebidas · 6 min sin servir». Un pase sin marchar (7-dic): «Marchar P2 · 25 min esperando».
         detalle: [
           laPalabra(estado, c),
           minutos === null
             ? null
-            : `${cuantoLlevan(minutos)} ${estado === 'cocina' ? 'en cocina' : 'sin servir'}`,
+            : `${cuantoLlevan(minutos)} ${estado === 'cocina' ? 'en cocina' : estado === 'toca_marchar' ? 'esperando' : 'sin servir'}`,
         ]
           .filter((t) => t !== null)
           .join(' · '),
         icono: IconoAtencion,
         fondo: 'var(--color-mesa-retraso)',
         letra: 'var(--color-sobre-mesa-retraso)',
-        boton: 'Ver',
-        principal: false,
+        boton: pase === null ? 'Ver' : 'Marchar',
+        principal: pase !== null,
         alTocar: () => {
-          acciones.alAbrir(c.cuentaId);
+          if (pase === null) acciones.alAbrir(c.cuentaId);
+          else acciones.alMarchar(c.cuentaId, pase);
         },
       };
     });

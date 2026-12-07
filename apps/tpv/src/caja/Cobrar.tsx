@@ -1297,18 +1297,6 @@ export function Cobrar({
                 void cobrar({ que: 'toda' }, queda, [{ forma: 'tarjeta', importe: queda }])
               }
             />
-            <button
-              type="button"
-              onClick={() => {
-                setForma('efectivo');
-              }}
-              className="min-h-toque rounded-[16px] relieve-fuerte font-bold"
-            >
-              No ha pasado
-            </button>
-            <p className="text-secundario text-texto-tenue">
-              Si se marca cobrado lo que no pasó, sale al cerrar la caja, en el cuadre del datáfono.
-            </p>
           </>
         )}
 

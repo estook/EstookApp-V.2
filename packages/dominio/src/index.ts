@@ -1627,7 +1627,9 @@ export {
   aQueSePuedeCambiar,
   elDiaDeLaCaja,
   cuantosDiasLleva,
+  elCierreAutomatico,
   laCajaDeOtroDia,
+  losDiasDesde,
 } from './caja.ts';
 export type {
   ElRecuento,

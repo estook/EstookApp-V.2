@@ -338,9 +338,13 @@ describe('cobrar sin liberar', () => {
   it('pagada entera sin liberar: sigue abierta, sin «Cobro», y lo nuevo es otra ronda', async () => {
     const cuenta = await abrir(1);
     const [entrecot] = await mandar(cuenta, [{ nombre: 'Entrecot' }]);
-    // Se pide la cuenta: la mesa, en «Cobro».
+    // Se pide la cuenta con el entrecot en cocina: **sigue en «Cocina», con «Cuenta pedida»** (0171,
+    // la A de Richi: lo que queda por servir no se olvida).
     expect(await laCuentaEnPapel(cuenta)).toContain('TOTAL|22,00 EUR');
-    expect((await enElPlano(cuenta))?.comoVa).toBe('para_cobrar');
+    expect(await enElPlano(cuenta)).toMatchObject({ comoVa: 'cocina', cuentaPedida: true });
+    // Sale de cocina: ahora sí, en «Cobro», y la etiqueta sobra.
+    await comoDuena(`update estook.linea_de_cuenta set salio_en = now() where id = $1`, [entrecot]);
+    expect(await enElPlano(cuenta)).toMatchObject({ comoVa: 'para_cobrar', cuentaPedida: true });
 
     const toda = losDatos<Cobrado>(
       await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 2200, liberar: false }),
@@ -676,7 +680,12 @@ describe('la cuenta, en papel (0170)', () => {
         [cuenta],
       );
     try {
-      await mandar(cuenta, [{ nombre: 'Croquetas' }]);
+      const [croquetas] = await mandar(cuenta, [{ nombre: 'Croquetas' }]);
+      // Ya salieron de cocina: la cuenta pedida la pasa a «Cobro» (con la cocina a medias, se
+      // quedaría en «Cocina» con «Cuenta pedida», 0171).
+      await comoDuena(`update estook.linea_de_cuenta set salio_en = now() where id = $1`, [
+        croquetas,
+      ]);
       // **Sin impresora, lo dice** (Richi, 7-dic: «se enseñan en papel»), y dónde se añade.
       const sinNinguna = await pedirLaCuenta();
       expect(elFallo(sinNinguna)).toBe('faltan_datos');

@@ -135,6 +135,11 @@ describe('las cifras, con su porqué', () => {
     expect(ventas?.porque[0]).toMatch(/^10\.000,00\s€ de 10\.909,09\s€ sin IVA\.$/);
     // 11.000 de 12.000 es más del 90 %: ámbar, con IVA y sin él.
     expect(ventas?.semaforo).toBe('ambar');
+    // **Las cifras de la tarjeta, sin IVA también** (0171): las mismas que dice la tarjeta de Ventas.
+    expect(ventas?.valorEnTexto).toMatch(/^10\.000,00\s€$/);
+    expect(ventas?.objetivoEnTexto).toMatch(/^objetivo 10\.909,09\s€$/);
+    // El valor y el objetivo, con IVA: el color y la barra no cambian.
+    expect(ventas).toMatchObject({ valor: 1_100_000, objetivo: 1_200_000 });
   });
 
   it('sin saber el impuesto del local, los porcentajes no se dan', () => {

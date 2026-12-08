@@ -719,6 +719,15 @@ function LaLeyenda({
         Pagada, sigue abierta
       </li>
       <li className="flex items-center gap-[7px] whitespace-nowrap">
+        <span
+          aria-hidden
+          className="rounded-redondo bg-mesa-cuenta px-[5px] letra-[9px] font-extrabold leading-[14px] text-sobre-mesa-cuenta"
+        >
+          Cuenta
+        </span>
+        Cuenta pedida, queda por servir
+      </li>
+      <li className="flex items-center gap-[7px] whitespace-nowrap">
         <span aria-hidden className="size-3 rounded-[4px] border-2 border-dashed border-mal" />
         Más de {lasHorasParaRevisar(revisar)}
       </li>

@@ -384,6 +384,9 @@ export function Cobrar({
     esMesa && quedaAlgoPorServir(loQueQuedaPorServirEnLaMesa(mesa, sinMandarAqui));
   const hayAlgoPendiente = hayAlgoSinMandar || quedaPorServir;
   const liberarAhora = !hayAlgoPendiente && (liberar ?? c.ajustes.liberarAlCobrar ?? false);
+  // **Cobrar y mantener la mesa** (0171; Richi, 8-dic): con comida por servir, el botón lo dice; liberarla
+  // es una decisión aparte («Liberar», que pregunta).
+  const yMantener = conLaCasilla && quedaPorServir ? ' y mantener la mesa' : '';
 
   /** Dónde se cobra sin internet, con lo que sabe este aparato ahora. */
   function dondeSinInternet(): DondeSeCobraSinInternet {
@@ -1319,7 +1322,7 @@ export function Cobrar({
             <BotonDeCobrar
               ocupado={ocupado}
               apagado={cambio < 0 || queda <= 0}
-              texto={`Cobrar ${eurosConSimbolo(queda)}`}
+              texto={`Cobrar ${eurosConSimbolo(queda)}${yMantener}`}
               alTocar={() =>
                 void cobrar(
                   { que: 'toda' },
@@ -1398,7 +1401,7 @@ export function Cobrar({
             <BotonDeCobrar
               ocupado={ocupado}
               apagado={cheques <= 0 || (cheques < queda && restoCon === null)}
-              texto={`Cobrar ${eurosConSimbolo(queda)}`}
+              texto={`Cobrar ${eurosConSimbolo(queda)}${yMantener}`}
               alTocar={() =>
                 void cobrar({ que: 'toda' }, queda, [
                   { forma: 'cheque', importe: cheques },

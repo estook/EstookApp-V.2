@@ -66,6 +66,7 @@ describe('la zona horaria del local', () => {
   */
   it('lo que no se manda se queda como estaba', async () => {
     const rosa = await api.entrar(ROSA);
+    const antes = await laFichaDe('bar-centro');
     losDatos(
       await api.ejecutar(rosa, 'guardar_donde_esta', {
         ...DONDE_ESTA,
@@ -74,9 +75,11 @@ describe('la zona horaria del local', () => {
       }),
     );
     losDatos(await api.ejecutar(rosa, 'guardar_donde_esta', DONDE_ESTA));
+    // La hora de corte ya no se cambia (0171, las 5:00 para todos): la app de antes la manda y la
+    // API no la toca.
     expect(await laFichaDe('bar-centro')).toEqual({
       zona_horaria: 'Atlantic/Canary',
-      hora_de_corte: '04:00',
+      hora_de_corte: antes?.hora_de_corte,
     });
 
     // Se deja como estaba para las demás pruebas de este fichero.
@@ -84,7 +87,6 @@ describe('la zona horaria del local', () => {
       await api.ejecutar(rosa, 'guardar_donde_esta', {
         ...DONDE_ESTA,
         zona_horaria: 'Europe/Madrid',
-        hora_de_corte: '05:00',
       }),
     );
   });

@@ -112,8 +112,9 @@ export const entradaDondeEsta = z
       .refine(esZonaHoraria, 'Esa zona horaria no existe. Se escribe así: Europe/Madrid.')
       .optional(),
     /**
-     * `HH:MM`. Es la pregunta «¿a qué hora cierras?», y decide a qué jornada
-     * pertenece una venta de madrugada (motor de tiempo, M2).
+     * `HH:MM`. **Ya no se guarda** (0171; Richi, 8-dic: «la misma para todos, a las 5:00»): el
+     * día de todos los locales acaba a las 5:00. Se sigue aceptando para que una app de antes,
+     * que aún la manda, pueda guardar la ficha.
      */
     hora_de_corte: z
       .string()
@@ -143,8 +144,7 @@ export const guardarDondeEsta = comando<EntradaDondeEsta, { localId: string }>({
              telefono      = ${entrada.telefono},
              -- Lo que no se manda se queda como está (auditoría del 20-oct): la pantalla
              -- no manda la zona, y guardar la ficha la devolvía a Madrid.
-             zona_horaria  = coalesce(${entrada.zona_horaria ?? null}, zona_horaria),
-             hora_de_corte = coalesce(${entrada.hora_de_corte ?? null}::time, hora_de_corte)
+             zona_horaria  = coalesce(${entrada.zona_horaria ?? null}, zona_horaria)
        where id = ${localId}
     `;
 
@@ -161,9 +161,8 @@ export const guardarDondeEsta = comando<EntradaDondeEsta, { localId: string }>({
       tipo: 'local.ficha_cambiada',
       organizacionId,
       localId,
-      // La hora de corte va en el evento porque **cambia a que dia pertenece una
-      // venta**, y eso lo tiene que saber todo lo que agregue por jornada.
-      datos: { que: 'donde_esta', hora_de_corte: entrada.hora_de_corte ?? null },
+      // La hora de corte ya no cambia (0171): las 5:00 para todos.
+      datos: { que: 'donde_esta', hora_de_corte: null },
       correlacionId: contexto.correlacionId,
     });
 

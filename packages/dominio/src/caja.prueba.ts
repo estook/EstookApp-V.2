@@ -20,6 +20,8 @@ import {
   avisaDelDescuadre,
   loQueSeProponeRetirar,
   cuantosDiasLleva,
+  elCierreAutomatico,
+  losDiasDesde,
   elDiaDeLaCaja,
   laCajaDeOtroDia,
 } from './caja.ts';
@@ -268,5 +270,13 @@ describe('la caja de otro día (0170)', () => {
     expect(cuantosDiasLleva('2026-11-30', '2026-12-01')).toBe(2);
     // Con el cambio de hora de por medio, igual.
     expect(cuantosDiasLleva('2026-10-24', '2026-10-26')).toBe(3);
+  });
+
+  it('los días uno a uno y su cierre automático a las 5:00 del siguiente (0171)', () => {
+    expect(losDiasDesde('2026-12-05', 3)).toEqual(['2026-12-05', '2026-12-06', '2026-12-07']);
+    expect(losDiasDesde('2026-11-30', 2)).toEqual(['2026-11-30', '2026-12-01']);
+    expect(losDiasDesde('2026-12-07', 0)).toEqual(['2026-12-07']);
+    expect(elCierreAutomatico('2026-12-05')).toBe('Se cerró solo el domingo 6 a las 5:00');
+    expect(elCierreAutomatico('2026-10-24')).toBe('Se cerró solo el domingo 25 a las 5:00');
   });
 });

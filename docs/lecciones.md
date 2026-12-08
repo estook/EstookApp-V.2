@@ -1390,3 +1390,23 @@
      la consulta se quedaba sin filas y el aviso no salía, sin ningún error. **Lo que lee el reloj no se
      une a `estook.persona` (se dice el cajón, no quién la abrió), y cada aviso nuevo del reloj tiene una
      prueba que lo ve salir.**
+
+303. **Lo que depende de la hora no se manda contado: se manda de qué depende.** La API daba los
+     minutos de cada mesa ya contados, y la pantalla solo volvía a leer cuando algo cambiaba: el plato
+     tachado se quedaba en «4 min» hasta que Richi recargaba, y el bloqueo miraba cada 5 segundos.
+     **Un tiempo que corre se cuenta en el aparato, cada segundo y al volver a la pantalla, con un solo
+     reloj para toda la app; la API manda cuándo empezó y a qué hora leyó, y la cuenta la hace la misma
+     función en la API y en el aparato.**
+
+304. **La misma cifra no puede salir con dos bases.** El objetivo de ventas salía «64.450 €» en la tarjeta
+     de Objetivos (con IVA) y «58.591 €» en la de Ventas (sin IVA): el mismo objetivo con dos cifras,
+     y parecía mal escrito. **Cada cifra de dinero se enseña en toda una
+     pantalla con la misma base, y donde se escribe con otra (la casilla del objetivo, con IVA) se dice
+     al lado cuál es y cómo se verá.**
+
+305. **Las e2e en local prueban la última compilación, no el código.** El TPV y la app de las e2e se
+     sirven con `vite preview`, que enseña la carpeta `dist` tal como quedó. En la 0171 las e2e del TPV
+     pasaron en verde contra una compilación de la mañana, sin nada de lo nuevo; se vio al buscar
+     «Cuenta pedida» en una foto y no estar. **Antes de las e2e en local se compila lo cambiado
+     (`pnpm prueba:e2e:completa`, o `build` de cada app con `VITE_API_URL` de la API de pruebas), y lo
+     nuevo se busca en pantalla al menos una vez.**

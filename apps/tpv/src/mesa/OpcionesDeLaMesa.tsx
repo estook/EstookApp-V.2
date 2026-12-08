@@ -481,6 +481,13 @@ export function OpcionesDeLaMesa({
                 <span className="whitespace-nowrap">{x}</span>
               </Fragment>
             ))}
+          {/* **Cuenta pedida** (0171, la A): con un pase por marchar, «Marchar» sigue arriba y
+              «Cobrar» abajo; la etiqueta dice que la han pedido. Pagada, ya no sale. */}
+          {cuenta.cuentaPedida === true && cuenta.comoVa !== 'para_cobrar' && (
+            <span className="ml-e1 inline-block whitespace-nowrap rounded-redondo bg-mesa-cuenta px-e2 align-middle text-etiqueta font-extrabold text-sobre-mesa-cuenta">
+              Cuenta pedida
+            </span>
+          )}
         </p>
       )}
 

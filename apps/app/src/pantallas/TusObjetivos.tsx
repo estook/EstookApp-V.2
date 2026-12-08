@@ -154,7 +154,7 @@ export function TusObjetivos() {
               ))}
 
               <Campo
-                etiqueta="Ventas de la semana"
+                etiqueta="Ventas de la semana, con IVA"
                 name="objetivo-ventas_semanales"
                 inputMode="decimal"
                 detras="€"
@@ -163,10 +163,12 @@ export function TusObjetivos() {
                   setGuardado(false);
                   setVentas(evento.target.value);
                 }}
+                // **Con IVA, lo que marca la caja; el Panel lo enseña sin IVA** (0171): 64.450 € aquí son
+                // 58.591 € en el Panel, y el color es el mismo.
                 ayuda={
                   datos.propuestaDeVentas === null
-                    ? 'Lo que quieres facturar en siete días. Déjalo vacío si no quieres ponerte uno.'
-                    : `Estas cuatro semanas has facturado ${enEuros(centimos(datos.propuestaDeVentas))} € de media.`
+                    ? 'Lo que marca la caja en siete días. En el Panel se ve sin IVA. Déjalo vacío si no quieres ponerte uno.'
+                    : `Lo que marca la caja en siete días; en el Panel se ve sin IVA. Estas cuatro semanas, ${enEuros(centimos(datos.propuestaDeVentas))} € de media.`
                 }
                 {...(ventasMal ? { error: 'Escribe un importe, como 4.500 o 4500,50.' } : {})}
               />

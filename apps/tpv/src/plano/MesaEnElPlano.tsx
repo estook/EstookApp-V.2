@@ -288,6 +288,64 @@ function Campana({ dentro }: { readonly dentro: boolean }) {
   );
 }
 
+/**
+ * **El distintivo del taburete** (0171; Richi, 8-dic: «un solo distintivo en la esquina, con un
+ * símbolo reconocible»). En un taburete solo caben el número y el color: esto dice en una esquina
+ * **lo más importante**, con el mismo icono que en las mesas. Primero el retraso, luego la cuenta
+ * pedida, lo que acaba de sacar la cocina, el efectivo en la caja y «Pagada»; si no hay nada de eso,
+ * el icono de su estado (sin pedir, sin mandar, bebidas, cocina, listo, marchar o cobro). Uno solo,
+ * para que se lea de un vistazo.
+ */
+export function elDistintivoDelTaburete(
+  estado: EstadoDeLaMesa,
+  cuenta: CuentaEnElPlano,
+  como: ComoSeVe,
+): { readonly icono: Icono; readonly color: string; readonly dice: string } | null {
+  if (cuenta.retraso === true) {
+    return { icono: IconoAtencion, color: 'var(--color-mesa-retraso)', dice: 'con retraso' };
+  }
+  if (cuenta.cuentaPedida === true && estado !== 'para_cobrar') {
+    return { icono: IconoCobrar, color: 'var(--color-mesa-cuenta)', dice: 'cuenta pedida' };
+  }
+  if (cuenta.campana === true) {
+    return {
+      icono: IconoAvisos,
+      color: 'var(--color-mesa-listo)',
+      dice: 'la cocina acaba de sacar algo',
+    };
+  }
+  if ((cuenta.pendientes ?? []).length > 0) {
+    return { icono: IconoCobrar, color: 'var(--color-mesa-cuenta)', dice: 'cobro en caja' };
+  }
+  if (cuenta.pagada === true) {
+    return { icono: IconoBien, color: '#a16207', dice: 'pagada' };
+  }
+  return como.color === null ? null : { icono: como.icono, color: como.color, dice: 'su estado' };
+}
+
+function DistintivoDelTaburete({
+  distintivo,
+  dentro,
+}: {
+  readonly distintivo: { readonly icono: Icono; readonly color: string };
+  readonly dentro: boolean;
+}) {
+  const ElIcono = distintivo.icono;
+  return (
+    <span
+      aria-hidden
+      data-distintivo
+      style={{ color: distintivo.color }}
+      className={[
+        'absolute z-10 flex size-6 items-center justify-center rounded-redondo bg-white shadow-md',
+        dentro ? 'left-[6px] top-[6px]' : '-left-e2 -top-e2',
+      ].join(' ')}
+    >
+      <ElIcono size={14} strokeWidth={2.4} />
+    </span>
+  );
+}
+
 export function MesaEnElPlano({
   mesa,
   reserva = null,
@@ -338,6 +396,8 @@ export function MesaEnElPlano({
   const seHaIdo = cuenta?.suCamareroSeHaIdo === true;
   const demasiado = llevaDemasiado(cuenta, minutosParaRevisar);
   const reservada = cuenta === null && reserva !== null;
+  // **Cuenta pedida** (0171, la A): con un pase por marchar, la mesa sigue en lo suyo y lo dice aquí.
+  const cuentaPedida = cuenta?.cuentaPedida === true && mesa.estado !== 'para_cobrar';
   // Quién viene, solo en las dos horas de antes: a mediodía, la mesa de la cena sigue «Libre».
   // En vivo (0171): quién viene sale en el minuto en que toca.
   const ahoraMismo = usarElReloj(60_000);
@@ -357,6 +417,7 @@ export function MesaEnElPlano({
     campana ? 'la cocina acaba de sacar algo' : null,
     enCaja ? 'cobro pendiente en la caja' : null,
     cuenta?.pagada === true ? 'pagada, sigue abierta' : null,
+    cuentaPedida ? 'cuenta pedida' : null,
     seHaIdo ? `${cuenta.camarero ?? 'su camarero'} ha fichado la salida` : null,
     demasiado ? `lleva más de ${lasHorasParaRevisar(minutosParaRevisar)} abierta` : null,
     reservada ? `reservada a las ${reserva.hora}` : null,
@@ -380,6 +441,7 @@ export function MesaEnElPlano({
       cuenta?.personas ?? '',
       cuenta === null ? '' : laCifraDeLaMesa(cuenta),
       cuenta?.pagada === true ? 'pagada' : '',
+      cuentaPedida ? 'pedida' : '',
       enCaja ? 'en caja' : '',
       reservada ? reserva.hora : '',
       hecho === null ? '' : 'barra',
@@ -518,6 +580,15 @@ export function MesaEnElPlano({
                 Pagada
               </span>
             )}
+            {cuentaPedida && (
+              // **Cuenta pedida** (0171): la etiqueta; la acción sigue siendo la de su estado.
+              <span
+                data-fila
+                className="mt-[2px] whitespace-nowrap rounded-redondo bg-mesa-cuenta px-e2 text-etiqueta font-extrabold text-sobre-mesa-cuenta"
+              >
+                Cuenta pedida
+              </span>
+            )}
             {reservada && (
               <span
                 data-fila
@@ -564,13 +635,16 @@ export function MesaEnElPlano({
       )}
     </>
   );
-  const lasEsquinas = (
+  // En el taburete, un solo distintivo con lo más importante (0171); en las mesas, como siempre.
+  const distintivo =
+    pequena && cuenta !== null ? elDistintivoDelTaburete(mesa.estado, cuenta, como) : null;
+  const lasEsquinas = pequena ? (
+    distintivo !== null && <DistintivoDelTaburete distintivo={distintivo} dentro={!enElPlano} />
+  ) : (
     <>
-      {cuenta !== null && !pequena && (
-        <Pastilla cuenta={cuenta} enLaEsquina={enElPlano ? 'fuera' : 'dentro'} />
-      )}
+      {cuenta !== null && <Pastilla cuenta={cuenta} enLaEsquina={enElPlano ? 'fuera' : 'dentro'} />}
       {retraso && <Exclamacion dentro={!enElPlano} />}
-      {campana && !pequena && <Campana dentro={!enElPlano} />}
+      {campana && <Campana dentro={!enElPlano} />}
     </>
   );
 
@@ -665,6 +739,11 @@ export function TarjetaSinMesa({
           className="self-start rounded-redondo px-e2 text-etiqueta font-extrabold"
         >
           Pagada
+        </span>
+      )}
+      {cuenta.cuentaPedida === true && estado !== 'para_cobrar' && (
+        <span className="self-start rounded-redondo bg-mesa-cuenta px-e2 text-etiqueta font-extrabold text-sobre-mesa-cuenta">
+          Cuenta pedida
         </span>
       )}
       {(cuenta.pendientes ?? []).length > 0 && (

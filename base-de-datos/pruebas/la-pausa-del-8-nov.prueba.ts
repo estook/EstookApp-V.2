@@ -101,8 +101,11 @@ describe('el nombre del negocio', () => {
 });
 
 describe('los datos del local, desde Ajustes', () => {
-  it('se cambian después del alta, con la hora de corte de fábrica si no se toca', async () => {
+  it('se cambian después del alta, y la hora de corte no la cambia nadie (0171)', async () => {
     const rosa = await api.entrar(ROSA);
+    const antes = losDatos<{ ficha: { horaDeCorte: string } }>(
+      await api.consultar(rosa, 'el_alta'),
+    );
     losDatos(
       await api.ejecutar(rosa, 'guardar_donde_esta', {
         nombre: 'Bar Centro de Siempre',
@@ -119,6 +122,7 @@ describe('los datos del local, desde Ajustes', () => {
     );
     expect(alta.nombre).toBe('Bar Centro de Siempre');
     expect(alta.ficha.direccion).toBe('Calle Mayor, 1');
-    expect(alta.ficha.horaDeCorte.slice(0, 5)).toBe('05:00');
+    // Una app de antes la manda; la API no la toca (las 5:00 para todos, migración 0157).
+    expect(alta.ficha.horaDeCorte).toBe(antes.ficha.horaDeCorte);
   });
 });

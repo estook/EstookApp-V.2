@@ -4,9 +4,11 @@ import {
   MOTIVOS_DE_LA_DIFERENCIA,
   NOMBRE_DEL_MOTIVO_DE_LA_DIFERENCIA,
   comoCuadra,
+  elCierreAutomatico,
   elDiaDeLaCaja,
   enDinero,
   laCajaDeOtroDia,
+  losDiasDesde,
   loQueSeProponeParaManana,
   type MotivoDeLaDiferencia,
 } from '@estook/dominio';
@@ -224,6 +226,44 @@ export function CerrarCaja({ alAcabar }: { readonly alAcabar: () => void }) {
                 : ''}
               . Se cuenta una vez, todo el cajón; lo cobrado cada día va por separado a su cierre.
             </p>
+          )}
+          {abierta.deOtroDia && abierta.dias !== undefined && abierta.dias > 1 && (
+            // **Cada día, con su cierre automático y lo que generó** (0171; Richi, 8-dic: «al
+            // cerrarla dice los días, su cierre automático y lo generado cada día, y pide contar»).
+            // Todos los días, también los que no cobraron nada; el último es el de hoy, que se
+            // cierra ahora. Una API de antes no da lo de cada día: solo los días.
+            <section
+              aria-label="Cada día de esta caja"
+              className="flex flex-col gap-e2 rounded-grande border border-borde bg-superficie p-e4"
+            >
+              {losDiasDesde(abierta.fecha, abierta.dias).map((fecha, i, todos) => {
+                const delDia = comoVa.data?.dias?.find((d) => d.fecha === fecha);
+                const hoy = i === todos.length - 1;
+                return (
+                  <p key={fecha} className="flex items-start justify-between gap-e3">
+                    <span className="flex flex-col">
+                      <span className="font-bold first-letter:uppercase">
+                        {elDiaDeLaCaja(fecha)}
+                        {delDia === undefined || comoVa.data?.dias === undefined
+                          ? ''
+                          : ` · ${delDia.tickets === 1 ? '1 ticket' : `${String(delDia.tickets)} tickets`}`}
+                      </span>
+                      <span className="text-secundario text-texto-tenue">
+                        {hoy ? 'Hoy: se cierra ahora, con esta caja' : elCierreAutomatico(fecha)}
+                      </span>
+                    </span>
+                    {comoVa.data?.dias !== undefined && (
+                      <span className="font-bold tabular-nums">
+                        {eurosConSimbolo(delDia?.cobrado ?? 0)}
+                      </span>
+                    )}
+                  </p>
+                );
+              })}
+              <span className="text-secundario font-bold text-texto-suave">
+                Ahora cuenta el dinero de la caja: todo el cajón, una vez.
+              </span>
+            </section>
           )}
           {c.mesasAbiertas > 0 && (
             <p className="rounded-grande bg-info-suave p-e3 font-bold text-info">

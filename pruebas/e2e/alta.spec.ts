@@ -138,10 +138,11 @@ test.describe.serial('el alta de Casa Lola, que es una sola', () => {
     await page.getByLabel('Dirección').fill('Calle del Pez, 8');
     await page.getByLabel('Código postal').fill('28004');
     await page.getByLabel('Población').fill('Madrid');
-    // La hora de corte ya no se pregunta (la pausa del 8-nov, 0142): se pone sola a las cinco,
-    // y se cambia plegada. Sigue decidiendo a qué jornada pertenece una venta de madrugada.
+    // La hora de corte ya no se pregunta (la pausa del 8-nov, 0142), y desde la 0171 es la misma
+    // para todos, las 5:00: se dice y no se cambia. Sigue decidiendo a qué jornada pertenece una
+    // venta de madrugada.
     await expect(page.getByText('Tu día en Estook acaba a las')).toBeVisible();
-    await expect(page.getByLabel('Tu día acaba a las')).toBeHidden();
+    await expect(page.getByLabel('Tu día acaba a las')).toHaveCount(0);
     await page.getByRole('button', { name: 'Continuar' }).click();
 
     // Paso 5 · la marca. El logo se salta: subir un fichero no es lo que se está

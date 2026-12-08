@@ -396,7 +396,7 @@ export function lasCifrasDelSemaforo(
   const enVentas = (conIva: number) =>
     euros(delIva === null ? conIva : porFraccion(centimos(conIva), delIva));
   const deIva = delIva === null ? ' con IVA' : ' sin IVA';
-  const ventas = cifra(
+  const laCifra = cifra(
     'ventas_semanales',
     sabe.diasConCaja > 0 ? sabe.ventas : null,
     objetivos.ventas_semanales,
@@ -414,6 +414,15 @@ export function lasCifrasDelSemaforo(
         ? CERRAR_LA_CAJA
         : null,
   );
+  // **Las dos cifras, también sin IVA** (0171; Richi, 8-dic: «revisar que todo esté bien y marque lo
+  // correcto»): la tarjeta de Objetivos decía «objetivo 64.450 €» (con IVA) y la de Ventas «/ 58.591 €»
+  // (sin IVA), el mismo objetivo con dos cifras. El valor y el objetivo siguen con IVA, para el color
+  // y la barra, que no cambian: se quita el mismo IVA a los dos.
+  const ventas: CifraDelSemaforo = {
+    ...laCifra,
+    valorEnTexto: laCifra.valor === null ? '—' : enVentas(laCifra.valor),
+    objetivoEnTexto: laCifra.objetivo === null ? null : `objetivo ${enVentas(laCifra.objetivo)}`,
+  };
 
   return [materiaPrima, personal, costePrimo, merma, ventas];
 }

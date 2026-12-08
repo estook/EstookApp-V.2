@@ -45,7 +45,6 @@ import {
   suCorreccion,
   type LaHistoria,
 } from '../emitir.ts';
-import { laImpresoraDe } from '../impresion.ts';
 import { laOrganizacionLlevaEstookTpv } from '../pago.ts';
 import {
   laFormaQueSeCambia,
@@ -166,12 +165,14 @@ export const reimprimirElDocumento = comando<
         porque: 'Hacienda no lo tiene: hay que corregirlo antes de dárselo a nadie.',
       });
     }
-    if ((await laImpresoraDe(contexto, localId, 'caja')) === null) {
+    // Por la impresora del aparato que lo hizo, o por la de la caja (0145): sin ninguna, se dice.
+    if (!(await imprimirElDocumento(contexto, doc, h, copia))) {
       throw new FalloDeAplicacion('faltan_datos', {
-        porque: 'Tu local no tiene impresora de caja. Se pone en Ajustes del TPV › Impresoras.',
+        porque:
+          'Tu local no tiene impresora para los tickets. Se añade en Ajustes del TPV › Impresoras y cajón.',
       });
     }
-    return { impreso: await imprimirElDocumento(contexto, doc, h, copia) };
+    return { impreso: true };
   },
 });
 

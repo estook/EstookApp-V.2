@@ -79,6 +79,39 @@ export async function laImpresoraDe(
   return filas[0]?.id ?? null;
 }
 
+/**
+ * **La impresora de los papeles de sala de este aparato** (0170; Richi, 7-dic: «se enseñan en papel»):
+ * la suya, si en Aparatos tiene una («Dónde saca sus papeles», 0145), y si no, la de la caja. Sin
+ * aparato (Estook, el reloj), la de la caja. Nula si el local no tiene ninguna para la cuenta.
+ */
+export async function laImpresoraDelPapel(
+  contexto: Contexto,
+  localId: string,
+): Promise<{ readonly id: string; readonly nombre: string } | null> {
+  const terminalId = contexto.sesion?.aparato?.terminalId ?? null;
+  if (terminalId !== null) {
+    const suya = await enNombreDelSistema(
+      contexto,
+      () =>
+        contexto.sql<{ id: string; nombre: string }[]>`
+        select i.id::text as id, i.nombre
+          from estook.terminal t
+          join estook.impresora i on i.id = t.imprime_en
+         where t.id = ${terminalId}::uuid and i.retirada_en is null
+           and i.local_id = ${localId}::uuid
+      `,
+    );
+    if (suya[0] !== undefined) return suya[0];
+  }
+  const filas = await contexto.sql<{ id: string; nombre: string }[]>`
+    select id::text as id, nombre from estook.impresora
+     where local_id = ${localId}::uuid and retirada_en is null and 'caja' = any (imprime)
+     order by creada_en
+     limit 1
+  `;
+  return filas[0] ?? null;
+}
+
 /** El nombre del aparato desde el que se pide, para el pie («Comandero · Móvil de Lucía»). */
 async function elNombreDelAparato(contexto: Contexto): Promise<string> {
   const terminalId = contexto.sesion?.aparato?.terminalId ?? null;
@@ -260,19 +293,14 @@ export async function laCuentaALaCola(
   localId: string,
   cuentaId: string,
   copia: boolean,
+  impresoraId: string,
 ): Promise<string | null> {
-  const impresoraId = await laImpresoraDe(contexto, localId, 'caja');
-  if (impresoraId === null) return null;
   const papel = await laCuentaCompuesta(contexto, localId, cuentaId, copia);
   if (papel === null) return null;
   return dejarEnLaCola(contexto, localId, impresoraId, 'precuenta', papel, cuentaId);
 }
 
-/**
- * **La cuenta, compuesta y sin imprimir** (0169): la misma que sale por la impresora, para enseñarla
- * en la pantalla del aparato cuando el local no tiene impresora para la cuenta. Nula si el local o la
- * cuenta no se encuentran.
- */
+/** **La cuenta, compuesta** (0169): la que sale por la impresora. Nula si el local o la cuenta no se encuentran. */
 export async function laCuentaCompuesta(
   contexto: Contexto,
   localId: string,

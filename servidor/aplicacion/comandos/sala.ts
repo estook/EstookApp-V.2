@@ -15,6 +15,8 @@ import {
   losPasesQueSalenAlMandar,
   elNombreDelPase,
   loQueDebiaGastarse,
+  loQueQuedaEnPalabras,
+  quedaAlgoPorServir,
 } from '@estook/dominio';
 import { losGruposDeLosPlatos } from '../opciones.ts';
 import { elLibroDelLocal } from '../escandallos.ts';
@@ -43,6 +45,7 @@ import {
   elTituloDeLaCuenta,
   losPases,
   losPlatos,
+  loQueQuedaPorServirEn,
   rehacerElFueraDelPase,
   type FilaDeLinea,
 } from '../sala.ts';
@@ -1540,9 +1543,40 @@ export const pasarAOtroCamarero = comando<
   },
 });
 
-export const liberarMesa = comando<{ cuenta_id: string }, { cuentaId: string }>({
+export const entradaLiberarMesa = z
+  .object({
+    cuenta_id: id,
+    /**
+     * **«Ya está servido · liberar»** (0170): lo que la sala puede marcar servido (las bebidas, y la
+     * cocina si la sala lo marca en este local) se marca servido, y la mesa se libera. No vale con
+     * algo sin mandar o un pase sin marchar: eso no puede estar en la mesa.
+     */
+    ya_servido: z.boolean().optional(),
+    /**
+     * **«Liberar igualmente»** (0170), y qué hace la cocina con lo que falta: `sigue` (se lo llevan:
+     * los pases que esperan se marchan) o `anula` (ya no lo quieren: «ANULADO · mesa liberada» en
+     * papel y su tarjeta a «Acabados»). Lo sin mandar se quita siempre.
+     */
+    con_lo_pendiente: z.enum(['sigue', 'anula']).optional(),
+  })
+  .strict()
+  .refine((e) => !(e.ya_servido === true && e.con_lo_pendiente !== undefined), {
+    message: 'O está servido, o se libera con lo pendiente.',
+    path: ['con_lo_pendiente'],
+  });
+export type EntradaLiberarMesa = z.infer<typeof entradaLiberarMesa>;
+
+/**
+ * **Liberar la mesa** (0167): queda libre, sin ningún ticket (el ticket es de cada cobro). Nunca con
+ * algo por cobrar ni con efectivo esperando en la caja.
+ *
+ * **Con algo por servir, pregunta** (Richi, 7-dic: «hay platos pendientes, ¿seguro que desea liberar
+ * la mesa?», 0170): sin decir qué hacer con ello, no libera y devuelve la lista para el aviso. Lo
+ * exige aquí, en el servidor, para que no se salte desde otro aparato ni con un TPV de antes.
+ */
+export const liberarMesa = comando<EntradaLiberarMesa, { cuentaId: string }>({
   nombre: 'liberar_mesa',
-  entrada: z.object({ cuenta_id: id }).strict(),
+  entrada: entradaLiberarMesa,
   exige: 'accion.tomar_nota',
   enElTpv: 'solo',
 
@@ -1555,13 +1589,13 @@ export const liberarMesa = comando<{ cuenta_id: string }, { cuentaId: string }>(
        for update
     `;
     const cuenta = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
+    const [platos, pases] = await Promise.all([
+      losPlatos(contexto, [cuenta.id]),
+      losPases(contexto, [cuenta.id]),
+    ]);
     // **Nunca con algo por cobrar** (0167; Richi, 6-dic). Lo que no se ha mandado no cuenta: no
     // está en la cuenta. Si se fueron sin pagar, la anula un jefe, con su motivo.
-    const queda = loQueQuedaDe(
-      cuenta.tipo,
-      await losPlatos(contexto, [cuenta.id]),
-      await loCobradoDeUna(contexto, cuenta.id),
-    );
+    const queda = loQueQuedaDe(cuenta.tipo, platos, await loCobradoDeUna(contexto, cuenta.id));
     if (queda > 0) {
       throw new FalloDeAplicacion('faltan_datos', {
         porque: `Quedan ${enEurosConSimbolo(queda)} por cobrar: cóbralos antes de liberarla. Si se fueron sin pagar, la anula un jefe, con su motivo.`,
@@ -1581,15 +1615,132 @@ export const liberarMesa = comando<{ cuenta_id: string }, { cuentaId: string }>(
           'Esta mesa tiene efectivo pendiente en la caja: cóbralo allí, o quítalo, antes de liberarla.',
       });
     }
+
+    // **Lo que queda por servir** (0170), con la misma regla que el aviso del TPV.
+    const pendiente = loQueQuedaPorServirEn(platos, pases);
+    const ahora = contexto.ahora.toISOString();
+    const vivos = platos.filter((l) => l.quitada_en === null && l.destino !== 'ninguno');
+    if (entrada.ya_servido === true && quedaAlgoPorServir(pendiente)) {
+      if (pendiente.sinMandar > 0 || pendiente.porMarchar.length > 0) {
+        throw new FalloDeAplicacion('faltan_datos', {
+          porque:
+            'Hay algo sin mandar o un pase sin marchar: eso no puede estar servido. Libérala igualmente, o márchalo.',
+          pendiente: loQueQuedaEnPalabras(pendiente),
+        });
+      }
+      const lo = await loServidoDelLocal(contexto, localId);
+      const deCocina = vivos.filter(
+        (l) => l.destino === 'cocina' && l.mandada_en !== null && l.salio_en === null,
+      );
+      if (deCocina.length > 0 && !laSalaMarca(lo, 'cocina')) {
+        throw new FalloDeAplicacion('sin_permiso', {
+          porque:
+            'Aquí lo de la cocina lo tacha la cocina: espera a que salga, o libérala igualmente.',
+          pendiente: loQueQuedaEnPalabras(pendiente),
+        });
+      }
+      const sinSalir = vivos.filter((l) => l.mandada_en !== null && l.salio_en === null);
+      const tachadas = vivos.filter(
+        (l) => l.destino === 'barra' && l.salio_en !== null && !l.servida_en_sala,
+      );
+      if (sinSalir.length > 0) {
+        await contexto.sql`
+          update estook.linea_de_cuenta
+             set salio_en = ${ahora}::timestamptz, salio_por = ${contexto.personaId}::uuid,
+                 servida_en_sala = true
+           where id = any (${comoLista(sinSalir.map((l) => l.id))}::text::uuid[])
+             and salio_en is null and quitada_en is null
+        `;
+      }
+      if (tachadas.length > 0) {
+        await contexto.sql`
+          update estook.linea_de_cuenta
+             set salio_por = ${contexto.personaId}::uuid, servida_en_sala = true
+           where id = any (${comoLista(tachadas.map((l) => l.id))}::text::uuid[])
+             and salio_en is not null and quitada_en is null and not servida_en_sala
+        `;
+      }
+    } else if (quedaAlgoPorServir(pendiente)) {
+      if (entrada.con_lo_pendiente === undefined) {
+        throw new FalloDeAplicacion('faltan_datos', {
+          porque: `${elTituloDeLaCuenta(cuenta)} tiene cosas por servir: ${loQueQuedaEnPalabras(pendiente).join(', ')}. ¿Seguro que quieres liberarla?`,
+          pendiente: loQueQuedaEnPalabras(pendiente),
+        });
+      }
+      // Lo sin mandar no ha ido a ningún sitio ni se ha cobrado: se quita, con su motivo.
+      const sinMandar = vivos.filter((l) => l.mandada_en === null);
+      if (sinMandar.length > 0) {
+        await contexto.sql`
+          update estook.linea_de_cuenta
+             set quitada_en = ${ahora}::timestamptz, quitada_por = ${contexto.personaId}::uuid,
+                 motivo_de_quitar = 'Se liberó la mesa sin mandarlo'
+           where id = any (${comoLista(sinMandar.map((l) => l.id))}::text::uuid[])
+             and mandada_en is null and quitada_en is null
+        `;
+      }
+      if (entrada.con_lo_pendiente === 'sigue') {
+        // **Que la cocina lo siga** (se lo llevan): los pases que esperan se marchan, con su papel.
+        const numeros = pendiente.porMarchar.map((p) => p.pase);
+        if (numeros.length > 0) {
+          await contexto.sql`
+            update estook.pase
+               set marchado_en = ${ahora}::timestamptz, marchado_por = ${contexto.personaId}::uuid
+             where cuenta_id = ${cuenta.id}::uuid and marchado_en is null
+               and numero = any (${comoLista(numeros.map(String))}::text::int[])
+          `;
+          await alPapelSinPararElServicio(contexto, localId, cuenta.id, {
+            que: 'marcha',
+            lineaIds: vivos
+              .filter(
+                (l) =>
+                  l.destino === 'cocina' &&
+                  l.mandada_en !== null &&
+                  l.salio_en === null &&
+                  numeros.includes(l.pase as number),
+              )
+              .map((l) => l.id),
+          });
+        }
+      } else {
+        // **Que la cocina lo anule** (ya no lo quieren): su tarjeta a «Acabados» y, en papel,
+        // «ANULADO · mesa liberada». La cuenta no se anula: está cobrada. Si pagaron algo que no se
+        // sirvió, se devuelve desde Tickets.
+        await contexto.sql`
+          update estook.cuenta set cocina_la_deja_en = ${ahora}::timestamptz
+           where id = ${cuenta.id}::uuid
+        `;
+        await alPapelSinPararElServicio(contexto, localId, cuenta.id, {
+          que: 'anulado',
+          lineaIds: vivos
+            .filter((l) => l.mandada_en !== null && l.salio_en === null)
+            .map((l) => l.id),
+          motivo: 'Mesa liberada',
+          quien: await elNombreDeQuien(contexto),
+        });
+      }
+    }
     // **Liberar no hace ningún ticket** (0167): el ticket es de cada cobro, y ya está hecho. La mesa
     // solo deja de estar ocupada.
     await contexto.sql`
       update estook.cuenta
-         set liberada_en = ${contexto.ahora.toISOString()}::timestamptz,
+         set liberada_en = ${ahora}::timestamptz,
              liberada_por = ${contexto.personaId}::uuid
        where id = ${cuenta.id}::uuid
     `;
-    await avisar(contexto, localId, 'liberar_mesa', cuenta.id, {});
+    // En el historial de la mesa, lo que quedaba y qué se hizo con ello (0170).
+    await avisar(
+      contexto,
+      localId,
+      'liberar_mesa',
+      cuenta.id,
+      quedaAlgoPorServir(pendiente)
+        ? {
+            quedaba: loQueQuedaEnPalabras(pendiente),
+            ...(entrada.ya_servido === true ? { yaServido: true } : {}),
+            ...(entrada.con_lo_pendiente === undefined ? {} : { cocina: entrada.con_lo_pendiente }),
+          }
+        : {},
+    );
     return { cuentaId: cuenta.id };
   },
 });

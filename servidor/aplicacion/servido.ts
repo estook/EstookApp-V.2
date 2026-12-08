@@ -1,5 +1,6 @@
 import {
   MINUTOS_DE_ESPERA,
+  MINUTOS_PARA_REVISAR,
   MINUTOS_DE_LA_BEBIDA,
   MINUTOS_DE_LA_CAMPANA,
   MINUTOS_PARA_LA_CUENTA,
@@ -74,11 +75,13 @@ export interface LosMinutosDeLaSala {
    * sin mandar, «Marchar» desde el aviso y la cuenta pedida sin cobrar.
    */
   readonly espera: number;
+  /** A los cuántos minutos abierta va la mesa a «A revisar» (0170): 150 de fábrica. */
+  readonly revisar: number;
 }
 
 /**
- * **Los minutos de «Marchar», de la campana, de la bebida y de la espera** (el rediseño del TPV, 0162,
- * 0163, 0167 y 0169): de los ajustes del TPV, como cómo sale la cocina (0126). Los lee el plano en
+ * **Los minutos de «Marchar», de la campana, de la bebida, de la espera y de «A revisar»** (el
+ * rediseño del TPV, 0162, 0163, 0167, 0169 y 0170): de los ajustes del TPV, como cómo sale la cocina (0126). Los lee el plano en
  * cualquier aparato de sala, y los cambia la caja en Ajustes › Colores. Sin ajustes, los de fábrica.
  *
  * Se leen de la fila entera (`to_jsonb`): **con la API desplegada antes de migrar** falta la columna
@@ -97,6 +100,7 @@ export async function losMinutosDeLaSala(
           minutos_de_la_campana: number;
           minutos_de_la_bebida: number;
           minutos_de_espera?: number;
+          minutos_para_revisar?: number;
         };
       }[]
     >`
@@ -111,11 +115,13 @@ export async function losMinutosDeLaSala(
         campana: MINUTOS_DE_LA_CAMPANA,
         bebida: MINUTOS_DE_LA_BEBIDA,
         espera: MINUTOS_DE_ESPERA,
+        revisar: MINUTOS_PARA_REVISAR,
       }
     : {
         marchar: fila.minutos_para_marchar,
         campana: fila.minutos_de_la_campana,
         bebida: fila.minutos_de_la_bebida,
         espera: fila.minutos_de_espera ?? MINUTOS_DE_ESPERA,
+        revisar: fila.minutos_para_revisar ?? MINUTOS_PARA_REVISAR,
       };
 }

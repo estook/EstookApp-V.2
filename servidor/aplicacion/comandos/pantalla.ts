@@ -3,6 +3,7 @@ import {
   TOPES_DE_LOS_MINUTOS_PARA_LA_CUENTA,
   TOPES_DE_LOS_MINUTOS_DE_LA_BEBIDA,
   TOPES_DE_LOS_MINUTOS_DE_ESPERA,
+  TOPES_DE_LOS_MINUTOS_PARA_REVISAR,
   TOPES_DE_LOS_MINUTOS_DE_LA_CAMPANA,
   TOPES_DE_LOS_MINUTOS_PARA_MARCHAR,
 } from '@estook/dominio';
@@ -217,6 +218,8 @@ export interface LaCocinaYLaBarra {
    * sin mandar, «Marchar» desde el aviso y la cuenta pedida sin cobrar.
    */
   readonly minutosDeEspera: number;
+  /** A los cuántos minutos abierta va la mesa a «A revisar» (0170): 150 de fábrica. */
+  readonly minutosParaRevisar: number;
 }
 
 async function losDeLaCocina(contexto: Contexto, localId: string): Promise<LaCocinaYLaBarra> {
@@ -252,6 +255,7 @@ async function losDeLaCocina(contexto: Contexto, localId: string): Promise<LaCoc
     minutosDeLaCampana: minutos.campana,
     minutosDeLaBebida: minutos.bebida,
     minutosDeEspera: minutos.espera,
+    minutosParaRevisar: minutos.revisar,
   };
 }
 
@@ -316,6 +320,13 @@ const entradaCocinaYBarra = z
       .int()
       .min(TOPES_DE_LOS_MINUTOS_DE_ESPERA.minimo)
       .max(TOPES_DE_LOS_MINUTOS_DE_ESPERA.maximo)
+      .optional(),
+    /** A los cuántos minutos abierta va la mesa a «A revisar» (0170), también en Colores. */
+    minutos_para_revisar: z
+      .number()
+      .int()
+      .min(TOPES_DE_LOS_MINUTOS_PARA_REVISAR.minimo)
+      .max(TOPES_DE_LOS_MINUTOS_PARA_REVISAR.maximo)
       .optional(),
   })
   .strict()
@@ -403,6 +414,18 @@ export const guardarLaCocinaYLaBarra = comando<
                 ${contexto.ahora.toISOString()}::timestamptz)
         on conflict (local_id) do update
           set minutos_de_espera = excluded.minutos_de_espera,
+              cambiado_por = excluded.cambiado_por,
+              cambiado_en = excluded.cambiado_en
+      `;
+      await tocarElServicio(contexto, localId);
+    }
+    if (entrada.minutos_para_revisar !== undefined) {
+      await contexto.sql`
+        insert into estook.ajustes_del_tpv (local_id, minutos_para_revisar, cambiado_por, cambiado_en)
+        values (${localId}::uuid, ${entrada.minutos_para_revisar}::smallint, ${contexto.personaId}::uuid,
+                ${contexto.ahora.toISOString()}::timestamptz)
+        on conflict (local_id) do update
+          set minutos_para_revisar = excluded.minutos_para_revisar,
               cambiado_por = excluded.cambiado_por,
               cambiado_en = excluded.cambiado_en
       `;

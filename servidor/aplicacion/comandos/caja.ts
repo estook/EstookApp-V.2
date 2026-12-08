@@ -22,6 +22,7 @@ import {
   laLineaDeUnaParte,
   laParte,
   porQueNoSeCobra,
+  quedaAlgoPorServir,
   sinLosCeros,
   type LineaVendida,
   type ElRecuento,
@@ -48,9 +49,12 @@ import {
   laCuentaAbierta,
   laJornadaDeHoy,
   lasCuentas,
+  losPases,
   losPlatos,
+  loQueQuedaPorServirEn,
 } from '../sala.ts';
 import { soloEnLaCaja } from './aparatos.ts';
+import { comoLista } from '../listas.ts';
 import {
   comoVaLaRonda,
   lasQueSeCobran,
@@ -62,7 +66,12 @@ import {
 } from '../lo-cobrado.ts';
 import {
   abrirElCajonDeEsteAparato,
+  apuntarLosDiasDeLaCaja,
   avisarDelDescuadre,
+  loCobradoDelDia,
+  losDiasApuntadosDeLaCaja,
+  losDiasDeLaCaja,
+  type UnDiaDeLaCaja,
   elCajonDelAparato,
   elCajonOFallo,
   imprimirLaCaja,
@@ -504,9 +513,9 @@ const loQueCubreLaEntrada = {
 };
 
 /**
- * **«Liberar mesa después del cobro»** (0167): sin él, como hasta hoy, se libera con lo último. Con
- * `false`, la mesa sigue abierta, pagada, y se libera después. Aun con `true`, una mesa con algo por
- * cobrar o sin mandar no se libera.
+ * **«Liberar mesa después del cobro»** (0167): sin él, como diga el local (desmarcado de fábrica desde
+ * la 0170). Con `false`, la mesa sigue abierta, pagada, y se libera después. Aun con `true`, una mesa
+ * con algo por cobrar, sin mandar o por servir (0170) no se libera.
  */
 const liberarLaMesa = z.boolean().optional();
 
@@ -592,6 +601,12 @@ interface LoQueCubre {
   readonly cubiertas: ReadonlyMap<string, number>;
   /** Hay algo pedido en la mesa sin mandar: aunque quede pagada, no se libera sola. */
   readonly sinMandar: boolean;
+  /**
+   * **Queda algo por servir** (0170): un pase sin marchar, la cocina a medias o una bebida sin
+   * llevar. Aunque quede pagada y se pida liberarla, sigue abierta: se libera con «Liberar», que
+   * pregunta.
+   */
+  readonly porServir: boolean;
 }
 
 /**
@@ -626,6 +641,9 @@ async function loQueCubre(
   const cuenta = await laCuentaAbierta(contexto, localId, que.cuenta_id);
   const lineas = await losPlatos(contexto, [cuenta.id]);
   const lo = await loCobradoDeUna(contexto, cuenta.id);
+  const porServir =
+    cuenta.tipo === 'mesa' &&
+    quedaAlgoPorServir(loQueQuedaPorServirEn(lineas, await losPases(contexto, [cuenta.id])));
   const cobrables = lasQueSeCobran(cuenta.tipo, lineas, lo.cubiertas);
   const queda = loQueValen(cobrables) - lo.cobrado;
   const pendientes = cobrables.filter((l) => loQueFaltaDe(l, lo.cubiertas) > 0);
@@ -764,6 +782,7 @@ async function loQueCubre(
     cobrables,
     cubiertas: lo.cubiertas,
     sinMandar,
+    porServir,
   };
 }
 
@@ -1222,13 +1241,15 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
     });
 
     const quedaDespues = cubre.queda - cubre.importe;
-    // **Cobrar no es liberar** (0167): la mesa queda libre si no queda nada, nada sin mandar y se pidió
-    // («Liberar mesa después del cobro»; sin decirlo, como esté en los ajustes, marcada de fábrica).
-    // Liberar no hace ningún ticket. **La barra y para llevar, como siempre**: cobrada, cerrada.
+    // **Cobrar no es liberar** (0167): la mesa queda libre si no queda nada por cobrar ni por servir
+    // (0170: ni un pase sin marchar, ni la cocina a medias, ni una bebida sin llevar) y se pidió
+    // («Liberar mesa después del cobro»; sin decirlo, como esté en los ajustes, desmarcada de
+    // fábrica desde la 0170). Liberar no hace ningún ticket. **La barra y para llevar, como
+    // siempre**: cobrada, cerrada.
     const quiereLiberar =
       cubre.cuenta.tipo !== 'mesa' ||
       (entrada.liberar ?? pendiente?.liberar ?? ajustes.liberarAlCobrar);
-    const liberada = quedaDespues === 0 && quiereLiberar && !cubre.sinMandar;
+    const liberada = quedaDespues === 0 && quiereLiberar && !cubre.sinMandar && !cubre.porServir;
     if (liberada) {
       await contexto.sql`
         update estook.cuenta
@@ -1775,10 +1796,19 @@ export interface LaCajaCerrada {
   readonly cheque: number;
   readonly paraManana: number;
   readonly retiras: number;
-  /** Era la última caja abierta del día: el día queda cerrado. */
+  /** Era la última caja abierta de sus días: sus días quedan cerrados. */
   readonly diaCerrado: boolean;
-  /** Las que siguen abiertas el mismo día: «Comedor». */
+  /** Las que siguen abiertas de sus días: «Comedor». */
   readonly quedanAbiertas: readonly string[];
+  /**
+   * **Sus días** (0170): uno si es de hoy; si se quedó abierta del sábado al lunes, cada uno con lo
+   * que se cobró, que es lo que va a su cierre. El cajón se contó una vez.
+   */
+  readonly dias: readonly {
+    readonly fecha: string;
+    readonly cobrado: number;
+    readonly tickets: number;
+  }[];
   /**
    * Las propinas en efectivo del día en este cajón, las suyas y las de las cajas que se le entregaron:
    * las que se quedaron dentro (suman en lo que debería haber) y las que fueron al bote (0140).
@@ -1912,17 +1942,16 @@ export const cerrarCaja = comando<EntradaCerrarCaja, LaCajaCerrada>({
     );
     if (aprobacionId !== null) await usarLaAprobacion(contexto, aprobacionId);
 
-    const quedan = await enNombreDelSistema(
+    // **Cada día por separado** (0170): lo cobrado, repartido en sus días; y cada día se cierra si ya no
+    // queda abierta ninguna caja que pueda tener algo suyo.
+    const dias = await losDiasDeLaCaja(contexto, localId, caja.id, caja.fecha);
+    await apuntarLosDiasDeLaCaja(contexto, localId, caja.id, dias);
+    const { diaCerrado, quedan } = await cerrarLosDias(
       contexto,
-      () => contexto.sql<{ nombre: string }[]>`
-        select c.nombre from estook.turno_de_caja t join estook.cajon c on c.id = t.cajon_id
-         where t.local_id = ${localId}::uuid and t.fecha_operativa = ${caja.fecha}::date
-           and t.cerrada_en is null
-         order by c.nombre
-      `,
+      localId,
+      caja.fecha,
+      dias.map((d) => d.fecha),
     );
-    const diaCerrado = quedan.length === 0;
-    if (diaCerrado) await cerrarElDia(contexto, localId, caja.fecha);
 
     await apuntar(contexto, 'cerrar_caja', 'turno_de_caja', caja.id, localId, {
       cajon: cajon.nombre,
@@ -1963,7 +1992,8 @@ export const cerrarCaja = comando<EntradaCerrarCaja, LaCajaCerrada>({
       paraManana: entrada.para_manana,
       retiras: contadoTotal - entrada.para_manana,
       diaCerrado,
-      quedanAbiertas: quedan.map((q) => q.nombre),
+      quedanAbiertas: quedan,
+      dias: susDias(dias),
       ...(await lasPropinasDeLaCaja(contexto, caja.id)),
       yaEstaba: false,
     };
@@ -2021,13 +2051,11 @@ async function elZ(
   );
   const z = filas[0];
   if (z === undefined) return null;
-  const abiertas = await enNombreDelSistema(
+  const dias = await losDiasApuntadosDeLaCaja(contexto, turnoId);
+  const abiertas = await lasAbiertasHasta(
     contexto,
-    () => contexto.sql<{ nombre: string }[]>`
-      select c.nombre from estook.turno_de_caja t join estook.cajon c on c.id = t.cajon_id
-       where t.local_id = ${localId}::uuid and t.fecha_operativa = ${z.fecha}::date
-         and t.cerrada_en is null
-    `,
+    localId,
+    dias[dias.length - 1]?.fecha ?? z.fecha,
   );
   return {
     turnoId,
@@ -2042,9 +2070,78 @@ async function elZ(
     paraManana: z.para_manana,
     retiras: z.contado_total - z.para_manana,
     diaCerrado: abiertas.length === 0,
-    quedanAbiertas: abiertas.map((a) => a.nombre),
+    quedanAbiertas: abiertas,
+    dias: susDias(dias),
     fecha: z.fecha,
   };
+}
+
+/** Los días de una caja, como los enseña el TPV al cerrarla. */
+function susDias(dias: readonly UnDiaDeLaCaja[]): LaCajaCerrada['dias'] {
+  return dias.map((d) => ({ fecha: d.fecha, cobrado: loCobradoDelDia(d), tickets: d.tickets }));
+}
+
+/**
+ * Las cajas abiertas que pueden tener algo de un día o de antes: las abiertas ese día o antes. Una
+ * caja del sábado que sigue abierta el lunes cobra en el domingo y en el lunes.
+ */
+async function lasAbiertasHasta(
+  contexto: Contexto,
+  localId: string,
+  fecha: string,
+): Promise<string[]> {
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ nombre: string }[]>`
+      select c.nombre from estook.turno_de_caja t join estook.cajon c on c.id = t.cajon_id
+       where t.local_id = ${localId}::uuid and t.fecha_operativa <= ${fecha}::date
+         and t.cerrada_en is null
+       order by c.nombre
+    `,
+  );
+  return filas.map((f) => f.nombre);
+}
+
+/**
+ * **Cerrar los días de una caja que se cierra** (0170). Cada día se cierra (con lo de todas sus
+ * cajas) si ya no queda abierta ninguna caja de ese día o de antes, que podría tener algo suyo. Y
+ * también los días siguientes que estaban esperando a esta caja sin cierre todavía: el domingo de otra
+ * caja, que no se pudo cerrar mientras la del sábado seguía abierta. **Nunca se cierra sola una caja**:
+ * solo los días, con lo que ya está contado.
+ */
+async function cerrarLosDias(
+  contexto: Contexto,
+  localId: string,
+  abiertaEl: string,
+  susFechas: readonly string[],
+): Promise<{ readonly diaCerrado: boolean; readonly quedan: string[] }> {
+  const ultimo = susFechas[susFechas.length - 1] ?? abiertaEl;
+  const quedan = await lasAbiertasHasta(contexto, localId, ultimo);
+  const tocan = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ fecha: string }[]>`
+      select d.fecha::text as fecha
+        from (
+          select fecha from estook.dia_de_la_caja
+           where local_id = ${localId}::uuid and fecha >= ${abiertaEl}::date
+          union
+          select t.fecha_operativa from estook.turno_de_caja t
+           where t.local_id = ${localId}::uuid and t.fecha_operativa >= ${abiertaEl}::date
+             and t.cerrada_en is not null
+             and not exists (select 1 from estook.dia_de_la_caja x where x.turno_id = t.id)
+        ) d
+       where (d.fecha = any (${comoLista([...susFechas])}::text::date[])
+              or not exists (select 1 from estook.cierre_de_caja c
+                              where c.local_id = ${localId}::uuid and c.fecha_operativa = d.fecha))
+         and not exists (select 1 from estook.turno_de_caja a
+                          where a.local_id = ${localId}::uuid and a.cerrada_en is null
+                            and a.fecha_operativa <= d.fecha)
+       order by 1
+    `,
+  );
+  for (const { fecha } of tocan) await cerrarElDia(contexto, localId, fecha);
+  const cerrados = new Set(tocan.map((t) => t.fecha));
+  return { diaCerrado: susFechas.every((f) => cerrados.has(f)), quedan };
 }
 
 /**
@@ -2079,11 +2176,27 @@ async function cerrarElDia(contexto: Contexto, localId: string, fecha: string): 
                 join facturacion.documento dr on dr.id = r.rectificativa_id
                 join estook.local l on l.id = dr.local_id
                where dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
+                 -- Una devolución anulada ya no resta (0170), como en Negocio › Ventas.
+                 and facturacion.sigue_en_pie(dr.id)
                  and ((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
                        = ${fecha}::date) as devuelto
-        from estook.turno_de_caja t
-       where t.local_id = ${localId}::uuid and t.fecha_operativa = ${fecha}::date
-         and t.cerrada_en is not null
+        from (
+          -- **Lo de ese día de cada caja** (0170): una caja de varios días pone aquí solo lo suyo de
+          -- este día. Una cerrada antes de la 0156 no tiene días: cuenta entera en el que se abrió.
+          select d.efectivo as efectivo_cobrado, d.tarjeta as tarjeta_cobrada,
+                 d.bizum as bizum_cobrado, d.cheque as cheque_cobrado, d.tickets, d.devuelto
+            from estook.dia_de_la_caja d
+            join estook.turno_de_caja x on x.id = d.turno_id
+           where d.local_id = ${localId}::uuid and d.fecha = ${fecha}::date
+             and x.cerrada_en is not null
+          union all
+          select x.efectivo_cobrado, x.tarjeta_cobrada, x.bizum_cobrado, x.cheque_cobrado,
+                 x.tickets, x.devuelto
+            from estook.turno_de_caja x
+           where x.local_id = ${localId}::uuid and x.fecha_operativa = ${fecha}::date
+             and x.cerrada_en is not null
+             and not exists (select 1 from estook.dia_de_la_caja y where y.turno_id = x.id)
+        ) t
     `,
   );
   const suma = sumas[0] ?? {
@@ -2336,6 +2449,13 @@ export const entregarLaCaja = comando<EntradaEntregarLaCaja, LaCajaEntregada>({
                 ${caja.id}::uuid)
       `;
     });
+    // Lo suyo de cada día, como al cerrarla (0170). Se entrega en el día: es uno.
+    await apuntarLosDiasDeLaCaja(
+      contexto,
+      localId,
+      caja.id,
+      await losDiasDeLaCaja(contexto, localId, caja.id, caja.fecha),
+    );
 
     await apuntar(contexto, 'entregar_la_caja', 'turno_de_caja', caja.id, localId, {
       cajon: cajon.nombre,
@@ -2588,7 +2708,7 @@ export const guardarAjustesDeLaCaja = comando<EntradaAjustesDeLaCaja, EntradaAju
               coalesce(${entrada.propinas_en_el_cajon ?? null}::boolean, false),
               coalesce(${entrada.retirar_desde ?? null}::integer, 80000),
               coalesce(${entrada.avisar_desde ?? null}::integer, 1000),
-              coalesce(${entrada.liberar_al_cobrar ?? null}::boolean, true),
+              coalesce(${entrada.liberar_al_cobrar ?? null}::boolean, false),
               ${contexto.personaId}::uuid, ${contexto.ahora.toISOString()}::timestamptz)
       on conflict (local_id) do update
         set caja_la_abren = excluded.caja_la_abren,

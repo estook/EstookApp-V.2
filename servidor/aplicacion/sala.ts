@@ -3,6 +3,8 @@ import {
   enSuOrden,
   horaDeCorte,
   jornadaDe,
+  loQueQuedaPorServir,
+  type LoQueQuedaPorServir,
   type LaMesaEnCocina,
   type PaseDeLaMesa,
   type PlatoDeLaMesa,
@@ -54,6 +56,12 @@ export interface FilaDeCuenta {
   readonly para_las: string | null;
   /** El nombre del cliente de su reserva (5 · 3), si se sentó con una: para «Guardar en su ficha». */
   readonly cliente: string | null;
+  /**
+   * **La cocina la deja** (0170): se liberó la mesa con algo por servir y se eligió «Que la cocina lo
+   * anule». Su tarjeta pasa a «Acabados» como una mesa anulada, pero la cuenta no se anula: está
+   * cobrada. Nula con la base de antes de la 0156.
+   */
+  readonly cocina_la_deja_en: string | null;
 }
 
 export interface FilaDeLinea {
@@ -122,7 +130,10 @@ export async function lasCuentas(
            to_char(c.para_las at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as para_las,
            (select cl.nombre from estook.reserva r
               join estook.cliente_del_local cl on cl.id = r.cliente_id
-             where r.id = c.reserva_id) as cliente
+             where r.id = c.reserva_id) as cliente,
+           -- De la fila entera: con la API desplegada antes de migrar, nula (lección 225).
+           to_char((to_jsonb(c) ->> 'cocina_la_deja_en')::timestamptz at time zone 'UTC',
+                   'YYYY-MM-DD"T"HH24:MI:SS"Z"') as cocina_la_deja_en
       from estook.cuenta c
       left join estook.mesa m on m.id = c.mesa_id
       left join estook.persona p on p.id = c.camarero_id
@@ -218,6 +229,20 @@ export function comoPaseDeLaMesa(pase: FilaDePase): PaseDeLaMesa {
     marchado: pase.marchado_en !== null,
     fuera: pase.fuera_en !== null,
   };
+}
+
+/**
+ * **Lo que queda por servir en una cuenta** (0170): con la regla del dominio, la misma que enseña el
+ * aviso de «Liberar» en el TPV. Lo de la barra cuenta como servido cuando la sala lo marcó.
+ */
+export function loQueQuedaPorServirEn(
+  lineas: readonly FilaDeLinea[],
+  pases: readonly FilaDePase[],
+): LoQueQuedaPorServir {
+  return loQueQuedaPorServir(
+    lineas.map((l) => ({ ...comoPlatoDeLaMesa(l), servidoEnSala: l.servida_en_sala })),
+    pases.map(comoPaseDeLaMesa),
+  );
 }
 
 /** El título de la cuenta: «Mesa 6», «Barra», «Para llevar · Laura». */

@@ -233,11 +233,25 @@ async function loDevuelto(
         join facturacion.documento dr on dr.id = r.rectificativa_id
         join estook.local l on l.id = dr.local_id
        where dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
+         -- Una devolución anulada ya no resta (0170), como en Negocio › Ventas.
+         and facturacion.sigue_en_pie(dr.id)
          and ((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
                = any (${jornadas as string[]}::date[])
     `,
   );
   return filas.map((f) => ({ jornada: f.jornada, en: new Date(f.en), importe: f.importe }));
+}
+
+/**
+ * **Un bigint de la base, a número** (0170, lección 300): postgres.js lo da como texto, y un texto
+ * sumado se pega («0» + «8105» + «51544»). Si no es un entero que JavaScript cuente bien, mejor un
+ * fallo claro que una cifra falsa en el Panel.
+ */
+function elEntero(texto: string | number): number {
+  const n = Number(texto);
+  if (!Number.isSafeInteger(n))
+    throw new Error(`Una cifra de la base no es un entero: «${String(texto)}».`);
+  return n;
 }
 
 export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
@@ -258,27 +272,39 @@ export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
     const desdeLaSemanaOAyer = lunes < ayer ? lunes : ayer;
     const desdeElHistorial = masDias(hoy, -7 * SEMANAS_DE_HISTORIAL);
 
-    const [lineas, mesas, lineasDeAntes, mesasDeAntes, cierres, objetivos, curva, iva, devuelto] =
-      await Promise.all([
-        lasLineasVendidas(contexto, localId, desdeLaSemanaOAyer, hoy),
-        lasMesasDelServicio(contexto, localId, hoy, hoy),
-        lasLineasVendidas(contexto, localId, elOtroDia, elOtroDia),
-        lasMesasDelServicio(contexto, localId, elOtroDia, elOtroDia),
-        contexto.sql<{ fecha: string; total: number; tickets: number | null }[]>`
-          select to_char(c.fecha_operativa, 'YYYY-MM-DD') as fecha, c.total_centimos as total,
+    const [
+      lineas,
+      mesas,
+      lineasDeAntes,
+      mesasDeAntes,
+      losCierres,
+      objetivos,
+      curva,
+      iva,
+      devuelto,
+    ] = await Promise.all([
+      lasLineasVendidas(contexto, localId, desdeLaSemanaOAyer, hoy),
+      lasMesasDelServicio(contexto, localId, hoy, hoy),
+      lasLineasVendidas(contexto, localId, elOtroDia, elOtroDia),
+      lasMesasDelServicio(contexto, localId, elOtroDia, elOtroDia),
+      // **El total es bigint, y postgres.js lo da como texto** (0170, lección 300): sumado tal cual
+      // pegaba los cierres («73.686.504 €» y un objetivo de hoy de 0,04 €). Como texto y a número.
+      contexto.sql<{ fecha: string; total: string; tickets: number | null }[]>`
+          select to_char(c.fecha_operativa, 'YYYY-MM-DD') as fecha, c.total_centimos::text as total,
                  c.tickets
             from estook.cierre_de_caja c
            where c.local_id = ${localId}::uuid
              and c.fecha_operativa between ${desdeElHistorial}::date and ${hoy}::date
         `,
-        contexto.sql<{ importe: number | null }[]>`
-          select importe_centimos as importe from estook.objetivo
+      contexto.sql<{ importe: string | null }[]>`
+          select importe_centimos::text as importe from estook.objetivo
            where local_id = ${localId}::uuid and clave = 'ventas_semanales' and hasta is null
         `,
-        laCurva(contexto, localId, desdeElHistorial, ayer, hoyEs),
-        elTipoDeRestauracion(contexto, local, hoy),
-        loDevuelto(contexto, localId, [hoy, elOtroDia]),
-      ]);
+      laCurva(contexto, localId, desdeElHistorial, ayer, hoyEs),
+      elTipoDeRestauracion(contexto, local, hoy),
+      loDevuelto(contexto, localId, [hoy, elOtroDia]),
+    ]);
+    const cierres = losCierres.map((c) => ({ ...c, total: elEntero(c.total) }));
     /** Sin IVA (16.3): lo de las mesas y el cierre va con IVA, que es lo que se cobra. */
     const sin = (conIva: number) => sinElIva(conIva, iva);
     const sinONulo = (conIva: number | null) => (conIva === null ? null : sin(conIva));
@@ -349,7 +375,7 @@ export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
         ? laPrevisionDelCierre(ventasDeHoy, parteDelDia, curva.jornadas)
         : null;
 
-    const semanal = objetivos[0]?.importe ?? null;
+    const semanal = objetivos[0]?.importe == null ? null : elEntero(objetivos[0].importe);
     let objetivo: ComoVaHoy['objetivo'] = null;
     if (semanal !== null && semanal > 0) {
       const deLaSemana = cierres

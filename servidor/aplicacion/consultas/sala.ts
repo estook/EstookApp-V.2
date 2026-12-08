@@ -304,6 +304,11 @@ export interface SalidaElPlano {
   readonly camareros: readonly { readonly id: string; readonly nombre: string }[];
   /** Si la sala marca lo servido (0132): el botón «Servido» de la mesa. */
   readonly marcanServido: boolean;
+  /**
+   * A los cuántos minutos abierta va la mesa a «A revisar», con el borde rojo de puntos (0170): 150
+   * de fábrica, en Ajustes del TPV › Colores.
+   */
+  readonly minutosParaRevisar: number;
 }
 
 /** La hora ISO más reciente de las que hay; nula si no hay ninguna. */
@@ -585,7 +590,7 @@ export async function lasCuentasAbiertasEnElPlano(contexto: Contexto, localId: s
       cobrado.get(c.id),
     ),
   }));
-  return { enPlano, platos, servido };
+  return { enPlano, platos, servido, minutos };
 }
 
 export const elPlano = consulta<Record<string, never>, SalidaElPlano>({
@@ -600,7 +605,7 @@ export const elPlano = consulta<Record<string, never>, SalidaElPlano>({
     const dibuja = await contexto.sql<{ puede: boolean }[]>`
       select estook.puede_editar('accion.ajustes_del_tpv', ${localId}::uuid) as puede
     `;
-    const [{ enPlano, platos, servido }, camareros] = await Promise.all([
+    const [{ enPlano, platos, servido, minutos }, camareros] = await Promise.all([
       lasCuentasAbiertasEnElPlano(contexto, localId),
       contexto.sql<{ id: string; nombre: string }[]>`
         select p.id::text as id, p.nombre
@@ -643,6 +648,7 @@ export const elPlano = consulta<Record<string, never>, SalidaElPlano>({
       ),
       camareros,
       marcanServido: laSalaMarcaAlgo(servido),
+      minutosParaRevisar: minutos.revisar,
     };
   },
 });
@@ -848,8 +854,16 @@ export interface TarjetaDeCocina {
   /** La alergia de la mesa (0117): la franja roja. La cocina no confirma nada: lo ve. */
   readonly alergias: readonly string[];
   readonly estado: LaMesaEnCocina;
-  /** La anuló un jefe: la cocina deja de hacerla. Va a «Fuera» con su motivo. */
+  /**
+   * La anuló un jefe, o se liberó con «Que la cocina lo anule» (0170): la cocina deja de hacerla. Va
+   * a «Fuera» con su motivo («Mesa liberada»).
+   */
   readonly anulada: string | null;
+  /**
+   * **La mesa ya se liberó** (0170): se fueron. Lo que quede se hace para llevar (la cocina lo
+   * sigue), y no hay camarero a quien llamar.
+   */
+  readonly liberada: boolean;
   readonly llegoEn: string;
   /** Desde la llegada, o desde la última marcha si la hubo. */
   readonly minutos: number;
@@ -911,6 +925,22 @@ function loServidoYCambiado(
   };
 }
 
+/**
+ * **Si la cocina deja la mesa** y por qué: la anuló un jefe, con su motivo, o se liberó con «Que la
+ * cocina lo anule» (0170). Nulo si la cocina la sigue haciendo.
+ */
+function laCocinaLaDeja(
+  cuenta: FilaDeCuenta,
+): { readonly motivo: string; readonly en: string } | null {
+  if (cuenta.anulada_en !== null) {
+    return { motivo: cuenta.motivo_de_anular ?? '', en: cuenta.anulada_en };
+  }
+  if (cuenta.cocina_la_deja_en !== null) {
+    return { motivo: 'Mesa liberada', en: cuenta.cocina_la_deja_en };
+  }
+  return null;
+}
+
 function laTarjeta(
   contexto: Contexto,
   cuenta: FilaDeCuenta,
@@ -920,7 +950,8 @@ function laTarjeta(
 ): TarjetaDeCocina | null {
   const deCocina = platos.filter((l) => l.destino === 'cocina' && l.mandada_en !== null);
   if (deCocina.length === 0) return null;
-  const anulada = cuenta.anulada_en === null ? null : (cuenta.motivo_de_anular ?? '');
+  const laDeja = laCocinaLaDeja(cuenta);
+  const anulada = laDeja?.motivo ?? null;
   const estado =
     anulada === null
       ? laMesaEnCocina(platos.map(comoPlatoDeLaMesa), pases.map(comoPaseDeLaMesa))
@@ -945,6 +976,7 @@ function laTarjeta(
     alergias: cuenta.alergias,
     estado,
     anulada,
+    liberada: cuenta.liberada_en !== null,
     llegoEn,
     // Con la misma cuenta que el plano de la sala (0131).
     minutos:
@@ -957,11 +989,7 @@ function laTarjeta(
       ) ?? 0,
     ultimaMarcha,
     fueraEn:
-      anulada !== null
-        ? cuenta.anulada_en
-        : estado === 'fuera'
-          ? (fueras[fueras.length - 1] ?? null)
-          : null,
+      laDeja !== null ? laDeja.en : estado === 'fuera' ? (fueras[fueras.length - 1] ?? null) : null,
     pases: numeros.map((numero) => {
       const pase = pases.find((p) => p.numero === numero);
       return {
@@ -1071,9 +1099,10 @@ function laTarjetaDeLaBarra(
   );
   if (ronda === null) return null;
   const enLaRonda = new Set(ronda.ids);
-  const anulada = cuenta.anulada_en === null ? null : (cuenta.motivo_de_anular ?? '');
-  const fuera = anulada !== null || ronda.pendientes === 0;
-  const fueraEn = !fuera ? null : anulada !== null ? cuenta.anulada_en : ronda.fueraEn;
+  const laDeja = laCocinaLaDeja(cuenta);
+  const anulada = laDeja?.motivo ?? null;
+  const fuera = laDeja !== null || ronda.pendientes === 0;
+  const fueraEn = !fuera ? null : laDeja !== null ? laDeja.en : ronda.fueraEn;
   return {
     cuentaId: cuenta.id,
     titulo: elTituloDeLaCuenta(cuenta),
@@ -1089,6 +1118,7 @@ function laTarjetaDeLaBarra(
     alergias: cuenta.alergias,
     estado: fuera ? 'fuera' : 'en_marcha',
     anulada,
+    liberada: cuenta.liberada_en !== null,
     llegoEn: ronda.llegoEn,
     minutos: minutosDesde(contexto, ronda.llegoEn) ?? 0,
     ultimaMarcha: null,

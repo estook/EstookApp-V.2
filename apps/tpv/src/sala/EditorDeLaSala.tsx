@@ -24,12 +24,11 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 import {
   COMO_SE_VE_LA_COSA,
   LoQuePone,
-  enderezar,
   loQuePoneLaCosa,
   redondeoDeLaForma,
 } from '../plano/dibujo.tsx';
 import { ALTO_DEL_LIENZO, ANCHO_DEL_LIENZO, estiloEnElPlano } from '../plano/elLienzo.ts';
-import { lasSillas } from '../plano/sillas.ts';
+import { MesaEnElPlano } from '../plano/MesaEnElPlano.tsx';
 import {
   alLado,
   derechaSiEstaDeLado,
@@ -857,8 +856,10 @@ export function EditorDeLaSala() {
                         <Pieza
                           key={m.id}
                           caja={caja}
-                          // La misma mesa de cristal que en la sala, con sus sillas; abierta, con el borde verde.
-                          redondeo={`mesa-libre-vidrio ${m.abierta ? '!border-bien' : ''} ${redondeoDeLaForma(m.forma)}`}
+                          // **La misma mesa que en la sala, dibujada por el mismo componente** (0170, «una
+                          // copia literal»): sus sillas, su número y lo que pone, iguales. Abierta, con
+                          // el aro verde.
+                          redondeo={`${redondeoDeLaForma(m.forma)} ${m.abierta ? 'ring-[3px] ring-bien' : ''}`}
                           etiqueta={`Mesa ${m.nombre}`}
                           elegida={elegidas.some((e) => esLaMisma(e, que))}
                           sola={unaSola !== undefined && esLaMisma(unaSola, que)}
@@ -872,33 +873,21 @@ export function EditorDeLaSala() {
                             empezarAGirar(e, que);
                           }}
                         >
-                          {lasSillas(m.forma, m.plazas, caja.ancho * 16 >= caja.fondo * 10).map(
-                            (silla) => (
-                              <span
-                                key={`${String(silla.x)}-${String(silla.y)}`}
-                                aria-hidden
-                                className="pointer-events-none absolute h-[7px] w-[22px] rounded-redondo bg-[var(--silla-libre)]"
-                                style={{
-                                  left: `${String(silla.x)}%`,
-                                  top: `${String(silla.y)}%`,
-                                  transform: `translate(-50%, -50%) rotate(${String(silla.giro)}deg) translateY(-9px)`,
-                                }}
-                              />
-                            ),
-                          )}
-                          <span
-                            style={enderezar(caja.giro)}
-                            className="flex flex-col items-center gap-[2px] leading-none text-[var(--mesa-libre-letra)]"
-                          >
-                            <span className="whitespace-nowrap letra-[25px] font-extrabold tabular-nums">
-                              {m.nombre}
-                            </span>
-                            {m.forma !== 'taburete' && (
-                              <span className="mt-[2px] whitespace-nowrap letra-[12.5px] font-semibold opacity-80">
-                                {m.plazas} pl.
-                              </span>
-                            )}
-                          </span>
+                          <MesaEnElPlano
+                            mesa={{
+                              ...m,
+                              x: caja.x,
+                              y: caja.y,
+                              ancho: caja.ancho,
+                              fondo: caja.fondo,
+                              giro: caja.giro,
+                              estado: 'libre',
+                              cuenta: null,
+                            }}
+                            enElPlano
+                            soloElDibujo
+                            alTocar={() => undefined}
+                          />
                         </Pieza>
                       );
                     })}

@@ -494,6 +494,12 @@ function Tarjeta({
         </p>
       ) : (
         <>
+          {t.liberada === true && (
+            // **Se fueron con algo por salir** (0170): la mesa se liberó y la cocina lo sigue.
+            <p className="bg-info px-e3 py-e1 text-etiqueta font-bold text-fondo">
+              MESA LIBERADA · PARA LLEVAR
+            </p>
+          )}
           {t.conPrisa && (
             <p className="bg-atencion px-e3 py-e1 text-etiqueta font-bold text-fondo">
               ⚡ TIENEN PRISA
@@ -662,25 +668,28 @@ function Tarjeta({
           })}
         </div>
       ))}
-      {alLlamar !== undefined && t.camarero !== null && t.anulada === null && (
-        <div className="border-t border-borde p-e3">
-          {t.cocinaLlamaEn === null ? (
-            <button
-              type="button"
-              onClick={alLlamar}
-              className="inline-flex min-h-toque items-center gap-e2 rounded-grande border-2 border-borde px-e4 font-bold"
-            >
-              <IconoAvisos size={18} aria-hidden />
-              Llamar a {t.camarero}
-            </button>
-          ) : (
-            <span className="inline-flex items-center gap-e2 text-secundario font-bold text-info">
-              <IconoAvisos size={16} aria-hidden />
-              Llamada a las {laHora(t.cocinaLlamaEn)}
-            </span>
-          )}
-        </div>
-      )}
+      {alLlamar !== undefined &&
+        t.camarero !== null &&
+        t.anulada === null &&
+        t.liberada !== true && (
+          <div className="border-t border-borde p-e3">
+            {t.cocinaLlamaEn === null ? (
+              <button
+                type="button"
+                onClick={alLlamar}
+                className="inline-flex min-h-toque items-center gap-e2 rounded-grande border-2 border-borde px-e4 font-bold"
+              >
+                <IconoAvisos size={18} aria-hidden />
+                Llamar a {t.camarero}
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-e2 text-secundario font-bold text-info">
+                <IconoAvisos size={16} aria-hidden />
+                Llamada a las {laHora(t.cocinaLlamaEn)}
+              </span>
+            )}
+          </div>
+        )}
     </article>
   );
 }

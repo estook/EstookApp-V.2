@@ -182,6 +182,11 @@ export interface ElPlano {
   readonly camareros: readonly { readonly id: string; readonly nombre: string }[];
   /** Si la sala marca lo servido (0132): el botón «Servido». Una API de antes no lo dice. */
   readonly marcanServido?: boolean;
+  /**
+   * A los cuántos minutos abierta va la mesa a «A revisar» (0170). Una API de antes no lo dice: los
+   * de fábrica (2 h 30).
+   */
+  readonly minutosParaRevisar?: number;
 }
 
 export type EstadoDelPlato =
@@ -484,7 +489,12 @@ export interface DeUnVistazo {
     readonly porHacer: number;
   };
   /** Nula si está cerrada o el aparato no tiene cajón. `desde`, ISO; `por`, el nombre de pila. */
-  readonly caja: { readonly desde: string; readonly por: string } | null;
+  readonly caja: {
+    readonly desde: string;
+    readonly por: string;
+    /** El día en que se abrió, si no es hoy (0170). Una API de antes no lo dice. */
+    readonly deOtroDia?: string | null;
+  } | null;
   /** Aparatos e impresoras; el aviso, «Barra: no responde» o «Barra: sin papel». */
   readonly conectados: {
     readonly estan: number;
@@ -711,6 +721,11 @@ export interface TarjetaDeCocina {
   readonly alergias?: readonly string[];
   readonly estado: 'en_marcha' | 'esperando' | 'fuera';
   readonly anulada: string | null;
+  /**
+   * La mesa ya se liberó (0170) y la cocina lo sigue: se lo llevan, y no hay camarero a quien
+   * llamar. Una API de antes no lo dice.
+   */
+  readonly liberada?: boolean;
   readonly llegoEn: string;
   readonly minutos: number;
   readonly ultimaMarcha: string | null;

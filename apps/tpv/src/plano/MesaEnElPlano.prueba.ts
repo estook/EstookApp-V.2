@@ -201,7 +201,7 @@ describe('lo que dice la mesa (0163)', () => {
           },
         ],
       }),
-      // Más de seis horas: solo «A revisar».
+      // Abierta más de 2 h 30 (0170): solo «A revisar».
       cuenta({ cuentaId: 'f', comoVa: 'sin_pedir', minutos: 400, retraso: true }),
     ];
     const plano: ElPlano = {

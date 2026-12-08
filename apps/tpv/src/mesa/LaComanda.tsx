@@ -646,7 +646,8 @@ export function ElPieDeLaComanda({
           <>
             <BotonDelPie
               icono={conImpresora ? IconoImprimir : IconoCuenta}
-              etiqueta={conImpresora ? 'Imprimir la cuenta' : 'Enseñar la cuenta en la pantalla'}
+              // En papel siempre (0170): sin impresora, al tocarla se dice dónde se añade.
+              etiqueta="Imprimir la cuenta"
               onClick={alImprimir}
               sinPorque={sinImprimirPorque}
             >

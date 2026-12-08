@@ -3,6 +3,8 @@ import {
   dondeDeberiasIr,
   elCanalDeLaCuenta,
   elObjetivoDelDia,
+  elObjetivoDeHoyTieneSentido,
+  laSemanaTieneSentido,
   laParteDelDiaQueSueleIrVendida,
   laPrevisionDelCierre,
   losPesosDeLaSemana,
@@ -123,5 +125,22 @@ describe('los canales y las semanas', () => {
     expect(elLunesDe('2026-11-21')).toBe('2026-11-16');
     expect(elLunesDe('2026-11-16')).toBe('2026-11-16');
     expect(elLunesDe('2026-11-22')).toBe('2026-11-16');
+  });
+});
+
+describe('las cifras con sentido (Richi, 7-dic: «Hoy 2061925 % de 0 €», 0170)', () => {
+  it('el objetivo de hoy: al menos 1 € y el 2 % de la semana', () => {
+    // 4 céntimos de una semana de 58.591 €: no es un objetivo.
+    expect(elObjetivoDeHoyTieneSentido(4, 5859100)).toBe(false);
+    expect(elObjetivoDeHoyTieneSentido(0, 5859100)).toBe(false);
+    expect(elObjetivoDeHoyTieneSentido(99, 1000)).toBe(false);
+    expect(elObjetivoDeHoyTieneSentido(837014, 5859100)).toBe(true);
+  });
+
+  it('lo que llevas de la semana: nunca más de 20 veces el objetivo', () => {
+    expect(laSemanaTieneSentido(82477, 5859100)).toBe(true);
+    // Los 73.686.504 € de los cierres pegados.
+    expect(laSemanaTieneSentido(7368650400, 5859100)).toBe(false);
+    expect(laSemanaTieneSentido(Number.NaN, 5859100)).toBe(false);
   });
 });

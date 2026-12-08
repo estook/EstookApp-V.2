@@ -594,20 +594,35 @@ export function elRetrasoDeLaMesa(datos: {
 // ═══ Lo que pide atención en la sala (0169) ═══════════════════════════════════
 
 /**
- * **Más de seis horas abierta** (el rediseño, 0148; Richi, 18-nov: «con estar abierta más de 5-6 horas
- * ya avisaría»): se quedó sin cobrar o sin cerrar. Se ve con el borde rojo de puntos y va en «A
- * revisar».
+ * **Abierta demasiado tiempo** (el rediseño, 0148; Richi, 18-nov: «con estar abierta más de 5-6 horas
+ * ya avisaría»; y el 7-dic: «bajarlo a 2,5 horas predeterminado y configurable en la app», 0170): se
+ * quedó sin cobrar o sin cerrar. Se ve con el borde rojo de puntos y va en «A revisar». Cada local lo
+ * cambia en Ajustes del TPV › Colores, de media en media hora.
  */
-export const HORAS_PARA_AVISAR = 6;
+export const MINUTOS_PARA_REVISAR = 150;
+export const TOPES_DE_LOS_MINUTOS_PARA_REVISAR = { minimo: 30, maximo: 720 } as const;
 
-/** Si una cuenta lleva abierta más de seis horas, desde que se sentaron. */
-export function llevaDemasiado(cuenta: { readonly minutos: number } | null): boolean {
-  return cuenta !== null && cuenta.minutos >= HORAS_PARA_AVISAR * 60;
+/** Si una cuenta lleva abierta los minutos del local o más, desde que se sentaron. */
+export function llevaDemasiado(
+  cuenta: { readonly minutos: number } | null,
+  minutosParaRevisar: number = MINUTOS_PARA_REVISAR,
+): boolean {
+  return cuenta !== null && cuenta.minutos >= minutosParaRevisar;
+}
+
+/** «2 h 30», «3 h»: los minutos para revisar, como se dicen en la leyenda y en Colores. */
+export function lasHorasParaRevisar(minutos: number): string {
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  if (horas === 0) return `${String(resto)} min`;
+  return resto === 0
+    ? `${String(horas)} h`
+    : `${String(horas)} h ${String(resto).padStart(2, '0')}`;
 }
 
 /**
  * **El grupo de «Ahora» de una mesa** (0162, 0165, 0169): cada mesa pide una cosa, como mucho, y la
- * más importante. Más de seis horas, «A revisar» (y nada más: saldría dos veces); en rojo, «Con
+ * más importante. Abierta demasiado (0170), «A revisar» (y nada más: saldría dos veces); en rojo, «Con
  * retraso»; si no, «Te toca» (marchar, mandar, pedir) o «Cobro». Nulo: no pide nada.
  *
  * Lo usan «Ahora» y la entrada del TPV («10 mesas abiertas · 5 cosas por hacer»): las dos cuentan lo
@@ -615,13 +630,16 @@ export function llevaDemasiado(cuenta: { readonly minutos: number } | null): boo
  */
 export type LoQuePideLaMesa = 'a_revisar' | 'retraso' | 'marchar' | 'mandar' | 'pedir' | 'cobro';
 
-export function loQuePideLaMesa(mesa: {
-  readonly comoVa: ComoVaLaMesa;
-  readonly retraso: boolean;
-  /** Desde que se sentaron. */
-  readonly minutos: number;
-}): LoQuePideLaMesa | null {
-  if (llevaDemasiado(mesa)) return 'a_revisar';
+export function loQuePideLaMesa(
+  mesa: {
+    readonly comoVa: ComoVaLaMesa;
+    readonly retraso: boolean;
+    /** Desde que se sentaron. */
+    readonly minutos: number;
+  },
+  minutosParaRevisar: number = MINUTOS_PARA_REVISAR,
+): LoQuePideLaMesa | null {
+  if (llevaDemasiado(mesa, minutosParaRevisar)) return 'a_revisar';
   if (mesa.retraso) return 'retraso';
   switch (mesa.comoVa) {
     case 'toca_marchar':
@@ -650,12 +668,98 @@ export function cuantoPideLaSala(
     readonly efectivo: number;
   }[],
   enLaCaja: boolean,
+  minutosParaRevisar: number = MINUTOS_PARA_REVISAR,
 ): number {
   return mesas.reduce((n, m) => {
-    const pide = loQuePideLaMesa(m);
+    const pide = loQuePideLaMesa(m, minutosParaRevisar);
     const efectivo = enLaCaja && pide !== 'a_revisar' ? m.efectivo : 0;
     return n + (pide === null ? 0 : 1) + efectivo;
   }, 0);
+}
+
+// ═══ Lo que queda por servir (0170) ═══════════════════════════════════════════
+
+/**
+ * Un plato de la mesa para saber si ya está servido: el de `PlatoDeLaMesa`, y si lo marcó servido la
+ * sala. Lo de la barra se sirve cuando la sala lo marca (lo tachado en la barra aún hay que llevarlo,
+ * 0153); lo de la cocina, cuando sale (tachado en cocina, «Servido» o «Todo fuera» de su pase).
+ */
+export interface PlatoPorServir extends PlatoDeLaMesa {
+  readonly servidoEnSala?: boolean;
+}
+
+export interface LoQueQuedaPorServir {
+  /** Apuntado y sin mandar: no ha ido ni a la cocina ni a la barra. */
+  readonly sinMandar: number;
+  /** Cada pase que espera a que lo marchen, con cuántos platos. */
+  readonly porMarchar: readonly { readonly pase: number; readonly platos: number }[];
+  /** Marchado y sin salir de la cocina. */
+  readonly enCocina: number;
+  /** Lo de la barra que la sala aún no ha llevado. */
+  readonly bebidas: number;
+}
+
+/**
+ * **Lo que queda por servir en una mesa** (Richi, 7-dic: «me deja liberar la mesa sin un aviso extra
+ * de: hay platos pendientes, ¿seguro que desea liberar la mesa?», 0170). Una sola regla para el aviso
+ * de «Liberar», para el cobro que libera la mesa y para el servidor, que no deja liberarla sin
+ * preguntar: los tres dicen lo mismo. Cuenta platos de verdad (la cantidad), no líneas; lo que no va
+ * a ningún sitio (`ninguno`) no se sirve.
+ */
+export function loQueQuedaPorServir(
+  platos: readonly PlatoPorServir[],
+  pases: readonly PaseDeLaMesa[],
+): LoQueQuedaPorServir {
+  let sinMandar = 0;
+  let enCocina = 0;
+  let bebidas = 0;
+  const porMarchar = new Map<number, number>();
+  for (const p of platos) {
+    if (p.quitado || p.destino === 'ninguno') continue;
+    const cuantos = p.cantidad ?? 1;
+    if (!p.mandado) {
+      sinMandar += cuantos;
+      continue;
+    }
+    if (p.destino === 'barra') {
+      if (!(p.salio && p.servidoEnSala === true)) bebidas += cuantos;
+      continue;
+    }
+    if (p.salio) continue;
+    const pase = pases.find((x) => x.numero === p.pase);
+    if (pase?.fuera === true) continue;
+    if (pase?.marchado === true) enCocina += cuantos;
+    else porMarchar.set(p.pase ?? 1, (porMarchar.get(p.pase ?? 1) ?? 0) + cuantos);
+  }
+  return {
+    sinMandar,
+    porMarchar: [...porMarchar]
+      .sort(([a], [b]) => a - b)
+      .map(([pase, cuantos]) => ({ pase, platos: cuantos })),
+    enCocina,
+    bebidas,
+  };
+}
+
+/** Si queda algo por servir: lo sin mandar, un pase sin marchar, la cocina o una bebida. */
+export function quedaAlgoPorServir(lo: LoQueQuedaPorServir): boolean {
+  return lo.sinMandar > 0 || lo.porMarchar.length > 0 || lo.enCocina > 0 || lo.bebidas > 0;
+}
+
+/**
+ * «2 sin mandar», «P2 sin marchar · 3 platos», «En cocina · 2 platos», «1 bebida sin servir»: las
+ * líneas del aviso de «Liberar», solo las que tocan.
+ */
+export function loQueQuedaEnPalabras(lo: LoQueQuedaPorServir): string[] {
+  const platos = (n: number) => `${String(n)} ${n === 1 ? 'plato' : 'platos'}`;
+  return [
+    ...(lo.sinMandar > 0 ? [`${String(lo.sinMandar)} sin mandar · no han ido a cocina`] : []),
+    ...lo.porMarchar.map((p) => `${elNombreDelPase(p.pase)} sin marchar · ${platos(p.platos)}`),
+    ...(lo.enCocina > 0 ? [`En cocina · ${platos(lo.enCocina)}`] : []),
+    ...(lo.bebidas > 0
+      ? [`${String(lo.bebidas)} ${lo.bebidas === 1 ? 'bebida' : 'bebidas'} sin servir`]
+      : []),
+  ];
 }
 
 /** Si un pase ha salido entero: cada plato suyo en cocina, tachado. */

@@ -132,8 +132,12 @@ const LF = 0x0a;
 const EMPEZAR = [ESC, 0x40, ESC, 0x74, 19];
 /** Avanzar lo que hay entre la cabeza y la cuchilla, y cortar dejando una lengüeta. */
 const CORTAR = [ESC, 0x64, 4, GS, 0x56, 0x42, 0x00];
-/** ESC p 0: un pulso al pin 2 del conector del cajón, el de casi todos. */
-const CAJON = [ESC, 0x70, 0x00, 0x19, 0xfa];
+/**
+ * ESC p 0 y ESC p 1: un pulso al pin 2 del conector del cajón, el de casi todos, y otro al pin 5, el
+ * de algunos cajones de otras marcas (0170, antes de la prueba en el local del amigo). Con un solo
+ * cajón conectado, el otro pulso no hace nada.
+ */
+const CAJON = [ESC, 0x70, 0x00, 0x19, 0xfa, ESC, 0x70, 0x01, 0x19, 0xfa];
 
 const ALINEAR: Record<Alineacion, number> = { izquierda: 0, centro: 1, derecha: 2 };
 /** GS ! n: el ancho y el alto, de 1 a 8 veces cada uno. */

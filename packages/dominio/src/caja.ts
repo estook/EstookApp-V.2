@@ -329,3 +329,40 @@ export function aQueSePuedeCambiar(
 ): FormaDePago[] {
   return encendidas.filter((f) => f !== laDeAhora);
 }
+
+// ── La caja de otro día (0170) ──────────────────────────────────────────────────
+
+const LOS_DIAS_DESDE_EL_DOMINGO = [
+  'domingo',
+  'lunes',
+  'martes',
+  'miércoles',
+  'jueves',
+  'viernes',
+  'sábado',
+] as const;
+
+/** **El día de una caja**, como se dice en la sala: «sábado 5» (de su fecha, `AAAA-MM-DD`). */
+export function elDiaDeLaCaja(fecha: string): string {
+  const [anio, mes, dia] = fecha.split('-').map(Number) as [number, number, number];
+  const semana = new Date(Date.UTC(anio, mes - 1, dia)).getUTCDay();
+  return `${LOS_DIAS_DESDE_EL_DOMINGO[semana] ?? ''} ${String(dia)}`;
+}
+
+/** Cuántos días del restaurante lleva abierta una caja: 1 si es de hoy, 3 de sábado a lunes. */
+export function cuantosDiasLleva(desde: string, hoy: string): number {
+  const enDias = (f: string) => {
+    const [a, m, d] = f.split('-').map(Number) as [number, number, number];
+    return Date.UTC(a, m - 1, d) / 86_400_000;
+  };
+  // Días UTC enteros: la resta es exacta, sin redondear.
+  return Math.max(1, enDias(hoy) - enDias(desde) + 1);
+}
+
+/**
+ * **La caja de otro día, en palabras** (Richi, 7-dic, aprobado tal cual): «La caja del sábado 5
+ * sigue abierta desde las 18:02». Nunca se cierra sola: el cajón hay que contarlo.
+ */
+export function laCajaDeOtroDia(fecha: string, desdeLas: string): string {
+  return `La caja del ${elDiaDeLaCaja(fecha)} sigue abierta desde las ${desdeLas}`;
+}

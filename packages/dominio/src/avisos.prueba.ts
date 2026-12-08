@@ -296,6 +296,8 @@ describe('los avisos al móvil (I · 0070)', () => {
       'calendario.nota',
       // Estook Pay · 2 · 1 (0161): ya cobras con tarjeta, o falta algo para activarlo.
       'tarjeta.alta',
+      // 0170: la caja del sábado sigue abierta; hay que cerrarla contando el cajón.
+      'caja.otro_dia',
     ]);
   });
 

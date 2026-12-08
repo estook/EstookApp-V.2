@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import type { PapelCompuesto } from '@estook/dominio';
 import { puedeEditar } from '@estook/permisos';
 import { Aviso, Boton, Cargando, ErrorEnCristiano, Hoja, usarMedia } from '@estook/ui';
 import {
@@ -45,6 +44,7 @@ import {
   type PestanaDelPase,
 } from '../logica/losPases.ts';
 import { LaVentanaDeLaMesa, type PasoDeLaMesa } from './OpcionesDeLaMesa.tsx';
+import { loQueDiceLaCuenta, type LaCuentaPedida } from './laCuentaEnPapel.ts';
 import { IconoCobrar, IconoEnviar, IconoLibre } from '@estook/iconos';
 import { loPagadoDeLaMesa } from '../logica/loPagado.ts';
 
@@ -91,7 +91,6 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   /** La hoja de la mesa, abierta por uno de sus tres iconos de arriba (0131). */
   const [opciones, setOpciones] = useState<PasoDeLaMesa | null>(null);
   /** La cuenta en la pantalla, sin impresora (0169): la que devuelve la API al pedirla. */
-  const [laCuentaEnPapel, setLaCuentaEnPapel] = useState<PapelCompuesto | null>(null);
   /** Cobrando aquí: si lo cobrado cierra la mesa, se queda hasta «Listo» (el ✓ y el cambio). */
   const [cobrandoAqui, setCobrandoAqui] = useState(false);
   const [cuentaEnElMovil, setCuentaEnElMovil] = useState(false);
@@ -377,20 +376,19 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
         : 'Un momento: llega la sala';
 
   /**
-   * **«Cuenta»** (0169): con impresora, sale por ella; sin ella, la API devuelve el papel y se enseña
-   * en la ventana de la mesa, con «Cobrar» debajo. Antes, sin impresora, el botón se quedaba apagado.
+   * **«Cuenta»**, siempre (0169), y **en papel** (0170): por la impresora de este aparato o la de la
+   * caja. Sin ninguna, lo dice y dónde se añade.
    */
   async function pedirLaCuenta() {
     setFallo(null);
-    const pedida = await ejecutar<{ trabajoId: string | null; papel?: PapelCompuesto }>(
-      'imprimir_la_cuenta',
-      { cuenta_id: cuentaId },
-    );
-    if (!pedida.ok) setFallo(pedida.error);
-    else if (pedida.datos.papel !== undefined) {
-      setLaCuentaEnPapel(pedida.datos.papel);
-      setOpciones('cuenta');
-    } else setHecho('La cuenta sale por la impresora de la caja');
+    const pedida = await ejecutar<LaCuentaPedida>('imprimir_la_cuenta', { cuenta_id: cuentaId });
+    if (!pedida.ok) {
+      setFallo(pedida.error);
+      return;
+    }
+    const dice = loQueDiceLaCuenta(pedida.datos);
+    if ('fallo' in dice) setFallo(dice.fallo);
+    else setHecho(dice.dice);
   }
 
   const volver = () => {
@@ -418,7 +416,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
       pagadoCentimos={loPagado.pagado}
       aCobrarCentimos={aCobrar}
       alLiberar={pagadaYSinNada ? abrirOpciones('liberar') : null}
-      // **Siempre que haya algo que cobrar** (0169): sin impresora, se enseña en la pantalla.
+      // **Siempre que haya algo que cobrar** (0169): sin impresora, dice dónde se añade (0170).
       alImprimir={
         listas && (enSala ? aCobrar : total) > 0
           ? () => {
@@ -650,11 +648,9 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
           sinMandarAqui={borrador.length}
           empiezaEn={opciones}
           conMoverYNota={!tumbada}
-          laCuentaEnPapel={laCuentaEnPapel}
           alCerrar={() => {
             setOpciones(null);
             setCobrandoAqui(false);
-            setLaCuentaEnPapel(null);
           }}
           alCambiarElCobro={setCobrandoAqui}
           alRepetir={(lineas) => {

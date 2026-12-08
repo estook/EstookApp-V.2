@@ -4,14 +4,16 @@ import {
   MOTIVOS_DE_LA_DIFERENCIA,
   NOMBRE_DEL_MOTIVO_DE_LA_DIFERENCIA,
   comoCuadra,
+  elDiaDeLaCaja,
   enDinero,
+  laCajaDeOtroDia,
   loQueSeProponeParaManana,
   type MotivoDeLaDiferencia,
 } from '@estook/dominio';
 import { Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { LoApruebaUnEncargado } from '../mesa/LoApruebaUnEncargado.tsx';
-import { eurosConSimbolo } from '../logica/texto.ts';
+import { eurosConSimbolo, laHora } from '../logica/texto.ts';
 import { ContarOEscribir } from './ContarOEscribir.tsx';
 import { SIN_CONTAR, elTotalDe, loContadoParaLaApi, type LoContado } from './loContado.ts';
 import { AvisoDeLaCaja, ErrorDeLaCaja } from './AbrirCaja.tsx';
@@ -214,6 +216,15 @@ export function CerrarCaja({ alAcabar }: { readonly alAcabar: () => void }) {
 
       {paso === 1 && (
         <>
+          {abierta.deOtroDia && (
+            <p className="rounded-grande bg-atencion-suave p-e3 font-bold text-atencion">
+              {laCajaDeOtroDia(abierta.fecha, laHora(abierta.desde))}
+              {abierta.dias !== undefined && abierta.dias > 1
+                ? ` y lleva ${String(abierta.dias)} días`
+                : ''}
+              . Se cuenta una vez, todo el cajón; lo cobrado cada día va por separado a su cierre.
+            </p>
+          )}
           {c.mesasAbiertas > 0 && (
             <p className="rounded-grande bg-info-suave p-e3 font-bold text-info">
               {c.mesasAbiertas === 1
@@ -421,11 +432,31 @@ function ElResultado({
         )}
       </section>
 
+      {cerrada.dias !== undefined && cerrada.dias.length > 1 && (
+        <section className="flex flex-col gap-e2 rounded-grande border border-borde bg-superficie p-e4">
+          <span className="text-secundario font-bold text-texto-suave">Cada día, a su cierre</span>
+          {cerrada.dias.map((d) => (
+            <p key={d.fecha} className="flex justify-between gap-e3">
+              <span className="first-letter:uppercase">
+                {elDiaDeLaCaja(d.fecha)} ·{' '}
+                {d.tickets === 1 ? '1 ticket' : `${String(d.tickets)} tickets`}
+              </span>
+              <span className="font-bold tabular-nums">{eurosConSimbolo(d.cobrado)}</span>
+            </p>
+          ))}
+          <span className="text-secundario text-texto-tenue">
+            El recuento y la diferencia, en el primer día: es cuando se abrió.
+          </span>
+        </section>
+      )}
+
       {!sinInternet && (
         <p className="text-secundario text-texto-suave">
-          {cerrada.diaCerrado
-            ? 'Era la última caja abierta: el día queda cerrado y ya está en Estook › Cierres de caja.'
-            : `Sigue abierta ${cerrada.quedanAbiertas.join(', ')}: el día se cierra con ella.`}{' '}
+          {cerrada.diaCerrado && (cerrada.dias?.length ?? 1) > 1
+            ? 'Cada día queda cerrado por separado y ya está en Estook › Cierres de caja.'
+            : cerrada.diaCerrado
+              ? 'Era la última caja abierta: el día queda cerrado y ya está en Estook › Cierres de caja.'
+              : `Sigue abierta ${cerrada.quedanAbiertas.join(', ')}: el día se cierra con ella.`}{' '}
           A nombre de {yo.nombre}. La diferencia no bloquea nada.
         </p>
       )}

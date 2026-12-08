@@ -76,6 +76,26 @@ export function elObjetivoDelDia(
   return alCentimo(semanal * (pesos.pesos[dia - 1] ?? 0));
 }
 
+/**
+ * **Si el objetivo de hoy dice algo** (Richi, 7-dic: «Hoy 2061925 % de 0 €», 0170): menos de 1 € o
+ * menos del 2 % de la semana no es un objetivo, es un día que no se suele abrir (o una cifra mal
+ * leída). Entonces la línea «Hoy» no sale: mejor nada que un porcentaje imposible.
+ */
+export function elObjetivoDeHoyTieneSentido(hoy: number, semanal: number): boolean {
+  return Number.isFinite(hoy) && hoy >= 100 && hoy >= semanal * 0.02;
+}
+
+/**
+ * **Si lo que llevas de la semana dice algo** (0170): más de 20 veces el objetivo no es una venta,
+ * es un fallo. Entonces la barra «Semana» no sale.
+ */
+export function laSemanaTieneSentido(llevas: number, semanal: number): boolean {
+  return Number.isFinite(llevas) && llevas >= 0 && semanal > 0 && llevas <= semanal * 20;
+}
+
+/** Hasta aquí un porcentaje se escribe; más, «más de 10 veces» (0170). */
+export const EL_PORCENTAJE_HASTA = 999;
+
 /** Una hora del día y lo que se suele vender en ella, de media, ese día de la semana. */
 export interface HoraDeLaCurva {
   /** 0 a 23, en la hora del local. */

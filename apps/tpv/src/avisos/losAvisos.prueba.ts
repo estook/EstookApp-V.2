@@ -82,8 +82,8 @@ describe('los avisos del TPV (0148, entrega 2 · 2)', () => {
     expect(enLaCaja[0]?.boton?.texto).toBe('Ver');
   });
 
-  it('la mesa de más de 6 horas no va en la campana: está en «A revisar» de «Ahora»', () => {
-    const vieja = cuenta('Mesa 9', { minutos: 6 * 60 + 5 });
+  it('la mesa abierta demasiado no va en la campana: está en «A revisar» de «Ahora»', () => {
+    const vieja = cuenta('Mesa 9', { minutos: 2 * 60 + 35 });
     expect(losAvisosDeAhora({ ...NADA, cuentas: [vieja] })).toEqual([]);
   });
 });

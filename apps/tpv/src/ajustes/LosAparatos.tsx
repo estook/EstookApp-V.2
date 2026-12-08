@@ -616,13 +616,13 @@ function ElAparato({
         </label>
       )}
 
-      {/* **Dónde saca sus tickets** (0145): lo que cobra en la mesa un comandero sale en su impresora. */}
+      {/* **Dónde saca sus papeles** (0145; la cuenta, 0170): un comandero saca en su impresora la cuenta y los tickets. */}
       {(aparato.funcion === 'comandero' || aparato.funcion === 'caja') &&
         (datos.impresoras ?? []).length > 0 && (
           <label className="flex flex-col gap-e2 rounded-mayor bg-superficie p-e5">
-            <span className="text-seccion font-bold">Saca sus tickets en</span>
+            <span className="text-seccion font-bold">Saca la cuenta y los tickets en</span>
             <span className="text-cuerpo text-texto-suave">
-              Los tickets de lo que se cobra en este aparato. Sin elegir, la impresora de la caja.
+              Salen en papel. Sin elegir, por la impresora de la caja.
             </span>
             <select
               value={aparato.imprimeEn ?? ''}

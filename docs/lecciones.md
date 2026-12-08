@@ -1372,3 +1372,21 @@
      otros listo en rojo… no entiendo». **Cada aviso sale de una sola regla, dice siempre por qué, tiene
      un solo dibujo que significa una sola cosa, y lo que se cuenta en dos sitios se cuenta con la misma
      función.**
+
+300. **Lo que la base de pruebas convierte por su cuenta, producción no lo convierte.** El total de un
+     cierre es `bigint`; `postgres.js` lo da como texto, PGlite lo daba como número. En las pruebas la
+     semana sumaba bien; en producción se pegaba («0» + «8105» + «51544») y el Panel de IKATZ decía «Hoy
+     2061925 % de 0 €». **Las pruebas leen la base como producción (`bigint` y `numeric`, como texto), y
+     cada cifra de la base se convierte a número a propósito, con un fallo claro si no es un entero.**
+
+301. **«Igual que el editor» quiere decir con el mismo código, no parecido.** El servicio repartía lo que
+     sobraba de pantalla entre los huecos (0162) y las mesas salían más separadas que en el editor;
+     Richi: «tiene que ser una copia literal, ya te lo había dicho tres veces». **Lo que tiene que verse
+     igual en dos sitios se dibuja con las mismas funciones y el mismo componente, y una prueba compara
+     las dos geometrías; si algo pide verse distinto, se pregunta antes.**
+
+302. **El sistema no ve a las personas.** El aviso de la caja de otro día unía la caja con quien la abrió
+     (`estook.persona`); el reloj lee en nombre del sistema, y las políticas no le dejan ver las personas:
+     la consulta se quedaba sin filas y el aviso no salía, sin ningún error. **Lo que lee el reloj no se
+     une a `estook.persona` (se dice el cajón, no quién la abrió), y cada aviso nuevo del reloj tiene una
+     prueba que lo ve salir.**

@@ -34,6 +34,8 @@ export interface LaCajaDelAparato {
     readonly fondo: number;
     readonly fecha: string;
     readonly deOtroDia: boolean;
+    /** Los días del restaurante que lleva abierta (0170). Una API de antes no lo dice. */
+    readonly dias?: number;
   } | null;
   readonly loDeLaUltimaVez: number | null;
   readonly ajustes: AjustesDeLaCaja;
@@ -102,6 +104,15 @@ export interface LaCajaCerrada {
   readonly retiras: number;
   readonly diaCerrado: boolean;
   readonly quedanAbiertas: readonly string[];
+  /**
+   * Sus días (0170): uno si es de hoy; de una caja del sábado cerrada el lunes, cada día con lo suyo,
+   * que va por separado a su cierre. Una API de antes no los dice.
+   */
+  readonly dias?: readonly {
+    readonly fecha: string;
+    readonly cobrado: number;
+    readonly tickets: number;
+  }[];
   /** Las propinas del día en este cajón (E5, 0152): las que se quedaron dentro y las del bote (0140). */
   readonly propinas?: number;
   readonly propinasAlBote?: number;

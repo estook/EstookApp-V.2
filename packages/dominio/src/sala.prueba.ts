@@ -6,7 +6,11 @@ import {
   MINUTOS_DE_LA_BEBIDA,
   MINUTOS_DE_ESPERA,
   elRetrasoDeLaMesa,
-  HORAS_PARA_AVISAR,
+  MINUTOS_PARA_REVISAR,
+  lasHorasParaRevisar,
+  loQueQuedaPorServir,
+  quedaAlgoPorServir,
+  loQueQuedaEnPalabras,
   llevaDemasiado,
   loQuePideLaMesa,
   cuantoPideLaSala,
@@ -29,6 +33,7 @@ import {
   losPasesQueSalenAlMandar,
   type PaseDeLaMesa,
   type PlatoDeLaMesa,
+  type PlatoPorServir,
 } from './sala.ts';
 
 /** Un plato de cocina: por defecto, mandado y sin salir. */
@@ -633,10 +638,21 @@ describe('lo que pide atención en la sala (0169)', () => {
     expect(loQuePideLaMesa({ ...mesa, comoVa: 'para_cobrar' })).toBe('cobro');
     // En rojo, «Con retraso», sea lo que sea.
     expect(loQuePideLaMesa({ ...mesa, comoVa: 'para_cobrar', retraso: true })).toBe('retraso');
-    // Más de seis horas, «A revisar», y nada más.
-    expect(HORAS_PARA_AVISAR).toBe(6);
-    expect(loQuePideLaMesa({ ...mesa, retraso: true, minutos: 360 })).toBe('a_revisar');
-    expect(llevaDemasiado({ minutos: 359 })).toBe(false);
+    // Abierta demasiado (2 h 30 de fábrica, 0170), «A revisar», y nada más.
+    expect(MINUTOS_PARA_REVISAR).toBe(150);
+    expect(loQuePideLaMesa({ ...mesa, retraso: true, minutos: 150 })).toBe('a_revisar');
+    expect(llevaDemasiado({ minutos: 149 })).toBe(false);
+  });
+
+  it('cada local pone su tiempo para revisar (0170)', () => {
+    // Un local de comidas largas lo sube a 4 h: a las 3 h aún no avisa.
+    expect(llevaDemasiado({ minutos: 180 }, 240)).toBe(false);
+    expect(llevaDemasiado({ minutos: 240 }, 240)).toBe(true);
+    expect(loQuePideLaMesa({ ...mesa, comoVa: 'toca_marchar', minutos: 200 }, 240)).toBe('marchar');
+    expect(loQuePideLaMesa({ ...mesa, comoVa: 'toca_marchar', minutos: 200 })).toBe('a_revisar');
+    expect(lasHorasParaRevisar(150)).toBe('2 h 30');
+    expect(lasHorasParaRevisar(180)).toBe('3 h');
+    expect(lasHorasParaRevisar(45)).toBe('45 min');
   });
 
   it('la entrada y «Ahora» cuentan lo mismo: el efectivo, solo en la caja', () => {
@@ -645,10 +661,88 @@ describe('lo que pide atención en la sala (0169)', () => {
       { ...mesa, comoVa: 'toca_marchar' as const },
       { ...mesa, comoVa: 'para_cobrar' as const, efectivo: 1 },
       { ...mesa, efectivo: 2 },
-      // La de más de seis horas cuenta una vez, con su efectivo dentro.
+      // La de abierta demasiado cuenta una vez, con su efectivo dentro.
       { ...mesa, minutos: 400, efectivo: 1 },
     ];
     expect(cuantoPideLaSala(sala, false)).toBe(3);
     expect(cuantoPideLaSala(sala, true)).toBe(6);
+  });
+});
+
+describe('lo que queda por servir (0170)', () => {
+  const cocina = (pase: number, extra: Partial<PlatoPorServir> = {}): PlatoPorServir => ({
+    destino: 'cocina',
+    pase,
+    mandado: true,
+    salio: false,
+    quitado: false,
+    cantidad: 1,
+    ...extra,
+  });
+  const bebida = (extra: Partial<PlatoPorServir> = {}): PlatoPorServir => ({
+    destino: 'barra',
+    pase: null,
+    mandado: true,
+    salio: false,
+    quitado: false,
+    cantidad: 1,
+    ...extra,
+  });
+
+  it('el caso de Richi: P1 en cocina, P2 sin marchar, una bebida y algo sin mandar', () => {
+    const lo = loQueQuedaPorServir(
+      [
+        cocina(1, { cantidad: 2 }),
+        cocina(2, { cantidad: 3 }),
+        bebida(),
+        cocina(1, { mandado: false }),
+      ],
+      [
+        { numero: 1, marchado: true, fuera: false },
+        { numero: 2, marchado: false, fuera: false },
+      ],
+    );
+    expect(lo).toEqual({
+      sinMandar: 1,
+      porMarchar: [{ pase: 2, platos: 3 }],
+      enCocina: 2,
+      bebidas: 1,
+    });
+    expect(quedaAlgoPorServir(lo)).toBe(true);
+    expect(loQueQuedaEnPalabras(lo)).toEqual([
+      '1 sin mandar · no han ido a cocina',
+      'P2 sin marchar · 3 platos',
+      'En cocina · 2 platos',
+      '1 bebida sin servir',
+    ]);
+  });
+
+  it('servido de verdad: lo tachado, «Todo fuera», la bebida que la sala llevó y lo quitado', () => {
+    const lo = loQueQuedaPorServir(
+      [
+        cocina(1, { salio: true }),
+        cocina(2),
+        bebida({ salio: true, servidoEnSala: true }),
+        cocina(1, { quitado: true }),
+        { ...bebida(), destino: 'ninguno' },
+      ],
+      [
+        { numero: 1, marchado: true, fuera: false },
+        { numero: 2, marchado: true, fuera: true },
+      ],
+    );
+    expect(quedaAlgoPorServir(lo)).toBe(false);
+    expect(loQueQuedaEnPalabras(lo)).toEqual([]);
+  });
+
+  it('la bebida tachada en la barra aún hay que llevarla (0153)', () => {
+    const lo = loQueQuedaPorServir([bebida({ salio: true, cantidad: 2 })], []);
+    expect(lo.bebidas).toBe(2);
+    expect(loQueQuedaEnPalabras(lo)).toEqual(['2 bebidas sin servir']);
+  });
+
+  it('el postre sin marchar se llama «Postre»', () => {
+    const lo = loQueQuedaPorServir([cocina(PASE_DEL_POSTRE)], []);
+    expect(loQueQuedaEnPalabras(lo)).toEqual(['Postre sin marchar · 1 plato']);
   });
 });

@@ -1,7 +1,8 @@
 import {
   elNombreCortoDelPase,
-  HORAS_PARA_AVISAR,
+  lasHorasParaRevisar,
   llevaDemasiado,
+  MINUTOS_PARA_REVISAR,
   PASE_DEL_POSTRE,
   type ComoVaLaMesa,
   type PorQueSeRetrasa,
@@ -240,7 +241,8 @@ export function loQueDice(estado: EstadoDeLaMesa, cuenta: CuentaEnElPlano): stri
 }
 
 /**
- * **Más de seis horas abierta** (el rediseño, 0148): se quedó sin cobrar o sin cerrar. Desde la 0169,
- * en el dominio, porque la entrada del TPV la cuenta igual que «Ahora».
+ * **Abierta demasiado tiempo** (el rediseño, 0148): se quedó sin cobrar o sin cerrar. Desde la 0169,
+ * en el dominio, porque la entrada del TPV la cuenta igual que «Ahora»; desde la 0170, 2 h 30 de
+ * fábrica y cada local lo cambia en Ajustes › Colores.
  */
-export { HORAS_PARA_AVISAR, llevaDemasiado };
+export { lasHorasParaRevisar, llevaDemasiado, MINUTOS_PARA_REVISAR };

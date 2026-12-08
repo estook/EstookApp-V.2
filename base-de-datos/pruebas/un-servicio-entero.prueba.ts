@@ -8,6 +8,7 @@ import {
   SECRETO_DEL_ADMIN_DE_EJEMPLO,
 } from '../semillas/acceso.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
+import { servirLaMesa } from './la-mesa-servida.ts';
 import { entrarFichando, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
 
 /**
@@ -232,12 +233,15 @@ describe('un servicio entero', () => {
       JSON.stringify(losDatos(await api.consultar(await enLaCaja(ROSA), 'la_cocina', {}))),
     ).toContain('Hamburguesa del servicio');
 
+    // Han comido, y se cobra con «Liberar mesa después del cobro» marcado (0170).
+    await servirLaMesa(base, cuenta);
     const cobrado = losDatos<{ cambio: number; liberada: boolean; documentoId: string }>(
       await api.ejecutar(await enLaCaja(SARA), 'cobrar', {
         cobro_id: crypto.randomUUID(),
         cuenta_id: cuenta,
         que: 'toda',
         importe: 2900,
+        liberar: true,
         pagos: [{ forma: 'efectivo', importe: 2900, entregado: 5000 }],
       }),
     );

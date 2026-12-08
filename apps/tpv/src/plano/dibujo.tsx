@@ -8,8 +8,8 @@ import { usarElTextoQueCabe } from '../ganchos/usarElTextoQueCabe.ts';
  * **Cómo se pinta lo dibujado** (T2, Anexo 11.9): lo mismo en el plano del servicio y en
  * el editor, para que una mesa no salga en otro sitio del que se puso. Todo en tanto por
  * ciento del plano (16:10), así que se ve igual en la caja, en la tablet y en una pantalla
- * de cocina; y el giro, alrededor de su centro. El sitio, en `elLienzo.ts`; en el plano del
- * servicio, repartido para llenar la pantalla (`ganchos/usarElSitio.ts`).
+ * de cocina; y el giro, alrededor de su centro. El sitio, en `elLienzo.ts`: el mismo en los dos
+ * (0170, «una copia literal»).
  */
 
 /** Lo de dentro, derecho aunque la mesa esté girada: el número se lee siempre. */

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   NOMBRE_DEL_MOTIVO_DE_LA_DIFERENCIA,
+  cuantosDiasLleva,
   elNumeroEntero,
   enDinero,
   laDiferenciaEnTexto,
@@ -17,6 +18,7 @@ import {
   elCajonDelAparato,
   lasFormasDelLocal,
   laCajaAbiertaDe,
+  loCobradoDelDia,
   loDeLaUltimaVez,
   loQueDeberiaHaberEn,
   loQueLlevaLaCaja,
@@ -26,8 +28,10 @@ import {
   puedeLlevarLaCaja,
   quienYCuando,
   type LosAjustesDeLaCaja,
+  type UnDiaDeLaCaja,
   type UnMovimientoDeLaCaja,
 } from '../caja.ts';
+import { comoLista } from '../listas.ts';
 
 /**
  * **Lo que se pregunta de la caja** (R3 · 1, decisión 0144):
@@ -49,8 +53,10 @@ export interface LaCajaDelAparato {
     readonly abiertaPor: string;
     readonly fondo: number;
     readonly fecha: string;
-    /** Abierta otro día: «La caja de ayer sigue abierta». */
+    /** Abierta otro día: «La caja del sábado 5 sigue abierta desde las 18:02» (0170). */
     readonly deOtroDia: boolean;
+    /** Los días del restaurante que lleva abierta: 1 si es de hoy; del sábado al lunes, 3 (0170). */
+    readonly dias: number;
   } | null;
   /** Lo que se dejó al cerrar la última vez: lo que se propone al abrir. Nulo el primer día. */
   readonly loDeLaUltimaVez: number | null;
@@ -104,7 +110,9 @@ export const laCaja = consulta<Record<string, never>, LaCajaDelAparato>({
           ]);
     const puedoLlevarla = puedo[0]?.llevarla === true;
     let retirar: LaCajaDelAparato['retirar'] = null;
-    if (abierta !== null && puedoLlevarla && abierta.fecha >= hoy) {
+    // **Retirar, también en la caja de otro día** (0170): mientras siga abierta, sigue cobrando y el
+    // cajón se llena igual.
+    if (abierta !== null && puedoLlevarla) {
       const lleva = await loQueLlevaLaCaja(contexto, abierta.id);
       const enElCajon = loQueDeberiaHaberEn(abierta.fondo, lleva);
       const propuesta = loQueSeProponeRetirar({
@@ -132,6 +140,7 @@ export const laCaja = consulta<Record<string, never>, LaCajaDelAparato>({
               fondo: abierta.fondo,
               fecha: abierta.fecha,
               deOtroDia: abierta.fecha < hoy,
+              dias: cuantosDiasLleva(abierta.fecha, hoy),
             },
       loDeLaUltimaVez: ultima,
       ajustes,
@@ -219,6 +228,10 @@ export interface UnaCajaDeHoy {
   readonly cajon: string;
   readonly abiertaPor: string;
   readonly desde: string;
+  /** El día del restaurante en que se abrió (0170). */
+  readonly fecha: string;
+  /** Sigue abierta de otro día: «La caja del sábado 5 sigue abierta desde las 18:02» (0170). */
+  readonly deOtroDia: boolean;
   /** Lo que debería haber ahora en su cajón. */
   readonly enElCajon: number;
   readonly tarjeta: number;
@@ -235,6 +248,8 @@ export interface UnDiaDeCaja {
   readonly ultimaHora: string;
   /** Alguna caja de ese día sigue abierta. */
   readonly abierto: boolean;
+  /** Tiene lo de una caja que estuvo abierta varios días (0170): cada día va con lo suyo. */
+  readonly conCajaDeVariosDias: boolean;
 }
 
 export interface LosCierresDeCaja {
@@ -300,9 +315,55 @@ async function losTurnos(
       left join estook.turno_de_caja tr on tr.id = t.recibida_de
       left join estook.persona pr on pr.id = tr.cerrada_por
      where t.local_id = ${localId}::uuid
-       and t.fecha_operativa between ${desde}::date and ${hasta}::date
+       and (t.fecha_operativa between ${desde}::date and ${hasta}::date
+            -- Una caja de varios días que cobró en estos días, aunque se abriera antes (0170).
+            or exists (select 1 from estook.dia_de_la_caja d
+                        where d.turno_id = t.id and d.fecha between ${desde}::date and ${hasta}::date))
      order by t.fecha_operativa desc, t.abierta_en
   `;
+}
+
+/**
+ * **Lo de cada día de unas cajas** (0170): lo apuntado al cerrarlas. Una cerrada antes de la 0156 no
+ * tiene días: es uno, el que se abrió, con lo de su Z. Una abierta, ninguno todavía.
+ */
+async function losDiasDeLosTurnos(
+  contexto: Contexto,
+  turnos: readonly FilaDelTurno[],
+): Promise<Map<string, UnDiaDeLaCaja[]>> {
+  const cerrados = turnos.filter((t) => t.cerrada_en !== null);
+  const filas =
+    cerrados.length === 0
+      ? []
+      : await enNombreDelSistema(
+          contexto,
+          () => contexto.sql<(UnDiaDeLaCaja & { turno_id: string })[]>`
+            select turno_id::text as turno_id, fecha::text as fecha, efectivo, tarjeta, bizum,
+                   cheque, tickets, devuelto
+              from estook.dia_de_la_caja
+             where turno_id = any (${comoLista(cerrados.map((t) => t.id))}::text::uuid[])
+             order by fecha
+          `,
+        );
+  const porTurno = new Map<string, UnDiaDeLaCaja[]>();
+  for (const { turno_id, ...dia } of filas) {
+    porTurno.set(turno_id, [...(porTurno.get(turno_id) ?? []), dia]);
+  }
+  for (const t of cerrados) {
+    if (porTurno.has(t.id)) continue;
+    porTurno.set(t.id, [
+      {
+        fecha: t.fecha,
+        efectivo: t.efectivo_cobrado ?? 0,
+        tarjeta: t.tarjeta_cobrada ?? 0,
+        bizum: t.bizum_cobrado ?? 0,
+        cheque: t.cheque_cobrado ?? 0,
+        tickets: t.tickets ?? 0,
+        devuelto: t.devuelto ?? 0,
+      },
+    ]);
+  }
+  return porTurno;
 }
 
 /** Los cajones se leen como el sistema: quien ve las ventas no tiene por qué ver los aparatos. */
@@ -361,6 +422,8 @@ export const cierresDeCaja = consulta<{ dia?: string | undefined }, LosCierresDe
           join facturacion.documento dr on dr.id = r.rectificativa_id
           join estook.local l on l.id = dr.local_id
          where dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
+           -- Una devolución anulada ya no resta (0170), como en el cierre que escribe la caja.
+           and facturacion.sigue_en_pie(dr.id)
            and ((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
                  between ${desde}::date and ${hasta}::date
          group by 1
@@ -377,43 +440,52 @@ export const cierresDeCaja = consulta<{ dia?: string | undefined }, LosCierresDe
         cajon: t.cajon,
         abiertaPor: nombreCorto(t.abrio),
         desde: t.abierta_en,
+        fecha: t.fecha,
+        deOtroDia: t.fecha < hoy,
         enElCajon: loQueDeberiaHaberEn(t.fondo, lleva),
         tarjeta: lleva.tarjeta,
         tickets: lleva.tickets,
       });
     }
 
-    const porDia = new Map<string, FilaDelTurno[]>();
-    for (const t of turnos) porDia.set(t.fecha, [...(porDia.get(t.fecha) ?? []), t]);
+    // **Cada día con lo suyo** (0170): una caja que estuvo abierta del sábado al lunes pone en cada día
+    // lo que se cobró ese día. Su diferencia, que es del cajón contado una vez, va al día en que se
+    // abrió, como su recuento.
+    const losDias = await losDiasDeLosTurnos(contexto, turnos);
+    const enElDia = new Map<string, { turno: FilaDelTurno; dia: UnDiaDeLaCaja }[]>();
+    for (const t of turnos) {
+      for (const dia of losDias.get(t.id) ?? []) {
+        if (dia.fecha < desde || dia.fecha > hasta) continue;
+        enElDia.set(dia.fecha, [...(enElDia.get(dia.fecha) ?? []), { turno: t, dia }]);
+      }
+    }
     const dias: UnDiaDeCaja[] = [];
-    for (const [fecha, deEseDia] of porDia) {
-      const cerradas = deEseDia.filter((t) => t.cerrada_en !== null);
-      if (cerradas.length === 0) continue;
-      const ultima = cerradas.reduce((a, b) =>
-        (a.cerrada_en ?? '') > (b.cerrada_en ?? '') ? a : b,
-      );
+    for (const [fecha, deEseDia] of enElDia) {
+      const ultima = deEseDia.reduce((a, b) =>
+        (a.turno.cerrada_en ?? '') > (b.turno.cerrada_en ?? '') ? a : b,
+      ).turno;
       dias.push({
         fecha,
         total: Math.max(
           0,
-          cerradas.reduce(
-            (s, t) =>
-              s +
-              (t.efectivo_cobrado ?? 0) +
-              (t.tarjeta_cobrada ?? 0) +
-              (t.bizum_cobrado ?? 0) +
-              (t.cheque_cobrado ?? 0),
-            0,
-          ) - (devueltoDe.get(fecha) ?? 0),
+          deEseDia.reduce((s, { dia }) => s + loCobradoDelDia(dia), 0) -
+            (devueltoDe.get(fecha) ?? 0),
         ),
-        diferencia: cerradas.reduce((s, t) => s + (t.diferencia ?? 0), 0),
-        // Una caja entregada a media tarde sigue siendo una caja: la entregada no cuenta (E7).
-        cajas: deEseDia.filter((t) => t.entregada_a === null).length,
+        diferencia: deEseDia
+          .filter(({ turno }) => turno.fecha === fecha)
+          .reduce((s, { turno }) => s + (turno.diferencia ?? 0), 0),
+        // Una caja entregada a media tarde sigue siendo una caja: la entregada no cuenta (E7). Con las
+        // que siguen abiertas de ese día.
+        cajas:
+          deEseDia.filter(({ turno }) => turno.entregada_a === null).length +
+          abiertos.filter((t) => t.fecha === fecha && t.entregada_a === null).length,
         ultimaCerro: nombreCorto(ultima.cerro ?? ''),
         ultimaHora: ultima.cerrada_en ?? '',
-        abierto: cerradas.length < deEseDia.length,
+        abierto: abiertos.some((t) => t.fecha <= fecha),
+        conCajaDeVariosDias: deEseDia.some(({ turno }) => (losDias.get(turno.id)?.length ?? 0) > 1),
       });
     }
+    dias.sort((a, b) => b.fecha.localeCompare(a.fecha));
     return { hoy: hoyEnVivo, dias };
   },
 });
@@ -450,6 +522,12 @@ export interface UnaCajaCerrada {
   /** E7: a quién se entregó («Ana») o de quién se recibió («Marcos»). */
   readonly entregadaA: string | null;
   readonly recibidaDe: string | null;
+  /**
+   * **Una caja de varios días** (0170): del día en que se abrió al último en que cobró; nulo si es de
+   * uno. El día en que se abrió lleva su Z entero; los demás, solo lo cobrado ese día (`soloEsteDia`).
+   */
+  readonly variosDias: { readonly desde: string; readonly hasta: string } | null;
+  readonly soloEsteDia: boolean;
 }
 
 export interface ElDiaDeCaja {
@@ -480,10 +558,75 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
     const turnos = await losTurnosDelLocal(contexto, localId, entrada.fecha, entrada.fecha);
     if (turnos.length === 0)
       throw new FalloDeAplicacion('no_existe', { porque: 'Ese día no se abrió la caja.' });
+    const losDias = await losDiasDeLosTurnos(contexto, turnos);
     const cajas: UnaCajaCerrada[] = [];
+    /** Lo de cada caja en este día: lo que suma «Todo el día» (0170). */
+    const delDia: (UnDiaDeLaCaja & { diferencia: number })[] = [];
     for (const t of turnos) {
       const lleva = await enNombreDelSistema(contexto, () => loQueLlevaLaCaja(contexto, t.id));
       const cerrada = t.cerrada_en !== null;
+      const susDias = losDias.get(t.id) ?? [];
+      const variosDias =
+        susDias.length > 1
+          ? {
+              desde: susDias[0]?.fecha ?? t.fecha,
+              hasta: susDias[susDias.length - 1]?.fecha ?? t.fecha,
+            }
+          : null;
+      const esteDia = susDias.find((d) => d.fecha === entrada.fecha);
+      // Abierta, o de un día: entera. De varios días, el día en que se abrió lleva el Z entero y los
+      // demás solo lo suyo.
+      const soloEsteDia = variosDias !== null && t.fecha !== entrada.fecha;
+      if (!cerrada) {
+        delDia.push({
+          fecha: entrada.fecha,
+          efectivo: lleva.efectivo,
+          tarjeta: lleva.tarjeta,
+          bizum: lleva.bizum,
+          cheque: lleva.cheque,
+          tickets: lleva.tickets,
+          devuelto: lleva.devuelto,
+          diferencia: 0,
+        });
+      } else if (esteDia !== undefined) {
+        delDia.push({
+          ...esteDia,
+          diferencia: t.fecha === entrada.fecha ? (t.diferencia ?? 0) : 0,
+        });
+      }
+      if (soloEsteDia) {
+        cajas.push({
+          turnoId: t.id,
+          cajon: t.cajon,
+          abrio: nombreCorto(t.abrio),
+          abiertaEn: t.abierta_en,
+          abiertaContando: false,
+          alAbrirHabia: null,
+          cerro: t.cerro === null ? null : nombreCorto(t.cerro),
+          cerradaEn: t.cerrada_en,
+          fondo: t.fondo,
+          efectivo: esteDia?.efectivo ?? 0,
+          tarjeta: esteDia?.tarjeta ?? 0,
+          datafono: null,
+          bizum: esteDia?.bizum ?? 0,
+          cheque: esteDia?.cheque ?? 0,
+          movimientos: [],
+          deberiaHaber: 0,
+          contado: null,
+          diferencia: null,
+          motivo: null,
+          paraManana: null,
+          tickets: esteDia?.tickets ?? 0,
+          cajonSinVenta: 0,
+          propinas: 0,
+          propinasAlBote: 0,
+          entregadaA: t.entregada_a === null ? null : nombreCorto(t.entregada_a),
+          recibidaDe: t.recibida_de === null ? null : nombreCorto(t.recibida_de),
+          variosDias,
+          soloEsteDia: true,
+        });
+        continue;
+      }
       cajas.push({
         turnoId: t.id,
         cajon: t.cajon,
@@ -516,22 +659,25 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
           : lleva.propinasAlBote,
         entregadaA: t.entregada_a === null ? null : nombreCorto(t.entregada_a),
         recibidaDe: t.recibida_de === null ? null : nombreCorto(t.recibida_de),
+        variosDias,
+        soloEsteDia: false,
       });
     }
     const suma = (f: (c: UnaCajaCerrada) => number) => cajas.reduce((s, c) => s + f(c), 0);
+    const delDiaSuma = (f: (d: (typeof delDia)[number]) => number) =>
+      delDia.reduce((s, d) => s + f(d), 0);
     return {
       fecha: entrada.fecha,
-      total: suma((c) => c.efectivo + c.tarjeta + c.bizum + c.cheque),
-      efectivo: suma((c) => c.efectivo),
-      tarjeta: suma((c) => c.tarjeta),
-      bizum: suma((c) => c.bizum),
-      cheque: suma((c) => c.cheque),
-      tickets: suma((c) => c.tickets),
-      diferencia: suma((c) => c.diferencia ?? 0),
+      // **Todo el día, solo lo de este día** (0170): de una caja de varios días, lo que cobró hoy.
+      total: delDiaSuma((d) => loCobradoDelDia(d)),
+      efectivo: delDiaSuma((d) => d.efectivo),
+      tarjeta: delDiaSuma((d) => d.tarjeta),
+      bizum: delDiaSuma((d) => d.bizum),
+      cheque: delDiaSuma((d) => d.cheque),
+      tickets: delDiaSuma((d) => d.tickets),
+      diferencia: delDiaSuma((d) => d.diferencia),
       cajonSinVenta: suma((c) => c.cajonSinVenta),
-      devuelto: suma((c) =>
-        c.movimientos.filter((m) => m.tipo === 'devolucion').reduce((s, m) => s + m.importe, 0),
-      ),
+      devuelto: delDiaSuma((d) => d.devuelto),
       propinas: suma((c) => c.propinas),
       propinasAlBote: suma((c) => c.propinasAlBote),
       cajas,

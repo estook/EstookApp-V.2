@@ -8,6 +8,7 @@ import {
 import type { BaseDePrueba } from './entorno.ts';
 import { entrarFichando, losDatos, type ApiDePrueba } from './despachador.ts';
 import { MANANA } from './el-barrido.ts';
+import { servirLaMesa } from './la-mesa-servida.ts';
 
 /**
  * **Un local con un servicio de verdad dentro** (la Auditoría 3, M2): lo que la víctima del barrido no
@@ -268,12 +269,15 @@ export async function montarUnServicio(
     }),
   );
   losDatos(await api.ejecutar(camarero, 'mandar_a_cocina', { cuenta_id: mesa1 }));
+  // Han comido; se cobra y la mesa queda libre (0170: solo si se pide y está todo servido).
+  await servirLaMesa(base, mesa1);
   const { documentoId } = losDatos<{ documentoId: string }>(
     await api.ejecutar(camarero, 'cobrar', {
       cobro_id: crypto.randomUUID(),
       cuenta_id: mesa1,
       que: 'toda',
       importe: 2900,
+      liberar: true,
       pagos: [{ forma: 'efectivo', importe: 2900, entregado: 5000 }],
       propina: 100,
     }),

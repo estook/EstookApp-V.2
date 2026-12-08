@@ -52,6 +52,7 @@ import {
 } from '../sinInternet/cobrarSinInternet.ts';
 import { euros, eurosConSimbolo } from '../logica/texto.ts';
 import { loPagadoDeLaMesa, loQueFaltaDelPlato, seCobra } from '../logica/loPagado.ts';
+import { loQueQuedaPorServirEnLaMesa, quedaAlgoPorServir } from '../logica/loQueQuedaPorServir.ts';
 import { Pagado } from '../mesa/Pagado.tsx';
 import { irA } from '../navegar.ts';
 import type { CobroPendienteEnLaMesa, LaMesa, PlatoDeLaCuenta } from '../datos/tipos.ts';
@@ -179,7 +180,6 @@ export function Cobrar({
   textoDeAcabar = 'Listo · la mesa queda libre',
   alDejarloEnLaCaja,
   alPedirLaCuenta,
-  conImpresoraParaLaCuenta = true,
 }: {
   readonly mesa: LaMesa | undefined;
   /** Lo pedido en esta tablet que no ha salido de ella: hay que mandarlo antes. */
@@ -202,14 +202,13 @@ export function Cobrar({
   readonly alDejarloEnLaCaja?: () => void;
   /**
    * **La cuenta para el cliente, sin salir del cobro** (0169; Richi, 7-dic: «no sale la cuenta, ni al
-   * cobrar»): la imprime o, sin impresora, la enseña en la pantalla. Devuelve lo que decir aquí («sale
-   * por la impresora», o lo que falló), o nulo si se va a enseñar. Sin esto (la venta rápida), no sale.
+   * cobrar»): la imprime, en papel siempre (0170). Devuelve lo que decir aquí («sale por la impresora
+   * Barra», o que no hay impresora y dónde se añade). Sin esto (la venta rápida), no sale.
    */
   readonly alPedirLaCuenta?: () => Promise<{
     readonly dice: string;
     readonly bien: boolean;
-  } | null>;
-  readonly conImpresoraParaLaCuenta?: boolean;
+  }>;
 }) {
   const { cliente, yo, aparato, seSubeCon } = usarSesion();
   const [laCuentaDice, setLaCuentaDice] = useState<{
@@ -374,11 +373,17 @@ export function Cobrar({
   );
   const aCuentaEnCentimos = Math.min(queda, deEurosACentimos(aCuenta) ?? 0);
 
-  // **«Liberar mesa después del cobro»** (0167): en una mesa y con una API que la entiende. Con algo
-  // sin mandar, la mesa no se libera: lo que espera en el aparato se perdería.
+  // **«Liberar mesa después del cobro»** (0167): en una mesa y con una API que la entiende,
+  // **desmarcada de fábrica** (Richi, 7-dic: «mejor confundirse y no liberarla», 0170). Con algo sin
+  // mandar, la mesa no se libera: lo que espera en el aparato se perdería. **Con algo por servir**
+  // tampoco (0170: un pase sin marchar, la cocina a medias, una bebida sin llevar): pagan y siguen
+  // comiendo, y se libera después con «Liberar», que pregunta.
   const conLaCasilla = esMesa && nueva;
   const hayAlgoSinMandar = sinMandarAqui > 0 || loPagado.sinMandar > 0;
-  const liberarAhora = !hayAlgoSinMandar && (liberar ?? c.ajustes.liberarAlCobrar ?? true);
+  const quedaPorServir =
+    esMesa && quedaAlgoPorServir(loQueQuedaPorServirEnLaMesa(mesa, sinMandarAqui));
+  const hayAlgoPendiente = hayAlgoSinMandar || quedaPorServir;
+  const liberarAhora = !hayAlgoPendiente && (liberar ?? c.ajustes.liberarAlCobrar ?? false);
 
   /** Dónde se cobra sin internet, con lo que sabe este aparato ahora. */
   function dondeSinInternet(): DondeSeCobraSinInternet {
@@ -1149,7 +1154,7 @@ export function Cobrar({
               className="relieve flex min-h-[48px] items-center justify-center gap-2 rounded-[14px] px-4 letra-[14px] font-bold"
             >
               <IconoCuenta size={18} aria-hidden />
-              {conImpresoraParaLaCuenta ? 'Imprimir la cuenta' : 'Enseñar la cuenta'}
+              Imprimir la cuenta
             </button>
             {laCuentaDice !== null && (
               <p
@@ -1209,18 +1214,18 @@ export function Cobrar({
         </div>
 
         {conLaCasilla && (
-          // **«Liberar mesa después del cobro»** (0167), como Revo XEF: marcada de fábrica (se cambia
-          // en Ajustes · Caja). Sin marcar, la mesa pagada sigue abierta con su cuenta. Con algo
-          // pendiente nunca se libera, esté como esté.
+          // **«Liberar mesa después del cobro»** (0167): desmarcada de fábrica (0170; se cambia en
+          // Ajustes · Caja). Sin marcar, la mesa pagada sigue abierta con su cuenta. Con algo sin
+          // mandar o por servir nunca se libera, esté como esté.
           <label
             className={`flex min-h-toque items-center gap-e3 rounded-[14px] relieve px-e4 py-e2 ${
-              hayAlgoSinMandar ? 'opacity-60' : ''
+              hayAlgoPendiente ? 'opacity-60' : ''
             }`}
           >
             <input
               type="checkbox"
               checked={liberarAhora}
-              disabled={hayAlgoSinMandar}
+              disabled={hayAlgoPendiente}
               onChange={(e) => {
                 setLiberar(e.currentTarget.checked);
               }}
@@ -1231,9 +1236,11 @@ export function Cobrar({
               <span className="letra-[12.5px] font-semibold text-texto-tenue">
                 {hayAlgoSinMandar
                   ? 'Hay algo sin mandar: la mesa sigue abierta.'
-                  : liberarAhora
-                    ? 'Cuando esté todo pagado, la mesa queda libre.'
-                    : 'Pagada, sigue abierta con su cuenta: pueden pedir más.'}
+                  : quedaPorServir
+                    ? 'Aún hay platos por servir: la mesa sigue abierta.'
+                    : liberarAhora
+                      ? 'Cuando esté todo pagado, la mesa queda libre.'
+                      : 'Pagada, sigue abierta con su cuenta: pueden pedir más.'}
               </span>
             </span>
           </label>

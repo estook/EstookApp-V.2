@@ -249,6 +249,141 @@ export function loQueDeberiaHaberEn(fondo: number, lleva: LoQueLlevaLaCaja): num
   });
 }
 
+// ── Cada día de una caja (0170) ──────────────────────────────────────────────────────
+
+/** **Lo cobrado por una caja un día del restaurante** (0170), con la hora de corte del local. */
+export interface UnDiaDeLaCaja {
+  readonly fecha: string;
+  readonly efectivo: number;
+  readonly tarjeta: number;
+  readonly bizum: number;
+  readonly cheque: number;
+  readonly tickets: number;
+  /** Lo que salió del cajón al devolver en efectivo ese día. */
+  readonly devuelto: number;
+}
+
+/** Lo cobrado ese día, de todas las formas. */
+export function loCobradoDelDia(dia: UnDiaDeLaCaja): number {
+  return dia.efectivo + dia.tarjeta + dia.bizum + dia.cheque;
+}
+
+/**
+ * **Lo que lleva una caja, día a día** (Richi, 7-dic: «que cuente cada día por separado… y que cuando
+ * se cierra, aunque sean varios días sin cerrar, los separa en días»). Cada cobro va al día del
+ * restaurante en que se cobró, con la hora de corte del local; lo devuelto del cajón, al día en que
+ * salió. **Sumados, son lo que lleva la caja** (`loQueLlevaLaCaja`): las mismas filas, repartidas. El
+ * día en que se abrió está siempre, aunque no se cobrara nada: es el de su cierre, como hasta hoy.
+ */
+export async function losDiasDeLaCaja(
+  contexto: Contexto,
+  localId: string,
+  turnoId: string,
+  abiertaEl: string,
+): Promise<UnDiaDeLaCaja[]> {
+  const [pagos, cobros, devoluciones] = await enNombreDelSistema(contexto, () =>
+    Promise.all([
+      contexto.sql<{ fecha: string; forma: FormaDePago; importe: number }[]>`
+        select greatest(${abiertaEl}::date,
+                        ((c.cobrado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
+               )::text as fecha,
+               p.forma, sum(p.importe)::integer as importe
+          from estook.pago_vigente p
+          join estook.cobro c on c.id = p.cobro_id
+          join estook.local l on l.id = ${localId}::uuid
+         where c.turno_id = ${turnoId}::uuid
+         group by 1, 2
+      `,
+      contexto.sql<{ fecha: string; tickets: number }[]>`
+        select greatest(${abiertaEl}::date,
+                        ((c.cobrado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
+               )::text as fecha,
+               count(*)::integer as tickets
+          from estook.cobro c
+          join estook.local l on l.id = ${localId}::uuid
+         where c.turno_id = ${turnoId}::uuid
+         group by 1
+      `,
+      contexto.sql<{ fecha: string; devuelto: number }[]>`
+        select greatest(${abiertaEl}::date,
+                        ((m.en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
+               )::text as fecha,
+               sum(m.importe)::integer as devuelto
+          from estook.movimiento_de_caja m
+          join estook.local l on l.id = ${localId}::uuid
+         where m.turno_id = ${turnoId}::uuid and m.tipo = 'devolucion' and not m.al_bote
+         group by 1
+      `,
+    ]),
+  );
+  const fechas = [
+    ...new Set([
+      abiertaEl,
+      ...pagos.map((p) => p.fecha),
+      ...cobros.map((c) => c.fecha),
+      ...devoluciones.map((d) => d.fecha),
+    ]),
+  ].sort();
+  return fechas.map((fecha) => {
+    const deLaForma = (f: FormaDePago) =>
+      pagos.find((p) => p.fecha === fecha && p.forma === f)?.importe ?? 0;
+    return {
+      fecha,
+      efectivo: deLaForma('efectivo'),
+      tarjeta: deLaForma('tarjeta'),
+      bizum: deLaForma('bizum'),
+      cheque: deLaForma('cheque'),
+      tickets: cobros.find((c) => c.fecha === fecha)?.tickets ?? 0,
+      devuelto: devoluciones.find((d) => d.fecha === fecha)?.devuelto ?? 0,
+    };
+  });
+}
+
+/** Lo de cada día de una caja que se cierra o se entrega, apuntado: es parte de su Z y no cambia. */
+export async function apuntarLosDiasDeLaCaja(
+  contexto: Contexto,
+  localId: string,
+  turnoId: string,
+  dias: readonly UnDiaDeLaCaja[],
+): Promise<void> {
+  await enNombreDelSistema(contexto, async () => {
+    for (const d of dias) {
+      await contexto.sql`
+        insert into estook.dia_de_la_caja
+          (turno_id, local_id, fecha, efectivo, tarjeta, bizum, cheque, tickets, devuelto)
+        values (${turnoId}::uuid, ${localId}::uuid, ${d.fecha}::date, ${d.efectivo}, ${d.tarjeta},
+                ${d.bizum}, ${d.cheque}, ${d.tickets}, ${d.devuelto})
+        on conflict (turno_id, fecha) do nothing
+      `;
+    }
+  });
+}
+
+/**
+ * Lo de cada día de una caja ya cerrada, como se apuntó. Una caja cerrada antes de la 0156 no tiene
+ * días: es uno, el que se abrió, con lo de su Z.
+ */
+export async function losDiasApuntadosDeLaCaja(
+  contexto: Contexto,
+  turnoId: string,
+): Promise<UnDiaDeLaCaja[]> {
+  return enNombreDelSistema(
+    contexto,
+    () => contexto.sql<UnDiaDeLaCaja[]>`
+      select fecha::text as fecha, efectivo, tarjeta, bizum, cheque, tickets, devuelto
+        from estook.dia_de_la_caja where turno_id = ${turnoId}::uuid
+      union all
+      select t.fecha_operativa::text, coalesce(t.efectivo_cobrado, 0), coalesce(t.tarjeta_cobrada, 0),
+             coalesce(t.bizum_cobrado, 0), coalesce(t.cheque_cobrado, 0), coalesce(t.tickets, 0),
+             coalesce(t.devuelto, 0)
+        from estook.turno_de_caja t
+       where t.id = ${turnoId}::uuid and t.cerrada_en is not null
+         and not exists (select 1 from estook.dia_de_la_caja d where d.turno_id = t.id)
+      order by 1
+    `,
+  );
+}
+
 // ── Los ajustes ────────────────────────────────────────────────────────────────────
 
 export interface LosAjustesDeLaCaja {
@@ -267,8 +402,8 @@ export interface LosAjustesDeLaCaja {
   /** E3: desde cuánto de diferencia se avisa al gerente. */
   readonly avisarDesde: number;
   /**
-   * **«Liberar mesa después del cobro»** (0167): cómo sale la casilla al cobrar en la sala. Marcada de
-   * fábrica, como hasta hoy. Aun marcada, una mesa con algo por cobrar no se libera.
+   * **«Liberar mesa después del cobro»** (0167): cómo sale la casilla al cobrar en la sala. Desmarcada
+   * de fábrica desde la 0170. Aun marcada, una mesa con algo por cobrar o por servir no se libera.
    */
   readonly liberarAlCobrar: boolean;
 }
@@ -284,7 +419,8 @@ export const AJUSTES_DE_FABRICA: LosAjustesDeLaCaja = {
   propinasEnElCajon: false,
   retirarDesde: RETIRAR_DESDE_DE_FABRICA,
   avisarDesde: AVISAR_DESDE_DE_FABRICA,
-  liberarAlCobrar: true,
+  // Desmarcada de fábrica (0170): «mejor confundirse y no liberarla».
+  liberarAlCobrar: false,
 };
 
 /** Los ajustes de la caja de un local, o los de fábrica. Los lee también quien cobra. */

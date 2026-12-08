@@ -19,6 +19,9 @@ import {
   MOTIVOS_PARA_SACAR,
   avisaDelDescuadre,
   loQueSeProponeRetirar,
+  cuantosDiasLleva,
+  elDiaDeLaCaja,
+  laCajaDeOtroDia,
 } from './caja.ts';
 
 describe('la caja (0144)', () => {
@@ -243,5 +246,27 @@ describe('cambiar la forma de pago (M20C · 1, 0156)', () => {
       'bizum',
     ]);
     expect(aQueSePuedeCambiar(['efectivo', 'tarjeta'], 'tarjeta')).toEqual(['efectivo']);
+  });
+});
+
+describe('la caja de otro día (0170)', () => {
+  it('se dice por su día de la semana y su número', () => {
+    expect(elDiaDeLaCaja('2026-12-05')).toBe('sábado 5');
+    expect(elDiaDeLaCaja('2026-12-06')).toBe('domingo 6');
+    expect(elDiaDeLaCaja('2026-12-07')).toBe('lunes 7');
+  });
+
+  it('el aviso, tal cual se aprobó', () => {
+    expect(laCajaDeOtroDia('2026-12-05', '18:02')).toBe(
+      'La caja del sábado 5 sigue abierta desde las 18:02',
+    );
+  });
+
+  it('los días que lleva: de sábado a lunes, tres; la de hoy, uno; y cruzando el mes', () => {
+    expect(cuantosDiasLleva('2026-12-05', '2026-12-07')).toBe(3);
+    expect(cuantosDiasLleva('2026-12-07', '2026-12-07')).toBe(1);
+    expect(cuantosDiasLleva('2026-11-30', '2026-12-01')).toBe(2);
+    // Con el cambio de hora de por medio, igual.
+    expect(cuantosDiasLleva('2026-10-24', '2026-10-26')).toBe(3);
   });
 });

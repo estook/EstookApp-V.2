@@ -149,3 +149,40 @@ describe('cómo va hoy (el Panel, 0148)', () => {
     );
   });
 });
+
+/**
+ * **Los cierres se suman, no se pegan** (Richi, 7-dic: «Hoy 2061925 % de 0 €», «Semana 825 /
+ * 58.591 €» y antes 73.686.504 €; 0170, lección 300). El total del cierre es `bigint`, y en
+ * producción llega como texto: sumado tal cual, «0» + «90000» daba «090000». Las pruebas leen ya el
+ * `bigint` como producción, y esta prueba salía en rojo antes del arreglo.
+ */
+describe('la semana y el reparto, con cierres de caja de verdad (0170)', () => {
+  beforeAll(async () => {
+    const cierres: [string, number][] = [
+      // Tres semanas de historial: martes flojo, viernes y sábado fuertes.
+      ...['2026-09-29', '2026-10-06', '2026-10-13'].map((f): [string, number] => [f, 20000]),
+      ...['2026-10-02', '2026-10-09', '2026-10-16'].map((f): [string, number] => [f, 60000]),
+      ...['2026-10-03', '2026-10-10', '2026-10-17'].map((f): [string, number] => [f, 80000]),
+      // Y ayer, lunes de esta semana: 900 €.
+      ['2026-10-19', 90000],
+    ];
+    for (const [fecha, total] of cierres) {
+      await base.bd.query(
+        `insert into estook.cierre_de_caja (local_id, fecha_operativa, total_centimos, tickets)
+         values ($1, $2, $3, 10)`,
+        [local, fecha, total],
+      );
+    }
+  });
+
+  it('lo que llevas es lo de ayer más lo de hoy, sumado; y hoy pesa lo que pesan los martes', async () => {
+    const hoy = losDatos<ComoVaHoy>(await api.consultar(await api.entrar(ROSA), 'como_va_hoy'));
+    // (900,00 + 20,00) / 1,10 = 836,36 €, no «0900002000».
+    expect(hoy.objetivo?.llevas).toBe(83636);
+    expect(hoy.objetivo?.reparto).toBe('historial');
+    // Las medias: lunes 900, martes 200, viernes 600 y sábado 800. El martes pesa 200 / 2.500 =
+    // 8 % de los 6.363,64 € de la semana: 509,09 €.
+    expect(hoy.objetivo?.hoy).toBe(50909);
+    expect(typeof hoy.objetivo?.semanal).toBe('number');
+  });
+});

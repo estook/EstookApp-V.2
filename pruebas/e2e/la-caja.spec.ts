@@ -8,6 +8,7 @@ import {
   CLAVE_DE_EJEMPLO,
 } from '../../base-de-datos/semillas/claves-de-ejemplo.ts';
 import { LA_PUERTA, tocarEnElTpv, verLasMesas } from './la-puerta-del-tpv.ts';
+import { laMesaHaComido, liberarAlCobrar } from './la-mesa-ha-comido.ts';
 
 /**
  * **R3 · 1 · La caja** (decisión 0144; maqueta del 9-nov), desde la pantalla y con una cuenta nueva
@@ -163,7 +164,11 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
     });
     // En sala se cobra lo mandado (0167): como en el TPV, se manda.
     await ejecutarEnLaApi(request, enLaCaja, 'mandar_a_cocina', { cuenta_id: cuenta });
+    // Y ya han comido (0170): con algo por servir, la mesa no se libera al cobrarla.
+    await laMesaHaComido(request, enLaCaja, cuenta, [2]);
   }
+  // El local libera la mesa al cobrar (0170: desmarcado de fábrica).
+  await liberarAlCobrar(request, enLaCaja);
 
   // ── Abrir caja, desde el botón de al lado de Fichar ──
   await abrirSinQueSeCaiga(page, TPV);
@@ -488,8 +493,12 @@ test('cobrar en la mesa: el comandero cobra con tarjeta y deja el efectivo, y la
     });
     // En sala se cobra lo mandado (0167): como en el TPV, se manda.
     await ejecutarEnLaApi(request, enLaCaja, 'mandar_a_cocina', { cuenta_id: cuenta });
+    // Y ya han comido (0170): con algo por servir, la mesa no se libera al cobrarla.
+    await laMesaHaComido(request, enLaCaja, cuenta);
     cuentas.push(cuenta);
   }
+  // El local libera la mesa al cobrar (0170: desmarcado de fábrica).
+  await liberarAlCobrar(request, enLaCaja);
   const comandero = await ejecutarEnLaApi<{ llave: string }>(
     request,
     await otraSesion(request, correo),

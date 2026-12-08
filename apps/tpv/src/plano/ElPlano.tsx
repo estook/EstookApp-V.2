@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { elNombreDelPase } from '@estook/dominio';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { CosaEnElPlano } from './dibujo.tsx';
-import { ElRepartoDelLienzo } from '../ganchos/usarElSitio.ts';
-import { elEncaje, type Encaje } from './elLienzo.ts';
+import { ALTO_DEL_LIENZO, ANCHO_DEL_LIENZO, elEncaje, type Encaje } from './elLienzo.ts';
 import { Aviso, Boton, Cargando, EstadoVacio, ErrorEnCristiano, Hoja, usarMedia } from '@estook/ui';
 import { LaBarraDeArriba } from '../inicio/LaBarraDeArriba.tsx';
 import { usarLaVista } from '../ganchos/usarLaVista.ts';
@@ -18,7 +17,7 @@ import type { CuentaEnElPlano, ElPlano as ElPlanoDeLaApi, MesaDelPlano } from '.
 import { escucharLaDireccion, irA, irALaMesa, laDireccion } from '../navegar.ts';
 import { LaColumnaAhora, cuantoPideAhora } from './LaColumnaAhora.tsx';
 import { LOS_COLORES_DE_LA_SALA } from './losColores.ts';
-import { HORAS_PARA_AVISAR } from '../logica/comoVaLaMesa.ts';
+import { lasHorasParaRevisar, MINUTOS_PARA_REVISAR } from '../logica/comoVaLaMesa.ts';
 import { DORADO } from '../mesa/Pagado.tsx';
 import { usarLasReservas } from '../ganchos/usarLasReservas.ts';
 import { laReservaDeLaMesa } from '../reservas/logica.ts';
@@ -157,6 +156,8 @@ export function ElPlano() {
 
   const filtradas = abiertas.filter((c) => !soloMias || c.esMia);
   const pideAhora = cuantoPideAhora(datos, filtradas, aparato.funcion === 'caja');
+  // Los minutos de «A revisar» del local (0170); una API de antes no los dice: 2 h 30.
+  const revisar = datos.minutosParaRevisar ?? MINUTOS_PARA_REVISAR;
   const totalDeMesas = datos.zonas.reduce((n, z) => n + z.mesas.length, 0);
   const mesasAbiertas = datos.zonas.reduce(
     (n, z) => n + z.mesas.filter((m) => m.cuenta !== null).length,
@@ -232,6 +233,7 @@ export function ElPlano() {
           juntaCon={juntaCon(m)}
           enElPlano={false}
           elegida={ancho && opciones !== null && m.cuenta?.cuentaId === opciones}
+          minutosParaRevisar={revisar}
           alTocar={() => {
             alTocarLaMesa(m);
           }}
@@ -362,7 +364,7 @@ export function ElPlano() {
                 <>
                   <div className="mb-e3">{lasZonas(true)}</div>
                   {lasMesasIguales}
-                  <LaLeyendaPlegada />
+                  <LaLeyendaPlegada revisar={revisar} />
                 </>
               )}
             </>
@@ -474,10 +476,6 @@ export function ElPlano() {
               </div>
             ) : vista === 'plano' ? (
               <>
-                <div
-                  aria-hidden
-                  className="papel-del-plano pointer-events-none absolute inset-0 opacity-55"
-                />
                 <ElLienzo>
                   {deLaZona.cosas.map((c) => (
                     <CosaEnElPlano key={c.id} cosa={c} />
@@ -490,6 +488,7 @@ export function ElPlano() {
                       juntaCon={juntaCon(m)}
                       enElPlano
                       elegida={ancho && opciones !== null && m.cuenta?.cuentaId === opciones}
+                      minutosParaRevisar={revisar}
                       alTocar={() => {
                         alTocarLaMesa(m);
                       }}
@@ -501,7 +500,7 @@ export function ElPlano() {
               <div className="absolute inset-0 overflow-y-auto p-e4">{lasMesasIguales}</div>
             )}
           </main>
-          {zona !== BARRA && <LaLeyenda centrada={false} />}
+          {zona !== BARRA && <LaLeyenda centrada={false} revisar={revisar} />}
         </div>
 
         {/* **A la derecha** (0148, 0162): «Ahora», o la mesa tocada en el PC ancho. */}
@@ -658,7 +657,7 @@ function Dato({
  * **En el móvil, la leyenda plegada** (Richi, 6-dic: «para ver el mapa de mesas mejor»): debajo de
  * las mesas, un toque la abre. Los colores se aprenden en dos días; luego solo ocupa sitio.
  */
-function LaLeyendaPlegada() {
+function LaLeyendaPlegada({ revisar }: { readonly revisar: number }) {
   return (
     <details className="group mb-e2 mt-e3">
       <summary className="mx-auto flex h-9 w-fit cursor-pointer list-none items-center gap-[6px] rounded-[11px] px-[12px] letra-[13px] font-semibold text-texto-suave [&::-webkit-details-marker]:hidden">
@@ -670,12 +669,19 @@ function LaLeyendaPlegada() {
         <span className="group-open:hidden">Qué es cada color</span>
         <span className="hidden group-open:inline">Ocultar los colores</span>
       </summary>
-      <LaLeyenda centrada />
+      <LaLeyenda centrada revisar={revisar} />
     </details>
   );
 }
 
-function LaLeyenda({ centrada }: { readonly centrada: boolean }) {
+function LaLeyenda({
+  centrada,
+  revisar,
+}: {
+  readonly centrada: boolean;
+  /** Los minutos de «A revisar» del local (0170): «Más de 2 h 30». */
+  readonly revisar: number;
+}) {
   return (
     <ul
       aria-label="Los colores de las mesas"
@@ -704,7 +710,7 @@ function LaLeyenda({ centrada }: { readonly centrada: boolean }) {
       </li>
       <li className="flex items-center gap-[7px] whitespace-nowrap">
         <span aria-hidden className="size-3 rounded-[4px] border-2 border-dashed border-mal" />
-        Más de {HORAS_PARA_AVISAR} h
+        Más de {lasHorasParaRevisar(revisar)}
       </li>
       <li className="flex items-center gap-[7px] whitespace-nowrap">
         <span
@@ -720,10 +726,10 @@ function LaLeyenda({ centrada }: { readonly centrada: boolean }) {
 }
 
 /**
- * **El plano, entero y a escala, llenando su sitio** (Richi, 4-dic: «la tablet, el mismo plano que el
- * PC, solo más pequeño»; y «si pongo la puerta pegada a la derecha, tiene que salir pegada a la
- * derecha»). Se encoge de una pieza, con las letras y las sillas, hasta que cabe; lo que sobra se
- * reparte entre los huecos, con lo pegado a la pared pegado a la pared (elLienzo.ts).
+ * **El plano, entero y a escala: una copia literal del editor** (Richi, 7-dic: «tiene que ser una
+ * copia literal, ya te lo había dicho tres veces»). Se dibuja en 1000 por 625, como el editor, y se
+ * encoge de una pieza hasta que cabe, centrado; cada cosa, en su tanto por ciento (elLienzo.ts). El
+ * suelo de puntos va del tamaño de la sala, como en el editor: lo que sobra del hueco queda fuera.
  */
 function ElLienzo({ children }: { readonly children: ReactNode }) {
   const caja = useRef<HTMLDivElement>(null);
@@ -741,23 +747,32 @@ function ElLienzo({ children }: { readonly children: ReactNode }) {
       mirar.disconnect();
     };
   }, []);
-  const reparto = useMemo(
-    () => (encaje === null ? null : { x: encaje.repartoX, y: encaje.repartoY }),
-    [encaje],
-  );
   return (
     <div ref={caja} aria-label="El plano" className="absolute inset-[14px]">
       {encaje !== null && (
-        <div
-          className="absolute left-0 top-0 origin-top-left"
-          style={{
-            width: encaje.ancho,
-            height: encaje.alto,
-            transform: `translate(${String(encaje.x)}px, ${String(encaje.y)}px) scale(${String(encaje.escala)})`,
-          }}
-        >
-          <ElRepartoDelLienzo.Provider value={reparto}>{children}</ElRepartoDelLienzo.Provider>
-        </div>
+        <>
+          {/* El suelo de la sala, como el del editor: del tamaño de la sala, con su esquina. */}
+          <div
+            aria-hidden
+            className="papel-del-plano pointer-events-none absolute rounded-[22px] border border-[var(--linea-vidrio)]"
+            style={{
+              left: encaje.x,
+              top: encaje.y,
+              width: ANCHO_DEL_LIENZO * encaje.escala,
+              height: ALTO_DEL_LIENZO * encaje.escala,
+            }}
+          />
+          <div
+            className="absolute left-0 top-0 origin-top-left"
+            style={{
+              width: ANCHO_DEL_LIENZO,
+              height: ALTO_DEL_LIENZO,
+              transform: `translate(${String(encaje.x)}px, ${String(encaje.y)}px) scale(${String(encaje.escala)})`,
+            }}
+          >
+            {children}
+          </div>
+        </>
       )}
     </div>
   );

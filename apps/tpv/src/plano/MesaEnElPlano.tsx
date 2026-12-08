@@ -22,11 +22,12 @@ import {
   elEstadoDeHoy,
   elPorQue,
   elPorQueEnPalabras,
-  HORAS_PARA_AVISAR,
   laPalabra,
   laPalabraCorta,
+  lasHorasParaRevisar,
   llevaDemasiado,
   losMinutos,
+  MINUTOS_PARA_REVISAR,
   loQueDice,
   loHechoEnCocina,
   minutosEnLaMesa,
@@ -193,6 +194,16 @@ function laClaseDelPulso(pulso: ElPulso): string | null {
   return pulso === null ? null : CLASE_DEL_PULSO[pulso];
 }
 
+/**
+ * **Las maneras de colocar lo de dentro** (0170), de la que se prefiere a la que menos: en columna;
+ * el estado y los minutos en una línea; el número a la izquierda y lo demás a su lado (la mesa
+ * alargada de diez, baja y ancha); y las dos cosas a la vez. En la cuadrícula del móvil, las casillas
+ * son todas iguales: en columna o con los minutos al lado.
+ */
+const TODAS_LAS_MANERAS = ['columna', 'junto', 'fila', 'fila-junto'] as const;
+const EN_LA_CUADRICULA = ['columna', 'junto'] as const;
+const SOLO_EN_COLUMNA = ['columna'] as const;
+
 /** Lo que dice la mesa debajo de su nombre. */
 export function comoVaLaMesa(mesa: MesaDelPlano): string {
   return mesa.cuenta === null
@@ -242,7 +253,7 @@ export function Pastilla({
 
 /**
  * **El triángulo del retraso**, arriba a la izquierda (0163): blanco con el triángulo rojo, que sobre
- * la mesa roja se ve. Solo el retraso lo lleva (0169): la mesa de más de seis horas ya no, que con el
+ * la mesa roja se ve. Solo el retraso lo lleva (0169): la mesa abierta demasiado ya no, que con el
  * mismo dibujo parecía otro retraso; ella lleva el borde rojo de puntos.
  */
 function Exclamacion({ dentro }: { readonly dentro: boolean }) {
@@ -283,9 +294,16 @@ export function MesaEnElPlano({
   juntaCon = null,
   enElPlano,
   elegida = false,
+  soloElDibujo = false,
+  minutosParaRevisar = MINUTOS_PARA_REVISAR,
   alTocar,
 }: {
   readonly mesa: MesaDelPlano;
+  /**
+   * **En el editor de la sala** (0170): la misma mesa, dibujada igual, pero sin tocarse (la mueve
+   * el editor) y del tamaño de la pieza que la lleva. Así el editor y la sala son una copia literal.
+   */
+  readonly soloElDibujo?: boolean;
   /**
    * **La reserva que la espera** (la Ampliación 5 · 1, 0153): si está libre, su hora en violeta y quién
    * viene. Abrirla avisa, sin bloquear.
@@ -297,6 +315,8 @@ export function MesaEnElPlano({
   readonly enElPlano: boolean;
   /** La que está abierta en la columna de la derecha (0148): se marca para no perderla. */
   readonly elegida?: boolean;
+  /** A los cuántos minutos abierta lleva el borde rojo de «A revisar» (0170): los del local. */
+  readonly minutosParaRevisar?: number;
   readonly alTocar: () => void;
 }) {
   const cuenta = mesa.cuenta;
@@ -316,7 +336,7 @@ export function MesaEnElPlano({
   const campana = cuenta?.campana === true;
   const pequena = mesa.forma === 'taburete';
   const seHaIdo = cuenta?.suCamareroSeHaIdo === true;
-  const demasiado = llevaDemasiado(cuenta);
+  const demasiado = llevaDemasiado(cuenta, minutosParaRevisar);
   const reservada = cuenta === null && reserva !== null;
   // Quién viene, solo en las dos horas de antes: a mediodía, la mesa de la cena sigue «Libre».
   const pronto = reservada && abrirlaPisaLaReserva(reserva, Date.now());
@@ -336,7 +356,7 @@ export function MesaEnElPlano({
     enCaja ? 'cobro pendiente en la caja' : null,
     cuenta?.pagada === true ? 'pagada, sigue abierta' : null,
     seHaIdo ? `${cuenta.camarero ?? 'su camarero'} ha fichado la salida` : null,
-    demasiado ? `lleva más de ${String(HORAS_PARA_AVISAR)} horas abierta` : null,
+    demasiado ? `lleva más de ${lasHorasParaRevisar(minutosParaRevisar)} abierta` : null,
     reservada ? `reservada a las ${reserva.hora}` : null,
   ].filter((a) => a !== null);
 
@@ -362,12 +382,15 @@ export function MesaEnElPlano({
       reservada ? reserva.hora : '',
       hecho === null ? '' : 'barra',
     ].join('|'),
+    pequena ? SOLO_EN_COLUMNA : enElPlano ? TODAS_LAS_MANERAS : EN_LA_CUADRICULA,
   );
   const boton = (
     <button
       ref={caja}
       type="button"
-      onClick={alTocar}
+      onClick={soloElDibujo ? undefined : alTocar}
+      tabIndex={soloElDibujo ? -1 : undefined}
+      aria-hidden={soloElDibujo || undefined}
       aria-pressed={elegida || undefined}
       aria-label={`Mesa ${mesa.nombre}: ${linea}${avisos.length > 0 ? `, ${avisos.join(', ')}` : ''}`}
       style={color}
@@ -377,6 +400,7 @@ export function MesaEnElPlano({
         // poco desde su centro.
         'flex items-center justify-center overflow-hidden text-center transition-[transform,outline-color] duration-150 active:scale-[0.97]',
         enElPlano ? 'absolute inset-0' : 'relative aspect-[1/0.9] w-full p-e1',
+        soloElDibujo ? 'pointer-events-none' : '',
         forma,
         como.caja,
         seHaIdo || demasiado
@@ -388,9 +412,17 @@ export function MesaEnElPlano({
     >
       {/* **Lo que pasa, primero** (el boceto de Richi, 6-dic): el número; cómo va, con la barra de
           lo que lleva hecho la cocina; cuánto lleva esperando, con su reloj; y abajo, en pequeño,
-          los comensales y el total, que se ven en la cuenta. Lo que no cabe se quita por abajo. */}
-      <span ref={dentro} className="relative flex w-max shrink-0 flex-col items-center gap-[3px]">
+          los comensales y el total, que se ven en la cuenta. **Se coloca según la mesa** (0170):
+          en columna; con el estado y los minutos en una línea («Sin servir · 21 h 50»); o, en una
+          mesa alargada, el número a la izquierda y lo demás a su lado. Lo que no cabe de ninguna
+          manera se quita por abajo (`usarQueQuepa`). */}
+      <span
+        ref={dentro}
+        data-manera="columna"
+        className="group/mesa relative flex w-max shrink-0 flex-col items-center gap-[3px] data-[manera=fila-junto]:flex-row data-[manera=fila]:flex-row data-[manera=fila-junto]:gap-[10px] data-[manera=fila]:gap-[10px]"
+      >
         <span
+          data-fila
           className={[
             'whitespace-nowrap font-extrabold leading-none tabular-nums',
             enElPlano ? 'letra-[27px]' : 'letra-[30px]',
@@ -399,94 +431,117 @@ export function MesaEnElPlano({
           {mesa.nombre}
         </span>
         {!pequena && (
-          <span className="mt-[1px] flex flex-col items-center gap-[3px]">
-            <span
-              className={[
-                'flex items-center justify-center gap-1 whitespace-nowrap leading-tight',
-                cuenta === null
-                  ? 'letra-[12.5px] font-semibold opacity-80'
-                  : 'letra-[14.5px] font-extrabold',
-              ].join(' ')}
-            >
-              {cuenta !== null && <IconoDelEstado como={como} />}
-              {cuenta === null ? (
-                linea
-              ) : (
-                <>
-                  <span className="max-md:hidden">{palabra}</span>
-                  <span className="md:hidden">{laPalabraCorta(mesa.estado, cuenta)}</span>
-                </>
+          <span className="flex flex-col items-center gap-[3px] group-data-[manera=fila-junto]/mesa:items-start group-data-[manera=fila]/mesa:items-start">
+            <span className="flex flex-col items-center gap-[3px] group-data-[manera=fila]/mesa:items-start group-data-[manera=fila-junto]/mesa:flex-row group-data-[manera=junto]/mesa:flex-row group-data-[manera=fila-junto]/mesa:gap-[6px] group-data-[manera=junto]/mesa:gap-[6px]">
+              <span data-fila className="mt-[1px] flex flex-col items-center gap-[3px]">
+                <span
+                  className={[
+                    'flex items-center justify-center gap-1 whitespace-nowrap leading-tight',
+                    cuenta === null
+                      ? 'letra-[12.5px] font-semibold opacity-80'
+                      : 'letra-[14.5px] font-extrabold',
+                  ].join(' ')}
+                >
+                  {cuenta !== null && <IconoDelEstado como={como} />}
+                  {cuenta === null ? (
+                    linea
+                  ) : (
+                    <>
+                      <span className="max-md:hidden">{palabra}</span>
+                      <span className="md:hidden">{laPalabraCorta(mesa.estado, cuenta)}</span>
+                    </>
+                  )}
+                </span>
+                {hecho !== null && (
+                  <span
+                    aria-hidden
+                    className="h-[4px] w-full min-w-[3.5rem] overflow-hidden rounded-redondo bg-current/20"
+                  >
+                    <span
+                      className="block h-full rounded-redondo bg-current"
+                      style={{ width: `${String(hecho * 100)}%` }}
+                    />
+                  </span>
+                )}
+              </span>
+              {cuenta !== null && minutos !== null && (
+                <span
+                  data-se-quita="2"
+                  data-fila
+                  className="mt-[2px] flex items-center justify-center gap-1 whitespace-nowrap letra-[14px] font-bold leading-tight tabular-nums group-data-[manera=fila-junto]/mesa:mt-0 group-data-[manera=junto]/mesa:mt-0"
+                >
+                  <span
+                    aria-hidden
+                    className="hidden opacity-60 group-data-[manera=fila-junto]/mesa:inline group-data-[manera=junto]/mesa:inline"
+                  >
+                    ·
+                  </span>
+                  <IconoReloj size={15} aria-hidden className="shrink-0" />
+                  {minutosEnLaMesa(minutos)}
+                </span>
               )}
             </span>
-            {hecho !== null && (
+            {cuenta !== null && (
               <span
-                aria-hidden
-                className="h-[4px] w-full min-w-[3.5rem] overflow-hidden rounded-redondo bg-current/20"
+                data-se-quita="1"
+                data-fila
+                className="mt-[3px] flex items-center justify-center gap-[6px] whitespace-nowrap rounded-redondo bg-black/10 px-[8px] py-[2px] letra-[11.5px] font-bold leading-tight tabular-nums"
               >
-                <span
-                  className="block h-full rounded-redondo bg-current"
-                  style={{ width: `${String(hecho * 100)}%` }}
-                />
+                {cuenta.personas !== null && (
+                  <>
+                    <span
+                      className="flex items-center gap-[2px]"
+                      aria-label={
+                        cuenta.personas === 1
+                          ? '1 comensal'
+                          : `${String(cuenta.personas)} comensales`
+                      }
+                    >
+                      <IconoPersona size={12} aria-hidden />
+                      {cuenta.personas}
+                    </span>
+                    <span aria-hidden className="h-[10px] w-px bg-current opacity-40" />
+                  </>
+                )}
+                <span>{euros(laCifraDeLaMesa(cuenta))} €</span>
               </span>
             )}
-          </span>
-        )}
-        {cuenta !== null && !pequena && minutos !== null && (
-          <span
-            data-se-quita="2"
-            className="mt-[2px] flex items-center justify-center gap-1 whitespace-nowrap letra-[14px] font-bold leading-tight tabular-nums"
-          >
-            <IconoReloj size={15} aria-hidden className="shrink-0" />
-            {minutosEnLaMesa(minutos)}
-          </span>
-        )}
-        {cuenta !== null && !pequena && (
-          <span
-            data-se-quita="1"
-            className="mt-[3px] flex items-center justify-center gap-[6px] whitespace-nowrap rounded-redondo bg-black/10 px-[8px] py-[2px] letra-[11.5px] font-bold leading-tight tabular-nums"
-          >
-            {cuenta.personas !== null && (
-              <>
-                <span
-                  className="flex items-center gap-[2px]"
-                  aria-label={
-                    cuenta.personas === 1 ? '1 comensal' : `${String(cuenta.personas)} comensales`
-                  }
-                >
-                  <IconoPersona size={12} aria-hidden />
-                  {cuenta.personas}
-                </span>
-                <span aria-hidden className="h-[10px] w-px bg-current opacity-40" />
-              </>
+            {cuenta?.pagada === true && (
+              // **Pagada, sigue abierta** (0167): en dorado, sin tocar su estado ni su color.
+              <span
+                data-fila
+                style={DORADO}
+                className="mt-[2px] whitespace-nowrap rounded-redondo px-e2 text-etiqueta font-extrabold"
+              >
+                Pagada
+              </span>
             )}
-            <span>{euros(laCifraDeLaMesa(cuenta))} €</span>
-          </span>
-        )}
-        {cuenta?.pagada === true && (
-          // **Pagada, sigue abierta** (0167): en dorado, sin tocar su estado ni su color.
-          <span
-            style={DORADO}
-            className="mt-[2px] whitespace-nowrap rounded-redondo px-e2 text-etiqueta font-extrabold"
-          >
-            Pagada
-          </span>
-        )}
-        {reservada && (
-          <span
-            className="mt-[2px] whitespace-nowrap rounded-redondo px-e2 text-etiqueta font-bold leading-snug tabular-nums text-white"
-            style={fondoDegradado('fechas')}
-          >
-            {reserva.hora}
-          </span>
-        )}
-        {enCaja && (
-          <span className="mt-[2px] whitespace-nowrap rounded-redondo bg-mesa-libre px-e2 text-etiqueta font-bold text-sobre-mesa-libre">
-            Cobro en caja
-          </span>
-        )}
-        {seHaIdo && !pequena && !enElPlano && (
-          <span data-se-quita="1" className="whitespace-nowrap text-etiqueta font-bold">
-            {cuenta.camarero ?? 'Su camarero'} ha fichado la salida
+            {reservada && (
+              <span
+                data-fila
+                className="mt-[2px] whitespace-nowrap rounded-redondo px-e2 text-etiqueta font-bold leading-snug tabular-nums text-white"
+                style={fondoDegradado('fechas')}
+              >
+                {reserva.hora}
+              </span>
+            )}
+            {enCaja && (
+              <span
+                data-fila
+                className="mt-[2px] whitespace-nowrap rounded-redondo bg-mesa-libre px-e2 text-etiqueta font-bold text-sobre-mesa-libre"
+              >
+                Cobro en caja
+              </span>
+            )}
+            {seHaIdo && !enElPlano && (
+              <span
+                data-se-quita="1"
+                data-fila
+                className="whitespace-nowrap text-etiqueta font-bold"
+              >
+                {cuenta.camarero ?? 'Su camarero'} ha fichado la salida
+              </span>
+            )}
           </span>
         )}
       </span>
@@ -530,7 +585,10 @@ export function MesaEnElPlano({
   // En el plano: la caja dibujada lleva las sillas alrededor y la mesa dentro.
   const apaisada = mesa.ancho * 16 >= mesa.fondo * 10;
   const laMesa = (
-    <div style={sitio} className="absolute">
+    <div
+      style={soloElDibujo ? undefined : sitio}
+      className={soloElDibujo ? 'pointer-events-none absolute inset-0' : 'absolute'}
+    >
       {lasSillas(mesa.forma, mesa.plazas, apaisada).map((s) => (
         <span
           // Dos sillas no caen en el mismo sitio: su sitio es su clave.
@@ -548,6 +606,7 @@ export function MesaEnElPlano({
       {elPulso}
     </div>
   );
+  if (soloElDibujo) return laMesa;
   return (
     <>
       {laMesa}

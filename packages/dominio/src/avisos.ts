@@ -81,6 +81,8 @@ export const TIPOS_DE_AVISO = [
   'calendario.nota',
   // ── Estook Pay · 2 · 1 (decisión 0161) ──────────────────────────────────
   'tarjeta.alta',
+  // ── La caja y la sala a fondo (decisión 0170) ───────────────────────────
+  'caja.otro_dia',
 ] as const;
 
 export type TipoDeAviso = (typeof TIPOS_DE_AVISO)[number];
@@ -507,6 +509,17 @@ export const COMO_ES_EL_AVISO: Readonly<Record<TipoDeAviso, ComoEsElAviso>> = {
     grupo: 'Negocio',
     deTuEquipo: false,
     correoDeFabrica: true,
+    movilDeFabrica: true,
+  },
+  // La caja de otro día (0170): se olvidó cerrar la del sábado y sigue cobrando con ella. Nunca se
+  // cierra sola (el cajón hay que contarlo): se avisa al gerente, una vez por caja, cada mañana que
+  // siga abierta la primera vez. **Al móvil**: es algo que hacer, y el TPV también lo dice al entrar.
+  'caja.otro_dia': {
+    nombre: 'Una caja sigue abierta de otro día',
+    explica: 'Se olvidó cerrarla. Uno por caja; se cierra en el TPV, contando el cajón.',
+    grupo: 'Negocio',
+    deTuEquipo: false,
+    correoDeFabrica: false,
     movilDeFabrica: true,
   },
 };

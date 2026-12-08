@@ -8,6 +8,7 @@ import {
   SECRETO_DEL_ADMIN_DE_EJEMPLO,
 } from '../semillas/acceso.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
+import { servirLaMesa } from './la-mesa-servida.ts';
 import { entrarFichando, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
 
 /**
@@ -55,7 +56,7 @@ async function enLaCaja(correo: string): Promise<string> {
   return tokenDelAparato(dentro.turno, llaveDeLaCaja);
 }
 
-/** Una mesa, pedida y cobrada entera con tarjeta. */
+/** Una mesa, pedida, comida y cobrada entera con tarjeta: queda libre. */
 async function venderEnElTpv(platos: { nombre: string; cantidad: number }[], total: number) {
   const cuenta = crypto.randomUUID();
   losDatos(
@@ -77,12 +78,14 @@ async function venderEnElTpv(platos: { nombre: string; cantidad: number }[], tot
       })),
     }),
   );
+  await servirLaMesa(base, cuenta);
   losDatos(
     await api.ejecutar(await enLaCaja(SARA), 'cobrar', {
       cobro_id: crypto.randomUUID(),
       cuenta_id: cuenta,
       que: 'toda',
       importe: total,
+      liberar: true,
       pagos: [{ forma: 'tarjeta', importe: total }],
     }),
   );

@@ -1,10 +1,5 @@
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
-import {
-  ALERGENOS,
-  enSuOrden,
-  NOMBRE_CORTO_DEL_ALERGENO,
-  type PapelCompuesto,
-} from '@estook/dominio';
+import { ALERGENOS, enSuOrden, NOMBRE_CORTO_DEL_ALERGENO } from '@estook/dominio';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { puedeEditar } from '@estook/permisos';
 import {
@@ -29,15 +24,8 @@ import {
   IconoReintentar,
   type Icono,
 } from '@estook/iconos';
-import {
-  Boton,
-  CAJA,
-  Cargando,
-  Envoltorio,
-  ErrorEnCristiano,
-  Hoja,
-  PapelEnPantalla,
-} from '@estook/ui';
+import { Boton, CAJA, Cargando, Envoltorio, ErrorEnCristiano, Hoja } from '@estook/ui';
+import { loQueDiceLaCuenta, type LaCuentaPedida } from './laCuentaEnPapel.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { losGruposParaServir } from '../logica/loServido.ts';
 import {
@@ -56,6 +44,7 @@ import { guardarBorrador, leerBorrador, type LineaNueva } from '../logica/comand
 import { comoLineasNuevas, loQueSeRepite, loUltimoPedido } from '../logica/repetirPedido.ts';
 import { LaCuenta } from './LaCuenta.tsx';
 import { LoServido } from './LoServido.tsx';
+import { LiberarLaMesa } from './LiberarLaMesa.tsx';
 import { Cobrar } from '../caja/Cobrar.tsx';
 import { CobrarElPendiente } from '../caja/CobrarElPendiente.tsx';
 import type { CobroPendienteEnLaMesa } from '../datos/tipos.ts';
@@ -97,9 +86,7 @@ export type PasoDeLaMesa =
   | 'anular'
   | 'servido'
   | 'cobrar'
-  | 'cobrar_pendiente'
-  /** La cuenta en la pantalla, sin impresora para ella (0169). */
-  | 'cuenta';
+  | 'cobrar_pendiente';
 
 /** De qué menú sale cada paso, para «Volver». */
 const VUELVE_A: Readonly<Partial<Record<PasoDeLaMesa, PasoDeLaMesa>>> = {
@@ -157,7 +144,6 @@ export function OpcionesDeLaMesa({
   enLinea = false,
   alRepetir,
   conMoverYNota = false,
-  laCuentaEnPapel = null,
 }: {
   readonly cuenta: CuentaEnElPlano;
   readonly plano: ElPlano;
@@ -182,11 +168,6 @@ export function OpcionesDeLaMesa({
    * la cabecera de la mesa solo lleva volver, el título, buscar y «···», como en la maqueta.
    */
   readonly conMoverYNota?: boolean;
-  /**
-   * **La cuenta ya pedida** (0169): desde dentro de la mesa, sin impresora, la pide «Cuenta» y aquí se
-   * enseña (`empiezaEn` «cuenta»).
-   */
-  readonly laCuentaEnPapel?: PapelCompuesto | null;
 }) {
   const { porPases, notaParaCocina } = cuenta;
   const { yo, aparato } = usarSesion();
@@ -215,9 +196,6 @@ export function OpcionesDeLaMesa({
   const esJefe = puedeEditar(yo.permisos, 'accion.quitar_de_cocina');
   const impresoras = usarLasImpresoras(usarAlSegundo());
   const [impreso, setImpreso] = useState<string | null>(null);
-  const [papel, setPapel] = useState<PapelCompuesto | null>(laCuentaEnPapel);
-  /** De dónde se fue a la cuenta en la pantalla: «Volver» vuelve ahí (la mesa o el cobro). */
-  const [antesDeLaCuenta, setAntesDeLaCuenta] = useState<PasoDeLaMesa | null>(null);
 
   async function hacer(nombre: string, entrada: unknown, despues: () => void = alCerrar) {
     setHaciendo(true);
@@ -240,7 +218,6 @@ export function OpcionesDeLaMesa({
   const mesa = usarLaMesa(cuenta.cuentaId, usarAlSegundo());
   const grupos = losGruposDeLaCuenta(mesa.data, []);
   const repetible = loUltimoPedido(mesa.data?.platos ?? []);
-  const hayParaLaCuenta = impresoras.data?.hayParaLaCuenta === true;
 
   /**
    * «Volver»: de una opción, a su menú; de un menú o de la nota, a la mesa si se entró por
@@ -249,10 +226,6 @@ export function OpcionesDeLaMesa({
   const volver = () => {
     setFallo(null);
     setTexto('');
-    if (paso === 'cuenta' && antesDeLaCuenta !== null && antesDeLaCuenta !== 'cuenta') {
-      setPaso(antesDeLaCuenta);
-      return;
-    }
     const menu =
       VUELVE_A[paso] ??
       (conMoverYNota && (paso === 'mover' || paso === 'nota') ? 'mas' : undefined);
@@ -262,31 +235,28 @@ export function OpcionesDeLaMesa({
   };
 
   /**
-   * **«Cuenta»** (0169): con impresora, sale por ella; sin ella, la API devuelve el papel y se enseña
-   * aquí. Lo decide la API, no lo que este aparato cree de las impresoras.
+   * **«Cuenta»**, siempre (0169), y **en papel** (0170; Richi, 7-dic): por la impresora de este aparato
+   * o la de la caja. Sin ninguna, lo dice y dónde se añade. Lo decide la API.
    */
-  async function pedirLaCuenta(): Promise<{ dice: string; bien: boolean } | null> {
+  async function pedirLaCuenta(): Promise<{ dice: string; bien: boolean }> {
     setImpreso(null);
     setHaciendo(true);
     setFallo(null);
-    const hecho = await ejecutar<{ trabajoId: string | null; papel?: PapelCompuesto }>(
-      'imprimir_la_cuenta',
-      { cuenta_id: cuenta.cuentaId },
-    );
+    const hecho = await ejecutar<LaCuentaPedida>('imprimir_la_cuenta', {
+      cuenta_id: cuenta.cuentaId,
+    });
     setHaciendo(false);
     if (!hecho.ok) {
       setFallo(hecho.error);
       return { dice: hecho.error.quePasa, bien: false };
     }
-    if (hecho.datos.papel !== undefined) {
-      setPapel(hecho.datos.papel);
-      if (paso !== 'cuenta') setAntesDeLaCuenta(paso);
-      setPaso('cuenta');
-      return null;
+    const dice = loQueDiceLaCuenta(hecho.datos);
+    if ('fallo' in dice) {
+      setFallo(dice.fallo);
+      return { dice: `${dice.fallo.quePasa} ${dice.fallo.queSePuedeHacer}`, bien: false };
     }
-    const dice = 'La cuenta sale por la impresora de la caja.';
-    setImpreso(dice);
-    return { dice, bien: true };
+    setImpreso(dice.dice);
+    return dice;
   }
 
   const iconos = (
@@ -378,13 +348,13 @@ export function OpcionesDeLaMesa({
         }}
       />
     ) : null,
-    // **Siempre que haya algo que cobrar** (0169): sin impresora, se enseña en la pantalla.
+    // **Siempre que haya algo que cobrar** (0169), en papel (0170): sin impresora, dice dónde se añade.
     conAlgo && loQueQueda > 0 ? (
       <BotonDeLaMesa
         key="cuenta"
         icono={IconoCuenta}
         texto="Cuenta"
-        etiqueta={hayParaLaCuenta ? 'Imprimir la cuenta' : 'Enseñar la cuenta en la pantalla'}
+        etiqueta="Imprimir la cuenta"
         tono="azul"
         onClick={() => {
           void pedirLaCuenta();
@@ -465,7 +435,6 @@ export function OpcionesDeLaMesa({
       <Cobrar
         mesa={mesa.data}
         alPedirLaCuenta={pedirLaCuenta}
-        conImpresoraParaLaCuenta={hayParaLaCuenta}
         sinMandarAqui={sinMandarAqui}
         pendientes={pendientes}
         alCobrarElPendiente={(p) => {
@@ -484,64 +453,6 @@ export function OpcionesDeLaMesa({
   if (paso === 'servido') {
     return (
       <LoServido titulo={cuenta.titulo} mesa={mesa.data} alVolver={volver} alAcabar={volver} />
-    );
-  }
-
-  if (paso === 'cuenta') {
-    // **La cuenta en la pantalla** (0169): la misma que saldría en papel, para enseñársela al cliente.
-    return (
-      <LaHojaDeLaMesa
-        enLinea={enLinea}
-        alCerrar={alCerrar}
-        titulo={`La cuenta · ${cuenta.titulo}`}
-        pie={
-          <div className="grid grid-cols-2 gap-e2">
-            <Boton tono="secundario" tamano="l" ancho onClick={volver}>
-              Volver
-            </Boton>
-            {cobra && loQueQueda > 0 ? (
-              <Boton
-                tono="principal"
-                tamano="l"
-                ancho
-                icono={<IconoCobrar size={20} aria-hidden />}
-                onClick={() => {
-                  setPaso('cobrar');
-                }}
-              >
-                Cobrar
-              </Boton>
-            ) : (
-              <span />
-            )}
-          </div>
-        }
-      >
-        <p className="mb-e3 mt-e2 text-secundario text-texto-suave">
-          Sin impresora para la cuenta: enséñasela al cliente. La mesa ya está en «Cobro».
-        </p>
-        {fallo !== null && (
-          <div className="mb-e4">
-            <ErrorEnCristiano error={fallo} />
-          </div>
-        )}
-        {papel !== null ? (
-          <PapelEnPantalla papel={papel} />
-        ) : haciendo ? (
-          <Cargando que="la cuenta" />
-        ) : (
-          <Boton
-            tono="secundario"
-            tamano="l"
-            ancho
-            onClick={() => {
-              void pedirLaCuenta();
-            }}
-          >
-            Ver la cuenta
-          </Boton>
-        )}
-      </LaHojaDeLaMesa>
     );
   }
 
@@ -1012,31 +923,24 @@ export function OpcionesDeLaMesa({
       )}
 
       {paso === 'liberar' && (cuenta.pendienteCentimos ?? 0) <= 0 && (
-        <div className="flex flex-col gap-e4">
-          {(cuenta.loSiguiente.que === 'mandar' || sinMandarAqui > 0) && (
-            <p className="rounded-medio bg-atencion-suave px-e3 py-e2 font-semibold text-atencion">
-              Tiene platos sin mandar: si la liberas, no llegarán a la cocina.
-            </p>
-          )}
-          <p>
-            La mesa queda libre en el plano. Liberarla no hace ningún ticket: cada cobro ya tiene el
-            suyo, y lo pagado no se vuelve a cobrar. Lo que quede en cocina se sigue haciendo.
-          </p>
-          <Botonera alVolver={volver}>
-            <Boton
-              tono="principal"
-              cargando={haciendo}
-              onClick={() => {
-                void hacer('liberar_mesa', { cuenta_id: cuenta.cuentaId }, () => {
-                  alCerrar();
-                  irAlPlano();
-                });
-              }}
-            >
-              Liberar la mesa
-            </Boton>
-          </Botonera>
-        </div>
+        // **Con algo por servir, pregunta** (0170): la lista y «¿Seguro que quieres liberarla?».
+        <LiberarLaMesa
+          titulo={cuenta.titulo}
+          cuentaId={cuenta.cuentaId}
+          mesa={mesa.data}
+          sinMandarAqui={sinMandarAqui}
+          laSalaMarcaLaCocina={mesa.data?.marcanServido?.cocina === true}
+          // Una API de antes no dice los minutos de «A revisar», ni entiende la pregunta.
+          conLaApiNueva={plano.minutosParaRevisar !== undefined}
+          haciendo={haciendo}
+          alLiberar={(como) => {
+            void hacer('liberar_mesa', { cuenta_id: cuenta.cuentaId, ...como }, () => {
+              alCerrar();
+              irAlPlano();
+            });
+          }}
+          alVolver={volver}
+        />
       )}
 
       {paso === 'anular' && (

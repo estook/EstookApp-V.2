@@ -41,7 +41,7 @@ import { comoSeVe, laCifraDeLaMesa } from './MesaEnElPlano.tsx';
  *   · **Cobro**: las que han pedido la cuenta, o acabaron hace los minutos del local (15 de
  *     fábrica), la que más lleva primero (0131, 0163)
  *   · **Efectivo por cobrar**: lo que dejó un camarero para la caja (0145), solo en la caja
- *   · **A revisar**: una mesa abierta más de seis horas (0148), que casi siempre es una que se
+ *   · **A revisar**: una mesa abierta demasiado (0148; 2 h 30 de fábrica, 0170), casi siempre una que se
  *     quedó sin cerrar. Antes «Para el encargado» y solo a él (Richi, 6-dic: «¿por qué deberían
  *     avisar al encargado?»): la ve quien está en la sala, y va solo aquí, no también en «Cobro»
  *
@@ -82,13 +82,16 @@ function lasTareas(
     readonly alTomarNota: (cuentaId: string) => void;
   },
 ): (readonly [string, readonly UnaTarea[]])[] {
-  // **Cada mesa, en un grupo como mucho** (`loQuePideLaMesa`, 0169): más de seis horas, solo en «A
-  // revisar»; en rojo, solo en «Con retraso»; si no, en lo suyo. La entrada del TPV cuenta igual.
+  // **Cada mesa, en un grupo como mucho** (`loQuePideLaMesa`, 0169): abierta demasiado (2 h 30 de
+  // fábrica, 0170), solo en «A revisar»; en rojo, solo en «Con retraso»; si no, en lo suyo. La entrada del TPV cuenta igual.
   const estadoDe = (c: CuentaEnElPlano) => elEstadoDeHoy(c.comoVa, c) as ComoVaLaMesa;
   const pide = new Map(
     abiertas.map((c) => [
       c.cuentaId,
-      loQuePideLaMesa({ comoVa: estadoDe(c), retraso: c.retraso === true, minutos: c.minutos }),
+      loQuePideLaMesa(
+        { comoVa: estadoDe(c), retraso: c.retraso === true, minutos: c.minutos },
+        plano.minutosParaRevisar,
+      ),
     ]),
   );
   const lasQue = (que: LoQuePideLaMesa) => abiertas.filter((c) => pide.get(c.cuentaId) === que);

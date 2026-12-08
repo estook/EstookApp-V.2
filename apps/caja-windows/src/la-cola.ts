@@ -17,6 +17,10 @@ import type { LoQueSabeElCentro } from './el-centro.ts';
  *   3 · traduce cada papel a ESC/POS y lo manda, **en orden**, uno detrás de otro
  *   4 · dice a la API cómo salió cada uno y cómo está cada impresora (`apuntar_lo_impreso`)
  *
+ * **El cajón** (0170, antes de la prueba en el local del amigo): se abre **aunque la impresora no
+ * tenga papel** (el pulso no gasta papel) y **nunca por la de reserva**, que sería abrir el cajón de
+ * otra impresora, o ninguno. Y no se abre tarde: la API no da el que lleva más de 20 segundos.
+ *
  * Una vuelta cada vez que llega el toque al segundo, y una por minuto por si se pierde. **Nunca
  * dos vueltas a la vez**: lo que llega mientras tanto, se hace en la siguiente. Lo que no sale
  * vuelve a la cola y lo intenta la vuelta siguiente (la API lo para a los cinco intentos).
@@ -76,6 +80,12 @@ function elEstado(como: ComoEstaElPapel | 'no_responde'): EstadoDeLaImpresora {
 }
 
 const SE_PUEDE_IMPRIMIR: ReadonlySet<EstadoDeLaImpresora> = new Set(['lista', 'poco_papel']);
+/** El cajón no gasta papel: sin papel, también se abre. */
+const SE_PUEDE_ABRIR_EL_CAJON: ReadonlySet<EstadoDeLaImpresora> = new Set([
+  'lista',
+  'poco_papel',
+  'sin_papel',
+]);
 
 export interface ComoFueLaVuelta {
   readonly impresos: number;
@@ -104,11 +114,12 @@ export async function unaVuelta(fuera: LoDeFuera): Promise<ComoFueLaVuelta> {
   const apuntados: LoQueSeApunta['trabajos'][number][] = [];
   for (const t of cola.trabajos) {
     const estado = await comoEstaYa(t.impresora.id, t.impresora.direccion);
+    const esElCajon = t.tipo === 'cajon';
     let salio: ComoSalio = {
       salio: false,
       porque: estado === 'sin_papel' ? 'Sin papel' : 'No responde',
     };
-    if (SE_PUEDE_IMPRIMIR.has(estado)) {
+    if ((esElCajon ? SE_PUEDE_ABRIR_EL_CAJON : SE_PUEDE_IMPRIMIR).has(estado)) {
       salio = await fuera.mandar(
         t.impresora.direccion,
         aEscPos(t.papel, ancho(t.impresora.anchoMm)),
@@ -116,7 +127,8 @@ export async function unaVuelta(fuera: LoDeFuera): Promise<ComoFueLaVuelta> {
       if (!salio.salio) estados.set(t.impresora.id, 'no_responde');
     }
     let porLaReserva = false;
-    if (!salio.salio && t.reserva !== null) {
+    // El cajón, nunca por la de reserva: abriría el de otra impresora, o ninguno.
+    if (!salio.salio && !esElCajon && t.reserva !== null) {
       const deLaReserva = await comoEstaYa(t.reserva.id, t.reserva.direccion);
       if (SE_PUEDE_IMPRIMIR.has(deLaReserva)) {
         const otra = await fuera.mandar(

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { enDinero } from '@estook/dominio';
+import { enDinero, laCajaDeOtroDia } from '@estook/dominio';
 import { Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { LoApruebaUnEncargado } from '../mesa/LoApruebaUnEncargado.tsx';
-import { eurosConSimbolo } from '../logica/texto.ts';
+import { eurosConSimbolo, laHora } from '../logica/texto.ts';
 import { irA } from '../navegar.ts';
 import { ContarOEscribir } from './ContarOEscribir.tsx';
 import { SIN_CONTAR, elTotalDe, loContadoParaLaApi, type LoContado } from './loContado.ts';
@@ -57,8 +57,8 @@ export function AbrirCaja({
   if (c.abierta?.deOtroDia === true) {
     return (
       <Aviso
-        titulo="La caja de ayer sigue abierta"
-        frase={`La abrió ${c.abierta.abiertaPor}. Mientras, se sigue cobrando con ella. Ciérrala contando el cajón y después abre la de hoy.`}
+        titulo={laCajaDeOtroDia(c.abierta.fecha, laHora(c.abierta.desde))}
+        frase={`La abrió ${c.abierta.abiertaPor}. Mientras, se sigue cobrando con ella. Ciérrala contando el cajón (cada día va por separado a su cierre) y después abre la de hoy.`}
         accion={{
           texto: 'Cerrarla',
           alTocar: () => {

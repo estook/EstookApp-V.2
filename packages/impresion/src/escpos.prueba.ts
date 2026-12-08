@@ -102,9 +102,9 @@ describe('el papel, en bytes', () => {
     expect(Array.from(bytes.slice(-4))).toEqual([0x1d, 0x56, 0x42, 0x00]);
   });
 
-  it('el cajón es el pulso al pin 2, y nada más que se vea', () => {
+  it('el cajón es el pulso al pin 2 y al pin 5 (otras marcas), y nada más que se vea', () => {
     expect(Array.from(aEscPos(abrirElCajonEnPapel()))).toEqual([
-      0x1b, 0x40, 0x1b, 0x74, 19, 0x1b, 0x70, 0x00, 0x19, 0xfa,
+      0x1b, 0x40, 0x1b, 0x74, 19, 0x1b, 0x70, 0x00, 0x19, 0xfa, 0x1b, 0x70, 0x01, 0x19, 0xfa,
     ]);
   });
 

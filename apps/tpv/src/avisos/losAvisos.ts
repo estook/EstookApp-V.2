@@ -19,7 +19,7 @@ import { minutosHasta, susMesas, type AvisoDeReserva } from '../reservas/logica.
  *   · **las reservas** (violeta, la Ampliación 5 · 1, 0153): una nueva de la web o de otro aparato,
  *     «llegan en 10 minutos» y «llevan 15 de retraso»; «Ver» abre Reservas
  *
- * La mesa abierta más de seis horas ya no va aquí: es un estado, no algo que pasa, y está en «A
+ * La mesa abierta demasiado (2 h 30 de fábrica, 0170) ya no va aquí: es un estado, no algo que pasa, y está en «A
  * revisar» de «Ahora» (6-dic). Agitaría la campana toda la noche.
  *
  * Cálculo puro: qué avisos hay ahora y en qué orden. Pintarlos, sonar y vibrar es de `LosAvisos`.

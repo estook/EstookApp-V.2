@@ -320,8 +320,15 @@ export interface DeUnVistazo {
     readonly comensales: number;
     readonly porHacer: number;
   };
-  /** «Abierta · desde las 12:02 · Ricardo». Nula si el aparato no tiene cajón o está cerrada. */
-  readonly caja: { readonly desde: string; readonly por: string } | null;
+  /**
+   * «Abierta · desde las 12:02 · Ricardo». Nula si el aparato no tiene cajón o está cerrada. Con
+   * `deOtroDia`, el día del restaurante en que se abrió, si no es hoy (0170): «Del domingo 6».
+   */
+  readonly caja: {
+    readonly desde: string;
+    readonly por: string;
+    readonly deOtroDia?: string | null;
+  } | null;
   /**
    * «Conectados 8 de 9»: los aparatos que han latido en los últimos dos minutos (como Ajustes ›
    * Aparatos) y las impresoras que responden. El aviso, la primera impresora que no.
@@ -485,7 +492,7 @@ async function deUnVistazo(
   try {
     return await enUnPuntoDeGuardado(contexto, (aparte) =>
       enNombreDelSistema(aparte, async () => {
-        const { enPlano } = await lasCuentasAbiertasEnElPlano(aparte, localId);
+        const { enPlano, minutos } = await lasCuentasAbiertasEnElPlano(aparte, localId);
         const conMesa = enPlano.filter((c) => c.fila.mesa_id !== null).map((c) => c.cuenta);
         // El efectivo que espera, el de la pantalla del PIN: el sistema no lee los nombres de las
         // personas, y el plano, sin ellos, no ve los pendientes de cada mesa.
@@ -497,6 +504,7 @@ async function deUnVistazo(
             efectivo: pendientes.filter((p) => p.cuentaId === c.cuentaId).length,
           })),
           enLaCaja,
+          minutos.revisar,
         );
         // La hora y el nombre de pila, sin abrir la tabla de personas al sistema (0153). Aparte: con
         // la API desplegada antes de migrar, falta esa línea y no las demás tarjetas.
@@ -510,6 +518,28 @@ async function deUnVistazo(
                     from estook.quien_abrio_la_caja(${aparato.terminalId}::uuid)
                 `,
               ).catch(() => []);
+        // **La caja de otro día** (0170): el día del restaurante en que se abrió, si no es hoy. Aparte,
+        // para que un fallo aquí no quite la tarjeta.
+        const desdeLaCaja = caja[0]?.desde ?? null;
+        const deOtroDia =
+          desdeLaCaja === null
+            ? null
+            : await enUnPuntoDeGuardado(
+                aparte,
+                (solo) => solo.sql<{ dia: string | null }[]>`
+                  select case
+                           when ((${desdeLaCaja}::timestamptz at time zone l.zona_horaria)
+                                  - l.hora_de_corte::interval)::date
+                              < ((${contexto.ahora.toISOString()}::timestamptz at time zone l.zona_horaria)
+                                  - l.hora_de_corte::interval)::date
+                           then (((${desdeLaCaja}::timestamptz at time zone l.zona_horaria)
+                                  - l.hora_de_corte::interval)::date)::text
+                         end as dia
+                    from estook.local l where l.id = ${localId}::uuid
+                `,
+              )
+                .then((f) => f[0]?.dia ?? null)
+                .catch(() => null);
         const aparatos = await aparte.sql<{ estan: number; de: number }[]>`
           select count(*) filter (where ultimo_latido_en > ${haceUnRato}::timestamptz)::int as estan,
                  count(*)::int as de
@@ -561,7 +591,8 @@ async function deUnVistazo(
             comensales: conMesa.reduce((n, c) => n + (c.personas ?? 0), 0),
             porHacer,
           },
-          caja: abierta === undefined ? null : { desde: abierta.desde, por: abierta.por },
+          caja:
+            abierta === undefined ? null : { desde: abierta.desde, por: abierta.por, deOtroDia },
           conectados: {
             estan: (aparatos[0]?.estan ?? 0) + impresoras.length - sinResponder.length,
             de: (aparatos[0]?.de ?? 0) + impresoras.length,

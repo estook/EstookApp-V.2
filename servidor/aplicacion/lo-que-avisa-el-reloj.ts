@@ -9,6 +9,7 @@ import {
   diaDeLaSemana,
   fechaEnElLocal,
   hayDatos,
+  laCajaDeOtroDia,
   lasCifrasDelCorreo,
   lasFrasesJuntas,
   masDias,
@@ -23,6 +24,7 @@ import { loQueTocaContar } from './inventario.ts';
 import { elInforme } from './consultas/informes.ts';
 import type { Contexto } from './contrato.ts';
 import { enUnPuntoDeGuardado } from './punto-de-guardado.ts';
+import { enNombreDelSistema } from './pago.ts';
 import { DIAS_ENTRE_LECTURAS, ponerAlDiaLaNota } from './nota-de-google.ts';
 import { comoLista } from './listas.ts';
 import { elLibroDelLocal, loDeLaCuenta } from './escandallos.ts';
@@ -43,6 +45,8 @@ import { apuntarUnFallo } from '../infraestructura/fallos.ts';
  *   4 · **La nota en Google** (mejora 19), si lleva tres días sin mirarse.
  *   5 · **Un plato cruza la raya** (M9 · 3): pasa de tu objetivo o empieza a perder
  *       dinero en un canal desde ayer, a quien ve lo que cuesta cada plato.
+ *   6 · **Una caja sigue abierta de otro día** (0170): se olvidó cerrar la del sábado.
+ *       Nunca se cierra sola; se avisa al gerente, una vez por caja.
  *
  * ── A nombre de quien lo recibe ──────────────────────────────────────────────
  *
@@ -304,6 +308,55 @@ async function loQueEstaBajoMinimo(contexto: Contexto, local: LocalDelReloj): Pr
   return avisos;
 }
 
+// ── 6 · La caja de otro día (0170) ───────────────────────────────────────────
+
+/**
+ * **Una caja que sigue abierta de otro día** (Richi, 7-dic, aprobado tal cual): «La caja del sábado 5
+ * sigue abierta desde las 18:02», al gerente, en la campana y al móvil, **una vez por caja** (la clave
+ * es la caja). Nunca se cierra sola: el cajón hay que contarlo, y eso se hace en el TPV. El día es el
+ * del restaurante, con la hora de corte del local.
+ */
+async function lasCajasDeOtroDia(contexto: Contexto, local: LocalDelReloj): Promise<number> {
+  // Las cajas se leen como el sistema: el reloj no es nadie del local.
+  const cajas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ id: string; cajon: string; fecha: string; hora: string }[]>`
+      select t.id::text as id, c.nombre as cajon, t.fecha_operativa::text as fecha,
+             to_char(t.abierta_en at time zone l.zona_horaria, 'HH24:MI') as hora
+        from estook.turno_de_caja t
+        join estook.cajon c on c.id = t.cajon_id
+        join estook.local l on l.id = t.local_id
+       where t.local_id = ${local.id}::uuid and t.cerrada_en is null
+         and t.fecha_operativa
+             < ((${contexto.ahora.toISOString()}::timestamptz at time zone l.zona_horaria)
+                - l.hora_de_corte::interval)::date
+       order by t.abierta_en
+    `,
+  );
+  if (cajas.length === 0) return 0;
+  const quienes = await aQuien(contexto, local.id, 'caja.otro_dia');
+  let avisos = 0;
+  for (const caja of cajas) {
+    avisos += await avisar(
+      contexto,
+      {
+        tipo: 'caja.otro_dia',
+        organizacionId: local.organizacionId,
+        localId: local.id,
+        clave: caja.id,
+        texto: () => ({
+          titulo: laCajaDeOtroDia(caja.fecha, caja.hora),
+          detalle: `${caja.cajon}. Ciérrala en el TPV contando el cajón: cada día va por separado.`,
+        }),
+        ir: `/servicio/jornada/cierre?dia=${caja.fecha}`,
+        quien: null,
+      },
+      quienes,
+    );
+  }
+  return avisos;
+}
+
 // ── 4 · Los lunes, lo que toca contar y los mínimos (M8 · 0078) ─────────────
 
 /** Si hoy es lunes en el local: lo de inventario va una vez por semana. */
@@ -501,6 +554,7 @@ export async function loQueAvisaElReloj(
       ['avisar de lo que toca contar', (c) => loQueTocaContarElLunes(c, local)],
       ['rehacer los mínimos', (c) => rehacerLosMinimos(c, local)],
       ['avisar de los platos que cruzan la raya', (c) => losPlatosQueCruzan(c, local)],
+      ['avisar de la caja de otro día', (c) => lasCajasDeOtroDia(c, local)],
     ];
     for (const [que, hacer] of pasos) {
       const hecho = await aparte(contexto, `${que} de ${local.nombre}`, hacer);

@@ -2,11 +2,14 @@ import { useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   MINUTOS_DE_ESPERA,
+  MINUTOS_PARA_REVISAR,
+  lasHorasParaRevisar,
   MINUTOS_DE_LA_BEBIDA,
   MINUTOS_DE_LA_CAMPANA,
   MINUTOS_PARA_LA_CUENTA,
   MINUTOS_PARA_MARCHAR,
   TOPES_DE_LOS_MINUTOS_DE_ESPERA,
+  TOPES_DE_LOS_MINUTOS_PARA_REVISAR,
   TOPES_DE_LOS_MINUTOS_DE_LA_BEBIDA,
   TOPES_DE_LOS_MINUTOS_DE_LA_CAMPANA,
   TOPES_DE_LOS_MINUTOS_PARA_LA_CUENTA,
@@ -30,7 +33,6 @@ import {
 } from '@estook/iconos';
 import { ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import { HORAS_PARA_AVISAR } from '../logica/comoVaLaMesa.ts';
 import { DORADO } from '../mesa/Pagado.tsx';
 
 /**
@@ -43,8 +45,8 @@ import { DORADO } from '../mesa/Pagado.tsx';
  * **El rojo, con todos sus porqués** (0169; Richi, 7-dic: «unos salen listo en verde, otros en rojo…
  * no entiendo»): la cocina a lo de «tarde» de Cocina y barra, la bebida sin servir a sus minutos, y
  * lo que la sala tiene que hacer y no hace (sin pedir, sin mandar, marchar, la cuenta pedida) a los
- * minutos de espera. Y lo que la mesa lleva encima de su color: la campana, «Pagada», el borde de más
- * de seis horas y quién la lleva.
+ * minutos de espera. Y lo que la mesa lleva encima de su color: la campana, «Pagada», el borde de
+ * abierta demasiado (2 h 30 de fábrica, que se cambia aquí, 0170) y quién la lleva.
  *
  * Los minutos solo los cambia quien ajusta el TPV, en la caja; los demás ven los colores.
  */
@@ -61,6 +63,8 @@ interface LosMinutos {
   readonly minutosDeLaBebida?: number;
   /** Lo que la sala tiene que hacer, en rojo a los minutos (0169). Una API de antes no lo dice. */
   readonly minutosDeEspera?: number;
+  /** A los cuántos minutos abierta va la mesa a «A revisar» (0170). Una API de antes no lo dice. */
+  readonly minutosParaRevisar?: number;
 }
 
 const LOS_FIJOS: readonly {
@@ -110,7 +114,7 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
     },
   });
   const [abierta, setAbierta] = useState<
-    'marchar' | 'cuenta' | 'campana' | 'bebida' | 'espera' | null
+    'marchar' | 'cuenta' | 'campana' | 'bebida' | 'espera' | 'revisar' | null
   >(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
@@ -122,6 +126,7 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
     minutos_de_la_campana?: number;
     minutos_de_la_bebida?: number;
     minutos_de_espera?: number;
+    minutos_para_revisar?: number;
   }) {
     if (datos === undefined) return;
     setOcupado(true);
@@ -142,9 +147,10 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
     void memoria.invalidateQueries({ queryKey: ['sala', 'el_plano'] });
   }
 
-  const abrir = (cual: 'marchar' | 'cuenta' | 'campana' | 'bebida' | 'espera') => () => {
-    setAbierta(abierta === cual ? null : cual);
-  };
+  const abrir =
+    (cual: 'marchar' | 'cuenta' | 'campana' | 'bebida' | 'espera' | 'revisar') => () => {
+      setAbierta(abierta === cual ? null : cual);
+    };
   return (
     <section aria-label="Los colores de la sala" className="flex max-w-[44rem] flex-col gap-e3">
       <div className="flex flex-col gap-e1">
@@ -283,15 +289,31 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
             </span>
           }
         />
-        <FilaConMuestra
-          nombre={`Más de ${String(HORAS_PARA_AVISAR)} h`}
-          explica="Abierta desde hace mucho: cóbrala o libérala. Sale en «A revisar»"
+        {/* **Abierta demasiado** (0170): 2 h 30 de fábrica, de media en media hora. */}
+        <ConMinutos
+          nombre={`Más de ${lasHorasParaRevisar(datos?.minutosParaRevisar ?? MINUTOS_PARA_REVISAR)}`}
+          color="var(--color-mesa-retraso)"
+          icono={IconoReloj}
           muestra={
             <span
               aria-hidden
               className="size-[30px] shrink-0 rounded-[9px] border-[3px] border-dashed border-mal"
             />
           }
+          explica={() => 'Abierta desde hace mucho: cóbrala o libérala. Sale en «A revisar»'}
+          deFabrica={MINUTOS_PARA_REVISAR}
+          minutos={datos?.minutosParaRevisar}
+          topes={TOPES_DE_LOS_MINUTOS_PARA_REVISAR}
+          paso={30}
+          enPalabras={lasHorasParaRevisar}
+          abierta={abierta === 'revisar'}
+          ocupado={ocupado}
+          alAbrir={abrir('revisar')}
+          alCambiar={(n) => {
+            if (n !== null && datos?.minutosParaRevisar !== undefined) {
+              void guardar({ minutos_para_revisar: n });
+            }
+          }}
         />
         <FilaConMuestra
           nombre="Quién la lleva"
@@ -393,6 +415,9 @@ function ConMinutos({
   minutos,
   apagado = false,
   topes,
+  paso = 1,
+  enPalabras = (m: number) => `${String(m)} min`,
+  muestra,
   abierta,
   ocupado,
   alAbrir,
@@ -408,6 +433,12 @@ function ConMinutos({
   /** Solo en «Marchar»: el aviso está apagado. Se ofrece apagarlo y encenderlo. */
   readonly apagado?: boolean;
   readonly topes: { readonly minimo: number; readonly maximo: number };
+  /** De cuánto en cuánto sube y baja: de minuto en minuto, o de media en media hora (0170). */
+  readonly paso?: number;
+  /** Cómo se dicen los minutos: «12 min», o «2 h 30» (0170). */
+  readonly enPalabras?: (minutos: number) => string;
+  /** Lo que se ve en la mesa, si no es el cuadradito de su color (el borde de «A revisar»). */
+  readonly muestra?: ReactNode;
   readonly abierta: boolean;
   readonly ocupado: boolean;
   readonly alAbrir: () => void;
@@ -417,7 +448,11 @@ function ConMinutos({
   const n = minutos ?? deFabrica;
   const seApaga = nombre === 'Marchar';
   if (minutos === undefined && !apagado) {
-    return <Fila nombre={nombre} color={color} icono={icono} explica={explica(n)} />;
+    return muestra === undefined ? (
+      <Fila nombre={nombre} color={color} icono={icono} explica={explica(n)} />
+    ) : (
+      <FilaConMuestra nombre={nombre} explica={explica(n)} muestra={muestra} />
+    );
   }
   return (
     <div className="border-b border-borde last:border-b-0">
@@ -427,17 +462,17 @@ function ConMinutos({
         onClick={alAbrir}
         className="flex min-h-[3.75rem] w-full items-center gap-e3 px-[18px] py-e2 text-left"
       >
-        <Muestra color={color} icono={icono} />
+        {muestra ?? <Muestra color={color} icono={icono} />}
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
           {/* En lo estrecho (el móvil, la letra grande), los minutos junto al nombre: a la
               derecha dejaban la frase en cuatro renglones. */}
           <span className="flex flex-wrap items-center gap-x-e2 gap-y-e1">
             <b>{nombre}</b>
-            {!abierta && <LosMinutos texto={apagado ? 'Apagado' : `${String(n)} min`} estrecho />}
+            {!abierta && <LosMinutos texto={apagado ? 'Apagado' : enPalabras(n)} estrecho />}
           </span>
           <small className="text-secundario text-texto-suave">{explica(apagado ? null : n)}</small>
         </span>
-        {!abierta && <LosMinutos texto={apagado ? 'Apagado' : `${String(n)} min`} />}
+        {!abierta && <LosMinutos texto={apagado ? 'Apagado' : enPalabras(n)} />}
         <IconoFlechaAbajo
           size={20}
           aria-hidden
@@ -465,10 +500,10 @@ function ConMinutos({
             <div className="flex items-center gap-e2 rounded-grande bg-fondo p-1">
               <button
                 type="button"
-                aria-label="Un minuto menos"
-                disabled={ocupado || n <= topes.minimo}
+                aria-label={paso === 1 ? 'Un minuto menos' : `${String(paso)} minutos menos`}
+                disabled={ocupado || n - paso < topes.minimo}
                 onClick={() => {
-                  alCambiar(n - 1);
+                  alCambiar(n - paso);
                 }}
                 className="grid size-11 place-items-center rounded-medio bg-charcoal disabled:opacity-40"
               >
@@ -478,14 +513,14 @@ function ConMinutos({
                 className="min-w-[4.5rem] text-center font-extrabold tabular-nums"
                 aria-live="polite"
               >
-                {n} min
+                {enPalabras(n)}
               </span>
               <button
                 type="button"
-                aria-label="Un minuto más"
-                disabled={ocupado || n >= topes.maximo}
+                aria-label={paso === 1 ? 'Un minuto más' : `${String(paso)} minutos más`}
+                disabled={ocupado || n + paso > topes.maximo}
                 onClick={() => {
-                  alCambiar(n + 1);
+                  alCambiar(n + paso);
                 }}
                 className="grid size-11 place-items-center rounded-medio bg-charcoal disabled:opacity-40"
               >

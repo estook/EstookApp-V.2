@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { cuantoEncoger, laQueCabe, LO_MENOS_QUE_SE_ENCOGE, type LoDeDentro } from './queQuepa.ts';
+import {
+  cuantoEncoger,
+  laMejorManera,
+  laQueCabe,
+  LO_MENOS_QUE_SE_ENCOGE,
+  type LoDeDentro,
+} from './queQuepa.ts';
 
 /** Filas apiladas, centradas, con 2 px entre ellas. */
 function apiladas(...filas: [ancho: number, alto: number][]): LoDeDentro {
@@ -74,5 +80,69 @@ describe('lo de dentro de una mesa cabe en la mesa (Richi, 4-dic)', () => {
     );
     expect(elegida.cual).toBe(1);
     expect(150 * elegida.escala).toBeLessThanOrEqual(60 - 12);
+  });
+});
+
+describe('la mejor manera de colocarlo (0170, Richi, 7-dic: «ajústate al tamaño y la forma»)', () => {
+  /** El número a la izquierda y las filas a su lado, apiladas: la mesa alargada. */
+  function enFila(numero: [number, number], ...resto: [number, number][]): LoDeDentro {
+    const lado = apiladas(...resto);
+    const ancho = numero[0] + 10 + lado.ancho;
+    const alto = Math.max(numero[1], lado.alto);
+    return {
+      ancho,
+      alto,
+      filas: [
+        { arriba: (alto - numero[1]) / 2, alto: numero[1], ancho: numero[0], izquierda: 0 },
+        ...lado.filas.map((f) => ({
+          ...f,
+          arriba: f.arriba + (alto - lado.alto) / 2,
+          izquierda: numero[0] + 10,
+        })),
+      ],
+    };
+  }
+
+  it('la Mesa 4 de Richi, alargada y baja: con el número al lado caben los minutos', () => {
+    // 10 personas, 260 por 64: en columna no caben ni encogiendo lo que se lee.
+    const mesa = { ancho: 260, alto: 64 };
+    const maneras = [
+      { quitadas: 0, dentro: apiladas(NUMERO, ESTADO, MINUTOS, TOTAL) },
+      { quitadas: 0, dentro: enFila(NUMERO, ESTADO, MINUTOS, TOTAL) },
+      { quitadas: 1, dentro: apiladas(NUMERO, ESTADO, MINUTOS) },
+      { quitadas: 2, dentro: apiladas(NUMERO, ESTADO) },
+    ];
+    expect(cuantoEncoger(apiladas(NUMERO, ESTADO, MINUTOS, TOTAL), mesa, false, 0)).toBeLessThan(
+      LO_MENOS_QUE_SE_ENCOGE,
+    );
+    expect(laMejorManera(maneras, mesa, false, 0)).toEqual({ cual: 1, escala: 1 });
+  });
+
+  it('si en columna cabe todo, se queda en columna, como siempre', () => {
+    const mesa = { ancho: 120, alto: 120 };
+    const maneras = [
+      { quitadas: 0, dentro: apiladas(NUMERO, ESTADO, MINUTOS, TOTAL) },
+      { quitadas: 0, dentro: enFila(NUMERO, ESTADO, MINUTOS, TOTAL) },
+    ];
+    expect(laMejorManera(maneras, mesa, false, 0).cual).toBe(0);
+  });
+
+  it('antes de quitar una fila, prueba las otras maneras; y si ninguna se lee, quita', () => {
+    const mesa = { ancho: 70, alto: 50 };
+    const maneras = [
+      { quitadas: 0, dentro: apiladas(NUMERO, ESTADO, MINUTOS, TOTAL) },
+      { quitadas: 0, dentro: enFila(NUMERO, ESTADO, MINUTOS, TOTAL) },
+      { quitadas: 2, dentro: apiladas(NUMERO, ESTADO) },
+    ];
+    expect(laMejorManera(maneras, mesa, false, 0).cual).toBe(2);
+  });
+
+  it('en una redonda, cuenta las esquinas de las filas que no van centradas', () => {
+    const dentro = enFila(NUMERO, ESTADO, TOTAL);
+    const centrada = { ...dentro, filas: dentro.filas.map(({ izquierda: _, ...f }) => f) };
+    // Pegadas a un lado llegan más lejos del centro que centradas: encogen más.
+    expect(cuantoEncoger(dentro, { ancho: 90, alto: 90 }, true, 0)).toBeLessThanOrEqual(
+      cuantoEncoger(centrada, { ancho: 90, alto: 90 }, true, 0),
+    );
   });
 });

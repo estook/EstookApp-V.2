@@ -115,7 +115,8 @@ test('la sala: dibujarla en el TPV, abrir la mesa, pedir con los pases en pesta�
     await expect(page.getByRole('status').filter({ hasText: 'Guardado' })).toBeVisible({
       timeout: 15_000,
     });
-    await expect(page.getByText('6 pl.')).toBeVisible({ timeout: 15_000 });
+    // La mesa del editor es la de la sala (0170, «una copia literal»): libre, con sus plazas.
+    await expect(page.getByText('Libre · 6')).toBeVisible({ timeout: 15_000 });
     // Ningún número de centímetros en la pantalla del editor (Anexo 11.15).
     await expect(page.getByText(/\bcm\b|centímetro/i)).toHaveCount(0);
     await page.getByRole('button', { name: 'Listo' }).click();

@@ -197,7 +197,7 @@ test('la caja para Windows: impresoras, la cuenta, marchar en papel y sin papel'
       .getByRole('radio', { name: 'Papel' }),
   ).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
 
-  // ── En la mesa: la cuenta sale por la de la caja ──
+  // ── En la mesa: la cuenta sale por la de la caja, y dice cuál (0170) ──
   await page.evaluate(() => {
     window.location.hash = '/';
   });
@@ -205,12 +205,9 @@ test('la caja para Windows: impresoras, la cuenta, marchar en papel y sin papel'
   await page.getByRole('button', { name: /^Mesa 1: / }).click({ timeout: 15_000 });
   const opciones = page.getByRole('dialog', { name: 'Mesa 1' });
   await opciones.getByRole('button', { name: /Imprimir la cuenta/ }).click({ timeout: 15_000 });
-  await expect(opciones.getByRole('status')).toHaveText(
-    'La cuenta sale por la impresora de la caja.',
-    {
-      timeout: 15_000,
-    },
-  );
+  await expect(opciones.getByRole('status')).toHaveText('La cuenta sale por la impresora «Caja».', {
+    timeout: 15_000,
+  });
 
   // ── Con la cocina en papel, «Marchar ya» va directo, sin preguntar ──
   await opciones.getByRole('button', { name: 'Pedir' }).click();

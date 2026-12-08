@@ -359,6 +359,8 @@ export const LO_QUE_PIDE_EL_AVISO: Readonly<Record<TipoDeAviso, readonly Permiso
   'calendario.nota': [],
   // A quien lleva el plan y la facturación de la cuenta: es quien da de alta el cobro (0161).
   'tarjeta.alta': ['dato.facturacion'],
+  // La caja de otro día (0170): al mismo que el descuadre, el gerente que lleva el TPV y ve las ventas.
+  'caja.otro_dia': ['accion.ajustes_del_tpv', 'dato.ventas'],
 };
 
 export function puedeRecibirElAviso(

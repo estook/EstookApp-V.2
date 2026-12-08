@@ -1409,4 +1409,7 @@
      pasaron en verde contra una compilación de la mañana, sin nada de lo nuevo; se vio al buscar
      «Cuenta pedida» en una foto y no estar. **Antes de las e2e en local se compila lo cambiado
      (`pnpm prueba:e2e:completa`, o `build` de cada app con `VITE_API_URL` de la API de pruebas), y lo
-     nuevo se busca en pantalla al menos una vez.**
+     nuevo se busca en pantalla al menos una vez.** Recompilado, salió un fallo que la compilación vieja
+     escondía: la prueba de la barra cerraba su pantalla en cuanto veía el tachado pintado, con la
+     petición aún de camino (lo tachado se pinta al momento y sube detrás). Una prueba que cierra un
+     aparato espera antes a que Estook tenga lo que ese aparato mandó.

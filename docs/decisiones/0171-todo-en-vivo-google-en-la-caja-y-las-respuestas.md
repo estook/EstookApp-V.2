@@ -138,7 +138,9 @@ el sí de Richi, porque es una clave de acceso al repositorio.
 
 Todas las pruebas en verde (las del dominio, la API sobre su base y las pantallas), tipos, lint y
 formato, y las e2e de escritorio del TPV y del alta, **con el TPV y la app recién compilados** (lección
-305: la primera vuelta pasó contra una compilación vieja). Las pruebas nuevas: el plano en vivo, la mesa
+305: la primera vuelta pasó contra una compilación vieja). Las 41 del TPV, dos vueltas seguidas; antes
+falló una, la de la barra, porque cerraba la pantalla con el tachado aún de camino: ahora espera a que
+Estook lo tenga (el TPV no tenía fallo). Las pruebas nuevas: el plano en vivo, la mesa
 ahora (también «pagar antes de comer»), el distintivo, los días de la caja y el objetivo sin IVA.
 
 **Visto en pantalla** (una cuenta nueva con una mesa y dos taburetes): la Mesa 1 en «Cocina» con

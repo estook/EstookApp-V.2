@@ -173,7 +173,11 @@ test('la barra y la alergia: avisar al pedir, la franja en rojo, y el ✓ con su
   await cocina.contexto.close();
 
   // ── La barra tacha la caña: a Acabados, y en la cuenta de la sala, ✓ con su hora ──
+  // Lo tachado se pinta al momento y sube detrás (la pausa del 5-nov): antes de cerrar la barra se
+  // espera a que Estook lo tenga, o la ventana se cierra con el tachado aún de camino (0171).
+  const tachado = barra.pagina.waitForResponse((r) => r.url().includes('tachar_en_la_pantalla'));
   await enLaBarra.getByRole('button', { name: /Caña/ }).click();
+  expect((await tachado).ok()).toBe(true);
   await expect(barra.pagina.getByRole('article', { name: 'Mesa 1' })).toHaveCount(0, {
     timeout: 15_000,
   });

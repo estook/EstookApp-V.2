@@ -9,6 +9,7 @@ import {
   SECRETO_DEL_ADMIN_DE_EJEMPLO,
 } from '../semillas/acceso.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
+import { liberarAlCobrar, servirLaMesa } from './la-mesa-servida.ts';
 import { elFallo, entrarFichando, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
 
 // Cada prueba cobra varias veces, con su ticket: con toda la batería a la vez, 5 s no llegan.
@@ -27,7 +28,7 @@ vi.setConfig({ testTimeout: 30_000 });
  *   · lo que no se ha mandado no se cobra en sala; en la barra, todo, como siempre
  *   · la bebida que no llega pone la mesa en rojo
  *   · «Marchar» que nadie marcha, también (7-dic)
- *   · sin impresora para la cuenta, se enseña en la pantalla y la mesa pasa a «Cobro» (0169)
+ *   · la cuenta sale en papel: por la impresora del aparato o la de la caja; sin ninguna, lo dice (0170)
  *   · un solo rojo, con su porqué: sin pedir, sin mandar, la cuenta pedida sin cobrar y la bebida
  *     sin servir aunque haya comida; los minutos de espera, en los ajustes (0169)
  */
@@ -103,6 +104,15 @@ const cobrar = async (entrada: Record<string, unknown>) =>
     ...entrada,
     pagos: [{ forma: 'tarjeta', importe: entrada['importe'] }],
   });
+
+/** La mesa ha comido y se cobra (0170: con algo por servir, no se libera sola). */
+const cobrarLoComido = async (entrada: { cuenta_id: string } & Record<string, unknown>) => {
+  await servirLaMesa(base, entrada.cuenta_id);
+  return cobrar(entrada);
+};
+
+/** «Liberar mesa después del cobro» como lo tenía el local al empezar: desmarcado de fábrica. */
+let deFabrica: boolean | undefined;
 
 const laMesa = async (cuenta: string) =>
   losDatos<{
@@ -263,6 +273,11 @@ beforeAll(async () => {
       contado: { '5000': 3 },
     }),
   );
+  deFabrica = losDatos<{ ajustes: { liberarAlCobrar: boolean } }>(
+    await api.consultar(await enLaCaja(ROSA), 'la_caja', {}),
+  ).ajustes.liberarAlCobrar;
+  // Estas pruebas cuentan con la casilla marcada (0170: desmarcada de fábrica).
+  await liberarAlCobrar(base, barCentro);
 }, 180_000);
 
 afterAll(async () => {
@@ -313,9 +328,9 @@ describe('cobrar sin liberar', () => {
       elFallo(await cobrar({ cuenta_id: cuenta, que: 'platos', lineas: [canas], importe: 250 })),
     ).toBe('lo_cambio_otra_persona');
 
-    // Las croquetas, con la casilla marcada (de fábrica): pagada entera, la mesa queda libre.
+    // Las croquetas, ya comidas y con la casilla marcada: pagada entera, la mesa queda libre.
     const fin = losDatos<Cobrado>(
-      await cobrar({ cuenta_id: cuenta, que: 'platos', lineas: [croquetas], importe: 900 }),
+      await cobrarLoComido({ cuenta_id: cuenta, que: 'platos', lineas: [croquetas], importe: 900 }),
     );
     expect(fin).toMatchObject({ queda: 0, liberada: true, pagada: true });
   });
@@ -361,7 +376,7 @@ describe('cobrar sin liberar', () => {
       ),
     ).toBe('faltan_datos');
     const parte2 = losDatos<Cobrado>(
-      await cobrar({ cuenta_id: cuenta, que: 'parte', parte: 2, de: 2, importe: 900 }),
+      await cobrarLoComido({ cuenta_id: cuenta, que: 'parte', parte: 2, de: 2, importe: 900 }),
     );
     expect(parte2).toMatchObject({ queda: 0, liberada: true });
 
@@ -416,7 +431,7 @@ describe('cobrar sin liberar', () => {
     // Otra ronda: el entrecot, entero y con su nombre. Las croquetas no vuelven a salir.
     await mandar(cuenta, [{ nombre: 'Entrecot' }]);
     const ultimo = losDatos<Cobrado>(
-      await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 2200 }),
+      await cobrarLoComido({ cuenta_id: cuenta, que: 'toda', importe: 2200 }),
     );
     expect(ultimo).toMatchObject({ queda: 0, liberada: true });
     const tickets = await losTickets(cuenta);
@@ -434,6 +449,7 @@ describe('liberar', () => {
     expect(JSON.stringify(fallo)).toContain('Quedan 9,00 € por cobrar');
 
     losDatos(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 900, liberar: false }));
+    await servirLaMesa(base, cuenta);
     const antes = await cuantosDocumentos();
     losDatos(await api.ejecutar(await enLaCaja(SARA), 'liberar_mesa', { cuenta_id: cuenta }));
     expect(await cuantosDocumentos()).toBe(antes);
@@ -464,14 +480,14 @@ describe('liberar', () => {
     const cuenta = await abrir(4);
     await mandar(cuenta, [{ nombre: 'Croquetas' }]);
     expect(
-      losDatos<Cobrado>(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 900 })),
+      losDatos<Cobrado>(await cobrarLoComido({ cuenta_id: cuenta, que: 'toda', importe: 900 })),
     ).toMatchObject({ queda: 0, liberada: false });
     // Marcada en el cobro, se libera aunque el local la tenga sin marcar.
     const otra = await abrir(5);
     await mandar(otra, [{ nombre: 'Croquetas' }]);
     expect(
       losDatos<Cobrado>(
-        await cobrar({ cuenta_id: otra, que: 'toda', importe: 900, liberar: true }),
+        await cobrarLoComido({ cuenta_id: otra, que: 'toda', importe: 900, liberar: true }),
       ),
     ).toMatchObject({ liberada: true });
 
@@ -555,9 +571,9 @@ describe('lo cobrado no se toca', () => {
 
     // El resto: una caña.
     expect(
-      losDatos<Cobrado>(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 250 })),
+      losDatos<Cobrado>(await cobrarLoComido({ cuenta_id: cuenta, que: 'toda', importe: 250 })),
     ).toMatchObject({ queda: 0, liberada: true });
-    losDatos(await cobrar({ cuenta_id: otra, que: 'toda', importe: 900 }));
+    losDatos(await cobrarLoComido({ cuenta_id: otra, que: 'toda', importe: 900 }));
   });
 
   it('en sala, lo que no se ha mandado no se cobra', async () => {
@@ -572,7 +588,7 @@ describe('lo cobrado no se toca', () => {
     expect(elFallo(fallo)).toBe('ya_hecho');
     expect(JSON.stringify(fallo)).toContain('Aún no hay nada mandado');
     losDatos(await api.ejecutar(await enLaCaja(SARA), 'mandar_a_cocina', { cuenta_id: cuenta }));
-    losDatos(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 900 }));
+    losDatos(await cobrarLoComido({ cuenta_id: cuenta, que: 'toda', importe: 900 }));
   });
 });
 
@@ -598,7 +614,9 @@ describe('la bebida que no llega', () => {
     );
     expect((await enElPlano(cuenta))?.retraso).toBe(false);
     adelanto = 0;
-    losDatos(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 500 }));
+    expect(
+      losDatos<Cobrado>(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 500 })),
+    ).toMatchObject({ liberada: true });
   });
 });
 
@@ -635,12 +653,12 @@ describe('«Marchar» que nadie marcha (7-dic)', () => {
     expect(marchado?.comoVa).toBe('cocina');
     expect(marchado?.retraso).toBe(false);
     adelanto = 0;
-    losDatos(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 3100 }));
+    losDatos(await cobrarLoComido({ cuenta_id: cuenta, que: 'toda', importe: 3100 }));
   });
 });
 
-describe('la cuenta sin impresora (0169)', () => {
-  it('se enseña en la pantalla, la mesa pasa a «Cobro» y, a los 10 minutos sin cobrar, en rojo', async () => {
+describe('la cuenta, en papel (0170)', () => {
+  it('sin impresora lo dice y la mesa no pasa a «Cobro»; con la del aparato sale por ella, y a los 10 minutos sin cobrar, en rojo', async () => {
     // Un local sin impresora para la cuenta: se retira la de la caja y, al acabar, vuelve.
     const retiradas = await comoDuena<{ id: string }>(
       `update estook.impresora set retirada_en = now()
@@ -649,29 +667,46 @@ describe('la cuenta sin impresora (0169)', () => {
     );
     const cuenta = await abrir(4);
     const pedirLaCuenta = async () =>
-      losDatos<{
-        trabajoId: string | null;
-        papel?: { piezas: { texto?: string; izquierda?: string; derecha?: string }[] };
-      }>(await api.ejecutar(await enLaCaja(SARA), 'imprimir_la_cuenta', { cuenta_id: cuenta }));
-    try {
-      await mandar(cuenta, [{ nombre: 'Croquetas' }]);
-      const hecho = await pedirLaCuenta();
-      // La misma cuenta que saldría en papel, para la pantalla; nada a la cola.
-      expect(hecho.trabajoId).toBeNull();
-      const lineas = (hecho.papel?.piezas ?? []).flatMap((x) =>
-        x.texto !== undefined
-          ? [x.texto]
-          : x.izquierda !== undefined
-            ? [`${x.izquierda}|${x.derecha ?? ''}`]
-            : [],
-      );
-      expect(lineas).toEqual(expect.arrayContaining(['PRECUENTA', 'TOTAL|9,00 EUR']));
-      const [cola] = await comoDuena<{ n: number }>(
-        `select count(*)::int as n from estook.trabajo_de_impresion where cuenta_id = $1`,
+      api.ejecutar(await enLaCaja(SARA), 'imprimir_la_cuenta', { cuenta_id: cuenta });
+    const enLaCola = async () =>
+      comoDuena<{ impresora: string }>(
+        `select i.nombre as impresora from estook.trabajo_de_impresion t
+           join estook.impresora i on i.id = t.impresora_id
+          where t.cuenta_id = $1 and t.tipo = 'precuenta' order by t.creado_en`,
         [cuenta],
       );
-      expect(cola?.n).toBe(0);
-      // Como al imprimirla: «Cobro», y la pidieron de verdad.
+    try {
+      await mandar(cuenta, [{ nombre: 'Croquetas' }]);
+      // **Sin impresora, lo dice** (Richi, 7-dic: «se enseñan en papel»), y dónde se añade.
+      const sinNinguna = await pedirLaCuenta();
+      expect(elFallo(sinNinguna)).toBe('faltan_datos');
+      expect(JSON.stringify(sinNinguna)).toContain('Impresoras y cajón');
+      expect(await enLaCola()).toEqual([]);
+      expect(await enElPlano(cuenta)).toMatchObject({ pidieronLaCuenta: false });
+      expect((await enElPlano(cuenta))?.comoVa).not.toBe('para_cobrar');
+
+      // **La del aparato** (0145, «Dónde saca sus papeles»): una de barra, elegida en Aparatos.
+      losDatos(
+        await api.ejecutar(await enLaCaja(ROSA), 'guardar_impresora', {
+          nombre: 'Barra',
+          modelo: 'Star TSP143',
+          direccion: '192.168.77.32:9100',
+          imprime: ['barra'],
+          tiene_cajon: false,
+        }),
+      );
+      await comoDuena(
+        `update estook.terminal set imprime_en =
+           (select id from estook.impresora where local_id = $1 and nombre = 'Barra' and retirada_en is null)
+          where local_id = $1`,
+        [barCentro],
+      );
+      const conLaSuya = losDatos<{ trabajoId: string | null; impresora?: string }>(
+        await pedirLaCuenta(),
+      );
+      expect(conLaSuya.trabajoId).not.toBeNull();
+      expect(conLaSuya.impresora).toBe('Barra');
+      expect(await enLaCola()).toEqual([{ impresora: 'Barra' }]);
       expect(await enElPlano(cuenta)).toMatchObject({
         comoVa: 'para_cobrar',
         pidieronLaCuenta: true,
@@ -684,29 +719,35 @@ describe('la cuenta sin impresora (0169)', () => {
       expect(tarde?.retraso).toBe(true);
       expect(tarde?.retrasoPor?.por).toBe('cobro');
       expect(tarde?.retrasoPor?.minutos).toBeGreaterThanOrEqual(12);
-      // Enseñarla otra vez no pone el reloj a cero: cuenta la primera.
-      await pedirLaCuenta();
-      expect((await enElPlano(cuenta))?.retrasoPor?.por).toBe('cobro');
-      // Si piden más, ya no esperan la cuenta (0167)…
-      await mandar(cuenta, [{ nombre: 'Caña' }]);
-      const otraRonda = await enElPlano(cuenta);
-      expect(otraRonda?.comoVa).not.toBe('para_cobrar');
-      expect(otraRonda?.pidieronLaCuenta).toBe(false);
-      // …y enseñada de nuevo, «Cobro» desde ahora, sin rojo.
-      await pedirLaCuenta();
-      expect(await enElPlano(cuenta)).toMatchObject({
-        comoVa: 'para_cobrar',
-        pidieronLaCuenta: true,
-        retraso: false,
-      });
-    } finally {
-      adelanto = 0;
+
+      // Con la de la caja de vuelta, el aparato sigue sacando la cuenta por la suya.
       await comoDuena(
         `update estook.impresora set retirada_en = null where id = any ($1::uuid[])`,
         [retiradas.map((r) => r.id)],
       );
+      adelanto = 0;
+      losDatos(await pedirLaCuenta());
+      expect((await enLaCola()).map((t) => t.impresora)).toEqual(['Barra', 'Barra']);
+      // Sin la suya (la quitan en Aparatos), por la de la caja.
+      await comoDuena(`update estook.terminal set imprime_en = null where local_id = $1`, [
+        barCentro,
+      ]);
+      expect(losDatos<{ impresora?: string }>(await pedirLaCuenta()).impresora).toBe('Caja');
+    } finally {
+      adelanto = 0;
+      await comoDuena(`update estook.terminal set imprime_en = null where local_id = $1`, [
+        barCentro,
+      ]);
+      await comoDuena(
+        `update estook.impresora set retirada_en = null where id = any ($1::uuid[])`,
+        [retiradas.map((r) => r.id)],
+      );
+      await comoDuena(
+        `update estook.impresora set retirada_en = now() where local_id = $1 and nombre = 'Barra'`,
+        [barCentro],
+      );
     }
-    losDatos(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 1150 }));
+    losDatos(await cobrarLoComido({ cuenta_id: cuenta, que: 'toda', importe: 900 }));
   });
 });
 
@@ -792,6 +833,160 @@ describe('un solo rojo, con su porqué (0169)', () => {
     );
     expect((await enElPlano(cuenta))?.retrasoPor).toBeNull();
     adelanto = 0;
-    losDatos(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 1150 }));
+    losDatos(await cobrarLoComido({ cuenta_id: cuenta, que: 'toda', importe: 1150 }));
+  });
+});
+
+describe('liberar con algo por servir (0170)', () => {
+  /** Lo que tiene la mesa en la base: si está libre, si la cocina la dejó, y cada pase y plato. */
+  const enLaBase = async (cuenta: string) => {
+    const [c] = await comoDuena<{ liberada: boolean; deja: boolean }>(
+      `select liberada_en is not null as liberada, cocina_la_deja_en is not null as deja
+         from estook.cuenta where id = $1`,
+      [cuenta],
+    );
+    const pases = await comoDuena<{ numero: number; marchado: boolean }>(
+      `select numero, marchado_en is not null as marchado from estook.pase where cuenta_id = $1
+        order by numero`,
+      [cuenta],
+    );
+    const lineas = await comoDuena<{
+      nombre: string;
+      quitada: boolean;
+      motivo: string | null;
+      servida: boolean;
+    }>(
+      `select nombre, quitada_en is not null as quitada, motivo_de_quitar as motivo,
+              servida_en_sala as servida
+         from estook.linea_de_cuenta where cuenta_id = $1 order by nombre`,
+      [cuenta],
+    );
+    return { ...c, pases, lineas };
+  };
+  const liberar = async (cuenta: string, como: Record<string, unknown> = {}) =>
+    api.ejecutar(await enLaCaja(SARA), 'liberar_mesa', { cuenta_id: cuenta, ...como });
+
+  it('«Liberar mesa después del cobro» viene desmarcado de fábrica', () => {
+    expect(deFabrica).toBe(false);
+  });
+
+  it('pagada con la cocina a medias no se libera sola; «Liberar» dice qué queda, y «que lo sigan» marcha lo que espera', async () => {
+    const cuenta = await abrir(0);
+    losDatos(
+      await api.ejecutar(await enLaCaja(SARA), 'mandar_a_cocina', {
+        cuenta_id: cuenta,
+        platos: [
+          { id: crypto.randomUUID(), plato_id: plato['Croquetas'], pase: 1 },
+          { id: crypto.randomUUID(), plato_id: plato['Entrecot'], pase: 2 },
+          { id: crypto.randomUUID(), plato_id: plato['Caña'], destino: 'barra' },
+        ],
+      }),
+    );
+    // Con la casilla marcada en el local, y pagada entera: sigue abierta, queda todo por servir.
+    expect(
+      losDatos<Cobrado>(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 3350 })),
+    ).toMatchObject({ queda: 0, pagada: true, liberada: false });
+
+    // Sin decir qué hacer con ello, no se libera: pregunta, con la lista.
+    const fallo = await liberar(cuenta);
+    expect(elFallo(fallo)).toBe('faltan_datos');
+    const texto = JSON.stringify(fallo);
+    expect(texto).toContain('¿Seguro que quieres liberarla?');
+    for (const linea of [
+      'En cocina · 1 plato',
+      'P2 sin marchar · 1 plato',
+      '1 bebida sin servir',
+    ]) {
+      expect(texto).toContain(linea);
+    }
+    // «Ya está servido» no vale con un pase sin marchar: eso no ha podido salir.
+    expect(elFallo(await liberar(cuenta, { ya_servido: true }))).toBe('faltan_datos');
+    // Las dos cosas a la vez, tampoco.
+    expect(elFallo(await liberar(cuenta, { ya_servido: true, con_lo_pendiente: 'sigue' }))).toBe(
+      'faltan_datos',
+    );
+    expect((await enLaBase(cuenta)).liberada).toBe(false);
+
+    // «Que lo sigan haciendo»: se lo llevan. El P2 se marcha, y la cocina no la deja.
+    losDatos(await liberar(cuenta, { con_lo_pendiente: 'sigue' }));
+    const libre = await enLaBase(cuenta);
+    expect(libre).toMatchObject({ liberada: true, deja: false });
+    expect(libre.pases).toEqual([
+      { numero: 1, marchado: true },
+      { numero: 2, marchado: true },
+    ]);
+    // En la cocina, su tarjeta sigue en marcha, marcada como liberada (sin camarero a quien llamar).
+    const cocina = losDatos<{
+      enMarcha: { cuentaId: string; liberada: boolean }[];
+      fuera: { cuentaId: string }[];
+    }>(await api.consultar(await enLaCaja(ROSA), 'la_cocina'));
+    expect(cocina.enMarcha.find((t) => t.cuentaId === cuenta)).toMatchObject({ liberada: true });
+    expect(cocina.fuera.some((t) => t.cuentaId === cuenta)).toBe(false);
+  });
+
+  it('«que lo anulen»: la cocina la deja, a «Acabados» con «Mesa liberada», y la cuenta sigue cobrada', async () => {
+    const cuenta = await abrir(1);
+    await mandar(cuenta, [{ nombre: 'Croquetas' }]);
+    losDatos(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 900 }));
+    const documentos = await cuantosDocumentos();
+    losDatos(await liberar(cuenta, { con_lo_pendiente: 'anula' }));
+    expect(await enLaBase(cuenta)).toMatchObject({ liberada: true, deja: true });
+    // Nada se anula en la caja: el ticket sigue, y no se hace otro.
+    expect(await cuantosDocumentos()).toBe(documentos);
+    expect((await losTickets(cuenta)).map((t) => t.total)).toEqual([900]);
+    const cocina = losDatos<{
+      enMarcha: { cuentaId: string }[];
+      fuera: { cuentaId: string; anulada: string | null; liberada: boolean }[];
+    }>(await api.consultar(await enLaCaja(ROSA), 'la_cocina'));
+    expect(cocina.enMarcha.some((t) => t.cuentaId === cuenta)).toBe(false);
+    expect(cocina.fuera.find((t) => t.cuentaId === cuenta)).toMatchObject({
+      anulada: 'Mesa liberada',
+      liberada: true,
+    });
+  });
+
+  it('«ya está servido»: la bebida que la sala no marcó se da por servida y la mesa queda libre', async () => {
+    const cuenta = await abrir(2);
+    await mandar(cuenta, [{ nombre: 'Caña', cantidad: 2 }]);
+    losDatos(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 500 }));
+    expect((await enLaBase(cuenta)).liberada).toBe(false);
+    losDatos(await liberar(cuenta, { ya_servido: true }));
+    const libre = await enLaBase(cuenta);
+    expect(libre).toMatchObject({ liberada: true, deja: false });
+    expect(libre.lineas).toEqual([expect.objectContaining({ nombre: 'Caña', servida: true })]);
+  });
+
+  it('lo apuntado sin mandar no se cobra ni se queda: al liberar se quita, con su motivo', async () => {
+    const cuenta = await abrir(3);
+    await mandar(cuenta, [{ nombre: 'Croquetas' }]);
+    losDatos(
+      await cobrarLoComido({ cuenta_id: cuenta, que: 'toda', importe: 900, liberar: false }),
+    );
+    losDatos(
+      await api.ejecutar(await enLaCaja(SARA), 'pedir', {
+        cuenta_id: cuenta,
+        platos: [{ id: crypto.randomUUID(), plato_id: plato['Entrecot'], pase: 2 }],
+      }),
+    );
+    const fallo = await liberar(cuenta);
+    expect(elFallo(fallo)).toBe('faltan_datos');
+    expect(JSON.stringify(fallo)).toContain('1 sin mandar · no han ido a cocina');
+    losDatos(await liberar(cuenta, { con_lo_pendiente: 'sigue' }));
+    const libre = await enLaBase(cuenta);
+    expect(libre.liberada).toBe(true);
+    expect(libre.lineas.find((l) => l.nombre === 'Entrecot')).toMatchObject({
+      quitada: true,
+      motivo: 'Se liberó la mesa sin mandarlo',
+    });
+    expect(libre.lineas.find((l) => l.nombre === 'Croquetas')).toMatchObject({ quitada: false });
+  });
+
+  it('servida entera y pagada, se libera de un toque, sin preguntar', async () => {
+    const cuenta = await abrir(4);
+    await mandar(cuenta, [{ nombre: 'Croquetas' }, { nombre: 'Caña' }]);
+    losDatos(await cobrar({ cuenta_id: cuenta, que: 'toda', importe: 1150, liberar: false }));
+    await servirLaMesa(base, cuenta);
+    losDatos(await liberar(cuenta));
+    expect((await enLaBase(cuenta)).liberada).toBe(true);
   });
 });

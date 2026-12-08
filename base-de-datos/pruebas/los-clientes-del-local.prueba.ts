@@ -279,13 +279,17 @@ describe('su alergia, sola a la mesa', () => {
 describe('la ficha se rellena sola', () => {
   it('visitas, lo que suele pedir y el gasto medio por persona, para quien ve las ventas', async () => {
     const local = await base.localPorCodigo('bar-centro');
+    // Comido y servido (0170: con algo por servir, liberar pregunta antes).
     await comoDuena(
-      `insert into estook.linea_de_cuenta (id, cuenta_id, local_id, nombre, cantidad, precio_centimos, destino, pase)
-       values (gen_random_uuid(), $1, $2, 'Chuletón', 1, 4000, 'cocina', 1),
-              (gen_random_uuid(), $1, $2, 'Agua', 2, 200, 'barra', null)`,
+      `insert into estook.linea_de_cuenta (id, cuenta_id, local_id, nombre, cantidad, precio_centimos, destino, pase,
+                                           mandada_en, salio_en, servida_en_sala)
+       values (gen_random_uuid(), $1, $2, 'Chuletón', 1, 4000, 'cocina', 1, now(), now(), true),
+              (gen_random_uuid(), $1, $2, 'Agua', 2, 200, 'barra', null, now(), now(), true)`,
       [laCuentaDeJon, local],
     );
-    losDatos(await api.ejecutar(saraTpv, 'liberar_mesa', { cuenta_id: laCuentaDeJon }));
+    // Liberada sin cobrarla, como las mesas de antes de la caja (hoy no se puede: 0167, 0170): su
+    // gasto es lo que tomó.
+    await comoDuena(`update estook.cuenta set liberada_en = now() where id = $1`, [laCuentaDeJon]);
     const paraRosa = losDatos<Ficha>(
       await api.consultar(rosaTpv, 'la_ficha_del_cliente', { cliente_id: jon.id }),
     );

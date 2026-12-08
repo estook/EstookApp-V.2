@@ -14,10 +14,19 @@
  *   · `sql.savepoint(hacer)` sí aparta: lo de dentro va con su propio `sql`, y lo que
  *     falla ahí vuelve al punto de guardado y sigue hacia arriba, sin manchar lo de fuera.
  *
+ *   · **El `bigint` y el `numeric` llegan como texto** (0170, lección 300). `postgres.js`
+ *     solo convierte a número los enteros pequeños y los reales; PGlite lo convertía todo,
+ *     y así un total de cierre sumado como texto («0» + «8105» + «51544») pasaba la batería
+ *     y en producción daba «73.686.504 €» en el Panel. Un `count(*)` o un `sum()` sin
+ *     `::int` también llegan como texto, igual que en producción.
+ *
  * `postgres.js` tiene más cosas —fragmentos anidados, `sql(objeto)` para insertar— y
  * aquí **no se soportan a propósito**: soportarlas sería reimplementar la librería en vez
  * de probar la API. Si algún día hicieran falta, esto fallaría a las claras.
  */
+
+/** El `bigint` (20) y el `numeric` (1700), como texto: lo que hace `postgres.js`. */
+const COMO_POSTGRES_JS = { 20: (x) => x, 1700: (x) => x };
 
 /** La transacción abortada: `postgres.js` contesta con el fallo que la abortó. */
 const ABORTADA = '25P02';
@@ -38,7 +47,7 @@ export function elSqlDePglite(bd) {
       }
       const texto = trozos.reduce((junto, trozo, i) => `${junto}$${i}${trozo}`);
       try {
-        const { rows } = await bd.query(texto, valores);
+        const { rows } = await bd.query(texto, valores, { parsers: COMO_POSTGRES_JS });
         return rows;
       } catch (fallo) {
         alFallar(fallo);

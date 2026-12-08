@@ -483,6 +483,33 @@ describe('el cajón', () => {
     expect(rows).toHaveLength(1);
   });
 
+  it('no se abre tarde: la orden que lleva más de 20 segundos sin salir ya no se da (0170)', async () => {
+    const hecho = losDatos<{ trabajoId: string }>(
+      await api.ejecutar(enLaCaja, 'abrir_el_cajon', { motivo: 'dar cambio' }),
+    );
+    // La caja estaba apagada: cuando vuelve han pasado 30 segundos.
+    await base.bd.query(
+      `update estook.trabajo_de_impresion set creado_en = now() - interval '30 seconds' where id = $1`,
+      [hecho.trabajoId],
+    );
+    expect((await laCola()).trabajos.some((t) => t.id === hecho.trabajoId)).toBe(false);
+    const { rows } = await base.bd.query<{ estado: string; error: string | null }>(
+      `select estado, error from estook.trabajo_de_impresion where id = $1`,
+      [hecho.trabajoId],
+    );
+    expect(rows[0]).toEqual({
+      estado: 'error',
+      error: 'El cajón no se abre tarde: pasaron más de 20 segundos',
+    });
+    // Lo demás de la cola sigue saliendo: una prueba pedida ahora sí se da.
+    const prueba = losDatos<{ trabajoId: string }>(
+      await api.ejecutar(enLaCaja, 'abrir_el_cajon', { motivo: 'dar cambio' }),
+    );
+    const cola = (await laCola()).trabajos;
+    expect(cola.map((t) => t.id)).toEqual([prueba.trabajoId]);
+    await imprimirlo(cola);
+  });
+
   it('un comandero no abre el cajón ni con el PIN del gerente, ni un camarero en la caja', async () => {
     expect(
       elFallo(await api.ejecutar(rosaEnLaTablet, 'abrir_el_cajon', { motivo: 'probar' })),

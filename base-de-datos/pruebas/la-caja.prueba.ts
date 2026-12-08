@@ -9,6 +9,7 @@ import {
   SECRETO_DEL_ADMIN_DE_EJEMPLO,
 } from '../semillas/acceso.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
+import { liberarAlCobrar, servirLaMesa } from './la-mesa-servida.ts';
 import { elFallo, entrarFichando, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
 
 /**
@@ -48,7 +49,7 @@ async function enLaCaja(correo: string): Promise<string> {
   return tokenDelAparato(dentro.turno, llaveDeLaCaja);
 }
 
-/** Una mesa con dos croquetas y un entrecot: 40,00 €. */
+/** Una mesa con dos croquetas y un entrecot, ya comidos: 40,00 €. */
 async function unaMesaPedida(mesa: number): Promise<{ cuenta: string; lineas: string[] }> {
   const cuenta = crypto.randomUUID();
   losDatos(
@@ -68,6 +69,7 @@ async function unaMesaPedida(mesa: number): Promise<{ cuenta: string; lineas: st
       ],
     }),
   );
+  await servirLaMesa(base, cuenta);
   return { cuenta, lineas };
 }
 
@@ -83,6 +85,8 @@ beforeAll(async () => {
   base = await levantarBase();
   api = montarLaApi(base.bd, { facturacion: verifacti, pdf: motor });
   barCentro = await base.localPorCodigo('bar-centro');
+  // Estas pruebas cuentan con que la mesa pagada entera se libere al cobrarla (0170: es una opción).
+  await liberarAlCobrar(base, barCentro);
 
   // Bar Centro, de la casa, con la empresa de pruebas de Verifacti y sus series (0125).
   await comoDuena(

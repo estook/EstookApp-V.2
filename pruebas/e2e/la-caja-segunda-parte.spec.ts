@@ -8,6 +8,7 @@ import {
   CLAVE_DE_EJEMPLO,
 } from '../../base-de-datos/semillas/claves-de-ejemplo.ts';
 import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
+import { laMesaHaComido } from './la-mesa-ha-comido.ts';
 
 /**
  * **R3 · 2 · 1 · La caja, segunda parte** (decisión 0152; maqueta corregida del 23-nov), desde la
@@ -119,6 +120,8 @@ test('la caja, segunda parte: la propina, retirar, escribir el total y entregarl
     contar_escribiendo: true,
     // Las propinas en el cajón (0140): así suman y sale «Retirar».
     propinas_en_el_cajon: true,
+    // La mesa se libera al cobrarla (0170: desmarcado de fábrica).
+    liberar_al_cobrar: true,
     retirar_desde: 5000,
   });
   await ejecutarEnLaApi(request, enLaCaja, 'abrir_caja', {
@@ -148,6 +151,8 @@ test('la caja, segunda parte: la propina, retirar, escribir el total y entregarl
   });
   // En sala se cobra lo mandado (0167): como en el TPV, se manda.
   await ejecutarEnLaApi(request, enLaCaja, 'mandar_a_cocina', { cuenta_id: cuenta });
+  // Y ya ha comido (0170): con algo por servir, la mesa no se libera al cobrarla.
+  await laMesaHaComido(request, enLaCaja, cuenta);
 
   // ── En la caja ──
   await abrirSinQueSeCaiga(page, TPV);

@@ -402,8 +402,8 @@ export interface LosAjustesDeLaCaja {
   /** E3: desde cuánto de diferencia se avisa al gerente. */
   readonly avisarDesde: number;
   /**
-   * **«Liberar mesa después del cobro»** (0167): cómo sale la casilla al cobrar en la sala. Marcada de
-   * fábrica, como hasta hoy. Aun marcada, una mesa con algo por cobrar no se libera.
+   * **«Liberar mesa después del cobro»** (0167): cómo sale la casilla al cobrar en la sala. Desmarcada
+   * de fábrica desde la 0170. Aun marcada, una mesa con algo por cobrar o por servir no se libera.
    */
   readonly liberarAlCobrar: boolean;
 }

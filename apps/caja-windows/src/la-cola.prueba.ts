@@ -1,14 +1,16 @@
 import { createServer as crearWeb } from 'node:http';
 import { createServer, type Server } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
-import { laComandaEnPapel, type PapelCompuesto } from '@estook/dominio';
+import { abrirElCajonEnPapel, laComandaEnPapel, type PapelCompuesto } from '@estook/dominio';
 import { enLaPagina858 } from '@estook/impresion';
 import { comoEstaLaImpresora, laDireccion, mandarALaImpresora, suNombre } from './la-impresora.ts';
 import {
+  buscarEnDosPasadas,
   elNombreDeSuWeb,
   lasQueContestan,
   lasQueSeProbaran,
   lasRedesDelPc,
+  losBitsDeLaMascara,
   losNombres,
 } from './buscar.ts';
 import {
@@ -260,6 +262,34 @@ describe('la cola de la caja', () => {
     expect(otra.apuntado[0]?.impresoras).toContainEqual({ id: 'cocina', estado: 'sin_papel' });
   });
 
+  it('el cajón se abre aunque no tenga papel, y nunca por la de reserva (0170)', async () => {
+    const sinPapel = await unaImpresora();
+    sinPapel.papel = 0x72;
+    const reserva = await unaImpresora();
+    const cajon = (id: string, direccion: string): TrabajoParaLaCaja => ({
+      ...trabajo(id, direccion, reserva.direccion),
+      tipo: 'cajon',
+      papel: abrirElCajonEnPapel(),
+      impresora: { id: 'caja', nombre: 'Caja', direccion, anchoMm: 80 },
+    });
+    const api = unaApi([cajon('1', sinPapel.direccion)]);
+    await unaVuelta(conLaRed(api));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(api.apuntado[0]?.trabajos).toEqual([
+      { id: '1', salio: true, por_la_reserva: false, error: null },
+    ]);
+    // El pulso, a la suya; a la de reserva, nada.
+    expect(sinPapel.recibido.some((b) => b.includes(Buffer.from([0x1b, 0x70, 0x00])))).toBe(true);
+    expect(reserva.recibido).toHaveLength(0);
+
+    // Apagada: no se abre por la de reserva; vuelve a la cola, y la API no lo da pasados 20 s.
+    const otra = unaApi([cajon('2', await unaApagada())]);
+    await unaVuelta(conLaRed(otra));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(otra.apuntado[0]?.trabajos[0]).toMatchObject({ salio: false, por_la_reserva: false });
+    expect(reserva.recibido).toHaveLength(0);
+  });
+
   it('sin internet, la vuelta falla sin pararse, y la siguiente lo intenta', async () => {
     let veces = 0;
     const cola = new LaColaEnMarcha({
@@ -314,11 +344,48 @@ describe('buscar impresoras', () => {
         },
       ],
     });
-    expect(redes).toEqual([{ red: '192.168.1.', propia: '192.168.1.20' }]);
+    expect(redes).toEqual([{ red: '192.168.1.', propia: '192.168.1.20', bits: 24 }]);
     const todas = lasQueSeProbaran(redes);
     expect(todas).toHaveLength(254);
     expect(todas).not.toContain('192.168.1.20');
     expect(todas).toContain('192.168.192.168');
+  });
+
+  it('una red grande (255.255.252.0) se prueba entera, primero su lado; una enorme, 1.024 (0170)', () => {
+    expect(losBitsDeLaMascara('255.255.255.0')).toBe(24);
+    expect(losBitsDeLaMascara('255.255.252.0')).toBe(22);
+    expect(losBitsDeLaMascara('255.255.0.0')).toBe(16);
+    expect(losBitsDeLaMascara('no')).toBe(24);
+    const grande = lasQueSeProbaran([{ red: '192.168.1.', propia: '192.168.1.20', bits: 22 }]);
+    // De 192.168.0.1 a 192.168.3.254, sin la suya, sin las .0 ni las .255, y la de Epson.
+    expect(grande).toHaveLength(4 * 254 - 1 + 1);
+    expect(grande.slice(0, 2)).toEqual(['192.168.1.1', '192.168.1.2']);
+    expect(grande).toContain('192.168.2.40');
+    expect(grande).toContain('192.168.0.7');
+    expect(grande).not.toContain('192.168.4.1');
+    expect(grande).not.toContain('192.168.1.20');
+    // Una /16: el trozo de 1.024 donde está el PC, no 65.000.
+    const enorme = lasQueSeProbaran([{ red: '10.0.5.', propia: '10.0.5.9', bits: 16 }]);
+    expect(enorme.length).toBeLessThanOrEqual(1_024);
+    expect(enorme).toContain('10.0.4.1');
+    expect(enorme).toContain('10.0.7.254');
+    expect(enorme).not.toContain('10.0.8.1');
+  });
+
+  it('si en la primera pasada no contesta nadie, una segunda más despacio por su lado (0170)', async () => {
+    const esperas: number[] = [];
+    const encontradas = await buscarEnDosPasadas(
+      [{ red: '192.168.1.', propia: '192.168.1.20', bits: 22 }],
+      (host, _puerto, esperaMs) => {
+        esperas.push(esperaMs);
+        // La de wifi tarda: solo contesta con la espera larga.
+        return Promise.resolve(host === '192.168.1.77' && esperaMs >= 1_500);
+      },
+    );
+    expect(encontradas).toEqual(['192.168.1.77:9100']);
+    expect(esperas.filter((e) => e === 400)).toHaveLength(4 * 254);
+    // La segunda, solo las de su lado: 253 y la de Epson.
+    expect(esperas.filter((e) => e === 1_500)).toHaveLength(254);
   });
 
   it('encuentra la que contesta en su puerto', async () => {

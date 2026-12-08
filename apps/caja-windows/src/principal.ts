@@ -29,8 +29,8 @@ import type { ImpresoraEncontrada, LoQueNecesitaLaCaja } from '@estook/impresion
 import { comoEstaLaImpresora, mandarALaImpresora, suNombre } from './la-impresora.ts';
 import {
   elNombreDeSuWeb,
+  buscarEnDosPasadas,
   lasQueContestan,
-  lasQueSeProbaran,
   lasRedesDelPc,
   losNombres,
 } from './buscar.ts';
@@ -349,7 +349,7 @@ function desconectar(): void {
 }
 
 async function buscarImpresoras(): Promise<ImpresoraEncontrada[]> {
-  const encontradas = await lasQueContestan(lasQueSeProbaran(lasRedesDelPc()));
+  const encontradas = await buscarEnDosPasadas(lasRedesDelPc());
   // A lo que el local no ha elegido no se le manda nada: el 9100 de una de oficina imprime.
   const conNombre = await losNombres(encontradas, new Set(lasSuyas.map((s) => s.direccion)), {
     porEscPos: (direccion) => suNombre(direccion),

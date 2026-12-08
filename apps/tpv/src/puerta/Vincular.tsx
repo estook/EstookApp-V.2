@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { elAparato as elNavegador, type ErrorDeLaApi } from '@estook/cliente-api';
-import { irAGoogle, laVueltaDeGoogle, type VueltaDeGoogle } from '@estook/cliente-api/con-google';
+import {
+  irAGoogle,
+  laVueltaDeGoogle,
+  laVueltaDeGoogleEnLaCaja,
+  type VueltaDeGoogle,
+} from '@estook/cliente-api/con-google';
 import { CODIGO_PARA_VINCULAR, elCodigoDeLaDireccion } from '@estook/dominio';
 import { ErrorEnCristiano } from '@estook/ui';
 import { crearClienteDelTpv, LA_VERSION } from '../datos/cliente.ts';
@@ -21,9 +26,9 @@ import { ElegirQueSera, Pastilla } from './ElegirQueSera.tsx';
  *     llave del aparato.
  *
  * **Con Google** (la pausa del 8-nov, 0142): quien creó la cuenta con Google no tiene contraseña, y
- * no podía vincular el primero. Debajo de «Entrar», «Continuar con Google». En la caja para
- * Windows Google no deja entrar desde dentro de un programa, así que ahí explica cómo sacar el
- * código en Estook, desde el móvil, y escribirlo aquí.
+ * no podía vincular el primero. Debajo de «Entrar», «Continuar con Google». **En la caja para Windows**
+ * (0171) Google no deja entrar dentro de un programa: se abre en el navegador de Windows y vuelve
+ * sola a la caja (`estook-tpv://`, desde la 1.8.0). Una caja de antes lo dice y deja el código.
  *
  * **Si el local ya tiene aparatos, primero «¿Es uno que ya tenías?»** (Richi, 28-oct: entrar
  * con el correo creaba «Caja 2» en el mismo ordenador). Elegido, vuelve ese mismo, con otra
@@ -324,7 +329,10 @@ function ConMiCorreo({
   const [pinNuevo, setPinNuevo] = useState(false);
   /** El cliente de Google de Estook, si el servidor lo tiene (0142). Sin él, no sale el botón. */
   const [clienteDeGoogle, setClienteDeGoogle] = useState<string | null>(null);
-  const [googleEnLaCaja, setGoogleEnLaCaja] = useState(false);
+  /** Google abierto en el navegador de Windows, esperando a que vuelva a la caja (0171). */
+  const [esperandoAGoogle, setEsperandoAGoogle] = useState(false);
+  /** Una caja de antes de la 1.8.0, que no sabe entrar con Google (0171). */
+  const [cajaDeAntes, setCajaDeAntes] = useState(false);
   const vueltaGastada = useRef(false);
 
   async function dondeSePuede() {
@@ -375,7 +383,27 @@ function ConMiCorreo({
   async function irConGoogle() {
     if (clienteDeGoogle === null) return;
     if (enLaApp) {
-      setGoogleEnLaCaja(true);
+      // **En la caja para Windows** (0171): Google, en el navegador de Windows; vuelve sola.
+      const abrir = laCajaParaWindows()?.irAGoogle;
+      if (abrir === undefined) {
+        setCajaDeAntes(true);
+        return;
+      }
+      setError(null);
+      setAviso(null);
+      try {
+        await irAGoogle(
+          clienteDeGoogle,
+          { intencion: 'entrar' },
+          `${window.location.origin}${import.meta.env.BASE_URL}`,
+          abrir,
+        );
+        setEsperandoAGoogle(true);
+      } catch {
+        setAviso(
+          'No se ha podido abrir el navegador de Windows. Vuelve a pulsar «Continuar con Google».',
+        );
+      }
       return;
     }
     setOcupado(true);
@@ -391,34 +419,47 @@ function ConMiCorreo({
     }
   }
 
-  // Al volver de Google se canjea una vez, y sigue como con el correo.
+  /** La vuelta de Google, de la web o de la caja: se canjea y sigue como con el correo. */
+  async function canjear(vuelta: VueltaDeGoogle) {
+    if ('fallo' in vuelta) {
+      setAviso(vuelta.fallo);
+      return;
+    }
+    setOcupado(true);
+    const navegador = elNavegador();
+    const respuesta = await cliente.ejecutar<Entrado>('entrar_con_google', {
+      codigo: vuelta.codigo,
+      verificador: vuelta.verificador,
+      redireccion: vuelta.redireccion,
+      intencion: 'entrar',
+      ...(navegador === null ? {} : { aparato: navegador }),
+    });
+    setOcupado(false);
+    if (!respuesta.ok) {
+      setError(respuesta.error);
+      return;
+    }
+    await trasEntrar(respuesta.datos);
+  }
+  const elCanje = useRef(canjear);
+  elCanje.current = canjear;
+
+  // Al volver de Google en esta página se canjea una vez.
   useEffect(() => {
     if (vueltaDeGoogle === null || vueltaGastada.current) return;
     vueltaGastada.current = true;
-    if ('fallo' in vueltaDeGoogle) {
-      setAviso(vueltaDeGoogle.fallo);
-      return;
-    }
-    void (async () => {
-      setOcupado(true);
-      const navegador = elNavegador();
-      const respuesta = await cliente.ejecutar<Entrado>('entrar_con_google', {
-        codigo: vueltaDeGoogle.codigo,
-        verificador: vueltaDeGoogle.verificador,
-        redireccion: vueltaDeGoogle.redireccion,
-        intencion: 'entrar',
-        ...(navegador === null ? {} : { aparato: navegador }),
-      });
-      setOcupado(false);
-      if (!respuesta.ok) {
-        setError(respuesta.error);
-        return;
-      }
-      await trasEntrar(respuesta.datos);
-    })();
-    // La vuelta se gasta una sola vez; trasEntrar cambia en cada pintado.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vueltaDeGoogle, cliente]);
+    void elCanje.current(vueltaDeGoogle);
+  }, [vueltaDeGoogle]);
+
+  // **En la caja para Windows** (0171): la vuelta llega por el programa, desde el navegador.
+  useEffect(() => {
+    const escuchar = enLaApp ? laCajaParaWindows()?.alVolverDeGoogle : undefined;
+    if (escuchar === undefined) return undefined;
+    return escuchar((vuelta) => {
+      setEsperandoAGoogle(false);
+      void elCanje.current(laVueltaDeGoogleEnLaCaja(vuelta));
+    });
+  }, [enLaApp]);
 
   /** Tras entrar con el correo o con Google: lo que falte, y dónde se puede vincular. */
   async function trasEntrar(datos: Entrado) {
@@ -559,12 +600,37 @@ function ConMiCorreo({
               </button>
             </>
           )}
-          {googleEnLaCaja && (
+          {esperandoAGoogle && (
             <div
               role="status"
               className="flex flex-col gap-e3 rounded-grande bg-superficie p-e4 text-cuerpo"
             >
-              <b>En la caja para Windows, Google no deja entrar desde dentro de un programa.</b>
+              <b>Sigue en el navegador: elige tu cuenta de Google.</b>
+              <span className="text-texto-suave">
+                Al acabar, el navegador pregunta si abre Estook TPV: pulsa «Abrir» y la caja sigue
+                sola.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEsperandoAGoogle(false);
+                }}
+                className="self-start text-cuerpo font-bold text-naranja"
+              >
+                Cancelar
+              </button>
+            </div>
+          )}
+          {cajaDeAntes && (
+            <div
+              role="status"
+              className="flex flex-col gap-e3 rounded-grande bg-superficie p-e4 text-cuerpo"
+            >
+              <b>Esta caja es de antes de la 1.8.0 y aún no entra con Google.</b>
+              <span className="text-texto-suave">
+                Se actualiza sola: ciérrala y vuelve a abrirla. Mientras tanto, se vincula con un
+                código:
+              </span>
               <ol className="flex list-decimal flex-col gap-e1 pl-e5 text-texto-suave">
                 <li>En tu móvil, entra en Estook (también con Google).</li>
                 <li>

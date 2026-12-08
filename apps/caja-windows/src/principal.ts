@@ -38,6 +38,12 @@ import { LaColaEnMarcha, type LaColaQueDaLaApi, type LoQueSeApunta } from './la-
 import { ElCentro, SOLO_POR_DENTRO } from './el-centro.ts';
 import { ElFirmador } from './el-firmador.ts';
 import { abrirEnWindows, mirarLoQueDiceWindows } from './windows.ts';
+import {
+  ESQUEMA_DE_LA_CAJA,
+  esLaIdaAGoogle,
+  laVueltaDeGoogleEn,
+  type VueltaDeGoogleALaCaja,
+} from './google.ts';
 import type { LosPinDelCentro } from '@estook/dominio';
 import type { LoQueDiceWindows } from '@estook/impresion';
 
@@ -397,20 +403,70 @@ function crearLaVentana(): void {
   });
 }
 
+/**
+ * **La vuelta de Google** (0171): Windows abre `estook-tpv://google?…` y llega aquí, al abrir el
+ * programa o en `second-instance`. Se le pasa a la ventana; si aún no escucha, se guarda para cuando
+ * pregunte (`caja:la-vuelta-que-espera`), una vez.
+ */
+let vueltaQueEspera: VueltaDeGoogleALaCaja | null = null;
+
+function llegaLaVueltaDeGoogle(argumentos: readonly string[]): void {
+  const vuelta = laVueltaDeGoogleEn(argumentos);
+  if (vuelta === null) return;
+  if (ventana === null || ventana.webContents.isLoading()) {
+    vueltaQueEspera = vuelta;
+    return;
+  }
+  ventana.webContents.send('caja:vuelta-de-google', vuelta);
+}
+
+/** Que Windows le dé a la caja los enlaces `estook-tpv://` (también lo apunta el instalador). */
+function apuntarElEsquema(): void {
+  if (process.defaultApp && process.argv[1] !== undefined) {
+    // Arrancada con `electron .`, para probar: se apunta con su camino.
+    app.setAsDefaultProtocolClient(ESQUEMA_DE_LA_CAJA, process.execPath, [process.argv[1]]);
+  } else {
+    app.setAsDefaultProtocolClient(ESQUEMA_DE_LA_CAJA);
+  }
+}
+
 // Una sola caja por PC: abrirla otra vez trae la que ya está delante.
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_evento, argumentos) => {
+    llegaLaVueltaDeGoogle(argumentos);
     if (ventana === null) return;
     if (ventana.isMinimized()) ventana.restore();
     ventana.focus();
   });
+  // Si el programa se abrió con la vuelta (estaba cerrado), se guarda para la ventana.
+  vueltaQueEspera = laVueltaDeGoogleEn(process.argv);
 
   app
     .whenReady()
     .then(() => {
       Menu.setApplicationMenu(null);
+
+      apuntarElEsquema();
+      // **Entrar con Google** (0171): solo una ida a Google preparada por la caja, en el navegador.
+      ipcMain.handle('caja:ir-a-google', async (evento, direccion: unknown) => {
+        if (!esDeEstook(evento) || typeof direccion !== 'string' || !esLaIdaAGoogle(direccion)) {
+          return false;
+        }
+        try {
+          await shell.openExternal(direccion);
+          return true;
+        } catch {
+          return false;
+        }
+      });
+      ipcMain.handle('caja:la-vuelta-que-espera', (evento) => {
+        if (!esDeEstook(evento)) return null;
+        const vuelta = vueltaQueEspera;
+        vueltaQueEspera = null;
+        return vuelta;
+      });
 
       ipcMain.on('caja:version', (evento) => {
         evento.returnValue = esDeEstook(evento) ? app.getVersion() : null;

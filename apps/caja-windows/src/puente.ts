@@ -39,6 +39,22 @@ const puente: PuenteDeLaCaja = {
   ponerElCertificado: (fichero, contrasena, nif, zona) =>
     ipcRenderer.invoke('caja:poner-el-certificado', fichero, contrasena, nif, zona),
   comoVaElFirmador: () => ipcRenderer.invoke('caja:como-va-el-firmador'),
+  // Desde la 1.8.0 (0171): entrar con Google en el navegador de Windows y volver a la caja.
+  irAGoogle: (direccion) => ipcRenderer.invoke('caja:ir-a-google', direccion),
+  alVolverDeGoogle: (alVolver) => {
+    const oyente = (_evento: unknown, vuelta: Parameters<typeof alVolver>[0]) => {
+      alVolver(vuelta);
+    };
+    ipcRenderer.on('caja:vuelta-de-google', oyente);
+    // La que llegó antes de escuchar (el programa se abrió con ella), una vez.
+    void ipcRenderer.invoke('caja:la-vuelta-que-espera').then((vuelta: unknown) => {
+      if (vuelta !== null && typeof vuelta === 'object')
+        alVolver(vuelta as Parameters<typeof alVolver>[0]);
+    });
+    return () => {
+      ipcRenderer.removeListener('caja:vuelta-de-google', oyente);
+    };
+  },
 };
 
 contextBridge.exposeInMainWorld('estookCaja', puente);

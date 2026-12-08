@@ -2,7 +2,10 @@ import type { ReactElement, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AVISAR_ANTES_DE_ENTRAR,
+  EL_PORCENTAJE_HASTA,
   alCentimo,
+  elObjetivoDeHoyTieneSentido,
+  laSemanaTieneSentido,
   NOMBRE_DEL_CANAL_DE_VENTA,
   minutosHasta,
   type CanalDeVentaDelPanel,
@@ -313,6 +316,10 @@ function VentasDeHoy({ destacado }: { readonly destacado: boolean }) {
     );
   }
   const { ventas, objetivo, prevision } = datos;
+  const hoyConSentido =
+    objetivo !== null && elObjetivoDeHoyTieneSentido(objetivo.hoy, objetivo.semanal);
+  const semanaConSentido =
+    objetivo !== null && laSemanaTieneSentido(objetivo.llevas, objetivo.semanal);
   const elOtro = nombreDelDia(ventas.elOtroDia);
   const comparar = datos.origen === 'tpv' ? ventas.aEstaHora : ventas.entero;
   const cambio = cuantoCambia(ventas.hoy, comparar);
@@ -338,33 +345,43 @@ function VentasDeHoy({ destacado }: { readonly destacado: boolean }) {
         <div className="mt-e2 flex flex-col gap-e2">
           {objetivo !== null && (
             <>
-              <LineaDeObjetivo
-                nombre="Hoy"
-                parte={objetivo.hoy > 0 ? (ventas.hoy ?? 0) / objetivo.hoy : 0}
-                texto={`${porCiento(objetivo.hoy > 0 ? ((ventas.hoy ?? 0) / objetivo.hoy) * 100 : 0, 0)} de ${euros(objetivo.hoy)}`}
-                destacado={destacado}
-                tip={[
-                  'El objetivo de hoy',
-                  objetivo.reparto === 'historial'
-                    ? `${euros(objetivo.hoy)}: lo que suele pesar un ${nombreDelDia(datos.hoy)} en tu semana de ${euros(objetivo.semanal)}.`
-                    : `${euros(objetivo.hoy)}: tu semana de ${euros(objetivo.semanal)} a partes iguales, hasta tener tres semanas de ventas.`,
-                ]}
-              />
-              <LineaDeObjetivo
-                nombre="Semana"
-                parte={objetivo.llevas / objetivo.semanal}
-                marca={objetivo.deberiasIr / objetivo.semanal}
-                texto={`${euros(objetivo.llevas).replace(' €', '')} / ${euros(objetivo.semanal)}`}
-                destacado={destacado}
-                tip={[
-                  'La semana',
-                  `Llevas ${euros(objetivo.llevas)}. A estas alturas deberías ir por ${euros(objetivo.deberiasIr)} (la rayita): ${
-                    objetivo.llevas >= objetivo.deberiasIr
-                      ? `vas ${euros(objetivo.llevas - objetivo.deberiasIr)} por delante.`
-                      : `vas ${euros(objetivo.deberiasIr - objetivo.llevas)} por detrás.`
-                  }`,
-                ]}
-              />
+              {/* **Solo cifras con sentido** (Richi, 7-dic: «Hoy 2061925 % de 0 €», 0170): sin un
+                  objetivo de hoy de verdad, la línea no sale; y un porcentaje enorme no se escribe. */}
+              {hoyConSentido && (
+                <LineaDeObjetivo
+                  nombre="Hoy"
+                  parte={(ventas.hoy ?? 0) / objetivo.hoy}
+                  texto={`${
+                    ((ventas.hoy ?? 0) / objetivo.hoy) * 100 > EL_PORCENTAJE_HASTA
+                      ? 'Más de 10 veces'
+                      : porCiento(((ventas.hoy ?? 0) / objetivo.hoy) * 100, 0)
+                  } de ${euros(objetivo.hoy)}`}
+                  destacado={destacado}
+                  tip={[
+                    'El objetivo de hoy',
+                    objetivo.reparto === 'historial'
+                      ? `${euros(objetivo.hoy)}: lo que suele pesar un ${nombreDelDia(datos.hoy)} en tu semana de ${euros(objetivo.semanal)}.`
+                      : `${euros(objetivo.hoy)}: tu semana de ${euros(objetivo.semanal)} a partes iguales, hasta tener tres semanas de ventas.`,
+                  ]}
+                />
+              )}
+              {semanaConSentido && (
+                <LineaDeObjetivo
+                  nombre="Semana"
+                  parte={objetivo.llevas / objetivo.semanal}
+                  marca={objetivo.deberiasIr / objetivo.semanal}
+                  texto={`${euros(objetivo.llevas).replace(' €', '')} / ${euros(objetivo.semanal)}`}
+                  destacado={destacado}
+                  tip={[
+                    'La semana',
+                    `Llevas ${euros(objetivo.llevas)}. A estas alturas deberías ir por ${euros(objetivo.deberiasIr)} (la rayita): ${
+                      objetivo.llevas >= objetivo.deberiasIr
+                        ? `vas ${euros(objetivo.llevas - objetivo.deberiasIr)} por delante.`
+                        : `vas ${euros(objetivo.deberiasIr - objetivo.llevas)} por detrás.`
+                    }`,
+                  ]}
+                />
+              )}
             </>
           )}
           {prevision !== null && (
@@ -380,7 +397,7 @@ function VentasDeHoy({ destacado }: { readonly destacado: boolean }) {
               tabIndex={0}
             >
               Previsión al cierre <b className="font-extrabold">{euros(prevision)}</b>
-              {objetivo !== null && (
+              {objetivo !== null && hoyConSentido && (
                 <>
                   {' · '}
                   {prevision >= objetivo.hoy

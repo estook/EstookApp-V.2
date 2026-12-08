@@ -5,6 +5,7 @@ import {
   NOMBRE_DEL_MOTIVO_DE_LA_DIFERENCIA,
   comoCuadra,
   enDinero,
+  laCajaDeOtroDia,
   laDiferenciaEnTexto,
   type MotivoDeLaDiferencia,
 } from '@estook/dominio';
@@ -24,6 +25,10 @@ import { BotonDelDocumento } from '../documentos/BotonDelDocumento.tsx';
  * **R3 · 2 · 1** (0152): una caja entregada a media tarde sale en dos tarjetas, la de quien la entregó
  * con su arqueo y la de quien la recibió; y las propinas en efectivo. Desde la 0140, las del cajón
  * suman en lo que debería haber y las del bote salen aparte, sin sumar; el reparto se fue.
+ *
+ * **Cada día por separado** (0170): una caja del sábado cerrada el lunes va a su cierre día a día,
+ * con el corte de la jornada. El día en que se abrió lleva su Z entero (el recuento, la diferencia);
+ * los demás, solo lo cobrado ese día. Mientras sigue abierta, «Hoy, en vivo» lo dice en ámbar.
  */
 
 interface UnaCajaDeHoy {
@@ -34,6 +39,9 @@ interface UnaCajaDeHoy {
   readonly enElCajon: number;
   readonly tarjeta: number;
   readonly tickets: number;
+  /** 0170. Una API de antes no los dice. */
+  readonly fecha?: string;
+  readonly deOtroDia?: boolean;
 }
 interface UnDia {
   readonly fecha: string;
@@ -43,6 +51,8 @@ interface UnDia {
   readonly ultimaCerro: string;
   readonly ultimaHora: string;
   readonly abierto: boolean;
+  /** 0170: alguna de sus cajas fue de varios días. */
+  readonly conCajaDeVariosDias?: boolean;
 }
 interface LosCierres {
   readonly hoy: readonly UnaCajaDeHoy[];
@@ -84,6 +94,10 @@ interface UnaCaja {
   readonly propinasAlBote?: number;
   readonly entregadaA?: string | null;
   readonly recibidaDe?: string | null;
+  /** 0170: una caja de varios días, del día en que se abrió al último. */
+  readonly variosDias?: { readonly desde: string; readonly hasta: string } | null;
+  /** 0170: de una caja de varios días, solo lo cobrado este día (su Z, en el día en que se abrió). */
+  readonly soloEsteDia?: boolean;
 }
 interface ElDia {
   readonly fecha: string;
@@ -197,9 +211,15 @@ function LaLista({ alAbrir }: { readonly alAbrir: (fecha: string) => void }) {
             {hoy.map((c) => (
               <div key={c.turnoId} className="flex flex-col gap-e1">
                 <div className="flex items-center gap-e2">
-                  <span className="rounded-redondo bg-bien-suave px-e3 py-e1 text-secundario font-bold text-bien">
-                    ● Abierta
-                  </span>
+                  {c.deOtroDia === true ? (
+                    <span className="rounded-redondo bg-atencion-suave px-e3 py-e1 text-secundario font-bold text-atencion">
+                      ● De otro día
+                    </span>
+                  ) : (
+                    <span className="rounded-redondo bg-bien-suave px-e3 py-e1 text-secundario font-bold text-bien">
+                      ● Abierta
+                    </span>
+                  )}
                   <b className="flex-1">{c.cajon}</b>
                   <span className="text-secundario text-texto-tenue">
                     {c.abiertaPor} · desde {laHora(c.desde)}
@@ -213,6 +233,12 @@ function LaLista({ alAbrir }: { readonly alAbrir: (fecha: string) => void }) {
                   <span>Tarjeta {enDinero(c.tarjeta)}</span>
                   <span>{c.tickets} tickets</span>
                 </div>
+                {c.deOtroDia === true && c.fecha !== undefined && (
+                  <p className="rounded-grande bg-atencion-suave p-e3 text-secundario font-bold text-atencion">
+                    {laCajaDeOtroDia(c.fecha, laHora(c.desde))}. Ciérrala en el TPV contando el
+                    cajón: cada día irá por separado a su cierre. Nunca se cierra sola.
+                  </p>
+                )}
               </div>
             ))}
           </div>
@@ -285,6 +311,7 @@ function LaLista({ alAbrir }: { readonly alAbrir: (fecha: string) => void }) {
                       {d.cajas > 1 ? `${String(d.cajas)} cajas · la última, ` : 'Cerró '}
                       {d.ultimaCerro} {d.ultimaHora === '' ? '' : laHora(d.ultimaHora)}
                       {d.abierto ? ' · alguna sigue abierta' : ''}
+                      {d.conCajaDeVariosDias === true ? ' · caja de varios días' : ''}
                     </span>
                   </span>
                   <Pastilla diferencia={d.diferencia} />
@@ -389,93 +416,152 @@ function UnDiaDeCaja({
             c.entregadaA != null || c.recibidaDe != null ? `${c.cajon} · ${c.abrio}` : c.cajon
           }
         >
-          <div className="flex flex-col">
-            {c.diferencia !== null && (
-              <div className="flex items-center justify-between gap-e3 pb-e2">
-                <span className="font-bold">{laDiferenciaEnTexto(c.diferencia)}</span>
-                {c.motivo !== null && (
-                  <span className="rounded-redondo bg-fondo px-e3 py-e1 text-secundario">
-                    {NOMBRE_DEL_MOTIVO_DE_LA_DIFERENCIA[c.motivo]}
-                  </span>
-                )}
-              </div>
-            )}
-            <Linea
-              que={c.recibidaDe == null ? 'Abrió' : `La recibió de ${c.recibidaDe}`}
-              detalle={`${c.abrio} · ${laHora(c.abiertaEn)}${
-                c.abiertaContando && c.recibidaDe == null ? ' · contando' : ''
-              }`}
-              cuanto={enDinero(c.fondo)}
-            />
-            {c.recibidaDe == null && c.alAbrirHabia !== null && c.alAbrirHabia !== 0 && (
+          {c.soloEsteDia === true ? (
+            <SoloEsteDia caja={c} />
+          ) : (
+            <div className="flex flex-col">
+              {c.variosDias != null && (
+                <p className="mb-e2 rounded-grande bg-info-suave p-e3 text-secundario font-bold text-info">
+                  Toda la caja, del {elDia(c.variosDias.desde)} al {elDia(c.variosDias.hasta)}: el
+                  recuento es de todo el cajón. Arriba, en «Todo el día», solo lo cobrado este día.
+                </p>
+              )}
+              {c.diferencia !== null && (
+                <div className="flex items-center justify-between gap-e3 pb-e2">
+                  <span className="font-bold">{laDiferenciaEnTexto(c.diferencia)}</span>
+                  {c.motivo !== null && (
+                    <span className="rounded-redondo bg-fondo px-e3 py-e1 text-secundario">
+                      {NOMBRE_DEL_MOTIVO_DE_LA_DIFERENCIA[c.motivo]}
+                    </span>
+                  )}
+                </div>
+              )}
               <Linea
-                que="Al abrir había"
-                detalle="frente a lo que se dejó"
-                cuanto={`${c.alAbrirHabia > 0 ? '+' : '−'}${enDinero(Math.abs(c.alAbrirHabia))}`}
+                que={c.recibidaDe == null ? 'Abrió' : `La recibió de ${c.recibidaDe}`}
+                detalle={`${c.abrio} · ${laHora(c.abiertaEn)}${
+                  c.abiertaContando && c.recibidaDe == null ? ' · contando' : ''
+                }`}
+                cuanto={enDinero(c.fondo)}
               />
-            )}
-            <Linea que="Cobrado en efectivo" cuanto={enDinero(c.efectivo)} />
-            {(c.propinas ?? 0) > 0 && (
-              <Linea que="Propinas en el cajón" cuanto={`+${enDinero(c.propinas ?? 0)}`} />
-            )}
-            {c.movimientos
-              .filter((m) => m.tipo !== 'cambio' && m.tipo !== 'propina')
-              .map((m, i) => (
+              {c.recibidaDe == null && c.alAbrirHabia !== null && c.alAbrirHabia !== 0 && (
                 <Linea
-                  key={`${m.tipo}-${String(i)}`}
-                  que={m.tipo === 'sacar' ? 'Sacado' : m.tipo === 'meter' ? 'Metido' : 'Devuelto'}
-                  detalle={[m.motivo, m.nota, m.quien].filter(Boolean).join(' · ')}
-                  cuanto={`${m.tipo === 'meter' ? '+' : '−'}${enDinero(m.importe)}`}
-                />
-              ))}
-            <Linea que="Debería haber" cuanto={enDinero(c.deberiaHaber)} />
-            {c.contado !== null && (
-              <Linea
-                que={c.entregadaA == null ? 'Contado' : `Contado al entregarla a ${c.entregadaA}`}
-                detalle={`${c.cerro ?? ''} · ${c.cerradaEn === null ? '' : laHora(c.cerradaEn)}`}
-                cuanto={enDinero(c.contado)}
-              />
-            )}
-            <Linea que="Con tarjeta" cuanto={enDinero(c.tarjeta)} />
-            {c.bizum > 0 && <Linea que="Bizum" cuanto={enDinero(c.bizum)} />}
-            {c.cheque > 0 && <Linea que="Cheques" cuanto={enDinero(c.cheque)} />}
-            {c.paraManana !== null && c.entregadaA == null && (
-              <Linea que="Se quedó para mañana" cuanto={enDinero(c.paraManana)} />
-            )}
-            {(c.propinasAlBote ?? 0) > 0 && (
-              <Linea
-                que="Propinas al bote"
-                detalle="no cuentan en el cajón"
-                cuanto={enDinero(c.propinasAlBote ?? 0)}
-              />
-            )}
-            <Linea que="Tickets" cuanto={String(c.tickets)} />
-            <Linea que="Cajón sin venta" cuanto={String(c.cajonSinVenta)} />
-            {c.cerradaEn === null && (
-              <p className="pt-e2 text-secundario font-bold text-bien">Sigue abierta</p>
-            )}
-            {/* **Su Z y sus tickets** (0145; la maqueta de R3): el cierre en PDF, y lo que cobró. */}
-            <div className="flex flex-wrap gap-e2 pt-e3">
-              {c.cerradaEn !== null && (
-                <BotonDelDocumento
-                  consulta={'el_z_en_pdf'}
-                  parametros={{ turno_id: c.turnoId }}
-                  texto="Descargar su Z"
+                  que="Al abrir había"
+                  detalle="frente a lo que se dejó"
+                  cuanto={`${c.alAbrirHabia > 0 ? '+' : '−'}${enDinero(Math.abs(c.alAbrirHabia))}`}
                 />
               )}
-              <button
-                type="button"
-                onClick={() => {
-                  navegar(`/negocio/ventas/cobros?caja=${c.turnoId}`);
-                }}
-                className="min-h-toque rounded-redondo border border-borde px-e4 font-semibold"
-              >
-                Sus tickets
-              </button>
+              <Linea que="Cobrado en efectivo" cuanto={enDinero(c.efectivo)} />
+              {(c.propinas ?? 0) > 0 && (
+                <Linea que="Propinas en el cajón" cuanto={`+${enDinero(c.propinas ?? 0)}`} />
+              )}
+              {c.movimientos
+                .filter((m) => m.tipo !== 'cambio' && m.tipo !== 'propina')
+                .map((m, i) => (
+                  <Linea
+                    key={`${m.tipo}-${String(i)}`}
+                    que={m.tipo === 'sacar' ? 'Sacado' : m.tipo === 'meter' ? 'Metido' : 'Devuelto'}
+                    detalle={[m.motivo, m.nota, m.quien].filter(Boolean).join(' · ')}
+                    cuanto={`${m.tipo === 'meter' ? '+' : '−'}${enDinero(m.importe)}`}
+                  />
+                ))}
+              <Linea que="Debería haber" cuanto={enDinero(c.deberiaHaber)} />
+              {c.contado !== null && (
+                <Linea
+                  que={c.entregadaA == null ? 'Contado' : `Contado al entregarla a ${c.entregadaA}`}
+                  detalle={`${c.cerro ?? ''} · ${c.cerradaEn === null ? '' : laHora(c.cerradaEn)}`}
+                  cuanto={enDinero(c.contado)}
+                />
+              )}
+              <Linea que="Con tarjeta" cuanto={enDinero(c.tarjeta)} />
+              {c.bizum > 0 && <Linea que="Bizum" cuanto={enDinero(c.bizum)} />}
+              {c.cheque > 0 && <Linea que="Cheques" cuanto={enDinero(c.cheque)} />}
+              {c.paraManana !== null && c.entregadaA == null && (
+                <Linea que="Se quedó para mañana" cuanto={enDinero(c.paraManana)} />
+              )}
+              {(c.propinasAlBote ?? 0) > 0 && (
+                <Linea
+                  que="Propinas al bote"
+                  detalle="no cuentan en el cajón"
+                  cuanto={enDinero(c.propinasAlBote ?? 0)}
+                />
+              )}
+              <Linea que="Tickets" cuanto={String(c.tickets)} />
+              <Linea que="Cajón sin venta" cuanto={String(c.cajonSinVenta)} />
+              {c.cerradaEn === null && (
+                <p className="pt-e2 text-secundario font-bold text-bien">Sigue abierta</p>
+              )}
+              {/* **Su Z y sus tickets** (0145; la maqueta de R3): el cierre en PDF, y lo que cobró. */}
+              <div className="flex flex-wrap gap-e2 pt-e3">
+                {c.cerradaEn !== null && (
+                  <BotonDelDocumento
+                    consulta={'el_z_en_pdf'}
+                    parametros={{ turno_id: c.turnoId }}
+                    texto="Descargar su Z"
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    navegar(`/negocio/ventas/cobros?caja=${c.turnoId}`);
+                  }}
+                  className="min-h-toque rounded-redondo border border-borde px-e4 font-semibold"
+                >
+                  Sus tickets
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </Tarjeta>
       ))}
+    </div>
+  );
+}
+
+/**
+ * **Un día de una caja de varios días** (0170) que no es el de abrirla: lo cobrado ese día y nada más.
+ * El recuento, la diferencia y su Z están en el día en que se abrió.
+ */
+function SoloEsteDia({ caja: c }: { readonly caja: UnaCaja }) {
+  const navegar = useNavigate();
+  return (
+    <div className="flex flex-col">
+      {c.variosDias != null && (
+        <p className="mb-e2 rounded-grande bg-info-suave p-e3 text-secundario font-bold text-info">
+          Caja del {elDia(c.variosDias.desde)} al {elDia(c.variosDias.hasta)}: aquí, lo cobrado este
+          día. El recuento, en el {elDia(c.variosDias.desde)}.
+        </p>
+      )}
+      <Linea que="Abrió" detalle={`${c.abrio} · ${laHora(c.abiertaEn)}`} cuanto="" />
+      <Linea que="Cobrado en efectivo" cuanto={enDinero(c.efectivo)} />
+      <Linea que="Con tarjeta" cuanto={enDinero(c.tarjeta)} />
+      {c.bizum > 0 && <Linea que="Bizum" cuanto={enDinero(c.bizum)} />}
+      {c.cheque > 0 && <Linea que="Cheques" cuanto={enDinero(c.cheque)} />}
+      <Linea que="Tickets" cuanto={String(c.tickets)} />
+      {c.cerradaEn === null && (
+        <p className="pt-e2 text-secundario font-bold text-bien">Sigue abierta</p>
+      )}
+      <div className="flex flex-wrap gap-e2 pt-e3">
+        {c.variosDias != null && (
+          <button
+            type="button"
+            onClick={() => {
+              navegar(`?dia=${c.variosDias?.desde ?? ''}`);
+            }}
+            className="min-h-toque rounded-redondo border border-borde px-e4 font-semibold"
+          >
+            Ver su recuento
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            navegar(`/negocio/ventas/cobros?caja=${c.turnoId}`);
+          }}
+          className="min-h-toque rounded-redondo border border-borde px-e4 font-semibold"
+        >
+          Sus tickets
+        </button>
+      </div>
     </div>
   );
 }

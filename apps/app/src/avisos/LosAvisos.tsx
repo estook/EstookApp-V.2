@@ -83,6 +83,8 @@ const ICONO_DEL_AVISO: Readonly<Record<TipoDeAviso, Icono>> = {
   'calendario.recordatorio': IconoCalendario,
   'calendario.nota': IconoNota,
   'tarjeta.alta': IconoDinero,
+  // 0170
+  'caja.otro_dia': IconoAtencion,
 };
 
 const TRAMOS: readonly TramoDeAvisos[] = ['Hoy', 'Ayer', 'Esta semana', 'Antes'];

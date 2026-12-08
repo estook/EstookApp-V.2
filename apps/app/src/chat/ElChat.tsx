@@ -12,6 +12,7 @@ import {
   EstadoVacio,
   Hoja,
   clases,
+  usarElReloj,
 } from '@estook/ui';
 import {
   IconoAnadir,
@@ -117,7 +118,8 @@ function ListaDeCanales({ canalAbierto }: { readonly canalAbierto: string | null
   const [texto, setTexto] = useState('');
   const buscado = usarQueEspere(texto.trim(), 300);
   const [nueva, setNueva] = useState(false);
-  const ahora = new Date(Date.now());
+  // En vivo (0171): «hace un momento», «hace 3 min» y el saludo cambian solos.
+  const ahora = new Date(usarElReloj(60_000));
 
   return (
     <>
@@ -349,7 +351,8 @@ function LoEncontrado({
       return respuesta.datos.encontrados;
     },
   });
-  const ahora = new Date(Date.now());
+  // En vivo (0171): «hace un momento», «hace 3 min» y el saludo cambian solos.
+  const ahora = new Date(usarElReloj(60_000));
 
   if (consulta.isPending) {
     return (

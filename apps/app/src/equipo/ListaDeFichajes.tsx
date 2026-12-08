@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Aviso, Boton, Cargando, ErrorEnCristiano, clases } from '@estook/ui';
+import { Aviso, Boton, Cargando, ErrorEnCristiano, clases, usarElReloj } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import {
@@ -35,10 +35,12 @@ export function ListaDeFichajes({
   readonly puedeCorregir: boolean;
   readonly alCorregir?: (fichaje: FichajeDeLaFicha) => void;
 }) {
+  // En vivo (0171): una pausa abierta suma sus minutos sola.
+  const ahora = usarElReloj();
   return (
     <ul className="flex flex-col">
       {fichajes.map((fichaje) => {
-        const pausas = minutosDePausa(fichaje);
+        const pausas = minutosDePausa(fichaje, ahora);
         const correcciones = fichaje.correcciones ?? [];
         return (
           <li
@@ -120,13 +122,13 @@ function LaCorreccion({ correccion: c }: { readonly correccion: CorreccionDeUnFi
 }
 
 /** Lo que duraron sus pausas, en minutos. Nulo si no hubo ninguna. */
-function minutosDePausa(fichaje: FichajeDeLaFicha): number | null {
+function minutosDePausa(fichaje: FichajeDeLaFicha, ahora: number): number | null {
   const pausas = fichaje.pausas ?? [];
   if (pausas.length === 0) return null;
   let total = 0;
   for (const p of pausas) {
     // Una pausa abierta cuenta hasta ahora: solo se pinta, no se decide nada con ella.
-    const fin = p.acaboEn === null ? Date.now() : new Date(p.acaboEn).getTime();
+    const fin = p.acaboEn === null ? ahora : new Date(p.acaboEn).getTime();
     total += Math.max(0, Math.floor((fin - new Date(p.empezoEn).getTime()) / 60_000));
   }
   return total;

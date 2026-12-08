@@ -15,7 +15,7 @@ import {
   type Icono,
 } from '@estook/iconos';
 import type { PorQueSeRetrasa } from '@estook/dominio';
-import { fondoDegradado } from '@estook/ui';
+import { fondoDegradado, usarElReloj } from '@estook/ui';
 import { abrirlaPisaLaReserva } from '../reservas/logica.ts';
 import type { CuentaEnElPlano, EstadoDeLaMesa, MesaDelPlano, UnaReserva } from '../datos/tipos.ts';
 import {
@@ -339,7 +339,9 @@ export function MesaEnElPlano({
   const demasiado = llevaDemasiado(cuenta, minutosParaRevisar);
   const reservada = cuenta === null && reserva !== null;
   // Quién viene, solo en las dos horas de antes: a mediodía, la mesa de la cena sigue «Libre».
-  const pronto = reservada && abrirlaPisaLaReserva(reserva, Date.now());
+  // En vivo (0171): quién viene sale en el minuto en que toca.
+  const ahoraMismo = usarElReloj(60_000);
+  const pronto = reservada && abrirlaPisaLaReserva(reserva, ahoraMismo);
   const linea = pronto
     ? `${String(reserva.comensales)} · ${reserva.nombre}`
     : cuenta === null && juntaCon !== null

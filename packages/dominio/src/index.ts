@@ -1198,13 +1198,18 @@ export {
   laMesaEnCocina,
   loSiguienteDeLaMesa,
   losPasesQueSalenAlMandar,
+  laMesaAhora,
+  losMinutosDesde,
 } from './sala.ts';
 export type {
   ColorDelTiempo,
   ComoVaLaMesa,
   DestinoDeLaLinea,
   ElRetrasoDeLaMesa,
+  LaMesaAhora,
   LaMesaEnCocina,
+  LoQueSabeLaMesa,
+  LosMinutosDeLasMesas,
   LineaDeLaBarra,
   LoQuePideLaMesa,
   PorQueSeRetrasa,

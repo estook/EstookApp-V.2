@@ -4,7 +4,7 @@ import { escucharAlSegundo, haySegundo } from '@estook/cliente-api/al-segundo';
 import { DONDE } from '../ganchos/usarLaSala.ts';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { CIFRAS_DEL_PIN, tokenDelAparato } from '@estook/dominio';
-import { ErrorEnCristiano, Logo } from '@estook/ui';
+import { ErrorEnCristiano, Logo, usarElReloj } from '@estook/ui';
 import {
   IconoAtras,
   IconoCaja,
@@ -163,17 +163,9 @@ export function ElPin({
       escucha.parar();
     };
   }, [enLaCaja, tema, cache, llave]);
-  // El reloj de la pantalla **solo se pinta**: la hora de lo que se hace la pone el servidor.
-  const [reloj, setReloj] = useState(() => Date.now());
-
-  useEffect(() => {
-    const cada = window.setInterval(() => {
-      setReloj(Date.now());
-    }, 15_000);
-    return () => {
-      window.clearInterval(cada);
-    };
-  }, []);
+  // El reloj de la pantalla **solo se pinta**: la hora de lo que se hace la pone el servidor. Cambia en
+  // el mismo segundo en que cambia el minuto (0171), no hasta 15 s después.
+  const reloj = usarElReloj(60_000);
 
   /** Por la caja: entra con lo que dijo ella, y su PIN cifrado sube al volver (0124). */
   const entrarPorLaCaja = useCallback(

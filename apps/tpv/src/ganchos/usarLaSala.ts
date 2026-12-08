@@ -9,8 +9,9 @@ import {
 } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import type { LoQueSePasaPorLaCaja } from '@estook/dominio';
+import { losMinutosDesde, type LoQueSePasaPorLaCaja } from '@estook/dominio';
 import { escucharAlSegundo, haySegundo } from '@estook/cliente-api/al-segundo';
+import { laDiferenciaConElServidor, usarConElReloj } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { ElPlano, LaCartaDeLaSala, LaMesa } from '../datos/tipos.ts';
 import {
@@ -34,6 +35,7 @@ import { elPlanoConLoGuardado, laMesaGuardada } from '../sinInternet/loGuardado.
 import { elPlanoConLoDejado, elPlanoSinLoCobrado } from '../sinInternet/cobrarSinInternet.ts';
 import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
 import { elPlanoDeHoy } from '../logica/comoVaLaMesa.ts';
+import { elPlanoAhora, laFirmaDelTiempo } from '../logica/elPlanoVivo.ts';
 
 /**
  * Lo que la sala lee de la API y cómo se mantiene al día (0106).
@@ -189,13 +191,29 @@ export function usarElPlano(conectado: boolean) {
     refetchInterval: 5_000,
   });
   const dejados = enLaCaja && sinInternet ? dejado.data : undefined;
-  const data = useMemo(() => {
+  const conLoDeAqui = useMemo(() => {
     if (leido.data === undefined) return undefined;
     // Lo cobrado del todo sin internet deja la mesa libre, como al cobrar con red (0157).
     const plano = elPlanoSinLoCobrado(elPlanoConLoGuardado(leido.data, cola, Date.now()), cola);
     return dejados === undefined ? plano : elPlanoConLoDejado(plano, dejados);
   }, [leido.data, cola, dejados]);
-  return { ...leido, data };
+  // **En vivo** (0171): cada segundo se vuelve a contar cada mesa con la hora del servidor; la pantalla
+  // solo se repinta si cambia algo que se ve.
+  const recibido = leido.dataUpdatedAt;
+  const diferencia = laDiferenciaConElServidor(leido.data?.leidoEn, recibido);
+  const vivo = usarConElReloj(
+    (ahora) =>
+      conLoDeAqui === undefined
+        ? undefined
+        : elPlanoVivoYSuFirma(conLoDeAqui, ahora + diferencia, recibido + diferencia),
+    (a, b) => a === b || (a?.base === b?.base && a?.firma === b?.firma),
+  );
+  return { ...leido, data: vivo?.plano };
+}
+
+function elPlanoVivoYSuFirma(base: ElPlano, ahora: number, leidoEn: number) {
+  const plano = elPlanoAhora(base, ahora, leidoEn);
+  return { base, plano, firma: laFirmaDelTiempo(plano) };
 }
 
 /**
@@ -204,7 +222,7 @@ export function usarElPlano(conectado: boolean) {
  */
 export function usarLaMesa(cuentaId: string, conectado: boolean) {
   const { cliente } = usarSesion();
-  return useQuery({
+  const leida = useQuery({
     queryKey: ['sala', 'la_mesa', cuentaId],
     queryFn: async () => {
       try {
@@ -232,6 +250,30 @@ export function usarLaMesa(cuentaId: string, conectado: boolean) {
     },
     refetchInterval: cadaCuanto(conectado),
   });
+  // **En vivo** (0171): los minutos de la mesa se cuentan aquí, con la hora del servidor.
+  const recibido = leida.dataUpdatedAt;
+  const diferencia = laDiferenciaConElServidor(leida.data?.leidoEn, recibido);
+  const minutos = usarConElReloj(
+    (ahora) =>
+      leida.data === undefined
+        ? null
+        : losMinutosDeLaMesa(leida.data, ahora + diferencia, recibido + diferencia),
+    (a, b) => a === b,
+  );
+  const data = useMemo(
+    () =>
+      leida.data === undefined || minutos === null || minutos === leida.data.minutos
+        ? leida.data
+        : { ...leida.data, minutos },
+    [leida.data, minutos],
+  );
+  return { ...leida, data };
+}
+
+/** Los minutos de una mesa abierta en un instante: desde que se sentaron o, con una API de antes, los suyos más los pasados. */
+function losMinutosDeLaMesa(mesa: LaMesa, ahora: number, leidoEn: number): number {
+  if (mesa.abiertaEn !== undefined) return losMinutosDesde(mesa.abiertaEn, ahora) ?? mesa.minutos;
+  return mesa.minutos + Math.max(0, Math.floor((ahora - leidoEn) / 60_000));
 }
 
 export type DondeSale = 'pantalla' | 'papel' | 'las_dos';

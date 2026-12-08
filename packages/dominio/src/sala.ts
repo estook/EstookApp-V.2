@@ -344,7 +344,15 @@ export function comoVaLaMesa(datos: {
 }): ComoVaLaMesa {
   const { loSiguiente } = datos;
   if (loSiguiente.que === 'pedir') return 'sin_pedir';
-  if (datos.pidieronLaCuenta === true && datos.pagada !== true) return 'para_cobrar';
+  // **Pagar antes de comer** (0171; Richi, 8-dic, la A): con algo de cocina por hacer (apuntado sin
+  // mandar, en marcha o un pase por marchar) la mesa sigue en su estado de cocina aunque pidan la
+  // cuenta, y lleva la etiqueta «Cuenta pedida» (`cuentaPedida`). Lo importante es que no se olvide el
+  // segundo plato; el cobro puede esperar. Con todo servido, «Cobro» manda.
+  const cocinaPendiente =
+    loSiguiente.que === 'mandar' || loSiguiente.que === 'marchar' || datos.enCocina === 'en_marcha';
+  if (datos.pidieronLaCuenta === true && datos.pagada !== true && !cocinaPendiente) {
+    return 'para_cobrar';
+  }
   if (loSiguiente.que === 'mandar') return 'por_mandar';
   if (datos.enCocina === 'en_marcha') return 'cocina';
   if (loSiguiente.que === 'marchar') {
@@ -591,6 +599,163 @@ export function elRetrasoDeLaMesa(datos: {
     : null;
 }
 
+// ═══ La mesa en vivo (0171) ═══════════════════════════════════════════════════
+
+/**
+ * **Lo que se sabe de una mesa, con sus horas** (0171; Richi, 8-dic: «tiene que ser live, todo el
+ * rato»). Lo que no cambia con el reloj (qué toca, qué hay en cocina, si está pagada) y **las horas
+ * ISO de las que cuentan los minutos**. Con esto y la hora, cualquiera dice cómo va la mesa en ese
+ * instante: el servidor al leer y **el aparato cada segundo**, con la misma función, sin esperar a
+ * otra lectura. Antes la API daba los minutos ya contados y el TPV solo los movía al releer.
+ */
+export interface LoQueSabeLaMesa {
+  readonly loSiguiente: LoSiguiente;
+  readonly enCocina: LaMesaEnCocina;
+  readonly conComida: boolean;
+  readonly conBebida: boolean;
+  /** Lo de la barra que la sala aún no ha llevado (0153). */
+  readonly bebidaPorServir: boolean;
+  readonly pagada: boolean;
+  /** Cuándo se sentaron. */
+  readonly sentadosEn: string;
+  /** Lo más antiguo apuntado y sin mandar (0169); nulo si nada. */
+  readonly sinMandarDesde: string | null;
+  /** Desde cuándo cuenta la cocina (`desdeCuandoEnCocina`); nulo si nada. */
+  readonly enCocinaDesde: string | null;
+  /** Lo último servido (o sacado con «Todo fuera») o pedido. */
+  readonly loUltimo: string | null;
+  /** Lo último que sacó la cocina, de donde cuentan «Todo listo» y la campana (0163). */
+  readonly loUltimoDeCocina: string | null;
+  /** Cuándo salió entero lo de antes del pase que toca marchar (0162); nulo si no toca. */
+  readonly salioElPase: string | null;
+  /** Cuándo pidieron la cuenta de verdad (0163, 0167); nulo si no la han pedido. */
+  readonly laPidieronEn: string | null;
+  /** La bebida más antigua pedida y sin servir (0167); nula si no hay. */
+  readonly sinServirDesde: string | null;
+  /** Lo último que salió de la barra. */
+  readonly bebidaSalioEn: string | null;
+  /** «P1 listo»: el pase que acaba de salir si espera otro (0163); se usa solo si la mesa está lista. */
+  readonly paseListo: number | null;
+}
+
+/** Los minutos del local que miran las mesas: la cocina (0116, 0132) y la sala (0162 a 0170). */
+export interface LosMinutosDeLasMesas {
+  readonly avisoMin: number;
+  readonly tardeMin: number;
+  /** Solo en papel: nadie tacha y el tiempo de cocina no se pone en rojo (0132). */
+  readonly nadieTacha: boolean;
+  readonly minutosParaLaCuenta: number;
+  readonly marchar: number | null;
+  readonly campana: number;
+  readonly bebida: number;
+  readonly espera: number;
+}
+
+/** Lo de una mesa que depende del reloj, en un instante. */
+export interface LaMesaAhora {
+  readonly comoVa: ComoVaLaMesa;
+  /** Desde que se sentaron. */
+  readonly minutos: number;
+  /** Los minutos de lo que dice (0163, 0167, 0169); nulo si no dice ninguno. */
+  readonly minutosEnElEstado: number | null;
+  readonly colorDelTiempo: ColorDelTiempo | null;
+  readonly paseListo: number | null;
+  readonly retrasoPor: ElRetrasoDeLaMesa | null;
+  /** «Cobro» porque la pidieron, no porque saltó solo (0169). */
+  readonly pidieronLaCuenta: boolean;
+  /**
+   * **Han pedido la cuenta y aún no está pagada** (0171), esté como esté la mesa: con el segundo sin
+   * marchar sigue en «Marchar P2» y lleva la etiqueta «Cuenta pedida».
+   */
+  readonly cuentaPedida: boolean;
+  readonly campana: boolean;
+}
+
+const UN_MINUTO = 60_000;
+
+/** Los minutos enteros desde una hora ISO hasta `ahora` (nunca negativos); nulo sin hora. */
+export function losMinutosDesde(desde: string | null, ahora: number): number | null {
+  if (desde === null) return null;
+  const en = Date.parse(desde);
+  if (Number.isNaN(en)) return null;
+  return Math.max(0, Math.floor((ahora - en) / UN_MINUTO));
+}
+
+/**
+ * **Cómo va una mesa en un instante** (0171): la misma cuenta que hacía el plano en el servidor
+ * (estado, minutos, color, retraso y campana), ahora en un solo sitio para el servidor y el aparato.
+ */
+export function laMesaAhora(
+  sabe: LoQueSabeLaMesa,
+  local: LosMinutosDeLasMesas,
+  ahora: number,
+): LaMesaAhora {
+  const desde = (hora: string | null) => losMinutosDesde(hora, ahora);
+  const minutos = desde(sabe.sentadosEn) ?? 0;
+  const minutosDesdeQueSalioElPase = desde(sabe.salioElPase);
+  const minutosSinServir = desde(sabe.sinServirDesde);
+  const minutosSinMandar = desde(sabe.sinMandarDesde);
+  const minutosEnCocina = desde(sabe.enCocinaDesde) ?? 0;
+  const minutosDesdeQueSalio = desde(sabe.loUltimoDeCocina);
+  const comoVa = comoVaLaMesa({
+    loSiguiente: sabe.loSiguiente,
+    enCocina: sabe.enCocina,
+    conComida: sabe.conComida,
+    conBebida: sabe.conBebida,
+    bebidaPorServir: sabe.bebidaPorServir,
+    pidieronLaCuenta: sabe.laPidieronEn !== null,
+    pagada: sabe.pagada,
+    minutosDesdeLoUltimo: desde(sabe.loUltimo),
+    minutosParaLaCuenta: local.minutosParaLaCuenta,
+    minutosDesdeQueSalioElPase,
+    minutosParaMarchar: local.marchar,
+  });
+  const retrasoPor = elRetrasoDeLaMesa({
+    comoVa,
+    minutosSentados: minutos,
+    minutosSinMandar,
+    minutosEnCocina,
+    cocina: local,
+    minutosDesdeQueSalioElPase,
+    minutosDesdeQueLaPidieron: desde(sabe.laPidieronEn),
+    minutosSinServir,
+    minutos: { marchar: local.marchar, bebida: local.bebida, espera: local.espera },
+  });
+  const minutosEnElEstado = ((): number | null => {
+    switch (comoVa) {
+      case 'sin_pedir':
+        return minutos;
+      case 'por_mandar':
+        return minutosSinMandar;
+      case 'cocina':
+        return minutosEnCocina;
+      case 'para_cobrar':
+        return desde(sabe.laPidieronEn ?? sabe.loUltimo) ?? 0;
+      case 'toca_marchar':
+        return minutosDesdeQueSalioElPase;
+      case 'listo':
+        return sabe.loSiguiente.que === 'marchar'
+          ? minutosDesdeQueSalioElPase
+          : minutosDesdeQueSalio;
+      default:
+        // Bebidas: desde que se pidió lo que no ha llegado, o desde que salió lo último.
+        return minutosSinServir ?? desde(sabe.bebidaSalioEn);
+    }
+  })();
+  return {
+    comoVa,
+    minutos,
+    minutosEnElEstado,
+    colorDelTiempo:
+      comoVa === 'cocina' && !local.nadieTacha ? elColorDelTiempo(minutosEnCocina, local) : null,
+    paseListo: comoVa === 'listo' && sabe.loSiguiente.que === 'marchar' ? sabe.paseListo : null,
+    retrasoPor,
+    pidieronLaCuenta: comoVa === 'para_cobrar' && sabe.laPidieronEn !== null,
+    cuentaPedida: sabe.laPidieronEn !== null && !sabe.pagada,
+    campana: minutosDesdeQueSalio !== null && minutosDesdeQueSalio < local.campana,
+  };
+}
+
 // ═══ Lo que pide atención en la sala (0169) ═══════════════════════════════════
 
 /**
@@ -622,8 +787,9 @@ export function lasHorasParaRevisar(minutos: number): string {
 
 /**
  * **El grupo de «Ahora» de una mesa** (0162, 0165, 0169): cada mesa pide una cosa, como mucho, y la
- * más importante. Abierta demasiado (0170), «A revisar» (y nada más: saldría dos veces); en rojo, «Con
- * retraso»; si no, «Te toca» (marchar, mandar, pedir) o «Cobro». Nulo: no pide nada.
+ * más importante. En rojo, «Con retraso» (0171: antes que «A revisar»); abierta demasiado (0170), «A
+ * revisar» (y nada más: saldría dos veces); si no, «Te toca» (marchar, mandar, pedir) o «Cobro». Nulo:
+ * no pide nada.
  *
  * Lo usan «Ahora» y la entrada del TPV («10 mesas abiertas · 5 cosas por hacer»): las dos cuentan lo
  * mismo, con la misma función.
@@ -639,8 +805,12 @@ export function loQuePideLaMesa(
   },
   minutosParaRevisar: number = MINUTOS_PARA_REVISAR,
 ): LoQuePideLaMesa | null {
-  if (llevaDemasiado(mesa, minutosParaRevisar)) return 'a_revisar';
+  // **Lo urgente, primero** (0171; Richi, 8-dic: «si lleva 2 h 40 y su segundo acumula 8 minutos de
+  // retraso, lo primero que quiero leer es "P2 · 8 min retraso"»). Como en las cocinas y las salas
+  // profesionales, el aviso que pide hacer algo ya (un plato tarde, una cuenta que no se cobra) va
+  // antes que el que solo informa (abierta mucho rato). La mesa sigue llevando el borde de «A revisar».
   if (mesa.retraso) return 'retraso';
+  if (llevaDemasiado(mesa, minutosParaRevisar)) return 'a_revisar';
   switch (mesa.comoVa) {
     case 'toca_marchar':
       return 'marchar';

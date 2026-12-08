@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   comoVaLaMesa,
+  laMesaAhora,
+  losMinutosDesde,
+  type LoQueSabeLaMesa,
+  type LosMinutosDeLasMesas,
   laBebidaSeRetrasa,
   laMarchaSeRetrasa,
   MINUTOS_DE_LA_BEBIDA,
@@ -225,14 +229,24 @@ describe('cómo va la mesa en el plano: los siete estados (0163)', () => {
     enCocina: 'esperando' as const,
   };
 
-  it('sin pedir y sin mandar, en amarillo; han pedido la cuenta, cobro antes que nada', () => {
+  it('sin pedir y sin mandar, en amarillo; han pedido la cuenta con todo servido, cobro', () => {
     expect(comoVaLaMesa({ ...base, loSiguiente: { que: 'pedir' } })).toBe('sin_pedir');
     expect(comoVaLaMesa({ ...base, loSiguiente: { que: 'mandar' } })).toBe('por_mandar');
-    expect(comoVaLaMesa({ ...base, enCocina: 'en_marcha', pidieronLaCuenta: true })).toBe(
-      'para_cobrar',
-    );
+    expect(comoVaLaMesa({ ...base, pidieronLaCuenta: true })).toBe('para_cobrar');
+  });
+
+  it('pagar antes de comer (0171, la A): con cocina por hacer, la cocina manda sobre la cuenta', () => {
+    // El segundo sin marchar: sigue en «Marchar P2» (o «P1 listo» antes de los minutos).
+    expect(
+      comoVaLaMesa({ ...marchar, minutosDesdeQueSalioElPase: 30, pidieronLaCuenta: true }),
+    ).toBe('toca_marchar');
+    expect(
+      comoVaLaMesa({ ...marchar, minutosDesdeQueSalioElPase: 2, pidieronLaCuenta: true }),
+    ).toBe('listo');
+    // En marcha en cocina o con algo apuntado sin mandar, tampoco pasa a «Cobro».
+    expect(comoVaLaMesa({ ...base, enCocina: 'en_marcha', pidieronLaCuenta: true })).toBe('cocina');
     expect(comoVaLaMesa({ ...base, loSiguiente: { que: 'mandar' }, pidieronLaCuenta: true })).toBe(
-      'para_cobrar',
+      'por_mandar',
     );
   });
 
@@ -638,10 +652,14 @@ describe('lo que pide atención en la sala (0169)', () => {
     expect(loQuePideLaMesa({ ...mesa, comoVa: 'para_cobrar' })).toBe('cobro');
     // En rojo, «Con retraso», sea lo que sea.
     expect(loQuePideLaMesa({ ...mesa, comoVa: 'para_cobrar', retraso: true })).toBe('retraso');
-    // Abierta demasiado (2 h 30 de fábrica, 0170), «A revisar», y nada más.
+    // Abierta demasiado (2 h 30 de fábrica, 0170), «A revisar».
     expect(MINUTOS_PARA_REVISAR).toBe(150);
-    expect(loQuePideLaMesa({ ...mesa, retraso: true, minutos: 150 })).toBe('a_revisar');
+    expect(loQuePideLaMesa({ ...mesa, minutos: 150 })).toBe('a_revisar');
     expect(llevaDemasiado({ minutos: 149 })).toBe(false);
+    // **Lo urgente primero** (0171): 2 h 40 y el segundo con retraso, «Con retraso».
+    expect(loQuePideLaMesa({ ...mesa, comoVa: 'toca_marchar', retraso: true, minutos: 160 })).toBe(
+      'retraso',
+    );
   });
 
   it('cada local pone su tiempo para revisar (0170)', () => {
@@ -744,5 +762,104 @@ describe('lo que queda por servir (0170)', () => {
   it('el postre sin marchar se llama «Postre»', () => {
     const lo = loQueQuedaPorServir([cocina(PASE_DEL_POSTRE)], []);
     expect(loQueQuedaEnPalabras(lo)).toEqual(['Postre sin marchar · 1 plato']);
+  });
+});
+
+describe('la mesa en vivo (0171): la misma cuenta en cualquier instante', () => {
+  const T0 = Date.parse('2026-12-08T20:00:00Z');
+  const hora = (min: number, seg = 0) => new Date(T0 + min * 60_000 + seg * 1_000).toISOString();
+  const local: LosMinutosDeLasMesas = {
+    avisoMin: 10,
+    tardeMin: 20,
+    nadieTacha: false,
+    minutosParaLaCuenta: 15,
+    marchar: 10,
+    campana: 3,
+    bebida: 5,
+    espera: 10,
+  };
+  // El 1.º salió entero a las 20:30:20 y el 2.º espera a que lo marchen.
+  const sabe: LoQueSabeLaMesa = {
+    loSiguiente: { que: 'marchar', pase: 2 },
+    enCocina: 'esperando',
+    conComida: true,
+    conBebida: false,
+    bebidaPorServir: false,
+    pagada: false,
+    sentadosEn: hora(0),
+    sinMandarDesde: null,
+    enCocinaDesde: hora(5),
+    loUltimo: hora(30, 20),
+    loUltimoDeCocina: hora(30, 20),
+    salioElPase: hora(30, 20),
+    laPidieronEn: null,
+    sinServirDesde: null,
+    bebidaSalioEn: null,
+    paseListo: 1,
+  };
+  const en = (min: number, seg = 0) => T0 + min * 60_000 + seg * 1_000;
+
+  it('los minutos cambian en el segundo exacto en que se cumplen', () => {
+    expect(losMinutosDesde(hora(0), en(4, 59))).toBe(4);
+    expect(losMinutosDesde(hora(0), en(5))).toBe(5);
+    expect(losMinutosDesde(null, en(5))).toBeNull();
+    expect(losMinutosDesde(hora(10), en(5))).toBe(0);
+  });
+
+  it('«P1 listo», la campana, y a los 10 minutos de salir, «Marchar P2» sin releer nada', () => {
+    const recien = laMesaAhora(sabe, local, en(31));
+    expect(recien.comoVa).toBe('listo');
+    expect(recien.paseListo).toBe(1);
+    expect(recien.campana).toBe(true);
+    // A los 3 minutos se va la campana.
+    expect(laMesaAhora(sabe, local, en(33, 20)).campana).toBe(false);
+    // Un segundo antes de los 10 minutos sigue lista; en el segundo 10, toca marchar.
+    expect(laMesaAhora(sabe, local, en(40, 19)).comoVa).toBe('listo');
+    const toca = laMesaAhora(sabe, local, en(40, 20));
+    expect(toca.comoVa).toBe('toca_marchar');
+    expect(toca.minutosEnElEstado).toBe(10);
+    expect(toca.retrasoPor).toBeNull();
+    // Y a los minutos de espera del aviso, en rojo con su porqué.
+    expect(laMesaAhora(sabe, local, en(50, 20)).retrasoPor).toEqual({
+      por: 'marchar',
+      minutos: 20,
+    });
+  });
+
+  it('piden la cuenta con el 2.º sin marchar: sigue en «Marchar P2» con «Cuenta pedida»', () => {
+    const conCuenta = { ...sabe, laPidieronEn: hora(41) };
+    const ahora = laMesaAhora(conCuenta, local, en(42));
+    expect(ahora.comoVa).toBe('toca_marchar');
+    expect(ahora.cuentaPedida).toBe(true);
+    expect(ahora.pidieronLaCuenta).toBe(false);
+    // Si pagan todo, ya no está pedida (sale «Pagada») y el aviso del segundo sigue.
+    const pagada = laMesaAhora({ ...conCuenta, pagada: true }, local, en(42));
+    expect(pagada.comoVa).toBe('toca_marchar');
+    expect(pagada.cuentaPedida).toBe(false);
+    // Con todo servido, «Cobro», y a los minutos de espera, en rojo.
+    const servida: LoQueSabeLaMesa = {
+      ...conCuenta,
+      loSiguiente: { que: 'cobrar' },
+      enCocina: 'fuera',
+      salioElPase: null,
+    };
+    expect(laMesaAhora(servida, local, en(42)).comoVa).toBe('para_cobrar');
+    expect(laMesaAhora(servida, local, en(51)).retrasoPor).toEqual({ por: 'cobro', minutos: 10 });
+  });
+
+  it('es la misma cuenta que hacían el estado, el color y el retraso por separado', () => {
+    const enCocina: LoQueSabeLaMesa = {
+      ...sabe,
+      loSiguiente: { que: 'marchar', pase: 3 },
+      enCocina: 'en_marcha',
+      enCocinaDesde: hora(31),
+    };
+    expect(laMesaAhora(enCocina, local, en(40)).colorDelTiempo).toBe(elColorDelTiempo(9, local));
+    expect(laMesaAhora(enCocina, local, en(41)).colorDelTiempo).toBe('justo');
+    expect(laMesaAhora(enCocina, local, en(51)).retrasoPor).toEqual({ por: 'cocina', minutos: 20 });
+    // Con la cocina solo en papel, nadie tacha: sin color ni rojo.
+    const enPapel = laMesaAhora(enCocina, { ...local, nadieTacha: true }, en(51));
+    expect(enPapel.colorDelTiempo).toBeNull();
+    expect(enPapel.retrasoPor).toBeNull();
   });
 });

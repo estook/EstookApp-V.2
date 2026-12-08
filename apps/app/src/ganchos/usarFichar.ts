@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { laDiferenciaConElServidor, usarConElReloj } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { MiFichaje } from '../equipo/contrato.ts';
+import { elFichajeAhora } from '../equipo/fichajeVivo.ts';
 import { hacerOGuardar } from '../sinConexion/cola.ts';
 
 /**
@@ -307,8 +309,29 @@ export function usarFichar(): Fichar {
     [cliente, cache, yo?.personaId],
   );
 
+  // **En vivo** (0171): «Hoy llevas…» se mueve en el segundo en que se cumple cada minuto.
+  const recibido = consulta.dataUpdatedAt;
+  const diferencia = laDiferenciaConElServidor(consulta.data?.leidoEn, recibido);
+  const vivo = usarConElReloj(
+    (ahora) =>
+      consulta.data === undefined
+        ? undefined
+        : {
+            base: consulta.data,
+            mio: elFichajeAhora(consulta.data, ahora + diferencia, recibido + diferencia),
+          },
+    (a, b) =>
+      a === b ||
+      (a !== undefined &&
+        b !== undefined &&
+        a.base === b.base &&
+        a.mio.minutosDeHoy === b.mio.minutosDeHoy &&
+        a.mio.abierto?.minutos === b.mio.abierto?.minutos),
+  );
+  const mio = vivo?.mio;
+
   return {
-    mio: consulta.data,
+    mio,
     cargando: consulta.isPending,
     noSeHaPodidoLeer: consulta.isError,
     volverALeer: () => {

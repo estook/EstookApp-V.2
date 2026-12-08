@@ -18,7 +18,7 @@ import {
   type Icono,
 } from '@estook/iconos';
 import { cuandoFue, tramoDelAviso, type TipoDeAviso, type TramoDeAvisos } from '@estook/dominio';
-import { Aviso, Boton, Cargando, EstadoVacio, Hoja, clases } from '@estook/ui';
+import { Aviso, Boton, Cargando, EstadoVacio, Hoja, clases, usarElReloj } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLeerAvisos, usarMisAvisos, type UnAviso } from '../ganchos/usarLosAvisos.ts';
 
@@ -124,7 +124,8 @@ export function LosAvisos({
   }
 
   const sinLeer = datos?.sinLeer ?? 0;
-  const ahora = new Date(Date.now());
+  // En vivo (0171): «hace un momento», «hace 3 min» y el saludo cambian solos.
+  const ahora = new Date(usarElReloj(60_000));
 
   return (
     <Hoja

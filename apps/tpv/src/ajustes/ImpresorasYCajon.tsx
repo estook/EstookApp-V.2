@@ -14,7 +14,8 @@ import { DONDE_SE_DESCARGA, laCajaParaWindows } from '../datos/laCajaParaWindows
  * **Ajustes del TPV › Impresoras y cajón** (T5 · 1, decisión 0119; maquetas de T5, 2; Anexo 6.5 y
  * 11.13): las impresoras del local con cómo están, **«Buscar impresoras»** en la red del local
  * (solo dentro de la caja para Windows: la web no puede), **«Imprimir prueba» y «¿Ha salido?»**,
- * qué imprime cada una, el cajón, la de reserva, y **dónde sale lo de la cocina y la barra**.
+ * qué imprime cada una, el cajón, la de reserva, **dónde sale lo de la cocina y la barra** y **por
+ * qué impresora saca cada aparato la cuenta y el ticket** (0170: en papel siempre).
  *
  * La dirección de una impresora no llega nunca aquí (Anexo 6.8): la sabe la caja que la imprime.
  */
@@ -276,6 +277,8 @@ export function ImpresorasYCajon() {
       </section>
 
       <DondeSaleCadaCosa datos={datos} alGuardar={volverALeer} />
+
+      <LosPapelesDeCadaAparato impresoras={datos.impresoras} />
 
       {editando !== null && (
         <Hoja
@@ -777,6 +780,99 @@ function DondeSaleCadaCosa({
             ))}
           </div>
         </div>
+      ))}
+    </section>
+  );
+}
+
+interface UnAparatoQueImprime {
+  readonly id: string;
+  readonly nombre: string;
+  readonly funcion: string;
+  readonly imprimeEn?: string | null;
+}
+
+/**
+ * **La cuenta y el ticket de cada aparato** (0170; Richi, 7-dic: «en impresoras y cajón, dónde salen
+ * los tickets de sala»): la cuenta y el ticket salen en papel, por la impresora que se elija aquí; sin
+ * elegir, por la de la caja. Lo mismo que «Saca sus tickets en» de Aparatos (0145), aquí junto a las
+ * impresoras. Solo lo ve quien puede vincular aparatos (lo mismo que pide la API).
+ */
+function LosPapelesDeCadaAparato({ impresoras }: { readonly impresoras: readonly Impresora[] }) {
+  const { cliente, yo } = usarSesion();
+  const cache = useQueryClient();
+  const puede = puedeEditar(yo.permisos, 'accion.vincular_aparatos');
+  const [error, setError] = useState<ErrorDeLaApi | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const aparatos = useQuery({
+    queryKey: ['los_aparatos'],
+    enabled: puede,
+    queryFn: async () => {
+      const respuesta = await cliente.consultar<{ aparatos: readonly UnAparatoQueImprime[] }>(
+        'los_aparatos',
+      );
+      if (!respuesta.ok) throw new FalloDeLaSala(respuesta.error);
+      return respuesta.datos;
+    },
+  });
+  if (!puede || impresoras.length === 0) return null;
+  // Los que cobran o piden en la sala: la cocina y la barra no sacan cuentas.
+  const lasQueSacan = (aparatos.data?.aparatos ?? []).filter(
+    (a) => a.funcion === 'caja' || a.funcion === 'comandero',
+  );
+  const laDeLaCaja = impresoras.find((i) => i.imprime.includes('caja'))?.nombre ?? null;
+
+  async function elegir(terminalId: string, impresoraId: string) {
+    setOcupado(true);
+    setError(null);
+    const respuesta = await cliente.ejecutar('elegir_donde_imprime', {
+      terminal_id: terminalId,
+      impresora_id: impresoraId === '' ? null : impresoraId,
+    });
+    setOcupado(false);
+    if (!respuesta.ok) setError(respuesta.error);
+    else {
+      await cache.invalidateQueries({ queryKey: ['los_aparatos'] });
+      await cache.invalidateQueries({ queryKey: ['sala'] });
+    }
+  }
+
+  return (
+    <section
+      aria-label="La cuenta y el ticket de cada aparato"
+      className="flex flex-col gap-e4 rounded-mayor bg-superficie p-e5"
+    >
+      <span className="flex flex-col">
+        <span className="text-seccion font-bold">La cuenta y el ticket de cada aparato</span>
+        <span className="text-secundario text-texto-tenue">
+          Salen en papel. Sin elegir, por la de la caja
+          {laDeLaCaja === null ? ', y aún no hay ninguna para la caja' : ` (${laDeLaCaja})`}.
+        </span>
+      </span>
+      {error !== null && <ErrorEnCristiano error={error} />}
+      {aparatos.isLoading && <Cargando que="los aparatos" forma="lista" lineas={2} />}
+      {lasQueSacan.map((a) => (
+        <label key={a.id} className="flex flex-wrap items-center gap-e3">
+          <span className="flex min-w-0 flex-[1_1_12rem] flex-col">
+            <span className="font-bold">{a.nombre}</span>
+            <span className="text-secundario text-texto-tenue">
+              {a.funcion === 'caja' ? 'Caja' : 'Comandero'}
+            </span>
+          </span>
+          <select
+            value={a.imprimeEn ?? ''}
+            disabled={ocupado}
+            onChange={(e) => void elegir(a.id, e.currentTarget.value)}
+            className="min-h-toque rounded-grande border-2 border-borde bg-fondo px-e4 font-semibold"
+          >
+            <option value="">La de la caja</option>
+            {impresoras.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
       ))}
     </section>
   );

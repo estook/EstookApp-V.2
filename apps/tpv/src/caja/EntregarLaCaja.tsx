@@ -5,6 +5,7 @@ import {
   MOTIVOS_DE_LA_DIFERENCIA,
   NOMBRE_DEL_MOTIVO_DE_LA_DIFERENCIA,
   comoCuadra,
+  elDiaDeLaCaja,
   enDinero,
   type MotivoDeLaDiferencia,
 } from '@estook/dominio';
@@ -56,8 +57,8 @@ export function EntregarLaCaja({ alAcabar }: { readonly alAcabar: () => void }) 
   if (abierta.deOtroDia) {
     return (
       <AvisoDeLaCaja
-        titulo="La caja de ayer no se entrega"
-        frase="Se cierra contando el cajón, y después se abre la de hoy."
+        titulo={`La caja del ${elDiaDeLaCaja(abierta.fecha)} no se entrega`}
+        frase="Se cierra contando el cajón (cada día va por separado a su cierre), y después se abre la de hoy."
         alVolver={alAcabar}
       />
     );

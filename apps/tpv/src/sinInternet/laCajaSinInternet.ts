@@ -44,6 +44,7 @@ export function laCajaConLoGuardado(
           fondo: elFondoAlAbrir(entrada, resultado.loDeLaUltimaVez),
           fecha: desde.slice(0, 10),
           deOtroDia: false,
+          dias: 1,
         },
       };
     }

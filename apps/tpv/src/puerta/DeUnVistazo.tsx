@@ -1,3 +1,4 @@
+import { elDiaDeLaCaja } from '@estook/dominio';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   IconoAparatos,
@@ -161,18 +162,24 @@ export function LasTarjetas({
 
   if (enLaCaja && aparato.cajaAbierta != null) {
     const abierta = aparato.cajaAbierta;
+    const deOtroDia = vistazo?.caja?.deOtroDia ?? null;
     tarjetas.push(
       <Tarjeta
         key="caja"
         icono={IconoCaja}
-        color="bg-[var(--bien-tinte)] text-bien"
+        color={
+          deOtroDia == null ? 'bg-[var(--bien-tinte)] text-bien' : 'bg-atencion-suave text-atencion'
+        }
         titulo="Caja"
-        cifra={abierta ? 'Abierta' : 'Cerrada'}
+        cifra={abierta ? (deOtroDia == null ? 'Abierta' : 'De otro día') : 'Cerrada'}
         detalle={
           abierta
             ? vistazo?.caja == null
               ? null
-              : `Desde ${hora(vistazo.caja.desde)} · ${vistazo.caja.por}`
+              : deOtroDia == null
+                ? `Desde ${hora(vistazo.caja.desde)} · ${vistazo.caja.por}`
+                : // **La caja de otro día** (0170): sin esto, «Desde 18:02» parecía de hoy.
+                  `Del ${elDiaDeLaCaja(deOtroDia)}, desde las ${hora(vistazo.caja.desde)} · ${vistazo.caja.por}`
             : 'Ábrela para cobrar'
         }
       />,

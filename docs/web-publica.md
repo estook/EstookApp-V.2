@@ -55,7 +55,7 @@ de cada página están en `src/paginas/`.
 
 ## La web de verdad · el plan (Richi, 2-dic-2026)
 
-**Cuándo:** justo después de Estook Pay · 2 (Richi: «perfecto y correcto»). Es la parte de
+**Cuándo:** **antes que lo demás, en cuanto salga la caja 1.9.0** (Richi, 9-dic, [0172](decisiones/0172-la-web-primero-el-aviso-de-version-y-sin-internet.md)); antes iba detrás de Estook Pay · 2. Es la parte de
 la web de M26, adelantada; el antiabuso y las facturas de la cuota se quedan en M26. Va antes
 porque ya hay cosas que apuntan a ella: el «Más información» y el «Ver tarifas» de Pay, la
 ficha de Estook TPV en Google Play (T8), que pide una política de privacidad publicada, y
@@ -128,6 +128,13 @@ Richi: «el más flojo»), el APPCC y los fichajes completos. Si la web sale ant
 «Próximamente».
 
 ### El diseño
+
+**Lo que pidió Richi el 9-dic** (0172): una web **cinematográfica, profesional, moderna y sobre todo
+impactante**, con movimiento y efectos del estilo de motionsites.ai, nueva y bien pensada, que deje
+claro que **Estook no es solo un TPV: es un todo en uno**, desde la gestión más básica hasta las
+ventas. **Por contestar con las maquetas:** si lleva vídeo (real de hostelería, con licencia, o hecho
+con IA) o todo con código, porque lo de abajo decía «no vídeos pesados» y «nunca imágenes genéricas
+de IA». Con qué se hace (GSAP, desplazamiento suave, 3D en el navegador), en la 0172, apartado 7.
 
 - **El producto de verdad, en movimiento**: pantallas reales de Estook animadas con HTML y
   CSS (no vídeos pesados ni capturas planas), que se ven nítidas y pesan poco.

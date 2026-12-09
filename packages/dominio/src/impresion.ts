@@ -386,7 +386,10 @@ export interface LaEmpresaEnElPapel {
 export interface LineaDelTicket {
   readonly cantidad: number;
   readonly nombre: string;
+  /** Lo que paga el cliente por la línea: con descuento, ya descontado (0173). */
   readonly importeCentimos: number;
+  /** **El precio de carta, si llevó descuento** (0173): es lo que sale en el papel. */
+  readonly sinDescuentoCentimos?: number;
 }
 
 export interface ImpuestoDelTicket {
@@ -441,12 +444,29 @@ function empresaEnPapel(e: LaEmpresaEnElPapel): PiezaDelPapel[] {
   ];
 }
 
+/**
+ * Lo vendido, línea a línea. **Con descuento** (0173), cada línea con su precio de carta y debajo
+ * «Descuento» con lo quitado: el total, que va después, es lo que paga el cliente.
+ */
 function lineasEnPapel(lineas: readonly LineaDelTicket[]): PiezaDelPapel[] {
-  return lineas.map((l) => ({
+  const piezas: PiezaDelPapel[] = lineas.map((l) => ({
     tipo: 'dos_columnas',
     izquierda: `${String(l.cantidad)} ${l.nombre}`,
-    derecha: importeEnElPapel(l.importeCentimos),
+    derecha: importeEnElPapel(l.sinDescuentoCentimos ?? l.importeCentimos),
   }));
+  const descontado = lineas.reduce(
+    (s, l) =>
+      s + (l.sinDescuentoCentimos === undefined ? 0 : l.sinDescuentoCentimos - l.importeCentimos),
+    0,
+  );
+  if (descontado > 0) {
+    piezas.push({
+      tipo: 'dos_columnas',
+      izquierda: 'Descuento',
+      derecha: `-${importeEnElPapel(descontado)}`,
+    });
+  }
+  return piezas;
 }
 
 /**
@@ -743,6 +763,19 @@ export interface LaCajaEnElPapel {
   readonly propinasAlBote?: number;
   /** El cambio de turno (E7, 0152): «Entregada a Ana» o «Recibida de Marcos». */
   readonly entrega?: string | null;
+  /** **Los descuentos** (0173): cuántos, cuánto y de quién. Lo cobrado ya va sin ellos. */
+  readonly descuentos?: LosDescuentosDeLaCaja;
+}
+
+/** Los descuentos de una caja (0173), para el X, el Z y la pantalla: el Anexo pide enseñarlos. */
+export interface LosDescuentosDeLaCaja {
+  readonly cuantos: number;
+  readonly centimos: number;
+  readonly quien: readonly {
+    readonly nombre: string;
+    readonly cuantos: number;
+    readonly centimos: number;
+  }[];
 }
 
 /**
@@ -799,6 +832,21 @@ export function laCajaEnPapel(c: LaCajaEnElPapel): PapelCompuesto {
     izquierda: 'Cajón sin venta',
     derecha: String(c.cajonSinVenta),
   });
+  // **Los descuentos** (0173): el total y quién, como el cajón sin venta, para vigilarlos.
+  if (c.descuentos !== undefined && c.descuentos.cuantos > 0) {
+    piezas.push({
+      tipo: 'dos_columnas',
+      izquierda: `Descuentos (${String(c.descuentos.cuantos)})`,
+      derecha: `-${importeEnElPapel(c.descuentos.centimos)}`,
+    });
+    for (const q of c.descuentos.quien) {
+      piezas.push({
+        tipo: 'dos_columnas',
+        izquierda: `  ${q.nombre} (${String(q.cuantos)})`,
+        derecha: `-${importeEnElPapel(q.centimos)}`,
+      });
+    }
+  }
   if (c.paraManana !== null && c.contado !== null) {
     piezas.push(RAYA);
     piezas.push(linea('Se queda para mañana', c.paraManana));

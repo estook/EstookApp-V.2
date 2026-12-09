@@ -724,7 +724,8 @@ describe('devolver en la caja lo que se pagó en efectivo', () => {
       [barCentro],
     );
     expect(n?.n).toBe(2);
-  });
+    // Dos mesas cobradas y devueltas: con todas las pruebas a la vez pasaba de 5 s (9-dic).
+  }, 20_000);
 });
 
 describe('cobrar en la mesa, y el efectivo pendiente en la caja (0145)', () => {
@@ -1079,5 +1080,242 @@ describe('en Estook, los cobros y el Z (0145)', () => {
         }),
       ),
     ).toBe('sin_permiso');
+  });
+});
+
+describe('los descuentos al cobrar (0173)', () => {
+  let llaveDelMovil: string;
+
+  /** Un comandero más, para dejar el efectivo con descuento. */
+  async function enElMovil(correo: string): Promise<string> {
+    const dentro = losDatos<{ turno: string }>(
+      await entrarFichando(api, llaveDelMovil, base.pinDe(correo, 'bar-centro'), llaveDeLaCaja),
+    );
+    return tokenDelAparato(dentro.turno, llaveDelMovil);
+  }
+
+  const losAjustes = (conDescuentos: boolean) => ({
+    caja_la_abren: 'encargados',
+    recuento_al_abrir: false,
+    contar_a_ciegas: true,
+    fondo_de_siempre: 15000,
+    con_bizum: true,
+    con_cheque: true,
+    con_descuentos: conDescuentos,
+  });
+
+  beforeAll(async () => {
+    llaveDelMovil = losDatos<{ llave: string }>(
+      await api.ejecutar(await api.entrar(ROSA), 'vincular_el_primer_aparato', {
+        local_id: barCentro,
+        funcion: 'comandero',
+        nombre: 'Móvil de Rosa',
+      }),
+    ).llave;
+  });
+
+  it('apagados de fábrica: un cobro con descuento no entra; encendidos, la caja lo dice', async () => {
+    const { cuenta } = await unaMesaPedida(0);
+    const conDescuento = await api.ejecutar(await enLaCaja(SARA), 'cobrar', {
+      cobro_id: crypto.randomUUID(),
+      cuenta_id: cuenta,
+      que: 'toda',
+      importe: 4000,
+      pagos: [{ forma: 'efectivo', importe: 3600, entregado: 5000 }],
+      descuento: { tipo: 'porcentaje', valor: 10 },
+    });
+    expect(elFallo(conDescuento)).toBe('faltan_datos');
+    expect(JSON.stringify(conDescuento)).toContain('Los descuentos están apagados');
+
+    losDatos(
+      await api.ejecutar(await enLaCaja(ROSA), 'guardar_ajustes_de_la_caja', losAjustes(true)),
+    );
+    const caja = losDatos<{ ajustes: { conDescuentos: boolean } }>(
+      await api.consultar(await enLaCaja(SARA), 'la_caja', {}),
+    );
+    expect(caja.ajustes.conDescuentos).toBe(true);
+  });
+
+  it('un 10 %: el cliente paga 36 €, el cobro salda los 40 de la carta y el ticket lleva el descuento repartido', async () => {
+    const [abierta] = await comoDuena<{ id: string }>(
+      `select id::text from estook.cuenta where local_id = $1 and mesa_id = $2 and liberada_en is null`,
+      [barCentro, mesas[0]],
+    );
+    const cuenta = abierta?.id ?? '';
+    const cobrarCon = async (extra: Record<string, unknown>) =>
+      api.ejecutar(await enLaCaja(SARA), 'cobrar', {
+        cobro_id: crypto.randomUUID(),
+        cuenta_id: cuenta,
+        que: 'toda',
+        importe: 4000,
+        pagos: [{ forma: 'efectivo', importe: 3600, entregado: 5000 }],
+        descuento: { tipo: 'porcentaje', valor: 10 },
+        ...extra,
+      });
+    // Pagar lo de la carta con el descuento puesto no cuadra; ni un 100 %, que es invitar.
+    expect(
+      elFallo(await cobrarCon({ pagos: [{ forma: 'efectivo', importe: 4000, entregado: 5000 }] })),
+    ).toBe('faltan_datos');
+    expect(elFallo(await cobrarCon({ descuento: { tipo: 'porcentaje', valor: 100 } }))).not.toMatch(
+      /^no ha fallado/,
+    );
+    // Ni tantos euros como lo que se cobra.
+    expect(elFallo(await cobrarCon({ descuento: { tipo: 'importe', centimos: 4000 } }))).toBe(
+      'faltan_datos',
+    );
+
+    const cobroId = crypto.randomUUID();
+    const cobrado = losDatos<{ cambio: number; liberada: boolean; descuento: number }>(
+      await cobrarCon({ cobro_id: cobroId }),
+    );
+    expect(cobrado).toMatchObject({ cambio: 1400, liberada: true, descuento: 400 });
+
+    const [enLaBase] = await comoDuena<{
+      importe: number;
+      descuento: number;
+      descuento_como: string;
+      total: number;
+      lineas: { nombre: string; importe: number; sinDescuento?: number }[];
+    }>(
+      `select c.importe, c.descuento, c.descuento_como, d.total, d.lineas
+         from estook.cobro c join facturacion.documento d on d.id = c.documento_id
+        where c.id = $1`,
+      [cobroId],
+    );
+    expect(enLaBase).toMatchObject({
+      importe: 4000,
+      descuento: 400,
+      descuento_como: '10 %',
+      total: 3600,
+    });
+    // Cada línea, lo que paga el cliente (va a Hacienda) y su precio de carta (para el papel).
+    expect(enLaBase?.lineas.map((l) => [l.nombre, l.importe, l.sinDescuento])).toEqual([
+      ['Croquetas', 1620, 1800],
+      ['Entrecot', 1980, 2200],
+    ]);
+    // Lo cobrado no se toca, tampoco su descuento.
+    await expect(
+      comoDuena(`update estook.cobro set descuento = 0, descuento_como = null where id = $1`, [
+        cobroId,
+      ]),
+    ).rejects.toThrow();
+
+    // «Cómo va»: lo cobrado en efectivo es lo que entró, y los descuentos, con quién.
+    const x = losDatos<{
+      descuentos: { cuantos: number; centimos: number; quien: { nombre: string }[] };
+    }>(await api.consultar(await enLaCaja(ROSA), 'como_va_la_caja', {}));
+    expect(x.descuentos.cuantos).toBe(1);
+    expect(x.descuentos.centimos).toBe(400);
+    expect(x.descuentos.quien.map((q) => q.nombre)).toEqual(['Sara']);
+
+    // En Estook, el cobro con lo que pagó el cliente y su descuento.
+    const hoy = losDatos<{
+      cobros: {
+        cobroId: string;
+        importe: number;
+        descuento?: { centimos: number; como: string };
+      }[];
+    }>(await api.consultar(await api.entrar(ROSA), 'los_cobros', { dias: '1' }));
+    expect(hoy.cobros.find((c) => c.cobroId === cobroId)).toMatchObject({
+      importe: 3600,
+      descuento: { centimos: 400, como: '10 %' },
+    });
+  });
+
+  it('al dividir no hay descuento', async () => {
+    const { cuenta, lineas } = await unaMesaPedida(1);
+    const porPlatos = await api.ejecutar(await enLaCaja(SARA), 'cobrar', {
+      cobro_id: crypto.randomUUID(),
+      cuenta_id: cuenta,
+      que: 'platos',
+      lineas: [lineas[0]],
+      importe: 1800,
+      pagos: [{ forma: 'tarjeta', importe: 1620 }],
+      descuento: { tipo: 'porcentaje', valor: 10 },
+    });
+    expect(elFallo(porPlatos)).toBe('faltan_datos');
+    expect(JSON.stringify(porPlatos)).toContain('no al dividir');
+    // Se cobra sin él, y la mesa queda libre para lo siguiente.
+    losDatos(
+      await api.ejecutar(await enLaCaja(SARA), 'cobrar', {
+        cobro_id: crypto.randomUUID(),
+        cuenta_id: cuenta,
+        que: 'toda',
+        importe: 4000,
+        pagos: [{ forma: 'tarjeta', importe: 4000 }],
+      }),
+    );
+  });
+
+  it('el efectivo dejado en el comandero con 5 € de descuento: la caja cobra lo justo, con ese descuento', async () => {
+    const { cuenta } = await unaMesaPedida(2);
+    const pendiente = crypto.randomUUID();
+    const dejado = losDatos<{ enEfectivo: number }>(
+      await api.ejecutar(await enElMovil(ROSA), 'dejar_el_cobro_en_la_caja', {
+        pendiente_id: pendiente,
+        cuenta_id: cuenta,
+        que: 'toda',
+        importe: 4000,
+        ya_pagado: [{ forma: 'tarjeta', importe: 1000 }],
+        descuento: { tipo: 'importe', centimos: 500 },
+      }),
+    );
+    // 40 € de la carta − 5 de descuento − 10 ya pagados con tarjeta.
+    expect(dejado.enEfectivo).toBe(2500);
+    const plano = losDatos<{
+      zonas: {
+        mesas: {
+          cuenta: {
+            pendientes: { id: string; enEfectivo: number; descuento?: { como: string } }[];
+          } | null;
+        }[];
+      }[];
+    }>(await api.consultar(await enLaCaja(ROSA), 'el_plano', {}));
+    const enElPlano = plano.zonas
+      .flatMap((z) => z.mesas)
+      .flatMap((m) => m.cuenta?.pendientes ?? [])
+      .find((p) => p.id === pendiente);
+    expect(enElPlano).toMatchObject({ enEfectivo: 2500, descuento: { como: '5,00 €' } });
+    const latido = losDatos<{ cobrosPendientes: { id: string; enEfectivo: number }[] }>(
+      await api.ejecutar(null, 'latir_el_aparato', { llave: llaveDeLaCaja, version: 'prueba' }),
+    );
+    expect(latido.cobrosPendientes.find((p) => p.id === pendiente)?.enEfectivo).toBe(2500);
+
+    const entrada = {
+      cobro_id: crypto.randomUUID(),
+      cuenta_id: cuenta,
+      que: 'toda',
+      importe: 4000,
+      pendiente_id: pendiente,
+      entregado: 3000,
+      pin: base.pinDe(ROSA, 'bar-centro'),
+    };
+    // El descuento ya se puso al dejarlo: en la caja no se pone otro.
+    expect(
+      elFallo(
+        await api.ejecutar(await enLaCaja(ROSA), 'cobrar', {
+          ...entrada,
+          descuento: { tipo: 'porcentaje', valor: 20 },
+        }),
+      ),
+    ).toBe('faltan_datos');
+    const cobrado = losDatos<{ cambio: number; liberada: boolean; descuento: number }>(
+      await api.ejecutar(await enLaCaja(ROSA), 'cobrar', entrada),
+    );
+    expect(cobrado).toMatchObject({ cambio: 500, liberada: true, descuento: 500 });
+    const pagos = await comoDuena<{ forma: string; importe: number }>(
+      `select forma, importe from estook.pago where cobro_id = $1 order by forma`,
+      [entrada.cobro_id],
+    );
+    expect(pagos).toEqual([
+      { forma: 'efectivo', importe: 2500 },
+      { forma: 'tarjeta', importe: 1000 },
+    ]);
+    const [doc] = await comoDuena<{ total: number; descuento: number }>(
+      `select d.total, c.descuento from estook.cobro c
+         join facturacion.documento d on d.id = c.documento_id where c.id = $1`,
+      [entrada.cobro_id],
+    );
+    expect(doc).toEqual({ total: 3500, descuento: 500 });
   });
 });

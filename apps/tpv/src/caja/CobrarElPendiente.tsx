@@ -153,6 +153,10 @@ export function CobrarElPendiente({
       enEuros: eurosConSimbolo,
       lineas: pendiente.sinInternet?.lineas ?? lasLineasDelCobro(mesa, lo, pendiente.importe),
       ...(pendiente.sinInternet === undefined ? {} : { liberada: pendiente.sinInternet.liberada }),
+      // El descuento que se puso al dejarlo (0173): el justificante sale con lo que de verdad paga.
+      ...(pendiente.descuento === undefined
+        ? {}
+        : { descuento: { quita: pendiente.descuento.centimos, como: pendiente.descuento.como } }),
     });
     anadirALaCola({
       id: cobroId,
@@ -515,8 +519,11 @@ function TuPin({
       <div className="flex flex-col items-center gap-e1 text-center">
         <span className="text-pantalla font-bold">Cobrar efectivo · tu PIN</span>
         <span className="text-texto-suave">
-          {eurosConSimbolo(pendiente.enEfectivo)} que dejó {pendiente.por}. El cobro queda a tu
-          nombre.
+          {eurosConSimbolo(pendiente.enEfectivo)} que dejó {pendiente.por}
+          {pendiente.descuento === undefined
+            ? ''
+            : `, con un descuento de ${pendiente.descuento.como}`}
+          . El cobro queda a tu nombre.
         </span>
       </div>
       {error !== null && <ErrorEnCristiano error={error} />}

@@ -1375,6 +1375,7 @@ export type {
   LaComandaQueSeImprime,
   LaCuentaQueSeImprime,
   LaCajaEnElPapel,
+  LosDescuentosDeLaCaja,
   LaPruebaQueSeImprime,
   LineaDeLaComanda,
   LineaDeLaCuenta,
@@ -1416,10 +1417,12 @@ export {
   esLoCobradoSinInternet,
   esLoDejadoSinInternet,
   laDireccionDelJustificante,
+  lasLineasConDescuento,
   losImpuestosDe,
   unJustificanteNuevo,
 } from './cobro-sin-internet.ts';
 export type {
+  ElDescuentoSinInternet,
   ElImpuestoDelLocal,
   LoCobradoSinInternet,
   LoDejadoSinInternet,
@@ -1750,3 +1753,31 @@ export type {
 
 // ── T6 · 3 · Sin envío: el motor que firma en la caja (0158) ───────────────────────
 export * from './sin-envio/index.ts';
+
+// ── La declaración responsable, en el orden de la ley (0173) ──────────────────────
+export {
+  TITULO_DE_LA_DECLARACION,
+  LA_WEB_DE_ESTOOK,
+  lasFilasDeLaDeclaracion,
+  elAnexoDeLaDeclaracion,
+} from './declaracion-responsable.ts';
+export type {
+  DatosDeLaDeclaracion,
+  ComponenteDeLaDeclaracion,
+  FilaDeLaDeclaracion,
+  ValorDeLaFila,
+  FilaDelAnexo,
+} from './declaracion-responsable.ts';
+
+// ── Los descuentos al cobrar (0173) ───────────────────────────────────────────────
+export {
+  DESCUENTOS_DE_UN_TOQUE,
+  POR_QUE_NO_VA_EL_DESCUENTO,
+  cuantoSeDescuenta,
+  porQueNoVaElDescuento,
+  comoSeDiceElDescuento,
+  repartirElDescuento,
+  loDescontadoEn,
+  esUnDescuento,
+} from './descuentos.ts';
+export type { Descuento, PorQueNoVaElDescuento } from './descuentos.ts';

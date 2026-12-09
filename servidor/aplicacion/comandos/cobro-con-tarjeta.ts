@@ -112,7 +112,7 @@ async function susVentas(
   const [fila] = await enNombreDelSistema(
     contexto,
     () => contexto.sql<{ cobros: number; centimos: string | null; desde: Date | null }[]>`
-      select count(*)::int as cobros, sum(importe)::text as centimos, min(cobrado_en) as desde
+      select count(*)::int as cobros, sum(importe - descuento)::text as centimos, min(cobrado_en) as desde
         from estook.cobro
        where local_id = ${localId}::uuid
          and cobrado_en >= ${contexto.ahora.toISOString()}::timestamptz - interval '90 days'

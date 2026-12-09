@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { LosDescuentos } from './LosDescuentosDeLaCaja.tsx';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
@@ -132,6 +133,7 @@ export function ComoVa() {
           </span>
         </div>
       </section>
+      <LosDescuentos {...(c.descuentos === undefined ? {} : { descuentos: c.descuentos })} />
       <p className="text-secundario text-texto-tenue">Nada se cierra al mirarlo.</p>
     </div>
   );

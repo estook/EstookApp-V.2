@@ -1840,6 +1840,8 @@ export function elPapelDelDocumento(
     cantidad: l.cantidad,
     nombre: l.nombre,
     importeCentimos: l.importe,
+    // Con descuento (0173): el papel enseña el precio de carta y la línea «Descuento».
+    ...(l.sinDescuento === undefined ? {} : { sinDescuentoCentimos: l.sinDescuento }),
   }));
   const conQr = h.registros.find((r) => r.url !== null);
   const losImpuestos = doc.desglose.lineas.map((l) => ({

@@ -15,7 +15,9 @@ import {
 import { documentoDeLaDeclaracion, type DeclaracionResponsable } from '@estook/documentos';
 import { NIF_DE_LA_EMPRESA_DE_PRUEBAS, VerifactiNoContesta } from '../../facturacion/verifacti.ts';
 import {
-  EL_CUMPLIMIENTO_EN_BORRADOR,
+  COMO_CUMPLE,
+  EL_CUMPLIMIENTO,
+  LA_DESCRIPCION,
   EL_SISTEMA,
   LA_FIRMA,
   LOS_COMPONENTES,
@@ -851,8 +853,9 @@ interface FilaDelProductor {
 }
 
 /**
- * Lo que declara Estook, con la versión de Verifacti de ahora. **Es un borrador** mientras falte
- * el texto del asesor, la firma o los datos del productor: así lo dice arriba, y el PDF también.
+ * Lo que declara Estook, con la versión de Verifacti de ahora. **Es un borrador** mientras falten
+ * los datos de quien la firma, la fecha o el lugar: así lo dice arriba, y el PDF también. El texto
+ * de cumplimiento es el del código (0173), salvo que un asesor escriba otro en el admin.
  */
 export async function laDeclaracion(contexto: Contexto): Promise<DeclaracionResponsable> {
   const [p] = await contexto.sql<FilaDelProductor[]>`
@@ -883,7 +886,6 @@ export async function laDeclaracion(contexto: Contexto): Promise<DeclaracionResp
   };
   const borrador =
     p === undefined ||
-    p.texto_del_asesor === null ||
     p.firmada_el === null ||
     p.lugar === null ||
     productor.nombre === null ||
@@ -892,15 +894,17 @@ export async function laDeclaracion(contexto: Contexto): Promise<DeclaracionResp
   return {
     borrador,
     sistema: { ...EL_SISTEMA },
+    descripcion: LA_DESCRIPCION,
     componentes: LOS_COMPONENTES,
     verifacti,
     soloVerifactu: SOLO_VERIFACTU,
     variosObligados: true,
     firma: LA_FIRMA,
     productor,
-    cumplimiento: p?.texto_del_asesor ?? EL_CUMPLIMIENTO_EN_BORRADOR,
+    cumplimiento: p?.texto_del_asesor ?? EL_CUMPLIMIENTO,
     firmadaEl: borrador ? null : p.firmada_el,
     lugar: borrador ? null : p.lugar,
+    comoCumple: COMO_CUMPLE,
   };
 }
 

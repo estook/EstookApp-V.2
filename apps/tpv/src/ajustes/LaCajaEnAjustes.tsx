@@ -17,6 +17,7 @@ function conLoDeFabrica(a: AjustesDeLaCaja): LosAjustes {
     retirarDesde: a.retirarDesde ?? RETIRAR_DESDE_DE_FABRICA,
     avisarDesde: a.avisarDesde ?? AVISAR_DESDE_DE_FABRICA,
     liberarAlCobrar: a.liberarAlCobrar ?? false,
+    conDescuentos: a.conDescuentos ?? false,
   };
 }
 import { eurosConSimbolo } from '../logica/texto.ts';
@@ -29,8 +30,8 @@ import { AVISAR_DESDE_DE_FABRICA, RETIRAR_DESDE_DE_FABRICA } from '@estook/domin
  * Bizum y el cheque restaurante.
  *
  * **R3 · 2 · 1** (0152; maqueta corregida del 23-nov): contar escribiendo el total (E6) y las dos
- * cifras de los avisos, retirar (E2) y el descuadre al gerente (E3). Los descuentos llegan con R3 · 2 ·
- * 2: no se enseñan hasta que funcionen.
+ * cifras de los avisos, retirar (E2) y el descuadre al gerente (E3). **Los descuentos** (R3 · 2 · 2,
+ * 0173), en Formas de pago: un interruptor, apagado de fábrica.
  *
  * **Las propinas** (0140; maqueta del 27-nov): un solo interruptor, apagado de fábrica. Apagado, van a
  * un bote aparte y la caja no las cuenta; encendido, se quedan en el cajón y la caja sí. Al cobrar sale
@@ -105,6 +106,7 @@ function ElFormulario({
       ...(inicial.liberarAlCobrar !== undefined
         ? { liberar_al_cobrar: nuevos.liberarAlCobrar }
         : {}),
+      ...(inicial.conDescuentos !== undefined ? { con_descuentos: nuevos.conDescuentos } : {}),
     });
     if (r.ok) {
       setGuardado(true);
@@ -270,6 +272,22 @@ function ElFormulario({
                 cambiar({ conCheque: v });
               }}
             />
+            {inicial.conDescuentos !== undefined && (
+              // **Descuentos** (0173; Richi, 9-dic): apagado de fábrica. Encendido, al cobrar sale
+              // «Aplicar descuento», pequeño bajo la cifra: 5, 10, 20 % u otro.
+              <Interruptor
+                nombre="Descuentos"
+                detalle={
+                  ajustes.conDescuentos
+                    ? 'Al cobrar sale «Aplicar descuento»: 5, 10, 20 % u otro. Salen en el cierre de caja'
+                    : 'Apagado: al cobrar no sale'
+                }
+                encendido={ajustes.conDescuentos}
+                alCambiar={(v) => {
+                  cambiar({ conDescuentos: v });
+                }}
+              />
+            )}
           </Apartado>
         )}
 

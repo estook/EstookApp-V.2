@@ -19,6 +19,8 @@ import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
  *   · **«Pasar a una mesa»**: lo ticado se va a la Mesa 1, que estaba libre, sin cobrar
  *   · en el plano, **«⋯ Más opciones» → «Repetir pedido»**: lo último que se mandó entra en lo que
  *     se pide de esa mesa, para mandarlo con un toque
+ *   · **los descuentos** (0173), encendidos en Ajustes: «Aplicar descuento», pequeño bajo la cifra;
+ *     10 %, quitarlo con su ✕, otro de 2 € escrito, y cobrar lo que paga el cliente
  *
  * Que el cobro cuadre lo mira `la-caja.spec.ts`; aquí, que el camino corto se hace de verdad.
  */
@@ -114,6 +116,16 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
     { nombre: 'Salón' },
   );
   await ejecutarEnLaApi(request, enLaCaja, 'crear_mesa', { zona_id: zonaId, x: 60, y: 60 });
+  // Los descuentos (0173), encendidos como en Ajustes del TPV › Formas de pago.
+  await ejecutarEnLaApi(request, enLaCaja, 'guardar_ajustes_de_la_caja', {
+    caja_la_abren: 'encargados',
+    recuento_al_abrir: false,
+    contar_a_ciegas: true,
+    fondo_de_siempre: null,
+    con_bizum: false,
+    con_cheque: false,
+    con_descuentos: true,
+  });
 
   // ── En la puerta, «Venta rápida» con el PIN: derecha a la venta ──
   await abrirSinQueSeCaiga(page, TPV);
@@ -202,6 +214,40 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   await expect(laVenta.getByText('Toca un producto', { exact: true })).toBeVisible();
   await foto('03-otra-venta');
   if (enElMovil) await page.keyboard.press('Escape');
+
+  // ── Un descuento (0173): una pizza, 9,50 €; un 10 %, se quita, y otro de 2 € escrito ──
+  await page.getByRole('button', { name: 'Pizzas', exact: true }).click();
+  await page.getByRole('button', { name: /^Margarita, 9,50 €/ }).click();
+  await abrirElPedido();
+  await page.getByRole('button', { name: 'Cobrar en efectivo' }).click();
+  await expect(cobrar.getByText('A cobrar')).toBeVisible({ timeout: 15_000 });
+  await foto('03a-aplicar-descuento');
+  await cobrar.getByRole('button', { name: 'Aplicar descuento' }).click();
+  const laZona = cobrar.getByRole('group', { name: 'Aplicar descuento' });
+  await foto('03a-la-fila');
+  await laZona.getByRole('button', { name: '10 %' }).click();
+  await expect(cobrar.getByText(/Descuento 10 % · −0,95\s€/)).toBeVisible();
+  await expect(cobrar.getByText(/^8,55\s€$/)).toBeVisible();
+  await foto('03b-con-un-10');
+  await cobrar.getByRole('button', { name: 'Quitar el descuento' }).click();
+  // Sin descuento, la cifra grande vuelve a lo de la carta (también sale en «La cuenta»).
+  await expect(cobrar.getByRole('paragraph').filter({ hasText: /^9,50\s€$/ })).toBeVisible();
+  await cobrar.getByRole('button', { name: 'Aplicar descuento' }).click();
+  await laZona.getByRole('button', { name: 'Otro' }).click();
+  await laZona.getByRole('textbox', { name: 'Descuento en %' }).fill('2');
+  await laZona.getByRole('button', { name: '€', exact: true }).click();
+  await foto('03b-otro');
+  await laZona.getByRole('button', { name: 'Aplicar', exact: true }).click();
+  await expect(cobrar.getByText(/^Descuento · −2,00\s€$/)).toBeVisible();
+  await foto('03c-con-2-euros');
+  await page.getByRole('button', { name: /^Cobrar 7,50\s€/ }).click();
+  await expect(page.getByText(/T-VR-\d{4}-000002/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/Con 2,00\s€ de descuento/)).toBeVisible();
+  await foto('03d-cobrado-con-descuento');
+  await page.getByRole('button', { name: 'Listo · otra venta' }).click();
+  await expect(page.getByText('Cobrado. Otra venta.').filter({ visible: true })).toBeVisible({
+    timeout: 15_000,
+  });
 
   // ── «Pasar a una mesa»: una caña a la Mesa 1, libre, sin cobrar ──
   await page.getByRole('button', { name: 'Bebidas', exact: true }).click();

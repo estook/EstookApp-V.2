@@ -13,10 +13,20 @@ export const EL_SISTEMA = {
   /** Lo elige el productor: dos caracteres. Lo confirma el asesor al redactar la declaración. */
   id: 'ES',
   // 1.1 (T6 · 3, 0158): también «sin envío», firmando en la caja del local. Se vuelve a firmar.
-  version: '1.1',
+  // 1.2 (0173): los descuentos al cobrar, repartidos en las líneas del ticket.
+  version: '1.2',
 } as const;
 
+/** Lo que hace el sistema y sus funciones principales (Orden HAC/1177/2024, art. 15.1.d). */
+export const LA_DESCRIPCION =
+  'Estook es un programa de gestión para hostelería. Su parte de facturación, Estook TPV, cobra en el local y emite facturas simplificadas (tickets) y facturas completas, con sus rectificativas y anulaciones; numera cada documento en su serie, genera su registro de facturación, encadenado al anterior, e imprime el código QR tributario.';
+
 export const LOS_COMPONENTES: readonly { readonly nombre: string; readonly queHace: string }[] = [
+  {
+    nombre: 'Hardware',
+    queHace:
+      'No incluye hardware propio. Funciona en ordenadores con Windows, teléfonos y tablets Android y navegadores web, con impresoras de tickets.',
+  },
   {
     nombre: 'Estook (la app web)',
     queHace:
@@ -49,6 +59,19 @@ export const LA_FIRMA =
 /** Si Estook funciona solo como VERI*FACTU (Orden HAC/1177/2024, art. 15): desde la 1.1, no. */
 export const SOLO_VERIFACTU = false;
 
-/** Lo que dice mientras el asesor no escriba la suya. Es un borrador y lo dice. */
-export const EL_CUMPLIMIENTO_EN_BORRADOR =
-  'El productor declara que este sistema informático de facturación cumple lo dispuesto en el artículo 29.2.j) de la Ley 58/2003, General Tributaria, en el Reglamento aprobado por el Real Decreto 1007/2023 y en la Orden HAC/1177/2024. Texto provisional: lo redacta y lo revisa el asesor antes de firmarlo.';
+/**
+ * **La declaración de cumplimiento** (art. 15.1.k), con las palabras de la orden. La redactó la IA el
+ * 9-dic-2026 a petición de Richi (0173), leída la orden en el BOE. Si un asesor la cambia, la suya
+ * se escribe en el admin y manda sobre esta.
+ */
+export const EL_CUMPLIMIENTO =
+  'La persona o entidad productora indicada en esta declaración hace constar que este sistema informático de facturación, en la versión indicada en ella, cumple con lo dispuesto en el artículo 29.2.j) de la Ley 58/2003, de 17 de diciembre, General Tributaria, en el Reglamento que establece los requisitos que deben adoptar los sistemas y programas informáticos o electrónicos que soporten los procesos de facturación de empresarios y profesionales, y la estandarización de formatos de los registros de facturación, aprobado por el Real Decreto 1007/2023, de 5 de diciembre, en la Orden HAC/1177/2024, de 17 de octubre, y en la sede electrónica de la Agencia Estatal de Administración Tributaria para todo aquello que complete las especificaciones de dicha orden.';
+
+/** Cómo cumple, para el anexo (art. 15.2.c): lo que hace de verdad, sin prometer más. */
+export const COMO_CUMPLE: readonly string[] = [
+  'Integridad e inalterabilidad: cada registro de facturación lleva la huella (SHA-256) del anterior, encadenados uno tras otro; un documento emitido no se cambia: se anula o se rectifica con otro registro.',
+  'Trazabilidad: numeración correlativa en cada serie; sin remisión, la caja lleva además el registro de eventos y su resumen.',
+  'Conservación y accesibilidad: los registros se guardan en servidores de la Unión Europea; sin remisión, la caja los conserva firmados y los remite a la AEAT cuando lo requiera.',
+  'Legibilidad: cada ticket y cada factura lleva su código QR tributario, para que el cliente pueda comprobarlo en la sede de la AEAT.',
+  'Remisión: en la modalidad «VERI*FACTU», cada registro se remite a la AEAT por el componente externo; si falta internet, en cuanto vuelve, en el orden de su cadena.',
+];

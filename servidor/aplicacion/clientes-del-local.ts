@@ -134,7 +134,7 @@ export async function laFichaDelCliente(
                 from estook.linea_de_cuenta l where l.cuenta_id = cu.id
             ) ln
             cross join lateral (
-              select count(*) as cobros, coalesce(sum(c.importe), 0) as cobrado,
+              select count(*) as cobros, coalesce(sum(c.importe - c.descuento), 0) as cobrado,
                      coalesce(sum((
                        select coalesce(sum(-dr.total), 0)
                          from facturacion.rectificacion rr

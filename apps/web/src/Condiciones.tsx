@@ -8,7 +8,7 @@ import { Apartado, ElTitular, Lista, PaginaLegal, TITULAR } from './Legal.tsx';
  */
 export function Condiciones() {
   return (
-    <PaginaLegal titulo="Condiciones de uso">
+    <PaginaLegal titulo="Condiciones de uso" pagina="condiciones">
       <Apartado titulo="Quiénes somos">
         <p>Estook es un servicio de gestión para restaurantes que presta:</p>
         <ElTitular />
@@ -81,11 +81,7 @@ export function Condiciones() {
       <Apartado titulo="Tus datos son tuyos">
         <p>
           Lo que escribes en Estook es tuyo y puedes exportarlo. Lo tratamos solo para darte el
-          servicio, como explica la{' '}
-          <a className="underline" href="../privacidad/">
-            política de privacidad
-          </a>
-          .
+          servicio, como explica la <a href="/privacidad/">política de privacidad</a>.
         </p>
       </Apartado>
 
@@ -120,10 +116,7 @@ export function Condiciones() {
       <Apartado titulo="Ley y contacto">
         <p>
           Estas condiciones se rigen por la ley española. Para cualquier duda, escríbenos a{' '}
-          <a className="underline" href={`mailto:${TITULAR.correo}`}>
-            {TITULAR.correo}
-          </a>
-          .
+          <a href={`mailto:${TITULAR.correo}`}>{TITULAR.correo}</a>.
         </p>
       </Apartado>
     </PaginaLegal>

@@ -3,24 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#111C1F" />
-
-    <!--
-      La marca. El favicon va en SVG, que escala y pesa menos de un kilobyte; el
-      PNG solo existe porque iOS lo exige. Los genera
-      herramientas/iconos-de-marca.mjs a partir del mismo simbolo, y los deja en
-      public/marca de cada aplicacion: no se editan a mano.
-    -->
-    <link rel="icon" type="image/svg+xml" href="../marca/favicon.svg" />
-    <link rel="apple-touch-icon" href="../marca/apple-touch-icon.png" />
+    <title>Política de privacidad · Estook</title>
     <meta
       name="description"
       content="Qué datos guarda Estook, para qué y cuáles son tus derechos"
     />
-    <title>Privacidad · Estook</title>
+    <link rel="canonical" href="https://estook.com/privacidad/" />
+    <meta name="theme-color" content="#060708" />
+    <link rel="icon" type="image/svg+xml" href="/marca/favicon.svg" />
+    <link rel="apple-touch-icon" href="/marca/apple-touch-icon.png" />
   </head>
-  <body>
+  <body data-pagina="privacidad">
+    <div class="fondo-vivo" aria-hidden="true">
+      <div class="luces"></div>
+      <div class="rejilla"></div>
+      <div class="grano"></div>
+      <div class="vineta"></div>
+    </div>
+    <div data-cabecera></div>
+
+    <!-- Los textos los pinta React (src/Privacidad.tsx); la cabecera y el pie, web.js. -->
     <div id="raiz"></div>
+
+    <div data-pie></div>
     <script type="module" src="/src/paginas/privacidad.tsx"></script>
   </body>
 </html>

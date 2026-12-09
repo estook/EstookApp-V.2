@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Entrar · Estook</title>
+    <meta name="theme-color" content="#060708" />
+    <link rel="icon" href="marca/favicon.svg" />
+    <link rel="stylesheet" href="web.css" />
+  </head>
+  <body data-pagina="entrar">
+    <div class="fondo-vivo" aria-hidden="true">
+      <div class="luces"></div>
+      <div class="rejilla"></div>
+      <div class="grano"></div>
+      <div class="vineta"></div>
+    </div>
+
+    <main class="partida">
+      <!-- La escena: lo que pasa en un restaurante con Estook, en directo -->
+      <section class="escena-viva" aria-label="Lo que pasa en tu restaurante mientras tanto">
+        <canvas aria-hidden="true"></canvas>
+        <span
+          class="respira"
+          aria-hidden="true"
+          style="width: 60%; height: 50%; left: -10%; top: 10%; background: #ff7a00"
+        ></span>
+        <span
+          class="respira"
+          aria-hidden="true"
+          style="
+            width: 55%;
+            height: 45%;
+            right: -12%;
+            bottom: 12%;
+            background: #f43f5e;
+            animation-delay: -4s;
+          "
+        ></span>
+        <div class="capa" aria-hidden="true"></div>
+        <div class="arriba-escena">
+          <a href="index.html" aria-label="Estook, inicio" data-logo></a
+          ><span class="chapita viva">En directo</span>
+        </div>
+        <div class="eventos" aria-hidden="true">
+          <div class="columna-eventos a">
+            <div class="evento" style="--c: var(--cobra)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="2" y="5" width="20" height="14" rx="2" />
+                  <path d="M2 10h20" /></svg
+              ></i>
+              <div><b>Mesa 3 · cobrada</b><small>Con tarjeta · 15:42</small></div>
+              <span class="importe">59,30 €</span>
+            </div>
+            <div class="evento" style="--c: var(--fogon)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M20 6 9 17l-5-5" /></svg
+              ></i>
+              <div><b>Mesa 6 · todo listo</b><small>La cocina lo ha sacado</small></div>
+            </div>
+            <div class="evento" style="--c: var(--equipo)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" /></svg
+              ></i>
+              <div><b>Ane ha fichado</b><small>Entrada · 12:02</small></div>
+            </div>
+            <div class="evento" style="--c: var(--negocio)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="3" y="5" width="18" height="16" rx="2" />
+                  <path d="M16 3v4M8 3v4M3 11h18" /></svg
+              ></i>
+              <div><b>Reserva para 4</b><small>Hoy · 21:30 · por internet</small></div>
+            </div>
+            <div class="evento" style="--c: var(--coste)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <path d="M14 2v6h6M8 13h8M8 17h5" /></svg
+              ></i>
+              <div><b>Albarán apuntado</b><small>Fogón lo ha leído de la foto</small></div>
+            </div>
+            <div class="evento" style="--c: var(--vende)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="m22 2-7 20-4-9-9-4z" /></svg
+              ></i>
+              <div><b>Mesa 10 · sin mandar</b><small>Apuntado hace 2 min</small></div>
+            </div>
+          </div>
+          <div class="columna-eventos b">
+            <div class="evento" style="--c: var(--ambar)">
+              <i
+                ><svg viewBox="0 0 24 24" fill="currentColor">
+                  <path
+                    d="M12 2 15 9l7 .6-5.3 4.6L18.3 21 12 17.3 5.7 21l1.6-6.8L2 9.6 9 9z"
+                  /></svg
+              ></i>
+              <div><b>Nueva reseña en Google</b><small>Fogón te propone la respuesta</small></div>
+            </div>
+            <div class="evento" style="--c: var(--coste)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M21 8 12 3 3 8v8l9 5 9-5z" /></svg
+              ></i>
+              <div><b>El almacén pide</b><small>Pulpo y bacalao, para el jueves</small></div>
+            </div>
+            <div class="evento" style="--c: var(--fogon)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M4 4h16v12H5.2L4 17.2z" /></svg
+              ></i>
+              <div><b>Mesa 8 pide la cuenta</b><small>Café y torrija</small></div>
+              <span class="importe">8,70 €</span>
+            </div>
+            <div class="evento" style="--c: var(--equipo)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="3" y="5" width="18" height="16" rx="2" />
+                  <path d="M3 11h18M9 16h6" /></svg
+              ></i>
+              <div><b>Turnos publicados</b><small>La semana que viene, lista</small></div>
+            </div>
+            <div class="evento" style="--c: var(--vende)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M8 22h8M12 15v7M5 3h14l-1 7a6 6 0 0 1-12 0z" /></svg
+              ></i>
+              <div><b>Barra · 2 cañas</b><small>A la barra, al momento</small></div>
+              <span class="importe">5,00 €</span>
+            </div>
+            <div class="evento" style="--c: var(--cobra)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M3 3h18v18H3zM3 9h18M9 21V9" /></svg
+              ></i>
+              <div><b>Caja cerrada</b><small>El día cuadra</small></div>
+            </div>
+          </div>
+        </div>
+        <div class="lema">
+          <h2>Tu restaurante, <span class="fuego-texto">en marcha.</span></h2>
+          <p>Mientras entras, la sala cobra, la cocina saca y tu equipo ficha.</p>
+        </div>
+      </section>
+
+      <!-- El formulario: el mismo camino que la app de verdad -->
+      <section class="lado-formulario" aria-labelledby="titulo-entrar">
+        <div class="arriba-formulario">
+          <a class="volver" href="index.html"><span aria-hidden="true">←</span> Volver</a>
+          <span class="otro-lado"
+            >¿No tienes cuenta?
+            <a class="enlace-suave" href="crear-cuenta.html">Crear cuenta</a></span
+          >
+        </div>
+        <div class="caja-formulario">
+          <h1 id="titulo-entrar" data-linea>Entra en Estook</h1>
+          <p class="bajada" data-linea>Con Google o con tu correo y tu contraseña.</p>
+          <button class="boton-google" type="button" data-linea>
+            <svg viewBox="0 0 24 24">
+              <path
+                fill="#4285F4"
+                d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8Z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24Z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1Z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c1-2.9 3.6-4.9 6.7-4.9Z"
+              />
+            </svg>
+            Entrar con Google
+          </button>
+          <div class="separador" data-linea>o con tu correo</div>
+          <form class="caja-formulario" style="gap: 16px" novalidate>
+            <div class="campo" data-linea>
+              <label for="e-correo">Tu correo</label
+              ><input
+                id="e-correo"
+                type="email"
+                autocomplete="email"
+                placeholder="lola@casalola.es"
+              />
+            </div>
+            <div class="campo" data-linea style="position: relative">
+              <label for="e-clave">Tu contraseña</label
+              ><input id="e-clave" type="password" autocomplete="current-password" /><button
+                class="ojo"
+                type="button"
+                aria-label="Ver la contraseña"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                >
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+            <button class="boton principal" type="submit" data-linea>
+              Entrar <span class="flecha">→</span>
+            </button>
+          </form>
+          <p style="text-align: center" data-linea>
+            <a class="enlace-suave" href="#">¿La has olvidado o no tienes una?</a>
+          </p>
+          <p class="pequeno" data-linea>
+            ¿Te dieron de alta sin correo? Tú entras en los aparatos del local, con tu PIN.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="web.js"></script>
+  </body>
+</html>

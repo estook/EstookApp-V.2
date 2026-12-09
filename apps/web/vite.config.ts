@@ -1,7 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
-import tailwind from '@tailwindcss/vite';
 import { laPoliticaDeSeguridad } from '../../herramientas/politica-de-seguridad.ts';
 
 /**
@@ -26,7 +25,6 @@ export default defineConfig(({ mode }) => {
     envDir: RAIZ,
     plugins: [
       react(),
-      tailwind(),
       // La politica de seguridad de contenido. Se calcula al construir porque
       // depende de donde este la API, que se decide al construir. Vive entera en
       // herramientas/politica-de-seguridad.mjs, que es su unico dueno.
@@ -39,11 +37,14 @@ export default defineConfig(({ mode }) => {
       outDir: 'dist',
       sourcemap: true,
       target: 'es2022',
-      // Tres páginas (0042): la portada y las dos legales, cada una con su HTML, para
-      // que `estook.com/privacidad/` exista de verdad y no dependa de una ruta en JS.
+      // Cada página con su HTML de verdad (0042, 0174), para que `estook.com/precios/`
+      // exista y Google la lea entera sin esperar a ningún guion.
       rollupOptions: {
         input: {
           portada: fileURLToPath(new URL('./index.html', import.meta.url)),
+          precios: fileURLToPath(new URL('./precios/index.html', import.meta.url)),
+          descargas: fileURLToPath(new URL('./descargas/index.html', import.meta.url)),
+          contacto: fileURLToPath(new URL('./contacto/index.html', import.meta.url)),
           privacidad: fileURLToPath(new URL('./privacidad/index.html', import.meta.url)),
           condiciones: fileURLToPath(new URL('./condiciones/index.html', import.meta.url)),
         },

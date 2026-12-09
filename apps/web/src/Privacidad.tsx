@@ -6,7 +6,7 @@ import { Apartado, ElTitular, Lista, PaginaLegal, TITULAR } from './Legal.tsx';
  */
 export function Privacidad() {
   return (
-    <PaginaLegal titulo="Política de privacidad">
+    <PaginaLegal titulo="Política de privacidad" pagina="privacidad">
       <Apartado titulo="Quién trata tus datos">
         <p>El responsable de los datos de tu cuenta es:</p>
         <ElTitular />
@@ -121,12 +121,9 @@ export function Privacidad() {
       <Apartado titulo="Tus derechos">
         <p>
           Puedes pedir ver tus datos, corregirlos, borrarlos, llevártelos, limitar su uso u oponerte
-          a él escribiendo a{' '}
-          <a className="underline" href={`mailto:${TITULAR.correo}`}>
-            {TITULAR.correo}
-          </a>
-          . Si crees que no los tratamos bien, puedes reclamar ante la Agencia Española de
-          Protección de Datos (aepd.es).
+          a él escribiendo a <a href={`mailto:${TITULAR.correo}`}>{TITULAR.correo}</a>. Si crees que
+          no los tratamos bien, puedes reclamar ante la Agencia Española de Protección de Datos
+          (aepd.es).
         </p>
       </Apartado>
 
@@ -135,6 +132,10 @@ export function Privacidad() {
           Estook no usa cookies de publicidad ni de análisis. Para mantenerte dentro, la aplicación
           guarda tu sesión en tu navegador; es imprescindible para que funcione y por eso no te
           pedimos permiso para ello.
+        </p>
+        <p>
+          La web recuerda, solo mientras tienes la pestaña abierta, que ya has visto la presentación
+          del inicio, para no repetírtela. Al cerrar la pestaña se borra.
         </p>
       </Apartado>
 

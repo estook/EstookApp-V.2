@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Crear cuenta · Estook</title>
+    <meta name="theme-color" content="#060708" />
+    <link rel="icon" href="marca/favicon.svg" />
+    <link rel="stylesheet" href="web.css" />
+  </head>
+  <body data-pagina="crear-cuenta">
+    <div class="fondo-vivo" aria-hidden="true">
+      <div class="luces"></div>
+      <div class="rejilla"></div>
+      <div class="grano"></div>
+      <div class="vineta"></div>
+    </div>
+
+    <main class="partida">
+      <section class="escena-viva" aria-label="Lo que tendrás en marcha en unos minutos">
+        <canvas aria-hidden="true"></canvas>
+        <span
+          class="respira"
+          aria-hidden="true"
+          style="width: 60%; height: 50%; left: -10%; top: 8%; background: #ff7a00"
+        ></span>
+        <span
+          class="respira"
+          aria-hidden="true"
+          style="
+            width: 55%;
+            height: 45%;
+            right: -12%;
+            bottom: 14%;
+            background: #8b5cf6;
+            animation-delay: -3s;
+          "
+        ></span>
+        <div class="capa" aria-hidden="true"></div>
+        <div class="arriba-escena">
+          <a href="index.html" aria-label="Estook, inicio" data-logo></a
+          ><span class="chapita viva">En unos minutos</span>
+        </div>
+        <div class="eventos" aria-hidden="true">
+          <div class="columna-eventos a">
+            <div class="evento" style="--c: var(--vende)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z" />
+                  <path d="M8 7h8M8 11h6" /></svg
+              ></i>
+              <div><b>Tu carta, montada</b><small>4 secciones · 20 platos</small></div>
+            </div>
+            <div class="evento" style="--c: var(--negocio)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                  <rect x="14" y="14" width="7" height="7" rx="1" /></svg
+              ></i>
+              <div><b>La sala, dibujada</b><small>Salón · 12 mesas</small></div>
+            </div>
+            <div class="evento" style="--c: var(--cobra)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="3" y="4" width="18" height="12" rx="2" />
+                  <path d="M8 20h8M12 16v4" /></svg
+              ></i>
+              <div><b>La caja, vinculada</b><small>Caja 1 · lista para cobrar</small></div>
+            </div>
+            <div class="evento" style="--c: var(--equipo)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="9" cy="8" r="3.5" />
+                  <path d="M2.5 20a6.5 6.5 0 0 1 13 0" /></svg
+              ></i>
+              <div><b>Tu equipo, dentro</b><small>Cada uno con su PIN</small></div>
+            </div>
+            <div class="evento" style="--c: var(--fogon)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"
+                  /></svg
+              ></i>
+              <div><b>Fogón, a tu lado</b><small>Pregúntale lo que necesites</small></div>
+            </div>
+          </div>
+          <div class="columna-eventos b">
+            <div class="evento" style="--c: var(--coste)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M21 8 12 3 3 8v8l9 5 9-5z" /></svg
+              ></i>
+              <div><b>Tu género, apuntado</b><small>Con lo que vale hoy</small></div>
+            </div>
+            <div class="evento" style="--c: var(--vende)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3z" /></svg
+              ></i>
+              <div><b>Tu QR, en las mesas</b><small>La carta en el móvil del cliente</small></div>
+            </div>
+            <div class="evento" style="--c: var(--negocio)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="3" y="5" width="18" height="16" rx="2" />
+                  <path d="M16 3v4M8 3v4M3 11h18" /></svg
+              ></i>
+              <div><b>Reservas, abiertas</b><small>Comidas y cenas</small></div>
+            </div>
+            <div class="evento" style="--c: var(--cobra)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M20 6 9 17l-5-5" /></svg
+              ></i>
+              <div><b>Primera mesa, abierta</b><small>Mesa 1 · 2 personas</small></div>
+            </div>
+            <div class="evento" style="--c: var(--ambar)">
+              <i
+                ><svg viewBox="0 0 24 24" fill="currentColor">
+                  <path
+                    d="M12 2 15 9l7 .6-5.3 4.6L18.3 21 12 17.3 5.7 21l1.6-6.8L2 9.6 9 9z"
+                  /></svg
+              ></i>
+              <div><b>Tu nota de Google</b><small>En tu Panel, al día</small></div>
+            </div>
+          </div>
+        </div>
+        <div class="lema">
+          <h2>Monta tu negocio <span class="fuego-texto">en minutos.</span></h2>
+          <p>Y eliges tu plan al terminar. Sin permanencia.</p>
+        </div>
+      </section>
+
+      <section class="lado-formulario" aria-labelledby="titulo-crear">
+        <div class="arriba-formulario">
+          <a class="volver" href="index.html"><span aria-hidden="true">←</span> Volver</a>
+          <span class="otro-lado"
+            >¿Ya tienes cuenta? <a class="enlace-suave" href="entrar.html">Entrar</a></span
+          >
+        </div>
+
+        <!-- Paso 1: el negocio y cómo entras -->
+        <form class="caja-formulario" id="paso-1" data-siguiente="paso-2" novalidate>
+          <div class="pasos-alta" data-linea aria-label="Paso 1 de 3">
+            <i class="hecho"></i><i></i><i></i>
+          </div>
+          <h1 id="titulo-crear" data-linea>Crea tu cuenta</h1>
+          <p class="bajada" data-linea>
+            Montas tu negocio en unos minutos, y eliges tu plan al terminar.
+          </p>
+          <div class="campo" data-linea>
+            <label for="a-negocio">El nombre de tu negocio</label
+            ><input id="a-negocio" autocomplete="organization" placeholder="Casa Lola" /><small
+              style="color: var(--tenue); font-size: 12.5px"
+              >Como lo conocen tus clientes. Luego se puede cambiar.</small
+            >
+          </div>
+          <label class="casilla" data-linea
+            ><input type="checkbox" />
+            <span
+              >Acepto las <a href="legal.html#condiciones">condiciones de uso</a> y la
+              <a href="legal.html#privacidad">privacidad</a>.</span
+            ></label
+          >
+          <button class="boton-google" type="button" data-linea>
+            <svg viewBox="0 0 24 24">
+              <path
+                fill="#4285F4"
+                d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8Z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24Z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1Z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c1-2.9 3.6-4.9 6.7-4.9Z"
+              />
+            </svg>
+            Seguir con Google
+          </button>
+          <div class="separador" data-linea>o con tu correo</div>
+          <div class="dos-campos" data-linea>
+            <div class="campo">
+              <label for="a-nombre">Tu nombre</label
+              ><input id="a-nombre" autocomplete="given-name" placeholder="Lola" />
+            </div>
+            <div class="campo">
+              <label for="a-correo">Tu correo</label
+              ><input
+                id="a-correo"
+                type="email"
+                autocomplete="email"
+                placeholder="lola@casalola.es"
+              />
+            </div>
+          </div>
+          <div class="campo" data-linea style="position: relative">
+            <label for="a-clave">Una contraseña</label
+            ><input id="a-clave" type="password" autocomplete="new-password" /><button
+              class="ojo"
+              type="button"
+              aria-label="Ver la contraseña"
+              style="bottom: auto; top: 31px"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg></button
+            ><small style="color: var(--tenue); font-size: 12.5px"
+              >Al menos 10 caracteres. Una frase que recuerdes vale más que un símbolo raro.</small
+            >
+          </div>
+          <button class="boton principal" type="submit" data-linea>
+            Crear cuenta <span class="flecha">→</span>
+          </button>
+          <details data-linea style="color: var(--tenue); font-size: 13.5px">
+            <summary style="cursor: pointer">¿Tienes un código de vendedor?</summary>
+            <div class="campo" style="margin-top: 10px">
+              <label for="a-vendedor">Código de vendedor</label
+              ><input id="a-vendedor" placeholder="Opcional" /><small style="font-size: 12.5px"
+                >Si te lo ha dado alguien de Estook. Es opcional.</small
+              >
+            </div>
+          </details>
+        </form>
+
+        <!-- Paso 2: el código del correo -->
+        <form class="caja-formulario" id="paso-2" data-siguiente="paso-3" hidden novalidate>
+          <div class="pasos-alta" data-linea aria-label="Paso 2 de 3">
+            <i class="hecho"></i><i class="hecho"></i><i></i>
+          </div>
+          <h1 data-linea>Mira tu correo</h1>
+          <p class="bajada" data-linea>
+            Te hemos mandado un código de seis cifras a <b style="color: #fff">lola@casalola.es</b>.
+          </p>
+          <fieldset class="cifras" data-linea>
+            <legend class="solo-lector">El código</legend>
+            <input inputmode="numeric" maxlength="1" aria-label="Cifra 1" /><input
+              inputmode="numeric"
+              maxlength="1"
+              aria-label="Cifra 2"
+            /><input inputmode="numeric" maxlength="1" aria-label="Cifra 3" /><input
+              inputmode="numeric"
+              maxlength="1"
+              aria-label="Cifra 4"
+            /><input inputmode="numeric" maxlength="1" aria-label="Cifra 5" /><input
+              inputmode="numeric"
+              maxlength="1"
+              aria-label="Cifra 6"
+            />
+          </fieldset>
+          <p class="pequeno" style="text-align: left" data-linea>
+            Si no llega en un minuto, mira en la carpeta de correo no deseado.
+          </p>
+          <button class="boton principal" type="submit" data-linea>
+            Seguir <span class="flecha">→</span>
+          </button>
+          <p style="display: flex; justify-content: space-between; gap: 10px" data-linea>
+            <a class="enlace-suave" href="#">Pedir otro código</a
+            ><a class="enlace-suave" href="#">Cambiar de correo</a>
+          </p>
+        </form>
+
+        <!-- Paso 3: el plan -->
+        <form class="caja-formulario" id="paso-3" hidden novalidate>
+          <div class="pasos-alta" data-linea aria-label="Paso 3 de 3">
+            <i class="hecho"></i><i class="hecho"></i><i class="hecho"></i>
+          </div>
+          <h1 data-linea>Elige tu plan</h1>
+          <p class="bajada" data-linea>Por local, sin IVA y sin permanencia.</p>
+          <label class="plan-opcion" style="--c: #ff7a00" data-linea
+            ><input type="radio" name="plan" checked /><span
+              ><b>Pro</b><small>Estook y Estook TPV, con tu datáfono</small></span
+            ><em>69 €<small>al mes</small></em></label
+          >
+          <label class="plan-opcion" style="--c: #38bdf8" data-linea aria-disabled="true"
+            ><input type="radio" name="plan" disabled /><span
+              ><b>Esencial</b><small>Próximamente</small></span
+            ><em>39 €<small>al mes</small></em></label
+          >
+          <label class="plan-opcion" style="--c: #22c55e" data-linea aria-disabled="true"
+            ><input type="radio" name="plan" disabled /><span
+              ><b>Pay</b><small>Próximamente</small></span
+            ><em>79 €<small>al mes</small></em></label
+          >
+          <button class="boton principal" type="button" data-linea>
+            Poner la tarjeta <span class="flecha">→</span>
+          </button>
+          <p class="pequeno" data-linea>
+            El pago va por Stripe. Es una maqueta: aquí no se cobra nada.
+          </p>
+        </form>
+      </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="web.js"></script>
+  </body>
+</html>

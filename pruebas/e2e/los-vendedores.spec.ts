@@ -83,8 +83,11 @@ test('quien llega por el enlace ve el descuento, crea su cuenta con el código, 
   await abrirSinQueSeCaiga(web, `${WEB}?ref=${codigo}`);
   await expect(web.getByText(`Con ${codigo}: 50 % el primer mes`)).toBeVisible();
   await expect(
-    web.getByRole('main').getByRole('link', { name: /Crear cuenta|Empezar la prueba/ }),
-  ).toHaveAttribute('href', `app/?ref=${codigo}#/crear-cuenta`);
+    web
+      .getByRole('main')
+      .getByRole('link', { name: /Crear cuenta|Empezar la prueba/ })
+      .first(),
+  ).toHaveAttribute('href', `/app/?ref=${codigo}#/crear-cuenta`);
   await web.close();
 
   // Crear cuenta, con el código ya escrito.

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { CORREO_DE_AYUDA } from '@estook/dominio';
-import { Marco } from './Marco.tsx';
 
 /**
  * Las páginas legales de la web (0042): la privacidad y las condiciones.
@@ -42,23 +41,63 @@ export const TITULAR = {
 } as const;
 
 /** La fecha de la versión vigente. Se cambia cada vez que cambie el texto. */
-export const VERSION_DE_LOS_TEXTOS = '3 de diciembre de 2026';
+export const VERSION_DE_LOS_TEXTOS = '9 de diciembre de 2026';
 
+/** Los textos legales, en el índice de la izquierda (0174). El aviso legal es «Quiénes somos». */
+const INDICE = [
+  { destino: '/condiciones/#quienes-somos', texto: 'Aviso legal', de: null },
+  { destino: '/privacidad/', texto: 'Privacidad', de: 'privacidad' },
+  { destino: '/condiciones/', texto: 'Condiciones de uso', de: 'condiciones' },
+  { destino: '/privacidad/#cookies', texto: 'Cookies', de: null },
+] as const;
+
+/** El identificador de un apartado, sacado de su título: «Quiénes somos» → `quienes-somos`. */
+function idDelApartado(titulo: string): string {
+  return titulo
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+/**
+ * La página de un texto legal, con el aspecto de la web nueva (0174): la cabecera y el pie los
+ * pone `web.js` alrededor; aquí va lo de dentro, con el índice de los textos a la izquierda.
+ */
 export function PaginaLegal({
   titulo,
+  pagina,
   children,
 }: {
   readonly titulo: string;
+  readonly pagina: 'privacidad' | 'condiciones';
   readonly children: ReactNode;
 }) {
   return (
-    <Marco raiz="../">
-      <main className="mx-auto max-w-[44rem] px-e4 py-e6">
-        <p className="text-secundario text-texto-suave">Versión del {VERSION_DE_LOS_TEXTOS}</p>
-        <h1 className="mt-e2 text-pantalla font-semibold">{titulo}</h1>
-        <div className="mt-e5 flex flex-col gap-e5">{children}</div>
-      </main>
-    </Marco>
+    <main>
+      <header className="pagina-cabeza envoltura legal-cabeza">
+        <span className="antetitulo">Legal</span>
+        <h1 className="grande">{titulo}</h1>
+        <p className="fecha">Versión del {VERSION_DE_LOS_TEXTOS}</p>
+      </header>
+      <section className="seccion legal-seccion" aria-label="Textos legales">
+        <div className="envoltura legal">
+          <nav aria-label="Textos legales">
+            {INDICE.map((entrada) => (
+              <a
+                key={entrada.destino}
+                href={entrada.destino}
+                aria-current={entrada.de === pagina ? 'page' : undefined}
+              >
+                {entrada.texto}
+              </a>
+            ))}
+          </nav>
+          <article>{children}</article>
+        </div>
+      </section>
+    </main>
   );
 }
 
@@ -70,15 +109,15 @@ export function Apartado({
   readonly children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-e2 text-cuerpo">
-      <h2 className="text-seccion font-semibold">{titulo}</h2>
+    <section id={idDelApartado(titulo)} className="apartado">
+      <h2>{titulo}</h2>
       {children}
     </section>
   );
 }
 
 export function Lista({ children }: { readonly children: ReactNode }) {
-  return <ul className="flex list-disc flex-col gap-e1 pl-e5">{children}</ul>;
+  return <ul>{children}</ul>;
 }
 
 /** Quién es el titular, con lo que se sabe y sin inventar lo que no. */
@@ -90,10 +129,7 @@ export function ElTitular() {
       {TITULAR.nif !== null && <li>NIF: {TITULAR.nif}</li>}
       {TITULAR.domicilio !== null && <li>Domicilio: {TITULAR.domicilio}</li>}
       <li>
-        Contacto:{' '}
-        <a className="text-texto underline" href={`mailto:${TITULAR.correo}`}>
-          {TITULAR.correo}
-        </a>
+        Contacto: <a href={`mailto:${TITULAR.correo}`}>{TITULAR.correo}</a>
       </li>
     </Lista>
   );

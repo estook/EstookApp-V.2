@@ -99,21 +99,27 @@ async function comoSiVolvieraDeGoogle(
 test.describe('la portada', () => {
   test('lleva a crear cuenta y a entrar, y enseña lo legal', async ({ page }) => {
     await abrirSinQueSeCaiga(page, WEB);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tu cocina, bajo control.');
-
-    // Los accesos: el del encabezado se esconde en móvil, el del centro no.
-    const principal = page.getByRole('main');
-    await expect(
-      principal.getByRole('link', { name: /Crear cuenta|Empezar la prueba/ }),
-    ).toHaveAttribute('href', 'app/#/crear-cuenta');
-    await expect(principal.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute(
-      'href',
-      'app/',
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Todo tu restaurante, en una sola app.',
     );
 
-    await page.getByRole('link', { name: 'Privacidad' }).click();
+    // Los accesos (0174): «Crear cuenta» en la portada y al cierre, «Entrar» en la cabecera.
+    const principal = page.getByRole('main');
+    await expect(
+      principal.getByRole('link', { name: /Crear cuenta|Empezar la prueba/ }).first(),
+    ).toHaveAttribute('href', '/app/#/crear-cuenta');
+    await expect(
+      page.getByRole('navigation', { name: 'Menú' }).getByRole('link', { name: 'Entrar' }),
+    ).toHaveAttribute('href', '/app/');
+
+    // Lo legal, desde el pie.
+    const pie = page.getByRole('contentinfo');
+    await pie.getByRole('link', { name: 'Privacidad', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Política de privacidad');
-    await page.getByRole('link', { name: 'Condiciones' }).click();
+    await page
+      .getByRole('contentinfo')
+      .getByRole('link', { name: 'Condiciones', exact: true })
+      .click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Condiciones de uso');
   });
 

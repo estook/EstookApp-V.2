@@ -1,29 +1,21 @@
 import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { crearRegistro, resolverEntorno } from '@estook/utiles';
-import { arrancarObservabilidad } from '@estook/utiles/observabilidad';
-import './estilos.css';
+import './web/web.css';
+import './web/globales.ts';
+import './web/web.js';
+import { arrancarLaPagina } from './web/comun.ts';
+import { llevarLaLlegada } from './web/llegada.ts';
 
 /**
- * Arrancar una página de la web pública (0042).
+ * Arrancar una página legal de la web (0042, 0174): la privacidad y las condiciones.
  *
- * La web tiene tres páginas —la portada, la privacidad y las condiciones— y las
- * tres arrancan igual: los errores a Sentry, el registro y el pintado. Escrito una
- * vez, aquí.
+ * El marco (la cabecera, el fondo vivo y el pie) es el de toda la web nueva y lo pone `web.js`
+ * en el HTML de cada página; aquí se pintan los textos dentro de `#raiz`. Los errores a Sentry
+ * y el registro, como en las demás páginas.
  */
 export function arrancar(pagina: string, contenido: ReactNode): void {
-  const entorno = resolverEntorno(import.meta.env);
-
-  const sesionId = arrancarObservabilidad({
-    dsn: import.meta.env['VITE_SENTRY_DSN'] as string | undefined,
-    entorno,
-    aplicacion: 'web',
-    version: (import.meta.env['VITE_VERSION'] as string | undefined) ?? 'desarrollo',
-  });
-
-  crearRegistro({ base: { aplicacion: 'web', entorno, sesion_id: sesionId } }).informacion(
-    `${pagina} arrancada`,
-  );
+  arrancarLaPagina(pagina);
+  llevarLaLlegada();
 
   const raiz = document.getElementById('raiz');
   if (!raiz) throw new Error('Falta el elemento #raiz en el HTML');

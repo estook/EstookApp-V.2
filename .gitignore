@@ -49,3 +49,7 @@ pruebas/e2e/capturas-nuevas/
 # Los PDF de los maestros son una salida: se sacan con `pnpm maestros` cuando hagan falta
 # y no se suben, porque una copia vieja dice cosas que el Markdown ya no dice (0134).
 docs/maestros/pdf/
+
+# La maqueta de la web (0174) usa los fotogramas del fuego de apps/web/public/fuego:
+# ver-la-maqueta.cmd los copia si faltan, para no guardar 6 MB dos veces.
+docs/maquetas/la-web/fuego/

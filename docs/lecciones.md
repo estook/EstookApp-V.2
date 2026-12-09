@@ -1425,3 +1425,10 @@
      campo nuevo (el descuento) lo rechaza una caja de antes, aunque la API y el TPV ya lo sepan. **Cada
      cambio en lo que viaja por el centro sube la versión de la caja, y el aparato que se lo manda dice
      qué hacer si la caja es de antes**, en vez de un fallo sin más.
+
+308. **Lo que funciona en la maqueta puede no funcionar empaquetado: se mira lo construido, no solo el
+     código.** En la maqueta, `ticket.js` se cargaba antes que `web.js` y el ticket de la mesa 3 salía. Al
+     empaquetar la web, Vite puso delante lo común a todas las páginas y el ticket llegaba tarde: la
+     impresora salía vacía, sin un solo error (se vio al mirar la web construida, antes de subirla). **Un
+     guion llano que necesita lo de otro no da por hecho el orden: se pinta cuando están los dos, y la
+     web se revisa construida (`pnpm build` y servida tal cual), no solo en desarrollo.**

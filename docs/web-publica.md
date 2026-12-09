@@ -1,57 +1,63 @@
 # La web pública · `estook.com`
 
-> **Cómo está (16 de septiembre de 2026; el plan de la de verdad, 2 de diciembre):** una **portada básica**, a propósito
-> ([0042](decisiones/0042-registro-abierto-google-y-la-oferta.md)). Existe para que desde
-> `estook.com` se pueda **crear cuenta** y **entrar**. La de verdad es la Parte C del
-> Plan, y se hace después.
+> **Cómo está (9 de diciembre de 2026):** la **web nueva**, la de la maqueta que aprobó Richi, tal cual
+> ([0174](decisiones/0174-la-web-nueva.md), [la maqueta](maquetas/la-web/)). Sustituye a la portada
+> básica de la [0042](decisiones/0042-registro-abierto-google-y-la-oferta.md). Lo que queda de W · 1
+> es la compra desde la web y el aspecto nuevo de Entrar y Crear cuenta, que viven en la app.
 
 ## Lo que hay
 
-| Página      | Dirección                 | Qué tiene                                                   |
-| ----------- | ------------------------- | ----------------------------------------------------------- |
-| La portada  | `estook.com/`             | Una frase, **Crear cuenta**, **Iniciar sesión**, tres cosas |
-| Privacidad  | `estook.com/privacidad/`  | La política de privacidad, básica                           |
-| Condiciones | `estook.com/condiciones/` | Las condiciones de uso, básicas                             |
+| Página      | Dirección                 | Qué tiene                                                                                         |
+| ----------- | ------------------------- | ------------------------------------------------------------------------------------------------- |
+| Inicio      | `estook.com/`             | La intro, muchas apps, la flor, la mesa 3, los aparatos, la suite, precios, preguntas y el cierre |
+| Precios     | `estook.com/precios/`     | Los tres planes, al mes o al año, lo que entra en cada uno y sus preguntas                        |
+| Descargas   | `estook.com/descargas/`   | Cada aparato, todo «Próximamente»                                                                 |
+| Contacto    | `estook.com/contacto/`    | El correo, el teléfono de ayuda y un formulario que abre tu correo con el mensaje listo           |
+| Privacidad  | `estook.com/privacidad/`  | La política de privacidad                                                                         |
+| Condiciones | `estook.com/condiciones/` | Las condiciones de uso                                                                            |
 
-Arriba en todas: el logo (a la portada), **Iniciar sesión** y **Crear cuenta** (este se
-esconde en el móvil, porque en la portada ya está en grande). Abajo: Privacidad y
-Condiciones.
+Arriba en todas: el logo, **Inicio, Qué hace, Precios, Descargas y Contacto**, y **Entrar** y **Crear
+cuenta** (en el móvil, en su menú). Abajo, el pie con lo legal.
 
-**Los dos accesos:**
+**Los dos accesos**, los de la app:
 
-- **Crear cuenta** → `estook.com/app/#/crear-cuenta`. Nombre del negocio, aceptar las
-  condiciones, y Google o correo con código.
-- **Iniciar sesión** → `estook.com/app/`. Google, contraseña o PIN, y «¿No tienes cuenta?».
+- **Crear cuenta** → `estook.com/app/#/crear-cuenta`.
+- **Entrar** → `estook.com/app/`.
 
-**La oferta:** si está encendida en **admin → Oferta**, la portada dice «Prueba N días
-gratis» (la prueba pide tarjeta, 0048) y el botón pasa a «Empezar la prueba». Lo pregunta a la API
-(`como_se_entra`) al abrir; si la API no contesta, **no se anuncia nada** y la portada
-se pinta igual.
+**La intro:** arranca negra, se enciende al deslizar y al terminar se cierra; al subir ya no se vuelve,
+solo con «Ver la intro otra vez». En la misma visita no se repite (`sessionStorage`, sin
+consentimiento: 0174, apartado 3).
+
+**La oferta y el vendedor:** si está encendida en **admin → Oferta**, la portada dice «Prueba N días
+gratis» y los botones pasan a «Empezar la prueba» (`como_se_entra`); con `?ref=`, el descuento del
+vendedor, y el código viaja en todos los enlaces. Si la API no contesta, no se anuncia nada.
 
 ## Dónde está el código
 
-| Qué                       | Fichero                                              |
-| ------------------------- | ---------------------------------------------------- |
-| La portada                | `apps/web/src/Portada.tsx`                           |
-| El marco (cabecera y pie) | `apps/web/src/Marco.tsx`                             |
-| Privacidad y condiciones  | `apps/web/src/Privacidad.tsx`, `Condiciones.tsx`     |
-| El titular y la versión   | `apps/web/src/Legal.tsx`                             |
-| Las tres páginas          | `apps/web/index.html`, `privacidad/`, `condiciones/` |
+| Qué                                              | Fichero                                                                    |
+| ------------------------------------------------ | -------------------------------------------------------------------------- |
+| Las páginas                                      | `apps/web/index.html`, `precios/`, `descargas/`, `contacto/`               |
+| El aspecto                                       | `apps/web/src/web/web.css`                                                 |
+| El movimiento, la cabecera, el pie y el contacto | `apps/web/src/web/web.js` (el de la maqueta)                               |
+| La intro                                         | `apps/web/src/web/intro.js` y `apps/web/public/web/antes.js`               |
+| El ticket de la mesa 3                           | `apps/web/src/web/ticket.js`                                               |
+| Lo que arranca cada página                       | `apps/web/src/web/inicio.ts`, `pagina.ts`, `comun.ts`, `globales.ts`       |
+| La oferta y el código del vendedor               | `apps/web/src/web/llegada.ts`                                              |
+| Privacidad y condiciones                         | `apps/web/src/Privacidad.tsx`, `Condiciones.tsx`, `Legal.tsx` (el titular) |
+| Las imágenes                                     | `apps/web/public/pantallas/`, `fuego/` (los fotogramas de la intro)        |
 
-Cada página tiene **su HTML** (`vite.config.ts`, `rollupOptions.input`): así
-`estook.com/privacidad/` existe de verdad, y Google la encuentra cuando revise la app.
+Cada página tiene **su HTML** (`vite.config.ts`, `rollupOptions.input`): Google la lee entera sin
+ejecutar nada. GSAP y Lenis van empaquetados: **nada se carga de otro servidor** (la política de
+seguridad no lo deja).
 
-**Una trampa de Windows:** no pueden convivir `privacidad.tsx` y `Privacidad.tsx` en la
-misma carpeta —Windows no distingue mayúsculas y uno pisa al otro—. Por eso las entradas
-de cada página están en `src/paginas/`.
+**Una trampa de Windows:** no pueden convivir `privacidad.tsx` y `Privacidad.tsx` en la misma carpeta
+—Windows no distingue mayúsculas—. Por eso las entradas de las dos páginas legales están en
+`src/paginas/`.
 
 ## Lo legal · lo que falta
 
-- **El titular:** razón social, NIF y domicilio. Mientras no estén, se enseña el nombre
-  comercial y el correo de contacto, **sin inventar nada**. Se rellenan en
-  `TITULAR`, dentro de `Legal.tsx`, y se cambia `VERSION_DE_LOS_TEXTOS`.
 - **Una revisión de alguien que sepa**, antes de crecer.
-- **Stripe** se añadirá a la lista de proveedores de la privacidad cuando se conecte (E2).
+- **Search Console y la ficha de empresa de Google**, con Richi, tras publicar.
 
 ## La web de verdad · el plan (Richi, 2-dic-2026)
 
@@ -167,7 +173,8 @@ de IA». Con qué se hace (GSAP, desplazamiento suave, 3D en el navegador), en l
 ### Las entregas (orientativas, se cierran con las maquetas)
 
 1. **W · 1**: inicio, planes con sus pestañas y la compra, Estook Pay, tarifas, contacto y
-   los textos legales, con todo el SEO de base.
+   los textos legales, con todo el SEO de base. **Hecho, salvo la compra** (0174): inicio, precios,
+   descargas, contacto y lo legal, con su SEO.
 2. **W · 2**: funciones y una página por área, Estook TPV, aparatos y «para quién».
 3. **W · 3**: el blog, las herramientas gratis y preguntas frecuentes.
 

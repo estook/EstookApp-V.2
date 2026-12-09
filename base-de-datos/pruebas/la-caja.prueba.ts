@@ -1189,7 +1189,12 @@ describe('los descuentos al cobrar (0173)', () => {
       total: 3600,
     });
     // Cada línea, lo que paga el cliente (va a Hacienda) y su precio de carta (para el papel).
-    expect(enLaBase?.lineas.map((l) => [l.nombre, l.importe, l.sinDescuento])).toEqual([
+    // Ordenadas por nombre: los dos platos se pidieron en el mismo instante y la base no les da orden.
+    expect(
+      enLaBase?.lineas
+        .map((l) => [l.nombre, l.importe, l.sinDescuento])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    ).toEqual([
       ['Croquetas', 1620, 1800],
       ['Entrecot', 1980, 2200],
     ]);

@@ -83,7 +83,11 @@ test('el botón de Fogón abre una ventana pequeña: Fogón y fichar, sin atajos
   await expect(page.getByRole('dialog', { name: 'Fogón' })).toBeVisible();
 });
 
-test('los atajos se cambian en su tarjeta del Panel', async ({ page }) => {
+test('los atajos se cambian en su tarjeta del Panel', async ({ page }, info) => {
+  // **En un solo navegador** (9-dic, la #257). Cambia el Panel y los atajos de Luis, que son de
+  // su cuenta: en GitHub los tres navegadores la corrían a la vez contra la misma API, uno
+  // pisaba al otro («Lo cambiaste en otro aparato») y el Panel se recargaba a media pulsación.
+  test.skip(info.project.name !== 'escritorio', 'Cambia lo de la cuenta de Luis: una vez basta.');
   await entrarComoLuis(page);
   // La tarjeta «Tus atajos», del catálogo del Panel (desde el rediseño, un añadido).
   await page.getByRole('button', { name: 'Añadir un widget' }).first().click();

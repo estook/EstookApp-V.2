@@ -1,5 +1,7 @@
 import {
   laLineaDeUnaParte,
+  lasLineasConDescuento,
+  type Descuento,
   type LineaDelTicket,
   type LoCobradoSinInternet,
   type UnPago,
@@ -178,6 +180,7 @@ export function comoPendiente(d: DejadoEnLaCaja): CobroPendienteEnLaMesa {
     })),
     por: d.lo.quien.nombre,
     desde: d.lo.dejadoEn,
+    ...(d.lo.descuento === undefined ? {} : { descuento: d.lo.descuento }),
     sinInternet: { lineas: d.lo.lineas, liberada: d.lo.liberada, camarero: d.lo.camarero },
   };
 }
@@ -360,6 +363,15 @@ export function armarElCobro(a: {
    * decirlo (una API de antes, o la barra), como siempre.
    */
   readonly liberar?: boolean;
+  /**
+   * **El descuento** (0173): lo quitado y cómo se dijo. `dicho` es el que se puso aquí (sube con el
+   * cobro); sin él, el que se puso al dejar el efectivo, que Estook ya tiene.
+   */
+  readonly descuento?: {
+    readonly quita: number;
+    readonly como: string;
+    readonly dicho?: Descuento;
+  };
 }): ElCobroArmado {
   const cobrado = a.mesa.cobrado ?? { importe: 0, lineas: [], partes: null };
   const queda = a.mesa.totalCentimos - cobrado.importe;
@@ -376,15 +388,20 @@ export function armarElCobro(a: {
           .map((p) => p.id)
       : [];
   const pagos = a.pagos.map((p) => ({ forma: p.forma, importe: p.importe }));
+  // **Con descuento** (0173): lo que paga el cliente; el cobro salda igual lo de la carta (`importe`).
+  const quita = a.descuento?.quita ?? 0;
   const lo: LoCobradoSinInternet = {
     id: a.cobroId,
     justificante: a.justificante,
     cuentaId: a.mesa.cuentaId,
     titulo: a.mesa.titulo,
     camarero: a.mesa.camarero,
-    lineas: a.lineas ?? lasLineasDelCobro(a.mesa, a.lo, a.importe),
-    totalCentimos: a.importe,
+    lineas: lasLineasConDescuento(a.lineas ?? lasLineasDelCobro(a.mesa, a.lo, a.importe), quita),
+    totalCentimos: a.importe - quita,
     pagos,
+    ...(a.descuento === undefined || quita <= 0
+      ? {}
+      : { descuento: { centimos: quita, como: a.descuento.como } }),
     propina: a.propina,
     propinaAlBote: a.propinaAlBote,
     liberada,
@@ -407,6 +424,9 @@ export function armarElCobro(a: {
     ...(a.turnoId === null ? {} : { turno_id: a.turnoId }),
     ...(a.propina > 0 ? { propina: a.propina } : {}),
     ...(a.liberar === undefined ? {} : { liberar: a.liberar }),
+    ...(a.descuento?.dicho === undefined || a.pendienteId !== null
+      ? {}
+      : { descuento: a.descuento.dicho }),
     justificante: a.justificante,
   };
   return {
@@ -424,6 +444,6 @@ export function armarElCobro(a: {
       propinaAlBote: a.propinaAlBote,
       turnoId: a.turnoId,
     },
-    que: `${a.mesa.titulo} · ${a.enEuros(a.importe)} · ${a.justificante}`,
+    que: `${a.mesa.titulo} · ${a.enEuros(a.importe - quita)} · ${a.justificante}`,
   };
 }

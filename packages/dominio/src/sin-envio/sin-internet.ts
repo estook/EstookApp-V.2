@@ -70,6 +70,8 @@ export function elTicketDeLaCaja(a: {
       importe: l.importeCentimos,
       regimen: a.impuesto.regimen,
       tipo: a.impuesto.tipo,
+      // Con descuento (0173), el precio de carta, para el papel: como guarda Estook las suyas.
+      ...(l.sinDescuentoCentimos === undefined ? {} : { sinDescuento: l.sinDescuentoCentimos }),
     }));
   if (porQueNoSeEmite('F2', lineas, a.impuesto.regimen) !== null) return null;
   const desglose = elDesglose(lineas);
@@ -114,6 +116,7 @@ export function elTicketDeLaCajaEnPapel(t: {
       cantidad: l.cantidad,
       nombre: l.nombre,
       importeCentimos: l.importe,
+      ...(l.sinDescuento === undefined ? {} : { sinDescuentoCentimos: l.sinDescuento }),
     })),
     impuestos: d.desglose.lineas.map((l) => ({
       nombre: elNombreDelImpuesto(l.regimen, l.tipo),

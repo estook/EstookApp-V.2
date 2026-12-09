@@ -73,6 +73,11 @@ export interface LineaVendida {
   readonly regimen: Regimen;
   /** En fracción: 0,10 es el 10 %. */
   readonly tipo: number;
+  /**
+   * **El precio de carta, si llevó descuento** (0173): `importe` ya es lo que paga el cliente (lo que
+   * va a Hacienda); este, lo que sale en el papel antes de la línea «Descuento».
+   */
+  readonly sinDescuento?: number | undefined;
 }
 
 /** Una línea de desglose, por impuesto y tipo: lo que va a Hacienda (Anexo 4.9). */

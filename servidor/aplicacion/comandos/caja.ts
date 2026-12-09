@@ -24,7 +24,14 @@ import {
   porQueNoSeCobra,
   quedaAlgoPorServir,
   sinLosCeros,
+  POR_QUE_NO_VA_EL_DESCUENTO,
+  TOPE_DE_UN_TICKET,
+  comoSeDiceElDescuento,
+  cuantoSeDescuenta,
+  porQueNoVaElDescuento,
+  repartirElDescuento,
   type LineaVendida,
+  type LosDescuentosDeLaCaja,
   type ElRecuento,
   type MotivoDeLaDiferencia,
 } from '@estook/dominio';
@@ -519,6 +526,43 @@ const loQueCubreLaEntrada = {
  */
 const liberarLaMesa = z.boolean().optional();
 
+/**
+ * **El descuento al cobrar** (R3 · 2 · 2, 0173): un % (1 a 99) o unos euros. Solo si el local lo
+ * enciende (Ajustes del TPV › Formas de pago) y al cobrar lo que queda de una vez: al dividir, no.
+ */
+const unDescuento = z
+  .discriminatedUnion('tipo', [
+    z.object({ tipo: z.literal('porcentaje'), valor: z.number().int().min(1).max(99) }).strict(),
+    z
+      .object({ tipo: z.literal('importe'), centimos: z.number().int().min(1).max(300000) })
+      .strict(),
+  ])
+  .optional();
+
+/** Lo que se quita y cómo se dice, ya comprobado; sin descuento, 0 y nulo. */
+function elDescuentoDelCobro(
+  conDescuentos: boolean,
+  que: 'toda' | 'platos' | 'parte' | 'importe',
+  importe: number,
+  descuento: z.infer<typeof unDescuento>,
+): { readonly quita: number; readonly como: string | null } {
+  if (descuento === undefined) return { quita: 0, como: null };
+  if (!conDescuentos) {
+    throw new FalloDeAplicacion('faltan_datos', {
+      porque: 'Los descuentos están apagados en este local: se encienden en Ajustes del TPV.',
+    });
+  }
+  if (que !== 'toda') {
+    throw new FalloDeAplicacion('faltan_datos', {
+      porque: 'El descuento va al cobrar lo que queda de una vez, no al dividir.',
+    });
+  }
+  const no = porQueNoVaElDescuento(importe, descuento);
+  if (no !== null)
+    throw new FalloDeAplicacion('faltan_datos', { porque: POR_QUE_NO_VA_EL_DESCUENTO[no] });
+  return { quita: cuantoSeDescuenta(importe, descuento), como: comoSeDiceElDescuento(descuento) };
+}
+
 export const entradaCobrar = z
   .object({
     /** Nace en el aparato: repetir no cobra dos veces (0121). */
@@ -549,6 +593,7 @@ export const entradaCobrar = z
     /** Sin internet: quien cobró, si su turno ya no vale al subir. */
     hecho_por: id.optional(),
     liberar: liberarLaMesa,
+    descuento: unDescuento,
   })
   .strict();
 export type EntradaCobrar = z.infer<typeof entradaCobrar>;
@@ -573,6 +618,8 @@ export interface Cobrado {
   readonly propina: number;
   /** A dónde fue la propina (0140): al bote, de fábrica, o al cajón si el local lo tiene así. */
   readonly propinaAlBote: boolean;
+  /** Lo descontado (0173), en céntimos; cero sin descuento. El ticket ya lo lleva. */
+  readonly descuento?: number;
 }
 
 type LineaViva = Awaited<ReturnType<typeof losPlatos>>[number];
@@ -797,6 +844,9 @@ interface FilaDelPendiente {
   readonly de_partes: number | null;
   readonly importe: number;
   readonly ya_pagado: { forma: 'tarjeta' | 'bizum' | 'cheque'; importe: number }[];
+  /** Lo descontado en el comandero al dejarlo (0173), y cómo se dijo. */
+  readonly descuento: number;
+  readonly descuento_como: string | null;
   readonly cobro_id: string | null;
   readonly quitado_en: string | null;
   /** Si la mesa se libera al cobrarlo (0167); nulo, como diga quien lo cobra. */
@@ -823,7 +873,7 @@ async function elPendiente(
 ): Promise<FilaDelPendiente> {
   const filas = await contexto.sql<FilaDelPendiente[]>`
     select id::text as id, cuenta_id::text as cuenta_id, que, lineas::text[] as lineas, cantidades,
-           parte, de_partes, importe, ya_pagado, cobro_id::text as cobro_id,
+           parte, de_partes, importe, ya_pagado, descuento, descuento_como, cobro_id::text as cobro_id,
            quitado_en::text as quitado_en, liberar
       from estook.cobro_pendiente
      where id = ${pendienteId}::uuid and local_id = ${localId}::uuid
@@ -1050,7 +1100,8 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
     let pagos: readonly z.infer<typeof unPago>[];
     if (pendiente !== null) {
       const yaPagado = pendiente.ya_pagado.reduce((s, p) => s + p.importe, 0);
-      const enEfectivo = pendiente.importe - yaPagado;
+      // Con el descuento que se puso al dejarlo (0173): se cobra lo que de verdad paga el cliente.
+      const enEfectivo = pendiente.importe - pendiente.descuento - yaPagado;
       if (enEfectivo <= 0) {
         throw new FalloDeAplicacion('faltan_datos', {
           porque: 'No queda nada por cobrar en efectivo.',
@@ -1078,14 +1129,31 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
     }
 
     const ajustes = await losAjustesDeLaCaja(contexto, localId);
+    // **El descuento** (0173): el que se puso al dejar el efectivo en la caja, o el de ahora. El cobro
+    // salda lo de la carta (`cubre.importe`); el cliente paga eso menos el descuento.
+    if (pendiente !== null && entrada.descuento !== undefined) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'El descuento de este cobro se puso al dejarlo en la caja.',
+      });
+    }
+    const descuento =
+      pendiente !== null
+        ? { quita: pendiente.descuento, como: pendiente.descuento_como }
+        : elDescuentoDelCobro(ajustes.conDescuentos, loQue.que, cubre.importe, entrada.descuento);
     const no = porQueNoSeCobra({
-      importe: cubre.importe,
-      queda: cubre.queda,
+      importe: cubre.importe - descuento.quita,
+      queda: cubre.queda - descuento.quita,
       pagos,
       encendidas: lasFormasDelLocal(ajustes),
     });
     if (no !== null)
       throw new FalloDeAplicacion('faltan_datos', { porque: POR_QUE_NO_SE_COBRA[no] });
+    // Con descuento, lo de la carta tampoco pasa del tope de un ticket: es lo que salda el cobro.
+    if (cubre.importe > TOPE_DE_UN_TICKET) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: POR_QUE_NO_SE_COBRA.ticket_demasiado_grande,
+      });
+    }
 
     // **La propina** (E5, 0152; 0140): solo del cambio del efectivo y en la caja. No va en el ticket
     // (Anexo 5.1). Va al bote, de fábrica, y la caja no la cuenta; con «Las propinas se quedan en el
@@ -1117,7 +1185,7 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
     const regimen = fisco.regimen as LineaVendida['regimen'];
     // **Cada cobro, su ticket con lo suyo** (0167): los platos que cubre, con las unidades que cubre
     // de cada uno; o, si no dice platos, «el resto», «a cuenta» o la parte. Nunca lo de otro cobro.
-    const lineas: LineaVendida[] =
+    const lineasDeCarta: LineaVendida[] =
       cubre.lineasDelCobro.length > 0
         ? cubre.lineasDelCobro
             // Los platos de un menú sin suplemento no cobran: van dentro de su menú.
@@ -1141,6 +1209,9 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
               tipo,
             },
           ];
+    // **El descuento, repartido entre las líneas** (0173; Anexo 4.9: VERI*FACTU no tiene campo de
+    // descuento). Cada línea guarda su precio de carta para el papel.
+    const lineas: LineaVendida[] = repartirElDescuento(lineasDeCarta, descuento.quita);
     const camarero = cubre.cuenta.camarero === null ? null : nombreCorto(cubre.cuenta.camarero);
     // **El ticket que firmó la caja sin internet** (0159): ya es la factura del cliente; el cobro se
     // une a él y Estook no hace otro. Si la caja aún no lo ha subido, este cobro espera, en su orden.
@@ -1180,12 +1251,13 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
       await contexto.sql`
         insert into estook.cobro
           (id, local_id, cuenta_id, turno_id, documento_id, importe, parte, de_partes,
-           cobrado_por, cobrado_desde, cobrado_en, ronda)
+           cobrado_por, cobrado_desde, cobrado_en, ronda, descuento, descuento_como)
         values (${entrada.cobro_id}::uuid, ${localId}::uuid, ${cubre.cuenta.id}::uuid,
                 ${caja.id}::uuid, ${hecho.id}::uuid, ${cubre.importe}, ${cubre.parte?.parte ?? null},
                 ${cubre.parte?.de ?? null}, ${cobradoPor}::uuid,
                 ${contexto.sesion?.aparato?.terminalId ?? null}::uuid,
-                ${cuando.toISOString()}::timestamptz, ${cubre.ronda})
+                ${cuando.toISOString()}::timestamptz, ${cubre.ronda}, ${descuento.quita},
+                ${descuento.como})
       `;
       // Con su sitio en el ticket (0149): las líneas del ticket son las de precio, en este orden.
       // Una devolución dice «la línea 2», y así se sabe qué plato es. Y las unidades que cubre (0167).
@@ -1278,6 +1350,9 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
       ...(pendiente === null ? {} : { pendiente: pendiente.id }),
       ...(cobradoPor === enElAparato ? {} : { cobrado_por: cobradoPor }),
       ...(propina > 0 ? { propina, al_bote: propinaAlBote } : {}),
+      ...(descuento.quita > 0
+        ? { descuento: descuento.quita, descuento_como: descuento.como }
+        : {}),
       ...(entrada.justificante === undefined
         ? {}
         : { justificante: entrada.justificante, cobrado_en: cuando.toISOString() }),
@@ -1297,6 +1372,7 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
       cobradoPor,
       propina,
       propinaAlBote: propina > 0 && propinaAlBote,
+      descuento: descuento.quita,
     };
   },
 });
@@ -1330,6 +1406,8 @@ export const entradaDejarElCobroEnLaCaja = z
     hecho_por: id.optional(),
     /** Si la mesa se libera al cobrarlo en la caja, si con él queda pagada (0167). */
     liberar: liberarLaMesa,
+    /** El descuento puesto en el comandero (0173): la caja cobra lo que queda después de él. */
+    descuento: unDescuento,
   })
   .strict();
 export type EntradaDejarElCobroEnLaCaja = z.infer<typeof entradaDejarElCobroEnLaCaja>;
@@ -1363,29 +1441,40 @@ export const dejarElCobroEnLaCaja = comando<EntradaDejarElCobroEnLaCaja, CobroDe
     const quien = await quienLoHizo(contexto, localId, entrada.hecho_por, 'cobrar');
     const personaId = quien.personaId;
 
-    const antes = await contexto.sql<{ importe: number; ya_pagado: { importe: number }[] }[]>`
-      select importe, ya_pagado from estook.cobro_pendiente
+    const antes = await contexto.sql<
+      { importe: number; descuento: number; ya_pagado: { importe: number }[] }[]
+    >`
+      select importe, descuento, ya_pagado from estook.cobro_pendiente
        where id = ${entrada.pendiente_id}::uuid and local_id = ${localId}::uuid
     `;
     const yaDejado = antes[0];
     if (yaDejado !== undefined) {
       return {
         pendienteId: entrada.pendiente_id,
-        enEfectivo: yaDejado.importe - yaDejado.ya_pagado.reduce((s, p) => s + p.importe, 0),
+        enEfectivo:
+          yaDejado.importe -
+          yaDejado.descuento -
+          yaDejado.ya_pagado.reduce((s, p) => s + p.importe, 0),
         yaEstaba: true,
       };
     }
 
     const cubre = await loQueCubre(contexto, localId, entrada);
+    const ajustes = await losAjustesDeLaCaja(contexto, localId);
+    const descuento = elDescuentoDelCobro(
+      ajustes.conDescuentos,
+      entrada.que,
+      cubre.importe,
+      entrada.descuento,
+    );
     const yaPagado = entrada.ya_pagado ?? [];
     const enMesa = yaPagado.reduce((s, p) => s + p.importe, 0);
-    const enEfectivo = cubre.importe - enMesa;
+    const enEfectivo = cubre.importe - descuento.quita - enMesa;
     if (enEfectivo <= 0) {
       throw new FalloDeAplicacion('faltan_datos', {
         porque: 'Así no queda nada en efectivo: cóbralo todo aquí.',
       });
     }
-    const ajustes = await losAjustesDeLaCaja(contexto, localId);
     const encendidas = lasFormasDelLocal(ajustes);
     if (yaPagado.some((p) => !encendidas.includes(p.forma))) {
       throw new FalloDeAplicacion('faltan_datos', {
@@ -1407,7 +1496,7 @@ export const dejarElCobroEnLaCaja = comando<EntradaDejarElCobroEnLaCaja, CobroDe
       () => contexto.sql`
         insert into estook.cobro_pendiente
           (id, local_id, cuenta_id, que, lineas, cantidades, parte, de_partes, importe, ya_pagado,
-           liberar, marcado_por, marcado_desde, marcado_en)
+           liberar, marcado_por, marcado_desde, marcado_en, descuento, descuento_como)
         values (${entrada.pendiente_id}::uuid, ${localId}::uuid, ${cubre.cuenta.id}::uuid,
                 ${entrada.que}, ${entrada.que === 'platos' ? (entrada.lineas ?? null) : null}::uuid[],
                 ${entrada.que === 'platos' && entrada.cantidades !== undefined ? JSON.stringify(entrada.cantidades) : null}::text::jsonb,
@@ -1415,12 +1504,16 @@ export const dejarElCobroEnLaCaja = comando<EntradaDejarElCobroEnLaCaja, CobroDe
                 ${JSON.stringify(yaPagado)}::text::jsonb, ${entrada.liberar ?? null}::boolean,
                 ${personaId}::uuid,
                 ${contexto.sesion?.aparato?.terminalId ?? null}::uuid,
-                ${(sinInternet ?? contexto.ahora).toISOString()}::timestamptz)
+                ${(sinInternet ?? contexto.ahora).toISOString()}::timestamptz,
+                ${descuento.quita}, ${descuento.como})
       `,
     );
     await apuntar(contexto, 'dejar_el_cobro_en_la_caja', 'cuenta', cubre.cuenta.id, localId, {
       pendiente: entrada.pendiente_id,
       importe: cubre.importe,
+      ...(descuento.quita > 0
+        ? { descuento: descuento.quita, descuento_como: descuento.como }
+        : {}),
       en_efectivo: enEfectivo,
       ya_pagado: yaPagado,
     });
@@ -1815,6 +1908,8 @@ export interface LaCajaCerrada {
    */
   readonly propinas: number;
   readonly propinasAlBote: number;
+  /** Los descuentos de la caja (0173): cuántos, cuánto y de quién. */
+  readonly descuentos?: LosDescuentosDeLaCaja;
   readonly yaEstaba: boolean;
 }
 
@@ -1995,6 +2090,7 @@ export const cerrarCaja = comando<EntradaCerrarCaja, LaCajaCerrada>({
       quedanAbiertas: quedan,
       dias: susDias(dias),
       ...(await lasPropinasDeLaCaja(contexto, caja.id)),
+      ...(lleva.descuentos === undefined ? {} : { descuentos: lleva.descuentos }),
       yaEstaba: false,
     };
   },
@@ -2536,6 +2632,7 @@ export const imprimirComoVa = comando<Record<string, never>, { readonly impreso:
       propinas: lleva.propinas,
       propinasAlBote: lleva.propinasAlBote,
       entrega: recibida === null ? null : `Recibida de ${recibida}`,
+      ...(lleva.descuentos === undefined ? {} : { descuentos: lleva.descuentos }),
     });
     return { impreso: await imprimirLaCaja(contexto, localId, papel) };
   },
@@ -2647,6 +2744,7 @@ export const imprimirElZ = comando<{ turno_id: string }, { readonly impreso: boo
       copia: z.impreso_antes,
       propinas: z.propinas ?? lleva.propinas,
       propinasAlBote: z.propinas_al_bote ?? lleva.propinasAlBote,
+      ...(lleva.descuentos === undefined ? {} : { descuentos: lleva.descuentos }),
       entrega:
         z.entregada_a !== null
           ? `Entregada a ${nombreCorto(z.entregada_a)}`
@@ -2677,6 +2775,8 @@ export const entradaAjustesDeLaCaja = z
     propinas_en_el_cajon: z.boolean().optional(),
     // 0167: cómo sale la casilla «Liberar mesa después del cobro». Sin él, se queda como estaba.
     liberar_al_cobrar: z.boolean().optional(),
+    // 0173: los descuentos al cobrar. Sin él (un TPV de antes), se quedan como estaban.
+    con_descuentos: z.boolean().optional(),
     // Los de la 0124, que la 0140 quitó: un TPV con la página de antes en la caché aún los manda. Se
     // aceptan y no hacen nada, para que no falle al guardar lo demás.
     propina_al_cobrar: z.boolean().optional(),
@@ -2701,7 +2801,7 @@ export const guardarAjustesDeLaCaja = comando<EntradaAjustesDeLaCaja, EntradaAju
       insert into estook.ajustes_del_tpv
         (local_id, caja_la_abren, recuento_al_abrir, contar_a_ciegas, fondo_de_siempre, con_bizum,
          con_cheque, contar_escribiendo, propinas_en_el_cajon, retirar_desde,
-         avisar_desde, liberar_al_cobrar, cambiado_por, cambiado_en)
+         avisar_desde, liberar_al_cobrar, con_descuentos, cambiado_por, cambiado_en)
       values (${localId}::uuid, ${entrada.caja_la_abren}, ${entrada.recuento_al_abrir},
               ${entrada.contar_a_ciegas}, ${entrada.fondo_de_siempre}, ${entrada.con_bizum},
               ${entrada.con_cheque}, coalesce(${entrada.contar_escribiendo ?? null}::boolean, false),
@@ -2709,6 +2809,7 @@ export const guardarAjustesDeLaCaja = comando<EntradaAjustesDeLaCaja, EntradaAju
               coalesce(${entrada.retirar_desde ?? null}::integer, 80000),
               coalesce(${entrada.avisar_desde ?? null}::integer, 1000),
               coalesce(${entrada.liberar_al_cobrar ?? null}::boolean, false),
+              coalesce(${entrada.con_descuentos ?? null}::boolean, false),
               ${contexto.personaId}::uuid, ${contexto.ahora.toISOString()}::timestamptz)
       on conflict (local_id) do update
         set caja_la_abren = excluded.caja_la_abren,
@@ -2727,6 +2828,8 @@ export const guardarAjustesDeLaCaja = comando<EntradaAjustesDeLaCaja, EntradaAju
                                     ajustes_del_tpv.avisar_desde),
             liberar_al_cobrar = coalesce(${entrada.liberar_al_cobrar ?? null}::boolean,
                                          ajustes_del_tpv.liberar_al_cobrar),
+            con_descuentos = coalesce(${entrada.con_descuentos ?? null}::boolean,
+                                      ajustes_del_tpv.con_descuentos),
             cambiado_por = excluded.cambiado_por,
             cambiado_en = excluded.cambiado_en
     `;

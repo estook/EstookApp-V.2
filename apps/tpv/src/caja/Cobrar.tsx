@@ -1,11 +1,17 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
+  DESCUENTOS_DE_UN_TOQUE,
   NOMBRE_DE_LA_FORMA_DE_PAGO,
+  POR_QUE_NO_VA_EL_DESCUENTO,
+  comoSeDiceElDescuento,
+  cuantoSeDescuenta,
   elCambio,
+  porQueNoVaElDescuento,
   laParte,
   lasPartesIguales,
   unJustificanteNuevo,
+  type Descuento,
   type FormaDePago,
   type LoDejadoSinInternet,
   type PapelCompuesto,
@@ -13,11 +19,13 @@ import {
 } from '@estook/dominio';
 import { Cargando, ErrorEnCristiano, PapelEnPantalla } from '@estook/ui';
 import {
+  IconoCerrar,
   IconoCobrar,
   IconoCuenta,
   IconoDesplegar,
   IconoDinero,
   IconoDocumento,
+  IconoEtiqueta,
   IconoJuntar,
   IconoMovil,
   IconoPlegar,
@@ -142,6 +150,12 @@ const NO_VA_SIN_INTERNET = dichoSinInternet(
   'Cóbralo entero, a partes iguales o por platos enteros, o espera a que vuelva internet.',
 );
 
+/** Una caja para Windows de antes de la 1.9.0 no guarda el efectivo dejado con descuento (0173). */
+const DEJADO_CON_DESCUENTO_EN_UNA_CAJA_DE_ANTES = dichoSinInternet(
+  'La caja no ha guardado el efectivo con descuento: necesita la versión 1.9.0.',
+  'Actualiza la caja para Windows, o quita el descuento y déjalo para la caja.',
+);
+
 /**
  * **Los billetes que cubren un importe** (Anexo 10.5): el justo y los siguientes redondos, para
  * cobrar en efectivo sin teclear. 48,50 € → 50, 60 y 100.
@@ -240,6 +254,8 @@ export function Cobrar({
   const [aCuenta, setACuenta] = useState('');
   /** «Liberar mesa después del cobro» (0167): sin tocarla, como esté en los ajustes. */
   const [liberar, setLiberar] = useState<boolean | null>(null);
+  /** **El descuento** (0173): 5, 10, 20 % u otro; nulo, sin descuento. */
+  const [descuento, setDescuento] = useState<Descuento | null>(null);
   /** La cuenta, plegada bajo la cifra (la maqueta no la enseña); por platos, siempre abierta. */
   const [verLaCuenta, setVerLaCuenta] = useState(false);
   const [cobroId, setCobroId] = useState(idNuevo);
@@ -357,6 +373,17 @@ export function Cobrar({
   const formaVista: Forma = forzado !== null ? 'dividir' : forma;
   const divideVisto: ComoSeDivide =
     forzado === 'platos' && divide === 'importe' && nueva ? 'importe' : (forzado ?? divide);
+  // **El descuento** (0173; Richi, 9-dic): con los descuentos encendidos y cobrando lo que queda de
+  // una vez. Al dividir no sale (cada parte es un ticket). `queda` es lo de la carta, que el cobro
+  // salda; `aPagar`, lo que paga el cliente.
+  const conDescuentos =
+    c.ajustes.conDescuentos === true && formaVista !== 'dividir' && forzado === null;
+  const descuentoPuesto =
+    conDescuentos && descuento !== null && porQueNoVaElDescuento(queda, descuento) === null
+      ? descuento
+      : null;
+  const quita = descuentoPuesto === null ? 0 : cuantoSeDescuenta(queda, descuentoPuesto);
+  const aPagar = queda - quita;
   // Las partes son de lo de esta ronda: lo de antes ya está pagado.
   const baseDeLasPartes = cobrado.ronda === undefined ? total : queda + cobrado.ronda.importe;
 
@@ -423,6 +450,7 @@ export function Cobrar({
     setOcupado(true);
     setFallo(null);
     const justificante = unJustificanteNuevo();
+    const conDescuentoAqui = elDescuentoDe(lo, importe);
     const armado = armarElCobro({
       cobroId,
       justificante,
@@ -440,6 +468,8 @@ export function Cobrar({
       quien: { id: yo.personaId, nombre: yo.nombre },
       enEuros: eurosConSimbolo,
       ...(conLaCasilla ? { liberar: liberarAhora } : {}),
+      // El descuento (0173), repartido en las líneas como en Estook.
+      ...(conDescuentoAqui === null ? {} : { descuento: conDescuentoAqui }),
     });
     anadirALaCola({
       id: cobroId,
@@ -470,7 +500,7 @@ export function Cobrar({
     setHechoSinInternet({
       cobroId,
       justificante,
-      importe,
+      importe: importe - (conDescuentoAqui?.quita ?? 0),
       cambio: elCambio(pagos) - dePropina,
       propina: dePropina,
       liberada: armado.cobro.liberada,
@@ -480,8 +510,22 @@ export function Cobrar({
       ticket: dice.ticket,
     });
     setPropina(0);
+    setDescuento(null);
     setCobroId(idNuevo());
     setMarcadas(new Set());
+  }
+
+  /** El descuento de un cobro de una vez (0173), calculado: lo quitado, cómo se dice y el puesto. */
+  function elDescuentoDe(
+    lo: LoQueSeCobra,
+    importe: number,
+  ): { readonly quita: number; readonly como: string; readonly dicho: Descuento } | null {
+    if (lo.que !== 'toda' || descuentoPuesto === null) return null;
+    return {
+      quita: cuantoSeDescuenta(importe, descuentoPuesto),
+      como: comoSeDiceElDescuento(descuentoPuesto),
+      dicho: descuentoPuesto,
+    };
   }
 
   /**
@@ -509,7 +553,10 @@ export function Cobrar({
     setOcupado(true);
     setFallo(null);
     const ahora = new Date(Date.now());
-    const enEfectivo = importe - yaPagado.reduce((s, p) => s + p.importe, 0);
+    // Con descuento (0173): la caja cobra lo de la carta menos el descuento y lo ya pagado.
+    const conDescuentoAqui = elDescuentoDe(lo, importe);
+    const enEfectivo =
+      importe - (conDescuentoAqui?.quita ?? 0) - yaPagado.reduce((s, p) => s + p.importe, 0);
     const dejado: LoDejadoSinInternet = {
       id: cobroId,
       cuentaId: mesa.cuentaId,
@@ -528,6 +575,9 @@ export function Cobrar({
       dejadoEn: ahora.toISOString(),
       aparato: aparato.nombre,
       quien: { id: yo.personaId, nombre: yo.nombre },
+      ...(conDescuentoAqui === null
+        ? {}
+        : { descuento: { centimos: conDescuentoAqui.quita, como: conDescuentoAqui.como } }),
     };
     anadirALaCola({
       id: cobroId,
@@ -541,6 +591,7 @@ export function Cobrar({
         importe,
         ...(yaPagado.length > 0 ? { ya_pagado: yaPagado } : {}),
         ...(conLaCasilla ? { liberar: liberarAhora } : {}),
+        ...(conDescuentoAqui === null ? {} : { descuento: conDescuentoAqui.dicho }),
       },
       hechoEn: Date.now(),
       quien: { id: yo.personaId, nombre: yo.nombre },
@@ -552,6 +603,11 @@ export function Cobrar({
     setOcupado(false);
     if (!dice.ok) {
       quitarDeLaCola(cobroId);
+      if (conDescuentoAqui !== null && dice.porque !== 'ya_cobrada' && dice.porque !== 'no_llega') {
+        setFallo(DEJADO_CON_DESCUENTO_EN_UNA_CAJA_DE_ANTES);
+        setCobroId(idNuevo());
+        return;
+      }
       setFallo(
         porQueNoSeCobroSinInternet(
           {
@@ -566,6 +622,7 @@ export function Cobrar({
       return;
     }
     setDejado({ pendienteId: cobroId, enEfectivo, yaEstaba: false });
+    setDescuento(null);
     setCobroId(idNuevo());
     setMarcadas(new Set());
   }
@@ -598,6 +655,8 @@ export function Cobrar({
       importe,
       // La casilla (0167): solo en una mesa y con una API que la entiende.
       ...(conLaCasilla ? { liberar: liberarAhora } : {}),
+      // El descuento (0173): solo al cobrar lo que queda de una vez.
+      ...(lo.que === 'toda' && descuentoPuesto !== null ? { descuento: descuentoPuesto } : {}),
     };
     // **En la mesa, el efectivo va a la caja** (0145): lo demás que se paga a la vez (la tarjeta de un
     // pago mixto, los cheques) ya se ha cobrado aquí, y va en el mismo ticket.
@@ -612,6 +671,7 @@ export function Cobrar({
       setOcupado(false);
       if (dejar.ok) {
         setDejado(dejar.datos);
+        setDescuento(null);
         setCobroId(idNuevo());
         setMarcadas(new Set());
         await recargar();
@@ -634,6 +694,7 @@ export function Cobrar({
     setOcupado(false);
     if (respuesta.ok) {
       setPropina(0);
+      setDescuento(null);
       const sigueDividiendo =
         lo.que !== 'toda' &&
         !respuesta.datos.liberada &&
@@ -872,6 +933,12 @@ export function Cobrar({
               </span>
             </div>
           )}
+          {(hecho.descuento ?? 0) > 0 && (
+            <p className="inline-flex items-center gap-2 font-bold text-bien">
+              <IconoEtiqueta size={16} aria-hidden />
+              Con {eurosConSimbolo(hecho.descuento ?? 0)} de descuento
+            </p>
+          )}
           {(hecho.propina ?? 0) > 0 && (
             <p className="rounded-[16px] bg-atencion-suave p-e3 font-bold text-atencion">
               {eurosConSimbolo(hecho.propina ?? 0)} de propina,{' '}
@@ -941,12 +1008,12 @@ export function Cobrar({
   const porPlatos = formaVista === 'dividir' && divideVisto === 'platos';
   const entregadoAhora =
     entregado === 'justo'
-      ? queda
+      ? aPagar
       : entregado === 'otro'
         ? (deEurosACentimos(otro) ?? 0)
         : entregado;
-  const cambio = entregadoAhora - queda;
-  const cheques = Math.min(queda, deEurosACentimos(enCheques) ?? 0);
+  const cambio = entregadoAhora - aPagar;
+  const cheques = Math.min(aPagar, deEurosACentimos(enCheques) ?? 0);
   const efectivoMixto = Math.max(0, Math.min(queda, deEurosACentimos(enEfectivo) ?? 0));
 
   return (
@@ -987,13 +1054,26 @@ export function Cobrar({
         <div>
           <span className="letra-[13px] font-bold text-texto-tenue">A cobrar</span>
           <p className="letra-[46px] font-extrabold leading-none tracking-[-0.03em] tabular-nums md:letra-[52px]">
-            {eurosConSimbolo(queda)}
+            {eurosConSimbolo(aPagar)}
           </p>
           <p className="mt-[6px] letra-[13px] font-semibold text-texto-tenue md:letra-[14px]">
             {cobrado.importe > 0
               ? `IVA incluido · consumido ${eurosConSimbolo(total)}, pagado ${eurosConSimbolo(cobrado.importe)}`
               : 'IVA incluido'}
           </p>
+          {conDescuentos && queda > 1 && (
+            <ElDescuento
+              queda={queda}
+              puesto={descuentoPuesto}
+              quita={quita}
+              alPoner={(d) => {
+                setDescuento(d);
+                setEntregado('justo');
+                setPropina(0);
+                setFallo(null);
+              }}
+            />
+          )}
         </div>
 
         {/* En sala, lo que no se ha mandado no entra (0167): se dice, no se manda. */}
@@ -1255,18 +1335,18 @@ export function Cobrar({
           <>
             <div className="flex flex-col items-center gap-e1 rounded-[16px] relieve p-e5 text-center">
               <span className="text-texto-suave">El efectivo se cobra en la caja</span>
-              <span className="text-cifra font-bold tabular-nums">{eurosConSimbolo(queda)}</span>
+              <span className="text-cifra font-bold tabular-nums">{eurosConSimbolo(aPagar)}</span>
               <span className="text-secundario text-texto-tenue">
                 Allí sale a tu nombre, se cobra con un PIN y el cajón se abre para el cambio.
               </span>
             </div>
             <BotonDeCobrar
               ocupado={ocupado}
-              apagado={queda <= 0}
-              texto={`Dejar ${eurosConSimbolo(queda)} para la caja`}
+              apagado={aPagar <= 0}
+              texto={`Dejar ${eurosConSimbolo(aPagar)} para la caja`}
               alTocar={() =>
                 void cobrar({ que: 'toda' }, queda, [
-                  { forma: 'efectivo', importe: queda, entregado: queda },
+                  { forma: 'efectivo', importe: aPagar, entregado: aPagar },
                 ])
               }
             />
@@ -1281,7 +1361,7 @@ export function Cobrar({
               role="group"
               aria-label="Lo que te da"
             >
-              {(['justo', ...losBilletesQueLoCubren(queda), 'otro'] as const).map((b) => (
+              {(['justo', ...losBilletesQueLoCubren(aPagar), 'otro'] as const).map((b) => (
                 <button
                   key={String(b)}
                   type="button"
@@ -1321,13 +1401,13 @@ export function Cobrar({
             )}
             <BotonDeCobrar
               ocupado={ocupado}
-              apagado={cambio < 0 || queda <= 0}
-              texto={`Cobrar ${eurosConSimbolo(queda)}${yMantener}`}
+              apagado={cambio < 0 || aPagar <= 0}
+              texto={`Cobrar ${eurosConSimbolo(aPagar)}${yMantener}`}
               alTocar={() =>
                 void cobrar(
                   { que: 'toda' },
                   queda,
-                  [{ forma: 'efectivo', importe: queda, entregado: entregadoAhora }],
+                  [{ forma: 'efectivo', importe: aPagar, entregado: entregadoAhora }],
                   turnoElegido,
                   cambio > 0 ? Math.min(propina, cambio) : 0,
                 )
@@ -1340,15 +1420,15 @@ export function Cobrar({
           <>
             <div className="flex flex-col items-center gap-e1 rounded-[16px] relieve p-e5 text-center">
               <span className="text-texto-suave">Cóbralo en el datáfono</span>
-              <span className="text-cifra font-bold tabular-nums">{eurosConSimbolo(queda)}</span>
+              <span className="text-cifra font-bold tabular-nums">{eurosConSimbolo(aPagar)}</span>
               <span className="text-secundario text-texto-tenue">Cuando salga «aprobada»:</span>
             </div>
             <BotonDeCobrar
               ocupado={ocupado}
-              apagado={queda <= 0}
+              apagado={aPagar <= 0}
               texto="Cobrado con tarjeta"
               alTocar={() =>
-                void cobrar({ que: 'toda' }, queda, [{ forma: 'tarjeta', importe: queda }])
+                void cobrar({ que: 'toda' }, queda, [{ forma: 'tarjeta', importe: aPagar }])
               }
             />
           </>
@@ -1360,14 +1440,14 @@ export function Cobrar({
               <span className="text-texto-suave">
                 Que te enseñe el Bizum enviado al móvil del local
               </span>
-              <span className="text-cifra font-bold tabular-nums">{eurosConSimbolo(queda)}</span>
+              <span className="text-cifra font-bold tabular-nums">{eurosConSimbolo(aPagar)}</span>
             </div>
             <BotonDeCobrar
               ocupado={ocupado}
-              apagado={queda <= 0}
+              apagado={aPagar <= 0}
               texto="Recibido por Bizum"
               alTocar={() =>
-                void cobrar({ que: 'toda' }, queda, [{ forma: 'bizum', importe: queda }])
+                void cobrar({ que: 'toda' }, queda, [{ forma: 'bizum', importe: aPagar }])
               }
             />
           </>
@@ -1376,9 +1456,11 @@ export function Cobrar({
         {formaVista === 'cheque' && (
           <>
             <CasillaDeEuros etiqueta="En cheques" valor={enCheques} alCambiar={setEnCheques} />
-            {cheques > 0 && cheques < queda && (
+            {cheques > 0 && cheques < aPagar && (
               <div className="flex flex-wrap items-center justify-between gap-e2 rounded-[16px] relieve p-e3">
-                <span className="font-bold">El resto, {eurosConSimbolo(queda - cheques)}, con</span>
+                <span className="font-bold">
+                  El resto, {eurosConSimbolo(aPagar - cheques)}, con
+                </span>
                 <span className="flex gap-e2">
                   {(['efectivo', 'tarjeta'] as const).map((f) => (
                     <button
@@ -1400,20 +1482,20 @@ export function Cobrar({
             )}
             <BotonDeCobrar
               ocupado={ocupado}
-              apagado={cheques <= 0 || (cheques < queda && restoCon === null)}
-              texto={`Cobrar ${eurosConSimbolo(queda)}${yMantener}`}
+              apagado={cheques <= 0 || (cheques < aPagar && restoCon === null)}
+              texto={`Cobrar ${eurosConSimbolo(aPagar)}${yMantener}`}
               alTocar={() =>
                 void cobrar({ que: 'toda' }, queda, [
                   { forma: 'cheque', importe: cheques },
-                  ...(cheques < queda && restoCon !== null
+                  ...(cheques < aPagar && restoCon !== null
                     ? [
                         restoCon === 'efectivo'
                           ? {
                               forma: 'efectivo' as const,
-                              importe: queda - cheques,
-                              entregado: queda - cheques,
+                              importe: aPagar - cheques,
+                              entregado: aPagar - cheques,
                             }
-                          : { forma: 'tarjeta' as const, importe: queda - cheques },
+                          : { forma: 'tarjeta' as const, importe: aPagar - cheques },
                       ]
                     : []),
                 ])
@@ -1826,6 +1908,184 @@ function BotonDeUnidades({
     >
       {children}
     </button>
+  );
+}
+
+/**
+ * **«Aplicar descuento»** (0173; Richi, 9-dic: «elige un buen sitio que no ocupe mucho y en pequeño, la
+ * página de cobros tiene demasiadas opciones»). Plegado, una línea pequeña bajo la cifra; al tocarla,
+ * una fila: 5 %, 10 %, 20 % y Otro (un % o unos euros). Puesto, «Descuento 10 % · −3,50 €» con su ✕, y
+ * la cifra de arriba ya es lo que paga el cliente.
+ */
+function ElDescuento({
+  queda,
+  puesto,
+  quita,
+  alPoner,
+}: {
+  readonly queda: number;
+  readonly puesto: Descuento | null;
+  readonly quita: number;
+  readonly alPoner: (descuento: Descuento | null) => void;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const [otro, setOtro] = useState<'porcentaje' | 'importe' | null>(null);
+  const [escrito, setEscrito] = useState('');
+  const [noVa, setNoVa] = useState<string | null>(null);
+
+  if (puesto !== null) {
+    return (
+      <div className="mt-2 inline-flex items-center gap-2 rounded-redondo bg-bien-suave py-[2px] pl-3 pr-[2px] letra-[13.5px] font-bold text-bien">
+        <IconoEtiqueta size={15} aria-hidden />
+        <span>
+          {/* Con un %, cuál y cuánto es; con euros, la cifra una vez (sin repetirla). */}
+          {puesto.tipo === 'porcentaje'
+            ? `Descuento ${comoSeDiceElDescuento(puesto)} · `
+            : 'Descuento · '}
+          <span className="tabular-nums">−{eurosConSimbolo(quita)}</span>
+        </span>
+        <button
+          type="button"
+          aria-label="Quitar el descuento"
+          onClick={() => {
+            alPoner(null);
+            setAbierto(false);
+            setOtro(null);
+            setEscrito('');
+          }}
+          className="grid size-9 place-items-center rounded-redondo"
+        >
+          <IconoCerrar size={15} />
+        </button>
+      </div>
+    );
+  }
+
+  if (!abierto) {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          setAbierto(true);
+        }}
+        className="mt-1 inline-flex min-h-[36px] items-center gap-[6px] letra-[13.5px] font-bold text-naranja"
+      >
+        <IconoEtiqueta size={15} aria-hidden />
+        Aplicar descuento
+      </button>
+    );
+  }
+
+  function poner(d: Descuento) {
+    const no = porQueNoVaElDescuento(queda, d);
+    if (no !== null) {
+      setNoVa(POR_QUE_NO_VA_EL_DESCUENTO[no]);
+      return;
+    }
+    setNoVa(null);
+    alPoner(d);
+  }
+
+  const chip = 'min-h-[38px] rounded-redondo px-3 letra-[13.5px] font-bold tabular-nums';
+  return (
+    <div className="mt-2 flex flex-col gap-2" role="group" aria-label="Aplicar descuento">
+      <div className="flex flex-wrap items-center gap-2">
+        {DESCUENTOS_DE_UN_TOQUE.map((valor) => (
+          <button
+            key={valor}
+            type="button"
+            disabled={porQueNoVaElDescuento(queda, { tipo: 'porcentaje', valor }) !== null}
+            onClick={() => {
+              poner({ tipo: 'porcentaje', valor });
+            }}
+            className={`${chip} relieve-fuerte disabled:opacity-40`}
+          >
+            {valor} %
+          </button>
+        ))}
+        <button
+          type="button"
+          aria-pressed={otro !== null}
+          onClick={() => {
+            setOtro(otro === null ? 'porcentaje' : null);
+            setEscrito('');
+            setNoVa(null);
+          }}
+          className={`${chip} ${otro !== null ? 'elegido-naranja' : 'relieve-fuerte'}`}
+        >
+          Otro
+        </button>
+        <button
+          type="button"
+          aria-label="Cerrar sin descuento"
+          onClick={() => {
+            setAbierto(false);
+            setOtro(null);
+            setNoVa(null);
+          }}
+          className="grid size-[38px] place-items-center rounded-redondo text-texto-tenue"
+        >
+          <IconoCerrar size={15} />
+        </button>
+      </div>
+      {otro !== null && (
+        <form
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (otro === 'porcentaje') {
+              const valor = /^\d{1,2}$/.test(escrito.trim()) ? Number(escrito.trim()) : 0;
+              poner({ tipo: 'porcentaje', valor });
+            } else {
+              poner({ tipo: 'importe', centimos: deEurosACentimos(escrito) ?? 0 });
+            }
+          }}
+        >
+          <input
+            autoFocus
+            inputMode="decimal"
+            aria-label={otro === 'porcentaje' ? 'Descuento en %' : 'Descuento en euros'}
+            value={escrito}
+            onChange={(e) => {
+              setEscrito(e.currentTarget.value);
+              setNoVa(null);
+            }}
+            className="h-[38px] w-[88px] rounded-[12px] border border-borde bg-fondo px-3 text-right letra-[15px] font-bold tabular-nums"
+          />
+          <span className="inline-flex rounded-redondo border border-borde p-[2px]" role="group">
+            {(
+              [
+                ['porcentaje', '%'],
+                ['importe', '€'],
+              ] as const
+            ).map(([valor, signo]) => (
+              <button
+                key={valor}
+                type="button"
+                aria-pressed={otro === valor}
+                onClick={() => {
+                  setOtro(valor);
+                  setNoVa(null);
+                }}
+                className={`min-h-[32px] min-w-[38px] rounded-redondo letra-[14px] font-bold ${
+                  otro === valor ? 'elegido-naranja' : ''
+                }`}
+              >
+                {signo}
+              </button>
+            ))}
+          </span>
+          <button type="submit" className={`${chip} boton-naranja-grande`}>
+            Aplicar
+          </button>
+        </form>
+      )}
+      {noVa !== null && (
+        <p role="alert" className="letra-[13px] font-semibold text-mal">
+          {noVa}
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -9,7 +9,12 @@ import {
 } from '@estook/dominio';
 import { documentoDelZ } from '@estook/documentos';
 import { hacerElPdf, hechoEl, laMarcaDelLocal, type UnPdf } from '../documentos.ts';
-import type { FormaDePago, ElRecuento, MotivoDeLaDiferencia } from '@estook/dominio';
+import type {
+  FormaDePago,
+  ElRecuento,
+  LosDescuentosDeLaCaja,
+  MotivoDeLaDiferencia,
+} from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elLocalDeLaSesion } from '../alta.ts';
 import { enNombreDelSistema } from '../pago.ts';
@@ -174,6 +179,8 @@ export interface ComoVaLaCaja {
   readonly propinasAlBote: number;
   /** De quién se recibió, si llegó entregada (E7, 0152): el fondo es lo que contó al entregarla. */
   readonly recibidaDe: string | null;
+  /** **Los descuentos** de la caja (0173): cuántos, cuánto y de quién. */
+  readonly descuentos?: LosDescuentosDeLaCaja;
   /**
    * **Lo de cada día, antes de contar** (0171; Richi, 8-dic: «al cerrarla dice los días, su cierre
    * automático y lo generado cada día, y pide contar»). Uno si es de hoy. Cada día se cerró solo a
@@ -228,6 +235,7 @@ export const comoVaLaCaja = consulta<Record<string, never>, ComoVaLaCaja>({
       movimientos: lleva.movimientos,
       propinas: lleva.propinas,
       propinasAlBote: lleva.propinasAlBote,
+      ...(lleva.descuentos === undefined ? {} : { descuentos: lleva.descuentos }),
       recibidaDe: recibida[0] === undefined ? null : nombreCorto(recibida[0].nombre),
       dias: dias.map((d) => ({ fecha: d.fecha, cobrado: loCobradoDelDia(d), tickets: d.tickets })),
     };
@@ -705,7 +713,10 @@ export interface UnCobroEnEstook {
   readonly en: string;
   /** «Mesa 4», «Barra · Laura». */
   readonly titulo: string;
+  /** Lo que pagó el cliente: con descuento, ya descontado (0173). */
   readonly importe: number;
+  /** El descuento del cobro (0173), si lo tuvo: cuánto y cómo se dijo. */
+  readonly descuento?: { readonly centimos: number; readonly como: string };
   readonly parte: number | null;
   readonly de: number | null;
   readonly pagos: readonly {
@@ -746,6 +757,8 @@ interface FilaDelCobro {
   readonly mesa: string | null;
   readonly nombre: string | null;
   readonly importe: number;
+  readonly descuento: number;
+  readonly descuento_como: string | null;
   readonly parte: number | null;
   readonly de_partes: number | null;
   readonly pagos: {
@@ -807,7 +820,9 @@ export const losCobros = consulta<
       () => contexto.sql<FilaDelCobro[]>`
         select c.id::text as id,
                to_char(c.cobrado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as en,
-               cu.tipo, m.nombre as mesa, cu.nombre, c.importe, c.parte, c.de_partes,
+               -- Lo que pagó el cliente: lo de la carta menos el descuento (0173).
+               cu.tipo, m.nombre as mesa, cu.nombre, c.importe - c.descuento as importe, c.descuento,
+               c.descuento_como, c.parte, c.de_partes,
                coalesce((select jsonb_agg(jsonb_build_object('forma', p.forma, 'importe', p.importe,
                                                             'entregado', p.entregado)
                                           order by p.forma)
@@ -843,6 +858,9 @@ export const losCobros = consulta<
       en: f.en,
       titulo: elTituloDeLaCuenta({ tipo: f.tipo, mesa: f.mesa, nombre: f.nombre }),
       importe: f.importe,
+      ...(f.descuento > 0
+        ? { descuento: { centimos: f.descuento, como: f.descuento_como ?? '' } }
+        : {}),
       parte: f.parte,
       de: f.de_partes,
       pagos: f.pagos.map((p) => ({
@@ -975,6 +993,16 @@ export const elZEnPdf = consulta<{ turno_id: string }, UnPdf>({
           : lleva.propinasAlBote;
         return alBote > 0 ? enDinero(alBote) : null;
       })(),
+      // Los descuentos (0173): de los cobros, que no cambian; igual abierta que cerrada.
+      descuentos:
+        lleva.descuentos === undefined || lleva.descuentos.cuantos === 0
+          ? null
+          : {
+              total: `${String(lleva.descuentos.cuantos)} · −${enDinero(lleva.descuentos.centimos)}`,
+              quien: lleva.descuentos.quien.map(
+                (q) => `${q.nombre} ${String(q.cuantos)} (−${enDinero(q.centimos)})`,
+              ),
+            },
     });
     const nombre = `z-${t.cajon.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${fecha}.pdf`;
     return hacerElPdf(contexto, html, {

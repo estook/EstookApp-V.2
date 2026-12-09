@@ -38,6 +38,11 @@ export interface DatosDelZ {
   readonly cajonSinVenta: number;
   /** Las propinas que fueron al bote (0140): «18,50 €». No están en el cajón; nulo sin ellas. */
   readonly propinasAlBote?: string | null;
+  /**
+   * **Los descuentos** (0173): «3 · −12,50 €» y quién, «Sara · 2 · −8,00 €». Nulo sin ninguno. Lo
+   * cobrado ya va sin ellos.
+   */
+  readonly descuentos?: { readonly total: string; readonly quien: readonly string[] } | null;
 }
 
 export function documentoDelZ(datos: DatosDelZ): string {
@@ -81,6 +86,9 @@ export function documentoDelZ(datos: DatosDelZ): string {
         ...(datos.propinasAlBote === undefined || datos.propinasAlBote === null
           ? []
           : [['Propinas al bote (no cuentan en el cajón)', datos.propinasAlBote]]),
+        ...(datos.descuentos === undefined || datos.descuentos === null
+          ? []
+          : [['Descuentos', [datos.descuentos.total, ...datos.descuentos.quien].join(' · ')]]),
         ...(datos.motivo === null ? [] : [['Motivo de la diferencia', datos.motivo]]),
       ],
     ),

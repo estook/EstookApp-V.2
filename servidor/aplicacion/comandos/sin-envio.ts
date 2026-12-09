@@ -447,6 +447,8 @@ const unaLineaVendida = z
     importe: z.number().int().min(-10_000_000).max(10_000_000),
     regimen: z.enum(['iva', 'igic', 'ipsi']),
     tipo: z.number().min(0).max(1),
+    // Con descuento (0173): el precio de carta de la línea, para el papel.
+    sinDescuento: z.number().int().min(0).max(10_000_000).optional(),
   })
   .strict();
 

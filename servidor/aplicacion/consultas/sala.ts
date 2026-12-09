@@ -221,6 +221,8 @@ export interface CobroPendienteEnLaMesa {
   /** Quién lo dejó: «Ricardo». */
   readonly por: string;
   readonly desde: string;
+  /** **El descuento** puesto al dejarlo (0173): la caja cobra con él. Nada sin descuento. */
+  readonly descuento?: { readonly centimos: number; readonly como: string };
 }
 
 /** Los cobros en efectivo que esperan en la caja, por cuenta (0145). */
@@ -240,12 +242,14 @@ export async function losPendientesPorCuenta(
       de_partes: number | null;
       importe: number;
       ya_pagado: { forma: 'tarjeta' | 'bizum' | 'cheque'; importe: number }[];
+      descuento: number;
+      descuento_como: string | null;
       por: string;
       desde: string;
     }[]
   >`
     select c.id::text as id, c.cuenta_id::text as cuenta_id, c.que, c.lineas::text[] as lineas,
-           c.parte, c.de_partes, c.importe, c.ya_pagado, p.nombre as por,
+           c.parte, c.de_partes, c.importe, c.ya_pagado, c.descuento, c.descuento_como, p.nombre as por,
            to_char(c.marcado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as desde
       from estook.cobro_pendiente c join estook.persona p on p.id = c.marcado_por
      where c.cuenta_id = any (${cuentas as string[]}::uuid[])
@@ -263,10 +267,14 @@ export async function losPendientesPorCuenta(
         parte: f.parte,
         de: f.de_partes,
         importe: f.importe,
-        enEfectivo: f.importe - yaPagado.reduce((suma, p) => suma + p.importe, 0),
+        // Con el descuento que se puso al dejarlo (0173): lo que de verdad queda por cobrar.
+        enEfectivo: f.importe - f.descuento - yaPagado.reduce((suma, p) => suma + p.importe, 0),
         yaPagado,
         por: f.por.trim().split(/\s+/)[0] ?? f.por,
         desde: f.desde,
+        ...(f.descuento > 0
+          ? { descuento: { centimos: f.descuento, como: f.descuento_como ?? '' } }
+          : {}),
       },
     ]);
   }

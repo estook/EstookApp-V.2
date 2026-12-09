@@ -935,31 +935,32 @@ describe('la declaración responsable (Anexo 4.14)', () => {
     expect(d.productor.nombre).toBeNull();
   });
 
-  it('firmarla pide el texto del asesor; con todo, deja de ser borrador', async () => {
+  it('firmarla pide los datos de quien la firma y el lugar con su país; el texto ya es el de la ley (0173)', async () => {
+    const datos = {
+      nombre: 'Productor de prueba',
+      nif: 'B84935048',
+      direccion: 'Calle de prueba 1, 28001 Madrid',
+      lugar: 'Madrid, España',
+      firmada_el: '2026-11-04',
+      texto_del_asesor: null,
+    };
+    // Sin NIF no se firma: la ley lo pide (art. 15.1.i).
+    expect(
+      elFallo(await api.ejecutar(admin, 'admin_guardar_el_productor', { ...datos, nif: null })),
+    ).toBe('faltan_datos');
+    // El lugar, con la localidad y el país (art. 15.1.l).
     expect(
       elFallo(
-        await api.ejecutar(admin, 'admin_guardar_el_productor', {
-          nombre: 'Productor de prueba',
-          nif: 'B84935048',
-          direccion: 'Calle de prueba 1, Madrid',
-          lugar: 'Madrid',
-          firmada_el: '2026-11-04',
-          texto_del_asesor: null,
-        }),
+        await api.ejecutar(admin, 'admin_guardar_el_productor', { ...datos, lugar: 'Madrid' }),
       ),
     ).toBe('faltan_datos');
-    losDatos(
-      await api.ejecutar(admin, 'admin_guardar_el_productor', {
-        nombre: 'Productor de prueba',
-        nif: 'B84935048',
-        direccion: 'Calle de prueba 1, Madrid',
-        lugar: 'Madrid',
-        firmada_el: '2026-11-04',
-        texto_del_asesor: 'Texto de prueba del asesor.',
-      }),
+    losDatos(await api.ejecutar(admin, 'admin_guardar_el_productor', datos));
+    const d = losDatos<Declaracion & { cumplimiento: string; lugar: string | null }>(
+      await api.consultar(rosa, 'la_declaracion_responsable'),
     );
-    const d = losDatos<Declaracion>(await api.consultar(rosa, 'la_declaracion_responsable'));
     expect(d.borrador).toBe(false);
+    expect(d.cumplimiento).toContain('artículo 29.2.j) de la Ley 58/2003');
+    expect(d.lugar).toBe('Madrid, España');
     const enPdf = losDatos<{ tipo: string }>(
       await api.consultar(rosa, 'la_declaracion_responsable_en_pdf'),
     );

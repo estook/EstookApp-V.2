@@ -258,8 +258,9 @@ function ElProductor({
     <Tarjeta titulo="Quién produce Estook (la declaración responsable)">
       <div className="flex flex-col gap-e3">
         <p className="text-secundario text-texto-suave">
-          Salen en la declaración de Estook. Mientras falten el texto del asesor, la fecha o el
-          lugar, es un borrador y lo dice.
+          Salen en la declaración de Estook (Orden HAC/1177/2024, art. 15). Se firma al poner la
+          fecha: hasta entonces es un borrador y lo dice. Estos datos no van en el código, que es
+          público.
         </p>
         <Campo
           etiqueta="Nombre o razón social"
@@ -278,7 +279,7 @@ function ElProductor({
           }}
         />
         <Campo
-          etiqueta="Dirección de contacto"
+          etiqueta="Dirección postal completa"
           value={direccion}
           disabled={!puede}
           onChange={(ev) => {
@@ -286,7 +287,9 @@ function ElProductor({
           }}
         />
         <label className="flex flex-col gap-e1">
-          <span className="text-secundario font-medium text-texto-suave">El texto del asesor</span>
+          <span className="text-secundario font-medium text-texto-suave">
+            Otro texto de cumplimiento (vacío: el de Estook, con las palabras de la orden)
+          </span>
           <textarea
             value={texto}
             disabled={!puede}
@@ -308,7 +311,7 @@ function ElProductor({
             }}
           />
           <Campo
-            etiqueta="Lugar"
+            etiqueta="Lugar (localidad, país)"
             value={lugar}
             disabled={!puede}
             onChange={(ev) => {

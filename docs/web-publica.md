@@ -55,7 +55,7 @@ de cada página están en `src/paginas/`.
 
 ## La web de verdad · el plan (Richi, 2-dic-2026)
 
-**Cuándo:** **antes que lo demás, en cuanto salga la caja 1.9.0** (Richi, 9-dic, [0172](decisiones/0172-la-web-primero-el-aviso-de-version-y-sin-internet.md)); antes iba detrás de Estook Pay · 2. Es la parte de
+**Cuándo:** **antes que lo demás, en cuanto salga la caja 1.10.0** (Richi, 9-dic, [0172](decisiones/0172-la-web-primero-el-aviso-de-version-y-sin-internet.md)); antes iba detrás de Estook Pay · 2. Es la parte de
 la web de M26, adelantada; el antiabuso y las facturas de la cuota se quedan en M26. Va antes
 porque ya hay cosas que apuntan a ella: el «Más información» y el «Ver tarifas» de Pay, la
 ficha de Estook TPV en Google Play (T8), que pide una política de privacidad publicada, y

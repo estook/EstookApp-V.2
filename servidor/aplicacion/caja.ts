@@ -7,6 +7,7 @@ import {
   lasFormasEncendidas,
   loQueDeberiaHaber,
   type FormaDePago,
+  type LosDescuentosDeLaCaja,
   type PapelCompuesto,
 } from '@estook/dominio';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
@@ -167,6 +168,11 @@ export interface LoQueLlevaLaCaja {
   readonly cajonSinVenta: number;
   /** Lo que ha movido el cajón, **sin las propinas**: esas van en una línea, no una por cobro. */
   readonly movimientos: readonly UnMovimientoDeLaCaja[];
+  /**
+   * **Los descuentos** (0173): cuántos, cuánto y quién. El Z enseña lo que el dueño quiere vigilar
+   * (Anexo). Lo cobrado ya va sin ellos: esto solo se enseña.
+   */
+  readonly descuentos?: LosDescuentosDeLaCaja;
 }
 
 /**
@@ -177,7 +183,7 @@ export async function loQueLlevaLaCaja(
   contexto: Contexto,
   turnoId: string,
 ): Promise<LoQueLlevaLaCaja> {
-  const [pagos, cobros, movimientos] = await enNombreDelSistema(contexto, () =>
+  const [pagos, cobros, movimientos, descontado] = await enNombreDelSistema(contexto, () =>
     Promise.all([
       contexto.sql<{ forma: FormaDePago; importe: number }[]>`
         select p.forma, sum(p.importe)::integer as importe
@@ -208,6 +214,13 @@ export async function loQueLlevaLaCaja(
          where m.turno_id = ${turnoId}::uuid
          order by m.en
       `,
+      contexto.sql<{ nombre: string; cuantos: number; centimos: number }[]>`
+        select p.nombre, count(*)::integer as cuantos, sum(c.descuento)::integer as centimos
+          from estook.cobro c join estook.persona p on p.id = c.cobrado_por
+         where c.turno_id = ${turnoId}::uuid and c.descuento > 0
+         group by p.nombre
+         order by sum(c.descuento) desc
+      `,
     ]),
   );
   const deLaForma = (f: FormaDePago) => pagos.find((p) => p.forma === f)?.importe ?? 0;
@@ -226,6 +239,15 @@ export async function loQueLlevaLaCaja(
     propinas: deTipo('propina'),
     propinasAlBote: alBote,
     cajonSinVenta: movimientos.filter((m) => m.tipo === 'cambio').length,
+    descuentos: {
+      cuantos: descontado.reduce((s, d) => s + d.cuantos, 0),
+      centimos: descontado.reduce((s, d) => s + d.centimos, 0),
+      quien: descontado.map((d) => ({
+        nombre: nombreCorto(d.nombre),
+        cuantos: d.cuantos,
+        centimos: d.centimos,
+      })),
+    },
     movimientos: movimientos
       .filter((m) => m.tipo !== 'propina')
       .map(({ al_bote, ...m }) => ({
@@ -406,6 +428,8 @@ export interface LosAjustesDeLaCaja {
    * de fábrica desde la 0170. Aun marcada, una mesa con algo por cobrar o por servir no se libera.
    */
   readonly liberarAlCobrar: boolean;
+  /** **Descuentos al cobrar** (0173): encendido, sale «Aplicar descuento». Apagado de fábrica. */
+  readonly conDescuentos: boolean;
 }
 
 export const AJUSTES_DE_FABRICA: LosAjustesDeLaCaja = {
@@ -421,6 +445,7 @@ export const AJUSTES_DE_FABRICA: LosAjustesDeLaCaja = {
   avisarDesde: AVISAR_DESDE_DE_FABRICA,
   // Desmarcada de fábrica (0170): «mejor confundirse y no liberarla».
   liberarAlCobrar: false,
+  conDescuentos: false,
 };
 
 /** Los ajustes de la caja de un local, o los de fábrica. Los lee también quien cobra. */
@@ -443,10 +468,12 @@ export async function losAjustesDeLaCaja(
         retirar_desde: number;
         avisar_desde: number;
         liberar_al_cobrar: boolean;
+        con_descuentos: boolean;
       }[]
     >`
       select caja_la_abren, recuento_al_abrir, contar_a_ciegas, fondo_de_siempre, con_bizum, con_cheque,
-             contar_escribiendo, propinas_en_el_cajon, retirar_desde, avisar_desde, liberar_al_cobrar
+             contar_escribiendo, propinas_en_el_cajon, retirar_desde, avisar_desde, liberar_al_cobrar,
+             con_descuentos
         from estook.ajustes_del_tpv where local_id = ${localId}::uuid
     `,
   );
@@ -464,6 +491,7 @@ export async function losAjustesDeLaCaja(
     retirarDesde: f.retirar_desde,
     avisarDesde: f.avisar_desde,
     liberarAlCobrar: f.liberar_al_cobrar,
+    conDescuentos: f.con_descuentos,
   };
 }
 

@@ -9,6 +9,7 @@ import {
   type PapelCompuesto,
 } from './impresion.ts';
 import { direccionParaPedirLaFactura } from './pide-tu-factura.ts';
+import { repartirElDescuento } from './descuentos.ts';
 
 /**
  * **Cobrar sin internet** (M20C · 2, decisión 0157; maqueta del 29-nov, pestañas 3 a 5).
@@ -73,10 +74,13 @@ export interface LoCobradoSinInternet {
   readonly titulo: string;
   /** Quien llevaba la mesa, para el papel: «Mesa 9 · Saioa». */
   readonly camarero: string | null;
+  /** Con descuento (0173), cada línea ya descontada y con su precio de carta. */
   readonly lineas: readonly LineaDelTicket[];
-  /** Lo que se cobra en este cobro, con el impuesto dentro. */
+  /** Lo que se cobra en este cobro, con el impuesto dentro: con descuento, lo que paga el cliente. */
   readonly totalCentimos: number;
   readonly pagos: readonly UnPagoSinInternet[];
+  /** **El descuento** (0173): cuánto y cómo se dijo. Ya va repartido en las líneas. */
+  readonly descuento?: ElDescuentoSinInternet;
   /** Lo que se quedó de propina del cambio, y si fue al bote (0140). Fuera del justificante. */
   readonly propina: number;
   readonly propinaAlBote: boolean;
@@ -105,10 +109,14 @@ export interface LoDejadoSinInternet {
   readonly cuentaId: string;
   readonly titulo: string;
   readonly camarero: string | null;
+  /** Las de la carta: el descuento se reparte al cobrarlo. */
   readonly lineas: readonly LineaDelTicket[];
-  /** Lo que cubre, con lo ya pagado en la mesa. */
+  /** Lo que cubre de la cuenta (lo de la carta), con lo ya pagado en la mesa. */
   readonly totalCentimos: number;
+  /** Lo que queda por pagar en efectivo: lo de la carta, menos el descuento y lo ya pagado. */
   readonly enEfectivo: number;
+  /** **El descuento puesto en el comandero** (0173): la caja cobra con él. */
+  readonly descuento?: ElDescuentoSinInternet;
   readonly yaPagado: readonly UnPagoSinInternet[];
   /** Lo que cubre, como lo pide Estook al cobrarlo: la cuenta entera, unos platos o una parte. */
   readonly que: 'toda' | 'platos' | 'parte';
@@ -120,6 +128,31 @@ export interface LoDejadoSinInternet {
   readonly dejadoEn: string;
   readonly aparato: string;
   readonly quien: { readonly id: string; readonly nombre: string };
+}
+
+/** Un descuento ya calculado (0173): lo quitado, en céntimos, y «10 %» o «5,00 €». */
+export interface ElDescuentoSinInternet {
+  readonly centimos: number;
+  readonly como: string;
+}
+
+/**
+ * **Las líneas con el descuento repartido** (0173), con la misma cuenta que Estook
+ * (`repartirElDescuento`): cada una con lo que se cobra y su precio de carta para el papel.
+ */
+export function lasLineasConDescuento(
+  lineas: readonly LineaDelTicket[],
+  quita: number,
+): LineaDelTicket[] {
+  if (quita <= 0) return [...lineas];
+  return repartirElDescuento(
+    lineas.map((l) => ({ ...l, importe: l.importeCentimos })),
+    quita,
+  ).map(({ importe, sinDescuento, ...l }) => ({
+    ...l,
+    importeCentimos: importe,
+    ...(sinDescuento === undefined ? {} : { sinDescuentoCentimos: sinDescuento }),
+  }));
 }
 
 const esTexto = (v: unknown, max: number): v is string =>
@@ -136,7 +169,10 @@ function esLinea(v: unknown): v is LineaDelTicket {
   return (
     esEntero(l['cantidad'], 1, 999) &&
     esTexto(l['nombre'], 200) &&
-    esEntero(l['importeCentimos'], 0, 10_000_000)
+    esEntero(l['importeCentimos'], 0, 10_000_000) &&
+    // Con descuento (0173), su precio de carta: nunca menos de lo que se cobra.
+    (l['sinDescuentoCentimos'] === undefined ||
+      esEntero(l['sinDescuentoCentimos'], l['importeCentimos'], 10_000_000))
   );
 }
 
@@ -159,6 +195,17 @@ function esQuien(v: unknown): boolean {
 const suma = (pagos: readonly UnPagoSinInternet[]): number =>
   pagos.reduce((s, p) => s + p.importe, 0);
 
+/** Sin descuento, o uno con su cifra y cómo se dijo. */
+function esDescuentoONada(v: unknown): boolean {
+  if (v === undefined) return true;
+  if (typeof v !== 'object' || v === null) return false;
+  const d = v as Record<string, unknown>;
+  return esEntero(d['centimos'], 1, 10_000_000) && esTexto(d['como'], 20);
+}
+
+const loDescontado = (v: unknown): number =>
+  typeof v === 'object' && v !== null ? Number((v as Record<string, unknown>)['centimos']) : 0;
+
 /** Lo mira la caja al llegarle: lo que no tiene esta forma no se guarda ni se imprime. */
 export function esLoCobradoSinInternet(valor: unknown): valor is LoCobradoSinInternet {
   if (typeof valor !== 'object' || valor === null) return false;
@@ -180,6 +227,7 @@ export function esLoCobradoSinInternet(valor: unknown): valor is LoCobradoSinInt
     pagos.length <= 4 &&
     pagos.every(esPago) &&
     suma(pagos) === v['totalCentimos'] &&
+    esDescuentoONada(v['descuento']) &&
     esEntero(v['propina'], 0, 100_000) &&
     typeof v['propinaAlBote'] === 'boolean' &&
     typeof v['liberada'] === 'boolean' &&
@@ -211,7 +259,8 @@ export function esLoDejadoSinInternet(valor: unknown): valor is LoDejadoSinInter
     yaPagado.length <= 3 &&
     yaPagado.every(esPago) &&
     yaPagado.every((p) => p.forma !== 'efectivo') &&
-    suma(yaPagado) + v['enEfectivo'] === v['totalCentimos'] &&
+    esDescuentoONada(v['descuento']) &&
+    suma(yaPagado) + v['enEfectivo'] + loDescontado(v['descuento']) === v['totalCentimos'] &&
     (v['que'] === 'toda' || v['que'] === 'platos' || v['que'] === 'parte') &&
     Array.isArray(lineasIds) &&
     lineasIds.length <= 200 &&

@@ -1,4 +1,9 @@
-import type { ElRecuento, FormaDePago, MotivoDeLaDiferencia } from '@estook/dominio';
+import type {
+  ElRecuento,
+  FormaDePago,
+  LosDescuentosDeLaCaja,
+  MotivoDeLaDiferencia,
+} from '@estook/dominio';
 
 /**
  * **Lo que dice la API de la caja** (R3 · 1, decisión 0144): lo mismo que devuelven `la_caja`,
@@ -23,6 +28,11 @@ export interface AjustesDeLaCaja {
    * una mesa. Una API de antes no lo dice: marcada, como siempre.
    */
   readonly liberarAlCobrar?: boolean;
+  /**
+   * **Descuentos al cobrar** (0173): encendido, sale «Aplicar descuento» bajo la cifra. Una API de
+   * antes no lo dice: apagado, y el interruptor de Ajustes no sale.
+   */
+  readonly conDescuentos?: boolean;
 }
 
 export interface LaCajaDelAparato {
@@ -80,6 +90,8 @@ export interface ComoVaLaCaja {
   readonly propinas?: number;
   readonly propinasAlBote?: number;
   readonly recibidaDe?: string | null;
+  /** Los descuentos de la caja (0173). Una API de antes no los dice. */
+  readonly descuentos?: LosDescuentosDeLaCaja;
   /** Lo de cada día, antes de contar (0171). Una API de antes no lo dice. */
   readonly dias?: readonly {
     readonly fecha: string;
@@ -122,6 +134,8 @@ export interface LaCajaCerrada {
   /** Las propinas del día en este cajón (E5, 0152): las que se quedaron dentro y las del bote (0140). */
   readonly propinas?: number;
   readonly propinasAlBote?: number;
+  /** Los descuentos de la caja (0173). Una API de antes no los dice. */
+  readonly descuentos?: LosDescuentosDeLaCaja;
 }
 
 /** Lo que contesta entregar la caja (E7, 0152). */
@@ -148,6 +162,8 @@ export interface Cobrado {
   /** La propina que se quedó (E5, 0152), y si fue al bote (0140). */
   readonly propina?: number;
   readonly propinaAlBote?: boolean;
+  /** Lo descontado (0173); cero o nada sin descuento. */
+  readonly descuento?: number;
 }
 
 /** Lo que contesta dejar el efectivo pendiente en la caja (0145). */

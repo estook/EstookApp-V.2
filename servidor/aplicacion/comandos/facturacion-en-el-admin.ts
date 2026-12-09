@@ -267,7 +267,8 @@ const entradaDelProductor = z
 
 /**
  * Quién hace Estook, para su declaración (Orden HAC/1177/2024, art. 15). **Sus datos no van en
- * el código, que es público**: se escriben aquí. Firmarla pide el texto del asesor.
+ * el código, que es público**: se escriben aquí. Firmarla (la fecha) pide el nombre, el NIF, la
+ * dirección y el lugar; el texto es el del código (0173), salvo que un asesor escriba otro.
  */
 export const guardarElProductor = comando<
   z.infer<typeof entradaDelProductor>,
@@ -284,9 +285,22 @@ export const guardarElProductor = comando<
     if (entrada.nif !== null && entrada.nif !== '' && !comoEsElNif(entrada.nif).valido) {
       throw new FalloDeAplicacion('nif_no_vale');
     }
-    if (entrada.firmada_el !== null && (entrada.texto_del_asesor ?? '') === '') {
+    // Firmar (poner la fecha) pide todo lo que la ley quiere ver (art. 15.1, letras h a l).
+    const vacio = (t: string | null) => t === null || t.trim() === '';
+    if (
+      entrada.firmada_el !== null &&
+      (vacio(entrada.nombre) ||
+        vacio(entrada.nif) ||
+        vacio(entrada.direccion) ||
+        vacio(entrada.lugar))
+    ) {
       throw new FalloDeAplicacion('faltan_datos', {
-        porque: 'Se firma el texto del asesor: sin él, la declaración sigue siendo un borrador.',
+        porque: 'Para firmarla hacen falta el nombre, el NIF, la dirección postal y el lugar.',
+      });
+    }
+    if (!vacio(entrada.lugar) && !(entrada.lugar ?? '').includes(',')) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'El lugar lleva la localidad y el país, en ese orden: «Bilbao, España».',
       });
     }
     const limpio = (t: string | null) => (t === null || t.trim() === '' ? null : t.trim());

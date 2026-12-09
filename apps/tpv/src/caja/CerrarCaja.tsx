@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { LosDescuentos } from './LosDescuentosDeLaCaja.tsx';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
   MOTIVOS_DE_LA_DIFERENCIA,
@@ -456,6 +457,10 @@ function ElResultado({
       {(cerrada.propinas ?? 0) + (cerrada.propinasAlBote ?? 0) > 0 && (
         <LasPropinas enElCajon={cerrada.propinas ?? 0} alBote={cerrada.propinasAlBote ?? 0} />
       )}
+
+      <LosDescuentos
+        {...(cerrada.descuentos === undefined ? {} : { descuentos: cerrada.descuentos })}
+      />
 
       <section className="flex flex-col gap-e2 rounded-grande border border-borde bg-superficie p-e4">
         <Renglon que="Se queda para mañana" cuanto={cerrada.paraManana} />

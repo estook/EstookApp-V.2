@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { LogoDelLocal } from '@estook/ui';
+import { LogoDelLocal, usarElReloj } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
@@ -28,7 +28,8 @@ export function CabeceraDelPanel({
   const nombre = yo?.nombre.split(' ')[0] ?? '';
   // El saludo y la fecha que se leen, del reloj del aparato: no deciden nada del día operativo
   // (regla 10), que es del servidor. Las cifras de debajo van con la jornada del local.
-  const ahora = new Date(Date.now());
+  // En vivo (0171): «hace un momento», «hace 3 min» y el saludo cambian solos.
+  const ahora = new Date(usarElReloj(60_000));
 
   return (
     <header className="flex flex-wrap items-center gap-x-e4 gap-y-e3">

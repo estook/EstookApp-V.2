@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cuantoPideLaSala } from '@estook/dominio';
-import { IconoVino } from '@estook/iconos';
+import { IconoAtencion, IconoAvisos, IconoBien, IconoCobrar, IconoVino } from '@estook/iconos';
 import type { CuentaEnElPlano, ElPlano } from '../datos/tipos.ts';
 import {
   elEstadoDeHoy,
@@ -10,7 +10,7 @@ import {
   losMinutos,
   minutosEnLaMesa,
 } from '../logica/comoVaLaMesa.ts';
-import { comoSeVe } from './MesaEnElPlano.tsx';
+import { comoSeVe, elDistintivoDelTaburete } from './MesaEnElPlano.tsx';
 import { cuantoPideAhora } from './LaColumnaAhora.tsx';
 
 describe('cómo se ve una mesa (0163)', () => {
@@ -234,5 +234,63 @@ describe('lo que dice la mesa (0163)', () => {
     expect(elEstadoDeHoy('para_cobrar', cuenta())).toBe('para_cobrar');
     expect(elEstadoDeHoy('uno_nuevo', cuenta({ loSiguiente: { que: 'pedir' } }))).toBe('sin_pedir');
     expect(elEstadoDeHoy('cocina', null)).toBe('libre');
+  });
+});
+
+describe('el distintivo del taburete (0171)', () => {
+  const cuenta = (cambios: Partial<CuentaEnElPlano> = {}): CuentaEnElPlano => ({
+    cuentaId: 'c',
+    titulo: 'B2',
+    tipo: 'mesa',
+    personas: 1,
+    camarero: null,
+    camareroId: null,
+    iniciales: null,
+    esMia: false,
+    minutos: 30,
+    totalCentimos: 1200,
+    porPases: true,
+    notaParaCocina: null,
+    conPrisa: false,
+    cocinaLlamaEn: null,
+    loSiguiente: { que: 'marchar', pase: 2 },
+    suCamareroSeHaIdo: false,
+    ...cambios,
+  });
+  const de = (estado: Parameters<typeof comoSeVe>[0], c: CuentaEnElPlano) =>
+    elDistintivoDelTaburete(estado, c, comoSeVe(estado, c.retraso === true));
+
+  it('uno solo, el más importante: retraso, cuenta pedida, campana, caja, pagada', () => {
+    const todo = cuenta({
+      retraso: true,
+      cuentaPedida: true,
+      campana: true,
+      pagada: true,
+      pendientes: [{ id: 'p', enEfectivo: 1200, por: 'Ana' } as never],
+    });
+    expect(de('toca_marchar', todo)?.icono).toBe(IconoAtencion);
+    expect(de('toca_marchar', { ...todo, retraso: false })?.dice).toBe('cuenta pedida');
+    expect(de('toca_marchar', { ...todo, retraso: false, cuentaPedida: false })?.icono).toBe(
+      IconoAvisos,
+    );
+    expect(
+      de('toca_marchar', { ...todo, retraso: false, cuentaPedida: false, campana: false })?.dice,
+    ).toBe('cobro en caja');
+    expect(
+      de('toca_marchar', {
+        ...todo,
+        retraso: false,
+        cuentaPedida: false,
+        campana: false,
+        pendientes: [],
+      })?.icono,
+    ).toBe(IconoBien);
+  });
+
+  it('sin nada de eso, el icono de su estado; y la cuenta pedida en cobro no se repite', () => {
+    expect(de('bebidas', cuenta())?.icono).toBe(comoSeVe('bebidas').icono);
+    expect(de('toca_marchar', cuenta())?.icono).toBe(comoSeVe('toca_marchar').icono);
+    expect(de('para_cobrar', cuenta({ cuentaPedida: true }))?.icono).toBe(IconoCobrar);
+    expect(de('para_cobrar', cuenta({ cuentaPedida: true }))?.dice).toBe('su estado');
   });
 });

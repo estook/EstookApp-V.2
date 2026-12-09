@@ -17,6 +17,7 @@ import {
   Hoja,
   Interruptor,
   clases,
+  usarElReloj,
 } from '@estook/ui';
 import {
   IconoAtras,
@@ -63,6 +64,8 @@ export function Conversacion({ canalId }: { readonly canalId: string }) {
   const { cliente } = usarSesion();
   const cache = useQueryClient();
   const consulta = usarUnCanal(canalId);
+  // En vivo (0171): «hace un momento», «hace 3 min» cambian solos.
+  const reloj = usarElReloj(60_000);
   const [respondiendo, setRespondiendo] = useState<MensajeDelCanal | null>(null);
   const [corrigiendo, setCorrigiendo] = useState<MensajeDelCanal | null>(null);
   const [opciones, setOpciones] = useState<MensajeDelCanal | null>(null);
@@ -190,7 +193,7 @@ export function Conversacion({ canalId }: { readonly canalId: string }) {
 
   const { canal, personas, lecturas } = ultima;
   const privadoDeDos = canal.tipo === 'privado' && personas.length === 2;
-  const ahora = new Date(Date.now());
+  const ahora = new Date(reloj);
 
   return (
     <>

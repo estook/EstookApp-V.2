@@ -3,7 +3,16 @@ import { elNombreDelPase } from '@estook/dominio';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { CosaEnElPlano } from './dibujo.tsx';
 import { ALTO_DEL_LIENZO, ANCHO_DEL_LIENZO, elEncaje, type Encaje } from './elLienzo.ts';
-import { Aviso, Boton, Cargando, EstadoVacio, ErrorEnCristiano, Hoja, usarMedia } from '@estook/ui';
+import {
+  Aviso,
+  Boton,
+  Cargando,
+  EstadoVacio,
+  ErrorEnCristiano,
+  Hoja,
+  usarMedia,
+  usarElReloj,
+} from '@estook/ui';
 import { LaBarraDeArriba } from '../inicio/LaBarraDeArriba.tsx';
 import { usarLaVista } from '../ganchos/usarLaVista.ts';
 import {
@@ -83,7 +92,8 @@ export function ElPlano() {
   const [abriendo, setAbriendo] = useState<MesaDelPlano | 'barra' | null>(null);
   // Las reservas de hoy (la Ampliación 5 · 1, 0153): cada mesa libre con reserva lleva su hora.
   const reservas = usarLasReservas();
-  const ahora = Date.now();
+  // En vivo (0171): la hora de las reservas cambia en el minuto en punto.
+  const ahora = usarElReloj(60_000);
   const deLaMesa = (m: MesaDelPlano) =>
     reservas.data?.encendidas === true
       ? laReservaDeLaMesa(reservas.data.reservas, m.id, ahora, reservas.data.liberarTras)
@@ -707,6 +717,15 @@ function LaLeyenda({
           Pagada
         </span>
         Pagada, sigue abierta
+      </li>
+      <li className="flex items-center gap-[7px] whitespace-nowrap">
+        <span
+          aria-hidden
+          className="rounded-redondo bg-mesa-cuenta px-[5px] letra-[9px] font-extrabold leading-[14px] text-sobre-mesa-cuenta"
+        >
+          Cuenta
+        </span>
+        Cuenta pedida, queda por servir
       </li>
       <li className="flex items-center gap-[7px] whitespace-nowrap">
         <span aria-hidden className="size-3 rounded-[4px] border-2 border-dashed border-mal" />

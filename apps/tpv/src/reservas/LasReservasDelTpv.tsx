@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Aviso, Boton, ErrorEnCristiano, Hoja, fondoDegradado } from '@estook/ui';
+import { Aviso, Boton, ErrorEnCristiano, Hoja, fondoDegradado, usarElReloj } from '@estook/ui';
 import {
   IconoAnadir,
   IconoCalendario,
@@ -63,7 +63,8 @@ export function LasReservasDelTpv() {
   const [haciendo, setHaciendo] = useState<string | null>(null);
 
   const datos = lo.data;
-  const ahora = Date.now();
+  // En vivo (0171): «llegan en», «tarde» y lo que espera se mueven solos.
+  const ahora = usarElReloj();
   const hoy = datos?.hoy ?? '';
   const elDia = datos?.dia ?? hoy;
   const mesasDelPlano: readonly MesaDelPlano[] = (plano.data?.zonas ?? []).flatMap((z) => z.mesas);

@@ -90,6 +90,23 @@ export interface PuenteDeLaCaja {
   ) => Promise<ResultadoDePonerElCertificado>;
   /** Cómo va el firmador: el certificado, hasta cuándo vale y lo que espera a subir. */
   readonly comoVaElFirmador?: () => Promise<ComoVaElFirmadorDeLaCaja | null>;
+  /**
+   * Desde la 1.8.0 (0171): **entrar con Google**. Abre la ida a Google en el navegador de Windows (el
+   * programa comprueba que es Google y que vuelve a Estook TPV), porque Google no deja entrar dentro
+   * de un programa. Falso si no la ha abierto.
+   */
+  readonly irAGoogle?: (direccion: string) => Promise<boolean>;
+  /**
+   * La vuelta de Google, cuando el navegador la devuelve a la caja con `estook-tpv://`. Devuelve con
+   * qué dejar de escuchar.
+   */
+  readonly alVolverDeGoogle?: (
+    alVolver: (
+      vuelta:
+        | { readonly codigo: string; readonly estado: string }
+        | { readonly error: string; readonly estado: string },
+    ) => void,
+  ) => () => void;
 }
 
 /** Lo que no cuadra de un certificado, como lo dice `@estook/certificado`. */

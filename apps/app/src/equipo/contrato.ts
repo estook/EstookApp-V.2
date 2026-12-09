@@ -59,6 +59,8 @@ export interface MiFichaje {
   readonly pausasEnUso?: boolean;
   readonly pausaCuentaComoTrabajo?: boolean;
   readonly enPausaDesde?: string | null;
+  /** La hora del servidor al leer (0171): «Hoy llevas…» corre en vivo con ella. Una API de antes no la dice. */
+  readonly leidoEn?: string;
 }
 
 export interface QuienEstaTrabajando {
@@ -96,6 +98,8 @@ export interface FichajesDeHoy {
   readonly gente: readonly QuienEstaTrabajando[];
   readonly jornada: string;
   readonly horaDelLocal: string;
+  /** La hora del servidor al leer (0171). Una API de antes no la dice. */
+  readonly leidoEn?: string;
   readonly dentro: number;
   readonly fuera: number;
   /** I (0070). Opcional: la web se publica antes que la API. */

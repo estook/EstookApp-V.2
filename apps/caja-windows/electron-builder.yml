@@ -10,6 +10,11 @@ files:
   - dist/**
   - recursos/**
   - package.json
+# Los enlaces `estook-tpv://` son de la caja (0171): por ellos vuelve Google desde el navegador.
+protocols:
+  - name: Estook TPV
+    schemes:
+      - estook-tpv
 win:
   target:
     - target: nsis

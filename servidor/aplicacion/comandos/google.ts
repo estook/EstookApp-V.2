@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
   LETRAS_PARA_BUSCAR,
-  horaDeCorteDelHorario,
+  HORA_DE_CORTE_DE_FABRICA,
   partirLaDireccion,
   type DireccionPartida,
 } from '@estook/dominio';
@@ -188,7 +188,7 @@ export interface FichaParaLasCasillas extends DireccionPartida {
   readonly nombre: string | null;
   readonly telefono: string | null;
   readonly horario: readonly string[] | null;
-  /** «05:00», o una hora después del último cierre de madrugada (0142). */
+  /** Siempre «05:00» (0171: la misma para todos). Va para la app de antes, que la lee. */
   readonly horaDeCorte: string;
 }
 
@@ -198,7 +198,7 @@ function paraLasCasillas(ficha: FichaDeGoogle): FichaParaLasCasillas {
     telefono: ficha.telefono,
     horario: ficha.horario,
     ...partirLaDireccion(ficha.partes ?? []),
-    horaDeCorte: horaDeCorteDelHorario(ficha.tramos),
+    horaDeCorte: HORA_DE_CORTE_DE_FABRICA,
   };
 }
 

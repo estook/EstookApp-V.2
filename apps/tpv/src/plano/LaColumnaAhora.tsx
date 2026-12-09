@@ -24,6 +24,7 @@ import {
   elPorQueEnPalabras,
   elQueSeMarcha,
   laPalabra,
+  llevaDemasiado,
   losMinutos,
   minutosCortos,
 } from '../logica/comoVaLaMesa.ts';
@@ -82,8 +83,10 @@ function lasTareas(
     readonly alTomarNota: (cuentaId: string) => void;
   },
 ): (readonly [string, readonly UnaTarea[]])[] {
-  // **Cada mesa, en un grupo como mucho** (`loQuePideLaMesa`, 0169): abierta demasiado (2 h 30 de
-  // fábrica, 0170), solo en «A revisar»; en rojo, solo en «Con retraso»; si no, en lo suyo. La entrada del TPV cuenta igual.
+  // **Cada mesa, en un grupo como mucho** (`loQuePideLaMesa`, 0169): en rojo, en «Con retraso», aunque
+  // lleve abierta demasiado (0171: lo que hay que arreglar ya va primero, y la tarea dice las dos
+  // cosas); abierta demasiado sin más, en «A revisar» (2 h 30 de fábrica, 0170); si no, en lo suyo.
+  // La entrada del TPV cuenta igual.
   const estadoDe = (c: CuentaEnElPlano) => elEstadoDeHoy(c.comoVa, c) as ComoVaLaMesa;
   const pide = new Map(
     abiertas.map((c) => [
@@ -106,12 +109,17 @@ function lasTareas(
         cuentaId: c.cuentaId,
         mesa: c.titulo,
         que: `Marchar ${elQueSeMarcha(pase)}`,
-        detalle:
+        // **Cuenta pedida** (0171, la A): marchar sigue siendo lo que toca, y la tarea lo dice.
+        detalle: [
+          c.cuentaPedida === true ? 'Cuenta pedida' : null,
           salio === null
             ? 'Ya puede salir el siguiente pase'
             : t?.haceMin === undefined
               ? salio
               : `${salio} hace ${cuantoLlevan(t.haceMin)}`,
+        ]
+          .filter((x) => x !== null)
+          .join(' · '),
         icono: IconoFogon,
         fondo: 'var(--color-mesa-marchar)',
         letra: 'var(--color-sobre-mesa-marchar)',
@@ -237,7 +245,9 @@ function lasTareas(
   }));
   // **El retraso, el primero** (Richi, 6-dic: «hay un plato que lleva 20 min sin salir y sigue en
   // "todo en orden"»): la mesa en rojo del plano sale aquí, con **por qué** y cuánto (0169), y el
-  // botón de lo que la arregla.
+  // botón de lo que la arregla. **Lo que se lee primero, qué y cuánto** (0171; Richi, 8-dic: con 2 h
+  // 40 y el segundo con 8 min de retraso, «lo primero que quiero leer es "P2 · 8 min retraso"»): en
+  // grande «P2 · 8 min de retraso»; debajo, por qué, y si además lleva abierta demasiado, también.
   const conRetraso: UnaTarea[] = lasQue('retraso').map((c) => {
     const estado = estadoDe(c);
     const por = elPorQue(c);
@@ -250,9 +260,19 @@ function lasTareas(
       clave: `retraso-${c.cuentaId}`,
       cuentaId: c.cuentaId,
       mesa: c.titulo,
-      // El grupo ya dice «Con retraso»: aquí, por qué. «Bebida sin servir», «Sin pedir»…
-      que: por === null ? 'Retraso' : conMayuscula(elPorQueEnPalabras(por)),
-      detalle: elDetalleDelRetraso(estado, c, por, hace),
+      que: [loQueSeRetrasa(estado, c, por, pase), hace === null ? null : `${hace} de retraso`]
+        .filter((x) => x !== null)
+        .join(' · '),
+      detalle: [
+        por === null
+          ? elDetalleDelRetraso(estado, c, por, hace)
+          : conMayuscula(elPorQueEnPalabras(por)),
+        por === 'cobro' ? eurosConSimbolo(laCifraDeLaMesa(c)) : null,
+        c.cuentaPedida === true && por !== 'cobro' ? 'cuenta pedida' : null,
+        llevaDemasiado(c, plano.minutosParaRevisar) ? `abierta ${cuantoLlevan(c.minutos)}` : null,
+      ]
+        .filter((x) => x !== null)
+        .join(' · '),
       icono: IconoAtencion,
       fondo: 'var(--color-mesa-retraso)',
       letra: 'var(--color-sobre-mesa-retraso)',
@@ -273,6 +293,33 @@ function lasTareas(
     ['A revisar', demasiado],
   ];
   return grupos.filter(([, tareas]) => tareas.length > 0);
+}
+
+/**
+ * **Lo que se retrasa, en corto** (0171): «P2» si toca marcharlo, «P1 · 0/2» en cocina, «Bebida»,
+ * «Sin pedir», «Sin mandar» o «Cuenta». Es lo primero que se lee en «Con retraso».
+ */
+function loQueSeRetrasa(
+  estado: ComoVaLaMesa,
+  c: CuentaEnElPlano,
+  por: PorQueSeRetrasa | null,
+  pase: number | null,
+): string {
+  switch (por) {
+    case 'pedir':
+      return 'Sin pedir';
+    case 'mandar':
+      return 'Sin mandar';
+    case 'bebida':
+      return 'Bebida';
+    case 'cobro':
+      return 'Cuenta';
+    case 'marchar':
+      return pase === null ? laPalabra(estado, c) : elNombreDelPase(pase);
+    case 'cocina':
+    case null:
+      return laPalabra(estado, c);
+  }
 }
 
 function conMayuscula(texto: string): string {
@@ -527,6 +574,10 @@ function EnMarcha({
         <span className="[overflow-wrap:break-word] letra-[13px] text-texto-suave">
           <b className="text-texto">{c.titulo}</b> · {laPalabra(estado, c)}
           {minutos === null ? '' : ` · ${minutosCortos(minutos)}`}
+          {/* **Cuenta pedida** (0171, la A): también aquí, que no se olvide. */}
+          {c.cuentaPedida === true && estado !== 'para_cobrar' && (
+            <b className="text-[var(--color-mesa-cuenta)]"> · Cuenta pedida</b>
+          )}
         </span>
         <b className="whitespace-nowrap tabular-nums">{eurosConSimbolo(laCifraDeLaMesa(c))}</b>
       </button>

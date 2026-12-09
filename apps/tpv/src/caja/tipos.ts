@@ -80,6 +80,12 @@ export interface ComoVaLaCaja {
   readonly propinas?: number;
   readonly propinasAlBote?: number;
   readonly recibidaDe?: string | null;
+  /** Lo de cada día, antes de contar (0171). Una API de antes no lo dice. */
+  readonly dias?: readonly {
+    readonly fecha: string;
+    readonly cobrado: number;
+    readonly tickets: number;
+  }[];
 }
 
 export interface CajaAbierta {

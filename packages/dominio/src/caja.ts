@@ -349,6 +349,26 @@ export function elDiaDeLaCaja(fecha: string): string {
   return `${LOS_DIAS_DESDE_EL_DOMINGO[semana] ?? ''} ${String(dia)}`;
 }
 
+/**
+ * **Los días de una caja abierta, uno a uno** (0171): desde el día en que se abrió, tantos como
+ * lleva, también los que no cobraron nada. `2026-12-05` y 3: sábado 5, domingo 6 y lunes 7.
+ */
+export function losDiasDesde(desde: string, cuantos: number): string[] {
+  const [anio, mes, dia] = desde.split('-').map(Number) as [number, number, number];
+  return Array.from({ length: Math.max(1, cuantos) }, (_, i) =>
+    new Date(Date.UTC(anio, mes - 1, dia + i)).toISOString().slice(0, 10),
+  );
+}
+
+/**
+ * **El cierre automático de un día** (0171; Richi, 8-dic: «el día se cierra solo»): a las 5:00 del
+ * día siguiente, la misma hora para todos. «Se cerró solo el domingo 6 a las 5:00».
+ */
+export function elCierreAutomatico(fecha: string): string {
+  const siguiente = losDiasDesde(fecha, 2)[1] ?? fecha;
+  return `Se cerró solo el ${elDiaDeLaCaja(siguiente)} a las 5:00`;
+}
+
 /** Cuántos días del restaurante lleva abierta una caja: 1 si es de hoy, 3 de sábado a lunes. */
 export function cuantosDiasLleva(desde: string, hoy: string): number {
   const enDias = (f: string) => {

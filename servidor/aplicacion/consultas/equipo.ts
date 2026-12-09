@@ -129,6 +129,8 @@ export interface MiFichaje {
   } | null;
   /** Lo que llevo hecho en esta jornada, contando el turno abierto. */
   readonly minutosDeHoy: number;
+  /** La hora del servidor al leer (0171): la app cuenta en vivo los minutos del turno abierto. */
+  readonly leidoEn: string;
   /** Y en la semana que va de lunes a hoy. */
   readonly minutosDeLaSemana: number;
   readonly jornada: string;
@@ -235,6 +237,7 @@ export const miFichaje = consulta<Record<string, never>, MiFichaje>({
     `;
 
     return {
+      leidoEn: contexto.ahora.toISOString(),
       pausasEnUso: pausa[0]?.en_uso ?? true,
       pausaCuentaComoTrabajo: pausa[0]?.cuenta ?? false,
       enPausaDesde: pausa[0]?.desde ?? null,
@@ -319,6 +322,8 @@ export interface SalidaFichajesDeHoy {
   readonly gente: readonly QuienEstaTrabajando[];
   readonly jornada: string;
   readonly horaDelLocal: string;
+  /** La hora del servidor al leer (0171): la app cuenta en vivo los minutos de quien está dentro. */
+  readonly leidoEn: string;
   readonly dentro: number;
   readonly fuera: number;
   /** Lo que hay que revisar de lo fichado sin conexión, de la gente que llevas (0070). */
@@ -485,6 +490,7 @@ export const fichajesDeHoy = consulta<Record<string, never>, SalidaFichajesDeHoy
       gente,
       jornada: reloj.jornada,
       horaDelLocal: reloj.ahora,
+      leidoEn: contexto.ahora.toISOString(),
       dentro: gente.filter((quien) => quien.dentro).length,
       fuera: gente.filter((quien) => !quien.dentro).length,
       porRevisar: porRevisar.map((f) => ({

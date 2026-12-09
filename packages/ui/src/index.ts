@@ -229,6 +229,12 @@ export { usarQueEstaVacio } from './ganchos/usarQueEstaVacio.ts';
 export { usarSinNadaDentro } from './ganchos/usarSinNadaDentro.ts';
 export { usarAnclaAbajo } from './ganchos/usarAnclaAbajo.ts';
 export {
+  usarElReloj,
+  usarConElReloj,
+  laDiferenciaConElServidor,
+  latirYa,
+} from './ganchos/usarElReloj.ts';
+export {
   ALTO_DE_UN_TECLADO,
   altoDeLaPagina,
   comoQuedaAbajo,

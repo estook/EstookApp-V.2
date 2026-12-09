@@ -25,6 +25,13 @@ function dondeSeGuarda(): string {
 
 export type IntencionConGoogle = 'entrar' | 'crear';
 
+/**
+ * **Desde la caja para Windows** (0171): el `state` de su ida empieza así. Google vuelve a
+ * `estook.com/tpv/` en el navegador de Windows, y esa página, al verlo, se la devuelve a la caja con
+ * `estook-tpv://google?…` (`elEnlaceParaLaCaja`). El verificador no sale de la caja.
+ */
+export const PREFIJO_DE_LA_CAJA = 'caja.';
+
 interface LoGuardado {
   readonly estado: string;
   readonly verificador: string;
@@ -75,12 +82,19 @@ export async function irAGoogle(
    * (`/tpv/`), que es la apuntada en Google, aunque se pulse desde otra dirección (0142).
    */
   vueltaFija?: string,
+  /**
+   * **En la caja para Windows** (0171): con qué abrir la ida en el navegador de Windows (el puente
+   * de la caja), porque Google no deja entrar dentro del programa. Sin ella, se va en esta página.
+   */
+  enLaCaja?: (direccion: string) => Promise<boolean>,
 ): Promise<void> {
   const verificador = base64Url(crypto.getRandomValues(new Uint8Array(32)));
   const reto = base64Url(
     new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verificador))),
   );
-  const estado = base64Url(crypto.getRandomValues(new Uint8Array(16)));
+  const estado = `${enLaCaja === undefined ? '' : PREFIJO_DE_LA_CAJA}${base64Url(
+    crypto.getRandomValues(new Uint8Array(16)),
+  )}`;
   const vuelta = vueltaFija ?? laVuelta();
 
   const guardado: LoGuardado = { estado, verificador, vuelta, ...datos };
@@ -104,7 +118,65 @@ export async function irAGoogle(
     prompt: 'select_account',
   });
 
-  window.location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${parametros.toString()}`);
+  const ida = `https://accounts.google.com/o/oauth2/v2/auth?${parametros.toString()}`;
+  if (enLaCaja === undefined) {
+    window.location.assign(ida);
+    return;
+  }
+  if (!(await enLaCaja(ida))) {
+    window.sessionStorage.removeItem(dondeSeGuarda());
+    throw new Error('La caja no ha podido abrir el navegador de Windows.');
+  }
+}
+
+/**
+ * **En el navegador de Windows, la vuelta de una ida de la caja** (0171): el enlace que se la devuelve
+ * a la caja (`estook-tpv://google?…`), o nulo si la vuelta no es de la caja. Quita el código de la
+ * dirección, como siempre: aquí no sirve de nada sin el verificador, que está en la caja.
+ */
+export function elEnlaceParaLaCaja(): string | null {
+  const parametros = new URLSearchParams(window.location.search);
+  const estado = parametros.get('state');
+  const codigo = parametros.get('code');
+  const error = parametros.get('error');
+  if (estado === null || !estado.startsWith(PREFIJO_DE_LA_CAJA)) return null;
+  if (codigo === null && error === null) return null;
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`);
+  const vuelta = new URLSearchParams({ state: estado });
+  if (codigo !== null) vuelta.set('code', codigo);
+  else if (error !== null) vuelta.set('error', error);
+  return `estook-tpv://google?${vuelta.toString()}`;
+}
+
+/**
+ * **En la caja, la vuelta que le pasa el programa** (0171): se comprueba igual que la de la web, con
+ * lo guardado al irse.
+ */
+export function laVueltaDeGoogleEnLaCaja(
+  vuelta:
+    | { readonly codigo: string; readonly estado: string }
+    | { readonly error: string; readonly estado: string },
+): VueltaDeGoogle {
+  // Una vuelta que no empezó en esta caja ni siquiera gasta la que espera: la que sí es de aquí
+  // puede llegar después (un enlace de otra página no la estropea).
+  let esperada: string | null = null;
+  try {
+    const texto = window.sessionStorage.getItem(dondeSeGuarda());
+    esperada = texto === null ? null : (JSON.parse(texto) as LoGuardado).estado;
+  } catch {
+    esperada = null;
+  }
+  if (esperada === null || esperada !== vuelta.estado) {
+    return {
+      fallo:
+        'La vuelta de Google no coincide con la que empezaste aquí. Por seguridad, vuelve a pulsar «Continuar con Google».',
+    };
+  }
+  return comprobarLaVuelta(
+    'codigo' in vuelta ? vuelta.codigo : null,
+    vuelta.estado,
+    'error' in vuelta ? vuelta.error : null,
+  );
 }
 
 /**
@@ -119,9 +191,19 @@ export function laVueltaDeGoogle(): VueltaDeGoogle | null {
   const estado = parametros.get('state');
   const error = parametros.get('error');
   if (codigo === null && error === null) return null;
+  // La de una ida de la caja no es de esta página: se le devuelve a la caja (`elEnlaceParaLaCaja`).
+  if (estado?.startsWith(PREFIJO_DE_LA_CAJA) === true) return null;
 
   window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`);
+  return comprobarLaVuelta(codigo, estado, error);
+}
 
+/** Lo de la vuelta, comprobado con lo guardado al irse; se gasta una vez. */
+function comprobarLaVuelta(
+  codigo: string | null,
+  estado: string | null,
+  error: string | null,
+): VueltaDeGoogle {
   let guardado: LoGuardado | null = null;
   try {
     const texto = window.sessionStorage.getItem(dondeSeGuarda());

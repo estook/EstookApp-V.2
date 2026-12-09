@@ -9,11 +9,11 @@ import { BuscarTuLocal, type CasillasDeGoogle } from './BuscarTuLocal.tsx';
  * estaba en el alta, y lo escrito ahí ya no se podía cambiar (Richi: «eso es necesario
  * poder editarlo»). Guarda con `guardar_donde_esta`, que siempre fue de los dos sitios.
  *
- * ── La hora de corte ya no se pregunta ───────────────────────────────────────
+ * ── La hora de corte, las 5:00 para todos ────────────────────────────────────
  *
  * Hace falta —lo vendido a la 1:30 del sábado cuenta en el viernes—, pero «¿a qué hora
- * cierras?» confundía: no es la hora de cerrar. Se pone sola a las cinco, o la que propone
- * Google si el local cierra más tarde (`horaDeCorteDelHorario`), y se cambia plegada.
+ * cierras?» confundía: no es la hora de cerrar. Desde la 0171 (Richi, 8-dic: «la misma para
+ * todos, a las 5:00, y el día se cierra solo») no se cambia: se dice, plegado, y nada más.
  */
 export interface LaFicha {
   readonly nombre: string;
@@ -48,7 +48,6 @@ export function LaFichaDelLocal({
   const [poblacion, setPoblacion] = useState(ficha.poblacion ?? '');
   const [provincia, setProvincia] = useState(ficha.provincia ?? '');
   const [telefono, setTelefono] = useState(ficha.telefono ?? '');
-  const [horaDeCorte, setHoraDeCorte] = useState(ficha.horaDeCorte.slice(0, 5));
   const [horario, setHorario] = useState<readonly string[] | null>(null);
   const [deGoogle, setDeGoogle] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -63,7 +62,6 @@ export function LaFichaDelLocal({
     if (c.poblacion !== null) setPoblacion(c.poblacion);
     if (c.provincia !== null) setProvincia(c.provincia);
     if (c.telefono !== null) setTelefono(c.telefono.replace(/[^0-9+ ()-]/g, ''));
-    setHoraDeCorte(c.horaDeCorte);
     setHorario(c.horario);
     setDeGoogle(true);
   }
@@ -80,7 +78,6 @@ export function LaFichaDelLocal({
       poblacion: poblacion.trim() || null,
       provincia: provincia.trim() || null,
       telefono: telefono.trim() || null,
-      hora_de_corte: horaDeCorte,
     });
     if (!respuesta.ok) {
       alFallar(respuesta.error);
@@ -174,23 +171,12 @@ export function LaFichaDelLocal({
 
       <details className="text-secundario">
         <summary className="min-h-toque cursor-pointer py-e1 text-texto-suave">
-          Tu día en Estook acaba a las <b className="text-texto">{horaDeCorte}</b>
+          Tu día en Estook acaba a las <b className="text-texto">5:00</b>
         </summary>
-        <div className="mt-e2 flex flex-col gap-e2">
-          <p className="text-texto-suave">
-            Lo que se venda antes de esa hora cuenta para el día anterior: la 1:30 del sábado es del
-            viernes. Cámbiala solo si cierras más tarde de las cinco.
-          </p>
-          <Campo
-            etiqueta="Tu día acaba a las"
-            tipo="hora"
-            name="hora-de-corte"
-            value={horaDeCorte}
-            onChange={(evento) => {
-              setHoraDeCorte(evento.target.value);
-            }}
-          />
-        </div>
+        <p className="mt-e2 text-texto-suave">
+          Lo que se venda antes de esa hora cuenta para el día anterior: la 1:30 del sábado es del
+          viernes. A las 5:00 el día se cierra solo.
+        </p>
       </details>
 
       <Boton

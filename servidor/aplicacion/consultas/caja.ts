@@ -19,6 +19,7 @@ import {
   lasFormasDelLocal,
   laCajaAbiertaDe,
   loCobradoDelDia,
+  losDiasDeLaCaja,
   loDeLaUltimaVez,
   loQueDeberiaHaberEn,
   loQueLlevaLaCaja,
@@ -173,6 +174,16 @@ export interface ComoVaLaCaja {
   readonly propinasAlBote: number;
   /** De quién se recibió, si llegó entregada (E7, 0152): el fondo es lo que contó al entregarla. */
   readonly recibidaDe: string | null;
+  /**
+   * **Lo de cada día, antes de contar** (0171; Richi, 8-dic: «al cerrarla dice los días, su cierre
+   * automático y lo generado cada día, y pide contar»). Uno si es de hoy. Cada día se cerró solo a
+   * las 5:00 del siguiente; el cajón se cuenta una vez.
+   */
+  readonly dias: readonly {
+    readonly fecha: string;
+    readonly cobrado: number;
+    readonly tickets: number;
+  }[];
 }
 
 /** **«Cómo va»**, el X (Anexo 11.6): lo ven quien lleva la caja. Nada se cierra al mirarlo. */
@@ -191,6 +202,7 @@ export const comoVaLaCaja = consulta<Record<string, never>, ComoVaLaCaja>({
       throw new FalloDeAplicacion('faltan_datos', { porque: 'La caja no está abierta.' });
     }
     const lleva = await loQueLlevaLaCaja(contexto, caja.id);
+    const dias = await losDiasDeLaCaja(contexto, localId, caja.id, caja.fecha);
     const recibida = await enNombreDelSistema(
       contexto,
       () => contexto.sql<{ nombre: string }[]>`
@@ -217,6 +229,7 @@ export const comoVaLaCaja = consulta<Record<string, never>, ComoVaLaCaja>({
       propinas: lleva.propinas,
       propinasAlBote: lleva.propinasAlBote,
       recibidaDe: recibida[0] === undefined ? null : nombreCorto(recibida[0].nombre),
+      dias: dias.map((d) => ({ fecha: d.fecha, cobrado: loCobradoDelDia(d), tickets: d.tickets })),
     };
   },
 });

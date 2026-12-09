@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { escucharAlSegundo, haySegundo } from '@estook/cliente-api/al-segundo';
 import { elNombreDelPase } from '@estook/dominio';
-import { Cargando, EstadoVacio } from '@estook/ui';
+import { Cargando, EstadoVacio, usarElReloj } from '@estook/ui';
 import { IconoAvisos, IconoSilenciado } from '@estook/iconos';
 import { crearClienteDelTpv } from '../datos/cliente.ts';
 import type { ElAparatoPorDentro, LaPantallaDeCocina, TarjetaDeCocina } from '../datos/tipos.ts';
@@ -20,7 +20,7 @@ import {
   type ColorDelTiempo,
 } from './laCocina.ts';
 import { alCambiarSiSuena, despertar, puedeSonar, tocar } from './sonidos.ts';
-import { usarPantallaEncendida, usarReloj } from '../ganchos/usarLaPantallaDeCocina.ts';
+import { usarPantallaEncendida } from '../ganchos/usarLaPantallaDeCocina.ts';
 import { losNombres } from '../logica/texto.ts';
 import { guardarLaCopia, leerLaCopia } from '../sinInternet/laCopia.ts';
 import { hayCaja, loQueTieneLaCaja } from '../sinInternet/laCaja.ts';
@@ -82,7 +82,8 @@ export function LaPantallaDeCocina({
   const [conectado, setConectado] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
   const suena = useSyncExternalStore(alCambiarSiSuena, puedeSonar, () => false);
-  const ahora = usarReloj(30_000);
+  // En vivo (0171): cada segundo, no cada 30 (Richi, 8-dic: «tiene que ser live, todo el rato»).
+  const ahora = usarElReloj();
   const antes = useRef<LaPantallaDeCocina | undefined>(undefined);
   const [deDonde, setDeDonde] = useState<DeDonde>('estook');
   const tachados = useSyncExternalStore(escucharLosTachados, losTachados);

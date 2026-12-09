@@ -12,6 +12,8 @@ import type {
   ColorDelTiempo,
   ComoVaLaMesa,
   ElRetrasoDeLaMesa,
+  LoQueSabeLaMesa,
+  LosMinutosDeLasMesas,
   CosaDeLaSala,
   FormaDeMesa,
   PaseDeLaBotonera,
@@ -91,6 +93,16 @@ export interface CuentaEnElPlano {
   readonly campana?: boolean;
   /** El efectivo que espera en la caja (0145). Una API de antes no lo dice. */
   readonly pendientes?: readonly CobroPendienteEnLaMesa[];
+  /**
+   * **Han pedido la cuenta y no está pagada** (0171), esté como esté la mesa: «Cuenta pedida» con el
+   * segundo sin marchar. Una API de antes no lo dice.
+   */
+  readonly cuentaPedida?: boolean;
+  /**
+   * **Lo que se sabe, con sus horas** (0171): con esto el aparato vuelve a contar la mesa cada segundo
+   * (`laMesaAhora`). Una API de antes no lo dice: entonces se suman los minutos pasados desde la lectura.
+   */
+  readonly sabe?: LoQueSabeLaMesa;
 }
 
 /** Un cobro en efectivo que dejó un camarero para la caja (0145). */
@@ -187,6 +199,10 @@ export interface ElPlano {
    * de fábrica (2 h 30).
    */
   readonly minutosParaRevisar?: number;
+  /** La hora del servidor al leer (0171). Una API de antes no la dice. */
+  readonly leidoEn?: string;
+  /** Los minutos del local para volver a contar cada mesa (0171). Una API de antes no los dice. */
+  readonly minutosDeLasMesas?: LosMinutosDeLasMesas;
 }
 
 export type EstadoDelPlato =
@@ -237,6 +253,9 @@ export interface LaMesa {
   readonly alergias?: readonly string[];
   readonly abierta: boolean;
   readonly minutos: number;
+  /** Cuándo se sentaron y la hora del servidor al leer (0171). Una API de antes no los dice. */
+  readonly abiertaEn?: string;
+  readonly leidoEn?: string;
   readonly totalCentimos: number;
   readonly platos: readonly PlatoDeLaCuenta[];
   readonly pases: readonly {

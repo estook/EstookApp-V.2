@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Boton, Campo, ErrorEnCristiano, Hoja, fondoDegradado } from '@estook/ui';
+import { Boton, Campo, ErrorEnCristiano, Hoja, fondoDegradado, usarElReloj } from '@estook/ui';
 import { IconoAnadir } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarAcciones } from '../ganchos/usarLaSala.ts';
@@ -38,7 +38,8 @@ export function EnEspera({
   const [sentando, setSentando] = useState<UnoEnEspera | null>(null);
   const [haciendo, setHaciendo] = useState<string | null>(null);
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
-  const ahora = Date.now();
+  // En vivo (0171): lo que lleva esperando cada uno se mueve solo.
+  const ahora = usarElReloj();
 
   async function seHaIdo(e: UnoEnEspera) {
     setHaciendo(e.id);

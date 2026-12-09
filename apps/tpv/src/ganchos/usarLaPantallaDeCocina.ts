@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 /**
  * Los ganchos de la pantalla de cocina (T4 · 1, decisión 0116): que la pantalla no se apague
@@ -27,18 +27,4 @@ export function usarPantallaEncendida(): void {
       void cerrojo?.release();
     };
   }, []);
-}
-
-/** La hora del aparato, solo para pintar lo que se pliega: lo de hacer lo pone el servidor. */
-export function usarReloj(cada: number): number {
-  const [ahora, setAhora] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setAhora(Date.now());
-    }, cada);
-    return () => {
-      window.clearInterval(id);
-    };
-  }, [cada]);
-  return ahora;
 }

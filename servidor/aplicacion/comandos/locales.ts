@@ -213,7 +213,8 @@ export const crearLocal = comando<EntradaCrearLocal, SalidaCrearLocal>({
         ${codigo},
         ${entrada.nombre},
         ${modelo?.zona_horaria ?? 'Europe/Madrid'},
-        ${modelo?.hora_de_corte ?? '05:00'}::time,
+        -- Las 5:00 para todos (0171), también al copiar un local.
+        '05:00'::time,
         ${modelo?.tipo ?? null}::estook.tipo_de_local,
         ${modelo?.territorio ?? 'peninsula_y_baleares'}::estook.territorio_fiscal,
         ${modelo?.regimen ?? 'iva'}::estook.regimen_fiscal,

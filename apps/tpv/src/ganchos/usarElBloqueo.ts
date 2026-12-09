@@ -21,10 +21,11 @@ export function usarElBloqueo(minutos: number | null, alBloquear: () => void): v
     };
     const eventos = ['pointerdown', 'keydown', 'touchstart', 'wheel'] as const;
     for (const evento of eventos) window.addEventListener(evento, tocado, { passive: true });
-    // Se mira cada pocos segundos: un temporizador largo se duerme con la pantalla apagada.
+    // Se mira cada segundo (0171: en su segundo, no hasta 5 después): un temporizador largo se duerme
+    // con la pantalla apagada.
     const reloj = window.setInterval(() => {
       if (Date.now() - ultimo.current >= minutos * 60_000) bloquear.current();
-    }, 5_000);
+    }, 1_000);
     return () => {
       for (const evento of eventos) window.removeEventListener(evento, tocado);
       window.clearInterval(reloj);

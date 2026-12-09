@@ -15,6 +15,8 @@ import {
   Mosaico,
   Tarjeta,
   clases,
+  laDiferenciaConElServidor,
+  usarConElReloj,
 } from '@estook/ui';
 import {
   IconoCalendario,
@@ -27,6 +29,7 @@ import {
 import { DONDE_ESTA_EL_HORARIO } from '../horario/contrato.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { AL_DIA } from '../datos/alDia.ts';
+import { quienEstaDentroAhora } from './fichajeVivo.ts';
 import { CifrasDeLaApp } from '../panel/CifrasDeLaApp.tsx';
 import { FichaDePersona } from './FichaDePersona.tsx';
 import { usarFichar } from '../ganchos/usarFichar.ts';
@@ -80,6 +83,29 @@ export function EquipoHoy() {
     // Quién entra y quién sale lo hacen otros: al día solo (`datos/alDia.ts`).
     ...AL_DIA,
   });
+  // **En vivo** (0171): los minutos de quien está dentro se mueven solos.
+  const recibido = consulta.dataUpdatedAt;
+  const diferencia = laDiferenciaConElServidor(consulta.data?.leidoEn, recibido);
+  const vivo = usarConElReloj(
+    (ahora) =>
+      consulta.data === undefined
+        ? undefined
+        : {
+            base: consulta.data,
+            gente: consulta.data.gente.map((q) =>
+              quienEstaDentroAhora(q, ahora + diferencia, recibido + diferencia),
+            ),
+          },
+    (a, b) =>
+      a === b ||
+      (a !== undefined &&
+        b !== undefined &&
+        a.base === b.base &&
+        a.gente.every(
+          (q, i) =>
+            q.minutos === b.gente.at(i)?.minutos && q.minutosDeHoy === b.gente.at(i)?.minutosDeHoy,
+        )),
+  );
 
   if (consulta.isPending) {
     return (
@@ -97,7 +123,7 @@ export function EquipoHoy() {
     );
   }
 
-  const datos = consulta.data;
+  const datos = { ...consulta.data, gente: vivo?.gente ?? consulta.data.gente };
   const dentro = datos.gente.filter((quien) => quien.dentro);
   const fuera = datos.gente.filter((quien) => !quien.dentro);
   const mio = fichar.mio;

@@ -22,7 +22,7 @@ dos cosas nuevas (la web y el aviso de versión nueva).
 
 ## 2 · El orden nuevo
 
-1. **Ahora, la caja 1.9.0**: las impresoras de todas las marcas (lo que contestó Richi en la 0171) y el
+1. **Ahora, la caja 1.9.0** (desde la [0173](0173-los-descuentos-y-la-declaracion.md), la **1.10.0**: la 1.9.0 se la llevan los descuentos sin internet): las impresoras de todas las marcas (lo que contestó Richi en la 0171) y el
    aviso de versión nueva (apartado 4), que van juntos porque los dos cambian el programa de Windows.
    **Las mesas compartidas sin internet** (apartado 3) van aquí o justo después, según diga Richi.
 2. **La web de estook.com**, antes que todo lo demás (antes iba detrás de Estook Pay · 2). Primero las
@@ -69,7 +69,7 @@ cerrarlo** (Anexo 10.12). **No avisa de nada.**
 **Lo que se propone:**
 
 - **En Windows**, cuando el programa nuevo ya está descargado: un aviso en la campana, «Versión nueva de la
-  caja (1.9.0) · qué trae», con **«Actualizar ahora»**, que cierra y vuelve a abrir el programa en unos
+  caja (1.10.0) · qué trae», con **«Actualizar ahora»**, que cierra y vuelve a abrir el programa en unos
   segundos. Solo se ofrece si no queda nada por subir ni por imprimir, y nunca se pone sola en mitad del
   servicio.
 - **En las pantallas** (los comanderos, la cocina y el navegador): «Versión nueva lista», con

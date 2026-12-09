@@ -1413,3 +1413,15 @@
      escondía: la prueba de la barra cerraba su pantalla en cuanto veía el tachado pintado, con la
      petición aún de camino (lo tachado se pinta al momento y sube detrás). Una prueba que cierra un
      aparato espera antes a que Estook tenga lo que ese aparato mandó.
+
+306. **Un tope de la base mira una cifra; con una segunda cifra, hay que decir cuál.** Con los descuentos,
+     el cobro guarda lo de la carta y el cliente paga menos. La comprobación del servidor miraba lo que
+     paga el cliente, y la base, lo de la carta: un cobro de 3.050 € con un 10 % pasaba el servidor y la
+     base lo habría rechazado con un error sin explicar (se vio al repasar, antes de subirlo). **Cuando un importe pasa a tener dos caras (de carta y
+     pagado), cada tope se revisa en el servidor y en la base, y los dos miran la misma.**
+
+307. **Lo que valida la caja de centro sin internet va con la versión de la caja.** El efectivo dejado en
+     el comandero lo guarda la caja para Windows, que lo comprueba con su copia de `@estook/dominio`: un
+     campo nuevo (el descuento) lo rechaza una caja de antes, aunque la API y el TPV ya lo sepan. **Cada
+     cambio en lo que viaja por el centro sube la versión de la caja, y el aparato que se lo manda dice
+     qué hacer si la caja es de antes**, en vez de un fallo sin más.

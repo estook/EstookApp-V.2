@@ -1,8 +1,0 @@
-/*
- * La web publica comparte el sistema de diseno con la aplicacion (M3).
- *
- * Aqui no hay CSS propio y no lo va a haber: las fichas de B1, Montserrat y los
- * componentes de B4 salen de `@estook/ui`. «Sin CSS suelto por ahi» (A3).
- */
-@import '@estook/ui/estilos';
-@source "./";

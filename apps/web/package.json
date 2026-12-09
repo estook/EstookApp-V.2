@@ -11,21 +11,19 @@
     "tipos": "tsc --noEmit"
   },
   "dependencies": {
+    "@estook/cliente-api": "workspace:*",
     "@estook/dominio": "workspace:*",
-    "@estook/ui": "workspace:*",
-    "@estook/iconos": "workspace:*",
     "@estook/utiles": "workspace:*",
+    "gsap": "3.13.0",
+    "lenis": "1.3.4",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "@estook/cliente-api": "workspace:*"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4",
     "@types/node": "^22.10.2",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.4",
-    "tailwindcss": "^4",
     "typescript": "^5.7.2",
     "vite": "^6.0.5"
   }

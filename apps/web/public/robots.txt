@@ -1,0 +1,8 @@
+# estook.com (0174): la web se indexa; las apps no, que son para entrar.
+User-agent: *
+Disallow: /app/
+Disallow: /admin/
+Disallow: /tpv/
+Disallow: /factura/
+
+Sitemap: https://estook.com/sitemap.xml

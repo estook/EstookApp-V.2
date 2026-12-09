@@ -142,6 +142,18 @@ export default tseslint.config(
     rules: { 'no-console': 'off' },
   },
 
+  // La web de estook.com (0174): el movimiento de la maqueta aprobada, en JavaScript llano y
+  // tal cual (web.js, intro.js y ticket.js), y la maqueta misma (docs/maquetas/la-web). No
+  // entra en el proyecto de tipos, así que se revisa con las reglas de JavaScript y sin las
+  // de tipos. `Math.round` ahí redondea píxeles y fotogramas, nunca dinero: la regla 9 no va
+  // con ellos.
+  {
+    files: ['apps/web/src/web/**/*.js', 'docs/maquetas/**/*.js'],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: { globals: globals.browser, sourceType: 'script' },
+    rules: { 'no-restricted-syntax': 'off' },
+  },
+
   // El fichero de reglas de dependencia es CommonJS a proposito.
   {
     files: ['.dependency-cruiser.cjs'],

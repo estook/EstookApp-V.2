@@ -3,24 +3,1236 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#111C1F" />
-
-    <!--
-      La marca. El favicon va en SVG, que escala y pesa menos de un kilobyte; el
-      PNG solo existe porque iOS lo exige. Los genera
-      herramientas/iconos-de-marca.mjs a partir del mismo simbolo, y los deja en
-      public/marca de cada aplicacion: no se editan a mano.
-    -->
-    <link rel="icon" type="image/svg+xml" href="./marca/favicon.svg" />
-    <link rel="apple-touch-icon" href="./marca/apple-touch-icon.png" />
+    <title>Estook · La app de gestión y TPV para restaurantes, bares y cafeterías</title>
     <meta
       name="description"
-      content="La gestión de tu restaurante en una sola aplicación: almacén, compras, equipo y caja."
+      content="La sala, la cocina, la caja, el almacén, el equipo y tus números, en una sola app. TPV con VERI*FACTU, escandallos, horarios y Fogón, la IA. En el móvil, la tablet o el ordenador."
     />
-    <title>Estook · tu cocina, bajo control</title>
+    <link rel="canonical" href="https://estook.com/" />
+    <meta name="theme-color" content="#060708" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Estook" />
+    <meta property="og:locale" content="es_ES" />
+    <meta
+      property="og:title"
+      content="Estook · La app de gestión y TPV para restaurantes, bares y cafeterías"
+    />
+    <meta
+      property="og:description"
+      content="La sala, la cocina, la caja, el almacén, el equipo y tus números, en una sola app. TPV con VERI*FACTU, escandallos, horarios y Fogón, la IA. En el móvil, la tablet o el ordenador."
+    />
+    <meta property="og:url" content="https://estook.com/" />
+    <meta property="og:image" content="https://estook.com/marca/pwa-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" type="image/svg+xml" href="/marca/favicon.svg" />
+    <link rel="apple-touch-icon" href="/marca/apple-touch-icon.png" />
+    <!-- Antes de pintar: con la intro ya vista en esta visita, o con «menos movimiento», la portada va directa. -->
+    <script src="/web/antes.js"></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "@id": "https://estook.com/#estook",
+        "name": "Estook",
+        "url": "https://estook.com/",
+        "logo": "https://estook.com/marca/pwa-512.png",
+        "email": "info@estook.com",
+        "telephone": "+34 672 29 62 26",
+        "areaServed": "ES"
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Estook",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Navegador, Windows, Android, iOS",
+        "description": "App de gestión y TPV para restaurantes, bares y cafeterías: la sala, la cocina, la caja, el almacén, el equipo y los números.",
+        "url": "https://estook.com/",
+        "publisher": { "@id": "https://estook.com/#estook" },
+        "offers": {
+          "@type": "Offer",
+          "name": "Pro",
+          "price": "69",
+          "priceCurrency": "EUR",
+          "url": "https://estook.com/precios/"
+        }
+      }
+    </script>
   </head>
-  <body>
-    <div id="raiz"></div>
-    <script type="module" src="/src/principal.tsx"></script>
+  <body data-pagina="inicio">
+    <div class="fondo-vivo" aria-hidden="true">
+      <div class="luces"></div>
+      <div class="rejilla"></div>
+      <div class="grano"></div>
+      <div class="vineta"></div>
+    </div>
+    <div data-cabecera></div>
+
+    <main>
+      <!-- ══ 1 · La intro: el fuego se enciende al deslizar ══════════════════ -->
+      <section class="intro" id="intro" aria-label="Presentación de Estook" data-luz="255,122,0">
+        <div class="escena">
+          <canvas class="lienzo-fuego" aria-hidden="true"></canvas>
+          <canvas class="lienzo-chispas" aria-hidden="true"></canvas>
+          <div class="velo" aria-hidden="true"></div>
+
+          <div class="frases" aria-hidden="true">
+            <p class="frase"><small>Viernes · 21:30</small>Doce mesas<br />llenas.</p>
+            <p class="frase">La cocina,<br />a tope.</p>
+            <p class="frase">Y todo tiene<br />que salir.</p>
+          </div>
+
+          <div class="barra-intro">
+            <span data-logo></span>
+            <button class="saltar" type="button">Saltar la intro</button>
+          </div>
+
+          <div class="desliza" aria-hidden="true">
+            <svg class="llamita" viewBox="0 0 24 32" fill="none">
+              <defs>
+                <linearGradient id="ll" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#ffd29a" />
+                  <stop offset=".55" stop-color="#ff7a00" />
+                  <stop offset="1" stop-color="#ff3d00" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M12 1c1.6 4.7 8 7.6 8 15.3A8 8 0 0 1 4 16.3c0-3 1.6-5.4 3.2-7 0 3.2 1.6 4.8 3.2 4.8C10.4 9.3 8.8 6 12 1Z"
+                fill="url(#ll)"
+              />
+            </svg>
+            <span class="texto-desliza">Desliza para encender</span>
+            <span class="carril"></span>
+          </div>
+
+          <div class="portada">
+            <div class="simbolo" aria-hidden="true">
+              <svg viewBox="0 0 113.11285 139.82874">
+                <path
+                  class="blanco"
+                  d="M113.11285,17.06433V1.51623c0-.83739-.67884-1.51623-1.51623-1.51623H1.56457C.72718,0,.04834.67884.04834,1.51623H.04834v55.01599c0,.83739.67884,1.51623,1.51623,1.51623h110.03205c.83739,0,1.51623-.67884,1.51623-1.51623v-15.54822c0-.83739-.67884-1.51623-1.51623-1.51623H21.14526c-.83739,0-1.51623-.67884-1.51623-1.51623v-17.85474c0-.83739.67884-1.51623,1.51623-1.51623h90.45136c.83739,0,1.51623-.67884,1.51623-1.51623Z"
+                  fill="#fff"
+                />
+                <path
+                  class="barra"
+                  d="M1.67386,72.496h109.39937c1.1257,0,2.03962.91392,2.03962,2.03962v17.17086c0,1.1257-.91392,2.03962-2.03962,2.03962H2.08796c-1.1257,0-2.03962-.91392-2.03962-2.03962v-17.58495c0-.89715.72837-1.62552,1.62552-1.62552Z"
+                  fill="#ff7a00"
+                />
+                <path
+                  class="blanco"
+                  d="M111.15729,108.34686H1.51996c-.83948,0-1.51996.68054-1.51996,1.52002v15.15344c0,.52667.2135,1.00348.55859,1.34857.5459.5459,1.22156.55859,1.34857.55859h41.70569l11.95166,12.12091c.96771,1.06451,2.08063,1.01611,2.9516,0l11.61292-12.12091h41.02826c1.05328,0,1.90723-.85388,1.90723-1.90717v-14.76624c0-1.05334-.85394-1.90723-1.90723-1.90723Z"
+                  fill="#fff"
+                />
+              </svg>
+            </div>
+            <div class="texto">
+              <span class="antetitulo" data-entra>Restaurantes, bares y cafeterías</span>
+              <p class="oferta" data-entra data-oferta hidden></p>
+              <h1 class="enorme" data-entra>
+                Todo tu restaurante, <span class="fuego-texto">en una sola app.</span>
+              </h1>
+              <p class="entradilla" data-entra>
+                La sala, la cocina, la caja, el almacén, el equipo y tus números. Conectados y al
+                momento, en el móvil, la tablet o el ordenador.
+              </p>
+              <div class="llamadas" data-entra>
+                <a class="boton principal" href="/app/#/crear-cuenta" data-empezar
+                  >Crear cuenta <span class="flecha">→</span></a
+                >
+                <a class="boton cristal" href="#que-hace">Ver qué hace</a>
+              </div>
+              <button class="ver-intro" type="button" data-entra>Ver la intro otra vez</button>
+            </div>
+          </div>
+          <div class="progreso-intro" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <!-- ══ 2 · Normalmente son muchas apps ══════════════════════════════════ -->
+      <section class="muchas" aria-labelledby="titulo-muchas" data-luz="255,122,0">
+        <div class="fijo">
+          <h2 class="solo-lector" id="titulo-muchas">
+            Normalmente son muchas apps. Estook las junta en una.
+          </h2>
+          <p class="frase-apps" aria-hidden="true">
+            <span class="palabra">Normalmente</span> <span class="palabra">son</span>
+            <span class="palabra">muchas</span> <span class="palabra">apps:</span>
+            <span class="palabra">un</span>
+            <span class="icono-app" style="--c: #ff7a00" data-app
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="4" width="18" height="12" rx="2" />
+                <path d="M8 20h8M12 16v4" /></svg
+            ></span>
+            <span class="palabra">TPV,</span> <span class="palabra">un</span>
+            <span class="icono-app" style="--c: #22c55e" data-app
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="6" y="2" width="12" height="20" rx="2" />
+                <path
+                  d="M9 6h6M9 10h.01M12 10h.01M15 10h.01M9 13h.01M12 13h.01M15 13h.01M9 16h.01M12 16h.01M15 16h.01"
+                /></svg
+            ></span>
+            <span class="palabra">datáfono,</span> <span class="palabra">una</span>
+            <span class="icono-app" style="--c: #14b8a6" data-app
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path d="M3 9h18M3 15h18M9 3v18M15 3v18" /></svg
+            ></span>
+            <span class="palabra">hoja</span> <span class="palabra">de</span>
+            <span class="palabra">cálculo,</span> <span class="palabra">la</span>
+            <span class="icono-app" style="--c: #f5b70b" data-app
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M5 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5z" />
+                <path d="M5 3v18M9 8h6M9 12h6M9 16h3" /></svg
+            ></span>
+            <span class="palabra">libreta,</span> <span class="palabra">la</span>
+            <span class="icono-app" style="--c: #8b5cf6" data-app
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="5" y="2" width="14" height="20" rx="2" />
+                <path
+                  d="M8 6h8v4H8zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"
+                /></svg
+            ></span>
+            <span class="palabra">calculadora</span> <span class="palabra">y</span>
+            <span class="icono-app" style="--c: #38bdf8" data-app
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg
+            ></span>
+            <span class="palabra">un</span> <span class="palabra">chat</span>
+            <span class="palabra">para</span> <span class="palabra">cada</span>
+            <span class="palabra">cosa.</span>
+          </p>
+          <div class="iman" aria-hidden="true"><span data-simbolo></span><i class="onda"></i></div>
+          <div class="respuesta">
+            <h2>Estook las junta <span class="fuego-texto">en una.</span></h2>
+            <p>
+              Y cada venta pone al día todo lo demás: la cocina, la caja, el almacén y tus números.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ 3 · La flor: se abre parte a parte ═══════════════════════════════ -->
+      <section class="flor" id="que-hace" aria-labelledby="titulo-flor">
+        <div class="fijo">
+          <div class="izquierda">
+            <div class="titulo-flor">
+              <span class="antetitulo">Qué hace</span>
+              <h2 id="titulo-flor" style="font-size: clamp(28px, 3vw, 40px); margin-top: 10px">
+                Una app. Seis partes.
+              </h2>
+            </div>
+            <div class="abanico" aria-hidden="true">
+              <div class="petalo" style="--c: var(--vende)">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="3" y="4" width="18" height="12" rx="2" />
+                  <path d="M8 20h8M12 16v4" />
+                </svg>
+              </div>
+              <div class="petalo" style="--c: var(--cobra)">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="2" y="5" width="20" height="14" rx="2" />
+                  <path d="M2 10h20M6 15h4" />
+                </svg>
+              </div>
+              <div class="petalo" style="--c: var(--coste)">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M21 8 12 3 3 8v8l9 5 9-5z" />
+                  <path d="M3 8l9 5 9-5M12 13v8" />
+                </svg>
+              </div>
+              <div class="petalo" style="--c: var(--equipo)">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="9" cy="8" r="3.5" />
+                  <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+                  <circle cx="17.5" cy="9" r="2.5" />
+                  <path d="M16 14.2a5 5 0 0 1 5.5 5.8" />
+                </svg>
+              </div>
+              <div class="petalo" style="--c: var(--negocio)">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M3 3v18h18" />
+                  <path d="m7 15 4-4 3 3 6-7" />
+                </svg>
+              </div>
+              <div class="petalo" style="--c: var(--fogon)">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"
+                  />
+                </svg>
+              </div>
+              <div class="eje"><span data-simbolo></span></div>
+            </div>
+            <div class="textos">
+              <article class="texto-petalo" style="--c: var(--vende)" data-luz="255,122,0">
+                <span class="antetitulo">La sala y la barra</span>
+                <h3>Toma nota en tres toques.</h3>
+                <p>
+                  El plano con el color de cada mesa: quién espera, qué sale de cocina y qué toca
+                  cobrar.
+                </p>
+              </article>
+              <article class="texto-petalo" style="--c: var(--cobra)" data-luz="34,197,94">
+                <span class="antetitulo">La caja</span>
+                <h3>Cobra como quieras.</h3>
+                <p>
+                  Efectivo o tarjeta con tu datáfono, toda la cuenta o a partes. El ticket sale
+                  firmado, con su QR.
+                </p>
+              </article>
+              <article class="texto-petalo" style="--c: var(--coste)" data-luz="20,184,166">
+                <span class="antetitulo">Almacén y escandallos</span>
+                <h3>Lo que tienes y lo que vale.</h3>
+                <p>Tu género al día, los albaranes con una foto y lo que te cuesta cada plato.</p>
+              </article>
+              <article class="texto-petalo" style="--c: var(--equipo)" data-luz="139,92,246">
+                <span class="antetitulo">Tu equipo</span>
+                <h3>Turnos, fichajes y vacaciones.</h3>
+                <p>El cuadrante de la semana, quién ha fichado y las horas de cada uno.</p>
+              </article>
+              <article class="texto-petalo" style="--c: var(--negocio)" data-luz="56,189,248">
+                <span class="antetitulo">Tus números</span>
+                <h3>Tu negocio, al momento.</h3>
+                <p>Ventas, ticket medio y lo que más sale, en tu Panel. También en el móvil.</p>
+              </article>
+              <article class="texto-petalo" style="--c: var(--fogon)" data-luz="244,63,94">
+                <span class="antetitulo">Fogón, la IA</span>
+                <h3>Pregúntale lo que necesites.</h3>
+                <p>Sabe cómo va tu día, qué tienes que pedir y qué caduca mañana.</p>
+              </article>
+            </div>
+            <div class="puntos" aria-hidden="true">
+              <i><b style="--c: var(--vende)"></b></i><i><b style="--c: var(--cobra)"></b></i
+              ><i><b style="--c: var(--coste)"></b></i><i><b style="--c: var(--equipo)"></b></i
+              ><i><b style="--c: var(--negocio)"></b></i><i><b style="--c: var(--fogon)"></b></i>
+            </div>
+          </div>
+
+          <div class="derecha">
+            <div class="pantalla-petalo" style="--c: var(--vende)">
+              <div class="junto">
+                <div class="aparato tablet">
+                  <span class="halo"></span>
+                  <div class="vidrio">
+                    <img
+                      src="/pantallas/sala-tablet.webp"
+                      alt="La sala de Estook TPV en una tablet: el plano con doce mesas, cada una con su color"
+                      loading="lazy"
+                    /><span class="brillo"></span>
+                  </div>
+                </div>
+                <div class="chip-vivo" style="--c: var(--cobra); left: -2%; top: 12%">
+                  <i
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M20 6 9 17l-5-5" /></svg
+                  ></i>
+                  <div>Mesa 2 · Todo listo<small>La cocina lo ha sacado</small></div>
+                </div>
+                <div class="chip-vivo" style="--c: var(--ambar); right: -2%; bottom: 14%">
+                  <i
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="m22 2-7 20-4-9-9-4z" /></svg
+                  ></i>
+                  <div>Mesa 10 · Sin mandar<small>Apuntado, falta mandarlo</small></div>
+                </div>
+              </div>
+            </div>
+            <div class="pantalla-petalo" style="--c: var(--cobra)">
+              <div class="junto">
+                <div class="aparato tablet">
+                  <span class="halo"></span>
+                  <div class="vidrio">
+                    <img
+                      src="/pantallas/cobrar-tablet.webp"
+                      alt="Cobrar la mesa 3 en Estook TPV: 59,30 euros, en efectivo, con tarjeta o dividido"
+                      loading="lazy"
+                    /><span class="brillo"></span>
+                  </div>
+                </div>
+                <div class="chip-vivo" style="--c: var(--cobra); right: -2%; top: 16%">
+                  <i
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <rect x="2" y="5" width="20" height="14" rx="2" />
+                      <path d="M2 10h20" /></svg
+                  ></i>
+                  <div>59,30 € con tarjeta<small>Mesa 3 · cobrada</small></div>
+                </div>
+                <div class="chip-vivo" style="--c: #ffffff; left: -2%; bottom: 12%">
+                  <i
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"
+                      /></svg
+                  ></i>
+                  <div>El ticket, firmado<small>Con su QR tributario</small></div>
+                </div>
+              </div>
+            </div>
+            <div class="pantalla-petalo" style="--c: var(--coste)">
+              <div class="junto">
+                <div class="aparato pc">
+                  <span class="halo"></span>
+                  <div class="tapa">
+                    <div class="vidrio">
+                      <img
+                        src="/pantallas/almacen-pc.webp"
+                        alt="El almacén en la app de Estook: lo que vale hoy cada producto"
+                        loading="lazy"
+                      /><span class="brillo"></span>
+                    </div>
+                  </div>
+                  <div class="base"></div>
+                </div>
+                <div class="chip-vivo" style="--c: var(--coste); right: -1%; top: 8%">
+                  <i
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M21 8 12 3 3 8v8l9 5 9-5z" /></svg
+                  ></i>
+                  <div>Tu almacén vale hoy<small>Al precio de tus compras</small></div>
+                </div>
+              </div>
+            </div>
+            <div class="pantalla-petalo" style="--c: var(--equipo)">
+              <div class="junto">
+                <div class="aparato pc">
+                  <span class="halo"></span>
+                  <div class="tapa">
+                    <div class="vidrio">
+                      <img
+                        src="/pantallas/turnos-pc.webp"
+                        alt="Los turnos de la semana en la app de Estook, con los días libres y las vacaciones"
+                        loading="lazy"
+                      /><span class="brillo"></span>
+                    </div>
+                  </div>
+                  <div class="base"></div>
+                </div>
+                <div class="chip-vivo" style="--c: var(--equipo); left: -1%; bottom: 16%">
+                  <i
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7v5l3 2" /></svg
+                  ></i>
+                  <div>Ane ha fichado<small>Entrada a las 12:02</small></div>
+                </div>
+              </div>
+            </div>
+            <div class="pantalla-petalo" style="--c: var(--negocio)">
+              <div class="junto">
+                <div class="aparato movil">
+                  <span class="halo"></span>
+                  <div class="vidrio">
+                    <img
+                      src="/pantallas/panel-movil.webp"
+                      alt="El Panel de Estook en el móvil: las ventas de hoy y el ticket medio"
+                      loading="lazy"
+                    /><span class="brillo"></span>
+                  </div>
+                </div>
+                <div class="chip-vivo" style="--c: var(--negocio); left: 4%; top: 20%">
+                  <i
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="m3 17 6-6 4 4 8-8" />
+                      <path d="M14 7h7v7" /></svg
+                  ></i>
+                  <div>Ventas de hoy<small>Se suman al cobrar</small></div>
+                </div>
+                <div class="chip-vivo" style="--c: var(--naranja); right: 4%; bottom: 22%">
+                  <i
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M12 2 15 9l7 .6-5.3 4.6L18.3 21 12 17.3 5.7 21l1.6-6.8L2 9.6 9 9z"
+                      /></svg
+                  ></i>
+                  <div>Lo que más sale<small>Esta semana</small></div>
+                </div>
+              </div>
+            </div>
+            <div class="pantalla-petalo" style="--c: var(--fogon)">
+              <div class="junto">
+                <div class="aparato movil">
+                  <span class="halo"></span>
+                  <div class="vidrio">
+                    <img
+                      src="/pantallas/fogon-movil.webp"
+                      alt="Fogón, la IA de Estook, abierto en el móvil con las preguntas que se le pueden hacer"
+                      loading="lazy"
+                    /><span class="brillo"></span>
+                  </div>
+                </div>
+                <div class="chip-vivo" style="--c: var(--fogon); right: 4%; top: 24%">
+                  <i
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"
+                      /></svg
+                  ></i>
+                  <div>«¿Qué caduca mañana?»<small>Lo sabe por tu almacén</small></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ 4 · Un pedido, de principio a fin ════════════════════════════════ -->
+      <section class="pedido" aria-labelledby="titulo-pedido">
+        <div class="fijo">
+          <div class="titular">
+            <span class="antetitulo">Un pedido, de principio a fin</span>
+            <h2 id="titulo-pedido">Así viaja la mesa 3 por Estook.</h2>
+          </div>
+          <div class="escenario">
+            <article class="momento" style="--c: var(--vende)" data-luz="255,122,0">
+              <div class="que">
+                <span class="numero">01 · LA NOTA</span>
+                <h3>Ane toma nota en su móvil.</h3>
+                <p>
+                  En la mesa, sin ir a la barra. Las bebidas a la barra y los platos a la cocina,
+                  por pases.
+                </p>
+              </div>
+              <div class="donde">
+                <div class="aparato movil">
+                  <span class="halo"></span>
+                  <div class="vidrio">
+                    <img
+                      src="/pantallas/movil-mesa2.webp"
+                      alt="Una mesa abierta en Estook TPV en el móvil del camarero"
+                      loading="lazy"
+                    /><span class="brillo"></span>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="momento" style="--c: var(--fogon)" data-luz="244,63,94">
+              <div class="que">
+                <span class="numero">02 · LA COCINA</span>
+                <h3>La cocina lo ve al momento.</h3>
+                <p>Cada mesa con sus pases, sus notas y sus alergias. Sin papelitos ni gritos.</p>
+              </div>
+              <div class="donde">
+                <div class="aparato tablet">
+                  <span class="halo"></span>
+                  <div class="vidrio">
+                    <img
+                      src="/pantallas/cocina-tablet.webp"
+                      alt="La pantalla de cocina de Estook TPV con las comandas en marcha"
+                      loading="lazy"
+                    /><span class="brillo"></span>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="momento" style="--c: var(--cobra)" data-luz="34,197,94">
+              <div class="que">
+                <span class="numero">03 · LA SALA</span>
+                <h3>Sale, y la sala lo sabe.</h3>
+                <p>
+                  La mesa cambia de color en el plano: quien sirve sabe qué llevar sin preguntar.
+                </p>
+              </div>
+              <div class="donde">
+                <div class="aparato tablet">
+                  <span class="halo"></span>
+                  <div class="vidrio">
+                    <img
+                      src="/pantallas/sala-tablet.webp"
+                      alt="El plano de la sala con las mesas de colores"
+                      loading="lazy"
+                    /><span class="brillo"></span>
+                  </div>
+                </div>
+                <div class="burbuja-sale" style="--c: var(--cobra); right: 4%; top: 6%">
+                  <b>●</b> Mesa 2 · Todo listo
+                </div>
+              </div>
+            </article>
+            <article class="momento" style="--c: var(--cobra)" data-luz="34,197,94">
+              <div class="que">
+                <span class="numero">04 · EL COBRO</span>
+                <h3>Cobra en un toque.</h3>
+                <p>Toda la cuenta, por platos o a partes iguales. En la caja o en la misma mesa.</p>
+              </div>
+              <div class="donde">
+                <div class="aparato tablet">
+                  <span class="halo"></span>
+                  <div class="vidrio">
+                    <img
+                      src="/pantallas/cobrar-tablet.webp"
+                      alt="Cobrar 59,30 euros de la mesa 3"
+                      loading="lazy"
+                    /><span class="brillo"></span>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="momento" style="--c: #ffd29a" data-luz="255,190,120">
+              <div class="que">
+                <span class="numero">05 · EL TICKET</span>
+                <h3>Un ticket de verdad.</h3>
+                <p>
+                  Firmado y con su QR, como pide la ley. Y con otro QR para que el cliente pida su
+                  factura desde el móvil.
+                </p>
+              </div>
+              <div class="donde">
+                <div class="impresora">
+                  <div class="salida">
+                    <div
+                      class="papel"
+                      data-ticket
+                      role="img"
+                      aria-label="El ticket de la mesa 3, como sale de la impresora: Casa Lola, factura simplificada T-LOL-2026-000128, total 59,30 euros, con su QR tributario y el QR para pedir la factura"
+                    ></div>
+                  </div>
+                  <div class="boca"></div>
+                </div>
+              </div>
+            </article>
+            <article class="momento" style="--c: var(--negocio)" data-luz="56,189,248">
+              <div class="que">
+                <span class="numero">06 · TUS NÚMEROS</span>
+                <h3>Y todo lo demás, al día.</h3>
+                <p>
+                  La venta llega a tu Panel, el género se descuenta y el cierre de caja se hace
+                  solo.
+                </p>
+              </div>
+              <div class="donde">
+                <div class="aparato movil">
+                  <span class="halo"></span>
+                  <div class="vidrio">
+                    <img
+                      src="/pantallas/panel-movil.webp"
+                      alt="El Panel de Estook con las ventas de hoy"
+                      loading="lazy"
+                    /><span class="brillo"></span>
+                  </div>
+                </div>
+                <div class="burbuja-sale" style="--c: var(--cobra); left: 6%; top: 16%">
+                  <b>+59,30 €</b> Ventas de hoy
+                </div>
+                <div class="burbuja-sale" style="--c: var(--coste); right: 4%; top: 44%">
+                  <b>−1</b> Merluza en el almacén
+                </div>
+                <div class="burbuja-sale" style="--c: var(--naranja); left: 10%; bottom: 16%">
+                  <b>Mesa 3</b> libre en el plano
+                </div>
+              </div>
+            </article>
+          </div>
+          <div class="riel" role="group" aria-label="Los pasos del pedido">
+            <button type="button" style="--c: var(--vende)">
+              <i><b></b></i><span>La nota</span>
+            </button>
+            <button type="button" style="--c: var(--fogon)">
+              <i><b></b></i><span>La cocina</span>
+            </button>
+            <button type="button" style="--c: var(--cobra)">
+              <i><b></b></i><span>La sala</span>
+            </button>
+            <button type="button" style="--c: var(--cobra)">
+              <i><b></b></i><span>El cobro</span>
+            </button>
+            <button type="button" style="--c: #ffd29a">
+              <i><b></b></i><span>El ticket</span>
+            </button>
+            <button type="button" style="--c: var(--negocio)">
+              <i><b></b></i><span>Tus números</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ 5 · ¿Cómo funciona en tu móvil, tablet u ordenador? ═══════════════ -->
+      <section
+        class="seccion aparatos"
+        id="aparatos"
+        aria-labelledby="titulo-aparatos"
+        data-luz="255,122,0"
+      >
+        <div class="envoltura">
+          <div class="cabeza centro" data-aparece>
+            <span class="antetitulo">Donde tú quieras</span>
+            <h2 class="grande" id="titulo-aparatos">
+              ¿Cómo funciona en tu móvil, tablet u ordenador?
+            </h2>
+          </div>
+          <div class="controles" data-aparece>
+            <div class="pestanas" role="tablist" aria-label="Elige dónde">
+              <span class="bola" aria-hidden="true"></span>
+              <button
+                role="tab"
+                aria-selected="true"
+                aria-controls="cuadro-movil"
+                id="pestana-movil"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                >
+                  <rect x="6" y="2" width="12" height="20" rx="3" />
+                  <path d="M11 18h2" /></svg
+                >Móvil
+              </button>
+              <button
+                role="tab"
+                aria-selected="false"
+                aria-controls="cuadro-tablet"
+                id="pestana-tablet"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                >
+                  <rect x="3" y="4" width="18" height="16" rx="3" />
+                  <path d="M11 17h2" /></svg
+                >Tablet
+              </button>
+              <button role="tab" aria-selected="false" aria-controls="cuadro-pc" id="pestana-pc">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                >
+                  <rect x="3" y="4" width="18" height="12" rx="2" />
+                  <path d="M2 20h20" /></svg
+                >Ordenador
+              </button>
+            </div>
+            <button class="interruptor" role="switch" aria-checked="false" type="button">
+              <span class="riel-int" aria-hidden="true"></span>Se va internet
+            </button>
+          </div>
+          <div class="mesa-de-trabajo">
+            <div class="vista">
+              <div class="cuadro" id="cuadro-movil" role="tabpanel" aria-labelledby="pestana-movil">
+                <div class="aparato movil">
+                  <span class="halo"></span>
+                  <div class="vidrio">
+                    <img
+                      src="/pantallas/movil-mesas.webp"
+                      alt="Las mesas de la sala en el móvil de un camarero"
+                      loading="lazy"
+                    /><span class="brillo"></span>
+                  </div>
+                  <span class="en-linea" style="right: -14%; top: 7%">En línea</span
+                  ><span class="aviso-red">La cocina ya lo tiene, por la caja</span>
+                </div>
+              </div>
+              <div
+                class="cuadro"
+                id="cuadro-tablet"
+                role="tabpanel"
+                aria-labelledby="pestana-tablet"
+                hidden
+              >
+                <div class="aparato tablet">
+                  <span class="halo"></span>
+                  <div class="vidrio">
+                    <img
+                      src="/pantallas/sala-tablet.webp"
+                      alt="La sala en la tablet de la barra"
+                      loading="lazy"
+                    /><span class="brillo"></span>
+                  </div>
+                  <span class="en-linea" style="right: 3%; top: -5%">En línea</span
+                  ><span class="aviso-red">Sigues cobrando. Sube solo al volver</span>
+                </div>
+              </div>
+              <div
+                class="cuadro"
+                id="cuadro-pc"
+                role="tabpanel"
+                aria-labelledby="pestana-pc"
+                hidden
+              >
+                <div class="aparato pc">
+                  <span class="halo"></span>
+                  <div class="tapa">
+                    <div class="vidrio">
+                      <img
+                        src="/pantallas/sala-pc.webp"
+                        alt="La caja de Estook TPV en el ordenador"
+                        loading="lazy"
+                      /><span class="brillo"></span>
+                    </div>
+                  </div>
+                  <div class="base"></div>
+                  <span class="en-linea" style="right: 3%; top: -5%">En línea</span
+                  ><span class="aviso-red">La caja imprime y cobra sin internet</span>
+                </div>
+              </div>
+            </div>
+            <div class="cuenta" aria-live="polite">
+              <span class="antetitulo" data-titulo-aparato>En tu móvil</span>
+              <h3 data-frase-aparato>Cada camarero, con la sala en el bolsillo.</h3>
+              <ul data-lista-aparato></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ 6 · Y todo lo demás ══════════════════════════════════════════════ -->
+      <section class="seccion suite" id="todo" aria-labelledby="titulo-suite" data-luz="139,92,246">
+        <div class="envoltura">
+          <div class="cabeza" data-aparece>
+            <span class="antetitulo">Y además</span>
+            <h2 class="grande" id="titulo-suite">También lo que pasa fuera de la sala.</h2>
+          </div>
+          <div class="rejilla-suite">
+            <article class="tarjeta t-carta" style="--c: var(--naranja)" data-aparece>
+              <div class="arriba-t">
+                <span class="icono"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path
+                      d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"
+                    /></svg></span
+                ><span class="chapita viva">Disponible</span>
+              </div>
+              <h3>Tu carta, en un QR.</h3>
+              <p>Tus clientes la abren en el móvil, con tu nota de Google y tu horario.</p>
+              <div class="aparato movil mini-movil">
+                <div class="vidrio">
+                  <img
+                    src="/pantallas/carta-online.webp"
+                    alt="La carta online de Casa Lola en el móvil"
+                    loading="lazy"
+                  /><span class="brillo"></span>
+                </div>
+              </div>
+            </article>
+            <article class="tarjeta t-reservas" style="--c: var(--negocio)" data-aparece>
+              <div class="arriba-t">
+                <span class="icono"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <rect x="3" y="5" width="18" height="16" rx="2" />
+                    <path d="M16 3v4M8 3v4M3 11h18M9 16l2 2 4-4" /></svg></span
+                ><span class="chapita viva">Disponible</span>
+              </div>
+              <h3>Reservas por internet.</h3>
+              <p>A cualquier hora, desde tu carta, tu Instagram o tu web. Te llegan con su mesa.</p>
+              <div class="aparato movil mini-movil">
+                <div class="vidrio">
+                  <img
+                    src="/pantallas/reservar.webp"
+                    alt="La página para reservar mesa en Casa Lola"
+                    loading="lazy"
+                  /><span class="brillo"></span>
+                </div>
+              </div>
+            </article>
+            <article class="tarjeta t-equipo" style="--c: var(--equipo)" data-aparece>
+              <div class="arriba-t">
+                <span class="icono"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <circle cx="9" cy="8" r="3.5" />
+                    <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+                    <circle cx="17.5" cy="9" r="2.5" />
+                    <path d="M16 14.2a5 5 0 0 1 5.5 5.8" /></svg></span
+                ><span class="chapita viva">Disponible</span>
+              </div>
+              <h3>Tu equipo, en orden.</h3>
+              <p>
+                Los horarios, quién ha fichado, sus horas frente a su contrato, los días libres y
+                las vacaciones.
+              </p>
+              <div class="etiquetas">
+                <span>Horarios</span><span>Fichajes</span><span>Horas</span><span>Horas de más</span
+                ><span>Días libres</span><span>Vacaciones</span>
+              </div>
+              <div class="aparato movil mini-movil">
+                <div class="vidrio">
+                  <img
+                    src="/pantallas/turnos-movil.webp"
+                    alt="Los turnos de la semana en el móvil"
+                    loading="lazy"
+                  /><span class="brillo"></span>
+                </div>
+              </div>
+            </article>
+            <article class="tarjeta t-domicilio" style="--c: var(--cobra)" data-aparece>
+              <div class="arriba-t">
+                <span class="icono"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <circle cx="6" cy="17" r="3" />
+                    <circle cx="18" cy="17" r="3" />
+                    <path d="M9 17h6l-2-6h-4M15 11l2-4h3M6 14l2-5h3" /></svg></span
+                ><span class="chapita">Próximamente</span>
+              </div>
+              <h3>Pedidos a domicilio, conectados.</h3>
+              <p>
+                Cada app de reparto con sus precios ya la pones en tu carta. Muy pronto, sus pedidos
+                entrarán solos en tu cocina.
+              </p>
+              <div class="flujo-reparto">
+                <span>App de reparto</span><em>→</em><span>Cocina</span><em>→</em><span>Caja</span
+                ><em>→</em><span>Almacén</span>
+              </div>
+            </article>
+            <article class="tarjeta t-google" style="--c: var(--coste)" data-aparece>
+              <div class="arriba-t">
+                <span class="icono"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+                    <circle cx="12" cy="9.5" r="2.5" /></svg></span
+                ><span class="chapita viva">Disponible</span>
+              </div>
+              <h3>Tu negocio en Google.</h3>
+              <p>
+                Tu nota y tus reseñas, en el Panel. Si baja, te avisa. Y Fogón te escribe la
+                respuesta.
+              </p>
+              <div class="nota-google">
+                <strong>4,6</strong>
+                <div>
+                  <span class="estrellas">★★★★★</span><small>Tu nota en Google, al día</small>
+                </div>
+                <span class="sube">+0,1 este mes</span>
+              </div>
+            </article>
+          </div>
+
+          <div class="fogon-bloque" data-luz="244,63,94">
+            <div class="cuenta" data-aparece>
+              <div class="marca-fogon"><img src="/marca/fogon.webp" alt="" /></div>
+              <span class="antetitulo" style="--c: var(--fogon)">Fogón, la IA de Estook</span>
+              <h2>Un ayudante que conoce <span style="color: #fb7185">tu cocina.</span></h2>
+              <p class="entradilla">
+                Trabaja donde tú trabajas: lee, prepara y responde. Lo que propone, lo decides tú.
+              </p>
+              <div class="sabe">
+                <div><b>Lee el albarán</b>Le haces una foto y queda apuntado en tu almacén.</div>
+                <div><b>Prepara el pedido</b>Con lo que gastas y lo que viene esta semana.</div>
+                <div><b>Hace el cuadrante</b>Con las horas de cada uno y tus reglas.</div>
+                <div><b>Responde reseñas</b>Te escribe la respuesta, cercana o formal.</div>
+              </div>
+              <p class="regla">Estook hace las cuentas, Fogón propone y tú confirmas.</p>
+            </div>
+            <div class="pantalla-fogon" data-aparece>
+              <div class="aparato pc" style="--c: var(--fogon)">
+                <span class="halo"></span>
+                <div class="tapa">
+                  <div class="vidrio">
+                    <img
+                      src="/pantallas/fogon-pc.webp"
+                      alt="Fogón abierto junto al Panel de Estook, con preguntas como «¿Qué tengo que atender hoy?»"
+                      loading="lazy"
+                    /><span class="brillo"></span>
+                  </div>
+                </div>
+                <div class="base"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ 7 · Los precios ══════════════════════════════════════════════════ -->
+      <section class="seccion precios" id="precios" aria-labelledby="titulo-precios">
+        <div class="fondo-plan" aria-hidden="true"></div>
+        <div class="envoltura">
+          <div class="cabeza centro" data-aparece>
+            <span class="antetitulo">Precios</span>
+            <h2 class="grande" id="titulo-precios">Un precio claro, por local.</h2>
+            <div class="alterna" role="group" aria-label="Cómo pagas">
+              <span class="bola" aria-hidden="true"></span>
+              <button type="button" aria-pressed="true" data-periodo="mes">Al mes</button>
+              <button type="button" aria-pressed="false" data-periodo="ano">
+                Al año <span class="regalo">1 mes gratis</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div data-carrusel></div>
+      </section>
+
+      <!-- ══ 8 · Preguntas y el cierre ════════════════════════════════════════ -->
+      <section class="seccion preguntas" aria-labelledby="titulo-preguntas" data-luz="255,122,0">
+        <div class="envoltura">
+          <div class="cabeza centro" data-aparece>
+            <span class="antetitulo">Preguntas</span>
+            <h2 class="grande" id="titulo-preguntas">Lo que nos suelen preguntar.</h2>
+          </div>
+          <div class="lista" data-preguntas>
+            <details class="pregunta" data-aparece>
+              <summary>¿Tengo que cambiar de TPV?</summary>
+              <p>
+                Con Pro, Estook trae su propio TPV: la sala, la cocina y la caja, en los aparatos
+                que quieras. Si prefieres seguir con el tuyo, el plan Esencial lo conectará (muy
+                pronto, empezando por Ágora).
+              </p>
+            </details>
+            <details class="pregunta" data-aparece>
+              <summary>¿Y si se va internet?</summary>
+              <p>
+                Sigues trabajando. Cada aparato guarda lo que haces y la caja de Windows cobra,
+                firma el ticket e imprime sin conexión. Cuando vuelve, todo sube solo.
+              </p>
+            </details>
+            <details class="pregunta" data-aparece>
+              <summary>¿En qué aparatos funciona?</summary>
+              <p>
+                En el móvil, la tablet y el ordenador. La app de gestión va en el navegador o
+                instalada; Estook TPV tiene su caja para Windows y va en tablets y móviles.
+              </p>
+            </details>
+            <details class="pregunta" data-aparece>
+              <summary>¿El ticket cumple con Hacienda?</summary>
+              <p>
+                Sí. Cada ticket sale firmado, con su número y su QR tributario, como pide la ley
+                antifraude. Y lleva otro QR para que tu cliente pida su factura desde el móvil.
+              </p>
+            </details>
+            <details class="pregunta" data-aparece>
+              <summary>¿Hay permanencia?</summary>
+              <p>
+                No. Pagas por local, al mes o al año (el año te sale con un mes gratis), y cancelas
+                cuando quieras desde Ajustes.
+              </p>
+            </details>
+            <details class="pregunta" data-aparece>
+              <summary>¿Qué es Fogón?</summary>
+              <p>
+                La IA de Estook. Lee tus albaranes, prepara el pedido, te ayuda con el cuadrante y
+                responde reseñas. Viene en tu plan: con Pro, 500 preguntas al mes.
+              </p>
+            </details>
+            <details class="pregunta" data-aparece>
+              <summary>¿Mis datos son míos?</summary>
+              <p>
+                Siempre. Los puedes exportar cuando quieras, y si cierras por temporada, la Pausa
+                los guarda por 9 € al mes.
+              </p>
+            </details>
+            <details class="pregunta" data-aparece>
+              <summary>¿Me ayudáis a empezar?</summary>
+              <p>
+                Sí. Con Pro, te acompañamos en la puesta en marcha: la carta, la sala, los aparatos
+                y tu equipo. Escríbenos a info@estook.com o llama al 672 29 62 26.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="seccion cierre" aria-labelledby="titulo-cierre" data-luz="255,122,0">
+        <div class="resplandor" aria-hidden="true"></div>
+        <div class="envoltura" data-aparece>
+          <div class="llama-final" aria-hidden="true">
+            <canvas width="180" height="240"></canvas>
+          </div>
+          <h2 class="enorme" id="titulo-cierre">
+            Enciende tu restaurante <span class="fuego-texto">hoy.</span>
+          </h2>
+          <p class="entradilla">
+            Crea tu cuenta, pon tu carta y abre la primera mesa. Te acompañamos en cada paso.
+          </p>
+          <div class="llamadas">
+            <a class="boton principal" href="/app/#/crear-cuenta" data-empezar
+              >Crear cuenta <span class="flecha">→</span></a
+            >
+            <a class="boton cristal" href="/contacto/">Hablar con nosotros</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div data-pie></div>
+
+    <script type="module" src="/src/web/inicio.ts"></script>
   </body>
 </html>

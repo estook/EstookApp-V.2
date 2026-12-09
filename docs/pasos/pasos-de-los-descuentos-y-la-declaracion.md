@@ -62,7 +62,7 @@ git pull
   - **Firmada el:** la fecha de hoy.
   - **Lugar (localidad, país):** tu localidad, y «España».
 - Pulsa **Guardar**.
-- **Qué debe salir:** la declaración deja de decir «borrador». En Estook (IKATZ), en **Ajustes** →
+- **Qué debe salir:** desaparece el aviso «Sin firmar». En Estook (IKATZ), en **Ajustes** →
   **Facturación** → la tarjeta **«Declaración responsable»**: lleva tu nombre, tu NIF y la versión
   **1.2**, y su PDF se descarga.
 

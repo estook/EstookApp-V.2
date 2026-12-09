@@ -123,8 +123,18 @@ test('la declaración responsable se lee y se baja en PDF, y dice que es un borr
 }) => {
   await abrirLaFacturacion(page);
   await page.getByRole('button', { name: 'Leerla' }).click();
-  await expect(page.getByText('Borrador', { exact: true })).toBeVisible();
-  await expect(page.getByText('El componente externo: Verifacti')).toBeVisible();
+  // La de la ley (Orden HAC/1177/2024, art. 15; 0173): su título, y sin firmar hasta que la firma
+  // quien hace Estook en el admin.
+  await expect(
+    page.getByRole('heading', {
+      name: 'DECLARACIÓN RESPONSABLE DEL SISTEMA INFORMÁTICO DE FACTURACIÓN',
+    }),
+  ).toBeVisible();
+  await expect(page.getByText('Sin firmar', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Componente de otro productor (art. 15.4 de la orden)'),
+  ).toBeVisible();
+  await expect(page.getByText(/^Verifacti \(Bilbabit SL\)/)).toBeVisible();
   const bajada = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Descargarla en PDF' }).click();
   expect((await bajada).suggestedFilename()).toMatch(/^declaracion-responsable-estook-.*\.pdf$/);

@@ -8,17 +8,17 @@ import { abrirSinQueSeCaiga } from './abrir.ts';
  * ensena **no es el Panel sino la puerta**: sin haber entrado no se pinta ni una
  * barra ni un dato, que es exactamente lo que tiene que pasar.
  *
- * La web, desde la 0042, es la portada basica; la carta, desde la entrega O (0047),
+ * La web, desde la 0174, es la portada nueva (oscura, con su intro); la carta, desde la entrega O (0047),
  * la de cada local, y en su raiz explica que es. Ya no queda ninguna pantalla de
  * cimientos de M0 a la vista de nadie.
  */
 const APLICACIONES = [
-  // Desde la 0042 la web es la portada básica, con sus dos accesos.
+  // Desde la 0174 la web es la portada nueva: lo primero que se lee es su titular.
   {
     nombre: 'web',
     url: 'http://localhost:5173/',
     titulo: /Estook/,
-    puerta: 'Tu cocina, bajo control',
+    puerta: 'Todo tu restaurante, en una sola app.',
   },
   { nombre: 'app', url: 'http://localhost:5174/', titulo: /Estook/, puerta: 'Entra en Estook' },
   // La raíz de la carta explica qué es (0047): cada local tiene la suya.
@@ -91,18 +91,18 @@ for (const aplicacion of APLICACIONES) {
 /**
  * Las que no eligen tema se quedan claras, **aunque el sistema sea oscuro**.
  *
- * De las cinco aplicaciones, solo `app` tiene modo oscuro, y `tpv` es siempre oscura (T1):
- * la web pública y la carta no llaman a `usarTema`, así que su `<html>` no lleva `data-tema`. Si el
+ * De las cinco aplicaciones, solo `app` tiene modo oscuro, y `tpv` (T1) y la web pública (0174)
+ * son siempre oscuras: la carta no llama a `usarTema`, así que su `<html>` no lleva `data-tema`. Si el
  * gancho que decide el logotipo respondiera «lo que diga el sistema» por defecto,
- * con el móvil en oscuro esas dos pintarían **el logotipo claro sobre una página
+ * con el móvil en oscuro la carta pintaría **el logotipo claro sobre una página
  * clara**: invisible. Es el mismo fallo del logotipo, al revés.
  */
 test.describe('con el sistema en oscuro', () => {
   test.use({ colorScheme: 'dark' });
 
-  // La app sigue el tema del aparato, y Estook TPV es siempre oscuro (T1, 0107).
+  // La app sigue el tema del aparato; Estook TPV (T1, 0107) y la web (0174) son siempre oscuros.
   for (const { nombre, url } of APLICACIONES.filter(
-    (a) => a.nombre !== 'app' && a.nombre !== 'tpv',
+    (a) => a.nombre !== 'app' && a.nombre !== 'tpv' && a.nombre !== 'web',
   )) {
     test(`${nombre} sigue clara, y su logotipo se lee`, async ({ page }) => {
       await abrirSinQueSeCaiga(page, url);
@@ -113,7 +113,7 @@ test.describe('con el sistema en oscuro', () => {
       const fondo = await page.evaluate(() =>
         window.getComputedStyle(document.documentElement).getPropertyValue('--color-fondo').trim(),
       );
-      expect(fondo, 'la web pública no tiene modo oscuro').toBe('#f1efea');
+      expect(fondo, 'la carta no tiene modo oscuro').toBe('#f1efea');
 
       const logos = page.getByRole('img', { name: 'Estook', exact: true });
       if ((await logos.count()) > 0) {

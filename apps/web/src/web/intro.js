@@ -632,8 +632,12 @@
     else window.scrollTo(0, 0);
   };
   window.addEventListener('scroll', quietaArriba, { passive: true });
+  // Sin barra de desplazamiento mientras dura: arrastrarla en el ordenador se saltaba la intro
+  // (Richi, 10-dic). El tabulador y los enlaces siguen pudiendo bajar, y entonces la cierran.
+  raiz.classList.add('intro-quieta');
   requestAnimationFrame(() => window.ESTOOK?.lenis?.stop());
   const soltar = () => {
+    raiz.classList.remove('intro-quieta');
     vigia.kill();
     window.removeEventListener('keydown', teclas);
     window.removeEventListener('scroll', quietaArriba);

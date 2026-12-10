@@ -88,6 +88,12 @@ html.lenis,
 html.lenis body {
   height: auto;
 }
+/* Mientras dura la intro, sin barra que arrastrar; el hueco se guarda para que nada salte al
+   terminar. */
+html.intro-quieta {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
 .lenis.lenis-smooth {
   scroll-behavior: auto !important;
 }
@@ -1623,6 +1629,9 @@ h3 {
   color: var(--suave);
   font-size: 16.5px;
 }
+.aparatos .sin-red-corto {
+  display: none;
+}
 .aparatos .cuenta li::before {
   content: '';
   flex: none;
@@ -2032,16 +2041,18 @@ h3 {
   z-index: 0;
   pointer-events: none;
   white-space: nowrap;
-  font-size: clamp(120px, 25vw, 380px);
+  font-size: clamp(120px, 21vw, 300px);
   font-weight: 900;
-  letter-spacing: -0.07em;
+  letter-spacing: -0.025em;
   line-height: 0.8;
   color: transparent;
-  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.2);
+  /* Relleno que se desvanece hacia abajo, sin contorno: el contorno dibujaba por dentro las piezas
+     de cada letra y se veían rayas cortadas (Richi, 10-dic). */
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--c) 70%, transparent),
-    transparent 85%
+    color-mix(in srgb, var(--c) 42%, transparent),
+    color-mix(in srgb, var(--c) 20%, transparent) 60%,
+    color-mix(in srgb, var(--c) 6%, transparent)
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -2138,7 +2149,8 @@ h3 {
 }
 .flechas-carrusel {
   position: absolute;
-  z-index: 5;
+  /* Por encima de las tarjetas de al lado, que las tapaban y se comían el clic (10-dic). */
+  z-index: 20;
   left: 0;
   right: 0;
   top: 50%;
@@ -2260,6 +2272,64 @@ h3 {
 .cierre {
   text-align: center;
   overflow: hidden;
+  isolation: isolate;
+}
+/* ── La foto del cierre: a oscuras, y el ratón la ilumina como una linterna ── */
+.foto-cierre {
+  --fx: 78%;
+  --fy: 46%;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* Difuminada arriba y abajo, para que entre y salga del fondo de la página sin borde. */
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 16%, #000 80%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 16%, #000 80%, transparent);
+}
+.foto-cierre .capa,
+.foto-cierre picture,
+.foto-cierre img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.foto-cierre img {
+  object-fit: cover;
+  object-position: right center;
+}
+.foto-cierre .oscura img {
+  filter: brightness(0.3) saturate(0.8) blur(0.6px);
+}
+.foto-cierre .clara {
+  -webkit-mask-image: radial-gradient(
+    circle var(--radio-linterna, 300px) at var(--fx) var(--fy),
+    #000 20%,
+    rgba(0, 0, 0, 0.6) 50%,
+    transparent 75%
+  );
+  mask-image: radial-gradient(
+    circle var(--radio-linterna, 300px) at var(--fx) var(--fy),
+    #000 20%,
+    rgba(0, 0, 0, 0.6) 50%,
+    transparent 75%
+  );
+}
+.foto-cierre .clara img {
+  filter: brightness(1.05) saturate(1);
+}
+/* Oscuro por la izquierda, donde va el texto. */
+.foto-cierre::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(7, 8, 9, 0.92) 0%,
+    rgba(7, 8, 9, 0.72) 30%,
+    rgba(7, 8, 9, 0.1) 58%,
+    transparent 75%
+  );
 }
 .cierre .llama-final {
   width: 90px;
@@ -2294,6 +2364,36 @@ h3 {
   background: radial-gradient(closest-side, rgba(255, 122, 0, 0.3), transparent);
   pointer-events: none;
   z-index: -1;
+}
+@media (min-width: 681px) {
+  .cierre {
+    text-align: left;
+    min-height: max(540px, calc(100vw / 2.63));
+    display: flex;
+    align-items: center;
+    padding-block: 64px;
+  }
+  .cierre .llama-final {
+    margin: 0 0 14px -14px;
+    width: 60px;
+    height: 80px;
+  }
+  .cierre h2.enorme {
+    font-size: clamp(40px, 4.4vw, 68px);
+    margin-inline: 0;
+    max-width: 9.5ch;
+  }
+  .cierre .entradilla {
+    margin: 20px 0 0;
+    max-width: 30ch;
+  }
+  .cierre .llamadas {
+    justify-content: flex-start;
+  }
+  .cierre .resplandor {
+    left: 20%;
+    opacity: 0.6;
+  }
 }
 
 /* ── El pie ──────────────────────────────────────────────────── */
@@ -3541,10 +3641,36 @@ h3 {
     font-size: 15px;
   }
 
-  /* «Donde tú quieras»: en el móvil no (Richi, 10-dic). Lo de sin internet lo cuenta
-     «¿Y si se va internet?», en las preguntas. */
-  .aparatos {
+  /* Sin internet: el título y cuatro líneas; el aparato de muestra no cabe (Richi, 10-dic). */
+  .aparatos .controles,
+  .aparatos .mesa-de-trabajo {
     display: none;
+  }
+  .aparatos .sin-red-corto {
+    display: grid;
+    gap: 12px;
+    list-style: none;
+    padding: 0;
+    margin: 0 auto;
+    max-width: 340px;
+  }
+  .aparatos .sin-red-corto li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    color: var(--suave);
+    font-size: 15px;
+    text-align: left;
+  }
+  .aparatos .sin-red-corto li::before {
+    content: '';
+    flex: none;
+    margin-top: 7px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--naranja);
+    box-shadow: 0 0 10px var(--naranja);
   }
 
   /* «Y además»: las tarjetas de lado, una tras otra, deslizando con el dedo */
@@ -3619,12 +3745,16 @@ h3 {
     font-size: 14px;
   }
 
-  /* Los precios */
+  /* Los precios: el nombre del plan, encima de la tarjeta, que se lea entero */
   .carrusel {
-    height: 540px;
-    margin-top: 22px;
+    height: 610px;
+    margin-top: 14px;
+  }
+  .nombre-gigante {
+    top: 46px;
   }
   .tarjeta-plan {
+    top: calc(50% + 36px);
     width: min(340px, 86vw);
     padding: 20px;
   }
@@ -3634,6 +3764,28 @@ h3 {
   .tarjeta-plan ul {
     gap: 7px;
     font-size: 13.5px;
+  }
+
+  /* El cierre: la foto cuadrada, el texto en medio, la luz quieta sobre la tablet */
+  .cierre {
+    padding-block: 110px 96px;
+  }
+  .foto-cierre {
+    --fx: 64%;
+    --fy: 34%;
+    --radio-linterna: 220px;
+  }
+  .foto-cierre img {
+    object-position: 62% center;
+  }
+  .foto-cierre .oscura img {
+    filter: brightness(0.3) saturate(0.85) blur(0.6px);
+  }
+  .foto-cierre .clara img {
+    filter: brightness(0.62) saturate(0.9);
+  }
+  .foto-cierre::after {
+    background: radial-gradient(90% 60% at 50% 55%, rgba(7, 8, 9, 0.55), transparent 80%);
   }
 
   /* Las descargas: cada tarjeta, lo justo */
@@ -3678,6 +3830,37 @@ h3 {
   .pregunta summary {
     padding: 16px 18px;
     font-size: 15px;
+  }
+}
+
+/* ── En las pantallas táctiles, lo que más pesa, fuera (Richi, 10-dic: en Android «vibra»). ──
+   Medido con el procesador de un móvil medio: el grano que se mueve sin parar costaba la mitad de
+   cada fotograma, y el desenfoque de cristal de las tarjetas casi otro tanto. Sobre un fondo oscuro
+   y liso apenas se ven, y con Lenis llevando el dedo, cada fotograma tarde era un tirón. La
+   cabecera y el menú conservan su cristal: pasan por encima del contenido y ahí sí se nota. */
+@media (hover: none) {
+  .fondo-vivo .grano {
+    animation: none;
+  }
+  .boton.cristal,
+  .flechas-carrusel button {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(32, 34, 37, 0.92);
+  }
+  .chip-vivo,
+  .burbuja-sale,
+  .evento {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .evento {
+    background: rgba(18, 20, 22, 0.88);
+  }
+  .tarjeta-plan {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: linear-gradient(170deg, rgba(38, 40, 44, 0.94), rgba(17, 19, 21, 0.96));
   }
 }
 

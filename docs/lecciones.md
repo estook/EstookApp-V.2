@@ -1461,3 +1461,10 @@
      enorme: el menú, los precios, las tarjetas, un aparato que no cabía. Lo vio Richi. **Antes de
      entregar algo que se ve, se hacen capturas del móvil de cada página, pantalla a pantalla, y se
      miran todas**: lo que no cabe o sobra se ve de un vistazo.
+
+313. **Una variable que cambia en la raíz de la página la recalcula entera en cada fotograma.** La
+     luz del fondo de la web cambiaba `--luz` en `<html>` durante 1,2 s en cada parte; en un Android
+     medio, eso y el grano que se movía sin parar daban tirones que Richi veía como «vibra». No se
+     veía en el ordenador. **Lo que se anima se escribe solo en el elemento que lo usa, y el
+     rendimiento se mide con el procesador frenado (`Emulation.setCPUThrottlingRate`) y el dedo
+     simulado antes de suponer la causa.**

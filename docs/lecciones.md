@@ -1468,3 +1468,9 @@
      veía en el ordenador. **Lo que se anima se escribe solo en el elemento que lo usa, y el
      rendimiento se mide con el procesador frenado (`Emulation.setCPUThrottlingRate`) y el dedo
      simulado antes de suponer la causa.**
+
+314. **Lo que falla se arregla; no se quita.** Arrastrar la barra lateral se saltaba la intro, y en
+     vez de arreglarlo se quitó la barra mientras duraba: quien no tiene rueda se quedaba sin poder
+     bajar. Richi: «te dije que lo arreglases, y has optado por quitarla». **Si algo no funciona, se
+     hace funcionar; quitarlo es otra decisión, que se pregunta.** Lo mismo con el vídeo: «por
+     partes» resolvía el deslizamiento rápido a costa de que dejara de seguir a la mano.

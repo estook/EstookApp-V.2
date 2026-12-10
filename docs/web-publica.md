@@ -24,8 +24,9 @@ cuenta** (en el móvil, en su menú). Abajo, el pie con lo legal.
 - **Crear cuenta** → `estook.com/app/#/crear-cuenta`.
 - **Entrar** → `estook.com/app/`.
 
-**La intro:** arranca negra, se enciende al deslizar y al terminar se cierra; al subir ya no se vuelve,
-solo con «Ver la intro otra vez». En la misma visita no se repite (`sessionStorage`, sin
+**La intro:** arranca negra y el vídeo sigue al deslizamiento, hacia delante y hacia atrás, hasta
+«Estook lo controla» (con el logo); de ahí el zoom al fuego y la portada van solos (0178). Al
+terminar se cierra; al subir ya no se vuelve, solo con «Ver la intro otra vez». En la misma visita no se repite (`sessionStorage`, sin
 consentimiento: 0174, apartado 3).
 
 **La oferta y el vendedor:** si está encendida en **admin → Oferta**, la portada dice «Prueba N días

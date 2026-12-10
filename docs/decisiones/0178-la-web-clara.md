@@ -1,10 +1,11 @@
-# 0178 · La web clara: sin tirones, textos profesionales y la foto del cierre
+# 0178 · La web clara: la intro con la mano, sin tirones, textos profesionales y la foto del cierre
 
 **Fecha:** 10 de diciembre de 2026
 **Estado:** en `la-web-clara`, en su PR. Sin migración y sin tocar la API.
 **Sale de:** Richi, 10-dic, con la [0177](0177-la-web-en-el-movil.md) ya publicada. Pidió que se
 entienda de verdad qué es Estook y qué ofrece, y que se diga con seriedad: «quién es Ane?».
-**Cambia:** la web de la [0174](0174-la-web-nueva.md) y la [0177](0177-la-web-en-el-movil.md).
+**Cambia:** la web de la [0174](0174-la-web-nueva.md) y la [0177](0177-la-web-en-el-movil.md)
+(la intro por partes de su apartado 1 queda sustituida por la de aquí).
 
 ## 1 · Sin tirones al deslizar (Android)
 
@@ -26,11 +27,34 @@ entienda de verdad qué es Estook y qué ofrece, y que se diga con seriedad: «q
 
 No se ha probado en un Android de verdad: lo comprueba Richi (pasos).
 
-## 2 · La intro, sin saltos por la barra lateral
+## 2 · La intro, con la mano
 
-En el ordenador, arrastrar la barra de desplazamiento daba un salto grande y eso cerraba la intro.
-Ahora, mientras dura, la página no tiene barra (y su hueco se guarda para que nada salte al
-terminar). El tabulador y los enlaces siguen pudiendo bajar.
+Richi, 10-dic, al ver la primera versión de esta PR:
+
+- **El vídeo hacía «bumeranes».** Desde la mitad, iba y volvía en bucle por su cuenta, y antes se
+  movía un poco solo aunque estuvieras quieto.
+- **El ritmo era raro.** Con la intro por partes de la 0177, cada gesto lanzaba un trozo a
+  velocidad fija: deslizando rápido iba sola y deslizando despacio, muy lenta.
+- **Faltaba la barra lateral.** Para que arrastrarla no se saltara la intro, se había quitado. Pero
+  quien no tiene rueda la necesita: había que arreglarla, no quitarla.
+
+Lo que hay ahora:
+
+- **El vídeo sigue al deslizamiento:** hacia delante avanza, hacia atrás retrocede y, si paras, se
+  para. Va siempre en orden, sin bucles, y cada fotograma se funde con el siguiente para que
+  despacio no vaya a saltos. Las chispas solo nacen mientras se desliza.
+- **Más corto:** todo el tramo con la mano son 150vh en el ordenador (unos 15 golpes de rueda) y
+  unos 130vh en el móvil.
+- **La barra lateral, a la vista.** Arrastrarla mueve la intro como la rueda o el dedo. Si se
+  arrastra hasta mucho más abajo, la intro se cierra y la página se queda donde se quería ir.
+- **«Estook», con su logo.** En «Estook lo controla. Tú ahorras.», «Estook» es el logo. Su barra
+  naranja se dibuja, las letras suben desde una ranura y una luz de fuego las recorre. Mientras
+  está, el fuego baja un poco para que se lea.
+- **Después, va sola.** El zoom al fuego, el naranja y la portada duran unos 3 segundos, sin
+  vuelta atrás. La página se sujeta mientras tanto (en lo táctil se corta también la inercia del
+  dedo). Tras el tramo con la mano queda un colchón, para que un deslizamiento fuerte no enseñe lo
+  de abajo antes de sujetarla.
+- **«Saltar la intro»** la reproduce entera en unos 4 segundos, como en la 0177.
 
 ## 3 · Precios
 

@@ -99,6 +99,11 @@ export function Privacidad() {
           <li>Sentry: el registro de errores de la aplicación.</li>
           <li>GitHub: la publicación de esta web y de la aplicación.</li>
           <li>
+            Formspree: el formulario de Contacto de esta web. Recibe lo que escribes en él (tu
+            nombre, tu correo, tu local y tu mensaje) y nos lo hace llegar a info@estook.com, para
+            contestarte.
+          </li>
+          <li>
             Anthropic: Fogón, la inteligencia artificial de Estook, si tu negocio la tiene
             encendida. Lee tu pregunta y un resumen corto de tu local, sin nombres de personas, y no
             lo usa para entrenar.

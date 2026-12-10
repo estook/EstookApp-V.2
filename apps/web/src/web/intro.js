@@ -543,7 +543,16 @@
   };
 
   ajustar();
+  // Solo un cambio de tamaño de verdad: en el móvil, la barra del navegador cambia el alto al
+  // deslizar, y rehacer el lienzo entonces lo borraba y lo hacía temblar (10-dic).
+  let anchoDeAntes = innerWidth;
+  let altoDeAntes = innerHeight;
   window.addEventListener('resize', () => {
+    const deVerdad =
+      innerWidth !== anchoDeAntes || Math.abs(innerHeight - altoDeAntes) > altoDeAntes * 0.25;
+    if (window.matchMedia('(hover: none)').matches && !deVerdad) return;
+    anchoDeAntes = innerWidth;
+    altoDeAntes = innerHeight;
     ajustar();
     alMover(p);
   });

@@ -120,6 +120,14 @@
                 placeholder="Cuéntanos un poco de tu local y lo que necesitas."
               ></textarea>
             </div>
+            <!-- La trampa para los robots: una persona no la ve ni llega a ella con el tabulador. -->
+            <input
+              class="trampa"
+              name="_gotcha"
+              tabindex="-1"
+              autocomplete="off"
+              aria-hidden="true"
+            />
             <label class="casilla"
               ><input type="checkbox" required />
               <span>He leído la <a href="/privacidad/">privacidad</a>.</span></label
@@ -128,8 +136,11 @@
               Enviar <span class="flecha">→</span>
             </button>
             <p class="pequeno" data-hecho hidden role="status">
-              Se ha abierto tu correo con el mensaje listo: solo falta enviarlo. Si no se abre,
-              escríbenos a info@estook.com.
+              Mensaje enviado. Te contestamos a tu correo lo antes posible.
+            </p>
+            <p class="pequeno" data-fallo hidden role="alert">
+              No se ha podido enviar. Inténtalo otra vez, o escríbenos a info@estook.com o llámanos
+              al 672 29 62 26.
             </p>
           </form>
         </div>

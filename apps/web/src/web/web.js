@@ -15,6 +15,20 @@
   const g = window.gsap;
   const ST = window.ScrollTrigger;
   if (g && ST) g.registerPlugin(ST);
+  // En el móvil, la barra del navegador sale y se esconde al deslizar, y la ventana cambia de
+  // alto a cada momento. Eso no es cambiar de tamaño: recolocar ahí lo hacía temblar todo
+  // (Richi, 10-dic). Se recoloca al cambiar el ancho (girar el móvil) o un alto de verdad.
+  const alCambiarDeTamano = (hacer) => {
+    let ancho = innerWidth;
+    let alto = innerHeight;
+    window.addEventListener('resize', () => {
+      const deVerdad = innerWidth !== ancho || Math.abs(innerHeight - alto) > alto * 0.25;
+      if (tactil && !deVerdad) return;
+      ancho = innerWidth;
+      alto = innerHeight;
+      hacer();
+    });
+  };
   const ESTOOK = (window.ESTOOK = Object.assign(window.ESTOOK || {}, {
     LOGO,
     SIMBOLO,
@@ -136,7 +150,19 @@
   // ══ El desplazamiento suave ════════════════════════════════════
   let lenis = null;
   if (!quieto && window.Lenis && g && ST) {
-    lenis = new window.Lenis({ lerp: 0.11, wheelMultiplier: 0.9, touchMultiplier: 1.4 });
+    // `syncTouch`: con el dedo, el desplazamiento también lo lleva Lenis, en el mismo fotograma
+    // que las animaciones. Sin él, el móvil desliza por su cuenta y lo animado llegaba un
+    // fotograma tarde: temblaba en el móvil y en el ordenador no (10-dic).
+    lenis = new window.Lenis({
+      lerp: 0.11,
+      wheelMultiplier: 0.9,
+      syncTouch: true,
+      syncTouchLerp: 0.09,
+      touchMultiplier: 1.2,
+      // Lo que se desliza por dentro (la tabla de Precios a lo ancho, el mensaje de Contacto)
+      // sigue deslizándose solo, sin que Lenis se lo lleve.
+      allowNestedScroll: true,
+    });
     lenis.on('scroll', ST.update);
     g.ticker.add((t) => lenis.raf(t * 1000));
     g.ticker.lagSmoothing(0);
@@ -481,7 +507,7 @@
     };
   });
   encajarImpresoras();
-  window.addEventListener('resize', encajarImpresoras);
+  alCambiarDeTamano(encajarImpresoras);
   if (document.fonts) document.fonts.ready.then(encajarImpresoras);
   // El ticket de la mesa 3 (ticket.js) se pinta en cuanto están sus datos, lleguen antes o
   // después que esto: al empaquetar, Vite pone lo común de todas las páginas por delante.
@@ -714,7 +740,7 @@
       contar(true);
     });
     requestAnimationFrame(() => elegir(pestanas[0], false));
-    window.addEventListener('resize', () =>
+    alCambiarDeTamano(() =>
       moverBola(pestanas.find((b) => b.getAttribute('aria-selected') === 'true')),
     );
   }
@@ -904,7 +930,7 @@
     };
     carrusel.addEventListener('pointerup', soltar);
     carrusel.addEventListener('pointercancel', soltar);
-    window.addEventListener('resize', () => colocar(false));
+    alCambiarDeTamano(() => colocar(false));
     if (ST)
       ST.create({
         trigger: seccion,
@@ -922,9 +948,7 @@
       bola.style.width = b.offsetWidth + 'px';
     };
     requestAnimationFrame(() => mover(botones[0]));
-    window.addEventListener('resize', () =>
-      mover(botones.find((b) => b.getAttribute('aria-pressed') === 'true')),
-    );
+    alCambiarDeTamano(() => mover(botones.find((b) => b.getAttribute('aria-pressed') === 'true')));
     botones.forEach((b) =>
       b.addEventListener('click', () => {
         botones.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
@@ -1125,27 +1149,60 @@
   $$('.llama-final canvas').forEach((l) => llama(l));
   ESTOOK.llama = llama;
 
-  // ══ Contacto: el mensaje sale de tu correo, ya escrito ═════════
-  // La web no guarda ni manda nada por su cuenta: abre tu programa de correo con el mensaje
-  // listo para info@estook.com, y deja el correo a la vista por si no se abre.
-  $$('form[data-contacto]').forEach((f) =>
-    f.addEventListener('submit', (e) => {
+  // ══ Contacto: el mensaje llega a info@estook.com ═══════════════
+  // Lo manda Formspree (Richi, 10-dic), que lo reenvía a info@estook.com. Su dirección es
+  // pública: cualquiera que abra la página la ve, igual que el correo. El campo `_gotcha` es
+  // la trampa para los robots: una persona no lo ve y lo deja vacío.
+  const FORMSPREE = 'https://formspree.io/f/xljngpnv';
+  $$('form[data-contacto]').forEach((f) => {
+    const boton = $('button[type="submit"]', f);
+    const hecho = $('[data-hecho]', f);
+    const fallo = $('[data-fallo]', f);
+    const textoDelBoton = boton ? boton.innerHTML : '';
+    f.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (boton && boton.disabled) return;
       const valor = (n) => (f.elements.namedItem(n)?.value || '').trim();
-      const asunto = `Contacto desde la web${valor('local') ? ` · ${valor('local')}` : ''}`;
-      const lineas = [
-        valor('mensaje'),
-        '',
-        `Nombre: ${valor('nombre')}`,
-        `Correo: ${valor('correo')}`,
-      ];
-      if (valor('local')) lineas.push(`Local: ${valor('local')}`);
-      if (valor('cuantos')) lineas.push(`Locales: ${valor('cuantos')}`);
-      location.href = `mailto:info@estook.com?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(lineas.join('\n'))}`;
-      const hecho = $('[data-hecho]', f);
-      if (hecho) hecho.hidden = false;
-    }),
-  );
+      const datos = new FormData();
+      datos.append('Nombre', valor('nombre'));
+      datos.append('Correo', valor('correo'));
+      if (valor('local')) datos.append('Local', valor('local'));
+      if (valor('cuantos')) datos.append('Locales', valor('cuantos'));
+      datos.append('Mensaje', valor('mensaje'));
+      // Para que «Responder» en el correo conteste a quien escribe, y el asunto diga de dónde viene.
+      datos.append('_replyto', valor('correo'));
+      datos.append(
+        '_subject',
+        `Contacto desde la web${valor('local') ? ` · ${valor('local')}` : ''}`,
+      );
+      datos.append('_gotcha', valor('_gotcha'));
+      if (hecho) hecho.hidden = true;
+      if (fallo) fallo.hidden = true;
+      if (boton) {
+        boton.disabled = true;
+        boton.textContent = 'Enviando…';
+      }
+      let bien = false;
+      try {
+        const respuesta = await fetch(FORMSPREE, {
+          method: 'POST',
+          body: datos,
+          headers: { Accept: 'application/json' },
+        });
+        bien = respuesta.ok;
+      } catch {
+        bien = false;
+      }
+      if (boton) {
+        boton.disabled = false;
+        boton.innerHTML = textoDelBoton;
+      }
+      // Si no sale, lo escrito se queda en su sitio para volver a intentarlo.
+      if (bien) f.reset();
+      if (bien && hecho) hecho.hidden = false;
+      if (!bien && fallo) fallo.hidden = false;
+    });
+  });
 
   if (ST) window.addEventListener('load', () => ST.refresh());
 })();

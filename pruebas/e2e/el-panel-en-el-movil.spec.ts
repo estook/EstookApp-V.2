@@ -184,6 +184,16 @@ test('«Entrar» no se mueve bajo el dedo cuando llega Google', async ({ page })
 
   const entrar = page.getByRole('button', { name: 'Entrar', exact: true });
   await expect(entrar).toBeVisible();
+  // Las líneas de la puerta entran subiendo un poco (0175): se mide cuando han terminado de
+  // entrar, que lo que se mira es si **llegar Google** lo mueve.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animacion) => animacion.effect?.getTiming().iterations !== Infinity)
+        .map((animacion) => animacion.finished.catch(() => undefined)),
+    ),
+  );
   const antes = await entrar.boundingBox();
 
   soltar();

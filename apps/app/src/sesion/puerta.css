@@ -1,0 +1,825 @@
+/*
+ * La puerta: entrar y crear cuenta con el aspecto de la web (0175).
+ *
+ * Copiado de la maqueta aprobada (`docs/maquetas/la-web/web.css`, «Entrar y crear cuenta»):
+ * mitad escena viva, mitad formulario. Todo cuelga de `.puerta`, así que no toca nada del
+ * resto de la app. La puerta lleva además `.zona-oscura` (temas.css): las piezas de
+ * `@estook/ui` que hay dentro (avisos, errores) salen en oscuro con cualquier tema.
+ */
+/* La misma Montserrat de la app, pero con todo su grosor: la de la app se declara hasta el 700, y
+   los títulos de la web van en 800. Es el mismo fichero, así que no se descarga dos veces. */
+@font-face {
+  font-family: 'Montserrat de la puerta';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('../../../../packages/ui/fuentes/montserrat-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Montserrat de la puerta';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('../../../../packages/ui/fuentes/montserrat-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+.puerta {
+  --p-fondo: #060708;
+  --p-tinta: #f7f3ee;
+  --p-suave: rgba(247, 243, 238, 0.7);
+  /* 0,55 y no el 0,45 de la maqueta: lo pequeño se lee con el mínimo de contraste (4,5). */
+  --p-tenue: rgba(247, 243, 238, 0.55);
+  --p-raya: rgba(255, 255, 255, 0.08);
+  --p-naranja: #ff7a00;
+  --p-naranja-2: #ffb15c;
+  --p-vende: #ff7a00;
+  --p-cobra: #22c55e;
+  --p-coste: #14b8a6;
+  --p-equipo: #8b5cf6;
+  --p-negocio: #38bdf8;
+  --p-fogon: #f43f5e;
+  --p-ambar: #f5b70b;
+  --p-curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --mx: 50vw;
+  --my: 30vh;
+
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  font-family: 'Montserrat de la puerta', 'Montserrat', system-ui, sans-serif;
+  color: var(--p-tinta);
+  background: var(--p-fondo);
+  line-height: 1.5;
+  /* Con la app instalada, la barra del móvil no tapa la escena. */
+  padding-top: env(safe-area-inset-top);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+.puerta h1,
+.puerta h2 {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.puerta :focus-visible {
+  outline: 2px solid var(--p-naranja);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+/* ── El fondo vivo: la luz sigue al puntero ─────────────────────── */
+.puerta .fondo-vivo {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--p-fondo);
+}
+.puerta .fondo-vivo .luces {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(40vmax 34vmax at var(--mx) var(--my), rgba(255, 122, 0, 0.16), transparent 62%),
+    radial-gradient(60vmax 40vmax at 92% 112%, rgba(255, 61, 0, 0.12), transparent 60%),
+    radial-gradient(50vmax 34vmax at 2% -8%, rgba(255, 122, 0, 0.08), transparent 60%);
+}
+.puerta .fondo-vivo .rejilla {
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.075) 1px, transparent 1.5px);
+  background-size: 30px 30px;
+  -webkit-mask-image: radial-gradient(34vmax 28vmax at var(--mx) var(--my), #000, transparent 72%);
+  mask-image: radial-gradient(34vmax 28vmax at var(--mx) var(--my), #000, transparent 72%);
+}
+.puerta .fondo-vivo .grano {
+  position: absolute;
+  inset: -50%;
+  opacity: 0.1;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: puerta-grano 0.9s steps(4) infinite;
+}
+.puerta .fondo-vivo .vineta {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.6));
+}
+@keyframes puerta-grano {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-3%, 2%);
+  }
+  50% {
+    transform: translate(2%, -3%);
+  }
+  75% {
+    transform: translate(-1%, -2%);
+  }
+}
+
+/* ── La escena viva ─────────────────────────────────────────────── */
+.puerta .escena-viva {
+  position: relative;
+  overflow: hidden;
+  margin: 12px;
+  border-radius: 32px;
+  background: #000;
+  isolation: isolate;
+  min-height: calc(100svh - 24px);
+}
+.puerta .escena-viva canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.puerta .escena-viva .capa {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.55),
+    transparent 28%,
+    transparent 50%,
+    rgba(0, 0, 0, 0.9)
+  );
+}
+.puerta .escena-viva .respira {
+  position: absolute;
+  z-index: 1;
+  border-radius: 50%;
+  filter: blur(70px);
+  mix-blend-mode: screen;
+  animation: puerta-respiracion 9s ease-in-out infinite;
+}
+@keyframes puerta-respiracion {
+  50% {
+    transform: scale(1.25) translate(4%, -4%);
+    opacity: 0.55;
+  }
+}
+.puerta .arriba-escena {
+  position: absolute;
+  z-index: 3;
+  top: 26px;
+  left: 28px;
+  right: 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.puerta .chapita {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: rgba(34, 197, 94, 0.14);
+  color: #6ee7a0;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+.puerta .chapita::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+.puerta .eventos {
+  position: absolute;
+  z-index: 2;
+  inset: 70px 0 200px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 76%, transparent);
+  mask-image: linear-gradient(transparent, #000 16%, #000 76%, transparent);
+}
+.puerta .columna-eventos {
+  position: absolute;
+  top: 0;
+  width: 45%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  will-change: transform;
+}
+.puerta .columna-eventos.a {
+  left: 4%;
+  animation: puerta-suben 40s linear infinite;
+}
+.puerta .columna-eventos.b {
+  right: 4%;
+  top: 80px;
+  animation: puerta-suben 52s linear infinite;
+}
+@keyframes puerta-suben {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    /* Cada columna va duplicada: a media altura está igual que al principio. */
+    transform: translateY(calc(-50% - 7px));
+  }
+}
+.puerta .evento {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 13px 14px;
+  border-radius: 20px;
+  background: rgba(18, 20, 22, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    0 20px 40px -18px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.puerta .evento i {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--c) 25%, transparent);
+  color: color-mix(in srgb, var(--c) 70%, #fff);
+  font-style: normal;
+}
+.puerta .evento i svg {
+  width: 19px;
+  height: 19px;
+}
+.puerta .evento div {
+  min-width: 0;
+}
+.puerta .evento b {
+  display: block;
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.puerta .evento small {
+  display: block;
+  font-size: 12px;
+  color: var(--p-tenue);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.puerta .evento .importe {
+  margin-left: auto;
+  font-weight: 800;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.puerta .lema {
+  position: absolute;
+  z-index: 3;
+  left: 34px;
+  right: 34px;
+  bottom: 34px;
+}
+.puerta .lema h2 {
+  font-size: clamp(30px, 3.2vw, 48px);
+  max-width: 14ch;
+}
+.puerta .lema p {
+  margin-top: 12px;
+  color: var(--p-suave);
+  max-width: 420px;
+}
+.puerta .fuego-texto {
+  background: linear-gradient(100deg, #ffd29a 0%, #ff7a00 38%, #ff3d00 70%, #ffb15c 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: puerta-brasa 6s ease-in-out infinite alternate;
+}
+@keyframes puerta-brasa {
+  to {
+    background-position: 100% 0;
+  }
+}
+
+/* ── El formulario ──────────────────────────────────────────────── */
+.puerta .lado-formulario {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 90px clamp(24px, 6vw, 90px) 40px;
+  position: relative;
+}
+.puerta .volver {
+  position: absolute;
+  top: 30px;
+  left: clamp(24px, 6vw, 90px);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--p-tenue);
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.puerta .volver:hover {
+  color: var(--p-tinta);
+}
+.puerta .otro-lado {
+  position: absolute;
+  top: 24px;
+  right: clamp(24px, 6vw, 90px);
+  font-size: 14px;
+  color: var(--p-tenue);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.puerta .caja-formulario {
+  width: min(420px, 100%);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.puerta .caja-formulario h1 {
+  font-size: clamp(34px, 3.4vw, 46px);
+}
+.puerta .caja-formulario .bajada {
+  color: var(--p-suave);
+  margin-top: -4px;
+}
+.puerta .campo {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  position: relative;
+}
+.puerta .campo label {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--p-suave);
+}
+.puerta .campo input {
+  height: 54px;
+  width: 100%;
+  padding: 0 16px;
+  border-radius: 16px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--p-tinta);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s,
+    background 0.25s;
+}
+.puerta .campo.con-ojo input {
+  padding-right: 56px;
+}
+.puerta .campo input:focus {
+  outline: none;
+  border-color: var(--p-naranja);
+  box-shadow: 0 0 0 4px rgba(255, 122, 0, 0.18);
+  background: rgba(0, 0, 0, 0.5);
+}
+.puerta .campo input[aria-invalid='true'] {
+  border-color: var(--color-mal);
+}
+.puerta .campo input::placeholder {
+  color: rgba(255, 255, 255, 0.3);
+}
+.puerta .campo .ayuda {
+  color: var(--p-tenue);
+  font-size: 12.5px;
+}
+.puerta .campo .fallo {
+  color: var(--color-mal);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.puerta .ojo {
+  position: absolute;
+  right: 8px;
+  top: 33px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: var(--p-tenue);
+}
+.puerta .ojo:hover {
+  color: var(--p-tinta);
+  background: rgba(255, 255, 255, 0.06);
+}
+.puerta .dos-campos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.puerta .boton-principal {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 52px;
+  padding: 0 26px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 15.5px;
+  white-space: nowrap;
+  isolation: isolate;
+  overflow: hidden;
+  color: #1a0c00;
+  /* El naranja también de color de fondo, debajo del degradado: es el que mide el contraste. */
+  background: var(--p-naranja) linear-gradient(180deg, #ff9a3c, var(--p-naranja) 55%, #f06400);
+  box-shadow:
+    0 10px 30px -8px rgba(255, 122, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.15);
+  transition:
+    transform 0.35s var(--p-curva),
+    box-shadow 0.35s var(--p-curva);
+}
+.puerta .boton-principal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.8s var(--p-curva);
+}
+.puerta .boton-principal:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 40px -8px rgba(255, 122, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.puerta .boton-principal:hover:not(:disabled)::after {
+  transform: translateX(120%);
+}
+.puerta .boton-principal:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.puerta .boton-principal .flecha {
+  transition: transform 0.35s var(--p-curva);
+}
+.puerta .boton-principal:hover .flecha {
+  transform: translateX(4px);
+}
+.puerta .boton-google {
+  height: 54px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-weight: 700;
+  background: #fff;
+  color: #1f1f1f;
+  width: 100%;
+  transition:
+    transform 0.3s var(--p-curva),
+    box-shadow 0.3s;
+}
+.puerta .boton-google:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px -12px rgba(255, 255, 255, 0.5);
+}
+.puerta .boton-google:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.puerta .boton-google svg {
+  width: 20px;
+  height: 20px;
+}
+.puerta .separador {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--p-tenue);
+  font-size: 13px;
+  font-weight: 600;
+}
+.puerta .separador::before,
+.puerta .separador::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--p-raya);
+}
+.puerta .enlace-suave {
+  color: var(--p-naranja-2);
+  font-weight: 700;
+  font-size: 14.5px;
+}
+.puerta .enlace-suave:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.puerta .enlace-suave:disabled {
+  color: var(--p-tenue);
+  cursor: default;
+}
+.puerta .casilla {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 14px;
+  color: var(--p-suave);
+  cursor: pointer;
+}
+.puerta .casilla input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 7px;
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  background: rgba(0, 0, 0, 0.3);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    background 0.25s,
+    border-color 0.25s;
+}
+.puerta .casilla input:checked {
+  background: var(--p-naranja);
+  border-color: var(--p-naranja);
+}
+.puerta .casilla input:checked::after {
+  content: '';
+  width: 6px;
+  height: 11px;
+  border: solid #1a0c00;
+  border-width: 0 2.5px 2.5px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.puerta .casilla a {
+  color: var(--p-tinta);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.puerta .pasos-alta {
+  display: flex;
+  gap: 6px;
+}
+.puerta .pasos-alta i {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.puerta .pasos-alta i.hecho {
+  background: var(--p-naranja);
+}
+.puerta .pequeno {
+  font-size: 12.5px;
+  color: var(--p-tenue);
+  text-align: center;
+}
+.puerta .falta {
+  color: var(--color-mal);
+  font-size: 14px;
+  font-weight: 600;
+}
+.puerta .hecho-bien {
+  color: var(--color-bien);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Las seis cifras del código: una sola casilla por debajo (pegar, y el código que el móvil
+   ofrece solo, funcionan), pintada como seis. */
+.puerta .cifras {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.puerta .cifras span {
+  height: 62px;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--p-tinta);
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+.puerta .cifras span.aqui {
+  border-color: var(--p-naranja);
+  box-shadow: 0 0 0 4px rgba(255, 122, 0, 0.18);
+}
+.puerta .cifras input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+  caret-color: transparent;
+  cursor: text;
+}
+
+/* Lo de abajo: la demostración, pequeño y al final. */
+.puerta .al-final {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+/* Las líneas del formulario entran una a una, y las de dentro de un formulario, detrás. */
+.puerta .caja-formulario > *,
+.puerta .caja-formulario > form > *,
+.puerta .caja-formulario > div > form > * {
+  animation: puerta-entra 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(250ms + var(--i, 0) * 70ms);
+}
+.puerta .caja-formulario > :nth-child(2) {
+  --i: 1;
+}
+.puerta .caja-formulario > :nth-child(3) {
+  --i: 2;
+}
+.puerta .caja-formulario > :nth-child(4) {
+  --i: 3;
+}
+.puerta .caja-formulario > :nth-child(5) {
+  --i: 4;
+}
+.puerta .caja-formulario > :nth-child(6) {
+  --i: 5;
+}
+.puerta .caja-formulario > :nth-child(n + 7) {
+  --i: 6;
+}
+.puerta .caja-formulario form > :nth-child(1) {
+  --i: 4;
+}
+.puerta .caja-formulario form > :nth-child(2) {
+  --i: 5;
+}
+.puerta .caja-formulario form > :nth-child(3) {
+  --i: 6;
+}
+.puerta .caja-formulario form > :nth-child(4) {
+  --i: 7;
+}
+.puerta .caja-formulario form > :nth-child(n + 5) {
+  --i: 8;
+}
+/* Dentro de un formulario que ya entra, sus líneas no vuelven a esperar a la suya. */
+.puerta .caja-formulario > form,
+.puerta .caja-formulario > div:has(> form) {
+  animation: none;
+}
+@keyframes puerta-entra {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@media (min-width: 1081px) {
+  .puerta .arriba-formulario {
+    display: contents;
+  }
+}
+@media (max-width: 1080px) {
+  .puerta {
+    grid-template-columns: 1fr;
+  }
+  .puerta .escena-viva {
+    min-height: 0;
+    height: 46svh;
+  }
+  .puerta .eventos {
+    inset: 64px 0 120px;
+  }
+  .puerta .lado-formulario {
+    padding-top: 26px;
+  }
+  .puerta .volver,
+  .puerta .otro-lado {
+    position: static;
+  }
+  .puerta .arriba-formulario {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    width: min(420px, 100%);
+    margin-inline: auto;
+  }
+}
+@media (max-width: 680px) {
+  .puerta .dos-campos {
+    grid-template-columns: 1fr;
+  }
+  .puerta .escena-viva {
+    margin: 8px;
+    border-radius: 26px;
+    height: 40svh;
+  }
+  .puerta .lema {
+    left: 22px;
+    right: 22px;
+    bottom: 20px;
+  }
+  .puerta .lema h2 {
+    font-size: 27px;
+  }
+  .puerta .lema p {
+    display: none;
+  }
+  .puerta .eventos {
+    inset: 60px 0 90px;
+  }
+  .puerta .columna-eventos {
+    width: 78%;
+    left: 11% !important;
+  }
+  .puerta .columna-eventos.b {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .puerta *,
+  .puerta *::before,
+  .puerta *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Piezas sueltas de entrar y crear cuenta. */
+.puerta .bajada strong {
+  color: var(--p-tinta);
+}
+.puerta .nota-del-correo {
+  margin-top: -8px;
+  font-size: 12.5px;
+  color: var(--p-tenue);
+}
+.puerta .dos-enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+}
+.puerta .abrir-plegado {
+  width: fit-content;
+  color: var(--p-tenue);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.puerta .abrir-plegado:hover {
+  color: var(--p-tinta);
+}

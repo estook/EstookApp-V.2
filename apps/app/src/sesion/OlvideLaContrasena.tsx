@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Aviso, Boton, Campo, ErrorEnCristiano } from '@estook/ui';
+import { Aviso, ErrorEnCristiano } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { MarcoDeLaPuerta } from './Formas.tsx';
+import { BotonDeLaPuerta, CampoDeLaPuerta, EnlaceDeLaPuerta, MarcoDeLaPuerta } from './Formas.tsx';
 import { usarSesion } from './Sesion.tsx';
 
 /**
@@ -47,17 +47,13 @@ export function OlvideLaContrasena({
   if (mandado !== null) {
     return (
       <MarcoDeLaPuerta titulo="Mira tu correo">
-        <div role="status" className="flex flex-col gap-e4">
-          <p className="text-center text-cuerpo">
+        <div role="status" className="caja-formulario">
+          <p className="bajada">
             Si <strong>{mandado.correo}</strong> tiene cuenta en Estook, te hemos mandado un enlace
             para poner tu contraseña. Vale durante {mandado.minutos} minutos y sirve una vez.
           </p>
-          <p className="text-center text-secundario text-texto-suave">
-            Si no llega en un par de minutos, mira en el correo no deseado.
-          </p>
-          <Boton tono="principal" ancho onClick={alVolver}>
-            Volver a entrar
-          </Boton>
+          <p className="pequeno">Si no llega en un par de minutos, mira en el correo no deseado.</p>
+          <BotonDeLaPuerta onClick={alVolver}>Volver a entrar</BotonDeLaPuerta>
         </div>
       </MarcoDeLaPuerta>
     );
@@ -72,13 +68,14 @@ export function OlvideLaContrasena({
         onSubmit={(evento) => {
           void alEnviar(evento);
         }}
-        className="flex flex-col gap-e4"
+        className="caja-formulario"
       >
-        <Campo
+        <CampoDeLaPuerta
           etiqueta="Tu correo"
           tipo="correo"
           name="correo"
           autoComplete="username"
+          placeholder="lola@casalola.es"
           value={correo}
           onChange={(evento) => {
             setCorreo(evento.target.value);
@@ -86,21 +83,17 @@ export function OlvideLaContrasena({
           obligatorio
         />
         {error && <ErrorEnCristiano error={error} />}
-        <Boton type="submit" tono="principal" cargando={enviando} textoCargando="Mandando" ancho>
+        <BotonDeLaPuerta type="submit" cargando={enviando} textoCargando="Mandando">
           Mandarme el enlace
-        </Boton>
+        </BotonDeLaPuerta>
       </form>
-      <div className="mt-e4">
-        <Aviso tono="info" titulo="¿Te dieron de alta sin correo?">
-          Entonces no entras en Estook: entras en los aparatos del local con tu PIN. Si lo has
-          olvidado, pídele uno nuevo a quien lleva el local.
-        </Aviso>
-      </div>
-      <div className="mt-e4 flex justify-center">
-        <Boton tono="texto" onClick={alVolver}>
-          Volver
-        </Boton>
-      </div>
+      <Aviso tono="info" titulo="¿Te dieron de alta sin correo?">
+        Entonces no entras en Estook: entras en los aparatos del local con tu PIN. Si lo has
+        olvidado, pídele uno nuevo a quien lleva el local.
+      </Aviso>
+      <p className="dos-enlaces">
+        <EnlaceDeLaPuerta onClick={alVolver}>Volver</EnlaceDeLaPuerta>
+      </p>
     </MarcoDeLaPuerta>
   );
 }

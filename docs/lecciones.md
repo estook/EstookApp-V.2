@@ -1432,3 +1432,19 @@
      impresora salía vacía, sin un solo error (se vio al mirar la web construida, antes de subirla). **Un
      guion llano que necesita lo de otro no da por hecho el orden: se pinta cuando están los dos, y la
      web se revisa construida (`pnpm build` y servida tal cual), no solo en desarrollo.**
+
+309. **Lo que se busca por su etiqueta busca un trozo: un texto nuevo puede robarle el nombre a otro.**
+     El separador de la puerta nueva decía «o con tu correo» también para el lector de pantalla, y
+     `getByLabel('Tu correo')` encontraba dos cosas: unas treinta pruebas en rojo sin haber tocado la
+     casilla (se vio al pasarlas, antes de subirlo). **Lo que es solo adorno va sin nombre
+     (`aria-hidden`), y un texto nuevo que contiene la etiqueta de otro campo se busca antes en las
+     pruebas.** En la misma entrega, el contador de tamaño sumaba dos veces el mismo fichero de letra
+     porque dos `@font-face` lo pedían: medir cuenta lo que se descarga, no lo que se nombra.
+
+310. **Cambiar el aspecto de una pantalla es pasar todas las pruebas que la abren, no solo las que la
+     nombran.** Con la puerta nueva pasé las pruebas que buscan sus textos, y en GitHub fallaron otras
+     dos que la miran por dentro: el contraste de cada letra y el logotipo con cada tema. Como no todo
+     el rojo eran fotos, la integración no rehízo las fotos sola, y Richi perdió una vuelta. Las dos
+     eran de la prueba y no de la pantalla salvo una: el texto tenue de la maqueta no llegaba al
+     mínimo de contraste. **Antes de subir un cambio de aspecto se pasan todas las e2e del ordenador
+     (`npx playwright test --project=escritorio`), y lo que solo queda en rojo son las fotos.**

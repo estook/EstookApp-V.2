@@ -18,7 +18,7 @@ import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { FalloDeLaApi } from '../datos/FalloDeLaApi.ts';
 import { usarMiSuscripcion } from '../ganchos/usarMiSuscripcion.ts';
 import { ComoFunciona } from '../pago/ComoFunciona.tsx';
-import { MarcoDeLaPuerta } from './Formas.tsx';
+import { MarcoDelPlan } from './Formas.tsx';
 import { usarSesion } from './Sesion.tsx';
 
 /**
@@ -70,7 +70,7 @@ export function ElegirPlan() {
   // Quien no lleva la facturación no puede pagar: se le dice quién puede.
   if (suya.error?.error.codigo === 'sin_permiso') {
     return (
-      <MarcoDeLaPuerta
+      <MarcoDelPlan
         titulo="Falta elegir el plan"
         frase={`${negocio ?? 'Tu negocio'} todavía no tiene un plan pagado. Lo elige quien lleva la cuenta: en cuanto lo haga, entras sin hacer nada.`}
       >
@@ -84,7 +84,7 @@ export function ElegirPlan() {
             Salir
           </Boton>
         </div>
-      </MarcoDeLaPuerta>
+      </MarcoDelPlan>
     );
   }
 
@@ -95,7 +95,7 @@ export function ElegirPlan() {
   const diasDePrueba = datos?.diasDePrueba ?? null;
 
   return (
-    <MarcoDeLaPuerta
+    <MarcoDelPlan
       titulo={
         diasDePrueba === null ? 'Elige tu plan' : `Empieza tus ${String(diasDePrueba)} días gratis`
       }
@@ -274,7 +274,7 @@ export function ElegirPlan() {
           Salir
         </Boton>
       </div>
-    </MarcoDeLaPuerta>
+    </MarcoDelPlan>
   );
 }
 

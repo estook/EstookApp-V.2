@@ -1,9 +1,17 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Aviso, Boton, Campo, ErrorEnCristiano } from '@estook/ui';
+import { Aviso, ErrorEnCristiano } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { elAparato, hayApi } from '../datos/cliente.ts';
 import { olvidarLosAplazamientos } from '../pantallas/recordatorios.ts';
-import { BotonDeGoogle, MarcoDeLaPuerta, Separador, type ComoSeEntra } from './Formas.tsx';
+import {
+  BotonDeGoogle,
+  BotonDeLaPuerta,
+  CampoDeLaPuerta,
+  EnlaceDeLaPuerta,
+  MarcoDeLaPuerta,
+  Separador,
+  type ComoSeEntra,
+} from './Formas.tsx';
 import { OlvideLaContrasena } from './OlvideLaContrasena.tsx';
 import { irAGoogle } from '@estook/cliente-api/con-google';
 import { usarSesion } from './Sesion.tsx';
@@ -17,7 +25,8 @@ import { usarSesion } from './Sesion.tsx';
  *   1. **Continuar con Google**, arriba y a lo ancho, que es lo más rápido.
  *   2. Un «o», y **correo con contraseña**, con «¿La has olvidado o no tienes una?»
  *      debajo, que manda un enlace al correo (0109).
- *   3. **¿No tienes cuenta? Créala**, abajo, que es a donde mira quien no la tiene.
+ *   3. **¿No tienes cuenta? Crear cuenta**, arriba a la derecha (abajo hasta la 0175, que
+ *      trajo el aspecto de la web: la escena a un lado y el formulario al otro).
  *   4. Y la demostración, al final, para quien solo quiere mirar.
  *
  * **El PIN ya no abre Estook** (0109, Richi, 24-oct, la A): es para los aparatos del
@@ -106,7 +115,17 @@ export function Entrar({
   }
 
   return (
-    <MarcoDeLaPuerta titulo="Entra en Estook" frase="Con Google o con tu correo y tu contraseña.">
+    <MarcoDeLaPuerta
+      titulo="Entra en Estook"
+      frase="Con Google o con tu correo y tu contraseña."
+      escena="entrar"
+      otroLado={
+        <>
+          ¿No tienes cuenta?{' '}
+          <EnlaceDeLaPuerta onClick={alCrearCuenta}>Crear cuenta</EnlaceDeLaPuerta>
+        </>
+      }
+    >
       {!hayApi ? (
         <Aviso tono="atencion" titulo="Todavía no hay servidor al que preguntar">
           La aplicación está publicada, pero la API aún no está desplegada, así que no hay dónde
@@ -139,13 +158,15 @@ export function Entrar({
             onSubmit={(evento) => {
               void alEnviar(evento);
             }}
-            className="flex flex-col gap-e4"
+            className="caja-formulario"
+            noValidate
           >
-            <Campo
+            <CampoDeLaPuerta
               etiqueta="Tu correo"
               tipo="correo"
               name="correo"
               autoComplete="username"
+              placeholder="lola@casalola.es"
               value={correo}
               onChange={(evento) => {
                 setCorreo(evento.target.value);
@@ -153,7 +174,7 @@ export function Entrar({
               obligatorio
             />
 
-            <Campo
+            <CampoDeLaPuerta
               etiqueta="Tu contraseña"
               tipo="contrasena"
               name="contrasena"
@@ -167,51 +188,37 @@ export function Entrar({
 
             {error && <ErrorEnCristiano error={error} />}
 
-            <Boton
-              type="submit"
-              tono="principal"
-              cargando={enviando}
-              textoCargando="Entrando"
-              ancho
-            >
+            <BotonDeLaPuerta type="submit" cargando={enviando} textoCargando="Entrando">
               Entrar
-            </Boton>
+            </BotonDeLaPuerta>
           </form>
 
           {/*
             Con el correo conectado, el enlace; sin él, quien lleva el local (Equipo).
-            Mientras llega `como_se_entra`, el botón ya está: no se mueve nada al llegar.
+            Mientras llega `como_se_entra`, el enlace ya está: no se mueve nada al llegar.
           */}
           {como?.conCorreo === false ? (
-            <p className="mt-e4 text-center text-secundario text-texto-suave">
+            <p className="pequeno">
               ¿No te acuerdas? Quien lleva tu local puede darte una contraseña nueva en un momento,
               desde Equipo.
             </p>
           ) : (
-            <div className="mt-e3 flex justify-center">
-              <Boton
-                tono="texto"
+            <p className="dos-enlaces">
+              <EnlaceDeLaPuerta
                 onClick={() => {
                   setOlvidada(true);
                   setError(null);
                 }}
               >
                 ¿La has olvidado o no tienes una?
-              </Boton>
-            </div>
+              </EnlaceDeLaPuerta>
+            </p>
           )}
 
-          <p className="mt-e2 text-center text-secundario text-texto-suave">
-            ¿Te dieron de alta sin correo? Tú no entras aquí: entras en los aparatos del local, solo
-            con tu PIN.
+          <p className="pequeno">
+            {/* El texto de la maqueta aprobada (0175), más corto que el de antes. */}
+            ¿Te dieron de alta sin correo? Tú entras en los aparatos del local, con tu PIN.
           </p>
-
-          <div className="mt-e5 flex flex-col items-center gap-e2 border-t border-borde pt-e5">
-            <p className="text-cuerpo">¿No tienes cuenta?</p>
-            <Boton tono="secundario" ancho onClick={alCrearCuenta}>
-              Crear cuenta
-            </Boton>
-          </div>
 
           <LaDemostracion />
         </>
@@ -249,26 +256,20 @@ function LaDemostracion() {
   }
 
   if (noSePuede) {
-    return (
-      <p className="mt-e4 text-center text-secundario text-texto-suave">
-        Ahora mismo no hay ninguna demostración montada.
-      </p>
-    );
+    return <p className="pequeno">Ahora mismo no hay ninguna demostración montada.</p>;
   }
 
   return (
-    <div className="mt-e4 flex flex-col items-center gap-e1">
-      <Boton
-        tono="texto"
-        cargando={entrando}
-        textoCargando="Abriendo"
+    <div className="al-final">
+      <EnlaceDeLaPuerta
+        disabled={entrando}
         onClick={() => {
           void mirar();
         }}
       >
-        Verlo por dentro sin cuenta
-      </Boton>
-      <p className="text-center text-secundario text-texto-suave">
+        {entrando ? 'Abriendo…' : 'Verlo por dentro sin cuenta'}
+      </EnlaceDeLaPuerta>
+      <p className="pequeno">
         Un restaurante de ejemplo, entero. Puedes mirarlo todo y no se guarda nada.
       </p>
     </div>

@@ -1432,3 +1432,11 @@
      impresora salía vacía, sin un solo error (se vio al mirar la web construida, antes de subirla). **Un
      guion llano que necesita lo de otro no da por hecho el orden: se pinta cuando están los dos, y la
      web se revisa construida (`pnpm build` y servida tal cual), no solo en desarrollo.**
+
+309. **Lo que se busca por su etiqueta busca un trozo: un texto nuevo puede robarle el nombre a otro.**
+     El separador de la puerta nueva decía «o con tu correo» también para el lector de pantalla, y
+     `getByLabel('Tu correo')` encontraba dos cosas: unas treinta pruebas en rojo sin haber tocado la
+     casilla (se vio al pasarlas, antes de subirlo). **Lo que es solo adorno va sin nombre
+     (`aria-hidden`), y un texto nuevo que contiene la etiqueta de otro campo se busca antes en las
+     pruebas.** En la misma entrega, el contador de tamaño sumaba dos veces el mismo fichero de letra
+     porque dos `@font-face` lo pedían: medir cuenta lo que se descarga, no lo que se nombra.

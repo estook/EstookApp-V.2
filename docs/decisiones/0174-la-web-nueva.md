@@ -30,7 +30,7 @@ contestó una a una: con «exactamente igual» se quedan **como estaban en la ma
 | Inicio      | `estook.com/`             | La intro, muchas apps, la flor, la mesa 3, los aparatos, la suite, precios, preguntas y el cierre |
 | Precios     | `estook.com/precios/`     | Los tres planes, al mes o al año, lo que entra en cada uno y sus preguntas                        |
 | Descargas   | `estook.com/descargas/`   | Cada aparato, todo «Próximamente»                                                                 |
-| Contacto    | `estook.com/contacto/`    | El correo, el teléfono y un formulario que abre tu correo con el mensaje                          |
+| Contacto    | `estook.com/contacto/`    | El correo, el teléfono y un formulario que llega a info@estook.com (por Formspree desde la 0176)  |
 | Privacidad  | `estook.com/privacidad/`  | El texto de siempre, con el aspecto nuevo                                                         |
 | Condiciones | `estook.com/condiciones/` | Lo mismo                                                                                          |
 

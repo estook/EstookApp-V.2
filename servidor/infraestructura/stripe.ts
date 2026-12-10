@@ -451,6 +451,16 @@ export function traducirDevolucion(
  * El Stripe de verdad. Nulo sin clave, y el modo lo dice la clave: `sk_test_` o
  * `rk_test_` es de prueba; `sk_live_` o `rk_live_`, real.
  */
+/** Cuántos precios deja buscar Stripe por su nombre en una sola petición (`lookup_keys`). */
+export const CLAVES_POR_BUSQUEDA = 10;
+
+/** Una lista, en trozos de `tamano` como mucho. */
+export function enTandas<T>(lista: readonly T[], tamano: number): T[][] {
+  const tandas: T[][] = [];
+  for (let i = 0; i < lista.length; i += tamano) tandas.push(lista.slice(i, i + tamano));
+  return tandas;
+}
+
 export function pagosDeStripe(
   clave: string | undefined = variable('STRIPE_SECRET_KEY'),
 ): Pagos | null {
@@ -495,14 +505,19 @@ export function pagosDeStripe(
     const resultado: Record<string, string> = { ...hay };
     if (faltan.length === 0) return resultado;
 
-    // Los que ya existan en Stripe (de otra vez) se encuentran por su nombre.
-    const encontrados = await pedir<{ data: { id: string; lookup_key: string | null }[] }>(
-      'GET',
-      '/prices',
-      { active: true, limit: 100, lookup_keys: faltan.map((p) => p.clave) },
-    );
-    for (const precio of encontrados.data) {
-      if (precio.lookup_key !== null) resultado[precio.lookup_key] = precio.id;
+    // Los que ya existan en Stripe (de otra vez) se encuentran por su nombre, **de diez en
+    // diez**: Stripe no deja buscar más a la vez. Con los precios de la 0160 faltaban catorce
+    // y contestaba que no, y nadie podía pagar (Richi, 10-dic: «no hemos podido hablar con
+    // el sistema de pago» al elegir Pro).
+    for (const tanda of enTandas(faltan, CLAVES_POR_BUSQUEDA)) {
+      const encontrados = await pedir<{ data: { id: string; lookup_key: string | null }[] }>(
+        'GET',
+        '/prices',
+        { active: true, limit: 100, lookup_keys: tanda.map((p) => p.clave) },
+      );
+      for (const precio of encontrados.data) {
+        if (precio.lookup_key !== null) resultado[precio.lookup_key] = precio.id;
+      }
     }
 
     for (const falta of faltan) {

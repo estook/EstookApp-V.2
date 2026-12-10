@@ -1,5 +1,14 @@
-import { describe, expect, it } from 'vitest';
-import { aFormulario, firmarComoStripe, laFirmaEsDeStripe, traducirSuscripcion } from './stripe.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { losPreciosDeEstook } from '../aplicacion/pago.ts';
+import {
+  CLAVES_POR_BUSQUEDA,
+  aFormulario,
+  enTandas,
+  firmarComoStripe,
+  laFirmaEsDeStripe,
+  pagosDeStripe,
+  traducirSuscripcion,
+} from './stripe.ts';
 
 describe('la firma de los avisos de Stripe (0048)', () => {
   const cuerpo = '{"id":"evt_1","type":"invoice.paid"}';
@@ -85,5 +94,62 @@ describe('la suscripción de Stripe, traducida', () => {
       tarjeta: 'Mastercard ···· 4444',
     });
     expect(traducida.pruebaHasta).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe('el catálogo de Stripe, con todos los precios por hacer (10-dic)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('enTandas parte la lista sin perder ni repetir nada', () => {
+    expect(enTandas([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+    expect(enTandas([], 10)).toEqual([]);
+  });
+
+  it('busca los precios de diez en diez, que es lo más que deja Stripe, y los crea todos', async () => {
+    const hacenFalta = losPreciosDeEstook();
+    // Lo que había pasado: más de diez precios por hacer a la vez.
+    expect(hacenFalta.length).toBeGreaterThan(CLAVES_POR_BUSQUEDA);
+    const busquedas: number[] = [];
+    const creados: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((direccion: string, opciones: { method: string; body?: string }) => {
+        const url = new URL(direccion);
+        const responder = (cuerpo: unknown, estado = 200) =>
+          Promise.resolve(new Response(JSON.stringify(cuerpo), { status: estado }));
+        if (opciones.method === 'GET' && url.pathname === '/v1/prices') {
+          const claves = [...url.searchParams.keys()].filter((k) => k.startsWith('lookup_keys'));
+          busquedas.push(claves.length);
+          if (claves.length > CLAVES_POR_BUSQUEDA)
+            return responder({ error: { message: 'too many lookup_keys' } }, 400);
+          return responder({ data: [] });
+        }
+        if (opciones.method === 'POST' && url.pathname === '/v1/prices') {
+          const clave = new URLSearchParams(opciones.body).get('lookup_key') ?? '';
+          creados.push(clave);
+          return responder({ id: `price_${clave}` });
+        }
+        if (opciones.method === 'GET') return responder({ data: [] });
+        return responder({ id: 'algo', secret: 'whsec_x', url: 'https://x' });
+      }),
+    );
+    const pagos = pagosDeStripe('sk_test_prueba');
+    if (pagos === null) throw new Error('sin pagos');
+    const catalogo = await pagos.prepararCatalogo(
+      null,
+      {
+        aviso: 'https://api/stripe/aviso',
+        privacidad: 'https://estook.com/privacidad/',
+        condiciones: 'https://estook.com/condiciones/',
+        vuelta: 'https://app/#/ajustes/suscripcion',
+      },
+      hacenFalta,
+    );
+    expect(busquedas.every((n) => n <= CLAVES_POR_BUSQUEDA)).toBe(true);
+    expect(busquedas.reduce((a, b) => a + b, 0)).toBe(hacenFalta.length);
+    expect(creados.sort()).toEqual(hacenFalta.map((p) => p.clave).sort());
+    expect(Object.keys(catalogo.precios).sort()).toEqual(creados);
   });
 });

@@ -1448,3 +1448,10 @@
      eran de la prueba y no de la pantalla salvo una: el texto tenue de la maqueta no llegaba al
      mínimo de contraste. **Antes de subir un cambio de aspecto se pasan todas las e2e del ordenador
      (`npx playwright test --project=escritorio`), y lo que solo queda en rojo son las fotos.**
+
+311. **Lo que se prueba contra una copia de mentira no prueba los límites del de verdad.** Con los
+     precios de la 0160 faltaban catorce precios en Stripe, y la API los buscaba todos de una vez: Stripe
+     solo deja diez y contestaba que no. Nadie podía pagar, y las pruebas, con el Stripe de mentira,
+     seguían en verde (lo vio Richi al probar una cuenta). **Lo que se le pide a un servicio de fuera
+     se mira en su documentación, con sus topes, y la prueba simula esos topes**, no solo la respuesta
+     buena.

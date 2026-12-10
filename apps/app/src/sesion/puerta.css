@@ -34,7 +34,8 @@
   --p-fondo: #060708;
   --p-tinta: #f7f3ee;
   --p-suave: rgba(247, 243, 238, 0.7);
-  --p-tenue: rgba(247, 243, 238, 0.45);
+  /* 0,55 y no el 0,45 de la maqueta: lo pequeño se lee con el mínimo de contraste (4,5). */
+  --p-tenue: rgba(247, 243, 238, 0.55);
   --p-raya: rgba(255, 255, 255, 0.08);
   --p-naranja: #ff7a00;
   --p-naranja-2: #ffb15c;
@@ -458,7 +459,8 @@
   isolation: isolate;
   overflow: hidden;
   color: #1a0c00;
-  background: linear-gradient(180deg, #ff9a3c, var(--p-naranja) 55%, #f06400);
+  /* El naranja también de color de fondo, debajo del degradado: es el que mide el contraste. */
+  background: var(--p-naranja) linear-gradient(180deg, #ff9a3c, var(--p-naranja) 55%, #f06400);
   box-shadow:
     0 10px 30px -8px rgba(255, 122, 0, 0.7),
     inset 0 1px 0 rgba(255, 255, 255, 0.45),

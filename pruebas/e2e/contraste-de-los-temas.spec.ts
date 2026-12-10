@@ -56,6 +56,16 @@ interface TextoQueNoSeLee {
 
 /** Cada texto visible, medido contra lo que tiene debajo. Corre en el navegador. */
 async function loQueNoSeLee(page: Page): Promise<readonly TextoQueNoSeLee[]> {
+  // Lo que está entrando todavía no tiene su color: se mide cuando ha terminado de entrar (la
+  // puerta, 0175, hace entrar sus líneas una a una). Lo que se mueve sin fin no se espera.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animacion) => animacion.effect?.getTiming().iterations !== Infinity)
+        .map((animacion) => animacion.finished.catch(() => undefined)),
+    ),
+  );
   return page.evaluate(() => {
     type Rgba = [number, number, number, number];
 
@@ -126,6 +136,13 @@ async function loQueNoSeLee(page: Page): Promise<readonly TextoQueNoSeLee[]> {
           'button:disabled, [aria-disabled="true"], fieldset:disabled, input:disabled, select:disabled',
         ) !== null;
       if (apagado) continue;
+      // Las letras con degradado (`background-clip: text`, el «en marcha.» de la puerta) tienen la
+      // tinta transparente a propósito: el color es el degradado de detrás, naranja sobre negro.
+      if (
+        estilo.backgroundClip === 'text' ||
+        estilo.getPropertyValue('-webkit-background-clip') === 'text'
+      )
+        continue;
 
       const fondo = fondoDe(elemento);
       const tinta = comoColor(estilo.color);

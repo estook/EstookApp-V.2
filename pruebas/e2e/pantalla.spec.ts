@@ -766,23 +766,24 @@ test.describe('cómo se ve · el tema y el color del local', () => {
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'oscuro');
   });
 
-  test('y el logotipo cambia con él, que si no se queda negro sobre negro', async ({ page }) => {
+  test('y la puerta, oscura con los dos temas, lleva el logotipo de letras claras', async ({
+    page,
+  }) => {
     /*
-      El primer fallo que apareció al mirar el modo oscuro de verdad: el logotipo
-      es tipografía charcoal sobre transparente, y en la barra de arriba se
-      quedaba negro sobre negro. Se genera del mismo original una versión clara,
-      tocando solo lo gris para que el naranja de la marca no se vuelva azul.
+      El primer fallo que apareció al mirar el modo oscuro de verdad: el logotipo es
+      tipografía charcoal sobre transparente, y sobre oscuro se quedaba negro sobre negro.
+      Por eso hay una versión clara, sacada del mismo original.
 
-      Se mira en **la pantalla de entrar**, y no dentro de la aplicación, por dos
-      razones: ahí el logotipo está siempre y en grande —dentro depende de si el
-      local ha subido el suyo, y en el móvil la barra de arriba lleva el nombre
-      del local en su sitio—, y además comprueba de paso que el tema se aplica
-      **antes de entrar**, que es donde se ve la primera pantalla.
+      Desde la 0175 **la pantalla de entrar es oscura siempre**, como la web: lleva la versión
+      clara con el tema claro y con el oscuro. Y de paso se comprueba que el tema del aparato
+      se aplica **antes de entrar**. Que el logotipo siga al tema lo mira el arranque
+      (`el-arranque.spec.ts`), con los dos.
     */
     await abrirLimpio(page);
 
     const elLogo = page.getByRole('img', { name: 'Estook', exact: true }).first();
-    await expect(elLogo).toHaveAttribute('src', /estook-logo\.svg/);
+    await expect(page.locator('html')).not.toHaveAttribute('data-tema', 'oscuro');
+    await expect(elLogo).toHaveAttribute('src', /estook-logo-oscuro\.svg/);
 
     // El tema vive en este aparato, así que se pone donde vive y se recarga.
     await page.evaluate(() => {

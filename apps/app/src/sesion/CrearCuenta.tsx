@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Aviso, Boton, Campo, ErrorEnCristiano, clases } from '@estook/ui';
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { Aviso, ErrorEnCristiano } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
   LARGO_MINIMO_DE_CLAVE,
@@ -10,8 +10,11 @@ import {
 import { elAparato } from '../datos/cliente.ts';
 import {
   BotonDeGoogle,
+  BotonDeLaPuerta,
+  CampoDeLaPuerta,
   DIRECCION_DE_LA_PRIVACIDAD,
   DIRECCION_DE_LAS_CONDICIONES,
+  EnlaceDeLaPuerta,
   MarcoDeLaPuerta,
   Separador,
   type ComoSeEntra,
@@ -35,6 +38,9 @@ import { usarSesion } from './Sesion.tsx';
  *
  * Con correo, la cuenta **no existe hasta escribir el código** que llega por
  * correo: sin eso, cualquiera podría crear cuentas con correos de otros.
+ *
+ * Desde la 0175 con el aspecto de la web (la maqueta aprobada): el código de vendedor, plegado,
+ * va al final, y el nombre y el correo, uno al lado del otro en el ordenador.
  */
 export function CrearCuenta({
   como,
@@ -163,16 +169,21 @@ export function CrearCuenta({
           ? `Prueba Estook ${como.oferta.dias} días gratis. Montas tu negocio en unos minutos.`
           : 'Montas tu negocio en unos minutos, y eliges tu plan al terminar.'
       }
+      escena="crear"
+      paso={1}
+      otroLado={
+        <>
+          ¿Ya tienes cuenta? <EnlaceDeLaPuerta onClick={alEntrar}>Entrar</EnlaceDeLaPuerta>
+        </>
+      }
     >
       {avisoDeGoogle}
 
       {como?.oferta.activa === true && (
-        <div className="mb-e4">
-          {/* Con tarjeta desde la 0048: hoy no se cobra, y se cancela antes sin pagar nada. */}
-          <Aviso tono="bien" titulo={`${como.oferta.dias} días de prueba gratis`}>
-            Pones tu tarjeta y hoy no se cobra nada. Si cancelas antes de que acabe, no pagas nada.
-          </Aviso>
-        </div>
+        // Con tarjeta desde la 0048: hoy no se cobra, y se cancela antes sin pagar nada.
+        <Aviso tono="bien" titulo={`${como.oferta.dias} días de prueba gratis`}>
+          Pones tu tarjeta y hoy no se cobra nada. Si cancelas antes de que acabe, no pagas nada.
+        </Aviso>
       )}
 
       {nadaEncendido ? (
@@ -181,78 +192,58 @@ export function CrearCuenta({
         </Aviso>
       ) : (
         <>
-          <div className="flex flex-col gap-e4">
-            <Campo
-              etiqueta="El nombre de tu negocio"
-              name="negocio"
-              autoComplete="organization"
-              value={negocio}
+          <CampoDeLaPuerta
+            etiqueta="El nombre de tu negocio"
+            name="negocio"
+            autoComplete="organization"
+            placeholder="Casa Lola"
+            value={negocio}
+            onChange={(evento) => {
+              setNegocio(evento.target.value);
+              setFalta(null);
+            }}
+            ayuda="Como lo conocen tus clientes. Luego se puede cambiar."
+            obligatorio
+          />
+
+          <label className="casilla">
+            <input
+              type="checkbox"
+              name="acepta"
+              checked={acepta}
               onChange={(evento) => {
-                setNegocio(evento.target.value);
+                setAcepta(evento.target.checked);
                 setFalta(null);
               }}
-              ayuda="Como lo conocen tus clientes. Luego se puede cambiar."
-              obligatorio
             />
+            <span>
+              Acepto las{' '}
+              <a href={DIRECCION_DE_LAS_CONDICIONES} target="_blank" rel="noreferrer">
+                condiciones de uso
+              </a>{' '}
+              y la{' '}
+              <a href={DIRECCION_DE_LA_PRIVACIDAD} target="_blank" rel="noreferrer">
+                política de privacidad
+              </a>
+              .
+            </span>
+          </label>
 
-            <CodigoDeVendedor
-              valor={codigoDeVendedor}
-              delEnlace={llegada.codigo !== undefined}
-              alCambiar={setCodigoDeVendedor}
-            />
-
-            <label className="flex items-start gap-e3 text-secundario">
-              <input
-                type="checkbox"
-                name="acepta"
-                checked={acepta}
-                onChange={(evento) => {
-                  setAcepta(evento.target.checked);
-                  setFalta(null);
-                }}
-                className="mt-[3px] h-5 w-5 shrink-0 accent-naranja"
-              />
-              <span>
-                Acepto las{' '}
-                <a
-                  href={DIRECCION_DE_LAS_CONDICIONES}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline"
-                >
-                  condiciones de uso
-                </a>{' '}
-                y la{' '}
-                <a
-                  href={DIRECCION_DE_LA_PRIVACIDAD}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline"
-                >
-                  política de privacidad
-                </a>
-                .
-              </span>
-            </label>
-
-            {falta !== null && (
-              <p role="alert" className="text-secundario text-mal">
-                {falta}
-              </p>
-            )}
-          </div>
+          {falta !== null && (
+            <p role="alert" className="falta">
+              {falta}
+            </p>
+          )}
 
           {como?.google != null && (
             <>
-              <div className="mt-e5">
-                <BotonDeGoogle
-                  cargando={yendoAGoogle}
-                  alPulsar={() => {
-                    void conGoogle();
-                  }}
-                />
-              </div>
-              {como.conCorreo && <Separador texto="o con tu correo" />}
+              <BotonDeGoogle
+                cargando={yendoAGoogle}
+                alPulsar={() => {
+                  void conGoogle();
+                }}
+              />
+              {como.conCorreo && <Separador />}
             </>
           )}
 
@@ -261,31 +252,38 @@ export function CrearCuenta({
               onSubmit={(evento) => {
                 void pedirCodigo(evento);
               }}
-              className={clases('flex flex-col gap-e4', como.google === null && 'mt-e5')}
+              className="caja-formulario"
+              noValidate
             >
-              <Campo
-                etiqueta="Tu nombre"
-                name="nombre"
-                autoComplete="given-name"
-                value={nombre}
-                onChange={(evento) => {
-                  setNombre(evento.target.value);
-                }}
-                obligatorio
-              />
-              <Campo
-                etiqueta="Tu correo"
-                tipo="correo"
-                name="correo"
-                autoComplete="email"
-                value={correo}
-                onChange={(evento) => {
-                  setCorreo(evento.target.value);
-                }}
-                ayuda="Te mandaremos un código para comprobar que es tuyo."
-                obligatorio
-              />
-              <Campo
+              <div className="dos-campos">
+                <CampoDeLaPuerta
+                  etiqueta="Tu nombre"
+                  name="nombre"
+                  autoComplete="given-name"
+                  placeholder="Lola"
+                  value={nombre}
+                  onChange={(evento) => {
+                    setNombre(evento.target.value);
+                  }}
+                  obligatorio
+                />
+                <CampoDeLaPuerta
+                  etiqueta="Tu correo"
+                  tipo="correo"
+                  name="correo"
+                  autoComplete="email"
+                  placeholder="lola@casalola.es"
+                  value={correo}
+                  onChange={(evento) => {
+                    setCorreo(evento.target.value);
+                  }}
+                  obligatorio
+                />
+              </div>
+              <p className="nota-del-correo">
+                Te mandaremos un código al correo para comprobar que es tuyo.
+              </p>
+              <CampoDeLaPuerta
                 etiqueta="Una contraseña"
                 tipo="contrasena"
                 name="contrasena"
@@ -303,32 +301,25 @@ export function CrearCuenta({
 
               {error && <ErrorEnCristiano error={error} />}
 
-              <Boton
-                type="submit"
-                tono="principal"
-                cargando={enviando}
-                textoCargando="Mandando el código"
-                ancho
-              >
+              <BotonDeLaPuerta type="submit" cargando={enviando} textoCargando="Mandando el código">
                 Crear cuenta
-              </Boton>
+              </BotonDeLaPuerta>
             </form>
           ) : (
             como !== undefined && (
-              <p className="mt-e4 text-center text-secundario text-texto-suave">
+              <p className="pequeno">
                 Crear cuenta con correo se abre muy pronto. Mientras, hazlo con Google.
               </p>
             )
           )}
+
+          <CodigoDeVendedor
+            valor={codigoDeVendedor}
+            delEnlace={llegada.codigo !== undefined}
+            alCambiar={setCodigoDeVendedor}
+          />
         </>
       )}
-
-      <div className="mt-e5 flex flex-col items-center gap-e2 border-t border-borde pt-e5">
-        <p className="text-cuerpo">¿Ya tienes cuenta?</p>
-        <Boton tono="secundario" ancho onClick={alEntrar}>
-          Entrar
-        </Boton>
-      </div>
     </MarcoDeLaPuerta>
   );
 }
@@ -387,27 +378,27 @@ function CodigoDeVendedor({
 
   if (!abierta) {
     return (
-      <div>
-        <Boton
-          tono="texto"
-          onClick={() => {
-            setAbierta(true);
-          }}
-        >
-          ¿Tienes un código de vendedor?
-        </Boton>
-      </div>
+      <button
+        type="button"
+        className="abrir-plegado"
+        onClick={() => {
+          setAbierta(true);
+        }}
+      >
+        ¿Tienes un código de vendedor?
+      </button>
     );
   }
 
   const descuento = como?.vale === true ? elDescuentoEnPalabras(como.descuento) : null;
   return (
-    <Campo
+    <CampoDeLaPuerta
       etiqueta="Código de vendedor"
       name="codigo_de_vendedor"
       value={valor}
       autoComplete="off"
       autoCapitalize="characters"
+      placeholder="Opcional"
       onChange={(evento) => {
         alCambiar(evento.target.value);
       }}
@@ -474,50 +465,38 @@ function EscribirElCodigo({
       titulo="Mira tu correo"
       frase={
         <>
-          Te hemos mandado un código de seis cifras a{' '}
-          <strong className="text-texto">{correo}</strong>.
+          Te hemos mandado un código de seis cifras a <strong>{correo}</strong>.
         </>
       }
+      escena="crear"
+      paso={2}
     >
       <form
         onSubmit={(evento) => {
           void alEnviar(evento);
         }}
-        className="flex flex-col gap-e4"
+        className="caja-formulario"
       >
-        <Campo
-          etiqueta="El código"
-          tipo="pin"
-          name="codigo"
-          autoComplete="one-time-code"
-          value={codigo}
-          onChange={(evento) => {
-            setCodigo(evento.target.value.replace(/[^0-9]/g, '').slice(0, 6));
+        <LasSeisCifras
+          valor={codigo}
+          alCambiar={(valor) => {
+            setCodigo(valor.replace(/[^0-9]/g, '').slice(0, 6));
           }}
-          ayuda="Si no llega en un minuto, mira en la carpeta de correo no deseado."
-          obligatorio
         />
 
         {error && <ErrorEnCristiano error={error} />}
         {reenviado && error === null && (
-          <p role="status" className="text-secundario text-bien">
+          <p role="status" className="hecho-bien">
             Te hemos mandado otro código.
           </p>
         )}
 
-        <Boton
-          type="submit"
-          tono="principal"
-          cargando={enviando}
-          textoCargando="Creando tu cuenta"
-          ancho
-        >
+        <BotonDeLaPuerta type="submit" cargando={enviando} textoCargando="Creando tu cuenta">
           Crear mi cuenta
-        </Boton>
+        </BotonDeLaPuerta>
 
-        <div className="flex flex-wrap justify-center gap-x-e4">
-          <Boton
-            tono="texto"
+        <p className="dos-enlaces">
+          <EnlaceDeLaPuerta
             disabled={espera > 0}
             onClick={() => {
               void (async () => {
@@ -530,12 +509,65 @@ function EscribirElCodigo({
             }}
           >
             {espera > 0 ? `Pedir otro en ${espera} s` : 'Pedir otro código'}
-          </Boton>
-          <Boton tono="texto" onClick={alCambiarDeCorreo}>
-            Cambiar el correo
-          </Boton>
-        </div>
+          </EnlaceDeLaPuerta>
+          <EnlaceDeLaPuerta onClick={alCambiarDeCorreo}>Cambiar el correo</EnlaceDeLaPuerta>
+        </p>
       </form>
     </MarcoDeLaPuerta>
+  );
+}
+
+/**
+ * Las seis cifras del código, como en la maqueta: seis cajas. Por debajo es **una sola
+ * casilla** («El código»), así que pegar el código entero, o el que el móvil ofrece solo al
+ * llegar el correo, funciona igual que escribirlo.
+ */
+function LasSeisCifras({
+  valor,
+  alCambiar,
+}: {
+  readonly valor: string;
+  readonly alCambiar: (valor: string) => void;
+}) {
+  const id = useId();
+  const [dentro, setDentro] = useState(false);
+  return (
+    <div className="campo">
+      <label htmlFor={id}>El código</label>
+      <div className="cifras">
+        {[0, 1, 2, 3, 4, 5].map((n) => (
+          <span
+            key={n}
+            aria-hidden="true"
+            className={dentro && n === Math.min(valor.length, 5) ? 'aqui' : undefined}
+          >
+            {valor[n] ?? ''}
+          </span>
+        ))}
+        <input
+          id={id}
+          name="codigo"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9]*"
+          maxLength={6}
+          value={valor}
+          required
+          aria-describedby={`${id}-ayuda`}
+          onChange={(evento) => {
+            alCambiar(evento.target.value);
+          }}
+          onFocus={() => {
+            setDentro(true);
+          }}
+          onBlur={() => {
+            setDentro(false);
+          }}
+        />
+      </div>
+      <small id={`${id}-ayuda`} className="ayuda">
+        Si no llega en un minuto, mira en la carpeta de correo no deseado.
+      </small>
+    </div>
   );
 }

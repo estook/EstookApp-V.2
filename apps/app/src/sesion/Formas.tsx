@@ -1,12 +1,22 @@
-import type { ReactNode } from 'react';
-import { Logo, clases } from '@estook/ui';
+import {
+  useId,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
+import { Logo } from '@estook/ui';
+import { LaEscena, type QueEscena } from './LaEscena.tsx';
+import './puerta.css';
 
 /**
- * Las piezas que comparten entrar y crear cuenta (0042).
+ * Las piezas que comparten entrar y crear cuenta (0042), con el aspecto de la web desde la
+ * 0175: la maqueta aprobada (`docs/maquetas/la-web/entrar.html` y `crear-cuenta.html`).
  *
- * Viven juntas porque son **la misma puerta** vista desde dos lados, y si cada
- * pantalla pintara su botón de Google o su separador, a los dos meses serían dos
- * botones distintos.
+ * Viven juntas porque son **la misma puerta** vista desde dos lados, y si cada pantalla
+ * pintara su botón de Google o su separador, a los dos meses serían dos botones distintos.
+ * Lo que hacen es lo de siempre: solo cambia cómo se ven.
  */
 
 /** Lo que devuelve `como_se_entra`. */
@@ -16,8 +26,81 @@ export interface ComoSeEntra {
   readonly oferta: { readonly activa: boolean; readonly dias: number };
 }
 
-/** El marco de las dos pantallas: la marca arriba, centrado, y ancho de formulario. */
+/**
+ * El marco de la puerta: la escena viva a un lado y el formulario al otro (en el móvil, la
+ * escena arriba y el formulario debajo). Arriba del formulario, «Volver» a la web y el otro
+ * lado de la puerta («¿No tienes cuenta?» o «¿Ya tienes cuenta?»).
+ *
+ * Es oscuro siempre, con cualquier tema, como la web y el arranque: lleva `.zona-oscura`, así
+ * que lo de `@estook/ui` que haya dentro (avisos, errores) sale en oscuro sin saberlo.
+ */
 export function MarcoDeLaPuerta({
+  titulo,
+  frase,
+  escena = 'entrar',
+  paso,
+  otroLado,
+  children,
+}: {
+  readonly titulo: string;
+  readonly frase?: ReactNode;
+  /** Qué cuenta la escena: lo que pasa mientras entras, o lo que tendrás al crear la cuenta. */
+  readonly escena?: QueEscena;
+  /** En crear cuenta, en qué paso va de los tres: la cuenta, el código y el plan. */
+  readonly paso?: 1 | 2 | 3;
+  readonly otroLado?: ReactNode;
+  readonly children: ReactNode;
+}) {
+  const idDelTitulo = useId();
+  const raiz = useRef<HTMLElement>(null);
+
+  // La luz del fondo sigue al puntero, como en la web.
+  function alMover(evento: PointerEvent<HTMLElement>) {
+    if (evento.pointerType !== 'mouse') return;
+    raiz.current?.style.setProperty('--mx', `${String(evento.clientX)}px`);
+    raiz.current?.style.setProperty('--my', `${String(evento.clientY)}px`);
+  }
+
+  return (
+    <main ref={raiz} className="puerta zona-oscura" onPointerMove={alMover}>
+      <div className="fondo-vivo" aria-hidden="true">
+        <div className="luces" />
+        <div className="rejilla" />
+        <div className="grano" />
+        <div className="vineta" />
+      </div>
+
+      <LaEscena que={escena} />
+
+      <section className="lado-formulario" aria-labelledby={idDelTitulo}>
+        <div className="arriba-formulario">
+          <a className="volver" href="../">
+            <span aria-hidden="true">←</span> Volver
+          </a>
+          {otroLado !== undefined && <span className="otro-lado">{otroLado}</span>}
+        </div>
+        <div className="caja-formulario">
+          {paso !== undefined && (
+            <div className="pasos-alta" role="img" aria-label={`Paso ${String(paso)} de 3`}>
+              {[1, 2, 3].map((n) => (
+                <i key={n} className={n <= paso ? 'hecho' : undefined} />
+              ))}
+            </div>
+          )}
+          <h1 id={idDelTitulo}>{titulo}</h1>
+          {frase !== undefined && <p className="bajada">{frase}</p>}
+          {children}
+        </div>
+      </section>
+    </main>
+  );
+}
+
+/**
+ * El marco de «Elige tu plan», que ya es después de entrar: el de siempre, claro y centrado
+ * (el de la puerta hasta la 0175). Rehacerlo con el aspecto de la web es otro paso.
+ */
+export function MarcoDelPlan({
   titulo,
   frase,
   children,
@@ -45,11 +128,156 @@ export function MarcoDeLaPuerta({
 }
 
 /**
+ * Un campo de la puerta: su etiqueta encima, la ayuda o el fallo debajo, y en la contraseña
+ * el ojo para verla. La etiqueta es la de siempre: las pruebas y los lectores de pantalla
+ * encuentran el campo por ella.
+ */
+export function CampoDeLaPuerta({
+  etiqueta,
+  name,
+  value,
+  onChange,
+  tipo = 'texto',
+  autoComplete,
+  autoCapitalize,
+  placeholder,
+  ayuda,
+  error,
+  obligatorio = false,
+}: {
+  readonly etiqueta: string;
+  readonly name: string;
+  readonly value: string;
+  readonly onChange: (evento: ChangeEvent<HTMLInputElement>) => void;
+  readonly tipo?: 'texto' | 'correo' | 'contrasena';
+  readonly autoComplete?: string;
+  readonly autoCapitalize?: string;
+  readonly placeholder?: string;
+  readonly ayuda?: ReactNode;
+  readonly error?: string;
+  readonly obligatorio?: boolean;
+}) {
+  const id = useId();
+  const [viendo, setViendo] = useState(false);
+  const idDeLaNota = `${id}-nota`;
+  const nota = error ?? ayuda;
+  const esClave = tipo === 'contrasena';
+
+  return (
+    <div className={esClave ? 'campo con-ojo' : 'campo'}>
+      <label htmlFor={id}>{etiqueta}</label>
+      <input
+        id={id}
+        name={name}
+        type={esClave ? (viendo ? 'text' : 'password') : tipo === 'correo' ? 'email' : 'text'}
+        inputMode={tipo === 'correo' ? 'email' : undefined}
+        value={value}
+        onChange={onChange}
+        autoComplete={autoComplete}
+        autoCapitalize={autoCapitalize ?? (tipo === 'texto' ? undefined : 'none')}
+        spellCheck={tipo === 'texto' ? undefined : false}
+        placeholder={placeholder}
+        required={obligatorio}
+        aria-invalid={error !== undefined ? true : undefined}
+        aria-describedby={nota !== undefined ? idDeLaNota : undefined}
+      />
+      {esClave && (
+        <button
+          type="button"
+          className="ojo"
+          aria-label={viendo ? 'Ocultar la contraseña' : 'Ver la contraseña'}
+          aria-pressed={viendo}
+          onClick={() => {
+            setViendo((antes) => !antes);
+          }}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+            <circle cx="12" cy="12" r="3" />
+            {viendo && <path d="M4 4l16 16" />}
+          </svg>
+        </button>
+      )}
+      {nota !== undefined && (
+        <small id={idDeLaNota} className={error !== undefined ? 'fallo' : 'ayuda'}>
+          {nota}
+        </small>
+      )}
+    </div>
+  );
+}
+
+/** El botón naranja de la puerta, con su flecha. Mientras trabaja, dice qué está haciendo. */
+export function BotonDeLaPuerta({
+  children,
+  type = 'button',
+  cargando = false,
+  textoCargando,
+  disabled = false,
+  onClick,
+}: {
+  readonly children: ReactNode;
+  readonly type?: 'button' | 'submit';
+  readonly cargando?: boolean;
+  readonly textoCargando?: string;
+  readonly disabled?: boolean;
+  readonly onClick?: () => void;
+}) {
+  return (
+    <button
+      type={type}
+      className="boton-principal"
+      disabled={disabled || cargando}
+      aria-busy={cargando || undefined}
+      onClick={onClick}
+    >
+      {cargando ? (
+        `${textoCargando ?? 'Un momento'}…`
+      ) : (
+        <>
+          {children}{' '}
+          <span className="flecha" aria-hidden="true">
+            →
+          </span>
+        </>
+      )}
+    </button>
+  );
+}
+
+/** Un botón con aspecto de enlace: «¿La has olvidado?», «Crear cuenta», «Pedir otro código». */
+export function EnlaceDeLaPuerta({
+  children,
+  onClick,
+  disabled = false,
+}: {
+  readonly children: ReactNode;
+  readonly onClick: () => void;
+  readonly disabled?: boolean;
+}) {
+  return (
+    <button type="button" className="enlace-suave" onClick={onClick} disabled={disabled}>
+      {children}
+    </button>
+  );
+}
+
+/**
  * «Continuar con Google», con su G de colores.
  *
- * Se pinta como pide Google en su guía de marca —fondo claro, borde, la G a la
- * izquierda y el texto «Continuar con Google»—, que es además lo que la gente
- * reconoce sin leer. La G es un SVG nuestro en el código, no un script de Google.
+ * Blanco, con la G a la izquierda y «Continuar con Google», como pide Google en su guía de
+ * marca, que es además lo que la gente reconoce sin leer (la maqueta decía «Entrar con
+ * Google»: se queda la frase de la guía, la que Google revisa al aprobar la app). La G es un
+ * SVG nuestro en el código, no un script de Google.
  */
 export function BotonDeGoogle({
   alPulsar,
@@ -65,28 +293,21 @@ export function BotonDeGoogle({
       type="button"
       onClick={alPulsar}
       disabled={disabled || cargando}
-      className={clases(
-        'flex w-full min-h-toque items-center justify-center gap-e3 rounded-medio border px-e4',
-        'border-borde-fuerte bg-superficie text-cuerpo font-medium text-texto',
-        'hover:bg-fondo disabled:cursor-not-allowed disabled:opacity-60',
-      )}
+      className="boton-google"
     >
-      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
         <path
-          fill="#FFC107"
-          d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"
+          fill="#4285F4"
+          d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8Z"
         />
         <path
-          fill="#FF3D00"
-          d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"
+          fill="#34A853"
+          d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24Z"
         />
+        <path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1Z" />
         <path
-          fill="#4CAF50"
-          d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"
-        />
-        <path
-          fill="#1976D2"
-          d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"
+          fill="#EA4335"
+          d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c1-2.9 3.6-4.9 6.7-4.9Z"
         />
       </svg>
       {cargando ? 'Abriendo Google…' : 'Continuar con Google'}
@@ -94,13 +315,15 @@ export function BotonDeGoogle({
   );
 }
 
-/** «o», entre dos formas de hacer lo mismo. */
-export function Separador({ texto = 'o' }: { readonly texto?: string }) {
+/**
+ * «o con tu correo», entre dos formas de hacer lo mismo. Es solo para la vista: sin nombre
+ * para el lector de pantalla, que ya oye los dos caminos, y para que «Tu correo» siga siendo
+ * una sola casilla al buscarla por su etiqueta.
+ */
+export function Separador({ texto = 'o con tu correo' }: { readonly texto?: string }) {
   return (
-    <div className="my-e4 flex items-center gap-e3" role="separator" aria-label={texto}>
-      <span className="h-px flex-1 bg-borde" />
-      <span className="text-secundario text-texto-suave">{texto}</span>
-      <span className="h-px flex-1 bg-borde" />
+    <div className="separador" aria-hidden="true">
+      {texto}
     </div>
   );
 }

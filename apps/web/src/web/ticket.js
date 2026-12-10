@@ -19,7 +19,7 @@ window.TICKET_DE_LA_MESA_3 = [
   { tipo: 'texto', texto: 'Factura simplificada', alinear: 'centro', negrita: true },
   { tipo: 'texto', texto: 'T-LOL-2026-000128', alinear: 'centro', negrita: true },
   { tipo: 'texto', texto: '09/12/2026 15:42', alinear: 'centro' },
-  { tipo: 'texto', texto: 'Mesa 3 · Ane', alinear: 'centro' },
+  { tipo: 'texto', texto: 'Mesa 3 · Sala', alinear: 'centro' },
   { tipo: 'raya' },
   { tipo: 'dos_columnas', izquierda: '2 Vermut', derecha: '7,00' },
   { tipo: 'dos_columnas', izquierda: '1 Refresco', derecha: '2,80' },

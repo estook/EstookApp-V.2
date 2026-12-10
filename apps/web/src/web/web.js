@@ -190,12 +190,17 @@
   });
 
   // ══ El fondo vivo: la luz sigue al dedo y cambia con cada parte ═══
-  const raiz = document.documentElement;
+  // La luz y el ratón se escriben solo en lo que los usa (el fondo y el eje de la navaja), no en
+  // la raíz: una variable en la raíz obliga a recalcular los estilos de toda la página en cada
+  // fotograma, y en un Android medio eso daba tirones al deslizar (Richi, 10-dic: «vibra»).
+  const conLuz = $$('.fondo-vivo, .eje');
+  const fondoVivo = $('.fondo-vivo');
+  const escribirLuz = (valor) => conLuz.forEach((el) => el.style.setProperty('--luz', valor));
   const luz = { r: 255, g: 122, b: 0 };
   const ponerLuz = (rgb) => {
     if (!rgb) return;
     const [r, gg, b] = rgb.split(',').map(Number);
-    if (!g || quieto) return raiz.style.setProperty('--luz', `${r}, ${gg}, ${b}`);
+    if (!g || quieto) return escribirLuz(`${r}, ${gg}, ${b}`);
     g.to(luz, {
       r,
       g: gg,
@@ -204,10 +209,7 @@
       ease: 'power2.out',
       overwrite: true,
       onUpdate: () =>
-        raiz.style.setProperty(
-          '--luz',
-          `${Math.round(luz.r)}, ${Math.round(luz.g)}, ${Math.round(luz.b)}`,
-        ),
+        escribirLuz(`${Math.round(luz.r)}, ${Math.round(luz.g)}, ${Math.round(luz.b)}`),
     });
   };
   ESTOOK.ponerLuz = ponerLuz;
@@ -218,8 +220,8 @@
     const paso = () => {
       ahora.x += (meta.x - ahora.x) * 0.09;
       ahora.y += (meta.y - ahora.y) * 0.09;
-      raiz.style.setProperty('--mx', ahora.x.toFixed(1) + 'px');
-      raiz.style.setProperty('--my', ahora.y.toFixed(1) + 'px');
+      fondoVivo?.style.setProperty('--mx', ahora.x.toFixed(1) + 'px');
+      fondoVivo?.style.setProperty('--my', ahora.y.toFixed(1) + 'px');
       andando = Math.abs(meta.x - ahora.x) + Math.abs(meta.y - ahora.y) > 0.6;
       if (andando) requestAnimationFrame(paso);
     };
@@ -638,35 +640,35 @@
     const CUENTA = {
       movil: {
         titulo: 'En tu móvil',
-        frase: 'Cada camarero, con la sala en el bolsillo.',
+        frase: 'El comandero de cada camarero.',
         con: [
           'Toma nota en la mesa: la cocina lo ve al momento.',
           'Cobra en la mesa con tu datáfono.',
           'Tu Panel y tus avisos, estés donde estés.',
         ],
         sin: [
-          'Sigues tomando nota: se guarda en el móvil.',
-          'Con la caja de Windows en el local, la comanda llega a cocina por el wifi.',
-          'Todo sube solo cuando vuelve internet.',
+          'Las comandas se guardan en el móvil.',
+          'Con la caja de Windows en el local, llegan a cocina por la red del local.',
+          'Al volver la conexión, todo se sincroniza solo.',
         ],
       },
       tablet: {
         titulo: 'En tu tablet',
-        frase: 'La barra, la sala o la cocina, en una pantalla grande.',
+        frase: 'Barra, sala o pantalla de cocina.',
         con: [
           'El plano con el color de cada mesa.',
           'La pantalla de cocina, con sus pases y alergias.',
           'Ticket e impresora, desde la misma tablet.',
         ],
         sin: [
-          'La sala sigue abierta y apuntas igual.',
-          'Lo que no ha subido se ve en ámbar, para que nadie dude.',
-          'Al volver internet, se pone al día sola.',
+          'La sala sigue abierta y se toma nota igual.',
+          'Lo pendiente de sincronizar se marca en ámbar.',
+          'Al volver la conexión, se sincroniza sola.',
         ],
       },
       pc: {
         titulo: 'En tu ordenador',
-        frase: 'La caja de Windows y toda la gestión, en grande.',
+        frase: 'La caja de Windows y toda la gestión.',
         con: [
           'La caja: cobra, imprime y cierra el día.',
           'El almacén, los escandallos y los turnos, cómodos.',
@@ -674,8 +676,8 @@
         ],
         sin: [
           'La caja cobra, firma el ticket e imprime sin internet.',
-          'Hace de centro: los móviles y la cocina hablan con ella.',
-          'Lo firmado sube solo cuando vuelve.',
+          'Hace de servidor del local: comanderos y cocina se conectan a ella.',
+          'Los tickets firmados se envían al volver la conexión.',
         ],
       },
     };
@@ -695,7 +697,7 @@
     const contar = (animar) => {
       const c = CUENTA[cual];
       titulo.textContent = sinRed ? `${c.titulo}, sin internet` : c.titulo;
-      frase.textContent = sinRed ? 'Se va internet. Y sigues trabajando.' : c.frase;
+      frase.textContent = sinRed ? 'Sin internet, todo sigue funcionando.' : c.frase;
       lista.innerHTML = (sinRed ? c.sin : c.con).map((t) => `<li>${esc(t)}</li>`).join('');
       if (animar && g && !quieto)
         g.fromTo(
@@ -773,7 +775,7 @@
       nombre: 'Esencial',
       color: '#38bdf8',
       luz: '56,189,248',
-      para: 'Conecta tu TPV y lleva tu restaurante con la app de Estook.',
+      para: 'La app de gestión, conectada al TPV que ya tienes.',
       mes: 39,
       ano: 429,
       pronto: true,
@@ -789,7 +791,7 @@
       nombre: 'Pro',
       color: '#ff7a00',
       luz: '255,122,0',
-      para: 'Estook y Estook TPV, cobrando con tu propio datáfono.',
+      para: 'Gestión y TPV completos, cobrando con tu propio datáfono.',
       mes: 69,
       ano: 759,
       pronto: false,
@@ -806,7 +808,7 @@
       nombre: 'Pay',
       color: '#22c55e',
       luz: '34,197,94',
-      para: 'Todo lo de Pro, y cobras con tarjeta en el móvil o en el TPV, sin datáfono.',
+      para: 'Todo lo de Pro, cobrando con tarjeta en el móvil o en el TPV, sin datáfono.',
       mes: 79,
       ano: 869,
       pronto: true,
@@ -855,6 +857,16 @@
     const fondo = $('.fondo-plan', seccion);
     let actualPlan = 1;
     let arrastre = 0;
+    // El nombre de fondo cabe siempre entero: «Esencial» no cabía en el móvil (Richi, 10-dic).
+    const encajar = () => {
+      gigante.style.fontSize = '';
+      const sitio = carrusel.clientWidth * 0.92;
+      const ancho = gigante.scrollWidth;
+      if (ancho > sitio) {
+        const tam = parseFloat(getComputedStyle(gigante).fontSize);
+        gigante.style.fontSize = ((tam * sitio) / ancho).toFixed(1) + 'px';
+      }
+    };
     const colocar = (animar = true) => {
       const ancho = Math.min(innerWidth, 1100);
       tarjetas.forEach((t, k) => {
@@ -894,6 +906,7 @@
             duration: 0.25,
             onComplete: () => {
               gigante.textContent = p.nombre;
+              encajar();
               g.fromTo(
                 gigante,
                 { opacity: 0, y: -30 },
@@ -903,6 +916,7 @@
           });
         } else gigante.textContent = p.nombre;
       }
+      encajar();
       if (fondo) fondo.style.setProperty('--c', p.color);
       ponerLuz(p.luz);
     };
@@ -926,15 +940,28 @@
       }),
     );
     carrusel.tabIndex = 0;
-    carrusel.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft') ir(actualPlan - 1);
-      if (e.key === 'ArrowRight') ir(actualPlan + 1);
+    // Las flechas del teclado pasan de plan mientras el carrusel está a la vista, sin tener que
+    // pulsarlo antes (Richi, 10-dic: «en el ordenador no funcionan las flechas»).
+    let aLaVista = false;
+    if ('IntersectionObserver' in window)
+      new IntersectionObserver(([e]) => (aLaVista = e.isIntersecting), { threshold: 0.5 }).observe(
+        carrusel,
+      );
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!aLaVista && !carrusel.contains(document.activeElement)) return;
+      if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+      e.preventDefault();
+      ir(actualPlan + (e.key === 'ArrowRight' ? 1 : -1));
     });
-    // Deslizar con el dedo o el ratón.
+    // Deslizar con el dedo o el ratón; un toque sin arrastrar en la tarjeta de al lado la trae.
     let desde = null;
+    let tocada = -1;
     carrusel.addEventListener('pointerdown', (e) => {
       if (e.target.closest('a,button')) return;
       desde = e.clientX;
+      tocada = tarjetas.indexOf(e.target.closest('.tarjeta-plan'));
       carrusel.setPointerCapture(e.pointerId);
     });
     carrusel.addEventListener('pointermove', (e) => {
@@ -946,12 +973,15 @@
       if (desde === null) return;
       desde = null;
       const salto = arrastre < -0.2 ? 1 : arrastre > 0.2 ? -1 : 0;
+      const sinArrastre = Math.abs(arrastre) < 0.03;
       arrastre = 0;
-      ir(actualPlan + salto);
+      if (sinArrastre && tocada >= 0 && tocada !== actualPlan) ir(tocada);
+      else ir(actualPlan + salto);
     };
     carrusel.addEventListener('pointerup', soltar);
     carrusel.addEventListener('pointercancel', soltar);
     alCambiarDeTamano(() => colocar(false));
+    if (document.fonts) document.fonts.ready.then(encajar);
     if (ST)
       ST.create({
         trigger: seccion,
@@ -1121,13 +1151,18 @@
       const dt = Math.min(0.1, antes ? t - antes : 0.016);
       antes = t;
       c.clearRect(0, 0, W, H);
-      // El resplandor del suelo
-      const r = c.createRadialGradient(cx, base, 0, cx, base, W * 0.5);
+      // El resplandor del suelo, aplastado como la luz sobre una mesa: un círculo se salía por
+      // debajo del lienzo y se cortaba en una raya recta (Richi, 10-dic).
+      const r = c.createRadialGradient(0, 0, 0, 0, 0, W * 0.5);
       r.addColorStop(0, `rgba(255,110,0,${0.32 + 0.06 * Math.sin(t * 6)})`);
       r.addColorStop(1, 'rgba(255,61,0,0)');
       c.filter = 'none';
+      c.save();
+      c.translate(cx, base);
+      c.scale(1, Math.min(1, ((H - base) * 0.9) / (W * 0.5)));
       c.fillStyle = r;
-      c.fillRect(0, 0, W, H);
+      c.fillRect(-W / 2, -W / 2, W, W);
+      c.restore();
       c.globalCompositeOperation = 'lighter';
       CAPAS.forEach((capa) => lengua(t, capa));
       c.filter = 'none';
@@ -1168,6 +1203,45 @@
     }).observe(lienzo);
   };
   $$('.llama-final canvas').forEach((l) => llama(l));
+
+  // ══ La linterna del cierre: el ratón ilumina la foto ═══════════════
+  // Solo con ratón; en el móvil la luz se queda quieta sobre la tablet. Las variables se escriben
+  // en la foto, no en la raíz (lo que daba tirones en Android).
+  const fotoCierre = $('.foto-cierre');
+  if (fotoCierre && !quieto && !tactil) {
+    const cierre = fotoCierre.closest('section');
+    const reposo = () => {
+      const r = cierre.getBoundingClientRect();
+      return { x: r.width * 0.78, y: r.height * 0.46 };
+    };
+    let meta = null;
+    let ahora = null;
+    let andando = false;
+    const paso = () => {
+      const m = meta || reposo();
+      ahora = ahora || m;
+      ahora = { x: ahora.x + (m.x - ahora.x) * 0.12, y: ahora.y + (m.y - ahora.y) * 0.12 };
+      fotoCierre.style.setProperty('--fx', ahora.x.toFixed(1) + 'px');
+      fotoCierre.style.setProperty('--fy', ahora.y.toFixed(1) + 'px');
+      andando = Math.abs(m.x - ahora.x) + Math.abs(m.y - ahora.y) > 0.5;
+      if (andando) requestAnimationFrame(paso);
+    };
+    const mover = () => {
+      if (!andando) {
+        andando = true;
+        requestAnimationFrame(paso);
+      }
+    };
+    cierre.addEventListener('pointermove', (e) => {
+      const r = cierre.getBoundingClientRect();
+      meta = { x: e.clientX - r.left, y: e.clientY - r.top };
+      mover();
+    });
+    cierre.addEventListener('pointerleave', () => {
+      meta = null;
+      mover();
+    });
+  }
   ESTOOK.llama = llama;
 
   // ══ Contacto: el mensaje llega a info@estook.com ═══════════════

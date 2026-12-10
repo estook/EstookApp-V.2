@@ -1,8 +1,10 @@
 /* ─────────────────────────────────────────────────────────────
    Estook · la web — la intro. Al deslizar, una sartén a oscuras
-   se enciende; la cámara entra en el fuego, el fuego se vuelve
-   el naranja de Estook, el naranja se encoge hasta la barra del
-   símbolo y las brasas forman lo blanco. Luego, la portada.
+   se enciende, siguiendo al deslizamiento hacia delante y hacia
+   atrás, y aparece la marca. Desde ahí va sola: la cámara entra
+   en el fuego, el fuego se vuelve el naranja de Estook, el
+   naranja se encoge hasta la barra del símbolo y las brasas
+   forman lo blanco. Luego, la portada.
    Fotogramas: el vídeo 7505184 de Pexels (licencia libre).
    ───────────────────────────────────────────────────────────── */
 (() => {
@@ -90,6 +92,7 @@
   const CARPETA = vertical ? '/fuego/v/' : '/fuego/h/';
   const TOTAL = 120;
   const FOCO = vertical ? [0.5, 0.36] : [0.62, 0.36];
+  let sucio = true; // hay que volver a pintar el fuego
   const fotos = new Array(TOTAL);
   const cargada = new Array(TOTAL).fill(false);
   const cargar = (i) =>
@@ -99,6 +102,7 @@
       im.onload = () => {
         fotos[i] = im;
         cargada[i] = true;
+        sucio = true;
         ok();
       };
       im.onerror = () => ok();
@@ -125,7 +129,7 @@
   const VERTICE = `attribute vec2 p; varying vec2 vUv; void main(){ vUv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
   const FRAGMENTO = `
     precision highp float;
-    uniform sampler2D uImg; uniform vec2 uRes; uniform vec2 uImgRes; uniform vec2 uFoco;
+    uniform sampler2D uImg; uniform sampler2D uImg2; uniform float uMezcla; uniform vec2 uRes; uniform vec2 uImgRes; uniform vec2 uFoco;
     uniform float uZoom; uniform float uLuz; uniform float uDisuelve; uniform float uTiempo; uniform float uCalor;
     varying vec2 vUv;
     float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -141,7 +145,8 @@
       float t = uTiempo;
       p.x += (n(vec2(p.y * 16., t * 1.7)) - .5) * .009 * uCalor;
       p.y += (n(vec2(p.x * 13., t * 1.3 + 7.)) - .5) * .006 * uCalor;
-      vec3 c = texture2D(uImg, clamp(p, .001, .999)).rgb * uLuz;
+      vec2 q = clamp(p, .001, .999);
+      vec3 c = mix(texture2D(uImg, q).rgb, texture2D(uImg2, q).rgb, uMezcla) * uLuz;
       c = mix(c, c * vec3(1.06, .97, .86), .5);
       float v = smoothstep(1.25, .25, length((uv - .5) * vec2(rs, 1.) * 1.05));
       c *= mix(.45, 1., v);
@@ -158,7 +163,7 @@
     }`;
   let gl = null,
     prog = null,
-    tex = null,
+    texturas = [],
     u = {};
   try {
     gl = lienzo.getContext('webgl', {
@@ -189,6 +194,8 @@
       gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
       [
         'uImg',
+        'uImg2',
+        'uMezcla',
         'uRes',
         'uImgRes',
         'uFoco',
@@ -198,13 +205,18 @@
         'uTiempo',
         'uCalor',
       ].forEach((k) => (u[k] = gl.getUniformLocation(prog, k)));
-      tex = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const nuevaTextura = () => {
+        const tx = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tx);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        return { t: tx, foto: null };
+      };
+      texturas = [nuevaTextura(), nuevaTextura()];
       gl.uniform1i(u.uImg, 0);
+      gl.uniform1i(u.uImg2, 1);
     }
   } catch {
     gl = null;
@@ -280,26 +292,46 @@
   };
 
   // ── El estado de la escena para un punto del recorrido (p de 0 a 1) ──
+  // Hasta PZ lo lleva el deslizamiento, hacia delante y hacia atrás, y si paras se para. De ahí
+  // al final (el zoom al fuego, el naranja y la portada) va solo y no tiene vuelta (Richi, 10-dic).
+  const PZ = 0.5;
   let p = 0;
+  // El reloj del calor: con la mano avanza al deslizar (quieto, quieto); cuando va solo, con el tiempo.
   let tiempo = 0;
-  let vivoDesde = null;
-  const fotograma = () => {
-    if (p < 0.5) {
-      vivoDesde = null;
-      const f =
-        p < 0.12
-          ? mezcla(0, 15, p / 0.12)
-          : p < 0.22
-            ? mezcla(15, 33, (p - 0.12) / 0.1)
-            : mezcla(33, 119, (p - 0.22) / 0.28);
-      const vida = p > 0.22 ? Math.sin(tiempo * 7) * 3 + Math.sin(tiempo * 3.1) * 2 : 0;
-      return Math.round(limitar(f + vida, 0, 119));
-    }
-    if (vivoDesde === null) vivoDesde = tiempo;
-    const t = ((tiempo - vivoDesde) * 25) % 120;
-    return Math.round(119 - (t < 60 ? t : 120 - t));
+  // El vídeo, siempre hacia delante con el recorrido: ni bucles ni idas y vueltas. Con decimales,
+  // para fundir cada fotograma con el siguiente y que despacio no vaya a saltos.
+  const fotograma = () =>
+    p < 0.12
+      ? mezcla(0, 14, p / 0.12)
+      : p < 0.22
+        ? mezcla(14, 33, (p - 0.12) / 0.1)
+        : p < PZ
+          ? mezcla(33, 95, (p - 0.22) / (PZ - 0.22))
+          : mezcla(95, TOTAL - 1, tramo(p, PZ, 0.72));
+  // Dos texturas: el fotograma y el siguiente. Al avanzar, el siguiente pasa a ser el actual y
+  // solo se sube uno nuevo.
+  const cargarEn = (hueco, foto) => {
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, hueco.t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, foto);
+    hueco.foto = foto;
   };
-  let ultimaFoto = null;
+  const ponerFotos = (fa, fb) => {
+    let a = texturas.find((x) => x.foto === fa);
+    let b = texturas.find((x) => x.foto === fb);
+    if (!a) {
+      a = texturas.find((x) => x !== b);
+      cargarEn(a, fa);
+    }
+    if (!b) {
+      b = texturas.find((x) => x !== a);
+      cargarEn(b, fb);
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, a.t);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, b.t);
+  };
   const pintar = () => {
     // Empieza en negro del todo y la sartén aparece al deslizar.
     const luz =
@@ -307,22 +339,26 @@
         ? mezcla(0, 0.5, suave(tramo(p, 0.015, 0.12)))
         : p < 0.22
           ? mezcla(0.5, 1.15, suave(tramo(p, 0.12, 0.22)))
-          : 1.08;
-    const zoom = 1 + entrada(tramo(p, 0.48, 0.72)) * 2.6;
+          : // Con la marca, el fuego baja un poco para que se lea; vuelve con el zoom.
+            1.08 - 0.42 * suave(tramo(p, 0.33, 0.4)) * (1 - suave(tramo(p, PZ, 0.58)));
+    const zoom = 1 + entrada(tramo(p, PZ, 0.72)) * 2.6;
     const disuelve = suave(tramo(p, 0.6, 0.74));
-    const calor = 0.2 + tramo(p, 0.15, 0.3) * 0.8 + tramo(p, 0.5, 0.7) * 1.4;
-    const foto = laMasCercana(fotograma());
+    const calor = 0.2 + tramo(p, 0.15, 0.3) * 0.8 + tramo(p, PZ, 0.7) * 1.4;
+    const f = limitar(fotograma(), 0, TOTAL - 1);
+    const i = Math.floor(f);
+    const fa = laMasCercana(i);
+    const fb = (i + 1 < TOTAL && laMasCercana(i + 1)) || fa;
+    const m = fa && fb !== fa ? f - i : 0;
     if (gl) {
-      if (foto && foto !== ultimaFoto) {
-        gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, foto);
-        gl.uniform2f(u.uImgRes, foto.naturalWidth, foto.naturalHeight);
-        ultimaFoto = foto;
+      if (fa) {
+        ponerFotos(fa, fb);
+        gl.uniform2f(u.uImgRes, fa.naturalWidth, fa.naturalHeight);
       }
       gl.uniform2f(u.uRes, W, H);
       gl.uniform2f(u.uFoco, FOCO[0], FOCO[1]);
       gl.uniform1f(u.uZoom, zoom);
-      gl.uniform1f(u.uLuz, ultimaFoto ? luz : 0);
+      gl.uniform1f(u.uLuz, fa ? luz : 0);
+      gl.uniform1f(u.uMezcla, m);
       gl.uniform1f(u.uDisuelve, disuelve);
       gl.uniform1f(u.uTiempo, tiempo);
       gl.uniform1f(u.uCalor, calor);
@@ -330,19 +366,23 @@
     } else if (c2) {
       c2.fillStyle = '#000';
       c2.fillRect(0, 0, W, H);
-      if (foto) {
+      if (fa) {
         const rs = W / H,
-          ri = foto.naturalWidth / foto.naturalHeight;
+          ri = fa.naturalWidth / fa.naturalHeight;
         let w = W,
           h = H;
         if (rs > ri) h = W / ri;
         else w = H * ri;
         w *= zoom;
         h *= zoom;
-        const fx = FOCO[0],
-          fy = FOCO[1];
+        const x = W * FOCO[0] - w * FOCO[0],
+          y = H * FOCO[1] - h * FOCO[1];
         c2.globalAlpha = Math.min(1, luz);
-        c2.drawImage(foto, W * fx - w * fx, H * fy - h * fy, w, h);
+        c2.drawImage(fa, x, y, w, h);
+        if (m > 0) {
+          c2.globalAlpha = Math.min(1, luz) * m;
+          c2.drawImage(fb, x, y, w, h);
+        }
         c2.globalAlpha = 1;
       }
       if (disuelve > 0) {
@@ -352,18 +392,19 @@
     }
   };
 
-  const pintarChispas = () => {
+  // `actividad`: de 0 a 1, lo que se está deslizando. Quieto, no nacen chispas nuevas.
+  const pintarChispas = (actividad) => {
     const ctx = chispasCtx;
     ctx.clearRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'lighter';
     // Las chispas del fuego.
-    const fuerza = p < 0.5 ? tramo(p, 0.14, 0.32) : 1 - tramo(p, 0.66, 0.76);
+    const fuerza = p < PZ ? tramo(p, 0.14, 0.32) : 1 - tramo(p, 0.66, 0.76);
     const encendido = p > 0.13 && p < 0.2 ? 1 : 0;
-    const rapida = p > 0.48;
-    const nacen = fuerza * (rapida ? 5 : 2.2) + encendido * 6;
+    const rapida = p > PZ;
+    const nacen = (fuerza * (rapida ? 5 : 2.2) + encendido * 6) * actividad;
     for (let i = 0; i < nacen; i++)
       if (Math.random() < nacen - i) chispas.push(nuevaChispa(rapida));
-    const zoomVel = rapida ? 1 + tramo(p, 0.48, 0.72) * 3 : 1;
+    const zoomVel = rapida ? 1 + tramo(p, PZ, 0.72) * 3 : 1;
     for (let i = chispas.length - 1; i >= 0; i--) {
       const s = chispas[i];
       s.vida -= s.gasto;
@@ -378,8 +419,8 @@
         s.x += (s.x - W / 2) * 0.012 * zoomVel;
         s.y += (s.y - H / 2) * 0.008 * zoomVel;
       }
-      const r = s.r * (rapida ? 1 + tramo(p, 0.48, 0.72) * 2.5 : 1);
-      const a = s.vida * fuerza;
+      const r = s.r * (rapida ? 1 + tramo(p, PZ, 0.72) * 2.5 : 1);
+      const a = s.vida * Math.max(fuerza, 0.35);
       ctx.fillStyle = `rgba(255,${Math.round(150 + s.vida * 90)},${Math.round(60 + s.vida * 80)},${a})`;
       ctx.beginPath();
       if (rapida) {
@@ -445,28 +486,100 @@
     velo.style.clipPath = `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px round ${radio.toFixed(1)}px)`;
   };
 
+  // ── La marca en la tercera frase: «Estook», con su logo (Richi, 10-dic). El símbolo se
+  // monta, las letras suben desde una ranura y una luz de fuego las recorre. ──
+  const marca = intro.querySelector('.marca-frase svg');
+  let piezasMarca = null;
+  if (marca) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const trazos = [...marca.querySelectorAll('path')];
+    const defs = document.createElementNS(NS, 'defs');
+    defs.innerHTML = `
+      <linearGradient id="luz-marca" gradientUnits="userSpaceOnUse" x1="-700" y1="0" x2="-100" y2="0">
+        <stop offset="0" stop-color="#fff"/><stop offset=".36" stop-color="#fff"/>
+        <stop offset=".5" stop-color="#ff9a2e"/><stop offset=".64" stop-color="#fff"/>
+        <stop offset="1" stop-color="#fff"/>
+      </linearGradient>
+      <clipPath id="ranura-marca"><rect x="140" y="28" width="530" height="80"/></clipPath>`;
+    marca.prepend(defs);
+    const letras = trazos.slice(3);
+    const grupo = document.createElementNS(NS, 'g');
+    grupo.setAttribute('clip-path', 'url(#ranura-marca)');
+    letras.forEach((l) => {
+      l.setAttribute('fill', 'url(#luz-marca)');
+      grupo.append(l);
+    });
+    marca.append(grupo);
+    piezasMarca = {
+      blancos: [trazos[0], trazos[2]],
+      barra: trazos[1],
+      letras,
+      luz: defs.querySelector('#luz-marca'),
+    };
+  }
+
   // ── Lo que va con el recorrido: frases, la portada y la barra de arriba ──
   const tl = g.timeline({ defaults: { ease: 'none' }, paused: true });
   tl.to(desliza, { opacity: 0, y: 20, duration: 0.03 }, 0.015);
-  const ventanas = [
-    [0.08, 0.2],
-    [0.24, 0.35],
-    [0.38, 0.5],
-  ];
-  frases.forEach((f, i) => {
-    const [a, b] = ventanas[i];
+  [
+    [0.05, 0.2],
+    [0.21, 0.35],
+  ].forEach(([a, b], i) => {
     tl.fromTo(
-      f,
+      frases[i],
       { opacity: 0, y: 40, filter: 'blur(10px)' },
       { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.035, ease: 'power2.out' },
       a,
     ).to(
-      f,
+      frases[i],
       { opacity: 0, y: -40, filter: 'blur(10px)', duration: 0.035, ease: 'power2.in' },
       b - 0.035,
     );
   });
-  tl.to(barraIntro, { opacity: 0, y: -20, duration: 0.03 }, 0.8)
+  const tercera = frases[2];
+  const restoTercera = tercera.querySelector('.resto');
+  g.set(tercera, { filter: 'blur(0px)', scale: 1 });
+  tl.fromTo(tercera, { opacity: 0 }, { opacity: 1, duration: 0.004 }, 0.36);
+  if (piezasMarca) {
+    tl.fromTo(
+      piezasMarca.barra,
+      { scaleX: 0, transformOrigin: '0% 50%' },
+      { scaleX: 1, duration: 0.035, ease: 'power3.out' },
+      0.36,
+    )
+      .fromTo(
+        piezasMarca.blancos,
+        { opacity: 0, x: -26 },
+        { opacity: 1, x: 0, duration: 0.03, stagger: 0.006, ease: 'power2.out' },
+        0.366,
+      )
+      .fromTo(
+        piezasMarca.letras,
+        { y: 84 },
+        { y: 0, duration: 0.034, stagger: 0.0045, ease: 'power3.out' },
+        0.374,
+      )
+      .fromTo(
+        piezasMarca.luz,
+        { attr: { x1: -700, x2: -100 } },
+        { attr: { x1: 700, x2: 1300 }, duration: 0.05, ease: 'power1.inOut' },
+        0.398,
+      );
+  }
+  if (restoTercera)
+    tl.fromTo(
+      restoTercera,
+      { opacity: 0, y: 26, filter: 'blur(8px)' },
+      { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.03, ease: 'power2.out' },
+      0.412,
+    );
+  // Ya solo: la cámara entra en el fuego atravesando la frase.
+  tl.to(
+    tercera,
+    { opacity: 0, scale: 1.3, filter: 'blur(14px)', duration: 0.036, ease: 'power2.in' },
+    PZ + 0.002,
+  )
+    .to(barraIntro, { opacity: 0, y: -20, duration: 0.03 }, 0.8)
     .fromTo(barra, { opacity: 0 }, { opacity: 1, duration: 0.008 }, 0.855)
     .fromTo(blancos, { opacity: 0 }, { opacity: 1, duration: 0.03, stagger: 0.01 }, 0.88)
     .fromTo(
@@ -479,8 +592,7 @@
     .to({}, { duration: 0.02 }, 0.98);
 
   let visto = false;
-  const alMover = (prog) => {
-    p = prog;
+  const alMover = () => {
     tl.progress(p);
     progreso.style.transform = `scaleX(${limitar(p / 0.86).toFixed(4)})`;
     const antes = E.enIntro;
@@ -493,7 +605,80 @@
       guardar('vista');
     }
     pintarVelo();
-    if (p >= 0.99 && !cerrada) requestAnimationFrame(() => cerrar());
+  };
+
+  // ── Con la mano: el desplazamiento de la página es el recorrido. La rueda, el dedo, el teclado
+  // y la barra lateral lo mueven igual, hacia delante o hacia atrás (Richi, 10-dic: sin la barra,
+  // quien no tiene rueda no podía bajar). Tras el recorrido queda un colchón: un deslizamiento
+  // fuerte no llega a enseñar lo de abajo antes de que la intro lo sujete.
+  const lenis = () => window.ESTOOK?.lenis;
+  const COLCHON = 0.35;
+  let inicio = 0;
+  let recorrido = 1;
+  const medir = () => {
+    const alto = escena.offsetHeight;
+    inicio = intro.getBoundingClientRect().top + window.scrollY;
+    recorrido = Math.max(1, intro.offsetHeight - alto * (1 + COLCHON));
+  };
+  let modo = 'mano';
+  let objetivo = 0;
+  let sujetaEn = 0;
+  let viaje = null;
+  const leer = () => {
+    const y = window.scrollY - inicio;
+    const pasada = y > recorrido + escena.offsetHeight * COLCHON * 0.9;
+    if (modo === 'sola') {
+      // Va sola: se queda donde está. Si se arrastra la barra hasta más abajo, termina ya.
+      if (pasada) viaje?.progress(1);
+      else if (Math.abs(window.scrollY - sujetaEn) > 1) window.scrollTo(0, sujetaEn);
+      return;
+    }
+    if (modo !== 'mano') return;
+    // Un salto hasta más abajo (la barra arrastrada hasta el fondo, un enlace, el tabulador): la
+    // intro se cierra y la página se queda donde se quería ir.
+    if (pasada) return cerrar();
+    objetivo = limitar(y / recorrido) * PZ;
+    if (y >= recorrido - 1) empezarSola();
+  };
+  const sinTeclas = (e) => {
+    const mueve = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End'];
+    if (mueve.includes(e.key) && !e.target.closest?.('input, textarea, select, button, a'))
+      e.preventDefault();
+  };
+  // Ya solo: el zoom al fuego no se controla ni tiene vuelta. La página se sujeta (en lo táctil
+  // se corta también la inercia) y lo que quedaba del recorrido se completa deprisa.
+  const empezarSola = (saltando = false) => {
+    if (modo !== 'mano') return;
+    modo = 'sola';
+    sujetaEn = window.scrollY;
+    lenis()?.stop();
+    raiz.classList.add('intro-sujeta');
+    window.addEventListener('keydown', sinTeclas);
+    const reloj = { p };
+    const mover = () => {
+      p = reloj.p;
+      sucio = true;
+      alMover();
+    };
+    const resto = Math.max(0, PZ - p);
+    viaje = g
+      .timeline({
+        onComplete: () => {
+          cerrar(saltando);
+          if (saltando)
+            setTimeout(
+              () => portada.querySelector('.boton.principal')?.focus({ preventScroll: true }),
+              60,
+            );
+        },
+      })
+      .to(reloj, {
+        p: PZ,
+        duration: saltando ? limitar(resto * 3, 0, 1.5) : limitar(resto * 2.4, 0, 0.6),
+        ease: 'power1.inOut',
+        onUpdate: mover,
+      })
+      .to(reloj, { p: 1, duration: 2.7, ease: 'none', onUpdate: mover });
   };
 
   // ── Pasada la intro, se cierra: queda la portada y ya no se vuelve al fuego al subir.
@@ -503,11 +688,16 @@
   const cerrar = (arriba = false) => {
     if (cerrada) return;
     cerrada = true;
+    modo = 'cerrada';
     visto = true;
     guardar('vista');
     const antes = intro.offsetHeight;
     activa = false;
-    soltar();
+    window.removeEventListener('scroll', leer);
+    window.removeEventListener('keydown', sinTeclas);
+    raiz.classList.remove('intro-sujeta');
+    lenis()?.start();
+    p = 1;
     tl.progress(1);
     raiz.classList.add('intro-directa');
     [escena, lienzo, velo].forEach((e) => e.removeAttribute('style'));
@@ -515,153 +705,70 @@
     otraVez?.removeAttribute('hidden');
     E.enIntro = false;
     const y = arriba ? 0 : Math.max(0, window.scrollY - (antes - intro.offsetHeight));
-    const lenis = window.ESTOOK?.lenis;
-    if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
+    const l = lenis();
+    if (l) l.scrollTo(y, { immediate: true, force: true });
     else window.scrollTo(0, y);
     ST.refresh();
     if (E.mostrarCabecera) E.mostrarCabecera();
   };
 
-  // Un solo bucle mientras la intro está a la vista.
-  let activa = true,
-    pedido = false;
+  // Un solo bucle mientras dura la intro. Con la mano, lo que se ve sigue al desplazamiento con
+  // un suavizado corto (la barra lateral y el dedo del iPhone van a saltos); quieto, quieto.
+  let activa = true;
+  let antesT = 0;
   const bucle = (t) => {
-    pedido = false;
-    tiempo = t / 1000;
-    if (p < 0.76) pintar();
-    pintarChispas();
-    if (activa) {
-      pedido = true;
-      requestAnimationFrame(bucle);
+    const dt = antesT ? Math.min(0.05, (t - antesT) / 1000) : 1 / 60;
+    antesT = t;
+    let actividad = 1;
+    if (modo === 'mano') {
+      const antes = p;
+      p += (objetivo - p) * (1 - Math.exp(-dt / 0.085));
+      if (Math.abs(objetivo - p) < 0.00004) p = objetivo;
+      const paso = Math.abs(p - antes);
+      tiempo += paso * 40;
+      actividad = limitar(paso / dt / 0.06);
+      if (paso > 0) {
+        sucio = true;
+        alMover();
+      }
+    } else tiempo += dt;
+    if (sucio && p < 0.76) {
+      sucio = false;
+      pintar();
     }
-  };
-  const encender = () => {
-    if (!pedido) {
-      pedido = true;
-      requestAnimationFrame(bucle);
-    }
+    pintarChispas(actividad);
+    if (activa) requestAnimationFrame(bucle);
   };
 
   ajustar();
+  medir();
   // Solo un cambio de tamaño de verdad: en el móvil, la barra del navegador cambia el alto al
   // deslizar, y rehacer el lienzo entonces lo borraba y lo hacía temblar (10-dic).
   let anchoDeAntes = innerWidth;
   let altoDeAntes = innerHeight;
   window.addEventListener('resize', () => {
+    if (cerrada) return;
     const deVerdad =
       innerWidth !== anchoDeAntes || Math.abs(innerHeight - altoDeAntes) > altoDeAntes * 0.25;
     if (window.matchMedia('(hover: none)').matches && !deVerdad) return;
     anchoDeAntes = innerWidth;
     altoDeAntes = innerHeight;
     ajustar();
-    alMover(p);
+    medir();
+    sucio = true;
+    alMover();
   });
-  // ── Por partes y siempre a la misma velocidad (Richi, 10-dic: «hay que deslizar con mucho
-  // cuidado»). Antes la intro seguía al dedo: deslizando rápido se pasaba en un suspiro y había
-  // que hacerlo con tacto. Ahora la página se queda quieta mientras dura, y cada deslizamiento
-  // —fuerte o suave, con el dedo, la rueda o el teclado— lleva a la parte siguiente, que se
-  // reproduce a su ritmo: la primera frase, la segunda, la tercera y el fuego hasta la portada.
-  const PARTES = [0, 0.14, 0.295, 0.44, 1];
-  const RITMO = 0.11; // lo que avanza la intro por segundo
-  const estado = { p: 0 };
-  let parte = 0;
-  let viaje = null;
-  let deCorrido = false;
-  // Quien se queda mirando una frase no se queda atascado: a los pocos segundos sigue sola.
-  const SIGUE_SOLA = 3.2;
-  let siguiente = null;
-  const ir = (k, { rapido = false } = {}) => {
-    parte = limitar(k, 0, PARTES.length - 1);
-    const meta = PARTES[parte];
-    const distancia = Math.abs(meta - estado.p);
-    if (viaje) viaje.kill();
-    if (siguiente) siguiente.kill();
-    if (distancia < 0.001) return;
-    viaje = g.to(estado, {
-      p: meta,
-      duration: rapido ? 1 + distancia * 3 : limitar(distancia / RITMO, 0.9, 3.8),
-      ease: rapido ? 'power1.inOut' : 'power2.inOut',
-      onUpdate: () => alMover(estado.p),
-      onComplete: () => {
-        viaje = null;
-        if (!deCorrido && parte > 0 && parte < PARTES.length - 1)
-          siguiente = g.delayedCall(SIGUE_SOLA, () => ir(parte + 1));
-      },
-    });
-  };
-  // Un gesto es una tanda de movimientos seguidos: la inercia del panel táctil o un dedo que
-  // sigue arrastrando no cuentan como otro. Al soltar el dedo, el siguiente sí es nuevo.
-  const PAUSA = 220;
-  let ultimo = 0;
-  const gesto = (sentido) => {
-    if (cerrada || deCorrido) return;
-    const ahora = performance.now();
-    const seguido = ahora - ultimo < PAUSA;
-    ultimo = ahora;
-    if (!seguido) ir(parte + sentido);
-  };
-  const vigia = ST.observe({
-    target: window,
-    type: 'wheel,touch',
-    wheelSpeed: -1,
-    tolerance: 8,
-    preventDefault: true,
-    onUp: () => gesto(1),
-    onDown: () => gesto(-1),
-    onPress: () => {
-      ultimo = 0;
-    },
-  });
-  const teclas = (e) => {
-    if (cerrada || e.altKey || e.ctrlKey || e.metaKey) return;
-    const sobreUnControl = e.target.closest?.('button, a, input, select, textarea');
-    const adelante = ['ArrowDown', 'PageDown', ' '].includes(e.key);
-    const atras = ['ArrowUp', 'PageUp'].includes(e.key);
-    if ((!adelante && !atras) || (e.key === ' ' && sobreUnControl)) return;
-    e.preventDefault();
-    ultimo = 0;
-    gesto(adelante ? 1 : -1);
-  };
-  window.addEventListener('keydown', teclas);
-  // La página no se mueve mientras dura: un dedo que se escapa unos píxeles vuelve arriba. Pero
-  // un salto grande es a propósito (la barra lateral, el tabulador hasta el pie, buscar en la
-  // página): entonces la intro se cierra y la página se queda donde se quería ir.
-  const quietaArriba = () => {
-    if (cerrada || window.scrollY <= 0) return;
-    if (window.scrollY > window.innerHeight) cerrar();
-    else window.scrollTo(0, 0);
-  };
-  window.addEventListener('scroll', quietaArriba, { passive: true });
-  // Sin barra de desplazamiento mientras dura: arrastrarla en el ordenador se saltaba la intro
-  // (Richi, 10-dic). El tabulador y los enlaces siguen pudiendo bajar, y entonces la cierran.
-  raiz.classList.add('intro-quieta');
-  requestAnimationFrame(() => window.ESTOOK?.lenis?.stop());
-  const soltar = () => {
-    raiz.classList.remove('intro-quieta');
-    vigia.kill();
-    window.removeEventListener('keydown', teclas);
-    window.removeEventListener('scroll', quietaArriba);
-    if (viaje) viaje.kill();
-    if (siguiente) siguiente.kill();
-    window.ESTOOK?.lenis?.start();
-  };
-  alMover(0);
+  window.addEventListener('scroll', leer, { passive: true });
+  if (window.scrollY > 0) window.scrollTo(0, 0);
+  alMover();
   if (E.mirarCabecera) E.mirarCabecera();
-  encender();
+  requestAnimationFrame(bucle);
 
   // «Saltar la intro»: no la corta de golpe, la reproduce entera en unos segundos para que se
   // vea (Richi, 10-dic: «que no se la salten de una»), y deja la portada lista.
   saltar.addEventListener('click', () => {
-    if (deCorrido) return;
-    deCorrido = true;
+    if (modo !== 'mano') return;
     saltar.disabled = true;
-    ir(PARTES.length - 1, { rapido: true });
-    viaje?.eventCallback('onComplete', () => {
-      cerrar(true);
-      setTimeout(
-        () => portada.querySelector('.boton.principal')?.focus({ preventScroll: true }),
-        60,
-      );
-    });
+    empezarSola(true);
   });
 })();

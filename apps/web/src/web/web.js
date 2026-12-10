@@ -152,11 +152,17 @@
   if (!quieto && window.Lenis && g && ST) {
     // `syncTouch`: con el dedo, el desplazamiento también lo lleva Lenis, en el mismo fotograma
     // que las animaciones. Sin él, el móvil desliza por su cuenta y lo animado llegaba un
-    // fotograma tarde: temblaba en el móvil y en el ordenador no (10-dic).
+    // fotograma tarde: temblaba en el móvil y en el ordenador no (10-dic). **En el iPhone no**:
+    // Safari coloca lo fijo (`position: sticky`) por su lado, y si el desplazamiento lo mueve
+    // el código, lo fijo va un fotograma por detrás y tiembla (Richi, 10-dic: «en Android no
+    // vibra, en iPhone sí»). Allí desliza Safari, que lo lleva todo a la vez.
+    const iPhone =
+      /iP(hone|ad|od)/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     lenis = new window.Lenis({
       lerp: 0.11,
       wheelMultiplier: 0.9,
-      syncTouch: true,
+      syncTouch: !iPhone,
       syncTouchLerp: 0.09,
       touchMultiplier: 1.2,
       // Lo que se desliza por dentro (la tabla de Precios a lo ancho, el mensaje de Contacto)
@@ -729,8 +735,9 @@
         elegir(otra);
       });
     });
-    interruptor.addEventListener('click', () => {
-      sinRed = !sinRed;
+    const ponerSinRed = (si) => {
+      if (si === sinRed) return;
+      sinRed = si;
       interruptor.setAttribute('aria-checked', String(sinRed));
       aparatos.classList.toggle('sin-red', sinRed);
       $$('.en-linea', aparatos).forEach(
@@ -738,7 +745,21 @@
       );
       ponerLuz(sinRed ? '245,183,11' : aparatos.dataset.luz);
       contar(true);
+    };
+    // Se va internet solo, al bajar por la sección (Richi, 10-dic), y vuelve al subir. Si alguien
+    // toca el interruptor, manda él y ya no se mueve solo.
+    let tocado = false;
+    interruptor.addEventListener('click', () => {
+      tocado = true;
+      ponerSinRed(!sinRed);
     });
+    if (ST && !quieto)
+      ST.create({
+        trigger: $('.mesa-de-trabajo', aparatos) || aparatos,
+        start: 'top 25%',
+        onEnter: () => !tocado && ponerSinRed(true),
+        onLeaveBack: () => !tocado && ponerSinRed(false),
+      });
     requestAnimationFrame(() => elegir(pestanas[0], false));
     alCambiarDeTamano(() =>
       moverBola(pestanas.find((b) => b.getAttribute('aria-selected') === 'true')),

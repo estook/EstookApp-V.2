@@ -1455,3 +1455,9 @@
      seguían en verde (lo vio Richi al probar una cuenta). **Lo que se le pide a un servicio de fuera
      se mira en su documentación, con sus topes, y la prueba simula esos topes**, no solo la respuesta
      buena.
+
+312. **Lo que se ve en el móvil se revisa en el móvil, pantalla a pantalla, antes de entregarlo.** La
+     web pasó sus pruebas y se miró en el ordenador; en el móvil, de la mitad para abajo, todo era
+     enorme: el menú, los precios, las tarjetas, un aparato que no cabía. Lo vio Richi. **Antes de
+     entregar algo que se ve, se hacen capturas del móvil de cada página, pantalla a pantalla, y se
+     miran todas**: lo que no cabe o sobra se ve de un vistazo.

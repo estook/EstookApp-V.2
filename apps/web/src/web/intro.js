@@ -499,8 +499,7 @@
   // ── Pasada la intro, se cierra: queda la portada y ya no se vuelve al fuego al subir.
   // Solo vuelve con «Ver la intro otra vez». Se quita la altura de la intro y se
   // descuenta del desplazamiento, para que no se note el salto.
-  let cerrada = false,
-    disparador = null;
+  let cerrada = false;
   const cerrar = (arriba = false) => {
     if (cerrada) return;
     cerrada = true;
@@ -508,7 +507,7 @@
     guardar('vista');
     const antes = intro.offsetHeight;
     activa = false;
-    if (disparador) disparador.kill();
+    soltar();
     tl.progress(1);
     raiz.classList.add('intro-directa');
     [escena, lienzo, velo].forEach((e) => e.removeAttribute('style'));
@@ -516,7 +515,8 @@
     otraVez?.removeAttribute('hidden');
     E.enIntro = false;
     const y = arriba ? 0 : Math.max(0, window.scrollY - (antes - intro.offsetHeight));
-    if (E.lenis) E.lenis.scrollTo(y, { immediate: true, force: true });
+    const lenis = window.ESTOOK?.lenis;
+    if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
     else window.scrollTo(0, y);
     ST.refresh();
     if (E.mostrarCabecera) E.mostrarCabecera();
@@ -556,30 +556,108 @@
     ajustar();
     alMover(p);
   });
-  disparador = ST.create({
-    trigger: intro,
-    start: 'top top',
-    end: 'bottom bottom',
-    onUpdate: (st) => alMover(st.progress),
-    onToggle: (st) => {
-      activa = st.isActive || st.progress < 1;
-      if (activa) encender();
-    },
-    onLeave: () => {
-      activa = false;
-    },
-    onEnterBack: () => {
-      activa = true;
-      encender();
+  // ── Por partes y siempre a la misma velocidad (Richi, 10-dic: «hay que deslizar con mucho
+  // cuidado»). Antes la intro seguía al dedo: deslizando rápido se pasaba en un suspiro y había
+  // que hacerlo con tacto. Ahora la página se queda quieta mientras dura, y cada deslizamiento
+  // —fuerte o suave, con el dedo, la rueda o el teclado— lleva a la parte siguiente, que se
+  // reproduce a su ritmo: la primera frase, la segunda, la tercera y el fuego hasta la portada.
+  const PARTES = [0, 0.14, 0.295, 0.44, 1];
+  const RITMO = 0.11; // lo que avanza la intro por segundo
+  const estado = { p: 0 };
+  let parte = 0;
+  let viaje = null;
+  let deCorrido = false;
+  // Quien se queda mirando una frase no se queda atascado: a los pocos segundos sigue sola.
+  const SIGUE_SOLA = 3.2;
+  let siguiente = null;
+  const ir = (k, { rapido = false } = {}) => {
+    parte = limitar(k, 0, PARTES.length - 1);
+    const meta = PARTES[parte];
+    const distancia = Math.abs(meta - estado.p);
+    if (viaje) viaje.kill();
+    if (siguiente) siguiente.kill();
+    if (distancia < 0.001) return;
+    viaje = g.to(estado, {
+      p: meta,
+      duration: rapido ? 1 + distancia * 3 : limitar(distancia / RITMO, 0.9, 3.8),
+      ease: rapido ? 'power1.inOut' : 'power2.inOut',
+      onUpdate: () => alMover(estado.p),
+      onComplete: () => {
+        viaje = null;
+        if (!deCorrido && parte > 0 && parte < PARTES.length - 1)
+          siguiente = g.delayedCall(SIGUE_SOLA, () => ir(parte + 1));
+      },
+    });
+  };
+  // Un gesto es una tanda de movimientos seguidos: la inercia del panel táctil o un dedo que
+  // sigue arrastrando no cuentan como otro. Al soltar el dedo, el siguiente sí es nuevo.
+  const PAUSA = 220;
+  let ultimo = 0;
+  const gesto = (sentido) => {
+    if (cerrada || deCorrido) return;
+    const ahora = performance.now();
+    const seguido = ahora - ultimo < PAUSA;
+    ultimo = ahora;
+    if (!seguido) ir(parte + sentido);
+  };
+  const vigia = ST.observe({
+    target: window,
+    type: 'wheel,touch',
+    wheelSpeed: -1,
+    tolerance: 8,
+    preventDefault: true,
+    onUp: () => gesto(1),
+    onDown: () => gesto(-1),
+    onPress: () => {
+      ultimo = 0;
     },
   });
+  const teclas = (e) => {
+    if (cerrada || e.altKey || e.ctrlKey || e.metaKey) return;
+    const sobreUnControl = e.target.closest?.('button, a, input, select, textarea');
+    const adelante = ['ArrowDown', 'PageDown', ' '].includes(e.key);
+    const atras = ['ArrowUp', 'PageUp'].includes(e.key);
+    if ((!adelante && !atras) || (e.key === ' ' && sobreUnControl)) return;
+    e.preventDefault();
+    ultimo = 0;
+    gesto(adelante ? 1 : -1);
+  };
+  window.addEventListener('keydown', teclas);
+  // La página no se mueve mientras dura: un dedo que se escapa unos píxeles vuelve arriba. Pero
+  // un salto grande es a propósito (la barra lateral, el tabulador hasta el pie, buscar en la
+  // página): entonces la intro se cierra y la página se queda donde se quería ir.
+  const quietaArriba = () => {
+    if (cerrada || window.scrollY <= 0) return;
+    if (window.scrollY > window.innerHeight) cerrar();
+    else window.scrollTo(0, 0);
+  };
+  window.addEventListener('scroll', quietaArriba, { passive: true });
+  requestAnimationFrame(() => window.ESTOOK?.lenis?.stop());
+  const soltar = () => {
+    vigia.kill();
+    window.removeEventListener('keydown', teclas);
+    window.removeEventListener('scroll', quietaArriba);
+    if (viaje) viaje.kill();
+    if (siguiente) siguiente.kill();
+    window.ESTOOK?.lenis?.start();
+  };
   alMover(0);
   if (E.mirarCabecera) E.mirarCabecera();
   encender();
 
-  // «Saltar la intro»: al final de golpe, con la portada lista.
+  // «Saltar la intro»: no la corta de golpe, la reproduce entera en unos segundos para que se
+  // vea (Richi, 10-dic: «que no se la salten de una»), y deja la portada lista.
   saltar.addEventListener('click', () => {
-    cerrar(true);
-    setTimeout(() => portada.querySelector('.boton.principal')?.focus({ preventScroll: true }), 60);
+    if (deCorrido) return;
+    deCorrido = true;
+    saltar.disabled = true;
+    ir(PARTES.length - 1, { rapido: true });
+    viaje?.eventCallback('onComplete', () => {
+      cerrar(true);
+      setTimeout(
+        () => portada.querySelector('.boton.principal')?.focus({ preventScroll: true }),
+        60,
+      );
+    });
   });
 })();

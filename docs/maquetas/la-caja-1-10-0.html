@@ -1,0 +1,1698 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>La caja 1.10.0: impresoras y cajón</title>
+    <meta
+      name="claude:search"
+      content="Maqueta de la caja para Windows de un TPV de hostelería: el botón del cajón con su estado, abrir el cajón con importe y PIN, los ajustes de impresoras y cajón, añadir una impresora paso a paso con su prueba, la ayuda para conectarlas y el aviso de versión nueva. Paneles de cristal oscuro sobre una luz cálida, como una caja registradora de pantalla táctil."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* VOICE  producto acabado: la caja de Estook TPV tal como se verá, sin notas encima
+         IDEA   la caja de cristal del rediseño (0162): paneles que flotan sobre la luz del local
+         PICTURE el propio programa a tamaño real, con cada pantalla nueva y sus pasos
+         COLOUR naranja de Estook para lo que se toca, verde/ámbar/rojo para cómo está cada cosa
+         TYPE   Montserrat, la de Estook, con cifras tabulares
+         LAYOUT arriba el título y las pantallas; el aparato en grande; debajo, qué hace cada una */
+      :root {
+        color-scheme: light dark;
+        --pg: light-dark(#e9e6e0, #07090a);
+        --pgink: light-dark(#111c1f, #eef1f3);
+        --pgsuave: light-dark(#56636a, #9fb0b3);
+        --bg0: light-dark(#efece6, #0a1114);
+        --ink: light-dark(#111c1f, #f3f1ec);
+        --ink2: light-dark(#46545a, #b9c4c7);
+        --ink3: light-dark(#66737a, #8d9b9f);
+        --glass: light-dark(rgba(255, 255, 255, 0.66), rgba(23, 34, 39, 0.62));
+        --glassf: light-dark(rgba(255, 255, 255, 0.94), rgba(30, 44, 50, 0.92));
+        --raise: light-dark(rgba(17, 28, 31, 0.045), rgba(255, 255, 255, 0.055));
+        --raise2: light-dark(rgba(17, 28, 31, 0.08), rgba(255, 255, 255, 0.1));
+        --line: light-dark(rgba(17, 28, 31, 0.09), rgba(255, 255, 255, 0.08));
+        --line2: light-dark(rgba(17, 28, 31, 0.16), rgba(255, 255, 255, 0.16));
+        --hi: light-dark(
+          inset 0 1px 0 rgba(255, 255, 255, 0.9),
+          inset 0 1px 0 rgba(255, 255, 255, 0.07)
+        );
+        --sh: light-dark(
+          0 16px 36px -22px rgba(30, 40, 45, 0.4),
+          0 18px 40px -22px rgba(0, 0, 0, 0.75)
+        );
+        --g1: light-dark(rgba(255, 140, 40, 0.24), rgba(255, 122, 0, 0.2));
+        --g2: light-dark(rgba(90, 140, 255, 0.17), rgba(52, 110, 240, 0.16));
+        --or: #ff7a00;
+        --or2: light-dark(#c45a00, #ff9a3d);
+        --orbg: light-dark(rgba(255, 122, 0, 0.13), rgba(255, 122, 0, 0.16));
+        --bien: light-dark(#187648, #4ec98a);
+        --bienbg: light-dark(rgba(24, 118, 72, 0.1), rgba(78, 201, 138, 0.14));
+        --ate: light-dark(#8a5a00, #f0ae4e);
+        --atebg: light-dark(rgba(240, 174, 78, 0.2), rgba(240, 174, 78, 0.14));
+        --mal: light-dark(#b3261e, #f0796c);
+        --malbg: light-dark(rgba(179, 38, 30, 0.08), rgba(240, 121, 108, 0.13));
+        --info: light-dark(#1f5f8b, #6fb7e8);
+        --infobg: light-dark(rgba(31, 95, 139, 0.09), rgba(111, 183, 232, 0.14));
+        --papel: #fbfaf6;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--pg);
+        color: var(--pgink);
+        font:
+          16px/1.5 Montserrat,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .band {
+        padding: clamp(24px, 4vw, 52px) max(4vw, 16px);
+        max-width: 1320px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: clamp(30px, 4vw, 46px);
+        line-height: 1.05;
+        margin: 0 0 10px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      .lead {
+        color: var(--pgsuave);
+        max-width: 64ch;
+        margin: 0 0 22px;
+      }
+      .escenas {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 18px;
+      }
+      .escenas button {
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 999px;
+        border: 1px solid var(--line2);
+        background: transparent;
+        color: inherit;
+        font:
+          600 15px Montserrat,
+          sans-serif;
+        cursor: pointer;
+      }
+      .escenas button[aria-pressed='true'] {
+        background: var(--or);
+        border-color: var(--or);
+        color: #fff;
+      }
+      .escenas button:focus-visible,
+      .app button:focus-visible,
+      .app input:focus-visible {
+        outline: 2px solid var(--or);
+        outline-offset: 2px;
+      }
+      .marco {
+        overflow-x: auto;
+        border-radius: 22px;
+      }
+      .app {
+        position: relative;
+        isolation: isolate;
+        overflow: clip;
+        min-width: 1000px;
+        height: 700px;
+        border-radius: 22px;
+        background: var(--bg0);
+        color: var(--ink);
+        font-size: 15px;
+        line-height: 1.35;
+        font-variant-numeric: tabular-nums;
+        border: 1px solid var(--line2);
+      }
+      .app::before {
+        content: '';
+        position: absolute;
+        inset: -10%;
+        z-index: -1;
+        background:
+          radial-gradient(42% 46% at 6% 0%, var(--g1), transparent 70%),
+          radial-gradient(46% 50% at 100% 100%, var(--g2), transparent 70%);
+      }
+      :where(.app) button {
+        border: 0;
+        background: none;
+        padding: 0;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      .ico {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .vidrio {
+        background: var(--glass);
+        backdrop-filter: blur(24px) saturate(1.5);
+        -webkit-backdrop-filter: blur(24px) saturate(1.5);
+        border: 1px solid var(--line);
+        box-shadow: var(--hi), var(--sh);
+      }
+      .barra {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        top: 12px;
+        height: 64px;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 12px 0 16px;
+        z-index: 5;
+      }
+      .marca {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+      }
+      .marca small {
+        display: block;
+        font-weight: 600;
+        font-size: 12px;
+        color: var(--ink3);
+      }
+      .simbolo {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: var(--ink);
+        color: var(--bg0);
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+      }
+      .sitios {
+        margin: 0 auto;
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 15px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+      }
+      .sitios span {
+        padding: 8px 14px;
+        border-radius: 11px;
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--ink2);
+      }
+      .sitios span.si {
+        background: var(--or);
+        color: #fff;
+      }
+      .pild {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 40px;
+        padding: 0 13px;
+        border-radius: 12px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+        font-weight: 700;
+        font-size: 14px;
+        white-space: nowrap;
+        position: relative;
+      }
+      .pild.cuadro {
+        width: 40px;
+        padding: 0;
+        justify-content: center;
+      }
+      .pild.verde {
+        background: var(--bienbg);
+        color: var(--bien);
+        border-color: color-mix(in srgb, var(--bien) 35%, transparent);
+      }
+      .pild.naranja {
+        background: var(--or);
+        color: #fff;
+        border: 0;
+      }
+      .pild.ambar {
+        background: var(--atebg);
+        color: var(--ate);
+        border-color: color-mix(in srgb, var(--ate) 40%, transparent);
+      }
+      .pild.ambar .ico {
+        animation: latir 1.4s ease-in-out infinite;
+      }
+      .punto {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--bien);
+        box-shadow: 0 0 0 3px var(--bienbg);
+      }
+      .gota {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--or);
+        border: 2px solid var(--bg0);
+      }
+      .sep {
+        width: 1px;
+        height: 28px;
+        background: var(--line2);
+        margin: 0 2px;
+      }
+      .avatar {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font:
+          800 11px Montserrat,
+          sans-serif;
+        color: #fff;
+        background: linear-gradient(135deg, #3ec6c8, #0f7a94);
+      }
+      .franja {
+        position: absolute;
+        left: 50%;
+        top: 86px;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 10px 9px 14px;
+        border-radius: 14px;
+        font-weight: 700;
+        font-size: 14px;
+        z-index: 4;
+        background: var(--atebg);
+        color: var(--ate);
+        border: 1px solid color-mix(in srgb, var(--ate) 35%, transparent);
+        backdrop-filter: blur(18px);
+      }
+      .franja button {
+        background: var(--ate);
+        color: var(--bg0);
+        padding: 6px 12px;
+        border-radius: 9px;
+        font-weight: 800;
+      }
+      .fondo {
+        position: absolute;
+        inset: 88px 12px 12px;
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 14px;
+        align-content: start;
+        padding: 26px;
+        opacity: 0.5;
+        filter: blur(1px);
+      }
+      .mesa {
+        border-radius: 16px;
+        height: 92px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        color: var(--ink3);
+      }
+      .mesa.c {
+        background: rgba(255, 122, 0, 0.14);
+      }
+      .mesa.v {
+        background: rgba(78, 201, 138, 0.14);
+      }
+      .velo {
+        position: absolute;
+        inset: 0;
+        background: rgba(6, 10, 12, 0.42);
+        z-index: 6;
+      }
+      .hoja {
+        position: absolute;
+        z-index: 7;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 470px;
+        max-height: 620px;
+        overflow: auto;
+        border-radius: 26px;
+        padding: 22px;
+        background: var(--glassf);
+        border: 1px solid var(--line2);
+        box-shadow:
+          var(--hi),
+          0 40px 80px -30px rgba(0, 0, 0, 0.6);
+      }
+      .hoja.ancha {
+        width: 620px;
+      }
+      .hcab {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      .hcab h2 {
+        flex: 1;
+        margin: 0;
+        font-size: 22px;
+        font-weight: 800;
+      }
+      .cerrar {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: var(--raise);
+        display: grid;
+        place-items: center;
+      }
+      .seg {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      .seg button,
+      .chip {
+        min-height: 48px;
+        border-radius: 999px;
+        border: 2px solid var(--line2) !important;
+        font-weight: 700 !important;
+      }
+      .seg button[aria-pressed='true'],
+      .chip[aria-pressed='true'] {
+        border-color: var(--or) !important;
+        background: var(--orbg) !important;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chip {
+        padding: 0 16px;
+        min-height: 44px;
+      }
+      .campo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border: 2px solid var(--line2);
+        border-radius: 16px;
+        padding: 8px 16px;
+        margin-bottom: 14px;
+        background: var(--raise);
+      }
+      .campo span {
+        color: var(--ink3);
+        font-weight: 600;
+      }
+      .campo b {
+        font-size: 30px;
+      }
+      .campo input {
+        background: none;
+        border: 0;
+        color: inherit;
+        font:
+          700 17px Montserrat,
+          sans-serif;
+        text-align: right;
+        outline: none;
+        width: 60%;
+      }
+      .etiq {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink3);
+        margin: 0 0 8px;
+      }
+      .principal {
+        width: 100%;
+        min-height: 56px;
+        border-radius: 16px;
+        background: var(--or) !important;
+        color: #fff !important;
+        font-weight: 800 !important;
+        font-size: 18px !important;
+        margin-top: 16px;
+      }
+      .secundario {
+        min-height: 48px;
+        padding: 0 18px;
+        border-radius: 14px;
+        background: var(--raise2) !important;
+        font-weight: 700 !important;
+      }
+      .suave {
+        color: var(--ink3);
+        font-size: 14px;
+        margin: 6px 0 0;
+      }
+      .puntos {
+        display: flex;
+        justify-content: center;
+        gap: 14px;
+        margin: 6px 0 18px;
+      }
+      .puntos i {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 2px solid var(--line2);
+      }
+      .puntos i.l {
+        background: var(--ink);
+        border-color: var(--ink);
+      }
+      .teclado {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .teclado button {
+        height: 62px;
+        border-radius: 16px;
+        background: var(--raise2);
+        font-size: 24px;
+        font-weight: 700;
+      }
+      .hecho {
+        display: grid;
+        place-items: center;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: var(--bien);
+        color: var(--bg0);
+        font-size: 30px;
+        font-weight: 800;
+        margin-bottom: 12px;
+      }
+      .ajustes {
+        position: absolute;
+        inset: 88px 12px 12px;
+        display: grid;
+        grid-template-columns: 230px 1fr;
+        gap: 14px;
+      }
+      .menu {
+        border-radius: 20px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .menu span {
+        padding: 11px 12px;
+        border-radius: 12px;
+        font-weight: 600;
+        color: var(--ink2);
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .menu span.si {
+        background: var(--orbg);
+        color: var(--or2);
+        font-weight: 800;
+      }
+      .panel {
+        border-radius: 20px;
+        padding: 22px 24px;
+        overflow: auto;
+      }
+      .pcab {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .pcab h2 {
+        margin: 0;
+        font-size: 26px;
+        font-weight: 800;
+      }
+      .pcab small {
+        display: block;
+        color: var(--ink3);
+        font-weight: 600;
+        font-size: 13px;
+      }
+      .lista {
+        border-radius: 18px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+      }
+      .fila {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      .fila:last-child {
+        border-bottom: 0;
+      }
+      .fila .t {
+        flex: 1;
+      }
+      .fila .t b {
+        display: block;
+        font-size: 16px;
+      }
+      .fila .t span {
+        color: var(--ink3);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .baldosa {
+        width: 44px;
+        height: 44px;
+        border-radius: 13px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        color: #fff;
+      }
+      .b-cocina {
+        background: linear-gradient(135deg, #ff8a3d, #d9480f);
+      }
+      .b-barra {
+        background: linear-gradient(135deg, #4aa3ff, #1c5fd6);
+      }
+      .b-caja {
+        background: linear-gradient(135deg, #34c68a, #127a52);
+      }
+      .b-cajon {
+        background: linear-gradient(135deg, #f6c453, #c98a12);
+        color: #2a1a00;
+      }
+      .b-gris {
+        background: var(--raise2);
+        color: var(--ink);
+      }
+      .estado {
+        font-weight: 800;
+        font-size: 13px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .e-bien {
+        color: var(--bien);
+        background: var(--bienbg);
+      }
+      .e-ate {
+        color: var(--ate);
+        background: var(--atebg);
+      }
+      .e-mal {
+        color: var(--mal);
+        background: var(--malbg);
+      }
+      .e-info {
+        color: var(--info);
+        background: var(--infobg);
+      }
+      .titulito {
+        font-weight: 800;
+        font-size: 14px;
+        color: var(--ink2);
+        margin: 18px 0 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .enlace {
+        color: var(--or2);
+        font-weight: 700;
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .pasos {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 16px;
+      }
+      .pasos i {
+        flex: 1;
+        height: 5px;
+        border-radius: 9px;
+        background: var(--raise2);
+      }
+      .pasos i.l {
+        background: var(--or);
+      }
+      .papel {
+        background: var(--papel);
+        color: #1b1b1b;
+        border-radius: 6px;
+        padding: 16px 18px 22px;
+        font:
+          600 14px/1.45 'Courier New',
+          monospace;
+        box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.6);
+        width: 300px;
+        margin: 0 auto 6px;
+        position: relative;
+      }
+      .papel::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -8px;
+        height: 10px;
+        background:
+          linear-gradient(135deg, var(--papel) 50%, transparent 50%) 0 0/12px 10px,
+          linear-gradient(-135deg, var(--papel) 50%, transparent 50%) 0 0/12px 10px;
+      }
+      .papel .n {
+        font-size: 12px;
+        color: #777;
+      }
+      .papel .img {
+        font-family: Montserrat, sans-serif;
+        font-weight: 700;
+      }
+      .raya {
+        border-top: 2px dashed #1b1b1b;
+        margin: 10px 0;
+      }
+      .botones {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      .botones .principal {
+        margin-top: 0;
+        flex: 1 1 100%;
+      }
+      .busca {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin: 4px 0 6px;
+      }
+      .busca div {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 600;
+      }
+      .giro {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        border: 3px solid var(--raise2);
+        border-top-color: var(--or);
+        animation: girar 0.9s linear infinite;
+      }
+      .ok {
+        color: var(--bien);
+        font-weight: 800;
+      }
+      .acordeon details {
+        border-bottom: 1px solid var(--line);
+        padding: 4px 2px;
+      }
+      .acordeon summary {
+        list-style: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 0;
+        font-weight: 800;
+      }
+      .acordeon summary::-webkit-details-marker {
+        display: none;
+      }
+      .acordeon ol {
+        margin: 0 0 12px;
+        padding-left: 58px;
+        color: var(--ink2);
+      }
+      .acordeon li {
+        margin: 4px 0;
+      }
+      .avisos {
+        position: absolute;
+        z-index: 7;
+        right: 74px;
+        top: 84px;
+        width: 400px;
+        border-radius: 22px;
+        padding: 14px;
+      }
+      .aviso {
+        display: flex;
+        gap: 12px;
+        padding: 12px;
+        border-radius: 16px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+        margin-top: 10px;
+      }
+      .aviso:first-of-type {
+        margin-top: 0;
+      }
+      .aviso b {
+        display: block;
+      }
+      .aviso p {
+        margin: 3px 0 10px;
+        color: var(--ink2);
+        font-size: 14px;
+      }
+      .debajo {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 18px;
+        margin-top: 22px;
+      }
+      .debajo h3 {
+        margin: 0 0 4px;
+        font-size: 17px;
+      }
+      .debajo p {
+        margin: 0;
+        color: var(--pgsuave);
+        font-size: 15px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @keyframes girar {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes latir {
+        50% {
+          transform: translateY(-2px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .giro,
+        .pild.ambar .ico {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-cajon" viewBox="0 0 24 24">
+        <path d="M3 10h18v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+        <path d="M5 10 7 5h10l2 5" />
+        <path d="M9 15h6" />
+      </symbol>
+      <symbol id="i-impr" viewBox="0 0 24 24">
+        <path d="M7 9V3h10v6" />
+        <rect x="3" y="9" width="18" height="8" rx="2" />
+        <path d="M7 14h10v7H7z" />
+      </symbol>
+      <symbol id="i-red" viewBox="0 0 24 24">
+        <rect x="9" y="3" width="6" height="5" rx="1" />
+        <rect x="3" y="16" width="6" height="5" rx="1" />
+        <rect x="15" y="16" width="6" height="5" rx="1" />
+        <path d="M12 8v4M6 16v-4h12v4" />
+      </symbol>
+      <symbol id="i-usb" viewBox="0 0 24 24">
+        <path d="M12 2v15" />
+        <circle cx="12" cy="19" r="2" />
+        <path d="m9 5 3-3 3 3M7 9v3l5 3M17 8v2l-5 3" />
+      </symbol>
+      <symbol id="i-bt" viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17" /></symbol>
+      <symbol id="i-wifi" viewBox="0 0 24 24">
+        <path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0" />
+        <circle cx="12" cy="19.5" r="1" />
+      </symbol>
+      <symbol id="i-campana" viewBox="0 0 24 24">
+        <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" />
+        <path d="M10 21h4" />
+      </symbol>
+      <symbol id="i-ajustes" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3" />
+        <path
+          d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 15.1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9.7 4.5V4a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"
+        />
+      </symbol>
+      <symbol id="i-candado" viewBox="0 0 24 24">
+        <rect x="5" y="11" width="14" height="10" rx="2" />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      </symbol>
+      <symbol id="i-reloj" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
+      <symbol id="i-ayuda" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01" />
+      </symbol>
+      <symbol id="i-flecha" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+      <symbol id="i-nuevo" viewBox="0 0 24 24">
+        <path d="M12 3v12M7 10l5 5 5-5" />
+        <path d="M5 21h14" />
+      </symbol>
+    </svg>
+
+    <div class="band">
+      <h1>La caja 1.10.0: impresoras de todas las marcas y el cajón</h1>
+      <p class="lead">
+        Cada pantalla nueva, como se verá en la caja para Windows. Toca los botones de dentro: los
+        pasos avanzan.
+      </p>
+      <div class="escenas" role="group" aria-label="Pantallas">
+        <button data-e="cajon" aria-pressed="true">El botón del cajón</button>
+        <button data-e="abrir">Abrir el cajón</button>
+        <button data-e="ajustes">Impresoras y cajón</button>
+        <button data-e="anadir">Añadir una impresora</button>
+        <button data-e="ayuda">Ayuda para conectar</button>
+        <button data-e="version">Versión nueva</button>
+      </div>
+
+      <div class="marco">
+        <div class="app" id="app">
+          <header class="barra vidrio">
+            <div class="marca">
+              <span class="simbolo">E</span><span>IKATZ<small>Caja</small></span>
+            </div>
+            <nav class="sitios" aria-label="Sitios">
+              <span class="si" id="sSala">Sala</span><span>Barra</span><span>Para llevar</span
+              ><span>Rápida</span><span>Tickets</span>
+            </nav>
+            <span class="pild verde"><span class="punto"></span>Caja abierta</span>
+            <button class="pild cuadro" id="bCajon" aria-label="El cajón: cerrado" title="El cajón">
+              <svg class="ico"><use href="#i-cajon" /></svg>
+            </button>
+            <span class="pild naranja"
+              ><svg class="ico" style="width: 18px"><use href="#i-reloj" /></svg>Fichar</span
+            >
+            <span class="sep"></span>
+            <button class="pild cuadro" id="bCampana" aria-label="Avisos">
+              <svg class="ico"><use href="#i-campana" /></svg
+              ><span class="gota" id="gota" hidden></span>
+            </button>
+            <span class="pild cuadro" id="bAjustes"
+              ><svg class="ico"><use href="#i-ajustes" /></svg
+            ></span>
+            <span class="pild" style="padding: 0 5px"><span class="avatar">LU</span></span>
+            <span class="pild cuadro"
+              ><svg class="ico"><use href="#i-candado" /></svg
+            ></span>
+          </header>
+
+          <div class="fondo" id="fondo" aria-hidden="true">
+            <div class="mesa">1</div>
+            <div class="mesa c">2</div>
+            <div class="mesa">3</div>
+            <div class="mesa v">4</div>
+            <div class="mesa">5</div>
+            <div class="mesa c">6</div>
+            <div class="mesa v">7</div>
+            <div class="mesa">8</div>
+            <div class="mesa c">9</div>
+            <div class="mesa">10</div>
+            <div class="mesa">11</div>
+            <div class="mesa v">12</div>
+            <div class="mesa">13</div>
+            <div class="mesa">14</div>
+            <div class="mesa c">15</div>
+            <div class="mesa">16</div>
+            <div class="mesa v">17</div>
+            <div class="mesa">18</div>
+          </div>
+
+          <div class="franja" id="franja" hidden>
+            <svg class="ico"><use href="#i-cajon" /></svg>El cajón lleva 1 min abierto · lo abrió
+            Lucía
+          </div>
+
+          <div class="velo" id="velo" hidden></div>
+
+          <!-- Abrir el cajón: para qué, cuánto y el PIN -->
+          <section class="hoja" id="hAbrir" hidden aria-label="Abrir el cajón">
+            <div class="hcab">
+              <h2 id="tAbrir">Abrir el cajón</h2>
+              <button class="cerrar" data-cerrar aria-label="Cerrar">
+                <svg class="ico"><use href="#i-x" /></svg>
+              </button>
+            </div>
+            <div id="a1">
+              <div class="seg" role="group" aria-label="Para qué se abre">
+                <button data-q="cambio">Cambio</button><button data-q="meter">Meter</button
+                ><button data-q="sacar" aria-pressed="true">Sacar</button>
+              </div>
+              <div id="conImporte">
+                <label class="campo"><span>Cuánto</span><b>20,00 €</b></label>
+                <p class="etiq">Para qué</p>
+                <div class="chips" id="motivos"></div>
+              </div>
+              <p class="suave" id="sCambio" hidden>
+                Para cambiar un billete. Solo queda quién y cuándo.
+              </p>
+              <button class="principal" id="aSeguir">Sacar 20,00 €</button>
+            </div>
+            <div id="a2" hidden>
+              <p style="margin: 0 0 4px; font-weight: 700; text-align: center">Teclea tu PIN</p>
+              <p class="suave" style="text-align: center; margin: 0 0 8px" id="sPin">
+                Sacar 20,00 € · Un proveedor
+              </p>
+              <div class="puntos" id="puntos"><i></i><i></i><i></i><i></i></div>
+              <div class="teclado" id="teclado"></div>
+            </div>
+            <div id="a3" hidden>
+              <div class="hecho">✓</div>
+              <h2 style="margin: 0 0 4px; font-size: 22px" id="tHecho">
+                Sacados 20,00 €: un proveedor.
+              </h2>
+              <p class="suave">A nombre de Lucía, a las 13:42. Sale en «Cómo va» y en el cierre.</p>
+              <button class="principal" data-cerrar>Listo</button>
+            </div>
+          </section>
+
+          <!-- Ajustes › Impresoras y cajón -->
+          <div class="ajustes" id="vAjustes" hidden>
+            <nav class="menu vidrio" aria-label="Ajustes">
+              <span>Tu local</span><span>Sala y mesas</span><span>Botonera</span
+              ><span>Formas de pago</span>
+              <span class="si"
+                ><svg class="ico"><use href="#i-impr" /></svg>Impresoras y cajón</span
+              >
+              <span>Cocina y barra</span><span>Aparatos</span><span>Facturación</span>
+            </nav>
+            <section class="panel vidrio" id="pLista">
+              <div class="pcab">
+                <div style="flex: 1">
+                  <h2>Impresoras y cajón</h2>
+                  <small>3 impresoras · 1 cajón · Barra con poco papel</small>
+                </div>
+                <button class="enlace" data-ir="ayuda">
+                  <svg class="ico"><use href="#i-ayuda" /></svg>Ayuda para conectar
+                </button>
+                <button class="pild naranja" data-ir="anadir" style="height: 46px">
+                  <svg class="ico"><use href="#i-mas" /></svg>Añadir
+                </button>
+              </div>
+              <div class="lista">
+                <div class="fila">
+                  <span class="baldosa b-cocina"
+                    ><svg class="ico"><use href="#i-impr" /></svg
+                  ></span>
+                  <div class="t">
+                    <b>Cocina</b
+                    ><span>Epson TM-T20III · por cable de red · comandas de cocina</span>
+                  </div>
+                  <span class="estado e-bien">Lista</span><button class="secundario">Prueba</button>
+                </div>
+                <div class="fila">
+                  <span class="baldosa b-barra"
+                    ><svg class="ico"><use href="#i-impr" /></svg
+                  ></span>
+                  <div class="t">
+                    <b>Barra</b
+                    ><span
+                      >Bixolon SRP-350III · por wifi · lo de la barra · si falla, por Cocina</span
+                    >
+                  </div>
+                  <span class="estado e-ate">Poco papel</span
+                  ><button class="secundario">Prueba</button>
+                </div>
+                <div class="fila">
+                  <span class="baldosa b-caja"
+                    ><svg class="ico"><use href="#i-impr" /></svg
+                  ></span>
+                  <div class="t">
+                    <b>Caja</b><span>Star TSP143IV · por USB · cuenta y ticket</span>
+                  </div>
+                  <span class="estado e-bien">Lista</span><button class="secundario">Prueba</button>
+                </div>
+                <div class="fila">
+                  <span class="baldosa b-cajon"
+                    ><svg class="ico"><use href="#i-cajon" /></svg
+                  ></span>
+                  <div class="t">
+                    <b>El cajón</b><span>enchufado a Caja · avisa cuando se queda abierto</span>
+                  </div>
+                  <span class="estado e-bien">Cerrado</span
+                  ><button class="secundario" data-ir="abrir">Abrir</button>
+                </div>
+              </div>
+              <p class="titulito">
+                <svg class="ico" style="width: 18px"><use href="#i-red" /></svg>Se vuelven a
+                encontrar solas
+              </p>
+              <p class="suave" style="margin: 0">
+                Barra cambió de dirección en el wifi ayer a las 18:20: la caja la reconoció y siguió
+                imprimiendo.
+              </p>
+              <p class="titulito">Debajo, como hoy</p>
+              <p class="suave" style="margin: 0">
+                Dónde sale lo de la cocina y la barra (pantalla, papel o las dos) y por qué
+                impresora saca cada aparato la cuenta y el ticket.
+              </p>
+            </section>
+          </div>
+
+          <!-- Añadir: buscar, elegir, la prueba, nombre y qué imprime, el cajón -->
+          <section class="hoja ancha" id="hAnadir" hidden aria-label="Añadir una impresora">
+            <div class="hcab">
+              <h2 id="tAnadir">Añadir una impresora o un cajón</h2>
+              <button class="cerrar" data-cerrar aria-label="Cerrar">
+                <svg class="ico"><use href="#i-x" /></svg>
+              </button>
+            </div>
+            <div class="pasos" id="pasos"><i class="l"></i><i></i><i></i><i></i></div>
+
+            <div data-p="1">
+              <div class="busca" id="buscando">
+                <div>
+                  <span class="giro"></span>Buscando en la red del local, por cable y por wifi
+                </div>
+                <div><span class="giro"></span>Mirando lo que hay enchufado por USB</div>
+                <div><span class="giro"></span>Mirando lo emparejado por Bluetooth</div>
+              </div>
+              <div id="encontradas" hidden>
+                <p class="etiq">Encontradas · toca la que quieres añadir</p>
+                <div class="lista">
+                  <div class="fila">
+                    <span class="baldosa b-gris"
+                      ><svg class="ico"><use href="#i-red" /></svg
+                    ></span>
+                    <div class="t"><b>Epson TM-m30III</b><span>por cable de red</span></div>
+                    <button class="pild naranja" data-sig>Añadir</button>
+                  </div>
+                  <div class="fila">
+                    <span class="baldosa b-gris"
+                      ><svg class="ico"><use href="#i-usb" /></svg
+                    ></span>
+                    <div class="t">
+                      <b>Xprinter XP-Q200</b
+                      ><span
+                        >por USB · Windows no tiene su controlador: la preparamos nosotros</span
+                      >
+                    </div>
+                    <button class="pild naranja" data-sig>Añadir</button>
+                  </div>
+                  <div class="fila">
+                    <span class="baldosa b-gris"
+                      ><svg class="ico"><use href="#i-bt" /></svg
+                    ></span>
+                    <div class="t">
+                      <b>Impresora Bluetooth</b><span>emparejada en Windows</span>
+                    </div>
+                    <button class="pild naranja" data-sig>Añadir</button>
+                  </div>
+                  <div class="fila">
+                    <span class="baldosa b-gris"
+                      ><svg class="ico"><use href="#i-cajon" /></svg
+                    ></span>
+                    <div class="t"><b>Cajón USB</b><span>enchufado al ordenador</span></div>
+                    <button class="pild naranja" data-sig>Añadir</button>
+                  </div>
+                  <div class="fila" style="opacity: 0.55">
+                    <span class="baldosa b-cocina"
+                      ><svg class="ico"><use href="#i-impr" /></svg
+                    ></span>
+                    <div class="t"><b>Cocina</b><span>ya añadida</span></div>
+                  </div>
+                </div>
+                <p class="suave">
+                  ¿No sale la tuya?
+                  <button class="enlace" data-ir="ayuda">Ayuda para conectar</button>
+                </p>
+              </div>
+            </div>
+
+            <div data-p="2" hidden>
+              <p style="margin: 0 0 12px; font-weight: 700">
+                Ha salido una prueba por la Xprinter XP-Q200. ¿Qué ves?
+              </p>
+              <div class="papel">
+                <div style="text-align: center; font-weight: 800">PRUEBA DE ESTOOK</div>
+                <div class="raya"></div>
+                <div class="n">Línea 1</div>
+                <div>Ñoquis 12,50 € · Café ½ ¿Algo más?</div>
+                <div class="n" style="margin-top: 8px">Línea 2</div>
+                <div class="img">Ñoquis 12,50 € · Café ½ ¿Algo más?</div>
+                <div class="raya"></div>
+              </div>
+              <div class="botones">
+                <button class="principal" data-sig>Se leen bien las dos</button>
+                <button class="secundario" data-sig>Solo la línea 2</button>
+                <button class="secundario" id="noSalio">No ha salido nada</button>
+              </div>
+              <p class="suave" id="otraVez" hidden>Probamos de otra forma: mira si sale ahora.</p>
+            </div>
+
+            <div data-p="3" hidden>
+              <label class="campo"
+                ><span>Nombre</span><input value="Terraza" aria-label="Nombre"
+              /></label>
+              <div class="chips" style="margin: -4px 0 16px">
+                <button class="chip">Caja</button><button class="chip">Cocina</button
+                ><button class="chip">Barra</button
+                ><button class="chip" aria-pressed="true">Terraza</button>
+              </div>
+              <p class="etiq">Qué imprime</p>
+              <div class="chips" style="margin-bottom: 16px">
+                <button class="chip">Comandas de cocina</button
+                ><button class="chip" aria-pressed="true">Lo de la barra</button
+                ><button class="chip" aria-pressed="true">Cuenta y ticket</button>
+              </div>
+              <div class="fila" style="padding: 10px 0">
+                <div class="t">
+                  <b>Papel de 80 mm</b><span>la raya de la prueba llegaba de lado a lado</span>
+                </div>
+                <button class="secundario">Cambiar</button>
+              </div>
+              <div class="fila" style="padding: 10px 0">
+                <div class="t">
+                  <b>Tiene un cajón enchufado</b><span>el cable del cajón va a esta impresora</span>
+                </div>
+                <button class="chip" aria-pressed="true" id="conCajon">Sí</button>
+              </div>
+              <button class="principal" data-sig>Seguir</button>
+            </div>
+
+            <div data-p="4" hidden>
+              <div id="c1">
+                <p style="margin: 0 0 6px; font-weight: 700">Probemos el cajón</p>
+                <p class="suave" style="margin: 0 0 6px">Ciérralo y toca «Abrir».</p>
+                <button class="principal" id="cAbrir">Abrir</button>
+              </div>
+              <div id="c2" hidden>
+                <p style="margin: 0 0 6px; font-weight: 700">¿Se ha abierto?</p>
+                <div class="botones">
+                  <button class="principal" id="cSi">Sí</button
+                  ><button class="secundario" id="cNo">No</button>
+                </div>
+              </div>
+              <div id="c3" hidden>
+                <div class="hecho">✓</div>
+                <h2 style="margin: 0 0 4px; font-size: 22px">Terraza, lista</h2>
+                <p class="suave" style="margin: 0">
+                  Lo de la barra y la cuenta saldrán por aquí. Este cajón dice cuándo está abierto:
+                  si se queda abierto, avisamos.
+                </p>
+                <button class="principal" data-cerrar>Listo</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Ayuda para conectar -->
+          <section class="hoja ancha" id="hAyuda" hidden aria-label="Ayuda para conectar">
+            <div class="hcab">
+              <h2>Ayuda para conectar</h2>
+              <button class="cerrar" data-cerrar aria-label="Cerrar">
+                <svg class="ico"><use href="#i-x" /></svg>
+              </button>
+            </div>
+            <div class="acordeon">
+              <details open>
+                <summary>
+                  <span class="baldosa b-gris"
+                    ><svg class="ico"><use href="#i-red" /></svg></span
+                  >Por cable de red o wifi
+                </summary>
+                <ol>
+                  <li>
+                    Enchufa la impresora al router del local con un cable de red (o ponla en el wifi
+                    con la utilidad de su marca).
+                  </li>
+                  <li>Enciéndela y espera a que la luz se quede fija.</li>
+                  <li>Toca «Añadir». Si el router le cambia la dirección, la reconocemos igual.</li>
+                </ol>
+              </details>
+              <details>
+                <summary>
+                  <span class="baldosa b-gris"
+                    ><svg class="ico"><use href="#i-usb" /></svg></span
+                  >Por USB
+                </summary>
+                <ol>
+                  <li>Enchúfala al ordenador de la caja y enciéndela.</li>
+                  <li>
+                    Toca «Añadir». Si Windows no tiene su controlador, la preparamos nosotros:
+                    Windows te pedirá permiso una vez.
+                  </li>
+                  <li>Si la cambias de agujero USB, no pasa nada.</li>
+                </ol>
+              </details>
+              <details>
+                <summary>
+                  <span class="baldosa b-gris"
+                    ><svg class="ico"><use href="#i-bt" /></svg></span
+                  >Por Bluetooth
+                </summary>
+                <ol>
+                  <li>
+                    En Windows: Configuración › Bluetooth › Agregar dispositivo. Si pide un código,
+                    suele ser 0000 o 1234.
+                  </li>
+                  <li>Vuelve aquí y toca «Añadir».</li>
+                </ol>
+              </details>
+              <details>
+                <summary>
+                  <span class="baldosa b-gris"
+                    ><svg class="ico"><use href="#i-cajon" /></svg></span
+                  >El cajón
+                </summary>
+                <ol>
+                  <li>
+                    El cable del cajón (como el de un teléfono) va a la impresora de la caja, en el
+                    conector que pone DK o DRAWER.
+                  </li>
+                  <li>Al añadir esa impresora, marca «Tiene un cajón enchufado» y pruébalo.</li>
+                  <li>Un cajón USB se enchufa al ordenador y sale solo al buscar.</li>
+                </ol>
+              </details>
+              <details>
+                <summary>
+                  <span class="baldosa b-gris"
+                    ><svg class="ico"><use href="#i-ayuda" /></svg></span
+                  >¿No sale?
+                </summary>
+                <ol>
+                  <li>Mira que tenga papel, la tapa cerrada y la luz de error apagada.</li>
+                  <li>En la red: que esté en el mismo router que el ordenador.</li>
+                  <li>
+                    Toca «Prueba». Si no sale, «No ha salido nada» prueba sola otra forma de
+                    hablarle.
+                  </li>
+                  <li>¿Sigue sin salir? Escríbenos a info@estook.com con su marca y modelo.</li>
+                </ol>
+              </details>
+            </div>
+          </section>
+
+          <!-- Los avisos: versión nueva -->
+          <section class="avisos vidrio" id="hAvisos" hidden aria-label="Avisos">
+            <div class="aviso">
+              <span class="baldosa b-caja"
+                ><svg class="ico"><use href="#i-nuevo" /></svg
+              ></span>
+              <div style="flex: 1">
+                <b>Versión nueva de la caja: 1.10.0</b>
+                <p>Impresoras de todas las marcas, el cajón con su botón y su PIN.</p>
+                <button class="pild naranja" id="actualizar">Actualizar ahora</button>
+                <p class="suave" id="sActualizar">
+                  Se cierra y se vuelve a abrir en unos segundos.
+                </p>
+              </div>
+            </div>
+            <div class="aviso" style="opacity: 0.75">
+              <span class="baldosa b-barra"
+                ><svg class="ico"><use href="#i-impr" /></svg
+              ></span>
+              <div>
+                <b>Barra: poco papel</b>
+                <p style="margin-bottom: 0">Cambia el rollo cuando puedas.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="debajo" id="debajo"></div>
+    </div>
+
+    <script>
+      {
+        const $ = (s) => document.querySelector(s);
+        const $$ = (s) => [...document.querySelectorAll(s)];
+        const EXPLICA = {
+          cajon: [
+            [
+              'El cajón, a la vista',
+              'Junto a «Caja abierta», con su dibujo. Un toque y se abre «Abrir el cajón».',
+            ],
+            [
+              'Sabe si está abierto',
+              'Si el cajón tiene sensor, el botón se pone en ámbar con el tiempo, y al minuto sale el aviso. Al cerrarlo, todo vuelve a su sitio (aquí, tocando el botón ámbar).',
+            ],
+            [
+              'Se abre solo al cobrar en efectivo',
+              'Con tarjeta no se abre. Lo demás, siempre por este botón.',
+            ],
+          ],
+          abrir: [
+            [
+              'Siempre para qué',
+              'Cambio, meter o sacar. Meter y sacar llevan cuánto y para qué: así cuadra la caja.',
+            ],
+            [
+              'Siempre el PIN',
+              'Quien teclea su PIN es quien queda apuntado. Si no puede abrirlo, lo aprueba un encargado con el suyo.',
+            ],
+            ['Sin internet, igual', 'Se apunta en la caja y sube al volver.'],
+          ],
+          ajustes: [
+            [
+              'Todas en una lista',
+              'Con su marca, por dónde va y cómo está. El cajón, como una más.',
+            ],
+            [
+              'Se reconocen solas',
+              'Por su huella (la MAC en la red, el USB por su número de serie), no por su dirección.',
+            ],
+            ['Si una falla, por otra', 'Como hasta ahora: la de reserva.'],
+          ],
+          anadir: [
+            [
+              'Busca en todas partes a la vez',
+              'Red, wifi, USB y Bluetooth. Nadie teclea una dirección.',
+            ],
+            [
+              'La prueba manda',
+              'Dos líneas: si la 1 no se lee, va como imagen. Si no sale nada, prueba sola el idioma de Star y otros.',
+            ],
+            ['El cajón, probado', 'Se abre, se pregunta, y si tiene sensor se aprende solo.'],
+          ],
+          ayuda: [
+            [
+              'Dentro de sus ajustes',
+              '«Ayuda para conectar», junto a «Añadir». Cinco casos, en pasos cortos.',
+            ],
+            ['Sin palabras raras', 'Ni IP, ni puertos, ni controladores: lo hace la caja.'],
+          ],
+          version: [
+            ['Avisa en la campana', 'Cuando la versión nueva ya está descargada.'],
+            [
+              'Nunca en mitad del servicio',
+              '«Actualizar ahora» solo si no queda nada por imprimir ni por subir. Si no, se pone al cerrar.',
+            ],
+            [
+              'En las pantallas también',
+              'Los comanderos y la cocina: «Versión nueva lista · Actualizar».',
+            ],
+          ],
+        };
+        const MOTIVOS = {
+          sacar: ['Un proveedor', 'A la caja fuerte', 'Propinas', 'Otro'],
+          meter: ['Cambio de la caja fuerte', 'Fondo', 'Otro'],
+        };
+        let que = 'sacar',
+          motivo = 'Un proveedor',
+          abiertoDesde = null,
+          reloj = null;
+
+        const ocultar = () => {
+          [
+            '#velo',
+            '#hAbrir',
+            '#vAjustes',
+            '#hAnadir',
+            '#hAyuda',
+            '#hAvisos',
+            '#franja',
+            '#gota',
+          ].forEach((s) => ($(s).hidden = true));
+          $('#fondo').hidden = false;
+        };
+        const explicar = (e) => {
+          $('#debajo').innerHTML = EXPLICA[e]
+            .map(([t, p]) => `<div><h3>${t}</h3><p>${p}</p></div>`)
+            .join('');
+        };
+        const escena = (e) => {
+          $$('.escenas button').forEach((b) =>
+            b.setAttribute('aria-pressed', String(b.dataset.e === e)),
+          );
+          ocultar();
+          explicar(e);
+          if (e === 'abrir') abrirHoja();
+          if (e === 'ajustes') {
+            $('#vAjustes').hidden = false;
+            $('#fondo').hidden = true;
+          }
+          if (e === 'anadir') {
+            $('#vAjustes').hidden = false;
+            $('#fondo').hidden = true;
+            anadir();
+          }
+          if (e === 'ayuda') {
+            $('#vAjustes').hidden = false;
+            $('#fondo').hidden = true;
+            $('#velo').hidden = false;
+            $('#hAyuda').hidden = false;
+          }
+          if (e === 'version') {
+            $('#gota').hidden = false;
+            $('#hAvisos').hidden = false;
+          }
+          if (e === 'cajon') {
+            $('#gota').hidden = true;
+            if (abiertoDesde !== null) $('#franja').hidden = Date.now() - abiertoDesde < 60000;
+          }
+          // En Ajustes, el engranaje en naranja y ningún sitio elegido, como en la caja.
+          const enAjustes = !$('#vAjustes').hidden;
+          $('#sSala').classList.toggle('si', !enAjustes);
+          $('#bAjustes').classList.toggle('naranja', enAjustes);
+        };
+
+        // El botón del cajón: cerrado, abierto con los segundos, y el aviso al minuto.
+        const pintarCajon = () => {
+          const b = $('#bCajon');
+          if (abiertoDesde === null) {
+            b.className = 'pild cuadro';
+            b.innerHTML = '<svg class="ico"><use href="#i-cajon" /></svg>';
+            b.setAttribute('aria-label', 'El cajón: cerrado');
+            return;
+          }
+          const s = Math.floor((Date.now() - abiertoDesde) / 1000) + 46;
+          b.className = 'pild ambar';
+          b.innerHTML = `<svg class="ico"><use href="#i-cajon" /></svg>Abierto · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+          b.setAttribute('aria-label', 'El cajón: abierto');
+          if (s >= 60 && $('#hAbrir').hidden && $('#vAjustes').hidden) $('#franja').hidden = false;
+        };
+        const abrirElCajon = () => {
+          abiertoDesde = Date.now();
+          clearInterval(reloj);
+          reloj = setInterval(pintarCajon, 1000);
+          pintarCajon();
+        };
+        const cerrarElCajon = () => {
+          abiertoDesde = null;
+          clearInterval(reloj);
+          $('#franja').hidden = true;
+          pintarCajon();
+        };
+
+        // Abrir el cajón: para qué, cuánto, el PIN.
+        const pintarAbrir = () => {
+          $$('.seg button').forEach((b) =>
+            b.setAttribute('aria-pressed', String(b.dataset.q === que)),
+          );
+          $('#conImporte').hidden = que === 'cambio';
+          $('#sCambio').hidden = que !== 'cambio';
+          if (que !== 'cambio' && !MOTIVOS[que].includes(motivo)) motivo = MOTIVOS[que][0];
+          $('#motivos').innerHTML =
+            que === 'cambio'
+              ? ''
+              : MOTIVOS[que]
+                  .map(
+                    (m) =>
+                      `<button class="chip" aria-pressed="${m === motivo}" data-m="${m}">${m}</button>`,
+                  )
+                  .join('');
+          $('#aSeguir').textContent =
+            que === 'cambio' ? 'Abrir el cajón' : `${que === 'sacar' ? 'Sacar' : 'Meter'} 20,00 €`;
+        };
+        const abrirHoja = () => {
+          $('#velo').hidden = false;
+          $('#hAbrir').hidden = false;
+          ['#a2', '#a3'].forEach((s) => ($(s).hidden = true));
+          $('#a1').hidden = false;
+          $('#tAbrir').textContent = 'Abrir el cajón';
+          pintarAbrir();
+        };
+        $('#bCajon').addEventListener('click', () => {
+          if (abiertoDesde !== null) {
+            cerrarElCajon();
+            return;
+          }
+          $$('.escenas button').forEach((b) =>
+            b.setAttribute('aria-pressed', String(b.dataset.e === 'abrir')),
+          );
+          explicar('abrir');
+          abrirHoja();
+        });
+        $('.seg').addEventListener('click', (ev) => {
+          const b = ev.target.closest('button');
+          if (b) {
+            que = b.dataset.q;
+            pintarAbrir();
+          }
+        });
+        $('#motivos').addEventListener('click', (ev) => {
+          const b = ev.target.closest('button');
+          if (b) {
+            motivo = b.dataset.m;
+            pintarAbrir();
+          }
+        });
+        let pin = 0;
+        $('#teclado').innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫']
+          .map((t) =>
+            t === ''
+              ? '<span></span>'
+              : `<button aria-label="${t === '⌫' ? 'Borrar' : t}">${t}</button>`,
+          )
+          .join('');
+        $('#aSeguir').addEventListener('click', () => {
+          $('#a1').hidden = true;
+          $('#a2').hidden = false;
+          pin = 0;
+          $('#sPin').textContent =
+            que === 'cambio'
+              ? 'Abrir para dar cambio'
+              : `${que === 'sacar' ? 'Sacar' : 'Meter'} 20,00 € · ${motivo}`;
+          $$('#puntos i').forEach((i) => i.classList.remove('l'));
+        });
+        $('#teclado').addEventListener('click', (ev) => {
+          const b = ev.target.closest('button');
+          if (!b) return;
+          pin = b.textContent === '⌫' ? Math.max(0, pin - 1) : pin + 1;
+          $$('#puntos i').forEach((i, n) => i.classList.toggle('l', n < pin));
+          if (pin === 4)
+            setTimeout(() => {
+              $('#a2').hidden = true;
+              $('#a3').hidden = false;
+              $('#tHecho').textContent =
+                que === 'cambio'
+                  ? 'Cajón abierto para dar cambio.'
+                  : `${que === 'sacar' ? 'Sacados' : 'Metidos'} 20,00 €: ${motivo.toLowerCase()}.`;
+              abrirElCajon();
+            }, 220);
+        });
+
+        // Añadir: buscar, la prueba, nombre y qué imprime, el cajón.
+        let paso = 1;
+        const irAlPaso = (p) => {
+          paso = p;
+          $$('#hAnadir [data-p]').forEach((d) => (d.hidden = Number(d.dataset.p) !== p));
+          $$('#pasos i').forEach((i, n) => i.classList.toggle('l', n < p));
+          $('#tAnadir').textContent = [
+            'Añadir una impresora o un cajón',
+            'La prueba',
+            'Nombre y qué imprime',
+            'El cajón',
+          ][p - 1];
+        };
+        const anadir = () => {
+          $('#velo').hidden = false;
+          $('#hAnadir').hidden = false;
+          irAlPaso(1);
+          $('#buscando').hidden = false;
+          $('#encontradas').hidden = true;
+          $('#otraVez').hidden = true;
+          ['#c2', '#c3'].forEach((s) => ($(s).hidden = true));
+          $('#c1').hidden = false;
+          $$('#buscando .giro').forEach((g, n) => {
+            setTimeout(
+              () => {
+                g.outerHTML = '<span class="ok">✓</span>';
+              },
+              500 + n * 450,
+            );
+          });
+          setTimeout(() => {
+            $('#buscando').hidden = true;
+            $('#encontradas').hidden = false;
+          }, 2000);
+        };
+        $('#hAnadir').addEventListener('click', (ev) => {
+          if (ev.target.closest('[data-sig]')) irAlPaso(Math.min(4, paso + 1));
+        });
+        $('#noSalio').addEventListener('click', () => {
+          $('#otraVez').hidden = false;
+        });
+        $('#conCajon').addEventListener('click', (ev) => {
+          const b = ev.currentTarget;
+          const si = b.getAttribute('aria-pressed') !== 'true';
+          b.setAttribute('aria-pressed', String(si));
+          b.textContent = si ? 'Sí' : 'No';
+        });
+        $('#cAbrir').addEventListener('click', () => {
+          $('#c1').hidden = true;
+          $('#c2').hidden = false;
+        });
+        $('#cSi').addEventListener('click', () => {
+          $('#c2').hidden = true;
+          $('#c3').hidden = false;
+        });
+        $('#cNo').addEventListener('click', () => {
+          $('#c2').querySelector('p').textContent =
+            'Probamos por el otro cable del conector. ¿Y ahora?';
+        });
+
+        // Los avisos.
+        $('#bCampana').addEventListener('click', () => {
+          const h = $('#hAvisos');
+          h.hidden = !h.hidden;
+        });
+        $('#actualizar').addEventListener('click', () => {
+          $('#sActualizar').textContent = 'Actualizando… vuelve en unos segundos.';
+        });
+
+        // Navegar.
+        $$('[data-cerrar]').forEach((b) =>
+          b.addEventListener('click', () => escena($('#vAjustes').hidden ? 'cajon' : 'ajustes')),
+        );
+        $('#velo').addEventListener('click', () =>
+          escena($('#vAjustes').hidden ? 'cajon' : 'ajustes'),
+        );
+        $$('[data-ir]').forEach((b) => b.addEventListener('click', () => escena(b.dataset.ir)));
+        $$('.escenas button').forEach((b) =>
+          b.addEventListener('click', () => escena(b.dataset.e)),
+        );
+        escena('cajon');
+      }
+    </script>
+  </body>
+</html>

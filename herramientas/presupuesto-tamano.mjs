@@ -72,6 +72,9 @@ for (const aplicacion of APLICACIONES) {
   const html = await readFile(indice, 'utf8');
   let total = gzipSync(Buffer.from(html)).length;
   let deFuentes = 0;
+  // Cada fichero de letra, una vez: dos `@font-face` que apuntan al mismo (la puerta, 0175,
+  // declara la Montserrat con todo su grosor) se descargan una sola vez.
+  const fuentesContadas = new Set();
 
   for (const referencia of referenciasDe(html)) {
     const relativa = referencia.replace(/^.*\/assets\//, 'assets/');
@@ -87,7 +90,8 @@ for (const aplicacion of APLICACIONES) {
     if (!fichero.endsWith('.css')) continue;
     for (const [, ruta] of contenido.toString('utf8').matchAll(/url\(([^)]+\.woff2)\)/g)) {
       const fuente = join(dist, ruta.replace(/^.*\/assets\//, 'assets/').replace(/["']/g, ''));
-      if (!existsSync(fuente)) continue;
+      if (!existsSync(fuente) || fuentesContadas.has(fuente)) continue;
+      fuentesContadas.add(fuente);
       const peso = (await readFile(fuente)).length;
       total += peso;
       deFuentes += peso;

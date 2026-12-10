@@ -171,11 +171,19 @@ comment on function estook.las_impresoras_de_la_caja(uuid) is
 revoke all on function estook.las_impresoras_de_la_caja(uuid) from public;
 grant execute on function estook.las_impresoras_de_la_caja(uuid) to estook_api;
 
--- **La de la 0097, entera**, con el camino y el «cómo»: sin internet se imprime igual.
+-- **La de la 0097, entera**, con el camino, el «cómo» y el cajón: sin internet se imprime y se abre
+-- igual, también el cajón suelto.
 drop function estook.las_impresoras_del_centro(uuid);
 
 create function estook.las_impresoras_del_centro(p_terminal uuid)
-returns table (direccion text, ancho_mm smallint, imprime text[], camino text, como jsonb)
+returns table (
+  direccion    text,
+  ancho_mm     smallint,
+  imprime      text[],
+  camino       text,
+  como         jsonb,
+  tiene_cajon  boolean
+)
 language plpgsql
 stable
 security definer
@@ -187,7 +195,7 @@ begin
     raise exception 'sin_permiso' using errcode = '42501';
   end if;
   return query
-  select i.direccion, i.ancho_mm, i.imprime, i.camino, i.como
+  select i.direccion, i.ancho_mm, i.imprime, i.camino, i.como, i.tiene_cajon
     from estook.impresora i
    where i.terminal_id = p_terminal and i.retirada_en is null
    order by i.creada_en;

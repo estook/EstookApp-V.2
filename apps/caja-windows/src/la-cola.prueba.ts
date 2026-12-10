@@ -3,7 +3,15 @@ import { createServer, type Server } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { abrirElCajonEnPapel, laComandaEnPapel, type PapelCompuesto } from '@estook/dominio';
 import { enLaPagina858 } from '@estook/impresion';
-import { comoEstaLaImpresora, laDireccion, mandarALaImpresora, suNombre } from './la-impresora.ts';
+import {
+  comoEstaLaImpresora,
+  contesta,
+  laDireccion,
+  mandarALaImpresora,
+  preguntarUnByte,
+  suNombre,
+} from './la-impresora.ts';
+import { LosCaminos } from './los-caminos.ts';
 import {
   buscarEnDosPasadas,
   elNombreDeSuWeb,
@@ -152,13 +160,27 @@ function unaApi(trabajos: TrabajoParaLaCaja[], impresoras: LaColaQueDaLaApiImpre
     },
   };
 }
-type LaColaQueDaLaApiImpresoras = { id: string; nombre: string; direccion: string }[];
+type LaColaQueDaLaApiImpresoras = {
+  id: string;
+  nombre: string;
+  direccion: string;
+  anchoMm: number;
+}[];
+
+/** Los caminos de verdad, solo con la red (sin el ayudante de Windows). */
+const porLaRed = new LosCaminos({
+  ayudante: null,
+  mandarPorLaRed: (direccion, bytes) => mandarALaImpresora(direccion, bytes, 1_000),
+  papelPorLaRed: (direccion) => comoEstaLaImpresora(direccion, 500),
+  contestaEnLaRed: (direccion) => contesta(direccion, 500),
+  unBytePorLaRed: (direccion, pregunta) => preguntarUnByte(direccion, pregunta, 500),
+});
 
 function conLaRed(api: ReturnType<typeof unaApi>): LoDeFuera {
   return {
     ...api,
-    mandar: (direccion, bytes) => mandarALaImpresora(direccion, bytes, 1_000),
-    comoEsta: (direccion) => comoEstaLaImpresora(direccion, 500),
+    mandar: (impresora, papel) => porLaRed.mandar(impresora, papel),
+    comoEsta: (impresora) => porLaRed.comoEsta(impresora),
   };
 }
 

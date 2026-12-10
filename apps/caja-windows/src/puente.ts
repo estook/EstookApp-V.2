@@ -55,6 +55,17 @@ const puente: PuenteDeLaCaja = {
       ipcRenderer.removeListener('caja:vuelta-de-google', oyente);
     };
   },
+  // Desde la 1.10.0 (0179): impresoras de todas las marcas, el cajón y la versión nueva.
+  imprimirCon: (impresora, como, papel) =>
+    ipcRenderer.invoke('caja:imprimir-con', impresora, como, papel),
+  probarLasLetras: (impresora, idioma, tabla) =>
+    ipcRenderer.invoke('caja:probar-las-letras', impresora, idioma, tabla),
+  leerElSensor: (impresora, como) => ipcRenderer.invoke('caja:leer-el-sensor', impresora, como),
+  prepararSinControlador: (puerto, nombre) =>
+    ipcRenderer.invoke('caja:preparar-sin-controlador', puerto, nombre),
+  comoEstaElCajon: () => ipcRenderer.invoke('caja:como-esta-el-cajon'),
+  laVersionNueva: () => ipcRenderer.invoke('caja:la-version-nueva'),
+  actualizarAhora: () => ipcRenderer.invoke('caja:actualizar-ahora'),
 };
 
 contextBridge.exposeInMainWorld('estookCaja', puente);

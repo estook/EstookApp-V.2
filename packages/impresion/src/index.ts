@@ -60,3 +60,4 @@ export type {
   Renglon,
   TrozoParaDibujar,
 } from './idiomas.ts';
+export type { ComoEstaElCajon, ImpresoraDirecta } from './puente.ts';

@@ -7,9 +7,13 @@ copyright: Estook
 directories:
   output: empaquetado
 files:
-  - dist/**
+  - dist/*.cjs
   - recursos/**
   - package.json
+# El ayudante (0179) es un programa: dentro del asar no se puede arrancar. Va al lado, en «resources».
+extraResources:
+  - from: dist/estook-ayudante.exe
+    to: estook-ayudante.exe
 # Los enlaces `estook-tpv://` son de la caja (0171): por ellos vuelve Google desde el navegador.
 protocols:
   - name: Estook TPV

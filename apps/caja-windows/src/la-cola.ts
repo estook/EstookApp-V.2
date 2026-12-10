@@ -1,12 +1,7 @@
 import type { PapelCompuesto } from '@estook/dominio';
-import {
-  IMPRESORA_DE_58_MM,
-  IMPRESORA_DE_80_MM,
-  aEscPos,
-  type ComoEstaElPapel,
-  type ComoSalio,
-} from '@estook/impresion';
+import type { ComoEstaElPapel, ComoSalio } from '@estook/impresion';
 import type { LoQueSabeElCentro } from './el-centro.ts';
+import type { ImpresoraParaMandar } from './los-caminos.ts';
 
 /**
  * **La cola de la caja** (T5 · 1, decisión 0119; Anexo 6.5): lo que hace el programa con su
@@ -14,8 +9,12 @@ import type { LoQueSabeElCentro } from './el-centro.ts';
  *
  *   1 · pide a la API lo que tiene que imprimir (`la_cola_de_la_caja`), ya compuesto
  *   2 · mira cómo está cada impresora; sin papel o sin responder, va por **la de reserva**
- *   3 · traduce cada papel a ESC/POS y lo manda, **en orden**, uno detrás de otro
+ *   3 · manda cada papel **en orden**, uno detrás de otro, en el idioma de su impresora y por su
+ *       camino (`los-caminos.ts`, 0179)
  *   4 · dice a la API cómo salió cada uno y cómo está cada impresora (`apuntar_lo_impreso`)
+ *
+ * **Si el router le cambia la dirección** (0179): la que no responde y tiene huella se busca otra vez
+ * (`volverAEncontrar`); si aparece, se imprime ahí y se le dice a la API.
  *
  * **El cajón** (0170, antes de la prueba en el local del amigo): se abre **aunque la impresora no
  * tenga papel** (el pulso no gasta papel) y **nunca por la de reserva**, que sería abrir el cajón de
@@ -30,27 +29,23 @@ export interface TrabajoParaLaCaja {
   readonly id: string;
   readonly tipo: string;
   readonly papel: PapelCompuesto;
-  readonly impresora: {
-    readonly id: string;
-    readonly nombre: string;
-    readonly direccion: string;
-    readonly anchoMm: 58 | 80;
-  };
-  readonly reserva: {
-    readonly id: string;
-    readonly direccion: string;
-    readonly anchoMm: 58 | 80;
-  } | null;
+  readonly impresora: ImpresoraDeLaCola & { readonly nombre: string };
+  readonly reserva: ImpresoraDeLaCola | null;
 }
+
+/** Una impresora de la cola: con su id, dónde está y, desde la 1.10.0, cómo se le habla. */
+export type ImpresoraDeLaCola = ImpresoraParaMandar & { readonly id: string };
+
+/** Las que imprime esta caja, como las da la API (0179: con su cajón y su clase). */
+export type ImpresoraDeLaCaja = ImpresoraDeLaCola & {
+  readonly nombre: string;
+  readonly tieneCajon?: boolean;
+};
 
 export interface LaColaQueDaLaApi {
   readonly trabajos: readonly TrabajoParaLaCaja[];
   readonly temaAlSegundo: string | null;
-  readonly impresoras: readonly {
-    readonly id: string;
-    readonly nombre: string;
-    readonly direccion: string;
-  }[];
+  readonly impresoras: readonly ImpresoraDeLaCaja[];
   /** Lo que necesita el centro para cuando falte internet (T5 · 2 · 2, 0123). */
   readonly elCentro?: LoQueSabeElCentro;
 }
@@ -71,8 +66,14 @@ export interface LoQueSeApunta {
 export interface LoDeFuera {
   leerLaCola(): Promise<LaColaQueDaLaApi>;
   apuntar(lo: LoQueSeApunta): Promise<void>;
-  mandar(direccion: string, bytes: Uint8Array): Promise<ComoSalio>;
-  comoEsta(direccion: string): Promise<ComoEstaElPapel | 'no_responde'>;
+  mandar(impresora: ImpresoraParaMandar, papel: PapelCompuesto): Promise<ComoSalio>;
+  comoEsta(impresora: ImpresoraParaMandar): Promise<ComoEstaElPapel | 'no_responde'>;
+  /**
+   * **Buscarla otra vez por su huella** (0179), si no responde: su dirección nueva, o nula. Se le dice
+   * a la API con `apuntarLaDireccion`.
+   */
+  volverAEncontrar?(impresora: ImpresoraDeLaCola): Promise<string | null>;
+  apuntarLaDireccion?(id: string, direccion: string): Promise<void>;
 }
 
 function elEstado(como: ComoEstaElPapel | 'no_responde'): EstadoDeLaImpresora {
@@ -91,11 +92,7 @@ export interface ComoFueLaVuelta {
   readonly impresos: number;
   readonly fallidos: number;
   readonly temaAlSegundo: string | null;
-  readonly impresoras: readonly {
-    readonly id: string;
-    readonly nombre: string;
-    readonly direccion: string;
-  }[];
+  readonly impresoras: readonly ImpresoraDeLaCaja[];
   readonly elCentro?: LoQueSabeElCentro;
 }
 
@@ -103,38 +100,52 @@ export interface ComoFueLaVuelta {
 export async function unaVuelta(fuera: LoDeFuera): Promise<ComoFueLaVuelta> {
   const cola = await fuera.leerLaCola();
   const estados = new Map<string, EstadoDeLaImpresora>();
-  const comoEstaYa = async (id: string, direccion: string): Promise<EstadoDeLaImpresora> => {
-    const sabido = estados.get(id);
+  /** Las que se volvieron a encontrar en otra dirección en esta vuelta. */
+  const nuevas = new Map<string, string>();
+  /** Dónde está ahora (si se volvió a encontrar) y si es un cajón suelto (eso lo dice la lista). */
+  const dondeEsta = <T extends ImpresoraDeLaCola>(i: T): T => {
+    const nueva = nuevas.get(i.id);
+    const clase = i.clase ?? cola.impresoras.find((c) => c.id === i.id)?.clase;
+    return {
+      ...i,
+      ...(nueva === undefined ? {} : { direccion: nueva }),
+      ...(clase === undefined ? {} : { clase }),
+    };
+  };
+  const comoEstaYa = async (impresora: ImpresoraDeLaCola): Promise<EstadoDeLaImpresora> => {
+    const sabido = estados.get(impresora.id);
     if (sabido !== undefined) return sabido;
-    const estado = elEstado(await fuera.comoEsta(direccion));
-    estados.set(id, estado);
+    let estado = elEstado(await fuera.comoEsta(dondeEsta(impresora)));
+    if (estado === 'no_responde' && fuera.volverAEncontrar !== undefined) {
+      const nueva = await fuera.volverAEncontrar(impresora).catch(() => null);
+      if (nueva !== null && nueva !== impresora.direccion) {
+        nuevas.set(impresora.id, nueva);
+        estado = elEstado(await fuera.comoEsta(dondeEsta(impresora)));
+        await fuera.apuntarLaDireccion?.(impresora.id, nueva).catch(() => undefined);
+      }
+    }
+    estados.set(impresora.id, estado);
     return estado;
   };
 
   const apuntados: LoQueSeApunta['trabajos'][number][] = [];
   for (const t of cola.trabajos) {
-    const estado = await comoEstaYa(t.impresora.id, t.impresora.direccion);
+    const estado = await comoEstaYa(t.impresora);
     const esElCajon = t.tipo === 'cajon';
     let salio: ComoSalio = {
       salio: false,
       porque: estado === 'sin_papel' ? 'Sin papel' : 'No responde',
     };
     if ((esElCajon ? SE_PUEDE_ABRIR_EL_CAJON : SE_PUEDE_IMPRIMIR).has(estado)) {
-      salio = await fuera.mandar(
-        t.impresora.direccion,
-        aEscPos(t.papel, ancho(t.impresora.anchoMm)),
-      );
+      salio = await fuera.mandar(dondeEsta(t.impresora), t.papel);
       if (!salio.salio) estados.set(t.impresora.id, 'no_responde');
     }
     let porLaReserva = false;
     // El cajón, nunca por la de reserva: abriría el de otra impresora, o ninguno.
     if (!salio.salio && !esElCajon && t.reserva !== null) {
-      const deLaReserva = await comoEstaYa(t.reserva.id, t.reserva.direccion);
+      const deLaReserva = await comoEstaYa(t.reserva);
       if (SE_PUEDE_IMPRIMIR.has(deLaReserva)) {
-        const otra = await fuera.mandar(
-          t.reserva.direccion,
-          aEscPos(t.papel, ancho(t.reserva.anchoMm)),
-        );
+        const otra = await fuera.mandar(dondeEsta(t.reserva), t.papel);
         if (otra.salio) {
           salio = otra;
           porLaReserva = true;
@@ -152,7 +163,7 @@ export async function unaVuelta(fuera: LoDeFuera): Promise<ComoFueLaVuelta> {
   }
 
   // Y cómo están las que no han tenido nada que imprimir: para la franja de la sala.
-  for (const i of cola.impresoras) await comoEstaYa(i.id, i.direccion);
+  for (const i of cola.impresoras) await comoEstaYa(i);
 
   if (apuntados.length > 0 || estados.size > 0) {
     await fuera.apuntar({
@@ -164,13 +175,9 @@ export async function unaVuelta(fuera: LoDeFuera): Promise<ComoFueLaVuelta> {
     impresos: apuntados.filter((a) => a.salio).length,
     fallidos: apuntados.filter((a) => !a.salio).length,
     temaAlSegundo: cola.temaAlSegundo,
-    impresoras: cola.impresoras,
+    impresoras: cola.impresoras.map(dondeEsta),
     ...(cola.elCentro === undefined ? {} : { elCentro: cola.elCentro }),
   };
-}
-
-function ancho(mm: 58 | 80) {
-  return mm === 58 ? IMPRESORA_DE_58_MM : IMPRESORA_DE_80_MM;
 }
 
 /**
@@ -233,6 +240,11 @@ export class LaColaEnMarcha {
   /** Para las pruebas: espera a que acabe la vuelta que haya. */
   async esperar(): Promise<void> {
     while (this.enMarcha !== null) await this.enMarcha;
+  }
+
+  /** Si está dando una vuelta: entonces no se le pregunta nada a las impresoras (el cajón espera). */
+  ocupada(): boolean {
+    return this.enMarcha !== null;
   }
 
   comoVa(): { readonly conectada: boolean; readonly porSalir: number } {

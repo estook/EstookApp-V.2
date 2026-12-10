@@ -74,6 +74,7 @@ type ClaseDeLaImpresora = (typeof CLASES)[number];
 const DIRECCION_EN_LA_RED = /^[0-9A-Za-z.:[\]_-]{3,120}$/;
 const DIRECCION_EN_SERIE = /^COM\d{1,3}$/i;
 // Sin caracteres de control (\u0000-\u001f y \u007f): el nombre de una cola de Windows lleva espacios.
+// eslint-disable-next-line no-control-regex
 const DIRECCION_CUALQUIERA = /^[^\u0000-\u001f\u007f]{2,120}$/;
 const direccion = z.string().trim().regex(DIRECCION_CUALQUIERA);
 
@@ -477,7 +478,8 @@ export const abrirElCajon = comando<{ motivo: string }, { trabajoId: string }>({
       select id::text as id from estook.impresora
        where local_id = ${localId}::uuid and terminal_id = ${terminalId}::uuid
          and tiene_cajon and retirada_en is null
-       order by creada_en
+       -- Un cajón suelto (0179) es el de verdad: va antes que la impresora con su enchufe.
+       order by (clase = 'cajon') desc, creada_en
        limit 1
     `;
     const impresoraId = filas[0]?.id;
@@ -678,6 +680,8 @@ export interface LoQueSabeElCentro {
     readonly imprime: readonly string[];
     readonly camino: CaminoDeLaImpresora;
     readonly como: ComoSeLeHabla;
+    /** El cajón, aunque no imprima (un cajón suelto, 0179). */
+    readonly tieneCajon: boolean;
   }[];
   /**
    * **Para el justificante de lo cobrado sin internet** (M20C · 2, 0157): quién lo emite, como en el
@@ -753,9 +757,10 @@ async function loQueSabeElCentro(
           imprime: string[];
           camino: CaminoDeLaImpresora;
           como: unknown;
+          tiene_cajon: boolean;
         }[]
       >`
-        select direccion, ancho_mm, imprime, camino, como
+        select direccion, ancho_mm, imprime, camino, como, tiene_cajon
           from estook.las_impresoras_del_centro(${cajaId}::uuid)
       `,
       loDelJustificante(contexto, localId),
@@ -771,6 +776,7 @@ async function loQueSabeElCentro(
         imprime: i.imprime,
         camino: i.camino,
         como: leerElComo(i.como),
+        tieneCajon: i.tiene_cajon,
       })),
       elJustificante,
     };

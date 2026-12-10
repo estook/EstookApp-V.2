@@ -1440,3 +1440,11 @@
      (`aria-hidden`), y un texto nuevo que contiene la etiqueta de otro campo se busca antes en las
      pruebas.** En la misma entrega, el contador de tamaño sumaba dos veces el mismo fichero de letra
      porque dos `@font-face` lo pedían: medir cuenta lo que se descarga, no lo que se nombra.
+
+310. **Cambiar el aspecto de una pantalla es pasar todas las pruebas que la abren, no solo las que la
+     nombran.** Con la puerta nueva pasé las pruebas que buscan sus textos, y en GitHub fallaron otras
+     dos que la miran por dentro: el contraste de cada letra y el logotipo con cada tema. Como no todo
+     el rojo eran fotos, la integración no rehízo las fotos sola, y Richi perdió una vuelta. Las dos
+     eran de la prueba y no de la pantalla salvo una: el texto tenue de la maqueta no llegaba al
+     mínimo de contraste. **Antes de subir un cambio de aspecto se pasan todas las e2e del ordenador
+     (`npx playwright test --project=escritorio`), y lo que solo queda en rojo son las fotos.**

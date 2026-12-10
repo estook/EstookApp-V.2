@@ -71,5 +71,9 @@ probar sin tarjeta porque tienen un plan gratis al que volver, y Estook no lo ti
 | `apps/app/src/sesion/Formas.tsx`                           | El marco, el campo, el botón, el enlace, Google y el separador de la puerta |
 | `Entrar.tsx`, `CrearCuenta.tsx` y `OlvideLaContrasena.tsx` | Las mismas pantallas, con las piezas nuevas                                 |
 
+El texto tenue va al 55 % y no al 45 % de la maqueta: lo pequeño tiene que llegar al mínimo de
+contraste (4,5), y la prueba de contraste lo mide letra a letra. El botón naranja lleva el naranja
+también de color de fondo, debajo del degradado.
+
 El separador «o con tu correo» es solo para la vista: con nombre, «Tu correo» dejaba de ser una
 sola casilla al buscarla por su etiqueta.

@@ -19,11 +19,16 @@
 - **Qué debe salir:** se desliza seguido, sin tirones. **Esto no lo he podido probar en un Android
   de verdad.** Si alguna parte sigue dando tirones, dime cuál.
 
-## 3 · La intro en el ordenador
+## 3 · La intro, con la mano
 
-- **Dónde:** estook.com en el ordenador, en una ventana privada.
-- **Qué debe salir:** mientras dura la intro no hay barra de desplazamiento a la derecha. Al
-  terminar, aparece.
+- **Dónde:** estook.com en una ventana privada, en el ordenador y en el móvil.
+- **Qué hacer:** desliza un poco, para y vuelve hacia atrás. En el ordenador, prueba también a
+  arrastrar la barra de la derecha.
+- **Qué debe salir:**
+  - el vídeo avanza, se para y retrocede contigo, sin bucles;
+  - la barra de la derecha está y mueve la intro;
+  - «Estook» sale con su logo y una luz que lo recorre;
+  - después, el zoom al fuego y la portada van solos en unos 3 segundos.
 
 ## 4 · Precios
 

@@ -766,6 +766,9 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
     // `las_lineas_vendidas` y `las_mesas_del_servicio` dan las mesas a quien ve las ventas del local
     // —la dirección, un area manager— aunque no tome nota: solo leen, y solo de ese local. **Y la
     // 0113 añade una**: `lo_que_he_vendido`, lo vendido por quien pregunta, sumado, para su objetivo.
+    //
+    // **Y la 0159 (la caja 1.10.0, 0179) añade una**: `apuntar_la_direccion_nueva`, la caja que volvió
+    // a encontrar una de sus impresoras por su huella dice dónde está ahora; solo una suya.
     const nombres = (
       await comoDuena<{ proname: string }>(
         `select p.proname from pg_proc p
@@ -788,6 +791,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'apuntar_como_esta_la_impresora',
       'apuntar_el_alta_en_verifacti',
       'apuntar_la_autorizacion',
+      'apuntar_la_direccion_nueva',
       'apuntar_lo_impreso',
       'cambiar_la_suscripcion',
       'cambiar_lo_del_tpv_del_local',

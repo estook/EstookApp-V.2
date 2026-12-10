@@ -1,9 +1,17 @@
 import { z } from 'zod';
 import {
+  CAMINOS_DE_LA_IMPRESORA,
+  IDIOMAS_DE_LA_IMPRESORA,
+  TABLAS_DE_LETRAS,
   abrirElCajonEnPapel,
+  elAncho,
   esPapelCompuesto,
   fechaEnElLocal,
   laPruebaEnPapel,
+  leerElComo,
+  type AnchoDelPapel,
+  type CaminoDeLaImpresora,
+  type ComoSeLeHabla,
   type ElImpuestoDelLocal,
   type LaEmpresaEnElPapel,
   type PapelCompuesto,
@@ -44,8 +52,10 @@ import { enNombreDelSistema } from '../pago.ts';
  *
  * ── La caja para Windows, con su llave y sin nadie dentro ──────────────────────
  *
- *   la_cola_de_la_caja   lo que tiene que imprimir, con la dirección de sus impresoras
- *   apuntar_lo_impreso   cómo salió cada trabajo y cómo está cada impresora
+ *   la_cola_de_la_caja          lo que tiene que imprimir, con la dirección de sus impresoras y
+ *                               cómo se les habla (0179)
+ *   apuntar_lo_impreso          cómo salió cada trabajo y cómo está cada impresora
+ *   apuntar_la_direccion_nueva  la encontró en otra dirección por su huella (0179)
  */
 
 const id = z.string().uuid();
@@ -54,6 +64,55 @@ const IMPRIME = ['cocina', 'barra', 'caja'] as const;
 const ESTADOS = ['lista', 'poco_papel', 'sin_papel', 'no_responde'] as const;
 
 type EstadoDeLaImpresora = 'sin_saber' | (typeof ESTADOS)[number];
+const CLASES = ['impresora', 'cajon'] as const;
+type ClaseDeLaImpresora = (typeof CLASES)[number];
+
+/**
+ * **Dónde está, según por dónde va** (0179): en la red, «192.168.1.50:9100»; en el puerto serie,
+ * «COM3»; por Windows o USB, el nombre de su cola; en OPOS, su nombre lógico. Nunca se enseña.
+ */
+const DIRECCION_EN_LA_RED = /^[0-9A-Za-z.:[\]_-]{3,120}$/;
+const DIRECCION_EN_SERIE = /^COM\d{1,3}$/i;
+// Sin caracteres de control (\u0000-\u001f y \u007f): el nombre de una cola de Windows lleva espacios.
+const DIRECCION_CUALQUIERA = /^[^\u0000-\u001f\u007f]{2,120}$/;
+const direccion = z.string().trim().regex(DIRECCION_CUALQUIERA);
+
+function laDireccionVale(camino: CaminoDeLaImpresora, dir: string): boolean {
+  if (camino === 'red') return DIRECCION_EN_LA_RED.test(dir);
+  if (camino === 'serie') return DIRECCION_EN_SERIE.test(dir);
+  return DIRECCION_CUALQUIERA.test(dir);
+}
+
+/** **Cómo se le habla**, como llega de la caja: lo que falte, como siempre (`leerElComo`). */
+const como = z
+  .object({
+    idioma: z.enum(IDIOMAS_DE_LA_IMPRESORA).optional(),
+    letras: z.enum(['texto', 'imagen']).optional(),
+    tabla: z.enum(TABLAS_DE_LETRAS).optional(),
+    cajon: z
+      .object({
+        patilla: z.enum(['2', '5', 'las_dos']).optional(),
+        sensor: z.enum(['sin_saber', 'no_tiene', 'abierto_alto', 'abierto_bajo']).optional(),
+      })
+      .strict()
+      .optional(),
+    huella: z
+      .object({
+        mac: z.string().trim().max(20).optional(),
+        usb: z
+          .object({
+            vid: z.string().trim().max(4),
+            pid: z.string().trim().max(4),
+            serie: z.string().trim().max(80).nullable(),
+          })
+          .strict()
+          .optional(),
+        bluetooth: z.string().trim().max(20).optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
 
 async function apuntar(
   contexto: Contexto,
@@ -86,7 +145,15 @@ export interface ImpresoraDelLocal {
   readonly id: string;
   readonly nombre: string;
   readonly modelo: string | null;
-  readonly anchoMm: 58 | 80;
+  readonly anchoMm: AnchoDelPapel;
+  /** Por dónde va (0179): se dice en palabras, nunca la dirección. */
+  readonly camino: CaminoDeLaImpresora;
+  /** Una impresora, o un cajón suelto que no imprime (0179). */
+  readonly clase: ClaseDeLaImpresora;
+  /** Si su cajón dice si está abierto (0179). */
+  readonly cajonConSensor: boolean;
+  /** La última vez que la caja la encontró en otra dirección (0179). */
+  readonly direccionCambiadaEn: string | null;
   readonly imprime: readonly (typeof IMPRIME)[number][];
   readonly tieneCajon: boolean;
   readonly reservaId: string | null;
@@ -116,6 +183,10 @@ interface FilaDeImpresora {
   visto_en: string | null;
   terminal_id: string;
   la_imprime: string | null;
+  camino: CaminoDeLaImpresora;
+  clase: ClaseDeLaImpresora;
+  sensor: string | null;
+  cambiada_en: string | null;
 }
 
 async function lasDelLocal(contexto: Contexto, localId: string): Promise<LasImpresoras> {
@@ -125,7 +196,10 @@ async function lasDelLocal(contexto: Contexto, localId: string): Promise<LasImpr
       select i.id::text as id, i.nombre, i.modelo, i.ancho_mm, i.imprime, i.tiene_cajon,
              i.reserva_id::text as reserva_id, i.estado,
              to_char(i.visto_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as visto_en,
-             i.terminal_id::text as terminal_id, t.nombre as la_imprime
+             i.terminal_id::text as terminal_id, t.nombre as la_imprime,
+             i.camino, i.clase, i.como -> 'cajon' ->> 'sensor' as sensor,
+             to_char(i.direccion_cambiada_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+               as cambiada_en
         from estook.impresora i
         left join estook.terminal t on t.id = i.terminal_id
        where i.local_id = ${localId}::uuid and i.retirada_en is null
@@ -140,7 +214,11 @@ async function lasDelLocal(contexto: Contexto, localId: string): Promise<LasImpr
       id: f.id,
       nombre: f.nombre,
       modelo: f.modelo,
-      anchoMm: f.ancho_mm === 58 ? 58 : 80,
+      anchoMm: elAncho(f.ancho_mm),
+      camino: f.camino,
+      clase: f.clase,
+      cajonConSensor: f.sensor === 'abierto_alto' || f.sensor === 'abierto_bajo',
+      direccionCambiadaEn: f.cambiada_en,
       imprime: f.imprime.filter((i): i is (typeof IMPRIME)[number] =>
         (IMPRIME as readonly string[]).includes(i),
       ),
@@ -173,13 +251,13 @@ export const entradaGuardarImpresora = z
     impresora_id: id.optional(),
     nombre: z.string().trim().min(1).max(40),
     modelo: z.string().trim().max(80).nullable().optional(),
-    // «192.168.1.50:9100», como la encontró la caja. Al cambiar una, puede no venir.
-    direccion: z
-      .string()
-      .trim()
-      .regex(/^[0-9A-Za-z.:[\]_-]{3,120}$/)
-      .optional(),
-    ancho_mm: z.union([z.literal(58), z.literal(80)]).optional(),
+    // Como la encontró la caja (`laDireccionVale`). Al cambiar una, puede no venir.
+    direccion: direccion.optional(),
+    /** Por dónde va (0179). Sin decirlo, la red, como antes. */
+    camino: z.enum(CAMINOS_DE_LA_IMPRESORA).optional(),
+    clase: z.enum(CLASES).optional(),
+    como: como.optional(),
+    ancho_mm: z.union([z.literal(58), z.literal(76), z.literal(80)]).optional(),
     imprime: z.array(z.enum(IMPRIME)).max(3),
     tiene_cajon: z.boolean().optional(),
     reserva_id: id.nullable().optional(),
@@ -197,9 +275,21 @@ export const guardarImpresora = comando<z.infer<typeof entradaGuardarImpresora>,
     soloEnLaCaja(contexto);
     const localId = elLocalDelServicio(contexto);
     const terminalId = laCajaDeLaSesion(contexto);
-    const imprime = [...new Set(entrada.imprime)];
+    const clase = entrada.clase ?? 'impresora';
+    // Un cajón suelto no imprime, y es un cajón (0179).
+    const imprime = clase === 'cajon' ? [] : [...new Set(entrada.imprime)];
     const anchoMm = entrada.ancho_mm ?? 80;
-    const tieneCajon = entrada.tiene_cajon ?? false;
+    const tieneCajon = clase === 'cajon' ? true : (entrada.tiene_cajon ?? false);
+    const elComo: ComoSeLeHabla | null =
+      entrada.como === undefined ? null : leerElComo(entrada.como);
+    if (
+      entrada.direccion !== undefined &&
+      !laDireccionVale(entrada.camino ?? 'red', entrada.direccion)
+    ) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'Esa dirección no vale: búscala desde la caja para Windows.',
+      });
+    }
     if (entrada.reserva_id !== undefined && entrada.reserva_id !== null) {
       if (entrada.reserva_id === entrada.impresora_id) {
         throw new FalloDeAplicacion('faltan_datos', {
@@ -235,12 +325,13 @@ export const guardarImpresora = comando<z.infer<typeof entradaGuardarImpresora>,
       const filas = await contexto.sql<{ id: string }[]>`
         insert into estook.impresora
           (local_id, terminal_id, nombre, modelo, direccion, ancho_mm, imprime, tiene_cajon,
-           reserva_id, estado, visto_en, creada_por, creada_en)
+           reserva_id, estado, visto_en, creada_por, creada_en, camino, clase, como)
         values (${localId}::uuid, ${terminalId}::uuid, ${entrada.nombre}, ${entrada.modelo ?? null},
                 ${entrada.direccion}, ${anchoMm}, ${imprime}::text[], ${tieneCajon},
                 ${entrada.reserva_id ?? null}::uuid, 'lista',
                 ${contexto.ahora.toISOString()}::timestamptz, ${contexto.personaId}::uuid,
-                ${contexto.ahora.toISOString()}::timestamptz)
+                ${contexto.ahora.toISOString()}::timestamptz, ${entrada.camino ?? 'red'}, ${clase},
+                ${JSON.stringify(elComo ?? {})}::text::jsonb)
         returning id::text as id
       `;
       impresoraId = filas[0]?.id ?? null;
@@ -249,6 +340,8 @@ export const guardarImpresora = comando<z.infer<typeof entradaGuardarImpresora>,
         nombre: entrada.nombre,
         imprime,
         tieneCajon,
+        camino: entrada.camino ?? 'red',
+        clase,
       });
     } else {
       const filas = await contexto.sql<{ id: string }[]>`
@@ -262,7 +355,12 @@ export const guardarImpresora = comando<z.infer<typeof entradaGuardarImpresora>,
                ancho_mm = ${anchoMm},
                imprime = ${imprime}::text[],
                tiene_cajon = ${tieneCajon},
-               reserva_id = ${entrada.reserva_id ?? null}::uuid
+               reserva_id = ${entrada.reserva_id ?? null}::uuid,
+               camino = coalesce(${entrada.camino ?? null}, camino),
+               clase = ${clase},
+               como = coalesce(${elComo === null ? null : JSON.stringify(elComo)}::text::jsonb, como),
+               direccion_cambiada_en = case when ${entrada.direccion ?? null}::text is null
+                                            then direccion_cambiada_en end
          where id = ${impresoraId}::uuid and local_id = ${localId}::uuid and retirada_en is null
         returning id::text as id
       `;
@@ -536,18 +634,18 @@ export interface TrabajoParaLaCaja {
   readonly tipo: string;
   readonly papel: PapelCompuesto;
   readonly intentos: number;
-  readonly impresora: {
-    readonly id: string;
-    readonly nombre: string;
-    readonly direccion: string;
-    readonly anchoMm: 58 | 80;
-  };
+  readonly impresora: ImpresoraDeLaCaja & { readonly nombre: string };
   /** Su reserva, si también la imprime esta caja. */
-  readonly reserva: {
-    readonly id: string;
-    readonly direccion: string;
-    readonly anchoMm: 58 | 80;
-  } | null;
+  readonly reserva: ImpresoraDeLaCaja | null;
+}
+
+/** Dónde está y cómo se le habla (0179): lo que necesita la caja para imprimirle. */
+export interface ImpresoraDeLaCaja {
+  readonly id: string;
+  readonly direccion: string;
+  readonly anchoMm: AnchoDelPapel;
+  readonly camino: CaminoDeLaImpresora;
+  readonly como: ComoSeLeHabla;
 }
 
 export interface LaColaDeLaCaja {
@@ -555,11 +653,11 @@ export interface LaColaDeLaCaja {
   /** El tema al segundo de la caja: lo escucha para enterarse al momento. */
   readonly temaAlSegundo: string | null;
   /** Las impresoras que imprime, con su dirección, para mirar cómo están. */
-  readonly impresoras: readonly {
-    readonly id: string;
+  readonly impresoras: readonly (ImpresoraDeLaCaja & {
     readonly nombre: string;
-    readonly direccion: string;
-  }[];
+    readonly tieneCajon: boolean;
+    readonly clase: ClaseDeLaImpresora;
+  })[];
   /**
    * **Para hacer de centro sin internet** (T5 · 2 · 2, 0123): los aparatos del local a los que
    * contesta, a qué impresora va cada cosa y si la cocina y la barra trabajan en papel. La caja
@@ -567,8 +665,6 @@ export interface LaColaDeLaCaja {
    */
   readonly elCentro?: LoQueSabeElCentro;
 }
-
-const ancho = (mm: number): 58 | 80 => (mm === 58 ? 58 : 80);
 
 export interface LoQueSabeElCentro {
   /** La propia caja: su pantalla también le habla, por dentro. */
@@ -578,8 +674,10 @@ export interface LoQueSabeElCentro {
   readonly barraSaleEn: DondeSale;
   readonly impresoras: readonly {
     readonly direccion: string;
-    readonly anchoMm: 58 | 80;
+    readonly anchoMm: AnchoDelPapel;
     readonly imprime: readonly string[];
+    readonly camino: CaminoDeLaImpresora;
+    readonly como: ComoSeLeHabla;
   }[];
   /**
    * **Para el justificante de lo cobrado sin internet** (M20C · 2, 0157): quién lo emite, como en el
@@ -648,8 +746,17 @@ async function loQueSabeElCentro(
            and funcion <> 'fichar'
       `,
       loDelLocalParaImprimir(contexto, localId),
-      contexto.sql<{ direccion: string; ancho_mm: number; imprime: string[] }[]>`
-        select direccion, ancho_mm, imprime from estook.las_impresoras_del_centro(${cajaId}::uuid)
+      contexto.sql<
+        {
+          direccion: string;
+          ancho_mm: number;
+          imprime: string[];
+          camino: CaminoDeLaImpresora;
+          como: unknown;
+        }[]
+      >`
+        select direccion, ancho_mm, imprime, camino, como
+          from estook.las_impresoras_del_centro(${cajaId}::uuid)
       `,
       loDelJustificante(contexto, localId),
     ]);
@@ -660,8 +767,10 @@ async function loQueSabeElCentro(
       barraSaleEn: local?.barraSaleEn ?? 'pantalla',
       impresoras: impresoras.map((i) => ({
         direccion: i.direccion,
-        anchoMm: ancho(i.ancho_mm),
+        anchoMm: elAncho(i.ancho_mm),
         imprime: i.imprime,
+        camino: i.camino,
+        como: leerElComo(i.como),
       })),
       elJustificante,
     };
@@ -703,22 +812,47 @@ export const laColaDeLaCaja = comando<
           reserva_id: string | null;
           reserva_direccion: string | null;
           reserva_ancho_mm: number | null;
+          camino: CaminoDeLaImpresora;
+          como: unknown;
+          reserva_camino: CaminoDeLaImpresora | null;
+          reserva_como: unknown;
         }[]
       >`
         select trabajo_id::text as trabajo_id, tipo, papel, intentos, impresora_id::text as impresora_id,
                impresora, direccion, ancho_mm, reserva_id::text as reserva_id, reserva_direccion,
-               reserva_ancho_mm
+               reserva_ancho_mm, camino, como, reserva_camino, reserva_como
           from estook.la_cola_de_la_caja(${caja.terminalId}::uuid, ${contexto.ahora.toISOString()}::timestamptz)
       `,
-      contexto.sql<{ id: string; nombre: string; direccion: string }[]>`
-        select impresora_id::text as id, impresora as nombre, direccion
+      contexto.sql<
+        {
+          id: string;
+          nombre: string;
+          direccion: string;
+          camino: CaminoDeLaImpresora;
+          como: unknown;
+          ancho_mm: number;
+          tiene_cajon: boolean;
+          clase: ClaseDeLaImpresora;
+        }[]
+      >`
+        select impresora_id::text as id, impresora as nombre, direccion, camino, como, ancho_mm,
+               tiene_cajon, clase
           from estook.las_impresoras_de_la_caja(${caja.terminalId}::uuid)
       `,
       loQueSabeElCentro(contexto, caja.terminalId, caja.localId),
     ]);
     return {
       temaAlSegundo: caja.temaAlSegundo,
-      impresoras,
+      impresoras: impresoras.map((i) => ({
+        id: i.id,
+        nombre: i.nombre,
+        direccion: i.direccion,
+        anchoMm: elAncho(i.ancho_mm),
+        camino: i.camino,
+        como: leerElComo(i.como),
+        tieneCajon: i.tiene_cajon,
+        clase: i.clase,
+      })),
       elCentro,
       trabajos: filas.flatMap((f) => {
         // Lo que no es un papel que se sabe imprimir no se manda: se queda y se ve que no sale.
@@ -737,7 +871,9 @@ export const laColaDeLaCaja = comando<
               id: f.impresora_id,
               nombre: f.impresora,
               direccion: f.direccion,
-              anchoMm: ancho(f.ancho_mm),
+              anchoMm: elAncho(f.ancho_mm),
+              camino: f.camino,
+              como: leerElComo(f.como),
             },
             reserva:
               f.reserva_id === null || f.reserva_direccion === null
@@ -745,7 +881,9 @@ export const laColaDeLaCaja = comando<
                 : {
                     id: f.reserva_id,
                     direccion: f.reserva_direccion,
-                    anchoMm: ancho(f.reserva_ancho_mm ?? 80),
+                    anchoMm: elAncho(f.reserva_ancho_mm ?? 80),
+                    camino: f.reserva_camino ?? 'red',
+                    como: leerElComo(f.reserva_como),
                   },
           },
         ];
@@ -812,5 +950,42 @@ export const apuntarLoImpreso = comando<
       impresoras.some((i) => i.estado === 'sin_papel' || i.estado === 'no_responde');
     if (algoNoSale) await tocarElServicio(contexto, caja.localId);
     return { apuntados };
+  },
+});
+
+/**
+ * **La encontró en otra dirección** (0179): el router le cambió la IP, o se enchufó en otro USB, y la
+ * caja la ha vuelto a encontrar por su huella (la MAC, o el USB por fabricante, modelo y serie). Solo una
+ * impresora de esa caja, del mismo camino; Ajustes lo dice («Se volvió a encontrar sola»).
+ */
+export const apuntarLaDireccionNueva = comando<
+  { llave: string; impresora_id: string; direccion: string },
+  { cambiada: boolean }
+>({
+  nombre: 'apuntar_la_direccion_nueva',
+  entrada: z.object({ llave, impresora_id: id, direccion }).strict(),
+  sinSesion: true,
+  sinRecordar: true,
+
+  async ejecutar(contexto, entrada) {
+    const caja = await laCajaDeLaLlave(contexto, entrada.llave);
+    const camino = await contexto.sql<{ camino: CaminoDeLaImpresora }[]>`
+      select camino from estook.las_impresoras_de_la_caja(${caja.terminalId}::uuid)
+       where impresora_id = ${entrada.impresora_id}::uuid
+    `;
+    const suCamino = camino[0]?.camino;
+    if (suCamino === undefined) throw new FalloDeAplicacion('no_existe');
+    if (!laDireccionVale(suCamino, entrada.direccion)) {
+      throw new FalloDeAplicacion('faltan_datos', { porque: 'Esa dirección no vale.' });
+    }
+    const filas = await contexto.sql<{ cambiada: boolean }[]>`
+      select estook.apuntar_la_direccion_nueva(
+        ${caja.terminalId}::uuid, ${entrada.impresora_id}::uuid, ${entrada.direccion},
+        ${contexto.ahora.toISOString()}::timestamptz
+      ) as cambiada
+    `;
+    const cambiada = filas[0]?.cambiada === true;
+    if (cambiada) await tocarElServicio(contexto, caja.localId);
+    return { cambiada };
   },
 });

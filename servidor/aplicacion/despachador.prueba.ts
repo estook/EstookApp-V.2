@@ -470,6 +470,8 @@ describe('las puertas se cierran solas', () => {
         // solo la de una caja. Lee lo suyo con la dirección de sus impresoras y dice cómo salió.
         'la_cola_de_la_caja',
         'apuntar_lo_impreso',
+        // 0179 · y dice dónde volvió a encontrar una de sus impresoras, por su huella.
+        'apuntar_la_direccion_nueva',
         // T6 · 3 (0158) · la caja que firma, sin nadie dentro y solo con la llave de una caja: lo que
         // espera su firma, la copia de lo firmado y de sus eventos (Estook comprueba cada firma), lo
         // que dijo el emisor del certificado y contestar a Hacienda. Nunca la clave.
@@ -863,6 +865,7 @@ describe('los secretos no se guardan para repetirlos', () => {
     // preguntarlo dos veces es lo mismo, y no hay por qué guardar lo buscado en ningún sitio.
     expect(sinRecordar).toEqual([
       'abrir_pide_tu_factura',
+      'apuntar_la_direccion_nueva',
       'apuntar_lo_impreso',
       'avisame_si_se_libera',
       'bloquear',

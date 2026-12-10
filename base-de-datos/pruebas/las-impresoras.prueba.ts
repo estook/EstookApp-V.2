@@ -579,6 +579,159 @@ describe('la caja de centro (T5 · 2 · 2, 0123)', () => {
   });
 });
 
+describe('las impresoras de todas las marcas (la caja 1.10.0, 0179)', () => {
+  interface DeLaCaja {
+    id: string;
+    nombre: string;
+    direccion: string;
+    camino: string;
+    anchoMm: number;
+    clase: string;
+    tieneCajon: boolean;
+    como: { idioma: string; letras: string; tabla: string; huella: { usb?: { vid: string } } };
+  }
+  interface EnAjustes {
+    id: string;
+    nombre: string;
+    camino: string;
+    clase: string;
+    anchoMm: number;
+    imprime: string[];
+    tieneCajon: boolean;
+    direccionCambiadaEn: string | null;
+  }
+  const nuevas: string[] = [];
+
+  it('una Star por USB, de 76 mm, con cómo se le habla: la caja lo lee y la pantalla no ve la cola', async () => {
+    const lista = losDatos<{ impresoras: EnAjustes[] }>(
+      await api.ejecutar(enLaCaja, 'guardar_impresora', {
+        nombre: 'Cocina caliente',
+        modelo: 'Star SP742',
+        direccion: 'Estook · Star SP742',
+        camino: 'usb',
+        ancho_mm: 76,
+        imprime: ['cocina'],
+        como: {
+          idioma: 'star_linea',
+          letras: 'texto',
+          tabla: '858',
+          huella: { usb: { vid: '0519', pid: '0003', serie: 'A1B2C3' } },
+        },
+      }),
+    );
+    const enAjustes = lista.impresoras.find((i) => i.nombre === 'Cocina caliente');
+    expect(enAjustes).toMatchObject({ camino: 'usb', anchoMm: 76, clase: 'impresora' });
+    nuevas.push(enAjustes?.id ?? '');
+    expect(JSON.stringify(lista)).not.toContain('Estook · Star');
+    expect(JSON.stringify(lista)).not.toContain('A1B2C3');
+    const deLaCaja = (await laCola()).impresoras as unknown as DeLaCaja[];
+    expect(deLaCaja.find((i) => i.nombre === 'Cocina caliente')).toMatchObject({
+      direccion: 'Estook · Star SP742',
+      camino: 'usb',
+      anchoMm: 76,
+      como: { idioma: 'star_linea', huella: { usb: { vid: '0519' } } },
+    });
+    // Las de antes, como eran: de la red, ESC/POS y en letra.
+    expect(deLaCaja.find((i) => i.nombre === 'Cocina')).toMatchObject({
+      camino: 'red',
+      como: { idioma: 'escpos', letras: 'texto', tabla: '858' },
+    });
+  });
+
+  it('un cajón suelto no imprime y es un cajón; y cada camino con su dirección', async () => {
+    const lista = losDatos<{ impresoras: EnAjustes[] }>(
+      await api.ejecutar(enLaCaja, 'guardar_impresora', {
+        nombre: 'Cajón del TPV',
+        direccion: 'CashDrawer1',
+        camino: 'opos',
+        clase: 'cajon',
+        imprime: ['caja'],
+      }),
+    );
+    const cajon = lista.impresoras.find((i) => i.nombre === 'Cajón del TPV');
+    expect(cajon).toMatchObject({ clase: 'cajon', imprime: [], tieneCajon: true, camino: 'opos' });
+    nuevas.push(cajon?.id ?? '');
+    for (const [camino, direccion] of [
+      ['serie', 'COMO'],
+      ['red', 'Estook · Star SP742'],
+    ] as const) {
+      expect(
+        elFallo(
+          await api.ejecutar(enLaCaja, 'guardar_impresora', {
+            nombre: `Mala ${camino}`,
+            direccion,
+            camino,
+            imprime: [],
+          }),
+        ),
+      ).toBe('faltan_datos');
+    }
+  });
+
+  it('si el router le cambia la dirección, la caja la apunta, y solo una suya', async () => {
+    const cocina = impresora['Cocina'] ?? '';
+    const nueva = { llave: llaveDeLaCaja, impresora_id: cocina, direccion: '192.168.77.44:9100' };
+    expect(
+      losDatos<{ cambiada: boolean }>(await api.ejecutar(null, 'apuntar_la_direccion_nueva', nueva))
+        .cambiada,
+    ).toBe(true);
+    // La misma otra vez no cambia nada.
+    expect(
+      losDatos<{ cambiada: boolean }>(await api.ejecutar(null, 'apuntar_la_direccion_nueva', nueva))
+        .cambiada,
+    ).toBe(false);
+    const lista = losDatos<{ impresoras: EnAjustes[] }>(
+      await api.consultar(enLaCaja, 'las_impresoras', {}),
+    );
+    expect(lista.impresoras.find((i) => i.id === cocina)?.direccionCambiadaEn).not.toBeNull();
+    expect((await laCola()).impresoras.find((i) => i.id === cocina)?.direccion).toBe(
+      '192.168.77.44:9100',
+    );
+    // Una llave de comandero no; una dirección que no es de la red, tampoco; una que no existe, no.
+    expect(
+      elFallo(
+        await api.ejecutar(null, 'apuntar_la_direccion_nueva', {
+          ...nueva,
+          llave: llaveDeLaTablet,
+        }),
+      ),
+    ).toBe('sin_permiso');
+    expect(
+      elFallo(
+        await api.ejecutar(null, 'apuntar_la_direccion_nueva', {
+          ...nueva,
+          direccion: 'Cola de Windows',
+        }),
+      ),
+    ).toBe('faltan_datos');
+    expect(
+      elFallo(
+        await api.ejecutar(null, 'apuntar_la_direccion_nueva', {
+          ...nueva,
+          impresora_id: crypto.randomUUID(),
+        }),
+      ),
+    ).toBe('no_existe');
+    // Darla de alta otra vez a mano con su dirección borra el aviso.
+    losDatos(
+      await api.ejecutar(enLaCaja, 'guardar_impresora', {
+        impresora_id: cocina,
+        nombre: 'Cocina',
+        direccion: DIRECCION,
+        imprime: ['cocina'],
+        reserva_id: impresora['Caja'],
+      }),
+    );
+    const despues = losDatos<{ impresoras: EnAjustes[] }>(
+      await api.consultar(enLaCaja, 'las_impresoras', {}),
+    );
+    expect(despues.impresoras.find((i) => i.id === cocina)?.direccionCambiadaEn).toBeNull();
+    for (const id of nuevas) {
+      losDatos(await api.ejecutar(enLaCaja, 'quitar_impresora', { impresora_id: id }));
+    }
+  });
+});
+
 describe('«Pasar a la app»', () => {
   it('la misma caja con otra llave: la de antes deja de valer, y sus impresoras siguen', async () => {
     const { codigo } = losDatos<{ codigo: string }>(

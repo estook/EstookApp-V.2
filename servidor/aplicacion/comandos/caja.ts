@@ -174,6 +174,8 @@ async function quienLoAprueba(
     readonly sobre: string;
     readonly motivo: string;
     readonly pin: string | undefined;
+    /** Quien lo pide, si no es quien está dentro (0179). */
+    readonly pide?: string;
   },
 ): Promise<{ readonly aprobadoPor: string | null; readonly aprobacionId: string | null }> {
   if (puede) return { aprobadoPor: null, aprobacionId: null };
@@ -185,6 +187,7 @@ async function quienLoAprueba(
     sobre: que.sobre,
     motivo: que.motivo,
     pin: que.pin,
+    ...(que.pide === undefined ? {} : { pide: que.pide }),
   });
   const filas = await enNombreDelSistema(
     contexto,
@@ -1587,7 +1590,12 @@ export const entradaMoverDinero = z
     motivo: z.string().trim().min(2).max(60).optional(),
     nota: z.string().trim().max(200).optional(),
     pin_del_encargado: z.string().optional(),
-    /** Sin internet (0157): quien abrió el cajón, si su turno ya no vale al subir. */
+    /**
+     * **El PIN de quien lo hace** (0179): el cajón queda a nombre de quien lo teclea, aunque dentro esté
+     * otro. Estook TPV lo pide siempre; sin él, queda a nombre de quien está dentro, como antes.
+     */
+    pin: z.string().optional(),
+    /** Sin internet (0157): quien abrió el cajón (la caja comprobó su PIN, 0124). */
     hecho_por: id.optional(),
   })
   .strict();
@@ -1597,10 +1605,16 @@ export type EntradaMoverDinero = z.infer<typeof entradaMoverDinero>;
  * **Abrir el cajón** (Anexo 11.6, Richi 28-oct): un solo botón para todo lo que no es una venta, que
  * **siempre pregunta para qué**. Cambio (sin importe), sacar o meter dinero con su para qué. Con el
  * permiso del cajón o de llevar la caja; si no, lo aprueba un encargado con su PIN. Sale en el X y el Z.
+ * **Con el PIN de quien lo hace** (0179, Richi 10-dic: «pedir código y así se sabe quién ha sido»).
  */
 export const moverDinero = comando<
   EntradaMoverDinero,
-  { readonly movimientoId: string; readonly cajonAbierto: boolean }
+  {
+    readonly movimientoId: string;
+    readonly cajonAbierto: boolean;
+    /** A nombre de quién quedó: quien tecleó su PIN. */
+    readonly quien: string | null;
+  }
 >({
   nombre: 'mover_dinero',
   entrada: entradaMoverDinero,
@@ -1615,7 +1629,14 @@ export const moverDinero = comando<
     soloEnLaCaja(contexto);
     const localId = elLocalDelServicio(contexto);
     const sinInternet = laHoraSinInternet(contexto);
-    const quien = await quienLoHizo(contexto, localId, entrada.hecho_por, 'llevar_la_caja');
+    const conPin =
+      entrada.pin === undefined || entrada.hecho_por !== undefined
+        ? null
+        : await quienEsElPin(contexto, entrada.pin, 'accion.tomar_nota');
+    const quien =
+      conPin === null
+        ? await quienLoHizo(contexto, localId, entrada.hecho_por, 'llevar_la_caja')
+        : { personaId: conPin.personaId, otro: conPin.personaId !== contexto.personaId };
     const personaId = quien.personaId;
     const cajon = await elCajonOFallo(contexto);
     const caja = await laCajaAbiertaDe(contexto, cajon.id);
@@ -1628,7 +1649,9 @@ export const moverDinero = comando<
     const yaHecho = await contexto.sql<{ id: string }[]>`
       select id::text as id from estook.movimiento_de_caja where id = ${entrada.movimiento_id}::uuid
     `;
-    if (yaHecho.length > 0) return { movimientoId: entrada.movimiento_id, cajonAbierto: false };
+    if (yaHecho.length > 0) {
+      return { movimientoId: entrada.movimiento_id, cajonAbierto: false, quien: null };
+    }
 
     let motivo: string | null = null;
     let importe = 0;
@@ -1648,15 +1671,19 @@ export const moverDinero = comando<
       importe = entrada.importe;
     }
 
-    const puede = (
-      await contexto.sql<{ puede: boolean }[]>`
-        select estook.puede_editar('accion.abrir_el_cajon', ${localId}::uuid)
-            or estook.puede_llevar_la_caja(${localId}::uuid) as puede
-      `
-    )[0]?.puede;
+    // Puede quien tecleó su PIN, no quien está dentro (0179).
+    const puede =
+      conPin === null
+        ? (
+            await contexto.sql<{ puede: boolean }[]>`
+              select estook.puede_editar('accion.abrir_el_cajon', ${localId}::uuid)
+                  or estook.puede_llevar_la_caja(${localId}::uuid) as puede
+            `
+          )[0]?.puede
+        : await puedeAbrirElCajon(contexto, localId, conPin.personaId);
     const { aprobadoPor, aprobacionId } = await quienLoAprueba(
       contexto,
-      quien.otro || puede === true,
+      (quien.otro && conPin === null) || puede === true,
       {
         operacion: 'abrir_el_cajon',
         sobre: entrada.movimiento_id,
@@ -1665,6 +1692,7 @@ export const moverDinero = comando<
             ? 'Abrir el cajón para cambio'
             : `${entrada.que === 'sacar' ? 'Sacar' : 'Meter'} dinero`,
         pin: entrada.pin_del_encargado,
+        ...(conPin === null ? {} : { pide: conPin.personaId }),
       },
     );
 
@@ -1694,9 +1722,35 @@ export const moverDinero = comando<
       ...(aprobadoPor === null ? {} : { aprobado_por: aprobadoPor }),
       ...(sinInternet === null ? {} : { sin_internet: sinInternet.toISOString() }),
     });
-    return { movimientoId: entrada.movimiento_id, cajonAbierto };
+    return { movimientoId: entrada.movimiento_id, cajonAbierto, quien: conPin?.nombre ?? null };
   },
 });
+
+/**
+ * **Si esa persona puede abrir el cajón** (0179): con el permiso del cajón, con el de llevar la caja, o
+ * tomando nota en un local donde la caja la abren todos, como `puede_llevar_la_caja` para quien está.
+ */
+async function puedeAbrirElCajon(
+  contexto: Contexto,
+  localId: string,
+  personaId: string,
+): Promise<boolean> {
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ puede: boolean }[]>`
+      select estook.nivel_de_permiso(${personaId}::uuid, ${localId}::uuid,
+                                     'accion.abrir_el_cajon')::text = 'ver_y_editar'
+          or estook.nivel_de_permiso(${personaId}::uuid, ${localId}::uuid,
+                                     'accion.llevar_la_caja')::text = 'ver_y_editar'
+          or (estook.nivel_de_permiso(${personaId}::uuid, ${localId}::uuid,
+                                      'accion.tomar_nota')::text = 'ver_y_editar'
+              and exists (select 1 from estook.ajustes_del_tpv a
+                           where a.local_id = ${localId}::uuid and a.caja_la_abren = 'todos'))
+        as puede
+    `,
+  );
+  return filas[0]?.puede === true;
+}
 
 // ═══ Cambiar la forma de pago ═══════════════════════════════════════════════════════
 

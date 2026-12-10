@@ -1,8 +1,8 @@
 # 0179 · La caja 1.10.0: impresoras de todas las marcas, el cajón con su PIN y el aviso de versión nueva
 
 **Fecha:** 10 de diciembre de 2026
-**Estado:** propuesta, con la maqueta, **esperando el visto bueno de Richi** (apartado 7). Nada
-construido todavía.
+**Estado:** aprobada por Richi el 10-dic, con la maqueta tal cual (apartado 7). Se construye en
+`la-caja-1-10-0`.
 **Sale de:** Richi, 10-dic: lo que quedó para la caja en la [0171](0171-todo-en-vivo-google-en-la-caja-y-las-respuestas.md)
 (apartado 8) y la [0172](0172-la-web-primero-el-aviso-de-version-y-sin-internet.md) (apartados 2 y 4).
 **Lo investigado:** [impresoras y cajones, marca por marca](../impresoras-y-cajones.md).
@@ -83,8 +83,8 @@ Las incorporadas (Sunmi, iMin, PAX, Landi, Telpo y demás) y las USB y Bluetooth
 se pueden usar desde la app Android de verdad**, con el SDK de cada fabricante: la de hoy, instalada
 desde el navegador, no puede (ni nadie desde un navegador). **La 1.10.0 deja hecha la base**: la
 impresora ya sabe en la base de datos por qué camino va y qué aparato la maneja, y el papel se compone
-igual para los dos. Con T8 se añaden los caminos de Android sin tocar lo demás. **Cuándo va T8 lo
-decide Richi** (apartado 7, pregunta 3).
+igual para los dos. Con T8 se añaden los caminos de Android sin tocar lo demás. **T8 va donde
+estaba** (apartado 7).
 
 ## 6 · Lo que decidió la IA (lo lógico no se pregunta)
 
@@ -98,16 +98,18 @@ decide Richi** (apartado 7, pregunta 3).
 6. **El ayudante en C#** en lugar de módulos nativos: se compila con lo que trae Windows y no se rompe
    al actualizar Electron.
 
-## 7 · Lo que espera la respuesta de Richi
+## 7 · Lo que contestó Richi (10-dic)
 
-1. **La maqueta**: si vale tal cual.
-2. **Con qué impresoras se prueba de verdad**: la Epson del local del amigo está. Lo que más cambia es
-   una Star TSP143 (solo imagen) y una china barata, y un cajón con sensor. Las pruebas de la caja
-   simulan cada marca con sus órdenes, pero el primer papel de verdad es el que manda.
-3. **Cuándo va T8** (la app Android, con las incorporadas): justo después de la 1.10.0, o donde está
-   (después de Estook Pay · 2).
+1. **La maqueta**: «me gusta, está bien», tal cual.
+2. **Con qué se prueba de verdad**: con la Epson del local del amigo. **Todo lo demás, listo para
+   conectar** otras, las típicas y las chinas: lo cubren las pruebas que simulan cada idioma byte a
+   byte, la prueba «¿Qué ves?» y la ayuda.
+3. **T8, donde está** (después de Estook Pay · 2): «sale más rápido montarla sobre lo hecho que
+   rehacerlo todo». La app de Android usará las mismas pantallas de Estook TPV (0134: Capacitor), así
+   que lo que se cambie hasta entonces no hay que hacerlo dos veces; solo los caminos de las impresoras
+   de Android son suyos. La 1.10.0 los deja previstos en la base de datos.
 
-## 8 · Cómo se construye y se comprueba (cuando haya visto bueno)
+## 8 · Cómo se construye y se comprueba
 
 - **Migración 0159**: en la impresora, el camino, el idioma, las letras, la huella, el ancho de 76 mm,
   el cajón (patilla y sensor) y la clase (impresora o cajón); y el PIN en `mover_dinero`.

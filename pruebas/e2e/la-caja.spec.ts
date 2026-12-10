@@ -250,13 +250,19 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   await laCaja.click();
   await foto('07-el-menu-de-la-caja');
   await page.getByRole('menuitem', { name: 'Abrir el cajón' }).click();
-  await page.getByRole('button', { name: 'Sacar dinero', exact: true }).click();
+  await page
+    .getByRole('group', { name: 'Para qué se abre' })
+    .getByRole('button', { name: 'Sacar', exact: true })
+    .click();
   await page.getByLabel('Cuánto').fill('15');
   await page.getByRole('button', { name: 'Compras', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Compras', pressed: true })).toBeVisible();
   await foto('08-abrir-el-cajon');
   await page.getByRole('button', { name: /^Sacar 15,00/ }).click();
-  await expect(page.getByText(/Queda apuntado a nombre de/)).toBeVisible({ timeout: 15_000 });
+  // Siempre con el PIN (0179): así se sabe quién lo abrió.
+  await expect(page.getByText('Teclea tu PIN')).toBeVisible();
+  await page.keyboard.type(pin);
+  await expect(page.getByText(/^A nombre de .+, a las/)).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Listo', exact: true }).click();
 
   // ── Tickets, las ventas de hoy (M20C · 1, 0156): 80,00 € con IVA, 60 en efectivo y 20 con tarjeta ──

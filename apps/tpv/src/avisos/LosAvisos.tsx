@@ -4,6 +4,7 @@ import {
   IconoBien,
   IconoCaja,
   IconoCalendario,
+  IconoDescargar,
   IconoDinero,
   IconoImprimir,
   IconoOlla,
@@ -22,6 +23,7 @@ import {
 import { tocar } from '../cocina/sonidos.ts';
 import { irA } from '../navegar.ts';
 import type { AvisoDelTpv, ClaseDeAviso } from './losAvisos.ts';
+import { actualizarLaCaja, actualizarLaWeb } from '../ganchos/usarLaVersionNueva.ts';
 
 /**
  * **Los avisos, en la campana** (el rediseño, entrega 2 · 2, 0148; Richi, 6-dic: «son repetitivos…
@@ -40,6 +42,7 @@ const COMO_SE_VE: Readonly<
   impresora: { icono: IconoImprimir, color: 'bg-mal-suave text-mal' },
   retirar: { icono: IconoCaja, color: 'bg-mesa-sin-pedir text-sobre-mesa-sin-pedir' },
   reserva: { icono: IconoCalendario, color: 'bg-[var(--base-fechas)] text-white' },
+  version: { icono: IconoDescargar, color: 'bg-naranja text-sobre-naranja' },
 };
 
 /** La hoja de la campana, con lo que suena y vibra. Va una vez, para todo lo de la sala. */
@@ -94,8 +97,14 @@ function ElAviso({ aviso: a }: { readonly aviso: AvisoDelTpv }) {
   const resolver = () => {
     if (a.boton === null) return;
     const hace = a.boton.hace;
+    // «Actualizar ahora» puede no poder (queda algo por imprimir): la campana se queda y lo dice.
+    if (hace.tipo === 'actualizar_la_caja') {
+      void actualizarLaCaja();
+      return;
+    }
     cerrarLaCampana();
-    if (hace.tipo === 'ya_voy') void ejecutar('ya_voy', { cuenta_id: hace.cuentaId });
+    if (hace.tipo === 'actualizar_la_web') actualizarLaWeb();
+    else if (hace.tipo === 'ya_voy') void ejecutar('ya_voy', { cuenta_id: hace.cuentaId });
     else irA(hace.donde);
   };
   return (
@@ -127,7 +136,9 @@ function ElAviso({ aviso: a }: { readonly aviso: AvisoDelTpv }) {
               ? 'bg-mesa-cuenta text-sobre-mesa-cuenta'
               : a.clase === 'retirar'
                 ? 'bg-atencion text-fondo'
-                : 'relieve-fuerte',
+                : a.clase === 'version'
+                  ? 'boton-naranja'
+                  : 'relieve-fuerte',
           ].join(' ')}
         >
           {a.boton.texto}

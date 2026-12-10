@@ -159,6 +159,8 @@ export interface Cobrado {
   /** Pagada entera (0167): con «liberada» falsa, la mesa sigue abierta. Una API de antes no lo dice. */
   readonly pagada?: boolean;
   readonly cajonAbierto: boolean;
+  /** Quién cobró (la API lo dice desde 0145): para «lo abrió Lucía» del cajón (0179). */
+  readonly cobradoPor?: string;
   /** La propina que se quedó (E5, 0152), y si fue al bote (0140). */
   readonly propina?: number;
   readonly propinaAlBote?: boolean;

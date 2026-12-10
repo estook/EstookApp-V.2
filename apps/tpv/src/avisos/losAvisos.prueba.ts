@@ -86,4 +86,31 @@ describe('los avisos del TPV (0148, entrega 2 · 2)', () => {
     const vieja = cuenta('Mesa 9', { minutos: 2 * 60 + 35 });
     expect(losAvisosDeAhora({ ...NADA, cuentas: [vieja] })).toEqual([]);
   });
+
+  it('la versión nueva (0172 §4): la de la caja manda, y si no puede ponerse dice por qué', () => {
+    const deLaCaja = losAvisosDeAhora({
+      ...NADA,
+      cuentas: [],
+      version: { caja: '1.10.0', web: true, porqueNo: null },
+    });
+    expect(deLaCaja.map((a) => [a.titulo, a.boton?.texto])).toEqual([
+      ['Versión nueva de la caja · 1.10.0', 'Actualizar ahora'],
+    ]);
+    const esperando = losAvisosDeAhora({
+      ...NADA,
+      cuentas: [],
+      version: { caja: '1.10.0', web: false, porqueNo: 'Quedan 2 papeles por imprimir' },
+    });
+    expect(esperando[0]?.detalle).toBe(
+      'Quedan 2 papeles por imprimir: se pondrá al cerrar la caja',
+    );
+    const web = losAvisosDeAhora({
+      ...NADA,
+      cuentas: [],
+      version: { caja: null, web: true, porqueNo: null },
+    });
+    expect(web.map((a) => [a.titulo, a.boton?.texto])).toEqual([
+      ['Versión nueva lista', 'Actualizar'],
+    ]);
+  });
 });

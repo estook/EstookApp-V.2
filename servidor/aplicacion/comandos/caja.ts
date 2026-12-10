@@ -176,11 +176,16 @@ async function quienLoAprueba(
     readonly pin: string | undefined;
     /** Quien lo pide, si no es quien está dentro (0179). */
     readonly pide?: string;
+    /** Y su nombre, para que la pantalla diga «Lo pide Sara» al encargado. */
+    readonly pideNombre?: string;
   },
 ): Promise<{ readonly aprobadoPor: string | null; readonly aprobacionId: string | null }> {
   if (puede) return { aprobadoPor: null, aprobacionId: null };
   if (que.pin === undefined) {
-    throw new FalloDeAplicacion('lo_aprueba_un_encargado', { que: que.operacion });
+    throw new FalloDeAplicacion('lo_aprueba_un_encargado', {
+      que: que.operacion,
+      ...(que.pideNombre === undefined ? {} : { quien: que.pideNombre }),
+    });
   }
   const aprobacionId = await aprobarConElPin(contexto, {
     operacion: que.operacion,
@@ -1692,7 +1697,7 @@ export const moverDinero = comando<
             ? 'Abrir el cajón para cambio'
             : `${entrada.que === 'sacar' ? 'Sacar' : 'Meter'} dinero`,
         pin: entrada.pin_del_encargado,
-        ...(conPin === null ? {} : { pide: conPin.personaId }),
+        ...(conPin === null ? {} : { pide: conPin.personaId, pideNombre: conPin.nombre }),
       },
     );
 

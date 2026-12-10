@@ -1,6 +1,11 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { MOTIVOS_PARA_METER, MOTIVOS_PARA_SACAR, type ParaQueSeAbre } from '@estook/dominio';
+import {
+  CIFRAS_DEL_PIN,
+  MOTIVOS_PARA_METER,
+  MOTIVOS_PARA_SACAR,
+  type ParaQueSeAbre,
+} from '@estook/dominio';
 import { Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { LoApruebaUnEncargado } from '../mesa/LoApruebaUnEncargado.tsx';
@@ -10,12 +15,16 @@ import { deEurosACentimos, enLaCasilla } from './dinero.ts';
 import { idNuevo, pideEncargado, usarLaCaja, usarRecargarLaCaja } from '../ganchos/usarLaCaja.ts';
 import { dichoSinInternet, estamosSinInternet } from '../sinInternet/laConexion.ts';
 import { anadirALaCola } from '../sinInternet/laCola.ts';
-import { abrirElCajonPorLaCaja } from '../sinInternet/laCaja.ts';
+import { abrirElCajonPorLaCaja, elPinPorLaCaja } from '../sinInternet/laCaja.ts';
+import { Puntos, Teclado } from '../puerta/Teclado.tsx';
+import { cifraDeLaTecla } from '../puerta/teclas.ts';
+import { apuntarQuienAbrioElCajon, mirarElCajonYa } from '../ganchos/usarElCajon.ts';
 
+/** En el orden de la maqueta aprobada (0179): cambio, meter y sacar. */
 const PARA_QUE: readonly { readonly que: ParaQueSeAbre; readonly nombre: string }[] = [
   { que: 'cambio', nombre: 'Cambio' },
-  { que: 'sacar', nombre: 'Sacar dinero' },
-  { que: 'meter', nombre: 'Meter dinero' },
+  { que: 'meter', nombre: 'Meter' },
+  { que: 'sacar', nombre: 'Sacar' },
 ];
 
 /**
@@ -25,6 +34,10 @@ const PARA_QUE: readonly { readonly que: ParaQueSeAbre; readonly nombre: string 
  * no puede, lo aprueba un encargado con su PIN ahí mismo.
  *
  * **Desde «Retirar»** (E2, 0152) llega ya rellenado: sacar, «A la caja fuerte» y lo que se propone.
+ *
+ * **Siempre con el PIN** (la caja 1.10.0, 0179; Richi, 10-dic: «pedir código y así se sabe quién ha
+ * sido»): queda a nombre de quien lo teclea, aunque dentro esté otro. Si esa persona no puede abrirlo,
+ * lo aprueba un encargado con el suyo. Sin internet, el PIN lo comprueba la caja (0124).
  */
 export function AbrirElCajon({
   alAcabar,
@@ -48,8 +61,16 @@ export function AbrirElCajon({
   const [nota, setNota] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
-  const [aprobar, setAprobar] = useState(false);
-  const [hecho, setHecho] = useState<string | null>(null);
+  /** El PIN tecleado: se pide siempre, después de decir para qué. */
+  const [pidiendoPin, setPidiendoPin] = useState(false);
+  const [pin, setPin] = useState<string | null>(null);
+  /** Si quien tecleó su PIN no puede, lo aprueba un encargado: su nombre, para decírselo. */
+  const [aprobar, setAprobar] = useState<string | null>(null);
+  const [hecho, setHecho] = useState<{
+    readonly que: string;
+    readonly quien: string;
+    readonly hora: string;
+  } | null>(null);
 
   if (caja.isLoading || caja.data === undefined) {
     return caja.error === null ? <Cargando que="la caja" /> : <ErrorDeLaCaja />;
@@ -87,77 +108,119 @@ export function AbrirElCajon({
         }),
   };
 
+  const elResumen =
+    que === 'cambio'
+      ? 'Para dar cambio'
+      : `${que === 'sacar' ? 'Sacar' : 'Meter'} ${eurosConSimbolo(centimos ?? 0)} · ${motivo === 'Otro' ? nota.trim() : motivo}`;
+
+  function acabar(quien: string): void {
+    apuntarQuienAbrioElCajon(quien);
+    mirarElCajonYa();
+    setPidiendoPin(false);
+    setAprobar(null);
+    setHecho({
+      que: loHecho,
+      quien,
+      hora: new Date(Date.now()).toLocaleTimeString('es-ES', {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    });
+  }
+
   /**
    * **Sin internet el cajón se abre igual** (0157): se apunta en el aparato, sale en «Cómo va» y en
-   * el cierre, y sube al volver. Lo hace quien puede abrirlo: el PIN de otro no se comprueba sin red.
+   * el cierre, y sube al volver. El PIN lo comprueba la caja (0124): queda a nombre de quien lo
+   * tecleó, si puede abrirlo.
    */
-  async function hacerSinInternet(): Promise<void> {
-    const c = caja.data;
-    if (c === undefined || (!c.puedoAbrirElCajon && !c.puedoLlevarla)) {
-      setFallo(
-        dichoSinInternet(
-          'Sin internet, el cajón lo abre quien lleva la caja.',
-          'Que lo haga un encargado con su PIN en este aparato.',
-        ),
+  async function hacerSinInternet(tecleado: string): Promise<ErrorDeLaApi | null> {
+    const dice = await elPinPorLaCaja(tecleado);
+    if (!dice.ok) {
+      return dichoSinInternet(
+        dice.porque === 'no_llega'
+          ? 'Sin internet y sin llegar a la caja.'
+          : 'La caja no reconoce ese PIN.',
+        dice.porque === 'no_llega'
+          ? 'El cajón lo abre la caja: mira que esté encendida.'
+          : 'Prueba otra vez con tu PIN.',
       );
-      return;
     }
+    const puede =
+      dice.permisos['accion.abrir_el_cajon'] === 'ver_y_editar' ||
+      dice.permisos['accion.llevar_la_caja'] === 'ver_y_editar';
+    if (!puede) {
+      return dichoSinInternet(
+        'Sin internet, el cajón lo abre quien puede llevar la caja.',
+        'Que teclee su PIN un encargado.',
+      );
+    }
+    const esOtro = dice.persona.id !== yo.personaId;
     anadirALaCola({
       id: movimientoId,
       nombre: 'mover_dinero',
-      entrada: laEntrada,
+      entrada: esOtro ? { ...laEntrada, hecho_por: dice.persona.id } : laEntrada,
       hechoEn: Date.now(),
-      quien: { id: yo.personaId, nombre: yo.nombre },
+      quien: { id: dice.persona.id, nombre: dice.persona.nombre },
       con: seSubeCon,
       que: loHecho,
     });
     await abrirElCajonPorLaCaja();
-    setHecho(loHecho);
+    acabar(dice.persona.nombre);
+    return null;
   }
 
-  async function hacer(pin?: string): Promise<ErrorDeLaApi | null> {
+  /** Con el PIN de quien lo hace y, si hace falta, el del encargado que lo aprueba. */
+  async function hacer(tecleado: string, delEncargado?: string): Promise<ErrorDeLaApi | null> {
     setFallo(null);
-    if (estamosSinInternet() && pin === undefined) {
-      await hacerSinInternet();
-      return null;
-    }
+    if (estamosSinInternet() && delEncargado === undefined) return hacerSinInternet(tecleado);
     setOcupado(true);
-    const respuesta = await cliente.ejecutar('mover_dinero', {
+    const respuesta = await cliente.ejecutar<{ quien: string | null }>('mover_dinero', {
       ...laEntrada,
-      ...(pin === undefined ? {} : { pin_del_encargado: pin }),
+      pin: tecleado,
+      ...(delEncargado === undefined ? {} : { pin_del_encargado: delEncargado }),
     });
     setOcupado(false);
-    if (!respuesta.ok && respuesta.error.codigo === 'sin_conexion' && pin === undefined) {
-      await hacerSinInternet();
-      return null;
+    if (!respuesta.ok && respuesta.error.codigo === 'sin_conexion' && delEncargado === undefined) {
+      return hacerSinInternet(tecleado);
     }
     if (respuesta.ok) {
-      setAprobar(false);
-      setHecho(loHecho);
+      acabar(respuesta.datos.quien ?? yo.nombre);
       await recargar();
       return null;
     }
-    if (pin === undefined && pideEncargado(respuesta.error)) {
-      setAprobar(true);
+    if (delEncargado === undefined && pideEncargado(respuesta.error)) {
+      const quien = respuesta.error.detalle?.['quien'];
+      setPin(tecleado);
+      setAprobar(typeof quien === 'string' ? quien : yo.nombre);
       return null;
     }
-    if (pin === undefined) setFallo(respuesta.error);
     return respuesta.error;
   }
 
-  if (aprobar) {
+  if (aprobar !== null && pin !== null) {
     return (
       <LoApruebaUnEncargado
         que={
           que === 'cambio' ? 'Abrir el cajón' : que === 'sacar' ? 'Sacar dinero' : 'Meter dinero'
         }
-        pide={yo.nombre}
-        motivo={
-          que === 'cambio' ? 'Para dar cambio' : `${eurosConSimbolo(centimos ?? 0)} · ${motivo}`
-        }
-        alAprobar={(pin) => hacer(pin)}
+        pide={aprobar}
+        motivo={elResumen}
+        alAprobar={(delEncargado) => hacer(pin, delEncargado)}
         alCancelar={() => {
-          setAprobar(false);
+          setAprobar(null);
+          setPin(null);
+        }}
+      />
+    );
+  }
+
+  if (pidiendoPin && hecho === null) {
+    return (
+      <TecleaTuPin
+        frase={elResumen}
+        alTeclear={hacer}
+        alVolver={() => {
+          setPidiendoPin(false);
         }}
       />
     );
@@ -172,13 +235,16 @@ export function AbrirElCajon({
         >
           ✓
         </span>
-        <h2 className="text-pantalla font-bold">{hecho}</h2>
-        <p className="text-texto-suave">Queda apuntado a nombre de {yo.nombre}, y sale en el Z.</p>
+        <h2 className="text-pantalla font-bold">{hecho.que}</h2>
+        <p className="text-texto-suave">
+          A nombre de {hecho.quien}, a las {hecho.hora}. Sale en «Cómo va» y en el cierre.
+        </p>
         <div className="flex flex-wrap gap-e3">
           <button
             type="button"
             onClick={() => {
               setHecho(null);
+              setPin(null);
               setImporte('');
               setNota('');
               setMovimientoId(idNuevo());
@@ -287,7 +353,10 @@ export function AbrirElCajon({
       <button
         type="button"
         disabled={ocupado || falta}
-        onClick={() => void hacer()}
+        onClick={() => {
+          setFallo(null);
+          setPidiendoPin(true);
+        }}
         className="min-h-toque-cocina rounded-grande bg-naranja text-seccion font-bold text-sobre-naranja disabled:opacity-50"
       >
         {ocupado
@@ -295,6 +364,78 @@ export function AbrirElCajon({
           : que === 'cambio'
             ? 'Abrir el cajón'
             : `${que === 'sacar' ? 'Sacar' : 'Meter'} ${centimos === null ? '' : eurosConSimbolo(centimos)}`}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * **Teclea tu PIN** (0179): después de decir para qué, siempre. Con el teclado de la pantalla o el
+ * del ordenador; con las cuatro cifras, se hace.
+ */
+function TecleaTuPin({
+  frase,
+  alTeclear,
+  alVolver,
+}: {
+  readonly frase: string;
+  readonly alTeclear: (pin: string) => Promise<ErrorDeLaApi | null>;
+  readonly alVolver: () => void;
+}) {
+  const [pin, setPin] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<ErrorDeLaApi | null>(null);
+
+  useEffect(() => {
+    if (pin.length !== CIFRAS_DEL_PIN || ocupado) return;
+    setOcupado(true);
+    void alTeclear(pin).then((fallo) => {
+      setOcupado(false);
+      setPin('');
+      setError(fallo);
+    });
+  }, [pin, ocupado, alTeclear]);
+
+  const teclear = useCallback(
+    (cifra: string) => {
+      if (ocupado) return;
+      setError(null);
+      setPin((p) => (p.length >= CIFRAS_DEL_PIN ? p : `${p}${cifra}`));
+    },
+    [ocupado],
+  );
+  const borrar = useCallback(() => {
+    setPin((p) => p.slice(0, -1));
+  }, []);
+  useEffect(() => {
+    const alPulsar = (evento: KeyboardEvent) => {
+      const tecla = cifraDeLaTecla(evento);
+      if (tecla === 'borrar') borrar();
+      else if (tecla !== null) teclear(tecla);
+    };
+    window.addEventListener('keydown', alPulsar);
+    return () => {
+      window.removeEventListener('keydown', alPulsar);
+    };
+  }, [teclear, borrar]);
+
+  return (
+    <div className="flex flex-col items-center gap-e4">
+      <div className="flex flex-col items-center gap-e1 text-center">
+        <span className="text-pantalla font-bold">Teclea tu PIN</span>
+        <span className="text-texto-suave">{frase}</span>
+      </div>
+      {error !== null && <ErrorEnCristiano error={error} />}
+      <Puntos tecleadas={pin.length} de={CIFRAS_DEL_PIN} />
+      <div className="w-full max-w-[20rem]">
+        <Teclado alTeclear={teclear} alBorrar={borrar} ocupado={ocupado} />
+      </div>
+      <button
+        type="button"
+        onClick={alVolver}
+        className="min-h-toque px-e4 font-bold text-texto-suave"
+      >
+        Volver
       </button>
     </div>
   );

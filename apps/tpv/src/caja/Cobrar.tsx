@@ -69,6 +69,7 @@ import { deEurosACentimos, enLaCasilla } from './dinero.ts';
 import { idNuevo, usarLaCaja, usarRecargarLaCaja } from '../ganchos/usarLaCaja.ts';
 import type { Cobrado, CobroDejadoEnLaCaja } from './tipos.ts';
 import { LaVentanaDeCobrar } from './LaVentanaDeCobrar.tsx';
+import { apuntarQuienAbrioElCajon, mirarElCajonYa } from '../ganchos/usarElCajon.ts';
 
 /** Una caja abierta del local, para elegir en cuál va un cobro de la mesa (0145). */
 interface UnaCajaAbierta {
@@ -693,6 +694,11 @@ export function Cobrar({
     });
     setOcupado(false);
     if (respuesta.ok) {
+      // El aviso del cajón abierto dice quién lo abrió (0179).
+      if (respuesta.datos.cajonAbierto) {
+        apuntarQuienAbrioElCajon(respuesta.datos.cobradoPor ?? yo.nombre);
+        mirarElCajonYa();
+      }
       setPropina(0);
       setDescuento(null);
       const sigueDividiendo =

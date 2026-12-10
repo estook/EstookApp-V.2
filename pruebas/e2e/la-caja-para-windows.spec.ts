@@ -11,7 +11,7 @@ import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
  *   · **sin la caja para Windows**, Ajustes › Impresoras y cajón dice que se descargue, y no
  *     ofrece buscar (la web no puede hablar con una impresora)
  *   · **dentro del programa** (aquí, con un puente de mentira): la caja se conecta con su llave,
- *     «Buscar impresoras», «Imprimir prueba», «¿Ha salido?» y darlas de alta; y la cocina en papel
+ *     «Añadir» (0179): la encuentra, la prueba, su nombre y qué imprime; y la cocina en papel
  *   · en la mesa, **«Imprimir la cuenta»**, y **marchar va directo** con la cocina en papel
  *   · si una impresora se queda **sin papel**, la sala lo dice arriba
  */
@@ -59,24 +59,35 @@ async function entrarEnLaCaja(page: Page, llave: string, pin: string) {
   await verLasMesas(page);
 }
 
+/** «Añadir» (0179): con una caja de antes de la 1.10.0, la prueba de siempre y sin probar el cajón. */
 async function darDeAlta(page: Page, nombre: string, imprime: 'Cocina' | 'Caja') {
-  await page.getByRole('button', { name: 'Buscar impresoras' }).click();
-  await expect(page.getByText('1 nueva en la red')).toBeVisible({ timeout: 15_000 });
-  await page.getByRole('button', { name: 'Imprimir prueba' }).click();
-  await page.getByRole('button', { name: 'Sí, ha salido' }).click();
-  const alta = page.getByRole('dialog', { name: 'Darla de alta' });
-  await alta.getByRole('textbox').fill(nombre);
-  for (const sitio of ['Cocina', 'Barra', 'Caja'] as const) {
-    const boton = alta.getByRole('button', { name: sitio, exact: true });
+  await page.getByRole('button', { name: 'Añadir', exact: true }).click();
+  const alta = page.getByRole('dialog', { name: 'Añadir una impresora o un cajón' });
+  await expect(alta.getByText('Encontradas · toca la que quieres añadir')).toBeVisible({
+    timeout: 15_000,
+  });
+  await alta.getByRole('button', { name: 'Añadir', exact: true }).click();
+  await alta.getByRole('button', { name: 'Sí, se lee bien' }).click();
+  await alta.getByRole('textbox', { name: 'Nombre' }).fill(nombre);
+  for (const [sitio, texto] of [
+    ['Cocina', 'Comandas de cocina'],
+    ['Barra', 'Lo de la barra'],
+    ['Caja', 'Cuenta y ticket'],
+  ] as const) {
+    const boton = alta.getByRole('button', { name: texto, exact: true });
     const puesto = (await boton.getAttribute('aria-pressed')) === 'true';
     if (puesto !== (sitio === imprime)) await boton.click();
   }
-  const cajon = alta.getByRole('checkbox', { name: /cajón/ });
-  if ((await cajon.isChecked()) !== (imprime === 'Caja')) await cajon.click();
-  await alta.getByRole('button', { name: 'Darla de alta' }).click();
-  await expect(page.getByRole('status')).toHaveText(`${nombre}, dada de alta.`, {
+  const cajon = alta.getByRole('button', { name: /^(Sí|No)$/ });
+  if (((await cajon.getAttribute('aria-pressed')) === 'true') !== (imprime === 'Caja')) {
+    await cajon.click();
+  }
+  await alta.getByRole('button', { name: 'Seguir' }).click();
+  await expect(alta.getByRole('heading', { name: `${nombre}, lista` })).toBeVisible({
     timeout: 15_000,
   });
+  await alta.getByRole('button', { name: 'Listo', exact: true }).click();
+  await expect(alta).toHaveCount(0);
 }
 
 test('la caja para Windows: impresoras, la cuenta, marchar en papel y sin papel', async ({
@@ -156,7 +167,7 @@ test('la caja para Windows: impresoras, la cuenta, marchar en papel y sin papel'
   });
   await ejecutarEnLaApi(request, enLaCaja, 'mandar_a_cocina', { cuenta_id: cuenta });
 
-  // ── Sin el programa: que se descargue, y sin «Buscar impresoras» ──
+  // ── Sin el programa: que se descargue, y sin «Añadir» ──
   await entrarEnLaCaja(page, llave, pin);
   await page.evaluate(() => {
     window.location.hash = '/ajustes/impresoras';
@@ -168,7 +179,7 @@ test('la caja para Windows: impresoras, la cuenta, marchar en papel y sin papel'
     'href',
     /Estook-TPV-caja-para-Windows\.exe$/,
   );
-  await expect(page.getByRole('button', { name: 'Buscar impresoras' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Añadir', exact: true })).toHaveCount(0);
 
   // ── Dentro del programa: se conecta con su llave, y se dan de alta las dos ──
   await page.addInitScript(elPuenteDeMentira);
@@ -183,7 +194,8 @@ test('la caja para Windows: impresoras, la cuenta, marchar en papel y sin papel'
   await darDeAlta(page, 'Caja', 'Caja');
   const lista = page.getByRole('region', { name: 'Las impresoras' });
   await expect(lista.getByText('Cocina', { exact: true })).toBeVisible();
-  await expect(lista.getByText(/la cuenta y el ticket · con el cajón/)).toBeVisible();
+  await expect(lista.getByText(/la cuenta y el ticket/)).toBeVisible();
+  await expect(lista.getByText(/enchufado a Caja/)).toBeVisible();
   await expect(page.locator('body')).not.toContainText('192.168');
 
   // La cocina trabaja en papel.

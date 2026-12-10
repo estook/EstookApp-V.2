@@ -8,7 +8,12 @@
  * la que está abierta sigue con la suya y la nueva entra la próxima vez que se abra. Solo se
  * recarga si la página no se está viendo. Antes se recargaba si llegaba en los primeros 15
  * segundos sin tocar nada, y en pleno servicio volvía el logo.
+ *
+ * **Y se avisa** (0172 §4): con la página a la vista, la campana dice «Versión nueva lista» y
+ * «Actualizar» la pone al momento.
  */
+import { hayWebNueva } from '../ganchos/usarLaVersionNueva.ts';
+
 export function ponerElTrabajador(): void {
   if (
     !import.meta.env.PROD ||
@@ -28,6 +33,8 @@ export function ponerElTrabajador(): void {
 
   const habiaTrabajador = navigator.serviceWorker.controller !== null;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (habiaTrabajador && document.visibilityState === 'hidden') window.location.reload();
+    if (!habiaTrabajador) return;
+    if (document.visibilityState === 'hidden') window.location.reload();
+    else hayWebNueva();
   });
 }

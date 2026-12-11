@@ -151,3 +151,48 @@ export async function suNombre(direccion: string, esperaMs = 800): Promise<strin
     conexion.write(Uint8Array.from([0x1d, 0x49, 0x43]));
   });
 }
+
+/**
+ * **Preguntar y leer un byte** (0179): para el sensor del cajón (DLE EOT 1). Nulo si no contesta: una
+ * Star, o una que no lo sabe.
+ */
+export async function preguntarUnByte(
+  direccion: string,
+  pregunta: Uint8Array,
+  esperaMs = 1_000,
+): Promise<number | null> {
+  let conexion: Socket;
+  try {
+    conexion = await conectar(direccion, esperaMs);
+  } catch {
+    return null;
+  }
+  return new Promise((resolver) => {
+    const acabar = (byte: number | null) => {
+      clearTimeout(reloj);
+      conexion.destroy();
+      resolver(byte);
+    };
+    const reloj = setTimeout(() => {
+      acabar(null);
+    }, esperaMs);
+    conexion.once('data', (datos: Buffer) => {
+      acabar(datos[0] ?? null);
+    });
+    conexion.once('error', () => {
+      acabar(null);
+    });
+    conexion.write(pregunta);
+  });
+}
+
+/** **Si contesta en la red** (0179): para las Star, que no dicen cómo está el papel por ESC/POS. */
+export async function contesta(direccion: string, esperaMs = 1_500): Promise<boolean> {
+  try {
+    const conexion = await conectar(direccion, esperaMs);
+    conexion.destroy();
+    return true;
+  } catch {
+    return false;
+  }
+}

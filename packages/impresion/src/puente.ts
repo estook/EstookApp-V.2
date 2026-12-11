@@ -1,4 +1,11 @@
-import type { PapelCompuesto } from '@estook/dominio';
+import type {
+  CaminoDeLaImpresora,
+  ComoSeLeHabla,
+  HuellaDeLaImpresora,
+  IdiomaDeLaImpresora,
+  PapelCompuesto,
+  TablaDeLetras,
+} from '@estook/dominio';
 
 /**
  * **El puente entre Estook TPV y la caja para Windows** (T5 · 1, decisión 0119).
@@ -18,6 +25,33 @@ export interface ImpresoraEncontrada {
   readonly modelo: string | null;
   /** Si ya está dada de alta en el local (la caja lo sabe por su cola). */
   readonly yaDadaDeAlta: string | null;
+  // ── Desde la 1.10.0 (0179): de todas las marcas ──
+  /** Por dónde va. Una caja de antes solo busca en la red. */
+  readonly camino?: CaminoDeLaImpresora;
+  /** Una impresora, o un cajón suelto (USB, serie u OPOS). */
+  readonly clase?: 'impresora' | 'cajon';
+  /** El idioma que se le supone por su nombre; la prueba lo confirma. */
+  readonly idioma?: IdiomaDeLaImpresora;
+  /** Una marca que habla su idioma sin sorpresas: no se le pregunta «¿Qué ves?». */
+  readonly conocida?: boolean;
+  /** Una de impacto de cocina (papel de 76 mm). */
+  readonly impacto?: boolean;
+  /** Una USB que Windows ve pero sin cola: al añadirla, Windows pide permiso una vez. */
+  readonly sinControlador?: boolean;
+  /** Lo que la reconoce aunque cambie de dirección. */
+  readonly huella?: HuellaDeLaImpresora;
+}
+
+/** Una impresora a la que se le habla directo, sin la cola (la que se está añadiendo). */
+export interface ImpresoraDirecta {
+  readonly camino: CaminoDeLaImpresora;
+  readonly direccion: string;
+  readonly anchoMm: number;
+}
+
+/** Cómo está el cajón de esta caja, si lo dice su sensor. */
+export interface ComoEstaElCajon {
+  readonly estado: 'abierto' | 'cerrado' | null;
 }
 
 export interface LoQueNecesitaLaCaja {
@@ -100,6 +134,35 @@ export interface PuenteDeLaCaja {
    * La vuelta de Google, cuando el navegador la devuelve a la caja con `estook-tpv://`. Devuelve con
    * qué dejar de escuchar.
    */
+  // ── Desde la 1.10.0 (0179): impresoras de todas las marcas, el cajón y la versión nueva ──
+  /** Un papel a una que se está añadiendo, en su idioma y por su camino. */
+  readonly imprimirCon?: (
+    impresora: ImpresoraDirecta,
+    como: ComoSeLeHabla,
+    papel: PapelCompuesto,
+  ) => Promise<ComoSalio>;
+  /** La prueba de las letras: la línea 1 en letra con esa tabla, y la 2 dibujada. */
+  readonly probarLasLetras?: (
+    impresora: ImpresoraDirecta,
+    idioma: IdiomaDeLaImpresora,
+    tabla: TablaDeLetras,
+  ) => Promise<ComoSalio>;
+  /** Lo que dice el sensor del cajón, tal cual, para aprenderlo. Nulo si no dice nada. */
+  readonly leerElSensor?: (
+    impresora: ImpresoraDirecta,
+    como: ComoSeLeHabla,
+  ) => Promise<number | null>;
+  /** Una USB sin controlador: le pone una cola «Generic / Text Only» (Windows pide permiso). */
+  readonly prepararSinControlador?: (
+    puerto: string,
+    nombre: string,
+  ) => Promise<{ readonly cola: string } | { readonly porque: string }>;
+  /** Cómo está el cajón de esta caja ahora (se pregunta mientras puede estar abierto). */
+  readonly comoEstaElCajon?: () => Promise<ComoEstaElCajon>;
+  /** La versión nueva ya descargada, lista para ponerse; nula si no hay. */
+  readonly laVersionNueva?: () => Promise<string | null>;
+  /** Ponerla ya: se cierra, se pone y se vuelve a abrir. Falso si queda algo por imprimir. */
+  readonly actualizarAhora?: () => Promise<{ readonly ok: boolean; readonly porque?: string }>;
   readonly alVolverDeGoogle?: (
     alVolver: (
       vuelta:

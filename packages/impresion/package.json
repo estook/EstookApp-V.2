@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "El formato intermedio de lo que se imprime, traducido a ESC/POS. Sin red.",
+  "description": "El formato intermedio de lo que se imprime, traducido al idioma de cada impresora (ESC/POS, Star Line, Star Graphic o imagen). Sin red.",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -11,7 +11,8 @@
     "tipos": "tsc --noEmit"
   },
   "dependencies": {
-    "@estook/dominio": "workspace:*"
+    "@estook/dominio": "workspace:*",
+    "uqr": "0.1.3"
   },
   "devDependencies": {
     "typescript": "^5.7.2"

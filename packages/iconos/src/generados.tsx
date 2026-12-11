@@ -5,6 +5,12 @@
  */
 import { crearIcono } from './crearIcono.tsx';
 
+/** Lucide `archive` */
+export const IconoCajon = crearIcono(
+  'archive',
+  '<rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" />',
+);
+
 /** Lucide `armchair` */
 export const IconoSilla = crearIcono(
   'armchair',
@@ -70,6 +76,9 @@ export const IconoReparto = crearIcono(
   'bike',
   '<circle cx="18.5" cy="17.5" r="3.5" /><circle cx="5.5" cy="17.5" r="3.5" /><circle cx="15" cy="5" r="1" /><path d="M12 17.5V14l-3-3 4-3 2 3h2" />',
 );
+
+/** Lucide `bluetooth` */
+export const IconoBluetooth = crearIcono('bluetooth', '<path d="m7 7 10 10-5 5V2l5 5L7 17" />');
 
 /** Lucide `book-open` */
 export const IconoCarta = crearIcono(
@@ -165,6 +174,12 @@ export const IconoMal = crearIcono(
 export const IconoBien = crearIcono(
   'circle-check',
   '<circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" />',
+);
+
+/** Lucide `circle-help` */
+export const IconoAyuda = crearIcono(
+  'circle-help',
+  '<circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" />',
 );
 
 /** Lucide `citrus` */
@@ -767,6 +782,12 @@ export const IconoSubir = crearIcono(
   '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" x2="12" y1="3" y2="15" />',
 );
 
+/** Lucide `usb` */
+export const IconoUsb = crearIcono(
+  'usb',
+  '<circle cx="10" cy="7" r="1" /><circle cx="4" cy="20" r="1" /><path d="M4.7 19.3 19 5" /><path d="m21 3-3 1 2 2Z" /><path d="M9.26 7.68 5 12l2 5" /><path d="m10 14 5 2 3.5-3.5" /><path d="m18 12 1-1 1 1-1 1Z" />',
+);
+
 /** Lucide `user` */
 export const IconoPersona = crearIcono(
   'user',
@@ -795,6 +816,12 @@ export const IconoCubiertos = crearIcono(
 export const IconoPan = crearIcono(
   'wheat',
   '<path d="M2 22 16 8" /><path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z" /><path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z" /><path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z" /><path d="M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4Z" /><path d="M11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z" /><path d="M15.47 13.47 17 15l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z" /><path d="M19.47 9.47 21 11l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L13 11l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z" />',
+);
+
+/** Lucide `wifi` */
+export const IconoWifi = crearIcono(
+  'wifi',
+  '<path d="M12 20h.01" /><path d="M2 8.82a15 15 0 0 1 20 0" /><path d="M5 12.859a10 10 0 0 1 14 0" /><path d="M8.5 16.429a5 5 0 0 1 7 0" />',
 );
 
 /** Lucide `wifi-off` */

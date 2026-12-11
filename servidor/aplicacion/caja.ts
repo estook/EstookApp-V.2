@@ -524,7 +524,8 @@ export async function abrirElCajonDeEsteAparato(
     select id::text as id from estook.impresora
      where local_id = ${localId}::uuid and terminal_id = ${terminalId}::uuid
        and tiene_cajon and retirada_en is null
-     order by creada_en
+     -- Un cajón suelto (0179) es el de verdad: va antes que la impresora con su enchufe.
+     order by (clase = 'cajon') desc, creada_en
      limit 1
   `;
   const impresoraId = filas[0]?.id;

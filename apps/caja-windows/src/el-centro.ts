@@ -30,6 +30,7 @@ import {
 } from '@estook/dominio';
 import type { ComoSalio } from '@estook/impresion';
 import type { CobroParaFirmar, TicketFirmadoSinInternet } from './el-firmador.ts';
+import type { ImpresoraParaMandar } from './los-caminos.ts';
 
 /**
  * **La caja de centro** (T5 · 2 · 2, decisión 0123; Anexo 3.6 y 6.4): sin internet, los
@@ -63,11 +64,7 @@ export interface LoQueSabeElCentro {
   readonly aparatos: readonly string[];
   readonly cocinaSaleEn: 'pantalla' | 'papel' | 'las_dos';
   readonly barraSaleEn: 'pantalla' | 'papel' | 'las_dos';
-  readonly impresoras: readonly {
-    readonly direccion: string;
-    readonly anchoMm: 58 | 80;
-    readonly imprime: readonly string[];
-  }[];
+  readonly impresoras: readonly ImpresoraDelCentro[];
   /** Para el justificante sin internet (0157). Una API de antes no lo dice: sin él, no se cobra. */
   readonly elJustificante?: {
     readonly empresa: LaEmpresaEnElPapel;
@@ -76,13 +73,18 @@ export interface LoQueSabeElCentro {
   } | null;
 }
 
+/**
+ * Una impresora para cuando falte internet: dónde está, qué imprime y, desde la 1.10.0 (0179), por dónde
+ * va, cómo se le habla y si tiene el cajón. Una API de antes no lo dice: es de la red, como siempre.
+ */
+export interface ImpresoraDelCentro extends ImpresoraParaMandar {
+  readonly imprime: readonly string[];
+  readonly tieneCajon?: boolean;
+}
+
 /** Lo que el centro le pide al programa: imprimir, guardar en el disco y la hora. */
 export interface ManosDelCentro {
-  readonly imprimir: (
-    direccion: string,
-    anchoMm: 58 | 80,
-    papel: PapelCompuesto,
-  ) => Promise<ComoSalio>;
+  readonly imprimir: (impresora: ImpresoraDelCentro, papel: PapelCompuesto) => Promise<ComoSalio>;
   readonly guardar: (texto: string) => void;
   readonly leer: () => string | null;
   readonly ahora: () => number;
@@ -712,12 +714,18 @@ export class ElCentro {
     return { ok: true, repetido: false };
   }
 
-  /** El cajón va enchufado a la impresora de la caja: se abre con su orden (Anexo 10.6). */
+  /**
+   * El cajón va enchufado a una impresora de la caja, o suelto (0179): se abre con su orden (Anexo 10.6).
+   * El que dice que tiene el cajón; si la API es de antes, la que imprime la caja.
+   */
   private async abrirElCajon(): Promise<boolean> {
-    const impresora = this.guardado.sabe?.impresoras.find((i) => i.imprime.includes('caja'));
+    const impresoras = this.guardado.sabe?.impresoras ?? [];
+    const impresora =
+      impresoras.find((i) => i.tieneCajon === true) ??
+      impresoras.find((i) => i.tieneCajon === undefined && i.imprime.includes('caja'));
     if (impresora === undefined) return false;
     const salio = await this.manos
-      .imprimir(impresora.direccion, impresora.anchoMm, abrirElCajonEnPapel())
+      .imprimir(impresora, abrirElCajonEnPapel())
       .catch((): ComoSalio => ({ salio: false, porque: 'No responde' }));
     return salio.salio;
   }
@@ -770,7 +778,7 @@ export class ElCentro {
     const papel = this.elPapelDelJustificante(cobro, conCajon, copia);
     if (papel === null || impresora === undefined) return false;
     const salio = await this.manos
-      .imprimir(impresora.direccion, impresora.anchoMm, papel)
+      .imprimir(impresora, papel)
       .catch((): ComoSalio => ({ salio: false, porque: 'No responde' }));
     if (salio.salio && !copia) {
       this.guardado = {
@@ -845,7 +853,7 @@ export class ElCentro {
         );
         if (comanda === null || impresora === undefined) continue;
         const salio = await this.manos
-          .imprimir(impresora.direccion, impresora.anchoMm, laComandaEnPapel(comanda))
+          .imprimir(impresora, laComandaEnPapel(comanda))
           .catch((): ComoSalio => ({ salio: false, porque: 'No responde' }));
         if (!salio.salio && falta.intentos + 1 < INTENTOS_COMO_MUCHO) {
           quedan.push({ ...falta, intentos: falta.intentos + 1 });

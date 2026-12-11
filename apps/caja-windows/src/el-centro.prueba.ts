@@ -96,7 +96,7 @@ function unasManos(): Mentira {
     disco: null,
     saleBien: true,
     manos: {
-      imprimir: (direccion, _ancho, papel) => {
+      imprimir: ({ direccion }, papel) => {
         if (!m.saleBien) return Promise.resolve({ salio: false, porque: 'No responde' });
         m.impreso.push({ direccion, papel });
         return Promise.resolve({ salio: true, porque: null });

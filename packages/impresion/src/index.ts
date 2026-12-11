@@ -26,3 +26,38 @@ export type {
   LoQueNecesitaLaCaja,
   PuenteDeLaCaja,
 } from './puente.ts';
+export {
+  ESC_T_DE_LA_TABLA,
+  IMPRESORA_DE_76_MM,
+  PREGUNTAR_POR_EL_CAJON,
+  elCajonEnEscPos,
+} from './escpos.ts';
+export { enLaPagina850, enLaPagina1252, enLaTabla } from './letras.ts';
+export {
+  aStarLinea,
+  elCajonEnStarGrafico,
+  elCajonEnStarLinea,
+  elQrEnStarLinea,
+  laImagenEnStar,
+} from './star.ts';
+export {
+  LA_LINEA_DE_LA_PRUEBA,
+  aprenderElSensor,
+  comoSeManda,
+  elCajonSegunElSensor,
+  esSoloElCajon,
+  laImagenEn,
+  laImagenEnEscPos,
+  laImpresoraDe,
+  laLinea2ParaDibujar,
+  laPruebaDeLasLetras,
+  paraDibujar,
+} from './idiomas.ts';
+export type {
+  ComoSeManda,
+  Dibujo,
+  PapelParaDibujar,
+  Renglon,
+  TrozoParaDibujar,
+} from './idiomas.ts';
+export type { ComoEstaElCajon, ImpresoraDirecta } from './puente.ts';

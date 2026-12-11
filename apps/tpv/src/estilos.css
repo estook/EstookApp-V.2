@@ -302,8 +302,24 @@
   }
 }
 
+/* **El cajón abierto** (0179): su dibujo late en el botón ámbar mientras siga abierto. */
+.cajon-abierto {
+  animation: cajon-abierto 1.4s ease-in-out infinite;
+}
+
+@keyframes cajon-abierto {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.14);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .campana-agitada {
+  .campana-agitada,
+  .cajon-abierto {
     animation: none;
   }
   .llama::after,
@@ -477,4 +493,29 @@
   .gira-el-aparato svg {
     animation: none;
   }
+}
+
+/* **El papel de la prueba** («Añadir», paso 2; 0179): como el que acaba de salir, con su borde
+   rasgado, para comparar «¿Qué ves?». La línea 1 en la letra de la impresora; la 2, dibujada. */
+.papel-de-prueba {
+  position: relative;
+  padding: 16px 18px 22px;
+  border-radius: 6px;
+  background: #fbfaf6;
+  color: #1b1b1b;
+  font:
+    600 13px/1.45 'Courier New',
+    monospace;
+  box-shadow: 0 14px 30px -18px rgb(0 0 0 / 0.6);
+}
+.papel-de-prueba::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -8px;
+  height: 10px;
+  background:
+    linear-gradient(135deg, #fbfaf6 50%, transparent 50%) 0 0 / 12px 10px,
+    linear-gradient(-135deg, #fbfaf6 50%, transparent 50%) 0 0 / 12px 10px;
 }

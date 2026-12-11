@@ -6,6 +6,7 @@ import { usarLaCaja } from './usarLaCaja.ts';
 import { losAvisosDeAhora, type AvisoDelTpv } from '../avisos/losAvisos.ts';
 import { losAvisosDeLasReservas } from '../reservas/logica.ts';
 import { usarLasReservas } from './usarLasReservas.ts';
+import { usarLaVersionNueva } from './usarLaVersionNueva.ts';
 
 /**
  * **Los avisos y la campana** (el rediseño, entrega 2 · 2, 0148; desde el 6-dic, solo en la
@@ -67,6 +68,8 @@ export function usarLosAvisos(): readonly AvisoDelTpv[] {
   // Las reservas de hoy (la Ampliación 5 · 1, 0153); y la hora, cada medio minuto, para que «llegan
   // en 10 minutos» y «llevan retraso» salgan solos aunque no cambie nada más.
   const reservas = usarLasReservas(undefined, tomaNota);
+  // La versión nueva de la caja para Windows o de la web (0172 §4).
+  const version = usarLaVersionNueva();
   const [ahora, setAhora] = useState(() => Date.now());
   useEffect(() => {
     const reloj = window.setInterval(() => {
@@ -98,6 +101,16 @@ export function usarLosAvisos(): readonly AvisoDelTpv[] {
               (a) => ({ ...a, ahora }),
             )
           : [],
+      version,
     });
-  }, [plano.data, impresoras.data, aparato.funcion, retirar, turnoId, reservas.data, ahora]);
+  }, [
+    plano.data,
+    impresoras.data,
+    aparato.funcion,
+    retirar,
+    turnoId,
+    reservas.data,
+    ahora,
+    version,
+  ]);
 }

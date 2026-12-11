@@ -28,9 +28,14 @@ export async function aprobarConElPin(
     readonly sobre: string;
     readonly motivo: string;
     readonly pin: string;
+    /**
+     * Quien lo pide, si no es quien está dentro: en el cajón, quien tecleó su PIN (0179). Así lo aprueba
+     * también el encargado que tiene abierta la caja.
+     */
+    readonly pide?: string;
   },
 ): Promise<string> {
-  const pide = contexto.personaId;
+  const pide = que.pide ?? contexto.personaId;
   const terminalId = contexto.sesion?.aparato?.terminalId ?? null;
   if (pide === null || terminalId === null) {
     throw new FalloDeAplicacion('sin_permiso', {

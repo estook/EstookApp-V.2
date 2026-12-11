@@ -23,10 +23,36 @@ import {
 import electronUpdater from 'electron-updater';
 import { crearCliente } from '@estook/cliente-api';
 import { escucharAlSegundo, type Escucha } from '@estook/cliente-api/al-segundo';
-import { VERSION_DEL_PAPEL_CON_QR, esPapelCompuesto, laHuellaDeLaLlave } from '@estook/dominio';
-import { aEscPos, IMPRESORA_DE_58_MM, IMPRESORA_DE_80_MM } from '@estook/impresion';
-import type { ImpresoraEncontrada, LoQueNecesitaLaCaja } from '@estook/impresion';
-import { comoEstaLaImpresora, mandarALaImpresora, suNombre } from './la-impresora.ts';
+import {
+  CAMINOS_EN_WINDOWS,
+  IDIOMAS_DE_LA_IMPRESORA,
+  TABLAS_DE_LETRAS,
+  VERSION_DEL_PAPEL_CON_QR,
+  elIdiomaPorElNombre,
+  esPapelCompuesto,
+  laHuellaDeLaLlave,
+  leerElComo,
+  type CaminoDeLaImpresora,
+  type IdiomaDeLaImpresora,
+  type TablaDeLetras,
+} from '@estook/dominio';
+import type {
+  ComoSalio,
+  ImpresoraDirecta,
+  ImpresoraEncontrada,
+  LoQueNecesitaLaCaja,
+} from '@estook/impresion';
+import {
+  comoEstaLaImpresora,
+  contesta,
+  mandarALaImpresora,
+  preguntarUnByte,
+  suNombre,
+} from './la-impresora.ts';
+import { ElAyudante } from './el-ayudante.ts';
+import { LosCaminos, type ImpresoraParaMandar } from './los-caminos.ts';
+import { dondeEstaLaMac, elHost, laColaDelUsb, laTablaArp } from './huella.ts';
+import { laQueYaEsta, loQueHayEnWindows } from './buscar-en-windows.ts';
 import {
   elNombreDeSuWeb,
   buscarEnDosPasadas,
@@ -34,7 +60,13 @@ import {
   lasRedesDelPc,
   losNombres,
 } from './buscar.ts';
-import { LaColaEnMarcha, type LaColaQueDaLaApi, type LoQueSeApunta } from './la-cola.ts';
+import {
+  LaColaEnMarcha,
+  type ImpresoraDeLaCaja,
+  type ImpresoraDeLaCola,
+  type LaColaQueDaLaApi,
+  type LoQueSeApunta,
+} from './la-cola.ts';
 import { ElCentro, SOLO_POR_DENTRO } from './el-centro.ts';
 import { ElFirmador } from './el-firmador.ts';
 import { abrirEnWindows, mirarLoQueDiceWindows } from './windows.ts';
@@ -74,7 +106,39 @@ let cola: LaColaEnMarcha | null = null;
 let escucha: Escucha | null = null;
 let conLaLlave: string | null = null;
 /** Lo que la cola sabe de sus impresoras: para decir cuáles ya están dadas de alta. */
-let lasSuyas: readonly { readonly id: string; readonly direccion: string }[] = [];
+let lasSuyas: readonly ImpresoraDeLaCaja[] = [];
+/**
+ * Lo que se encontró en la última búsqueda (0179): solo a eso, y a las suyas, se le habla directo
+ * desde Ajustes. La web no manda bytes a donde quiera.
+ */
+let lasVistas = new Set<string>();
+/** Cuándo se buscó por última vez cada una que no respondía: no más de una vez cada 2 minutos. */
+const buscadaEn = new Map<string, number>();
+const BUSCARLA_CADA_MS = 2 * 60_000;
+/** El cajón de esta caja: lo último que dijo su sensor (mientras la cola imprime no se pregunta). */
+let elCajonDijo: 'abierto' | 'cerrado' | null = null;
+/** La versión nueva ya descargada (0172 §4), lista para ponerse. */
+let laVersionNueva: string | null = null;
+
+/** **El ayudante** (0179): al lado del programa, en «resources»; al probar, en «dist». */
+function elCaminoDelAyudante(): string | null {
+  const camino = app.isPackaged
+    ? join(process.resourcesPath, 'estook-ayudante.exe')
+    : join(__dirname, 'estook-ayudante.exe');
+  return process.platform === 'win32' && existsSync(camino) ? camino : null;
+}
+let ayudante: ElAyudante | null = null;
+
+/** **Cada impresora por su camino** (0179): la red, Windows, el puerto serie u OPOS. */
+const caminos = new LosCaminos({
+  get ayudante() {
+    return ayudante;
+  },
+  mandarPorLaRed: (direccion, bytes) => mandarALaImpresora(direccion, bytes),
+  papelPorLaRed: (direccion) => comoEstaLaImpresora(direccion),
+  contestaEnLaRed: (direccion) => contesta(direccion),
+  unBytePorLaRed: (direccion, pregunta) => preguntarUnByte(direccion, pregunta),
+});
 let centro: ElCentro | null = null;
 let laHuella: string | null = null;
 /** Lo que dijo Windows la última vez, y cuándo (0124). */
@@ -312,8 +376,17 @@ function conectar(datos: LoQueNecesitaLaCaja): void {
       apuntar: async (lo: LoQueSeApunta) => {
         await cliente.ejecutar('apuntar_lo_impreso', { llave: datos.llave, ...lo });
       },
-      mandar: (direccion, bytes) => mandarALaImpresora(direccion, bytes),
-      comoEsta: (direccion) => comoEstaLaImpresora(direccion),
+      mandar: (impresora, papel) => caminos.mandar(impresora, papel),
+      comoEsta: (impresora) => caminos.comoEsta(impresora),
+      volverAEncontrar,
+      // Se le dice a la API, que la apunta y avisa en Ajustes: «Se ha vuelto a encontrar sola».
+      apuntarLaDireccion: async (id, direccion) => {
+        await cliente.ejecutar('apuntar_la_direccion_nueva', {
+          llave: datos.llave,
+          impresora_id: id,
+          direccion,
+        });
+      },
     },
     60_000,
     (vuelta) => {
@@ -354,18 +427,117 @@ function desconectar(): void {
   lasSuyas = [];
 }
 
+/**
+ * **Buscar impresoras** (0179): en la red del local y en Windows (sus colas, las USB sin controlador,
+ * los puertos serie y Bluetooth, los cajones OPOS), a la vez.
+ */
 async function buscarImpresoras(): Promise<ImpresoraEncontrada[]> {
+  const [enLaRed, enWindows] = await Promise.all([buscarEnLaRed(), buscarEnWindows()]);
+  const todas = [...enLaRed, ...enWindows];
+  lasVistas = new Set(todas.map((e) => `${e.camino ?? 'red'}|${e.direccion}`));
+  return todas;
+}
+
+async function buscarEnLaRed(): Promise<ImpresoraEncontrada[]> {
   const encontradas = await buscarEnDosPasadas(lasRedesDelPc());
   // A lo que el local no ha elegido no se le manda nada: el 9100 de una de oficina imprime.
-  const conNombre = await losNombres(encontradas, new Set(lasSuyas.map((s) => s.direccion)), {
+  const deLaRed = lasSuyas.filter((s) => (s.camino ?? 'red') === 'red');
+  const conNombre = await losNombres(encontradas, new Set(deLaRed.map((s) => s.direccion)), {
     porEscPos: (direccion) => suNombre(direccion),
     porSuWeb: (host) => elNombreDeSuWeb(host),
   });
-  return conNombre.map(({ direccion, modelo }) => ({
-    direccion,
-    modelo,
-    yaDadaDeAlta: lasSuyas.find((s) => s.direccion === direccion)?.id ?? null,
-  }));
+  // Recién llamadas a la puerta, Windows sabe su MAC: su huella, por si el router la cambia.
+  const arp = await laTablaArp();
+  return conNombre.map(({ direccion, modelo }) => {
+    const mac = arp.get(elHost(direccion));
+    const huella = mac === undefined ? {} : { mac };
+    const supuesto = elIdiomaPorElNombre(modelo ?? '');
+    return {
+      direccion,
+      modelo,
+      camino: 'red' as const,
+      clase: 'impresora' as const,
+      idioma: supuesto.idioma,
+      conocida: modelo !== null && supuesto.conocida,
+      impacto: supuesto.impacto,
+      huella,
+      yaDadaDeAlta: laQueYaEsta(lasSuyas, 'red', direccion, huella),
+    };
+  });
+}
+
+async function buscarEnWindows(): Promise<ImpresoraEncontrada[]> {
+  if (ayudante === null) return [];
+  const { colas, puertosUsb } = await ayudante.impresoras();
+  const puertos = await ayudante.puertos();
+  const opos = await ayudante.cajonesOpos();
+  return loQueHayEnWindows(colas, puertosUsb, puertos, opos, lasSuyas);
+}
+
+/**
+ * **Volver a encontrar la que no responde** (0179), por su huella: en la red, la IP que tiene ahora su
+ * MAC; por USB, la cola del puerto con su fabricante, modelo y número de serie. Como mucho, una vez
+ * cada 2 minutos por impresora: buscar en la red tarda unos segundos.
+ */
+async function volverAEncontrar(impresora: ImpresoraDeLaCola): Promise<string | null> {
+  const huella = impresora.como?.huella;
+  if (huella === undefined) return null;
+  const antes = buscadaEn.get(impresora.id) ?? 0;
+  if (Date.now() - antes < BUSCARLA_CADA_MS) return null;
+  buscadaEn.set(impresora.id, Date.now());
+  const camino = impresora.camino ?? 'red';
+  if (camino === 'red' && huella.mac !== undefined) {
+    const contestan = await buscarEnDosPasadas(lasRedesDelPc());
+    return dondeEstaLaMac(huella.mac, await laTablaArp(), contestan);
+  }
+  if ((camino === 'usb' || camino === 'windows') && huella.usb !== undefined && ayudante !== null) {
+    const { colas, puertosUsb } = await ayudante.impresoras();
+    return laColaDelUsb(huella.usb, colas, puertosUsb);
+  }
+  return null;
+}
+
+/** Lo que la web pide para una impresora directa, comprobado: nulo si no vale. */
+function laDirecta(v: unknown): ImpresoraDirecta | null {
+  if (v === null || typeof v !== 'object') return null;
+  const o = v as Record<string, unknown>;
+  const camino = o['camino'];
+  const direccion = o['direccion'];
+  const ancho = o['anchoMm'];
+  if (!(CAMINOS_EN_WINDOWS as readonly unknown[]).includes(camino)) return null;
+  if (typeof direccion !== 'string' || direccion.length < 2 || direccion.length > 120) return null;
+  if (typeof ancho !== 'number') return null;
+  return { camino: camino as CaminoDeLaImpresora, direccion, anchoMm: ancho };
+}
+
+/** **Solo a lo que se acaba de encontrar, o a las suyas**: la web no manda bytes a donde quiera. */
+async function sePuedeHablarle(impresora: ImpresoraDirecta): Promise<boolean> {
+  if (impresora.camino === 'red') {
+    const contestan = await lasQueContestan([elHost(impresora.direccion)]);
+    return contestan.includes(impresora.direccion);
+  }
+  return (
+    lasVistas.has(`${impresora.camino}|${impresora.direccion}`) ||
+    lasSuyas.some((s) => s.camino === impresora.camino && s.direccion === impresora.direccion)
+  );
+}
+
+/** **El cajón de esta caja**: el cajón suelto, si lo hay; si no, la impresora con el cajón. */
+function elCajonDeLaCaja(): ImpresoraParaMandar | null {
+  return (
+    lasSuyas.find((s) => s.clase === 'cajon') ?? lasSuyas.find((s) => s.tieneCajon === true) ?? null
+  );
+}
+
+/** **Lo que queda por imprimir o subir** (0172 §4): con algo, no se actualiza. Nulo si nada. */
+function loQueQueda(): string | null {
+  if (cola?.ocupada() === true || (cola?.comoVa().porSalir ?? 0) > 0) {
+    return 'Queda algo por imprimir';
+  }
+  if ((centro?.comoEsta().porImprimir ?? 0) > 0) return 'Queda algo por imprimir';
+  if (leerDelDisco(elFicheroDeLoPorSubir()) !== null) return 'Queda algo por subir';
+  if ((firmador?.comoVa().porSubir ?? 0) > 0) return 'Queda algo por subir';
+  return null;
 }
 
 function crearLaVentana(): void {
@@ -559,14 +731,93 @@ if (!app.requestSingleInstanceLock()) {
             return { salio: false, porque: 'No se puede' };
           }
           // Solo a una que acaba de contestar en la red: la web no manda bytes a donde quiera.
-          const encontradas = await lasQueContestan([direccion.split(':')[0] ?? '']);
+          const encontradas = await lasQueContestan([elHost(direccion)]);
           if (!encontradas.includes(direccion)) return { salio: false, porque: 'No responde' };
-          return mandarALaImpresora(
-            direccion,
-            aEscPos(papel, anchoMm === 58 ? IMPRESORA_DE_58_MM : IMPRESORA_DE_80_MM),
+          return caminos.mandar(
+            { direccion, anchoMm: typeof anchoMm === 'number' ? anchoMm : 80 },
+            papel,
           );
         },
       );
+      // ── Desde la 1.10.0 (0179): impresoras de todas las marcas, el cajón y la versión nueva ──
+      ipcMain.handle(
+        'caja:imprimir-con',
+        async (evento, impresora: unknown, como: unknown, papel: unknown): Promise<ComoSalio> => {
+          const directa = laDirecta(impresora);
+          if (!esDeEstook(evento) || directa === null || !esPapelCompuesto(papel)) {
+            return { salio: false, porque: 'No se puede' };
+          }
+          if (!(await sePuedeHablarle(directa))) return { salio: false, porque: 'No responde' };
+          return caminos.mandar({ ...directa, como: leerElComo(como) }, papel);
+        },
+      );
+      ipcMain.handle(
+        'caja:probar-las-letras',
+        async (evento, impresora: unknown, idioma: unknown, tabla: unknown): Promise<ComoSalio> => {
+          const directa = laDirecta(impresora);
+          if (
+            !esDeEstook(evento) ||
+            directa === null ||
+            !(IDIOMAS_DE_LA_IMPRESORA as readonly unknown[]).includes(idioma) ||
+            !(TABLAS_DE_LETRAS as readonly unknown[]).includes(tabla)
+          ) {
+            return { salio: false, porque: 'No se puede' };
+          }
+          if (!(await sePuedeHablarle(directa))) return { salio: false, porque: 'No responde' };
+          return caminos.probarLasLetras(
+            directa,
+            idioma as IdiomaDeLaImpresora,
+            tabla as TablaDeLetras,
+          );
+        },
+      );
+      ipcMain.handle('caja:leer-el-sensor', async (evento, impresora: unknown, como: unknown) => {
+        const directa = laDirecta(impresora);
+        if (!esDeEstook(evento) || directa === null || !(await sePuedeHablarle(directa))) {
+          return null;
+        }
+        return caminos.elSensor({ ...directa, como: leerElComo(como) });
+      });
+      ipcMain.handle(
+        'caja:preparar-sin-controlador',
+        async (evento, puerto: unknown, nombre: unknown) => {
+          if (
+            !esDeEstook(evento) ||
+            ayudante === null ||
+            typeof puerto !== 'string' ||
+            typeof nombre !== 'string' ||
+            !lasVistas.has(`usb|${puerto}`)
+          ) {
+            return { porque: 'No se puede' };
+          }
+          const hecho = await ayudante.prepararUsb(puerto, nombre);
+          if ('cola' in hecho) lasVistas.add(`usb|${hecho.cola}`);
+          return hecho;
+        },
+      );
+      ipcMain.handle('caja:como-esta-el-cajon', async (evento) => {
+        if (!esDeEstook(evento)) return { estado: null };
+        const cajon = elCajonDeLaCaja();
+        if (cajon === null) return { estado: null };
+        // Mientras la cola imprime, a la impresora no se le pregunta: lo último que dijo.
+        if (cola?.ocupada() !== true) elCajonDijo = await caminos.elCajon(cajon);
+        return { estado: elCajonDijo };
+      });
+      ipcMain.handle('caja:la-version-nueva', (evento) =>
+        esDeEstook(evento) ? laVersionNueva : null,
+      );
+      ipcMain.handle('caja:actualizar-ahora', (evento) => {
+        if (!esDeEstook(evento) || laVersionNueva === null) {
+          return { ok: false, porque: 'No hay versión nueva' };
+        }
+        const queda = loQueQueda();
+        if (queda !== null) return { ok: false, porque: queda };
+        // Se cierra, se pone sin preguntar y se vuelve a abrir sola.
+        setTimeout(() => {
+          electronUpdater.autoUpdater.quitAndInstall(true, true);
+        }, 300);
+        return { ok: true };
+      });
       ipcMain.handle('caja:como-va', async (evento) => {
         const va = cola?.comoVa() ?? { conectada: false, porSalir: 0 };
         if (!esDeEstook(evento)) return { conectada: false, porSalir: 0, porCable: null };
@@ -583,11 +834,7 @@ if (!app.requestSingleInstanceLock()) {
 
       // **El centro** (0123): escucha desde que la caja sabe de qué local es, aunque sea sin red.
       centro = new ElCentro([SU_ORIGEN], app.getVersion(), {
-        imprimir: (direccion, anchoMm, papel) =>
-          mandarALaImpresora(
-            direccion,
-            aEscPos(papel, anchoMm === 58 ? IMPRESORA_DE_58_MM : IMPRESORA_DE_80_MM),
-          ),
+        imprimir: (impresora, papel) => caminos.mandar(impresora, papel),
         guardar: guardarElCentro,
         leer: leerElCentro,
         ahora: () => Date.now(),
@@ -605,9 +852,17 @@ if (!app.requestSingleInstanceLock()) {
 
       crearLaVentana();
 
+      // **El ayudante** (0179): se arranca la primera vez que hace falta.
+      const suCamino = elCaminoDelAyudante();
+      if (suCamino !== null) ayudante = new ElAyudante(suCamino);
+
       // **Las actualizaciones**: se descargan solas y se ponen al cerrar el programa (Anexo 10.12).
+      // Desde la 1.10.0 (0172 §4), además, la pantalla avisa y se puede poner ya, si nada espera.
       const { autoUpdater } = electronUpdater;
       autoUpdater.autoInstallOnAppQuit = true;
+      autoUpdater.on('update-downloaded', (info: { readonly version: string }) => {
+        laVersionNueva = info.version;
+      });
       const mirar = () => {
         void autoUpdater.checkForUpdates().catch(() => undefined);
       };
@@ -636,6 +891,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => {
     desconectar();
     centro?.parar();
+    ayudante?.parar();
     app.quit();
   });
 }

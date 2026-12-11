@@ -4,7 +4,10 @@ import {
   IconoAjustes,
   IconoColor,
   IconoAparatos,
+  IconoAyuda,
+  IconoBluetooth,
   IconoCaja,
+  IconoCajon,
   IconoCandado,
   IconoCobrar,
   IconoDeclaracion,
@@ -19,6 +22,8 @@ import {
   IconoSalir,
   IconoSol,
   IconoTableta,
+  IconoUsb,
+  IconoWifi,
   type Icono as IconoDeLucide,
 } from '@estook/iconos';
 
@@ -51,7 +56,13 @@ export type Dibujo =
   | 'tema'
   | 'salir'
   | 'reservas'
-  | 'colores';
+  | 'colores'
+  // La caja 1.10.0 (0179): el cajón, y por dónde va cada impresora.
+  | 'cajon'
+  | 'red'
+  | 'usb'
+  | 'bluetooth'
+  | 'ayuda';
 
 const DE_LUCIDE: Readonly<Record<Dibujo, IconoDeLucide>> = {
   ajustes: IconoAjustes,
@@ -74,6 +85,11 @@ const DE_LUCIDE: Readonly<Record<Dibujo, IconoDeLucide>> = {
   tema: IconoSol,
   salir: IconoSalir,
   reservas: IconoCalendario,
+  cajon: IconoCajon,
+  red: IconoWifi,
+  usb: IconoUsb,
+  bluetooth: IconoBluetooth,
+  ayuda: IconoAyuda,
 };
 
 export function Icono({ dibujo, lado = 24 }: { readonly dibujo: Dibujo; readonly lado?: number }) {

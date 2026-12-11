@@ -5,6 +5,7 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 import { escucharLaDireccion, irA, irAlPlano, laDireccion } from '../navegar.ts';
 import { ElSimboloDeLaMarca } from '../iconos.tsx';
 import { BotonDeLaCaja } from '../caja/BotonDeLaCaja.tsx';
+import { BotonDelCajon } from '../caja/BotonDelCajon.tsx';
 import { BotonDeLaCampana } from '../avisos/LosAvisos.tsx';
 import { usarLosSitios, type UnSitio } from '../ganchos/usarLosSitios.ts';
 import { abrirTu, LaHojaDeTu } from './LaBarraDeAbajo.tsx';
@@ -19,7 +20,7 @@ import { LasFranjasDelAparato } from './LasFranjasDelAparato.tsx';
  *   · a la izquierda, **el símbolo original de Estook, sin fondo** (negro en claro, blanco en
  *     oscuro), con el local y el aparato: devuelven a la sala desde cualquier sitio
  *   · **los cinco sitios** (`ganchos/usarLosSitios.ts`), con lo elegido en naranja y el rayo de Rápida en amarillo
- *   · a la derecha, **«Caja abierta» y «Fichar»** solo en la caja (0115, 0144); **la campana**, **el
+ *   · a la derecha, **«Caja abierta», el cajón (0179) y «Fichar»** solo en la caja (0115, 0144); **la campana**, **el
  *     engranaje**, quién está y **el candado**, en todos
  *
  * **En todos los aparatos**, también en la caja, los sitios van **a la misma distancia del símbolo
@@ -105,6 +106,8 @@ export function LaBarraDeArriba({
 
         <div className="flex shrink-0 items-center gap-e2">
           {enLaCaja && <BotonDeLaCaja />}
+          {/* El cajón, con su dibujo, junto a «Caja abierta» (0179). */}
+          {enLaCaja && <BotonDelCajon />}
           {enLaCaja && (
             <button
               type="button"

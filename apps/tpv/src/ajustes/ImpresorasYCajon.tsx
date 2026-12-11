@@ -1,14 +1,19 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { laPruebaEnPapel } from '@estook/dominio';
-import type { ImpresoraEncontrada } from '@estook/impresion';
+import { porDondeVa, type AnchoDelPapel, type CaminoDeLaImpresora } from '@estook/dominio';
+import { IconoAnadir, IconoAyuda } from '@estook/iconos';
 import { puedeEditar } from '@estook/permisos';
 import { Boton, Cargando, ErrorEnCristiano, Hoja } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { FalloDeLaSala, type DondeSale } from '../ganchos/usarLaSala.ts';
 import { IconoEnSuColor, type Tono } from '../iconos.tsx';
 import { DONDE_SE_DESCARGA, laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
+import { usarElCajon } from '../ganchos/usarElCajon.ts';
+import { LaVentanaDeCobrar } from '../caja/LaVentanaDeCobrar.tsx';
+import { AbrirElCajon } from '../caja/AbrirElCajon.tsx';
+import { AnadirUnaImpresora } from './AnadirUnaImpresora.tsx';
+import { AyudaParaConectar } from './AyudaParaConectar.tsx';
 
 /**
  * **Ajustes del TPV › Impresoras y cajón** (T5 · 1, decisión 0119; maquetas de T5, 2; Anexo 6.5 y
@@ -18,6 +23,12 @@ import { DONDE_SE_DESCARGA, laCajaParaWindows } from '../datos/laCajaParaWindows
  * qué impresora saca cada aparato la cuenta y el ticket** (0170: en papel siempre).
  *
  * La dirección de una impresora no llega nunca aquí (Anexo 6.8): la sabe la caja que la imprime.
+ *
+ * **De todas las marcas** (la caja 1.10.0, decisión 0179; maqueta aprobada el 10-dic): todas en una
+ * lista, con su marca, **por dónde va** (la red, USB, Bluetooth…) y cómo está; **el cajón, como una
+ * más**, con si está abierto y «Abrir» (con su PIN, como el botón de arriba). **«Añadir»** busca en
+ * todas partes a la vez y prueba antes de guardar; **«Ayuda para conectar»**, al lado. Y **se vuelven a
+ * encontrar solas**: si el router le cambia la dirección a una, la caja la reconoce por su huella.
  */
 
 type Imprime = 'cocina' | 'barra' | 'caja';
@@ -26,7 +37,12 @@ interface Impresora {
   readonly id: string;
   readonly nombre: string;
   readonly modelo: string | null;
-  readonly anchoMm: 58 | 80;
+  readonly anchoMm: AnchoDelPapel;
+  /** Desde la 0159 (0179); una API de antes no lo dice: es de la red. */
+  readonly camino?: CaminoDeLaImpresora;
+  readonly clase?: 'impresora' | 'cajon';
+  readonly cajonConSensor?: boolean;
+  readonly direccionCambiadaEn?: string | null;
   readonly imprime: readonly Imprime[];
   readonly tieneCajon: boolean;
   readonly reservaId: string | null;
@@ -80,14 +96,13 @@ export function ImpresorasYCajon() {
   const { cliente, yo } = usarSesion();
   const cache = useQueryClient();
   const caja = laCajaParaWindows();
+  const cajonAhora = usarElCajon();
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [editando, setEditando] = useState<Impresora | 'nueva' | null>(null);
-  const [nueva, setNueva] = useState<ImpresoraEncontrada | null>(null);
-  const [cajon, setCajon] = useState(false);
-  const [encontradas, setEncontradas] = useState<readonly ImpresoraEncontrada[] | null>(null);
-  const [buscando, setBuscando] = useState(false);
-  const puedeElCajon = puedeEditar(yo.permisos, 'accion.abrir_el_cajon');
+  const [editando, setEditando] = useState<Impresora | null>(null);
+  const [anadiendo, setAnadiendo] = useState(false);
+  const [ayuda, setAyuda] = useState(false);
+  const [abrirElCajon, setAbrirElCajon] = useState(false);
 
   const lista = useQuery({
     queryKey: ['las_impresoras'],
@@ -117,17 +132,6 @@ export function ImpresorasYCajon() {
     return true;
   }
 
-  async function buscar() {
-    if (caja === null) return;
-    setBuscando(true);
-    setEncontradas(null);
-    try {
-      setEncontradas(await caja.buscarImpresoras());
-    } finally {
-      setBuscando(false);
-    }
-  }
-
   if (lista.isLoading) return <Cargando que="las impresoras" />;
   if (lista.data === undefined) {
     return lista.error instanceof FalloDeLaSala ? (
@@ -135,35 +139,55 @@ export function ImpresorasYCajon() {
     ) : null;
   }
   const datos = lista.data;
-  const conCajon = datos.impresoras.filter((i) => i.tieneCajon).length;
-  const nuevasDeVerdad = (encontradas ?? []).filter((e) => e.yaDadaDeAlta === null);
+  const impresoras = datos.impresoras.filter((i) => i.clase !== 'cajon');
+  const cajones = datos.impresoras.filter((i) => i.clase === 'cajon' || i.tieneCajon);
+  const conPocoPapel = impresoras.filter(
+    (i) => i.estado === 'poco_papel' || i.estado === 'sin_papel' || i.estado === 'no_responde',
+  );
+  const encontradaSola = datos.impresoras
+    .filter((i) => (i.direccionCambiadaEn ?? null) !== null)
+    .sort((a, b) => (b.direccionCambiadaEn ?? '').localeCompare(a.direccionCambiadaEn ?? ''))[0];
 
   return (
     <div className="flex max-w-[48rem] flex-col gap-e5">
       <div className="flex flex-wrap items-center gap-e3">
-        <div className="flex flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           <h1 className="text-cifra-media font-bold">Impresoras y cajón</h1>
           <span className="text-secundario text-texto-tenue">
-            {datos.impresoras.length === 1
-              ? '1 impresora'
-              : `${String(datos.impresoras.length)} impresoras`}
-            {' · '}
-            {conCajon === 0
-              ? 'sin cajón'
-              : conCajon === 1
-                ? '1 cajón'
-                : `${String(conCajon)} cajones`}
+            {[
+              impresoras.length === 1 ? '1 impresora' : `${String(impresoras.length)} impresoras`,
+              cajones.length === 0
+                ? 'sin cajón'
+                : cajones.length === 1
+                  ? '1 cajón'
+                  : `${String(cajones.length)} cajones`,
+              ...conPocoPapel.map(
+                (i) => `${i.nombre} con ${COMO_ESTA[i.estado].texto.toLowerCase()}`,
+              ),
+            ].join(' · ')}
           </span>
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            setAyuda(true);
+          }}
+          className="flex min-h-toque items-center gap-e2 px-e2 font-bold text-texto-suave"
+        >
+          <IconoAyuda size={20} aria-hidden />
+          Ayuda para conectar
+        </button>
         {caja !== null && (
-          <Boton
-            tono="principal"
-            cargando={buscando}
-            textoCargando="Buscando"
-            onClick={() => void buscar()}
+          <button
+            type="button"
+            onClick={() => {
+              setAnadiendo(true);
+            }}
+            className="boton-naranja flex min-h-toque items-center gap-e2 rounded-[12px] px-e4 font-bold"
           >
-            Buscar impresoras
-          </Boton>
+            <IconoAnadir size={20} aria-hidden />
+            Añadir
+          </button>
         )}
       </div>
 
@@ -176,48 +200,18 @@ export function ImpresorasYCajon() {
 
       {caja === null && <DescargaLaCaja />}
 
-      {encontradas !== null && (
-        <section
-          aria-label="Encontradas"
-          className="flex flex-col gap-e3 rounded-mayor bg-superficie p-e5"
-        >
-          <span className="text-seccion font-bold">
-            {nuevasDeVerdad.length === 0
-              ? 'No hay ninguna nueva en la red'
-              : nuevasDeVerdad.length === 1
-                ? '1 nueva en la red'
-                : `${String(nuevasDeVerdad.length)} nuevas en la red`}
-          </span>
-          {nuevasDeVerdad.length === 0 && (
-            <span className="text-secundario text-texto-tenue">
-              Mira que esté encendida y con el cable de red puesto, y vuelve a buscar.
-            </span>
-          )}
-          {nuevasDeVerdad.map((e) => (
-            <LaEncontrada
-              key={e.direccion}
-              encontrada={e}
-              local={yo.local?.nombre ?? 'Tu local'}
-              alSalir={() => {
-                setNueva(e);
-                setEditando('nueva');
-              }}
-            />
-          ))}
-        </section>
-      )}
-
       <section aria-label="Las impresoras" className="flex flex-col rounded-mayor bg-superficie">
         {datos.impresoras.length === 0 && (
           <p className="p-e5 text-secundario text-texto-tenue">
             {caja === null
-              ? 'Ninguna todavía. Se dan de alta desde la caja para Windows, que las encuentra en la red.'
-              : 'Ninguna todavía. «Buscar impresoras» las encuentra en la red del local.'}
+              ? 'Ninguna todavía. Se añaden desde la caja para Windows, que las encuentra solas.'
+              : 'Ninguna todavía. «Añadir» las encuentra en la red, por USB y por Bluetooth.'}
           </p>
         )}
-        {datos.impresoras.map((i) => {
+        {impresoras.map((i) => {
           const estado = COMO_ESTA[i.estado];
           const principal = i.imprime[0] ?? 'caja';
+          const reserva = datos.impresoras.find((x) => x.id === i.reservaId)?.nombre ?? null;
           return (
             <div
               key={i.id}
@@ -229,11 +223,11 @@ export function ImpresorasYCajon() {
                 <span className="text-secundario text-texto-tenue">
                   {[
                     i.modelo ?? 'Impresora',
-                    'por la red',
+                    porDondeVa(i.camino ?? 'red'),
                     i.imprime.length === 0
                       ? 'no imprime nada aún'
                       : i.imprime.map((x) => DE_QUE_ES[x]).join(', '),
-                    i.tieneCajon ? 'con el cajón' : null,
+                    reserva === null ? null : `si falla, por ${reserva}`,
                     i.deEstaCaja ? null : `la imprime ${i.laImprime}`,
                   ]
                     .filter((x) => x !== null)
@@ -253,16 +247,6 @@ export function ImpresorasYCajon() {
               >
                 Prueba
               </Boton>
-              {i.tieneCajon && i.deEstaCaja && puedeElCajon && (
-                <Boton
-                  tono="secundario"
-                  onClick={() => {
-                    setCajon(true);
-                  }}
-                >
-                  Abrir el cajón
-                </Boton>
-              )}
               <Boton
                 tono="texto"
                 onClick={() => {
@@ -274,32 +258,90 @@ export function ImpresorasYCajon() {
             </div>
           );
         })}
+        {cajones.map((c) => {
+          const suelto = c.clase === 'cajon';
+          const sabe = c.deEstaCaja && c.cajonConSensor === true && cajonAhora.estado !== null;
+          return (
+            <div
+              key={`cajon-${c.id}`}
+              className="flex flex-wrap items-center gap-e3 border-b border-borde p-e4 last:border-b-0"
+            >
+              <IconoEnSuColor dibujo="cajon" tono="azul" />
+              <div className="flex min-w-0 flex-[1_1_14rem] flex-col">
+                <span className="font-bold">{suelto ? c.nombre : 'El cajón'}</span>
+                <span className="text-secundario text-texto-tenue">
+                  {[
+                    suelto ? porDondeVa(c.camino ?? 'usb') : `enchufado a ${c.nombre}`,
+                    c.cajonConSensor === true
+                      ? 'avisa cuando se queda abierto'
+                      : 'no dice si está abierto',
+                    c.deEstaCaja ? null : `es de ${c.laImprime}`,
+                  ]
+                    .filter((x) => x !== null)
+                    .join(' · ')}
+                </span>
+              </div>
+              {sabe && (
+                <span
+                  className={`text-secundario font-bold ${cajonAhora.estado === 'abierto' ? 'text-atencion' : 'text-bien'}`}
+                >
+                  {cajonAhora.estado === 'abierto' ? 'Abierto' : 'Cerrado'}
+                </span>
+              )}
+              {c.deEstaCaja && (
+                <Boton
+                  tono="secundario"
+                  onClick={() => {
+                    setAbrirElCajon(true);
+                  }}
+                >
+                  Abrir
+                </Boton>
+              )}
+              {suelto && (
+                <Boton
+                  tono="texto"
+                  onClick={() => {
+                    setEditando(c);
+                  }}
+                >
+                  Cambiar
+                </Boton>
+              )}
+            </div>
+          );
+        })}
       </section>
+
+      {datos.impresoras.some((i) => i.clase !== 'cajon') && (
+        <section aria-label="Se vuelven a encontrar solas" className="flex flex-col gap-e1 px-e1">
+          <span className="font-bold">Se vuelven a encontrar solas</span>
+          <span className="text-secundario text-texto-suave">
+            {encontradaSola === undefined
+              ? 'Si el router le cambia la dirección a una, o la cambias de agujero USB, la caja la reconoce y sigue imprimiendo.'
+              : `${encontradaSola.nombre} cambió de dirección ${cuandoFue(encontradaSola.direccionCambiadaEn ?? '')}: la caja la reconoció y siguió imprimiendo.`}
+          </span>
+        </section>
+      )}
 
       <DondeSaleCadaCosa datos={datos} alGuardar={volverALeer} />
 
-      <LosPapelesDeCadaAparato impresoras={datos.impresoras} />
+      <LosPapelesDeCadaAparato impresoras={impresoras} />
 
       {editando !== null && (
         <Hoja
           abierta
-          titulo={editando === 'nueva' ? 'Darla de alta' : editando.nombre}
+          titulo={editando.nombre}
           alCerrar={() => {
             setEditando(null);
-            setNueva(null);
           }}
         >
           <ElEditor
-            impresora={editando === 'nueva' ? null : editando}
-            encontrada={nueva}
-            lasDemas={datos.impresoras.filter((x) => editando === 'nueva' || x.id !== editando.id)}
+            impresora={editando}
+            lasDemas={impresoras.filter((x) => x.id !== editando.id)}
             alGuardar={async (entrada, hecho) => {
               const bien = await hacer('guardar_impresora', entrada, hecho);
-              if (bien) {
-                setEditando(null);
-                setNueva(null);
-                if (caja !== null) setEncontradas(await caja.buscarImpresoras().catch(() => null));
-              }
+              if (bien) setEditando(null);
             }}
             alQuitar={async (id) => {
               const bien = await hacer('quitar_impresora', { impresora_id: id }, 'Quitada.');
@@ -309,28 +351,76 @@ export function ImpresorasYCajon() {
         </Hoja>
       )}
 
-      {cajon && (
-        <Hoja
-          abierta
-          titulo="Abrir el cajón"
-          alCerrar={() => {
-            setCajon(false);
+      {anadiendo && (
+        <LaVentanaDeCobrar
+          que="Añadir una impresora o un cajón"
+          titulo=""
+          alVolver={() => {
+            setAnadiendo(false);
+          }}
+        >
+          <AnadirUnaImpresora
+            lasDelLocal={datos.impresoras}
+            local={yo.local?.nombre ?? 'Tu local'}
+            alGuardar={async (entrada) => {
+              const respuesta = await cliente.ejecutar('guardar_impresora', entrada);
+              if (!respuesta.ok) return respuesta.error;
+              await volverALeer();
+              return null;
+            }}
+            alAcabar={() => {
+              setAnadiendo(false);
+            }}
+            alAyuda={() => {
+              setAnadiendo(false);
+              setAyuda(true);
+            }}
+          />
+        </LaVentanaDeCobrar>
+      )}
+
+      {ayuda && (
+        <LaVentanaDeCobrar
+          que="Ayuda para conectar"
+          titulo=""
+          alVolver={() => {
+            setAyuda(false);
+          }}
+        >
+          <AyudaParaConectar />
+        </LaVentanaDeCobrar>
+      )}
+
+      {abrirElCajon && (
+        <LaVentanaDeCobrar
+          que="Abrir el cajón"
+          titulo=""
+          alVolver={() => {
+            setAbrirElCajon(false);
           }}
         >
           <AbrirElCajon
-            alAbrir={async (motivo) => {
-              const bien = await hacer(
-                'abrir_el_cajon',
-                { motivo },
-                'El cajón se abre. Queda apuntado.',
-              );
-              if (bien) setCajon(false);
+            alAcabar={() => {
+              setAbrirElCajon(false);
             }}
           />
-        </Hoja>
+        </LaVentanaDeCobrar>
       )}
     </div>
   );
+}
+
+/** «ayer a las 18:20», «hoy a las 9:05», «el 3 de dic.» */
+function cuandoFue(iso: string): string {
+  const cuando = new Date(iso);
+  if (Number.isNaN(cuando.getTime())) return 'hace poco';
+  const hora = cuando.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const hoy = new Date(Date.now());
+  const ayer = new Date(hoy);
+  ayer.setDate(hoy.getDate() - 1);
+  if (cuando.toDateString() === hoy.toDateString()) return `hoy a las ${hora}`;
+  if (cuando.toDateString() === ayer.toDateString()) return `ayer a las ${hora}`;
+  return `el ${cuando.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`;
 }
 
 /** Fuera del programa: la web no puede hablar con una impresora (Anexo 6.1). */
@@ -359,97 +449,13 @@ function DescargaLaCaja() {
   );
 }
 
-/** Una nueva en la red: su prueba, directa, y «¿Ha salido?». */
-function LaEncontrada({
-  encontrada,
-  local,
-  alSalir,
-}: {
-  readonly encontrada: ImpresoraEncontrada;
-  readonly local: string;
-  readonly alSalir: () => void;
-}) {
-  const caja = laCajaParaWindows();
-  const [probando, setProbando] = useState(false);
-  const [como, setComo] = useState<'sin_probar' | 'preguntando' | 'no_salio'>('sin_probar');
-  const [porque, setPorque] = useState<string | null>(null);
-
-  async function probar() {
-    if (caja === null) return;
-    setProbando(true);
-    const salio = await caja.imprimirDirecto(
-      encontrada.direccion,
-      80,
-      laPruebaEnPapel({
-        local,
-        impresora: encontrada.modelo ?? 'Impresora nueva',
-        // La hora la pone el servidor (regla 10): en la prueba de una nueva, no hace falta.
-        cuando: 'Prueba desde la caja',
-        imprime: [],
-      }),
-    );
-    setProbando(false);
-    setPorque(salio.porque);
-    setComo(salio.salio ? 'preguntando' : 'no_salio');
-  }
-
-  return (
-    <div className="flex flex-col gap-e3 rounded-grande border border-borde p-e4">
-      <div className="flex flex-wrap items-center gap-e3">
-        <IconoEnSuColor dibujo="impresora" tono="gris" />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="font-bold">{encontrada.modelo ?? 'Impresora'}</span>
-          <span className="text-secundario text-texto-tenue">por la red · nueva</span>
-        </div>
-        <Boton
-          tono="principal"
-          cargando={probando}
-          textoCargando="Imprimiendo"
-          onClick={() => void probar()}
-        >
-          Imprimir prueba
-        </Boton>
-      </div>
-      {como === 'preguntando' && (
-        <div className="flex flex-wrap items-center gap-e3 rounded-grande bg-info-suave p-e3">
-          <span className="flex-1 font-semibold">¿Ha salido el papel de prueba?</span>
-          <Boton tono="principal" onClick={alSalir}>
-            Sí, ha salido
-          </Boton>
-          <Boton
-            tono="secundario"
-            onClick={() => {
-              setComo('no_salio');
-            }}
-          >
-            No
-          </Boton>
-        </div>
-      )}
-      {como === 'no_salio' && (
-        <div className="flex flex-wrap items-center gap-e3 rounded-grande bg-atencion-suave p-e3">
-          <span className="flex-1">
-            {porque ?? 'No ha salido.'} Mira que esté encendida, con papel y con el cable de red
-            puesto.
-          </span>
-          <Boton tono="secundario" onClick={() => void probar()}>
-            Probar otra vez
-          </Boton>
-        </div>
-      )}
-    </div>
-  );
-}
-
 function ElEditor({
   impresora,
-  encontrada,
   lasDemas,
   alGuardar,
   alQuitar,
 }: {
-  readonly impresora: Impresora | null;
-  readonly encontrada: ImpresoraEncontrada | null;
+  readonly impresora: Impresora;
   readonly lasDemas: readonly Impresora[];
   readonly alGuardar: (entrada: Record<string, unknown>, hecho: string) => Promise<void>;
   readonly alQuitar: (id: string) => Promise<void>;
@@ -458,13 +464,12 @@ function ElEditor({
   const falta = (['cocina', 'caja', 'barra'] as const).find(
     (x) => !lasDemas.some((i) => i.imprime.includes(x)),
   );
-  const [nombre, setNombre] = useState(impresora?.nombre ?? LO_QUE_IMPRIME[falta ?? 'cocina']);
-  const [imprime, setImprime] = useState<readonly Imprime[]>(
-    impresora?.imprime ?? [falta ?? 'cocina'],
-  );
-  const [tieneCajon, setTieneCajon] = useState(impresora?.tieneCajon ?? falta === 'caja');
-  const [reservaId, setReservaId] = useState<string | null>(impresora?.reservaId ?? null);
-  const [anchoMm, setAnchoMm] = useState<58 | 80>(impresora?.anchoMm ?? 80);
+  const [nombre, setNombre] = useState(impresora.nombre || LO_QUE_IMPRIME[falta ?? 'cocina']);
+  const [imprime, setImprime] = useState<readonly Imprime[]>(impresora.imprime);
+  const [tieneCajon, setTieneCajon] = useState(impresora.tieneCajon);
+  const [reservaId, setReservaId] = useState<string | null>(impresora.reservaId);
+  const [anchoMm, setAnchoMm] = useState<AnchoDelPapel>(impresora.anchoMm);
+  const esCajon = impresora.clase === 'cajon';
   const [ocupado, setOcupado] = useState(false);
   const [seguro, setSeguro] = useState(false);
 
@@ -472,17 +477,13 @@ function ElEditor({
     setOcupado(true);
     await alGuardar(
       {
-        ...(impresora === null ? {} : { impresora_id: impresora.id }),
+        impresora_id: impresora.id,
         nombre: nombre.trim(),
-        ...(encontrada === null
-          ? {}
-          : { direccion: encontrada.direccion, modelo: encontrada.modelo }),
-        ancho_mm: anchoMm,
-        imprime,
-        tiene_cajon: tieneCajon,
-        reserva_id: reservaId,
+        ...(esCajon
+          ? { clase: 'cajon', imprime: [], tiene_cajon: true }
+          : { ancho_mm: anchoMm, imprime, tiene_cajon: tieneCajon, reserva_id: reservaId }),
       },
-      impresora === null ? `${nombre.trim()}, dada de alta.` : 'Guardado.',
+      'Guardado.',
     );
     setOcupado(false);
   }
@@ -501,71 +502,93 @@ function ElEditor({
         />
       </label>
 
-      <fieldset className="flex flex-col gap-e2">
-        <legend className="mb-e2 text-secundario font-semibold text-texto-tenue">
-          Qué imprime
-        </legend>
-        <div className="flex flex-wrap gap-e2">
-          {(['cocina', 'barra', 'caja'] as const).map((x) => {
-            const si = imprime.includes(x);
-            return (
-              <button
-                key={x}
-                type="button"
-                aria-pressed={si}
-                onClick={() => {
-                  setImprime(si ? imprime.filter((y) => y !== x) : [...imprime, x]);
-                }}
-                className={[
-                  'min-h-toque rounded-grande border-2 px-e4 font-bold',
-                  si ? 'border-naranja bg-naranja-suave text-naranja' : 'border-borde',
-                ].join(' ')}
-              >
-                {LO_QUE_IMPRIME[x]}
-              </button>
-            );
-          })}
-        </div>
-        <span className="text-secundario text-texto-tenue">
-          Caja es la cuenta antes de cobrar, y el ticket cuando llegue el cobro.
-        </span>
-      </fieldset>
+      {!esCajon && (
+        <>
+          <fieldset className="flex flex-col gap-e2">
+            <legend className="mb-e2 text-secundario font-semibold text-texto-tenue">
+              Qué imprime
+            </legend>
+            <div className="flex flex-wrap gap-e2">
+              {(['cocina', 'barra', 'caja'] as const).map((x) => {
+                const si = imprime.includes(x);
+                return (
+                  <button
+                    key={x}
+                    type="button"
+                    aria-pressed={si}
+                    onClick={() => {
+                      setImprime(si ? imprime.filter((y) => y !== x) : [...imprime, x]);
+                    }}
+                    className={[
+                      'min-h-toque rounded-grande border-2 px-e4 font-bold',
+                      si ? 'border-naranja bg-naranja-suave text-naranja' : 'border-borde',
+                    ].join(' ')}
+                  >
+                    {LO_QUE_IMPRIME[x]}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="text-secundario text-texto-tenue">
+              Caja es la cuenta antes de cobrar, y el ticket cuando llegue el cobro.
+            </span>
+          </fieldset>
 
-      <SiONo
-        titulo="¿Tiene el cajón enchufado?"
-        frase="El cable del cajón va a la impresora: casi siempre, a la de la caja"
-        si={tieneCajon}
-        alCambiar={setTieneCajon}
-      />
+          <SiONo
+            titulo="¿Tiene el cajón enchufado?"
+            frase="El cable del cajón va a la impresora: casi siempre, a la de la caja"
+            si={tieneCajon}
+            alCambiar={setTieneCajon}
+          />
 
-      <label className="flex flex-col gap-e2">
-        <span className="text-secundario font-semibold text-texto-tenue">
-          Si no responde, sale por…
-        </span>
-        <select
-          value={reservaId ?? ''}
-          onChange={(e) => {
-            setReservaId(e.target.value === '' ? null : e.target.value);
-          }}
-          className="min-h-toque rounded-grande border border-borde bg-fondo px-e4 text-cuerpo"
-        >
-          <option value="">Ninguna</option>
-          {lasDemas.map((i) => (
-            <option key={i.id} value={i.id}>
-              {i.nombre}
-            </option>
-          ))}
-        </select>
-      </label>
+          <label className="flex flex-col gap-e2">
+            <span className="text-secundario font-semibold text-texto-tenue">
+              Si no responde, sale por…
+            </span>
+            <select
+              value={reservaId ?? ''}
+              onChange={(e) => {
+                setReservaId(e.target.value === '' ? null : e.target.value);
+              }}
+              className="min-h-toque rounded-grande border border-borde bg-fondo px-e4 text-cuerpo"
+            >
+              <option value="">Ninguna</option>
+              {lasDemas.map((i) => (
+                <option key={i.id} value={i.id}>
+                  {i.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
 
-      <SiONo
-        titulo="Papel estrecho (58 mm)"
-        frase="Casi todas las de bar son de 80 mm"
-        si={anchoMm === 58}
-        alCambiar={(si) => {
-          setAnchoMm(si ? 58 : 80);
-        }}
-      />
+          <fieldset className="flex flex-col gap-e2">
+            <legend className="mb-e2 text-secundario font-semibold text-texto-tenue">Papel</legend>
+            <div className="flex flex-wrap gap-e2">
+              {([80, 58, 76] as const).map((mm) => (
+                <button
+                  key={mm}
+                  type="button"
+                  aria-pressed={anchoMm === mm}
+                  onClick={() => {
+                    setAnchoMm(mm);
+                  }}
+                  className={[
+                    'min-h-toque rounded-grande border-2 px-e4 font-bold',
+                    anchoMm === mm
+                      ? 'border-naranja bg-naranja-suave text-naranja'
+                      : 'border-borde',
+                  ].join(' ')}
+                >
+                  {mm} mm
+                </button>
+              ))}
+            </div>
+            <span className="text-secundario text-texto-tenue">
+              Casi todas las de bar son de 80 mm; las de impacto de cocina, de 76.
+            </span>
+          </fieldset>
+        </>
+      )}
 
       <div className="flex flex-wrap gap-e3">
         <Boton
@@ -576,23 +599,22 @@ function ElEditor({
           disabled={nombre.trim() === ''}
           onClick={() => void guardar()}
         >
-          {impresora === null ? 'Darla de alta' : 'Guardar'}
+          Guardar
         </Boton>
-        {impresora !== null &&
-          (seguro ? (
-            <Boton tono="peligro" onClick={() => void alQuitar(impresora.id)}>
-              Sí, quitarla
-            </Boton>
-          ) : (
-            <Boton
-              tono="texto"
-              onClick={() => {
-                setSeguro(true);
-              }}
-            >
-              Quitar esta impresora
-            </Boton>
-          ))}
+        {seguro ? (
+          <Boton tono="peligro" onClick={() => void alQuitar(impresora.id)}>
+            Sí, quitarla
+          </Boton>
+        ) : (
+          <Boton
+            tono="texto"
+            onClick={() => {
+              setSeguro(true);
+            }}
+          >
+            {esCajon ? 'Quitar este cajón' : 'Quitar esta impresora'}
+          </Boton>
+        )}
       </div>
     </div>
   );
@@ -624,66 +646,6 @@ function SiONo({
         className="size-7 accent-naranja"
       />
     </label>
-  );
-}
-
-const MOTIVOS = ['Cambiar un billete', 'Probar el cajón'] as const;
-
-function AbrirElCajon({ alAbrir }: { readonly alAbrir: (motivo: string) => Promise<void> }) {
-  const [motivo, setMotivo] = useState<string>(MOTIVOS[0]);
-  const [otro, setOtro] = useState('');
-  const [ocupado, setOcupado] = useState(false);
-  const elMotivo = motivo === 'otro' ? otro.trim() : motivo;
-  return (
-    <div className="flex flex-col gap-e4 pb-e4">
-      <p className="text-secundario text-texto-suave">
-        Sin una venta, con su motivo: queda quién lo abrió y cuándo.
-      </p>
-      <div className="flex flex-wrap gap-e2">
-        {[...MOTIVOS, 'otro'].map((m) => (
-          <button
-            key={m}
-            type="button"
-            aria-pressed={motivo === m}
-            onClick={() => {
-              setMotivo(m);
-            }}
-            className={[
-              'min-h-toque rounded-grande border-2 px-e4 font-bold',
-              motivo === m ? 'border-naranja bg-naranja-suave text-naranja' : 'border-borde',
-            ].join(' ')}
-          >
-            {m === 'otro' ? 'Otro motivo' : m}
-          </button>
-        ))}
-      </div>
-      {motivo === 'otro' && (
-        <input
-          value={otro}
-          maxLength={200}
-          placeholder="Por qué se abre"
-          onChange={(e) => {
-            setOtro(e.target.value);
-          }}
-          className="min-h-toque rounded-grande border border-borde bg-fondo px-e4 text-cuerpo"
-        />
-      )}
-      <Boton
-        tono="principal"
-        tamano="l"
-        cargando={ocupado}
-        textoCargando="Abriendo"
-        disabled={elMotivo.length < 3}
-        onClick={() => {
-          setOcupado(true);
-          void alAbrir(elMotivo).finally(() => {
-            setOcupado(false);
-          });
-        }}
-      >
-        Abrir el cajón
-      </Boton>
-    </div>
   );
 }
 

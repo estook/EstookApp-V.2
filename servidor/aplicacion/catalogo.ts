@@ -614,6 +614,7 @@ import {
 import {
   abrirElCajon,
   apuntarLoImpreso,
+  apuntarLaDireccionNueva,
   comoEstanLasImpresoras,
   guardarImpresora,
   imprimirLaCuenta,
@@ -1299,6 +1300,7 @@ export const catalogo = {
     [reimprimirLaComanda.nombre]: reimprimirLaComanda,
     [laColaDeLaCaja.nombre]: laColaDeLaCaja,
     [apuntarLoImpreso.nombre]: apuntarLoImpreso,
+    [apuntarLaDireccionNueva.nombre]: apuntarLaDireccionNueva,
     [latirElAparato.nombre]: latirElAparato,
     [losPinDelCentro.nombre]: losPinDelCentro,
     [entrarConPin.nombre]: entrarConPin,

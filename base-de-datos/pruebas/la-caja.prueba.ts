@@ -474,6 +474,51 @@ describe('abrir el cajón', () => {
       cajonSinVenta: 1,
     });
   });
+
+  it('con el PIN de quien lo abre (0179): queda a su nombre, aunque dentro esté otra', async () => {
+    const rosa = await enLaCaja(ROSA);
+    // Sara teclea su PIN en la caja de Rosa: no puede sola, y lo aprueba Rosa, que está dentro.
+    const id = crypto.randomUUID();
+    const conElDeSara = { movimiento_id: id, que: 'cambio', pin: base.pinDe(SARA, 'bar-centro') };
+    expect(elFallo(await api.ejecutar(rosa, 'mover_dinero', conElDeSara))).toBe(
+      'lo_aprueba_un_encargado',
+    );
+    const hecho = losDatos<{ quien: string | null }>(
+      await api.ejecutar(rosa, 'mover_dinero', {
+        ...conElDeSara,
+        pin_del_encargado: base.pinDe(ROSA, 'bar-centro'),
+      }),
+    );
+    expect(hecho.quien).not.toBeNull();
+    // Rosa con su PIN, sola. Un PIN que no es de nadie, no.
+    const deRosa = crypto.randomUUID();
+    losDatos(
+      await api.ejecutar(rosa, 'mover_dinero', {
+        movimiento_id: deRosa,
+        que: 'cambio',
+        pin: base.pinDe(ROSA, 'bar-centro'),
+      }),
+    );
+    expect(
+      elFallo(
+        await api.ejecutar(rosa, 'mover_dinero', {
+          movimiento_id: crypto.randomUUID(),
+          que: 'cambio',
+          pin: '0000',
+        }),
+      ),
+    ).toBe('pin_desconocido');
+    const { rows } = await base.bd.query<{ id: string; correo: string; aprobado: boolean }>(
+      `select m.id::text as id, p.correo, m.aprobado_por is not null as aprobado
+         from estook.movimiento_de_caja m join estook.persona p on p.id = m.hecho_por
+        where m.id = any($1::uuid[]) order by m.en`,
+      [[id, deRosa]],
+    );
+    expect(rows.map((r) => [r.id, r.correo, r.aprobado])).toEqual([
+      [id, SARA, true],
+      [deRosa, ROSA, false],
+    ]);
+  });
 });
 
 describe('cerrar caja', () => {

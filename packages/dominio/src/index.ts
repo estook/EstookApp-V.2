@@ -1781,3 +1781,32 @@ export {
   esUnDescuento,
 } from './descuentos.ts';
 export type { Descuento, PorQueNoVaElDescuento } from './descuentos.ts';
+
+// ── Las impresoras de todas las marcas (la caja 1.10.0, 0179) ─────────────────────
+export {
+  ANCHOS_DEL_PAPEL,
+  CAMINOS_DE_LA_IMPRESORA,
+  CAMINOS_EN_WINDOWS,
+  COMO_DE_SIEMPRE,
+  IDIOMAS_DE_LA_IMPRESORA,
+  TABLAS_DE_LETRAS,
+  elAncho,
+  elIdiomaPorElNombre,
+  elIdiomaSiguiente,
+  laMacLimpia,
+  lasColumnas,
+  leerElComo,
+  losPuntosDeAncho,
+  porDondeVa,
+} from './como-se-imprime.ts';
+export type {
+  AnchoDelPapel,
+  CaminoDeLaImpresora,
+  ComoSeLeHabla,
+  HuellaDeLaImpresora,
+  IdiomaDeLaImpresora,
+  LetrasDeLaImpresora,
+  PatillaDelCajon,
+  SensorDelCajon,
+  TablaDeLetras,
+} from './como-se-imprime.ts';

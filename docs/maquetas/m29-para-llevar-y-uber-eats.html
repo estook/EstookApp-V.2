@@ -1977,6 +1977,466 @@
         border-color: var(--malfuerte);
         color: #fff;
       }
+      /* ── Lo del local: la moto si se lleva, la bolsa si lo recogen ── */
+      .lg-local .ico {
+        width: 56%;
+        height: 56%;
+        stroke: #fff;
+        stroke-width: 2.2;
+      }
+      .lg.mini.lg-local .ico {
+        width: 15px;
+        height: 15px;
+      }
+      .donde {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .chipt.pago {
+        background: var(--raise2);
+        color: var(--ink2);
+      }
+      .chipt.pago b {
+        color: var(--ink);
+      }
+      .boton-cobrar {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 40px;
+        padding: 0 14px;
+        border-radius: 12px;
+        background: linear-gradient(180deg, #ff8c1f, var(--or));
+        color: #fff;
+        font-weight: 800;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      /* Lo programado: espera en Nuevos, más pequeño, hasta su hora */
+      .ped.prog {
+        gap: 8px;
+        border-style: dashed;
+        border-color: var(--line2);
+        box-shadow: none;
+        background: var(--raise);
+      }
+      .ped.prog::before {
+        display: none;
+      }
+      .prog .chipt {
+        background: var(--infobg);
+        color: var(--info);
+      }
+      .principal small {
+        font-size: 13px;
+        font-weight: 700;
+        opacity: 0.85;
+      }
+      .decide.dos-botones {
+        grid-template-columns: 1fr 1.9fr;
+      }
+      .decide.dos-botones > .principal {
+        grid-column: auto;
+      }
+      .menu .opciones.tres {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .menu .opciones.tres button {
+        font-size: 13.5px;
+      }
+      .menu p small {
+        display: block;
+        font-weight: 600;
+      }
+
+      /* ── La hoja «Para llevar del local» ── */
+      .hoja.centro.ancha {
+        width: 860px;
+        max-height: calc(100% - 28px);
+      }
+      .dos-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        align-items: start;
+      }
+      .dos-col > div {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .pregunta {
+        margin: 4px 0 0;
+        font-size: 13px;
+        font-weight: 800;
+        color: var(--ink3);
+      }
+      .eleccion {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .eleccion button {
+        min-height: 60px;
+        border-radius: 15px;
+        background: var(--raise);
+        border: 1.5px solid var(--line2);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 12px;
+        font-weight: 800;
+        text-align: left;
+        line-height: 1.2;
+      }
+      .eleccion button small {
+        display: block;
+        font-weight: 600;
+        font-size: 12px;
+        color: var(--ink3);
+      }
+      .eleccion button[aria-pressed='true'] {
+        border-color: var(--or);
+        background: var(--orbg);
+        color: var(--or2);
+      }
+      .campos {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .campo {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--ink3);
+      }
+      .campo.ancho {
+        grid-column: 1 / -1;
+      }
+      .campo input {
+        height: 46px;
+        border-radius: 13px;
+        border: 1.5px solid var(--line2);
+        background: var(--card);
+        color: var(--ink);
+        font:
+          600 15px Montserrat,
+          sans-serif;
+        padding: 0 13px;
+      }
+      .campo input:focus {
+        outline: none;
+        border-color: var(--or);
+        box-shadow: 0 0 0 3px var(--orbg);
+      }
+      .conocido {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 10px 9px 12px;
+        border-radius: 14px;
+        background: var(--bienbg);
+        color: var(--bien);
+        font-weight: 700;
+        font-size: 13px;
+        line-height: 1.25;
+      }
+      .conocido span {
+        flex: 1;
+      }
+      .conocido small {
+        display: block;
+        color: var(--ink2);
+        font-weight: 600;
+      }
+      .conocido button {
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 10px;
+        background: var(--bien);
+        color: #fff;
+        font-weight: 800;
+        font-size: 13px;
+      }
+      .horas {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .horas button {
+        height: 40px;
+        padding: 0 12px;
+        border-radius: 11px;
+        background: var(--raise2);
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .horas button[aria-pressed='true'] {
+        background: var(--or);
+        color: #fff;
+      }
+
+      /* ── La venta rápida: la de siempre, y a nombre del cliente ── */
+      .rapida {
+        position: absolute;
+        inset: 88px 12px 12px;
+        display: grid;
+        grid-template-columns: 1fr 380px;
+        gap: 12px;
+      }
+      .carta {
+        border-radius: 22px;
+        display: grid;
+        grid-template-columns: 150px 1fr;
+        overflow: hidden;
+      }
+      .rail {
+        padding: 12px 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        border-right: 1px solid var(--line);
+      }
+      .rail button {
+        padding: 11px 12px;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 14px;
+        text-align: left;
+      }
+      .rail button.si {
+        background: var(--orbg);
+        color: var(--or2);
+        font-weight: 800;
+      }
+      .platos {
+        padding: 14px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+        gap: 10px;
+        align-content: start;
+        overflow-y: auto;
+      }
+      .plato {
+        min-height: 96px;
+        border-radius: 16px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        box-shadow: var(--shc);
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        text-align: left;
+        font-weight: 700;
+        line-height: 1.25;
+        border-top: 4px solid var(--tono, var(--or));
+      }
+      .plato small {
+        color: var(--ink3);
+        font-weight: 700;
+      }
+      .plato:active {
+        transform: scale(0.98);
+      }
+      .pedido {
+        border-radius: 22px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .pedcab {
+        padding: 14px 14px 12px 16px;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        border-bottom: 1px solid var(--line);
+        position: relative;
+      }
+      .pedcab .lg {
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
+      }
+      .pedcab .quien b {
+        font-size: 17px;
+      }
+      .pedcab .quien small + small {
+        margin-top: 1px;
+      }
+      .sincobrar {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 11px;
+        background: var(--atebg);
+        color: var(--ate);
+        font-weight: 800;
+        font-size: 13.5px;
+        white-space: nowrap;
+      }
+      .sincobrar .ico {
+        width: 16px;
+        height: 16px;
+      }
+      .menu.derecha {
+        left: auto;
+        right: 10px;
+        width: 300px;
+      }
+      .menu .abierta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 14px;
+        text-align: left;
+      }
+      .menu .abierta:hover {
+        background: var(--raise);
+      }
+      .menu .abierta span {
+        flex: 1;
+      }
+      .menu .abierta .baldosa {
+        flex: none;
+      }
+      .menu .abierta small {
+        display: block;
+        font-weight: 600;
+        font-size: 12.5px;
+        color: var(--ink3);
+      }
+      .lineasp {
+        flex: 1;
+        overflow-y: auto;
+        list-style: none;
+        margin: 0;
+        padding: 4px 16px;
+      }
+      .lineasp li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 0;
+        font-weight: 700;
+      }
+      .lineasp li + li {
+        border-top: 1px solid var(--line);
+      }
+      .lineasp i {
+        font-style: normal;
+        font-weight: 800;
+        min-width: 28px;
+        height: 24px;
+        border-radius: 8px;
+        display: inline-grid;
+        place-items: center;
+        background: var(--raise2);
+        font-size: 13px;
+      }
+      .lineasp .eur {
+        margin-left: auto;
+      }
+      .lineasp .vacia {
+        color: var(--ink3);
+        font-weight: 600;
+        justify-content: center;
+        padding: 40px 0;
+      }
+      .pedpie {
+        padding: 14px;
+        border-top: 1px solid var(--line);
+        display: grid;
+        gap: 10px;
+        background: linear-gradient(180deg, transparent, var(--raise));
+      }
+      .totalp {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding: 0 2px;
+      }
+      .totalp small {
+        display: block;
+        font-weight: 600;
+        font-size: 12.5px;
+        color: var(--ink3);
+      }
+      .totalp b {
+        font-size: 32px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1;
+      }
+      .opciones2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .opcion {
+        min-height: 46px;
+        border-radius: 13px;
+        background: var(--raise2);
+        font-weight: 700;
+        font-size: 13.5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+      }
+      .opcion .ico {
+        width: 17px;
+        height: 17px;
+      }
+      .metodos {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .metodo {
+        min-height: 64px;
+        border-radius: 16px;
+        color: #fff;
+        font-weight: 800;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+      }
+      .metodo small {
+        font-size: 11.5px;
+        opacity: 0.88;
+        font-weight: 700;
+      }
+      .m-ef {
+        background: linear-gradient(180deg, #2fbf71, #178a4c);
+      }
+      .m-ta {
+        background: linear-gradient(180deg, #ff8c1f, var(--or));
+      }
+      .m-bi {
+        background: linear-gradient(180deg, #3b9be0, #1f6fb0);
+      }
+      .pedpie .principal {
+        min-height: 58px;
+        font-size: 17px;
+      }
+      .pedpie .principal[disabled] {
+        opacity: 0.45;
+        cursor: default;
+      }
+
       [hidden] {
         display: none !important;
       }
@@ -2119,18 +2579,30 @@
       <symbol id="i-casa" viewBox="0 0 24 24">
         <path d="M12 2.5 2 10.5V22h7v-6.5h6V22h7V10.5z" />
       </symbol>
+      <symbol id="i-telefono" viewBox="0 0 24 24">
+        <path
+          d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"
+        />
+      </symbol>
+      <symbol id="i-editar" viewBox="0 0 24 24">
+        <path d="M4 20h4L19 9l-4-4L4 16z" />
+        <path d="m13.5 6.5 4 4" />
+      </symbol>
     </svg>
 
     <div class="band">
       <h1 class="titulo">Para llevar: los pedidos de Uber Eats, en Estook TPV</h1>
       <p class="lead">
         Cada pantalla tal como se verá en la caja para Windows, la tablet y el móvil. Toca dentro:
-        acepta, rechaza, marca listo, pausa la tienda y conecta Uber Eats paso a paso.
+        acepta, rechaza, marca listo, pausa la tienda, apunta un pedido del local y conecta Uber
+        Eats paso a paso.
       </p>
       <div class="mando">
         <div class="escenas" role="group" aria-label="Pantallas">
           <button data-e="tablero" aria-pressed="true">El tablero</button>
           <button data-e="pedido">Un pedido</button>
+          <button data-e="llevar">Para llevar del local</button>
+          <button data-e="rapida">La rápida</button>
           <button data-e="vacio">Sin conectar</button>
           <button data-e="integraciones">Integraciones</button>
           <button data-e="conectar">Conectar Uber Eats</button>
@@ -2152,7 +2624,7 @@
               <button id="sSala">
                 <svg class="ico"><use href="#i-rejilla" /></svg>Sala
               </button>
-              <button>
+              <button id="sRapida" data-ir="rapida">
                 <svg class="ico rayo"><use href="#i-rayo" /></svg>Rápida
               </button>
               <button class="si" id="sLlevar" data-ir="tablero">
@@ -2202,17 +2674,23 @@
                     ><button data-pausa="1 hora">1 h</button
                     ><button data-pausa="mañana">Hasta mañana</button>
                   </div>
-                  <button class="linea" data-retraso>
-                    <span class="baldosa b-pr"
-                      ><svg class="ico"><use href="#i-tortuga" /></svg
-                    ></span>
-                    <span>Vamos con retraso<small>+10 min a lo que entre, una hora</small></span>
-                  </button>
+                  <p>
+                    Vamos con retraso<small
+                      >Durante una hora, el cliente ve una hora de entrega más tarde</small
+                    >
+                  </p>
+                  <div class="opciones tres">
+                    <button data-retraso="10">+10 min</button
+                    ><button data-retraso="20">+20 min</button
+                    ><button data-retraso="30">+30 min</button>
+                  </div>
                   <button class="linea" data-abrir hidden>
                     <span class="baldosa b-in"
                       ><svg class="ico"><use href="#i-check" /></svg
                     ></span>
-                    <span>Volver a abrir<small>Los pedidos entran otra vez</small></span>
+                    <span id="tAbrir"
+                      >Volver a abrir<small>Los pedidos entran otra vez</small></span
+                    >
                   </button>
                 </div>
               </div>
@@ -2233,7 +2711,7 @@
                 >
               </button>
               <span class="espacio"></span>
-              <button class="principal">
+              <button class="principal" data-ir="llevar">
                 <svg class="ico"><use href="#i-mas" /></svg>Para llevar del local
               </button>
             </div>
@@ -2273,18 +2751,11 @@
                       <svg class="ico"><use href="#i-campana" /></svg
                       ><span>Acepta en <b data-cuenta>0:48</b> o Uber llama al local</span>
                     </div>
-                    <div class="decide">
-                      <div class="minutos" aria-label="Tiempo de preparación">
-                        <button data-min="-5" aria-label="5 minutos menos">
-                          <svg class="ico"><use href="#i-menos" /></svg>
-                        </button>
-                        <span><b data-m>15</b> min<small>listo 21:49</small></span>
-                        <button data-min="5" aria-label="5 minutos más">
-                          <svg class="ico"><use href="#i-mas" /></svg>
-                        </button>
-                      </div>
+                    <div class="decide dos-botones">
                       <button class="secundario" data-rechazar>Rechazar</button>
-                      <button class="principal" data-aceptar>Aceptar</button>
+                      <button class="principal" data-aceptar>
+                        Aceptar <small>· listo 21:49</small>
+                      </button>
                     </div>
                   </article>
 
@@ -2313,20 +2784,35 @@
                       <svg class="ico"><use href="#i-campana" /></svg
                       ><span>Acepta en <b data-cuenta>1:22</b> o Uber llama al local</span>
                     </div>
-                    <div class="decide">
-                      <div class="minutos" aria-label="Tiempo de preparación">
-                        <button data-min="-5" aria-label="5 minutos menos">
-                          <svg class="ico"><use href="#i-menos" /></svg>
-                        </button>
-                        <span><b data-m>15</b> min<small>listo 21:49</small></span>
-                        <button data-min="5" aria-label="5 minutos más">
-                          <svg class="ico"><use href="#i-mas" /></svg>
-                        </button>
-                      </div>
+                    <div class="decide dos-botones">
                       <button class="secundario" data-rechazar>Rechazar</button>
-                      <button class="principal" data-aceptar>Aceptar</button>
+                      <button class="principal" data-aceptar>
+                        Aceptar <small>· listo 21:49</small>
+                      </button>
                     </div>
                   </article>
+
+                  <p class="sub" id="subProg">
+                    <svg class="ico"><use href="#i-reloj" /></svg>Programados
+                  </p>
+                  <div id="lProg">
+                    <article class="ped prog" data-p="local" data-id="prog1">
+                      <div class="pcab">
+                        <span class="lg lg-local" title="Lo recoge"
+                          ><svg class="ico"><use href="#i-bolsa" /></svg
+                        ></span>
+                        <div class="quien">
+                          <b>Nerea</b><small>Lo recoge · 3 platos · 41,20 €</small>
+                        </div>
+                        <span class="chipt"
+                          ><svg class="ico"><use href="#i-reloj" /></svg>Para las 22:30</span
+                        >
+                      </div>
+                      <div class="ppie">
+                        <span class="hora">Pasa sola a cocina a las <b>22:15</b></span>
+                      </div>
+                    </article>
+                  </div>
                 </div>
               </section>
 
@@ -2374,7 +2860,6 @@
                     </ul>
                     <div class="ppie">
                       <span class="hora">Sale a las <b data-hora>21:36</b></span>
-                      <button class="boton-mas5" data-mas5>+5 min</button>
                       <button class="boton-listo" data-listo>
                         <svg class="ico"><use href="#i-check" /></svg>Listo
                       </button>
@@ -2396,17 +2881,27 @@
                     </ul>
                     <div class="ppie">
                       <span class="hora">Sale a las <b data-hora>21:41</b></span>
-                      <button class="boton-mas5" data-mas5>+5 min</button>
                       <button class="boton-listo" data-listo>
                         <svg class="ico"><use href="#i-check" /></svg>Listo
                       </button>
                     </div>
                   </article>
 
-                  <article class="ped" data-p="local" data-id="local" data-nombre="Maite">
+                  <article
+                    class="ped"
+                    data-p="local"
+                    data-id="local"
+                    data-nombre="Maite"
+                    data-como="domicilio"
+                    data-total="17,00 €"
+                  >
                     <div class="pcab">
-                      <span class="lg lg-local">E</span>
-                      <div class="quien"><b>Maite</b><small>Del local · 17,00 €</small></div>
+                      <span class="lg lg-local" title="A domicilio"
+                        ><svg class="ico"><use href="#i-moto" /></svg
+                      ></span>
+                      <div class="quien">
+                        <b>Maite</b><small>A domicilio · Calle Nueva 3</small>
+                      </div>
                       <span class="chipt"
                         ><svg class="ico"><use href="#i-reloj" /></svg>11 min</span
                       >
@@ -2415,8 +2910,10 @@
                       <li><i>2</i><span>Croquetas de jamón (6)</span></li>
                     </ul>
                     <div class="ppie">
-                      <span class="hora">Recoge a las <b data-hora>21:45</b></span>
-                      <span class="chipt porcobrar">Por cobrar</span>
+                      <span class="hora">Sale a las <b data-hora>21:45</b></span>
+                      <span class="chipt pago"
+                        ><svg class="ico"><use href="#i-cajon" /></svg><b>con 20 €</b></span
+                      >
                       <button class="boton-listo" data-listo>
                         <svg class="ico"><use href="#i-check" /></svg>Listo
                       </button>
@@ -2451,23 +2948,49 @@
                         >
                       </div>
                     </article>
+                    <article
+                      class="ped"
+                      data-p="local"
+                      data-id="local2"
+                      data-nombre="Pablo"
+                      data-como="recoge"
+                      data-total="12,50 €"
+                    >
+                      <div class="pcab">
+                        <span class="lg lg-local" title="Lo recoge"
+                          ><svg class="ico"><use href="#i-bolsa" /></svg
+                        ></span>
+                        <div class="quien"><b>Pablo</b><small>Lo recoge · Tarjeta</small></div>
+                        <span class="total">12,50 €</span>
+                      </div>
+                      <div class="ppie">
+                        <span class="chipt esperando"
+                          ><svg class="ico"><use href="#i-persona" /></svg>Espera al cliente</span
+                        >
+                        <span class="espacio"></span>
+                        <button class="boton-cobrar" data-cobrar>Cobrar</button>
+                      </div>
+                    </article>
                   </div>
                   <p class="sub">
-                    <svg class="ico"><use href="#i-check" /></svg>Recogidos
+                    <svg class="ico"><use href="#i-check" /></svg>Ya salieron
                   </p>
-                  <div class="fila-hecha">
-                    <span class="lg mini lg-uber">Uber<b>Eats</b></span
-                    ><span class="q"><b>Unai R.</b> · #4F25C</span><span>21:18</span
-                    ><span class="ok"
-                      ><svg class="ico"><use href="#i-check" /></svg
-                    ></span>
-                  </div>
-                  <div class="fila-hecha">
-                    <span class="lg mini lg-local">E</span
-                    ><span class="q"><b>Asier</b> · del local</span><span>21:12</span
-                    ><span class="ok"
-                      ><svg class="ico"><use href="#i-check" /></svg
-                    ></span>
+                  <div id="lSalieron">
+                    <div class="fila-hecha">
+                      <span class="lg mini lg-uber">Uber<b>Eats</b></span
+                      ><span class="q"><b>Unai R.</b> · #4F25C</span><span>21:18</span
+                      ><span class="ok"
+                        ><svg class="ico"><use href="#i-check" /></svg
+                      ></span>
+                    </div>
+                    <div class="fila-hecha">
+                      <span class="lg mini lg-local"
+                        ><svg class="ico"><use href="#i-moto" /></svg></span
+                      ><span class="q"><b>Asier</b> · a domicilio</span><span>21:12</span
+                      ><span class="ok"
+                        ><svg class="ico"><use href="#i-check" /></svg
+                      ></span>
+                    </div>
                   </div>
                   <button class="enlace">Ver los 23 de hoy</button>
                 </div>
@@ -2480,7 +3003,7 @@
             <div class="tcab">
               <h2>Para llevar</h2>
               <span class="espacio"></span>
-              <button class="principal">
+              <button class="principal" data-ir="llevar">
                 <svg class="ico"><use href="#i-mas" /></svg>Para llevar del local
               </button>
             </div>
@@ -2521,6 +3044,128 @@
                 </div>
               </div>
             </div>
+          </section>
+
+          <!-- ═════════ La venta: la rápida de siempre, o a nombre de un cliente del local ═════════ -->
+          <section class="rapida" id="vRapida" aria-label="La venta" hidden>
+            <div class="carta vidrio">
+              <nav class="rail" aria-label="Secciones">
+                <button class="si">Para comer</button>
+                <button>Bocadillos</button>
+                <button>Raciones</button>
+                <button>Postres</button>
+                <button>Bebidas</button>
+              </nav>
+              <div class="platos">
+                <button class="plato" data-plato="Hamburguesa IKATZ" data-precio="13.90">
+                  Hamburguesa IKATZ<small>13,90 €</small>
+                </button>
+                <button class="plato" data-plato="Bocadillo de calamares" data-precio="9.80">
+                  Bocadillo de calamares<small>9,80 €</small>
+                </button>
+                <button class="plato" data-plato="Patatas bravas" data-precio="6.60">
+                  Patatas bravas<small>6,60 €</small>
+                </button>
+                <button class="plato" data-plato="Croquetas de jamón (6)" data-precio="8.50">
+                  Croquetas de jamón (6)<small>8,50 €</small>
+                </button>
+                <button class="plato" data-plato="Ensalada César" data-precio="10.50">
+                  Ensalada César<small>10,50 €</small>
+                </button>
+                <button class="plato" data-plato="Pizza margarita" data-precio="11.00">
+                  Pizza margarita<small>11,00 €</small>
+                </button>
+                <button class="plato" data-plato="Alitas de pollo" data-precio="8.90">
+                  Alitas de pollo<small>8,90 €</small>
+                </button>
+                <button class="plato" data-plato="Nachos con queso" data-precio="9.20">
+                  Nachos con queso<small>9,20 €</small>
+                </button>
+                <button
+                  class="plato"
+                  data-plato="Tarta de queso"
+                  data-precio="5.80"
+                  style="--tono: #d43f83"
+                >
+                  Tarta de queso<small>5,80 €</small>
+                </button>
+                <button
+                  class="plato"
+                  data-plato="Coca-Cola Zero"
+                  data-precio="3.20"
+                  style="--tono: #2a6fb0"
+                >
+                  Coca-Cola Zero<small>3,20 €</small>
+                </button>
+                <button class="plato" data-plato="Caña" data-precio="2.50" style="--tono: #2a6fb0">
+                  Caña<small>2,50 €</small>
+                </button>
+                <button class="plato" data-plato="Agua" data-precio="2.00" style="--tono: #2a6fb0">
+                  Agua<small>2,00 €</small>
+                </button>
+              </div>
+            </div>
+
+            <aside class="pedido vidrio">
+              <!-- A nombre del cliente: lo de «Para llevar del local» -->
+              <div class="pedcab" id="cabLlevar">
+                <span class="lg lg-local"
+                  ><svg class="ico"><use href="#i-moto" /></svg
+                ></span>
+                <div class="quien">
+                  <b id="cNombre">Laura García</b><small id="cDonde">A domicilio</small
+                  ><small id="cCuando">Sobre las 21:49 · Efectivo</small>
+                </div>
+                <button class="boton-texto naranja" data-cambiar>Cambiar</button>
+              </div>
+              <!-- La rápida de siempre -->
+              <div class="pedcab" id="cabRapida" hidden>
+                <div class="quien"><b>Venta rápida</b><small>Ticar y cobrar</small></div>
+                <button class="sincobrar" id="bSinCobrar" aria-haspopup="true">
+                  2 sin cobrar<svg class="ico"><use href="#i-abajo" /></svg>
+                </button>
+                <div class="menu derecha" id="menuSinCobrar" hidden>
+                  <p>Se mandaron y no se han cobrado</p>
+                  <button class="abierta">
+                    <span class="baldosa b-sa"
+                      ><svg class="ico"><use href="#i-persona" /></svg></span
+                    ><span>Jon<small>Desde las 21:05 · 3 platos</small></span
+                    ><b>12,40 €</b>
+                  </button>
+                  <button class="abierta">
+                    <span class="baldosa b-sa"
+                      ><svg class="ico"><use href="#i-persona" /></svg></span
+                    ><span>Número 14<small>Desde las 21:22 · 2 platos</small></span
+                    ><b>8,20 €</b>
+                  </button>
+                </div>
+              </div>
+
+              <ul class="lineasp" id="lineasp"></ul>
+
+              <div class="pedpie">
+                <div class="opciones2" id="opRapida" hidden>
+                  <button class="opcion">
+                    <svg class="ico"><use href="#i-editar" /></svg>Nombre o número
+                  </button>
+                  <button class="opcion">
+                    <svg class="ico"><use href="#i-rejilla" /></svg>Pasar a una mesa
+                  </button>
+                </div>
+                <div class="totalp">
+                  <span>Total del pedido<small>IVA incluido</small></span
+                  ><b id="totalp">0,00 €</b>
+                </div>
+                <div class="metodos" id="metRapida" hidden>
+                  <button class="metodo m-ef">Efectivo<small>Cajón</small></button>
+                  <button class="metodo m-ta">Tarjeta<small>Datáfono</small></button>
+                  <button class="metodo m-bi">Bizum</button>
+                </div>
+                <button class="principal" id="bMandar" disabled>
+                  <svg class="ico"><use href="#i-cocina" /></svg>Mandar a cocina
+                </button>
+              </div>
+            </aside>
           </section>
 
           <!-- ═════════ Ajustes del TPV › Integraciones ═════════ -->
@@ -2658,23 +3303,6 @@
                     ></button>
                   </div>
                   <div class="fila">
-                    <span class="baldosa b-co"
-                      ><svg class="ico"><use href="#i-reloj" /></svg
-                    ></span>
-                    <span class="t"
-                      >Tiempo de preparación<small>El que se propone al aceptar</small></span
-                    >
-                    <div class="minutos peq">
-                      <button data-min2="-5" aria-label="Menos">
-                        <svg class="ico"><use href="#i-menos" /></svg>
-                      </button>
-                      <span><b data-m2>15</b> min</span>
-                      <button data-min2="5" aria-label="Más">
-                        <svg class="ico"><use href="#i-mas" /></svg>
-                      </button>
-                    </div>
-                  </div>
-                  <div class="fila">
                     <span class="baldosa b-fa"
                       ><svg class="ico"><use href="#i-enchufe" /></svg
                     ></span>
@@ -2691,6 +3319,25 @@
                     ></span>
                     Para todos los pedidos
                   </h3>
+                  <div class="fila">
+                    <span class="baldosa b-co"
+                      ><svg class="ico"><use href="#i-reloj" /></svg
+                    ></span>
+                    <span class="t"
+                      >Tiempo de preparación<small
+                        >Con él sale la hora de cada pedido, y Uber manda al repartidor</small
+                      ></span
+                    >
+                    <div class="minutos peq">
+                      <button data-min2="-5" aria-label="Menos">
+                        <svg class="ico"><use href="#i-menos" /></svg>
+                      </button>
+                      <span><b data-m2>15</b> min</span>
+                      <button data-min2="5" aria-label="Más">
+                        <svg class="ico"><use href="#i-mas" /></svg>
+                      </button>
+                    </div>
+                  </div>
                   <div class="fila">
                     <span class="baldosa b-ag"
                       ><svg class="ico"><use href="#i-altavoz" /></svg
@@ -2733,8 +3380,9 @@
                     ></span>
                     <span class="t"
                       >Los colores del tiempo<small>
-                        <span class="muestra m-ambar">Ámbar</span> cuando quedan <b>5 min</b> para
-                        la hora · <span class="muestra m-rojo">Rojo</span> si se pasa</small
+                        <span class="muestra m-ambar">Ámbar</span> cuando quedan
+                        <b id="bAmbar">5 min</b> para la hora ·
+                        <span class="muestra m-rojo">Rojo</span> si se pasa</small
                       ></span
                     >
                     <div class="minutos peq">
@@ -2798,18 +3446,11 @@
               </div>
             </div>
             <div class="hpie">
-              <div class="decide">
-                <div class="minutos">
-                  <button aria-label="Menos">
-                    <svg class="ico"><use href="#i-menos" /></svg>
-                  </button>
-                  <span><b>15</b> min<small>listo 21:49</small></span>
-                  <button aria-label="Más">
-                    <svg class="ico"><use href="#i-mas" /></svg>
-                  </button>
-                </div>
+              <div class="decide dos-botones">
                 <button class="secundario" data-rechazar-h>Rechazar</button>
-                <button class="principal" data-aceptar-h>Aceptar</button>
+                <button class="principal" data-aceptar-h>
+                  Aceptar <small>· listo 21:49</small>
+                </button>
               </div>
             </div>
           </section>
@@ -2841,6 +3482,108 @@
             </div>
             <div class="hpie">
               <button class="peligro" data-rechazar-ya>Rechazar el pedido</button>
+            </div>
+          </section>
+
+          <!-- ═════════ Para llevar del local: primero el cliente ═════════ -->
+          <section class="hoja centro ancha" id="hLlevar" hidden aria-label="Para llevar del local">
+            <div class="hcab">
+              <span class="lg lg-local" style="width: 44px; height: 44px; border-radius: 13px"
+                ><svg class="ico"><use href="#i-bolsa" /></svg
+              ></span>
+              <h3>Para llevar del local<small>Primero, el cliente; luego, lo que pide</small></h3>
+              <button class="cerrar" data-cerrar-llevar aria-label="Cerrar">
+                <svg class="ico"><use href="#i-x" /></svg>
+              </button>
+            </div>
+            <div class="hcuerpo">
+              <div class="dos-col">
+                <div>
+                  <p class="pregunta">¿Cómo se lo lleva?</p>
+                  <div class="eleccion" id="elComo">
+                    <button aria-pressed="false" data-como="recoge">
+                      <span class="baldosa b-sa"
+                        ><svg class="ico"><use href="#i-bolsa" /></svg></span
+                      ><span>Lo recoge<small>Pasa por el local</small></span>
+                    </button>
+                    <button aria-pressed="true" data-como="domicilio">
+                      <span class="baldosa b-co"
+                        ><svg class="ico"><use href="#i-moto" /></svg></span
+                      ><span>A domicilio<small>Lo lleva tu repartidor</small></span>
+                    </button>
+                  </div>
+                  <div class="campos">
+                    <label class="campo"
+                      >Teléfono<input id="fTel" inputmode="tel" value="600 123 456"
+                    /></label>
+                    <label class="campo">Nombre<input id="fNombre" value="Laura García" /></label>
+                  </div>
+                  <div class="conocido" id="conocido">
+                    <svg class="ico"><use href="#i-check" /></svg
+                    ><span>Ya ha pedido 3 veces<small>Calle Mayor 12, 2.º B</small></span
+                    ><button data-usar>Usar</button>
+                  </div>
+                  <div class="campos" id="fDireccion">
+                    <label class="campo ancho"
+                      >Calle y número<input id="fCalle" placeholder="Calle, número"
+                    /></label>
+                    <label class="campo"
+                      >Piso y puerta<input id="fPiso" placeholder="2.º B"
+                    /></label>
+                    <label class="campo"
+                      >Para el repartidor<input id="fNota" placeholder="Si quieres"
+                    /></label>
+                  </div>
+                </div>
+                <div>
+                  <p class="pregunta">¿Para cuándo?</p>
+                  <div class="eleccion" id="elCuando">
+                    <button aria-pressed="true" data-cuando="ya">
+                      <span class="baldosa b-in"
+                        ><svg class="ico"><use href="#i-fuego" /></svg></span
+                      ><span>Lo antes posible<small id="sSobre">Sobre las 21:49</small></span>
+                    </button>
+                    <button aria-pressed="false" data-cuando="prog">
+                      <span class="baldosa b-re"
+                        ><svg class="ico"><use href="#i-calendario" /></svg></span
+                      ><span>Programar<small>A una hora</small></span>
+                    </button>
+                  </div>
+                  <div class="horas" id="horas" hidden>
+                    <button aria-pressed="false">22:00</button>
+                    <button aria-pressed="false">22:15</button>
+                    <button aria-pressed="true">22:30</button>
+                    <button aria-pressed="false">22:45</button>
+                    <button aria-pressed="false">23:00</button>
+                    <button aria-pressed="false">Otra hora</button>
+                  </div>
+                  <p class="pregunta">¿Cómo paga?</p>
+                  <div class="eleccion" id="elPago">
+                    <button aria-pressed="true" data-pago="Efectivo">
+                      <span class="baldosa b-ca"
+                        ><svg class="ico"><use href="#i-cajon" /></svg></span
+                      ><span>Efectivo</span>
+                    </button>
+                    <button aria-pressed="false" data-pago="Tarjeta">
+                      <span class="baldosa b-fp"
+                        ><svg class="ico"><use href="#i-tarjeta" /></svg></span
+                      ><span>Tarjeta</span>
+                    </button>
+                  </div>
+                  <div id="cambio">
+                    <p class="pregunta" style="margin-bottom: 8px">¿Con cuánto paga?</p>
+                    <div class="horas">
+                      <button aria-pressed="false">Justo</button>
+                      <button aria-pressed="false">20 €</button>
+                      <button aria-pressed="true">50 €</button>
+                      <button aria-pressed="false">100 €</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="hpie">
+              <button class="principal" data-seguir>Seguir con el pedido</button>
             </div>
           </section>
 
@@ -2961,18 +3704,9 @@
                 <svg class="ico"><use href="#i-campana" /></svg
                 ><span>Acepta en <b>0:48</b> o Uber llama</span>
               </div>
-              <div class="decide">
-                <div class="minutos">
-                  <button aria-label="Menos">
-                    <svg class="ico"><use href="#i-menos" /></svg>
-                  </button>
-                  <span><b>15</b> min</span>
-                  <button aria-label="Más">
-                    <svg class="ico"><use href="#i-mas" /></svg>
-                  </button>
-                </div>
+              <div class="decide dos-botones">
                 <button class="secundario">Rechazar</button>
-                <button class="principal">Aceptar</button>
+                <button class="principal">Aceptar <small>· listo 21:49</small></button>
               </div>
             </article>
             <article class="ped nuevo" data-p="uber">
@@ -3039,14 +3773,16 @@
             </article>
             <article class="ped" data-p="local">
               <div class="pcab">
-                <span class="lg lg-local">E</span>
-                <div class="quien"><b>Maite</b><small>Del local · 17,00 €</small></div>
+                <span class="lg lg-local"
+                  ><svg class="ico"><use href="#i-moto" /></svg
+                ></span>
+                <div class="quien"><b>Maite</b><small>A domicilio · 17,00 €</small></div>
                 <span class="chipt"
                   ><svg class="ico"><use href="#i-reloj" /></svg>11 min</span
                 >
               </div>
               <div class="ppie">
-                <span class="hora">Recoge a las <b>21:45</b></span>
+                <span class="hora">Sale a las <b>21:45</b></span>
                 <button class="boton-listo">
                   <svg class="ico"><use href="#i-check" /></svg>Listo
                 </button>
@@ -3069,15 +3805,16 @@
               </div>
             </article>
             <p class="sub">
-              <svg class="ico"><use href="#i-check" /></svg>Recogidos
+              <svg class="ico"><use href="#i-check" /></svg>Ya salieron
             </p>
             <div class="fila-hecha">
               <span class="lg mini lg-uber">Uber<b>Eats</b></span
               ><span class="q"><b>Unai R.</b> · #4F25C</span><span>21:18</span>
             </div>
             <div class="fila-hecha">
-              <span class="lg mini lg-local">E</span><span class="q"><b>Asier</b> · del local</span
-              ><span>21:12</span>
+              <span class="lg mini lg-local"
+                ><svg class="ico"><use href="#i-moto" /></svg></span
+              ><span class="q"><b>Asier</b> · a domicilio</span><span>21:12</span>
             </div>
           </div>
           <nav class="mbarra vidrio" aria-label="Sitios">
@@ -3116,32 +3853,57 @@
             'Entra, se hace y sale. Cada columna con su propio scroll; En curso, ordenado por la hora a la que tiene que salir.',
           ],
           [
-            'Suena hasta que decides',
-            'Un aviso fuerte que se repite hasta aceptar o rechazar, con la cuenta atrás: a los 90 segundos Uber llama al local.',
+            'Aceptar o rechazar, nada más',
+            'Un aviso fuerte que se repite hasta decidir, con la cuenta atrás: a los 90 segundos Uber llama al local. La hora sale sola del tiempo de Ajustes.',
             true,
           ],
           [
             'El color dice cuánto queda',
-            'Ámbar cuando quedan 5 minutos para la hora prometida; rojo si se pasa. Cada plataforma, con su logo y su tono.',
+            'Ámbar cuando quedan 5 minutos para su hora; rojo si se pasa. Lo del local lleva la moto si se lleva y la bolsa si lo recogen; lo programado espera abajo, en Nuevos.',
           ],
           [
-            'La tienda, a un toque',
-            'Toca «Abierta»: pausar 15 min, 30, 1 hora o hasta mañana, o «Vamos con retraso» (+10 min a lo que entre).',
+            'Vamos con retraso',
+            'Toca «Abierta»: pausar, o +10, +20 o +30 min durante una hora. Uber da más tiempo a lo que entre: el cliente ve una entrega más tarde y el repartidor llega más tarde.',
           ],
         ],
         pedido: [
           ['El pedido entero', 'Cada plato con sus opciones y notas, lo que pagó y quién reparte.'],
           [
-            'Aceptar con su tiempo',
-            'Se propone el de Ajustes; con − y + se ajusta antes de aceptar.',
+            'Sin tocar minutos',
+            'La hora sale del tiempo de preparación de Ajustes, el mismo que usa Uber.',
           ],
           ['Rechazar, con motivo', 'Cuatro motivos de un toque. Uber cancela y avisa al cliente.'],
+        ],
+        llevar: [
+          [
+            'Primero, el cliente',
+            'Lo recoge o a domicilio, teléfono y nombre, la dirección si se lleva, para cuándo y cómo paga (y con cuánto, si es en efectivo).',
+          ],
+          [
+            'Si ya pidió antes',
+            'Con el teléfono se proponen su nombre y su dirección de la última vez: «Usar» y listo.',
+          ],
+          [
+            'Luego, lo de siempre',
+            'La venta rápida, a su nombre: se tica y «Mandar a cocina». Sale en En curso (o en Programados) y se cobra al recogerlo o al volver el repartidor.',
+          ],
+        ],
+        rapida: [
+          [
+            'Sin el botón «Para llevar»',
+            'Lo de llevar ya tiene su sitio. Aquí quedan «Nombre o número» y «Pasar a una mesa».',
+          ],
+          [
+            'Lo que no se ha cobrado',
+            'La venta mandada y sin cobrar se queda aquí, en «Sin cobrar», y no en Para llevar.',
+          ],
+          ['La barra, en la Sala', 'Con sus taburetes como mesas, tal como ya se dibuja.'],
         ],
         vacio: [
           ['Antes de conectar', 'Tres pasos y un botón. Glovo y Just Eat, próximamente.'],
           [
             'Lo del local, siempre',
-            'Lo que pidas para llevar desde Rápida sale aquí, haya o no plataformas.',
+            'Con «Para llevar del local», haya o no plataformas conectadas.',
           ],
         ],
         integraciones: [
@@ -3149,11 +3911,11 @@
             'Cada plataforma, su estado',
             'Conectada en verde, próximamente en gris; sin conexión, en rojo.',
           ],
+          ['Uber Eats, lo suyo', 'Tu tienda, aceptar solos y desconectar.'],
           [
-            'Uber Eats, lo suyo',
-            'Tu tienda, aceptar solos, el tiempo de preparación y desconectar.',
+            'Para todos',
+            'El tiempo de preparación (de él sale la hora de cada pedido), el aviso y dónde suena, imprimir al aceptar y los minutos del color.',
           ],
-          ['Para todos', 'El aviso y dónde suena, imprimir al aceptar y los minutos del color.'],
         ],
         conectar: [
           ['Uno, dos, tres', 'Avisa antes de lo que importa, entra en Uber, elige la tienda.'],
@@ -3199,8 +3961,13 @@
         $('#escenaMovil').hidden = !movil;
         $('#vTablero').hidden = !(e === 'tablero' || e === 'pedido');
         $('#vVacio').hidden = e !== 'vacio';
+        $('#vRapida').hidden = !(e === 'llevar' || e === 'rapida');
         $('#vAjustes').hidden = !(e === 'integraciones' || e === 'conectar');
-        $('#sLlevar').classList.toggle('si', e === 'tablero' || e === 'pedido' || e === 'vacio');
+        $('#sLlevar').classList.toggle(
+          'si',
+          e === 'tablero' || e === 'pedido' || e === 'vacio' || e === 'llevar',
+        );
+        $('#sRapida').classList.toggle('si', e === 'rapida');
         $('#bAjustes').classList.toggle('naranja', e === 'integraciones' || e === 'conectar');
         $$('[data-n]', $('#sLlevar')).forEach((n) => (n.hidden = e === 'vacio'));
         const conectado = e !== 'conectar';
@@ -3213,6 +3980,22 @@
         $('#tarjetaUber').hidden = !conectado;
         cerrarHojas();
         if (e === 'pedido') abrir('#hPedido');
+        if (e === 'llevar') {
+          modoVenta('llevar');
+          lineas = [];
+          seguido = false;
+          pintarPedido();
+          pintarCabecera();
+          abrir('#hLlevar');
+        }
+        if (e === 'rapida') {
+          modoVenta('rapida');
+          lineas = [
+            { nombre: 'Caña', c: 250, n: 2 },
+            { nombre: 'Patatas bravas', c: 660, n: 1 },
+          ];
+          pintarPedido();
+        }
         if (e === 'conectar') {
           pasoConectar(1);
           abrir('#hConectar');
@@ -3246,13 +4029,21 @@
         $('#velo').hidden = true;
         $$('.hoja').forEach((h) => (h.hidden = true));
         $('#menuTienda').hidden = true;
+        $('#menuSinCobrar').hidden = true;
       }
-      $('#velo').onclick = cerrarHojas;
+      /* Cerrar la hoja del cliente sin seguir es no apuntar nada: vuelve al tablero */
+      function cerrarLlevar() {
+        if (!$('#hLlevar').hidden && !seguido) ir('tablero');
+        else cerrarHojas();
+      }
+      $('#velo').onclick = cerrarLlevar;
+      $('[data-cerrar-llevar]').onclick = cerrarLlevar;
       $$('[data-cerrar]').forEach((b) => (b.onclick = cerrarHojas));
 
       /* ── Los números ── */
       function contar() {
-        const nuevos = $$('#lNuevos .ped').length;
+        const nuevos = $$('#lNuevos .ped.nuevo').length;
+        $('#subProg').hidden = !$$('#lProg .ped').length;
         const curso = $$('#lCurso .ped').length;
         const esperan = $$('#lEsperan .ped').length;
         $$('[data-n="nuevos"]').forEach((n) => {
@@ -3268,22 +4059,21 @@
       const AHORA = 21 * 60 + 34;
       const hhmm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 
-      /* ── Los minutos antes de aceptar ── */
-      $$('[data-min]').forEach(
-        (b) =>
-          (b.onclick = (ev) => {
-            ev.stopPropagation();
-            const caja = b.closest('.minutos');
-            const m = Math.min(60, Math.max(5, +$('[data-m]', caja).textContent + +b.dataset.min));
-            $('[data-m]', caja).textContent = m;
-            $('small', caja).textContent = 'listo ' + hhmm(AHORA + m);
-          }),
-      );
+      /* ── El tiempo de preparación (Ajustes): de él sale la hora de cada pedido ── */
+      const tiempo = () => +$('[data-m2]').textContent;
+      function pintarTiempo() {
+        const listo = hhmm(AHORA + tiempo());
+        $$('.decide .principal small').forEach((s) => (s.textContent = '· listo ' + listo));
+        $('#sSobre').textContent = 'Sobre las ' + listo;
+        if ($('#tTienda').textContent === 'Abierta')
+          $('#sTienda').textContent = `Uber Eats · ${tiempo()} min`;
+      }
       $$('[data-min2]').forEach(
         (b) =>
           (b.onclick = () => {
             const s = $('[data-m2]');
             s.textContent = Math.min(60, Math.max(5, +s.textContent + +b.dataset.min2));
+            pintarTiempo();
           }),
       );
       $$('[data-min3]').forEach(
@@ -3292,13 +4082,13 @@
             const s = $('[data-m3]');
             const v = Math.min(15, Math.max(1, +s.textContent + +b.dataset.min3));
             s.textContent = v;
-            $('.fila .t small b').textContent = v + ' min';
+            $('#bAmbar').textContent = v + ' min';
           }),
       );
 
-      /* ── Aceptar: pasa a En curso con su hora ── */
+      /* ── Aceptar: pasa a En curso con la hora que sale del tiempo de Ajustes ── */
       function aceptar(card) {
-        const m = +$('[data-m]', card).textContent;
+        const m = tiempo();
         const lineas = $('.lineas', card).outerHTML;
         const art = document.createElement('article');
         art.className = 'ped';
@@ -3312,7 +4102,6 @@
           ${lineas}
           <div class="ppie">
             <span class="hora">Sale a las <b data-hora>${hhmm(AHORA + m)}</b></span>
-            <button class="boton-mas5" data-mas5>+5 min</button>
             <button class="boton-listo" data-listo><svg class="ico"><use href="#i-check"/></svg>Listo</button>
           </div>`;
         // En curso va por hora de salida: se mete en su sitio
@@ -3381,33 +4170,42 @@
         if (aRechazar) abrir('#hRechazar');
       };
 
-      /* ── En curso: +5 y Listo ── */
+      /* ── En curso: Listo. Lo de Uber espera al repartidor; lo del local, a que se cobre ── */
       function enganchar(p) {
-        const mas = $('[data-mas5]', p);
-        if (mas)
-          mas.onclick = (ev) => {
-            ev.stopPropagation();
-            const h = $('[data-hora]', p);
-            const [a, b] = h.textContent.split(':').map(Number);
-            const n = a * 60 + b + 5;
-            h.textContent = hhmm(n);
-            const queda = n - AHORA;
-            const ch = $('.chipt', p);
-            ch.innerHTML = `<svg class="ico"><use href="#i-reloj"/></svg>${queda} min`;
-            p.classList.toggle('t-ambar', queda <= +$('[data-m3]').textContent);
-          };
         const listo = $('[data-listo]', p);
         if (listo)
           listo.onclick = (ev) => {
             ev.stopPropagation();
             const local = p.dataset.p === 'local';
+            const casa = p.dataset.como === 'domicilio';
             p.className = 'ped';
             $('.lineas', p)?.remove();
             $('.pcab .chipt', p)?.remove();
-            $('.ppie', p).innerHTML = local
-              ? '<span class="chipt esperando"><svg class="ico"><use href="#i-persona"/></svg>Esperando al cliente</span><span class="chipt porcobrar">Por cobrar</span>'
-              : '<span class="chipt esperando"><svg class="ico"><use href="#i-moto"/></svg>Esperando al repartidor</span>';
+            if (local)
+              $('.pcab', p).insertAdjacentHTML(
+                'beforeend',
+                `<span class="total">${p.dataset.total}</span>`,
+              );
+            $('.ppie', p).innerHTML = !local
+              ? '<span class="chipt esperando"><svg class="ico"><use href="#i-moto"/></svg>Esperando al repartidor</span>'
+              : (casa
+                  ? '<span class="chipt esperando"><svg class="ico"><use href="#i-moto"/></svg>Con tu repartidor</span>'
+                  : '<span class="chipt esperando"><svg class="ico"><use href="#i-persona"/></svg>Espera al cliente</span>') +
+                `<span class="espacio"></span><button class="boton-cobrar" data-cobrar>Cobrar</button>`;
             $('#lEsperan').append(p);
+            enganchar(p);
+            contar();
+          };
+        const cobrar = $('[data-cobrar]', p);
+        if (cobrar)
+          cobrar.onclick = (ev) => {
+            ev.stopPropagation();
+            const casa = p.dataset.como === 'domicilio';
+            const fila = document.createElement('div');
+            fila.className = 'fila-hecha';
+            fila.innerHTML = `<span class="lg mini lg-local"><svg class="ico"><use href="#i-${casa ? 'moto' : 'bolsa'}"/></svg></span><span class="q"><b>${p.dataset.nombre}</b> · ${casa ? 'a domicilio' : 'lo recogió'}</span><span>${hhmm(AHORA)}</span><span class="ok"><svg class="ico"><use href="#i-check"/></svg></span>`;
+            $('#lSalieron').prepend(fila);
+            p.remove();
             contar();
           };
       }
@@ -3435,26 +4233,199 @@
             $('#tTienda').textContent = 'Pausada';
             $('#sTienda').textContent = q === 'mañana' ? 'Hasta mañana' : 'Vuelve en ' + q;
             $('#tUber').style.color = 'var(--mal)';
+            $('#tAbrir').innerHTML = 'Volver a abrir<small>Los pedidos entran otra vez</small>';
             $('[data-abrir]').hidden = false;
             $('#menuTienda').hidden = true;
           }),
       );
-      $('[data-retraso]').onclick = () => {
-        $('#pTienda').className = 'punto';
-        $('#tTienda').textContent = 'Con retraso';
-        $('#sTienda').textContent = '+10 min · una hora';
-        $('#tUber').style.color = 'var(--ate)';
-        $('[data-abrir]').hidden = false;
-        $('#menuTienda').hidden = true;
-      };
+      $$('[data-retraso]').forEach(
+        (b) =>
+          (b.onclick = () => {
+            $('#pTienda').className = 'punto';
+            $('#tTienda').textContent = 'Con retraso';
+            $('#sTienda').textContent = `+${b.dataset.retraso} min · hasta ${hhmm(AHORA + 60)}`;
+            $('#tUber').style.color = 'var(--ate)';
+            $('#tAbrir').innerHTML = 'Quitar el retraso<small>Vuelve tu tiempo de siempre</small>';
+            $('[data-abrir]').hidden = false;
+            $('#menuTienda').hidden = true;
+          }),
+      );
       $('[data-abrir]').onclick = () => {
         $('#pTienda').className = 'punto';
         $('#tTienda').textContent = 'Abierta';
-        $('#sTienda').textContent = 'Uber Eats · 15 min';
+        $('#sTienda').textContent = `Uber Eats · ${tiempo()} min`;
         $('#tUber').style.color = '';
         $('[data-abrir]').hidden = true;
         $('#menuTienda').hidden = true;
       };
+
+      /* ── La venta: la rápida de siempre, o a nombre de un cliente del local ── */
+      let lineas = [];
+      let seguido = false;
+      const eur = (c) => (c / 100).toFixed(2).replace('.', ',') + ' €';
+      function modoVenta(m) {
+        $('#cabLlevar').hidden = m !== 'llevar';
+        $('#cabRapida').hidden = m !== 'rapida';
+        $('#opRapida').hidden = m !== 'rapida';
+        $('#metRapida').hidden = m !== 'rapida';
+        $('#bMandar').hidden = m !== 'llevar';
+      }
+      function pintarPedido() {
+        $('#lineasp').innerHTML = lineas.length
+          ? lineas
+              .map(
+                (l) =>
+                  `<li><i>${l.n}</i><span>${l.nombre}</span><span class="eur">${eur(l.n * l.c)}</span></li>`,
+              )
+              .join('')
+          : '<li class="vacia">Toca los platos de la carta</li>';
+        const total = lineas.reduce((s, l) => s + l.n * l.c, 0);
+        $('#totalp').textContent = eur(total);
+        $('#bMandar').disabled = !lineas.length;
+        return total;
+      }
+      $$('.plato').forEach(
+        (b) =>
+          (b.onclick = () => {
+            const l = lineas.find((x) => x.nombre === b.dataset.plato);
+            if (l) l.n++;
+            else
+              lineas.push({
+                nombre: b.dataset.plato,
+                c: Math.round(+b.dataset.precio * 100),
+                n: 1,
+              });
+            pintarPedido();
+          }),
+      );
+
+      /* Lo que se apunta del cliente */
+      const elegido = (sel) => $(`${sel} [aria-pressed="true"]`);
+      function cliente() {
+        const como = elegido('#elComo').dataset.como;
+        const calle = $('#fCalle').value.trim();
+        const piso = $('#fPiso').value.trim();
+        const prog = elegido('#elCuando').dataset.cuando === 'prog';
+        const pago = elegido('#elPago').dataset.pago;
+        const con = elegido('#cambio .horas')?.textContent.trim();
+        return {
+          como,
+          nombre: $('#fNombre').value.trim() || 'Sin nombre',
+          direccion: [calle || 'Calle Mayor 12', piso].filter(Boolean).join(', '),
+          calle: calle || 'Calle Mayor 12',
+          hora: prog ? elegido('#horas').textContent.trim() : null,
+          pago,
+          con: pago === 'Efectivo' && con && con !== 'Justo' ? con : null,
+        };
+      }
+      function pintarCabecera() {
+        const c = cliente();
+        const casa = c.como === 'domicilio';
+        $('#cabLlevar .lg').innerHTML =
+          `<svg class="ico"><use href="#i-${casa ? 'moto' : 'bolsa'}"/></svg>`;
+        $('#cNombre').textContent = c.nombre;
+        $('#cDonde').textContent = casa ? 'A domicilio · ' + c.direccion : 'Lo recoge en el local';
+        $('#cCuando').textContent =
+          (c.hora ? 'Para las ' + c.hora : 'Sobre las ' + hhmm(AHORA + tiempo())) +
+          ' · ' +
+          c.pago +
+          (c.con ? ', paga con ' + c.con : '');
+      }
+      function elegir(grupo, alElegir) {
+        $$('button', $(grupo)).forEach(
+          (b) =>
+            (b.onclick = () => {
+              $$('button', $(grupo)).forEach((x) =>
+                x.setAttribute('aria-pressed', String(x === b)),
+              );
+              alElegir?.(b);
+            }),
+        );
+      }
+      elegir('#elComo', (b) => ($('#fDireccion').hidden = b.dataset.como !== 'domicilio'));
+      elegir('#elCuando', (b) => ($('#horas').hidden = b.dataset.cuando !== 'prog'));
+      elegir('#horas');
+      elegir('#elPago', (b) => ($('#cambio').hidden = b.dataset.pago !== 'Efectivo'));
+      elegir('#cambio .horas');
+      $('[data-usar]').onclick = () => {
+        $('#fCalle').value = 'Calle Mayor 12';
+        $('#fPiso').value = '2.º B';
+        $('#conocido').hidden = true;
+      };
+      $('[data-seguir]').onclick = () => {
+        seguido = true;
+        pintarCabecera();
+        cerrarHojas();
+      };
+      $('[data-cambiar]').onclick = () => abrir('#hLlevar');
+
+      /* Mandar a cocina: sale en En curso por su hora, o en Programados si es para luego */
+      $('#bMandar').onclick = () => {
+        const total = pintarPedido();
+        const c = cliente();
+        const casa = c.como === 'domicilio';
+        const icono = `<span class="lg lg-local"><svg class="ico"><use href="#i-${casa ? 'moto' : 'bolsa'}"/></svg></span>`;
+        const platos = lineas.reduce((s, l) => s + l.n, 0);
+        const art = document.createElement('article');
+        art.dataset.p = 'local';
+        art.dataset.nombre = c.nombre;
+        art.dataset.como = c.como;
+        art.dataset.total = eur(total);
+        if (c.hora) {
+          const [h, m] = c.hora.split(':').map(Number);
+          art.className = 'ped prog';
+          art.innerHTML = `
+            <div class="pcab">${icono}
+              <div class="quien"><b>${c.nombre}</b><small>${casa ? 'A domicilio' : 'Lo recoge'} · ${platos} ${platos === 1 ? 'plato' : 'platos'} · ${eur(total)}</small></div>
+              <span class="chipt"><svg class="ico"><use href="#i-reloj"/></svg>Para las ${c.hora}</span>
+            </div>
+            <div class="ppie"><span class="hora">Pasa sola a cocina a las <b>${hhmm(h * 60 + m - tiempo())}</b></span></div>`;
+          $('#lProg').append(art);
+        } else {
+          const salida = AHORA + tiempo();
+          art.className = 'ped';
+          art.innerHTML = `
+            <div class="pcab">${icono}
+              <div class="quien"><b>${c.nombre}</b><small>${casa ? 'A domicilio · ' + c.calle : 'Lo recoge · ' + c.pago}</small></div>
+              <span class="chipt"><svg class="ico"><use href="#i-reloj"/></svg>${tiempo()} min</span>
+            </div>
+            <ul class="lineas">${lineas.map((l) => `<li><i>${l.n}</i><span>${l.nombre}</span></li>`).join('')}</ul>
+            <div class="ppie">
+              <span class="hora">${casa ? 'Sale' : 'Recoge'} a las <b data-hora>${hhmm(salida)}</b></span>
+              <span class="chipt pago"><svg class="ico"><use href="#i-${c.pago === 'Efectivo' ? 'cajon' : 'tarjeta'}"/></svg><b>${c.con ? 'con ' + c.con : eur(total)}</b></span>
+              <button class="boton-listo" data-listo><svg class="ico"><use href="#i-check"/></svg>Listo</button>
+            </div>`;
+          const despues = $$('#lCurso .ped').find((p) => {
+            const hh = $('[data-hora]', p);
+            if (!hh) return false;
+            const [a, b] = hh.textContent.split(':').map(Number);
+            return a * 60 + b > salida;
+          });
+          $('#lCurso').insertBefore(art, despues ?? null);
+          enganchar(art);
+        }
+        lineas = [];
+        seguido = false;
+        ir('tablero');
+        contar();
+        art.scrollIntoView({ block: 'nearest' });
+        art.animate(
+          [
+            { boxShadow: '0 0 0 6px rgba(255,122,0,.55)', transform: 'scale(.97)' },
+            { boxShadow: '0 0 0 0 rgba(255,122,0,0)', transform: 'none' },
+          ],
+          { duration: 900 },
+        );
+      };
+
+      /* Lo que se mandó y no se ha cobrado, en la rápida */
+      $('#bSinCobrar').onclick = (ev) => {
+        ev.stopPropagation();
+        $('#menuSinCobrar').hidden = !$('#menuSinCobrar').hidden;
+      };
+      document.addEventListener('click', (ev) => {
+        if (!ev.target.closest('#cabRapida')) $('#menuSinCobrar').hidden = true;
+      });
 
       /* ── Conectar, paso a paso ── */
       function pasoConectar(n) {
@@ -3497,7 +4468,7 @@
 
       /* ── La cuenta atrás de los 90 segundos ── */
       setInterval(() => {
-        $$('#lNuevos .ped').forEach((c) => {
+        $$('#lNuevos .ped.nuevo').forEach((c) => {
           let s = Math.max(0, +c.dataset.s - 1);
           c.dataset.s = s;
           const ll = $('[data-llama]', c);

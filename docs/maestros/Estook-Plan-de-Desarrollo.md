@@ -517,12 +517,14 @@ HECHO       L · La limpieza: fuera Cuaderno, Pulse, Costes, Tareas y las pesta�
             · LA AMPLIACIÓN (0153): los fallos, el comandero y la carta, la ficha (M13),
               calendario y vacaciones (M14) y las reservas (M32)
             · AUDITORÍA 3, de todo Estook, y sus arreglos (0154, 0155; migraciones 0137 a 0143)
-AHORA       → lo que queda de T7 (M20C, maqueta aprobada el 29-nov): M20C · 1 · las ventas de
-              hoy y lo cobrado (0156, en producción) → M20C · 2 · cobrar sin internet en la caja
-              para Windows (0157, migración 0145, caja 1.4.0, en su rama). R3 · 2 · 2 · Los
-              descuentos, aplazados (Richi, 27-nov: por ahora, el descuento va en el precio)
-            → T6 · 3 · NO VERI*FACTU → T8 · Android (con el proveedor de cobro decidido)
-            → AUDITORÍA 2 → M29 · Uber Eats (cuando den el acceso)
+            · lo que queda de T7 (M20C · 1 y 2, 0156 y 0157) · T6 · 3 · NO VERI*FACTU (0158, 0159)
+            · Estook Pay · 1 (0160) y Pay · 2 · 1, el alta (0161) · el rediseño de cristal de
+              Estook TPV (0162 a 0171) · los descuentos (0173) · la web de estook.com (0174 a
+              0178) · la caja 1.10.0 (0179)
+AHORA       → M29 · 1 · Uber Eats, los pedidos (0180: adelantado por Richi el 11-dic)
+            → AUDITORÍA de Estook TPV, con M29 · 1 dentro, sin nada en medio
+            → M29 · 2 · La carta y lo agotado en Uber → Estook Pay · 2 (0161)
+            → T8 · Android → AUDITORÍA 2
 PERSONAS    → (M13 y M14, en la Ampliación) → M15 · Fichajes → M16b · APPCC
 LA CARTA    → M12 y M11 · La carta online y la carta para imprimir
 ESENCIAL    → M18 · Traer los datos de otro TPV
@@ -1158,6 +1160,8 @@ _Era «Piloto real», con tres locales durante un mes. Cambiado el 11-nov-2026 (
 
 **Necesario, y antes de vender** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.5): que los pedidos de reparto lleguen a la cocina. Uber Eats primero; después, otros canales (Glovo y Just Eat). **El acceso de integrador se pide ya**, porque tarda, y sin él no se empieza; si Uber tardara más que todo lo demás, se le pregunta a Richi si se vende sin él.
 
+**Adelantado y en dos entregas** (Richi, 11-dic; [0180](../decisiones/0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md), con [su maqueta](../maquetas/m29-para-llevar-y-uber-eats.html)): **M29 · 1 · Los pedidos**, antes de la auditoría de Estook TPV, y **M29 · 2 · La carta y lo agotado en Uber**, después. Los pedidos se ven en **Para llevar**, en tres columnas —Nuevos, En curso y Acabados—, con el aviso que suena hasta aceptar o rechazar, el color de cada plataforma y el del tiempo; y se conectan en **Ajustes del TPV › Integraciones**. Se usa la API de pedidos nueva de Uber (_Order Fulfillment_, 1.0.0), comprobada el 11-dic.
+
 **Objetivo.** Que un pedido de una plataforma de reparto entre en Estook por el mismo sitio que una venta del TPV, y alimente lo mismo.
 
 **Entra.** Sección de **Integraciones** con sus tres estados honestos (disponible, próximamente, manual) · marco de adaptadores de canal con interfaz común · **Uber Eats** como primera implementación, con lo comprobado el 27-sep-2026 en la Arquitectura, capítulo 10: **el restaurante autoriza a Estook** con OAuth de código de autorización (`eats.pos_provisioning`), se **empareja cada tienda con su local por la dirección** y se activa la integración en ella, y Estook trabaja con credenciales de cliente y sus alcances · verificación de la firma `X-Uber-Signature` (HMAC-SHA256 del cuerpo) · los avisos de pedido nuevo, cancelado y programado, de tienda dada de alta o de baja y de tienda abierta o pausada · aceptar, rechazar, cancelar y corregir el carrito · gestión del pedido desde la interfaz de Estook · idempotencia por identificador de pedido · registro de eventos, reintentos y recuperación tras corte.
@@ -1219,7 +1223,7 @@ Código en su rama con commits legibles · migraciones numeradas y reversibles �
 4. Ningún módulo empieza con el anterior a medias.
 5. **Antes de M8 hay que haber decidido quién ejecuta los procesos de fondo.** La bandeja de salida y la cola de trabajos existen desde M2 y nadie las llama: en cuanto un módulo dependa de un evento, eso deja de ser gratis. **Decidido**: `pg_cron` llamando a nuestra API ([0016](../decisiones/0016-el-reloj-es-pg-cron-llamando-a-la-api.md)), y **se monta en M7**, porque la actualización diaria de la ficha de Google lo necesita.
 6. **Estook TPV va justo después de M10**, en el orden de la cabecera de D, y **M19a antes de M20A**.
-7. **M29 va con el dominio cerrado, y no es un descuido**: después de Estook TPV entero, y antes de vender ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md)). Una integración sobre un dominio a medio cerrar se rehace entera. M30 se quitó.
+7. **M29 va con el dominio cerrado, y no es un descuido**: una integración sobre un dominio a medio cerrar se rehace entera ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md)). **Desde el 11-dic va antes de la auditoría de Estook TPV** ([0180](../decisiones/0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md)): lo que toca —la cuenta de reparto, la cocina, las ventas, el almacén y la carta con sus canales— ya está cerrado, y lo que falta de Estook TPV (Pay · 2 y T8) no lo toca. Va antes de vender. M30 se quitó.
 8. **No se vende sin M28**: el visto bueno del amigo que lo prueba en su restaurante (0146). Un local de verdad vale más que seis meses de suposiciones.
 9. **La facturación no se enciende en producción** sin las once condiciones del capítulo 9 del Anexo; las tres primeras: todas las pruebas en verde contra el entorno de pruebas, la declaración responsable publicada en la app y la revisión del asesor fiscal, **que Richi dio por hecha el 11-nov-2026** (0146).
 10. **Antes del primer cliente que pague de verdad:** Supabase Pro con su copia diaria, **la copia semanal encendida**, la mudanza a Cloudflare Pages, el repositorio en privado y el contrato de encargado publicado ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md), [0062](../decisiones/0062-lo-legal.md), [0065](../decisiones/0065-el-coste-por-local-y-la-copia-aplazada.md)).

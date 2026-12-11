@@ -10,7 +10,7 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **`CLAUDE.md` y un ESTADO ligero** ([0182](docs/decisiones/0182-claude-md-y-un-estado-ligero.md)), en la rama `claude-md-y-estado` y su PR: solo documentos y sus pruebas. **Falta**: que Richi la fusione.
+- **`CLAUDE.md` y un ESTADO ligero** ([0182](docs/decisiones/0182-claude-md-y-un-estado-ligero.md)), en la rama `claude-md-y-estado` y la **PR #265**: solo documentos y sus pruebas. **Falta**: que Richi la fusione.
 - **M29 · 1 · 1 · Para llevar del local**, en `main` (#264, [0181](docs/decisiones/0181-m29-1-1-para-llevar-del-local.md)) y **migrada** (160 de 160, 11-dic). Revisada a fondo antes de fusionar (0181, apartado 5). **Falta**: desplegar la API y probarla en IKATZ ([sus pasos](docs/pasos/pasos-de-para-llevar-del-local.md), del 4 al 10).
 - **Lo siguiente: M29 · 1 · 2 · Uber Eats, los pedidos** (apartado 3). Sin empezar: no hay rama.
 - **La caja 1.10.0**, en `main` (#263, [0179](docs/decisiones/0179-la-caja-1-10-0-impresoras-de-todas-las-marcas.md)): falta la prueba 51, con la Epson del amigo ([sus pasos](docs/pasos/pasos-de-la-caja-1-10-0.md)).
@@ -38,7 +38,7 @@
 
 - **IMPORTANTE, que no se olvide: el titular de Estook.** Richi se da de alta (autónomo o S.L.) **cuando llegue el primer cliente que pague, no antes** (3-dic): el código no depende de eso y los proveedores ya dan sus API. Giulietta (M28) es un piloto en **NO VERI\*FACTU**: con su certificado digital, la prueba 49 hecha y la declaración responsable, que lleva el nombre y el NIF de quien hace Estook (hoy, Richi, que la firma en el admin; 0173). Los textos legales ya lo nombran a él (`apps/web/src/Legal.tsx`). **Cobrar con tarjeta no se ofrece a nadie** hasta acabar Pay · 2 y el piloto (0161).
 
-1. **Para llevar del local**: desplegar la API y probarla ([sus pasos](docs/pasos/pasos-de-para-llevar-del-local.md)); y fusionar la PR de `CLAUDE.md`.
+1. **Para llevar del local**: desplegar la API y probarla ([sus pasos](docs/pasos/pasos-de-para-llevar-del-local.md)); y fusionar la #265 (`CLAUDE.md`).
 2. **Uber Eats (M29), lo primero ahora** ([0180](docs/decisiones/0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md)): en Uber, la app de pruebas tiene **los acuerdos firmados y el acceso a pruebas concedido** (11-dic), y el panel, relleno (apartado 8). **Para M29 · 1 · 2**: pedir las tiendas de prueba a su soporte, el secreto en Supabase y, con la API desplegada, la dirección de los avisos; «Verify Integration», al final.
 3. **El ticket sin internet** (0159): falta **la prueba 49** (con su paso 10, sin internet) y **la 48**. Y **la prueba 47** (M20C · 1). De la Auditoría 3, **las 44 y 46**. Siguen pendientes de la 27 a la 43, cada una con sus pasos en [`pruebas-pendientes.md`](docs/pruebas-pendientes.md); **quedan también la 5 (sin internet) y la 6 (el local del amigo, [sus pasos](docs/pasos/pasos-en-el-local-del-amigo.md))**; la 4 espera a la impresora.
 4. **Estook Pay con Tapaya** ([0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md), [0161](docs/decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md)): **negociar la tarifa** (la oferta de precio de verdad se crea con lo acordado) y la prueba con el móvil de su madre. En su panel, solo «Plugin» y los logos y el naranja en «App Theme».

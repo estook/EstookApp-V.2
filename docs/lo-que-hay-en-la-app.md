@@ -94,7 +94,7 @@ Para que lo de después no obligue a rehacer lo de ahora (el detalle, en [el map
 
 ## 6 · Lo que está vivo
 
-Dónde vive cada pieza, cada servicio y cada clave: [Arquitectura](maestros/Estook-Arquitectura.md), capítulos 10 a 13, y [`config/claves.md`](config/claves.md). Lo que cambia y conviene tener a mano:
+Dónde vive cada pieza, cada servicio y cada clave: [Arquitectura](maestros/Estook-Arquitectura.md), capítulos 10 a 13, y [`config/claves.md`](../config/claves.md). Lo que cambia y conviene tener a mano:
 
 - **Base:** Supabase `efgtzujwjztihyiwgpwg`, Irlanda, **plan gratuito**. `.\estook.cmd bd:comprobar` la lee; `bd:comprobar-api`, la API desplegada.
 - **La API**, en Supabase Edge Functions, **pedida en Irlanda** con la cabecera `x-region` (0090, lección 193).

@@ -1474,3 +1474,8 @@
      bajar. Richi: «te dije que lo arreglases, y has optado por quitarla». **Si algo no funciona, se
      hace funcionar; quitarlo es otra decisión, que se pregunta.** Lo mismo con el vídeo: «por
      partes» resolvía el deslizamiento rápido a costa de que dejara de seguir a la mano.
+315. **Una prueba que lee los ficheros de git no ve los nuevos.** La de los enlaces pasó en el
+     ordenador y cayó en GitHub: `docs/lo-que-hay-en-la-app.md` llevaba un enlace roto, pero aún no
+     estaba añadido a git y la prueba solo miraba `git ls-files`. **Ahora mira también los nuevos**
+     (0182). Y al mover enlaces con reemplazos encadenados, el segundo puede deshacer el primero:
+     se comprueba el resultado, no el reemplazo.

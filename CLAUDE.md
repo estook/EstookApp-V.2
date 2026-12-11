@@ -8,11 +8,11 @@
 ## Al empezar
 
 1. **Lee [`ESTADO.md`](ESTADO.md) entero**: qué está a medias, en qué rama, qué espera de Richi y lo siguiente.
-2. **Mira el repositorio**: `git status`, `git branch --show-current`, `git fetch` y los pull requests abiertos. Si hay cambios sin guardar o una rama a medias, **no se borra, no se deshace y no se cambia de rama encima**: se pregunta a Richi.
+2. **Mira el repositorio**: `git status`, `git branch --show-current`, `git fetch` y los pull requests abiertos. Si hay cambios sin guardar o una rama a medias, **no se borra, no se deshace y no se cambia de rama encima**: se pregunta a Richi. Lo que ESTADO da por pendiente de Richi puede estar ya hecho: se mira (`.\estook.cmd bd:comprobar`, `bd:comprobar-api`) antes de pedírselo.
 3. **Dile a Richi dónde estamos y qué vas a hacer** antes de tocar código.
-4. **Lee solo lo que pide la tarea** (la tabla del final). No hace falta leerlo todo.
+4. **Lee solo lo que pide la tarea** (los dos últimos apartados). No hace falta leerlo todo.
 
-Trabajan **dos cuentas de la IA por turnos, nunca a la vez**, en el mismo ordenador y la misma carpeta. Lo que una sabe y la otra no, va aquí o en ESTADO: la memoria de cada cuenta no la ve la otra.
+Trabajan **dos cuentas de la IA por turnos, nunca a la vez**, en el mismo ordenador y la misma carpeta. Comparten las notas de memoria de la IA, pero **una regla que sirve siempre va aquí, en el repositorio**: las notas no se revisan en un pull request, no viajan con el proyecto y de ellas solo se carga el índice.
 
 ## Richi y cómo hablarle
 
@@ -50,13 +50,26 @@ Trabajan **dos cuentas de la IA por turnos, nunca a la vez**, en el mismo ordena
 
 **Los documentos, en el mismo pull request** (Plan, A2): `ESTADO.md` siempre; una decisión nueva en `docs/decisiones/` con su línea en el `LEEME`; el maestro y `docs/maestros/CAMBIOS.md`; el [mapa](docs/MAPA-de-modulos.md) si cambia qué queda; al cerrar una entrega, [la historia](docs/historia-de-los-modulos.md) y [lo que decidió la IA](docs/lo-que-decidio-la-ia.md); los pasos de Richi en `docs/pasos/` con su fila en [las pruebas pendientes](docs/pruebas-pendientes.md); [lo que hay en la app](docs/lo-que-hay-en-la-app.md) si cambia; y **este fichero, si cambia una regla**.
 
-**Al salir, o con poco límite**: todo en un commit **subido a su rama, sin fusionar**, y ESTADO (apartado 0) dice exactamente qué falta y en qué fichero.
+**Al salir, o con poco límite**: todo en un commit **subido a su rama, sin fusionar**, y ESTADO (apartado 0) dice exactamente qué falta y en qué fichero. **ESTADO no crece**: lo que pasa a ser pasado sale de él (a la historia de los módulos o a lo que hay en la app).
 
-## Qué leer según la tarea
+## Leer sin gastar
+
+- **Los maestros no se leen enteros** (el Anexo pesa 237 KB, el Plan 180 KB y el Manifiesto 141 KB): se buscan sus títulos y se lee la sección que toca. Igual las lecciones, la historia, lo que decidió la IA y las pruebas pendientes: **se busca por tema**.
+- **Las decisiones**: el [`LEEME`](docs/decisiones/LEEME.md) resume cada una en una fila; se abre entera solo la de lo que se toca.
+
+## Según lo que toque hacer
+
+- **Construir una entrega**: su ficha del Plan (parte D) → su decisión y su maqueta aprobada → las secciones de la Arquitectura y del Anexo que toque → el `CLAUDE.md` de la carpeta → la [plantilla de tarea](docs/plantilla-tarea.md). Una pantalla sin maqueta aprobada no se programa: primero la maqueta.
+- **Cambiar algo ya hecho**: la decisión que lo hizo y [lo que decidió la IA](docs/lo-que-decidio-la-ia.md); lo aprobado no se cambia sin preguntar, y el cambio lleva su decisión.
+- **Arreglar un fallo**: reproducirlo, buscar su tema en las lecciones, arreglarlo con una prueba que antes falle, y una lección si enseña algo.
+- **Una auditoría**: el Plan, E5 (cuándo y qué mira), [la carpeta de auditorías](docs/auditorias/LEEME.md) (la última sirve de modelo) y la [Auditoría de flujos](docs/maestros/Estook-Auditoria-de-Flujos.md).
+- **Los pasos para que Richi pruebe**: un fichero en `docs/pasos/` como los últimos, y su fila en las pruebas pendientes.
+- **Algo legal o de un servicio de fuera**: primero [lo investigado](docs/legal/lo-investigado.md); si no está, la fuente oficial, y se apunta ahí.
+
+## Dónde está cada cosa
 
 | Para…                                   | Se lee                                                                                                                                                                   |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Saber qué pasa hoy y lo siguiente       | [`ESTADO.md`](ESTADO.md)                                                                                                                                                 |
 | Saber si algo existe ya en la app       | [Lo que hay en la app](docs/lo-que-hay-en-la-app.md) y [el mapa](docs/MAPA-de-modulos.md)                                                                                |
 | **Qué entra en un módulo**              | **Su ficha en la parte D del [Plan](docs/maestros/Estook-Plan-de-Desarrollo.md)**: la única fuente. Las reglas y «Sin suposiciones», en A1; qué documento se toca, en A2 |
 | Qué es Estook                           | [Manifiesto](docs/maestros/Estook-Manifiesto.md)                                                                                                                         |
@@ -66,7 +79,7 @@ Trabajan **dos cuentas de la IA por turnos, nunca a la vez**, en el mismo ordena
 | Qué desencadena cada cambio             | [Auditoría de flujos](docs/maestros/Estook-Auditoria-de-Flujos.md)                                                                                                       |
 | Por qué está hecho así                  | [`docs/decisiones/`](docs/decisiones/LEEME.md) (182)                                                                                                                     |
 | Lo que decidió la IA por su cuenta      | [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md)                                                                                                           |
-| Lo aprendido fallando (314)             | [`docs/lecciones.md`](docs/lecciones.md): se busca por tema, no se lee entero                                                                                            |
+| Lo aprendido fallando (315)             | [`docs/lecciones.md`](docs/lecciones.md): se busca por tema, no se lee entero                                                                                            |
 | Lo legal, y lo ya investigado           | [`docs/legal/`](docs/legal/cumplimiento.md) · [lo investigado](docs/legal/lo-investigado.md)                                                                             |
 | Lo que Richi tiene que probar           | [`docs/pruebas-pendientes.md`](docs/pruebas-pendientes.md), con sus pasos en [`docs/pasos/`](docs/pasos/)                                                                |
 | Lo que hizo cada entrega                | [`docs/historia-de-los-modulos.md`](docs/historia-de-los-modulos.md) · lo que decía ESTADO antes, en [`docs/historia/`](docs/historia/LEEME.md)                          |

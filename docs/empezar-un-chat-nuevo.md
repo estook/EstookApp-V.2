@@ -61,8 +61,8 @@ Con una captura basta. Lo que ayuda de verdad es decir **qué estabas haciendo**
 
 El chat deja **todo subido a su rama, sin fusionar**, y escribe en `ESTADO.md` (apartado 0,
 «El relevo») qué falta exactamente y en qué fichero. Así el siguiente, de esta cuenta o de
-la otra, sigue con la frase de arriba. **Lo que una cuenta aprende de Richi y la otra
-necesita va a `CLAUDE.md`**, no solo a la memoria de esa cuenta: la otra no la ve.
+la otra, sigue con la frase de arriba. **Una regla nueva que se aprende de Richi va a
+`CLAUDE.md`**, no solo a las notas de memoria de la IA, que no viajan con el proyecto.
 
 ---
 

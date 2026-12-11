@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ALERGENOS, telefonoLimpio } from '@estook/dominio';
 import { tocarElServicio } from '../al-segundo.ts';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
+import { enNombreDelSistema } from '../pago.ts';
 import { elLocalDelServicio } from '../sala.ts';
 import { buscarAlCliente, type ElClienteEncontrado } from '../consultas/clientes-del-local.ts';
 
@@ -87,6 +88,22 @@ export const borrarAlCliente = comando<{ cliente_id: string }, { borrado: true }
              nota = null
        where cliente_id = ${entrada.cliente_id}::uuid and local_id = ${localId}::uuid
     `;
+    // Y sus pedidos para llevar (0181), igual: se quedan para contar, sin su teléfono, su calle ni su
+    // nota. Como sistema, porque borrar es de Ajustes y cambiar una entrega, de la sala; solo las de
+    // este cliente en este local. Con la API desplegada antes de migrar, no hay entregas (lección 225).
+    const [hayEntregas] = await contexto.sql<{ si: boolean }[]>`
+      select to_regclass('estook.entrega_de_la_cuenta') is not null as si
+    `;
+    if (hayEntregas?.si === true) {
+      await enNombreDelSistema(contexto, async () => {
+        await contexto.sql`
+          update estook.entrega_de_la_cuenta
+             set telefono = null, direccion = null, piso = null, nota = null,
+                 datos_borrados_en = coalesce(datos_borrados_en, ${contexto.ahora.toISOString()}::timestamptz)
+           where cliente_id = ${entrada.cliente_id}::uuid and local_id = ${localId}::uuid
+        `;
+      });
+    }
     await contexto.sql`
       delete from estook.cliente_del_local
        where id = ${entrada.cliente_id}::uuid and local_id = ${localId}::uuid

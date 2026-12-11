@@ -299,6 +299,8 @@ import {
   quitarPlato,
 } from './comandos/sala.ts';
 import { destachar, recuperar, tachar, todoFuera } from './comandos/cocina.ts';
+import { guardarLasIntegraciones, listoParaLlevar } from './comandos/para-llevar.ts';
+import { elClienteDeLlevar, lasIntegraciones, loDeLlevar } from './consultas/para-llevar.ts';
 import {
   archivarMesa,
   archivarZonaDeSala,
@@ -754,6 +756,10 @@ export const catalogo = {
     [elPlano.nombre]: elPlano,
     [laMesa.nombre]: laMesa,
     [laCocina.nombre]: laCocina,
+    // M29 · 1 · 1 (0181): el tablero de Para llevar, el cliente por su teléfono y las integraciones.
+    [loDeLlevar.nombre]: loDeLlevar,
+    [elClienteDeLlevar.nombre]: elClienteDeLlevar,
+    [lasIntegraciones.nombre]: lasIntegraciones,
     // T4 · 1 (0116): los minutos del semáforo y el sonido, en la caja.
     [laCocinaYLaBarra.nombre]: laCocinaYLaBarra,
     // T5 · 1 (0119): las impresoras, sin su dirección, y cómo están para la sala.
@@ -1107,6 +1113,9 @@ export const catalogo = {
     //
     // La sala abre, pide, manda y **marcha**; la cocina tacha lo que sale y nunca marcha.
     [abrirMesa.nombre]: abrirMesa,
+    // Para llevar (0181): «Listo» en el tablero, y el tiempo y el ámbar en Ajustes › Integraciones.
+    [listoParaLlevar.nombre]: listoParaLlevar,
+    [guardarLasIntegraciones.nombre]: guardarLasIntegraciones,
     [pedir.nombre]: pedir,
     [cambiarPlatoDeLaMesa.nombre]: cambiarPlatoDeLaMesa,
     [quitarPlato.nombre]: quitarPlato,

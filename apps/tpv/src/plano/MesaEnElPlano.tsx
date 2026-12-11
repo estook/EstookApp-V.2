@@ -19,7 +19,6 @@ import { fondoDegradado, usarElReloj } from '@estook/ui';
 import { abrirlaPisaLaReserva } from '../reservas/logica.ts';
 import type { CuentaEnElPlano, EstadoDeLaMesa, MesaDelPlano, UnaReserva } from '../datos/tipos.ts';
 import {
-  elEstadoDeHoy,
   elPorQue,
   elPorQueEnPalabras,
   laPalabra,
@@ -32,7 +31,7 @@ import {
   loHechoEnCocina,
   minutosEnLaMesa,
 } from '../logica/comoVaLaMesa.ts';
-import { euros, laHora } from '../logica/texto.ts';
+import { euros } from '../logica/texto.ts';
 import { usarElLatido } from '../ganchos/usarElLatido.ts';
 import { redondeoDeLaForma } from './dibujo.tsx';
 import { usarQueQuepa } from '../ganchos/usarQueQuepa.ts';
@@ -691,66 +690,5 @@ export function MesaEnElPlano({
         {lasEsquinas}
       </div>
     </>
-  );
-}
-
-/** Una cuenta sin mesa: la barra o para llevar, con su nombre. */
-export function TarjetaSinMesa({
-  cuenta,
-  alTocar,
-}: {
-  readonly cuenta: CuentaEnElPlano;
-  readonly alTocar: () => void;
-}) {
-  const estado = elEstadoDeHoy(cuenta.comoVa, cuenta);
-  const como = comoSeVe(estado, cuenta.retraso === true, elPorQue(cuenta));
-  const linea = loQueDice(estado, cuenta);
-  return (
-    <button
-      type="button"
-      onClick={alTocar}
-      aria-label={`${cuenta.titulo}: ${linea}${(cuenta.pendientes ?? []).length > 0 ? ', cobro pendiente en la caja' : ''}`}
-      style={como.color === null ? undefined : ({ '--color-mesa': como.color } as CSSProperties)}
-      className={[
-        'relative flex min-h-[7.5rem] flex-col gap-[3px] rounded-[22px] p-e3 text-left',
-        como.caja,
-      ].join(' ')}
-    >
-      <span className="flex w-full items-start justify-between gap-e1">
-        <span className="text-cuerpo font-bold">{cuenta.titulo}</span>
-        <Pastilla cuenta={cuenta} enLaEsquina={false} />
-      </span>
-      <span className="flex items-center gap-e1 text-secundario font-bold">
-        <IconoDelEstado como={como} />
-        <span className="truncate">{linea}</span>
-      </span>
-      {cuenta.paraLas !== undefined && cuenta.paraLas !== null && (
-        // Lo de llevar programado (0121): su hora, que es lo que importa.
-        <span className="self-start rounded-redondo bg-sobre-mesa-libre/20 px-e2 text-secundario font-bold">
-          Para las {laHora(cuenta.paraLas)}
-        </span>
-      )}
-      <span className="text-secundario font-semibold opacity-90">
-        {euros(laCifraDeLaMesa(cuenta))} €
-      </span>
-      {cuenta.pagada === true && (
-        <span
-          style={DORADO}
-          className="self-start rounded-redondo px-e2 text-etiqueta font-extrabold"
-        >
-          Pagada
-        </span>
-      )}
-      {cuenta.cuentaPedida === true && estado !== 'para_cobrar' && (
-        <span className="self-start rounded-redondo bg-mesa-cuenta px-e2 text-etiqueta font-extrabold text-sobre-mesa-cuenta">
-          Cuenta pedida
-        </span>
-      )}
-      {(cuenta.pendientes ?? []).length > 0 && (
-        <span className="self-start rounded-redondo bg-mesa-libre px-e2 text-etiqueta font-bold text-sobre-mesa-libre">
-          Cobro en caja
-        </span>
-      )}
-    </button>
   );
 }

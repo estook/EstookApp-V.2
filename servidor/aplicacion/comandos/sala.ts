@@ -186,6 +186,22 @@ export const entradaAbrirMesa = z
      * la lista de espera.
      */
     espera_id: id.optional(),
+    /**
+     * **Para llevar del local** (M29 · 1 · 1, 0181): si lo recoge o va a domicilio, su teléfono y su
+     * dirección, y cómo pagará. Con el teléfono, la base recuerda al cliente en este local.
+     */
+    entrega: z
+      .object({
+        como: z.enum(['recoge', 'domicilio']),
+        telefono: z.string().trim().min(6).max(20).optional(),
+        direccion: z.string().trim().min(3).max(120).optional(),
+        piso: z.string().trim().min(1).max(40).optional(),
+        nota: z.string().trim().min(1).max(120).optional(),
+        forma_prevista: z.enum(['efectivo', 'tarjeta', 'bizum']).optional(),
+        paga_con: z.number().int().min(1).max(100000).optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 export type EntradaAbrirMesa = z.infer<typeof entradaAbrirMesa>;
@@ -222,6 +238,32 @@ export const abrirMesa = comando<EntradaAbrirMesa, { cuentaId: string; yaEstaba:
       if (minutos < 0 || minutos > 24 * 60) {
         throw new FalloDeAplicacion('faltan_datos', {
           porque: 'La hora de recogida es de ahora a 24 horas vista.',
+        });
+      }
+    }
+    const entrega = entrada.entrega;
+    if (entrega !== undefined) {
+      if (tipo !== 'para_llevar') {
+        throw new FalloDeAplicacion('faltan_datos', {
+          porque: 'Solo lo de llevar se recoge o va a domicilio.',
+        });
+      }
+      if (entrada.nombre === undefined) {
+        throw new FalloDeAplicacion('faltan_datos', {
+          porque: 'Pon su nombre, para saber de quién es al salir.',
+        });
+      }
+      if (
+        entrega.como === 'domicilio' &&
+        (entrega.telefono === undefined || entrega.direccion === undefined)
+      ) {
+        throw new FalloDeAplicacion('faltan_datos', {
+          porque: 'A domicilio hace falta su teléfono y su dirección, para el repartidor.',
+        });
+      }
+      if (entrega.paga_con !== undefined && entrega.forma_prevista !== 'efectivo') {
+        throw new FalloDeAplicacion('faltan_datos', {
+          porque: '«Con cuánto paga» es para el efectivo: así el repartidor lleva el cambio.',
         });
       }
     }
@@ -315,6 +357,21 @@ export const abrirMesa = comando<EntradaAbrirMesa, { cuentaId: string; yaEstaba:
         ${entrada.reserva_id ?? null}::uuid
       )
     `;
+    if (entrega !== undefined) {
+      // La base crea o encuentra al cliente por su teléfono (0160), solo en este local.
+      await contexto.sql`
+        insert into estook.entrega_de_la_cuenta
+          (cuenta_id, local_id, como, telefono, direccion, piso, nota, forma_prevista, paga_con, creada_en)
+        values (
+          ${entrada.cuenta_id}::uuid, ${localId}::uuid, ${entrega.como}, ${entrega.telefono ?? null},
+          ${entrega.como === 'domicilio' ? (entrega.direccion ?? null) : null},
+          ${entrega.como === 'domicilio' ? (entrega.piso ?? null) : null},
+          ${entrega.como === 'domicilio' ? (entrega.nota ?? null) : null},
+          ${entrega.forma_prevista ?? null}, ${entrega.paga_con ?? null},
+          ${contexto.ahora.toISOString()}::timestamptz
+        )
+      `;
+    }
     if (entrada.reserva_id !== undefined) {
       await contexto.sql`
         update estook.reserva
@@ -350,6 +407,8 @@ export const abrirMesa = comando<EntradaAbrirMesa, { cuentaId: string; yaEstaba:
       ...(entrada.espera_id === undefined ? {} : { espera_id: entrada.espera_id }),
       por_pases: porPases,
       ...(paraLas === null ? {} : { para_las: paraLas.toISOString() }),
+      // En la auditoría, cómo se lleva; el teléfono y la dirección, no (son de la persona).
+      ...(entrega === undefined ? {} : { entrega: entrega.como }),
     });
     return { cuentaId: entrada.cuenta_id, yaEstaba: false };
   },

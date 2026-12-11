@@ -517,12 +517,15 @@ HECHO       L · La limpieza: fuera Cuaderno, Pulse, Costes, Tareas y las pesta�
             · LA AMPLIACIÓN (0153): los fallos, el comandero y la carta, la ficha (M13),
               calendario y vacaciones (M14) y las reservas (M32)
             · AUDITORÍA 3, de todo Estook, y sus arreglos (0154, 0155; migraciones 0137 a 0143)
-AHORA       → lo que queda de T7 (M20C, maqueta aprobada el 29-nov): M20C · 1 · las ventas de
-              hoy y lo cobrado (0156, en producción) → M20C · 2 · cobrar sin internet en la caja
-              para Windows (0157, migración 0145, caja 1.4.0, en su rama). R3 · 2 · 2 · Los
-              descuentos, aplazados (Richi, 27-nov: por ahora, el descuento va en el precio)
-            → T6 · 3 · NO VERI*FACTU → T8 · Android (con el proveedor de cobro decidido)
-            → AUDITORÍA 2 → M29 · Uber Eats (cuando den el acceso)
+            · lo que queda de T7 (M20C · 1 y 2, 0156 y 0157) · T6 · 3 · NO VERI*FACTU (0158, 0159)
+            · Estook Pay · 1 (0160) y Pay · 2 · 1, el alta (0161) · el rediseño de cristal de
+              Estook TPV (0162 a 0171) · los descuentos (0173) · la web de estook.com (0174 a
+              0178) · la caja 1.10.0 (0179)
+AHORA       → M29 · 1 · 1 · Para llevar del local (0181, hecha)
+            → M29 · 1 · 2 · Uber Eats, los pedidos (0180: adelantado por Richi el 11-dic)
+            → AUDITORÍA de Estook TPV, con M29 · 1 dentro, sin nada en medio
+            → M29 · 2 · La carta y lo agotado en Uber → Estook Pay · 2 (0161)
+            → T8 · Android → AUDITORÍA 2
 PERSONAS    → (M13 y M14, en la Ampliación) → M15 · Fichajes → M16b · APPCC
 LA CARTA    → M12 y M11 · La carta online y la carta para imprimir
 ESENCIAL    → M18 · Traer los datos de otro TPV
@@ -1158,11 +1161,19 @@ _Era «Piloto real», con tres locales durante un mes. Cambiado el 11-nov-2026 (
 
 **Necesario, y antes de vender** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.5): que los pedidos de reparto lleguen a la cocina. Uber Eats primero; después, otros canales (Glovo y Just Eat). **El acceso de integrador se pide ya**, porque tarda, y sin él no se empieza; si Uber tardara más que todo lo demás, se le pregunta a Richi si se vende sin él.
 
+**Adelantado y en dos entregas** (Richi, 11-dic; [0180](../decisiones/0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md), con [su maqueta](../maquetas/m29-para-llevar-y-uber-eats.html)): **M29 · 1 · Los pedidos**, antes de la auditoría de Estook TPV, y **M29 · 2 · La carta y lo agotado en Uber**, después. Los pedidos se ven en **Para llevar**, en tres columnas —Nuevos, En curso y Acabados—, con el aviso que suena hasta aceptar o rechazar, el color de cada plataforma y el del tiempo; y se conectan en **Ajustes del TPV › Integraciones**. Se usa la API de pedidos nueva de Uber (_Order Fulfillment_, 1.0.0), comprobada el 11-dic. **Con las respuestas de Richi** (11-dic, tarde): aceptar es un toque, con **el tiempo de preparación de Ajustes**, que también se le manda a Uber; «vamos con retraso» con lo que Uber permite; y **«Para llevar del local»** en el mismo tablero (el cliente primero —recoge o a domicilio, para cuándo y cómo paga— y la venta rápida a su nombre), con lo que **la venta rápida pierde su botón «Para llevar»** y la barra se queda en la Sala, con sus taburetes. **M29 · 2** sube la carta desde Estook, y con ella llegan lo agotado y que lo vendido en Uber baje del almacén.
+
+**Hecho.** **M29 · 1 · 1 · Para llevar del local** ([0181](../decisiones/0181-m29-1-1-para-llevar-del-local.md); Richi aprobó la maqueta y dijo sí a recordar a los clientes por su teléfono, 11-dic): el tablero de tres columnas con las plataformas en «Próximamente», la hoja del cliente y la venta rápida a su nombre con «Mandar a cocina», Listo y Cobrar, el cliente que se recuerda en su local, la rápida sin «Para llevar» y con «Sin cobrar», la sala sin la zona «Barra», y Ajustes › Integraciones con el tiempo de preparación, que usa también la cocina con lo programado.
+
+**Falta.** **M29 · 1 · 2 · Uber Eats, los pedidos** (conectar, recibir con su aviso, aceptar y rechazar, listo en Uber, pausar y «vamos con retraso», y antes de las ventas, quién factura) y **M29 · 2 · La carta y lo agotado en Uber**. Después, Glovo y Just Eat.
+
+**Reglas.** Las tres críticas de abajo —la de arquitectura, la de datos y la de conexión— y «Qué NO entra». Lo del local para llevar se cobra con el cobro de siempre (0144) y sus clientes solo se ven en su local.
+
 **Objetivo.** Que un pedido de una plataforma de reparto entre en Estook por el mismo sitio que una venta del TPV, y alimente lo mismo.
 
 **Entra.** Sección de **Integraciones** con sus tres estados honestos (disponible, próximamente, manual) · marco de adaptadores de canal con interfaz común · **Uber Eats** como primera implementación, con lo comprobado el 27-sep-2026 en la Arquitectura, capítulo 10: **el restaurante autoriza a Estook** con OAuth de código de autorización (`eats.pos_provisioning`), se **empareja cada tienda con su local por la dirección** y se activa la integración en ella, y Estook trabaja con credenciales de cliente y sus alcances · verificación de la firma `X-Uber-Signature` (HMAC-SHA256 del cuerpo) · los avisos de pedido nuevo, cancelado y programado, de tienda dada de alta o de baja y de tienda abierta o pausada · aceptar, rechazar, cancelar y corregir el carrito · gestión del pedido desde la interfaz de Estook · idempotencia por identificador de pedido · registro de eventos, reintentos y recuperación tras corte.
 
-**Y si el local cobra con Estook** (Anexo, 10.8): el pedido aceptado **entra en la cocina de Estook TPV** como una cuenta de tipo `reparto`, por partidas, sin pasar por el cobro · **lo agotado en Estook se agota en Uber** y **la tienda se pausa desde Estook**, las dos cosas solo si la carta del canal se sube desde Estook por su API de menús.
+**Y si el local cobra con Estook** (Anexo, 10.8): el pedido aceptado **entra en la cocina de Estook TPV** como una cuenta de tipo `reparto`, por partidas, sin pasar por el cobro · **lo agotado en Estook se agota en Uber**, solo si la carta del canal se sube desde Estook por su API de menús · y **la tienda se pausa desde Estook**, que no depende de la carta (comprobado el 11-dic, 0180).
 
 **Regla crítica de arquitectura.** El webhook **acusa recibo y encola**; no hace el trabajo. Uber exige aceptar o rechazar en menos de 11 minutos y medio o cancela el pedido solo —y **a los 90 segundos llama por teléfono al local**—, así que la respuesta la da un trabajo que trae el pedido completo por API, en segundos. Encaja con la bandeja de salida y la cola de M2.
 
@@ -1219,7 +1230,7 @@ Código en su rama con commits legibles · migraciones numeradas y reversibles �
 4. Ningún módulo empieza con el anterior a medias.
 5. **Antes de M8 hay que haber decidido quién ejecuta los procesos de fondo.** La bandeja de salida y la cola de trabajos existen desde M2 y nadie las llama: en cuanto un módulo dependa de un evento, eso deja de ser gratis. **Decidido**: `pg_cron` llamando a nuestra API ([0016](../decisiones/0016-el-reloj-es-pg-cron-llamando-a-la-api.md)), y **se monta en M7**, porque la actualización diaria de la ficha de Google lo necesita.
 6. **Estook TPV va justo después de M10**, en el orden de la cabecera de D, y **M19a antes de M20A**.
-7. **M29 va con el dominio cerrado, y no es un descuido**: después de Estook TPV entero, y antes de vender ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md)). Una integración sobre un dominio a medio cerrar se rehace entera. M30 se quitó.
+7. **M29 va con el dominio cerrado, y no es un descuido**: una integración sobre un dominio a medio cerrar se rehace entera ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md)). **Desde el 11-dic va antes de la auditoría de Estook TPV** ([0180](../decisiones/0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md)): lo que toca —la cuenta de reparto, la cocina, las ventas, el almacén y la carta con sus canales— ya está cerrado, y lo que falta de Estook TPV (Pay · 2 y T8) no lo toca. Va antes de vender. M30 se quitó.
 8. **No se vende sin M28**: el visto bueno del amigo que lo prueba en su restaurante (0146). Un local de verdad vale más que seis meses de suposiciones.
 9. **La facturación no se enciende en producción** sin las once condiciones del capítulo 9 del Anexo; las tres primeras: todas las pruebas en verde contra el entorno de pruebas, la declaración responsable publicada en la app y la revisión del asesor fiscal, **que Richi dio por hecha el 11-nov-2026** (0146).
 10. **Antes del primer cliente que pague de verdad:** Supabase Pro con su copia diaria, **la copia semanal encendida**, la mudanza a Cloudflare Pages, el repositorio en privado y el contrato de encargado publicado ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md), [0062](../decisiones/0062-lo-legal.md), [0065](../decisiones/0065-el-coste-por-local-y-la-copia-aplazada.md)).

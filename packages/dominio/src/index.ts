@@ -1810,3 +1810,21 @@ export type {
   SensorDelCajon,
   TablaDeLetras,
 } from './como-se-imprime.ts';
+
+// ── Para llevar del local (M29 · 1 · 1, 0181) ───────────────────────────────────
+export {
+  BILLETES_PARA_PAGAR,
+  MINUTOS_DEL_AMBAR_PARA_LLEVAR,
+  MINUTOS_DE_PREPARACION,
+  TOPES_DE_LOS_MINUTOS_DEL_AMBAR,
+  TOPES_DE_LOS_MINUTOS_DE_PREPARACION,
+  cuandoEmpiezaLaCocina,
+  elCambioDelRepartidor,
+  elColorDeLlevar,
+  esUnTelefonoEntero,
+  esperaSuHora,
+  laHoraDeSalida,
+  lasCifrasDelTelefono,
+  losMinutosQueQuedan,
+} from './para-llevar.ts';
+export type { ColorDeLlevar, ComoSeLleva } from './para-llevar.ts';

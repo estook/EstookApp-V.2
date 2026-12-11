@@ -1,17 +1,16 @@
 import { useState } from 'react';
-import { Boton, Campo, ErrorEnCristiano, Hoja, fondoDegradado } from '@estook/ui';
+import { Boton, ErrorEnCristiano, Hoja, fondoDegradado } from '@estook/ui';
 import { IconoJuntar, IconoPases, type Icono } from '@estook/iconos';
 import { usarAbrirLaMesa } from '../ganchos/usarAbrirLaMesa.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { MesaDelPlano, UnaReserva } from '../datos/tipos.ts';
 import { abrirlaPisaLaReserva, cuantoFalta } from '../reservas/logica.ts';
-import { laHoraDeHoy, losCuartosDeAhora } from '../logica/texto.ts';
 
 /**
  * Abrir una mesa (0106, «AbrirMesa»): los comensales y cómo sale la cocina; lo demás se cambia luego
- * en las opciones de la mesa. **Lo de llevar no pregunta cómo sale** (Richi, 28-oct): sale todo junto,
- * que se lo llevan entero. **Y se programa**: el cliente llama y lo quiere para las 21:30;
- * «Programar» y la hora (0121). **En medio y en dos pasos** desde la Ampliación (0153).
+ * en las opciones de la mesa. **En medio y en dos pasos** desde la Ampliación (0153). **Lo de llevar ya no
+ * se abre aquí** (M29 · 1 · 1, 0181): «Para llevar del local», con la hoja del cliente; y lo de barra, en
+ * la venta rápida.
  *
  * El id de la cuenta nace aquí: si la red se corta y se vuelve a pulsar, no se abren dos.
  * Si otro camarero la abrió un segundo antes, se entra en la suya.
@@ -23,8 +22,7 @@ export function AbrirMesa({
   alIrAOtra,
   alCerrar,
 }: {
-  /** Nula: en barra o para llevar, sin mesa. */
-  readonly mesa: MesaDelPlano | null;
+  readonly mesa: MesaDelPlano;
   /** La reserva que espera esta mesa (la Ampliación 5 · 1, 0153): abrirla avisa, sin bloquear. */
   readonly reserva?: UnaReserva | null;
   /** Otra mesa libre y sin reserva, para proponerla. */
@@ -32,9 +30,7 @@ export function AbrirMesa({
   readonly alIrAOtra?: (mesa: MesaDelPlano) => void;
   readonly alCerrar: () => void;
 }) {
-  return mesa === null ? (
-    <AbrirSinMesa alCerrar={alCerrar} />
-  ) : (
+  return (
     <AbrirUnaMesa
       mesa={mesa}
       reserva={reserva}
@@ -337,211 +333,5 @@ function Cuadrado({
       <span className="text-seccion font-bold">{titulo}</span>
       <span className="text-secundario text-texto-suave">{detalle}</span>
     </button>
-  );
-}
-
-/**
- * Abrir en barra o para llevar (0106; lo de llevar, programado a una hora, 0121): dónde, el nombre y,
- * si es para llevar, para cuándo. En medio también, como abrir una mesa (0153).
- */
-function AbrirSinMesa({ alCerrar }: { readonly alCerrar: () => void }) {
-  const [cuentaId] = useState(() => crypto.randomUUID());
-  const [porPases, setPorPases] = useState(true);
-  const [tipo, setTipo] = useState<'barra' | 'para_llevar'>('barra');
-  const [nombre, setNombre] = useState('');
-  /** Lo de llevar, para cuándo: nulo, para ya. */
-  const [paraLas, setParaLas] = useState<Date | null>(null);
-  const [programando, setProgramando] = useState(false);
-  const { abrir, abriendo, fallo } = usarAbrirLaMesa(
-    cuentaId,
-    `${tipo === 'barra' ? 'Barra' : 'Para llevar'} · abierta`,
-  );
-  const sePuede = !(tipo === 'para_llevar' && programando && paraLas === null);
-  const programado = tipo === 'para_llevar' && programando ? paraLas : null;
-
-  return (
-    <Hoja
-      abierta
-      enMedio
-      alCerrar={alCerrar}
-      titulo="En barra o para llevar"
-      pie={
-        <Boton
-          tono="principal"
-          tamano="l"
-          ancho
-          disabled={!sePuede}
-          cargando={abriendo}
-          textoCargando="Abriendo"
-          onClick={() => {
-            void abrir({
-              cuenta_id: cuentaId,
-              tipo,
-              por_pases: porPases,
-              ...(nombre.trim() === '' ? {} : { nombre: nombre.trim() }),
-              ...(programado === null ? {} : { para_las: programado.toISOString() }),
-            });
-          }}
-        >
-          Abrir
-        </Boton>
-      }
-    >
-      <div className="flex flex-col gap-e5 pt-e2">
-        <Eleccion
-          pregunta="¿Dónde?"
-          opciones={[
-            { valor: 'barra', texto: 'En barra' },
-            { valor: 'para_llevar', texto: 'Para llevar' },
-          ]}
-          elegida={tipo}
-          alElegir={(v) => {
-            setTipo(v as 'barra' | 'para_llevar');
-          }}
-        />
-        <Campo
-          etiqueta="Nombre (si quieres)"
-          value={nombre}
-          maxLength={40}
-          placeholder="Laura, Iker…"
-          onChange={(e) => {
-            setNombre(e.target.value);
-          }}
-        />
-        {tipo === 'para_llevar' && (
-          <>
-            <Eleccion
-              pregunta="¿Para cuándo?"
-              opciones={[
-                { valor: 'ya', texto: 'Ahora' },
-                { valor: 'programar', texto: 'Programar', ayuda: 'a una hora' },
-              ]}
-              elegida={programando ? 'programar' : 'ya'}
-              alElegir={(v) => {
-                setProgramando(v === 'programar');
-              }}
-            />
-            {programando && <LaHora elegida={paraLas} alElegir={setParaLas} />}
-          </>
-        )}
-        {tipo === 'barra' && (
-          <Eleccion
-            pregunta="¿Cómo sale la cocina?"
-            opciones={[
-              { valor: 'pases', texto: 'Por pases', ayuda: 'P2 espera a que lo marches' },
-              { valor: 'junto', texto: 'Marcha y pasa', ayuda: 'sale todo a la vez' },
-            ]}
-            elegida={porPases ? 'pases' : 'junto'}
-            alElegir={(v) => {
-              setPorPases(v === 'pases');
-            }}
-          />
-        )}
-        {fallo !== null && <ErrorEnCristiano error={fallo} />}
-      </div>
-    </Hoja>
-  );
-}
-
-/**
- * **La hora de recogida** (0121): los cuartos de las próximas tres horas, a un toque, y «Otra
- * hora» para lo que no está. Una hora que ya ha pasado hoy es de mañana.
- */
-function LaHora({
-  elegida,
-  alElegir,
-}: {
-  readonly elegida: Date | null;
-  readonly alElegir: (cuando: Date) => void;
-}) {
-  const [otra, setOtra] = useState('');
-  const cuartos = losCuartosDeAhora(new Date(Date.now()), 12);
-  const hora = (d: Date) => d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  return (
-    <fieldset className="flex flex-col gap-e3">
-      <legend className="mb-e3 text-seccion font-bold">¿A qué hora lo recogen?</legend>
-      <div className="grid grid-cols-4 gap-e2 sm:grid-cols-6">
-        {cuartos.map((c) => (
-          <button
-            key={c.getTime()}
-            type="button"
-            aria-pressed={elegida?.getTime() === c.getTime()}
-            onClick={() => {
-              setOtra('');
-              alElegir(c);
-            }}
-            className={[
-              'min-h-toque-cocina rounded-grande font-bold tabular-nums',
-              elegida?.getTime() === c.getTime()
-                ? 'bg-texto text-superficie'
-                : 'border border-borde bg-superficie text-texto',
-            ].join(' ')}
-          >
-            {hora(c)}
-          </button>
-        ))}
-      </div>
-      <label className="flex flex-col gap-e2">
-        <span className="text-secundario font-semibold text-texto-tenue">Otra hora</span>
-        <input
-          type="time"
-          value={otra}
-          onChange={(e) => {
-            setOtra(e.target.value);
-            const cuando = laHoraDeHoy(e.target.value, new Date(Date.now()));
-            if (cuando !== null) alElegir(cuando);
-          }}
-          className="min-h-toque-cocina rounded-grande border-2 border-borde bg-superficie px-e4 text-seccion text-texto"
-        />
-      </label>
-    </fieldset>
-  );
-}
-
-export function Eleccion({
-  pregunta,
-  opciones,
-  elegida,
-  alElegir,
-}: {
-  readonly pregunta: string;
-  readonly opciones: readonly { valor: string; texto: string; ayuda?: string }[];
-  readonly elegida: string;
-  readonly alElegir: (valor: string) => void;
-}) {
-  return (
-    <fieldset className="flex flex-col gap-e3">
-      <legend className="mb-e3 text-seccion font-bold">{pregunta}</legend>
-      <div className="grid grid-cols-2 gap-e2">
-        {opciones.map((o) => (
-          <button
-            key={o.valor}
-            type="button"
-            aria-pressed={elegida === o.valor}
-            onClick={() => {
-              alElegir(o.valor);
-            }}
-            className={[
-              'flex min-h-toque-cocina flex-col items-start justify-center rounded-grande px-e4 py-e2 text-left',
-              elegida === o.valor
-                ? 'bg-texto text-superficie'
-                : 'border border-borde bg-superficie text-texto',
-            ].join(' ')}
-          >
-            <span className="font-bold">{o.texto}</span>
-            {o.ayuda !== undefined && (
-              <span
-                className={[
-                  'text-secundario',
-                  elegida === o.valor ? 'text-superficie/80' : 'text-texto-suave',
-                ].join(' ')}
-              >
-                {o.ayuda}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
-    </fieldset>
   );
 }

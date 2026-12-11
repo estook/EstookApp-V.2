@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import type { FormaDePago } from '@estook/dominio';
 import { Aviso, ErrorEnCristiano, Hoja, usarMedia } from '@estook/ui';
 import {
   IconoCobrar,
+  IconoComanda,
   IconoDinero,
   IconoEditar,
+  IconoFlechaAbajo,
+  IconoMoto,
   IconoMovil,
   IconoParaLlevar,
+  IconoPersona,
   IconoPrisa,
   IconoRejilla,
   IconoReintentar,
@@ -37,11 +41,19 @@ import {
   type Borrador,
 } from '../logica/comanda.ts';
 import type { PestanaDelPase } from '../logica/losPases.ts';
-import { eurosConSimbolo } from '../logica/texto.ts';
+import { cuantoLlevan, eurosConSimbolo } from '../logica/texto.ts';
 import { estamosSinInternet } from '../sinInternet/laConexion.ts';
 import { laCola } from '../sinInternet/laCola.ts';
 import { laHoraDeAhora, loMandadoParaLaCaja } from '../sinInternet/paraLaCaja.ts';
-import { irAlPlano } from '../navegar.ts';
+import { irA, irALaMesa, irAlPlano } from '../navegar.ts';
+import { usarLosMinutosDePreparacion } from '../ganchos/usarLoDeLlevar.ts';
+import { LaHojaDelCliente } from '../llevar/LaHojaDelCliente.tsx';
+import {
+  cuandoYComoPaga,
+  laEntrega,
+  UN_CLIENTE_NUEVO,
+  type ElClienteDelPedido,
+} from '../llevar/logica.ts';
 import {
   guardarLaVentaAMedias,
   laVentaSinMesa,
@@ -49,7 +61,7 @@ import {
   LOS_METODOS_DE_LA_RAPIDA,
   olvidarLaVentaAMedias,
 } from './sinMesa.ts';
-import type { MesaDelPlano } from '../datos/tipos.ts';
+import type { CuentaEnElPlano, MesaDelPlano } from '../datos/tipos.ts';
 
 /**
  * **La venta rápida** (el rediseño, 0148; Anexo 3.1; Richi, 17-nov: «ticar y cobrar, sin comensales,
@@ -64,9 +76,13 @@ import type { MesaDelPlano } from '../datos/tipos.ts';
  * tarjeta (naranja, «Datáfono») o Bizum (azul), si el local lo usa. En el móvil y la tablet de pie,
  * la carta ocupa la pantalla y el pedido sube desde la barra de abajo. Cobrar abre la
  * cuenta, la manda a cocina y a la barra y cobra con el cobro de siempre (0144), ya en ese método.
- * Lo opcional, al final y en una fila: **el nombre o el número** para cantarlo, **«Pasar a una
- * mesa»**, que se lleva lo ticado a esa mesa sin cobrar, y **«Para llevar»**, que se enciende y se
- * apaga (Richi, 6-dic: el «Aquí | Llevar» de arriba ocupaba demasiado).
+ * Lo opcional, al final y en una fila: **el nombre o el número** para cantarlo y **«Pasar a una
+ * mesa»**, que se lleva lo ticado a esa mesa sin cobrar. **«Para llevar» ya no está aquí** (M29 · 1 · 1,
+ * 0181; Richi, 11-dic): tiene su tablero; arriba, **«2 sin cobrar»** lleva a lo que se mandó y no se cobró.
+ *
+ * **«Para llevar del local»** (`#/llevar/nuevo`, 0181) es esta misma venta a nombre de un cliente: primero
+ * la hoja del cliente; arriba, quién es, cómo se lo lleva y cómo paga, con «Cambiar»; y abajo **un solo
+ * botón, «Mandar a cocina»**, que la abre para llevar y la deja en el tablero. Se cobra al recogerla.
  *
  * Lo ticado se queda en el aparato hasta cobrar o pasarlo: si se bloquea a medias, sigue ahí. **Sin
  * internet se cobra igual** (M20C · 2, 0157): se abre, se pide y se manda guardado en el aparato, y se
@@ -76,7 +92,7 @@ import type { MesaDelPlano } from '../datos/tipos.ts';
  * el aparato guarda esa cuenta y olvida el ticket suelto. Si se sale antes de cobrar, al volver sale
  * «Tienes un cobro a medias» con esa misma cuenta: nunca se abre otra con los mismos platos.
  */
-export function LaVentaRapida() {
+export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } = {}) {
   const { aparato } = usarSesion();
   const conectado = usarAlSegundo();
   const carta = usarLaCarta();
@@ -86,9 +102,14 @@ export function LaVentaRapida() {
   // Lo que lleva cada plato, para «LLEVA GLUTEN» en el papel de la caja sin internet (0123).
   const alergenosDe = (platoId: string): readonly string[] =>
     carta.data?.paginas.flatMap((p) => p.platos).find((p) => p.id === platoId)?.alergenos ?? [];
-  const clave = `venta-rapida-${aparato.terminalId}`;
+  // Lo de llevar, aparte: un ticket a medias de la rápida no se cuela en el de un cliente.
+  const clave = `${llevar ? 'venta-llevar' : 'venta-rapida'}-${aparato.terminalId}`;
   const [borrador, setBorrador] = useState<Borrador>(() => leerBorrador(clave));
-  const [tipo, setTipo] = useState<'barra' | 'para_llevar'>('barra');
+  const tipo: 'barra' | 'para_llevar' = llevar ? 'para_llevar' : 'barra';
+  /** Para llevar del local (0181): el cliente de la hoja; nulo hasta «Seguir con el pedido». */
+  const [cliente, setCliente] = useState<ElClienteDelPedido | null>(null);
+  const [conLaHoja, setConLaHoja] = useState(llevar);
+  const minutosDePreparacion = usarLosMinutosDePreparacion(llevar);
   const [nombre, setNombre] = useState('');
   const [poniendoNombre, setPoniendoNombre] = useState(false);
   const [pasando, setPasando] = useState(false);
@@ -100,8 +121,9 @@ export function LaVentaRapida() {
     readonly cuentaId: string;
     readonly forma: FormaDePago;
   } | null>(null);
+  // En lo de llevar no hay cobro a medias: se cobra al recogerlo, desde el tablero.
   const [aMedias, setAMedias] = useState<string | null>(() =>
-    leerLaVentaAMedias(aparato.terminalId),
+    llevar ? null : leerLaVentaAMedias(aparato.terminalId),
   );
   /** En el móvil y la tablet de pie: el pedido, en su hoja. */
   const [verElPedido, setVerElPedido] = useState(false);
@@ -118,7 +140,7 @@ export function LaVentaRapida() {
     if (fallo !== null && !tumbada) setVerElPedido(true);
   }, [fallo, tumbada]);
 
-  /** Dejarla en «Para llevar» (o que ya no esté): se olvida, y en la tablet y el móvil se cierra la hoja. */
+  /** Dejarla sin cobrar (o que ya no esté): se olvida, y en la tablet y el móvil se cierra la hoja. */
   const dejarLaAMedias = useCallback(() => {
     setVerElPedido(false);
     olvidarAMedias();
@@ -131,9 +153,19 @@ export function LaVentaRapida() {
   const deNuevo = () => {
     setBorrador([]);
     setNombre('');
-    setTipo('barra');
     setFallo(null);
   };
+
+  /** El nombre de la cuenta: el del cliente en lo de llevar; en la rápida, el que se le pone. */
+  const elNombre = (llevar ? (cliente?.nombre ?? '') : nombre).trim();
+  /** Lo que lleva `abrir_mesa` en lo de llevar: la entrega y, si se programó, la hora (0121). */
+  const loDeLlevar =
+    llevar && cliente !== null
+      ? {
+          entrega: laEntrega(cliente),
+          ...(cliente.paraLas === null ? {} : { para_las: cliente.paraLas.toISOString() }),
+        }
+      : {};
 
   const mesa = laVentaSinMesa(tipo);
   const grupos = losPasesDeLaComanda(mesa, borrador);
@@ -158,7 +190,7 @@ export function LaVentaRapida() {
     setFallo(null);
     setAviso(null);
     const cuentaId = crypto.randomUUID();
-    const conNombre = nombre.trim();
+    const conNombre = elNombre;
     const titulo =
       tipo === 'para_llevar'
         ? conNombre === ''
@@ -174,6 +206,7 @@ export function LaVentaRapida() {
         tipo,
         por_pases: false,
         ...(conNombre === '' ? {} : { nombre: conNombre }),
+        ...loDeLlevar,
       },
       cuentaId,
       { que: `${titulo} · abrir`, cuentaId, respuesta: { cuentaId } },
@@ -245,7 +278,8 @@ export function LaVentaRapida() {
       cuenta_id: cuentaId,
       tipo,
       por_pases: false,
-      ...(nombre.trim() === '' ? {} : { nombre: nombre.trim() }),
+      ...(elNombre === '' ? {} : { nombre: elNombre }),
+      ...loDeLlevar,
     });
     if (!abierta.ok) {
       setOcupado(false);
@@ -267,6 +301,18 @@ export function LaVentaRapida() {
     // Lo ticado ya es de esa cuenta: fuera del aparato, para no mandarlo dos veces.
     setBorrador([]);
     return cuentaId;
+  }
+
+  /** «Mandar a cocina» (0181): se abre para llevar a su nombre, se manda, y al tablero. */
+  async function mandarLoDeLlevar() {
+    if (cliente === null) {
+      setConLaHoja(true);
+      return;
+    }
+    const cuentaId = await abrirYMandar();
+    if (cuentaId === null) return;
+    setCliente(null);
+    irA('llevar');
   }
 
   async function cobrar(forma: FormaDePago) {
@@ -311,7 +357,7 @@ export function LaVentaRapida() {
 
   const cambiarElBorrador = (b: Borrador) => {
     if (aMedias !== null) {
-      setAviso('Primero cobra la venta a medias, o déjala en «Para llevar».');
+      setAviso('Primero cobra la venta a medias, o déjala sin cobrar.');
       return;
     }
     setBorrador(b);
@@ -340,7 +386,7 @@ export function LaVentaRapida() {
           </span>
           <b className="letra-[16px] font-extrabold">Toca un producto</b>
           <span className="letra-[13.5px] font-semibold text-texto-tenue">
-            Se cobra sin abrir mesa.
+            {llevar ? 'Va a cocina a su nombre.' : 'Se cobra sin abrir mesa.'}
           </span>
         </div>
       ) : (
@@ -388,37 +434,30 @@ export function LaVentaRapida() {
           </p>
         )}
         {fallo !== null && <ErrorEnCristiano error={fallo} />}
-        {/* Las tres opciones en una fila (Richi, 6-dic): «Aquí | Llevar» ocupaba demasiado, y
-            «Para llevar» es un botón que se enciende y se apaga, con su bolsa. */}
-        <div className="grid grid-cols-3 gap-2">
-          <BotonOpcional
-            icono={IconoEditar}
-            texto={nombre.trim() === '' ? 'Nombre o número' : 'Cambiar el nombre'}
-            corto={nombre.trim() === '' ? 'Nombre o nº' : 'Otro nombre'}
-            onClick={() => {
-              setPoniendoNombre(true);
-            }}
-          />
-          <BotonOpcional
-            icono={IconoRejilla}
-            texto="Pasar a una mesa"
-            corto="Pasar a mesa"
-            apagado={vacia || ocupado}
-            onClick={() => {
-              setVerElPedido(false);
-              setPasando(true);
-            }}
-          />
-          <BotonOpcional
-            icono={IconoParaLlevar}
-            texto="Para llevar"
-            corto="Para llevar"
-            puesto={tipo === 'para_llevar'}
-            onClick={() => {
-              setTipo(tipo === 'para_llevar' ? 'barra' : 'para_llevar');
-            }}
-          />
-        </div>
+        {/* Lo opcional en una fila (Richi, 6-dic). «Para llevar» ya no va aquí: tiene su tablero
+            (0181). En lo de llevar, nada: el cliente está arriba. */}
+        {!llevar && (
+          <div className="grid grid-cols-2 gap-2">
+            <BotonOpcional
+              icono={IconoEditar}
+              texto={nombre.trim() === '' ? 'Nombre o número' : 'Cambiar el nombre'}
+              corto={nombre.trim() === '' ? 'Nombre o nº' : 'Otro nombre'}
+              onClick={() => {
+                setPoniendoNombre(true);
+              }}
+            />
+            <BotonOpcional
+              icono={IconoRejilla}
+              texto="Pasar a una mesa"
+              corto="Pasar a mesa"
+              apagado={vacia || ocupado}
+              onClick={() => {
+                setVerElPedido(false);
+                setPasando(true);
+              }}
+            />
+          </div>
+        )}
         <div className="flex items-end justify-between px-1">
           <div>
             <small className="block letra-[13px] font-semibold text-texto-suave">
@@ -432,27 +471,88 @@ export function LaVentaRapida() {
             {eurosConSimbolo(total)}
           </b>
         </div>
-        <div
-          className="grid gap-2"
-          style={{ gridTemplateColumns: `repeat(${String(formas.length)}, minmax(0, 1fr))` }}
-        >
-          {formasEnOrden.map((f) => (
-            <BotonDelMetodo
-              key={f}
-              forma={f}
-              sinCajon={sinCajon}
-              apagado={vacia || ocupado}
-              onClick={() => {
-                setVerElPedido(false);
-                void cobrar(f);
-              }}
-            />
-          ))}
-        </div>
+        {llevar ? (
+          <button
+            type="button"
+            disabled={vacia || ocupado}
+            onClick={() => {
+              setVerElPedido(false);
+              void mandarLoDeLlevar();
+            }}
+            className="boton-naranja-grande flex h-[60px] items-center justify-center gap-2 rounded-[14px] letra-[16px] font-extrabold disabled:opacity-45"
+          >
+            <IconoComanda size={22} aria-hidden />
+            {ocupado ? 'Mandando…' : 'Mandar a cocina'}
+          </button>
+        ) : (
+          <div
+            className="grid gap-2"
+            style={{ gridTemplateColumns: `repeat(${String(formas.length)}, minmax(0, 1fr))` }}
+          >
+            {formasEnOrden.map((f) => (
+              <BotonDelMetodo
+                key={f}
+                forma={f}
+                sinCajon={sinCajon}
+                apagado={vacia || ocupado}
+                onClick={() => {
+                  setVerElPedido(false);
+                  void cobrar(f);
+                }}
+              />
+            ))}
+          </div>
+        )}
       </div>
     );
 
-  const laCabecera = (
+  /** Lo que se mandó desde la rápida y no se ha cobrado (0181): antes vivía en «Para llevar». */
+  const sinCobrar = (plano.data?.sinMesa ?? []).filter((c) => c.tipo === 'barra');
+
+  /** «2 sin cobrar», con su menú: hacia abajo en la columna de la caja; hacia arriba sobre la barra. */
+  const elBotonSinCobrar = (haciaArriba: boolean) =>
+    sinCobrar.length > 0 && <SinCobrar cuentas={sinCobrar} haciaArriba={haciaArriba} />;
+
+  const laCabecera = llevar ? (
+    <div className="flex items-center gap-3 border-b border-[var(--linea-vidrio)] px-4 pb-3 pt-4">
+      <span
+        aria-hidden
+        className="logo-del-local grid size-[46px] shrink-0 place-items-center rounded-[14px]"
+      >
+        {cliente?.como === 'domicilio' ? (
+          <IconoMoto size={24} strokeWidth={2.2} />
+        ) : (
+          <IconoParaLlevar size={24} strokeWidth={2.2} />
+        )}
+      </span>
+      <div className="min-w-0 flex-1 leading-[1.2]">
+        <h1 className="truncate letra-[17px] font-extrabold">
+          {cliente === null ? 'Para llevar del local' : cliente.nombre}
+        </h1>
+        {cliente !== null && (
+          <>
+            <small className="block truncate letra-[12.5px] font-semibold text-texto-tenue">
+              {cliente.como === 'domicilio'
+                ? `A domicilio${cliente.direccion.trim() === '' ? '' : ` · ${cliente.direccion.trim()}`}`
+                : 'Lo recoge'}
+            </small>
+            <small className="mt-px block letra-[12.5px] font-semibold text-texto-tenue">
+              {cuandoYComoPaga(cliente, Date.now(), minutosDePreparacion)}
+            </small>
+          </>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={() => {
+          setConLaHoja(true);
+        }}
+        className="shrink-0 rounded-[10px] px-e2 py-1 letra-[14px] font-bold text-[var(--naranja-letra)]"
+      >
+        Cambiar
+      </button>
+    </div>
+  ) : (
     <div className="flex items-center gap-3 border-b border-[var(--linea-vidrio)] px-4 pb-3 pt-4">
       <span
         aria-hidden
@@ -470,6 +570,7 @@ export function LaVentaRapida() {
             : `Pedido nuevo · ${String(unidades)} ${unidades === 1 ? 'unidad' : 'unidades'}`}
         </p>
       </div>
+      {elBotonSinCobrar(false)}
     </div>
   );
 
@@ -509,12 +610,7 @@ export function LaVentaRapida() {
   } else {
     // **La tablet de pie y el móvil**: la carta ocupa la pantalla y el pedido sube desde la barra.
     const laBarra = (
-      <div
-        className={[
-          'vidrio flex h-[72px] shrink-0 items-center gap-[10px] rounded-[24px] pl-4 pr-[10px]',
-          esTablet ? '' : 'absolute inset-x-3 bottom-3 z-10',
-        ].join(' ')}
-      >
+      <div className="vidrio flex h-[72px] w-full shrink-0 items-center gap-[10px] rounded-[24px] pl-4 pr-[10px]">
         <button
           type="button"
           aria-label={
@@ -551,27 +647,46 @@ export function LaVentaRapida() {
           }}
           className="boton-naranja-grande flex h-[52px] items-center gap-2 rounded-[14px] px-[18px] letra-[14.5px] font-bold disabled:opacity-50"
         >
-          <IconoCobrar size={20} />
-          Cobrar
+          {llevar ? <IconoComanda size={20} /> : <IconoCobrar size={20} />}
+          {llevar ? 'Mandar' : 'Cobrar'}
         </button>
+      </div>
+    );
+    // Lo de llevar (0181): quién es y cómo paga, arriba y siempre a la vista, con «Cambiar».
+    const elClienteArriba = llevar && (
+      <div className="vidrio shrink-0 overflow-hidden rounded-[24px] [&>div]:border-b-0 [&>div]:py-3">
+        {laCabecera}
+      </div>
+    );
+    const abajo = !verElPedido && (
+      <div
+        className={[
+          'flex flex-col items-end gap-2',
+          esTablet ? '' : 'absolute inset-x-3 bottom-3 z-10',
+        ].join(' ')}
+      >
+        {!llevar && elBotonSinCobrar(true)}
+        {laBarra}
       </div>
     );
     pantalla = esTablet ? (
       <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
+        {elClienteArriba}
         {elCatalogo(false, null)}
-        {!verElPedido && laBarra}
+        {abajo}
       </div>
     ) : (
       <div className="relative flex min-h-0 flex-1 flex-col">
+        {elClienteArriba !== false && <div className="px-3 pt-3">{elClienteArriba}</div>}
         {elCatalogo(true, null)}
-        {!verElPedido && laBarra}
+        {abajo}
       </div>
     );
   }
 
   return (
     <div className="fondo-con-luz flex h-pantalla flex-col text-texto">
-      <LaBarraDeArriba titulo="Venta rápida" />
+      <LaBarraDeArriba titulo={llevar ? 'Para llevar' : 'Venta rápida'} />
       {/* El interlineado de la maqueta (1,35), solo en la pantalla: las hojas, como siempre. */}
       <div className="flex min-h-0 flex-1 flex-col leading-[1.35]">{pantalla}</div>
       <LaBarraDeAbajo />
@@ -580,7 +695,11 @@ export function LaVentaRapida() {
       {verElPedido && !tumbada && cobrando === null && (
         <Hoja
           abierta
-          titulo={`Venta rápida${nombre.trim() === '' ? '' : ` · ${nombre.trim()}`}`}
+          titulo={
+            llevar
+              ? `Para llevar${elNombre === '' ? '' : ` · ${elNombre}`}`
+              : `Venta rápida${nombre.trim() === '' ? '' : ` · ${nombre.trim()}`}`
+          }
           alCerrar={() => {
             setVerElPedido(false);
           }}
@@ -591,6 +710,22 @@ export function LaVentaRapida() {
             {vaciar}
           </div>
         </Hoja>
+      )}
+
+      {conLaHoja && (
+        <LaHojaDelCliente
+          inicial={cliente ?? UN_CLIENTE_NUEVO}
+          minutosDePreparacion={minutosDePreparacion}
+          alSeguir={(c) => {
+            setCliente(c);
+            setConLaHoja(false);
+          }}
+          alCerrar={() => {
+            // Cerrar sin seguir es no apuntar nada: de vuelta al tablero.
+            setConLaHoja(false);
+            if (cliente === null) irA('llevar');
+          }}
+        />
       )}
 
       {cobrando !== null && (
@@ -604,7 +739,7 @@ export function LaVentaRapida() {
             setAviso('Cobrado. Otra venta.');
           }}
           alVolver={() => {
-            // Sigue a medias: al volver aquí se ve para cobrarla, y también está en «Para llevar».
+            // Sigue a medias: al volver aquí se ve para cobrarla, y también en «Sin cobrar».
             setCobrando(null);
             setFallo(null);
           }}
@@ -802,7 +937,7 @@ function LaVentaAMedias({
         onClick={alDejarla}
         className="min-h-toque rounded-[14px] text-secundario font-bold text-texto-suave underline underline-offset-4"
       >
-        Dejarla en «Para llevar» y empezar otra
+        Dejarla sin cobrar y empezar otra
       </button>
     </div>
   );
@@ -910,13 +1045,10 @@ function BotonOpcional({
   texto,
   corto,
   apagado = false,
-  puesto,
   onClick,
 }: {
   readonly icono: Icono;
   readonly texto: string;
-  /** Si es un botón que se enciende y se apaga («Para llevar»): encendido, en naranja. */
-  readonly puesto?: boolean;
   /** Lo que se lee debajo del icono; el nombre completo lo dice el botón a quien no ve. */
   readonly corto: string;
   readonly apagado?: boolean;
@@ -926,14 +1058,12 @@ function BotonOpcional({
     <button
       type="button"
       aria-label={texto}
-      aria-pressed={puesto}
       onClick={onClick}
       disabled={apagado}
       className={[
-        // El icono encima y la palabra debajo (el repaso del 6-dic): tres en fila caben enteros
-        // en el móvil y en la columna de la caja; en una línea se cortaban («Nombre o…»).
-        'flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-[5px] rounded-[14px] px-1 py-[7px] letra-[12.5px] font-bold leading-tight disabled:opacity-45 md:letra-[13px]',
-        puesto === true ? 'elegido-naranja' : 'relieve-fuerte',
+        // El icono encima y la palabra debajo (el repaso del 6-dic): caben enteros en el móvil y en
+        // la columna de la caja; en una línea se cortaban («Nombre o…»).
+        'relieve-fuerte flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-[5px] rounded-[14px] px-1 py-[7px] letra-[12.5px] font-bold leading-tight disabled:opacity-45 md:letra-[13px]',
       ].join(' ')}
     >
       <Dibujo size={19} aria-hidden className="shrink-0" />
@@ -941,5 +1071,97 @@ function BotonOpcional({
         {corto}
       </span>
     </button>
+  );
+}
+
+/**
+ * **«2 sin cobrar»** (0181; maqueta del 11-dic): lo que se mandó desde la rápida y no se cobró —antes, en
+ * la zona «Para llevar» del plano—. Tocar una la abre, como una mesa. Se cierra al tocar fuera o con
+ * Escape.
+ */
+function SinCobrar({
+  cuentas,
+  haciaArriba,
+}: {
+  readonly cuentas: readonly CuentaEnElPlano[];
+  /** Sobre la barra del móvil se abre hacia arriba; en la columna de la caja, hacia abajo. */
+  readonly haciaArriba: boolean;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (evento: PointerEvent) => {
+      if (!(evento.target instanceof Node) || caja.current?.contains(evento.target) !== true) {
+        setAbierto(false);
+      }
+    };
+    const escape = (evento: KeyboardEvent) => {
+      if (evento.key === 'Escape') setAbierto(false);
+    };
+    document.addEventListener('pointerdown', fuera);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', fuera);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [abierto]);
+  return (
+    <div ref={caja} className="relative shrink-0">
+      <button
+        type="button"
+        aria-haspopup="true"
+        aria-expanded={abierto}
+        onClick={() => {
+          setAbierto(!abierto);
+        }}
+        className={[
+          'inline-flex h-9 items-center gap-[6px] whitespace-nowrap rounded-[11px] bg-atencion-suave px-e3 letra-[13.5px] font-extrabold text-atencion',
+          haciaArriba ? 'shadow-[0_10px_24px_-14px_rgb(0_0_0/0.6)]' : '',
+        ].join(' ')}
+      >
+        {cuentas.length} sin cobrar
+        <IconoFlechaAbajo size={16} aria-hidden className={haciaArriba ? 'rotate-180' : ''} />
+      </button>
+      {abierto && (
+        <div
+          role="menu"
+          aria-label="Sin cobrar"
+          className={[
+            'vidrio-firme absolute right-0 z-30 flex w-[300px] max-w-[calc(100vw-2rem)] flex-col gap-[2px] rounded-[18px] border border-[var(--linea-vidrio-fuerte)] p-e2 shadow-[0_18px_40px_-18px_rgb(0_0_0/0.7)]',
+            haciaArriba ? 'bottom-[calc(100%+8px)]' : 'top-[calc(100%+8px)]',
+          ].join(' ')}
+        >
+          <p className="px-e2 pb-1 pt-[6px] letra-[12.5px] font-bold text-texto-tenue">
+            Se mandaron y no se han cobrado
+          </p>
+          {cuentas.map((c) => (
+            <button
+              key={c.cuentaId}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setAbierto(false);
+                irALaMesa(c.cuentaId);
+              }}
+              className="flex items-center gap-[10px] rounded-[12px] p-[10px] text-left letra-[14px] font-bold hover:bg-[var(--relieve)]"
+            >
+              <span className="grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-[var(--info-tinte)] text-info">
+                <IconoPersona size={18} aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{c.titulo}</span>
+                <small className="block letra-[12px] font-semibold text-texto-tenue">
+                  Hace {cuantoLlevan(c.minutos)}
+                </small>
+              </span>
+              <b className="whitespace-nowrap tabular-nums">
+                {eurosConSimbolo(c.pendienteCentimos ?? c.totalCentimos)}
+              </b>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

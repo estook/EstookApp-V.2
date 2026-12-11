@@ -1209,6 +1209,13 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'quitar_de_espera',
         // La Auditoría 3 (6.3): lo mismo que buscar al cliente, en el cuerpo y no en la dirección.
         'encontrar_al_cliente',
+        // Para llevar del local (M29 · 1 · 1, 0181): el tablero, el cliente por su teléfono, «Listo»,
+        // y Ajustes › Integraciones en la caja.
+        'lo_de_llevar',
+        'el_cliente_de_llevar',
+        'listo_para_llevar',
+        'las_integraciones',
+        'guardar_las_integraciones',
       ].sort(),
     );
   });

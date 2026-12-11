@@ -49,11 +49,14 @@ export function usarLosSitios(titulo: string | undefined): readonly UnSitio[] {
   // El plano ya está en la memoria de la sala: contarlo no pide nada más a la API (sin `queryFn`
   // ni `enabled`, solo mira lo que la sala ya leyó).
   const plano = useQuery<ElPlano>({ queryKey: ['sala', 'el_plano'], enabled: false });
-  const deLlevar = plano.data?.sinMesa.length ?? 0;
+  // **Lo de llevar abierto** (0181): lo que se hace y lo que espera a que lo recojan. Lo de la barra
+  // va en la venta rápida, en «Sin cobrar».
+  const deLlevar = plano.data?.sinMesa.filter((c) => c.tipo === 'para_llevar').length ?? 0;
   const porLlegar = reservas.data?.reservas.filter((r) => r.estado === 'reservada').length ?? 0;
   const enLaSala =
     titulo === undefined &&
     direccion !== 'llevar' &&
+    direccion !== 'llevar/nuevo' &&
     direccion !== 'rapida' &&
     direccion !== 'reservas' &&
     direccion !== 'facturas' &&
@@ -98,7 +101,7 @@ export function usarLosSitios(titulo: string | undefined): readonly UnSitio[] {
           etiqueta: 'Para llevar',
           icono: IconoParaLlevar,
           amarillo: false,
-          puesto: titulo === undefined && direccion === 'llevar',
+          puesto: direccion === 'llevar' || direccion === 'llevar/nuevo',
           cuantos: deLlevar > 0 ? deLlevar : null,
           ir: () => {
             irA('llevar');

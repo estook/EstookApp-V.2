@@ -1,0 +1,512 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { tokenDelAparato } from '@estook/dominio';
+import { codigoEn } from '../../servidor/dominio/doble-factor.ts';
+import { verifactiDeMentira } from '../../servidor/facturacion/verifacti-de-mentira.ts';
+import { pdfDeMentira } from '../../servidor/infraestructura/pdf.ts';
+import {
+  ADMIN_DE_EJEMPLO,
+  CLAVE_DE_EJEMPLO,
+  SECRETO_DEL_ADMIN_DE_EJEMPLO,
+} from '../semillas/acceso.ts';
+import { levantarBase, type BaseDePrueba } from './entorno.ts';
+import { elFallo, entrarFichando, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
+
+// Se cobra con su ticket, y el reloj recorre todo: con la batería entera, 5 s no llegan.
+vi.setConfig({ testTimeout: 30_000 });
+
+/**
+ * **Para llevar del local** (M29 · 1 · 1; decisiones 0180 y 0181, migración 0160), contra la base:
+ *
+ *   · abrir un pedido con su entrega (a domicilio, con su teléfono, su dirección y con cuánto paga) y
+ *     verlo en el tablero, con la hora a la que sale: la de mandarlo más el tiempo de preparación
+ *   · **el cliente, recordado por su teléfono** en su local: «Usar» propone su nombre y su dirección,
+ *     y lo que recoge no borra la dirección de la última vez
+ *   · lo que no vale: una entrega en la barra, a domicilio sin dirección, «con cuánto paga» sin
+ *     efectivo, sin nombre
+ *   · lo programado sale a su hora; «Listo» lo pasa a Acabados y lo saca de la cocina; cobrarlo lo
+ *     cierra y sale en «Ya salieron»; un pedido de antes, sin entrega, está listo si la cocina tacha
+ *   · Ajustes › Integraciones: el tiempo de preparación y el ámbar, y la cocina empieza con él
+ *   · **otro local no ve nada**, y a los ocho meses el reloj borra el teléfono y la dirección
+ */
+let base: BaseDePrueba;
+let api: ApiDePrueba;
+const verifacti = verifactiDeMentira();
+const motor = pdfDeMentira();
+const SECRETO = 'el-secreto-del-reloj-de-para-llevar';
+
+const ROSA = 'rosa@ejemplo.estook.com';
+const PABLO = 'pablo@ejemplo.estook.com'; // gerente de Casa Lola, otra empresa
+
+let barCentro: string;
+let llaveDeLaCaja: string;
+let llaveDeLaCocina: string;
+let rosaEnEstook: string;
+const plato: Record<string, string> = {};
+
+const comoDuena = async <T>(texto: string, valores: unknown[] = []) =>
+  (await base.bd.query<T>(texto, valores)).rows;
+
+async function enLaCaja(): Promise<string> {
+  const dentro = losDatos<{ turno: string }>(
+    await entrarFichando(api, llaveDeLaCaja, base.pinDe(ROSA, 'bar-centro'), llaveDeLaCaja),
+  );
+  return tokenDelAparato(dentro.turno, llaveDeLaCaja);
+}
+
+interface Pedido {
+  cuentaId: string;
+  nombre: string | null;
+  como: string;
+  telefono: string | null;
+  direccion: string | null;
+  piso: string | null;
+  formaPrevista: string | null;
+  pagaCon: number | null;
+  mandadoEn: string | null;
+  paraLas: string | null;
+  saleALas: string;
+  listo: boolean;
+  platos: { nombre: string; cantidad: number }[];
+  unidades: number;
+  totalCentimos: number;
+  pendienteCentimos: number;
+}
+interface Tablero {
+  minutosDePreparacion: number;
+  minutosDelAmbar: number;
+  enMarcha: Pedido[];
+  listos: Pedido[];
+  salieron: { cuentaId: string; nombre: string | null; como: string; totalCentimos: number }[];
+  salieronHoy: number;
+}
+
+const elTablero = async () =>
+  losDatos<Tablero>(await api.consultar(await enLaCaja(), 'lo_de_llevar', {}));
+const elPedido = (t: Tablero, cuentaId: string) =>
+  [...t.enMarcha, ...t.listos].find((p) => p.cuentaId === cuentaId);
+
+/** Abre un pedido para llevar con su entrega y lo manda a cocina, como «Mandar a cocina». */
+async function abrirYMandar(
+  entrada: Record<string, unknown>,
+  platos: readonly { nombre: string; cantidad?: number }[],
+): Promise<string> {
+  const cuenta = crypto.randomUUID();
+  const caja = await enLaCaja();
+  losDatos(
+    await api.ejecutar(caja, 'abrir_mesa', { cuenta_id: cuenta, tipo: 'para_llevar', ...entrada }),
+  );
+  losDatos(
+    await api.ejecutar(caja, 'mandar_a_cocina', {
+      cuenta_id: cuenta,
+      platos: platos.map((p) => ({
+        id: crypto.randomUUID(),
+        plato_id: plato[p.nombre],
+        ...(p.cantidad === undefined ? {} : { cantidad: p.cantidad }),
+      })),
+    }),
+  );
+  return cuenta;
+}
+
+beforeAll(async () => {
+  base = await levantarBase();
+  api = montarLaApi(base.bd, { facturacion: verifacti, pdf: motor });
+  barCentro = await base.localPorCodigo('bar-centro');
+  await comoDuena(
+    `update plataforma.reloj set huella = encode(sha256(convert_to($1, 'UTF8')), 'hex')`,
+    [SECRETO],
+  );
+  await comoDuena(
+    `insert into estook.suscripcion (organizacion_id, estado, de_la_casa)
+     select organizacion_id, 'activa', true from estook.local where id = $1
+     on conflict (organizacion_id) do update set de_la_casa = true`,
+    [barCentro],
+  );
+  const admin = losDatos<{ token: string }>(
+    await api.ejecutar(null, 'entrar_en_admin', {
+      correo: ADMIN_DE_EJEMPLO,
+      contrasena: CLAVE_DE_EJEMPLO,
+    }),
+  );
+  losDatos(
+    await api.ejecutar(admin.token, 'superar_doble_factor', {
+      codigo: await codigoEn(SECRETO_DEL_ADMIN_DE_EJEMPLO, new Date(Date.now())),
+    }),
+  );
+  losDatos(
+    await api.ejecutar(admin.token, 'admin_poner_la_empresa_de_pruebas', { local_id: barCentro }),
+  );
+  rosaEnEstook = await api.entrar(ROSA);
+  losDatos(
+    await api.ejecutar(rosaEnEstook, 'poner_las_series', {
+      ticket: 'T-PL',
+      factura: 'F-PL',
+      rectificativa: 'R-PL',
+      otro_programa: false,
+    }),
+  );
+  llaveDeLaCaja = losDatos<{ llave: string }>(
+    await api.ejecutar(rosaEnEstook, 'vincular_el_primer_aparato', {
+      local_id: barCentro,
+      funcion: 'caja',
+      nombre: 'Caja 1',
+      cajon_nuevo: 'Caja 1',
+    }),
+  ).llave;
+  const { codigo } = losDatos<{ codigo: string }>(
+    await api.ejecutar(await enLaCaja(), 'sacar_codigo_para_vincular', {
+      funcion: 'cocina',
+      nombre: 'Pantalla de cocina',
+    }),
+  );
+  llaveDeLaCocina = losDatos<{ llave: string }>(
+    await api.ejecutar(null, 'vincular_con_codigo', { codigo }),
+  ).llave;
+  rosaEnEstook = await api.entrar(ROSA);
+  for (const [seccion, nombre, precio] of [
+    ['Pizzas', 'Margarita', 950],
+    ['Pizzas', 'Barbacoa', 1250],
+  ] as const) {
+    const { seccionId } = losDatos<{ seccionId: string }>(
+      await api.ejecutar(rosaEnEstook, 'crear_seccion', { nombre: `${seccion} · ${nombre}` }),
+    );
+    const hechos = losDatos<{ creados: { platoId: string }[] }>(
+      await api.ejecutar(rosaEnEstook, 'crear_platos', {
+        seccion_id: seccionId,
+        platos: [{ nombre, precio_centimos: precio }],
+      }),
+    );
+    plato[nombre] = hechos.creados[0]?.platoId ?? '';
+  }
+  losDatos(
+    await api.ejecutar(await enLaCaja(), 'abrir_caja', {
+      turno_id: crypto.randomUUID(),
+      contado: { '5000': 3 },
+    }),
+  );
+}, 180_000);
+
+afterAll(async () => {
+  await base.cerrar();
+});
+
+let laura: string;
+
+describe('para llevar del local', () => {
+  it('a domicilio, con su teléfono y con cuánto paga: sale en el tablero con su hora', async () => {
+    laura = await abrirYMandar(
+      {
+        nombre: 'Laura García',
+        entrega: {
+          como: 'domicilio',
+          telefono: '+34 600 111 222',
+          direccion: 'Calle Mayor 12',
+          piso: '2.º B',
+          nota: 'Timbre roto, llamar',
+          forma_prevista: 'efectivo',
+          paga_con: 5000,
+        },
+      },
+      [{ nombre: 'Margarita', cantidad: 2 }, { nombre: 'Barbacoa' }],
+    );
+    const t = await elTablero();
+    expect(t.minutosDePreparacion).toBe(15);
+    expect(t.minutosDelAmbar).toBe(5);
+    const p = elPedido(t, laura);
+    expect(p).toMatchObject({
+      nombre: 'Laura García',
+      como: 'domicilio',
+      direccion: 'Calle Mayor 12',
+      piso: '2.º B',
+      formaPrevista: 'efectivo',
+      pagaCon: 5000,
+      listo: false,
+      unidades: 3,
+      totalCentimos: 3150,
+      pendienteCentimos: 3150,
+      paraLas: null,
+    });
+    expect(t.enMarcha.map((x) => x.cuentaId)).toContain(laura);
+    // Sale a la hora de mandarlo más el tiempo de preparación.
+    expect(Date.parse(p?.saleALas ?? '') - Date.parse(p?.mandadoEn ?? '')).toBe(15 * 60_000);
+  });
+
+  it('el cliente queda recordado por su teléfono, solo en su local', async () => {
+    const cliente = losDatos<{
+      nombre: string;
+      direccion: string | null;
+      piso: string | null;
+      nota: string | null;
+      veces: number;
+    } | null>(
+      await api.consultar(await enLaCaja(), 'el_cliente_de_llevar', { telefono: '600 11 12 22' }),
+    );
+    expect(cliente).toMatchObject({
+      nombre: 'Laura García',
+      direccion: 'Calle Mayor 12',
+      piso: '2.º B',
+      nota: 'Timbre roto, llamar',
+      veces: 1,
+    });
+    // Un teléfono que no ha pedido nunca: nadie.
+    expect(
+      losDatos(
+        await api.consultar(await enLaCaja(), 'el_cliente_de_llevar', { telefono: '699 999 999' }),
+      ),
+    ).toBeNull();
+
+    // Lo recoge otro día: cuenta como otra vez, y su dirección de la última vez se queda.
+    await abrirYMandar(
+      { nombre: 'Laura García', entrega: { como: 'recoge', telefono: '600111222' } },
+      [{ nombre: 'Margarita' }],
+    );
+    const otraVez = losDatos<{ veces: number; direccion: string | null }>(
+      await api.consultar(await enLaCaja(), 'el_cliente_de_llevar', { telefono: '600111222' }),
+    );
+    expect(otraVez).toMatchObject({ veces: 2, direccion: 'Calle Mayor 12' });
+
+    // Otra empresa no ve ni la entrega ni el cliente, ni aunque mire la tabla.
+    const pablo = await base.personaPorCorreo(PABLO);
+    const loQueVe = await base.comoPersona(
+      pablo,
+      async () =>
+        (
+          await base.bd.query<{ entregas: number; clientes: number }>(
+            `select (select count(*) from estook.entrega_de_la_cuenta)::int as entregas,
+                  (select count(*) from estook.cliente_del_local where cifras = '600111222')::int as clientes`,
+          )
+        ).rows[0],
+    );
+    expect(loQueVe).toEqual({ entregas: 0, clientes: 0 });
+  });
+
+  it('lo que no vale', async () => {
+    const caja = await enLaCaja();
+    const abrir = (entrada: Record<string, unknown>) =>
+      api.ejecutar(caja, 'abrir_mesa', { cuenta_id: crypto.randomUUID(), ...entrada });
+    // En la barra no hay entrega.
+    expect(
+      elFallo(await abrir({ tipo: 'barra', nombre: 'Jon', entrega: { como: 'recoge' } })),
+    ).toBe('faltan_datos');
+    // A domicilio, con su dirección y su teléfono.
+    expect(
+      elFallo(
+        await abrir({
+          tipo: 'para_llevar',
+          nombre: 'Jon',
+          entrega: { como: 'domicilio', telefono: '600222333' },
+        }),
+      ),
+    ).toBe('faltan_datos');
+    // «Con cuánto paga» es para el efectivo.
+    expect(
+      elFallo(
+        await abrir({
+          tipo: 'para_llevar',
+          nombre: 'Jon',
+          entrega: { como: 'recoge', forma_prevista: 'tarjeta', paga_con: 2000 },
+        }),
+      ),
+    ).toBe('faltan_datos');
+    // Sin nombre no se sabe de quién es.
+    expect(elFallo(await abrir({ tipo: 'para_llevar', entrega: { como: 'recoge' } }))).toBe(
+      'faltan_datos',
+    );
+  });
+
+  it('lo programado sale a su hora, y la cocina lo empieza con el tiempo de preparación', async () => {
+    const paraLas = new Date(Date.now() + 90 * 60_000);
+    paraLas.setUTCSeconds(0, 0);
+    const nerea = await abrirYMandar(
+      {
+        nombre: 'Nerea',
+        para_las: paraLas.toISOString(),
+        entrega: { como: 'recoge', forma_prevista: 'tarjeta' },
+      },
+      [{ nombre: 'Barbacoa' }],
+    );
+    const p = elPedido(await elTablero(), nerea);
+    expect(p?.paraLas).toBe(paraLas.toISOString().replace('.000', ''));
+    expect(Date.parse(p?.saleALas ?? '')).toBe(paraLas.getTime());
+    const pantalla = losDatos<{ ajustes: { minutosDePreparacion: number } }>(
+      await api.ejecutar(null, 'la_pantalla_de_cocina', { llave: llaveDeLaCocina }),
+    );
+    expect(pantalla.ajustes.minutosDePreparacion).toBe(15);
+  });
+
+  it('«Listo» lo pasa a Acabados y lo saca de la cocina; cobrado, sale en «Ya salieron»', async () => {
+    losDatos(await api.ejecutar(await enLaCaja(), 'listo_para_llevar', { cuenta_id: laura }));
+    const t = await elTablero();
+    expect(t.listos.map((p) => p.cuentaId)).toContain(laura);
+    expect(t.enMarcha.map((p) => p.cuentaId)).not.toContain(laura);
+    const enCocina = await comoDuena<{ sin_salir: number }>(
+      `select count(*) filter (where salio_en is null)::int as sin_salir
+         from estook.linea_de_cuenta where cuenta_id = $1 and quitada_en is null`,
+      [laura],
+    );
+    expect(enCocina[0]?.sin_salir).toBe(0);
+    // Dos veces no cambia la hora de listo.
+    losDatos(await api.ejecutar(await enLaCaja(), 'listo_para_llevar', { cuenta_id: laura }));
+
+    // Paga con 50 € al repartidor: el cobro de siempre, y se cierra.
+    const cobrado = losDatos<{ liberada: boolean }>(
+      await api.ejecutar(await enLaCaja(), 'cobrar', {
+        cobro_id: crypto.randomUUID(),
+        cuenta_id: laura,
+        que: 'toda',
+        importe: 3150,
+        pagos: [{ forma: 'efectivo', importe: 3150 }],
+        entregado: 5000,
+      }),
+    );
+    expect(cobrado.liberada).toBe(true);
+    const despues = await elTablero();
+    expect(elPedido(despues, laura)).toBeUndefined();
+    expect(despues.salieron[0]).toMatchObject({
+      cuentaId: laura,
+      nombre: 'Laura García',
+      como: 'domicilio',
+      totalCentimos: 3150,
+    });
+    expect(despues.salieronHoy).toBe(1);
+    // Ya cerrado, no se da por listo otra vez.
+    expect(
+      elFallo(await api.ejecutar(await enLaCaja(), 'listo_para_llevar', { cuenta_id: laura })),
+    ).toBe('ya_hecho');
+  });
+
+  it('un pedido de antes, sin entrega, está listo cuando la cocina tacha lo suyo', async () => {
+    const jon = await abrirYMandar({ nombre: 'Jon' }, [{ nombre: 'Margarita' }]);
+    const antes = elPedido(await elTablero(), jon);
+    expect(antes).toMatchObject({ como: 'recoge', listo: false, telefono: null });
+    const lineas = await comoDuena<{ id: string }>(
+      `select id::text as id from estook.linea_de_cuenta where cuenta_id = $1`,
+      [jon],
+    );
+    for (const { id } of lineas) {
+      losDatos(
+        await api.ejecutar(null, 'tachar_en_la_pantalla', { llave: llaveDeLaCocina, linea_id: id }),
+      );
+    }
+    expect(elPedido(await elTablero(), jon)?.listo).toBe(true);
+  });
+});
+
+describe('Ajustes › Integraciones', () => {
+  it('el tiempo de preparación y el ámbar, y la cocina empieza con el tiempo nuevo', async () => {
+    const antes = losDatos<{ minutosDePreparacion: number; plataformas: { id: string }[] }>(
+      await api.consultar(await enLaCaja(), 'las_integraciones', {}),
+    );
+    expect(antes.minutosDePreparacion).toBe(15);
+    expect(antes.plataformas.map((p) => p.id)).toEqual(['uber_eats', 'glovo', 'just_eat']);
+    const guardado = losDatos<{ minutosDePreparacion: number; minutosDelAmbar: number }>(
+      await api.ejecutar(await enLaCaja(), 'guardar_las_integraciones', {
+        minutos_de_preparacion: 25,
+        minutos_del_ambar: 8,
+      }),
+    );
+    expect(guardado).toMatchObject({ minutosDePreparacion: 25, minutosDelAmbar: 8 });
+    expect((await elTablero()).minutosDePreparacion).toBe(25);
+    const pantalla = losDatos<{ ajustes: { minutosDePreparacion: number } }>(
+      await api.ejecutar(null, 'la_pantalla_de_cocina', { llave: llaveDeLaCocina }),
+    );
+    expect(pantalla.ajustes.minutosDePreparacion).toBe(25);
+    // El ámbar avisa antes de que se acabe el tiempo.
+    expect(
+      elFallo(
+        await api.ejecutar(await enLaCaja(), 'guardar_las_integraciones', {
+          minutos_de_preparacion: 10,
+          minutos_del_ambar: 10,
+        }),
+      ),
+    ).toBe('faltan_datos');
+  });
+});
+
+describe('lo que borra el reloj', () => {
+  it('a los ocho meses, la entrega sin teléfono ni dirección; el cliente que pide se queda', async () => {
+    await comoDuena(
+      `update estook.entrega_de_la_cuenta set creada_en = now() - interval '9 months'
+        where cuenta_id = $1`,
+      [laura],
+    );
+    await comoDuena(
+      `update estook.cliente_del_local set creado_en = now() - interval '9 months'
+        where cifras = '600111222'`,
+    );
+    await api.despachador.latir(
+      { tokenDeSesion: null, correlacionId: crypto.randomUUID() },
+      SECRETO,
+    );
+    const [vieja] = await comoDuena<{
+      telefono: string | null;
+      direccion: string | null;
+      como: string;
+      borrada: boolean;
+    }>(
+      `select telefono, direccion, como, datos_borrados_en is not null as borrada
+         from estook.entrega_de_la_cuenta where cuenta_id = $1`,
+      [laura],
+    );
+    expect(vieja).toEqual({ telefono: null, direccion: null, como: 'domicilio', borrada: true });
+    // Pidió otra vez hace nada (lo que recogió): sigue siendo cliente.
+    const [cliente] = await comoDuena<{ n: number }>(
+      `select count(*)::int as n from estook.cliente_del_local where cifras = '600111222'`,
+    );
+    expect(cliente?.n).toBe(1);
+  });
+});
+
+describe('borrar al cliente (RGPD, art. 17)', () => {
+  it('sus pedidos para llevar se quedan, sin su teléfono, su calle ni su nota', async () => {
+    const cuenta = await abrirYMandar(
+      {
+        nombre: 'Iker',
+        entrega: {
+          como: 'domicilio',
+          telefono: '611 22 33 44',
+          direccion: 'Calle Nueva 3',
+          piso: '1.º A',
+          nota: 'Portal verde',
+          forma_prevista: 'tarjeta',
+        },
+      },
+      [{ nombre: 'Margarita' }],
+    );
+    const [suyo] = await comoDuena<{ id: string }>(
+      `select id::text as id from estook.cliente_del_local where cifras = '611223344'`,
+    );
+    expect(suyo).toBeDefined();
+    // Se borra en la app, en Servicio › Reservas › Clientes, como cualquier cliente del local.
+    losDatos(
+      await api.ejecutar(await api.entrar(ROSA), 'borrar_al_cliente', {
+        cliente_id: suyo?.id ?? '',
+      }),
+    );
+    const [entrega] = await comoDuena<{
+      telefono: string | null;
+      direccion: string | null;
+      piso: string | null;
+      nota: string | null;
+      cliente: string | null;
+      borrada: boolean;
+    }>(
+      `select telefono, direccion, piso, nota, cliente_id::text as cliente,
+              datos_borrados_en is not null as borrada
+         from estook.entrega_de_la_cuenta where cuenta_id = $1`,
+      [cuenta],
+    );
+    expect(entrega).toEqual({
+      telefono: null,
+      direccion: null,
+      piso: null,
+      nota: null,
+      cliente: null,
+      borrada: true,
+    });
+    const [quedan] = await comoDuena<{ n: number }>(
+      `select count(*)::int as n from estook.cliente_del_local where cifras = '611223344'`,
+    );
+    expect(quedan?.n).toBe(0);
+  });
+});

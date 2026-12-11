@@ -140,7 +140,12 @@ describe('la pantalla de cocina, sin PIN', () => {
     ]);
     // Ni un precio, ni un coste, ni un total: tampoco en la respuesta.
     expect(JSON.stringify(pantalla)).not.toMatch(/centimos|precio|coste|total/i);
-    expect(pantalla.ajustes).toEqual({ avisoMin: 10, tardeMin: 20, suena: true });
+    expect(pantalla.ajustes).toEqual({
+      avisoMin: 10,
+      tardeMin: 20,
+      suena: true,
+      minutosDePreparacion: 15,
+    });
   });
 
   it('la llave de un comandero no la abre, ni una que no existe', async () => {
@@ -320,7 +325,12 @@ describe('Ajustes del TPV › Cocina y barra', () => {
       // «A revisar» (0170): la mesa abierta demasiado, a las 2 h 30 de fábrica.
       minutosParaRevisar: 150,
     });
-    expect((await laPantalla()).ajustes).toEqual({ avisoMin: 8, tardeMin: 15, suena: false });
+    expect((await laPantalla()).ajustes).toEqual({
+      avisoMin: 8,
+      tardeMin: 15,
+      suena: false,
+      minutosDePreparacion: 15,
+    });
     // En la tablet de la sala no: los ajustes, en la caja (0115).
     expect(
       elFallo(

@@ -193,9 +193,11 @@ export async function elClienteDelTelefono(
  * nadie para siempre):
  *
  *   · la lista de espera de hace dos días (un nombre y quizá un teléfono que ya no sirven)
- *   · **los clientes que llevan ocho meses sin reservar** (Richi, 27-nov; antes, dos años)
+ *   · **los clientes que llevan ocho meses sin reservar ni pedir para llevar** (Richi, 27-nov; antes,
+ *     dos años; lo de llevar, desde la 0181)
  *   · **las reservas de hace más de ocho meses, sin los datos de la persona** (0142): se quedan para
  *     contar —cuántos vinieron, a qué hora, en qué mesa—, sin nombre, teléfono, correo ni nota
+ *   · **las entregas para llevar de hace más de ocho meses, sin teléfono, dirección ni nota** (0181)
  */
 export const MESES_QUE_SE_GUARDA_UN_CLIENTE = 8;
 
@@ -207,12 +209,37 @@ export async function limpiarLoDeLasReservas(contexto: Contexto): Promise<void> 
        set nombre = 'Cliente', telefono = null, correo = null, nota = null, datos_borrados_en = now()
      where datos_borrados_en is null and empieza < now() - make_interval(months => ${meses})
   `;
+  // **Para llevar** (0181): la entrega se queda sin teléfono, dirección ni nota a los ocho meses, y quien
+  // pide para llevar cuenta como quien reserva. Con la API desplegada antes de migrar no hay entregas.
+  const [hay] = await contexto.sql<{ si: boolean }[]>`
+    select to_regclass('estook.entrega_de_la_cuenta') is not null as si
+  `;
+  if (hay?.si !== true) {
+    await contexto.sql`
+      delete from estook.cliente_del_local c
+       where c.creado_en < now() - make_interval(months => ${meses})
+         and not exists (
+           select 1 from estook.reserva r
+            where r.cliente_id = c.id and r.creada_en >= now() - make_interval(months => ${meses})
+         )
+    `;
+    return;
+  }
+  await contexto.sql`
+    update estook.entrega_de_la_cuenta
+       set telefono = null, direccion = null, piso = null, nota = null, datos_borrados_en = now()
+     where datos_borrados_en is null and creada_en < now() - make_interval(months => ${meses})
+  `;
   await contexto.sql`
     delete from estook.cliente_del_local c
      where c.creado_en < now() - make_interval(months => ${meses})
        and not exists (
          select 1 from estook.reserva r
           where r.cliente_id = c.id and r.creada_en >= now() - make_interval(months => ${meses})
+       )
+       and not exists (
+         select 1 from estook.entrega_de_la_cuenta e
+          where e.cliente_id = c.id and e.creada_en >= now() - make_interval(months => ${meses})
        )
   `;
 }

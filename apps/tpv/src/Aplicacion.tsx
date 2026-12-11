@@ -9,6 +9,7 @@ import { LaPuerta } from './puerta/LaPuerta.tsx';
 import { InstalaEstookTpv } from './puerta/InstalaEstookTpv.tsx';
 import { LaVentaRapida } from './rapida/LaVentaRapida.tsx';
 import { ElPlano } from './plano/ElPlano.tsx';
+import { ElTableroDeLlevar } from './llevar/ElTableroDeLlevar.tsx';
 import { LaMesa } from './mesa/LaMesa.tsx';
 import { Fichar } from './inicio/Fichar.tsx';
 import { Agotados } from './inicio/Agotados.tsx';
@@ -99,7 +100,13 @@ function Dentro() {
   } else if (direccion === 'rapida') {
     // **La venta rápida** (0148), en la caja y en el comandero (la Ampliación, 0153, fallo 3): en el
     // comandero, el efectivo se deja para la caja, como al cobrar en la mesa (0145).
-    pantalla = <LaVentaRapida />;
+    pantalla = <LaVentaRapida key="rapida" />;
+  } else if (direccion === 'llevar') {
+    // **Para llevar** (M29 · 1 · 1, 0181): su tablero de tres columnas, en todos los aparatos de sala.
+    pantalla = <ElTableroDeLlevar />;
+  } else if (direccion === 'llevar/nuevo') {
+    // «Para llevar del local»: la venta rápida a nombre de un cliente, con su hoja.
+    pantalla = <LaVentaRapida key="llevar" llevar />;
   } else if (direccion === 'reservas') {
     // **Las reservas** (la Ampliación 5 · 1, 0153): en la caja, el comandero y el móvil.
     pantalla = <LasReservasDelTpv />;

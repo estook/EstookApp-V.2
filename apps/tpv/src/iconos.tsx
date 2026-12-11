@@ -5,6 +5,7 @@ import {
   IconoColor,
   IconoAparatos,
   IconoAyuda,
+  IconoEnchufe,
   IconoBluetooth,
   IconoCaja,
   IconoCajon,
@@ -62,7 +63,9 @@ export type Dibujo =
   | 'red'
   | 'usb'
   | 'bluetooth'
-  | 'ayuda';
+  | 'ayuda'
+  // Para llevar (M29 · 1 · 1, 0181): Ajustes › Integraciones.
+  | 'integraciones';
 
 const DE_LUCIDE: Readonly<Record<Dibujo, IconoDeLucide>> = {
   ajustes: IconoAjustes,
@@ -90,6 +93,7 @@ const DE_LUCIDE: Readonly<Record<Dibujo, IconoDeLucide>> = {
   usb: IconoUsb,
   bluetooth: IconoBluetooth,
   ayuda: IconoAyuda,
+  integraciones: IconoEnchufe,
 };
 
 export function Icono({ dibujo, lado = 24 }: { readonly dibujo: Dibujo; readonly lado?: number }) {

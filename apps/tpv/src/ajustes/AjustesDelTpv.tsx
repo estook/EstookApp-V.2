@@ -20,6 +20,8 @@ import { PinYBloqueo } from './PinYBloqueo.tsx';
 import { LasReservasEnAjustes } from './LasReservasEnAjustes.tsx';
 import { usarLasReservas } from '../ganchos/usarLasReservas.ts';
 import { CocinaYBarra } from './CocinaYBarra.tsx';
+import { LasIntegracionesEnAjustes } from './LasIntegracionesEnAjustes.tsx';
+import { usarLasIntegraciones } from '../ganchos/usarLoDeLlevar.ts';
 import { ImpresorasYCajon } from './ImpresorasYCajon.tsx';
 import { LaCajaEnAjustes, LosCobrosEnAjustes } from './LaCajaEnAjustes.tsx';
 import { Productos } from '../productos/Productos.tsx';
@@ -77,6 +79,7 @@ const DE_AQUI_DENTRO: readonly string[] = [
   'productos',
   'cocina',
   'reservas',
+  'integraciones',
   'aparatos',
   'impresoras',
   'caja',
@@ -138,6 +141,16 @@ function losApartados(permisos: Parameters<typeof puedeEditar>[0]): Apartado[] {
       tono: 'azul',
       grupo: 'El servicio',
       ir: 'ajustes/reservas',
+      puede: ajusta,
+    },
+    // Para llevar (M29 · 1 · 1, 0181): el tiempo de preparación y, cuando lleguen, Uber Eats y los demás.
+    {
+      id: 'integraciones',
+      nombre: 'Integraciones',
+      dibujo: 'integraciones',
+      tono: 'verde',
+      grupo: 'El servicio',
+      ir: 'ajustes/integraciones',
       puede: ajusta,
     },
     // El dinero. La caja (R3 · 1, 0144): quién abre, el recuento, a ciegas, el fondo, las propinas
@@ -360,6 +373,8 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
             <CocinaYBarra />
           ) : loElegido === 'reservas' ? (
             <LasReservasEnAjustes />
+          ) : loElegido === 'integraciones' ? (
+            <LasIntegracionesEnAjustes />
           ) : loElegido === 'impresoras' ? (
             <ImpresorasYCajon />
           ) : loElegido === 'caja' ? (
@@ -522,12 +537,20 @@ function ComoEsta({ id }: { readonly id: string }) {
   if (id === 'sala') return <LaSala />;
   if (id === 'productos') return <LosProductos />;
   if (id === 'reservas') return <ComoVanLasReservas />;
+  if (id === 'integraciones') return <ElTiempoDePreparacion />;
   if (id === 'aparatos') return <LosAparatosDelLocal />;
   if (id === 'impresoras') return <LasImpresorasDelLocal />;
   if (id === 'facturacion') return <ComoFacturaEnCorto />;
   if (id === 'pin') return <ElBloqueo />;
   if (id === 'cobros') return <LasFormasDePago />;
   return null;
+}
+
+/** El tiempo de preparación de lo de llevar (0181): de él sale la hora de cada pedido. */
+function ElTiempoDePreparacion() {
+  const minutos = usarLasIntegraciones().data?.minutosDePreparacion;
+  if (minutos === undefined) return null;
+  return <>{minutos} min</>;
 }
 
 /** Cuántas formas de pago acepta el local: efectivo y tarjeta siempre, más Bizum y el cheque. */

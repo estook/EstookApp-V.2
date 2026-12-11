@@ -1,0 +1,144 @@
+import { describe, expect, it } from 'vitest';
+import type { LoDeLlevar, PedidoParaLlevar } from '../datos/tipos.ts';
+import {
+  cuandoPasaACocina,
+  cuandoYComoPaga,
+  elTiempoDelPedido,
+  laEntrega,
+  lasColumnasDeLlevar,
+  loDeDebajo,
+  loQueFalta,
+  UN_CLIENTE_NUEVO,
+} from './logica.ts';
+
+const AHORA = Date.parse('2026-12-11T20:30:00Z');
+const MIN = 60_000;
+
+function pedido(cambios: Partial<PedidoParaLlevar>): PedidoParaLlevar {
+  return {
+    cuentaId: crypto.randomUUID(),
+    nombre: 'Maite',
+    como: 'recoge',
+    telefono: null,
+    direccion: null,
+    piso: null,
+    nota: null,
+    formaPrevista: null,
+    pagaCon: null,
+    abiertoEn: new Date(AHORA - 5 * MIN).toISOString(),
+    mandadoEn: new Date(AHORA - 5 * MIN).toISOString(),
+    paraLas: null,
+    saleALas: new Date(AHORA + 10 * MIN).toISOString(),
+    listo: false,
+    listoEn: null,
+    platos: [],
+    unidades: 2,
+    totalCentimos: 1700,
+    pendienteCentimos: 1700,
+    pagada: false,
+    ...cambios,
+  };
+}
+
+function tablero(enMarcha: PedidoParaLlevar[], listos: PedidoParaLlevar[] = []): LoDeLlevar {
+  return {
+    minutosDePreparacion: 15,
+    minutosDelAmbar: 5,
+    enMarcha,
+    listos,
+    salieron: [],
+    salieronHoy: 0,
+    leidoEn: new Date(AHORA).toISOString(),
+  };
+}
+
+describe('el tablero de Para llevar', () => {
+  it('lo programado espera en Nuevos hasta que le toca a la cocina, y pasa solo', () => {
+    const paraLas = new Date(AHORA + 60 * MIN).toISOString();
+    const nerea = pedido({ nombre: 'Nerea', paraLas, saleALas: paraLas, mandadoEn: null });
+    const maite = pedido({});
+    const lo = tablero([maite, nerea]);
+    expect(lasColumnasDeLlevar(lo, AHORA).programados).toEqual([nerea]);
+    expect(lasColumnasDeLlevar(lo, AHORA).enCurso).toEqual([maite]);
+    // A los 15 minutos de su hora, a cocina.
+    const luego = AHORA + 46 * MIN;
+    expect(lasColumnasDeLlevar(lo, luego).programados).toEqual([]);
+    expect(lasColumnasDeLlevar(lo, luego).enCurso).toEqual([maite, nerea]);
+    expect(cuandoPasaACocina(nerea, 15)).toMatch(/^\d{2}:\d{2}$/);
+  });
+
+  it('verde, ámbar a los cinco minutos, y rojo con lo que se ha pasado', () => {
+    const p = pedido({});
+    expect(elTiempoDelPedido(p, AHORA, 5)).toMatchObject({
+      color: 'a_tiempo',
+      quedan: '10 min',
+      sale: 'Sale a las',
+    });
+    expect(elTiempoDelPedido(p, AHORA + 6 * MIN, 5)).toMatchObject({
+      color: 'ambar',
+      quedan: '4 min',
+    });
+    expect(elTiempoDelPedido(p, AHORA + 13 * MIN, 5)).toMatchObject({
+      color: 'rojo',
+      quedan: '+3 min',
+      sale: 'Salía a las',
+    });
+  });
+
+  it('debajo del nombre, a dónde va o cuántos platos', () => {
+    expect(loDeDebajo(pedido({ como: 'domicilio', direccion: 'Calle Nueva 3' }), false)).toBe(
+      'A domicilio · Calle Nueva 3',
+    );
+    expect(loDeDebajo(pedido({ unidades: 3, totalCentimos: 4120 }), true)).toBe(
+      'Lo recoge · 3 platos · 41,20 €',
+    );
+  });
+});
+
+describe('la hoja del cliente', () => {
+  const laura = {
+    ...UN_CLIENTE_NUEVO,
+    nombre: 'Laura García',
+    telefono: '600 111 222',
+  };
+
+  it('sin nombre no se sigue; a domicilio, con teléfono y calle', () => {
+    expect(loQueFalta(UN_CLIENTE_NUEVO)).toBe('Falta el nombre.');
+    expect(loQueFalta(laura)).toBeNull();
+    expect(loQueFalta({ ...laura, como: 'domicilio' })).toBe('Falta la calle y el número.');
+    expect(loQueFalta({ ...laura, como: 'domicilio', telefono: '', direccion: 'Mayor 12' })).toBe(
+      'A domicilio, con su teléfono.',
+    );
+  });
+
+  it('la entrega lleva solo lo escrito, y la dirección solo a domicilio', () => {
+    expect(laEntrega({ ...laura, direccion: 'Mayor 12', forma: 'tarjeta', pagaCon: 2000 })).toEqual(
+      { como: 'recoge', telefono: '600 111 222', forma_prevista: 'tarjeta' },
+    );
+    expect(
+      laEntrega({
+        ...laura,
+        como: 'domicilio',
+        direccion: ' Calle Mayor 12 ',
+        piso: '2.º B',
+        pagaCon: 5000,
+      }),
+    ).toEqual({
+      como: 'domicilio',
+      telefono: '600 111 222',
+      direccion: 'Calle Mayor 12',
+      piso: '2.º B',
+      forma_prevista: 'efectivo',
+      paga_con: 5000,
+    });
+  });
+
+  it('cuándo y cómo paga, en una línea', () => {
+    expect(cuandoYComoPaga({ ...laura, pagaCon: 5000 }, AHORA, 15)).toMatch(
+      /^Sobre las \d{2}:\d{2} · Efectivo, con 50 €$/,
+    );
+    expect(
+      cuandoYComoPaga({ ...laura, forma: 'tarjeta', paraLas: new Date(AHORA) }, AHORA, 15),
+    ).toMatch(/^Para las \d{2}:\d{2} · Tarjeta$/);
+  });
+});

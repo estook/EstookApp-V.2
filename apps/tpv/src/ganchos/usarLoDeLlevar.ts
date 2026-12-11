@@ -1,0 +1,90 @@
+import { useQuery } from '@tanstack/react-query';
+import { esUnTelefonoEntero, lasCifrasDelTelefono, MINUTOS_DE_PREPARACION } from '@estook/dominio';
+import { laDiferenciaConElServidor, usarElReloj } from '@estook/ui';
+import { usarSesion } from '../sesion/Sesion.tsx';
+import type { ElClienteDeLlevar, LasIntegraciones, LoDeLlevar } from '../datos/tipos.ts';
+import { guardarLaCopia, leerLaCopia } from '../sinInternet/laCopia.ts';
+import { FalloDeLaSala, usarAlSegundo } from './usarLaSala.ts';
+
+/**
+ * **Para llevar** en Estook TPV (M29 · 1 · 1, 0181). Va con la sala (`['sala', …]`): el toque al segundo
+ * que despierta el plano lo vuelve a leer, así lo que la cocina tacha o se cobra en otro aparato se ve
+ * aquí al momento. **Sin internet, lo último leído**, como el plano.
+ */
+
+const CADA_POCO = 8_000;
+const POR_SI_ACASO = 60_000;
+
+async function leerLoDeLlevar(cliente: ReturnType<typeof usarSesion>['cliente']) {
+  const respuesta = await cliente.consultar<LoDeLlevar>('lo_de_llevar', {});
+  if (respuesta.ok) {
+    guardarLaCopia('lo_de_llevar', respuesta.datos);
+    return respuesta.datos;
+  }
+  if (respuesta.error.codigo === 'sin_conexion') {
+    const guardado = leerLaCopia<LoDeLlevar>('lo_de_llevar');
+    if (guardado !== undefined) return guardado;
+  }
+  throw new FalloDeLaSala(respuesta.error);
+}
+
+export function usarLoDeLlevar() {
+  const { cliente } = usarSesion();
+  const conectado = usarAlSegundo();
+  const leido = useQuery({
+    queryKey: ['sala', 'lo_de_llevar'],
+    queryFn: () => leerLoDeLlevar(cliente),
+    refetchInterval: conectado ? POR_SI_ACASO : CADA_POCO,
+  });
+  // **En vivo** (0171): los minutos y el ámbar cuentan con la hora del servidor, cada diez segundos.
+  const reloj = usarElReloj(10_000);
+  const ahora = reloj + laDiferenciaConElServidor(leido.data?.leidoEn, leido.dataUpdatedAt);
+  return { ...leido, ahora };
+}
+
+/**
+ * **El tiempo de preparación**, para «Lo antes posible · sobre las 21:49» en la hoja del cliente: de lo
+ * que ya leyó el tablero; si no lo leyó, se lee una vez. Sin leerlo, el de fábrica.
+ */
+export function usarLosMinutosDePreparacion(activo: boolean): number {
+  const { cliente } = usarSesion();
+  const leido = useQuery({
+    queryKey: ['sala', 'lo_de_llevar'],
+    queryFn: () => leerLoDeLlevar(cliente),
+    enabled: activo,
+  });
+  return leido.data?.minutosDePreparacion ?? MINUTOS_DE_PREPARACION;
+}
+
+/** Quién es ese teléfono en el local: con nueve cifras, se busca solo. */
+export function usarElClienteDeLlevar(telefono: string) {
+  const { cliente } = usarSesion();
+  const cifras = lasCifrasDelTelefono(telefono);
+  return useQuery({
+    queryKey: ['sala', 'el_cliente_de_llevar', cifras],
+    enabled: esUnTelefonoEntero(telefono),
+    queryFn: async () => {
+      const respuesta = await cliente.consultar<ElClienteDeLlevar | null>('el_cliente_de_llevar', {
+        telefono: cifras,
+      });
+      if (respuesta.ok) return respuesta.datos;
+      // Sin internet no se recuerda a nadie: se escribe a mano.
+      if (respuesta.error.codigo === 'sin_conexion') return null;
+      throw new FalloDeLaSala(respuesta.error);
+    },
+    staleTime: 60_000,
+  });
+}
+
+/** Ajustes › Integraciones: el tiempo de preparación, el ámbar y las plataformas. */
+export function usarLasIntegraciones() {
+  const { cliente } = usarSesion();
+  return useQuery({
+    queryKey: ['sala', 'las_integraciones'],
+    queryFn: async () => {
+      const respuesta = await cliente.consultar<LasIntegraciones>('las_integraciones', {});
+      if (respuesta.ok) return respuesta.datos;
+      throw new FalloDeLaSala(respuesta.error);
+    },
+  });
+}

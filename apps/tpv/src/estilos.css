@@ -519,3 +519,98 @@
     linear-gradient(135deg, #fbfaf6 50%, transparent 50%) 0 0 / 12px 10px,
     linear-gradient(-135deg, #fbfaf6 50%, transparent 50%) 0 0 / 12px 10px;
 }
+
+/* ── **Para llevar** (M29 · 1 · 1, 0181; maqueta del 11-dic) ─────────────────────────────────── */
+
+/* La tarjeta de un pedido, con el lavado del color de dónde viene arriba (lo del local, naranja). */
+.pedido-de-llevar {
+  position: relative;
+  background-color: var(--vidrio-firme);
+  border: 1.5px solid var(--linea-vidrio);
+  box-shadow: 0 10px 24px -16px rgb(0 0 0 / 0.6);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.pedido-de-llevar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 58px;
+  border-radius: 17px 17px 0 0;
+  background: linear-gradient(180deg, var(--naranja-tinte), transparent);
+  pointer-events: none;
+}
+.pedido-de-llevar:hover {
+  transform: translateY(-1px);
+}
+/* Ámbar cuando queda poco; rojo cuando se pasa, con su aro. */
+.pedido-de-llevar.en-ambar {
+  border-color: #e8920c;
+  box-shadow:
+    0 0 0 3px var(--color-atencion-suave),
+    0 10px 24px -16px rgb(0 0 0 / 0.6);
+}
+.pedido-de-llevar.en-rojo {
+  border-color: #d93a2b;
+  box-shadow:
+    0 0 0 3px var(--color-mal-suave),
+    0 10px 24px -16px rgb(0 0 0 / 0.6);
+  background-image: linear-gradient(180deg, var(--color-mal-suave), transparent 70%);
+}
+/* Lo programado: espera en «Nuevos», más quieto, punteado, hasta su hora. */
+.pedido-de-llevar.programado {
+  border-style: dashed;
+  border-color: var(--linea-vidrio-fuerte);
+  background-color: var(--relieve);
+  box-shadow: none;
+}
+.pedido-de-llevar.programado::before {
+  display: none;
+}
+
+/* Los logos: lo del local en su naranja; las plataformas, con sus colores. */
+.logo-del-local {
+  background-image: linear-gradient(140deg, #ff9a3d, #ff6a00);
+  color: #fff;
+}
+.logo-uber {
+  background-color: #000;
+  color: #fff;
+}
+.logo-uber b {
+  display: block;
+  color: #06c167;
+}
+.logo-glovo {
+  background-color: #ffc244;
+  color: #00a082;
+}
+.logo-just-eat {
+  background-color: #ff8000;
+  color: #fff;
+}
+
+/* «Espera al cliente», «Listo para salir»: la moto o la persona se mueven un poco. */
+.moto-que-espera {
+  animation: moto-que-espera 1.4s ease-in-out infinite;
+}
+@keyframes moto-que-espera {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moto-que-espera {
+    animation: none;
+  }
+  .pedido-de-llevar,
+  .pedido-de-llevar:hover {
+    transition: none;
+    transform: none;
+  }
+}

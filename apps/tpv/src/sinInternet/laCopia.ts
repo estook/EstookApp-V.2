@@ -22,6 +22,8 @@ export type LoQueSeGuarda =
   | 'la_cocina'
   // Las reservas de hoy (la Ampliación 5 · 1, 0153): sin internet se ven las guardadas.
   | 'las_reservas'
+  // Para llevar (M29 · 1 · 1, 0181): sin internet se ve lo último leído.
+  | 'lo_de_llevar'
   // La caja de este aparato y su «Cómo va» (M20C · 2, 0157): sin internet sigue cobrando.
   | 'la_caja'
   | 'como_va';

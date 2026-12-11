@@ -213,7 +213,10 @@ export function LaPantallaDeCocina({
 
   // **El teclado de cocina**: la tecla de cada tarjeta tacha su siguiente plato. Lo programado
   // que aún no toca no lleva tecla (0121).
-  const enMarcha = lo === undefined ? undefined : separarLoProgramado(lo.enMarcha, ahora).ya;
+  const enMarcha =
+    lo === undefined
+      ? undefined
+      : separarLoProgramado(lo.enMarcha, ahora, lo.ajustes.minutosDePreparacion).ya;
   useEffect(() => {
     const alPulsar = (evento: KeyboardEvent) => {
       despertar();
@@ -250,7 +253,11 @@ export function LaPantallaDeCocina({
   }
 
   const acabados = losAcabados(lo.fuera, ahora);
-  const { ya, programados } = separarLoProgramado(lo.enMarcha, ahora);
+  const { ya, programados } = separarLoProgramado(
+    lo.enMarcha,
+    ahora,
+    lo.ajustes.minutosDePreparacion,
+  );
   const hora = new Date(ahora).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 
   return (
@@ -481,7 +488,7 @@ function Tarjeta({
         <p className="bg-info px-e3 py-e1 text-seccion font-bold text-fondo">
           PARA LAS {laHora(t.paraLas)}
           {todaviaNo
-            ? ` · se empieza a las ${laHora(new Date(cuandoSeEmpieza(t) ?? 0).toISOString())}`
+            ? ` · se empieza a las ${laHora(new Date(cuandoSeEmpieza(t, ajustes.minutosDePreparacion) ?? 0).toISOString())}`
             : ''}
         </p>
       )}

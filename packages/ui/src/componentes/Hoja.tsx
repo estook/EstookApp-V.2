@@ -26,7 +26,10 @@ interface Comunes {
   readonly children: ReactNode;
   /** Los botones de abajo. Van con `Botones`, para que queden como manda B4. */
   readonly pie?: ReactNode;
-  /** Más ancha en el ordenador: la del detalle de una gráfica (la experiencia, 0083). */
+  /**
+   * Más ancha en el ordenador: la del detalle de una gráfica (la experiencia, 0083). En medio, la de dos
+   * columnas: la hoja del cliente de Para llevar (0181), 860 px como su maqueta.
+   */
   readonly amplia?: boolean;
 }
 
@@ -169,7 +172,13 @@ export function Hoja({
                 ? 'max-h-[92%] rounded-t-mayor'
                 : 'h-[92%] rounded-t-mayor',
             'md:h-auto md:max-h-[85vh] md:w-full md:rounded-mayor',
-            enMedio ? 'md:max-w-[30rem]' : amplia ? 'md:max-w-[58rem]' : 'md:max-w-[40rem]',
+            enMedio
+              ? amplia
+                ? 'md:max-w-[53.75rem]'
+                : 'md:max-w-[30rem]'
+              : amplia
+                ? 'md:max-w-[58rem]'
+                : 'md:max-w-[40rem]',
             'anima-sube',
           )}
         >

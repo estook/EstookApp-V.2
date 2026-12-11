@@ -767,6 +767,8 @@ export interface LaPantallaDeCocina {
     readonly avisoMin: number;
     readonly tardeMin: number;
     readonly suena: boolean;
+    /** El tiempo de preparación (0181): lo programado se empieza ese tiempo antes. */
+    readonly minutosDePreparacion?: number;
   };
   readonly enMarcha: readonly TarjetaDeCocina[];
   readonly esperando: readonly TarjetaDeCocina[];
@@ -882,4 +884,74 @@ export interface LosAjustesDeReservas {
   readonly antelacionWeb?: number;
   /** `estook.com/reservar/<esto>`; nula si el local no tiene dirección de carta. */
   readonly direccion?: string | null;
+}
+
+// ── M29 · 1 · 1 · Para llevar del local (0181): `lo_de_llevar`, `el_cliente_de_llevar` ──
+
+export type ComoSeLlevaElPedido = 'recoge' | 'domicilio';
+export type FormaPrevistaDeLlevar = 'efectivo' | 'tarjeta' | 'bizum';
+
+export interface PedidoParaLlevar {
+  readonly cuentaId: string;
+  readonly nombre: string | null;
+  readonly como: ComoSeLlevaElPedido;
+  readonly telefono: string | null;
+  readonly direccion: string | null;
+  readonly piso: string | null;
+  readonly nota: string | null;
+  readonly formaPrevista: FormaPrevistaDeLlevar | null;
+  /** Con cuánto paga en efectivo, en céntimos; nulo si justo. */
+  readonly pagaCon: number | null;
+  readonly abiertoEn: string;
+  readonly mandadoEn: string | null;
+  /** Programado (0121): la hora a la que lo quiere. */
+  readonly paraLas: string | null;
+  /** A qué hora tiene que salir. */
+  readonly saleALas: string;
+  readonly listo: boolean;
+  readonly listoEn: string | null;
+  readonly platos: readonly {
+    readonly nombre: string;
+    readonly cantidad: number;
+    readonly opciones: readonly string[];
+    readonly nota: string | null;
+  }[];
+  readonly unidades: number;
+  readonly totalCentimos: number;
+  readonly pendienteCentimos: number;
+  readonly pagada: boolean;
+}
+
+export interface LoDeLlevar {
+  readonly minutosDePreparacion: number;
+  readonly minutosDelAmbar: number;
+  readonly enMarcha: readonly PedidoParaLlevar[];
+  readonly listos: readonly PedidoParaLlevar[];
+  readonly salieron: readonly {
+    readonly cuentaId: string;
+    readonly nombre: string | null;
+    readonly como: ComoSeLlevaElPedido;
+    readonly salioEn: string;
+    readonly totalCentimos: number;
+  }[];
+  readonly salieronHoy: number;
+  readonly leidoEn: string;
+}
+
+export interface ElClienteDeLlevar {
+  readonly nombre: string;
+  readonly telefono: string;
+  readonly direccion: string | null;
+  readonly piso: string | null;
+  readonly nota: string | null;
+  readonly veces: number;
+}
+
+export interface LasIntegraciones {
+  readonly minutosDePreparacion: number;
+  readonly minutosDelAmbar: number;
+  readonly plataformas: readonly {
+    readonly id: 'uber_eats' | 'glovo' | 'just_eat';
+    readonly estado: 'conectada' | 'sin_conectar' | 'proximamente';
+  }[];
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { elNombreDelPase } from '@estook/dominio';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { CosaEnElPlano } from './dibujo.tsx';
@@ -22,8 +22,8 @@ import {
   usarElPlano,
   usarLaCarta,
 } from '../ganchos/usarLaSala.ts';
-import type { CuentaEnElPlano, ElPlano as ElPlanoDeLaApi, MesaDelPlano } from '../datos/tipos.ts';
-import { escucharLaDireccion, irA, irALaMesa, laDireccion } from '../navegar.ts';
+import type { CuentaEnElPlano, MesaDelPlano } from '../datos/tipos.ts';
+import { irA, irALaMesa } from '../navegar.ts';
 import { LaColumnaAhora, cuantoPideAhora } from './LaColumnaAhora.tsx';
 import { LOS_COLORES_DE_LA_SALA } from './losColores.ts';
 import { lasHorasParaRevisar, MINUTOS_PARA_REVISAR } from '../logica/comoVaLaMesa.ts';
@@ -32,7 +32,7 @@ import { usarLasReservas } from '../ganchos/usarLasReservas.ts';
 import { laReservaDeLaMesa } from '../reservas/logica.ts';
 import { AbrirMesa } from './AbrirMesa.tsx';
 import { LaVentanaDeLaMesa } from '../mesa/OpcionesDeLaMesa.tsx';
-import { MesaEnElPlano, TarjetaSinMesa } from './MesaEnElPlano.tsx';
+import { MesaEnElPlano } from './MesaEnElPlano.tsx';
 import { IconoAvisos, IconoBien, IconoLocal, IconoRejilla } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { ponerSoloMias, usarSoloMias } from '../ganchos/usarElFiltroMias.ts';
@@ -55,8 +55,11 @@ import { Avatar } from '../inicio/Avatar.tsx';
  * está en el engranaje, en «La sala y las mesas».
  */
 
-const BARRA = 'barra';
-/** Sin sala dibujada: quien puede dibujarla empieza ahí, con «Dibujar la sala». */
+/**
+ * Sin sala dibujada: quien puede dibujarla empieza ahí, con «Dibujar la sala». **Lo de llevar ya no es
+ * una zona de la sala** (M29 · 1 · 1, 0181): tiene su tablero, «Para llevar», y lo de barra se vende en
+ * la venta rápida.
+ */
 const SIN_SALA = 'sin_sala';
 
 /** «1», «2», «10»: en el orden en que se cuentan, no en el de las letras. */
@@ -72,7 +75,6 @@ export function ElPlano() {
   usarLaCarta();
   const ejecutar = usarAcciones();
   const { aparato } = usarSesion();
-  const direccion = useSyncExternalStore(escucharLaDireccion, laDireccion);
   // En el PC, la mesa tocada se abre en la columna de la derecha (0148); «Ahora» va ahí desde la
   // tablet apaisada (0162), y en la de pie, en su botón.
   const ancho = usarMedia('(min-width: 1280px)');
@@ -89,7 +91,7 @@ export function ElPlano() {
   const [conAhora, setConAhora] = useState(false);
   const [zonaElegida, setZonaElegida] = useState<string | null>(null);
   const soloMias = usarSoloMias(aparato.esPersonal);
-  const [abriendo, setAbriendo] = useState<MesaDelPlano | 'barra' | null>(null);
+  const [abriendo, setAbriendo] = useState<MesaDelPlano | null>(null);
   // Las reservas de hoy (la Ampliación 5 · 1, 0153): cada mesa libre con reserva lleva su hora.
   const reservas = usarLasReservas();
   // En vivo (0171): la hora de las reservas cambia en el minuto en punto.
@@ -136,13 +138,7 @@ export function ElPlano() {
 
   const datos = plano.data;
   const zonas = datos.zonas.filter((z) => z.mesas.length > 0 || z.cosas.length > 0);
-  // «Para llevar», arriba, es la barra y lo de llevar (`#/llevar`, 0148).
-  const zona =
-    direccion === 'llevar'
-      ? BARRA
-      : (zonas.find((z) => z.id === zonaElegida)?.id ??
-        zonas[0]?.id ??
-        (datos.puedeDibujar ? SIN_SALA : BARRA));
+  const zona = zonas.find((z) => z.id === zonaElegida)?.id ?? zonas[0]?.id ?? SIN_SALA;
   const deLaZona = zonas.find((z) => z.id === zona);
   const filtrar = (m: MesaDelPlano) => !soloMias || m.cuenta?.esMia === true;
   const abiertas = [
@@ -251,17 +247,6 @@ export function ElPlano() {
       ))}
     </div>
   );
-  const laBarraDeLlevar = (
-    <LaBarra
-      cuentas={datos.sinMesa}
-      alAbrir={() => {
-        setAbriendo('barra');
-      }}
-      alTocar={(cuentaId) => {
-        setOpciones(cuentaId);
-      }}
-    />
-  );
   const lasFranjas = (
     <>
       {fallo !== null && (
@@ -276,23 +261,21 @@ export function ElPlano() {
     <>
       {abriendo !== null && (
         <AbrirMesa
-          key={abriendo === 'barra' ? 'barra' : abriendo.id}
-          mesa={abriendo === 'barra' ? null : abriendo}
-          reserva={abriendo === 'barra' ? null : deLaMesa(abriendo)}
+          key={abriendo.id}
+          mesa={abriendo}
+          reserva={deLaMesa(abriendo)}
           otraLibre={
-            abriendo === 'barra'
-              ? null
-              : (datos.zonas
-                  .flatMap((z) => z.mesas)
-                  .filter(
-                    (m) =>
-                      m.id !== abriendo.id &&
-                      m.cuenta === null &&
-                      m.forma !== 'taburete' &&
-                      m.plazas >= Math.min(abriendo.plazas, 2) &&
-                      deLaMesa(m) === null,
-                  )
-                  .sort((a, b) => a.plazas - b.plazas || porSuNombre(a, b))[0] ?? null)
+            datos.zonas
+              .flatMap((z) => z.mesas)
+              .filter(
+                (m) =>
+                  m.id !== abriendo.id &&
+                  m.cuenta === null &&
+                  m.forma !== 'taburete' &&
+                  m.plazas >= Math.min(abriendo.plazas, 2) &&
+                  deLaMesa(m) === null,
+              )
+              .sort((a, b) => a.plazas - b.plazas || porSuNombre(a, b))[0] ?? null
           }
           alIrAOtra={(m) => {
             setAbriendo(m);
@@ -322,12 +305,10 @@ export function ElPlano() {
   if (!esTablet) {
     return (
       <div className="fondo-con-luz flex min-h-pantalla flex-col text-texto">
-        <LaBarraDeArriba titulo={zona === BARRA ? 'Para llevar' : 'Sala'} />
+        <LaBarraDeArriba titulo="Sala" />
         {lasFranjas}
         <main className="flex flex-1 flex-col px-e3 pt-e3">
-          {zona === BARRA ? (
-            laBarraDeLlevar
-          ) : deLaZona === undefined ? (
+          {deLaZona === undefined ? (
             // Sin sala dibujada, ni «Ahora» ni «Mesas»: lo primero es dibujarla.
             <SinPlano puedeDibujar={datos.puedeDibujar} />
           ) : (
@@ -394,44 +375,38 @@ export function ElPlano() {
 
       {/* Lo de encima del plano: las zonas, cómo se ve, cuántas y «Mías». */}
       <div className="mx-e3 mt-e3 flex min-h-[3.25rem] flex-wrap items-center gap-e3">
-        {zona === BARRA ? (
-          <h1 className="px-e2 letra-[22px] font-extrabold">En barra o para llevar</h1>
-        ) : (
-          <>
-            {lasZonas(false)}
-            {deLaZona !== undefined && (
-              <div
-                role="radiogroup"
-                aria-label="Cómo se ve la sala"
-                className="vidrio flex gap-[2px] rounded-[14px] p-1"
+        {lasZonas(false)}
+        {deLaZona !== undefined && (
+          <div
+            role="radiogroup"
+            aria-label="Cómo se ve la sala"
+            className="vidrio flex gap-[2px] rounded-[14px] p-1"
+          >
+            {(
+              [
+                ['plano', 'Plano', IconoLocal, 'El plano del local'],
+                ['mesas', 'Mesas', IconoRejilla, 'Todas las mesas iguales'],
+              ] as const
+            ).map(([id, texto, Dibujo, titulo]) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={vista === id}
+                title={titulo}
+                onClick={() => {
+                  ponerLaVista(id);
+                }}
+                className={[
+                  'flex h-10 items-center gap-[6px] rounded-[10px] px-e3 letra-[13.5px] font-bold',
+                  vista === id ? 'vidrio-firme text-texto' : 'text-texto-suave',
+                ].join(' ')}
               >
-                {(
-                  [
-                    ['plano', 'Plano', IconoLocal, 'El plano del local'],
-                    ['mesas', 'Mesas', IconoRejilla, 'Todas las mesas iguales'],
-                  ] as const
-                ).map(([id, texto, Dibujo, titulo]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="radio"
-                    aria-checked={vista === id}
-                    title={titulo}
-                    onClick={() => {
-                      ponerLaVista(id);
-                    }}
-                    className={[
-                      'flex h-10 items-center gap-[6px] rounded-[10px] px-e3 letra-[13.5px] font-bold',
-                      vista === id ? 'vidrio-firme text-texto' : 'text-texto-suave',
-                    ].join(' ')}
-                  >
-                    <Dibujo size={17} aria-hidden />
-                    <span className="max-lg:sr-only">{texto}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </>
+                <Dibujo size={17} aria-hidden />
+                <span className="max-lg:sr-only">{texto}</span>
+              </button>
+            ))}
+          </div>
         )}
         <Dato
           cifra={String(mesasAbiertas + datos.sinMesa.length)}
@@ -475,12 +450,10 @@ export function ElPlano() {
       <div className="mx-e3 mb-e3 mt-e3 flex min-h-0 flex-1 gap-e3">
         <div className="flex min-w-0 flex-1 flex-col gap-[10px]">
           <main
-            aria-label={zona === BARRA ? 'En barra o para llevar' : 'La sala'}
+            aria-label="La sala"
             className="vidrio relative min-h-0 flex-1 overflow-hidden rounded-[24px]"
           >
-            {zona === BARRA ? (
-              <div className="absolute inset-0 overflow-y-auto p-e4">{laBarraDeLlevar}</div>
-            ) : deLaZona === undefined ? (
+            {deLaZona === undefined ? (
               <div className="absolute inset-0 overflow-y-auto p-e4">
                 <SinPlano puedeDibujar={datos.puedeDibujar} />
               </div>
@@ -510,7 +483,7 @@ export function ElPlano() {
               <div className="absolute inset-0 overflow-y-auto p-e4">{lasMesasIguales}</div>
             )}
           </main>
-          {zona !== BARRA && <LaLeyenda centrada={false} revisar={revisar} />}
+          <LaLeyenda centrada={false} revisar={revisar} />
         </div>
 
         {/* **A la derecha** (0148, 0162): «Ahora», o la mesa tocada en el PC ancho. */}
@@ -800,49 +773,13 @@ function ElLienzo({ children }: { readonly children: ReactNode }) {
 /** La pestaña del móvil mientras la app está abierta: al recargar, otra vez «Ahora». */
 let laPestanaDelMovil: 'ahora' | 'mesas' = 'ahora';
 
-function LaBarra({
-  cuentas,
-  alAbrir,
-  alTocar,
-}: {
-  readonly cuentas: ElPlanoDeLaApi['sinMesa'];
-  readonly alAbrir: () => void;
-  readonly alTocar: (cuentaId: string) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-e3">
-      <div className="grid grid-cols-2 gap-e3 sm:grid-cols-3 lg:grid-cols-5">
-        {cuentas.map((c) => (
-          <TarjetaSinMesa
-            key={c.cuentaId}
-            cuenta={c}
-            alTocar={() => {
-              alTocar(c.cuentaId);
-            }}
-          />
-        ))}
-        <button
-          type="button"
-          onClick={alAbrir}
-          className="flex min-h-[7.5rem] flex-col items-start justify-center gap-e1 rounded-mayor border-2 border-dashed border-borde-fuerte bg-superficie p-e4 text-left"
-        >
-          <span className="text-seccion font-bold">+ En barra o para llevar</span>
-          <span className="text-secundario text-texto-suave">
-            Sin mesa, con un nombre si quieres
-          </span>
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function SinPlano({ puedeDibujar }: { readonly puedeDibujar: boolean }) {
   return (
     <div className="rounded-mayor bg-superficie">
       {puedeDibujar ? (
         <EstadoVacio
           titulo="Tu sala aún no tiene mesas"
-          frase="Dibújala aquí mismo, a ojo: empieza con una plantilla de tu tipo de local o con la sala vacía. Mientras, puedes pedir en «Para llevar»."
+          frase="Dibújala aquí mismo, a ojo: empieza con una plantilla de tu tipo de local o con la sala vacía. Mientras, puedes vender en la venta rápida."
           dibujo="local"
           accion={
             <Boton
@@ -858,7 +795,7 @@ function SinPlano({ puedeDibujar }: { readonly puedeDibujar: boolean }) {
       ) : (
         <EstadoVacio
           titulo="Tu sala aún no tiene mesas"
-          frase="La dibuja quien lleva el local, en la caja o en la tablet: Editar sala. Mientras, puedes pedir en «Para llevar»."
+          frase="La dibuja quien lleva el local, en la caja o en la tablet: Editar sala. Mientras, puedes vender en la venta rápida."
           dibujo="local"
           sinAccionPorque="La sala la dibuja quien lleva el local."
         />

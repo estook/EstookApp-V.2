@@ -769,6 +769,10 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
     //
     // **Y la 0159 (la caja 1.10.0, 0179) añade una**: `apuntar_la_direccion_nueva`, la caja que volvió
     // a encontrar una de sus impresoras por su huella dice dónde está ahora; solo una suya.
+    //
+    // **Y la 0160 (Para llevar del local, 0181) añade una**: `el_cliente_de_la_entrega`, la hermana de
+    // `el_cliente_de_la_reserva`: al guardar la entrega de un pedido para llevar, crea o encuentra a su
+    // cliente en ese local por su teléfono. Solo toca el cliente de ese local y ese teléfono.
     const nombres = (
       await comoDuena<{ proname: string }>(
         `select p.proname from pg_proc p
@@ -810,6 +814,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'dar_un_permiso_de_los_documentos',
       'direccion_libre_para_la_carta',
       // La Ampliación 5 · 3 (0135): al guardar una reserva, crea o encuentra a su cliente.
+      // Para llevar del local (0181): al guardar la entrega, lo mismo con su teléfono.
+      'el_cliente_de_la_entrega',
       'el_cliente_de_la_reserva',
       'el_cliente_por_su_numero',
       'el_plan_de',

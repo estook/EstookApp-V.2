@@ -5,7 +5,8 @@
 respuestas (apartado 7). No se construye nada hasta entonces (Plan, A1: la maqueta aprobada va
 antes del código).
 **Sale de:** Richi, 11-dic, con dos capturas de su panel de Uber.
-**Maqueta:** [`docs/maquetas/m29-para-llevar-y-uber-eats.html`](../maquetas/m29-para-llevar-y-uber-eats.html).
+**Maqueta:** [`docs/maquetas/m29-para-llevar-y-uber-eats.html`](../maquetas/m29-para-llevar-y-uber-eats.html), publicada en
+https://claude.ai/artifact/MTU9bfRDw72Ksr5tcWWQ7L.
 **Lo de antes:** [Plan, M29](../maestros/Estook-Plan-de-Desarrollo.md) · [Arquitectura, «Los pedidos
 de reparto»](../maestros/Estook-Arquitectura.md) · [Anexo, 10.8](../maestros/Estook-Anexo-TPV-y-Facturacion.md)
 · [0054](0054-estook-tpv-y-uber-eats-comprobado.md) (lo comprobado el 27-sep).

@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 11 de diciembre** ([0182](../decisiones/0182-claude-md-y-un-estado-ligero.md)), sin cambiar de versión, **pedido por Richi**: el **Plan** (A2) deja `ESTADO.md` en 150 líneas y solo con el presente, y suma `CLAUDE.md` (las reglas y qué leer según la tarea, que la IA lee sola en cada chat) y `docs/lo-que-hay-en-la-app.md` a qué se toca con cada cambio.
+
 **El 2 de diciembre** ([0160](../decisiones/0160-estook-pay-1-los-precios-y-tapaya.md), Estook Pay · 1), sin cambiar de versión, **decidido por Richi**: el **Manifiesto** (32) pone **los precios nuevos** —Esencial 39 €, Pro 69 € y Pay 79 € por local, y Pausa 9 €, más IVA—, **Cadena deja de ser un plan** (desde tres locales, un 5 % menos cada uno, en cualquier plan), Esencial y Pay **próximamente**, **Estook Pay con Tapaya**, cuya comisión paga el bar a Tapaya, y la verificación sin cambios automáticos de plan; en el 33, Pro a 69 € y Pay a 79 €. Esa misma tarde, la comisión de Tapaya **según la tarjeta** (de particular o de empresa, de Europa o de fuera), con su panel delante, y que Richi negocia una tarifa más baja; **el anual, once meses** (un mes gratis, no dos: Esencial 429 €, Pro 759 €, Pay 869 €); y la devolución si Tapaya rechaza a un local.
 
 **También el 1 de diciembre** ([0159](../decisiones/0159-t6-3-el-ticket-sin-internet.md)), sin cambiar de versión: el **Anexo** dice en 1.3 que, en «sin envío», sin internet sale el ticket de verdad, numerado por la caja en su serie.

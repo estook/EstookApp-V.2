@@ -21,7 +21,15 @@ const BARRA = String.fromCharCode(92);
 const LANZADOR = 'estook.cmd';
 
 async function losDocumentos(): Promise<string[]> {
-  const encontrados: string[] = [join(RAIZ, 'ESTADO.md'), join(RAIZ, 'README.md')];
+  const encontrados: string[] = [
+    join(RAIZ, 'ESTADO.md'),
+    join(RAIZ, 'README.md'),
+    // Los CLAUDE.md (0182): se leen en cada chat, y un comando sin la barra se copiaría mal.
+    join(RAIZ, 'CLAUDE.md'),
+    join(RAIZ, 'apps/tpv/CLAUDE.md'),
+    join(RAIZ, 'servidor/CLAUDE.md'),
+    join(RAIZ, 'base-de-datos/CLAUDE.md'),
+  ];
   async function recorrer(carpeta: string): Promise<void> {
     for (const entrada of await readdir(carpeta, { withFileTypes: true })) {
       const camino = join(carpeta, entrada.name);

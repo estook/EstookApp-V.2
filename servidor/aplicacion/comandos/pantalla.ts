@@ -10,6 +10,7 @@ import {
 import { tocarElServicio } from '../al-segundo.ts';
 import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { laBarraDelLocal, laCocinaDelLocal, type SalidaLaCocina } from '../consultas/sala.ts';
+import { losMinutosDeLlevar } from '../consultas/para-llevar.ts';
 import { apuntarEnLaMesa, elLocalDelServicio, lasCuentas } from '../sala.ts';
 import {
   comoSaleLaCocina,
@@ -73,6 +74,11 @@ export interface LaPantallaDeCocina extends SalidaLaCocina {
     readonly avisoMin: number;
     readonly tardeMin: number;
     readonly suena: boolean;
+    /**
+     * El tiempo de preparación (0181): la cocina empieza lo programado este tiempo antes de su hora.
+     * Antes de la 0181, veinte minutos fijos.
+     */
+    readonly minutosDePreparacion: number;
   };
 }
 
@@ -91,13 +97,14 @@ export const laPantallaDeCocina = comando<{ llave: string }, LaPantallaDeCocina>
           from estook.los_nombres_de_la_sala(${aparato.localId}::uuid)
       `;
       const nombreDe = new Map(nombres.map((n) => [n.persona_id, n.nombre]));
-      const [cocina, ajustes] = await Promise.all([
+      const [cocina, ajustes, deLlevar] = await Promise.all([
         donde === 'barra'
           ? laBarraDelLocal(contexto, aparato.localId, nombreDe)
           : laCocinaDelLocal(contexto, aparato.localId, nombreDe),
         contexto.sql<{ aviso_min: number; tarde_min: number; suena: boolean }[]>`
           select aviso_min, tarde_min, suena from estook.la_cocina_del_local(${aparato.localId}::uuid)
         `,
+        losMinutosDeLlevar(contexto, aparato.localId),
       ]);
       const conNombre = (t: SalidaLaCocina['enMarcha'][number]) => ({
         ...t,
@@ -111,6 +118,7 @@ export const laPantallaDeCocina = comando<{ llave: string }, LaPantallaDeCocina>
           avisoMin: local?.aviso_min ?? 10,
           tardeMin: local?.tarde_min ?? 20,
           suena: local?.suena ?? true,
+          minutosDePreparacion: deLlevar.preparacion,
         },
         enMarcha: cocina.enMarcha.map(conNombre),
         esperando: cocina.esperando.map(conNombre),

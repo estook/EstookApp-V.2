@@ -204,7 +204,10 @@ test('la caja, segunda parte: la propina, retirar, escribir el total y entregarl
   await expect(page.getByLabel('Cuánto')).toHaveValue('50,00');
   await foto('03-retirar');
   await page.getByRole('button', { name: /^Sacar 50,00/ }).click();
-  await expect(page.getByText(/Queda apuntado a nombre de/)).toBeVisible({ timeout: 15_000 });
+  // Siempre con el PIN (0179): así se sabe quién lo sacó.
+  await expect(page.getByText('Teclea tu PIN')).toBeVisible();
+  await page.keyboard.type(pin);
+  await expect(page.getByText(/^A nombre de .+, a las/)).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Listo', exact: true }).click();
   await expect(page.getByText('El cajón pasa de 50 €')).toHaveCount(0, { timeout: 45_000 });
 

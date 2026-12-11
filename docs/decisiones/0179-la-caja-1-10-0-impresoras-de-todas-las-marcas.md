@@ -1,8 +1,9 @@
 # 0179 · La caja 1.10.0: impresoras de todas las marcas, el cajón con su PIN y el aviso de versión nueva
 
 **Fecha:** 10 de diciembre de 2026
-**Estado:** aprobada por Richi el 10-dic, con la maqueta tal cual (apartado 7). Se construye en
-`la-caja-1-10-0`.
+**Estado:** aprobada por Richi el 10-dic, con la maqueta tal cual (apartado 7). **Hecha** en
+`la-caja-1-10-0`, en su PR (11-dic): migración 0159, la API, la caja para Windows 1.10.0 y Estook
+TPV. Sus pasos: [la caja 1.10.0](../pasos/pasos-de-la-caja-1-10-0.md).
 **Sale de:** Richi, 10-dic: lo que quedó para la caja en la [0171](0171-todo-en-vivo-google-en-la-caja-y-las-respuestas.md)
 (apartado 8) y la [0172](0172-la-web-primero-el-aviso-de-version-y-sin-internet.md) (apartados 2 y 4).
 **Lo investigado:** [impresoras y cajones, marca por marca](../impresoras-y-cajones.md).
@@ -92,11 +93,26 @@ estaba** (apartado 7).
    que una impresora.
 2. **La dirección nunca se ve** (Anexo 6.8): «por cable de red», «por USB», «por wifi».
 3. **El aviso del cajón abierto, al minuto**: lo que tarda de sobra dar un cambio.
-4. **Las marcas conocidas no preguntan «¿Qué ves?»**: Epson, Star, Bixolon y Citizen van en su idioma
-   y con su tabla de letras.
+4. **Las marcas conocidas ya van en su idioma** (Epson, Star, Bixolon y Citizen, con su tabla de
+   letras), así que a la primera «se leen bien las dos». La prueba sale igual, como en la maqueta:
+   confirma que el papel llega. (Corregido el 11-dic: antes decía que no se preguntaba.)
 5. **La de reserva sigue como hoy**, y el cajón nunca por la de reserva (0170).
 6. **El ayudante en C#** en lugar de módulos nativos: se compila con lo que trae Windows y no se rompe
    al actualizar Electron.
+7. **Al construirlo (11-dic):**
+   - **Un cajón por puerto serie nunca se pregunta**: muchos se abren con cualquier byte que les llegue,
+     así que de él no se sabe si está abierto.
+   - **Volver a buscarla, como mucho cada 2 minutos por impresora**: una apagada no frena la cola.
+   - **El sensor se mira cada 3 segundos** mientras alguien ve la pantalla, y cada minuto si no hay
+     sensor (por si lo enchufan). Con la cola imprimiendo no se le pregunta: vale lo último que dijo.
+   - **El botón del cajón solo sale con la caja abierta hoy** y un cajón en ese aparato. Al cobrar en
+     efectivo, el aviso dice quién cobró.
+   - **«Actualizar ahora» solo con nada pendiente**: ni papeles por imprimir, ni cobros, ni tickets
+     firmados por subir. Si queda algo, lo dice, y se pone al cerrar la caja.
+   - **Con una caja de antes de la 1.10.0**, «Añadir» solo encuentra las de la red y prueba como antes;
+     no prueba el cajón.
+   - **Una USB sin controlador** recibe uno genérico de Windows («Generic / Text Only»), que pide
+     permiso una vez, y se le habla a través de él.
 
 ## 7 · Lo que contestó Richi (10-dic)
 

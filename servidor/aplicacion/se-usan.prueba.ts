@@ -120,6 +120,11 @@ const NO_LAS_LLAMA_NADIE: Readonly<Record<string, string>> = {
   //
   // La lección: **una excepción apuntada con una razón bonita sigue siendo un
   // agujero.** Esta lista sirve para no olvidarlos, no para justificarlos.
+
+  // La caja 1.10.0 (0179; Richi, 10-dic: «la caja solo se abre al cobrar o sino de esta forma»): el
+  // cajón se abre con «Abrir el cajón», que pide el PIN y va por `mover_dinero`. Esta, sin PIN, se
+  // queda por el contrato de la API: un TPV en caché de antes de la 1.10.0 todavía la llama.
+  abrir_el_cajon: 'Ahora va por mover_dinero con el PIN (0179); se queda por el contrato de la API',
 };
 
 /**

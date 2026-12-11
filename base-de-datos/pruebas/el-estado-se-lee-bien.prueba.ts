@@ -17,11 +17,25 @@ import { describe, expect, it } from 'vitest';
  */
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
 
-const LINEAS_COMO_MUCHO = 250;
+/** Solo el presente desde la 0182: lo de antes, entero, en `docs/historia/`. */
+const LINEAS_COMO_MUCHO = 150;
 const CARACTERES_POR_LINEA_COMO_MUCHO = 700;
 
 async function elEstado(): Promise<string> {
   return readFile(join(RAIZ, 'ESTADO.md'), 'utf8');
+}
+
+/**
+ * **`CLAUDE.md` se lee solo en cada chat** (0182): si crece, cada conversación paga lo que crezca. Lo
+ * largo va a su documento y aquí se enlaza. Los de cada carpeta, más cortos todavía.
+ */
+const CLAUDE_LINEAS_COMO_MUCHO = 100;
+const CLAUDE_CARACTERES_COMO_MUCHO = 16_000;
+const CLAUDE_DE_CARPETA_LINEAS_COMO_MUCHO = 40;
+const CLAUDE_DE_CARPETA = ['apps/tpv/CLAUDE.md', 'servidor/CLAUDE.md', 'base-de-datos/CLAUDE.md'];
+
+async function elClaude(): Promise<string> {
+  return readFile(join(RAIZ, 'CLAUDE.md'), 'utf8');
 }
 
 /** Una fila de tabla, también dentro de una cita (`> | … |`). */
@@ -50,7 +64,7 @@ describe('ESTADO.md', () => {
     const hay = (await readdir(join(RAIZ, 'docs/decisiones'))).filter((nombre) =>
       /^\d{4}-.+\.md$/.test(nombre),
     ).length;
-    const dice = /\[`docs\/decisiones\/`\]\([^)]*\) \((\d+)\)/.exec(await elEstado())?.[1];
+    const dice = /\[`docs\/decisiones\/`\]\([^)]*\) \((\d+)\)/.exec(await elClaude())?.[1];
     expect(Number(dice)).toBe(hay);
   });
 
@@ -61,7 +75,35 @@ describe('ESTADO.md', () => {
     );
     // Numeradas de una en una y sin saltos: así la última es también cuántas hay.
     expect(numeros).toEqual(numeros.map((_, i) => i + 1));
-    const dice = /Lo aprendido fallando \((\d+)\)/.exec(await elEstado())?.[1];
+    const dice = /Lo aprendido fallando \((\d+)\)/.exec(await elClaude())?.[1];
     expect(Number(dice)).toBe(numeros.length);
+  });
+});
+
+describe('CLAUDE.md', () => {
+  it(`el de la raíz no pasa de ${CLAUDE_LINEAS_COMO_MUCHO} líneas ni de ${CLAUDE_CARACTERES_COMO_MUCHO} caracteres`, async () => {
+    const texto = await elClaude();
+    expect(texto.trimEnd().split('\n').length).toBeLessThanOrEqual(CLAUDE_LINEAS_COMO_MUCHO);
+    expect(texto.length).toBeLessThanOrEqual(CLAUDE_CARACTERES_COMO_MUCHO);
+  });
+
+  it.each(CLAUDE_DE_CARPETA)(
+    `%s no pasa de ${CLAUDE_DE_CARPETA_LINEAS_COMO_MUCHO} líneas y enlaza al de la raíz`,
+    async (fichero) => {
+      const texto = await readFile(join(RAIZ, fichero), 'utf8');
+      expect(texto.trimEnd().split('\n').length).toBeLessThanOrEqual(
+        CLAUDE_DE_CARPETA_LINEAS_COMO_MUCHO,
+      );
+      expect(texto).toMatch(/\]\((?:\.\.\/)+CLAUDE\.md\)/);
+    },
+  );
+
+  it('lo de antes de ESTADO sigue entero en la historia (0182)', async () => {
+    const historia = await readFile(
+      join(RAIZ, 'docs/historia/ESTADO-hasta-el-11-dic-2026.md'),
+      'utf8',
+    );
+    expect(historia).toContain('## 3 · Lo que no se puede olvidar');
+    expect(historia).toContain('## 5 · Cómo trabajamos');
   });
 });

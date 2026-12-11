@@ -5,8 +5,8 @@
 La aplicacion donde vive todo lo que no es cobrar: el genero, los costes, la carta,
 el equipo, el calendario, el control sanitario, los documentos y las decisiones.
 
-> Antes de tocar nada, se lee [`ESTADO.md`](ESTADO.md). Es la memoria del proyecto:
-> dice en que modulo estamos, que esta terminado y cual es el siguiente paso.
+> Antes de tocar nada, se leen [`CLAUDE.md`](CLAUDE.md) (las reglas y que leer segun la tarea)
+> y [`ESTADO.md`](ESTADO.md) (lo que esta a medias y el siguiente paso).
 
 ## Arrancar
 

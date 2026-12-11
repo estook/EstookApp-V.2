@@ -12,10 +12,21 @@ import { describe, expect, it } from 'vitest';
  */
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 
+/**
+ * Los de git **y los nuevos que aún no se han añadido** (11-dic, la 0182): un documento nuevo con un
+ * enlace roto pasaba en el ordenador y caía en GitHub, porque aquí solo se miraba lo que git ya
+ * conocía. `.claude/` no es del proyecto (lleva copias enteras del repositorio).
+ */
 function losDocumentos(): string[] {
-  return execFileSync('git', ['ls-files', '*.md'], { cwd: RAIZ, encoding: 'utf8' })
+  return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '*.md'], {
+    cwd: RAIZ,
+    encoding: 'utf8',
+  })
     .split('\n')
-    .filter((fichero) => fichero !== '' && existsSync(join(RAIZ, fichero)));
+    .filter(
+      (fichero) =>
+        fichero !== '' && !fichero.startsWith('.claude/') && existsSync(join(RAIZ, fichero)),
+    );
 }
 
 function losRotos(fichero: string): string[] {

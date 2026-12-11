@@ -1,0 +1,13 @@
+# Estook TPV (`apps/tpv`) · lo de esta carpeta
+
+> Se lee solo al trabajar aquí. Las reglas de todo Estook, en el [`CLAUDE.md`](../../CLAUDE.md) de la raíz.
+
+- **Manda el [Anexo](../../docs/maestros/Estook-Anexo-TPV-y-Facturacion.md)** en todo lo del TPV y la facturación. El aspecto, el de cristal ([0162](../../docs/decisiones/0162-el-rediseno-del-tpv-de-cristal.md)) y su maqueta aprobada.
+- **Cada aparato a lo suyo**: caja, comandero, cocina, barra y fichar (`aparato.funcion`). Se usa en las apps nativas (la caja para Windows en `apps/caja-windows`; Android, con T8).
+- **Los datos de la sala**, con TanStack Query y claves `['sala', …]`: el toque al segundo de la API las vuelve a leer en todos los aparatos. Las acciones pasan por `usarAcciones()`.
+- **Sin internet sigue funcionando**: lo último leído se guarda en el aparato (`sinInternet/laCopia.ts`, se borra al desvincularlo) y lo que se hace va a la cola, en su orden. Una pantalla nueva decide qué hace sin internet.
+- **Las rutas van con `#`**: `irA`, `irALaMesa` y `laDireccion`, en `navegar.ts`.
+- **Por debajo de 1024 px cambia la pantalla** (la tablet de pie y el móvil): lo de la cabecera puede no verse. Se prueba en el escritorio y en el móvil.
+- **Las hojas**, con `Hoja` de `packages/ui`. **Los iconos**, de Lucide con `herramientas/traer-iconos.mjs`; los que Lucide no tiene, en `packages/iconos/src/propios.tsx`.
+- **La cocina no se para en servicio**: nada de PIN ni pasos de más donde se trabaja con prisa.
+- **Sus e2e**, en `pruebas/e2e/`: se navega con `abrirSinQueSeCaiga` y se recarga con `recargarSinQueSeCaiga` (`abrir.ts`); una prueba lo vigila.

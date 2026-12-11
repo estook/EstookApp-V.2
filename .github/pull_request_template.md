@@ -35,4 +35,4 @@
 - [ ] Probado en movil pequeno real
 - [ ] Ninguna dependencia nueva sin justificar
 - [ ] Ninguna clave escrita en el repositorio
-- [ ] `ESTADO.md` actualizado
+- [ ] `ESTADO.md` actualizado (y `CLAUDE.md` si cambia una regla)

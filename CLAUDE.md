@@ -1,0 +1,90 @@
+# Estook · lo primero de cada chat
+
+> Este fichero **se lee solo** al empezar cada conversación de la IA, en las dos cuentas. Son las
+> reglas que no cambian y dónde está cada cosa. **Es corto a propósito** (lo vigila una prueba): lo que
+> pasa hoy está en [`ESTADO.md`](ESTADO.md), y cada carpeta grande tiene su `CLAUDE.md` con lo suyo
+> (`apps/tpv`, `servidor`, `base-de-datos`). Por qué es así: [0182](docs/decisiones/0182-claude-md-y-un-estado-ligero.md).
+
+## Al empezar
+
+1. **Lee [`ESTADO.md`](ESTADO.md) entero**: qué está a medias, en qué rama, qué espera de Richi y lo siguiente.
+2. **Mira el repositorio**: `git status`, `git branch --show-current`, `git fetch` y los pull requests abiertos. Si hay cambios sin guardar o una rama a medias, **no se borra, no se deshace y no se cambia de rama encima**: se pregunta a Richi. Lo que ESTADO da por pendiente de Richi puede estar ya hecho: se mira (`.\estook.cmd bd:comprobar`, `bd:comprobar-api`) antes de pedírselo.
+3. **Dile a Richi dónde estamos y qué vas a hacer** antes de tocar código.
+4. **Lee solo lo que pide la tarea** (los dos últimos apartados). No hace falta leerlo todo.
+
+Trabajan **dos cuentas de la IA por turnos, nunca a la vez**, en el mismo ordenador y la misma carpeta. Comparten las notas de memoria de la IA, pero **una regla que sirve siempre va aquí, en el repositorio**: las notas no se revisan en un pull request, no viajan con el proyecto y de ellas solo se carga el índice.
+
+## Richi y cómo hablarle
+
+- Richi es el dueño de Estook y no es programador. **IKATZ** es su cuenta de prueba.
+- **Todo en castellano de España**: el chat, los pasos, los documentos, los commits y los textos del código.
+- **Muy claro y sin dar nada por sabido.** Ante una duda de producto: qué es y de dónde sale, qué hay hecho, un ejemplo de restaurante, las opciones y una recomendación. **Lo lógico no se pregunta**: se hace como las empresas del sector y se explica.
+- **Al cerrar, siempre**: un resumen corto, lo que necesitas de él y **sus pasos numerados** (qué hacer, dónde, qué debe salir y qué hacer si falla). Sus comandos, en PowerShell y **uno por bloque** (no entiende `&&`): `git checkout main`, `git pull` y `.\estook.cmd bd:migrar`. **Él fusiona y despliega** en GitHub.
+
+## Lo que no se rompe
+
+1. **Estook va a ser productor de un sistema de facturación**: nada de facturación llega a producción sin las once condiciones del Anexo (capítulo 9). **Un ticket o una factura emitidos no se tocan**: se corrigen con otro documento. **Jamás se toca el borrado permanente de un NIF en Verifacti.**
+2. **Estook nunca tiene el dinero del local**, ni es entidad de pago, ni cobra comisión por cobro.
+3. **Los datos de una empresa no los ve otra jamás**, y lo que un plan no lleva lo niegan el servidor y la base, no solo la pantalla.
+4. **No se inventa** ni un campo ni un endpoint de fuera (primero su documentación oficial; lo marcado [VERIFICAR] no se programa), ni un límite legal: **sin asesor, la ley se busca en la fuente oficial**, se cita y lo dudoso se pregunta.
+5. **El repositorio es público**: ni datos personales ni nada que abra una puerta. **Las claves nunca por el chat**: van a los secretos y aquí solo su nombre ([`config/claves.md`](config/claves.md)). El correo de los clientes es `info@estook.com`; no se inventan datos de contacto.
+6. **Sin suposiciones** (Plan, A1): una pantalla nueva lleva **su maqueta aprobada antes del código** y se construye **igual que ella**; **no se cambia lo aprobado sin preguntar**; **rediseñar no cambia lo que hace**; **lo que falla se arregla, no se quita**; no se rehace código por iniciativa propia; lo decidido no se reabre.
+7. **Lo más sencillo gana**: un botón principal y lo demás plegado, poco texto, aspecto moderno con color (nada gris ni plano), maquetas profesionales, igual que la maqueta y simétrico (se comparan lado a lado). **La velocidad manda sobre el tamaño. No se generaliza el negocio**: lo de cada local no se supone.
+8. **En servicio nada para a la cocina** (ni PIN ni pasos de más). Estook es **un compañero, no un policía**: sin trabajo nuevo para la plantilla.
+9. **Cada tema vive en un solo documento** y los demás enlazan; **cada módulo, en su ficha de la parte D del Plan**. Un maestro no frena el producto: se propone lo mejor y se cambia con su decisión.
+10. **Comprobar antes de afirmar**: ni en el chat ni en un documento se dice algo que no se ha mirado.
+11. **Una auditoría cada cuatro entregas de código** (Plan, E5). **No se vende nada** hasta que todo esté al 100 % y el amigo dé su visto bueno (M28).
+
+## Cómo se trabaja
+
+- **Una rama por entrega y un pull request.** `main` está protegida: **nada entra sin PR**, ni un `.md`.
+- **`git branch --show-current` antes de cada commit**: Richi hace `checkout` y `pull` en esta misma carpeta.
+- **`git add` fichero a fichero**, nunca una carpeta.
+- **No se tocan** `.claude/`, las carpetas `capturas-*`, `pruebas/e2e/capturas-del-repaso-temporal.spec.ts`, `pruebas/capturas-movil-temporal.mjs` ni `C:\Users\rixy-\estook-repaso`.
+- **Primero fusionar, después migrar, después desplegar.** La API puede desplegarse antes que la migración: lo de siempre no debe fallar sin la tabla nueva (lección 225).
+- **Antes de abrir la PR**: `pnpm tipos`, `pnpm lint`, Prettier de los ficheros de la rama, los textos (`node --experimental-strip-types herramientas/revisa-textos.mjs`) y **`npx vitest run` entero**. Si se toca una pantalla, **todas las e2e del escritorio** con las apps construidas contra la API de pruebas (`pnpm prueba:e2e:completa`, o `VITE_API_URL=http://localhost:5177/api` y `npx playwright test --project=escritorio`). **Nunca vitest y las e2e a la vez**; una API vieja en el puerto 5177 se para antes. Solo pueden quedar en rojo las fotos de `capturas.spec.ts`: GitHub las sube solas (lección 265).
+- **Al cambiar un texto de pantalla**, se busca en `pruebas/` por sus primeras palabras.
+- **GitHub entero en verde**: `Calidad`, `Construccion y presupuestos` y `Migraciones reversibles`, las tres obligatorias. **Nunca se añade `Construir` ni `Publicar`** a las obligatorias. Las máquinas, fijas en Ubuntu 24.
+- **Una lección se convierte en prueba**, y una prueba nueva se ve fallar con el arreglo quitado.
+- **Cuidado con las herramientas**: escribir un fichero pisa sin avisar (mira antes si existe); en Git Bash, un heredoc sin comillas se come las barras invertidas.
+
+**Los documentos, en el mismo pull request** (Plan, A2): `ESTADO.md` siempre; una decisión nueva en `docs/decisiones/` con su línea en el `LEEME`; el maestro y `docs/maestros/CAMBIOS.md`; el [mapa](docs/MAPA-de-modulos.md) si cambia qué queda; al cerrar una entrega, [la historia](docs/historia-de-los-modulos.md) y [lo que decidió la IA](docs/lo-que-decidio-la-ia.md); los pasos de Richi en `docs/pasos/` con su fila en [las pruebas pendientes](docs/pruebas-pendientes.md); [lo que hay en la app](docs/lo-que-hay-en-la-app.md) si cambia; y **este fichero, si cambia una regla**.
+
+**Al salir, o con poco límite**: todo en un commit **subido a su rama, sin fusionar**, y ESTADO (apartado 0) dice exactamente qué falta y en qué fichero. **ESTADO no crece**: lo que pasa a ser pasado sale de él (a la historia de los módulos o a lo que hay en la app).
+
+## Leer sin gastar
+
+- **Los maestros no se leen enteros** (el Anexo pesa 237 KB, el Plan 180 KB y el Manifiesto 141 KB): se buscan sus títulos y se lee la sección que toca. Igual las lecciones, la historia, lo que decidió la IA y las pruebas pendientes: **se busca por tema**.
+- **Las decisiones**: el [`LEEME`](docs/decisiones/LEEME.md) resume cada una en una fila; se abre entera solo la de lo que se toca.
+
+## Según lo que toque hacer
+
+- **Construir una entrega**: su ficha del Plan (parte D) → su decisión y su maqueta aprobada → las secciones de la Arquitectura y del Anexo que toque → el `CLAUDE.md` de la carpeta → la [plantilla de tarea](docs/plantilla-tarea.md). Una pantalla sin maqueta aprobada no se programa: primero la maqueta.
+- **Cambiar algo ya hecho**: la decisión que lo hizo y [lo que decidió la IA](docs/lo-que-decidio-la-ia.md); lo aprobado no se cambia sin preguntar, y el cambio lleva su decisión.
+- **Arreglar un fallo**: reproducirlo, buscar su tema en las lecciones, arreglarlo con una prueba que antes falle, y una lección si enseña algo.
+- **Una auditoría**: el Plan, E5 (cuándo y qué mira), [la carpeta de auditorías](docs/auditorias/LEEME.md) (la última sirve de modelo) y la [Auditoría de flujos](docs/maestros/Estook-Auditoria-de-Flujos.md).
+- **Los pasos para que Richi pruebe**: un fichero en `docs/pasos/` como los últimos, y su fila en las pruebas pendientes.
+- **Algo legal o de un servicio de fuera**: primero [lo investigado](docs/legal/lo-investigado.md); si no está, la fuente oficial, y se apunta ahí.
+
+## Dónde está cada cosa
+
+| Para…                                   | Se lee                                                                                                                                                                   |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Saber si algo existe ya en la app       | [Lo que hay en la app](docs/lo-que-hay-en-la-app.md) y [el mapa](docs/MAPA-de-modulos.md)                                                                                |
+| **Qué entra en un módulo**              | **Su ficha en la parte D del [Plan](docs/maestros/Estook-Plan-de-Desarrollo.md)**: la única fuente. Las reglas y «Sin suposiciones», en A1; qué documento se toca, en A2 |
+| Qué es Estook                           | [Manifiesto](docs/maestros/Estook-Manifiesto.md)                                                                                                                         |
+| Cómo está hecho, y qué no se toca       | [Arquitectura](docs/maestros/Estook-Arquitectura.md) (lo que no se toca, capítulo 17)                                                                                    |
+| Estook TPV y la facturación             | [Anexo](docs/maestros/Estook-Anexo-TPV-y-Facturacion.md), **que manda en lo suyo**                                                                                       |
+| Quién ve qué                            | [Roles](docs/maestros/Estook-Roles-y-Administracion.md)                                                                                                                  |
+| Qué desencadena cada cambio             | [Auditoría de flujos](docs/maestros/Estook-Auditoria-de-Flujos.md)                                                                                                       |
+| Por qué está hecho así                  | [`docs/decisiones/`](docs/decisiones/LEEME.md) (182)                                                                                                                     |
+| Lo que decidió la IA por su cuenta      | [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md)                                                                                                           |
+| Lo aprendido fallando (315)             | [`docs/lecciones.md`](docs/lecciones.md): se busca por tema, no se lee entero                                                                                            |
+| Lo legal, y lo ya investigado           | [`docs/legal/`](docs/legal/cumplimiento.md) · [lo investigado](docs/legal/lo-investigado.md)                                                                             |
+| Lo que Richi tiene que probar           | [`docs/pruebas-pendientes.md`](docs/pruebas-pendientes.md), con sus pasos en [`docs/pasos/`](docs/pasos/)                                                                |
+| Lo que hizo cada entrega                | [`docs/historia-de-los-modulos.md`](docs/historia-de-los-modulos.md) · lo que decía ESTADO antes, en [`docs/historia/`](docs/historia/LEEME.md)                          |
+| Las auditorías                          | [`docs/auditorias/`](docs/auditorias/LEEME.md)                                                                                                                           |
+| Lo que cuesta cada local                | [`docs/coste-por-local.md`](docs/coste-por-local.md)                                                                                                                     |
+| El cobro con tarjeta (Tapaya)           | [`docs/estook-tpv-android-y-el-cobro.md`](docs/estook-tpv-android-y-el-cobro.md), apartado 11                                                                            |
+| Dónde vive cada pieza, servicio y clave | [Arquitectura](docs/maestros/Estook-Arquitectura.md), capítulos 10 a 13, y [`config/claves.md`](config/claves.md) (los nombres, nunca los valores)                       |
+| Una pantalla nueva o cambiada           | Su maqueta en [`docs/maquetas/`](docs/maquetas/) y la decisión que la aprobó                                                                                             |

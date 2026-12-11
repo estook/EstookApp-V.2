@@ -83,13 +83,15 @@ Es la regla 14, desplegada. Si falta una respuesta, no se implementa todavía: s
 
 El riesgo principal de construir esto con una IA es que a mitad de camino olvide qué está haciendo y empiece a improvisar arquitectura. Se evita con tres cosas.
 
-**El fichero de estado.** En la raíz del repositorio vive `ESTADO.md`, y es lo primero que se lee y lo último que se escribe en cada sesión. **Corto —doscientas cincuenta líneas como mucho, y ninguna de texto de más de setecientos caracteres— y verdadero**: dónde estamos, qué está en producción, qué queda, qué espera de Richi, si hay trabajo a medias para el relevo y qué decidió la IA por su cuenta en la última entrega. Lo vigila una prueba ([0091](../decisiones/0091-estado-a-250-lineas-y-los-documentos-al-dia.md)). Lo que ya pasó vive en las decisiones y en el historial de git, no ahí; y lo que no se toca, en la Arquitectura, capítulo 17.
+**El fichero de estado.** En la raíz del repositorio vive `ESTADO.md`, y es lo primero que se lee y lo último que se escribe en cada sesión. **Corto —ciento cincuenta líneas como mucho, y ninguna de texto de más de setecientos caracteres— y verdadero, y solo el presente**: lo que está a medias para el relevo, dónde estamos, qué espera de Richi y el siguiente paso. Lo vigila una prueba ([0091](../decisiones/0091-estado-a-250-lineas-y-los-documentos-al-dia.md), [0182](../decisiones/0182-claude-md-y-un-estado-ligero.md)). **Las reglas que no cambian y qué leer según la tarea viven en `CLAUDE.md`**, que la IA lee sola en cada chat, con uno corto por carpeta grande; y qué existe en la app, en `docs/lo-que-hay-en-la-app.md`. Lo que ya pasó vive en las decisiones y en el historial de git, no ahí; y lo que no se toca, en la Arquitectura, capítulo 17.
 
 **Los documentos van al día en el mismo pull request que el cambio**, nunca después. Qué se toca con cada cosa:
 
 | Si el cambio…                                       | Se actualiza                                                                                    |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Cualquiera                                          | `ESTADO.md`                                                                                     |
+| Cambia una regla de trabajo o dónde se lee algo     | `CLAUDE.md` (o el de su carpeta)                                                                |
+| Cambia lo que existe en la app                      | `docs/lo-que-hay-en-la-app.md`                                                                  |
 | Decide algo de producto o de cómo está hecho        | Una decisión nueva en `docs/decisiones/` y su línea en el `LEEME`                               |
 | Contradice o mejora un maestro                      | El maestro y su línea en `docs/maestros/CAMBIOS.md`; el PDF se saca al leerlo (`pnpm maestros`) |
 | Cambia qué queda, en qué orden o qué deja preparado | `docs/MAPA-de-modulos.md`                                                                       |

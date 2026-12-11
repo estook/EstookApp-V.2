@@ -2,7 +2,8 @@
 
 **Fecha:** 11 de diciembre de 2026
 **Estado:** **hecha** en la rama `m29-uber-eats`, en su PR: migración 0160, la API y Estook TPV. Sus
-pasos: [Para llevar del local](../pasos/pasos-de-para-llevar-del-local.md).
+pasos: [Para llevar del local](../pasos/pasos-de-para-llevar-del-local.md). **Revisada a fondo el 11-dic,
+antes de fusionar** (Richi lo pidió): dos arreglos, en el apartado 5.
 **Sale de:** Richi, 11-dic, al ver la maqueta rehecha de la
 [0180](0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md): «1- visto me gusta 2- si me parece
 bien. listo. hazlo.» Es decir: **la maqueta, aprobada**, y **sí a recordar a los clientes por su
@@ -52,7 +53,8 @@ paga, con **«Cambiar»** (en el móvil, siempre a la vista encima de la carta);
 la forma de pago prevista y con cuánto) y tres campos nuevos en el cliente del local (la dirección,
 el piso y la nota), que rellena la base sola al abrir la cuenta. **Se borra como lo de las reservas**:
 a los ocho meses la entrega se queda sin teléfono, dirección ni nota, y el cliente que lleva ocho
-meses sin reservar ni pedir se borra.
+meses sin reservar ni pedir se borra. Sale también en la app, en Servicio › Reservas › Clientes, y
+**borrarlo ahí** (su derecho, RGPD art. 17) deja sus pedidos para llevar sin teléfono, calle ni nota.
 
 **Listo y cobrar.** «Listo» saca el pedido de la cocina (lo da por salido en la cocina y la barra) y lo
 pasa a Acabados. Si la cocina tacha todo antes, **pasa solo**. «Cobrar» es el cobro de siempre (0144),
@@ -106,3 +108,23 @@ datos viejos mira antes si existe. Lo nuevo sí necesita la 0160: por eso se mig
    pero en el móvil esa cabecera no se ve.
 10. **La hoja del cliente centrada, a 860 px** como la maqueta: la hoja centrada de siempre (480 px)
     partía los botones en tres renglones.
+11. **Borrar a un cliente borra también lo suyo de sus pedidos para llevar** (el teléfono, la calle, el
+    piso y la nota), igual que de sus reservas; el pedido se queda para contar.
+12. **«Cobrar» en el tablero, apagado para quien no puede cobrar**, como en la mesa («Sin permiso para
+    cobrar»).
+
+## 5 · La revisión antes de fusionar (11-dic)
+
+Richi pidió revisarla entera antes de fusionarla: la base, la API, Estook TPV, la seguridad y los
+documentos. **Bien**: cada consulta y cada comando mira solo el local del aparato y con su permiso; otra
+empresa no ve ni las entregas ni los clientes (lo prueba `para-llevar-del-local.prueba.ts`); la
+función con privilegio, contada; la migración, con su vuelta atrás; y la API desplegada antes de migrar
+no rompe lo de siempre. **Arreglado**:
+
+- **Borrar a un cliente** dejaba su teléfono y su calle en sus pedidos para llevar hasta los ocho meses.
+  Ahora se borran al momento (punto 11), con su prueba.
+- **«Cobrar» en el tablero** salía a quien no tiene permiso para cobrar: el servidor se lo negaba, pero
+  la pantalla no avisaba (punto 12).
+
+**Se queda como está, a propósito**: el nombre en la cuenta (es el de la venta, como en la rápida); la
+copia sin internet del tablero en el aparato, como la de las reservas, que se borra al desvincularlo.

@@ -70,6 +70,8 @@ git pull
 - Otra vez **«Para llevar del local»** y escribe **el mismo teléfono**.
 - **Qué debe salir:** en verde, **«(nombre) ya ha pedido 1 vez»** con su calle, y **«Usar»**, que pone
   el nombre y la dirección. Cierra la hoja con la ✕: vuelves al tablero sin apuntar nada.
+- **Si quieres**, en la app, **Servicio** → **Reservas** → **Clientes**: sale ese cliente. Bórralo y,
+  al volver a escribir su teléfono en la hoja, ya no sale «ya ha pedido».
 
 ## 9 · Ajustes › Integraciones
 
@@ -81,7 +83,8 @@ git pull
 ## 10 · La venta rápida, sin «Para llevar»
 
 - **Dónde:** arriba, **«Rápida»**.
-- **Qué debe salir:** abajo, solo **«Nombre o nº»** y **«Pasar a mesa»**. Si hay algo mandado desde la
+- **Qué debe salir:** abajo, solo **«Nombre o número»** y **«Pasar a una mesa»** (en el móvil, «Nombre
+  o nº» y «Pasar a mesa»). Si hay algo mandado desde la
   rápida y sin cobrar, arriba sale **«1 sin cobrar»**: tócalo y sale la lista; tocar una la abre.
 
 **Si algo falla:** dime en qué paso y qué sale. No hace falta deshacer nada.

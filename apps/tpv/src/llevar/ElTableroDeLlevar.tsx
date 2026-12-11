@@ -59,6 +59,8 @@ export function ElTableroDeLlevar() {
   const [haciendo, setHaciendo] = useState<string | null>(null);
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
   const [noticia, setNoticia] = useState<string | null>(null);
+  // Sin permiso para cobrar, «Cobrar» sale apagado, como en la mesa.
+  const cobra = puedeEditar(yo.permisos, 'accion.cobrar');
   // Ajustes › Integraciones se tocan en la caja (0143).
   const aIntegraciones =
     aparato.funcion === 'caja' && puedeEditar(yo.permisos, 'accion.ajustes_del_tpv')
@@ -133,7 +135,7 @@ export function ElTableroDeLlevar() {
         alEntregar={(p) => {
           void hacer(p, 'liberar_mesa', `${p.nombre ?? 'El pedido'}, entregado.`);
         }}
-        alCobrar={setCobrando}
+        alCobrar={cobra ? setCobrando : null}
       />
     );
 
@@ -210,7 +212,7 @@ function ElTablero({
   readonly aIntegraciones: (() => void) | null;
   readonly alListo: (p: PedidoParaLlevar) => void;
   readonly alEntregar: (p: PedidoParaLlevar) => void;
-  readonly alCobrar: (p: PedidoParaLlevar) => void;
+  readonly alCobrar: ((p: PedidoParaLlevar) => void) | null;
 }) {
   const { programados, enCurso, esperan } = lasColumnasDeLlevar(lo, ahora);
 
@@ -258,9 +260,13 @@ function ElTablero({
             alEntregar={() => {
               alEntregar(p);
             }}
-            alCobrar={() => {
-              alCobrar(p);
-            }}
+            alCobrar={
+              alCobrar === null
+                ? null
+                : () => {
+                    alCobrar(p);
+                  }
+            }
           />
         ))
       )}
@@ -610,7 +616,7 @@ function TarjetaQueEspera({
   readonly p: PedidoParaLlevar;
   readonly haciendo: boolean;
   readonly alEntregar: () => void;
-  readonly alCobrar: () => void;
+  readonly alCobrar: (() => void) | null;
 }) {
   const forma =
     p.formaPrevista === null
@@ -649,8 +655,9 @@ function TarjetaQueEspera({
         ) : (
           <button
             type="button"
-            disabled={haciendo}
-            onClick={sinAbrir(alCobrar)}
+            disabled={haciendo || alCobrar === null}
+            title={alCobrar === null ? 'Sin permiso para cobrar' : undefined}
+            onClick={sinAbrir(alCobrar ?? (() => undefined))}
             className="inline-flex h-10 items-center gap-[6px] whitespace-nowrap rounded-[12px] px-[14px] letra-[14px] font-extrabold boton-naranja disabled:opacity-60"
           >
             Cobrar

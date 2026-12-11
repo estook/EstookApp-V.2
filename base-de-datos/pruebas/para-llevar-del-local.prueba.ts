@@ -456,3 +456,57 @@ describe('lo que borra el reloj', () => {
     expect(cliente?.n).toBe(1);
   });
 });
+
+describe('borrar al cliente (RGPD, art. 17)', () => {
+  it('sus pedidos para llevar se quedan, sin su teléfono, su calle ni su nota', async () => {
+    const cuenta = await abrirYMandar(
+      {
+        nombre: 'Iker',
+        entrega: {
+          como: 'domicilio',
+          telefono: '611 22 33 44',
+          direccion: 'Calle Nueva 3',
+          piso: '1.º A',
+          nota: 'Portal verde',
+          forma_prevista: 'tarjeta',
+        },
+      },
+      [{ nombre: 'Margarita' }],
+    );
+    const [suyo] = await comoDuena<{ id: string }>(
+      `select id::text as id from estook.cliente_del_local where cifras = '611223344'`,
+    );
+    expect(suyo).toBeDefined();
+    // Se borra en la app, en Servicio › Reservas › Clientes, como cualquier cliente del local.
+    losDatos(
+      await api.ejecutar(await api.entrar(ROSA), 'borrar_al_cliente', {
+        cliente_id: suyo?.id ?? '',
+      }),
+    );
+    const [entrega] = await comoDuena<{
+      telefono: string | null;
+      direccion: string | null;
+      piso: string | null;
+      nota: string | null;
+      cliente: string | null;
+      borrada: boolean;
+    }>(
+      `select telefono, direccion, piso, nota, cliente_id::text as cliente,
+              datos_borrados_en is not null as borrada
+         from estook.entrega_de_la_cuenta where cuenta_id = $1`,
+      [cuenta],
+    );
+    expect(entrega).toEqual({
+      telefono: null,
+      direccion: null,
+      piso: null,
+      nota: null,
+      cliente: null,
+      borrada: true,
+    });
+    const [quedan] = await comoDuena<{ n: number }>(
+      `select count(*)::int as n from estook.cliente_del_local where cifras = '611223344'`,
+    );
+    expect(quedan?.n).toBe(0);
+  });
+});

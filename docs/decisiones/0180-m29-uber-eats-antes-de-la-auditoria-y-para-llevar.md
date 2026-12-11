@@ -1,9 +1,9 @@
 # 0180 · M29 · Uber Eats antes de la auditoría, y «Para llevar» para los pedidos de reparto
 
 **Fecha:** 11 de diciembre de 2026
-**Estado:** propuesta con su maqueta, **rehecha con las respuestas de Richi** (11-dic, tarde;
-apartado 7). Falta su visto bueno a la maqueta nueva y una pregunta (7.2). No se construye nada
-hasta entonces (Plan, A1: la maqueta aprobada va antes del código).
+**Estado:** **aprobada** por Richi el 11-dic, con la maqueta rehecha tal cual y **sí a la 7.2**
+(«1- visto me gusta 2- si me parece bien. listo. hazlo.»). M29 · 1 va en dos PR: **M29 · 1 · 1 ·
+Para llevar del local**, hecha ([0181](0181-m29-1-1-para-llevar-del-local.md)), y **M29 · 1 · 2 · Uber Eats, los pedidos**, la siguiente.
 **Sale de:** Richi, 11-dic, con capturas de su panel de Uber.
 **Maqueta:** [`docs/maquetas/m29-para-llevar-y-uber-eats.html`](../maquetas/m29-para-llevar-y-uber-eats.html), publicada en
 https://claude.ai/artifact/MTU9bfRDw72Ksr5tcWWQ7L.
@@ -244,7 +244,8 @@ como decía la 0121 (punto 3.2), que ya dejaba la puerta abierta a hacerlo ajust
 3. **Los colores**: con el tiempo medio de Ajustes. → Así (4.5).
 4. **M29 en dos entregas**: sí, «y si falta algo más, dilo». → Ver 7.3.
 
-**7.2 · Una pregunta: ¿se recuerda a los clientes por su teléfono?** Para proponer su nombre y su
+**7.2 · Una pregunta: ¿se recuerda a los clientes por su teléfono?** **Richi, 11-dic: sí** (hecho en la
+[0181](0181-m29-1-1-para-llevar-del-local.md)). Para proponer su nombre y su
 dirección la próxima vez, Estook guarda **el teléfono, el nombre y la dirección** de quien pide para
 llevar, **solo en su local** (nunca se ve desde otro). Son datos personales: se guardan para servir
 sus pedidos y se pueden borrar. Recomendado: **sí**, como hacen los TPV de reparto. Si no, la hoja
@@ -252,7 +253,8 @@ se rellena entera cada vez.
 
 **7.3 · Lo que va en cada entrega, y lo que faltaba.**
 
-- **M29 · 1 · Los pedidos**: conectar y desconectar, recibir, aceptar y rechazar, la cocina, listo,
+- **M29 · 1 · Los pedidos**, **en dos PR** ([0181](0181-m29-1-1-para-llevar-del-local.md)): **1 · 1 · Para llevar del local**, con la rápida sin
+  «Para llevar» y el tiempo de preparación de Ajustes, y **1 · 2 · Uber Eats**, con todo lo demás. Conectar y desconectar, recibir, aceptar y rechazar, la cocina, listo,
   pausar y «vamos con retraso», el tiempo de preparación que se manda a Uber, **«Para llevar del
   local»** y la rápida sin «Para llevar». Las ventas, con su canal. Los platos de Uber entran **con
   su nombre**, tal como los manda Uber.

@@ -521,7 +521,8 @@ HECHO       L · La limpieza: fuera Cuaderno, Pulse, Costes, Tareas y las pesta�
             · Estook Pay · 1 (0160) y Pay · 2 · 1, el alta (0161) · el rediseño de cristal de
               Estook TPV (0162 a 0171) · los descuentos (0173) · la web de estook.com (0174 a
               0178) · la caja 1.10.0 (0179)
-AHORA       → M29 · 1 · Uber Eats, los pedidos (0180: adelantado por Richi el 11-dic)
+AHORA       → M29 · 1 · 1 · Para llevar del local (0181, hecha)
+            → M29 · 1 · 2 · Uber Eats, los pedidos (0180: adelantado por Richi el 11-dic)
             → AUDITORÍA de Estook TPV, con M29 · 1 dentro, sin nada en medio
             → M29 · 2 · La carta y lo agotado en Uber → Estook Pay · 2 (0161)
             → T8 · Android → AUDITORÍA 2
@@ -1161,6 +1162,12 @@ _Era «Piloto real», con tres locales durante un mes. Cambiado el 11-nov-2026 (
 **Necesario, y antes de vender** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.5): que los pedidos de reparto lleguen a la cocina. Uber Eats primero; después, otros canales (Glovo y Just Eat). **El acceso de integrador se pide ya**, porque tarda, y sin él no se empieza; si Uber tardara más que todo lo demás, se le pregunta a Richi si se vende sin él.
 
 **Adelantado y en dos entregas** (Richi, 11-dic; [0180](../decisiones/0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md), con [su maqueta](../maquetas/m29-para-llevar-y-uber-eats.html)): **M29 · 1 · Los pedidos**, antes de la auditoría de Estook TPV, y **M29 · 2 · La carta y lo agotado en Uber**, después. Los pedidos se ven en **Para llevar**, en tres columnas —Nuevos, En curso y Acabados—, con el aviso que suena hasta aceptar o rechazar, el color de cada plataforma y el del tiempo; y se conectan en **Ajustes del TPV › Integraciones**. Se usa la API de pedidos nueva de Uber (_Order Fulfillment_, 1.0.0), comprobada el 11-dic. **Con las respuestas de Richi** (11-dic, tarde): aceptar es un toque, con **el tiempo de preparación de Ajustes**, que también se le manda a Uber; «vamos con retraso» con lo que Uber permite; y **«Para llevar del local»** en el mismo tablero (el cliente primero —recoge o a domicilio, para cuándo y cómo paga— y la venta rápida a su nombre), con lo que **la venta rápida pierde su botón «Para llevar»** y la barra se queda en la Sala, con sus taburetes. **M29 · 2** sube la carta desde Estook, y con ella llegan lo agotado y que lo vendido en Uber baje del almacén.
+
+**Hecho.** **M29 · 1 · 1 · Para llevar del local** ([0181](../decisiones/0181-m29-1-1-para-llevar-del-local.md); Richi aprobó la maqueta y dijo sí a recordar a los clientes por su teléfono, 11-dic): el tablero de tres columnas con las plataformas en «Próximamente», la hoja del cliente y la venta rápida a su nombre con «Mandar a cocina», Listo y Cobrar, el cliente que se recuerda en su local, la rápida sin «Para llevar» y con «Sin cobrar», la sala sin la zona «Barra», y Ajustes › Integraciones con el tiempo de preparación, que usa también la cocina con lo programado.
+
+**Falta.** **M29 · 1 · 2 · Uber Eats, los pedidos** (conectar, recibir con su aviso, aceptar y rechazar, listo en Uber, pausar y «vamos con retraso», y antes de las ventas, quién factura) y **M29 · 2 · La carta y lo agotado en Uber**. Después, Glovo y Just Eat.
+
+**Reglas.** Las tres críticas de abajo —la de arquitectura, la de datos y la de conexión— y «Qué NO entra». Lo del local para llevar se cobra con el cobro de siempre (0144) y sus clientes solo se ven en su local.
 
 **Objetivo.** Que un pedido de una plataforma de reparto entre en Estook por el mismo sitio que una venta del TPV, y alimente lo mismo.
 

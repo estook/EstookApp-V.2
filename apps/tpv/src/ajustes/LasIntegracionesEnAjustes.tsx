@@ -120,9 +120,11 @@ export function LasIntegracionesEnAjustes() {
 
       <ul aria-label="Las plataformas" className="grid grid-cols-1 gap-e3 @min-[38em]:grid-cols-3">
         {ajustes.plataformas.map((p) => (
+          // Con «Conectar», el botón va debajo y a todo lo ancho, como en la maqueta: al lado no
+          // cabía y cortaba «Uber Eats» y «Sin conectar» (12-dic).
           <li
             key={p.id}
-            className="flex items-center gap-[10px] rounded-[18px] border border-borde bg-superficie p-e3"
+            className="flex flex-wrap items-center gap-[10px] rounded-[18px] border border-borde bg-superficie p-e3"
           >
             <LogoDePlataforma id={p.id} tam={46} apagado={p.estado === 'proximamente'} />
             <span className="flex min-w-0 flex-1 flex-col leading-[1.2]">
@@ -130,6 +132,9 @@ export function LasIntegracionesEnAjustes() {
                 {LOS_NOMBRES[p.id]}
               </b>
               <span
+                title={
+                  p.id === 'uber_eats' && uber?.tienda != null ? uber.tienda.nombre : undefined
+                }
                 className={`truncate whitespace-nowrap letra-[12.5px] font-semibold ${p.estado === 'conectada' ? 'text-bien' : p.estado === 'sin_conectar' ? 'text-mal' : 'text-texto-tenue'}`}
               >
                 {p.estado === 'conectada'
@@ -147,7 +152,7 @@ export function LasIntegracionesEnAjustes() {
                 onClick={() => {
                   setConectando(true);
                 }}
-                className="shrink-0 rounded-[12px] px-[12px] py-e2 letra-[14px] font-extrabold boton-naranja"
+                className="min-h-11 basis-full rounded-[12px] px-e3 py-e2 letra-[14px] font-extrabold boton-naranja"
               >
                 Conectar
               </button>

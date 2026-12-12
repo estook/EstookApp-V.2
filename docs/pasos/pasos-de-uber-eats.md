@@ -62,13 +62,26 @@ git pull
 
 ## 6 · La dirección de los avisos, en el panel de Uber
 
-- **Dónde:** en el panel de desarrolladores de Uber, en tu app, el apartado de los avisos
-  (**Webhooks**).
-- **Qué poner:** esta dirección, tal cual:
-  `https://efgtzujwjztihyiwgpwg.supabase.co/functions/v1/api/uber/aviso`
-- Guarda. La de vuelta (`…/api/uber/vuelta`) ya la pusiste el 11-dic.
-- **Si te pide un secreto para los avisos:** no hace falta otro; Uber los firma con el «Client Secret»
-  que ya está en Supabase.
+**Para qué:** cuando alguien pide en Uber Eats, Uber avisa a Estook en esta dirección. Sin ella, los
+pedidos no llegan a la caja.
+
+1. **Dónde:** en [developer.uber.com](https://developer.uber.com/dashboard), con tu cuenta, entra en la
+   app **Estook** (la misma página de tus capturas, la de «Setup»).
+2. En el **menú de la izquierda**, pulsa **Webhooks** (el último, debajo de «Test Entities»). Es lo
+   mismo que el enlace azul **«To manage webhooks click here»** de la página de «Setup».
+3. **Qué debe salir:** una página con un campo para la dirección. Uber lo llama **«Primary Webhook URL»**
+   (o «Webhook Delivery URL»). Pega en él esta dirección, entera y sin espacios:
+   `https://efgtzujwjztihyiwgpwg.supabase.co/functions/v1/api/uber/aviso`
+4. **Si te pide un tipo de autenticación** («Authentication Type», con OAuth o Basic Auth): si deja
+   elegir **ninguna** («None»), elige esa. Estook sabe que el aviso es de Uber por su firma, que Uber hace
+   con el «Client Secret» que ya está en Supabase. **Si obliga a elegir OAuth o Basic, no lo rellenes**:
+   mándame una captura de esa página.
+5. Pulsa **Save** (abajo, a la izquierda).
+6. **Si algo no se parece a esto**, o te pide más campos, para y mándame una captura: no se rellena nada
+   a ciegas.
+
+La de vuelta (`…/api/uber/vuelta`), en «Redirect URIs», ya está bien puesta: se ve en tus capturas.
+«Verify Integration» **todavía no**: es el final, cuando todo esté probado con la tienda de prueba.
 
 ## 7 · Conectar la tienda de prueba (cuando Uber la dé)
 

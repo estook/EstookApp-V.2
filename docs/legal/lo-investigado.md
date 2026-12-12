@@ -105,9 +105,13 @@ Es justo lo contrario que en Uber Eats. Allí factura Uber en nombre del restaur
 
 **Lo que eso cambia en Estook.** Un pedido de Glovo o de Just Eat **sí tendrá que sacar su ticket** (factura simplificada) de Estook, al contrario que uno de Uber. Ese ticket va por el mismo motor y con las mismas once condiciones del Anexo (capítulo 9), con el IVA de lo que se lleva (A11) y el límite de los 3.000 € (A6). Y saldrá una factura completa cuando el pedido traiga los datos del cliente. **No se construye hasta que el asesor lo confirme**: es la fila «quién factura un pedido de reparto» de la tabla de abajo.
 
+**La ley que lo explica** (leída el 12-dic en el [RD 1619/2012](https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696), texto consolidado a 31-mar-2026): quien vende **está obligado a expedir factura** de cada venta (art. 2.1); otro puede hacerla materialmente por él, pero el obligado sigue siendo quien vende (art. 5.1), y para eso se le encarga (art. 5.3). Uber lo hace por contrato; en lo leído de las condiciones de Glovo, no. Lo que se le pregunta a Richi, en la [0184](../decisiones/0184-m29-glovo-los-pedidos.md) (apartado 7).
+
 **Una cosa más de Glovo:** cuando el pedido llega con `payment_method: CASH`, **el repartidor le paga el pedido al restaurante al recogerlo**, en efectivo o con tarjeta. Así que ese dinero sí entra en la caja del local. Con `DELAYED`, Glovo se lo paga después, en su liquidación. En el entorno de pruebas, siempre llega `DELAYED`.
 
 ### F2 · Glovo: la Partners API
+
+Lo que hace falta para construir (los nombres exactos de las rutas, los avisos y el pedido), leído en su especificación el 12-dic, está en la [0184](../decisiones/0184-m29-glovo-los-pedidos.md), apartado 1.
 
 | Qué                        | Lo que dice su documentación                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

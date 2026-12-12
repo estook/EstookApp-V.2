@@ -887,10 +887,14 @@ export function LogoDeLlevar({
 
 type Plataforma = 'uber_eats' | 'glovo' | 'just_eat';
 
+/**
+ * Las del tablero. **Just Eat no está** (Richi, 12-dic): exige su tablet para aceptar el pedido
+ * ([lo investigado](../../../../docs/legal/lo-investigado.md), F5) y aquí no entra hasta que diga que
+ * en España se trabaja sin ella. En Ajustes › Integraciones sigue en «Próximamente».
+ */
 const LAS_PLATAFORMAS: readonly { id: Plataforma; nombre: string }[] = [
   { id: 'uber_eats', nombre: 'Uber Eats' },
   { id: 'glovo', nombre: 'Glovo' },
-  { id: 'just_eat', nombre: 'Just Eat' },
 ];
 
 /** El logo de cada plataforma, en sus colores. */

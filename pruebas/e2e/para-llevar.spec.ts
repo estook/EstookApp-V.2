@@ -22,7 +22,7 @@ import { SECRETO_DE_UBER_DE_MENTIRA } from '../../servidor/infraestructura/uber-
  * **Para llevar del local** (M29 · 1 · 1, decisión 0181; maqueta del 11-dic), desde la pantalla y con una
  * cuenta nueva de la casa, con la empresa de pruebas de Hacienda:
  *
- *   · **el tablero**: tres columnas; Glovo y Just Eat en «Próximamente», y Uber Eats por conectar
+ *   · **el tablero**: tres columnas; Glovo en «Próximamente», Uber Eats por conectar y Just Eat fuera
  *   · **la hoja del cliente**: sin nombre no se sigue; a domicilio, con su teléfono, su calle y con
  *     cuánto paga. Arriba de la venta, quién es y cómo paga; abajo, **un solo botón, «Mandar a cocina»**
  *   · en el tablero, **en curso** con su hora; **«Listo»** lo pasa a Acabados; **«Cobrar»** en efectivo,
@@ -204,13 +204,16 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
       await expect(page.getByRole('region', { name: columna })).toBeVisible({ timeout: 15_000 });
     }
   }
-  // Arriba, Glovo y Just Eat en «Próximamente»; en Nuevos, Uber Eats por conectar (0183).
+  // Arriba, Glovo en «Próximamente»; en Nuevos, Uber Eats por conectar (0183).
   if (!enElMovil) {
     await expect(page.getByText('Próximamente').first()).toBeVisible({ timeout: 15_000 });
   }
   await verLaColumna('Nuevos');
   await expect(page.getByText('Los pedidos de Uber Eats, aquí')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'Conectar Uber Eats' })).toBeVisible();
+  // **Just Eat, fuera del tablero** (Richi, 12-dic): exige su tablet. Ni arriba ni en los logos de
+  // Nuevos; en Ajustes › Integraciones sigue en «Próximamente» (se mira más abajo).
+  await expect(page.getByText('Just Eat')).toHaveCount(0);
   await foto('02-el-tablero-vacio');
 
   // ── «Para llevar del local»: primero el cliente ──
@@ -317,6 +320,12 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
     timeout: 15_000,
   });
   await expect(page.getByRole('list', { name: 'Las plataformas' })).toContainText('Uber Eats');
+  // Just Eat, aquí sí: en «Próximamente» (Richi, 12-dic).
+  await expect(
+    page.getByRole('list', { name: 'Las plataformas' }).getByRole('listitem').filter({
+      hasText: 'Just Eat',
+    }),
+  ).toContainText('Próximamente');
   await page.getByRole('button', { name: 'Tiempo de preparación: más minutos' }).click();
   await expect(page.getByText('20 min', { exact: true })).toBeVisible();
   await expect(page.getByRole('status')).toHaveText(

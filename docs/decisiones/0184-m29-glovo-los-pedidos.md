@@ -1,0 +1,205 @@
+# 0184 · M29 · Glovo, los pedidos
+
+**Fecha:** 12 de diciembre de 2026
+**Estado:** **propuesta**, en la rama `m29-glovo-los-pedidos`, **a falta de que Richi apruebe su maqueta** y
+conteste las tres preguntas del apartado 6. Lo único ya hecho es quitar Just Eat del tablero (apartado 0).
+Va antes que todo lo demás (Richi, 12-dic): **la auditoría de Estook TPV, M29 · 2 (la carta de Uber) y
+Pay · 2 quedan en pausa hasta acabar Glovo**. Glovo no ha contestado todavía: se construye con su
+documentación, como se hizo con Uber Eats ([0183](0183-m29-1-2-uber-eats-los-pedidos.md)).
+**Maqueta:** [`docs/maquetas/m29-glovo-los-pedidos.html`](../maquetas/m29-glovo-los-pedidos.html), con el
+mismo aspecto que la de la [0180](0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md) y el amarillo
+de Glovo.
+
+## 0 · Just Eat, fuera del tablero (decidido por Richi, 12-dic)
+
+Just Eat exige su tablet para aceptar el pedido ([lo investigado](../legal/lo-investigado.md), F5), así
+que **no sale en la pestaña Para llevar**: ni en las plataformas de arriba ni en los logos de «Nuevos»
+cuando no hay ninguna conectada. **En Ajustes › Integraciones se queda en «Próximamente»**, como estaba.
+Lo mira la e2e de Para llevar (`pruebas/e2e/para-llevar.spec.ts`).
+
+## 1 · Lo leído en la documentación de Glovo, el 12-dic
+
+La única fuente es la [Glovo Partners API](https://api-docs.glovoapp.com/partners/index.html), leída en su
+especificación ([`definition.yaml`](https://api-docs.glovoapp.com/partners/definition.yaml), OpenAPI 3.0,
+con sus notas de versión hasta el 9-dic-2026): la introducción, _Authentication_, _Order Lifecycle_,
+_Orders_, _Notifications_, el modelo del pedido, _Scheduling_, _Rate-limit_, _Retry-guidance_,
+_Versioning_ y las preguntas frecuentes. Lo que está en [lo investigado](../legal/lo-investigado.md) (F2)
+no se repite; aquí van los nombres exactos que hacen falta para construir.
+
+**La clave.** Una sola y fija para toda la integración (una de pruebas y otra de producción), que Glovo
+manda cifrada. Va **tal cual en la cabecera `Authorization`** de cada llamada («`Authorization: token`»,
+sin `Bearer`), y **Glovo manda la misma en sus avisos**: así se sabe que vienen de Glovo (no hay firma ni
+IP fija). Se compara en tiempo constante.
+
+**Los avisos**, por `POST`, con estas direcciones (las que se le dieron a Glovo):
+
+| Aviso de Glovo                                     | Dirección de Estook         | Lo que trae                                                                          |
+| -------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------ |
+| Pedido enviado al local (_Order Dispatched_), fijo | `POST /api/glovo/pedido`    | **El pedido entero** (`Order`): no hay que ir a buscarlo, y no existe ruta para ello |
+| Recogido por el repartidor (_Order Picked Up_)     | `POST /api/glovo/recogido`  | El mismo pedido entero, «para cerrar el pedido en tu lado»                           |
+| Cancelado (_Order Cancelled_)                      | `POST /api/glovo/cancelado` | `order_id`, `store_id`, `cancel_reason` y `payment_strategy`                         |
+
+Glovo espera un **2xx en menos de 10 segundos**; si no llega, **reintenta**. Por eso cada aviso se apunta
+**una sola vez por su `order_id`** y se contesta al momento. Y **no se valida el JSON a rajatabla**
+(_Versioning_): Glovo puede añadir campos sin avisar. Del cancelado dice que «no se espera respuesta», y
+que **solo llega si el pedido se aceptó antes**.
+
+**Cada local.** Glovo tiene una «tienda» por ciudad y una «dirección» por local. **El identificador de
+cada dirección lo pone el integrador** (el _external id_): llega como `store_id` en los avisos, en la ruta
+`/webhook/stores/{storeId}/…` y en la cabecera `Glovo-Store-Address-External-Id` de
+`/api/v0` y `/api/v1/integrations/…`. Tiene que ser único en toda la integración. El alta de cada local se
+hace con los equipos de Glovo del país; en el sector, **el local se lo pide a su gestor de Glovo y le da el
+identificador de su programa** (así lo cuenta [Deliverect](https://help.deliverect.com/en/articles/7979360-glovo-integration-overview)).
+
+**Las rutas** (todas `PUT`, con la clave; las de `/api` llevan además la cabecera del local):
+
+| Para qué                   | Ruta                                                            | Lo que dice su documentación                                                                                                                        |
+| -------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Aceptar                    | `/api/v0/integrations/orders/{orderId}/accept`                  | `committedPreparationTime` opcional. **204**, o **202** si el pedido lo reparte Glovo. «Si no lo aceptas, seguimos adelante con el pedido»          |
+| Listo para recoger         | `/api/v0/integrations/orders/{orderId}/ready_for_pickup`        | Solo con repartidor de Glovo                                                                                                                        |
+| Pedir más tiempo           | `/api/v1/integrations/orders/{orderId}/adjust_preparation_time` | `expectedPickupAt` (UTC). Solo con repartidor de Glovo, **antes de que un repartidor lo acepte** (si no, 409); cada llamada sustituye a la anterior |
+| Cancelar                   | `/api/v1/integrations/orders/{orderId}/cancel`                  | `reason` opcional; **definitivo**. Avisa por el cancelado                                                                                           |
+| Recogido por el cliente    | `/api/v0/integrations/orders/{orderId}/customer_picked_up`      | Solo si lo recoge el cliente                                                                                                                        |
+| Entregado (reparto propio) | `/api/v1/integrations/orders/{orderId}/delivered`               | Solo _marketplace_ (el local reparte); repetirlo da 204                                                                                             |
+| Cerrar la tienda un rato   | `/webhook/stores/{storeId}/closing`                             | `until`, fecha y hora con su zona. `GET` lo lee y `DELETE` vuelve a abrir. **El horario de siempre, en la web de Glovo, no por la API**             |
+
+Hay otra ruta vieja para lo mismo (`PUT /webhook/stores/{storeId}/orders/{orderId}/status`, con
+`ACCEPTED`, `READY_FOR_PICKUP`…), que es la que citan sus preguntas frecuentes; **se usan las nuevas**,
+que son las de _Order Lifecycle_ y las que tienen sus notas de versión.
+
+**Los motivos de cancelar** (lista cerrada; otro da 400). Con repartidor de Glovo o recogida del cliente,
+**todos solo antes de aceptar**: `ITEM_UNAVAILABLE`, `CLOSED` (puede cerrar la tienda un rato),
+`TOO_BUSY`, `MENU_ACCOUNT_SETTINGS`, `NO_PICKER` y `WILL_NOT_WORK_WITH_PLATFORM`. Los de reparto propio:
+`BAD_WEATHER`, `NO_COURIER`, `OUTSIDE_DELIVERY_AREA`, `LATE_DELIVERY` y `WRONG_ORDER_ITEMS_DELIVERED`. Sin
+motivo también vale. Si la culpa es del local, **sus condiciones le cobran 5 € + IVA** por pedido (lo
+investigado, F2).
+
+**El pedido** (`Order`), con sus nombres: `order_id`, `store_id`, `order_code` (el de soporte y el de la
+factura), **`pick_up_code`** (tres cifras, «debe verse en un sitio visible»), `order_time` y
+**`estimated_pickup_time`** (hora local del local, `yyyy-MM-dd HH:mm:ss`, con `utc_offset_minutes`),
+`payment_method` (`CASH`: el repartidor le paga el pedido al local al recogerlo, en efectivo o con
+tarjeta; `DELAYED`: lo paga Glovo en su liquidación; **en pruebas, siempre `DELAYED`**), `currency`,
+**`allergy_info`** (nunca nulo: `""` si no hay), `estimated_total_price` (céntimos, con el IVA de los
+productos y sin el envío), `partner_discounts_products` y `partner_discounted_products_total` (lo que
+descuenta el local y lo que queda), `delivery_fee`, `courier`, `customer` (`name`: **iniciales** si
+reparte Glovo; `phone_number`: «N/A» salvo DPA y NDA; `invoicing_details`: empresa, dirección y NIF si
+pide factura), `products[]` (`id`, `name`, `quantity`, `price` por unidad, `attributes[]` con los suyos,
+`sub_products[]` si es un combo), `is_picked_up_by_customer`, `cutlery_requested`, `delivery_address` (solo
+reparto propio), `bundled_orders` y `preparation_time_adjustments` (`min_preparation_time` y
+`max_preparation_time`: entre qué horas se puede aceptar con hora o pedir más tiempo; no siempre viene).
+
+**Los límites.** 120 llamadas por minuto por local (429). Con un 4xx no se repite igual; con 500 o 503,
+unas pocas veces y cada vez más espaciado (un 503 también puede ser que la ruta esté apagada para ese
+local).
+
+## 2 · Lo que cambia respecto a Uber, en la maqueta
+
+El tablero, el aviso que suena hasta decidir, «Aceptar solos», imprimir al aceptar y la cuenta de reparto
+que va a cocina **son los de Uber**. Lo que cambia es lo que da Glovo:
+
+1. **El código de recogida, bien grande**, en el amarillo de Glovo: en Nuevos y en Acabados, grande; en
+   curso, pequeño en la cabecera. Lo dice el repartidor (o el cliente) al llegar.
+2. **Sin cuenta atrás**: Glovo manda el pedido cuando toca empezarlo y sigue con él aunque no se acepte.
+   En su lugar, **cuándo llega el repartidor** (`estimated_pickup_time`), que es también su hora de salida
+   en En curso («Recogida 21:36») y la del botón («Aceptar · recogida 21:52»).
+3. **La alergia del pedido, siempre a la vista**, en rojo, como las de siempre. Y «Con cubiertos» si los
+   pide.
+4. **«Cancelar» en vez de «Rechazar»**, solo en Nuevos, con cuatro motivos («Falta algún plato»,
+   «Cocina a tope», «Vamos a cerrar» u «Otro motivo», sin motivo) y el aviso de que **no se deshace y
+   Glovo puede cobrar 5 € + IVA**.
+5. **«+5» en En curso**: le pide a Glovo cinco minutos más, mientras ningún repartidor lo haya cogido y
+   dentro de lo que Glovo deja.
+6. **Sale solo de Acabados** cuando Glovo avisa de que lo recogió; **«Ya lo recogió»** se queda por si no
+   avisa. Si lo recoge el cliente, «Ya lo recogió» se lo dice a Glovo.
+7. **Lo que cancela Glovo o el cliente** se tacha en Nuevos y dice **si Glovo te lo paga** o no
+   (`payment_strategy`).
+8. **La tienda, arriba**: «Cerrar en Glovo un rato» (15 min, 30, 1 hora o hasta mañana) y «Volver a
+   abrir». **Sin «vamos con retraso»**: Glovo no lo tiene para la tienda.
+9. **Conectar Glovo, en dos pasos**: Estook da **el código del local** («EST-7K2QX9»); el dueño se lo da
+   a su gestor de Glovo; Integraciones dice «Esperando a Glovo» en ámbar y **se pone en verde solo con el
+   primer pedido** que llegue con ese código. Desconectar avisa de que los pedidos siguen en la web de
+   Glovo.
+
+## 3 · Lo que se construye, cuando Richi apruebe la maqueta
+
+- **El conector** (`servidor/infraestructura/glovo.ts`), como el de Uber: la clave comparada en tiempo
+  constante, los tres avisos leídos sin validar a rajatabla, el pedido traducido y las llamadas con sus
+  reintentos. **Un Glovo de mentira** para la API de pruebas y las e2e.
+- **La migración**: la conexión de cada local con su código y su estado, y los avisos apuntados una vez
+  por `order_id`. **La API va antes que la migración** (lección 225): sin la tabla, todo lo de siempre
+  sigue igual y Glovo sale en «Próximamente».
+- **Los comandos y las consultas** del tablero y de Integraciones; los permisos y el plan, como los de
+  Uber: lo que el plan no lleva, lo niegan el servidor y la base.
+- **Las pantallas**, igual que la maqueta, con su e2e en `pruebas/e2e/para-llevar.spec.ts`.
+- **Las claves**, por su nombre en [`config/claves.md`](../../config/claves.md): `GLOVO_TOKEN` y
+  `GLOVO_ENTORNO` (`pruebas`, de fábrica, o `real`). Sin la clave, Glovo sale en «Próximamente» en vez de
+  romperse.
+
+**No entra**: la carta y lo agotado en Glovo (van con M29 · 2, junto a lo de Uber), y **el ticket**
+(apartado 6, pregunta 3). El pedido entra en Ventas con su canal «Glovo», como el de Uber, **sin
+documento fiscal**.
+
+## 4 · Lo que decidió la IA (para la maqueta)
+
+1. **Se usan las rutas nuevas** (_Order Lifecycle_, `/api/v0` y `/api/v1/integrations`) y no la vieja
+   de `status`: son las que tienen notas de versión y donde Glovo añade lo nuevo.
+2. **Se acepta siempre por la API**, también con repartidor de Glovo, aunque su nota diga que «solo
+   admite» el reparto propio: sus preguntas frecuentes piden que se le diga al aceptar, y si no, ponen la
+   tienda en aceptación automática. Con repartidor de Glovo contesta 202, que vale como aceptado.
+3. **Sin hora prometida al aceptar** (`committedPreparationTime`), como con Uber: la hora es la que da
+   Glovo. Para ajustarla está «+5».
+4. **«+5» de cinco en cinco** y solo cuando Glovo da su ventana (`preparation_time_adjustments`); sin
+   ventana, no sale. Un toque, sin menú: en servicio no hay tiempo para elegir.
+5. **Lo que vende el local**: `partner_discounted_products_total` (lo de los productos menos lo que
+   descuenta el propio local; lo que paga Glovo de sus promociones sí es del local). Los platos, con su
+   nombre tal como lo manda Glovo hasta M29 · 2.
+6. **El código del local para Glovo** lo crea Estook (corto y fácil de dictar, único en todo Estook), y no
+   es el identificador interno del local.
+7. **El nombre del cliente, tal como lo manda Glovo** (con repartidor de Glovo, sus iniciales: «A M»).
+8. **Un pedido de reparto propio** (Glovo lo llama _marketplace_) sale como uno a domicilio del local, con
+   su dirección, y **«Entregado» se lo dice a Glovo**. No hace falta pantalla nueva.
+
+## 5 · Lo que se comprueba en el entorno de pruebas de Glovo [VERIFICAR]
+
+Lo que la documentación no deja claro **no se programa** hasta verlo:
+
+- Si **«Listo»** se le puede decir a Glovo cuando **lo recoge el cliente** (la ruta dice «por un
+  repartidor o el cliente» y, a la vez, «solo con repartidor de Glovo»). Hasta verlo, con el cliente no
+  se dice.
+- **Cuánto paga el repartidor** en un pedido `CASH` (en pruebas siempre llega `DELAYED`).
+- Si `partner_discounted_products_total` cuenta también los extras (`attributes`), como
+  `estimated_total_price`.
+
+## 6 · Lo que se le pregunta a Richi
+
+1. **La maqueta**: si se construye así.
+2. **El dinero que trae el repartidor** (`CASH`). Recomendado: en Acabados, ese pedido lleva **«Cobrado»**
+   en vez de «Ya lo recogió»: un toque apunta el dinero en la caja (efectivo o tarjeta, como pague) y lo
+   da por recogido, para que **el arqueo cuadre**. Sin ticket hasta la pregunta 3. La otra: solo el aviso
+   en la tarjeta, y el dinero se apunta a mano en la caja.
+3. **El ticket de Glovo** (apartado 7).
+
+## 7 · La factura de un pedido de Glovo, explicada
+
+**En Uber factura Uber; en Glovo, el restaurante.** Las condiciones de Uber Eats dicen que Uber hace la
+factura «en nombre y por cuenta» del restaurante, y que el restaurante no emite ninguna
+([0183](0183-m29-1-2-uber-eats-los-pedidos.md)). Las de Glovo para partners en España dicen otra cosa: Glovo
+cobra **«en nombre del PARTNER»**, como su «agente de cobro» (3.3), y cuando reparte el local, el partner
+debe **«facturar directamente a los usuarios»** (4.2, c). En lo leído de sus condiciones, Glovo no dice
+que haga la factura por el restaurante ([lo investigado](../legal/lo-investigado.md), F1).
+
+**La ley** ([RD 1619/2012](https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696), texto consolidado a
+31-mar-2026, leído el 12-dic): quien vende **está obligado a expedir factura** de cada venta (art. 2.1).
+Otro puede hacerla por él, pero el obligado sigue siendo quien vende (art. 5.1) y hace falta encargárselo
+(art. 5.3). Como Glovo no lo hace, **cada pedido de Glovo necesita su ticket del restaurante**, y una
+factura completa si el cliente la pide (Glovo trae sus datos en `invoicing_details`).
+
+**Lo que falta en Estook para sacarlo**: que un pedido de reparto pase por el mismo motor de tickets, con
+el IVA de lo que se lleva (A11), su forma de pago («cobrado por Glovo», o efectivo y tarjeta si paga el
+repartidor), el ticket en la bolsa y la factura completa con los datos de Glovo. Y, como todo lo de
+facturar, **las once condiciones del Anexo** (capítulo 9) antes de producción. El Anexo (10.8) dice que no
+se construye hasta que lo confirme el asesor, y hoy no hay asesor.
+
+**Se le pregunta**: si la siguiente entrega construye ese ticket con lo que dicen la ley y las condiciones
+de Glovo (recomendado: sin él, el local tendría que hacer la factura de cada pedido de Glovo por otro
+lado), o si se espera a tener asesor.

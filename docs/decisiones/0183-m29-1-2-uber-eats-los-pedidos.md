@@ -149,3 +149,21 @@ maqueta**, porque Uber no da lo que hacía falta: se le cuentan a Richi al entre
     vuelve al momento y cada conexión tiene sus tiendas, para que la e2e haga el camino entero.
 17. **`erasableSyntaxOnly` en el servidor**: la API de pruebas corre con Node quitando solo los tipos, y
     un `readonly` en un constructor la tiraba al arrancar. Ahora lo dice `pnpm tipos` (lección 316).
+
+## 4 · Lo que vio Richi al probarla, el 12-dic
+
+Con la PR #266 fusionada, migrada y desplegada (comprobado: la 0161 aplicada, la API con sus 160
+consultas y 431 comandos, el reloj `estook-uber` cada minuto, y `/api/uber/aviso` que contesta «La
+firma no es de Uber» a quien no lo es), Richi mandó sus capturas. Dos cosas, arregladas en su propia PR:
+
+1. **En Integraciones, «Uber …» y «Sin co…» salían cortados**: el botón «Conectar» iba al lado. Ahora va
+   **debajo y a todo lo ancho, como en la maqueta**, que ya lo dibujaba así. La e2e mira que nada se corte.
+2. **En el móvil, la cabecera ponía «Para» en vez de «Para llevar»**: el título cambia con la pantalla y
+   la barra no cambia de tamaño, así que nadie volvía a medirlo. **Ahora se mide también al cambiar lo que
+   hay dentro**, y si en dos líneas una palabra sigue sin caber (con «Abrir caja» al lado queda muy poco
+   sitio), **la letra baja un escalón más** (lo decidió la IA: es lo que ya hacía con los dos primeros).
+   Y en un iPhone de 320 px, con «Abrir caja» al lado, no le queda ni un píxel: **el título no se pone**,
+   como el título junto al símbolo en la tablet; dónde se está ya lo dice la barra de abajo. Lo vio la
+   integración continua, en el motor de Safari. Lección 317.
+
+La hoja «Conectar Uber Eats» está bien: es la hoja en medio de todo el TPV, con su fondo oscurecido.

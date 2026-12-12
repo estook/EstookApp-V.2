@@ -1,5 +1,12 @@
 import { createHmac, randomUUID } from 'node:crypto';
-import { expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, sinElAlta, unico } from './cuenta-nueva.ts';
 import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
@@ -127,6 +134,30 @@ async function unLocalConSuCaja(page: Page, request: APIRequestContext, info: Te
   await page.getByRole('button', { name: 'Entrar sin fichar' }).click();
   await expect(page).toHaveURL(/#\/rapida$/, { timeout: 15_000 });
   return { localId: yo.local.id };
+}
+
+/**
+ * Cómo se ve el título del móvil: «entero» (nada se sale de su caja, ni a lo ancho ni a lo alto),
+ * «fuera» (no se pone, porque no hay sitio) o «cortado», que nunca vale. El 12-dic salía «Para» en vez
+ * de «Para llevar»: al cambiar de pantalla, nadie volvía a medirlo.
+ */
+function elTituloDelMovil(page: Page) {
+  return page.evaluate(() => {
+    const t = document.querySelector<HTMLElement>('[data-titulo-del-movil]');
+    if (t === null) return 'no está';
+    if (t.offsetParent === null) return 'fuera';
+    const cabe = t.scrollWidth <= t.clientWidth + 1 && t.scrollHeight <= t.clientHeight + 1;
+    return cabe ? 'entero' : 'cortado';
+  });
+}
+
+/** Los textos que se cortan con «…» dentro de `donde`: tiene que salir una lista vacía. */
+function loQueSeCorta(donde: Locator) {
+  return donde.evaluate((d) =>
+    Array.from(d.querySelectorAll<HTMLElement>('.truncate'))
+      .filter((t) => t.scrollWidth > t.clientWidth + 1)
+      .map((t) => t.textContent),
+  );
 }
 
 /** Con CAPTURAS_DE_LLEVAR=1 deja una foto de cada pantalla. */
@@ -345,6 +376,8 @@ test('uber eats: conectar, aceptar, listo, ya lo recogió, rechazar y pausar', a
   await abrirSinQueSeCaiga(page, `${TPV}#/ajustes/integraciones`);
   const plataformas = page.getByRole('list', { name: 'Las plataformas' });
   await expect(plataformas).toContainText('Sin conectar', { timeout: 15_000 });
+  // Nada cortado con «…» en las tarjetas (12-dic: «Uber …» y «Sin co…», con «Conectar» al lado).
+  expect(await loQueSeCorta(plataformas)).toEqual([]);
   await plataformas.getByRole('button', { name: 'Conectar', exact: true }).click();
   const conectar = page.getByRole('dialog', { name: 'Conectar Uber Eats' });
   await expect(conectar.getByText('Solo un programa acepta tus pedidos')).toBeVisible();
@@ -378,6 +411,15 @@ test('uber eats: conectar, aceptar, listo, ya lo recogió, rechazar y pausar', a
   await expect(laura).toContainText('Alergia: Frutos secos');
   await expect(laura).toContainText(/Acepta en \d:\d{2} o\s?Uber llama al local/);
   await foto('u3-un-pedido-nuevo');
+  if (enElMovil) {
+    // El título del móvil, nunca cortado: ni «Para» ni «Para lle» (12-dic).
+    await expect(page.locator('[data-titulo-del-movil]')).toHaveText('Para llevar');
+    // Con 375 px o más, entero; en un iPhone de 320, puede no caber ni una letra: entonces no se pone.
+    const ancho = page.viewportSize()?.width ?? 375;
+    await expect
+      .poll(() => elTituloDelMovil(page))
+      .toMatch(ancho >= 375 ? /^entero$/ : /^(entero|fuera)$/);
+  }
 
   // ── Aceptar: a cocina, en curso con su código ──
   await laura.getByRole('button', { name: /^Aceptar/ }).click();

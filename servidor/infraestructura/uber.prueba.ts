@@ -122,13 +122,14 @@ describe('la firma de los avisos de Uber (0183)', () => {
 });
 
 describe('el aviso, leído', () => {
-  it('saca su id, su tipo y el pedido de `meta.resource_id`', () => {
+  it('saca su id, su tipo, el pedido de `meta.resource_id` y la tienda de `meta.user_id`', () => {
     const aviso = leerElAvisoDeUber(AVISO);
     expect(aviso).toMatchObject({
       id: 'a7a26ff2-e851-45b6-9634-d595f45458b7',
       tipo: 'orders.notification',
       seAtiende: true,
       recurso: '4d5215ed-38bb-48ed-879a-fdb9ca58522f',
+      tienda: 'a169451c-8525-4352-b8ca-070dd449a1a5',
     });
     expect(aviso?.momento?.toISOString()).toBe('2024-10-23T02:38:15.000Z');
   });

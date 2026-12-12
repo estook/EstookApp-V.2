@@ -7,6 +7,7 @@ import { tocarElServicio } from '../al-segundo.ts';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
 import { apuntarEnLaMesa, elLocalDelServicio, laCuentaAbierta } from '../sala.ts';
 import { lasIntegracionesDelLocal, type LasIntegraciones } from '../consultas/para-llevar.ts';
+import { apuntarElListo, decirLosListos, mandarElTiempoAUber } from '../uber-eats.ts';
 
 /**
  * **Para llevar** (M29 · 1 · 1; decisiones 0180 y 0181): lo que se hace desde el tablero.
@@ -29,7 +30,7 @@ export const listoParaLlevar = comando<{ cuenta_id: string }, { cuentaId: string
   async ejecutar(contexto, entrada) {
     const localId = elLocalDelServicio(contexto);
     const cuenta = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
-    if (cuenta.tipo !== 'para_llevar') {
+    if (cuenta.tipo !== 'para_llevar' && cuenta.tipo !== 'reparto') {
       throw new FalloDeAplicacion('faltan_datos', {
         porque: 'Solo un pedido para llevar se da por listo: una mesa se sirve.',
       });
@@ -48,6 +49,17 @@ export const listoParaLlevar = comando<{ cuenta_id: string }, { cuentaId: string
       update estook.pase set fuera_en = ${ahora}::timestamptz
        where cuenta_id = ${cuenta.id}::uuid and marchado_en is not null and fuera_en is null
     `;
+    if (cuenta.tipo === 'reparto') {
+      // **Uber Eats** (0183): su «listo» se apunta y se le dice a Uber al momento; si Uber no
+      // contesta, el reloj de cada minuto lo vuelve a intentar. El tablero no espera a Uber.
+      await apuntarElListo(contexto, cuenta.id);
+      await apuntarEnLaMesa(contexto, 'listo_para_llevar', cuenta.id, localId, {
+        salen: salen.length,
+      });
+      await tocarElServicio(contexto, localId);
+      await decirLosListos(contexto, cuenta.id);
+      return { cuentaId: cuenta.id };
+    }
     // Un pedido de antes, sin entrega, es uno que se recoge.
     await contexto.sql`
       insert into estook.entrega_de_la_cuenta (cuenta_id, local_id, como, lista_en, lista_por)
@@ -110,6 +122,9 @@ export const guardarLasIntegraciones = comando<
     `;
     // La cocina empieza lo programado con el tiempo nuevo, y Para llevar cuenta con él.
     await tocarElServicio(contexto, localId);
+    // Uber Eats, si está conectado, cuenta con el tiempo nuevo (0180, 4.5). Si no contesta, no para
+    // nada: se le manda la próxima vez.
+    await mandarElTiempoAUber(contexto, localId, entrada.minutos_de_preparacion);
     return lasIntegracionesDelLocal(contexto, localId);
   },
 });

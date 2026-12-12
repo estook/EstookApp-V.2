@@ -384,6 +384,29 @@ export const ERRORES = {
     422,
   ),
 
+  // Uber Eats (M29 · 1 · 2, 0183): sin sus claves, que no contesta y que dice que no.
+  uber_sin_abrir: error(
+    'uber_sin_abrir',
+    'Uber Eats todavía no está abierto en Estook.',
+    'Lo demás funciona igual. En cuanto lo abramos, lo conectas desde Ajustes › Integraciones.',
+    503,
+  ),
+
+  uber_no_contesta: error(
+    'uber_no_contesta',
+    'Uber no ha contestado ahora.',
+    'No se ha perdido nada: espera unos segundos y vuelve a darle.',
+    502,
+    { texto: 'Reintentar', accion: 'reintentar' },
+  ),
+
+  uber_no_acepta: error(
+    'uber_no_acepta',
+    'Uber no lo deja hacer.',
+    'Puede que el pedido ya no esté en Uber (lo canceló el cliente o pasó su tiempo). Míralo en la tablet o en el panel de Uber Eats.',
+    409,
+  ),
+
   // El 3-dic, el primer alta de IKATZ salió como «no ha contestado» y era un ajuste que faltaba
   // en el panel del proveedor (la comisión por defecto). No es nada del dueño: se dice así.
   tarjeta_sin_preparar: error(

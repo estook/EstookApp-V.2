@@ -10,6 +10,15 @@ import { consulta, type Contexto } from '../contrato.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { elLocalDelServicio, laJornadaDeHoy, type FilaDeLinea } from '../sala.ts';
 import { lasCuentasAbiertasEnElPlano } from './sala.ts';
+import type { PlatoDeUber } from '../../infraestructura/uber.ts';
+import {
+  MINUTOS_PARA_DECIDIR,
+  NOMBRE_DE_LA_LINEA_DEL_TOTAL,
+  hayUberEnLaBase,
+  laConexionAMedias,
+  laTiendaDeUber,
+  type LaConexionAMedias,
+} from '../uber-eats.ts';
 
 /**
  * **Para llevar** (M29 · 1 · 1; decisiones 0180 y 0181): el tablero de lo que sale del local.
@@ -26,6 +35,10 @@ import { lasCuentasAbiertasEnElPlano } from './sala.ts';
 export interface LosMinutosDeLlevar {
   readonly preparacion: number;
   readonly ambar: number;
+  /** Dónde suena el aviso de un pedido nuevo de una plataforma (0183). */
+  readonly suenaEn: 'todos' | 'caja';
+  /** Si se imprime en cocina al aceptarlo (0183). */
+  readonly imprimirAlAceptar: boolean;
 }
 
 export async function losMinutosDeLlevar(
@@ -36,7 +49,14 @@ export async function losMinutosDeLlevar(
   const filas = await enNombreDelSistema(
     contexto,
     () => contexto.sql<
-      { fila: { minutos_de_preparacion?: number; minutos_del_ambar_para_llevar?: number } }[]
+      {
+        fila: {
+          minutos_de_preparacion?: number;
+          minutos_del_ambar_para_llevar?: number;
+          aviso_de_llevar_suena_en?: 'todos' | 'caja';
+          imprimir_al_aceptar?: boolean;
+        };
+      }[]
     >`
       select to_jsonb(a) as fila from estook.ajustes_del_tpv a where a.local_id = ${localId}::uuid
     `,
@@ -45,6 +65,8 @@ export async function losMinutosDeLlevar(
   return {
     preparacion: fila?.minutos_de_preparacion ?? MINUTOS_DE_PREPARACION,
     ambar: fila?.minutos_del_ambar_para_llevar ?? MINUTOS_DEL_AMBAR_PARA_LLEVAR,
+    suenaEn: fila?.aviso_de_llevar_suena_en ?? 'todos',
+    imprimirAlAceptar: fila?.imprimir_al_aceptar ?? true,
   };
 }
 
@@ -59,6 +81,9 @@ export interface PlatoParaLlevar {
 
 export interface PedidoParaLlevar {
   readonly cuentaId: string;
+  /** De una plataforma (0183): Uber Eats, con el código que se canta. Nulo: del local. */
+  readonly plataforma: 'uber_eats' | null;
+  readonly codigo: string | null;
   readonly nombre: string | null;
   readonly como: ComoSeLleva;
   readonly telefono: string | null;
@@ -87,15 +112,52 @@ export interface PedidoParaLlevar {
 
 export interface PedidoQueSalio {
   readonly cuentaId: string;
+  readonly plataforma: 'uber_eats' | null;
+  readonly codigo: string | null;
   readonly nombre: string | null;
   readonly como: ComoSeLleva;
   readonly salioEn: string;
   readonly totalCentimos: number;
 }
 
+/** Un pedido de Uber que aún no se ha aceptado ni rechazado, o que acaba de cancelar el cliente. */
+export interface PedidoDeUberEnNuevos {
+  readonly id: string;
+  readonly codigo: string;
+  readonly cliente: string | null;
+  readonly programado: boolean;
+  readonly paraCuando: string | null;
+  /** `DELIVERY_BY_UBER`: reparte Uber. */
+  readonly entrega: string | null;
+  readonly platos: readonly PlatoDeUber[];
+  readonly notas: string | null;
+  readonly totalCentimos: number | null;
+  /** Cuándo entró: la cuenta atrás de los 90 s cuenta desde aquí. */
+  readonly llegoEn: string;
+  /** Si lo canceló el cliente (sale tachado un rato). */
+  readonly canceladoEn: string | null;
+}
+
+/** La tienda de Uber del local, para su botón de arriba; nula si no está conectada. */
+export interface LaTiendaEnElTablero {
+  readonly nombre: string;
+  readonly aceptarSolos: boolean;
+  readonly pausadaHasta: string | null;
+  readonly retrasoMinutos: number | null;
+  readonly retrasoHasta: string | null;
+}
+
 export interface SalidaLoDeLlevar {
   readonly minutosDePreparacion: number;
   readonly minutosDelAmbar: number;
+  /** Uber Eats (0183): si está abierto en Estook, la tienda del local y lo que entra. */
+  readonly uber: {
+    readonly abierto: boolean;
+    readonly tienda: LaTiendaEnElTablero | null;
+    readonly nuevos: readonly PedidoDeUberEnNuevos[];
+    readonly cancelados: readonly PedidoDeUberEnNuevos[];
+  };
+  readonly suenaEn: 'todos' | 'caja';
   /** Lo que se hace, y lo programado que aún no le toca: el aparato los separa con su reloj. */
   readonly enMarcha: readonly PedidoParaLlevar[];
   /** Listo, esperando a que lo recojan o a que vuelva el repartidor para cobrarlo. */
@@ -151,6 +213,111 @@ function lasHorasMasAntigua(horas: readonly (string | null)[]): string | null {
   return horas.filter((h): h is string => h !== null).sort()[0] ?? null;
 }
 
+/** La línea de lo que pagó el cliente en un pedido de Uber: no se cocina ni es un plato. */
+function esLaLineaDelTotal(l: FilaDeLinea): boolean {
+  return (
+    l.destino === 'ninguno' &&
+    l.plato_id === null &&
+    l.menu_id === null &&
+    l.nombre.startsWith(NOMBRE_DE_LA_LINEA_DEL_TOTAL)
+  );
+}
+
+/** El código de Uber de cada cuenta de reparto, y las que ya están listas (por la sala o la cocina). */
+async function losCodigosDeUber(
+  contexto: Contexto,
+  ids: readonly string[],
+): Promise<{ readonly codigos: Map<string, string>; readonly listos: Map<string, string> }> {
+  const codigos = new Map<string, string>();
+  const listos = new Map<string, string>();
+  if (ids.length === 0 || !(await hayUberEnLaBase(contexto))) return { codigos, listos };
+  const filas = await contexto.sql<
+    { cuenta_id: string; codigo: string; listo_en: string | null }[]
+  >`
+    select cuenta_id::text as cuenta_id, codigo,
+           to_char(listo_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as listo_en
+      from estook.pedido_de_uber
+     where cuenta_id = any (${`{${ids.join(',')}}`}::uuid[])
+  `;
+  for (const f of filas) {
+    codigos.set(f.cuenta_id, f.codigo);
+    if (f.listo_en !== null) listos.set(f.cuenta_id, f.listo_en);
+  }
+  return { codigos, listos };
+}
+
+interface FilaDeUberEnNuevos {
+  id: string;
+  codigo: string;
+  cliente: string | null;
+  programado: boolean;
+  para_cuando: string | null;
+  entrega: string | null;
+  platos: PlatoDeUber[];
+  notas: string | null;
+  total_centimos: number | null;
+  llego_en: string;
+  cancelado_en: string | null;
+  estado: string;
+}
+
+function enNuevos(f: FilaDeUberEnNuevos): PedidoDeUberEnNuevos {
+  return {
+    id: f.id,
+    codigo: f.codigo,
+    cliente: f.cliente,
+    programado: f.programado,
+    paraCuando: f.para_cuando,
+    entrega: f.entrega,
+    platos: f.platos,
+    notas: f.notas,
+    totalCentimos: f.total_centimos,
+    llegoEn: f.llego_en,
+    canceladoEn: f.cancelado_en,
+  };
+}
+
+/**
+ * **Lo de Uber en el tablero**: la tienda, lo que espera a que lo acepten (hasta que Uber lo cancela
+ * solo, a los once minutos y medio; lo programado, hasta su hora) y lo que acaba de cancelar el
+ * cliente sin aceptar, que sale tachado veinte minutos.
+ */
+async function loDeUberEnElTablero(
+  contexto: Contexto,
+  localId: string,
+): Promise<SalidaLoDeLlevar['uber']> {
+  const abierto = (contexto.uber ?? null) !== null;
+  const tienda = await laTiendaDeUber(contexto, localId);
+  if (tienda === null) return { abierto, tienda: null, nuevos: [], cancelados: [] };
+  const filas = await contexto.sql<FilaDeUberEnNuevos[]>`
+    select id, codigo, cliente, programado, entrega, platos, notas, total_centimos, estado,
+           to_char(para_cuando at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as para_cuando,
+           to_char(llego_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as llego_en,
+           to_char(cancelado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as cancelado_en
+      from estook.pedido_de_uber
+     where local_id = ${localId}::uuid
+       and (
+         (estado = 'nuevo' and (programado or llego_en > ${contexto.ahora.toISOString()}::timestamptz
+                                                  - make_interval(mins => ${MINUTOS_PARA_DECIDIR})))
+         or (estado = 'cancelado' and cancelado_en > ${contexto.ahora.toISOString()}::timestamptz
+                                                   - interval '20 minutes')
+       )
+     order by llego_en
+  `;
+  return {
+    abierto,
+    tienda: {
+      nombre: tienda.nombre,
+      aceptarSolos: tienda.aceptarSolos,
+      pausadaHasta: tienda.pausadaHasta,
+      retrasoMinutos: tienda.retrasoMinutos,
+      retrasoHasta: tienda.retrasoHasta,
+    },
+    nuevos: filas.filter((f) => f.estado === 'nuevo').map(enNuevos),
+    cancelados: filas.filter((f) => f.estado === 'cancelado').map(enNuevos),
+  };
+}
+
 export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
   nombre: 'lo_de_llevar',
   entrada: z.object({}).strict(),
@@ -164,16 +331,29 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
       losMinutosDeLlevar(contexto, localId),
       laJornadaDeHoy(contexto, localId),
     ]);
-    const deLlevar = enPlano.filter((c) => c.fila.tipo === 'para_llevar');
-    const entregas = await lasEntregas(
-      contexto,
-      localId,
-      deLlevar.map((c) => c.fila.id),
+    const deLlevar = enPlano.filter(
+      (c) => c.fila.tipo === 'para_llevar' || c.fila.tipo === 'reparto',
     );
+    const [entregas, deUber, uber] = await Promise.all([
+      lasEntregas(
+        contexto,
+        localId,
+        deLlevar.filter((c) => c.fila.tipo === 'para_llevar').map((c) => c.fila.id),
+      ),
+      losCodigosDeUber(
+        contexto,
+        deLlevar.filter((c) => c.fila.tipo === 'reparto').map((c) => c.fila.id),
+      ),
+      loDeUberEnElTablero(contexto, localId),
+    ]);
 
     const pedidos = deLlevar.map(({ fila, cuenta }): PedidoParaLlevar => {
       const suyos = platos.get(fila.id) ?? [];
-      const vivos = suyos.filter((l) => l.quitada_en === null);
+      const reparto = fila.tipo === 'reparto';
+      // De una plataforma, la línea de lo que pagó el cliente no es un plato (0183).
+      const vivos = suyos.filter(
+        (l) => l.quitada_en === null && !(reparto && esLaLineaDelTotal(l)),
+      );
       const entrega = entregas.get(fila.id);
       const mandadoEn = lasHorasMasAntigua(vivos.map((l) => l.mandada_en));
       const saleALas = laHoraDeSalida(
@@ -183,6 +363,8 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
       const listoEn = entrega?.lista_en ?? null;
       return {
         cuentaId: fila.id,
+        plataforma: reparto ? 'uber_eats' : null,
+        codigo: deUber.codigos.get(fila.id) ?? null,
         nombre: fila.nombre,
         como: entrega?.como ?? 'recoge',
         telefono: entrega?.telefono ?? null,
@@ -195,8 +377,8 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
         mandadoEn,
         paraLas: fila.para_las,
         saleALas: new Date(saleALas).toISOString(),
-        listo: listoEn !== null || listoPorLasPantallas(suyos),
-        listoEn,
+        listo: listoEn !== null || listoPorLasPantallas(suyos) || deUber.listos.has(fila.id),
+        listoEn: listoEn ?? deUber.listos.get(fila.id) ?? null,
         // Lo de un menú se cocina por sus platos: sale el menú, no cada parte.
         platos: vivos
           .filter((l) => l.parte_de === null)
@@ -208,8 +390,9 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
           })),
         unidades: vivos.filter((l) => l.parte_de === null).reduce((n, l) => n + l.cantidad, 0),
         totalCentimos: cuenta.totalCentimos,
-        pendienteCentimos: cuenta.pendienteCentimos,
-        pagada: cuenta.pagada,
+        // Lo de una plataforma lo pagó el cliente allí: aquí no se cobra.
+        pendienteCentimos: reparto ? 0 : cuenta.pendienteCentimos,
+        pagada: reparto || cuenta.pagada,
       };
     });
     const porSuHora = (a: PedidoParaLlevar, b: PedidoParaLlevar) =>
@@ -221,12 +404,13 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
         cuenta_id: string;
         nombre: string | null;
         como: ComoSeLleva | null;
+        tipo: string;
         salio_en: string;
         total: number;
         cuantas: number;
       }[]
     >`
-      select c.id::text as cuenta_id, c.nombre, e.como,
+      select c.id::text as cuenta_id, c.nombre, e.como, c.tipo,
              to_char(c.liberada_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as salio_en,
              coalesce((select sum(l.precio_centimos * l.cantidad) from estook.linea_de_cuenta l
                         where l.cuenta_id = c.id and l.quitada_en is null), 0)::int as total,
@@ -234,7 +418,7 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
         from estook.cuenta c
         join estook.local lo on lo.id = c.local_id
         left join estook.entrega_de_la_cuenta e on e.cuenta_id = c.id
-       where c.local_id = ${localId}::uuid and c.tipo = 'para_llevar'
+       where c.local_id = ${localId}::uuid and c.tipo in ('para_llevar', 'reparto')
          and c.liberada_en is not null and c.unida_a is null
          and c.liberada_en >= ((${jornada}::date + lo.hora_de_corte) at time zone lo.zona_horaria)
        order by c.liberada_en desc
@@ -244,10 +428,14 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
     return {
       minutosDePreparacion: minutos.preparacion,
       minutosDelAmbar: minutos.ambar,
+      uber,
+      suenaEn: minutos.suenaEn,
       enMarcha: pedidos.filter((p) => !p.listo).sort(porSuHora),
       listos: pedidos.filter((p) => p.listo).sort(porSuHora),
       salieron: salieron.map((s) => ({
         cuentaId: s.cuenta_id,
+        plataforma: s.tipo === 'reparto' ? ('uber_eats' as const) : null,
+        codigo: null,
         nombre: s.nombre,
         como: s.como ?? 'recoge',
         salioEn: s.salio_en,
@@ -312,9 +500,28 @@ export const elClienteDeLlevar = consulta<{ telefono: string }, ElClienteDeLleva
 
 export type EstadoDeLaPlataforma = 'conectada' | 'sin_conectar' | 'proximamente';
 
+/** Uber Eats en Ajustes › Integraciones (0183). */
+export interface UberEnLasIntegraciones {
+  /** Si Estook tiene Uber Eats abierto (sus claves puestas). Si no, la tarjeta dice «Próximamente». */
+  readonly abierto: boolean;
+  readonly entorno: 'pruebas' | 'real' | null;
+  readonly tienda: {
+    readonly nombre: string;
+    readonly aceptarSolos: boolean;
+    readonly conectadaEn: string;
+    readonly conectadaPor: string | null;
+  } | null;
+  /** La conexión a medias de quien mira, de vuelta de Uber: sus tiendas para elegir. */
+  readonly conexion: LaConexionAMedias | null;
+}
+
 export interface LasIntegraciones {
   readonly minutosDePreparacion: number;
   readonly minutosDelAmbar: number;
+  /** El aviso de un pedido nuevo: en todos los aparatos o solo en la caja (0183). */
+  readonly suenaEn: 'todos' | 'caja';
+  readonly imprimirAlAceptar: boolean;
+  readonly uber: UberEnLasIntegraciones;
   /** Uber Eats llega con M29 · 1 · 2; Glovo y Just Eat, después (0180). */
   readonly plataformas: readonly {
     readonly id: 'uber_eats' | 'glovo' | 'just_eat';
@@ -327,11 +534,34 @@ export async function lasIntegracionesDelLocal(
   localId: string,
 ): Promise<LasIntegraciones> {
   const minutos = await losMinutosDeLlevar(contexto, localId);
+  const uber = contexto.uber ?? null;
+  const tienda = uber === null ? null : await laTiendaDeUber(contexto, localId);
+  const conexion =
+    uber === null || tienda !== null ? null : await laConexionAMedias(contexto, localId);
   return {
     minutosDePreparacion: minutos.preparacion,
     minutosDelAmbar: minutos.ambar,
+    suenaEn: minutos.suenaEn,
+    imprimirAlAceptar: minutos.imprimirAlAceptar,
+    uber: {
+      abierto: uber !== null,
+      entorno: uber?.entorno ?? null,
+      tienda:
+        tienda === null
+          ? null
+          : {
+              nombre: tienda.nombre,
+              aceptarSolos: tienda.aceptarSolos,
+              conectadaEn: tienda.conectadaEn,
+              conectadaPor: tienda.conectadaPor,
+            },
+      conexion,
+    },
     plataformas: [
-      { id: 'uber_eats', estado: 'proximamente' },
+      {
+        id: 'uber_eats',
+        estado: tienda !== null ? 'conectada' : uber !== null ? 'sin_conectar' : 'proximamente',
+      },
       { id: 'glovo', estado: 'proximamente' },
       { id: 'just_eat', estado: 'proximamente' },
     ],
@@ -343,6 +573,19 @@ export const lasIntegraciones = consulta<Record<string, never>, LasIntegraciones
   entrada: z.object({}).strict(),
   exige: 'accion.ajustes_del_tpv',
   enElTpv: 'solo',
+  enLosAparatos: ['caja'],
+
+  async ejecutar(contexto) {
+    return lasIntegracionesDelLocal(contexto, elLocalDelServicio(contexto));
+  },
+});
+
+/** Lo mismo, desde Estook (Ajustes › Conexiones): el dueño ve si Uber Eats está conectado (0183). */
+export const uberEatsDelLocal = consulta<Record<string, never>, LasIntegraciones>({
+  nombre: 'uber_eats_del_local',
+  entrada: z.object({}).strict(),
+  exige: 'accion.ajustes_del_tpv',
+  enElTpv: 'tambien',
   enLosAparatos: ['caja'],
 
   async ejecutar(contexto) {

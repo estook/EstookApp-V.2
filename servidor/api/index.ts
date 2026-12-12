@@ -441,6 +441,73 @@ export function crearApi(despachador: Despachador) {
     return respuestaConDatos({ recibido: true }, correlacionId, 200, {});
   });
 
+  /*
+    Los avisos de Uber Eats (M29 · 1 · 2, 0183): firmados con `X-Uber-Signature` (HMAC-SHA256 del
+    cuerpo exacto), por eso se lee en texto. **Se contesta 200 vacío al momento**, como pide Uber, y
+    el pedido se trae justo después: en Supabase, con `EdgeRuntime.waitUntil`, que deja acabar el
+    trabajo después de contestar. Lo que falle lo repasa el reloj de cada minuto.
+  */
+  api.post('/uber/aviso', async (c) => {
+    const correlacionId = c.get('correlacionId');
+    const cuerpo = await c.req.text();
+    const quien = quienLlama(undefined, correlacionId, c.req.header(CABECERA_DIRECCION));
+    const recibido = await despachador.avisoDeUber(
+      quien,
+      cuerpo,
+      c.req.header('x-uber-signature') ?? null,
+    );
+    if (!recibido.firmaValida) {
+      return respuestaDeError('sin_permiso', correlacionId, {
+        porque: 'La firma no es de Uber.',
+      });
+    }
+    if (recibido.porAtender !== null) {
+      const atender = despachador.atenderElAvisoDeUber(quien, recibido.porAtender);
+      const enSupabase = (
+        globalThis as { EdgeRuntime?: { waitUntil(promesa: Promise<unknown>): void } }
+      ).EdgeRuntime;
+      if (enSupabase === undefined) await atender;
+      else enSupabase.waitUntil(atender);
+    }
+    return c.body(null, 200);
+  });
+
+  /*
+    La vuelta de Uber al conectar (0183): el dueño dijo «sí» en Uber y vuelve con su código. Se
+    leen sus tiendas y se vuelve a Estook o a Estook TPV, donde elige la suya. Un enlace viejo o
+    inventado no lleva a ninguna parte.
+  */
+  api.get('/uber/vuelta', async (c) => {
+    const correlacionId = c.get('correlacionId');
+    const adonde = await despachador.vueltaDeUber(
+      quienLlama(undefined, correlacionId, c.req.header(CABECERA_DIRECCION)),
+      c.req.query('code') ?? null,
+      c.req.query('state') ?? null,
+      c.req.query('error') ?? null,
+    );
+    if (adonde === null) {
+      return c.html(
+        '<!doctype html><html lang="es"><meta charset="utf-8"><title>Estook</title>' +
+          '<body style="font-family:system-ui;padding:40px;text-align:center">' +
+          '<h1>Este enlace ya no vale</h1>' +
+          '<p>Vuelve a Estook y empieza otra vez a conectar Uber Eats.</p></body></html>',
+        400,
+      );
+    }
+    return c.redirect(adonde, 302);
+  });
+
+  // El reloj de Uber Eats (0183): cada minuto que hay avisos sin atender o «listos» sin decir.
+  api.post('/tareas/uber', async (c) => {
+    const correlacionId = c.get('correlacionId');
+    const hecho = await despachador.repasarUber(
+      quienLlama(undefined, correlacionId, c.req.header(CABECERA_DIRECCION)),
+      c.req.header('x-reloj') ?? null,
+    );
+    if (hecho === null) return respuestaDeError('sin_permiso', correlacionId);
+    return respuestaConDatos(hecho, correlacionId, 200, {});
+  });
+
   // El latido del reloj (0016, 0048): lo llama `pg_cron` con su secreto.
   // Fuera de `/v1`, como el aviso de Stripe: la dirección la guarda `pg_cron` y no
   // cambia con una versión nuestra. Y dentro no se puede: una ruta más que empiece por

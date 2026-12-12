@@ -1,0 +1,635 @@
+/* eslint-disable @typescript-eslint/require-await -- hace de Uber, que contesta por la red: el puerto es asíncrono aunque aquí la respuesta esté en memoria */
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { tokenDelAparato } from '@estook/dominio';
+import { codigoEn } from '../../servidor/dominio/doble-factor.ts';
+import { verifactiDeMentira } from '../../servidor/facturacion/verifacti-de-mentira.ts';
+import { pdfDeMentira } from '../../servidor/infraestructura/pdf.ts';
+import {
+  UberNoContesta,
+  firmarComoUber,
+  laFirmaEsDeUber,
+  type PedidoDeUber,
+  type TiendaDeUber,
+  type Uber,
+} from '../../servidor/infraestructura/uber.ts';
+import {
+  ADMIN_DE_EJEMPLO,
+  CLAVE_DE_EJEMPLO,
+  SECRETO_DEL_ADMIN_DE_EJEMPLO,
+} from '../semillas/acceso.ts';
+import { levantarBase, type BaseDePrueba } from './entorno.ts';
+import { elFallo, entrarFichando, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+/**
+ * **Uber Eats, los pedidos** (M29 · 1 · 2; decisiones 0180 y 0183, migración 0161), contra la base y
+ * con un Uber de mentira que apunta lo que le dicen:
+ *
+ *   · sin las claves de Uber, Integraciones dice «Próximamente» y nada se rompe
+ *   · conectar: solo se vuelve a Estook, la vuelta trae las tiendas con la del local marcada, y al
+ *     conectar se activa en Uber, se le manda el tiempo y el token del dueño se borra
+ *   · un aviso mal firmado no entra; uno bien firmado trae el pedido a Nuevos, y repetido no lo dobla
+ *   · aceptar abre una cuenta de reparto en cocina, sin precio por plato y con el total aparte; si
+ *     Uber no contesta, no queda nada; rechazar se le dice a Uber con su motivo
+ *   · «Listo» se le dice a Uber; lo que acaba la cocina, también, con el reloj de cada minuto
+ *   · lo que cancela el cliente anula su cuenta; «Ya lo recogió» la cierra sin cobro, y las ventas
+ *     lo cuentan en Reparto
+ *   · pausar y el retraso; desconectar; **otro local no ve nada** de esto
+ */
+let base: BaseDePrueba;
+let api: ApiDePrueba;
+let sinUber: ApiDePrueba;
+const verifacti = verifactiDeMentira();
+const motor = pdfDeMentira();
+const SECRETO_DEL_RELOJ = 'el-secreto-del-reloj-de-uber';
+const SECRETO_DE_UBER = 'el-secreto-de-uber-de-mentira';
+const TIENDA = 'tienda-de-uber-del-bar-centro';
+
+const ROSA = 'rosa@ejemplo.estook.com';
+const PABLO = 'pablo@ejemplo.estook.com'; // gerente de Casa Lola, otra empresa
+
+let barCentro: string;
+let llaveDeLaCaja: string;
+let rosaEnEstook: string;
+
+const comoDuena = async <T>(texto: string, valores: unknown[] = []) =>
+  (await base.bd.query<T>(texto, valores)).rows;
+
+/** Uber de mentira: contesta lo que se le pone y apunta lo que le dicen. */
+const lo = {
+  pedidos: new Map<string, PedidoDeUber>(),
+  aceptados: [] as string[],
+  rechazados: [] as { pedido: string; motivo: string }[],
+  listos: [] as string[],
+  activadas: [] as { tienda: string; local: string }[],
+  desactivadas: [] as string[],
+  pausas: [] as string[],
+  retrasos: [] as number[],
+  tiempos: [] as number[],
+  noContesta: false,
+};
+const TIENDAS: TiendaDeUber[] = [
+  {
+    id: 'otra-tienda',
+    nombre: 'IKATZ Norte',
+    calle: 'Calle Falsa 1',
+    ciudad: null,
+    codigoPostal: '01001',
+  },
+  { id: TIENDA, nombre: 'Bar Centro', calle: null, ciudad: null, codigoPostal: null },
+];
+function siNoContesta() {
+  if (lo.noContesta) throw new UberNoContesta('Uber no contesta (de mentira)');
+}
+const uberDeMentira: Uber = {
+  entorno: 'pruebas',
+  vuelta: 'https://api.ejemplo.estook.com/uber/vuelta',
+  laFirmaEsSuya: (cuerpo, cabecera) => laFirmaEsDeUber(cuerpo, cabecera, SECRETO_DE_UBER),
+  direccionParaConectar: (vuelta, estado) =>
+    `https://sandbox-login.uber.com/oauth/v2/authorize?state=${estado}&redirect_uri=${vuelta}`,
+  tokenDelDueno: async () => 'token-del-dueno',
+  tiendasDelDueno: async () => TIENDAS,
+  activar: async (_token, tienda, local) => {
+    lo.activadas.push({ tienda, local });
+  },
+  desactivar: async (tienda) => {
+    lo.desactivadas.push(tienda);
+  },
+  tokenDeEstook: async () => ({
+    token: 'token-de-estook',
+    caduca: new Date(Date.now() + 86_400_000),
+  }),
+  traerPedido: async (_token, id) => {
+    siNoContesta();
+    const pedido = lo.pedidos.get(id);
+    if (pedido === undefined) throw new Error(`no existe ${id}`);
+    return pedido;
+  },
+  aceptar: async (_token, id) => {
+    siNoContesta();
+    lo.aceptados.push(id);
+  },
+  rechazar: async (_token, pedido, motivo) => {
+    siNoContesta();
+    lo.rechazados.push({ pedido, motivo });
+  },
+  listo: async (_token, id) => {
+    siNoContesta();
+    lo.listos.push(id);
+  },
+  pausar: async (_token, _tienda, hasta) => {
+    lo.pausas.push(hasta.toISOString());
+  },
+  abrir: async () => {
+    lo.pausas.push('abierta');
+  },
+  ponerElTiempo: async (_token, _tienda, minutos) => {
+    lo.tiempos.push(minutos);
+  },
+  retrasar: async (_token, _tienda, minutos) => {
+    lo.retrasos.push(minutos);
+  },
+};
+
+const quien = () => ({ tokenDeSesion: null, correlacionId: crypto.randomUUID() });
+
+/** Un pedido de Uber, como lo leería el conector. */
+function unPedido(id: string, codigo: string, cambios: Partial<PedidoDeUber> = {}): PedidoDeUber {
+  return {
+    id,
+    tienda: TIENDA,
+    codigo,
+    estado: 'OFFERED',
+    programado: false,
+    paraCuando: null,
+    entrega: 'DELIVERY_BY_UBER',
+    cliente: 'Laura G.',
+    platos: [
+      {
+        nombre: 'Hamburguesa',
+        cantidad: 2,
+        opciones: ['Sin cebolla'],
+        nota: null,
+        alergia: 'Frutos secos',
+      },
+      { nombre: 'Patatas', cantidad: 1, opciones: [], nota: 'Muy hechas', alergia: null },
+    ],
+    notas: 'Llamar al timbre',
+    listoA: null,
+    totalCentimos: 2450,
+    porQueFallo: null,
+    ...cambios,
+  };
+}
+
+/** Manda un aviso firmado como Uber, y lo atiende como la API después de contestar. */
+async function avisar(tipo: string, recurso: string, tienda: string | null = TIENDA) {
+  const cuerpo = JSON.stringify({
+    event_id: crypto.randomUUID(),
+    event_type: tipo,
+    event_time: Math.floor(Date.now() / 1000),
+    meta: { resource_id: recurso, user_id: tienda, status: 'pos' },
+    resource_href: `https://test-api.uber.com/v1/delivery/order/${recurso}`,
+  });
+  return avisarCon(cuerpo, await firmarComoUber(cuerpo, SECRETO_DE_UBER));
+}
+async function avisarCon(cuerpo: string, firma: string | null) {
+  const q = quien();
+  const recibido = await api.despachador.avisoDeUber(q, cuerpo, firma);
+  if (recibido.porAtender !== null) {
+    await api.despachador.atenderElAvisoDeUber(q, recibido.porAtender);
+  }
+  return { ...recibido, cuerpo, firma };
+}
+
+async function enLaCaja(): Promise<string> {
+  const dentro = losDatos<{ turno: string }>(
+    await entrarFichando(api, llaveDeLaCaja, base.pinDe(ROSA, 'bar-centro'), llaveDeLaCaja),
+  );
+  return tokenDelAparato(dentro.turno, llaveDeLaCaja);
+}
+
+interface Tablero {
+  uber: {
+    abierto: boolean;
+    tienda: { nombre: string; pausadaHasta: string | null; retrasoMinutos: number | null } | null;
+    nuevos: { id: string; codigo: string; cliente: string | null; totalCentimos: number | null }[];
+    cancelados: { id: string }[];
+  };
+  enMarcha: {
+    cuentaId: string;
+    plataforma: string | null;
+    codigo: string | null;
+    platos: { nombre: string; nota: string | null }[];
+    pendienteCentimos: number;
+    pagada: boolean;
+  }[];
+  listos: { cuentaId: string; plataforma: string | null }[];
+  salieron: { cuentaId: string; plataforma: string | null }[];
+}
+interface Integraciones {
+  uber: {
+    abierto: boolean;
+    tienda: { nombre: string; aceptarSolos: boolean } | null;
+    conexion: { tiendas: TiendaDeUber[]; propuesta: string | null; fallo: string | null } | null;
+  };
+  plataformas: { id: string; estado: string }[];
+}
+
+const elTablero = async () =>
+  losDatos<Tablero>(await api.consultar(await enLaCaja(), 'lo_de_llevar', {}));
+const lasIntegraciones = async (a: ApiDePrueba = api) =>
+  losDatos<Integraciones>(await a.consultar(await enLaCaja(), 'las_integraciones', {}));
+
+beforeAll(async () => {
+  base = await levantarBase();
+  api = montarLaApi(base.bd, { facturacion: verifacti, pdf: motor, uber: uberDeMentira });
+  sinUber = montarLaApi(base.bd, { facturacion: verifacti, pdf: motor });
+  barCentro = await base.localPorCodigo('bar-centro');
+  await comoDuena(
+    `update plataforma.reloj set huella = encode(sha256(convert_to($1, 'UTF8')), 'hex')`,
+    [SECRETO_DEL_RELOJ],
+  );
+  await comoDuena(
+    `insert into estook.suscripcion (organizacion_id, estado, de_la_casa)
+     select organizacion_id, 'activa', true from estook.local where id = $1
+     on conflict (organizacion_id) do update set de_la_casa = true`,
+    [barCentro],
+  );
+  const admin = losDatos<{ token: string }>(
+    await api.ejecutar(null, 'entrar_en_admin', {
+      correo: ADMIN_DE_EJEMPLO,
+      contrasena: CLAVE_DE_EJEMPLO,
+    }),
+  );
+  losDatos(
+    await api.ejecutar(admin.token, 'superar_doble_factor', {
+      codigo: await codigoEn(SECRETO_DEL_ADMIN_DE_EJEMPLO, new Date(Date.now())),
+    }),
+  );
+  losDatos(
+    await api.ejecutar(admin.token, 'admin_poner_la_empresa_de_pruebas', { local_id: barCentro }),
+  );
+  rosaEnEstook = await api.entrar(ROSA);
+  losDatos(
+    await api.ejecutar(rosaEnEstook, 'poner_las_series', {
+      ticket: 'T-UB',
+      factura: 'F-UB',
+      rectificativa: 'R-UB',
+      otro_programa: false,
+    }),
+  );
+  llaveDeLaCaja = losDatos<{ llave: string }>(
+    await api.ejecutar(rosaEnEstook, 'vincular_el_primer_aparato', {
+      local_id: barCentro,
+      funcion: 'caja',
+      nombre: 'Caja 1',
+      cajon_nuevo: 'Caja 1',
+    }),
+  ).llave;
+  rosaEnEstook = await api.entrar(ROSA);
+  losDatos(
+    await api.ejecutar(await enLaCaja(), 'abrir_caja', {
+      turno_id: crypto.randomUUID(),
+      contado: { '5000': 3 },
+    }),
+  );
+}, 180_000);
+
+afterAll(async () => {
+  await base.cerrar();
+});
+
+describe('Uber Eats: conectar', () => {
+  it('sin las claves de Uber, Integraciones dice «Próximamente» y conectar lo explica', async () => {
+    const sin = await lasIntegraciones(sinUber);
+    expect(sin.uber.abierto).toBe(false);
+    expect(sin.plataformas.find((p) => p.id === 'uber_eats')?.estado).toBe('proximamente');
+    const fallo = elFallo(
+      await sinUber.ejecutar(await enLaCaja(), 'empezar_a_conectar_uber', {
+        volver_a: 'https://tpv.estook.com/#/ajustes',
+      }),
+    );
+    expect(fallo).toBe('uber_sin_abrir');
+  });
+
+  it('solo se vuelve a Estook: otra web no', async () => {
+    const fallo = elFallo(
+      await api.ejecutar(await enLaCaja(), 'empezar_a_conectar_uber', {
+        volver_a: 'https://otra-web.example.com/',
+      }),
+    );
+    expect(fallo).toBe('faltan_datos');
+  });
+
+  it('la vuelta trae las tiendas, con la del local marcada; conectar la activa y borra el token', async () => {
+    expect((await lasIntegraciones()).plataformas.find((p) => p.id === 'uber_eats')?.estado).toBe(
+      'sin_conectar',
+    );
+    const { direccion } = losDatos<{ direccion: string }>(
+      await api.ejecutar(await enLaCaja(), 'empezar_a_conectar_uber', {
+        volver_a: 'https://tpv.estook.com/#/ajustes/integraciones',
+      }),
+    );
+    const estado = new URL(direccion).searchParams.get('state') ?? '';
+    expect(estado).toMatch(/^[0-9a-f]{64}$/);
+
+    // Un estado inventado no lleva a ninguna parte.
+    expect(await api.despachador.vueltaDeUber(quien(), 'codigo', 'f'.repeat(64), null)).toBeNull();
+
+    // Bar Centro está en la Calle Mayor: no coincide con ninguna, y no se marca ninguna.
+    await comoDuena(
+      `update estook.local set direccion = 'Calle Falsa, 1', codigo_postal = '01001'
+                      where id = $1`,
+      [barCentro],
+    );
+    const vuelta = await api.despachador.vueltaDeUber(quien(), 'codigo-de-uber', estado, null);
+    expect(vuelta).toBe('https://tpv.estook.com/#/ajustes/integraciones?uber=elige');
+    // La misma vuelta otra vez ya no vale.
+    expect(await api.despachador.vueltaDeUber(quien(), 'codigo-de-uber', estado, null)).toBeNull();
+
+    const conTiendas = await lasIntegraciones();
+    expect(conTiendas.uber.conexion?.tiendas.map((t) => t.id)).toEqual(['otra-tienda', TIENDA]);
+    expect(conTiendas.uber.conexion?.propuesta).toBe('otra-tienda');
+
+    // Una tienda que no es de su cuenta, no.
+    expect(
+      elFallo(
+        await api.ejecutar(await enLaCaja(), 'conectar_la_tienda_de_uber', {
+          tienda_id: 'inventada',
+        }),
+      ),
+    ).toBe('no_existe');
+    expect(
+      losDatos<{ nombre: string }>(
+        await api.ejecutar(await enLaCaja(), 'conectar_la_tienda_de_uber', { tienda_id: TIENDA }),
+      ).nombre,
+    ).toBe('Bar Centro');
+    expect(lo.activadas).toEqual([{ tienda: TIENDA, local: barCentro }]);
+    // El tiempo de preparación de Ajustes, a Uber.
+    expect(lo.tiempos).toHaveLength(1);
+    // El token del dueño no se queda.
+    const quedan = await comoDuena<{ n: number }>(
+      `select count(*)::int as n from estook.conexion_con_uber`,
+    );
+    expect(quedan[0]?.n).toBe(0);
+
+    const conectada = await lasIntegraciones();
+    expect(conectada.plataformas.find((p) => p.id === 'uber_eats')?.estado).toBe('conectada');
+    expect(conectada.uber.tienda?.nombre).toBe('Bar Centro');
+  });
+
+  it('cambiar el tiempo de preparación se le manda a Uber', async () => {
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'guardar_las_integraciones', {
+        minutos_de_preparacion: 25,
+        minutos_del_ambar: 5,
+      }),
+    );
+    expect(lo.tiempos.at(-1)).toBe(25);
+  });
+});
+
+describe('Uber Eats: los avisos y los pedidos', () => {
+  it('un aviso mal firmado no entra', async () => {
+    lo.pedidos.set('pedido-falso', unPedido('pedido-falso', 'FALSO'));
+    const cuerpo = JSON.stringify({
+      event_id: crypto.randomUUID(),
+      event_type: 'orders.notification',
+      meta: { resource_id: 'pedido-falso', user_id: TIENDA },
+    });
+    const mal = await avisarCon(cuerpo, await firmarComoUber(cuerpo, 'otro-secreto'));
+    expect(mal.firmaValida).toBe(false);
+    expect((await avisarCon(cuerpo, null)).firmaValida).toBe(false);
+    expect((await elTablero()).uber.nuevos).toEqual([]);
+  });
+
+  it('uno bien firmado trae el pedido a Nuevos, y repetido no lo dobla', async () => {
+    lo.pedidos.set('pedido-1', unPedido('pedido-1', 'A1B2C'));
+    const aviso = await avisar('orders.notification', 'pedido-1');
+    expect(aviso.firmaValida).toBe(true);
+    // El mismo aviso otra vez (Uber reintenta): ya estaba.
+    const otraVez = await avisarCon(aviso.cuerpo, aviso.firma);
+    expect(otraVez).toMatchObject({ firmaValida: true, porAtender: null });
+    // Y otro aviso del mismo pedido tampoco lo dobla.
+    await avisar('orders.notification', 'pedido-1');
+    const tablero = await elTablero();
+    expect(tablero.uber.nuevos).toHaveLength(1);
+    expect(tablero.uber.nuevos[0]).toMatchObject({
+      id: 'pedido-1',
+      codigo: 'A1B2C',
+      cliente: 'Laura G.',
+      totalCentimos: 2450,
+    });
+  });
+
+  it('el pedido de una tienda que no está conectada no entra', async () => {
+    lo.pedidos.set('pedido-ajeno', unPedido('pedido-ajeno', 'AJENO', { tienda: 'otra' }));
+    await avisar('orders.notification', 'pedido-ajeno', 'otra');
+    const filas = await comoDuena(`select 1 from estook.pedido_de_uber where id = 'pedido-ajeno'`);
+    expect(filas).toEqual([]);
+  });
+
+  it('si Uber no contesta al aceptar, no queda nada: sigue en Nuevos', async () => {
+    lo.noContesta = true;
+    const fallo = elFallo(
+      await api.ejecutar(await enLaCaja(), 'aceptar_pedido_de_uber', { pedido_id: 'pedido-1' }),
+    );
+    lo.noContesta = false;
+    expect(fallo).toBe('uber_no_contesta');
+    const cuentas = await comoDuena(`select 1 from estook.cuenta where tipo = 'reparto'`);
+    expect(cuentas).toEqual([]);
+    expect((await elTablero()).uber.nuevos.map((p) => p.id)).toEqual(['pedido-1']);
+  });
+
+  let cuentaDelPedido1: string;
+
+  it('aceptar abre una cuenta de reparto en cocina, sin precio por plato y con el total aparte', async () => {
+    const { cuentaId } = losDatos<{ cuentaId: string }>(
+      await api.ejecutar(await enLaCaja(), 'aceptar_pedido_de_uber', { pedido_id: 'pedido-1' }),
+    );
+    cuentaDelPedido1 = cuentaId;
+    expect(lo.aceptados).toEqual(['pedido-1']);
+    // Otro aparato que lo acepta a la vez lo encuentra ya aceptado.
+    expect(
+      losDatos<{ yaEstaba: boolean }>(
+        await api.ejecutar(await enLaCaja(), 'aceptar_pedido_de_uber', { pedido_id: 'pedido-1' }),
+      ).yaEstaba,
+    ).toBe(true);
+
+    const lineas = await comoDuena<{
+      nombre: string;
+      destino: string;
+      precio_centimos: number;
+      nota: string | null;
+      mandada: boolean;
+    }>(
+      `select nombre, destino, precio_centimos, nota, mandada_en is not null as mandada
+         from estook.linea_de_cuenta where cuenta_id = $1 order by destino, nombre`,
+      [cuentaId],
+    );
+    expect(lineas).toEqual([
+      {
+        nombre: 'Hamburguesa',
+        destino: 'cocina',
+        precio_centimos: 0,
+        nota: 'Sin cebolla · ALERGIA: Frutos secos',
+        mandada: true,
+      },
+      {
+        nombre: 'Patatas',
+        destino: 'cocina',
+        precio_centimos: 0,
+        nota: '«Muy hechas»',
+        mandada: true,
+      },
+      {
+        nombre: 'Pedido de Uber Eats · #A1B2C',
+        destino: 'ninguno',
+        precio_centimos: 2450,
+        nota: 'Llamar al timbre',
+        mandada: true,
+      },
+    ]);
+
+    const tablero = await elTablero();
+    expect(tablero.uber.nuevos).toEqual([]);
+    const enMarcha = tablero.enMarcha.find((p) => p.cuentaId === cuentaId);
+    expect(enMarcha).toMatchObject({
+      plataforma: 'uber_eats',
+      codigo: 'A1B2C',
+      pendienteCentimos: 0,
+      pagada: true,
+    });
+    // La línea del total no es un plato.
+    expect(enMarcha?.platos.map((p) => p.nombre).sort()).toEqual(['Hamburguesa', 'Patatas']);
+  });
+
+  it('rechazar se le dice a Uber con su motivo', async () => {
+    lo.pedidos.set('pedido-2', unPedido('pedido-2', 'RECHA'));
+    await avisar('orders.notification', 'pedido-2');
+    expect(
+      elFallo(
+        await api.ejecutar(await enLaCaja(), 'rechazar_pedido_de_uber', {
+          pedido_id: 'pedido-2',
+          motivo: 'me_lo_invento',
+        }),
+      ),
+    ).toBe('faltan_datos');
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'rechazar_pedido_de_uber', {
+        pedido_id: 'pedido-2',
+        motivo: 'cocina_a_tope',
+      }),
+    );
+    expect(lo.rechazados).toEqual([{ pedido: 'pedido-2', motivo: 'cocina_a_tope' }]);
+    expect((await elTablero()).uber.nuevos).toEqual([]);
+  });
+
+  it('lo que cancela el cliente: sin aceptar sale tachado; aceptado, su cuenta se anula', async () => {
+    lo.pedidos.set('pedido-3', unPedido('pedido-3', 'CANC1'));
+    await avisar('orders.notification', 'pedido-3');
+    await avisar('orders.failure', 'pedido-3');
+    expect((await elTablero()).uber.cancelados.map((p) => p.id)).toEqual(['pedido-3']);
+
+    lo.pedidos.set('pedido-4', unPedido('pedido-4', 'CANC2'));
+    await avisar('orders.notification', 'pedido-4');
+    const { cuentaId } = losDatos<{ cuentaId: string }>(
+      await api.ejecutar(await enLaCaja(), 'aceptar_pedido_de_uber', { pedido_id: 'pedido-4' }),
+    );
+    await avisar('orders.failure', 'pedido-4');
+    const [cuenta] = await comoDuena<{ motivo_de_anular: string | null; anulada: boolean }>(
+      `select motivo_de_anular, anulada_en is not null as anulada from estook.cuenta where id = $1`,
+      [cuentaId],
+    );
+    expect(cuenta).toEqual({
+      anulada: true,
+      motivo_de_anular: 'Lo ha cancelado el cliente en Uber Eats.',
+    });
+    expect((await elTablero()).enMarcha.map((p) => p.cuentaId)).not.toContain(cuentaId);
+  });
+
+  it('«Listo» en el tablero se le dice a Uber al momento', async () => {
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'listo_para_llevar', { cuenta_id: cuentaDelPedido1 }),
+    );
+    expect(lo.listos).toEqual(['pedido-1']);
+    const tablero = await elTablero();
+    expect(tablero.listos.map((p) => p.cuentaId)).toContain(cuentaDelPedido1);
+  });
+
+  it('lo que acaba la cocina está listo, y Uber lo sabe con el reloj de cada minuto', async () => {
+    lo.pedidos.set('pedido-5', unPedido('pedido-5', 'COCI1'));
+    await avisar('orders.notification', 'pedido-5');
+    const { cuentaId } = losDatos<{ cuentaId: string }>(
+      await api.ejecutar(await enLaCaja(), 'aceptar_pedido_de_uber', { pedido_id: 'pedido-5' }),
+    );
+    losDatos(await api.ejecutar(await enLaCaja(), 'todo_fuera', { cuenta_id: cuentaId }));
+    expect(lo.listos).not.toContain('pedido-5');
+    expect((await elTablero()).listos.map((p) => p.cuentaId)).toContain(cuentaId);
+
+    expect(await api.despachador.repasarUber(quien(), 'me lo invento')).toBeNull();
+    expect(await api.despachador.repasarUber(quien(), SECRETO_DEL_RELOJ)).toEqual({
+      atendidos: 0,
+      listos: 1,
+    });
+    expect(lo.listos).toContain('pedido-5');
+  });
+
+  it('el aviso que falla se queda para el reloj, que lo trae después', async () => {
+    lo.pedidos.set('pedido-6', unPedido('pedido-6', 'RELOJ'));
+    lo.noContesta = true;
+    await avisar('orders.notification', 'pedido-6');
+    lo.noContesta = false;
+    expect((await elTablero()).uber.nuevos.map((p) => p.id)).not.toContain('pedido-6');
+    const hecho = await api.despachador.repasarUber(quien(), SECRETO_DEL_RELOJ);
+    expect(hecho?.atendidos).toBe(1);
+    expect((await elTablero()).uber.nuevos.map((p) => p.id)).toContain('pedido-6');
+  });
+
+  it('«Ya lo recogió» lo cierra sin cobro, y las ventas lo cuentan en Reparto', async () => {
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'recogido_por_uber', { cuenta_id: cuentaDelPedido1 }),
+    );
+    const tablero = await elTablero();
+    expect(tablero.listos.map((p) => p.cuentaId)).not.toContain(cuentaDelPedido1);
+    expect(tablero.salieron.find((s) => s.cuentaId === cuentaDelPedido1)?.plataforma).toBe(
+      'uber_eats',
+    );
+    const hoy = losDatos<{ canales: { canal: string; ventas: number; tickets: number }[] }>(
+      await api.consultar(await api.entrar(ROSA), 'como_va_hoy'),
+    );
+    const reparto = hoy.canales.find((c) => c.canal === 'reparto');
+    // El 1 (recogido) y el 5 (listo, sin recoger): 49 € con IVA, 44,55 € sin él; el anulado, no.
+    expect(reparto).toEqual({ canal: 'reparto', ventas: 4455, tickets: 2 });
+  });
+});
+
+describe('Uber Eats: la tienda', () => {
+  it('pausar, volver a abrir y el retraso', async () => {
+    const pausada = losDatos<{ pausadaHasta: string | null }>(
+      await api.ejecutar(await enLaCaja(), 'pausar_la_tienda_de_uber', { pausa: '30' }),
+    );
+    expect(pausada.pausadaHasta).not.toBeNull();
+    expect(lo.pausas).toHaveLength(1);
+    // La base guarda los segundos: la misma hora, sin los milisegundos.
+    const enElTablero = (await elTablero()).uber.tienda?.pausadaHasta ?? '';
+    expect(Math.abs(Date.parse(enElTablero) - Date.parse(pausada.pausadaHasta ?? ''))).toBeLessThan(
+      1000,
+    );
+    losDatos(await api.ejecutar(await enLaCaja(), 'abrir_la_tienda_de_uber', {}));
+    expect((await elTablero()).uber.tienda?.pausadaHasta).toBeNull();
+
+    expect(
+      elFallo(await api.ejecutar(await enLaCaja(), 'retrasar_la_tienda_de_uber', { minutos: 15 })),
+    ).toBe('faltan_datos');
+    losDatos(await api.ejecutar(await enLaCaja(), 'retrasar_la_tienda_de_uber', { minutos: 20 }));
+    expect(lo.retrasos).toEqual([20]);
+    expect((await elTablero()).uber.tienda?.retrasoMinutos).toBe(20);
+  });
+
+  it('otro local no ve nada de esto', async () => {
+    const pablo = await api.entrar(PABLO);
+    const suyo = losDatos<Integraciones>(await api.consultar(pablo, 'uber_eats_del_local', {}));
+    expect(suyo.uber.tienda).toBeNull();
+    expect(suyo.plataformas.find((p) => p.id === 'uber_eats')?.estado).toBe('sin_conectar');
+    // Y no puede aceptar un pedido de otro local, aunque sepa su número.
+    expect(
+      elFallo(await api.ejecutar(pablo, 'aceptar_pedido_de_uber', { pedido_id: 'pedido-6' })),
+    ).not.toBe('ok');
+  });
+
+  it('desconectar la suelta en Uber y aquí', async () => {
+    losDatos(await api.ejecutar(rosaEnEstook, 'desconectar_uber', {}));
+    expect(lo.desactivadas).toEqual([TIENDA]);
+    const despues = await lasIntegraciones();
+    expect(despues.plataformas.find((p) => p.id === 'uber_eats')?.estado).toBe('sin_conectar');
+    // Sin tienda, un pedido nuevo ya no entra.
+    lo.pedidos.set('pedido-7', unPedido('pedido-7', 'TARDE'));
+    await avisar('orders.notification', 'pedido-7');
+    expect(await comoDuena(`select 1 from estook.pedido_de_uber where id = 'pedido-7'`)).toEqual(
+      [],
+    );
+  });
+});

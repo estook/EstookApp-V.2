@@ -1079,6 +1079,11 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         // La Ampliación 5 · 3 (0153): la ficha del cliente y apuntarle VIP, alergias o una nota.
         'la_ficha_del_cliente',
         'guardar_al_cliente',
+        // Uber Eats (M29 · 1 · 2, 0183): conectarlo, desde Estook o desde la caja.
+        'uber_eats_del_local',
+        'empezar_a_conectar_uber',
+        'conectar_la_tienda_de_uber',
+        'desconectar_uber',
       ].sort(),
     );
     const solo = operaciones.filter((o) => o.enElTpv === 'solo').map((o) => o.nombre);
@@ -1216,6 +1221,15 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'listo_para_llevar',
         'las_integraciones',
         'guardar_las_integraciones',
+        // Uber Eats (M29 · 1 · 2, 0183): sus pedidos y su tienda, en el tablero; el aviso, en la caja.
+        'guardar_lo_de_uber',
+        'aceptar_pedido_de_uber',
+        'rechazar_pedido_de_uber',
+        'recogido_por_uber',
+        'pausar_la_tienda_de_uber',
+        'abrir_la_tienda_de_uber',
+        'retrasar_la_tienda_de_uber',
+        'guardar_el_aviso_de_llevar',
       ].sort(),
     );
   });

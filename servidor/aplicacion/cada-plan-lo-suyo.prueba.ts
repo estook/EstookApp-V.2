@@ -76,6 +76,9 @@ const SE_CIERRAN = [
   'la_ficha_del_cliente',
   'los_clientes_del_local',
   'guardar_al_cliente',
+  // Uber Eats (M29 · 1 · 2, 0183): conectarlo es montar el TPV para recibir sus pedidos.
+  'empezar_a_conectar_uber',
+  'conectar_la_tienda_de_uber',
 ].sort();
 
 /**
@@ -118,6 +121,9 @@ const SE_QUEDAN: Readonly<Record<string, string>> = {
   vincular_el_primer_aparato: 'mira el plan por dentro (0120)',
   // Un derecho del cliente que reservó (RGPD, art. 17): se cumple también sin Pro (5 · 3).
   borrar_al_cliente: 'borrar a un cliente que lo pide (RGPD, art. 17)',
+  // Uber Eats (0183): ver si está conectado y soltar la tienda, para que la use otro programa.
+  uber_eats_del_local: 'ver si Uber Eats está conectado',
+  desconectar_uber: 'soltar su tienda de Uber para que la use otro programa',
 };
 
 /** Una operación de Estook TPV que se puede llamar con la sesión de una persona desde Estook. */

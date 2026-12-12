@@ -479,6 +479,28 @@ describe('las dos puertas que no traen persona (0048)', () => {
     expect(respuesta.status).toBe(403);
   });
 
+  it('ni un aviso que no firma Uber, ni su reloj sin el secreto (0183)', async () => {
+    const { app } = api();
+    const aviso = await app.request('/api/uber/aviso', {
+      method: 'POST',
+      headers: { 'x-uber-signature': '0'.repeat(64) },
+      body: '{"event_id":"e1","event_type":"orders.notification","meta":{"resource_id":"p1"}}',
+    });
+    expect(aviso.status).toBe(403);
+    const reloj = await app.request('/api/tareas/uber', {
+      method: 'POST',
+      headers: { 'x-reloj': 'me lo invento' },
+    });
+    expect(reloj.status).toBe(403);
+  });
+
+  it('y la vuelta de Uber con un estado inventado no lleva a ninguna parte (0183)', async () => {
+    const { app } = api();
+    const vuelta = await app.request('/api/uber/vuelta?code=c&state=' + 'f'.repeat(64));
+    expect(vuelta.status).toBe(400);
+    expect(vuelta.headers.get('location')).toBeNull();
+  });
+
   it('y las dos viven fuera de `/v1`, sin tapar las rutas de siempre', async () => {
     // Una ruta más que empezaba por `/v…` dejaba al enrutador sin encontrar ninguna.
     const { app } = api();

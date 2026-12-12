@@ -20,7 +20,8 @@ import {
 } from './al-movil.ts';
 import { mandarLosCorreosDeLosAvisos } from './avisos.ts';
 import { hacerLaFotoDelUso } from './clientes.ts';
-import { limpiarLoDeLasReservas } from './clientes-del-local.ts';
+import { MESES_QUE_SE_GUARDA_UN_CLIENTE, limpiarLoDeLasReservas } from './clientes-del-local.ts';
+import { limpiarLoDeUber } from './uber-eats.ts';
 import { mandarElCorreoDelLunes, traerLoCobradoDeAntes } from './ventas.ts';
 import { loQueAvisaElReloj } from './lo-que-avisa-el-reloj.ts';
 import type { Contexto } from './contrato.ts';
@@ -237,6 +238,11 @@ export async function latir(
     // Cada hora, la lista de espera de hace dos días y los clientes que llevan dos años sin reservar (0135).
     await sinPararElReloj(contexto, 'limpiar lo de las reservas', () =>
       limpiarLoDeLasReservas(contexto),
+    );
+    // Cada hora, lo de Uber Eats (0183): las conexiones a medias con el token del dueño, los avisos
+    // de hace un mes y, a los ocho meses, el nombre del cliente y las notas de sus pedidos.
+    await sinPararElReloj(contexto, 'limpiar lo de Uber', () =>
+      limpiarLoDeUber(contexto, MESES_QUE_SE_GUARDA_UN_CLIENTE),
     );
     await sinPararElReloj(contexto, 'mandar lo del móvil', () => mandarLoDelMovil(contexto));
 

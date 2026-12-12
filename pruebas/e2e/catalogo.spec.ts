@@ -221,6 +221,8 @@ test.describe('el catálogo', () => {
     // Setenta y ocho. Y la 0161 añade tres, los del cobro con tarjeta: `tarjeta_sin_abrir`,
     // `tarjeta_no_contesta` y `tarjeta_no_acepta`. Ochenta y uno. Y `tarjeta_sin_preparar` (3-dic):
     // lo que falla de nuestro lado ya no se hace pasar por «no ha contestado». Ochenta y dos.
+    // Y la 0183 añade tres, los de Uber Eats: `uber_sin_abrir`, `uber_no_contesta` y
+    // `uber_no_acepta`. Ochenta y cinco.
     await abrir(page);
     await irA(page, 'Avisos y vacíos');
 
@@ -228,7 +230,7 @@ test.describe('el catálogo', () => {
       has: page.getByRole('heading', { name: 'ErrorEnCristiano' }),
     });
     const avisos = seccion.getByRole('alert');
-    await expect(avisos).toHaveCount(82);
+    await expect(avisos).toHaveCount(85);
 
     const texto = (await seccion.innerText()).toLowerCase();
     for (const codigo of [

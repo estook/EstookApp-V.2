@@ -125,6 +125,12 @@ export interface AvisoDeUber {
    * order_id used in the Order API»). [VERIFICAR con la tienda de prueba] en los de tienda.
    */
   readonly recurso: string | null;
+  /**
+   * `meta.user_id`: la tienda («Unique identifier of the location (store_id) this event was
+   * generated for», referencia de `orders.notification`, leída el 12-dic). Con ella se sabe de qué
+   * local es el pedido.
+   */
+  readonly tienda: string | null;
   readonly momento: Date | null;
 }
 
@@ -152,6 +158,7 @@ export function leerElAvisoDeUber(cuerpo: string): AvisoDeUber | null {
   if (id === null || tipo === null) return null;
   const meta = (typeof a.meta === 'object' && a.meta !== null ? a.meta : {}) as {
     resource_id?: unknown;
+    user_id?: unknown;
   };
   // `event_time` llega en milisegundos en su ejemplo (1729651095000).
   const momento =
@@ -163,6 +170,7 @@ export function leerElAvisoDeUber(cuerpo: string): AvisoDeUber | null {
     tipo,
     seAtiende: TIPOS_QUE_SE_ATIENDEN.has(tipo),
     recurso: texto(meta.resource_id, 80),
+    tienda: texto(meta.user_id, 80),
     momento,
   };
 }
@@ -182,6 +190,8 @@ export interface PlatoDeUber {
 
 export interface PedidoDeUber {
   readonly id: string;
+  /** La tienda (`store.id`), por si el aviso no la trajo. */
+  readonly tienda: string | null;
   /** El código corto que se canta (`display_id`). */
   readonly codigo: string;
   /** `OFFERED`, `ACCEPTED`, `HANDED_OFF`, `SUCCEEDED`, `FAILED` o `UNKNOWN`. */
@@ -285,6 +295,7 @@ export function elPedidoDeUber(respuesta: unknown): PedidoDeUber | null {
   const pago = objeto(objeto(o['payment'])['payment_detail']);
   return {
     id,
+    tienda: texto(objeto(o['store'])['id'], 80),
     codigo: texto(o['display_id'], 20) ?? id.slice(0, 5).toUpperCase(),
     estado: texto(o['state'], 20) ?? 'UNKNOWN',
     programado,
@@ -458,6 +469,13 @@ export interface TokenDeUber {
 
 export interface Uber {
   readonly entorno: EntornoDeUber;
+  /**
+   * La dirección de vuelta, la misma que está en el panel de Uber («Redirect URIs»): la de la API,
+   * `/uber/vuelta` (0180, apartado 8).
+   */
+  readonly vuelta: string;
+  /** Si un aviso lo firma Uber, con el secreto de Estook (`X-Uber-Signature`). */
+  laFirmaEsSuya(cuerpo: string, cabecera: string | null): Promise<boolean>;
   /** Adónde se manda al dueño para que diga «sí» (código de autorización). */
   direccionParaConectar(vuelta: string, estado: string): string;
   /** El código de la vuelta, cambiado por el token del dueño. Se usa y se tira. */
@@ -557,6 +575,11 @@ export function uberDeVerdad(
 
   return {
     entorno,
+    vuelta: `${(variable('SUPABASE_URL') ?? '').replace(/\/+$/, '')}/functions/v1/api/uber/vuelta`,
+
+    laFirmaEsSuya(cuerpo, cabecera) {
+      return laFirmaEsDeUber(cuerpo, cabecera, secreto);
+    },
 
     direccionParaConectar(vuelta, estado) {
       const consulta = new URLSearchParams({

@@ -300,7 +300,25 @@ import {
 } from './comandos/sala.ts';
 import { destachar, recuperar, tachar, todoFuera } from './comandos/cocina.ts';
 import { guardarLasIntegraciones, listoParaLlevar } from './comandos/para-llevar.ts';
-import { elClienteDeLlevar, lasIntegraciones, loDeLlevar } from './consultas/para-llevar.ts';
+import {
+  elClienteDeLlevar,
+  lasIntegraciones,
+  loDeLlevar,
+  uberEatsDelLocal,
+} from './consultas/para-llevar.ts';
+import {
+  abrirLaTiendaDeUber,
+  aceptarPedidoDeUber,
+  conectarLaTiendaDeUber,
+  desconectarUber,
+  empezarAConectarUber,
+  guardarElAvisoDeLlevar,
+  guardarLoDeUber,
+  pausarLaTiendaDeUber,
+  rechazarPedidoDeUber,
+  recogidoPorUber,
+  retrasarLaTiendaDeUber,
+} from './comandos/uber-eats.ts';
 import {
   archivarMesa,
   archivarZonaDeSala,
@@ -760,6 +778,8 @@ export const catalogo = {
     [loDeLlevar.nombre]: loDeLlevar,
     [elClienteDeLlevar.nombre]: elClienteDeLlevar,
     [lasIntegraciones.nombre]: lasIntegraciones,
+    // M29 · 1 · 2 · Uber Eats (0183).
+    [uberEatsDelLocal.nombre]: uberEatsDelLocal,
     // T4 · 1 (0116): los minutos del semáforo y el sonido, en la caja.
     [laCocinaYLaBarra.nombre]: laCocinaYLaBarra,
     // T5 · 1 (0119): las impresoras, sin su dirección, y cómo están para la sala.
@@ -1116,6 +1136,18 @@ export const catalogo = {
     // Para llevar (0181): «Listo» en el tablero, y el tiempo y el ámbar en Ajustes › Integraciones.
     [listoParaLlevar.nombre]: listoParaLlevar,
     [guardarLasIntegraciones.nombre]: guardarLasIntegraciones,
+    // M29 · 1 · 2 · Uber Eats (0183).
+    [empezarAConectarUber.nombre]: empezarAConectarUber,
+    [conectarLaTiendaDeUber.nombre]: conectarLaTiendaDeUber,
+    [desconectarUber.nombre]: desconectarUber,
+    [guardarLoDeUber.nombre]: guardarLoDeUber,
+    [aceptarPedidoDeUber.nombre]: aceptarPedidoDeUber,
+    [rechazarPedidoDeUber.nombre]: rechazarPedidoDeUber,
+    [recogidoPorUber.nombre]: recogidoPorUber,
+    [pausarLaTiendaDeUber.nombre]: pausarLaTiendaDeUber,
+    [abrirLaTiendaDeUber.nombre]: abrirLaTiendaDeUber,
+    [retrasarLaTiendaDeUber.nombre]: retrasarLaTiendaDeUber,
+    [guardarElAvisoDeLlevar.nombre]: guardarElAvisoDeLlevar,
     [pedir.nombre]: pedir,
     [cambiarPlatoDeLaMesa.nombre]: cambiarPlatoDeLaMesa,
     [quitarPlato.nombre]: quitarPlato,

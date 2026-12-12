@@ -1486,3 +1486,10 @@
      (`ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`). **Ahora el servidor lleva `erasableSyntaxOnly`**: lo que
      Node no sabe quitar (`readonly` y `private` en el constructor, `enum`, `namespace`) falla ya en
      `pnpm tipos`. Se vio fallar con el constructor de antes (tres errores).
+
+317. **Lo que mide si algo cabe tiene que volver a medir cuando cambia el texto, no solo el tamaño.** El
+     título del móvil se medía al montar la barra y con un `ResizeObserver` de la barra; al ir de Ajustes a
+     Para llevar, el título cambiaba y la barra seguía igual de ancha, así que salía «Para» en vez de «Para
+     llevar». Lo vio Richi. **Ahora un `MutationObserver` mira lo que hay dentro** (sin los atributos, que
+     son los que pone la medición, para no medir sin fin), y la e2e de Para llevar comprueba en el móvil
+     que el título cabe entero. Se vio fallar sin el arreglo.

@@ -77,7 +77,7 @@ export function LaBarraDeArriba({
             {/* En el móvil, el sitio en el que se está, corto: «Tickets», «Rápida». */}
             <span
               data-titulo-del-movil
-              className="overflow-hidden whitespace-nowrap letra-[22px] font-extrabold leading-tight tracking-[-0.015em] group-data-[titulo-en-dos]/barra:whitespace-normal group-data-[titulo-pequeno]/barra:letra-[18px] group-data-[titulo-en-dos]/barra:leading-[1.05] md:hidden"
+              className="overflow-hidden whitespace-nowrap letra-[22px] font-extrabold leading-tight tracking-[-0.015em] group-data-[titulo-en-dos]/barra:whitespace-normal group-data-[titulo-pequeno]/barra:letra-[18px] group-data-[titulo-en-dos]/barra:leading-[1.05] group-data-[titulo-menor]/barra:letra-[15px] md:hidden"
             >
               {enElMovil}
             </span>

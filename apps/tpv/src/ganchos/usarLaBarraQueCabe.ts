@@ -8,7 +8,10 @@ import { useLayoutEffect, useRef } from 'react';
  * `group-data-[…]/barra:hidden`. Vuelve a medir al cambiar el tamaño o la letra.
  *
  * **El título del móvil** («Cómo va la caja») no se corta con «…»: si no cabe, se hace algo más pequeño
- * (`data-titulo-pequeno`) y, si aún no cabe, va en dos líneas enteras (`data-titulo-en-dos`).
+ * (`data-titulo-pequeno`); si aún no cabe, va en dos líneas enteras (`data-titulo-en-dos`), y si una
+ * palabra sigue sin caber (con «Abrir caja» al lado queda muy poco sitio), más pequeño todavía
+ * (`data-titulo-menor`). **Se vuelve a medir al cambiar el texto**: el título cambia con la pantalla
+ * y la barra no cambia de tamaño, así que sin esto salía «Para» en vez de «Para llevar» (12-dic).
  */
 const LO_QUE_SE_QUITA = ['sinNombre', 'sinTitulo', 'sinIconos', 'sinFichar'] as const;
 const EL_ATRIBUTO: Readonly<Record<(typeof LO_QUE_SE_QUITA)[number], string>> = {
@@ -18,6 +21,9 @@ const EL_ATRIBUTO: Readonly<Record<(typeof LO_QUE_SE_QUITA)[number], string>> = 
   sinFichar: 'data-sin-fichar',
 };
 
+/** De más grande a más pequeño: cada paso se pone solo si con el anterior el título no cabe. */
+const LOS_TAMANOS_DEL_TITULO = ['data-titulo-pequeno', 'data-titulo-en-dos', 'data-titulo-menor'];
+
 export function usarLaBarraQueCabe() {
   const cabecera = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -25,14 +31,20 @@ export function usarLaBarraQueCabe() {
     if (h === null) return;
     const elTituloNoCabe = () => {
       const t = h.querySelector<HTMLElement>('[data-titulo-del-movil]');
-      return t !== null && t.offsetParent !== null && t.scrollWidth > t.clientWidth + 1;
+      return (
+        t !== null &&
+        t.offsetParent !== null &&
+        (t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1)
+      );
     };
     const medirElTitulo = () => {
-      h.removeAttribute('data-titulo-pequeno');
-      h.removeAttribute('data-titulo-en-dos');
-      if (!elTituloNoCabe()) return;
-      h.setAttribute('data-titulo-pequeno', '');
-      if (elTituloNoCabe()) h.setAttribute('data-titulo-en-dos', '');
+      for (const a of LOS_TAMANOS_DEL_TITULO) h.removeAttribute(a);
+      for (const a of LOS_TAMANOS_DEL_TITULO) {
+        if (!elTituloNoCabe()) return;
+        h.setAttribute(a, '');
+        // Los dos tamaños, nunca a la vez: así no depende de cuál escriba antes el CSS.
+        if (a === 'data-titulo-menor') h.removeAttribute('data-titulo-pequeno');
+      }
     };
     const medir = () => {
       medirElTitulo();
@@ -51,9 +63,14 @@ export function usarLaBarraQueCabe() {
     tamano.observe(h);
     const letra = new MutationObserver(medir);
     letra.observe(document.documentElement, { attributes: true, attributeFilter: ['data-letra'] });
+    // Lo que hay dentro (el título de cada pantalla, «Abrir caja» o no): sin mirar los atributos,
+    // que son los que pone `medir`, para no medir sin fin.
+    const dentro = new MutationObserver(medir);
+    dentro.observe(h, { childList: true, subtree: true, characterData: true });
     return () => {
       tamano.disconnect();
       letra.disconnect();
+      dentro.disconnect();
     };
   }, []);
   return cabecera;

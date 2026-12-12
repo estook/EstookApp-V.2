@@ -71,7 +71,9 @@
 
 **Glovo, antes que todo lo demás** (Richi, 12-dic): con la maqueta aprobada, se construye con su documentación al pie de la letra, sin esperar a que Glovo conteste, en dos entregas ([0184](docs/decisiones/0184-m29-glovo-los-pedidos.md), apartado 3): **Glovo · 1 · Los pedidos**, ahora, y **Glovo · 2 · La carta, el cobro y el ticket**, después. Cada una, con su PR y todos sus documentos. **Uber Eats espera a Uber**: la prueba con la tienda de prueba (pasos 7 a 11) se hace cuando Uber la dé; también lo que diga Richi de los dos cambios de su maqueta.
 
-**Después de Glovo**: **la auditoría de Estook TPV** (que mira también M29 · 1 entera), **M29 · 2 · La carta y lo agotado en Uber** (la de Glovo va en Glovo · 2), **Estook Pay · 2** (0161) y **la app de Android (T8)**.
+**Justo después de Glovo · 1, «El IVA de cada plato»** (Richi, 12-dic): hoy todo sale al 10 %, también una cerveza para llevar, que va al 21 % ([A11](docs/legal/lo-investigado.md), consulta V2254-22). Cada plato lleva su tipo (comida, bebida sin azúcar, refresco o zumo con azúcar o edulcorante, alcohol), que Estook propone solo y el dueño cambia; en sala todo al 10 %; en Para llevar, Uber y Glovo, cada línea con el suyo, también en la caja sin internet y en los informes. **Primero su maqueta.** Lo dudoso se pregunta: la cerveza sin alcohol, los batidos, el menú con bebida y el envío.
+
+**Después**: **la auditoría de Estook TPV** (que mira también M29 · 1 entera), **M29 · 2 · La carta y lo agotado en Uber** (la de Glovo va en Glovo · 2), **Estook Pay · 2** (0161) y **la app de Android (T8)**.
 
 **Aplazado a propósito** (la Auditoría 3, [el informe](docs/auditorias/auditoria-2026-11-27-la-auditoria-3.md)): pasar a zod 4 y a react-router 7, en una entrega propia; quitar `buscar_al_cliente` y `buscar_en_el_chat` cuando ninguna pantalla en caché las use; y leer la dirección de quien llama de la cabecera buena cuando se compruebe cómo la escribe Supabase. **Pendiente de T6 · 3**: que el asesor dé el texto de la declaración responsable (1.1) y se firme.
 

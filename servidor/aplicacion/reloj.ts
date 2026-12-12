@@ -21,6 +21,7 @@ import {
 import { mandarLosCorreosDeLosAvisos } from './avisos.ts';
 import { hacerLaFotoDelUso } from './clientes.ts';
 import { MESES_QUE_SE_GUARDA_UN_CLIENTE, limpiarLoDeLasReservas } from './clientes-del-local.ts';
+import { limpiarLoDeGlovo } from './glovo.ts';
 import { limpiarLoDeUber } from './uber-eats.ts';
 import { mandarElCorreoDelLunes, traerLoCobradoDeAntes } from './ventas.ts';
 import { loQueAvisaElReloj } from './lo-que-avisa-el-reloj.ts';
@@ -243,6 +244,10 @@ export async function latir(
     // de hace un mes y, a los ocho meses, el nombre del cliente y las notas de sus pedidos.
     await sinPararElReloj(contexto, 'limpiar lo de Uber', () =>
       limpiarLoDeUber(contexto, MESES_QUE_SE_GUARDA_UN_CLIENTE),
+    );
+    // Lo mismo con Glovo (0184): los avisos de hace un mes y, a los ocho meses, los datos del cliente.
+    await sinPararElReloj(contexto, 'limpiar lo de Glovo', () =>
+      limpiarLoDeGlovo(contexto, MESES_QUE_SE_GUARDA_UN_CLIENTE),
     );
     await sinPararElReloj(contexto, 'mandar lo del móvil', () => mandarLoDelMovil(contexto));
 

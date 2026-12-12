@@ -28,6 +28,16 @@ import {
   type LoQueHizoElAviso,
 } from './cobro-con-tarjeta.ts';
 
+import { leerElAviso as leerElAvisoDeGlovo } from '../infraestructura/glovo.ts';
+import {
+  apuntarElAvisoDeGlovo,
+  apuntarElFalloDelAvisoDeGlovo,
+  atenderElAvisoDeGlovo,
+  decirloAGlovo,
+  hayGlovoEnLaBase,
+  losAvisosDeGlovoSinAtender,
+  type TipoDeAvisoDeGlovo,
+} from './glovo.ts';
 import { leerElAvisoDeUber } from '../infraestructura/uber.ts';
 import {
   apuntarElAvisoDeUber,
@@ -207,6 +217,27 @@ export interface Despachador {
     quien: QuienLlama,
     secreto: string | null,
   ): Promise<{ readonly atendidos: number; readonly listos: number } | null>;
+  /**
+   * Un aviso de Glovo (M29 · Glovo · 1, 0184): su tipo, el cuerpo sin tocar y su `Authorization`, que
+   * trae la clave de Estook. Solo se apunta, para contestar a Glovo al momento; lo atiende
+   * `atenderElAvisoDeGlovo` justo después. Devuelve el aviso que hay que atender, o nulo.
+   */
+  avisoDeGlovo(
+    quien: QuienLlama,
+    tipo: TipoDeAvisoDeGlovo,
+    cuerpo: string,
+    clave: string | null,
+  ): Promise<{ readonly claveValida: boolean; readonly porAtender: string | null }>;
+  /** Atiende un aviso de Glovo ya apuntado. Nunca lanza: lo que falla, al reloj. */
+  atenderElAvisoDeGlovo(quien: QuienLlama, avisoId: string): Promise<void>;
+  /**
+   * El reloj de Glovo (0184): `pg_cron` lo llama cada minuto que hay avisos sin atender o algo que
+   * Glovo aún no sabe. Nulo si el secreto no vale.
+   */
+  repasarGlovo(
+    quien: QuienLlama,
+    secreto: string | null,
+  ): Promise<{ readonly atendidos: number; readonly dichos: number } | null>;
   /** La vuelta de Uber al conectar (`GET /uber/vuelta`): adónde se vuelve, o nulo. */
   vueltaDeUber(
     quien: QuienLlama,
@@ -766,6 +797,46 @@ export function crearDespachador(puertos: Puertos): Despachador {
       return { atendidos, listos };
     },
 
+    async avisoDeGlovo(quien, tipo, cuerpo, clave) {
+      return puertos.enTransaccion(quien, async (contexto) => {
+        const glovo = contexto.glovo ?? null;
+        if (glovo === null || !glovo.laClaveEsSuya(clave)) {
+          return { claveValida: false, porAtender: null };
+        }
+        // Con la API desplegada antes de migrar: nada que hacer, y que Glovo no lo repita.
+        if (!(await hayGlovoEnLaBase(contexto))) return { claveValida: true, porAtender: null };
+        const porAtender = await apuntarElAvisoDeGlovo(contexto, tipo, leerElAvisoDeGlovo(cuerpo));
+        return { claveValida: true, porAtender };
+      });
+    },
+
+    async atenderElAvisoDeGlovo(quien, avisoId) {
+      await atenderUnAvisoDeGlovo(quien, avisoId);
+    },
+
+    async repasarGlovo(quien, secreto) {
+      if (!(await puertos.enTransaccion(quien, (contexto) => esElReloj(contexto, secreto)))) {
+        return null;
+      }
+      const avisos = await puertos.enTransaccion(quien, (contexto) =>
+        losAvisosDeGlovoSinAtender(contexto),
+      );
+      let atendidos = 0;
+      for (const avisoId of avisos) {
+        if (await atenderUnAvisoDeGlovo(quien, avisoId)) atendidos += 1;
+      }
+      let dichos = 0;
+      try {
+        dichos = await puertos.enTransaccion(quien, (contexto) => decirloAGlovo(contexto));
+      } catch (fallo) {
+        await apuntarUnFallo(fallo, {
+          mensaje: 'lo pendiente de Glovo no ha salido',
+          correlacionId: quien.correlacionId,
+        });
+      }
+      return { atendidos, dichos };
+    },
+
     async vueltaDeUber(quien, codigo, estado, fallo) {
       return puertos.enTransaccion(quien, (contexto) =>
         laVueltaDeUber(contexto, codigo, estado, fallo),
@@ -784,6 +855,31 @@ export function crearDespachador(puertos: Puertos): Despachador {
     },
   };
   return despachador;
+
+  /** Un aviso de Glovo, atendido en su transacción; si falla, se apunta para el reloj. */
+  async function atenderUnAvisoDeGlovo(quien: QuienLlama, avisoId: string): Promise<boolean> {
+    try {
+      await puertos.enTransaccion(quien, (contexto) => atenderElAvisoDeGlovo(contexto, avisoId));
+      return true;
+    } catch (fallo) {
+      await apuntarUnFallo(fallo, {
+        mensaje: 'un aviso de Glovo no se ha podido atender: lo vuelve a intentar el reloj',
+        correlacionId: quien.correlacionId,
+      });
+      try {
+        await puertos.enTransaccion(quien, (contexto) =>
+          apuntarElFalloDelAvisoDeGlovo(
+            contexto,
+            avisoId,
+            fallo instanceof Error ? fallo.message : String(fallo),
+          ),
+        );
+      } catch {
+        // Sin base no hay nada que apuntar: el reloj lo verá igual sin atender.
+      }
+      return false;
+    }
+  }
 
   /**
    * Un aviso de Uber, atendido en su transacción: si falla, se deshace lo suyo y se apunta el porqué

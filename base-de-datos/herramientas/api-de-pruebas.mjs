@@ -55,6 +55,7 @@ import { movilDeMentira } from '../../servidor/infraestructura/movil.ts';
 import { alSegundoDeMentira } from '../../servidor/infraestructura/al-segundo.ts';
 import { modeloDeMentira } from '../../servidor/ia/modelo.ts';
 import { verifactiDeMentira } from '../../servidor/facturacion/verifacti-de-mentira.ts';
+import { glovoDeMentira } from '../../servidor/infraestructura/glovo-de-mentira.ts';
 import { uberDeMentira } from '../../servidor/infraestructura/uber-de-mentira.ts';
 import { laFirmaDelAviso } from '../../servidor/aplicacion/emitir.ts';
 import { anotar, recordar } from '../../servidor/infraestructura/idempotencia.ts';
@@ -191,6 +192,9 @@ const fogon = modeloDeMentira();
 // 0126 · Verifacti, de mentira: Hacienda conoce unos pocos NIF y la firma espera a firmarse.
 const facturacion = verifactiDeMentira();
 
+// 0184 · Glovo, de mentira: los pedidos se avisan con su clave de pruebas y apunta lo que se le dice.
+const { glovo } = glovoDeMentira();
+
 // 0183 · Uber Eats, de mentira: «entrar en Uber» vuelve al momento con un código de mentira, y
 // los pedidos que se avisan firmados (con su secreto de pruebas) contestan el de la maqueta.
 const { uber } = uberDeMentira({
@@ -273,6 +277,7 @@ async function unaTransaccion(quien, hacer) {
       fogon,
       facturacion,
       uber,
+      glovo,
       correlacionId: quien.correlacionId,
       desde: quien.desde ?? null,
       ahora: new Date(Date.now()),

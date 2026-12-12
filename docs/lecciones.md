@@ -1492,4 +1492,6 @@
      Para llevar, el título cambiaba y la barra seguía igual de ancha, así que salía «Para» en vez de «Para
      llevar». Lo vio Richi. **Ahora un `MutationObserver` mira lo que hay dentro** (sin los atributos, que
      son los que pone la medición, para no medir sin fin), y la e2e de Para llevar comprueba en el móvil
-     que el título cabe entero. Se vio fallar sin el arreglo.
+     que el título cabe entero. Se vio fallar sin el arreglo. **Y lo del móvil se prueba también en el
+     iPhone pequeño** (`CON_WEBKIT=1 npx playwright test --project=movil-safari`): en sus 320 px el
+     título no tenía ni un píxel, y solo lo vio la integración continua.

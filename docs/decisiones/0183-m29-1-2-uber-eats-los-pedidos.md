@@ -162,6 +162,8 @@ firma no es de Uber» a quien no lo es), Richi mandó sus capturas. Dos cosas, a
    la barra no cambia de tamaño, así que nadie volvía a medirlo. **Ahora se mide también al cambiar lo que
    hay dentro**, y si en dos líneas una palabra sigue sin caber (con «Abrir caja» al lado queda muy poco
    sitio), **la letra baja un escalón más** (lo decidió la IA: es lo que ya hacía con los dos primeros).
-   Lección 317.
+   Y en un iPhone de 320 px, con «Abrir caja» al lado, no le queda ni un píxel: **el título no se pone**,
+   como el título junto al símbolo en la tablet; dónde se está ya lo dice la barra de abajo. Lo vio la
+   integración continua, en el motor de Safari. Lección 317.
 
 La hoja «Conectar Uber Eats» está bien: es la hoja en medio de todo el TPV, con su fondo oscurecido.

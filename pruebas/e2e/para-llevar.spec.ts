@@ -137,13 +137,17 @@ async function unLocalConSuCaja(page: Page, request: APIRequestContext, info: Te
 }
 
 /**
- * Si el título del móvil se ve entero: nada se sale de su caja, ni a lo ancho ni a lo alto. El 12-dic
- * salía «Para» en vez de «Para llevar»: al cambiar de pantalla, nadie volvía a medirlo.
+ * Cómo se ve el título del móvil: «entero» (nada se sale de su caja, ni a lo ancho ni a lo alto),
+ * «fuera» (no se pone, porque no hay sitio) o «cortado», que nunca vale. El 12-dic salía «Para» en vez
+ * de «Para llevar»: al cambiar de pantalla, nadie volvía a medirlo.
  */
-function elTituloDelMovilCabe(page: Page) {
+function elTituloDelMovil(page: Page) {
   return page.evaluate(() => {
     const t = document.querySelector<HTMLElement>('[data-titulo-del-movil]');
-    return t !== null && t.scrollWidth <= t.clientWidth + 1 && t.scrollHeight <= t.clientHeight + 1;
+    if (t === null) return 'no está';
+    if (t.offsetParent === null) return 'fuera';
+    const cabe = t.scrollWidth <= t.clientWidth + 1 && t.scrollHeight <= t.clientHeight + 1;
+    return cabe ? 'entero' : 'cortado';
   });
 }
 
@@ -408,9 +412,13 @@ test('uber eats: conectar, aceptar, listo, ya lo recogió, rechazar y pausar', a
   await expect(laura).toContainText(/Acepta en \d:\d{2} o\s?Uber llama al local/);
   await foto('u3-un-pedido-nuevo');
   if (enElMovil) {
-    // El título del móvil, entero: ni «Para» ni «Para lle» (12-dic).
+    // El título del móvil, nunca cortado: ni «Para» ni «Para lle» (12-dic).
     await expect(page.locator('[data-titulo-del-movil]')).toHaveText('Para llevar');
-    await expect.poll(() => elTituloDelMovilCabe(page)).toBe(true);
+    // Con 375 px o más, entero; en un iPhone de 320, puede no caber ni una letra: entonces no se pone.
+    const ancho = page.viewportSize()?.width ?? 375;
+    await expect
+      .poll(() => elTituloDelMovil(page))
+      .toMatch(ancho >= 375 ? /^entero$/ : /^(entero|fuera)$/);
   }
 
   // ── Aceptar: a cocina, en curso con su código ──

@@ -10,7 +10,9 @@ import { useLayoutEffect, useRef } from 'react';
  * **El título del móvil** («Cómo va la caja») no se corta con «…»: si no cabe, se hace algo más pequeño
  * (`data-titulo-pequeno`); si aún no cabe, va en dos líneas enteras (`data-titulo-en-dos`), y si una
  * palabra sigue sin caber (con «Abrir caja» al lado queda muy poco sitio), más pequeño todavía
- * (`data-titulo-menor`). **Se vuelve a medir al cambiar el texto**: el título cambia con la pantalla
+ * (`data-titulo-menor`). Y si ni así (un iPhone de 320 px con «Abrir caja» no le deja ni un píxel), **el
+ * título no se pone** (`data-titulo-fuera`), como el título junto al símbolo en la tablet: dónde se está
+ * ya lo dice la barra de abajo. Cortado, nunca. **Se vuelve a medir al cambiar el texto**: el título cambia con la pantalla
  * y la barra no cambia de tamaño, así que sin esto salía «Para» en vez de «Para llevar» (12-dic).
  */
 const LO_QUE_SE_QUITA = ['sinNombre', 'sinTitulo', 'sinIconos', 'sinFichar'] as const;
@@ -22,7 +24,12 @@ const EL_ATRIBUTO: Readonly<Record<(typeof LO_QUE_SE_QUITA)[number], string>> = 
 };
 
 /** De más grande a más pequeño: cada paso se pone solo si con el anterior el título no cabe. */
-const LOS_TAMANOS_DEL_TITULO = ['data-titulo-pequeno', 'data-titulo-en-dos', 'data-titulo-menor'];
+const LOS_TAMANOS_DEL_TITULO = [
+  'data-titulo-pequeno',
+  'data-titulo-en-dos',
+  'data-titulo-menor',
+  'data-titulo-fuera',
+];
 
 export function usarLaBarraQueCabe() {
   const cabecera = useRef<HTMLElement>(null);

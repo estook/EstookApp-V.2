@@ -10,7 +10,14 @@ import { consulta, type Contexto } from '../contrato.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { elLocalDelServicio, laJornadaDeHoy, type FilaDeLinea } from '../sala.ts';
 import { lasCuentasAbiertasEnElPlano } from './sala.ts';
+import type { PlatoDeGlovo, QuienLoLlevaEnGlovo } from '../../infraestructura/glovo.ts';
 import type { PlatoDeUber } from '../../infraestructura/uber.ts';
+import {
+  MINUTOS_EN_NUEVOS,
+  NOMBRE_DE_LA_LINEA_DE_GLOVO,
+  hayGlovoEnLaBase,
+  laTiendaDeGlovo,
+} from '../glovo.ts';
 import {
   MINUTOS_PARA_DECIDIR,
   NOMBRE_DE_LA_LINEA_DEL_TOTAL,
@@ -79,10 +86,29 @@ export interface PlatoParaLlevar {
   readonly nota: string | null;
 }
 
+export type Plataforma = 'uber_eats' | 'glovo';
+
+/** Lo de un pedido de Glovo en su tarjeta (0184). */
+export interface LoDeGlovo {
+  /** Las tres cifras que dice el repartidor (o el cliente): grandes, en su amarillo. */
+  readonly codigoDeRecogida: string | null;
+  readonly alergia: string | null;
+  /** Cuándo llega su repartidor o pasa el cliente. */
+  readonly llegaEn: string | null;
+  /** Si «+5» cabe todavía en la ventana que da Glovo. */
+  readonly masTiempo: boolean;
+  readonly quienLoLleva: QuienLoLlevaEnGlovo;
+  /** «Pago en la recogida»: el repartidor de Glovo le paga el pedido al local. */
+  readonly pagaElRepartidor: boolean;
+  readonly cubiertos: boolean;
+}
+
 export interface PedidoParaLlevar {
   readonly cuentaId: string;
-  /** De una plataforma (0183): Uber Eats, con el código que se canta. Nulo: del local. */
-  readonly plataforma: 'uber_eats' | null;
+  /** De una plataforma (0183, 0184), con el código que se canta. Nulo: del local. */
+  readonly plataforma: Plataforma | null;
+  /** Solo de Glovo: el código de recogida, la alergia y su hora. */
+  readonly glovo: LoDeGlovo | null;
   readonly codigo: string | null;
   readonly nombre: string | null;
   readonly como: ComoSeLleva;
@@ -112,7 +138,7 @@ export interface PedidoParaLlevar {
 
 export interface PedidoQueSalio {
   readonly cuentaId: string;
-  readonly plataforma: 'uber_eats' | null;
+  readonly plataforma: Plataforma | null;
   readonly codigo: string | null;
   readonly nombre: string | null;
   readonly como: ComoSeLleva;
@@ -147,6 +173,30 @@ export interface LaTiendaEnElTablero {
   readonly retrasoHasta: string | null;
 }
 
+/** Un pedido de Glovo que aún no se ha aceptado ni cancelado, o que acaba de cancelar Glovo. */
+export interface PedidoDeGlovoEnNuevos {
+  readonly id: string;
+  readonly codigo: string;
+  readonly codigoDeRecogida: string | null;
+  readonly cliente: string | null;
+  readonly quienLoLleva: QuienLoLlevaEnGlovo;
+  readonly pagaElRepartidor: boolean;
+  readonly alergia: string | null;
+  readonly notas: string | null;
+  readonly cubiertos: boolean;
+  readonly platos: readonly PlatoDeGlovo[];
+  readonly totalCentimos: number;
+  readonly llegaEn: string | null;
+  readonly llegoEn: string;
+  readonly canceladoEn: string | null;
+}
+
+/** La tienda de Glovo del local, para su botón de arriba; nula si no está conectada. */
+export interface LaTiendaDeGlovoEnElTablero {
+  readonly aceptarSolos: boolean;
+  readonly cerradaHasta: string | null;
+}
+
 export interface SalidaLoDeLlevar {
   readonly minutosDePreparacion: number;
   readonly minutosDelAmbar: number;
@@ -156,6 +206,13 @@ export interface SalidaLoDeLlevar {
     readonly tienda: LaTiendaEnElTablero | null;
     readonly nuevos: readonly PedidoDeUberEnNuevos[];
     readonly cancelados: readonly PedidoDeUberEnNuevos[];
+  };
+  /** Glovo (0184): si está abierto en Estook, la tienda del local y lo que entra. */
+  readonly glovo: {
+    readonly abierto: boolean;
+    readonly tienda: LaTiendaDeGlovoEnElTablero | null;
+    readonly nuevos: readonly PedidoDeGlovoEnNuevos[];
+    readonly cancelados: readonly PedidoDeGlovoEnNuevos[];
   };
   readonly suenaEn: 'todos' | 'caja';
   /** Lo que se hace, y lo programado que aún no le toca: el aparato los separa con su reloj. */
@@ -219,7 +276,8 @@ function esLaLineaDelTotal(l: FilaDeLinea): boolean {
     l.destino === 'ninguno' &&
     l.plato_id === null &&
     l.menu_id === null &&
-    l.nombre.startsWith(NOMBRE_DE_LA_LINEA_DEL_TOTAL)
+    (l.nombre.startsWith(NOMBRE_DE_LA_LINEA_DEL_TOTAL) ||
+      l.nombre.startsWith(NOMBRE_DE_LA_LINEA_DE_GLOVO))
   );
 }
 
@@ -318,6 +376,116 @@ async function loDeUberEnElTablero(
   };
 }
 
+interface FilaDeGlovo {
+  id: string;
+  cuenta_id: string | null;
+  codigo: string;
+  codigo_de_recogida: string | null;
+  cliente: string | null;
+  quien_lo_lleva: QuienLoLlevaEnGlovo;
+  paga_el_repartidor: boolean;
+  alergia: string | null;
+  notas: string | null;
+  cubiertos: boolean;
+  platos: PlatoDeGlovo[];
+  total_centimos: number;
+  llega_en: string | null;
+  ventana_hasta: string | null;
+  llego_en: string;
+  cancelado_en: string | null;
+  listo_en: string | null;
+  estado: string;
+}
+
+/**
+ * **Lo de Glovo en el tablero**: la tienda, lo que espera a que lo acepten (media hora como mucho), lo
+ * que acaba de cancelar Glovo sin aceptar (veinte minutos, tachado) y lo de cada cuenta aceptada.
+ */
+async function loDeGlovoEnElTablero(
+  contexto: Contexto,
+  localId: string,
+  cuentas: readonly string[],
+): Promise<{
+  readonly enElTablero: SalidaLoDeLlevar['glovo'];
+  readonly deCadaCuenta: Map<string, FilaDeGlovo>;
+}> {
+  const abierto = (contexto.glovo ?? null) !== null;
+  const tienda = await laTiendaDeGlovo(contexto, localId);
+  const deCadaCuenta = new Map<string, FilaDeGlovo>();
+  if (tienda === null && cuentas.length === 0) {
+    return { enElTablero: { abierto, tienda: null, nuevos: [], cancelados: [] }, deCadaCuenta };
+  }
+  if (!(await hayGlovoEnLaBase(contexto))) {
+    return { enElTablero: { abierto, tienda: null, nuevos: [], cancelados: [] }, deCadaCuenta };
+  }
+  const ahora = contexto.ahora.toISOString();
+  const filas = await contexto.sql<FilaDeGlovo[]>`
+    select id, cuenta_id::text as cuenta_id, codigo, codigo_de_recogida, cliente, quien_lo_lleva,
+           paga_el_repartidor, alergia, notas, cubiertos, platos, total_centimos, estado,
+           to_char(llega_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as llega_en,
+           to_char(ventana_hasta at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as ventana_hasta,
+           to_char(llego_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as llego_en,
+           to_char(cancelado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as cancelado_en,
+           to_char(listo_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as listo_en
+      from estook.pedido_de_glovo
+     where local_id = ${localId}::uuid
+       and (
+         (estado = 'nuevo' and llego_en > ${ahora}::timestamptz - make_interval(mins => ${MINUTOS_EN_NUEVOS}))
+         or (estado = 'cancelado' and cuenta_id is null
+             and cancelado_en > ${ahora}::timestamptz - interval '20 minutes')
+         or cuenta_id = any (${`{${cuentas.join(',')}}`}::uuid[])
+       )
+     order by llego_en
+  `;
+  for (const f of filas) if (f.cuenta_id !== null) deCadaCuenta.set(f.cuenta_id, f);
+  const enNuevos = (f: FilaDeGlovo): PedidoDeGlovoEnNuevos => ({
+    id: f.id,
+    codigo: f.codigo,
+    codigoDeRecogida: f.codigo_de_recogida,
+    cliente: f.cliente,
+    quienLoLleva: f.quien_lo_lleva,
+    pagaElRepartidor: f.paga_el_repartidor,
+    alergia: f.alergia,
+    notas: f.notas,
+    cubiertos: f.cubiertos,
+    platos: f.platos,
+    totalCentimos: f.total_centimos,
+    llegaEn: f.llega_en,
+    llegoEn: f.llego_en,
+    canceladoEn: f.cancelado_en,
+  });
+  return {
+    enElTablero: {
+      abierto,
+      tienda:
+        tienda === null
+          ? null
+          : { aceptarSolos: tienda.aceptarSolos, cerradaHasta: tienda.cerradaHasta },
+      nuevos: filas.filter((f) => f.estado === 'nuevo').map(enNuevos),
+      cancelados: filas
+        .filter((f) => f.estado === 'cancelado' && f.cuenta_id === null)
+        .map(enNuevos),
+    },
+    deCadaCuenta,
+  };
+}
+
+/** Lo de Glovo en su tarjeta, y si «+5» todavía cabe en su ventana. */
+function laTarjetaDeGlovo(f: FilaDeGlovo): LoDeGlovo {
+  return {
+    codigoDeRecogida: f.codigo_de_recogida,
+    alergia: f.alergia,
+    llegaEn: f.llega_en,
+    masTiempo:
+      f.llega_en !== null &&
+      f.ventana_hasta !== null &&
+      Date.parse(f.llega_en) + 5 * 60_000 <= Date.parse(f.ventana_hasta),
+    quienLoLleva: f.quien_lo_lleva,
+    pagaElRepartidor: f.paga_el_repartidor,
+    cubiertos: f.cubiertos,
+  };
+}
+
 export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
   nombre: 'lo_de_llevar',
   entrada: z.object({}).strict(),
@@ -334,7 +502,8 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
     const deLlevar = enPlano.filter(
       (c) => c.fila.tipo === 'para_llevar' || c.fila.tipo === 'reparto',
     );
-    const [entregas, deUber, uber] = await Promise.all([
+    const repartos = deLlevar.filter((c) => c.fila.tipo === 'reparto').map((c) => c.fila.id);
+    const [entregas, deUber, uber, deGlovo] = await Promise.all([
       lasEntregas(
         contexto,
         localId,
@@ -345,6 +514,7 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
         deLlevar.filter((c) => c.fila.tipo === 'reparto').map((c) => c.fila.id),
       ),
       loDeUberEnElTablero(contexto, localId),
+      loDeGlovoEnElTablero(contexto, localId, repartos),
     ]);
 
     const pedidos = deLlevar.map(({ fila, cuenta }): PedidoParaLlevar => {
@@ -361,10 +531,12 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
         minutos.preparacion,
       );
       const listoEn = entrega?.lista_en ?? null;
+      const glovo = deGlovo.deCadaCuenta.get(fila.id);
       return {
         cuentaId: fila.id,
-        plataforma: reparto ? 'uber_eats' : null,
-        codigo: deUber.codigos.get(fila.id) ?? null,
+        plataforma: glovo !== undefined ? 'glovo' : reparto ? 'uber_eats' : null,
+        glovo: glovo === undefined ? null : laTarjetaDeGlovo(glovo),
+        codigo: glovo?.codigo ?? deUber.codigos.get(fila.id) ?? null,
         nombre: fila.nombre,
         como: entrega?.como ?? 'recoge',
         telefono: entrega?.telefono ?? null,
@@ -377,8 +549,12 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
         mandadoEn,
         paraLas: fila.para_las,
         saleALas: new Date(saleALas).toISOString(),
-        listo: listoEn !== null || listoPorLasPantallas(suyos) || deUber.listos.has(fila.id),
-        listoEn: listoEn ?? deUber.listos.get(fila.id) ?? null,
+        listo:
+          listoEn !== null ||
+          listoPorLasPantallas(suyos) ||
+          deUber.listos.has(fila.id) ||
+          (glovo?.listo_en ?? null) !== null,
+        listoEn: listoEn ?? deUber.listos.get(fila.id) ?? glovo?.listo_en ?? null,
         // Lo de un menú se cocina por sus platos: sale el menú, no cada parte.
         platos: vivos
           .filter((l) => l.parte_de === null)
@@ -425,16 +601,34 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
        limit 8
     `;
 
+    // De cuáles de las que salieron era Glovo (la tabla, solo si ya está migrada).
+    const deGlovoSalieron = new Set<string>();
+    const repartosQueSalieron = salieron
+      .filter((s) => s.tipo === 'reparto')
+      .map((s) => s.cuenta_id);
+    if (repartosQueSalieron.length > 0 && (await hayGlovoEnLaBase(contexto))) {
+      const suyas = await contexto.sql<{ cuenta_id: string; codigo: string }[]>`
+        select cuenta_id::text as cuenta_id, codigo from estook.pedido_de_glovo
+         where cuenta_id = any (${`{${repartosQueSalieron.join(',')}}`}::uuid[])
+      `;
+      for (const s of suyas) deGlovoSalieron.add(s.cuenta_id);
+    }
+
     return {
       minutosDePreparacion: minutos.preparacion,
       minutosDelAmbar: minutos.ambar,
       uber,
+      glovo: deGlovo.enElTablero,
       suenaEn: minutos.suenaEn,
       enMarcha: pedidos.filter((p) => !p.listo).sort(porSuHora),
       listos: pedidos.filter((p) => p.listo).sort(porSuHora),
       salieron: salieron.map((s) => ({
         cuentaId: s.cuenta_id,
-        plataforma: s.tipo === 'reparto' ? ('uber_eats' as const) : null,
+        plataforma: deGlovoSalieron.has(s.cuenta_id)
+          ? ('glovo' as const)
+          : s.tipo === 'reparto'
+            ? ('uber_eats' as const)
+            : null,
         codigo: null,
         nombre: s.nombre,
         como: s.como ?? 'recoge',
@@ -522,7 +716,19 @@ export interface LasIntegraciones {
   readonly suenaEn: 'todos' | 'caja';
   readonly imprimirAlAceptar: boolean;
   readonly uber: UberEnLasIntegraciones;
-  /** Uber Eats llega con M29 · 1 · 2; Glovo y Just Eat, después (0180). */
+  /** Glovo (0184): su código y si ya llegan pedidos. */
+  readonly glovo: {
+    readonly abierto: boolean;
+    readonly tienda: {
+      readonly codigo: string;
+      readonly aceptarSolos: boolean;
+      readonly conectadaEn: string;
+      /** Nulo: todavía no ha llegado ningún pedido («Esperando a Glovo»). */
+      readonly activaEn: string | null;
+      readonly cerradaHasta: string | null;
+    } | null;
+  };
+  /** Uber Eats (0183), Glovo (0184) y Just Eat, en Próximamente. */
   readonly plataformas: readonly {
     readonly id: 'uber_eats' | 'glovo' | 'just_eat';
     readonly estado: EstadoDeLaPlataforma;
@@ -538,6 +744,8 @@ export async function lasIntegracionesDelLocal(
   const tienda = uber === null ? null : await laTiendaDeUber(contexto, localId);
   const conexion =
     uber === null || tienda !== null ? null : await laConexionAMedias(contexto, localId);
+  const glovo = contexto.glovo ?? null;
+  const tiendaDeGlovo = await laTiendaDeGlovo(contexto, localId);
   return {
     minutosDePreparacion: minutos.preparacion,
     minutosDelAmbar: minutos.ambar,
@@ -557,12 +765,29 @@ export async function lasIntegracionesDelLocal(
             },
       conexion,
     },
+    glovo: {
+      abierto: glovo !== null,
+      tienda:
+        tiendaDeGlovo === null
+          ? null
+          : {
+              codigo: tiendaDeGlovo.codigo,
+              aceptarSolos: tiendaDeGlovo.aceptarSolos,
+              conectadaEn: tiendaDeGlovo.conectadaEn,
+              activaEn: tiendaDeGlovo.activaEn,
+              cerradaHasta: tiendaDeGlovo.cerradaHasta,
+            },
+    },
     plataformas: [
       {
         id: 'uber_eats',
         estado: tienda !== null ? 'conectada' : uber !== null ? 'sin_conectar' : 'proximamente',
       },
-      { id: 'glovo', estado: 'proximamente' },
+      {
+        id: 'glovo',
+        estado:
+          tiendaDeGlovo !== null ? 'conectada' : glovo !== null ? 'sin_conectar' : 'proximamente',
+      },
       { id: 'just_eat', estado: 'proximamente' },
     ],
   };

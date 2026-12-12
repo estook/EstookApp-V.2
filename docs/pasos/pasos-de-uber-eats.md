@@ -66,19 +66,22 @@ git pull
 pedidos no llegan a la caja.
 
 1. **Dónde:** en [developer.uber.com](https://developer.uber.com/dashboard), con tu cuenta, entra en la
-   app **Estook** (la misma página de tus capturas, la de «Setup»).
-2. En el **menú de la izquierda**, pulsa **Webhooks** (el último, debajo de «Test Entities»). Es lo
-   mismo que el enlace azul **«To manage webhooks click here»** de la página de «Setup».
-3. **Qué debe salir:** una página con un campo para la dirección. Uber lo llama **«Primary Webhook URL»**
-   (o «Webhook Delivery URL»). Pega en él esta dirección, entera y sin espacios:
+   app **Estook** y, en el **menú de la izquierda**, pulsa **Webhooks** (el último, debajo de «Test
+   Entities»).
+2. **Qué debe salir:** «Webhooks», con la tabla vacía y **«No Webhooks»**. Pulsa **«Add Webhook»** (el
+   botón negro de arriba a la derecha, o el del centro: hacen lo mismo).
+3. Sale la ventana **«Add New Webhook»**, con «Webhook URL Type». Pulsa **«Primary Webhook»** (el de la
+   izquierda). **«Other Webhook» no**: Uber solo manda los pedidos al principal.
+4. Al elegirlo salen más campos. En el de la dirección (**«Webhook URL»**), pega esta, entera y sin
+   espacios:
    `https://efgtzujwjztihyiwgpwg.supabase.co/functions/v1/api/uber/aviso`
-4. **Si te pide un tipo de autenticación** («Authentication Type», con OAuth o Basic Auth): si deja
-   elegir **ninguna** («None»), elige esa. Estook sabe que el aviso es de Uber por su firma, que Uber hace
-   con el «Client Secret» que ya está en Supabase. **Si obliga a elegir OAuth o Basic, no lo rellenes**:
-   mándame una captura de esa página.
-5. Pulsa **Save** (abajo, a la izquierda).
-6. **Si algo no se parece a esto**, o te pide más campos, para y mándame una captura: no se rellena nada
-   a ciegas.
+5. **Si pide un tipo de autenticación** («Authentication»): si deja **ninguna** («None»), elige esa.
+   Estook sabe que el aviso es de Uber por su firma, hecha con el «Client Secret» que ya está en Supabase.
+   **Si obliga a elegir OAuth o Basic Auth, no rellenes nada**: pulsa **Cancel** y mándame una captura.
+6. Pulsa **Save**. **Qué debe salir:** en la tabla, una fila con «Primary», la dirección y su
+   autenticación. Mándame una captura de esa tabla para comprobarlo.
+7. **Si sale cualquier otro campo** que no sea la dirección o la autenticación, para y mándame una
+   captura antes de pulsar Save: no se rellena nada a ciegas.
 
 La de vuelta (`…/api/uber/vuelta`), en «Redirect URIs», ya está bien puesta: se ve en tus capturas.
 «Verify Integration» **todavía no**: es el final, cuando todo esté probado con la tienda de prueba.

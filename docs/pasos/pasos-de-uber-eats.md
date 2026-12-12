@@ -75,12 +75,18 @@ pedidos no llegan a la caja.
 4. Al elegirlo salen más campos. En el de la dirección (**«Webhook URL»**), pega esta, entera y sin
    espacios:
    `https://efgtzujwjztihyiwgpwg.supabase.co/functions/v1/api/uber/aviso`
-5. En **«Authentication Type»**, elige **«Basic HMAC»**: es la firma que Uber hace con el «Client Secret»
-   (ya en Supabase), y es la que Estook comprueba. **«oAuth» no**: pediría que Estook diera sus propias
-   claves para recibir avisos, y Estook no lo usa.
-6. Pulsa **Save**. **Qué debe salir:** en la tabla, una fila con «Primary», la dirección y «Basic HMAC».
-   Mándame una captura de esa tabla. **Si al guardar enseña una clave nueva** («signing key» o parecido),
-   **no la copies en el chat**: dímelo y te explico dónde va.
+5. En **«Authentication Type»**, elige **«Basic HMAC»** («oAuth» no: pediría que Estook diera sus
+   propias claves, y no lo usa). Sale **«Signing Key»**: la clave con la que Uber firma cada aviso.
+6. **En «Signing Key» va el mismo «Client Secret» de la página «Setup»**, el que ya está en Supabase: así la
+   firma cuadra tanto si Uber firma con una como con la otra, y Estook no cambia. **Nunca por el chat**:
+   - Pulsa **Cancel**. En el menú de la izquierda, **Setup**. En «Client Secret», pulsa el icono de
+     **copiar** (los dos cuadraditos, a la derecha de la fecha; no la papelera roja).
+   - Vuelve a **Webhooks** → **Add Webhook** → **Primary Webhook**, pega otra vez la dirección y elige
+     **Basic HMAC**.
+   - Haz clic en **«Signing Key»** y pega con **Ctrl + V**. **«Secondary Signing Key», vacía.**
+   - Pulsa **Save**. **Qué debe salir:** en la tabla, una fila con «Primary», la dirección y «Basic HMAC».
+     Mándame una captura de la tabla (no de la clave).
+   - **Si dice que la clave no vale** (por larga o por su forma), no inventes otra: mándame captura.
 7. **Si sale cualquier otro campo** que no sea la dirección o la autenticación, para y mándame una
    captura antes de pulsar Save: no se rellena nada a ciegas.
 

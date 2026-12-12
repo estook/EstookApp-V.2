@@ -6,7 +6,12 @@ import {
   losMinutosQueQuedan,
   type ColorDeLlevar,
 } from '@estook/dominio';
-import type { LaTiendaDeUberEnElTablero, LoDeLlevar, PedidoParaLlevar } from '../datos/tipos.ts';
+import type {
+  LaTiendaDeUberEnElTablero,
+  LasIntegraciones,
+  LoDeLlevar,
+  PedidoParaLlevar,
+} from '../datos/tipos.ts';
 import { euros, laHora } from '../logica/texto.ts';
 
 /**
@@ -72,8 +77,9 @@ export function comoSeLleva(p: { readonly como: PedidoParaLlevar['como'] }): str
 
 /** Debajo del nombre: a dónde va, o cuántos platos lleva, y lo que vale si aún no se ha cobrado. */
 export function loDeDebajo(p: PedidoParaLlevar, conTotal: boolean): string {
-  // De Uber Eats (0183): el código que se canta y lo que pagó el cliente («#4F284 · 13,00 €»).
-  if (p.plataforma === 'uber_eats') {
+  // De una plataforma (Uber Eats, 0183; Glovo, 0184): el código del pedido y lo que vale
+  // («#4F284 · 13,00 €»).
+  if ((p.plataforma ?? null) !== null) {
     return [`#${p.codigo ?? ''}`, `${euros(p.totalCentimos)} €`].join(' · ');
   }
   const partes = [comoSeLleva(p)];
@@ -190,4 +196,16 @@ export function laHoraDeListo(
   const estado = tienda === null ? null : elEstadoDeLaTienda(tienda, ahora);
   const mas = estado?.es === 'con_retraso' ? estado.minutos : 0;
   return laHora(new Date(ahora + (minutos + mas) * 60_000).toISOString());
+}
+
+/** «Conectado» en verde con el primer pedido; antes, «Esperando a Glovo» en ámbar. */
+export function elEstadoDeGlovo(glovo: LasIntegraciones['glovo']): {
+  readonly texto: string;
+  readonly clase: string;
+} | null {
+  const tienda = glovo?.tienda ?? null;
+  if (tienda === null) return null;
+  return tienda.activaEn === null
+    ? { texto: 'Esperando a Glovo', clase: 'text-atencion' }
+    : { texto: 'Conectado', clase: 'text-bien' };
 }

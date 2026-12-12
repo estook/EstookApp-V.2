@@ -13,6 +13,7 @@ import { pagosDeStripe } from './infraestructura/stripe.ts';
 import { modeloDeAnthropic } from './ia/modelo.ts';
 import { verifactiDeVerdad } from './facturacion/verifacti.ts';
 import { tapayaDeVerdad } from './infraestructura/tapaya.ts';
+import { glovoDeVerdad } from './infraestructura/glovo.ts';
 import { uberDeVerdad } from './infraestructura/uber.ts';
 
 /**
@@ -77,6 +78,9 @@ const cobroConTarjeta = tapayaDeVerdad();
 /** Uber Eats (0183): con `UBER_CLIENT_ID` y `UBER_CLIENT_SECRET`. Nulo sin ellas: se dice. */
 const uber = uberDeVerdad();
 
+/** Glovo (0184): con `GLOVO_TOKEN`. Nulo sin ella: se dice, no se rompe. */
+const glovo = glovoDeVerdad();
+
 const puertos: Puertos = {
   movilEncendido: movil !== null,
   enTransaccion: (quien, hacer) =>
@@ -99,6 +103,7 @@ const puertos: Puertos = {
         facturacion,
         cobroConTarjeta,
         uber,
+        glovo,
         correlacionId: quien.correlacionId,
         desde: quien.desde ?? null,
         // El instante lo pone el servidor, nunca el navegador (regla 10).

@@ -6,6 +6,7 @@ import {
   elTiempoDelPedido,
   laEntrega,
   lasColumnasDeLlevar,
+  elEstadoDeGlovo,
   loDeDebajo,
   loQueFalta,
   UN_CLIENTE_NUEVO,
@@ -92,6 +93,26 @@ describe('el tablero de Para llevar', () => {
     expect(loDeDebajo(pedido({ unidades: 3, totalCentimos: 4120 }), true)).toBe(
       'Lo recoge · 3 platos · 41,20 €',
     );
+    // De una plataforma, el código del pedido y lo que vale (0183, 0184).
+    expect(
+      loDeDebajo(pedido({ plataforma: 'glovo', codigo: 'BA7DWBUL', totalCentimos: 3080 }), false),
+    ).toBe('#BA7DWBUL · 30,80 €');
+  });
+
+  it('Glovo, en Integraciones: «Esperando a Glovo» hasta el primer pedido, y luego «Conectado»', () => {
+    const tienda = {
+      codigo: 'EST-7K2QX9',
+      aceptarSolos: false,
+      conectadaEn: '2026-12-12T20:00:00Z',
+      activaEn: null,
+      cerradaHasta: null,
+    };
+    expect(elEstadoDeGlovo({ abierto: true, tienda: null })).toBeNull();
+    expect(elEstadoDeGlovo({ abierto: true, tienda })?.texto).toBe('Esperando a Glovo');
+    expect(
+      elEstadoDeGlovo({ abierto: true, tienda: { ...tienda, activaEn: '2026-12-12T21:00:00Z' } })
+        ?.texto,
+    ).toBe('Conectado');
   });
 });
 

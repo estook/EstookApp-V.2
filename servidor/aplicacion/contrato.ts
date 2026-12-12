@@ -10,6 +10,7 @@ import type { AlSegundo } from '../infraestructura/al-segundo.ts';
 import type { MotorDePdf } from '../infraestructura/pdf.ts';
 import type { Pagos } from '../infraestructura/stripe.ts';
 import type { Tapaya } from '../infraestructura/tapaya.ts';
+import type { Glovo } from '../infraestructura/glovo.ts';
 import type { Uber } from '../infraestructura/uber.ts';
 import type { SesionViva, Sql } from '../infraestructura/postgres.ts';
 import type { ModeloDeFogon } from '../ia/modelo.ts';
@@ -111,6 +112,11 @@ export interface Contexto {
    * es Uber no tenga que saber que existe.
    */
   readonly uber?: Uber | null;
+  /**
+   * Glovo (M29 · Glovo · 1, 0184). Nulo sin `GLOVO_TOKEN`, y entonces Integraciones **dice que todavía
+   * no está abierto** en vez de romperse.
+   */
+  readonly glovo?: Glovo | null;
   /**
    * **Lo hecho sin conexión** (0070): cuántos milisegundos hace que se hizo, según el
    * móvil, que lo ha tenido guardado hasta volver la señal. Nulo, o sin poner, si se

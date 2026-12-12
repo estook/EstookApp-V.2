@@ -17,16 +17,20 @@ import {
 } from '../../base-de-datos/semillas/claves-de-ejemplo.ts';
 import { LA_PUERTA } from './la-puerta-del-tpv.ts';
 import { SECRETO_DE_UBER_DE_MENTIRA } from '../../servidor/infraestructura/uber-de-mentira.ts';
+import {
+  CLAVE_DE_GLOVO_DE_MENTIRA,
+  unPedidoDeGlovo,
+} from '../../servidor/infraestructura/glovo-de-mentira.ts';
 
 /**
  * **Para llevar del local** (M29 · 1 · 1, decisión 0181; maqueta del 11-dic), desde la pantalla y con una
  * cuenta nueva de la casa, con la empresa de pruebas de Hacienda:
  *
- *   · **el tablero**: tres columnas; Glovo y Just Eat en «Próximamente», y Uber Eats por conectar
+ *   · **el tablero**: tres columnas; Uber Eats y Glovo por conectar, y Just Eat fuera
  *   · **la hoja del cliente**: sin nombre no se sigue; a domicilio, con su teléfono, su calle y con
  *     cuánto paga. Arriba de la venta, quién es y cómo paga; abajo, **un solo botón, «Mandar a cocina»**
- *   · en el tablero, **en curso** con su hora; **«Listo»** lo pasa a Acabados; **«Cobrar»** en efectivo,
- *     y sale en «Ya salieron»
+ *   · en el tablero, **en curso** con su hora; **«Pedido listo»** lo pasa a Acabados; **«Cobrar»** en
+ *     efectivo, y sale en «Entregados»
  *   · **el cliente recordado**: el mismo teléfono dice «Ane ya ha pedido 1 vez», y «Usar» pone su nombre
  *   · **Ajustes › Integraciones**: el tiempo de preparación, que se guarda solo
  *   · **la venta rápida, sin «Para llevar»**: lo que se mandó sin cobrar, en «1 sin cobrar»
@@ -160,6 +164,22 @@ function loQueSeCorta(donde: Locator) {
   );
 }
 
+/**
+ * Lo que se sale de su tarjeta (Richi, 12-dic: «Espera al repartidor» y «Ya lo recogió» se salían): el
+ * texto de cada botón, chip o línea que pasa del borde de su pedido. Tiene que salir una lista vacía.
+ */
+function loQueSeSale(pedido: Locator) {
+  return pedido.evaluate((p) => {
+    const caja = p.getBoundingClientRect();
+    return Array.from(p.querySelectorAll<HTMLElement>('button, span, b, small, p'))
+      .filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && (r.right > caja.right + 1 || r.left < caja.left - 1);
+      })
+      .map((e) => e.textContent);
+  });
+}
+
 /** Con CAPTURAS_DE_LLEVAR=1 deja una foto de cada pantalla. */
 function lasFotos(page: Page, info: TestInfo) {
   return async (paso: string) => {
@@ -196,7 +216,7 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
   await page.keyboard.press('Escape');
   await expect(sinCobrar).toHaveCount(0);
 
-  // ── El tablero: tres columnas y las plataformas, «Próximamente» ──
+  // ── El tablero: tres columnas y las plataformas, por conectar ──
   await abrirSinQueSeCaiga(page, `${TPV}#/llevar`);
   await expect(page).toHaveURL(/#\/llevar$/);
   if (!enElMovil) {
@@ -204,13 +224,17 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
       await expect(page.getByRole('region', { name: columna })).toBeVisible({ timeout: 15_000 });
     }
   }
-  // Arriba, Glovo y Just Eat en «Próximamente»; en Nuevos, Uber Eats por conectar (0183).
+  // Arriba, Uber Eats y Glovo «Sin conectar» (la API de pruebas tiene los dos abiertos); en Nuevos,
+  // Uber Eats por conectar (0183).
   if (!enElMovil) {
-    await expect(page.getByText('Próximamente').first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Sin conectar')).toHaveCount(2, { timeout: 15_000 });
   }
   await verLaColumna('Nuevos');
   await expect(page.getByText('Los pedidos de Uber Eats, aquí')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'Conectar Uber Eats' })).toBeVisible();
+  // **Just Eat, fuera del tablero** (Richi, 12-dic): exige su tablet. Ni arriba ni en los logos de
+  // Nuevos; en Ajustes › Integraciones sigue en «Próximamente» (se mira más abajo).
+  await expect(page.getByText('Just Eat')).toHaveCount(0);
   await foto('02-el-tablero-vacio');
 
   // ── «Para llevar del local»: primero el cliente ──
@@ -254,14 +278,14 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
   await foto('04-la-venta-de-ane');
   await laVenta.getByRole('button', { name: 'Mandar a cocina' }).click();
 
-  // ── En el tablero, en curso; «Listo» lo pasa a Acabados ──
+  // ── En el tablero, en curso; «Pedido listo» lo pasa a Acabados ──
   await expect(page).toHaveURL(/#\/llevar$/, { timeout: 15_000 });
   const ane = page.getByRole('article', { name: 'Ane' });
   await expect(ane).toBeVisible({ timeout: 15_000 });
   await expect(ane).toContainText(/Sale a las \d{2}:\d{2}/);
   await expect(ane).toContainText('2.º B');
   await foto('05-en-curso');
-  await ane.getByRole('button', { name: 'Listo', exact: true }).click();
+  await ane.getByRole('button', { name: 'Pedido listo', exact: true }).click();
   await verLaColumna('Acabados');
   await expect(ane.getByRole('button', { name: 'Cobrar', exact: true })).toBeVisible({
     timeout: 15_000,
@@ -295,7 +319,7 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
   await expect(page).toHaveURL(/#\/llevar$/, { timeout: 15_000 });
   await verLaColumna('Acabados');
   await expect(page.getByRole('article', { name: 'Ane' })).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.getByText('Ya salieron')).toBeVisible();
+  await expect(page.getByText('Entregados', { exact: true })).toBeVisible();
   await expect(page.getByText('Ane', { exact: true }).first()).toBeVisible();
   await foto('07-ya-salieron');
 
@@ -317,6 +341,12 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
     timeout: 15_000,
   });
   await expect(page.getByRole('list', { name: 'Las plataformas' })).toContainText('Uber Eats');
+  // Just Eat, aquí sí: en «Próximamente» (Richi, 12-dic).
+  await expect(
+    page.getByRole('list', { name: 'Las plataformas' }).getByRole('listitem').filter({
+      hasText: 'Just Eat',
+    }),
+  ).toContainText('Próximamente');
   await page.getByRole('button', { name: 'Tiempo de preparación: más minutos' }).click();
   await expect(page.getByText('20 min', { exact: true })).toBeVisible();
   await expect(page.getByRole('status')).toHaveText(
@@ -353,10 +383,11 @@ async function entraUnPedidoDeUber(request: APIRequestContext, localId: string):
 /**
  * **Uber Eats** (M29 · 1 · 2, decisión 0183; maqueta del 11-dic), con el Uber de mentira de la API de
  * pruebas: se conecta desde Ajustes › Integraciones en tres pasos; un pedido entra en Nuevos con su
- * cuenta atrás, **«Aceptar»** lo manda a cocina, «Listo» lo deja esperando al repartidor y **«Ya lo
- * recogió»** lo saca; otro se **rechaza** con su motivo, y la tienda se **pausa** y se vuelve a abrir.
+ * cuenta atrás, **«Aceptar»** lo manda a cocina, «Pedido listo» lo deja esperando al repartidor y
+ * **«Pedido recogido»** lo saca; otro se **rechaza** con su motivo, y la tienda se **pausa** y se vuelve
+ * a abrir.
  */
-test('uber eats: conectar, aceptar, listo, ya lo recogió, rechazar y pausar', async ({
+test('uber eats: conectar, aceptar, listo, pedido recogido, rechazar y pausar', async ({
   page,
   request,
 }, info) => {
@@ -378,7 +409,11 @@ test('uber eats: conectar, aceptar, listo, ya lo recogió, rechazar y pausar', a
   await expect(plataformas).toContainText('Sin conectar', { timeout: 15_000 });
   // Nada cortado con «…» en las tarjetas (12-dic: «Uber …» y «Sin co…», con «Conectar» al lado).
   expect(await loQueSeCorta(plataformas)).toEqual([]);
-  await plataformas.getByRole('button', { name: 'Conectar', exact: true }).click();
+  await plataformas
+    .getByRole('listitem')
+    .filter({ hasText: 'Uber Eats' })
+    .getByRole('button', { name: 'Conectar', exact: true })
+    .click();
   const conectar = page.getByRole('dialog', { name: 'Conectar Uber Eats' });
   await expect(conectar.getByText('Solo un programa acepta tus pedidos')).toBeVisible();
   await foto('u1-conectar');
@@ -434,17 +469,17 @@ test('uber eats: conectar, aceptar, listo, ya lo recogió, rechazar y pausar', a
   await expect(enCurso).not.toContainText('««');
   await expect(enCurso).toContainText('ALERGIA: Frutos secos');
   await foto('u4-en-curso');
-  await enCurso.getByRole('button', { name: 'Listo', exact: true }).click();
+  await enCurso.getByRole('button', { name: 'Pedido listo', exact: true }).click();
 
-  // ── Listo: espera al repartidor; «Ya lo recogió» lo saca ──
+  // ── Listo: esperando al repartidor; «Pedido recogido» lo saca ──
   await verLaColumna('Acabados');
-  await expect(enCurso).toContainText('Espera al repartidor', { timeout: 15_000 });
+  await expect(enCurso).toContainText('Esperando al repartidor', { timeout: 15_000 });
   await foto('u5-espera-al-repartidor');
-  await enCurso.getByRole('button', { name: 'Ya lo recogió' }).click();
+  await enCurso.getByRole('button', { name: 'Pedido recogido' }).click();
   await expect(page.getByRole('article', { name: 'Laura G.', exact: true })).toHaveCount(0, {
     timeout: 15_000,
   });
-  await expect(page.getByText('Ya salieron')).toBeVisible();
+  await expect(page.getByText('Entregados', { exact: true })).toBeVisible();
 
   // ── Otro, que se rechaza con su motivo ──
   await verLaColumna('Nuevos');
@@ -485,6 +520,160 @@ test('uber eats: conectar, aceptar, listo, ya lo recogió, rechazar y pausar', a
   await menu.getByRole('menuitem', { name: /^Volver a abrir/ }).click();
   // Abierta otra vez, y el retraso sigue hasta su hora: quitarlo antes no se programa ([VERIFICAR]).
   await expect(page.getByRole('button', { name: 'Uber Eats: Con retraso' })).toBeVisible({
+    timeout: 15_000,
+  });
+});
+
+/** «2026-12-12 21:52:00»: la hora como la manda Glovo, en la del local (aquí, UTC+1), dentro de `min`. */
+function laHoraDeGlovo(min: number): string {
+  const local = new Date(Date.now() + (min + 60) * 60_000);
+  return local.toISOString().slice(0, 19).replace('T', ' ');
+}
+
+/** Un pedido de Glovo que «entra»: el aviso, con la clave de Estook, por la puerta de verdad. */
+async function entraUnPedidoDeGlovo(
+  request: APIRequestContext,
+  tienda: string,
+  cambios: Record<string, unknown> = {},
+): Promise<string> {
+  // El número del pedido, único: dos pruebas a la vez no se cruzan.
+  const id = String(Date.now()) + String(Math.floor(Math.random() * 1000)).padStart(3, '0');
+  const respuesta = await request.post(`${API}/glovo/pedido`, {
+    headers: { 'content-type': 'application/json', authorization: CLAVE_DE_GLOVO_DE_MENTIRA },
+    data: JSON.stringify(
+      unPedidoDeGlovo(id, tienda, {
+        utc_offset_minutes: '60',
+        estimated_pickup_time: laHoraDeGlovo(20),
+        preparation_time_adjustments: {
+          min_preparation_time: laHoraDeGlovo(10),
+          max_preparation_time: laHoraDeGlovo(40),
+        },
+        ...cambios,
+      }),
+    ),
+  });
+  expect(respuesta.status()).toBe(200);
+  return id;
+}
+
+/**
+ * **Glovo** (M29 · Glovo · 1, decisión 0184; maqueta del 12-dic), con el Glovo de mentira de la API de
+ * pruebas: se conecta en dos pasos con **el código del local** y queda «Esperando a Glovo» hasta el
+ * primer pedido; un pedido entra en Nuevos con **su código de recogida y la alergia**, «Aceptar» lo
+ * manda a cocina, **«+5»** pide más tiempo, «Pedido listo» lo deja esperando al repartidor y **«Pedido
+ * recogido»** lo saca; otro se **cancela** con su motivo y el aviso de los 5 € + IVA, y la tienda se
+ * **cierra** un rato y se vuelve a abrir. Nada se corta.
+ */
+test('glovo: conectar, aceptar, +5, listo, pedido recogido, cancelar y cerrar', async ({
+  page,
+  request,
+}, info) => {
+  test.setTimeout(180_000);
+  const foto = lasFotos(page, info);
+  await unLocalConSuCaja(page, request, info);
+  const enElMovil = (page.viewportSize()?.width ?? 1280) < 1024;
+  const verLaColumna = async (nombre: string) => {
+    if (!enElMovil) return;
+    await page
+      .getByRole('tablist', { name: 'Para llevar' })
+      .getByRole('tab', { name: new RegExp(`^${nombre}`) })
+      .click();
+  };
+
+  // ── Conectar: el código del local, «Código enviado» y «Esperando a Glovo» ──
+  await abrirSinQueSeCaiga(page, `${TPV}#/ajustes/integraciones`);
+  const plataformas = page.getByRole('list', { name: 'Las plataformas' });
+  const deGlovo = plataformas.getByRole('listitem').filter({ hasText: 'Glovo' });
+  await expect(deGlovo).toContainText('Sin conectar', { timeout: 15_000 });
+  await deGlovo.getByRole('button', { name: 'Conectar', exact: true }).click();
+  const conectar = page.getByRole('dialog', { name: 'Conectar Glovo' });
+  await expect(conectar.getByText('Pídeselo a tu gestor de Glovo')).toBeVisible();
+  await expect(conectar).toContainText(/EST-[2-9A-HJ-NP-Z]{6}/, { timeout: 15_000 });
+  const codigo = /EST-[2-9A-HJ-NP-Z]{6}/.exec((await conectar.textContent()) ?? '')?.[0] ?? '';
+  await foto('g1-conectar');
+  await conectar.getByRole('button', { name: 'Código enviado' }).click();
+  await expect(conectar.getByText('Esperando a Glovo')).toBeVisible();
+  await conectar.getByRole('button', { name: 'Entendido' }).click();
+  await expect(deGlovo).toContainText('Esperando a Glovo', { timeout: 15_000 });
+  const tarjeta = page.getByRole('region', { name: 'Glovo' });
+  await expect(tarjeta).toContainText(`Tu código en Glovo: ${codigo}`);
+  expect(await loQueSeCorta(plataformas)).toEqual([]);
+
+  // ── Entra un pedido: con su código de recogida y la alergia ──
+  const pedido = await entraUnPedidoDeGlovo(request, codigo);
+  await abrirSinQueSeCaiga(page, `${TPV}#/llevar`);
+  await expect(page.getByRole('button', { name: 'Glovo: Abierta' })).toBeVisible({
+    timeout: 15_000,
+  });
+  await verLaColumna('Nuevos');
+  const am = page.getByRole('article', { name: 'Glovo: A M, #BA7DWBUL' });
+  await expect(am).toBeVisible({ timeout: 20_000 });
+  await expect(am).toContainText('433');
+  await expect(am).toContainText('Alergia: «Soy alérgica a los frutos secos»');
+  await expect(am).toContainText('Con cubiertos');
+  await expect(am).toContainText(/El repartidor llega a las \d{2}:\d{2}/);
+  expect(await loQueSeSale(am)).toEqual([]);
+  await foto('g2-un-pedido-nuevo');
+
+  // ── Aceptar: a cocina, en curso con su código y «+5» ──
+  await am.getByRole('button', { name: 'Aceptar', exact: true }).click();
+  await expect(page.getByText('#BA7DWBUL aceptado: ya está en cocina.')).toBeVisible({
+    timeout: 15_000,
+  });
+  await verLaColumna('En curso');
+  const enCurso = page.getByRole('article', { name: 'A M', exact: true });
+  await expect(enCurso).toContainText('#BA7DWBUL · 30,80 €', { timeout: 15_000 });
+  await expect(enCurso).toContainText('ALERGIA: Soy alérgica a los frutos secos');
+  await expect(enCurso).toContainText(/Recogida \d{2}:\d{2}/);
+  await enCurso.getByRole('button', { name: 'Pedir 5 minutos más a Glovo' }).click();
+  await expect(page.getByText('#BA7DWBUL: cinco minutos más.')).toBeVisible({ timeout: 15_000 });
+  expect(await loQueSeSale(enCurso)).toEqual([]);
+  await foto('g3-en-curso');
+  await enCurso.getByRole('button', { name: 'Pedido listo', exact: true }).click();
+
+  // ── Listo: esperando al repartidor; «Pedido recogido» lo saca ──
+  await verLaColumna('Acabados');
+  await expect(enCurso).toContainText('Esperando al repartidor', { timeout: 15_000 });
+  expect(await loQueSeSale(enCurso)).toEqual([]);
+  await foto('g4-por-recoger');
+  await enCurso.getByRole('button', { name: 'Pedido recogido' }).click();
+  await expect(page.getByRole('article', { name: 'A M', exact: true })).toHaveCount(0, {
+    timeout: 15_000,
+  });
+  await expect(page.getByText('Entregados', { exact: true })).toBeVisible();
+  expect(pedido).not.toBe('');
+
+  // ── Otro, que se cancela con su motivo y el aviso de los 5 € ──
+  await entraUnPedidoDeGlovo(request, codigo, {
+    order_code: 'C8Q2MZRT',
+    customer: { name: 'K L' },
+  });
+  await recargarSinQueSeCaiga(page);
+  await verLaColumna('Nuevos');
+  const kl = page.getByRole('article', { name: 'Glovo: K L, #C8Q2MZRT' });
+  await expect(kl).toBeVisible({ timeout: 20_000 });
+  await kl.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  const cancelar = page.getByRole('dialog', { name: 'Cancelar el pedido' });
+  await expect(cancelar).toContainText('5 € + IVA');
+  await cancelar.getByRole('button', { name: /cocina/i }).click();
+  await foto('g5-cancelar');
+  await cancelar.getByRole('button', { name: 'Cancelar el pedido' }).click();
+  await expect(page.getByText('#C8Q2MZRT cancelado: Glovo se lo dice al cliente.')).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(kl).toHaveCount(0);
+
+  // ── La tienda: cerrada 30 min y abierta otra vez ──
+  await page.getByRole('button', { name: 'Glovo: Abierta' }).click();
+  const menu = page.getByRole('menu', { name: 'La tienda en Glovo' });
+  await menu.getByRole('menuitem', { name: 'Cerrar 30 min' }).click();
+  await expect(page.getByRole('button', { name: 'Glovo: Cerrada' })).toBeVisible({
+    timeout: 15_000,
+  });
+  await foto('g6-cerrada');
+  await page.getByRole('button', { name: 'Glovo: Cerrada' }).click();
+  await menu.getByRole('menuitem', { name: /^Volver a abrir/ }).click();
+  await expect(page.getByRole('button', { name: 'Glovo: Abierta' })).toBeVisible({
     timeout: 15_000,
   });
 });

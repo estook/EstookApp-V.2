@@ -407,6 +407,29 @@ export const ERRORES = {
     409,
   ),
 
+  // Glovo (M29 · Glovo · 1, 0184): sin su clave, que no contesta y que dice que no.
+  glovo_sin_abrir: error(
+    'glovo_sin_abrir',
+    'Glovo todavía no está abierto en Estook.',
+    'Lo demás funciona igual. En cuanto lo abramos, lo conectas desde Ajustes › Integraciones.',
+    503,
+  ),
+
+  glovo_no_contesta: error(
+    'glovo_no_contesta',
+    'Glovo no ha contestado ahora.',
+    'No se ha perdido nada: espera unos segundos y vuelve a darle.',
+    502,
+    { texto: 'Reintentar', accion: 'reintentar' },
+  ),
+
+  glovo_no_acepta: error(
+    'glovo_no_acepta',
+    'Glovo no lo deja hacer.',
+    'Puede que el pedido ya no esté en Glovo (lo canceló o ya salió). Míralo en la web de Glovo.',
+    409,
+  ),
+
   // El 3-dic, el primer alta de IKATZ salió como «no ha contestado» y era un ajuste que faltaba
   // en el panel del proveedor (la comisión por defecto). No es nada del dueño: se dice así.
   tarjeta_sin_preparar: error(

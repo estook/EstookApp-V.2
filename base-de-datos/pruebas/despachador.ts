@@ -18,6 +18,7 @@ import type { AlSegundo } from '../../servidor/infraestructura/al-segundo.ts';
 import type { ModeloDeFogon } from '../../servidor/ia/modelo.ts';
 import type { Verifacti } from '../../servidor/facturacion/verifacti.ts';
 import type { Tapaya } from '../../servidor/infraestructura/tapaya.ts';
+import type { Glovo } from '../../servidor/infraestructura/glovo.ts';
 import type { Uber } from '../../servidor/infraestructura/uber.ts';
 import {
   comoPostgres,
@@ -103,6 +104,7 @@ export function montarLaApi(
     readonly cobroConTarjeta?: Tapaya | null;
     /** Uber Eats (0183): sin decir nada, no hay (como sin sus claves). */
     readonly uber?: Uber | null;
+    readonly glovo?: Glovo | null;
     /** La hora que ve la API, para probar lo que depende de los días que pasan. */
     readonly ahora?: () => Date;
   } = {},
@@ -161,6 +163,7 @@ export function montarLaApi(
             facturacion: opciones.facturacion ?? null,
             cobroConTarjeta: opciones.cobroConTarjeta ?? null,
             uber: opciones.uber ?? null,
+            glovo: opciones.glovo ?? null,
             correlacionId: quien.correlacionId,
             desde: quien.desde ?? null,
             ahora: opciones.ahora?.() ?? new Date(Date.now()),

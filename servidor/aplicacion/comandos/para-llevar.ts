@@ -7,6 +7,7 @@ import { tocarElServicio } from '../al-segundo.ts';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
 import { apuntarEnLaMesa, elLocalDelServicio, laCuentaAbierta } from '../sala.ts';
 import { lasIntegracionesDelLocal, type LasIntegraciones } from '../consultas/para-llevar.ts';
+import { apuntarElListoDeGlovo, decirloAGlovo } from '../glovo.ts';
 import { apuntarElListo, decirLosListos, mandarElTiempoAUber } from '../uber-eats.ts';
 
 /**
@@ -53,11 +54,14 @@ export const listoParaLlevar = comando<{ cuenta_id: string }, { cuentaId: string
       // **Uber Eats** (0183): su «listo» se apunta y se le dice a Uber al momento; si Uber no
       // contesta, el reloj de cada minuto lo vuelve a intentar. El tablero no espera a Uber.
       await apuntarElListo(contexto, cuenta.id);
+      // **Glovo** (0184): igual, con «listo para recoger» o, si reparte el local, «sale a repartir».
+      await apuntarElListoDeGlovo(contexto, cuenta.id);
       await apuntarEnLaMesa(contexto, 'listo_para_llevar', cuenta.id, localId, {
         salen: salen.length,
       });
       await tocarElServicio(contexto, localId);
       await decirLosListos(contexto, cuenta.id);
+      await decirloAGlovo(contexto, cuenta.id);
       return { cuentaId: cuenta.id };
     }
     // Un pedido de antes, sin entrega, es uno que se recoge.

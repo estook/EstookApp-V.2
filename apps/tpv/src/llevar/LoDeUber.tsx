@@ -613,28 +613,50 @@ export function ConectaUberEats({ alConectar }: { readonly alConectar: (() => vo
 const CADA_CUANTO_SUENA = 2_200;
 
 /**
- * **El aviso de Uber Eats, en todo el aparato** (0183): lo nuevo suena hasta decidir, esté donde esté
- * la sala; lo que cancela el cliente, una vez. Suena en todos los aparatos o solo en la caja, según
- * Ajustes › Integraciones. **«Aceptar solos»** lo hace la caja encendida: así nunca se acepta un
- * pedido sin nadie con Estook TPV abierto.
+ * **El aviso de las plataformas, en todo el aparato** (Uber Eats, 0183; Glovo, 0184): lo nuevo suena
+ * hasta decidir, esté donde esté la sala; lo que cancela el cliente o Glovo, una vez. Suena en todos
+ * los aparatos o solo en la caja, según Ajustes › Integraciones. **«Aceptar solos»**, que se pone en
+ * cada plataforma, lo hace la caja encendida: así nunca se acepta un pedido sin nadie con Estook TPV
+ * abierto. Una sola campana para las dos: no suenan a la vez.
  */
-export function ElAvisoDeUber() {
+export function ElAvisoDeLasPlataformas() {
   const lo = usarLoDeLlevar();
   const ejecutar = usarAcciones();
   const { yo, aparato } = usarSesion();
   const enLaCaja = aparato.funcion === 'caja';
   const uber = lo.data?.uber;
+  const glovo = lo.data?.glovo;
   const suena = (lo.data?.suenaEn ?? 'todos') === 'todos' || enLaCaja;
-  const nuevos = useMemo(() => uber?.nuevos ?? [], [uber?.nuevos]);
-  const solos =
-    uber?.tienda?.aceptarSolos === true &&
-    enLaCaja &&
-    puedeEditar(yo.permisos, 'accion.tomar_nota');
+  const aceptaLaCaja = enLaCaja && puedeEditar(yo.permisos, 'accion.tomar_nota');
+  // Lo nuevo de cada plataforma, con el comando que lo acepta y si se acepta solo.
+  const nuevos = useMemo(
+    () => [
+      ...(uber?.nuevos ?? []).map((p) => ({
+        id: `uber:${p.id}`,
+        pedido: p.id,
+        acepta: 'aceptar_pedido_de_uber',
+        solo: uber?.tienda?.aceptarSolos === true && aceptaLaCaja,
+      })),
+      ...(glovo?.nuevos ?? []).map((p) => ({
+        id: `glovo:${p.id}`,
+        pedido: p.id,
+        acepta: 'aceptar_pedido_de_glovo',
+        solo: glovo?.tienda?.aceptarSolos === true && aceptaLaCaja,
+      })),
+    ],
+    [
+      uber?.nuevos,
+      uber?.tienda?.aceptarSolos,
+      glovo?.nuevos,
+      glovo?.tienda?.aceptarSolos,
+      aceptaLaCaja,
+    ],
+  );
   const yaOidos = useRef(new Set<string>());
   const yaAceptados = useRef(new Set<string>());
-  // Lo que la caja no pudo aceptar sola (Uber no contestó): suena, y se decide a mano.
+  // Lo que la caja no pudo aceptar sola (la plataforma no contestó): suena, y se decide a mano.
   const [sinAceptar, setSinAceptar] = useState<ReadonlySet<string>>(() => new Set());
-  const porDecidir = solos ? nuevos.filter((p) => sinAceptar.has(p.id)) : nuevos;
+  const porDecidir = nuevos.filter((p) => !p.solo || sinAceptar.has(p.id));
 
   // Lo nuevo por decidir: suena ya y cada poco, hasta que no quede nada.
   const hayQueSonar = suena && porDecidir.length > 0;
@@ -647,9 +669,13 @@ export function ElAvisoDeUber() {
     };
   }, [hayQueSonar]);
 
-  // Lo que entra solo y lo que cancela el cliente: suenan una vez cada uno.
+  // Lo que entra solo y lo que se cancela: suenan una vez cada uno.
   // (Lo que la caja no pudo aceptar ya suena arriba, hasta decidir.)
-  const unaVez = [...(solos ? nuevos : []), ...(uber?.cancelados ?? [])].map((p) => p.id);
+  const unaVez = [
+    ...nuevos.filter((p) => p.solo).map((p) => p.id),
+    ...(uber?.cancelados ?? []).map((p) => `uber:${p.id}`),
+    ...(glovo?.cancelados ?? []).map((p) => `glovo:${p.id}`),
+  ];
   const clave = unaVez.join(',');
   useEffect(() => {
     const nuevosDeVerdad = unaVez.filter((id) => !yaOidos.current.has(id));
@@ -661,15 +687,14 @@ export function ElAvisoDeUber() {
 
   // «Aceptar solos»: la caja los acepta al llegar, uno a uno (lo programado también: Uber lo pide).
   useEffect(() => {
-    if (!solos) return;
     for (const p of nuevos) {
-      if (yaAceptados.current.has(p.id)) continue;
+      if (!p.solo || yaAceptados.current.has(p.id)) continue;
       yaAceptados.current.add(p.id);
-      void ejecutar('aceptar_pedido_de_uber', { pedido_id: p.id }).then((hecho) => {
+      void ejecutar(p.acepta, { pedido_id: p.pedido }).then((hecho) => {
         if (!hecho.ok) setSinAceptar((antes) => new Set([...antes, p.id]));
       });
     }
-  }, [solos, nuevos, ejecutar]);
+  }, [nuevos, ejecutar]);
 
   return null;
 }

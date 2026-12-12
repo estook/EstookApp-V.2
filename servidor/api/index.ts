@@ -497,6 +497,55 @@ export function crearApi(despachador: Despachador) {
     return c.redirect(adonde, 302);
   });
 
+  /*
+    Los avisos de Glovo (M29 · Glovo · 1, 0184): con la clave de Estook en `Authorization`, tal cual.
+    Glovo espera un 200 en menos de diez segundos y si no, lo repite: **se contesta al momento** y se
+    atiende justo después, como los de Uber. Un aviso repetido no hace nada dos veces. El JSON no se
+    valida a rajatabla: lo que no se entiende se contesta igual, porque repetirlo no lo arregla.
+  */
+  const AVISOS_DE_GLOVO = {
+    pedido: 'pedido',
+    recogido: 'recogido',
+    cancelado: 'cancelado',
+  } as const;
+  for (const [ruta, tipo] of Object.entries(AVISOS_DE_GLOVO)) {
+    api.post(`/glovo/${ruta}`, async (c) => {
+      const correlacionId = c.get('correlacionId');
+      const quien = quienLlama(undefined, correlacionId, c.req.header(CABECERA_DIRECCION));
+      const recibido = await despachador.avisoDeGlovo(
+        quien,
+        tipo,
+        await c.req.text(),
+        c.req.header('authorization') ?? null,
+      );
+      if (!recibido.claveValida) {
+        return respuestaDeError('sin_permiso', correlacionId, {
+          porque: 'La clave no es la de Glovo.',
+        });
+      }
+      if (recibido.porAtender !== null) {
+        const atender = despachador.atenderElAvisoDeGlovo(quien, recibido.porAtender);
+        const enSupabase = (
+          globalThis as { EdgeRuntime?: { waitUntil(promesa: Promise<unknown>): void } }
+        ).EdgeRuntime;
+        if (enSupabase === undefined) await atender;
+        else enSupabase.waitUntil(atender);
+      }
+      return c.body(null, 200);
+    });
+  }
+
+  // El reloj de Glovo (0184): cada minuto que hay avisos sin atender o algo que Glovo aún no sabe.
+  api.post('/tareas/glovo', async (c) => {
+    const correlacionId = c.get('correlacionId');
+    const hecho = await despachador.repasarGlovo(
+      quienLlama(undefined, correlacionId, c.req.header(CABECERA_DIRECCION)),
+      c.req.header('x-reloj') ?? null,
+    );
+    if (hecho === null) return respuestaDeError('sin_permiso', correlacionId);
+    return respuestaConDatos(hecho, correlacionId, 200, {});
+  });
+
   // El reloj de Uber Eats (0183): cada minuto que hay avisos sin atender o «listos» sin decir.
   api.post('/tareas/uber', async (c) => {
     const correlacionId = c.get('correlacionId');

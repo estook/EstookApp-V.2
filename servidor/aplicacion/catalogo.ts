@@ -320,6 +320,17 @@ import {
   retrasarLaTiendaDeUber,
 } from './comandos/uber-eats.ts';
 import {
+  abrirLaTiendaDeGlovo,
+  aceptarPedidoDeGlovo,
+  cancelarPedidoDeGlovo,
+  cerrarLaTiendaDeGlovo,
+  conectarGlovo,
+  desconectarGlovo,
+  guardarLoDeGlovo,
+  masTiempoParaGlovo,
+  salioElPedidoDeGlovo,
+} from './comandos/glovo.ts';
+import {
   archivarMesa,
   archivarZonaDeSala,
   cambiarCosaDeLaSala,
@@ -1148,6 +1159,16 @@ export const catalogo = {
     [abrirLaTiendaDeUber.nombre]: abrirLaTiendaDeUber,
     [retrasarLaTiendaDeUber.nombre]: retrasarLaTiendaDeUber,
     [guardarElAvisoDeLlevar.nombre]: guardarElAvisoDeLlevar,
+    // M29 · Glovo · 1 (0184).
+    [conectarGlovo.nombre]: conectarGlovo,
+    [desconectarGlovo.nombre]: desconectarGlovo,
+    [guardarLoDeGlovo.nombre]: guardarLoDeGlovo,
+    [aceptarPedidoDeGlovo.nombre]: aceptarPedidoDeGlovo,
+    [cancelarPedidoDeGlovo.nombre]: cancelarPedidoDeGlovo,
+    [masTiempoParaGlovo.nombre]: masTiempoParaGlovo,
+    [salioElPedidoDeGlovo.nombre]: salioElPedidoDeGlovo,
+    [cerrarLaTiendaDeGlovo.nombre]: cerrarLaTiendaDeGlovo,
+    [abrirLaTiendaDeGlovo.nombre]: abrirLaTiendaDeGlovo,
     [pedir.nombre]: pedir,
     [cambiarPlatoDeLaMesa.nombre]: cambiarPlatoDeLaMesa,
     [quitarPlato.nombre]: quitarPlato,

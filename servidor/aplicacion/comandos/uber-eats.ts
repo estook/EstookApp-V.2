@@ -463,7 +463,7 @@ export interface LaTiendaAhora {
 }
 
 /** Cuándo empieza la jornada siguiente del local: «hasta mañana». */
-async function laJornadaSiguiente(contexto: Contexto, localId: string): Promise<number> {
+export async function laJornadaSiguiente(contexto: Contexto, localId: string): Promise<number> {
   const hoy = await laJornadaDeHoy(contexto, localId);
   const [fila] = await contexto.sql<{ empieza: string }[]>`
     select to_char(((${hoy}::date + 1 + l.hora_de_corte) at time zone l.zona_horaria) at time zone 'UTC',

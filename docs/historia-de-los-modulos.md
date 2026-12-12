@@ -3647,6 +3647,23 @@ fallo» comprobado con una prueba o leído en el código. Los arreglos, cada uno
 - **Los documentos y el Plan**: las fichas de M13, M14 y M32 en Hecho, Falta y Reglas, Roles 1.5, la Auditoría de
   flujos con las reservas, las propinas y las devoluciones, y ESTADO.
 
+### M29 · Glovo · 1 · Los pedidos
+
+_12 de diciembre de 2026._ Decisión [0184](decisiones/0184-m29-glovo-los-pedidos.md) (migración 0162), con su
+maqueta aprobada por Richi «tal cual» y construida desde la documentación oficial de Glovo, sin esperar a que dé el
+acceso. **El conector** (`infraestructura/glovo.ts`, con su Glovo de mentira): la clave comparada en tiempo
+constante, sus rutas nuevas y los reintentos solo con 500 y 503. **Los avisos** (`POST /api/glovo/pedido`,
+`/recogido` y `/cancelado`): contestan al momento, se apuntan una vez y se atienden después; lo que manda Glovo se
+borra al atenderlo. **Los comandos** (`comandos/glovo.ts`): conectar con el código del local, aceptar sin que la
+cocina espere a Glovo (el reloj se lo repite), cancelar con su motivo, «+5», listo, recogido y entregado, y cerrar la
+tienda. **Las pantallas**: las tarjetas de Glovo en Para llevar (`LoDeGlovo.tsx`), Integraciones
+(`GlovoEnAjustes.tsx`) y un solo aviso para Uber y Glovo; **los textos que dicen qué es** («Pedido listo», «Pedido
+recogido», «Por recoger», «Entregados») también para Uber y el local, y el botón de cada tarjeta a lo ancho. Las
+pruebas: `glovo.prueba.ts` del conector y de la base (17), `glovo-antes-de-migrar.prueba.ts` (la API antes que la
+migración) y la e2e de `para-llevar.spec.ts`, que **mide que nada se salga** de su tarjeta. Al hacerla, Richi pidió
+que **el IVA de cada plato** sea correcto en todas partes: la consulta vinculante V2254-22, leída entera, va en [lo
+investigado](legal/lo-investigado.md) (A11), y es la entrega siguiente.
+
 ---
 
 ## Apéndice · el primer despliegue y lo que enseñó

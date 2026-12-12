@@ -1230,6 +1230,16 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'abrir_la_tienda_de_uber',
         'retrasar_la_tienda_de_uber',
         'guardar_el_aviso_de_llevar',
+        // Glovo (M29 · Glovo · 1, 0184): conectarlo en la caja, sus pedidos y su tienda, en el tablero.
+        'conectar_glovo',
+        'desconectar_glovo',
+        'guardar_lo_de_glovo',
+        'aceptar_pedido_de_glovo',
+        'cancelar_pedido_de_glovo',
+        'mas_tiempo_para_glovo',
+        'salio_el_pedido_de_glovo',
+        'cerrar_la_tienda_de_glovo',
+        'abrir_la_tienda_de_glovo',
       ].sort(),
     );
   });

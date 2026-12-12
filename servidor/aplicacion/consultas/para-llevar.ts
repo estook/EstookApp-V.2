@@ -189,6 +189,9 @@ export interface PedidoDeGlovoEnNuevos {
   readonly llegaEn: string | null;
   readonly llegoEn: string;
   readonly canceladoEn: string | null;
+  /** Lo cancelado: el motivo que da Glovo (`USER_ERROR`: el cliente) y si paga los platos. */
+  readonly motivoDeCancelacion: string | null;
+  readonly pagaLosPlatos: boolean | null;
 }
 
 /** La tienda de Glovo del local, para su botón de arriba; nula si no está conectada. */
@@ -393,6 +396,8 @@ interface FilaDeGlovo {
   ventana_hasta: string | null;
   llego_en: string;
   cancelado_en: string | null;
+  motivo_de_cancelacion: string | null;
+  paga_los_platos: boolean | null;
   listo_en: string | null;
   estado: string;
 }
@@ -422,6 +427,7 @@ async function loDeGlovoEnElTablero(
   const filas = await contexto.sql<FilaDeGlovo[]>`
     select id, cuenta_id::text as cuenta_id, codigo, codigo_de_recogida, cliente, quien_lo_lleva,
            paga_el_repartidor, alergia, notas, cubiertos, platos, total_centimos, estado,
+           motivo_de_cancelacion, paga_los_platos,
            to_char(llega_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as llega_en,
            to_char(ventana_hasta at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as ventana_hasta,
            to_char(llego_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as llego_en,
@@ -453,6 +459,8 @@ async function loDeGlovoEnElTablero(
     llegaEn: f.llega_en,
     llegoEn: f.llego_en,
     canceladoEn: f.cancelado_en,
+    motivoDeCancelacion: f.motivo_de_cancelacion,
+    pagaLosPlatos: f.paga_los_platos,
   });
   return {
     enElTablero: {
@@ -548,7 +556,8 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
         abiertoEn: fila.abierta_en,
         mandadoEn,
         paraLas: fila.para_las,
-        saleALas: new Date(saleALas).toISOString(),
+        // Con Glovo sale cuando llega su repartidor (0184): esa hora la da Glovo, y «+5» la mueve.
+        saleALas: glovo?.llega_en ?? new Date(saleALas).toISOString(),
         listo:
           listoEn !== null ||
           listoPorLasPantallas(suyos) ||

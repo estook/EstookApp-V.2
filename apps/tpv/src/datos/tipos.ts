@@ -891,10 +891,33 @@ export interface LosAjustesDeReservas {
 export type ComoSeLlevaElPedido = 'recoge' | 'domicilio';
 export type FormaPrevistaDeLlevar = 'efectivo' | 'tarjeta' | 'bizum';
 
+/** Las plataformas que entran en Para llevar: Uber Eats (0183) y Glovo (0184). */
+export type PlataformaDeLlevar = 'uber_eats' | 'glovo';
+
+/** Quién se lleva un pedido de Glovo: su repartidor, el cliente en persona o el repartidor del local. */
+export type QuienLoLlevaEnGlovo = 'glovo' | 'cliente' | 'local';
+
+/** Lo de un pedido de Glovo en su tarjeta (0184). */
+export interface LoDeGlovo {
+  /** Las tres cifras que dice el repartidor (o el cliente) al llegar. */
+  readonly codigoDeRecogida: string | null;
+  readonly alergia: string | null;
+  /** Cuándo llega su repartidor o pasa el cliente. */
+  readonly llegaEn: string | null;
+  /** Si «+5» cabe todavía en la ventana que da Glovo. */
+  readonly masTiempo: boolean;
+  readonly quienLoLleva: QuienLoLlevaEnGlovo;
+  /** «Pago en la recogida»: el repartidor de Glovo le paga el pedido al local. */
+  readonly pagaElRepartidor: boolean;
+  readonly cubiertos: boolean;
+}
+
 export interface PedidoParaLlevar {
   readonly cuentaId: string;
-  /** De una plataforma (0183): Uber Eats, con el código que se canta. Sin ella, del local. */
-  readonly plataforma?: 'uber_eats' | null;
+  /** De una plataforma (0183, 0184), con el código que se canta. Sin ella, del local. */
+  readonly plataforma?: PlataformaDeLlevar | null;
+  /** Solo de Glovo (0184). Una API de antes no lo manda. */
+  readonly glovo?: LoDeGlovo | null;
   readonly codigo?: string | null;
   readonly nombre: string | null;
   readonly como: ComoSeLlevaElPedido;
@@ -950,6 +973,54 @@ export interface PedidoDeUberEnNuevos {
   readonly canceladoEn: string | null;
 }
 
+/** Un plato tal como lo manda Glovo (0184): sin enlazar con la carta hasta Glovo · 2. */
+export interface PlatoDeGlovo {
+  readonly id: string | null;
+  readonly nombre: string;
+  readonly cantidad: number;
+  /** Por unidad y sin sus extras, en céntimos. */
+  readonly precio: number;
+  readonly extras: readonly {
+    readonly nombre: string;
+    readonly cantidad: number;
+    readonly precio: number;
+  }[];
+  /** Lo que lleva dentro, si es un combo. */
+  readonly dentro: readonly string[];
+}
+
+/** Un pedido de Glovo en Nuevos: espera a que lo acepten, o lo acaba de cancelar Glovo. */
+export interface PedidoDeGlovoEnNuevos {
+  readonly id: string;
+  readonly codigo: string;
+  readonly codigoDeRecogida: string | null;
+  readonly cliente: string | null;
+  readonly quienLoLleva: QuienLoLlevaEnGlovo;
+  readonly pagaElRepartidor: boolean;
+  readonly alergia: string | null;
+  readonly notas: string | null;
+  readonly cubiertos: boolean;
+  readonly platos: readonly PlatoDeGlovo[];
+  readonly totalCentimos: number;
+  readonly llegaEn: string | null;
+  readonly llegoEn: string;
+  readonly canceladoEn: string | null;
+  /** Lo cancelado: el motivo que da Glovo (`USER_ERROR`: el cliente) y si paga los platos. */
+  readonly motivoDeCancelacion: string | null;
+  readonly pagaLosPlatos: boolean | null;
+}
+
+export interface GlovoEnElTablero {
+  /** Si Estook tiene Glovo abierto (`GLOVO_TOKEN` puesto). */
+  readonly abierto: boolean;
+  readonly tienda: {
+    readonly aceptarSolos: boolean;
+    readonly cerradaHasta: string | null;
+  } | null;
+  readonly nuevos: readonly PedidoDeGlovoEnNuevos[];
+  readonly cancelados: readonly PedidoDeGlovoEnNuevos[];
+}
+
 export interface LaTiendaDeUberEnElTablero {
   readonly nombre: string;
   readonly aceptarSolos: boolean;
@@ -971,13 +1042,15 @@ export interface LoDeLlevar {
   readonly minutosDelAmbar: number;
   /** Uber Eats (0183). Una API de antes no lo manda. */
   readonly uber?: UberEnElTablero;
+  /** Glovo (0184). Una API de antes no lo manda. */
+  readonly glovo?: GlovoEnElTablero;
   /** Dónde suena el aviso de un pedido nuevo: en todos los aparatos o solo en la caja. */
   readonly suenaEn?: 'todos' | 'caja';
   readonly enMarcha: readonly PedidoParaLlevar[];
   readonly listos: readonly PedidoParaLlevar[];
   readonly salieron: readonly {
     readonly cuentaId: string;
-    readonly plataforma?: 'uber_eats' | null;
+    readonly plataforma?: PlataformaDeLlevar | null;
     readonly nombre: string | null;
     readonly como: ComoSeLlevaElPedido;
     readonly salioEn: string;
@@ -1029,6 +1102,18 @@ export interface LasIntegraciones {
   readonly suenaEn?: 'todos' | 'caja';
   readonly imprimirAlAceptar?: boolean;
   readonly uber?: UberEnLasIntegraciones;
+  /** Glovo (0184): el código del local y si ya llegan pedidos. Una API de antes no lo manda. */
+  readonly glovo?: {
+    readonly abierto: boolean;
+    readonly tienda: {
+      readonly codigo: string;
+      readonly aceptarSolos: boolean;
+      readonly conectadaEn: string;
+      /** Nulo: todavía no ha llegado ningún pedido («Esperando a Glovo»). */
+      readonly activaEn: string | null;
+      readonly cerradaHasta: string | null;
+    } | null;
+  };
   readonly plataformas: readonly {
     readonly id: 'uber_eats' | 'glovo' | 'just_eat';
     readonly estado: 'conectada' | 'sin_conectar' | 'proximamente';

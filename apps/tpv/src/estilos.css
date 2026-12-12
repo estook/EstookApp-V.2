@@ -700,3 +700,80 @@
     animation: none;
   }
 }
+
+/* ── **Glovo** (M29 · Glovo · 1, 0184; maqueta del 12-dic) ──────────────────────────────────── */
+
+/* El lavado de su amarillo, arriba: más suave en el oscuro (el de fábrica) que en el claro. */
+.pedido-de-llevar.de-glovo::before {
+  background: linear-gradient(180deg, rgb(255 194 68 / 0.15), transparent);
+}
+:root[data-tema='tpv-claro'] .pedido-de-llevar.de-glovo::before {
+  background: linear-gradient(180deg, rgb(255 194 68 / 0.3), transparent);
+}
+/* El código de recogida: lo dice el repartidor al llegar. En el amarillo de Glovo, grande. */
+.codigo-de-glovo {
+  display: inline-grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  min-width: 64px;
+  padding: 4px 10px 5px;
+  border-radius: 13px;
+  background: #ffc244;
+  color: #1d1300;
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.08),
+    0 6px 16px -10px rgb(255 170 0 / 0.9);
+  line-height: 1;
+  white-space: nowrap;
+  flex: none;
+}
+.codigo-de-glovo small {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5c3f00;
+}
+.codigo-de-glovo b {
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.codigo-de-glovo.peq {
+  min-width: 0;
+  padding: 0 10px;
+  height: 30px;
+  grid-auto-flow: column;
+  gap: 6px;
+  border-radius: 10px;
+}
+.codigo-de-glovo.peq b {
+  font-size: 17px;
+}
+.codigo-de-glovo.grande {
+  padding: 10px 22px 12px;
+  border-radius: 18px;
+  gap: 4px;
+}
+.codigo-de-glovo.grande b {
+  font-size: 46px;
+}
+.codigo-de-glovo.grande small {
+  font-size: 11px;
+}
+/* «Cuándo llega el repartidor», en vez de la cuenta atrás de Uber: la campana tiembla. */
+.llega-el-repartidor svg {
+  animation: campana-que-tiembla 1.2s ease-in-out infinite;
+}
+/* El código del local para Glovo, en la hoja de conectar. */
+.tu-codigo-de-glovo {
+  background: linear-gradient(135deg, rgb(255 194 68 / 0.32), rgb(255 194 68 / 0.1));
+  border: 1.5px solid rgb(255 194 68 / 0.7);
+}
+@media (prefers-reduced-motion: reduce) {
+  .llega-el-repartidor svg {
+    animation: none;
+  }
+}

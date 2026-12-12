@@ -13,6 +13,8 @@ import { LogoDePlataforma } from '../llevar/ElTableroDeLlevar.tsx';
 import { tocarLaCampanada } from '../cocina/sonidos.ts';
 import { Minutos } from './PinYBloqueo.tsx';
 import { HojaDeConectarUber, LaTarjetaDeUber } from './UberEatsEnAjustes.tsx';
+import { HojaDeConectarGlovo, LaTarjetaDeGlovo } from './GlovoEnAjustes.tsx';
+import { elEstadoDeGlovo } from '../llevar/logica.ts';
 
 const LOS_NOMBRES: Readonly<Record<LasIntegraciones['plataformas'][number]['id'], string>> = {
   uber_eats: 'Uber Eats',
@@ -22,8 +24,8 @@ const LOS_NOMBRES: Readonly<Record<LasIntegraciones['plataformas'][number]['id']
 
 /**
  * **Ajustes del TPV › Integraciones** (M29 · 1 · 1 y 1 · 2, decisiones 0181 y 0183; maqueta del
- * 11-dic). Arriba, las plataformas: **Uber Eats se conecta aquí** (0183); Glovo y Just Eat, después
- * («Próximamente»). Con Uber conectado, su tarjeta: la tienda, «Aceptar solos» y «Desconectar».
+ * 11-dic). Arriba, las plataformas: **Uber Eats** (0183) y **Glovo** (0184) se conectan aquí; Just Eat,
+ * después («Próximamente»). Con cada una conectada, su tarjeta: «Aceptar solos» y «Desconectar».
  * Debajo, lo que vale **para todos los pedidos para llevar**, también los del local:
  *
  *   - **El tiempo de preparación**: de él sale la hora de cada pedido («Sale a las 21:49»), en la
@@ -42,6 +44,7 @@ export function LasIntegracionesEnAjustes() {
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [guardado, setGuardado] = useState(false);
   const [conectando, setConectando] = useState(false);
+  const [conectandoGlovo, setConectandoGlovo] = useState(false);
   useEffect(() => {
     if (leido.data !== undefined) setAjustes(leido.data);
   }, [leido.data]);
@@ -106,6 +109,8 @@ export function LasIntegracionesEnAjustes() {
 
   if (ajustes === null) return <Cargando que="las integraciones" />;
   const uber = ajustes.uber;
+  const glovo = ajustes.glovo;
+  const deGlovo = elEstadoDeGlovo(glovo);
   const suenaEn = ajustes.suenaEn ?? 'todos';
   const imprimir = ajustes.imprimirAlAceptar ?? true;
   return (
@@ -135,22 +140,25 @@ export function LasIntegracionesEnAjustes() {
                 title={
                   p.id === 'uber_eats' && uber?.tienda != null ? uber.tienda.nombre : undefined
                 }
-                className={`truncate whitespace-nowrap letra-[12.5px] font-semibold ${p.estado === 'conectada' ? 'text-bien' : p.estado === 'sin_conectar' ? 'text-mal' : 'text-texto-tenue'}`}
+                className={`truncate whitespace-nowrap letra-[12.5px] font-semibold ${p.id === 'glovo' && deGlovo !== null ? deGlovo.clase : p.estado === 'conectada' ? 'text-bien' : p.estado === 'sin_conectar' ? 'text-mal' : 'text-texto-tenue'}`}
               >
-                {p.estado === 'conectada'
-                  ? p.id === 'uber_eats' && uber?.tienda != null
-                    ? `Conectado · ${uber.tienda.nombre}`
-                    : 'Conectada'
-                  : p.estado === 'sin_conectar'
-                    ? 'Sin conectar'
-                    : 'Próximamente'}
+                {p.id === 'glovo' && deGlovo !== null
+                  ? deGlovo.texto
+                  : p.estado === 'conectada'
+                    ? p.id === 'uber_eats' && uber?.tienda != null
+                      ? `Conectado · ${uber.tienda.nombre}`
+                      : 'Conectada'
+                    : p.estado === 'sin_conectar'
+                      ? 'Sin conectar'
+                      : 'Próximamente'}
               </span>
             </span>
-            {p.id === 'uber_eats' && p.estado === 'sin_conectar' && (
+            {(p.id === 'uber_eats' || p.id === 'glovo') && p.estado === 'sin_conectar' && (
               <button
                 type="button"
                 onClick={() => {
-                  setConectando(true);
+                  if (p.id === 'glovo') setConectandoGlovo(true);
+                  else setConectando(true);
                 }}
                 className="min-h-11 basis-full rounded-[12px] px-e3 py-e2 letra-[14px] font-extrabold boton-naranja"
               >
@@ -162,6 +170,7 @@ export function LasIntegracionesEnAjustes() {
       </ul>
 
       {uber?.tienda != null && <LaTarjetaDeUber uber={uber} alCambiar={releer} />}
+      {glovo?.tienda != null && <LaTarjetaDeGlovo glovo={glovo} alCambiar={releer} />}
 
       <section className="flex flex-col gap-e4 rounded-mayor bg-superficie p-e5">
         <span className="text-seccion font-bold">Para todos los pedidos</span>
@@ -175,7 +184,7 @@ export function LasIntegracionesEnAjustes() {
           ocupado={ocupado}
           alCambiar={(minutosDePreparacion) => void guardar({ ...ajustes, minutosDePreparacion })}
         />
-        {uber?.abierto === true && (
+        {(uber?.abierto === true || glovo?.abierto === true) && (
           <>
             <div className="flex flex-wrap items-center gap-e4">
               <span className="flex min-w-[12rem] flex-1 flex-col">
@@ -245,6 +254,14 @@ export function LasIntegracionesEnAjustes() {
         {guardado ? 'Guardado. El tablero y la cocina lo cogen al momento.' : 'Se guarda solo.'}
       </p>
 
+      {conectandoGlovo && (
+        <HojaDeConectarGlovo
+          alCerrar={() => {
+            setConectandoGlovo(false);
+          }}
+          alCambiar={releer}
+        />
+      )}
       {conectando && uber !== undefined && (
         <HojaDeConectarUber
           uber={uber}

@@ -75,11 +75,12 @@ pedidos no llegan a la caja.
 4. Al elegirlo salen más campos. En el de la dirección (**«Webhook URL»**), pega esta, entera y sin
    espacios:
    `https://efgtzujwjztihyiwgpwg.supabase.co/functions/v1/api/uber/aviso`
-5. **Si pide un tipo de autenticación** («Authentication»): si deja **ninguna** («None»), elige esa.
-   Estook sabe que el aviso es de Uber por su firma, hecha con el «Client Secret» que ya está en Supabase.
-   **Si obliga a elegir OAuth o Basic Auth, no rellenes nada**: pulsa **Cancel** y mándame una captura.
-6. Pulsa **Save**. **Qué debe salir:** en la tabla, una fila con «Primary», la dirección y su
-   autenticación. Mándame una captura de esa tabla para comprobarlo.
+5. En **«Authentication Type»**, elige **«Basic HMAC»**: es la firma que Uber hace con el «Client Secret»
+   (ya en Supabase), y es la que Estook comprueba. **«oAuth» no**: pediría que Estook diera sus propias
+   claves para recibir avisos, y Estook no lo usa.
+6. Pulsa **Save**. **Qué debe salir:** en la tabla, una fila con «Primary», la dirección y «Basic HMAC».
+   Mándame una captura de esa tabla. **Si al guardar enseña una clave nueva** («signing key» o parecido),
+   **no la copies en el chat**: dímelo y te explico dónde va.
 7. **Si sale cualquier otro campo** que no sea la dirección o la autenticación, para y mándame una
    captura antes de pulsar Save: no se rellena nada a ciegas.
 

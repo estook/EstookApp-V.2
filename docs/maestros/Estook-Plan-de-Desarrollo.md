@@ -524,7 +524,7 @@ HECHO       L · La limpieza: fuera Cuaderno, Pulse, Costes, Tareas y las pesta�
               Estook TPV (0162 a 0171) · los descuentos (0173) · la web de estook.com (0174 a
               0178) · la caja 1.10.0 (0179)
 AHORA       → M29 · 1 · 1 · Para llevar del local (0181, hecha)
-            → M29 · 1 · 2 · Uber Eats, los pedidos (0180: adelantado por Richi el 11-dic)
+            → M29 · 1 · 2 · Uber Eats, los pedidos (0183, hecha; falta la tienda de prueba)
             → AUDITORÍA de Estook TPV, con M29 · 1 dentro, sin nada en medio
             → M29 · 2 · La carta y lo agotado en Uber → Estook Pay · 2 (0161)
             → T8 · Android → AUDITORÍA 2
@@ -1167,7 +1167,9 @@ _Era «Piloto real», con tres locales durante un mes. Cambiado el 11-nov-2026 (
 
 **Hecho.** **M29 · 1 · 1 · Para llevar del local** ([0181](../decisiones/0181-m29-1-1-para-llevar-del-local.md); Richi aprobó la maqueta y dijo sí a recordar a los clientes por su teléfono, 11-dic): el tablero de tres columnas con las plataformas en «Próximamente», la hoja del cliente y la venta rápida a su nombre con «Mandar a cocina», Listo y Cobrar, el cliente que se recuerda en su local, la rápida sin «Para llevar» y con «Sin cobrar», la sala sin la zona «Barra», y Ajustes › Integraciones con el tiempo de preparación, que usa también la cocina con lo programado.
 
-**Falta.** **M29 · 1 · 2 · Uber Eats, los pedidos** (conectar, recibir con su aviso, aceptar y rechazar, listo en Uber, pausar y «vamos con retraso», y antes de las ventas, quién factura) y **M29 · 2 · La carta y lo agotado en Uber**. Después, Glovo y Just Eat.
+**Hecho.** **M29 · 1 · 2 · Uber Eats, los pedidos** ([0183](../decisiones/0183-m29-1-2-uber-eats-los-pedidos.md), migración 0161): conectar la tienda desde Integraciones o desde Estook, los pedidos en Nuevos con su aviso y los 90 s, aceptar (a cocina, como una cuenta de reparto, sin ticket: lo factura Uber) y rechazar con su motivo, «Listo» que se le dice a Uber, «Ya lo recogió», lo que cancela el cliente, pausar y «vamos con retraso», y las ventas en Reparto. **Falta probarlo con la tienda de prueba de Uber.**
+
+**Falta.** **M29 · 2 · La carta y lo agotado en Uber**. Después, Glovo y Just Eat.
 
 **Reglas.** Las tres críticas de abajo —la de arquitectura, la de datos y la de conexión— y «Qué NO entra». Lo del local para llevar se cobra con el cobro de siempre (0144) y sus clientes solo se ven en su local.
 

@@ -162,6 +162,7 @@ export function ElTableroDeLlevar() {
       <ElTablero
         lo={datos}
         ahora={lo.ahora}
+        diferencia={lo.diferencia}
         tresColumnas={tresColumnas}
         pestana={pestana}
         haciendo={haciendo}
@@ -268,7 +269,7 @@ export function ElTableroDeLlevar() {
       {viendo !== null && rechazando === null && (
         <HojaDelPedidoDeUber
           p={viendo}
-          ahora={lo.ahora}
+          diferencia={lo.diferencia}
           listoALas={listoALas}
           haciendo={haciendo === viendo.id}
           alCerrar={() => {
@@ -299,6 +300,7 @@ export function ElTableroDeLlevar() {
 function ElTablero({
   lo,
   ahora,
+  diferencia,
   tresColumnas,
   pestana,
   haciendo,
@@ -314,6 +316,8 @@ function ElTablero({
 }: {
   readonly lo: LoDeLlevar;
   readonly ahora: number;
+  /** Lo que se adelanta el servidor, para la cuenta atrás de Uber, que cuenta segundos. */
+  readonly diferencia: number;
   readonly tresColumnas: boolean;
   readonly pestana: 'nuevos' | 'curso' | 'hechos';
   readonly haciendo: string | null;
@@ -340,7 +344,7 @@ function ElTablero({
             <TarjetaNuevaDeUber
               key={pedido.id}
               p={pedido}
-              ahora={ahora}
+              diferencia={diferencia}
               listoALas={listoALas}
               haciendo={haciendo === pedido.id}
               alAbrir={() => {
@@ -608,9 +612,13 @@ function LasLineas({ p }: { readonly p: PedidoParaLlevar }) {
             {plato.nombre}
             {(plato.opciones.length > 0 || plato.nota !== null) && (
               <small className="block letra-[12.5px] font-bold text-atencion">
-                {[...plato.opciones, ...(plato.nota === null ? [] : [`«${plato.nota}»`])].join(
-                  ' · ',
-                )}
+                {[
+                  ...plato.opciones,
+                  // La de Uber ya viene montada (lo elegido, «la nota» y la alergia, 0183): tal cual.
+                  ...(plato.nota === null
+                    ? []
+                    : [p.plataforma === 'uber_eats' ? plato.nota : `«${plato.nota}»`]),
+                ].join(' · ')}
               </small>
             )}
           </span>

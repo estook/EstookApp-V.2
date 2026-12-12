@@ -58,7 +58,11 @@ export function hastaCuandoSePausa(
 /** Los segundos que quedan para que llame Uber (nunca menos de cero). */
 export function losSegundosParaQueLlame(llegoEnMs: number, ahoraMs: number): number {
   const pasados = Math.floor((ahoraMs - llegoEnMs) / 1000);
-  return Math.max(0, SEGUNDOS_ANTES_DE_QUE_LLAME_UBER - pasados);
+  // Nunca más de 90: con la hora del aparato un poco por detrás, saldría «1:37».
+  return Math.min(
+    SEGUNDOS_ANTES_DE_QUE_LLAME_UBER,
+    Math.max(0, SEGUNDOS_ANTES_DE_QUE_LLAME_UBER - pasados),
+  );
 }
 
 /** «0:48»: la cuenta atrás, en minutos y segundos. */

@@ -1,7 +1,8 @@
 # 0183 · M29 · 1 · 2 · Uber Eats, los pedidos
 
 **Fecha:** 12 de diciembre de 2026
-**Estado:** **en construcción** en la rama `m29-1-2-uber-eats`. Sale de la
+**Estado:** **construida** en la rama `m29-1-2-uber-eats` (migración 0161), a falta de probarla con la
+tienda de prueba que Uber tiene que dar. Sale de la
 [0180](0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md) (aprobada con su maqueta) y sigue a la
 [0181](0181-m29-1-1-para-llevar-del-local.md) (Para llevar del local, en producción).
 **Maqueta:** [`docs/maquetas/m29-para-llevar-y-uber-eats.html`](../maquetas/m29-para-llevar-y-uber-eats.html), la misma:
@@ -84,7 +85,8 @@ Lo de la 0180 (4.1 a 4.7) que faltaba, sin cambiar la maqueta:
 1. **Conectar** (Ajustes del TPV › Integraciones, y Estook › Ajustes › Conexiones): el aviso de que solo
    un programa acepta los pedidos de la tienda, entrar en Uber (código de autorización con
    `eats.pos_provisioning`), elegir la tienda —**ya marcada por la dirección del local**— y activarla.
-   El token del dueño **se usa y se tira**: no se guarda. Desconectar quita la tienda.
+   El token del dueño **se guarda como mucho 15 minutos** y se borra al conectar (apartado 3, punto 3).
+   Desconectar quita la tienda.
 2. **Recibir**: el aviso firmado (`X-Uber-Signature`, HMAC-SHA256 del cuerpo con el secreto del cliente)
    se apunta una vez por `event_id` y se contesta `200` vacío **al momento**; el pedido se trae
    justo después, sin esperar al reloj, y el reloj de cada minuto repasa lo que se quedó sin traer.
@@ -95,8 +97,8 @@ Lo de la 0180 (4.1 a 4.7) que faltaba, sin cambiar la maqueta:
 4. **Listo** (en el tablero o en la cocina) se le dice a Uber. Lo que cancela el cliente
    (`orders.failure`) suena una vez, se tacha y avisa a la cocina.
 5. **La tienda**: pausar (15 min, 30, 1 hora o hasta mañana) y «vamos con retraso» (+10, +20 o +30
-   min durante una hora), con «Quitar el retraso»; **el tiempo de preparación de Ajustes se le manda a
-   Uber** al conectar y al cambiarlo.
+   min durante una hora); **el tiempo de preparación de Ajustes se le manda a Uber** al conectar y al
+   cambiarlo. «Quitar el retraso» **no se programa**: su llamada está sin comprobar (apartado 3, punto 8).
 6. **Las ventas**, con su canal y sin documento fiscal (apartado 1).
 
 **Las claves**: `UBER_CLIENT_ID` y `UBER_CLIENT_SECRET` en los secretos de Supabase (Richi, 12-dic), y
@@ -105,8 +107,45 @@ está abierto, en vez de romperse.
 
 ## 3 · Lo que decidió la IA
 
-_Se completa al cerrar la entrega._
+Lo que no decía la 0180 ni la maqueta, decidido al construir. **Los puntos 6 y 8 cambian algo de la
+maqueta**, porque Uber no da lo que hacía falta: se le cuentan a Richi al entregar.
 
 1. **El pedido se trae nada más acusar recibo, no con el reloj**: el reloj pasa cada minuto y Uber
    llama al local a los 90 segundos. El reloj se queda para lo que falle.
 2. **«Otro motivo» como cuarto motivo de rechazo**, con el `OTHER` de Uber.
+3. **El token del dueño se guarda como mucho 15 minutos**, no «se usa y se tira»: entre volver de Uber y
+   pulsar «Conectar esta tienda» pasa un rato, y activar la tienda lo necesita. Se borra al conectar, y el
+   reloj borra lo que pase de 15 minutos (`docs/legal/conservacion-de-datos.md`).
+4. **Los platos de Uber entran a 0 € y el total del pedido va en una línea aparte**
+   («Pedido de Uber Eats · #4F2C1», sin ir a cocina): Uber no da el precio de cada plato de forma
+   comprobada, y así las ventas cuadran con lo que pagó el cliente. El IVA de esa línea, el de la casa.
+5. **«Aceptar solos» lo hace la caja encendida**, no el servidor: así nunca se acepta un pedido sin nadie
+   con Estook TPV abierto que lo vea salir. Si Uber no contesta al aceptar, el pedido suena y se decide a
+   mano. Los comanderos suenan mientras tanto, si el aviso es de todos los aparatos.
+6. **En Acabados, «Espera al repartidor» y el botón «Ya lo recogió»**, en lugar de «El repartidor está
+   llegando» sin botón: Uber no avisa de dónde está el repartidor (no hay un aviso así en su
+   documentación), y sin el botón el pedido se quedaría ahí para siempre. «Ya lo recogió» cierra la
+   cuenta sin cobro, que ya se cobró en Uber, y las ventas la cuentan en Reparto.
+7. **Cómo se sabe de qué local es un pedido**: por `meta.user_id` del aviso, que según la referencia de
+   Uber es la tienda; si no viene, por la tienda del propio pedido.
+8. **«Quitar el retraso» no se programa**: la llamada que lo quitaría está marcada [VERIFICAR] (su cuerpo
+   no está en la documentación). El retraso dura su hora; volver a abrir una tienda pausada lo deja.
+9. **El reloj de Uber pasa cada minuto** (`/tareas/uber`, con `pg_cron`): trae lo que no se trajo y le
+   dice a Uber lo que la cocina acabó (hasta un minuto después); «Listo» en el tablero se le dice al
+   momento. Y cada hora borra lo que ya no se guarda.
+10. **Tres fallos nuevos, con su frase**: `uber_sin_abrir` (sin las claves), `uber_no_contesta` y
+    `uber_no_acepta`. Si Uber no contesta al aceptar, no queda nada a medias.
+11. **Glovo y Just Eat siguen en «Próximamente»** junto a Uber, como en la 1 · 1.
+12. **Sin conectar, la vista de «Los pedidos de Uber Eats, aquí» va dentro de Nuevos**, como la de la
+    1 · 1, y no tapa el tablero: los pedidos del local siguen a la vista.
+13. **El aviso suena en todo el aparato** (no solo en Para llevar), lee lo de llevar en todos los aparatos
+    de la sala y repite la campanada cada 2,2 s, como en la maqueta. Leerlo en todos cuesta poco y es lo
+    que hace que un pedido no se pierda.
+14. **La cuenta atrás tiene su propio reloj de un segundo** (el del tablero va de diez en diez) y nunca
+    pasa de 1:30, aunque la hora del aparato vaya algo por detrás.
+15. **La vuelta de Uber trae `?uber=…` detrás del `#`**: Estook TPV lo ignora al elegir la pantalla y lo
+    quita al llegar, para que «atrás» no vuelva a Uber.
+16. **Un Uber de mentira en la API de pruebas**, como el Stripe y el Verifacti de mentira: «entrar en Uber»
+    vuelve al momento y cada conexión tiene sus tiendas, para que la e2e haga el camino entero.
+17. **`erasableSyntaxOnly` en el servidor**: la API de pruebas corre con Node quitando solo los tipos, y
+    un `readonly` en un constructor la tiraba al arrancar. Ahora lo dice `pnpm tipos` (lección 316).

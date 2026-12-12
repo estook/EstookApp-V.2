@@ -25,7 +25,7 @@ import {
   type Icono,
 } from '@estook/iconos';
 import { puedeEditar } from '@estook/permisos';
-import { Hoja } from '@estook/ui';
+import { Hoja, usarElReloj } from '@estook/ui';
 import { tocarLaCampanada } from '../cocina/sonidos.ts';
 import { usarAcciones } from '../ganchos/usarLaSala.ts';
 import { usarLoDeLlevar } from '../ganchos/usarLoDeLlevar.ts';
@@ -260,7 +260,16 @@ function LaNotaDelPedido({ notas }: { readonly notas: string | null }) {
 }
 
 /** «Acepta en 0:48 o Uber llama al local»; a cero, «Uber está llamando al local». */
-function LaCuentaAtras({ p, ahora }: { readonly p: PedidoDeUberEnNuevos; readonly ahora: number }) {
+function LaCuentaAtras({
+  p,
+  diferencia,
+}: {
+  readonly p: PedidoDeUberEnNuevos;
+  /** Lo que se adelanta el servidor: la cuenta es la misma en todos los aparatos. */
+  readonly diferencia: number;
+}) {
+  // Cuenta segundos: su propio reloj, que late cada segundo (el del tablero va de diez en diez).
+  const ahora = usarElReloj() + diferencia;
   if (p.programado) {
     return (
       <p className="flex items-center gap-e2 rounded-[12px] bg-info-suave px-[10px] py-e2 letra-[13.5px] font-bold text-info">
@@ -328,7 +337,7 @@ function LosDosBotones({
 
 export function TarjetaNuevaDeUber({
   p,
-  ahora,
+  diferencia,
   listoALas,
   haciendo,
   alAbrir,
@@ -336,7 +345,7 @@ export function TarjetaNuevaDeUber({
   alAceptar,
 }: {
   readonly p: PedidoDeUberEnNuevos;
-  readonly ahora: number;
+  readonly diferencia: number;
   readonly listoALas: string;
   readonly haciendo: boolean;
   readonly alAbrir: () => void;
@@ -365,7 +374,7 @@ export function TarjetaNuevaDeUber({
       </div>
       <LosPlatosDeUber platos={p.platos} />
       <LaNotaDelPedido notas={p.notas} />
-      <LaCuentaAtras p={p} ahora={ahora} />
+      <LaCuentaAtras p={p} diferencia={diferencia} />
       <LosDosBotones
         listoALas={listoALas}
         haciendo={haciendo}
@@ -418,7 +427,7 @@ function ChipDeLaHoja({
 /** El pedido entero, al tocar su tarjeta en Nuevos. */
 export function HojaDelPedidoDeUber({
   p,
-  ahora,
+  diferencia,
   listoALas,
   haciendo,
   alCerrar,
@@ -426,7 +435,7 @@ export function HojaDelPedidoDeUber({
   alAceptar,
 }: {
   readonly p: PedidoDeUberEnNuevos;
-  readonly ahora: number;
+  readonly diferencia: number;
   readonly listoALas: string;
   readonly haciendo: boolean;
   readonly alCerrar: () => void;
@@ -474,7 +483,7 @@ export function HojaDelPedidoDeUber({
             <span className="tabular-nums">{eurosConSimbolo(p.totalCentimos)}</span>
           </p>
         )}
-        <LaCuentaAtras p={p} ahora={ahora} />
+        <LaCuentaAtras p={p} diferencia={diferencia} />
       </div>
     </Hoja>
   );
@@ -621,9 +630,11 @@ export function ElAvisoDeUber() {
     uber?.tienda?.aceptarSolos === true &&
     enLaCaja &&
     puedeEditar(yo.permisos, 'accion.tomar_nota');
-  const porDecidir = solos ? [] : nuevos;
   const yaOidos = useRef(new Set<string>());
   const yaAceptados = useRef(new Set<string>());
+  // Lo que la caja no pudo aceptar sola (Uber no contestó): suena, y se decide a mano.
+  const [sinAceptar, setSinAceptar] = useState<ReadonlySet<string>>(() => new Set());
+  const porDecidir = solos ? nuevos.filter((p) => sinAceptar.has(p.id)) : nuevos;
 
   // Lo nuevo por decidir: suena ya y cada poco, hasta que no quede nada.
   const hayQueSonar = suena && porDecidir.length > 0;
@@ -637,6 +648,7 @@ export function ElAvisoDeUber() {
   }, [hayQueSonar]);
 
   // Lo que entra solo y lo que cancela el cliente: suenan una vez cada uno.
+  // (Lo que la caja no pudo aceptar ya suena arriba, hasta decidir.)
   const unaVez = [...(solos ? nuevos : []), ...(uber?.cancelados ?? [])].map((p) => p.id);
   const clave = unaVez.join(',');
   useEffect(() => {
@@ -653,7 +665,9 @@ export function ElAvisoDeUber() {
     for (const p of nuevos) {
       if (yaAceptados.current.has(p.id)) continue;
       yaAceptados.current.add(p.id);
-      void ejecutar('aceptar_pedido_de_uber', { pedido_id: p.id });
+      void ejecutar('aceptar_pedido_de_uber', { pedido_id: p.id }).then((hecho) => {
+        if (!hecho.ok) setSinAceptar((antes) => new Set([...antes, p.id]));
+      });
     }
   }, [solos, nuevos, ejecutar]);
 

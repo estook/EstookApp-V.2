@@ -126,6 +126,7 @@ async function unLocalConSuCaja(page: Page, request: APIRequestContext, info: Te
   await page.keyboard.type(pin);
   await page.getByRole('button', { name: 'Entrar sin fichar' }).click();
   await expect(page).toHaveURL(/#\/rapida$/, { timeout: 15_000 });
+  return { localId: yo.local.id };
 }
 
 /** Con CAPTURAS_DE_LLEVAR=1 deja una foto de cada pantalla. */
@@ -295,13 +296,15 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
 });
 
 /** Un pedido de Uber Eats que «entra»: el aviso, firmado como Uber, por la puerta de verdad. */
-async function entraUnPedidoDeUber(request: APIRequestContext, tienda: string): Promise<string> {
-  const pedido = `pedido-e2e-${randomUUID()}`;
+async function entraUnPedidoDeUber(request: APIRequestContext, localId: string): Promise<string> {
+  // El Uber de mentira saca la tienda del local del id del pedido: así no hace falta saber cuál es,
+  // y dos pruebas que conectan a la vez no se cruzan. Sin `meta.user_id`, se mira la del pedido.
+  const pedido = `pedido-${localId}-${randomUUID()}`;
   const cuerpo = JSON.stringify({
     event_id: randomUUID(),
     event_type: 'orders.notification',
     event_time: Date.now(),
-    meta: { resource_id: pedido, user_id: tienda, status: 'pos' },
+    meta: { resource_id: pedido, status: 'pos' },
   });
   const firma = createHmac('sha256', SECRETO_DE_UBER_DE_MENTIRA).update(cuerpo).digest('hex');
   const respuesta = await request.post(`${API}/uber/aviso`, {
@@ -328,7 +331,7 @@ test('uber eats: conectar, aceptar, listo, ya lo recogió, rechazar y pausar', a
 }, info) => {
   test.setTimeout(180_000);
   const foto = lasFotos(page, info);
-  await unLocalConSuCaja(page, request, info);
+  const { localId } = await unLocalConSuCaja(page, request, info);
   const enElMovil = (page.viewportSize()?.width ?? 1280) < 1024;
   const verLaColumna = async (nombre: string) => {
     if (!enElMovil) return;
@@ -360,16 +363,16 @@ test('uber eats: conectar, aceptar, listo, ya lo recogió, rechazar y pausar', a
   await expect(page).toHaveURL(/#\/llevar$/, { timeout: 15_000 });
 
   // ── Entra un pedido: suena, con su cuenta atrás ──
-  if (!enElMovil) {
-    await expect(page.getByRole('button', { name: 'Uber Eats: Abierta' })).toBeVisible({
-      timeout: 15_000,
-    });
-  }
+  // La tienda, arriba; en el móvil, debajo de las pestañas.
+  await expect(page.getByRole('button', { name: 'Uber Eats: Abierta' })).toBeVisible({
+    timeout: 15_000,
+  });
   await verLaColumna('Nuevos');
   await expect(page.getByText(/^Nada por aceptar/)).toBeVisible({ timeout: 15_000 });
-  const codigo = await entraUnPedidoDeUber(request, 'tienda-de-pruebas-centro');
+  const codigo = await entraUnPedidoDeUber(request, localId);
   // Aquí no hay toque al segundo (la API de pruebas lo da de mentira): se recarga.
   await recargarSinQueSeCaiga(page);
+  await verLaColumna('Nuevos');
   const laura = page.getByRole('article', { name: `Uber Eats: Laura G., #${codigo}` });
   await expect(laura).toBeVisible({ timeout: 20_000 });
   await expect(laura).toContainText('Alergia: Frutos secos');
@@ -384,6 +387,10 @@ test('uber eats: conectar, aceptar, listo, ya lo recogió, rechazar y pausar', a
   await verLaColumna('En curso');
   const enCurso = page.getByRole('article', { name: 'Laura G.', exact: true });
   await expect(enCurso).toContainText(`#${codigo} · 24,50 €`, { timeout: 15_000 });
+  // La nota del cliente, una vez entre comillas (no «««…»»»), y la alergia para la cocina.
+  await expect(enCurso).toContainText('«Muy hechas»');
+  await expect(enCurso).not.toContainText('««');
+  await expect(enCurso).toContainText('ALERGIA: Frutos secos');
   await foto('u4-en-curso');
   await enCurso.getByRole('button', { name: 'Listo', exact: true }).click();
 
@@ -399,7 +406,7 @@ test('uber eats: conectar, aceptar, listo, ya lo recogió, rechazar y pausar', a
 
   // ── Otro, que se rechaza con su motivo ──
   await verLaColumna('Nuevos');
-  const otro = await entraUnPedidoDeUber(request, 'tienda-de-pruebas-centro');
+  const otro = await entraUnPedidoDeUber(request, localId);
   await recargarSinQueSeCaiga(page);
   await verLaColumna('Nuevos');
   const elOtro = page.getByRole('article', { name: `Uber Eats: Laura G., #${otro}` });

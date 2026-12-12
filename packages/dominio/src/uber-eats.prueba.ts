@@ -12,6 +12,8 @@ describe('Uber Eats (0183)', () => {
   it('la cuenta atrás de los 90 segundos, sin bajar de cero', () => {
     expect(losSegundosParaQueLlame(a('21:33:00'), a('21:33:42'))).toBe(48);
     expect(losSegundosParaQueLlame(a('21:33:00'), a('21:35:00'))).toBe(0);
+    // Con el reloj por detrás de cuando llegó, no pasa de 90 («1:37» no puede ser).
+    expect(losSegundosParaQueLlame(a('21:33:07'), a('21:33:00'))).toBe(90);
     expect(laCuentaAtras(48)).toBe('0:48');
     expect(laCuentaAtras(82)).toBe('1:22');
     expect(laCuentaAtras(-3)).toBe('0:00');

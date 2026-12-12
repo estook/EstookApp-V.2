@@ -15,7 +15,8 @@ import {
  *   · **Conectar**: la «página de Uber» es la propia vuelta, con un código de mentira; así el viaje
  *     entero (Estook → Uber → Estook → elegir la tienda) se prueba en el navegador sin Uber.
  *   · **Un pedido**: se avisa firmado con el secreto de pruebas a `/api/uber/aviso`, y al traerlo
- *     contesta el que se le puso con `ponerPedido`, o uno de siempre (Laura G., tres platos).
+ *     contesta el que se le puso en `lo.pedidos`, o el de la maqueta (Laura G., tres platos), de la
+ *     tienda del local si su id es `pedido-<local>-…`.
  */
 export const SECRETO_DE_UBER_DE_MENTIRA = 'el-secreto-de-uber-de-mentira';
 
@@ -89,8 +90,17 @@ export function uberDeMentira({
     tiempos: [],
     noContesta: false,
   };
-  // La tienda que se conectó: a ella van los pedidos de siempre.
+  // La tienda que se conectó la última: a ella van los pedidos de siempre.
   let conectada = tiendas[0]?.id ?? 'tienda-de-mentira';
+  // **Cada conexión, sus tiendas** (las e2e corren a la vez contra la misma API): el código lleva el
+  // `state` de la conexión, el token del dueño lo lleva detrás, y sus tiendas también. Así dos locales
+  // que conectan a la vez no se quitan la tienda. Y de qué local es cada tienda, al activarla.
+  const laDeCadaLocal = new Map<string, string>();
+  const elSufijo = (token: string) =>
+    token
+      .replace(/[^0-9a-z]/gi, '')
+      .slice(-8)
+      .toLowerCase();
   function siNoContesta() {
     if (lo.noContesta) throw new UberNoContesta(null, 'de mentira');
   }
@@ -99,11 +109,13 @@ export function uberDeMentira({
     vuelta,
     laFirmaEsSuya: (cuerpo, cabecera) => laFirmaEsDeUber(cuerpo, cabecera, secreto),
     direccionParaConectar: (laVuelta, estado) =>
-      `${laVuelta}?code=codigo-de-mentira&state=${encodeURIComponent(estado)}`,
-    tokenDelDueno: async () => 'token-del-dueno',
-    tiendasDelDueno: async () => [...tiendas],
+      `${laVuelta}?code=${encodeURIComponent(`codigo-${estado}`)}&state=${encodeURIComponent(estado)}`,
+    tokenDelDueno: async (codigo) => `token-del-dueno-${codigo}`,
+    tiendasDelDueno: async (token) =>
+      tiendas.map((t) => ({ ...t, id: `${t.id}-${elSufijo(token)}` })),
     activar: async (_token, tienda, local) => {
       conectada = tienda;
+      laDeCadaLocal.set(local, tienda);
       lo.activadas.push({ tienda, local });
     },
     desactivar: async (tienda) => {
@@ -115,7 +127,10 @@ export function uberDeMentira({
     }),
     traerPedido: async (_token, id) => {
       siNoContesta();
-      return lo.pedidos.get(id) ?? unPedidoDeUber(id, conectada);
+      // `pedido-<local>-…`: el de la tienda que conectó ese local.
+      const local = /^pedido-([0-9a-f-]{36})-/.exec(id)?.[1];
+      const tienda = (local === undefined ? undefined : laDeCadaLocal.get(local)) ?? conectada;
+      return lo.pedidos.get(id) ?? unPedidoDeUber(id, tienda);
     },
     aceptar: async (_token, id) => {
       siNoContesta();

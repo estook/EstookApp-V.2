@@ -122,13 +122,15 @@ export function LasIntegracionesEnAjustes() {
         {ajustes.plataformas.map((p) => (
           <li
             key={p.id}
-            className="flex items-center gap-e3 rounded-[18px] border border-borde bg-superficie p-e3"
+            className="flex items-center gap-[10px] rounded-[18px] border border-borde bg-superficie p-e3"
           >
             <LogoDePlataforma id={p.id} tam={46} apagado={p.estado === 'proximamente'} />
             <span className="flex min-w-0 flex-1 flex-col leading-[1.2]">
-              <b className="letra-[15px] font-bold">{LOS_NOMBRES[p.id]}</b>
+              <b className="truncate whitespace-nowrap letra-[15px] font-bold">
+                {LOS_NOMBRES[p.id]}
+              </b>
               <span
-                className={`letra-[12.5px] font-semibold ${p.estado === 'conectada' ? 'text-bien' : p.estado === 'sin_conectar' ? 'text-mal' : 'text-texto-tenue'}`}
+                className={`truncate whitespace-nowrap letra-[12.5px] font-semibold ${p.estado === 'conectada' ? 'text-bien' : p.estado === 'sin_conectar' ? 'text-mal' : 'text-texto-tenue'}`}
               >
                 {p.estado === 'conectada'
                   ? p.id === 'uber_eats' && uber?.tienda != null
@@ -145,7 +147,7 @@ export function LasIntegracionesEnAjustes() {
                 onClick={() => {
                   setConectando(true);
                 }}
-                className="shrink-0 rounded-[12px] px-e3 py-e2 letra-[14px] font-extrabold boton-naranja"
+                className="shrink-0 rounded-[12px] px-[12px] py-e2 letra-[14px] font-extrabold boton-naranja"
               >
                 Conectar
               </button>

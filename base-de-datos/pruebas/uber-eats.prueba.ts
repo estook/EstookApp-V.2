@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/require-await -- hace de Uber, que contesta por la red: el puerto es asíncrono aunque aquí la respuesta esté en memoria */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { tokenDelAparato } from '@estook/dominio';
+import { centimos, tokenDelAparato } from '@estook/dominio';
 import { codigoEn } from '../../servidor/dominio/doble-factor.ts';
 import { verifactiDeMentira } from '../../servidor/facturacion/verifacti-de-mentira.ts';
 import { pdfDeMentira } from '../../servidor/infraestructura/pdf.ts';
@@ -80,7 +80,7 @@ const TIENDAS: TiendaDeUber[] = [
   { id: TIENDA, nombre: 'Bar Centro', calle: null, ciudad: null, codigoPostal: null },
 ];
 function siNoContesta() {
-  if (lo.noContesta) throw new UberNoContesta('Uber no contesta (de mentira)');
+  if (lo.noContesta) throw new UberNoContesta(null, 'de mentira');
 }
 const uberDeMentira: Uber = {
   entorno: 'pruebas',
@@ -157,7 +157,7 @@ function unPedido(id: string, codigo: string, cambios: Partial<PedidoDeUber> = {
     ],
     notas: 'Llamar al timbre',
     listoA: null,
-    totalCentimos: 2450,
+    totalCentimos: centimos(2450),
     porQueFallo: null,
     ...cambios,
   };

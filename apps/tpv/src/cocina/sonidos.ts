@@ -90,3 +90,31 @@ export function tocar(sonido: Sonido): void {
     oscilador.stop(ahora + empieza + dura + 0.02);
   }
 }
+
+/**
+ * **El aviso de un pedido de una plataforma** (M29 · 1 · 2, 0183; maqueta): una campanada de dos
+ * tonos, dos veces, distinta de los pitidos de la cocina para que se sepa que es Uber Eats. Quien la
+ * llama la repite hasta que se acepta o se rechaza.
+ */
+export function tocarLaCampanada(): void {
+  const ctx = elContexto();
+  if (ctx === null) return;
+  if (ctx.state !== 'running') void ctx.resume();
+  const ahora = ctx.currentTime;
+  const notas: readonly Nota[] = [0, 0.36].flatMap((d) => [
+    [1046, d, 0.16] as const,
+    [784, d + 0.17, 0.16] as const,
+  ]);
+  for (const [frecuencia, empieza, dura] of notas) {
+    const oscilador = ctx.createOscillator();
+    const volumen = ctx.createGain();
+    oscilador.type = 'square';
+    oscilador.frequency.value = frecuencia;
+    volumen.gain.setValueAtTime(0.0001, ahora + empieza);
+    volumen.gain.exponentialRampToValueAtTime(VOLUMEN * 0.6, ahora + empieza + 0.02);
+    volumen.gain.exponentialRampToValueAtTime(0.0001, ahora + empieza + dura);
+    oscilador.connect(volumen).connect(ctx.destination);
+    oscilador.start(ahora + empieza);
+    oscilador.stop(ahora + empieza + dura + 0.02);
+  }
+}

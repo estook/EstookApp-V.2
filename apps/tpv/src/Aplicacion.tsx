@@ -24,6 +24,7 @@ import { ContextoAlSegundo, usarEscucharAlSegundo } from './ganchos/usarLaSala.t
 import { usarSesion } from './sesion/Sesion.tsx';
 import { LosAvisos } from './avisos/LosAvisos.tsx';
 import { LasReservasDelTpv } from './reservas/LasReservasDelTpv.tsx';
+import { ElAvisoDeUber } from './llevar/LoDeUber.tsx';
 
 /**
  * Estook TPV (T1 · La puerta, decisión 0107): **una aplicación aparte**, en
@@ -120,6 +121,8 @@ function Dentro() {
       {/* **Los avisos** (0148, entrega 2 · 2): arriba a la derecha y en la campana, en todo lo de la
           sala. Quien no toma nota no tiene sala que atender; y el editor de la sala, a lo suyo. */}
       {tomaNota && direccion !== 'sala/editar' && <LosAvisos />}
+      {/* **Uber Eats** (0183): lo nuevo suena hasta decidir, esté donde esté la sala. */}
+      {tomaNota && <ElAvisoDeUber />}
       <GiraElAparato />
     </ContextoAlSegundo.Provider>
   );

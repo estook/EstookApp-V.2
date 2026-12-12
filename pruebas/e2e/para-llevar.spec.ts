@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { createHmac, randomUUID } from 'node:crypto';
+import { expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, sinElAlta, unico } from './cuenta-nueva.ts';
 import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
@@ -8,12 +9,13 @@ import {
   CLAVE_DE_EJEMPLO,
 } from '../../base-de-datos/semillas/claves-de-ejemplo.ts';
 import { LA_PUERTA } from './la-puerta-del-tpv.ts';
+import { SECRETO_DE_UBER_DE_MENTIRA } from '../../servidor/infraestructura/uber-de-mentira.ts';
 
 /**
  * **Para llevar del local** (M29 · 1 · 1, decisión 0181; maqueta del 11-dic), desde la pantalla y con una
  * cuenta nueva de la casa, con la empresa de pruebas de Hacienda:
  *
- *   · **el tablero**: tres columnas, y Uber Eats, Glovo y Just Eat en «Próximamente»
+ *   · **el tablero**: tres columnas; Glovo y Just Eat en «Próximamente», y Uber Eats por conectar
  *   · **la hoja del cliente**: sin nombre no se sigue; a domicilio, con su teléfono, su calle y con
  *     cuánto paga. Arriba de la venta, quién es y cómo paga; abajo, **un solo botón, «Mandar a cocina»**
  *   · en el tablero, **en curso** con su hora; **«Listo»** lo pasa a Acabados; **«Cobrar»** en efectivo,
@@ -38,17 +40,11 @@ async function comoAdmin(request: APIRequestContext): Promise<string> {
   return datos.token;
 }
 
-test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el cliente recordado e Integraciones', async ({
-  page,
-  request,
-}, info) => {
-  test.setTimeout(180_000);
-  // Con CAPTURAS_DE_LLEVAR=1 deja una foto de cada pantalla.
-  const foto = async (paso: string) => {
-    if (process.env['CAPTURAS_DE_LLEVAR'] === undefined) return;
-    await page.screenshot({ path: info.outputPath(`${paso}.png`), fullPage: true });
-  };
-
+/**
+ * Un local nuevo de la casa, con su carta y su caja, y dentro por «Venta rápida» con el PIN. Deja
+ * una venta de la barra mandada y sin cobrar (Mikel), para «1 sin cobrar».
+ */
+async function unLocalConSuCaja(page: Page, request: APIRequestContext, info: TestInfo) {
   // ── La cuenta: nueva y de la casa, que es quien puede llevar la empresa de pruebas ──
   const correo = `llevar-${unico(info)}@correo-de-prueba.com`;
   await cuentaNueva(page, request, correo, 'Bar Llevar');
@@ -130,6 +126,23 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
   await page.keyboard.type(pin);
   await page.getByRole('button', { name: 'Entrar sin fichar' }).click();
   await expect(page).toHaveURL(/#\/rapida$/, { timeout: 15_000 });
+}
+
+/** Con CAPTURAS_DE_LLEVAR=1 deja una foto de cada pantalla. */
+function lasFotos(page: Page, info: TestInfo) {
+  return async (paso: string) => {
+    if (process.env['CAPTURAS_DE_LLEVAR'] === undefined) return;
+    await page.screenshot({ path: info.outputPath(`${paso}.png`), fullPage: true });
+  };
+}
+
+test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el cliente recordado e Integraciones', async ({
+  page,
+  request,
+}, info) => {
+  test.setTimeout(180_000);
+  const foto = lasFotos(page, info);
+  await unLocalConSuCaja(page, request, info);
   // Por debajo de 1024 (la tablet de pie y el móvil), el pedido sube desde una barra y el tablero va
   // en pestañas: Nuevos, En curso y Acabados.
   const enElMovil = (page.viewportSize()?.width ?? 1280) < 1024;
@@ -159,12 +172,13 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
       await expect(page.getByRole('region', { name: columna })).toBeVisible({ timeout: 15_000 });
     }
   }
-  // Arriba, las plataformas en «Próximamente»; en Nuevos, que pronto entrarán solas.
+  // Arriba, Glovo y Just Eat en «Próximamente»; en Nuevos, Uber Eats por conectar (0183).
   if (!enElMovil) {
     await expect(page.getByText('Próximamente').first()).toBeVisible({ timeout: 15_000 });
   }
   await verLaColumna('Nuevos');
-  await expect(page.getByText(/^Muy pronto: entrarán solos/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Los pedidos de Uber Eats, aquí')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Conectar Uber Eats' })).toBeVisible();
   await foto('02-el-tablero-vacio');
 
   // ── «Para llevar del local»: primero el cliente ──
@@ -278,4 +292,150 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
     { timeout: 15_000 },
   );
   await foto('09-integraciones');
+});
+
+/** Un pedido de Uber Eats que «entra»: el aviso, firmado como Uber, por la puerta de verdad. */
+async function entraUnPedidoDeUber(request: APIRequestContext, tienda: string): Promise<string> {
+  const pedido = `pedido-e2e-${randomUUID()}`;
+  const cuerpo = JSON.stringify({
+    event_id: randomUUID(),
+    event_type: 'orders.notification',
+    event_time: Date.now(),
+    meta: { resource_id: pedido, user_id: tienda, status: 'pos' },
+  });
+  const firma = createHmac('sha256', SECRETO_DE_UBER_DE_MENTIRA).update(cuerpo).digest('hex');
+  const respuesta = await request.post(`${API}/uber/aviso`, {
+    headers: { 'content-type': 'application/json', 'x-uber-signature': firma },
+    data: cuerpo,
+  });
+  expect(respuesta.status()).toBe(200);
+  // El código que se canta: lo saca el Uber de mentira de las cinco últimas letras del pedido.
+  return pedido
+    .replace(/[^0-9a-z]/gi, '')
+    .slice(-5)
+    .toUpperCase();
+}
+
+/**
+ * **Uber Eats** (M29 · 1 · 2, decisión 0183; maqueta del 11-dic), con el Uber de mentira de la API de
+ * pruebas: se conecta desde Ajustes › Integraciones en tres pasos; un pedido entra en Nuevos con su
+ * cuenta atrás, **«Aceptar»** lo manda a cocina, «Listo» lo deja esperando al repartidor y **«Ya lo
+ * recogió»** lo saca; otro se **rechaza** con su motivo, y la tienda se **pausa** y se vuelve a abrir.
+ */
+test('uber eats: conectar, aceptar, listo, ya lo recogió, rechazar y pausar', async ({
+  page,
+  request,
+}, info) => {
+  test.setTimeout(180_000);
+  const foto = lasFotos(page, info);
+  await unLocalConSuCaja(page, request, info);
+  const enElMovil = (page.viewportSize()?.width ?? 1280) < 1024;
+  const verLaColumna = async (nombre: string) => {
+    if (!enElMovil) return;
+    await page
+      .getByRole('tablist', { name: 'Para llevar' })
+      .getByRole('tab', { name: new RegExp(`^${nombre}`) })
+      .click();
+  };
+
+  // ── Conectar: el aviso, «Entrar en Uber Eats», elegir la tienda ──
+  await abrirSinQueSeCaiga(page, `${TPV}#/ajustes/integraciones`);
+  const plataformas = page.getByRole('list', { name: 'Las plataformas' });
+  await expect(plataformas).toContainText('Sin conectar', { timeout: 15_000 });
+  await plataformas.getByRole('button', { name: 'Conectar', exact: true }).click();
+  const conectar = page.getByRole('dialog', { name: 'Conectar Uber Eats' });
+  await expect(conectar.getByText('Solo un programa acepta tus pedidos')).toBeVisible();
+  await foto('u1-conectar');
+  await conectar.getByRole('button', { name: 'Entrar en Uber Eats' }).click();
+  // El Uber de mentira vuelve al momento: la hoja sigue en «Elige tu tienda».
+  await expect(conectar.getByText('Las tiendas de tu cuenta de Uber Eats:')).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page).toHaveURL(/#\/ajustes\/integraciones$/);
+  await conectar.getByRole('radio', { name: /IKATZ Centro/ }).click();
+  await foto('u2-elige-la-tienda');
+  await conectar.getByRole('button', { name: 'Conectar esta tienda' }).click();
+  await expect(conectar.getByText('Uber Eats conectado')).toBeVisible({ timeout: 15_000 });
+  await conectar.getByRole('button', { name: 'Ir a Para llevar' }).click();
+  await expect(page).toHaveURL(/#\/llevar$/, { timeout: 15_000 });
+
+  // ── Entra un pedido: suena, con su cuenta atrás ──
+  if (!enElMovil) {
+    await expect(page.getByRole('button', { name: 'Uber Eats: Abierta' })).toBeVisible({
+      timeout: 15_000,
+    });
+  }
+  await verLaColumna('Nuevos');
+  await expect(page.getByText(/^Nada por aceptar/)).toBeVisible({ timeout: 15_000 });
+  const codigo = await entraUnPedidoDeUber(request, 'tienda-de-pruebas-centro');
+  // Aquí no hay toque al segundo (la API de pruebas lo da de mentira): se recarga.
+  await recargarSinQueSeCaiga(page);
+  const laura = page.getByRole('article', { name: `Uber Eats: Laura G., #${codigo}` });
+  await expect(laura).toBeVisible({ timeout: 20_000 });
+  await expect(laura).toContainText('Alergia: Frutos secos');
+  await expect(laura).toContainText(/Acepta en \d:\d{2} o\s?Uber llama al local/);
+  await foto('u3-un-pedido-nuevo');
+
+  // ── Aceptar: a cocina, en curso con su código ──
+  await laura.getByRole('button', { name: /^Aceptar/ }).click();
+  await expect(page.getByText(`#${codigo} aceptado: ya está en cocina.`)).toBeVisible({
+    timeout: 15_000,
+  });
+  await verLaColumna('En curso');
+  const enCurso = page.getByRole('article', { name: 'Laura G.', exact: true });
+  await expect(enCurso).toContainText(`#${codigo} · 24,50 €`, { timeout: 15_000 });
+  await foto('u4-en-curso');
+  await enCurso.getByRole('button', { name: 'Listo', exact: true }).click();
+
+  // ── Listo: espera al repartidor; «Ya lo recogió» lo saca ──
+  await verLaColumna('Acabados');
+  await expect(enCurso).toContainText('Espera al repartidor', { timeout: 15_000 });
+  await foto('u5-espera-al-repartidor');
+  await enCurso.getByRole('button', { name: 'Ya lo recogió' }).click();
+  await expect(page.getByRole('article', { name: 'Laura G.', exact: true })).toHaveCount(0, {
+    timeout: 15_000,
+  });
+  await expect(page.getByText('Ya salieron')).toBeVisible();
+
+  // ── Otro, que se rechaza con su motivo ──
+  await verLaColumna('Nuevos');
+  const otro = await entraUnPedidoDeUber(request, 'tienda-de-pruebas-centro');
+  await recargarSinQueSeCaiga(page);
+  await verLaColumna('Nuevos');
+  const elOtro = page.getByRole('article', { name: `Uber Eats: Laura G., #${otro}` });
+  await expect(elOtro).toBeVisible({ timeout: 20_000 });
+  await elOtro.getByRole('button', { name: 'Rechazar', exact: true }).click();
+  const rechazar = page.getByRole('dialog', { name: 'Rechazar el pedido' });
+  await rechazar.getByRole('button', { name: /cocina/i }).click();
+  await foto('u6-rechazar');
+  await rechazar.getByRole('button', { name: 'Rechazar el pedido' }).click();
+  await expect(page.getByText(`#${otro} rechazado: Uber se lo dice al cliente.`)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(elOtro).toHaveCount(0);
+
+  // ── La tienda: con retraso, pausada 30 min y abierta otra vez ──
+  await page.getByRole('button', { name: /^Uber Eats: / }).click();
+  await page
+    .getByRole('menu', { name: 'La tienda en Uber Eats' })
+    .getByRole('menuitem', { name: 'Retraso de 20 min' })
+    .click();
+  await expect(page.getByRole('button', { name: 'Uber Eats: Con retraso' })).toContainText(
+    '+20 min',
+    { timeout: 15_000 },
+  );
+  const tienda = page.getByRole('button', { name: /^Uber Eats: / });
+  await tienda.click();
+  const menu = page.getByRole('menu', { name: 'La tienda en Uber Eats' });
+  await menu.getByRole('menuitem', { name: 'Pausar 30 min' }).click();
+  await expect(page.getByRole('button', { name: 'Uber Eats: Pausada' })).toBeVisible({
+    timeout: 15_000,
+  });
+  await foto('u7-pausada');
+  await page.getByRole('button', { name: 'Uber Eats: Pausada' }).click();
+  await menu.getByRole('menuitem', { name: /^Volver a abrir/ }).click();
+  // Abierta otra vez, y el retraso sigue hasta su hora: quitarlo antes no se programa ([VERIFICAR]).
+  await expect(page.getByRole('button', { name: 'Uber Eats: Con retraso' })).toBeVisible({
+    timeout: 15_000,
+  });
 });

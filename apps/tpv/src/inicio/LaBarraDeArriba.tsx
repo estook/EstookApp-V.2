@@ -215,7 +215,9 @@ function DondeIr({ sitio: s }: { readonly sitio: UnSitio }) {
       />
       <span>{s.texto}</span>
       {s.cuantos !== null && (
-        <span className="grid h-5 min-w-5 place-items-center rounded-[10px] bg-[var(--relieve-fuerte)] px-[6px] text-etiqueta font-extrabold text-texto-suave max-lg:hidden">
+        <span
+          className={`${s.urgente === true ? 'cuenta-que-late ' : ''}grid h-5 min-w-5 place-items-center rounded-[10px] bg-[var(--relieve-fuerte)] px-[6px] text-etiqueta font-extrabold text-texto-suave max-lg:hidden`}
+        >
           {s.cuantos}
         </span>
       )}

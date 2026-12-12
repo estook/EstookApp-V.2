@@ -441,24 +441,24 @@ export function cuerpoDelAlta(localId: string) {
 
 /** Uber no contesta, o contesta un 5xx: se puede reintentar. */
 export class UberNoContesta extends Error {
-  constructor(
-    readonly estado: number | null,
-    porque: string,
-  ) {
+  // Sin `readonly` en el constructor: la API de pruebas corre con Node quitando solo los tipos.
+  readonly estado: number | null;
+  constructor(estado: number | null, porque: string) {
     super(`Uber no contesta (${estado === null ? 'sin respuesta' : String(estado)}): ${porque}`);
     this.name = 'UberNoContesta';
+    this.estado = estado;
   }
 }
 
 /** Uber dice que no (un 4xx): reintentarlo no lo arregla. */
 export class UberNoLoAcepta extends Error {
-  constructor(
-    readonly estado: number,
-    readonly codigo: string | null,
-    porque: string,
-  ) {
+  readonly estado: number;
+  readonly codigo: string | null;
+  constructor(estado: number, codigo: string | null, porque: string) {
     super(`Uber no lo acepta (${String(estado)}${codigo === null ? '' : ` ${codigo}`}): ${porque}`);
     this.name = 'UberNoLoAcepta';
+    this.estado = estado;
+    this.codigo = codigo;
   }
 }
 

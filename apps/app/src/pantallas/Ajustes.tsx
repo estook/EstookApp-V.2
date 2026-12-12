@@ -64,6 +64,7 @@ import { CuandoEsLlegarTarde } from './CuandoEsLlegarTarde.tsx';
 import { LasPausas } from './LasPausas.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { ComoEntranTusVentas } from '../servicio/ComoEntranTusVentas.tsx';
+import { UberEatsEnEstook } from '../servicio/UberEatsEnEstook.tsx';
 import { preguntarDondeEstoy } from '../ganchos/usarFichar.ts';
 import { TusPreciosDeCompra } from '../almacen/TusPreciosDeCompra.tsx';
 import { TusObjetivos } from './TusObjetivos.tsx';
@@ -516,6 +517,9 @@ function LaSeccion({
         <>
           <Ancla id="tus-ventas">
             <ComoEntranTusVentas modo="ajustes" />
+          </Ancla>
+          <Ancla id="uber-eats">
+            <UberEatsEnEstook />
           </Ancla>
         </>
       )}

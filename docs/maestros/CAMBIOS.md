@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**También el 12 de diciembre** ([lo investigado](../legal/lo-investigado.md), F; pedido por Richi), sin cambiar de versión: la **Arquitectura** (capítulo 10) cambia «se investiga igual que Uber Eats» por lo leído en las API de Glovo y de Just Eat. El **Anexo** (10.8) dice que **un pedido de Glovo o de Just Eat lo factura el restaurante**, así que sacará ticket de Estook cuando lo confirme el asesor.
+
 **El 12 de diciembre** ([0183](../decisiones/0183-m29-1-2-uber-eats-los-pedidos.md), M29 · 1 · 2), sin cambiar de versión: el **Anexo** (10.8) cambia el «[VERIFICAR] quién factura» por lo comprobado en las condiciones de Uber Eats para comerciantes (factura Uber, en nombre del restaurante): un pedido de Uber no emite ticket ni factura de Estook, nunca. El **Plan** (M29) da por hecha la 1 · 2, a falta de la tienda de prueba de Uber.
 
 **El 11 de diciembre** ([0182](../decisiones/0182-claude-md-y-un-estado-ligero.md)), sin cambiar de versión, **pedido por Richi**: el **Plan** (A2) deja `ESTADO.md` en 150 líneas y solo con el presente, y suma `CLAUDE.md` (las reglas y qué leer según la tarea, que la IA lee sola en cada chat) y `docs/lo-que-hay-en-la-app.md` a qué se toca con cada cambio.

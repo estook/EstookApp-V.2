@@ -5,7 +5,7 @@
     <title>M29 · Glovo, los pedidos</title>
     <meta
       name="claude:search"
-      content="Maqueta de Estook TPV para los pedidos de Glovo (decisión 0184): el tablero Para llevar con las tarjetas de Glovo (el código de recogida grande en su amarillo, la alergia en rojo, cuándo llega el repartidor, +5 min, Ya lo recogió y lo que cancela Glovo), la tienda de Glovo cerrada un rato, el pedido entero, cancelar con sus motivos y los 5 € + IVA, Ajustes › Integraciones con Glovo conectado y Just Eat en Próximamente, conectar Glovo con el código del local, y el móvil."
+      content="Maqueta de Estook TPV para los pedidos de Glovo (decisión 0184): el tablero Para llevar con las tarjetas de Glovo (el código de recogida grande en su amarillo, la alergia en rojo, cuándo llega el repartidor, +5 min, Pedido recogido y lo que cancela Glovo), la tienda de Glovo cerrada un rato, el pedido entero, cancelar con sus motivos y los 5 € + IVA, Ajustes › Integraciones con Glovo conectado y Just Eat en Próximamente, conectar Glovo con el código del local, y el móvil."
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link
@@ -2599,6 +2599,90 @@
         border: 1px solid color-mix(in srgb, var(--bien) 30%, transparent);
         white-space: nowrap;
       }
+      /* La marca de la barra no se encoge: a 1.040 px se salía dos píxeles */
+      .barra .marca {
+        flex: none;
+      }
+      /* En curso: la hora (y el código, en Glovo) arriba y «Pedido listo» a lo ancho */
+      .ppie.apilado .fila-hora {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .ppie.apilado .fila-hora .hora {
+        flex: 1;
+        min-width: 0;
+      }
+      .ppie.apilado .boton-listo {
+        width: 100%;
+        justify-content: center;
+        height: 44px;
+        font-size: 14.5px;
+      }
+      /* Acabados: el estado arriba y el botón a lo ancho. Nada se sale en ningún ancho */
+      .ppie.apilado {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .ppie.apilado .estados {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .ppie.apilado .boton-recogido,
+      .ppie.apilado .boton-cobrar {
+        width: 100%;
+        justify-content: center;
+        height: 44px;
+        font-size: 14.5px;
+      }
+      .boton-cobrar {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 16px;
+        border-radius: 12px;
+        background: linear-gradient(180deg, #ff8c1f, var(--or));
+        color: #fff;
+        font-weight: 800;
+        white-space: nowrap;
+        box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--or) 80%, transparent);
+      }
+      .boton-cobrar .ico,
+      .boton-recogido .ico {
+        width: 18px;
+        height: 18px;
+      }
+      .chipt.sin-cobrar {
+        background: var(--malbg);
+        color: var(--mal);
+      }
+      /* Cobrar lo que paga el repartidor: el cobro de siempre */
+      .cobro-total {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 14px 16px;
+        margin-bottom: 12px;
+        border-radius: 16px;
+        background: var(--raise);
+      }
+      .cobro-total span {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--ink2);
+      }
+      .cobro-total b {
+        font-size: 30px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      .motivos.formas button {
+        min-height: 76px;
+        font-size: 16px;
+      }
       /* Lo que cancela Glovo o el cliente: tachado un rato */
       .ped.cancelado {
         opacity: 0.86;
@@ -2855,6 +2939,7 @@
           <button data-e="tablero" aria-pressed="true">El tablero</button>
           <button data-e="pedido">Un pedido</button>
           <button data-e="cancelar">Cancelar</button>
+          <button data-e="cobrar">Cobrar</button>
           <button data-e="integraciones">Integraciones</button>
           <button data-e="conectar">Conectar Glovo</button>
           <button data-e="movil">En el móvil</button>
@@ -2973,12 +3058,12 @@
                     data-id="BA7DWBUL"
                     data-nombre="A M"
                     data-codigo="433"
-                    data-total="30,80 €"
+                    data-total="30,80 €"
                     data-recogen="21:52"
                   >
                     <div class="pcab">
                       <span class="lg lg-glovo">glovo</span>
-                      <div class="quien"><b>A M</b><small>#BA7DWBUL · 30,80 €</small></div>
+                      <div class="quien"><b>A M</b><small>#BA7DWBUL · 30,80 €</small></div>
                       <span class="codigo" title="Código de recogida"
                         ><small>Código</small><b>433</b></span
                       >
@@ -3004,9 +3089,7 @@
                     </div>
                     <div class="decide dos-botones">
                       <button class="secundario" data-cancelar>Cancelar</button>
-                      <button class="principal" data-aceptar>
-                        Aceptar <small>· recogida 21:52</small>
-                      </button>
+                      <button class="principal" data-aceptar>Aceptar</button>
                     </div>
                   </article>
 
@@ -3015,12 +3098,12 @@
                     data-p="uber"
                     data-id="4F2D8"
                     data-nombre="Iker M."
-                    data-total="16,40 €"
+                    data-total="16,40 €"
                   >
                     <div class="pcab">
                       <span class="lg lg-uber">Uber<b>Eats</b></span>
                       <div class="quien"><b>Iker M.</b><small>#4F2D8 · 2 platos</small></div>
-                      <span class="total">16,40 €</span>
+                      <span class="total">16,40 €</span>
                     </div>
                     <ul class="lineas">
                       <li><i>1</i><span>Bocadillo de calamares</span></li>
@@ -3063,8 +3146,7 @@
                   <article class="ped t-ambar" data-p="glovo" data-id="C2K9QW7P" data-nombre="J R">
                     <div class="pcab">
                       <span class="lg lg-glovo">glovo</span>
-                      <div class="quien"><b>J R</b><small>#C2K9QW7P · 18,40 €</small></div>
-                      <span class="codigo peq" title="Código de recogida"><b>512</b></span>
+                      <div class="quien"><b>J R</b><small>#C2K9QW7P · 18,40 €</small></div>
                       <span class="chipt"
                         ><svg class="ico"><use href="#i-reloj" /></svg>2 min</span
                       >
@@ -3073,13 +3155,16 @@
                       <li><i>2</i><span>Croquetas de jamón (6)</span></li>
                       <li><i>1</i><span>Tarta de queso</span></li>
                     </ul>
-                    <div class="ppie">
-                      <span class="hora">Recogida <b data-hora>21:36</b></span>
-                      <button class="boton-mas" data-mas title="Pedir 5 minutos más a Glovo">
-                        <svg class="ico"><use href="#i-mas" /></svg>5
-                      </button>
+                    <div class="ppie apilado">
+                      <div class="fila-hora">
+                        <span class="codigo peq" title="Código de recogida"><b>512</b></span
+                        ><span class="hora">Recogida <b data-hora>21:36</b></span>
+                        <button class="boton-mas" data-mas title="Pedir 5 minutos más a Glovo">
+                          <svg class="ico"><use href="#i-mas" /></svg>5
+                        </button>
+                      </div>
                       <button class="boton-listo" data-listo>
-                        <svg class="ico"><use href="#i-check" /></svg>Listo
+                        <svg class="ico"><use href="#i-check" /></svg>Pedido listo
                       </button>
                     </div>
                   </article>
@@ -3087,7 +3172,7 @@
                   <article class="ped" data-p="uber" data-id="4F2A7" data-nombre="Ane L.">
                     <div class="pcab">
                       <span class="lg lg-uber">Uber<b>Eats</b></span>
-                      <div class="quien"><b>Ane L.</b><small>#4F2A7 · 28,30 €</small></div>
+                      <div class="quien"><b>Ane L.</b><small>#4F2A7 · 28,30 €</small></div>
                       <span class="chipt"
                         ><svg class="ico"><use href="#i-reloj" /></svg>7 min</span
                       >
@@ -3096,19 +3181,26 @@
                       <li><i>1</i><span>Ensalada César</span></li>
                       <li><i>1</i><span>Tarta de queso</span></li>
                     </ul>
-                    <div class="ppie">
-                      <span class="hora">Sale a las <b>21:41</b></span>
+                    <div class="ppie apilado">
+                      <div class="fila-hora">
+                        <span class="hora">Sale a las <b>21:41</b></span>
+                      </div>
                       <button class="boton-listo" data-listo>
-                        <svg class="ico"><use href="#i-check" /></svg>Listo
+                        <svg class="ico"><use href="#i-check" /></svg>Pedido listo
                       </button>
                     </div>
                   </article>
 
-                  <article class="ped" data-p="glovo" data-id="D7XW2KQA" data-nombre="M E">
+                  <article
+                    class="ped"
+                    data-p="glovo"
+                    data-id="D7XW2KQA"
+                    data-nombre="M E"
+                    data-cobrar="24,10 €"
+                  >
                     <div class="pcab">
                       <span class="lg lg-glovo">glovo</span>
-                      <div class="quien"><b>M E</b><small>#D7XW2KQA · 24,10 €</small></div>
-                      <span class="codigo peq" title="Código de recogida"><b>208</b></span>
+                      <div class="quien"><b>M E</b><small>#D7XW2KQA · 24,10 €</small></div>
                       <span class="chipt"
                         ><svg class="ico"><use href="#i-reloj" /></svg>12 min</span
                       >
@@ -3118,17 +3210,19 @@
                     </ul>
                     <div class="chips-ped">
                       <span class="chipt repartidor-paga"
-                        ><svg class="ico"><use href="#i-cajon" /></svg>Te lo paga el repartidor al
-                        recogerlo</span
+                        ><svg class="ico"><use href="#i-cajon" /></svg>Pago en la recogida</span
                       >
                     </div>
-                    <div class="ppie">
-                      <span class="hora">Recogida <b data-hora>21:46</b></span>
-                      <button class="boton-mas" data-mas title="Pedir 5 minutos más a Glovo">
-                        <svg class="ico"><use href="#i-mas" /></svg>5
-                      </button>
+                    <div class="ppie apilado">
+                      <div class="fila-hora">
+                        <span class="codigo peq" title="Código de recogida"><b>208</b></span
+                        ><span class="hora">Recogida <b data-hora>21:46</b></span>
+                        <button class="boton-mas" data-mas title="Pedir 5 minutos más a Glovo">
+                          <svg class="ico"><use href="#i-mas" /></svg>5
+                        </button>
+                      </div>
                       <button class="boton-listo" data-listo>
-                        <svg class="ico"><use href="#i-check" /></svg>Listo
+                        <svg class="ico"><use href="#i-check" /></svg>Pedido listo
                       </button>
                     </div>
                   </article>
@@ -3140,30 +3234,61 @@
                 <div class="colcab">
                   <span class="que"
                     ><svg class="ico"><use href="#i-check" /></svg>Acabados
-                    <span class="cuenta curso" data-n="esperan">2</span></span
+                    <span class="cuenta curso" data-n="esperan">3</span></span
                   >
                   <small>Hoy, 19</small>
                 </div>
                 <div class="lista" id="lHechos">
                   <p class="sub">
-                    <svg class="ico"><use href="#i-moto" /></svg>Esperan a que los recojan
+                    <svg class="ico"><use href="#i-moto" /></svg>Por recoger
                   </p>
                   <div id="lEsperan">
                     <article class="ped" data-p="glovo" data-id="B4MN8TQE" data-nombre="L S">
                       <div class="pcab">
                         <span class="lg lg-glovo">glovo</span>
-                        <div class="quien"><b>L S</b><small>#B4MN8TQE · 21,60 €</small></div>
+                        <div class="quien"><b>L S</b><small>#B4MN8TQE · 21,60 €</small></div>
                         <span class="codigo" title="Código de recogida"
                           ><small>Código</small><b>741</b></span
                         >
                       </div>
-                      <div class="ppie">
-                        <span class="chipt esperando"
-                          ><svg class="ico"><use href="#i-moto" /></svg>Espera al repartidor</span
-                        >
-                        <span class="espacio"></span>
+                      <div class="ppie apilado">
+                        <div class="estados">
+                          <span class="chipt esperando"
+                            ><svg class="ico"><use href="#i-moto" /></svg>Esperando al
+                            repartidor</span
+                          >
+                        </div>
                         <button class="boton-recogido" data-recogido>
-                          <svg class="ico"><use href="#i-check" /></svg>Ya lo recogió
+                          <svg class="ico"><use href="#i-check" /></svg>Pedido recogido
+                        </button>
+                      </div>
+                    </article>
+                    <article
+                      class="ped"
+                      data-p="glovo"
+                      data-id="E6HP4ZNB"
+                      data-nombre="R T"
+                      data-cobrar="19,90 €"
+                    >
+                      <div class="pcab">
+                        <span class="lg lg-glovo">glovo</span>
+                        <div class="quien"><b>R T</b><small>#E6HP4ZNB · 19,90 €</small></div>
+                        <span class="codigo" title="Código de recogida"
+                          ><small>Código</small><b>385</b></span
+                        >
+                      </div>
+                      <div class="ppie apilado">
+                        <div class="estados">
+                          <span class="chipt esperando"
+                            ><svg class="ico"><use href="#i-moto" /></svg>Esperando al
+                            repartidor</span
+                          >
+                          <span class="chipt repartidor-paga"
+                            ><svg class="ico"><use href="#i-cajon" /></svg>Pago en la recogida</span
+                          >
+                        </div>
+                        <button class="boton-cobrar" data-cobrar>
+                          <svg class="ico"><use href="#i-cajon" /></svg>Cobrar 19,90 €
                         </button>
                       </div>
                     </article>
@@ -3177,19 +3302,21 @@
                           ><small>Código</small><b>096</b></span
                         >
                       </div>
-                      <div class="ppie">
-                        <span class="chipt esperando"
-                          ><svg class="ico"><use href="#i-persona" /></svg>Espera al cliente</span
-                        >
-                        <span class="espacio"></span>
+                      <div class="ppie apilado">
+                        <div class="estados">
+                          <span class="chipt esperando"
+                            ><svg class="ico"><use href="#i-persona" /></svg>Esperando al
+                            cliente</span
+                          >
+                        </div>
                         <button class="boton-recogido" data-recogido>
-                          <svg class="ico"><use href="#i-check" /></svg>Ya lo recogió
+                          <svg class="ico"><use href="#i-check" /></svg>Pedido recogido
                         </button>
                       </div>
                     </article>
                   </div>
                   <p class="sub">
-                    <svg class="ico"><use href="#i-check" /></svg>Ya salieron
+                    <svg class="ico"><use href="#i-check" /></svg>Entregados
                   </p>
                   <div id="lSalieron">
                     <div class="fila-hecha">
@@ -3466,24 +3593,22 @@
                   <i>2</i
                   ><span class="nom"
                     >Hamburguesa IKATZ<small class="ojo">Extra de queso</small></span
-                  ><span class="eur">25,80 €</span>
+                  ><span class="eur">25,80 €</span>
                 </li>
                 <li>
-                  <i>1</i><span class="nom">Patatas bravas</span><span class="eur">5,00 €</span>
+                  <i>1</i><span class="nom">Patatas bravas</span><span class="eur">5,00 €</span>
                 </li>
                 <li class="tot">
                   <span class="nom"
                     >Total<small>Con IVA y sin el envío, como lo da Glovo</small></span
-                  ><span>30,80 €</span>
+                  ><span>30,80 €</span>
                 </li>
               </ul>
             </div>
             <div class="hpie">
               <div class="decide dos-botones">
                 <button class="secundario" data-cancelar-h>Cancelar</button>
-                <button class="principal" data-aceptar-h>
-                  Aceptar <small>· recogida 21:52</small>
-                </button>
+                <button class="principal" data-aceptar-h>Aceptar</button>
               </div>
             </div>
           </section>
@@ -3515,7 +3640,7 @@
                 <svg class="ico"><use href="#i-aviso" /></svg>
                 <span
                   >No se puede deshacer. Si la culpa es del local, Glovo puede cobrarte
-                  <b>5 € + IVA</b> por este pedido.</span
+                  <b>5 € + IVA</b> por este pedido.</span
                 >
               </div>
               <p class="suave" style="margin-top: 10px">
@@ -3524,6 +3649,33 @@
             </div>
             <div class="hpie">
               <button class="peligro" data-cancelar-ya>Cancelar el pedido</button>
+            </div>
+          </section>
+
+          <!-- ═════════ Cobrar lo que paga el repartidor ═════════ -->
+          <section class="hoja centro" id="hCobrar" hidden aria-label="Cobrar el pedido">
+            <div class="hcab">
+              <h3>Cobrar el pedido<small data-cobro-quien>Glovo · #E6HP4ZNB · R T</small></h3>
+              <button class="cerrar" data-cerrar aria-label="Cerrar">
+                <svg class="ico"><use href="#i-x" /></svg>
+              </button>
+            </div>
+            <div class="hcuerpo">
+              <div class="cobro-total">
+                <span>Te lo paga el repartidor de Glovo</span><b data-cobro-total>19,90 €</b>
+              </div>
+              <div class="motivos formas" role="group" aria-label="Cómo paga">
+                <button data-forma="efectivo">
+                  <svg class="ico"><use href="#i-cajon" /></svg>Efectivo
+                </button>
+                <button data-forma="tarjeta">
+                  <svg class="ico"><use href="#i-tarjeta" /></svg>Tarjeta
+                </button>
+              </div>
+              <p class="suave" style="margin-top: 10px">
+                Es el cobro de siempre: el efectivo entra en el cajón y la tarjeta va por el
+                datáfono o por el aparato que cobra con tarjeta. Sale su ticket.
+              </p>
             </div>
           </section>
 
@@ -3546,7 +3698,7 @@
                       <svg class="ico"><use href="#i-copiar" /></svg>Copiar
                     </button>
                   </div>
-                  <div class="info">
+                  <div class="fila-hora">
                     <span class="baldosa b-in"
                       ><svg class="ico"><use href="#i-persona" /></svg
                     ></span>
@@ -3586,7 +3738,7 @@
               </div>
             </div>
             <div class="hpie">
-              <button class="principal" data-c-sigue="1">Ya se lo he pedido</button>
+              <button class="principal" data-c-sigue="1">Código enviado</button>
               <button class="principal" data-c-sigue="2" hidden>Entendido</button>
             </div>
           </section>
@@ -3618,7 +3770,7 @@
             <article class="ped nuevo" data-p="glovo">
               <div class="pcab">
                 <span class="lg lg-glovo">glovo</span>
-                <div class="quien"><b>A M</b><small>#BA7DWBUL · 30,80 €</small></div>
+                <div class="quien"><b>A M</b><small>#BA7DWBUL · 30,80 €</small></div>
                 <span class="codigo"><small>Código</small><b>433</b></span>
               </div>
               <ul class="lineas">
@@ -3637,7 +3789,7 @@
               </div>
               <div class="decide dos-botones">
                 <button class="secundario">Cancelar</button>
-                <button class="principal">Aceptar <small>· recogida 21:52</small></button>
+                <button class="principal">Aceptar</button>
               </div>
             </article>
           </div>
@@ -3645,55 +3797,60 @@
             <article class="ped t-ambar" data-p="glovo">
               <div class="pcab">
                 <span class="lg lg-glovo">glovo</span>
-                <div class="quien"><b>J R</b><small>#C2K9QW7P · 18,40 €</small></div>
-                <span class="codigo peq" title="Código de recogida"><b>512</b></span>
+                <div class="quien"><b>J R</b><small>#C2K9QW7P · 18,40 €</small></div>
                 <span class="chipt"
                   ><svg class="ico"><use href="#i-reloj" /></svg>2 min</span
                 >
               </div>
-              <div class="ppie">
-                <span class="hora">Recogida <b>21:36</b></span>
-                <button class="boton-mas">
-                  <svg class="ico"><use href="#i-mas" /></svg>5
-                </button>
+              <div class="ppie apilado">
+                <div class="fila-hora">
+                  <span class="codigo peq" title="Código de recogida"><b>512</b></span
+                  ><span class="hora">Recogida <b>21:36</b></span>
+                  <button class="boton-mas">
+                    <svg class="ico"><use href="#i-mas" /></svg>5
+                  </button>
+                </div>
                 <button class="boton-listo">
-                  <svg class="ico"><use href="#i-check" /></svg>Listo
+                  <svg class="ico"><use href="#i-check" /></svg>Pedido listo
                 </button>
               </div>
             </article>
             <article class="ped" data-p="uber">
               <div class="pcab">
                 <span class="lg lg-uber">Uber<b>Eats</b></span>
-                <div class="quien"><b>Ane L.</b><small>#4F2A7 · 28,30 €</small></div>
+                <div class="quien"><b>Ane L.</b><small>#4F2A7 · 28,30 €</small></div>
                 <span class="chipt"
                   ><svg class="ico"><use href="#i-reloj" /></svg>7 min</span
                 >
               </div>
-              <div class="ppie">
-                <span class="hora">Sale a las <b>21:41</b></span>
+              <div class="ppie apilado">
+                <div class="fila-hora">
+                  <span class="hora">Sale a las <b>21:41</b></span>
+                </div>
                 <button class="boton-listo">
-                  <svg class="ico"><use href="#i-check" /></svg>Listo
+                  <svg class="ico"><use href="#i-check" /></svg>Pedido listo
                 </button>
               </div>
             </article>
           </div>
           <div class="mlista" data-ml="hechos" hidden>
             <p class="sub">
-              <svg class="ico"><use href="#i-moto" /></svg>Esperan a que los recojan
+              <svg class="ico"><use href="#i-moto" /></svg>Por recoger
             </p>
             <article class="ped" data-p="glovo">
               <div class="pcab">
                 <span class="lg lg-glovo">glovo</span>
-                <div class="quien"><b>L S</b><small>#B4MN8TQE · 21,60 €</small></div>
+                <div class="quien"><b>L S</b><small>#B4MN8TQE · 21,60 €</small></div>
                 <span class="codigo"><small>Código</small><b>741</b></span>
               </div>
-              <div class="ppie">
-                <span class="chipt esperando"
-                  ><svg class="ico"><use href="#i-moto" /></svg>Espera al repartidor</span
-                >
-                <span class="espacio"></span>
+              <div class="ppie apilado">
+                <div class="estados">
+                  <span class="chipt esperando"
+                    ><svg class="ico"><use href="#i-moto" /></svg>Esperando al repartidor</span
+                  >
+                </div>
                 <button class="boton-recogido">
-                  <svg class="ico"><use href="#i-check" /></svg>Ya lo recogió
+                  <svg class="ico"><use href="#i-check" /></svg>Pedido recogido
                 </button>
               </div>
             </article>
@@ -3736,7 +3893,7 @@
           ],
           [
             'El código, bien grande',
-            'Las tres cifras que dice el repartidor al llegar, en el amarillo de Glovo, en Nuevos y en Acabados; en curso, pequeño junto a Listo.',
+            'Las tres cifras que dice el repartidor al llegar, en el amarillo de Glovo, en Nuevos y en Acabados; en curso, pequeño junto a «Pedido listo».',
           ],
           [
             'Sin cuenta atrás',
@@ -3744,7 +3901,7 @@
           ],
           [
             'Lo demás de Glovo',
-            '«+5 min» pide más tiempo a Glovo mientras ningún repartidor lo haya cogido. El pedido sale de Acabados solo cuando Glovo avisa de que lo recogió; «Ya lo recogió», por si no avisa.',
+            '«+5» pide cinco minutos más a Glovo mientras ningún repartidor lo haya cogido. El pedido sale de Acabados solo cuando Glovo avisa de que se recogió; «Pedido recogido», por si no avisa.',
           ],
         ],
         pedido: [
@@ -3754,7 +3911,7 @@
           ],
           [
             'Quién paga',
-            '«Pagado en Glovo» si Glovo te lo paga en su liquidación; «Te lo paga el repartidor» si te lo paga al recogerlo.',
+            '«Pagado en Glovo» si Glovo te lo paga en su liquidación; «Pago en la recogida» si te lo paga su repartidor al recogerlo, en efectivo o con tarjeta.',
           ],
         ],
         cancelar: [
@@ -3764,7 +3921,25 @@
           ],
           [
             'Se avisa de lo que cuesta',
-            'Es definitivo, y si la culpa es del local Glovo puede cobrar 5 € + IVA (sus condiciones para partners, 4.1).',
+            'Es definitivo, y si la culpa es del local Glovo puede cobrar 5 € + IVA (sus condiciones para partners, 4.1).',
+          ],
+        ],
+        cobrar: [
+          [
+            'Lo sabe Glovo, no el cliente',
+            'Cada pedido dice cómo te paga Glovo: en su liquidación, o su repartidor al recogerlo, en efectivo o con tarjeta. Cómo pagó el cliente no lo dice.',
+          ],
+          [
+            'El cobro de siempre',
+            'Si te lo paga el repartidor, en vez de «Pedido recogido» sale «Cobrar». Abre el cobro de la caja: el efectivo entra en el cajón y la tarjeta va por el datáfono o por el aparato que cobra con tarjeta.',
+          ],
+          [
+            'Si se va sin pagar',
+            'Si Glovo avisa de que ya lo recogió y no se ha cobrado, el pedido no desaparece: se queda en rojo, «Sin cobrar», hasta cobrarlo.',
+          ],
+          [
+            'Si reparte el local',
+            'Se cobra en la puerta, con el teléfono o el Sunmi que cobra con tarjeta o en efectivo, y después «Pedido entregado».',
           ],
         ],
         integraciones: [
@@ -3837,6 +4012,7 @@
         cerrarHojas();
         if (e === 'pedido') abrir('#hPedido');
         if (e === 'cancelar') abrir('#hCancelar');
+        if (e === 'cobrar') abrirElCobro($('#lEsperan .ped[data-cobrar]'));
         if (e === 'conectar') {
           pasoConectar(1);
           abrir('#hConectar');
@@ -3891,20 +4067,20 @@
         art.innerHTML = glovo
           ? `<div class="pcab"><span class="lg lg-glovo">glovo</span>
               <div class="quien"><b>${card.dataset.nombre}</b><small>#${card.dataset.id} · ${card.dataset.total}</small></div>
-              <span class="codigo peq"><b>${card.dataset.codigo}</b></span>
+              
               <span class="chipt"><svg class="ico"><use href="#i-reloj" /></svg>18 min</span></div>
             ${card.querySelector('.lineas').outerHTML}
             ${card.querySelector('.alergia')?.outerHTML ?? ''}
-            <div class="ppie"><span class="hora">Recogida <b data-hora>${card.dataset.recogen}</b></span>
+            <div class="ppie apilado"><div class="fila-hora"><span class="codigo peq"><b>${card.dataset.codigo}</b></span><span class="hora">Recogida <b data-hora>${card.dataset.recogen}</b></span>
               <button class="boton-mas" data-mas><svg class="ico"><use href="#i-mas" /></svg>5
                       </button>
-              <button class="boton-listo" data-listo><svg class="ico"><use href="#i-check" /></svg>Listo</button></div>`
+              </div><button class="boton-listo" data-listo><svg class="ico"><use href="#i-check" /></svg>Pedido listo</button></div>`
           : `<div class="pcab"><span class="lg lg-uber">Uber<b>Eats</b></span>
               <div class="quien"><b>${card.dataset.nombre}</b><small>#${card.dataset.id} · ${card.dataset.total}</small></div>
               <span class="chipt"><svg class="ico"><use href="#i-reloj" /></svg>15 min</span></div>
             ${card.querySelector('.lineas').outerHTML}
-            <div class="ppie"><span class="hora">Sale a las <b>21:49</b></span>
-              <button class="boton-listo" data-listo><svg class="ico"><use href="#i-check" /></svg>Listo</button></div>`;
+            <div class="ppie apilado"><div class="fila-hora"><span class="hora">Sale a las <b>21:49</b></span>
+              </div><button class="boton-listo" data-listo><svg class="ico"><use href="#i-check" /></svg>Pedido listo</button></div>`;
         $('#lCurso').append(art);
         card.remove();
         enganchar(art);
@@ -3918,20 +4094,30 @@
         const art = document.createElement('article');
         art.className = 'ped';
         art.dataset.p = p.dataset.p;
+        art.dataset.id = p.dataset.id ?? '';
+        art.dataset.nombre = p.dataset.nombre ?? '';
+        const cobrar = p.dataset.cobrar;
+        if (cobrar) art.dataset.cobrar = cobrar;
         const quien = p.querySelector('.quien').outerHTML;
         art.innerHTML = `<div class="pcab">${p.querySelector('.lg').outerHTML}${quien}${
           glovo ? `<span class="codigo"><small>Código</small><b>${codigo}</b></span>` : ''
         }</div>
-          <div class="ppie"><span class="chipt esperando"><svg class="ico"><use href="#i-moto" /></svg>Espera al repartidor</span>
-          <span class="espacio"></span>
-          <button class="boton-recogido" data-recogido><svg class="ico"><use href="#i-check" /></svg>Ya lo recogió</button></div>`;
+          <div class="ppie apilado"><div class="estados"><span class="chipt esperando"><svg class="ico"><use href="#i-moto" /></svg>Esperando al repartidor</span>${
+            cobrar
+              ? '<span class="chipt repartidor-paga"><svg class="ico"><use href="#i-cajon" /></svg>Pago en la recogida</span>'
+              : ''
+          }</div>${
+            cobrar
+              ? `<button class="boton-cobrar" data-cobrar><svg class="ico"><use href="#i-cajon" /></svg>Cobrar ${cobrar}</button>`
+              : '<button class="boton-recogido" data-recogido><svg class="ico"><use href="#i-check" /></svg>Pedido recogido</button>'
+          }</div>`;
         $('#lEsperan').prepend(art);
         p.remove();
         enganchar(art);
         contar();
       }
 
-      function recogido(p) {
+      function recogido(p, cobrado) {
         const fila = document.createElement('div');
         fila.className = 'fila-hecha';
         const glovo = p.dataset.p === 'glovo';
@@ -3941,7 +4127,7 @@
             : '<span class="lg mini lg-uber">Uber<b>Eats</b></span>'
         }<span class="q"><b>${p.querySelector('.quien b').textContent}</b> · ${
           p.querySelector('.quien small').textContent.split(' · ')[0]
-        }</span><span>21:35</span><span class="ok"><svg class="ico"><use href="#i-check" /></svg></span>`;
+        }${cobrado ? ` · <small>Cobrado, ${cobrado}</small>` : ''}</span><span>21:35</span><span class="ok"><svg class="ico"><use href="#i-check" /></svg></span>`;
         $('#lSalieron').prepend(fila);
         p.remove();
         contar();
@@ -3980,7 +4166,31 @@
           ev.stopPropagation();
           recogido(p);
         });
+        p.querySelector('button[data-cobrar]')?.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          abrirElCobro(p);
+        });
       }
+
+      /* «Cobrar»: el cobro de siempre, con lo que paga el repartidor */
+      let cobrando = null;
+      function abrirElCobro(p) {
+        if (!p) return;
+        cobrando = p;
+        $('[data-cobro-total]').textContent = p.dataset.cobrar;
+        $('[data-cobro-quien]').textContent =
+          `Glovo · #${p.dataset.id} · ${p.querySelector('.quien b').textContent}`;
+        abrir('#hCobrar');
+      }
+      $$('#hCobrar [data-forma]').forEach(
+        (b) =>
+          (b.onclick = () => {
+            const p = cobrando;
+            cerrarHojas();
+            if (p && p.isConnected)
+              recogido(p, b.dataset.forma === 'efectivo' ? 'efectivo' : 'tarjeta');
+          }),
+      );
       $$('#lCurso .ped, #lEsperan .ped').forEach(enganchar);
 
       let cancelando = null;

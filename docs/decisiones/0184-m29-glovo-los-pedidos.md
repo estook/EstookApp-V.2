@@ -1,8 +1,10 @@
 # 0184 · M29 · Glovo, los pedidos
 
 **Fecha:** 12 de diciembre de 2026
-**Estado:** **propuesta**, en la rama `m29-glovo-los-pedidos`, **a falta de que Richi apruebe su maqueta** y
-conteste las tres preguntas del apartado 6. Lo único ya hecho es quitar Just Eat del tablero (apartado 0).
+**Estado:** **maqueta aprobada por Richi** el 12-dic («tal cual me gusta»), con sus correcciones (apartado
+6), y **en construcción** en la rama `m29-glovo-los-pedidos`. Hecho: Just Eat fuera del tablero (apartado
+0). Glovo va en dos entregas (apartado 3): **los pedidos**, ahora, y **la carta, el cobro y el ticket**,
+después.
 Va antes que todo lo demás (Richi, 12-dic): **la auditoría de Estook TPV, M29 · 2 (la carta de Uber) y
 Pay · 2 quedan en pausa hasta acabar Glovo**. Glovo no ha contestado todavía: se construye con su
 documentación, como se hizo con Uber Eats ([0183](0183-m29-1-2-uber-eats-los-pedidos.md)).
@@ -98,10 +100,10 @@ El tablero, el aviso que suena hasta decidir, «Aceptar solos», imprimir al ace
 que va a cocina **son los de Uber**. Lo que cambia es lo que da Glovo:
 
 1. **El código de recogida, bien grande**, en el amarillo de Glovo: en Nuevos y en Acabados, grande; en
-   curso, pequeño en la cabecera. Lo dice el repartidor (o el cliente) al llegar.
+   curso, pequeño, junto a la hora de recogida. Lo dice el repartidor (o el cliente) al llegar.
 2. **Sin cuenta atrás**: Glovo manda el pedido cuando toca empezarlo y sigue con él aunque no se acepte.
    En su lugar, **cuándo llega el repartidor** (`estimated_pickup_time`), que es también su hora de salida
-   en En curso («Recogida 21:36») y la del botón («Aceptar · recogida 21:52»).
+   en En curso («Recogida 21:36»).
 3. **La alergia del pedido, siempre a la vista**, en rojo, como las de siempre. Y «Con cubiertos» si los
    pide.
 4. **«Cancelar» en vez de «Rechazar»**, solo en Nuevos, con cuatro motivos («Falta algún plato»,
@@ -109,8 +111,9 @@ que va a cocina **son los de Uber**. Lo que cambia es lo que da Glovo:
    Glovo puede cobrar 5 € + IVA**.
 5. **«+5» en En curso**: le pide a Glovo cinco minutos más, mientras ningún repartidor lo haya cogido y
    dentro de lo que Glovo deja.
-6. **Sale solo de Acabados** cuando Glovo avisa de que lo recogió; **«Ya lo recogió»** se queda por si no
-   avisa. Si lo recoge el cliente, «Ya lo recogió» se lo dice a Glovo.
+6. **Sale solo de Acabados** cuando Glovo avisa de que se recogió; **«Pedido recogido»** se queda por si
+   no avisa. Si lo recoge el cliente, «Pedido recogido» se lo dice a Glovo. Si lo paga el repartidor, en su
+   lugar sale **«Cobrar»** (apartado 6, respuesta 2).
 7. **Lo que cancela Glovo o el cliente** se tacha en Nuevos y dice **si Glovo te lo paga** o no
    (`payment_strategy`).
 8. **La tienda, arriba**: «Cerrar en Glovo un rato» (15 min, 30, 1 hora o hasta mañana) y «Volver a
@@ -120,7 +123,9 @@ que va a cocina **son los de Uber**. Lo que cambia es lo que da Glovo:
    primer pedido** que llegue con ese código. Desconectar avisa de que los pedidos siguen en la web de
    Glovo.
 
-## 3 · Lo que se construye, cuando Richi apruebe la maqueta
+## 3 · Lo que se construye, en dos entregas
+
+**Glovo · 1 · Los pedidos (esta rama).**
 
 - **El conector** (`servidor/infraestructura/glovo.ts`), como el de Uber: la clave comparada en tiempo
   constante, los tres avisos leídos sin validar a rajatabla, el pedido traducido y las llamadas con sus
@@ -130,16 +135,21 @@ que va a cocina **son los de Uber**. Lo que cambia es lo que da Glovo:
   sigue igual y Glovo sale en «Próximamente».
 - **Los comandos y las consultas** del tablero y de Integraciones; los permisos y el plan, como los de
   Uber: lo que el plan no lleva, lo niegan el servidor y la base.
-- **Las pantallas**, igual que la maqueta, con su e2e en `pruebas/e2e/para-llevar.spec.ts`.
+- **Las pantallas**, igual que la maqueta, con su e2e en `pruebas/e2e/para-llevar.spec.ts`. **Los textos
+  nuevos del tablero valen también para Uber y para los pedidos del local** (apartado 6): es el mismo
+  tablero.
 - **Las claves**, por su nombre en [`config/claves.md`](../../config/claves.md): `GLOVO_TOKEN` y
   `GLOVO_ENTORNO` (`pruebas`, de fábrica, o `real`). Sin la clave, Glovo sale en «Próximamente» en vez de
   romperse.
+- El pedido entra en Ventas con su canal «Glovo», como el de Uber, todavía **sin documento fiscal**. Un
+  pedido que paga el repartidor sale con su aviso, **«Pago en la recogida»**, y su importe.
 
-**No entra**: la carta y lo agotado en Glovo (van con M29 · 2, junto a lo de Uber), y **el ticket**
-(apartado 6, pregunta 3). El pedido entra en Ventas con su canal «Glovo», como el de Uber, **sin
-documento fiscal**.
+**Glovo · 2 · La carta, el cobro y el ticket (la siguiente).** Van juntos porque se necesitan (apartado
+7): la carta de Estook subida a Glovo, con lo agotado; **«Cobrar»** cuando paga el repartidor; y **el
+ticket** de cada pedido. Ningún local usa Glovo con Estook antes de las dos: Glovo todavía no ha dado el
+acceso.
 
-## 4 · Lo que decidió la IA (para la maqueta)
+## 4 · Lo que decidió la IA
 
 1. **Se usan las rutas nuevas** (_Order Lifecycle_, `/api/v0` y `/api/v1/integrations`) y no la vieja
    de `status`: son las que tienen notas de versión y donde Glovo añade lo nuevo.
@@ -150,56 +160,90 @@ documento fiscal**.
    Glovo. Para ajustarla está «+5».
 4. **«+5» de cinco en cinco** y solo cuando Glovo da su ventana (`preparation_time_adjustments`); sin
    ventana, no sale. Un toque, sin menú: en servicio no hay tiempo para elegir.
-5. **Lo que vende el local**: `partner_discounted_products_total` (lo de los productos menos lo que
-   descuenta el propio local; lo que paga Glovo de sus promociones sí es del local). Los platos, con su
-   nombre tal como lo manda Glovo hasta M29 · 2.
+5. **Lo que vende el local**: `partner_discounted_products_total` (lo de los productos y sus extras menos
+   lo que descuenta el propio local; lo que paga Glovo de sus promociones sí es del local). Los platos,
+   con su nombre tal como lo manda Glovo hasta Glovo · 2.
 6. **El código del local para Glovo** lo crea Estook (corto y fácil de dictar, único en todo Estook), y no
    es el identificador interno del local.
 7. **El nombre del cliente, tal como lo manda Glovo** (con repartidor de Glovo, sus iniciales: «A M»).
 8. **Un pedido de reparto propio** (Glovo lo llama _marketplace_) sale como uno a domicilio del local, con
-   su dirección, y **«Entregado» se lo dice a Glovo**. No hace falta pantalla nueva.
+   su dirección, y **«Pedido entregado» se lo dice a Glovo**. No hace falta pantalla nueva.
+9. **Para que nada se salga en ningún ancho** (lo pidió Richi): el botón principal de cada tarjeta va **a lo
+   ancho**, como «Aceptar»; en En curso, el código pequeño baja a la fila de la hora; y «Aceptar» ya no
+   repite la hora de recogida, que la tarjeta dice justo encima. Medido a 1.100 y 1.920 px, en el móvil y
+   en claro: ningún texto se sale de su sitio.
 
-## 5 · Lo que se comprueba en el entorno de pruebas de Glovo [VERIFICAR]
+## 5 · Lo que se comprueba con Glovo [VERIFICAR]
 
 Lo que la documentación no deja claro **no se programa** hasta verlo:
 
-- Si **«Listo»** se le puede decir a Glovo cuando **lo recoge el cliente** (la ruta dice «por un
+- Si **«Pedido listo»** se le puede decir a Glovo cuando **lo recoge el cliente** (la ruta dice «por un
   repartidor o el cliente» y, a la vez, «solo con repartidor de Glovo»). Hasta verlo, con el cliente no
   se dice.
-- **Cuánto paga el repartidor** en un pedido `CASH` (en pruebas siempre llega `DELAYED`).
-- Si `partner_discounted_products_total` cuenta también los extras (`attributes`), como
-  `estimated_total_price`.
+- **Cuánto paga el repartidor** en un pedido `CASH`. Se entiende que lo del local, `partner_discounted_products_total`
+  (INTERPRETACIÓN); en pruebas siempre llega `DELAYED`, así que se mira con el primer pedido de verdad.
+- **En reparto propio que paga el cliente en la puerta**, si lo que se cobra (`total_customer_to_pay`)
+  lleva dentro la tarifa de servicio de Glovo (`service_fee`) y cómo la liquida Glovo. Se pregunta a Glovo
+  cuando conteste.
 
-## 6 · Lo que se le pregunta a Richi
+**Resuelto leyendo**: `partner_discounted_products_total` **sí cuenta los extras**. Sale de
+`estimated_total_price`, que es «de los productos y sus atributos», menos lo que descuenta el local: en el
+ejemplo de Glovo, 3.080 − 1.550 = 1.530.
 
-1. **La maqueta**: si se construye así.
-2. **El dinero que trae el repartidor** (`CASH`). Recomendado: en Acabados, ese pedido lleva **«Cobrado»**
-   en vez de «Ya lo recogió»: un toque apunta el dinero en la caja (efectivo o tarjeta, como pague) y lo
-   da por recogido, para que **el arqueo cuadre**. Sin ticket hasta la pregunta 3. La otra: solo el aviso
-   en la tarjeta, y el dinero se apunta a mano en la caja.
-3. **El ticket de Glovo** (apartado 7).
+## 6 · Lo que contestó Richi (12-dic)
 
-## 7 · La factura de un pedido de Glovo, explicada
+1. **La maqueta, «tal cual me gusta»**, con dos correcciones:
+   - **Los textos dicen qué es**, como las empresas serias: «Ya lo recogió» (¿quién?) pasa a **«Pedido
+     recogido»**, y lo mismo con el resto: «Pedido listo», «Pedido entregado», «Esperando al
+     repartidor», «Esperando al cliente», «Por recoger», «Entregados», «Pago en la recogida» y «Código
+     enviado».
+   - **Nada se sale de su sitio**: en su captura, «Espera al repartidor» y «Ya lo recogió» se salían de la
+     tarjeta. Arreglado como dice el apartado 4, punto 9.
+2. **El pedido que paga el repartidor**: que se sepa y se cobre como un pago normal, y que entre en la
+   caja. Se puede saber en cada pedido, pero **con un matiz que cambia el botón**: lo que manda Glovo
+   (`payment_method`) **no dice cómo pagó el cliente, dice cómo te paga Glovo** (sus preguntas
+   frecuentes). Con `CASH`, **su repartidor te paga el pedido al recogerlo, en efectivo o con tarjeta**;
+   con `DELAYED`, te lo paga Glovo en su liquidación. Por eso no es «Cobrado en efectivo» o «Entregado»:
+   - `DELAYED`: **«Pedido recogido»**, y sale solo cuando Glovo avisa.
+   - `CASH`: **«Cobrar 19,90 €»**, que abre **el cobro de siempre**: el efectivo entra en el cajón y la
+     tarjeta va por el datáfono o por el aparato que cobra con tarjeta (Tapaya en el Sunmi o en el
+     teléfono). Si Glovo avisa de que ya se recogió y no se ha cobrado, el pedido **no desaparece**: se
+     queda en rojo, «Sin cobrar», hasta cobrarlo.
+   - **Reparto propio**: el repartidor del local cobra en la puerta con el teléfono o el Sunmi que cobra
+     con tarjeta, o en efectivo, y después «Pedido entregado». Es lo que ya hace un pedido a domicilio del
+     local.
+3. **El ticket**: «No esperes al asesor, lee la ley», y si el motor de tickets vale, se usa. Lo leído, en el
+   apartado 7.
 
-**En Uber factura Uber; en Glovo, el restaurante.** Las condiciones de Uber Eats dicen que Uber hace la
-factura «en nombre y por cuenta» del restaurante, y que el restaurante no emite ninguna
-([0183](0183-m29-1-2-uber-eats-los-pedidos.md)). Las de Glovo para partners en España dicen otra cosa: Glovo
-cobra **«en nombre del PARTNER»**, como su «agente de cobro» (3.3), y cuando reparte el local, el partner
-debe **«facturar directamente a los usuarios»** (4.2, c). En lo leído de sus condiciones, Glovo no dice
-que haga la factura por el restaurante ([lo investigado](../legal/lo-investigado.md), F1).
+## 7 · El ticket de un pedido de Glovo
 
-**La ley** ([RD 1619/2012](https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696), texto consolidado a
-31-mar-2026, leído el 12-dic): quien vende **está obligado a expedir factura** de cada venta (art. 2.1).
-Otro puede hacerla por él, pero el obligado sigue siendo quien vende (art. 5.1) y hace falta encargárselo
-(art. 5.3). Como Glovo no lo hace, **cada pedido de Glovo necesita su ticket del restaurante**, y una
-factura completa si el cliente la pide (Glovo trae sus datos en `invoicing_details`).
+**Quién lo hace: el restaurante.** Las condiciones de Uber Eats dicen que Uber hace la factura «en nombre y
+por cuenta» del restaurante ([0183](0183-m29-1-2-uber-eats-los-pedidos.md)). Las de Glovo para partners en
+España, no: Glovo cobra **«en nombre del PARTNER»**, como su «agente de cobro» (3.3), y cuando reparte el
+local, el partner debe **«facturar directamente a los usuarios»** (4.2, c) ([lo
+investigado](../legal/lo-investigado.md), F1). La ley ([RD 1619/2012](https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696),
+texto consolidado a 31-mar-2026): quien vende **está obligado a expedir factura** (art. 2.1); otro puede
+hacerla por él solo si se le encarga (art. 5.1 y 5.3), y Glovo no lo hace.
 
-**Lo que falta en Estook para sacarlo**: que un pedido de reparto pase por el mismo motor de tickets, con
-el IVA de lo que se lleva (A11), su forma de pago («cobrado por Glovo», o efectivo y tarjeta si paga el
-repartidor), el ticket en la bolsa y la factura completa con los datos de Glovo. Y, como todo lo de
-facturar, **las once condiciones del Anexo** (capítulo 9) antes de producción. El Anexo (10.8) dice que no
-se construye hasta que lo confirme el asesor, y hoy no hay asesor.
+**Qué tiene que llevar, y si vale el de Estook.** El ticket de Estook (Anexo 4.6) ya lleva lo que pide la
+ley a una factura simplificada (art. 7.1): número y serie, fecha, NIF y nombre del local, qué se vende, el
+tipo de IVA y el total, con su QR. **Vale el mismo motor y el mismo ticket**, con tres cosas más:
 
-**Se le pregunta**: si la siguiente entrega construye ese ticket con lo que dicen la ley y las condiciones
-de Glovo (recomendado: sin él, el local tendría que hacer la factura de cada pedido de Glovo por otro
-lado), o si se espera a tener asesor.
+1. **El IVA de lo que se lleva** ([lo investigado](../legal/lo-investigado.md), A11): a domicilio, la comida
+   va al 10 % y **el alcohol y los refrescos con azúcar, al 21 %**. El motor fiscal ya tiene esas reglas,
+   pero **el cobro de hoy pone a todas las líneas el tipo de restauración** (el 10 %). Para un pedido de
+   Glovo, **cada plato tiene que saber qué es** en la carta de Estook, y eso lo da subir la carta a Glovo
+   desde Estook: cada producto de Glovo llega con el suyo. Por eso el ticket va con la carta, en Glovo · 2.
+2. **La forma de pago**: con `DELAYED`, **«Glovo»**, que no entra en el cajón y en el cierre sale aparte
+   para cuadrarla con la liquidación de Glovo, como hacen los TPV del sector. Con `CASH`, la del cobro:
+   efectivo o tarjeta.
+3. **Cuándo sale**: con `DELAYED`, **al aceptar**, porque el cliente ya pagó a Glovo en nombre del local:
+   sale con la comanda, para meterlo en la bolsa. Con `CASH`, **al cobrar**, como cualquier cobro. Lo que
+   se cancela después **se corrige con otro documento**, nunca se toca.
+
+**Si el cliente pide factura**, Glovo manda sus datos (`invoicing_details`: empresa, dirección y NIF). Con
+ellos sale la **factura completa**, por el mismo motor.
+
+El límite del ticket es el mismo, **3.000 €**: la ley lo sube también para las «ventas o servicios a
+domicilio del consumidor» (art. 4.2, c; lo investigado, A6). Y, como todo lo de facturar, con **las once
+condiciones del Anexo** (capítulo 9).

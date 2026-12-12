@@ -2,9 +2,9 @@
 
 **Fecha:** 12 de diciembre de 2026
 **Estado:** **maqueta aprobada por Richi** el 12-dic («tal cual me gusta»), con sus correcciones (apartado
-6), y **en construcción** en la rama `m29-glovo-los-pedidos`. Hecho: Just Eat fuera del tablero (apartado
-0). Glovo va en dos entregas (apartado 3): **los pedidos**, ahora, y **la carta, el cobro y el ticket**,
-después.
+6). **Glovo · 1 · Los pedidos, hecha** en la rama `m29-glovo-los-pedidos` (migración 0162; lo que decidió
+la IA al construirla, en el apartado 8); falta que Glovo dé el acceso para probarla. Glovo va en dos entregas
+(apartado 3): **la carta, el cobro y el ticket**, después del IVA de cada plato (Richi, 12-dic).
 Va antes que todo lo demás (Richi, 12-dic): **la auditoría de Estook TPV, M29 · 2 (la carta de Uber) y
 Pay · 2 quedan en pausa hasta acabar Glovo**. Glovo no ha contestado todavía: se construye con su
 documentación, como se hizo con Uber Eats ([0183](0183-m29-1-2-uber-eats-los-pedidos.md)).
@@ -247,3 +247,28 @@ ellos sale la **factura completa**, por el mismo motor.
 El límite del ticket es el mismo, **3.000 €**: la ley lo sube también para las «ventas o servicios a
 domicilio del consumidor» (art. 4.2, c; lo investigado, A6). Y, como todo lo de facturar, con **las once
 condiciones del Anexo** (capítulo 9).
+
+## 8 · Lo que decidió la IA al construir Glovo · 1
+
+1. **Aceptar no espera a Glovo.** El pedido se acepta en Estook (cuenta de reparto, comanda a cocina) y
+   después se le dice a Glovo. Si Glovo no contesta (500 o 503), **la cocina no se para** (regla 8): el
+   reloj se lo repite cada minuto hasta que contesta. Si Glovo dice que no (un 4xx), no se repite: se
+   apunta. Cancelar, en cambio, sí espera: si Glovo no lo cancela, el pedido sigue en Nuevos.
+2. **«Pedido listo» se le dice a Glovo según quién lo lleva**: con su repartidor, «listo para recoger»
+   (`ready_for_pickup`); con el repartidor del local, **«sale a repartir»** (`out_for_delivery`), y
+   «Pedido entregado» es `delivered`; con el cliente, nada al estar listo (apartado 5, [VERIFICAR]) y
+   **«Pedido recogido» es `customer_picked_up`**.
+3. **El código del local no se cambia** al desconectar y volver a conectar: es el que tiene apuntado el
+   gestor de Glovo. Conectar dos veces da el mismo.
+4. **Lo que manda Glovo se guarda solo hasta atenderlo** (segundos): después se borra y queda el número
+   del pedido, para no atenderlo dos veces ([conservación de datos](../legal/conservacion-de-datos.md)).
+5. **En curso, la hora del pedido es la de Glovo**: sale cuando llega su repartidor, y «+5» la mueve.
+6. **Lo que cancela Glovo dice quién**: «Lo ha cancelado el cliente» si Glovo da `USER_ERROR`; si no, «Lo
+   ha cancelado Glovo».
+7. **Un solo aviso para Uber y Glovo**: una campana que suena hasta decidir, y «Aceptar solos» de cada
+   plataforma lo hace la caja encendida.
+8. **«Imprimir» no sale como chip** en la hoja del pedido: la maqueta lo ponía, pero imprimir al aceptar
+   ya se pone en Ajustes › Integraciones y un chip que no hace nada confunde. Si Richi lo quiere como
+   botón de reimprimir, va con el ticket, en Glovo · 2.
+9. **«Cobrar» del pedido que paga el repartidor** va en Glovo · 2 (apartado 3): en Glovo · 1 sale «Pago en
+   la recogida» con su importe y «Pedido recogido».

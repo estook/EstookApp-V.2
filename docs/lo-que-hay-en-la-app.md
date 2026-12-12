@@ -28,7 +28,9 @@ HECHO       M20C · lo que queda de T7 (0156, 0157)
 HECHO       T6 · 3 · NO VERI*FACTU (0158, 0159) · Estook Pay · 1 · Los precios (0160)
 HECHO       La caja 1.10.0 (0179) · M29 · 1 · 1 · Para llevar del local (0181)
             · M29 · 1 · 2 · Uber Eats, los pedidos (0183, falta la tienda de prueba de Uber)
-AHORA       → AUDITORÍA de Estook TPV, con M29 · 1
+            · M29 · Glovo · 1 · Los pedidos (0184, falta el acceso de Glovo)
+AHORA       → El IVA de cada plato → M29 · Glovo · 2 · La carta, el cobro y el ticket
+            → AUDITORÍA de Estook TPV, con M29 · 1
 ESTOOK TPV  → M29 · 2 · La carta y lo agotado en Uber → Estook Pay · 2 (0161) → T8 · Android → AUDITORÍA 2
 PERSONAS    → (M13 y M14, en la Ampliación) → M15 · Fichajes → M16b · APPCC
 DESPUÉS     → M12 y M11 · La carta online → M18 · Otro TPV (Esencial) → M21 → M22 → M23 → M25

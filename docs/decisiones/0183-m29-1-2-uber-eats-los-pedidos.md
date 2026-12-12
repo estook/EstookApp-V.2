@@ -166,4 +166,11 @@ firma no es de Uber» a quien no lo es), Richi mandó sus capturas. Dos cosas, a
    como el título junto al símbolo en la tablet; dónde se está ya lo dice la barra de abajo. Lo vio la
    integración continua, en el motor de Safari. Lección 317.
 
+**La clave de los avisos** (lo decidió la IA al ver el panel, 12-dic): el panel de Uber pide, para el
+webhook principal, «Basic HMAC» con una **«Signing Key»** que pone el integrador. La guía de Uber Eats dice
+que la firma va con el **Client Secret**; la de otros productos de Uber, que con la clave del webhook, y que
+hay quien usa el secreto de la app. **Se pone el mismo Client Secret como «Signing Key»**: la firma cuadra
+con cualquiera de las dos lecturas y Estook no cambia. Si un día se cambia el Client Secret, se cambia
+también ahí. «oAuth», no: Estook no da claves para recibir avisos.
+
 La hoja «Conectar Uber Eats» está bien: es la hoja en medio de todo el TPV, con su fondo oscurecido.

@@ -38,8 +38,9 @@ export function usarLoDeLlevar() {
   });
   // **En vivo** (0171): los minutos y el ámbar cuentan con la hora del servidor, cada diez segundos.
   const reloj = usarElReloj(10_000);
-  const ahora = reloj + laDiferenciaConElServidor(leido.data?.leidoEn, leido.dataUpdatedAt);
-  return { ...leido, ahora };
+  const diferencia = laDiferenciaConElServidor(leido.data?.leidoEn, leido.dataUpdatedAt);
+  // `diferencia`, para lo que cuenta segundos (la cuenta atrás de Uber, 0183) con su propio reloj.
+  return { ...leido, ahora: reloj + diferencia, diferencia };
 }
 
 /**

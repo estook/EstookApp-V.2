@@ -24,16 +24,28 @@ import { usarLoDeLlevar } from '../ganchos/usarLoDeLlevar.ts';
 import { Cobrar } from '../caja/Cobrar.tsx';
 import { irA, irALaMesa } from '../navegar.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import type { LoDeLlevar, PedidoParaLlevar } from '../datos/tipos.ts';
+import type { LoDeLlevar, PedidoDeUberEnNuevos, PedidoParaLlevar } from '../datos/tipos.ts';
+import type { MotivoDeRechazoDeUber } from '@estook/dominio';
 import { euros, eurosConSimbolo, laHora } from '../logica/texto.ts';
 import {
   comoSeLleva,
   cuandoPasaACocina,
+  elNombreDelPedido,
   elTiempoDelPedido,
+  laHoraDeListo,
   laFormaDeEntrada,
   lasColumnasDeLlevar,
   loDeDebajo,
 } from './logica.ts';
+import {
+  ConectaUberEats,
+  HojaDeRechazarElPedido,
+  HojaDelPedidoDeUber,
+  LaTiendaDeUber,
+  LogoDeUber,
+  TarjetaCanceladaDeUber,
+  TarjetaNuevaDeUber,
+} from './LoDeUber.tsx';
 
 /**
  * **Para llevar** (M29 · 1 · 1, decisión 0181; maqueta aprobada el 11-dic): un tablero de tres columnas,
@@ -59,6 +71,9 @@ export function ElTableroDeLlevar() {
   const [haciendo, setHaciendo] = useState<string | null>(null);
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
   const [noticia, setNoticia] = useState<string | null>(null);
+  // Uber Eats (0183): el pedido abierto en su hoja, y el que se va a rechazar.
+  const [viendo, setViendo] = useState<PedidoDeUberEnNuevos | null>(null);
+  const [rechazando, setRechazando] = useState<PedidoDeUberEnNuevos | null>(null);
   // Sin permiso para cobrar, «Cobrar» sale apagado, como en la mesa.
   const cobra = puedeEditar(yo.permisos, 'accion.cobrar');
   // Ajustes › Integraciones se tocan en la caja (0143).
@@ -85,6 +100,29 @@ export function ElTableroDeLlevar() {
   const nuevo = () => {
     irA('llevar/nuevo');
   };
+
+  async function aceptar(pedido: PedidoDeUberEnNuevos) {
+    setHaciendo(pedido.id);
+    setFallo(null);
+    setNoticia(null);
+    const hecho = await ejecutar('aceptar_pedido_de_uber', { pedido_id: pedido.id });
+    setHaciendo(null);
+    setViendo(null);
+    if (hecho.ok) setNoticia(`#${pedido.codigo} aceptado: ya está en cocina.`);
+    else setFallo(hecho.error);
+  }
+
+  async function rechazar(pedido: PedidoDeUberEnNuevos, motivo: MotivoDeRechazoDeUber) {
+    setHaciendo(pedido.id);
+    setFallo(null);
+    setNoticia(null);
+    const hecho = await ejecutar('rechazar_pedido_de_uber', { pedido_id: pedido.id, motivo });
+    setHaciendo(null);
+    setRechazando(null);
+    setViendo(null);
+    if (hecho.ok) setNoticia(`#${pedido.codigo} rechazado: Uber se lo dice al cliente.`);
+    else setFallo(hecho.error);
+  }
 
   if (cobrando !== null) {
     return (
@@ -124,6 +162,7 @@ export function ElTableroDeLlevar() {
       <ElTablero
         lo={datos}
         ahora={lo.ahora}
+        diferencia={lo.diferencia}
         tresColumnas={tresColumnas}
         pestana={pestana}
         haciendo={haciendo}
@@ -135,9 +174,21 @@ export function ElTableroDeLlevar() {
         alEntregar={(p) => {
           void hacer(p, 'liberar_mesa', `${p.nombre ?? 'El pedido'}, entregado.`);
         }}
+        alRecoger={(p) => {
+          void hacer(p, 'recogido_por_uber', `#${p.codigo ?? ''}, recogido por Uber.`);
+        }}
         alCobrar={cobra ? setCobrando : null}
+        alVerElNuevo={setViendo}
+        alAceptar={(pedido) => void aceptar(pedido)}
+        alRechazar={setRechazando}
       />
     );
+  const uber = datos?.uber;
+  const listoALas = laHoraDeListo(
+    lo.ahora,
+    datos?.minutosDePreparacion ?? 15,
+    uber?.tienda ?? null,
+  );
 
   return (
     <div className="fondo-con-luz flex h-pantalla flex-col text-texto">
@@ -148,7 +199,26 @@ export function ElTableroDeLlevar() {
           Para llevar
         </h1>
         {tresColumnas ? (
-          <LasPlataformas alIr={aIntegraciones} />
+          <>
+            {uber?.tienda != null && datos !== undefined && (
+              <LaTiendaDeUber
+                tienda={uber.tienda}
+                ahora={lo.ahora}
+                minutos={datos.minutosDePreparacion}
+                alFallar={setFallo}
+              />
+            )}
+            <LasPlataformas
+              alIr={aIntegraciones}
+              uber={
+                uber?.tienda != null
+                  ? 'conectada'
+                  : uber?.abierto === true
+                    ? 'sin_conectar'
+                    : 'proximamente'
+              }
+            />
+          </>
         ) : (
           <LasPestanas
             pestana={pestana}
@@ -170,6 +240,17 @@ export function ElTableroDeLlevar() {
           <span className="max-md:sr-only">Para llevar del local</span>
         </button>
       </div>
+      {/* En el móvil y la tablet de pie, la tienda de Uber va debajo de las pestañas. */}
+      {!tresColumnas && uber?.tienda != null && datos !== undefined && (
+        <div className="mx-e3 mt-e2 flex">
+          <LaTiendaDeUber
+            tienda={uber.tienda}
+            ahora={lo.ahora}
+            minutos={datos.minutosDePreparacion}
+            alFallar={setFallo}
+          />
+        </div>
+      )}
       {fallo !== null && (
         <div className="mx-e3 mt-e3">
           <ErrorEnCristiano error={fallo} />
@@ -185,6 +266,31 @@ export function ElTableroDeLlevar() {
       )}
       <div className="mx-e3 mb-e3 mt-e3 flex min-h-0 flex-1 flex-col">{cuerpo}</div>
       <LaBarraDeAbajo />
+      {viendo !== null && rechazando === null && (
+        <HojaDelPedidoDeUber
+          p={viendo}
+          diferencia={lo.diferencia}
+          listoALas={listoALas}
+          haciendo={haciendo === viendo.id}
+          alCerrar={() => {
+            setViendo(null);
+          }}
+          alRechazar={() => {
+            setRechazando(viendo);
+          }}
+          alAceptar={() => void aceptar(viendo)}
+        />
+      )}
+      {rechazando !== null && (
+        <HojaDeRechazarElPedido
+          p={rechazando}
+          haciendo={haciendo === rechazando.id}
+          alCerrar={() => {
+            setRechazando(null);
+          }}
+          alRechazar={(motivo) => void rechazar(rechazando, motivo)}
+        />
+      )}
     </div>
   );
 }
@@ -194,6 +300,7 @@ export function ElTableroDeLlevar() {
 function ElTablero({
   lo,
   ahora,
+  diferencia,
   tresColumnas,
   pestana,
   haciendo,
@@ -201,10 +308,16 @@ function ElTablero({
   aIntegraciones,
   alListo,
   alEntregar,
+  alRecoger,
   alCobrar,
+  alVerElNuevo,
+  alAceptar,
+  alRechazar,
 }: {
   readonly lo: LoDeLlevar;
   readonly ahora: number;
+  /** Lo que se adelanta el servidor, para la cuenta atrás de Uber, que cuenta segundos. */
+  readonly diferencia: number;
   readonly tresColumnas: boolean;
   readonly pestana: 'nuevos' | 'curso' | 'hechos';
   readonly haciendo: string | null;
@@ -212,13 +325,51 @@ function ElTablero({
   readonly aIntegraciones: (() => void) | null;
   readonly alListo: (p: PedidoParaLlevar) => void;
   readonly alEntregar: (p: PedidoParaLlevar) => void;
+  readonly alRecoger: (p: PedidoParaLlevar) => void;
   readonly alCobrar: ((p: PedidoParaLlevar) => void) | null;
+  readonly alVerElNuevo: (p: PedidoDeUberEnNuevos) => void;
+  readonly alAceptar: (p: PedidoDeUberEnNuevos) => void;
+  readonly alRechazar: (p: PedidoDeUberEnNuevos) => void;
 }) {
   const { programados, enCurso, esperan } = lasColumnasDeLlevar(lo, ahora);
+  const uber = lo.uber;
+  const listoALas = laHoraDeListo(ahora, lo.minutosDePreparacion, uber?.tienda ?? null);
+  const conUber = uber?.tienda != null;
 
   const nuevos = (
     <>
-      <SinPlataformas alIr={aIntegraciones} />
+      {conUber ? (
+        <>
+          {uber.nuevos.map((pedido) => (
+            <TarjetaNuevaDeUber
+              key={pedido.id}
+              p={pedido}
+              diferencia={diferencia}
+              listoALas={listoALas}
+              haciendo={haciendo === pedido.id}
+              alAbrir={() => {
+                alVerElNuevo(pedido);
+              }}
+              alRechazar={() => {
+                alRechazar(pedido);
+              }}
+              alAceptar={() => {
+                alAceptar(pedido);
+              }}
+            />
+          ))}
+          {uber.cancelados.map((pedido) => (
+            <TarjetaCanceladaDeUber key={pedido.id} p={pedido} />
+          ))}
+          {uber.nuevos.length === 0 && uber.cancelados.length === 0 && (
+            <Vacio>Nada por aceptar. Los pedidos de Uber Eats suenan aquí al entrar.</Vacio>
+          )}
+        </>
+      ) : uber?.abierto === true ? (
+        <ConectaUberEats alConectar={aIntegraciones} />
+      ) : (
+        <SinPlataformas alIr={aIntegraciones} />
+      )}
       {programados.length > 0 && (
         <>
           <Subtitulo icono={IconoReloj}>Programados</Subtitulo>
@@ -260,6 +411,9 @@ function ElTablero({
             alEntregar={() => {
               alEntregar(p);
             }}
+            alRecoger={() => {
+              alRecoger(p);
+            }}
             alCobrar={
               alCobrar === null
                 ? null
@@ -279,10 +433,14 @@ function ElTablero({
                 key={s.cuentaId}
                 className="relieve flex items-center gap-[10px] rounded-[14px] px-[10px] py-[9px] letra-[14px] font-semibold text-texto-suave"
               >
-                <LogoDeLlevar como={s.como} mini />
+                {s.plataforma === 'uber_eats' ? (
+                  <LogoDeUber tam={26} />
+                ) : (
+                  <LogoDeLlevar como={s.como} mini />
+                )}
                 <span className="min-w-0 flex-1 truncate">
-                  <b className="font-bold text-texto">{s.nombre ?? 'Sin nombre'}</b> ·{' '}
-                  {comoSeLleva(s).toLowerCase()}
+                  <b className="font-bold text-texto">{s.nombre ?? 'Sin nombre'}</b>
+                  {s.plataforma !== 'uber_eats' && <> · {comoSeLleva(s).toLowerCase()}</>}
                 </span>
                 <span className="tabular-nums">{laHora(s.salioEn)}</span>
                 <IconoBien size={18} aria-hidden className="text-bien" />
@@ -319,8 +477,9 @@ function ElTablero({
         titulo="Nuevos"
         icono={IconoEntrar}
         color="text-mal"
-        cuantos={null}
-        debajo="De las plataformas"
+        cuantos={conUber ? uber.nuevos.length : null}
+        late
+        debajo={conUber ? 'Aceptar o rechazar' : 'De las plataformas'}
       >
         {nuevos}
       </Columna>
@@ -351,6 +510,7 @@ function Columna({
   icono: Dibujo,
   color,
   cuantos,
+  late = false,
   debajo,
   children,
 }: {
@@ -358,6 +518,8 @@ function Columna({
   readonly icono: Icono;
   readonly color: string;
   readonly cuantos: number | null;
+  /** Lo nuevo por aceptar: el número, en rojo y latiendo. */
+  readonly late?: boolean;
   readonly debajo: string;
   readonly children: ReactNode;
 }) {
@@ -370,7 +532,7 @@ function Columna({
         <Dibujo size={22} aria-hidden className={color} />
         <span className="flex flex-1 items-center gap-[10px]">
           {titulo}
-          {cuantos !== null && cuantos > 0 && <Cuantos n={cuantos} />}
+          {cuantos !== null && cuantos > 0 && <Cuantos n={cuantos} late={late} />}
         </span>
         <small className="letra-[13px] font-semibold text-texto-tenue">{debajo}</small>
       </h2>
@@ -381,9 +543,11 @@ function Columna({
   );
 }
 
-function Cuantos({ n }: { readonly n: number }) {
+function Cuantos({ n, late = false }: { readonly n: number; readonly late?: boolean }) {
   return (
-    <span className="inline-grid h-[21px] min-w-[21px] place-items-center rounded-redondo bg-[var(--relieve-fuerte)] px-[6px] letra-[12px] font-extrabold text-texto">
+    <span
+      className={`${late ? 'cuenta-que-late ' : ''}inline-grid h-[21px] min-w-[21px] place-items-center rounded-redondo bg-[var(--relieve-fuerte)] px-[6px] letra-[12px] font-extrabold text-texto`}
+    >
       {n}
     </span>
   );
@@ -424,9 +588,9 @@ function Cabecera({
 }) {
   return (
     <div className="relative flex items-center gap-[10px]">
-      <LogoDeLlevar como={p.como} />
+      {p.plataforma === 'uber_eats' ? <LogoDeUber tam={38} /> : <LogoDeLlevar como={p.como} />}
       <div className="min-w-0 flex-1 leading-[1.2]">
-        <b className="block truncate letra-[16px] font-extrabold">{p.nombre ?? 'Sin nombre'}</b>
+        <b className="block truncate letra-[16px] font-extrabold">{elNombreDelPedido(p)}</b>
         <small className="mt-[2px] block truncate letra-[12.5px] font-semibold text-texto-tenue">
           {debajo}
         </small>
@@ -448,9 +612,13 @@ function LasLineas({ p }: { readonly p: PedidoParaLlevar }) {
             {plato.nombre}
             {(plato.opciones.length > 0 || plato.nota !== null) && (
               <small className="block letra-[12.5px] font-bold text-atencion">
-                {[...plato.opciones, ...(plato.nota === null ? [] : [`«${plato.nota}»`])].join(
-                  ' · ',
-                )}
+                {[
+                  ...plato.opciones,
+                  // La de Uber ya viene montada (lo elegido, «la nota» y la alergia, 0183): tal cual.
+                  ...(plato.nota === null
+                    ? []
+                    : [p.plataforma === 'uber_eats' ? plato.nota : `«${plato.nota}»`]),
+                ].join(' · ')}
               </small>
             )}
           </span>
@@ -495,11 +663,11 @@ function Tarjeta({
 }) {
   return (
     <article
-      aria-label={p.nombre ?? 'Pedido para llevar'}
+      aria-label={p.nombre === null ? 'Pedido para llevar' : elNombreDelPedido(p)}
       onClick={() => {
         irALaMesa(p.cuentaId);
       }}
-      className={`pedido-de-llevar flex cursor-pointer flex-col gap-[10px] rounded-[18px] p-[12px] ${clase}`}
+      className={`pedido-de-llevar flex cursor-pointer flex-col gap-[10px] rounded-[18px] p-[12px] ${p.plataforma === 'uber_eats' ? 'de-uber' : ''} ${clase}`}
     >
       {children}
     </article>
@@ -611,13 +779,38 @@ function TarjetaQueEspera({
   p,
   haciendo,
   alEntregar,
+  alRecoger,
   alCobrar,
 }: {
   readonly p: PedidoParaLlevar;
   readonly haciendo: boolean;
   readonly alEntregar: () => void;
+  readonly alRecoger: () => void;
   readonly alCobrar: (() => void) | null;
 }) {
+  if (p.plataforma === 'uber_eats') {
+    // Lo pagó el cliente en Uber: espera al repartidor, y «Ya lo recogió» lo saca de aquí (0183).
+    return (
+      <Tarjeta p={p} clase="">
+        <Cabecera p={p} debajo={loDeDebajo(p, false)} />
+        <div className="flex items-center gap-e2">
+          <Chip icono={IconoMoto} clase="bg-info-suave text-info" seMueve>
+            Espera al repartidor
+          </Chip>
+          <span aria-hidden className="flex-1" />
+          <button
+            type="button"
+            disabled={haciendo}
+            onClick={sinAbrir(alRecoger)}
+            className="inline-flex h-10 items-center gap-[6px] whitespace-nowrap rounded-[12px] border border-[color-mix(in_srgb,var(--color-bien)_30%,transparent)] bg-bien-suave px-[14px] letra-[14px] font-extrabold text-bien disabled:opacity-60"
+          >
+            <IconoBien size={18} aria-hidden />
+            Ya lo recogió
+          </button>
+        </div>
+      </Tarjeta>
+    );
+  }
   const forma =
     p.formaPrevista === null
       ? null
@@ -746,17 +939,27 @@ export function LogoDePlataforma({
  * **Las plataformas, arriba** (maqueta): cada una con su estado. En M29 · 1 · 1 aún no se conecta
  * ninguna: «Próximamente», y en la caja llevan a Ajustes › Integraciones.
  */
-function LasPlataformas({ alIr }: { readonly alIr: (() => void) | null }) {
+function LasPlataformas({
+  alIr,
+  uber,
+}: {
+  readonly alIr: (() => void) | null;
+  /** Uber Eats (0183): conectada sale aparte, con su tienda; sin conectar, lo dice en rojo. */
+  readonly uber: 'conectada' | 'sin_conectar' | 'proximamente';
+}) {
   return (
     <>
-      {LAS_PLATAFORMAS.map((pl) => {
+      {LAS_PLATAFORMAS.filter((pl) => pl.id !== 'uber_eats' || uber !== 'conectada').map((pl) => {
+        const sinConectar = pl.id === 'uber_eats' && uber === 'sin_conectar';
         const dentro = (
           <>
             <LogoDePlataforma id={pl.id} apagado />
             <span className="text-left leading-[1.1]">
               <span className="block letra-[14px] font-bold">{pl.nombre}</span>
-              <small className="block letra-[12px] font-semibold text-texto-tenue">
-                Próximamente
+              <small
+                className={`block letra-[12px] font-semibold ${sinConectar ? 'text-mal' : 'text-texto-tenue'}`}
+              >
+                {sinConectar ? 'Sin conectar' : 'Próximamente'}
               </small>
             </span>
           </>
@@ -830,7 +1033,11 @@ function LasPestanas({
     >
       {(
         [
-          ['nuevos', 'Nuevos', columnas?.programados.length ?? 0],
+          [
+            'nuevos',
+            'Nuevos',
+            (columnas?.programados.length ?? 0) + (lo?.uber?.nuevos.length ?? 0),
+          ],
           ['curso', 'En curso', columnas?.enCurso.length ?? 0],
           ['hechos', 'Acabados', columnas?.esperan.length ?? 0],
         ] as const
@@ -849,7 +1056,7 @@ function LasPestanas({
           ].join(' ')}
         >
           {texto}
-          {n > 0 && <Cuantos n={n} />}
+          {n > 0 && <Cuantos n={n} late={id === 'nuevos' && (lo?.uber?.nuevos.length ?? 0) > 0} />}
         </button>
       ))}
     </div>

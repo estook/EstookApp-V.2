@@ -5,12 +5,14 @@ import {
   TOPES_DE_LOS_MINUTOS_DE_PREPARACION,
   TOPES_DE_LOS_MINUTOS_DEL_AMBAR,
 } from '@estook/dominio';
-import { Cargando, ErrorEnCristiano } from '@estook/ui';
+import { Cargando, ErrorEnCristiano, Interruptor } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLasIntegraciones } from '../ganchos/usarLoDeLlevar.ts';
 import type { LasIntegraciones } from '../datos/tipos.ts';
 import { LogoDePlataforma } from '../llevar/ElTableroDeLlevar.tsx';
+import { tocarLaCampanada } from '../cocina/sonidos.ts';
 import { Minutos } from './PinYBloqueo.tsx';
+import { HojaDeConectarUber, LaTarjetaDeUber } from './UberEatsEnAjustes.tsx';
 
 const LOS_NOMBRES: Readonly<Record<LasIntegraciones['plataformas'][number]['id'], string>> = {
   uber_eats: 'Uber Eats',
@@ -19,14 +21,15 @@ const LOS_NOMBRES: Readonly<Record<LasIntegraciones['plataformas'][number]['id']
 };
 
 /**
- * **Ajustes del TPV › Integraciones** (M29 · 1 · 1, decisión 0181; maqueta del 11-dic). Arriba, las
- * plataformas: **Uber Eats llega en la siguiente entrega** (M29 · 1 · 2), Glovo y Just Eat después; hasta
- * entonces, «Próximamente». Debajo, lo que vale **para todos los pedidos para llevar**, también los del
- * local:
+ * **Ajustes del TPV › Integraciones** (M29 · 1 · 1 y 1 · 2, decisiones 0181 y 0183; maqueta del
+ * 11-dic). Arriba, las plataformas: **Uber Eats se conecta aquí** (0183); Glovo y Just Eat, después
+ * («Próximamente»). Con Uber conectado, su tarjeta: la tienda, «Aceptar solos» y «Desconectar».
+ * Debajo, lo que vale **para todos los pedidos para llevar**, también los del local:
  *
- *   - **El tiempo de preparación**: de él sale la hora de cada pedido («Sale a las 21:49») y, en la
- *     pantalla de cocina, cuándo empieza a hacerse lo programado.
+ *   - **El tiempo de preparación**: de él sale la hora de cada pedido («Sale a las 21:49»), en la
+ *     cocina cuándo empieza lo programado y, con Uber, cuándo manda al repartidor.
  *   - **Los colores del tiempo**: en ámbar cuando quedan esos minutos para su hora; en rojo, si se pasa.
+ *   - **El aviso** de lo que entra de una plataforma: «Probar», dónde suena y si se imprime al aceptar.
  *
  * Se guarda solo, como Cocina y barra; el tablero y la cocina lo cogen al momento.
  */
@@ -38,9 +41,25 @@ export function LasIntegracionesEnAjustes() {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [guardado, setGuardado] = useState(false);
+  const [conectando, setConectando] = useState(false);
   useEffect(() => {
     if (leido.data !== undefined) setAjustes(leido.data);
   }, [leido.data]);
+
+  // De vuelta de Uber (`#/ajustes/integraciones?uber=…`): la hoja se abre en «Elige tu tienda».
+  const conexion = ajustes?.uber?.conexion ?? null;
+  useEffect(() => {
+    // Lo de detrás del `?` se quita sin dejar rastro: atrás no vuelve a Uber.
+    if (window.location.hash.includes('?')) {
+      window.history.replaceState(null, '', '#/ajustes/integraciones');
+    }
+    if (conexion !== null && ajustes?.uber?.tienda === null) setConectando(true);
+  }, [conexion, ajustes?.uber?.tienda]);
+
+  async function releer() {
+    await cache.invalidateQueries({ queryKey: ['sala', 'las_integraciones'] });
+    await cache.invalidateQueries({ queryKey: ['sala', 'lo_de_llevar'] });
+  }
 
   async function guardar(nuevos: LasIntegraciones) {
     setAjustes(nuevos);
@@ -63,7 +82,32 @@ export function LasIntegracionesEnAjustes() {
     await cache.invalidateQueries({ queryKey: ['sala', 'lo_de_llevar'] });
   }
 
+  async function guardarElAviso(suenaEn: 'todos' | 'caja', imprimirAlAceptar: boolean) {
+    if (ajustes === null) return;
+    setAjustes({ ...ajustes, suenaEn, imprimirAlAceptar });
+    setOcupado(true);
+    setError(null);
+    setGuardado(false);
+    const respuesta = await cliente.ejecutar<LasIntegraciones>('guardar_el_aviso_de_llevar', {
+      suena_en: suenaEn,
+      imprimir_al_aceptar: imprimirAlAceptar,
+    });
+    setOcupado(false);
+    if (!respuesta.ok) {
+      setError(respuesta.error);
+      setAjustes(leido.data ?? null);
+      return;
+    }
+    setAjustes(respuesta.datos);
+    setGuardado(true);
+    cache.setQueryData(['sala', 'las_integraciones'], respuesta.datos);
+    await cache.invalidateQueries({ queryKey: ['sala', 'lo_de_llevar'] });
+  }
+
   if (ajustes === null) return <Cargando que="las integraciones" />;
+  const uber = ajustes.uber;
+  const suenaEn = ajustes.suenaEn ?? 'todos';
+  const imprimir = ajustes.imprimirAlAceptar ?? true;
   return (
     <div className="flex max-w-[46rem] flex-col gap-e5">
       <div className="flex flex-col gap-e1">
@@ -78,28 +122,47 @@ export function LasIntegracionesEnAjustes() {
         {ajustes.plataformas.map((p) => (
           <li
             key={p.id}
-            className="flex items-center gap-e3 rounded-[18px] border border-borde bg-superficie p-e3"
+            className="flex items-center gap-[10px] rounded-[18px] border border-borde bg-superficie p-e3"
           >
             <LogoDePlataforma id={p.id} tam={46} apagado={p.estado === 'proximamente'} />
-            <span className="flex min-w-0 flex-col leading-[1.2]">
-              <b className="letra-[15px] font-bold">{LOS_NOMBRES[p.id]}</b>
-              <span className="letra-[12.5px] font-semibold text-texto-tenue">
+            <span className="flex min-w-0 flex-1 flex-col leading-[1.2]">
+              <b className="truncate whitespace-nowrap letra-[15px] font-bold">
+                {LOS_NOMBRES[p.id]}
+              </b>
+              <span
+                className={`truncate whitespace-nowrap letra-[12.5px] font-semibold ${p.estado === 'conectada' ? 'text-bien' : p.estado === 'sin_conectar' ? 'text-mal' : 'text-texto-tenue'}`}
+              >
                 {p.estado === 'conectada'
-                  ? 'Conectada'
+                  ? p.id === 'uber_eats' && uber?.tienda != null
+                    ? `Conectado · ${uber.tienda.nombre}`
+                    : 'Conectada'
                   : p.estado === 'sin_conectar'
                     ? 'Sin conectar'
                     : 'Próximamente'}
               </span>
             </span>
+            {p.id === 'uber_eats' && p.estado === 'sin_conectar' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setConectando(true);
+                }}
+                className="shrink-0 rounded-[12px] px-[12px] py-e2 letra-[14px] font-extrabold boton-naranja"
+              >
+                Conectar
+              </button>
+            )}
           </li>
         ))}
       </ul>
+
+      {uber?.tienda != null && <LaTarjetaDeUber uber={uber} alCambiar={releer} />}
 
       <section className="flex flex-col gap-e4 rounded-mayor bg-superficie p-e5">
         <span className="text-seccion font-bold">Para todos los pedidos</span>
         <Minutos
           titulo="Tiempo de preparación"
-          frase="Con él sale la hora de cada pedido"
+          frase="Con él sale la hora de cada pedido, y Uber manda al repartidor"
           valor={ajustes.minutosDePreparacion}
           desde={Math.max(TOPES_DE_LOS_MINUTOS_DE_PREPARACION.minimo, ajustes.minutosDelAmbar + 1)}
           hasta={TOPES_DE_LOS_MINUTOS_DE_PREPARACION.maximo}
@@ -107,6 +170,60 @@ export function LasIntegracionesEnAjustes() {
           ocupado={ocupado}
           alCambiar={(minutosDePreparacion) => void guardar({ ...ajustes, minutosDePreparacion })}
         />
+        {uber?.abierto === true && (
+          <>
+            <div className="flex flex-wrap items-center gap-e4">
+              <span className="flex min-w-[12rem] flex-1 flex-col">
+                <span className="font-bold">El aviso</span>
+                <span className="text-secundario text-texto-tenue">
+                  Suena hasta que lo aceptas o lo rechazas
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={tocarLaCampanada}
+                className="rounded-[10px] px-e3 py-e2 letra-[14px] font-bold text-[var(--naranja-letra)]"
+              >
+                Probar
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-e4">
+              <span className="flex min-w-[12rem] flex-1 flex-col">
+                <span className="font-bold">Suena en</span>
+              </span>
+              <div
+                role="group"
+                aria-label="Dónde suena"
+                className="grid grid-cols-2 gap-[3px] rounded-[14px] bg-[var(--relieve-fuerte)] p-1"
+              >
+                {(
+                  [
+                    ['todos', 'Todos los aparatos'],
+                    ['caja', 'Solo la caja'],
+                  ] as const
+                ).map(([id, texto]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={suenaEn === id}
+                    disabled={ocupado}
+                    onClick={() => void guardarElAviso(id, imprimir)}
+                    className={`h-10 rounded-[11px] px-e3 letra-[13.5px] font-bold ${suenaEn === id ? 'bg-superficie text-texto shadow-s1' : 'text-texto-suave'}`}
+                  >
+                    {texto}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Interruptor
+              etiqueta="Imprimir al aceptar"
+              ayuda="En la impresora de cocina"
+              puesto={imprimir}
+              disabled={ocupado}
+              alCambiar={(puesto) => void guardarElAviso(suenaEn, puesto)}
+            />
+          </>
+        )}
         <Minutos
           titulo="En ámbar cuando quedan"
           frase="Para su hora; en rojo, si se pasa"
@@ -122,6 +239,16 @@ export function LasIntegracionesEnAjustes() {
       <p role="status" className="text-secundario text-texto-tenue">
         {guardado ? 'Guardado. El tablero y la cocina lo cogen al momento.' : 'Se guarda solo.'}
       </p>
+
+      {conectando && uber !== undefined && (
+        <HojaDeConectarUber
+          uber={uber}
+          alCerrar={() => {
+            setConectando(false);
+          }}
+          alCambiar={releer}
+        />
+      )}
     </div>
   );
 }

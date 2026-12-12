@@ -28,6 +28,17 @@ import {
   type LoQueHizoElAviso,
 } from './cobro-con-tarjeta.ts';
 
+import { leerElAvisoDeUber } from '../infraestructura/uber.ts';
+import {
+  apuntarElAvisoDeUber,
+  apuntarElFalloDelAviso,
+  atenderElAvisoDeUber,
+  decirLosListos,
+  hayUberEnLaBase,
+  laVueltaDeUber,
+  losAvisosSinAtender,
+} from './uber-eats.ts';
+
 export type { LoQueHizoElMovil } from './al-movil.ts';
 
 /**
@@ -176,6 +187,33 @@ export interface Despachador {
    * `X-Tapaya-Signature`. Solo dice «mira este comercio»: manda lo que conteste su API.
    */
   avisoDeTapaya(quien: QuienLlama, cuerpo: string, firma: string | null): Promise<LoQueHizoElAviso>;
+  /**
+   * Un aviso de Uber Eats (M29 · 1 · 2, 0183): el cuerpo sin tocar y su `X-Uber-Signature`. Solo se
+   * apunta, para contestar a Uber al momento; lo atiende `atenderElAvisoDeUber` justo después.
+   * Devuelve el aviso que hay que atender, o nulo si no hay nada que hacer.
+   */
+  avisoDeUber(
+    quien: QuienLlama,
+    cuerpo: string,
+    firma: string | null,
+  ): Promise<{ readonly firmaValida: boolean; readonly porAtender: string | null }>;
+  /** Atiende un aviso de Uber ya apuntado: trae el pedido. Nunca lanza: lo que falla, al reloj. */
+  atenderElAvisoDeUber(quien: QuienLlama, avisoId: string): Promise<void>;
+  /**
+   * El reloj de Uber (0183): `pg_cron` lo llama cada minuto que hay avisos sin atender o «listos» sin
+   * decir. Nulo si el secreto no vale.
+   */
+  repasarUber(
+    quien: QuienLlama,
+    secreto: string | null,
+  ): Promise<{ readonly atendidos: number; readonly listos: number } | null>;
+  /** La vuelta de Uber al conectar (`GET /uber/vuelta`): adónde se vuelve, o nulo. */
+  vueltaDeUber(
+    quien: QuienLlama,
+    codigo: string | null,
+    estado: string | null,
+    fallo: string | null,
+  ): Promise<string | null>;
   /** El latido del reloj (0016, 0048), con el secreto que manda `pg_cron`. */
   latir(quien: QuienLlama, secreto: string | null): Promise<LoQueHizoElReloj | null>;
   /**
@@ -684,6 +722,56 @@ export function crearDespachador(puertos: Puertos): Despachador {
       return { firmaValida: true, apuntados };
     },
 
+    async avisoDeUber(quien, cuerpo, firma) {
+      return puertos.enTransaccion(quien, async (contexto) => {
+        const uber = contexto.uber ?? null;
+        if (uber === null || !(await uber.laFirmaEsSuya(cuerpo, firma))) {
+          return { firmaValida: false, porAtender: null };
+        }
+        const aviso = leerElAvisoDeUber(cuerpo);
+        // Firmado pero sin id, o la API desplegada antes de migrar: nada que hacer, y que Uber no
+        // lo repita.
+        if (aviso === null || !(await hayUberEnLaBase(contexto))) {
+          return { firmaValida: true, porAtender: null };
+        }
+        const nuevo = await apuntarElAvisoDeUber(contexto, aviso);
+        return { firmaValida: true, porAtender: nuevo && aviso.seAtiende ? aviso.id : null };
+      });
+    },
+
+    async atenderElAvisoDeUber(quien, avisoId) {
+      await atenderUnAvisoDeUber(quien, avisoId);
+    },
+
+    async repasarUber(quien, secreto) {
+      if (!(await puertos.enTransaccion(quien, (contexto) => esElReloj(contexto, secreto)))) {
+        return null;
+      }
+      const avisos = await puertos.enTransaccion(quien, (contexto) =>
+        losAvisosSinAtender(contexto),
+      );
+      let atendidos = 0;
+      for (const avisoId of avisos) {
+        if (await atenderUnAvisoDeUber(quien, avisoId)) atendidos += 1;
+      }
+      let listos = 0;
+      try {
+        listos = await puertos.enTransaccion(quien, (contexto) => decirLosListos(contexto));
+      } catch (fallo) {
+        await apuntarUnFallo(fallo, {
+          mensaje: 'los «listo» de Uber no han salido',
+          correlacionId: quien.correlacionId,
+        });
+      }
+      return { atendidos, listos };
+    },
+
+    async vueltaDeUber(quien, codigo, estado, fallo) {
+      return puertos.enTransaccion(quien, (contexto) =>
+        laVueltaDeUber(contexto, codigo, estado, fallo),
+      );
+    },
+
     async avisoDeTapaya(quien, cuerpo, firma) {
       if (!(await esDeTapaya(cuerpo, firma, new Date(Date.now())))) return { firmaValida: false };
       const aviso = leerElAvisoDeTapaya(cuerpo);
@@ -696,6 +784,34 @@ export function crearDespachador(puertos: Puertos): Despachador {
     },
   };
   return despachador;
+
+  /**
+   * Un aviso de Uber, atendido en su transacción: si falla, se deshace lo suyo y se apunta el porqué
+   * en otra, para que el reloj lo vuelva a intentar. Si se atendió.
+   */
+  async function atenderUnAvisoDeUber(quien: QuienLlama, avisoId: string): Promise<boolean> {
+    try {
+      await puertos.enTransaccion(quien, (contexto) => atenderElAvisoDeUber(contexto, avisoId));
+      return true;
+    } catch (fallo) {
+      await apuntarUnFallo(fallo, {
+        mensaje: 'un aviso de Uber no se ha podido atender: lo vuelve a intentar el reloj',
+        correlacionId: quien.correlacionId,
+      });
+      try {
+        await puertos.enTransaccion(quien, (contexto) =>
+          apuntarElFalloDelAviso(
+            contexto,
+            avisoId,
+            fallo instanceof Error ? fallo.message : String(fallo),
+          ),
+        );
+      } catch {
+        // Sin base no hay nada que apuntar: el reloj lo verá igual sin atender.
+      }
+      return false;
+    }
+  }
 }
 
 /**

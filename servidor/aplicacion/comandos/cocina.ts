@@ -10,6 +10,7 @@ import {
   rehacerElFueraDelPase,
   type FilaDeLinea,
 } from '../sala.ts';
+import { siLaCocinaAcaboUnPedidoDeUber } from '../uber-eats.ts';
 
 /**
  * Lo que hace la cocina (M20A · 1, decisión 0106; Roles 1.12, `accion.cocinar`).
@@ -112,6 +113,8 @@ export async function tacharEnElLocal(
     { plato: linea.nombre, ...(paseFuera ? { pase_fuera: linea.pase } : {}) },
     organizacionId,
   );
+  // Un pedido de Uber Eats con la cocina acabada está listo (0183): Uber lo sabe con el reloj.
+  if (linea.destino === 'cocina') await siLaCocinaAcaboUnPedidoDeUber(contexto, linea.cuenta_id);
   await tocarElServicio(contexto, localId);
   return { lineaId: linea.id, paseFuera };
 }
@@ -209,6 +212,7 @@ export const todoFuera = comando<{ cuenta_id: string }, { tachados: number }>({
     await apuntarEnLaMesa(contexto, 'todo_fuera', cuenta.id, localId, {
       tachados: tachados.length,
     });
+    await siLaCocinaAcaboUnPedidoDeUber(contexto, cuenta.id);
     await tocarElServicio(contexto, localId);
     return { tachados: tachados.length };
   },

@@ -1,11 +1,12 @@
 import {
   cuandoEmpiezaLaCocina,
   elColorDeLlevar,
+  elEstadoDeLaTienda,
   esperaSuHora,
   losMinutosQueQuedan,
   type ColorDeLlevar,
 } from '@estook/dominio';
-import type { LoDeLlevar, PedidoParaLlevar } from '../datos/tipos.ts';
+import type { LaTiendaDeUberEnElTablero, LoDeLlevar, PedidoParaLlevar } from '../datos/tipos.ts';
 import { euros, laHora } from '../logica/texto.ts';
 
 /**
@@ -71,6 +72,10 @@ export function comoSeLleva(p: { readonly como: PedidoParaLlevar['como'] }): str
 
 /** Debajo del nombre: a dónde va, o cuántos platos lleva, y lo que vale si aún no se ha cobrado. */
 export function loDeDebajo(p: PedidoParaLlevar, conTotal: boolean): string {
+  // De Uber Eats (0183): el código que se canta y lo que pagó el cliente («#4F284 · 13,00 €»).
+  if (p.plataforma === 'uber_eats') {
+    return [`#${p.codigo ?? ''}`, `${euros(p.totalCentimos)} €`].join(' · ');
+  }
   const partes = [comoSeLleva(p)];
   if (p.como === 'domicilio' && p.direccion !== null) partes.push(p.direccion);
   else partes.push(p.unidades === 1 ? '1 plato' : `${String(p.unidades)} platos`);
@@ -162,4 +167,27 @@ export function cuandoYComoPaga(
           ? 'Efectivo'
           : `Efectivo, con ${euros(c.pagaCon).replace(/,00$/, '')} €`;
   return `${cuando} · ${pago}`;
+}
+
+/**
+ * **El nombre del pedido en su tarjeta**: el de su cuenta. La de un pedido de Uber Eats lleva detrás su
+ * código («Laura G. · #4F2C1», así sale en la cocina); en el tablero el código va debajo, y se quita.
+ */
+export function elNombreDelPedido(p: Pick<PedidoParaLlevar, 'nombre' | 'codigo'>): string {
+  const nombre = p.nombre ?? 'Sin nombre';
+  const codigo = p.codigo ?? null;
+  if (codigo === null) return nombre;
+  const detras = ` · #${codigo}`;
+  return nombre.endsWith(detras) ? nombre.slice(0, -detras.length) : nombre;
+}
+
+/** La hora a la que estará listo si se acepta ahora: el tiempo del local, más el retraso puesto. */
+export function laHoraDeListo(
+  ahora: number,
+  minutos: number,
+  tienda: LaTiendaDeUberEnElTablero | null,
+): string {
+  const estado = tienda === null ? null : elEstadoDeLaTienda(tienda, ahora);
+  const mas = estado?.es === 'con_retraso' ? estado.minutos : 0;
+  return laHora(new Date(ahora + (minutos + mas) * 60_000).toISOString());
 }

@@ -13,8 +13,12 @@ export function escucharLaDireccion(avisar: () => void): () => void {
   };
 }
 
+/**
+ * Dónde se está, sin lo que venga detrás de `?`: eso solo lo trae la vuelta de Uber Eats
+ * (`#/ajustes/integraciones?uber=elige`, 0183), y la pantalla lo lee de la API, no de aquí.
+ */
 export function laDireccion(): string {
-  return window.location.hash.replace(/^#\/?/, '');
+  return window.location.hash.replace(/^#\/?/, '').split('?')[0] ?? '';
 }
 
 export function irA(direccion: string): void {

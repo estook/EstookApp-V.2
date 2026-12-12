@@ -1479,3 +1479,10 @@
      estaba añadido a git y la prueba solo miraba `git ls-files`. **Ahora mira también los nuevos**
      (0182). Y al mover enlaces con reemplazos encadenados, el segundo puede deshacer el primero:
      se comprueba el resultado, no el reemplazo.
+
+316. **La API de pruebas corre con Node quitando solo los tipos, y no todo TypeScript se quita.** Un
+     `constructor(readonly estado: number)` (los errores del conector de Uber, 0183) pasó `pnpm tipos`
+     y todas las pruebas de vitest, pero tiró la API de pruebas al arrancar las e2e
+     (`ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`). **Ahora el servidor lleva `erasableSyntaxOnly`**: lo que
+     Node no sabe quitar (`readonly` y `private` en el constructor, `enum`, `namespace`) falla ya en
+     `pnpm tipos`. Se vio fallar con el constructor de antes (tres errores).

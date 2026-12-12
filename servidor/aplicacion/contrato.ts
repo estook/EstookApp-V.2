@@ -10,6 +10,7 @@ import type { AlSegundo } from '../infraestructura/al-segundo.ts';
 import type { MotorDePdf } from '../infraestructura/pdf.ts';
 import type { Pagos } from '../infraestructura/stripe.ts';
 import type { Tapaya } from '../infraestructura/tapaya.ts';
+import type { Uber } from '../infraestructura/uber.ts';
 import type { SesionViva, Sql } from '../infraestructura/postgres.ts';
 import type { ModeloDeFogon } from '../ia/modelo.ts';
 import type { Verifacti } from '../facturacion/verifacti.ts';
@@ -104,6 +105,12 @@ export interface Contexto {
    * para que lo que no es el cobro con tarjeta no tenga que saber que existe.
    */
   readonly cobroConTarjeta?: Tapaya | null;
+  /**
+   * Uber Eats (M29 · 1 · 2, 0183). Nulo sin `UBER_CLIENT_ID` o sin `UBER_CLIENT_SECRET`, y entonces
+   * Integraciones **dice que todavía no está abierto** en vez de romperse. Opcional para que lo que no
+   * es Uber no tenga que saber que existe.
+   */
+  readonly uber?: Uber | null;
   /**
    * **Lo hecho sin conexión** (0070): cuántos milisegundos hace que se hizo, según el
    * móvil, que lo ha tenido guardado hasta volver la señal. Nulo, o sin poner, si se

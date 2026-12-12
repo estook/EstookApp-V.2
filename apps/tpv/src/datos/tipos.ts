@@ -893,6 +893,9 @@ export type FormaPrevistaDeLlevar = 'efectivo' | 'tarjeta' | 'bizum';
 
 export interface PedidoParaLlevar {
   readonly cuentaId: string;
+  /** De una plataforma (0183): Uber Eats, con el código que se canta. Sin ella, del local. */
+  readonly plataforma?: 'uber_eats' | null;
+  readonly codigo?: string | null;
   readonly nombre: string | null;
   readonly como: ComoSeLlevaElPedido;
   readonly telefono: string | null;
@@ -922,13 +925,59 @@ export interface PedidoParaLlevar {
   readonly pagada: boolean;
 }
 
+/** Un plato tal como lo manda Uber (0183): sin enlazar con la carta hasta M29 · 2. */
+export interface PlatoDeUber {
+  readonly nombre: string;
+  readonly cantidad: number;
+  readonly opciones: readonly string[];
+  readonly nota: string | null;
+  readonly alergia: string | null;
+}
+
+/** Un pedido de Uber Eats en Nuevos: espera a que lo acepten, o lo acaba de cancelar el cliente. */
+export interface PedidoDeUberEnNuevos {
+  readonly id: string;
+  readonly codigo: string;
+  readonly cliente: string | null;
+  readonly programado: boolean;
+  readonly paraCuando: string | null;
+  /** `DELIVERY_BY_UBER`: reparte Uber. */
+  readonly entrega: string | null;
+  readonly platos: readonly PlatoDeUber[];
+  readonly notas: string | null;
+  readonly totalCentimos: number | null;
+  readonly llegoEn: string;
+  readonly canceladoEn: string | null;
+}
+
+export interface LaTiendaDeUberEnElTablero {
+  readonly nombre: string;
+  readonly aceptarSolos: boolean;
+  readonly pausadaHasta: string | null;
+  readonly retrasoMinutos: number | null;
+  readonly retrasoHasta: string | null;
+}
+
+export interface UberEnElTablero {
+  /** Si Estook tiene Uber Eats abierto (sus claves puestas). */
+  readonly abierto: boolean;
+  readonly tienda: LaTiendaDeUberEnElTablero | null;
+  readonly nuevos: readonly PedidoDeUberEnNuevos[];
+  readonly cancelados: readonly PedidoDeUberEnNuevos[];
+}
+
 export interface LoDeLlevar {
   readonly minutosDePreparacion: number;
   readonly minutosDelAmbar: number;
+  /** Uber Eats (0183). Una API de antes no lo manda. */
+  readonly uber?: UberEnElTablero;
+  /** Dónde suena el aviso de un pedido nuevo: en todos los aparatos o solo en la caja. */
+  readonly suenaEn?: 'todos' | 'caja';
   readonly enMarcha: readonly PedidoParaLlevar[];
   readonly listos: readonly PedidoParaLlevar[];
   readonly salieron: readonly {
     readonly cuentaId: string;
+    readonly plataforma?: 'uber_eats' | null;
     readonly nombre: string | null;
     readonly como: ComoSeLlevaElPedido;
     readonly salioEn: string;
@@ -947,9 +996,39 @@ export interface ElClienteDeLlevar {
   readonly veces: number;
 }
 
+/** Una tienda de la cuenta de Uber Eats del dueño, para elegir la del local. */
+export interface TiendaDeUber {
+  readonly id: string;
+  readonly nombre: string;
+  readonly calle: string | null;
+  readonly ciudad: string | null;
+  readonly codigoPostal: string | null;
+}
+
+export interface UberEnLasIntegraciones {
+  readonly abierto: boolean;
+  readonly entorno: 'pruebas' | 'real' | null;
+  readonly tienda: {
+    readonly nombre: string;
+    readonly aceptarSolos: boolean;
+    readonly conectadaEn: string;
+    readonly conectadaPor: string | null;
+  } | null;
+  /** De vuelta de Uber: las tiendas de su cuenta, con la del local marcada. */
+  readonly conexion: {
+    readonly tiendas: readonly TiendaDeUber[];
+    readonly propuesta: string | null;
+    readonly fallo: string | null;
+  } | null;
+}
+
 export interface LasIntegraciones {
   readonly minutosDePreparacion: number;
   readonly minutosDelAmbar: number;
+  /** Desde M29 · 1 · 2 (0183); una API de antes no los manda. */
+  readonly suenaEn?: 'todos' | 'caja';
+  readonly imprimirAlAceptar?: boolean;
+  readonly uber?: UberEnLasIntegraciones;
   readonly plataformas: readonly {
     readonly id: 'uber_eats' | 'glovo' | 'just_eat';
     readonly estado: 'conectada' | 'sin_conectar' | 'proximamente';

@@ -13,6 +13,7 @@ import { pagosDeStripe } from './infraestructura/stripe.ts';
 import { modeloDeAnthropic } from './ia/modelo.ts';
 import { verifactiDeVerdad } from './facturacion/verifacti.ts';
 import { tapayaDeVerdad } from './infraestructura/tapaya.ts';
+import { uberDeVerdad } from './infraestructura/uber.ts';
 
 /**
  * El punto donde se juntan las capas (M2).
@@ -73,6 +74,9 @@ const facturacion = verifactiDeVerdad();
 /** El cobro con tarjeta (0161): Tapaya con `TAPAYA_CLAVE_SECRETA`. Nulo sin ella: se dice. */
 const cobroConTarjeta = tapayaDeVerdad();
 
+/** Uber Eats (0183): con `UBER_CLIENT_ID` y `UBER_CLIENT_SECRET`. Nulo sin ellas: se dice. */
+const uber = uberDeVerdad();
+
 const puertos: Puertos = {
   movilEncendido: movil !== null,
   enTransaccion: (quien, hacer) =>
@@ -94,6 +98,7 @@ const puertos: Puertos = {
         fogon,
         facturacion,
         cobroConTarjeta,
+        uber,
         correlacionId: quien.correlacionId,
         desde: quien.desde ?? null,
         // El instante lo pone el servidor, nunca el navegador (regla 10).

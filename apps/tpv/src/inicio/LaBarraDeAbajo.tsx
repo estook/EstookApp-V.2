@@ -55,7 +55,7 @@ export function LaBarraDeAbajo() {
               {s.cuantos !== null && (
                 <span
                   aria-hidden
-                  className="absolute right-[calc(50%-1.5rem)] top-[3px] grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-naranja px-[5px] letra-[11px] font-extrabold text-sobre-naranja"
+                  className={`${s.urgente === true ? 'cuenta-que-late ' : ''}absolute right-[calc(50%-1.5rem)] top-[3px] grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-naranja px-[5px] letra-[11px] font-extrabold text-sobre-naranja`}
                 >
                   {s.cuantos}
                 </span>

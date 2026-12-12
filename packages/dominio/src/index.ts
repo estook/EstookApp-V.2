@@ -1828,3 +1828,24 @@ export {
   losMinutosQueQuedan,
 } from './para-llevar.ts';
 export type { ColorDeLlevar, ComoSeLleva } from './para-llevar.ts';
+
+// ── Uber Eats, los pedidos (M29 · 1 · 2, 0183) ─────────────────────────────────
+export {
+  MINUTOS_QUE_DURA_EL_RETRASO,
+  MOTIVOS_DE_RECHAZO_DE_UBER,
+  NOMBRE_DEL_MOTIVO_DE_RECHAZO,
+  NOMBRE_DE_LA_PAUSA,
+  PAUSAS_DE_UBER,
+  RETRASOS_DE_UBER,
+  SEGUNDOS_ANTES_DE_QUE_LLAME_UBER,
+  elEstadoDeLaTienda,
+  hastaCuandoSePausa,
+  laCuentaAtras,
+  losSegundosParaQueLlame,
+} from './uber-eats.ts';
+export type {
+  EstadoDeLaTienda,
+  MotivoDeRechazoDeUber,
+  PausaDeUber,
+  RetrasoDeUber,
+} from './uber-eats.ts';

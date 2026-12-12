@@ -12,7 +12,7 @@ import { puedeEditar } from '@estook/permisos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { escucharLaDireccion, irA, irAlPlano, laDireccion } from '../navegar.ts';
 import { usarLasReservas } from './usarLasReservas.ts';
-import type { ElPlano } from '../datos/tipos.ts';
+import type { ElPlano, LoDeLlevar } from '../datos/tipos.ts';
 
 /** Un sitio de Estook TPV: arriba en el PC y la tablet, abajo en el móvil. */
 export interface UnSitio {
@@ -28,6 +28,8 @@ export interface UnSitio {
   readonly puesto: boolean;
   /** Lo que espera ahí: lo de llevar abierto, las reservas de hoy por llegar. */
   readonly cuantos: number | null;
+  /** Hay algo nuevo por aceptar (Uber Eats, 0183): el número, en rojo y latiendo. */
+  readonly urgente?: boolean;
   readonly ir: () => void;
 }
 
@@ -51,7 +53,12 @@ export function usarLosSitios(titulo: string | undefined): readonly UnSitio[] {
   const plano = useQuery<ElPlano>({ queryKey: ['sala', 'el_plano'], enabled: false });
   // **Lo de llevar abierto** (0181): lo que se hace y lo que espera a que lo recojan. Lo de la barra
   // va en la venta rápida, en «Sin cobrar».
-  const deLlevar = plano.data?.sinMesa.filter((c) => c.tipo === 'para_llevar').length ?? 0;
+  // Con Uber Eats (0183), lo aceptado (cuentas de reparto) y lo nuevo por aceptar, que late.
+  const llevar = useQuery<LoDeLlevar>({ queryKey: ['sala', 'lo_de_llevar'], enabled: false });
+  const porAceptar = llevar.data?.uber?.nuevos.length ?? 0;
+  const deLlevar =
+    (plano.data?.sinMesa.filter((c) => c.tipo === 'para_llevar' || c.tipo === 'reparto').length ??
+      0) + porAceptar;
   const porLlegar = reservas.data?.reservas.filter((r) => r.estado === 'reservada').length ?? 0;
   const enLaSala =
     titulo === undefined &&
@@ -103,6 +110,7 @@ export function usarLosSitios(titulo: string | undefined): readonly UnSitio[] {
           amarillo: false,
           puesto: direccion === 'llevar' || direccion === 'llevar/nuevo',
           cuantos: deLlevar > 0 ? deLlevar : null,
+          urgente: porAceptar > 0,
           ir: () => {
             irA('llevar');
           },

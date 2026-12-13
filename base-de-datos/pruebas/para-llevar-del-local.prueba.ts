@@ -392,6 +392,124 @@ describe('para llevar del local', () => {
   });
 });
 
+/**
+ * **La venta rápida con comida, a la vista hasta entregarla** (Richi, 13-dic, decisión 0186): cobrada
+ * al pedir, la cuenta se cerraba al momento y el pedido iba a «Entregados» con la cocina aún
+ * haciéndolo, o (en el local) no salía en ningún sitio. Ahora sigue abierta, pagada, mientras la
+ * cocina lo tiene: lo de llevar, en «En curso» del tablero; lo del local, en «Ahora» de la sala.
+ */
+describe('la venta rápida con comida, a la vista hasta entregarla (0186)', () => {
+  const cobrarlaEntera = async (cuenta: string, importe: number) =>
+    losDatos<{ liberada: boolean; queda: number }>(
+      await api.ejecutar(await enLaCaja(), 'cobrar', {
+        cobro_id: crypto.randomUUID(),
+        cuenta_id: cuenta,
+        que: 'toda',
+        importe,
+        pagos: [{ forma: 'tarjeta', importe }],
+      }),
+    );
+  const tacharloTodo = async (cuenta: string) => {
+    const lineas = await comoDuena<{ id: string }>(
+      `select id::text as id from estook.linea_de_cuenta where cuenta_id = $1`,
+      [cuenta],
+    );
+    for (const { id } of lineas) {
+      losDatos(
+        await api.ejecutar(null, 'tachar_en_la_pantalla', { llave: llaveDeLaCocina, linea_id: id }),
+      );
+    }
+  };
+  const abierta = async (cuenta: string) =>
+    (
+      await comoDuena<{ abierta: boolean }>(
+        `select liberada_en is null as abierta from estook.cuenta where id = $1`,
+        [cuenta],
+      )
+    )[0]?.abierta;
+  const losSinMesa = async () =>
+    losDatos<{ sinMesa: { cuentaId: string; pagada?: boolean; comoVa?: string }[] }>(
+      await api.consultar(await enLaCaja(), 'el_plano', {}),
+    ).sinMesa;
+
+  it('para llevar, cobrada al pedir: en «En curso», pagada, y no en «Entregados» hasta entregarla', async () => {
+    const cuenta = await abrirYMandar({}, [{ nombre: 'Margarita' }]);
+    const cobrado = await cobrarlaEntera(cuenta, 950);
+    expect(cobrado).toMatchObject({ liberada: false, queda: 0 });
+    const t = await elTablero();
+    expect(t.enMarcha.find((p) => p.cuentaId === cuenta)).toMatchObject({
+      pagada: true,
+      pendienteCentimos: 0,
+    });
+    expect(t.salieron.map((p) => p.cuentaId)).not.toContain(cuenta);
+
+    // La cocina lo acaba: «Por recoger», con «Pedido entregado», y entregado, a «Entregados».
+    await tacharloTodo(cuenta);
+    expect((await elTablero()).listos.map((p) => p.cuentaId)).toContain(cuenta);
+    losDatos(await api.ejecutar(await enLaCaja(), 'liberar_mesa', { cuenta_id: cuenta }));
+    expect((await elTablero()).salieron.map((p) => p.cuentaId)).toContain(cuenta);
+  });
+
+  it('en el local, cobrada al pedir: sigue abierta y pagada en la sala hasta que se entrega', async () => {
+    const cuenta = crypto.randomUUID();
+    const caja = await enLaCaja();
+    losDatos(await api.ejecutar(caja, 'abrir_mesa', { cuenta_id: cuenta, tipo: 'barra' }));
+    losDatos(
+      await api.ejecutar(caja, 'mandar_a_cocina', {
+        cuenta_id: cuenta,
+        platos: [{ id: crypto.randomUUID(), plato_id: plato['Barbacoa'] }],
+      }),
+    );
+    expect(await cobrarlaEntera(cuenta, 1250)).toMatchObject({ liberada: false, queda: 0 });
+    expect((await losSinMesa()).find((c) => c.cuentaId === cuenta)).toMatchObject({
+      pagada: true,
+      comoVa: 'cocina',
+    });
+    // Ni en el tablero de llevar: es del local.
+    const t = await elTablero();
+    expect([...t.enMarcha, ...t.listos].map((p) => p.cuentaId)).not.toContain(cuenta);
+
+    await tacharloTodo(cuenta);
+    expect((await losSinMesa()).find((c) => c.cuentaId === cuenta)?.comoVa).toBe('listo');
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'liberar_mesa', { cuenta_id: cuenta, ya_servido: true }),
+    );
+    expect(await abierta(cuenta)).toBe(false);
+  });
+
+  it('ya acabada por la cocina, cobrarla la cierra como siempre', async () => {
+    const cuenta = await abrirYMandar({}, [{ nombre: 'Margarita' }]);
+    await tacharloTodo(cuenta);
+    expect(await cobrarlaEntera(cuenta, 950)).toMatchObject({ liberada: true });
+  });
+
+  it('con la cocina solo en papel, lo del local se cierra al cobrar: nadie lo tacha', async () => {
+    const ajustes = async (cocina_sale_en: string) =>
+      api.ejecutar(await enLaCaja(), 'guardar_la_cocina_y_la_barra', {
+        aviso_min: 10,
+        tarde_min: 20,
+        suena: true,
+        camareros_marcan: false,
+        cocina_sale_en,
+      });
+    losDatos(await ajustes('papel'));
+    try {
+      const cuenta = crypto.randomUUID();
+      const caja = await enLaCaja();
+      losDatos(await api.ejecutar(caja, 'abrir_mesa', { cuenta_id: cuenta, tipo: 'barra' }));
+      losDatos(
+        await api.ejecutar(caja, 'mandar_a_cocina', {
+          cuenta_id: cuenta,
+          platos: [{ id: crypto.randomUUID(), plato_id: plato['Margarita'] }],
+        }),
+      );
+      expect(await cobrarlaEntera(cuenta, 950)).toMatchObject({ liberada: true });
+    } finally {
+      losDatos(await ajustes('pantalla'));
+    }
+  });
+});
+
 describe('Ajustes › Integraciones', () => {
   it('el tiempo de preparación y el ámbar, y la cocina empieza con el tiempo nuevo', async () => {
     const antes = losDatos<{ minutosDePreparacion: number; plataformas: { id: string }[] }>(

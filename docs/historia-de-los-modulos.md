@@ -3696,6 +3696,20 @@ en la hoja de Glovo y de Uber. **La caja 1.11.0** firma sin internet con el tipo
 Canarias, Ceuta y Melilla, y el cierre con el IVA de verdad. Salieron cuatro fallos, arreglados con su prueba:
 «Chocolate a la taza» como «Otro artículo», lo firmado por la caja con letras que Estook no habría aceptado, lo
 devuelto de un menú repartido en Lo vendido y el IVA de los informes sacado de bases redondeadas.
+
+### Tres fallos ocultos
+
+_13 de diciembre de 2026._ Decisión [0186](decisiones/0186-tres-fallos-ocultos-y-el-efecto-rebote.md), **sin
+migración**, con la norma nueva del efecto rebote en `CLAUDE.md`. **La venta rápida con comida**: el cobro ya
+no cierra la cuenta mientras la cocina la tiene (`laCocinaLoTieneAun`, en el dominio); la de llevar sigue en
+«En curso» con «Pagado», y la del local en «Ahora», con «Pedido listo» y «Entregado» al acabarla. Con la cocina
+solo en papel, lo del local se cierra al cobrar. **Lo de llevar sale de «Ahora»** (`esDeLlevar`), y la entrada
+del TPV cuenta igual. El final del cobro, «Sin cobrar» y el «cobro a medias» de la venta rápida no tratan lo
+pagado como pendiente. **«Nuevos»**, sin las tarjetas de conectar. **La reserva**, «Finalizada» cuando su mesa
+se cierra (`finalizadaEn` en `las_reservas`, también con las mesas juntas), en Estook TPV y en la web. Las
+pruebas, vistas fallar: `para-llevar-del-local.prueba.ts` (4 nuevas) y `las-reservas.prueba.ts`; y
+`sala.prueba.ts` del dominio y la e2e `para-llevar.spec.ts`. La 1 · 3 · El almacén, que iba en la misma rama,
+va en la suya: es una entrega entera.
 ---
 
 ## Apéndice · el primer despliegue y lo que enseñó

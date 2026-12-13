@@ -11,6 +11,7 @@ import {
 } from '@estook/iconos';
 import {
   elNombreDelPase,
+  esDeLlevar,
   loQuePideLaMesa,
   type ComoVaLaMesa,
   type LoQuePideLaMesa,
@@ -81,6 +82,7 @@ function lasTareas(
     readonly alMarchar: (cuentaId: string, pase: number) => void;
     readonly alAbrir: (cuentaId: string) => void;
     readonly alTomarNota: (cuentaId: string) => void;
+    readonly alEntregar: (cuentaId: string) => void;
   },
 ): (readonly [string, readonly UnaTarea[]])[] {
   // **Cada mesa, en un grupo como mucho** (`loQuePideLaMesa`, 0169): en rojo, en «Con retraso», aunque
@@ -92,7 +94,13 @@ function lasTareas(
     abiertas.map((c) => [
       c.cuentaId,
       loQuePideLaMesa(
-        { comoVa: estadoDe(c), retraso: c.retraso === true, minutos: c.minutos },
+        {
+          comoVa: estadoDe(c),
+          retraso: c.retraso === true,
+          minutos: c.minutos,
+          tipo: c.tipo,
+          pagada: c.pagada === true,
+        },
         plano.minutosParaRevisar,
       ),
     ]),
@@ -131,6 +139,23 @@ function lasTareas(
       },
     ];
   });
+  // **La venta rápida del local, pagada y acabada** (Richi, 13-dic, 0186): se lleva al cliente y,
+  // entregada, se cierra.
+  const entregar: UnaTarea[] = lasQue('entregar').map((c) => ({
+    clave: `entregar-${c.cuentaId}`,
+    cuentaId: c.cuentaId,
+    mesa: c.titulo,
+    que: 'Pedido listo',
+    detalle: `Pagado · ${eurosConSimbolo(c.totalCentimos)} · para entregar`,
+    icono: IconoBien,
+    fondo: 'var(--color-mesa-listo)',
+    letra: 'var(--color-sobre-mesa-listo)',
+    boton: 'Entregado',
+    principal: true,
+    alTocar: () => {
+      acciones.alEntregar(c.cuentaId);
+    },
+  }));
   const sinMandar: UnaTarea[] = lasQue('mandar').map((c) => {
     const minutos = losMinutos('por_mandar', c);
     return {
@@ -287,7 +312,7 @@ function lasTareas(
   });
   const grupos: (readonly [string, readonly UnaTarea[]])[] = [
     ['Con retraso', conRetraso],
-    ['Te toca', [...marchar, ...sinMandar, ...sinPedir]],
+    ['Te toca', [...entregar, ...marchar, ...sinMandar, ...sinPedir]],
     ['Cobro', cuenta],
     ['Efectivo por cobrar', efectivo],
     ['A revisar', demasiado],
@@ -373,6 +398,7 @@ export function LaColumnaAhora({
   alMarchar,
   alAbrir,
   alTomarNota,
+  alEntregar,
   conCabecera = true,
 }: {
   readonly plano: ElPlano;
@@ -383,6 +409,8 @@ export function LaColumnaAhora({
   readonly alAbrir: (cuentaId: string) => void;
   /** Entra en la mesa, a tomar nota o a mandar lo apuntado. */
   readonly alTomarNota: (cuentaId: string) => void;
+  /** «Entregado»: la venta rápida pagada, llevada al cliente, se cierra (0186). */
+  readonly alEntregar: (cuentaId: string) => void;
   /** En la hoja de la tablet ya lleva su título: sin cabecera. */
   readonly conCabecera?: boolean;
 }) {
@@ -391,10 +419,12 @@ export function LaColumnaAhora({
     alMarchar,
     alAbrir,
     alTomarNota,
+    alEntregar,
   });
   const cuantas = grupos.reduce((n, [, t]) => n + t.length, 0);
   const conTarea = new Set(grupos.flatMap(([, t]) => t.map((x) => x.cuentaId)));
-  const enMarcha = abiertas.filter((c) => !conTarea.has(c.cuentaId));
+  // Lo de llevar se sigue en su tablero (0186): aquí solo si deja efectivo para la caja.
+  const enMarcha = abiertas.filter((c) => !conTarea.has(c.cuentaId) && !esDeLlevar(c.tipo));
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -452,6 +482,7 @@ export function cuantoPideAhora(
     alMarchar: nada,
     alAbrir: nada,
     alTomarNota: nada,
+    alEntregar: nada,
   }).reduce((n, [, t]) => n + t.length, 0);
 }
 

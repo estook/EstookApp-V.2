@@ -501,6 +501,8 @@ async function deUnVistazo(
             comoVa: c.comoVa,
             retraso: c.retraso,
             minutos: c.minutos,
+            tipo: c.tipo,
+            pagada: c.pagada,
             efectivo: pendientes.filter((p) => p.cuentaId === c.cuentaId).length,
           })),
           enLaCaja,

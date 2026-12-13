@@ -43,7 +43,6 @@ import {
   loDeDebajo,
 } from './logica.ts';
 import {
-  ConectaUberEats,
   HojaDeRechazarElPedido,
   HojaDelPedidoDeUber,
   LaTiendaDeUber,
@@ -212,7 +211,6 @@ export function ElTableroDeLlevar() {
         pestana={pestana}
         haciendo={haciendo}
         conTickets={conTickets}
-        aIntegraciones={aIntegraciones}
         alListo={(p) => {
           void hacer(
             p,
@@ -407,7 +405,6 @@ function ElTablero({
   pestana,
   haciendo,
   conTickets,
-  aIntegraciones,
   alListo,
   alEntregar,
   alRecoger,
@@ -428,7 +425,6 @@ function ElTablero({
   readonly pestana: 'nuevos' | 'curso' | 'hechos';
   readonly haciendo: string | null;
   readonly conTickets: boolean;
-  readonly aIntegraciones: (() => void) | null;
   readonly alListo: (p: PedidoParaLlevar) => void;
   readonly alEntregar: (p: PedidoParaLlevar) => void;
   readonly alRecoger: (p: PedidoParaLlevar) => void;
@@ -497,15 +493,19 @@ function ElTablero({
             <TarjetaCanceladaDeUber key={pedido.id} p={pedido} />
           ))}
         </>
-      ) : conGlovo ? null : uber?.abierto === true ? (
-        <ConectaUberEats alConectar={aIntegraciones} />
-      ) : (
-        <SinPlataformas alIr={aIntegraciones} conGlovo={glovo?.abierto === true} />
-      )}
-      {conectadas.length > 0 &&
-        porAceptar === 0 &&
+      ) : null}
+      {/* **Nuevos, para los pedidos** (Richi, 13-dic, 0186): sin la tarjeta de «Conectar». Arriba ya
+          están Uber Eats y Glovo «Sin conectar», que llevan a Ajustes; en la tablet de pie y el móvil,
+          donde no caben, lo dice una línea. */}
+      {porAceptar === 0 &&
         (uber?.cancelados.length ?? 0) + (glovo?.cancelados.length ?? 0) === 0 && (
-          <Vacio>{`Nada por aceptar. Los pedidos de ${conectadas.join(' y ')} suenan aquí al entrar.`}</Vacio>
+          <Vacio>
+            {conectadas.length > 0
+              ? `Nada por aceptar. Los pedidos de ${conectadas.join(' y ')} suenan aquí al entrar.`
+              : tresColumnas
+                ? 'Nada por aceptar.'
+                : 'Nada por aceptar. Uber Eats y Glovo se conectan en Ajustes › Integraciones.'}
+          </Vacio>
         )}
       {programados.length > 0 && (
         <>
@@ -1198,50 +1198,6 @@ function LasPlataformas({
         );
       })}
     </>
-  );
-}
-
-/**
- * En «Nuevos», mientras no haya plataformas: lo que llegará aquí. Con Glovo abierto en Estook (0184) y
- * sin conectar, ya no es «muy pronto»: se conecta en Ajustes › Integraciones.
- */
-function SinPlataformas({
-  alIr,
-  conGlovo,
-}: {
-  readonly alIr: (() => void) | null;
-  readonly conGlovo: boolean;
-}) {
-  return (
-    <div className="relieve flex flex-col items-center gap-e2 rounded-[18px] px-e4 py-e4 text-center">
-      <div className="flex gap-e2">
-        {LAS_PLATAFORMAS.map((pl) => (
-          <LogoDePlataforma
-            key={pl.id}
-            id={pl.id}
-            tam={40}
-            apagado={conGlovo ? pl.id !== 'glovo' : pl.id !== 'uber_eats'}
-          />
-        ))}
-      </div>
-      <b className="mt-1 letra-[15px] font-extrabold">
-        {conGlovo ? 'Los pedidos de Glovo, aquí' : 'Los pedidos de Uber Eats, aquí'}
-      </b>
-      <p className="letra-[13px] leading-[1.35] text-texto-suave">
-        {conGlovo
-          ? 'Entran solos, suenan hasta que los aceptas y van directos a cocina.'
-          : 'Muy pronto: entrarán solos, sonarán hasta que los aceptes e irán directos a cocina.'}
-      </p>
-      {alIr !== null && (
-        <button
-          type="button"
-          onClick={alIr}
-          className="rounded-[10px] px-e3 py-1 letra-[13.5px] font-bold text-[var(--naranja-letra)]"
-        >
-          Ajustes › Integraciones
-        </button>
-      )}
-    </div>
   );
 }
 

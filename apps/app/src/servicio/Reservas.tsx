@@ -35,6 +35,8 @@ interface UnaReserva {
   readonly nota: string | null;
   readonly origen: 'tpv' | 'web';
   readonly estado: 'reservada' | 'sentada' | 'cancelada' | 'no_vino';
+  /** Cuándo se cerró su mesa (0186): ya no está sentada, está finalizada. */
+  readonly finalizadaEn?: string | null;
   readonly mesas: readonly { readonly id: string; readonly nombre: string }[];
   readonly confirmada?: boolean;
   readonly canceladaPor?: 'local' | 'cliente' | 'sin_confirmar' | null;
@@ -235,9 +237,12 @@ function Cifra({
 }
 
 function LaReserva({ r }: { readonly r: UnaReserva }) {
-  const fuera = r.estado === 'cancelada' || r.estado === 'no_vino';
-  const estado =
-    r.estado === 'sentada'
+  // Sentada, cobrada y liberada: finalizada (0186).
+  const finalizada = r.estado === 'sentada' && (r.finalizadaEn ?? null) !== null;
+  const fuera = r.estado === 'cancelada' || r.estado === 'no_vino' || finalizada;
+  const estado = finalizada
+    ? 'Finalizada'
+    : r.estado === 'sentada'
       ? 'Sentada'
       : r.estado === 'no_vino'
         ? 'No vino'

@@ -1,4 +1,5 @@
 import {
+  laCocinaLoTieneAun,
   loQueQuedaEnPalabras,
   loQueQuedaPorServir,
   quedaAlgoPorServir,
@@ -35,4 +36,4 @@ export function loQueQuedaPorServirEnLaMesa(mesa: LaMesa, sinMandarAqui = 0): Lo
   return { ...lo, sinMandar: lo.sinMandar + sinMandarAqui };
 }
 
-export { loQueQuedaEnPalabras, quedaAlgoPorServir };
+export { laCocinaLoTieneAun, loQueQuedaEnPalabras, quedaAlgoPorServir };

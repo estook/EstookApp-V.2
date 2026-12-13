@@ -86,6 +86,8 @@ export function loDeDebajo(p: PedidoParaLlevar, conTotal: boolean): string {
   if (p.como === 'domicilio' && p.direccion !== null) partes.push(p.direccion);
   else partes.push(p.unidades === 1 ? '1 plato' : `${String(p.unidades)} platos`);
   if (conTotal) partes.push(`${euros(p.totalCentimos)} €`);
+  // Cobrado al pedir (la venta rápida, 0186): que nadie lo cobre otra vez.
+  if (p.pagada) partes.push('Pagado');
   return partes.join(' · ');
 }
 

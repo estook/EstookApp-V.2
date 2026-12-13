@@ -160,6 +160,13 @@ export function ElPlano() {
     if (!hecho.ok) setFallo(hecho.error);
   }
 
+  /** «Entregado» (0186): la venta rápida pagada, ya en manos del cliente, se cierra. */
+  async function entregar(cuentaId: string) {
+    setFallo(null);
+    const hecho = await ejecutar('liberar_mesa', { cuenta_id: cuentaId, ya_servido: true });
+    if (!hecho.ok) setFallo(hecho.error);
+  }
+
   const filtradas = abiertas.filter((c) => !soloMias || c.esMia);
   const pideAhora = cuantoPideAhora(datos, filtradas, aparato.funcion === 'caja');
   // Los minutos de «A revisar» del local (0170); una API de antes no los dice: 2 h 30.
@@ -188,6 +195,9 @@ export function ElPlano() {
       alTomarNota={(cuentaId) => {
         setConAhora(false);
         irALaMesa(cuentaId);
+      }}
+      alEntregar={(cuentaId) => {
+        void entregar(cuentaId);
       }}
     />
   );

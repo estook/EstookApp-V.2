@@ -296,6 +296,8 @@ los clientes** hasta que estén las once.
     de cuatro columnas de la maqueta (Base · Cuota · Total): **es un cambio a lo aprobado y se pregunta**. El papel
     de hoy solo sabe «nombre a la izquierda, importe a la derecha»; la tabla necesita un papel nuevo y que todas
     las cajas se actualicen, y en 58 mm (32 letras) no cabe con importes de cuatro cifras.
+    **Richi, 13-dic: «como mejor quede y más profesional»**: se queda en dos líneas por letra, que cabe en
+    58 mm y lleva lo que pide la ley (la base y el tipo de cada IVA).
 13. **Un menú para llevar con algún plato sin precio de carta no se puede repartir**: va entero al tipo más alto
     de lo que lleva, que si Estook se equivoca sea a favor de Hacienda (como «Por revisar»).
 14. **«Comida y bebida para llevar»** en la descripción del documento de lo de llevar. Lo firmado por la caja sin

@@ -24,6 +24,7 @@ import {
   laParte,
   porQueNoSeCobra,
   quedaAlgoPorServir,
+  laCocinaLoTieneAun,
   sinLosCeros,
   POR_QUE_NO_VA_EL_DESCUENTO,
   TOPE_DE_UN_TICKET,
@@ -63,6 +64,7 @@ import {
   loQueQuedaPorServirEn,
 } from '../sala.ts';
 import { soloEnLaCaja } from './aparatos.ts';
+import { loServidoDelLocal } from '../servido.ts';
 import { comoLista } from '../listas.ts';
 import {
   comoVaLaRonda,
@@ -698,9 +700,18 @@ async function loQueCubre(
   const cuenta = await laCuentaAbierta(contexto, localId, que.cuenta_id);
   const lineas = await losPlatos(contexto, [cuenta.id]);
   const lo = await loCobradoDeUna(contexto, cuenta.id);
+  const pendiente = loQueQuedaPorServirEn(lineas, await losPases(contexto, [cuenta.id]));
+  // **La venta rápida con comida, a la vista hasta entregarla** (Richi, 13-dic, 0186): cobrada al
+  // pedir, se cerraba al momento y nadie la veía (o iba a «Entregados» sin hacer). Mientras la cocina
+  // la tiene, sigue abierta y pagada: la de llevar, en «En curso» del tablero; la del local, en
+  // «Ahora». Lo del local con la cocina solo en papel se cierra como siempre: nadie lo tacharía.
   const porServir =
-    cuenta.tipo === 'mesa' &&
-    quedaAlgoPorServir(loQueQuedaPorServirEn(lineas, await losPases(contexto, [cuenta.id])));
+    cuenta.tipo === 'mesa'
+      ? quedaAlgoPorServir(pendiente)
+      : (cuenta.tipo === 'para_llevar' || cuenta.tipo === 'barra') &&
+        laCocinaLoTieneAun(pendiente) &&
+        (cuenta.tipo === 'para_llevar' ||
+          !(await loServidoDelLocal(contexto, localId)).cocinaSoloEnPapel);
   const cobrables = lasQueSeCobran(cuenta.tipo, lineas, lo.cubiertas);
   const queda = loQueValen(cobrables) - lo.cobrado;
   const pendientes = cobrables.filter((l) => loQueFaltaDe(l, lo.cubiertas) > 0);

@@ -16,7 +16,6 @@ import {
   IconoAvisos,
   IconoBien,
   IconoCubiertos,
-  IconoEnchufe,
   IconoFlechaAbajo,
   IconoFogon,
   IconoMoto,
@@ -580,51 +579,6 @@ export function HojaDeRechazarElPedido({
         Uber cancela el pedido y se lo dice al cliente.
       </p>
     </Hoja>
-  );
-}
-
-// ─── Sin conectar ───────────────────────────────────────────────────────────
-
-/**
- * **Uber Eats sin conectar** (la vista vacía de la maqueta), en Nuevos: lo que hace y los tres pasos.
- * «Conectar Uber Eats» lleva a Ajustes › Integraciones, en la caja.
- */
-export function ConectaUberEats({ alConectar }: { readonly alConectar: (() => void) | null }) {
-  return (
-    <div className="relieve flex flex-col items-center gap-e3 rounded-[18px] px-e4 py-e4 text-center">
-      <LogoDeUber tam={46} />
-      <b className="letra-[16px] font-extrabold">Los pedidos de Uber Eats, aquí</b>
-      <p className="letra-[13px] leading-[1.35] text-texto-suave">
-        Entran solos, suenan hasta que los aceptas y van directos a cocina.
-      </p>
-      <ol className="flex w-full flex-col gap-e2 text-left">
-        {[
-          ['Abre Ajustes › Integraciones', 'En la caja, o en Estook desde el móvil.'],
-          ['Entra con tu cuenta de Uber Eats', 'La del dueño del local, y aceptas.'],
-          ['Elige tu tienda', 'La encontramos por la dirección. Listo.'],
-        ].map(([titulo, frase], i) => (
-          <li key={titulo} className="flex items-start gap-e2">
-            <span className="grid size-[24px] shrink-0 place-items-center rounded-redondo bg-[var(--naranja-tinte)] letra-[12.5px] font-extrabold text-[var(--naranja-letra)]">
-              {i + 1}
-            </span>
-            <span className="leading-[1.25]">
-              <b className="block letra-[13.5px] font-bold">{titulo}</b>
-              <span className="letra-[12.5px] text-texto-suave">{frase}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-      {alConectar !== null && (
-        <button
-          type="button"
-          onClick={alConectar}
-          className="inline-flex min-h-[2.875rem] items-center gap-e2 rounded-[14px] px-[18px] letra-[15px] font-extrabold boton-naranja"
-        >
-          <IconoEnchufe size={18} aria-hidden />
-          Conectar Uber Eats
-        </button>
-      )}
-    </div>
   );
 }
 

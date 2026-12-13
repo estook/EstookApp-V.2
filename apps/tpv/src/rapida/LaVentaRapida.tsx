@@ -561,8 +561,13 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
       </div>
     );
 
-  /** Lo que se mandó desde la rápida y no se ha cobrado (0181): antes vivía en «Para llevar». */
-  const sinCobrar = (plano.data?.sinMesa ?? []).filter((c) => c.tipo === 'barra');
+  /**
+   * Lo que se mandó desde la rápida y no se ha cobrado (0181): antes vivía en «Para llevar». Lo pagado
+   * que espera a la cocina no (0186): está cobrado, y se sigue en «Ahora».
+   */
+  const sinCobrar = (plano.data?.sinMesa ?? []).filter(
+    (c) => c.tipo === 'barra' && c.pagada !== true,
+  );
 
   /** «2 sin cobrar», con su menú: hacia abajo en la columna de la caja; hacia arriba sobre la barra. */
   const elBotonSinCobrar = (haciaArriba: boolean) =>
@@ -916,8 +921,12 @@ function LaVentaAMedias({
   readonly alDejarla: () => void;
 }) {
   const mesa = usarLaMesa(cuentaId, conectado);
+  // Pagada entera ya no está a medias (0186): sigue abierta solo para verla hasta entregarla.
   const yaNoEsta =
     mesa.data?.abierta === false ||
+    (mesa.data?.cobrado !== undefined &&
+      mesa.data.totalCentimos > 0 &&
+      mesa.data.totalCentimos - mesa.data.cobrado.importe <= 0) ||
     (mesa.error instanceof FalloDeLaSala &&
       (mesa.error.error.codigo === 'no_existe' || mesa.error.error.codigo === 'ya_hecho'));
   useEffect(() => {
@@ -1034,6 +1043,7 @@ function ElCobro({
       sinMandarAqui={0}
       formaDeEntrada={forma}
       textoDeAcabar="Listo · otra venta"
+      textoSiSigue="Listo · otra venta"
       alVolver={alVolver}
       alAcabar={alAcabar}
       alDejarloEnLaCaja={alDejarloEnLaCaja}

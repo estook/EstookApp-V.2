@@ -44,6 +44,12 @@ export interface UnaReserva {
   readonly estado: EstadoDeLaReserva;
   readonly mesas: readonly { readonly id: string; readonly nombre: string }[];
   readonly cuentaId: string | null;
+  /**
+   * **Cuándo se cerró su mesa** (Richi, 13-dic, 0186): sentada, cobrada y liberada, ya no está
+   * «sentada», está **finalizada**. Si su mesa se juntó con otra, cuenta la de la otra. Nulo mientras
+   * sigan sentados (o sin sentar).
+   */
+  readonly finalizadaEn: string | null;
   readonly creadaEn: string;
   /** Si la puso quien mira: «reserva nueva» avisa de las de otros. */
   readonly esMia: boolean;
@@ -108,6 +114,7 @@ export const lasReservas = consulta<{ dia?: string | undefined }, LasReservas>({
             origen: 'tpv' | 'web';
             estado: EstadoDeLaReserva;
             cuenta_id: string | null;
+            finalizada_en: Date | null;
             creada_en: Date;
             creada_por: string | null;
             mesas: string | null;
@@ -119,7 +126,11 @@ export const lasReservas = consulta<{ dia?: string | undefined }, LasReservas>({
         >`
           select r.id::text as id, to_char(r.hora, 'HH24:MI') as hora, r.empieza, r.acaba,
                  r.comensales, r.nombre, coalesce(r.telefono, '') as telefono, r.nota, r.origen, r.estado,
-                 r.cuenta_id::text as cuenta_id, r.creada_en, r.creada_por::text as creada_por,
+                 r.cuenta_id::text as cuenta_id,
+                 (select coalesce(q.liberada_en, q.anulada_en)
+                    from estook.cuenta c join estook.cuenta q on q.id = coalesce(c.unida_a, c.id)
+                   where c.id = r.cuenta_id) as finalizada_en,
+                 r.creada_en, r.creada_por::text as creada_por,
                  r.confirmada_en, r.cancelada_por, r.cancelada_en, r.cliente_id::text as cliente_id,
                  (select string_agg(m.id::text || ':' || m.nombre, '|' order by m.nombre)
                     from estook.reserva_de_mesa rm join estook.mesa m on m.id = rm.mesa_id
@@ -182,6 +193,7 @@ export const lasReservas = consulta<{ dia?: string | undefined }, LasReservas>({
                 return { id: m.slice(0, corte), nombre: m.slice(corte + 1) };
               }),
         cuentaId: f.cuenta_id,
+        finalizadaEn: f.finalizada_en === null ? null : new Date(f.finalizada_en).toISOString(),
         creadaEn: new Date(f.creada_en).toISOString(),
         esMia: f.creada_por !== null && f.creada_por === contexto.personaId,
         confirmada: f.confirmada_en !== null,

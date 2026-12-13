@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { LO_QUE_PUEDE_SER } from '@estook/dominio';
 import { elLocalDeLaSesion, laOrganizacionDeLaSesion } from '../alta.ts';
-import { comando, FalloDeAplicacion } from '../contrato.ts';
+import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { sembrarElAlmacen } from '../almacen.ts';
 
 /**
@@ -11,9 +12,36 @@ import { sembrarElAlmacen } from '../almacen.ts';
  * quiere, y obligar a usar las nuestras sería la primera pelea.
  */
 
-export const crearCategoria = comando<{ nombre: string }, { categoriaId: string; nombre: string }>({
+/**
+ * **Si la base ya sabe el grupo de cada categoría** (migración 0165). La API va antes que la
+ * migración (lección 225): sin la columna, la categoría se crea igual y su grupo sale de su nombre.
+ */
+async function hayGrupos(contexto: Contexto): Promise<boolean> {
+  const filas = await contexto.sql<{ hay: boolean }[]>`
+    select exists (
+      select 1 from pg_attribute
+       where attrelid = 'estook.categoria_de_producto'::regclass
+         and attname = 'grupo' and not attisdropped
+    ) as hay
+  `;
+  return filas[0]?.hay === true;
+}
+
+export const crearCategoria = comando<
+  { nombre: string; grupo?: (typeof LO_QUE_PUEDE_SER)[number] | undefined },
+  { categoriaId: string; nombre: string }
+>({
   nombre: 'crear_categoria',
-  entrada: z.object({ nombre: z.string().trim().min(1).max(120) }).strict(),
+  entrada: z
+    .object({
+      nombre: z.string().trim().min(1).max(120),
+      /**
+       * Dónde se crea: en Comida, en Bebida o en Otro artículo (0185, 1 · 3). Sin él, desde la ficha
+       * de un producto, su grupo sale de su nombre.
+       */
+      grupo: z.enum(LO_QUE_PUEDE_SER).optional(),
+    })
+    .strict(),
   exige: 'app.almacen',
 
   async ejecutar(contexto, entrada) {
@@ -30,8 +58,17 @@ export const crearCategoria = comando<{ nombre: string }, { categoriaId: string;
        limit 1
     `;
 
+    const conGrupo = entrada.grupo !== undefined && (await hayGrupos(contexto));
+
     const existente = yaEsta[0];
     if (existente) {
+      // La que ya estaba sin grupo se queda en el que se ha elegido; la que lo tenía, no se mueve.
+      if (conGrupo) {
+        await contexto.sql`
+          update estook.categoria_de_producto set grupo = ${entrada.grupo ?? null}
+           where id = ${existente.id} and grupo is null
+        `;
+      }
       if (!existente.activa) {
         await contexto.sql`
           update estook.categoria_de_producto set activa = true, actualizado_en = now()
@@ -55,11 +92,18 @@ export const crearCategoria = comando<{ nombre: string }, { categoriaId: string;
     const categoriaId = creadas[0]?.id;
     if (categoriaId === undefined) throw new FalloDeAplicacion('sin_permiso');
 
+    if (conGrupo) {
+      await contexto.sql`
+        update estook.categoria_de_producto set grupo = ${entrada.grupo ?? null}
+         where id = ${categoriaId}
+      `;
+    }
+
     await contexto.sql`
       select estook.anotar(
         ${organizacionId}::uuid, 'crear', 'categoria_de_producto', ${categoriaId},
         ${localId}::uuid, null,
-        ${JSON.stringify({ nombre: entrada.nombre })}::text::jsonb, null
+        ${JSON.stringify({ nombre: entrada.nombre, grupo: entrada.grupo ?? null })}::text::jsonb, null
       )
     `;
 

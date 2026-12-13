@@ -106,6 +106,11 @@ export interface ProductoEnLista {
 export interface CategoriaDelLocal {
   readonly id: string;
   readonly nombre: string;
+  /**
+   * Comida, bebida u otro_articulo (0185, 1 · 3). Nulo o sin llegar (la API de antes): lo que diga su
+   * nombre, con `elGrupoDeLaCategoria`.
+   */
+  readonly grupo?: string | null;
   readonly cuantos: number;
 }
 

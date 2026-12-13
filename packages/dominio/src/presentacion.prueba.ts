@@ -149,6 +149,16 @@ describe('cómo se compra un producto', () => {
         unidadDelContenido: null,
       }),
     ).toMatchObject({ modo: 'volumen', unidad: 'ml', porBulto: 8 });
+    // El barril del catálogo es un barril, no una «Caja de 30 l» (0185, 1 · 3; la maqueta 4).
+    expect(
+      comoSeCompraDe({
+        unidadDeUso: 'ml',
+        factor: 30000,
+        formato: 'Barril de 30 l',
+        contenidoPorUnidad: null,
+        unidadDelContenido: null,
+      }),
+    ).toMatchObject({ modo: 'volumen', porBulto: 30, envase: 'Barril' });
   });
 
   it('el plural en español', () => {

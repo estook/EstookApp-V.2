@@ -27,13 +27,14 @@ HECHO       LA AMPLIACIÓN (0153): fallos, comandero y carta, la ficha (M13), ca
 HECHO       M20C · lo que queda de T7 (0156, 0157)
 HECHO       T6 · 3 · NO VERI*FACTU (0158, 0159) · Estook Pay · 1 · Los precios (0160)
 HECHO       La caja 1.10.0 (0179) · M29 · 1 · 1 · Para llevar del local (0181)
-            · M29 · 1 · 2 · Uber Eats, los pedidos (0183, falta la tienda de prueba de Uber)
+            · M29 · 1 · 2 · Uber Eats, los pedidos (0183, Uber ya dio la tienda de prueba: falta probarla)
             · M29 · Glovo · 1 · Los pedidos (0184, falta el acceso de Glovo)
             · El IVA de cada plato · 1 · 1 · Qué es cada plato (0185)
             · El IVA de cada plato · 1 · 2 · El IVA por modo (0185)
             · Tres fallos ocultos: la venta rápida a la vista hasta entregarla, «Nuevos» sin tarjeta y la reserva
-              «Finalizada» (0186, en su PR)
-AHORA       → El IVA de cada plato · 1 · 3 y 1 · 4 → Las bebidas en su sitio → La carta online → M29 · Glovo · 2 · La carta, el cobro y el ticket
+              «Finalizada» (0186)
+            · El IVA de cada plato · 1 · 3 · El almacén en tres grupos y su alta en tres pasos (0185, en su PR)
+AHORA       → El IVA de cada plato · 1 · 4 → Las bebidas en su sitio → La carta online → M29 · Glovo · 2 · La carta, el cobro y el ticket
             → AUDITORÍA de Estook TPV, con M29 · 1
 ESTOOK TPV  → M29 · 2 · La carta y lo agotado en Uber → Estook Pay · 2 (0161) → T8 · Android → AUDITORÍA 2
 PERSONAS    → (M13 y M14, en la Ampliación) → M15 · Fichajes → M16b · APPCC

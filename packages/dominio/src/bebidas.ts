@@ -17,6 +17,7 @@
 
 import type { UnidadDeUso } from './referencia.ts';
 import { sinAcentos } from './parecido.ts';
+import { elGrupoDeLaCategoria } from './fiscal/para-hacienda.ts';
 
 /** Las dosis de la casa (0106, punto 6; Richi, 25-oct: «sí»). Cada local las cambia una vez. */
 export const DOSIS_DE_FABRICA = { copaMl: 50, copaDeVinoMl: 150 } as const;
@@ -28,6 +29,11 @@ export interface ProductoQueSeMira {
   readonly nombre: string;
   readonly unidad: UnidadDeUso;
   readonly categoria: string | null;
+  /**
+   * El grupo de su categoría, si lo dice ella (0185, 1 · 3): Comida, Bebida u Otro artículo. Sin él,
+   * lo que diga el nombre de la categoría.
+   */
+  readonly grupo?: string | null;
   /** Lo que trae cada unidad, si lo dice su ficha: la botella de vino, 750 ml. */
   readonly contenido?: { readonly cantidad: number; readonly unidad: UnidadDeUso } | null;
 }
@@ -52,15 +58,26 @@ const AGUA = /(^agua|agua mineral|agua con gas|agua sin gas)/;
 const REFRESCO =
   /(refresco|cola|tonica|limon|naranja|gaseosa|bitter|zumo|nestea|aquarius|ginger|soda|red bull|energetica)/;
 
-function esDeBebidas(categoria: string | null): boolean {
-  return categoria !== null && sinAcentos(categoria).startsWith('bebidas');
+/**
+ * **Si el producto está en las bebidas del almacén.** Hasta la 0185 eran dos categorías, «Bebidas sin
+ * alcohol» y «Bebidas con alcohol»; ahora son siete (Aguas, Refrescos, Zumos, Cervezas, Vinos y
+ * cava, Licores y destilados, Café e infusiones) y las que cree cada local en Bebida. Las de antes
+ * siguen valiendo: un local puede no haberlas movido todas.
+ */
+function esDeBebidas(producto: ProductoQueSeMira): boolean {
+  if (producto.categoria === null) return false;
+  if (producto.grupo !== undefined && producto.grupo !== null) return producto.grupo === 'bebida';
+  return (
+    sinAcentos(producto.categoria).startsWith('bebidas') ||
+    elGrupoDeLaCategoria(producto.categoria) === 'bebida'
+  );
 }
 
 /** Qué es un producto del almacén para «Monta tus bebidas». */
 export function queEsLaBebida(producto: ProductoQueSeMira): QueEsLaBebida {
   const categoria = sinAcentos(producto.categoria ?? '');
   if (categoria.startsWith('cafe')) return 'cafe';
-  if (!esDeBebidas(producto.categoria)) return 'no_es_bebida';
+  if (!esDeBebidas(producto)) return 'no_es_bebida';
   const nombre = sinAcentos(producto.nombre);
   // El vino de cocinar está en las bebidas del almacén, pero no se vende.
   if (/cocinar|cocina$/.test(nombre)) return 'no_es_bebida';
@@ -141,10 +158,7 @@ export function laPaginaDeLaBebida(producto: ProductoQueSeMira): string {
 export function sirveParaLasCopas(producto: ProductoQueSeMira): boolean {
   const nombre = sinAcentos(producto.nombre);
   return (
-    esDeBebidas(producto.categoria) &&
-    producto.unidad === 'ud' &&
-    REFRESCO.test(nombre) &&
-    !AGUA.test(nombre)
+    esDeBebidas(producto) && producto.unidad === 'ud' && REFRESCO.test(nombre) && !AGUA.test(nombre)
   );
 }
 

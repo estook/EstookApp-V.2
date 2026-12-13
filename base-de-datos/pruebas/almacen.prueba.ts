@@ -77,9 +77,10 @@ describe('las categorías vienen de serie', () => {
   });
 
   it('un obrador no trae barra, y un bar de tapas sí', async () => {
+    // Desde la 0165 (0185, 1 · 3) la barra son Cervezas, Vinos y cava, y Licores y destilados.
     const barra = await comoDuena<{ tipo: string }>(
       `select tipo::text as tipo from estook.categoria_de_partida
-        where nombre = 'Bebidas con alcohol' order by tipo`,
+        where nombre = 'Cervezas' order by tipo`,
     );
     const tipos = barra.map((f) => f.tipo);
     expect(tipos).toContain('bar_de_tapas');

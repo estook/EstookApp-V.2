@@ -46,7 +46,7 @@ export const ENVASES = [
 ] as const;
 
 /** Cómo vienen, cuando se compra por peso o por volumen en un bulto fijo. */
-export const BULTOS = ['Caja', 'Saco', 'Garrafa', 'Bidón', 'Bolsa'] as const;
+export const BULTOS = ['Caja', 'Saco', 'Garrafa', 'Barril', 'Bidón', 'Bolsa'] as const;
 
 export interface ComoSeCompra {
   readonly modo: ModoDeCompra;
@@ -167,7 +167,8 @@ export function presentacionDe(como: ComoSeCompra): Presentacion {
     formato,
     contenidoPorUnidad: null,
     unidadDelContenido: null,
-    precioDelFormato: `${envase === 'Caja' ? 'la' : 'cada'} ${envase.toLowerCase()}`,
+    // «La caja», «el barril» (0185, 1 · 3: «Precio del barril», como en la maqueta 4); lo demás, «cada».
+    precioDelFormato: `${envase === 'Caja' ? 'la' : envase === 'Barril' ? 'el' : 'cada'} ${envase.toLowerCase()}`,
     precioDeLaUnidad: laUnidad,
     resumen: formato,
   };

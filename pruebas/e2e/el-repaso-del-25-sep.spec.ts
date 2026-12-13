@@ -128,17 +128,20 @@ test('el alta pide el mínimo desde el principio y deja elegir kg o g tocando la
   const hoja = page.getByRole('dialog', { name: 'Un producto nuevo' });
 
   const nombre = `Carne picada del repaso ${String(Date.now())}`;
-  await hoja.getByRole('button', { name: 'Crearlo a mano' }).click();
-  await hoja.getByLabel(/^Producto/).fill(nombre);
+  await hoja.getByLabel('Producto', { exact: true }).fill(nombre);
+  // En tres pasos (0185, 1 · 3): qué es, cómo se compra (por peso, lo de salida) y lo que hay.
+  await hoja.getByRole('radio', { name: 'Comida', exact: true }).click();
+  await hoja.getByRole('button', { name: 'Siguiente' }).click();
+  await hoja.getByRole('button', { name: 'Siguiente' }).click();
 
   // Por peso, en kg de salida; se toca la unidad y se elige gramos.
-  const unidad = hoja.getByLabel('Unidad de «Cuánto hay ahora»');
-  await expect(unidad).toHaveValue('kg');
-  await unidad.selectOption('g');
+  const unidad = hoja.getByLabel('Contar «Cuánto hay ahora» en');
+  await expect(unidad).toHaveValue('u:kg');
+  await unidad.selectOption('u:g');
   await hoja.getByLabel('Cuánto hay ahora', { exact: true }).fill('500');
-  // El mínimo, en el alta y en la misma unidad.
-  await expect(hoja.getByLabel('Unidad de «Mínimo»')).toHaveValue('g');
-  await hoja.getByLabel('Mínimo', { exact: true }).fill('200');
+  // El mínimo, «Avísame si baja de», en el alta y en la misma unidad.
+  await expect(hoja.getByLabel('Contar «Avísame si baja de» en')).toHaveValue('u:g');
+  await hoja.getByLabel('Avísame si baja de', { exact: true }).fill('200');
 
   await hoja.getByRole('button', { name: 'Guardar el producto' }).click();
   await expect(page.getByText('Lo que hay en cámara').first()).toBeVisible({ timeout: 15_000 });

@@ -42,11 +42,14 @@ test('desde un escandallo, lo que no está en el Almacén se crea con su ficha y
 
   // El alta de siempre, encima, con el nombre ya buscado.
   const alta = page.getByRole('dialog', { name: 'Un producto nuevo' });
-  await expect(alta.getByLabel('¿Qué producto es?')).toHaveValue('Albahaca de bandeja');
-  await alta.getByRole('button', { name: 'Crearlo a mano' }).click();
+  await expect(alta.getByLabel('Producto', { exact: true })).toHaveValue('Albahaca de bandeja');
+  // A mano, en tres pasos (0185, 1 · 3): qué es, cómo se compra y a guardar.
+  await alta.getByRole('radio', { name: 'Comida', exact: true }).click();
+  await alta.getByRole('button', { name: 'Siguiente' }).click();
   await alta.getByRole('radio', { name: /Por unidades/ }).click();
   await alta.getByLabel('Cómo viene cada una').selectOption('Bandeja');
   await alta.getByLabel('Qué trae cada una').fill('200');
+  await alta.getByRole('button', { name: 'Siguiente' }).click();
   await alta.getByRole('button', { name: 'Guardar el producto' }).click();
   await expect(alta).toBeHidden();
 

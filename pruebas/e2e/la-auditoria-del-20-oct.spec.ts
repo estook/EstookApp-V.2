@@ -21,8 +21,10 @@ test('un precio escrito con IVA no cambia al salir del campo', async ({ page }) 
 
   await page.getByRole('button', { name: /^Añad/ }).first().click();
   const hoja = page.getByRole('dialog', { name: 'Un producto nuevo' });
-  await hoja.getByLabel('¿Qué producto es?').fill('Cerveza quinto');
+  await hoja.getByLabel('Producto', { exact: true }).fill('Cerveza quinto');
   await hoja.getByText('Cerveza quinto', { exact: true }).first().click();
+  // El precio, en el paso 2 (0185, 1 · 3).
+  await hoja.getByRole('button', { name: 'Siguiente' }).click();
 
   await hoja.getByRole('radio', { name: 'Con IVA' }).click();
   const precio = hoja.getByRole('textbox', { name: 'Precio de la caja', exact: true });

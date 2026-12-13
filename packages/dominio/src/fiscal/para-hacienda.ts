@@ -530,3 +530,304 @@ export function laPreguntaDeLaDuda(a: CategoriaFiscal, b: CategoriaFiscal): LaPr
     ],
   };
 }
+
+// ── El almacén (0185, 1 · 3) ──────────────────────────────────────────────────
+
+/**
+ * **El grupo de una categoría del almacén** por su nombre: Comida, Bebida u Otro artículo (0185,
+ * apartado 3, punto 8). Es lo que vale mientras la categoría no lo diga ella (`grupo` nulo): las de
+ * serie y las que cada local se inventó antes de los grupos. Lo que no se reconoce es comida, que es
+ * casi todo lo que hay en un almacén.
+ */
+export function elGrupoDeLaCategoria(nombre: string): LoQuePuedeSer {
+  const texto = llano(nombre);
+  if (
+    lleva(texto, [
+      'limpieza',
+      'desechables',
+      'desechable',
+      'menaje',
+      'embalaje',
+      'envases',
+      'papeleria',
+      'uniformes',
+    ])
+  ) {
+    return 'otro_articulo';
+  }
+  if (lleva(texto, SECCION_DE_BEBER) || lleva(texto, ['sidra', 'vermut', 'vermuts'])) {
+    return 'bebida';
+  }
+  return 'comida';
+}
+
+/**
+ * **Lo que dice el nombre de un producto nuevo**, para proponer «¿Qué es?» cuando no viene del
+ * catálogo. **Solo si lo dice claro**: un ron, una Coca-Cola, la lejía. Si no, nulo, y se elige: un
+ * producto dado de alta a mano ya no cuenta como comida sin preguntar (el fallo 2 de la 0185).
+ */
+export function loQueEsPorElNombre(nombre: string): LoQuePuedeSer | null {
+  const texto = llano(nombre);
+  if (texto === '') return null;
+  if (lleva(texto, LIMPIEZA_Y_DESECHABLES) || lleva(texto, OTRO_ARTICULO)) return 'otro_articulo';
+  if (lleva(texto, ['leche', 'chocolate', 'cacao'])) {
+    // «Leche entera» o «Chocolate de cobertura» se compran para cocinar: no se adivina.
+    return null;
+  }
+  if (
+    lleva(texto, CON_ALCOHOL) ||
+    lleva(texto, CON_AZUCAR) ||
+    lleva(texto, [
+      'agua',
+      'zumo',
+      'zumos',
+      'cafe',
+      'te',
+      'infusion',
+      'manzanilla',
+      'poleo',
+      'horchata',
+      'granizado',
+      'mosto',
+    ])
+  ) {
+    return 'bebida';
+  }
+  return null;
+}
+
+/** Lo que no se come ni se bebe y se compra para el local: la lejía, el papel, el film. */
+const LIMPIEZA_Y_DESECHABLES = [
+  'lejia',
+  'detergente',
+  'desengrasante',
+  'friegasuelos',
+  'fregasuelos',
+  'jabon',
+  'estropajo',
+  'bayeta',
+  'servilleta',
+  'servilletas',
+  'film',
+  'papel de cocina',
+  'papel de aluminio',
+  'papel de horno',
+  'bolsa de basura',
+  'bolsas de basura',
+  'guante',
+  'guantes',
+  'vaso de carton',
+  'vasos de carton',
+  'envase para llevar',
+  'bolsa de papel',
+  'palillos',
+  'pajitas',
+];
+
+/** **El pan, la leche, el queso, los huevos…** sin elaborar: se compran al 4 % (A28). */
+const BASICO_POR_EL_NOMBRE: readonly {
+  readonly palabras: readonly string[];
+  readonly porque: string;
+}[] = [
+  { palabras: ['aceite de oliva', 'aove', 'oliva virgen'], porque: 'Es aceite de oliva' },
+  {
+    palabras: ['leche entera', 'leche desnatada', 'leche semidesnatada', 'leche fresca', 'leche'],
+    porque: 'Es leche',
+  },
+  { palabras: ['queso', 'quesos', 'mozzarella', 'parmesano', 'burrata'], porque: 'Es queso' },
+  { palabras: ['huevo', 'huevos'], porque: 'Son huevos' },
+  {
+    palabras: ['harina de trigo', 'harina de fuerza', 'harina panificable'],
+    porque: 'Es harina panificable',
+  },
+  { palabras: ['arroz'], porque: 'Es un cereal sin elaborar' },
+];
+
+/** Con esto, ya no es un básico: la leche condensada, el huevo líquido, la tarta de queso. */
+const YA_NO_ES_BASICO = [
+  ...BASICO_PREPARADO,
+  'condensada',
+  'merengada',
+  'soja',
+  'avena',
+  'almendra',
+  'coco',
+  'liquido',
+  'pasteurizado',
+  'pasteurizada',
+  'clara',
+  'claras',
+  'yema',
+  'yemas',
+  'cocido',
+  'cocidos',
+  'cocida',
+  'cocidas',
+  'con',
+  'conserva',
+  'en conserva',
+  'mermelada',
+  'congelado',
+  'congelada',
+  'congelados',
+  'congeladas',
+  'precocinado',
+  'rebozado',
+  'empanado',
+];
+
+/** Las categorías cuyo género se compra entero al 4 %, mientras su nombre no diga lo contrario. */
+const CATEGORIA_DE_BASICOS = [
+  'fruta',
+  'frutas',
+  'verdura',
+  'verduras',
+  'hortalizas',
+  'legumbre',
+  'legumbres',
+  'huevo',
+  'huevos',
+];
+
+/** Los hongos, que el Código Alimentario no cuenta como hortalizas. */
+const HONGOS = [
+  'seta',
+  'setas',
+  'champinon',
+  'champinones',
+  'boletus',
+  'trufa',
+  'niscalo',
+  'niscalos',
+];
+
+/** Las categorías de bebida que son con alcohol, por su nombre. */
+const CATEGORIA_CON_ALCOHOL = [
+  'cerveza',
+  'cervezas',
+  'vino',
+  'vinos',
+  'cava',
+  'cavas',
+  'bodega',
+  'licor',
+  'licores',
+  'destilados',
+  'copas',
+  'combinados',
+  'cocteleria',
+  'sidra',
+  'sidras',
+  'vermut',
+  'vermuts',
+];
+
+export interface LoQueEsElProducto {
+  readonly categoria: CategoriaFiscal;
+  /** Por qué, en corto, para «Para Hacienda»: «Por ser de Cervezas», «Es aceite de oliva». */
+  readonly porque: string;
+}
+
+/**
+ * **Qué es para Hacienda un producto del almacén** (0185, apartado 4): de ahí sale el IVA al
+ * comprarlo. Lo propone **la categoría**, y en lo que no decide ella, **el producto**: el aceite de
+ * oliva va al 4 % y el de girasol al 10 %, los dos en «Aceites y grasas». Es una propuesta: el dueño
+ * la cambia con un toque, y en el almacén no hay «Por revisar» porque no se vende.
+ */
+export function loQueEsElProducto(a: {
+  readonly queEs: LoQuePuedeSer;
+  /** El nombre de su categoría, si tiene. */
+  readonly categoria: string | null;
+  readonly nombre: string;
+}): LoQueEsElProducto {
+  const nombre = llano(a.nombre);
+  const categoria = llano(a.categoria ?? '');
+  const deLaCategoria = a.categoria === null ? null : `Por ser de ${a.categoria.trim()}`;
+
+  if (a.queEs === 'otro_articulo') return { categoria: 'otros', porque: 'No se come ni se bebe' };
+
+  if (a.queEs === 'bebida') {
+    // Primero la categoría, que es lo que se acaba de elegir: «Por ser de Cervezas».
+    const sinAlcoholLaCategoria = /\bsin alcohol\b/.test(categoria);
+    if (
+      !sinAlcoholLaCategoria &&
+      (lleva(categoria, CATEGORIA_CON_ALCOHOL) || /\bcon alcohol\b/.test(categoria))
+    ) {
+      return { categoria: 'bebida_alcoholica', porque: deLaCategoria ?? 'Lleva alcohol' };
+    }
+    // Por poco que lleve (A29): también la cerveza sin alcohol.
+    if (lleva(nombre, CON_ALCOHOL))
+      return { categoria: 'bebida_alcoholica', porque: 'Lleva alcohol' };
+    if (lleva(nombre, CON_AZUCAR) && !lleva(nombre, SIN_NADA)) {
+      return { categoria: 'bebida_refrescante_azucarada', porque: 'Lleva azúcar o edulcorante' };
+    }
+    if (lleva(nombre, SIN_NADA)) {
+      return { categoria: 'bebida_refrescante', porque: 'Sin alcohol y sin azúcar añadido' };
+    }
+    if (lleva(categoria, ['refresco', 'refrescos'])) {
+      return {
+        categoria: 'bebida_refrescante_azucarada',
+        porque: deLaCategoria ?? 'Es un refresco',
+      };
+    }
+    return {
+      categoria: 'bebida_refrescante',
+      porque: deLaCategoria ?? 'Sin alcohol y sin azúcar añadido',
+    };
+  }
+
+  // La comida: el pan y los básicos sin elaborar, al 4 %; lo demás, al 10 %.
+  const elaborado = lleva(nombre, YA_NO_ES_BASICO);
+  if (empiezaPor(nombre, PAN) && !lleva(nombre, YA_ELABORADO) && !elaborado) {
+    return { categoria: 'alimento_basico', porque: 'Es pan' };
+  }
+  if (!elaborado) {
+    const basico = BASICO_POR_EL_NOMBRE.find((b) => lleva(nombre, b.palabras));
+    if (basico !== undefined) return { categoria: 'alimento_basico', porque: basico.porque };
+    // Las setas y los champiñones son hongos, no hortalizas, en el Código Alimentario: al 10 %.
+    if (lleva(categoria, CATEGORIA_DE_BASICOS) && !lleva(nombre, HONGOS)) {
+      return { categoria: 'alimento_basico', porque: deLaCategoria ?? 'Sin elaborar' };
+    }
+  }
+  return { categoria: 'alimento', porque: deLaCategoria ?? 'Es comida' };
+}
+
+/**
+ * **El nombre corto** de cada tipo, el del almacén (0185, maqueta 4: «Con alcohol», «Básico sin
+ * elaborar», «Otro artículo»). En la carta va el largo, con sus ejemplos; en una tarjeta pequeña
+ * del alta, lo justo para reconocerlo.
+ */
+const NOMBRE_CORTO: Readonly<Record<CategoriaFiscal, string>> = {
+  alimento: 'Alimento',
+  alimento_basico: 'Básico sin elaborar',
+  bebida_refrescante: 'Sin alcohol',
+  bebida_refrescante_azucarada: 'Con azúcar',
+  bebida_alcoholica: 'Con alcohol',
+  otros: 'Otro artículo',
+};
+
+export function elNombreCortoDelTipo(categoria: CategoriaFiscal): string {
+  return NOMBRE_CORTO[categoria];
+}
+
+/** Los tipos que puede ser lo de un grupo: una bebida no va al 4 % ni una lata de atún al 21 %. */
+export function losTiposDelGrupo(queEs: LoQuePuedeSer): readonly TipoParaHacienda[] {
+  return TIPOS_PARA_HACIENDA.filter((t) => t.queEs === queEs);
+}
+
+/**
+ * **Los ejemplos del almacén**: los de la carta son platos («Hamburguesa, croquetas»), y en el alta
+ * de un producto lo que se reconoce es lo que se compra.
+ */
+const EJEMPLOS_DEL_ALMACEN: Readonly<Record<CategoriaFiscal, string>> = {
+  alimento: 'Carne, pescado, conservas, aceite de girasol',
+  alimento_basico: 'Pan, leche, huevos, queso, fruta, verdura, aceite de oliva',
+  bebida_refrescante: 'Agua, café, infusiones, zumo natural',
+  bebida_refrescante_azucarada: 'Refrescos, tónica, zumo con azúcar',
+  bebida_alcoholica: 'Cerveza, vino, vermut, licores',
+  otros: 'Limpieza, servilletas, film: no se come ni se bebe',
+};
+
+export function losEjemplosDelAlmacen(categoria: CategoriaFiscal): string {
+  return EJEMPLOS_DEL_ALMACEN[categoria];
+}

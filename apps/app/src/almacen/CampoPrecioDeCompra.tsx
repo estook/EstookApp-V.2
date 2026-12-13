@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import {
   TIPOS_DE_IVA_DE_COMPRA,
   centimos,
@@ -7,8 +7,10 @@ import {
   sinIva,
   type Centimos,
 } from '@estook/dominio';
-import { CampoMoneda, clases } from '@estook/ui';
-import { IconoFlechaDerecha } from '@estook/iconos';
+import { CampoMoneda, aCentimos, clases } from '@estook/ui';
+import { enEuros } from '@estook/dominio';
+import { IconoFlechaAbajo, IconoFlechaDerecha } from '@estook/iconos';
+import { DosOpciones } from './DosOpciones.tsx';
 import { comoDinero } from './contrato.ts';
 
 /**
@@ -36,6 +38,7 @@ export function CampoPrecioDeCompra({
   conIvaDeEntrada,
   alElegirTipo,
   antes,
+  enPasos,
 }: {
   readonly etiqueta: string;
   readonly ayuda?: string;
@@ -54,6 +57,23 @@ export function CampoPrecioDeCompra({
    * enseña igual que se escribe el nuevo: con IVA o sin él.
    */
   readonly antes?: number | null;
+  /**
+   * **Como en el alta por pasos** (0185, maqueta 4): el precio grande, «Sin IVA | Con IVA» y, al
+   * lado, el tipo **fijo**, en el color de lo que es: ya no se elige a ciegas, sale de «Para
+   * Hacienda» en el paso 1 y se cambia allí. Lo que se guarda y cómo se cuenta, lo mismo.
+   */
+  readonly enPasos?: {
+    /** El color del tipo para Hacienda, para la pastilla del IVA. */
+    readonly color: string;
+    /** Qué precio se escribe, si hay dos (el del barril o el del litro): la etiqueta se elige. */
+    readonly cualSeEscribe?: {
+      readonly valor: string;
+      readonly opciones: readonly { readonly valor: string; readonly texto: string }[];
+      readonly alElegir: (valor: string) => void;
+    };
+    /** La cuenta hecha, debajo: «Sale a 2,20 € el litro». */
+    readonly debajo?: ReactNode;
+  };
 }) {
   const [conElImpuesto, setConElImpuesto] = useState(conIvaDeEntrada && iva !== null);
   const [tipo, setTipo] = useState<number>(iva ?? 0.1);
@@ -111,6 +131,33 @@ export function CampoPrecioDeCompra({
       }}
     />
   );
+  // En el alta por pasos el tipo lo manda «Para Hacienda»: si se vuelve atrás y se cambia, lo
+  // escrito con IVA se queda y lo que se guarda se vuelve a sacar con el tipo nuevo.
+  useEffect(() => {
+    if (enPasos === undefined || iva === null || iva === tipo) return;
+    setTipo(iva);
+    if (conElImpuesto && escritoConIva !== null) {
+      const sin = sinIva(escritoConIva.con, iva);
+      setEscritoConIva({ con: escritoConIva.con, sin, tipo: iva });
+      alCambiar(sin);
+    }
+  }, [enPasos, iva, tipo, conElImpuesto, escritoConIva, alCambiar]);
+
+  if (enPasos !== undefined) {
+    return (
+      <PrecioEnPasos
+        etiqueta={etiqueta}
+        escrito={escrito}
+        guardado={valor}
+        alEscribir={escribir}
+        iva={iva}
+        conElImpuesto={conElImpuesto}
+        alElegirComo={setConElImpuesto}
+        {...enPasos}
+      />
+    );
+  }
+
   const deAntes =
     antes === null || antes === undefined
       ? null
@@ -194,6 +241,128 @@ export function CampoPrecioDeCompra({
       {iva === null && (
         <p className="text-secundario text-texto-suave">Sin impuesto, como en el albarán.</p>
       )}
+    </div>
+  );
+}
+
+/** El precio del alta por pasos: la caja de la maqueta 4, con la cuenta hecha debajo. */
+function PrecioEnPasos({
+  etiqueta,
+  escrito,
+  guardado,
+  alEscribir,
+  iva,
+  conElImpuesto,
+  alElegirComo,
+  color,
+  cualSeEscribe,
+  debajo,
+}: {
+  readonly etiqueta: string;
+  readonly escrito: Centimos | null;
+  /** Lo que se guarda, sin IVA. */
+  readonly guardado: number | null;
+  readonly alEscribir: (nuevo: Centimos | null) => void;
+  readonly iva: number | null;
+  readonly conElImpuesto: boolean;
+  readonly alElegirComo: (con: boolean) => void;
+  readonly color: string;
+  readonly cualSeEscribe?: {
+    readonly valor: string;
+    readonly opciones: readonly { readonly valor: string; readonly texto: string }[];
+    readonly alElegir: (valor: string) => void;
+  };
+  readonly debajo?: ReactNode;
+}) {
+  const id = useId();
+  // Lo tecleado, tal cual mientras se escribe: como `CampoMoneda`, para que la coma no salte.
+  const [tecleando, setTecleando] = useState<string | null>(null);
+  const enPantalla = tecleando ?? (escrito === null ? '' : enEuros(escrito));
+  return (
+    <div className="flex flex-col gap-e3 rounded-[18px] border border-borde p-e3">
+      <div className="grid grid-cols-1 items-end gap-e3 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="flex min-w-0 flex-col gap-e2">
+          {cualSeEscribe === undefined ? (
+            <label htmlFor={id} className="text-secundario font-bold text-texto-suave">
+              {etiqueta}
+            </label>
+          ) : (
+            <span className="relative inline-flex w-fit items-center gap-e1 text-secundario font-bold text-texto-suave">
+              <label htmlFor={id}>{etiqueta}</label>
+              <IconoFlechaAbajo size={14} aria-hidden />
+              {/* Encima y sin verse, como la unidad de `Campo`: se toca la etiqueta y se elige. */}
+              <select
+                aria-label="Qué precio tienes a mano"
+                value={cualSeEscribe.valor}
+                onChange={(e) => {
+                  cualSeEscribe.alElegir(e.currentTarget.value);
+                }}
+                className="absolute inset-0 cursor-pointer opacity-0"
+              >
+                {cualSeEscribe.opciones.map((o) => (
+                  <option key={o.valor} value={o.valor}>
+                    {o.texto}
+                  </option>
+                ))}
+              </select>
+            </span>
+          )}
+          <div className="relative flex items-center">
+            <input
+              id={id}
+              inputMode="decimal"
+              value={enPantalla}
+              onChange={(e) => {
+                setTecleando(e.target.value);
+                alEscribir(aCentimos(e.target.value));
+              }}
+              onBlur={() => {
+                setTecleando(null);
+              }}
+              className="min-h-[54px] w-full rounded-medio border border-borde-fuerte bg-superficie pl-e3 pr-e7 text-[1.375rem] font-bold tabular-nums text-texto"
+            />
+            <span
+              aria-hidden
+              className="absolute right-e3 text-[1.0625rem] font-semibold text-texto-tenue"
+            >
+              €
+            </span>
+          </div>
+        </div>
+        {iva !== null && (
+          <div className="flex items-center gap-e2">
+            <DosOpciones
+              etiqueta={`${etiqueta}: con o sin IVA`}
+              opciones={[
+                { valor: false, texto: 'Sin IVA' },
+                { valor: true, texto: 'Con IVA' },
+              ]}
+              valor={conElImpuesto}
+              alElegir={alElegirComo}
+              suave
+              alto
+            />
+            <span
+              aria-label={`IVA de compra: ${comoSeDiceElTipo(iva)}`}
+              className="flex min-h-[50px] shrink-0 flex-col items-center justify-center rounded-medio px-e3 text-[1rem] font-bold leading-tight"
+              style={{ color, background: `color-mix(in srgb, ${color} 14%, transparent)` }}
+            >
+              {comoSeDiceElTipo(iva)}
+              <small className="text-[0.66rem] font-semibold opacity-85">IVA</small>
+            </span>
+          </div>
+        )}
+      </div>
+      {iva === null && (
+        <p className="text-secundario text-texto-suave">Sin impuesto, como en el albarán.</p>
+      )}
+      {/* Escrito con IVA, lo que se guarda: el ticket del mayorista trae IVA y se guarda sin él. */}
+      {iva !== null && conElImpuesto && guardado !== null && (
+        <p aria-live="polite" className="-mt-e1 text-etiqueta text-texto-suave">
+          Se guarda {comoDinero(guardado)} sin IVA ({comoSeDiceElTipo(iva)}).
+        </p>
+      )}
+      {debajo}
     </div>
   );
 }

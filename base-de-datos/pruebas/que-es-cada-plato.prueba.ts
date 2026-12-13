@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { resolver, type ReglaFiscal } from '@estook/dominio';
+import { fechaOperativa, resolver, type ReglaFiscal } from '@estook/dominio';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 
 /**
@@ -76,7 +76,7 @@ function elTipo(
     categoriaFiscal: categoria,
     actividad: null,
     epigrafeIae: null,
-    fechaDeDevengo: '2026-12-14',
+    fechaDeDevengo: fechaOperativa('2026-12-14'),
   });
   return r.estado === 'resuelto' ? r.regla.tipo : null;
 }

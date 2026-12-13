@@ -60,6 +60,9 @@ import { FichaDelPlato } from './FichaDelPlato.tsx';
 import { DesdeElAlmacen } from './DesdeElAlmacen.tsx';
 import { LeerTuCarta } from './LeerTuCarta.tsx';
 import { LosAlergenos } from '../escandallos/Alergenos.tsx';
+import { NuevoPlato } from './NuevoPlato.tsx';
+import { AvisoPorRevisar, HojaPorRevisar } from './ParaHacienda.tsx';
+import { losPorRevisar } from './losTiposDeLaCarta.ts';
 
 /**
  * Tu carta (M9 · 1, decisión 0086).
@@ -110,7 +113,11 @@ type ElCoste = NonNullable<PlatoEnLaLista['coste']>;
 export function LaCarta() {
   const consulta = usarLectura<MiCarta>('mi_carta');
   const plato = usarAbiertoEnLaDireccion('plato');
+  /** Varios de golpe, fila a fila (0086): desde el «+» de arriba y desde «⋯». */
   const [anadiendo, setAnadiendo] = useState<string | null | undefined>(undefined);
+  /** **Nuevo plato**, uno, con qué es para Hacienda (0185); el valor, la sección de partida. */
+  const [nuevo, setNuevo] = useState<string | null | undefined>(undefined);
+  const [revisando, setRevisando] = useState(false);
   const [seccionEnHoja, setSeccionEnHoja] = useState<SeccionEnHoja | null>(null);
   /** «⋯»: lo que se hace pocas veces. */
   const [mas, setMas] = useState(false);
@@ -168,6 +175,8 @@ export function LaCarta() {
 
   const activos = datos.platos.filter((p) => p.activo);
   const conPrecio = canalesConPrecio(datos.canales);
+  // Lo que Estook no sabe seguro qué es para Hacienda (0185): a quien monta la carta.
+  const porRevisar = datos.puedeEditar ? losPorRevisar(datos.platos).length : 0;
 
   return (
     <div className="flex flex-col gap-e4">
@@ -178,10 +187,10 @@ export function LaCarta() {
             tono="principal"
             icono={<IconoAnadir size={18} />}
             onClick={() => {
-              setAnadiendo(null);
+              setNuevo(null);
             }}
           >
-            Plato
+            Nuevo plato
           </Boton>
           <Boton
             tono="secundario"
@@ -194,6 +203,15 @@ export function LaCarta() {
             <IconoMas size={20} />
           </Boton>
         </div>
+      )}
+
+      {porRevisar > 0 && (
+        <AvisoPorRevisar
+          cuantos={porRevisar}
+          alRevisar={() => {
+            setRevisando(true);
+          }}
+        />
       )}
 
       {activos.length === 0 && datos.platos.length === 0 ? (
@@ -236,7 +254,7 @@ export function LaCarta() {
           datos={datos}
           conPrecio={conPrecio}
           alAbrir={plato.abrir}
-          alAnadir={setAnadiendo}
+          alAnadir={setNuevo}
           alEditarSeccion={setSeccionEnHoja}
           seVeDe={seVeDe}
           costeDe={costeDe}
@@ -256,6 +274,10 @@ export function LaCarta() {
           alNuevaSeccion={() => {
             setMas(false);
             setSeccionEnHoja(SECCION_NUEVA);
+          }}
+          alVarios={() => {
+            setMas(false);
+            setAnadiendo(null);
           }}
           alDesdeElAlmacen={() => {
             setMas(false);
@@ -279,6 +301,36 @@ export function LaCarta() {
                 },
               }
             : {})}
+        />
+      )}
+      {nuevo !== undefined && (
+        <NuevoPlato
+          carta={datos}
+          seccionInicial={nuevo}
+          alCerrar={() => {
+            setNuevo(undefined);
+          }}
+          alVarios={() => {
+            setAnadiendo(nuevo);
+            setNuevo(undefined);
+          }}
+          {...(puedeVincular
+            ? {
+                alDesdeElAlmacen: () => {
+                  setNuevo(undefined);
+                  setDesdeElAlmacen(true);
+                },
+              }
+            : {})}
+        />
+      )}
+      {revisando && (
+        <HojaPorRevisar
+          platos={datos.platos}
+          tipos={datos.tiposParaHacienda}
+          alCerrar={() => {
+            setRevisando(false);
+          }}
         />
       )}
       {leyendo && (
@@ -1021,12 +1073,14 @@ function MasDeLaCarta({
   alCerrar,
   alImportar,
   alNuevaSeccion,
+  alVarios,
   alDesdeElAlmacen,
 }: {
   readonly puedeVincular: boolean;
   readonly alCerrar: () => void;
   readonly alImportar: () => void;
   readonly alNuevaSeccion: () => void;
+  readonly alVarios: () => void;
   readonly alDesdeElAlmacen: () => void;
 }) {
   const opciones = [
@@ -1036,6 +1090,13 @@ function MasDeLaCarta({
       titulo: 'Importar tu carta',
       detalle: 'De una foto o un PDF',
       alPulsar: alImportar,
+    },
+    {
+      clave: 'varios',
+      icono: <IconoAnadir size={18} />,
+      titulo: 'Añadir varios platos',
+      detalle: 'De golpe, fila a fila, como tu carta de papel',
+      alPulsar: alVarios,
     },
     {
       clave: 'seccion',

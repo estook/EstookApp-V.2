@@ -48,6 +48,7 @@ import { usarRefrescarLasFichas } from '../ganchos/usarRefrescarLasFichas.ts';
 import { ElegirAlergenos, LosAlergenos } from '../escandallos/Alergenos.tsx';
 import { VincularAlAlmacen } from '../escandallos/VincularAlAlmacen.tsx';
 import { losAlergenosDe } from './contrato.ts';
+import { ParaHaciendaDelPlato } from './ParaHacienda.tsx';
 
 /**
  * La ficha de un plato en la Carta (M9 · 1, decisión 0086).
@@ -555,6 +556,14 @@ function ParaEditar({
         )}
       </section>
 
+      {/* Qué es para Hacienda (0185): decide el IVA de lo que se vende para llevar. */}
+      <ParaHaciendaDelPlato
+        plato={plato}
+        tipos={carta.tiposParaHacienda}
+        puedeCambiar={plato.activo}
+        alHecho={setHecho}
+      />
+
       {(puedeVincular || puedeVer(permisos, 'app.escandallos')) && (
         <ElVinculo
           plato={plato}
@@ -890,6 +899,7 @@ function ParaMirar({ datos, carta }: { readonly datos: ElPlato; readonly carta: 
           </div>
         ))}
       </dl>
+      <ParaHaciendaDelPlato plato={plato} tipos={carta.tiposParaHacienda} puedeCambiar={false} />
       {plato.tieneFicha && puedeVer(permisos, 'app.escandallos') && (
         <Boton
           tono="secundario"

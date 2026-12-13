@@ -125,6 +125,19 @@ describe('lo que propone Estook', () => {
     });
   });
 
+  it('el té frío se pregunta: el de botella lleva azúcar (A30, V0090-21); el té caliente, no', () => {
+    for (const nombre of ['Té helado', 'Té frío al limón', 'Ice tea de melocotón', 'Iced tea']) {
+      expect(propone(nombre, 'Bebidas'), nombre).toMatchObject({
+        categoria: 'bebida_refrescante_azucarada',
+        dudaCon: 'bebida_refrescante',
+      });
+    }
+    expect(propone('Té verde', 'Bebidas')).toMatchObject({
+      categoria: 'bebida_refrescante',
+      dudaCon: null,
+    });
+  });
+
   it('una bebida que no se sabe qué lleva se pregunta, y mientras, con alcohol', () => {
     expect(propone('La especial de la casa', 'Cócteles')).toMatchObject({
       categoria: 'bebida_alcoholica',

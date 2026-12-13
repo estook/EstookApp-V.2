@@ -313,7 +313,12 @@ const SIN_NADA = [
 /** Lo que puede llevar alcohol o no: se pregunta. */
 const PUEDE_LLEVAR_ALCOHOL = ['kombucha'];
 /** Lo que puede llevar azúcar o no: se pregunta. */
-const PUEDE_LLEVAR_AZUCAR = ['limonada', 'zumo', 'zumos', 'mosto', 'nectar', 'ice tea', 'te frio'];
+const PUEDE_LLEVAR_AZUCAR = ['limonada', 'zumo', 'zumos', 'mosto', 'nectar'];
+/**
+ * **El té frío**: el de botella lleva azúcar (21 % para llevar); el hecho en casa, puede que no. Se
+ * mira antes que «té», que es la infusión caliente, sin nada.
+ */
+const TE_FRIO = ['te frio', 'te helado', 'ice tea', 'iced tea'];
 
 /** Lo que no se come ni se bebe. */
 const OTRO_ARTICULO = [
@@ -405,7 +410,10 @@ function queBebidaEs(nombre: string, delAlmacen: readonly CategoriaFiscal[]): Lo
     delAlmacen.includes('bebida_refrescante_azucarada') ||
     (lleva(nombre, CON_AZUCAR) && !lleva(nombre, SIN_NADA))
   ) {
-    return seguro('bebida_refrescante_azucarada', 'Refresco con azúcar o edulcorante');
+    return seguro('bebida_refrescante_azucarada', 'Lleva azúcar o edulcorante');
+  }
+  if (lleva(nombre, TE_FRIO)) {
+    return dudoso('bebida_refrescante', 'bebida_refrescante_azucarada', 'Puede llevar azúcar');
   }
   if (
     lleva(nombre, SIN_NADA) ||

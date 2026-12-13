@@ -102,6 +102,6 @@ test('la camarera ve la carta, pero no la monta', async ({ page }) => {
   await entrarEnLaApp(page, 'sara@ejemplo.estook.com');
   await abrirSinQueSeCaiga(page, `${APP}#/carta/carta`);
   await expect(page.getByRole('heading', { level: 1, name: 'Carta' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Plato', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Nuevo plato', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Más opciones de la carta' })).toHaveCount(0);
 });

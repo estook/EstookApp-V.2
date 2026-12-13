@@ -12,7 +12,7 @@
  * disco** (M20C · 2, 0157): lo cobrado sin internet no puede depender del almacén del navegador.
  */
 
-import type { LoQueSePasaPorLaCaja } from '@estook/dominio';
+import type { CategoriaFiscal, LoQueSePasaPorLaCaja } from '@estook/dominio';
 import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
 
 const DONDE = 'estook.tpv.por-subir';
@@ -72,6 +72,11 @@ export interface LineaGuardada {
 export interface PlatoGuardado extends LineaGuardada {
   readonly id: string;
   readonly parteDe: string | null;
+  /** Qué plato y qué menú son, y lo que es para Hacienda (0185, 1 · 2): el IVA del justificante. */
+  readonly platoId?: string | null;
+  readonly menuId?: string | null;
+  readonly paraHacienda?: CategoriaFiscal | null;
+  readonly precioDeCartaCentimos?: number | null;
 }
 
 /** **Lo cobrado sin internet** (M20C · 2, 0157), para la mesa, el plano y «Cómo va». */

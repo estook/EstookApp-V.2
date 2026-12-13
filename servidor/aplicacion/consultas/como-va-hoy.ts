@@ -22,7 +22,7 @@ import {
 import { consulta, type Contexto } from '../contrato.ts';
 import { elLocalDeLaSesion } from '../alta.ts';
 import { enNombreDelSistema } from '../pago.ts';
-import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
+import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
 import {
   importeDe,
   lasLineasVendidas,
@@ -272,39 +272,33 @@ export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
     const desdeLaSemanaOAyer = lunes < ayer ? lunes : ayer;
     const desdeElHistorial = masDias(hoy, -7 * SEMANAS_DE_HISTORIAL);
 
-    const [
-      lineas,
-      mesas,
-      lineasDeAntes,
-      mesasDeAntes,
-      losCierres,
-      objetivos,
-      curva,
-      iva,
-      devuelto,
-    ] = await Promise.all([
-      lasLineasVendidas(contexto, localId, desdeLaSemanaOAyer, hoy),
-      lasMesasDelServicio(contexto, localId, hoy, hoy),
-      lasLineasVendidas(contexto, localId, elOtroDia, elOtroDia),
-      lasMesasDelServicio(contexto, localId, elOtroDia, elOtroDia),
-      // **El total es bigint, y postgres.js lo da como texto** (0170, lección 300): sumado tal cual
-      // pegaba los cierres («73.686.504 €» y un objetivo de hoy de 0,04 €). Como texto y a número.
-      contexto.sql<{ fecha: string; total: string; tickets: number | null }[]>`
+    const [lineas, mesas, lineasDeAntes, mesasDeAntes, losCierres, objetivos, curva, devuelto] =
+      await Promise.all([
+        lasLineasVendidas(contexto, localId, desdeLaSemanaOAyer, hoy),
+        lasMesasDelServicio(contexto, localId, hoy, hoy),
+        lasLineasVendidas(contexto, localId, elOtroDia, elOtroDia),
+        lasMesasDelServicio(contexto, localId, elOtroDia, elOtroDia),
+        // **El total es bigint, y postgres.js lo da como texto** (0170, lección 300): sumado tal cual
+        // pegaba los cierres («73.686.504 €» y un objetivo de hoy de 0,04 €). Como texto y a número.
+        contexto.sql<{ fecha: string; total: string; tickets: number | null }[]>`
           select to_char(c.fecha_operativa, 'YYYY-MM-DD') as fecha, c.total_centimos::text as total,
                  c.tickets
             from estook.cierre_de_caja c
            where c.local_id = ${localId}::uuid
              and c.fecha_operativa between ${desdeElHistorial}::date and ${hoy}::date
         `,
-      contexto.sql<{ importe: string | null }[]>`
+        contexto.sql<{ importe: string | null }[]>`
           select importe_centimos::text as importe from estook.objetivo
            where local_id = ${localId}::uuid and clave = 'ventas_semanales' and hasta is null
         `,
-      laCurva(contexto, localId, desdeElHistorial, ayer, hoyEs),
-      elTipoDeRestauracion(contexto, local, hoy),
-      loDevuelto(contexto, localId, [hoy, elOtroDia]),
-    ]);
+        laCurva(contexto, localId, desdeElHistorial, ayer, hoyEs),
+        loDevuelto(contexto, localId, [hoy, elOtroDia]),
+      ]);
     const cierres = losCierres.map((c) => ({ ...c, total: elEntero(c.total) }));
+    // **El IVA, el de lo que se cobró** (0185, 1 · 2): para llevar, cada plato con el suyo. Fuera del
+    // Promise.all: la suma de los tickets se hace como sistema, y no debe tocar lo de al lado.
+    const iva = (await elIvaDeLoVendido(contexto, localId, local, desdeElHistorial, hoy))
+      .delPeriodo;
     /** Sin IVA (16.3): lo de las mesas y el cierre va con IVA, que es lo que se cobra. */
     const sin = (conIva: number) => sinElIva(conIva, iva);
     const sinONulo = (conIva: number | null) => (conIva === null ? null : sin(conIva));

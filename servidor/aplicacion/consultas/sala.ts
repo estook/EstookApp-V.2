@@ -22,6 +22,7 @@ import {
   laPaginaDeSiempre,
   loQueProponeElNombre,
   loQueValeEnElBoton,
+  type CategoriaFiscal,
   type ColorDeLaBotonera,
   type ColorDelTiempo,
   type ComoVaLaMesa,
@@ -31,12 +32,15 @@ import {
   type LoQueSabeLaMesa,
   type LosMinutosDeLasMesas,
   type LoSiguiente,
+  type LosTiposDelLocal,
   type PaseDeLaBotonera,
   type PaseEnMarcha,
   type QuienLoPrepara,
 } from '@estook/dominio';
 import { laBotoneraGuardada } from '../botonera.ts';
 import { enNombreDelSistema } from '../pago.ts';
+import { laCategoriaDeLaLinea, losTiposDeHoy } from '../el-iva-del-cobro.ts';
+import { loQueEsPorSuNombre, loQueSonLosPlatos } from '../que-es-cada-plato.ts';
 import { losGruposDeLosPlatos } from '../opciones.ts';
 import {
   laSalaMarca,
@@ -697,6 +701,13 @@ export interface PlatoDeLaCuenta {
    * ronda: «Repetir pedido» vuelve a pedir la última (el rediseño, 0148).
    */
   readonly mandadaEn: string | null;
+  /**
+   * **Lo que es para Hacienda** (0185, 1 · 2): con ello el TPV pone el IVA de cada línea, también sin
+   * internet. Nulo, la línea de un menú, que va al tipo de lo que lleva.
+   */
+  readonly paraHacienda: CategoriaFiscal | null;
+  /** Su precio de carta: con él se reparte un menú para llevar (art. 79.Dos). Nulo, sin plato. */
+  readonly precioDeCartaCentimos: number | null;
 }
 
 export interface SalidaLaMesa {
@@ -731,6 +742,8 @@ export interface SalidaLaMesa {
   readonly marcanServido: { readonly cocina: boolean; readonly barra: boolean };
   /** Lo ya cobrado (0144): para seguir cobrando por platos o a partes donde se dejó. */
   readonly cobrado: LoCobradoDeLaCuenta;
+  /** Los tipos del local hoy (0185, 1 · 2): nulo si no se sabe el del servicio. */
+  readonly iva: LosTiposDelLocal | null;
 }
 
 function elEstadoDelPlato(linea: FilaDeLinea, pases: readonly FilaDePase[]): EstadoDelPlato {
@@ -755,12 +768,20 @@ export const laMesa = consulta<{ cuenta_id: string }, SalidaLaMesa>({
     if (cuenta === undefined) {
       throw new FalloDeAplicacion('no_existe', { porque: 'Esa mesa no está en este local.' });
     }
-    const [platos, pases, servido] = await Promise.all([
+    const [platos, pases, servido, iva] = await Promise.all([
       losPlatos(contexto, [cuenta.id]),
       losPases(contexto, [cuenta.id]),
       loServidoDelLocal(contexto, localId),
+      losTiposDeHoy(contexto, localId),
     ]);
-    const cobrado = await loCobradoDeLaCuenta(contexto, cuenta.id, platos);
+    const [cobrado, sonLos] = await Promise.all([
+      loCobradoDeLaCuenta(contexto, cuenta.id, platos),
+      loQueSonLosPlatos(
+        contexto,
+        localId,
+        platos.flatMap((l) => (l.plato_id === null ? [] : [l.plato_id])),
+      ),
+    ]);
     const enElDominio = platos.map(comoPlatoDeLaMesa);
     return {
       cuentaId: cuenta.id,
@@ -801,6 +822,9 @@ export const laMesa = consulta<{ cuenta_id: string }, SalidaLaMesa>({
         servidoEnSala: l.servida_en_sala,
         cambioDe: l.cambio_de,
         mandadaEn: l.mandada_en,
+        paraHacienda: laCategoriaDeLaLinea(l, sonLos),
+        precioDeCartaCentimos:
+          l.plato_id === null ? null : (sonLos.get(l.plato_id)?.precioDeCarta ?? null),
       })),
       pases: pases.map((p) => ({
         numero: p.numero,
@@ -813,6 +837,7 @@ export const laMesa = consulta<{ cuenta_id: string }, SalidaLaMesa>({
         barra: laSalaMarca(servido, 'barra'),
       },
       cobrado,
+      iva,
     };
   },
 });
@@ -1226,6 +1251,8 @@ export interface PlatoDeLaSala {
   readonly grupos: readonly GrupoParaPedir[];
   /** Se vende a peso: su precio es el del kilo, y al pedirlo se dice cuánto pesa. */
   readonly aPeso: boolean;
+  /** Lo que es para Hacienda (0185, 1 · 2): el IVA de su línea, en la venta rápida y sin internet. */
+  readonly paraHacienda: CategoriaFiscal;
 }
 
 export interface GrupoParaPedir {
@@ -1276,6 +1303,9 @@ export interface MenuDeLaSala {
       readonly agotado: boolean;
       /** Lo que lleva (0117), como en la carta: para avisar de la alergia de la mesa. */
       readonly alergenos: readonly string[];
+      /** Lo que es para Hacienda y su precio de carta: el menú para llevar se reparte (0185, 1 · 2). */
+      readonly paraHacienda: CategoriaFiscal;
+      readonly precioDeCartaCentimos: number | null;
     }[];
   }[];
 }
@@ -1294,6 +1324,8 @@ export interface SalidaLaCartaDeLaSala {
   readonly recomendados: readonly PlatoDeLaSala[];
   /** Los menús que se sirven hoy, con precio y lo que vale hoy (M10 · 2). */
   readonly menus: readonly MenuDeLaSala[];
+  /** Los tipos del local hoy (0185, 1 · 2): nulo si no se sabe el del servicio. */
+  readonly iva: LosTiposDelLocal | null;
 }
 
 /** Del 1 (lunes) al 7 (domingo), como `menu.dias`. */
@@ -1342,6 +1374,17 @@ export const laCartaDeLaSala = consulta<Record<string, never>, SalidaLaCartaDeLa
       `,
       ]);
     const aPesoIds = new Set(aPeso.map((f) => f.id));
+    // Lo que es cada plato para Hacienda y los tipos del local (0185, 1 · 2).
+    const [sonLos, iva] = await Promise.all([
+      loQueSonLosPlatos(
+        contexto,
+        localId,
+        platos.map((p) => p.id),
+      ),
+      losTiposDeHoy(contexto, localId),
+    ]);
+    const queEs = (id: string, nombre: string) =>
+      sonLos.get(id)?.categoria ?? loQueEsPorSuNombre(nombre);
 
     // Lo que se pide de la carta: activo, en la carta y con precio. Lo agotado sale
     // apagado, para que el camarero lo vea y no lo ofrezca (M10 · 1).
@@ -1359,6 +1402,7 @@ export const laCartaDeLaSala = consulta<Record<string, never>, SalidaLaCartaDeLa
       nombre: p.nombre,
       precioCentimos: p.precioCentimos ?? 0,
       miniatura: p.miniatura,
+      paraHacienda: queEs(p.id, p.nombre),
       agotado: p.agotado !== null,
       alergenos: [...new Set([...p.alergenos, ...p.alergenosDeLaReceta])],
       ...vale,
@@ -1516,10 +1560,12 @@ export const laCartaDeLaSala = consulta<Record<string, never>, SalidaLaCartaDeLa
               suplementoCentimos: p.suplementoCentimos,
               agotado: agotados.has(p.platoId),
               alergenos: loQueLleva.get(p.platoId) ?? [],
+              paraHacienda: queEs(p.platoId, p.nombre),
+              precioDeCartaCentimos: sonLos.get(p.platoId)?.precioDeCarta ?? null,
             })),
         })),
       });
     }
-    return { hoy, montada, paginas, recomendados, menus: delMenu };
+    return { hoy, montada, paginas, recomendados, menus: delMenu, iva };
   },
 });

@@ -33,7 +33,8 @@ import {
  *     efectivo, y sale en «Entregados»
  *   · **el cliente recordado**: el mismo teléfono dice «Ane ya ha pedido 1 vez», y «Usar» pone su nombre
  *   · **Ajustes › Integraciones**: el tiempo de preparación, que se guarda solo
- *   · **la venta rápida, sin «Para llevar»**: lo que se mandó sin cobrar, en «1 sin cobrar»
+ *   · **la venta rápida, sin el botón «Para llevar» de antes** (su «En el local | Para llevar» solo cambia
+ *     el IVA, 0185, y lo mira `la-venta-rapida.spec.ts`): lo que se mandó sin cobrar, en «1 sin cobrar»
  *
  * Que la hora, el ámbar y el cliente cuadren lo mira `para-llevar-del-local.prueba.ts`; aquí, que el
  * camino se hace de verdad en la pantalla.
@@ -206,7 +207,8 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
       .click();
   };
 
-  // ── La venta rápida ya no tiene «Para llevar»; lo que no se cobró, en «1 sin cobrar» ──
+  // ── La venta rápida ya no tiene el botón «Para llevar» (el de ahora es una opción del IVA, 0185);
+  //    lo que no se cobró, en «1 sin cobrar» ──
   await expect(page.getByRole('button', { name: 'Para llevar', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: /^1 sin cobrar/ }).click();
   const sinCobrar = page.getByRole('menu', { name: 'Sin cobrar' });

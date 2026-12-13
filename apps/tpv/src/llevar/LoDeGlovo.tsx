@@ -23,7 +23,9 @@ import {
   type Icono,
 } from '@estook/iconos';
 import { Hoja } from '@estook/ui';
-import { usarAcciones } from '../ganchos/usarLaSala.ts';
+import { usarAcciones, usarLaCarta } from '../ganchos/usarLaSala.ts';
+import { elIvaDeUnPedidoDeFuera, elIvaDeUnPlatoDeFuera } from '../logica/elIva.ts';
+import { ElIvaDeLaLinea, ElIvaPlegado, VerElIva } from '../rapida/ElIvaPlegado.tsx';
 import type {
   GlovoEnElTablero,
   PedidoDeGlovoEnNuevos,
@@ -94,20 +96,27 @@ function loDelPlato(plato: PlatoDeGlovo): string[] {
   ];
 }
 
+/** Lo que vale una unidad de un plato de Glovo, con sus extras. */
+function laUnidad(plato: PlatoDeGlovo): number {
+  return plato.precio + plato.extras.reduce((suma, e) => suma + e.cantidad * e.precio, 0);
+}
+
 function LosPlatosDeGlovo({
   platos,
   conPrecio = false,
+  ivas,
 }: {
   readonly platos: readonly PlatoDeGlovo[];
   readonly conPrecio?: boolean;
+  /** El IVA de cada plato, por su orden (0185, 1 · 2): en la hoja del pedido. */
+  readonly ivas?: ReadonlyMap<number, { readonly tipo: number; readonly color: string }>;
 }) {
   return (
     <ul className="relative flex flex-col gap-[5px] letra-[14.5px] font-semibold">
       {platos.map((plato, i) => {
         const elegido = loDelPlato(plato);
-        const total =
-          plato.cantidad *
-          (plato.precio + plato.extras.reduce((suma, e) => suma + e.cantidad * e.precio, 0));
+        const total = plato.cantidad * laUnidad(plato);
+        const iva = ivas?.get(i);
         return (
           <li key={`${plato.nombre}-${String(i)}`} className="flex items-baseline gap-[9px]">
             <i className="inline-grid h-[22px] min-w-[26px] place-items-center rounded-[7px] bg-[var(--relieve-fuerte)] px-[6px] letra-[13px] font-extrabold not-italic">
@@ -121,6 +130,7 @@ function LosPlatosDeGlovo({
                 </small>
               )}
             </span>
+            {iva !== undefined && <ElIvaDeLaLinea tipo={iva.tipo} color={iva.color} />}
             {conPrecio && (
               <span className="shrink-0 letra-[14px] font-bold tabular-nums">
                 {eurosConSimbolo(total)}
@@ -355,6 +365,34 @@ export function HojaDelPedidoDeGlovo({
   readonly alCancelar: () => void;
   readonly alAceptar: () => void;
 }) {
+  const carta = usarLaCarta();
+  const [verElIva, setVerElIva] = useState(false);
+  // **El IVA de cada línea** (0185, 1 · 2): es reparto, cada plato con el suyo. Glovo aún no enlaza
+  // con la carta ni lleva ticket (Glovo · 2): lo que es cada plato, por su nombre.
+  const tipos = carta.data?.iva ?? null;
+  const ivas = new Map(
+    tipos === null
+      ? []
+      : p.platos.map((plato, i) => [i, elIvaDeUnPlatoDeFuera(plato.nombre, tipos)] as const),
+  );
+  // La suma plegada: lo que da Glovo, entre los tipos de sus platos en proporción a sus precios
+  // (con su descuento, si lo hay, repartido igual: 0185, 1 · 2, punto 3).
+  const elIva =
+    tipos === null
+      ? null
+      : elIvaDeUnPedidoDeFuera(
+          p.totalCentimos,
+          p.platos.map((plato, i) => ({
+            id: String(i),
+            platoId: null,
+            menuId: null,
+            parteDe: null,
+            nombre: plato.nombre,
+            cantidad: plato.cantidad,
+            precioCentimos: laUnidad(plato),
+          })),
+          tipos,
+        );
   return (
     <Hoja
       abierta
@@ -399,17 +437,27 @@ export function HojaDelPedidoDeGlovo({
           {p.cubiertos && <ChipDeLaHoja icono={IconoCubiertos}>Con cubiertos</ChipDeLaHoja>}
         </div>
         <LaAlergiaDeGlovo alergia={p.alergia} />
-        <LosPlatosDeGlovo platos={p.platos} conPrecio />
+        <LosPlatosDeGlovo platos={p.platos} conPrecio ivas={ivas} />
         <LaNotaDelPedido notas={p.notas} />
-        <p className="flex items-baseline justify-between gap-e3 border-t border-borde pt-e2 letra-[15px] font-extrabold">
-          <span>
-            Total
-            <small className="block letra-[12px] font-semibold text-texto-tenue">
-              Con IVA y sin el envío, como lo da Glovo
-            </small>
-          </span>
-          <span className="tabular-nums">{eurosConSimbolo(p.totalCentimos)}</span>
-        </p>
+        <div className="grid gap-e2 border-t border-borde pt-e2">
+          <div className="flex items-end justify-between gap-e3 letra-[15px] font-extrabold">
+            <span>
+              Total
+              <small className="block letra-[12px] font-semibold text-texto-tenue">
+                Con IVA y sin el envío, como lo da Glovo
+              </small>
+            </span>
+            <span className="grid justify-items-end gap-[6px]">
+              {elIva !== null && (
+                <VerElIva abierto={verElIva} alCambiar={setVerElIva} texto="El IVA" />
+              )}
+              <span className="tabular-nums">{eurosConSimbolo(p.totalCentimos)}</span>
+            </span>
+          </div>
+          {elIva !== null && tipos !== null && verElIva && (
+            <ElIvaPlegado iva={elIva} tipos={tipos} />
+          )}
+        </div>
       </div>
     </Hoja>
   );

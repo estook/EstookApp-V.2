@@ -13,7 +13,7 @@ import {
 } from '@estook/dominio';
 import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
-import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
+import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
 import {
   cantidadVendida,
   importeDe,
@@ -143,7 +143,9 @@ export const laVentaDeCadaUno = consulta<z.infer<typeof entrada>, LaVentaDeCadaU
     const local = await elRelojYElFisco(contexto, localId);
     const hoy = jornadaDe(contexto.ahora, local.zonaHoraria, local.corte);
     const periodo = elPeriodoDelServicio(pedido.periodo, pedido.del ?? null, hoy);
-    const iva = await elTipoDeRestauracion(contexto, local, hoy);
+    // El IVA de lo que se cobró en el periodo (0185, 1 · 2): para llevar, cada plato con el suyo.
+    const iva = (await elIvaDeLoVendido(contexto, localId, local, periodo.desde, periodo.hasta))
+      .delPeriodo;
     const puede = await loQuePuede(contexto, localId, ['dato.ventas', 'accion.poner_objetivos']);
     const objetivos = await losObjetivos(contexto, localId);
     // **La lista de todos, solo para quien lleva el local** (Richi, 0142): ver las ventas no basta,

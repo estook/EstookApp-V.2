@@ -110,6 +110,13 @@ export {
   laMasAlta,
   loQueProponeEstook,
   laPreguntaDeLaDuda,
+  comoSeVende,
+  elTipoDeLaLinea,
+  lasLetrasDelLocal,
+  conSusLetras,
+  repartirEnProporcion,
+  lasLineasConSuTipo,
+  repartirPorTipo,
 } from './fiscal/index.ts';
 
 export type {
@@ -132,6 +139,12 @@ export type {
   LoQueSabeEstookDeUnPlato,
   LoQuePropone,
   LaPreguntaDeLaDuda,
+  ComoSeVende,
+  LosTiposPorCategoria,
+  LosTiposDelLocal,
+  PlatoQueSeCobra,
+  DeUnMenu,
+  LineaConSuTipo,
 } from './fiscal/index.ts';
 
 // ── M2 · textos · espanol de Espana, sin jerga y sin emojis ───────────────────

@@ -7,6 +7,7 @@ import {
   elLunes,
   faltaComoParaAvisar,
   fechaEnElLocal,
+  fechaOperativa,
   horaDeCorte,
   jornadasEntre,
   loGastado,
@@ -21,11 +22,13 @@ import {
   type CuentaDelFoodCost,
   type FechaOperativa,
   type HoraDeCorte,
+  type LosTiposDelLocal,
   type ReglaFiscal,
 } from '@estook/dominio';
 import { avisar, quienesPuedenRecibir } from './avisos.ts';
 import type { Contexto } from './contrato.ts';
 import { losProductosValorados } from './consultas/inventario.ts';
+import { enNombreDelSistema } from './pago.ts';
 
 /**
  * Lo gastado de verdad, la desviación y el food cost real (M8 · decisión 0079).
@@ -197,6 +200,86 @@ export async function losTiposParaHacienda(
       { enElLocal: elTipo(c, 'en_el_local'), paraLlevar: elTipo(c, 'para_llevar') },
     ]),
   ) as Record<CategoriaFiscal, { enElLocal: number | null; paraLlevar: number | null }>;
+}
+
+/**
+ * **Los tipos del local para cobrar** (0185, 1 · 2): el del servicio de restauración y lo que paga cada
+ * tipo para Hacienda en el local y para llevar, todo de la misma lectura de las reglas. **Nulo si no se
+ * sabe el del servicio**: entonces no se cobra, como hasta ahora.
+ */
+export async function losTiposParaCobrar(
+  contexto: Contexto,
+  local: RelojYFiscoDelLocal,
+  fecha: FechaOperativa,
+): Promise<LosTiposDelLocal | null> {
+  const [restauracion, porCategoria] = await Promise.all([
+    elTipoDeRestauracion(contexto, local, fecha),
+    losTiposParaHacienda(contexto, local, fecha),
+  ]);
+  if (restauracion === null) return null;
+  return { regimen: local.regimen as LosTiposDelLocal['regimen'], restauracion, porCategoria };
+}
+
+/** El IVA de lo vendido: el de todos los días juntos y el de cada uno. */
+export interface ElIvaDeLoVendido {
+  readonly delPeriodo: number | null;
+  readonly delDia: (fecha: string) => number | null;
+}
+
+/**
+ * **El IVA de lo vendido unos días** (0185, 1 · 2), para quitarlo de la caja en el cierre y en los
+ * informes. Con Estook TPV, en el local todo va al 10 % y para llevar cada plato con el suyo: el de esos
+ * días sale de lo que se emitió (el desglose de sus tickets y facturas, con sus devoluciones). Un día
+ * sin nada emitido (otra caja, Revo, un cierre a mano), el del servicio de restauración, como hasta
+ * ahora. **Nulo si no se sabe.**
+ *
+ * **El tipo que quita lo mismo que quitaría cada tipo con lo suyo**: de lo cobrado con IVA, lo que queda
+ * sin él. Sale del total de cada tipo del desglose, y no de la base del documento, que va redondeada
+ * al céntimo: un ticket de 20,00 € al 10 % da exactamente el 10 %, no un 10,01 % que luego descuadra
+ * el objetivo de la semana.
+ */
+export async function elIvaDeLoVendido(
+  contexto: Contexto,
+  localId: string,
+  local: RelojYFiscoDelLocal,
+  desde: string,
+  hasta: string,
+): Promise<ElIvaDeLoVendido> {
+  // Los documentos los ve quien lleva la facturación; aquí solo se suman, y solo los de este local.
+  // La F3 no cuenta: junta tickets que ya están contados.
+  // Uno detrás de otro: el sistema solo para la suma, no para lo de al lado.
+  const dias = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ fecha: string; total: string; sin: string }[]>`
+        select d.fecha_operacion::text as fecha,
+               sum((g->>'total')::numeric)::text as total,
+               sum((g->>'total')::numeric / (1 + (g->>'tipo')::numeric))::text as sin
+          from facturacion.documento d
+         cross join lateral jsonb_array_elements(
+                 case when jsonb_typeof(d.desglose) = 'array' then d.desglose else '[]'::jsonb end
+               ) g
+         where d.local_id = ${localId}::uuid
+           and d.origen = 'cobro'
+           and d.tipo in ('F1', 'F2', 'R1', 'R5')
+           and d.fecha_operacion between ${desde}::date and ${hasta}::date
+           and jsonb_typeof(g->'tipo') = 'number' and jsonb_typeof(g->'total') = 'number'
+           and (g->>'tipo')::numeric >= 0 and (g->>'tipo')::numeric < 1
+         group by d.fecha_operacion
+      `,
+  );
+  const restauracion = await elTipoDeRestauracion(contexto, local, fechaOperativa(hasta));
+  // Seis decimales: lo justo para que un 10 % sea un 10 % y no un 10,0000000003 %.
+  const elTipo = (total: number, sin: number): number | null =>
+    total > 0 && sin > 0 && total >= sin ? Number((total / sin - 1).toFixed(6)) : null;
+  const porDia = new Map(
+    dias.map((d) => [d.fecha, elTipo(Number(d.total), Number(d.sin)) ?? restauracion]),
+  );
+  const total = dias.reduce((s, d) => s + Number(d.total), 0);
+  const sin = dias.reduce((s, d) => s + Number(d.sin), 0);
+  return {
+    delPeriodo: elTipo(total, sin) ?? restauracion,
+    delDia: (fecha) => porDia.get(fecha) ?? restauracion,
+  };
 }
 
 // ── Lo gastado de verdad, producto a producto ────────────────────────────────
@@ -760,7 +843,8 @@ export async function laCuentaDelFoodCost(
       traspasos: Number(f.traspasos),
       aparte: Number(f.aparte),
       ventasConImpuesto: Number(cajas[0]?.total ?? 0),
-      tipoDeImpuesto: await elTipoDeRestauracion(contexto, local, ultimo),
+      // El IVA de lo que se cobró esos días (0185, 1 · 2): para llevar, cada plato con el suyo.
+      tipoDeImpuesto: (await elIvaDeLoVendido(contexto, localId, local, desde, ultimo)).delPeriodo,
       diasDelPeriodo: jornadasEntre(desde, masDias(ultimo, 1)).length,
       diasConCaja: cajas[0]?.dias ?? 0,
     },

@@ -20,3 +20,4 @@ export * from './vocabulario.ts';
 export * from './resolucion.ts';
 export * from './desglose.ts';
 export * from './para-hacienda.ts';
+export * from './iva-de-cada-linea.ts';

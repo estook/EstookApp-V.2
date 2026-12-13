@@ -11,7 +11,7 @@ import {
   sinElIva,
 } from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
-import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
+import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
 
 /**
  * Lo que ha entrado (M6½).
@@ -208,15 +208,17 @@ export const misCierres = consulta<EntradaMisCierres, SalidaMisCierres>({
 
     const total = filas.reduce((suma, f) => suma + Number(f.total), 0);
     const consumo = filas.reduce((suma, f) => suma + Number(f.consumo ?? 0), 0);
-    // El food cost, sin IVA (auditoría del 20-oct): el tipo del servicio de
-    // restauración del local, como el food cost real. Y lo facturado sin IVA (la Auditoría 3,
-    // 16.3; Richi, 28-nov): Negocio va sin IVA, y la caja y sus cierres, con IVA.
-    const tipo = await elTipoDeRestauracion(
+    // El food cost, sin IVA (auditoría del 20-oct), y lo facturado sin IVA (la Auditoría 3, 16.3;
+    // Richi, 28-nov): Negocio va sin IVA, y la caja y sus cierres, con IVA. **El IVA, el de lo que se
+    // cobró cada día** (0185, 1 · 2): para llevar, cada plato con el suyo; sin tickets, el del local.
+    const iva = await elIvaDeLoVendido(
       contexto,
+      localId,
       await elRelojYElFisco(contexto, localId),
+      fechaOperativa(desde),
       fechaOperativa(hasta),
     );
-    const sinIva = filas.map((f) => sinElIva(Number(f.total), tipo));
+    const sinIva = filas.map((f) => sinElIva(Number(f.total), iva.delDia(f.fecha)));
 
     return {
       cierres: filas.map((f, i) => ({
@@ -237,7 +239,11 @@ export const misCierres = consulta<EntradaMisCierres, SalidaMisCierres>({
         ...(puedeVerCostes
           ? {
               consumoCentimos: Number(f.consumo ?? 0),
-              foodCost: foodCostSinIva(Number(f.consumo ?? 0), Number(f.total), tipo),
+              foodCost: foodCostSinIva(
+                Number(f.consumo ?? 0),
+                Number(f.total),
+                iva.delDia(f.fecha),
+              ),
             }
           : {}),
       })),
@@ -258,7 +264,7 @@ export const misCierres = consulta<EntradaMisCierres, SalidaMisCierres>({
             // Un porcentaje con un decimal. Nulo cuando no hay ventas: un food
             // cost sin denominador no es cero, es que no se sabe, y poner cero
             // ahí sería inventarse la cifra más importante de la pantalla.
-            foodCost: foodCostSinIva(consumo, total, tipo),
+            foodCost: foodCostSinIva(consumo, total, iva.delPeriodo),
           }
         : {}),
     };
@@ -490,15 +496,19 @@ export const unCierre = consulta<{ fecha?: string | undefined }, SalidaUnCierre>
       }),
     ];
 
-    // Lo mismo sin IVA (la Auditoría 3, 16.3), como en la lista de cierres.
+    // Lo mismo sin IVA (la Auditoría 3, 16.3), como en la lista de cierres: el de ese día (0185).
     const tipoDelCierre =
       fila === undefined
         ? null
-        : await elTipoDeRestauracion(
-            contexto,
-            await elRelojYElFisco(contexto, localId),
-            fechaOperativa(fila.fecha),
-          );
+        : (
+            await elIvaDeLoVendido(
+              contexto,
+              localId,
+              await elRelojYElFisco(contexto, localId),
+              fechaOperativa(fila.fecha),
+              fechaOperativa(fila.fecha),
+            )
+          ).delPeriodo;
 
     return {
       cierre:

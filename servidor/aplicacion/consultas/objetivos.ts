@@ -21,7 +21,7 @@ import { comoLista } from '../listas.ts';
 import { loQuePuede, type LoQuePuede } from '../lo-que-puede.ts';
 import { lasHorasDelEquipo, lasRetribuciones } from './equipo.ts';
 import { laJornada, losDias, type DelDia } from './indicador.ts';
-import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
+import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
 
 /**
  * Los objetivos del local y cómo va cada uno esta semana (entrega O, mejora 17).
@@ -286,15 +286,19 @@ async function loQueSeSabe(
     if (merma > 0) masSeTira = await loQueMas(contexto, localId, deAhora, ['merma']);
   }
 
-  // Lo vendido sin IVA, para los porcentajes (auditoría del 20-oct), con el tipo del
-  // servicio de restauración del local, como el food cost real.
+  // Lo vendido sin IVA, para los porcentajes (auditoría del 20-oct): el IVA de lo que se cobró esos
+  // días (0185, 1 · 2), y sin tickets de Estook TPV, el del servicio de restauración del local.
   const tipo =
     lee.dinero && conCaja.length > 0
-      ? await elTipoDeRestauracion(
-          contexto,
-          await elRelojYElFisco(contexto, localId),
-          fechaOperativa(hasta),
-        )
+      ? (
+          await elIvaDeLoVendido(
+            contexto,
+            localId,
+            await elRelojYElFisco(contexto, localId),
+            fechaOperativa(deAhora[0] ?? hasta),
+            fechaOperativa(hasta),
+          )
+        ).delPeriodo
       : null;
 
   return {

@@ -4,10 +4,12 @@ import {
   elNumeroEntero,
   porQueNoSeEmite,
   type DocumentoParaEmitir,
+  type ElDesglose,
   type LineaVendida,
 } from '../emitir.ts';
 import {
   elTicketEnPapel,
+  type ImpuestoDelTicket,
   type LaEmpresaEnElPapel,
   type LineaDelTicket,
   type PapelCompuesto,
@@ -48,10 +50,11 @@ export interface ElTicketDeLaCaja {
 }
 
 /**
- * **El ticket de un cobro sin internet**: las líneas con precio, el impuesto del local en todas
- * (como hace Estook al cobrar) y el desglose. Nulo si no se puede emitir tal cual (sin líneas, más
- * de 3.000 €, o el desglose no cuadra al céntimo con lo cobrado): entonces sale el justificante,
- * como hasta ahora, y Estook hace el ticket al volver.
+ * **El ticket de un cobro sin internet**: las líneas con precio, **cada una con su tipo** (0185, 1 · 2:
+ * el que le puso el TPV con la misma regla que Estook; la que no lo dice, de un TPV de antes, el del
+ * local, como siempre) y el desglose. Nulo si no se puede emitir tal cual (sin líneas, más de 3.000 €,
+ * o el desglose no cuadra al céntimo con lo cobrado): entonces sale el justificante, como hasta ahora,
+ * y Estook hace el ticket al volver.
  */
 export function elTicketDeLaCaja(a: {
   readonly lineas: readonly LineaDelTicket[];
@@ -69,9 +72,11 @@ export function elTicketDeLaCaja(a: {
       cantidad: l.cantidad,
       importe: l.importeCentimos,
       regimen: a.impuesto.regimen,
-      tipo: a.impuesto.tipo,
+      tipo: l.tipo ?? a.impuesto.tipo,
       // Con descuento (0173), el precio de carta, para el papel: como guarda Estook las suyas.
       ...(l.sinDescuentoCentimos === undefined ? {} : { sinDescuento: l.sinDescuentoCentimos }),
+      ...(l.letra === undefined ? {} : { letra: l.letra }),
+      ...(l.menu === undefined ? {} : { menu: l.menu }),
     }));
   if (porQueNoSeEmite('F2', lineas, a.impuesto.regimen) !== null) return null;
   const desglose = elDesglose(lineas);
@@ -82,11 +87,54 @@ export function elTicketDeLaCaja(a: {
       serie: a.serie,
       numero: a.numero,
       fechaOperacion: a.fecha,
-      descripcion: 'Servicio de restauración',
+      // La base guarda lo firmado por la caja como «Servicio de restauración» (0159): el registro dice
+      // lo mismo que lo guardado. Cada línea, eso sí, con su tipo (0185, 1 · 2).
+      descripcion: laDescripcion(false),
       desglose,
     },
     lineas,
   };
+}
+
+/**
+ * **Lo que se vende, dicho a Hacienda** (`descripcion`): en el local, un servicio de restauración; lo de
+ * llevar y el reparto, una venta (0185, 1 · 2). Lo firmado por la caja sin internet, como en el local.
+ */
+export function laDescripcion(paraLlevar: boolean): string {
+  return paraLlevar ? 'Comida y bebida para llevar' : 'Servicio de restauración';
+}
+
+/** Una línea del documento, como va en el papel: con su precio de carta, su letra y su menú. */
+export function comoLineaDelPapel(l: LineaVendida): LineaDelTicket {
+  return {
+    cantidad: l.cantidad,
+    nombre: l.nombre,
+    importeCentimos: l.importe,
+    ...(l.sinDescuento === undefined ? {} : { sinDescuentoCentimos: l.sinDescuento }),
+    ...(l.letra === undefined ? {} : { letra: l.letra }),
+    ...(l.menu === undefined ? {} : { menu: l.menu }),
+  };
+}
+
+/** El desglose del documento, como va en el papel: cada tipo con la letra de sus líneas. */
+export function losImpuestosDelPapel(
+  lineas: readonly LineaVendida[],
+  desglose: ElDesglose,
+): ImpuestoDelTicket[] {
+  const letraDe = new Map(
+    lineas.flatMap((l) =>
+      l.letra === undefined ? [] : [[`${l.regimen}|${String(l.tipo)}`, l.letra]],
+    ),
+  );
+  return desglose.lineas.map((l) => {
+    const letra = letraDe.get(`${l.regimen}|${String(l.tipo)}`);
+    return {
+      nombre: elNombreDelImpuesto(l.regimen, l.tipo),
+      baseCentimos: l.base,
+      cuotaCentimos: l.cuota,
+      ...(letra === undefined ? {} : { letra }),
+    };
+  });
 }
 
 /**
@@ -112,17 +160,8 @@ export function elTicketDeLaCajaEnPapel(t: {
     numero: elNumeroEntero(d.serie, d.numero),
     cuando: t.cuando,
     donde: t.donde,
-    lineas: t.ticket.lineas.map((l) => ({
-      cantidad: l.cantidad,
-      nombre: l.nombre,
-      importeCentimos: l.importe,
-      ...(l.sinDescuento === undefined ? {} : { sinDescuentoCentimos: l.sinDescuento }),
-    })),
-    impuestos: d.desglose.lineas.map((l) => ({
-      nombre: elNombreDelImpuesto(l.regimen, l.tipo),
-      baseCentimos: l.base,
-      cuotaCentimos: l.cuota,
-    })),
+    lineas: t.ticket.lineas.map(comoLineaDelPapel),
+    impuestos: losImpuestosDelPapel(t.ticket.lineas, d.desglose),
     totalCentimos: d.desglose.total,
     qr: t.qr,
     sinEnvio: true,

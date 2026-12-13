@@ -16,7 +16,7 @@ import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
 import { comoLista } from '../listas.ts';
 import { firmarLasFotos, laFirmada } from '../fotos-firmadas.ts';
-import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
+import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
 import {
   cantidadVendida,
   importeDe,
@@ -76,7 +76,9 @@ async function elPeriodo(
   const local = await elRelojYElFisco(contexto, localId);
   const hoy = jornadaDe(contexto.ahora, local.zonaHoraria, local.corte);
   const periodo = elPeriodoDelServicio(tipo, del ?? null, hoy);
-  const iva = await elTipoDeRestauracion(contexto, local, hoy);
+  // El IVA de lo que se cobró en el periodo (0185, 1 · 2): para llevar, cada plato con el suyo.
+  const iva = (await elIvaDeLoVendido(contexto, localId, local, periodo.desde, periodo.hasta))
+    .delPeriodo;
   return { hoy, periodo, iva };
 }
 

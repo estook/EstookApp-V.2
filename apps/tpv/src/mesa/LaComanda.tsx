@@ -1,5 +1,5 @@
 import { Fragment, useState, type ReactNode } from 'react';
-import { centimos, entreFactor } from '@estook/dominio';
+import { centimos, entreFactor, type LosTiposDelLocal } from '@estook/dominio';
 import { Boton, Hoja } from '@estook/ui';
 import {
   IconoAnadir,
@@ -18,12 +18,14 @@ import {
 } from '@estook/iconos';
 import type { LaMesa } from '../datos/tipos.ts';
 import { cambiarLinea, quitarLinea, type Borrador } from '../logica/comanda.ts';
+import type { ElIvaPlegado as ElIvaDeLaCuenta } from '../logica/elIva.ts';
 import { elPase, type LineaALaVista } from '../logica/laCuenta.ts';
 import type { ComoVaElGrupo, PaseDeLaComanda } from '../logica/laComanda.ts';
 import { comensales, cuantoLlevan, eurosConSimbolo, laHora, losNombres } from '../logica/texto.ts';
 import { Avatar } from '../inicio/Avatar.tsx';
 import { ElPlato } from './LaCuenta.tsx';
 import { DORADO, Pagado } from './Pagado.tsx';
+import { ElIvaPlegado, VerElIva } from '../rapida/ElIvaPlegado.tsx';
 
 /**
  * **La comanda de la mesa** (el rediseño de cristal, 0162, entrega 2 · 2; maqueta del 4-dic): la
@@ -562,6 +564,7 @@ export function ElPieDeLaComanda({
   aCobrarCentimos,
   alLiberar = null,
   conImpresora = true,
+  elIva = null,
 }: {
   readonly totalCentimos: number;
   /** Lo pagado ya (0167): con algo, «Consumido · Pagado · Pendiente». */
@@ -585,7 +588,10 @@ export function ElPieDeLaComanda({
   readonly enHoja?: boolean;
   /** Sin impresora para la cuenta, «Cuenta» la enseña en la pantalla (0169). */
   readonly conImpresora?: boolean;
+  /** Lo de llevar (0185, 1 · 2): el IVA de cada tipo, plegado encima del total con «Ver el IVA». */
+  readonly elIva?: { readonly iva: ElIvaDeLaCuenta; readonly tipos: LosTiposDelLocal } | null;
 }) {
+  const [verElIva, setVerElIva] = useState(false);
   return (
     <div
       className={
@@ -610,6 +616,7 @@ export function ElPieDeLaComanda({
           </span>
         </div>
       )}
+      {elIva !== null && verElIva && <ElIvaPlegado iva={elIva.iva} tipos={elIva.tipos} />}
       <div className="flex items-end justify-between px-1">
         <div>
           <small className="block letra-[13px] font-semibold text-texto-suave">
@@ -621,9 +628,12 @@ export function ElPieDeLaComanda({
             </small>
           )}
         </div>
-        <b className="letra-[34px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
-          {eurosConSimbolo(Math.max(0, totalCentimos - pagadoCentimos))}
-        </b>
+        <div className="grid justify-items-end gap-[6px]">
+          {elIva !== null && <VerElIva abierto={verElIva} alCambiar={setVerElIva} />}
+          <b className="letra-[34px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
+            {eurosConSimbolo(Math.max(0, totalCentimos - pagadoCentimos))}
+          </b>
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
         {porMandar > 0 ? (

@@ -12,7 +12,7 @@ import {
   type ProductoVendido,
 } from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
-import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
+import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
 import { enNombreDelSistema } from '../pago.ts';
 
@@ -143,8 +143,10 @@ export const losVendidosPorProducto = consulta<
     const hoy = jornadaDe(contexto.ahora, local.zonaHoraria, local.corte);
     const dias = Number(entrada.dias ?? '7');
     const desde = masDias(hoy, -(dias - 1));
-    const [iva, puede, filas] = await Promise.all([
-      elTipoDeRestauracion(contexto, local, hoy),
+    // El IVA de lo que se cobró esos días (0185, 1 · 2), fuera del Promise.all: la suma de los tickets
+    // se hace como sistema, y no debe tocar lo de al lado.
+    const iva = (await elIvaDeLoVendido(contexto, localId, local, desde, hoy)).delPeriodo;
+    const [puede, filas] = await Promise.all([
       loQuePuede(contexto, localId, ['dato.coste_de_plato']),
       contexto.sql<
         {

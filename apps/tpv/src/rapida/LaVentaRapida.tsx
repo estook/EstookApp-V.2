@@ -62,6 +62,13 @@ import {
   olvidarLaVentaAMedias,
 } from './sinMesa.ts';
 import type { CuentaEnElPlano, MesaDelPlano } from '../datos/tipos.ts';
+import {
+  comoSeGuarda,
+  elIvaPlegado,
+  lasLineasConSuIva,
+  loQueEsCadaPlato,
+} from '../logica/elIva.ts';
+import { ElIvaPlegado, VerElIva } from './ElIvaPlegado.tsx';
 
 /**
  * **La venta rápida** (el rediseño, 0148; Anexo 3.1; Richi, 17-nov: «ticar y cobrar, sin comensales,
@@ -105,7 +112,14 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
   // Lo de llevar, aparte: un ticket a medias de la rápida no se cuela en el de un cliente.
   const clave = `${llevar ? 'venta-llevar' : 'venta-rapida'}-${aparato.terminalId}`;
   const [borrador, setBorrador] = useState<Borrador>(() => leerBorrador(clave));
-  const tipo: 'barra' | 'para_llevar' = llevar ? 'para_llevar' : 'barra';
+  /**
+   * **«En el local | Para llevar»** (0185, 1 · 2): el IVA lo decide cómo se vende. En el local (la barra o
+   * una mesa), todo al del servicio; para llevar, cada producto con el suyo. Vuelve a «En el local» al
+   * cobrar, para que no se quede puesto sin querer.
+   */
+  const [paraLlevar, setParaLlevar] = useState(false);
+  const [verElIva, setVerElIva] = useState(false);
+  const tipo: 'barra' | 'para_llevar' = llevar || paraLlevar ? 'para_llevar' : 'barra';
   /** Para llevar del local (0181): el cliente de la hoja; nulo hasta «Seguir con el pedido». */
   const [cliente, setCliente] = useState<ElClienteDelPedido | null>(null);
   const [conLaHoja, setConLaHoja] = useState(llevar);
@@ -154,6 +168,8 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
     setBorrador([]);
     setNombre('');
     setFallo(null);
+    setParaLlevar(false);
+    setVerElIva(false);
   };
 
   /** El nombre de la cuenta: el del cliente en lo de llevar; en la rápida, el que se le pone. */
@@ -172,6 +188,12 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
   const unidades = lasUnidades(grupos);
   const total = loQueVale(borrador);
   const vacia = borrador.length === 0;
+  // El IVA del pedido, como lo pondrá Estook en el ticket. Sin los tipos (una API de antes), no se ve.
+  const tipos = carta.data?.iva ?? null;
+  const elIva =
+    tipos === null || vacia
+      ? null
+      : elIvaPlegado(lasLineasConSuIva(tipo, borrador, tipos, loQueEsCadaPlato(carta.data)), tipos);
   const formas = (caja.data?.formas ?? ['efectivo', 'tarjeta']).filter((f) =>
     LOS_METODOS_DE_LA_RAPIDA.includes(f),
   );
@@ -227,13 +249,8 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
         que: `${titulo} · ${String(lineas.reduce((s, l) => s + l.cantidad, 0))} pedidos`,
         cuentaId,
         lineas,
-        platos: borrador.map((l) => ({
-          id: l.id,
-          parteDe: l.parteDe,
-          nombre: l.nombre,
-          cantidad: l.cantidad,
-          precioCentimos: l.precioCentimos,
-        })),
+        // Con lo que es para Hacienda: el IVA de cada línea en el justificante (0185, 1 · 2).
+        platos: borrador.map((l) => comoSeGuarda(l, loQueEsCadaPlato(carta.data))),
         respuesta: { pedidos: borrador.length, yaEstaban: 0 },
       },
     );
@@ -364,6 +381,38 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
     setAviso(null);
   };
 
+  /** **«En el local | Para llevar»** (maqueta 1 de la 0185), encima del pedido. */
+  const elSegmento = (conMargen: boolean) =>
+    llevar || aMedias !== null ? null : (
+      <div
+        role="radiogroup"
+        aria-label="Cómo se vende"
+        className={`${conMargen ? 'mx-4 mt-3 ' : ''}grid shrink-0 grid-cols-2 rounded-[14px] border border-[var(--linea-vidrio)] bg-[var(--relieve)] p-1`}
+      >
+        {([false, true] as const).map((llevarlo) => (
+          <button
+            key={String(llevarlo)}
+            type="button"
+            role="radio"
+            aria-checked={paraLlevar === llevarlo}
+            disabled={ocupado}
+            onClick={() => {
+              setParaLlevar(llevarlo);
+            }}
+            className={[
+              'flex h-10 items-center justify-center gap-2 rounded-[11px] letra-[14px] font-bold',
+              paraLlevar === llevarlo
+                ? 'bg-naranja text-[#111c1f] shadow-[0_6px_14px_-8px_rgba(255,122,0,0.9)]'
+                : 'text-texto-suave',
+            ].join(' ')}
+          >
+            {llevarlo && <IconoParaLlevar size={17} aria-hidden />}
+            {llevarlo ? 'Para llevar' : 'En el local'}
+          </button>
+        ))}
+      </div>
+    );
+
   /** Las líneas del pedido, o «Toca un producto», o la venta a medias. */
   const lasLineas = (
     <>
@@ -446,11 +495,12 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
                 setPoniendoNombre(true);
               }}
             />
+            {/* Lo que se lleva no se pasa a una mesa (0185, 1 · 2). */}
             <BotonOpcional
               icono={IconoRejilla}
               texto="Pasar a una mesa"
               corto="Pasar a mesa"
-              apagado={vacia || ocupado}
+              apagado={vacia || ocupado || paraLlevar}
               onClick={() => {
                 setVerElPedido(false);
                 setPasando(true);
@@ -458,6 +508,8 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
             />
           </div>
         )}
+        {/* El IVA, plegado encima del total (0185, 1 · 2): se abre con «Ver el IVA». */}
+        {elIva !== null && tipos !== null && verElIva && <ElIvaPlegado iva={elIva} tipos={tipos} />}
         <div className="flex items-end justify-between px-1">
           <div>
             <small className="block letra-[13px] font-semibold text-texto-suave">
@@ -467,9 +519,12 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
               IVA incluido
             </small>
           </div>
-          <b className="letra-[34px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
-            {eurosConSimbolo(total)}
-          </b>
+          <div className="grid justify-items-end gap-[6px]">
+            {elIva !== null && <VerElIva abierto={verElIva} alCambiar={setVerElIva} />}
+            <b className="letra-[34px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
+              {eurosConSimbolo(total)}
+            </b>
+          </div>
         </div>
         {llevar ? (
           <button
@@ -599,6 +654,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
           className="vidrio flex min-h-0 flex-col overflow-hidden rounded-[24px]"
         >
           {laCabecera}
+          {elSegmento(true)}
           <div className="min-h-0 flex-1 overflow-y-auto px-[14px] py-[10px] [scrollbar-width:thin]">
             {lasLineas}
           </div>
@@ -706,6 +762,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
           pie={elPie ?? undefined}
         >
           <div className="flex flex-col gap-2 pt-e2">
+            {elSegmento(false)}
             {lasLineas}
             {vaciar}
           </div>

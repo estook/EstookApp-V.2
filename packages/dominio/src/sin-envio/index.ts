@@ -81,5 +81,8 @@ export {
   elTicketDeLaCajaEnPapel,
   esSerieSinInternet,
   laSerieSinInternet,
+  laDescripcion,
+  comoLineaDelPapel,
+  losImpuestosDelPapel,
 } from './sin-internet.ts';
 export type { ElTicketDeLaCaja } from './sin-internet.ts';

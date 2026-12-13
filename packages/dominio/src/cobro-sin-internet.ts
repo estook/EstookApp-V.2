@@ -172,7 +172,23 @@ function esLinea(v: unknown): v is LineaDelTicket {
     esEntero(l['importeCentimos'], 0, 10_000_000) &&
     // Con descuento (0173), su precio de carta: nunca menos de lo que se cobra.
     (l['sinDescuentoCentimos'] === undefined ||
-      esEntero(l['sinDescuentoCentimos'], l['importeCentimos'], 10_000_000))
+      esEntero(l['sinDescuentoCentimos'], l['importeCentimos'], 10_000_000)) &&
+    // Su tipo y su letra (0185, 1 · 2): de un TPV de antes no vienen, y vale el del local.
+    (l['tipo'] === undefined ||
+      (typeof l['tipo'] === 'number' &&
+        Number.isFinite(l['tipo']) &&
+        l['tipo'] >= 0 &&
+        l['tipo'] < 1)) &&
+    (l['letra'] === undefined || (typeof l['letra'] === 'string' && /^[A-L]$/.test(l['letra']))) &&
+    (l['menu'] === undefined || esDeUnMenu(l['menu']))
+  );
+}
+
+function esDeUnMenu(v: unknown): boolean {
+  if (typeof v !== 'object' || v === null) return false;
+  const m = v as Record<string, unknown>;
+  return (
+    esTexto(m['nombre'], 200) && esEntero(m['cantidad'], 1, 999) && esEntero(m['grupo'], 1, 999)
   );
 }
 
@@ -305,19 +321,28 @@ export function losImpuestosDe(
 ): ImpuestoDelTicket[] {
   const conImporte = lineas.filter((l) => l.importeCentimos > 0);
   if (conImporte.length === 0) return [];
+  // **Cada línea, su tipo** (0185, 1 · 2); la que no lo dice (de una caja o un TPV de antes), el del
+  // servicio de restauración del local, como siempre. Y la letra de cada tipo, la de sus líneas.
+  const letraDe = new Map(
+    conImporte.flatMap((l) => (l.letra === undefined ? [] : [[l.tipo ?? impuesto.tipo, l.letra]])),
+  );
   return elDesglose(
     conImporte.map((l) => ({
       nombre: l.nombre,
       cantidad: l.cantidad,
       importe: l.importeCentimos,
       regimen: impuesto.regimen,
-      tipo: impuesto.tipo,
+      tipo: l.tipo ?? impuesto.tipo,
     })),
-  ).lineas.map((l) => ({
-    nombre: elNombreDelImpuesto(l.regimen, l.tipo),
-    baseCentimos: l.base,
-    cuotaCentimos: l.cuota,
-  }));
+  ).lineas.map((l) => {
+    const letra = letraDe.get(l.tipo);
+    return {
+      nombre: elNombreDelImpuesto(l.regimen, l.tipo),
+      baseCentimos: l.base,
+      cuotaCentimos: l.cuota,
+      ...(letra === undefined ? {} : { letra }),
+    };
+  });
 }
 
 /**

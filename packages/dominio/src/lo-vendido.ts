@@ -195,7 +195,8 @@ export interface LoCorregidoDeUnaLinea {
  * **Lo cobrado, menos lo que se anuló y lo que se devolvió.** El ticket anulado sale entero; lo
  * devuelto resta sus unidades y su dinero; **el coste solo baja con lo que volvió al almacén**: un
  * plato «mal hecho» se cocinó y se gastó, aunque se devolviera el dinero. Los platos de un menú van
- * con su menú, en la misma proporción.
+ * con su menú, en la misma proporción. **Un plato devuelto de un menú repartido para llevar** (0185,
+ * 1 · 2: el ticket lo lleva con su parte del precio) resta su dinero del menú, que es donde está.
  */
 export function sinLoCorregido(
   lineas: readonly LineaCobrada[],
@@ -204,6 +205,14 @@ export function sinLoCorregido(
   const deLaLinea = new Map(lineas.map((l) => [l.lineaId, l]));
   const parte = (de: number, sobre: number) =>
     sobre > 0 ? Math.min(1, Math.max(0, de / sobre)) : 0;
+  // Lo devuelto de un plato de un menú que su línea no tiene (va en el menú): se resta del menú.
+  const delMenu = new Map<string, number>();
+  for (const l of lineas) {
+    const propia = corregido.get(l.lineaId);
+    if (l.menuDe === null || propia === undefined || propia.anulada) continue;
+    const deMas = propia.devuelto - l.importeCentimos;
+    if (deMas > 0) delMenu.set(l.menuDe, (delMenu.get(l.menuDe) ?? 0) + deMas);
+  }
   const salida: LineaCobrada[] = [];
   for (const l of lineas) {
     const propia = corregido.get(l.lineaId);
@@ -237,7 +246,12 @@ export function sinLoCorregido(
       });
     } else salida.push(l);
   }
-  return salida;
+  return salida.map((l) => {
+    const deSusPlatos = delMenu.get(l.lineaId);
+    return deSusPlatos === undefined
+      ? l
+      : { ...l, importeCentimos: Math.max(0, l.importeCentimos - deSusPlatos) };
+  });
 }
 
 /** Un plato cobrado, como lo guardó `linea_bajada`. */

@@ -474,6 +474,36 @@ describe('lo cobrado, menos lo anulado y lo devuelto (la Auditoría 3, 16.1)', (
     expect(d).toMatchObject({ cantidad: 1, costeMilesimas: 336_000 });
   });
 
+  it('el plato devuelto de un menú repartido para llevar resta su dinero del menú (0185, 1 · 2)', () => {
+    // Menú burger para llevar: en la cuenta, 10 € en el menú y sus platos a 0; en el ticket, la
+    // hamburguesa 8,06 € y el tercio 1,94 €. Se devuelve solo el tercio.
+    const menu = linea('m', {
+      platoId: null,
+      menuId: 'menu',
+      nombre: 'Menú burger',
+      cantidad: 1,
+      importeCentimos: 1000,
+      estado: 'sin_plato',
+      costeMilesimas: null,
+    });
+    const hamburguesa = linea('h', { menuDe: 'm', cantidad: 1, importeCentimos: 0 });
+    const tercio = linea('t', {
+      menuDe: 'm',
+      platoId: 'tercio',
+      nombre: 'Tercio',
+      cantidad: 1,
+      importeCentimos: 0,
+      costeMilesimas: 90_000,
+    });
+    const [m, h, t] = sinLoCorregido(
+      [menu, hamburguesa, tercio],
+      new Map([['t', corregida({ devueltas: 1, alAlmacen: 1, devuelto: 194 })]]),
+    );
+    expect(m).toMatchObject({ cantidad: 1, importeCentimos: 806 });
+    expect(h).toMatchObject({ cantidad: 1, importeCentimos: 0 });
+    expect(t).toMatchObject({ cantidad: 0, importeCentimos: 0, costeMilesimas: 0 });
+  });
+
   it('en Por producto: 3 cobradas, 1 devuelta y otro ticket de 2 anulado → 2 vendidas', () => {
     const r = loVendidoPorProducto(
       sinLoCorregido(

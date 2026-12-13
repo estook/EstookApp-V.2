@@ -270,7 +270,14 @@ describe('en servicio', () => {
 
 describe('las mesas que se sueltan', () => {
   it('al liberar la mesa de una reserva sentada, sus mesas quedan libres para otras', async () => {
+    // **Sentada mientras están; liberada, finalizada** (Richi, 13-dic, 0186): seguía «sentada».
+    const laDeJon = async () =>
+      losDatos<{ reservas: { nombre: string; estado: string; finalizadaEn: string | null }[] }>(
+        await api.consultar(saraTpv, 'las_reservas', {}),
+      ).reservas.find((r) => r.nombre === 'Jon Etxabe');
+    expect(await laDeJon()).toMatchObject({ estado: 'sentada', finalizadaEn: null });
     losDatos(await api.ejecutar(saraTpv, 'liberar_mesa', { cuenta_id: laCuentaDeJon }));
+    expect((await laDeJon())?.finalizadaEn).toBe(reloj.toISOString());
     const { rows } = await base.bd.query<{ cuantas: number }>(
       `select count(*)::int as cuantas from estook.reserva_de_mesa rm
          join estook.cuenta c on c.reserva_id = rm.reserva_id where c.id = $1`,

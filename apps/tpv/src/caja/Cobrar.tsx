@@ -60,7 +60,11 @@ import {
 } from '../sinInternet/cobrarSinInternet.ts';
 import { euros, eurosConSimbolo } from '../logica/texto.ts';
 import { loPagadoDeLaMesa, loQueFaltaDelPlato, seCobra } from '../logica/loPagado.ts';
-import { loQueQuedaPorServirEnLaMesa, quedaAlgoPorServir } from '../logica/loQueQuedaPorServir.ts';
+import {
+  laCocinaLoTieneAun,
+  loQueQuedaPorServirEnLaMesa,
+  quedaAlgoPorServir,
+} from '../logica/loQueQuedaPorServir.ts';
 import { Pagado } from '../mesa/Pagado.tsx';
 import { irA } from '../navegar.ts';
 import type { CobroPendienteEnLaMesa, LaMesa, PlatoDeLaCuenta } from '../datos/tipos.ts';
@@ -193,6 +197,7 @@ export function Cobrar({
   alAcabar,
   formaDeEntrada = 'efectivo',
   textoDeAcabar = 'Listo · la mesa queda libre',
+  textoSiSigue = 'Listo',
   alDejarloEnLaCaja,
   alPedirLaCuenta,
 }: {
@@ -210,6 +215,11 @@ export function Cobrar({
   readonly formaDeEntrada?: Forma;
   /** El botón del final cuando todo está cobrado: en la venta rápida no hay mesa que quede libre. */
   readonly textoDeAcabar?: string;
+  /**
+   * **El botón del final si sigue abierta, ya pagada** (0186): la venta rápida o un pedido para llevar
+   * con la cocina aún haciéndolo. No está entregado: el texto no lo dice.
+   */
+  readonly textoSiSigue?: string;
   /**
    * **El efectivo, dejado para la caja** desde el comandero (la Ampliación, 0153, fallo 3): en la
    * venta rápida ya está hecha, no queda a medias. Sin esto, «Listo» vuelve como siempre.
@@ -341,6 +351,14 @@ export function Cobrar({
   const loPagado = loPagadoDeLaMesa(mesa);
   const nueva = loPagado.conLaApiNueva;
   const esMesa = mesa.tipo === 'mesa';
+  /**
+   * **Pagada y fuera de la mesa** (0186): la venta rápida o lo de llevar, cobrados con la cocina aún
+   * haciéndolo. La cuenta sigue abierta para verla hasta entregarla, pero el cobro ha acabado.
+   */
+  const yaEsta = (h: { readonly liberada: boolean; readonly queda: number }) =>
+    h.liberada || (!esMesa && h.queda <= 0);
+  const dondeSigue =
+    mesa.tipo === 'para_llevar' ? '«En curso» de Para llevar' : '«Ahora» de la sala';
   const total = nueva ? loPagado.consumido : mesa.totalCentimos;
   const cobrado = mesa.cobrado ?? { importe: 0, lineas: [], partes: null };
   const queda = total - cobrado.importe;
@@ -571,7 +589,11 @@ export function Cobrar({
       lineasIds: lo.que === 'platos' ? lo.lineas : [],
       parte: lo.que === 'parte' ? lo.parte : null,
       de: lo.que === 'parte' ? lo.de : null,
-      liberada: queda - importe <= 0 && (!conLaCasilla || liberarAhora),
+      // Lo pagado con la cocina aún haciéndolo sigue abierto (0186), como lo deja la API.
+      liberada:
+        queda - importe <= 0 &&
+        (!conLaCasilla || liberarAhora) &&
+        (esMesa || !laCocinaLoTieneAun(loQueQuedaPorServirEnLaMesa(mesa, sinMandarAqui))),
       cuando: cuandoEnElPapel(ahora),
       dejadoEn: ahora.toISOString(),
       aparato: aparato.nombre,
@@ -767,7 +789,7 @@ export function Cobrar({
   if (hechoSinInternet !== null) {
     const h = hechoSinInternet;
     return (
-      <Marco titulo={mesa.titulo} alVolver={h.liberada ? alAcabar : alVolver}>
+      <Marco titulo={mesa.titulo} alVolver={yaEsta(h) ? alAcabar : alVolver}>
         <div className="flex max-w-[40rem] flex-col items-start gap-e4">
           <span
             aria-hidden
@@ -833,7 +855,11 @@ export function Cobrar({
               {reimpreso !== null && <p className="font-bold">{reimpreso}</p>}
             </div>
           )}
-          {!h.liberada && <LoQueQueda queda={h.queda} />}
+          {yaEsta(h) ? (
+            !h.liberada && <SigueHastaEntregarlo donde={dondeSigue} />
+          ) : (
+            <LoQueQueda queda={h.queda} />
+          )}
           <p className="text-secundario text-texto-tenue">
             Hacer una factura, devolver o cambiar la forma de pago, cuando vuelva internet: van a
             Hacienda y a Estook.
@@ -844,12 +870,18 @@ export function Cobrar({
               setHechoSinInternet(null);
               setReimpreso(null);
               setEntregado('justo');
-              if (h.liberada) alAcabar();
+              if (yaEsta(h)) alAcabar();
               else if (h.queda <= 0) alVolver();
             }}
             className="min-h-toque-cocina w-full rounded-[16px] boton-naranja-grande letra-[17px] font-bold"
           >
-            {h.liberada ? textoDeAcabar : h.queda <= 0 ? 'Volver a la mesa' : 'Seguir cobrando'}
+            {h.liberada
+              ? textoDeAcabar
+              : yaEsta(h)
+                ? textoSiSigue
+                : h.queda <= 0
+                  ? 'Volver a la mesa'
+                  : 'Seguir cobrando'}
           </button>
         </div>
       </Marco>
@@ -923,7 +955,7 @@ export function Cobrar({
   // ── Cobrado ──────────────────────────────────────────────────────────────────────
   if (hecho !== null) {
     return (
-      <Marco titulo={mesa.titulo} alVolver={hecho.liberada ? alAcabar : alVolver}>
+      <Marco titulo={mesa.titulo} alVolver={yaEsta(hecho) ? alAcabar : alVolver}>
         <div className="flex flex-col items-start gap-e4">
           <span
             aria-hidden
@@ -972,7 +1004,11 @@ export function Cobrar({
               la impresora en cuanto lo tiene Hacienda.
             </p>
           )}
-          {!hecho.liberada && <LoQueQueda queda={hecho.queda} />}
+          {yaEsta(hecho) ? (
+            !hecho.liberada && <SigueHastaEntregarlo donde={dondeSigue} />
+          ) : (
+            <LoQueQueda queda={hecho.queda} />
+          )}
           <div className="grid w-full grid-cols-1 gap-e3 sm:grid-cols-[1fr_2fr]">
             <button
               type="button"
@@ -988,16 +1024,18 @@ export function Cobrar({
               onClick={() => {
                 setHecho(null);
                 setEntregado('justo');
-                if (hecho.liberada) alAcabar();
+                if (yaEsta(hecho)) alAcabar();
                 else if (hecho.queda <= 0) alVolver();
               }}
               className="min-h-toque-cocina rounded-[16px] boton-naranja-grande letra-[17px] font-bold"
             >
               {hecho.liberada
                 ? textoDeAcabar
-                : hecho.queda <= 0
-                  ? 'Volver a la mesa'
-                  : 'Seguir cobrando'}
+                : yaEsta(hecho)
+                  ? textoSiSigue
+                  : hecho.queda <= 0
+                    ? 'Volver a la mesa'
+                    : 'Seguir cobrando'}
             </button>
           </div>
         </div>
@@ -2109,6 +2147,18 @@ function LoQueQueda({ queda }: { readonly queda: number }) {
       <p className="text-texto-suave">
         <b className="text-texto">Mesa pagada · sigue abierta.</b> Si piden algo más, se cobra
         aparte. Cuando se vayan, «Liberar mesa» en la mesa: no sale ningún ticket.
+      </p>
+    </div>
+  );
+}
+
+/** **Pagado y en cocina** (0186): dónde se sigue hasta entregarlo. */
+function SigueHastaEntregarlo({ donde }: { readonly donde: string }) {
+  return (
+    <div className="flex w-full items-center gap-e3 rounded-[16px] bg-superficie-elevada p-e3 relieve">
+      <Pagado grande />
+      <p className="text-texto-suave">
+        <b className="text-texto">Pagado · en cocina.</b> Sigue en {donde} hasta entregarlo.
       </p>
     </div>
   );

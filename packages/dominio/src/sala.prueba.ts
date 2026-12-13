@@ -18,6 +18,8 @@ import {
   llevaDemasiado,
   loQuePideLaMesa,
   cuantoPideLaSala,
+  esDeLlevar,
+  laCocinaLoTieneAun,
   elNombreCortoDelPase,
   elNombreDelPase,
   elPaseListo,
@@ -684,6 +686,40 @@ describe('lo que pide atención en la sala (0169)', () => {
     ];
     expect(cuantoPideLaSala(sala, false)).toBe(3);
     expect(cuantoPideLaSala(sala, true)).toBe(6);
+  });
+
+  it('la venta rápida del local, pagada y acabada, pide «Entregar»; lo de llevar va en su tablero (0186)', () => {
+    const rapida = { ...mesa, tipo: 'barra', pagada: true };
+    expect(loQuePideLaMesa(rapida)).toBe('entregar');
+    // Sin pagar, o una mesa pagada que sigue comiendo, no.
+    expect(loQuePideLaMesa({ ...rapida, pagada: false })).toBeNull();
+    expect(loQuePideLaMesa({ ...rapida, tipo: 'mesa' })).toBeNull();
+    // Aún en la cocina, nada que hacer; con retraso, lo urgente primero.
+    expect(loQuePideLaMesa({ ...rapida, comoVa: 'cocina' })).toBeNull();
+    expect(loQuePideLaMesa({ ...rapida, retraso: true })).toBe('retraso');
+    // Lo de llevar no pide nada en «Ahora», ni con retraso ni sin cobrar: se sigue en su tablero.
+    expect(esDeLlevar('para_llevar')).toBe(true);
+    expect(esDeLlevar('reparto')).toBe(true);
+    expect(esDeLlevar('barra')).toBe(false);
+    expect(loQuePideLaMesa({ ...mesa, tipo: 'para_llevar', retraso: true })).toBeNull();
+    expect(loQuePideLaMesa({ ...mesa, tipo: 'reparto', comoVa: 'para_cobrar' })).toBeNull();
+    // La entrada lo cuenta igual; el efectivo de lo de llevar, en la caja, sí.
+    expect(
+      cuantoPideLaSala(
+        [rapida, { ...mesa, tipo: 'para_llevar', comoVa: 'por_mandar', efectivo: 1 }],
+        true,
+      ),
+    ).toBe(2);
+  });
+});
+
+describe('si la cocina lo tiene aún (0186)', () => {
+  const nada = { sinMandar: 0, porMarchar: [], enCocina: 0, bebidas: 0 };
+  it('en marcha o por marchar, sí; solo bebidas o sin mandar, no', () => {
+    expect(laCocinaLoTieneAun({ ...nada, enCocina: 1 })).toBe(true);
+    expect(laCocinaLoTieneAun({ ...nada, porMarchar: [{ pase: 2, platos: 1 }] })).toBe(true);
+    expect(laCocinaLoTieneAun({ ...nada, bebidas: 2 })).toBe(false);
+    expect(laCocinaLoTieneAun({ ...nada, sinMandar: 1 })).toBe(false);
   });
 });
 

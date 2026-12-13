@@ -811,6 +811,8 @@ export interface UnaReserva {
   readonly estado: EstadoDeLaReserva;
   readonly mesas: readonly { readonly id: string; readonly nombre: string }[];
   readonly cuentaId: string | null;
+  /** Cuándo se cerró su mesa (0186): ya no está sentada, está finalizada. Una API de antes no lo dice. */
+  readonly finalizadaEn?: string | null;
   readonly creadaEn: string;
   readonly esMia: boolean;
   /** La web de reservas (5 · 2): si la confirmó, y quién la canceló y cuándo. */

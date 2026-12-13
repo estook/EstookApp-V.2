@@ -793,8 +793,17 @@ export function lasHorasParaRevisar(minutos: number): string {
  *
  * Lo usan «Ahora» y la entrada del TPV («10 mesas abiertas · 5 cosas por hacer»): las dos cuentan lo
  * mismo, con la misma función.
+ *
+ * **Lo de llevar no es de la sala** (Richi, 13-dic, 0186): se sigue en su tablero, no en «Ahora». **La
+ * venta rápida del local, pagada y acabada en cocina**, pide «Entregar»: llevársela al cliente.
  */
-export type LoQuePideLaMesa = 'a_revisar' | 'retraso' | 'marchar' | 'mandar' | 'pedir' | 'cobro';
+export type LoQuePideLaMesa =
+  'a_revisar' | 'retraso' | 'marchar' | 'mandar' | 'pedir' | 'cobro' | 'entregar';
+
+/** Lo de llevar (del local o de una plataforma): va en su tablero, no en «Ahora» (0186). */
+export function esDeLlevar(tipo: string | undefined): boolean {
+  return tipo === 'para_llevar' || tipo === 'reparto';
+}
 
 export function loQuePideLaMesa(
   mesa: {
@@ -802,9 +811,13 @@ export function loQuePideLaMesa(
     readonly retraso: boolean;
     /** Desde que se sentaron. */
     readonly minutos: number;
+    /** El tipo de la cuenta: sin él, una mesa. */
+    readonly tipo?: string;
+    readonly pagada?: boolean;
   },
   minutosParaRevisar: number = MINUTOS_PARA_REVISAR,
 ): LoQuePideLaMesa | null {
+  if (esDeLlevar(mesa.tipo)) return null;
   // **Lo urgente, primero** (0171; Richi, 8-dic: «si lleva 2 h 40 y su segundo acumula 8 minutos de
   // retraso, lo primero que quiero leer es "P2 · 8 min retraso"»). Como en las cocinas y las salas
   // profesionales, el aviso que pide hacer algo ya (un plato tarde, una cuenta que no se cobra) va
@@ -820,6 +833,8 @@ export function loQuePideLaMesa(
       return 'pedir';
     case 'para_cobrar':
       return 'cobro';
+    case 'listo':
+      return mesa.tipo === 'barra' && mesa.pagada === true ? 'entregar' : null;
     default:
       return null;
   }
@@ -836,6 +851,8 @@ export function cuantoPideLaSala(
     readonly minutos: number;
     /** Los cobros en efectivo que esperan en la caja. */
     readonly efectivo: number;
+    readonly tipo?: string;
+    readonly pagada?: boolean;
   }[],
   enLaCaja: boolean,
   minutosParaRevisar: number = MINUTOS_PARA_REVISAR,
@@ -914,6 +931,14 @@ export function loQueQuedaPorServir(
 /** Si queda algo por servir: lo sin mandar, un pase sin marchar, la cocina o una bebida. */
 export function quedaAlgoPorServir(lo: LoQueQuedaPorServir): boolean {
   return lo.sinMandar > 0 || lo.porMarchar.length > 0 || lo.enCocina > 0 || lo.bebidas > 0;
+}
+
+/**
+ * **Si la cocina lo tiene aún**: un pase sin marchar o algo marchado sin salir. Lo de la barra no
+ * cuenta: en la venta rápida se sirve al momento (Richi, 13-dic, 0186).
+ */
+export function laCocinaLoTieneAun(lo: LoQueQuedaPorServir): boolean {
+  return lo.enCocina > 0 || lo.porMarchar.length > 0;
 }
 
 /**

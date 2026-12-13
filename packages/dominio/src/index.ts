@@ -1212,6 +1212,8 @@ export {
   cuantoPideLaSala,
   loQueQuedaPorServir,
   quedaAlgoPorServir,
+  esDeLlevar,
+  laCocinaLoTieneAun,
   loQueQuedaEnPalabras,
   losPasesEnMarcha,
   enSuOrden,

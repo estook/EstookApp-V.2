@@ -184,7 +184,9 @@ export function LasReservasDelTpv() {
             const esHoy = r.dia === hoy;
             const espera = r.estado === 'reservada';
             const tarde = esHoy && espera && minutosHasta(r, ahora) < 0;
-            const apagada = r.estado === 'cancelada' || r.estado === 'no_vino';
+            // **Sentada, cobrada y liberada: finalizada** (Richi, 13-dic, 0186), no «Sentada».
+            const finalizada = r.estado === 'sentada' && (r.finalizadaEn ?? null) !== null;
+            const apagada = r.estado === 'cancelada' || r.estado === 'no_vino' || finalizada;
             return (
               <li
                 key={r.id}
@@ -235,7 +237,7 @@ export function LasReservasDelTpv() {
                     )}
                   </span>
                 </button>
-                {r.estado === 'sentada' && r.cuentaId !== null ? (
+                {r.estado === 'sentada' && r.cuentaId !== null && !finalizada ? (
                   <Boton
                     tono="secundario"
                     tamano="s"
@@ -247,13 +249,15 @@ export function LasReservasDelTpv() {
                   </Boton>
                 ) : apagada ? (
                   <span className="text-etiqueta font-bold text-texto-suave">
-                    {r.estado === 'no_vino'
-                      ? 'No vino'
-                      : r.canceladaPor === 'sin_confirmar'
-                        ? 'Se canceló sola'
-                        : r.canceladaPor === 'cliente'
-                          ? 'La canceló'
-                          : 'Cancelada'}
+                    {finalizada
+                      ? 'Finalizada'
+                      : r.estado === 'no_vino'
+                        ? 'No vino'
+                        : r.canceladaPor === 'sin_confirmar'
+                          ? 'Se canceló sola'
+                          : r.canceladaPor === 'cliente'
+                            ? 'La canceló'
+                            : 'Cancelada'}
                   </span>
                 ) : esHoy && r.mesas.length === 0 ? (
                   // Llegaron tarde y su mesa se liberó (los minutos del local): se les sienta en una

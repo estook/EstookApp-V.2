@@ -1521,3 +1521,15 @@
      objetivo de la semana, quitado con ese tipo, salía mal. **Se saca de lo que lleva cada tipo** (el
      desglose), y entonces un local que solo vende en la sala da un 10 % justo. Lo cazó la batería
      entera, no las pruebas de la entrega: los informes viven lejos de lo que se toca.
+323. **Cobrar no es entregar.** La venta rápida se cobra al pedir, y el cobro cerraba la cuenta: lo del
+     local iba a la cocina y no salía en ningún sitio del TPV, y lo de llevar saltaba a «Entregados» sin
+     estar hecho. **Ahora sigue abierta, pagada, mientras la cocina la tiene** (0186;
+     `para-llevar-del-local.prueba.ts`, vista fallar). Lo que se paga antes de servirse se sigue igual que
+     lo que no se ha pagado.
+324. **Un estado guardado se queda viejo si depende de otra cosa.** La reserva se marcaba «sentada» al
+     sentarla y nadie la cambiaba al cerrar su mesa: cobrada y liberada, seguía «Sentada». **Ahora la
+     consulta dice cuándo se cerró su mesa** (0186; `las-reservas.prueba.ts`, vista fallar).
+325. **Cambiar el tipo de algo lo cambia en todo lo que mira ese tipo.** La 1 · 2 de la 0185 abrió la venta
+     rápida «Para llevar» como pedido para llevar por el IVA, y así entró en el tablero de llevar, que la
+     daba por entregada al cobrarla. Antes de cambiar un tipo, un estado o un dato, se busca **quién más lo
+     lee** (el efecto rebote, `CLAUDE.md`).

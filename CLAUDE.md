@@ -33,6 +33,8 @@ Trabajan **dos cuentas de la IA por turnos, nunca a la vez**, en el mismo ordena
 8. **En servicio nada para a la cocina** (ni PIN ni pasos de más). Estook es **un compañero, no un policía**: sin trabajo nuevo para la plantilla.
 9. **Cada tema vive en un solo documento** y los demás enlazan; **cada módulo, en su ficha de la parte D del Plan**. Un maestro no frena el producto: se propone lo mejor y se cambia con su decisión.
 10. **Comprobar antes de afirmar**: ni en el chat ni en un documento se dice algo que no se ha mirado.
+    **Y el efecto rebote** ([0186](docs/decisiones/0186-tres-fallos-ocultos-y-el-efecto-rebote.md)): al tocar algo, se busca **todo lo que lo lee o depende
+    de ello** y se mira; no basta con que lo tocado funcione. Lo mirado va en el PR.
 11. **Una auditoría cada cuatro entregas de código** (Plan, E5). **No se vende nada** hasta que todo esté al 100 % y el amigo dé su visto bueno (M28).
 
 ## Cómo se trabaja
@@ -77,9 +79,9 @@ Trabajan **dos cuentas de la IA por turnos, nunca a la vez**, en el mismo ordena
 | Estook TPV y la facturación             | [Anexo](docs/maestros/Estook-Anexo-TPV-y-Facturacion.md), **que manda en lo suyo**                                                                                       |
 | Quién ve qué                            | [Roles](docs/maestros/Estook-Roles-y-Administracion.md)                                                                                                                  |
 | Qué desencadena cada cambio             | [Auditoría de flujos](docs/maestros/Estook-Auditoria-de-Flujos.md)                                                                                                       |
-| Por qué está hecho así                  | [`docs/decisiones/`](docs/decisiones/LEEME.md) (185)                                                                                                                     |
+| Por qué está hecho así                  | [`docs/decisiones/`](docs/decisiones/LEEME.md) (186)                                                                                                                     |
 | Lo que decidió la IA por su cuenta      | [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md)                                                                                                           |
-| Lo aprendido fallando (322)             | [`docs/lecciones.md`](docs/lecciones.md): se busca por tema, no se lee entero                                                                                            |
+| Lo aprendido fallando (325)             | [`docs/lecciones.md`](docs/lecciones.md): se busca por tema, no se lee entero                                                                                            |
 | Lo legal, y lo ya investigado           | [`docs/legal/`](docs/legal/cumplimiento.md) · [lo investigado](docs/legal/lo-investigado.md)                                                                             |
 | Lo que Richi tiene que probar           | [`docs/pruebas-pendientes.md`](docs/pruebas-pendientes.md), con sus pasos en [`docs/pasos/`](docs/pasos/)                                                                |
 | Lo que hizo cada entrega                | [`docs/historia-de-los-modulos.md`](docs/historia-de-los-modulos.md) · lo que decía ESTADO antes, en [`docs/historia/`](docs/historia/LEEME.md)                          |

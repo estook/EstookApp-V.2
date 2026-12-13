@@ -226,14 +226,18 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
       await expect(page.getByRole('region', { name: columna })).toBeVisible({ timeout: 15_000 });
     }
   }
-  // Arriba, Uber Eats y Glovo «Sin conectar» (la API de pruebas tiene los dos abiertos); en Nuevos,
-  // Uber Eats por conectar (0183).
+  // Arriba, Uber Eats y Glovo «Sin conectar» (la API de pruebas tiene los dos abiertos). **Nuevos, para
+  // los pedidos** (Richi, 13-dic, 0186): sin la tarjeta de «Conectar»; en el móvil, una línea.
   if (!enElMovil) {
     await expect(page.getByText('Sin conectar')).toHaveCount(2, { timeout: 15_000 });
   }
   await verLaColumna('Nuevos');
-  await expect(page.getByText('Los pedidos de Uber Eats, aquí')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole('button', { name: 'Conectar Uber Eats' })).toBeVisible();
+  await expect(page.getByText(/^Nada por aceptar\./)).toBeVisible({ timeout: 15_000 });
+  if (enElMovil) {
+    await expect(page.getByText(/se conectan en Ajustes › Integraciones/)).toBeVisible();
+  }
+  await expect(page.getByText('Los pedidos de Uber Eats, aquí')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Conectar Uber Eats' })).toHaveCount(0);
   // **Just Eat, fuera del tablero** (Richi, 12-dic): exige su tablet. Ni arriba ni en los logos de
   // Nuevos; en Ajustes › Integraciones sigue en «Próximamente» (se mira más abajo).
   await expect(page.getByText('Just Eat')).toHaveCount(0);

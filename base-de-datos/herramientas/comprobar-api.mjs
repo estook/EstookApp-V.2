@@ -546,7 +546,9 @@ try {
            count(*) filter (where referencia_legal is not null)::int as con_respaldo
       from estook.regla_fiscal
   `;
-  comprobar('17 reglas sembradas', fiscal.reglas === 17, `hay ${fiscal.reglas}`);
+  // Las mismas que deja la base de las pruebas: lo vigila fiscal.prueba.ts. La 18,
+  // el pan al 4 % para llevar (0164).
+  comprobar('18 reglas sembradas', fiscal.reglas === 18, `hay ${fiscal.reglas}`);
   comprobar('6 de Melilla', fiscal.melilla === 6, `hay ${fiscal.melilla}`);
   comprobar('todas con referencia legal', fiscal.con_respaldo === fiscal.reglas);
 

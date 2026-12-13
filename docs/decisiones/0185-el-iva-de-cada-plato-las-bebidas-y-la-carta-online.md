@@ -1,8 +1,7 @@
 # 0185 · El IVA de cada plato, las bebidas en su sitio y la carta online
 
 **Fecha:** 13 de diciembre de 2026
-**Estado:** **aprobada el 13-dic, con sus cuatro maquetas** («ok quedan aprobadas»); **la entrega 1 · 1, en
-su rama** (apartado 8). Richi dio el visto bueno a la idea el 13-dic
+**Estado:** **aprobada el 13-dic, con sus cuatro maquetas** («ok quedan aprobadas»); **la 1 · 1, en producción** (#272, migraciones 0163 y 0164, API 160/441, comprobado el 13-dic); **la 1 · 2, la siguiente** (apartado 8). Richi dio el visto bueno a la idea el 13-dic
 («manos a la obra») tras la auditoría de cómo se añaden las bebidas, los cafés y las copas; pidió además
 adelantar la carta online y meter «Para llevar» en la venta rápida con su IVA. Ese mismo día añadió: **quitar
 Canales de la Carta**, **Análisis** arriba en el móvil y **el alta del almacén por pasos**, «ordenado y
@@ -206,6 +205,29 @@ se mezcla con lo de la carta). Cada parte, su rama y su pull request:
 - **1 · 2 · El IVA por modo**: cada línea del cobro con su tipo según la mesa (en el local) o para llevar y
   reparto, el menú repartido (art. 79.Dos), la caja sin internet, el ticket con letras, «En el local | Para
   llevar» en la venta rápida y el IVA en la hoja del pedido. Es facturación: pasa por el Anexo, capítulo 9.
+  **Para quien construya la 1 · 2** (rama `m29-el-iva-por-modo`, que ya existe):
+  1. **El modo sale de la cuenta, no del camarero**: `cuenta.tipo` mesa o barra es «en el local» (prestación
+     de servicios, todo al 10 %); para_llevar o reparto es entrega, con el tipo de cada plato
+     (`losTiposParaHacienda`, en `servidor/aplicacion/desviacion.ts`, ya lo calcula). **Otro artículo, siempre
+     21 %**. Hoy `elTipoDeRestauracion` pone un solo tipo a todas las líneas: se busca dónde se usa (el cobro
+     en `comandos/caja.ts` y `comandos/emitir.ts`, las facturas, la impresión, el cierre y los informes) y
+     cada sitio pasa a tipo por línea.
+  2. **El tipo se guarda en la línea al venderla**: si el dueño cambia luego qué es el plato, lo ya cobrado no
+     cambia. **Lo emitido no se toca** (CLAUDE.md, regla 1).
+  3. **Lo que reparte**: el menú, en proporción al precio de carta de cada plato (art. 79.Dos, A31); y los
+     descuentos, los pagos a medias y a cuenta, por tipo y en proporción. Céntimos que cuadran con el total.
+  4. **La caja sin internet** (`packages/dominio/src/cobro-sin-internet.ts` y `sin-envio/`): la misma regla.
+     `LineaDelTicket` (`impresion.ts`) lleva su tipo y su letra, y la caja de Windows
+     (`apps/caja-windows`, `el-firmador.ts`) sale en versión nueva.
+  5. **El ticket**: la letra en cada línea (A, B, C) y el desglose por tipo (`elDesglose` ya da una línea por
+     impuesto y tipo).
+  6. **Las pantallas**, como la maqueta 1: «En el local | Para llevar» en la venta rápida con el IVA plegado
+     encima del total, que vuelve a «En el local» al cobrar y apaga «Pasar a mesa»; y el IVA de cada línea en
+     la hoja del pedido de Glovo, Uber y Para llevar.
+  7. **Es facturación**: antes de abrir el PR se repasan las once condiciones del Anexo, capítulo 9, y se
+     prueba con Canarias, Ceuta y Melilla (allí no hay regla de entrega: se mira qué hace el motor y no se
+     inventa).
+
 - **1 · 3 · El almacén**: los tres grupos, el alta en tres pasos y los dos fallos del almacén.
 - **1 · 4 · Reimprimir y los cafés y las copas al final** (el fallo 1).
 

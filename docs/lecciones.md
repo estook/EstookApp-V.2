@@ -1495,3 +1495,9 @@
      que el título cabe entero. Se vio fallar sin el arreglo. **Y lo del móvil se prueba también en el
      iPhone pequeño** (`CON_WEBKIT=1 npx playwright test --project=movil-safari`): en sus 320 px el
      título no tenía ni un píxel, y solo lo vio la integración continua.
+
+318. **Un número que se repite en dos sitios se vigila con una prueba que los compare.** La 0164 sumó una
+     regla fiscal (el pan al 4 % para llevar) y `bd:comprobar-api` siguió esperando 17: el 13-dic dio en
+     rojo una base que estaba bien. **Ahora `fiscal.prueba.ts` lee el número de `comprobar-api.mjs` y lo
+     compara con las reglas de la base de las pruebas**; se vio fallar con el 17. Si se suma una regla, se
+     cambia allí en el mismo pull request.

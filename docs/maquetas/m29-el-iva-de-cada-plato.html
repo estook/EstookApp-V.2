@@ -5,7 +5,7 @@
     <title>El IVA de cada plato</title>
     <meta
       name="claude:search"
-      content="Maqueta de «El IVA de cada plato» (M29): lo primero al crear, ¿qué es? (comida, bebida u otro artículo); las seis opciones para Hacienda con su IVA en el local y para llevar (comida elaborada, pan y básicos sin elaborar al 4 %, bebida sin alcohol, refresco con azúcar o edulcorante, bebida con alcohol, otro artículo); lo que Estook no sabe, por revisar; la venta rápida con Aquí y Para llevar; el ticket con su desglose y el menú repartido; el pedido de Glovo con su IVA por línea y Reimprimir; y el móvil."
+      content="Maqueta de «El IVA de cada plato» (M29): lo primero al crear, ¿qué es? (comida, bebida u otro artículo); las seis opciones para Hacienda con su IVA en el local y para llevar (comida elaborada, pan y básicos sin elaborar al 4 %, bebida sin alcohol, refresco con azúcar o edulcorante, bebida con alcohol, otro artículo); lo que Estook no sabe, por revisar; la venta rápida con En el local y Para llevar; el ticket con su desglose y el menú repartido; el pedido de Glovo con su IVA por línea y Reimprimir; y el móvil."
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link
@@ -1661,12 +1661,565 @@
           font-size: 13.5px;
         }
       }
+      /* El IVA, plegado encima del total: se abre con la flecha */
+      .total-caja .a-la-dcha {
+        display: grid;
+        justify-items: end;
+        gap: 6px;
+      }
+      .ticket-caja .lineas {
+        min-height: 0;
+        overflow: hidden;
+      }
+      .ticket-caja:has(.con-iva.abierto) .lineas {
+        padding-block: 0;
+      }
+      .ver-iva {
+        height: 26px;
+        padding: 0 10px 0 12px;
+        border-radius: 999px;
+        background: var(--c-raise);
+        border: 1px solid var(--c-line);
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--tx2);
+        cursor: pointer;
+        user-select: none;
+      }
+      .ver-iva svg {
+        width: 15px;
+        height: 15px;
+        transition: transform 0.2s;
+      }
+      .con-iva.abierto .ver-iva {
+        background: var(--orbg);
+        color: var(--or2);
+        border-color: transparent;
+      }
+      .con-iva.abierto .ver-iva svg {
+        transform: rotate(180deg);
+      }
+      .iva-plegado {
+        display: none;
+        border-radius: 14px;
+        background: var(--c-raise);
+        border: 1px solid var(--c-line);
+        padding: 8px 12px;
+        gap: 3px;
+        font-size: 12.5px;
+        color: var(--tx2);
+      }
+      .con-iva.abierto .iva-plegado {
+        display: grid;
+      }
+      .iva-plegado div {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+      .iva-plegado div b {
+        margin-left: auto;
+        color: var(--tx);
+      }
+      .iva-plegado .base {
+        padding-bottom: 5px;
+        border-bottom: 1px solid var(--c-line);
+        font-weight: 700;
+        color: var(--tx);
+      }
+      .iva-plegado .letra {
+        width: 18px;
+        height: 18px;
+        border-radius: 6px;
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 800;
+      }
+
+      /* Para llevar: el tablero de siempre (0184) */
+      .tb {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .tb-cab {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 4px;
+      }
+      .tb-cab h2 {
+        margin: 0 8px 0 0;
+        font-size: 24px;
+      }
+      .tienda {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        height: 46px;
+        padding: 0 12px 0 6px;
+        border-radius: 14px;
+        background: var(--c-glass);
+        border: 1px solid var(--c-line);
+      }
+      .tienda b {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: var(--bien);
+      }
+      .tienda b::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .tienda small {
+        display: block;
+        font-size: 11.5px;
+        color: var(--tx3);
+        font-weight: 600;
+      }
+      .lg {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 10.5px;
+        line-height: 1;
+        text-align: center;
+        flex: none;
+      }
+      .lg-glovo {
+        background: var(--glovo);
+        color: var(--glovov);
+        font-size: 11px;
+      }
+      .lg-uber {
+        background: #000;
+        color: #fff;
+      }
+      .lg-uber em {
+        font-style: normal;
+        color: #06c167;
+        display: block;
+      }
+      .lg-local {
+        background: linear-gradient(145deg, #1f6b6b, #0e3b3b);
+        color: #fff;
+      }
+      .tb-cols {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .tb-col {
+        border-radius: 20px;
+        background: var(--c-glass);
+        border: 1px solid var(--c-line);
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .tb-col > header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 2px 4px;
+        font-weight: 800;
+        font-size: 15px;
+      }
+      .tb-col > header svg {
+        width: 18px;
+        height: 18px;
+        color: var(--or2);
+      }
+      .tb-col > header .n {
+        min-width: 22px;
+        height: 22px;
+        border-radius: 99px;
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+        background: var(--c-raise);
+        padding: 0 6px;
+      }
+      .tb-col > header .n.rojo {
+        background: #e0563f;
+        color: #fff;
+      }
+      .tb-col > header small {
+        margin-left: auto;
+        font-size: 12px;
+        color: var(--tx3);
+        font-weight: 600;
+      }
+      .tj {
+        border-radius: 18px;
+        background: var(--c-card);
+        border: 1px solid var(--c-line);
+        padding: 12px;
+        display: grid;
+        gap: 9px;
+      }
+      .tj.nuevo {
+        border: 1.5px solid var(--or);
+        box-shadow: 0 0 0 3px light-dark(rgba(255, 122, 0, 0.12), rgba(255, 122, 0, 0.16));
+      }
+      .tj-arr {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .tj-arr b {
+        display: block;
+        font-size: 15px;
+      }
+      .tj-arr small {
+        font-size: 11.5px;
+        color: var(--tx3);
+        font-weight: 600;
+      }
+      .cod {
+        margin-left: auto;
+        border-radius: 12px;
+        background: var(--glovo);
+        color: #1d1d1b;
+        padding: 3px 10px 4px;
+        text-align: center;
+        line-height: 1;
+      }
+      .cod small {
+        display: block;
+        font-size: 8.5px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: #1d1d1b;
+      }
+      .cod b {
+        font-size: 22px;
+        letter-spacing: 0.04em;
+      }
+      .reloj {
+        margin-left: auto;
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 99px;
+        background: var(--c-raise);
+        border: 1px solid var(--c-line);
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-weight: 800;
+        font-size: 12.5px;
+      }
+      .reloj svg {
+        width: 14px;
+        height: 14px;
+      }
+      .tj ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 5px;
+      }
+      .tj li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+      .tj li i,
+      .pl i {
+        font-style: normal;
+        width: 22px;
+        height: 22px;
+        border-radius: 7px;
+        background: var(--c-raise);
+        border: 1px solid var(--c-line);
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+        font-weight: 800;
+        flex: none;
+      }
+      .estado-p {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        width: fit-content;
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 9px;
+        font-size: 12.5px;
+        font-weight: 700;
+        background: var(--atebg);
+        color: var(--ate);
+      }
+      .estado-p.azul {
+        background: light-dark(#e6effb, rgba(90, 150, 230, 0.16));
+        color: light-dark(#2a5fa8, #8fb8f0);
+      }
+      .estado-p svg {
+        width: 14px;
+        height: 14px;
+      }
+      .tj-bt {
+        display: grid;
+        grid-template-columns: 1fr 1.6fr;
+        gap: 8px;
+      }
+      .tj-bt span,
+      .listo-fila span {
+        height: 42px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        font-weight: 800;
+        font-size: 14px;
+      }
+      .tj-bt .no {
+        background: var(--c-raise);
+        border: 1px solid var(--c-line);
+      }
+      .tj-bt .si {
+        background: var(--or);
+        color: #111c1f;
+      }
+      .listo-fila {
+        display: grid;
+        grid-template-columns: 42px 1fr;
+        gap: 8px;
+      }
+      .listo-fila .reimp {
+        background: var(--c-raise);
+        border: 1px solid var(--c-line);
+        color: var(--tx2);
+      }
+      .listo-fila .reimp.foco {
+        background: var(--orbg);
+        color: var(--or2);
+        border-color: var(--or);
+        box-shadow: 0 0 0 3px light-dark(rgba(255, 122, 0, 0.16), rgba(255, 122, 0, 0.22));
+      }
+      .listo-fila .listo {
+        background: var(--bienbg);
+        color: var(--bien);
+        border: 1px solid light-dark(rgba(24, 118, 72, 0.25), rgba(78, 201, 138, 0.3));
+      }
+      .listo-fila span svg,
+      .tj-bt span svg {
+        width: 17px;
+        height: 17px;
+      }
+      .listo-fila.solo {
+        grid-template-columns: 1fr;
+      }
+      /* La hoja del pedido, en medio, como la de hoy */
+      .velo-caja {
+        position: absolute;
+        inset: 0;
+        background: rgba(8, 14, 16, 0.5);
+        backdrop-filter: blur(2px);
+        z-index: 2;
+      }
+      .hoja-p {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 560px;
+        max-height: 720px;
+        z-index: 3;
+        border-radius: 26px;
+        background: var(--sup);
+        border: 1px solid var(--borde);
+        box-shadow: 0 50px 100px -40px rgba(0, 0, 0, 0.6);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .hoja-p > header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 18px 20px 10px;
+      }
+      .hoja-p > header h3 {
+        margin: 0;
+        font-size: 19px;
+        flex: 1;
+      }
+      .hoja-p .cuerpo-p {
+        padding: 4px 20px 14px;
+        display: grid;
+        gap: 12px;
+        overflow: hidden;
+      }
+      .hoja-p .de-glovo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--tx3);
+      }
+      .cod-grande {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .cod-grande .cod {
+        margin: 0;
+        padding: 8px 18px 10px;
+        border-radius: 16px;
+      }
+      .cod-grande .cod small {
+        font-size: 10px;
+      }
+      .cod-grande .cod b {
+        font-size: 36px;
+      }
+      .cod-grande p {
+        margin: 0;
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--tx2);
+        line-height: 1.35;
+      }
+      .chips-p {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chips-p span {
+        height: 30px;
+        padding: 0 11px;
+        border-radius: 10px;
+        background: var(--sup2);
+        border: 1px solid var(--borde);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--tx2);
+      }
+      .chips-p svg {
+        width: 15px;
+        height: 15px;
+      }
+      .platos-p {
+        border-radius: 16px;
+        border: 1px solid var(--borde);
+        padding: 4px 12px;
+      }
+      .pl {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--borde);
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .pl:last-child {
+        border-bottom: 0;
+      }
+      .pl .iva {
+        margin-left: auto;
+        font-size: 11.5px;
+        font-weight: 800;
+        padding: 3px 7px;
+        border-radius: 7px;
+      }
+      .pl .eur {
+        width: 64px;
+        text-align: right;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .total-p {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        border-top: 1px solid var(--borde);
+        padding-top: 10px;
+        font-weight: 800;
+        font-size: 15px;
+      }
+      .total-p small {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--tx3);
+      }
+      .total-p .a-la-dcha {
+        display: grid;
+        justify-items: end;
+        gap: 6px;
+        font-size: 18px;
+        font-variant-numeric: tabular-nums;
+      }
+      .hoja-p .iva-plegado {
+        background: var(--sup2);
+        border-color: var(--borde);
+      }
+      .hoja-p .ver-iva {
+        background: var(--sup2);
+        border-color: var(--borde);
+      }
+      .hoja-p > footer {
+        display: grid;
+        grid-template-columns: 1fr 1.6fr;
+        gap: 10px;
+        padding: 14px 20px 18px;
+        border-top: 1px solid var(--borde);
+      }
+      .hoja-p > footer span {
+        height: 52px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 15.5px;
+      }
+      .hoja-p > footer .no {
+        background: var(--sup2);
+        border: 1px solid var(--borde2);
+      }
+      .hoja-p > footer .si {
+        background: var(--or);
+        color: #111c1f;
+      }
     </style>
   </head>
   <body>
     <!--ICONOS--><svg width="0" height="0" style="position: absolute" aria-hidden="true">
       <symbol
-        id="i-Buscar"
+        id="i-Caja"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -1674,8 +2227,62 @@
         stroke-linecap="round"
         stroke-linejoin="round"
       >
-        <circle cx="11" cy="11" r="8" />
-        <path d="m21 21-4.3-4.3" />
+        <rect width="20" height="14" x="2" y="3" rx="2" />
+        <line x1="8" x2="16" y1="21" y2="21" />
+        <line x1="12" x2="12" y1="17" y2="21" />
+      </symbol>
+      <symbol
+        id="i-Rejilla"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <rect width="7" height="7" x="3" y="3" rx="1" />
+        <rect width="7" height="7" x="14" y="3" rx="1" />
+        <rect width="7" height="7" x="14" y="14" rx="1" />
+        <rect width="7" height="7" x="3" y="14" rx="1" />
+      </symbol>
+      <symbol
+        id="i-Prisa"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"
+        />
+      </symbol>
+      <symbol
+        id="i-ParaLlevar"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+        <path d="M3 6h18" />
+        <path d="M16 10a4 4 0 0 1-8 0" />
+      </symbol>
+      <symbol
+        id="i-Cuenta"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+        <path d="M8 12h5" />
+        <path d="M16 9.5a4 4 0 1 0 0 5.2" />
       </symbol>
       <symbol
         id="i-Avisos"
@@ -1690,6 +2297,92 @@
         <path
           d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"
         />
+      </symbol>
+      <symbol
+        id="i-Fogon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"
+        />
+      </symbol>
+      <symbol
+        id="i-Reloj"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <polyline points="12 6 12 12 16 14" />
+      </symbol>
+      <symbol
+        id="i-Imprimir"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+        <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
+        <rect x="6" y="14" width="12" height="8" rx="1" />
+      </symbol>
+      <symbol
+        id="i-Hecho"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M20 6 9 17l-5-5" />
+      </symbol>
+      <symbol
+        id="i-Moto"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="5.5" cy="17" r="3" />
+        <circle cx="18.5" cy="17" r="3" />
+        <path d="M8.5 17h5l3-6h-4M14 6h3l1.5 5M5.5 17l3-6h5" />
+      </symbol>
+      <symbol
+        id="i-Persona"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+        <circle cx="12" cy="7" r="4" />
+      </symbol>
+      <symbol
+        id="i-Buscar"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
       </symbol>
       <symbol
         id="i-Carta"
@@ -1899,72 +2592,6 @@
         <path d="M14 17.85V10H6.15" />
       </symbol>
       <symbol
-        id="i-Caja"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <rect width="20" height="14" x="2" y="3" rx="2" />
-        <line x1="8" x2="16" y1="21" y2="21" />
-        <line x1="12" x2="12" y1="17" y2="21" />
-      </symbol>
-      <symbol
-        id="i-Rejilla"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <rect width="7" height="7" x="3" y="3" rx="1" />
-        <rect width="7" height="7" x="14" y="3" rx="1" />
-        <rect width="7" height="7" x="14" y="14" rx="1" />
-        <rect width="7" height="7" x="3" y="14" rx="1" />
-      </symbol>
-      <symbol
-        id="i-Prisa"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path
-          d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"
-        />
-      </symbol>
-      <symbol
-        id="i-ParaLlevar"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
-        <path d="M3 6h18" />
-        <path d="M16 10a4 4 0 0 1-8 0" />
-      </symbol>
-      <symbol
-        id="i-Cuenta"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
-        <path d="M8 12h5" />
-        <path d="M16 9.5a4 4 0 1 0 0 5.2" />
-      </symbol>
-      <symbol
         id="i-Estrella"
         viewBox="0 0 24 24"
         fill="none"
@@ -2063,19 +2690,6 @@
         <path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" />
       </symbol>
       <symbol
-        id="i-Info"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <circle cx="12" cy="12" r="10" />
-        <path d="M12 16v-4" />
-        <path d="M12 8h.01" />
-      </symbol>
-      <symbol
         id="i-Editar"
         viewBox="0 0 24 24"
         fill="none"
@@ -2088,6 +2702,17 @@
           d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
         />
         <path d="m15 5 4 4" />
+      </symbol>
+      <symbol
+        id="i-FlechaArriba"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="m18 15-6-6-6 6" />
       </symbol>
       <symbol
         id="i-Dinero"
@@ -2113,30 +2738,6 @@
       >
         <rect width="20" height="14" x="2" y="5" rx="2" />
         <line x1="2" x2="22" y1="10" y2="10" />
-      </symbol>
-      <symbol
-        id="i-Imprimir"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-        <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
-        <rect x="6" y="14" width="12" height="8" rx="1" />
-      </symbol>
-      <symbol
-        id="i-Hecho"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M20 6 9 17l-5-5" />
       </symbol>
       <symbol
         id="i-Inicio"
@@ -2247,7 +2848,8 @@
           <button data-e="revisar" aria-pressed="false">Por revisar</button>
           <button data-e="rapida" aria-pressed="false">Venta rápida</button>
           <button data-e="ticket" aria-pressed="false">El ticket</button>
-          <button data-e="glovo" aria-pressed="false">Glovo</button>
+          <button data-e="glovo" aria-pressed="false">Para llevar</button>
+          <button data-e="pedido" aria-pressed="false">El pedido de Glovo</button>
           <button data-e="movil" aria-pressed="false">Móvil</button>
         </div>
         <div class="grupo" role="group" aria-label="Tema">
@@ -2256,6 +2858,155 @@
         </div>
       </div>
     </section>
+
+    <template id="tablero-llevar">
+      <div class="barra-caja">
+        <span class="logo"
+          ><svg class="i"><use href="#i-Caja" /></svg><span>IKATZ<small>Caja 1</small></span></span
+        >
+        <span class="pest"
+          ><svg class="i"><use href="#i-Rejilla" /></svg>Sala</span
+        >
+        <span class="pest"
+          ><svg class="i"><use href="#i-Prisa" /></svg>Rápida</span
+        >
+        <span class="pest si"
+          ><svg class="i"><use href="#i-ParaLlevar" /></svg>Para llevar<span class="n"
+            >5</span
+          ></span
+        >
+        <span class="pest"
+          ><svg class="i"><use href="#i-Cuenta" /></svg>Tickets</span
+        >
+        <span class="abierta">Caja abierta</span>
+        <span class="persona"><i>RI</i>Ricardo</span>
+      </div>
+      <div class="tb">
+        <div class="tb-cab">
+          <h2>Para llevar</h2>
+          <div class="tienda">
+            <span class="lg lg-uber">Uber<em>Eats</em></span>
+            <div><b>Abierta</b><small>Uber Eats · 15 min</small></div>
+          </div>
+          <div class="tienda">
+            <span class="lg lg-glovo">glovo</span>
+            <div><b>Abierta</b><small>Glovo · con su horario</small></div>
+          </div>
+        </div>
+        <div class="tb-cols">
+          <div class="tb-col">
+            <header>
+              <svg class="i"><use href="#i-Avisos" /></svg>Nuevos<span class="n rojo">1</span
+              ><small>Aceptar o cancelar</small>
+            </header>
+            <div class="tj nuevo">
+              <div class="tj-arr">
+                <span class="lg lg-glovo">glovo</span>
+                <div><b>Jon M.</b><small>#B3QX7KPA · 22,20 €</small></div>
+                <span class="cod"><small>CÓDIGO</small><b>433</b></span>
+              </div>
+              <ul>
+                <li><i>1</i>Hamburguesa IKATZ</li>
+                <li><i>1</i>Patatas bravas</li>
+                <li><i>1</i>Coca-Cola</li>
+                <li><i>1</i>Tercio de Mahou</li>
+              </ul>
+              <span class="estado-p"
+                ><svg class="i"><use href="#i-Avisos" /></svg>El repartidor llega a las 13:58</span
+              >
+              <div class="tj-bt">
+                <span class="no">Cancelar</span><span class="si">Aceptar</span>
+              </div>
+            </div>
+          </div>
+          <div class="tb-col">
+            <header>
+              <svg class="i"><use href="#i-Fogon" /></svg>En curso<span class="n">2</span
+              ><small>Por hora</small>
+            </header>
+            <div class="tj">
+              <div class="tj-arr">
+                <span class="lg lg-glovo">glovo</span>
+                <div><b>Marta R.</b><small>#F2K9LQ · 18,40 €</small></div>
+                <span class="cod"><small>CÓDIGO</small><b>512</b></span>
+              </div>
+              <ul>
+                <li><i>2</i>Croquetas de jamón</li>
+                <li><i>1</i>Tarta de queso</li>
+              </ul>
+              <span class="estado-p azul"
+                ><svg class="i"><use href="#i-Reloj" /></svg>Recogida a las 13:52</span
+              >
+              <div class="listo-fila">
+                <span class="reimp foco" title="Reimprimir"
+                  ><svg class="i"><use href="#i-Imprimir" /></svg></span
+                ><span class="listo"
+                  ><svg class="i"><use href="#i-Hecho" /></svg>Pedido listo</span
+                >
+              </div>
+            </div>
+            <div class="tj">
+              <div class="tj-arr">
+                <span class="lg lg-uber">Uber<em>Eats</em></span>
+                <div><b>Ane L.</b><small>#4F2A7 · 28,30 €</small></div>
+                <span class="reloj"
+                  ><svg class="i"><use href="#i-Reloj" /></svg>7 min</span
+                >
+              </div>
+              <ul>
+                <li><i>1</i>Ensalada César</li>
+                <li><i>1</i>Tarta de queso</li>
+              </ul>
+              <div class="listo-fila">
+                <span class="reimp" title="Reimprimir"
+                  ><svg class="i"><use href="#i-Imprimir" /></svg></span
+                ><span class="listo"
+                  ><svg class="i"><use href="#i-Hecho" /></svg>Pedido listo</span
+                >
+              </div>
+            </div>
+          </div>
+          <div class="tb-col">
+            <header>
+              <svg class="i"><use href="#i-Hecho" /></svg>Acabados<span class="n">2</span>
+            </header>
+            <div class="tj">
+              <div class="tj-arr">
+                <span class="lg lg-glovo">glovo</span>
+                <div><b>R. T.</b><small>#E6HP4ZNB · 19,90 €</small></div>
+                <span class="cod"><small>CÓDIGO</small><b>385</b></span>
+              </div>
+              <span class="estado-p azul"
+                ><svg class="i"><use href="#i-Moto" /></svg>Esperando al repartidor</span
+              >
+              <div class="listo-fila">
+                <span class="reimp" title="Reimprimir"
+                  ><svg class="i"><use href="#i-Imprimir" /></svg></span
+                ><span class="listo"
+                  ><svg class="i"><use href="#i-Hecho" /></svg>Pedido recogido</span
+                >
+              </div>
+            </div>
+            <div class="tj">
+              <div class="tj-arr">
+                <span class="lg lg-local">IK</span>
+                <div><b>Laura</b><small>Para llevar del local · 9,10 €</small></div>
+              </div>
+              <span class="estado-p azul"
+                ><svg class="i"><use href="#i-Persona" /></svg>Esperando al cliente</span
+              >
+              <div class="listo-fila">
+                <span class="reimp" title="Reimprimir"
+                  ><svg class="i"><use href="#i-Imprimir" /></svg></span
+                ><span class="listo"
+                  ><svg class="i"><use href="#i-Hecho" /></svg>Pedido recogido</span
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
 
     <div class="escenario">
       <!-- ═══ 1 · Nuevo plato ═══ -->
@@ -2793,36 +3544,28 @@
                   <div><b>Venta rápida</b><small>5 unidades</small></div>
                 </header>
                 <div class="segmento">
-                  <span>Aquí</span>
+                  <span>En el local</span>
                   <span class="si"
                     ><svg class="i"><use href="#i-ParaLlevar" /></svg>Para llevar</span
                   >
                 </div>
-                <div class="lleva">
-                  <svg class="i"><use href="#i-Info" /></svg>Para llevar: cada producto con su IVA
-                </div>
                 <div class="lineas">
                   <div class="linea">
                     <div><b>Café con leche</b><small>2 × 1,60 €</small></div>
-                    <span class="iva ts">10 %</span><span class="total">3,20 €</span>
+                    <span class="total">3,20 €</span>
                   </div>
                   <div class="linea">
                     <div><b>Coca-Cola Zero</b><small>1 × 2,80 €</small></div>
-                    <span class="iva tr">21 %</span><span class="total">2,80 €</span>
+                    <span class="total">2,80 €</span>
                   </div>
                   <div class="linea">
                     <div><b>Barra de pan</b><small>1 × 1,20 €</small></div>
-                    <span class="iva tp">4 %</span><span class="total">1,20 €</span>
+                    <span class="total">1,20 €</span>
                   </div>
                   <div class="linea">
                     <div><b>Croissant</b><small>1 × 1,90 €</small></div>
-                    <span class="iva tc">10 %</span><span class="total">1,90 €</span>
+                    <span class="total">1,90 €</span>
                   </div>
-                </div>
-                <div class="desglose">
-                  <div><span>IVA 10 % de 5,10 €</span><b>0,46 €</b></div>
-                  <div><span>IVA 21 % de 2,80 €</span><b>0,49 €</b></div>
-                  <div><span>IVA 4 % de 1,20 €</span><b>0,05 €</b></div>
                 </div>
                 <div class="pie-caja">
                   <div class="opcionales">
@@ -2833,9 +3576,28 @@
                       ><svg class="i"><use href="#i-Rejilla" /></svg>Pasar a mesa</span
                     >
                   </div>
-                  <div class="total-caja">
-                    <div><small>Total del pedido</small><small>IVA incluido</small></div>
-                    <b>9,10 €</b>
+                  <div class="con-iva">
+                    <div class="iva-plegado">
+                      <div class="base"><span>Base, sin IVA</span><b>8,10 €</b></div>
+                      <div>
+                        <span class="letra tc">A</span><span>IVA 10 % de 4,64 €</span><b>0,46 €</b>
+                      </div>
+                      <div>
+                        <span class="letra ta">B</span><span>IVA 21 % de 2,31 €</span><b>0,49 €</b>
+                      </div>
+                      <div>
+                        <span class="letra tp">C</span><span>IVA 4 % de 1,15 €</span><b>0,05 €</b>
+                      </div>
+                    </div>
+                    <div class="total-caja">
+                      <div><small>Total del pedido</small><small>IVA incluido</small></div>
+                      <div class="a-la-dcha">
+                        <span class="ver-iva" data-plegar
+                          >Ver el IVA<svg class="i"><use href="#i-FlechaArriba" /></svg
+                        ></span>
+                        <b>9,10 €</b>
+                      </div>
+                    </div>
                   </div>
                   <div class="cobrar">
                     <span class="ef"
@@ -2937,94 +3699,81 @@
         </div>
       </div>
 
-      <!-- ═══ 7 · Glovo ═══ -->
+      <!-- ═══ 7 · Para llevar: el tablero de siempre, con Reimprimir ═══ -->
       <div class="marco" data-escena="glovo" hidden>
         <div class="lienzo">
-          <div class="caja">
-            <div class="barra-caja">
-              <span class="logo"
-                ><svg class="i"><use href="#i-Caja" /></svg
-                ><span>IKATZ<small>Caja 1</small></span></span
-              >
-              <span class="pest"
-                ><svg class="i"><use href="#i-Rejilla" /></svg>Sala</span
-              >
-              <span class="pest"
-                ><svg class="i"><use href="#i-Prisa" /></svg>Rápida</span
-              >
-              <span class="pest si"
-                ><svg class="i"><use href="#i-ParaLlevar" /></svg>Para llevar<span class="n"
-                  >3</span
-                ></span
-              >
-              <span class="pest"
-                ><svg class="i"><use href="#i-Cuenta" /></svg>Tickets</span
-              >
-              <span class="abierta">Caja abierta</span>
-              <span class="persona"><i>RI</i>Ricardo</span>
-            </div>
-            <div class="zona glovo-zona">
-              <div class="vidrio tablero">
-                <div class="tarj-p">
-                  <span class="marca-glovo">Glovo</span><b>#B3QX · Marta</b
-                  ><span class="tenue">En curso · 12 min</span>
+          <div class="caja" data-tablero></div>
+        </div>
+      </div>
+
+      <!-- ═══ 7½ · El pedido de Glovo, con el IVA de cada línea ═══ -->
+      <div class="marco" data-escena="pedido" hidden>
+        <div class="lienzo">
+          <div class="caja" data-tablero style="position: relative">
+            <div class="velo-caja"></div>
+            <section class="hoja-p">
+              <header>
+                <h3>Jon M. · #B3QX7KPA</h3>
+                <span class="redondo"
+                  ><svg class="i"><use href="#i-Cerrar" /></svg
+                ></span>
+              </header>
+              <div class="cuerpo-p">
+                <p class="de-glovo" style="margin: 0">
+                  <span class="lg lg-glovo">glovo</span>#B3QX7KPA · entró a las 13:31
+                </p>
+                <div class="cod-grande">
+                  <span class="cod"><small>CÓDIGO DE RECOGIDA</small><b>433</b></span>
+                  <p>El repartidor lo dice al llegar.<br />Llega a las <b>13:58</b>.</p>
                 </div>
-                <div class="tarj-p">
-                  <b>Para llevar · Laura</b><span class="tenue">Por recoger</span>
+                <div class="chips-p">
+                  <span
+                    ><svg class="i"><use href="#i-Moto" /></svg>Reparte Glovo</span
+                  ><span
+                    ><svg class="i"><use href="#i-Bien" /></svg>Pagado en Glovo</span
+                  ><span
+                    ><svg class="i"><use href="#i-Cubiertos" /></svg>Con cubiertos</span
+                  >
                 </div>
-                <div class="tarj-p">
-                  <b>Uber Eats · #4A21</b><span class="tenue">En curso · 6 min</span>
-                </div>
-              </div>
-              <div class="vidrio pedido">
-                <header>
-                  <div class="arr">
-                    <span class="marca-glovo">Glovo</span>
-                    <small>Acepta solo · llega el repartidor 13:58</small>
-                    <span class="codigo">A7K2</span>
+                <div class="platos-p">
+                  <div class="pl">
+                    <i>1</i>Hamburguesa IKATZ<span class="iva tc">10 %</span
+                    ><span class="eur">12,50 €</span>
                   </div>
-                  <b style="font-size: 20px">Pedido de Jon</b>
-                </header>
-                <div class="lineas">
-                  <div class="linea">
-                    <div><b>Hamburguesa IKATZ</b><small>1 × 12,50 €</small></div>
-                    <span class="iva tc">10 %</span><span class="total">12,50 €</span>
+                  <div class="pl">
+                    <i>1</i>Patatas bravas<span class="iva tc">10 %</span
+                    ><span class="eur">4,00 €</span>
                   </div>
-                  <div class="linea">
-                    <div><b>Patatas bravas</b><small>1 × 4,00 €</small></div>
-                    <span class="iva tc">10 %</span><span class="total">4,00 €</span>
+                  <div class="pl">
+                    <i>1</i>Coca-Cola<span class="iva tr">21 %</span><span class="eur">2,80 €</span>
                   </div>
-                  <div class="linea">
-                    <div><b>Coca-Cola</b><small>1 × 2,80 €</small></div>
-                    <span class="iva tr">21 %</span><span class="total">2,80 €</span>
-                  </div>
-                  <div class="linea">
-                    <div><b>Tercio de Mahou</b><small>1 × 2,90 €</small></div>
-                    <span class="iva ta">21 %</span><span class="total">2,90 €</span>
+                  <div class="pl">
+                    <i>1</i>Tercio de Mahou<span class="iva ta">21 %</span
+                    ><span class="eur">2,90 €</span>
                   </div>
                 </div>
-                <div class="pie-pedido">
-                  <div class="desglose" style="margin: 0">
-                    <div><span>IVA 10 % de 16,50 €</span><b>1,50 €</b></div>
-                    <div><span>IVA 21 % de 5,70 €</span><b>0,99 €</b></div>
-                  </div>
-                  <div class="total-caja">
-                    <div>
-                      <small>Total del pedido</small><small>IVA incluido · sin el envío</small>
+                <div class="con-iva abierto">
+                  <div class="total-p">
+                    <span>Total<small>Con IVA y sin el envío, como lo da Glovo</small></span>
+                    <div class="a-la-dcha">
+                      <span class="ver-iva" data-plegar
+                        >El IVA<svg class="i"><use href="#i-FlechaArriba" /></svg></span
+                      >22,20 €
                     </div>
-                    <b>22,20 €</b>
                   </div>
-                  <div class="botones-pedido">
-                    <span class="re"
-                      ><svg class="i"><use href="#i-Imprimir" /></svg>Reimprimir</span
-                    >
-                    <span class="listo"
-                      ><svg class="i"><use href="#i-Hecho" /></svg>Pedido listo</span
-                    >
+                  <div class="iva-plegado" style="margin-top: 8px">
+                    <div class="base"><span>Base, sin IVA</span><b>19,71 €</b></div>
+                    <div>
+                      <span class="letra tc">A</span><span>IVA 10 % de 15,00 €</span><b>1,50 €</b>
+                    </div>
+                    <div>
+                      <span class="letra ta">B</span><span>IVA 21 % de 4,71 €</span><b>0,99 €</b>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+              <footer><span class="no">Cancelar</span><span class="si">Aceptar</span></footer>
+            </section>
           </div>
         </div>
       </div>
@@ -3177,12 +3926,16 @@
         ],
         rapida: [
           [
-            'Aquí o Para llevar',
-            'Un toque, sin pedir nombre. Aquí: todo al 10 %. Para llevar: cada producto con su IVA, y la letra en cada línea.',
+            'En el local o Para llevar',
+            'Un toque, sin pedir nombre. En el local (se lo toma en la barra o en una mesa): todo al 10 %. Para llevar: cada producto con su IVA.',
           ],
           [
-            'Vuelve a «Aquí» al cobrar',
-            'Cada venta empieza en Aquí, para que no se quede puesto sin querer.',
+            'El IVA, plegado',
+            'La comanda, limpia, como hoy. Toca «Ver el IVA», encima del total, y sale la base y cada IVA con su letra, la misma del ticket.',
+          ],
+          [
+            'Vuelve a «En el local» al cobrar',
+            'La pantalla sigue en Venta rápida para la siguiente venta; solo el botón vuelve a «En el local», para que no se quede puesto sin querer.',
           ],
           ['Pasar a mesa, apagado', 'Lo que se lleva no se pasa a una mesa.'],
           [
@@ -3204,14 +3957,24 @@
         ],
         glovo: [
           [
-            'El IVA de cada línea',
-            'Un pedido de Glovo es para llevar: la hamburguesa al 10 %, la Coca-Cola y el tercio al 21 %.',
+            'El tablero, igual que hoy',
+            'Nuevos, En curso y Acabados, como se aprobó con Glovo · 1. Solo se añade el botón de la impresora.',
           ],
           [
             'Reimprimir',
             'Al aceptar el pedido, Estook imprime su comanda en cocina y el ticket para la bolsa (Ajustes › Integraciones). Si el papel se pierde o se atasca, «Reimprimir» lo saca otra vez. Lo imprime Estook con lo que ya tiene: Glovo no tiene que hacer nada.',
           ],
           ['En Uber Eats y Para llevar, igual', 'El mismo botón en todos los pedidos para llevar.'],
+        ],
+        pedido: [
+          [
+            'La hoja de hoy, con el IVA',
+            'La misma hoja del pedido nuevo. Cada línea, con su IVA: la hamburguesa al 10 %, la Coca-Cola y el tercio al 21 %.',
+          ],
+          [
+            'La suma, plegada',
+            'Debajo del total, la base y cada IVA. Se pliega con la flecha, como en la venta rápida.',
+          ],
         ],
         movil: [
           [
@@ -3220,6 +3983,11 @@
           ],
         ],
       };
+
+      $$('[data-tablero]').forEach((c) => c.prepend($('#tablero-llevar').content.cloneNode(true)));
+      $$('[data-plegar]').forEach(
+        (b) => (b.onclick = () => b.closest('.con-iva').classList.toggle('abierto')),
+      );
 
       let escena = 'plato';
       function ir(e) {

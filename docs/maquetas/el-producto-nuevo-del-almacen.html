@@ -2204,6 +2204,8 @@
       }
       .fila-dato .der {
         margin-left: auto;
+        flex: none;
+        white-space: nowrap;
         font-weight: 700;
         font-size: 14px;
         font-variant-numeric: tabular-nums;
@@ -2261,6 +2263,141 @@
       .ic-prov {
         background: light-dark(#ece9fb, rgba(140, 120, 240, 0.18));
         color: light-dark(#5a46c8, #b3a6f5);
+      }
+      .tres-seg.dos {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      /* Una cantidad, en la medida que se elija */
+      .cant {
+        display: grid;
+        grid-template-columns: 44px 1fr 44px;
+        gap: 8px;
+        align-items: center;
+      }
+      .cant > span {
+        width: 44px;
+        height: 44px;
+        border-radius: 13px;
+        background: var(--sup2);
+        border: 1px solid var(--borde2);
+        display: grid;
+        place-items: center;
+      }
+      .cant > span.mas {
+        background: var(--or);
+        border-color: var(--or);
+        color: #111c1f;
+      }
+      .campo-u {
+        height: 52px;
+        border-radius: 14px;
+        border: 1.5px solid var(--borde2);
+        background: var(--sup);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 6px 0 14px;
+        min-width: 0;
+      }
+      .campo-u b {
+        flex: 1;
+        font-size: 24px;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .unidad {
+        height: 38px;
+        border-radius: 10px;
+        background: var(--orbg);
+        color: var(--or2);
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 0 8px 0 11px;
+        font-weight: 800;
+        font-size: 13.5px;
+        white-space: nowrap;
+      }
+      .unidad svg {
+        width: 15px;
+        height: 15px;
+      }
+      .unidad.abierta {
+        box-shadow: 0 0 0 2px var(--or);
+      }
+      .equiv {
+        text-align: center;
+        font-size: 12.5px;
+        color: var(--tx3);
+      }
+      .equiv b {
+        color: var(--tx2);
+        font-weight: 700;
+      }
+      .num-caja {
+        position: relative;
+      }
+      .menu-u {
+        position: absolute;
+        right: 62px;
+        top: 104px;
+        width: 210px;
+        z-index: 3;
+        border-radius: 16px;
+        background: var(--sup);
+        border: 1px solid var(--borde2);
+        box-shadow: 0 24px 50px -18px rgba(0, 0, 0, 0.45);
+        padding: 6px;
+        display: grid;
+        gap: 2px;
+      }
+      .menu-u p {
+        margin: 4px 10px 4px;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--tx3);
+      }
+      .menu-u span {
+        height: 42px;
+        border-radius: 11px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 10px;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .menu-u span small {
+        color: var(--tx3);
+        font-weight: 600;
+        font-size: 12px;
+      }
+      .menu-u span.si {
+        background: var(--orbg);
+        color: var(--or2);
+        font-weight: 800;
+      }
+      .menu-u span svg {
+        margin-left: auto;
+        width: 17px;
+        height: 17px;
+      }
+      .sin-cat {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 13px;
+        border-radius: 14px;
+        background: var(--sup2);
+        border: 1px dashed var(--borde2);
+        font-size: 13px;
+        color: var(--tx2);
+      }
+      .sin-cat svg {
+        width: 17px;
+        height: 17px;
+        color: var(--tx3);
+        flex: none;
       }
       /* El móvil */
       .movil .pasos {
@@ -2418,20 +2555,6 @@
         <path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" />
       </symbol>
       <symbol
-        id="i-ModoCocina"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path
-          d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"
-        />
-        <path d="M6 17h12" />
-      </symbol>
-      <symbol
         id="i-Vino"
         viewBox="0 0 24 24"
         fill="none"
@@ -2446,7 +2569,7 @@
         <path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z" />
       </symbol>
       <symbol
-        id="i-Limpieza"
+        id="i-ModoCocina"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -2455,12 +2578,9 @@
         stroke-linejoin="round"
       >
         <path
-          d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"
+          d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"
         />
-        <path d="M20 3v4" />
-        <path d="M22 5h-4" />
-        <path d="M4 17v2" />
-        <path d="M5 18H3" />
+        <path d="M6 17h12" />
       </symbol>
       <symbol
         id="i-Adelante"
@@ -2640,6 +2760,36 @@
         />
       </symbol>
       <symbol
+        id="i-Info"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 16v-4" />
+        <path d="M12 8h.01" />
+      </symbol>
+      <symbol
+        id="i-Limpieza"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"
+        />
+        <path d="M20 3v4" />
+        <path d="M22 5h-4" />
+        <path d="M4 17v2" />
+        <path d="M5 18H3" />
+      </symbol>
+      <symbol
         id="i-Inicio"
         viewBox="0 0 24 24"
         fill="none"
@@ -2726,6 +2876,7 @@
           <button data-e="paso2" aria-pressed="false">2 · Cómo lo compras</button>
           <button data-e="paso3" aria-pressed="false">3 · Lo que tienes</button>
           <button data-e="comida" aria-pressed="false">Si es comida</button>
+          <button data-e="otro" aria-pressed="false">Si es otro artículo</button>
           <button data-e="movil" aria-pressed="false">Móvil</button>
         </div>
         <div class="grupo" role="group" aria-label="Tema">
@@ -2887,13 +3038,11 @@
                     </div>
                     <div class="prop">
                       <div class="t">Quién lo usa</div>
-                      <div class="tres-seg">
-                        <span
-                          ><svg class="i"><use href="#i-ModoCocina" /></svg>Cocina</span
-                        ><span class="si"
+                      <div class="tres-seg dos">
+                        <span class="si"
                           ><svg class="i"><use href="#i-Vino" /></svg>Sala</span
                         ><span
-                          ><svg class="i"><use href="#i-Limpieza" /></svg>Limpieza</span
+                          ><svg class="i"><use href="#i-ModoCocina" /></svg>Cocina</span
                         >
                       </div>
                     </div>
@@ -3037,27 +3186,41 @@
                       <div class="t">
                         <svg class="i"><use href="#i-Almacen" /></svg>Cuánto hay ahora
                       </div>
-                      <div class="paso-num">
+                      <div class="cant">
                         <span
-                          ><svg class="i"><use href="#i-Quitar" /></svg></span
-                        ><b>2<small>barriles · 60 l</small></b
-                        ><span class="mas"
+                          ><svg class="i"><use href="#i-Quitar" /></svg
+                        ></span>
+                        <div class="campo-u">
+                          <b>45</b
+                          ><span class="unidad"
+                            >litros<svg class="i"><use href="#i-FlechaAbajo" /></svg
+                          ></span>
+                        </div>
+                        <span class="mas"
                           ><svg class="i"><use href="#i-Anadir" /></svg
                         ></span>
                       </div>
+                      <div class="equiv">Son <b>1,5 barriles</b> de 30 l</div>
                     </div>
                     <div class="num-caja">
                       <div class="t">
                         <svg class="i"><use href="#i-Avisos" /></svg>Avísame si baja de
                       </div>
-                      <div class="paso-num">
+                      <div class="cant">
                         <span
-                          ><svg class="i"><use href="#i-Quitar" /></svg></span
-                        ><b>1<small>barril · 30 l</small></b
-                        ><span class="mas"
+                          ><svg class="i"><use href="#i-Quitar" /></svg
+                        ></span>
+                        <div class="campo-u">
+                          <b>30</b
+                          ><span class="unidad"
+                            >litros<svg class="i"><use href="#i-FlechaAbajo" /></svg
+                          ></span>
+                        </div>
+                        <span class="mas"
                           ><svg class="i"><use href="#i-Anadir" /></svg
                         ></span>
                       </div>
+                      <div class="equiv">Es <b>1 barril</b> de 30 l</div>
                     </div>
                   </div>
                   <div class="caduca">
@@ -3081,7 +3244,7 @@
                     <div class="lp">
                       <span class="ini ta">MC</span
                       ><span>Mahou Clásica barril<small>Barril de 30 l · Cervezas</small></span
-                      ><span>60 l</span><span>2,20 €/l<small>66,00 € el barril</small></span>
+                      ><span>45 l</span><span>2,20 €/l<small>66,00 € el barril</small></span>
                     </div>
                   </div>
                 </div>
@@ -3182,13 +3345,106 @@
                     </div>
                     <div class="prop">
                       <div class="t">Quién lo usa</div>
-                      <div class="tres-seg">
+                      <div class="tres-seg dos">
                         <span class="si"
                           ><svg class="i"><use href="#i-ModoCocina" /></svg>Cocina</span
                         ><span
                           ><svg class="i"><use href="#i-Vino" /></svg>Sala</span
-                        ><span
+                        >
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <footer>
+                  <span class="bt txt atras">Dejarlo</span>
+                  <span class="bt pri"
+                    >Siguiente<svg class="i"><use href="#i-Adelante" /></svg
+                  ></span>
+                </footer>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Si es otro artículo ═══ -->
+      <div class="marco" data-escena="otro" hidden>
+        <div class="lienzo">
+          <div class="app">
+            <aside class="lado" data-lado="almacen"></aside>
+            <div class="derecha" data-fondo>
+              <div class="velo"></div>
+              <section class="hoja">
+                <header>
+                  <h3>Un producto nuevo</h3>
+                  <span class="redondo"
+                    ><svg class="i"><use href="#i-Cerrar" /></svg
+                  ></span>
+                </header>
+                <div class="pasos">
+                  <span class="ahora"
+                    ><b><i>1</i>Qué es</b></span
+                  ><span
+                    ><b><i>2</i>Cómo lo compras</b></span
+                  ><span
+                    ><b><i>3</i>Lo que tienes</b></span
+                  >
+                </div>
+                <div class="dentro">
+                  <div class="nombre-busca">
+                    <div class="campo">
+                      <svg class="i"><use href="#i-Buscar" /></svg>Lejía con detergente
+                    </div>
+                    <div class="del-catalogo">
+                      <svg class="i"><use href="#i-Bien" /></svg
+                      ><span><b>Del catálogo:</b> lejía · garrafa de 5 l</span><a href="#">Otro</a>
+                    </div>
+                  </div>
+                  <div>
+                    <p class="etq">¿Qué es?</p>
+                    <div class="quees">
+                      <button>
+                        <span class="tc"
+                          ><svg class="i"><use href="#i-Cubiertos" /></svg></span
+                        >Comida
+                      </button>
+                      <button>
+                        <span class="ts"
+                          ><svg class="i"><use href="#i-Refresco" /></svg></span
+                        >Bebida
+                      </button>
+                      <button class="si">
+                        <span class="to"
+                          ><svg class="i"><use href="#i-Etiqueta" /></svg></span
+                        >Otro artículo
+                      </button>
+                    </div>
+                  </div>
+                  <div class="sin-cat">
+                    <svg class="i"><use href="#i-Info" /></svg>Limpieza no lleva categorías, como
+                    hoy. Si lo usa la sala o la cocina, sale la suya.
+                  </div>
+                  <div class="dos-prop">
+                    <div class="prop">
+                      <div class="t">Para Hacienda <a href="#">Cambiar</a></div>
+                      <div class="v">
+                        <span class="ico to"
+                          ><svg class="i"><use href="#i-Etiqueta" /></svg
+                        ></span>
+                        <div>
+                          <b>Otro artículo</b><small>No se come ni se bebe · IVA 21 %</small>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="prop">
+                      <div class="t">Quién lo usa</div>
+                      <div class="tres-seg">
+                        <span class="si"
                           ><svg class="i"><use href="#i-Limpieza" /></svg>Limpieza</span
+                        ><span
+                          ><svg class="i"><use href="#i-Vino" /></svg>Sala</span
+                        ><span
+                          ><svg class="i"><use href="#i-ModoCocina" /></svg>Cocina</span
                         >
                       </div>
                     </div>
@@ -3236,27 +3492,48 @@
                 <div class="t">
                   <svg class="i"><use href="#i-Almacen" /></svg>Cuánto hay ahora
                 </div>
-                <div class="paso-num">
+                <div class="cant">
                   <span
-                    ><svg class="i"><use href="#i-Quitar" /></svg></span
-                  ><b>2<small>barriles · 60 l</small></b
-                  ><span class="mas"
+                    ><svg class="i"><use href="#i-Quitar" /></svg
+                  ></span>
+                  <div class="campo-u">
+                    <b>45</b
+                    ><span class="unidad abierta"
+                      >litros<svg class="i"><use href="#i-FlechaAbajo" /></svg
+                    ></span>
+                  </div>
+                  <span class="mas"
                     ><svg class="i"><use href="#i-Anadir" /></svg
                   ></span>
+                </div>
+                <div class="equiv">Son <b>1,5 barriles</b> de 30 l</div>
+                <div class="menu-u">
+                  <p>Contarlo en</p>
+                  <span class="si"
+                    >Litros<svg class="i"><use href="#i-Hecho" /></svg
+                  ></span>
+                  <span>Barriles <small>de 30 l</small></span>
                 </div>
               </div>
               <div class="num-caja">
                 <div class="t">
                   <svg class="i"><use href="#i-Avisos" /></svg>Avísame si baja de
                 </div>
-                <div class="paso-num">
+                <div class="cant">
                   <span
-                    ><svg class="i"><use href="#i-Quitar" /></svg></span
-                  ><b>1<small>barril · 30 l</small></b
-                  ><span class="mas"
+                    ><svg class="i"><use href="#i-Quitar" /></svg
+                  ></span>
+                  <div class="campo-u">
+                    <b>30</b
+                    ><span class="unidad"
+                      >litros<svg class="i"><use href="#i-FlechaAbajo" /></svg
+                    ></span>
+                  </div>
+                  <span class="mas"
                     ><svg class="i"><use href="#i-Anadir" /></svg
                   ></span>
                 </div>
+                <div class="equiv">Es <b>1 barril</b> de 30 l</div>
               </div>
               <div class="fila-dato">
                 <span class="ico ic-cal"
@@ -3322,7 +3599,7 @@
           ],
           [
             'Quién lo usa',
-            'Lo de hoy («De dónde es»): decide quién lo ve. Estook lo propone por lo que es: la bebida, sala; la comida, cocina; la limpieza, limpieza.',
+            'Lo de hoy («De dónde es»): decide quién lo ve. Solo sale lo que tiene sentido: una bebida, Sala o Cocina (el vino de guisar); limpieza, solo en Otro artículo. Estook propone el más normal.',
           ],
         ],
         paso2: [
@@ -3343,7 +3620,7 @@
         paso3: [
           [
             'Cuánto hay y el aviso',
-            'Con + y −, en la unidad del envase (2 barriles) y su equivalencia (60 l). El mínimo es el aviso de «Hoy».',
+            'En litros de serie, para que medio barril sea 15 l. En el desplegable se pasa a barriles, y debajo sale la otra cuenta. Igual el aviso de «Hoy».',
           ],
           [
             'Caduca y congelado',
@@ -3368,10 +3645,28 @@
             'Un producto dado de alta a mano ya no cuenta como comida: lo que eliges en «¿Qué es?» decide.',
           ],
         ],
+        otro: [
+          [
+            'Otro artículo',
+            'Lo que no se come ni se bebe: lejía, servilletas, film. Va al 21 %, en el local y para llevar.',
+          ],
+          [
+            'Aquí sí, las tres',
+            'Limpieza (la lejía, el papel), Sala (las servilletas) o Cocina (el film, el papel de horno). Estook propone Limpieza.',
+          ],
+          [
+            'Sin categoría',
+            'Limpieza no lleva categorías, como hoy: son pocas cosas. Si lo usa la sala o la cocina, sale la suya.',
+          ],
+        ],
         movil: [
           [
             'En el móvil, igual',
             'Los mismos tres pasos, uno por pantalla, con los botones grandes y abajo. Atrás, a la izquierda.',
+          ],
+          [
+            'Contarlo en',
+            'El desplegable de la medida: litros o barriles de 30 l. Si se compra por peso, kilos, gramos o el saco; por unidades, unidades o la caja.',
           ],
         ],
       };

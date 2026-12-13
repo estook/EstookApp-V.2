@@ -1,8 +1,10 @@
 import {
   CANALES_DE_VENTA,
   NOMBRE_DEL_ALERGENO,
+  TIPOS_PARA_HACIENDA,
   type Alergeno,
   type CanalDeVenta,
+  type CategoriaFiscal,
   type ColorDeLaBotonera,
   type IconoDeLaSeccion,
   comoSeVeLaSeccion,
@@ -96,7 +98,28 @@ export interface UnPlato {
   readonly enLaCarta?: boolean;
   /** De los recomendados de la casa (0120). Opcional: la API se despliega después de la web. */
   readonly recomendado?: boolean;
+  /**
+   * **Qué es para Hacienda** (0185): lo elegido o lo que propone Estook, y si está por revisar.
+   * Opcional: una API de antes no lo manda, y entonces no se enseña.
+   */
+  readonly paraHacienda?: LoQueEsElPlato;
 }
+
+/** Lo que es un plato para Hacienda (0185), como lo manda `mi_carta`. */
+export interface LoQueEsElPlato {
+  readonly categoria: CategoriaFiscal;
+  /** Lo eligió alguien: ya no se pregunta. */
+  readonly elegida: boolean;
+  /** La otra opción si Estook no lo sabe seguro y nadie lo ha mirado: está «Por revisar». */
+  readonly dudaCon: CategoriaFiscal | null;
+  /** Por qué lo propone Estook. Nulo si lo eligió alguien. */
+  readonly porque: string | null;
+}
+
+/** Lo que paga cada tipo en el local y para llevar, del motor fiscal (0185). Nulo, sin regla. */
+export type LosTiposParaHacienda = Readonly<
+  Record<CategoriaFiscal, { readonly enElLocal: number | null; readonly paraLlevar: number | null }>
+>;
 
 export interface ElAgotado {
   readonly hasta: string | null;
@@ -142,6 +165,8 @@ export interface MiCarta {
   readonly canales: readonly UnCanal[];
   readonly secciones: readonly UnaSeccion[];
   readonly platos: readonly UnPlato[];
+  /** Opcional: una API de antes no lo manda (0185). */
+  readonly tiposParaHacienda?: LosTiposParaHacienda;
 }
 
 /**
@@ -238,6 +263,12 @@ export function queCambio(
       return typeof a === 'string' ? `Lo vinculó a ${a}` : 'Lo desvinculó del Almacén';
     }
     if (clave === 'foto') return a === 'quitada' ? 'Quitó la foto' : 'Puso la foto';
+    // Qué es para Hacienda (0185): de lo propuesto por Estook (nulo) a lo elegido.
+    if (clave === 'para_hacienda') {
+      const nombre = (v: unknown) =>
+        TIPOS_PARA_HACIENDA.find((t) => t.categoria === v)?.nombre ?? 'Lo que propone Estook';
+      return `Para Hacienda: ${nombre(de)} → ${nombre(a)}`;
+    }
     return `Cambió ${clave}`;
   });
 }

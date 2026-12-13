@@ -104,6 +104,12 @@ export {
   resolver,
   copiaFiscalDe,
   desglosar,
+  LO_QUE_PUEDE_SER,
+  TIPOS_PARA_HACIENDA,
+  elTipoParaHacienda,
+  laMasAlta,
+  loQueProponeEstook,
+  laPreguntaDeLaDuda,
 } from './fiscal/index.ts';
 
 export type {
@@ -121,6 +127,11 @@ export type {
   LineaAFacturar,
   GrupoFiscal,
   Desglose,
+  LoQuePuedeSer,
+  TipoParaHacienda,
+  LoQueSabeEstookDeUnPlato,
+  LoQuePropone,
+  LaPreguntaDeLaDuda,
 } from './fiscal/index.ts';
 
 // ── M2 · textos · espanol de Espana, sin jerga y sin emojis ───────────────────

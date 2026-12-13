@@ -39,6 +39,9 @@ export const TIPOS_DE_IVA_DE_COMPRA = [0.04, 0.1, 0.21] as const;
 export function ivaDeCompraPorDefecto(categoriaFiscal: string, territorio: string): number | null {
   if (territorio !== 'peninsula_y_baleares') return null;
   switch (categoriaFiscal) {
+    // El pan, la leche, el queso, los huevos, la fruta, la verdura y el aceite de oliva (0185).
+    case 'alimento_basico':
+      return 0.04;
     case 'alimento':
     case 'bebida_refrescante':
       return 0.1;

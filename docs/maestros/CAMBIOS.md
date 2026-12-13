@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 13 de diciembre** ([0185](../decisiones/0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md), **aprobada por Richi** con sus cuatro maquetas), sin cambiar de versión: el **Plan** adelanta **M12 · La carta online**, que pasa a ser **su pestaña, Carta › Carta online** (antes, «⋯»), y la lista de «AHORA» pone el IVA de cada plato (1 · 1 a 1 · 4), las bebidas en su sitio y la carta online antes de Glovo · 2; la carta para imprimir sigue en M11. La [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md) (1.5) lo dice.
+
 **También el 12 de diciembre, al acabar Glovo · 1** ([0184](../decisiones/0184-m29-glovo-los-pedidos.md)), sin cambiar de versión: el **Plan** (M29 y la lista de «AHORA») da por hecha **Glovo · 1 · Los pedidos** y pone **el IVA de cada plato** justo después, antes de Glovo · 2 (Richi, 12-dic: hoy todo lo que se lleva va al 10 %, y el alcohol y los refrescos con azúcar van al 21 %). Just Eat pasa a después de vender.
 
 **También el 12 de diciembre, después** ([0184](../decisiones/0184-m29-glovo-los-pedidos.md), **decidido por Richi**), sin cambiar de versión: el **Anexo** (10.8) dice que el ticket de un pedido de Glovo **no espera al asesor** y va por el mismo motor en Glovo · 2, con el IVA de cada plato y la forma de pago «Glovo». El de Just Eat sigue esperando.

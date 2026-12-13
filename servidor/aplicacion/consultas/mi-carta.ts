@@ -2,7 +2,9 @@ import { z } from 'zod';
 import {
   alergenosDeLaReceta,
   comoSeVeLaSeccion,
+  fechaEnElLocal,
   type CanalDeVenta,
+  type CategoriaFiscal,
   type ColorDeLaBotonera,
   type IconoDeLaSeccion,
 } from '@estook/dominio';
@@ -13,6 +15,8 @@ import { elLibroDelLocal, elVinculado, laRacionDelVinculo, type ElLibro } from '
 import { losAgotadosDelLocal, type ElAgotado } from '../agotados.ts';
 import { comoLista } from '../listas.ts';
 import { enNombreDelSistema } from '../pago.ts';
+import { elRelojYElFisco, losTiposParaHacienda } from '../desviacion.ts';
+import { loQueEsElPlato, type LoQueEsElPlato } from '../que-es-cada-plato.ts';
 
 export { losCanalesDelLocal };
 export type { UnCanal };
@@ -84,6 +88,11 @@ export interface UnPlato {
   readonly enLaCarta: boolean;
   /** De los recomendados de la casa (0120): sale en «Recomendados» del TPV y en el Panel de la sala. */
   readonly recomendado: boolean;
+  /**
+   * **Qué es para Hacienda** (0185): lo elegido o lo que propone Estook. Decide el IVA de lo que se
+   * vende para llevar.
+   */
+  readonly paraHacienda: LoQueEsElPlato;
 }
 
 /** «Entrecot de ternera · 300 g», o solo el nombre si es una unidad. */
@@ -98,6 +107,16 @@ export interface MiCarta {
   readonly secciones: readonly UnaSeccion[];
   /** Todos, también los archivados (`activo: false`), que se ven aparte. */
   readonly platos: readonly UnPlato[];
+  /**
+   * **Lo que paga cada tipo para Hacienda en este local** (0185): en el local y para llevar, con el
+   * motor fiscal y su territorio. Nulo donde no hay regla.
+   */
+  readonly tiposParaHacienda: Readonly<
+    Record<
+      CategoriaFiscal,
+      { readonly enElLocal: number | null; readonly paraLlevar: number | null }
+    >
+  >;
 }
 
 export async function puedeEditarLaCarta(contexto: Contexto, localId: string): Promise<boolean> {
@@ -135,6 +154,9 @@ interface FilaDePlato {
   distintivos: string[];
   en_la_carta: boolean;
   recomendado: boolean;
+  /** Nula sin elegir, o si la API corre antes que la migración 0163 (lección 225). */
+  categoria_fiscal: string | null;
+  seccion: string | null;
 }
 
 /**
@@ -183,7 +205,8 @@ export async function losPlatos(
       select p.id, p.seccion_id, p.nombre, p.descripcion, p.precio_centimos,
              p.foto_clave, p.miniatura_clave, p.orden, p.activo, p.version,
              p.unidades_por_racion, p.alergenos, p.picante, p.distintivos, p.en_la_carta,
-             p.recomendado,
+             p.recomendado, to_jsonb(p) ->> 'categoria_fiscal' as categoria_fiscal,
+             (select s.nombre from estook.seccion_de_carta s where s.id = p.seccion_id) as seccion,
              (select jsonb_object_agg(pp.canal::text, pp.precio_centimos)
                 from estook.precio_de_plato pp where pp.plato_id = p.id) as precios
         from estook.plato p
@@ -238,6 +261,13 @@ export async function losPlatos(
       agotado: agotados.get(f.id) ?? null,
       enLaCarta: f.en_la_carta,
       recomendado: f.recomendado,
+      paraHacienda: loQueEsElPlato({
+        categoriaFiscal: f.categoria_fiscal,
+        nombre: f.nombre,
+        seccion: f.seccion,
+        platoId: f.id,
+        libro: elLibro,
+      }),
     };
   });
 }
@@ -250,7 +280,8 @@ export const miCarta = consulta<Record<string, never>, MiCarta>({
   async ejecutar(contexto) {
     const localId = elLocalDeLaCarta(contexto);
     const puedeEditar = await puedeEditarLaCarta(contexto, localId);
-    const [canales, secciones, platos] = await Promise.all([
+    const fisco = await elRelojYElFisco(contexto, localId);
+    const [canales, secciones, platos, tiposParaHacienda] = await Promise.all([
       losCanalesDelLocal(contexto, localId, puedeEditar),
       contexto.sql<
         {
@@ -266,6 +297,7 @@ export const miCarta = consulta<Record<string, never>, MiCarta>({
          order by orden, nombre
       `,
       losPlatos(contexto, localId),
+      losTiposParaHacienda(contexto, fisco, fechaEnElLocal(contexto.ahora, fisco.zonaHoraria)),
     ]);
     return {
       puedeEditar,
@@ -279,6 +311,7 @@ export const miCarta = consulta<Record<string, never>, MiCarta>({
         iconoElegido: s.icono,
       })),
       platos,
+      tiposParaHacienda,
     };
   },
 });

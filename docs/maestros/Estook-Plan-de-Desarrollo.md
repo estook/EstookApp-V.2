@@ -526,12 +526,13 @@ HECHO       L · La limpieza: fuera Cuaderno, Pulse, Costes, Tareas y las pesta�
 AHORA       → M29 · 1 · 1 · Para llevar del local (0181, hecha)
             → M29 · 1 · 2 · Uber Eats, los pedidos (0183, hecha; falta la tienda de prueba)
             → M29 · Glovo · 1 · Los pedidos (0184, hecha; falta el acceso de Glovo)
-            → El IVA de cada plato → M29 · Glovo · 2 · La carta, el cobro y el ticket
+            → El IVA de cada plato (0185: 1 · 1 a 1 · 4) → Las bebidas en su sitio
+            → M12 · La carta online (adelantada, 0185) → M29 · Glovo · 2 · La carta, el cobro y el ticket
             → AUDITORÍA de Estook TPV, con M29 · 1 dentro, sin nada en medio
             → M29 · 2 · La carta y lo agotado en Uber → Estook Pay · 2 (0161)
             → T8 · Android → AUDITORÍA 2
 PERSONAS    → (M13 y M14, en la Ampliación) → M15 · Fichajes → M16b · APPCC
-LA CARTA    → M12 y M11 · La carta online y la carta para imprimir
+LA CARTA    → M11 · La carta para imprimir (la online, adelantada a AHORA)
 ESENCIAL    → M18 · Traer los datos de otro TPV
 EL NEGOCIO  → M21 · La exportación → M22 · Fogón 2 → M23 · Reseñas → M25 · Avisos
             → M24 · Cadena → AUDITORÍA 4
@@ -723,7 +724,7 @@ Cada ficha lleva: _Objetivo · Qué entra · Qué NO entra · Depende de · Dato
 
 ### M12 · Carta digital pública
 
-**Para el local se llama «Carta online»** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.5), y se abre desde **Carta › «⋯» › «Carta online»**, la opción con color. El menú queda en este orden: **Nueva sección · Carta online · Desde almacén · Importa tu carta**. Dentro están **el enlace de su carta, bien puesto y diseñado**, el QR para descargar o imprimir, y la carta para imprimir (M11). **Se entrega con M11, con su maqueta aprobada antes.**
+**Para el local se llama «Carta online»** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.5), y **es su pestaña, Carta › Carta online** (Richi, 13-dic; [0185](../decisiones/0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md), apartado 6), y no una opción de «⋯». Dentro están **el enlace de su carta, bien puesto y diseñado**, el QR para descargar o imprimir, qué se enseña, qué abre el QR, los precios, **cuatro diseños** y **los botones con su interruptor**. **Se adelanta**: va después de las bebidas en su sitio, con su maqueta aprobada ([`la-carta-online.html`](../maquetas/la-carta-online.html)); la carta para imprimir sigue en M11.
 
 **Entra.** Página por local con su dirección y su QR en tres formatos · marca del local · **bonita**, que es lo que ve el cliente · precios del canal elegido · filtros por alérgeno y dieta · idiomas automáticos · agotados en vivo · **los platos destacados**, de M10 (0103) · datos de contacto y enlace a reseña · caché con invalidación por evento · SEO y datos estructurados · **cero cookies**.
 

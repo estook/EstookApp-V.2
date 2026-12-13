@@ -288,6 +288,7 @@ export interface CatalogoDeReferencia {
  */
 export const NOMBRE_DE_LA_CATEGORIA_FISCAL: Readonly<Record<string, string>> = {
   alimento: 'Alimento',
+  alimento_basico: 'Pan y básicos',
   bebida_alcoholica: 'Bebida con alcohol',
   bebida_refrescante: 'Bebida sin alcohol',
   bebida_refrescante_azucarada: 'Bebida azucarada',

@@ -39,9 +39,17 @@ export type Naturaleza = (typeof NATURALEZAS)[number];
 export const MODOS_DE_CONSUMO = ['en_el_local', 'para_llevar', 'reparto'] as const;
 export type ModoDeConsumo = (typeof MODOS_DE_CONSUMO)[number];
 
-/** Clasificacion fiscal del producto. Reutilizable, no un tipo pegado a la ficha. */
+/**
+ * Clasificacion fiscal del producto. Reutilizable, no un tipo pegado a la ficha.
+ *
+ * `alimento_basico` (0185): el pan, la leche natural, el queso, los huevos, la fruta, la verdura,
+ * las legumbres y el aceite de oliva, sin elaborar. Vendidos como bien van al superreducido (art.
+ * 91.Dos.1.1º; el pan, todo el del Real Decreto 308/2019, por la resolución de la DGT de
+ * 24-feb-2025). Servidos en el local siguen siendo restauración, como todo lo demás.
+ */
 export const CATEGORIAS_FISCALES = [
   'alimento',
+  'alimento_basico',
   'bebida_alcoholica',
   'bebida_refrescante',
   'bebida_refrescante_azucarada',

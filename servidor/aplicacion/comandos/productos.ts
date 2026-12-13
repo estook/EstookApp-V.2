@@ -61,6 +61,7 @@ export const entradaCrearProducto = z
     categoria_fiscal: z
       .enum([
         'alimento',
+        'alimento_basico',
         'bebida_alcoholica',
         'bebida_refrescante',
         'bebida_refrescante_azucarada',
@@ -462,6 +463,7 @@ export const entradaCambiarProducto = z
     rendimiento: z.number().positive().max(1).optional(),
     categoria_fiscal: z.enum([
       'alimento',
+      'alimento_basico',
       'bebida_alcoholica',
       'bebida_refrescante',
       'bebida_refrescante_azucarada',

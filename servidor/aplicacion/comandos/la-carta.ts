@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   ALERGENOS,
   CANALES_DE_VENTA,
+  CATEGORIAS_FISCALES,
   CODIGOS_DE_CANAL,
   COLORES_DE_LA_BOTONERA,
   ICONOS_DE_LA_SECCION,
@@ -249,6 +250,8 @@ const unoNuevo = z
     // lleva la ración si no va por unidades (el entrecot, 300 g).
     producto_id: z.string().uuid().nullable().optional(),
     ...queSeVincula,
+    /** Lo que es para Hacienda, si se dijo al crearlo (0185). Sin él, lo propone Estook. */
+    categoria_fiscal: z.enum(CATEGORIAS_FISCALES).optional(),
   })
   .strict();
 
@@ -374,7 +377,15 @@ export const crearPlatos = comando<
       await anotar(contexto, 'crear', 'plato', platoId, localId, null, {
         nombre: nuevo.nombre,
         precio: nuevo.precio_centimos ?? null,
+        ...(nuevo.categoria_fiscal === undefined ? {} : { para_hacienda: nuevo.categoria_fiscal }),
       });
+      // Aparte, para que crear platos no falle si la API llega antes que la migración 0163.
+      if (nuevo.categoria_fiscal !== undefined) {
+        await contexto.sql`
+          update estook.plato set categoria_fiscal = ${nuevo.categoria_fiscal}::estook.categoria_fiscal
+           where id = ${platoId}::uuid
+        `;
+      }
       if (nuevo.producto_id !== undefined && nuevo.producto_id !== null) {
         await vincularUnPlato(contexto, localId, platoId, {
           productoId: nuevo.producto_id,
@@ -575,6 +586,59 @@ export const cambiarPlato = comando<EntradaCambiarPlato, { platoId: string; vers
       await anotar(contexto, 'cambiar', 'plato', entrada.plato_id, localId, eraAntes, cambiado);
     }
     return { platoId: entrada.plato_id, version: filas[0]?.version ?? antes.version };
+  },
+});
+
+/**
+ * **Decir qué es un plato para Hacienda** (0185): desde su ficha («Cambiar») o desde «Por revisar»,
+ * con un toque. Decide el IVA de lo que se vende para llevar; lo vendido antes no cambia (los tickets
+ * emitidos no se tocan). Queda en su historial, como un precio.
+ */
+export const decirQueEsElPlato = comando<
+  { plato_id: string; categoria_fiscal: (typeof CATEGORIAS_FISCALES)[number] },
+  { platoId: string }
+>({
+  nombre: 'decir_que_es_el_plato',
+  entrada: z
+    .object({
+      plato_id: z.string().uuid(),
+      categoria_fiscal: z.enum(CATEGORIAS_FISCALES),
+    })
+    .strict(),
+  exige: 'app.carta',
+
+  async ejecutar(contexto, entrada) {
+    const localId = elLocalDeLaCarta(contexto);
+    // `for update`: además del candado, aplica las políticas de escribir (0068).
+    const filas = await contexto.sql<{ categoria_fiscal: string | null }[]>`
+      select to_jsonb(p) ->> 'categoria_fiscal' as categoria_fiscal
+        from estook.plato p
+       where p.id = ${entrada.plato_id}::uuid and p.local_id = ${localId}::uuid
+         for update
+    `;
+    const antes = filas[0];
+    if (antes === undefined) {
+      throw new FalloDeAplicacion('no_existe', {
+        porque: 'Ese plato no está en esta carta, o tu acceso no deja cambiarlo.',
+      });
+    }
+    if (antes.categoria_fiscal === entrada.categoria_fiscal) return { platoId: entrada.plato_id };
+    await contexto.sql`
+      update estook.plato
+         set categoria_fiscal = ${entrada.categoria_fiscal}::estook.categoria_fiscal,
+             actualizado_en = now()
+       where id = ${entrada.plato_id}::uuid
+    `;
+    await anotar(
+      contexto,
+      'cambiar',
+      'plato',
+      entrada.plato_id,
+      localId,
+      { para_hacienda: antes.categoria_fiscal },
+      { para_hacienda: entrada.categoria_fiscal },
+    );
+    return { platoId: entrada.plato_id };
   },
 });
 

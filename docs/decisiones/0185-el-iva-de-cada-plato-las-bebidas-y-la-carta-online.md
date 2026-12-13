@@ -1,14 +1,15 @@
 # 0185 · El IVA de cada plato, las bebidas en su sitio y la carta online
 
 **Fecha:** 13 de diciembre de 2026
-**Estado:** **propuesta, con sus cuatro maquetas para aprobar.** Richi dio el visto bueno a la idea el 13-dic
+**Estado:** **aprobada el 13-dic, con sus cuatro maquetas** («ok quedan aprobadas»); **la entrega 1 · 1, en
+su rama** (apartado 8). Richi dio el visto bueno a la idea el 13-dic
 («manos a la obra») tras la auditoría de cómo se añaden las bebidas, los cafés y las copas; pidió además
 adelantar la carta online y meter «Para llevar» en la venta rápida con su IVA. Ese mismo día añadió: **quitar
 Canales de la Carta**, **Análisis** arriba en el móvil y **el alta del almacén por pasos**, «ordenado y
 bonito». En la segunda vuelta (13-dic) contestó las preguntas y pidió seis retoques, ya en las maquetas: quién
 lo usa con sentido, las cantidades en la medida que se elija, el IVA plegado en la venta rápida, el tablero de
 Glovo como estaba, los cafés y las copas siempre al final y los botones de la carta online con su interruptor.
-**No se programa nada hasta que apruebe las maquetas** (CLAUDE.md, «Sin suposiciones»). Va antes de
+Va antes de
 Glovo · 2, que la necesita ([0184](0184-m29-glovo-los-pedidos.md), apartado 3).
 **Maquetas:**
 
@@ -194,6 +195,23 @@ Glovo, Uber y Para llevar del local**. La copia del ticket dice «Copia»: el do
    envase, a Integraciones), los tipos de bebida, los tres caminos y «Cafés y copas».
 3. **La carta online** (maqueta 3).
 
+**La entrega 1, en cuatro partes** (13-dic, lo decidió la IA: cada una se prueba sola y lo de cobrar no
+se mezcla con lo de la carta). Cada parte, su rama y su pull request:
+
+- **1 · 1 · Qué es cada plato**: el sexto tipo, «Pan y básicos sin elaborar», con su regla del 4 % para llevar
+  (migraciones 0163 y 0164); la columna del plato (vacía es «lo propone Estook»); lo que propone Estook por su
+  nombre, su sección y lo que lleva del almacén; los tres fallos del catálogo (la Coca-Cola Zero, la cerveza
+  sin alcohol y la horchata); y en la Carta, **«Nuevo plato»**, **«Para Hacienda»** en la ficha y **«Por
+  revisar»**. **No cambia ningún ticket todavía**: lo vendido sigue con el tipo de siempre.
+- **1 · 2 · El IVA por modo**: cada línea del cobro con su tipo según la mesa (en el local) o para llevar y
+  reparto, el menú repartido (art. 79.Dos), la caja sin internet, el ticket con letras, «En el local | Para
+  llevar» en la venta rápida y el IVA en la hoja del pedido. Es facturación: pasa por el Anexo, capítulo 9.
+- **1 · 3 · El almacén**: los tres grupos, el alta en tres pasos y los dos fallos del almacén.
+- **1 · 4 · Reimprimir y los cafés y las copas al final** (el fallo 1).
+
+**«Añadir platos de golpe» se queda** (rediseñar no quita lo que hay): en «⋯» como «Añadir varios platos»,
+desde el «Nuevo plato» y desde el «+» de arriba, que sigue abriendo las filas de nombre y precio.
+
 Después, **Glovo · 2** (0184) y lo que estaba en pausa (la auditoría de Estook TPV, M29 · 2 y Pay · 2).
 **Al aprobarse**, cambian el Plan (M12 adelantada, y la carta online como pestaña) y la 0146 (1.5), con
 `CAMBIOS.md`.
@@ -211,3 +229,8 @@ Después, **Glovo · 2** (0184) y lo que estaba en pausa (la auditoría de Estoo
 7. **Reimprimir como icono en la tarjeta**, y no dentro de la hoja: en la hoja solo están los pedidos nuevos.
 8. **En la hoja del pedido, el IVA de cada línea a la vista** y su suma plegada; en la venta rápida, todo
    plegado.
+9. **La entrega 1, en cuatro partes** (apartado 8), y **«Añadir varios platos» en «⋯»**.
+10. **Qué se guarda al crear un plato**: lo elegido en las seis opciones; si solo se toca «¿Qué es?», lo que
+    propone Estook dentro de eso, salvo que siga dudoso (entonces queda «Por revisar»); si no se toca nada,
+    nada, y lo propone la API con lo que lleva del almacén.
+11. **El té frío se pregunta**: el de botella lleva azúcar (21 % para llevar), el hecho en casa quizá no.

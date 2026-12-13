@@ -72,6 +72,8 @@ cubrimos.» **Estook pasa de ocho apps a siete.** Dónde va cada cosa que iba a 
 
 ### 1.5 La carta, más limpia, y la carta online (M10, M11 y M12)
 
+> **Cambiado el 13-dic** ([0185](0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md), apartado 6, decidido por Richi): **la carta online es su pestaña, Carta › Carta online**, y no una opción de «⋯»; y **se adelanta**, después de las bebidas en su sitio. Lo demás de este apartado sigue.
+
 - **Fuera las tres pestañas que esperaban** en Carta › Análisis (Matriz, Por canal e Histórico):
   lo que deja cada plato vive en Servicio › Jornadas › Información («Tu carta en cuatro», 0142).
 - **Fuera la pestaña «Todos los platos».** Al entrar en Carta **se ve la carta, sin pestañas**.

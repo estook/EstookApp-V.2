@@ -3664,6 +3664,20 @@ migración) y la e2e de `para-llevar.spec.ts`, que **mide que nada se salga** de
 que **el IVA de cada plato** sea correcto en todas partes: la consulta vinculante V2254-22, leída entera, va en [lo
 investigado](legal/lo-investigado.md) (A11), y es la entrega siguiente.
 
+### El IVA de cada plato · 1 · 1 · Qué es cada plato
+
+_13 de diciembre de 2026._ Decisión [0185](decisiones/0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md)
+(migraciones 0163 y 0164), con sus cuatro maquetas aprobadas por Richi («ok quedan aprobadas»). **La base**: el
+sexto tipo, `alimento_basico` («Pan y básicos sin elaborar»), con su regla del 4 % para llevar (art. 91.Dos.1.1.º),
+la columna `plato.categoria_fiscal` (vacía es «lo propone Estook») y tres bebidas del catálogo arregladas (la
+Coca-Cola Zero, la cerveza sin alcohol y la horchata). **El dominio**: `loQueProponeEstook` (por el nombre, la
+sección y lo que lleva del almacén; lo dudoso, al tipo más alto) y `laPreguntaDeLaDuda`. **La API**: `mi_carta`
+dice qué es cada plato y lo que paga cada tipo en el local y para llevar, con el motor fiscal del territorio, y lee
+la columna con `to_jsonb` para no fallar antes de migrar; `decir_que_es_el_plato`, con su historial. **La Carta**:
+«Nuevo plato» como la maqueta, «Para Hacienda» en la ficha, el aviso «Por revisar» y su hoja. **No cambia ningún
+ticket**: eso es la 1 · 2. Las pruebas: `para-hacienda.prueba.ts` (15), `que-es-cada-plato.prueba.ts` de la base
+(5) y de la API (8), `losTiposDeLaCarta.prueba.ts` y la e2e `que-es-cada-plato.spec.ts`. Al mirarla en pantalla
+salió que **el té frío** se daba por sin azúcar: ahora se pregunta, con su prueba.
 ---
 
 ## Apéndice · el primer despliegue y lo que enseñó

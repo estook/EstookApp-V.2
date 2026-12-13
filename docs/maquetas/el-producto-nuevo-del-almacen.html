@@ -1,0 +1,3415 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>El producto nuevo del almacén</title>
+    <meta
+      name="claude:search"
+      content="Maqueta de «El producto nuevo del almacén»: dar de alta un producto en tres pasos, uno por pantalla, en una ventana en el centro: 1 · Qué es (el nombre con el catálogo, ¿qué es? comida, bebida u otro artículo, la categoría de su grupo, lo que es para Hacienda con su IVA de compra y quién lo usa: cocina, sala o limpieza), 2 · Cómo lo compras (por peso, por litros o por unidades, suelto o en envase, el precio con o sin IVA, el IVA que sale de lo que es, la cuenta hecha y el proveedor) y 3 · Lo que tienes (cuánto hay y el aviso con + y −, caduca, congelado y cómo sale en el almacén); el aceite de oliva al 4 %; y el móvil."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* VOICE   producto acabado: Estook y Estook TPV tal como se verán
+         IDEA    «qué es» × «cómo se vende» = el IVA; cada tipo, su color, siempre el mismo
+         PICTURE la app de Estook (clara) y la caja de cristal (oscura), a su tamaño real
+         COLOUR  comida ámbar · pan trigo · sin alcohol turquesa · refresco rojo · alcohol morado ·
+                 otro pizarra; lo que se toca, el naranja de Estook
+         TYPE    Montserrat, con cifras tabulares
+         LAYOUT  arriba las pantallas; el aparato en grande; debajo, qué hace */
+      :root {
+        color-scheme: light;
+        --pg: light-dark(#e9e6e0, #07090a);
+        --pgink: light-dark(#111c1f, #eef1f3);
+        --pgsuave: light-dark(#56636a, #9fb0b3);
+        --fondo: light-dark(#f1efea, #0c1215);
+        --sup: light-dark(#ffffff, #162024);
+        --sup2: light-dark(#f7f5f1, #1c272c);
+        --borde: light-dark(#e3ded5, #2a363b);
+        --borde2: light-dark(#d4cec3, #3a474d);
+        --tx: light-dark(#111c1f, #f1efea);
+        --tx2: light-dark(#4f5a5d, #b4c0c3);
+        --tx3: light-dark(#6b7477, #8f9da1);
+        --or: #ff7a00;
+        --or2: light-dark(#b85200, #ff9a3d);
+        --orbg: light-dark(#fff1e5, rgba(255, 122, 0, 0.14));
+        --bien: light-dark(#187648, #4ec98a);
+        --bienbg: light-dark(#e7f4ee, rgba(78, 201, 138, 0.14));
+        --ate: light-dark(#8a5200, #f0ae4e);
+        --atebg: light-dark(#fdf1de, rgba(240, 174, 78, 0.15));
+        --atefuerte: #e8920c;
+        --sombra: light-dark(
+          0 18px 40px -24px rgba(30, 40, 45, 0.45),
+          0 18px 40px -20px rgba(0, 0, 0, 0.8)
+        );
+        --sombra2: light-dark(
+          0 30px 70px -30px rgba(20, 30, 35, 0.55),
+          0 30px 70px -26px rgba(0, 0, 0, 0.9)
+        );
+        /* Los seis tipos para Hacienda: cada uno su color, en todas partes */
+        --t-comida: light-dark(#c25e00, #ffa24a);
+        --t-comidabg: light-dark(#fff0e1, rgba(255, 162, 74, 0.14));
+        --t-pan: light-dark(#8f6416, #e2b660);
+        --t-panbg: light-dark(#f8efdc, rgba(226, 182, 96, 0.15));
+        --t-sin: light-dark(#0b7a93, #5fcbe3);
+        --t-sinbg: light-dark(#e2f4f8, rgba(95, 203, 227, 0.14));
+        --t-ref: light-dark(#c42c47, #ff7d92);
+        --t-refbg: light-dark(#fde8ec, rgba(255, 125, 146, 0.14));
+        --t-alc: light-dark(#6a3fc9, #b498ff);
+        --t-alcbg: light-dark(#f0eafd, rgba(180, 152, 255, 0.15));
+        --t-otro: light-dark(#4b5d6a, #a9bccb);
+        --t-otrobg: light-dark(#eaeef1, rgba(169, 188, 203, 0.14));
+        /* La caja de cristal (0162): oscura de fábrica */
+        --c-bg: light-dark(#e8e5df, #0a1114);
+        --c-glass: light-dark(rgba(255, 255, 255, 0.7), rgba(23, 34, 39, 0.66));
+        --c-card: light-dark(rgba(255, 255, 255, 0.92), rgba(36, 51, 58, 0.8));
+        --c-line: light-dark(rgba(17, 28, 31, 0.1), rgba(255, 255, 255, 0.09));
+        --c-raise: light-dark(rgba(17, 28, 31, 0.05), rgba(255, 255, 255, 0.06));
+        --glovo: #ffc244;
+        --glovov: #00a082;
+      }
+      :root[data-tema='oscuro'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--pg);
+        color: var(--pgink);
+        font:
+          16px/1.5 Montserrat,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      svg.i {
+        width: 20px;
+        height: 20px;
+        flex: none;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      .band {
+        padding: clamp(24px, 4vw, 48px) max(4vw, 16px) 0;
+        max-width: 1360px;
+        margin: 0 auto;
+      }
+      h1.titulo {
+        font-size: clamp(30px, 4vw, 44px);
+        line-height: 1.05;
+        margin: 0 0 10px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .lead {
+        color: var(--pgsuave);
+        max-width: 70ch;
+        margin: 0 0 20px;
+      }
+      .mando {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 18px;
+      }
+      .grupo {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 5px;
+        border-radius: 18px;
+        background: light-dark(#fff, #12191c);
+        box-shadow: var(--sombra);
+      }
+      .grupo button {
+        min-height: 42px;
+        padding: 0 15px;
+        border-radius: 13px;
+        border: 0;
+        background: transparent;
+        font-weight: 600;
+        font-size: 14.5px;
+        cursor: pointer;
+      }
+      .grupo button[aria-pressed='true'] {
+        background: var(--or);
+        color: #111c1f;
+      }
+      .escenario {
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 0 max(4vw, 16px);
+      }
+      .marco {
+        position: relative;
+        border-radius: 22px;
+        overflow: hidden;
+        background: #05080a;
+        padding: 10px;
+        box-shadow: var(--sombra2);
+      }
+      .marco.telefono {
+        width: min(100%, 420px);
+        margin: 0 auto;
+        border-radius: 46px;
+        padding: 14px;
+      }
+      .lienzo {
+        transform-origin: 0 0;
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .telefono .lienzo {
+        border-radius: 34px;
+      }
+      .notas {
+        max-width: 1360px;
+        margin: 22px auto 60px;
+        padding: 0 max(4vw, 16px);
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 14px;
+      }
+      .nota {
+        background: light-dark(#fff, #12191c);
+        border-radius: 18px;
+        padding: 16px 18px;
+        box-shadow: var(--sombra);
+        font-size: 14.5px;
+        color: var(--pgsuave);
+      }
+      .nota b {
+        color: var(--pgink);
+        display: block;
+        font-size: 15.5px;
+        margin-bottom: 4px;
+      }
+
+      /* ═══ La app de Estook ═══════════════════════════════════════════════ */
+      .app {
+        width: 1280px;
+        height: 800px;
+        display: grid;
+        grid-template-columns: 264px 1fr;
+        background: var(--fondo);
+        color: var(--tx);
+        position: relative;
+        overflow: hidden;
+      }
+      .lado {
+        background: #0f1416;
+        color: #dfe4e4;
+        display: flex;
+        flex-direction: column;
+        padding: 18px 12px 14px;
+        gap: 4px;
+        font-size: 14.5px;
+      }
+      .marca {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        font-size: 18px;
+        padding: 0 6px 14px;
+        color: #fff;
+      }
+      .marca i {
+        width: 18px;
+        height: 22px;
+        border-radius: 3px;
+        background: linear-gradient(
+          180deg,
+          #ff9a3d 0 30%,
+          transparent 30% 40%,
+          #fff 40% 65%,
+          transparent 65% 75%,
+          #ff7a00 75%
+        );
+      }
+      .local {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: 1px solid #262f33;
+        border-radius: 16px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+        background: #151b1e;
+      }
+      .local .av {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #1d6a73, #0d3c43);
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 12px;
+        color: #fff;
+      }
+      .local b {
+        display: block;
+        font-size: 14.5px;
+        color: #fff;
+      }
+      .local small {
+        color: #8c989b;
+        font-size: 12px;
+      }
+      .nav {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 6px 8px;
+        border-radius: 14px;
+        color: #cfd6d7;
+      }
+      .nav .ic {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: #1b2326;
+      }
+      .nav .ic svg {
+        width: 17px;
+        height: 17px;
+      }
+      .nav.abierta {
+        background: #1a2225;
+        color: #fff;
+      }
+      .nav .fl {
+        margin-left: auto;
+        opacity: 0.6;
+      }
+      .sub {
+        margin: 2px 0 6px 34px;
+        border-left: 1px solid #2a3337;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .sub span {
+        padding: 7px 12px;
+        margin-left: 10px;
+        border-radius: 11px;
+        color: #a9b3b5;
+        font-size: 14px;
+      }
+      .sub span.si {
+        background: #1d2629;
+        color: #fff;
+        font-weight: 600;
+        position: relative;
+      }
+      .sub span.si::before {
+        content: '';
+        position: absolute;
+        left: -12px;
+        top: 8px;
+        bottom: 8px;
+        width: 3px;
+        border-radius: 2px;
+        background: var(--or);
+      }
+      .seccion-lado {
+        font-size: 12.5px;
+        color: #8c989b;
+        padding: 8px 8px 4px;
+        font-weight: 600;
+      }
+      .pie-lado {
+        margin-top: auto;
+        border-top: 1px solid #222b2e;
+        padding-top: 10px;
+      }
+      .derecha {
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
+      }
+      .arriba {
+        height: 64px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 32px;
+        border-bottom: 1px solid var(--borde);
+      }
+      .miga {
+        color: var(--tx3);
+        font-size: 14.5px;
+      }
+      .miga b {
+        color: var(--tx);
+        font-weight: 500;
+      }
+      .buscador {
+        margin-left: auto;
+        width: 300px;
+        height: 40px;
+        border-radius: 999px;
+        border: 1px solid var(--borde);
+        background: var(--sup);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 14px;
+        color: var(--tx3);
+        font-size: 14px;
+      }
+      .redondo {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: var(--tx2);
+      }
+      .yo {
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+        background: linear-gradient(135deg, #c8453a, #96241c);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .cuerpo {
+        flex: 1;
+        padding: 24px 32px;
+        overflow: hidden;
+        position: relative;
+      }
+      .cabecera {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+      .tile {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        box-shadow: 0 10px 20px -10px rgba(214, 72, 118, 0.7);
+      }
+      .tile.rosa {
+        background: linear-gradient(145deg, #f06d97, #c2335f);
+      }
+      .tile.ambar {
+        background: linear-gradient(145deg, #f2a43a, #b86a06);
+        box-shadow: 0 10px 20px -10px rgba(200, 120, 20, 0.7);
+      }
+      .tile svg {
+        width: 22px;
+        height: 22px;
+      }
+      .cabecera small {
+        display: block;
+        font-size: 12.5px;
+        color: var(--tx3);
+        font-weight: 600;
+      }
+      .cabecera h2 {
+        margin: 0;
+        font-size: 24px;
+        line-height: 1.1;
+        font-weight: 700;
+      }
+      .acciones {
+        margin-left: auto;
+        display: flex;
+        gap: 10px;
+      }
+      .bt {
+        height: 44px;
+        padding: 0 18px;
+        border-radius: 14px;
+        border: 1px solid var(--borde2);
+        background: var(--sup);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 14.5px;
+        white-space: nowrap;
+      }
+      .bt.pri {
+        background: var(--or);
+        border-color: var(--or);
+        color: #111c1f;
+      }
+      .bt.ancho {
+        width: 100%;
+        justify-content: center;
+      }
+      .tarjeta {
+        background: var(--sup);
+        border: 1px solid var(--borde);
+        border-radius: 22px;
+        padding: 18px 20px;
+        margin-bottom: 14px;
+      }
+      .tarjeta h3 {
+        margin: 0 0 10px;
+        font-size: 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .tarjeta h3 small {
+        color: var(--tx3);
+        font-weight: 500;
+        font-size: 13px;
+      }
+      .fila {
+        display: grid;
+        grid-template-columns: 44px 1fr auto auto;
+        gap: 14px;
+        align-items: center;
+        padding: 9px 0;
+        border-top: 1px solid var(--borde);
+        font-size: 14.5px;
+      }
+      .fila:first-of-type {
+        border-top: 0;
+      }
+      .foto {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+      }
+      .foto svg {
+        width: 20px;
+        height: 20px;
+      }
+      .f1 {
+        background: radial-gradient(circle at 30% 25%, #e7b46b, #8a4f17);
+      }
+      .f2 {
+        background: radial-gradient(circle at 30% 25%, #d9c08a, #7a5a26);
+      }
+      .f3 {
+        background: radial-gradient(circle at 30% 25%, #9bc76a, #3f6b25);
+      }
+      .f4 {
+        background: radial-gradient(circle at 30% 25%, #f08a6a, #8e2f1d);
+      }
+      .precio {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .tenue {
+        color: var(--tx3);
+        font-size: 13px;
+      }
+      /* Las pastillas de cada tipo */
+      .tipo {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .tipo svg {
+        width: 15px;
+        height: 15px;
+      }
+      .tc {
+        color: var(--t-comida);
+        background: var(--t-comidabg);
+      }
+      .tp {
+        color: var(--t-pan);
+        background: var(--t-panbg);
+      }
+      .ts {
+        color: var(--t-sin);
+        background: var(--t-sinbg);
+      }
+      .tr {
+        color: var(--t-ref);
+        background: var(--t-refbg);
+      }
+      .ta {
+        color: var(--t-alc);
+        background: var(--t-alcbg);
+      }
+      .to {
+        color: var(--t-otro);
+        background: var(--t-otrobg);
+      }
+      /* La hoja de la derecha */
+      .velo {
+        position: absolute;
+        inset: 0;
+        background: light-dark(rgba(17, 28, 31, 0.28), rgba(0, 0, 0, 0.5));
+      }
+      /* Como `Hoja` en el ordenador: una ventana en el centro, de 40rem, del alto de lo que lleva.
+         El velo tapa también la barra de la izquierda, como el fondo del <dialog>. */
+      .derecha:has(> .hoja) {
+        position: static;
+      }
+      .hoja {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 640px;
+        max-height: 760px;
+        background: var(--sup);
+        border: 1px solid var(--borde);
+        border-radius: 26px;
+        box-shadow: 0 50px 100px -40px rgba(0, 0, 0, 0.6);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        z-index: 2;
+      }
+      .hoja header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 20px 24px 14px;
+      }
+      .hoja header h3 {
+        margin: 0;
+        font-size: 21px;
+      }
+      .hoja header .redondo {
+        margin-left: auto;
+        background: var(--sup2);
+      }
+      .hoja .dentro {
+        flex: 0 1 auto;
+        min-height: 0;
+        overflow: hidden;
+        padding: 4px 24px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .hoja footer {
+        display: flex;
+        gap: 10px;
+        padding: 14px 24px 20px;
+        border-top: 1px solid var(--borde);
+        justify-content: flex-end;
+      }
+      .etq {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--tx2);
+        margin: 0 0 7px;
+      }
+      .campo {
+        height: 46px;
+        border-radius: 13px;
+        border: 1px solid var(--borde2);
+        display: flex;
+        align-items: center;
+        padding: 0 14px;
+        gap: 10px;
+        font-size: 15px;
+        background: var(--sup);
+      }
+      .campo .fl {
+        margin-left: auto;
+        color: var(--tx3);
+      }
+      .dos {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      /* ¿Qué es? */
+      .quees {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .quees button {
+        border: 1.5px solid var(--borde2);
+        background: var(--sup);
+        border-radius: 16px;
+        padding: 14px 10px 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+        font-size: 15px;
+      }
+      .quees button span {
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+        display: grid;
+        place-items: center;
+      }
+      .quees button small {
+        font-weight: 500;
+        font-size: 12px;
+        color: var(--tx3);
+        text-align: center;
+        line-height: 1.3;
+      }
+      .quees button.si {
+        border-color: var(--or);
+        background: var(--orbg);
+        box-shadow: 0 0 0 3px light-dark(rgba(255, 122, 0, 0.16), rgba(255, 122, 0, 0.22));
+      }
+      /* Para Hacienda */
+      .hacienda {
+        border-radius: 18px;
+        border: 1px solid var(--borde);
+        background: var(--sup2);
+        padding: 14px 16px;
+        display: grid;
+        gap: 12px;
+      }
+      .hacienda .arr {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .hacienda .ico {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .hacienda b {
+        font-size: 15px;
+        display: block;
+        line-height: 1.25;
+      }
+      .hacienda small {
+        color: var(--tx2);
+        font-size: 13px;
+      }
+      .hacienda a {
+        margin-left: auto;
+        color: var(--or2);
+        font-weight: 700;
+        font-size: 14px;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .tipos-iva {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .tipos-iva div {
+        border-radius: 12px;
+        background: var(--sup);
+        border: 1px solid var(--borde);
+        padding: 8px 12px;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--tx2);
+      }
+      .tipos-iva b {
+        font-size: 20px;
+        color: var(--tx);
+        font-variant-numeric: tabular-nums;
+      }
+      .tipos-iva .cambia b {
+        color: var(--t-pan);
+      }
+      .propuesto {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--bien);
+      }
+      .propuesto svg {
+        width: 15px;
+        height: 15px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chip {
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1px solid var(--borde2);
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 14px;
+        font-weight: 600;
+        background: var(--sup);
+      }
+      .chip.si {
+        background: var(--or);
+        border-color: var(--or);
+        color: #111c1f;
+      }
+      .chip svg {
+        width: 16px;
+        height: 16px;
+      }
+      /* Las seis opciones */
+      .opcion {
+        display: grid;
+        grid-template-columns: 40px 1fr auto;
+        gap: 12px;
+        align-items: center;
+        border: 1.5px solid var(--borde);
+        border-radius: 16px;
+        padding: 10px 14px;
+      }
+      .opcion.si {
+        border-color: var(--or);
+        background: var(--orbg);
+      }
+      .opcion .ico {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+      }
+      .opcion b {
+        display: block;
+        font-size: 14.5px;
+        line-height: 1.25;
+      }
+      .opcion small {
+        display: block;
+        font-size: 12.5px;
+        color: var(--tx3);
+        line-height: 1.3;
+      }
+      .pct {
+        display: grid;
+        grid-template-columns: 54px 54px;
+        gap: 6px;
+        text-align: center;
+      }
+      .pct span {
+        border-radius: 10px;
+        background: var(--sup2);
+        padding: 3px 0;
+        font-weight: 800;
+        font-size: 15px;
+        font-variant-numeric: tabular-nums;
+      }
+      .pct span.dif {
+        background: var(--atebg);
+        color: var(--ate);
+      }
+      .pct-cab {
+        display: grid;
+        grid-template-columns: 1fr 54px 54px;
+        gap: 6px;
+        text-align: center;
+        font-size: 11.5px;
+        color: var(--tx3);
+        font-weight: 700;
+        padding: 0 14px 0 66px;
+        line-height: 1.2;
+      }
+      /* Por revisar */
+      .aviso-ambar {
+        border-radius: 20px;
+        background: var(--atebg);
+        border: 1px solid light-dark(#f3d29b, rgba(240, 174, 78, 0.3));
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      .aviso-ambar .ico {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: var(--atefuerte);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .aviso-ambar b {
+        display: block;
+        color: var(--ate);
+      }
+      .aviso-ambar small {
+        color: var(--tx2);
+      }
+      .revisa {
+        border: 1px solid var(--borde);
+        border-radius: 18px;
+        padding: 14px 16px;
+        display: grid;
+        gap: 10px;
+      }
+      .revisa .que {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .revisa .que b {
+        display: block;
+        font-size: 15px;
+      }
+      .revisa .que small {
+        color: var(--tx2);
+        font-size: 13px;
+      }
+      .revisa .elegir {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .revisa .elegir button {
+        min-height: 44px;
+        border-radius: 13px;
+        border: 1.5px solid var(--borde2);
+        background: var(--sup);
+        font-weight: 700;
+        font-size: 13.5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 6px 10px;
+      }
+      .revisa .elegir button em {
+        font-style: normal;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        opacity: 0.75;
+      }
+      .resumen-tipos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      /* Tabla del almacén */
+      .tabla {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      .tabla th {
+        text-align: left;
+        font-size: 12.5px;
+        color: var(--tx3);
+        font-weight: 600;
+        padding: 0 10px 8px;
+      }
+      .tabla td {
+        padding: 10px;
+        border-top: 1px solid var(--borde);
+      }
+      .filtros {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      /* ═══ Estook TPV, la caja de cristal ═══════════════════════════════════ */
+      .caja {
+        width: 1280px;
+        height: 800px;
+        background:
+          radial-gradient(
+            900px 500px at 85% -10%,
+            light-dark(rgba(255, 140, 40, 0.18), rgba(255, 122, 0, 0.16)),
+            transparent 60%
+          ),
+          radial-gradient(
+            700px 500px at 0% 110%,
+            light-dark(rgba(0, 160, 130, 0.1), rgba(0, 160, 130, 0.1)),
+            transparent 60%
+          ),
+          var(--c-bg);
+        color: var(--tx);
+        display: flex;
+        flex-direction: column;
+        padding: 14px;
+        gap: 12px;
+        font-size: 14px;
+      }
+      .barra-caja {
+        height: 58px;
+        flex: none;
+        border-radius: 18px;
+        background: var(--c-glass);
+        border: 1px solid var(--c-line);
+        backdrop-filter: blur(16px);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 10px;
+      }
+      .barra-caja .logo {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 0 10px 0 4px;
+        font-weight: 800;
+      }
+      .barra-caja .logo small {
+        display: block;
+        font-weight: 500;
+        font-size: 11.5px;
+        color: var(--tx3);
+      }
+      .pest {
+        height: 40px;
+        padding: 0 14px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        color: var(--tx2);
+      }
+      .pest svg {
+        width: 17px;
+        height: 17px;
+      }
+      .pest.si {
+        background: var(--orbg);
+        color: var(--or2);
+        box-shadow: inset 0 0 0 1px light-dark(rgba(255, 122, 0, 0.35), rgba(255, 122, 0, 0.4));
+      }
+      .pest .n {
+        min-width: 20px;
+        height: 20px;
+        border-radius: 99px;
+        background: var(--c-raise);
+        font-size: 12px;
+        display: grid;
+        place-items: center;
+        padding: 0 5px;
+      }
+      .barra-caja .abierta {
+        margin-left: auto;
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: var(--bienbg);
+        color: var(--bien);
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+      }
+      .barra-caja .abierta::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .persona {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 8px;
+        font-weight: 700;
+        font-size: 13px;
+      }
+      .persona i {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: linear-gradient(135deg, #f0a04a, #c25e00);
+        display: grid;
+        place-items: center;
+        font-style: normal;
+        color: #fff;
+        font-size: 12px;
+      }
+      .zona {
+        flex: 1;
+        display: grid;
+        gap: 12px;
+        min-height: 0;
+      }
+      .rapida {
+        grid-template-columns: 200px 1fr 400px;
+      }
+      .vidrio {
+        border-radius: 20px;
+        background: var(--c-glass);
+        border: 1px solid var(--c-line);
+        backdrop-filter: blur(18px);
+        min-height: 0;
+        overflow: hidden;
+      }
+      .cats {
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .cat {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: 14px;
+        font-weight: 700;
+        font-size: 13.5px;
+      }
+      .cat small {
+        display: block;
+        font-weight: 500;
+        color: var(--tx3);
+        font-size: 11.5px;
+      }
+      .cat span {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        flex: none;
+      }
+      .cat span svg {
+        width: 17px;
+        height: 17px;
+      }
+      .cat.si {
+        background: light-dark(rgba(0, 160, 130, 0.12), rgba(0, 160, 130, 0.18));
+        box-shadow: inset 0 0 0 1.5px light-dark(rgba(0, 140, 115, 0.5), rgba(60, 200, 170, 0.5));
+      }
+      .productos {
+        padding: 14px;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-auto-rows: 150px;
+        gap: 10px;
+      }
+      .producto {
+        border-radius: 16px;
+        position: relative;
+        overflow: hidden;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        color: #fff;
+        font-weight: 700;
+        font-size: 14px;
+        line-height: 1.2;
+      }
+      .producto small {
+        font-weight: 600;
+        font-size: 13px;
+        opacity: 0.9;
+        font-variant-numeric: tabular-nums;
+      }
+      .producto svg {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        width: 34px;
+        height: 34px;
+        opacity: 0.9;
+      }
+      .producto .cuantas {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        min-width: 24px;
+        height: 24px;
+        border-radius: 8px;
+        background: var(--or);
+        color: #111c1f;
+        display: grid;
+        place-items: center;
+        font-size: 12.5px;
+      }
+      .p-cafe {
+        background: linear-gradient(160deg, #8a5a3a, #3d2416);
+      }
+      .p-cola {
+        background: linear-gradient(160deg, #d8344f, #6e1020);
+      }
+      .p-pan {
+        background: linear-gradient(160deg, #c99a4e, #6b4a17);
+      }
+      .p-croi {
+        background: linear-gradient(160deg, #e3a64a, #8a5512);
+      }
+      .p-agua {
+        background: linear-gradient(160deg, #3aa8c7, #0e4d63);
+      }
+      .p-zumo {
+        background: linear-gradient(160deg, #f0a43a, #a3540a);
+      }
+      .p-cana {
+        background: linear-gradient(160deg, #e8b43a, #7a5608);
+      }
+      .p-te {
+        background: linear-gradient(160deg, #6da35a, #2a4d20);
+      }
+      .ticket-caja {
+        display: flex;
+        flex-direction: column;
+      }
+      .ticket-caja header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 16px 12px;
+      }
+      .ticket-caja header .rayo {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: linear-gradient(145deg, #ffb347, #ff7a00);
+        color: #111c1f;
+        display: grid;
+        place-items: center;
+      }
+      .ticket-caja header b {
+        font-size: 18px;
+        display: block;
+      }
+      .ticket-caja header small {
+        color: var(--tx3);
+        font-size: 12.5px;
+      }
+      .segmento {
+        margin: 0 16px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        padding: 4px;
+        border-radius: 14px;
+        background: var(--c-raise);
+        border: 1px solid var(--c-line);
+      }
+      .segmento span {
+        height: 40px;
+        border-radius: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-weight: 700;
+        color: var(--tx2);
+      }
+      .segmento span svg {
+        width: 17px;
+        height: 17px;
+      }
+      .segmento span.si {
+        background: var(--or);
+        color: #111c1f;
+        box-shadow: 0 6px 14px -8px rgba(255, 122, 0, 0.9);
+      }
+      .lleva {
+        margin: 10px 16px 0;
+        font-size: 12.5px;
+        color: var(--or2);
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .lleva svg {
+        width: 15px;
+        height: 15px;
+      }
+      .lineas {
+        flex: 1;
+        padding: 8px 16px;
+        display: flex;
+        flex-direction: column;
+      }
+      .linea {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 10px;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--c-line);
+      }
+      .linea b {
+        display: block;
+        font-size: 14px;
+      }
+      .linea small {
+        color: var(--tx3);
+        font-size: 12px;
+      }
+      .linea .iva {
+        font-size: 11.5px;
+        font-weight: 800;
+        padding: 3px 7px;
+        border-radius: 7px;
+        font-variant-numeric: tabular-nums;
+      }
+      .linea .total {
+        font-weight: 700;
+        width: 64px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .desglose {
+        margin: 0 16px;
+        border-radius: 14px;
+        background: var(--c-raise);
+        border: 1px solid var(--c-line);
+        padding: 10px 12px;
+        display: grid;
+        gap: 4px;
+        font-size: 12.5px;
+        color: var(--tx2);
+      }
+      .desglose div {
+        display: flex;
+        justify-content: space-between;
+        font-variant-numeric: tabular-nums;
+      }
+      .desglose b {
+        color: var(--tx);
+      }
+      .pie-caja {
+        padding: 12px 16px 16px;
+        display: grid;
+        gap: 10px;
+      }
+      .opcionales {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .opcionales span {
+        height: 42px;
+        border-radius: 12px;
+        border: 1px solid var(--c-line);
+        background: var(--c-raise);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        font-weight: 600;
+        font-size: 13px;
+      }
+      .opcionales span.apagado {
+        opacity: 0.4;
+      }
+      .opcionales svg {
+        width: 16px;
+        height: 16px;
+      }
+      .total-caja {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding: 0 4px;
+      }
+      .total-caja small {
+        display: block;
+        font-size: 12.5px;
+        color: var(--tx3);
+        font-weight: 600;
+      }
+      .total-caja b {
+        font-size: 34px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .cobrar {
+        display: grid;
+        grid-template-columns: 1fr 1.4fr;
+        gap: 8px;
+      }
+      .cobrar span {
+        height: 56px;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-weight: 800;
+        font-size: 15.5px;
+      }
+      .cobrar .ef {
+        background: light-dark(#187648, #1f8a55);
+        color: #fff;
+      }
+      .cobrar .ta {
+        background: var(--or);
+        color: #111c1f;
+      }
+
+      /* El ticket en papel */
+      .mesa-papel {
+        width: 1280px;
+        height: 800px;
+        background:
+          radial-gradient(800px 500px at 20% 10%, light-dark(#f6f1e8, #1a2327), transparent 70%),
+          light-dark(#e7e1d6, #0e1417);
+        display: grid;
+        grid-template-columns: 420px 1fr;
+        gap: 60px;
+        align-items: center;
+        padding: 0 90px;
+        color: var(--tx);
+      }
+      .papel {
+        width: 420px;
+        background: #fffdf8;
+        color: #1b1b1b;
+        font-family: 'Courier New', ui-monospace, monospace;
+        font-size: 14px;
+        line-height: 1.45;
+        padding: 26px 26px 34px;
+        box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.55);
+        position: relative;
+        transform: rotate(-1.2deg);
+        -webkit-mask: radial-gradient(7px at 50% 100%, #0000 98%, #000) 0 0 / 16px 100%;
+      }
+      .papel .c {
+        text-align: center;
+      }
+      .papel hr {
+        border: 0;
+        border-top: 1px dashed #888;
+        margin: 10px 0;
+      }
+      .papel .l {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr) 58px 18px;
+        gap: 4px;
+      }
+      .papel .l.hijo {
+        color: #555;
+      }
+      .papel .r {
+        text-align: right;
+      }
+      .papel .gordo {
+        font-weight: 700;
+        font-size: 17px;
+      }
+      .papel .d {
+        display: grid;
+        grid-template-columns: 1fr 70px 70px 70px;
+        text-align: right;
+      }
+      .papel .d span:first-child {
+        text-align: left;
+      }
+      .explica h3 {
+        font-size: 30px;
+        margin: 0 0 12px;
+        line-height: 1.1;
+        letter-spacing: -0.01em;
+      }
+      .explica p {
+        color: var(--tx2);
+        font-size: 16px;
+        margin: 0 0 18px;
+        max-width: 56ch;
+      }
+      .explica .claves {
+        display: grid;
+        gap: 10px;
+      }
+      .explica .clave {
+        display: grid;
+        grid-template-columns: 46px 1fr auto;
+        gap: 14px;
+        align-items: center;
+        background: var(--sup);
+        border: 1px solid var(--borde);
+        border-radius: 16px;
+        padding: 12px 16px;
+      }
+      .explica .clave .letra {
+        width: 46px;
+        height: 46px;
+        border-radius: 13px;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 20px;
+      }
+      .explica .clave b {
+        display: block;
+      }
+      .explica .clave small {
+        color: var(--tx2);
+      }
+      .explica .clave .pc {
+        font-weight: 800;
+        font-size: 22px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* El pedido de Glovo */
+      .glovo-zona {
+        grid-template-columns: 1fr 560px;
+      }
+      .tablero {
+        padding: 16px;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        align-content: start;
+      }
+      .tarj-p {
+        border-radius: 18px;
+        background: var(--c-card);
+        border: 1px solid var(--c-line);
+        padding: 14px;
+        display: grid;
+        gap: 8px;
+        opacity: 0.55;
+      }
+      .tarj-p b {
+        font-size: 15px;
+      }
+      .marca-glovo {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 26px;
+        padding: 0 10px;
+        border-radius: 999px;
+        background: var(--glovo);
+        color: #1d1d1b;
+        font-weight: 800;
+        font-size: 12.5px;
+      }
+      .pedido {
+        display: flex;
+        flex-direction: column;
+      }
+      .pedido header {
+        padding: 18px 20px 10px;
+        display: grid;
+        gap: 10px;
+      }
+      .pedido header .arr {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .pedido header .codigo {
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        margin-left: auto;
+        background: var(--glovo);
+        color: #1d1d1b;
+        border-radius: 14px;
+        padding: 2px 14px;
+      }
+      .pedido header small {
+        color: var(--tx3);
+      }
+      .pedido .lineas {
+        padding: 0 20px;
+      }
+      .pie-pedido {
+        padding: 12px 20px 18px;
+        display: grid;
+        gap: 10px;
+      }
+      .botones-pedido {
+        display: grid;
+        grid-template-columns: 1fr 1.6fr;
+        gap: 10px;
+      }
+      .botones-pedido span {
+        height: 56px;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        font-weight: 800;
+        font-size: 15.5px;
+      }
+      .botones-pedido .re {
+        background: var(--c-raise);
+        border: 1px solid var(--c-line);
+      }
+      .botones-pedido .listo {
+        background: light-dark(#187648, #1f8a55);
+        color: #fff;
+      }
+
+      /* El móvil */
+      .movil {
+        width: 390px;
+        height: 844px;
+        background: var(--sup);
+        color: var(--tx);
+        display: flex;
+        flex-direction: column;
+      }
+      .movil .estado {
+        height: 44px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 26px;
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .movil header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 6px 18px 10px;
+      }
+      .movil header h3 {
+        margin: 0;
+        font-size: 20px;
+      }
+      .movil header .redondo {
+        margin-left: auto;
+        background: var(--sup2);
+      }
+      .movil .dentro {
+        flex: 1;
+        overflow: hidden;
+        padding: 4px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .movil .quees {
+        gap: 8px;
+      }
+      .movil .quees button {
+        padding: 10px 4px;
+        font-size: 13.5px;
+      }
+      .movil .quees button span {
+        width: 36px;
+        height: 36px;
+      }
+      .movil .hacienda a {
+        font-size: 13px;
+      }
+      .movil footer {
+        padding: 12px 18px 30px;
+        border-top: 1px solid var(--borde);
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 640px) {
+        .grupo button {
+          padding: 0 11px;
+          font-size: 13.5px;
+        }
+      }
+      /* ═══ El producto nuevo del almacén ═══ */
+      /* La página de Productos, como la de hoy */
+      .cab-prod {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 16px;
+      }
+      .cab-prod h2 {
+        margin: 0;
+        font-size: 24px;
+      }
+      .cab-prod small {
+        font-size: 12px;
+        color: var(--tx3);
+        font-weight: 600;
+      }
+      .vistas {
+        margin-left: auto;
+        display: flex;
+        gap: 2px;
+        padding: 4px;
+        border-radius: 14px;
+        background: var(--sup);
+        border: 1px solid var(--borde);
+      }
+      .vistas span {
+        height: 34px;
+        padding: 0 13px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--tx2);
+      }
+      .vistas span.si {
+        background: var(--sup2);
+        color: var(--tx);
+        box-shadow: inset 0 0 0 1px var(--borde2);
+      }
+      .busca-prod {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .busca-prod .campo {
+        flex: 1;
+        color: var(--tx3);
+      }
+      .lista-prod {
+        padding: 6px 18px;
+      }
+      .lp {
+        display: grid;
+        grid-template-columns: 38px 1fr 90px 90px 120px;
+        gap: 12px;
+        align-items: center;
+        padding: 9px 0;
+        border-top: 1px solid var(--borde);
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      .lp:first-child {
+        border-top: 0;
+        font-size: 12px;
+        color: var(--tx3);
+        font-weight: 600;
+      }
+      .lp span:nth-child(n + 3) {
+        text-align: right;
+      }
+      .lp small {
+        display: block;
+        color: var(--tx3);
+        font-size: 12px;
+      }
+      .lp .ini {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        font-size: 11.5px;
+        font-weight: 800;
+      }
+
+      /* La ventana: los pasos */
+      .hoja header h3 small {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--tx3);
+        margin-top: 2px;
+      }
+      .pasos {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 8px;
+        padding: 0 24px 16px;
+      }
+      .pasos span {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--tx3);
+      }
+      .pasos span::before {
+        content: '';
+        height: 5px;
+        border-radius: 99px;
+        background: var(--borde2);
+      }
+      .pasos span.hecho {
+        color: var(--tx2);
+      }
+      .pasos span.hecho::before {
+        background: light-dark(#f7b36b, #b8661a);
+      }
+      .pasos span.ahora {
+        color: var(--tx);
+      }
+      .pasos span.ahora::before {
+        background: var(--or);
+        box-shadow: 0 0 0 3px light-dark(rgba(255, 122, 0, 0.18), rgba(255, 122, 0, 0.25));
+      }
+      .pasos span i {
+        font-style: normal;
+        color: var(--or2);
+        margin-right: 4px;
+      }
+      .hoja footer .atras {
+        margin-right: auto;
+      }
+      .bt.txt {
+        border-color: transparent;
+        background: transparent;
+        color: var(--tx2);
+      }
+
+      /* Paso 1 */
+      .nombre-busca {
+        display: grid;
+        gap: 8px;
+      }
+      .nombre-busca .campo {
+        height: 52px;
+        font-size: 17px;
+        font-weight: 600;
+        border-color: var(--or);
+        box-shadow: 0 0 0 3px light-dark(rgba(255, 122, 0, 0.14), rgba(255, 122, 0, 0.2));
+      }
+      .nombre-busca .campo svg {
+        color: var(--tx3);
+      }
+      .del-catalogo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: 14px;
+        background: var(--bienbg);
+        font-size: 13.5px;
+      }
+      .del-catalogo svg {
+        width: 18px;
+        height: 18px;
+        color: var(--bien);
+        flex: none;
+      }
+      .del-catalogo b {
+        font-weight: 700;
+      }
+      .del-catalogo span {
+        color: var(--tx2);
+      }
+      .del-catalogo a {
+        margin-left: auto;
+        color: var(--tx2);
+        font-weight: 700;
+        font-size: 13px;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .dos-prop {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .prop {
+        border-radius: 16px;
+        border: 1px solid var(--borde);
+        background: var(--sup2);
+        padding: 11px 13px;
+        display: grid;
+        gap: 9px;
+        align-content: start;
+      }
+      .prop .t {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--tx3);
+      }
+      .prop .t a {
+        color: var(--or2);
+        text-decoration: none;
+        font-size: 12.5px;
+      }
+      .prop .v {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .prop .v .ico {
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .prop .v .ico svg {
+        width: 18px;
+        height: 18px;
+      }
+      .prop .v b {
+        display: block;
+        font-size: 14.5px;
+        line-height: 1.2;
+      }
+      .prop .v small {
+        font-size: 12.5px;
+        color: var(--tx2);
+      }
+      .tres-seg {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+        padding: 3px;
+        border-radius: 12px;
+        background: var(--sup);
+        border: 1px solid var(--borde);
+      }
+      .tres-seg span {
+        height: 34px;
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--tx2);
+      }
+      .tres-seg span svg {
+        width: 15px;
+        height: 15px;
+      }
+      .tres-seg span.si {
+        background: var(--or);
+        color: #111c1f;
+      }
+
+      /* Paso 2 */
+      .resumen {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 12px;
+        border-radius: 14px;
+        background: var(--sup2);
+        border: 1px solid var(--borde);
+        font-size: 14px;
+      }
+      .resumen .ico {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .resumen .ico svg {
+        width: 17px;
+        height: 17px;
+      }
+      .resumen b {
+        font-weight: 700;
+      }
+      .resumen span.tenue {
+        color: var(--tx3);
+      }
+      .resumen .tipo {
+        margin-left: auto;
+        height: 24px;
+        font-size: 11.5px;
+      }
+      .como3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .como3 div {
+        border: 1.5px solid var(--borde2);
+        border-radius: 16px;
+        padding: 12px 12px 11px;
+        display: grid;
+        gap: 3px;
+      }
+      .como3 div svg {
+        width: 20px;
+        height: 20px;
+        color: var(--tx2);
+        margin-bottom: 4px;
+      }
+      .como3 b {
+        font-size: 15px;
+      }
+      .como3 small {
+        font-size: 12px;
+        color: var(--tx3);
+      }
+      .como3 div.si {
+        border-color: var(--or);
+        background: var(--orbg);
+        box-shadow: 0 0 0 3px light-dark(rgba(255, 122, 0, 0.16), rgba(255, 122, 0, 0.22));
+      }
+      .como3 div.si svg {
+        color: var(--or2);
+      }
+      .envase {
+        display: grid;
+        grid-template-columns: auto 1fr 90px 64px;
+        gap: 8px;
+        align-items: center;
+      }
+      .envase .dos-seg {
+        display: flex;
+        gap: 4px;
+        padding: 3px;
+        border-radius: 12px;
+        border: 1px solid var(--borde);
+      }
+      .envase .dos-seg span {
+        height: 38px;
+        padding: 0 12px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--tx2);
+      }
+      .envase .dos-seg span.si {
+        background: var(--or);
+        color: #111c1f;
+      }
+      .envase .campo {
+        height: 44px;
+      }
+      .precio-caja {
+        border-radius: 18px;
+        border: 1px solid var(--borde);
+        padding: 14px;
+        display: grid;
+        gap: 10px;
+      }
+      .precio-caja .fila-p {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 10px;
+        align-items: end;
+      }
+      .precio-caja .grande {
+        height: 54px;
+        font-size: 22px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .precio-caja .grande em {
+        font-style: normal;
+        margin-left: auto;
+        color: var(--tx3);
+        font-weight: 600;
+        font-size: 17px;
+      }
+      .iva-fijo {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .iva-fijo .dos-seg {
+        display: flex;
+        gap: 3px;
+        padding: 3px;
+        border-radius: 12px;
+        border: 1px solid var(--borde);
+      }
+      .iva-fijo .dos-seg span {
+        height: 44px;
+        padding: 0 11px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--tx2);
+      }
+      .iva-fijo .dos-seg span.si {
+        background: var(--sup2);
+        color: var(--tx);
+        box-shadow: inset 0 0 0 1px var(--borde2);
+      }
+      .iva-fijo .tipo {
+        height: 50px;
+        border-radius: 12px;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0;
+        padding: 0 12px;
+        font-size: 16px;
+        line-height: 1.1;
+      }
+      .iva-fijo .tipo small {
+        font-size: 10.5px;
+        font-weight: 600;
+        opacity: 0.85;
+      }
+      .sale-a {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        border-radius: 12px;
+        background: var(--orbg);
+        padding: 10px 13px;
+        font-size: 14px;
+      }
+      .sale-a b {
+        font-size: 18px;
+        font-variant-numeric: tabular-nums;
+      }
+      .sale-a span {
+        color: var(--tx2);
+      }
+
+      /* Paso 3 */
+      .dos-num {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .num-caja {
+        border-radius: 18px;
+        border: 1px solid var(--borde);
+        padding: 13px 14px;
+        display: grid;
+        gap: 10px;
+      }
+      .num-caja .t {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--tx2);
+      }
+      .num-caja .t svg {
+        width: 17px;
+        height: 17px;
+      }
+      .paso-num {
+        display: grid;
+        grid-template-columns: 44px 1fr 44px;
+        align-items: center;
+        gap: 8px;
+      }
+      .paso-num span {
+        width: 44px;
+        height: 44px;
+        border-radius: 13px;
+        background: var(--sup2);
+        border: 1px solid var(--borde2);
+        display: grid;
+        place-items: center;
+      }
+      .paso-num span.mas {
+        background: var(--or);
+        border-color: var(--or);
+        color: #111c1f;
+      }
+      .paso-num b {
+        text-align: center;
+        font-size: 26px;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .paso-num b small {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--tx3);
+        margin-top: 3px;
+      }
+      .num-caja .nota-n {
+        font-size: 12.5px;
+        color: var(--tx3);
+        text-align: center;
+      }
+      .caduca {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .fila-dato {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-radius: 16px;
+        border: 1px solid var(--borde);
+        padding: 10px 13px;
+      }
+      .fila-dato .ico {
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .fila-dato .ico svg {
+        width: 18px;
+        height: 18px;
+      }
+      .fila-dato b {
+        display: block;
+        font-size: 14px;
+      }
+      .fila-dato small {
+        font-size: 12.5px;
+        color: var(--tx3);
+      }
+      .fila-dato .der {
+        margin-left: auto;
+        font-weight: 700;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      .interr-p {
+        width: 40px;
+        height: 24px;
+        border-radius: 99px;
+        background: var(--borde2);
+        position: relative;
+        margin-left: auto;
+        flex: none;
+      }
+      .interr-p::after {
+        content: '';
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #fff;
+      }
+      .asi-queda {
+        border-radius: 18px;
+        background: light-dark(
+          linear-gradient(135deg, #fff6ec, #f3f8f6),
+          linear-gradient(135deg, #2a1d10, #10221f)
+        );
+        border: 1px solid var(--borde);
+        padding: 10px 14px;
+      }
+      .asi-queda p {
+        margin: 0 0 4px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--tx3);
+      }
+      .asi-queda .lp {
+        border: 0;
+        padding: 2px 0;
+        grid-template-columns: 38px 1fr 70px 110px;
+        font-size: 14px;
+        color: var(--tx);
+        font-weight: 400;
+      }
+      .ic-hielo {
+        background: light-dark(#e3f1fb, rgba(80, 160, 220, 0.18));
+        color: light-dark(#2a78b5, #8cc6f0);
+      }
+      .ic-cal {
+        background: light-dark(#fdeee2, rgba(255, 122, 0, 0.16));
+        color: var(--or2);
+      }
+      .ic-prov {
+        background: light-dark(#ece9fb, rgba(140, 120, 240, 0.18));
+        color: light-dark(#5a46c8, #b3a6f5);
+      }
+      /* El móvil */
+      .movil .pasos {
+        padding: 0 18px 12px;
+      }
+      .movil .dos-prop {
+        grid-template-columns: 1fr;
+      }
+      .movil .nombre-busca .campo {
+        height: 48px;
+        font-size: 16px;
+      }
+      .movil .del-catalogo {
+        font-size: 12.5px;
+      }
+    </style>
+  </head>
+  <body>
+    <!--ICONOS--><svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol
+        id="i-Buscar"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </symbol>
+      <symbol
+        id="i-Avisos"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+        <path
+          d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"
+        />
+      </symbol>
+      <symbol
+        id="i-Almacen"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"
+        />
+        <path d="M12 22V12" />
+        <path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7" />
+        <path d="m7.5 4.27 9 5.15" />
+      </symbol>
+      <symbol
+        id="i-Anadir"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M5 12h14" />
+        <path d="M12 5v14" />
+      </symbol>
+      <symbol
+        id="i-Cerrar"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M18 6 6 18" />
+        <path d="m6 6 12 12" />
+      </symbol>
+      <symbol
+        id="i-Bien"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="m9 12 2 2 4-4" />
+      </symbol>
+      <symbol
+        id="i-Cubiertos"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8" />
+        <path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7" />
+        <path d="m2.1 21.8 6.4-6.3" />
+        <path d="m19 5-7 7" />
+      </symbol>
+      <symbol
+        id="i-Refresco"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="m6 8 1.75 12.28a2 2 0 0 0 2 1.72h4.54a2 2 0 0 0 2-1.72L18 8" />
+        <path d="M5 8h14" />
+        <path d="M7 15a6.47 6.47 0 0 1 5 0 6.47 6.47 0 0 0 5 0" />
+        <path d="m12 8 1-6h2" />
+      </symbol>
+      <symbol
+        id="i-Etiqueta"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"
+        />
+        <circle cx="7.5" cy="7.5" r=".5" />
+      </symbol>
+      <symbol
+        id="i-Cerveza"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M17 11h1a3 3 0 0 1 0 6h-1" />
+        <path d="M9 12v6" />
+        <path d="M13 12v6" />
+        <path
+          d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5Z"
+        />
+        <path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" />
+      </symbol>
+      <symbol
+        id="i-ModoCocina"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"
+        />
+        <path d="M6 17h12" />
+      </symbol>
+      <symbol
+        id="i-Vino"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M8 22h8" />
+        <path d="M7 10h10" />
+        <path d="M12 15v7" />
+        <path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z" />
+      </symbol>
+      <symbol
+        id="i-Limpieza"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"
+        />
+        <path d="M20 3v4" />
+        <path d="M22 5h-4" />
+        <path d="M4 17v2" />
+        <path d="M5 18H3" />
+      </symbol>
+      <symbol
+        id="i-Adelante"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M5 12h14" />
+        <path d="m12 5 7 7-7 7" />
+      </symbol>
+      <symbol
+        id="i-Carne"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12.5" cy="8.5" r="2.5" />
+        <path
+          d="M12.5 2a6.5 6.5 0 0 0-6.22 4.6c-1.1 3.13-.78 3.9-3.18 6.08A3 3 0 0 0 5 18c4 0 8.4-1.8 11.4-4.3A6.5 6.5 0 0 0 12.5 2Z"
+        />
+        <path
+          d="m18.5 6 2.19 4.5a6.48 6.48 0 0 1 .31 2 6.49 6.49 0 0 1-2.6 5.2C15.4 20.2 11 22 7 22a3 3 0 0 1-2.68-1.66L2.4 16.5"
+        />
+      </symbol>
+      <symbol
+        id="i-Agua"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M5.116 4.104A1 1 0 0 1 6.11 3h11.78a1 1 0 0 1 .994 1.105L17.19 20.21A2 2 0 0 1 15.2 22H8.8a2 2 0 0 1-2-1.79z"
+        />
+        <path d="M6 12a5 5 0 0 1 6 0 5 5 0 0 0 6 0" />
+      </symbol>
+      <symbol
+        id="i-FlechaAbajo"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </symbol>
+      <symbol
+        id="i-Organizacion"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
+        <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+        <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
+        <path d="M10 6h4" />
+        <path d="M10 10h4" />
+        <path d="M10 14h4" />
+        <path d="M10 18h4" />
+      </symbol>
+      <symbol
+        id="i-Atras"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="m12 19-7-7 7-7" />
+        <path d="M19 12H5" />
+      </symbol>
+      <symbol
+        id="i-Quitar"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M5 12h14" />
+      </symbol>
+      <symbol
+        id="i-Calendario"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M8 2v4" />
+        <path d="M16 2v4" />
+        <rect width="18" height="18" x="3" y="4" rx="2" />
+        <path d="M3 10h18" />
+        <path d="M8 14h.01" />
+        <path d="M12 14h.01" />
+        <path d="M16 14h.01" />
+        <path d="M8 18h.01" />
+        <path d="M12 18h.01" />
+        <path d="M16 18h.01" />
+      </symbol>
+      <symbol
+        id="i-Congelado"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="m10 20-1.25-2.5L6 18" />
+        <path d="M10 4 8.75 6.5 6 6" />
+        <path d="m14 20 1.25-2.5L18 18" />
+        <path d="m14 4 1.25 2.5L18 6" />
+        <path d="m17 21-3-6h-4" />
+        <path d="m17 3-3 6 1.5 3" />
+        <path d="M2 12h6.5L10 9" />
+        <path d="m20 10-1.5 2 1.5 2" />
+        <path d="M22 12h-6.5L14 15" />
+        <path d="m4 10 1.5 2L4 14" />
+        <path d="m7 21 3-6-1.5-3" />
+        <path d="m7 3 3 6h4" />
+      </symbol>
+      <symbol
+        id="i-Hecho"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M20 6 9 17l-5-5" />
+      </symbol>
+      <symbol
+        id="i-Pan"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M2 22 16 8" />
+        <path
+          d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"
+        />
+        <path
+          d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"
+        />
+        <path
+          d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"
+        />
+        <path d="M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4Z" />
+        <path
+          d="M11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z"
+        />
+        <path
+          d="M15.47 13.47 17 15l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z"
+        />
+        <path
+          d="M19.47 9.47 21 11l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L13 11l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z"
+        />
+      </symbol>
+      <symbol
+        id="i-Inicio"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+        <path
+          d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+        />
+      </symbol>
+      <symbol
+        id="i-Escandallos"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <rect width="16" height="20" x="4" y="2" rx="2" />
+        <line x1="8" x2="16" y1="6" y2="6" />
+        <line x1="16" x2="16" y1="14" y2="18" />
+        <path d="M16 10h.01" />
+        <path d="M12 10h.01" />
+        <path d="M8 10h.01" />
+        <path d="M12 14h.01" />
+        <path d="M8 14h.01" />
+        <path d="M12 18h.01" />
+        <path d="M8 18h.01" />
+      </symbol>
+      <symbol
+        id="i-FlechaDerecha"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="m9 18 6-6-6-6" />
+      </symbol>
+      <symbol
+        id="i-Carta"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M12 7v14" />
+        <path
+          d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"
+        />
+      </symbol>
+      <symbol
+        id="i-Ajustes"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
+        />
+        <circle cx="12" cy="12" r="3" />
+      </symbol></svg
+    ><!--/ICONOS-->
+    <section class="band">
+      <h1 class="titulo">El producto nuevo del almacén</h1>
+      <p class="lead">
+        Hoy es una sola página larga, con todo seguido. Ahora va en <b>tres pasos</b>, uno por
+        pantalla: <b>qué es</b>, <b>cómo lo compras</b> y <b>lo que tienes</b>. Con el catálogo, los
+        tres vienen casi rellenos y se pasa con «Siguiente».
+      </p>
+      <div class="mando">
+        <div class="grupo" role="group" aria-label="Pantallas">
+          <button data-e="paso1" aria-pressed="true">1 · Qué es</button>
+          <button data-e="paso2" aria-pressed="false">2 · Cómo lo compras</button>
+          <button data-e="paso3" aria-pressed="false">3 · Lo que tienes</button>
+          <button data-e="comida" aria-pressed="false">Si es comida</button>
+          <button data-e="movil" aria-pressed="false">Móvil</button>
+        </div>
+        <div class="grupo" role="group" aria-label="Tema">
+          <button data-tema="claro" aria-pressed="true">Claro</button>
+          <button data-tema="oscuro" aria-pressed="false">Oscuro</button>
+        </div>
+      </div>
+    </section>
+
+    <template id="fondo">
+      <div class="arriba">
+        <span class="miga">Almacén / <b>Productos</b></span>
+        <span class="buscador"
+          ><svg class="i"><use href="#i-Buscar" /></svg>Buscar productos, personas…</span
+        >
+        <span class="redondo"
+          ><svg class="i"><use href="#i-Avisos" /></svg
+        ></span>
+        <span class="yo">R</span>
+      </div>
+      <div class="cuerpo">
+        <div class="cab-prod">
+          <span class="tile ambar"
+            ><svg class="i"><use href="#i-Almacen" /></svg
+          ></span>
+          <div>
+            <small>Almacén</small>
+            <h2>Productos</h2>
+          </div>
+          <div class="vistas">
+            <span class="si">Todo</span><span>Bajo mínimo</span><span>Congelados</span
+            ><span>Valor</span>
+          </div>
+        </div>
+        <div class="busca-prod">
+          <div class="campo">
+            <svg class="i"><use href="#i-Buscar" /></svg>Buscar un producto o su código…
+          </div>
+          <span class="bt">Hacer inventario</span>
+          <span class="bt pri"
+            ><svg class="i"><use href="#i-Anadir" /></svg>Añadir producto</span
+          >
+        </div>
+        <div class="filtros">
+          <span class="chip si">Todo</span><span class="chip">Cocina · 18</span
+          ><span class="chip">Sala · 8</span><span class="chip">Todas las categorías</span>
+        </div>
+        <div class="tarjeta lista-prod">
+          <div class="lp">
+            <span></span><span>Producto</span><span>Hay</span><span>Dura</span><span>Coste</span>
+          </div>
+          <div class="lp">
+            <span class="ini tc">AG</span><span>Aceite de girasol<small>Garrafa de 5 l</small></span
+            ><span>3 l</span><span>748 días</span><span>2,10 €/l</span>
+          </div>
+          <div class="lp">
+            <span class="ini tp">AF</span
+            ><span>Albahaca fresca<small>Caja de 5 bandejas</small></span
+            ><span>2 ud</span><span>—</span><span>1,36 €/ud</span>
+          </div>
+          <div class="lp">
+            <span class="ini ta">BC</span
+            ><span>Barril de cerveza sin filtrar<small>Barril de 50 l</small></span
+            ><span>50 l</span><span>140 días</span><span>0,56 €/l</span>
+          </div>
+          <div class="lp">
+            <span class="ini ts">CL</span><span>Caffè latte<small>Unidad de 250 ml</small></span
+            ><span>24 ud</span><span>—</span><span>0,73 €/ud</span>
+          </div>
+          <div class="lp">
+            <span class="ini tc">CB</span><span>Cebolla blanca<small>Saco de 10 kg</small></span
+            ><span>8 kg</span><span>21 días</span><span>0,98 €/kg</span>
+          </div>
+          <div class="lp">
+            <span class="ini tr">FN</span><span>Fanta Naranja<small>Caja de 24 latas</small></span
+            ><span>26 ud</span><span>180 días</span><span>0,45 €/ud</span>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <div class="escenario">
+      <!-- ═══ Paso 1 · Qué es ═══ -->
+      <div class="marco" data-escena="paso1">
+        <div class="lienzo">
+          <div class="app">
+            <aside class="lado" data-lado="almacen"></aside>
+            <div class="derecha" data-fondo>
+              <div class="velo"></div>
+              <section class="hoja">
+                <header>
+                  <h3>Un producto nuevo</h3>
+                  <span class="redondo"
+                    ><svg class="i"><use href="#i-Cerrar" /></svg
+                  ></span>
+                </header>
+                <div class="pasos">
+                  <span class="ahora"
+                    ><b><i>1</i>Qué es</b></span
+                  ><span
+                    ><b><i>2</i>Cómo lo compras</b></span
+                  ><span
+                    ><b><i>3</i>Lo que tienes</b></span
+                  >
+                </div>
+                <div class="dentro">
+                  <div class="nombre-busca">
+                    <div class="campo">
+                      <svg class="i"><use href="#i-Buscar" /></svg>Mahou Clásica barril
+                    </div>
+                    <div class="del-catalogo">
+                      <svg class="i"><use href="#i-Bien" /></svg
+                      ><span><b>Del catálogo:</b> cerveza de barril · barril de 30 l · gluten</span
+                      ><a href="#">Otro</a>
+                    </div>
+                  </div>
+                  <div>
+                    <p class="etq">¿Qué es?</p>
+                    <div class="quees">
+                      <button>
+                        <span class="tc"
+                          ><svg class="i"><use href="#i-Cubiertos" /></svg></span
+                        >Comida
+                      </button>
+                      <button class="si">
+                        <span class="ts"
+                          ><svg class="i"><use href="#i-Refresco" /></svg></span
+                        >Bebida
+                      </button>
+                      <button>
+                        <span class="to"
+                          ><svg class="i"><use href="#i-Etiqueta" /></svg></span
+                        >Otro artículo
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <p class="etq">Categoría</p>
+                    <div class="chips">
+                      <span class="chip">Aguas</span><span class="chip">Refrescos</span
+                      ><span class="chip">Zumos</span><span class="chip si">Cervezas</span
+                      ><span class="chip">Vinos y cava</span
+                      ><span class="chip">Licores y destilados</span
+                      ><span class="chip">Café e infusiones</span
+                      ><span class="chip"
+                        ><svg class="i"><use href="#i-Anadir" /></svg>Otra</span
+                      >
+                    </div>
+                  </div>
+                  <div class="dos-prop">
+                    <div class="prop">
+                      <div class="t">Para Hacienda <a href="#">Cambiar</a></div>
+                      <div class="v">
+                        <span class="ico ta"
+                          ><svg class="i"><use href="#i-Cerveza" /></svg
+                        ></span>
+                        <div><b>Con alcohol</b><small>Por ser de Cervezas · IVA 21 %</small></div>
+                      </div>
+                    </div>
+                    <div class="prop">
+                      <div class="t">Quién lo usa</div>
+                      <div class="tres-seg">
+                        <span
+                          ><svg class="i"><use href="#i-ModoCocina" /></svg>Cocina</span
+                        ><span class="si"
+                          ><svg class="i"><use href="#i-Vino" /></svg>Sala</span
+                        ><span
+                          ><svg class="i"><use href="#i-Limpieza" /></svg>Limpieza</span
+                        >
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <footer>
+                  <span class="bt txt atras">Dejarlo</span>
+                  <span class="bt pri"
+                    >Siguiente<svg class="i"><use href="#i-Adelante" /></svg
+                  ></span>
+                </footer>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Paso 2 · Cómo lo compras ═══ -->
+      <div class="marco" data-escena="paso2" hidden>
+        <div class="lienzo">
+          <div class="app">
+            <aside class="lado" data-lado="almacen"></aside>
+            <div class="derecha" data-fondo>
+              <div class="velo"></div>
+              <section class="hoja">
+                <header>
+                  <h3>Un producto nuevo</h3>
+                  <span class="redondo"
+                    ><svg class="i"><use href="#i-Cerrar" /></svg
+                  ></span>
+                </header>
+                <div class="pasos">
+                  <span class="hecho"
+                    ><b><i>1</i>Qué es</b></span
+                  ><span class="ahora"
+                    ><b><i>2</i>Cómo lo compras</b></span
+                  ><span
+                    ><b><i>3</i>Lo que tienes</b></span
+                  >
+                </div>
+                <div class="dentro">
+                  <div class="resumen">
+                    <span class="ico ta"
+                      ><svg class="i"><use href="#i-Cerveza" /></svg></span
+                    ><b>Mahou Clásica barril</b><span class="tenue">Cervezas · Sala</span
+                    ><span class="tipo ta">Con alcohol</span>
+                  </div>
+                  <div class="como3">
+                    <div>
+                      <svg class="i"><use href="#i-Carne" /></svg><b>Por peso</b
+                      ><small>Carne, fruta, pescado</small>
+                    </div>
+                    <div class="si">
+                      <svg class="i"><use href="#i-Agua" /></svg><b>Por litros</b
+                      ><small>Barril, aceite, leche</small>
+                    </div>
+                    <div>
+                      <svg class="i"><use href="#i-Almacen" /></svg><b>Por unidades</b
+                      ><small>Latas, botellas, huevos</small>
+                    </div>
+                  </div>
+                  <div>
+                    <p class="etq">Cómo viene</p>
+                    <div class="envase">
+                      <div class="dos-seg">
+                        <span>Suelto</span><span class="si">En envase</span>
+                      </div>
+                      <div class="campo">
+                        Barril<svg class="i fl"><use href="#i-FlechaAbajo" /></svg>
+                      </div>
+                      <div class="campo num">30</div>
+                      <div class="campo">l</div>
+                    </div>
+                  </div>
+                  <div class="precio-caja">
+                    <div class="fila-p">
+                      <div>
+                        <p class="etq">Precio del barril</p>
+                        <div class="campo grande">66,00<em>€</em></div>
+                      </div>
+                      <div class="iva-fijo">
+                        <div class="dos-seg">
+                          <span class="si">Sin IVA</span><span>Con IVA</span>
+                        </div>
+                        <span class="tipo ta">21 %<small>IVA</small></span>
+                      </div>
+                    </div>
+                    <div class="sale-a">
+                      <span>Sale a</span><b>2,20 € el litro</b><span>sin IVA</span>
+                    </div>
+                  </div>
+                  <div class="fila-dato">
+                    <span class="ico ic-prov"
+                      ><svg class="i"><use href="#i-Organizacion" /></svg
+                    ></span>
+                    <div><b>Proveedor</b><small>A quien se lo pides</small></div>
+                    <span class="der">Bebidas del Norte</span
+                    ><svg class="i" style="color: var(--tx3)"><use href="#i-FlechaAbajo" /></svg>
+                  </div>
+                </div>
+                <footer>
+                  <span class="bt txt atras"
+                    ><svg class="i"><use href="#i-Atras" /></svg>Atrás</span
+                  >
+                  <span class="bt pri"
+                    >Siguiente<svg class="i"><use href="#i-Adelante" /></svg
+                  ></span>
+                </footer>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Paso 3 · Lo que tienes ═══ -->
+      <div class="marco" data-escena="paso3" hidden>
+        <div class="lienzo">
+          <div class="app">
+            <aside class="lado" data-lado="almacen"></aside>
+            <div class="derecha" data-fondo>
+              <div class="velo"></div>
+              <section class="hoja">
+                <header>
+                  <h3>Un producto nuevo</h3>
+                  <span class="redondo"
+                    ><svg class="i"><use href="#i-Cerrar" /></svg
+                  ></span>
+                </header>
+                <div class="pasos">
+                  <span class="hecho"
+                    ><b><i>1</i>Qué es</b></span
+                  ><span class="hecho"
+                    ><b><i>2</i>Cómo lo compras</b></span
+                  ><span class="ahora"
+                    ><b><i>3</i>Lo que tienes</b></span
+                  >
+                </div>
+                <div class="dentro">
+                  <div class="dos-num">
+                    <div class="num-caja">
+                      <div class="t">
+                        <svg class="i"><use href="#i-Almacen" /></svg>Cuánto hay ahora
+                      </div>
+                      <div class="paso-num">
+                        <span
+                          ><svg class="i"><use href="#i-Quitar" /></svg></span
+                        ><b>2<small>barriles · 60 l</small></b
+                        ><span class="mas"
+                          ><svg class="i"><use href="#i-Anadir" /></svg
+                        ></span>
+                      </div>
+                    </div>
+                    <div class="num-caja">
+                      <div class="t">
+                        <svg class="i"><use href="#i-Avisos" /></svg>Avísame si baja de
+                      </div>
+                      <div class="paso-num">
+                        <span
+                          ><svg class="i"><use href="#i-Quitar" /></svg></span
+                        ><b>1<small>barril · 30 l</small></b
+                        ><span class="mas"
+                          ><svg class="i"><use href="#i-Anadir" /></svg
+                        ></span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="caduca">
+                    <div class="fila-dato">
+                      <span class="ico ic-cal"
+                        ><svg class="i"><use href="#i-Calendario" /></svg
+                      ></span>
+                      <div><b>Caduca el</b><small>La fecha más próxima</small></div>
+                      <span class="der">14/03/2027</span>
+                    </div>
+                    <div class="fila-dato">
+                      <span class="ico ic-hielo"
+                        ><svg class="i"><use href="#i-Congelado" /></svg
+                      ></span>
+                      <div><b>Congelado</b><small>Sale en «Congelados»</small></div>
+                      <span class="interr-p"></span>
+                    </div>
+                  </div>
+                  <div class="asi-queda">
+                    <p>Así sale en tu almacén</p>
+                    <div class="lp">
+                      <span class="ini ta">MC</span
+                      ><span>Mahou Clásica barril<small>Barril de 30 l · Cervezas</small></span
+                      ><span>60 l</span><span>2,20 €/l<small>66,00 € el barril</small></span>
+                    </div>
+                  </div>
+                </div>
+                <footer>
+                  <span class="bt txt atras"
+                    ><svg class="i"><use href="#i-Atras" /></svg>Atrás</span
+                  >
+                  <span class="bt pri"
+                    ><svg class="i"><use href="#i-Hecho" /></svg>Guardar el producto</span
+                  >
+                </footer>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Si es comida ═══ -->
+      <div class="marco" data-escena="comida" hidden>
+        <div class="lienzo">
+          <div class="app">
+            <aside class="lado" data-lado="almacen"></aside>
+            <div class="derecha" data-fondo>
+              <div class="velo"></div>
+              <section class="hoja">
+                <header>
+                  <h3>Un producto nuevo</h3>
+                  <span class="redondo"
+                    ><svg class="i"><use href="#i-Cerrar" /></svg
+                  ></span>
+                </header>
+                <div class="pasos">
+                  <span class="ahora"
+                    ><b><i>1</i>Qué es</b></span
+                  ><span
+                    ><b><i>2</i>Cómo lo compras</b></span
+                  ><span
+                    ><b><i>3</i>Lo que tienes</b></span
+                  >
+                </div>
+                <div class="dentro">
+                  <div class="nombre-busca">
+                    <div class="campo">
+                      <svg class="i"><use href="#i-Buscar" /></svg>Aceite de oliva virgen extra
+                    </div>
+                    <div class="del-catalogo">
+                      <svg class="i"><use href="#i-Bien" /></svg
+                      ><span><b>Del catálogo:</b> aceite de oliva · garrafa de 5 l</span
+                      ><a href="#">Otro</a>
+                    </div>
+                  </div>
+                  <div>
+                    <p class="etq">¿Qué es?</p>
+                    <div class="quees">
+                      <button class="si">
+                        <span class="tc"
+                          ><svg class="i"><use href="#i-Cubiertos" /></svg></span
+                        >Comida
+                      </button>
+                      <button>
+                        <span class="ts"
+                          ><svg class="i"><use href="#i-Refresco" /></svg></span
+                        >Bebida
+                      </button>
+                      <button>
+                        <span class="to"
+                          ><svg class="i"><use href="#i-Etiqueta" /></svg></span
+                        >Otro artículo
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <p class="etq">Categoría</p>
+                    <div class="chips">
+                      <span class="chip">Verduras</span><span class="chip">Frutas</span
+                      ><span class="chip">Carnes</span><span class="chip">Pescados</span
+                      ><span class="chip">Lácteos</span><span class="chip">Huevos</span
+                      ><span class="chip si">Aceites y grasas</span
+                      ><span class="chip">Harinas y panadería</span
+                      ><span class="chip">Conservas</span><span class="chip">Especias</span
+                      ><span class="chip">Congelados</span
+                      ><span class="chip"
+                        ><svg class="i"><use href="#i-Anadir" /></svg>Otra</span
+                      >
+                    </div>
+                  </div>
+                  <div class="dos-prop">
+                    <div class="prop">
+                      <div class="t">Para Hacienda <a href="#">Cambiar</a></div>
+                      <div class="v">
+                        <span class="ico tp"
+                          ><svg class="i"><use href="#i-Pan" /></svg
+                        ></span>
+                        <div>
+                          <b>Básico sin elaborar</b><small>Por ser de oliva · IVA 4 %</small>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="prop">
+                      <div class="t">Quién lo usa</div>
+                      <div class="tres-seg">
+                        <span class="si"
+                          ><svg class="i"><use href="#i-ModoCocina" /></svg>Cocina</span
+                        ><span
+                          ><svg class="i"><use href="#i-Vino" /></svg>Sala</span
+                        ><span
+                          ><svg class="i"><use href="#i-Limpieza" /></svg>Limpieza</span
+                        >
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <footer>
+                  <span class="bt txt atras">Dejarlo</span>
+                  <span class="bt pri"
+                    >Siguiente<svg class="i"><use href="#i-Adelante" /></svg
+                  ></span>
+                </footer>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Móvil ═══ -->
+      <div class="marco telefono" data-escena="movil" hidden>
+        <div class="lienzo">
+          <div class="movil">
+            <div class="estado"><span>13:42</span><span>●●● 5G</span></div>
+            <header>
+              <h3>Un producto nuevo</h3>
+              <span class="redondo"
+                ><svg class="i"><use href="#i-Cerrar" /></svg
+              ></span>
+            </header>
+            <div class="pasos">
+              <span class="hecho"
+                ><b><i>1</i>Qué es</b></span
+              ><span class="hecho"
+                ><b><i>2</i>Cómo</b></span
+              ><span class="ahora"
+                ><b><i>3</i>Lo que tienes</b></span
+              >
+            </div>
+            <div class="dentro">
+              <div class="resumen">
+                <span class="ico ta"
+                  ><svg class="i"><use href="#i-Cerveza" /></svg></span
+                ><b>Mahou Clásica barril</b><span class="tipo ta">Con alcohol</span>
+              </div>
+              <div class="num-caja">
+                <div class="t">
+                  <svg class="i"><use href="#i-Almacen" /></svg>Cuánto hay ahora
+                </div>
+                <div class="paso-num">
+                  <span
+                    ><svg class="i"><use href="#i-Quitar" /></svg></span
+                  ><b>2<small>barriles · 60 l</small></b
+                  ><span class="mas"
+                    ><svg class="i"><use href="#i-Anadir" /></svg
+                  ></span>
+                </div>
+              </div>
+              <div class="num-caja">
+                <div class="t">
+                  <svg class="i"><use href="#i-Avisos" /></svg>Avísame si baja de
+                </div>
+                <div class="paso-num">
+                  <span
+                    ><svg class="i"><use href="#i-Quitar" /></svg></span
+                  ><b>1<small>barril · 30 l</small></b
+                  ><span class="mas"
+                    ><svg class="i"><use href="#i-Anadir" /></svg
+                  ></span>
+                </div>
+              </div>
+              <div class="fila-dato">
+                <span class="ico ic-cal"
+                  ><svg class="i"><use href="#i-Calendario" /></svg
+                ></span>
+                <div><b>Caduca el</b><small>La fecha más próxima</small></div>
+                <span class="der">14/03/2027</span>
+              </div>
+              <div class="fila-dato">
+                <span class="ico ic-hielo"
+                  ><svg class="i"><use href="#i-Congelado" /></svg
+                ></span>
+                <div><b>Congelado</b><small>Sale en «Congelados»</small></div>
+                <span class="interr-p"></span>
+              </div>
+            </div>
+            <footer style="display: flex; gap: 10px">
+              <span class="bt"
+                ><svg class="i"><use href="#i-Atras" /></svg></span
+              ><span class="bt pri ancho"
+                ><svg class="i"><use href="#i-Hecho" /></svg>Guardar el producto</span
+              >
+            </footer>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notas" id="notas"></div>
+
+    <script>
+      const $ = (s, d = document) => d.querySelector(s);
+      const $$ = (s, d = document) => [...d.querySelectorAll(s)];
+
+      const LADO = () => `
+        <div class="marca"><i></i>ESTOOK</div>
+        <div class="local"><span class="av">IK</span><div><b>IKATZ</b><small>Torrelodones</small></div></div>
+        <div class="nav"><span class="ic" style="color:#ff9a3d"><svg class="i"><use href="#i-Inicio"/></svg></span>Panel</div>
+        <div class="seccion-lado">Tus apps</div>
+        <div class="nav abierta"><span class="ic" style="color:#f2a43a"><svg class="i"><use href="#i-Almacen"/></svg></span>Almacén<svg class="i fl"><use href="#i-FlechaAbajo"/></svg></div>
+        <div class="sub"><span>Resumen</span><span class="si">Productos</span><span>Compras</span><span>Mermas</span></div>
+        <div class="nav"><span class="ic" style="color:#4ec98a"><svg class="i"><use href="#i-Escandallos"/></svg></span>Escandallos<svg class="i fl"><use href="#i-FlechaDerecha"/></svg></div>
+        <div class="nav"><span class="ic" style="color:#f06d97"><svg class="i"><use href="#i-Carta"/></svg></span>Carta<svg class="i fl"><use href="#i-FlechaDerecha"/></svg></div>
+        <div class="nav"><span class="ic" style="color:#6fb7e8"><svg class="i"><use href="#i-Calendario"/></svg></span>Calendario<svg class="i fl"><use href="#i-FlechaDerecha"/></svg></div>
+        <div class="pie-lado"><div class="nav"><span class="ic"><svg class="i"><use href="#i-Ajustes"/></svg></span>Ajustes</div></div>`;
+      $$('[data-lado]').forEach((l) => (l.innerHTML = LADO()));
+      // Detrás de la ventana, la página de Productos de hoy.
+      $$('[data-fondo]').forEach((d) => d.prepend($('#fondo').content.cloneNode(true)));
+
+      const NOTAS = {
+        paso1: [
+          [
+            'Tres pasos, uno por pantalla',
+            'Hoy es una página larga con todo seguido. Ahora, arriba, en qué paso vas: Qué es, Cómo lo compras y Lo que tienes.',
+          ],
+          [
+            'Primero el nombre',
+            'Se busca en el catálogo mientras se escribe. Si está, viene con su formato, su categoría y sus alérgenos; si no, se sigue igual, a mano.',
+          ],
+          [
+            '¿Qué es? y su categoría',
+            'Comida, Bebida u Otro artículo, y debajo solo las categorías de ese grupo. La categoría propone lo que es para Hacienda: aquí, con alcohol.',
+          ],
+          [
+            'Quién lo usa',
+            'Lo de hoy («De dónde es»): decide quién lo ve. Estook lo propone por lo que es: la bebida, sala; la comida, cocina; la limpieza, limpieza.',
+          ],
+        ],
+        paso2: [
+          [
+            'Lo que eliges arriba',
+            'Por peso, por litros o por unidades, con un ejemplo cada uno. Y si viene suelto o en envase, en una línea.',
+          ],
+          [
+            'El precio, el que tengas',
+            'El del barril, con IVA o sin él. El IVA ya no se elige a ciegas: sale de lo que es (bebida con alcohol, 21 %) y se cambia si hace falta.',
+          ],
+          [
+            'La cuenta hecha',
+            'Sale a 2,20 € el litro: si te has equivocado en un cero, se ve antes de guardar.',
+          ],
+          ['El proveedor', 'Solo lo ve quien ve precios, como hoy.'],
+        ],
+        paso3: [
+          [
+            'Cuánto hay y el aviso',
+            'Con + y −, en la unidad del envase (2 barriles) y su equivalencia (60 l). El mínimo es el aviso de «Hoy».',
+          ],
+          [
+            'Caduca y congelado',
+            'Las dos, opcionales y en una línea. Congelado solo sale si hay algo.',
+          ],
+          [
+            'Así sale',
+            'La línea de tu almacén tal como va a quedar: antes de guardar, se ve si algo no cuadra.',
+          ],
+        ],
+        comida: [
+          [
+            'Las categorías de la comida',
+            'Al elegir Comida, solo las suyas: Verduras, Carnes, Lácteos… Las bebidas se separan: Aguas, Refrescos, Zumos, Cervezas, Vinos y cava, Licores y Café.',
+          ],
+          [
+            'El aceite de oliva, al 4 %',
+            'Hoy Estook proponía el 10 % para todo lo de comer. El aceite de oliva, el pan, la leche, el queso, los huevos, la fruta y la verdura se compran al 4 %. El de girasol, no: por eso lo propone el producto, no la categoría.',
+          ],
+          [
+            'Arreglado',
+            'Un producto dado de alta a mano ya no cuenta como comida: lo que eliges en «¿Qué es?» decide.',
+          ],
+        ],
+        movil: [
+          [
+            'En el móvil, igual',
+            'Los mismos tres pasos, uno por pantalla, con los botones grandes y abajo. Atrás, a la izquierda.',
+          ],
+        ],
+      };
+
+      let escena = 'paso1';
+      function ir(e) {
+        escena = e;
+        $$('[data-e]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.e === e)));
+        $$('[data-escena]').forEach((m) => (m.hidden = m.dataset.escena !== e));
+        $('#notas').innerHTML = NOTAS[e]
+          .map(([t, d]) => `<div class="nota"><b>${t}</b>${d}</div>`)
+          .join('');
+        encajar();
+      }
+      function encajar() {
+        const m = $(`[data-escena="${escena}"]`);
+        const l = $('.lienzo', m);
+        const hijo = l.firstElementChild;
+        const ancho = hijo.offsetWidth;
+        const alto = hijo.offsetHeight;
+        const cabe = m.clientWidth - parseFloat(getComputedStyle(m).paddingLeft) * 2;
+        const k = Math.min(1, cabe / ancho);
+        l.style.transform = `scale(${k})`;
+        l.style.width = ancho + 'px';
+        l.style.height = alto + 'px';
+        m.style.height = alto * k + parseFloat(getComputedStyle(m).paddingTop) * 2 + 'px';
+      }
+      $$('[data-e]').forEach((b) => (b.onclick = () => ir(b.dataset.e)));
+      $$('[data-tema]').forEach(
+        (b) =>
+          (b.onclick = () => {
+            document.documentElement.dataset.tema = b.dataset.tema;
+            $$('[data-tema]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+          }),
+      );
+      addEventListener('resize', encajar);
+      document.fonts?.ready.then(encajar);
+      ir('paso1');
+    </script>
+  </body>
+</html>

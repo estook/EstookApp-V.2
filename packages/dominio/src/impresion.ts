@@ -1,4 +1,5 @@
 import { centimos, enEuros } from './dinero.ts';
+import type { DeUnMenu } from './fiscal/iva-de-cada-linea.ts';
 import { NOMBRE_CORTO_DEL_ALERGENO, type Alergeno } from './referencia.ts';
 import { elNombreDelPase } from './sala.ts';
 
@@ -390,6 +391,15 @@ export interface LineaDelTicket {
   readonly importeCentimos: number;
   /** **El precio de carta, si llevó descuento** (0173): es lo que sale en el papel. */
   readonly sinDescuentoCentimos?: number;
+  /**
+   * **Su tipo**, en fracción (0185, 1 · 2): lo de llevar va cada línea al suyo. Sin él (una caja o
+   * una API de antes), el del servicio de restauración del local, como siempre.
+   */
+  readonly tipo?: number;
+  /** La letra de su tipo, solo si el ticket lleva más de uno (0185, 1 · 2). */
+  readonly letra?: string;
+  /** La parte de un menú repartido para llevar: el menú va arriba (0185, 1 · 2). */
+  readonly menu?: DeUnMenu;
 }
 
 export interface ImpuestoDelTicket {
@@ -397,6 +407,8 @@ export interface ImpuestoDelTicket {
   readonly nombre: string;
   readonly baseCentimos: number;
   readonly cuotaCentimos: number;
+  /** La letra de las líneas de ese tipo, si el ticket lleva más de uno (0185, 1 · 2). */
+  readonly letra?: string;
 }
 
 export interface ElTicketQueSeImprime {
@@ -449,11 +461,34 @@ function empresaEnPapel(e: LaEmpresaEnElPapel): PiezaDelPapel[] {
  * «Descuento» con lo quitado: el total, que va después, es lo que paga el cliente.
  */
 function lineasEnPapel(lineas: readonly LineaDelTicket[]): PiezaDelPapel[] {
-  const piezas: PiezaDelPapel[] = lineas.map((l) => ({
-    tipo: 'dos_columnas',
-    izquierda: `${String(l.cantidad)} ${l.nombre}`,
-    derecha: importeEnElPapel(l.sinDescuentoCentimos ?? l.importeCentimos),
-  }));
+  // **Con letras** (0185, 1 · 2), cada importe lleva la de su tipo; lo que no tiene, dos huecos, para
+  // que los importes sigan alineados.
+  const conLetras = lineas.some((l) => l.letra !== undefined);
+  const conSuLetra = (importe: string, letra: string | undefined) =>
+    conLetras ? `${importe} ${letra ?? ' '}` : importe;
+  const piezas: PiezaDelPapel[] = [];
+  lineas.forEach((l, i) => {
+    // **El menú repartido**: arriba el menú con su precio, y debajo sus platos, cada uno con su letra.
+    const menu = l.menu;
+    if (menu !== undefined && lineas[i - 1]?.menu?.grupo !== menu.grupo) {
+      const delMenu = lineas.filter((x) => x.menu?.grupo === menu.grupo);
+      piezas.push({
+        tipo: 'dos_columnas',
+        izquierda: `${String(menu.cantidad)} ${menu.nombre}`,
+        derecha: conSuLetra(
+          importeEnElPapel(
+            delMenu.reduce((s, x) => s + (x.sinDescuentoCentimos ?? x.importeCentimos), 0),
+          ),
+          undefined,
+        ),
+      });
+    }
+    piezas.push({
+      tipo: 'dos_columnas',
+      izquierda: menu === undefined ? `${String(l.cantidad)} ${l.nombre}` : `  · ${l.nombre}`,
+      derecha: conSuLetra(importeEnElPapel(l.sinDescuentoCentimos ?? l.importeCentimos), l.letra),
+    });
+  });
   const descontado = lineas.reduce(
     (s, l) =>
       s + (l.sinDescuentoCentimos === undefined ? 0 : l.sinDescuentoCentimos - l.importeCentimos),
@@ -463,10 +498,32 @@ function lineasEnPapel(lineas: readonly LineaDelTicket[]): PiezaDelPapel[] {
     piezas.push({
       tipo: 'dos_columnas',
       izquierda: 'Descuento',
-      derecha: `-${importeEnElPapel(descontado)}`,
+      derecha: conSuLetra(`-${importeEnElPapel(descontado)}`, undefined),
     });
   }
   return piezas;
+}
+
+/**
+ * **El impuesto incluido**, una pareja de líneas por tipo. **Con letras** (0185, 1 · 2), cada tipo
+ * con la suya delante y en su orden (A, B, C), como en las líneas de arriba.
+ */
+function impuestosEnPapel(impuestos: readonly ImpuestoDelTicket[]): PiezaDelPapel[] {
+  const enOrden = impuestos.some((i) => i.letra !== undefined)
+    ? [...impuestos].sort((a, b) => (a.letra ?? '').localeCompare(b.letra ?? ''))
+    : impuestos;
+  return enOrden.flatMap((i): PiezaDelPapel[] => [
+    {
+      tipo: 'dos_columnas',
+      izquierda: `${i.letra === undefined ? '' : `${i.letra} · `}${i.nombre} incluido`,
+      derecha: importeEnElPapel(i.cuotaCentimos),
+    },
+    {
+      tipo: 'dos_columnas',
+      izquierda: i.letra === undefined ? 'Base' : '    Base',
+      derecha: importeEnElPapel(i.baseCentimos),
+    },
+  ]);
 }
 
 /**
@@ -516,18 +573,7 @@ export function elTicketEnPapel(t: ElTicketQueSeImprime): PapelCompuesto {
     derecha: `${importeEnElPapel(t.totalCentimos)} EUR`,
     negrita: true,
   });
-  for (const i of t.impuestos) {
-    piezas.push({
-      tipo: 'dos_columnas',
-      izquierda: `${i.nombre} incluido`,
-      derecha: importeEnElPapel(i.cuotaCentimos),
-    });
-    piezas.push({
-      tipo: 'dos_columnas',
-      izquierda: 'Base',
-      derecha: importeEnElPapel(i.baseCentimos),
-    });
-  }
+  piezas.push(...impuestosEnPapel(t.impuestos));
   piezas.push(RAYA);
   // Una devolución no se canjea por una factura: no se invita a pedirla.
   if (t.rectifica === undefined) {
@@ -691,18 +737,7 @@ export function elJustificanteEnPapel(j: ElJustificanteQueSeImprime): PapelCompu
     derecha: `${importeEnElPapel(j.totalCentimos)} EUR`,
     negrita: true,
   });
-  for (const i of j.impuestos ?? []) {
-    piezas.push({
-      tipo: 'dos_columnas',
-      izquierda: `${i.nombre} incluido`,
-      derecha: importeEnElPapel(i.cuotaCentimos),
-    });
-    piezas.push({
-      tipo: 'dos_columnas',
-      izquierda: 'Base',
-      derecha: importeEnElPapel(i.baseCentimos),
-    });
-  }
+  piezas.push(...impuestosEnPapel(j.impuestos ?? []));
   piezas.push(RAYA);
   piezas.push(
     texto(

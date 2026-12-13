@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 
@@ -40,6 +42,20 @@ describe('las reglas sembradas', () => {
       'ceuta',
       'melilla',
     ]);
+  });
+
+  it('son las que espera bd:comprobar-api', async () => {
+    // El 13-dic la 0164 sumo el pan al 4 % y bd:comprobar-api siguio esperando
+    // 17: dio en rojo una base que estaba bien. Si se suma una regla, se cambia alli.
+    const { rows } = await base.bd.query<{ cuantas: number }>(
+      'select count(*)::int as cuantas from estook.regla_fiscal',
+    );
+    const comprobacion = readFileSync(
+      fileURLToPath(new URL('../herramientas/comprobar-api.mjs', import.meta.url)),
+      'utf8',
+    );
+    const espera = /fiscal\.reglas === (\d+)/.exec(comprobacion)?.[1];
+    expect(Number(espera)).toBe(rows[0]?.cuantas);
   });
 
   it('todas llevan su referencia legal', async () => {

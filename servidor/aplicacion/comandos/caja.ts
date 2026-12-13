@@ -19,6 +19,7 @@ import {
   laHoraDeLoHecho,
   CON_SU_JUSTIFICANTE,
   LO_COBRADO_SE_SUBE_HASTA_MS,
+  laDescripcion,
   laLineaDeUnaParte,
   laParte,
   porQueNoSeCobra,
@@ -46,7 +47,8 @@ import {
   usarLaAprobacion,
   type OperacionQueSeAprueba,
 } from '../aprobaciones.ts';
-import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
+import { elRelojYElFisco, losTiposParaCobrar } from '../desviacion.ts';
+import { lasLineasDelTicket } from '../el-iva-del-cobro.ts';
 import { prepararUnDocumento } from '../emitir.ts';
 import { bajarLoPendiente, ponerEnLaCola } from '../lo-vendido.ts';
 import { cuandoEnElLocal, loDelLocalParaImprimir } from '../impresion.ts';
@@ -1184,8 +1186,8 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
     // ayer, con el impuesto de ayer. La de expedición la pone el envío: la de hoy (Anexo 4.11).
     const fisco = await elRelojYElFisco(contexto, localId);
     const elDia = fechaEnElLocal(cuando, fisco.zonaHoraria);
-    const tipo = await elTipoDeRestauracion(contexto, fisco, elDia);
-    if (tipo === null) {
+    const tipos = await losTiposParaCobrar(contexto, fisco, elDia);
+    if (tipos === null) {
       throw new FalloDeAplicacion('faltan_datos', {
         porque: 'Estook no sabe todavía el impuesto de tu local. Escríbenos y lo miramos.',
       });
@@ -1193,30 +1195,26 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
     const regimen = fisco.regimen as LineaVendida['regimen'];
     // **Cada cobro, su ticket con lo suyo** (0167): los platos que cubre, con las unidades que cubre
     // de cada uno; o, si no dice platos, «el resto», «a cuenta» o la parte. Nunca lo de otro cobro.
-    const lineasDeCarta: LineaVendida[] =
-      cubre.lineasDelCobro.length > 0
-        ? cubre.lineasDelCobro
-            // Los platos de un menú sin suplemento no cobran: van dentro de su menú.
-            .filter((d) => d.linea.precio_centimos > 0)
-            .map((d) => ({
-              nombre: d.linea.nombre,
-              cantidad: d.unidades,
-              importe: d.linea.precio_centimos * d.unidades,
-              regimen,
-              tipo,
-            }))
-        : [
-            {
+    // **Y cada línea con su tipo** (0185, 1 · 2): en la mesa y en la barra, el del servicio; para llevar
+    // y a domicilio, el de lo que es, con el menú repartido y lo que no dice platos, por tipos.
+    const delTicket = await lasLineasDelTicket(contexto, localId, {
+      tipoDeCuenta: cubre.cuenta.tipo,
+      tipos,
+      platos: cubre.lineasDelCobro,
+      deLaCuenta: cubre.cobrables,
+      sinPlatos:
+        cubre.lineasDelCobro.length > 0
+          ? null
+          : {
               nombre:
                 cubre.parte !== null
                   ? laLineaDeUnaParte(cubre.titulo, cubre.parte.parte, cubre.parte.de)
                   : `Servicio de restauración · ${cubre.titulo} · ${cubre.sinPlatos === 'a_cuenta' ? 'a cuenta' : 'el resto'}`,
-              cantidad: 1,
               importe: cubre.importe,
-              regimen,
-              tipo,
             },
-          ];
+    });
+    // Lo que va al documento no lleva la línea de la cuenta: con ella solo se sabe su sitio.
+    const lineasDeCarta: LineaVendida[] = delTicket.lineas.map(({ lineaId: _, ...l }) => l);
     // **El descuento, repartido entre las líneas** (0173; Anexo 4.9: VERI*FACTU no tiene campo de
     // descuento). Cada línea guarda su precio de carta para el papel.
     const lineas: LineaVendida[] = repartirElDescuento(lineasDeCarta, descuento.quita);
@@ -1237,7 +1235,7 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
       (await prepararUnDocumento(contexto, {
         localId,
         tipo: 'F2',
-        descripcion: 'Servicio de restauración',
+        descripcion: laDescripcion(delTicket.paraLlevar),
         lineas,
         regimenDelLocal: regimen,
         zonaHoraria: fisco.zonaHoraria,
@@ -1269,9 +1267,9 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
       `;
       // Con su sitio en el ticket (0149): las líneas del ticket son las de precio, en este orden.
       // Una devolución dice «la línea 2», y así se sabe qué plato es. Y las unidades que cubre (0167).
-      const enElTicket = cubre.lineasDelCobro.filter((d) => d.linea.precio_centimos > 0);
+      // **Un menú repartido para llevar** (0185, 1 · 2) no tiene línea propia: la tienen sus platos.
       for (const d of cubre.lineasDelCobro) {
-        const posicion = enElTicket.indexOf(d);
+        const posicion = delTicket.lineas.findIndex((l) => l.lineaId === d.linea.id);
         await contexto.sql`
           insert into estook.cobro_de_linea (cobro_id, linea_id, posicion, cantidad)
           values (${entrada.cobro_id}::uuid, ${d.linea.id}::uuid, ${posicion < 0 ? null : posicion},

@@ -1,6 +1,9 @@
 import {
+  conSusLetras,
   laLineaDeUnaParte,
+  lasLetrasDelLocal,
   lasLineasConDescuento,
+  repartirPorTipo,
   type Descuento,
   type LineaDelTicket,
   type LoCobradoSinInternet,
@@ -14,6 +17,7 @@ import type {
   LaMesa,
   PlatoDeLaCuenta,
 } from '../datos/tipos.ts';
+import { lasLineasConSuIva } from '../logica/elIva.ts';
 import type { DejadoEnLaCaja } from './laCaja.ts';
 import {
   loQueEspera,
@@ -82,8 +86,8 @@ export function losPlatosGuardados(
 function comoPlatoDeLaCuenta(p: PlatoGuardado): PlatoDeLaCuenta {
   return {
     id: p.id,
-    platoId: null,
-    menuId: null,
+    platoId: p.platoId ?? null,
+    menuId: p.menuId ?? null,
     parteDe: p.parteDe,
     nombre: p.nombre,
     cantidad: p.cantidad,
@@ -96,6 +100,11 @@ function comoPlatoDeLaCuenta(p: PlatoGuardado): PlatoDeLaCuenta {
     salioEn: null,
     motivoDeQuitar: null,
     vuelve: null,
+    // Lo que es para Hacienda (0185, 1 · 2), si se guardó: si no, lo que propone su nombre.
+    ...(p.paraHacienda === undefined ? {} : { paraHacienda: p.paraHacienda }),
+    ...(p.precioDeCartaCentimos === undefined
+      ? {}
+      : { precioDeCartaCentimos: p.precioDeCartaCentimos }),
   };
 }
 
@@ -252,7 +261,19 @@ export type LoQueSeCobraSinInternet =
   | { readonly que: 'parte'; readonly parte: number; readonly de: number }
   | { readonly que: 'platos'; readonly lineas: readonly string[] };
 
-function enElTicket(platos: readonly PlatoDeLaCuenta[]): LineaDelTicket[] {
+function enElTicket(mesa: LaMesa, platos: readonly PlatoDeLaCuenta[]): LineaDelTicket[] {
+  // **Con los tipos del local** (0185, 1 · 2), cada línea con su IVA y su letra, y el menú para llevar
+  // repartido, como lo hará Estook. Una API de antes no los dice: el del local, como siempre.
+  if (mesa.iva != null) {
+    return lasLineasConSuIva(mesa.tipo, platos, mesa.iva).map((l) => ({
+      cantidad: l.cantidad,
+      nombre: l.nombre,
+      importeCentimos: l.importe,
+      tipo: l.tipo,
+      ...(l.letra === undefined ? {} : { letra: l.letra }),
+      ...(l.menu === undefined ? {} : { menu: l.menu }),
+    }));
+  }
   // Los platos de un menú sin suplemento no cobran: van dentro de su menú.
   return platos
     .filter((p) => p.precioCentimos > 0)
@@ -261,6 +282,32 @@ function enElTicket(platos: readonly PlatoDeLaCuenta[]): LineaDelTicket[] {
       nombre: p.nombre,
       importeCentimos: p.precioCentimos * p.cantidad,
     }));
+}
+
+/**
+ * **Lo que no son platos** (una parte, «el resto»), por tipos (0185, 1 · 2): entre los tipos de lo que
+ * lleva la cuenta, en proporción. En la mesa todo va al mismo tipo: una sola línea, como siempre.
+ */
+function sinPlatos(
+  mesa: LaMesa,
+  vivas: readonly PlatoDeLaCuenta[],
+  nombre: string,
+  importe: number,
+): LineaDelTicket[] {
+  if (mesa.iva == null) return [{ cantidad: 1, nombre, importeCentimos: importe }];
+  const tipos = mesa.iva;
+  const partes = repartirPorTipo(
+    importe,
+    lasLineasConSuIva(mesa.tipo, vivas, tipos),
+    tipos.restauracion,
+  );
+  return conSusLetras(partes, lasLetrasDelLocal(tipos)).map((p) => ({
+    cantidad: 1,
+    nombre,
+    importeCentimos: p.importe,
+    tipo: p.tipo,
+    ...(p.letra === undefined ? {} : { letra: p.letra }),
+  }));
 }
 
 /**
@@ -289,34 +336,22 @@ export function lasLineasDelCobro(
   let lineas: LineaDelTicket[];
   if (lo.que === 'platos') {
     const elegidas = new Set(lo.lineas);
-    lineas = enElTicket([
+    lineas = enElTicket(mesa, [
       ...sinCobrar.filter((p) => elegidas.has(p.id)),
       ...sinCobrar.filter((p) => p.parteDe !== null && elegidas.has(p.parteDe)),
     ]);
   } else if (lo.que === 'parte') {
-    return [
-      {
-        cantidad: 1,
-        nombre: laLineaDeUnaParte(mesa.titulo, lo.parte, lo.de),
-        importeCentimos: importe,
-      },
-    ];
+    return sinPlatos(mesa, vivas, laLineaDeUnaParte(mesa.titulo, lo.parte, lo.de), importe);
   } else {
     // A partes o con un importe a cuenta, lo que queda no son platos: es «el resto».
-    const sinPlatos =
+    const aPartes =
       cobrado.partes !== null ||
       cobrado.ronda?.como === 'partes' ||
       cobrado.ronda?.como === 'importe';
-    lineas = sinPlatos ? [] : enElTicket(sinCobrar);
+    lineas = aPartes ? [] : enElTicket(mesa, sinCobrar);
   }
   if (lineas.length > 0) return lineas;
-  return [
-    {
-      cantidad: 1,
-      nombre: `Servicio de restauración · ${mesa.titulo} · el resto`,
-      importeCentimos: importe,
-    },
-  ];
+  return sinPlatos(mesa, vivas, `Servicio de restauración · ${mesa.titulo} · el resto`, importe);
 }
 
 /** «29/11/2026 21:14», como en el ticket. */

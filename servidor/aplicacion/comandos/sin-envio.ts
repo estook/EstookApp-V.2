@@ -449,6 +449,19 @@ const unaLineaVendida = z
     tipo: z.number().min(0).max(1),
     // Con descuento (0173): el precio de carta de la línea, para el papel.
     sinDescuento: z.number().int().min(0).max(10_000_000).optional(),
+    // Con más de un tipo (0185, 1 · 2): su letra y, si es de un menú repartido, de cuál.
+    letra: z
+      .string()
+      .regex(/^[A-L]$/)
+      .optional(),
+    menu: z
+      .object({
+        nombre: z.string().trim().min(1).max(200),
+        cantidad: z.number().int().min(1).max(10_000),
+        grupo: z.number().int().min(1).max(999),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 

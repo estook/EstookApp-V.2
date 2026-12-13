@@ -3678,6 +3678,24 @@ la columna con `to_jsonb` para no fallar antes de migrar; `decir_que_es_el_plato
 ticket**: eso es la 1 · 2. Las pruebas: `para-hacienda.prueba.ts` (15), `que-es-cada-plato.prueba.ts` de la base
 (5) y de la API (8), `losTiposDeLaCarta.prueba.ts` y la e2e `que-es-cada-plato.spec.ts`. Al mirarla en pantalla
 salió que **el té frío** se daba por sin azúcar: ahora se pregunta, con su prueba.
+
+### El IVA de cada plato · 1 · 2 · El IVA por modo
+
+_13 de diciembre de 2026._ Decisión [0185](decisiones/0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md),
+apartado 10, **sin migración**. **El modo sale de la cuenta**: en la mesa y en la barra todo al 10 % («Otro
+artículo», al 21 %); para llevar y a domicilio, cada línea al suyo. **Una sola regla en el dominio**
+(`fiscal/iva-de-cada-linea.ts`) para Estook al cobrar, el TPV y la caja sin internet: el menú para llevar
+repartido por el precio de carta (art. 79.Dos), una parte y «el resto» por tipos, el descuento en cada línea, y
+la letra de cada tipo en el ticket con su desglose (RD 1619/2012, art. 7.1; lo investigado, A32). **La API**:
+`cobrar` con un tipo por línea; `la_mesa` y `la_carta_de_la_sala` dicen los tipos del local y lo que es cada
+plato, para el TPV sin internet; los informes que quitan el IVA, con el de lo emitido. **El TPV**: «En el local |
+Para llevar» en la venta rápida con «Ver el IVA», plegado también en la cuenta de llevar, y el IVA de cada plato
+en la hoja de Glovo y de Uber. **La caja 1.11.0** firma sin internet con el tipo de cada línea. Las pruebas:
+`iva-de-cada-linea.prueba.ts` (21), `el-ticket-con-letras.prueba.ts` (7), `elIva.prueba.ts` del TPV (9), las de
+`cobrarSinInternet`, `lo-que-firma-la-caja.prueba.ts` y, contra la base, `el-iva-por-modo.prueba.ts` (13), con
+Canarias, Ceuta y Melilla, y el cierre con el IVA de verdad. Salieron cuatro fallos, arreglados con su prueba:
+«Chocolate a la taza» como «Otro artículo», lo firmado por la caja con letras que Estook no habría aceptado, lo
+devuelto de un menú repartido en Lo vendido y el IVA de los informes sacado de bases redondeadas.
 ---
 
 ## Apéndice · el primer despliegue y lo que enseñó

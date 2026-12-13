@@ -31,7 +31,7 @@ import {
   lasRetribuciones,
 } from './equipo.ts';
 import { lasIncidencias } from './incidencias.ts';
-import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
+import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
 
 /**
  * Un indicador del Panel, con su línea de días (M7, decisión 0039).
@@ -292,23 +292,29 @@ export async function losDias(
   }
 
   // **El food cost, sobre lo vendido sin IVA** (auditoría del 20-oct; 0079, 0099): la
-  // caja va con IVA y el género sin él. Sin el tipo del local, no se sabe.
-  const tipo =
+  // caja va con IVA y el género sin él. Sin el tipo del local, no se sabe. **El de lo que se cobró
+  // cada día** (0185, 1 · 2): para llevar, cada plato con el suyo.
+  const iva =
     indicador === 'food-cost'
-      ? await elTipoDeRestauracion(
+      ? await elIvaDeLoVendido(
           contexto,
+          localId,
           await elRelojYElFisco(contexto, localId),
+          fechaOperativa(desde),
           fechaOperativa(hasta),
         )
       : null;
-  const elDeAbajo = (abajo: string | null): number | null => {
+  const elDeAbajo = (fecha: string, abajo: string | null): number | null => {
     if (abajo === null) return null;
-    if (indicador !== 'food-cost') return Number(abajo);
-    return ventasSinImpuesto(Number(abajo), tipo);
+    if (iva === null) return Number(abajo);
+    return ventasSinImpuesto(Number(abajo), iva.delDia(fecha));
   };
 
   return new Map(
-    filas.map((f) => [f.fecha, { arriba: Number(f.arriba ?? 0), abajo: elDeAbajo(f.abajo) }]),
+    filas.map((f) => [
+      f.fecha,
+      { arriba: Number(f.arriba ?? 0), abajo: elDeAbajo(f.fecha, f.abajo) },
+    ]),
   );
 }
 
@@ -429,20 +435,29 @@ export async function calcularElIndicador(
   }
 }
 
-/** Lo de cada día con las ventas sin IVA, con el tipo de restauración del local (10 % sin saberlo). */
+/**
+ * Lo de cada día con las ventas sin IVA: el de lo que se cobró ese día (0185, 1 · 2), y sin tickets de
+ * Estook TPV, el del servicio de restauración del local.
+ */
 async function sinElIvaDeLasVentas(
   contexto: Contexto,
   localId: string,
   jornada: string,
   delDia: Map<string, DelDia>,
 ): Promise<Map<string, DelDia>> {
-  const tipo = await elTipoDeRestauracion(
+  const desde = [...delDia.keys()].reduce((a, b) => (b < a ? b : a), jornada);
+  const iva = await elIvaDeLoVendido(
     contexto,
+    localId,
     await elRelojYElFisco(contexto, localId),
+    fechaOperativa(desde),
     fechaOperativa(jornada),
   );
   return new Map(
-    [...delDia].map(([fecha, d]) => [fecha, { ...d, arriba: sinElIva(d.arriba, tipo) }]),
+    [...delDia].map(([fecha, d]) => [
+      fecha,
+      { ...d, arriba: sinElIva(d.arriba, iva.delDia(fecha)) },
+    ]),
   );
 }
 

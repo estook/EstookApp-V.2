@@ -1,5 +1,6 @@
 import { centimos, enEuros, entreFactor, porFraccion } from './dinero.ts';
 import { desglosar } from './fiscal/desglose.ts';
+import type { DeUnMenu } from './fiscal/iva-de-cada-linea.ts';
 import type { Regimen } from './fiscal/vocabulario.ts';
 import type { FechaOperativa } from './tiempo.ts';
 
@@ -78,6 +79,13 @@ export interface LineaVendida {
    * va a Hacienda); este, lo que sale en el papel antes de la línea «Descuento».
    */
   readonly sinDescuento?: number | undefined;
+  /**
+   * **La letra de su tipo** (0185, 1 · 2): solo en los tickets con más de un tipo (lo de llevar). Se
+   * guarda con el documento, así una copia sale con la misma.
+   */
+  readonly letra?: string | undefined;
+  /** **La parte de un menú repartido para llevar** (0185, 1 · 2): el menú va arriba en el papel. */
+  readonly menu?: DeUnMenu | undefined;
 }
 
 /** Una línea de desglose, por impuesto y tipo: lo que va a Hacienda (Anexo 4.9). */
@@ -584,7 +592,8 @@ export function lineasDeLaFactura(lineas: readonly LineaVendida[]): LineaDeLaFac
     const conDos = unidad.toFixed(2);
     const exacto = Math.abs(Number(conDos) * l.cantidad * 100 - base) < 0.5;
     return {
-      nombre: l.nombre,
+      // El plato de un menú repartido (0185, 1 · 2) dice de qué menú es: la factura no lleva letras.
+      nombre: l.menu === undefined ? l.nombre : `${l.menu.nombre} · ${l.nombre}`,
       cantidad: l.cantidad,
       precioSinImpuesto: (exacto ? conDos : unidad.toFixed(4)).replace('.', ','),
       tipo: `${String(Number((l.tipo * 100).toFixed(2))).replace('.', ',')} %`,
@@ -594,12 +603,20 @@ export function lineasDeLaFactura(lineas: readonly LineaVendida[]): LineaDeLaFac
 }
 
 /**
+ * La factura de varios tickets no lleva letras ni menús repartidos (0185, 1 · 2): cada plato de un
+ * menú lleva el nombre del menú delante y se junta con los iguales.
+ */
+function sinLetraNiMenu({ letra: _, menu, ...l }: LineaVendida): LineaVendida {
+  return menu === undefined ? l : { ...l, nombre: `${menu.nombre} · ${l.nombre}` };
+}
+
+/**
  * **Juntar lo de varios tickets**: los platos iguales, al mismo precio y tipo, en una sola línea,
  * para que un mes de comidas quepa en una página. El total no cambia.
  */
 export function juntarLasLineas(lineas: readonly LineaVendida[]): LineaVendida[] {
   const juntas = new Map<string, LineaVendida>();
-  for (const l of lineas) {
+  for (const l of lineas.map(sinLetraNiMenu)) {
     const clave = `${l.nombre}|${String(l.importe / l.cantidad)}|${l.regimen}|${String(l.tipo)}`;
     const ya = juntas.get(clave);
     juntas.set(
@@ -750,11 +767,13 @@ export function laDevolucion(
   const sacar = (l: LoQueQuedaDeUnaLinea, cantidad: number, importe: number, nombre = l.nombre) => {
     apuntes.push({ linea: l.indice, cantidad, importe });
     lineas.push({
-      nombre,
+      // La parte de un menú repartido (0185, 1 · 2) dice de qué menú es: sola no se sabe.
+      nombre: l.menu === undefined ? nombre : `${l.menu.nombre} · ${nombre}`,
       cantidad: Math.max(cantidad, 1),
       importe: -importe,
       regimen: l.regimen,
       tipo: l.tipo,
+      ...(l.letra === undefined ? {} : { letra: l.letra }),
     });
   };
   if (pedida.que === 'todo') {
@@ -786,19 +805,28 @@ export function laDevolucion(
   if (total > delTodo) {
     return { porque: 'Es más de lo que queda de este documento: ya descontó una señal.' };
   }
-  return { lineas, apuntes, total };
+  // Con las letras del ticket solo si lo devuelto lleva más de un tipo, como el ticket (0185, 1 · 2).
+  const conLetras = new Set(lineas.map((l) => l.tipo)).size > 1;
+  return {
+    lineas: conLetras ? lineas : lineas.map(({ letra: _, ...l }) => l),
+    apuntes,
+    total,
+  };
 }
 
 /** Lo que queda de un documento, como líneas: lo que recoge una corrección de sus datos. */
 export function lasLineasQueQuedan(queda: readonly LoQueQuedaDeUnaLinea[]): LineaVendida[] {
   return queda
     .filter((l) => l.importe !== 0)
-    .map(({ nombre, cantidad, importe, regimen, tipo }) => ({
+    .map(({ nombre, cantidad, importe, regimen, tipo, letra, menu }) => ({
       nombre,
       cantidad: Math.max(cantidad, 1),
       importe,
       regimen,
       tipo,
+      // Corregir los datos rehace el mismo ticket: con sus letras y su menú (0185, 1 · 2).
+      ...(letra === undefined ? {} : { letra }),
+      ...(menu === undefined ? {} : { menu }),
     }));
 }
 

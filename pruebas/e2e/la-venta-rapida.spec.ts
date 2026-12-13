@@ -184,6 +184,24 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   await expect(laVenta.getByText('P1', { exact: true })).toHaveCount(0);
   await foto('01-la-venta');
 
+  // ── «En el local | Para llevar» (0185, 1 · 2): en el local, todo al 10 %; para llevar, las cañas
+  //    al 21 % y la pizza al 10 %, y «Pasar a una mesa» se apaga ──
+  const comoSeVende = laVenta.getByRole('radiogroup', { name: 'Cómo se vende' });
+  await expect(comoSeVende.getByRole('radio', { name: 'En el local' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  const elIva = laVenta.locator('[aria-label="El IVA del pedido"]');
+  await laVenta.getByRole('button', { name: /^Ver el IVA/ }).click();
+  // 14,50 € al 10 %: 13,18 € de base.
+  await expect(elIva).toContainText(/IVA 10\s%\sde 13,18\s€/);
+  await comoSeVende.getByRole('radio', { name: 'Para llevar' }).click();
+  // La pizza, 9,50 € al 10 % (8,64 de base); las dos cañas, 5,00 € al 21 % (4,13 de base).
+  await expect(elIva).toContainText(/IVA 10\s%\sde 8,64\s€/);
+  await expect(elIva).toContainText(/IVA 21\s%\sde 4,13\s€/);
+  await expect(laVenta.getByRole('button', { name: 'Pasar a una mesa' })).toBeDisabled();
+  await foto('01b-para-llevar');
+
   // ── Cobrar con tarjeta, de un toque: el cobro de siempre, ya en tarjeta ──
   await page.getByRole('button', { name: 'Cobrar en tarjeta' }).click();
   // El primer día, la caja se abre antes de cobrar: ahí mismo, sin perder la venta (no con el
@@ -212,6 +230,11 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   });
   await abrirElPedido();
   await expect(laVenta.getByText('Toca un producto', { exact: true })).toBeVisible();
+  // Al cobrar, vuelve sola a «En el local».
+  await expect(comoSeVende.getByRole('radio', { name: 'En el local' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
   await foto('03-otra-venta');
   if (enElMovil) await page.keyboard.press('Escape');
 

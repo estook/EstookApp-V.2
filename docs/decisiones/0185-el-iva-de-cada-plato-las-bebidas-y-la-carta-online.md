@@ -1,8 +1,7 @@
 # 0185 · El IVA de cada plato, las bebidas en su sitio y la carta online
 
 **Fecha:** 13 de diciembre de 2026
-**Estado:** **aprobada el 13-dic, con sus cuatro maquetas** («ok quedan aprobadas»); **la entrega 1 · 1, en
-su rama** (apartado 8). Richi dio el visto bueno a la idea el 13-dic
+**Estado:** **aprobada el 13-dic, con sus cuatro maquetas** («ok quedan aprobadas»); **la 1 · 1, en producción** (#272, migraciones 0163 y 0164, API 160/441, comprobado el 13-dic); **la 1 · 2, hecha en su pull request** (13-dic, sin migración; apartado 10). Richi dio el visto bueno a la idea el 13-dic
 («manos a la obra») tras la auditoría de cómo se añaden las bebidas, los cafés y las copas; pidió además
 adelantar la carta online y meter «Para llevar» en la venta rápida con su IVA. Ese mismo día añadió: **quitar
 Canales de la Carta**, **Análisis** arriba en el móvil y **el alta del almacén por pasos**, «ordenado y
@@ -206,6 +205,29 @@ se mezcla con lo de la carta). Cada parte, su rama y su pull request:
 - **1 · 2 · El IVA por modo**: cada línea del cobro con su tipo según la mesa (en el local) o para llevar y
   reparto, el menú repartido (art. 79.Dos), la caja sin internet, el ticket con letras, «En el local | Para
   llevar» en la venta rápida y el IVA en la hoja del pedido. Es facturación: pasa por el Anexo, capítulo 9.
+  **Para quien construya la 1 · 2** (rama `m29-el-iva-por-modo`, que ya existe):
+  1. **El modo sale de la cuenta, no del camarero**: `cuenta.tipo` mesa o barra es «en el local» (prestación
+     de servicios, todo al 10 %); para_llevar o reparto es entrega, con el tipo de cada plato
+     (`losTiposParaHacienda`, en `servidor/aplicacion/desviacion.ts`, ya lo calcula). **Otro artículo, siempre
+     21 %**. Hoy `elTipoDeRestauracion` pone un solo tipo a todas las líneas: se busca dónde se usa (el cobro
+     en `comandos/caja.ts` y `comandos/emitir.ts`, las facturas, la impresión, el cierre y los informes) y
+     cada sitio pasa a tipo por línea.
+  2. **El tipo se guarda en la línea al venderla**: si el dueño cambia luego qué es el plato, lo ya cobrado no
+     cambia. **Lo emitido no se toca** (CLAUDE.md, regla 1).
+  3. **Lo que reparte**: el menú, en proporción al precio de carta de cada plato (art. 79.Dos, A31); y los
+     descuentos, los pagos a medias y a cuenta, por tipo y en proporción. Céntimos que cuadran con el total.
+  4. **La caja sin internet** (`packages/dominio/src/cobro-sin-internet.ts` y `sin-envio/`): la misma regla.
+     `LineaDelTicket` (`impresion.ts`) lleva su tipo y su letra, y la caja de Windows
+     (`apps/caja-windows`, `el-firmador.ts`) sale en versión nueva.
+  5. **El ticket**: la letra en cada línea (A, B, C) y el desglose por tipo (`elDesglose` ya da una línea por
+     impuesto y tipo).
+  6. **Las pantallas**, como la maqueta 1: «En el local | Para llevar» en la venta rápida con el IVA plegado
+     encima del total, que vuelve a «En el local» al cobrar y apaga «Pasar a mesa»; y el IVA de cada línea en
+     la hoja del pedido de Glovo, Uber y Para llevar.
+  7. **Es facturación**: antes de abrir el PR se repasan las once condiciones del Anexo, capítulo 9, y se
+     prueba con Canarias, Ceuta y Melilla (allí no hay regla de entrega: se mira qué hace el motor y no se
+     inventa).
+
 - **1 · 3 · El almacén**: los tres grupos, el alta en tres pasos y los dos fallos del almacén.
 - **1 · 4 · Reimprimir y los cafés y las copas al final** (el fallo 1).
 
@@ -234,3 +256,62 @@ Después, **Glovo · 2** (0184) y lo que estaba en pausa (la auditoría de Estoo
     propone Estook dentro de eso, salvo que siga dudoso (entonces queda «Por revisar»); si no se toca nada,
     nada, y lo propone la API con lo que lleva del almacén.
 11. **El té frío se pregunta**: el de botella lleva azúcar (21 % para llevar), el hecho en casa quizá no.
+
+## 10 · La 1 · 2 · El IVA por modo, hecha
+
+_13 de diciembre de 2026, rama `m29-el-iva-por-modo`. **Sin migración**: el tipo de cada línea ya se guardaba
+en el documento, que no cambia nunca._
+
+**Lo que hace.** **El modo sale de la cuenta**: la mesa y la barra son «en el local» (todo al 10 %, salvo «Otro
+artículo», al 21 %); lo de llevar y el reparto, cada línea al suyo. **Una sola regla** para Estook, el TPV y la
+caja sin internet (`packages/dominio/src/fiscal/iva-de-cada-linea.ts`): los tres llegan al mismo tipo y al mismo
+céntimo. **El menú para llevar se reparte** por el precio de carta de lo que lleva (el menú burger de 10 €: la
+hamburguesa 8,06 € al 10 % y el tercio 1,94 € al 21 %); **una parte, lo de «a cuenta» y «el resto», por tipos**; el
+descuento, en cada línea con su tipo. **El ticket**, con la letra de su tipo en cada línea (A, el del servicio;
+luego de mayor a menor) y el desglose por letra con su base, como pide el [RD 1619/2012, art. 7.1](../legal/lo-investigado.md)
+(A32). **Lo emitido no se toca**: lo cobrado antes sigue como salió, y si el dueño cambia luego qué es un plato,
+lo ya cobrado no cambia. **Las pantallas**: «En el local | Para llevar» en la venta rápida con «Ver el IVA»
+encima del total (vuelve a «En el local» al cobrar y apaga «Pasar a mesa»); lo mismo plegado en la cuenta de un
+pedido de Para llevar del local; en la hoja del pedido de Glovo, el IVA de cada plato y su suma plegada; en la de
+Uber, el de cada plato. **La caja 1.11.0**: sin internet, el justificante y el ticket firmado llevan el tipo de
+cada línea. **Los informes** que quitan el IVA (el cierre, Cómo va hoy, Equipo, el indicador, los objetivos, Lo
+que se vende, Lo vendido y el Consumo) lo quitan con el de verdad de lo emitido cada día.
+
+**Los fallos que salieron al hacerla**, cada uno con su prueba vista fallar: **«Chocolate a la taza»** se
+proponía como «Otro artículo» (por «taza»), al 21 % también en la mesa; **lo que firma la caja con letras o con
+un menú**, Estook lo habría rechazado al subirlo (su entrada no lo conocía); **lo devuelto de un menú
+repartido** no restaba su dinero en Lo vendido; y **el IVA de los informes**, sacado de la base redondeada de
+cada ticket, daba un 10,01 % en vez de un 10 % (descuadraba el objetivo de la semana): ahora sale del total de
+cada tipo del desglose.
+
+**Las once condiciones del Anexo (capítulo 9)**, repasadas: ninguna cambia. La 1 deja en verde lo suyo del
+capítulo 8 (la 10, «dos tipos de IVA, dos líneas de desglose que cuadran al céntimo», ahora con tickets de
+verdad; la 12, la devolución, al tipo con que se cobró; la 22, Canarias con IGIC); la 2, sin ningún [VERIFICAR]
+nuevo (lo legal, en lo investigado, A28 a A32); de la 3 a la 11 no las toca. **La facturación sigue apagada para
+los clientes** hasta que estén las once.
+
+**Lo que decidió la IA**, para que Richi lo mire (sigue el apartado 9):
+
+12. **El desglose en papel, en dos líneas por letra** («A · IVA 10 % incluido» y debajo su base), y no la tabla
+    de cuatro columnas de la maqueta (Base · Cuota · Total): **es un cambio a lo aprobado y se pregunta**. El papel
+    de hoy solo sabe «nombre a la izquierda, importe a la derecha»; la tabla necesita un papel nuevo y que todas
+    las cajas se actualicen, y en 58 mm (32 letras) no cabe con importes de cuatro cifras.
+13. **Un menú para llevar con algún plato sin precio de carta no se puede repartir**: va entero al tipo más alto
+    de lo que lleva, que si Estook se equivoca sea a favor de Hacienda (como «Por revisar»).
+14. **«Comida y bebida para llevar»** en la descripción del documento de lo de llevar. Lo firmado por la caja sin
+    internet sigue diciendo «Servicio de restauración», porque así lo guarda la base desde la 0159; cada línea,
+    eso sí, con su tipo.
+15. **Canarias, Ceuta y Melilla no tienen regla de entrega** (0014): lo de llevar y «Otro artículo» siguen con el
+    tipo del servicio, como hasta ahora. No se inventa ninguno; probado con el motor de verdad.
+16. **Los informes «sin IVA», con el IVA de lo emitido**: lo que lleva cada tipo en los tickets y facturas de
+    cada día; un día sin nada emitido (Revo, un cierre a mano), el del servicio. En Consumo puede leerse «sin el
+    11,35 %» en un local con mucho de llevar: es el de verdad.
+17. **Los escandallos y la factura hecha a mano** siguen con el tipo del servicio: no son un cobro.
+18. **Glovo y Uber aún no hacen ticket en Estook** (llega con Glovo · 2 y M29 · 2): la hoja enseña el IVA de cada
+    plato **por su nombre**, porque aún no enlazan con la carta. En Glovo, la suma plegada reparte el total que da
+    Glovo (con su descuento) entre los tipos, en proporción a sus precios; **Glovo · 2 tiene que hacer el ticket
+    igual**. Uber no da el precio de cada plato: solo el tipo de cada línea, sin suma.
+19. **En la cuenta de un pedido Para llevar del local**, «Ver el IVA» solo con nada pagado y nada pedido sin
+    internet: así la suma es la del total que se ve.
+20. **La venta rápida «Para llevar» que se queda sin cobrar** (se cortó el cobro) sale en el tablero de Para
+    llevar, no en «Sin cobrar» de la rápida, que es de la barra.

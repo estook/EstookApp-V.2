@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { losImpuestosDe } from '@estook/dominio';
 import type { ElPlano, LaMesa, PlatoDeLaCuenta } from '../datos/tipos.ts';
 import type { CosaPorSubir } from './laCola.ts';
 import {
@@ -403,5 +404,119 @@ describe('la caja sin internet', () => {
     });
     const cerrada = laCajaCerradaSinInternet(x as NonNullable<typeof x>, 23000, 15000);
     expect(cerrada).toMatchObject({ diferencia: 0, retiras: 8000, diaCerrado: false });
+  });
+});
+
+describe('el IVA de cada línea sin internet (0185, 1 · 2)', () => {
+  /** La península, como la da la API en `la_mesa` (el motor fiscal, las reglas 0014 y 0164). */
+  const PENINSULA: NonNullable<LaMesa['iva']> = {
+    regimen: 'iva',
+    restauracion: 0.1,
+    porCategoria: {
+      alimento: { enElLocal: 0.1, paraLlevar: 0.1 },
+      alimento_basico: { enElLocal: 0.1, paraLlevar: 0.04 },
+      bebida_refrescante: { enElLocal: 0.1, paraLlevar: 0.1 },
+      bebida_refrescante_azucarada: { enElLocal: 0.1, paraLlevar: 0.21 },
+      bebida_alcoholica: { enElLocal: 0.1, paraLlevar: 0.21 },
+      otros: { enElLocal: 0.21, paraLlevar: 0.21 },
+    },
+  };
+  const LLEVAR: LaMesa = {
+    ...MESA,
+    titulo: 'Para llevar · Ane',
+    tipo: 'para_llevar',
+    mesaId: null,
+    totalCentimos: 1250 + 500 + 120,
+    iva: PENINSULA,
+    platos: [
+      plato('h', 'Hamburguesa', 1250, { paraHacienda: 'alimento' }),
+      plato('c', 'Caña', 250, { cantidad: 2, paraHacienda: 'bebida_alcoholica' }),
+      plato('p', 'Barra de pan', 120, { paraHacienda: 'alimento_basico' }),
+    ],
+  };
+
+  it('en la mesa, todo al 10 % y sin letras, como Estook', () => {
+    const a = armar({ que: 'toda' }, 4750, { ...MESA, iva: PENINSULA });
+    expect(a.lo.lineas.map((l) => [l.nombre, l.tipo, l.letra])).toEqual([
+      ['Croquetas', 0.1, undefined],
+      ['Lubina a la brasa', 0.1, undefined],
+      ['Caña', 0.1, undefined],
+    ]);
+    expect(losImpuestosDe(a.lo.lineas, { regimen: 'iva', tipo: 0.1 })).toEqual([
+      { nombre: 'IVA 10 %', baseCentimos: 4318, cuotaCentimos: 432 },
+    ]);
+  });
+
+  it('para llevar, cada línea al suyo con su letra, y el desglose por tipo', () => {
+    const a = armar({ que: 'toda' }, 1870, LLEVAR);
+    expect(a.lo.lineas).toEqual([
+      { cantidad: 1, nombre: 'Hamburguesa', importeCentimos: 1250, tipo: 0.1, letra: 'A' },
+      { cantidad: 2, nombre: 'Caña', importeCentimos: 500, tipo: 0.21, letra: 'B' },
+      { cantidad: 1, nombre: 'Barra de pan', importeCentimos: 120, tipo: 0.04, letra: 'C' },
+    ]);
+    expect(losImpuestosDe(a.lo.lineas, { regimen: 'iva', tipo: 0.1 })).toEqual([
+      // El motor, de menor a mayor; el papel los pone por su letra.
+      { nombre: 'IVA 4 %', baseCentimos: 115, cuotaCentimos: 5, letra: 'C' },
+      { nombre: 'IVA 10 %', baseCentimos: 1136, cuotaCentimos: 114, letra: 'A' },
+      { nombre: 'IVA 21 %', baseCentimos: 413, cuotaCentimos: 87, letra: 'B' },
+    ]);
+  });
+
+  it('una parte de lo de llevar, entre sus tipos y cuadrando al céntimo', () => {
+    const lineas = lasLineasDelCobro(LLEVAR, { que: 'parte', parte: 1, de: 2 }, 935);
+    expect(lineas.map((l) => [l.importeCentimos, l.tipo, l.letra])).toEqual([
+      [625, 0.1, 'A'],
+      [250, 0.21, 'B'],
+      [60, 0.04, 'C'],
+    ]);
+    expect(lineas.reduce((s, l) => s + l.importeCentimos, 0)).toBe(935);
+  });
+
+  it('el menú para llevar, repartido por el precio de carta como lo reparte Estook', () => {
+    const conMenu: LaMesa = {
+      ...LLEVAR,
+      totalCentimos: 1000,
+      platos: [
+        plato('m', 'Menú burger', 1000, { menuId: 'menu', paraHacienda: null }),
+        plato('m1', 'Hamburguesa', 0, {
+          parteDe: 'm',
+          paraHacienda: 'alimento',
+          precioDeCartaCentimos: 1250,
+        }),
+        plato('m2', 'Tercio', 0, {
+          parteDe: 'm',
+          paraHacienda: 'bebida_alcoholica',
+          precioDeCartaCentimos: 300,
+        }),
+      ],
+    };
+    expect(lasLineasDelCobro(conMenu, { que: 'toda' }, 1000)).toEqual([
+      {
+        cantidad: 1,
+        nombre: 'Hamburguesa',
+        importeCentimos: 806,
+        tipo: 0.1,
+        letra: 'A',
+        menu: { nombre: 'Menú burger', cantidad: 1, grupo: 1 },
+      },
+      {
+        cantidad: 1,
+        nombre: 'Tercio',
+        importeCentimos: 194,
+        tipo: 0.21,
+        letra: 'B',
+        menu: { nombre: 'Menú burger', cantidad: 1, grupo: 1 },
+      },
+    ]);
+  });
+
+  it('con una API de antes, sin los tipos, todo al del local, como siempre', () => {
+    const sinTipos = { ...LLEVAR };
+    delete sinTipos.iva;
+    expect(lasLineasDelCobro(sinTipos, { que: 'toda' }, 1870).map((l) => l.tipo)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 });

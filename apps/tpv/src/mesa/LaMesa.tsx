@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { comoSeVende } from '@estook/dominio';
 import { puedeEditar } from '@estook/permisos';
 import { Aviso, Boton, Cargando, ErrorEnCristiano, Hoja, usarMedia } from '@estook/ui';
 import {
@@ -47,6 +48,12 @@ import { LaVentanaDeLaMesa, type PasoDeLaMesa } from './OpcionesDeLaMesa.tsx';
 import { loQueDiceLaCuenta, type LaCuentaPedida } from './laCuentaEnPapel.ts';
 import { IconoCobrar, IconoEnviar, IconoLibre } from '@estook/iconos';
 import { loPagadoDeLaMesa } from '../logica/loPagado.ts';
+import {
+  comoSeGuarda,
+  elIvaPlegado,
+  lasLineasConSuIva,
+  loQueEsCadaPlato,
+} from '../logica/elIva.ts';
 
 /**
  * **Una mesa** (0106, «Comanda»; el rediseño de cristal, 0162, entrega 2 · 2; maqueta del 4-dic):
@@ -251,13 +258,8 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
           cuentaId,
           lineas,
           // Con su id y su menú: para cobrarlo sin internet, también por platos (0157).
-          platos: borrador.map((l) => ({
-            id: l.id,
-            parteDe: l.parteDe,
-            nombre: l.nombre,
-            cantidad: l.cantidad,
-            precioCentimos: l.precioCentimos,
-          })),
+          // Y con lo que es para Hacienda: el IVA de cada línea en el justificante (0185, 1 · 2).
+          platos: borrador.map((l) => comoSeGuarda(l, loQueEsCadaPlato(carta.data))),
           respuesta: { pedidos: borrador.length, yaEstaban: 0 },
         },
       );
@@ -345,6 +347,29 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   const nueva = loPagado.conLaApiNueva;
   const aCobrar = enSala && nueva ? loPagado.pendiente : total;
   const pagadaYSinNada = enSala && nueva && loPagado.pagada && porMandar === 0;
+  // **El IVA plegado de lo de llevar** (0185, 1 · 2): cada línea con el suyo, como saldrá en el ticket.
+  // En la mesa y en la barra todo va al mismo tipo y no se enseña. Solo si cuadra con el total: sin
+  // nada pagado ni nada pedido sin internet, que aún no se sabe qué es.
+  const tipos = datos.iva ?? null;
+  const elIva =
+    tipos === null ||
+    comoSeVende(datos.tipo) !== 'para_llevar' ||
+    total <= 0 ||
+    loPagado.pagado > 0 ||
+    loGuardado.length > 0
+      ? null
+      : {
+          iva: elIvaPlegado(
+            lasLineasConSuIva(
+              datos.tipo,
+              [...datos.platos.filter((p) => p.estado !== 'quitado'), ...borrador],
+              tipos,
+              loQueEsCadaPlato(carta.data),
+            ),
+            tipos,
+          ),
+          tipos,
+        };
   const alCobrarLaMesa: (() => void) | null =
     !cobra || !listas
       ? null
@@ -433,6 +458,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
             : 'Un momento: llega la sala'
       }
       conImpresora={hayParaLaCuenta}
+      elIva={elIva}
       avisos={avisos}
       enHoja={enHoja}
     />

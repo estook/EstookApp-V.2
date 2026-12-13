@@ -167,6 +167,15 @@ describe('lo que propone Estook', () => {
 
   it('lo que no se come ni se bebe es otro artículo', () => {
     expect(propone('Camiseta IKATZ')).toMatchObject({ categoria: 'otros', dudaCon: null });
+    expect(propone('Taza IKATZ')).toMatchObject({ categoria: 'otros', dudaCon: null });
+  });
+
+  it('«Chocolate a la taza» y «Taza de café» se beben: no son otro artículo (en la mesa, 10 %)', () => {
+    expect(propone('Chocolate a la taza', 'Cafés')).toMatchObject({
+      categoria: 'bebida_refrescante',
+    });
+    expect(propone('Chocolate a la taza')).toMatchObject({ categoria: 'bebida_refrescante' });
+    expect(propone('Taza de café')).not.toMatchObject({ categoria: 'otros' });
   });
 });
 

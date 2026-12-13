@@ -1,5 +1,7 @@
 import { CATEGORIAS_FISCALES, loQueProponeEstook, type CategoriaFiscal } from '@estook/dominio';
+import type { Contexto } from './contrato.ts';
 import type { ElLibro } from './escandallos.ts';
+import { comoLista } from './listas.ts';
 
 /**
  * **Qué es un plato para Hacienda** (0185): lo que eligió el dueño o, si no ha dicho nada, lo que
@@ -52,4 +54,71 @@ export function loQueEsElPlato(a: {
     dudaCon: propuesta.dudaCon,
     porque: propuesta.porque,
   };
+}
+
+/** Lo que hace falta de un plato para ponerle su IVA al cobrarlo (0185, 1 · 2). */
+export interface LoQueSeSabeAlCobrar {
+  /** Lo que eligió el dueño o, si no, lo que propone Estook; en lo dudoso, el más alto. */
+  readonly categoria: CategoriaFiscal;
+  /** Su precio de carta, con el impuesto dentro: con él se reparte un menú para llevar. */
+  readonly precioDeCarta: number | null;
+}
+
+/**
+ * **Qué es cada plato, al cobrarlo** (0185, 1 · 2): lo mismo que dice la Carta (`loQueEsElPlato`), leído
+ * solo para los platos de ese cobro. Lo del almacén, lo que lleva su ficha directamente. La columna
+ * `categoria_fiscal` se lee de la fila entera: la API puede ir antes que la migración 0163.
+ */
+export async function loQueSonLosPlatos(
+  contexto: Contexto,
+  localId: string,
+  platoIds: readonly string[],
+): Promise<Map<string, LoQueSeSabeAlCobrar>> {
+  const ids = [...new Set(platoIds)];
+  if (ids.length === 0) return new Map();
+  const filas = await contexto.sql<
+    {
+      id: string;
+      nombre: string;
+      categoria_fiscal: string | null;
+      precio_centimos: number | null;
+      seccion: string | null;
+      del_almacen: string[] | null;
+    }[]
+  >`
+    select p.id::text as id, p.nombre, to_jsonb(p) ->> 'categoria_fiscal' as categoria_fiscal,
+           p.precio_centimos, sc.nombre as seccion,
+           array(
+             select pr.categoria_fiscal::text
+               from estook.receta r
+               join estook.linea_de_receta l on l.receta_id = r.id
+               join estook.producto pr on pr.id = l.producto_id
+              where r.plato_id = p.id and r.local_id = p.local_id
+           ) as del_almacen
+      from estook.plato p
+      left join estook.seccion_de_carta sc on sc.id = p.seccion_id
+     where p.local_id = ${localId}::uuid
+       and p.id = any(${comoLista(ids)}::text::uuid[])
+  `;
+  return new Map(
+    filas.map((f) => {
+      const elegida = esCategoria(f.categoria_fiscal) ? f.categoria_fiscal : null;
+      const categoria =
+        elegida ??
+        loQueProponeEstook({
+          nombre: f.nombre,
+          seccion: f.seccion,
+          delAlmacen: (f.del_almacen ?? []).filter(esCategoria),
+        }).categoria;
+      return [f.id, { categoria, precioDeCarta: f.precio_centimos }];
+    }),
+  );
+}
+
+/**
+ * **Lo que es una línea sin plato** (un producto de Glovo o de Uber sin emparejar con la carta): lo que
+ * propone Estook por su nombre, como con un plato nuevo. En lo dudoso, el más alto.
+ */
+export function loQueEsPorSuNombre(nombre: string): CategoriaFiscal {
+  return loQueProponeEstook({ nombre, seccion: null, delAlmacen: [] }).categoria;
 }

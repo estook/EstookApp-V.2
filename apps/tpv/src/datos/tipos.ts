@@ -6,6 +6,8 @@ import type { LoCobradoDeLaMesa } from '../caja/tipos.ts';
 
 import type {
   CaminoAlCentro,
+  CategoriaFiscal,
+  LosTiposDelLocal,
   CaminoDeLaBotonera,
   ColorDeLaBotonera,
   IconoDeLaSeccion,
@@ -236,6 +238,13 @@ export interface PlatoDeLaCuenta {
   readonly cambioDe?: string | null;
   /** Cuándo se mandó (0148): lo mandado a la vez es una ronda. Una API de antes no lo dice. */
   readonly mandadaEn?: string | null;
+  /**
+   * Lo que es para Hacienda (0185, 1 · 2); nulo, la línea de un menú. Una API de antes no lo dice:
+   * entonces, lo que propone su nombre.
+   */
+  readonly paraHacienda?: CategoriaFiscal | null;
+  /** Su precio de carta, para repartir un menú para llevar. Una API de antes no lo dice. */
+  readonly precioDeCartaCentimos?: number | null;
 }
 
 export interface LaMesa {
@@ -270,6 +279,8 @@ export interface LaMesa {
   readonly marcanServido?: { readonly cocina: boolean; readonly barra: boolean };
   /** Lo ya cobrado (0144). Una API de antes no lo dice. */
   readonly cobrado?: LoCobradoDeLaMesa;
+  /** Los tipos del local (0185, 1 · 2): el IVA de cada línea. Una API de antes no los dice. */
+  readonly iva?: LosTiposDelLocal | null;
 }
 
 export interface PlatoDeLaSala {
@@ -287,6 +298,8 @@ export interface PlatoDeLaSala {
   readonly grupos?: readonly GrupoParaPedir[];
   /** Se vende a peso: su precio es el del kilo. */
   readonly aPeso?: boolean;
+  /** Lo que es para Hacienda (0185, 1 · 2). Una API de antes no lo dice. */
+  readonly paraHacienda?: CategoriaFiscal;
 }
 
 export interface GrupoParaPedir {
@@ -331,6 +344,9 @@ export interface SeccionDelMenuDeLaSala {
     readonly agotado: boolean;
     /** Lo que lleva (0117). Una API de antes no lo dice. */
     readonly alergenos?: readonly string[];
+    /** Lo que es para Hacienda y su precio de carta (0185, 1 · 2). Una API de antes no lo dice. */
+    readonly paraHacienda?: CategoriaFiscal;
+    readonly precioDeCartaCentimos?: number | null;
   }[];
 }
 
@@ -351,6 +367,8 @@ export interface LaCartaDeLaSala {
   /** Lo que la casa recomienda, sin lo agotado (0120); vacío si no recomienda nada (0133). */
   readonly recomendados: readonly PlatoDeLaSala[];
   readonly menus: readonly MenuDeLaSala[];
+  /** Los tipos del local (0185, 1 · 2). Una API de antes no los dice. */
+  readonly iva?: LosTiposDelLocal | null;
 }
 
 // ── T3 · La botonera (0111): Ajustes del TPV › Productos (`consultas/botonera.ts`) ──

@@ -1495,3 +1495,29 @@
      que el título cabe entero. Se vio fallar sin el arreglo. **Y lo del móvil se prueba también en el
      iPhone pequeño** (`CON_WEBKIT=1 npx playwright test --project=movil-safari`): en sus 320 px el
      título no tenía ni un píxel, y solo lo vio la integración continua.
+
+318. **Un número que se repite en dos sitios se vigila con una prueba que los compare.** La 0164 sumó una
+     regla fiscal (el pan al 4 % para llevar) y `bd:comprobar-api` siguió esperando 17: el 13-dic dio en
+     rojo una base que estaba bien. **Ahora `fiscal.prueba.ts` lee el número de `comprobar-api.mjs` y lo
+     compara con las reglas de la base de las pruebas**; se vio fallar con el 17. Si se suma una regla, se
+     cambia allí en el mismo pull request.
+
+319. **Lo que firma la caja sin internet lo vuelve a mirar Estook al subirlo: las dos entradas, iguales.**
+     En la 1 · 2 la caja ya ponía la letra y el menú en cada línea, pero la entrada de Estook, estricta,
+     no los conocía y habría rechazado al subir todo lo cobrado sin internet; y aceptaba menos platos por
+     menú (300) que la caja (999). **Ahora `lo-que-firma-la-caja.prueba.ts` pasa por la entrada de Estook
+     lo más grande que firma la caja**; se vio fallar con el tope de 300. Un campo nuevo en lo que firma
+     la caja se añade en el mismo pull request a las dos.
+320. **Una palabra suelta no dice qué es un plato.** «Taza» proponía «Otro artículo», y «Chocolate a la
+     taza» se habría cobrado al 21 % también en la mesa. Lo que se vende para tomar no es un objeto: la
+     palabra de objeto solo cuenta si el nombre no dice también una bebida (café, chocolate, cerveza…;
+     `para-hacienda.prueba.ts`, vista fallar).
+321. **Un dato que cambia de sitio se busca en todo lo que lo lee.** Con el menú repartido, el precio pasa
+     del menú a sus platos en el ticket, pero en la cuenta sigue en el menú: lo devuelto de un plato de
+     dentro no restaba nada en Lo vendido, que leía la cuenta. **Ahora se resta del menú**
+     (`lo-vendido.prueba.ts`, vista fallar).
+322. **Un tipo de IVA no se saca de importes ya redondeados.** Los informes sacaban el IVA de lo vendido
+     del total entre la base de los tickets: un ticket de 20,00 € (base 18,18) daba un 10,01 %, y el
+     objetivo de la semana, quitado con ese tipo, salía mal. **Se saca de lo que lleva cada tipo** (el
+     desglose), y entonces un local que solo vende en la sala da un 10 % justo. Lo cazó la batería
+     entera, no las pruebas de la entrega: los informes viven lejos de lo que se toca.

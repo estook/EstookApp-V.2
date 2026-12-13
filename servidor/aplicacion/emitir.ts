@@ -2,6 +2,7 @@ import {
   A_MEDIAS_DESDE_MS,
   PENDIENTE_DEMASIADO_MS,
   POR_QUE_NO_SE_EMITE,
+  comoLineaDelPapel,
   comoQuedaLaAnulacion,
   elCuerpoParaVerifacti,
   elDesglose,
@@ -17,6 +18,7 @@ import {
   fechaParaVerifacti,
   laFacturaEnPapel,
   lasLineasDeLaSenal,
+  losImpuestosDelPapel,
   lineasDeLaFactura,
   loQueQuedaDeCadaLinea,
   numeroEnTexto,
@@ -1788,16 +1790,10 @@ async function escucharLosAvisos(enTransaccion: EnUnaTransaccion): Promise<void>
 
 // ── El papel ──────────────────────────────────────────────────────────────────────
 
-const NOMBRE_DEL_IMPUESTO = { iva: 'IVA', igic: 'IGIC', ipsi: 'IPSI' } as const;
-
 /** «2026-11-14» → «14/11/2026». */
 export function fechaLegible(fecha: FechaOperativa): string {
   const [ano, mes, dia] = fecha.split('-');
   return `${dia ?? ''}/${mes ?? ''}/${ano ?? ''}`;
-}
-
-function porciento(tipo: number): string {
-  return `${String(Number((tipo * 100).toFixed(2))).replace('.', ',')} %`;
 }
 
 /** Lo que dice el papel de lo que rectifica y de las señales que descuenta. Igual en A4 y en ticket. */
@@ -1836,19 +1832,11 @@ export function elPapelDelDocumento(
     nif: doc.empresa.nif,
     domicilio: doc.empresa.domicilio,
   };
-  const lineas = doc.lineas.map((l) => ({
-    cantidad: l.cantidad,
-    nombre: l.nombre,
-    importeCentimos: l.importe,
-    // Con descuento (0173): el papel enseña el precio de carta y la línea «Descuento».
-    ...(l.sinDescuento === undefined ? {} : { sinDescuentoCentimos: l.sinDescuento }),
-  }));
+  // Con descuento (0173): el papel enseña el precio de carta y la línea «Descuento». Y con más de un
+  // tipo (0185, 1 · 2), la letra de cada línea y el menú repartido, como se guardaron.
+  const lineas = doc.lineas.map(comoLineaDelPapel);
   const conQr = h.registros.find((r) => r.url !== null);
-  const losImpuestos = doc.desglose.lineas.map((l) => ({
-    nombre: `${NOMBRE_DEL_IMPUESTO[l.regimen]} ${porciento(l.tipo)}`,
-    baseCentimos: l.base,
-    cuotaCentimos: l.cuota,
-  }));
+  const losImpuestos = losImpuestosDelPapel(doc.lineas, doc.desglose);
   if (doc.destinatario !== null) {
     if (doc.modalidad !== 'fuera_sii' && conQr === undefined) return null;
     const expedicion = laFechaDeExpedicion(doc, h);

@@ -27,7 +27,7 @@ import {
 import { puedeEditar } from '@estook/permisos';
 import { Hoja, usarElReloj } from '@estook/ui';
 import { tocarLaCampanada } from '../cocina/sonidos.ts';
-import { usarAcciones } from '../ganchos/usarLaSala.ts';
+import { usarAcciones, usarLaCarta } from '../ganchos/usarLaSala.ts';
 import { usarLoDeLlevar } from '../ganchos/usarLoDeLlevar.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type {
@@ -35,7 +35,9 @@ import type {
   PedidoDeUberEnNuevos,
   PlatoDeUber,
 } from '../datos/tipos.ts';
+import { elIvaDeUnPlatoDeFuera } from '../logica/elIva.ts';
 import { eurosConSimbolo, laHora } from '../logica/texto.ts';
+import { ElIvaDeLaLinea } from '../rapida/ElIvaPlegado.tsx';
 
 /**
  * **Uber Eats en Para llevar** (M29 · 1 · 2, decisión 0183; maqueta aprobada el 11-dic):
@@ -220,31 +222,42 @@ export function LaTiendaDeUber({
 // ─── Lo nuevo ───────────────────────────────────────────────────────────────
 
 /** Los platos de Uber, con lo elegido, su nota y su alergia (en rojo: no se puede pasar por alto). */
-export function LosPlatosDeUber({ platos }: { readonly platos: readonly PlatoDeUber[] }) {
+export function LosPlatosDeUber({
+  platos,
+  ivas,
+}: {
+  readonly platos: readonly PlatoDeUber[];
+  /** El IVA de cada plato, por su orden (0185, 1 · 2): en la hoja del pedido. */
+  readonly ivas?: ReadonlyMap<number, { readonly tipo: number; readonly color: string }>;
+}) {
   return (
     <ul className="relative flex flex-col gap-[5px] letra-[14.5px] font-semibold">
-      {platos.map((plato, i) => (
-        <li key={`${plato.nombre}-${String(i)}`} className="flex items-baseline gap-[9px]">
-          <i className="inline-grid h-[22px] min-w-[26px] place-items-center rounded-[7px] bg-[var(--relieve-fuerte)] px-[6px] letra-[13px] font-extrabold not-italic">
-            {plato.cantidad}
-          </i>
-          <span className="min-w-0">
-            {plato.nombre}
-            {(plato.opciones.length > 0 || plato.nota !== null) && (
-              <small className="block letra-[12.5px] font-bold text-atencion">
-                {[...plato.opciones, ...(plato.nota === null ? [] : [`«${plato.nota}»`])].join(
-                  ' · ',
-                )}
-              </small>
-            )}
-            {plato.alergia !== null && (
-              <small className="block letra-[12.5px] font-extrabold text-mal">
-                Alergia: {plato.alergia}
-              </small>
-            )}
-          </span>
-        </li>
-      ))}
+      {platos.map((plato, i) => {
+        const iva = ivas?.get(i);
+        return (
+          <li key={`${plato.nombre}-${String(i)}`} className="flex items-baseline gap-[9px]">
+            <i className="inline-grid h-[22px] min-w-[26px] place-items-center rounded-[7px] bg-[var(--relieve-fuerte)] px-[6px] letra-[13px] font-extrabold not-italic">
+              {plato.cantidad}
+            </i>
+            <span className="min-w-0 flex-1">
+              {plato.nombre}
+              {(plato.opciones.length > 0 || plato.nota !== null) && (
+                <small className="block letra-[12.5px] font-bold text-atencion">
+                  {[...plato.opciones, ...(plato.nota === null ? [] : [`«${plato.nota}»`])].join(
+                    ' · ',
+                  )}
+                </small>
+              )}
+              {plato.alergia !== null && (
+                <small className="block letra-[12.5px] font-extrabold text-mal">
+                  Alergia: {plato.alergia}
+                </small>
+              )}
+            </span>
+            {iva !== undefined && <ElIvaDeLaLinea tipo={iva.tipo} color={iva.color} />}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -442,6 +455,14 @@ export function HojaDelPedidoDeUber({
   readonly alRechazar: () => void;
   readonly alAceptar: () => void;
 }) {
+  // **El IVA de cada línea** (0185, 1 · 2): es reparto, cada plato con el suyo, por su nombre hasta que
+  // Uber enlace con la carta (M29 · 2). Uber no da lo que vale cada plato: sin suma plegada.
+  const tipos = usarLaCarta().data?.iva ?? null;
+  const ivas = new Map(
+    tipos === null
+      ? []
+      : p.platos.map((plato, i) => [i, elIvaDeUnPlatoDeFuera(plato.nombre, tipos)] as const),
+  );
   return (
     <Hoja
       abierta
@@ -470,7 +491,7 @@ export function HojaDelPedidoDeUber({
           </ChipDeLaHoja>
           <ChipDeLaHoja icono={IconoBien}>Pagado en Uber</ChipDeLaHoja>
         </div>
-        <LosPlatosDeUber platos={p.platos} />
+        <LosPlatosDeUber platos={p.platos} ivas={ivas} />
         <LaNotaDelPedido notas={p.notas} />
         {p.totalCentimos !== null && (
           <p className="flex items-baseline justify-between border-t border-borde pt-e2 letra-[15px] font-extrabold">

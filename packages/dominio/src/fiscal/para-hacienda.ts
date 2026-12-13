@@ -437,7 +437,18 @@ export function loQueProponeEstook(plato: LoQueSabeEstookDeUnPlato): LoQuePropon
   const nombre = llano(plato.nombre);
   const seccion = llano(plato.seccion ?? '');
 
-  if (lleva(nombre, OTRO_ARTICULO)) return seguro('otros', 'No se come ni se bebe');
+  // **Lo que no se come ni se bebe**, solo si no nombra nada de comer o de beber: «Chocolate a la
+  // taza» o «Taza de café» son bebidas, y en la mesa pagarían el 21 % (0185, 1 · 2).
+  const nombraAlgoDeBeber = lleva(nombre, [
+    ...CON_ALCOHOL,
+    ...CON_AZUCAR,
+    ...SIN_NADA,
+    ...PUEDE_LLEVAR_ALCOHOL,
+    ...PUEDE_LLEVAR_AZUCAR,
+  ]);
+  if (lleva(nombre, OTRO_ARTICULO) && !nombraAlgoDeBeber) {
+    return seguro('otros', 'No se come ni se bebe');
+  }
 
   const deBeberPorLaSeccion = seccion !== '' && lleva(seccion, SECCION_DE_BEBER);
   const deBeberPorElAlmacen =

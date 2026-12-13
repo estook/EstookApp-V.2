@@ -15,6 +15,8 @@ import {
   parecido,
   primeraJornadaTrasContar,
   resolver,
+  CATEGORIAS_FISCALES,
+  type CategoriaFiscal,
   type CausaProbable,
   type CuentaDelFoodCost,
   type FechaOperativa,
@@ -82,16 +84,11 @@ export async function elRelojYElFisco(
   };
 }
 
-/**
- * El tipo del servicio de restauración del local en una fecha, con el motor fiscal
- * de M2: un 10 % en la península, un 7 % de IGIC en Canarias, lo de su ordenanza en
- * Ceuta y Melilla. **Nulo si no se sabe**: entonces el food cost no se da.
- */
-export async function elTipoDeRestauracion(
+/** Las reglas fiscales del territorio y el régimen del local (M2). */
+async function lasReglasDelLocal(
   contexto: Contexto,
   local: RelojYFiscoDelLocal,
-  fecha: FechaOperativa,
-): Promise<number | null> {
+): Promise<ReglaFiscal[]> {
   const filas = await contexto.sql<
     {
       id: string;
@@ -118,7 +115,7 @@ export async function elTipoDeRestauracion(
       from estook.regla_fiscal
      where territorio::text = ${local.territorio} and regimen::text = ${local.regimen}
   `;
-  const reglas = filas.map(
+  return filas.map(
     (f): ReglaFiscal =>
       ({
         id: f.id,
@@ -138,6 +135,19 @@ export async function elTipoDeRestauracion(
         activa: f.activa,
       }) as ReglaFiscal,
   );
+}
+
+/**
+ * El tipo del servicio de restauración del local en una fecha, con el motor fiscal
+ * de M2: un 10 % en la península, un 7 % de IGIC en Canarias, lo de su ordenanza en
+ * Ceuta y Melilla. **Nulo si no se sabe**: entonces el food cost no se da.
+ */
+export async function elTipoDeRestauracion(
+  contexto: Contexto,
+  local: RelojYFiscoDelLocal,
+  fecha: FechaOperativa,
+): Promise<number | null> {
+  const reglas = await lasReglasDelLocal(contexto, local);
   // Servir de comer y de beber para tomar en el local: un servicio, y el caso de casi
   // todo lo que pasa por una caja de hostelería.
   const resuelto = resolver(reglas, {
@@ -151,6 +161,42 @@ export async function elTipoDeRestauracion(
     fechaDeDevengo: fecha,
   } as Parameters<typeof resolver>[1]);
   return resuelto.estado === 'resuelto' ? resuelto.regla.tipo : null;
+}
+
+/**
+ * **Lo que paga cada tipo para Hacienda en el local** (0185), con el motor fiscal: en el local (un
+ * servicio de restauración, salvo «Otro artículo», que es una entrega) y para llevar o a domicilio
+ * (una entrega de bienes). **Nulo si no hay regla**: en Canarias, Ceuta y Melilla las entregas aún no
+ * tienen (0014), y no se supone ninguna.
+ */
+export async function losTiposParaHacienda(
+  contexto: Contexto,
+  local: RelojYFiscoDelLocal,
+  fecha: FechaOperativa,
+): Promise<Record<CategoriaFiscal, { enElLocal: number | null; paraLlevar: number | null }>> {
+  const reglas = await lasReglasDelLocal(contexto, local);
+  const elTipo = (categoria: CategoriaFiscal, modo: 'en_el_local' | 'para_llevar') => {
+    const r = resolver(reglas, {
+      territorio: local.territorio,
+      regimen: local.regimen,
+      naturaleza:
+        categoria === 'otros' || modo === 'para_llevar'
+          ? 'entrega_de_bienes'
+          : 'prestacion_de_servicios',
+      modoDeConsumo: modo,
+      categoriaFiscal: categoria,
+      actividad: local.actividad,
+      epigrafeIae: local.epigrafe,
+      fechaDeDevengo: fecha,
+    } as Parameters<typeof resolver>[1]);
+    return r.estado === 'resuelto' ? r.regla.tipo : null;
+  };
+  return Object.fromEntries(
+    CATEGORIAS_FISCALES.map((c) => [
+      c,
+      { enElLocal: elTipo(c, 'en_el_local'), paraLlevar: elTipo(c, 'para_llevar') },
+    ]),
+  ) as Record<CategoriaFiscal, { enElLocal: number | null; paraLlevar: number | null }>;
 }
 
 // ── Lo gastado de verdad, producto a producto ────────────────────────────────

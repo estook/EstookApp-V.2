@@ -8,6 +8,7 @@ import {
   porRacion,
   precioEnElCanal,
   type CanalParaElMargen,
+  type CategoriaFiscal,
   type ElaboracionDelEscandallo,
   type EscandalloDelPlato,
   type LibroDeRecetas,
@@ -59,6 +60,8 @@ export interface RecetaLeida {
 export interface ProductoLeido extends ProductoDelEscandallo {
   readonly activo: boolean;
   readonly categoria: string | null;
+  /** Lo que es para Hacienda (0185): en las bebidas, decide qué es el plato que lo lleva. */
+  readonly categoriaFiscal: CategoriaFiscal;
 }
 
 export interface ElaboracionLeida {
@@ -200,13 +203,14 @@ export async function losProductosDeLasFichas(
           alergenos: string[];
           activo: boolean;
           categoria: string | null;
+          categoria_fiscal: CategoriaFiscal;
           coste: string | null;
           contenido: string | null;
           unidad_del_contenido: UnidadDeUso | null;
         }[]
       >`
         select p.id, p.nombre, p.unidad_de_uso::text as unidad_de_uso, p.alergenos, p.activo,
-               c.nombre as categoria,
+               c.nombre as categoria, p.categoria_fiscal::text as categoria_fiscal,
                p.contenido_por_unidad::text as contenido,
                p.unidad_del_contenido::text as unidad_del_contenido,
                -- Lo pagado por cada unidad, como la cámara: sin aprovechamiento (0150). Lo
@@ -231,13 +235,14 @@ export async function losProductosDeLasFichas(
           alergenos: string[];
           activo: boolean;
           categoria: string | null;
+          categoria_fiscal: CategoriaFiscal;
           coste: null;
           contenido: string | null;
           unidad_del_contenido: UnidadDeUso | null;
         }[]
       >`
         select p.id, p.nombre, p.unidad_de_uso::text as unidad_de_uso, p.alergenos, p.activo,
-               c.nombre as categoria, null as coste,
+               c.nombre as categoria, p.categoria_fiscal::text as categoria_fiscal, null as coste,
                p.contenido_por_unidad::text as contenido,
                p.unidad_del_contenido::text as unidad_del_contenido
           from estook.producto p
@@ -252,6 +257,7 @@ export async function losProductosDeLasFichas(
     alergenos: f.alergenos,
     activo: f.activo,
     categoria: f.categoria,
+    categoriaFiscal: f.categoria_fiscal,
     costeMilesimas: f.coste === null ? null : Number(f.coste),
     // Lo que trae cada unidad (200 g la bandeja): deja escribir la receta en gramos.
     contenido:

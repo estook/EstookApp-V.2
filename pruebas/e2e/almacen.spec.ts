@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 
 /**
@@ -130,6 +130,18 @@ async function irAAlmacen(page: Page, destino: string, vista?: string) {
  */
 function elBotonDeAnadir(page: Page) {
   return page.getByRole('button', { name: /^(Añadir producto|Añade tu primer producto)$/ });
+}
+
+/** El alta va en tres pasos (0185, 1 · 3): «Siguiente» pasa al de después. */
+async function siguiente(hoja: Locator) {
+  await hoja.getByRole('button', { name: 'Siguiente' }).click();
+}
+
+/** Un producto a mano: su nombre y qué es, y al paso de «Cómo lo compras». */
+async function aMano(hoja: Locator, nombre: string, queEs: 'Comida' | 'Bebida' | 'Otro artículo') {
+  await hoja.getByLabel('Producto', { exact: true }).fill(nombre);
+  await hoja.getByRole('radio', { name: queEs, exact: true }).click();
+  await siguiente(hoja);
 }
 
 /**
@@ -293,7 +305,7 @@ test('se da de alta un producto en menos de treinta segundos', async ({ page }) 
   // referencia devuelve la ficha rellena, con su formato, su factor y sus
   // alérgenos. Ese catálogo estaba hecho y probado desde M5 y
   // **no lo llamaba ninguna pantalla**: esta es la primera.
-  await hoja.getByLabel('¿Qué producto es?').fill('aceite de oliva');
+  await hoja.getByLabel('Producto', { exact: true }).fill('aceite de oliva');
 
   const propuesta = hoja.getByRole('button', { name: /Aceite de oliva virgen extra/ }).first();
   await expect(propuesta).toBeVisible();
@@ -312,9 +324,12 @@ test('se da de alta un producto en menos de treinta segundos', async ({ page }) 
   // Un nombre propio, que es lo que hace de verdad quien da de alta su aceite. Y
   // de paso deja que los dos proyectos de Playwright —escritorio y móvil— corran
   // contra la misma base sin chocar con «ya tienes un producto que se llama así».
-  await hoja.getByLabel(/^Producto/).fill(`Aceite de oliva ${Date.now()}`);
+  await hoja.getByLabel('Producto', { exact: true }).fill(`Aceite de oliva ${Date.now()}`);
+  // En tres pasos (0185, 1 · 3): lo del catálogo ya dice qué es, y se sigue.
+  await siguiente(hoja);
   // Viene por litros, en garrafas de 5: el precio es el de la garrafa (M7, repaso).
   await hoja.getByLabel('Precio de cada garrafa', { exact: true }).fill('42,50');
+  await siguiente(hoja);
   await hoja.getByRole('button', { name: 'Guardar el producto' }).click();
 
   // La ficha se abre sola con el producto creado.
@@ -970,10 +985,14 @@ test('del catálogo se puede cambiar el envase, y la cuenta se rehace al escribi
   await elBotonDeAnadir(page).click();
   const hoja = page.getByRole('dialog', { name: 'Un producto nuevo' });
 
-  await hoja.getByLabel('¿Qué producto es?').fill('aceite de oliva');
+  await hoja.getByLabel('Producto', { exact: true }).fill('aceite de oliva');
   const propuesta = hoja.getByRole('button', { name: /Aceite de oliva virgen extra/ }).first();
   await expect(propuesta).toBeVisible();
   await propuesta.click();
+
+  const nombre = `Aceite de 8 litros ${Date.now()}`;
+  await hoja.getByLabel('Producto', { exact: true }).fill(nombre);
+  await siguiente(hoja);
 
   // Lo que propone el catálogo, contestado ya: por litros, en garrafas de 5.
   await expect(hoja.getByLabel('Cuánto trae cada garrafa')).toHaveValue('5');
@@ -982,10 +1001,9 @@ test('del catálogo se puede cambiar el envase, y la cuenta se rehace al escribi
   // decimales: «0,0075 €/ml» no lo leía nadie.
   await hoja.getByLabel('Cuánto trae cada garrafa').fill('8');
   await hoja.getByLabel('Precio de cada garrafa', { exact: true }).fill('60,00');
-  await expect(hoja.getByText('Sale a 7,50 € el litro')).toBeVisible();
+  await expect(hoja.getByText('7,50 € el litro')).toBeVisible();
 
-  const nombre = `Aceite de 8 litros ${Date.now()}`;
-  await hoja.getByLabel(/^Producto/).fill(nombre);
+  await siguiente(hoja);
   await hoja.getByRole('button', { name: 'Guardar el producto' }).click();
 
   // Y lo guardado es lo suyo, no lo del catálogo.
@@ -1008,12 +1026,14 @@ test('si no se toca el envase, se guarda el del catálogo', async ({ page }) => 
   await elBotonDeAnadir(page).click();
   const hoja = page.getByRole('dialog', { name: 'Un producto nuevo' });
 
-  await hoja.getByLabel('¿Qué producto es?').fill('aceite de oliva');
+  await hoja.getByLabel('Producto', { exact: true }).fill('aceite de oliva');
   const propuesta = hoja.getByRole('button', { name: /Aceite de oliva virgen extra/ }).first();
   await expect(propuesta).toBeVisible();
   await propuesta.click();
 
-  await hoja.getByLabel(/^Producto/).fill(`Aceite tal cual ${Date.now()}`);
+  await hoja.getByLabel('Producto', { exact: true }).fill(`Aceite tal cual ${Date.now()}`);
+  await siguiente(hoja);
+  await siguiente(hoja);
   await hoja.getByRole('button', { name: 'Guardar el producto' }).click();
 
   await expect(page.getByText('Lo que hay en cámara').first()).toBeVisible({ timeout: 15_000 });
@@ -1263,13 +1283,12 @@ test('un producto se da de alta con nombre, unidad y precio, sin hacer cuentas',
   const hoja = page.getByRole('dialog', { name: 'Un producto nuevo' });
 
   // Sin escribir nada **no sale ninguna lista**: antes salían doce referencias
-  // del catálogo elegidas por nada, y debajo de las doce el botón de crearlo a
-  // mano, que es el que más se pulsa.
-  await expect(hoja.getByRole('button', { name: 'Crearlo a mano' })).toBeVisible();
+  // del catálogo elegidas por nada. A mano se escribe el nombre y se dice qué es
+  // (0185, 1 · 3: ya no cuenta como comida sin más).
+  await expect(hoja.getByText('Del catálogo · vienen rellenos')).toHaveCount(0);
 
   const nombre = `Harina de fuerza ${Date.now()}`;
-  await hoja.getByRole('button', { name: 'Crearlo a mano' }).click();
-  await hoja.getByLabel(/^Producto/).fill(nombre);
+  await aMano(hoja, nombre, 'Comida');
 
   // ¿Cómo lo compras? Tres tarjetas, y por peso es lo más normal.
   await hoja.getByRole('radio', { name: /^Por peso/ }).click();
@@ -1280,6 +1299,7 @@ test('un producto se da de alta con nombre, unidad y precio, sin hacer cuentas',
 
   // Suelto, y el precio **es el del kg**. No hay nada que multiplicar.
   await hoja.getByLabel('Precio del kg', { exact: true }).fill('1,20');
+  await siguiente(hoja);
 
   // **Cuánto hay**, que es lo que faltaba entero: antes el producto nacía a cero
   // y había que entrar en su ficha a apuntar una entrada.
@@ -1305,19 +1325,19 @@ test('y quien compra por envases lo despliega, y la cuenta sigue saliendo', asyn
   const hoja = page.getByRole('dialog', { name: 'Un producto nuevo' });
 
   const nombre = `Aceite en garrafa ${Date.now()}`;
-  await hoja.getByRole('button', { name: 'Crearlo a mano' }).click();
-  await hoja.getByLabel(/^Producto/).fill(nombre);
+  await aMano(hoja, nombre, 'Comida');
   await hoja.getByRole('radio', { name: /^Por litros/ }).click();
 
   // En garrafas de un tamaño fijo: cuánto trae cada una y lo que cuesta.
-  await hoja.getByText('Viene en garrafas o bidones de un tamaño fijo').click();
+  await hoja.getByRole('radio', { name: 'En envase' }).click();
   await hoja.getByLabel('Cuánto trae cada garrafa').fill('8');
   await hoja.getByLabel('Precio de cada garrafa', { exact: true }).fill('60,00');
 
   // La cuenta hecha, **antes** de guardar: es lo que hace que alguien se dé
   // cuenta de que se ha equivocado.
-  await expect(hoja.getByText('Sale a 7,50 € el litro')).toBeVisible();
+  await expect(hoja.getByText('7,50 € el litro')).toBeVisible();
 
+  await siguiente(hoja);
   await hoja.getByRole('button', { name: 'Guardar el producto' }).click();
 
   await expect(page.getByText('Lo que hay en cámara').first()).toBeVisible({ timeout: 15_000 });
@@ -1341,8 +1361,7 @@ test('el queso azul en tarros de 250 g: el precio de un tarro y la cuenta sale s
   const hoja = page.getByRole('dialog', { name: 'Un producto nuevo' });
 
   const nombre = `Queso azul ${Date.now()}`;
-  await hoja.getByRole('button', { name: 'Crearlo a mano' }).click();
-  await hoja.getByLabel(/^Producto/).fill(nombre);
+  await aMano(hoja, nombre, 'Comida');
 
   await hoja.getByRole('radio', { name: /^Por unidades/ }).click();
   await hoja.getByLabel('Cómo viene cada una').selectOption('Tarro');
@@ -1350,11 +1369,12 @@ test('el queso azul en tarros de 250 g: el precio de un tarro y la cuenta sale s
   await hoja.getByRole('textbox', { name: 'Cuántas vienen en cada caja' }).fill('6');
   await expect(hoja.getByText('Caja de 6 tarros de 250 g · 1,5 kg en total')).toBeVisible();
 
-  // El precio que se tiene a mano: el de un tarro.
-  await hoja.getByRole('radio', { name: 'De cada tarro' }).click();
+  // El precio que se tiene a mano: el de un tarro, que se elige tocando la etiqueta.
+  await hoja.getByLabel('Qué precio tienes a mano').selectOption('unidad');
   await hoja.getByLabel('Precio de cada tarro', { exact: true }).fill('3,50');
   await expect(hoja.getByText('La caja sale a 21,00 € · 14,00 € el kg')).toBeVisible();
 
+  await siguiente(hoja);
   await hoja.getByRole('button', { name: 'Guardar el producto' }).click();
 
   await expect(page.getByText('Lo que hay en cámara').first()).toBeVisible({ timeout: 15_000 });

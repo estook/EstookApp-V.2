@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ComponentType } from 'react';
 import {
   BULTOS,
   ENVASES,
@@ -9,7 +9,9 @@ import {
   type UnidadDelContenido,
 } from '@estook/dominio';
 import { Campo, Interruptor, Selector, clases } from '@estook/ui';
+import { IconoAgua, IconoAlmacen, IconoCarne, type IconoProps } from '@estook/iconos';
 import { Cuantos } from '../compras/Comun.tsx';
+import { DosOpciones } from './DosOpciones.tsx';
 
 /**
  * «¿Cómo lo compras?» · tres respuestas, y la cuenta hecha (M7, repaso).
@@ -44,15 +46,38 @@ function comoTexto(n: number | null): string {
   return n === null ? '' : String(n).replace('.', ',');
 }
 
+/** En el alta por pasos (0185, maqueta 4): cada forma, con su icono y lo que se compra así. */
+const MODOS_EN_PASOS: readonly {
+  valor: ModoDeCompra;
+  titulo: string;
+  ejemplo: string;
+  Icono: ComponentType<IconoProps>;
+}[] = [
+  { valor: 'peso', titulo: 'Por peso', ejemplo: 'Carne, fruta, pescado', Icono: IconoCarne },
+  { valor: 'volumen', titulo: 'Por litros', ejemplo: 'Barril, aceite, leche', Icono: IconoAgua },
+  {
+    valor: 'unidades',
+    titulo: 'Por unidades',
+    ejemplo: 'Latas, botellas, huevos',
+    Icono: IconoAlmacen,
+  },
+];
+
 export function ComoLoCompras({
   valor,
   alCambiar,
   formaFija = false,
+  enPasos = false,
 }: {
   readonly valor: ComoSeCompra;
   readonly alCambiar: (como: ComoSeCompra) => void;
   /** Con género apuntado: la forma de contar no se toca. */
   readonly formaFija?: boolean;
+  /**
+   * **Como en el alta por pasos** (0185, maqueta 4): las tres tarjetas con su icono y «Cómo viene»
+   * en una línea. Pregunta lo mismo que la forma de la ficha: solo se ordena distinto.
+   */
+  readonly enPasos?: boolean;
 }) {
   // Lo escrito se guarda como texto mientras se escribe: «0,» no es un número
   // todavía, y convertirlo a cada tecla borraría la coma.
@@ -76,6 +101,23 @@ export function ComoLoCompras({
       envase: modo === 'unidades' ? 'Unidad' : modo === 'volumen' ? 'Garrafa' : 'Caja',
       contenido: null,
     });
+  }
+
+  if (enPasos) {
+    return (
+      <EnPasos
+        valor={valor}
+        alCambiar={alCambiar}
+        elegirModo={elegirModo}
+        porBulto={porBulto}
+        setPorBulto={setPorBulto}
+        contenido={contenido}
+        setContenido={setContenido}
+        medida={medida}
+        setMedida={setMedida}
+        grande={grande}
+      />
+    );
   }
 
   return (
@@ -230,6 +272,204 @@ export function ComoLoCompras({
       <p aria-live="polite" className="rounded-medio bg-fondo px-e3 py-e2 text-cuerpo">
         {presentacion.resumen}
       </p>
+    </div>
+  );
+}
+
+const CAJA_EN_PASOS =
+  'min-h-[44px] w-full min-w-0 rounded-medio border border-borde-fuerte bg-superficie px-e3 text-cuerpo';
+
+function EnPasos({
+  valor,
+  alCambiar,
+  elegirModo,
+  porBulto,
+  setPorBulto,
+  contenido,
+  setContenido,
+  medida,
+  setMedida,
+  grande,
+}: {
+  readonly valor: ComoSeCompra;
+  readonly alCambiar: (como: ComoSeCompra) => void;
+  readonly elegirModo: (modo: ModoDeCompra) => void;
+  readonly porBulto: string;
+  readonly setPorBulto: (texto: string) => void;
+  readonly contenido: string;
+  readonly setContenido: (texto: string) => void;
+  readonly medida: UnidadDelContenido;
+  readonly setMedida: (medida: UnidadDelContenido) => void;
+  readonly grande: 'kg' | 'l';
+}) {
+  return (
+    <div className="flex flex-col gap-e4">
+      <div role="radiogroup" aria-label="¿Cómo lo compras?" className="grid grid-cols-3 gap-e2">
+        {MODOS_EN_PASOS.map((modo) => {
+          const puesta = modo.valor === valor.modo;
+          return (
+            <button
+              key={modo.valor}
+              type="button"
+              role="radio"
+              aria-checked={puesta}
+              onClick={() => {
+                elegirModo(modo.valor);
+              }}
+              className={clases(
+                'flex min-w-0 flex-col items-start gap-[3px] rounded-grande border-[1.5px] p-e3 text-left',
+                puesta
+                  ? 'border-naranja bg-naranja-suave shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-naranja)_18%,transparent)]'
+                  : 'border-borde-fuerte bg-superficie hover:bg-fondo',
+              )}
+            >
+              <modo.Icono
+                size={20}
+                aria-hidden
+                className={clases('mb-e1', puesta ? 'text-naranja' : 'text-texto-suave')}
+              />
+              <span className="text-cuerpo font-bold leading-tight">{modo.titulo}</span>
+              <span className="text-etiqueta leading-snug text-texto-tenue">{modo.ejemplo}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div>
+        <p className="mb-e2 text-secundario font-bold text-texto-suave">Cómo viene</p>
+        {valor.modo === 'unidades' ? (
+          <div className="flex flex-col gap-e3">
+            <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_4.5rem] items-center gap-e2">
+              <select
+                aria-label="Cómo viene cada una"
+                value={valor.envase}
+                onChange={(e) => {
+                  alCambiar({ ...valor, envase: e.currentTarget.value });
+                }}
+                className={CAJA_EN_PASOS}
+              >
+                {ENVASES.map((e) => (
+                  <option key={e} value={e}>
+                    {e === 'Unidad' ? 'Suelta' : e}
+                  </option>
+                ))}
+              </select>
+              <input
+                aria-label="Qué trae cada una"
+                inputMode="decimal"
+                placeholder="—"
+                value={contenido}
+                onChange={(e) => {
+                  const escrito = e.currentTarget.value;
+                  setContenido(escrito);
+                  const n = numero(escrito);
+                  alCambiar({
+                    ...valor,
+                    contenido: n === null ? null : { cantidad: n, unidad: medida },
+                  });
+                }}
+                className={clases(CAJA_EN_PASOS, 'text-right tabular-nums')}
+              />
+              <select
+                aria-label="Medida"
+                value={medida}
+                onChange={(e) => {
+                  const unidad = e.currentTarget.value as UnidadDelContenido;
+                  setMedida(unidad);
+                  const n = numero(contenido);
+                  alCambiar({ ...valor, contenido: n === null ? null : { cantidad: n, unidad } });
+                }}
+                className={CAJA_EN_PASOS}
+              >
+                {(['g', 'kg', 'ml', 'l'] as const).map((u) => (
+                  <option key={u} value={u}>
+                    {u}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-e3">
+              <span className="text-secundario font-bold text-texto-suave">
+                Cuántas vienen en cada caja
+              </span>
+              <Cuantos
+                etiqueta="Cuántas vienen en cada caja"
+                valor={valor.porBulto ?? 1}
+                detras={
+                  (valor.porBulto ?? 1) <= 1
+                    ? 'de una en una'
+                    : enPlural(valor.envase === 'Unidad' ? 'Unidad' : valor.envase)
+                }
+                alCambiar={(n) => {
+                  alCambiar({ ...valor, porBulto: Math.max(1, Math.trunc(n)) });
+                }}
+              />
+            </div>
+            {/* Por unidades, la cuenta del envase: «Caja de 6 tarros de 250 g · 1,5 kg en total». */}
+            <p aria-live="polite" className="text-secundario text-texto-suave">
+              {presentacionDe(valor).resumen}
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-e2 sm:grid-cols-[auto_minmax(0,1fr)_5.5rem_4rem]">
+            <DosOpciones
+              etiqueta="Suelto o en envase"
+              opciones={[
+                { valor: false, texto: 'Suelto' },
+                { valor: true, texto: 'En envase' },
+              ]}
+              valor={valor.porBulto !== null}
+              alElegir={(enEnvase) => {
+                if (!enEnvase) {
+                  // Lo escrito se queda: volver a «En envase» lo recupera.
+                  alCambiar({ ...valor, porBulto: null });
+                  return;
+                }
+                const n = numero(porBulto) ?? 5;
+                setPorBulto(comoTexto(n));
+                alCambiar({ ...valor, porBulto: n });
+              }}
+            />
+            {valor.porBulto === null ? (
+              <span className="text-secundario text-texto-suave">
+                {valor.modo === 'peso' ? 'A tanto el kilo' : 'A tanto el litro'}
+              </span>
+            ) : (
+              <>
+                <select
+                  aria-label="Cómo viene"
+                  value={valor.envase}
+                  onChange={(e) => {
+                    alCambiar({ ...valor, envase: e.currentTarget.value });
+                  }}
+                  className={CAJA_EN_PASOS}
+                >
+                  {BULTOS.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  aria-label={`Cuánto trae cada ${valor.envase.toLowerCase()}`}
+                  inputMode="decimal"
+                  value={porBulto}
+                  onChange={(e) => {
+                    const escrito = e.currentTarget.value;
+                    setPorBulto(escrito);
+                    const n = numero(escrito);
+                    if (n !== null) alCambiar({ ...valor, porBulto: n });
+                  }}
+                  className={clases(CAJA_EN_PASOS, 'text-right tabular-nums')}
+                />
+                <span className="flex min-h-[44px] items-center justify-center rounded-medio border border-borde-fuerte bg-superficie text-cuerpo">
+                  {grande}
+                </span>
+              </>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

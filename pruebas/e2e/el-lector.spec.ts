@@ -96,6 +96,10 @@ test('un código nuevo abre el alta con él puesto, y el nombre que propone Open
   await alta.getByRole('button', { name: 'Usar el nombre' }).click();
   await expect(alta.getByLabel(/^Producto/)).toHaveValue('Leche entera');
   await alta.getByLabel(/^Producto/).fill(`Leche entera ${codigo.slice(-5)}`);
+  // En tres pasos (0185, 1 · 3): qué es, y adelante.
+  await alta.getByRole('radio', { name: 'Comida', exact: true }).click();
+  await alta.getByRole('button', { name: 'Siguiente' }).click();
+  await alta.getByRole('button', { name: 'Siguiente' }).click();
   await alta.getByRole('button', { name: 'Guardar el producto' }).click();
 
   // Y se queda con su código: la próxima lectura ya abre su ficha.

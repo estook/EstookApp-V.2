@@ -1533,3 +1533,17 @@
      rápida «Para llevar» como pedido para llevar por el IVA, y así entró en el tablero de llevar, que la
      daba por entregada al cobrarla. Antes de cambiar un tipo, un estado o un dato, se busca **quién más lo
      lee** (el efecto rebote, `CLAUDE.md`).
+326. **Una prueba que deshace una migración tiene que volver a sembrar.** Las semillas ponen las categorías
+     de cada local después de migrar; al deshacer la 0165 para probar «antes de migrar», la base se quedaba
+     sin las de antes y la prueba miraba otra cosa. **Se vuelve a llamar a `sembrar_categorias`** tras
+     deshacerla (`el-almacen-en-tres-grupos.prueba.ts`).
+327. **Lo que propone la pantalla lo tiene que proponer también el servidor.** El fallo 2 de la 0185 vivía en
+     la pantalla (`categoriaFiscal ?? 'alimento'`), y el servidor, si no le llegaba, también lo daba por comida:
+     cualquier pantalla nueva que creara productos repetiría el fallo. **Ahora lo decide el servidor** cuando no
+     llega (`loQueEsElProducto`), y la pantalla manda siempre lo que se ve (vista fallar con el servidor de
+     antes: 5 rojas).
+328. **Una prueba no depende de la hora a la que se pasa.** La del IVA por modo montaba el menú para el
+     14-dic con el reloj de verdad: pasada de madrugada, la jornada del cobro (que corta a las 3:00) aún era
+     la del 13 y el calendario del menú ya era el 14, y el cobro decía «no está hoy en ese menú». **Ahora
+     la API de la prueba lleva su reloj** (el 14-dic a mediodía, que corre). Lo cazó la batería entera
+     pasada a las 0:20.

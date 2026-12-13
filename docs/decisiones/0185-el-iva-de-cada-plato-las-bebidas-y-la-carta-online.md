@@ -1,7 +1,7 @@
 # 0185 · El IVA de cada plato, las bebidas en su sitio y la carta online
 
 **Fecha:** 13 de diciembre de 2026
-**Estado:** **aprobada el 13-dic, con sus cuatro maquetas** («ok quedan aprobadas»); **la 1 · 1, en producción** (#272, migraciones 0163 y 0164, API 160/441, comprobado el 13-dic); **la 1 · 2, hecha en su pull request** (13-dic, sin migración; apartado 10). Richi dio el visto bueno a la idea el 13-dic
+**Estado:** **aprobada el 13-dic, con sus cuatro maquetas** («ok quedan aprobadas»); **la 1 · 1, en producción** (#272, migraciones 0163 y 0164, API 160/441, comprobado el 13-dic); **la 1 · 2, en producción** (#273, sin migración; apartado 10); **la 1 · 3, hecha en su pull request** (14-dic, migración 0165; apartado 11). Richi dio el visto bueno a la idea el 13-dic
 («manos a la obra») tras la auditoría de cómo se añaden las bebidas, los cafés y las copas; pidió además
 adelantar la carta online y meter «Para llevar» en la venta rápida con su IVA. Ese mismo día añadió: **quitar
 Canales de la Carta**, **Análisis** arriba en el móvil y **el alta del almacén por pasos**, «ordenado y
@@ -317,3 +317,57 @@ los clientes** hasta que estén las once.
     internet: así la suma es la del total que se ve.
 20. **La venta rápida «Para llevar» que se queda sin cobrar** (se cortó el cobro) sale en el tablero de Para
     llevar, no en «Sin cobrar» de la rápida, que es de la barra.
+
+## 11 · La 1 · 3 · El almacén, hecha
+
+_14 de diciembre de 2026, rama `m29-el-almacen`. **Con migración, la 0165** (y su vuelta atrás). La API funciona
+igual antes de migrar: la columna nueva se lee sin nombrarla (lección 225)._
+
+**Lo que hace.** **Cada categoría del almacén es de un grupo**: Comida, Bebida u Otro artículo
+(`categoria_de_producto.grupo`; vacío es «lo que diga su nombre», así las de cada local no se tocan). **Las
+bebidas, en siete**: Aguas, Refrescos, Zumos, Cervezas, Vinos y cava, Licores y destilados, y Café e
+infusiones; cada local recibe las que le tocan por su tipo (las de alcohol, los tipos de local que ya tenían «Bebidas con alcohol»). **Lo de
+«Bebidas sin alcohol» y «Bebidas con alcohol» se reparte** por el producto del catálogo del que salió o, a
+mano, por su nombre; **lo que no se reconoce se queda donde estaba** (no se adivina) y la de antes solo se
+apaga si se queda vacía. **El catálogo**: sus bebidas, en las nuevas, y lo que se compra al 4 % (el pan, las
+harinas, la leche, los quesos, los huevos, la fruta, la verdura, las legumbres, el arroz y el aceite de oliva,
+A28) como «Pan y básicos sin elaborar»; los productos de cada local copiados de él pasan a lo mismo **solo si
+nadie los cambió**. Nada de lo vendido cambia.
+
+**El alta, en tres pasos** (la maqueta 4), en la misma ventana: **1 · Qué es** (el nombre buscando en el
+catálogo, «¿Qué es?», las categorías de ese grupo con «+ Otra», «Para Hacienda» con su IVA de compra y
+«Cambiar», y «Quién lo usa»); **2 · Cómo lo compras** (por peso, por litros o por unidades; suelto o en
+envase; el precio con o sin IVA y el IVA que sale de lo que es, con la cuenta hecha; el proveedor, solo quien
+ve precios); y **3 · Lo que tienes** (cuánto hay y el aviso con + y − y su medida, caduca, congelado y cómo
+sale en el almacén). **Hace lo mismo que antes**: se guarda igual, en la unidad del producto. La ficha de un
+producto ya creado no cambia.
+
+**Los dos fallos del almacén**, cada uno con su prueba vista fallar (`el-almacen-en-tres-grupos.prueba.ts`):
+**el 2**, lo dado de alta a mano ya no cuenta como comida: el servidor propone lo que es por su categoría y su
+nombre (un ron, al 21 %; el aceite de oliva, al 4 %; la lejía, «Otro artículo»), y lo que elige el dueño
+manda; **el 3**, las categorías en tres grupos.
+
+**El efecto rebote, mirado** (todo lo que lee las categorías de bebidas): los escandallos (lo que es bebida
+para el coste), «Cafés y copas» y la barra (`esDeBebidas`), las zonas (`lasZonasDeLoQueEs`), la ficha del
+producto (`ComoLoCompras` sin pasos, igual que antes, ahora con «Barril»), el catálogo y las semillas, y la
+API antes de migrar (crear una categoría y un producto sin la columna nueva, probado).
+
+**Y una prueba de la 1 · 2 que fallaba de madrugada** (`el-iva-por-modo.prueba.ts`, lección 328): montaba el
+menú con el reloj de verdad y, entre las 0:00 y el corte de la jornada, el cobro aún mira el día de antes y el
+menú ya es el de mañana (`hoyEnElLocal` va por el calendario a propósito: «a la una de la mañana ya es
+mañana»). La prueba lleva ahora su reloj; **el programa no cambia**.
+
+**Lo que decidió la IA**, para que Richi lo mire (sigue el apartado 10):
+
+21. **El barril del catálogo se sigue contando en mililitros**, como hoy (los escandallos miden en ml); en «Lo
+    que tienes» el desplegable lo pasa a litros o a barriles. La maqueta decía «litros de serie»: sale en
+    litros si el producto es por litros a mano.
+22. **La razón de «Para Hacienda»** («Es aceite de oliva», «Del catálogo», «Elegido por ti») sale de lo que
+    ve Estook, no el texto de ejemplo de la maqueta.
+23. **El icono de «Con alcohol»** es la copa de vino de la Carta, el mismo en las dos pantallas.
+24. **Limpieza, solo en «Otro artículo»**, como dice el apartado 4; la comida y la bebida, Cocina o Sala.
+25. **«¿Qué es?» no se elige solo por el nombre** si no está en el catálogo: lo toca quien da de alta (Siguiente
+    no se enciende hasta entonces). Una lejía se reconoce; un «Pan de la casa», no siempre.
+26. **«Se guarda X sin IVA»** sigue debajo del precio cuando se escribe con IVA, y la línea que resume el formato
+    al elegir por unidades: los dos estaban antes y ayudan.
+27. **«Precio del barril»**: el barril entra en «Cómo viene» junto a caja, saco, garrafa, bidón y bolsa.

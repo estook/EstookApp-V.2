@@ -34,6 +34,12 @@ let base: BaseDePrueba;
 let api: ApiDePrueba;
 const verifacti = verifactiDeMentira();
 const motor = pdfDeMentira();
+/**
+ * El reloj de la API, el del 14-dic a mediodía, y que corre: el menú se monta para ese día, y con el
+ * reloj de verdad la prueba fallaba de madrugada, cuando la jornada del cobro aún es la de ayer y el
+ * calendario del menú ya es hoy (lección 328).
+ */
+const desfase = new Date('2026-12-14T12:00:00Z').getTime() - Date.now();
 
 const ROSA = 'rosa@ejemplo.estook.com';
 
@@ -160,7 +166,11 @@ function cuadra(d: Documento) {
 
 beforeAll(async () => {
   base = await levantarBase();
-  api = montarLaApi(base.bd, { facturacion: verifacti, pdf: motor });
+  api = montarLaApi(base.bd, {
+    facturacion: verifacti,
+    pdf: motor,
+    ahora: () => new Date(Date.now() + desfase),
+  });
   barCentro = await base.localPorCodigo('bar-centro');
   await comoDuena(
     `insert into estook.suscripcion (organizacion_id, estado, de_la_casa)
@@ -176,7 +186,7 @@ beforeAll(async () => {
   );
   losDatos(
     await api.ejecutar(admin.token, 'superar_doble_factor', {
-      codigo: await codigoEn(SECRETO_DEL_ADMIN_DE_EJEMPLO, new Date(Date.now())),
+      codigo: await codigoEn(SECRETO_DEL_ADMIN_DE_EJEMPLO, new Date(Date.now() + desfase)),
     }),
   );
   losDatos(

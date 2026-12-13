@@ -115,3 +115,25 @@ describe('«Monta tus bebidas» (T3 · 2 · 2)', () => {
     expect(CAFES_DE_SERIE.find((c) => c.clave === 'con_leche')?.aproximadoCentimos).toBe(29);
   });
 });
+
+describe('las bebidas en sus categorías nuevas (0185, 1 · 3)', () => {
+  // Con la 0165, lo de «Bebidas con alcohol» y «Bebidas sin alcohol» pasa a siete categorías. Si
+  // «Monta tus bebidas» solo mirase las dos de antes, dejaría de ver la cerveza y el ron.
+  it('ve la cerveza, el vino, el ron y el refresco en sus categorías nuevas', () => {
+    expect(queEsLaBebida(producto('Cerveza de barril', 'ml', 'Cervezas'))).toBe('bebida');
+    expect(queEsLaBebida(producto('Rioja crianza', 'ud', 'Vinos y cava'))).toBe('bebida');
+    expect(queEsLaBebida(producto('Ron', 'ml', 'Licores y destilados'))).toBe('botella_para_copas');
+    expect(sirveParaLasCopas(producto('Tónica', 'ud', 'Refrescos'))).toBe(true);
+    expect(sirveParaLasCopas(producto('Agua con gas', 'ud', 'Aguas'))).toBe(false);
+  });
+
+  it('la que el local creó en Bebida cuenta, aunque su nombre no lo diga', () => {
+    const delGrupo = { ...producto('Sirope de fresa', 'ml', 'Siropes'), grupo: 'bebida' };
+    expect(queEsLaBebida(delGrupo)).toBe('bebida');
+    expect(queEsLaBebida(producto('Sirope de fresa', 'ml', 'Siropes'))).toBe('no_es_bebida');
+    // Y una en Comida no, aunque se llame como una bebida.
+    expect(queEsLaBebida({ ...producto('Vino de guisar', 'ml', 'Vinos'), grupo: 'comida' })).toBe(
+      'no_es_bebida',
+    );
+  });
+});

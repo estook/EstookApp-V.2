@@ -778,6 +778,8 @@ export interface SalidaMisProductos {
   readonly categorias: readonly {
     readonly id: string;
     readonly nombre: string;
+    /** Comida, bebida u otro_articulo (0185, 1 · 3). Nulo: lo que diga su nombre. */
+    readonly grupo: string | null;
     readonly cuantos: number;
   }[];
   readonly proveedores: readonly { readonly id: string; readonly nombre: string }[];
@@ -941,8 +943,11 @@ export const misProductos = consulta<EntradaMisProductos, SalidaMisProductos>({
     //
     // Y por eso se devuelven **con cero incluido** solo si la zona no está
     // elegida: al elegir zona, las que no tienen nada no se ofrecen.
-    const categorias = await contexto.sql<{ id: string; nombre: string; cuantos: number }[]>`
-      select c.id, c.nombre,
+    // `grupo` (0185, 1 · 3), de la fila entera: la API puede ir antes que la migración 0165.
+    const categorias = await contexto.sql<
+      { id: string; nombre: string; grupo: string | null; cuantos: number }[]
+    >`
+      select c.id, c.nombre, to_jsonb(c) ->> 'grupo' as grupo,
              (select count(*)::int from estook.producto p
                where p.categoria_id = c.id and p.activo
                  and (${entrada.zona ?? null}::text is null

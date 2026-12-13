@@ -174,3 +174,21 @@ con cualquiera de las dos lecturas y Estook no cambia. Si un día se cambia el C
 también ahí. «oAuth», no: Estook no da claves para recibir avisos.
 
 La hoja «Conectar Uber Eats» está bien: es la hoja en medio de todo el TPV, con su fondo oscurecido.
+
+## 5 · Uber dio la tienda de prueba (13-dic)
+
+Uber contestó a la petición de Richi por su soporte (el caso está en el correo de Richi). **Lo que dice**, en
+corto:
+
+- **Ha creado una tienda de prueba**, «Estook Test Restaurant», de tipo restaurante, con reparto de Uber
+  («Delivery By Uber»), y **la ha unido al Client ID de Estook** (el que ya está en Supabase).
+- **Para entrar en ella da una cuenta y una contraseña**. **No van en el repositorio, que es público, ni en el
+  chat**: Richi las guarda en su gestor de contraseñas. Los números de la tienda (Store ID, la organización y
+  su ubicación) también se quedan en su correo: Estook los lee solo al conectar (paso 7).
+- **No hay cuenta de cliente de prueba**: el pedido de prueba se hace como dice su guía,
+  [«Testing orders»](https://developer.uber.com/docs/eats/guides/order-integration#testing-orders). **Antes del
+  paso 8 se lee esa página** y los pasos de Richi se ajustan a lo que diga (no se supone cómo se pide).
+
+**Qué cambia**: nada del código. Los pasos 7 a 11 de [sus pasos](../pasos/pasos-de-uber-eats.md) ya se
+pueden hacer, **cuando acaben las partes del IVA de cada plato que se están puliendo** (0185, 1 · 3 y 1 · 4):
+así lo pidió Richi el 14-dic.

@@ -6,6 +6,9 @@ import {
   UNIDADES_DE_USO,
   ZONAS,
   centimos,
+  elGrupoDeLaCategoria,
+  loQueEsElProducto,
+  loQueEsPorElNombre,
   porCantidad,
   horaDeCorte,
   jornadaDe,
@@ -210,6 +213,38 @@ async function laPlantilla(contexto: Contexto, referenciaId: string | null): Pro
   };
 }
 
+/**
+ * **Qué es para Hacienda un producto dado de alta a mano** sin decirlo (0185, fallo 2). Antes era
+ * siempre «alimento», así que una botella de ron proponía el 10 % de compra. Ahora lo dice su categoría
+ * (su grupo y su nombre) y, sin categoría, su nombre; la limpieza no se come. La pantalla lo manda ya
+ * elegido: esto es para quien no lo mande.
+ */
+async function loQueEsAMano(
+  contexto: Contexto,
+  localId: string,
+  categoriaId: string | null,
+  nombre: string,
+  zona: string | undefined,
+): Promise<string> {
+  const filas =
+    categoriaId === null
+      ? []
+      : await contexto.sql<{ nombre: string; grupo: string | null }[]>`
+          select c.nombre, to_jsonb(c) ->> 'grupo' as grupo
+            from estook.categoria_de_producto c
+           where c.id = ${categoriaId} and c.local_id = ${localId}
+        `;
+  const categoria = filas[0] ?? null;
+  const delGrupo = categoria?.grupo;
+  const queEs =
+    delGrupo === 'comida' || delGrupo === 'bebida' || delGrupo === 'otro_articulo'
+      ? delGrupo
+      : categoria !== null
+        ? elGrupoDeLaCategoria(categoria.nombre)
+        : (loQueEsPorElNombre(nombre) ?? (zona === 'limpieza' ? 'otro_articulo' : 'comida'));
+  return loQueEsElProducto({ queEs, categoria: categoria?.nombre ?? null, nombre }).categoria;
+}
+
 /** La categoría del local que se llama igual que la del catálogo, si existe. */
 async function categoriaPorNombre(
   contexto: Contexto,
@@ -269,6 +304,12 @@ export const crearProducto = comando<EntradaCrearProducto, SalidaCrearProducto>(
     const categoriaId =
       entrada.categoria_id ?? (await categoriaPorNombre(contexto, localId, plantilla.categoria));
 
+    const categoriaFiscal =
+      entrada.categoria_fiscal ??
+      (plantilla.referenciaId === null
+        ? await loQueEsAMano(contexto, localId, categoriaId, entrada.nombre, entrada.zona)
+        : plantilla.categoriaFiscal);
+
     const yaEsta = await contexto.sql<{ id: string }[]>`
       select id from estook.producto
        where local_id = ${localId}
@@ -297,7 +338,7 @@ export const crearProducto = comando<EntradaCrearProducto, SalidaCrearProducto>(
         ${formato},
         ${factor},
         ${unidadDeUso}::estook.unidad_de_uso,
-        ${entrada.categoria_fiscal ?? plantilla.categoriaFiscal}::estook.categoria_fiscal,
+        ${categoriaFiscal}::estook.categoria_fiscal,
         ${entrada.alergenos ?? plantilla.alergenos},
         ${entrada.peso_variable ?? false},
         ${entrada.codigo_de_barras ?? null},

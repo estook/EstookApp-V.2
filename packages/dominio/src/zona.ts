@@ -1,4 +1,5 @@
 import type { Rol } from './alcances.ts';
+import type { LoQuePuedeSer } from './fiscal/para-hacienda.ts';
 
 /**
  * De dónde es cada producto: cocina, sala o limpieza (M7, las apps conectadas).
@@ -53,6 +54,19 @@ export const QUE_ES_CADA_ZONA: Readonly<Record<Zona, string>> = {
  */
 export function llevaCategorias(zona: Zona): boolean {
   return zona !== 'limpieza';
+}
+
+/**
+ * **Quién lo usa, solo con lo que tiene sentido** (0185, apartado 4; Richi: «¿por qué pones
+ * limpieza en bebidas y comida?»). Limpieza es lo que no se come (0038): la comida y la bebida eligen
+ * entre Cocina y Sala (el vino de guisar es de cocina; los limones de la barra, de sala), y un otro
+ * artículo, entre las tres. **La primera es la que se propone**: la comida, de cocina; la bebida, de
+ * sala; lo demás, de limpieza.
+ */
+export function lasZonasDeLoQueEs(queEs: LoQuePuedeSer): readonly Zona[] {
+  if (queEs === 'comida') return ['cocina', 'sala'];
+  if (queEs === 'bebida') return ['sala', 'cocina'];
+  return ['limpieza', 'sala', 'cocina'];
 }
 
 /**

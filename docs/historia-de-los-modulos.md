@@ -3710,6 +3710,22 @@ se cierra (`finalizadaEn` en `las_reservas`, también con las mesas juntas), en 
 pruebas, vistas fallar: `para-llevar-del-local.prueba.ts` (4 nuevas) y `las-reservas.prueba.ts`; y
 `sala.prueba.ts` del dominio y la e2e `para-llevar.spec.ts`. La 1 · 3 · El almacén, que iba en la misma rama,
 va en la suya: es una entrega entera.
+
+### El IVA de cada plato · 1 · 3 · El almacén
+
+_14 de diciembre de 2026._ Decisión [0185](decisiones/0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md),
+apartado 11 (migración 0165). **La base**: `categoria_de_producto.grupo` (Comida, Bebida u Otro artículo; vacío
+es «lo que diga su nombre»); las bebidas en siete categorías, con lo de «Bebidas sin alcohol» y «con alcohol»
+repartido por el catálogo o por el nombre (lo que no se reconoce se queda); y lo que se compra al 4 % (A28) como
+«Pan y básicos sin elaborar» en el catálogo y en los productos copiados que nadie cambió. **El dominio**:
+`elGrupoDeLaCategoria`, `loQueEsElProducto` (el aceite de oliva al 4 %, el de girasol al 10 %), los nombres cortos
+de los tipos y sus ejemplos del almacén, y el barril en «Cómo viene». **La API**: `crear_categoria` con su grupo,
+`crear_producto` que propone lo que es si no le llega (el fallo 2), y las categorías con su grupo, leído sin
+nombrar la columna para no fallar antes de migrar. **La app**: «Añadir producto» en tres pasos como la maqueta 4
+(`NuevoProducto.tsx`, `piezasDelAlta.tsx`, `DosOpciones.tsx`, y `ComoLoCompras` y `CampoPrecioDeCompra` con
+su forma «en pasos»); la ficha de un producto, igual. Las pruebas: `el-almacen-en-tres-grupos.prueba.ts` (14, con
+la API antes de migrar y el reparto; vista fallar con el servidor de antes), `para-hacienda.prueba.ts`,
+`presentacion.prueba.ts`, `bebidas.prueba.ts` y las e2e del alta (`almacen.spec.ts` y las de los repasos).
 ---
 
 ## Apéndice · el primer despliegue y lo que enseñó

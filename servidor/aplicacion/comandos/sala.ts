@@ -16,6 +16,7 @@ import {
   elNombreDelPase,
   loQueDebiaGastarse,
   loQueQuedaEnPalabras,
+  laCocinaLoTieneAun,
   quedaAlgoPorServir,
 } from '@estook/dominio';
 import { losGruposDeLosPlatos } from '../opciones.ts';
@@ -47,6 +48,7 @@ import {
   losPlatos,
   loQueQuedaPorServirEn,
   rehacerElFueraDelPase,
+  type FilaDeCuenta,
   type FilaDeLinea,
 } from '../sala.ts';
 
@@ -1278,68 +1280,131 @@ export const mandarACocina = comando<EntradaMandarACocina, SalidaMandar>({
       await pedir.ejecutar(contexto, { cuenta_id: entrada.cuenta_id, platos: entrada.platos });
     }
     const cuenta = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
-    const antes = await losPlatos(contexto, [cuenta.id]);
-    const nuevos = antes.filter((l) => l.mandada_en === null && l.quitada_en === null);
-    if (nuevos.length === 0) return { aCocina: 0, aLaBarra: 0, talCual: 0, salen: [], esperan: [] };
+    const salida = await mandarLoQueFalta(contexto, localId, cuenta);
+    // **La rápida cobrada sin internet** (0187): su cobro subió antes que esto y la dejó abierta
+    // porque no estaba mandada. Ya mandada, se cierra si la cocina no tiene nada que hacer (solo
+    // bebidas), lo mismo que habría hecho el cobro con internet.
+    await cerrarLaRapidaPagadaSiNoEspera(contexto, localId, cuenta);
+    return salida;
+  },
+});
 
-    // Los pases que ya esperaban la marcha antes de esto: siguen esperando al camarero.
-    const yaEsperaban = (await losPases(contexto, [cuenta.id]))
-      .filter((p) => p.marchado_en === null)
-      .map((p) => p.numero);
-    const ahora = contexto.ahora.toISOString();
-    await contexto.sql`
+/**
+ * **Lo pedido y sin mandar, a la cocina y a la barra**: lo de «Mandar» de siempre, y lo que hace el
+ * cobro de la venta rápida al quedar pagada (0187: primero se cobra, después va a la cocina). Sin
+ * nada nuevo, ceros.
+ */
+export async function mandarLoQueFalta(
+  contexto: Contexto,
+  localId: string,
+  cuenta: Pick<FilaDeCuenta, 'id' | 'por_pases'>,
+): Promise<SalidaMandar> {
+  const antes = await losPlatos(contexto, [cuenta.id]);
+  const nuevos = antes.filter((l) => l.mandada_en === null && l.quitada_en === null);
+  if (nuevos.length === 0) return { aCocina: 0, aLaBarra: 0, talCual: 0, salen: [], esperan: [] };
+
+  // Los pases que ya esperaban la marcha antes de esto: siguen esperando al camarero.
+  const yaEsperaban = (await losPases(contexto, [cuenta.id]))
+    .filter((p) => p.marchado_en === null)
+    .map((p) => p.numero);
+  const ahora = contexto.ahora.toISOString();
+  await contexto.sql`
       update estook.linea_de_cuenta
          set mandada_en = ${ahora}::timestamptz, mandada_por = ${contexto.personaId}::uuid
        where cuenta_id = ${cuenta.id}::uuid and mandada_en is null and quitada_en is null
     `;
-    const pasesNuevos = [
-      ...new Set(nuevos.filter((l) => l.destino === 'cocina').map((l) => l.pase as number)),
-    ];
-    for (const numero of pasesNuevos) {
-      // Un plato nuevo en un pase que ya había salido lo devuelve a «En marcha».
-      await contexto.sql`
+  const pasesNuevos = [
+    ...new Set(nuevos.filter((l) => l.destino === 'cocina').map((l) => l.pase as number)),
+  ];
+  for (const numero of pasesNuevos) {
+    // Un plato nuevo en un pase que ya había salido lo devuelve a «En marcha».
+    await contexto.sql`
         insert into estook.pase (cuenta_id, numero, local_id)
         values (${cuenta.id}::uuid, ${numero}, ${localId}::uuid)
         on conflict (cuenta_id, numero) do update set fuera_en = null
       `;
-    }
+  }
 
-    const platos = await losPlatos(contexto, [cuenta.id]);
-    const pases = await losPases(contexto, [cuenta.id]);
-    const salen = losPasesQueSalenAlMandar(
-      platos.map(comoPlatoDeLaMesa),
-      pases.map(comoPaseDeLaMesa),
-      cuenta.por_pases,
-      yaEsperaban,
-    );
-    for (const numero of salen) {
-      await contexto.sql`
+  const platos = await losPlatos(contexto, [cuenta.id]);
+  const pases = await losPases(contexto, [cuenta.id]);
+  const salen = losPasesQueSalenAlMandar(
+    platos.map(comoPlatoDeLaMesa),
+    pases.map(comoPaseDeLaMesa),
+    cuenta.por_pases,
+    yaEsperaban,
+  );
+  for (const numero of salen) {
+    await contexto.sql`
         update estook.pase
            set marchado_en = ${ahora}::timestamptz, marchado_por = ${contexto.personaId}::uuid
          where cuenta_id = ${cuenta.id}::uuid and numero = ${numero} and marchado_en is null
       `;
-    }
-    const esperan = (await losPases(contexto, [cuenta.id]))
-      .filter((p) => p.marchado_en === null)
-      .map((p) => p.numero);
+  }
+  const esperan = (await losPases(contexto, [cuenta.id]))
+    .filter((p) => p.marchado_en === null)
+    .map((p) => p.numero);
 
-    const salida = {
-      aCocina: nuevos.filter((l) => l.destino === 'cocina').length,
-      aLaBarra: nuevos.filter((l) => l.destino === 'barra').length,
-      // La línea de un menú tampoco va a ninguna parte, pero no se sirve: se sirven sus platos.
-      talCual: nuevos.filter((l) => l.destino === 'ninguno' && l.menu_id === null).length,
-      salen,
-      esperan,
-    };
-    await avisar(contexto, localId, 'mandar_a_cocina', cuenta.id, salida);
-    // En papel (T5 · 1): lo nuevo, a la cocina y a la barra que trabajan en papel.
-    await alPapelSinPararElServicio(contexto, localId, cuenta.id, {
-      que: 'nueva',
-      lineaIds: nuevos.map((l) => l.id),
-    });
-    return salida;
-  },
-});
+  const salida = {
+    aCocina: nuevos.filter((l) => l.destino === 'cocina').length,
+    aLaBarra: nuevos.filter((l) => l.destino === 'barra').length,
+    // La línea de un menú tampoco va a ninguna parte, pero no se sirve: se sirven sus platos.
+    talCual: nuevos.filter((l) => l.destino === 'ninguno' && l.menu_id === null).length,
+    salen,
+    esperan,
+  };
+  await avisar(contexto, localId, 'mandar_a_cocina', cuenta.id, salida);
+  // En papel (T5 · 1): lo nuevo, a la cocina y a la barra que trabajan en papel.
+  await alPapelSinPararElServicio(contexto, localId, cuenta.id, {
+    que: 'nueva',
+    lineaIds: nuevos.map((l) => l.id),
+  });
+  return salida;
+}
+
+/**
+ * **La venta rápida, por hacer** (0186, 0187): en la barra y para llevar, si queda algo pedido que no
+ * ha ido a la cocina (`sinMandar`) y si la cocina lo tiene aún (`porServir`). Las bebidas se dan en
+ * el mostrador: no la tienen abierta. Lo del local con la cocina solo en papel tampoco: nadie lo
+ * tacharía.
+ */
+export async function laRapidaPorHacer(
+  contexto: Contexto,
+  localId: string,
+  cuenta: Pick<FilaDeCuenta, 'id' | 'tipo'>,
+): Promise<{ readonly sinMandar: boolean; readonly porServir: boolean }> {
+  const lineas = await losPlatos(contexto, [cuenta.id]);
+  const pendiente = loQueQuedaPorServirEn(lineas, await losPases(contexto, [cuenta.id]));
+  const sinMandar = lineas.some((l) => l.quitada_en === null && l.mandada_en === null);
+  const porServir =
+    laCocinaLoTieneAun(pendiente) &&
+    (cuenta.tipo === 'para_llevar' ||
+      !(await loServidoDelLocal(contexto, localId)).cocinaSoloEnPapel);
+  return { sinMandar, porServir };
+}
+
+/**
+ * Cierra una venta rápida pagada entera que ya no espera nada: todo mandado y la cocina sin nada.
+ * La mesa no: se libera con «Liberar».
+ */
+async function cerrarLaRapidaPagadaSiNoEspera(
+  contexto: Contexto,
+  localId: string,
+  cuenta: Pick<FilaDeCuenta, 'id' | 'tipo'>,
+): Promise<void> {
+  if (cuenta.tipo !== 'barra' && cuenta.tipo !== 'para_llevar') return;
+  const lineas = await losPlatos(contexto, [cuenta.id]);
+  const lo = await loCobradoDeUna(contexto, cuenta.id);
+  if (lo.cobrado <= 0 || loQueQuedaDe(cuenta.tipo, lineas, lo) > 0) return;
+  const por = await laRapidaPorHacer(contexto, localId, cuenta);
+  if (por.sinMandar || por.porServir) return;
+  await contexto.sql`
+    update estook.cuenta
+       set liberada_en = ${contexto.ahora.toISOString()}::timestamptz,
+           liberada_por = ${contexto.personaId}::uuid
+     where id = ${cuenta.id}::uuid and liberada_en is null and anulada_en is null
+  `;
+  await avisar(contexto, localId, 'liberar_mesa', cuenta.id, { al_mandar_lo_pagado: true });
+}
 
 export const marchar = comando<{ cuenta_id: string; pase: number }, { pase: number }>({
   nombre: 'marchar',

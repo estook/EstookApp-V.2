@@ -345,7 +345,7 @@ export async function laVueltaDeUber(
         codigoPostal: local?.codigo_postal ?? null,
       }),
       token,
-      fallo: tiendas.length === 0 ? 'Tu cuenta de Uber Eats no tiene ninguna tienda.' : null,
+      fallo: tiendas.length === 0 ? SIN_TIENDAS : null,
     });
     return conLoQuePaso(conexion.volver_a, tiendas.length === 0 ? 'fallo' : 'elige');
   } catch (fallo) {
@@ -353,10 +353,22 @@ export async function laVueltaDeUber(
       mensaje: 'la vuelta de Uber no ha podido leer las tiendas',
       correlacionId: contexto.correlacionId,
     });
-    await apuntar({ fallo: 'Uber no ha contestado. Vuelve a empezar en un minuto.' });
+    // Si Uber lo rechaza, no es que no conteste (0187): esa cuenta no puede ver tiendas.
+    await apuntar({
+      fallo:
+        fallo instanceof UberNoLoAcepta
+          ? `Uber no deja ver las tiendas de esa cuenta. ${CON_OTRA_CUENTA}`
+          : 'Uber no ha contestado. Vuelve a empezar en un minuto.',
+    });
     return conLoQuePaso(conexion.volver_a, 'fallo');
   }
 }
+
+/** Lo que se hace cuando la cuenta con la que se entró no trae la tienda (0187). */
+const CON_OTRA_CUENTA =
+  'Entra con la cuenta que lleva la tienda en Uber Eats Manager: la del dueño o la de un administrador.';
+
+const SIN_TIENDAS = `Esa cuenta de Uber Eats no tiene ninguna tienda. ${CON_OTRA_CUENTA}`;
 
 /** El token del dueño de la última conexión de esta persona, y sus tiendas; o el porqué de que no. */
 export async function elTokenDelDueno(

@@ -27,6 +27,8 @@ vi.setConfig({ testTimeout: 30_000 });
  *     cierra y sale en «Ya salieron»; un pedido de antes, sin entrega, está listo si la cocina tacha
  *   · Ajustes › Integraciones: el tiempo de preparación y el ámbar, y la cocina empieza con él
  *   · **otro local no ve nada**, y a los ocho meses el reloj borra el teléfono y la dirección
+ *   · **primero se cobra, después va a la cocina** (0187): «Volver sin cobrar» la deshace sin que la
+ *     cocina se entere, y «Entregado» la cierra sin marcar las bebidas una a una
  */
 let base: BaseDePrueba;
 let api: ApiDePrueba;
@@ -166,6 +168,7 @@ beforeAll(async () => {
   for (const [seccion, nombre, precio] of [
     ['Pizzas', 'Margarita', 950],
     ['Pizzas', 'Barbacoa', 1250],
+    ['Bebidas', 'Caña', 250],
   ] as const) {
     const { seccionId } = losDatos<{ seccionId: string }>(
       await api.ejecutar(rosaEnEstook, 'crear_seccion', { nombre: `${seccion} · ${nombre}` }),
@@ -507,6 +510,240 @@ describe('la venta rápida con comida, a la vista hasta entregarla (0186)', () =
     } finally {
       losDatos(await ajustes('pantalla'));
     }
+  });
+});
+
+/**
+ * **Primero se cobra, después va a la cocina** (Richi, 14-dic, decisión 0187): la venta rápida se
+ * mandaba antes de cobrarla, y si el cliente no pagaba la cocina ya lo estaba haciendo. Ahora lo
+ * pedido va a la cocina en el mismo cobro que la deja pagada; «Volver sin cobrar» la deshace sin que
+ * la cocina se entere; y «Entregado» la cierra sin marcar las bebidas una a una.
+ */
+describe('primero se cobra, después va a la cocina (0187)', () => {
+  const pedirla = async (
+    tipo: 'barra' | 'para_llevar',
+    platos: readonly { nombre: string; barra?: boolean }[],
+  ) => {
+    const cuenta = crypto.randomUUID();
+    const caja = await enLaCaja();
+    losDatos(await api.ejecutar(caja, 'abrir_mesa', { cuenta_id: cuenta, tipo }));
+    losDatos(
+      await api.ejecutar(caja, 'pedir', {
+        cuenta_id: cuenta,
+        platos: platos.map((p) => ({
+          id: crypto.randomUUID(),
+          plato_id: plato[p.nombre],
+          ...(p.barra === true ? { destino: 'barra' } : {}),
+        })),
+      }),
+    );
+    return cuenta;
+  };
+  const cobrarla = async (cuenta: string, importe: number) =>
+    api.ejecutar(await enLaCaja(), 'cobrar', {
+      cobro_id: crypto.randomUUID(),
+      cuenta_id: cuenta,
+      que: 'toda',
+      importe,
+      pagos: [{ forma: 'tarjeta', importe }],
+    });
+  const lasLineas = async (cuenta: string) =>
+    comoDuena<{ destino: string; mandada: boolean; salio: boolean; servida: boolean }>(
+      `select destino, mandada_en is not null as mandada, salio_en is not null as salio,
+              servida_en_sala as servida
+         from estook.linea_de_cuenta where cuenta_id = $1 order by destino`,
+      [cuenta],
+    );
+  const comoEsta = async (cuenta: string) =>
+    (
+      await comoDuena<{ abierta: boolean; anulada: boolean; motivo: string | null }>(
+        `select liberada_en is null and anulada_en is null as abierta,
+                anulada_en is not null as anulada, motivo_de_anular as motivo
+           from estook.cuenta where id = $1`,
+        [cuenta],
+      )
+    )[0];
+  const tacharLaCocina = async (cuenta: string) => {
+    const lineas = await comoDuena<{ id: string }>(
+      `select id::text as id from estook.linea_de_cuenta where cuenta_id = $1 and destino = 'cocina'`,
+      [cuenta],
+    );
+    for (const { id } of lineas) {
+      losDatos(
+        await api.ejecutar(null, 'tachar_en_la_pantalla', { llave: llaveDeLaCocina, linea_id: id }),
+      );
+    }
+  };
+  const entregar = async (cuenta: string, confirmado?: boolean) =>
+    api.ejecutar(await enLaCaja(), 'entregar_el_pedido', {
+      cuenta_id: cuenta,
+      ...(confirmado === undefined ? {} : { aunque_la_cocina_no_haya_acabado: confirmado }),
+    });
+
+  it('pedida y sin cobrar, la cocina no la ve; cobrada, va a la cocina en el mismo cobro', async () => {
+    const cuenta = await pedirla('barra', [
+      { nombre: 'Margarita' },
+      { nombre: 'Caña', barra: true },
+    ]);
+    expect((await lasLineas(cuenta)).some((l) => l.mandada)).toBe(false);
+
+    expect(losDatos(await cobrarla(cuenta, 1200))).toMatchObject({ liberada: false, pagada: true });
+    expect((await lasLineas(cuenta)).every((l) => l.mandada)).toBe(true);
+    // Cobrarla otra vez no se puede: ni dos cobros ni dos tickets.
+    expect(elFallo(await cobrarla(cuenta, 1200))).toBe('ya_hecho');
+    const cobros = await comoDuena<{ n: number; tickets: number }>(
+      `select count(*)::int as n, count(distinct documento_id)::int as tickets
+         from estook.cobro where cuenta_id = $1`,
+      [cuenta],
+    );
+    expect(cobros[0]).toEqual({ n: 1, tickets: 1 });
+  });
+
+  it('solo bebidas: cobrada, va a la barra y se cierra al momento', async () => {
+    const cuenta = await pedirla('barra', [{ nombre: 'Caña', barra: true }]);
+    expect(losDatos(await cobrarla(cuenta, 250))).toMatchObject({ liberada: true });
+    expect((await lasLineas(cuenta))[0]?.mandada).toBe(true);
+  });
+
+  it('«Entregado» con la cocina a medias pide confirmarlo; confirmado, sale todo', async () => {
+    const cuenta = await pedirla('barra', [
+      { nombre: 'Margarita' },
+      { nombre: 'Caña', barra: true },
+    ]);
+    losDatos(await cobrarla(cuenta, 1200));
+    const sinConfirmar = await entregar(cuenta);
+    expect(elFallo(sinConfirmar)).toBe('faltan_datos');
+    expect(JSON.stringify(sinConfirmar)).toContain('La cocina no ha marcado como listo: Margarita');
+    expect((await comoEsta(cuenta))?.abierta).toBe(true);
+
+    losDatos(await entregar(cuenta, true));
+    expect(await comoEsta(cuenta)).toMatchObject({ abierta: false, anulada: false });
+    expect((await lasLineas(cuenta)).every((l) => l.salio && l.servida)).toBe(true);
+  });
+
+  it('para llevar: la cocina lo acaba y «Pedido entregado» no pregunta por las bebidas', async () => {
+    const cuenta = await pedirla('para_llevar', [
+      { nombre: 'Margarita' },
+      { nombre: 'Caña', barra: true },
+      { nombre: 'Caña', barra: true },
+    ]);
+    losDatos(await cobrarla(cuenta, 1450));
+    expect((await elTablero()).enMarcha.find((p) => p.cuentaId === cuenta)).toMatchObject({
+      pagada: true,
+    });
+    await tacharLaCocina(cuenta);
+    expect((await elTablero()).listos.map((p) => p.cuentaId)).toContain(cuenta);
+    // Antes era `liberar_mesa`: «2 bebidas sin servir. ¿Seguro que quieres liberarla?», sin poder
+    // servirlas de ninguna forma.
+    losDatos(await entregar(cuenta));
+    expect((await elTablero()).salieron.map((p) => p.cuentaId)).toContain(cuenta);
+  });
+
+  it('sin pagar no se entrega, ni confirmándolo', async () => {
+    const cuenta = await pedirla('para_llevar', [{ nombre: 'Margarita' }]);
+    const sinPagar = await entregar(cuenta, true);
+    expect(elFallo(sinPagar)).toBe('faltan_datos');
+    expect(JSON.stringify(sinPagar)).toContain('por cobrar');
+    losDatos(await api.ejecutar(await enLaCaja(), 'volver_sin_cobrar', { cuenta_id: cuenta }));
+  });
+
+  it('«Volver sin cobrar» la deshace sin que la cocina se entere, y no cuenta como anulada', async () => {
+    const cuenta = await pedirla('barra', [
+      { nombre: 'Margarita' },
+      { nombre: 'Caña', barra: true },
+    ]);
+    const hecho = losDatos<{ yaEstaba: boolean }>(
+      await api.ejecutar(await enLaCaja(), 'volver_sin_cobrar', { cuenta_id: cuenta }),
+    );
+    expect(hecho.yaEstaba).toBe(false);
+    expect(await comoEsta(cuenta)).toMatchObject({
+      abierta: false,
+      anulada: true,
+      motivo: 'Venta rápida sin cobrar: volvió al ticket',
+    });
+    expect(await lasLineas(cuenta)).toEqual([]);
+    // Otra vez (la respuesta se perdió): lo mismo, sin fallo.
+    expect(
+      losDatos<{ yaEstaba: boolean }>(
+        await api.ejecutar(await enLaCaja(), 'volver_sin_cobrar', { cuenta_id: cuenta }),
+      ).yaEstaba,
+    ).toBe(true);
+    // Ni en el plano.
+    const plano = losDatos<{ sinMesa: { cuentaId: string }[] }>(
+      await api.consultar(await enLaCaja(), 'el_plano', {}),
+    );
+    expect(plano.sinMesa.map((c) => c.cuentaId)).not.toContain(cuenta);
+  });
+
+  it('con algo cobrado ya es una venta: no se deshace', async () => {
+    const cuenta = await pedirla('barra', [{ nombre: 'Margarita' }, { nombre: 'Barbacoa' }]);
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'cobrar', {
+        cobro_id: crypto.randomUUID(),
+        cuenta_id: cuenta,
+        que: 'importe',
+        importe: 500,
+        pagos: [{ forma: 'tarjeta', importe: 500 }],
+      }),
+    );
+    // A medias, todavía no va a la cocina.
+    expect((await lasLineas(cuenta)).some((l) => l.mandada)).toBe(false);
+    expect(
+      elFallo(await api.ejecutar(await enLaCaja(), 'volver_sin_cobrar', { cuenta_id: cuenta })),
+    ).toBe('ya_hecho');
+    // El resto la deja pagada: ahora sí, a la cocina.
+    losDatos(await cobrarla(cuenta, 1700));
+    expect((await lasLineas(cuenta)).every((l) => l.mandada)).toBe(true);
+  });
+
+  it('cobrada sin internet: sube sin mandar y espera; lo mandado detrás la cierra', async () => {
+    const cuenta = await pedirla('barra', [{ nombre: 'Caña', barra: true }]);
+    const cobroId = crypto.randomUUID();
+    const subido = losDatos<{ liberada: boolean }>(
+      await api.ejecutar(
+        await enLaCaja(),
+        'cobrar',
+        {
+          cobro_id: cobroId,
+          cuenta_id: cuenta,
+          que: 'toda',
+          importe: 250,
+          pagos: [{ forma: 'tarjeta', importe: 250 }],
+          justificante: 'J-0187C0B4A1',
+        },
+        cobroId,
+        { hechoHaceMs: 120_000 },
+      ),
+    );
+    // La comanda ya salió en la caja de centro sin internet: el cobro no la manda otra vez.
+    expect(subido.liberada).toBe(false);
+    expect((await lasLineas(cuenta))[0]?.mandada).toBe(false);
+    losDatos(
+      await api.ejecutar(
+        await enLaCaja(),
+        'mandar_a_cocina',
+        { cuenta_id: cuenta },
+        crypto.randomUUID(),
+        { hechoHaceMs: 110_000 },
+      ),
+    );
+    expect(await comoEsta(cuenta)).toMatchObject({ abierta: false, anulada: false });
+  });
+
+  it('una venta de otro local no se entrega ni se deshace desde aquí', async () => {
+    const puerto = await base.localPorCodigo('bar-puerto');
+    const rosa = await base.personaPorCorreo(ROSA);
+    const ajena = crypto.randomUUID();
+    await comoDuena(
+      `insert into estook.cuenta (id, local_id, tipo, camarero_id, por_pases, abierta_en, abierta_por)
+       values ($1, $2, 'barra', $3, false, now(), $3)`,
+      [ajena, puerto, rosa],
+    );
+    expect(elFallo(await entregar(ajena, true))).toBe('no_existe');
+    expect(
+      elFallo(await api.ejecutar(await enLaCaja(), 'volver_sin_cobrar', { cuenta_id: ajena })),
+    ).toBe('no_existe');
+    expect((await comoEsta(ajena))?.abierta).toBe(true);
   });
 });
 

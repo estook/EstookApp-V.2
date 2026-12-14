@@ -46,7 +46,9 @@ import {
 } from '../logica/losPases.ts';
 import { LaVentanaDeLaMesa, type PasoDeLaMesa } from './OpcionesDeLaMesa.tsx';
 import { loQueDiceLaCuenta, type LaCuentaPedida } from './laCuentaEnPapel.ts';
-import { IconoCobrar, IconoEnviar, IconoLibre } from '@estook/iconos';
+import { IconoBien, IconoCobrar, IconoEnviar, IconoLibre } from '@estook/iconos';
+import { LaCocinaNoHaAcabado } from '../llevar/LaCocinaNoHaAcabado.tsx';
+import { loQueLaCocinaNoHaTachado } from '../llevar/logica.ts';
 import { loPagadoDeLaMesa } from '../logica/loPagado.ts';
 import {
   comoSeGuarda,
@@ -95,6 +97,8 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   const [mandando, setMandando] = useState(false);
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
   const [hecho, setHecho] = useState<string | null>(null);
+  /** Lo que la cocina tiene sin tachar al entregar la venta rápida (0187): la pregunta. */
+  const [sinTachar, setSinTachar] = useState<readonly string[]>([]);
   /** La hoja de la mesa, abierta por uno de sus tres iconos de arriba (0131). */
   const [opciones, setOpciones] = useState<PasoDeLaMesa | null>(null);
   /** La cuenta en la pantalla, sin impresora (0169): la que devuelve la API al pedirla. */
@@ -216,6 +220,63 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
     );
     setCuentaEnElMovil(false);
     return true;
+  }
+
+  /**
+   * **Pedir sin mandar** (Richi, 14-dic, 0187): en la barra y para llevar, primero se cobra y es el
+   * cobro el que lo manda a la cocina al quedar pagada. Si no se cobra, la cocina no se entera.
+   */
+  async function pedirSinMandar(): Promise<boolean> {
+    if (borrador.length === 0) return true;
+    setMandando(true);
+    setFallo(null);
+    const lineas = borrador
+      .filter((l) => l.parteDe === null)
+      .map((l) => ({ nombre: l.nombre, cantidad: l.cantidad, precioCentimos: l.precioCentimos }));
+    const pedido = await ejecutar(
+      'pedir',
+      { cuenta_id: cuentaId, platos: comoPedido(borrador) },
+      undefined,
+      {
+        que: `${titulo} · ${platosPedidos(lineas)}`,
+        cuentaId,
+        lineas,
+        platos: borrador.map((l) => comoSeGuarda(l, loQueEsCadaPlato(carta.data))),
+        respuesta: { pedidos: borrador.length, yaEstaban: 0 },
+      },
+    );
+    setMandando(false);
+    if (!pedido.ok) {
+      setFallo(pedido.error);
+      return false;
+    }
+    setBorrador([]);
+    return true;
+  }
+
+  /**
+   * **«Entregado»** (0187): la venta rápida pagada se la lleva el cliente, sin marcar las bebidas. Si
+   * la cocina tiene algo sin tachar, el servidor lo dice y se pregunta con la lista.
+   */
+  async function entregar(confirmado: boolean) {
+    setMandando(true);
+    setFallo(null);
+    const hecho = await ejecutar('entregar_el_pedido', {
+      cuenta_id: cuentaId,
+      ...(confirmado ? { aunque_la_cocina_no_haya_acabado: true } : {}),
+    });
+    setMandando(false);
+    if (hecho.ok) {
+      setSinTachar([]);
+      irAlPlano();
+      return;
+    }
+    const faltan = confirmado ? null : loQueLaCocinaNoHaTachado(hecho.error);
+    if (faltan !== null) setSinTachar(faltan);
+    else {
+      setSinTachar([]);
+      setFallo(hecho.error);
+    }
   }
 
   async function mandar(): Promise<boolean> {
@@ -347,6 +408,12 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   const nueva = loPagado.conLaApiNueva;
   const aCobrar = enSala && nueva ? loPagado.pendiente : total;
   const pagadaYSinNada = enSala && nueva && loPagado.pagada && porMandar === 0;
+  // **La venta rápida** (0187): pagada, «Entregado»; sin nada mandado aún, el botón es «Cobrar», que
+  // la manda al quedar pagada (no «Mandar», que la mandaría sin pagar).
+  const esLaRapida = datos.tipo === 'barra' || datos.tipo === 'para_llevar';
+  const rapidaPagada = esLaRapida && nueva && loPagado.pagada && porMandar === 0;
+  const rapidaSinMandar =
+    esLaRapida && datos.platos.every((p) => p.estado === 'sin_mandar' || p.estado === 'quitado');
   // **El IVA plegado de lo de llevar** (0185, 1 · 2): cada línea con el suyo, como saldrá en el ticket.
   // En la mesa y en la barra todo va al mismo tipo y no se enseña. Solo si cuadra con el total: sin
   // nada pagado ni nada pedido sin internet, que aún no se sabe qué es.
@@ -380,14 +447,11 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
               setOpciones('cobrar');
             }
           : null
-        : // En la barra y para llevar, como en la venta rápida: lo sin mandar se manda y se cobra.
+        : // En la barra y para llevar, como en la venta rápida (0187): lo nuevo se pide y se cobra, y
+          // el cobro lo manda a la cocina al quedar pagada.
           total > 0
           ? () => {
-              if (porMandar === 0) {
-                setOpciones('cobrar');
-                return;
-              }
-              void mandar().then((bien) => {
+              void pedirSinMandar().then((bien) => {
                 if (bien) setOpciones('cobrar');
               });
             }
@@ -580,7 +644,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
               ))}
           </small>
         </button>
-        {porMandar > 0 ? (
+        {porMandar > 0 && !rapidaSinMandar ? (
           <button
             type="button"
             aria-label={`Mandar ${String(porMandar)}`}
@@ -593,6 +657,20 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
           >
             <IconoEnviar size={20} />
             {mandando ? 'Mandando' : 'Mandar'}
+          </button>
+        ) : rapidaPagada ? (
+          // La venta rápida pagada (0187): se la lleva el cliente.
+          <button
+            type="button"
+            aria-busy={mandando}
+            disabled={mandando}
+            onClick={() => {
+              void entregar(false);
+            }}
+            className="boton-naranja-grande flex h-[52px] items-center gap-2 rounded-[14px] px-[18px] letra-[14.5px] font-bold disabled:opacity-60"
+          >
+            <IconoBien size={20} />
+            Entregado
           </button>
         ) : pagadaYSinNada ? (
           // Pagada del todo (0167): se libera cuando se vayan. No hace ningún ticket.
@@ -666,6 +744,18 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
           <div className="pt-e2">{lasLineas}</div>
         </Hoja>
       )}
+
+      <LaCocinaNoHaAcabado
+        platos={sinTachar}
+        boton="Sí, entregado"
+        haciendo={mandando}
+        alConfirmar={() => {
+          void entregar(true);
+        }}
+        alCerrar={() => {
+          setSinTachar([]);
+        }}
+      />
 
       {opciones !== null && plano.data !== undefined && (
         <LaVentanaDeLaMesa

@@ -49,15 +49,21 @@ export function LasIntegracionesEnAjustes() {
     if (leido.data !== undefined) setAjustes(leido.data);
   }, [leido.data]);
 
-  // De vuelta de Uber (`#/ajustes/integraciones?uber=…`): la hoja se abre en «Elige tu tienda».
-  const conexion = ajustes?.uber?.conexion ?? null;
+  // De vuelta de Uber (`#/ajustes/integraciones?uber=…`): la hoja se abre en «Elige tu tienda»,
+  // **una vez** (0187). Antes se abría cada vez que se releían los ajustes (cada segundo) y la «X» no
+  // la cerraba: Richi se quedó atrapado en «no tiene ninguna tienda».
+  const [deVueltaDeUber] = useState(() => window.location.hash.includes('uber='));
+  const hayConexion = (ajustes?.uber?.conexion ?? null) !== null;
+  const sinTienda = ajustes?.uber?.tienda === null;
   useEffect(() => {
     // Lo de detrás del `?` se quita sin dejar rastro: atrás no vuelve a Uber.
     if (window.location.hash.includes('?')) {
       window.history.replaceState(null, '', '#/ajustes/integraciones');
     }
-    if (conexion !== null && ajustes?.uber?.tienda === null) setConectando(true);
-  }, [conexion, ajustes?.uber?.tienda]);
+  }, []);
+  useEffect(() => {
+    if (deVueltaDeUber && hayConexion && sinTienda) setConectando(true);
+  }, [deVueltaDeUber, hayConexion, sinTienda]);
 
   async function releer() {
     await cache.invalidateQueries({ queryKey: ['sala', 'las_integraciones'] });

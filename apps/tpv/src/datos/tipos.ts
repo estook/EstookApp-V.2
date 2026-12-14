@@ -961,6 +961,8 @@ export interface PedidoParaLlevar {
     readonly cantidad: number;
     readonly opciones: readonly string[];
     readonly nota: string | null;
+    /** La cocina lo tiene sin tachar (0187): «Pedido listo» y «Entregado» lo preguntan. Sin él, una API de antes. */
+    readonly sinTachar?: boolean;
   }[];
   readonly unidades: number;
   readonly totalCentimos: number;

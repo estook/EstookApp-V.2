@@ -1,3 +1,4 @@
+import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
   cuandoEmpiezaLaCocina,
   elColorDeLlevar,
@@ -210,4 +211,23 @@ export function elEstadoDeGlovo(glovo: LasIntegraciones['glovo']): {
   return tienda.activaEn === null
     ? { texto: 'Esperando a Glovo', clase: 'text-atencion' }
     : { texto: 'Conectado', clase: 'text-bien' };
+}
+
+/** Un plato en palabras, como lo dice el servidor: «2 × Hamburguesa». */
+export function elPlatoEnPalabras(plato: {
+  readonly nombre: string;
+  readonly cantidad: number;
+}): string {
+  return plato.cantidad > 1 ? `${String(plato.cantidad)} × ${plato.nombre}` : plato.nombre;
+}
+
+/**
+ * Lo que la cocina tiene sin tachar, si el servidor no entregó el pedido por eso (0187): la lista que
+ * devuelve con el fallo. Cualquier otro fallo, nulo.
+ */
+export function loQueLaCocinaNoHaTachado(error: ErrorDeLaApi): readonly string[] | null {
+  const pendiente = error.detalle?.['pendiente'];
+  if (error.codigo !== 'faltan_datos' || !Array.isArray(pendiente)) return null;
+  const platos = pendiente.filter((p): p is string => typeof p === 'string');
+  return platos.length > 0 ? platos : null;
 }

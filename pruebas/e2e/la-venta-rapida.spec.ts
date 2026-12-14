@@ -244,6 +244,22 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   await abrirElPedido();
   await page.getByRole('button', { name: 'Cobrar en efectivo' }).click();
   await expect(cobrar.getByText('A cobrar')).toBeVisible({ timeout: 15_000 });
+  // **Volver sin cobrar** (0187): primero se cobra y después va a la cocina; si no se cobra, la venta se
+  // deshace y lo pedido vuelve al ticket, sin que la cocina lo vea.
+  await page
+    .getByRole('dialog', { name: /^Cobrar/ })
+    .getByRole('button', { name: 'Volver', exact: true })
+    .click();
+  await expect(
+    page
+      .getByText('Sin cobrar: vuelve al ticket. La cocina no lo ha visto.')
+      .filter({ visible: true }),
+  ).toBeVisible({ timeout: 15_000 });
+  if (enElMovil && !(await laVenta.isVisible())) await abrirElPedido();
+  await expect(laVenta.getByRole('button', { name: 'Uno más de Margarita' })).toBeVisible();
+  await foto('03-volver-sin-cobrar');
+  await page.getByRole('button', { name: 'Cobrar en efectivo' }).click();
+  await expect(cobrar.getByText('A cobrar')).toBeVisible({ timeout: 15_000 });
   await foto('03a-aplicar-descuento');
   await cobrar.getByRole('button', { name: 'Aplicar descuento' }).click();
   const laZona = cobrar.getByRole('group', { name: 'Aplicar descuento' });

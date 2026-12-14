@@ -169,7 +169,9 @@ describe('lo cobrado sin internet, al subir', () => {
         { hechoHaceMs: VEINTE_MINUTOS },
       ),
     );
-    expect(hecho.liberada).toBe(true);
+    // **Sin internet, el cobro no la manda a la cocina** (0187): la manda el `mandar_a_cocina` que el
+    // aparato guardó detrás, con la comanda ya en papel por la caja. Hasta que sube, sigue abierta.
+    expect(hecho.liberada).toBe(false);
     // El cajón ya se abrió al cobrar sin internet: al subir, no.
     expect(hecho.cajonAbierto).toBe(false);
 

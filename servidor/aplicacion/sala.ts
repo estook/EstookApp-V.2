@@ -245,6 +245,12 @@ export function loQueQuedaPorServirEn(
   );
 }
 
+/**
+ * El motivo de la venta rápida que se deshizo antes de cobrarla (0187): nunca fue a la cocina ni se
+ * cobró, así que Ventas no la cuenta entre las mesas anuladas.
+ */
+export const MOTIVO_DE_VOLVER_SIN_COBRAR = 'Venta rápida sin cobrar: volvió al ticket';
+
 /** El título de la cuenta: «Mesa 6», «Barra», «Para llevar · Laura». */
 export function elTituloDeLaCuenta(cuenta: Pick<FilaDeCuenta, 'tipo' | 'mesa' | 'nombre'>): string {
   if (cuenta.tipo === 'mesa') return `Mesa ${cuenta.mesa ?? ''}`.trim();

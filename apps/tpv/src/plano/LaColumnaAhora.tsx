@@ -610,7 +610,13 @@ function EnMarcha({
             <b className="text-[var(--color-mesa-cuenta)]"> · Cuenta pedida</b>
           )}
         </span>
-        <b className="whitespace-nowrap tabular-nums">{eurosConSimbolo(laCifraDeLaMesa(c))}</b>
+        {/* **Pagada, dice «Pagado»** (Richi, 14-dic, 0187): la venta rápida cobrada que la cocina aún
+            hace salía con «0,00 €», como si no valiera nada. */}
+        {c.pagada === true && laCifraDeLaMesa(c) <= 0 ? (
+          <b className="whitespace-nowrap text-[var(--color-bien)]">Pagado</b>
+        ) : (
+          <b className="whitespace-nowrap tabular-nums">{eurosConSimbolo(laCifraDeLaMesa(c))}</b>
+        )}
       </button>
     </li>
   );

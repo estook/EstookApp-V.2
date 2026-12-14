@@ -12,10 +12,13 @@ import {
   entornoDeUber,
   firmarComoUber,
   laFirmaEsDeUber,
+  lasTiendasDelDueno,
   lasTiendasDeUber,
   laTiendaDelLocal,
   leerElAvisoDeUber,
   MOTIVOS_DE_RECHAZO,
+  UberNoContesta,
+  UberNoLoAcepta,
   uberDeVerdad,
 } from './uber.ts';
 
@@ -305,5 +308,74 @@ describe('el de verdad', () => {
     expect(direccion.searchParams.get('client_id')).toBe('mi-id');
     expect(direccion.searchParams.get('redirect_uri')).toBe('https://x.test/vuelta');
     expect(direccion.searchParams.get('state')).toBe('e1');
+  });
+});
+
+describe('las tiendas del dueño (0187)', () => {
+  const API = 'https://test-api.uber.com';
+  const unaTienda = (id: string) => ({
+    store_id: id,
+    name: `Tienda ${id}`,
+    location: { address: 'Calle Mayor 12', city: 'Bilbao', postal_code: '48001' },
+  });
+
+  it('primero las de la guía del alta (/v1/eats/stores), por páginas', async () => {
+    const pedidas: string[] = [];
+    const tiendas = await lasTiendasDelDueno((direccion) => {
+      pedidas.push(direccion);
+      return Promise.resolve(
+        direccion.includes('start_key=sigue')
+          ? { stores: [unaTienda('t2')] }
+          : { next_key: 'sigue', stores: [unaTienda('t1')] },
+      );
+    }, API);
+    expect(tiendas.map((t) => t.id)).toEqual(['t1', 't2']);
+    expect(tiendas[0]?.calle).toBe('Calle Mayor 12');
+    expect(pedidas).toEqual([`${API}/v1/eats/stores`, `${API}/v1/eats/stores?start_key=sigue`]);
+  });
+
+  it('si esa no trae ninguna, las de /v1/delivery/stores: antes solo se miraba esta', async () => {
+    const tiendas = await lasTiendasDelDueno(
+      (direccion) =>
+        Promise.resolve(
+          direccion.endsWith('/v1/eats/stores')
+            ? { stores: [] }
+            : { data: [{ id: 'd1', name: 'IKATZ', location: {} }] },
+        ),
+      API,
+    );
+    expect(tiendas.map((t) => t.id)).toEqual(['d1']);
+  });
+
+  it('si Uber rechaza una, se mira la otra; si rechaza las dos, se dice el primer rechazo', async () => {
+    const rechazo = new UberNoLoAcepta(403, 'unauthorized', 'scope');
+    const deLaOtra = await lasTiendasDelDueno(
+      (direccion) =>
+        direccion.includes('/eats/')
+          ? Promise.reject(rechazo)
+          : Promise.resolve({ data: [{ id: 'd1', name: 'IKATZ' }] }),
+      API,
+    );
+    expect(deLaOtra.map((t) => t.id)).toEqual(['d1']);
+    await expect(
+      lasTiendasDelDueno(
+        (direccion) =>
+          Promise.reject(
+            direccion.includes('/eats/') ? rechazo : new UberNoLoAcepta(404, null, 'no'),
+          ),
+        API,
+      ),
+    ).rejects.toBe(rechazo);
+  });
+
+  it('si Uber no contesta, no se sigue preguntando', async () => {
+    let veces = 0;
+    await expect(
+      lasTiendasDelDueno(() => {
+        veces += 1;
+        return Promise.reject(new UberNoContesta(503, 'caído'));
+      }, API),
+    ).rejects.toBeInstanceOf(UberNoContesta);
+    expect(veces).toBe(1);
   });
 });

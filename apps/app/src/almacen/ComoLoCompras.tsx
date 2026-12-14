@@ -169,7 +169,10 @@ export function ComoLoCompras({
           <div className="grid gap-e3 sm:grid-cols-2">
             <Selector
               etiqueta="Cómo viene cada una"
-              opciones={ENVASES.map((e) => ({ valor: e, texto: e === 'Unidad' ? 'Suelta' : e }))}
+              opciones={ENVASES.map((e) => ({
+                valor: e,
+                texto: e === 'Unidad' ? 'Unidad suelta' : e,
+              }))}
               value={valor.envase}
               onChange={(e) => {
                 alCambiar({ ...valor, envase: e.currentTarget.value });
@@ -338,78 +341,14 @@ function EnPasos({
       <div>
         <p className="mb-e2 text-secundario font-bold text-texto-suave">Cómo viene</p>
         {valor.modo === 'unidades' ? (
-          <div className="flex flex-col gap-e3">
-            <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_4.5rem] items-center gap-e2">
-              <select
-                aria-label="Cómo viene cada una"
-                value={valor.envase}
-                onChange={(e) => {
-                  alCambiar({ ...valor, envase: e.currentTarget.value });
-                }}
-                className={CAJA_EN_PASOS}
-              >
-                {ENVASES.map((e) => (
-                  <option key={e} value={e}>
-                    {e === 'Unidad' ? 'Suelta' : e}
-                  </option>
-                ))}
-              </select>
-              <input
-                aria-label="Qué trae cada una"
-                inputMode="decimal"
-                placeholder="—"
-                value={contenido}
-                onChange={(e) => {
-                  const escrito = e.currentTarget.value;
-                  setContenido(escrito);
-                  const n = numero(escrito);
-                  alCambiar({
-                    ...valor,
-                    contenido: n === null ? null : { cantidad: n, unidad: medida },
-                  });
-                }}
-                className={clases(CAJA_EN_PASOS, 'text-right tabular-nums')}
-              />
-              <select
-                aria-label="Medida"
-                value={medida}
-                onChange={(e) => {
-                  const unidad = e.currentTarget.value as UnidadDelContenido;
-                  setMedida(unidad);
-                  const n = numero(contenido);
-                  alCambiar({ ...valor, contenido: n === null ? null : { cantidad: n, unidad } });
-                }}
-                className={CAJA_EN_PASOS}
-              >
-                {(['g', 'kg', 'ml', 'l'] as const).map((u) => (
-                  <option key={u} value={u}>
-                    {u}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-e3">
-              <span className="text-secundario font-bold text-texto-suave">
-                Cuántas vienen en cada caja
-              </span>
-              <Cuantos
-                etiqueta="Cuántas vienen en cada caja"
-                valor={valor.porBulto ?? 1}
-                detras={
-                  (valor.porBulto ?? 1) <= 1
-                    ? 'de una en una'
-                    : enPlural(valor.envase === 'Unidad' ? 'Unidad' : valor.envase)
-                }
-                alCambiar={(n) => {
-                  alCambiar({ ...valor, porBulto: Math.max(1, Math.trunc(n)) });
-                }}
-              />
-            </div>
-            {/* Por unidades, la cuenta del envase: «Caja de 6 tarros de 250 g · 1,5 kg en total». */}
-            <p aria-live="polite" className="text-secundario text-texto-suave">
-              {presentacionDe(valor).resumen}
-            </p>
-          </div>
+          <PorUnidades
+            valor={valor}
+            alCambiar={alCambiar}
+            contenido={contenido}
+            setContenido={setContenido}
+            medida={medida}
+            setMedida={setMedida}
+          />
         ) : (
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-e2 sm:grid-cols-[auto_minmax(0,1fr)_5.5rem_4rem]">
             <DosOpciones
@@ -470,6 +409,142 @@ function EnPasos({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * **Por unidades, como las de peso y litros** (Richi, 14-dic, 0187): «Sueltas | En caja» y, en caja,
+ * cuántas trae. Antes, elegir «Suelta» dejaba al lado «g, kg, ml, l», como si una barra de pan se
+ * pesara: lo que trae cada una solo se pregunta de entrada si es un envase (una lata, un tarro, una
+ * bandeja); una unidad o una pieza lo tiene plegado, por si se quiere (para saber a cuánto sale el
+ * kilo, o cocinar en gramos). Lo que se guarda es lo de siempre (`presentacionDe`).
+ */
+function PorUnidades({
+  valor,
+  alCambiar,
+  contenido,
+  setContenido,
+  medida,
+  setMedida,
+}: {
+  readonly valor: ComoSeCompra;
+  readonly alCambiar: (como: ComoSeCompra) => void;
+  readonly contenido: string;
+  readonly setContenido: (texto: string) => void;
+  readonly medida: UnidadDelContenido;
+  readonly setMedida: (medida: UnidadDelContenido) => void;
+}) {
+  const porCaja = Math.max(1, Math.trunc(valor.porBulto ?? 1));
+  const enCaja = porCaja > 1;
+  // Las de cada caja se recuerdan: «Sueltas» y otra vez «En caja» no vuelve a empezar.
+  const [lasDeLaCaja, setLasDeLaCaja] = useState(enCaja ? porCaja : 6);
+  const esEnvase = valor.envase !== 'Unidad' && valor.envase !== 'Pieza';
+  const [desplegado, setDesplegado] = useState(false);
+  const conContenido = esEnvase || desplegado || valor.contenido !== null;
+  return (
+    <div className="flex flex-col gap-e3">
+      <div className="flex flex-wrap items-center gap-e3">
+        <DosOpciones
+          etiqueta="Sueltas o en caja"
+          opciones={[
+            { valor: false, texto: 'Sueltas' },
+            { valor: true, texto: 'En caja' },
+          ]}
+          valor={enCaja}
+          alElegir={(caja) => {
+            alCambiar({ ...valor, porBulto: caja ? lasDeLaCaja : 1 });
+          }}
+        />
+        {enCaja ? (
+          <Cuantos
+            etiqueta="Cuántas vienen en cada caja"
+            valor={porCaja}
+            detras={enPlural(valor.envase)}
+            alCambiar={(n) => {
+              const cuantas = Math.max(2, Math.trunc(n));
+              setLasDeLaCaja(cuantas);
+              alCambiar({ ...valor, porBulto: cuantas });
+            }}
+          />
+        ) : (
+          <span className="text-secundario text-texto-suave">De una en una</span>
+        )}
+      </div>
+      <div
+        className={clases(
+          'grid items-center gap-e2',
+          conContenido
+            ? 'grid-cols-[minmax(0,1fr)_5.5rem_4.5rem]'
+            : 'grid-cols-[minmax(0,1fr)_auto]',
+        )}
+      >
+        <select
+          aria-label="Cómo viene cada una"
+          value={valor.envase}
+          onChange={(e) => {
+            alCambiar({ ...valor, envase: e.currentTarget.value });
+          }}
+          className={CAJA_EN_PASOS}
+        >
+          {ENVASES.map((e) => (
+            <option key={e} value={e}>
+              {e === 'Unidad' ? 'Unidad suelta' : e}
+            </option>
+          ))}
+        </select>
+        {conContenido ? (
+          <>
+            <input
+              aria-label="Qué trae cada una"
+              inputMode="decimal"
+              placeholder="Opcional"
+              value={contenido}
+              onChange={(e) => {
+                const escrito = e.currentTarget.value;
+                setContenido(escrito);
+                const n = numero(escrito);
+                alCambiar({
+                  ...valor,
+                  contenido: n === null ? null : { cantidad: n, unidad: medida },
+                });
+              }}
+              className={clases(CAJA_EN_PASOS, 'text-right tabular-nums placeholder:text-etiqueta')}
+            />
+            <select
+              aria-label="Medida"
+              value={medida}
+              onChange={(e) => {
+                const unidad = e.currentTarget.value as UnidadDelContenido;
+                setMedida(unidad);
+                const n = numero(contenido);
+                alCambiar({ ...valor, contenido: n === null ? null : { cantidad: n, unidad } });
+              }}
+              className={CAJA_EN_PASOS}
+            >
+              {(['g', 'kg', 'ml', 'l'] as const).map((u) => (
+                <option key={u} value={u}>
+                  {u}
+                </option>
+              ))}
+            </select>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setDesplegado(true);
+            }}
+            className="min-h-[44px] rounded-medio px-e2 text-secundario font-bold text-texto-suave underline underline-offset-4"
+          >
+            + Peso de cada una · opcional
+          </button>
+        )}
+      </div>
+      {/* Por unidades, la cuenta del envase: «Caja de 6 tarros de 250 g · 1,5 kg en total». */}
+      <p aria-live="polite" className="text-secundario text-texto-suave">
+        {presentacionDe(valor).resumen}
+      </p>
     </div>
   );
 }

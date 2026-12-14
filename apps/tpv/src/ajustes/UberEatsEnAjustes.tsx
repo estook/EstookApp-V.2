@@ -192,6 +192,8 @@ export function HojaDeConectarUber({
   }
 
   const numero = paso === 'aviso' || paso === 'esperando' ? 1 : paso === 'elige' ? 2 : 3;
+  // **Sin tiendas no hay botón muerto** (0187): se vuelve a entrar, con la cuenta que la lleva.
+  const sinTiendas = conexion !== null && conexion.tiendas.length === 0;
   const boton =
     'min-h-[3.25rem] w-full rounded-[14px] letra-[16px] font-extrabold disabled:opacity-60';
 
@@ -202,7 +204,7 @@ export function HojaDeConectarUber({
       titulo="Conectar Uber Eats"
       alCerrar={alCerrar}
       pie={
-        paso === 'aviso' || paso === 'esperando' ? (
+        paso === 'aviso' || paso === 'esperando' || (paso === 'elige' && sinTiendas) ? (
           <button
             type="button"
             disabled={ocupado}
@@ -210,7 +212,11 @@ export function HojaDeConectarUber({
             className={`${boton} inline-flex items-center justify-center gap-e2 bg-black text-white`}
           >
             <LogoDeUber tam={30} />
-            {paso === 'esperando' ? 'Volver a entrar en Uber Eats' : 'Entrar en Uber Eats'}
+            {paso === 'elige'
+              ? 'Entrar con otra cuenta'
+              : paso === 'esperando'
+                ? 'Volver a entrar en Uber Eats'
+                : 'Entrar en Uber Eats'}
           </button>
         ) : paso === 'elige' ? (
           <button
@@ -287,7 +293,22 @@ export function HojaDeConectarUber({
         </div>
       )}
 
-      {paso === 'elige' && conexion !== null && (
+      {paso === 'elige' && sinTiendas && (
+        <div className="flex items-start gap-e3 rounded-[14px] bg-[var(--relieve)] p-e3">
+          <span className="grid size-[36px] shrink-0 place-items-center rounded-[11px] bg-[var(--info-tinte)] text-info">
+            <IconoPersona size={18} aria-hidden />
+          </span>
+          <span className="leading-[1.3]">
+            <b className="block letra-[14.5px]">Con la cuenta que lleva la tienda</b>
+            <span className="letra-[13px] text-texto-suave">
+              La del dueño o la de un administrador en Uber Eats Manager. Si no la tienes a mano,
+              cierra esta ventana y vuelve cuando la tengas.
+            </span>
+          </span>
+        </div>
+      )}
+
+      {paso === 'elige' && conexion !== null && !sinTiendas && (
         <div className="flex flex-col gap-e2">
           <p className="letra-[13.5px] text-texto-suave">Las tiendas de tu cuenta de Uber Eats:</p>
           <div role="radiogroup" aria-label="Tu tienda" className="flex flex-col gap-e2">

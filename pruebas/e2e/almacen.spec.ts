@@ -1366,6 +1366,8 @@ test('el queso azul en tarros de 250 g: el precio de un tarro y la cuenta sale s
   await hoja.getByRole('radio', { name: /^Por unidades/ }).click();
   await hoja.getByLabel('Cómo viene cada una').selectOption('Tarro');
   await hoja.getByLabel(/^Qué trae cada una/).fill('250');
+  // En caja (0187): las cuántas trae solo se preguntan entonces.
+  await hoja.getByRole('radio', { name: 'En caja', exact: true }).click();
   await hoja.getByRole('textbox', { name: 'Cuántas vienen en cada caja' }).fill('6');
   await expect(hoja.getByText('Caja de 6 tarros de 250 g · 1,5 kg en total')).toBeVisible();
 

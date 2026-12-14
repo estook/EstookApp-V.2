@@ -160,10 +160,14 @@ export function ElPlano() {
     if (!hecho.ok) setFallo(hecho.error);
   }
 
-  /** «Entregado» (0186): la venta rápida pagada, ya en manos del cliente, se cierra. */
+  /**
+   * «Entregado» (0186): la venta rápida pagada, ya en manos del cliente, se cierra. Con
+   * `entregar_el_pedido` (0187), que no pide servir las bebidas una a una. Aquí sale cuando la cocina
+   * ya lo tachó todo; si no, el servidor lo dice.
+   */
   async function entregar(cuentaId: string) {
     setFallo(null);
-    const hecho = await ejecutar('liberar_mesa', { cuenta_id: cuentaId, ya_servido: true });
+    const hecho = await ejecutar('entregar_el_pedido', { cuenta_id: cuentaId });
     if (!hecho.ok) setFallo(hecho.error);
   }
 

@@ -43,7 +43,7 @@ import {
 import type { PestanaDelPase } from '../logica/losPases.ts';
 import { cuantoLlevan, eurosConSimbolo } from '../logica/texto.ts';
 import { estamosSinInternet } from '../sinInternet/laConexion.ts';
-import { laCola } from '../sinInternet/laCola.ts';
+import { laCola, loQueEspera } from '../sinInternet/laCola.ts';
 import { laHoraDeAhora, loMandadoParaLaCaja } from '../sinInternet/paraLaCaja.ts';
 import { irA, irALaMesa, irAlPlano } from '../navegar.ts';
 import { usarLosMinutosDePreparacion } from '../ganchos/usarLoDeLlevar.ts';
@@ -99,6 +99,35 @@ import { ElIvaPlegado, VerElIva } from './ElIvaPlegado.tsx';
  * el aparato guarda esa cuenta y olvida el ticket suelto. Si se sale antes de cobrar, al volver sale
  * «Tienes un cobro a medias» con esa misma cuenta: nunca se abre otra con los mismos platos.
  */
+/** La venta abierta y pedida para cobrarla: lo ticado va con ella, por si vuelve al ticket. */
+interface LaVentaAbierta {
+  readonly cuentaId: string;
+  readonly titulo: string;
+  readonly borrador: Borrador;
+}
+
+/** Lo que se está cobrando, y cómo estaba el ticket para dejarlo igual si no se cobra (0187). */
+interface LoQueSeCobra extends LaVentaAbierta {
+  readonly forma: FormaDePago;
+  readonly nombre: string;
+  readonly paraLlevar: boolean;
+  readonly tipo: 'barra' | 'para_llevar';
+  /** La venta a medias que se retoma: no se sabe su ticket, así que no vuelve a él. */
+  readonly retomada?: boolean;
+}
+
+/**
+ * **Si el cobro de esta venta se hizo sin internet** (o se dejó el efectivo para la caja): está en la
+ * cola del aparato esperando a subir. Entonces el servidor no la ha mandado a la cocina.
+ */
+function algoCobradoSinInternet(cuentaId: string): boolean {
+  return loQueEspera(laCola()).some(
+    (c) =>
+      c.cuentaId === cuentaId &&
+      (c.nombre === 'cobrar' || c.nombre === 'dejar_el_cobro_en_la_caja'),
+  );
+}
+
 export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } = {}) {
   const { aparato } = usarSesion();
   const conectado = usarAlSegundo();
@@ -131,10 +160,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [cobrando, setCobrando] = useState<{
-    readonly cuentaId: string;
-    readonly forma: FormaDePago;
-  } | null>(null);
+  const [cobrando, setCobrando] = useState<LoQueSeCobra | null>(null);
   // En lo de llevar no hay cobro a medias: se cobra al recogerlo, desde el tablero.
   const [aMedias, setAMedias] = useState<string | null>(() =>
     llevar ? null : leerLaVentaAMedias(aparato.terminalId),
@@ -203,24 +229,66 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
     ? [...formas.filter((f) => f !== 'efectivo'), ...formas.filter((f) => f === 'efectivo')]
     : [...formas.filter((f) => f === 'efectivo'), ...formas.filter((f) => f !== 'efectivo')];
 
+  /** El título de la venta, como la llama la cola sin internet: «Barra · Laura», «Para llevar». */
+  const elTitulo = (conNombre: string) =>
+    tipo === 'para_llevar'
+      ? conNombre === ''
+        ? 'Para llevar'
+        : `Para llevar · ${conNombre}`
+      : conNombre === ''
+        ? 'Barra'
+        : `Barra · ${conNombre}`;
+
   /**
    * **Sin internet** (0157): se abre, se pide y se manda guardado en el aparato, en su orden, y la
-   * cocina lo recibe por la caja. Luego se cobra con justificante, como una mesa.
+   * cocina lo recibe por la caja. Lo usan «Mandar a cocina» de lo de llevar y «Pasar a una mesa»: la
+   * venta que se cobra se abre con `abrirYPedirSinInternet` y se manda al cobrarla (0187).
    */
   async function abrirYMandarSinInternet(): Promise<string | null> {
+    const abierta = await abrirYPedirSinInternet();
+    if (abierta === null) return null;
+    setOcupado(true);
+    const mandado = await mandarSinInternet(abierta.cuentaId, abierta.titulo, abierta.borrador);
+    setOcupado(false);
+    if (!mandado.ok) {
+      setFallo(mandado.error);
+      return null;
+    }
+    return abierta.cuentaId;
+  }
+
+  /** Lo mandado sin internet: a la cola y, con la caja de centro, a la cocina en papel ya. */
+  async function mandarSinInternet(cuentaId: string, titulo: string, loQueVa: Borrador) {
+    const mesaGuardada = { ...laVentaSinMesa(tipo), cuentaId, titulo };
+    return ejecutar('mandar_a_cocina', { cuenta_id: cuentaId }, undefined, {
+      que: `${titulo} · mandar a cocina`,
+      cuentaId,
+      respuesta: { aCocina: 0, aLaBarra: 0, talCual: 0, salen: [], esperan: [], guardado: true },
+      // Sin lo ticado (una venta a medias retomada) no hay papel que sacar: llega al subir.
+      ...(loQueVa.length === 0
+        ? {}
+        : {
+            paraLaCaja: (claveDeLoMandado: string) =>
+              loMandadoParaLaCaja(
+                claveDeLoMandado,
+                mesaGuardada,
+                loQueVa,
+                laCola(),
+                { hora: laHoraDeAhora(), aparato: aparato.nombre },
+                alergenosDe,
+              ),
+          }),
+    });
+  }
+
+  /** Sin internet, se abre y se pide guardado en el aparato, en su orden: sin mandar todavía. */
+  async function abrirYPedirSinInternet(): Promise<LaVentaAbierta | null> {
     setOcupado(true);
     setFallo(null);
     setAviso(null);
     const cuentaId = crypto.randomUUID();
     const conNombre = elNombre;
-    const titulo =
-      tipo === 'para_llevar'
-        ? conNombre === ''
-          ? 'Para llevar'
-          : `Para llevar · ${conNombre}`
-        : conNombre === ''
-          ? 'Barra'
-          : `Barra · ${conNombre}`;
+    const titulo = elTitulo(conNombre);
     const abierta = await ejecutar(
       'abrir_mesa',
       {
@@ -254,34 +322,55 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
         respuesta: { pedidos: borrador.length, yaEstaban: 0 },
       },
     );
+    setOcupado(false);
     if (!pedido.ok) {
-      setOcupado(false);
       setFallo(pedido.error);
       return null;
     }
     const loQueVa = borrador;
-    const mesaGuardada = { ...laVentaSinMesa(tipo), cuentaId, titulo };
-    const mandado = await ejecutar('mandar_a_cocina', { cuenta_id: cuentaId }, undefined, {
-      que: `${titulo} · mandar a cocina`,
-      cuentaId,
-      respuesta: { aCocina: 0, aLaBarra: 0, salen: [], esperan: [], guardado: true },
-      paraLaCaja: (claveDeLoMandado) =>
-        loMandadoParaLaCaja(
-          claveDeLoMandado,
-          mesaGuardada,
-          loQueVa,
-          laCola(),
-          { hora: laHoraDeAhora(), aparato: aparato.nombre },
-          alergenosDe,
-        ),
+    setBorrador([]);
+    return { cuentaId, titulo, borrador: loQueVa };
+  }
+
+  /**
+   * **Abre la venta y la pide, sin mandarla** (Richi, 14-dic, 0187): primero se cobra, y es el cobro
+   * el que la manda a la cocina al quedar pagada. Si no se cobra, vuelve al ticket sin que la cocina
+   * se entere. Lo ticado se guarda en la venta para devolverlo.
+   */
+  async function abrirYPedir(): Promise<LaVentaAbierta | null> {
+    if (estamosSinInternet()) return abrirYPedirSinInternet();
+    setOcupado(true);
+    setFallo(null);
+    setAviso(null);
+    const cuentaId = crypto.randomUUID();
+    const abierta = await ejecutar('abrir_mesa', {
+      cuenta_id: cuentaId,
+      tipo,
+      por_pases: false,
+      ...(elNombre === '' ? {} : { nombre: elNombre }),
+      ...loDeLlevar,
     });
-    setOcupado(false);
-    if (!mandado.ok) {
-      setFallo(mandado.error);
+    if (!abierta.ok) {
+      setOcupado(false);
+      setFallo(abierta.error);
       return null;
     }
+    const pedida = await ejecutar(
+      'pedir',
+      { cuenta_id: cuentaId, platos: comoPedido(borrador) },
+      undefined,
+      undefined,
+      ['sala', 'la_mesa', cuentaId],
+    );
+    setOcupado(false);
+    if (!pedida.ok) {
+      setFallo(pedida.error);
+      return null;
+    }
+    const loQueVa = borrador;
+    // Lo ticado ya es de esa cuenta: fuera del aparato, para no pedirlo dos veces.
     setBorrador([]);
-    return cuentaId;
+    return { cuentaId, titulo: elTitulo(elNombre), borrador: loQueVa };
   }
 
   /** Abre la cuenta y la manda: lo de cobrar y lo de pasarla, igual. */
@@ -333,11 +422,44 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
   }
 
   async function cobrar(forma: FormaDePago) {
-    const cuentaId = await abrirYMandar();
-    if (cuentaId === null) return;
-    guardarLaVentaAMedias(aparato.terminalId, cuentaId);
-    setAMedias(cuentaId);
-    setCobrando({ cuentaId, forma });
+    const venta = await abrirYPedir();
+    if (venta === null) return;
+    guardarLaVentaAMedias(aparato.terminalId, venta.cuentaId);
+    setAMedias(venta.cuentaId);
+    setCobrando({ ...venta, forma, nombre, paraLlevar, tipo });
+  }
+
+  /**
+   * **Volver sin cobrar** (0187): el cliente no paga, o se ha equivocado. Sin nada cobrado, la venta
+   * se deshace (la cocina no la ha visto) y lo pedido vuelve al ticket para cambiarlo o cobrarlo
+   * otra vez. Con algo ya cobrado o dejado en la caja, sigue a medias, como siempre.
+   */
+  async function volverAlTicket(venta: LoQueSeCobra) {
+    setCobrando(null);
+    setFallo(null);
+    if (venta.retomada === true || algoCobradoSinInternet(venta.cuentaId)) return;
+    const deshecha = await ejecutar('volver_sin_cobrar', { cuenta_id: venta.cuentaId }, undefined, {
+      que: `${venta.titulo} · volver sin cobrar`,
+      cuentaId: venta.cuentaId,
+      respuesta: { cuentaId: venta.cuentaId, yaEstaba: false },
+    });
+    if (!deshecha.ok) return;
+    olvidarAMedias();
+    setBorrador(venta.borrador);
+    setNombre(venta.nombre);
+    setParaLlevar(venta.paraLlevar);
+    setAviso('Sin cobrar: vuelve al ticket. La cocina no lo ha visto.');
+  }
+
+  /**
+   * Cobrada (o con su efectivo dejado en la caja): con internet, el cobro ya la mandó a la cocina.
+   * **Sin internet** el cobro va en la cola y no la manda: se manda detrás, y la cocina la recibe en
+   * papel por la caja de centro, como siempre sin internet.
+   */
+  function yaCobrada(venta: LoQueSeCobra) {
+    if (algoCobradoSinInternet(venta.cuentaId)) {
+      void mandarSinInternet(venta.cuentaId, venta.titulo, venta.borrador);
+    }
   }
 
   async function pasarA(m: MesaDelPlano) {
@@ -424,7 +546,17 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
           sinCajon={sinCajon}
           alCobrar={(forma) => {
             setVerElPedido(false);
-            setCobrando({ cuentaId: aMedias, forma });
+            // La de antes no trae su ticket: al volver sin cobrar, sigue a medias.
+            setCobrando({
+              cuentaId: aMedias,
+              forma,
+              titulo: elTitulo(''),
+              borrador: [],
+              nombre: '',
+              paraLlevar: false,
+              tipo: 'barra',
+              retomada: true,
+            });
           }}
           alDejarla={dejarLaAMedias}
         />
@@ -565,8 +697,11 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
    * Lo que se mandó desde la rápida y no se ha cobrado (0181): antes vivía en «Para llevar». Lo pagado
    * que espera a la cocina no (0186): está cobrado, y se sigue en «Ahora».
    */
+  // La de llevar dejada sin cobrar también (0187): aún no ha ido a cocina, y el tablero no la enseña.
   const sinCobrar = (plano.data?.sinMesa ?? []).filter(
-    (c) => c.tipo === 'barra' && c.pagada !== true,
+    (c) =>
+      (c.tipo === 'barra' || (c.tipo === 'para_llevar' && c.comoVa === 'por_mandar')) &&
+      c.pagada !== true,
   );
 
   /** «2 sin cobrar», con su menú: hacia abajo en la columna de la caja; hacia arriba sobre la barra. */
@@ -795,18 +930,18 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
           cuentaId={cobrando.cuentaId}
           forma={cobrando.forma}
           alAcabar={() => {
+            yaCobrada(cobrando);
             setCobrando(null);
             olvidarAMedias();
             deNuevo();
             setAviso('Cobrado. Otra venta.');
           }}
           alVolver={() => {
-            // Sigue a medias: al volver aquí se ve para cobrarla, y también en «Sin cobrar».
-            setCobrando(null);
-            setFallo(null);
+            void volverAlTicket(cobrando);
           }}
           alDejarloEnLaCaja={() => {
             // En el comandero, el efectivo va a la caja: la venta ya está hecha aquí.
+            yaCobrada(cobrando);
             setCobrando(null);
             olvidarAMedias();
             deNuevo();
@@ -901,7 +1036,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
 }
 
 /**
- * **«Tienes un cobro a medias»** (0153, fallo 1): la venta que se mandó y no se cobró, con sus platos
+ * **«Tienes un cobro a medias»** (0153, fallo 1): la venta que se pidió y no se cobró, con sus platos
  * y lo que falta por cobrar, y un toque por método para seguir donde se dejó. Si ya se cobró o se
  * cerró desde otro sitio, se olvida sola.
  */
@@ -938,6 +1073,8 @@ function LaVentaAMedias({
   }
   const platos = mesa.data.platos.filter((p) => p.estado !== 'quitado' && p.parteDe === null);
   const falta = mesa.data.totalCentimos - (mesa.data.cobrado?.importe ?? 0);
+  // Primero se cobra, después va a la cocina (0187): a medias, la cocina aún no la ha visto.
+  const sinMandar = platos.length > 0 && platos.every((p) => p.estado === 'sin_mandar');
   return (
     <div className="flex flex-col gap-e3 py-e2">
       <div
@@ -950,6 +1087,7 @@ function LaVentaAMedias({
           <p className="text-secundario">
             Venta rápida · {String(platos.length)} {platos.length === 1 ? 'plato' : 'platos'} ·{' '}
             {eurosConSimbolo(falta)}. Sigue donde lo dejaste.
+            {sinMandar && ' Va a cocina al cobrarla.'}
           </p>
         </div>
       </div>
@@ -1022,7 +1160,7 @@ function LoQueFaltaAMedias({
   return <>{eurosConSimbolo(mesa.data.totalCentimos - (mesa.data.cobrado?.importe ?? 0))}</>;
 }
 
-/** El cobro de siempre (0144), con la cuenta ya abierta y mandada, empezando en el método tocado. */
+/** El cobro de siempre (0144), con la cuenta ya abierta y pedida, empezando en el método tocado. */
 function ElCobro({
   cuentaId,
   forma,

@@ -1547,3 +1547,16 @@
      la del 13 y el calendario del menú ya era el 14, y el cobro decía «no está hoy en ese menú». **Ahora
      la API de la prueba lleva su reloj** (el 14-dic a mediodía, que corre). Lo cazó la batería entera
      pasada a las 0:20.
+329. **Lo que no está pagado no llega a la cocina, en la venta rápida.** «Cobrar» abría la cuenta, la pedía y
+     la mandaba, y después cobraba: si el cobro se cancelaba, la cocina ya la tenía. **Ahora la manda el cobro**
+     al quedar pagada entera (0187; `para-llevar-del-local.prueba.ts`, vista fallar con la orden de mandar
+     quitada del cobro).
+330. **Un botón llama a la orden de lo que hace, no a la de otra pantalla.** «Pedido entregado» y «Entregado»
+     llamaban a `liberar_mesa`, la de la sala, que pregunta por lo que queda por servir: en una bolsa nadie
+     marca las bebidas, y no se podía entregar. **Ahora tienen la suya**, `entregar_el_pedido` (0187).
+331. **Un efecto que abre una ventana con cada lectura no deja cerrarla.** La de conectar Uber se abría otra
+     vez cada vez que se releían los ajustes (cada segundo): la «X» no hacía nada. **Un efecto así depende de un
+     sí o un no que cambie de verdad**, no del objeto que se relee (0187).
+332. **Si la documentación de fuera da dos caminos, se miran los dos antes de decir «no hay».** Uber nombra dos
+     rutas para las tiendas del dueño; se usaba una, volvió vacía y la pantalla dijo «no tiene ninguna tienda».
+     **Ahora se pregunta a las dos** (0187; `uber.prueba.ts`, vista fallar).

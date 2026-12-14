@@ -299,7 +299,12 @@ import {
   quitarPlato,
 } from './comandos/sala.ts';
 import { destachar, recuperar, tachar, todoFuera } from './comandos/cocina.ts';
-import { guardarLasIntegraciones, listoParaLlevar } from './comandos/para-llevar.ts';
+import {
+  entregarElPedido,
+  guardarLasIntegraciones,
+  listoParaLlevar,
+  volverSinCobrar,
+} from './comandos/para-llevar.ts';
 import {
   elClienteDeLlevar,
   lasIntegraciones,
@@ -1147,6 +1152,9 @@ export const catalogo = {
     [abrirMesa.nombre]: abrirMesa,
     // Para llevar (0181): «Listo» en el tablero, y el tiempo y el ámbar en Ajustes › Integraciones.
     [listoParaLlevar.nombre]: listoParaLlevar,
+    // La venta rápida (0187): entregarla sin marcar nada, y volver al ticket sin cobrar.
+    [entregarElPedido.nombre]: entregarElPedido,
+    [volverSinCobrar.nombre]: volverSinCobrar,
     [guardarLasIntegraciones.nombre]: guardarLasIntegraciones,
     // M29 · 1 · 2 · Uber Eats (0183).
     [empezarAConectarUber.nombre]: empezarAConectarUber,

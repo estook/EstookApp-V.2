@@ -2,10 +2,21 @@ import { z } from 'zod';
 import {
   TOPES_DE_LOS_MINUTOS_DEL_AMBAR,
   TOPES_DE_LOS_MINUTOS_DE_PREPARACION,
+  enEuros,
+  type Centimos,
 } from '@estook/dominio';
 import { tocarElServicio } from '../al-segundo.ts';
-import { comando, FalloDeAplicacion } from '../contrato.ts';
-import { apuntarEnLaMesa, elLocalDelServicio, laCuentaAbierta } from '../sala.ts';
+import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
+import {
+  MOTIVO_DE_VOLVER_SIN_COBRAR,
+  apuntarEnLaMesa,
+  elLocalDelServicio,
+  laCuentaAbierta,
+  losPlatos,
+  type FilaDeLinea,
+} from '../sala.ts';
+import { loCobradoDeUna, loQueQuedaDe } from '../lo-cobrado.ts';
+import { enNombreDelSistema } from '../pago.ts';
 import { lasIntegracionesDelLocal, type LasIntegraciones } from '../consultas/para-llevar.ts';
 import { apuntarElListoDeGlovo, decirloAGlovo } from '../glovo.ts';
 import { apuntarElListo, decirLosListos, mandarElTiempoAUber } from '../uber-eats.ts';
@@ -14,10 +25,12 @@ import { apuntarElListo, decirLosListos, mandarElTiempoAUber } from '../uber-eat
  * **Para llevar** (M29 · 1 · 1; decisiones 0180 y 0181): lo que se hace desde el tablero.
  *
  *   listo_para_llevar          «Listo»: sale de la cocina y de la barra, y pasa a Acabados
+ *   entregar_el_pedido         «Pedido entregado» y «Entregado»: la rápida pagada sale (0187)
+ *   volver_sin_cobrar          La rápida que no se cobra vuelve al ticket sin ir a cocina (0187)
  *   guardar_las_integraciones  Ajustes › Integraciones: el tiempo de preparación y el ámbar
  *
  * Abrir un pedido para llevar con su cliente es `abrir_mesa` con su entrega; cobrarlo, el cobro de
- * siempre (0144), que lo cierra; y si ya estaba pagado, «Entregado» es `liberar_mesa`.
+ * siempre (0144), que lo cierra; y si ya estaba pagado, «Pedido entregado» es `entregar_el_pedido`.
  */
 
 const id = z.string().uuid();
@@ -130,5 +143,206 @@ export const guardarLasIntegraciones = comando<
     // nada: se le manda la próxima vez.
     await mandarElTiempoAUber(contexto, localId, entrada.minutos_de_preparacion);
     return lasIntegracionesDelLocal(contexto, localId);
+  },
+});
+
+// ═══ La venta rápida: entregarla y volver sin cobrar (0187) ═════════════════════════
+
+/** Lo que la cocina no ha tachado de un pedido, en palabras: «2 × Hamburguesa». */
+function enPalabras(lineas: readonly FilaDeLinea[]): string[] {
+  return lineas.map((l) => (l.cantidad > 1 ? `${String(l.cantidad)} × ${l.nombre}` : l.nombre));
+}
+
+/** Si la cuenta tiene efectivo esperando en la caja (0145). */
+async function tieneEfectivoEnLaCaja(contexto: Contexto, cuentaId: string): Promise<boolean> {
+  // Quien entrega puede no llevar la caja: se mira como el sistema, solo esta cuenta.
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ si: boolean }[]>`
+      select exists (select 1 from estook.cobro_pendiente
+                      where cuenta_id = ${cuentaId}::uuid and cobro_id is null and quitado_en is null)
+         as si
+    `,
+  );
+  return filas[0]?.si === true;
+}
+
+const entradaEntregarElPedido = z
+  .object({
+    cuenta_id: id,
+    /**
+     * **«Entregar igualmente»**: la cocina no lo ha tachado todo y quien lo entrega lo ha
+     * confirmado («La cocina no ha marcado como listo…»). Sin esto, no se entrega y se dice qué falta.
+     */
+    aunque_la_cocina_no_haya_acabado: z.boolean().optional(),
+  })
+  .strict();
+export type EntradaEntregarElPedido = z.infer<typeof entradaEntregarElPedido>;
+
+/**
+ * **Entregar el pedido** (Richi, 14-dic, 0187): la venta rápida pagada sale por la puerta, la de
+ * llevar y la del local. **No se marca nada**: lo de la barra y las bebidas se dan con el pedido, y
+ * lo de la cocina, si no lo ha tachado, se quita de su pantalla con la confirmación de quien lo
+ * entrega. Antes era `liberar_mesa`, que trataba la bolsa como una mesa y pedía servir las bebidas
+ * una a una («2 bebidas sin servir. ¿Seguro que quieres liberarla?») sin dejar hacerlo.
+ */
+export const entregarElPedido = comando<EntradaEntregarElPedido, { cuentaId: string }>({
+  nombre: 'entregar_el_pedido',
+  entrada: entradaEntregarElPedido,
+  exige: 'accion.tomar_nota',
+  enElTpv: 'solo',
+
+  async ejecutar(contexto, entrada) {
+    const localId = elLocalDelServicio(contexto);
+    // Bloqueada, como al cobrar: nadie la cobra a la vez que se entrega.
+    await contexto.sql`
+      select id from estook.cuenta
+       where id = ${entrada.cuenta_id}::uuid and local_id = ${localId}::uuid
+       for update
+    `;
+    const cuenta = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
+    if (cuenta.tipo !== 'barra' && cuenta.tipo !== 'para_llevar') {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque:
+          cuenta.tipo === 'mesa'
+            ? 'Una mesa se libera con «Liberar».'
+            : 'Un pedido de reparto sale cuando lo recogen.',
+      });
+    }
+    const platos = await losPlatos(contexto, [cuenta.id]);
+    const queda = loQueQuedaDe(cuenta.tipo, platos, await loCobradoDeUna(contexto, cuenta.id));
+    if (queda > 0) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: `Quedan ${enEuros(queda as Centimos)} € por cobrar: cóbralo antes de entregarlo.`,
+      });
+    }
+    if (await tieneEfectivoEnLaCaja(contexto, cuenta.id)) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'Tiene efectivo pendiente en la caja: cóbralo allí antes de entregarlo.',
+      });
+    }
+    const vivos = platos.filter((l) => l.quitada_en === null);
+    if (vivos.some((l) => l.mandada_en === null)) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'Hay algo sin mandar a la cocina: mándalo antes de entregarlo.',
+      });
+    }
+    const sinTachar = vivos.filter((l) => l.destino === 'cocina' && l.salio_en === null);
+    if (sinTachar.length > 0 && entrada.aunque_la_cocina_no_haya_acabado !== true) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: `La cocina no ha marcado como listo: ${enPalabras(sinTachar).join(', ')}. ¿Seguro que lo entregas? Se quitará de la pantalla de cocina.`,
+        pendiente: enPalabras(sinTachar),
+      });
+    }
+
+    const ahora = contexto.ahora.toISOString();
+    // Todo sale y queda servido: la cocina y la barra dejan de verlo, y nada queda «por servir».
+    await contexto.sql`
+      update estook.linea_de_cuenta
+         set salio_en = coalesce(salio_en, ${ahora}::timestamptz),
+             salio_por = coalesce(salio_por, ${contexto.personaId}::uuid),
+             servida_en_sala = true
+       where cuenta_id = ${cuenta.id}::uuid and destino in ('cocina', 'barra')
+         and mandada_en is not null and quitada_en is null
+         and (salio_en is null or not servida_en_sala)
+    `;
+    await contexto.sql`
+      update estook.pase
+         set marchado_en = coalesce(marchado_en, ${ahora}::timestamptz),
+             marchado_por = coalesce(marchado_por, ${contexto.personaId}::uuid),
+             fuera_en = ${ahora}::timestamptz
+       where cuenta_id = ${cuenta.id}::uuid and fuera_en is null
+    `;
+    if (cuenta.tipo === 'para_llevar') {
+      // Un pedido que no pasó por «Pedido listo» también estuvo listo: cuando se entregó.
+      await contexto.sql`
+        insert into estook.entrega_de_la_cuenta (cuenta_id, local_id, como, lista_en, lista_por)
+        values (${cuenta.id}::uuid, ${localId}::uuid, 'recoge', ${ahora}::timestamptz,
+                ${contexto.personaId}::uuid)
+        on conflict (cuenta_id) do update
+           set lista_en = excluded.lista_en, lista_por = excluded.lista_por
+         where estook.entrega_de_la_cuenta.lista_en is null
+      `;
+    }
+    await contexto.sql`
+      update estook.cuenta
+         set liberada_en = ${ahora}::timestamptz, liberada_por = ${contexto.personaId}::uuid
+       where id = ${cuenta.id}::uuid
+    `;
+    await apuntarEnLaMesa(
+      contexto,
+      'entregar_el_pedido',
+      cuenta.id,
+      localId,
+      sinTachar.length > 0 ? { sin_tachar: enPalabras(sinTachar) } : {},
+    );
+    await tocarElServicio(contexto, localId);
+    return { cuentaId: cuenta.id };
+  },
+});
+
+/**
+ * **Volver sin cobrar** (Richi, 14-dic, 0187): la venta rápida que se iba a cobrar y no se cobra (no
+ * tiene dinero, se equivocó de plato). Como nada ha ido a la cocina, se deshace sin que nadie se
+ * entere: sus platos se borran, como «Quitar» antes de mandar, y el TPV los devuelve al ticket. La
+ * cuenta, vacía, queda anulada con su motivo, que Ventas no cuenta como una mesa anulada. Con algo
+ * cobrado, mandado o dejado en la caja ya es una venta: no se deshace.
+ */
+export const volverSinCobrar = comando<
+  { cuenta_id: string },
+  { cuentaId: string; yaEstaba: boolean }
+>({
+  nombre: 'volver_sin_cobrar',
+  entrada: z.object({ cuenta_id: id }).strict(),
+  exige: 'accion.tomar_nota',
+  enElTpv: 'solo',
+  // Sin internet también: la venta se abrió en la cola y se deshace en ella, en su orden.
+  sinConexion: true,
+
+  async ejecutar(contexto, entrada) {
+    const localId = elLocalDelServicio(contexto);
+    const [antes] = await contexto.sql<{ motivo: string | null }[]>`
+      select motivo_de_anular as motivo from estook.cuenta
+       where id = ${entrada.cuenta_id}::uuid and local_id = ${localId}::uuid
+       for update
+    `;
+    // Otra vez lo mismo (la respuesta se perdió): ya está.
+    if (antes?.motivo === MOTIVO_DE_VOLVER_SIN_COBRAR) {
+      return { cuentaId: entrada.cuenta_id, yaEstaba: true };
+    }
+    const cuenta = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
+    if (cuenta.tipo !== 'barra' && cuenta.tipo !== 'para_llevar') {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'Solo se deshace una venta rápida sin cobrar: una mesa la anula un jefe.',
+      });
+    }
+    const platos = await losPlatos(contexto, [cuenta.id]);
+    const lo = await loCobradoDeUna(contexto, cuenta.id);
+    if (
+      lo.cobrado > 0 ||
+      platos.some((l) => l.mandada_en !== null) ||
+      (await tieneEfectivoEnLaCaja(contexto, cuenta.id))
+    ) {
+      throw new FalloDeAplicacion('ya_hecho', {
+        porque:
+          'Esta venta ya tiene algo cobrado o en la cocina: ya no se deshace. Cóbrala, o la anula un jefe con su motivo.',
+      });
+    }
+    await contexto.sql`
+      delete from estook.linea_de_cuenta
+       where cuenta_id = ${cuenta.id}::uuid and mandada_en is null
+    `;
+    await contexto.sql`
+      update estook.cuenta
+         set anulada_en = ${contexto.ahora.toISOString()}::timestamptz,
+             anulada_por = ${contexto.personaId}::uuid,
+             motivo_de_anular = ${MOTIVO_DE_VOLVER_SIN_COBRAR}
+       where id = ${cuenta.id}::uuid
+    `;
+    await apuntarEnLaMesa(contexto, 'volver_sin_cobrar', cuenta.id, localId, {
+      platos: platos.length,
+    });
+    await tocarElServicio(contexto, localId);
+    return { cuentaId: cuenta.id, yaEstaba: false };
   },
 });

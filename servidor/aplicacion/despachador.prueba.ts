@@ -1219,6 +1219,9 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'lo_de_llevar',
         'el_cliente_de_llevar',
         'listo_para_llevar',
+        // La venta rápida (0187): entregarla sin marcar nada, y volver al ticket sin cobrar.
+        'entregar_el_pedido',
+        'volver_sin_cobrar',
         'las_integraciones',
         'guardar_las_integraciones',
         // Uber Eats (M29 · 1 · 2, 0183): sus pedidos y su tienda, en el tablero; el aviso, en la caja.

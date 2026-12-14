@@ -35,13 +35,16 @@ import { euros, eurosConSimbolo, laHora } from '../logica/texto.ts';
 import {
   comoSeLleva,
   cuandoPasaACocina,
+  elPlatoEnPalabras,
   elNombreDelPedido,
   elTiempoDelPedido,
   laHoraDeListo,
   laFormaDeEntrada,
   lasColumnasDeLlevar,
+  loQueLaCocinaNoHaTachado,
   loDeDebajo,
 } from './logica.ts';
+import { LaCocinaNoHaAcabado } from './LaCocinaNoHaAcabado.tsx';
 import {
   HojaDeRechazarElPedido,
   HojaDelPedidoDeUber,
@@ -76,8 +79,13 @@ import {
  * repartidor», igual para las plataformas y para lo del local. El botón de cada tarjeta, **a lo ancho**:
  * así nada se sale en ningún ancho.
  *
- * **«Para llevar del local»** abre la venta con la hoja del cliente (`#/llevar/nuevo`). Tocar un pedido
- * abre su cuenta, como una mesa. En el móvil y la tablet de pie, las tres columnas en pestañas.
+ * **«Para llevar del local»** abre la venta con la hoja del cliente (`#/llevar/nuevo`). **Tocar un pedido
+ * despliega su comanda ahí mismo** (Richi, 14-dic, 0187): lo que va en la bolsa, bebidas incluidas, sin
+ * entrar en la cuenta; dentro, «Abrir la cuenta». En el móvil y la tablet de pie, las tres columnas en
+ * pestañas.
+ *
+ * **Sin marcar nada** (0187): «Pedido listo» y «Pedido entregado» preguntan solo si la cocina tiene algo
+ * sin tachar («La cocina no lo ha marcado como listo»); las bebidas van con el pedido.
  */
 export function ElTableroDeLlevar() {
   const lo = usarLoDeLlevar();
@@ -89,6 +97,12 @@ export function ElTableroDeLlevar() {
   const [haciendo, setHaciendo] = useState<string | null>(null);
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
   const [noticia, setNoticia] = useState<string | null>(null);
+  /** «La cocina no lo ha marcado como listo» (0187): qué se iba a hacer, y la lista de platos. */
+  const [confirmando, setConfirmando] = useState<{
+    readonly p: PedidoParaLlevar;
+    readonly que: 'listo' | 'entregar';
+    readonly platos: readonly string[];
+  } | null>(null);
   // Uber Eats (0183): el pedido abierto en su hoja, y el que se va a rechazar.
   const [viendo, setViendo] = useState<PedidoDeUberEnNuevos | null>(null);
   const [rechazando, setRechazando] = useState<PedidoDeUberEnNuevos | null>(null);
@@ -116,6 +130,47 @@ export function ElTableroDeLlevar() {
     setHaciendo(null);
     if (hecho.ok) setNoticia(dice);
     else setFallo(hecho.error);
+  }
+
+  /** «Pedido listo»: si la cocina tiene algo sin tachar, antes se pregunta (0187). */
+  function darloPorListo(p: PedidoParaLlevar, confirmado: boolean) {
+    const sinTachar = p.platos.filter((x) => x.sinTachar === true).map(elPlatoEnPalabras);
+    if (!confirmado && sinTachar.length > 0) {
+      setConfirmando({ p, que: 'listo', platos: sinTachar });
+      return;
+    }
+    setConfirmando(null);
+    void hacer(
+      p,
+      'listo_para_llevar',
+      `${p.nombre === null ? 'El pedido' : elNombreDelPedido(p)}, listo.`,
+    );
+  }
+
+  /**
+   * **«Pedido entregado»** (0187): lo pagado sale por la puerta sin marcar nada. Si la cocina tiene
+   * algo sin tachar, el servidor lo dice y se pregunta; confirmado, se quita de su pantalla.
+   */
+  async function entregar(p: PedidoParaLlevar, confirmado: boolean) {
+    setHaciendo(p.cuentaId);
+    setFallo(null);
+    setNoticia(null);
+    const hecho = await ejecutar('entregar_el_pedido', {
+      cuenta_id: p.cuentaId,
+      ...(confirmado ? { aunque_la_cocina_no_haya_acabado: true } : {}),
+    });
+    setHaciendo(null);
+    if (hecho.ok) {
+      setConfirmando(null);
+      setNoticia(`${p.nombre === null ? 'El pedido' : elNombreDelPedido(p)}, entregado.`);
+      return;
+    }
+    const sinTachar = confirmado ? null : loQueLaCocinaNoHaTachado(hecho.error);
+    if (sinTachar !== null) setConfirmando({ p, que: 'entregar', platos: sinTachar });
+    else {
+      setConfirmando(null);
+      setFallo(hecho.error);
+    }
   }
 
   const nuevo = () => {
@@ -212,14 +267,10 @@ export function ElTableroDeLlevar() {
         haciendo={haciendo}
         conTickets={conTickets}
         alListo={(p) => {
-          void hacer(
-            p,
-            'listo_para_llevar',
-            `${p.nombre === null ? 'El pedido' : elNombreDelPedido(p)}, listo.`,
-          );
+          darloPorListo(p, false);
         }}
         alEntregar={(p) => {
-          void hacer(p, 'liberar_mesa', `${p.nombre ?? 'El pedido'}, entregado.`);
+          void entregar(p, false);
         }}
         alRecoger={(p) => {
           if (p.plataforma === 'glovo') {
@@ -391,6 +442,19 @@ export function ElTableroDeLlevar() {
           alRechazar={(motivo) => void rechazar(rechazando, motivo)}
         />
       )}
+      <LaCocinaNoHaAcabado
+        platos={confirmando?.platos ?? []}
+        boton={confirmando?.que === 'entregar' ? 'Sí, entregado' : 'Sí, pedido listo'}
+        haciendo={confirmando !== null && haciendo === confirmando.p.cuentaId}
+        alCerrar={() => {
+          setConfirmando(null);
+        }}
+        alConfirmar={() => {
+          if (confirmando === null) return;
+          if (confirmando.que === 'entregar') void entregar(confirmando.p, true);
+          else darloPorListo(confirmando.p, true);
+        }}
+      />
     </div>
   );
 }
@@ -802,25 +866,49 @@ function Chip({
   );
 }
 
-/** Tocar la tarjeta abre su cuenta, como una mesa: los botones de dentro no la abren. */
+/**
+ * **Tocar la tarjeta despliega su comanda** (Richi, 14-dic, 0187): lo que va en la bolsa, bebidas
+ * incluidas, ahí mismo, sin entrar en la cuenta; y debajo, «Abrir la cuenta». Los botones de dentro no
+ * la despliegan. Donde la tarjeta ya enseña sus platos (En curso), solo sale «Abrir la cuenta».
+ */
 function Tarjeta({
   p,
   clase,
+  conLasLineas = false,
   children,
 }: {
   readonly p: PedidoParaLlevar;
   readonly clase: string;
+  /** La tarjeta ya enseña sus platos: al desplegarla no se repiten. */
+  readonly conLasLineas?: boolean;
   readonly children: ReactNode;
 }) {
+  const [abierta, setAbierta] = useState(false);
   return (
     <article
       aria-label={p.nombre === null ? 'Pedido para llevar' : elNombreDelPedido(p)}
+      aria-expanded={abierta}
       onClick={() => {
-        irALaMesa(p.cuentaId);
+        setAbierta(!abierta);
       }}
       className={`pedido-de-llevar flex cursor-pointer flex-col gap-[10px] rounded-[18px] p-[12px] ${p.plataforma === 'uber_eats' ? 'de-uber' : p.plataforma === 'glovo' ? 'de-glovo' : ''} ${clase}`}
     >
       {children}
+      {abierta && (
+        <div className="relative flex flex-col gap-e2 border-t border-[var(--linea-vidrio)] pt-[10px]">
+          {!conLasLineas && <LasLineas p={p} />}
+          <button
+            type="button"
+            onClick={sinAbrir(() => {
+              irALaMesa(p.cuentaId);
+            })}
+            className="inline-flex h-10 items-center justify-center gap-[6px] self-start rounded-[12px] px-[6px] letra-[13.5px] font-bold text-texto-suave underline underline-offset-4"
+          >
+            <IconoEntrar size={16} aria-hidden />
+            Abrir la cuenta
+          </button>
+        </div>
+      )}
     </article>
   );
 }
@@ -885,7 +973,7 @@ function TarjetaEnCurso({
         : 'bg-[var(--relieve-fuerte)]';
   const glovo = p.glovo ?? null;
   return (
-    <Tarjeta p={p} clase={clase}>
+    <Tarjeta p={p} clase={clase} conLasLineas>
       <Cabecera
         p={p}
         debajo={loDeDebajo(p, false)}

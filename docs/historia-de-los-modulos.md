@@ -3726,6 +3726,22 @@ nombrar la columna para no fallar antes de migrar. **La app**: «Añadir product
 su forma «en pasos»); la ficha de un producto, igual. Las pruebas: `el-almacen-en-tres-grupos.prueba.ts` (14, con
 la API antes de migrar y el reparto; vista fallar con el servidor de antes), `para-hacienda.prueba.ts`,
 `presentacion.prueba.ts`, `bebidas.prueba.ts` y las e2e del alta (`almacen.spec.ts` y las de los repasos).
+
+### Cobrar primero, entregar sin marcar y la auditoría
+
+_14 de diciembre de 2026._ Decisión [0187](decisiones/0187-cobrar-primero-entregar-sin-marcar-y-la-auditoria.md),
+**sin migración**, tras siete capturas de Richi. **La API**: `cobrar` y `dejar_el_cobro_en_la_caja` mandan la
+venta rápida a la cocina al quedar pagada (`mandarLoQueFalta` y `laRapidaPorHacer`, en `comandos/sala.ts`), y
+un `mandar_a_cocina` que llega después de un cobro sin internet la cierra si no espera a nada; dos comandos
+nuevos, `entregar_el_pedido` (lo pagado sale sin marcar las bebidas; con la cocina a medias, pregunta) y
+`volver_sin_cobrar` (deshace lo que no se cobró, con un motivo que Ventas no cuenta); la consulta de Para llevar
+dice qué plato tiene la cocina sin tachar y deja fuera la venta a medio cobrar; y las tiendas de Uber, por
+`/v1/eats/stores` y `/v1/delivery/stores` (`lasTiendasDelDueno`). **Estook TPV**: la venta rápida pide sin
+mandar y vuelve al ticket sin cobrar; «La cocina no lo ha marcado como listo» (`LaCocinaNoHaAcabado.tsx`) en el
+tablero, en la ventana de la venta y dentro de la cuenta; la comanda al tocar un pedido; «Pagado» en «Ahora»; y
+la ventana de Uber, que se abre una vez y deja entrar con otra cuenta. **La app**: «Por unidades» del alta
+(`PorUnidades`, en `ComoLoCompras.tsx`). Las pruebas: `para-llevar-del-local.prueba.ts` (9 nuevas, vista fallar),
+`uber.prueba.ts` (4, vista fallar) y las e2e `para-llevar.spec.ts` y `almacen.spec.ts`.
 ---
 
 ## Apéndice · el primer despliegue y lo que enseñó

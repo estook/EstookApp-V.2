@@ -33,7 +33,9 @@ HECHO       La caja 1.10.0 (0179) · M29 · 1 · 1 · Para llevar del local (018
             · El IVA de cada plato · 1 · 2 · El IVA por modo (0185)
             · Tres fallos ocultos: la venta rápida a la vista hasta entregarla, «Nuevos» sin tarjeta y la reserva
               «Finalizada» (0186)
-            · El IVA de cada plato · 1 · 3 · El almacén en tres grupos y su alta en tres pasos (0185, en su PR)
+            · El IVA de cada plato · 1 · 3 · El almacén en tres grupos y su alta en tres pasos (0185)
+            · Cobrar primero: la venta rápida a la cocina al pagarla, «Entregado» sin marcar las bebidas, la
+              comanda al tocar un pedido, «Por unidades» sin gramos y Uber que se cierra (0187, en su PR)
 AHORA       → El IVA de cada plato · 1 · 4 → Las bebidas en su sitio → La carta online → M29 · Glovo · 2 · La carta, el cobro y el ticket
             → AUDITORÍA de Estook TPV, con M29 · 1
 ESTOOK TPV  → M29 · 2 · La carta y lo agotado en Uber → Estook Pay · 2 (0161) → T8 · Android → AUDITORÍA 2

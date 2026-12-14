@@ -390,6 +390,48 @@ export function lasTiendasDeUber(respuesta: unknown): TiendaDeUber[] {
   return tiendas;
 }
 
+/** Hasta cuántas páginas de tiendas se leen: un grupo grande no pasa de unas pocas. */
+const PAGINAS_DE_TIENDAS = 10;
+
+/**
+ * **Las tiendas del dueño** (0183; arreglado en la 0187). Primero las de la guía del alta,
+ * `GET /v1/eats/stores` (`stores[]` con `store_id`, por páginas: `next_key` se devuelve como
+ * `start_key`), que son las que se activan con `POST /v1/eats/stores/{id}/pos_data`; si no sale
+ * ninguna, `GET /v1/delivery/stores` (`data[]` con `id`). Antes solo se miraba la segunda, y con
+ * la tienda de prueba de Richi volvía vacía: «Tu cuenta de Uber Eats no tiene ninguna tienda».
+ * Si Uber no contesta, se dice; si rechaza una de las dos, se mira la otra.
+ */
+export async function lasTiendasDelDueno(
+  leer: (direccion: string) => Promise<unknown>,
+  api: string,
+): Promise<TiendaDeUber[]> {
+  const vistas = new Map<string, TiendaDeUber>();
+  let rechazo: unknown = null;
+  try {
+    let siguiente: string | null = null;
+    for (let pagina = 0; pagina < PAGINAS_DE_TIENDAS; pagina++) {
+      const respuesta = await leer(
+        siguiente === null
+          ? `${api}/v1/eats/stores`
+          : `${api}/v1/eats/stores?start_key=${encodeURIComponent(siguiente)}`,
+      );
+      for (const t of lasTiendasDeUber(respuesta)) if (!vistas.has(t.id)) vistas.set(t.id, t);
+      const otra = texto(objeto(respuesta)['next_key'], 400);
+      if (otra === null || otra === siguiente) break;
+      siguiente = otra;
+    }
+  } catch (fallo) {
+    if (!(fallo instanceof UberNoLoAcepta)) throw fallo;
+    rechazo = fallo;
+  }
+  if (vistas.size > 0) return [...vistas.values()];
+  try {
+    return lasTiendasDeUber(await leer(`${api}/v1/delivery/stores`));
+  } catch (fallo) {
+    throw fallo instanceof UberNoLoAcepta && rechazo !== null ? rechazo : fallo;
+  }
+}
+
 /** Para comparar direcciones sin acentos, mayúsculas ni signos. */
 function limpio(t: string | null | undefined): string {
   return (t ?? '')
@@ -602,8 +644,9 @@ export function uberDeVerdad(
     },
 
     async tiendasDelDueno(tokenDelDueno) {
-      return lasTiendasDeUber(
-        await pedir('GET', `${dominios.api}/v1/delivery/stores`, tokenDelDueno),
+      return lasTiendasDelDueno(
+        (direccion) => pedir('GET', direccion, tokenDelDueno),
+        dominios.api,
       );
     },
 

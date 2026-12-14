@@ -2,6 +2,7 @@ import { aCentimos, costeDeLaReceta, porRacion, sinElIva } from '@estook/dominio
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { enNombreDelSistema } from './pago.ts';
 import { elLibroDelLocal } from './escandallos.ts';
+import { MOTIVO_DE_VOLVER_SIN_COBRAR } from './sala.ts';
 
 /**
  * Lo que se vende y cómo va el servicio, leído de las mesas de Estook TPV (la pausa del 8-nov,
@@ -137,7 +138,10 @@ export async function lasLineasVendidas(
   }
 }
 
-/** Las mesas de un local entre dos jornadas, anuladas incluidas. */
+/**
+ * Las mesas de un local entre dos jornadas, anuladas incluidas. La venta rápida que volvió al ticket
+ * sin cobrar (0187) no está: no se vendió ni se anuló nada, solo se abrió para cobrarla.
+ */
 export async function lasMesasDelServicio(
   contexto: Contexto,
   localId: string,
@@ -160,17 +164,19 @@ export async function lasMesasDelServicio(
     >`
       select * from estook.las_mesas_del_servicio(${localId}::uuid, ${desde}::date, ${hasta}::date)
     `;
-    return filas.map((f) => ({
-      cuentaId: f.cuenta_id,
-      tipo: f.tipo,
-      personas: f.personas === null ? null : f.personas,
-      camareroId: f.camarero_id,
-      liberadaEn: enTexto(f.liberada_en),
-      anuladaEn: enTexto(f.anulada_en),
-      motivoDeAnular: f.motivo_de_anular,
-      jornada: (enTexto(f.jornada) ?? '').slice(0, 10),
-      cobrada: f.cobrada ?? true,
-    }));
+    return filas
+      .filter((f) => f.motivo_de_anular !== MOTIVO_DE_VOLVER_SIN_COBRAR)
+      .map((f) => ({
+        cuentaId: f.cuenta_id,
+        tipo: f.tipo,
+        personas: f.personas === null ? null : f.personas,
+        camareroId: f.camarero_id,
+        liberadaEn: enTexto(f.liberada_en),
+        anuladaEn: enTexto(f.anulada_en),
+        motivoDeAnular: f.motivo_de_anular,
+        jornada: (enTexto(f.jornada) ?? '').slice(0, 10),
+        cobrada: f.cobrada ?? true,
+      }));
   } catch (fallo) {
     throw sinPermisoSiLoEs(fallo);
   }

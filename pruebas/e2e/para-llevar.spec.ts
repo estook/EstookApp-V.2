@@ -292,11 +292,24 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
   await expect(ane).toContainText('2.º B');
   await foto('05-en-curso');
   await ane.getByRole('button', { name: 'Pedido listo', exact: true }).click();
+  // **La cocina no lo ha tachado: se pregunta** (0187), con la lista, y no se pierde de un toque.
+  const sinTachar = page.getByRole('dialog', { name: 'La cocina no lo ha marcado como listo' });
+  await expect(sinTachar).toBeVisible({ timeout: 15_000 });
+  await expect(sinTachar).toContainText('Margarita');
+  await expect(sinTachar).toContainText('Se quitará de la pantalla de cocina');
+  await foto('05b-la-cocina-no-ha-acabado');
+  await sinTachar.getByRole('button', { name: 'Sí, pedido listo' }).click();
+  await expect(sinTachar).toBeHidden();
   await verLaColumna('Acabados');
   await expect(ane.getByRole('button', { name: 'Cobrar', exact: true })).toBeVisible({
     timeout: 15_000,
   });
   await expect(ane).toContainText('Listo para salir');
+  // **Tocar la tarjeta enseña la comanda ahí mismo** (0187): lo que va en la bolsa, bebidas incluidas.
+  await ane.getByText('Listo para salir').first().click();
+  await expect(ane).toContainText('Caña');
+  await expect(ane.getByRole('button', { name: 'Abrir la cuenta' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/llevar$/);
   await foto('06-listo-para-salir');
 
   // ── Cobrar en efectivo: el primer día, la caja se abre antes ──
@@ -475,7 +488,7 @@ test('uber eats: conectar, aceptar, listo, pedido recogido, rechazar y pausar', 
   await expect(enCurso).not.toContainText('««');
   await expect(enCurso).toContainText('ALERGIA: Frutos secos');
   await foto('u4-en-curso');
-  await enCurso.getByRole('button', { name: 'Pedido listo', exact: true }).click();
+  await darloPorListo(page, enCurso);
 
   // ── Listo: esperando al repartidor; «Pedido recogido» lo saca ──
   await verLaColumna('Acabados');
@@ -635,7 +648,7 @@ test('glovo: conectar, aceptar, +5, listo, pedido recogido, cancelar y cerrar', 
   await expect(page.getByText('#BA7DWBUL: cinco minutos más.')).toBeVisible({ timeout: 15_000 });
   expect(await loQueSeSale(enCurso)).toEqual([]);
   await foto('g3-en-curso');
-  await enCurso.getByRole('button', { name: 'Pedido listo', exact: true }).click();
+  await darloPorListo(page, enCurso);
 
   // ── Listo: esperando al repartidor; «Pedido recogido» lo saca ──
   await verLaColumna('Acabados');
@@ -683,3 +696,15 @@ test('glovo: conectar, aceptar, +5, listo, pedido recogido, cancelar y cerrar', 
     timeout: 15_000,
   });
 });
+
+/**
+ * «Pedido listo» con la cocina sin tachar (0187): pregunta, con la lista, y se confirma. Lo de Uber y
+ * Glovo entra en la cocina al aceptarlo, así que aquí siempre pregunta.
+ */
+async function darloPorListo(page: Page, tarjeta: Locator) {
+  await tarjeta.getByRole('button', { name: 'Pedido listo', exact: true }).click();
+  const pregunta = page.getByRole('dialog', { name: 'La cocina no lo ha marcado como listo' });
+  await expect(pregunta).toBeVisible({ timeout: 15_000 });
+  await pregunta.getByRole('button', { name: 'Sí, pedido listo' }).click();
+  await expect(pregunta).toBeHidden();
+}

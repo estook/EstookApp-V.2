@@ -24,7 +24,6 @@ import {
   laParte,
   porQueNoSeCobra,
   quedaAlgoPorServir,
-  laCocinaLoTieneAun,
   sinLosCeros,
   POR_QUE_NO_VA_EL_DESCUENTO,
   TOPE_DE_UN_TICKET,
@@ -64,7 +63,7 @@ import {
   loQueQuedaPorServirEn,
 } from '../sala.ts';
 import { soloEnLaCaja } from './aparatos.ts';
-import { loServidoDelLocal } from '../servido.ts';
+import { laRapidaPorHacer, mandarLoQueFalta } from './sala.ts';
 import { comoLista } from '../listas.ts';
 import {
   comoVaLaRonda,
@@ -668,6 +667,11 @@ interface LoQueCubre {
   readonly porServir: boolean;
 }
 
+/** La venta rápida: la barra y para llevar, que se cobran al pedir (0186, 0187). */
+function esLaRapida(tipo: string): boolean {
+  return tipo === 'barra' || tipo === 'para_llevar';
+}
+
 /**
  * **Lo que cubre un cobro** (0144; la mesa que paga y se queda, 0167): lo que queda de la cuenta, unos
  * platos (o unas unidades de ellos), una parte igual o un importe, mirado con la cuenta bloqueada. Lo
@@ -705,21 +709,22 @@ async function loQueCubre(
   // pedir, se cerraba al momento y nadie la veía (o iba a «Entregados» sin hacer). Mientras la cocina
   // la tiene, sigue abierta y pagada: la de llevar, en «En curso» del tablero; la del local, en
   // «Ahora». Lo del local con la cocina solo en papel se cierra como siempre: nadie lo tacharía.
+  const rapida = esLaRapida(cuenta.tipo) ? await laRapidaPorHacer(contexto, localId, cuenta) : null;
   const porServir =
-    cuenta.tipo === 'mesa'
-      ? quedaAlgoPorServir(pendiente)
-      : (cuenta.tipo === 'para_llevar' || cuenta.tipo === 'barra') &&
-        laCocinaLoTieneAun(pendiente) &&
-        (cuenta.tipo === 'para_llevar' ||
-          !(await loServidoDelLocal(contexto, localId)).cocinaSoloEnPapel);
+    cuenta.tipo === 'mesa' ? quedaAlgoPorServir(pendiente) : (rapida?.porServir ?? false);
   const cobrables = lasQueSeCobran(cuenta.tipo, lineas, lo.cubiertas);
   const queda = loQueValen(cobrables) - lo.cobrado;
   const pendientes = cobrables.filter((l) => loQueFaltaDe(l, lo.cubiertas) > 0);
   const como = comoVaLaRonda(lo);
   const partesAnteriores = lo.enLaRonda.filter((c) => c.parte !== null);
+  // En la rápida, lo pedido sin mandar es lo que se cobra antes de mandarlo (0187): sin internet
+  // sube cobrado y sin mandar, y no se cierra hasta que lo mande el aparato detrás.
   const sinMandar =
-    cuenta.tipo === 'mesa' &&
-    lineas.some((l) => l.quitada_en === null && l.mandada_en === null && !lo.cubiertas.has(l.id));
+    rapida?.sinMandar ??
+    (cuenta.tipo === 'mesa' &&
+      lineas.some(
+        (l) => l.quitada_en === null && l.mandada_en === null && !lo.cubiertas.has(l.id),
+      ));
   const entero = (ls: readonly LineaViva[]): LoDeUnPlato[] =>
     ls.map((l) => ({ linea: l, unidades: loQueFaltaDe(l, lo.cubiertas) }));
   const loQueValeEsto = (ds: readonly LoDeUnPlato[]) =>
@@ -1338,7 +1343,17 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
     const quiereLiberar =
       cubre.cuenta.tipo !== 'mesa' ||
       (entrada.liberar ?? pendiente?.liberar ?? ajustes.liberarAlCobrar);
-    const liberada = quedaDespues === 0 && quiereLiberar && !cubre.sinMandar && !cubre.porServir;
+    // **Primero se cobra, después va a la cocina** (Richi, 14-dic, 0187): la venta rápida manda lo
+    // pedido al quedar pagada, en este mismo cobro. Si el cliente no paga, la cocina no se entera.
+    // Sin internet no: el aparato ya lo imprimió en la caja de centro y lo manda al subir, detrás de
+    // este cobro (si se mandase aquí, la comanda saldría dos veces en papel).
+    let porHacer = { sinMandar: cubre.sinMandar, porServir: cubre.porServir };
+    if (esLaRapida(cubre.cuenta.tipo) && quedaDespues === 0) {
+      if (sinInternet === null) await mandarLoQueFalta(contexto, localId, cubre.cuenta);
+      porHacer = await laRapidaPorHacer(contexto, localId, cubre.cuenta);
+    }
+    const liberada =
+      quedaDespues === 0 && quiereLiberar && !porHacer.sinMandar && !porHacer.porServir;
     if (liberada) {
       await contexto.sql`
         update estook.cuenta
@@ -1525,6 +1540,12 @@ export const dejarElCobroEnLaCaja = comando<EntradaDejarElCobroEnLaCaja, CobroDe
                 ${descuento.quita}, ${descuento.como})
       `,
     );
+    // **La rápida, pagada al camarero** (0187): el efectivo que deja para la caja ya lo tiene en la
+    // mano. Si con esto queda pagada entera, lo pedido va a la cocina ahora, como al cobrarla. Sin
+    // internet lo manda el aparato al subir, detrás de esto.
+    if (esLaRapida(cubre.cuenta.tipo) && cubre.importe === cubre.queda && sinInternet === null) {
+      await mandarLoQueFalta(contexto, localId, cubre.cuenta);
+    }
     await apuntar(contexto, 'dejar_el_cobro_en_la_caja', 'cuenta', cubre.cuenta.id, localId, {
       pendiente: entrada.pendiente_id,
       importe: cubre.importe,

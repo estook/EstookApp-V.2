@@ -45,6 +45,8 @@ import { comoLineasNuevas, loQueSeRepite, loUltimoPedido } from '../logica/repet
 import { LaCuenta } from './LaCuenta.tsx';
 import { LoServido } from './LoServido.tsx';
 import { LiberarLaMesa } from './LiberarLaMesa.tsx';
+import { LA_COCINA_NO_HA_ACABADO, LaListaDeLaCocina } from '../llevar/LaCocinaNoHaAcabado.tsx';
+import { loQueLaCocinaNoHaTachado } from '../llevar/logica.ts';
 import { Cobrar } from '../caja/Cobrar.tsx';
 import { CobrarElPendiente } from '../caja/CobrarElPendiente.tsx';
 import type { CobroPendienteEnLaMesa } from '../datos/tipos.ts';
@@ -86,7 +88,8 @@ export type PasoDeLaMesa =
   | 'anular'
   | 'servido'
   | 'cobrar'
-  | 'cobrar_pendiente';
+  | 'cobrar_pendiente'
+  | 'entregar';
 
 /** De qué menú sale cada paso, para «Volver». */
 const VUELVE_A: Readonly<Partial<Record<PasoDeLaMesa, PasoDeLaMesa>>> = {
@@ -204,6 +207,32 @@ export function OpcionesDeLaMesa({
     setHaciendo(false);
     if (hecho.ok) despues();
     else setFallo(hecho.error);
+  }
+
+  /**
+   * **La venta rápida pagada se entrega, no se libera** (Richi, 14-dic, 0187): sin marcar las bebidas
+   * una a una. Si la cocina tiene algo sin tachar, el servidor lo dice y se pregunta con la lista.
+   */
+  const esLaRapida = cuenta.tipo === 'barra' || cuenta.tipo === 'para_llevar';
+  const [sinTachar, setSinTachar] = useState<readonly string[]>([]);
+  async function entregarLa(confirmado: boolean) {
+    setHaciendo(true);
+    setFallo(null);
+    const hecho = await ejecutar('entregar_el_pedido', {
+      cuenta_id: cuenta.cuentaId,
+      ...(confirmado ? { aunque_la_cocina_no_haya_acabado: true } : {}),
+    });
+    setHaciendo(false);
+    if (hecho.ok) {
+      alCerrar();
+      irAlPlano();
+      return;
+    }
+    const faltan = confirmado ? null : loQueLaCocinaNoHaTachado(hecho.error);
+    if (faltan !== null) {
+      setSinTachar(faltan);
+      setPaso('entregar');
+    } else setFallo(hecho.error);
   }
 
   const libres = plano.zonas.flatMap((z) =>
@@ -361,8 +390,20 @@ export function OpcionesDeLaMesa({
         }}
       />
     ) : null,
-    // Pagada del todo y sin nada por mandar (0167), «Liberar»: no hace ningún ticket.
-    pagada ? (
+    // Pagada del todo y sin nada por mandar (0167), «Liberar»: no hace ningún ticket. La venta
+    // rápida, «Entregado» (0187): se la lleva el cliente.
+    pagada && esLaRapida ? (
+      <BotonDeLaMesa
+        key="entregar"
+        icono={IconoBien}
+        texto="Entregado"
+        etiqueta="Entregar el pedido"
+        tono="verde"
+        onClick={() => {
+          void entregarLa(false);
+        }}
+      />
+    ) : pagada ? (
       <BotonDeLaMesa
         key="liberar"
         icono={IconoLibre}
@@ -926,6 +967,21 @@ export function OpcionesDeLaMesa({
               </Boton>
             )}
           </Botonera>
+        </div>
+      )}
+
+      {paso === 'entregar' && (
+        <div className="flex flex-col gap-e3 pt-e2">
+          <p className="letra-[17px] font-extrabold">{LA_COCINA_NO_HA_ACABADO}</p>
+          <LaListaDeLaCocina
+            platos={sinTachar}
+            boton="Sí, entregado"
+            haciendo={haciendo}
+            alConfirmar={() => {
+              void entregarLa(true);
+            }}
+            alCerrar={volver}
+          />
         </div>
       )}
 

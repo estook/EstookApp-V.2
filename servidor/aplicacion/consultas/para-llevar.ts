@@ -103,6 +103,11 @@ export interface LoDeGlovo {
   readonly cubiertos: boolean;
 }
 
+/** Un plato del pedido, y si la cocina lo tiene sin tachar (0187: «Pedido listo» lo pregunta). */
+export interface PlatoDelPedido extends PlatoParaLlevar {
+  readonly sinTachar: boolean;
+}
+
 export interface PedidoParaLlevar {
   readonly cuentaId: string;
   /** De una plataforma (0183, 0184), con el código que se canta. Nulo: del local. */
@@ -129,7 +134,7 @@ export interface PedidoParaLlevar {
   /** Listo: lo dio por listo la sala, o la cocina tachó todo lo suyo. */
   readonly listo: boolean;
   readonly listoEn: string | null;
-  readonly platos: readonly PlatoParaLlevar[];
+  readonly platos: readonly PlatoDelPedido[];
   readonly unidades: number;
   readonly totalCentimos: number;
   readonly pendienteCentimos: number;
@@ -507,8 +512,16 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
       losMinutosDeLlevar(contexto, localId),
       laJornadaDeHoy(contexto, localId),
     ]);
+    // **Lo que aún no ha ido a la cocina no está en el tablero** (0187): es una venta rápida que se
+    // está cobrando, o que se dejó sin cobrar (sale en «Sin cobrar» de la venta rápida). Al cobrarla
+    // va a la cocina, y entra.
     const deLlevar = enPlano.filter(
-      (c) => c.fila.tipo === 'para_llevar' || c.fila.tipo === 'reparto',
+      (c) =>
+        c.fila.tipo === 'reparto' ||
+        (c.fila.tipo === 'para_llevar' &&
+          (platos.get(c.fila.id) ?? []).some(
+            (l) => l.quitada_en === null && l.mandada_en !== null,
+          )),
     );
     const repartos = deLlevar.filter((c) => c.fila.tipo === 'reparto').map((c) => c.fila.id);
     const [entregas, deUber, uber, deGlovo] = await Promise.all([
@@ -572,6 +585,10 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
             cantidad: l.cantidad,
             opciones: l.opciones.map((o) => o.nombre),
             nota: l.nota,
+            // El menú, por sus platos: la cocina tacha cada uno.
+            sinTachar: [l, ...vivos.filter((p) => p.parte_de === l.id)].some(
+              (p) => p.destino === 'cocina' && p.mandada_en !== null && p.salio_en === null,
+            ),
           })),
         unidades: vivos.filter((l) => l.parte_de === null).reduce((n, l) => n + l.cantidad, 0),
         totalCentimos: cuenta.totalCentimos,

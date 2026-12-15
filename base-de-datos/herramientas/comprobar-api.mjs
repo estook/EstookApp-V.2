@@ -816,7 +816,7 @@ try {
   );
   comprobar(
     'el catalogo de productos, con sus categorias',
-    catalogo.productos === 302 && catalogo.categorias === 22,
+    catalogo.productos === 302 && catalogo.categorias === 26,
     `${catalogo.productos} producto(s) en ${catalogo.categorias} categoria(s)`,
   );
   comprobar(

@@ -82,7 +82,8 @@ import { ElIvaPlegado, VerElIva } from './ElIvaPlegado.tsx';
  * de cristal y, abajo, **un toque por método**: efectivo (verde, «Cajón»),
  * tarjeta (naranja, «Datáfono») o Bizum (azul), si el local lo usa. En el móvil y la tablet de pie,
  * la carta ocupa la pantalla y el pedido sube desde la barra de abajo. Cobrar abre la
- * cuenta, la manda a cocina y a la barra y cobra con el cobro de siempre (0144), ya en ese método.
+ * cuenta, la pide y cobra con el cobro de siempre (0144), ya en ese método; **a la cocina y a la
+ * barra la manda el cobro, al quedar pagada** (0187).
  * Lo opcional, al final y en una fila: **el nombre o el número** para cantarlo y **«Pasar a una
  * mesa»**, que se lleva lo ticado a esa mesa sin cobrar. **«Para llevar» ya no está aquí** (M29 · 1 · 1,
  * 0181; Richi, 11-dic): tiene su tablero; arriba, **«2 sin cobrar»** lleva a lo que se mandó y no se cobró.

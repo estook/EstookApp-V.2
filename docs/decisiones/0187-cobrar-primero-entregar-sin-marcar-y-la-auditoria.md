@@ -1,7 +1,7 @@
 # 0187 · Cobrar primero, entregar sin marcar y la auditoría
 
 **Fecha:** 14 de diciembre de 2026
-**Estado:** hecha, en la rama `m29-cobrar-primero-y-la-auditoria` y su PR. **Sin migración**: la API, Estook
+**Estado:** hecha, en `main` (#276). **Sin migración**: la API, Estook
 TPV y la web de Estook.
 **Sale de:** Richi, 14-dic, con siete capturas y una petición: «haz una auditoría de todo esto», «no dejes ni
 un cabo suelto», «como lo hacen los tops», y que se reste todo del almacén, que no se dupliquen los tickets y
@@ -105,7 +105,13 @@ comanda), la [0183](0183-m29-1-2-uber-eats-los-pedidos.md) (de dónde salen las 
 ## 6 · Lo que decidió la IA
 
 1. **«Para llevar del local» (el encargo por teléfono) sigue igual**: «Mandar a cocina» y se cobra al
-   recogerlo, como en Toast y Square. **Se pregunta a Richi** si lo quiere también cobrado antes.
+   recogerlo. **Richi, 14-dic: así se queda.** «Los cambios eran solo para la venta rápida»: el encargo
+   que se recoge se paga en «Acabados»; el que se lleva a casa, en la puerta, con el TPV, el Sunmi, el
+   aparato de cobro o en efectivo, como hoy. Son dos maneras que no se juntan, y Uber y Glovo siguen su
+   documentación. Lo que hace el sector, comprobado, en [lo investigado](../legal/lo-investigado.md) (F6).
+   Comprobado en el código el 15-dic: el cobro manda a la cocina solo la venta rápida
+   (`cobrar` y `dejar_el_cobro_en_la_caja`, tras «Cobrar» en la venta rápida), y «Mandar a cocina» de
+   «Para llevar del local» la manda al abrirla, sin cobrar.
 2. **«Dejarla sin cobrar» no la manda**: va a la cocina al cobrarla.
 3. **Por partes, a la cocina con lo último**: hasta entonces no está pagada.
 4. **La pregunta de la cocina, solo con algo de cocina sin tachar**: las bebidas nunca preguntan.

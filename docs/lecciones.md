@@ -1560,3 +1560,7 @@
 332. **Si la documentación de fuera da dos caminos, se miran los dos antes de decir «no hay».** Uber nombra dos
      rutas para las tiendas del dueño; se usaba una, volvió vacía y la pantalla dijo «no tiene ninguna tienda».
      **Ahora se pregunta a las dos** (0187; `uber.prueba.ts`, vista fallar).
+333. **Una migración que cambia lo sembrado busca quién lo cuenta** (lo mismo que la 318, otra vez: el efecto
+     rebote, 0186). La 0165 repartió las dos categorías de bebidas del catálogo de referencia en seis (de 22 a 26) y `bd:comprobar-api` siguió esperando 22: el 15-dic dio en rojo una base que estaba bien. **Ahora
+     `el-catalogo-que-cuenta-la-api.prueba.ts` compara los seis números del catálogo** (alérgenos, productos,
+     categorías, recetas, líneas y objetivos) con la base de las pruebas; se vio fallar con el 22.

@@ -1,7 +1,6 @@
-import { comoPorcentaje } from '@estook/dominio';
 import { Cargando, EstadoVacio, Tarjeta } from '@estook/ui';
 import { usarLectura } from '../ganchos/usarLectura.ts';
-import type { MisFichas } from '../escandallos/contrato.ts';
+import { loQueDeja, type MisFichas } from '../escandallos/contrato.ts';
 import { comoDinero } from '../almacen/contrato.ts';
 import type { MiCarta } from './contrato.ts';
 
@@ -11,7 +10,8 @@ import type { MiCarta } from './contrato.ts';
  * Escandallos, porque no hay nada que escandallar. Aquí se ve lo que cuesta, a cuánto se vende y lo
  * que deja, de una vez. Solo a quien ve costes (la pestaña no sale a los demás).
  *
- * «Deja» es lo que queda del precio sin IVA después del coste: 1 − el food cost del plato.
+ * «Deja» es lo que queda del precio sin IVA después del coste: 100 − el food cost del plato, que llega
+ * en puntos (`loQueDeja`; lección 337).
  */
 export function BebidasDeLaCarta() {
   const fichas = usarLectura<MisFichas>('mis_fichas');
@@ -77,7 +77,7 @@ export function BebidasDeLaCarta() {
                       : comoDinero(plato.precioCentimos)}
                   </td>
                   <td className="px-e4 py-e2 text-right font-bold tabular-nums">
-                    {foodCost === null ? '—' : comoPorcentaje(1 - foodCost)}
+                    {foodCost === null ? '—' : loQueDeja(foodCost)}
                   </td>
                 </tr>
               );

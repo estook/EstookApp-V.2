@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { laRacionQueViaja, losDelAlmacen, type LoQuePuedeLlevar } from './contrato.ts';
+import { laRacionQueViaja, loQueDeja, losDelAlmacen, type LoQuePuedeLlevar } from './contrato.ts';
 
 const lo: LoQuePuedeLlevar = {
   productos: [
@@ -33,5 +33,18 @@ describe('lo del Almacén que se vende tal cual (lección 190)', () => {
       cantidad: 0.35,
       unidad: 'kg',
     });
+  });
+});
+
+describe('lo que deja un plato (lección 337)', () => {
+  it('el food cost viene en puntos: una Fanta de 0,72 € a 2,27 € sin IVA deja un 68,3 %', () => {
+    // 0,72 / 2,27 = 31,7 puntos de coste. Antes salía «−3070 %» (1 − 31,7).
+    expect(loQueDeja(31.7)).toBe('68,3 %');
+    expect(loQueDeja(40)).toBe('60 %');
+  });
+
+  it('lo que cuesta más de lo que se cobra deja en negativo, y lo que no cuesta, todo', () => {
+    expect(loQueDeja(120)).toBe('-20 %');
+    expect(loQueDeja(0)).toBe('100 %');
   });
 });

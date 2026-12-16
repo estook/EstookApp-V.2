@@ -91,3 +91,19 @@ git pull
 - Toca **«‹ Comida»** (arriba a la izquierda): vuelves a Carta › Comida.
 - **Desde Bebidas**, «Análisis» abre con **Bebidas** marcado, y el botón de volver dice **«‹ Bebidas»**.
 - **Si algo no cuadra:** dime qué ves y en qué paso.
+
+## 8 · Lo que deja cada bebida (el arreglo del 16-dic)
+
+> Lo viste tú el 16-dic: en **Carta › Bebidas › Lo que deja** salían cifras como **«−3070 %»**. La cuenta
+> trataba el coste como si viniera en tanto por uno y venía en tanto por ciento
+> ([lección 337](../lecciones.md)). **Solo cambia la web**: ni API ni migración.
+
+- **Dónde:** en GitHub, la PR **«Lo que deja cada bebida, bien contado»**. Con las tres comprobaciones en
+  verde, **Merge pull request** → **Confirm merge**. La web se publica sola en unos minutos
+  (**Actions** → **Publicar**, con su círculo verde).
+- **Después**, en Estook: **Carta** → **Bebidas** → **Lo que deja**. Recarga la página si la tenías abierta.
+- **Qué debe salir:** porcentajes entre 0 y 100. La **Fanta de naranja** (0,72 € de coste, 2,50 € de
+  precio) deja un **68 %** (el precio sin IVA es 2,27 €). Una bebida que cuesta más de lo que se cobra sale
+  en negativo, en pocas cifras.
+- **Si sigue saliendo algo como «−3070 %»:** espera a que acabe «Publicar», recarga y, si sigue, hazme una
+  captura.

@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 16 de diciembre de 2026 · **En `main` todo hasta la #276** (cobrar primero, 0187, sin migración). **El orden nuevo, de Richi** ([0188](docs/decisiones/0188-el-orden-del-15-dic.md)): conectar Uber ya; **M29 · 2** adelantada; la 1 · 4 del IVA, Glovo · 2, las bebidas y la carta online; **la auditoría de Estook TPV antes de Pay · 2**; y la Auditoría 2 al final. **Sus pruebas, en una sola ronda** ([todas en orden](docs/pasos/todas-las-pruebas-en-orden.md)).
+Última actualización: 16 de diciembre de 2026 · **En `main` todo hasta la #277** (el orden del 15-dic, 0188, sin migración). **El orden nuevo, de Richi** ([0188](docs/decisiones/0188-el-orden-del-15-dic.md)): conectar Uber ya; **M29 · 2** adelantada; la 1 · 4 del IVA, Glovo · 2, las bebidas y la carta online; **la auditoría de Estook TPV antes de Pay · 2**; y la Auditoría 2 al final. **Sus pruebas, en una sola ronda** ([todas en orden](docs/pasos/todas-las-pruebas-en-orden.md)).
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); qué existe en la app y qué no, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md); **lo que decía antes, entero**, en [la historia](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe lo último, **en el mismo pull request que el trabajo**.
 
@@ -10,8 +10,8 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **Conectar Uber sin quedarse atascado** ([0189](docs/decisiones/0189-conectar-uber-sin-quedarse-atascado.md)): **en su PR** desde la rama `uber-conectar-de-verdad` (encima de la del orden), **sin migración**: Uber pide siempre la cuenta (`prompt=login`), la tienda que Uber ya dejó integrada queda conectada y el fallo dice lo que contestó Uber. **Falta**: fusionarla, **desplegar la API** y volver a conectar (la ronda, G1).
-- **El orden del 15-dic** ([0188](docs/decisiones/0188-el-orden-del-15-dic.md)): **en su PR** desde la rama `orden-del-15-dic`, **sin migración** (documentos, la ronda única de pruebas, y el rojo de `bd:comprobar-api`, que esperaba 22 categorías y hay 26, con su prueba). **Falta**: fusionarla. **Lo siguiente, M29 · 2**: la documentación de menús, agotados e IVA de Uber leída y citada, la decisión y, si hay pantalla nueva, su maqueta para Richi.
+- **Conectar Uber sin quedarse atascado** ([0189](docs/decisiones/0189-conectar-uber-sin-quedarse-atascado.md)): **en su PR** desde la rama `uber-conectar-de-verdad`, **sin migración**: Uber pide siempre la cuenta (`prompt=login`), la tienda que Uber ya dejó integrada queda conectada y el fallo dice lo que contestó Uber. **Falta**: fusionarla, **desplegar la API** y volver a conectar (la ronda, G1).
+- **El orden del 15-dic** ([0188](docs/decisiones/0188-el-orden-del-15-dic.md)): en `main` (#277), sin migración: la ronda única de pruebas y el rojo de `bd:comprobar-api` (22 categorías → 26), con su prueba. **Lo siguiente, M29 · 2**: la documentación de menús, agotados e IVA de Uber leída y citada, la decisión y, si hay pantalla nueva, su maqueta para Richi.
 - **Cobrar primero** ([0187](docs/decisiones/0187-cobrar-primero-entregar-sin-marcar-y-la-auditoria.md)): en `main` (#276), sin migración, con la API que conoce sus comandos (`bd:comprobar-api`, 14-dic). Sus respuestas, dadas (14-dic): el encargo por teléfono se sigue cobrando después, y M29 · 2 se adelanta. **Falta**: probarlo, en la ronda (A, B y E).
 - **El IVA de cada plato · 1 · 3 · El almacén** ([0185](docs/decisiones/0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md), apartado 11): en `main` (#275), **la 0165 migrada y la API desplegada** (comprobado el 14-dic: 165 migraciones; la API, todo lo de `main`). **Falta**: probarla en IKATZ ([sus pasos](docs/pasos/pasos-del-almacen-en-tres-grupos.md), desde el 5) y mirar lo que decidió la IA (apartado 11, del 21 al 27).
 - **Tres fallos ocultos** ([0186](docs/decisiones/0186-tres-fallos-ocultos-y-el-efecto-rebote.md)): en `main` (#274), sin migración. **Falta**: desplegar la API, si no está, y probarlo en IKATZ ([sus pasos](docs/pasos/pasos-de-los-tres-fallos-ocultos.md), del 4 al 8).
@@ -46,7 +46,7 @@
 
 - **IMPORTANTE, que no se olvide: el titular de Estook.** Richi se da de alta (autónomo o S.L.) **cuando llegue el primer cliente que pague, no antes** (3-dic): el código no depende de eso y los proveedores ya dan sus API. Giulietta (M28) es un piloto en **NO VERI\*FACTU**: con su certificado digital, la prueba 49 hecha y la declaración responsable, que lleva el nombre y el NIF de quien hace Estook (hoy, Richi, que la firma en el admin; 0173). Los textos legales ya lo nombran a él (`apps/web/src/Legal.tsx`). **Cobrar con tarjeta no se ofrece a nadie** hasta acabar Pay · 2 y el piloto (0161).
 
-1. **Fusionar la PR del orden** ([0188](docs/decisiones/0188-el-orden-del-15-dic.md)) y, después, **la de conectar Uber** ([0189](docs/decisiones/0189-conectar-uber-sin-quedarse-atascado.md)); **desplegar la API**, sin migración.
+1. **Fusionar la PR de conectar Uber** ([0189](docs/decisiones/0189-conectar-uber-sin-quedarse-atascado.md)) y **desplegar la API**, sin migración.
 2. **Volver a conectar Uber** (la ronda, [G1](docs/pasos/todas-las-pruebas-en-orden.md)) con **la cuenta de la tienda de prueba**: la app de Uber es de pruebas («TEST APP», visto el 16-dic). Si falla, copiar el aviso entero, que ahora dice lo que contestó Uber.
 3. **La ronda única de pruebas** ([todas en orden](docs/pasos/todas-las-pruebas-en-orden.md), la 64): junta qué es cada plato, el IVA por modo, el almacén, tres fallos ocultos, para llevar del local, cobrar primero y Uber, sin repetir pasos. Y, al final de la ronda, mirar lo que decidió la IA en cada una.
 4. **Uber, dos cosas de la maqueta** que Uber no deja hacer (0183, apartado 3, puntos 6 y 8): «Esperando al repartidor» con «Pedido recogido», y el retraso que no se quita antes de su hora. «Verify Integration», al final.
@@ -79,7 +79,7 @@
 
 **El orden de Richi, del 15-dic** ([0188](docs/decisiones/0188-el-orden-del-15-dic.md)), hasta acabar Estook TPV:
 
-1. **La PR del orden** y **la de conectar Uber** (en sus PR), y **conectar la tienda de prueba** (Richi).
+1. **La PR de conectar Uber** (en su PR) y **conectar la tienda de prueba** (Richi).
 2. **M29 · 2 · La carta y lo agotado en Uber**, adelantada: la carta del canal (M10) subida desde Estook, cada plato de Uber enlazado al suyo, lo agotado en Estook agotado en Uber y **lo vendido en Uber, que baja del almacén**. Primero la documentación de Uber citada ([0180](docs/decisiones/0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md), apartado 7; 0183), con una pieza común para Glovo; después la decisión y la maqueta.
 3. **El IVA de cada plato**: la **1 · 4 · Reimprimir y los cafés y las copas al final** ([0185](docs/decisiones/0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md), apartados 7 y 8); **Glovo · 2** (con su acceso); **2 · Las bebidas en su sitio**; y **3 · La carta online**.
 4. **La auditoría de Estook TPV**: el rediseño, M29 entero y el IVA de cada plato. **Antes de Pay · 2**: lo que toca dinero, sobre lo auditado.

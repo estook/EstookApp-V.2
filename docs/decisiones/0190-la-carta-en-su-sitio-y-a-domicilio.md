@@ -1,0 +1,168 @@
+# 0190 · La Carta en su sitio, y a domicilio: Análisis arriba, Uber y Glovo en Carta online
+
+**Fecha:** 16 de diciembre de 2026
+**Estado:** **propuesta, con su maqueta**: [`la-carta-en-su-sitio-y-a-domicilio.html`](../maquetas/la-carta-en-su-sitio-y-a-domicilio.html).
+Espera el visto bueno de Richi. No se programa nada hasta entonces.
+**Sale de:** Richi, 16-dic. La Carta de la app sigue igual que antes, aunque el 13-dic aprobó las maquetas
+de la 0185 («se supone que la pestaña de carta iba a cambiar… si me pasas maquetas y yo las acepto, hazlo»).
+Además:
+
+- Análisis no debe ir en la barra, ni en el ordenador ni en el móvil.
+- Pide un sitio para la carta de Uber Eats y de Glovo, con lo agotado.
+- En el TPV, «Monta tus bebidas» pone la **Mahou Roja en «Bebidas»**, y es una cerveza.
+
+**Cambia:** la [0185](0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md) (apartado 5.1, dónde va
+Análisis) y la [0188](0188-el-orden-del-15-dic.md) (el orden).
+
+## 1 · Por qué la Carta no ha cambiado
+
+La 0185 aprobó **cuatro maquetas** el 13-dic y las repartió en tres entregas:
+
+1. **Qué es cada cosa y su IVA.** En partes: la 1 · 1, la 1 · 2 y la 1 · 3 ya están en producción; **la 1 · 4 falta**.
+2. **Las bebidas en su sitio**: la Carta partida, Bebidas por tipos y los tres caminos.
+3. **La carta online.**
+
+**La 2 y la 3 no se han empezado.** No se olvidaron: estaban en la cola detrás de M29 · 2, la 1 · 4 y
+Glovo · 2 (0188, punto 3). Pero **nada lo decía a la vista**, y Richi pensó, con razón, que lo aprobado no se
+iba a hacer. **Arreglo:**
+
+- **Lo aprobado y pendiente va primero** (apartado 6).
+- **ESTADO dice siempre cuándo va cada maqueta aprobada** (la lección 335).
+
+## 2 · El fallo de la Mahou Roja
+
+**Qué pasa.** «Monta tus bebidas» decide en qué página del TPV va cada bebida **adivinando por el nombre**
+(`laPaginaDeLaBebida`, `packages/dominio/src/bebidas.ts`):
+
+- Si el nombre dice «cerveza», «caña», «lager», «tercio»… va a **Cervezas**.
+- Si no dice nada de eso, va a **Bebidas**.
+
+Por eso «Mahou Roja» cae en «Bebidas». Les pasa lo mismo a Estrella, Alhambra, Heineken o San Miguel.
+
+**Por qué ya no hace falta adivinar.** Desde la 1 · 3 (0185, apartado 11), **el almacén ya sabe qué es cada bebida**: su categoría es
+Cervezas, Refrescos, Aguas, Vinos y cava… Cada producto tiene la suya.
+
+**Arreglo:**
+
+- **La página sale de la categoría del almacén.** El nombre solo se mira si el producto no tiene categoría.
+- **Prueba nueva:** una «Mahou Roja» en Cervezas va a Cervezas. Se ve fallar antes de arreglarlo.
+- **Efecto rebote:** se mira todo lo que lee las categorías de bebidas. Son las mismas que se miraron en la 1 · 3: los
+  escandallos, «Cafés y copas», la barra y las zonas.
+- **Va en la primera entrega** (apartado 6). Con «Las bebidas en su sitio», «Monta tus bebidas» pasa a ser
+  la misma pantalla que Carta › Bebidas (0185, 5.3), organizada por **tipos de bebida**.
+
+## 3 · Análisis, arriba (cambia la 0185, 5.1)
+
+- **La Carta tiene cuatro apartados en la barra**: Comida · Bebidas · Menús · Carta online. Son iguales en el ordenador y en el
+  móvil. En el móvil caben abajo, junto a Apps, y no hace falta nada arriba (Richi: «no me gusta» un botón
+  Apps arriba).
+- **Análisis pasa a ser un botón** junto a «Nuevo plato» en **Comida** y en **Bebidas**. Abre **una página
+  para toda la carta**, con:
+  - lo que hay hoy: **Equilibrio** (Omnes, 0102) y **Tu zona** (0104);
+  - un selector para ver **Comida · Bebidas · Todo**;
+  - «‹ Comida» para volver adonde estabas.
+- Lo que hace Análisis **no cambia**: solo cambia dónde se abre (CLAUDE.md, regla 6: rediseñar no cambia lo que hace).
+
+## 4 · Uber Eats y Glovo, en Carta online
+
+**Dónde.** En **Carta › Carta online**, con tres pestañas arriba:
+
+- **Tu QR y tu web**: la carta online de la maqueta 3 de la 0185, sin cambios.
+- **Uber Eats**.
+- **Glovo**.
+
+Las de Uber y Glovo **solo salen si la plataforma está conectada** en Estook TPV › Ajustes › Integraciones.
+
+**Por qué ahí y no en Ajustes.** La carta se trabaja con los platos delante. Ajustes es para conectar una vez
+y no volver. Así **todo lo que se vende fuera del local está en un solo sitio**, como hacen los programas de
+gestión de restaurantes: el QR, Uber y Glovo. Y no hace falta un apartado más en la barra.
+
+**Qué se hace en cada pestaña** (la misma en Uber y en Glovo):
+
+1. **Cada plato de la carta, con un interruptor «va / no va»**. Por ejemplo, el chuletón «no viaja bien».
+   Los platos se agrupan por secciones de Comida y por tipos de Bebidas.
+2. **El precio en la plataforma.**
+   - **Una regla para todos**: el de sala más un tanto por ciento, redondeado a 10 céntimos.
+   - **Un precio propio en el plato** que lo necesite, en naranja.
+   - Es **el precio por canal que ya guarda cada plato** (0086). No es un precio nuevo.
+   - **De serie, el de sala tal cual (+ 0 %)**: lo que sube cada local no se supone.
+3. **El IVA, solo, plato a plato**: el de llevar (A11 de lo investigado). La comida, al 10 %; los refrescos
+   con azúcar o edulcorante y el alcohol, al 21 %. A Uber se le manda en `tax_info.vat_rate_percentage`.
+4. **Lo que sale de la ficha del plato** (no se escribe dos veces): el nombre, la foto, la descripción, los
+   alérgenos y las opciones (a Uber, como `modifier_groups`). **El alcohol se marca** como lo pide Uber.
+   Una foto que falta o es pequeña **avisa, pero no frena**: Uber la pide de 320 px como mínimo.
+5. **Lo agotado, solo y al momento.** Lo que se agota en Estook o en la caja se agota en la plataforma, y
+   vuelve al reponerlo. **No hace falta subir la carta.**
+   - En Uber: `POST …/menus/items/{id}` con `suspension_info`.
+   - En Glovo: `PATCH …/products/{id}` con `available`.
+6. **«Subir a Uber Eats», a mano**, con un número: los cambios que faltan por subir.
+   - Antes de subir, una hoja dice **qué cambia**: precio a precio y plato a plato.
+   - **Los pedidos que están en marcha no se tocan.**
+7. **El horario en la plataforma es el del local** (Ajustes › Tu local). Uber calcula el horario de la tienda
+   con la carta. Puede ser la causa de que la tienda de prueba no deje pausar, porque no tiene carta subida;
+   no está comprobado y se verá al subir la primera.
+8. **Un aviso fijo:** Estook sustituye la carta de la plataforma al subir. **No se cambia en su web.** Uber
+   lo pide así («should not also make updates via Menu Maker»).
+
+**La primera vez.**
+
+- **En Uber, «Trae tu carta de Uber Eats».** Estook lee la que ya hay (`GET …/menus`) y la junta con la suya
+  por el nombre:
+  - lo dudoso sale en naranja y lo elige el dueño;
+  - lo que no existe en Estook se crea en el mismo paso;
+  - **los precios de Uber se quedan** como precio del plato en Uber; los de sala no cambian.
+- **En Glovo no se puede**: su API no tiene una llamada para leer la carta. La primera vez, la carta va de
+  Estook a Glovo.
+- **Glovo deja subir la carta entera 5 veces al día.** Estook las cuenta. Lo agotado y un precio suelto
+  no gastan ninguna.
+
+**Lo que gana el local.** Cada plato de un pedido de Uber vuelve con **el código que le puso Estook** (`id` y
+`external_data`). Con eso, la venta lleva su plato: **baja del almacén y lleva su IVA**. Hoy no pasa: el
+pedido trae solo el nombre del plato (0183).
+
+**Lo que se contestó a Richi** («¿dejan Uber y Glovo editar la carta en su web? Si no, cogemos la suya»):
+
+- **Uber sí deja tocarla en su web.** Pero si se usa la API, pide no tocarla allí.
+- **Coger la suya y no tocarla no sirve.** Uber avisa de que cambiar un plato (por ejemplo, agotarlo) puede dar 404 si la carta
+  no se subió antes por la API. Así que **lo agotado no llegaría nunca**.
+- **Por eso manda Estook.** La primera vez se trae la de Uber, para no perder nada.
+
+## 5 · Lo que decidió la IA, para que Richi lo mire
+
+1. **El nombre: dentro de «Carta online»**, con tres pestañas, y no un apartado nuevo «A domicilio».
+   - **Por qué:** cabe en el móvil y junta todo lo de fuera.
+   - **La otra opción:** un quinto apartado, «A domicilio», que en el móvil ya no cabe abajo.
+2. **De serie, el precio de sala tal cual**. Con la regla del tanto por ciento y el redondeo a 10 céntimos.
+3. **La carta se sube a mano**, no a cada cambio. Así un precio a medio escribir no llega a Uber, y Glovo no
+   gasta sus 5 subidas.
+4. **Juntar por el nombre** la primera vez: primero el nombre exacto, después el parecido. Lo dudoso, en
+   naranja.
+
+## 6 · El orden (cambia la 0188)
+
+**Lo aprobado y pendiente, primero.** Cada entrega, con su rama y su PR, como siempre:
+
+1. **La Carta en su sitio** (la entrega 2 de la 0185, y este apartado 3):
+   - la Carta partida en cuatro y Análisis arriba;
+   - Carta › Bebidas por tipos, con los tres caminos;
+   - «Monta tus bebidas» pasa a ser esa misma pantalla;
+   - Canales, a Integraciones;
+   - **y el arreglo de la Mahou Roja**.
+2. **M29 · 2 · Uber Eats en Carta online** (apartado 4): subir, lo agotado, traer la carta y el plato en el
+   pedido, que baja del almacén. Se prueba con la tienda de prueba de Uber.
+3. **La carta online** (la entrega 3 de la 0185): la pestaña «Tu QR y tu web», con los cuatro diseños.
+4. **La 1 · 4** (Reimprimir, y los cafés y las copas al final) y **Glovo · 2**, que usa la pestaña de Glovo
+   de aquí cuando Glovo dé el acceso.
+
+Lo demás sigue igual que en la 0188: **la auditoría de Estook TPV antes de Pay · 2**; después, Pay · 2 y T8;
+y la Auditoría 2 al final. **Al aprobarse**, se apuntan el Plan (M29 · 2) y `CAMBIOS.md`.
+
+## 7 · Lo que se leyó
+
+Todo, con su fuente, en [lo investigado](../legal/lo-investigado.md), F7 (Uber) y Glovo:
+
+- **Uber**: subir la carta, cada plato, lo agotado, traer la carta, el plato en el pedido y no tocarla en
+  su web.
+- **Glovo**: subir la carta (5 veces al día), lo agotado y el precio de un plato, y que no deja leer su carta.
+
+Se leyó el 16-dic en la documentación oficial de las dos.

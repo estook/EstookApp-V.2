@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   NOMBRE_CORTO_DEL_AVISO,
   NOMBRE_DEL_ESTADO,
@@ -221,6 +221,10 @@ export function Productos({
       if (!respuesta.ok) throw new Error(respuesta.error.codigo);
       return respuesta.datos;
     },
+    // Mientras llega lo de la letra nueva, se queda lo de antes (lección 338): sin esto, cada letra
+    // era una consulta nueva «cargando», la pantalla entera se cambiaba por «Cargando» y el buscador
+    // se iba con ella, con su cursor. «Cargando» sale solo la primera vez.
+    placeholderData: keepPreviousData,
   });
 
   async function refrescar() {

@@ -283,9 +283,15 @@ El arreglo de la Mahou va antes, en su propia PR: es un fallo y no espera a la p
    Integraciones). Como la tabla de los canales es de la Carta, el servidor la guarda por el local, con su
    porqué escrito. **Glovo pasa a estar disponible** (ya recibe pedidos, 0184) y **un canal se da por
    activo al conectar su plataforma**, con la comisión habitual (30 %) hasta que se cambie.
-   **Lo que trae, y se pregunta a Richi**: un local sin Estook TPV que venda en Uber con la tablet de Uber
-   ya no tiene pantalla para su comisión (antes, Carta › Canales). Lo que ya tenía puesto se queda; la API
-   lo sigue aceptando desde Estook, por si Richi quiere esa casilla también en Carta online.
+   **La comisión se cambia en un solo sitio** (Richi, 16-dic: «que salga en el TPV, lo que Uber se lleva,
+   importante»): en Estook TPV › Integraciones, al lado de donde se conecta la plataforma. Sin Estook TPV no
+   hay Uber ni Glovo en Estook (apartado 4), así que nadie se queda sin pantalla. **En Carta online** (M29 · 2),
+   la pestaña de Uber la **enseña sin cambiarla** («Uber se lleva un 30 % · se cambia en Estook TPV»), y
+   cada precio dice lo que te queda. **En los informes**, lo que se llevan Uber y Glovo, con el bruto y lo
+   que queda: va en el rediseño de Servicio y Negocio ([0191](0191-servicio-y-negocio-por-rehacer.md)).
+   **La comisión no es el precio en Uber**: la comisión es lo que Uber se queda de cada venta (lo pone su
+   contrato); el precio en Uber es lo que el local sube a sus platos allí (la regla del apartado 4, de serie
+   - 0 %). Y la comisión se cuenta siempre: sin ella, «te deja» diría más de lo que queda.
 9. **Lo que la maqueta no dibuja**, y la 0190 pide: **«Cambiar de tipo»** es un botón pequeño con una
    flecha al final de cada fila (abre «¿De qué tipo es…?» y se cambia con un toque); **«Añadir aquí»**, al
    pie de cada tipo, añade una bebida ya en ese tipo; y **«Sin tipo»**, la última tarjeta, recoge lo que aún

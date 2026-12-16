@@ -61,3 +61,37 @@ cookies. «Los clientes no van a saber borrar las cookies: adelántate a eso».
 - Los dos Uber de mentira (el de las pruebas de la base y el de las e2e) tienen la pregunta nueva.
 - La caja para Windows abre la página de Uber en el navegador del ordenador: `prompt=login` vale igual.
 - Lo que pasa si el alta falla: la tienda no se guarda y la conexión sigue (probado).
+
+## 5. Lo que vio Richi con la tienda ya conectada (16-dic, 2:08)
+
+Conectó la tienda de prueba sin problema. Después:
+
+1. **«Vamos con retraso» funcionó** («Con retraso · +10 min · hasta 03:08»).
+2. **Pausar falló con el texto de un pedido**: «Uber no deja pausar este pedido: puede que ya no esté en
+   Uber». **Fue un fallo de efecto rebote de esta misma decisión**: se arregló el mensaje de conectar, pero
+   pausar, volver a abrir, el retraso, desconectar, aceptar y rechazar seguían con el traductor de los
+   pedidos, que tapa lo que contesta Uber. Y **Glovo tenía una copia igual** («Glovo no deja cerrar este
+   pedido»). Lo que mandamos al pausar coincide con la referencia de Uber (`status`, `is_offline_until`
+   y `reason`, «Set Store Status», leída el 16-dic), así que el porqué solo lo puede decir Uber.
+   **Ahora los dos traductores hablan de lo que se hacía (el pedido o la tienda), enseñan el código y el
+   texto de Uber o de Glovo, y lo apuntan en el registro.**
+3. **No hay «Quitar el retraso»**: ya estaba decidido así (0183, apartado 3, punto 8). La guía de tiendas de
+   Uber dice que el retraso se quita «via prep-time API», pero la referencia no da el cuerpo: los dos
+   ejemplos de respuesta salen con `"delay": {}`, así que ni siquiera se puede comprobar después.
+   **Se le pregunta a Uber en el caso abierto** (hasta el 18-dic), junto con el porqué de la pausa. Mientras
+   tanto, el menú dice **«El retraso de ahora se quita solo a las 03:08»**, para que nadie lo busque.
+
+**El mensaje para Uber** (Richi lo manda contestando al correo del caso, antes del 18-dic, después de
+desplegar y volver a pausar; en inglés, que es como escribe su soporte; cambiar `[…]` por el aviso tal cual):
+
+> Hi, thank you for setting up the test store "Estook Test Restaurant". We have connected it to Estook and
+> it works. Two quick questions while testing:
+>
+> 1. When we pause the store with `POST /v1/delivery/store/{store_id}/update-store-status`
+>    (`status: OFFLINE` with `is_offline_until`), the API returns: `[…]`. Is there anything we should do
+>    differently for the test store?
+> 2. The Store Integration guide says a busy delay can be cleared "via prep-time API". What exact request
+>    body should we send to `update-store-prep-time` to remove an active `delay_config` before its
+>    `delay_until`?
+>
+> Thank you!

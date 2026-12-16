@@ -616,6 +616,24 @@ describe('Uber Eats: la tienda', () => {
     expect((await elTablero()).uber.tienda?.retrasoMinutos).toBe(20);
   });
 
+  it('si Uber no deja pausar, el aviso habla de la tienda y dice lo que contestó Uber (0189)', async () => {
+    const espia = vi
+      .spyOn(uberDeMentira, 'pausar')
+      .mockRejectedValueOnce(new UberNoLoAcepta(400, 'bad_request', 'store is not online'));
+    const resultado = await api.ejecutar(await enLaCaja(), 'pausar_la_tienda_de_uber', {
+      pausa: '15',
+    });
+    espia.mockRestore();
+    expect(elFallo(resultado)).toBe('uber_no_acepta');
+    const porque = JSON.stringify(resultado.estado === 'fallo' ? resultado.detalle : {});
+    expect(porque).toContain('pausar la tienda');
+    expect(porque).toContain('400 · bad_request');
+    expect(porque).toContain('store is not online');
+    expect(porque).not.toContain('pedido');
+    // Nada a medias: la tienda sigue sin pausar.
+    expect((await elTablero()).uber.tienda?.pausadaHasta).toBeNull();
+  });
+
   it('otro local no ve nada de esto', async () => {
     const pablo = await api.entrar(PABLO);
     const suyo = losDatos<Integraciones>(await api.consultar(pablo, 'uber_eats_del_local', {}));

@@ -193,6 +193,13 @@ export function LaTiendaDeUber({
               </button>
             ))}
           </div>
+          {/* Uber no dice cómo quitarlo antes (0183, punto 8): se dice cuándo se va solo (0189). */}
+          {estado.es === 'con_retraso' && (
+            <p className="mx-[10px] mb-[6px] letra-[12.5px] font-semibold text-atencion">
+              El retraso de ahora se quita solo a las{' '}
+              {laHora(new Date(estado.hastaMs).toISOString())}.
+            </p>
+          )}
           {estado.es === 'pausada' && (
             <button
               type="button"

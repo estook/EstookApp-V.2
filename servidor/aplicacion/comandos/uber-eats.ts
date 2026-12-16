@@ -167,7 +167,7 @@ export const desconectarUber = comando<Record<string, never>, { desconectada: bo
       } catch (fallo) {
         // Si Uber ya no la tenía, ya está suelta: aquí se suelta igual.
         if (!(fallo instanceof Error && fallo.name === 'UberNoLoAcepta')) {
-          enCristiano(fallo, 'desconectar');
+          enCristiano(contexto, fallo, 'desconectar');
         }
       }
     }
@@ -377,7 +377,7 @@ export const aceptarPedidoDeUber = comando<{ pedido_id: string }, PedidoAceptado
         (await elNombreDeQuien(contexto)) ?? 'Estook',
       );
     } catch (fallo) {
-      enCristiano(fallo, 'aceptar');
+      enCristiano(contexto, fallo, 'aceptar');
     }
     await tocarElServicio(contexto, localId);
     return { cuentaId, yaEstaba: false };
@@ -415,7 +415,7 @@ export const rechazarPedidoDeUber = comando<
     try {
       await uber.rechazar(await elTokenDeEstook(contexto, uber), pedido.id, entrada.motivo);
     } catch (fallo) {
-      enCristiano(fallo, 'rechazar');
+      enCristiano(contexto, fallo, 'rechazar');
     }
     await tocarElServicio(contexto, localId);
     return { pedidoId: pedido.id };
@@ -510,7 +510,7 @@ export const pausarLaTiendaDeUber = comando<{ pausa: PausaDeUber }, LaTiendaAhor
     try {
       await uber.pausar(await elTokenDeEstook(contexto, uber), tienda.tiendaId, hasta);
     } catch (fallo) {
-      enCristiano(fallo, 'pausar');
+      enCristiano(contexto, fallo, 'pausar');
     }
     return cambiarLaTienda(contexto, localId, {
       pausadaHasta: hasta.toISOString(),
@@ -533,7 +533,7 @@ export const abrirLaTiendaDeUber = comando<Record<string, never>, LaTiendaAhora>
     try {
       await uber.abrir(await elTokenDeEstook(contexto, uber), tienda.tiendaId);
     } catch (fallo) {
-      enCristiano(fallo, 'abrir');
+      enCristiano(contexto, fallo, 'abrir');
     }
     // El retraso se queda: no se puede quitar antes de su hora (0183, [VERIFICAR] su cuerpo).
     return cambiarLaTienda(contexto, localId, {
@@ -572,7 +572,7 @@ export const retrasarLaTiendaDeUber = comando<{ minutos: number }, LaTiendaAhora
         hasta,
       );
     } catch (fallo) {
-      enCristiano(fallo, 'retrasar');
+      enCristiano(contexto, fallo, 'retrasar');
     }
     return cambiarLaTienda(contexto, localId, {
       pausadaHasta: tienda.pausadaHasta,

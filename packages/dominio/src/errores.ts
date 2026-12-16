@@ -403,7 +403,7 @@ export const ERRORES = {
   uber_no_acepta: error(
     'uber_no_acepta',
     'Uber no lo deja hacer.',
-    'Puede que el pedido ya no esté en Uber (lo canceló el cliente o pasó su tiempo). Míralo en la tablet o en el panel de Uber Eats.',
+    'Lo que dice Uber va en el aviso. Míralo en Uber Eats Orders.',
     409,
   ),
 
@@ -426,7 +426,7 @@ export const ERRORES = {
   glovo_no_acepta: error(
     'glovo_no_acepta',
     'Glovo no lo deja hacer.',
-    'Puede que el pedido ya no esté en Glovo (lo canceló o ya salió). Míralo en la web de Glovo.',
+    'Lo que dice Glovo va en el aviso. Míralo en el panel de Glovo.',
     409,
   ),
 

@@ -34,7 +34,8 @@ export const CANALES_DE_VENTA: readonly ComoEsElCanal[] = [
     disponible: true,
     comisionHabitual: 30,
   },
-  { canal: 'glovo', nombre: 'Glovo', tipo: 'plataforma', disponible: false, comisionHabitual: 30 },
+  // Glovo, desde que se conecta en Estook TPV (0184; su comisión, ahí, desde la 0190).
+  { canal: 'glovo', nombre: 'Glovo', tipo: 'plataforma', disponible: true, comisionHabitual: 30 },
   {
     canal: 'just_eat',
     nombre: 'Just Eat',

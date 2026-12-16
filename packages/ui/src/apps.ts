@@ -13,6 +13,7 @@ import {
   IconoNegocio,
   IconoOrganizacion,
   IconoInicio,
+  IconoMovil,
   IconoPanel,
   IconoPersona,
   IconoReloj,
@@ -419,17 +420,14 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
         ],
       },
       {
-        // **Carta › Bebidas** (0185, maqueta 2; 0190): las bebidas de la carta, con su «⋯», Análisis
-        // y «Añadir bebida». «Lo que deja» (0153) es lo que antes era Carta › Bebidas: lo que se
-        // monta solo, con su coste; solo a quien ve costes y si hay alguna.
+        // **Carta › Bebidas, por tipos** (0185, maqueta 2; 0190, la parte 2): cada tipo en su tarjeta,
+        // con el coste, el precio y lo que deja cada bebida (a quien ve costes). **Sin pestañas**:
+        // «Lo que deja» (0153) se metió en cada tipo, y solo con bebidas (Richi, 16-dic).
         id: 'bebidas',
         nombre: 'Bebidas',
         icono: IconoCoctel,
         queContesta: '¿Qué bebidas vendo, y cuánto me deja cada una?',
-        vistas: [
-          { id: 'por-tipos', nombre: 'Bebidas' },
-          { id: 'lo-que-deja', nombre: 'Lo que deja', soloSiTieneAlgo: true },
-        ],
+        vistas: [],
       },
       {
         // El menú del día, por semanas (0104). No sale si el local dice que no sirve
@@ -441,12 +439,14 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
         vistas: [],
       },
       {
-        // Los canales de venta, con su comisión (0086): Uber Eats el primero. **Pasan a Estook TPV ›
-        // Integraciones** en «La Carta en su sitio · 2» (0185, 5.5; 0190); hasta entonces, aquí.
-        id: 'canales',
-        nombre: 'Canales',
-        icono: IconoReparto,
-        queContesta: '¿Por dónde vendo, y cuánto se lleva cada plataforma?',
+        // **Carta online** (0185, maqueta 3; 0190, la parte 2): entra en el sitio que deja Canales, que
+        // pasó a Estook TPV › Integraciones (su comisión y su envase). Hoy, tu enlace y tu QR y la carta
+        // que subiste (antes, en Ajustes › Tu local › Tu carta); sus diseños llegan con la entrega 3, y
+        // Uber Eats y Glovo, con M29 · 2.
+        id: 'carta-online',
+        nombre: 'Carta online',
+        icono: IconoMovil,
+        queContesta: '¿Qué ven mis clientes cuando abren mi carta?',
         vistas: [],
       },
       {
@@ -461,8 +461,6 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
         // **Fuera de la barra** (0190): se abre con el botón «Análisis» de Comida y de Bebidas.
         fueraDeLaBarra: true,
       },
-      // **Carta online** (0185, maqueta 3; 0190) entra en la barra con «La Carta en su sitio · 2»,
-      // cuando Canales se va a Integraciones y le deja el sitio: como mucho cinco (B5).
     ],
   },
 

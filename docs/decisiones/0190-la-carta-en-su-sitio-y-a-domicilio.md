@@ -237,3 +237,58 @@ El arreglo de la Mahou va antes, en su propia PR: es un fallo y no espera a la p
   Tu zona, el menú del día cuenta como Comida.
 - **«Desde el almacén», en el «⋯» de Bebidas y en su vacío** («Del almacén»), hasta que la parte 3 traiga
   «Añadir bebida › Del almacén». «Tipos de bebida» llega con la parte 2.
+
+**La parte 2, hecha** (rama `los-tipos-de-bebida`, migración 0166). Lo que lleva:
+
+- **Bebidas, por tipos** (maqueta, «Las bebidas en su sitio»): arriba, los tipos para saltar a cada uno
+  (Todas · Cervezas · Refrescos…); cada tipo, en su tarjeta con su dibujo, **cuándo sale** («con la
+  comida» o «al final») y **lo que es para Hacienda** («Sin alcohol», «Con azúcar o edulcorante», «Con
+  alcohol»), y sus bebidas en una tabla. **Cada bebida cambia de tipo con un toque** («Cambiar de tipo»).
+  Lo que no tiene tipo, en «Sin tipo», al final.
+- **«Tipos de bebida», en el «⋯» de Bebidas**: los del local, con sus dos interruptores (Hacienda y cuándo
+  sale); **los de serie** (Aguas, Refrescos, Zumos y batidos, Cervezas, Vinos y cava, Cafés e infusiones,
+  Copas y cócteles, Licores y chupitos), que se añaden de un toque; y uno nuevo, con su nombre.
+- **«Lo que deja» deja de ser una pestaña** (Richi, 16-dic: «Dentro de cada tipo»): cada fila dice su
+  coste, su precio y lo que te deja, **solo a quien ve los costes**. **El pan y la burrata ya no salen**: en
+  Bebidas solo está lo que es de Bebidas (la parte 1), y la pestaña los sacaba de todo lo que se vende tal
+  cual.
+- **Canales sale de la Carta**: la comisión y el envase de Uber Eats y Glovo se ponen en **Estook TPV ›
+  Ajustes › Integraciones**, en la tarjeta de cada uno («Lo que se lleva»). **Carta online entra en la
+  barra** en su sitio: Comida · Bebidas · Menús · Carta online (el Plan, B5). Quien tenía guardada la
+  dirección vieja llega a la nueva.
+
+**Lo que decidió la IA al construirla**, para que Richi lo mire:
+
+1. **Un tipo de bebida es una sección de Bebidas**, no una cosa nueva: la sección ya tiene su nombre, su
+   dibujo, su color y su orden, y ya decide qué es de Bebidas. La 0166 le añade dos cosas: lo que es para
+   Hacienda y si sale al final. Así el ticket, el almacén y los informes no cambian.
+2. **Lo que es para Hacienda lo hereda cada bebida de su tipo**, salvo que se elija a mano en su ficha (lo
+   elegido manda, como siempre) o que lleve alcohol seguro (el carajillo entre los cafés sigue siendo con
+   alcohol, y su fila lo marca). **Al migrar no cambia el IVA de nadie**: los tipos nacen sin ponerlo.
+3. **Los de serie no se crean solos**: se ofrecen en «Tipos de bebida» y se añaden con un toque. Crear
+   ocho secciones en cada local sin preguntar le cambiaría la carta al dueño.
+4. **Al migrar, «al final»** las secciones que ya se llaman como café, infusión, copa, cóctel, combinado,
+   licor, chupito o digestivo. Lo demás, «con la comida». Se cambia con un toque. **Hoy se guarda y se ve**;
+   que la comanda los mande al final es de la 1 · 4 (0185), que lo leerá de aquí.
+5. **«Monta tus bebidas» como la misma pantalla, en la parte 3** (Richi dijo sí, 16-dic: «comparten la
+   misma pantalla y los datos… hazlo cuando más óptimo sea»): un solo catálogo, y lo que se cambia en uno se
+   ve en el otro. Va con «Añadir bebida» y sus tres caminos, que es donde se monta una bebida. **Hasta
+   entonces, «Monta tus bebidas» del TPV sigue como hoy**.
+6. **«Dosis de las copas · 50 ml»** (pie de «Tipos de bebida» en la maqueta) **va en la parte 3**: su
+   comando es de Estook TPV, y llega con el camino del combinado, que es donde se usa.
+7. **Carta online, por ahora, lleva lo que ya había**: el QR de tu carta y **la carta que subiste**
+   («La que subiste»; antes, en Ajustes › Tu local › Tu carta, donde queda un botón que lleva aquí). Lo que
+   la maqueta 3 de la 0185 añade llega con la carta online; Uber y Glovo, con M29 · 2.
+8. **La comisión de Uber y Glovo, desde la caja**: la cambia quien ajusta Estook TPV (el mismo permiso que
+   Integraciones). Como la tabla de los canales es de la Carta, el servidor la guarda por el local, con su
+   porqué escrito. **Glovo pasa a estar disponible** (ya recibe pedidos, 0184) y **un canal se da por
+   activo al conectar su plataforma**, con la comisión habitual (30 %) hasta que se cambie.
+   **Lo que trae, y se pregunta a Richi**: un local sin Estook TPV que venda en Uber con la tablet de Uber
+   ya no tiene pantalla para su comisión (antes, Carta › Canales). Lo que ya tenía puesto se queda; la API
+   lo sigue aceptando desde Estook, por si Richi quiere esa casilla también en Carta online.
+9. **Lo que la maqueta no dibuja**, y la 0190 pide: **«Cambiar de tipo»** es un botón pequeño con una
+   flecha al final de cada fila (abre «¿De qué tipo es…?» y se cambia con un toque); **«Añadir aquí»**, al
+   pie de cada tipo, añade una bebida ya en ese tipo; y **«Sin tipo»**, la última tarjeta, recoge lo que aún
+   no tiene. En **«Tipos de bebida»**, las dos pastillas de cada fila se cambian con un toque (la de
+   Hacienda pasa a la siguiente), y **«De serie»** ofrece los que faltan: la maqueta los pinta todos ya
+   puestos. Si a Richi no le cuadra, se cambia.

@@ -64,19 +64,27 @@ export function NuevoPlato({
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [yaEstaba, setYaEstaba] = useState(false);
 
-  const nombreDeLaSeccion = carta.secciones.find((s) => s.id === seccion)?.nombre ?? null;
+  const laSeccion = carta.secciones.find((s) => s.id === seccion);
+  const nombreDeLaSeccion = laSeccion?.nombre ?? null;
+  // **Lo que dice su tipo de bebida** (0190, la parte 2): una bebida nueva en «Kombuchas» ya sabe qué es.
+  const delTipo = laSeccion?.paraHacienda ?? null;
   const propuesta = useMemo(() => {
-    const sinMas = loQueProponeEstook({ nombre, seccion: nombreDeLaSeccion, delAlmacen: [] });
+    const sinMas = loQueProponeEstook({
+      nombre,
+      seccion: nombreDeLaSeccion,
+      delAlmacen: [],
+      delTipo,
+    });
     if (queEs === null || elTipoParaHacienda(sinMas.categoria).queEs === queEs) return sinMas;
     if (queEs === 'otro_articulo') {
       return { categoria: 'otros' as const, dudaCon: null, porque: 'No se come ni se bebe' };
     }
     if (queEs === 'bebida') {
       // Una bebida: lo que diga su nombre como si estuviera entre las bebidas.
-      return loQueProponeEstook({ nombre, seccion: 'Bebidas', delAlmacen: [] });
+      return loQueProponeEstook({ nombre, seccion: 'Bebidas', delAlmacen: [], delTipo });
     }
     return { categoria: 'alimento' as const, dudaCon: null, porque: 'Es comida elaborada' };
-  }, [nombre, nombreDeLaSeccion, queEs]);
+  }, [nombre, nombreDeLaSeccion, delTipo, queEs]);
   const categoria = elegida ?? propuesta.categoria;
   const queSeVe: LoQuePuedeSer = queEs ?? elTipoParaHacienda(categoria).queEs;
 

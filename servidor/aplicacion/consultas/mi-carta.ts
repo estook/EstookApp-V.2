@@ -16,7 +16,7 @@ import { losAgotadosDelLocal, type ElAgotado } from '../agotados.ts';
 import { comoLista } from '../listas.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { elRelojYElFisco, losTiposParaHacienda } from '../desviacion.ts';
-import { loQueEsElPlato, type LoQueEsElPlato } from '../que-es-cada-plato.ts';
+import { esUnTipoDeBebida, loQueEsElPlato, type LoQueEsElPlato } from '../que-es-cada-plato.ts';
 
 export { losCanalesDelLocal };
 export type { UnCanal };
@@ -43,6 +43,12 @@ export interface UnaSeccion {
   /** Lo que eligió el local; nulos, «el que propone su nombre». */
   readonly colorElegido: ColorDeLaBotonera | null;
   readonly iconoElegido: IconoDeLaSeccion | null;
+  /**
+   * **Su tipo de bebida** (0190, la parte 2; migración 0166): qué es para Hacienda, que heredan sus
+   * bebidas (nulo: nadie lo ha dicho), y si sale al final. Sin la migración, nulo y con la comida.
+   */
+  readonly paraHacienda: CategoriaFiscal | null;
+  readonly saleAlFinal: boolean;
 }
 
 export interface UnPlato {
@@ -157,6 +163,8 @@ interface FilaDePlato {
   /** Nula sin elegir, o si la API corre antes que la migración 0163 (lección 225). */
   categoria_fiscal: string | null;
   seccion: string | null;
+  /** Lo que dice su tipo de bebida (0166). Nulo sin decir, o antes de la migración. */
+  del_tipo: string | null;
 }
 
 /**
@@ -207,6 +215,8 @@ export async function losPlatos(
              p.unidades_por_racion, p.alergenos, p.picante, p.distintivos, p.en_la_carta,
              p.recomendado, to_jsonb(p) ->> 'categoria_fiscal' as categoria_fiscal,
              (select s.nombre from estook.seccion_de_carta s where s.id = p.seccion_id) as seccion,
+             (select to_jsonb(s) ->> 'categoria_fiscal'
+                from estook.seccion_de_carta s where s.id = p.seccion_id) as del_tipo,
              (select jsonb_object_agg(pp.canal::text, pp.precio_centimos)
                 from estook.precio_de_plato pp where pp.plato_id = p.id) as precios
         from estook.plato p
@@ -265,6 +275,7 @@ export async function losPlatos(
         categoriaFiscal: f.categoria_fiscal,
         nombre: f.nombre,
         seccion: f.seccion,
+        delTipo: f.del_tipo,
         platoId: f.id,
         libro: elLibro,
       }),
@@ -290,9 +301,14 @@ export const miCarta = consulta<Record<string, never>, MiCarta>({
           orden: number;
           color: ColorDeLaBotonera | null;
           icono: IconoDeLaSeccion | null;
+          para_hacienda: string | null;
+          sale_al_final: string | null;
         }[]
       >`
-        select id, nombre, orden, color, icono from estook.seccion_de_carta
+        select id, nombre, orden, color, icono,
+               to_jsonb(s) ->> 'categoria_fiscal' as para_hacienda,
+               to_jsonb(s) ->> 'sale_al_final' as sale_al_final
+          from estook.seccion_de_carta s
          where local_id = ${localId}::uuid
          order by orden, nombre
       `,
@@ -309,6 +325,8 @@ export const miCarta = consulta<Record<string, never>, MiCarta>({
         ...comoSeVeLaSeccion(s),
         colorElegido: s.color,
         iconoElegido: s.icono,
+        paraHacienda: esUnTipoDeBebida(s.para_hacienda) ? s.para_hacienda : null,
+        saleAlFinal: s.sale_al_final === 'true',
       })),
       platos,
       tiposParaHacienda,

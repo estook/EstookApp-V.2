@@ -111,6 +111,11 @@ export interface LoQueSabeEstookDeUnPlato {
    * barril; un café con leche, el café y la leche.
    */
   readonly delAlmacen: readonly CategoriaFiscal[];
+  /**
+   * **Lo que dice su tipo de bebida** (0190, la parte 2): lo que el dueño dijo de su sección en
+   * «Tipos de bebida». Sin él, o si no es de beber, se mira lo demás, como siempre.
+   */
+  readonly delTipo?: CategoriaFiscal | null;
 }
 
 export interface LoQuePropone {
@@ -448,6 +453,20 @@ export function loQueProponeEstook(plato: LoQueSabeEstookDeUnPlato): LoQuePropon
   ]);
   if (lleva(nombre, OTRO_ARTICULO) && !nombraAlgoDeBeber) {
     return seguro('otros', 'No se come ni se bebe');
+  }
+
+  // **Lo que dice su tipo de bebida** (0190): sus bebidas lo heredan. Solo lo que lleva alcohol seguro
+  // (el carajillo, con su brandy, en «Cafés e infusiones») va a lo suyo: no se vende sin él.
+  if (plato.delTipo !== undefined && plato.delTipo !== null && BEBIDAS.includes(plato.delTipo)) {
+    const porLoQueLleva = queBebidaEs(nombre, plato.delAlmacen);
+    if (
+      plato.delTipo !== 'bebida_alcoholica' &&
+      porLoQueLleva.categoria === 'bebida_alcoholica' &&
+      porLoQueLleva.dudaCon === null
+    ) {
+      return porLoQueLleva;
+    }
+    return seguro(plato.delTipo, 'Lo dice su tipo de bebida');
   }
 
   const deBeberPorLaSeccion = seccion !== '' && lleva(seccion, SECCION_DE_BEBER);

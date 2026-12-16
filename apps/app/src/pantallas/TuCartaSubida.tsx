@@ -33,7 +33,7 @@ type Paso =
   | { readonly que: 'viendo'; readonly paginas: readonly PaginaLista[] }
   | { readonly que: 'subiendo'; readonly van: number; readonly de: number };
 
-export function TuCartaSubida() {
+export function TuCartaSubida({ titulo = 'Tu carta' }: { readonly titulo?: string } = {}) {
   const { cliente, yo, permisos } = usarSesion();
   const cache = useQueryClient();
   const elegir = useRef<HTMLInputElement>(null);
@@ -116,7 +116,7 @@ export function TuCartaSubida() {
 
   return (
     <Tarjeta
-      titulo="Tu carta"
+      titulo={titulo}
       origen={
         paginas.length > 0 ? 'La que ve quien escanea el QR' : 'PDF o fotos de la que ya tienes'
       }

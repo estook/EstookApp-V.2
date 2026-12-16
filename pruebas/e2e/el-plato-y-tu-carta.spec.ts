@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarEsencial, sinElAlta, unico } from './cuenta-nueva.ts';
-import { APP, entrarEnLaApp } from './en-la-app.ts';
+import { APP, ejecutarEnLaApi, entrarEnLaApp } from './en-la-app.ts';
 
 /**
  * M9 · 1 · El plato y tu carta (decisión 0086), en la pantalla.
@@ -58,12 +58,12 @@ test('se monta la carta de cero, con su sección, Uber Eats y el historial', asy
     page.getByRole('list', { name: 'Entrantes' }).getByText('Croquetas de jamón'),
   ).toBeVisible();
 
-  // Uber Eats, en Canales: se activa con la comisión de siempre.
+  // Canales salió de la Carta (0190, la parte 2): quien la tenía guardada llega a Carta online.
   await abrirSinQueSeCaiga(page, `${APP}#/carta/canales`);
-  await expect(page.getByText('Próximamente').first()).toBeVisible();
-  // Se pulsa su rótulo: la casilla de verdad está escondida a propósito.
-  await page.getByRole('switch', { name: 'Uber Eats, activo' }).locator('xpath=..').click();
-  await expect(page.getByText('Activo · se lleva el 30 %')).toBeVisible();
+  await expect(page).toHaveURL(/#\/carta\/carta-online$/);
+  // Uber Eats se activa en Estook TPV, en Ajustes › Integraciones: aquí, a pelo.
+  const token = (await page.evaluate(() => window.localStorage.getItem('estook.sesion'))) ?? '';
+  await ejecutarEnLaApi(request, token, 'configurar_canal', { canal: 'uber_eats', activo: true });
 
   // Y el precio del plato allí, a mano; sin él decía «igual que sala».
   await abrirSinQueSeCaiga(page, `${APP}#/carta/carta`);

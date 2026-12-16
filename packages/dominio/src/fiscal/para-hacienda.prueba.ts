@@ -341,3 +341,52 @@ describe('los ejemplos del almacén (0185, 1 · 3)', () => {
     expect(losEjemplosDelAlmacen('alimento_basico')).toMatch(/aceite de oliva/);
   });
 });
+
+describe('lo que dice el tipo de bebida (0190, la parte 2)', () => {
+  function enSuTipo(
+    nombre: string,
+    delTipo: CategoriaFiscal | null,
+    delAlmacen: readonly CategoriaFiscal[] = [],
+  ) {
+    return loQueProponeEstook({ nombre, seccion: 'Kombuchas', delAlmacen, delTipo });
+  }
+
+  it('sus bebidas lo heredan: una kombucha en un tipo «Sin alcohol» ya no se pregunta', () => {
+    expect(enSuTipo('Kombucha de jengibre', null).dudaCon).not.toBeNull();
+    expect(enSuTipo('Kombucha de jengibre', 'bebida_refrescante')).toEqual({
+      categoria: 'bebida_refrescante',
+      dudaCon: null,
+      porque: 'Lo dice su tipo de bebida',
+    });
+  });
+
+  it('una marca sin «cerveza» en el nombre va con su tipo, «Con alcohol»', () => {
+    expect(enSuTipo('La Virgen Jamonera', 'bebida_alcoholica').categoria).toBe('bebida_alcoholica');
+  });
+
+  it('el carajillo, en «Cafés e infusiones», sigue con alcohol: lleva brandy', () => {
+    expect(enSuTipo('Carajillo', 'bebida_refrescante').categoria).toBe('bebida_alcoholica');
+    expect(enSuTipo('Café especial', 'bebida_refrescante', ['bebida_alcoholica']).categoria).toBe(
+      'bebida_alcoholica',
+    );
+  });
+
+  it('sin tipo dicho, todo sigue como hasta hoy', () => {
+    for (const nombre of ['Caña', 'Coca-Cola', 'Agua mineral', 'Croquetas']) {
+      expect(loQueProponeEstook({ nombre, seccion: null, delAlmacen: [], delTipo: null })).toEqual(
+        propone(nombre),
+      );
+    }
+  });
+
+  it('lo que no se bebe no hereda nada de un tipo', () => {
+    expect(
+      loQueProponeEstook({
+        nombre: 'Croquetas',
+        seccion: null,
+        delAlmacen: [],
+        delTipo: 'alimento',
+      }),
+    ).toEqual(propone('Croquetas'));
+  });
+});

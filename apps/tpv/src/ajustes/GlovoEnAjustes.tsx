@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
   IconoAtencion,
@@ -35,9 +35,12 @@ function laFecha(iso: string, ahora: number): string {
 export function LaTarjetaDeGlovo({
   glovo,
   alCambiar,
+  loQueSeLleva,
 }: {
   readonly glovo: GlovoEnLasIntegraciones;
   readonly alCambiar: () => Promise<void>;
+  /** Su comisión y su envase (0190): van entre «Aceptar solos» y desde cuándo está conectada. */
+  readonly loQueSeLleva?: ReactNode;
 }) {
   const { cliente } = usarSesion();
   const [ocupado, setOcupado] = useState(false);
@@ -97,6 +100,7 @@ export function LaTarjetaDeGlovo({
         disabled={ocupado}
         alCambiar={(puesto) => void hacer('guardar_lo_de_glovo', { aceptar_solos: puesto })}
       />
+      {loQueSeLleva}
       <div className="flex flex-wrap items-center gap-e3">
         <span className="grid size-[38px] shrink-0 place-items-center rounded-[12px] bg-[var(--relieve-fuerte)]">
           <IconoEnchufe size={18} aria-hidden />

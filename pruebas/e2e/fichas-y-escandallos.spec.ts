@@ -178,8 +178,10 @@ test('se desgrana un plato, el escandallo dice lo que deja en cada canal y la fi
   await almacen.getByRole('textbox', { name: /Precio de Mayonesa/ }).fill('3');
   await almacen.getByRole('button', { name: 'Añadir 2 a la carta' }).click();
   await expect(almacen).toHaveCount(0);
-  // El refresco, en Bebidas; la mayonesa, en Comida.
-  await expect(page.getByRole('img', { name: 'Vinculado a Refresco lata' })).toBeVisible();
+  // El refresco, en Bebidas, por tipos (0190, la parte 2): sin tipo todavía; la mayonesa, en Comida.
+  await expect(
+    page.getByRole('table', { name: 'Sin tipo' }).getByRole('button', { name: /^Refresco lata/ }),
+  ).toBeVisible();
   await abrirSinQueSeCaiga(page, `${APP}#/carta/carta/por-secciones`);
   await expect(page.getByRole('img', { name: 'Vinculado a Mayonesa · 50 ml' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Vinculado a Refresco lata' })).toHaveCount(0);

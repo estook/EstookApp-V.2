@@ -68,8 +68,6 @@ import { UberEatsEnEstook } from '../servicio/UberEatsEnEstook.tsx';
 import { preguntarDondeEstoy } from '../ganchos/usarFichar.ts';
 import { TusPreciosDeCompra } from '../almacen/TusPreciosDeCompra.tsx';
 import { TusObjetivos } from './TusObjetivos.tsx';
-import { TuCartaYSuQr } from './TuCartaYSuQr.tsx';
-import { TuCartaSubida } from './TuCartaSubida.tsx';
 import { TusMenus } from './TusMenus.tsx';
 import { TuSuscripcion } from './TuSuscripcion.tsx';
 import { TuFacturacion } from '../facturacion/TuFacturacion.tsx';
@@ -350,6 +348,7 @@ function LaSeccion({
   readonly sinTitulo?: boolean;
 }) {
   const { yo, permisos, salir } = usarSesion();
+  const navegar = useNavigate();
   const tieneLocal = yo?.local !== null && yo?.local !== undefined;
   const llevaElLocal = tieneLocal && puedeEditar(permisos, 'app.ajustes');
 
@@ -437,14 +436,21 @@ function LaSeccion({
           {
             id: 'tu-carta',
             titulo: 'Tu carta',
-            frase: 'La carta que ven tus clientes, el QR de las mesas y tus menús',
+            frase: 'Tus menús; el QR y la carta que subiste, en Carta › Carta online',
             icono: IconoCarta,
             contenido: (
               <div className="flex flex-col gap-e5">
-                <TuCartaSubida />
                 {/* «Debajo de tu carta» (Richi, 21-oct, 0103). */}
                 <TusMenus />
-                <TuCartaYSuQr />
+                {/* El QR y la carta subida, a Carta › Carta online (0185, maqueta 3; 0190, la parte 2). */}
+                <Boton
+                  tono="secundario"
+                  onClick={() => {
+                    navegar('/carta/carta-online');
+                  }}
+                >
+                  El QR y la carta que subiste, en Carta online
+                </Boton>
               </div>
             ),
           },

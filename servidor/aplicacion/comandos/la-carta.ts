@@ -7,6 +7,7 @@ import {
   COLORES_DE_LA_BOTONERA,
   ICONOS_DE_LA_SECCION,
   type CanalDeVenta,
+  type CategoriaFiscal,
 } from '@estook/dominio';
 import {
   TIPOS_DE_FOTO,
@@ -20,6 +21,7 @@ import { decodificar, esDeVerdadDeEseTipo } from '../ficheros.ts';
 import { elLocalDeLaCarta } from '../consultas/mi-carta.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
 import { comoLista } from '../listas.ts';
+import { enNombreDelSistema } from '../pago.ts';
 import { queSeVincula, vincularUnPlato } from './fichas.ts';
 
 /**
@@ -85,11 +87,47 @@ async function laSeccion(contexto: Contexto, localId: string, seccionId: string 
 
 // ═══ Las secciones ════════════════════════════════════════════════════════════
 
+/**
+ * **Lo de un tipo de bebida** (0190, la parte 2; migración 0166): un tipo es una sección de Bebidas,
+ * y dice qué es para Hacienda (sus bebidas lo heredan; nulo, cada una por su nombre) y si sale al final.
+ */
+const delTipoDeBebida = {
+  categoria_fiscal: z
+    .enum(['bebida_refrescante', 'bebida_refrescante_azucarada', 'bebida_alcoholica'])
+    .nullable()
+    .optional(),
+  sale_al_final: z.boolean().optional(),
+};
+
+/** Guarda lo del tipo de bebida, si viene. Sin nada que guardar, no toca la fila. */
+async function guardarElTipoDeBebida(
+  contexto: Contexto,
+  seccionId: string,
+  entrada: {
+    readonly categoria_fiscal?: CategoriaFiscal | null | undefined;
+    readonly sale_al_final?: boolean | undefined;
+  },
+): Promise<void> {
+  if (entrada.categoria_fiscal === undefined && entrada.sale_al_final === undefined) return;
+  await contexto.sql`
+    update estook.seccion_de_carta
+       set categoria_fiscal = case when ${entrada.categoria_fiscal !== undefined}
+                                   then ${entrada.categoria_fiscal ?? null}::estook.categoria_fiscal
+                                   else categoria_fiscal end,
+           sale_al_final = case when ${entrada.sale_al_final !== undefined}
+                                then ${entrada.sale_al_final ?? false} else sale_al_final end,
+           actualizado_en = now()
+     where id = ${seccionId}::uuid
+  `;
+}
+
 export const crearSeccion = comando<
   {
     nombre: string;
     color?: z.infer<typeof colorDeSeccion> | undefined;
     icono?: z.infer<typeof iconoDeSeccion> | undefined;
+    categoria_fiscal?: CategoriaFiscal | null | undefined;
+    sale_al_final?: boolean | undefined;
   },
   { seccionId: string; yaExistia: boolean }
 >({
@@ -99,6 +137,7 @@ export const crearSeccion = comando<
       nombre: nombreDeSeccion,
       color: colorDeSeccion.optional(),
       icono: iconoDeSeccion.optional(),
+      ...delTipoDeBebida,
     })
     .strict(),
   exige: 'app.carta',
@@ -125,8 +164,11 @@ export const crearSeccion = comando<
     `;
     const seccionId = filas[0]?.id;
     if (seccionId === undefined) throw new FalloDeAplicacion('sin_permiso');
+    await guardarElTipoDeBebida(contexto, seccionId, entrada);
     await anotar(contexto, 'crear', 'seccion_de_carta', seccionId, localId, null, {
       nombre: entrada.nombre,
+      ...(entrada.categoria_fiscal === undefined ? {} : { paraHacienda: entrada.categoria_fiscal }),
+      ...(entrada.sale_al_final === undefined ? {} : { saleAlFinal: entrada.sale_al_final }),
     });
     return { seccionId, yaExistia: false };
   },
@@ -138,6 +180,7 @@ export const entradaCambiarSeccion = z
     nombre: nombreDeSeccion.optional(),
     color: colorDeSeccion.optional(),
     icono: iconoDeSeccion.optional(),
+    ...delTipoDeBebida,
   })
   .strict();
 export type EntradaCambiarSeccion = z.infer<typeof entradaCambiarSeccion>;
@@ -171,6 +214,8 @@ export const cambiarSeccion = comando<EntradaCambiarSeccion, { seccionId: string
                actualizado_en = now()
          where id = ${entrada.seccion_id}::uuid
       `;
+    // Qué es para Hacienda: lo heredan sus bebidas que nadie ha elegido (0190). Queda anotado.
+    await guardarElTipoDeBebida(contexto, entrada.seccion_id, entrada);
     await anotar(
       contexto,
       'cambiar',
@@ -182,6 +227,10 @@ export const cambiarSeccion = comando<EntradaCambiarSeccion, { seccionId: string
         nombre,
         ...(entrada.color === undefined ? {} : { color: entrada.color }),
         ...(entrada.icono === undefined ? {} : { icono: entrada.icono }),
+        ...(entrada.categoria_fiscal === undefined
+          ? {}
+          : { paraHacienda: entrada.categoria_fiscal }),
+        ...(entrada.sale_al_final === undefined ? {} : { saleAlFinal: entrada.sale_al_final }),
       },
     );
     return { seccionId: entrada.seccion_id };
@@ -919,13 +968,23 @@ export const entradaConfigurarCanal = z
   })
   .strict();
 
+/**
+ * **Lo que se lleva cada plataforma**: su comisión y su envase por pedido, para que «lo que te deja»
+ * sea de verdad. **Desde la parte 2 de la 0190 se pone en Estook TPV › Ajustes › Integraciones**, en
+ * la tarjeta de cada una (la maqueta, escena «Integraciones»): Carta › Canales ya no existe. Se pone
+ * una vez, quien ajusta la caja.
+ */
 export const configurarCanal = comando<
   z.infer<typeof entradaConfigurarCanal>,
   { canal: CanalDeVenta; activo: boolean }
 >({
   nombre: 'configurar_canal',
   entrada: entradaConfigurarCanal,
-  exige: 'app.carta',
+  exige: 'accion.ajustes_del_tpv',
+  // Desde la caja, que es donde está la pantalla; la API de Estook la sigue aceptando, como
+  // «uber_eats_del_local».
+  enElTpv: 'tambien',
+  enLosAparatos: ['caja'],
 
   async ejecutar(contexto, entrada) {
     const localId = elLocalDeLaCarta(contexto);
@@ -956,7 +1015,11 @@ export const configurarCanal = comando<
         ? entrada.envase_centimos
         : (antes?.envase_centimos ?? null);
 
-    await contexto.sql`
+    // **Como el sistema, acotado a este local** (0190): lo pone quien ajusta la caja, que puede no
+    // editar la carta; la base solo deja escribir los canales a quien la edita (0068).
+    await enNombreDelSistema(
+      contexto,
+      () => contexto.sql`
       insert into estook.canal_de_venta_del_local (local_id, canal, activo, comision_porcentaje, envase_centimos)
       values (${localId}::uuid, ${entrada.canal}::estook.canal_de_venta, ${entrada.activo},
               ${comision}, ${envase})
@@ -965,7 +1028,8 @@ export const configurarCanal = comando<
              comision_porcentaje = excluded.comision_porcentaje,
              envase_centimos = excluded.envase_centimos,
              actualizado_en = now()
-    `;
+    `,
+    );
     await anotar(
       contexto,
       antes === undefined ? 'crear' : 'cambiar',

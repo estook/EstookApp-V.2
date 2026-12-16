@@ -63,7 +63,7 @@ test('nuevo plato con lo que es para Hacienda, y lo dudoso por revisar', async (
 
   // La ficha lo dice, y su historial también. Sin sección, una bebida está en Bebidas (0190).
   await abrirSinQueSeCaiga(page, `${APP}#/carta/bebidas`);
-  await page.getByRole('button', { name: /Limonada de la casa/ }).click();
+  await page.getByRole('button', { name: /^Limonada de la casa/ }).click();
   const ficha = page.getByRole('dialog', { name: 'Limonada de la casa' });
   await expect(
     ficha.getByRole('region', { name: 'Para Hacienda' }).getByText('Bebida sin alcohol'),

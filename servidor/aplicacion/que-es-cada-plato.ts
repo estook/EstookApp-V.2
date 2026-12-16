@@ -26,6 +26,15 @@ function esCategoria(valor: string | null | undefined): valor is CategoriaFiscal
   );
 }
 
+/** **Lo que puede ser un tipo de bebida** para Hacienda (0166): sin alcohol, con azúcar o con alcohol. */
+export function esUnTipoDeBebida(valor: string | null | undefined): valor is CategoriaFiscal {
+  return (
+    valor === 'bebida_refrescante' ||
+    valor === 'bebida_refrescante_azucarada' ||
+    valor === 'bebida_alcoholica'
+  );
+}
+
 /**
  * `categoriaFiscal` es la columna del plato (nula si nadie la ha elegido, o si la API corre antes que
  * la migración 0163). Lo del almacén cuenta solo lo que lleva directamente (la cerveza del barril, el
@@ -35,6 +44,8 @@ export function loQueEsElPlato(a: {
   readonly categoriaFiscal: string | null | undefined;
   readonly nombre: string;
   readonly seccion: string | null;
+  /** Lo que dice su tipo de bebida (0190; columna de la 0166, nula sin decir o sin migrar). */
+  readonly delTipo?: string | null | undefined;
   readonly platoId: string;
   readonly libro: ElLibro;
 }): LoQueEsElPlato {
@@ -47,7 +58,12 @@ export function loQueEsElPlato(a: {
     const producto = a.libro.productos.get(l.productoId);
     return producto === undefined ? [] : [producto.categoriaFiscal];
   });
-  const propuesta = loQueProponeEstook({ nombre: a.nombre, seccion: a.seccion, delAlmacen });
+  const propuesta = loQueProponeEstook({
+    nombre: a.nombre,
+    seccion: a.seccion,
+    delAlmacen,
+    delTipo: esUnTipoDeBebida(a.delTipo) ? a.delTipo : null,
+  });
   return {
     categoria: propuesta.categoria,
     elegida: false,
@@ -83,11 +99,13 @@ export async function loQueSonLosPlatos(
       categoria_fiscal: string | null;
       precio_centimos: number | null;
       seccion: string | null;
+      del_tipo: string | null;
       del_almacen: string[] | null;
     }[]
   >`
     select p.id::text as id, p.nombre, to_jsonb(p) ->> 'categoria_fiscal' as categoria_fiscal,
            p.precio_centimos, sc.nombre as seccion,
+           to_jsonb(sc) ->> 'categoria_fiscal' as del_tipo,
            array(
              select pr.categoria_fiscal::text
                from estook.receta r
@@ -109,6 +127,7 @@ export async function loQueSonLosPlatos(
           nombre: f.nombre,
           seccion: f.seccion,
           delAlmacen: (f.del_almacen ?? []).filter(esCategoria),
+          delTipo: esUnTipoDeBebida(f.del_tipo) ? f.del_tipo : null,
         }).categoria;
       return [f.id, { categoria, precioDeCarta: f.precio_centimos }];
     }),

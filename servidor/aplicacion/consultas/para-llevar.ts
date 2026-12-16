@@ -4,6 +4,7 @@ import {
   MINUTOS_DE_PREPARACION,
   lasCifrasDelTelefono,
   laHoraDeSalida,
+  comoEsElCanal,
   type ComoSeLleva,
 } from '@estook/dominio';
 import { consulta, type Contexto } from '../contrato.ts';
@@ -754,6 +755,16 @@ export interface LasIntegraciones {
       readonly cerradaHasta: string | null;
     } | null;
   };
+  /**
+   * **Lo que se lleva cada plataforma** (0190, la parte 2; antes, Carta › Canales): su comisión en % y
+   * su envase por pedido, en céntimos. Nulos, sin poner.
+   */
+  readonly loQueSeLleva: Readonly<
+    Record<
+      'uber_eats' | 'glovo',
+      { readonly comisionPorcentaje: number | null; readonly envaseCentimos: number | null }
+    >
+  >;
   /** Uber Eats (0183), Glovo (0184) y Just Eat, en Próximamente. */
   readonly plataformas: readonly {
     readonly id: 'uber_eats' | 'glovo' | 'just_eat';
@@ -772,6 +783,26 @@ export async function lasIntegracionesDelLocal(
     uber === null || tienda !== null ? null : await laConexionAMedias(contexto, localId);
   const glovo = contexto.glovo ?? null;
   const tiendaDeGlovo = await laTiendaDeGlovo(contexto, localId);
+  const canales = await contexto.sql<
+    { canal: string; comision_porcentaje: string | null; envase_centimos: number | null }[]
+  >`
+    select canal::text as canal, comision_porcentaje::text as comision_porcentaje, envase_centimos
+      from estook.canal_de_venta_del_local
+     where local_id = ${localId}::uuid and canal::text in ('uber_eats', 'glovo')
+  `;
+  const loDe = (canal: 'uber_eats' | 'glovo') => {
+    const fila = canales.find((c) => c.canal === canal);
+    return {
+      // Sin poner, la habitual de la plataforma, como al activarlo en Canales (0086).
+      comisionPorcentaje:
+        fila === undefined
+          ? comoEsElCanal(canal).comisionHabitual
+          : fila.comision_porcentaje === null
+            ? null
+            : Number(fila.comision_porcentaje),
+      envaseCentimos: fila?.envase_centimos ?? null,
+    };
+  };
   return {
     minutosDePreparacion: minutos.preparacion,
     minutosDelAmbar: minutos.ambar,
@@ -804,6 +835,7 @@ export async function lasIntegracionesDelLocal(
               cerradaHasta: tiendaDeGlovo.cerradaHasta,
             },
     },
+    loQueSeLleva: { uber_eats: loDe('uber_eats'), glovo: loDe('glovo') },
     plataformas: [
       {
         id: 'uber_eats',

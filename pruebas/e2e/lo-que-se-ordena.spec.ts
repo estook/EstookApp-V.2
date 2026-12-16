@@ -218,9 +218,10 @@ test('los objetivos se cambian en Ajustes, con lo normal del sector al lado', as
 
 // ── 20 · El QR y la carta ────────────────────────────────────────────────────
 
-test('el QR de la carta se ve en Ajustes y se baja en SVG', async ({ page }) => {
+test('el QR de la carta se ve en Carta online y se baja en SVG', async ({ page }) => {
   await entrarEnLaApp(page, ROSA);
-  await irA(page, 'ajustes/local#tu-carta');
+  // Desde la 0190, en Carta › Carta online (antes, en Ajustes › Tu carta).
+  await irA(page, 'carta/carta-online');
 
   const tarjeta = laTarjeta(page, 'El QR de tu carta');
   await expect(tarjeta.getByText('estook.com/carta/bar-centro')).toBeVisible();

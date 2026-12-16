@@ -1590,3 +1590,10 @@
      `1 − food cost`, y una Fanta salía a «−3070 %» desde la Ampliación (25-nov) sin que ninguna prueba lo
      viera, porque la pantalla no tenía ninguna. **Una cifra calculada en pantalla sale de una función con
      su prueba, y el nombre del parámetro dice la unidad** (`foodCostEnPuntos`). Lo vio Richi el 16-dic.
+
+338. **Una lista que se recarga no se lleva su buscador.** En Almacén › Productos, cada letra escrita pedía la
+     lista otra vez, y mientras llegaba la pantalla entera se cambiaba por «Cargando»: la casilla de buscar se
+     iba con ella y volvía sin el cursor, así que había que pulsarla otra vez para cada letra. Las pruebas no lo
+     veían porque escribían de golpe (`fill`). **Una consulta que cambia con lo que se escribe guarda lo de
+     antes mientras llega lo nuevo** (`placeholderData: keepPreviousData`), y su prueba teclea letra a letra.
+     Lo vio Richi el 16-dic.

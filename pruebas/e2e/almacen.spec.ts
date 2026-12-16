@@ -285,6 +285,31 @@ async function ejecutar<T>(
 
 // ── 1 · Un producto en treinta segundos, desde la pantalla ───────────────────
 
+test('el buscador no pierde lo escrito ni el cursor al teclear letra a letra (lección 338)', async ({
+  page,
+  request,
+}) => {
+  // Con algo en la cámara: vacía, el buscador no se pinta.
+  await ejecutar(request, await tokenDe(request, ROSA), 'crear_producto', {
+    nombre: `Aceite para buscar ${Date.now()}`,
+    formato: 'Garrafa de 5 l',
+    factor: 5000,
+    unidad_de_uso: 'ml',
+    precio_centimos: 2500,
+  });
+  await entrar(page, ROSA);
+  await irAAlmacen(page, 'productos');
+
+  // Como lo hace una persona: tecla a tecla, sin volver a pulsar la casilla. Con `fill` de golpe
+  // no se veía: cada letra pedía la lista otra vez y, mientras llegaba, la pantalla entera se
+  // cambiaba por «Cargando» y la casilla se iba con ella (lo vio Richi el 16-dic).
+  const buscador = page.getByLabel('Buscar en tu género');
+  await buscador.click();
+  await buscador.pressSequentially('acei', { delay: 120 });
+  await expect(buscador).toBeFocused();
+  await expect(buscador).toHaveValue('acei');
+});
+
 test('se da de alta un producto en menos de treinta segundos', async ({ page }) => {
   await entrar(page, ROSA);
   await irAAlmacen(page, 'productos');

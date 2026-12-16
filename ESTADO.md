@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 16 de diciembre de 2026 · **En `main` todo hasta la #279** (los avisos de Uber, 0189, sin migración; la API, desplegada el 16-dic). **El orden nuevo** ([0190](docs/decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md), en su PR): **lo aprobado y sin empezar, primero**: la Carta en su sitio, M29 · 2 (Uber Eats en Carta online), la carta online, y la 1 · 4 con Glovo · 2; **la auditoría de Estook TPV antes de Pay · 2**; y la Auditoría 2 al final. **Sus pruebas, en una sola ronda** ([todas en orden](docs/pasos/todas-las-pruebas-en-orden.md)).
+Última actualización: 16 de diciembre de 2026 · **En `main` todo hasta la #280** (la 0190, aprobada por Richi). **El orden nuevo** ([0190](docs/decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md)): **lo aprobado y sin empezar, primero**: la Carta en su sitio (en tres partes), M29 · 2 (Uber Eats en Carta online, con sus ofertas), la carta online, y la 1 · 4 con Glovo · 2; **la auditoría de Estook TPV antes de Pay · 2**; y la Auditoría 2 al final. **Sus pruebas, en una sola ronda** ([todas en orden](docs/pasos/todas-las-pruebas-en-orden.md)).
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); qué existe en la app y qué no, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md); **lo que decía antes, entero**, en [la historia](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe lo último, **en el mismo pull request que el trabajo**.
 
@@ -10,7 +10,7 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **La Carta en su sitio, y a domicilio** ([0190](docs/decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md)): **propuesta con su [maqueta](docs/maquetas/la-carta-en-su-sitio-y-a-domicilio.html), en su PR** (rama `la-carta-en-su-sitio-y-a-domicilio`), sin código. **Espera el visto bueno de Richi.** Trae: Análisis como botón (fuera de la barra, también en las maquetas 2 y 3 de la 0185); Uber Eats y Glovo como pestañas de Carta online; el fallo de la Mahou Roja (va a «Bebidas» porque se adivina por el nombre), que se arregla en la primera entrega. **Lo aprobado en la 0185 y sin empezar**: las maquetas 2 (las bebidas) y 3 (la carta online), en los puestos 1 y 3 del orden.
+- **La Carta en su sitio, y a domicilio** ([0190](docs/decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md)): **aprobada** (#280, 16-dic) y con los cinco detalles de Richi en su [maqueta](docs/maquetas/la-carta-en-su-sitio-y-a-domicilio.html) (apartado 8). **El arreglo de la Mahou Roja, en su PR** (rama `las-bebidas-por-su-categoria`, sin migración): manda la categoría del almacén, después la marca. **Lo siguiente, «La Carta en su sitio · 1 · La Carta en cuatro»**, en su rama, sin migración. **Las maquetas aprobadas y sin construir**: las bebidas (puestos 1, partes 2 y 3) y la carta online (puesto 3) de la 0185, y Uber y Glovo de la 0190 (puestos 2 y 4).
 - **Conectar Uber sin quedarse atascado** ([0189](docs/decisiones/0189-conectar-uber-sin-quedarse-atascado.md)): en `main` (#278 y #279) y **la API desplegada** (16-dic, con todo lo de `main`; el despliegue que falló fue por escribir «publicar» en vez de «desplegar»). La tienda de prueba, conectada. **Falta** (Richi): volver a pausar con el aviso nuevo y contestar al caso de Uber antes del 18-dic. «Quitar el retraso», sin programar (0183): se pregunta a Uber.
 - **El orden del 15-dic** ([0188](docs/decisiones/0188-el-orden-del-15-dic.md)): en `main` (#277), sin migración: la ronda única de pruebas y el rojo de `bd:comprobar-api` (22 categorías → 26), con su prueba. Su orden lo cambia la 0190.
 - **Cobrar primero** ([0187](docs/decisiones/0187-cobrar-primero-entregar-sin-marcar-y-la-auditoria.md)): en `main` (#276), sin migración, con la API que conoce sus comandos (`bd:comprobar-api`, 14-dic). Sus respuestas, dadas (14-dic): el encargo por teléfono se sigue cobrando después, y M29 · 2 se adelanta. **Falta**: probarlo, en la ronda (A, B y E).
@@ -32,7 +32,7 @@
 
 |            |                                                                                                                                                                                                                                          |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`main`** | Todo fusionado hasta la **#279** (16-dic). Lo de cada entrega, en [el mapa](docs/MAPA-de-modulos.md) y [la historia de los módulos](docs/historia-de-los-modulos.md); el camino, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md) |
+| **`main`** | Todo fusionado hasta la **#280** (16-dic). Lo de cada entrega, en [el mapa](docs/MAPA-de-modulos.md) y [la historia de los módulos](docs/historia-de-los-modulos.md); el camino, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md) |
 | **Base**   | Supabase, **165 de 165** migraciones (hasta la 0165, comprobado el 14-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                                                                           |
 | **API**    | Desplegada el 16-dic con todo lo de `main` (GitHub, «Desplegar la API», en verde). La última lectura con `bd:comprobar-api`, el 14-dic: 160 consultas                                                                                    |
 | **Sitio**  | `estook.com` (la web nueva), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar                                                                              |
@@ -47,7 +47,7 @@
 
 - **IMPORTANTE, que no se olvide: el titular de Estook.** Richi se da de alta (autónomo o S.L.) **cuando llegue el primer cliente que pague, no antes** (3-dic): el código no depende de eso y los proveedores ya dan sus API. Giulietta (M28) es un piloto en **NO VERI\*FACTU**: con su certificado digital, la prueba 49 hecha y la declaración responsable, que lleva el nombre y el NIF de quien hace Estook (hoy, Richi, que la firma en el admin; 0173). Los textos legales ya lo nombran a él (`apps/web/src/Legal.tsx`). **Cobrar con tarjeta no se ofrece a nadie** hasta acabar Pay · 2 y el piloto (0161).
 
-1. **Mirar la maqueta de la 0190** ([la maqueta](docs/maquetas/la-carta-en-su-sitio-y-a-domicilio.html)) y decir si se aprueba, y si vale el orden nuevo (0190, apartado 6). Con el sí, se empieza la Carta en su sitio.
+1. **Fusionar la PR de las bebidas por su categoría** (la Mahou Roja) y **desplegar la API**, sin migración. Después, en IKATZ, abrir «Monta tus bebidas» en la caja: la Mahou Roja debe salir en «Cervezas».
 2. **Volver a pausar la tienda de Uber** y copiar el aviso entero si falla; **contestar al caso de Uber antes del 18-dic** con ese aviso y la pregunta de cómo quitar el retraso (el texto, en la 0189, apartado 5).
 3. **La ronda única de pruebas** ([todas en orden](docs/pasos/todas-las-pruebas-en-orden.md), la 64): junta qué es cada plato, el IVA por modo, el almacén, tres fallos ocultos, para llevar del local, cobrar primero y Uber, sin repetir pasos. Y, al final de la ronda, mirar lo que decidió la IA en cada una.
 4. **Uber, dos cosas de la maqueta** que Uber no deja hacer (0183, apartado 3, puntos 6 y 8): «Esperando al repartidor» con «Pedido recogido», y el retraso que no se quita antes de su hora. «Verify Integration», al final.
@@ -78,10 +78,10 @@
 
 ## 3 · El siguiente paso
 
-**El orden de la 0190** (cambia el de la [0188](docs/decisiones/0188-el-orden-del-15-dic.md); espera el visto bueno de Richi), hasta acabar Estook TPV:
+**El orden de la 0190** (aprobado por Richi el 16-dic; cambia el de la [0188](docs/decisiones/0188-el-orden-del-15-dic.md)), hasta acabar Estook TPV:
 
-1. **La Carta en su sitio** (la entrega 2 de la [0185](docs/decisiones/0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md) y la 0190, apartado 3): la Carta en cuatro con Análisis arriba, Bebidas por tipos con sus tres caminos, «Monta tus bebidas» como la misma pantalla, Canales a Integraciones y **el arreglo de la Mahou Roja**.
-2. **M29 · 2 · Uber Eats en Carta online** (0190, apartado 4): subir a mano, lo agotado al momento, traer la carta de Uber y **el plato del pedido, que baja del almacén**. Se prueba con la tienda de prueba.
+1. **La Carta en su sitio**, en tres partes (0190, apartado 8): **1 · La Carta en cuatro** (la barra, Comida y Bebidas, Análisis arriba y el «⋯»); **2 · Los tipos de bebida** («Monta tus bebidas» como la misma pantalla, y Canales a Integraciones); **3 · Los tres caminos**. El arreglo de la Mahou Roja, antes, en su PR.
+2. **M29 · 2 · Uber Eats en Carta online** (0190, apartados 4 y 8): subir a mano, lo agotado al momento, traer la carta de Uber, **el plato del pedido, que baja del almacén**, y **las ofertas de Uber** (2x1, %, precio rebajado). Se prueba con la tienda de prueba.
 3. **La carta online** (la entrega 3 de la 0185): «Tu QR y tu web», con sus cuatro diseños.
 4. **La 1 · 4** (Reimprimir, y los cafés y las copas al final) y **Glovo · 2**, con la pestaña de Glovo, cuando Glovo dé el acceso.
 5. **La auditoría de Estook TPV**: el rediseño, M29 entero y el IVA de cada plato. **Antes de Pay · 2**: lo que toca dinero, sobre lo auditado.

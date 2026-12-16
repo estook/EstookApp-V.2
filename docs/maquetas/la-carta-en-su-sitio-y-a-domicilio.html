@@ -2614,6 +2614,104 @@
       .bt-an svg {
         color: #e2457a;
       }
+      /* «⋯» junto a Análisis (Richi, 16-dic) */
+      .acciones.con-mas {
+        position: relative;
+      }
+      .bt-mas {
+        width: 44px;
+        padding: 0;
+        justify-content: center;
+      }
+      .bt-mas.abierto {
+        border-color: var(--or);
+        box-shadow: 0 0 0 3px var(--orbg);
+      }
+      .menu-mas {
+        position: absolute;
+        top: 52px;
+        left: 0;
+        width: 300px;
+        background: var(--sup);
+        border: 1px solid var(--borde);
+        border-radius: 18px;
+        box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.45);
+        padding: 8px;
+        z-index: 3;
+        display: grid;
+        gap: 2px;
+      }
+      .menu-mas > span {
+        display: grid;
+        grid-template-columns: 34px 1fr;
+        gap: 11px;
+        align-items: center;
+        padding: 9px 10px;
+        border-radius: 12px;
+        font-weight: 650;
+        font-size: 14px;
+      }
+      .menu-mas > span.si {
+        background: var(--orbg);
+      }
+      .menu-mas > span i {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+      }
+      .menu-mas > span i svg {
+        width: 17px;
+        height: 17px;
+      }
+      .menu-mas small {
+        display: block;
+        font-weight: 500;
+        font-size: 12px;
+        color: var(--tx3);
+        margin-top: 1px;
+      }
+      /* Las ofertas */
+      .oferta-d {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 10px;
+        align-items: center;
+        padding: 9px 10px;
+        border-radius: 13px;
+        background: var(--sup2);
+        font-size: 13px;
+      }
+      .oferta-d b {
+        display: block;
+        font-size: 13.5px;
+      }
+      .oferta-d small {
+        color: var(--tx3);
+      }
+      .etiqueta-of {
+        min-width: 44px;
+        height: 28px;
+        padding: 0 8px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 13px;
+        color: #fff;
+        background: linear-gradient(145deg, #3cc07f, #06934e);
+      }
+      .of-fila {
+        display: grid;
+        gap: 8px;
+      }
+      .of-fila .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
       /* Las secciones de Comida */
       .sec-c {
         display: grid;
@@ -2992,13 +3090,13 @@
       }
       .lado-d {
         display: grid;
-        gap: 12px;
+        gap: 9px;
       }
       .caja-d {
         background: var(--sup);
         border: 1px solid var(--borde);
         border-radius: 20px;
-        padding: 14px 16px;
+        padding: 12px 15px;
       }
       .caja-d h4 {
         margin: 0 0 8px;
@@ -3997,6 +4095,7 @@
           <button data-e="uber" aria-pressed="false">Carta online › Uber Eats</button>
           <button data-e="traer" aria-pressed="false">La primera vez</button>
           <button data-e="subir" aria-pressed="false">Subir a Uber Eats</button>
+          <button data-e="oferta" aria-pressed="false">Una oferta</button>
           <button data-e="glovo" aria-pressed="false">Carta online › Glovo</button>
           <button data-e="movil" aria-pressed="false">Móvil · Uber Eats</button>
         </div>
@@ -4033,13 +4132,46 @@
                     <small>Carta</small>
                     <h2>Comida</h2>
                   </div>
-                  <div class="acciones">
+                  <div class="acciones con-mas">
+                    <span class="bt bt-mas abierto" aria-label="Más"
+                      ><svg class="i" viewBox="0 0 24 24">
+                        <circle cx="5" cy="12" r="2" fill="currentColor" />
+                        <circle cx="12" cy="12" r="2" fill="currentColor" />
+                        <circle cx="19" cy="12" r="2" fill="currentColor" /></svg
+                    ></span>
                     <span class="bt bt-an"
                       ><svg class="i"><use href="#i-Negocio" /></svg>Análisis</span
                     >
                     <span class="bt pri"
                       ><svg class="i"><use href="#i-Anadir" /></svg>Nuevo plato</span
                     >
+                    <div class="menu-mas">
+                      <span class="si"
+                        ><i style="background: linear-gradient(145deg, #b498ff, #6a3fc9)"
+                          ><svg class="i"><use href="#i-Fogon" /></svg></i
+                        ><span
+                          >Importar tu carta<small
+                            >Una foto o un PDF: la IA crea las secciones y los platos</small
+                          ></span
+                        ></span
+                      >
+                      <span
+                        ><i style="background: linear-gradient(145deg, #ffa24a, #c25e00)"
+                          ><svg class="i"><use href="#i-Rejilla" /></svg></i
+                        ><span
+                          >Nueva sección<small>Entrantes, Arroces, Para compartir…</small></span
+                        ></span
+                      >
+                      <span
+                        ><i style="background: linear-gradient(145deg, #6fb7e8, #2f6fb0)"
+                          ><svg class="i"><use href="#i-Anadir" /></svg></i
+                        ><span
+                          >Añadir varios platos<small
+                            >Nombre y precio, uno detrás de otro</small
+                          ></span
+                        ></span
+                      >
+                    </div>
                   </div>
                 </div>
                 <div class="tipos-arriba">
@@ -4417,7 +4549,8 @@
                         >Precio en Uber
                       </h4>
                       <p>
-                        El de sala más lo que tú digas. El de un plato se cambia en él (en naranja).
+                        El de sala más lo que digas. <b>Un plato con su precio</b> se escribe en la
+                        lista: queda fijo, en naranja.
                       </p>
                       <div class="regla">
                         <span class="campo"
@@ -4435,8 +4568,8 @@
                         >Lo agotado, solo
                       </h4>
                       <p>
-                        Lo que agotas en Estook o en la caja se agota en Uber al momento, y vuelve
-                        cuando lo vuelves a poner. Sin subir nada.
+                        Lo que agotas en Estook o en la caja se agota en Uber al momento, sin subir
+                        nada.
                       </p>
                     </div>
                     <div class="caja-d">
@@ -4445,10 +4578,25 @@
                           ><svg class="i"><use href="#i-Reloj" /></svg></i
                         >Horario en Uber
                       </h4>
-                      <p>El de tu local, el de Ajustes › Tu local.</p>
-                      <div class="horas">
-                        <b>L–J</b><span>13:00–16:00 · 20:00–23:30</span> <b>V–S</b
-                        ><span>13:00–16:30 · 20:00–00:30</span> <b>D</b><span>13:00–16:30</span>
+                      <p>El de Ajustes › Tu local. Sube con la carta.</p>
+                    </div>
+                    <div class="caja-d">
+                      <h4>
+                        <i style="background: linear-gradient(145deg, #3cc07f, #06934e)"
+                          ><svg class="i"><use href="#i-Estrella" /></svg></i
+                        >Ofertas en Uber
+                        <span
+                          class="bt"
+                          style="height: 32px; padding: 0 11px; font-size: 13px; margin-left: auto"
+                          ><svg class="i"><use href="#i-Anadir" /></svg>Nueva</span
+                        >
+                      </h4>
+                      <div class="oferta-d">
+                        <span class="etiqueta-of">2x1</span>
+                        <span
+                          ><b>Hamburguesa IKATZ</b
+                          ><small>Viernes y sábados, 20:00–23:30</small></span
+                        >
                       </div>
                     </div>
                     <div class="pie-d">
@@ -4697,6 +4845,112 @@
         </div>
       </div>
 
+      <!-- ═══ 5b · Una oferta en Uber Eats ═══ -->
+      <div class="marco" data-escena="oferta" hidden>
+        <div class="lienzo">
+          <div class="app">
+            <aside class="lado" data-lado="Carta online"></aside>
+            <div class="derecha">
+              <div class="arriba">
+                <span class="miga">Carta / Carta online / <b>Uber Eats</b></span>
+                <span class="buscador"
+                  ><svg class="i"><use href="#i-Buscar" /></svg>Buscar productos, personas…</span
+                >
+                <span class="redondo"
+                  ><svg class="i"><use href="#i-Avisos" /></svg
+                ></span>
+                <span class="yo">R</span>
+              </div>
+              <div class="cuerpo"></div>
+              <div class="velo"></div>
+              <section class="hoja">
+                <header>
+                  <span
+                    class="etiqueta-of"
+                    style="width: 44px; height: 44px; border-radius: 13px; font-size: 15px"
+                    >2x1</span
+                  >
+                  <div>
+                    <h3>Nueva oferta en Uber Eats</h3>
+                    <small class="tenue">Sale en Uber con su etiqueta, en el plato</small>
+                  </div>
+                  <span class="redondo"
+                    ><svg class="i"><use href="#i-Cerrar" /></svg
+                  ></span>
+                </header>
+                <div class="dentro">
+                  <div class="of-fila">
+                    <p class="etq">Qué oferta</p>
+                    <div class="chips">
+                      <span class="chip si">2x1</span>
+                      <span class="chip">% de descuento</span>
+                      <span class="chip">Precio rebajado</span>
+                      <span class="chip"
+                        >Más<svg class="i"><use href="#i-FlechaAbajo" /></svg
+                      ></span>
+                    </div>
+                  </div>
+                  <div class="of-fila">
+                    <p class="etq">En qué platos</p>
+                    <div class="chips">
+                      <span class="chip"
+                        >Hamburguesa IKATZ<svg class="i"><use href="#i-Cerrar" /></svg
+                      ></span>
+                      <span class="chip" style="border-style: dashed"
+                        ><svg class="i"><use href="#i-Anadir" /></svg>Añadir plato</span
+                      >
+                    </div>
+                  </div>
+                  <div class="dos">
+                    <div>
+                      <p class="etq">Cuándo</p>
+                      <span class="campo"
+                        >Del 19 al 31 de diciembre<svg class="i fl">
+                          <use href="#i-Calendario" /></svg
+                      ></span>
+                    </div>
+                    <div>
+                      <p class="etq">A qué horas</p>
+                      <span class="campo"
+                        >Vie y sáb, 20:00–23:30<svg class="i fl"><use href="#i-Reloj" /></svg
+                      ></span>
+                    </div>
+                  </div>
+                  <div class="of-fila">
+                    <p class="etq">Para quién</p>
+                    <div class="chips">
+                      <span class="chip si">Todos los clientes</span>
+                      <span class="chip">Solo los nuevos</span>
+                    </div>
+                  </div>
+                  <div class="aviso-suave">
+                    <span class="ico" style="background: linear-gradient(145deg, #3cc07f, #06934e)"
+                      ><svg class="i"><use href="#i-Dinero" /></svg
+                    ></span>
+                    <span
+                      ><b>La segunda hamburguesa la pagas tú</b>, como en la web de Uber. Estook la
+                      resta en lo que te deja el plato y en tus informes.</span
+                    >
+                  </div>
+                  <div class="aviso-suave">
+                    <span class="ico" style="background: linear-gradient(145deg, #ff7d6a, #c43a22)"
+                      ><svg class="i"><use href="#i-Agotado" /></svg
+                    ></span>
+                    <span>Si la hamburguesa se agota, <b>la oferta se esconde con ella</b>.</span>
+                  </div>
+                </div>
+                <footer>
+                  <span class="bt txt">Ahora no</span>
+                  <span class="bt pri"
+                    ><svg class="i"><use href="#i-Hecho" /></svg>Crear la oferta</span
+                  >
+                </footer>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- ═══ 6 · Carta online › Glovo ═══ -->
       <div class="marco" data-escena="glovo" hidden>
         <div class="lienzo">
@@ -4808,7 +5062,7 @@
                           ><svg class="i"><use href="#i-Dinero" /></svg></i
                         >Precio en Glovo
                       </h4>
-                      <p>El de sala más lo que tú digas. El de un plato se cambia en él.</p>
+                      <p>El de sala más lo que digas. Un plato con su precio, fijo en la lista.</p>
                       <div class="regla">
                         <span class="campo"
                           >+ 20 %<svg class="i fl"><use href="#i-FlechaAbajo" /></svg
@@ -4837,6 +5091,14 @@
                         >Lo agotado, solo
                       </h4>
                       <p>Lo que agotas en Estook o en la caja se agota en Glovo al momento.</p>
+                    </div>
+                    <div class="caja-d">
+                      <h4>
+                        <i style="background: linear-gradient(145deg, #3cc07f, #06934e)"
+                          ><svg class="i"><use href="#i-Estrella" /></svg></i
+                        >Ofertas en Glovo
+                      </h4>
+                      <p>Se crean en el panel de Glovo. <b>Estook las cuenta en cada pedido.</b></p>
                     </div>
                     <div class="pie-d">
                       <svg class="i" style="width: 16px; height: 16px; color: var(--ate)">
@@ -4986,6 +5248,10 @@
             'Un botón junto a «Nuevo plato», en Comida y en Bebidas. Abre el análisis de toda la carta.',
           ],
           [
+            '«⋯», a la izquierda',
+            'Importar tu carta (la IA la lee y crea secciones y platos), Nueva sección y Añadir varios platos. Unir un plato al almacén se hace en su ficha.',
+          ],
+          [
             'Agotados, en rojo',
             'Solo sale si hay alguno, como hoy. Lo que agotas aquí se agota también en Uber Eats y en Glovo.',
           ],
@@ -5045,6 +5311,20 @@
           ],
           ['Lo que está en marcha', 'Los pedidos que ya están entrando no se tocan.'],
         ],
+        oferta: [
+          [
+            'Como en Uber, desde Estook',
+            '2x1, un tanto por ciento o un precio rebajado, en los platos que elijas, con sus días y sus horas. Uber le pone su etiqueta.',
+          ],
+          [
+            'Lo que cuesta, a la vista',
+            'El descuento lo paga el local, como cuando se crea en Uber. Estook lo resta en lo que deja cada plato.',
+          ],
+          [
+            'Con lo agotado',
+            'Si el plato se agota, la oferta se esconde con él, y vuelve cuando lo repones.',
+          ],
+        ],
         glovo: [
           [
             'Igual que Uber',
@@ -5057,6 +5337,10 @@
           [
             'Sin traer',
             'Glovo no deja leer su carta: la primera vez se sube la tuya, con su precio de Glovo.',
+          ],
+          [
+            'Las ofertas, en Glovo',
+            'Glovo aún no deja crearlas desde fuera a los restaurantes. Se crean en su panel y Estook las cuenta en cada pedido.',
           ],
         ],
         movil: [

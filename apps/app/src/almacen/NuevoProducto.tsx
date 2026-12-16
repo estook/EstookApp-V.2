@@ -24,6 +24,7 @@ import {
   type LoQuePuedeSer,
   type Presentacion,
   type Zona,
+  laCategoriaQueSeProponeParaLaBebida,
 } from '@estook/dominio';
 import {
   Boton,
@@ -274,10 +275,15 @@ export function NuevoProducto({
   const todas = [...categorias, ...creadas.filter((c) => !categorias.some((d) => d.id === c.id))];
   const delGrupo = queEs === null ? [] : todas.filter((c) => grupoDe(c) === queEs);
   const conCategorias = queEs !== null && llevaCategorias(zona);
+  // Dada de alta a mano, una bebida propone su categoría por su nombre o su marca: la Mahou
+  // Roja, Cervezas (0190, apartado 2). Se cambia con un toque.
+  const porSuNombre = queEs === 'bebida' ? laCategoriaQueSeProponeParaLaBebida(nombre) : null;
   const categoriaPropuesta =
-    elegida === null
-      ? undefined
-      : delGrupo.find((c) => sinAcentosSimple(c.nombre) === sinAcentosSimple(elegida.categoria));
+    elegida !== null
+      ? delGrupo.find((c) => sinAcentosSimple(c.nombre) === sinAcentosSimple(elegida.categoria))
+      : porSuNombre === null
+        ? undefined
+        : delGrupo.find((c) => sinAcentosSimple(c.nombre) === sinAcentosSimple(porSuNombre));
   const categoriaId = !conCategorias
     ? ''
     : categoriaElegida === null

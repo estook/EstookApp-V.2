@@ -1369,6 +1369,8 @@ export {
   TOPES_DE_LA_DOSIS,
   elNombreDeLaRacion,
   elProductoDelCafe,
+  elTipoDeLaBebida,
+  laCategoriaQueSeProponeParaLaBebida,
   laPaginaDeLaBebida,
   lasRacionesQueSeProponen,
   queEsLaBebida,
@@ -1378,6 +1380,7 @@ export type {
   CafeDeSerie,
   ProductoQueSeMira,
   QueEsLaBebida,
+  TipoDeBebida,
   RacionQueSePropone,
 } from './bebidas.ts';
 

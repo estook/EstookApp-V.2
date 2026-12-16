@@ -1,8 +1,7 @@
 # 0190 · La Carta en su sitio, y a domicilio: Análisis arriba, Uber y Glovo en Carta online
 
 **Fecha:** 16 de diciembre de 2026
-**Estado:** **propuesta, con su maqueta**: [`la-carta-en-su-sitio-y-a-domicilio.html`](../maquetas/la-carta-en-su-sitio-y-a-domicilio.html).
-Espera el visto bueno de Richi. No se programa nada hasta entonces.
+**Estado:** **aprobada** (Richi, 16-dic), con los cambios del apartado 8 ya en su maqueta: [`la-carta-en-su-sitio-y-a-domicilio.html`](../maquetas/la-carta-en-su-sitio-y-a-domicilio.html).
 **Sale de:** Richi, 16-dic. La Carta de la app sigue igual que antes, aunque el 13-dic aprobó las maquetas
 de la 0185 («se supone que la pestaña de carta iba a cambiar… si me pasas maquetas y yo las acepto, hazlo»).
 Además:
@@ -166,3 +165,58 @@ Todo, con su fuente, en [lo investigado](../legal/lo-investigado.md), F7 (Uber) 
 - **Glovo**: subir la carta (5 veces al día), lo agotado y el precio de un plato, y que no deja leer su carta.
 
 Se leyó el 16-dic en la documentación oficial de las dos.
+
+## 8 · Lo que respondió Richi (16-dic), y lo que cambia
+
+**Aprobada, con el orden** (PR #280 fusionada): «el orden nuevo está de locos… manos a la obra». Pidió pulir
+cinco detalles; la maqueta ya los lleva (botón «Una oferta» y el «⋯» abierto en Comida).
+
+1. **«⋯», a la izquierda de Análisis** (Comida: «⋯» · Análisis · Nuevo plato). Dentro: **Importar tu
+   carta** (la IA lee la carta y crea secciones y platos; ya existe, `LeerTuCarta`), **Nueva sección** y
+   **Añadir varios platos** (0185: se queda). **«Desde el almacén» sale de la Carta › Comida** (Richi: «eso
+   se hace en cada producto dentro de su ficha»): unir un plato a su producto ya se hace en su ficha
+   («Vincular al almacén»). En **Bebidas**, igual: «⋯» (Importar tu carta y Tipos de bebida) · Análisis ·
+   Añadir bebida; y lo que se vende tal cual se añade con «Añadir bebida › Del almacén» (0185, 5.3).
+2. **La Mahou Roja, y las marcas que no dicen «cerveza»** (Richi: «adelántate… ¿cómo lo hacen las top?»).
+   En los TPV grandes nadie adivina por el nombre: **cada artículo está en una categoría que elige el
+   dueño**. En Estook es la categoría del almacén (0185, 1 · 3). Por eso:
+   - **Manda la categoría**: Aguas, Refrescos, Zumos, Cervezas, Vinos y cava, Licores y destilados.
+     Decide la página del TPV, las raciones (el barril de Mahou, en caña, doble y jarra), las copas y el
+     «¿Con qué?».
+   - **Sin ella** (lo dado de alta antes de la 1 · 3, en «Bebidas con alcohol»), **la marca**: unas cien de
+     las que hay en cualquier bar de España (Mahou, Estrella, Alhambra, Coca-Cola, Schweppes, Lanjarón,
+     Tanqueray…). Solo se miran en lo que ya está en las bebidas: «Estrella» no dice nada en la cocina.
+   - **Al dar de alta una bebida a mano**, la categoría sale propuesta por la marca (la Mahou Roja,
+     Cervezas) y se cambia con un toque.
+   - **Lo que nada dice** («La Virgen Jamonera» sin categoría) va a «Bebidas», a la vista, y se coloca con
+     su categoría. En «La Carta en su sitio · 2», cada bebida dice su tipo y se cambia ahí mismo.
+   - Hecho en su PR (rama `las-bebidas-por-su-categoria`), con la prueba que fallaba antes.
+3. **Un precio solo para un plato**, en Uber y en Glovo: sí, ya estaba (apartado 4). Se escribe en la lista
+   y queda fijo, en naranja; la regla del tanto por ciento no lo toca. La maqueta lo dice más claro.
+4. **Las ofertas (2x1 y demás)**. Lo leído (en lo investigado):
+   - **Uber sí deja crearlas desde fuera**: su API de ofertas crea, lista y quita ofertas en la tienda: 2x1
+     (`BOGO`), tanto por ciento, descuento fijo, plato gratis, plato rebajado y envío gratis, con fechas,
+     horas y para todos o solo los nuevos. El 2x1 se dice con el código del plato en la carta subida.
+     **Las que se crean en la web de Uber no se ven desde fuera**: por eso, también aquí, manda Estook.
+   - **Glovo aún no**: su modelo de ofertas está en pruebas y **sin restaurantes** («Food partners excluded
+     for the moment»). Se crean en su panel; Estook las lee en cada pedido, que dice lo que pagó el local y
+     lo que pagó Glovo.
+   - **Propuesta (maqueta, «Una oferta»)**: en Carta online › Uber Eats, una caja «Ofertas en Uber» y
+     «Nueva»: qué oferta (2x1, % de descuento, precio rebajado; las demás en «Más»), en qué platos, cuándo
+     y para quién. **El descuento lo paga el local**, como en Uber, y Estook lo resta en lo que deja cada
+     plato. Si el plato se agota, la oferta se esconde con él.
+   - **Va en M29 · 2, después de subir la carta** (hacen falta los códigos de los platos en Uber).
+     **[VERIFICAR] con Uber**: qué permiso pide su API de ofertas (su página dice que hay que tener los
+     permisos aprobados) y cómo llega el 2x1 en el pedido. Se pregunta en el mismo caso de Uber.
+5. **La auditoría**: sí, en su sitio. Después de las cuatro entregas del apartado 6 y antes de Pay · 2.
+
+**La entrega 1 en tres partes** (lo decidió la IA, como la 1 de la 0185: cada una se prueba sola):
+
+- **La Carta en su sitio · 1 · La Carta en cuatro**: la barra en cuatro (Comida, Bebidas, Menús y Carta
+  online), Comida y Bebidas cada una con lo suyo, Análisis arriba en una página para toda la carta (Comida
+  · Bebidas · Todo) y el «⋯». Sin migración.
+- **· 2 · Los tipos de bebida**: Bebidas por tipos, con lo que son para Hacienda y cuándo salen; «Monta tus
+  bebidas» como la misma pantalla; y Canales, a Integraciones.
+- **· 3 · Los tres caminos**: del almacén con su ración, el combinado y los cafés sin escandallos.
+
+El arreglo de la Mahou va antes, en su propia PR: es un fallo y no espera a la pantalla.

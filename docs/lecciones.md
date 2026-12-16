@@ -1577,3 +1577,9 @@
      Glovo · 2, sin que ESTADO lo dijera. Richi vio la Carta igual y pensó que no se iba a hacer. **ESTADO dice
      siempre qué maquetas aprobadas faltan y en qué puesto van; lo aprobado y sin empezar no se adelanta con
      otra cosa sin decirlo** (0190).
+
+336. **Si el dato existe, no se adivina.** La 1 · 3 (14-dic) puso cada bebida del almacén en su categoría
+     (Cervezas, Refrescos…), pero «Monta tus bebidas» siguió eligiendo la página del TPV por el nombre: la
+     Mahou Roja, que no dice «cerveza», fue a «Bebidas». **Al añadir un dato nuevo, se busca todo lo que
+     antes lo adivinaba y se le hace leerlo** (el efecto rebote, al revés); adivinar queda solo para lo que
+     no lo tiene, y con su prueba (0190, apartado 8).

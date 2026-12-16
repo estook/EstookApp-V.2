@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Las respuestas de Richi a la 0190, en su [apartado 8](decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md): la entrega 1 en tres partes (la Carta en cuatro, los tipos de bebida, los tres caminos); el arreglo de la Mahou antes, en su PR; unas cien marcas de bares de España para lo que no tiene categoría, solo en lo que ya es bebida; la categoría propuesta por la marca al dar de alta; en Bebidas, el mismo «⋯» que en Comida, con Tipos de bebida dentro; y las ofertas de Uber en M29 · 2, después de subir la carta.
 - Los de la Carta en su sitio y a domicilio, en la [0190](decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md), apartado 5: Uber y Glovo dentro de Carta online, con pestañas, y no un apartado nuevo; de serie, el precio de sala tal cual; la carta se sube a mano; y la primera vez se junta por el nombre, con lo dudoso en naranja.
 - Los de conectar Uber, en la [0189](decisiones/0189-conectar-uber-sin-quedarse-atascado.md), apartado 3: Uber pide la cuenta siempre, no solo al cambiarla; la tienda que Uber ya dejó integrada se da por conectada (si Estook acepta sus pedidos lo dirá el pedido de prueba); el texto de Uber, tal cual; y el botón de otra cuenta, sin maqueta nueva.
 - Los del orden del 15-dic, en la [0188](decisiones/0188-el-orden-del-15-dic.md), apartado 4: la ronda única junta lo de M29 y del IVA de cada plato; donde dos pasos dicen lo mismo, manda el más nuevo; y de Toast solo lo que dice cada página.

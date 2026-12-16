@@ -12,6 +12,7 @@ import {
   entornoDeUber,
   firmarComoUber,
   laFirmaEsDeUber,
+  laIntegracionEstaActiva,
   lasTiendasDelDueno,
   lasTiendasDeUber,
   laTiendaDelLocal,
@@ -308,6 +309,15 @@ describe('el de verdad', () => {
     expect(direccion.searchParams.get('client_id')).toBe('mi-id');
     expect(direccion.searchParams.get('redirect_uri')).toBe('https://x.test/vuelta');
     expect(direccion.searchParams.get('state')).toBe('e1');
+    // Que pida la cuenta aunque el navegador recuerde otra (0189; referencia «Get User Authorization»).
+    expect(direccion.searchParams.get('prompt')).toBe('login');
+  });
+
+  it('lee si Estook ya está integrado en la tienda, con el nombre de hoy y el de antes (0189)', () => {
+    expect(laIntegracionEstaActiva({ store_id: 't', integration_enabled: true })).toBe(true);
+    expect(laIntegracionEstaActiva({ pos_integration_enabled: true })).toBe(true);
+    expect(laIntegracionEstaActiva({ integration_enabled: false })).toBe(false);
+    expect(laIntegracionEstaActiva(null)).toBe(false);
   });
 });
 

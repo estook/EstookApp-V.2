@@ -18,6 +18,7 @@ import { losMinutosDeLlevar } from '../consultas/para-llevar.ts';
 import { lasIntegracionesDelLocal, type LasIntegraciones } from '../consultas/para-llevar.ts';
 import {
   NOMBRE_DE_LA_LINEA_DEL_TOTAL,
+  activarEnUber,
   borrarLasConexiones,
   elTokenDeEstook,
   elTokenDelDueno,
@@ -135,11 +136,8 @@ export const conectarLaTiendaDeUber = comando<{ tienda_id: string }, TiendaConec
     );
     // El token del dueño se usa aquí y se tira con la conexión a medias.
     await borrarLasConexiones(contexto, localId);
-    try {
-      await uber.activar(token, tienda.id, localId);
-    } catch (fallo) {
-      enCristiano(fallo, 'conectar');
-    }
+    // Si Uber dice que no, el fallo deshace lo de arriba: la tienda y el token siguen para reintentar.
+    await activarEnUber(contexto, uber, token, tienda.id, localId);
     // El tiempo de Ajustes, a Uber: con él manda al repartidor.
     await mandarElTiempoAUber(
       contexto,

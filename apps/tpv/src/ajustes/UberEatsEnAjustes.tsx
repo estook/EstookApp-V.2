@@ -351,6 +351,17 @@ export function HojaDeConectarUber({
           <p className="letra-[13px] text-texto-suave">
             Con más de un local en Estook, cada uno conecta la suya.
           </p>
+          {/* Si Uber no deja conectar con esta cuenta, se prueba con otra sin salir (0189). */}
+          {error?.codigo === 'uber_no_acepta' && (
+            <button
+              type="button"
+              disabled={ocupado}
+              onClick={() => void entrar()}
+              className="self-start rounded-[10px] py-e1 letra-[14px] font-bold text-naranja underline-offset-2 hover:underline disabled:opacity-60"
+            >
+              Entrar con otra cuenta
+            </button>
+          )}
         </div>
       )}
 

@@ -479,6 +479,16 @@ export function cuerpoDelAlta(localId: string) {
   };
 }
 
+/**
+ * Lo que dice `GET /v1/eats/stores/{id}/pos_data` de si la integración de Estook está encendida:
+ * `integration_enabled`, o `pos_integration_enabled`, su nombre de antes (referencia «Get Integration
+ * Details», leída el 16-dic).
+ */
+export function laIntegracionEstaActiva(leido: unknown): boolean {
+  const datos = objeto(leido);
+  return datos['integration_enabled'] === true || datos['pos_integration_enabled'] === true;
+}
+
 // ── El puerto ────────────────────────────────────────────────────────────────
 
 /** Uber no contesta, o contesta un 5xx: se puede reintentar. */
@@ -496,11 +506,14 @@ export class UberNoContesta extends Error {
 export class UberNoLoAcepta extends Error {
   readonly estado: number;
   readonly codigo: string | null;
+  /** Lo que dice Uber, tal cual (su «message»). */
+  readonly porque: string;
   constructor(estado: number, codigo: string | null, porque: string) {
     super(`Uber no lo acepta (${String(estado)}${codigo === null ? '' : ` ${codigo}`}): ${porque}`);
     this.name = 'UberNoLoAcepta';
     this.estado = estado;
     this.codigo = codigo;
+    this.porque = porque;
   }
 }
 
@@ -524,6 +537,11 @@ export interface Uber {
   tokenDelDueno(codigo: string, vuelta: string): Promise<string>;
   tiendasDelDueno(tokenDelDueno: string): Promise<TiendaDeUber[]>;
   activar(tokenDelDueno: string, tiendaId: string, localId: string): Promise<void>;
+  /**
+   * Si Estook ya está integrado en esa tienda (`GET /v1/eats/stores/{id}/pos_data`, con el token de
+   * Estook): Uber puede dejarla integrada él mismo, como la tienda de prueba (0189).
+   */
+  yaEstaIntegrada(tiendaId: string): Promise<boolean>;
   desactivar(tiendaId: string): Promise<void>;
 
   /** El token de Estook, que dura 30 días: se pide pocas veces y se guarda en la base. */
@@ -630,6 +648,9 @@ export function uberDeVerdad(
         scope: ALCANCE_DEL_ALTA,
         redirect_uri: vuelta,
         state: estado,
+        // Que Uber pida siempre la cuenta, aunque el navegador recuerde otra (0189): si no, entra
+        // solo con la última y «Entrar con otra cuenta» vuelve a la misma.
+        prompt: 'login',
       });
       return `${dominios.autorizar}/oauth/v2/authorize?${consulta.toString()}`;
     },
@@ -656,6 +677,17 @@ export function uberDeVerdad(
         `${dominios.api}/v1/eats/stores/${encodeURIComponent(tiendaId)}/pos_data`,
         tokenDelDueno,
         cuerpoDelAlta(localId),
+      );
+    },
+
+    async yaEstaIntegrada(tiendaId) {
+      const { token: suyo } = await this.tokenDeEstook();
+      return laIntegracionEstaActiva(
+        await pedir(
+          'GET',
+          `${dominios.api}/v1/eats/stores/${encodeURIComponent(tiendaId)}/pos_data`,
+          suyo,
+        ),
       );
     },
 

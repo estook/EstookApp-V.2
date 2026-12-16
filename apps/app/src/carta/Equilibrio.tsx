@@ -1,6 +1,12 @@
 import { Aviso, Cargando, ConMasInfo, EstadoVacio, Mosaico, Proporcion, Tarjeta } from '@estook/ui';
 import { MAXIMO_DE_PLATOS_POR_SECCION, type EquilibrioDeUnaSeccion } from '@estook/dominio';
 import { usarLectura } from '../ganchos/usarLectura.ts';
+import { soloLoDeLaCarta, type MiCarta } from './contrato.ts';
+import {
+  entraEnLoQueSeAnaliza,
+  lasSeccionesDeBebidas,
+  type LoQueSeAnaliza,
+} from './comidaYBebidas.ts';
 import { comoDinero } from '../almacen/contrato.ts';
 import type { EquilibrioDeLaCarta } from './contrato.ts';
 
@@ -82,10 +88,15 @@ function UnaSeccion({ seccion }: { readonly seccion: EquilibrioDeUnaSeccion }) {
   );
 }
 
-export function Equilibrio() {
+/**
+ * El equilibrio de la carta, de **lo que se mira** en Análisis (0190): Comida, Bebidas o Todo. Las
+ * secciones se reparten como en la Carta (`comidaYBebidas.ts`), por su nombre.
+ */
+export function Equilibrio({ que = 'todo' }: { readonly que?: LoQueSeAnaliza }) {
   const consulta = usarLectura<EquilibrioDeLaCarta>('el_equilibrio_de_la_carta');
+  const carta = usarLectura<MiCarta>('mi_carta', {}, que !== 'todo');
 
-  if (consulta.isPending) {
+  if (consulta.isPending || (que !== 'todo' && carta.isPending)) {
     return (
       <div className="py-e6">
         <Cargando que="el equilibrio de tu carta" forma="tarjetas" lineas={3} />
@@ -100,26 +111,51 @@ export function Equilibrio() {
       </Aviso>
     );
   }
-  if (datos.secciones.length === 0) {
+  const deBebidas =
+    carta.data === undefined
+      ? null
+      : new Set(
+          (() => {
+            const entera = soloLoDeLaCarta(carta.data);
+            const ids = lasSeccionesDeBebidas(entera);
+            return entera.secciones.filter((s) => ids.has(s.id)).map((s) => s.nombre);
+          })(),
+        );
+  const secciones =
+    que === 'todo' || deBebidas === null
+      ? datos.secciones
+      : datos.secciones.filter((s) =>
+          entraEnLoQueSeAnaliza(deBebidas.has(s.nombre) ? 'bebidas' : 'comida', que),
+        );
+  const conAlgoQueMirar =
+    que === 'todo' ? datos.conAlgoQueMirar : secciones.filter((s) => s.avisos.length > 0).length;
+
+  if (secciones.length === 0) {
     return (
       <Tarjeta>
         <EstadoVacio
           dibujo="platos"
           acento="var(--color-app-carta)"
-          titulo="Sin platos todavía"
+          titulo={que === 'bebidas' ? 'Sin bebidas todavía' : 'Sin platos todavía'}
           frase="Con tu carta puesta, aquí ves si está equilibrada: los precios de cada sección y cuántos platos tiene."
-          sinAccionPorque="Los platos se añaden en Carta."
+          sinAccionPorque={
+            que === 'bebidas'
+              ? 'Las bebidas se añaden en Carta › Bebidas.'
+              : 'Los platos se añaden en Carta.'
+          }
         />
       </Tarjeta>
     );
   }
 
   const titulo =
-    datos.conAlgoQueMirar === 0
-      ? 'Tu carta está equilibrada'
-      : datos.conAlgoQueMirar === 1
+    conAlgoQueMirar === 0
+      ? que === 'bebidas'
+        ? 'Tus bebidas están equilibradas'
+        : 'Tu carta está equilibrada'
+      : conAlgoQueMirar === 1
         ? 'Una sección que mirar'
-        : `${String(datos.conAlgoQueMirar)} secciones que mirar`;
+        : `${String(conAlgoQueMirar)} secciones que mirar`;
 
   return (
     <div className="flex flex-col gap-e4">
@@ -127,7 +163,7 @@ export function Equilibrio() {
         <h2 className="text-titulo font-semibold">{titulo}</h2>
       </ConMasInfo>
       <Mosaico>
-        {datos.secciones.map((seccion) => (
+        {secciones.map((seccion) => (
           <UnaSeccion key={seccion.nombre} seccion={seccion} />
         ))}
       </Mosaico>

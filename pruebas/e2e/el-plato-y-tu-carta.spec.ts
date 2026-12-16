@@ -101,7 +101,8 @@ test('se monta la carta de cero, con su sección, Uber Eats y el historial', asy
 test('la camarera ve la carta, pero no la monta', async ({ page }) => {
   await entrarEnLaApp(page, 'sara@ejemplo.estook.com');
   await abrirSinQueSeCaiga(page, `${APP}#/carta/carta`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Carta' })).toBeVisible();
+  // La Carta en cuatro (0190): se entra en Comida.
+  await expect(page.getByRole('heading', { level: 1, name: 'Comida' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Nuevo plato', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Más opciones de la carta' })).toHaveCount(0);
 });

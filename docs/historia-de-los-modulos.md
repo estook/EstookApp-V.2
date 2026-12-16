@@ -3742,6 +3742,28 @@ tablero, en la ventana de la venta y dentro de la cuenta; la comanda al tocar un
 la ventana de Uber, que se abre una vez y deja entrar con otra cuenta. **La app**: «Por unidades» del alta
 (`PorUnidades`, en `ComoLoCompras.tsx`). Las pruebas: `para-llevar-del-local.prueba.ts` (9 nuevas, vista fallar),
 `uber.prueba.ts` (4, vista fallar) y las e2e `para-llevar.spec.ts` y `almacen.spec.ts`.
+
+### Las bebidas por su categoría
+
+_16 de diciembre de 2026._ Decisión [0190](decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md), apartado 8,
+**sin migración** (#281). La Mahou Roja salía en «Bebidas» porque la página de cada bebida se adivinaba por el
+nombre. **El dominio**: `elTipoDeLaBebida` (primero la categoría del almacén, después unas cien marcas de bares
+de España, después el nombre), del que salen la página del TPV, las raciones, las copas y el «¿Con qué?»; y
+`laCategoriaQueSeProponeParaLaBebida`, que usa el alta del almacén (`NuevoProducto.tsx`) para una bebida escrita
+a mano. Las pruebas: `bebidas.prueba.ts` (3 nuevas, vista fallar).
+
+### La Carta en su sitio · 1 · La Carta en cuatro
+
+_16 de diciembre de 2026._ Decisión [0190](decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md), apartados 2,
+3 y 8, **sin migración**. **La app**: la Carta en Comida, Bebidas, Menús y Canales (`apps.ts`; Análisis fuera
+de la barra y Carta online con la parte 2, por el tope de cinco de B5); el reparto por secciones
+(`comidaYBebidas.ts`: una sección va donde van la mayoría de sus platos; vacía, por su dibujo); `LaCarta` con
+su parte, «⋯ · Análisis · Nuevo plato» arriba y «Desde el almacén» solo en Bebidas; Análisis con Comida, Bebidas
+o Todo (`Carta.tsx`, `Equilibrio.tsx`, `TuZona.tsx`), que sigue al cambiar de pestaña (`?mirar=`, en
+`PantallaDeApp.tsx`); lo dudoso para Hacienda, de toda la carta en las dos partes; y la dirección vieja de «Lo que
+deja», a su sitio nuevo. Las pruebas: `comidaYBebidas.prueba.ts` (3), `apps.prueba.ts` y las e2e de la Carta,
+el esqueleto y qué es cada plato.
+
 ---
 
 ## Apéndice · el primer despliegue y lo que enseñó

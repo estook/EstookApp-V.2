@@ -49,7 +49,7 @@ test('agotados, leer tu carta en PDF y el equilibrio', async ({ page, request },
   await expect(croquetas.getByText('Agotado')).toBeVisible();
   // Y con algo agotado salen las dos pestañas, «Agotados» en rojo (0146).
   await expect(page.getByRole('tab', { name: 'Agotados' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Carta' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Comida' })).toBeVisible();
 
   // «Ya hay» lo devuelve.
   await abrirSinQueSeCaiga(page, `${APP}#/carta/carta/agotados`);
@@ -99,10 +99,27 @@ test('agotados, leer tu carta en PDF y el equilibrio', async ({ page, request },
   ).toBeVisible();
   await expect(page.getByRole('button', { name: /Ensaladilla rusa/ })).toBeVisible();
 
-  // ── El equilibrio ──
-  await abrirSinQueSeCaiga(page, `${APP}#/carta/analisis`);
+  // ── El equilibrio, con el botón «Análisis» de Comida (0190: fuera de la barra) ──
+  await abrirSinQueSeCaiga(page, `${APP}#/carta/carta/por-secciones`);
+  await expect(page.getByRole('navigation', { name: 'Carta' }).getByText('Análisis')).toHaveCount(
+    0,
+  );
+  await page.getByRole('button', { name: 'Análisis', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Una sección que mirar' })).toBeVisible();
   await expect(page.getByText(/franja media/).first()).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Comida', checked: true })).toBeVisible();
+  // Las bebidas, aparte: esta carta no tiene.
+  await page.getByRole('radio', { name: 'Bebidas' }).click();
+  await expect(page.getByText('Sin bebidas todavía')).toBeVisible();
+  // Lo elegido sigue al pasar a Tu zona, y al volver.
+  await page.getByRole('tab', { name: 'Tu zona' }).click();
+  await expect(page.getByRole('radio', { name: 'Bebidas', checked: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Equilibrio' }).click();
+  await expect(page.getByRole('radio', { name: 'Bebidas', checked: true })).toBeVisible();
+  // «‹ Comida» vuelve a la carta.
+  await page.getByRole('radio', { name: 'Comida' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Comida', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Comida' })).toBeVisible();
 });
 
 test('una foto de la carta la lee Fogón, y Estook propone lo mismo', async ({

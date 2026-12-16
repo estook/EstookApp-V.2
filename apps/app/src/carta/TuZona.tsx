@@ -18,6 +18,14 @@ import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { useQueryClient } from '@tanstack/react-query';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
+import { soloLoDeLaCarta, type MiCarta } from './contrato.ts';
+import {
+  entraEnLoQueSeAnaliza,
+  laParteDelPlato,
+  lasSeccionesDeBebidas,
+  type LoQueSeAnaliza,
+  type ParteDeLaCarta,
+} from './comidaYBebidas.ts';
 import { comoDinero } from '../almacen/contrato.ts';
 import {
   comoEstasEnLetra,
@@ -116,8 +124,13 @@ function UnPlato({ plato }: { readonly plato: TuPlatoEnLaZona }) {
   );
 }
 
-export function TuZona() {
+/**
+ * Tu zona, de **lo que se mira** en Análisis (0190): un plato va a Comida o a Bebidas como en la
+ * Carta; el menú del día, que no es un plato de la carta, a Comida.
+ */
+export function TuZona({ que = 'todo' }: { readonly que?: LoQueSeAnaliza }) {
   const { cliente } = usarSesion();
+  const carta = usarLectura<MiCarta>('mi_carta', {}, que !== 'todo');
   const cache = useQueryClient();
   const consulta = usarLectura<MiZona>('mi_zona');
   const [buscando, setBuscando] = useState(false);
@@ -188,6 +201,22 @@ export function TuZona() {
     </div>
   );
 
+  // Lo que se mira (0190): cada plato, a su parte, como en la Carta; el menú del día, a Comida.
+  const entera = carta.data === undefined ? null : soloLoDeLaCarta(carta.data);
+  const deBebidas = entera === null ? null : lasSeccionesDeBebidas(entera);
+  const laParte = (platoId: string | null): ParteDeLaCarta => {
+    const suyo = platoId === null ? undefined : entera?.platos.find((p) => p.id === platoId);
+    return suyo === undefined || entera === null || deBebidas === null
+      ? 'comida'
+      : laParteDelPlato(suyo, entera.secciones, deBebidas);
+  };
+  const platos =
+    analisis === null
+      ? []
+      : que === 'todo'
+        ? analisis.platos
+        : analisis.platos.filter((p) => entraEnLoQueSeAnaliza(laParte(p.platoId), que));
+
   return (
     <div className="flex flex-col gap-e4">
       {error !== null && <ErrorEnCristiano error={error} />}
@@ -229,9 +258,16 @@ export function TuZona() {
             <Aviso tono="info" titulo="No ha encontrado precios para comparar">
               Pocos locales de tu zona publican su carta con precios. Prueba otro día.
             </Aviso>
+          ) : platos.length === 0 ? (
+            <Aviso
+              tono="info"
+              titulo={que === 'bebidas' ? 'Sin bebidas que comparar' : 'Sin comida que comparar'}
+            >
+              Fogón no encontró precios de esto en tu zona. Mira «Todo».
+            </Aviso>
           ) : (
             <Mosaico>
-              {analisis.platos.map((plato) => (
+              {platos.map((plato) => (
                 <UnPlato key={plato.platoId ?? 'menu'} plato={plato} />
               ))}
             </Mosaico>

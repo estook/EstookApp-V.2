@@ -162,9 +162,10 @@ test('se desgrana un plato, el escandallo dice lo que deja en cada canal y la fi
   await page.keyboard.press('Escape');
 
   // ── En la Carta: lo que se vende tal cual, de golpe, y lo que pica ──────────
-  await abrirSinQueSeCaiga(page, `${APP}#/carta/carta/por-secciones`);
-  await page.getByRole('button', { name: 'Más opciones de la carta' }).click();
-  await page.getByRole('button', { name: /^Desde el almacén/ }).click();
+  // «Desde el almacén» vive en Bebidas (0190: en Comida, un plato se une al almacén en su ficha).
+  // Sin bebidas todavía, sale en su vacío.
+  await abrirSinQueSeCaiga(page, `${APP}#/carta/bebidas`);
+  await page.getByRole('button', { name: 'Del almacén' }).click();
   const almacen = page.getByRole('dialog', { name: 'Desde el almacén' });
   // Todo el Almacén (lección 190): la carne, en kilos, también sale.
   await expect(almacen.getByRole('checkbox', { name: /Carne picada/ })).toBeVisible();
@@ -177,8 +178,11 @@ test('se desgrana un plato, el escandallo dice lo que deja en cada canal y la fi
   await almacen.getByRole('textbox', { name: /Precio de Mayonesa/ }).fill('3');
   await almacen.getByRole('button', { name: 'Añadir 2 a la carta' }).click();
   await expect(almacen).toHaveCount(0);
+  // El refresco, en Bebidas; la mayonesa, en Comida.
   await expect(page.getByRole('img', { name: 'Vinculado a Refresco lata' })).toBeVisible();
+  await abrirSinQueSeCaiga(page, `${APP}#/carta/carta/por-secciones`);
   await expect(page.getByRole('img', { name: 'Vinculado a Mayonesa · 50 ml' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Vinculado a Refresco lata' })).toHaveCount(0);
 
   await page.getByRole('button', { name: /^Hamburguesa/ }).click();
   const plato = page.getByRole('dialog', { name: 'Hamburguesa' });

@@ -31,7 +31,7 @@ const APP = 'http://localhost:5174/';
 const LAS_SIETE = [
   { id: 'almacen', nombre: 'Almacén', entra: 'Resumen' },
   { id: 'escandallos', nombre: 'Escandallos', entra: 'Resumen' },
-  { id: 'carta', nombre: 'Carta', entra: 'Carta' },
+  { id: 'carta', nombre: 'Carta', entra: 'Comida' },
   // La Ampliación 4 · 2 (0153): el Calendario ya tiene Personal; entra en él.
   { id: 'calendario', nombre: 'Calendario', entra: 'Calendario' },
   { id: 'equipo', nombre: 'Equipo', entra: 'Resumen' },

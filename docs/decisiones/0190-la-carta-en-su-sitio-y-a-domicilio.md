@@ -220,3 +220,20 @@ cinco detalles; la maqueta ya los lleva (botón «Una oferta» y el «⋯» abie
 - **· 3 · Los tres caminos**: del almacén con su ración, el combinado y los cafés sin escandallos.
 
 El arreglo de la Mahou va antes, en su propia PR: es un fallo y no espera a la pantalla.
+
+**La parte 1, hecha** (rama `la-carta-en-cuatro`). Lo que lleva, y lo que la IA decidió al construirla:
+
+- **Se parte por secciones, no plato a plato**: una sección es de Bebidas si la mayoría de sus platos lo
+  son para Hacienda (bebida con o sin alcohol); vacía, por su dibujo (cerveza, copa, refresco, café…).
+  Unas patatas en «Cervezas» siguen con las cervezas, y un orujo en «Postres», en Postres: una sección no
+  se parte en dos pantallas. Por dentro sigue siendo **una sola carta** (el ticket, el almacén y los
+  informes no cambian).
+- **La barra**: Comida, Bebidas y Menús; **Canales sigue en ella hasta la parte 2**, que la lleva a
+  Integraciones; y **Carta online** entra con la parte 2, en el sitio que deja Canales: una app tiene
+  como mucho cinco apartados (Plan, B5), y Análisis cuenta aunque no se vea en la barra.
+  Análisis, fuera de la barra: el botón de arriba.
+- **Análisis abre lo de la parte desde la que se llega** (Comida o Bebidas), con **Comida · Bebidas ·
+  Todo** para cambiarlo, y lo elegido sigue al pasar de Equilibrio a Tu zona. Desde el buscador, Todo. En
+  Tu zona, el menú del día cuenta como Comida.
+- **«Desde el almacén», en el «⋯» de Bebidas y en su vacío** («Del almacén»), hasta que la parte 3 traiga
+  «Añadir bebida › Del almacén». «Tipos de bebida» llega con la parte 2.

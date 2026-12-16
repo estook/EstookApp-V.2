@@ -118,6 +118,8 @@ export function uberDeMentira({
       laDeCadaLocal.set(local, tienda);
       lo.activadas.push({ tienda, local });
     },
+    // Como la tienda de antes del alta: Uber no la ha dejado integrada (0189).
+    yaEstaIntegrada: async () => false,
     desactivar: async (tienda) => {
       lo.desactivadas.push(tienda);
     },

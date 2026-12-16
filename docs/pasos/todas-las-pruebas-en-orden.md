@@ -167,8 +167,9 @@ En Estook, **Almacén → Productos**:
 ## G · Uber Eats, con la tienda de prueba
 
 **G1 · Conectar** ([Uber Eats](pasos-de-uber-eats.md), el 7; cobrar primero, el 8). **Esto se hace ya, sin
-esperar al final**: M29 · 2 necesita la tienda conectada. Si se para, mándame una captura de dónde (sin la
-contraseña).
+esperar al final**: M29 · 2 necesita la tienda conectada. **Desde la [0189](../decisiones/0189-conectar-uber-sin-quedarse-atascado.md)**
+(después de desplegar la API) Uber pide siempre la cuenta: no hace falta borrar nada del navegador. Si Uber no
+deja conectar, el aviso dice lo que contestó Uber, con su código: **cópiamelo tal cual** (sin la contraseña).
 
 **G2 · El pedido de prueba**, como dice la guía de Uber («Testing Orders», leída el 15-dic): **no hay cuenta
 de cliente de prueba**.

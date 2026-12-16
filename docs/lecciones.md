@@ -1564,3 +1564,8 @@
      rebote, 0186). La 0165 repartió las dos categorías de bebidas del catálogo de referencia en seis (de 22 a 26) y `bd:comprobar-api` siguió esperando 22: el 15-dic dio en rojo una base que estaba bien. **Ahora
      `el-catalogo-que-cuenta-la-api.prueba.ts` compara los seis números del catálogo** (alérgenos, productos,
      categorías, recetas, líneas y objetivos) con la base de las pruebas; se vio fallar con el 22.
+334. **El fallo de un servicio de fuera dice lo que dijo el de fuera, y habla de lo que se estaba haciendo.**
+     Conectar Uber reutilizó el traductor de los fallos de los pedidos: Richi leyó «no deja conectar este
+     pedido» al conectar una tienda, y el código y el porqué de Uber se perdieron, así que no se pudo saber
+     qué pasaba sin adivinar. **Ahora conectar tiene su mensaje, con el código y el texto de Uber, y se apunta
+     en el registro** (0189; `uber-eats.prueba.ts`, vista fallar).

@@ -6,6 +6,7 @@ import { verifactiDeMentira } from '../../servidor/facturacion/verifacti-de-ment
 import { pdfDeMentira } from '../../servidor/infraestructura/pdf.ts';
 import {
   UberNoContesta,
+  UberNoLoAcepta,
   firmarComoUber,
   laFirmaEsDeUber,
   type PedidoDeUber,
@@ -68,6 +69,10 @@ const lo = {
   retrasos: [] as number[],
   tiempos: [] as number[],
   noContesta: false,
+  /** Lo que contesta Uber al alta, si no la deja (0189). */
+  altaRechazada: null as UberNoLoAcepta | null,
+  /** Si Estook ya está integrado en la tienda, porque Uber la dejó así. */
+  integrada: false,
 };
 const TIENDAS: TiendaDeUber[] = [
   {
@@ -91,8 +96,10 @@ const uberDeMentira: Uber = {
   tokenDelDueno: async () => 'token-del-dueno',
   tiendasDelDueno: async () => TIENDAS,
   activar: async (_token, tienda, local) => {
+    if (lo.altaRechazada !== null) throw lo.altaRechazada;
     lo.activadas.push({ tienda, local });
   },
+  yaEstaIntegrada: async () => lo.integrada,
   desactivar: async (tienda) => {
     lo.desactivadas.push(tienda);
   },
@@ -631,5 +638,45 @@ describe('Uber Eats: la tienda', () => {
     expect(await comoDuena(`select 1 from estook.pedido_de_uber where id = 'pedido-7'`)).toEqual(
       [],
     );
+  });
+});
+
+describe('Uber Eats: si Uber no deja el alta (0189)', () => {
+  async function hastaElegir() {
+    const { direccion } = losDatos<{ direccion: string }>(
+      await api.ejecutar(await enLaCaja(), 'empezar_a_conectar_uber', {
+        volver_a: 'https://tpv.estook.com/#/ajustes/integraciones',
+      }),
+    );
+    const estado = new URL(direccion).searchParams.get('state') ?? '';
+    await api.despachador.vueltaDeUber(quien(), 'codigo-de-uber', estado, null);
+  }
+  const conectar = async () =>
+    api.ejecutar(await enLaCaja(), 'conectar_la_tienda_de_uber', { tienda_id: TIENDA });
+
+  it('dice lo que contesta Uber, no guarda nada y se puede volver a pulsar', async () => {
+    lo.altaRechazada = new UberNoLoAcepta(403, 'unauthorized', 'User is not a store admin');
+    lo.integrada = false;
+    await hastaElegir();
+    const resultado = await conectar();
+    expect(elFallo(resultado)).toBe('uber_no_acepta');
+    const porque = JSON.stringify(resultado.estado === 'fallo' ? resultado.detalle : {});
+    expect(porque).toContain('403 · unauthorized');
+    expect(porque).toContain('User is not a store admin');
+    expect(porque).toContain('esta tienda');
+    expect(porque).not.toContain('pedido');
+    // Nada a medias: sin tienda conectada, y la conexión sigue para volver a pulsar.
+    expect((await lasIntegraciones()).uber.tienda).toBeNull();
+    expect((await lasIntegraciones()).uber.conexion?.tiendas).toHaveLength(2);
+  });
+
+  it('si Uber ya la dejó integrada con Estook, queda conectada aunque diga que no al alta', async () => {
+    lo.integrada = true;
+    expect(losDatos<{ nombre: string }>(await conectar()).nombre).toBe('Bar Centro');
+    const conectada = await lasIntegraciones();
+    expect(conectada.plataformas.find((p) => p.id === 'uber_eats')?.estado).toBe('conectada');
+    expect(conectada.uber.conexion).toBeNull();
+    lo.altaRechazada = null;
+    lo.integrada = false;
   });
 });

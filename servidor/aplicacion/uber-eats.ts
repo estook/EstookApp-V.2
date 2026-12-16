@@ -65,6 +65,56 @@ export function enCristiano(fallo: unknown, que: string): never {
   throw fallo;
 }
 
+/**
+ * **Activar Estook en la tienda** (`POST …/pos_data`, con el token del dueño), y qué hacer si Uber
+ * dice que no (0189):
+ * - Si Estook **ya está integrado** en esa tienda (Uber puede dejarla así él mismo, como la tienda de
+ *   prueba: «integrated with provided Client ID»), ya funciona: se da por conectada.
+ * - Si no, el fallo **dice lo que contestó Uber** (su código y su porqué), y se apunta en el registro:
+ *   «Uber no lo deja hacer» sin más no deja saber qué pasa.
+ */
+export async function activarEnUber(
+  contexto: Contexto,
+  uber: Uber,
+  token: string,
+  tiendaId: string,
+  localId: string,
+): Promise<void> {
+  try {
+    await uber.activar(token, tiendaId, localId);
+    return;
+  } catch (fallo) {
+    if (fallo instanceof UberNoLoAcepta && (await yaEstaIntegrada(uber, tiendaId))) return;
+    await apuntarUnFallo(fallo, {
+      mensaje: 'Uber no ha dejado activar Estook en la tienda',
+      correlacionId: contexto.correlacionId,
+    });
+    if (fallo instanceof UberNoContesta) {
+      throw new FalloDeAplicacion('uber_no_contesta', {
+        porque: 'Uber no ha contestado. Vuelve a pulsar «Conectar esta tienda» en un minuto.',
+      });
+    }
+    if (fallo instanceof UberNoLoAcepta) {
+      const dice = fallo.porque.trim();
+      const codigo = [String(fallo.estado), fallo.codigo].filter((c) => c !== null).join(' · ');
+      throw new FalloDeAplicacion('uber_no_acepta', {
+        porque: `Uber no deja conectar esta tienda (${codigo}${dice === '' ? '' : `: «${dice}»`}). Entra con la cuenta del dueño de la tienda en Uber Eats Manager.`,
+        ...(fallo.codigo === null ? {} : { codigoDeUber: fallo.codigo }),
+      });
+    }
+    throw fallo;
+  }
+}
+
+async function yaEstaIntegrada(uber: Uber, tiendaId: string): Promise<boolean> {
+  try {
+    return await uber.yaEstaIntegrada(tiendaId);
+  } catch {
+    // Si tampoco se puede preguntar, cuenta el «no» del alta, que es el que se enseña.
+    return false;
+  }
+}
+
 /** Si la API ya tiene la 0161 en la base: desplegada antes de migrar, lo de Uber no existe aún. */
 export async function hayUberEnLaBase(contexto: Contexto): Promise<boolean> {
   const [fila] = await contexto.sql<{ si: boolean }[]>`

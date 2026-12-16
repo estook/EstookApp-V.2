@@ -59,6 +59,72 @@ const REFRESCO =
   /(refresco|cola|tonica|limon|naranja|gaseosa|bitter|zumo|nestea|aquarius|ginger|soda|red bull|energetica)/;
 
 /**
+ * **Qué tipo de bebida es** (0190, apartado 2: la Mahou Roja iba a «Bebidas»). Como en los TPV
+ * grandes, **manda la categoría del almacén**, que el dueño elige al darla de alta (0185, 1 · 3):
+ * Aguas, Refrescos, Zumos, Cervezas, Vinos y cava, Licores y destilados. Solo si su categoría no lo
+ * dice (las de antes, «Bebidas con alcohol»; o una que creó el local), **la marca**; y después, lo
+ * que diga el nombre. Si nada lo dice, nulo: no se adivina.
+ */
+export type TipoDeBebida = 'agua' | 'refresco' | 'zumo' | 'cerveza' | 'vino' | 'destilado';
+
+const POR_LA_CATEGORIA: readonly (readonly [RegExp, TipoDeBebida])[] = [
+  [/^aguas?\b/, 'agua'],
+  [/^refrescos?\b/, 'refresco'],
+  [/^zumos?\b/, 'zumo'],
+  [/^cervezas?\b/, 'cerveza'],
+  [/^(vinos?|cavas?)\b/, 'vino'],
+  [/^(licores?|destilados?)\b/, 'destilado'],
+];
+
+/**
+ * **Las marcas que se ven en cualquier bar de España**, para lo que se dio de alta antes de las
+ * categorías por tipo. Solo se miran en lo que ya está en las bebidas del almacén: «Estrella» o
+ * «Victoria» no dicen nada en la cocina.
+ */
+const CERVEZA_POR_SU_MARCA =
+  /\b(mahou|estrella|damm|voll ?damm|alhambra|san miguel|cruzcampo|amstel|heineken|ambar|moritz|keler|coronita|corona|guinness|paulaner|leffe|budweiser|desperados|turia|victoria|1906|radler|pilsner|stout|weiss|abadia|carlsberg|grimbergen|affligem|chimay|duvel|franziskaner|erdinger|peroni|moretti|bud|skol|steinburg|ladron de manzanas)\b/;
+const VINO_POR_SU_MARCA =
+  /\b(rueda|priorat|penedes|somontano|jumilla|bierzo|toro|tempranillo|garnacha|mencia|moscato|lambrusco|sangria|tinto de verano|freixenet|codorniu|moet|marques de|vina|protos|pago de)\b/;
+const REFRESCO_POR_SU_MARCA =
+  /\b(coca|pepsi|fanta|sprite|kas|schweppes|7 ?up|seven up|trina|mirinda|fever.?tree|monster|burn|lipton|nestea|aquarius|appletiser|bitter kas|casera|la casera|mosto)\b/;
+const AGUA_POR_SU_MARCA =
+  /\b(font ?vella|lanjaron|bezoya|solan de cabras|vichy|san pellegrino|perrier|evian|aquabona|cabreiroa|mondariz|fuente liviana|veri)\b/;
+const DESTILADO_POR_SU_MARCA =
+  /\b(beefeater|bombay|tanqueray|hendrick.?s|puerto de indias|larios|seagram.?s|barcelo|brugal|bacardi|havana|cacique|legendario|johnnie|ballantine.?s|dyc|cutty|jack daniel.?s|jameson|absolut|smirnoff|eristoff|grey goose|baileys|jagermeister|cointreau|malibu|ruavieja|tequila)\b/;
+
+export function elTipoDeLaBebida(producto: ProductoQueSeMira): TipoDeBebida | null {
+  const categoria = sinAcentos(producto.categoria ?? '').trim();
+  for (const [patron, tipo] of POR_LA_CATEGORIA) if (patron.test(categoria)) return tipo;
+  const nombre = sinAcentos(producto.nombre);
+  if (AGUA.test(nombre) || AGUA_POR_SU_MARCA.test(nombre)) return 'agua';
+  if (CERVEZA.test(nombre) || CERVEZA_POR_SU_MARCA.test(nombre)) return 'cerveza';
+  if (VINO.test(nombre) || VINO_POR_SU_MARCA.test(nombre)) return 'vino';
+  if (DESTILADO.test(`${nombre} `) || DESTILADO_POR_SU_MARCA.test(nombre)) return 'destilado';
+  if (/\bzumos?\b/.test(nombre)) return 'zumo';
+  if (REFRESCO.test(nombre) || REFRESCO_POR_SU_MARCA.test(nombre)) return 'refresco';
+  return null;
+}
+
+const LA_CATEGORIA_DE_CADA_TIPO: Readonly<Record<TipoDeBebida, string>> = {
+  agua: 'Aguas',
+  refresco: 'Refrescos',
+  zumo: 'Zumos',
+  cerveza: 'Cervezas',
+  vino: 'Vinos y cava',
+  destilado: 'Licores y destilados',
+};
+
+/**
+ * **La categoría del almacén que se propone para una bebida nueva**, por su nombre o su marca: al
+ * dar de alta una «Mahou Roja» y decir que es una bebida, sale «Cervezas» marcada (se cambia con un
+ * toque). Nulo si el nombre no lo dice: entonces se elige, como siempre.
+ */
+export function laCategoriaQueSeProponeParaLaBebida(nombre: string): string | null {
+  const tipo = elTipoDeLaBebida({ nombre, unidad: 'ud', categoria: null });
+  return tipo === null ? null : LA_CATEGORIA_DE_CADA_TIPO[tipo];
+}
+
+/**
  * **Si el producto está en las bebidas del almacén.** Hasta la 0185 eran dos categorías, «Bebidas sin
  * alcohol» y «Bebidas con alcohol»; ahora son siete (Aguas, Refrescos, Zumos, Cervezas, Vinos y
  * cava, Licores y destilados, Café e infusiones) y las que cree cada local en Bebida. Las de antes
@@ -81,9 +147,7 @@ export function queEsLaBebida(producto: ProductoQueSeMira): QueEsLaBebida {
   const nombre = sinAcentos(producto.nombre);
   // El vino de cocinar está en las bebidas del almacén, pero no se vende.
   if (/cocinar|cocina$/.test(nombre)) return 'no_es_bebida';
-  if (DESTILADO.test(`${nombre} `) && !VINO.test(nombre) && !CERVEZA.test(nombre)) {
-    return 'botella_para_copas';
-  }
+  if (elTipoDeLaBebida(producto) === 'destilado') return 'botella_para_copas';
   return 'bebida';
 }
 
@@ -105,14 +169,15 @@ export function lasRacionesQueSeProponen(
 ): readonly RacionQueSePropone[] {
   const nombre = sinAcentos(producto.nombre);
   const ml = enMililitros(producto);
-  if (CERVEZA.test(nombre) && (DE_BARRIL.test(nombre) || producto.unidad === 'ml')) {
+  const tipo = elTipoDeLaBebida(producto);
+  if (tipo === 'cerveza' && (DE_BARRIL.test(nombre) || producto.unidad === 'ml')) {
     return [
       { nombre: 'Caña', cantidad: 200, unidad: 'ml', puesta: true },
       { nombre: 'Doble', cantidad: 330, unidad: 'ml', puesta: true },
       { nombre: 'Jarra', cantidad: 500, unidad: 'ml', puesta: false },
     ];
   }
-  if (VINO.test(nombre)) {
+  if (tipo === 'vino' && !/(vermut|vermouth|sangria|tinto de verano)/.test(nombre)) {
     const botella: RacionQueSePropone =
       producto.unidad === 'ud'
         ? { nombre: 'Botella', cantidad: 1, unidad: 'ud', puesta: true }
@@ -146,19 +211,27 @@ export function elNombreDeLaRacion(
 
 /** En qué página del TPV va: Refrescos, Cervezas, Vinos… El agua, a «Pan y agua» (0112). */
 export function laPaginaDeLaBebida(producto: ProductoQueSeMira): string {
-  const nombre = sinAcentos(producto.nombre);
-  if (AGUA.test(nombre)) return 'Pan y agua';
-  if (CERVEZA.test(nombre)) return 'Cervezas';
-  if (VINO.test(nombre)) return 'Vinos';
-  if (REFRESCO.test(nombre)) return 'Refrescos';
-  return 'Bebidas';
+  switch (elTipoDeLaBebida(producto)) {
+    case 'agua':
+      return 'Pan y agua';
+    case 'cerveza':
+      return 'Cervezas';
+    case 'vino':
+      return 'Vinos';
+    case 'refresco':
+    case 'zumo':
+      return 'Refrescos';
+    default:
+      return 'Bebidas';
+  }
 }
 
 /** Si un producto sirve para el «¿Con qué?» de las copas: un refresco que se cuenta por unidades. */
 export function sirveParaLasCopas(producto: ProductoQueSeMira): boolean {
-  const nombre = sinAcentos(producto.nombre);
   return (
-    esDeBebidas(producto) && producto.unidad === 'ud' && REFRESCO.test(nombre) && !AGUA.test(nombre)
+    esDeBebidas(producto) &&
+    producto.unidad === 'ud' &&
+    (elTipoDeLaBebida(producto) === 'refresco' || elTipoDeLaBebida(producto) === 'zumo')
   );
 }
 

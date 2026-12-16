@@ -526,11 +526,12 @@ HECHO       L · La limpieza: fuera Cuaderno, Pulse, Costes, Tareas y las pesta�
 AHORA       → M29 · 1 · 1 · Para llevar del local (0181, hecha)
             → M29 · 1 · 2 · Uber Eats, los pedidos (0183, hecha; falta la tienda de prueba)
             → M29 · Glovo · 1 · Los pedidos (0184, hecha; falta el acceso de Glovo)
-            → El IVA de cada plato (0185: 1 · 1 a 1 · 4) → Las bebidas en su sitio
-            → M12 · La carta online (adelantada, 0185) → M29 · Glovo · 2 · La carta, el cobro y el ticket
-            → AUDITORÍA de Estook TPV, con M29 · 1 dentro, sin nada en medio
-            → M29 · 2 · La carta y lo agotado en Uber → Estook Pay · 2 (0161)
-            → T8 · Android → AUDITORÍA 2
+            → El IVA de cada plato (0185: 1 · 1 a 1 · 3, hechas)
+            → La Carta en su sitio (0190: la Carta en cuatro, los tipos de bebida, los tres caminos)
+            → M29 · 2 · Uber Eats en Carta online (0190: la carta, lo agotado y las ofertas)
+            → M12 · La carta online (adelantada, 0185) → la 1 · 4 y M29 · Glovo · 2
+            → AUDITORÍA de Estook TPV, con M29 dentro, sin nada en medio
+            → Estook Pay · 2 (0161) → T8 · Android → AUDITORÍA 2
 PERSONAS    → (M13 y M14, en la Ampliación) → M15 · Fichajes → M16b · APPCC
 LA CARTA    → M11 · La carta para imprimir (la online, adelantada a AHORA)
 ESENCIAL    → M18 · Traer los datos de otro TPV
@@ -1173,6 +1174,8 @@ _Era «Piloto real», con tres locales durante un mes. Cambiado el 11-nov-2026 (
 **Hecho.** **M29 · 1 · 2 · Uber Eats, los pedidos** ([0183](../decisiones/0183-m29-1-2-uber-eats-los-pedidos.md), migración 0161): conectar la tienda desde Integraciones o desde Estook, los pedidos en Nuevos con su aviso y los 90 s, aceptar (a cocina, como una cuenta de reparto, sin ticket: lo factura Uber) y rechazar con su motivo, «Listo» que se le dice a Uber, «Ya lo recogió», lo que cancela el cliente, pausar y «vamos con retraso», y las ventas en Reparto. **Falta probarlo con la tienda de prueba de Uber.**
 
 **Hecho.** **M29 · Glovo · 1 · Los pedidos** ([0184](../decisiones/0184-m29-glovo-los-pedidos.md), migración 0162; antes que todo lo demás, Richi, 12-dic): conectar con el código del local en dos pasos, los pedidos en Nuevos con su código de recogida, la alergia y cuándo llega el repartidor, aceptar (a cocina sin esperar a Glovo, como una cuenta de reparto, todavía sin ticket), cancelar con su motivo y los 5 € + IVA, «+5», «Pedido listo», recogido y entregado, cerrar la tienda un rato y «Aceptar solos». **Los textos del tablero dicen qué es**, también para Uber y el local. Falta que Glovo dé el acceso para probarlo. **Just Eat, fuera del tablero** (su tablet acepta el pedido).
+
+**Desde el 16-dic** ([0190](../decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md), aprobada por Richi con su maqueta): **M29 · 2 va antes de la auditoría**, dentro de **Carta › Carta online**, con una pestaña por plataforma: cada plato con su interruptor y su precio (uno fijo para un plato, si se quiere), su IVA de llevar, lo agotado al momento, «Subir» a mano y, la primera vez, la carta de Uber traída a Estook; y **las ofertas de Uber** (2x1, tanto por ciento, precio rebajado) creadas desde Estook. Las de Glovo, en su panel, porque su API aún no las deja a los restaurantes.
 
 **Falta.** **El IVA de cada plato** (Richi, 12-dic: hoy todo para llevar va al 10 %, y el alcohol y los refrescos con azúcar van al 21 %; [lo investigado](../legal/lo-investigado.md), A11), con su maqueta primero. Después, **M29 · Glovo · 2 · La carta, el cobro y el ticket** (0184, apartado 3) y **M29 · 2 · La carta y lo agotado en Uber**. Just Eat, después de vender.
 

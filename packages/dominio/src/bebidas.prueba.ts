@@ -3,6 +3,7 @@ import {
   CAFES_DE_SERIE,
   elNombreDeLaRacion,
   elProductoDelCafe,
+  laCategoriaQueSeProponeParaLaBebida,
   laPaginaDeLaBebida,
   lasRacionesQueSeProponen,
   queEsLaBebida,
@@ -92,6 +93,69 @@ describe('«Monta tus bebidas» (T3 · 2 · 2)', () => {
     expect(laPaginaDeLaBebida(producto('Cerveza en botellín', 'ud'))).toBe('Cervezas');
     expect(laPaginaDeLaBebida(producto('Vino rosado', 'ud'))).toBe('Vinos');
     expect(laPaginaDeLaBebida(producto('Tónica', 'ud', 'Bebidas sin alcohol'))).toBe('Refrescos');
+  });
+
+  // **La Mahou Roja iba a «Bebidas»** (Richi, 16-dic; 0190, apartado 2): se adivinaba por el
+  // nombre. Manda la categoría del almacén; sin ella, la marca; y solo después, el nombre.
+  it('la Mahou Roja va a Cervezas: manda la categoría del almacén, y después la marca', () => {
+    // Con su categoría de la 1 · 3, aunque el nombre no diga nada.
+    expect(laPaginaDeLaBebida(producto('Mahou Roja', 'ud', 'Cervezas'))).toBe('Cervezas');
+    expect(laPaginaDeLaBebida(producto('La Virgen Jamonera', 'ud', 'Cervezas'))).toBe('Cervezas');
+    expect(laPaginaDeLaBebida(producto('Viña Ardanza', 'ud', 'Vinos y cava'))).toBe('Vinos');
+    expect(laPaginaDeLaBebida(producto('Kas', 'ud', 'Refrescos'))).toBe('Refrescos');
+    expect(laPaginaDeLaBebida(producto('Zumo de piña', 'ud', 'Zumos'))).toBe('Refrescos');
+    expect(laPaginaDeLaBebida(producto('Lanjarón 50 cl', 'ud', 'Aguas'))).toBe('Pan y agua');
+    // Con las categorías de antes de la 1 · 3, la marca.
+    expect(laPaginaDeLaBebida(producto('Mahou Roja', 'ud'))).toBe('Cervezas');
+    expect(laPaginaDeLaBebida(producto('Estrella Galicia', 'ud'))).toBe('Cervezas');
+    expect(laPaginaDeLaBebida(producto('Alhambra Reserva 1925', 'ud'))).toBe('Cervezas');
+    expect(laPaginaDeLaBebida(producto('Heineken', 'ud'))).toBe('Cervezas');
+    expect(laPaginaDeLaBebida(producto('Coca-Cola Zero', 'ud', 'Bebidas sin alcohol'))).toBe(
+      'Refrescos',
+    );
+    expect(laPaginaDeLaBebida(producto('Fanta naranja', 'ud', 'Bebidas sin alcohol'))).toBe(
+      'Refrescos',
+    );
+    expect(laPaginaDeLaBebida(producto('Font Vella', 'ud', 'Bebidas sin alcohol'))).toBe(
+      'Pan y agua',
+    );
+    // La categoría manda sobre el nombre: un vino que se llama «Cerveza» no existe, pero
+    // un «Tinto de verano» en Refrescos va a Refrescos.
+    expect(laPaginaDeLaBebida(producto('Tinto de verano', 'ud', 'Refrescos'))).toBe('Refrescos');
+  });
+
+  it('el barril de Mahou se vende en caña, doble y jarra; y las copas salen de su categoría', () => {
+    expect(
+      lasRacionesQueSeProponen(producto('Mahou barril 30 l', 'ml', 'Cervezas')).map(
+        (r) => r.nombre,
+      ),
+    ).toEqual(['Caña', 'Doble', 'Jarra']);
+    expect(lasRacionesQueSeProponen(producto('Mahou Clásica', 'ml')).map((r) => r.nombre)).toEqual([
+      'Caña',
+      'Doble',
+      'Jarra',
+    ]);
+    expect(
+      lasRacionesQueSeProponen(producto('Viña Ardanza', 'ml', 'Vinos y cava'))[0]?.nombre,
+    ).toBe('Copa');
+    // Una botella de Licores y destilados es para copas, aunque su nombre no lo diga.
+    expect(queEsLaBebida(producto('Tanqueray', 'ml', 'Licores y destilados'))).toBe(
+      'botella_para_copas',
+    );
+    expect(queEsLaBebida(producto('Mahou Roja', 'ud', 'Cervezas'))).toBe('bebida');
+    // Un refresco de su categoría sirve para el «¿Con qué?», aunque sea por su marca.
+    expect(sirveParaLasCopas(producto('Schweppes', 'ud', 'Refrescos'))).toBe(true);
+    expect(sirveParaLasCopas(producto('Lanjarón', 'ud', 'Aguas'))).toBe(false);
+  });
+
+  it('al dar de alta una bebida a mano, propone su categoría por su marca', () => {
+    expect(laCategoriaQueSeProponeParaLaBebida('Mahou Roja')).toBe('Cervezas');
+    expect(laCategoriaQueSeProponeParaLaBebida('Tanqueray')).toBe('Licores y destilados');
+    expect(laCategoriaQueSeProponeParaLaBebida('Schweppes tónica')).toBe('Refrescos');
+    expect(laCategoriaQueSeProponeParaLaBebida('Viña Ardanza')).toBe('Vinos y cava');
+    expect(laCategoriaQueSeProponeParaLaBebida('Lanjarón')).toBe('Aguas');
+    // Lo que el nombre no dice no se adivina: se elige.
+    expect(laCategoriaQueSeProponeParaLaBebida('La Virgen Jamonera')).toBeNull();
   });
 
   it('el «¿Con qué?» de las copas: los refrescos por unidades, sin el agua', () => {

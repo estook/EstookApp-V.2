@@ -1571,3 +1571,9 @@
      en el registro** (0189; `uber-eats.prueba.ts`, vista fallar). **Y en todos los que usan el mismo
      traductor**: se arregló solo conectar, y Richi vio lo mismo al pausar; Glovo tenía una copia igual.
      Ahora los dos hablan de lo que se hacía y enseñan lo que dijo el de fuera (`uber-eats` y `glovo.prueba.ts`).
+
+335. **Una maqueta aprobada lleva a la vista cuándo se construye.** La 0185 aprobó cuatro el 13-dic; dos se
+     construyeron y las otras dos (las bebidas y la carta online) quedaron en la cola, detrás de M29 · 2 y de
+     Glovo · 2, sin que ESTADO lo dijera. Richi vio la Carta igual y pensó que no se iba a hacer. **ESTADO dice
+     siempre qué maquetas aprobadas faltan y en qué puesto van; lo aprobado y sin empezar no se adelanta con
+     otra cosa sin decirlo** (0190).

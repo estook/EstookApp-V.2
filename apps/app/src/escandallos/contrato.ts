@@ -234,6 +234,16 @@ export function comoPorcentaje(puntos: number): string {
   return enPuntos(puntos);
 }
 
+/**
+ * **Lo que deja** un plato de su precio sin IVA, a partir de su food cost **en puntos** (31,7 es un
+ * 31,7 %): «68,3 %». Lo que se come el coste, en negativo («−20 %» si cuesta más de lo que se cobra).
+ * Carta › Bebidas › Lo que deja lo restaba de 1, como si el food cost fuera una fracción, y salían
+ * «−3070 %» (lección 337).
+ */
+export function loQueDeja(foodCostEnPuntos: number): string {
+  return comoPorcentaje(100 - foodCostEnPuntos);
+}
+
 /** «1,5» o «1.5» → 1,5. Nulo si no es un número mayor que cero. */
 export function leerCantidad(texto: string): number | null {
   const limpio = texto.trim().replace(',', '.');

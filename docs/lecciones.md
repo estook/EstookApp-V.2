@@ -1583,3 +1583,10 @@
      Mahou Roja, que no dice «cerveza», fue a «Bebidas». **Al añadir un dato nuevo, se busca todo lo que
      antes lo adivinaba y se le hace leerlo** (el efecto rebote, al revés); adivinar queda solo para lo que
      no lo tiene, y con su prueba (0190, apartado 8).
+
+337. **Un porcentaje dice en qué viene.** El food cost llega del servidor **en puntos** (31,7 es un
+     31,7 %), y hay dos funciones con el mismo nombre: `comoPorcentaje` del dominio multiplica por cien
+     (espera una fracción) y la de Escandallos no. Carta › Bebidas › Lo que deja usaba la del dominio con
+     `1 − food cost`, y una Fanta salía a «−3070 %» desde la Ampliación (25-nov) sin que ninguna prueba lo
+     viera, porque la pantalla no tenía ninguna. **Una cifra calculada en pantalla sale de una función con
+     su prueba, y el nombre del parámetro dice la unidad** (`foodCostEnPuntos`). Lo vio Richi el 16-dic.

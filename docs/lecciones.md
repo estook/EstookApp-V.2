@@ -1568,4 +1568,6 @@
      Conectar Uber reutilizó el traductor de los fallos de los pedidos: Richi leyó «no deja conectar este
      pedido» al conectar una tienda, y el código y el porqué de Uber se perdieron, así que no se pudo saber
      qué pasaba sin adivinar. **Ahora conectar tiene su mensaje, con el código y el texto de Uber, y se apunta
-     en el registro** (0189; `uber-eats.prueba.ts`, vista fallar).
+     en el registro** (0189; `uber-eats.prueba.ts`, vista fallar). **Y en todos los que usan el mismo
+     traductor**: se arregló solo conectar, y Richi vio lo mismo al pausar; Glovo tenía una copia igual.
+     Ahora los dos hablan de lo que se hacía y enseñan lo que dijo el de fuera (`uber-eats` y `glovo.prueba.ts`).

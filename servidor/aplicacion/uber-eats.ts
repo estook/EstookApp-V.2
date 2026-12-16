@@ -51,14 +51,49 @@ export function elUber(contexto: Contexto): Uber {
   return uber;
 }
 
-/** Lo que dice Uber, en cristiano para la sala. Lo demás sigue su camino. */
-export function enCristiano(fallo: unknown, que: string): never {
+/** Lo que se estaba haciendo cuando Uber dijo que no: cada fallo habla de lo suyo (0189). */
+const LO_QUE_SE_HACIA = {
+  aceptar: ['aceptar este pedido', 'Puede que ya no esté en Uber: míralo en Uber Eats Orders.'],
+  rechazar: ['rechazar este pedido', 'Puede que ya no esté en Uber: míralo en Uber Eats Orders.'],
+  pausar: ['pausar la tienda', 'Míralo en Uber Eats Orders.'],
+  abrir: ['volver a abrir la tienda', 'Míralo en Uber Eats Orders.'],
+  retrasar: ['poner el retraso', 'Míralo en Uber Eats Orders.'],
+  desconectar: ['desconectar la tienda', 'Míralo en Uber Eats Orders.'],
+} as const;
+
+/** «(403 · unauthorized: «…»)»: el código y el texto de Uber, tal cual, para saber qué pasa. */
+export function loQueDiceUber(fallo: UberNoLoAcepta): string {
+  const codigo = [String(fallo.estado), fallo.codigo].filter((c) => c !== null).join(' · ');
+  const dice = fallo.porque.trim();
+  return `(${codigo}${dice === '' ? '' : `: «${dice}»`})`;
+}
+
+/**
+ * Lo que dice Uber, en cristiano para la sala, **con su código y su texto**, y apuntado en el
+ * registro (0189: «Uber no deja pausar este pedido» no decía ni qué ni por qué). Lo demás sigue su
+ * camino.
+ */
+export function enCristiano(
+  contexto: Contexto,
+  fallo: unknown,
+  que: keyof typeof LO_QUE_SE_HACIA,
+): never {
+  const [accion, pista] = LO_QUE_SE_HACIA[que];
+  if (fallo instanceof UberNoContesta || fallo instanceof UberNoLoAcepta) {
+    // Sin esperar: avisar de un fallo no puede parar la respuesta a la sala.
+    void apuntarUnFallo(fallo, {
+      mensaje: `Uber no ha dejado ${accion}`,
+      correlacionId: contexto.correlacionId,
+    });
+  }
   if (fallo instanceof UberNoContesta) {
-    throw new FalloDeAplicacion('uber_no_contesta', { porque: `Uber no ha contestado al ${que}.` });
+    throw new FalloDeAplicacion('uber_no_contesta', {
+      porque: `Uber no ha contestado al ${que}. Vuelve a probar en un minuto.`,
+    });
   }
   if (fallo instanceof UberNoLoAcepta) {
     throw new FalloDeAplicacion('uber_no_acepta', {
-      porque: `Uber no deja ${que} este pedido: puede que ya no esté en Uber.`,
+      porque: `Uber no deja ${accion} ${loQueDiceUber(fallo)}. ${pista}`,
       ...(fallo.codigo === null ? {} : { codigoDeUber: fallo.codigo }),
     });
   }
@@ -95,10 +130,8 @@ export async function activarEnUber(
       });
     }
     if (fallo instanceof UberNoLoAcepta) {
-      const dice = fallo.porque.trim();
-      const codigo = [String(fallo.estado), fallo.codigo].filter((c) => c !== null).join(' · ');
       throw new FalloDeAplicacion('uber_no_acepta', {
-        porque: `Uber no deja conectar esta tienda (${codigo}${dice === '' ? '' : `: «${dice}»`}). Entra con la cuenta del dueño de la tienda en Uber Eats Manager.`,
+        porque: `Uber no deja conectar esta tienda ${loQueDiceUber(fallo)}. Entra con la cuenta del dueño de la tienda en Uber Eats Manager.`,
         ...(fallo.codigo === null ? {} : { codigoDeUber: fallo.codigo }),
       });
     }

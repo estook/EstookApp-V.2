@@ -49,16 +49,44 @@ export function elGlovo(contexto: Contexto): Glovo {
   return glovo;
 }
 
-/** Lo que dice Glovo, en cristiano para la sala. Lo demás sigue su camino. */
-export function enCristianoConGlovo(fallo: unknown, que: string): never {
+/** Lo que se estaba haciendo cuando Glovo dijo que no: cada fallo habla de lo suyo (0189). */
+const LO_QUE_SE_HACIA = {
+  cancelar: ['cancelar este pedido', 'Puede que ya no esté en Glovo: míralo en su panel.'],
+  'mover la hora de': [
+    'mover la hora de este pedido',
+    'Puede que ya no esté en Glovo: míralo en su panel.',
+  ],
+  cerrar: ['cerrar la tienda', 'Míralo en el panel de Glovo.'],
+  abrir: ['abrir la tienda', 'Míralo en el panel de Glovo.'],
+} as const;
+
+/**
+ * Lo que dice Glovo, en cristiano para la sala, **con su código y su texto**, y apuntado en el
+ * registro (lo mismo que con Uber, 0189). Lo demás sigue su camino.
+ */
+export function enCristianoConGlovo(
+  contexto: Contexto,
+  fallo: unknown,
+  que: keyof typeof LO_QUE_SE_HACIA,
+): never {
+  const [accion, pista] = LO_QUE_SE_HACIA[que];
+  if (fallo instanceof GlovoNoContesta || fallo instanceof GlovoNoLoAcepta) {
+    // Sin esperar: avisar de un fallo no puede parar la respuesta a la sala.
+    void apuntarUnFallo(fallo, {
+      mensaje: `Glovo no ha dejado ${accion}`,
+      correlacionId: contexto.correlacionId,
+    });
+  }
   if (fallo instanceof GlovoNoContesta) {
     throw new FalloDeAplicacion('glovo_no_contesta', {
-      porque: `Glovo no ha contestado al ${que}.`,
+      porque: `Glovo no ha contestado al ${que}. Vuelve a probar en un minuto.`,
     });
   }
   if (fallo instanceof GlovoNoLoAcepta) {
+    const codigo = [String(fallo.estado), fallo.codigo].filter((c) => c !== null).join(' · ');
+    const dice = fallo.porque.trim();
     throw new FalloDeAplicacion('glovo_no_acepta', {
-      porque: `Glovo no deja ${que} este pedido: puede que ya no esté en Glovo.`,
+      porque: `Glovo no deja ${accion} (${codigo}${dice === '' ? '' : `: «${dice}»`}). ${pista}`,
     });
   }
   throw fallo;

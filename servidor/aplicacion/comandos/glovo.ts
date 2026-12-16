@@ -340,7 +340,7 @@ export const cancelarPedidoDeGlovo = comando<
     try {
       await glovo.cancelar(tienda.codigo, pedido.id, entrada.motivo);
     } catch (fallo) {
-      enCristianoConGlovo(fallo, 'cancelar');
+      enCristianoConGlovo(contexto, fallo, 'cancelar');
     }
     await tocarElServicio(contexto, localId);
     return { pedidoId: pedido.id };
@@ -379,7 +379,7 @@ export const masTiempoParaGlovo = comando<{ cuenta_id: string }, { llegaEn: stri
     try {
       await glovo.moverLaHora(tienda.codigo, pedido.id, nueva);
     } catch (fallo) {
-      enCristianoConGlovo(fallo, 'mover la hora de');
+      enCristianoConGlovo(contexto, fallo, 'mover la hora de');
     }
     await tocarElServicio(contexto, localId);
     return { llegaEn: nueva.toISOString() };
@@ -462,7 +462,7 @@ export const cerrarLaTiendaDeGlovo = comando<
     try {
       await glovo.cerrar(tienda.codigo, hasta);
     } catch (fallo) {
-      enCristianoConGlovo(fallo, 'cerrar');
+      enCristianoConGlovo(contexto, fallo, 'cerrar');
     }
     // Sin milésimas, como la lee el tablero.
     return cambiarLaTienda(contexto, localId, `${hasta.toISOString().slice(0, 19)}Z`);
@@ -485,7 +485,7 @@ export const abrirLaTiendaDeGlovo = comando<
     try {
       await glovo.abrir(tienda.codigo);
     } catch (fallo) {
-      enCristianoConGlovo(fallo, 'abrir');
+      enCristianoConGlovo(contexto, fallo, 'abrir');
     }
     return cambiarLaTienda(contexto, localId, null);
   },

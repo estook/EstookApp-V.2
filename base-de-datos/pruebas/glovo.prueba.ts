@@ -7,6 +7,7 @@ import {
   glovoDeMentira,
   unPedidoDeGlovo,
 } from '../../servidor/infraestructura/glovo-de-mentira.ts';
+import { GlovoNoLoAcepta } from '../../servidor/infraestructura/glovo.ts';
 import { pdfDeMentira } from '../../servidor/infraestructura/pdf.ts';
 import {
   ADMIN_DE_EJEMPLO,
@@ -387,6 +388,22 @@ describe('Glovo: la tienda y los demás', () => {
     losDatos(await api.ejecutar(await enLaCaja(), 'abrir_la_tienda_de_glovo', {}));
     expect(lo.cierres.at(-1)).toEqual({ tienda: codigo, hasta: 'abierta' });
     expect((await elTablero()).glovo.tienda?.cerradaHasta).toBeNull();
+  });
+
+  it('si Glovo no deja cerrar, el aviso habla de la tienda y dice lo que contestó Glovo (0189)', async () => {
+    const espia = vi
+      .spyOn(glovo, 'cerrar')
+      .mockRejectedValueOnce(new GlovoNoLoAcepta(400, 'BAD_REQUEST', 'store already closed'));
+    const resultado = await api.ejecutar(await enLaCaja(), 'cerrar_la_tienda_de_glovo', {
+      pausa: '30',
+    });
+    espia.mockRestore();
+    expect(elFallo(resultado)).toBe('glovo_no_acepta');
+    const porque = JSON.stringify(resultado.estado === 'fallo' ? resultado.detalle : {});
+    expect(porque).toContain('cerrar la tienda');
+    expect(porque).toContain('400 · BAD_REQUEST');
+    expect(porque).toContain('store already closed');
+    expect(porque).not.toContain('pedido');
   });
 
   it('otro local no puede aceptar un pedido del Bar Centro, aunque sepa su número', async () => {

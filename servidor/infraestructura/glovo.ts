@@ -324,6 +324,8 @@ export class GlovoNoContesta extends Error {
 export class GlovoNoLoAcepta extends Error {
   readonly estado: number;
   readonly codigo: string | null;
+  /** Lo que dice Glovo, tal cual. */
+  readonly porque: string;
   constructor(estado: number, codigo: string | null, porque: string) {
     super(
       `Glovo no lo acepta (${String(estado)}${codigo === null ? '' : ` ${codigo}`}): ${porque}`,
@@ -331,6 +333,7 @@ export class GlovoNoLoAcepta extends Error {
     this.name = 'GlovoNoLoAcepta';
     this.estado = estado;
     this.codigo = codigo;
+    this.porque = porque;
   }
 }
 

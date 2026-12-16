@@ -3,6 +3,8 @@ import {
   IconoBorrar,
   IconoCalendario,
   IconoCarta,
+  IconoCoctel,
+  IconoCubiertos,
   IconoDocumento,
   IconoEquipo,
   IconoEscandallos,
@@ -398,29 +400,36 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
     queHace: 'Lo que vendes, a qué precio, en qué canal y con qué margen',
     destinos: [
       {
+        // **La Carta en cuatro** (0190, Richi 16-dic): Comida, Bebidas, Menús y Carta online.
+        // Comida sigue en `/carta/carta` para no romper ningún enlace.
         id: 'carta',
-        nombre: 'Carta',
-        icono: IconoCarta,
-        queContesta: '¿Qué vendo y a qué precio?',
+        nombre: 'Comida',
+        icono: IconoCubiertos,
+        queContesta: '¿Qué comida vendo y a qué precio?',
         // **Adelantada a M9 · 1** (0086): el plato nace aquí. Los agotados, M10 · 1 (0102).
         // **Sin pestañas** (Richi, 11-nov; 0146, 1.5): se entra y se ve la carta. «Todos los platos»
         // salió; «Agotados» solo sale, en rojo, si hay algún plato agotado, y entonces la de siempre
         // se llama «Carta». Su dirección sigue siendo `por-secciones`, para no romper ningún enlace.
         // **«Bebidas»** (la Ampliación, 0153): lo que se monta solo, con su coste y lo que deja; solo
         // a quien ve costes y si hay alguna.
+        // **Las bebidas, aparte** (0190): «Bebidas» dejó de ser una vista de aquí.
         vistas: [
-          { id: 'por-secciones', nombre: 'Carta' },
-          { id: 'bebidas', nombre: 'Bebidas', soloSiTieneAlgo: true },
+          { id: 'por-secciones', nombre: 'Comida' },
           { id: 'agotados', nombre: 'Agotados', soloSiTieneAlgo: true, enRojo: true },
         ],
       },
       {
-        // Los canales de venta, con su comisión (0086): Uber Eats el primero.
-        id: 'canales',
-        nombre: 'Canales',
-        icono: IconoReparto,
-        queContesta: '¿Por dónde vendo, y cuánto se lleva cada plataforma?',
-        vistas: [],
+        // **Carta › Bebidas** (0185, maqueta 2; 0190): las bebidas de la carta, con su «⋯», Análisis
+        // y «Añadir bebida». «Lo que deja» (0153) es lo que antes era Carta › Bebidas: lo que se
+        // monta solo, con su coste; solo a quien ve costes y si hay alguna.
+        id: 'bebidas',
+        nombre: 'Bebidas',
+        icono: IconoCoctel,
+        queContesta: '¿Qué bebidas vendo, y cuánto me deja cada una?',
+        vistas: [
+          { id: 'por-tipos', nombre: 'Bebidas' },
+          { id: 'lo-que-deja', nombre: 'Lo que deja', soloSiTieneAlgo: true },
+        ],
       },
       {
         // El menú del día, por semanas (0104). No sale si el local dice que no sirve
@@ -432,6 +441,15 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
         vistas: [],
       },
       {
+        // Los canales de venta, con su comisión (0086): Uber Eats el primero. **Pasan a Estook TPV ›
+        // Integraciones** en «La Carta en su sitio · 2» (0185, 5.5; 0190); hasta entonces, aquí.
+        id: 'canales',
+        nombre: 'Canales',
+        icono: IconoReparto,
+        queContesta: '¿Por dónde vendo, y cuánto se lleva cada plataforma?',
+        vistas: [],
+      },
+      {
         id: 'analisis',
         nombre: 'Análisis',
         icono: IconoNegocio,
@@ -440,7 +458,11 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
         // cada plato vive en Servicio › Jornadas › Información, «Tu carta en cuatro» (0142): las tres
         // pestañas que lo esperaban aquí se quitaron el 11-nov-2026 (0146).
         vistas: vistas('Equilibrio', 'Tu zona'),
+        // **Fuera de la barra** (0190): se abre con el botón «Análisis» de Comida y de Bebidas.
+        fueraDeLaBarra: true,
       },
+      // **Carta online** (0185, maqueta 3; 0190) entra en la barra con «La Carta en su sitio · 2»,
+      // cuando Canales se va a Integraciones y le deja el sitio: como mucho cinco (B5).
     ],
   },
 

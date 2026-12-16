@@ -92,7 +92,9 @@ export function PantallaDeApp() {
   if (!laTiene) return <Navigate to="/" replace state={{ sinAcceso: true }} />;
 
   // Lo que se mudó: una dirección guardada lleva a donde está ahora, con su semana.
-  const mudado = SE_MUDO[`${app.id}/${idDelDestino ?? ''}`];
+  const mudado =
+    SE_MUDO[`${app.id}/${idDelDestino ?? ''}/${idDeLaVista ?? ''}`] ??
+    SE_MUDO[`${app.id}/${idDelDestino ?? ''}`];
   if (mudado !== undefined) return <Navigate to={`${mudado}${location.search}`} replace />;
 
   const destino = idDelDestino === undefined ? undefined : destinoPorId(app, idDelDestino);
@@ -140,13 +142,15 @@ export function PantallaDeApp() {
       destino={destino}
       vista={vista}
       alIrAVista={(id) => {
-        navegar(
-          rutaDe(
-            app,
-            destino,
-            destino.vistas.find((v) => v.id === id),
-          ),
+        // Lo que se mira en Análisis (`?mirar=`, 0190) sigue al cambiar de pestaña; lo demás de la
+        // dirección (una ficha abierta, un «hacer»), no.
+        const mirar = new URLSearchParams(location.search).get('mirar');
+        const ruta = rutaDe(
+          app,
+          destino,
+          destino.vistas.find((v) => v.id === id),
         );
+        navegar(mirar === null ? ruta : `${ruta}?mirar=${encodeURIComponent(mirar)}`);
       }}
     />
   );
@@ -158,6 +162,8 @@ export function PantallaDeApp() {
  */
 const SE_MUDO: Readonly<Record<string, string>> = {
   'equipo/horarios': '/calendario/turnos',
+  // «Lo que deja» de las bebidas era una pestaña de la Carta hasta la Carta en cuatro (0190).
+  'carta/carta/bebidas': '/carta/bebidas/lo-que-deja',
 };
 
 /** Las vistas que cambiaron de nombre. «Todos» es «Carta» desde M10 · 2 (0104, Richi). */

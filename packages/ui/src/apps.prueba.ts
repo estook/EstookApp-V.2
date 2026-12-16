@@ -8,6 +8,7 @@ import {
   PANEL,
   appPorId,
   appPorPermiso,
+  destinoPorId,
   destinosConstruidos,
   destinosQueSeAbren,
   destinosQueLlegan,
@@ -354,19 +355,27 @@ describe('lo construido y lo que llega', () => {
     expect(laApp('calendario').destinos.map((d) => d.id)).toEqual(['calendario', 'turnos']);
   });
 
-  it('la Carta se ve sin pestañas: «Agotados» solo si hay alguno, y en rojo (0146)', () => {
+  it('la Comida se ve sin pestañas: «Agotados» solo si hay alguno, y en rojo (0146)', () => {
     const carta = laApp('carta').destinos.find((d) => d.id === 'carta');
-    expect(carta?.vistas.map((v) => v.id)).toEqual(['por-secciones', 'bebidas', 'agotados']);
+    // Su dirección sigue siendo `carta/por-secciones`, para no romper ningún enlace (0190).
+    expect(carta?.nombre).toBe('Comida');
+    expect(carta?.vistas.map((v) => v.id)).toEqual(['por-secciones', 'agotados']);
     if (carta === undefined) return;
     // Sin agotados se ve una sola, y una pestaña sola no se enseña (0143).
-    expect(vistasQueSeEnsenan(carta, 'por-secciones', []).map((v) => v.nombre)).toEqual(['Carta']);
+    expect(vistasQueSeEnsenan(carta, 'por-secciones', []).map((v) => v.nombre)).toEqual(['Comida']);
     const conAgotados = vistasQueSeEnsenan(carta, 'por-secciones', ['agotados']);
-    expect(conAgotados.map((v) => v.nombre)).toEqual(['Carta', 'Agotados']);
+    expect(conAgotados.map((v) => v.nombre)).toEqual(['Comida', 'Agotados']);
     expect(conAgotados[1]?.enRojo).toBe(true);
-    // «Bebidas» (0153), igual: solo si hay alguna y quien la ve ve costes.
-    expect(
-      vistasQueSeEnsenan(carta, 'por-secciones', ['bebidas', 'agotados']).map((v) => v.nombre),
-    ).toEqual(['Carta', 'Bebidas', 'Agotados']);
+  });
+
+  it('las Bebidas, aparte (0190): «Lo que deja» solo si hay alguna y quien la ve ve costes', () => {
+    const bebidas = laApp('carta').destinos.find((d) => d.id === 'bebidas');
+    if (bebidas === undefined) throw new Error('Sin Bebidas');
+    expect(vistasQueSeEnsenan(bebidas, 'por-tipos', []).map((v) => v.nombre)).toEqual(['Bebidas']);
+    expect(vistasQueSeEnsenan(bebidas, 'por-tipos', ['lo-que-deja']).map((v) => v.nombre)).toEqual([
+      'Bebidas',
+      'Lo que deja',
+    ]);
   });
 
   it('Escandallos tiene su resumen, sus escandallos y sus fichas técnicas (0090)', () => {
@@ -378,22 +387,20 @@ describe('lo construido y lo que llega', () => {
     ]);
   });
 
-  it('la Carta tiene su carta y sus canales (M9 · 1, 0086), sus menús (M10 · 2, 0104) y el Análisis', () => {
+  it('la Carta en cuatro (0190): Comida, Bebidas y Menús; Canales hasta la parte 2; Análisis, arriba', () => {
     expect(destinosConstruidos(laApp('carta')).map((d) => d.id)).toEqual([
       'carta',
-      'canales',
+      'bebidas',
       'menus',
-      'analisis',
+      'canales',
     ]);
+    // Análisis no ocupa sitio en la barra: se abre con su botón, y su dirección sigue.
+    expect(destinoPorId(laApp('carta'), 'analisis')?.nombre).toBe('Análisis');
   });
 
   it('un local que no sirve menús no ve Menús, y los demás destinos siguen', () => {
     const sinMenus = laAppParaElLocal(laApp('carta'), ['carta/menus']);
-    expect(destinosConstruidos(sinMenus).map((d) => d.id)).toEqual([
-      'carta',
-      'canales',
-      'analisis',
-    ]);
+    expect(destinosConstruidos(sinMenus).map((d) => d.id)).toEqual(['carta', 'bebidas', 'canales']);
     // Lo de otra app no se toca, y sin nada que esconder es la misma app.
     expect(laAppParaElLocal(laApp('almacen'), ['carta/menus'])).toBe(laApp('almacen'));
   });

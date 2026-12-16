@@ -61,7 +61,8 @@ test('nuevo plato con lo que es para Hacienda, y lo dudoso por revisar', async (
   await revisar.getByRole('button', { name: 'Hecho' }).click();
   await expect(page.getByText(/por revisar para Hacienda/)).toHaveCount(0);
 
-  // La ficha lo dice, y su historial también.
+  // La ficha lo dice, y su historial también. Sin sección, una bebida está en Bebidas (0190).
+  await abrirSinQueSeCaiga(page, `${APP}#/carta/bebidas`);
   await page.getByRole('button', { name: /Limonada de la casa/ }).click();
   const ficha = page.getByRole('dialog', { name: 'Limonada de la casa' });
   await expect(

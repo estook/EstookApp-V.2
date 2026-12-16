@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Aviso,
   Boton,
@@ -28,6 +29,7 @@ import {
   IconoFlechaAbajo,
   IconoFlechaArriba,
   IconoMas,
+  IconoNegocio,
   IconoEstrella,
   IconoVincular,
 } from '@estook/iconos';
@@ -59,6 +61,7 @@ import {
 import { FichaDelPlato } from './FichaDelPlato.tsx';
 import { DesdeElAlmacen } from './DesdeElAlmacen.tsx';
 import { LeerTuCarta } from './LeerTuCarta.tsx';
+import { laParteDeLaCarta, type ParteDeLaCarta } from './comidaYBebidas.ts';
 import { LosAlergenos } from '../escandallos/Alergenos.tsx';
 import { NuevoPlato } from './NuevoPlato.tsx';
 import { AvisoPorRevisar, HojaPorRevisar } from './ParaHacienda.tsx';
@@ -110,8 +113,13 @@ const SIN_SECCION: ComoSeVe = { color: null, icono: 'utensils-crossed' };
 /** El food cost de cada plato, a quien ve costes (de Escandallos). */
 type ElCoste = NonNullable<PlatoEnLaLista['coste']>;
 
-export function LaCarta() {
+/**
+ * **La Carta en cuatro** (0190): la misma pantalla enseña **Comida** o **Bebidas**, cada una con sus
+ * secciones (`comidaYBebidas.ts`). Arriba, como en la maqueta: «⋯», «Análisis» y el botón de añadir.
+ */
+export function LaCarta({ parte = 'comida' }: { readonly parte?: ParteDeLaCarta }) {
   const consulta = usarLectura<MiCarta>('mi_carta');
+  const navegar = useNavigate();
   const plato = usarAbiertoEnLaDireccion('plato');
   /** Varios de golpe, fila a fila (0086): desde el «+» de arriba y desde «⋯». */
   const [anadiendo, setAnadiendo] = useState<string | null | undefined>(undefined);
@@ -123,10 +131,17 @@ export function LaCarta() {
   const [mas, setMas] = useState(false);
 
   // Lo que nació en un menú no está en la carta (0104): sale en Carta › Menús.
-  const datos = useMemo(
+  // **La carta entera** la siguen usando lo que importa, lo que trae del almacén y el orden de las
+  // secciones; **la parte**, lo que se ve.
+  const entera = useMemo(
     () => (consulta.data === undefined ? undefined : soloLoDeLaCarta(consulta.data)),
     [consulta.data],
   );
+  const datos = useMemo(
+    () => (entera === undefined ? undefined : laParteDeLaCarta(entera, parte)),
+    [entera, parte],
+  );
+  const deBebidas = parte === 'bebidas';
   // Con los permisos de la sesión, que están desde el principio: con los de la carta,
   // el «Añadir platos» del «+» se perdía si llegaba antes que ella (repaso, 15-oct).
   const { permisos } = usarSesion();
@@ -165,7 +180,7 @@ export function LaCarta() {
       </div>
     );
   }
-  if (datos === undefined) {
+  if (datos === undefined || entera === undefined) {
     return (
       <Aviso tono="mal" titulo="No he podido leer tu carta">
         Prueba en un momento.
@@ -175,33 +190,48 @@ export function LaCarta() {
 
   const activos = datos.platos.filter((p) => p.activo);
   const conPrecio = canalesConPrecio(datos.canales);
-  // Lo que Estook no sabe seguro qué es para Hacienda (0185): a quien monta la carta.
-  const porRevisar = datos.puedeEditar ? losPorRevisar(datos.platos).length : 0;
+  // Lo que Estook no sabe seguro qué es para Hacienda (0185): a quien monta la carta. **De toda la
+  // carta**, en Comida y en Bebidas (0190): es algo pendiente del local, no una forma de mirarla.
+  const porRevisar = datos.puedeEditar ? losPorRevisar(entera.platos).length : 0;
 
   return (
     <div className="flex flex-col gap-e4">
-      {/* Arriba, solo lo de todos los días (0143): un plato nuevo. Lo demás, en «⋯». */}
-      {datos.puedeEditar && activos.length > 0 && (
-        <div className="flex items-center gap-e2">
-          <Boton
-            tono="principal"
-            icono={<IconoAnadir size={18} />}
-            onClick={() => {
-              setNuevo(null);
-            }}
-          >
-            Nuevo plato
-          </Boton>
+      {/* Arriba, como en la maqueta (0190): «⋯» · Análisis · Nuevo plato. Lo de pocas veces, en «⋯»
+          (0143); Análisis abre la página de toda la carta, mirando esta parte. */}
+      {activos.length > 0 && (
+        <div className="flex flex-wrap items-center justify-end gap-e2">
+          {datos.puedeEditar && (
+            <Boton
+              tono="secundario"
+              aria-label={deBebidas ? 'Más opciones de las bebidas' : 'Más opciones de la carta'}
+              title="Más opciones"
+              onClick={() => {
+                setMas(true);
+              }}
+            >
+              <IconoMas size={20} />
+            </Boton>
+          )}
           <Boton
             tono="secundario"
-            aria-label="Más opciones de la carta"
-            title="Más opciones"
+            icono={<IconoNegocio size={18} />}
             onClick={() => {
-              setMas(true);
+              navegar(`/carta/analisis/equilibrio?mirar=${parte}`);
             }}
           >
-            <IconoMas size={20} />
+            Análisis
           </Boton>
+          {datos.puedeEditar && (
+            <Boton
+              tono="principal"
+              icono={<IconoAnadir size={18} />}
+              onClick={() => {
+                setNuevo(null);
+              }}
+            >
+              {deBebidas ? 'Añadir bebida' : 'Nuevo plato'}
+            </Boton>
+          )}
         </div>
       )}
 
@@ -219,8 +249,12 @@ export function LaCarta() {
           <EstadoVacio
             dibujo="platos"
             acento="var(--color-app-carta)"
-            titulo="Tu carta, aquí"
-            frase="Importa tu carta de una foto o un PDF, o añade los platos a mano."
+            titulo={deBebidas ? 'Tus bebidas, aquí' : 'Tu carta, aquí'}
+            frase={
+              deBebidas
+                ? 'Importa tu carta de una foto o un PDF, o añade tus bebidas: las del almacén se traen de una vez.'
+                : 'Importa tu carta de una foto o un PDF, o añade los platos a mano.'
+            }
             {...(datos.puedeEditar
               ? {
                   accion: (
@@ -238,11 +272,23 @@ export function LaCarta() {
                         tono="secundario"
                         icono={<IconoAnadir size={18} />}
                         onClick={() => {
-                          setAnadiendo(null);
+                          if (deBebidas) setNuevo(null);
+                          else setAnadiendo(null);
                         }}
                       >
-                        Añadir platos
+                        {deBebidas ? 'Añadir bebida' : 'Añadir platos'}
                       </Boton>
+                      {deBebidas && puedeVincular && (
+                        <Boton
+                          tono="secundario"
+                          icono={<IconoVincular size={18} />}
+                          onClick={() => {
+                            setDesdeElAlmacen(true);
+                          }}
+                        >
+                          Del almacén
+                        </Boton>
+                      )}
                     </div>
                   ),
                 }
@@ -263,7 +309,7 @@ export function LaCarta() {
 
       {mas && (
         <MasDeLaCarta
-          puedeVincular={puedeVincular}
+          puedeVincular={puedeVincular && deBebidas}
           alCerrar={() => {
             setMas(false);
           }}
@@ -293,7 +339,7 @@ export function LaCarta() {
           alCerrar={() => {
             setAnadiendo(undefined);
           }}
-          {...(puedeVincular
+          {...(puedeVincular && deBebidas
             ? {
                 alDesdeElAlmacen: () => {
                   setAnadiendo(undefined);
@@ -314,7 +360,7 @@ export function LaCarta() {
             setAnadiendo(nuevo);
             setNuevo(undefined);
           }}
-          {...(puedeVincular
+          {...(puedeVincular && deBebidas
             ? {
                 alDesdeElAlmacen: () => {
                   setNuevo(undefined);
@@ -326,7 +372,7 @@ export function LaCarta() {
       )}
       {revisando && (
         <HojaPorRevisar
-          platos={datos.platos}
+          platos={entera.platos}
           tipos={datos.tiposParaHacienda}
           alCerrar={() => {
             setRevisando(false);
@@ -335,7 +381,7 @@ export function LaCarta() {
       )}
       {leyendo && (
         <LeerTuCarta
-          carta={datos}
+          carta={entera}
           alCerrar={() => {
             setLeyendo(false);
           }}
@@ -343,7 +389,7 @@ export function LaCarta() {
       )}
       {desdeElAlmacen && (
         <DesdeElAlmacen
-          carta={datos}
+          carta={entera}
           seccionInicial={null}
           alCerrar={() => {
             setDesdeElAlmacen(false);
@@ -353,7 +399,7 @@ export function LaCarta() {
       {seccionEnHoja !== null && (
         <HojaDeSeccion
           seccion={seccionEnHoja}
-          secciones={datos.secciones}
+          secciones={entera.secciones}
           platos={activos.filter((p) => p.seccionId === seccionEnHoja.id).length}
           alCerrar={() => {
             setSeccionEnHoja(null);
@@ -1064,9 +1110,10 @@ function HojaDeSeccion({
 // ── «⋯» · lo que se hace pocas veces ─────────────────────────────────────────
 
 /**
- * **Más opciones de la carta** (0143): importar la carta se hace una vez, una sección nueva de
- * vez en cuando y traer algo del almacén solo con lo que se vende tal cual. Juntas en una hoja,
- * cada una con lo que hace, en vez de cuatro botones arriba.
+ * **Más opciones de la carta** (0143; 0190, 8): importar la carta se hace una vez y una sección
+ * nueva de vez en cuando. Juntas en una hoja, cada una con lo que hace, a la izquierda de Análisis.
+ * **Traer algo del almacén, solo en Bebidas** (lo que se vende tal cual): en Comida, un plato se une
+ * a su producto en su ficha.
  */
 function MasDeLaCarta({
   puedeVincular,

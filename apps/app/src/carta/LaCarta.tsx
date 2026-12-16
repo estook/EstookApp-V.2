@@ -24,6 +24,7 @@ import {
 import {
   IconoAnadir,
   IconoBorrar,
+  IconoCoctel,
   IconoDocumento,
   IconoEditar,
   IconoFlechaAbajo,
@@ -64,6 +65,8 @@ import { LeerTuCarta } from './LeerTuCarta.tsx';
 import { laParteDeLaCarta, type ParteDeLaCarta } from './comidaYBebidas.ts';
 import { LosAlergenos } from '../escandallos/Alergenos.tsx';
 import { NuevoPlato } from './NuevoPlato.tsx';
+import { BebidasPorTipos } from './BebidasPorTipos.tsx';
+import { TiposDeBebida } from './TiposDeBebida.tsx';
 import { AvisoPorRevisar, HojaPorRevisar } from './ParaHacienda.tsx';
 import { losPorRevisar } from './losTiposDeLaCarta.ts';
 
@@ -129,6 +132,8 @@ export function LaCarta({ parte = 'comida' }: { readonly parte?: ParteDeLaCarta 
   const [seccionEnHoja, setSeccionEnHoja] = useState<SeccionEnHoja | null>(null);
   /** «⋯»: lo que se hace pocas veces. */
   const [mas, setMas] = useState(false);
+  /** «Tipos de bebida» (0190, la parte 2), desde el «⋯» de Bebidas. */
+  const [tipos, setTipos] = useState(false);
 
   // Lo que nació en un menú no está en la carta (0104): sale en Carta › Menús.
   // **La carta entera** la siguen usando lo que importa, lo que trae del almacén y el orden de las
@@ -295,6 +300,15 @@ export function LaCarta({ parte = 'comida' }: { readonly parte?: ParteDeLaCarta 
               : { sinAccionPorque: 'La carta la monta quien lleva el local.' })}
           />
         </Tarjeta>
+      ) : deBebidas ? (
+        // **Bebidas, por tipos** (0190, la parte 2): cada tipo en su tarjeta, con lo que deja cada una.
+        <BebidasPorTipos
+          datos={datos}
+          costeDe={costeDe}
+          alAbrir={plato.abrir}
+          alAnadir={setNuevo}
+          alEditarTipo={setSeccionEnHoja}
+        />
       ) : (
         <PorSecciones
           datos={datos}
@@ -310,6 +324,14 @@ export function LaCarta({ parte = 'comida' }: { readonly parte?: ParteDeLaCarta 
       {mas && (
         <MasDeLaCarta
           puedeVincular={puedeVincular && deBebidas}
+          alTiposDeBebida={
+            deBebidas
+              ? () => {
+                  setMas(false);
+                  setTipos(true);
+                }
+              : undefined
+          }
           alCerrar={() => {
             setMas(false);
           }}
@@ -393,6 +415,15 @@ export function LaCarta({ parte = 'comida' }: { readonly parte?: ParteDeLaCarta 
           seccionInicial={null}
           alCerrar={() => {
             setDesdeElAlmacen(false);
+          }}
+        />
+      )}
+      {tipos && (
+        <TiposDeBebida
+          bebidas={datos}
+          secciones={entera.secciones}
+          alCerrar={() => {
+            setTipos(false);
           }}
         />
       )}
@@ -1117,6 +1148,7 @@ function HojaDeSeccion({
  */
 function MasDeLaCarta({
   puedeVincular,
+  alTiposDeBebida,
   alCerrar,
   alImportar,
   alNuevaSeccion,
@@ -1124,6 +1156,11 @@ function MasDeLaCarta({
   alDesdeElAlmacen,
 }: {
   readonly puedeVincular: boolean;
+  /**
+   * **En Bebidas** (0190, 8.1; la parte 2): «⋯» lleva Importar tu carta y **Tipos de bebida**, que
+   * ocupa el sitio de «Nueva sección» y «Añadir varios»: un tipo es su sección.
+   */
+  readonly alTiposDeBebida?: (() => void) | undefined;
   readonly alCerrar: () => void;
   readonly alImportar: () => void;
   readonly alNuevaSeccion: () => void;
@@ -1138,20 +1175,32 @@ function MasDeLaCarta({
       detalle: 'De una foto o un PDF',
       alPulsar: alImportar,
     },
-    {
-      clave: 'varios',
-      icono: <IconoAnadir size={18} />,
-      titulo: 'Añadir varios platos',
-      detalle: 'De golpe, fila a fila, como tu carta de papel',
-      alPulsar: alVarios,
-    },
-    {
-      clave: 'seccion',
-      icono: <IconoAnadir size={18} />,
-      titulo: 'Nueva sección',
-      detalle: 'Con su color y su icono',
-      alPulsar: alNuevaSeccion,
-    },
+    ...(alTiposDeBebida !== undefined
+      ? [
+          {
+            clave: 'tipos',
+            icono: <IconoCoctel size={18} />,
+            titulo: 'Tipos de bebida',
+            detalle: 'Qué son para Hacienda y cuándo salen',
+            alPulsar: alTiposDeBebida,
+          },
+        ]
+      : [
+          {
+            clave: 'varios',
+            icono: <IconoAnadir size={18} />,
+            titulo: 'Añadir varios platos',
+            detalle: 'De golpe, fila a fila, como tu carta de papel',
+            alPulsar: alVarios,
+          },
+          {
+            clave: 'seccion',
+            icono: <IconoAnadir size={18} />,
+            titulo: 'Nueva sección',
+            detalle: 'Con su color y su icono',
+            alPulsar: alNuevaSeccion,
+          },
+        ]),
     ...(puedeVincular
       ? [
           {

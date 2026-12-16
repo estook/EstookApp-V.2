@@ -1136,6 +1136,13 @@ export interface LasIntegraciones {
       readonly cerradaHasta: string | null;
     } | null;
   };
+  /** Su comisión y su envase (0190; antes, Carta › Canales). Una API de antes no lo manda. */
+  readonly loQueSeLleva?: Readonly<
+    Record<
+      'uber_eats' | 'glovo',
+      { readonly comisionPorcentaje: number | null; readonly envaseCentimos: number | null }
+    >
+  >;
   readonly plataformas: readonly {
     readonly id: 'uber_eats' | 'glovo' | 'just_eat';
     readonly estado: 'conectada' | 'sin_conectar' | 'proximamente';

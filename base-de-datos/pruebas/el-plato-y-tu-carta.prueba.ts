@@ -144,12 +144,13 @@ describe('los canales', () => {
       activo: true,
       comisionPorcentaje: 30,
     });
+    // Glovo se puede tener desde que se conecta en Estook TPV (0190, la parte 2); Just Eat, todavía no.
     expect(carta.canales.find((c) => c.canal === 'glovo')).toMatchObject({
       activo: false,
-      disponible: false,
+      disponible: true,
     });
     expect(
-      elFallo(await api.ejecutar(rosa, 'configurar_canal', { canal: 'glovo', activo: true })),
+      elFallo(await api.ejecutar(rosa, 'configurar_canal', { canal: 'just_eat', activo: true })),
     ).toBe('todavia_no_disponible');
     expect(
       elFallo(await api.ejecutar(rosa, 'configurar_canal', { canal: 'sala', activo: true })),
@@ -202,7 +203,7 @@ describe('el precio de cada plato en cada canal', () => {
         await api.ejecutar(rosa, 'cambiar_plato', {
           plato_id: croquetas.id,
           version: croquetas.version,
-          precios: { glovo: 1100 },
+          precios: { just_eat: 1100 },
         }),
       ),
     ).toBe('faltan_datos');

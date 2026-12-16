@@ -162,8 +162,12 @@ export function PantallaDeApp() {
  */
 const SE_MUDO: Readonly<Record<string, string>> = {
   'equipo/horarios': '/calendario/turnos',
-  // «Lo que deja» de las bebidas era una pestaña de la Carta hasta la Carta en cuatro (0190).
-  'carta/carta/bebidas': '/carta/bebidas/lo-que-deja',
+  // «Lo que deja» de las bebidas era una pestaña de la Carta hasta la Carta en cuatro (0190), y de
+  // Bebidas hasta la parte 2, que lo mete en cada tipo.
+  'carta/carta/bebidas': '/carta/bebidas',
+  'carta/bebidas/lo-que-deja': '/carta/bebidas',
+  // Canales se fue a Estook TPV › Integraciones (0190, la parte 2); su sitio es Carta online.
+  'carta/canales': '/carta/carta-online',
 };
 
 /** Las vistas que cambiaron de nombre. «Todos» es «Carta» desde M10 · 2 (0104, Richi). */

@@ -124,6 +124,9 @@ const SE_QUEDAN: Readonly<Record<string, string>> = {
   // Uber Eats (0183): ver si está conectado y soltar la tienda, para que la use otro programa.
   uber_eats_del_local: 'ver si Uber Eats está conectado',
   desconectar_uber: 'soltar su tienda de Uber para que la use otro programa',
+  // La comisión y el envase de cada plataforma (0190, la parte 2): salió de Carta › Canales, y lo que
+  // deja cada plato en Estook la sigue usando aunque el local no tenga Pro.
+  configurar_canal: 'la comisión de cada plataforma, que usa lo que deja cada plato (0190)',
 };
 
 /** Una operación de Estook TPV que se puede llamar con la sesión de una persona desde Estook. */

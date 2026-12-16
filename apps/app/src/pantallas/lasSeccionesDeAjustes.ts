@@ -164,7 +164,7 @@ export const AJUSTES: readonly Ajuste[] = [
   {
     id: 'tu-carta',
     seccion: 'local',
-    nombre: 'Tu carta, el QR de tu carta y tus menús',
+    nombre: 'Tus menús, y dónde está el QR de tu carta',
     palabras: 'qr carta código mesa imprimir cartel menú menús del día dirección subir pdf fotos',
   },
   {

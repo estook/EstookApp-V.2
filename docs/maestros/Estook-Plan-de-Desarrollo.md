@@ -303,7 +303,7 @@ Así la regla de profundidad sigue intacta: **app → destino → ficha**, tres 
 | ----------- | ----------------------------------------------------- |
 | Almacén     | Resumen · Productos · Compras · Mermas · Movimientos  |
 | Escandallos | Resumen · Escandallos · Fichas · Análisis             |
-| Carta       | Comida · Bebidas · Menús · Canales · Análisis         |
+| Carta       | Comida · Bebidas · Menús · Carta online · Análisis    |
 | Calendario  | Calendario · Turnos                                   |
 | Equipo      | Resumen · Personas · Nóminas · Fichajes · Incidencias |
 | Servicio    | Jornadas · Empleados · Reservas · Delivery · APPCC    |
@@ -319,7 +319,6 @@ Y sus vistas, donde las hay:
 | Escandallos · Escandallos | Carta · Menús · Bajo objetivo                                       |
 | Escandallos · Fichas      | Todas · Sin ficha                                                   |
 | Carta · Comida            | Comida · Agotados                                                   |
-| Carta · Bebidas           | Bebidas · Lo que deja                                               |
 | Carta · Análisis          | Equilibrio · Tu zona                                                |
 | Calendario · Calendario   | Equipo · Personal · Propuestas                                      |
 | Equipo · Personas         | Con acceso · Sin entrar todavía · Retirados                         |

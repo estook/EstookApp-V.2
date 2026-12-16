@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
@@ -36,9 +36,12 @@ function laFecha(iso: string, ahora: number): string {
 export function LaTarjetaDeUber({
   uber,
   alCambiar,
+  loQueSeLleva,
 }: {
   readonly uber: UberEnLasIntegraciones;
   readonly alCambiar: () => Promise<void>;
+  /** Su comisión y su envase (0190): van entre «Aceptar solos» y desde cuándo está conectada. */
+  readonly loQueSeLleva?: ReactNode;
 }) {
   const { cliente } = usarSesion();
   const [ocupado, setOcupado] = useState(false);
@@ -91,6 +94,7 @@ export function LaTarjetaDeUber({
         disabled={ocupado}
         alCambiar={(puesto) => void hacer('guardar_lo_de_uber', { aceptar_solos: puesto })}
       />
+      {loQueSeLleva}
       <div className="flex flex-wrap items-center gap-e3">
         <span className="grid size-[38px] shrink-0 place-items-center rounded-[12px] bg-[var(--relieve-fuerte)]">
           <IconoEnchufe size={18} aria-hidden />

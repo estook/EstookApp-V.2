@@ -15,6 +15,7 @@ import { Minutos } from './PinYBloqueo.tsx';
 import { HojaDeConectarUber, LaTarjetaDeUber } from './UberEatsEnAjustes.tsx';
 import { HojaDeConectarGlovo, LaTarjetaDeGlovo } from './GlovoEnAjustes.tsx';
 import { elEstadoDeGlovo } from '../llevar/logica.ts';
+import { LoQueSeLleva } from './LoQueSeLleva.tsx';
 
 const LOS_NOMBRES: Readonly<Record<LasIntegraciones['plataformas'][number]['id'], string>> = {
   uber_eats: 'Uber Eats',
@@ -175,8 +176,44 @@ export function LasIntegracionesEnAjustes() {
         ))}
       </ul>
 
-      {uber?.tienda != null && <LaTarjetaDeUber uber={uber} alCambiar={releer} />}
-      {glovo?.tienda != null && <LaTarjetaDeGlovo glovo={glovo} alCambiar={releer} />}
+      {/* Lo que se lleva cada una, en su tarjeta (0190: antes, Carta › Canales). Una API de antes no
+          lo manda: entonces no sale. */}
+      {uber?.tienda != null && (
+        <LaTarjetaDeUber
+          uber={uber}
+          alCambiar={releer}
+          {...(ajustes.loQueSeLleva === undefined
+            ? {}
+            : {
+                loQueSeLleva: (
+                  <LoQueSeLleva
+                    canal="uber_eats"
+                    nombre="Uber Eats"
+                    {...ajustes.loQueSeLleva.uber_eats}
+                    alCambiar={releer}
+                  />
+                ),
+              })}
+        />
+      )}
+      {glovo?.tienda != null && (
+        <LaTarjetaDeGlovo
+          glovo={glovo}
+          alCambiar={releer}
+          {...(ajustes.loQueSeLleva === undefined
+            ? {}
+            : {
+                loQueSeLleva: (
+                  <LoQueSeLleva
+                    canal="glovo"
+                    nombre="Glovo"
+                    {...ajustes.loQueSeLleva.glovo}
+                    alCambiar={releer}
+                  />
+                ),
+              })}
+        />
+      )}
 
       <section className="flex flex-col gap-e4 rounded-mayor bg-superficie p-e5">
         <span className="text-seccion font-bold">Para todos los pedidos</span>

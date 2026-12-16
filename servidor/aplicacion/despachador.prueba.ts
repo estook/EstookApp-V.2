@@ -1084,6 +1084,9 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'empezar_a_conectar_uber',
         'conectar_la_tienda_de_uber',
         'desconectar_uber',
+        // Lo que se lleva cada plataforma (0190, la parte 2): en Ajustes › Integraciones de la caja, y
+        // la comisión sigue valiendo desde Estook, que la usa en lo que deja cada plato.
+        'configurar_canal',
       ].sort(),
     );
     const solo = operaciones.filter((o) => o.enElTpv === 'solo').map((o) => o.nombre);

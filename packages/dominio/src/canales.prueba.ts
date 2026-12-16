@@ -10,10 +10,11 @@ import {
 
 /** Los canales de venta (0086): todos programados, hoy Sala y Uber Eats. */
 describe('los canales de venta', () => {
-  it('hoy se pueden activar Sala y Uber Eats, y los demás están programados', () => {
+  it('hoy se pueden tener Sala, Uber Eats y Glovo, y los demás están programados', () => {
     expect(CANALES_DE_VENTA.filter((c) => c.disponible).map((c) => c.canal)).toEqual([
       'sala',
       'uber_eats',
+      'glovo',
     ]);
     expect(CODIGOS_DE_CANAL).toEqual(expect.arrayContaining(['glovo', 'just_eat', 'para_llevar']));
   });

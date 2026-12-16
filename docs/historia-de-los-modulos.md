@@ -3764,6 +3764,20 @@ o Todo (`Carta.tsx`, `Equilibrio.tsx`, `TuZona.tsx`), que sigue al cambiar de pe
 deja», a su sitio nuevo. Las pruebas: `comidaYBebidas.prueba.ts` (3), `apps.prueba.ts` y las e2e de la Carta,
 el esqueleto y qué es cada plato.
 
+### La Carta en su sitio · 2 · Los tipos de bebida
+
+_16 de diciembre de 2026._ Decisión [0190](decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md), apartado 8,
+**con la migración 0166** (a la sección de la carta, lo que es para Hacienda y si sale al final). **El dominio**:
+`loQueProponeEstook` con `delTipo` (la bebida hereda lo de su tipo; el alcohol seguro manda). **La API**:
+`mi_carta` con lo de cada sección, `crear_seccion` y `cambiar_seccion` que lo guardan, `que-es-cada-plato.ts`
+que lo lee, `configurar_canal` también desde la caja (permiso de Ajustes de Estook TPV) y `las_integraciones` con
+lo que se lleva cada plataforma. **La app**: Bebidas por tipos (`BebidasPorTipos.tsx`, `bebidasPorTipos.ts`), la
+hoja «Tipos de bebida» (`TiposDeBebida.tsx`), Carta online en la barra (`CartaOnline.tsx`, con el QR y la carta
+subida, que salen de Ajustes) y Canales y la pestaña «Lo que deja», fuera. **Estook TPV**: «Lo que se lleva» en
+las tarjetas de Uber Eats y Glovo (`LoQueSeLleva.tsx`). Las pruebas: `los-tipos-de-bebida.prueba.ts` (5),
+`bebidasPorTipos.prueba.ts` (9), `para-hacienda.prueba.ts` (5 nuevas), `glovo.prueba.ts` (1 nueva) y las e2e de
+la carta, las fichas, qué es cada plato, el QR y la carta subida.
+
 ---
 
 ## Apéndice · el primer despliegue y lo que enseñó

@@ -222,13 +222,13 @@ test('el Tablón: se escribe desde el «+», sale en «Hoy», y cada uno lo marc
 
 // ── 3 · La carta del local, subida ───────────────────────────────────────────
 
-test('la carta se sube en Ajustes, se ve antes de publicarla, y la enseña su QR', async ({
+test('la carta se sube en Carta online, se ve antes de publicarla, y la enseña su QR', async ({
   page,
 }) => {
   await entrarEnLaApp(page, ROSA);
-  // Tu carta, en su hoja desde las bases firmes (0084).
-  await abrirSinQueSeCaiga(page, `${APP}#/ajustes/local#tu-carta`);
-  const tarjeta = page.getByRole('dialog', { name: 'Tu carta' });
+  // La carta que subiste, en Carta › Carta online desde la 0190 (antes, en Ajustes › Tu carta).
+  await abrirSinQueSeCaiga(page, `${APP}#/carta/carta-online`);
+  const tarjeta = laQueSubiste(page);
   await tarjeta.getByLabel('Elegir el PDF o las fotos de tu carta').setInputFiles({
     name: 'carta.png',
     mimeType: 'image/png',
@@ -257,6 +257,14 @@ test('la carta se sube en Ajustes, se ve antes de publicarla, y la enseña su QR
   await expect(tarjeta.getByRole('button', { name: 'Subir la carta' })).toBeVisible();
 });
 
+/** La tarjeta «La que subiste» de Carta online. */
+function laQueSubiste(page: Page) {
+  return page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'La que subiste', exact: true }) })
+    .last();
+}
+
 /** Una página de carta de verdad, pintada en el navegador: un PNG de 800 × 1100. */
 async function unaPagina(page: Page): Promise<Buffer> {
   const base64 = await page.evaluate(() => {
@@ -278,9 +286,9 @@ async function unaPagina(page: Page): Promise<Buffer> {
 
 test('una carta en PDF se pasa a páginas en el navegador, una por hoja', async ({ page }) => {
   await entrarEnLaApp(page, ROSA);
-  // Tu carta, en su hoja desde las bases firmes (0084).
-  await abrirSinQueSeCaiga(page, `${APP}#/ajustes/local#tu-carta`);
-  const tarjeta = page.getByRole('dialog', { name: 'Tu carta' });
+  // La carta que subiste, en Carta › Carta online desde la 0190 (antes, en Ajustes › Tu carta).
+  await abrirSinQueSeCaiga(page, `${APP}#/carta/carta-online`);
+  const tarjeta = laQueSubiste(page);
   await tarjeta.getByLabel('Elegir el PDF o las fotos de tu carta').setInputFiles({
     name: 'carta.pdf',
     mimeType: 'application/pdf',

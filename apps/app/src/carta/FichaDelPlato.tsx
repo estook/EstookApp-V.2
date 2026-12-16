@@ -544,15 +544,11 @@ function ParaEditar({
             />
           );
         })}
+        {/* Canales se fue a Estook TPV (0190, la parte 2): una plataforma se activa al conectarla. */}
         {conPrecio.length === 0 && (
-          <Boton
-            tono="texto"
-            onClick={() => {
-              navegar('/carta/canales');
-            }}
-          >
-            ¿Lo vendes también en Uber Eats? Actívalo en Canales
-          </Boton>
+          <p className="text-secundario text-texto-suave">
+            Uber Eats y Glovo se conectan en Estook TPV, en Ajustes › Integraciones.
+          </p>
         )}
       </section>
 

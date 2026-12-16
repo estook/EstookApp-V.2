@@ -48,6 +48,12 @@ export interface UnaSeccion {
   /** Lo que eligió el local; nulos, «el que propone su nombre». */
   readonly colorElegido?: ColorDeLaBotonera | null;
   readonly iconoElegido?: IconoDeLaSeccion | null;
+  /**
+   * **Su tipo de bebida** (0190, la parte 2): qué es para Hacienda, que heredan sus bebidas (nulo:
+   * nadie lo ha dicho), y si sale al final. Una API de antes no los manda.
+   */
+  readonly paraHacienda?: CategoriaFiscal | null;
+  readonly saleAlFinal?: boolean;
 }
 
 /** Cómo se ve una sección, también con una API de antes que no lo manda (0143). */

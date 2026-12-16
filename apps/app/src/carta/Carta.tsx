@@ -1,15 +1,13 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Boton, Segmentado } from '@estook/ui';
 import { IconoAtras } from '@estook/iconos';
-import { puedeEditar, puedeVer } from '@estook/permisos';
+import { puedeEditar } from '@estook/permisos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLasVistasConAlgo } from '../ganchos/usarLasVistasConAlgo.ts';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import type { LosAgotados } from './contrato.ts';
-import type { MisFichas } from '../escandallos/contrato.ts';
-import { BebidasDeLaCarta } from './BebidasDeLaCarta.tsx';
 import { Agotados } from './Agotados.tsx';
-import { Canales } from './Canales.tsx';
+import { CartaOnline } from './CartaOnline.tsx';
 import { Equilibrio } from './Equilibrio.tsx';
 import { LaCarta } from './LaCarta.tsx';
 import { Menus } from './Menus.tsx';
@@ -24,6 +22,8 @@ import type { LoQueSeAnaliza } from './comidaYBebidas.ts';
  *
  * **La Carta en cuatro** (0190): Comida (`/carta/carta`), Bebidas, Menús y Carta online. Análisis
  * sale de la barra: se abre con su botón, en Comida y en Bebidas, mirando la parte de la que se viene.
+ * **La parte 2**: Bebidas va por tipos, con lo que deja cada una dentro (sin pestañas), y Carta
+ * online entra en el sitio de Canales, que se fue a Estook TPV › Integraciones.
  */
 export function Carta({ destino, vista }: { readonly destino: string; readonly vista: string }) {
   // **«Agotados» solo sale si hay alguno, y en rojo** (Richi, 11-nov; 0146, 1.5). Lo dice esta
@@ -32,37 +32,19 @@ export function Carta({ destino, vista }: { readonly destino: string; readonly v
   const { permisos } = usarSesion();
   const puedeAgotar = puedeEditar(permisos, 'accion.marcar_agotado');
   const agotados = usarLectura<LosAgotados>('los_agotados', {}, puedeAgotar && destino === 'carta');
-  // «Lo que deja» de las bebidas (0153; antes Carta › Bebidas): solo a quien ve costes, y si hay
-  // algo que se monte solo.
-  const veCostes = puedeVer(permisos, 'app.escandallos');
-  const fichas = usarLectura<MisFichas>('mis_fichas', {}, veCostes && destino === 'bebidas');
   const conAgotados =
     !puedeAgotar || agotados.data === undefined
       ? []
       : agotados.data.platos.some((p) => p.agotado !== null)
         ? ['agotados']
         : [];
-  const conLoQueDeja =
-    fichas.data?.conImportes === true && fichas.data.platos.some((p) => p.seMontaSolo === true)
-      ? ['lo-que-deja']
-      : [];
   usarLasVistasConAlgo(
-    destino === 'carta'
-      ? puedeAgotar && agotados.data === undefined
-        ? null
-        : conAgotados
-      : destino === 'bebidas'
-        ? veCostes && fichas.data === undefined
-          ? null
-          : conLoQueDeja
-        : [],
+    destino === 'carta' ? (puedeAgotar && agotados.data === undefined ? null : conAgotados) : [],
   );
-  if (destino === 'canales') return <Canales />;
+  if (destino === 'carta-online') return <CartaOnline />;
   if (destino === 'menus') return <Menus />;
   if (destino === 'analisis') return <ElAnalisis vista={vista} />;
-  if (destino === 'bebidas') {
-    return vista === 'lo-que-deja' ? <BebidasDeLaCarta /> : <LaCarta parte="bebidas" />;
-  }
+  if (destino === 'bebidas') return <LaCarta parte="bebidas" />;
   if (vista === 'agotados') return <Agotados />;
   return <LaCarta parte="comida" />;
 }

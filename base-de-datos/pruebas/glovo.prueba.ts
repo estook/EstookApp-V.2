@@ -110,6 +110,10 @@ interface Integraciones {
     tienda: { codigo: string; aceptarSolos: boolean; activaEn: string | null } | null;
   };
   plataformas: { id: string; estado: string }[];
+  loQueSeLleva: Record<
+    'uber_eats' | 'glovo',
+    { comisionPorcentaje: number | null; envaseCentimos: number | null }
+  >;
 }
 
 const elTablero = async () =>
@@ -433,5 +437,24 @@ describe('Glovo: la tienda y los demás', () => {
     );
     await avisar('pedido', unPedido('9009'));
     expect(await comoDuena(`select 1 from estook.pedido_de_glovo where id = '9009'`)).toEqual([]);
+  });
+});
+
+describe('lo que se lleva, en Ajustes › Integraciones (0190, la parte 2)', () => {
+  it('sin poner, la comisión habitual; desde la caja se cambia, con su envase', async () => {
+    const antes = await lasIntegraciones();
+    expect(antes.loQueSeLleva.glovo).toEqual({ comisionPorcentaje: 30, envaseCentimos: null });
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'configurar_canal', {
+        canal: 'glovo',
+        activo: true,
+        comision_porcentaje: 25,
+        envase_centimos: 30,
+      }),
+    );
+    const despues = await lasIntegraciones();
+    expect(despues.loQueSeLleva.glovo).toEqual({ comisionPorcentaje: 25, envaseCentimos: 30 });
+    // El otro no se toca.
+    expect(despues.loQueSeLleva.uber_eats).toEqual(antes.loQueSeLleva.uber_eats);
   });
 });

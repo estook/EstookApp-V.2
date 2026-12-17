@@ -1,4 +1,9 @@
 import {
+  juntasPorPlataforma,
+  loDeLasPlataformas,
+  loVendidoPorTodas,
+} from './lo-de-las-plataformas.ts';
+import {
   QUE_ES_CADA_SALIDA,
   avisoDeLoQueFalta,
   causaProbable,
@@ -842,7 +847,14 @@ export async function laCuentaDelFoodCost(
       queda,
       traspasos: Number(f.traspasos),
       aparte: Number(f.aparte),
-      ventasConImpuesto: Number(cajas[0]?.total ?? 0),
+      // Con lo de Uber Eats y Glovo (0193): lo que sale para ellas también baja del almacén.
+      ventasConImpuesto:
+        Number(cajas[0]?.total ?? 0) +
+        loVendidoPorTodas(
+          juntasPorPlataforma(
+            (await loDeLasPlataformas(contexto, localId, desde, ultimo)).values(),
+          ),
+        ),
       // El IVA de lo que se cobró esos días (0185, 1 · 2): para llevar, cada plato con el suyo.
       tipoDeImpuesto: (await elIvaDeLoVendido(contexto, localId, local, desde, ultimo)).delPeriodo,
       diasDelPeriodo: jornadasEntre(desde, masDias(ultimo, 1)).length,

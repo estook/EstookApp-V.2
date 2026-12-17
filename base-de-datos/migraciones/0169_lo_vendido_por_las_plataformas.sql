@@ -178,6 +178,11 @@ alter table estook.linea_bajada
 
 create index linea_bajada_por_reparto on estook.linea_bajada (cuenta_id) where cuenta_id is not null;
 
+-- El sistema la lee: el aviso de una plataforma llega sin nadie detrás, y al cancelar un pedido mira
+-- si bajó algo (como ya lee la cola, 0125).
+create policy linea_bajada_la_lee_el_sistema on estook.linea_bajada
+  for select using (estook.es_el_sistema());
+
 comment on column estook.linea_bajada.cuenta_id is
   'El pedido de una plataforma (0193), que no tiene cobro en Estook: su cuenta de reparto. Si se anula (lo canceló la plataforma), ya no es una venta.';
 

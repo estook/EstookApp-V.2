@@ -1,4 +1,4 @@
-import { CANALES_DE_VENTA } from '@estook/dominio';
+import { CANALES_DE_VENTA, sinElIva } from '@estook/dominio';
 import type { Contexto } from './contrato.ts';
 import { enNombreDelSistema } from './pago.ts';
 
@@ -131,4 +131,134 @@ export async function congelarLoQueSeLleva(
       `;
     }
   });
+}
+
+/**
+ * **Apunta el pedido cancelado** cuya cuenta se acaba de anular (0193): la cocina lo sigue viendo en
+ * rojo hasta su «OK», y si algún plato bajó del almacén, la caja dirá qué se llegó a hacer. Si no bajó
+ * nada (Glovo hasta Glovo · 2, o platos que no son de la carta), no hay nada que decir: queda guardada.
+ * Como el sistema; sin la 0169, nada.
+ */
+export async function apuntarLaCancelacion(
+  contexto: Contexto,
+  localId: string,
+  plataforma: Plataforma,
+  cuentaId: string,
+  codigo: string,
+): Promise<void> {
+  if (!(await hayLoDeLasPlataformas(contexto))) return;
+  await enNombreDelSistema(
+    contexto,
+    () => contexto.sql`
+      with pregunta as (
+        select exists (
+                 select 1 from estook.linea_bajada b
+                  where b.cuenta_id = ${cuentaId}::uuid and b.estado = 'bajada'
+               )
+            or exists (
+                 select 1 from estook.lo_vendido_por_bajar c,
+                        jsonb_array_elements(c.partes) p
+                  where c.que = 'reparto' and c.cuenta_id = ${cuentaId}::uuid
+                    and jsonb_typeof(p -> 'plato') = 'string'
+               ) as si
+      )
+      insert into estook.cancelacion_de_reparto
+        (cuenta_id, local_id, plataforma, codigo, cancelada_en, pregunta, hechas, guardada_en, sola)
+      select ${cuentaId}::uuid, ${localId}::uuid, ${plataforma}, ${codigo.slice(0, 40)},
+             ${contexto.ahora.toISOString()}::timestamptz, pregunta.si,
+             case when pregunta.si then null else '[]'::jsonb end,
+             case when pregunta.si then null else ${contexto.ahora.toISOString()}::timestamptz end,
+             not pregunta.si
+        from pregunta
+      on conflict (cuenta_id) do nothing
+    `,
+  );
+}
+
+/**
+ * **Los pedidos de plataforma cancelados** del local (sus cuentas): lo que bajó de ellos ya no es una
+ * venta (0193), y «Por producto» no los cuenta. Como el sistema, acotado al local: quien llama ya ve
+ * las ventas. Sin la 0169, ninguno.
+ */
+export async function losRepartosCancelados(
+  contexto: Contexto,
+  localId: string,
+): Promise<ReadonlySet<string>> {
+  if (!(await hayLoDeLasPlataformas(contexto))) return new Set();
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ cuenta_id: string }[]>`
+      select cuenta_id::text as cuenta_id from estook.cancelacion_de_reparto
+       where local_id = ${localId}::uuid
+    `,
+  );
+  return new Set(filas.map((f) => f.cuenta_id));
+}
+
+/**
+ * Lo vendido por las plataformas sin IVA: el que da la plataforma (Uber) y, si no lo da (Glovo), el
+ * total quitándole el IVA del día, como los cierres en Negocio.
+ */
+export function sinIvaDeLasPlataformas(
+  plataformas: readonly LoDeUnaPlataforma[],
+  tipoDelDia: number | null,
+): number {
+  return plataformas.reduce((s, p) => s + (p.sinIva ?? sinElIva(p.vendido, tipoDelDia)), 0);
+}
+
+/** Lo que se llevan, sumado: comisión y envases. Un gasto, no una venta. */
+export function loQueSeLlevan(plataformas: readonly LoDeUnaPlataforma[]): number {
+  return plataformas.reduce((s, p) => s + p.comision + p.envase, 0);
+}
+
+/** Lo de varias jornadas, junto por plataforma y en su orden (Uber Eats, Glovo). */
+export function juntasPorPlataforma(
+  jornadas: Iterable<readonly LoDeUnaPlataforma[]>,
+): LoDeUnaPlataforma[] {
+  const juntas = new Map<Plataforma, LoDeUnaPlataforma>();
+  for (const dia of jornadas) {
+    for (const p of dia) {
+      const antes = juntas.get(p.plataforma);
+      juntas.set(
+        p.plataforma,
+        antes === undefined
+          ? p
+          : {
+              plataforma: p.plataforma,
+              pedidos: antes.pedidos + p.pedidos,
+              vendido: antes.vendido + p.vendido,
+              sinIva: antes.sinIva === null || p.sinIva === null ? null : antes.sinIva + p.sinIva,
+              comision: antes.comision + p.comision,
+              envase: antes.envase + p.envase,
+            },
+      );
+    }
+  }
+  return (['uber_eats', 'glovo'] as const).flatMap((q) => {
+    const una = juntas.get(q);
+    return una === undefined ? [] : [una];
+  });
+}
+
+/**
+ * **Las ventas de cada día, con las plataformas** (0193): lo de los cierres de caja más lo de Uber
+ * Eats y Glovo, y el día que solo tuvo pedidos también. Para lo que mira cuánto trabajo hubo (la
+ * previsión del horario, los días fuertes de Fogón): un pedido de Uber también se cocina.
+ */
+export async function lasVentasDeCadaDia(
+  contexto: Contexto,
+  localId: string,
+  filas: readonly { fecha: string; centimos: number }[],
+  desde: string,
+  hastaAntesDe: string,
+): Promise<{ fecha: string; centimos: number }[]> {
+  const plataformas = await loDeLasPlataformas(contexto, localId, desde, hastaAntesDe);
+  const porDia = new Map(filas.map((f) => [f.fecha, f.centimos]));
+  for (const [fecha, suyas] of plataformas) {
+    if (fecha >= hastaAntesDe) continue;
+    porDia.set(fecha, (porDia.get(fecha) ?? 0) + loVendidoPorTodas(suyas));
+  }
+  return [...porDia.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([fecha, centimos]) => ({ fecha, centimos }));
 }

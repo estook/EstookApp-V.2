@@ -1,5 +1,10 @@
 import { z } from 'zod';
 import {
+  loDeLasPlataformas,
+  loVendidoPorTodas,
+  sinIvaDeLasPlataformas,
+} from '../lo-de-las-plataformas.ts';
+import {
   COMO_ES_EL_INDICADOR,
   INDICADORES,
   fechaOperativa,
@@ -310,12 +315,34 @@ export async function losDias(
     return ventasSinImpuesto(Number(abajo), iva.delDia(fecha));
   };
 
-  return new Map(
+  const dias = new Map<string, DelDia>(
     filas.map((f) => [
       f.fecha,
       { arriba: Number(f.arriba ?? 0), abajo: elDeAbajo(f.fecha, f.abajo) },
     ]),
   );
+
+  // **Lo vendido por las plataformas también es venta** (0193): las ventas y el food cost (lo que
+  // sale para ellas también es consumo) cuentan Uber Eats y Glovo. El ticket medio, no: es el de la
+  // caja. Un día con pedidos y sin cierre cuenta si ya pasó.
+  if (indicador === 'ventas' || indicador === 'food-cost') {
+    const plataformas = await loDeLasPlataformas(contexto, localId, desde, hasta);
+    for (const [fecha, suyas] of plataformas) {
+      const antes = dias.get(fecha);
+      if (antes === undefined && fecha >= hasta) continue;
+      if (indicador === 'ventas') {
+        dias.set(fecha, { arriba: (antes?.arriba ?? 0) + loVendidoPorTodas(suyas), abajo: null });
+      } else if (antes !== undefined) {
+        // El food cost, solo el día con su cierre: es el que tiene su consumo.
+        const sinIva = sinIvaDeLasPlataformas(suyas, iva?.delDia(fecha) ?? null);
+        dias.set(fecha, {
+          arriba: antes.arriba,
+          abajo: antes.abajo === null ? sinIva : antes.abajo + sinIva,
+        });
+      }
+    }
+  }
+  return dias;
 }
 
 /** El valor de un día, o de un periodo entero ya sumado. */

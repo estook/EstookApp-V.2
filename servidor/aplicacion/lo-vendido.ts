@@ -10,7 +10,9 @@ import {
   type ProductoQueBaja,
 } from '@estook/dominio';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
-import { apuntar, elProductoBloqueado } from './almacen.ts';
+import { apuntar, elProductoBloqueado, loQueHay } from './almacen.ts';
+import { apuntarUnaMerma } from './comandos/merma.ts';
+import { comoLista } from './listas.ts';
 import type { Contexto } from './contrato.ts';
 import { elLibroDelLocal } from './escandallos.ts';
 import { enNombreDelSistema } from './pago.ts';
@@ -41,7 +43,19 @@ import { elTituloDeLaCuenta } from './sala.ts';
  * nueva en el libro que lo dice. Nunca se borra nada.
  */
 
-export type QueSeBaja = 'cobro' | 'anulacion' | 'devolucion';
+export type QueSeBaja = 'cobro' | 'anulacion' | 'devolucion' | 'reparto' | 'reparto_cancelado';
+
+/**
+ * **Lo de cada plato de un pedido de una plataforma** (0193), congelado al aceptarlo: su plato de la
+ * carta (si se sabe), lo elegido como lo congela la sala y su parte del total del pedido. La línea de
+ * la cuenta no se toca: sigue a 0 € con el total aparte.
+ */
+export interface ParteDelReparto {
+  readonly linea: string;
+  readonly plato: string | null;
+  readonly opciones: readonly unknown[];
+  readonly importe: number;
+}
 
 /** Lo que se le pasa a la cola en una devolución: qué líneas del ticket y cuántas. */
 export interface PartesDevueltas {
@@ -95,10 +109,35 @@ export async function ponerEnLaCola(
   );
 }
 
+/**
+ * **Un pedido de una plataforma, a la cola** (0193): al aceptarlo, sus platos bajan (`reparto`, con lo de
+ * cada uno); si la plataforma lo cancela y ya se dijo qué se hizo, todo vuelve y lo hecho sale a merma
+ * (`reparto_cancelado`). Solo con la 0169: quien lo llama ya lo ha mirado.
+ */
+export async function ponerElRepartoEnLaCola(
+  contexto: Contexto,
+  localId: string,
+  que: 'reparto' | 'reparto_cancelado',
+  cuentaId: string,
+  partes: readonly ParteDelReparto[] | null = null,
+): Promise<void> {
+  await enNombreDelSistema(
+    contexto,
+    () => contexto.sql`
+      insert into estook.lo_vendido_por_bajar (local_id, que, cuenta_id, partes)
+      values (${localId}::uuid, ${que}, ${cuentaId}::uuid,
+              ${partes === null ? null : JSON.stringify(partes)}::text::jsonb)
+      on conflict do nothing
+    `,
+  );
+}
+
 interface FilaDeLaCola {
   readonly id: string;
   readonly que: QueSeBaja;
-  readonly cobro_id: string;
+  readonly cobro_id: string | null;
+  /** La cuenta de un reparto (0169). Leída de la fila entera: sin la 0169 no hay columna. */
+  readonly cuenta_id: string | null;
   readonly partes: unknown;
   readonly intentos: number;
 }
@@ -124,19 +163,29 @@ async function bajarLoPendienteComoSistema(
   // **Lo que no ha fallado, primero**: si algo falla siempre, no ocupa el sitio de lo nuevo y se
   // reintenta detrás. Dentro de cada grupo, lo más viejo primero.
   const cola = await contexto.sql<FilaDeLaCola[]>`
-    select id::text as id, que, cobro_id::text as cobro_id, partes, intentos
-      from estook.lo_vendido_por_bajar
-     where local_id = ${localId}::uuid
-     order by intentos > 0, id
+    select c.id::text as id, c.que, c.cobro_id::text as cobro_id,
+           to_jsonb(c) ->> 'cuenta_id' as cuenta_id, c.partes, c.intentos
+      from estook.lo_vendido_por_bajar c
+     where c.local_id = ${localId}::uuid
+     order by c.intentos > 0, c.id
      limit ${DE_UNA_VEZ}
-     for update skip locked
+     for update of c skip locked
   `;
   let hechos = 0;
   let fallidos = 0;
   for (const fila of cola) {
     // Una anulación o una devolución esperan a que su cobro haya restado: si no, devolverían nada
     // y después el cobro restaría lo que ya no se vendió. Se mira en la base, no solo en esta vuelta.
-    if (fila.que !== 'cobro') {
+    if (fila.que === 'reparto_cancelado') {
+      // Lo mismo con un pedido cancelado: espera a que sus platos hayan bajado.
+      const [espera] = await contexto.sql<{ si: boolean }[]>`
+        select exists (
+          select 1 from estook.lo_vendido_por_bajar
+           where que = 'reparto' and cuenta_id = ${fila.cuenta_id}::uuid
+        ) as si
+      `;
+      if (espera?.si === true) continue;
+    } else if (fila.que !== 'cobro' && fila.que !== 'reparto') {
       const [espera] = await contexto.sql<{ si: boolean }[]>`
         select exists (
           select 1 from estook.lo_vendido_por_bajar
@@ -148,9 +197,16 @@ async function bajarLoPendienteComoSistema(
     try {
       await enUnPuntoDeGuardado(contexto, (aparte) =>
         enNombreDelSistema(aparte, async () => {
-          if (fila.que === 'cobro') await restarUnCobro(aparte, localId, fila.cobro_id);
-          else if (fila.que === 'anulacion') await devolverUnCobro(aparte, fila.cobro_id);
-          else await devolverLoCobradoDeMas(aparte, fila.cobro_id, lasPartes(fila.partes));
+          if (fila.que === 'reparto') {
+            await restarUnReparto(aparte, localId, fila.cuenta_id ?? '', fila.partes);
+          } else if (fila.que === 'reparto_cancelado') {
+            await deshacerUnReparto(aparte, localId, fila.cuenta_id ?? '');
+          } else if (fila.que === 'cobro')
+            await restarUnCobro(aparte, localId, fila.cobro_id ?? '');
+          else if (fila.que === 'anulacion') await devolverUnCobro(aparte, fila.cobro_id ?? '');
+          else {
+            await devolverLoCobradoDeMas(aparte, fila.cobro_id ?? '', lasPartes(fila.partes));
+          }
           await aparte.sql`delete from estook.lo_vendido_por_bajar where id = ${fila.id}::bigint`;
         }),
       );
@@ -166,7 +222,13 @@ async function bajarLoPendienteComoSistema(
       await apuntarUnFallo(fallo, {
         mensaje: 'lo vendido no ha bajado del almacén: se reintenta con el siguiente cobro',
         correlacionId: contexto.correlacionId,
-        extra: { cola: fila.id, que: fila.que, cobro: fila.cobro_id, intentos: fila.intentos + 1 },
+        extra: {
+          cola: fila.id,
+          que: fila.que,
+          cobro: fila.cobro_id,
+          cuenta: fila.cuenta_id,
+          intentos: fila.intentos + 1,
+        },
       });
     }
   }
@@ -250,6 +312,43 @@ async function restarUnCobro(contexto: Contexto, localId: string, cobroId: strin
   `;
   if (lineas.length === 0) return;
 
+  const titulo = elTituloDeLaCuenta({ tipo: cobro.tipo, mesa: cobro.mesa, nombre: cobro.nombre });
+  const cuando = new Date(cobro.cobrado_en);
+  await bajarLasLineas(
+    contexto,
+    localId,
+    lineas.map((l) => ({ ...l, importe: l.precio_centimos * l.cantidad })),
+    {
+      cobroId,
+      cuentaId: cobro.cuenta_id,
+      titulo,
+      cuando,
+      jornada: jornadaDe(cuando, cobro.zona_horaria, horaDeCorte(cobro.hora_de_corte)),
+    },
+  );
+}
+
+/** De dónde baja lo que baja: un cobro, o un pedido de una plataforma (sin cobro, 0193). */
+interface LaBajada {
+  readonly cobroId: string | null;
+  readonly cuentaId: string;
+  readonly titulo: string;
+  readonly cuando: Date;
+  readonly jornada: string;
+}
+
+/**
+ * **Baja lo que llevan unas líneas**: cada producto, un movimiento en el libro, y cada línea, una vez en
+ * `linea_bajada` con su importe. Lo mismo para un cobro que para un pedido de una plataforma.
+ */
+async function bajarLasLineas(
+  contexto: Contexto,
+  localId: string,
+  lineas: readonly (LineaQueSeVendio & { readonly importe: number })[],
+  de: LaBajada,
+): Promise<void> {
+  if (lineas.length === 0) return;
+  const { titulo, cuando, jornada } = de;
   const libro = await elLibroQueBaja(contexto, localId);
   const aPeso = new Set(
     (
@@ -258,10 +357,6 @@ async function restarUnCobro(contexto: Contexto, localId: string, cobroId: strin
       `
     ).map((f) => f.id),
   );
-
-  const titulo = elTituloDeLaCuenta({ tipo: cobro.tipo, mesa: cobro.mesa, nombre: cobro.nombre });
-  const cuando = new Date(cobro.cobrado_en);
-  const jornada = jornadaDe(cuando, cobro.zona_horaria, horaDeCorte(cobro.hora_de_corte));
 
   // ── Lo de cada plato, y lo de cada producto sumando los platos ─────────────────────
   const deCadaLinea = new Map<
@@ -317,7 +412,11 @@ async function restarUnCobro(contexto: Contexto, localId: string, cobroId: strin
       cantidad: -total,
       motivo: `Vendido · ${titulo}`,
       origen: 'venta',
-      referencia: { cobro: cobroId, cuenta: cobro.cuenta_id, lineas: lineasDelMovimiento },
+      // Un pedido de una plataforma no tiene cobro: va por su cuenta (0193).
+      referencia:
+        de.cobroId === null
+          ? { reparto: de.cuentaId, cuenta: de.cuentaId, lineas: lineasDelMovimiento }
+          : { cobro: de.cobroId, cuenta: de.cuentaId, lineas: lineasDelMovimiento },
       esEjemplo: producto.esEjemplo,
       cuando,
     });
@@ -334,17 +433,196 @@ async function restarUnCobro(contexto: Contexto, localId: string, cobroId: strin
     const suya = deCadaLinea.get(linea.id);
     if (suya === undefined) continue;
     const coste = suya.estado === 'bajada' ? (costeDeCadaLinea.get(linea.id) ?? null) : null;
-    await contexto.sql`
-      insert into estook.linea_bajada
-        (linea_id, local_id, cobro_id, plato_id, menu_id, menu_de, nombre, cantidad,
-         importe_centimos, estado, coste_milesimas, faltan, jornada, bajada_en)
-      values (${linea.id}::uuid, ${localId}::uuid, ${cobroId}::uuid, ${suya.platoId}::uuid,
-              ${linea.menu_id}::uuid, ${linea.parte_de}::uuid, ${linea.nombre}, ${linea.cantidad},
-              ${linea.precio_centimos * linea.cantidad}, ${suya.estado},
-              ${coste === null ? null : enMilesimasEnteras(coste)}, ${suya.faltan},
-              ${jornada}::date, ${contexto.ahora.toISOString()}::timestamptz)
-      on conflict (linea_id) do nothing
-    `;
+    const costeEntero = coste === null ? null : enMilesimasEnteras(coste);
+    const ahora = contexto.ahora.toISOString();
+    if (de.cobroId !== null) {
+      await contexto.sql`
+        insert into estook.linea_bajada
+          (linea_id, local_id, cobro_id, plato_id, menu_id, menu_de, nombre, cantidad,
+           importe_centimos, estado, coste_milesimas, faltan, jornada, bajada_en)
+        values (${linea.id}::uuid, ${localId}::uuid, ${de.cobroId}::uuid, ${suya.platoId}::uuid,
+                ${linea.menu_id}::uuid, ${linea.parte_de}::uuid, ${linea.nombre}, ${linea.cantidad},
+                ${linea.importe}, ${suya.estado}, ${costeEntero}, ${suya.faltan},
+                ${jornada}::date, ${ahora}::timestamptz)
+        on conflict (linea_id) do nothing
+      `;
+    } else {
+      // Sin cobro, con su cuenta de reparto (0169).
+      await contexto.sql`
+        insert into estook.linea_bajada
+          (linea_id, local_id, cuenta_id, plato_id, nombre, cantidad, importe_centimos, estado,
+           coste_milesimas, faltan, jornada, bajada_en)
+        values (${linea.id}::uuid, ${localId}::uuid, ${de.cuentaId}::uuid, ${suya.platoId}::uuid,
+                ${linea.nombre}, ${linea.cantidad}, ${linea.importe}, ${suya.estado},
+                ${costeEntero}, ${suya.faltan}, ${jornada}::date, ${ahora}::timestamptz)
+        on conflict (linea_id) do nothing
+      `;
+    }
+  }
+}
+
+// ═══ El pedido de una plataforma (0193) ═════════════════════════════════════════════
+
+/** Lo de cada línea, como lo dejó la cola. Lo que no tiene forma, no cuenta. */
+function lasPartesDelReparto(guardadas: unknown): ReadonlyMap<string, ParteDelReparto> {
+  const partes = new Map<string, ParteDelReparto>();
+  if (!Array.isArray(guardadas)) return partes;
+  for (const cruda of guardadas as unknown[]) {
+    const p = comoObjeto(cruda);
+    const linea = p?.['linea'];
+    const plato = p?.['plato'];
+    const importe = Number(p?.['importe']);
+    const opciones = p?.['opciones'];
+    if (typeof linea !== 'string' || !Number.isInteger(importe) || importe < 0) continue;
+    partes.set(linea, {
+      linea,
+      plato: typeof plato === 'string' ? plato : null,
+      opciones: Array.isArray(opciones) ? (opciones as unknown[]) : [],
+      importe,
+    });
+  }
+  return partes;
+}
+
+interface LaCuentaDelReparto {
+  readonly abierta_en: Date | string;
+  readonly tipo: string;
+  readonly nombre: string | null;
+  readonly zona_horaria: string;
+  readonly hora_de_corte: string;
+}
+
+async function laCuentaDelReparto(
+  contexto: Contexto,
+  localId: string,
+  cuentaId: string,
+): Promise<LaCuentaDelReparto | undefined> {
+  const [cuenta] = await contexto.sql<LaCuentaDelReparto[]>`
+    select cu.abierta_en, cu.tipo, cu.nombre, l.zona_horaria,
+           to_char(l.hora_de_corte, 'HH24:MI') as hora_de_corte
+      from estook.cuenta cu
+      join estook.local l on l.id = cu.local_id
+     where cu.id = ${cuentaId}::uuid and cu.local_id = ${localId}::uuid
+  `;
+  return cuenta;
+}
+
+/**
+ * **Los platos de un pedido de una plataforma bajan al aceptarlo** (la A de Richi): lo de cada uno, con
+ * su parte del total del pedido. Va en la jornada en que se aceptó.
+ */
+async function restarUnReparto(
+  contexto: Contexto,
+  localId: string,
+  cuentaId: string,
+  guardadas: unknown,
+): Promise<void> {
+  const cuenta = await laCuentaDelReparto(contexto, localId, cuentaId);
+  if (cuenta === undefined) return;
+  const partes = lasPartesDelReparto(guardadas);
+  if (partes.size === 0) return;
+  const filas = await contexto.sql<{ id: string; nombre: string; cantidad: number }[]>`
+    select x.id::text as id, x.nombre, x.cantidad
+      from estook.linea_de_cuenta x
+     where x.cuenta_id = ${cuentaId}::uuid
+       and x.quitada_en is null
+       and x.id = any (${comoLista([...partes.keys()])}::text::uuid[])
+       and not exists (select 1 from estook.linea_bajada b where b.linea_id = x.id)
+     order by x.pedida_en, x.id
+  `;
+  const lineas = filas.flatMap((f) => {
+    const parte = partes.get(f.id);
+    if (parte === undefined) return [];
+    return [
+      {
+        id: f.id,
+        plato_id: parte.plato,
+        menu_id: null,
+        parte_de: null,
+        nombre: f.nombre,
+        precio_centimos: 0,
+        cantidad: f.cantidad,
+        peso_gramos: null,
+        opciones: parte.opciones,
+        importe: parte.importe,
+      },
+    ];
+  });
+  const cuando = new Date(cuenta.abierta_en);
+  await bajarLasLineas(contexto, localId, lineas, {
+    cobroId: null,
+    cuentaId,
+    titulo: elTituloDeLaCuenta({ tipo: cuenta.tipo, mesa: null, nombre: cuenta.nombre }),
+    cuando,
+    jornada: jornadaDe(cuando, cuenta.zona_horaria, horaDeCorte(cuenta.hora_de_corte)),
+  });
+}
+
+/**
+ * **El pedido que canceló la plataforma** (Richi, 17-dic: «el gris»): todo lo que bajó vuelve, porque
+ * no fue una venta; y lo que la caja dice que se llegó a hacer sale a merma, «Pedido cancelado», en la
+ * misma cantidad que bajó. Nunca más de lo que hay.
+ */
+async function deshacerUnReparto(
+  contexto: Contexto,
+  localId: string,
+  cuentaId: string,
+): Promise<void> {
+  const cuenta = await laCuentaDelReparto(contexto, localId, cuentaId);
+  if (cuenta === undefined) return;
+  const [cancelacion] = await contexto.sql<{ hechas: unknown }[]>`
+    select hechas from estook.cancelacion_de_reparto
+     where cuenta_id = ${cuentaId}::uuid and local_id = ${localId}::uuid
+  `;
+  const hechas = new Set(
+    Array.isArray(cancelacion?.hechas)
+      ? (cancelacion.hechas as unknown[]).filter((h): h is string => typeof h === 'string')
+      : [],
+  );
+  const movimientos = await contexto.sql<MovimientoDelCobro[]>`
+    select m.id::text as id, m.producto_id::text as producto_id, m.cantidad::text as cantidad,
+           m.referencia -> 'lineas' as lineas
+      from estook.movimiento_de_stock m
+     where m.tipo = 'consumo' and m.origen = 'venta' and m.cantidad < 0
+       and m.referencia ->> 'reparto' = ${cuentaId}
+       and not exists (
+         select 1 from estook.movimiento_de_stock a
+          where a.referencia ? 'anula' and a.referencia ->> 'anula' = m.id::text
+       )
+     order by m.producto_id, m.id
+  `;
+  const aMerma = new Map<string, number>();
+  for (const m of movimientos) {
+    const vuelve = Number((-Number(m.cantidad)).toFixed(4));
+    if (vuelve <= 0) continue;
+    const producto = await elProductoBloqueado(contexto, m.producto_id);
+    await apuntar(contexto, producto, {
+      tipo: 'consumo',
+      cantidad: vuelve,
+      motivo: 'Vuelve · pedido cancelado',
+      origen: 'venta',
+      referencia: { anula: m.id, reparto: cuentaId },
+      esEjemplo: producto.esEjemplo,
+    });
+    for (const [lineaId, cuanto] of Object.entries(m.lineas ?? {})) {
+      if (hechas.has(lineaId)) aMerma.set(m.producto_id, (aMerma.get(m.producto_id) ?? 0) + cuanto);
+    }
+  }
+  const titulo = elTituloDeLaCuenta({ tipo: cuenta.tipo, mesa: null, nombre: cuenta.nombre });
+  for (const productoId of [...aMerma.keys()].sort()) {
+    const cuanto = Number((aMerma.get(productoId) ?? 0).toFixed(4));
+    if (cuanto <= 0) continue;
+    const producto = await elProductoBloqueado(contexto, productoId);
+    const hay = await loQueHay(contexto, producto.id);
+    const sale = Math.min(cuanto, Number(hay.cantidad));
+    if (!(sale > 0)) continue;
+    await apuntarUnaMerma(contexto, producto, {
+      cuanto: sale,
+      motivo: 'pedido_cancelado',
+      detalle: `Pedido cancelado · ${titulo}`.slice(0, 400),
+      costeMilesimas: hay.coste,
+      origen: 'sala',
+    });
   }
 }
 

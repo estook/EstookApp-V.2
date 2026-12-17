@@ -1918,6 +1918,7 @@ export {
   loQueTeQueda,
   losCambios,
   precioEnLaPlataforma,
+  repartirElTotalDelPedido,
 } from './la-carta-en-las-plataformas.ts';
 export type {
   CambioEnLaPlataforma,

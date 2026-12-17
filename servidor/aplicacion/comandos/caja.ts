@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { guardarLasCancelacionesPendientes } from '../el-almacen-de-las-plataformas.ts';
 import {
   FORMAS_DE_PAGO,
   MOTIVOS_DEL_CAMBIO_DE_PAGO,
@@ -2325,6 +2326,11 @@ async function cerrarLosDias(
     `,
   );
   for (const { fecha } of tocan) await cerrarElDia(contexto, localId, fecha);
+  // **Lo que nadie dijo de un pedido cancelado** (0193), guardado como estaba marcado: lo que salió
+  // de la cocina, a merma; lo demás, de vuelta al almacén. Nada para el cierre por esto.
+  if (tocan.length > 0 && (await guardarLasCancelacionesPendientes(contexto, localId)) > 0) {
+    await bajarLoPendiente(contexto, localId);
+  }
   const cerrados = new Set(tocan.map((t) => t.fecha));
   return { diaCerrado: susFechas.every((f) => cerrados.has(f)), quedan };
 }

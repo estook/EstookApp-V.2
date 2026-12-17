@@ -1,7 +1,8 @@
 # 0193 · Lo vendido por las plataformas: que cuente entero, que baje del almacén y el pedido cancelado
 
 **Fecha:** 17 de diciembre de 2026
-**Estado:** **en su rama** (`m29-2-3-lo-vendido-por-las-plataformas`, migración 0169). La maqueta,
+**Estado:** **en su rama** (`m29-2-3-lo-vendido-por-las-plataformas`, migración 0169): la base y la API,
+hechas (4.5). La maqueta,
 [`m29-2-3-lo-vendido-por-las-plataformas.html`](../maquetas/m29-2-3-lo-vendido-por-las-plataformas.html),
 **pendiente de aprobar**: sin ella no se toca ninguna pantalla (CLAUDE.md, regla 6).
 **Sale de:** la parte 3 de la [0192](0192-m29-2-uber-eats-en-carta-online.md) y lo que Richi llamó
@@ -92,10 +93,34 @@ repartido por el precio de cada plato en Uber: así «Por producto» suma lo mis
   algo?»**, abre una hoja con cada plato y dos botones: **Hecho** o **No se empezó**. Sale marcado como
   «Hecho» lo que la cocina ya sacó. **Guardar**: lo hecho, **a merma, «Pedido cancelado»** (lo de su
   escandallo, como «Cambio del cliente» de la 0132); lo demás **vuelve al almacén**.
-- **Nada se para**: si nadie la guarda, se guarda sola tal como está marcada al cerrar la caja (o, si no
-  se cierra, al día siguiente).
+- **Nada se para**: si nadie la guarda, se guarda sola tal como está marcada **al cerrar la caja** (si la
+  caja se queda abierta varios días, al cerrarla, como todo lo de la 0170). Marcado como hecho, lo que la
+  cocina ya sacó.
 - **Las ventas**: un pedido cancelado no es venta (su cuenta está anulada) ni en el total ni en «Por
   producto».
+
+### 4.5 · Lo que hace esta entrega y lo que espera a la maqueta
+
+**Hecho, sin tocar ninguna pantalla** (la migración 0169 y la API):
+
+- Cada pedido guarda su comisión y su envase al aceptarlo (Uber y Glovo); Uber, también su total sin IVA.
+- El plato de Uber baja del almacén al aceptarlo, con su parte del total.
+- El pedido cancelado se apunta (`cancelacion_de_reparto`): si no bajó nada, queda guardado solo; si
+  bajó algo, espera a la hoja de la caja o al cierre, donde todo vuelve y lo hecho sale a merma.
+- **Las cuentas ya llevan las plataformas**, cada una aparte y con lo que se lleva:
+  - la Jornada (cada día, y el día con pedidos y sin caja también sale);
+  - Negocio › Ventas (`mis_cierres` y `un_cierre`: lo de cada día, lo del periodo y **los gastos de las
+    plataformas, aparte**);
+  - los indicadores de ventas y de food cost (el ticket medio, no);
+  - el historial del Panel (la semana y el objetivo);
+  - la previsión del horario y los días fuertes de Fogón;
+  - el food cost de la desviación.
+- «Por producto» y la desviación no cuentan lo de un pedido cancelado.
+
+**Espera a que Richi apruebe la maqueta** (`docs/maquetas/m29-2-3-lo-vendido-por-las-plataformas.html`):
+lo que se ve en la Jornada y en Negocio › Ventas, la tarjeta roja de la cocina con su «OK, visto» y la
+hoja de la caja con «Hecho / No se empezó». Hasta entonces, las pantallas siguen como hoy: los datos ya
+están, y la 0191 los usará.
 
 ## 5 · Lo que decidió la IA, para que Richi lo mire
 
@@ -112,6 +137,14 @@ repartido por el precio de cada plato en Uber: así «Por producto» suma lo mis
    pantalla va.
 7. **Sin la migración 0169, nada se rompe** (lección 225): las ventas salen como hoy y el pedido se acepta
    como hoy.
+8. **El plato del pedido cuenta el día que se aceptó** (en «Por producto» y en el almacén), aunque se
+   recoja pasada la hora de corte: es cuando salió de la cámara.
+9. **El food cost, sobre todo lo vendido**: lo que sale para Uber también baja del almacén, y contarlo
+   solo contra la caja lo subiría sin motivo.
+10. **Glovo dice si paga los platos al cancelar** (`payment_strategy`: `PAY_PRODUCTS`); se guardaba ya
+    (migración 0162). Cuando Glovo · 2 haga bajar sus platos, la hoja lo enseñará («Glovo te paga lo hecho»).
+11. **Un fallo que ya estaba, para la 0191**: «Lo que se vende» enseña «Pedido de Uber Eats · #X» como
+    si fuera un plato, uno por pedido. Se arregla al rehacer Negocio, con «Por producto».
 
 ## 6 · El orden nuevo (cambia el de la 0190, apartado 6)
 

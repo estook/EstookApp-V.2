@@ -1,3 +1,4 @@
+import { lasVentasDeCadaDia } from './lo-de-las-plataformas.ts';
 import {
   comoSeLlamaElDia,
   diaDeLaSemana,
@@ -144,8 +145,15 @@ export async function losDiasFuertes(
        and c.fecha_operativa >= ${masDias(lunes, -28)}::date
        and c.fecha_operativa < ${lunes}::date
   `;
+  // Con Uber Eats y Glovo (0193): sus pedidos también se cocinan.
   const previstas = ventasPrevistas(
-    filas.map((f) => ({ fecha: f.fecha, centimos: Number(f.centimos) })),
+    await lasVentasDeCadaDia(
+      contexto,
+      localId,
+      filas.map((f) => ({ fecha: f.fecha, centimos: Number(f.centimos) })),
+      masDias(lunes, -28),
+      lunes,
+    ),
     lunes,
   );
   if (previstas === null || previstas.totalCentimos <= 0) {

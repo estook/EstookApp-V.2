@@ -276,6 +276,10 @@ export interface UnDiaDeCaja {
   readonly abierto: boolean;
   /** Tiene lo de una caja que estuvo abierta varios días (0170): cada día va con lo suyo. */
   readonly conCajaDeVariosDias: boolean;
+  /** Lo de Uber Eats y Glovo ese día (0193), aparte de la caja. */
+  readonly plataformas: readonly LoDeUnaPlataforma[];
+  /** Lo vendido: la caja más las plataformas, con IVA. */
+  readonly vendido: number;
 }
 
 export interface LosCierresDeCaja {
@@ -485,6 +489,8 @@ export const cierresDeCaja = consulta<{ dia?: string | undefined }, LosCierresDe
         enElDia.set(dia.fecha, [...(enElDia.get(dia.fecha) ?? []), { turno: t, dia }]);
       }
     }
+    // Ya mirado que ve la caja: lo de las plataformas lo niega la base a quien no ve las ventas.
+    const plataformas = await loDeLasPlataformas(contexto, localId, desde, hasta);
     const dias: UnDiaDeCaja[] = [];
     for (const [fecha, deEseDia] of enElDia) {
       const ultima = deEseDia.reduce((a, b) =>
@@ -509,10 +515,32 @@ export const cierresDeCaja = consulta<{ dia?: string | undefined }, LosCierresDe
         ultimaHora: ultima.cerrada_en ?? '',
         abierto: abiertos.some((t) => t.fecha <= fecha),
         conCajaDeVariosDias: deEseDia.some(({ turno }) => (losDias.get(turno.id)?.length ?? 0) > 1),
+        plataformas: [],
+        vendido: 0,
       });
     }
-    dias.sort((a, b) => b.fecha.localeCompare(a.fecha));
-    return { hoy: hoyEnVivo, dias };
+    // Cada día con lo suyo de las plataformas; y el día con pedidos y sin caja también sale.
+    for (const fecha of plataformas.keys()) {
+      if (dias.some((d) => d.fecha === fecha)) continue;
+      dias.push({
+        fecha,
+        total: 0,
+        diferencia: 0,
+        cajas: 0,
+        ultimaCerro: '',
+        ultimaHora: '',
+        abierto: false,
+        conCajaDeVariosDias: false,
+        plataformas: [],
+        vendido: 0,
+      });
+    }
+    const conLasPlataformas = dias.map((d) => {
+      const suyas = plataformas.get(d.fecha) ?? [];
+      return { ...d, plataformas: suyas, vendido: d.total + loVendidoPorTodas(suyas) };
+    });
+    conLasPlataformas.sort((a, b) => b.fecha.localeCompare(a.fecha));
+    return { hoy: hoyEnVivo, dias: conLasPlataformas };
   },
 });
 

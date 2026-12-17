@@ -167,6 +167,12 @@ describe('el pedido, traducido', () => {
     });
     expect(p?.platos).toEqual([
       {
+        // Su id en la carta y lo elegido, para unirlo a su plato de Estook (0193).
+        id: 'pizza_cheese',
+        elegidas: [
+          { id: 'pepperoni', cantidad: 2 },
+          { id: 'olives', cantidad: 1 },
+        ],
         nombre: 'Cheese Pizza 18',
         cantidad: 1,
         opciones: ['2 × Pepperoni', 'Olives'],

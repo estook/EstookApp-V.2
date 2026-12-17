@@ -10,6 +10,7 @@ import {
   loQueTeQueda,
   losCambios,
   precioEnLaPlataforma,
+  repartirElTotalDelPedido,
   type HorarioDeLaSemana,
 } from './la-carta-en-las-plataformas.ts';
 
@@ -203,5 +204,26 @@ describe('qué cambia al subir', () => {
       { tipo: 'otro', platoId: 'd', nombre: 'Foto' },
       { tipo: 'horario' },
     ]);
+  });
+});
+
+describe('repartirElTotalDelPedido (0193)', () => {
+  it('reparte el total por lo que pesa cada plato, y suma justo el total', () => {
+    // 2 hamburguesas de 9,50 y unas patatas de 4,50 en Uber; el pedido, 24,50.
+    const partes = repartirElTotalDelPedido(2450, [1900, 450]);
+    expect(partes).toEqual([1981, 469]);
+    expect(partes.reduce((s, p) => s + p, 0)).toBe(2450);
+  });
+
+  it('el céntimo que sobra va al mayor resto; a igual resto, al primero', () => {
+    expect(repartirElTotalDelPedido(100, [1, 1, 1])).toEqual([34, 33, 33]);
+    expect(repartirElTotalDelPedido(1001, [1, 1])).toEqual([501, 500]);
+  });
+
+  it('sin precios, a partes iguales; lo que no pesa, nada', () => {
+    expect(repartirElTotalDelPedido(900, [0, 0, 0])).toEqual([300, 300, 300]);
+    expect(repartirElTotalDelPedido(900, [500, 0])).toEqual([900, 0]);
+    expect(repartirElTotalDelPedido(900, [])).toEqual([]);
+    expect(repartirElTotalDelPedido(-5, [1, 1])).toEqual([0, 0]);
   });
 });

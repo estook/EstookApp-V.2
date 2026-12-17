@@ -326,6 +326,28 @@ describe('Glovo: el servicio', () => {
     ).toEqual([{ motivo_de_cancelacion: 'USER_ERROR', paga_los_platos: true }]);
   });
 
+  it('cada pedido guarda lo que se lleva Glovo ese día, y el cancelado queda apuntado (0193)', async () => {
+    // Sin nada en Integraciones: la habitual (30 %) y sin envase. 30,80 € → 9,24 €.
+    expect(
+      await comoDuena(
+        `select comision_porcentaje::text as comision, comision_centimos, envase_centimos,
+                total_centimos from estook.pedido_de_glovo where id = '9001'`,
+      ),
+    ).toEqual([
+      { comision: '30.00', comision_centimos: 924, envase_centimos: 0, total_centimos: 3080 },
+    ]);
+    // El cancelado: la cocina lo verá hasta su «OK»; como no bajó nada del almacén (hasta Glovo · 2
+    // sus platos no son de la carta), no hay nada que decidir y queda guardado.
+    expect(
+      await comoDuena(
+        `select c.plataforma, c.pregunta, c.guardada_en is not null as guardada, c.vista_en
+           from estook.cancelacion_de_reparto c
+           join estook.pedido_de_glovo g on g.cuenta_id = c.cuenta_id
+          where g.id = '9003'`,
+      ),
+    ).toEqual([{ plataforma: 'glovo', pregunta: false, guardada: true, vista_en: null }]);
+  });
+
   it('cancelar antes de aceptar se le dice a Glovo con su motivo', async () => {
     await avisar('pedido', unPedido('9004'));
     losDatos(

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { losRepartosCancelados } from '../lo-de-las-plataformas.ts';
 import {
   MOTIVO_DE_DEVOLUCION,
   VUELVE_AL_ALMACEN_CON,
@@ -162,13 +163,16 @@ export const losVendidosPorProducto = consulta<
           importe_centimos: number;
           estado: LineaCobrada['estado'];
           coste_milesimas: string | null;
+          cuenta_id: string | null;
         }[]
       >`
         select b.linea_id::text as linea_id, b.cobro_id::text as cobro_id,
                b.plato_id::text as plato_id,
                b.menu_id::text as menu_id, b.menu_de::text as menu_de, b.nombre,
                p.nombre as plato, sc.nombre as seccion, b.cantidad, b.importe_centimos, b.estado,
-               b.coste_milesimas::text as coste_milesimas
+               b.coste_milesimas::text as coste_milesimas,
+               -- Un pedido de plataforma (0193); leída de la fila entera: sin la 0169 no hay columna.
+               to_jsonb(b) ->> 'cuenta_id' as cuenta_id
           from estook.linea_bajada b
           left join estook.plato p on p.id = b.plato_id
           left join estook.seccion_de_carta sc on sc.id = p.seccion_id
@@ -180,19 +184,23 @@ export const losVendidosPorProducto = consulta<
     const corregido = await loCorregido(contexto, localId, [
       ...new Set(filas.map((f) => f.linea_id)),
     ]);
-    const cobradas: LineaCobrada[] = filas.map((f) => ({
-      lineaId: f.linea_id,
-      platoId: f.plato_id,
-      menuId: f.menu_id,
-      menuDe: f.menu_de,
-      // El nombre de hoy en la carta; si el plato ya no está, el que tenía al cobrarlo.
-      nombre: f.plato ?? f.nombre,
-      seccion: f.seccion,
-      cantidad: f.cantidad,
-      importeCentimos: f.importe_centimos,
-      estado: f.estado,
-      costeMilesimas: f.coste_milesimas === null ? null : Number(f.coste_milesimas),
-    }));
+    // **Un pedido que canceló la plataforma ya no es una venta** (0193).
+    const cancelados = await losRepartosCancelados(contexto, localId);
+    const cobradas: LineaCobrada[] = filas
+      .filter((f) => f.cuenta_id === null || !cancelados.has(f.cuenta_id))
+      .map((f) => ({
+        lineaId: f.linea_id,
+        platoId: f.plato_id,
+        menuId: f.menu_id,
+        menuDe: f.menu_de,
+        // El nombre de hoy en la carta; si el plato ya no está, el que tenía al cobrarlo.
+        nombre: f.plato ?? f.nombre,
+        seccion: f.seccion,
+        cantidad: f.cantidad,
+        importeCentimos: f.importe_centimos,
+        estado: f.estado,
+        costeMilesimas: f.coste_milesimas === null ? null : Number(f.coste_milesimas),
+      }));
     const cuenta = loVendidoPorProducto(sinLoCorregido(cobradas, corregido), iva);
     // **El coste no se esconde: no se manda** a quien no lo ve (la regla de Almacén y Escandallos).
     return {

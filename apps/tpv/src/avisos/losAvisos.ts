@@ -1,8 +1,9 @@
 import type { CuentaEnElPlano } from '../datos/tipos.ts';
 import type { ComoEstanLasImpresoras } from '../ganchos/usarLaSala.ts';
-import { eurosConSimbolo } from '../logica/texto.ts';
+import { eurosConSimbolo, laHora } from '../logica/texto.ts';
 import { minutosHasta, susMesas, type AvisoDeReserva } from '../reservas/logica.ts';
 import { loQueTrae, type LaVersionNueva } from '../ganchos/usarLaVersionNueva.ts';
+import type { PedidoCanceladoPorDecir } from '../caja/tipos.ts';
 
 /**
  * **Los avisos del TPV** (el rediseño, entrega 2 · 2, decisión 0148; maqueta aprobada el 18-nov):
@@ -19,6 +20,8 @@ import { loQueTrae, type LaVersionNueva } from '../ganchos/usarLaVersionNueva.ts
  *     local; «Retirar» abre el cajón ya rellenado para la caja fuerte
  *   · **las reservas** (violeta, la Ampliación 5 · 1, 0153): una nueva de la web o de otro aparato,
  *     «llegan en 10 minutos» y «llevan 15 de retraso»; «Ver» abre Reservas
+ *   · **el pedido cancelado** (rojo, 0193), solo en la caja: lo canceló Uber Eats o Glovo y la caja
+ *     dice qué se llegó a hacer; «Ver» abre su hoja
  *   · **la versión nueva** (naranja, 0172 §4; la caja 1.10.0, 0179): la de la caja para Windows,
  *     «Actualizar ahora»; la de las pantallas, «Actualizar»
  *
@@ -27,7 +30,8 @@ import { loQueTrae, type LaVersionNueva } from '../ganchos/usarLaVersionNueva.ts
  *
  * Cálculo puro: qué avisos hay ahora y en qué orden. Pintarlos, sonar y vibrar es de `LosAvisos`.
  */
-export type ClaseDeAviso = 'cocina' | 'efectivo' | 'impresora' | 'retirar' | 'reserva' | 'version';
+export type ClaseDeAviso =
+  'cocina' | 'efectivo' | 'cancelado' | 'impresora' | 'retirar' | 'reserva' | 'version';
 
 export type LoQueHace =
   | { readonly tipo: 'ya_voy'; readonly cuentaId: string }
@@ -54,6 +58,7 @@ export function losAvisosDeAhora({
   retirar,
   reservas = [],
   version = null,
+  cancelados = [],
 }: {
   readonly cuentas: readonly CuentaEnElPlano[];
   readonly impresoras: ComoEstanLasImpresoras['avisos'];
@@ -71,6 +76,8 @@ export function losAvisosDeAhora({
   readonly reservas?: readonly (AvisoDeReserva & { readonly ahora: number })[];
   /** La versión nueva de la caja para Windows o de la web (0172 §4). */
   readonly version?: LaVersionNueva | null;
+  /** Los pedidos que canceló la plataforma, por decir en la caja (0193). */
+  readonly cancelados?: readonly PedidoCanceladoPorDecir[];
 }): readonly AvisoDelTpv[] {
   const cocina = cuentas
     .filter((c) => c.cocinaLlamaEn !== null)
@@ -96,6 +103,17 @@ export function losAvisosDeAhora({
           mio: false,
         })),
       )
+    : [];
+
+  const deLasPlataformas = enLaCaja
+    ? cancelados.map((c): AvisoDelTpv => ({
+        id: `cancelado:${c.cuentaId}`,
+        clase: 'cancelado',
+        titulo: `Pedido cancelado · ${c.plataforma === 'uber_eats' ? 'Uber Eats' : 'Glovo'} #${c.codigo}`,
+        detalle: `${c.titulo === c.codigo ? '' : `${c.titulo} · `}${laHora(c.canceladoEn)} · ¿Se llegó a hacer algo?`,
+        boton: { texto: 'Ver', hace: { tipo: 'ir', donde: `cancelado/${c.cuentaId}` } },
+        mio: false,
+      }))
     : [];
 
   const papel = impresoras.map((a): AvisoDelTpv => ({
@@ -190,5 +208,13 @@ export function losAvisosDeAhora({
           ]
         : [];
 
-  return [...cocina, ...efectivo, ...fuerte, ...deReservas, ...papel, ...nueva];
+  return [
+    ...cocina,
+    ...efectivo,
+    ...deLasPlataformas,
+    ...fuerte,
+    ...deReservas,
+    ...papel,
+    ...nueva,
+  ];
 }

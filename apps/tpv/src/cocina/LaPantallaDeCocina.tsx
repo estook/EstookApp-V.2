@@ -350,11 +350,16 @@ export function LaPantallaDeCocina({
                 <Tarjeta
                   key={t.cuentaId}
                   tarjeta={t}
-                  tecla={i < 9 ? i + 1 : null}
+                  tecla={i < 9 && t.cancelado == null ? i + 1 : null}
                   ajustes={lo.ajustes}
                   ahora={ahora}
                   alTocarElPlato={alTocarElPlato}
                   alLlamar={() => void hacer('llamar_al_camarero', { cuenta_id: t.cuentaId })}
+                  alVerElCancelado={() =>
+                    void hacer('visto_el_pedido_cancelado_en_la_pantalla', {
+                      cuenta_id: t.cuentaId,
+                    })
+                  }
                 />
               ))}
               {lo.esperando.map((t) => (
@@ -452,6 +457,7 @@ function Tarjeta({
   ahora,
   alTocarElPlato,
   alLlamar,
+  alVerElCancelado,
   todaviaNo = false,
 }: {
   readonly tarjeta: TarjetaDeCocina;
@@ -460,11 +466,14 @@ function Tarjeta({
   readonly ahora: number;
   readonly alTocarElPlato: (lineaId: string, salio: boolean) => void;
   readonly alLlamar?: () => void;
+  /** «OK, visto» del pedido que canceló la plataforma (0193). */
+  readonly alVerElCancelado?: () => void;
   /** Lo de llevar programado que aún no toca empezar (0121): en gris, con su hora. */
   readonly todaviaNo?: boolean;
 }) {
   const acabada = t.estado === 'fuera';
-  const marcha = acabada ? null : elPaseQueAcabaDeMarchar(t);
+  const cancelado = t.cancelado ?? null;
+  const marcha = acabada || cancelado !== null ? null : elPaseQueAcabaDeMarchar(t);
   // Lo que la sala acaba de marcar servido, con su «Deshacer», y lo cambiado (0132).
   const servido = t.anulada === null ? loServidoPorLaSala(t, ahora) : null;
   const cambios = t.anulada === null ? losCambios(t) : [];
@@ -492,7 +501,16 @@ function Tarjeta({
             : ''}
         </p>
       )}
-      {t.anulada !== null ? (
+      {cancelado !== null ? (
+        // **El pedido que canceló la plataforma** (0193): se queda en su sitio, en rojo, hasta que
+        // la cocina lo ve. Qué se llegó a hacer lo dice la caja: aquí no se decide nada más.
+        <p className="bg-mal px-e3 py-e1 text-seccion font-bold text-fondo">
+          ✕ PEDIDO CANCELADO · {cancelado === 'uber_eats' ? 'UBER EATS' : 'GLOVO'}
+          {t.anulada !== null && t.anulada !== '' && (
+            <span className="block text-cuerpo font-semibold">{t.anulada}</span>
+          )}
+        </p>
+      ) : t.anulada !== null ? (
         <p className="bg-mal px-e3 py-e1 text-etiqueta font-bold text-fondo">
           ANULADA{t.anulada === '' ? '' : ` · «${t.anulada}»`}
         </p>
@@ -562,7 +580,7 @@ function Tarjeta({
           </span>
         )}
         <h2 className="text-cifra-media font-bold">{t.titulo}</h2>
-        {!acabada && (
+        {!acabada && cancelado === null && (
           <span
             className={`ml-auto rounded-medio px-e2 text-seccion font-bold tabular-nums ${DEL_COLOR[color]}`}
           >
@@ -598,7 +616,7 @@ function Tarjeta({
           )}
           {pase.platos.map((p) => {
             const salio = p.salioEn !== null;
-            const puede = !p.anulado && pase.marchadoEn !== null;
+            const puede = !p.anulado && pase.marchadoEn !== null && cancelado === null;
             return (
               <button
                 key={p.id}
@@ -676,6 +694,17 @@ function Tarjeta({
           })}
         </div>
       ))}
+      {cancelado !== null && alVerElCancelado !== undefined && (
+        <div className="border-t border-borde p-e3">
+          <button
+            type="button"
+            onClick={alVerElCancelado}
+            className="min-h-toque w-full rounded-grande bg-mal px-e4 text-seccion font-bold text-fondo"
+          >
+            OK, visto
+          </button>
+        </div>
+      )}
       {alLlamar !== undefined &&
         t.camarero !== null &&
         t.anulada === null &&

@@ -19,6 +19,7 @@ import { EditorDeLaSala } from './sala/EditorDeLaSala.tsx';
 import { LaBarraDeArriba } from './inicio/LaBarraDeArriba.tsx';
 import { esPantallaDeLaCaja, LaCaja } from './caja/LaCaja.tsx';
 import { CobroPendienteDesdeLaPuerta } from './caja/CobrarElPendiente.tsx';
+import { ElPedidoCancelado } from './caja/ElPedidoCancelado.tsx';
 import { escucharLaDireccion, laDireccion } from './navegar.ts';
 import { ContextoAlSegundo, usarEscucharAlSegundo } from './ganchos/usarLaSala.ts';
 import { usarSesion } from './sesion/Sesion.tsx';
@@ -53,6 +54,8 @@ function Dentro() {
   const deLaCaja = /^caja\/([a-z-]+)$/.exec(direccion)?.[1] ?? '';
   // El efectivo que dejó un camarero (0145): desde la pantalla del PIN, directo a cobrarlo.
   const cobroPendiente = /^cobro\/([0-9a-f-]{36})$/.exec(direccion)?.[1];
+  // El pedido que canceló la plataforma (0193): la caja dice qué se llegó a hacer.
+  const cancelado = /^cancelado\/([0-9a-f-]{36})$/.exec(direccion)?.[1];
 
   // La operativa de facturar, en cualquier aparato de sala (0137): no solo en la caja.
   const factura =
@@ -64,6 +67,8 @@ function Dentro() {
   else if (enLaCaja && esPantallaDeLaCaja(deLaCaja)) pantalla = <LaCaja pantalla={deLaCaja} />;
   else if (enLaCaja && cobroPendiente !== undefined) {
     pantalla = <CobroPendienteDesdeLaPuerta id={cobroPendiente} conectado={conectado} />;
+  } else if (enLaCaja && cancelado !== undefined) {
+    pantalla = <ElPedidoCancelado cuentaId={cancelado} />;
   } else if (enLaCaja && direccion === 'fichar') pantalla = <Fichar />;
   else if (enLaCaja && direccion === 'agotados') pantalla = <Agotados />;
   // **Ajustes, en todos los aparatos** (0143): en el comandero, «Tu sesión» y el tema; lo demás,

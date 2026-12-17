@@ -121,6 +121,8 @@ export function elPaseQueAcabaDeMarchar(t: TarjetaDeCocina): number | null {
  * falta por salir de lo que está en marcha. Lo que espera a la sala no se tacha.
  */
 export function elPlatoQueSigue(t: TarjetaDeCocina): string | null {
+  // El pedido cancelado no se tacha (0193): solo se ve, y «OK, visto».
+  if (t.cancelado != null) return null;
   for (const pase of t.pases) {
     if (pase.marchadoEn === null) continue;
     const plato = pase.platos.find((p) => p.salioEn === null && !p.anulado);

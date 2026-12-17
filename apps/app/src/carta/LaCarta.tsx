@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import {
+  AnadirBebida,
   Aviso,
   Boton,
   Botones,
@@ -134,6 +136,15 @@ export function LaCarta({ parte = 'comida' }: { readonly parte?: ParteDeLaCarta 
   const [mas, setMas] = useState(false);
   /** «Tipos de bebida» (0190, la parte 2), desde el «⋯» de Bebidas. */
   const [tipos, setTipos] = useState(false);
+  /**
+   * **«Añadir bebida», por tres caminos** (0190, la parte 3): el valor, el tipo de partida («Añadir
+   * aquí»), o nulo, el de serie de cada bebida.
+   */
+  const [bebidaNueva, setBebidaNueva] = useState<
+    { readonly id: string; readonly saleAlFinal: boolean } | null | undefined
+  >(undefined);
+  const cache = useQueryClient();
+  const refrescarLaCarta = usarRefrescarLaCarta();
 
   // Lo que nació en un menú no está en la carta (0104): sale en Carta › Menús.
   // **La carta entera** la siguen usando lo que importa, lo que trae del almacén y el orden de las
@@ -149,7 +160,7 @@ export function LaCarta({ parte = 'comida' }: { readonly parte?: ParteDeLaCarta 
   const deBebidas = parte === 'bebidas';
   // Con los permisos de la sesión, que están desde el principio: con los de la carta,
   // el «Añadir platos» del «+» se perdía si llegaba antes que ella (repaso, 15-oct).
-  const { permisos } = usarSesion();
+  const { permisos, cliente } = usarSesion();
   usarQueHacer('nuevo', () => {
     if (puedeEditar(permisos, 'app.carta')) setAnadiendo(null);
   });
@@ -231,7 +242,8 @@ export function LaCarta({ parte = 'comida' }: { readonly parte?: ParteDeLaCarta 
               tono="principal"
               icono={<IconoAnadir size={18} />}
               onClick={() => {
-                setNuevo(null);
+                if (deBebidas) setBebidaNueva(null);
+                else setNuevo(null);
               }}
             >
               {deBebidas ? 'Añadir bebida' : 'Nuevo plato'}
@@ -277,7 +289,7 @@ export function LaCarta({ parte = 'comida' }: { readonly parte?: ParteDeLaCarta 
                         tono="secundario"
                         icono={<IconoAnadir size={18} />}
                         onClick={() => {
-                          if (deBebidas) setNuevo(null);
+                          if (deBebidas) setBebidaNueva(null);
                           else setAnadiendo(null);
                         }}
                       >
@@ -306,7 +318,12 @@ export function LaCarta({ parte = 'comida' }: { readonly parte?: ParteDeLaCarta 
           datos={datos}
           costeDe={costeDe}
           alAbrir={plato.abrir}
-          alAnadir={setNuevo}
+          alAnadir={(seccionId) => {
+            const suya = datos.secciones.find((s) => s.id === seccionId);
+            setBebidaNueva(
+              suya === undefined ? null : { id: suya.id, saleAlFinal: suya.saleAlFinal === true },
+            );
+          }}
           alEditarTipo={setSeccionEnHoja}
         />
       ) : (
@@ -415,6 +432,21 @@ export function LaCarta({ parte = 'comida' }: { readonly parte?: ParteDeLaCarta 
           seccionInicial={null}
           alCerrar={() => {
             setDesdeElAlmacen(false);
+          }}
+        />
+      )}
+      {bebidaNueva !== undefined && (
+        <AnadirBebida
+          cliente={cliente}
+          seccion={bebidaNueva}
+          alCerrar={() => {
+            setBebidaNueva(undefined);
+          }}
+          alAnadida={async () => {
+            await Promise.all([
+              refrescarLaCarta(),
+              cache.invalidateQueries({ queryKey: ['mis_fichas'] }),
+            ]);
           }}
         />
       )}

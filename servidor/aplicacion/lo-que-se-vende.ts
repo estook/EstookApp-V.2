@@ -1,7 +1,7 @@
 import { aCentimos, costeDeLaReceta, porRacion, sinElIva } from '@estook/dominio';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { enNombreDelSistema } from './pago.ts';
-import { elLibroDelLocal } from './escandallos.ts';
+import { elLibroDelLocal, loQueSeEligeDe } from './escandallos.ts';
 import { MOTIVO_DE_VOLVER_SIN_COBRAR } from './sala.ts';
 
 /**
@@ -326,7 +326,12 @@ export async function losCostesDeLosPlatos(
     }
     const coste = costeDeLaReceta(receta.lineas, libro.libro);
     const racion = porRacion(coste.milesimas, receta.raciones);
-    costes.set(id, racion === null ? null : Number(aCentimos(racion)));
+    // Con lo que se elige al pedir, de media: el refresco de la copa (0190, la parte 3).
+    const alPedir = loQueSeEligeDe(libro, id);
+    costes.set(
+      id,
+      racion === null || alPedir === null ? null : Number(aCentimos(racion + alPedir)),
+    );
   }
   return costes;
 }

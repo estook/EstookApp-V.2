@@ -323,3 +323,41 @@ export { TicketsYFacturas, bajarElPdf } from './componentes/facturacion/TicketsY
 export { DE_LA_UNION, Elegir, PAISES } from './componentes/facturacion/ElClienteDeLaFactura.tsx';
 export { QuienHaceQue } from './componentes/facturacion/QuienHaceQue.tsx';
 export type { ClienteDeFacturas } from './ganchos/usarLectura.ts';
+
+// Carta › Bebidas, la misma en Estook y en Estook TPV (0190, la parte 3).
+export {
+  EL_COLOR_DEL_TIPO,
+  ETIQUETA_CORTA_PARA_HACIENDA,
+  ETIQUETA_PARA_HACIENDA,
+  comoEuros,
+  comoSeVeLaSeccionDeLaCarta,
+  elColorDelTipo,
+  elParaHaciendaDelTipo,
+  esDistintaDeSuTipo,
+  esParaHaciendaDeUnTipo,
+  esUnaBebida,
+  laParteDeLaCarta,
+  laParteDelPlato,
+  lasBebidasPorTipos,
+  lasSeccionesDeBebidas,
+  loQueDejaEnCentimos,
+  soloLoDeLaCarta,
+} from './componentes/bebidas/laCartaDeBebidas.ts';
+export type {
+  BebidaDeLaCarta,
+  CartaDeBebidas,
+  CosteDeLaBebida,
+  ParteDeLaCarta,
+  SeccionDeLaCarta,
+  UnTipoConSusBebidas,
+} from './componentes/bebidas/laCartaDeBebidas.ts';
+export { BebidasPorTipos } from './componentes/bebidas/BebidasPorTipos.tsx';
+export type { TipoEnHoja } from './componentes/bebidas/BebidasPorTipos.tsx';
+export { AnadirBebida } from './componentes/bebidas/AnadirBebida.tsx';
+export type { CaminoDeLaBebida } from './componentes/bebidas/piezas.tsx';
+export {
+  DosisDeLasCopas,
+  elTextoDeLasDosis,
+  usarLasDosisDeLaCasa,
+} from './componentes/bebidas/DosisDeLasCopas.tsx';
+export type { LasDosisDeLaCasa } from './componentes/bebidas/DosisDeLasCopas.tsx';

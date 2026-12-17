@@ -49,6 +49,7 @@ import {
   elLocalDeEscandallos,
   lineasDeLoGuardado,
   loDeLaCuenta,
+  loQueSeEligeDe,
   type ElLibro,
   type LoDeLaCuenta,
   type RecetaGuardada,
@@ -192,6 +193,10 @@ export const misFichas = consulta<Record<string, never>, MisFichas>({
   nombre: 'mis_fichas',
   entrada: z.object({}).strict(),
   exige: 'app.escandallos',
+  // También en la caja: lo que cuesta y deja cada bebida, en Ajustes del TPV › Productos › Bebidas
+  // (0190, la parte 3), a quien lo ve en Estook.
+  enElTpv: 'tambien',
+  enLosAparatos: ['caja'],
 
   async ejecutar(contexto) {
     const localId = elLocalDeEscandallos(contexto);
@@ -255,7 +260,13 @@ export const misFichas = consulta<Record<string, never>, MisFichas>({
         ...(solo ? { seMontaSolo: true } : {}),
       };
       if (cuenta === null) return base;
-      const escandallo = elEscandalloDe(receta, p, libro.libro, cuenta);
+      const escandallo = elEscandalloDe(
+        receta,
+        p,
+        libro.libro,
+        cuenta,
+        loQueSeEligeDe(libro, p.id),
+      );
       return {
         ...base,
         coste: {
@@ -385,6 +396,11 @@ export interface EscandalloDeLaFicha {
   readonly semaforo: Semaforo;
   readonly precioRecomendadoCentimos: number | null;
   readonly canales: readonly MargenDeLaFicha[];
+  /**
+   * **Lo que se elige al pedir, de media** (0190, la parte 3): el refresco de la copa, que ya va en
+   * `costeCentimos`. Sin nada que elegir, no está; nulo si a algún refresco le falta el precio.
+   */
+  readonly alPedirCentimos?: number | null;
 }
 
 export interface UnaFicha {
@@ -517,8 +533,10 @@ async function laFicha(
   const cuenta = puede.costes && plato !== undefined ? await loDeLaCuenta(contexto, localId) : null;
   const escandallo =
     plato !== undefined && cuenta !== null
-      ? elEscandalloDe(receta, plato, libro.libro, cuenta)
+      ? elEscandalloDe(receta, plato, libro.libro, cuenta, loQueSeEligeDe(libro, plato.id))
       : null;
+  // Lo que se elige al pedir (el refresco de la copa, 0190): una línea más, de media, en su coste.
+  const deMedia = plato === undefined ? 0 : loQueSeEligeDe(libro, plato.id);
   const lineasDelPlato = escandallo === null ? null : escandallo.lineas;
   const totalMilesimas =
     lineasDelPlato === null
@@ -641,6 +659,9 @@ async function laFicha(
           escandallo: {
             costeCentimos: (receta?.lineas.length ?? 0) === 0 ? null : escandallo.costeCentimos,
             faltanPrecios: escandallo.faltanPrecios,
+            ...(deMedia === 0
+              ? {}
+              : { alPedirCentimos: deMedia === null ? null : aCentimos(deMedia) }),
             precioCentimos: plato.precioCentimos,
             precioSinIvaCentimos: escandallo.precioSinIvaCentimos,
             iva: cuenta.iva,

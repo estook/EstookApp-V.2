@@ -1087,6 +1087,19 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         // Lo que se lleva cada plataforma (0190, la parte 2): en Ajustes › Integraciones de la caja, y
         // la comisión sigue valiendo desde Estook, que la usa en lo que deja cada plato.
         'configurar_canal',
+        // «Añadir bebida», por tres caminos (0190, la parte 3; antes «Monta tus bebidas», 0114, solo
+        // en la caja): la misma pantalla en Carta › Bebidas y en Ajustes del TPV › Productos ›
+        // Bebidas. Desde un aparato, solo en la caja y con los Ajustes del TPV. Para pintar las
+        // bebidas por tipos en la caja, la carta y sus costes, a quien los ve en Estook.
+        'las_bebidas_para_anadir',
+        'las_dosis_de_la_casa',
+        'anadir_del_almacen',
+        'anadir_combinado',
+        'anadir_cafes',
+        'crear_tu_bebida',
+        'cambiar_las_dosis',
+        'mi_carta',
+        'mis_fichas',
       ].sort(),
     );
     const solo = operaciones.filter((o) => o.enElTpv === 'solo').map((o) => o.nombre);
@@ -1157,12 +1170,6 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'poner_grupos_al_plato',
         'cambiar_precio_desde_el_tpv',
         'vender_a_peso',
-        // Y «Monta tus bebidas» (0114).
-        'las_bebidas_para_montar',
-        'montar_bebidas',
-        'montar_copas',
-        'montar_cafes',
-        'cambiar_las_dosis',
         // Y lo que la sala le dice a la cocina, y los minutos y el sonido de la cocina (0116).
         'cambiar_la_prisa',
         'ya_voy',

@@ -13,7 +13,7 @@ import {
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { comoLista } from './listas.ts';
 import { elRelojYElFisco } from './desviacion.ts';
-import { type ElLibro } from './escandallos.ts';
+import { loQueSeEligeDe, type ElLibro } from './escandallos.ts';
 
 /**
  * Los menús de un local (M10 · 2, decisiones 0103 y 0104), lo que leen la consulta y los
@@ -352,7 +352,10 @@ export function elCosteDelPlato(libro: ElLibro, platoId: string): number | null 
   const receta = libro.recetaDelPlato.get(platoId);
   if (receta === undefined || receta.lineas.length === 0) return null;
   const coste = costeDeLaReceta(receta.lineas, libro.libro);
-  return porRacion(coste.milesimas, receta.raciones);
+  const racion = porRacion(coste.milesimas, receta.raciones);
+  // Con lo que se elige al pedir, de media: el refresco de la copa (0190, la parte 3).
+  const alPedir = loQueSeEligeDe(libro, platoId);
+  return racion === null || alPedir === null ? null : racion + alPedir;
 }
 
 /** Lo que cuesta una ración de pan o de café: su producto entre las raciones que da. */

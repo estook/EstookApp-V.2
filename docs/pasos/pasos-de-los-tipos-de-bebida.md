@@ -123,7 +123,8 @@ git pull
 ## 10 · «Monta tus bebidas», como hoy
 
 - **Dónde:** en la caja, **Ajustes del TPV** → **Productos** → **Monta tus bebidas**.
-- **Qué debe salir:** lo mismo que antes. Pasa a ser la misma pantalla que Bebidas en la parte 3.
+- **Qué debe salir:** lo mismo que antes. **Si ya está la parte 3** (la prueba 68), el botón se llama
+  **Bebidas** y es la misma pantalla que en Estook: se prueba allí, en su paso 12.
 
 ## 11 · En el móvil
 

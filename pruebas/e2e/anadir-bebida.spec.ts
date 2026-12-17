@@ -5,16 +5,17 @@ import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
 import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
- * **T3 · 2 · 2 · «Monta tus bebidas»** (decisión 0114; maquetas 1 a 3), en la pantalla y con una
- * cuenta nueva que tiene sus bebidas en el almacén:
+ * **«Añadir bebida»** en Ajustes del TPV › Productos › Bebidas (0190, la parte 3; antes «Monta tus
+ * bebidas», 0114): la misma pantalla que Carta › Bebidas en Estook, con una cuenta nueva que tiene sus
+ * bebidas en el almacén:
  *
- *   · Bebidas: la caña y la doble del barril, y la Coca-Cola, con su precio, de una vez
- *   · Copas: el ron, con la dosis de la casa y el «¿Con qué?» con la Coca-Cola
+ *   · Del almacén: la caña del barril, con su precio
+ *   · Combinado: el ron, con la dosis de la casa y el «¿Con qué?» con la Coca-Cola
  *   · y pedirlas: la caña de un toque; **el ron con Coca-Cola en dos**
  */
 const TPV = 'http://localhost:5178/';
 
-test('monta tus bebidas: la caña, la Coca-Cola y una copa, y pedirlas', async ({
+test('añadir bebida: la caña del almacén y un combinado, y pedirlas', async ({
   page,
   request,
 }, info) => {
@@ -82,27 +83,36 @@ test('monta tus bebidas: la caña, la Coca-Cola y una copa, y pedirlas', async (
   await page.evaluate(() => {
     window.location.hash = '/ajustes/productos';
   });
-  await page.getByRole('button', { name: 'Monta tus bebidas' }).click({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Bebidas', exact: true }).click({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Dosis de las copas · 50 ml' })).toBeVisible({
+    timeout: 15_000,
+  });
 
-  // ── Bebidas: la caña y la doble del barril, y la Coca-Cola ──
-  await expect(page.getByRole('button', { name: 'Caña 200 ml' })).toHaveAttribute(
+  // ── Del almacén: la caña del barril ──
+  await page.getByRole('button', { name: 'Añadir bebida' }).first().click();
+  const hoja = page.getByRole('dialog');
+  await hoja.getByRole('button', { name: /^Del almacén/ }).click({ timeout: 15_000 });
+  await hoja.getByRole('button', { name: /^Cerveza de barril/ }).click();
+  await expect(hoja.getByRole('button', { name: 'Caña · 200 ml' })).toHaveAttribute(
     'aria-pressed',
     'true',
-    { timeout: 15_000 },
   );
-  await page.getByLabel('Precio de Caña').fill('1,80');
-  await page.getByLabel('Precio de Doble').fill('2,60');
-  await page.getByLabel('Precio de Coca-Cola').fill('2,50');
-  await page.getByRole('button', { name: 'Poner 3 en el TPV' }).click();
-  await expect(page.getByRole('status')).toHaveText('✓ 3 bebidas en el TPV', { timeout: 15_000 });
+  await hoja.getByLabel('Precio en sala').fill('1,80');
+  await hoja.getByRole('button', { name: 'Guardar bebida' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByText('Caña', { exact: true }).first()).toBeVisible();
 
-  // ── Copas: el ron, con la dosis de la casa y el «¿Con qué?» ──
-  await page.getByRole('radio', { name: 'Copas' }).click();
-  await page.getByRole('button', { name: 'Ron Havana 7', exact: true }).click();
-  await page.getByLabel('Precio de Ron Havana 7').fill('8');
-  await expect(page.getByRole('switch', { name: 'Coca-Cola' })).toBeChecked();
-  await page.getByRole('button', { name: 'Poner 1 copa en el TPV' }).click();
-  await expect(page.getByRole('status')).toHaveText('✓ 1 copa en el TPV', { timeout: 15_000 });
+  // ── Combinado: el ron, con la dosis de la casa y el «¿Con qué?» ──
+  await page.getByRole('button', { name: 'Añadir bebida' }).first().click();
+  await hoja.getByRole('button', { name: /^Combinado/ }).click({ timeout: 15_000 });
+  await hoja.getByRole('button', { name: /^Ron Havana 7/ }).click();
+  await hoja.getByLabel('Precio en sala').fill('8');
+  await expect(hoja.getByRole('button', { name: 'Coca-Cola' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await hoja.getByRole('button', { name: 'Guardar bebida' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
 
   // ── Pedirlas ──
   await page.evaluate(() => {
@@ -114,7 +124,7 @@ test('monta tus bebidas: la caña, la Coca-Cola y una copa, y pedirlas', async (
   await page.getByRole('button', { name: /^Por pases/ }).click();
   await page.getByRole('button', { name: 'Cervezas', exact: true }).click({ timeout: 15_000 });
   await page.getByRole('button', { name: /^Caña, 1,80 €/ }).click();
-  await page.getByRole('button', { name: 'Copas', exact: true }).click();
+  await page.getByRole('button', { name: 'Copas y cócteles', exact: true }).click();
   await page.getByRole('button', { name: /^Ron Havana 7, 8,00 €/ }).click();
   await page
     .getByRole('dialog', { name: 'Ron Havana 7' })

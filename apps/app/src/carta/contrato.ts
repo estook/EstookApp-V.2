@@ -7,7 +7,6 @@ import {
   type CategoriaFiscal,
   type ColorDeLaBotonera,
   type IconoDeLaSeccion,
-  comoSeVeLaSeccion,
   hastaCuandoSeDice,
   type LoQueCambia,
   type PlatoLeido,
@@ -56,17 +55,8 @@ export interface UnaSeccion {
   readonly saleAlFinal?: boolean;
 }
 
-/** Cómo se ve una sección, también con una API de antes que no lo manda (0143). */
-export function comoSeVeLaSeccionDeLaCarta(seccion: UnaSeccion): {
-  readonly color: ColorDeLaBotonera | null;
-  readonly icono: IconoDeLaSeccion;
-} {
-  return comoSeVeLaSeccion({
-    nombre: seccion.nombre,
-    color: seccion.color ?? null,
-    icono: seccion.icono ?? null,
-  });
-}
+/** Cómo se ve una sección, también con una API de antes que no lo manda (0143). En `@estook/ui`: la usa también Estook TPV. */
+export { comoSeVeLaSeccionDeLaCarta, soloLoDeLaCarta } from '@estook/ui';
 
 export interface UnPlato {
   readonly id: string;
@@ -173,14 +163,6 @@ export interface MiCarta {
   readonly platos: readonly UnPlato[];
   /** Opcional: una API de antes no lo manda (0185). */
   readonly tiposParaHacienda?: LosTiposParaHacienda;
-}
-
-/**
- * La carta sin lo que nació en un menú (0104): las lentejas del martes salen en Carta ›
- * Menús, no en la carta. Escritas en la carta, pasan a ella.
- */
-export function soloLoDeLaCarta(carta: MiCarta): MiCarta {
-  return { ...carta, platos: carta.platos.filter((p) => p.enLaCarta !== false) };
 }
 
 export interface UnCambio {

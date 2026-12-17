@@ -8,6 +8,7 @@ import {
   costeDeLaReceta,
   costePorUnidadDeLaElaboracion,
   desviacionDeLosPlatos,
+  elCosteDeLoQueSeElige,
   escandalloDelPlato,
   juntarLoRepetido,
   loQueDebiaGastarse,
@@ -609,5 +610,42 @@ describe('la receta de Estook', () => {
     expect(elProductoQueSeParece('Huevo', tuyos)?.nombre).toBe('Huevos camperos');
     expect(elProductoQueSeParece('Patata', tuyos)?.nombre).toBe('Patata agria');
     expect(elProductoQueSeParece('Aceite de oliva', tuyos)).toBeNull();
+  });
+});
+
+describe('lo que se elige al pedir (0190, parte 3)', () => {
+  // La copa: el refresco lo elige el cliente en el TPV. Cola a 0,40 € y tónica a 0,60 €.
+  const COLA: ProductoDelEscandallo = {
+    id: 'cola',
+    nombre: 'Cola',
+    unidad: 'ud',
+    costeMilesimas: 40_000,
+    alergenos: [],
+  };
+  const TONICA: ProductoDelEscandallo = {
+    id: 'tonica',
+    nombre: 'Tónica',
+    unidad: 'ud',
+    costeMilesimas: 60_000,
+    alergenos: [],
+  };
+  const CON_REFRESCOS = libro([COLA, TONICA, PEPINILLO]);
+
+  it('cuenta lo que cuesta de media lo que hay que elegir', () => {
+    const conQue = {
+      minimo: 1,
+      anaden: [linea({ productoId: 'cola' }, 1, 'ud'), linea({ productoId: 'tonica' }, 1, 'ud')],
+    };
+    expect(elCosteDeLoQueSeElige([conQue], CON_REFRESCOS)).toBe(50_000);
+    // Dos veces a elegir, el doble.
+    expect(elCosteDeLoQueSeElige([{ ...conQue, minimo: 2 }], CON_REFRESCOS)).toBe(100_000);
+  });
+
+  it('lo opcional no se supone, y sin precio no se da un coste falso', () => {
+    const opcional = { minimo: 0, anaden: [linea({ productoId: 'cola' }, 1, 'ud')] };
+    expect(elCosteDeLoQueSeElige([opcional], CON_REFRESCOS)).toBe(0);
+    expect(elCosteDeLoQueSeElige([], CON_REFRESCOS)).toBe(0);
+    const sinPrecio = { minimo: 1, anaden: [linea({ productoId: 'pepinillo' }, 10, 'g')] };
+    expect(elCosteDeLoQueSeElige([sinPrecio], CON_REFRESCOS)).toBeNull();
   });
 });

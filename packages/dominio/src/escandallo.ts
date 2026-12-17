@@ -875,3 +875,40 @@ export function elProductoQueSeParece<T extends { readonly nombre: string }>(
   }
   return mejor !== null && mejor.cuanto >= PARECIDO_PARA_PROPONER ? mejor.producto : null;
 }
+
+// ── Lo que se elige al pedir: el refresco de la copa (0190, la parte 3) ──────
+
+/** Un grupo de opciones de un plato, con lo que gasta del almacén cada opción. */
+export interface GrupoQueSeElige {
+  /** Cuántas se eligen como poco: 0, opcional (no se cuenta); 1, el «¿Con qué?» de la copa. */
+  readonly minimo: number;
+  /** Lo que añade cada opción del almacén. Las que no añaden nada («Solo, con hielo») no van. */
+  readonly anaden: readonly LineaDelEscandallo[];
+}
+
+/**
+ * **Lo que cuesta de media lo que se elige al pedir**, en milésimas: el «¿Con qué?» de una copa
+ * (la maqueta del combinado: «Refresco · lo que cuesta de media», 0,46 €). Hasta la 0190 lo que
+ * dejaba la copa no restaba el refresco; el refresco elegido ya bajaba del almacén al venderla (M20 ·
+ * 1), pero su coste no se contaba. **Solo los grupos que hay que elegir** (mínimo 1 o más): lo
+ * opcional no se supone. **De cada uno, la media de sus opciones que gastan algo**, por las veces
+ * que se elige. Cero si no hay nada que elegir; **nulo si falta algún precio**: no se da un coste
+ * falso (Plan, M9).
+ */
+export function elCosteDeLoQueSeElige(
+  grupos: readonly GrupoQueSeElige[],
+  libro: LibroDeRecetas,
+): number | null {
+  let suma = 0;
+  for (const grupo of grupos) {
+    if (grupo.minimo < 1 || grupo.anaden.length === 0) continue;
+    let delGrupo = 0;
+    for (const linea of grupo.anaden) {
+      const coste = costeDeLaReceta([linea], libro).milesimas;
+      if (coste === null) return null;
+      delGrupo += coste;
+    }
+    suma += (delGrupo / grupo.anaden.length) * grupo.minimo;
+  }
+  return suma;
+}

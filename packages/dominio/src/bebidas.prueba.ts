@@ -6,6 +6,8 @@ import {
   laCategoriaQueSeProponeParaLaBebida,
   laPaginaDeLaBebida,
   lasRacionesQueSeProponen,
+  loQueCuestaMasOMenos,
+  loQueLlevaElCafe,
   queEsLaBebida,
   sirveParaLasCopas,
   type ProductoQueSeMira,
@@ -17,6 +19,13 @@ const producto = (
   categoria = 'Bebidas con alcohol',
   contenido: ProductoQueSeMira['contenido'] = null,
 ): ProductoQueSeMira => ({ nombre, unidad, categoria, contenido });
+
+/** El café de serie con esa clave: si no está, la prueba falla aquí. */
+function elCafe(clave: string) {
+  const cafe = CAFES_DE_SERIE.find((c) => c.clave === clave);
+  if (cafe === undefined) throw new Error(`No hay un café de serie «${clave}»`);
+  return cafe;
+}
 
 describe('«Monta tus bebidas» (T3 · 2 · 2)', () => {
   it('sabe qué es cada producto del almacén', () => {
@@ -176,7 +185,29 @@ describe('«Monta tus bebidas» (T3 · 2 · 2)', () => {
     expect(elProductoDelCafe('descafeinado', almacen)?.nombre).toBe('Café descafeinado');
     expect(elProductoDelCafe('leche', almacen)?.nombre).toBe('Leche entera');
     expect(elProductoDelCafe('te', almacen)).toBeNull();
-    expect(CAFES_DE_SERIE.find((c) => c.clave === 'con_leche')?.aproximadoCentimos).toBe(29);
+    expect(elProductoDelCafe('leche_condensada', almacen)?.nombre).toBe('Leche condensada');
+    expect(elProductoDelCafe('leche', [{ nombre: 'Leche condensada' }])).toBeNull();
+  });
+
+  it('la dosis de la casa cambia el café de cada taza, y no la leche (0190, parte 3)', () => {
+    const conLeche = elCafe('con_leche');
+    const lleva = loQueLlevaElCafe(conLeche, 9);
+    expect(lleva.find((l) => l.que === 'cafe')?.cantidad).toBe(9);
+    expect(lleva.find((l) => l.que === 'leche')?.cantidad).toBe(120);
+    // De fábrica, 7 g por café (0185, 9.4).
+    expect(conLeche.lleva.find((l) => l.que === 'cafe')?.cantidad).toBe(7);
+  });
+
+  it('lo que aún no está en el almacén cuesta más o menos lo de siempre', () => {
+    // 7 g a 18 € el kilo y 120 ml a 1 € el litro: 12,6 + 12 céntimos.
+    const conLeche = elCafe('con_leche');
+    const total = conLeche.lleva.reduce((suma, l) => suma + loQueCuestaMasOMenos(l), 0);
+    expect(total).toBeCloseTo(24.6);
+    // El carajillo lleva su brandy y el bombón su leche condensada.
+    const carajillo = elCafe('carajillo');
+    expect(carajillo.lleva.map((l) => l.que)).toEqual(['cafe', 'brandy']);
+    const bombon = elCafe('bombon');
+    expect(bombon.lleva.map((l) => l.que)).toEqual(['cafe', 'leche_condensada']);
   });
 });
 

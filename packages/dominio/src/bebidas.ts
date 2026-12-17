@@ -19,11 +19,14 @@ import type { UnidadDeUso } from './referencia.ts';
 import { sinAcentos } from './parecido.ts';
 import { elGrupoDeLaCategoria } from './fiscal/para-hacienda.ts';
 
-/** Las dosis de la casa (0106, punto 6; Richi, 25-oct: «sí»). Cada local las cambia una vez. */
-export const DOSIS_DE_FABRICA = { copaMl: 50, copaDeVinoMl: 150 } as const;
+/**
+ * Las dosis de la casa (0106, punto 6; Richi, 25-oct: «sí»). Cada local las cambia una vez. La del
+ * café, 7 g (0185, 9.4; la maqueta de los cafés, «Dosis por café · 7 g»).
+ */
+export const DOSIS_DE_FABRICA = { copaMl: 50, copaDeVinoMl: 150, cafeG: 7 } as const;
 
-/** Lo que se puede poner de dosis: de un chupito a una copa doble. */
-export const TOPES_DE_LA_DOSIS = { minimoMl: 10, maximoMl: 500 } as const;
+/** Lo que se puede poner de dosis: de un chupito a una copa doble; de café, de 3 a 30 g. */
+export const TOPES_DE_LA_DOSIS = { minimoMl: 10, maximoMl: 500, minimoG: 3, maximoG: 30 } as const;
 
 export interface ProductoQueSeMira {
   readonly nombre: string;
@@ -235,78 +238,99 @@ export function sirveParaLasCopas(producto: ProductoQueSeMira): boolean {
   );
 }
 
-// ── Los cafés, que vienen hechos (0106, 23) ─────────────────────────────────────
+// ── Los cafés, sin escandallos (0106, 23; 0185, 5.3) ───────────────────────────
+
+/** Lo que puede llevar un café, por lo que se busca en el almacén. */
+export type LoQueLlevaUnCafe =
+  | 'cafe'
+  | 'descafeinado'
+  | 'leche'
+  | 'leche_condensada'
+  | 'brandy'
+  | 'cacao'
+  | 'te'
+  | 'manzanilla'
+  | 'poleo';
 
 export interface CafeDeSerie {
   readonly clave: string;
   readonly nombre: string;
-  /** Lo que lleva, por lo que se busca en el almacén. */
+  /**
+   * Lo que lleva, por lo que se busca en el almacén. **El café va en la dosis de la casa** (7 g, se
+   * cambia una vez): su cantidad aquí es la de fábrica, y `loQueLlevaElCafe` pone la del local.
+   */
   readonly lleva: readonly {
-    readonly que: 'cafe' | 'descafeinado' | 'leche' | 'cacao' | 'te' | 'manzanilla' | 'poleo';
+    readonly que: LoQueLlevaUnCafe;
     readonly cantidad: number;
     readonly unidad: UnidadDeUso;
   }[];
-  /** Lo que cuesta, más o menos, si falta algo en el almacén (0106: que.es, la leche a 1 €/l). */
-  readonly aproximadoCentimos: number | null;
   /** Encendido al proponerlo: lo que sirve casi cualquier bar. */
   readonly puesto: boolean;
 }
 
-const CAFE = { que: 'cafe', cantidad: 7.5, unidad: 'g' } as const;
+const CAFE = { que: 'cafe', cantidad: DOSIS_DE_FABRICA.cafeG, unidad: 'g' } as const;
 
-/** Los cafés de serie, con sus cantidades típicas (7,5 g de café; 30, 120 o 180 ml de leche). */
+/**
+ * **Los cafés de serie** (la maqueta «Elaborada · tus cafés»), con sus cantidades típicas: la dosis
+ * de café de la casa; 30, 100, 120 o 180 ml de leche; 30 g de leche condensada en el bombón y 30 ml
+ * de brandy en el carajillo. Las infusiones, una bolsita.
+ */
 export const CAFES_DE_SERIE: readonly CafeDeSerie[] = [
-  { clave: 'solo', nombre: 'Café solo', lleva: [CAFE], aproximadoCentimos: 17, puesto: true },
+  { clave: 'solo', nombre: 'Café solo', lleva: [CAFE], puesto: true },
   {
     clave: 'cortado',
     nombre: 'Cortado',
     lleva: [CAFE, { que: 'leche', cantidad: 30, unidad: 'ml' }],
-    aproximadoCentimos: 20,
     puesto: true,
   },
   {
     clave: 'con_leche',
     nombre: 'Café con leche',
     lleva: [CAFE, { que: 'leche', cantidad: 120, unidad: 'ml' }],
-    aproximadoCentimos: 29,
     puesto: true,
   },
   {
     clave: 'con_leche_vaso',
     nombre: 'Café con leche en vaso',
     lleva: [CAFE, { que: 'leche', cantidad: 180, unidad: 'ml' }],
-    aproximadoCentimos: 35,
     puesto: false,
   },
-  { clave: 'americano', nombre: 'Americano', lleva: [CAFE], aproximadoCentimos: 17, puesto: true },
+  { clave: 'americano', nombre: 'Americano', lleva: [CAFE], puesto: true },
   {
     clave: 'descafeinado',
     nombre: 'Descafeinado',
-    lleva: [{ que: 'descafeinado', cantidad: 7.5, unidad: 'g' }],
-    aproximadoCentimos: 17,
+    lleva: [{ que: 'descafeinado', cantidad: DOSIS_DE_FABRICA.cafeG, unidad: 'g' }],
     puesto: true,
   },
-  // La leche condensada no se adivina: se añade en Escandallos si se quiere su coste.
-  { clave: 'bombon', nombre: 'Bombón', lleva: [CAFE], aproximadoCentimos: null, puesto: false },
   {
-    clave: 'te',
-    nombre: 'Té',
-    lleva: [{ que: 'te', cantidad: 1, unidad: 'ud' }],
-    aproximadoCentimos: null,
+    clave: 'bombon',
+    nombre: 'Bombón',
+    lleva: [CAFE, { que: 'leche_condensada', cantidad: 30, unidad: 'g' }],
     puesto: true,
   },
+  {
+    clave: 'carajillo',
+    nombre: 'Carajillo',
+    lleva: [CAFE, { que: 'brandy', cantidad: 30, unidad: 'ml' }],
+    puesto: true,
+  },
+  {
+    clave: 'capuchino',
+    nombre: 'Capuchino',
+    lleva: [CAFE, { que: 'leche', cantidad: 100, unidad: 'ml' }],
+    puesto: false,
+  },
+  { clave: 'te', nombre: 'Té', lleva: [{ que: 'te', cantidad: 1, unidad: 'ud' }], puesto: true },
   {
     clave: 'manzanilla',
     nombre: 'Manzanilla',
     lleva: [{ que: 'manzanilla', cantidad: 1, unidad: 'ud' }],
-    aproximadoCentimos: null,
     puesto: true,
   },
   {
     clave: 'poleo',
     nombre: 'Poleo menta',
     lleva: [{ que: 'poleo', cantidad: 1, unidad: 'ud' }],
-    aproximadoCentimos: null,
     puesto: false,
   },
   {
@@ -316,15 +340,49 @@ export const CAFES_DE_SERIE: readonly CafeDeSerie[] = [
       { que: 'leche', cantidad: 180, unidad: 'ml' },
       { que: 'cacao', cantidad: 15, unidad: 'g' },
     ],
-    aproximadoCentimos: null,
     puesto: false,
   },
 ];
 
-const BUSCA: Readonly<Record<CafeDeSerie['lleva'][number]['que'], RegExp>> = {
+/** Lo que lleva un café con la dosis de café de la casa: la de fábrica (7 g) se cambia por la suya. */
+export function loQueLlevaElCafe(
+  cafe: Pick<CafeDeSerie, 'lleva'>,
+  dosisG: number,
+): CafeDeSerie['lleva'] {
+  return cafe.lleva.map((l) =>
+    l.que === 'cafe' || l.que === 'descafeinado' ? { ...l, cantidad: dosisG } : l,
+  );
+}
+
+/**
+ * **Lo que cuesta más o menos cada cosa** (0106: que.es, la leche a 1 €/l; la maqueta: el kilo de
+ * café a 18 €). Solo para lo que aún no está en el almacén, y **la pantalla dice que es aproximado**:
+ * el coste de verdad sale en cuanto está (la maqueta: «Mientras no los pongas, sale el coste
+ * aproximado de hoy, diciendo que lo es»). En céntimos por gramo, mililitro o unidad.
+ */
+const LO_QUE_CUESTA_MAS_O_MENOS: Readonly<Record<LoQueLlevaUnCafe, number>> = {
+  cafe: 1.8,
+  descafeinado: 2,
+  leche: 0.1,
+  leche_condensada: 0.43,
+  brandy: 1.1,
+  cacao: 0.6,
+  te: 8,
+  manzanilla: 8,
+  poleo: 8,
+};
+
+/** Lo que cuesta más o menos una cosa de un café, en céntimos, si no está en el almacén. */
+export function loQueCuestaMasOMenos(linea: CafeDeSerie['lleva'][number]): number {
+  return LO_QUE_CUESTA_MAS_O_MENOS[linea.que] * linea.cantidad;
+}
+
+const BUSCA: Readonly<Record<LoQueLlevaUnCafe, RegExp>> = {
   cafe: /^cafe(?!.*descafeinado)/,
   descafeinado: /descafeinado/,
   leche: /^leche (entera|semi|desnatada)|^leche$/,
+  leche_condensada: /leche condensada/,
+  brandy: /(brandy|conac|cognac|veterano|soberano|torres 5|fundador)/,
   cacao: /(cacao|cola ?cao)/,
   te: /^te( |$)|te negro|te verde/,
   manzanilla: /manzanilla/,

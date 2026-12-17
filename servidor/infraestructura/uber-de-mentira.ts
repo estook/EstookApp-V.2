@@ -96,6 +96,7 @@ export function unPedidoDeUber(
     notas: 'Llamar al timbre',
     listoA: null,
     totalCentimos: centimos(2450),
+    sinIvaCentimos: centimos(2227),
     porQueFallo: null,
     ...cambios,
   };

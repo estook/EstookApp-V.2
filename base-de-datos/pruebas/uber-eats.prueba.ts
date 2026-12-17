@@ -169,6 +169,7 @@ function unPedido(id: string, codigo: string, cambios: Partial<PedidoDeUber> = {
     notas: 'Llamar al timbre',
     listoA: null,
     totalCentimos: centimos(2450),
+    sinIvaCentimos: null,
     porQueFallo: null,
     ...cambios,
   };
@@ -594,6 +595,87 @@ describe('Uber Eats: los avisos y los pedidos', () => {
     const reparto = hoy.canales.find((c) => c.canal === 'reparto');
     // El 1 (recogido) y el 5 (listo, sin recoger): 49 € con IVA, 44,55 € sin él; el anulado, no.
     expect(reparto).toEqual({ canal: 'reparto', ventas: 4455, tickets: 2 });
+  });
+
+  it('el día de la Jornada cuenta Uber aparte de la caja, con la comisión del día de cada pedido (0193)', async () => {
+    const [{ fecha } = { fecha: '' }] = await comoDuena<{ fecha: string }>(
+      `select to_char(((now() at time zone zona_horaria) - hora_de_corte::interval)::date,
+                      'YYYY-MM-DD') as fecha
+         from estook.local where id = $1`,
+      [barCentro],
+    );
+    const elDia = async () =>
+      losDatos<{
+        total: number;
+        efectivo: number;
+        vendido: number;
+        plataformas: {
+          plataforma: string;
+          pedidos: number;
+          vendido: number;
+          comision: number;
+          envase: number;
+        }[];
+      }>(await api.consultar(await api.entrar(ROSA), 'un_dia_de_caja', { fecha }));
+
+    // Sin nada puesto en Integraciones, la comisión habitual (30 %) y sin envase. El cancelado, no.
+    const antes = await elDia();
+    expect(antes.plataformas).toEqual([
+      // Sin impuestos solo si Uber lo dio de todos: aquí no.
+      {
+        plataforma: 'uber_eats',
+        pedidos: 2,
+        vendido: 4900,
+        sinIva: null,
+        comision: 1470,
+        envase: 0,
+      },
+    ]);
+    // Lo vendido es la caja más las plataformas; la caja no cambia: ese dinero lo cobra Uber.
+    expect(antes.vendido).toBe(antes.total + 4900);
+
+    // **Si cambia la comisión, los pedidos de antes no cambian**: el nuevo lleva la suya.
+    await comoDuena(
+      `insert into estook.canal_de_venta_del_local
+         (local_id, canal, activo, comision_porcentaje, envase_centimos)
+       values ($1, 'uber_eats', true, 20, 40)`,
+      [barCentro],
+    );
+    lo.pedidos.set('pedido-8', unPedido('pedido-8', 'COMI2', { sinIvaCentimos: centimos(2227) }));
+    await avisar('orders.notification', 'pedido-8');
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'aceptar_pedido_de_uber', { pedido_id: 'pedido-8' }),
+    );
+    const pedidos = await comoDuena<{
+      id: string;
+      comision_porcentaje: string | null;
+      comision_centimos: number | null;
+      envase_centimos: number | null;
+    }>(
+      `select id, comision_porcentaje::text as comision_porcentaje, comision_centimos,
+              envase_centimos
+         from estook.pedido_de_uber
+        where id in ('pedido-1', 'pedido-5', 'pedido-8') order by id`,
+    );
+    expect(pedidos).toEqual([
+      { id: 'pedido-1', comision_porcentaje: '30.00', comision_centimos: 735, envase_centimos: 0 },
+      { id: 'pedido-5', comision_porcentaje: '30.00', comision_centimos: 735, envase_centimos: 0 },
+      { id: 'pedido-8', comision_porcentaje: '20.00', comision_centimos: 490, envase_centimos: 40 },
+    ]);
+    const [{ sin_iva_centimos } = { sin_iva_centimos: null }] = await comoDuena<{
+      sin_iva_centimos: number | null;
+    }>(`select sin_iva_centimos from estook.pedido_de_uber where id = 'pedido-8'`);
+    expect(sin_iva_centimos).toBe(2227);
+    expect((await elDia()).plataformas).toEqual([
+      {
+        plataforma: 'uber_eats',
+        pedidos: 3,
+        vendido: 7350,
+        sinIva: null,
+        comision: 1960,
+        envase: 40,
+      },
+    ]);
   });
 });
 

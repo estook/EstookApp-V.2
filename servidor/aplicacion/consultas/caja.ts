@@ -1,5 +1,10 @@
 import { z } from 'zod';
 import {
+  loDeLasPlataformas,
+  loVendidoPorTodas,
+  type LoDeUnaPlataforma,
+} from '../lo-de-las-plataformas.ts';
+import {
   NOMBRE_DEL_MOTIVO_DE_LA_DIFERENCIA,
   cuantosDiasLleva,
   elNumeroEntero,
@@ -566,6 +571,13 @@ export interface ElDiaDeCaja {
   readonly propinas: number;
   readonly propinasAlBote: number;
   readonly cajas: readonly UnaCajaCerrada[];
+  /**
+   * **Lo vendido por Uber Eats y Glovo** (0193): lo cobran ellas, así que no está en la caja ni cambia
+   * el arqueo. Con lo que se lleva cada una, que es un gasto y va aparte.
+   */
+  readonly plataformas: readonly LoDeUnaPlataforma[];
+  /** Lo vendido del día: la caja más las plataformas, con IVA. */
+  readonly vendido: number;
 }
 
 /** **Un día**, con el día entero arriba y cada caja con su Z (como Toast; Richi, 9-nov). */
@@ -577,7 +589,13 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
   async ejecutar(contexto, entrada) {
     const localId = elLocalDeLaSesion(contexto);
     const turnos = await losTurnosDelLocal(contexto, localId, entrada.fecha, entrada.fecha);
-    if (turnos.length === 0)
+    // Ya mirado que ve la caja: lo de las plataformas lo niega la base a quien no ve las ventas.
+    const plataformas =
+      (await loDeLasPlataformas(contexto, localId, entrada.fecha, entrada.fecha)).get(
+        entrada.fecha,
+      ) ?? [];
+    // Un día sin caja, pero con pedidos de Uber o de Glovo, también es un día de ventas.
+    if (turnos.length === 0 && plataformas.length === 0)
       throw new FalloDeAplicacion('no_existe', { porque: 'Ese día no se abrió la caja.' });
     const losDias = await losDiasDeLosTurnos(contexto, turnos);
     const cajas: UnaCajaCerrada[] = [];
@@ -687,10 +705,11 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
     const suma = (f: (c: UnaCajaCerrada) => number) => cajas.reduce((s, c) => s + f(c), 0);
     const delDiaSuma = (f: (d: (typeof delDia)[number]) => number) =>
       delDia.reduce((s, d) => s + f(d), 0);
+    // **Todo el día, solo lo de este día** (0170): de una caja de varios días, lo que cobró hoy.
+    const total = delDiaSuma((d) => loCobradoDelDia(d));
     return {
       fecha: entrada.fecha,
-      // **Todo el día, solo lo de este día** (0170): de una caja de varios días, lo que cobró hoy.
-      total: delDiaSuma((d) => loCobradoDelDia(d)),
+      total,
       efectivo: delDiaSuma((d) => d.efectivo),
       tarjeta: delDiaSuma((d) => d.tarjeta),
       bizum: delDiaSuma((d) => d.bizum),
@@ -702,6 +721,8 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
       propinas: suma((c) => c.propinas),
       propinasAlBote: suma((c) => c.propinasAlBote),
       cajas,
+      plataformas,
+      vendido: total + loVendidoPorTodas(plataformas),
     };
   },
 });

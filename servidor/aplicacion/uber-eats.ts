@@ -1,4 +1,5 @@
 import type { MotivoDeRechazoDeUber } from '@estook/dominio';
+import { hayLoDeLasPlataformas } from './lo-de-las-plataformas.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import {
   UberNoContesta,
@@ -601,6 +602,16 @@ async function guardarElPedido(
       on conflict (id) do nothing
     `,
   );
+  // Sin impuestos, aparte: sin la 0169 la columna no existe (lección 225).
+  if (pedido.sinIvaCentimos !== null && (await hayLoDeLasPlataformas(contexto))) {
+    await enNombreDelSistema(
+      contexto,
+      () => contexto.sql`
+        update estook.pedido_de_uber set sin_iva_centimos = ${pedido.sinIvaCentimos}
+         where id = ${pedido.id} and local_id = ${localId}::uuid and sin_iva_centimos is null
+      `,
+    );
+  }
 }
 
 /**

@@ -1,3 +1,4 @@
+import { congelarLoQueSeLleva } from '../lo-de-las-plataformas.ts';
 import { z } from 'zod';
 import {
   MINUTOS_QUE_DURA_EL_RETRASO,
@@ -357,6 +358,8 @@ export const aceptarPedidoDeUber = comando<{ pedido_id: string }, PedidoAceptado
              aceptado_por = ${quien}::uuid
        where id = ${pedido.id} and local_id = ${localId}::uuid
     `;
+    // **Lo que se lleva Uber, el de hoy** (0193): cambiar la comisión mañana no reescribe este pedido.
+    await congelarLoQueSeLleva(contexto, localId, 'uber_eats', pedido.id);
     await apuntarEnLaMesa(contexto, 'aceptar_pedido_de_uber', cuentaId, localId, {
       codigo: pedido.codigo,
       platos: pedido.platos.length,

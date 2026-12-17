@@ -210,6 +210,8 @@ export interface PedidoDeUber {
   readonly listoA: Date | null;
   /** Lo que pagó el cliente con IVA, en céntimos (`order_total.gross`). */
   readonly totalCentimos: Centimos | null;
+  /** Lo mismo sin impuestos (`order_total.net`), si Uber lo da (0193). */
+  readonly sinIvaCentimos: Centimos | null;
   /** Por qué falló, si falló (`failure_info.reason`). */
   readonly porQueFallo: string | null;
 }
@@ -308,6 +310,7 @@ export function elPedidoDeUber(respuesta: unknown): PedidoDeUber | null {
     notas: notas.length > 0 ? notas.join(' · ').slice(0, 800) : null,
     listoA: fecha(objeto(o['preparation_time'])['ready_for_pickup_time']),
     totalCentimos: centimosDeE5(objeto(objeto(pago['order_total'])['gross'])['amount_e5']),
+    sinIvaCentimos: centimosDeE5(objeto(objeto(pago['order_total'])['net'])['amount_e5']),
     porQueFallo: texto(objeto(o['failure_info'])['reason'], 60),
   };
 }

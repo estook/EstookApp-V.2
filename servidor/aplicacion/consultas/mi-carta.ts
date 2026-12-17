@@ -7,9 +7,11 @@ import {
   type CategoriaFiscal,
   type ColorDeLaBotonera,
   type IconoDeLaSeccion,
+  type LaReglaDelPrecio,
 } from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { firmarLasFotos, laFirmada } from '../fotos-firmadas.ts';
+import { hayCartaEnUberEnLaBase, laCartaEnUberGuardada } from '../la-carta-en-uber-guardada.ts';
 import { losCanalesDelLocal, type UnCanal } from '../canales-del-local.ts';
 import { elLibroDelLocal, elVinculado, laRacionDelVinculo, type ElLibro } from '../escandallos.ts';
 import { losAgotadosDelLocal, type ElAgotado } from '../agotados.ts';
@@ -123,6 +125,11 @@ export interface MiCarta {
       { readonly enElLocal: number | null; readonly paraLlevar: number | null }
     >
   >;
+  /**
+   * **La regla del precio de Uber** (Carta online › Uber Eats, la 0192): el plato sin precio propio va
+   * a Uber con ella, y la ficha lo dice. Nula si el local no vende en Uber o la base no tiene la 0168.
+   */
+  readonly reglaDeUber: LaReglaDelPrecio | null;
 }
 
 export async function puedeEditarLaCarta(contexto: Contexto, localId: string): Promise<boolean> {
@@ -334,9 +341,20 @@ export const miCarta = consulta<Record<string, never>, MiCarta>({
       })),
       platos,
       tiposParaHacienda,
+      reglaDeUber: await laReglaDeUber(contexto, localId, canales),
     };
   },
 });
+
+async function laReglaDeUber(
+  contexto: Contexto,
+  localId: string,
+  canales: readonly UnCanal[],
+): Promise<LaReglaDelPrecio | null> {
+  if (!canales.some((c) => c.activo && c.canal === 'uber_eats')) return null;
+  if (!(await hayCartaEnUberEnLaBase(contexto))) return null;
+  return (await laCartaEnUberGuardada(contexto, localId)).regla;
+}
 
 // ── Un plato, con su historial ───────────────────────────────────────────────
 

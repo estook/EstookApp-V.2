@@ -96,9 +96,16 @@ git pull
 - Pulsa **«Subir a Uber Eats»** (arriba, con el número de cambios).
 - **Qué debe salir:** la hoja con cada cambio (nuevo, precio, sale, el horario) → pulsa **«Subir ahora»**.
 - **Qué debe salir después:** arriba, **«Subida hoy a las HH:MM»**, y los platos, **«Subido»**.
-- **Para comprobarlo en Uber:** entra en la web de Uber Eats Manager con la cuenta de la tienda de prueba
-  (la de tu gestor de contraseñas) y mira el menú: tus platos, tus precios y tu horario. **Solo mira: no
-  cambies nada allí**, que Estook sustituye la carta al subir.
+- **Para comprobarlo en Uber** (corregido el 17-dic: no es Uber Eats Manager): abre **ubereats.com**, o la
+  app de Uber Eats, y entra con **la cuenta de la tienda de prueba** (la de tu gestor de contraseñas).
+  Busca **«Estook Test Restaurant»**: solo la ves tú. Ahí salen tus platos, tus precios y tu horario.
+  **No hace falta crear ninguna «Test Entity»**: el aviso rojo de esa página es de siempre. **Solo mira:
+  no cambies nada en Uber**, que Estook sustituye la carta al subir.
+- **Las fotos pueden tardar unas horas** en salir en Uber (lo dice su guía). Una foto de menos de 320 px
+  no sale nunca: Estook la marca en la lista como **«Foto pequeña»**.
+- **La foto de portada** de la tienda (la grande de arriba) no la pone Estook: la API de Uber no deja
+  cambiarla. En la tienda de prueba ha salido una de las fotos de tus platos (las gyozas).
+- **El horario**: si lo cambias en la caja, **no llega a Uber hasta que pulses «Subir a Uber Eats»**.
 - **Si sale un aviso rojo:** cópialo entero y pásamelo.
 
 ## 9 · Lo agotado, al momento
@@ -114,7 +121,24 @@ git pull
 - **Qué debe salir:** cada plato en una fila, con su precio, su estado y su interruptor; nada cortado ni
   fuera de su sitio.
 
-## 11 · El correo de las ofertas a Uber (antes del 18-dic)
+## 11 · Los precios claros (el arreglo del 17-dic)
+
+Lo que viste en IKATZ el 17-dic, arreglado en su PR («Los precios de Uber, claros»): fusionar, `git pull` y
+desplegar la API como en los pasos 1, 2 y 4 (**no trae migración**).
+
+1. **En Carta online › Uber Eats**, la burrata (19,00 €): debajo, **«te quedan 13,20 €»**, lo mismo que en
+   su ficha. Antes decía 13,30 €: se olvidaba de los 0,10 € del envase. La caja «Precio en Uber» dice
+   ahora «Uber se lleva un 30 % y el envase, 0,10 €».
+2. **Pon la regla en + 15 %** y abre la ficha de la burrata (Carta › Comida): bajo «Uber Eats», con la
+   casilla vacía, debe decir **«Sala + 15 %, la regla de Carta online (21,90 €)»**, y no «Igual que sala».
+   Vuelve a poner + 0 % al acabar, si quieres.
+3. **Las croquetas**: en la lista, **«Foto pequeña: Uber la pide de 320 px y no la enseña»**. Su foto mide
+   480 × 269 px. **Ponle una foto más grande** desde su ficha y vuelve a subir: debe salir en Uber (puede
+   tardar unas horas).
+4. **El precio de Uber es uno solo**: el de la ficha y el de la columna «En Uber» son el mismo. Escrito,
+   manda él (en naranja); vacío, manda la regla.
+
+## 12 · El correo de las ofertas a Uber (antes del 18-dic)
 
 En el caso abierto con Uber, añade estas dos preguntas (las ofertas no se programan hasta saberlo):
 

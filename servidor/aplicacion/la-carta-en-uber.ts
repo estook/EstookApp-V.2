@@ -205,6 +205,8 @@ export interface PlatoEnUber {
   readonly como: ComoEstaEnUber;
   readonly miniatura: string | null;
   readonly conFoto: boolean;
+  /** La foto grande, firmada: la pantalla mide si llega a los 320 px que pide Uber. */
+  readonly foto: string | null;
   readonly alergenos: readonly string[];
   readonly opciones: number;
   readonly alcohol: boolean;
@@ -223,6 +225,8 @@ interface LaCartaPreparada {
   readonly guardada: LaCartaEnUberGuardada;
   readonly horario: ElHorarioEnUber;
   readonly comision: number | null;
+  /** El envase de Uber, en céntimos: lo paga el local y sale de «te quedan». */
+  readonly envase: number | null;
   readonly secciones: readonly SeccionEnUber[];
   readonly cambios: readonly CambioEnLaPlataforma[];
   /** Para subir: cada plato que va, con lo que se manda de él. */
@@ -240,23 +244,30 @@ function sinFirma(enlace: string | null): string | null {
   return enlace === null ? null : (enlace.split('?')[0] ?? null);
 }
 
-/** La comisión de Uber del local: la puesta en Integraciones o, sin ponerla, la habitual. */
-async function laComisionDeUber(contexto: Contexto, localId: string): Promise<number | null> {
-  const filas = await contexto.sql<{ comision: string | null }[]>`
-    select comision_porcentaje::text as comision from estook.canal_de_venta_del_local
+/**
+ * La comisión de Uber del local (la puesta en Integraciones o, sin ponerla, la habitual) y su envase:
+ * los dos salen de «te quedan», igual que en la ficha del plato.
+ */
+async function laComisionDeUber(
+  contexto: Contexto,
+  localId: string,
+): Promise<{ readonly comision: number | null; readonly envase: number | null }> {
+  const filas = await contexto.sql<{ comision: string | null; envase: number | null }[]>`
+    select comision_porcentaje::text as comision, envase_centimos::int as envase
+      from estook.canal_de_venta_del_local
      where local_id = ${localId}::uuid and canal = 'uber_eats'
   `;
   const f = filas[0];
-  if (f === undefined) return 30;
-  return f.comision === null ? null : Number(f.comision);
+  if (f === undefined) return { comision: 30, envase: null };
+  return { comision: f.comision === null ? null : Number(f.comision), envase: f.envase };
 }
 
 export async function prepararLaCarta(
   contexto: Contexto,
   localId: string,
 ): Promise<LaCartaPreparada> {
-  const [guardada, google, comision, platos, secciones, filas, tipos, gruposDe] = await Promise.all(
-    [
+  const [guardada, google, { comision, envase }, platos, secciones, filas, tipos, gruposDe] =
+    await Promise.all([
       laCartaEnUberGuardada(contexto, localId),
       elHorarioDeGoogleDelLocal(contexto, localId),
       laComisionDeUber(contexto, localId),
@@ -275,8 +286,7 @@ export async function prepararLaCarta(
       ),
       losTiposDeHoy(contexto, localId),
       losGruposDeLosPlatos(contexto, localId),
-    ],
-  );
+    ]);
   const horario = elHorarioQueVale(guardada, google);
   const deCadaPlato = new Map(filas.map((f) => [f.plato_id, f]));
   const elIva = (t: LosTiposDelLocal | null, categoria: CategoriaFiscal) =>
@@ -385,13 +395,14 @@ export async function prepararLaCarta(
         precioAMano,
         precio: va ? precio : null,
         aMano: va && aMano,
-        teQueda: va && precio !== null ? loQueTeQueda(precio, comision) : null,
+        teQueda: va && precio !== null ? loQueTeQueda(precio, comision, envase) : null,
         iva: ivaFraccion === null ? null : Number((ivaFraccion * 100).toFixed(2)),
         categoria: p.paraHacienda.categoria,
         va,
         como,
         miniatura: p.miniatura,
         conFoto: p.foto !== null,
+        foto: p.foto,
         alergenos,
         opciones: grupos.reduce((n, g) => n + g.opciones.length, 0),
         alcohol,
@@ -458,6 +469,7 @@ export async function prepararLaCarta(
     guardada,
     horario,
     comision,
+    envase,
     secciones: ordenadas,
     cambios: losCambios(comparar, horarioCambia),
     paraSubir: van.flatMap((l) =>

@@ -7,6 +7,7 @@ import {
   type CategoriaFiscal,
   type ColorDeLaBotonera,
   type IconoDeLaSeccion,
+  type LaReglaDelPrecio,
   hastaCuandoSeDice,
   type LoQueCambia,
   type PlatoLeido,
@@ -163,6 +164,8 @@ export interface MiCarta {
   readonly platos: readonly UnPlato[];
   /** Opcional: una API de antes no lo manda (0185). */
   readonly tiposParaHacienda?: LosTiposParaHacienda;
+  /** La regla del precio de Uber (la 0192); opcional: una API de antes no la manda. */
+  readonly reglaDeUber?: LaReglaDelPrecio | null;
 }
 
 export interface UnCambio {

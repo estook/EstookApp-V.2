@@ -29,6 +29,8 @@ export interface PlatoEnUber {
   readonly como: ComoEstaEnUber;
   readonly miniatura: string | null;
   readonly conFoto: boolean;
+  /** La foto grande, firmada; opcional: una API de antes no la manda. */
+  readonly foto?: string | null;
   readonly alergenos: readonly string[];
   readonly opciones: number;
   readonly alcohol: boolean;
@@ -47,6 +49,8 @@ export interface LaCartaEnUber {
   readonly empezada: boolean;
   readonly regla: LaReglaDelPrecio;
   readonly comision: number | null;
+  /** El envase de Uber, en céntimos; opcional: una API de antes no lo manda. */
+  readonly envase?: number | null;
   readonly horario: { readonly deGoogle: boolean; readonly enCorto: readonly string[] } | null;
   readonly subida: { readonly en: string; readonly por: string | null } | null;
   readonly secciones: readonly SeccionEnUber[];
@@ -86,7 +90,21 @@ export function losAlergenosEnCorto(alergenos: readonly string[]): string {
 }
 
 /** Lo que dice cada plato bajo su nombre, y en qué tono. */
-export function loQueDiceElPlato(plato: PlatoEnUber): {
+/**
+ * **Uber pide fotos de 320 px como mínimo** («de 320 a 6 000 px», lo investigado, F7) y la que no llega
+ * no la enseña: las croquetas de IKATZ (480 × 269) salían sin foto en Uber (17-dic). La 0190 ya decía
+ * que una foto pequeña avisa, pero no frena.
+ */
+export const LADO_MINIMO_EN_UBER = 320;
+
+export function esPequenaParaUber(ancho: number, alto: number): boolean {
+  return ancho > 0 && alto > 0 && Math.min(ancho, alto) < LADO_MINIMO_EN_UBER;
+}
+
+export function loQueDiceElPlato(
+  plato: PlatoEnUber,
+  fotoPequena = false,
+): {
   readonly texto: string;
   readonly tono: 'normal' | 'atencion' | 'mal';
 } {
@@ -96,6 +114,9 @@ export function loQueDiceElPlato(plato: PlatoEnUber): {
     return { texto: 'Sin precio: escríbelo en «En Uber»', tono: 'atencion' };
   }
   if (!plato.conFoto) return { texto: 'Falta la foto: Uber la pide de 320 px', tono: 'atencion' };
+  if (fotoPequena) {
+    return { texto: 'Foto pequeña: Uber la pide de 320 px y no la enseña', tono: 'atencion' };
+  }
   if (plato.alcohol) return { texto: 'Se sube marcada con alcohol', tono: 'normal' };
   const partes = ['Con foto'];
   if (plato.opciones > 0) {

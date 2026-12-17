@@ -901,7 +901,12 @@ describe('Uber Eats: lo vendido baja del almacén, y el pedido cancelado (0193)'
 
     // Negocio: cada día con lo suyo; lo vendido, la caja más Uber; y lo que se lleva Uber, aparte.
     const negocio = losDatos<{
-      cierres: { fecha: string; totalCentimos: number; vendidoCentimos: number }[];
+      cierres: {
+        fecha: string;
+        totalCentimos: number;
+        vendidoCentimos: number;
+        caja?: { abrioEn: string; cerroEn: string | null; diferencia: number } | null;
+      }[];
       plataformasDelPeriodo: { plataforma: string; pedidos: number; comision: number }[];
       totalDelPeriodoCentimos: number;
       vendidoDelPeriodoCentimos: number;
@@ -915,6 +920,12 @@ describe('Uber Eats: lo vendido baja del almacén, y el pedido cancelado (0193)'
     expect(negocio.vendidoDelPeriodoCentimos).toBe(7350);
     // 1.960 de comisión y 40 de envases: un gasto, no se resta de lo vendido.
     expect(negocio.gastosDePlataformasCentimos).toBe(2000);
+    // Cada cierre, con las horas de su caja y si cuadró (para «Cada cierre», 0193).
+    expect(negocio.cierres[0]?.caja).toEqual({
+      abrioEn: expect.any(String) as unknown,
+      cerroEn: expect.any(String) as unknown,
+      diferencia: expect.any(Number) as unknown,
+    });
 
     // **Los pedidos del día, uno a uno** (la maqueta del 18-dic): por la hora de llegada, el
     // cancelado con lo que costó lo hecho (el 9) o nada si no bajó nada (el 4 y el 10).

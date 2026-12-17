@@ -21,6 +21,7 @@ import {
 } from '../lo-de-las-plataformas.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
+import { enNombreDelSistema } from '../pago.ts';
 
 /**
  * Lo que ha entrado (M6½).
@@ -103,6 +104,58 @@ export interface UnCierre {
   /** Lo vendido: la caja más las plataformas, con IVA y sin él. */
   readonly vendidoCentimos: number;
   readonly vendidoSinIvaCentimos: number;
+  /**
+   * Las cajas de Estook TPV de ese día (0193): cuándo se abrió la primera y se cerró la última, y si
+   * cuadró el efectivo. Nulo sin cajas, o para quien no ve la caja. Solo en `mis_cierres`.
+   */
+  readonly caja?: LasCajasDelDia | null;
+}
+
+export interface LasCajasDelDia {
+  readonly abrioEn: string;
+  /** Nulo si alguna sigue abierta. */
+  readonly cerroEn: string | null;
+  /** Lo contado menos lo que debería haber, de las ya cerradas. */
+  readonly diferencia: number;
+}
+
+/**
+ * **Las cajas de cada día** (0193), para «Cada cierre» en Negocio: una fila por día, por el índice del
+ * turno (local y fecha). Las ve quien ve la caja, como en Cierres de caja; si no, ninguna.
+ */
+async function lasCajasDeCadaDia(
+  contexto: Contexto,
+  localId: string,
+  desde: string,
+  hasta: string,
+): Promise<ReadonlyMap<string, LasCajasDelDia>> {
+  const [puede] = await contexto.sql<{ ve: boolean }[]>`
+    select estook.ve_la_caja(${localId}::uuid) as ve
+  `;
+  if (puede?.ve !== true) return new Map();
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<
+      { fecha: string; abrio_en: string; cerro_en: string | null; diferencia: number }[]
+    >`
+      select to_char(t.fecha_operativa, 'YYYY-MM-DD') as fecha,
+             to_char(min(t.abierta_en) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as abrio_en,
+             case when bool_and(t.cerrada_en is not null)
+                  then to_char(max(t.cerrada_en) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+             end as cerro_en,
+             coalesce(sum(t.diferencia), 0)::integer as diferencia
+        from estook.turno_de_caja t
+       where t.local_id = ${localId}::uuid
+         and t.fecha_operativa between ${desde}::date and ${hasta}::date
+       group by t.fecha_operativa
+    `,
+  );
+  return new Map(
+    filas.map((f) => [
+      f.fecha,
+      { abrioEn: f.abrio_en, cerroEn: f.cerro_en, diferencia: f.diferencia },
+    ]),
+  );
 }
 
 export interface SalidaMisCierres {
@@ -264,6 +317,12 @@ export const misCierres = consulta<EntradaMisCierres, SalidaMisCierres>({
     );
     const sinIvaCaja = sinIva.reduce((suma, c) => suma + c, 0);
     const delDia = (fecha: string) => deLasPlataformas.get(fecha) ?? [];
+    const cajas = await lasCajasDeCadaDia(
+      contexto,
+      localId,
+      fechaOperativa(desde),
+      fechaOperativa(hasta),
+    );
 
     return {
       cierres: filas.map((f, i) => {
@@ -298,6 +357,7 @@ export const misCierres = consulta<EntradaMisCierres, SalidaMisCierres>({
           plataformas,
           vendidoCentimos: Number(f.total) + loVendidoPorTodas(plataformas),
           vendidoSinIvaCentimos: vendidoSinIva,
+          caja: cajas.get(f.fecha) ?? null,
         };
       }),
       jornada: ficha.jornada,

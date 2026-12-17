@@ -1,7 +1,17 @@
 import { useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { IconoAnadir } from '@estook/iconos';
-import { Boton, CAJA, ErrorEnCristiano, Hoja, LaBaldosaDeLaSeccion, Segmentado } from '@estook/ui';
+import {
+  Boton,
+  CAJA,
+  DosisDeLasCopas,
+  ErrorEnCristiano,
+  Hoja,
+  LaBaldosaDeLaSeccion,
+  Segmentado,
+  elTextoDeLasDosis,
+  usarLasDosisDeLaCasa,
+} from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarRefrescarLaCarta } from '../ganchos/usarRefrescarLaCarta.ts';
 import { comoSeVeLaSeccionDeLaCarta, type MiCarta, type UnaSeccion } from './contrato.ts';
@@ -57,6 +67,9 @@ export function TiposDeBebida({
   const [nombre, setNombre] = useState('');
   const [hacienda, setHacienda] = useState<ParaHaciendaDelTipo>('bebida_refrescante');
   const [cuando, setCuando] = useState<CuandoSale>('con_la_comida');
+  /** «Dosis de las copas · 50 ml» (0190, la parte 3): el pie de la maqueta. */
+  const dosis = usarLasDosisDeLaCasa(cliente);
+  const [cambiandoLasDosis, setCambiandoLasDosis] = useState(false);
   const faltan = losDeSerieQueFaltan(secciones);
   const nombreLimpio = nombre.trim();
   const yaExiste = secciones.some(
@@ -104,16 +117,25 @@ export function TiposDeBebida({
       alCerrar={alCerrar}
       titulo="Tipos de bebida"
       pie={
-        <Boton
-          tono="principal"
-          ancho
-          disabled={nombreLimpio === '' || yaExiste}
-          cargando={ocupado}
-          textoCargando="Añadiendo"
-          onClick={() => void anadirNuevo()}
-        >
-          Añadir tipo
-        </Boton>
+        <div className="flex flex-wrap justify-end gap-[10px]">
+          <Boton
+            tono="secundario"
+            onClick={() => {
+              setCambiandoLasDosis(true);
+            }}
+          >
+            {elTextoDeLasDosis(dosis.datos)}
+          </Boton>
+          <Boton
+            tono="principal"
+            disabled={nombreLimpio === '' || yaExiste}
+            cargando={ocupado}
+            textoCargando="Añadiendo"
+            onClick={() => void anadirNuevo()}
+          >
+            Añadir tipo
+          </Boton>
+        </div>
       }
     >
       <div className="flex flex-col gap-e4">
@@ -194,6 +216,17 @@ export function TiposDeBebida({
           Cada bebida hereda lo de su tipo. Si una es distinta, como el carajillo, se cambia en
           ella.
         </p>
+        {cambiandoLasDosis && (
+          <DosisDeLasCopas
+            cliente={cliente}
+            alCerrar={() => {
+              setCambiandoLasDosis(false);
+            }}
+            alCambiadas={async () => {
+              await Promise.all([dosis.otraVez(), refrescar()]);
+            }}
+          />
+        )}
       </div>
     </Hoja>
   );

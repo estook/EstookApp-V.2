@@ -287,6 +287,10 @@ export const miCarta = consulta<Record<string, never>, MiCarta>({
   nombre: 'mi_carta',
   entrada: z.object({}).strict(),
   exige: 'app.carta',
+  // También en la caja, para Ajustes del TPV › Productos › Bebidas: la misma pantalla que Carta ›
+  // Bebidas (0190, la parte 3). Solo la lee quien la ve en Estook.
+  enElTpv: 'tambien',
+  enLosAparatos: ['caja'],
 
   async ejecutar(contexto) {
     const localId = elLocalDeLaCarta(contexto);

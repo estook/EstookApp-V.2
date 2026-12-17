@@ -1,22 +1,9 @@
-import { elTipoParaHacienda, type CategoriaFiscal, type TipoParaHacienda } from '@estook/dominio';
 import type { UnPlato } from './contrato.ts';
 
 /** Lo que usan las piezas de «Para Hacienda» (0185), fuera de ellas para que se refresquen solas. */
 
-/** El color de cada tipo, con los de la app: así se ven bien en claro y en oscuro. */
-export const EL_COLOR: Readonly<Record<TipoParaHacienda['color'], string>> = {
-  ambar: 'var(--color-app-almacen)',
-  // El trigo, del ámbar de aviso hacia el texto: en oscuro no se confunde con la comida.
-  trigo: 'color-mix(in srgb, var(--color-atencion) 72%, var(--color-texto))',
-  turquesa: 'var(--color-app-servicio)',
-  rojo: 'var(--color-mal)',
-  morado: 'var(--color-app-equipo)',
-  pizarra: 'var(--color-texto-suave)',
-};
-
-export function elColorDelTipo(categoria: CategoriaFiscal): string {
-  return EL_COLOR[elTipoParaHacienda(categoria).color];
-}
+/** El color de cada tipo: en `@estook/ui`, que lo usa también Estook TPV (0190, la parte 3). */
+export { EL_COLOR_DEL_TIPO as EL_COLOR, elColorDelTipo } from '@estook/ui';
 
 const COMO_TIPO = new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: 1 });
 

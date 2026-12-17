@@ -298,8 +298,9 @@ export {
   porRacion,
   racionesRedondeadas,
   rayasQueCruza,
+  elCosteDeLoQueSeElige,
 } from './escandallo.ts';
-export type { LoQueMovioUnIngrediente, RayaQueCruza } from './escandallo.ts';
+export type { GrupoQueSeElige, LoQueMovioUnIngrediente, RayaQueCruza } from './escandallo.ts';
 export type {
   CanalParaElMargen,
   CosteDeUnaLinea,
@@ -1371,6 +1372,8 @@ export {
   elProductoDelCafe,
   elTipoDeLaBebida,
   laCategoriaQueSeProponeParaLaBebida,
+  loQueCuestaMasOMenos,
+  loQueLlevaElCafe,
   laPaginaDeLaBebida,
   lasRacionesQueSeProponen,
   queEsLaBebida,
@@ -1378,11 +1381,22 @@ export {
 } from './bebidas.ts';
 export type {
   CafeDeSerie,
+  LoQueLlevaUnCafe,
   ProductoQueSeMira,
   QueEsLaBebida,
   TipoDeBebida,
   RacionQueSePropone,
 } from './bebidas.ts';
+
+// ── 0190 · Los tipos de bebida, y dónde va cada bebida nueva ─────────────────
+export {
+  PARA_HACIENDA_DEL_TIPO,
+  TIPOS_DE_BEBIDA_DE_SERIE,
+  elTipoDeSerieQueToca,
+  laSeccionDelTipo,
+  losDeSerieQueFaltan,
+} from './tipos-de-bebida.ts';
+export type { ComoSeAnade, ParaHaciendaDelTipo, TipoDeBebidaDeSerie } from './tipos-de-bebida.ts';
 
 // ── T5 · 1 · Imprimir (0119): el formato intermedio y lo que lleva cada papel ──
 export {

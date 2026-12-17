@@ -774,6 +774,10 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
     // **Y la 0160 (Para llevar del local, 0181) añade una**: `el_cliente_de_la_entrega`, la hermana de
     // `el_cliente_de_la_reserva`: al guardar la entrega de un pedido para llevar, crea o encuentra a su
     // cliente en ese local por su teléfono. Solo toca el cliente de ese local y ese teléfono.
+    //
+    // **Y la 0167 (la Carta en su sitio · 3, 0190) añade una**: `cambiar_las_dosis_de_la_casa`, las
+    // dosis de la copa, de la copa de vino y del café, que ahora también se cambian en Carta ›
+    // Bebidas. Las cambia quien monta la carta o los Ajustes del TPV, y solo esas tres columnas.
     const nombres = (
       await comoDuena<{ proname: string }>(
         `select p.proname from pg_proc p
@@ -799,6 +803,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'apuntar_la_direccion_nueva',
       'apuntar_lo_impreso',
       'cambiar_la_suscripcion',
+      'cambiar_las_dosis_de_la_casa',
       'cambiar_lo_del_tpv_del_local',
       'cerrar_demostracion',
       'cerrar_sesiones_de',

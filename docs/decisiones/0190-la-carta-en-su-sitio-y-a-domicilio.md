@@ -298,3 +298,54 @@ El arreglo de la Mahou va antes, en su propia PR: es un fallo y no espera a la p
    no tiene. En **«Tipos de bebida»**, las dos pastillas de cada fila se cambian con un toque (la de
    Hacienda pasa a la siguiente), y **«De serie»** ofrece los que faltan: la maqueta los pinta todos ya
    puestos. Si a Richi no le cuadra, se cambia.
+
+**La parte 3, hecha** (rama `los-tres-caminos`, migración 0167). Lo que lleva:
+
+- **«Añadir bebida», por tres caminos** (maqueta, «Las bebidas en su sitio»), en Carta › Bebidas: arriba,
+  en su vacío y al pie de cada tipo («Añadir aquí», que la añade ya en ese tipo).
+  1. **Del almacén, con su ración**: el producto (se busca), la ración (caña, doble, jarra; copa o
+     botella; la lata entera; u «Otra»), el nombre, el precio en sala y lo que cuesta y te deja. **¿No
+     está en el almacén? Se da de alta en el mismo paso** (su nombre, cómo viene y lo que cuesta), y desde
+     entonces se descuenta al vender.
+  2. **Combinado**: la botella, la dosis (la de la casa u otra), el precio y **con qué se pide** (los
+     refrescos del almacén y «Solo, con hielo»). **El coste es entero**: la dosis más lo que cuesta de
+     media el refresco. En el TPV, el «¿Con qué?» resta del almacén el refresco elegido.
+  3. **Elaborada**: **los cafés sin escandallos** (el kilo de café, el litro de leche y la dosis por café:
+     cada uno sale con su coste, su precio y lo que te deja) y las infusiones; y **«Crea la tuya»** (los
+     batidos, la limonada), con lo que lleva del almacén.
+- **«Monta tus bebidas» pasa a ser esta misma pantalla**: Ajustes del TPV › Productos › **Bebidas** es la
+  lista de Carta › Bebidas, con los mismos datos y la misma hoja. Lo que se añade en una se ve en la otra.
+- **«Dosis de las copas · 50 ml», en el pie de «Tipos de bebida»** (y arriba en Bebidas del TPV): la copa
+  de la casa y la copa de vino. La del café, en el camino de los cafés.
+- **El coste de una copa cuenta el refresco** también en Escandallos: su ficha dice cuánto lleva de lo que
+  se elige al pedir.
+
+**Lo que decidió la IA al construirla**, para que Richi lo mire:
+
+1. **El refresco de una copa se cuenta de media**: la copa no sabe con qué se la pedirán, y el coste no
+   puede esperar al pedido. Solo cuenta lo que hay que elegir («¿Con qué?», uno); lo opcional no se supone.
+   «Solo, con hielo» no gasta, y no baja la media. Si a un refresco le falta el precio, el coste no se da.
+2. **Cada bebida nueva va a su tipo de serie** (la caña a Cervezas, la copa a Copas y cócteles, el café a
+   Cafés e infusiones), **y el tipo se crea si el local no lo tiene**: crear la bebida es pedirlo. Desde
+   «Añadir aquí», al tipo donde se pulsó.
+3. **Las copas con los mismos refrescos comparten su «¿Con qué?»**: un bar pide sus copas con lo mismo.
+   Si cambian los refrescos, uno nuevo («¿Con qué? · Beefeater»), para no tocar el de las otras.
+4. **El combinado se llama como su botella** («Havana 7»): así lo pide la sala, y se cambia en su ficha.
+5. **Los cafés de serie**: solo, cortado, con leche (en taza y en vaso), americano, descafeinado, bombón,
+   carajillo, capuchino, Cola Cao, té, manzanilla y poleo menta. Vienen marcados los de casi todo bar; los que ya están en
+   tu carta salen con «Ya en tu carta» y no se repiten.
+6. **El café y la leche, del almacén**: si están, su precio se lee y no se escribe (y la hoja lo dice en
+   verde); si no, se escriben en la hoja y **se dan de alta al guardar**. Lo que aún no está (el cacao, la
+   bolsita de té) se cuenta aproximado, con «≈», y ese café queda sin escandallo: mejor sin coste que con uno
+   falso.
+7. **La dosis del café es de la casa** (7 g, se cambia en la hoja de los cafés) y se guarda en el local con
+   las de las copas (la 0167). Cambiarla vale para lo que se añada después: lo montado no cambia.
+8. **Quién añade**: quien puede cambiar la Carta y Escandallos (la bebida entra en los dos); el combinado,
+   además, quien ajusta Estook TPV (el «¿Con qué?» es suyo); el alta en el almacén, quien puede cambiarlo.
+   En los aparatos, **solo en la caja**. La camarera no.
+9. **En el TPV no se cambia de tipo ni se editan los tipos**: eso se hace en Estook, donde se monta la
+   carta. Tocar una bebida abre su botón (el precio, sus opciones, «Quitar del TPV»); **si está en la carta
+   y no en el TPV, se pone primero**. Lo añadido desde la caja entra en el TPV en ese momento, en la página
+   de su tipo; lo añadido en Estook llega como siempre («Lo nuevo entra solo»).
+10. **«Del almacén», en el «⋯» de Bebidas, se queda** (varias de golpe); «Añadir bebida › Del almacén» es
+    para una. Si a Richi le sobra, se quita.

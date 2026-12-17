@@ -3778,6 +3778,23 @@ las tarjetas de Uber Eats y Glovo (`LoQueSeLleva.tsx`). Las pruebas: `los-tipos-
 `bebidasPorTipos.prueba.ts` (9), `para-hacienda.prueba.ts` (5 nuevas), `glovo.prueba.ts` (1 nueva) y las e2e de
 la carta, las fichas, qué es cada plato, el QR y la carta subida.
 
+### La Carta en su sitio · 3 · Los tres caminos
+
+_17 de diciembre de 2026._ Decisión [0190](decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md), apartado 8,
+**con la migración 0167** (la dosis de café de la casa y `cambiar_las_dosis_de_la_casa`, que deja a la carta o a
+los Ajustes del TPV). **El dominio**: los cafés de serie con su dosis (`loQueLlevaElCafe`), lo que cuesta más o
+menos lo que aún no está, los tipos de bebida de serie (`tipos-de-bebida.ts`) y el coste de lo que se elige al
+pedir (`elCosteDeLoQueSeElige`, que suma el refresco de media al coste de la copa en Escandallos, la carta y los
+menús). **La API**: `las_bebidas_para_anadir` y `las_dosis_de_la_casa`; `anadir_del_almacen` (con el alta en el
+mismo paso), `anadir_combinado`, `anadir_cafes`, `crear_tu_bebida` y `cambiar_las_dosis`, en Estook y en la
+caja; `mi_carta` y `mis_fichas`, también en la caja. Se van `las_bebidas_para_montar` y los `montar_*`. **La
+pantalla, una sola en `packages/ui`** (`componentes/bebidas/`): la lista por tipos, «Añadir bebida» con sus
+tres caminos y la dosis de las copas. **La app**: Carta › Bebidas y «Tipos de bebida» la usan; la ficha del
+escandallo dice lo que lleva del refresco. **Estook TPV**: Ajustes › Productos › Bebidas (`LasBebidasDelTpv.tsx`)
+en lugar de «Monta tus bebidas». La `Hoja` aprende a volver (`alVolver`). Las pruebas: `anadir-bebida.prueba.ts`
+(10, contra la base), `paraAnadir.prueba.ts` (5), `tipos-de-bebida.prueba.ts`, las nuevas de `bebidas.prueba.ts` y
+`escandallo.prueba.ts`, y las e2e `anadir-bebida.spec.ts` (la caja) y `las-bebidas-en-su-sitio.spec.ts` (Estook).
+
 ---
 
 ## Apéndice · el primer despliegue y lo que enseñó

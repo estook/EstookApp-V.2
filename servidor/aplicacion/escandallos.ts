@@ -3,6 +3,7 @@ import {
   comoSeLeeLaCantidad,
   escandalloDelPlato,
   costeDeLaReceta,
+  elCosteDeLoQueSeElige,
   fechaEnElLocal,
   jornadaDe,
   porRacion,
@@ -11,6 +12,7 @@ import {
   type CategoriaFiscal,
   type ElaboracionDelEscandallo,
   type EscandalloDelPlato,
+  type GrupoQueSeElige,
   type LibroDeRecetas,
   type LineaDelEscandallo,
   type LineaQueSeEscribe,
@@ -81,6 +83,12 @@ export interface ElLibro {
   readonly elaboraciones: ReadonlyMap<string, ElaboracionLeida>;
   readonly recetaDelPlato: ReadonlyMap<string, RecetaLeida>;
   readonly recetaDeLaElaboracion: ReadonlyMap<string, RecetaLeida>;
+  /**
+   * **Lo que se elige al pedir cada plato** que gasta del almacén (0190, la parte 3): el «¿Con qué?» de
+   * la copa. Con ello, el coste de una ración cuenta también **lo que cuesta de media el refresco**.
+   * Sin él (un libro de otro día), no se cuenta.
+   */
+  readonly loQueSeElige?: ReadonlyMap<string, readonly GrupoQueSeElige[]>;
 }
 
 export function elLocalDeEscandallos(contexto: Contexto): string {
@@ -280,10 +288,11 @@ export async function elLibroDelLocal(
   localId: string,
   conCostes: boolean,
 ): Promise<ElLibro> {
-  const [recetas, elaboraciones, productos] = await Promise.all([
+  const [recetas, elaboraciones, productos, loQueSeElige] = await Promise.all([
     lasRecetasDelLocal(contexto, localId),
     lasElaboracionesDelLocal(contexto, localId),
     losProductosDeLasFichas(contexto, localId, conCostes),
+    loQueSeEligeEnCadaPlato(contexto, localId),
   ]);
   const recetaDelPlato = new Map<string, RecetaLeida>();
   const recetaDeLaElaboracion = new Map<string, RecetaLeida>();
@@ -312,7 +321,59 @@ export async function elLibroDelLocal(
     elaboraciones: new Map(elaboraciones.map((e) => [e.id, e])),
     recetaDelPlato,
     recetaDeLaElaboracion,
+    loQueSeElige,
   };
+}
+
+/**
+ * **Lo que se elige al pedir cada plato**, de los grupos que hay que elegir (mínimo 1 o más) y con lo
+ * que gasta cada opción del almacén. Lo opcional no se cuenta: no se supone.
+ */
+async function loQueSeEligeEnCadaPlato(
+  contexto: Contexto,
+  localId: string,
+): Promise<ReadonlyMap<string, readonly GrupoQueSeElige[]>> {
+  const filas = await contexto.sql<
+    {
+      plato_id: string;
+      grupo_id: string;
+      minimo: number;
+      producto_id: string | null;
+      cantidad: string | null;
+      unidad: UnidadDeUso | null;
+    }[]
+  >`
+    select gp.plato_id::text as plato_id, g.id::text as grupo_id, g.minimo,
+           o.anade_producto_id::text as producto_id, o.anade_cantidad::text as cantidad,
+           o.anade_unidad::text as unidad
+      from estook.grupo_del_plato gp
+      join estook.grupo_de_opciones g on g.id = gp.grupo_id
+      left join estook.opcion_de_grupo o on o.grupo_id = g.id and o.anade_producto_id is not null
+     where gp.local_id = ${localId}::uuid and g.minimo >= 1
+  `;
+  const porPlato = new Map<string, Map<string, { minimo: number; anaden: LineaDelEscandallo[] }>>();
+  for (const f of filas) {
+    const grupos =
+      porPlato.get(f.plato_id) ??
+      new Map<string, { minimo: number; anaden: LineaDelEscandallo[] }>();
+    porPlato.set(f.plato_id, grupos);
+    const grupo = grupos.get(f.grupo_id) ?? { minimo: f.minimo, anaden: [] };
+    grupos.set(f.grupo_id, grupo);
+    if (f.producto_id !== null && f.cantidad !== null && f.unidad !== null) {
+      grupo.anaden.push({
+        productoId: f.producto_id,
+        elaboracionId: null,
+        cantidad: Number(f.cantidad),
+        unidad: f.unidad,
+      });
+    }
+  }
+  return new Map([...porPlato].map(([platoId, grupos]) => [platoId, [...grupos.values()]]));
+}
+
+/** Lo que cuesta de media lo que se elige al pedir un plato, en milésimas (0190, la parte 3). */
+export function loQueSeEligeDe(libro: ElLibro, platoId: string): number | null {
+  return elCosteDeLoQueSeElige(libro.loQueSeElige?.get(platoId) ?? [], libro.libro);
 }
 
 // ── Vinculado: un producto que se vende tal cual ─────────────────────────────
@@ -380,6 +441,9 @@ export async function loDeLaCuenta(contexto: Contexto, localId: string): Promise
  * El escandallo de un plato con sus precios: el coste, el food cost y el margen por canal.
  * **De una ración**: si la receta está escrita para una tanda, se divide (0092). Las
  * líneas, en cambio, cuestan lo que pone la receta: lo de la tanda entera.
+ *
+ * `loQueSeElige`: lo que cuesta de media lo que se elige al pedir (el refresco de la copa, 0190), en
+ * milésimas; se suma a la ración. Nulo si le falta un precio: entonces no hay coste, no uno falso.
  */
 export function elEscandalloDe(
   receta: RecetaLeida | undefined,
@@ -389,9 +453,11 @@ export function elEscandalloDe(
   },
   libro: LibroDeRecetas,
   cuenta: LoDeLaCuenta,
+  loQueSeElige: number | null = 0,
 ): EscandalloDelPlato & { readonly lineas: ReturnType<typeof costeDeLaReceta>['lineas'] } {
   const coste = costeDeLaReceta(receta?.lineas ?? [], libro);
   const conLineas = (receta?.lineas.length ?? 0) > 0;
+  const deUnaRacion = conLineas ? porRacion(coste.milesimas, receta?.raciones) : null;
   const canales: CanalParaElMargen[] = cuenta.canales.map((c) => {
     const vale = precioEnElCanal(plato.precioCentimos, plato.precios[c.canal]);
     return {
@@ -405,8 +471,9 @@ export function elEscandalloDe(
   });
   return {
     ...escandalloDelPlato({
-      costeMilesimas: conLineas ? porRacion(coste.milesimas, receta?.raciones) : null,
-      faltanPrecios: coste.faltanPrecios,
+      costeMilesimas:
+        deUnaRacion === null || loQueSeElige === null ? null : deUnaRacion + loQueSeElige,
+      faltanPrecios: coste.faltanPrecios + (loQueSeElige === null ? 1 : 0),
       precioSalaCentimos: plato.precioCentimos,
       iva: cuenta.iva,
       objetivo: cuenta.objetivo,

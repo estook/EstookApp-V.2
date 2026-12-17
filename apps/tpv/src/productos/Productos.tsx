@@ -50,7 +50,7 @@ import { FalloDeLaSala, usarAcciones, type Resultado } from '../ganchos/usarLaSa
 import { euros } from '../logica/texto.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { HojaDeGrupo } from './HojaDeGrupo.tsx';
-import { MontaTusBebidas } from './MontaTusBebidas.tsx';
+import { LasBebidasDelTpv } from './LasBebidasDelTpv.tsx';
 import { irA } from '../navegar.ts';
 import { moverUnPuesto, usarArrastrar } from '../ganchos/usarArrastrar.ts';
 
@@ -90,7 +90,7 @@ export function Productos({ resto = '' }: { readonly resto?: string }) {
   const cache = useQueryClient();
   const ejecutar = usarAcciones();
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
-  /** En «Monta tus bebidas», el producto que ya está en el TPV y se toca para cambiarlo. */
+  /** En Bebidas (0190, la parte 3), el producto que ya está en el TPV y se toca para cambiarlo. */
   const [elBotonAbierto, setElBotonAbierto] = useState<string | null>(null);
   const botonera = useQuery({
     queryKey: CLAVE,
@@ -136,7 +136,13 @@ export function Productos({ resto = '' }: { readonly resto?: string }) {
         <TresCaminos datos={datos} orden={orden} />
       ) : resto === 'bebidas' ? (
         <>
-          <MontaTusBebidas botonera={datos} alAbrirElBoton={setElBotonAbierto} />
+          <LasBebidasDelTpv
+            botonera={datos}
+            alAbrirElBoton={setElBotonAbierto}
+            alPonerEnElTpv={async (platoId) => {
+              await orden('traer_de_la_carta', { plato_ids: [platoId] });
+            }}
+          />
           {/* Lo que ya está en el TPV se cambia o se quita con la misma hoja de aquí (6-dic). */}
           {elAbierto !== undefined && (
             <HojaDeBoton
@@ -146,7 +152,7 @@ export function Productos({ resto = '' }: { readonly resto?: string }) {
               puedeTocarLaCarta={datos.puedeCrearProductos}
               orden={async <T,>(nombre: string, entrada: unknown) => {
                 const hecho = await orden<T>(nombre, entrada);
-                await cache.invalidateQueries({ queryKey: ['bebidas_para_montar'] });
+                await cache.invalidateQueries({ queryKey: ['mi_carta'] });
                 return hecho;
               }}
               alCerrar={() => {
@@ -325,7 +331,7 @@ function LaBotoneraMontada({
   readonly datos: LaBotonera;
   readonly camino: CaminoDeLaBotonera;
   readonly orden: Orden;
-  /** Desde «Monta tus bebidas», «+ Una que no está en el almacén» abre «Nuevo producto». */
+  /** Desde la dirección de «Nuevo producto» (ajustes/productos/nuevo), abierto. */
   readonly conElNuevoAbierto: boolean;
 }) {
   const [hoja, setHoja] = useState<LaHoja | null>(
@@ -379,7 +385,7 @@ function LaBotoneraMontada({
               irA('ajustes/productos/bebidas');
             }}
           >
-            Monta tus bebidas
+            Bebidas
           </Boton>
           {datos.puedeCrearProductos && (
             <Boton

@@ -147,6 +147,12 @@ export interface EscandalloDeLaFicha {
   readonly semaforo: Semaforo;
   readonly precioRecomendadoCentimos: number | null;
   readonly canales: readonly MargenDeLaFicha[];
+  /**
+   * **Lo que se elige al pedir, de media** (0190, la parte 3): el refresco de la copa, ya dentro del
+   * coste. Nulo si a alguna opción le falta el precio; sin él, el plato no tiene nada que elegir (o
+   * una API de antes no lo manda).
+   */
+  readonly alPedirCentimos?: number | null;
 }
 
 export interface UnaFicha {

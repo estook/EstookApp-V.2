@@ -567,6 +567,14 @@ function ElEscandallo({
         />
       </dl>
 
+      {escandallo.alPedirCentimos !== undefined && (
+        <p className="text-secundario text-texto-suave">
+          {escandallo.alPedirCentimos === null
+            ? 'Lo que se elige al pedir (el refresco de la copa) aún no tiene precio en Almacén.'
+            : `El coste lleva ${comoDinero(escandallo.alPedirCentimos)} de lo que se elige al pedir, de media: el refresco de la copa.`}
+        </p>
+      )}
+
       {escandallo.precioCentimos === null && datos.puedeAbrirLaCarta && (
         <Boton
           tono="texto"

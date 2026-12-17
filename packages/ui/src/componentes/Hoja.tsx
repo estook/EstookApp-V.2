@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { IconoCerrar } from '@estook/iconos';
+import { IconoAtras, IconoCerrar } from '@estook/iconos';
 import { clases } from '../clases.ts';
 import { entraEnLaCapaDeArriba } from '../ganchos/capaDeArriba.ts';
 // Que la página sepa si se maneja con el dedo: sin eso, la «X» sale con el anillo.
@@ -46,6 +46,11 @@ interface DeLaHoja extends Comunes {
    * que no sube desde abajo. Richi: «quiero que salga en medio, no desde abajo».
    */
   readonly enMedio?: boolean;
+  /**
+   * **La flecha de volver**, antes del título (0190, la parte 3: «Añadir bebida» › «Del almacén»): la
+   * misma hoja con otro paso, y la flecha vuelve al de antes.
+   */
+  readonly alVolver?: () => void;
 }
 
 function useDialogo(abierta: boolean, alCerrar: () => void) {
@@ -125,6 +130,7 @@ export function Hoja({
   ajustada = false,
   acciones,
   enMedio = false,
+  alVolver,
 }: DeLaHoja) {
   const dialogo = useDialogo(abierta, alCerrar);
 
@@ -182,7 +188,7 @@ export function Hoja({
             'anima-sube',
           )}
         >
-          <Cabecera titulo={titulo} alCerrar={alCerrar} acciones={acciones} />
+          <Cabecera titulo={titulo} alCerrar={alCerrar} acciones={acciones} alVolver={alVolver} />
           <div className="flex-1 overflow-y-auto px-e4 pb-e4">{children}</div>
           {pie !== undefined && (
             // `pb-[env(safe-area-inset-bottom)]` para que en un iPhone los
@@ -236,17 +242,29 @@ function Cabecera({
   titulo,
   alCerrar,
   acciones,
+  alVolver,
 }: {
   readonly titulo: string;
   readonly alCerrar: () => void;
   readonly acciones?: ReactNode;
+  readonly alVolver?: (() => void) | undefined;
 }) {
   return (
     <header className="flex shrink-0 items-center justify-between gap-e3 px-e4 py-e3 border-b border-borde">
+      {alVolver !== undefined && (
+        <button
+          type="button"
+          onClick={alVolver}
+          aria-label="Volver"
+          className="grid size-toque shrink-0 place-items-center -ml-e2 rounded-redondo bg-fondo text-texto-suave hover:text-texto"
+        >
+          <IconoAtras size={20} />
+        </button>
+      )}
       <h2
         className={clases(
           'text-pantalla font-semibold',
-          acciones !== undefined && 'min-w-0 flex-1 truncate',
+          (acciones !== undefined || alVolver !== undefined) && 'min-w-0 flex-1 truncate',
         )}
       >
         {titulo}

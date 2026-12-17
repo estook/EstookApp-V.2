@@ -117,7 +117,13 @@ export default tseslint.config(
   // La alternativa era escribir los ganchos en ingles, y no compensa: el proyecto
   // entero esta en espanol a proposito, y esto seria la unica excepcion.
   {
-    files: ['**/ganchos/**/*.{ts,tsx}', 'apps/**/src/sesion/*.tsx'],
+    // Y los caminos de «Añadir bebida» (0190, la parte 3): cada uno es un gancho que devuelve su
+    // parte de la hoja, para que la hoja sea una sola mientras se va de un camino a otro.
+    files: [
+      '**/ganchos/**/*.{ts,tsx}',
+      'apps/**/src/sesion/*.tsx',
+      'packages/ui/src/componentes/bebidas/{AnadirBebida,Elaborada}.tsx',
+    ],
     rules: { 'react-hooks/rules-of-hooks': 'off' },
   },
 

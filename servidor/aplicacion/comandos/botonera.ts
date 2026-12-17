@@ -235,7 +235,7 @@ async function ponerEnLaPagina(
  * a la página de su sección, que se crea si no está. Lo que no tiene sección no se trae
  * solo: se coloca a mano con «+ De la carta».
  */
-async function traerDeLaCarta(
+export async function traerDeLaCarta(
   contexto: Contexto,
   localId: string,
   soloEstos: readonly string[] | null,

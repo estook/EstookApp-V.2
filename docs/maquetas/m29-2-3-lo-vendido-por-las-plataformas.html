@@ -11,7 +11,7 @@
     <style>
       /* VOICE  producto acabado: Estook (la app de gestión) tal como se verá
          IDEA   un solo número arriba, «Vendido»; debajo, de dónde sale: la caja y cada plataforma
-         PICTURE Servicio › Jornadas (un día y la lista) y Negocio › Ventas › Resumen
+         PICTURE Servicio › Jornada › Cierres de caja (un día y la lista) y Negocio › Ventas › Resumen
          COLOUR Servicio, su verde azulado; Negocio, su granate; Uber, su verde; Glovo, su amarillo
          TYPE   Montserrat, con cifras tabulares
          LAYOUT arriba las escenas; la pantalla en grande; debajo, qué cambia */
@@ -405,13 +405,6 @@
         font-weight: 800;
         letter-spacing: -0.01em;
       }
-      .acento::before {
-        content: '';
-        position: absolute;
-        inset: 0 0 auto 0;
-        height: 4px;
-        background: var(--neg);
-      }
       .dos {
         display: grid;
         grid-template-columns: 1fr 1.25fr;
@@ -589,13 +582,6 @@
         .tabla-ancha {
           overflow-x: auto;
         }
-      }
-      .gastos::before {
-        content: '';
-        position: absolute;
-        inset: 0 0 auto 0;
-        height: 4px;
-        background: var(--neg);
       }
       .gastos {
         background: linear-gradient(135deg, var(--negbg), var(--sup) 60%);
@@ -788,29 +774,631 @@
           grid-template-columns: 1fr;
         }
       }
+
+      /* ══ La versión 2 (Richi, 17-dic): sin franjas, con más detalle y vida ══ */
+      .nuevo {
+        outline: 0;
+      }
+      .etiqueta-nuevo {
+        background: transparent;
+        color: var(--or);
+        border: 1px solid color-mix(in srgb, var(--or) 55%, transparent);
+        font-weight: 700;
+        letter-spacing: 0.02em;
+      }
+      .sub {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 14px;
+        color: var(--ink3);
+        font-size: 14px;
+      }
+      .sub b {
+        color: var(--ink2);
+        font-weight: 600;
+      }
+      .estado {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 13px;
+        font-weight: 700;
+        background: var(--servbg);
+        color: var(--serv);
+      }
+      .acciones {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .boton {
+        min-height: 40px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1px solid var(--line2);
+        font-weight: 600;
+        font-size: 14px;
+        background: var(--sup);
+        transition:
+          background 0.2s,
+          border-color 0.2s;
+      }
+      .boton:hover {
+        border-color: var(--ink3);
+      }
+      .cab2 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 14px;
+      }
+      .cab2 .titulo {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+      }
+      .cab2 h2 {
+        margin: 0;
+        font-size: 24px;
+        letter-spacing: -0.01em;
+      }
+
+      /* Las cifras de arriba: blancas, sin franja; el color lo pone el dato */
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .kpis.cuatro {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .kpi {
+        background: var(--sup);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 14px 16px;
+        box-shadow: var(--sh);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        position: relative;
+      }
+      .kpi .e {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .kpi .v {
+        font-size: 28px;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+      }
+      .kpi .v.gasto {
+        color: var(--neg);
+      }
+      .kpi .p {
+        font-size: 13px;
+        color: var(--ink3);
+      }
+      .sube {
+        color: var(--bien);
+        font-weight: 700;
+      }
+      .baja {
+        color: var(--neg);
+        font-weight: 700;
+      }
+
+      /* La barra que se llena, y una luz que la recorre de vez en cuando */
+      .barra {
+        position: relative;
+      }
+      .barra.grande {
+        height: 12px;
+      }
+      .barra i {
+        transform-origin: left center;
+        animation: crece 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      }
+      .barra::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          100deg,
+          transparent 0 38%,
+          rgba(255, 255, 255, 0.55) 50%,
+          transparent 62% 100%
+        );
+        transform: translateX(-110%);
+        animation: luz 7s ease-in-out 1.4s infinite;
+        pointer-events: none;
+      }
+      @keyframes crece {
+        from {
+          transform: scaleX(0);
+        }
+      }
+      @keyframes luz {
+        0%,
+        78% {
+          transform: translateX(-110%);
+        }
+        100% {
+          transform: translateX(110%);
+        }
+      }
+
+      /* De dónde sale lo vendido: tres columnas iguales */
+      .origen {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 14px;
+      }
+      .canal {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .canal.caja {
+        background: var(--cajabg);
+      }
+      .canal.uber {
+        background: var(--uberbg);
+      }
+      .canal.glovo {
+        background: var(--glovobg);
+      }
+      .canal .t {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+      }
+      .canal .t .pc {
+        margin-left: auto;
+        font-size: 13px;
+        color: var(--ink3);
+        font-weight: 600;
+      }
+      .canal .n {
+        font-size: 22px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      .canal .d {
+        font-size: 13px;
+        color: var(--ink3);
+      }
+
+      /* El cuadre de la caja: línea a línea, como hoy */
+      .linea {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 2px 12px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+        align-items: baseline;
+      }
+      .linea:last-child {
+        border-bottom: 0;
+      }
+      .linea .q {
+        font-weight: 600;
+      }
+      .linea .q .punto {
+        display: inline-block;
+        margin-right: 4px;
+        vertical-align: 1px;
+      }
+      .linea .dt {
+        grid-column: 1;
+        font-size: 13px;
+        color: var(--ink3);
+      }
+      .linea .c {
+        grid-row: 1;
+        grid-column: 2;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+      }
+      .linea.fuerte {
+        border-top: 1px solid var(--line2);
+      }
+      .linea.fuerte .q,
+      .linea.fuerte .c {
+        font-weight: 800;
+      }
+      .dos-col {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 12px;
+        align-items: stretch;
+      }
+      .dos-col > .tarjeta {
+        display: flex;
+        flex-direction: column;
+      }
+      .dos-col > .tarjeta > .aparte {
+        margin-top: auto;
+        padding-top: 10px;
+      }
+      .resultado {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        border-radius: 12px;
+        padding: 10px 12px;
+        margin-top: 8px;
+        background: var(--bienbg);
+        color: var(--bien);
+        font-weight: 700;
+      }
+      .aparte {
+        font-size: 13px;
+        color: var(--ink3);
+        margin: 10px 0 0;
+      }
+      a.ajustes {
+        color: var(--ink);
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        text-decoration-thickness: 1.5px;
+      }
+
+      /* Los pedidos de las plataformas, uno a uno */
+      .pedidos td {
+        white-space: nowrap;
+      }
+      .pedidos tr.cancelado td {
+        color: var(--ink3);
+      }
+      .pedidos tr.cancelado td.tach {
+        text-decoration: line-through;
+      }
+      .chip-estado {
+        display: inline-flex;
+        border-radius: 999px;
+        padding: 2px 9px;
+        font-size: 12.5px;
+        font-weight: 700;
+        background: var(--bienbg);
+        color: var(--bien);
+      }
+      .chip-estado.no {
+        background: var(--negbg);
+        color: var(--neg);
+      }
+      .pie-tabla td {
+        font-weight: 800;
+        border-top: 1px solid var(--line2);
+        border-bottom: 0;
+      }
+
+      /* La lista de cierres: cada fila se abre */
+      .lista2 {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .lista2 li {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) 132px 112px 18px;
+        align-items: center;
+        gap: 6px 16px;
+        padding: 12px 10px;
+        margin: 0;
+        border-radius: 12px;
+        border-bottom: 1px solid var(--line);
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .lista2 li:last-child {
+        border-bottom: 0;
+      }
+      .lista2 li:hover {
+        background: var(--servbg);
+      }
+      .lista2 .dia {
+        font-weight: 700;
+      }
+      .lista2 .horas {
+        display: block;
+        font-size: 13px;
+        color: var(--ink3);
+        font-weight: 500;
+      }
+      .lista2 .reparto {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .lista2 .reparto .barra {
+        margin-top: 0;
+        height: 8px;
+      }
+      .lista2 .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        font-size: 12.5px;
+        color: var(--ink3);
+      }
+      .lista2 .chips span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .lista2 > li > .pill {
+        justify-self: center;
+      }
+      .lista2 .tot {
+        font-weight: 800;
+        font-size: 17px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .lista2 .flecha {
+        color: var(--ink3);
+        font-weight: 700;
+      }
+      .filtros {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .filtros span {
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1px solid var(--line2);
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .filtros span.si {
+        background: var(--ink);
+        color: var(--fondo);
+        border-color: var(--ink);
+      }
+      .vivo {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 14px;
+      }
+      .latido {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--bien);
+        box-shadow: 0 0 0 0 var(--bien);
+        animation: latido 2s ease-out infinite;
+      }
+      @keyframes latido {
+        70% {
+          box-shadow: 0 0 0 8px transparent;
+        }
+        100% {
+          box-shadow: 0 0 0 0 transparent;
+        }
+      }
+      .prevision {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 10px;
+        border-radius: 12px;
+        padding: 10px 12px;
+        background: var(--servbg);
+        font-size: 14px;
+      }
+      .prevision b {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      /* El día a día: las columnas crecen, y al pasar el ratón, su detalle */
+      .grafica2 {
+        position: relative;
+        display: flex;
+        align-items: flex-end;
+        gap: 4px;
+        height: 190px;
+        padding-top: 10px;
+        border-bottom: 1px solid var(--line2);
+      }
+      .grafica2 .col {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column-reverse;
+        gap: 2px;
+        cursor: pointer;
+        border-radius: 6px 6px 0 0;
+        transition: opacity 0.2s;
+        height: 100%;
+        justify-content: flex-start;
+      }
+      .grafica2:hover .col {
+        opacity: 0.45;
+      }
+      .grafica2 .col:hover {
+        opacity: 1;
+      }
+      .grafica2 .col i {
+        display: block;
+        border-radius: 4px;
+        transform-origin: bottom;
+        animation: creceY 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+        animation-delay: calc(var(--n) * 22ms);
+      }
+      @keyframes creceY {
+        from {
+          transform: scaleY(0);
+        }
+      }
+      .ejes {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: var(--ink3);
+        margin-top: 6px;
+      }
+      /* El detalle puede salir por encima de su tarjeta: no se corta. */
+      .tarjeta:has(.grafica2) {
+        overflow: visible;
+      }
+      .globo {
+        position: absolute;
+        z-index: 3;
+        min-width: 210px;
+        background: var(--ink);
+        color: var(--fondo);
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-size: 13px;
+        pointer-events: none;
+        box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.6);
+        transform: translate(-50%, calc(-100% - 10px));
+        opacity: 0;
+        transition: opacity 0.15s;
+      }
+      .globo.si {
+        opacity: 1;
+      }
+      .globo b {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .globo div {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .globo .ir {
+        margin-top: 6px;
+        opacity: 0.75;
+      }
+      table.clic tbody tr {
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      table.clic tbody tr:hover {
+        background: var(--negbg);
+      }
+      .ver {
+        color: var(--neg);
+        font-weight: 700;
+      }
+
+      .movil .kpis,
+      .movil .origen,
+      .movil .dos-col {
+        grid-template-columns: 1fr;
+      }
+      details.plegado > summary {
+        list-style: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 700;
+      }
+      details.plegado > summary::-webkit-details-marker {
+        display: none;
+      }
+      details.plegado[open] > summary {
+        margin-bottom: 6px;
+      }
+
+      @media (max-width: 1100px) {
+        .kpis.cuatro {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 980px) {
+        .dos-col,
+        .vivo {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 1100px) {
+        .lista2 li {
+          grid-template-columns: minmax(0, 1fr) auto 18px;
+        }
+        .lista2 .reparto {
+          grid-column: 1 / -1;
+          grid-row: 2;
+        }
+        .lista2 > li > .pill {
+          grid-column: 1;
+          grid-row: 3;
+          justify-self: start;
+        }
+        .lista2 .tot {
+          grid-column: 2;
+          grid-row: 1;
+        }
+        .lista2 .flecha {
+          grid-column: 3;
+          grid-row: 1;
+        }
+      }
+      @media (max-width: 720px) {
+        .kpis,
+        .origen {
+          grid-template-columns: 1fr;
+        }
+        .kpis.cuatro {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .barra i,
+        .barra::after,
+        .grafica2 .col i,
+        .latido {
+          animation: none;
+        }
+      }
     </style>
   </head>
   <body>
     <div class="band">
       <h1>Lo vendido por las plataformas</h1>
       <p class="lead">
-        Lo que se vende por Uber Eats y Glovo cuenta entero, cada día.
-        <b>Arriba, un número: lo vendido</b>
-        (la caja más las plataformas). Debajo, de dónde sale: la caja, como hoy, y cada plataforma
-        con su total. <b>Lo que se llevan, aparte, como gasto</b>: nunca se mezcla con lo vendido.
-        El cajón y el arqueo no cambian: ese dinero lo cobran ellas. Y si una plataforma cancela un
-        pedido, la cocina lo ve en rojo y la caja decide qué se llegó a hacer.
+        Versión 2, con lo que dijo Richi el 17-dic. <b>Solo lo que cambia en esta entrega</b>: los
+        cierres de caja de Servicio (la lista y cada día, entero), el Resumen de Negocio › Ventas y
+        el pedido cancelado. El resto de Servicio y Negocio se rehace después, en la 0191, con estas
+        mismas piezas. Lo vendido suma la caja, Uber Eats y Glovo, cada uno aparte; lo que se llevan
+        las plataformas va siempre como gasto. El cuadre del cajón, como hoy.
       </p>
       <div class="mando" role="group" aria-label="Escenas">
-        <button aria-pressed="true" data-escena="dia">1 · Jornadas · un día</button>
-        <button aria-pressed="false" data-escena="lista">2 · Jornadas · la lista</button>
+        <button aria-pressed="true" data-escena="dia">1 · Cierres de caja · un día</button>
+        <button aria-pressed="false" data-escena="lista">2 · Cierres de caja · la lista</button>
         <button aria-pressed="false" data-escena="ventas">3 · Negocio › Ventas</button>
         <button aria-pressed="false" data-escena="movil">4 · En el móvil</button>
         <button aria-pressed="false" data-escena="cocina">5 · Cancelado · la cocina</button>
         <button aria-pressed="false" data-escena="caja">6 · Cancelado · la caja</button>
       </div>
 
-      <!-- ═══ 1 · Jornadas · un día ═══ -->
+      <!-- ═══ 1 · Cierres de caja · un día ═══ -->
       <section class="escena" data-escena="dia">
         <div class="app">
           <nav class="nav" aria-label="Apps">
@@ -823,119 +1411,293 @@
           </nav>
           <main class="main">
             <div class="pestanas">
-              <span class="si" style="background: var(--serv)">Jornadas</span><span>Empleados</span
-              ><span>Reservas</span><span>Delivery</span><span>APPCC</span>
+              <span class="si" style="background: var(--serv)">Jornada</span><span>Empleados</span
+              ><span>Reservas</span><span>Delivery</span>
             </div>
-            <div class="cab">
+            <div class="filtros">
+              <span class="si">Cierres de caja</span><span>Información</span>
+            </div>
+            <div class="cab2">
               <button class="volver" aria-label="Volver a los cierres">←</button>
-              <h2>Miércoles, 17 de diciembre</h2>
+              <div class="titulo">
+                <h2>Jueves, 17 de diciembre</h2>
+                <div class="sub">
+                  <span class="estado">● Cerrado</span>
+                  <span>Abrió <b>11:02</b> · Ana</span>
+                  <span>Cerró <b>23:48</b> · Rosa</span>
+                  <span>12 h 46 min</span>
+                </div>
+              </div>
+              <div class="acciones">
+                <button class="boton">Descargar el Z</button>
+                <button class="boton">Sus tickets</button>
+              </div>
+            </div>
+
+            <div class="kpis">
+              <section class="kpi">
+                <span class="e">Vendido</span>
+                <span class="v" data-cuenta="1482.50">1.482,50 €</span>
+                <div class="barra grande" aria-hidden="true">
+                  <i style="flex: 1236; background: var(--caja)"></i>
+                  <i style="flex: 182; background: var(--uber)"></i>
+                  <i style="flex: 64.5; background: var(--glovo)"></i>
+                </div>
+                <span class="p"
+                  ><span class="sube">▲ 6,4 %</span> frente al jueves pasado (1.393,40 €)</span
+                >
+              </section>
+              <section class="kpi">
+                <span class="e">Diferencia en efectivo</span>
+                <span class="v" style="color: var(--bien)">Cuadra</span>
+                <span class="p">Contados 538,00 € de 538,00 €</span>
+              </section>
+              <section class="kpi">
+                <span class="e">Gastos de las plataformas</span>
+                <span class="v gasto" data-cuenta="75.86">75,86 €</span>
+                <span class="p">El 30,8 % de lo vendido por Uber Eats y Glovo</span>
+              </section>
             </div>
 
             <section class="tarjeta nuevo">
               <span class="etiqueta-nuevo">NUEVO</span>
-              <h3>Todo el día</h3>
-              <div class="vendido">
-                <div style="flex: 1 1 220px">
-                  <div class="que">Vendido</div>
-                  <div class="barra" aria-hidden="true">
-                    <i style="flex: 1236; background: var(--caja)"></i>
-                    <i style="flex: 182; background: var(--uber)"></i>
-                    <i style="flex: 64.5; background: var(--glovo)"></i>
+              <h3>De dónde sale lo vendido</h3>
+              <div class="origen">
+                <div class="canal caja">
+                  <div class="t">
+                    <i class="punto" style="background: var(--caja)"></i>Caja
+                    <span class="pc">83,4 %</span>
                   </div>
+                  <span class="n">1.236,00 €</span>
+                  <span class="d">Tarjeta 824,00 € · Efectivo 412,00 €</span>
+                  <span class="d">38 tickets · ticket medio 32,53 €</span>
                 </div>
-                <b class="cuanto tabular">1.482,50 €</b>
-              </div>
-
-              <div class="partes">
-                <div class="parte caja">
-                  <div class="t"><b>En la caja</b><b class="n tabular">1.236,00 €</b></div>
-                  <div class="fila">
-                    <span class="izq">Efectivo</span><b class="tabular">412,00 €</b>
+                <div class="canal uber">
+                  <div class="t">
+                    <i class="punto" style="background: var(--uber)"></i>Uber Eats
+                    <span class="pc">12,3 %</span>
                   </div>
-                  <div class="fila">
-                    <span class="izq">Tarjeta</span><b class="tabular">824,00 €</b>
-                  </div>
-                  <div class="fila suave">
-                    <span>38 tickets</span><span>Cajón sin venta 2</span>
-                  </div>
-                  <div class="diferencia">
-                    <span class="suave" style="font-size: 14px">Diferencia en efectivo</span>
-                    <span class="pill" style="background: var(--bienbg); color: var(--bien)"
-                      >● Cuadra</span
-                    >
-                  </div>
+                  <span class="n">182,00 €</span>
+                  <span class="d">6 pedidos · pedido medio 30,33 €</span>
+                  <span class="d">1 cancelado, que no cuenta</span>
                 </div>
-
-                <div class="parte plat">
-                  <div class="t"><b>Plataformas</b><b class="n tabular">246,50 €</b></div>
-                  <div class="fila">
-                    <span class="izq"
-                      ><i class="punto" style="background: var(--uber)"></i>Uber Eats · 6
-                      pedidos</span
-                    >
-                    <b class="tabular">182,00 €</b>
+                <div class="canal glovo">
+                  <div class="t">
+                    <i class="punto" style="background: var(--glovo)"></i>Glovo
+                    <span class="pc">4,3 %</span>
                   </div>
-                  <div class="fila">
-                    <span class="izq"
-                      ><i class="punto" style="background: var(--glovo)"></i>Glovo · 2 pedidos</span
-                    >
-                    <b class="tabular">64,50 €</b>
-                  </div>
-                  <div class="fila suave"><span>Lo cobran ellas, con IVA</span></div>
+                  <span class="n">64,50 €</span>
+                  <span class="d">2 pedidos · pedido medio 32,25 €</span>
+                  <span class="d">Ninguno cancelado</span>
                 </div>
               </div>
-              <p class="nota">
-                Lo de las plataformas lo cobran ellas: no es efectivo ni tarjeta, y no cambia el
-                arqueo.
+              <p class="aparte">
+                Todo con IVA. Sin IVA, 1.347,73 €. Lo de Uber Eats y Glovo lo cobran ellas: no entra
+                en el cajón.
               </p>
             </section>
 
-            <section class="tarjeta gastos nuevo">
+            <div class="dos-col">
+              <section class="tarjeta">
+                <h3>El cuadre de la caja · Barra</h3>
+                <div class="linea">
+                  <span class="q">Abrió</span><span class="c">150,00 €</span>
+                  <span class="dt">Ana · 11:02 · el fondo</span>
+                </div>
+                <div class="linea">
+                  <span class="q">Cobrado en efectivo</span><span class="c">+412,00 €</span>
+                </div>
+                <div class="linea">
+                  <span class="q">Sacado</span><span class="c">−24,00 €</span>
+                  <span class="dt">Pago a un proveedor · el pan · Ana</span>
+                </div>
+                <div class="linea fuerte">
+                  <span class="q">Debería haber</span><span class="c">538,00 €</span>
+                </div>
+                <div class="linea">
+                  <span class="q">Contado</span><span class="c">538,00 €</span>
+                  <span class="dt">Rosa · 23:48</span>
+                </div>
+                <div class="resultado"><span>Diferencia</span><span>● Cuadra</span></div>
+                <div class="linea" style="margin-top: 8px">
+                  <span class="q">Con tarjeta</span><span class="c">824,00 €</span>
+                </div>
+                <div class="linea">
+                  <span class="q">Se quedó para mañana</span><span class="c">150,00 €</span>
+                </div>
+                <div class="linea">
+                  <span class="q">Tickets · cajón sin venta</span><span class="c">38 · 2</span>
+                </div>
+              </section>
+
+              <section class="tarjeta nuevo">
+                <span class="etiqueta-nuevo">NUEVO</span>
+                <h3>Gastos de las plataformas</h3>
+                <div class="linea">
+                  <span class="q"
+                    ><i class="punto" style="background: var(--uber)"></i> Uber Eats ·
+                    comisión</span
+                  ><span class="c">54,60 €</span>
+                  <span class="dt">El 30 % de 182,00 €</span>
+                </div>
+                <div class="linea">
+                  <span class="q"
+                    ><i class="punto" style="background: var(--uber)"></i> Uber Eats · envases</span
+                  ><span class="c">2,40 €</span>
+                  <span class="dt">6 pedidos × 0,40 €</span>
+                </div>
+                <div class="linea">
+                  <span class="q"
+                    ><i class="punto" style="background: var(--glovo)"></i> Glovo · comisión</span
+                  ><span class="c">18,06 €</span>
+                  <span class="dt">El 28 % de 64,50 €</span>
+                </div>
+                <div class="linea">
+                  <span class="q"
+                    ><i class="punto" style="background: var(--glovo)"></i> Glovo · envases</span
+                  ><span class="c">0,80 €</span>
+                  <span class="dt">2 pedidos × 0,40 €</span>
+                </div>
+                <div class="linea fuerte" style="color: var(--neg)">
+                  <span class="q">Total de gastos</span><span class="c">75,86 €</span>
+                </div>
+                <p class="aparte">
+                  Se calculan con la comisión y el envase de cada plataforma en
+                  <a class="ajustes" href="#" title="Estook TPV › Ajustes › Integraciones"
+                    >Ajustes</a
+                  >. Es un gasto: no se resta de lo vendido.
+                </p>
+              </section>
+            </div>
+
+            <section class="tarjeta nuevo">
               <span class="etiqueta-nuevo">NUEVO</span>
-              <h3>Gastos de las plataformas</h3>
-              <div class="fila">
-                <span class="izq"
-                  ><i class="punto" style="background: var(--uber)"></i>Uber Eats · comisión del 30
-                  %</span
-                ><b class="tabular">54,60 €</b>
+              <h3>Los pedidos de las plataformas</h3>
+              <div class="tabla-ancha">
+                <table class="pedidos">
+                  <thead>
+                    <tr>
+                      <th>Hora</th>
+                      <th>Plataforma</th>
+                      <th>Pedido</th>
+                      <th class="n">Vendido</th>
+                      <th class="n">Comisión y envase</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>13:12</td>
+                      <td>Uber Eats</td>
+                      <td>#4F2A1</td>
+                      <td class="n">28,50 €</td>
+                      <td class="n">8,95 €</td>
+                      <td><span class="chip-estado">Entregado</span></td>
+                    </tr>
+                    <tr>
+                      <td>13:40</td>
+                      <td>Uber Eats</td>
+                      <td>#4F2A7</td>
+                      <td class="n">31,00 €</td>
+                      <td class="n">9,70 €</td>
+                      <td><span class="chip-estado">Entregado</span></td>
+                    </tr>
+                    <tr>
+                      <td>14:05</td>
+                      <td>Glovo</td>
+                      <td>#G-1182</td>
+                      <td class="n">36,00 €</td>
+                      <td class="n">10,48 €</td>
+                      <td><span class="chip-estado">Entregado</span></td>
+                    </tr>
+                    <tr class="cancelado">
+                      <td>14:31</td>
+                      <td>Uber Eats</td>
+                      <td>#4F2C1</td>
+                      <td class="n tach">24,50 €</td>
+                      <td class="n">—</td>
+                      <td>
+                        <span class="chip-estado no">Cancelado · 6,40 € a merma</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>20:44</td>
+                      <td>Uber Eats</td>
+                      <td>#4F31B</td>
+                      <td class="n">35,50 €</td>
+                      <td class="n">11,05 €</td>
+                      <td><span class="chip-estado">Entregado</span></td>
+                    </tr>
+                    <tr>
+                      <td>21:10</td>
+                      <td>Uber Eats</td>
+                      <td>#4F33D</td>
+                      <td class="n">27,00 €</td>
+                      <td class="n">8,50 €</td>
+                      <td><span class="chip-estado">Entregado</span></td>
+                    </tr>
+                    <tr>
+                      <td>21:36</td>
+                      <td>Glovo</td>
+                      <td>#G-1207</td>
+                      <td class="n">28,50 €</td>
+                      <td class="n">8,38 €</td>
+                      <td><span class="chip-estado">Entregado</span></td>
+                    </tr>
+                    <tr>
+                      <td>22:02</td>
+                      <td>Uber Eats</td>
+                      <td>#4F35E</td>
+                      <td class="n">32,00 €</td>
+                      <td class="n">10,00 €</td>
+                      <td><span class="chip-estado">Entregado</span></td>
+                    </tr>
+                    <tr>
+                      <td>22:15</td>
+                      <td>Uber Eats</td>
+                      <td>#4F36A</td>
+                      <td class="n">28,00 €</td>
+                      <td class="n">8,80 €</td>
+                      <td><span class="chip-estado">Entregado</span></td>
+                    </tr>
+                    <tr class="pie-tabla">
+                      <td colspan="3">8 pedidos</td>
+                      <td class="n">246,50 €</td>
+                      <td class="n">75,86 €</td>
+                      <td></td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
-              <div class="fila">
-                <span class="izq"
-                  ><i class="punto" style="background: var(--uber)"></i>Uber Eats · 6 envases</span
-                ><b class="tabular">2,40 €</b>
-              </div>
-              <div class="fila">
-                <span class="izq"
-                  ><i class="punto" style="background: var(--glovo)"></i>Glovo · comisión del 28
-                  %</span
-                ><b class="tabular">18,06 €</b>
-              </div>
-              <div class="fila">
-                <span class="izq"
-                  ><i class="punto" style="background: var(--glovo)"></i>Glovo · 2 envases</span
-                ><b class="tabular">0,80 €</b>
-              </div>
-              <div class="fila total-gasto">
-                <span>Total de gastos</span><b class="tabular">75,86 €</b>
-              </div>
-              <p class="nota">
-                Es un gasto, no una venta. Cada pedido lleva la comisión de Ajustes del día en que
-                llegó.
-              </p>
-            </section>
-
-            <section class="tarjeta">
-              <h3>Caja de la barra</h3>
-              <p class="suave" style="margin: 0">
-                Cada caja, igual que hoy: abrió, cobrado en efectivo, sacado, debería haber,
-                contado.
-              </p>
             </section>
           </main>
         </div>
+        <div class="explica">
+          <div>
+            <b>Una pantalla por cierre, entera</b>
+            <p>
+              Se llega desde la lista de cierres y desde Negocio. Arriba, cuándo abrió y cerró y
+              quién; debajo, lo vendido, el cuadre y lo que se llevan las plataformas.
+            </p>
+          </div>
+          <div>
+            <b>El cuadre, como hoy</b>
+            <p>
+              Fondo, efectivo cobrado, lo sacado, lo que debería haber y lo contado. Las plataformas
+              no entran: lo cobran ellas.
+            </p>
+          </div>
+          <div>
+            <b>Cada pedido, a la vista</b>
+            <p>
+              Hora, plataforma, importe y lo que se lleva. El cancelado, tachado y en rojo, con lo
+              que costó lo que se llegó a hacer.
+            </p>
+          </div>
+        </div>
       </section>
 
-      <!-- ═══ 2 · Jornadas · la lista ═══ -->
+      <!-- ═══ 2 · Cierres de caja · la lista ═══ -->
       <section class="escena" data-escena="lista" hidden>
         <div class="app">
           <nav class="nav" aria-label="Apps">
@@ -948,38 +1710,110 @@
           </nav>
           <main class="main">
             <div class="pestanas">
-              <span class="si" style="background: var(--serv)">Jornadas</span><span>Empleados</span
-              ><span>Reservas</span><span>Delivery</span><span>APPCC</span>
+              <span class="si" style="background: var(--serv)">Jornada</span><span>Empleados</span
+              ><span>Reservas</span><span>Delivery</span>
             </div>
-            <div class="pestanas" style="gap: 8px">
-              <span class="si" style="background: var(--ink); color: var(--fondo)">Todos</span>
-              <span>Con diferencia · 1</span>
-              <span>Buscar un día</span>
+            <div class="filtros">
+              <span class="si">Cierres de caja</span><span>Información</span>
             </div>
+
             <section class="tarjeta nuevo">
-              <span class="etiqueta-nuevo">NUEVO</span>
-              <ul class="lista">
+              <span class="etiqueta-nuevo">CAMBIA</span>
+              <h3 style="display: flex; align-items: center; gap: 8px">
+                <i class="latido"></i>Hoy, en vivo · viernes, 18 de diciembre
+              </h3>
+              <div class="vivo">
+                <div>
+                  <div class="linea">
+                    <span class="q">Vendido hasta ahora</span
+                    ><span class="c" style="font-size: 22px">675,90 €</span>
+                  </div>
+                  <div class="barra" aria-hidden="true">
+                    <i style="flex: 548.4; background: var(--caja)"></i>
+                    <i style="flex: 96.5; background: var(--uber)"></i>
+                    <i style="flex: 31; background: var(--glovo)"></i>
+                  </div>
+                  <div class="lista2" style="margin-top: 8px">
+                    <div class="chips">
+                      <span
+                        ><i class="punto" style="background: var(--caja)"></i>Caja 548,40 €</span
+                      >
+                      <span
+                        ><i class="punto" style="background: var(--uber)"></i>Uber Eats 96,50 € · 3
+                        pedidos</span
+                      >
+                      <span
+                        ><i class="punto" style="background: var(--glovo)"></i>Glovo 31,00 € · 1
+                        pedido</span
+                      >
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <div class="linea">
+                    <span class="q">Barra · abierta</span><span class="c">desde 11:05</span>
+                    <span class="dt">Ana</span>
+                  </div>
+                  <div class="linea">
+                    <span class="q">Efectivo en el cajón ahora</span><span class="c">286,40 €</span>
+                  </div>
+                  <div class="linea">
+                    <span class="q">Tarjeta · tickets</span><span class="c">412,00 € · 14</span>
+                  </div>
+                </div>
+              </div>
+              <div class="prevision" style="margin-top: 10px">
+                <span>Previsión al cierre</span><b>≈ 1.420 €</b>
+                <span class="suave" style="font-size: 13px"
+                  >con lo que suele vender a estas horas un viernes</span
+                >
+              </div>
+            </section>
+
+            <div class="filtros">
+              <span class="si">Todos</span><span>Con diferencia · 1</span><span>Buscar un día</span>
+            </div>
+
+            <section class="tarjeta nuevo">
+              <span class="etiqueta-nuevo">CAMBIA</span>
+              <h3>Cada día</h3>
+              <ul class="lista2" data-abre="dia">
                 <li>
-                  <span class="dia">Miércoles, 17 dic</span>
-                  <b class="tot tabular">1.482,50 €</b>
+                  <span class="dia"
+                    >Jueves, 17 dic<span class="horas">11:02 – 23:48 · Barra</span></span
+                  >
+                  <span class="reparto">
+                    <span class="barra" aria-hidden="true">
+                      <i style="flex: 1236; background: var(--caja)"></i>
+                      <i style="flex: 182; background: var(--uber)"></i>
+                      <i style="flex: 64.5; background: var(--glovo)"></i>
+                    </span>
+                    <span class="chips">
+                      <span><i class="punto" style="background: var(--caja)"></i>1.236,00 €</span>
+                      <span><i class="punto" style="background: var(--uber)"></i>182,00 €</span>
+                      <span><i class="punto" style="background: var(--glovo)"></i>64,50 €</span>
+                    </span>
+                  </span>
                   <span class="pill" style="background: var(--bienbg); color: var(--bien)"
                     >Cuadra</span
                   >
-                  <span class="de">
-                    <span class="chip"
-                      ><i class="punto" style="background: var(--caja)"></i>Caja 1.236,00 €</span
-                    >
-                    <span class="chip"
-                      ><i class="punto" style="background: var(--uber)"></i>Uber Eats 182,00 €</span
-                    >
-                    <span class="chip"
-                      ><i class="punto" style="background: var(--glovo)"></i>Glovo 64,50 €</span
-                    >
-                  </span>
+                  <b class="tot">1.482,50 €</b>
+                  <span class="flecha">›</span>
                 </li>
                 <li>
-                  <span class="dia">Martes, 16 dic</span>
-                  <b class="tot tabular">1.104,20 €</b>
+                  <span class="dia"
+                    >Miércoles, 16 dic<span class="horas">11:00 – 23:31 · Barra</span></span
+                  >
+                  <span class="reparto">
+                    <span class="barra" aria-hidden="true">
+                      <i style="flex: 978.7; background: var(--caja)"></i>
+                      <i style="flex: 125.5; background: var(--uber)"></i>
+                    </span>
+                    <span class="chips">
+                      <span><i class="punto" style="background: var(--caja)"></i>978,70 €</span>
+                      <span><i class="punto" style="background: var(--uber)"></i>125,50 €</span>
+                    </span>
+                  </span>
                   <span
                     class="pill"
                     style="
@@ -988,34 +1822,75 @@
                     "
                     >Faltan 5,00 €</span
                   >
-                  <span class="de">
-                    <span class="chip"
-                      ><i class="punto" style="background: var(--caja)"></i>Caja 978,70 €</span
-                    >
-                    <span class="chip"
-                      ><i class="punto" style="background: var(--uber)"></i>Uber Eats 125,50 €</span
-                    >
-                  </span>
+                  <b class="tot">1.104,20 €</b>
+                  <span class="flecha">›</span>
                 </li>
                 <li>
-                  <span class="dia">Lunes, 15 dic</span>
-                  <b class="tot tabular">862,00 €</b>
+                  <span class="dia"
+                    >Martes, 15 dic<span class="horas">11:04 – 23:10 · Barra</span></span
+                  >
+                  <span class="reparto">
+                    <span class="barra" aria-hidden="true">
+                      <i style="flex: 1; background: var(--caja)"></i>
+                    </span>
+                    <span class="chips">
+                      <span><i class="punto" style="background: var(--caja)"></i>862,00 €</span>
+                    </span>
+                  </span>
                   <span class="pill" style="background: var(--bienbg); color: var(--bien)"
                     >Cuadra</span
                   >
-                  <span class="de">
-                    <span class="chip"
-                      ><i class="punto" style="background: var(--caja)"></i>Caja 862,00 €</span
-                    >
+                  <b class="tot">862,00 €</b>
+                  <span class="flecha">›</span>
+                </li>
+                <li>
+                  <span class="dia"
+                    >Lunes, 14 dic<span class="horas">11:03 – 23:20 · Barra</span></span
+                  >
+                  <span class="reparto">
+                    <span class="barra" aria-hidden="true">
+                      <i style="flex: 1588.3; background: var(--caja)"></i>
+                      <i style="flex: 241; background: var(--uber)"></i>
+                      <i style="flex: 81; background: var(--glovo)"></i>
+                    </span>
+                    <span class="chips">
+                      <span><i class="punto" style="background: var(--caja)"></i>1.588,30 €</span>
+                      <span><i class="punto" style="background: var(--uber)"></i>241,00 €</span>
+                      <span><i class="punto" style="background: var(--glovo)"></i>81,00 €</span>
+                    </span>
                   </span>
+                  <span class="pill" style="background: var(--bienbg); color: var(--bien)"
+                    >Cuadra</span
+                  >
+                  <b class="tot">1.910,30 €</b>
+                  <span class="flecha">›</span>
                 </li>
               </ul>
             </section>
-            <p class="suave" style="margin: 0">
-              Un día sin plataformas sale como hoy, solo con la caja. La diferencia es siempre la
-              del cajón.
-            </p>
           </main>
+        </div>
+        <div class="explica">
+          <div>
+            <b>La pestaña de siempre</b>
+            <p>
+              Servicio › Jornada › Cierres de caja: la lista que ya existe. Ni pestañas nuevas ni
+              sub-pestañas.
+            </p>
+          </div>
+          <div>
+            <b>Cada día, entero</b>
+            <p>
+              Cuándo abrió y cerró, lo vendido en total y de dónde sale (caja, Uber Eats y Glovo) y
+              si cuadró el cajón. Al tocarlo, se abre su cierre.
+            </p>
+          </div>
+          <div>
+            <b>Hoy, en vivo y con previsión</b>
+            <p>
+              Lo vendido hasta ahora con las plataformas, el cajón como hoy y cuánto se espera al
+              cerrar, la misma previsión del Panel.
+            </p>
+          </div>
         </div>
       </section>
 
@@ -1035,118 +1910,105 @@
               <span class="si" style="background: var(--neg)">Ventas</span><span>Informes</span
               ><span>Reseñas</span>
             </div>
-            <div class="pestanas">
-              <span class="si" style="background: var(--ink); color: var(--fondo)">Resumen</span
-              ><span>Cobros</span><span>Por producto</span><span>Tickets y facturas</span>
+            <div class="filtros">
+              <span class="si">Resumen</span><span>Cobros</span><span>Por producto</span
+              ><span>Tickets y facturas</span>
+              <span style="margin-left: auto">Últimos 30 días ▾</span>
             </div>
-            <div class="pestanas"><span>Periodo · Último mes ▾</span></div>
 
-            <div class="tres">
-              <section class="tarjeta acento cifra nuevo">
+            <div class="kpis cuatro">
+              <section class="kpi">
+                <span class="e">Facturado · sin IVA</span>
+                <span class="v" data-cuenta="33291.27">33.291,27 €</span>
+                <span class="p"
+                  ><span class="sube">▲ 8,2 %</span> frente a los 30 días anteriores</span
+                >
+              </section>
+              <section class="kpi">
+                <span class="e">Ticket medio · sin IVA</span>
+                <span class="v">25,54 €</span>
+                <span class="p">1.112 tickets de la caja</span>
+              </section>
+              <section class="kpi">
+                <span class="e">Food cost</span>
+                <span class="v">27,8 %</span>
+                <span class="p">Género gastado sobre todo lo facturado</span>
+              </section>
+              <section class="kpi">
+                <span class="e">Previsión de diciembre · sin IVA</span>
+                <span class="v">≈ 36.200 €</span>
+                <span class="p">Llevas 19.850 € en 17 días; a este ritmo</span>
+              </section>
+            </div>
+
+            <div class="dos-col">
+              <section class="tarjeta nuevo">
                 <span class="etiqueta-nuevo">CAMBIA</span>
-                <h3>Facturado</h3>
-                <div class="e">En el periodo</div>
-                <div class="v tabular">33.291,27 €</div>
-                <div class="suave">Sin IVA · la caja y las plataformas · 30 días</div>
-              </section>
-              <section class="tarjeta cifra">
-                <h3>Ticket medio</h3>
-                <div class="e">Por ticket</div>
-                <div class="v tabular">25,54 €</div>
-                <div class="suave">Sin IVA · sobre 1.112 tickets de la caja</div>
-              </section>
-              <section class="tarjeta cifra">
-                <h3>Food cost</h3>
-                <div class="e">Lo que se va en género</div>
-                <div class="v tabular">27,8 %</div>
-                <div class="suave">Salidas y mermas a coste medio, sobre lo facturado</div>
-              </section>
-            </div>
-
-            <div class="dos">
-              <section class="tarjeta">
-                <h3>Cómo se cobró</h3>
-                <div class="fila">
-                  <span class="suave" style="font-size: 15px">Cobrado</span
-                  ><b class="tabular" style="font-size: 22px">31.240,00 €</b>
+                <h3>Cómo se vendió · con IVA</h3>
+                <div class="barra grande" aria-hidden="true">
+                  <i style="flex: 31240; background: var(--caja)"></i>
+                  <i style="flex: 3912.6; background: var(--uber)"></i>
+                  <i style="flex: 1467.8; background: var(--glovo)"></i>
                 </div>
-                <div
-                  class="fila"
-                  style="border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px"
-                >
-                  <span class="suave">Tarjeta</span><b class="tabular">21.420,00 €</b>
+                <div class="linea" style="margin-top: 8px">
+                  <span class="q"
+                    ><i class="punto" style="background: var(--caja)"></i> Caja · 85,3 %</span
+                  ><span class="c">31.240,00 €</span>
+                  <span class="dt">Tarjeta 21.420,00 € · Efectivo 9.820,00 € · 1.112 tickets</span>
                 </div>
-                <div
-                  class="fila"
-                  style="border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px"
-                >
-                  <span class="suave">Efectivo</span><b class="tabular">9.820,00 €</b>
+                <div class="linea">
+                  <span class="q"
+                    ><i class="punto" style="background: var(--uber)"></i> Uber Eats · 10,7 %</span
+                  ><span class="c">3.912,60 €</span>
+                  <span class="dt">124 pedidos · pedido medio 31,55 € · 3 cancelados</span>
                 </div>
-                <div class="suave" style="margin-top: 8px">
-                  Con IVA · 1.112 cobros de Estook TPV
+                <div class="linea">
+                  <span class="q"
+                    ><i class="punto" style="background: var(--glovo)"></i> Glovo · 4,0 %</span
+                  ><span class="c">1.467,80 €</span>
+                  <span class="dt">49 pedidos · pedido medio 29,96 € · 1 cancelado</span>
+                </div>
+                <div class="linea fuerte">
+                  <span class="q">Vendido</span><span class="c">36.620,40 €</span>
                 </div>
               </section>
 
               <section class="tarjeta nuevo">
                 <span class="etiqueta-nuevo">NUEVO</span>
-                <h3>Uber Eats y Glovo</h3>
-                <div class="fila">
-                  <span class="suave" style="font-size: 15px">Vendido</span
-                  ><b class="tabular" style="font-size: 22px">5.380,40 €</b>
+                <h3>Gastos de las plataformas</h3>
+                <div class="linea">
+                  <span class="q"
+                    ><i class="punto" style="background: var(--uber)"></i> Uber Eats</span
+                  ><span class="c">1.223,38 €</span>
+                  <span class="dt">Comisión del 30 %, 1.173,78 € · 124 envases, 49,60 €</span>
                 </div>
-                <div style="display: grid; gap: 8px; margin-top: 10px">
-                  <div class="plataforma u">
-                    <div class="t">
-                      <b class="izq" style="display: flex; align-items: center; gap: 8px"
-                        ><i class="punto" style="background: var(--uber)"></i>Uber Eats · 124
-                        pedidos</b
-                      ><b class="tabular">3.912,60 €</b>
-                    </div>
-                  </div>
-                  <div class="plataforma g">
-                    <div class="t">
-                      <b class="izq" style="display: flex; align-items: center; gap: 8px"
-                        ><i class="punto" style="background: var(--glovo)"></i>Glovo · 49 pedidos</b
-                      ><b class="tabular">1.467,80 €</b>
-                    </div>
-                  </div>
+                <div class="linea">
+                  <span class="q"><i class="punto" style="background: var(--glovo)"></i> Glovo</span
+                  ><span class="c">430,58 €</span>
+                  <span class="dt">Comisión del 28 %, 410,98 € · 49 envases, 19,60 €</span>
                 </div>
-                <div class="suave" style="margin-top: 8px">Con IVA · lo cobran ellas</div>
+                <div class="linea fuerte" style="color: var(--neg)">
+                  <span class="q">Total de gastos</span><span class="c">1.653,96 €</span>
+                </div>
+                <div class="prevision" style="margin-top: 10px; background: var(--negbg)">
+                  <span>De cada 100 € que vendes con ellas, se llevan</span><b>30,74 €</b>
+                </div>
+                <p class="aparte">
+                  Se calculan con la comisión y el envase de cada plataforma en
+                  <a class="ajustes" href="#" title="Estook TPV › Ajustes › Integraciones"
+                    >Ajustes</a
+                  >. Es un gasto: no se resta de lo facturado.
+                </p>
               </section>
             </div>
 
-            <section class="tarjeta gastos nuevo">
-              <span class="etiqueta-nuevo">NUEVO</span>
-              <h3>Gastos de las plataformas</h3>
-              <div class="fila">
-                <span class="izq"
-                  ><i class="punto" style="background: var(--uber)"></i>Uber Eats · comisión (30 %)
-                  y 124 envases</span
-                ><b class="tabular">1.223,38 €</b>
-              </div>
-              <div class="fila">
-                <span class="izq"
-                  ><i class="punto" style="background: var(--glovo)"></i>Glovo · comisión (28 %) y
-                  49 envases</span
-                ><b class="tabular">430,58 €</b>
-              </div>
-              <div class="fila total-gasto">
-                <span>Total de gastos</span><b class="tabular">1.653,96 €</b>
-              </div>
-              <p class="nota">
-                Aparte de las ventas, para no confundirlo con lo ganado. En el rediseño de Negocio
-                se resta con el género y el personal.
-              </p>
-            </section>
-
             <section class="tarjeta nuevo">
               <span class="etiqueta-nuevo">CAMBIA</span>
-              <h3>Día a día</h3>
-              <div
-                class="grafica"
-                aria-label="Lo facturado cada día del periodo, sin IVA"
-                id="grafica"
-              ></div>
+              <h3>Día a día · sin IVA</h3>
+              <div class="grafica2" id="grafica2" aria-label="Lo facturado cada día, sin IVA">
+                <div class="globo" id="globo"></div>
+              </div>
+              <div class="ejes"><span>18 nov</span><span>2 dic</span><span>17 dic</span></div>
               <div class="leyenda">
                 <span class="chip"><i class="punto" style="background: var(--caja)"></i>Caja</span>
                 <span class="chip"
@@ -1155,9 +2017,8 @@
                 <span class="chip"
                   ><i class="punto" style="background: var(--glovo)"></i>Glovo</span
                 >
-                <span class="chip"
-                  ><i class="punto" style="background: #734500"></i>Género gastado (como hoy,
-                  aparte)</span
+                <span class="suave" style="font-size: 13px; margin-left: auto"
+                  >Pasa el ratón por un día para ver su detalle; tócalo para abrir su cierre</span
                 >
               </div>
             </section>
@@ -1166,47 +2027,87 @@
               <span class="etiqueta-nuevo">CAMBIA</span>
               <h3>Cada cierre</h3>
               <div class="tabla-ancha">
-                <table>
+                <table class="clic" data-abre="dia">
                   <thead>
                     <tr>
                       <th>Día</th>
-                      <th class="n">Cobrado, con IVA</th>
+                      <th>Abrió – cerró</th>
+                      <th class="n">Caja</th>
                       <th class="n">Plataformas</th>
-                      <th class="n">Tickets</th>
-                      <th class="n">Género gastado</th>
-                      <th>Cómo entró</th>
+                      <th class="n">Vendido</th>
+                      <th>Cajón</th>
+                      <th class="n">Food cost</th>
+                      <th></th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td>17 dic</td>
+                      <td><b>Jue 17 dic</b></td>
+                      <td>11:02 – 23:48</td>
                       <td class="n">1.236,00 €</td>
                       <td class="n">246,50 €</td>
-                      <td class="n">38</td>
-                      <td class="n">372,10 € · 27,6 %</td>
-                      <td>Estook TPV</td>
+                      <td class="n"><b>1.482,50 €</b></td>
+                      <td><span class="chip-estado">Cuadra</span></td>
+                      <td class="n">27,6 %</td>
+                      <td class="ver">Ver ›</td>
                     </tr>
                     <tr>
-                      <td>16 dic</td>
+                      <td><b>Mié 16 dic</b></td>
+                      <td>11:00 – 23:31</td>
                       <td class="n">978,70 €</td>
                       <td class="n">125,50 €</td>
-                      <td class="n">31</td>
-                      <td class="n">301,40 € · 29,1 %</td>
-                      <td>Estook TPV</td>
+                      <td class="n"><b>1.104,20 €</b></td>
+                      <td>
+                        <span
+                          class="chip-estado"
+                          style="
+                            background: rgba(240, 174, 78, 0.22);
+                            color: light-dark(#8a5a00, #f0ae4e);
+                          "
+                          >Faltan 5,00 €</span
+                        >
+                      </td>
+                      <td class="n">29,1 %</td>
+                      <td class="ver">Ver ›</td>
                     </tr>
                     <tr>
-                      <td>15 dic</td>
+                      <td><b>Mar 15 dic</b></td>
+                      <td>11:04 – 23:10</td>
                       <td class="n">862,00 €</td>
                       <td class="n">—</td>
-                      <td class="n">27</td>
-                      <td class="n">231,80 € · 26,9 %</td>
-                      <td>Estook TPV</td>
+                      <td class="n"><b>862,00 €</b></td>
+                      <td><span class="chip-estado">Cuadra</span></td>
+                      <td class="n">26,9 %</td>
+                      <td class="ver">Ver ›</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
             </section>
           </main>
+        </div>
+        <div class="explica">
+          <div>
+            <b>Cuatro cifras, y la que viene</b>
+            <p>
+              Lo facturado con las plataformas, el ticket medio de la caja, el food cost sobre todo
+              lo vendido y la previsión del mes a este ritmo.
+            </p>
+          </div>
+          <div>
+            <b>Vendido y gastos, separados</b>
+            <p>
+              Cada canal con su parte; lo que se llevan Uber Eats y Glovo, en su tarjeta, y cuánto
+              de cada 100 €.
+            </p>
+          </div>
+          <div>
+            <b>Todo lleva a su cierre</b>
+            <p>
+              Cada columna del gráfico enseña su detalle al pasar el ratón; tocarla, o tocar una
+              fila de «Cada cierre», abre ese día entero.
+            </p>
+          </div>
         </div>
       </section>
 
@@ -1215,71 +2116,85 @@
         <div class="movil">
           <div class="app">
             <main class="main">
-              <div class="cab">
+              <div class="cab2">
                 <button class="volver" aria-label="Volver a los cierres">←</button>
-                <h2 style="font-size: 20px">Miércoles, 17 dic</h2>
+                <div class="titulo">
+                  <h2 style="font-size: 20px">Jueves, 17 dic</h2>
+                  <div class="sub"><span>11:02 – 23:48 · Cerrado</span></div>
+                </div>
+              </div>
+              <div class="kpis">
+                <section class="kpi">
+                  <span class="e">Vendido</span>
+                  <span class="v" data-cuenta="1482.50">1.482,50 €</span>
+                  <div class="barra grande" aria-hidden="true">
+                    <i style="flex: 1236; background: var(--caja)"></i>
+                    <i style="flex: 182; background: var(--uber)"></i>
+                    <i style="flex: 64.5; background: var(--glovo)"></i>
+                  </div>
+                  <div class="linea" style="margin-top: 6px">
+                    <span class="q"><i class="punto" style="background: var(--caja)"></i> Caja</span
+                    ><span class="c">1.236,00 €</span>
+                  </div>
+                  <div class="linea">
+                    <span class="q"
+                      ><i class="punto" style="background: var(--uber)"></i> Uber Eats · 6</span
+                    ><span class="c">182,00 €</span>
+                  </div>
+                  <div class="linea">
+                    <span class="q"
+                      ><i class="punto" style="background: var(--glovo)"></i> Glovo · 2</span
+                    ><span class="c">64,50 €</span>
+                  </div>
+                </section>
+                <section class="kpi">
+                  <span class="e">Diferencia en efectivo</span>
+                  <span class="v" style="color: var(--bien); font-size: 22px">Cuadra</span>
+                  <span class="p">Contados 538,00 € de 538,00 €</span>
+                </section>
+                <section class="kpi">
+                  <span class="e">Gastos de las plataformas</span>
+                  <span class="v gasto" style="font-size: 22px">75,86 €</span>
+                  <span class="p">
+                    Comisión y envases, con lo de
+                    <a class="ajustes" href="#">Ajustes</a>
+                  </span>
+                </section>
               </div>
               <section class="tarjeta">
-                <h3>Todo el día</h3>
-                <div class="vendido">
-                  <div style="flex: 1 1 100%">
-                    <div class="fila">
-                      <span class="que">Vendido</span
-                      ><b class="cuanto tabular" style="font-size: 30px">1.482,50 €</b>
-                    </div>
-                    <div class="barra" aria-hidden="true">
-                      <i style="flex: 1236; background: var(--caja)"></i>
-                      <i style="flex: 182; background: var(--uber)"></i>
-                      <i style="flex: 64.5; background: var(--glovo)"></i>
-                    </div>
+                <details class="plegado">
+                  <summary>El cuadre de la caja <span class="suave">▾</span></summary>
+                  <div class="linea">
+                    <span class="q">Abrió</span><span class="c">150,00 €</span>
                   </div>
-                </div>
-                <div class="partes">
-                  <div class="parte caja">
-                    <div class="t"><b>En la caja</b><b class="n tabular">1.236,00 €</b></div>
-                    <div class="fila">
-                      <span class="izq">Efectivo</span><b class="tabular">412,00 €</b>
-                    </div>
-                    <div class="fila">
-                      <span class="izq">Tarjeta</span><b class="tabular">824,00 €</b>
-                    </div>
-                    <div class="diferencia">
-                      <span class="suave">Diferencia en efectivo</span>
-                      <span class="pill" style="background: var(--bienbg); color: var(--bien)"
-                        >● Cuadra</span
-                      >
-                    </div>
+                  <div class="linea">
+                    <span class="q">Cobrado en efectivo</span><span class="c">+412,00 €</span>
                   </div>
-                  <div class="parte plat">
-                    <div class="t"><b>Plataformas</b><b class="n tabular">246,50 €</b></div>
-                    <div class="fila">
-                      <span class="izq"
-                        ><i class="punto" style="background: var(--uber)"></i>Uber Eats · 6</span
-                      ><b class="tabular">182,00 €</b>
-                    </div>
-                    <div class="fila">
-                      <span class="izq"
-                        ><i class="punto" style="background: var(--glovo)"></i>Glovo · 2</span
-                      ><b class="tabular">64,50 €</b>
-                    </div>
-                    <div class="fila suave"><span>Lo cobran ellas</span></div>
+                  <div class="linea">
+                    <span class="q">Sacado</span><span class="c">−24,00 €</span>
                   </div>
-                </div>
-                <p class="nota">Lo de las plataformas lo cobran ellas: no cambia el arqueo.</p>
+                  <div class="linea fuerte">
+                    <span class="q">Debería haber</span><span class="c">538,00 €</span>
+                  </div>
+                  <div class="linea">
+                    <span class="q">Contado</span><span class="c">538,00 €</span>
+                  </div>
+                </details>
               </section>
-              <section class="tarjeta gastos">
-                <h3>Gastos de las plataformas</h3>
-                <div class="fila">
-                  <span class="izq"
-                    ><i class="punto" style="background: var(--uber)"></i>Uber Eats</span
-                  ><b class="tabular">57,00 €</b>
-                </div>
-                <div class="fila">
-                  <span class="izq"
-                    ><i class="punto" style="background: var(--glovo)"></i>Glovo</span
-                  ><b class="tabular">18,86 €</b>
-                </div>
-                <div class="fila total-gasto"><span>Total</span><b class="tabular">75,86 €</b></div>
+              <section class="tarjeta">
+                <details class="plegado">
+                  <summary>Los 8 pedidos de las plataformas <span class="suave">▾</span></summary>
+                  <div class="linea">
+                    <span class="q">13:12 · Uber Eats</span><span class="c">28,50 €</span>
+                  </div>
+                  <div class="linea">
+                    <span class="q" style="color: var(--neg)">14:31 · Uber Eats · cancelado</span
+                    ><span class="c" style="text-decoration: line-through">24,50 €</span>
+                  </div>
+                  <div class="linea">
+                    <span class="q suave">Y 6 más…</span><span class="c"></span>
+                  </div>
+                </details>
               </section>
             </main>
           </div>
@@ -1417,24 +2332,24 @@
 
       <div class="explica">
         <div>
-          <b>Un número arriba: «Vendido»</b>
+          <b>Lo que cambia de la versión 1</b>
           <p>
-            La caja más Uber Eats y Glovo. Con una barra que dice de dónde sale cada parte, en sus
-            colores.
+            El cuadre de la caja, dibujado entero; cada cierre con su hora de abrir y de cerrar; sin
+            franjas de color; el texto de los gastos, claro y con «Ajustes» que lleva a su sitio.
           </p>
         </div>
         <div>
-          <b>La caja, como hoy</b>
+          <b>Más detalle, sin más pestañas</b>
           <p>
-            Efectivo, tarjeta, tickets y la diferencia del cajón no cambian: las plataformas cobran
-            por su cuenta.
+            Los pedidos de las plataformas uno a uno, el gráfico con el detalle de cada día, la
+            comparación con la semana pasada y las previsiones, con los datos que ya tiene Estook.
           </p>
         </div>
         <div>
-          <b>Lo que se llevan, como gasto</b>
+          <b>Con vida, sin pasarse</b>
           <p>
-            La comisión y los envases de cada pedido, con los de Ajustes de ese día, en su tarjeta
-            de gastos, nunca mezclados con lo vendido.
+            Las barras se llenan y una luz las recorre de vez en cuando; las cifras grandes cuentan
+            hasta su valor. Quien tiene el movimiento reducido en su equipo las ve quietas.
           </p>
         </div>
       </div>
@@ -1443,23 +2358,67 @@
     <script>
       // Las escenas
       const botones = document.querySelectorAll('.mando button');
-      botones.forEach((b) =>
-        b.addEventListener('click', () => {
-          botones.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-          document.querySelectorAll('section.escena').forEach((s) => {
-            s.hidden = s.dataset.escena !== b.dataset.escena;
-          });
-        }),
-      );
-      // La gráfica del día a día: treinta días, caja, Uber y Glovo apilados (sin IVA)
-      const g = document.getElementById('grafica');
+      // Con el punto de los miles siempre (el navegador no lo pone en «1482,50»).
+      const euros = (n) => {
+        const [e, c] = Math.abs(n).toFixed(2).split('.');
+        return `${n < 0 ? '−' : ''}${e.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${c} €`;
+      };
+      const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // Las cifras grandes cuentan hasta su valor al enseñarse (sin pasarse: menos de un segundo).
+      function contar(escena) {
+        if (quieto) return;
+        escena.querySelectorAll('[data-cuenta]').forEach((el) => {
+          const fin = Number(el.dataset.cuenta);
+          const t0 = performance.now();
+          const paso = (t) => {
+            const k = Math.min(1, (t - t0) / 850);
+            el.textContent = euros(fin * (1 - Math.pow(1 - k, 3)));
+            if (k < 1) requestAnimationFrame(paso);
+          };
+          requestAnimationFrame(paso);
+        });
+      }
+      function ir(escena) {
+        botones.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.escena === escena)));
+        document.querySelectorAll('section.escena').forEach((s) => {
+          s.hidden = s.dataset.escena !== escena;
+          if (!s.hidden) contar(s);
+        });
+        window.scrollTo({ top: 0, behavior: quieto ? 'auto' : 'smooth' });
+      }
+      botones.forEach((b) => b.addEventListener('click', () => ir(b.dataset.escena)));
+      contar(document.querySelector('section.escena:not([hidden])'));
+      // Una fila de la lista o de «Cada cierre» abre su día
+      document
+        .querySelectorAll('[data-abre] li, [data-abre] tbody tr')
+        .forEach((f) => f.addEventListener('click', () => ir('dia')));
+
+      // El día a día: treinta días, caja, Uber y Glovo apilados (sin IVA)
+      const g = document.getElementById('grafica2');
+      const globo = document.getElementById('globo');
+      const DIAS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+      const inicio = new Date(2026, 10, 18);
       for (let i = 0; i < 30; i++) {
-        const finde = i % 7 >= 4;
-        const caja = 700 + ((i * 137) % 400) + (finde ? 420 : 0);
-        const uber = 60 + ((i * 53) % 110) + (finde ? 70 : 0);
-        const glovo = i % 3 === 0 ? 0 : 20 + ((i * 29) % 60);
+        const d = new Date(inicio);
+        d.setDate(inicio.getDate() + i);
+        const dow = (d.getDay() + 6) % 7;
+        const finde = dow >= 4;
+        let caja = 700 + ((i * 137) % 400) + (finde ? 420 : 0);
+        let uber = 60 + ((i * 53) % 110) + (finde ? 70 : 0);
+        let glovo = i % 3 === 0 ? 0 : 20 + ((i * 29) % 60);
+        // Los tres últimos días son los de «Cada cierre», sin IVA (con IVA ÷ 1,10).
+        const EXACTOS = {
+          27: [783.64, 0, 0],
+          28: [889.73, 114.09, 0],
+          29: [1123.64, 165.45, 58.64],
+        };
+        if (EXACTOS[i]) [caja, uber, glovo] = EXACTOS[i];
         const col = document.createElement('div');
         col.className = 'col';
+        col.setAttribute('role', 'button');
+        col.setAttribute('tabindex', '0');
+        const fecha = `${DIAS[dow]} ${d.getDate()} ${d.toLocaleString('es-ES', { month: 'short' }).replace('.', '')}`;
+        col.setAttribute('aria-label', `${fecha}: ${euros(caja + uber + glovo)}`);
         for (const [v, c] of [
           [caja, 'var(--caja)'],
           [uber, 'var(--uber)'],
@@ -1467,10 +2426,32 @@
         ]) {
           if (v === 0) continue;
           const t = document.createElement('i');
-          t.style.height = `${(v / 1700) * 160}px`;
+          t.style.height = `${(v / 1750) * 100}%`;
           t.style.background = c;
+          t.style.setProperty('--n', String(i));
           col.appendChild(t);
         }
+        const ensenar = () => {
+          globo.innerHTML =
+            `<b>${fecha[0].toUpperCase()}${fecha.slice(1)}</b>` +
+            `<div><span>Caja</span><span>${euros(caja)}</span></div>` +
+            (uber ? `<div><span>Uber Eats</span><span>${euros(uber)}</span></div>` : '') +
+            (glovo ? `<div><span>Glovo</span><span>${euros(glovo)}</span></div>` : '') +
+            `<div style="border-top:1px solid rgba(127,127,127,.4);margin-top:4px;padding-top:4px"><b style="margin:0">Total</b><b style="margin:0">${euros(caja + uber + glovo)}</b></div>` +
+            `<div class="ir">Toca para abrir su cierre ›</div>`;
+          const x = col.offsetLeft + col.offsetWidth / 2;
+          const mitad = 110;
+          globo.style.left = `${Math.max(mitad, Math.min(g.clientWidth - mitad, x))}px`;
+          // Encima de su columna: la altura de lo apilado, desde abajo.
+          const alto = [...col.querySelectorAll('i')].reduce((s, e) => s + e.offsetHeight + 2, 0);
+          globo.style.top = `${g.clientHeight - alto}px`;
+          globo.classList.add('si');
+        };
+        col.addEventListener('mouseenter', ensenar);
+        col.addEventListener('focus', ensenar);
+        col.addEventListener('mouseleave', () => globo.classList.remove('si'));
+        col.addEventListener('blur', () => globo.classList.remove('si'));
+        col.addEventListener('click', () => ir('dia'));
         g.appendChild(col);
       }
     </script>

@@ -156,3 +156,35 @@ de la auditoría de Estook TPV**. Queda así:
 3. La 1 · 4 y Glovo · 2.
 4. **Servicio y Negocio (0191)**: el análisis, las maquetas y su construcción, por fases.
 5. La auditoría de Estook TPV; Pay · 2, T8 y la Auditoría 2.
+
+## 7 · Lo que dijo Richi de la maqueta, y la versión 2 (17-dic)
+
+Richi, al ver la primera versión: le gusta (la cocina y la caja del pedido cancelado, aprobadas tal
+cual), pero **le falta detalle y profesionalidad**, y pidió:
+
+1. **Textos claros.** «Es un gasto, no una venta. Cada pedido lleva la comisión de Ajustes del día en que
+   llegó» no se entendía. Ahora: «Se calculan con la comisión y el envase de cada plataforma en
+   **Ajustes**», con «Ajustes» subrayado y que lleva a Estook TPV › Ajustes › Integraciones.
+2. **El cuadre de la caja, entero y en su sitio**: en Servicio › Jornada › Cierres de caja, que es la
+   lista de hoy. **Sin pestañas ni sub-pestañas nuevas.**
+3. **Cada cierre de Negocio lleva a su día**, con la hora de abrir y de cerrar, quién, y todo detallado.
+4. **Sin franjas de color** encima de las tarjetas (parecen hechas por una IA); **barras con vida** (se
+   llenan y una luz las recorre de vez en cuando); **el día a día con su detalle al pasar el ratón**, y
+   al tocarlo, su cierre.
+5. Sus seis reglas: claridad en los datos y los textos; que se entienda sin pensar; datos completos y
+   vivos; profesionalidad; mucho cuidado con el dinero; y **adelantarse**, con lo que ya se sabe.
+
+**La versión 2** (la misma maqueta): el día entero (cuándo abrió y cerró, lo vendido con la comparación
+con el mismo día de la semana anterior, de dónde sale, el cuadre línea a línea, los gastos de las
+plataformas y **cada pedido de las plataformas con lo que se lleva**, el cancelado tachado); la lista de
+siempre con la hora de abrir y cerrar de cada día y **la previsión al cierre** de hoy (la del Panel); y
+Negocio › Ventas con **la previsión del mes**, lo que se llevan de cada 100 €, el gráfico con su detalle y
+«Cada cierre» que abre su día. Medida sin desbordes a 1.440, 1.024, 768 y 390 px; las filas de la lista,
+alineadas. **Es solo lo de esta entrega**: el resto de Servicio y Negocio se rehace en la 0191, con estas
+mismas piezas.
+
+**Lo que pedirá a la API, con las pantallas** (los datos ya están en la base): los pedidos de las
+plataformas de un día, uno a uno; la hora de abrir de cada día en la lista de cierres; la comparación con
+el mismo día de la semana anterior; y la previsión del mes (lo que llevas entre los días que van, por los
+del mes). **Un fallo de fechas corregido**: la primera versión ponía «miércoles, 17 de diciembre», y el
+17-dic-2026 es jueves.

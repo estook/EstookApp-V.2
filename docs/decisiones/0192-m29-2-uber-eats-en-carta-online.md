@@ -97,6 +97,15 @@ Con la #287 en producción, Richi subió la carta de IKATZ a la tienda de prueba
 4. **La portada de la tienda** no se puede poner por la API (de la tienda solo se escriben el contacto,
    la dirección y las instrucciones de recogida, según la guía de tiendas de Uber): la pone Uber.
 5. **El horario cambiado en la caja** no llega a Uber hasta pulsar «Subir a Uber Eats», como se aprobó.
+   Se vio en la tienda: Richi abrió el jueves a las 19:00 en la caja (guardado), no lo subió, y Uber seguía
+   con las 20:00.
+6. **Mirado en la tienda de prueba** (17-dic, con la cuenta de Richi en el navegador de la app): la carta
+   de IKATZ con sus secciones, sus precios (los fijos, como el Parmentier a 12,00 €), sus descripciones y
+   sus fotos, salvo las croquetas; la tienda en Torrelodones (la hora es la de España); y la portada, una
+   foto de Uber, no de Estook.
+7. **Los gastos de envío los pone Uber**: «dynamic based on market conditions», dice su página de precios
+   para restaurantes (lo investigado, F7). El local no los pone ni hay API para ello; solo podrá pagarlos
+   con una oferta de envío gratis (`FREE_DELIVERY`, en la API de ofertas: la parte 4).
 
 ## 6 · Las pruebas
 

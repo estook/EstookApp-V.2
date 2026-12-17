@@ -4,7 +4,7 @@
 **Estado:** **en su rama** (`m29-2-3-lo-vendido-por-las-plataformas`, migración 0169): la base y la API,
 hechas (4.5). La maqueta,
 [`m29-2-3-lo-vendido-por-las-plataformas.html`](../maquetas/m29-2-3-lo-vendido-por-las-plataformas.html),
-**pendiente de aprobar**: sin ella no se toca ninguna pantalla (CLAUDE.md, regla 6).
+**aprobada el 18-dic** (versión 3, apartado 7): las pantallas, en marcha.
 **Sale de:** la parte 3 de la [0192](0192-m29-2-uber-eats-en-carta-online.md) y lo que Richi llamó
 «IMPORTANTÍSIMO» el 17-dic: lo vendido por Uber Eats y Glovo no se puede perder ni un dato.
 **Cambia el orden** de la [0190](0190-la-carta-en-su-sitio-y-a-domicilio.md) (apartado 6): ver el 6.
@@ -188,3 +188,16 @@ plataformas de un día, uno a uno; la hora de abrir de cada día en la lista de 
 el mismo día de la semana anterior; y la previsión del mes (lo que llevas entre los días que van, por los
 del mes). **Un fallo de fechas corregido**: la primera versión ponía «miércoles, 17 de diciembre», y el
 17-dic-2026 es jueves.
+
+**La versión 3, aprobada por Richi el 18-dic** con dos cosas más:
+
+1. **Las listas largas se cargan por partes.** Un local que hace 200 pedidos al día, con muchos locales
+   en Estook, no puede bajarse la lista entera al abrir un día. Los pedidos de las plataformas de un día
+   llegan **de 25 en 25** («Ver X pedidos más»), y la lista de cierres y «Cada cierre», **de 30 en 30
+   días** («Ver más días», «Ver más cierres»). Las cifras de arriba y el total del día **siempre son del
+   día o del periodo entero**: los cuenta la base, no la pantalla sumando lo que se ve. Así abre igual de
+   rápido con 8 pedidos que con 200.
+2. **Relieve y color con sentido**, como un diseñador: la cifra que manda (lo vendido en Servicio, lo
+   facturado en Negocio), en el degradado del color de su app; cada canal, en el degradado del suyo
+   (caja azul, Uber Eats verde, Glovo amarillo); el gasto, blanco con un fondo granate muy suave; y las
+   tarjetas, con una luz arriba y su sombra, para que se despeguen del fondo. Nada más lleva color.

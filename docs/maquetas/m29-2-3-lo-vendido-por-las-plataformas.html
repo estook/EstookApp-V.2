@@ -1265,6 +1265,8 @@
       }
       .globo {
         position: absolute;
+        left: 50%;
+        top: 0;
         z-index: 3;
         min-width: 210px;
         background: var(--ink);
@@ -1369,6 +1371,181 @@
           grid-template-columns: 1fr;
         }
       }
+      /* ══ La versión 3 (Richi, 18-dic): relieve y degradados con sentido ══ */
+      /* Las tarjetas: una luz arriba y dos sombras, la cercana y la lejana: se despegan del fondo. */
+      .tarjeta,
+      .kpi {
+        background: linear-gradient(180deg, light-dark(#ffffff, #1c2a31), var(--sup) 60%);
+        box-shadow:
+          inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.06)),
+          0 1px 2px light-dark(rgba(17, 28, 31, 0.06), rgba(0, 0, 0, 0.4)),
+          0 12px 28px -16px light-dark(rgba(17, 28, 31, 0.28), rgba(0, 0, 0, 0.7));
+      }
+      .kpi {
+        transition:
+          transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+          box-shadow 0.25s;
+      }
+      .kpi:hover {
+        transform: translateY(-2px);
+      }
+
+      /* La cifra que manda: con el color de su app, en degradado, y su sombra de color */
+      .kpi.destacado {
+        color: #fff;
+        border: 0;
+        overflow: hidden;
+      }
+      .kpi.destacado.serv {
+        background:
+          radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.16), transparent 55%),
+          linear-gradient(140deg, #0e6f70 0%, #0a595a 48%, #073f40 100%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.22),
+          0 18px 36px -18px rgba(10, 89, 90, 0.85);
+      }
+      .kpi.destacado.neg {
+        background:
+          radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.16), transparent 55%),
+          linear-gradient(140deg, #ad3a2f 0%, #932920 48%, #6a1c16 100%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.22),
+          0 18px 36px -18px rgba(147, 41, 32, 0.85);
+      }
+      .kpi.destacado .e,
+      .kpi.destacado .p {
+        color: rgba(255, 255, 255, 0.82);
+      }
+      .kpi.destacado .sube {
+        color: #a7f3c9;
+      }
+      .kpi.destacado .barra {
+        background: rgba(255, 255, 255, 0.16);
+        padding: 2px;
+        height: 14px;
+      }
+      .kpi.destacado .barra i:nth-child(1) {
+        background: #bfe3fb !important;
+      }
+      .kpi.destacado .barra i:nth-child(2) {
+        background: #3ee08f !important;
+      }
+      .kpi.destacado .barra i:nth-child(3) {
+        background: #ffc244 !important;
+      }
+      .kpi.destacado .linea {
+        border-color: rgba(255, 255, 255, 0.16);
+      }
+
+      /* El gasto: blanco, con un fondo granate muy suave que dice «sale dinero» */
+      .kpi.gasto-kpi {
+        background:
+          radial-gradient(110% 80% at 100% 0%, var(--negbg), transparent 60%),
+          linear-gradient(180deg, light-dark(#ffffff, #1c2a31), var(--sup) 60%);
+      }
+
+      /* Cada canal, en su color: degradado suave, luz arriba y su sombra de color */
+      .canal {
+        border: 1px solid transparent;
+        box-shadow:
+          inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.06)),
+          0 10px 22px -16px var(--sombra, rgba(0, 0, 0, 0.4));
+        transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+      .canal:hover {
+        transform: translateY(-2px);
+      }
+      .canal.caja {
+        --sombra: rgba(33, 83, 117, 0.7);
+        background: linear-gradient(
+          150deg,
+          light-dark(rgba(33, 83, 117, 0.16), rgba(122, 187, 229, 0.2)),
+          light-dark(rgba(33, 83, 117, 0.04), rgba(122, 187, 229, 0.05))
+        );
+        border-color: light-dark(rgba(33, 83, 117, 0.16), rgba(122, 187, 229, 0.2));
+      }
+      .canal.uber {
+        --sombra: rgba(6, 193, 103, 0.65);
+        background: linear-gradient(
+          150deg,
+          light-dark(rgba(6, 193, 103, 0.22), rgba(6, 193, 103, 0.22)),
+          light-dark(rgba(6, 193, 103, 0.05), rgba(6, 193, 103, 0.05))
+        );
+        border-color: light-dark(rgba(6, 193, 103, 0.22), rgba(6, 193, 103, 0.24));
+      }
+      .canal.glovo {
+        --sombra: rgba(214, 150, 20, 0.6);
+        background: linear-gradient(
+          150deg,
+          light-dark(rgba(255, 194, 68, 0.38), rgba(255, 194, 68, 0.22)),
+          light-dark(rgba(255, 194, 68, 0.08), rgba(255, 194, 68, 0.05))
+        );
+        border-color: light-dark(rgba(214, 150, 20, 0.28), rgba(255, 194, 68, 0.24));
+      }
+      .canal .n {
+        font-size: 24px;
+        letter-spacing: -0.01em;
+      }
+
+      /* Las barras con volumen: su color en degradado y un brillo arriba */
+      .barra i {
+        background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(0, 0, 0, 0.06));
+      }
+      .grafica2 .col i {
+        background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.18), rgba(0, 0, 0, 0.08));
+      }
+
+      /* El resultado del cuadre y los estados, con un poco de cuerpo */
+      .resultado {
+        background: linear-gradient(135deg, var(--bienbg), transparent 140%);
+        border: 1px solid light-dark(rgba(19, 91, 56, 0.16), rgba(78, 201, 138, 0.2));
+      }
+      .estado {
+        background: linear-gradient(135deg, var(--servbg), transparent 160%);
+        border: 1px solid light-dark(rgba(10, 89, 90, 0.14), rgba(99, 201, 198, 0.2));
+      }
+
+      /* «Ver más»: las listas largas se cargan por partes, nunca enteras */
+      .mas[hidden],
+      .ver-mas[hidden] {
+        display: none;
+      }
+      .ver-mas {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 44px;
+        margin-top: 10px;
+        border-radius: 12px;
+        border: 1px dashed var(--line2);
+        font-weight: 700;
+        font-size: 14px;
+        color: var(--ink2);
+        background: light-dark(rgba(17, 28, 31, 0.02), rgba(255, 255, 255, 0.03));
+        transition:
+          background 0.2s,
+          border-color 0.2s;
+      }
+      .ver-mas:hover {
+        border-color: var(--ink3);
+        background: light-dark(rgba(17, 28, 31, 0.05), rgba(255, 255, 255, 0.06));
+      }
+      .ver-mas small {
+        font-weight: 500;
+        color: var(--ink3);
+      }
+      @keyframes aparece {
+        from {
+          opacity: 0;
+          transform: translateY(-4px);
+        }
+      }
+      .mas.recien {
+        animation: aparece 0.35s ease-out both;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .barra i,
         .barra::after,
@@ -1383,11 +1560,12 @@
     <div class="band">
       <h1>Lo vendido por las plataformas</h1>
       <p class="lead">
-        Versión 2, con lo que dijo Richi el 17-dic. <b>Solo lo que cambia en esta entrega</b>: los
-        cierres de caja de Servicio (la lista y cada día, entero), el Resumen de Negocio › Ventas y
-        el pedido cancelado. El resto de Servicio y Negocio se rehace después, en la 0191, con estas
-        mismas piezas. Lo vendido suma la caja, Uber Eats y Glovo, cada uno aparte; lo que se llevan
-        las plataformas va siempre como gasto. El cuadre del cajón, como hoy.
+        Versión 3, con lo que dijo Richi el 17 y el 18-dic.
+        <b>Solo lo que cambia en esta entrega</b>: los cierres de caja de Servicio (la lista y cada
+        día, entero), el Resumen de Negocio › Ventas y el pedido cancelado. El resto de Servicio y
+        Negocio se rehace después, en la 0191, con estas mismas piezas. Lo vendido suma la caja,
+        Uber Eats y Glovo, cada uno aparte; lo que se llevan las plataformas va siempre como gasto.
+        El cuadre del cajón, como hoy.
       </p>
       <div class="mando" role="group" aria-label="Escenas">
         <button aria-pressed="true" data-escena="dia">1 · Cierres de caja · un día</button>
@@ -1435,7 +1613,7 @@
             </div>
 
             <div class="kpis">
-              <section class="kpi">
+              <section class="kpi destacado serv">
                 <span class="e">Vendido</span>
                 <span class="v" data-cuenta="1482.50">1.482,50 €</span>
                 <div class="barra grande" aria-hidden="true">
@@ -1452,7 +1630,7 @@
                 <span class="v" style="color: var(--bien)">Cuadra</span>
                 <span class="p">Contados 538,00 € de 538,00 €</span>
               </section>
-              <section class="kpi">
+              <section class="kpi gasto-kpi">
                 <span class="e">Gastos de las plataformas</span>
                 <span class="v gasto" data-cuenta="75.86">75,86 €</span>
                 <span class="p">El 30,8 % de lo vendido por Uber Eats y Glovo</span>
@@ -1628,7 +1806,7 @@
                       <td class="n">11,05 €</td>
                       <td><span class="chip-estado">Entregado</span></td>
                     </tr>
-                    <tr>
+                    <tr class="mas" hidden>
                       <td>21:10</td>
                       <td>Uber Eats</td>
                       <td>#4F33D</td>
@@ -1636,7 +1814,7 @@
                       <td class="n">8,50 €</td>
                       <td><span class="chip-estado">Entregado</span></td>
                     </tr>
-                    <tr>
+                    <tr class="mas" hidden>
                       <td>21:36</td>
                       <td>Glovo</td>
                       <td>#G-1207</td>
@@ -1644,7 +1822,7 @@
                       <td class="n">8,38 €</td>
                       <td><span class="chip-estado">Entregado</span></td>
                     </tr>
-                    <tr>
+                    <tr class="mas" hidden>
                       <td>22:02</td>
                       <td>Uber Eats</td>
                       <td>#4F35E</td>
@@ -1652,7 +1830,7 @@
                       <td class="n">10,00 €</td>
                       <td><span class="chip-estado">Entregado</span></td>
                     </tr>
-                    <tr>
+                    <tr class="mas" hidden>
                       <td>22:15</td>
                       <td>Uber Eats</td>
                       <td>#4F36A</td>
@@ -1661,7 +1839,7 @@
                       <td><span class="chip-estado">Entregado</span></td>
                     </tr>
                     <tr class="pie-tabla">
-                      <td colspan="3">8 pedidos</td>
+                      <td colspan="3">Total del día · 8 pedidos</td>
                       <td class="n">246,50 €</td>
                       <td class="n">75,86 €</td>
                       <td></td>
@@ -1669,6 +1847,7 @@
                   </tbody>
                 </table>
               </div>
+              <button class="ver-mas" data-ver-mas>Ver 4 pedidos más</button>
             </section>
           </main>
         </div>
@@ -1690,8 +1869,9 @@
           <div>
             <b>Cada pedido, a la vista</b>
             <p>
-              Hora, plataforma, importe y lo que se lleva. El cancelado, tachado y en rojo, con lo
-              que costó lo que se llegó a hacer.
+              Hora, importe y lo que se lleva la plataforma; el cancelado, tachado. Se cargan de 25
+              en 25 con «Ver más»: con 200 pedidos al día abre igual de rápido. El total, siempre el
+              del día entero.
             </p>
           </div>
         </div>
@@ -1865,7 +2045,57 @@
                   <b class="tot">1.910,30 €</b>
                   <span class="flecha">›</span>
                 </li>
+                <li class="mas" hidden>
+                  <span class="dia"
+                    >Domingo, 13 dic<span class="horas">12:02 – 17:15 · Barra</span></span
+                  >
+                  <span class="reparto">
+                    <span class="barra" aria-hidden="true">
+                      <i style="flex: 1702.4; background: var(--caja)"></i>
+                      <i style="flex: 262; background: var(--uber)"></i>
+                      <i style="flex: 96.5; background: var(--glovo)"></i>
+                    </span>
+                    <span class="chips">
+                      <span><i class="punto" style="background: var(--caja)"></i>1.702,40 €</span>
+                      <span><i class="punto" style="background: var(--uber)"></i>262,00 €</span>
+                      <span><i class="punto" style="background: var(--glovo)"></i>96,50 €</span>
+                    </span>
+                  </span>
+                  <span class="pill" style="background: var(--bienbg); color: var(--bien)"
+                    >Cuadra</span
+                  >
+                  <b class="tot">2.060,90 €</b>
+                  <span class="flecha">›</span>
+                </li>
+                <li class="mas" hidden>
+                  <span class="dia"
+                    >Sábado, 12 dic<span class="horas">11:00 – 00:42 · Barra</span></span
+                  >
+                  <span class="reparto">
+                    <span class="barra" aria-hidden="true">
+                      <i style="flex: 2140.6; background: var(--caja)"></i>
+                      <i style="flex: 318; background: var(--uber)"></i>
+                      <i style="flex: 120.5; background: var(--glovo)"></i>
+                    </span>
+                    <span class="chips">
+                      <span><i class="punto" style="background: var(--caja)"></i>2.140,60 €</span>
+                      <span><i class="punto" style="background: var(--uber)"></i>318,00 €</span>
+                      <span><i class="punto" style="background: var(--glovo)"></i>120,50 €</span>
+                    </span>
+                  </span>
+                  <span
+                    class="pill"
+                    style="
+                      background: rgba(240, 174, 78, 0.22);
+                      color: light-dark(#8a5a00, #f0ae4e);
+                    "
+                    >Sobran 2,00 €</span
+                  >
+                  <b class="tot">2.579,10 €</b>
+                  <span class="flecha">›</span>
+                </li>
               </ul>
+              <button class="ver-mas" data-ver-mas>Ver más días</button>
             </section>
           </main>
         </div>
@@ -1917,7 +2147,7 @@
             </div>
 
             <div class="kpis cuatro">
-              <section class="kpi">
+              <section class="kpi destacado neg">
                 <span class="e">Facturado · sin IVA</span>
                 <span class="v" data-cuenta="33291.27">33.291,27 €</span>
                 <span class="p"
@@ -2080,9 +2310,30 @@
                       <td class="n">26,9 %</td>
                       <td class="ver">Ver ›</td>
                     </tr>
+                    <tr class="mas" hidden>
+                      <td><b>Lun 14 dic</b></td>
+                      <td>11:03 – 23:20</td>
+                      <td class="n">1.588,30 €</td>
+                      <td class="n">322,00 €</td>
+                      <td class="n"><b>1.910,30 €</b></td>
+                      <td><span class="chip-estado">Cuadra</span></td>
+                      <td class="n">28,2 %</td>
+                      <td class="ver">Ver ›</td>
+                    </tr>
+                    <tr class="mas" hidden>
+                      <td><b>Dom 13 dic</b></td>
+                      <td>12:02 – 17:15</td>
+                      <td class="n">1.702,40 €</td>
+                      <td class="n">358,50 €</td>
+                      <td class="n"><b>2.060,90 €</b></td>
+                      <td><span class="chip-estado">Cuadra</span></td>
+                      <td class="n">27,1 %</td>
+                      <td class="ver">Ver ›</td>
+                    </tr>
                   </tbody>
                 </table>
               </div>
+              <button class="ver-mas" data-ver-mas>Ver más cierres</button>
             </section>
           </main>
         </div>
@@ -2124,7 +2375,7 @@
                 </div>
               </div>
               <div class="kpis">
-                <section class="kpi">
+                <section class="kpi destacado serv">
                   <span class="e">Vendido</span>
                   <span class="v" data-cuenta="1482.50">1.482,50 €</span>
                   <div class="barra grande" aria-hidden="true">
@@ -2152,7 +2403,7 @@
                   <span class="v" style="color: var(--bien); font-size: 22px">Cuadra</span>
                   <span class="p">Contados 538,00 € de 538,00 €</span>
                 </section>
-                <section class="kpi">
+                <section class="kpi gasto-kpi">
                   <span class="e">Gastos de las plataformas</span>
                   <span class="v gasto" style="font-size: 22px">75,86 €</span>
                   <span class="p">
@@ -2183,17 +2434,36 @@
               </section>
               <section class="tarjeta">
                 <details class="plegado">
-                  <summary>Los 8 pedidos de las plataformas <span class="suave">▾</span></summary>
+                  <summary>Los pedidos de las plataformas <span class="suave">▾</span></summary>
                   <div class="linea">
                     <span class="q">13:12 · Uber Eats</span><span class="c">28,50 €</span>
+                  </div>
+                  <div class="linea">
+                    <span class="q">13:40 · Uber Eats</span><span class="c">31,00 €</span>
+                  </div>
+                  <div class="linea">
+                    <span class="q">14:05 · Glovo</span><span class="c">36,00 €</span>
                   </div>
                   <div class="linea">
                     <span class="q" style="color: var(--neg)">14:31 · Uber Eats · cancelado</span
                     ><span class="c" style="text-decoration: line-through">24,50 €</span>
                   </div>
-                  <div class="linea">
-                    <span class="q suave">Y 6 más…</span><span class="c"></span>
+                  <div class="linea mas" hidden>
+                    <span class="q">20:44 · Uber Eats</span><span class="c">35,50 €</span>
                   </div>
+                  <div class="linea mas" hidden>
+                    <span class="q">21:10 · Uber Eats</span><span class="c">27,00 €</span>
+                  </div>
+                  <div class="linea mas" hidden>
+                    <span class="q">21:36 · Glovo</span><span class="c">28,50 €</span>
+                  </div>
+                  <div class="linea mas" hidden>
+                    <span class="q">22:02 · Uber Eats</span><span class="c">32,00 €</span>
+                  </div>
+                  <div class="linea mas" hidden>
+                    <span class="q">22:15 · Uber Eats</span><span class="c">28,00 €</span>
+                  </div>
+                  <button class="ver-mas" data-ver-mas>Ver 5 pedidos más</button>
                 </details>
               </section>
             </main>
@@ -2346,10 +2616,10 @@
           </p>
         </div>
         <div>
-          <b>Con vida, sin pasarse</b>
+          <b>Con relieve y con vida, sin pasarse</b>
           <p>
-            Las barras se llenan y una luz las recorre de vez en cuando; las cifras grandes cuentan
-            hasta su valor. Quien tiene el movimiento reducido en su equipo las ve quietas.
+            La cifra que manda, en el color de su app; cada canal, en su degradado; las tarjetas se
+            despegan del fondo. Las barras se llenan y una luz las recorre de vez en cuando.
           </p>
         </div>
       </div>
@@ -2388,6 +2658,18 @@
       }
       botones.forEach((b) => b.addEventListener('click', () => ir(b.dataset.escena)));
       contar(document.querySelector('section.escena:not([hidden])'));
+      // «Ver más»: enseña lo que sigue de su tarjeta. En la app, pide la página siguiente.
+      document.querySelectorAll('[data-ver-mas]').forEach((b) =>
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const caja = b.closest('details, .tarjeta');
+          caja.querySelectorAll('.mas[hidden]').forEach((m) => {
+            m.hidden = false;
+            m.classList.add('recien');
+          });
+          b.hidden = true;
+        }),
+      );
       // Una fila de la lista o de «Cada cierre» abre su día
       document
         .querySelectorAll('[data-abre] li, [data-abre] tbody tr')

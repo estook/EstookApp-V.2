@@ -26,6 +26,8 @@ drop table estook.cancelacion_de_reparto;
 drop policy movimiento_merma_de_un_pedido_cancelado on estook.movimiento_de_stock;
 
 -- ═══ 3 · Lo vendido baja sin cobro ═══════════════════════════════════════════════
+drop index estook.movimiento_de_un_reparto;
+drop index estook.movimiento_de_un_cobro;
 drop policy linea_bajada_la_lee_el_sistema on estook.linea_bajada;
 drop index estook.linea_bajada_por_reparto;
 alter table estook.linea_bajada

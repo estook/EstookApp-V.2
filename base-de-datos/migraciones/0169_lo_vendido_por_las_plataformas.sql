@@ -195,6 +195,16 @@ create policy linea_bajada_la_lee_el_sistema on estook.linea_bajada
 comment on column estook.linea_bajada.cuenta_id is
   'El pedido de una plataforma (0193), que no tiene cobro en Estook: su cuenta de reparto. Si se anula (lo canceló la plataforma), ya no es una venta.';
 
+-- **Lo que bajó un cobro o un pedido, por índice**, como lo que anula (0055): al anular un cobro, al
+-- devolver o al cancelarse un pedido se buscan sus movimientos. Sin índice se recorrían los de todos
+-- los locales, que crecen con cada venta.
+create index movimiento_de_un_cobro
+  on estook.movimiento_de_stock ((referencia ->> 'cobro'))
+  where referencia ? 'cobro';
+create index movimiento_de_un_reparto
+  on estook.movimiento_de_stock ((referencia ->> 'reparto'))
+  where referencia ? 'reparto';
+
 -- ═══ 4 · «Pedido cancelado», un motivo de merma ═══════════════════════════════════
 --
 -- En la partida de pérdida (`partida_de_la_merma` cae en el `else`): se hizo y no se vendió. Postgres
@@ -227,11 +237,15 @@ create table estook.cancelacion_de_reparto (
   guardada_por  uuid         references estook.persona (id) on delete set null,
   -- La guardó sola el cierre del día, tal como estaba marcada: nadie la había guardado.
   sola          boolean      not null default false,
+  -- Lo que costó lo que se llegó a hacer, al coste medio del almacén: lo apunta la merma al bajar.
+  -- Nulo mientras no se ha bajado; 0 si no se hizo nada. Para la lista de pedidos del día.
+  merma_centimos integer,
 
   constraint cancelacion_plataforma_conocida check (plataforma in ('uber_eats', 'glovo')),
   constraint cancelacion_codigo_corto check (char_length(codigo) between 1 and 40),
   constraint cancelacion_hechas_es_lista check (hechas is null or jsonb_typeof(hechas) = 'array'),
-  constraint cancelacion_guardada_con_lo_hecho check ((guardada_en is null) = (hechas is null))
+  constraint cancelacion_guardada_con_lo_hecho check ((guardada_en is null) = (hechas is null)),
+  constraint cancelacion_merma_positiva check (merma_centimos is null or merma_centimos >= 0)
 );
 
 comment on table estook.cancelacion_de_reparto is

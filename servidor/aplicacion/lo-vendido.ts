@@ -584,7 +584,7 @@ async function deshacerUnReparto(
            m.referencia -> 'lineas' as lineas
       from estook.movimiento_de_stock m
      where m.tipo = 'consumo' and m.origen = 'venta' and m.cantidad < 0
-       and m.referencia ->> 'reparto' = ${cuentaId}
+       and m.referencia ? 'reparto' and m.referencia ->> 'reparto' = ${cuentaId}
        and not exists (
          select 1 from estook.movimiento_de_stock a
           where a.referencia ? 'anula' and a.referencia ->> 'anula' = m.id::text
@@ -609,6 +609,7 @@ async function deshacerUnReparto(
     }
   }
   const titulo = elTituloDeLaCuenta({ tipo: cuenta.tipo, mesa: null, nombre: cuenta.nombre });
+  let merma = 0;
   for (const productoId of [...aMerma.keys()].sort()) {
     const cuanto = Number((aMerma.get(productoId) ?? 0).toFixed(4));
     if (cuanto <= 0) continue;
@@ -616,14 +617,20 @@ async function deshacerUnReparto(
     const hay = await loQueHay(contexto, producto.id);
     const sale = Math.min(cuanto, Number(hay.cantidad));
     if (!(sale > 0)) continue;
-    await apuntarUnaMerma(contexto, producto, {
+    const { valor } = await apuntarUnaMerma(contexto, producto, {
       cuanto: sale,
       motivo: 'pedido_cancelado',
       detalle: `Pedido cancelado · ${titulo}`.slice(0, 400),
       costeMilesimas: hay.coste,
       origen: 'sala',
     });
+    merma += valor;
   }
+  // Lo que costó, en su cancelación: la lista de pedidos del día lo enseña sin buscar en el almacén.
+  await contexto.sql`
+    update estook.cancelacion_de_reparto set merma_centimos = ${merma}
+     where cuenta_id = ${cuentaId}::uuid and local_id = ${localId}::uuid
+  `;
 }
 
 /** Un objeto leído de la base, para mirar sus campos sin fiarse de su forma. */
@@ -695,7 +702,8 @@ async function loQueRestoElCobro(
            m.referencia -> 'lineas' as lineas
       from estook.movimiento_de_stock m
      where m.tipo = 'consumo' and m.origen = 'venta' and m.cantidad < 0
-       and m.referencia ->> 'cobro' = ${cobroId}
+       -- Con «?», para que use su índice (0169).
+       and m.referencia ? 'cobro' and m.referencia ->> 'cobro' = ${cobroId}
        and not exists (
          select 1 from estook.movimiento_de_stock a
           where a.referencia ? 'anula' and a.referencia ->> 'anula' = m.id::text

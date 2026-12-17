@@ -873,6 +873,16 @@ describe('Uber Eats: lo vendido baja del almacén, y el pedido cancelado (0193)'
       [carne],
     );
     expect(mermas).toEqual([{ cantidad: '-360.0000', motivo: 'pedido_cancelado' }]);
+    // Y lo que costó queda en su cancelación, para la lista de pedidos del día: 360 g a 12 €/kg.
+    const costes = await comoDuena<{ codigo: string; merma_centimos: number | null }>(
+      `select codigo, merma_centimos from estook.cancelacion_de_reparto
+        where cuenta_id = any ($1::uuid[]) order by codigo`,
+      [[cuentas['pedido-9'], cuentas['pedido-10']]],
+    );
+    expect(costes).toEqual([
+      { codigo: 'ALMA1', merma_centimos: 432 },
+      { codigo: 'ALMA2', merma_centimos: 0 },
+    ]);
     // Ya no es una venta: ni en el día, ni en «Por producto».
     const [{ fecha } = { fecha: '' }] = await comoDuena<{ fecha: string }>(
       `select to_char(((now() at time zone zona_horaria) - hora_de_corte::interval)::date,

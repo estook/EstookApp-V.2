@@ -3795,6 +3795,23 @@ en lugar de «Monta tus bebidas». La `Hoja` aprende a volver (`alVolver`). Las 
 (10, contra la base), `paraAnadir.prueba.ts` (5), `tipos-de-bebida.prueba.ts`, las nuevas de `bebidas.prueba.ts` y
 `escandallo.prueba.ts`, y las e2e `anadir-bebida.spec.ts` (la caja) y `las-bebidas-en-su-sitio.spec.ts` (Estook).
 
+### M29 · 2 · Uber Eats en Carta online (las partes 1 y 2)
+
+_17 de diciembre de 2026._ Decisión [0192](decisiones/0192-m29-2-uber-eats-en-carta-online.md), **con la migración
+0168** (`carta_en_plataforma`, la regla y el horario de cada canal; `plato_en_plataforma`, lo que se subió de cada
+plato y lo agotado; y `local.google_tramos`). **El dominio** (`la-carta-en-las-plataformas.ts`): el precio con su
+regla (`precioEnLaPlataforma`) y lo que queda (`loQueTeQueda`), el horario de la semana (el de Google o el tuyo),
+juntar por el nombre y los cambios que faltan por subir. **Uber**: `traerLaCarta` (`GET …/menus`), `subirLaCarta`
+(`PUT …/menus`, con `laCartaParaUber`) y `agotar` (`POST …/menus/items/{id}`). **La API**: `la_carta_en_uber`,
+`la_carta_que_hay_en_uber`, `empezar_la_carta_en_uber`, `poner_plato_en_uber`, `guardar_la_regla_de_uber`,
+`subir_la_carta_a_uber` y `guardar_el_horario_de_uber`; `marcar_agotado` y `quitar_agotado` se lo dicen a Uber, y el
+reloj de Uber lo reintenta. **La app**: Carta › Carta online con dos pestañas (`?en=uber`), `UberEatsEnLaCarta.tsx`
+con la lista, las cajas, «Trae tu carta» y «Subir a Uber Eats». **Estook TPV**: «Horario en Uber», plegado en la
+tarjeta de Uber de Integraciones (`ElHorarioEnUber.tsx`). Las pruebas: `la-carta-en-las-plataformas.prueba.ts` (15),
+`uber-la-carta.prueba.ts` (6), `la-carta-en-uber.prueba.ts` (10, contra la base),
+`la-carta-en-uber-antes-de-migrar.prueba.ts` (4) y la e2e `la-carta-en-uber.spec.ts`. **Quedan** el plato del
+pedido, que baja del almacén (la parte 3), y las ofertas (la 4).
+
 ---
 
 ## Apéndice · el primer despliegue y lo que enseñó

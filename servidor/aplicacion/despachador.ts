@@ -48,6 +48,7 @@ import {
   laVueltaDeUber,
   losAvisosSinAtender,
 } from './uber-eats.ts';
+import { ponerAlDiaLoAgotadoEnUber } from './la-carta-en-uber.ts';
 
 export type { LoQueHizoElMovil } from './al-movil.ts';
 
@@ -791,6 +792,15 @@ export function crearDespachador(puertos: Puertos): Despachador {
       } catch (fallo) {
         await apuntarUnFallo(fallo, {
           mensaje: 'los «listo» de Uber no han salido',
+          correlacionId: quien.correlacionId,
+        });
+      }
+      // Lo agotado que no llegó a Uber, o que ya ha caducado (M29 · 2).
+      try {
+        await puertos.enTransaccion(quien, (contexto) => ponerAlDiaLoAgotadoEnUber(contexto));
+      } catch (fallo) {
+        await apuntarUnFallo(fallo, {
+          mensaje: 'lo agotado no ha llegado a Uber',
           correlacionId: quien.correlacionId,
         });
       }

@@ -325,6 +325,15 @@ import {
   retrasarLaTiendaDeUber,
 } from './comandos/uber-eats.ts';
 import {
+  empezarLaCartaEnUber,
+  guardarElHorarioDeUber,
+  guardarLaReglaDeUber,
+  laCartaEnUber,
+  laCartaQueHayEnUber,
+  ponerPlatoEnUber,
+  subirLaCartaAUberComando,
+} from './comandos/la-carta-en-uber.ts';
+import {
   abrirLaTiendaDeGlovo,
   aceptarPedidoDeGlovo,
   cancelarPedidoDeGlovo,
@@ -803,6 +812,9 @@ export const catalogo = {
     [lasIntegraciones.nombre]: lasIntegraciones,
     // M29 · 1 · 2 · Uber Eats (0183).
     [uberEatsDelLocal.nombre]: uberEatsDelLocal,
+    // M29 · 2 · Carta online › Uber Eats (0190, 0192).
+    [laCartaEnUber.nombre]: laCartaEnUber,
+    [laCartaQueHayEnUber.nombre]: laCartaQueHayEnUber,
     // T4 · 1 (0116): los minutos del semáforo y el sonido, en la caja.
     [laCocinaYLaBarra.nombre]: laCocinaYLaBarra,
     // T5 · 1 (0119): las impresoras, sin su dirección, y cómo están para la sala.
@@ -1177,6 +1189,12 @@ export const catalogo = {
     [abrirLaTiendaDeUber.nombre]: abrirLaTiendaDeUber,
     [retrasarLaTiendaDeUber.nombre]: retrasarLaTiendaDeUber,
     [guardarElAvisoDeLlevar.nombre]: guardarElAvisoDeLlevar,
+    // M29 · 2 · Carta online › Uber Eats (0190, 0192).
+    [empezarLaCartaEnUber.nombre]: empezarLaCartaEnUber,
+    [ponerPlatoEnUber.nombre]: ponerPlatoEnUber,
+    [guardarLaReglaDeUber.nombre]: guardarLaReglaDeUber,
+    [subirLaCartaAUberComando.nombre]: subirLaCartaAUberComando,
+    [guardarElHorarioDeUber.nombre]: guardarElHorarioDeUber,
     // M29 · Glovo · 1 (0184).
     [conectarGlovo.nombre]: conectarGlovo,
     [desconectarGlovo.nombre]: desconectarGlovo,

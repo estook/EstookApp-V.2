@@ -1243,6 +1243,8 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'abrir_la_tienda_de_uber',
         'retrasar_la_tienda_de_uber',
         'guardar_el_aviso_de_llevar',
+        // El horario de la tienda en Uber (M29 · 2, 0192), en Ajustes › Integraciones de la caja.
+        'guardar_el_horario_de_uber',
         // Glovo (M29 · Glovo · 1, 0184): conectarlo en la caja, sus pedidos y su tienda, en el tablero.
         'conectar_glovo',
         'desconectar_glovo',

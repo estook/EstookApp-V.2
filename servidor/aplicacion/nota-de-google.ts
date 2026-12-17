@@ -123,7 +123,23 @@ export async function ponerLaFicha(
      where id = ${localId}
     returning id::text as id
   `;
-  return cambiadas.length > 0;
+  if (cambiadas.length === 0) return false;
+  // El horario por tramos (M29 · 2, la 0168), aparte: con la API antes que la migración, la columna
+  // aún no existe y la ficha se guarda igual (lección 225).
+  const [columna] = await contexto.sql<{ si: boolean }[]>`
+    select exists (
+      select 1 from information_schema.columns
+       where table_schema = 'estook' and table_name = 'local' and column_name = 'google_tramos'
+    ) as si
+  `;
+  if (columna?.si === true) {
+    await contexto.sql`
+      update estook.local
+         set google_tramos = ${ficha.tramos === null ? null : JSON.stringify(ficha.tramos)}::text::jsonb
+       where id = ${localId}
+    `;
+  }
+  return true;
 }
 
 export interface LaNotaDeAntes {

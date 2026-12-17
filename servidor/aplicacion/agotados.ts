@@ -1,6 +1,7 @@
 import { enumerar } from '@estook/dominio';
 import type { Contexto } from './contrato.ts';
 import { losCanalesDelLocal } from './canales-del-local.ts';
+import { loAgotadoVaSoloAUber } from './la-carta-en-uber-guardada.ts';
 
 /**
  * Los agotados de un local (M10 · 1, decisión 0102), los que leen la Carta, la vista
@@ -41,13 +42,16 @@ export async function losAgotadosDelLocal(
 }
 
 /**
- * Lo que se recuerda al marcarlo (Manifiesto, cap. 14): Estook todavía no está conectado
- * al TPV ni a las plataformas, así que allí hay que quitarlo a mano.
+ * Lo que se recuerda al marcarlo (Manifiesto, cap. 14): donde Estook no llega, hay que quitarlo a
+ * mano. Con la carta de Uber Eats subida por Estook, lo agotado le llega solo (M29 · 2).
  */
 export async function elRecordatorio(contexto: Contexto, localId: string): Promise<string> {
   const canales = await losCanalesDelLocal(contexto, localId, false);
+  // Con la carta subida por Estook, a Uber Eats le llega solo (M29 · 2): no se recuerda.
+  const uberVaSolo = await loAgotadoVaSoloAUber(contexto, localId);
   const plataformas = canales
     .filter((c) => c.activo && c.tipo === 'plataforma')
+    .filter((c) => !(uberVaSolo && c.canal === 'uber_eats'))
     .map((c) => c.nombre);
   return `Quítalo también de tu TPV${plataformas.length === 0 ? '' : ` y de ${enumerar(plataformas)}`}.`;
 }

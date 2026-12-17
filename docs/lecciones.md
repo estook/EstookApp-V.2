@@ -1597,3 +1597,12 @@
      veían porque escribían de golpe (`fill`). **Una consulta que cambia con lo que se escribe guarda lo de
      antes mientras llega lo nuevo** (`placeholderData: keepPreviousData`), y su prueba teclea letra a letra.
      Lo vio Richi el 16-dic.
+
+339. **Antes de la PR se pasa lo mismo que pasa GitHub.** M29 · 2 (17-dic) llegó a la PR con tipos, lint,
+     Prettier, textos, vitest y las e2e en verde, y `Calidad` falló en `pnpm dependencias`, que no estaba en
+     la lista de `CLAUDE.md`: `escandallos.ts` y `agotados.ts` leían de `la-carta-en-uber.ts`, que lee de
+     `mi-carta.ts`, que los lee a ellos (un círculo de importaciones). **Lo que solo se lee desde varios
+     sitios va en un fichero aparte que no importa a nadie de arriba** (`la-carta-en-uber-guardada.ts`), y
+     **`pnpm dependencias` va en la lista de antes de la PR**. En este ordenador las carpetas `dist-rama`
+     lo llenan de ciclos que no son: se dejan fuera con
+     `--exclude '(\.prueba\.tsx?$|(^|/)dist/|dist-rama)'`.

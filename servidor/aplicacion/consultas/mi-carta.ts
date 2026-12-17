@@ -173,7 +173,7 @@ interface FilaDePlato {
  * Estook TPV. Si se le pone una, manda la suya. Se lee como el sistema porque solo son las fotos, y
  * quien toma nota no lleva Almacén.
  */
-async function lasFotosDelAlmacen(
+export async function lasFotosDelAlmacen(
   contexto: Contexto,
   localId: string,
   platos: readonly string[],

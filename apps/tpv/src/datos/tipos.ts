@@ -14,6 +14,7 @@ import type {
   ColorDelTiempo,
   ComoVaLaMesa,
   ElRetrasoDeLaMesa,
+  HorarioDeLaSemana,
   LoQueSabeLaMesa,
   LosMinutosDeLasMesas,
   CosaDeLaSala,
@@ -1073,6 +1074,16 @@ export interface UberEnLasIntegraciones {
   } | null;
 }
 
+/** El horario en Uber Eats (M29 · 2, la 0192): el de Google o el tuyo, que sube con la carta. */
+export interface ElHorarioEnUber {
+  readonly deGoogle: boolean;
+  readonly hayGoogle: boolean;
+  readonly google: HorarioDeLaSemana | null;
+  readonly propio: HorarioDeLaSemana | null;
+  readonly vale: HorarioDeLaSemana | null;
+  readonly enCorto: readonly string[];
+}
+
 export interface LasIntegraciones {
   readonly minutosDePreparacion: number;
   readonly minutosDelAmbar: number;
@@ -1099,6 +1110,8 @@ export interface LasIntegraciones {
       { readonly comisionPorcentaje: number | null; readonly envaseCentimos: number | null }
     >
   >;
+  /** El horario en Uber (M29 · 2). Nulo sin tienda; una API de antes no lo manda. */
+  readonly horarioEnUber?: ElHorarioEnUber | null;
   readonly plataformas: readonly {
     readonly id: 'uber_eats' | 'glovo' | 'just_eat';
     readonly estado: 'conectada' | 'sin_conectar' | 'proximamente';

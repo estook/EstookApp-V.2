@@ -651,6 +651,36 @@ describe('en Estook, los cierres de caja', () => {
       await api.consultar(rosaEnEstook, 'un_dia_de_caja', { fecha: lista.dias[0]?.fecha ?? '' }),
     );
     expect(dia.cajas[0]).toMatchObject({ diferencia: -500, motivo: 'no_se_sabe' });
+
+    // **La hora de abrir y de 30 en 30 días** (0193): cada día dice cuándo se abrió la primera caja y
+    // quién; «Ver más días» pide los de antes, y sabe si quedan.
+    const fecha = lista.dias[0]?.fecha ?? '';
+    const masDias = (dias: number) => {
+      const d = new Date(`${fecha}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + dias);
+      return d.toISOString().slice(0, 10);
+    };
+    const conHoras = losDatos<{
+      dias: { abrioEn: string | null; abrioPor: string }[];
+      hayMas: boolean;
+    }>(await api.consultar(rosaEnEstook, 'cierres_de_caja', {}));
+    expect(conHoras.dias[0]?.abrioEn).not.toBeNull();
+    expect(conHoras.dias[0]?.abrioPor).not.toBe('');
+    expect(conHoras.hayMas).toBe(false);
+    // Los 30 días antes del 31 de después: ninguno, pero hay días antes (este).
+    const masAdelante = losDatos<{ dias: unknown[]; hayMas: boolean; hoy: unknown[] }>(
+      await api.consultar(rosaEnEstook, 'cierres_de_caja', { antes: masDias(31) }),
+    );
+    expect([masAdelante.dias.length, masAdelante.hayMas, masAdelante.hoy.length]).toEqual([
+      0,
+      true,
+      0,
+    ]);
+    // Y los 30 antes de mañana: este día, y nada antes.
+    const hastaHoy = losDatos<{ dias: { fecha: string }[]; hayMas: boolean }>(
+      await api.consultar(rosaEnEstook, 'cierres_de_caja', { antes: masDias(1) }),
+    );
+    expect([hastaHoy.dias.map((d) => d.fecha), hastaHoy.hayMas]).toEqual([[fecha], false]);
     // Una camarera no ve las ventas: no ve los cierres.
     expect(elFallo(await api.consultar(await api.entrar(SARA), 'cierres_de_caja', {}))).toBe(
       'sin_permiso',

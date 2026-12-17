@@ -272,6 +272,9 @@ export interface UnDiaDeCaja {
   readonly cajas: number;
   readonly ultimaCerro: string;
   readonly ultimaHora: string;
+  /** La primera caja que se abrió ese día, y quién (0193): «11:02 – 23:48». Nulo sin caja. */
+  readonly abrioEn: string | null;
+  readonly abrioPor: string;
   /** Alguna caja de ese día sigue abierta. */
   readonly abierto: boolean;
   /** Tiene lo de una caja que estuvo abierta varios días (0170): cada día va con lo suyo. */
@@ -285,7 +288,12 @@ export interface UnDiaDeCaja {
 export interface LosCierresDeCaja {
   readonly hoy: readonly UnaCajaDeHoy[];
   readonly dias: readonly UnDiaDeCaja[];
+  /** Si hay días antes de los que van: «Ver más días» (0193). Una API de antes no lo dice. */
+  readonly hayMas: boolean;
 }
+
+/** Los días de cada vez en la lista de cierres (0193): «Ver más días» trae los 30 de antes. */
+export const DIAS_POR_VEZ = 30;
 
 interface FilaDelTurno {
   readonly id: string;
@@ -411,6 +419,33 @@ async function losTurnosDelLocal(
   return enNombreDelSistema(contexto, () => losTurnos(contexto, localId, desde, hasta));
 }
 
+/**
+ * Si el local tiene algo antes de `desde`: una caja o un pedido de una plataforma. Por sus índices
+ * (el turno por local y fecha; el pedido por local y llegada), sin contar nada. Ya mirado que ve la caja.
+ */
+async function hayDiasAntes(contexto: Contexto, localId: string, desde: string): Promise<boolean> {
+  const [fila] = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ hay: boolean }[]>`
+      select exists (
+               select 1 from estook.turno_de_caja t
+                where t.local_id = ${localId}::uuid and t.fecha_operativa < ${desde}::date
+             )
+          or exists (
+               select 1 from estook.pedido_de_uber u
+                where u.local_id = ${localId}::uuid and u.cuenta_id is not null
+                  and u.llego_en < ${desde}::date
+             )
+          or exists (
+               select 1 from estook.pedido_de_glovo g
+                where g.local_id = ${localId}::uuid and g.cuenta_id is not null
+                  and g.llego_en < ${desde}::date
+             ) as hay
+    `,
+  );
+  return fila?.hay === true;
+}
+
 function menosDias(fecha: string, dias: number): string {
   const d = new Date(`${fecha}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() - dias);
@@ -419,14 +454,22 @@ function menosDias(fecha: string, dias: number): string {
 
 /**
  * **Cierres de caja** (0142 y 0144): en Estook, con Pro, Servicio › Jornada › Cierres de caja, **solo
- * para ver**. Hoy en vivo (lo que hay ahora en cada cajón) y los dos últimos meses, un día por fila con
- * el total y si cuadra. «Buscar un día» pide ese día.
+ * para ver**. Hoy en vivo (lo que hay ahora en cada cajón) y un día por fila con el total y si cuadra.
+ * «Buscar un día» pide ese día. **De 30 en 30 días** (0193): «Ver más días» pide los de antes de
+ * `antes`, para no bajarse meses de golpe.
  */
-export const cierresDeCaja = consulta<{ dia?: string | undefined }, LosCierresDeCaja>({
+export const cierresDeCaja = consulta<
+  { dia?: string | undefined; antes?: string | undefined },
+  LosCierresDeCaja
+>({
   nombre: 'cierres_de_caja',
   entrada: z
     .object({
       dia: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
+      antes: z
         .string()
         .regex(/^\d{4}-\d{2}-\d{2}$/)
         .optional(),
@@ -437,8 +480,9 @@ export const cierresDeCaja = consulta<{ dia?: string | undefined }, LosCierresDe
   async ejecutar(contexto, entrada) {
     const localId = elLocalDeLaSesion(contexto);
     const hoy = await laJornadaDeHoy(contexto, localId);
-    const desde = entrada.dia ?? menosDias(hoy, 62);
-    const hasta = entrada.dia ?? hoy;
+    const hastaDeLaVez = entrada.antes === undefined ? hoy : menosDias(entrada.antes, 1);
+    const desde = entrada.dia ?? menosDias(hastaDeLaVez, DIAS_POR_VEZ - 1);
+    const hasta = entrada.dia ?? hastaDeLaVez;
     const turnos = await losTurnosDelLocal(contexto, localId, desde, hasta);
     // **Lo devuelto de cada día** (la Auditoría 3, 16.2; Richi: «el dígito final»): el total del día es
     // lo cobrado menos lo devuelto, como el cierre que escribe la caja. Ya mirado que ve la caja.
@@ -461,7 +505,8 @@ export const cierresDeCaja = consulta<{ dia?: string | undefined }, LosCierresDe
     );
     const devueltoDe = new Map(devueltos.map((d) => [d.fecha, d.devuelto]));
 
-    const abiertos = turnos.filter((t) => t.cerrada_en === null);
+    // Lo que sigue abierto es de hoy: en «Ver más días» no se repite.
+    const abiertos = entrada.antes === undefined ? turnos.filter((t) => t.cerrada_en === null) : [];
     const hoyEnVivo: UnaCajaDeHoy[] = [];
     for (const t of abiertos) {
       const lleva = await enNombreDelSistema(contexto, () => loQueLlevaLaCaja(contexto, t.id));
@@ -496,6 +541,11 @@ export const cierresDeCaja = consulta<{ dia?: string | undefined }, LosCierresDe
       const ultima = deEseDia.reduce((a, b) =>
         (a.turno.cerrada_en ?? '') > (b.turno.cerrada_en ?? '') ? a : b,
       ).turno;
+      // La primera que se abrió ese día; si todas venían de otro día, la primera de ellas.
+      const abiertasEseDia = deEseDia.filter(({ turno }) => turno.fecha === fecha);
+      const primera = (abiertasEseDia.length > 0 ? abiertasEseDia : deEseDia).reduce((a, b) =>
+        a.turno.abierta_en < b.turno.abierta_en ? a : b,
+      ).turno;
       dias.push({
         fecha,
         total: Math.max(
@@ -513,6 +563,8 @@ export const cierresDeCaja = consulta<{ dia?: string | undefined }, LosCierresDe
           abiertos.filter((t) => t.fecha === fecha && t.entregada_a === null).length,
         ultimaCerro: nombreCorto(ultima.cerro ?? ''),
         ultimaHora: ultima.cerrada_en ?? '',
+        abrioEn: primera.abierta_en,
+        abrioPor: nombreCorto(primera.abrio),
         abierto: abiertos.some((t) => t.fecha <= fecha),
         conCajaDeVariosDias: deEseDia.some(({ turno }) => (losDias.get(turno.id)?.length ?? 0) > 1),
         plataformas: [],
@@ -529,6 +581,8 @@ export const cierresDeCaja = consulta<{ dia?: string | undefined }, LosCierresDe
         cajas: 0,
         ultimaCerro: '',
         ultimaHora: '',
+        abrioEn: null,
+        abrioPor: '',
         abierto: false,
         conCajaDeVariosDias: false,
         plataformas: [],
@@ -540,7 +594,8 @@ export const cierresDeCaja = consulta<{ dia?: string | undefined }, LosCierresDe
       return { ...d, plataformas: suyas, vendido: d.total + loVendidoPorTodas(suyas) };
     });
     conLasPlataformas.sort((a, b) => b.fecha.localeCompare(a.fecha));
-    return { hoy: hoyEnVivo, dias: conLasPlataformas };
+    const hayMas = entrada.dia === undefined && (await hayDiasAntes(contexto, localId, desde));
+    return { hoy: hoyEnVivo, dias: conLasPlataformas, hayMas };
   },
 });
 

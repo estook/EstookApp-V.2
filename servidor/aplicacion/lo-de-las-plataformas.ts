@@ -25,6 +25,8 @@ export interface LoDeUnaPlataforma {
   /** **Un gasto, no una venta** (Richi, 17-dic): lo que se lleva la plataforma. */
   readonly comision: number;
   readonly envase: number;
+  /** Los que canceló la plataforma ese día: no cuentan en nada de lo de arriba, solo se dicen. */
+  readonly cancelados: number;
 }
 
 /** Si la base ya tiene la 0169. */
@@ -56,10 +58,11 @@ export async function loDeLasPlataformas(
       sin_iva: number | null;
       comision: number;
       envase: number;
+      cancelados: number;
     }[]
   >`
     select to_char(jornada, 'YYYY-MM-DD') as jornada, plataforma, pedidos, vendido, sin_iva,
-           comision, envase
+           comision, envase, cancelados
       from estook.lo_de_las_plataformas(${localId}::uuid, ${desde}::date, ${hasta}::date)
   `;
   for (const f of filas) {
@@ -72,6 +75,7 @@ export async function loDeLasPlataformas(
         sinIva: f.sin_iva,
         comision: f.comision,
         envase: f.envase,
+        cancelados: f.cancelados,
       },
     ]);
   }
@@ -233,6 +237,7 @@ export function juntasPorPlataforma(
               sinIva: antes.sinIva === null || p.sinIva === null ? null : antes.sinIva + p.sinIva,
               comision: antes.comision + p.comision,
               envase: antes.envase + p.envase,
+              cancelados: antes.cancelados + p.cancelados,
             },
       );
     }

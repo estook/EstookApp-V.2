@@ -91,7 +91,9 @@ returns table (
   -- Sin IVA, si se sabe de todos sus pedidos (Uber lo da; Glovo no): si no, nulo.
   sin_iva     integer,
   comision    integer,
-  envase      integer
+  envase      integer,
+  -- Los que canceló la plataforma ese día: no cuentan en nada de lo de arriba, solo se dicen.
+  cancelados  integer
 )
 language plpgsql
 stable
@@ -113,30 +115,41 @@ begin
              (p_hasta::timestamp at time zone l.zona_horaria) + interval '3 days' as hasta
         from estook.local l where l.id = p_local
     ), pedidos as (
-      select 'uber_eats'::text as plataforma, c.liberada_en, c.abierta_en,
+      select 'uber_eats'::text as plataforma, c.liberada_en, c.anulada_en, c.abierta_en,
              coalesce(u.total_centimos, 0) as total, u.sin_iva_centimos as sin_iva,
              coalesce(u.comision_centimos, 0) as comision, coalesce(u.envase_centimos, 0) as envase
         from estook.pedido_de_uber u
         join estook.cuenta c on c.id = u.cuenta_id
         join el_local el on u.llego_en >= el.desde and u.llego_en < el.hasta
-       where u.local_id = p_local and c.anulada_en is null and c.unida_a is null
+       where u.local_id = p_local and c.unida_a is null
       union all
-      select 'glovo', c.liberada_en, c.abierta_en,
+      select 'glovo', c.liberada_en, c.anulada_en, c.abierta_en,
              g.total_centimos, null::integer,
              coalesce(g.comision_centimos, 0), coalesce(g.envase_centimos, 0)
         from estook.pedido_de_glovo g
         join estook.cuenta c on c.id = g.cuenta_id
         join el_local el on g.llego_en >= el.desde and g.llego_en < el.hasta
-       where g.local_id = p_local and c.anulada_en is null and c.unida_a is null
+       where g.local_id = p_local and c.unida_a is null
     ), con_jornada as (
+      -- El cancelado va al día en que se canceló, como en la lista de pedidos del día.
       select p.*,
-             ((coalesce(p.liberada_en, p.abierta_en) at time zone el.zona_horaria)
+             ((coalesce(p.liberada_en, p.anulada_en, p.abierta_en) at time zone el.zona_horaria)
                - el.hora_de_corte::interval)::date as jornada
         from pedidos p, el_local el
     )
-    select cj.jornada, cj.plataforma, count(*)::integer, sum(cj.total)::integer,
-           case when count(cj.sin_iva) = count(*) then sum(cj.sin_iva)::integer end,
-           sum(cj.comision)::integer, sum(cj.envase)::integer
+    -- Lo cancelado no cuenta: ni en los pedidos, ni en lo vendido, ni en lo que se lleva la
+    -- plataforma. Solo se dice cuántos.
+    select cj.jornada, cj.plataforma,
+           (count(*) filter (where cj.anulada_en is null))::integer,
+           coalesce(sum(cj.total) filter (where cj.anulada_en is null), 0)::integer,
+           case
+             when count(cj.sin_iva) filter (where cj.anulada_en is null)
+                  = count(*) filter (where cj.anulada_en is null)
+             then coalesce(sum(cj.sin_iva) filter (where cj.anulada_en is null), 0)::integer
+           end,
+           coalesce(sum(cj.comision) filter (where cj.anulada_en is null), 0)::integer,
+           coalesce(sum(cj.envase) filter (where cj.anulada_en is null), 0)::integer,
+           (count(*) filter (where cj.anulada_en is not null))::integer
       from con_jornada cj
      where cj.jornada between p_desde and p_hasta
      group by cj.jornada, cj.plataforma

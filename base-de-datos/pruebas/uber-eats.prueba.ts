@@ -639,6 +639,8 @@ describe('Uber Eats: los avisos y los pedidos', () => {
         sinIva: null,
         comision: 1470,
         envase: 0,
+        // El cancelado solo se dice: no cuenta en nada de lo de arriba.
+        cancelados: 1,
       },
     ]);
     // Lo vendido es la caja más las plataformas; la caja no cambia: ese dinero lo cobra Uber.
@@ -684,6 +686,7 @@ describe('Uber Eats: los avisos y los pedidos', () => {
         sinIva: null,
         comision: 1960,
         envase: 40,
+        cancelados: 1,
       },
     ];
     expect((await elDia()).plataformas).toEqual(conLosTres);
@@ -1046,7 +1049,9 @@ describe('Uber Eats: lo vendido baja del almacén, y el pedido cancelado (0193)'
     // Lo cancelado sin ver va delante de todo lo demás.
     const primeros = enRojo.enMarcha.findIndex((t) => t.cancelado == null);
     expect(
-      enRojo.enMarcha.slice(primeros === -1 ? undefined : primeros).map((t) => t.cancelado ?? null),
+      enRojo.enMarcha
+        .slice(primeros === -1 ? enRojo.enMarcha.length : primeros)
+        .map((t) => t.cancelado ?? null),
     ).not.toContain('uber_eats');
     expect(enRojo.fuera.map((t) => t.cuentaId)).not.toContain(cuentaId);
     // «OK, visto»: a Acabados. Dos veces es una.

@@ -1,7 +1,7 @@
 import { enumerar } from '@estook/dominio';
 import type { Contexto } from './contrato.ts';
 import { losCanalesDelLocal } from './canales-del-local.ts';
-import { loAgotadoVaSoloAUber } from './la-carta-en-uber.ts';
+import { loAgotadoVaSoloAUber } from './la-carta-en-uber-guardada.ts';
 
 /**
  * Los agotados de un local (M10 · 1, decisión 0102), los que leen la Carta, la vista

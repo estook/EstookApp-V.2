@@ -25,7 +25,7 @@ import {
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { elRelojYElFisco, elTipoDeRestauracion } from './desviacion.ts';
 import { losCanalesDelLocal, type UnCanal } from './canales-del-local.ts';
-import { hayCartaEnUberEnLaBase, laCartaEnUberGuardada } from './la-carta-en-uber.ts';
+import { hayCartaEnUberEnLaBase, laCartaEnUberGuardada } from './la-carta-en-uber-guardada.ts';
 
 /**
  * Lo que comparten las fichas y el escandallo (M9 · 2, 0087): leer de una vez las

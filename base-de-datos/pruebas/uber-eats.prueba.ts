@@ -676,7 +676,7 @@ describe('Uber Eats: los avisos y los pedidos', () => {
       sin_iva_centimos: number | null;
     }>(`select sin_iva_centimos from estook.pedido_de_uber where id = 'pedido-8'`);
     expect(sin_iva_centimos).toBe(2227);
-    expect((await elDia()).plataformas).toEqual([
+    const conLosTres = [
       {
         plataforma: 'uber_eats',
         pedidos: 3,
@@ -685,7 +685,16 @@ describe('Uber Eats: los avisos y los pedidos', () => {
         comision: 1960,
         envase: 40,
       },
-    ]);
+    ];
+    expect((await elDia()).plataformas).toEqual(conLosTres);
+
+    // **Un pedido programado llega días antes** y cuenta el día que se entrega: la base solo lee los
+    // pedidos que llegaron cerca de esos días (con 200 al día no se leen todos desde siempre), pero
+    // con margen para él.
+    await comoDuena(
+      `update estook.pedido_de_uber set llego_en = now() - interval '10 days' where id = 'pedido-8'`,
+    );
+    expect((await elDia()).plataformas).toEqual(conLosTres);
   });
 });
 

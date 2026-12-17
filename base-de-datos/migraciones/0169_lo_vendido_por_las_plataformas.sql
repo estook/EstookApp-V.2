@@ -103,14 +103,22 @@ begin
     return;
   end if;
   return query
+    -- Por la hora de llegada, con el índice (local_id, llego_en), y con margen: un pedido llega antes
+    -- de abrirse su cuenta y de liberarse, y uno programado puede llegar días antes. Sin este
+    -- recorte se leerían todos los pedidos del local desde siempre (un local con 200 al día, más de
+    -- 70.000 al año). El día exacto lo decide después la jornada, como siempre.
     with el_local as (
-      select l.zona_horaria, l.hora_de_corte from estook.local l where l.id = p_local
+      select l.zona_horaria, l.hora_de_corte,
+             (p_desde::timestamp at time zone l.zona_horaria) - interval '31 days' as desde,
+             (p_hasta::timestamp at time zone l.zona_horaria) + interval '3 days' as hasta
+        from estook.local l where l.id = p_local
     ), pedidos as (
       select 'uber_eats'::text as plataforma, c.liberada_en, c.abierta_en,
              coalesce(u.total_centimos, 0) as total, u.sin_iva_centimos as sin_iva,
              coalesce(u.comision_centimos, 0) as comision, coalesce(u.envase_centimos, 0) as envase
         from estook.pedido_de_uber u
         join estook.cuenta c on c.id = u.cuenta_id
+        join el_local el on u.llego_en >= el.desde and u.llego_en < el.hasta
        where u.local_id = p_local and c.anulada_en is null and c.unida_a is null
       union all
       select 'glovo', c.liberada_en, c.abierta_en,
@@ -118,6 +126,7 @@ begin
              coalesce(g.comision_centimos, 0), coalesce(g.envase_centimos, 0)
         from estook.pedido_de_glovo g
         join estook.cuenta c on c.id = g.cuenta_id
+        join el_local el on g.llego_en >= el.desde and g.llego_en < el.hasta
        where g.local_id = p_local and c.anulada_en is null and c.unida_a is null
     ), con_jornada as (
       select p.*,

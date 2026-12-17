@@ -176,20 +176,23 @@ export async function apuntarLaCancelacion(
 }
 
 /**
- * **Los pedidos de plataforma cancelados** del local (sus cuentas): lo que bajó de ellos ya no es una
- * venta (0193), y «Por producto» no los cuenta. Como el sistema, acotado al local: quien llama ya ve
- * las ventas. Sin la 0169, ninguno.
+ * **Cuáles de estas cuentas son pedidos de plataforma cancelados**: lo que bajó de ellos ya no es una
+ * venta (0193), y «Por producto» no los cuenta. Solo se pregunta por las cuentas dadas, por su clave:
+ * no se leen todos los cancelados del local desde siempre. Como el sistema, acotado al local: quien
+ * llama ya ve las ventas. Sin la 0169, ninguno.
  */
 export async function losRepartosCancelados(
   contexto: Contexto,
   localId: string,
+  cuentas: readonly (string | null)[],
 ): Promise<ReadonlySet<string>> {
-  if (!(await hayLoDeLasPlataformas(contexto))) return new Set();
+  const ids = [...new Set(cuentas.filter((c): c is string => c !== null))];
+  if (ids.length === 0 || !(await hayLoDeLasPlataformas(contexto))) return new Set();
   const filas = await enNombreDelSistema(
     contexto,
     () => contexto.sql<{ cuenta_id: string }[]>`
       select cuenta_id::text as cuenta_id from estook.cancelacion_de_reparto
-       where local_id = ${localId}::uuid
+       where local_id = ${localId}::uuid and cuenta_id = any(${ids}::uuid[])
     `,
   );
   return new Set(filas.map((f) => f.cuenta_id));

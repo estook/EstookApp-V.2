@@ -185,7 +185,11 @@ export const losVendidosPorProducto = consulta<
       ...new Set(filas.map((f) => f.linea_id)),
     ]);
     // **Un pedido que canceló la plataforma ya no es una venta** (0193).
-    const cancelados = await losRepartosCancelados(contexto, localId);
+    const cancelados = await losRepartosCancelados(
+      contexto,
+      localId,
+      filas.map((f) => f.cuenta_id),
+    );
     const cobradas: LineaCobrada[] = filas
       .filter((f) => f.cuenta_id === null || !cancelados.has(f.cuenta_id))
       .map((f) => ({

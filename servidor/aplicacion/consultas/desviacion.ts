@@ -433,7 +433,11 @@ async function laBrechaDe(
   `;
   if (filas.length === 0) return null;
   // Lo de un pedido que canceló la plataforma no es una venta (0193), como en «Por producto».
-  const cancelados = await losRepartosCancelados(contexto, localId);
+  const cancelados = await losRepartosCancelados(
+    contexto,
+    localId,
+    filas.map((f) => f.cuenta_id),
+  );
   const vendido = loVendidoPorProducto(
     filas
       .filter((f) => f.cuenta_id === null || !cancelados.has(f.cuenta_id))

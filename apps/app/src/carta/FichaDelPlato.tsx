@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TOPE_DE_RECOMENDADOS, centimos, comisionDe } from '@estook/dominio';
+import { TOPE_DE_RECOMENDADOS, centimos } from '@estook/dominio';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Aviso,
@@ -41,7 +41,6 @@ import {
   type CanalDeVenta,
   type ElPlato,
   type MiCarta,
-  type UnCanal,
 } from './contrato.ts';
 import { usarRefrescarLaCarta } from '../ganchos/usarRefrescarLaCarta.ts';
 import { usarRefrescarLasFichas } from '../ganchos/usarRefrescarLasFichas.ts';
@@ -49,6 +48,7 @@ import { ElegirAlergenos, LosAlergenos } from '../escandallos/Alergenos.tsx';
 import { VincularAlAlmacen } from '../escandallos/VincularAlAlmacen.tsx';
 import { losAlergenosDe } from './contrato.ts';
 import { ParaHaciendaDelPlato } from './ParaHacienda.tsx';
+import { elPrecioEnElCanal, loQueDiceElPrecioDelCanal } from './elPrecioEnElCanal.ts';
 
 /**
  * La ficha de un plato en la Carta (M9 · 1, decisión 0086).
@@ -297,15 +297,6 @@ function nombreDeLaSeccion(carta: MiCarta) {
       : (carta.secciones.find((s) => s.id === id)?.nombre ?? 'Sin sección');
 }
 
-/** Lo que se lleva la plataforma de ese precio y lo que queda, en una frase. */
-function loQueSeLleva(canal: UnCanal, precio: number | null): string | undefined {
-  if (precio === null || canal.comisionPorcentaje === null || canal.comisionPorcentaje <= 0) {
-    return undefined;
-  }
-  const comision = comisionDe(precio, canal.comisionPorcentaje) + (canal.envaseCentimos ?? 0);
-  return `${canal.nombre} se lleva ${comoDinero(comision)}: te quedan ${comoDinero(precio - comision)}`;
-}
-
 // ── Para quien la edita ──────────────────────────────────────────────────────
 
 function ParaEditar({
@@ -523,12 +514,12 @@ function ParaEditar({
         />
         {conPrecio.map((canal) => {
           const suyo = precios[canal.canal] ?? null;
-          const vale = suyo ?? precio;
-          const lleva = loQueSeLleva(canal, vale);
-          const ayuda =
-            suyo === null
-              ? `Igual que sala${precio === null ? '' : ` (${comoDinero(precio)})`}${lleva === undefined ? '' : ` · ${lleva}`}`
-              : lleva;
+          const ayuda = loQueDiceElPrecioDelCanal({
+            canal,
+            precioDeSala: precio,
+            precioPropio: suyo,
+            reglaDeUber: carta.reglaDeUber,
+          });
           return (
             <CampoMoneda
               key={canal.canal}
@@ -890,7 +881,14 @@ function ParaMirar({ datos, carta }: { readonly datos: ElPlato; readonly carta: 
           <div key={canal.canal} className="flex justify-between gap-e3">
             <dt className="text-texto-suave">{canal.nombre}</dt>
             <dd className="font-semibold tabular-nums">
-              {comoDinero(plato.precios[canal.canal] ?? plato.precioCentimos)}
+              {comoDinero(
+                elPrecioEnElCanal({
+                  canal,
+                  precioDeSala: plato.precioCentimos,
+                  precioPropio: plato.precios[canal.canal] ?? null,
+                  reglaDeUber: carta.reglaDeUber,
+                }),
+              )}
             </dd>
           </div>
         ))}

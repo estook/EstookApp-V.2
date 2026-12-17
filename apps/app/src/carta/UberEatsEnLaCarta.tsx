@@ -34,6 +34,7 @@ import { puedeEditar } from '@estook/permisos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarRefrescarLaCarta } from '../ganchos/usarRefrescarLaCarta.ts';
+import { usarLasFotosPequenas } from '../ganchos/usarLasFotosPequenas.ts';
 import {
   LO_QUE_SE_VE_DEL_ESTADO,
   elDia,
@@ -64,6 +65,7 @@ export function UberEatsEnLaCarta({ carta }: { readonly carta: LaCartaEnUber }) 
   const [subir, setSubir] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const ahora = new Date(usarElReloj(60_000));
+  const pequenas = usarLasFotosPequenas(carta);
 
   async function releer() {
     await cache.invalidateQueries({ queryKey: ['la_carta_en_uber'] });
@@ -155,7 +157,13 @@ export function UberEatsEnLaCarta({ carta }: { readonly carta: LaCartaEnUber }) 
       {error !== null && <ErrorEnCristiano error={error} />}
 
       <div className="grid items-start gap-e3 lg:grid-cols-[minmax(0,1fr)_318px]">
-        <LaLista carta={carta} puede={puede} hacer={hacer} alCambiarElPrecio={refrescarLaCarta} />
+        <LaLista
+          carta={carta}
+          pequenas={pequenas}
+          puede={puede}
+          hacer={hacer}
+          alCambiarElPrecio={refrescarLaCarta}
+        />
         <div className="grid gap-[9px]">
           <CajaDeLado
             titulo="Precio en Uber"
@@ -172,6 +180,12 @@ export function UberEatsEnLaCarta({ carta }: { readonly carta: LaCartaEnUber }) 
               <b className="text-texto">
                 {carta.comision === null ? '—' : `${String(carta.comision).replace('.', ',')} %`}
               </b>{' '}
+              {carta.envase !== undefined && carta.envase !== null && carta.envase > 0 && (
+                <>
+                  {' '}
+                  y el envase, <b className="text-texto">{comoEuros(carta.envase)}</b>
+                </>
+              )}{' '}
               · se cambia en Estook TPV
             </p>
           </CajaDeLado>
@@ -222,6 +236,7 @@ export function UberEatsEnLaCarta({ carta }: { readonly carta: LaCartaEnUber }) 
       {subir && (
         <HojaDeSubir
           carta={carta}
+          pequenas={pequenas}
           ahora={ahora}
           alCerrar={() => {
             setSubir(false);
@@ -345,11 +360,13 @@ const COLUMNAS = '@min-[36rem]:grid-cols-[52px_minmax(0,1fr)_64px_116px_44px_84p
 
 function LaLista({
   carta,
+  pequenas,
   puede,
   hacer,
   alCambiarElPrecio,
 }: {
   readonly carta: LaCartaEnUber;
+  readonly pequenas: ReadonlySet<string>;
   readonly puede: boolean;
   readonly hacer: (nombre: string, entrada: Record<string, unknown>) => Promise<boolean>;
   readonly alCambiarElPrecio: () => Promise<void>;
@@ -394,6 +411,7 @@ function LaLista({
               <FilaDelPlato
                 key={plato.id}
                 plato={plato}
+                fotoPequena={pequenas.has(plato.id)}
                 puede={puede}
                 hacer={hacer}
                 alCambiarElPrecio={alCambiarElPrecio}
@@ -407,18 +425,20 @@ function LaLista({
 
 function FilaDelPlato({
   plato,
+  fotoPequena,
   puede,
   hacer,
   alCambiarElPrecio,
 }: {
   readonly plato: PlatoEnUber;
+  readonly fotoPequena: boolean;
   readonly puede: boolean;
   readonly hacer: (nombre: string, entrada: Record<string, unknown>) => Promise<boolean>;
   readonly alCambiarElPrecio: () => Promise<void>;
 }) {
   const [ocupado, setOcupado] = useState(false);
   const fuera = plato.como === 'fuera';
-  const dice = loQueDiceElPlato(plato);
+  const dice = loQueDiceElPlato(plato, fotoPequena);
   const estado = LO_QUE_SE_VE_DEL_ESTADO[plato.como];
   const color = elColorDelTipo(plato.categoria as CategoriaFiscal);
   const interruptor = (
@@ -802,11 +822,13 @@ const COMO_SE_VE_EL_CAMBIO: Readonly<
 
 function HojaDeSubir({
   carta,
+  pequenas,
   ahora,
   alCerrar,
   alAcabar,
 }: {
   readonly carta: LaCartaEnUber;
+  readonly pequenas: ReadonlySet<string>;
   readonly ahora: Date;
   readonly alCerrar: () => void;
   readonly alAcabar: () => Promise<void>;
@@ -815,7 +837,10 @@ function HojaDeSubir({
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const platos = carta.secciones.flatMap((s) => s.platos.map((p) => ({ ...p, seccion: s.nombre })));
-  const sinFoto = platos.filter((p) => p.va && p.como !== 'fuera' && !p.conFoto);
+  // Sin foto, o con una que Uber no enseña por pequeña: para Uber es lo mismo.
+  const sinFoto = platos.filter(
+    (p) => p.va && p.como !== 'fuera' && (!p.conFoto || pequenas.has(p.id)),
+  );
   const nombreDe = new Map(platos.map((p) => [p.id, p]));
 
   async function subir() {
@@ -914,10 +939,11 @@ function HojaDeSubir({
           <AvisoSuave icono={<IconoCamara size={17} />} fondo="var(--color-atencion)">
             <b className="text-texto">
               {sinFoto.length === 1
-                ? `${sinFoto[0]?.nombre ?? ''} sube sin foto.`
-                : `${String(sinFoto.length)} platos suben sin foto.`}
+                ? `${sinFoto[0]?.nombre ?? ''} sube sin foto o con la foto pequeña.`
+                : `${String(sinFoto.length)} platos suben sin foto o con la foto pequeña.`}
             </b>{' '}
-            Uber {sinFoto.length === 1 ? 'lo' : 'los'} enseña igual; con foto se vende más.
+            Uber {sinFoto.length === 1 ? 'lo' : 'los'} enseña sin ella; con una de 320 px o más se
+            vende más.
           </AvisoSuave>
         )}
         <AvisoSuave

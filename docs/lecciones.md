@@ -1606,3 +1606,12 @@
      **`pnpm dependencias` va en la lista de antes de la PR**. En este ordenador las carpetas `dist-rama`
      lo llenan de ciclos que no son: se dejan fuera con
      `--exclude '(\.prueba\.tsx?$|(^|/)dist/|dist-rama)'`.
+
+340. **Un dato que se ve en dos sitios se cuenta con la misma función.** El precio de Uber de un plato se
+     escribe en su ficha y en la columna «En Uber» de Carta online: es el mismo dato, pero cada pantalla
+     hacía su cuenta. La ficha decía «Igual que sala» aunque la regla de Carta online lo subiera, y «te
+     quedan» salía 13,20 € en una y 13,30 € en la otra (una quitaba el envase y la otra no). Y la 0190 decía
+     que una foto pequeña avisa, pero solo avisaba la que faltaba: las croquetas (480 × 269) no salían en
+     Uber. **Al poner un dato nuevo a la vista, se busca dónde más se enseña y se usa la misma función del
+     dominio en todas** (`precioEnLaPlataforma`, `loQueTeQueda`); y **lo que dice la decisión se busca en la
+     pantalla, punto por punto**, antes de dar la entrega por hecha. Lo vio Richi el 17-dic.

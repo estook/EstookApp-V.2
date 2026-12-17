@@ -47,10 +47,16 @@ export function precioEnLaPlataforma(
 
 /**
  * **Lo que te queda** de un precio: lo que paga el cliente menos lo que se lleva la plataforma (su
- * comisión, la de Estook TPV › Integraciones). 10,90 € con un 30 %: 7,63 €.
+ * comisión, la de Estook TPV › Integraciones) y menos el envase, que también paga el local. 10,90 €
+ * con un 30 %: 7,63 €; con 0,10 € de envase, 7,53 €. **La misma cuenta en la ficha del plato y en
+ * Carta online**: antes Carta online se olvidaba del envase (17-dic).
  */
-export function loQueTeQueda(precio: number, comision: number | null): number {
-  return precio - comisionDe(precio, comision);
+export function loQueTeQueda(
+  precio: number,
+  comision: number | null,
+  envase: number | null = null,
+): number {
+  return precio - comisionDe(precio, comision) - (envase ?? 0);
 }
 
 // ── El horario ─────────────────────────────────────────────────────────────────

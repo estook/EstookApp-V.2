@@ -88,6 +88,8 @@ export interface LaCartaEnUber {
   readonly regla: LaReglaDelPrecio;
   /** La comisión de Uber en % (Estook TPV › Integraciones). */
   readonly comision: number | null;
+  /** El envase de Uber, en céntimos: sale de «te quedan». */
+  readonly envase: number | null;
   readonly horario: ElHorarioEnUber | null;
   readonly subida: { readonly en: string; readonly por: string | null } | null;
   readonly secciones: readonly SeccionEnUber[];
@@ -100,6 +102,7 @@ const SIN_CONECTAR: LaCartaEnUber = {
   empezada: false,
   regla: { porcentaje: 0, redondeo: 10 },
   comision: null,
+  envase: null,
   horario: null,
   subida: null,
   secciones: [],
@@ -125,6 +128,7 @@ export const laCartaEnUber = consulta<Record<string, never>, LaCartaEnUber>({
       empezada: carta.guardada.empezadaEn !== null || carta.guardada.subidaEn !== null,
       regla: carta.guardada.regla,
       comision: carta.comision,
+      envase: carta.envase,
       horario: carta.horario,
       subida:
         carta.guardada.subidaEn === null

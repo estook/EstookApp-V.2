@@ -79,7 +79,26 @@ En **Carta › Carta online**, una pestaña **Uber Eats** (sale solo con la tien
   también leen esa cuenta).
 - **Integraciones** de la caja: lleva el horario; una API de antes no lo manda y la tarjeta sale como hoy.
 
-## 5 · Las pruebas
+## 5 · Lo que vio Richi en IKATZ (17-dic), y su arreglo
+
+Con la #287 en producción, Richi subió la carta de IKATZ a la tienda de prueba. Todo funcionaba, salvo:
+
+1. **Dónde se mira**: los pasos decían Uber Eats Manager, y no. La guía de la carta de Uber: con la cuenta
+   de prueba se entra en **Uber Eats**, donde solo el desarrollador ve su tienda de prueba. Sin crear
+   «Test Entities». Corregido en sus pasos (el 8).
+2. **Dos sitios para el precio de Uber**: la ficha del plato y la columna «En Uber». **Son el mismo dato**
+   (el precio por canal, 0086, como dijo la 0190), y se queda así. Pero la ficha decía «Igual que sala»
+   aunque la regla subiera el precio, y su «te quedan» (13,20 €) no cuadraba con el de Carta online
+   (13,30 €), que se olvidaba del envase. **Ahora las dos usan las mismas cuentas del dominio**
+   (`precioEnLaPlataforma` y `loQueTeQueda`, con la comisión y el envase), y `mi_carta` lleva la regla.
+3. **Las croquetas, sin foto en Uber**: su foto mide 480 × 269 px y Uber pide 320 como mínimo. La 0190 decía
+   que una foto pequeña avisa, y solo avisaba la que faltaba. **Ahora la lista la mide** (en el navegador,
+   con la foto que se sube) y dice «Foto pequeña»; la hoja de subir las cuenta con las que faltan.
+4. **La portada de la tienda** no se puede poner por la API (de la tienda solo se escriben el contacto,
+   la dirección y las instrucciones de recogida, según la guía de tiendas de Uber): la pone Uber.
+5. **El horario cambiado en la caja** no llega a Uber hasta pulsar «Subir a Uber Eats», como se aprobó.
+
+## 6 · Las pruebas
 
 - `packages/dominio/src/la-carta-en-las-plataformas.prueba.ts` (el precio, el horario, juntar por el nombre
   y los cambios), `servidor/infraestructura/uber-la-carta.prueba.ts` (lo que se manda a Uber),

@@ -51,6 +51,14 @@ describe('el precio en la plataforma', () => {
     expect(loQueTeQueda(1840, 30)).toBe(1288);
     expect(loQueTeQueda(1090, null)).toBe(1090);
   });
+
+  it('y el envase, que también paga el local: lo mismo en la ficha del plato y en Carta online', () => {
+    // La burrata de IKATZ (17-dic): 19,00 € con un 30 % y 0,10 € de envase. La ficha decía 13,20 € y
+    // Carta online 13,30 €, porque esta se olvidaba del envase.
+    expect(loQueTeQueda(1900, 30, 10)).toBe(1320);
+    expect(loQueTeQueda(1900, null, 10)).toBe(1890);
+    expect(loQueTeQueda(1900, 30, null)).toBe(1330);
+  });
 });
 
 const CERRADO: HorarioDeLaSemana = [[], [], [], [], [], [], []];

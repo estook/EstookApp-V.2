@@ -1,9 +1,9 @@
 # 0191 · Servicio y Negocio, por rehacer: entender el negocio entero
 
 **Fecha:** 16 de diciembre de 2026
-**Estado:** **idea de Richi, sin maqueta ni fecha.** No se programa nada hasta tener su maqueta aprobada
-(CLAUDE.md, regla 6). Va **después de lo que ordena la 0190** (ESTADO, apartado 3), salvo que Richi diga otra
-cosa.
+**Estado:** **idea de Richi, sin maqueta.** No se programa nada hasta tener su maqueta aprobada (CLAUDE.md,
+regla 6). **Va antes de la auditoría de Estook TPV** (Richi, 17-dic; el orden, en la
+[0193](0193-lo-vendido-por-las-plataformas.md), apartado 6), con lo que pidió ese día en el apartado 3.
 **Sale de:** Richi, 16-dic, al probar la parte 2 de la [0190](0190-la-carta-en-su-sitio-y-a-domicilio.md):
 «servicio y jornadas ahora no tienen mucho sentido porque están muy a lo loco y no muestran datos
 importantes»; «tal vez no fusionarlas, pero buscar un orden mejor».
@@ -35,3 +35,38 @@ Richi: «seguro que se me olvida algo».
    documentación.
 3. **Una propuesta con su maqueta**, para que Richi la apruebe. Lo que falte por medir (por ejemplo, los
    objetivos de cada trabajador) se dice en la propuesta.
+
+## 3 · Lo que añadió Richi el 17-dic, y cuándo va
+
+**Cuándo**: después de la carta online, la 1 · 4 y Glovo · 2, y **antes de la auditoría de Estook TPV**
+(el orden, en la [0193](0193-lo-vendido-por-las-plataformas.md), apartado 6). No se mezcla con el arreglo
+del dinero de las plataformas (la 0193), que va primero.
+
+**Lo que pidió** (su nota, entera en sus palabras resumidas):
+
+1. **Auditar y ordenar Servicio y Negocio (Jornada y Negocio) sin perder ni un solo dato**: lo que se
+   repite se une, nada se pierde. «La información aquí es valor, es poder de decisión y es lo que nos hace
+   diferentes».
+2. **Negocio hoy**: se repite todo y se muestra mal; Ventas «no se muestra nada bien»; Informes, sin mucho
+   contenido y confunde; Reseñas no informa, solo contesta. Menos pestañas (por ejemplo, Resumen y Cobros
+   juntos).
+3. **Dentro**: el dinero (ventas brutas y netas, separadas por canal, quitando comisiones, compras y
+   demás, todo desglosado); los platos (más y menos vendidos, más margen, el top, con su foto y gráficas);
+   el negocio; las reseñas; y los trabajadores en el servicio (objetivos, perfil de ventas de cada uno con
+   sus platos, lo que vende y sus horas).
+4. **Servicio está «bien»** porque mira lo que pasa en un servicio: Jornadas, **Empleados** (se queda
+   aquí, con los objetivos), Reservas, Delivery y APPCC («fundamental»). **Equipo no se toca** (las horas y
+   las fichas de cada trabajador ya viven allí).
+5. **Las reseñas, por la IA**: el primer día, nada más entrar, y luego **cada semana**, la IA **busca en
+   internet** las reseñas del local (sabiendo cuál es), las lee y resume lo bueno, lo que mejorar y lo
+   malo, con un **reloj de satisfacción** que pueda ir subiendo. Richi: no hace falta que Google dé acceso;
+   la IA lo busca sola. **En el análisis se mira** qué puede leer de verdad la búsqueda de la IA, cuánto
+   cuesta (Fogón, ≤ 5 € por local y mes) y qué dicen las condiciones de Google y de cada web.
+6. **La calidad**: diseño moderno, con color y degradados, nada plano; gráficas animadas y con el tiempo,
+   que den confianza; bonito y sin repetir.
+
+**Cómo se hará** (lo del apartado 2, más concreto): **fase 2**, un documento con el **inventario de cada
+dato** que enseñan hoy el Panel, Servicio, Negocio, Informes y el correo de los lunes, dónde se repite, qué
+falta y cómo lo ordenan los del sector, con una propuesta de pestañas; **fase 3**, las maquetas, pestaña a
+pestaña; **fase 4**, construirlo por entregas, con **una prueba que mire que cada dato del inventario sigue
+saliendo**.

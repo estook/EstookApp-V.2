@@ -10,6 +10,7 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
+- **M29 · 2 · 3 · Lo vendido por las plataformas** ([0193](docs/decisiones/0193-lo-vendido-por-las-plataformas.md)): **en su rama** (`m29-2-3-lo-vendido-por-las-plataformas`, encima de la #289, migración 0169). Hecho: la maqueta (**pendiente de que Richi la apruebe**) y los documentos. **Falta**: la base, el servidor y sus pruebas (el plan, en la 0193, apartado 4); y las pantallas, con la maqueta aprobada.
 - **M29 · 2 · Uber Eats en Carta online** ([0192](docs/decisiones/0192-m29-2-uber-eats-en-carta-online.md)): **en `main`** (#287), **la 0168 migrada** y la carta de IKATZ subida a la tienda de prueba (17-dic). **Y lo que vio Richi**, también en `main` (#288, sin migración; la 0192, apartado 5): el mismo «te quedan» en la ficha y en Carta online (con el envase), la ficha que dice el precio con la regla, y «Foto pequeña» para las fotos de menos de 320 px. **Falta**: la parte 3 (el plato del pedido baja del almacén) y la 4 (las ofertas, cuando Uber conteste).
 - **La Carta en su sitio** ([0190](docs/decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md)): **entera en `main`** (#280 a #286), la 0167 migrada. **Falta**: desplegar la API, si no está, y probarla (la 67 y la 68).
 - **Las maquetas aprobadas y sin construir**: la carta online (puesto 3) de la 0185, y Glovo de la 0190 (puesto 4).
@@ -82,16 +83,15 @@
 
 ## 3 · El siguiente paso
 
-**El orden de la 0190** (aprobado por Richi el 16-dic; cambia el de la [0188](docs/decisiones/0188-el-orden-del-15-dic.md)), hasta acabar Estook TPV:
+**El orden de la 0190**, con el cambio de la [0193](docs/decisiones/0193-lo-vendido-por-las-plataformas.md) (Richi, 17-dic: Servicio y Negocio antes de la auditoría), hasta acabar Estook TPV:
 
 1. **La Carta en su sitio**: hecha, entera en `main` (#281 a #286).
-2. **M29 · 2 · Uber Eats en Carta online** (0192): **las partes 1 y 2, en `main`** (#287 y #288; la pestaña, traer, subir, lo agotado y el horario); **lo siguiente, la parte 3: el plato del pedido de Uber, que baja del almacén**; y **la 4, las ofertas de Uber** (2x1, %, precio rebajado), cuando Uber conteste. Se prueba con la tienda de prueba.
+2. **M29 · 2 · Uber Eats en Carta online** (0192): **las partes 1 y 2, en `main`** (#287 y #288); **la parte 3, en marcha, con lo vendido por las plataformas** (0193: que cuente entero, las comisiones como gasto, baja del almacén y el pedido cancelado); y **la 4, las ofertas de Uber**, cuando Uber conteste.
 3. **La carta online** (la entrega 3 de la 0185): «Tu QR y tu web», con sus cuatro diseños.
 4. **La 1 · 4** (Reimprimir, y los cafés y las copas al final) y **Glovo · 2**, con la pestaña de Glovo, cuando Glovo dé el acceso.
-5. **La auditoría de Estook TPV**: el rediseño, M29 entero y el IVA de cada plato. **Antes de Pay · 2**: lo que toca dinero, sobre lo auditado.
-6. **Estook Pay · 2** (0161), **la app de Android (T8)** y, al final, **la Auditoría 2**, Pay · 2 incluido.
-
-**Idea de Richi, sin fecha** (16-dic): **rehacer Servicio y Negocio** para entender el negocio entero ([0191](docs/decisiones/0191-servicio-y-negocio-por-rehacer.md)). Primero su maqueta; dónde entra en el orden, lo dice Richi.
+5. **Servicio y Negocio** ([0191](docs/decisiones/0191-servicio-y-negocio-por-rehacer.md), Richi, 17-dic: **antes de la auditoría**): el inventario de cada dato, las maquetas y construirlo, por fases.
+6. **La auditoría de Estook TPV**: el rediseño, M29 entero y el IVA de cada plato. **Antes de Pay · 2**: lo que toca dinero, sobre lo auditado.
+7. **Estook Pay · 2** (0161), **la app de Android (T8)** y, al final, **la Auditoría 2**, Pay · 2 incluido.
 
 **Aplazado a propósito** (la Auditoría 3, [el informe](docs/auditorias/auditoria-2026-11-27-la-auditoria-3.md)): pasar a zod 4 y a react-router 7, en una entrega propia; quitar `buscar_al_cliente` y `buscar_en_el_chat` cuando ninguna pantalla en caché las use; y leer la dirección de quien llama de la cabecera buena cuando se compruebe cómo la escribe Supabase. **Pendiente de T6 · 3**: que el asesor dé el texto de la declaración responsable (1.1) y se firme.
 

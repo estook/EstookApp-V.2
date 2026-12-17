@@ -21,6 +21,7 @@ import {
   losCobros,
   unDiaDeCaja,
 } from './consultas/caja.ts';
+import { pedidosDeLasPlataformas } from './consultas/pedidos-de-las-plataformas.ts';
 import {
   cambiarNombreDelNegocio,
   exigirDobleFactor,
@@ -696,6 +697,8 @@ export const catalogo = {
     [comoVaLaCaja.nombre]: comoVaLaCaja,
     [cierresDeCaja.nombre]: cierresDeCaja,
     [unDiaDeCaja.nombre]: unDiaDeCaja,
+    // 0193: los pedidos de Uber Eats y Glovo de un día, de 25 en 25.
+    [pedidosDeLasPlataformas.nombre]: pedidosDeLasPlataformas,
     // 0145: Negocio › Ventas › Cobros, y sus totales para el Resumen.
     [losCobros.nombre]: losCobros,
     [elZEnPdf.nombre]: elZEnPdf,

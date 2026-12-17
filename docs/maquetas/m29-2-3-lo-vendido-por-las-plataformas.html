@@ -6,7 +6,7 @@
     <title>Estook · Lo vendido por las plataformas (M29 · 2 · 3)</title>
     <meta
       name="description"
-      content="Maqueta de M29 · 2 · 3: lo vendido por Uber Eats y Glovo cuenta en la Jornada y en Negocio › Ventas. El total del día suma la caja y las plataformas; al lado, cada plataforma con su total, y en pequeño lo que se lleva. El dinero de la caja y el arqueo no cambian."
+      content="Maqueta de M29 · 2 · 3: lo vendido por Uber Eats y Glovo cuenta en la Jornada y en Negocio › Ventas. El total del día suma la caja y las plataformas; al lado, cada plataforma con su total; lo que se llevan, aparte, como gasto. Y el pedido cancelado: la cocina y la caja. El dinero de la caja y el arqueo no cambian."
     />
     <style>
       /* VOICE  producto acabado: Estook (la app de gestión) tal como se verá
@@ -590,6 +590,204 @@
           overflow-x: auto;
         }
       }
+      .gastos::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 4px;
+        background: var(--neg);
+      }
+      .gastos {
+        background: linear-gradient(135deg, var(--negbg), var(--sup) 60%);
+      }
+      .total-gasto {
+        border-top: 1px solid var(--line2);
+        padding-top: 8px;
+        margin-top: 4px;
+        font-weight: 800;
+        color: var(--neg);
+      }
+
+      /* ── La cocina (Estook TPV, pantalla oscura) ── */
+      .cocina {
+        background: #0e1416;
+        color: #eef1f3;
+        border-radius: 22px;
+        padding: 16px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.6);
+      }
+      .comanda {
+        background: #18232a;
+        border-radius: 16px;
+        border: 3px solid transparent;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .comanda .franja {
+        padding: 6px 12px;
+        font-weight: 800;
+        font-size: 13px;
+        letter-spacing: 0.03em;
+      }
+      .comanda h4 {
+        margin: 0;
+        padding: 10px 12px 4px;
+        font-size: 18px;
+      }
+      .comanda .hora {
+        padding: 0 12px 8px;
+        font-size: 13px;
+        color: #a9b6ba;
+      }
+      .comanda ul {
+        list-style: none;
+        margin: 0;
+        padding: 0 12px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .comanda li {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+        font-size: 16px;
+        font-weight: 700;
+      }
+      .comanda li .x {
+        color: #a9b6ba;
+        min-width: 2ch;
+      }
+      .comanda li.salio {
+        color: #6fd39e;
+      }
+      .comanda.cancelada {
+        border-color: #e5484d;
+        box-shadow: 0 0 0 4px rgba(229, 72, 77, 0.25);
+      }
+      .comanda.cancelada .franja {
+        background: #e5484d;
+        color: #fff;
+        font-size: 15px;
+      }
+      .comanda.cancelada li {
+        text-decoration: line-through;
+        text-decoration-color: rgba(255, 255, 255, 0.5);
+      }
+      .ok {
+        margin: auto 12px 12px;
+        min-height: 52px;
+        border-radius: 14px;
+        background: #fff;
+        color: #b42318;
+        font-weight: 800;
+        font-size: 17px;
+      }
+
+      /* ── La caja: la campana y la hoja ── */
+      .tpv {
+        border-radius: 26px;
+        padding: 14px;
+        background:
+          radial-gradient(70% 60% at 12% 8%, rgba(255, 140, 40, 0.2), transparent 70%),
+          radial-gradient(60% 60% at 90% 90%, rgba(6, 193, 103, 0.14), transparent 70%),
+          light-dark(#efece6, #0a1114);
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        gap: 14px;
+        color: var(--ink);
+      }
+      .vidrio {
+        background: light-dark(rgba(255, 255, 255, 0.72), rgba(23, 34, 39, 0.7));
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 16px;
+        box-shadow: var(--sh);
+      }
+      .aviso {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 12px;
+        border-radius: 14px;
+        background: rgba(229, 72, 77, 0.1);
+        border: 1px solid rgba(229, 72, 77, 0.35);
+      }
+      .aviso .ic {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: #e5484d;
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        flex: none;
+      }
+      .hoja h3 {
+        margin: 0;
+        font-size: 21px;
+      }
+      .plato-cancelado {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 12px;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .segmento {
+        display: inline-flex;
+        border-radius: 999px;
+        border: 1px solid var(--line2);
+        overflow: hidden;
+      }
+      .segmento button {
+        min-height: 44px;
+        padding: 0 14px;
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .segmento button[aria-pressed='true'].hecho {
+        background: var(--neg);
+        color: #fff;
+      }
+      .segmento button[aria-pressed='true'].vuelve {
+        background: var(--bien);
+        color: #fff;
+      }
+      .resumen-hoja {
+        display: grid;
+        gap: 6px;
+        margin: 12px 0;
+        font-size: 14.5px;
+      }
+      .principal {
+        width: 100%;
+        min-height: 54px;
+        border-radius: 16px;
+        background: var(--or);
+        color: #fff;
+        font-weight: 800;
+        font-size: 17px;
+      }
+      @media (max-width: 980px) {
+        .cocina {
+          grid-template-columns: 1fr;
+        }
+        .tpv {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 620px) {
+        .plato-cancelado {
+          grid-template-columns: 1fr;
+        }
+      }
     </style>
   </head>
   <body>
@@ -599,14 +797,17 @@
         Lo que se vende por Uber Eats y Glovo cuenta entero, cada día.
         <b>Arriba, un número: lo vendido</b>
         (la caja más las plataformas). Debajo, de dónde sale: la caja, como hoy, y cada plataforma
-        con su total y, en pequeño, lo que se lleva. El cajón y el arqueo no cambian: ese dinero lo
-        cobran ellas.
+        con su total. <b>Lo que se llevan, aparte, como gasto</b>: nunca se mezcla con lo vendido.
+        El cajón y el arqueo no cambian: ese dinero lo cobran ellas. Y si una plataforma cancela un
+        pedido, la cocina lo ve en rojo y la caja decide qué se llegó a hacer.
       </p>
       <div class="mando" role="group" aria-label="Escenas">
         <button aria-pressed="true" data-escena="dia">1 · Jornadas · un día</button>
         <button aria-pressed="false" data-escena="lista">2 · Jornadas · la lista</button>
         <button aria-pressed="false" data-escena="ventas">3 · Negocio › Ventas</button>
         <button aria-pressed="false" data-escena="movil">4 · En el móvil</button>
+        <button aria-pressed="false" data-escena="cocina">5 · Cancelado · la cocina</button>
+        <button aria-pressed="false" data-escena="caja">6 · Cancelado · la caja</button>
       </div>
 
       <!-- ═══ 1 · Jornadas · un día ═══ -->
@@ -680,15 +881,46 @@
                     >
                     <b class="tabular">64,50 €</b>
                   </div>
-                  <div class="sellevan">
-                    <span>Se llevan <b class="tabular">75,86 €</b> (comisión y envases)</span>
-                    <span>Te quedan <b class="tabular">170,64 €</b></span>
-                  </div>
+                  <div class="fila suave"><span>Lo cobran ellas, con IVA</span></div>
                 </div>
               </div>
               <p class="nota">
                 Lo de las plataformas lo cobran ellas: no es efectivo ni tarjeta, y no cambia el
                 arqueo.
+              </p>
+            </section>
+
+            <section class="tarjeta gastos nuevo">
+              <span class="etiqueta-nuevo">NUEVO</span>
+              <h3>Gastos de las plataformas</h3>
+              <div class="fila">
+                <span class="izq"
+                  ><i class="punto" style="background: var(--uber)"></i>Uber Eats · comisión del 30
+                  %</span
+                ><b class="tabular">54,60 €</b>
+              </div>
+              <div class="fila">
+                <span class="izq"
+                  ><i class="punto" style="background: var(--uber)"></i>Uber Eats · 6 envases</span
+                ><b class="tabular">2,40 €</b>
+              </div>
+              <div class="fila">
+                <span class="izq"
+                  ><i class="punto" style="background: var(--glovo)"></i>Glovo · comisión del 28
+                  %</span
+                ><b class="tabular">18,06 €</b>
+              </div>
+              <div class="fila">
+                <span class="izq"
+                  ><i class="punto" style="background: var(--glovo)"></i>Glovo · 2 envases</span
+                ><b class="tabular">0,80 €</b>
+              </div>
+              <div class="fila total-gasto">
+                <span>Total de gastos</span><b class="tabular">75,86 €</b>
+              </div>
+              <p class="nota">
+                Es un gasto, no una venta. Cada pedido lleva la comisión de Ajustes del día en que
+                llegó.
               </p>
             </section>
 
@@ -870,10 +1102,6 @@
                         pedidos</b
                       ><b class="tabular">3.912,60 €</b>
                     </div>
-                    <div class="sellevan" style="border-top: 0; padding-top: 0">
-                      <span>Se lleva <b class="tabular">1.223,38 €</b> (30 % y envases)</span>
-                      <span>Te quedan <b class="tabular">2.689,22 €</b></span>
-                    </div>
                   </div>
                   <div class="plataforma g">
                     <div class="t">
@@ -881,21 +1109,35 @@
                         ><i class="punto" style="background: var(--glovo)"></i>Glovo · 49 pedidos</b
                       ><b class="tabular">1.467,80 €</b>
                     </div>
-                    <div class="sellevan" style="border-top: 0; padding-top: 0">
-                      <span>Se lleva <b class="tabular">430,58 €</b> (28 % y envases)</span>
-                      <span>Te quedan <b class="tabular">1.037,22 €</b></span>
-                    </div>
                   </div>
                 </div>
-                <div class="sellevan" style="margin-top: 10px">
-                  <span>Se llevan en total <b class="tabular">1.653,96 €</b></span>
-                  <span>Te quedan <b class="tabular">3.726,44 €</b></span>
-                </div>
-                <div class="suave" style="margin-top: 6px">
-                  Con IVA · lo cobran ellas · con la comisión de Ajustes de cada día
-                </div>
+                <div class="suave" style="margin-top: 8px">Con IVA · lo cobran ellas</div>
               </section>
             </div>
+
+            <section class="tarjeta gastos nuevo">
+              <span class="etiqueta-nuevo">NUEVO</span>
+              <h3>Gastos de las plataformas</h3>
+              <div class="fila">
+                <span class="izq"
+                  ><i class="punto" style="background: var(--uber)"></i>Uber Eats · comisión (30 %)
+                  y 124 envases</span
+                ><b class="tabular">1.223,38 €</b>
+              </div>
+              <div class="fila">
+                <span class="izq"
+                  ><i class="punto" style="background: var(--glovo)"></i>Glovo · comisión (28 %) y
+                  49 envases</span
+                ><b class="tabular">430,58 €</b>
+              </div>
+              <div class="fila total-gasto">
+                <span>Total de gastos</span><b class="tabular">1.653,96 €</b>
+              </div>
+              <p class="nota">
+                Aparte de las ventas, para no confundirlo con lo ganado. En el rediseño de Negocio
+                se resta con el género y el personal.
+              </p>
+            </section>
 
             <section class="tarjeta nuevo">
               <span class="etiqueta-nuevo">CAMBIA</span>
@@ -1020,15 +1262,155 @@
                         ><i class="punto" style="background: var(--glovo)"></i>Glovo · 2</span
                       ><b class="tabular">64,50 €</b>
                     </div>
-                    <div class="sellevan">
-                      <span>Se llevan <b class="tabular">75,86 €</b></span>
-                      <span>Te quedan <b class="tabular">170,64 €</b></span>
-                    </div>
+                    <div class="fila suave"><span>Lo cobran ellas</span></div>
                   </div>
                 </div>
                 <p class="nota">Lo de las plataformas lo cobran ellas: no cambia el arqueo.</p>
               </section>
+              <section class="tarjeta gastos">
+                <h3>Gastos de las plataformas</h3>
+                <div class="fila">
+                  <span class="izq"
+                    ><i class="punto" style="background: var(--uber)"></i>Uber Eats</span
+                  ><b class="tabular">57,00 €</b>
+                </div>
+                <div class="fila">
+                  <span class="izq"
+                    ><i class="punto" style="background: var(--glovo)"></i>Glovo</span
+                  ><b class="tabular">18,86 €</b>
+                </div>
+                <div class="fila total-gasto"><span>Total</span><b class="tabular">75,86 €</b></div>
+              </section>
             </main>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══ 5 · Cancelado · la cocina ═══ -->
+      <section class="escena" data-escena="cocina" hidden>
+        <div class="cocina" aria-label="La pantalla de la cocina">
+          <article class="comanda cancelada nuevo">
+            <div class="franja">✕ PEDIDO CANCELADO · UBER EATS</div>
+            <h4>Laura G. · #4F2C1</h4>
+            <div class="hora">Lo ha cancelado el cliente · 21:14</div>
+            <ul>
+              <li class="salio"><span class="x">2</span>Hamburguesa clásica ✓</li>
+              <li><span class="x">1</span>Patatas bravas</li>
+              <li><span class="x">1</span>Coca-Cola</li>
+            </ul>
+            <button class="ok">OK, visto</button>
+          </article>
+          <article class="comanda">
+            <div class="franja" style="background: #1f6f4a">¡MARCHA SEGUNDOS!</div>
+            <h4>Mesa 7</h4>
+            <div class="hora">12 min</div>
+            <ul>
+              <li><span class="x">2</span>Entrecot</li>
+              <li><span class="x">1</span>Lubina</li>
+            </ul>
+          </article>
+          <article class="comanda">
+            <div class="franja" style="background: #2a3a42">PARA LLEVAR</div>
+            <h4>Glovo · #G-218</h4>
+            <div class="hora">6 min</div>
+            <ul>
+              <li><span class="x">1</span>Croquetas de jamón</li>
+              <li><span class="x">2</span>Tortilla de patatas</li>
+            </ul>
+          </article>
+        </div>
+        <div class="explica">
+          <div>
+            <b>Se queda, en rojo</b>
+            <p>
+              La comanda no desaparece de golpe: sale tachada, con «Pedido cancelado» y quién lo
+              canceló.
+            </p>
+          </div>
+          <div>
+            <b>Un solo toque: «OK, visto»</b>
+            <p>
+              Al pulsarlo pasa a Acabados como «Cancelado». La cocina no decide nada más: no le
+              quita tiempo.
+            </p>
+          </div>
+          <div>
+            <b>Lo que ya salió, marcado</b>
+            <p>
+              Lo que la cocina tachó como hecho sale en verde. Con eso se marca solo la hoja de la
+              caja.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══ 6 · Cancelado · la caja ═══ -->
+      <section class="escena" data-escena="caja" hidden>
+        <div class="tpv">
+          <div class="vidrio">
+            <h3 style="margin: 0 0 10px; font-size: 16px">🔔 Avisos</h3>
+            <div class="aviso nuevo">
+              <span class="ic">✕</span>
+              <div>
+                <b>Pedido cancelado · Uber Eats #4F2C1</b>
+                <div class="suave">Laura G. · 21:14 · ¿Se llegó a hacer algo?</div>
+              </div>
+            </div>
+            <p class="nota">
+              La campana se agita una vez, como los demás avisos. Nada se para: se mira cuando se
+              pueda.
+            </p>
+          </div>
+          <div class="vidrio hoja nuevo">
+            <span class="etiqueta-nuevo">NUEVO</span>
+            <h3>Pedido cancelado</h3>
+            <div class="suave" style="margin-bottom: 6px">
+              Uber Eats #4F2C1 · Laura G. · lo ha cancelado el cliente a las 21:14
+            </div>
+            <p style="margin: 6px 0 4px; font-weight: 700">¿Se llegó a hacer algo?</p>
+            <div class="plato-cancelado">
+              <span
+                ><b>2 × Hamburguesa clásica</b><br /><span class="suave"
+                  >Salió de cocina a las 21:12</span
+                ></span
+              >
+              <span class="segmento"
+                ><button class="hecho" aria-pressed="true">Hecho</button
+                ><button class="vuelve" aria-pressed="false">No se empezó</button></span
+              >
+            </div>
+            <div class="plato-cancelado">
+              <span><b>1 × Patatas bravas</b><br /><span class="suave">En marcha</span></span>
+              <span class="segmento"
+                ><button class="hecho" aria-pressed="false">Hecho</button
+                ><button class="vuelve" aria-pressed="true">No se empezó</button></span
+              >
+            </div>
+            <div class="plato-cancelado">
+              <span><b>1 × Coca-Cola</b><br /><span class="suave">Sin servir</span></span>
+              <span class="segmento"
+                ><button class="hecho" aria-pressed="false">Hecho</button
+                ><button class="vuelve" aria-pressed="true">No se empezó</button></span
+              >
+            </div>
+            <div class="resumen-hoja">
+              <div class="fila">
+                <span class="izq"
+                  ><i class="punto" style="background: var(--neg)"></i>A merma, «Pedido
+                  cancelado»</span
+                ><b class="tabular">6,40 € de género</b>
+              </div>
+              <div class="fila">
+                <span class="izq"
+                  ><i class="punto" style="background: var(--bien)"></i>Vuelve al almacén</span
+                ><b>Patatas y Coca-Cola</b>
+              </div>
+            </div>
+            <button class="principal">Guardar</button>
+            <p class="nota">
+              Sale marcado como «Hecho» lo que la cocina ya sacó. Si nadie lo guarda, al cerrar la
+              caja se guarda tal como está.
+            </p>
           </div>
         </div>
       </section>
@@ -1049,10 +1431,10 @@
           </p>
         </div>
         <div>
-          <b>Lo que se llevan, en pequeño</b>
+          <b>Lo que se llevan, como gasto</b>
           <p>
-            La comisión y los envases de cada pedido, con los de Ajustes de ese día, y lo que te
-            queda.
+            La comisión y los envases de cada pedido, con los de Ajustes de ese día, en su tarjeta
+            de gastos, nunca mezclados con lo vendido.
           </p>
         </div>
       </div>

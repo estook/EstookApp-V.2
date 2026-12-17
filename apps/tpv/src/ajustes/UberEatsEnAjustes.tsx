@@ -36,10 +36,13 @@ function laFecha(iso: string, ahora: number): string {
 export function LaTarjetaDeUber({
   uber,
   alCambiar,
+  horario,
   loQueSeLleva,
 }: {
   readonly uber: UberEnLasIntegraciones;
   readonly alCambiar: () => Promise<void>;
+  /** El horario en Uber (M29 · 2): va tras «Aceptar solos», plegado. */
+  readonly horario?: ReactNode;
   /** Su comisión y su envase (0190): van entre «Aceptar solos» y desde cuándo está conectada. */
   readonly loQueSeLleva?: ReactNode;
 }) {
@@ -94,6 +97,7 @@ export function LaTarjetaDeUber({
         disabled={ocupado}
         alCambiar={(puesto) => void hacer('guardar_lo_de_uber', { aceptar_solos: puesto })}
       />
+      {horario}
       {loQueSeLleva}
       <div className="flex flex-wrap items-center gap-e3">
         <span className="grid size-[38px] shrink-0 place-items-center rounded-[12px] bg-[var(--relieve-fuerte)]">

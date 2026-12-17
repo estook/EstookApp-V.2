@@ -9,6 +9,7 @@ import {
 } from '@estook/dominio';
 import { consulta, type Contexto } from '../contrato.ts';
 import { enNombreDelSistema } from '../pago.ts';
+import { elHorarioEnUber, type ElHorarioEnUber } from '../la-carta-en-uber.ts';
 import { elLocalDelServicio, laJornadaDeHoy, type FilaDeLinea } from '../sala.ts';
 import { lasCuentasAbiertasEnElPlano } from './sala.ts';
 import type { PlatoDeGlovo, QuienLoLlevaEnGlovo } from '../../infraestructura/glovo.ts';
@@ -765,6 +766,11 @@ export interface LasIntegraciones {
       { readonly comisionPorcentaje: number | null; readonly envaseCentimos: number | null }
     >
   >;
+  /**
+   * **El horario en Uber** (M29 · 2): el de Google o el propio, que sube con la carta. Nulo sin Uber
+   * conectado o sin la 0168.
+   */
+  readonly horarioEnUber: ElHorarioEnUber | null;
   /** Uber Eats (0183), Glovo (0184) y Just Eat, en Próximamente. */
   readonly plataformas: readonly {
     readonly id: 'uber_eats' | 'glovo' | 'just_eat';
@@ -836,6 +842,7 @@ export async function lasIntegracionesDelLocal(
             },
     },
     loQueSeLleva: { uber_eats: loDe('uber_eats'), glovo: loDe('glovo') },
+    horarioEnUber: tienda === null ? null : await elHorarioEnUber(contexto, localId),
     plataformas: [
       {
         id: 'uber_eats',

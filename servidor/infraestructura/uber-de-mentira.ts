@@ -4,6 +4,7 @@ import {
   UberNoContesta,
   laFirmaEsDeUber,
   type PedidoDeUber,
+  type PlatoDeLaCartaDeUber,
   type TiendaDeUber,
   type Uber,
 } from './uber.ts';
@@ -30,8 +31,39 @@ export interface LoQueApuntaUber {
   readonly pausas: string[];
   readonly retrasos: number[];
   readonly tiempos: number[];
+  /** La carta que «hay en Uber» de cada tienda, para traerla (0190); sin poner, la de la maqueta. */
+  readonly cartas: Map<string, PlatoDeLaCartaDeUber[]>;
+  /** Las cartas subidas, tal cual, con su tienda. */
+  readonly subidas: { tienda: string; carta: unknown }[];
+  /** Lo agotado que se mandó: el plato y hasta cuándo (nulo: se vuelve a vender). */
+  readonly agotados: { tienda: string; plato: string; hasta: string | null }[];
   noContesta: boolean;
 }
+
+/** La carta que ya hay en Uber de siempre: la de la maqueta («Trae tu carta de Uber Eats»). */
+export const LA_CARTA_QUE_HAY_EN_UBER: readonly PlatoDeLaCartaDeUber[] = [
+  {
+    id: 'uber-1',
+    nombre: 'Croquetas de jamón',
+    descripcion: null,
+    precio: 1090,
+    seccion: 'Entrantes',
+  },
+  {
+    id: 'uber-2',
+    nombre: 'Hamburguesa clasica',
+    descripcion: null,
+    precio: 1350,
+    seccion: 'Principales',
+  },
+  {
+    id: 'uber-3',
+    nombre: 'Tarta de la abuela',
+    descripcion: null,
+    precio: 590,
+    seccion: 'Postres',
+  },
+];
 
 /** El pedido de siempre: el de la maqueta. */
 export function unPedidoDeUber(
@@ -88,6 +120,9 @@ export function uberDeMentira({
     pausas: [],
     retrasos: [],
     tiempos: [],
+    cartas: new Map(),
+    subidas: [],
+    agotados: [],
     noContesta: false,
   };
   // La tienda que se conectó la última: a ella van los pedidos de siempre.
@@ -157,6 +192,24 @@ export function uberDeMentira({
     },
     retrasar: async (_token, _tienda, minutos) => {
       lo.retrasos.push(minutos);
+    },
+    traerLaCarta: async (_token, tienda) => {
+      siNoContesta();
+      return lo.cartas.get(tienda) ?? [...LA_CARTA_QUE_HAY_EN_UBER];
+    },
+    subirLaCarta: async (_token, tienda, carta) => {
+      siNoContesta();
+      lo.subidas.push({ tienda, carta });
+    },
+    agotar: async (_token, tienda, plato, hasta) => {
+      siNoContesta();
+      const cuando =
+        hasta === null
+          ? null
+          : Number.isFinite(hasta.getTime())
+            ? hasta.toISOString()
+            : 'sin fecha';
+      lo.agotados.push({ tienda, plato, hasta: cuando });
     },
   };
   return { uber, lo };

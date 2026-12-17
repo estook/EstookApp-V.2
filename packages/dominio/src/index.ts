@@ -1900,3 +1900,33 @@ export type {
   PausaDeUber,
   RetrasoDeUber,
 } from './uber-eats.ts';
+
+// ── La carta en Uber Eats y Glovo (M29 · 2, 0190) ──────────────────────────────
+export {
+  DIAS_DEL_HORARIO,
+  LA_REGLA_DE_SERIE,
+  PARECIDO_PARA_JUNTAR,
+  REDONDEOS_EN_LA_PLATAFORMA,
+  TURNOS_POR_DIA,
+  abreAlgunDia,
+  elHorarioDeGoogle,
+  elHorarioEnCorto,
+  elHorarioEsValido,
+  elHorarioParaUber,
+  esUnaHora,
+  juntarPorElNombre,
+  loQueTeQueda,
+  losCambios,
+  precioEnLaPlataforma,
+} from './la-carta-en-las-plataformas.ts';
+export type {
+  CambioEnLaPlataforma,
+  HorarioDeLaSemana,
+  Juntado,
+  LaReglaDelPrecio,
+  ParaJuntar,
+  PlatoParaComparar,
+  PlatoSubido,
+  RedondeoEnLaPlataforma,
+  Turno,
+} from './la-carta-en-las-plataformas.ts';

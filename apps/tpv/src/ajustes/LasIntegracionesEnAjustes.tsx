@@ -16,6 +16,7 @@ import { HojaDeConectarUber, LaTarjetaDeUber } from './UberEatsEnAjustes.tsx';
 import { HojaDeConectarGlovo, LaTarjetaDeGlovo } from './GlovoEnAjustes.tsx';
 import { elEstadoDeGlovo } from '../llevar/logica.ts';
 import { LoQueSeLleva } from './LoQueSeLleva.tsx';
+import { ElHorarioEnUber } from './ElHorarioEnUber.tsx';
 
 const LOS_NOMBRES: Readonly<Record<LasIntegraciones['plataformas'][number]['id'], string>> = {
   uber_eats: 'Uber Eats',
@@ -182,6 +183,11 @@ export function LasIntegracionesEnAjustes() {
         <LaTarjetaDeUber
           uber={uber}
           alCambiar={releer}
+          {...(ajustes.horarioEnUber === undefined || ajustes.horarioEnUber === null
+            ? {}
+            : {
+                horario: <ElHorarioEnUber horario={ajustes.horarioEnUber} alCambiar={releer} />,
+              })}
           {...(ajustes.loQueSeLleva === undefined
             ? {}
             : {

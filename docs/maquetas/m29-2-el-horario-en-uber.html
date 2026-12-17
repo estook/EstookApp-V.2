@@ -1,0 +1,1006 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Estook · El horario en Uber Eats (M29 · 2)</title>
+    <meta
+      name="description"
+      content="Maqueta de M29 · 2: el horario de la tienda en Uber Eats, en Estook TPV › Ajustes › Integraciones. De serie, el de Google, que no se toca; con «Usar el horario de Google» apagado, cada día a tu manera, con uno o dos turnos o cerrado. Sube a Uber con la carta."
+    />
+    <style>
+      /* VOICE  producto acabado: Estook TPV tal como se verá
+         IDEA   el horario, donde se conecta la plataforma: de serie el de Google, y libertad con orden
+         PICTURE la caja de cristal del rediseño (0162), Ajustes › Integraciones, la tarjeta de Uber Eats
+         COLOUR Uber, su verde; lo que se toca, el naranja de Estook; Google, su azul
+         TYPE   Montserrat, con cifras tabulares
+         LAYOUT arriba las escenas; el aparato en grande; debajo, qué hace cada una */
+      :root {
+        color-scheme: light dark;
+        --pg: light-dark(#e9e6e0, #07090a);
+        --pgink: light-dark(#111c1f, #eef1f3);
+        --pgsuave: light-dark(#56636a, #9fb0b3);
+        --ink: light-dark(#111c1f, #f3f1ec);
+        --ink2: light-dark(#46545a, #b9c4c7);
+        --ink3: light-dark(#66737a, #8d9b9f);
+        --glass: light-dark(rgba(255, 255, 255, 0.66), rgba(23, 34, 39, 0.62));
+        --card: light-dark(rgba(255, 255, 255, 0.92), rgba(36, 51, 58, 0.8));
+        --raise: light-dark(rgba(17, 28, 31, 0.045), rgba(255, 255, 255, 0.055));
+        --raise2: light-dark(rgba(17, 28, 31, 0.08), rgba(255, 255, 255, 0.1));
+        --line: light-dark(rgba(17, 28, 31, 0.09), rgba(255, 255, 255, 0.08));
+        --line2: light-dark(rgba(17, 28, 31, 0.16), rgba(255, 255, 255, 0.16));
+        --hi: light-dark(
+          inset 0 1px 0 rgba(255, 255, 255, 0.9),
+          inset 0 1px 0 rgba(255, 255, 255, 0.07)
+        );
+        --sh: light-dark(
+          0 16px 36px -22px rgba(30, 40, 45, 0.4),
+          0 18px 40px -22px rgba(0, 0, 0, 0.75)
+        );
+        --shc: light-dark(
+          0 8px 22px -14px rgba(30, 40, 45, 0.45),
+          0 10px 26px -14px rgba(0, 0, 0, 0.8)
+        );
+        --or: #ff7a00;
+        --or2: light-dark(#c45a00, #ff9a3d);
+        --orbg: light-dark(rgba(255, 122, 0, 0.13), rgba(255, 122, 0, 0.16));
+        --bien: light-dark(#187648, #4ec98a);
+        --bienbg: light-dark(rgba(24, 118, 72, 0.1), rgba(78, 201, 138, 0.14));
+        --info: light-dark(#1f5f8b, #6fb7e8);
+        --infobg: light-dark(rgba(31, 95, 139, 0.09), rgba(111, 183, 232, 0.14));
+        --ate: light-dark(#8a5a00, #f0ae4e);
+        --atebg: light-dark(rgba(240, 174, 78, 0.22), rgba(240, 174, 78, 0.16));
+        --uber: #06c167;
+        --google: #4285f4;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--pg);
+        color: var(--pgink);
+        font:
+          16px/1.5 Montserrat,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        border: 0;
+        background: none;
+        cursor: pointer;
+      }
+      .band {
+        padding: clamp(24px, 4vw, 52px) max(4vw, 16px);
+        max-width: 1360px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: clamp(30px, 4vw, 46px);
+        line-height: 1.05;
+        margin: 0 0 10px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .lead {
+        color: var(--pgsuave);
+        max-width: 70ch;
+        margin: 0 0 22px;
+      }
+      .mando {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 18px;
+      }
+      .mando button {
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 999px;
+        border: 1px solid var(--line2);
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .mando button[aria-pressed='true'] {
+        background: var(--or);
+        border-color: var(--or);
+        color: #fff;
+      }
+
+      /* ── El aparato ── */
+      .aparato {
+        position: relative;
+        border-radius: 34px;
+        padding: 14px;
+        background:
+          radial-gradient(70% 60% at 12% 8%, rgba(255, 140, 40, 0.22), transparent 70%),
+          radial-gradient(60% 60% at 90% 90%, rgba(6, 193, 103, 0.16), transparent 70%),
+          light-dark(#efece6, #0a1114);
+        box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.45);
+        overflow: hidden;
+      }
+      .vidrio {
+        background: var(--glass);
+        backdrop-filter: blur(24px) saturate(1.5);
+        -webkit-backdrop-filter: blur(24px) saturate(1.5);
+        border: 1px solid var(--line);
+        box-shadow: var(--hi), var(--sh);
+      }
+      .pantalla {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        gap: 12px;
+        min-height: 760px;
+        color: var(--ink);
+      }
+      .lateral {
+        border-radius: 22px;
+        padding: 12px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .lateral h4 {
+        margin: 12px 10px 4px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--ink3);
+      }
+      .lateral h4:first-child {
+        margin-top: 2px;
+      }
+      .lateral span.item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 8px;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .lateral span.item.si {
+        background: var(--orbg);
+        color: var(--or2);
+        font-weight: 800;
+      }
+      .baldosa {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        flex: none;
+      }
+      .baldosa svg {
+        width: 16px;
+        height: 16px;
+      }
+      .b-ag {
+        background: linear-gradient(140deg, #f26b5b, #c8372a);
+      }
+      .b-sa {
+        background: linear-gradient(140deg, #ffad4d, #ff7a00);
+      }
+      .b-pr {
+        background: linear-gradient(140deg, #e7b53c, #c18a07);
+      }
+      .b-in {
+        background: linear-gradient(140deg, #2fd88a, #04964f);
+      }
+      .b-ca {
+        background: linear-gradient(140deg, #47c1a5, #168a70);
+      }
+      .b-fa {
+        background: linear-gradient(140deg, #8aa2b5, #50687a);
+      }
+      .b-ap {
+        background: linear-gradient(140deg, #5a6b75, #2e3b42);
+      }
+      .contenido {
+        border-radius: 22px;
+        padding: 20px 22px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .contenido > header h2 {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 800;
+      }
+      .contenido > header p {
+        margin: 2px 0 0;
+        color: var(--ink3);
+        font-weight: 600;
+        font-size: 14px;
+      }
+
+      /* ── La tarjeta de Uber Eats ── */
+      .tarjeta {
+        border-radius: 20px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        box-shadow: var(--shc);
+        max-width: 720px;
+      }
+      .tarjeta > h3 {
+        margin: 0;
+        padding: 16px 18px 6px;
+        font-size: 18px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .lg-uber {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: #000;
+        color: #fff;
+        font-size: 9px;
+        font-weight: 800;
+        line-height: 0.95;
+        display: grid;
+        place-items: center;
+        align-content: center;
+        text-align: center;
+      }
+      .lg-uber b {
+        display: block;
+        color: var(--uber);
+      }
+      .fila {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 18px;
+        min-height: 64px;
+      }
+      .fila + .fila,
+      .fila + .desplegado,
+      .desplegado + .fila {
+        border-top: 1px solid var(--line);
+      }
+      .icono {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        color: #fff;
+      }
+      .icono svg {
+        width: 18px;
+        height: 18px;
+      }
+      .i-tienda {
+        background: var(--infobg);
+        color: var(--info);
+      }
+      .i-hora {
+        background: linear-gradient(140deg, #6fb7e8, #2f6fb0);
+      }
+      .i-comision {
+        background: #d6618a;
+      }
+      .i-enchufe {
+        background: var(--raise2);
+        color: var(--ink2);
+      }
+      .t {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        font-weight: 700;
+        font-size: 15px;
+        line-height: 1.25;
+      }
+      .t small {
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--ink3);
+        margin-top: 2px;
+      }
+      .conectada {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 800;
+        color: var(--bien);
+      }
+      .conectada::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--uber);
+        box-shadow: 0 0 0 4px var(--bienbg);
+      }
+      .interruptor {
+        width: 50px;
+        height: 30px;
+        border-radius: 999px;
+        background: var(--raise2);
+        position: relative;
+        flex: none;
+      }
+      .interruptor::after {
+        content: '';
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+        transition: transform 0.15s;
+      }
+      .interruptor[aria-checked='true'] {
+        background: var(--or);
+      }
+      .interruptor[aria-checked='true']::after {
+        transform: translateX(20px);
+      }
+      .interruptor[aria-disabled='true'] {
+        opacity: 0.45;
+      }
+      .campo {
+        height: 40px;
+        min-width: 76px;
+        padding: 0 10px;
+        border-radius: 10px;
+        border: 1px solid var(--line2);
+        background: var(--raise2);
+        font-weight: 800;
+        display: inline-grid;
+        place-items: center;
+        font-variant-numeric: tabular-nums;
+      }
+      .rojo {
+        color: light-dark(#b3261e, #f0796c);
+        font-weight: 800;
+        font-size: 14px;
+        padding: 8px 12px;
+      }
+      .resumen {
+        font-weight: 700;
+        font-size: 13.5px;
+        color: var(--ink2);
+        text-align: right;
+        line-height: 1.3;
+      }
+      .resumen b {
+        display: block;
+        color: var(--ink);
+      }
+      .chevron {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: var(--raise2);
+        flex: none;
+        transition: transform 0.15s;
+      }
+      .chevron svg {
+        width: 18px;
+        height: 18px;
+      }
+      .abierto .chevron {
+        transform: rotate(180deg);
+      }
+
+      /* ── El horario desplegado ── */
+      .desplegado {
+        padding: 4px 18px 18px 68px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .google {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: var(--infobg);
+      }
+      .g {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #fff;
+        color: var(--google);
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 16px;
+        flex: none;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+      }
+      .dias {
+        display: flex;
+        flex-direction: column;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        overflow: hidden;
+        transition: opacity 0.15s;
+      }
+      .dias.opaco {
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      .dia {
+        display: grid;
+        grid-template-columns: 96px 1fr auto;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 12px;
+        min-height: 56px;
+      }
+      .dia + .dia {
+        border-top: 1px solid var(--line);
+      }
+      .dia > b {
+        font-size: 14.5px;
+      }
+      .turnos {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .turno {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 700;
+        color: var(--ink3);
+      }
+      .mas {
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 999px;
+        border: 1.5px dashed var(--line2);
+        font-weight: 700;
+        font-size: 13px;
+        color: var(--or2);
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .mas svg {
+        width: 14px;
+        height: 14px;
+      }
+      .quitar {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: var(--ink3);
+      }
+      .quitar svg {
+        width: 14px;
+        height: 14px;
+      }
+      .cerrado {
+        color: var(--ink3);
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .pastilla {
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 999px;
+        font-weight: 800;
+        font-size: 12.5px;
+        display: inline-flex;
+        align-items: center;
+      }
+      .p-abierto {
+        background: var(--bienbg);
+        color: var(--bien);
+      }
+      .p-cerrado {
+        background: var(--raise2);
+        color: var(--ink2);
+      }
+      .nota {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--ink2);
+      }
+      .nota .icono {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+      }
+      .nota .icono svg {
+        width: 15px;
+        height: 15px;
+      }
+      .nota.ate {
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: var(--atebg);
+        color: var(--ate);
+      }
+
+      /* ── Lo que hace cada una ── */
+      .explica {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin-top: 22px;
+      }
+      .explica div {
+        border-radius: 18px;
+        padding: 16px;
+        background: light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.05));
+        border: 1px solid var(--line);
+      }
+      .explica b {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .explica p {
+        margin: 0;
+        color: var(--pgsuave);
+        font-size: 14.5px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 900px) {
+        .pantalla {
+          grid-template-columns: 1fr;
+        }
+        .lateral {
+          display: none;
+        }
+        .explica {
+          grid-template-columns: 1fr;
+        }
+        .desplegado {
+          padding-left: 18px;
+        }
+        .dia {
+          grid-template-columns: 1fr auto;
+        }
+        .dia .turnos {
+          grid-column: 1 / -1;
+          grid-row: 2;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-reloj" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+        <path
+          d="M12 7v5l3 2"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </symbol>
+      <symbol id="i-abajo" viewBox="0 0 24 24">
+        <path
+          d="m6 9 6 6 6-6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </symbol>
+      <symbol id="i-mas" viewBox="0 0 24 24">
+        <path
+          d="M12 5v14M5 12h14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+        />
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 24 24">
+        <path
+          d="M6 6l12 12M18 6 6 18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+        />
+      </symbol>
+      <symbol id="i-chincheta" viewBox="0 0 24 24">
+        <path
+          d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        />
+        <circle cx="12" cy="10" r="2.5" fill="currentColor" />
+      </symbol>
+      <symbol id="i-dinero" viewBox="0 0 24 24">
+        <rect
+          x="3"
+          y="6"
+          width="18"
+          height="12"
+          rx="2.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        />
+        <circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="2" />
+      </symbol>
+      <symbol id="i-enchufe" viewBox="0 0 24 24">
+        <path
+          d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </symbol>
+      <symbol id="i-subir" viewBox="0 0 24 24">
+        <path
+          d="M12 16V4M7 9l5-5 5 5M5 20h14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </symbol>
+      <symbol id="i-ojo" viewBox="0 0 24 24">
+        <path
+          d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        />
+        <circle cx="12" cy="12" r="2.8" fill="currentColor" />
+      </symbol>
+      <symbol id="i-rejilla" viewBox="0 0 24 24">
+        <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="currentColor" />
+      </symbol>
+      <symbol id="i-caja" viewBox="0 0 24 24">
+        <path
+          d="M3 8h18v11H3zM3 8l2-4h14l2 4"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linejoin="round"
+        />
+      </symbol>
+    </svg>
+
+    <section class="band">
+      <h1>El horario en Uber Eats</h1>
+      <p class="lead">
+        En Estook TPV › Ajustes › Integraciones, en la tarjeta de Uber Eats.
+        <b>De serie, el de Google</b>, que no se toca. Si quieres abrir Uber más tarde o cerrarlo
+        antes, apagas «Usar el horario de Google» y lo cambias. Sube a Uber con la carta.
+      </p>
+      <div class="mando" role="group" aria-label="Escenas">
+        <button data-e="cerrado" aria-pressed="true">Plegado</button>
+        <button data-e="google" aria-pressed="false">Con el de Google</button>
+        <button data-e="tuyo" aria-pressed="false">A tu manera</button>
+        <button data-e="singoogle" aria-pressed="false">Sin Google</button>
+      </div>
+
+      <div class="aparato">
+        <div class="pantalla">
+          <nav class="lateral vidrio" aria-label="Ajustes">
+            <h4>El servicio</h4>
+            <span class="item"
+              ><span class="baldosa b-ag"
+                ><svg><use href="#i-x" /></svg></span
+              >Agotados</span
+            >
+            <span class="item"
+              ><span class="baldosa b-sa"
+                ><svg><use href="#i-rejilla" /></svg></span
+              >La sala</span
+            >
+            <span class="item"
+              ><span class="baldosa b-pr"
+                ><svg><use href="#i-caja" /></svg></span
+              >Productos</span
+            >
+            <span class="item si"
+              ><span class="baldosa b-in"
+                ><svg><use href="#i-enchufe" /></svg></span
+              >Integraciones</span
+            >
+            <h4>El dinero</h4>
+            <span class="item"
+              ><span class="baldosa b-ca"
+                ><svg><use href="#i-caja" /></svg></span
+              >La caja</span
+            >
+            <span class="item"
+              ><span class="baldosa b-fa"
+                ><svg><use href="#i-dinero" /></svg></span
+              >Facturación</span
+            >
+            <h4>Los aparatos</h4>
+            <span class="item"
+              ><span class="baldosa b-ap"
+                ><svg><use href="#i-rejilla" /></svg></span
+              >Aparatos</span
+            >
+          </nav>
+
+          <div class="contenido vidrio">
+            <header>
+              <h2>Integraciones</h2>
+              <p>Lo que pidan en cada plataforma entra en Para llevar.</p>
+            </header>
+
+            <section class="tarjeta" aria-label="Uber Eats">
+              <h3>
+                <span class="lg-uber">Uber<b>Eats</b></span
+                >Uber Eats
+              </h3>
+              <div class="fila">
+                <span class="icono i-tienda"
+                  ><svg><use href="#i-chincheta" /></svg
+                ></span>
+                <span class="t"
+                  >Tu tienda: Estook Test Restaurant<small
+                    >Sus pedidos entran en Para llevar</small
+                  ></span
+                >
+                <span class="conectada">Conectada</span>
+              </div>
+              <div class="fila">
+                <span class="icono i-tienda"
+                  ><svg><use href="#i-ojo" /></svg
+                ></span>
+                <span class="t"
+                  >Aceptar solos<small
+                    >Entran aceptados con su tiempo, y suenan igual. Los acepta la caja
+                    encendida.</small
+                  ></span
+                >
+                <span class="interruptor" role="switch" aria-checked="false"></span>
+              </div>
+
+              <!-- Lo nuevo: el horario en Uber -->
+              <div class="fila" id="filaHorario">
+                <span class="icono i-hora"
+                  ><svg><use href="#i-reloj" /></svg
+                ></span>
+                <span class="t"
+                  >Horario en Uber<small id="deDonde">El de Google · sube con la carta</small></span
+                >
+                <span class="resumen" id="resumen"
+                  ><b>Lun a jue 13:00–16:00 · 20:00–23:30</b>Vie a dom, hasta las 00:30</span
+                >
+                <span class="chevron" aria-hidden="true"
+                  ><svg><use href="#i-abajo" /></svg
+                ></span>
+              </div>
+              <div class="desplegado" id="desplegado" hidden>
+                <div class="google" id="cajaGoogle">
+                  <span class="g" aria-hidden="true">G</span>
+                  <span class="t"
+                    >Usar el horario de Google<small id="googleDice"
+                      >Se pone al día solo cuando lo cambias en Google</small
+                    ></span
+                  >
+                  <span class="interruptor" role="switch" id="intGoogle" aria-checked="true"></span>
+                </div>
+                <div class="dias" id="dias"></div>
+                <p class="nota" id="notaSubir">
+                  <span class="icono i-hora"
+                    ><svg><use href="#i-subir" /></svg
+                  ></span>
+                  <span
+                    >Cambia en Uber al pulsar <b>«Subir a Uber Eats»</b>, en Carta › Carta
+                    online.</span
+                  >
+                </p>
+              </div>
+
+              <div class="fila">
+                <span class="icono i-comision"
+                  ><svg><use href="#i-dinero" /></svg
+                ></span>
+                <span class="t"
+                  >Lo que se lleva Uber Eats<small
+                    >Su comisión, para saber lo que te deja</small
+                  ></span
+                >
+                <span class="campo">30</span><b>%</b>
+              </div>
+              <div class="fila">
+                <span class="icono i-enchufe"
+                  ><svg><use href="#i-enchufe" /></svg
+                ></span>
+                <span class="t">Conectado desde el 16 de diciembre<small>Por Richi</small></span>
+                <button class="rojo">Desconectar</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <div class="explica">
+        <div>
+          <b>De serie, el de Google</b>
+          <p>
+            El que tiene tu local en Google, sin escribir nada. Si lo cambias en Google, Estook lo
+            trae solo y Uber lo recibe con la próxima subida.
+          </p>
+        </div>
+        <div>
+          <b>A tu manera, con orden</b>
+          <p>
+            Apagas «Usar el horario de Google» y cada día es tuyo: uno o dos turnos, o cerrado (se
+            toca «Abierto»). Sale ya puesto con el de Google, para cambiar solo lo que haga falta
+            (abrir Uber a las 13:30).
+          </p>
+        </div>
+        <div>
+          <b>Uber lo deja</b>
+          <p>
+            Uber saca el horario de la tienda de la carta que se sube: cada día con sus turnos. Por
+            eso sube con «Subir a Uber Eats», como un cambio más.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <script>
+      const HORARIO = [
+        [
+          'Lunes',
+          [
+            ['13:00', '16:00'],
+            ['20:00', '23:30'],
+          ],
+        ],
+        [
+          'Martes',
+          [
+            ['13:00', '16:00'],
+            ['20:00', '23:30'],
+          ],
+        ],
+        [
+          'Miércoles',
+          [
+            ['13:00', '16:00'],
+            ['20:00', '23:30'],
+          ],
+        ],
+        [
+          'Jueves',
+          [
+            ['13:00', '16:00'],
+            ['20:00', '23:30'],
+          ],
+        ],
+        [
+          'Viernes',
+          [
+            ['13:00', '16:00'],
+            ['20:00', '00:30'],
+          ],
+        ],
+        [
+          'Sábado',
+          [
+            ['13:00', '16:30'],
+            ['20:00', '00:30'],
+          ],
+        ],
+        ['Domingo', [['13:00', '16:30']]],
+      ];
+      const TUYO = HORARIO.map(([d, t]) =>
+        d === 'Lunes' ? [d, []] : d === 'Domingo' ? [d, [['13:30', '16:30']]] : [d, t],
+      );
+      function pintar(dias, editable) {
+        const caja = document.getElementById('dias');
+        caja.innerHTML = '';
+        for (const [dia, turnos] of dias) {
+          const fila = document.createElement('div');
+          fila.className = 'dia';
+          const nombre = document.createElement('b');
+          nombre.textContent = dia;
+          const t = document.createElement('div');
+          t.className = 'turnos';
+          if (turnos.length === 0 && !editable) {
+            const c = document.createElement('span');
+            c.className = 'cerrado';
+            c.textContent = 'Cerrado todo el día';
+            t.append(c);
+          }
+          turnos.forEach(([a, b], i) => {
+            const tu = document.createElement('span');
+            tu.className = 'turno';
+            tu.innerHTML = `<span class="campo">${a}</span>–<span class="campo">${b}</span>`;
+            if (editable && i > 0) {
+              tu.innerHTML +=
+                '<button class="quitar" aria-label="Quitar el turno"><svg><use href="#i-x"/></svg></button>';
+            }
+            t.append(tu);
+          });
+          if (editable && turnos.length < 2) {
+            const m = document.createElement('button');
+            m.className = 'mas';
+            m.innerHTML = `<svg><use href="#i-mas"/></svg>${turnos.length === 0 ? 'Abrir' : 'Turno'}`;
+            t.append(m);
+          }
+          const p = document.createElement(editable ? 'button' : 'span');
+          p.className = 'pastilla ' + (turnos.length === 0 ? 'p-cerrado' : 'p-abierto');
+          p.textContent = turnos.length === 0 ? 'Cerrado' : 'Abierto';
+          fila.append(nombre, t, p);
+          caja.append(fila);
+        }
+        caja.classList.toggle('opaco', !editable);
+      }
+      function escena(e) {
+        document
+          .querySelectorAll('.mando button')
+          .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.e === e)));
+        const abierto = e !== 'cerrado';
+        document.getElementById('filaHorario').classList.toggle('abierto', abierto);
+        document.getElementById('desplegado').hidden = !abierto;
+        const int = document.getElementById('intGoogle');
+        const dice = document.getElementById('googleDice');
+        const deDonde = document.getElementById('deDonde');
+        const resumen = document.getElementById('resumen');
+        int.removeAttribute('aria-disabled');
+        if (e === 'cerrado' || e === 'google') {
+          int.setAttribute('aria-checked', 'true');
+          dice.textContent = 'Se pone al día solo cuando lo cambias en Google';
+          deDonde.textContent = 'El de Google · sube con la carta';
+          resumen.innerHTML =
+            '<b>Lun a jue 13:00–16:00 · 20:00–23:30</b>Vie a dom, hasta las 00:30';
+          pintar(HORARIO, false);
+        } else if (e === 'tuyo') {
+          int.setAttribute('aria-checked', 'false');
+          dice.textContent = 'Apagado: el horario de abajo es el tuyo';
+          deDonde.textContent = 'El tuyo · sube con la carta';
+          resumen.innerHTML = '<b>Mar a sáb 13:00–16:00 · 20:00–23:30</b>Lunes cerrado';
+          pintar(TUYO, true);
+        } else {
+          int.setAttribute('aria-checked', 'false');
+          int.setAttribute('aria-disabled', 'true');
+          dice.textContent = 'Tu local no está en Google: ponlo en Estook › Ajustes › Tu local';
+          deDonde.textContent = 'El tuyo · sube con la carta';
+          resumen.innerHTML = '<b>Sin poner</b>Uber no abre sin horario';
+          pintar(
+            HORARIO.map(([d]) => [d, []]),
+            true,
+          );
+        }
+      }
+      document
+        .querySelectorAll('.mando button')
+        .forEach((b) => b.addEventListener('click', () => escena(b.dataset.e)));
+      escena('cerrado');
+    </script>
+  </body>
+</html>

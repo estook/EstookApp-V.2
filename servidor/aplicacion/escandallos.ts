@@ -8,6 +8,8 @@ import {
   jornadaDe,
   porRacion,
   precioEnElCanal,
+  precioEnLaPlataforma,
+  type LaReglaDelPrecio,
   type CanalParaElMargen,
   type CategoriaFiscal,
   type ElaboracionDelEscandallo,
@@ -23,6 +25,7 @@ import {
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { elRelojYElFisco, elTipoDeRestauracion } from './desviacion.ts';
 import { losCanalesDelLocal, type UnCanal } from './canales-del-local.ts';
+import { hayCartaEnUberEnLaBase, laCartaEnUberGuardada } from './la-carta-en-uber.ts';
 
 /**
  * Lo que comparten las fichas y el escandallo (M9 · 2, 0087): leer de una vez las
@@ -416,6 +419,11 @@ export interface LoDeLaCuenta {
   readonly iva: number | null;
   readonly objetivo: number | null;
   readonly canales: readonly UnCanal[];
+  /**
+   * **La regla del precio de cada plataforma** (M29 · 2): en Uber, sin precio fijo, el plato vale el
+   * de sala más su tanto por ciento, y con ese precio se saca su margen.
+   */
+  readonly reglas?: Partial<Record<string, LaReglaDelPrecio>>;
 }
 
 /** Lo que pide el margen y que no es del plato: el IVA del local, su objetivo y sus canales. */
@@ -429,11 +437,18 @@ export async function loDeLaCuenta(contexto: Contexto, localId: string): Promise
     `,
     losCanalesDelLocal(contexto, localId, true),
   ]);
+  // La regla de Uber, solo si el local vende en Uber: la sala y la caja también lo leen.
+  const conUber = canales.some((c) => c.activo && c.canal === 'uber_eats');
+  const regla =
+    conUber && (await hayCartaEnUberEnLaBase(contexto))
+      ? (await laCartaEnUberGuardada(contexto, localId)).regla
+      : null;
   const valor = objetivos[0]?.valor;
   return {
     iva,
     objetivo: valor === null || valor === undefined ? null : Number(valor),
     canales: canales.filter((c) => c.activo),
+    ...(regla === null ? {} : { reglas: { uber_eats: regla } }),
   };
 }
 
@@ -459,7 +474,21 @@ export function elEscandalloDe(
   const conLineas = (receta?.lineas.length ?? 0) > 0;
   const deUnaRacion = conLineas ? porRacion(coste.milesimas, receta?.raciones) : null;
   const canales: CanalParaElMargen[] = cuenta.canales.map((c) => {
-    const vale = precioEnElCanal(plato.precioCentimos, plato.precios[c.canal]);
+    const regla = cuenta.reglas?.[c.canal];
+    const vale =
+      regla === undefined
+        ? precioEnElCanal(plato.precioCentimos, plato.precios[c.canal])
+        : (() => {
+            const enUber = precioEnLaPlataforma(
+              plato.precioCentimos,
+              plato.precios[c.canal],
+              regla,
+            );
+            return {
+              centimos: enUber.centimos,
+              igualQueSala: !enUber.aMano && regla.porcentaje === 0,
+            };
+          })();
     return {
       canal: c.canal,
       nombre: c.nombre,

@@ -11,6 +11,7 @@ import { apuntarParaElMovil, asegurarLosCanales } from '../chat.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elRelojYElFisco } from '../desviacion.ts';
 import { elLocalDeLaCarta } from '../consultas/mi-carta.ts';
+import { apuntarLoAgotadoParaUber, mandarLoAgotadoAUber } from '../la-carta-en-uber.ts';
 
 /**
  * Marcar un plato agotado, y que vuelva (M10 · 1, decisión 0102; Auditoría de Flujos 2.4).
@@ -159,6 +160,9 @@ export const marcarAgotado = comando<
     // Lo que ya estaba agotado se pone al día sin avisar otra vez.
     if (yaLoEstaba.length === 0)
       await avisarAlEquipo(contexto, localId, entrada.plato_id, plato.nombre);
+    // Y a Uber Eats, al momento (M29 · 2). Si Uber no contesta, lo vuelve a intentar el reloj.
+    await apuntarLoAgotadoParaUber(contexto, entrada.plato_id, hastaEnLaBase);
+    await mandarLoAgotadoAUber(contexto, localId, entrada.plato_id);
 
     return {
       platoId: entrada.plato_id,
@@ -192,6 +196,9 @@ export const quitarAgotado = comando<{ plato_id: string }, { platoId: string; es
       `;
       if (canal[0] !== undefined) await tocarElCanal(contexto, canal[0].id);
     }
+    // En Uber Eats vuelve a venderse al momento (M29 · 2).
+    await apuntarLoAgotadoParaUber(contexto, entrada.plato_id, null);
+    await mandarLoAgotadoAUber(contexto, localId, entrada.plato_id);
     return { platoId: entrada.plato_id, estaba };
   },
 });

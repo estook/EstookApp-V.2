@@ -137,6 +137,10 @@ const uberDeMentira: Uber = {
   retrasar: async (_token, _tienda, minutos) => {
     lo.retrasos.push(minutos);
   },
+  // La carta (M29 · 2) se prueba en «la-carta-en-uber.prueba.ts».
+  traerLaCarta: async () => [],
+  subirLaCarta: async () => undefined,
+  agotar: async () => undefined,
 };
 
 const quien = () => ({ tokenDeSesion: null, correlacionId: crypto.randomUUID() });

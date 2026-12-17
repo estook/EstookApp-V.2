@@ -489,6 +489,95 @@ export function laIntegracionEstaActiva(leido: unknown): boolean {
   return datos['integration_enabled'] === true || datos['pos_integration_enabled'] === true;
 }
 
+// ── La carta (M29 · 2, 0190) ─────────────────────────────────────────────────
+
+/**
+ * Un plato de la carta que ya hay en Uber, para juntarlo con la de Estook la primera vez (0190,
+ * apartado 5, punto 4). `GET /v2/eats/stores/{store_id}/menus` contesta la misma forma que se sube:
+ * `items[]` con `id`, `title` y `price_info.price` (céntimos), y `categories[].entities[]` con los
+ * platos de cada sección (referencia «Get Menu» y «Upload Menu», leídas el 17-dic).
+ */
+export interface PlatoDeLaCartaDeUber {
+  readonly id: string;
+  readonly nombre: string;
+  readonly descripcion: string | null;
+  readonly precio: number | null;
+  readonly seccion: string | null;
+}
+
+/** El texto de un `MultiLanguageText` (`{translations: {"es_es": "…"}}`): el castellano, o el primero. */
+function elTextoDeUber(valor: unknown, largo = 200): string | null {
+  const traducciones = objeto(objeto(valor)['translations']);
+  return (
+    texto(traducciones['es_es'], largo) ??
+    texto(traducciones['es'], largo) ??
+    Object.values(traducciones)
+      .map((t) => texto(t, largo))
+      .find((t) => t !== null) ??
+    null
+  );
+}
+
+/** El texto como lo pide Uber: un solo idioma, el castellano de España (`es_es`). */
+export function textoParaUber(valor: string): { translations: Record<string, string> } {
+  return { translations: { es_es: valor } };
+}
+
+export function laCartaQueHayEnUber(respuesta: unknown): PlatoDeLaCartaDeUber[] {
+  const datos = objeto(respuesta);
+  const seccionDe = new Map<string, string>();
+  for (const c of lista(datos['categories'])) {
+    const categoria = objeto(c);
+    const nombre = elTextoDeUber(categoria['title'], 120);
+    for (const e of lista(categoria['entities'])) {
+      const id = texto(objeto(e)['id'], 120);
+      if (id !== null && nombre !== null && !seccionDe.has(id)) seccionDe.set(id, nombre);
+    }
+  }
+  // Los platos que sirven de opción (en un grupo) no son platos de la carta: solo los de una sección.
+  return lista(datos['items']).flatMap((i) => {
+    const plato = objeto(i);
+    const id = texto(plato['id'], 120);
+    const nombre = elTextoDeUber(plato['title'], 120);
+    if (id === null || nombre === null || !seccionDe.has(id)) return [];
+    const precio = objeto(plato['price_info'])['price'];
+    return [
+      {
+        id,
+        nombre,
+        descripcion: elTextoDeUber(plato['description'], 500),
+        precio:
+          typeof precio === 'number' && Number.isInteger(precio) && precio >= 0 ? precio : null,
+        seccion: seccionDe.get(id) ?? null,
+      },
+    ];
+  });
+}
+
+/**
+ * Lo agotado de un plato, como lo pide Uber (`POST /v2/eats/stores/{store_id}/menus/items/{item_id}`,
+ * «Update Item»: solo cambia lo que se manda). `suspension_info.suspension.suspend_until` en segundos
+ * Unix; para volver a venderlo, un momento pasado. «Sin fecha» es el de su ejemplo, 8640000000.
+ */
+export const SIN_FECHA_EN_UBER_S = 8_640_000_000;
+
+export function cuerpoDelAgotado(hasta: Date | null, ahora: Date) {
+  const segundos =
+    hasta === null
+      ? Math.floor(ahora.getTime() / 1000) - 60
+      : Number.isFinite(hasta.getTime())
+        ? Math.min(Math.floor(hasta.getTime() / 1000), SIN_FECHA_EN_UBER_S)
+        : SIN_FECHA_EN_UBER_S;
+  return {
+    suspension_info: {
+      suspension: {
+        suspend_until: segundos,
+        ...(hasta === null ? {} : { reason: 'Agotado' }),
+      },
+    },
+  };
+}
+
 // ── El puerto ────────────────────────────────────────────────────────────────
 
 /** Uber no contesta, o contesta un 5xx: se puede reintentar. */
@@ -554,10 +643,25 @@ export interface Uber {
   abrir(token: string, tiendaId: string): Promise<void>;
   ponerElTiempo(token: string, tiendaId: string, minutos: number): Promise<void>;
   retrasar(token: string, tiendaId: string, minutos: number, hasta: Date): Promise<void>;
+  /** La carta que hay en Uber, para juntarla con la de Estook la primera vez (0190). */
+  traerLaCarta(token: string, tiendaId: string): Promise<PlatoDeLaCartaDeUber[]>;
+  /** Sube la carta entera (`PUT /v2/eats/stores/{id}/menus`): sustituye la que hay. */
+  subirLaCarta(token: string, tiendaId: string, carta: unknown): Promise<void>;
+  /** Agota un plato en Uber hasta ese momento, o lo vuelve a vender (nulo). */
+  agotar(
+    token: string,
+    tiendaId: string,
+    platoId: string,
+    hasta: Date | null,
+    ahora: Date,
+  ): Promise<void>;
 }
 
 /** Ocho segundos: el pedido tiene que estar en la pantalla antes de los 90 de Uber. */
 const ESPERA_MAXIMA_MS = 8_000;
+
+/** La carta entera, con sus fotos, tarda más: treinta segundos (nadie espera un pedido detrás). */
+const ESPERA_DE_LA_CARTA_MS = 30_000;
 
 /**
  * El de verdad. **Nulo sin `UBER_CLIENT_ID` o sin `UBER_CLIENT_SECRET`**: entonces Uber Eats sale
@@ -575,10 +679,11 @@ export function uberDeVerdad(
   const dominios = DOMINIOS_DE_UBER[entorno];
 
   async function pedir(
-    metodo: 'GET' | 'POST' | 'DELETE',
+    metodo: 'GET' | 'POST' | 'PUT' | 'DELETE',
     direccion: string,
     token: string,
     cuerpo?: unknown,
+    espera = ESPERA_MAXIMA_MS,
   ): Promise<unknown> {
     let respuesta: Response;
     try {
@@ -590,7 +695,7 @@ export function uberDeVerdad(
           ...(cuerpo === undefined ? {} : { 'Content-Type': 'application/json' }),
         },
         ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }),
-        signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),
+        signal: AbortSignal.timeout(espera),
       });
     } catch (fallo) {
       throw new UberNoContesta(null, fallo instanceof Error ? fallo.name : 'sin respuesta');
@@ -632,6 +737,7 @@ export function uberDeVerdad(
 
   const pedido = (id: string) => `${dominios.api}/v1/delivery/order/${encodeURIComponent(id)}`;
   const tienda = (id: string) => `${dominios.api}/v1/delivery/store/${encodeURIComponent(id)}`;
+  const carta = (id: string) => `${dominios.api}/v2/eats/stores/${encodeURIComponent(id)}/menus`;
 
   return {
     entorno,
@@ -758,6 +864,25 @@ export function uberDeVerdad(
         `${tienda(tiendaId)}/update-store-prep-time`,
         suyo,
         cuerpoDelRetraso(minutos, hasta),
+      );
+    },
+
+    async traerLaCarta(suyo, tiendaId) {
+      return laCartaQueHayEnUber(
+        await pedir('GET', carta(tiendaId), suyo, undefined, ESPERA_DE_LA_CARTA_MS),
+      );
+    },
+
+    async subirLaCarta(suyo, tiendaId, laCarta) {
+      await pedir('PUT', carta(tiendaId), suyo, laCarta, ESPERA_DE_LA_CARTA_MS);
+    },
+
+    async agotar(suyo, tiendaId, platoId, hasta, ahora) {
+      await pedir(
+        'POST',
+        `${carta(tiendaId)}/items/${encodeURIComponent(platoId)}`,
+        suyo,
+        cuerpoDelAgotado(hasta, ahora),
       );
     },
   };

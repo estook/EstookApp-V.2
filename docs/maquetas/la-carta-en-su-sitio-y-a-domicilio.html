@@ -2974,7 +2974,7 @@
       }
       .cab-d {
         display: grid;
-        grid-template-columns: 40px 1fr 64px 76px 44px 84px;
+        grid-template-columns: 40px 1fr 64px 104px 44px 84px;
         gap: 10px;
         font-size: 11.5px;
         color: var(--tx3);
@@ -3008,7 +3008,7 @@
       }
       .fila-d {
         display: grid;
-        grid-template-columns: 40px 1fr 64px 76px 44px 84px;
+        grid-template-columns: 40px 1fr 64px 104px 44px 84px;
         gap: 10px;
         align-items: center;
         padding: 6px 0;
@@ -3055,6 +3055,18 @@
       }
       .fila-d .canal.mano {
         color: var(--or2);
+      }
+      .comision-d {
+        margin: 10px 0 0;
+        padding-top: 10px;
+        border-top: 1px solid var(--borde);
+        font-size: 13px;
+        color: var(--tx2);
+      }
+      .fila-d .canal small,
+      .fila-mu .queda {
+        color: var(--bien);
+        font-weight: 600;
       }
       .fila-d .iva {
         font-size: 11.5px;
@@ -4473,14 +4485,16 @@
                     <div class="fila-d">
                       <span><i class="sw"></i></span>
                       <span><b>Croquetas de jamón</b><small>Con foto · Gluten, leche</small></span>
-                      <span class="sala">9,50 €</span><span class="canal">10,90 €</span>
+                      <span class="sala">9,50 €</span
+                      ><span class="canal">10,90 €<small>te quedan 7,63 €</small></span>
                       <span><i class="iva tc">10 %</i></span>
                       <span><i class="pill verde">Subido</i></span>
                     </div>
                     <div class="fila-d">
                       <span><i class="sw"></i></span>
                       <span><b>Ensalada de tomate</b><small>Con foto · Pescado</small></span>
-                      <span class="sala">12,00 €</span><span class="canal mano">13,50 €</span>
+                      <span class="sala">12,00 €</span
+                      ><span class="canal mano">13,50 €<small>te quedan 9,45 €</small></span>
                       <span><i class="iva tc">10 %</i></span>
                       <span><i class="pill naranja">Sin subir</i></span>
                     </div>
@@ -4490,7 +4504,8 @@
                         ><b>Arroz meloso de setas</b
                         ><small>Agotado en Estook a las 13:05</small></span
                       >
-                      <span class="sala">16,00 €</span><span class="canal">18,40 €</span>
+                      <span class="sala">16,00 €</span
+                      ><span class="canal">18,40 €<small>te quedan 12,88 €</small></span>
                       <span><i class="iva tc">10 %</i></span>
                       <span><i class="pill roja">Agotado</i></span>
                     </div>
@@ -4500,7 +4515,8 @@
                       <span
                         ><b>Hamburguesa IKATZ</b><small>Punto de la carne · 3 opciones</small></span
                       >
-                      <span class="sala">14,50 €</span><span class="canal">16,70 €</span>
+                      <span class="sala">14,50 €</span
+                      ><span class="canal">16,70 €<small>te quedan 11,69 €</small></span>
                       <span><i class="iva tc">10 %</i></span>
                       <span><i class="pill verde">Subido</i></span>
                     </div>
@@ -4525,7 +4541,8 @@
                           >Falta la foto: Uber la pide de 320 px</small
                         ></span
                       >
-                      <span class="sala">2,80 €</span><span class="canal">3,20 €</span>
+                      <span class="sala">2,80 €</span
+                      ><span class="canal">3,20 €<small>te quedan 2,24 €</small></span>
                       <span><i class="iva tr">21 %</i></span>
                       <span><i class="pill naranja">Sin subir</i></span>
                     </div>
@@ -4536,7 +4553,8 @@
                     <div class="fila-d">
                       <span><i class="sw"></i></span>
                       <span><b>Tercio de Mahou</b><small>Se sube marcada con alcohol</small></span>
-                      <span class="sala">2,90 €</span><span class="canal">3,30 €</span>
+                      <span class="sala">2,90 €</span
+                      ><span class="canal">3,30 €<small>te quedan 2,31 €</small></span>
                       <span><i class="iva ta">21 %</i></span>
                       <span><i class="pill naranja">Sin subir</i></span>
                     </div>
@@ -4560,6 +4578,9 @@
                           >a 0,10 €<svg class="i fl"><use href="#i-FlechaAbajo" /></svg
                         ></span>
                       </div>
+                      <p class="comision-d">
+                        Uber se lleva un <b>30 %</b> · se cambia en Estook TPV
+                      </p>
                     </div>
                     <div class="caja-d">
                       <h4>
@@ -4578,7 +4599,9 @@
                           ><svg class="i"><use href="#i-Reloj" /></svg></i
                         >Horario en Uber
                       </h4>
-                      <p>El de Ajustes › Tu local. Sube con la carta.</p>
+                      <p>
+                        El de Google o el tuyo, en Estook TPV › Integraciones. Sube con la carta.
+                      </p>
                     </div>
                     <div class="caja-d">
                       <h4>
@@ -5156,12 +5179,22 @@
               <div class="tipo-m" style="padding-top: 4px">
                 <div class="sec-d" style="border-top: 0">Entrantes <small>5 de 6</small></div>
                 <div class="fila-mu">
-                  <span><b>Croquetas de jamón</b><small>En sala 9,50 €</small></span>
+                  <span
+                    ><b>Croquetas de jamón</b
+                    ><small
+                      >En sala 9,50 € · <span class="queda">te quedan 7,63 €</span></small
+                    ></span
+                  >
                   <span class="canal">10,90 €<small>Subido</small></span>
                   <i class="sw"></i>
                 </div>
                 <div class="fila-mu">
-                  <span><b>Ensalada de tomate</b><small>En sala 12,00 €</small></span>
+                  <span
+                    ><b>Ensalada de tomate</b
+                    ><small
+                      >En sala 12,00 € · <span class="queda">te quedan 9,45 €</span></small
+                    ></span
+                  >
                   <span class="canal" style="color: var(--or2)"
                     >13,50 €<small>Sin subir</small></span
                   >
@@ -5181,7 +5214,12 @@
               <div class="tipo-m" style="padding-top: 4px">
                 <div class="sec-d" style="border-top: 0">Principales <small>7 de 8</small></div>
                 <div class="fila-mu">
-                  <span><b>Hamburguesa IKATZ</b><small>En sala 14,50 €</small></span>
+                  <span
+                    ><b>Hamburguesa IKATZ</b
+                    ><small
+                      >En sala 14,50 € · <span class="queda">te quedan 11,69 €</span></small
+                    ></span
+                  >
                   <span class="canal">16,70 €<small>Subido</small></span>
                   <i class="sw"></i>
                 </div>

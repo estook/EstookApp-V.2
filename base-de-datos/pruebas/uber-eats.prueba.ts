@@ -1008,6 +1008,102 @@ describe('Uber Eats: lo vendido baja del almacén, y el pedido cancelado (0193)'
       }),
     );
   });
+
+  it('cancelado: la cocina lo ve en rojo hasta su «OK, visto», y la caja dice qué se hizo (0193)', async () => {
+    lo.pedidos.set(
+      'pedido-11',
+      unPedido('pedido-11', 'ALMA3', {
+        platos: [
+          {
+            id: hamburguesa,
+            nombre: 'Hamburguesa',
+            cantidad: 1,
+            opciones: [],
+            elegidas: [],
+            nota: null,
+            alergia: null,
+          },
+        ],
+      }),
+    );
+    await avisar('orders.notification', 'pedido-11');
+    const cuentaId = losDatos<{ cuentaId: string }>(
+      await api.ejecutar(await enLaCaja(), 'aceptar_pedido_de_uber', { pedido_id: 'pedido-11' }),
+    ).cuentaId;
+    const antes = await loQueHay(carne);
+    losDatos(await api.ejecutar(await enLaCaja(), 'todo_fuera', { cuenta_id: cuentaId }));
+    await avisar('orders.failure', 'pedido-11');
+
+    // **La cocina**: sigue en su sitio, lo primero, marcado como cancelado; no en Acabados.
+    interface LaCocina {
+      enMarcha: { cuentaId: string; cancelado?: string | null }[];
+      fuera: { cuentaId: string }[];
+    }
+    const laCocina = async () =>
+      losDatos<LaCocina>(await api.consultar(await enLaCaja(), 'la_cocina', {}));
+    const enRojo = await laCocina();
+    expect(enRojo.enMarcha.find((t) => t.cuentaId === cuentaId)?.cancelado).toBe('uber_eats');
+    // Lo cancelado sin ver va delante de todo lo demás.
+    const primeros = enRojo.enMarcha.findIndex((t) => t.cancelado == null);
+    expect(
+      enRojo.enMarcha.slice(primeros === -1 ? undefined : primeros).map((t) => t.cancelado ?? null),
+    ).not.toContain('uber_eats');
+    expect(enRojo.fuera.map((t) => t.cuentaId)).not.toContain(cuentaId);
+    // «OK, visto»: a Acabados. Dos veces es una.
+    expect(
+      losDatos(
+        await api.ejecutar(await enLaCaja(), 'visto_el_pedido_cancelado', { cuenta_id: cuentaId }),
+      ),
+    ).toEqual({ visto: true });
+    expect(
+      losDatos(
+        await api.ejecutar(await enLaCaja(), 'visto_el_pedido_cancelado', { cuenta_id: cuentaId }),
+      ),
+    ).toEqual({ visto: false });
+    const vista = await laCocina();
+    expect(vista.enMarcha.map((t) => t.cuentaId)).not.toContain(cuentaId);
+    expect(vista.fuera.map((t) => t.cuentaId)).toContain(cuentaId);
+
+    // **La caja**: lo tiene por decir, con lo que sacó la cocina y lo que costó.
+    const laCaja = async () =>
+      losDatos<{
+        cancelados?: {
+          cuentaId: string;
+          codigo: string;
+          platos: { lineaId: string; salioEn: string | null; costeCentimos: number | null }[];
+        }[];
+      }>(await api.consultar(await enLaCaja(), 'la_caja', {}));
+    const porDecir = (await laCaja()).cancelados ?? [];
+    const suyo = porDecir.find((c) => c.cuentaId === cuentaId);
+    expect(suyo?.codigo).toBe('ALMA3');
+    // 180 g a 12 €/kg: 2,16 €. Salió de la cocina.
+    expect(suyo?.platos.map((p) => [p.salioEn !== null, p.costeCentimos])).toEqual([[true, 216]]);
+
+    // «No se empezó»: todo vuelve al almacén, nada a merma. Y no se guarda dos veces.
+    expect(
+      losDatos(
+        await api.ejecutar(await enLaCaja(), 'guardar_el_pedido_cancelado', {
+          cuenta_id: cuentaId,
+          hechas: [],
+        }),
+      ),
+    ).toEqual({ guardado: true });
+    expect(
+      elFallo(
+        await api.ejecutar(await enLaCaja(), 'guardar_el_pedido_cancelado', {
+          cuenta_id: cuentaId,
+          hechas: [],
+        }),
+      ),
+    ).toBe('ya_hecho');
+    expect((await laCaja()).cancelados?.map((c) => c.cuentaId)).not.toContain(cuentaId);
+    expect(await loQueHay(carne)).toBe(antes + 180);
+    const [cancelacion] = await comoDuena<{ merma_centimos: number | null; sola: boolean }>(
+      'select merma_centimos, sola from estook.cancelacion_de_reparto where cuenta_id = $1',
+      [cuentaId],
+    );
+    expect(cancelacion).toEqual({ merma_centimos: 0, sola: false });
+  });
 });
 
 describe('Uber Eats: la tienda', () => {

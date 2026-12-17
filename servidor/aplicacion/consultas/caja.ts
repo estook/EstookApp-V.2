@@ -43,6 +43,10 @@ import {
   type UnMovimientoDeLaCaja,
 } from '../caja.ts';
 import { comoLista } from '../listas.ts';
+import {
+  losCanceladosPorDecir,
+  type PedidoCanceladoPorDecir,
+} from '../el-almacen-de-las-plataformas.ts';
 
 /**
  * **Lo que se pregunta de la caja** (R3 · 1, decisión 0144):
@@ -88,6 +92,12 @@ export interface LaCajaDelAparato {
     readonly desde: number;
     readonly vez: number;
   } | null;
+  /**
+   * **Los pedidos cancelados por decir** (0193): la plataforma los canceló después de aceptarlos y algo
+   * bajó del almacén. La caja dice qué se llegó a hacer; si nadie lo dice, se guarda al cerrar. Una API
+   * de antes no los dice.
+   */
+  readonly cancelados?: readonly PedidoCanceladoPorDecir[];
 }
 
 export const laCaja = consulta<Record<string, never>, LaCajaDelAparato>({
@@ -98,7 +108,7 @@ export const laCaja = consulta<Record<string, never>, LaCajaDelAparato>({
 
   async ejecutar(contexto) {
     const localId = elLocalDelServicio(contexto);
-    const [cajon, ajustes, hoy, puedo, mesas] = await Promise.all([
+    const [cajon, ajustes, hoy, puedo, mesas, cancelados] = await Promise.all([
       elCajonDelAparato(contexto),
       losAjustesDeLaCaja(contexto, localId),
       laJornadaDeHoy(contexto, localId),
@@ -111,6 +121,7 @@ export const laCaja = consulta<Record<string, never>, LaCajaDelAparato>({
         select count(*)::integer as cuantas from estook.cuenta
          where local_id = ${localId}::uuid and liberada_en is null and anulada_en is null
       `,
+      losCanceladosPorDecir(contexto, localId),
     ]);
     const [abierta, ultima] =
       cajon === null
@@ -160,6 +171,7 @@ export const laCaja = consulta<Record<string, never>, LaCajaDelAparato>({
       puedoAbrirElCajon: puedo[0]?.cajon === true,
       mesasAbiertas: mesas[0]?.cuantas ?? 0,
       retirar,
+      cancelados,
     };
   },
 });

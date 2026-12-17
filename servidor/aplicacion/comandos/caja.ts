@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { guardarLasCancelacionesPendientes } from '../el-almacen-de-las-plataformas.ts';
+import {
+  guardarElPedidoCancelado,
+  guardarLasCancelacionesPendientes,
+} from '../el-almacen-de-las-plataformas.ts';
 import {
   FORMAS_DE_PAGO,
   MOTIVOS_DEL_CAMBIO_DE_PAGO,
@@ -2010,6 +2013,45 @@ async function lasPropinasDeLaCaja(
 ): Promise<Pick<LaCajaCerrada, 'propinas' | 'propinasAlBote'>> {
   return lasPropinasDe(contexto, await laCadenaDeLaCaja(contexto, turnoId));
 }
+
+/**
+ * **«¿Se llegó a hacer algo?»** (0193; Richi, 17-dic: «el gris»): de un pedido que canceló la
+ * plataforma, la caja marca lo hecho (a merma, «Pedido cancelado») y lo demás vuelve al almacén. Sale
+ * marcado lo que sacó la cocina. Una vez: si ya se guardó (otra caja, o el cierre), lo dice.
+ */
+export const guardarElCancelado = comando<
+  { cuenta_id: string; hechas: string[] },
+  { guardado: boolean }
+>({
+  nombre: 'guardar_el_pedido_cancelado',
+  entrada: z
+    .object({ cuenta_id: z.string().uuid(), hechas: z.array(z.string().uuid()).max(200) })
+    .strict(),
+  exige: 'accion.tomar_nota',
+  enElTpv: 'solo',
+  enLosAparatos: ['caja'],
+
+  async ejecutar(contexto, entrada) {
+    soloEnLaCaja(contexto);
+    const localId = elLocalDelServicio(contexto);
+    const guardado = await guardarElPedidoCancelado(
+      contexto,
+      localId,
+      entrada.cuenta_id,
+      entrada.hechas,
+      contexto.personaId,
+    );
+    if (!guardado) {
+      throw new FalloDeAplicacion('ya_hecho', {
+        porque: 'Este pedido cancelado ya está guardado.',
+      });
+    }
+    // Al momento, como un cobro: lo que no se hizo vuelve y lo hecho sale a merma. Nunca lanza.
+    await bajarLoPendiente(contexto, localId);
+    await tocarElServicio(contexto, localId);
+    return { guardado };
+  },
+});
 
 /**
  * **Cerrar caja** (Anexo 11.6, 0144): lo contado a ciegas, el datáfono y lo que se queda para mañana.

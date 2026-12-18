@@ -2682,6 +2682,359 @@
         transform: scale(0.8);
         transform-origin: 0 0;
       }
+
+      /* ═══ La segunda vuelta (Richi, 18-dic) ═══ */
+      /* Las pantallas de Carta online, del alto de lo que llevan (la página se desplaza) */
+      .app.larga {
+        height: 880px;
+      }
+      /* Para llevar: una fila más de los botones, con el envío y el pedido mínimo */
+      .config > div > .tarjeta:last-child {
+        margin-bottom: 0;
+      }
+      .botones-carta .llevar-i,
+      .botones-carta .llevar {
+        border-top: 1px dashed var(--borde2);
+        margin-top: 4px;
+        padding-top: 9px;
+      }
+      .llevar {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 14px;
+      }
+      .llevar .mini {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+        color: var(--tx2);
+        white-space: nowrap;
+      }
+      .llevar .mini b {
+        height: 32px;
+        min-width: 78px;
+        padding: 0 10px;
+        border-radius: 10px;
+        border: 1px solid var(--borde2);
+        background: var(--sup);
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        font-weight: 700;
+        color: var(--tx);
+        font-variant-numeric: tabular-nums;
+      }
+      .a .llevar-c {
+        margin: 12px 0 0;
+        font-size: 11.5px;
+        color: #7a6248;
+      }
+      .a .llevar-c b {
+        color: #2b1d10;
+      }
+      /* Otros idiomas: qué idioma y dónde se revisa */
+      .interr small.rev {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--or2);
+      }
+      /* La que subiste */
+      .subida {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .subida .pag {
+        width: 64px;
+        height: 84px;
+        flex: none;
+        border-radius: 8px;
+        border: 1px solid var(--borde2);
+        background:
+          linear-gradient(#a8843a, #a8843a) 50% 12px / 30px 2px no-repeat,
+          repeating-linear-gradient(180deg, transparent 0 8px, #e2d8c4 8px 9px) 50% 26px /
+            calc(100% - 18px) 48px no-repeat,
+          #fffdf7;
+        box-shadow: 0 8px 16px -10px rgba(0, 0, 0, 0.4);
+      }
+      .subida .que {
+        flex: 1;
+      }
+      .subida .que b {
+        display: block;
+        font-size: 14.5px;
+      }
+      .subida .que small {
+        display: block;
+        font-size: 12.5px;
+        color: var(--tx3);
+      }
+      .subida .bt {
+        height: 40px;
+      }
+      .interr.apagado {
+        opacity: 0.45;
+      }
+      /* La carta subida, en el móvil del cliente */
+      .s {
+        background: #f6f4f1;
+        color: #15191b;
+        height: 100%;
+        padding: 58px 18px 18px;
+        text-align: center;
+        font-family: Montserrat, sans-serif;
+      }
+      .s .lg {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 8px;
+        border-radius: 18px;
+        background: #1d1a17;
+        color: #f5b331;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 13px;
+        letter-spacing: 0.08em;
+      }
+      .s h4 {
+        margin: 0;
+        font-size: 24px;
+      }
+      .s .val {
+        font-size: 12.5px;
+        color: #5b6468;
+        margin: 2px 0 12px;
+      }
+      .s .hojas-s {
+        display: grid;
+        gap: 8px;
+        margin: 0 -18px;
+      }
+      .s .hojas-s i {
+        display: block;
+        height: 300px;
+        background:
+          linear-gradient(#a8843a, #a8843a) 50% 34px / 60px 2px no-repeat,
+          repeating-linear-gradient(180deg, transparent 0 18px, #e2d8c4 18px 19px) 50% 64px /
+            calc(100% - 64px) 210px no-repeat,
+          #fffdf7;
+      }
+      .s p {
+        font-size: 11.5px;
+        color: #5b6468;
+        margin: 10px 0;
+      }
+      /* La carta en inglés, revisada */
+      .hoja .seg span {
+        height: 34px;
+      }
+      .trad-cab,
+      .trad {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .trad-cab {
+        font-size: 11.5px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: var(--tx3);
+      }
+      .trad {
+        padding: 10px 0;
+        border-top: 1px solid var(--borde);
+        align-items: center;
+      }
+      .trad b {
+        display: block;
+        font-size: 14.5px;
+      }
+      .trad small {
+        display: block;
+        font-size: 12.5px;
+        color: var(--tx3);
+      }
+      .trad .en {
+        border: 1px solid var(--borde2);
+        border-radius: 12px;
+        padding: 7px 12px;
+        position: relative;
+      }
+      .trad .en.corr {
+        border-color: var(--bien);
+        background: var(--bienbg);
+      }
+      .trad .en em {
+        position: absolute;
+        top: -9px;
+        right: 10px;
+        font-style: normal;
+        font-size: 10.5px;
+        font-weight: 800;
+        padding: 1px 7px;
+        border-radius: 99px;
+        background: var(--sup);
+        color: var(--bien);
+        border: 1px solid var(--bien);
+      }
+      .fogon-dice {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13.5px;
+        color: var(--tx2);
+      }
+      .fogon-dice span {
+        width: 30px;
+        height: 30px;
+        flex: none;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        background: linear-gradient(145deg, #ff9a3d, #e2457a);
+      }
+      .fogon-dice span svg {
+        width: 17px;
+        height: 17px;
+      }
+      /* Carta online en el móvil */
+      .movil .arriba-m {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 4px 18px 8px;
+      }
+      .movil .arriba-m .av {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #1f6b6b, #0e3b3b);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 800;
+      }
+      .movil .arriba-m b {
+        font-size: 15px;
+      }
+      .movil .arriba-m .redondo {
+        margin-left: auto;
+      }
+      .movil .arriba-m .redondo + .redondo {
+        margin-left: 0;
+      }
+      .pestanas {
+        display: inline-flex;
+        align-self: flex-start;
+        padding: 4px;
+        gap: 2px;
+        border-radius: 14px;
+        background: light-dark(#e7e3dc, #1c272c);
+      }
+      .pestanas > span {
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 11px;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-weight: 700;
+        font-size: 14px;
+        color: var(--tx2);
+        white-space: nowrap;
+      }
+      .pestanas > span.si {
+        background: var(--sup);
+        color: var(--tx);
+        box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.35);
+      }
+      .pestanas > span svg {
+        width: 16px;
+        height: 16px;
+      }
+      .pestanas .mini-lg {
+        width: 20px;
+        height: 20px;
+        border-radius: 6px;
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 800;
+        line-height: 1;
+        background: #000;
+        color: #06c167;
+      }
+      .movil .tarjeta {
+        margin: 0;
+        padding: 14px 16px;
+        border-radius: 20px;
+      }
+      .movil .tarjeta h3 {
+        font-size: 15px;
+        margin-bottom: 8px;
+      }
+      .movil .enlace {
+        flex-wrap: wrap;
+      }
+      .movil .enlace .url {
+        flex: 1 1 calc(100% - 52px);
+      }
+      .movil .enlace .bt {
+        flex: 1;
+        justify-content: center;
+      }
+      .movil .disenos {
+        grid-template-columns: 1fr 1fr;
+      }
+      .movil .dis i {
+        height: 38px;
+      }
+      .lista-pleg {
+        background: var(--sup);
+        border: 1px solid var(--borde);
+        border-radius: 18px;
+      }
+      .lista-pleg .plegada + .plegada {
+        border-top: 1px solid var(--borde);
+      }
+      .plegada {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+      }
+      .plegada .ic {
+        width: 36px;
+        height: 36px;
+        flex: none;
+        border-radius: 11px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+      }
+      .plegada .ic svg {
+        width: 18px;
+        height: 18px;
+      }
+      .plegada b {
+        display: block;
+        font-size: 14.5px;
+      }
+      .plegada small {
+        display: block;
+        font-size: 12.5px;
+        color: var(--tx3);
+      }
+      .plegada .fl {
+        margin-left: auto;
+        color: var(--tx3);
+      }
     </style>
   </head>
   <body>
@@ -3039,14 +3392,80 @@
           d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
         />
         <circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol
+        id="i-Movil"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+        <path d="M12 18h.01" />
+      </symbol>
+      <symbol
+        id="i-ParaLlevar"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+        <path d="M3 6h18" />
+        <path d="M16 10a4 4 0 0 1-8 0" />
+      </symbol>
+      <symbol
+        id="i-Fogon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"
+        />
+      </symbol>
+      <symbol
+        id="i-Documento"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+        <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+        <path d="M10 9H8" />
+        <path d="M16 13H8" />
+        <path d="M16 17H8" />
+      </symbol>
+      <symbol
+        id="i-Subir"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M12 15V3" />
+        <path d="m7 8 5-5 5 5" />
+        <path d="M20 15v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4" />
       </symbol></svg
     ><!--/ICONOS-->
     <section class="band">
       <h1 class="titulo">La carta online</h1>
       <p class="lead">
         Lo que hoy sale en estook.com/carta/ikatz es «La carta, muy pronto aquí». Con esto sale la
-        carta de verdad: eliges qué se enseña, el diseño y los precios, y el QR de las mesas ya
-        impreso la abre. Toca cada diseño.
+        carta de verdad: eliges qué se enseña y el diseño, y el QR de las mesas ya impreso la abre.
+        Toca cada diseño.
       </p>
       <div class="mando">
         <div class="grupo" role="group" aria-label="Pantallas">
@@ -3055,6 +3474,9 @@
           <button data-e="fotos" aria-pressed="false">Con fotos</button>
           <button data-e="clasica" aria-pressed="false">Clásica</button>
           <button data-e="noche" aria-pressed="false">De noche</button>
+          <button data-e="subiste" aria-pressed="false">La que subiste</button>
+          <button data-e="ingles" aria-pressed="false">Revisar el inglés</button>
+          <button data-e="movil" aria-pressed="false">En el móvil</button>
         </div>
         <div class="grupo" role="group" aria-label="Tema">
           <button data-tema="claro" aria-pressed="true">Claro</button>
@@ -3067,7 +3489,7 @@
       <!-- ═══ 0 · Carta › Carta online ═══ -->
       <div class="marco" data-escena="ajustes">
         <div class="lienzo">
-          <div class="app">
+          <div class="app larga">
             <aside class="lado" data-lado="online"></aside>
             <div class="derecha">
               <div class="arriba">
@@ -3131,7 +3553,10 @@
                           <div class="interr">Menú del día<i class="si"></i></div>
                           <div class="interr">Alérgenos<i class="si"></i></div>
                           <div class="interr">Agotados en vivo<i class="si"></i></div>
-                          <div class="interr">Otros idiomas<i class="si"></i></div>
+                          <div class="interr">
+                            <span>Otros idiomas<small class="rev">Inglés · Revisar</small></span
+                            ><i class="si"></i>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -3148,15 +3573,17 @@
                         <div class="interr">Alérgenos y dietas<i class="si"></i></div>
                         <div class="interr">Llamar<i class="si"></i></div>
                         <div class="interr">Su web<i></i></div>
+                        <div class="interr llevar-i">
+                          <span>Para llevar</span><i class="si"></i>
+                        </div>
+                        <div class="llevar">
+                          <span class="mini">Envío <b>2,00 €</b></span>
+                          <span class="mini">Mínimo <b>20,00 €</b></span>
+                        </div>
                       </div>
                     </div>
                     <div class="tarjeta" style="margin-bottom: 0">
-                      <h3>
-                        Diseño
-                        <span class="seg" style="margin-left: auto"
-                          ><span class="si">Precios de sala</span><span>De para llevar</span></span
-                        >
-                      </h3>
+                      <h3>Diseño <small>Los precios, los de la sala</small></h3>
                       <div class="disenos">
                         <div class="dis"><i class="m-a"></i>Desenfadada</div>
                         <div class="dis si"><i class="m-b"></i>Con fotos</div>
@@ -3250,6 +3677,9 @@
                   ><span class="pre">8,00 €</span>
                 </div>
                 <div class="pie"><span>Reservar mesa</span><span>Llamar</span></div>
+                <p class="llevar-c">
+                  <b>Para llevar</b> · Envío a domicilio 2 € · Pedido mínimo 20 €
+                </p>
               </div>
             </div>
             <div class="cuento">
@@ -3603,6 +4033,238 @@
           </div>
         </div>
       </div>
+
+      <!-- ═══ E · La que subiste ═══ -->
+      <div class="marco" data-escena="subiste" hidden>
+        <div class="lienzo">
+          <div class="app larga">
+            <aside class="lado" data-lado="online"></aside>
+            <div class="derecha">
+              <div class="arriba">
+                <span class="miga">Carta / <b>Carta online</b></span>
+                <span class="buscador"
+                  ><svg class="i"><use href="#i-Buscar" /></svg>Buscar productos, personas…</span
+                >
+                <span class="redondo"
+                  ><svg class="i"><use href="#i-Avisos" /></svg
+                ></span>
+                <span class="yo">R</span>
+              </div>
+              <div class="cuerpo">
+                <div class="config">
+                  <div>
+                    <div class="cabecera" style="margin-bottom: 14px">
+                      <span class="tile rosa"
+                        ><svg class="i"><use href="#i-Carta" /></svg
+                      ></span>
+                      <div>
+                        <small>Carta</small>
+                        <h2>Carta online</h2>
+                      </div>
+                    </div>
+                    <div class="tarjeta">
+                      <h3>Tu enlace y tu QR</h3>
+                      <div class="enlace">
+                        <span class="qr"></span>
+                        <span class="url">estook.com/carta/ikatz</span>
+                        <span class="bt">Copiar</span>
+                        <span class="bt"
+                          ><svg class="i"><use href="#i-Descargar" /></svg>QR</span
+                        >
+                      </div>
+                    </div>
+                    <div class="tarjeta">
+                      <h3>
+                        Qué se enseña <small>El QR abre</small
+                        ><span class="seg" style="margin-left: auto"
+                          ><span>La carta de Estook</span
+                          ><span class="si">La que subiste</span></span
+                        >
+                      </h3>
+                      <div class="subida">
+                        <span class="pag"></span><span class="pag"></span>
+                        <div class="que">
+                          <b>carta-ikatz-invierno.pdf</b>
+                          <small>2 páginas · subida el 12 de diciembre</small>
+                        </div>
+                        <span class="bt"
+                          ><svg class="i"><use href="#i-Subir" /></svg>Cambiar</span
+                        >
+                        <span class="bt txt">Quitar</span>
+                      </div>
+                    </div>
+                    <div class="tarjeta">
+                      <h3>
+                        Los botones
+                        <small
+                          >Abajo, en la carta. Reservar mesa, solo con las reservas
+                          encendidas</small
+                        >
+                      </h3>
+                      <div class="botones-carta">
+                        <div class="interr">Reservar mesa<i class="si"></i></div>
+                        <div class="interr apagado">
+                          <span>Alérgenos y dietas<small>Con la carta de Estook</small></span
+                          ><i></i>
+                        </div>
+                        <div class="interr">Llamar<i class="si"></i></div>
+                        <div class="interr">Su web<i></i></div>
+                        <div class="interr llevar-i">
+                          <span>Para llevar</span><i class="si"></i>
+                        </div>
+                        <div class="llevar">
+                          <span class="mini">Envío <b>2,00 €</b></span>
+                          <span class="mini">Mínimo <b>20,00 €</b></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="vista">
+                    <div class="tel">
+                      <div class="pant s">
+                        <div class="lg">IKATZ</div>
+                        <h4>IKATZ</h4>
+                        <p class="val">★ 3,0 de 5 en Google</p>
+                        <div class="hojas-s"><i></i><i></i></div>
+                        <p>Pregunta al personal por los alérgenos de cada plato.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ F · Revisar el inglés ═══ -->
+      <div class="marco" data-escena="ingles" hidden>
+        <div class="lienzo">
+          <div class="app larga" data-copia-de="ajustes"></div>
+        </div>
+      </div>
+      <template id="hoja-ingles">
+        <div class="velo"></div>
+        <div class="hoja">
+          <header>
+            <h3>La carta en inglés</h3>
+            <span class="redondo"
+              ><svg class="i"><use href="#i-Cerrar" /></svg
+            ></span>
+          </header>
+          <div class="dentro">
+            <div class="fogon-dice">
+              <span
+                ><svg class="i"><use href="#i-Fogon" /></svg
+              ></span>
+              Fogón traduce cada plato al crearlo o cambiarlo. Lo que corriges tú, no lo vuelve a
+              tocar.
+            </div>
+            <div class="seg"><span class="si">Todos · 48</span><span>Sin revisar · 6</span></div>
+            <div>
+              <div class="trad-cab"><span>ESPAÑOL</span><span>ENGLISH</span></div>
+              <div class="trad">
+                <div><b>Croquetas de jamón</b><small>Ocho, cremosas, de las de siempre</small></div>
+                <div class="en">
+                  <b>Ham croquettes</b><small>Eight, creamy, the classic ones</small>
+                </div>
+              </div>
+              <div class="trad">
+                <div><b>Patatas bravas</b><small>Con nuestra brava y alioli</small></div>
+                <div class="en">
+                  <b>Patatas bravas</b><small>Spicy potatoes with our brava and aioli</small>
+                </div>
+              </div>
+              <div class="trad">
+                <div><b>Hamburguesa IKATZ</b><small>Vaca madurada y queso curado</small></div>
+                <div class="en corr">
+                  <em>Corregida</em><b>The IKATZ burger</b><small>Aged beef and cured cheese</small>
+                </div>
+              </div>
+              <div class="trad">
+                <div>
+                  <b>Arroz meloso de setas</b><small>Para dos, con setas de temporada</small>
+                </div>
+                <div class="en">
+                  <b>Creamy mushroom rice</b><small>For two, with seasonal mushrooms</small>
+                </div>
+              </div>
+            </div>
+          </div>
+          <footer><span class="bt txt">Cancelar</span><span class="bt pri">Guardar</span></footer>
+        </div>
+      </template>
+
+      <!-- ═══ G · En el móvil ═══ -->
+      <div class="marco telefono" data-escena="movil" hidden>
+        <div class="lienzo">
+          <div class="movil" style="background: var(--fondo)">
+            <div class="estado"><span>13:42</span><span>●●● 5G</span></div>
+            <div class="arriba-m">
+              <span class="av">IK</span><b>IKATZ</b>
+              <span class="redondo"
+                ><svg class="i"><use href="#i-Buscar" /></svg
+              ></span>
+              <span class="redondo"
+                ><svg class="i"><use href="#i-Avisos" /></svg
+              ></span>
+            </div>
+            <header>
+              <span class="tile rosa" style="width: 38px; height: 38px; border-radius: 12px"
+                ><svg class="i"><use href="#i-Carta" /></svg
+              ></span>
+              <h3>Carta online</h3>
+            </header>
+            <div class="dentro" style="gap: 10px">
+              <span class="pestanas">
+                <span class="si"
+                  ><svg class="i"><use href="#i-Movil" /></svg>Tu QR</span
+                >
+                <span><span class="mini-lg">U</span>Uber Eats</span>
+              </span>
+              <div class="tarjeta">
+                <h3>Tu enlace y tu QR</h3>
+                <div class="enlace">
+                  <span class="qr"></span>
+                  <span class="url">estook.com/carta/ikatz</span>
+                  <span class="bt">Copiar</span>
+                  <span class="bt"
+                    ><svg class="i"><use href="#i-Descargar" /></svg>QR</span
+                  >
+                </div>
+              </div>
+              <div class="tarjeta">
+                <h3>Diseño <small>Los precios, los de la sala</small></h3>
+                <div class="disenos">
+                  <div class="dis"><i class="m-a"></i>Desenfadada</div>
+                  <div class="dis si"><i class="m-b"></i>Con fotos</div>
+                  <div class="dis"><i class="m-c"></i>Clásica</div>
+                  <div class="dis"><i class="m-d"></i>De noche</div>
+                </div>
+              </div>
+              <div class="lista-pleg">
+                <div class="plegada">
+                  <span class="ic" style="background: linear-gradient(145deg, #f06d97, #c2335f)"
+                    ><svg class="i"><use href="#i-Carta" /></svg
+                  ></span>
+                  <div><b>Qué se enseña</b><small>La carta de Estook · 10 de 12</small></div>
+                  <svg class="i fl"><use href="#i-FlechaDerecha" /></svg>
+                </div>
+                <div class="plegada">
+                  <span class="ic" style="background: linear-gradient(145deg, #8b7cf6, #5b3fc9)"
+                    ><svg class="i"><use href="#i-Filtros" /></svg
+                  ></span>
+                  <div><b>Los botones</b><small>4 de 5 encendidos, con Para llevar</small></div>
+                  <svg class="i fl"><use href="#i-FlechaDerecha" /></svg>
+                </div>
+              </div>
+            </div>
+            <footer>
+              <span class="bt pri ancho">Ver tu carta</span>
+            </footer>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="notas" id="notas"></div>
@@ -3627,6 +4289,11 @@
       const copia = $('#tel-fotos').cloneNode(true);
       copia.removeAttribute('id');
       $('#vista').appendChild(copia);
+      // «Revisar el inglés» se abre encima de la misma pantalla de Carta online.
+      $$('[data-copia-de]').forEach((app) => {
+        app.innerHTML = $(`[data-escena="${app.dataset.copiaDe}"] .app`).innerHTML;
+        $('.derecha', app).appendChild($('#hoja-ingles').content.cloneNode(true));
+      });
 
       const NOTAS = {
         ajustes: [
@@ -3647,8 +4314,12 @@
             'La dirección no cambia: el QR que ya tienes en las mesas abre esta carta.',
           ],
           [
-            'Los precios',
-            'Los de la sala, o los de para llevar si la usas para pedidos por teléfono.',
+            'Los precios, los de la sala',
+            'La carta online es para verla: enseña los precios de tu carta, los de siempre. Los de Uber Eats y Glovo van en sus pestañas.',
+          ],
+          [
+            'Para llevar',
+            'Si haces pedidos para llevar o a domicilio, lo enciendes y pones el envío y el pedido mínimo. Sale en pequeño al final de la carta; lo que dejas vacío no sale.',
           ],
           [
             'Los botones, a tu gusto',
@@ -3692,6 +4363,42 @@
           ['Las copas delante', 'Empieza por Copas y cócteles; lo de picar va después.'],
           ['Se ve con poca luz', 'Fondo oscuro y letra clara, para la barra de noche.'],
           ['Sin alcohol, también', 'Su sección propia: el mojito sin alcohol y la cerveza 0,0.'],
+        ],
+        subiste: [
+          [
+            'Tu carta en PDF o en fotos',
+            'Si eliges «La que subiste», el QR enseña tus páginas tal cual. Aquí la cambias o la quitas.',
+          ],
+          [
+            'Sin diseño ni filtros',
+            'Los cuatro diseños, lo agotado, los idiomas y el filtro de alérgenos son de la carta de Estook: con la tuya no salen.',
+          ],
+          [
+            'Los botones, sí',
+            'Reservar mesa, Llamar, Su web y Para llevar salen también debajo de tu carta.',
+          ],
+        ],
+        ingles: [
+          [
+            'Lo traduce Fogón',
+            'Al crear o cambiar un plato, Fogón traduce su nombre y su descripción al inglés. El turista la ve en inglés sin tocar nada.',
+          ],
+          [
+            'Y tú lo corriges',
+            'Desde «Otros idiomas · Revisar». Lo que corriges sale con «Corregida» y Fogón ya no lo toca.',
+          ],
+          ['Primero el inglés', 'Toda la app en otros idiomas, más adelante (Richi, 18-dic).'],
+        ],
+        movil: [
+          [
+            'Lo de siempre, arriba',
+            'Tu QR y el diseño. Si tienes Uber Eats, su pestaña al lado, como ya está.',
+          ],
+          [
+            'Lo demás, plegado',
+            'Qué se enseña y los botones, con Para llevar dentro, como en el ordenador: se abren con un toque.',
+          ],
+          ['Un botón', '«Ver tu carta» la abre como la verá tu cliente, con el diseño elegido.'],
         ],
       };
 

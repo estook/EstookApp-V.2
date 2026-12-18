@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { comoSeVende } from '@estook/dominio';
 import { puedeEditar } from '@estook/permisos';
@@ -24,6 +24,7 @@ import {
 import { LaFranjaSinInternet } from '../sinInternet/LaFranjaSinInternet.tsx';
 import type { CuentaEnElPlano } from '../datos/tipos.ts';
 import {
+  alDiaConLaCarta,
   comoPedido,
   guardarBorrador,
   leerBorrador,
@@ -93,7 +94,9 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   // **Lo mandado sin internet** (T5 · 2 · 1): se ve aparte hasta que llega a Estook.
   const cola = usarLaCola();
   const loGuardado = lineasGuardadas(cuentaId, cola);
-  const [borrador, setBorradorEnMemoria] = useState<Borrador>(() => leerBorrador(cuentaId));
+  const [apuntado, setBorradorEnMemoria] = useState<Borrador>(() => leerBorrador(cuentaId));
+  // Si la carta cambia con el pedido a medias, lo ticado va con ella (0197).
+  const borrador = useMemo(() => alDiaConLaCarta(apuntado, carta.data), [apuntado, carta.data]);
   const [mandando, setMandando] = useState(false);
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
   const [hecho, setHecho] = useState<string | null>(null);
@@ -235,7 +238,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
       .map((l) => ({ nombre: l.nombre, cantidad: l.cantidad, precioCentimos: l.precioCentimos }));
     const pedido = await ejecutar(
       'pedir',
-      { cuenta_id: cuentaId, platos: comoPedido(borrador) },
+      { cuenta_id: cuentaId, platos: comoPedido(borrador, carta.data?.subeLoVendido) },
       undefined,
       {
         que: `${titulo} · ${platosPedidos(lineas)}`,
@@ -288,7 +291,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
     if (borrador.length > 0 && !estamosSinInternet() && loQueEspera(cola).length === 0) {
       const deUnaVez = await ejecutar<Parameters<typeof loQueSeMando>[0]>(
         'mandar_a_cocina',
-        { cuenta_id: cuentaId, platos: comoPedido(borrador) },
+        { cuenta_id: cuentaId, platos: comoPedido(borrador, carta.data?.subeLoVendido) },
         undefined,
         undefined,
         ['sala', 'la_mesa', cuentaId],
@@ -312,7 +315,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
         .map((l) => ({ nombre: l.nombre, cantidad: l.cantidad, precioCentimos: l.precioCentimos }));
       const pedido = await ejecutar(
         'pedir',
-        { cuenta_id: cuentaId, platos: comoPedido(borrador) },
+        { cuenta_id: cuentaId, platos: comoPedido(borrador, carta.data?.subeLoVendido) },
         undefined,
         {
           que: `${titulo} · ${platosPedidos(lineas)}`,

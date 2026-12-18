@@ -1687,7 +1687,7 @@ Los tickets de la jornada del local (la de M16a, con su corte), los más nuevos 
 | Su sección de la carta (la que ve el cliente)            | **Quién lo prepara** (abajo)                                |
 | Si está agotado                                          | Sus opciones y extras (10.3)                                |
 
-**La botonera no copia nada de la carta**: guarda a qué plato apunta cada botón. Si el plato cambia de precio en Estook, el botón cobra el nuevo. Es el «Item grid» de Square: el catálogo es uno y la botonera es la forma de ponerlo en la pantalla.
+**La botonera no copia nada de la carta**: guarda a qué plato apunta cada botón. Si el plato cambia de precio en Estook, el botón cobra el nuevo. Es el «Item grid» de Square: el catálogo es uno y la botonera es la forma de ponerlo en la pantalla. **El nombre de la sección también la sigue**, salvo si el local le puso otro en el TPV, y **lo que cambia en la carta llega a la caja y al comandero al momento** ([0197](../decisiones/0197-la-carta-avisa-al-tpv.md)). Lo vendido sin internet sube **a lo que pagó el cliente**, aunque la carta haya cambiado después.
 
 ### La pregunta
 

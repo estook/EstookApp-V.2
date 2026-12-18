@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import type { FormaDePago } from '@estook/dominio';
 import { Aviso, ErrorEnCristiano, Hoja, usarMedia } from '@estook/ui';
@@ -34,6 +34,7 @@ import { LasLineasDeLaComanda } from '../mesa/LaComanda.tsx';
 import { Cobrar } from '../caja/Cobrar.tsx';
 import { lasUnidades, losPasesDeLaComanda } from '../logica/laComanda.ts';
 import {
+  alDiaConLaCarta,
   comoPedido,
   guardarBorrador,
   leerBorrador,
@@ -141,7 +142,9 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
     carta.data?.paginas.flatMap((p) => p.platos).find((p) => p.id === platoId)?.alergenos ?? [];
   // Lo de llevar, aparte: un ticket a medias de la rápida no se cuela en el de un cliente.
   const clave = `${llevar ? 'venta-llevar' : 'venta-rapida'}-${aparato.terminalId}`;
-  const [borrador, setBorrador] = useState<Borrador>(() => leerBorrador(clave));
+  const [apuntado, setBorrador] = useState<Borrador>(() => leerBorrador(clave));
+  // Si la carta cambia con el ticket a medias, lo ticado va con ella (0197).
+  const borrador = useMemo(() => alDiaConLaCarta(apuntado, carta.data), [apuntado, carta.data]);
   /**
    * **«En el local | Para llevar»** (0185, 1 · 2): el IVA lo decide cómo se vende. En el local (la barra o
    * una mesa), todo al del servicio; para llevar, cada producto con el suyo. Vuelve a «En el local» al
@@ -312,7 +315,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
       .map((l) => ({ nombre: l.nombre, cantidad: l.cantidad, precioCentimos: l.precioCentimos }));
     const pedido = await ejecutar(
       'pedir',
-      { cuenta_id: cuentaId, platos: comoPedido(borrador) },
+      { cuenta_id: cuentaId, platos: comoPedido(borrador, carta.data?.subeLoVendido) },
       undefined,
       {
         que: `${titulo} · ${String(lineas.reduce((s, l) => s + l.cantidad, 0))} pedidos`,
@@ -358,7 +361,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
     }
     const pedida = await ejecutar(
       'pedir',
-      { cuenta_id: cuentaId, platos: comoPedido(borrador) },
+      { cuenta_id: cuentaId, platos: comoPedido(borrador, carta.data?.subeLoVendido) },
       undefined,
       undefined,
       ['sala', 'la_mesa', cuentaId],
@@ -395,7 +398,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
     }
     const mandada = await ejecutar(
       'mandar_a_cocina',
-      { cuenta_id: cuentaId, platos: comoPedido(borrador) },
+      { cuenta_id: cuentaId, platos: comoPedido(borrador, carta.data?.subeLoVendido) },
       undefined,
       undefined,
       ['sala', 'la_mesa', cuentaId],
@@ -470,7 +473,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
       setOcupado(true);
       const hecho = await ejecutar(
         'mandar_a_cocina',
-        { cuenta_id: m.cuenta.cuentaId, platos: comoPedido(borrador) },
+        { cuenta_id: m.cuenta.cuentaId, platos: comoPedido(borrador, carta.data?.subeLoVendido) },
         undefined,
         undefined,
         ['sala', 'la_mesa', m.cuenta.cuentaId],

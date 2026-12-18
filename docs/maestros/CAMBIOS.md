@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**También el 18 de diciembre, por la noche** ([0197](../decisiones/0197-la-carta-avisa-al-tpv.md), lo que vio Richi), sin cambiar de versión: el **Anexo** (11.11) dice que el nombre de la sección sigue a la carta, que lo que cambia en ella llega al TPV al momento y que lo vendido sin internet sube a lo que pagó el cliente.
+
 **El 18 de diciembre, con la carta online** ([0194](../decisiones/0194-la-carta-online.md), su maqueta **aprobada por Richi**), sin cambiar de versión: el **Plan** da por hecha **M12 · La carta online** (en la lista de «AHORA» y en su ficha, con lo que falta) y cambia «precios del canal elegido» por **los de la sala, siempre**, como dijo Richi.
 
 **También el 16 de diciembre, con la parte 2 de la Carta en su sitio** ([0190](../decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md), apartado 8), sin cambiar de versión: el **Plan** (B5) deja la Carta en **Comida · Bebidas · Menús · Carta online · Análisis**: Canales sale (la comisión de Uber y Glovo, en Estook TPV › Integraciones), Carta online entra en su sitio, y la fila «Bebidas · Lo que deja» se quita (lo que deja cada bebida va en su fila, dentro de su tipo).

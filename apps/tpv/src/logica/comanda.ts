@@ -10,6 +10,9 @@
  * en la API. Aquí solo se sabe para pintar la cuenta.
  */
 
+import { centimos, elPrecioAPeso, elPrecioConLasOpciones } from '@estook/dominio';
+import type { LaCartaDeLaSala, MenuDeLaSala, PlatoDeLaSala } from '../datos/tipos.ts';
+
 export type Destino = 'cocina' | 'barra' | 'ninguno';
 
 export interface LineaNueva {
@@ -224,8 +227,89 @@ export function loQueVale(borrador: Borrador): number {
   return borrador.reduce((total, l) => total + l.precioCentimos * l.cantidad, 0);
 }
 
-/** Lo nuevo, como lo pide `pedir`: el destino lo pone la API. */
-export function comoPedido(borrador: Borrador): readonly Record<string, unknown>[] {
+/**
+ * **Lo ticado, a lo que dice hoy la carta** (0197): si cambia un precio o un nombre con el pedido a
+ * medias, el total que ve el camarero es el que se va a cobrar, porque con internet el precio lo pone
+ * Estook. Lo elegido se busca por su nombre si el grupo se volvió a guardar (sus opciones nacen de
+ * nuevo). **Lo que ya no está en la carta se deja como estaba**: al mandarlo, Estook dice por qué no.
+ */
+export function alDiaConLaCarta(borrador: Borrador, carta: LaCartaDeLaSala | undefined): Borrador {
+  if (carta === undefined || borrador.length === 0) return borrador;
+  const platos = new Map<string, PlatoDeLaSala>(
+    carta.paginas.flatMap((p) => p.platos).map((p) => [p.id, p]),
+  );
+  const menus = new Map<string, MenuDeLaSala>(carta.menus.map((m) => [m.id, m]));
+  const deSuPadre = (l: LineaNueva) =>
+    menus.get(borrador.find((x) => x.id === l.parteDe)?.menuId ?? '');
+  const alDia = borrador.map((l) => {
+    const hoy = comoEstaHoy(l, platos, menus, deSuPadre);
+    if (hoy === null) return l;
+    const igual =
+      hoy.nombre === l.nombre &&
+      hoy.precioCentimos === l.precioCentimos &&
+      (hoy.opciones ?? []).every((o, i) => {
+        const antes = l.opciones?.[i];
+        return antes?.id === o.id && antes.nombre === o.nombre;
+      });
+    return igual ? l : { ...l, ...hoy };
+  });
+  return alDia.some((l, i) => l !== borrador[i]) ? alDia : borrador;
+}
+
+function comoEstaHoy(
+  l: LineaNueva,
+  platos: ReadonlyMap<string, PlatoDeLaSala>,
+  menus: ReadonlyMap<string, MenuDeLaSala>,
+  deSuPadre: (l: LineaNueva) => MenuDeLaSala | undefined,
+): Pick<LineaNueva, 'nombre' | 'precioCentimos' | 'opciones'> | null {
+  if (l.parteDe !== null) {
+    // Lo de un menú: su suplemento. Si el menú ya está en la mesa, aquí no se sabe cuál es.
+    const suyo = deSuPadre(l)
+      ?.secciones.flatMap((s) => s.platos)
+      .find((p) => p.platoId === l.platoId);
+    return suyo === undefined
+      ? null
+      : { nombre: suyo.nombre, precioCentimos: suyo.suplementoCentimos };
+  }
+  if (l.menuId !== null) {
+    const menu = menus.get(l.menuId);
+    return menu === undefined ? null : { nombre: menu.nombre, precioCentimos: menu.precioCentimos };
+  }
+  const plato = l.platoId === null ? undefined : platos.get(l.platoId);
+  if (plato === undefined) return null;
+  const pesa = l.pesoGramos ?? null;
+  // Pasó a venderse a peso, o dejó de hacerlo: se vuelve a pedir, no se adivina.
+  if ((plato.aPeso === true) !== (pesa !== null)) return null;
+  const todas = (plato.grupos ?? []).flatMap((g) => g.opciones);
+  const opciones: { id: string; nombre: string; precioCentimos: number }[] = [];
+  for (const elegida of l.opciones ?? []) {
+    const hoy =
+      todas.find((o) => o.id === elegida.id) ?? todas.find((o) => o.nombre === elegida.nombre);
+    if (hoy === undefined) return null;
+    opciones.push(hoy);
+  }
+  const base = centimos(plato.precioCentimos);
+  return {
+    nombre: plato.nombre,
+    precioCentimos: elPrecioConLasOpciones(
+      pesa === null ? base : elPrecioAPeso(base, pesa),
+      opciones,
+    ),
+    ...(opciones.length === 0
+      ? {}
+      : { opciones: opciones.map((o) => ({ id: o.id, nombre: o.nombre })) }),
+  };
+}
+
+/**
+ * Lo nuevo, como lo pide `pedir`: el destino lo pone la API, y con internet también el precio.
+ * **Con `subeLoVendido`** (0197, lo dice la carta) va además a cuánto se vendió: si sube después
+ * porque no había internet, entra a lo que pagó el cliente aunque la carta haya cambiado.
+ */
+export function comoPedido(
+  borrador: Borrador,
+  subeLoVendido = false,
+): readonly Record<string, unknown>[] {
   return borrador.map((l) => ({
     id: l.id,
     ...(l.platoId === null ? {} : { plato_id: l.platoId }),
@@ -238,7 +322,17 @@ export function comoPedido(borrador: Borrador): readonly Record<string, unknown>
       ? {}
       : { opciones: l.opciones.map((o) => o.id) }),
     ...(l.pesoGramos === undefined || l.pesoGramos === null ? {} : { peso_gramos: l.pesoGramos }),
+    ...(subeLoVendido && l.precioCentimos >= 0 ? { vendido: loVendido(l) } : {}),
   }));
+}
+
+function loVendido(l: LineaNueva): Record<string, unknown> {
+  return {
+    precio_centimos: l.precioCentimos,
+    ...(l.opciones === undefined || l.opciones.length === 0
+      ? {}
+      : { opciones: l.opciones.map((o) => ({ id: o.id, nombre: o.nombre })) }),
+  };
 }
 
 /**

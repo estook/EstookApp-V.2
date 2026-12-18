@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, sinElAlta, unico } from './cuenta-nueva.ts';
-import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
+import { API, consultarEnLaApi, ejecutarEnLaApi, tokenDeAlguienNuevo } from './en-la-app.ts';
 import { codigoAhora } from './entrar-en-el-admin.ts';
 import {
   ADMIN_DE_EJEMPLO,
@@ -81,6 +81,7 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   });
 
   // ── La carta y la caja, por la API; una mesa en el plano para pasarle una venta ──
+  const enLaCarta: Record<string, { seccionId: string; platoId: string }> = {};
   for (const [seccion, nombre, precio] of [
     ['Bebidas', 'Caña', 250],
     ['Pizzas', 'Margarita', 950],
@@ -91,10 +92,13 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
       'crear_seccion',
       { nombre: seccion },
     );
-    await ejecutarEnLaApi(request, token, 'crear_platos', {
-      seccion_id: seccionId,
-      platos: [{ nombre, precio_centimos: precio }],
-    });
+    const { creados } = await ejecutarEnLaApi<{ creados: { platoId: string }[] }>(
+      request,
+      token,
+      'crear_platos',
+      { seccion_id: seccionId, platos: [{ nombre, precio_centimos: precio }] },
+    );
+    enLaCarta[nombre] = { seccionId, platoId: creados[0]?.platoId ?? '' };
   }
   const { llave, tuPinNuevo: pin } = await ejecutarEnLaApi<{ llave: string; tuPinNuevo: string }>(
     request,
@@ -179,6 +183,35 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   await page.getByRole('button', { name: /^Margarita, 9,50 €/ }).click();
   // El total, a la vista (en el móvil, fijo al pie).
   await expect(page.getByText(/^14,50\s€$/).filter({ visible: true })).toBeVisible();
+
+  // ── La carta cambia en Estook con el ticket a medias (0197): la sección, con su nombre nuevo, y lo
+  //    ticado, al precio de hoy, que es el que se va a cobrar. Aquí se recarga: sin Supabase no hay toque ──
+  // Al entrar con el PIN, la sesión del correo se cerró: como quien abre Estook en otro sitio.
+  const enEstook = await tokenDeAlguienNuevo(request, correo);
+  const margarita = enLaCarta['Margarita'];
+  const ponerElPrecio = async (version: number, centimos: number) =>
+    ejecutarEnLaApi(request, enEstook, 'cambiar_plato', {
+      plato_id: margarita?.platoId,
+      version,
+      precio_centimos: centimos,
+    });
+  await ejecutarEnLaApi(request, enEstook, 'cambiar_seccion', {
+    seccion_id: margarita?.seccionId,
+    nombre: 'Al horno',
+  });
+  await ponerElPrecio(1, 1200);
+  await recargarSinQueSeCaiga(page);
+  await expect(page.getByRole('button', { name: 'Al horno', exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByRole('button', { name: 'Pizzas', exact: true })).toHaveCount(0);
+  await expect(page.getByText(/^17,00\s€$/).filter({ visible: true })).toBeVisible();
+  await ponerElPrecio(2, 950);
+  await recargarSinQueSeCaiga(page);
+  await expect(page.getByText(/^14,50\s€$/).filter({ visible: true })).toBeVisible({
+    timeout: 15_000,
+  });
+
   // Sin pases: ni «P1» ni «Bebidas» como pase en el ticket.
   await abrirElPedido();
   await expect(laVenta.getByText('P1', { exact: true })).toHaveCount(0);
@@ -239,7 +272,7 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   if (enElMovil) await page.keyboard.press('Escape');
 
   // ── Un descuento (0173): una pizza, 9,50 €; un 10 %, se quita, y otro de 2 € escrito ──
-  await page.getByRole('button', { name: 'Pizzas', exact: true }).click();
+  await page.getByRole('button', { name: 'Al horno', exact: true }).click();
   await page.getByRole('button', { name: /^Margarita, 9,50 €/ }).click();
   await abrirElPedido();
   await page.getByRole('button', { name: 'Cobrar en efectivo' }).click();

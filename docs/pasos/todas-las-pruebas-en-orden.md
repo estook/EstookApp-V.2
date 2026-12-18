@@ -98,6 +98,12 @@ IVA por modo, el 5)
 - **Vuelve a enchufarlo**: en un minuto, «Por subir» vacío y ningún fallo. **Si sale un fallo**, no toques
   nada y cópiame lo que dice.
 
+**A9 · La carta avisa al TPV, y lo vendido sin internet** ([la carta avisa](pasos-de-la-carta-avisa-al-tpv.md), del 4 al 6,
+**con su migración y su API antes**: es la única de la ronda que los necesita)
+
+- Cambia en la Carta un nombre y un precio con la venta rápida abierta: **salen en la caja al momento**.
+- Vende **sin internet**, cambia el precio y vuelve a conectar: la venta sube **a lo que cobraste**.
+
 ## B · El encargo por teléfono: se cobra después (toca dinero)
 
 **B1 · El tablero** ([para llevar del local](pasos-de-para-llevar-del-local.md), el 5; tres fallos, el 7)

@@ -1625,3 +1625,14 @@
      sus toques al terminar** (`conLosToques`), **lo que hay que decirle a una plataforma sale nada más guardar**
      (`por-decir-a-las-plataformas.ts`), y **la prueba de algo que debe verse al momento mira el toque**, no
      solo lo guardado. Lo vio Richi el 18-dic con un pedido de la tienda de prueba.
+
+342. **Una copia se queda vieja, y un aviso que hay que acordarse de dar no se da.** Richi cambió «Specials» por
+     «Hamburguesa» en la Carta y el TPV seguía igual, también al recargar: la página del TPV guardaba su copia
+     del nombre (ya había pasado con el color y el icono, 0114). Y ninguno de los más de cincuenta comandos que
+     tocan la carta avisaba al TPV. **Lo que se enseña en dos sitios se lee del mismo, o la base lo mantiene
+     igual con un disparador**; y **el aviso sale de lo que se escribe, en un solo sitio** (el despachador, con las
+     tablas de `la-carta-avisa.ts`), no de que cada comando se acuerde: una prueba falla si la pantalla empieza a
+     leer una tabla que no avisa. Al mirar el precio salió algo peor: **lo vendido sin internet se volvía a
+     calcular al subir con la carta de hoy**, y si el precio había cambiado o el plato ya no estaba, el cobro no
+     subía nunca. **Lo que ya pasó se sube como pasó**: con su precio y su nombre, sin volver a preguntar si hoy
+     se podría. Lo vio Richi el 18-dic.

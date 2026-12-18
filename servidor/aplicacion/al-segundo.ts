@@ -25,7 +25,11 @@ export async function darLosToques(correlacionId: string): Promise<void> {
   }
 }
 
-function apuntar(contexto: Contexto, temas: readonly string[], canalId: string): void {
+export function apuntarLosToques(
+  contexto: Contexto,
+  temas: readonly string[],
+  canalId: string,
+): void {
   const alSegundo = contexto.alSegundo ?? null;
   if (alSegundo === null || temas.length === 0) return;
   const pendiente = toquesPendientes.get(contexto.correlacionId) ?? { alSegundo, toques: [] };
@@ -49,7 +53,7 @@ export async function tocarElCanal(contexto: Contexto, canalId: string): Promise
         join estook.tema_al_segundo t on t.persona_id = q.persona_id
     `,
   );
-  apuntar(
+  apuntarLosToques(
     contexto,
     temas.map((t) => t.tema),
     canalId,
@@ -79,7 +83,7 @@ export async function tocarElServicio(contexto: Contexto, localId: string): Prom
          and a.tema_al_segundo is not null
     `,
   );
-  apuntar(
+  apuntarLosToques(
     contexto,
     temas.map((t) => t.tema),
     `servicio:${localId}`,
@@ -102,7 +106,7 @@ export async function tocarLaCaja(contexto: Contexto, localId: string): Promise<
          and a.funcion = 'caja' and a.tema_al_segundo is not null
     `,
   );
-  apuntar(
+  apuntarLosToques(
     contexto,
     temas.map((t) => t.tema),
     `impresion:${localId}`,
@@ -123,7 +127,7 @@ export async function tocarLaCampana(
        where persona_id = any (${comoLista(personas)}::text::uuid[])
     `,
   );
-  apuntar(
+  apuntarLosToques(
     contexto,
     temas.map((t) => t.tema),
     'campana',

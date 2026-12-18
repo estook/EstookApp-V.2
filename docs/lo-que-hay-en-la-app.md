@@ -42,6 +42,8 @@ HECHO       La caja 1.10.0 (0179) · M29 · 1 · 1 · Para llevar del local (018
               como gasto; el plato que baja del almacén y el pedido cancelado (0193)
             · La carta online: lo que abre el QR, con sus cuatro diseños, Para llevar y el inglés (0194);
               el menú del día aparte y el logo que se adapta (0195); tu enlace, que elige el local (0196)
+            · La carta avisa al TPV: los nombres, los precios y lo agotado, al momento en la caja; y lo vendido sin
+              internet, que sube a lo que se cobró (0197)
 AHORA       → El IVA de cada plato · 1 · 4 · Reimprimir y M29 · Glovo · 2
             → Servicio y Negocio, por rehacer (0191) → AUDITORÍA de Estook TPV, con M29 entero
 ESTOOK TPV  → M29 · 2 · 4 · Las ofertas de Uber (cuando Uber conteste) → Estook Pay · 2 (0161) → T8 · Android

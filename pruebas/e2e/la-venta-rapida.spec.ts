@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, sinElAlta, unico } from './cuenta-nueva.ts';
-import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
+import { API, consultarEnLaApi, ejecutarEnLaApi, tokenDeAlguienNuevo } from './en-la-app.ts';
 import { codigoAhora } from './entrar-en-el-admin.ts';
 import {
   ADMIN_DE_EJEMPLO,
@@ -186,14 +186,16 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
 
   // ── La carta cambia en Estook con el ticket a medias (0197): la sección, con su nombre nuevo, y lo
   //    ticado, al precio de hoy, que es el que se va a cobrar. Aquí se recarga: sin Supabase no hay toque ──
+  // Al entrar con el PIN, la sesión del correo se cerró: como quien abre Estook en otro sitio.
+  const enEstook = await tokenDeAlguienNuevo(request, correo);
   const margarita = enLaCarta['Margarita'];
   const ponerElPrecio = async (version: number, centimos: number) =>
-    ejecutarEnLaApi(request, token, 'cambiar_plato', {
+    ejecutarEnLaApi(request, enEstook, 'cambiar_plato', {
       plato_id: margarita?.platoId,
       version,
       precio_centimos: centimos,
     });
-  await ejecutarEnLaApi(request, token, 'cambiar_seccion', {
+  await ejecutarEnLaApi(request, enEstook, 'cambiar_seccion', {
     seccion_id: margarita?.seccionId,
     nombre: 'Al horno',
   });

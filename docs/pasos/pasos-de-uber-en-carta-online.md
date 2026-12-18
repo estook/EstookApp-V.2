@@ -104,7 +104,11 @@ git pull
 - **Las fotos pueden tardar unas horas** en salir en Uber (lo dice su guía). Una foto de menos de 320 px
   no sale nunca: Estook la marca en la lista como **«Foto pequeña»**.
 - **La foto de portada** de la tienda (la grande de arriba) no la pone Estook: la API de Uber no deja
-  cambiarla. En la tienda de prueba ha salido una de las fotos de tus platos (las gyozas).
+  cambiarla. La de la tienda de prueba (unas empanadillas en una cesta de bambú) **es una foto de Uber**,
+  no la de tus gyozas.
+- **Los gastos de envío los pone Uber**, no el local: cambian con la distancia, los repartidores que haya y
+  la demanda. Lo único que podrá hacer el local es pagar el envío del cliente con una oferta de «envío
+  gratis», que va con las ofertas (cuando Uber las active).
 - **El horario**: si lo cambias en la caja, **no llega a Uber hasta que pulses «Subir a Uber Eats»**.
 - **Si sale un aviso rojo:** cópialo entero y pásamelo.
 

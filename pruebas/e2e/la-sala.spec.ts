@@ -35,6 +35,7 @@ test('la sala: dibujarla en el TPV, abrir la mesa, pedir con los pases en pesta�
     ['Entrantes', 'Croquetas', 900],
     ['Principales', 'Entrecot', 2200],
     ['Bebidas', 'Caña', 250],
+    ['Cafés', 'Café solo', 150],
   ] as const) {
     const { seccionId } = await ejecutarEnLaApi<{ seccionId: string }>(
       request,
@@ -199,6 +200,30 @@ test('la sala: dibujarla en el TPV, abrir la mesa, pedir con los pases en pesta�
   await elP2.getByRole('button', { name: 'Marchar ya P2' }).click();
   await page.getByRole('button', { name: 'Marchar P2' }).click();
   await expect(elP2.getByText('En marcha', { exact: true })).toBeVisible({ timeout: 15_000 });
+  if (!enElOrdenador) {
+    await page.getByRole('button', { name: 'Cerrar' }).first().click();
+  }
+
+  // **Los cafés y las copas, siempre los últimos** (0185, 5.4): el café se toca como una bebida, sale
+  // al mandar sin esperar a nada, y en la cuenta va a su grupo, detrás de todos los pases.
+  await page.getByRole('button', { name: 'Cafés', exact: true }).click();
+  await page.getByRole('button', { name: /^Café solo, 1,50 €/ }).click();
+  await page.getByRole('button', { name: /^Mandar \d/ }).click();
+  await expect(page.getByRole('status')).toHaveText(/^Mandado: a la barra 1/, { timeout: 15_000 });
+  if (!enElOrdenador) {
+    await page.getByRole('button', { name: /^Ver el pedido/ }).click();
+  }
+  const losCafes = page.getByRole('region', { name: 'Cafés y copas', exact: true });
+  await expect(losCafes.getByText('Café solo')).toBeVisible({ timeout: 15_000 });
+  await expect(losCafes.getByText('En marcha', { exact: true })).toBeVisible();
+  const bebidas = page.getByRole('region', { name: 'Bebidas', exact: true });
+  await expect(bebidas.getByText('Caña')).toBeVisible();
+  await expect(bebidas.getByText('Café solo')).toHaveCount(0);
+  const arribaDe = async (donde: typeof losCafes) => (await donde.boundingBox())?.y ?? 0;
+  expect(await arribaDe(losCafes)).toBeGreaterThan(await arribaDe(elP2));
+  if (process.env['CAPTURAS_DE_LA_SALA'] !== undefined) {
+    await page.screenshot({ path: info.outputPath('cafes-y-copas.png') });
+  }
   if (!enElOrdenador) {
     await page.getByRole('button', { name: 'Cerrar' }).first().click();
   }

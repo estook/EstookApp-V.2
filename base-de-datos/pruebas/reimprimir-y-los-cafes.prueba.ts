@@ -201,7 +201,7 @@ describe('«Reimprimir» un pedido para llevar (0185, 7)', () => {
     const trasCobrar = await loQueSale();
     expect(trasCobrar.map((t) => t.tipo)).toEqual(['ticket']);
 
-    expect(textos(trasCobrar[0]?.papel ?? { piezas: [] })).not.toContain('COPIA');
+    expect(trasCobrar.map((t) => textos(t.papel)).join()).not.toContain('COPIA');
     const cuantos = async () =>
       (await comoDuena<{ n: number }>(`select count(*)::int as n from facturacion.documento`))[0]
         ?.n;

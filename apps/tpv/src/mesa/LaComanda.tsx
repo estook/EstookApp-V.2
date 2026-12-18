@@ -132,7 +132,7 @@ const EL_CHIP: Readonly<Record<ComoVaElGrupo, { texto: string; clase: string }>>
 
 /** «Cafés y copas» (0185, 5.4; maqueta del 13-dic): en su recuadro tostado, aparte de lo de comer. */
 const EL_FINAL =
-  '-mx-[10px] rounded-[14px] border border-[color-mix(in_srgb,var(--color-seccion-marron)_28%,transparent)] bg-[color-mix(in_srgb,var(--color-seccion-marron)_10%,transparent)] px-[10px] py-1';
+  '-mx-[10px] rounded-[14px] border border-[color-mix(in_srgb,var(--color-seccion-marron)_28%,transparent)] bg-[color-mix(in_srgb,var(--color-seccion-marron)_10%,transparent)] px-[9px] py-1';
 
 /**
  * **Lo pedido, por pases.** Tocar una línea abre lo que se puede hacer con ella (0106): lo nuevo,

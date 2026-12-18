@@ -260,6 +260,20 @@ describe('la caja que se queda abierta del sábado al lunes (0170)', () => {
     );
     expect(latido.deUnVistazo?.caja?.deOtroDia).toBe(SABADO);
     await cobrarUnaMesa(2, 'Entrecot', 2200, 'tarjeta');
+
+    // **Mientras sigue abierta, cada día ya lleva lo suyo** (0193): «Hoy, en vivo» dice lo vendido
+    // hasta ahora con las plataformas. Antes, la caja abierta no salía en ningún día.
+    const lista = losDatos<{
+      hoy: unknown[];
+      dias: { fecha: string; total: number; abierto: boolean; cajas: number }[];
+    }>(await api.consultar(await api.entrar(ROSA), 'cierres_de_caja', {}));
+    expect(lista.hoy).toHaveLength(1);
+    expect(
+      lista.dias.map(({ fecha, total, abierto, cajas }) => ({ fecha, total, abierto, cajas })),
+    ).toEqual([
+      { fecha: DOMINGO, total: 2200, abierto: true, cajas: 1 },
+      { fecha: SABADO, total: 1150, abierto: true, cajas: 1 },
+    ]);
   });
 
   it('el lunes se cierra contando el cajón una vez, y cada día va con lo suyo a su cierre', async () => {

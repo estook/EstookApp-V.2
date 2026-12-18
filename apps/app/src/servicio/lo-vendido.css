@@ -1,0 +1,896 @@
+/*
+ * **Lo vendido por las plataformas** (M29 · 2 · 3, decisión 0193; maqueta aprobada el 18-dic,
+ * versión 3): Servicio › Jornada › Cierres de caja y Negocio › Ventas › Resumen.
+ *
+ * Copiado de la maqueta (`docs/maquetas/m29-2-3-lo-vendido-por-las-plataformas.html`), como la puerta
+ * (0175): todo cuelga de `.lo-vendido`, así que no toca nada del resto de la app. Los colores de la
+ * página salen del tema de Estook; los de cada canal (la caja, Uber Eats y Glovo), los de la maqueta.
+ */
+.lo-vendido {
+  --sup: var(--color-superficie);
+  --fondo: var(--color-fondo);
+  --ink: var(--color-texto);
+  --ink2: var(--color-texto-suave);
+  --ink3: var(--color-texto-tenue);
+  --line: var(--color-borde);
+  --line2: var(--color-borde-fuerte);
+  --sh: var(--sombra-tarjeta);
+  --serv: light-dark(#0a595a, #63c9c6);
+  --servbg: light-dark(rgba(10, 89, 90, 0.09), rgba(99, 201, 198, 0.13));
+  --neg: light-dark(#932920, #f59e94);
+  --negbg: light-dark(rgba(147, 41, 32, 0.08), rgba(245, 158, 148, 0.12));
+  --bien: light-dark(#135b38, #4ec98a);
+  --bienbg: light-dark(rgba(19, 91, 56, 0.1), rgba(78, 201, 138, 0.14));
+  --uber: light-dark(#05944f, #06c167);
+  --glovo: light-dark(#8a6400, #ffc244);
+  --caja: light-dark(#215375, #7abbe5);
+  --atencion: light-dark(#8a5a00, #f0ae4e);
+  --atencionbg: rgba(240, 174, 78, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+/* En la capa base, como el resto de lo de fábrica: así las clases de Tailwind de los botones de
+   siempre (los filtros, «Descargar el Z», «Cerrar la caja de hoy») siguen mandando. */
+@layer base {
+  .lo-vendido button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+}
+.lo-vendido h3 {
+  margin: 0;
+}
+.lo-vendido .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+.lo-vendido .cuadra {
+  background: var(--bienbg);
+  color: var(--bien);
+}
+.lo-vendido .descuadra {
+  background: var(--atencionbg);
+  color: var(--atencion);
+}
+.lo-vendido .descuadra.mucho {
+  background: var(--negbg);
+  color: var(--neg);
+}
+.lo-vendido .fila .q.izq {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lo-vendido .volver {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--line2);
+  font-weight: 800;
+  background: var(--sup);
+}
+.lo-vendido .tarjeta {
+  background: var(--sup);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  box-shadow: var(--sh);
+  position: relative;
+  overflow: hidden;
+}
+.lo-vendido .tarjeta > h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink2);
+}
+.lo-vendido .suave {
+  color: var(--ink3);
+  font-size: 13.5px;
+}
+.lo-vendido .barra {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 3px;
+  margin-top: 8px;
+  width: 100%;
+}
+.lo-vendido .barra i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.lo-vendido .punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.lo-vendido .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lo-vendido .leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 13px;
+  color: var(--ink2);
+  margin-top: 10px;
+}
+.lo-vendido table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+.lo-vendido th,
+.lo-vendido td {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.lo-vendido th {
+  font-size: 12.5px;
+  color: var(--ink3);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lo-vendido td.n,
+.lo-vendido th.n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 620px) {
+  .lo-vendido .tabla-ancha {
+    overflow-x: auto;
+  }
+}
+.lo-vendido .sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  color: var(--ink3);
+  font-size: 14px;
+}
+.lo-vendido .sub b {
+  color: var(--ink2);
+  font-weight: 600;
+}
+.lo-vendido .estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--servbg);
+  color: var(--serv);
+}
+.lo-vendido .acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.lo-vendido .boton {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line2);
+  font-weight: 600;
+  font-size: 14px;
+  background: var(--sup);
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.lo-vendido .boton:hover {
+  border-color: var(--ink3);
+}
+.lo-vendido .cab2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.lo-vendido .cab2 .titulo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.lo-vendido .cab2 h2 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+.lo-vendido .kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.lo-vendido .kpis.cuatro {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.lo-vendido .kpi {
+  background: var(--sup);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow: var(--sh);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: relative;
+}
+.lo-vendido .kpi .e {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink3);
+}
+.lo-vendido .kpi .v {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.lo-vendido .kpi .v.gasto {
+  color: var(--neg);
+}
+.lo-vendido .kpi .p {
+  font-size: 13px;
+  color: var(--ink3);
+}
+.lo-vendido .sube {
+  color: var(--bien);
+  font-weight: 700;
+}
+.lo-vendido .baja {
+  color: var(--neg);
+  font-weight: 700;
+}
+.lo-vendido .barra {
+  position: relative;
+}
+.lo-vendido .barra.grande {
+  height: 12px;
+}
+.lo-vendido .barra i {
+  transform-origin: left center;
+  animation: lv-crece 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.lo-vendido .barra::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 0 38%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 62% 100%
+  );
+  transform: translateX(-110%);
+  animation: lv-luz 7s ease-in-out 1.4s infinite;
+  pointer-events: none;
+}
+@keyframes lv-crece {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes lv-luz {
+  0%,
+  78% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(110%);
+  }
+}
+.lo-vendido .origen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.lo-vendido .canal {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.lo-vendido .canal.caja {
+  background: var(--cajabg);
+}
+.lo-vendido .canal.uber {
+  background: var(--uberbg);
+}
+.lo-vendido .canal.glovo {
+  background: var(--glovobg);
+}
+.lo-vendido .canal .t {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.lo-vendido .canal .t .pc {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--ink3);
+  font-weight: 600;
+}
+.lo-vendido .canal .n {
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.lo-vendido .canal .d {
+  font-size: 13px;
+  color: var(--ink3);
+}
+.lo-vendido .fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  align-items: baseline;
+}
+.lo-vendido .fila:last-child {
+  border-bottom: 0;
+}
+.lo-vendido .fila .q {
+  font-weight: 600;
+}
+.lo-vendido .fila .q .punto {
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: 1px;
+}
+.lo-vendido .fila .dt {
+  grid-column: 1;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.lo-vendido .fila .c {
+  grid-row: 1;
+  grid-column: 2;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.lo-vendido .fila.fuerte {
+  border-top: 1px solid var(--line2);
+}
+.lo-vendido .fila.fuerte .q,
+.lo-vendido .fila.fuerte .c {
+  font-weight: 800;
+}
+.lo-vendido .dos-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.lo-vendido .dos-col > .tarjeta {
+  display: flex;
+  flex-direction: column;
+}
+.lo-vendido .dos-col > .tarjeta > .aparte {
+  margin-top: auto;
+  padding-top: 10px;
+}
+.lo-vendido .resultado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-top: 8px;
+  background: var(--bienbg);
+  color: var(--bien);
+  font-weight: 700;
+}
+.lo-vendido .aparte {
+  font-size: 13px;
+  color: var(--ink3);
+  margin: 10px 0 0;
+}
+.lo-vendido a.ajustes {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+}
+.lo-vendido .pedidos td {
+  white-space: nowrap;
+}
+.lo-vendido .pedidos tr.cancelado td {
+  color: var(--ink3);
+}
+.lo-vendido .pedidos tr.cancelado td.tach {
+  text-decoration: line-through;
+}
+.lo-vendido .chip-estado {
+  display: inline-flex;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: var(--bienbg);
+  color: var(--bien);
+}
+.lo-vendido .chip-estado.no {
+  background: var(--negbg);
+  color: var(--neg);
+}
+.lo-vendido .pie-tabla td {
+  font-weight: 800;
+  border-top: 1px solid var(--line2);
+  border-bottom: 0;
+}
+.lo-vendido .lista2 {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lo-vendido .lista2 li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) 132px 112px 18px;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 12px 10px;
+  margin: 0;
+  border-radius: 12px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.lo-vendido .lista2 li:last-child {
+  border-bottom: 0;
+}
+.lo-vendido .lista2 li:hover {
+  background: var(--servbg);
+}
+.lo-vendido .lista2 .dia {
+  font-weight: 700;
+}
+.lo-vendido .lista2 .horas {
+  display: block;
+  font-size: 13px;
+  color: var(--ink3);
+  font-weight: 500;
+}
+.lo-vendido .lista2 .reparto {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lo-vendido .lista2 .reparto .barra {
+  margin-top: 0;
+  height: 8px;
+}
+.lo-vendido .lista2 .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12.5px;
+  color: var(--ink3);
+}
+.lo-vendido .lista2 .chips span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.lo-vendido .lista2 > li > .pill {
+  justify-self: center;
+}
+.lo-vendido .lista2 .tot {
+  font-weight: 800;
+  font-size: 17px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lo-vendido .lista2 .flecha {
+  color: var(--ink3);
+  font-weight: 700;
+}
+.lo-vendido .vivo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.lo-vendido .latido {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bien);
+  box-shadow: 0 0 0 0 var(--bien);
+  animation: lv-latido 2s ease-out infinite;
+}
+@keyframes lv-latido {
+  70% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+.lo-vendido .prevision {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--servbg);
+  font-size: 14px;
+}
+.lo-vendido .prevision b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.lo-vendido .grafica2 {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 190px;
+  padding-top: 10px;
+  border-bottom: 1px solid var(--line2);
+}
+.lo-vendido .grafica2 .col {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  cursor: pointer;
+  border-radius: 6px 6px 0 0;
+  transition: opacity 0.2s;
+  height: 100%;
+  justify-content: flex-start;
+}
+.lo-vendido .grafica2:hover .col {
+  opacity: 0.45;
+}
+.lo-vendido .grafica2 .col:hover {
+  opacity: 1;
+}
+.lo-vendido .grafica2 .col i {
+  display: block;
+  border-radius: 4px;
+  transform-origin: bottom;
+  animation: lv-creceY 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--n) * 22ms);
+}
+@keyframes lv-creceY {
+  from {
+    transform: scaleY(0);
+  }
+}
+.lo-vendido .ejes {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--ink3);
+  margin-top: 6px;
+}
+.lo-vendido .tarjeta:has(.grafica2) {
+  overflow: visible;
+}
+.lo-vendido .globo {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 3;
+  min-width: 210px;
+  background: var(--ink);
+  color: var(--fondo);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  pointer-events: none;
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.6);
+  transform: translate(-50%, calc(-100% - 10px));
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.lo-vendido .globo.si {
+  opacity: 1;
+}
+.lo-vendido .globo b {
+  display: block;
+  margin-bottom: 4px;
+}
+.lo-vendido .globo div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.lo-vendido .globo .ir {
+  margin-top: 6px;
+  opacity: 0.75;
+}
+.lo-vendido table.clic tbody tr {
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.lo-vendido table.clic tbody tr:hover {
+  background: var(--negbg);
+}
+.lo-vendido .ver {
+  color: var(--neg);
+  font-weight: 700;
+}
+@media (max-width: 1100px) {
+  .lo-vendido .kpis.cuatro {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 980px) {
+  .lo-vendido .dos-col,
+  .lo-vendido .vivo {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 1100px) {
+  .lo-vendido .lista2 li {
+    grid-template-columns: minmax(0, 1fr) auto 18px;
+  }
+  .lo-vendido .lista2 .reparto {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .lo-vendido .lista2 > li > .pill {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: start;
+  }
+  .lo-vendido .lista2 .tot {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .lo-vendido .lista2 .flecha {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+@media (max-width: 720px) {
+  .lo-vendido .kpis,
+  .lo-vendido .origen {
+    grid-template-columns: 1fr;
+  }
+  .lo-vendido .kpis.cuatro {
+    grid-template-columns: 1fr;
+  }
+}
+.lo-vendido .tarjeta,
+.lo-vendido .kpi {
+  background: linear-gradient(180deg, light-dark(#ffffff, #1c2a31), var(--sup) 60%);
+  box-shadow:
+    inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.06)),
+    0 1px 2px light-dark(rgba(17, 28, 31, 0.06), rgba(0, 0, 0, 0.4)),
+    0 12px 28px -16px light-dark(rgba(17, 28, 31, 0.28), rgba(0, 0, 0, 0.7));
+}
+.lo-vendido .kpi {
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.25s;
+}
+.lo-vendido .kpi:hover {
+  transform: translateY(-2px);
+}
+.lo-vendido .kpi.destacado {
+  color: #fff;
+  border: 0;
+  overflow: hidden;
+}
+.lo-vendido .kpi.destacado.serv {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.16), transparent 55%),
+    linear-gradient(140deg, #0e6f70 0%, #0a595a 48%, #073f40 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 18px 36px -18px rgba(10, 89, 90, 0.85);
+}
+.lo-vendido .kpi.destacado.neg {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.16), transparent 55%),
+    linear-gradient(140deg, #ad3a2f 0%, #932920 48%, #6a1c16 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 18px 36px -18px rgba(147, 41, 32, 0.85);
+}
+.lo-vendido .kpi.destacado .e,
+.lo-vendido .kpi.destacado .p {
+  color: rgba(255, 255, 255, 0.82);
+}
+.lo-vendido .kpi.destacado .sube {
+  color: #a7f3c9;
+}
+.lo-vendido .kpi.destacado .barra {
+  background: rgba(255, 255, 255, 0.16);
+  padding: 2px;
+  height: 14px;
+}
+/* Sobre el degradado oscuro, cada canal en su tono claro: la barra y los puntos, por su canal (no
+   por su sitio, que cambia el día que una plataforma no vende). */
+.lo-vendido .kpi.destacado {
+  --caja: #bfe3fb;
+  --uber: #3ee08f;
+  --glovo: #ffc244;
+}
+.lo-vendido .kpi.destacado .fila {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.lo-vendido .kpi.gasto-kpi {
+  background:
+    radial-gradient(110% 80% at 100% 0%, var(--negbg), transparent 60%),
+    linear-gradient(180deg, light-dark(#ffffff, #1c2a31), var(--sup) 60%);
+}
+.lo-vendido .canal {
+  border: 1px solid transparent;
+  box-shadow:
+    inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.06)),
+    0 10px 22px -16px var(--sombra, rgba(0, 0, 0, 0.4));
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.lo-vendido .canal:hover {
+  transform: translateY(-2px);
+}
+.lo-vendido .canal.caja {
+  --sombra: rgba(33, 83, 117, 0.7);
+  background: linear-gradient(
+    150deg,
+    light-dark(rgba(33, 83, 117, 0.16), rgba(122, 187, 229, 0.2)),
+    light-dark(rgba(33, 83, 117, 0.04), rgba(122, 187, 229, 0.05))
+  );
+  border-color: light-dark(rgba(33, 83, 117, 0.16), rgba(122, 187, 229, 0.2));
+}
+.lo-vendido .canal.uber {
+  --sombra: rgba(6, 193, 103, 0.65);
+  background: linear-gradient(
+    150deg,
+    light-dark(rgba(6, 193, 103, 0.22), rgba(6, 193, 103, 0.22)),
+    light-dark(rgba(6, 193, 103, 0.05), rgba(6, 193, 103, 0.05))
+  );
+  border-color: light-dark(rgba(6, 193, 103, 0.22), rgba(6, 193, 103, 0.24));
+}
+.lo-vendido .canal.glovo {
+  --sombra: rgba(214, 150, 20, 0.6);
+  background: linear-gradient(
+    150deg,
+    light-dark(rgba(255, 194, 68, 0.38), rgba(255, 194, 68, 0.22)),
+    light-dark(rgba(255, 194, 68, 0.08), rgba(255, 194, 68, 0.05))
+  );
+  border-color: light-dark(rgba(214, 150, 20, 0.28), rgba(255, 194, 68, 0.24));
+}
+.lo-vendido .canal .n {
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+.lo-vendido .barra i {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(0, 0, 0, 0.06));
+}
+.lo-vendido .grafica2 .col i {
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.18), rgba(0, 0, 0, 0.08));
+}
+.lo-vendido .resultado {
+  background: linear-gradient(135deg, var(--bienbg), transparent 140%);
+  border: 1px solid light-dark(rgba(19, 91, 56, 0.16), rgba(78, 201, 138, 0.2));
+}
+.lo-vendido .estado {
+  background: linear-gradient(135deg, var(--servbg), transparent 160%);
+  border: 1px solid light-dark(rgba(10, 89, 90, 0.14), rgba(99, 201, 198, 0.2));
+}
+.lo-vendido .mas[hidden],
+.lo-vendido .ver-mas[hidden] {
+  display: none;
+}
+.lo-vendido .ver-mas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  border-radius: 12px;
+  border: 1px dashed var(--line2);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink2);
+  background: light-dark(rgba(17, 28, 31, 0.02), rgba(255, 255, 255, 0.03));
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.lo-vendido .ver-mas:hover {
+  border-color: var(--ink3);
+  background: light-dark(rgba(17, 28, 31, 0.05), rgba(255, 255, 255, 0.06));
+}
+.lo-vendido .ver-mas small {
+  font-weight: 500;
+  color: var(--ink3);
+}
+@keyframes lv-aparece {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.lo-vendido .mas.recien {
+  animation: lv-aparece 0.35s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lo-vendido .barra i,
+  .lo-vendido .barra::after,
+  .lo-vendido .grafica2 .col i,
+  .lo-vendido .latido {
+    animation: none;
+  }
+}
+.lo-vendido details.plegado > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  font-weight: 700;
+}
+.lo-vendido details.plegado > summary::-webkit-details-marker {
+  display: none;
+}
+.lo-vendido details.plegado[open] > summary {
+  margin-bottom: 6px;
+}
+.lo-vendido .lista2 li > button {
+  display: contents;
+  text-align: left;
+}
+
+/* **Día a día con pocos días** (0193): la columna no pasa de su ancho y el día sin abrir se ve vacío. */
+.lo-vendido .grafica2 {
+  justify-content: center;
+}
+.lo-vendido .grafica2 .col {
+  max-width: 64px;
+}
+.lo-vendido .grafica2 .col.vacia {
+  cursor: default;
+}
+.lo-vendido .ejes.uno {
+  justify-content: center;
+}
+.lo-vendido .globo .suma {
+  border-top: 1px solid rgba(127, 127, 127, 0.4);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.lo-vendido .globo .suma b {
+  margin: 0;
+}

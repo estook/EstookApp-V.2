@@ -62,27 +62,29 @@ interface Fila {
 const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export const pedidosDeLasPlataformas = consulta<
-  { fecha: string; despues?: { hora: string; id: string } | undefined },
+  { fecha: string; despues_hora?: string | undefined; despues_id?: string | undefined },
   LosPedidosDeLasPlataformas
 >({
   nombre: 'pedidos_de_las_plataformas',
   entrada: z
     .object({
       fecha,
-      despues: z
-        .object({ hora: z.string().datetime({ offset: true }), id: z.string().min(1).max(200) })
-        .strict()
-        .optional(),
+      // El último que ya se tiene: se pide por la dirección, así que va en dos campos, los dos o ninguno.
+      despues_hora: z.string().datetime({ offset: true }).optional(),
+      despues_id: z.string().min(1).max(200).optional(),
     })
-    .strict(),
+    .strict()
+    .refine((e) => (e.despues_hora === undefined) === (e.despues_id === undefined), {
+      message: 'El último pedido va con su hora y su número.',
+    }),
   exige: 'dato.ventas',
 
   async ejecutar(contexto, entrada) {
     const localId = elLocalDeLaSesion(contexto);
     // Sin la 0169 no se sabe lo que se lleva cada pedido: la lista, vacía, como lo de las plataformas.
     if (!(await hayLoDeLasPlataformas(contexto))) return { pedidos: [], hayMas: false, quedan: 0 };
-    const desdeHora = entrada.despues?.hora ?? null;
-    const desdeId = entrada.despues?.id ?? '';
+    const desdeHora = entrada.despues_hora ?? null;
+    const desdeId = entrada.despues_id ?? '';
     // Ya mirado que ve las ventas (exige): como el sistema, solo lo de este local. Por la hora de
     // llegada, con su índice y el margen de `lo_de_las_plataformas` (un programado llega antes).
     const filas = await enNombreDelSistema(

@@ -117,10 +117,10 @@ repartido por el precio de cada plato en Uber: así «Por producto» suma lo mis
   - el food cost de la desviación.
 - «Por producto» y la desviación no cuentan lo de un pedido cancelado.
 
-**Espera a que Richi apruebe la maqueta** (`docs/maquetas/m29-2-3-lo-vendido-por-las-plataformas.html`):
-lo que se ve en la Jornada y en Negocio › Ventas, la tarjeta roja de la cocina con su «OK, visto» y la
-hoja de la caja con «Hecho / No se empezó». Hasta entonces, las pantallas siguen como hoy: los datos ya
-están, y la 0191 los usará.
+**Lo que esperaba a la maqueta** (`docs/maquetas/m29-2-3-lo-vendido-por-las-plataformas.html`, la
+versión 3, aprobada el 18-dic): **construido el 18-dic**, en la misma rama (apartado 8): lo que se ve en
+la Jornada y en Negocio › Ventas, la tarjeta roja de la cocina con su «OK, visto» y la hoja de la caja con
+«Hecho / No se empezó».
 
 ## 5 · Lo que decidió la IA, para que Richi lo mire
 
@@ -201,3 +201,48 @@ del mes). **Un fallo de fechas corregido**: la primera versión ponía «miérco
    facturado en Negocio), en el degradado del color de su app; cada canal, en el degradado del suyo
    (caja azul, Uber Eats verde, Glovo amarillo); el gasto, blanco con un fondo granate muy suave; y las
    tarjetas, con una luz arriba y su sombra, para que se despeguen del fondo. Nada más lleva color.
+
+## 8 · Lo construido con la maqueta (18-dic)
+
+**Las pantallas, como la versión 3** (todo lo de antes sigue: el permiso de ver las ventas, «Con
+diferencia», «Buscar un día», el Z, «Sus tickets», la caja de varios días, las propinas y la caja
+entregada):
+
+- **Servicio › Jornada › Cierres de caja**: «Hoy, en vivo» con lo vendido hasta ahora por canal, cada
+  cajón y la previsión al cierre; cada día con sus horas, su barra por canal, si cuadró y lo vendido, de
+  30 en 30 días. **El día**: lo vendido (y frente al mismo día de la semana anterior), la diferencia en
+  efectivo, los gastos de las plataformas, de dónde sale lo vendido, el cuadre de cada caja **sin las
+  plataformas**, los gastos con el enlace a Ajustes y los pedidos de 25 en 25, con el cancelado tachado.
+  En el móvil, el cuadre y los pedidos, plegados.
+- **Negocio › Ventas › Resumen**: lo facturado (y frente al periodo anterior), el ticket medio, el food
+  cost, la previsión del mes, «Cómo se vendió» por canal, los gastos de las plataformas («de cada 100 €»),
+  el día a día apilado con su detalle al pasar el ratón, y «Cada cierre», de 30 en 30.
+- **La cocina**: el pedido cancelado, delante y en rojo, sin minutos ni tecla, hasta su «OK, visto»
+  (también desde la pantalla de cocina, con la llave del aparato). **La caja**: el aviso «Pedido
+  cancelado» y su hoja, «Hecho / No se empezó».
+
+**Lo que decidió la IA al construirlo, para que Richi lo mire:**
+
+1. **La caja que sigue abierta ya cuenta en su día** (un fallo encontrado al probarlo): «Cierres de caja»
+   solo sumaba las cajas cerradas, así que «Hoy, en vivo» no sabía lo vendido de hoy. Ahora lo cobrado va
+   a su día también con la caja abierta, con una prueba que lo vigila.
+2. **«De dónde sale lo vendido» va con IVA**, como lo que pagó el cliente: el sin IVA de la caja no se
+   enseña ahí (sale en Negocio, que va todo sin IVA).
+3. **«Cómo se vendió», con Estook TPV, sale de cada cobro**, como ya hacía «Cómo se cobró». Un local que
+   cerraba a mano antes de tener la caja ve esos días en las cifras, no en «Cómo se vendió».
+4. **El enlace «Ajustes»** lleva a Estook TPV › Ajustes › Integraciones, que es donde se ponen la comisión
+   y el envase (0190).
+5. **El día a día, un hueco por día** hasta tres meses: el día que no se abrió se ve vacío y el eje dice la
+   verdad. Con el año, solo los días con cierre.
+6. **Los colores de cada canal van por su nombre**, no por su sitio: el día que una plataforma no vende,
+   la otra no cambia de color.
+7. **Cada pedido cancelado dice lo que fue a merma** (`merma_centimos`), y cada plataforma, cuántos se
+   cancelaron ese día («1 cancelado, que no cuenta»).
+8. **Para 200 pedidos al día y muchos locales**: los pedidos se leen por su índice de local y hora (el de
+   la 0161 y la 0162), solo los de las fechas que se piden; la 0169 añade índices para los movimientos de
+   un cobro o un pedido y para lo cancelado por guardar. La lista de pedidos sigue por la hora y el número
+   del último, no por páginas, para que no se salte ni repita ninguno si entra uno nuevo mientras se mira.
+
+**Las pruebas**: las de la base (la caja abierta en su día, el cancelado en la cocina y la caja, los
+cancelados de cada día) y una e2e nueva, `lo-vendido.spec.ts`: la caja, Uber Eats y Glovo de mentira,
+las dos pantallas y **nada se sale de su sitio a 1.440, 1.280, 1.024, 768 y 390 px**.

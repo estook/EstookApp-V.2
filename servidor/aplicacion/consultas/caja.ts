@@ -302,6 +302,8 @@ export interface LosCierresDeCaja {
   readonly dias: readonly UnDiaDeCaja[];
   /** Si hay días antes de los que van: «Ver más días» (0193). Una API de antes no lo dice. */
   readonly hayMas: boolean;
+  /** El primer día de los que van: «Ver más días» pide los de antes de él (0193). */
+  readonly desde?: string;
 }
 
 /** Los días de cada vez en la lista de cierres (0193): «Ver más días» trae los 30 de antes. */
@@ -539,6 +541,11 @@ export const cierresDeCaja = consulta<
     // lo que se cobró ese día. Su diferencia, que es del cajón contado una vez, va al día en que se
     // abrió, como su recuento.
     const losDias = await losDiasDeLosTurnos(contexto, turnos);
+    // **La que sigue abierta, también** (0193): lo cobrado hasta ahora va a su día, como al cerrarla.
+    // Sin esto, «Hoy, en vivo» no sabía lo vendido de hoy ni lo sumaba a las plataformas.
+    for (const t of abiertos) {
+      losDias.set(t.id, await losDiasDeLaCaja(contexto, localId, t.id, t.fecha));
+    }
     const enElDia = new Map<string, { turno: FilaDelTurno; dia: UnDiaDeLaCaja }[]>();
     for (const t of turnos) {
       for (const dia of losDias.get(t.id) ?? []) {
@@ -570,9 +577,8 @@ export const cierresDeCaja = consulta<
           .reduce((s, { turno }) => s + (turno.diferencia ?? 0), 0),
         // Una caja entregada a media tarde sigue siendo una caja: la entregada no cuenta (E7). Con las
         // que siguen abiertas de ese día.
-        cajas:
-          deEseDia.filter(({ turno }) => turno.entregada_a === null).length +
-          abiertos.filter((t) => t.fecha === fecha && t.entregada_a === null).length,
+        // Las abiertas ya están en el día (0193): no se cuentan dos veces.
+        cajas: deEseDia.filter(({ turno }) => turno.entregada_a === null).length,
         ultimaCerro: nombreCorto(ultima.cerro ?? ''),
         ultimaHora: ultima.cerrada_en ?? '',
         abrioEn: primera.abierta_en,
@@ -607,7 +613,7 @@ export const cierresDeCaja = consulta<
     });
     conLasPlataformas.sort((a, b) => b.fecha.localeCompare(a.fecha));
     const hayMas = entrada.dia === undefined && (await hayDiasAntes(contexto, localId, desde));
-    return { hoy: hoyEnVivo, dias: conLasPlataformas, hayMas };
+    return { hoy: hoyEnVivo, dias: conLasPlataformas, hayMas, desde };
   },
 });
 

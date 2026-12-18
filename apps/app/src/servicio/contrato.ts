@@ -7,6 +7,23 @@
  * facturado su turno y no ve lo que costó la comida.
  */
 
+/** Uber Eats y Glovo (0193): lo cobran ellas, aparte de la caja. */
+export type Plataforma = 'uber_eats' | 'glovo';
+
+/** Lo de una plataforma en un día o un periodo (0193), con IVA salvo `sinIva`. */
+export interface LoDeUnaPlataforma {
+  readonly plataforma: Plataforma;
+  readonly pedidos: number;
+  readonly vendido: number;
+  /** Sin IVA, si se sabe de todos sus pedidos (Uber lo da; Glovo no). */
+  readonly sinIva: number | null;
+  /** **Un gasto, no una venta**: lo que se lleva la plataforma. */
+  readonly comision: number;
+  readonly envase: number;
+  /** Los cancelados, que no cuentan en nada de lo de arriba. Una API de antes no lo dice. */
+  readonly cancelados?: number;
+}
+
 export interface UnCierre {
   readonly cierreId: string;
   readonly fecha: string;
@@ -27,6 +44,17 @@ export interface UnCierre {
   readonly consumoCentimos?: number | null;
   /** El food cost de ese día, sin IVA: lo calcula el servidor (auditoría del 20-oct). */
   readonly foodCost?: number | null;
+  /** Lo de Uber Eats y Glovo ese día (0193). Una API de antes no lo dice. */
+  readonly plataformas?: readonly LoDeUnaPlataforma[];
+  /** La caja más las plataformas, con IVA y sin él (0193). */
+  readonly vendidoCentimos?: number;
+  readonly vendidoSinIvaCentimos?: number;
+  /** Las cajas de Estook TPV de ese día: cuándo abrió y cerró, y si cuadró (0193). */
+  readonly caja?: {
+    readonly abrioEn: string;
+    readonly cerroEn: string | null;
+    readonly diferencia: number;
+  } | null;
 }
 
 export interface MisCierres {
@@ -46,6 +74,12 @@ export interface MisCierres {
   readonly consumoDelPeriodoCentimos?: number | null;
   /** Lo que se va en género de cada cien euros que entran. Nulo si no se sabe. */
   readonly foodCost?: number | null;
+  /** Lo de las plataformas en el periodo (0193). Una API de antes no lo dice. */
+  readonly plataformasDelPeriodo?: readonly LoDeUnaPlataforma[];
+  readonly vendidoDelPeriodoCentimos?: number;
+  readonly vendidoSinIvaDelPeriodoCentimos?: number;
+  /** Lo que se llevan las plataformas: un gasto, aparte de lo vendido. */
+  readonly gastosDePlataformasCentimos?: number;
 }
 
 /**

@@ -946,7 +946,7 @@ describe('Uber Eats: lo vendido baja del almacén, y el pedido cancelado (0193)'
       }>(
         await api.consultar(await api.entrar(ROSA), 'pedidos_de_las_plataformas', {
           fecha,
-          ...(despues === undefined ? {} : { despues }),
+          ...(despues === undefined ? {} : { despues_hora: despues.hora, despues_id: despues.id }),
         }),
       );
     const todos = await losPedidos();

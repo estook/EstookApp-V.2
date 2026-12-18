@@ -1,9 +1,8 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   NOMBRE_DEL_MOTIVO_DE_LA_DIFERENCIA,
-  comoCuadra,
   enDinero,
   laCajaDeOtroDia,
   laDiferenciaEnTexto,
@@ -13,14 +12,42 @@ import { puedeVer } from '@estook/permisos';
 import { Cargando, EstadoVacio, Tarjeta } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { BotonDelDocumento } from '../documentos/BotonDelDocumento.tsx';
+import type { LoDeUnaPlataforma, Plataforma } from './contrato.ts';
+import { comoSeLeeElDia } from './contrato.ts';
+import { BarraDeCanales, EnlaceAAjustes, PastillaDelCuadre, Punto } from './LoVendido.tsx';
+import {
+  CLASE_DEL_CANAL,
+  COLOR_DEL_CANAL,
+  NOMBRE_DE_LA_PLATAFORMA,
+  claseDelCuadre,
+  cuantoDuro,
+  elDiaCorto,
+  elDiaDeLaSemana,
+  elPorcentaje,
+  enSuOrden,
+  enEurosRedondos,
+  laHora,
+  laVariacion,
+  loQueSeLlevan,
+  loVendidoPorTodas,
+  losCancelados,
+  otroDia,
+} from './loVendido.ts';
+import { usarEsMovil } from '../ganchos/usarEsMovil.ts';
 
 /**
  * **Servicio › Jornada › Cierres de caja** (0142 y 0144; maqueta del 9-nov, tramo 5): con Estook TPV,
  * **solo para ver**. La caja se abre y se cierra en el TPV, y aquí llegan sus cierres:
  *
- *   · **hoy, en vivo**: lo que hay ahora en cada cajón
- *   · **un día por fila**, con su total y si cuadra («Con diferencia» y «Buscar un día»)
- *   · al tocarlo, **el día entero arriba** y **cada caja con su Z** (como Toast; Richi, 9-nov)
+ *   · **hoy, en vivo**: lo vendido hasta ahora con las plataformas, lo que hay en cada cajón y la
+ *     previsión al cierre, la del Panel (0193)
+ *   · **un día por fila**, con sus horas, lo vendido por canal y si cuadra («Con diferencia» y «Buscar
+ *     un día»), **de 30 en 30 días** con «Ver más días» (0193)
+ *   · al tocarlo, **el día entero**: lo vendido y de dónde sale, el cuadre de cada caja con su Z (como
+ *     Toast; Richi, 9-nov), lo que se llevan las plataformas y sus pedidos, de 25 en 25 (0193)
+ *
+ * **Lo de Uber Eats y Glovo** (M29 · 2 · 3, 0193; maqueta aprobada el 18-dic): lo cobran ellas, así que
+ * suma en lo vendido y **no en el cajón**: el arqueo no cambia. Lo que se llevan es un gasto, aparte.
  *
  * **R3 · 2 · 1** (0152): una caja entregada a media tarde sale en dos tarjetas, la de quien la entregó
  * con su arqueo y la de quien la recibió; y las propinas en efectivo. Desde la 0140, las del cajón
@@ -53,10 +80,18 @@ interface UnDia {
   readonly abierto: boolean;
   /** 0170: alguna de sus cajas fue de varios días. */
   readonly conCajaDeVariosDias?: boolean;
+  /** 0193. Una API de antes no los dice. */
+  readonly abrioEn?: string | null;
+  readonly abrioPor?: string;
+  readonly plataformas?: readonly LoDeUnaPlataforma[];
+  readonly vendido?: number;
 }
 interface LosCierres {
   readonly hoy: readonly UnaCajaDeHoy[];
   readonly dias: readonly UnDia[];
+  /** 0193: «Ver más días». Una API de antes no lo dice. */
+  readonly hayMas?: boolean;
+  readonly desde?: string;
 }
 interface UnMovimiento {
   readonly tipo: 'cambio' | 'sacar' | 'meter' | 'devolucion' | 'propina';
@@ -113,39 +148,27 @@ interface ElDia {
   readonly propinas?: number;
   readonly propinasAlBote?: number;
   readonly cajas: readonly UnaCaja[];
+  /** 0193. Una API de antes no los dice. */
+  readonly plataformas?: readonly LoDeUnaPlataforma[];
+  readonly vendido?: number;
 }
-
-const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-
-/** «2026-11-08» → «Dom 8 nov». */
-function elDia(fecha: string): string {
-  const d = new Date(`${fecha}T12:00:00Z`);
-  const dia = DIAS[d.getUTCDay()] ?? '';
-  return `${dia.charAt(0).toUpperCase()}${dia.slice(1)} ${String(d.getUTCDate())} ${MESES[d.getUTCMonth()] ?? ''}`;
+interface UnPedido {
+  readonly id: string;
+  readonly plataforma: Plataforma;
+  readonly codigo: string;
+  readonly hora: string;
+  readonly vendido: number;
+  readonly seLleva: number | null;
+  readonly como: 'entregado' | 'en_curso' | 'cancelado';
+  readonly mermaCentimos: number | null;
 }
-
-function laHora(instante: string): string {
-  return new Date(instante).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+interface LosPedidos {
+  readonly pedidos: readonly UnPedido[];
+  readonly hayMas: boolean;
+  readonly quedan: number;
 }
-
-function Pastilla({ diferencia }: { readonly diferencia: number }) {
-  const como = comoCuadra(diferencia);
-  const tono =
-    como === 'cuadra'
-      ? 'bg-bien-suave text-bien'
-      : como === 'poco'
-        ? 'bg-atencion-suave text-atencion'
-        : 'bg-mal-suave text-mal';
-  return (
-    <span
-      className={`shrink-0 whitespace-nowrap rounded-redondo px-e3 py-e1 text-secundario font-bold ${tono}`}
-    >
-      {diferencia === 0
-        ? 'Cuadra'
-        : `${diferencia < 0 ? 'Falta' : 'Sobra'} ${enDinero(Math.abs(diferencia))}`}
-    </span>
-  );
+interface ComoVaHoy {
+  readonly prevision: number | null;
 }
 
 export function CierresDeCaja() {
@@ -169,6 +192,7 @@ export function CierresDeCaja() {
   if (fecha !== null) {
     return (
       <UnDiaDeCaja
+        key={fecha}
         fecha={fecha}
         alVolver={() => {
           ponerParametros({});
@@ -185,64 +209,49 @@ export function CierresDeCaja() {
   );
 }
 
+// ── La lista ─────────────────────────────────────────────────────────────────────────────────────
+
 function LaLista({ alAbrir }: { readonly alAbrir: (fecha: string) => void }) {
   const { cliente } = usarSesion();
   const [soloConDiferencia, setSoloConDiferencia] = useState(false);
   const [buscar, setBuscar] = useState('');
-  const lista = useQuery({
+  // **De 30 en 30 días** (0193): «Ver más días» pide los de antes del primero que ya está.
+  const lista = useInfiniteQuery({
     queryKey: ['cierres_de_caja'],
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) => {
+      const r = await cliente.consultar<LosCierres>(
+        'cierres_de_caja',
+        pageParam === undefined ? {} : { antes: pageParam },
+      );
+      if (!r.ok) throw new Error(r.error.codigo);
+      return r.datos;
+    },
+    getNextPageParam: (ultima) => (ultima.hayMas === true ? ultima.desde : undefined),
+    refetchInterval: 60_000,
+  });
+  // La previsión al cierre, la del Panel (0193).
+  const comoVa = useQuery({
+    queryKey: ['como_va_hoy', 'cierres'],
     queryFn: async () => {
-      const r = await cliente.consultar<LosCierres>('cierres_de_caja', {});
+      const r = await cliente.consultar<ComoVaHoy>('como_va_hoy', {});
       if (!r.ok) throw new Error(r.error.codigo);
       return r.datos;
     },
     refetchInterval: 60_000,
   });
   if (lista.isLoading || lista.data === undefined) return <Cargando que="los cierres de caja" />;
-  const { hoy, dias } = lista.data;
+  const [primera] = lista.data.pages;
+  const hoy = primera?.hoy ?? [];
+  const dias = lista.data.pages.flatMap((p) => p.dias);
   const conDiferencia = dias.filter((d) => d.diferencia !== 0);
   const vistos = soloConDiferencia ? conDiferencia : dias;
+  const deHoy = hoy.length === 0 ? undefined : dias.find((d) => d.abierto);
 
   return (
-    <div className="flex flex-col gap-e4">
+    <div className="lo-vendido">
       {hoy.length > 0 && (
-        <Tarjeta titulo="Hoy, en vivo">
-          <div className="flex flex-col gap-e3">
-            {hoy.map((c) => (
-              <div key={c.turnoId} className="flex flex-col gap-e1">
-                <div className="flex items-center gap-e2">
-                  {c.deOtroDia === true ? (
-                    <span className="rounded-redondo bg-atencion-suave px-e3 py-e1 text-secundario font-bold text-atencion">
-                      ● De otro día
-                    </span>
-                  ) : (
-                    <span className="rounded-redondo bg-bien-suave px-e3 py-e1 text-secundario font-bold text-bien">
-                      ● Abierta
-                    </span>
-                  )}
-                  <b className="flex-1">{c.cajon}</b>
-                  <span className="text-secundario text-texto-tenue">
-                    {c.abiertaPor} · desde {laHora(c.desde)}
-                  </span>
-                </div>
-                <div className="flex items-baseline justify-between gap-e3">
-                  <span className="text-texto-suave">Efectivo en el cajón ahora</span>
-                  <b className="text-cifra-larga tabular-nums">{enDinero(c.enElCajon)}</b>
-                </div>
-                <div className="flex flex-wrap gap-e3 text-secundario text-texto-suave">
-                  <span>Tarjeta {enDinero(c.tarjeta)}</span>
-                  <span>{c.tickets} tickets</span>
-                </div>
-                {c.deOtroDia === true && c.fecha !== undefined && (
-                  <p className="rounded-grande bg-atencion-suave p-e3 text-secundario font-bold text-atencion">
-                    {laCajaDeOtroDia(c.fecha, laHora(c.desde))}. Ciérrala en el TPV contando el
-                    cajón: cada día irá por separado a su cierre. Nunca se cierra sola.
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
-        </Tarjeta>
+        <HoyEnVivo hoy={hoy} dia={deHoy} prevision={comoVa.data?.prevision ?? null} />
       )}
 
       <div className="flex flex-wrap items-center gap-e2">
@@ -280,7 +289,7 @@ function LaLista({ alAbrir }: { readonly alAbrir: (fecha: string) => void }) {
         </label>
       </div>
 
-      {vistos.length === 0 ? (
+      {vistos.length === 0 && !lista.hasNextPage ? (
         <EstadoVacio
           compacto
           dibujo="caja"
@@ -293,37 +302,189 @@ function LaLista({ alAbrir }: { readonly alAbrir: (fecha: string) => void }) {
           sinAccionPorque="Se hace en la caja."
         />
       ) : (
-        <Tarjeta>
-          <ul className="flex flex-col">
-            {vistos.map((d) => (
-              <li key={d.fecha} className="border-b border-borde last:border-b-0">
-                <button
-                  type="button"
-                  onClick={() => {
+        <section className="tarjeta">
+          <h3>Cada día</h3>
+          {vistos.length === 0 ? (
+            <p className="suave">
+              {soloConDiferencia
+                ? 'Ningún día con diferencia en estos días.'
+                : 'En estos días no se abrió la caja.'}
+            </p>
+          ) : (
+            <ul className="lista2">
+              {vistos.map((d) => (
+                <FilaDelDia
+                  key={d.fecha}
+                  dia={d}
+                  alAbrir={() => {
                     alAbrir(d.fecha);
                   }}
-                  className="flex min-h-[3.75rem] w-full items-center gap-e3 py-e2 text-left"
-                >
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <b>{elDia(d.fecha)}</b>
-                    <span className="truncate text-secundario text-texto-tenue">
-                      {enDinero(d.total)} con IVA ·{' '}
-                      {d.cajas > 1 ? `${String(d.cajas)} cajas · la última, ` : 'Cerró '}
-                      {d.ultimaCerro} {d.ultimaHora === '' ? '' : laHora(d.ultimaHora)}
-                      {d.abierto ? ' · alguna sigue abierta' : ''}
-                      {d.conCajaDeVariosDias === true ? ' · caja de varios días' : ''}
-                    </span>
-                  </span>
-                  <Pastilla diferencia={d.diferencia} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Tarjeta>
+                />
+              ))}
+            </ul>
+          )}
+          {lista.hasNextPage && (
+            <button
+              type="button"
+              className="ver-mas"
+              disabled={lista.isFetchingNextPage}
+              onClick={() => void lista.fetchNextPage()}
+            >
+              {lista.isFetchingNextPage ? 'Cargando…' : 'Ver más días'}
+            </button>
+          )}
+        </section>
       )}
     </div>
   );
 }
+
+function HoyEnVivo({
+  hoy,
+  dia,
+  prevision,
+}: {
+  readonly hoy: readonly UnaCajaDeHoy[];
+  readonly dia: UnDia | undefined;
+  readonly prevision: number | null;
+}) {
+  const plataformas = enSuOrden(dia?.plataformas);
+  const fecha = hoy[0]?.fecha ?? dia?.fecha;
+  return (
+    <section className="tarjeta">
+      <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <i className="latido" />
+        Hoy, en vivo{fecha === undefined ? '' : ` · ${comoSeLeeElDia(fecha)}`}
+      </h3>
+      <div className="vivo">
+        {dia !== undefined && (
+          <div>
+            <div className="fila">
+              <span className="q">Vendido hasta ahora</span>
+              <span className="c" style={{ fontSize: 22 }}>
+                {enDinero(dia.vendido ?? dia.total)}
+              </span>
+            </div>
+            <BarraDeCanales caja={dia.total} plataformas={plataformas} />
+            <div className="lista2" style={{ marginTop: 8 }}>
+              <div className="chips">
+                <span>
+                  <Punto color={COLOR_DEL_CANAL.caja} />
+                  Caja {enDinero(dia.total)}
+                </span>
+                {plataformas.map((p) => (
+                  <span key={p.plataforma}>
+                    <Punto color={COLOR_DEL_CANAL[p.plataforma]} />
+                    {NOMBRE_DE_LA_PLATAFORMA[p.plataforma]} {enDinero(p.vendido)} ·{' '}
+                    {p.pedidos === 1 ? '1 pedido' : `${String(p.pedidos)} pedidos`}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+        <div>
+          {hoy.map((c) => (
+            <div key={c.turnoId}>
+              <div className="fila">
+                <span className="q">
+                  {c.cajon} · {c.deOtroDia === true ? 'de otro día' : 'abierta'}
+                </span>
+                <span className="c">desde {laHora(c.desde)}</span>
+                <span className="dt">{c.abiertaPor}</span>
+              </div>
+              <div className="fila">
+                <span className="q">Efectivo en el cajón ahora</span>
+                <span className="c">{enDinero(c.enElCajon)}</span>
+              </div>
+              <div className="fila">
+                <span className="q">Tarjeta · tickets</span>
+                <span className="c">
+                  {enDinero(c.tarjeta)} · {c.tickets}
+                </span>
+              </div>
+              {c.deOtroDia === true && c.fecha !== undefined && (
+                <p className="rounded-grande bg-atencion-suave p-e3 text-secundario font-bold text-atencion">
+                  {laCajaDeOtroDia(c.fecha, laHora(c.desde))}. Ciérrala en el TPV contando el cajón:
+                  cada día irá por separado a su cierre. Nunca se cierra sola.
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+      {prevision !== null && fecha !== undefined && (
+        <div className="prevision" style={{ marginTop: 10 }}>
+          <span>Previsión al cierre · sin IVA</span>
+          <b>≈ {enEurosRedondos(prevision)}</b>
+          <span className="suave" style={{ fontSize: 13 }}>
+            con lo que suele vender a estas horas un {elDiaDeLaSemana(fecha)}
+          </span>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function FilaDelDia({ dia: d, alAbrir }: { readonly dia: UnDia; readonly alAbrir: () => void }) {
+  const plataformas = enSuOrden(d.plataformas).filter((p) => p.vendido > 0);
+  const horas =
+    d.abrioEn == null
+      ? null
+      : `${laHora(d.abrioEn)} – ${d.abierto || d.ultimaHora === '' ? 'abierta' : laHora(d.ultimaHora)}`;
+  return (
+    <li
+      role="button"
+      tabIndex={0}
+      onClick={alAbrir}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          alAbrir();
+        }
+      }}
+    >
+      <span className="dia">
+        {elDiaCorto(d.fecha)}
+        <span className="horas">
+          {[
+            horas,
+            d.cajas > 1 ? `${String(d.cajas)} cajas` : d.ultimaCerro,
+            d.conCajaDeVariosDias === true ? 'caja de varios días' : null,
+          ]
+            .filter((x) => x !== null && x !== '')
+            .join(' · ')}
+        </span>
+      </span>
+      <span className="reparto">
+        <BarraDeCanales caja={d.total} plataformas={plataformas} />
+        <span className="chips">
+          <span>
+            <Punto color={COLOR_DEL_CANAL.caja} />
+            {enDinero(d.total)}
+          </span>
+          {plataformas.map((p) => (
+            <span key={p.plataforma}>
+              <Punto color={COLOR_DEL_CANAL[p.plataforma]} />
+              {enDinero(p.vendido)}
+            </span>
+          ))}
+        </span>
+      </span>
+      {d.abierto ? (
+        <span className="pill cuadra">Abierta</span>
+      ) : (
+        <PastillaDelCuadre diferencia={d.diferencia} />
+      )}
+      <b className="tot">{enDinero(d.vendido ?? d.total)}</b>
+      <span className="flecha" aria-hidden="true">
+        ›
+      </span>
+    </li>
+  );
+}
+
+// ── Un día ───────────────────────────────────────────────────────────────────────────────────────
 
 function UnDiaDeCaja({
   fecha,
@@ -334,35 +495,42 @@ function UnDiaDeCaja({
 }) {
   const { cliente } = usarSesion();
   const navegar = useNavigate();
+  const movil = usarEsMovil();
+  const elDia = (que: string) => async () => {
+    const r = await cliente.consultar<ElDia>('un_dia_de_caja', { fecha: que });
+    if (!r.ok) throw new Error(r.error.codigo);
+    return r.datos;
+  };
   const dia = useQuery({
     queryKey: ['un_dia_de_caja', fecha],
-    queryFn: async () => {
-      const r = await cliente.consultar<ElDia>('un_dia_de_caja', { fecha });
-      if (!r.ok) throw new Error(r.error.codigo);
-      return r.datos;
-    },
+    queryFn: elDia(fecha),
     retry: false,
   });
+  // **Frente al mismo día de la semana pasada** (0193): «▲ 6,4 % frente al jueves pasado».
+  const semanaPasada = otroDia(fecha, -7);
+  const antes = useQuery({
+    queryKey: ['un_dia_de_caja', semanaPasada],
+    queryFn: elDia(semanaPasada),
+    retry: false,
+    enabled: dia.data !== undefined,
+  });
 
-  const cabecera = (
-    <div className="flex items-center gap-e3">
-      <button
-        type="button"
-        onClick={alVolver}
-        aria-label="Volver a los cierres"
-        className="min-h-toque min-w-toque rounded-grande border border-borde px-e3 font-bold"
-      >
+  const cabeceraSola = (
+    <div className="cab2">
+      <button type="button" className="volver" onClick={alVolver} aria-label="Volver a los cierres">
         ←
       </button>
-      <h2 className="text-pantalla font-bold">{elDia(fecha)}</h2>
+      <div className="titulo">
+        <h2>{elDiaCorto(fecha)}</h2>
+      </div>
     </div>
   );
   if (dia.isLoading) return <Cargando que="el día" />;
   const d = dia.data;
   if (d === undefined) {
     return (
-      <div className="flex flex-col gap-e4">
-        {cabecera}
+      <div className="lo-vendido">
+        {cabeceraSola}
         <EstadoVacio
           compacto
           dibujo="caja"
@@ -374,146 +542,430 @@ function UnDiaDeCaja({
     );
   }
 
-  return (
-    <div className="flex flex-col gap-e4">
-      {cabecera}
-      <Tarjeta
-        titulo={
-          new Set(d.cajas.map((c) => c.cajon)).size > 1
-            ? 'Todo el día · las dos cajas'
-            : 'Todo el día'
-        }
-      >
-        <div className="flex flex-col gap-e2">
-          <div className="flex items-baseline justify-between gap-e3">
-            <span className="text-texto-suave">Cobrado</span>
-            <b className="text-cifra-media tabular-nums">{enDinero(d.total)}</b>
-          </div>
-          <div className="flex flex-wrap gap-e3 text-secundario text-texto-suave">
-            <span>Efectivo {enDinero(d.efectivo)}</span>
-            <span>Tarjeta {enDinero(d.tarjeta)}</span>
-            {d.bizum > 0 && <span>Bizum {enDinero(d.bizum)}</span>}
-            {d.cheque > 0 && <span>Cheques {enDinero(d.cheque)}</span>}
-            <span>{d.tickets} tickets</span>
-          </div>
-          <div className="flex items-center justify-between gap-e3 border-t border-borde pt-e2">
-            <span className="text-texto-suave">Diferencia en efectivo</span>
-            <Pastilla diferencia={d.diferencia} />
-          </div>
-          <div className="flex flex-wrap gap-e3 text-secundario text-texto-suave">
-            <span>Cajón sin venta {d.cajonSinVenta}</span>
-            {d.devuelto > 0 && <span>Devuelto {enDinero(d.devuelto)}</span>}
-            {(d.propinas ?? 0) + (d.propinasAlBote ?? 0) > 0 && (
-              <span>Propinas {enDinero((d.propinas ?? 0) + (d.propinasAlBote ?? 0))}</span>
-            )}
-          </div>
-        </div>
-      </Tarjeta>
-      {d.cajas.map((c) => (
-        <Tarjeta
-          key={c.turnoId}
-          titulo={
-            c.entregadaA != null || c.recibidaDe != null ? `${c.cajon} · ${c.abrio}` : c.cajon
-          }
-        >
-          {c.soloEsteDia === true ? (
-            <SoloEsteDia caja={c} />
+  const plataformas = enSuOrden(d.plataformas);
+  const conVentas = plataformas.filter((p) => p.vendido > 0 || (p.cancelados ?? 0) > 0);
+  const vendido = d.vendido ?? d.total + loVendidoPorTodas(plataformas);
+  const gastos = loQueSeLlevan(plataformas);
+  const porPlataformas = loVendidoPorTodas(plataformas);
+  const ordenadas = [...d.cajas].sort((a, b) => a.abiertaEn.localeCompare(b.abiertaEn));
+  const primera = ordenadas[0];
+  const cerradas = ordenadas.filter((c) => c.cerradaEn !== null);
+  const abierta = ordenadas.some((c) => c.cerradaEn === null);
+  const ultima = abierta
+    ? undefined
+    : [...cerradas].sort((a, b) => (a.cerradaEn ?? '').localeCompare(b.cerradaEn ?? '')).at(-1);
+  const contadas = d.cajas.filter((c) => c.contado !== null && c.soloEsteDia !== true);
+  const contado = contadas.reduce((s, c) => s + (c.contado ?? 0), 0);
+  const deberia = contadas.reduce((s, c) => s + c.deberiaHaber, 0);
+  const variacion = laVariacion(vendido, antes.data?.vendido ?? antes.data?.total);
+  const unaSola = d.cajas.length === 1 ? d.cajas[0] : undefined;
+
+  const cabecera = (
+    <div className="cab2">
+      <button type="button" className="volver" onClick={alVolver} aria-label="Volver a los cierres">
+        ←
+      </button>
+      <div className="titulo">
+        <h2>{movil ? elDiaCorto(fecha) : mayuscula(comoSeLeeElDia(fecha))}</h2>
+        <div className="sub">
+          {movil ? (
+            <span>
+              {primera === undefined ? '' : `${laHora(primera.abiertaEn)} – `}
+              {ultima?.cerradaEn == null ? '' : `${laHora(ultima.cerradaEn)} · `}
+              {abierta ? 'Abierto' : 'Cerrado'}
+            </span>
           ) : (
-            <div className="flex flex-col">
-              {c.variosDias != null && (
-                <p className="mb-e2 rounded-grande bg-info-suave p-e3 text-secundario font-bold text-info">
-                  Toda la caja, del {elDia(c.variosDias.desde)} al {elDia(c.variosDias.hasta)}: el
-                  recuento es de todo el cajón. Arriba, en «Todo el día», solo lo cobrado este día.
-                </p>
+            <>
+              <span className="estado">● {abierta ? 'Abierto' : 'Cerrado'}</span>
+              {primera !== undefined && (
+                <span>
+                  Abrió <b>{laHora(primera.abiertaEn)}</b> · {primera.abrio}
+                </span>
               )}
-              {c.diferencia !== null && (
-                <div className="flex items-center justify-between gap-e3 pb-e2">
-                  <span className="font-bold">{laDiferenciaEnTexto(c.diferencia)}</span>
-                  {c.motivo !== null && (
-                    <span className="rounded-redondo bg-fondo px-e3 py-e1 text-secundario">
-                      {NOMBRE_DEL_MOTIVO_DE_LA_DIFERENCIA[c.motivo]}
+              {ultima?.cerradaEn != null && (
+                <span>
+                  Cerró <b>{laHora(ultima.cerradaEn)}</b> · {ultima.cerro ?? ''}
+                </span>
+              )}
+              {primera !== undefined && ultima?.cerradaEn != null && (
+                <span>{cuantoDuro(primera.abiertaEn, ultima.cerradaEn)}</span>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+      {!movil && unaSola !== undefined && unaSola.soloEsteDia !== true && (
+        <div className="acciones">
+          {unaSola.cerradaEn !== null && (
+            <BotonDelDocumento
+              consulta={'el_z_en_pdf'}
+              parametros={{ turno_id: unaSola.turnoId }}
+              texto="Descargar el Z"
+            />
+          )}
+          <button
+            type="button"
+            className="boton"
+            onClick={() => {
+              navegar(`/negocio/ventas/cobros?caja=${unaSola.turnoId}`);
+            }}
+          >
+            Sus tickets
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  const kpis = (
+    <div className="kpis">
+      <section className="kpi destacado serv">
+        <span className="e">Vendido</span>
+        <span className="v">{enDinero(vendido)}</span>
+        <BarraDeCanales caja={d.total} plataformas={plataformas} grande />
+        {movil ? (
+          <>
+            <div className="fila" style={{ marginTop: 6 }}>
+              <span className="q">
+                <Punto color={COLOR_DEL_CANAL.caja} /> Caja
+              </span>
+              <span className="c">{enDinero(d.total)}</span>
+            </div>
+            {conVentas.map((p) => (
+              <div className="fila" key={p.plataforma}>
+                <span className="q">
+                  <Punto color={COLOR_DEL_CANAL[p.plataforma]} />{' '}
+                  {NOMBRE_DE_LA_PLATAFORMA[p.plataforma]} · {p.pedidos}
+                </span>
+                <span className="c">{enDinero(p.vendido)}</span>
+              </div>
+            ))}
+          </>
+        ) : (
+          variacion !== null && (
+            <span className="p">
+              <span className={variacion.sube ? 'sube' : 'baja'}>{variacion.texto}</span> frente al{' '}
+              {elDiaDeLaSemana(semanaPasada)} pasado (
+              {enDinero(antes.data?.vendido ?? antes.data?.total ?? 0)})
+            </span>
+          )
+        )}
+      </section>
+      <section className="kpi">
+        <span className="e">Diferencia en efectivo</span>
+        {contadas.length === 0 ? (
+          <span className="v" style={movil ? { fontSize: 22 } : undefined}>
+            Sin contar
+          </span>
+        ) : (
+          <span
+            className="v"
+            style={{
+              color: `var(--${claseDelCuadre(d.diferencia) === 'cuadra' ? 'bien' : claseDelCuadre(d.diferencia) === 'descuadra' ? 'atencion' : 'neg'})`,
+              ...(movil ? { fontSize: 22 } : {}),
+            }}
+          >
+            {laDiferenciaEnTexto(d.diferencia)}
+          </span>
+        )}
+        <span className="p">
+          {contadas.length === 0
+            ? 'La caja sigue abierta'
+            : `Contados ${enDinero(contado)} de ${enDinero(deberia)}`}
+        </span>
+      </section>
+      <section className="kpi gasto-kpi">
+        <span className="e">Gastos de las plataformas</span>
+        <span className="v gasto" style={movil ? { fontSize: 22 } : undefined}>
+          {enDinero(gastos)}
+        </span>
+        <span className="p">
+          {movil ? (
+            <>
+              Comisión y envases, con lo de <EnlaceAAjustes />
+            </>
+          ) : porPlataformas > 0 ? (
+            `El ${elPorcentaje(gastos, porPlataformas)} de lo vendido por Uber Eats y Glovo`
+          ) : (
+            'Sin pedidos de Uber Eats ni Glovo este día'
+          )}
+        </span>
+      </section>
+    </div>
+  );
+
+  const deDondeSale = (
+    <section className="tarjeta">
+      <h3>De dónde sale lo vendido</h3>
+      <div className="origen">
+        <div className={`canal ${CLASE_DEL_CANAL.caja}`}>
+          <div className="t">
+            <Punto color={COLOR_DEL_CANAL.caja} />
+            Caja <span className="pc">{elPorcentaje(d.total, vendido)}</span>
+          </div>
+          <span className="n">{enDinero(d.total)}</span>
+          <span className="d">
+            {[
+              `Tarjeta ${enDinero(d.tarjeta)}`,
+              `Efectivo ${enDinero(d.efectivo)}`,
+              d.bizum > 0 ? `Bizum ${enDinero(d.bizum)}` : null,
+              d.cheque > 0 ? `Cheques ${enDinero(d.cheque)}` : null,
+            ]
+              .filter((x) => x !== null)
+              .join(' · ')}
+          </span>
+          <span className="d">
+            {d.tickets} tickets
+            {d.tickets > 0 ? ` · ticket medio ${enDinero(d.total / d.tickets)}` : ''}
+          </span>
+          {(d.devuelto > 0 || (d.propinas ?? 0) + (d.propinasAlBote ?? 0) > 0) && (
+            <span className="d">
+              {[
+                d.devuelto > 0 ? `Devuelto ${enDinero(d.devuelto)}` : null,
+                (d.propinas ?? 0) + (d.propinasAlBote ?? 0) > 0
+                  ? `Propinas ${enDinero((d.propinas ?? 0) + (d.propinasAlBote ?? 0))}`
+                  : null,
+              ]
+                .filter((x) => x !== null)
+                .join(' · ')}
+            </span>
+          )}
+        </div>
+        {conVentas.map((p) => (
+          <div key={p.plataforma} className={`canal ${CLASE_DEL_CANAL[p.plataforma]}`}>
+            <div className="t">
+              <Punto color={COLOR_DEL_CANAL[p.plataforma]} />
+              {NOMBRE_DE_LA_PLATAFORMA[p.plataforma]}{' '}
+              <span className="pc">{elPorcentaje(p.vendido, vendido)}</span>
+            </div>
+            <span className="n">{enDinero(p.vendido)}</span>
+            <span className="d">
+              {p.pedidos === 1 ? '1 pedido' : `${String(p.pedidos)} pedidos`}
+              {p.pedidos > 0 ? ` · pedido medio ${enDinero(p.vendido / p.pedidos)}` : ''}
+            </span>
+            {p.cancelados !== undefined && <span className="d">{losCancelados(p.cancelados)}</span>}
+          </div>
+        ))}
+      </div>
+      <p className="aparte">
+        Todo con IVA.
+        {conVentas.length > 0
+          ? ' Lo de Uber Eats y Glovo lo cobran ellas: no entra en el cajón.'
+          : ''}
+      </p>
+    </section>
+  );
+
+  const cuadres = d.cajas.map((c) =>
+    movil ? (
+      <section key={c.turnoId} className="tarjeta">
+        <details className="plegado">
+          <summary>
+            {d.cajas.length > 1 ? `El cuadre · ${c.cajon}` : 'El cuadre de la caja'}{' '}
+            <span className="suave">▾</span>
+          </summary>
+          <ElCuadre caja={c} varias={d.cajas.length > 1} />
+        </details>
+      </section>
+    ) : (
+      <section key={c.turnoId} className="tarjeta">
+        <h3>
+          El cuadre de la caja · {c.cajon}
+          {c.entregadaA != null || c.recibidaDe != null ? ` · ${c.abrio}` : ''}
+        </h3>
+        <ElCuadre caja={c} varias={d.cajas.length > 1} />
+      </section>
+    ),
+  );
+
+  const losGastos =
+    conVentas.length === 0 || movil ? null : (
+      <section className="tarjeta">
+        <h3>Gastos de las plataformas</h3>
+        {conVentas.flatMap((p) => [
+          <div className="fila" key={`${p.plataforma}-c`}>
+            <span className="q">
+              <Punto color={COLOR_DEL_CANAL[p.plataforma]} />{' '}
+              {NOMBRE_DE_LA_PLATAFORMA[p.plataforma]} · comisión
+            </span>
+            <span className="c">{enDinero(p.comision)}</span>
+            {p.vendido > 0 && (
+              <span className="dt">
+                El {elPorcentaje(p.comision, p.vendido)} de {enDinero(p.vendido)}
+              </span>
+            )}
+          </div>,
+          ...(p.envase > 0
+            ? [
+                <div className="fila" key={`${p.plataforma}-e`}>
+                  <span className="q">
+                    <Punto color={COLOR_DEL_CANAL[p.plataforma]} />{' '}
+                    {NOMBRE_DE_LA_PLATAFORMA[p.plataforma]} · envases
+                  </span>
+                  <span className="c">{enDinero(p.envase)}</span>
+                  {p.pedidos > 0 && (
+                    <span className="dt">
+                      {p.pedidos === 1 ? '1 pedido' : `${String(p.pedidos)} pedidos`} ×{' '}
+                      {enDinero(p.envase / p.pedidos)}
                     </span>
                   )}
-                </div>
-              )}
-              <Linea
-                que={c.recibidaDe == null ? 'Abrió' : `La recibió de ${c.recibidaDe}`}
-                detalle={`${c.abrio} · ${laHora(c.abiertaEn)}${
-                  c.abiertaContando && c.recibidaDe == null ? ' · contando' : ''
-                }`}
-                cuanto={enDinero(c.fondo)}
-              />
-              {c.recibidaDe == null && c.alAbrirHabia !== null && c.alAbrirHabia !== 0 && (
-                <Linea
-                  que="Al abrir había"
-                  detalle="frente a lo que se dejó"
-                  cuanto={`${c.alAbrirHabia > 0 ? '+' : '−'}${enDinero(Math.abs(c.alAbrirHabia))}`}
-                />
-              )}
-              <Linea que="Cobrado en efectivo" cuanto={enDinero(c.efectivo)} />
-              {(c.propinas ?? 0) > 0 && (
-                <Linea que="Propinas en el cajón" cuanto={`+${enDinero(c.propinas ?? 0)}`} />
-              )}
-              {c.movimientos
-                .filter((m) => m.tipo !== 'cambio' && m.tipo !== 'propina')
-                .map((m, i) => (
-                  <Linea
-                    key={`${m.tipo}-${String(i)}`}
-                    que={m.tipo === 'sacar' ? 'Sacado' : m.tipo === 'meter' ? 'Metido' : 'Devuelto'}
-                    detalle={[m.motivo, m.nota, m.quien].filter(Boolean).join(' · ')}
-                    cuanto={`${m.tipo === 'meter' ? '+' : '−'}${enDinero(m.importe)}`}
-                  />
-                ))}
-              <Linea que="Debería haber" cuanto={enDinero(c.deberiaHaber)} />
-              {c.contado !== null && (
-                <Linea
-                  que={c.entregadaA == null ? 'Contado' : `Contado al entregarla a ${c.entregadaA}`}
-                  detalle={`${c.cerro ?? ''} · ${c.cerradaEn === null ? '' : laHora(c.cerradaEn)}`}
-                  cuanto={enDinero(c.contado)}
-                />
-              )}
-              <Linea que="Con tarjeta" cuanto={enDinero(c.tarjeta)} />
-              {c.bizum > 0 && <Linea que="Bizum" cuanto={enDinero(c.bizum)} />}
-              {c.cheque > 0 && <Linea que="Cheques" cuanto={enDinero(c.cheque)} />}
-              {c.paraManana !== null && c.entregadaA == null && (
-                <Linea que="Se quedó para mañana" cuanto={enDinero(c.paraManana)} />
-              )}
-              {(c.propinasAlBote ?? 0) > 0 && (
-                <Linea
-                  que="Propinas al bote"
-                  detalle="no cuentan en el cajón"
-                  cuanto={enDinero(c.propinasAlBote ?? 0)}
-                />
-              )}
-              <Linea que="Tickets" cuanto={String(c.tickets)} />
-              <Linea que="Cajón sin venta" cuanto={String(c.cajonSinVenta)} />
-              {c.cerradaEn === null && (
-                <p className="pt-e2 text-secundario font-bold text-bien">Sigue abierta</p>
-              )}
-              {/* **Su Z y sus tickets** (0145; la maqueta de R3): el cierre en PDF, y lo que cobró. */}
-              <div className="flex flex-wrap gap-e2 pt-e3">
-                {c.cerradaEn !== null && (
-                  <BotonDelDocumento
-                    consulta={'el_z_en_pdf'}
-                    parametros={{ turno_id: c.turnoId }}
-                    texto="Descargar su Z"
-                  />
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    navegar(`/negocio/ventas/cobros?caja=${c.turnoId}`);
-                  }}
-                  className="min-h-toque rounded-redondo border border-borde px-e4 font-semibold"
-                >
-                  Sus tickets
-                </button>
-              </div>
-            </div>
-          )}
-        </Tarjeta>
-      ))}
+                </div>,
+              ]
+            : []),
+        ])}
+        <div className="fila fuerte" style={{ color: 'var(--neg)' }}>
+          <span className="q">Total de gastos</span>
+          <span className="c">{enDinero(gastos)}</span>
+        </div>
+        <p className="aparte">
+          Se calculan con la comisión y el envase de cada plataforma en <EnlaceAAjustes />. Es un
+          gasto: no se resta de lo vendido.
+        </p>
+      </section>
+    );
+
+  return (
+    <div className="lo-vendido">
+      {cabecera}
+      {kpis}
+      {!movil && deDondeSale}
+      {movil ? (
+        cuadres
+      ) : (
+        <div className="dos-col">
+          {cuadres}
+          {losGastos}
+        </div>
+      )}
+      {conVentas.length > 0 && (
+        <LosPedidosDelDia
+          fecha={fecha}
+          movil={movil}
+          plataformas={conVentas}
+          totalVendido={porPlataformas}
+          totalGastos={gastos}
+        />
+      )}
     </div>
+  );
+}
+
+function mayuscula(texto: string): string {
+  return `${texto.charAt(0).toUpperCase()}${texto.slice(1)}`;
+}
+
+/** **El cuadre de una caja**, como hoy: del fondo a lo contado. Las plataformas no entran. */
+function ElCuadre({ caja: c, varias }: { readonly caja: UnaCaja; readonly varias: boolean }) {
+  const navegar = useNavigate();
+  if (c.soloEsteDia === true) return <SoloEsteDia caja={c} />;
+  return (
+    <>
+      {c.variosDias != null && (
+        <p className="mb-e2 rounded-grande bg-info-suave p-e3 text-secundario font-bold text-info">
+          Toda la caja, del {elDiaCorto(c.variosDias.desde)} al {elDiaCorto(c.variosDias.hasta)}: el
+          recuento es de todo el cajón. Arriba, solo lo cobrado este día.
+        </p>
+      )}
+      <Linea
+        que={c.recibidaDe == null ? 'Abrió' : `La recibió de ${c.recibidaDe}`}
+        detalle={`${c.abrio} · ${laHora(c.abiertaEn)}${
+          c.abiertaContando && c.recibidaDe == null ? ' · contando' : ' · el fondo'
+        }`}
+        cuanto={enDinero(c.fondo)}
+      />
+      {c.recibidaDe == null && c.alAbrirHabia !== null && c.alAbrirHabia !== 0 && (
+        <Linea
+          que="Al abrir había"
+          detalle="frente a lo que se dejó"
+          cuanto={`${c.alAbrirHabia > 0 ? '+' : '−'}${enDinero(Math.abs(c.alAbrirHabia))}`}
+        />
+      )}
+      <Linea que="Cobrado en efectivo" cuanto={`+${enDinero(c.efectivo)}`} />
+      {(c.propinas ?? 0) > 0 && (
+        <Linea que="Propinas en el cajón" cuanto={`+${enDinero(c.propinas ?? 0)}`} />
+      )}
+      {c.movimientos
+        .filter((m) => m.tipo !== 'cambio' && m.tipo !== 'propina')
+        .map((m, i) => (
+          <Linea
+            key={`${m.tipo}-${String(i)}`}
+            que={m.tipo === 'sacar' ? 'Sacado' : m.tipo === 'meter' ? 'Metido' : 'Devuelto'}
+            detalle={[m.motivo, m.nota, m.quien].filter(Boolean).join(' · ')}
+            cuanto={`${m.tipo === 'meter' ? '+' : '−'}${enDinero(m.importe)}`}
+          />
+        ))}
+      <Linea que="Debería haber" cuanto={enDinero(c.deberiaHaber)} fuerte />
+      {c.contado !== null && (
+        <Linea
+          que={c.entregadaA == null ? 'Contado' : `Contado al entregarla a ${c.entregadaA}`}
+          detalle={`${c.cerro ?? ''} · ${c.cerradaEn === null ? '' : laHora(c.cerradaEn)}`}
+          cuanto={enDinero(c.contado)}
+        />
+      )}
+      {c.diferencia !== null && (
+        <div
+          className="resultado"
+          style={
+            c.diferencia === 0
+              ? undefined
+              : {
+                  background: 'var(--atencionbg)',
+                  color: 'var(--atencion)',
+                  borderColor: 'transparent',
+                }
+          }
+        >
+          <span>Diferencia</span>
+          <span>
+            ● {laDiferenciaEnTexto(c.diferencia)}
+            {c.motivo !== null ? ` · ${NOMBRE_DEL_MOTIVO_DE_LA_DIFERENCIA[c.motivo]}` : ''}
+          </span>
+        </div>
+      )}
+      <div style={{ marginTop: 8 }}>
+        <Linea que="Con tarjeta" cuanto={enDinero(c.tarjeta)} />
+        {c.bizum > 0 && <Linea que="Bizum" cuanto={enDinero(c.bizum)} />}
+        {c.cheque > 0 && <Linea que="Cheques" cuanto={enDinero(c.cheque)} />}
+        {c.paraManana !== null && c.entregadaA == null && (
+          <Linea que="Se quedó para mañana" cuanto={enDinero(c.paraManana)} />
+        )}
+        {(c.propinasAlBote ?? 0) > 0 && (
+          <Linea
+            que="Propinas al bote"
+            detalle="no cuentan en el cajón"
+            cuanto={enDinero(c.propinasAlBote ?? 0)}
+          />
+        )}
+        <Linea
+          que="Tickets · cajón sin venta"
+          cuanto={`${String(c.tickets)} · ${String(c.cajonSinVenta)}`}
+        />
+      </div>
+      {c.cerradaEn === null && (
+        <p className="pt-e2 text-secundario font-bold text-bien">Sigue abierta</p>
+      )}
+      {/* **Su Z y sus tickets** (0145; la maqueta de R3): con una sola caja, arriba; con varias, aquí. */}
+      {varias && (
+        <div className="flex flex-wrap gap-e2 pt-e3">
+          {c.cerradaEn !== null && (
+            <BotonDelDocumento
+              consulta={'el_z_en_pdf'}
+              parametros={{ turno_id: c.turnoId }}
+              texto="Descargar su Z"
+            />
+          )}
+          <button
+            type="button"
+            className="boton"
+            onClick={() => {
+              navegar(`/negocio/ventas/cobros?caja=${c.turnoId}`);
+            }}
+          >
+            Sus tickets
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -524,11 +976,11 @@ function UnDiaDeCaja({
 function SoloEsteDia({ caja: c }: { readonly caja: UnaCaja }) {
   const navegar = useNavigate();
   return (
-    <div className="flex flex-col">
+    <>
       {c.variosDias != null && (
         <p className="mb-e2 rounded-grande bg-info-suave p-e3 text-secundario font-bold text-info">
-          Caja del {elDia(c.variosDias.desde)} al {elDia(c.variosDias.hasta)}: aquí, lo cobrado este
-          día. El recuento, en el {elDia(c.variosDias.desde)}.
+          Caja del {elDiaCorto(c.variosDias.desde)} al {elDiaCorto(c.variosDias.hasta)}: aquí, lo
+          cobrado este día. El recuento, en el {elDiaCorto(c.variosDias.desde)}.
         </p>
       )}
       <Linea que="Abrió" detalle={`${c.abrio} · ${laHora(c.abiertaEn)}`} cuanto="" />
@@ -544,25 +996,168 @@ function SoloEsteDia({ caja: c }: { readonly caja: UnaCaja }) {
         {c.variosDias != null && (
           <button
             type="button"
+            className="boton"
             onClick={() => {
               navegar(`?dia=${c.variosDias?.desde ?? ''}`);
             }}
-            className="min-h-toque rounded-redondo border border-borde px-e4 font-semibold"
           >
             Ver su recuento
           </button>
         )}
         <button
           type="button"
+          className="boton"
           onClick={() => {
             navegar(`/negocio/ventas/cobros?caja=${c.turnoId}`);
           }}
-          className="min-h-toque rounded-redondo border border-borde px-e4 font-semibold"
         >
           Sus tickets
         </button>
       </div>
-    </div>
+    </>
+  );
+}
+
+const COMO_VA: Readonly<Record<UnPedido['como'], string>> = {
+  entregado: 'Entregado',
+  en_curso: 'En curso',
+  cancelado: 'Cancelado',
+};
+
+/**
+ * **Los pedidos de las plataformas de un día** (0193), **de 25 en 25**: con 200 pedidos al día la
+ * pantalla abre igual de rápido. El total de abajo, siempre el del día entero.
+ */
+function LosPedidosDelDia({
+  fecha,
+  movil,
+  plataformas,
+  totalVendido,
+  totalGastos,
+}: {
+  readonly fecha: string;
+  readonly movil: boolean;
+  readonly plataformas: readonly LoDeUnaPlataforma[];
+  readonly totalVendido: number;
+  readonly totalGastos: number;
+}) {
+  const { cliente } = usarSesion();
+  const pedidos = useInfiniteQuery({
+    queryKey: ['pedidos_de_las_plataformas', fecha],
+    initialPageParam: undefined as { hora: string; id: string } | undefined,
+    queryFn: async ({ pageParam }) => {
+      const r = await cliente.consultar<LosPedidos>('pedidos_de_las_plataformas', {
+        fecha,
+        ...(pageParam === undefined
+          ? {}
+          : { despues_hora: pageParam.hora, despues_id: pageParam.id }),
+      });
+      if (!r.ok) throw new Error(r.error.codigo);
+      return r.datos;
+    },
+    getNextPageParam: (ultima) => {
+      const p = ultima.pedidos.at(-1);
+      return ultima.hayMas && p !== undefined ? { hora: p.hora, id: p.id } : undefined;
+    },
+  });
+  const todos = pedidos.data?.pages.flatMap((p) => p.pedidos) ?? [];
+  const quedan = pedidos.data?.pages.at(-1)?.quedan ?? 0;
+  const cuantos = plataformas.reduce((s, p) => s + p.pedidos, 0);
+  const verMas = pedidos.hasNextPage ? (
+    <button
+      type="button"
+      className="ver-mas"
+      disabled={pedidos.isFetchingNextPage}
+      onClick={() => void pedidos.fetchNextPage()}
+    >
+      {pedidos.isFetchingNextPage
+        ? 'Cargando…'
+        : `Ver ${String(Math.min(quedan, 25))} ${Math.min(quedan, 25) === 1 ? 'pedido' : 'pedidos'} más`}
+      {quedan > 25 && <small>de {quedan}</small>}
+    </button>
+  ) : null;
+  const estado = (p: UnPedido): ReactNode => (
+    <span className={p.como === 'cancelado' ? 'chip-estado no' : 'chip-estado'}>
+      {COMO_VA[p.como]}
+      {p.como === 'cancelado' && (p.mermaCentimos ?? 0) > 0
+        ? ` · ${enDinero(p.mermaCentimos ?? 0)} a merma`
+        : ''}
+    </span>
+  );
+
+  if (movil) {
+    return (
+      <section className="tarjeta">
+        <details className="plegado">
+          <summary>
+            Los pedidos de las plataformas <span className="suave">▾</span>
+          </summary>
+          {pedidos.isLoading && <Cargando que="los pedidos" />}
+          {todos.map((p) => (
+            <div className="fila" key={p.id}>
+              <span
+                className="q"
+                style={p.como === 'cancelado' ? { color: 'var(--neg)' } : undefined}
+              >
+                {laHora(p.hora)} · {NOMBRE_DE_LA_PLATAFORMA[p.plataforma]}
+                {p.como === 'cancelado' ? ' · cancelado' : ''}
+              </span>
+              <span
+                className="c"
+                style={p.como === 'cancelado' ? { textDecoration: 'line-through' } : undefined}
+              >
+                {enDinero(p.vendido)}
+              </span>
+            </div>
+          ))}
+          {verMas}
+        </details>
+      </section>
+    );
+  }
+  return (
+    <section className="tarjeta">
+      <h3>Los pedidos de las plataformas</h3>
+      {pedidos.isLoading ? (
+        <Cargando que="los pedidos" />
+      ) : (
+        <div className="tabla-ancha">
+          <table className="pedidos">
+            <thead>
+              <tr>
+                <th>Hora</th>
+                <th>Plataforma</th>
+                <th>Pedido</th>
+                <th className="n">Vendido</th>
+                <th className="n">Comisión y envase</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {todos.map((p) => (
+                <tr key={p.id} className={p.como === 'cancelado' ? 'cancelado' : undefined}>
+                  <td>{laHora(p.hora)}</td>
+                  <td>{NOMBRE_DE_LA_PLATAFORMA[p.plataforma]}</td>
+                  <td>#{p.codigo}</td>
+                  <td className={p.como === 'cancelado' ? 'n tach' : 'n'}>{enDinero(p.vendido)}</td>
+                  <td className="n">{p.seLleva === null ? '—' : enDinero(p.seLleva)}</td>
+                  <td>{estado(p)}</td>
+                </tr>
+              ))}
+              <tr className="pie-tabla">
+                <td colSpan={3}>
+                  Total del día · {cuantos === 1 ? '1 pedido' : `${String(cuantos)} pedidos`}
+                </td>
+                <td className="n">{enDinero(totalVendido)}</td>
+                <td className="n">{enDinero(totalGastos)}</td>
+                <td />
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+      {verMas}
+    </section>
   );
 }
 
@@ -570,20 +1165,18 @@ function Linea({
   que,
   detalle,
   cuanto,
+  fuerte = false,
 }: {
   readonly que: string;
   readonly detalle?: string;
   readonly cuanto: string;
+  readonly fuerte?: boolean;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-e3 border-b border-borde py-e2 last:border-b-0">
-      <span className="flex min-w-0 flex-col">
-        <span className="text-texto-suave">{que}</span>
-        {detalle !== undefined && detalle !== '' && (
-          <span className="text-secundario text-texto-tenue">{detalle}</span>
-        )}
-      </span>
-      <b className="shrink-0 tabular-nums">{cuanto}</b>
+    <div className={fuerte ? 'fila fuerte' : 'fila'}>
+      <span className="q">{que}</span>
+      <span className="c">{cuanto}</span>
+      {detalle !== undefined && detalle !== '' && <span className="dt">{detalle}</span>}
     </div>
   );
 }

@@ -40,9 +40,10 @@ HECHO       La caja 1.10.0 (0179) · M29 · 1 · 1 · Para llevar del local (018
             · M29 · 2 · Uber Eats en Carta online: la carta, lo agotado y el horario (0192)
             · M29 · 2 · 3 · Lo vendido por las plataformas: en las ventas, aparte, con lo que se llevan
               como gasto; el plato que baja del almacén y el pedido cancelado (0193)
-AHORA       → El IVA de cada plato · 1 · 4 → Las bebidas en su sitio → La carta online → M29 · Glovo · 2 · La carta, el cobro y el ticket
-            → AUDITORÍA de Estook TPV, con M29 · 1
-ESTOOK TPV  → M29 · 2 · El plato del pedido de Uber y las ofertas → Estook Pay · 2 (0161) → T8 · Android → AUDITORÍA 2
+AHORA       → La carta online (0185) → El IVA de cada plato · 1 · 4 · Reimprimir y M29 · Glovo · 2
+            → Servicio y Negocio, por rehacer (0191) → AUDITORÍA de Estook TPV, con M29 entero
+ESTOOK TPV  → M29 · 2 · 4 · Las ofertas de Uber (cuando Uber conteste) → Estook Pay · 2 (0161) → T8 · Android
+            → AUDITORÍA 2
 PERSONAS    → (M13 y M14, en la Ampliación) → M15 · Fichajes → M16b · APPCC
 DESPUÉS     → M12 y M11 · La carta online → M18 · Otro TPV (Esencial) → M21 → M22 → M23 → M25
             → M24 · Cadena → AUDITORÍA 4 → M26 → M27 → M28 · El visto bueno del amigo → se vende

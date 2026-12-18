@@ -45,7 +45,13 @@ const DELATAN: Record<string, RegExp> = {
  * **La carta lleva el precio de venta**, y ese lo ve la sala (Roles 1.4): no es lo que se paga al
  * proveedor. Estas consultas solo dan precios de la carta, así que «precio» ahí no delata nada.
  */
-const LA_CARTA = new Set(['mi_carta', 'un_plato', 'el_equilibrio_de_la_carta']);
+const LA_CARTA = new Set([
+  'mi_carta',
+  'un_plato',
+  'el_equilibrio_de_la_carta',
+  // La carta online (0194): la del QR, con los precios de la sala; ni costes ni recetas.
+  'la_carta_online',
+]);
 
 /** Si la entrada de la consulta pide una persona: entonces se lanza con cada una de su empresa. */
 function pideUnaPersona(entrada: unknown): boolean {

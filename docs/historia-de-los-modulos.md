@@ -3820,6 +3820,10 @@ _18 de diciembre de 2026._ Decisión [0193](decisiones/0193-lo-vendido-por-las-p
 
 _18 de diciembre de 2026._ Lo que vio Richi con un pedido de la tienda de prueba de Uber ([0183](decisiones/0183-m29-1-2-uber-eats-los-pedidos.md), apartado 6; lección 341), **sin migración**. **El despachador**: `conLosToques` da los toques de cada puerta de fuera (los avisos de Uber, Glovo, Stripe, Verifacti y Tapaya, el reloj, sus repasos y la vuelta de Uber), que antes se apuntaban y no salían; y `decirloALasPlataformas`, con `por-decir-a-las-plataformas.ts`, le dice a Uber y a Glovo el «listo» de la cocina nada más guardar. Las pruebas: el toque al llegar el pedido en `uber-eats.prueba.ts` y `glovo.prueba.ts`, y el «listo» de la cocina al momento.
 
+### M12 · La carta online
+
+_18 de diciembre de 2026._ Decisión [0194](decisiones/0194-la-carta-online.md) (la entrega 3 de la [0185](decisiones/0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md), apartado 6), **con la migración 0170** (`carta_online`, lo que elige cada local; y `traduccion.del_texto`, el castellano del que salió cada traducción). **El dominio** (`la-carta-online.ts`): lo de serie, lo que se enseña y los alérgenos en inglés. **La API**: `la_carta_online`, `guardar_la_carta_online`, `corregir_el_ingles`, `traducir_la_carta` (Fogón, un crédito por cada 40 textos, y el reloj cada hora) y `los_agotados_de_la_carta`; `la_carta` trae la carta online sin nada de dentro. **La carta del cliente, una sola en `packages/ui`** (`carta-online/LaCartaOnline.tsx` y `estilos/carta-online.css`): los cuatro diseños, el idioma del móvil, lo agotado cada 20 segundos, el filtro de alérgenos y dietas, el plato abierto y los datos para Google; la usan `apps/carta` y la vista previa de la app. **La app**: Carta › Carta online (`TuCartaOnline.tsx`, `LaCartaEnIngles.tsx`) y la tarjeta compacta «Tu enlace y tu QR». Las pruebas: `la-carta-online.prueba.ts` del dominio (25) y de la base (18), `la-carta-online-antes-de-migrar.prueba.ts` (4) y la e2e `la-carta-online.spec.ts`, en el escritorio y en los dos móviles.
+
 ---
 
 ## Apéndice · el primer despliegue y lo que enseñó

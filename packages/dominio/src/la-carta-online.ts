@@ -1,0 +1,492 @@
+import { ALERGENOS, type Alergeno } from './referencia.ts';
+import type { ColorDeLaBotonera, IconoDeLaSeccion } from './botonera.ts';
+import type { HorarioDeLaSemana } from './la-carta-en-las-plataformas.ts';
+
+/**
+ * **La carta online** (M12, adelantada en la 0185, apartado 6; su maqueta aprobada, la segunda vuelta
+ * del 18-dic, `docs/maquetas/la-carta-online.html`).
+ *
+ * Lo que abre el QR de la mesa, `estook.com/carta/<dirección>`: la carta de Estook con uno de sus
+ * cuatro diseños, o la que subió el local. Aquí, las reglas: qué se enseña con lo que eligió el local,
+ * si está abierto, el filtro de alérgenos, la bodega por copa y por botella y qué le falta por traducir
+ * a Fogón. **Las mismas cuentas en el servidor (la carta pública) y en la pantalla (la vista de Carta
+ * online)**: así lo que ve el dueño a la derecha es lo que verá su cliente.
+ */
+
+// ═══ Los diseños y los ajustes ═══════════════════════════════════════════════
+
+export const DISENOS_DE_LA_CARTA = ['desenfadada', 'con_fotos', 'clasica', 'de_noche'] as const;
+export type DisenoDeLaCarta = (typeof DISENOS_DE_LA_CARTA)[number];
+
+export const NOMBRE_DEL_DISENO: Readonly<Record<DisenoDeLaCarta, string>> = {
+  desenfadada: 'Desenfadada',
+  con_fotos: 'Con fotos',
+  clasica: 'Clásica',
+  de_noche: 'De noche',
+};
+
+export function esUnDisenoDeLaCarta(valor: unknown): valor is DisenoDeLaCarta {
+  return typeof valor === 'string' && (DISENOS_DE_LA_CARTA as readonly string[]).includes(valor);
+}
+
+/** Qué abre el QR: la carta de Estook, o la que subió el local (PDF o fotos, 0049). */
+export type LoQueAbreElQr = 'estook' | 'subida';
+
+export interface AjustesDeLaCartaOnline {
+  readonly diseno: DisenoDeLaCarta;
+  readonly abre: LoQueAbreElQr;
+  /** Las secciones de Comida y los tipos de Bebidas que **no** se enseñan. */
+  readonly ocultas: readonly string[];
+  /** El menú del día de hoy, con sus platos. */
+  readonly menuDelDia: boolean;
+  /** Los alérgenos de cada plato, a la vista. */
+  readonly alergenos: boolean;
+  /** Lo agotado sale apagado («Agotado hoy»); si no, no sale. */
+  readonly agotados: boolean;
+  /** En el idioma del móvil: hoy, el inglés (Richi, 18-dic). */
+  readonly idiomas: boolean;
+  readonly botonReservar: boolean;
+  readonly botonAlergenos: boolean;
+  readonly botonLlamar: boolean;
+  readonly botonWeb: boolean;
+  /** Para llevar (Richi, 18-dic): en pequeño al final de la carta, con el envío y el mínimo. */
+  readonly paraLlevar: boolean;
+  readonly envioCentimos: number | null;
+  readonly pedidoMinimoCentimos: number | null;
+}
+
+/**
+ * **Los de serie**, mientras el local no toca nada: todo a la vista y el diseño «Con fotos», el que
+ * abre la maqueta. **El QR sigue abriendo lo de hoy**: la carta subida si la hay (no se le cambia
+ * a nadie lo que ve su cliente sin que lo elija); si no, la de Estook. Para llevar, apagado: es un
+ * servicio que el local dice si da.
+ */
+export function losAjustesDeSerie(tieneCartaSubida: boolean): AjustesDeLaCartaOnline {
+  return {
+    diseno: 'con_fotos',
+    abre: tieneCartaSubida ? 'subida' : 'estook',
+    ocultas: [],
+    menuDelDia: true,
+    alergenos: true,
+    agotados: true,
+    idiomas: true,
+    botonReservar: true,
+    botonAlergenos: true,
+    botonLlamar: true,
+    botonWeb: true,
+    paraLlevar: false,
+    envioCentimos: null,
+    pedidoMinimoCentimos: null,
+  };
+}
+
+/** Lo más que se pone de envío o de pedido mínimo: 500 €. Más, es una errata. */
+export const TOPE_DE_LO_DE_LLEVAR = 50_000;
+
+// ═══ La carta entera, y la que se enseña ═════════════════════════════════════
+
+export type Distintivo = 'vegetariano' | 'vegano';
+
+export interface EnIngles {
+  readonly nombre: string;
+  readonly descripcion: string | null;
+}
+
+export interface PlatoDeLaCartaOnline {
+  readonly id: string;
+  readonly nombre: string;
+  readonly descripcion: string | null;
+  /** El de sala, con IVA: la carta online enseña siempre el de la carta (Richi, 18-dic). */
+  readonly precioCentimos: number | null;
+  readonly foto: string | null;
+  readonly miniatura: string | null;
+  /** Los puestos a mano y los de su receta, juntos y en el orden del reglamento. */
+  readonly alergenos: readonly Alergeno[];
+  readonly distintivos: readonly Distintivo[];
+  /** De 0 a 3 guindillas. */
+  readonly picante: number;
+  /** «Sugerencia del chef»: los recomendados de la casa (0120). */
+  readonly recomendado: boolean;
+  /** De lo más pedido en las cuatro últimas semanas: «De noche» lo destaca. */
+  readonly masPedido: boolean;
+  readonly agotado: boolean;
+  /**
+   * Si se vende tal cual un producto del almacén (una botella de vino, una copa de ese vino): cuál, su
+   * nombre y si es el producto entero. Con dos del mismo vino, la Clásica los pone en una fila.
+   */
+  readonly producto: {
+    readonly id: string;
+    readonly nombre: string;
+    readonly entero: boolean;
+  } | null;
+  readonly en: EnIngles | null;
+}
+
+export interface SeccionDeLaCartaOnline {
+  readonly id: string;
+  readonly nombre: string;
+  readonly en: string | null;
+  /** Un tipo de Bebidas (0190): «De noche» los pone delante. */
+  readonly esBebida: boolean;
+  readonly icono: IconoDeLaSeccion;
+  readonly color: ColorDeLaBotonera | null;
+  readonly platos: readonly PlatoDeLaCartaOnline[];
+}
+
+export interface PlatoDelMenuOnline {
+  readonly nombre: string;
+  readonly en: string | null;
+  readonly suplementoCentimos: number;
+  readonly agotado: boolean;
+}
+
+export interface MenuDeLaCartaOnline {
+  readonly id: string;
+  readonly nombre: string;
+  readonly precioCentimos: number | null;
+  readonly entraPan: boolean;
+  readonly entraCafe: boolean;
+  readonly partes: readonly {
+    readonly nombre: string;
+    readonly en: string | null;
+    readonly platos: readonly PlatoDelMenuOnline[];
+  }[];
+}
+
+/** Si está abierto ahora, y hasta cuándo; o cuándo abre hoy. Nulo: no se sabe su horario. */
+export interface ComoEstaAbierto {
+  readonly abierto: boolean;
+  /** «00:30»: hasta cuándo, si está abierto; a qué hora abre hoy, si aún no. */
+  readonly hora: string | null;
+}
+
+export interface ElLocalDeLaCartaOnline {
+  readonly nombre: string;
+  readonly poblacion: string | null;
+  readonly direccion: string | null;
+  readonly telefono: string | null;
+  readonly web: string | null;
+  readonly mapa: string | null;
+  readonly valoracion: number | null;
+  readonly resenas: number | null;
+  readonly horario: readonly string[];
+  readonly abierto: ComoEstaAbierto | null;
+  readonly colorDeMarca: string | null;
+  readonly logo: string | null;
+  /** `estook.com/reservar/<dirección>` si el local reserva por internet (Pro y encendidas). */
+  readonly reservar: string | null;
+}
+
+/** La carta entera de un local, antes de aplicar lo que eligió: la lee la vista de Carta online. */
+export interface LaCartaOnlineEntera {
+  readonly local: ElLocalDeLaCartaOnline;
+  readonly secciones: readonly SeccionDeLaCartaOnline[];
+  readonly menus: readonly MenuDeLaCartaOnline[];
+  /** La carta subida, página a página (0049): enlaces firmados y caducos. */
+  readonly paginas: readonly string[];
+}
+
+export interface LosBotonesDeLaCarta {
+  readonly reservar: string | null;
+  readonly llamar: string | null;
+  readonly web: string | null;
+  readonly filtro: boolean;
+}
+
+/** Lo que ve el cliente: lo elegido, ya aplicado. */
+export interface LaCartaOnlineQueSeEnsena {
+  readonly diseno: DisenoDeLaCarta;
+  readonly abre: LoQueAbreElQr;
+  readonly local: ElLocalDeLaCartaOnline;
+  readonly secciones: readonly SeccionDeLaCartaOnline[];
+  readonly menus: readonly MenuDeLaCartaOnline[];
+  readonly paginas: readonly string[];
+  readonly alergenos: boolean;
+  /** Lo agotado sale apagado; si no, no sale (tampoco lo que se agota con la carta abierta). */
+  readonly agotados: boolean;
+  readonly idiomas: boolean;
+  readonly botones: LosBotonesDeLaCarta;
+  /** Nulo si el local no lo enseña. Con los dos vacíos, sale «Para llevar» sin cifras. */
+  readonly paraLlevar: {
+    readonly envioCentimos: number | null;
+    readonly pedidoMinimoCentimos: number | null;
+  } | null;
+}
+
+/**
+ * **Lo que se enseña**, con lo que eligió el local: fuera lo oculto, lo agotado si no se enseña, los
+ * alérgenos si no se enseñan y el inglés si no lo quiere; sin secciones vacías; y los botones que
+ * tienen a dónde llevar (Llamar sin teléfono no sale, ni Reservar sin reservas por internet).
+ */
+export function laQueSeEnsena(
+  entera: LaCartaOnlineEntera,
+  ajustes: AjustesDeLaCartaOnline,
+): LaCartaOnlineQueSeEnsena {
+  const ocultas = new Set(ajustes.ocultas);
+  const elPlato = (p: PlatoDeLaCartaOnline): PlatoDeLaCartaOnline => ({
+    ...p,
+    alergenos: ajustes.alergenos ? p.alergenos : [],
+    en: ajustes.idiomas ? p.en : null,
+  });
+  const secciones = entera.secciones
+    .filter((s) => !ocultas.has(s.id))
+    .map((s) => ({
+      ...s,
+      en: ajustes.idiomas ? s.en : null,
+      platos: s.platos.filter((p) => ajustes.agotados || !p.agotado).map(elPlato),
+    }))
+    .filter((s) => s.platos.length > 0);
+  const menus = (ajustes.menuDelDia ? entera.menus : [])
+    .map((m) => ({
+      ...m,
+      partes: m.partes
+        .map((parte) => ({
+          ...parte,
+          en: ajustes.idiomas ? parte.en : null,
+          platos: parte.platos
+            .filter((p) => ajustes.agotados || !p.agotado)
+            .map((p) => ({ ...p, en: ajustes.idiomas ? p.en : null })),
+        }))
+        .filter((parte) => parte.platos.length > 0),
+    }))
+    .filter((m) => m.partes.length > 0);
+  const { local } = entera;
+  return {
+    diseno: ajustes.diseno,
+    abre: ajustes.abre,
+    local,
+    secciones,
+    menus,
+    paginas: entera.paginas,
+    alergenos: ajustes.alergenos,
+    agotados: ajustes.agotados,
+    idiomas: ajustes.idiomas,
+    botones: {
+      reservar: ajustes.botonReservar ? local.reservar : null,
+      llamar: ajustes.botonLlamar ? local.telefono : null,
+      web: ajustes.botonWeb ? local.web : null,
+      filtro: ajustes.botonAlergenos && ajustes.alergenos && ajustes.abre === 'estook',
+    },
+    paraLlevar: ajustes.paraLlevar
+      ? {
+          envioCentimos: ajustes.envioCentimos,
+          pedidoMinimoCentimos: ajustes.pedidoMinimoCentimos,
+        }
+      : null,
+  };
+}
+
+/** Si la carta de Estook tiene algo que enseñar; si no, el QR enseña lo de antes («muy pronto»). */
+export function tieneAlgoQueEnsenar(carta: LaCartaOnlineQueSeEnsena): boolean {
+  return carta.secciones.length > 0 || carta.menus.length > 0;
+}
+
+// ═══ Abierto ahora ═══════════════════════════════════════════════════════════
+
+function aMinutos(hora: string): number {
+  return Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5));
+}
+
+/**
+ * **Si está abierto ahora** con su horario por días (lunes el 0): el turno que pasa de medianoche
+ * cuenta en el día que abre (de 20:00 a 00:30 es del viernes, y a la 01:00 del sábado ya cerró). Si
+ * está cerrado y hoy abre más tarde, a qué hora; si no, cerrado sin hora.
+ *
+ * `diaIso`: 1 el lunes … 7 el domingo. `minuto`: los minutos desde medianoche, en la hora del local.
+ */
+export function comoEstaAbierto(
+  horario: HorarioDeLaSemana,
+  diaIso: number,
+  minuto: number,
+): ComoEstaAbierto {
+  const hoy = horario[diaIso - 1] ?? [];
+  const ayer = horario[(diaIso + 5) % 7] ?? [];
+  // De ayer, lo que pasa de medianoche y aún no ha cerrado.
+  for (const t of ayer) {
+    const abre = aMinutos(t.abre);
+    const cierra = aMinutos(t.cierra);
+    if (cierra < abre && minuto < cierra) return { abierto: true, hora: t.cierra };
+  }
+  for (const t of hoy) {
+    const abre = aMinutos(t.abre);
+    const cierra = aMinutos(t.cierra);
+    const pasaDeMedianoche = cierra <= abre;
+    if (minuto >= abre && (pasaDeMedianoche || minuto < cierra)) {
+      return { abierto: true, hora: t.cierra === '23:59' ? '00:00' : t.cierra };
+    }
+  }
+  const luego = hoy
+    .map((t) => t.abre)
+    .filter((h) => aMinutos(h) > minuto)
+    .sort((a, b) => aMinutos(a) - aMinutos(b))[0];
+  return { abierto: false, hora: luego ?? null };
+}
+
+// ═══ El filtro de alérgenos y dietas ═════════════════════════════════════════
+
+export interface ElFiltroDeLaCarta {
+  /** Lo que no puede tomar: esconde lo que lo lleva. */
+  readonly sin: readonly Alergeno[];
+  readonly dieta: Distintivo | null;
+}
+
+export const SIN_FILTRO: ElFiltroDeLaCarta = { sin: [], dieta: null };
+
+/**
+ * Si el plato pasa el filtro: «sin gluten» esconde lo que lleva gluten; «vegano», lo que no lo es (lo
+ * vegano también vale para quien pide vegetariano). **Lo que no dice lo que lleva no pasa** cuando
+ * se filtra: con un alérgeno no se adivina.
+ */
+export function pasaElFiltro(plato: PlatoDeLaCartaOnline, filtro: ElFiltroDeLaCarta): boolean {
+  if (filtro.sin.some((a) => plato.alergenos.includes(a))) return false;
+  if (filtro.dieta === 'vegano') return plato.distintivos.includes('vegano');
+  if (filtro.dieta === 'vegetariano') {
+    return plato.distintivos.includes('vegetariano') || plato.distintivos.includes('vegano');
+  }
+  return true;
+}
+
+/** Cuántas cosas filtra: lo que dice el botón («Alérgenos y dietas · 2»). */
+export function cuantoFiltra(filtro: ElFiltroDeLaCarta): number {
+  return filtro.sin.length + (filtro.dieta === null ? 0 : 1);
+}
+
+/** Los alérgenos de un plato, juntos, sin repetir y en el orden del reglamento. */
+export function losAlergenosJuntos(...listas: readonly (readonly string[])[]): Alergeno[] {
+  const todos = new Set(listas.flat());
+  return ALERGENOS.filter((a) => todos.has(a));
+}
+
+// ═══ La bodega, por copa y por botella ═══════════════════════════════════════
+
+export interface FilaDeLaBodega {
+  readonly clave: string;
+  readonly nombre: string;
+  readonly descripcion: string | null;
+  readonly en: EnIngles | null;
+  readonly copa: PlatoDeLaCartaOnline | null;
+  readonly botella: PlatoDeLaCartaOnline | null;
+}
+
+/**
+ * **La bodega de la Clásica**: la copa y la botella del mismo vino del almacén, en una fila. **De los
+ * dos, el más barato es la copa y el más caro la botella**: así no depende de cómo se midió la ración.
+ * Lo que no tiene pareja sale solo, con su nombre: lo que vende el producto entero, en «Botella»; lo
+ * demás, en «Copa». En el orden de la carta.
+ */
+export function laBodega(platos: readonly PlatoDeLaCartaOnline[]): FilaDeLaBodega[] {
+  const grupos = new Map<string, PlatoDeLaCartaOnline[]>();
+  for (const p of platos) {
+    const clave = p.producto === null ? `plato:${p.id}` : `producto:${p.producto.id}`;
+    grupos.set(clave, [...(grupos.get(clave) ?? []), p]);
+  }
+  const solo = (p: PlatoDeLaCartaOnline): FilaDeLaBodega => ({
+    clave: p.id,
+    nombre: p.nombre,
+    descripcion: p.descripcion,
+    en: p.en,
+    copa: p.producto?.entero === true ? null : p,
+    botella: p.producto?.entero === true ? p : null,
+  });
+  return [...grupos.values()].flatMap((grupo) => {
+    if (grupo.length < 2) return grupo.map(solo);
+    const porPrecio = [...grupo].sort((a, b) => (a.precioCentimos ?? 0) - (b.precioCentimos ?? 0));
+    const copa = porPrecio[0];
+    const botella = porPrecio[porPrecio.length - 1];
+    if (copa === undefined || botella === undefined) return grupo.map(solo);
+    const pareja: FilaDeLaBodega = {
+      clave: botella.id,
+      nombre: botella.nombre,
+      descripcion: botella.descripcion ?? copa.descripcion,
+      en: botella.en,
+      copa,
+      botella,
+    };
+    // Un tercero del mismo vino (una magnum), en su fila.
+    return [pareja, ...porPrecio.slice(1, -1).map(solo)];
+  });
+}
+
+/** Si una sección se lee como bodega (alguna fila con copa y botella). */
+export function esUnaBodega(platos: readonly PlatoDeLaCartaOnline[]): boolean {
+  return laBodega(platos).some((f) => f.copa !== null && f.botella !== null);
+}
+
+/**
+ * **Los catorce en inglés**, cortos como los de la sala (`NOMBRE_CORTO_DEL_ALERGENO`): los del anexo II
+ * del Reglamento (UE) 1169/2011 en su versión inglesa, en una palabra o dos.
+ */
+export const NOMBRE_DEL_ALERGENO_EN_INGLES: Readonly<Record<Alergeno, string>> = {
+  gluten: 'Gluten',
+  crustaceos: 'Crustaceans',
+  huevos: 'Egg',
+  pescado: 'Fish',
+  cacahuetes: 'Peanuts',
+  soja: 'Soy',
+  lacteos: 'Milk',
+  frutos_de_cascara: 'Nuts',
+  apio: 'Celery',
+  mostaza: 'Mustard',
+  sesamo: 'Sesame',
+  sulfitos: 'Sulphites',
+  altramuces: 'Lupin',
+  moluscos: 'Molluscs',
+};
+
+// ═══ El idioma ═══════════════════════════════════════════════════════════════
+
+export type IdiomaDeLaCarta = 'es' | 'en';
+
+/**
+ * **El idioma del móvil** (M12: «en el idioma del móvil»): en castellano quien lo tiene en castellano o
+ * en otra lengua de España; los demás, en inglés, que es la que hay (Richi, 18-dic: primero el inglés).
+ */
+export function elIdiomaDelMovil(idiomas: readonly string[]): IdiomaDeLaCarta {
+  const primero = (idiomas[0] ?? 'es').toLowerCase();
+  return /^(es|ca|gl|eu)\b/.test(primero) ? 'es' : 'en';
+}
+
+// ═══ Lo que le falta por traducir a Fogón ════════════════════════════════════
+
+/** Un texto de la carta para traducir: el nombre de un plato, su descripción, una sección o una parte del menú. */
+export interface TextoParaTraducir {
+  readonly entidad: 'plato' | 'seccion_de_carta' | 'seccion_de_menu';
+  readonly entidadId: string;
+  readonly campo: 'nombre' | 'descripcion';
+  readonly texto: string;
+}
+
+export interface TraduccionGuardada {
+  /** El castellano del que salió: si cambia, se vuelve a traducir. */
+  readonly delTexto: string | null;
+  /** La escribió una persona: Fogón ya no la toca (Richi, 18-dic). */
+  readonly corregida: boolean;
+}
+
+export function claveDelTexto(t: {
+  readonly entidad: string;
+  readonly entidadId: string;
+  readonly campo: string;
+}): string {
+  return `${t.entidad}:${t.entidadId}:${t.campo}`;
+}
+
+/**
+ * **Lo que Fogón tiene que traducir**: lo que no tiene traducción, o la tiene de otro castellano y no
+ * la corrigió nadie. Lo corregido a mano no se vuelve a traducir aunque cambie el castellano: sale en
+ * «Sin revisar» para que lo mire una persona.
+ */
+export function loQueFaltaPorTraducir(
+  textos: readonly TextoParaTraducir[],
+  guardadas: ReadonlyMap<string, TraduccionGuardada>,
+): TextoParaTraducir[] {
+  return textos.filter((t) => {
+    if (t.texto.trim() === '') return false;
+    const ya = guardadas.get(claveDelTexto(t));
+    if (ya === undefined) return true;
+    return !ya.corregida && ya.delTexto !== t.texto;
+  });
+}
+
+/** Cuántos textos se le piden a Fogón de una vez: una carta de bar cabe en dos o tres. */
+export const TEXTOS_POR_TRADUCCION = 40;

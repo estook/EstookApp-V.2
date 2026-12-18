@@ -5,4 +5,10 @@
  * componentes de B4 salen de `@estook/ui`. «Sin CSS suelto por ahi» (A3).
  */
 @import '@estook/ui/estilos';
+/*
+ * La carta online (M12, la 0194) sí lleva sus estilos: son **la carta del restaurante**, con los
+ * colores y la letra de cada uno de sus cuatro diseños, no la pantalla de Estook. Viven en
+ * `@estook/ui` porque la vista previa de Carta › Carta online usa los mismos.
+ */
+@import '@estook/ui/estilos/carta-online';
 @source "./";

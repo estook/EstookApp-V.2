@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react';
 import { crearCliente } from '@estook/cliente-api';
-import { DIRECCION_DE_ESTOOK, laCartaDeLaDireccion } from '@estook/dominio';
+import {
+  DIRECCION_DE_ESTOOK,
+  elIdiomaDelMovil,
+  laCartaDeLaDireccion,
+  tieneAlgoQueEnsenar,
+  type LaCartaOnlineQueSeEnsena,
+} from '@estook/dominio';
 import { Cargando, EstadoVacio, Logo } from '@estook/ui';
+import { LaCartaOnline, LaCartaSubida } from '@estook/ui/carta-online';
 import { IconoAbrirFuera, IconoLocal, IconoReloj } from '@estook/iconos';
 
 /**
@@ -36,6 +43,24 @@ interface LaCartaDelLocal {
   readonly logo: string | null;
   /** La carta que subió el local, página a página (repaso del 25-sep, 0049). */
   readonly paginas: readonly string[];
+  /**
+   * **La carta online** (M12, la 0194): lo que eligió el local en Carta › Carta online, ya recortado
+   * a lo que se enseña. Nula sin la migración 0170 o si no se pudo leer: entonces, la vista de antes.
+   */
+  readonly online: LaCartaOnlineQueSeEnsena | null;
+}
+
+/** Cada cuánto se pregunta qué se ha agotado, con la carta abierta (la 0194). */
+const SEGUNDOS_ENTRE_AGOTADOS = 20;
+
+/** Lo que enseña el QR: la carta de Estook, la que subió el local o la vista de antes. */
+function queSeEnsena(carta: LaCartaDelLocal): 'estook' | 'subida' | 'antes' {
+  const { online } = carta;
+  if (online === null) return 'antes';
+  if (online.abre === 'subida' && online.paginas.length > 0) return 'subida';
+  // Sin la subida (se quitó), la de Estook: lo mismo que enseña la vista previa de la app.
+  if (tieneAlgoQueEnsenar(online)) return 'estook';
+  return 'antes';
 }
 
 type ComoVa =
@@ -74,6 +99,15 @@ export function LaCarta() {
 
   if (direccion === null) return <NoEsUnaCarta />;
 
+  if (como.que === 'lista' && como.carta.online !== null) {
+    const que = queSeEnsena(como.carta);
+    if (que !== 'antes') {
+      return (
+        <LaDeEstook direccion={direccion} carta={como.carta} online={como.carta.online} que={que} />
+      );
+    }
+  }
+
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[36rem] flex-col gap-e5 px-e4 pb-e7 pt-[calc(env(safe-area-inset-top)+var(--spacing-e6))]">
       {como.que === 'cargando' && <Cargando que="la carta" lineas={4} />}
@@ -103,6 +137,107 @@ export function LaCarta() {
       </footer>
     </main>
   );
+}
+
+/**
+ * **La carta online**, a todo el móvil: con el idioma del móvil, lo agotado al momento (se pregunta
+ * cada 20 segundos, solo con la página a la vista) y los datos para Google
+ * (JSON-LD). Sin cookies: no se guarda nada en el móvil del cliente.
+ */
+function LaDeEstook({
+  direccion,
+  carta,
+  online,
+  que,
+}: {
+  readonly direccion: string;
+  readonly carta: LaCartaDelLocal;
+  readonly online: LaCartaOnlineQueSeEnsena;
+  readonly que: 'estook' | 'subida';
+}) {
+  const [agotados, setAgotados] = useState<ReadonlySet<string> | null>(null);
+  const idioma = elIdiomaDelMovil(navigator.languages);
+
+  useEffect(() => {
+    if (que !== 'estook' || API === '') return;
+    let vigente = true;
+    const cliente = crearCliente({ base: API });
+    const preguntar = () => {
+      if (document.visibilityState !== 'visible') return;
+      void cliente
+        .consultar<{ readonly agotados: readonly string[] }>('los_agotados_de_la_carta', {
+          direccion,
+        })
+        .then((respuesta) => {
+          if (vigente && respuesta.ok) setAgotados(new Set(respuesta.datos.agotados));
+        });
+    };
+    const reloj = window.setInterval(preguntar, SEGUNDOS_ENTRE_AGOTADOS * 1000);
+    document.addEventListener('visibilitychange', preguntar);
+    return () => {
+      vigente = false;
+      window.clearInterval(reloj);
+      document.removeEventListener('visibilitychange', preguntar);
+    };
+  }, [direccion, que]);
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        // Lo que lee Google: el restaurante y su carta (schema.org). Solo lo que ya se enseña.
+        dangerouslySetInnerHTML={{ __html: losDatosParaGoogle(carta, online) }}
+      />
+      {que === 'subida' ? (
+        <LaCartaSubida carta={online} idioma={idioma} />
+      ) : (
+        <LaCartaOnline carta={online} agotadosAhora={agotados} idioma={idioma} />
+      )}
+    </>
+  );
+}
+
+/**
+ * **Los datos para Google** (schema.org `Restaurant` con su `Menu`): así un buscador sabe qué es
+ * la página, y la carta puede salir en sus resultados. El `<` se escapa para que ningún texto de la
+ * carta cierre la etiqueta.
+ */
+function losDatosParaGoogle(carta: LaCartaDelLocal, online: LaCartaOnlineQueSeEnsena): string {
+  const datos = {
+    '@context': 'https://schema.org',
+    '@type': 'Restaurant',
+    name: carta.nombre,
+    ...(carta.direccion === null ? {} : { address: carta.direccion }),
+    ...(carta.telefono === null ? {} : { telephone: carta.telefono }),
+    ...(online.local.web === null ? {} : { sameAs: online.local.web }),
+    url: window.location.href,
+    ...(online.abre === 'estook'
+      ? {
+          hasMenu: {
+            '@type': 'Menu',
+            hasMenuSection: online.secciones.map((s) => ({
+              '@type': 'MenuSection',
+              name: s.nombre,
+              hasMenuItem: s.platos.map((p) => ({
+                '@type': 'MenuItem',
+                name: p.nombre,
+                ...(p.descripcion === null ? {} : { description: p.descripcion }),
+                ...(p.precioCentimos === null
+                  ? {}
+                  : {
+                      offers: {
+                        '@type': 'Offer',
+                        price: (p.precioCentimos / 100).toFixed(2),
+                        priceCurrency: 'EUR',
+                      },
+                    }),
+              })),
+            })),
+          },
+        }
+      : {}),
+  };
+  return JSON.stringify(datos).replace(/</g, '\\u003c');
 }
 
 function ElLocal({ carta }: { readonly carta: LaCartaDelLocal }) {

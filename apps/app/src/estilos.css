@@ -1,4 +1,6 @@
 @import '@estook/ui/estilos';
+/* La carta online, en la vista previa de Carta › Carta online (la 0194): la misma que la pública. */
+@import '@estook/ui/estilos/carta-online';
 @source "./";
 
 /*

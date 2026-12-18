@@ -11,7 +11,9 @@
     ".": "./src/index.ts",
     "./estilos": "./estilos/estook.css",
     "./marca/*": "./marca/*",
-    "./qr": "./qr/elQr.ts"
+    "./qr": "./qr/elQr.ts",
+    "./carta-online": "./src/carta-online/LaCartaOnline.tsx",
+    "./estilos/carta-online": "./estilos/carta-online.css"
   },
   "scripts": {
     "tipos": "tsc --noEmit"

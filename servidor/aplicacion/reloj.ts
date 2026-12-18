@@ -38,6 +38,7 @@ import {
 } from './pago.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import { revisarDeNoche } from './fogon-revisa.ts';
+import { traducirLasCartas } from './la-carta-en-ingles.ts';
 
 /**
  * El reloj (0016, montado en la 0048).
@@ -273,6 +274,14 @@ export async function latir(
         contexto,
         cuentas.filter((c) => seLeAvisa(c, contexto.ahora, hoy)).map((c) => c.organizacion_id),
         laHoraEnMadrid(contexto.ahora),
+      ),
+    );
+
+    // Cada hora, Fogón traduce al inglés lo nuevo de las cartas online que lo enseñan (0194).
+    await sinPararElReloj(contexto, 'traducir las cartas', () =>
+      traducirLasCartas(
+        contexto,
+        cuentas.filter((c) => seLeAvisa(c, contexto.ahora, hoy)).map((c) => c.organizacion_id),
       ),
     );
 

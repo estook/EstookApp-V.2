@@ -336,6 +336,12 @@ import {
   subirLaCartaAUberComando,
 } from './comandos/la-carta-en-uber.ts';
 import {
+  corregirElIngles,
+  guardarLaCartaOnline,
+  laCartaOnlineDelLocal,
+  traducirLaCarta,
+} from './comandos/la-carta-online.ts';
+import {
   abrirLaTiendaDeGlovo,
   aceptarPedidoDeGlovo,
   cancelarPedidoDeGlovo,
@@ -446,7 +452,7 @@ import {
 import { unIndicador } from './consultas/indicador.ts';
 import { misObjetivos } from './consultas/objetivos.ts';
 import { loDeHoyConsulta } from './consultas/hoy.ts';
-import { laCarta } from './consultas/carta.ts';
+import { laCarta, losAgotadosDeLaCarta } from './consultas/carta.ts';
 import { elTablon } from './consultas/tablon.ts';
 import { buscarEnElChat, genteDelChat, misCanales, unCanal } from './consultas/chat.ts';
 import {
@@ -820,6 +826,8 @@ export const catalogo = {
     // M29 · 2 · Carta online › Uber Eats (0190, 0192).
     [laCartaEnUber.nombre]: laCartaEnUber,
     [laCartaQueHayEnUber.nombre]: laCartaQueHayEnUber,
+    // M12 · Carta online › Tu QR y tu web (0185 apartado 6, 0194).
+    [laCartaOnlineDelLocal.nombre]: laCartaOnlineDelLocal,
     // T4 · 1 (0116): los minutos del semáforo y el sonido, en la caja.
     [laCocinaYLaBarra.nombre]: laCocinaYLaBarra,
     // T5 · 1 (0119): las impresoras, sin su dirección, y cómo están para la sala.
@@ -858,6 +866,8 @@ export const catalogo = {
     [loDeHoyConsulta.nombre]: loDeHoyConsulta,
     // O · la carta de cada local, sin sesión: lo que enseña el QR de la mesa.
     [laCarta.nombre]: laCarta,
+    // M12 · lo agotado de la carta online, al momento (0194).
+    [losAgotadosDeLaCarta.nombre]: losAgotadosDeLaCarta,
     // El repaso del 25-sep · el Tablón del local (0049).
     [elTablon.nombre]: elTablon,
     // C1 · el chat del equipo (0073): sin permiso del catálogo, como el Tablón. Quién
@@ -1200,6 +1210,10 @@ export const catalogo = {
     [guardarLaReglaDeUber.nombre]: guardarLaReglaDeUber,
     [subirLaCartaAUberComando.nombre]: subirLaCartaAUberComando,
     [guardarElHorarioDeUber.nombre]: guardarElHorarioDeUber,
+    // M12 · Carta online › Tu QR y tu web (0185 apartado 6, 0194).
+    [guardarLaCartaOnline.nombre]: guardarLaCartaOnline,
+    [corregirElIngles.nombre]: corregirElIngles,
+    [traducirLaCarta.nombre]: traducirLaCarta,
     // M29 · Glovo · 1 (0184).
     [conectarGlovo.nombre]: conectarGlovo,
     [desconectarGlovo.nombre]: desconectarGlovo,

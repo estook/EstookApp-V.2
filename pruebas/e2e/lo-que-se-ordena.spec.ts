@@ -223,10 +223,15 @@ test('el QR de la carta se ve en Carta online y se baja en SVG', async ({ page }
   // Desde la 0190, en Carta › Carta online (antes, en Ajustes › Tu carta).
   await irA(page, 'carta/carta-online');
 
-  const tarjeta = laTarjeta(page, 'El QR de tu carta');
+  // La tarjeta compacta de la carta online (la 0194): la dirección y el QR pequeño; lo de
+  // imprimir y bajar, dentro de «QR».
+  const tarjeta = page.getByRole('region', { name: 'Tu enlace y tu QR' });
   await expect(tarjeta.getByText('estook.com/carta/bar-centro')).toBeVisible();
-  await expect(tarjeta.getByRole('img', { name: 'QR de la carta de Bar Centro' })).toBeVisible();
+  await expect(
+    tarjeta.getByRole('img', { name: 'QR de la carta de Bar Centro' }).first(),
+  ).toBeVisible();
 
+  await tarjeta.getByRole('button', { name: 'QR', exact: true }).click();
   const bajada = page.waitForEvent('download');
   await tarjeta.getByRole('button', { name: 'SVG para la imprenta' }).click();
   expect((await bajada).suggestedFilename()).toBe('qr-bar-centro.svg');

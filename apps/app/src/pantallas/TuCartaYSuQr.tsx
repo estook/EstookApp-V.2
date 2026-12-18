@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { direccionDeLaCarta } from '@estook/dominio';
 import { IconoDescargar } from '@estook/iconos';
-import { Boton, Cargando, Logo, Tarjeta } from '@estook/ui';
+import { Boton, Cargando, Logo } from '@estook/ui';
 import {
   MARGEN,
   bajar,
@@ -15,7 +15,8 @@ import {
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
- * Ajustes · Tu local · Tu carta y su QR (entrega O, punto 20 · decisión 0047).
+ * **Tu enlace y tu QR** (entrega O, punto 20 · decisión 0047; en Carta › Carta online desde la 0190, y
+ * con el aspecto de su maqueta desde la 0194).
  *
  * **El QR definitivo**: se imprime una vez y no cambia nunca, ni al renombrar el
  * local. Enseña la carta que haya subido el local (repaso del 25-sep, 0049), su
@@ -36,6 +37,7 @@ export function TuCartaYSuQr() {
   const [matriz, setMatriz] = useState<MatrizDelQr | null>(null);
   const [fallo, setFallo] = useState(false);
   const [copiada, setCopiada] = useState(false);
+  const [abierto, setAbierto] = useState(false);
 
   const direccion = local === null ? null : direccionDeLaCarta(local.direccionDeLaCarta);
 
@@ -57,88 +59,116 @@ export function TuCartaYSuQr() {
   if (local === null || direccion === null) return null;
   const nombre = `qr-${comoNombreDeFichero(local.direccionDeLaCarta)}`;
 
+  const imprimir = () => {
+    document.body.classList.add('imprimiendo-el-cartel');
+    const quitar = () => {
+      document.body.classList.remove('imprimiendo-el-cartel');
+      window.removeEventListener('afterprint', quitar);
+    };
+    window.addEventListener('afterprint', quitar);
+    window.print();
+  };
+
+  // Como su maqueta (la 0194): el QR pequeño, la dirección, «Copiar» y «QR». Lo de imprimir y bajar
+  // el QR (el cartel, el SVG para la imprenta y el PNG) va dentro de «QR», plegado.
   return (
-    <Tarjeta titulo="El QR de tu carta" origen="Imprímelo una vez: no cambia nunca">
-      <div className="flex flex-col gap-e4 sm:flex-row sm:items-start">
-        <div className="mx-auto w-[180px] shrink-0 rounded-medio border border-borde bg-white p-e2 sm:mx-0">
-          {matriz === null ? (
-            fallo ? (
-              <p className="text-secundario text-texto-suave">No se ha podido hacer el QR.</p>
-            ) : (
-              <Cargando que="tu QR" lineas={2} />
-            )
-          ) : (
+    <section
+      aria-label="Tu enlace y tu QR"
+      className="rounded-mayor border border-borde bg-superficie px-e4 py-e3 [background-image:var(--relleno-tarjeta)] [box-shadow:var(--sombra-tarjeta)]"
+    >
+      <h2 className="mb-e2 text-cuerpo font-semibold">Tu enlace y tu QR</h2>
+      <div className="flex flex-wrap items-center gap-[10px]">
+        <span className="size-[42px] shrink-0 overflow-hidden rounded-[10px] border-[3px] border-white bg-white shadow-[0_0_0_1px_var(--color-borde-fuerte)]">
+          {matriz !== null && (
             <DibujoDelQr matriz={matriz} etiqueta={`QR de la carta de ${local.nombre}`} />
           )}
-        </div>
-
-        <div className="flex min-w-0 flex-1 flex-col gap-e3">
-          <div>
-            <p className="text-secundario text-texto-suave">Quien lo escanee llega a</p>
-            <p className="break-all font-semibold">{direccion.replace('https://', '')}</p>
-          </div>
-          <p className="text-secundario text-texto-suave">
-            Enseña tu carta —la que subas arriba—, dónde estás, tu teléfono y tu horario. Si cambias
-            la carta, este mismo QR enseña la nueva, sin volver a imprimir nada.
-          </p>
-
-          <div className="flex flex-wrap gap-e2">
-            <Boton
-              tono="principal"
-              disabled={matriz === null}
-              onClick={() => {
-                document.body.classList.add('imprimiendo-el-cartel');
-                const quitar = () => {
-                  document.body.classList.remove('imprimiendo-el-cartel');
-                  window.removeEventListener('afterprint', quitar);
-                };
-                window.addEventListener('afterprint', quitar);
-                window.print();
-              }}
-            >
-              Imprimir el cartel
-            </Boton>
-            <Boton
-              icono={<IconoDescargar size={18} />}
-              disabled={matriz === null}
-              onClick={() => {
-                if (matriz !== null) {
-                  bajar(new Blob([elSvgDelQr(matriz)], { type: 'image/svg+xml' }), `${nombre}.svg`);
-                }
-              }}
-            >
-              SVG para la imprenta
-            </Boton>
-            <Boton
-              icono={<IconoDescargar size={18} />}
-              disabled={matriz === null}
-              onClick={() => {
-                if (matriz === null) return;
-                void elPngDelQr(matriz).then((png) => {
-                  bajar(png, `${nombre}.png`);
+        </span>
+        <span className="flex h-[42px] min-w-0 flex-1 basis-[calc(100%-52px)] items-center rounded-[12px] sm:basis-0 border border-borde bg-fondo px-[12px] text-[14px] font-semibold">
+          <span className="truncate">{direccion.replace('https://', '')}</span>
+        </span>
+        <div className="grid w-full grid-cols-2 gap-[10px] sm:w-auto">
+          <Boton
+            ancho
+            tono="secundario"
+            onClick={() => {
+              void navigator.clipboard
+                .writeText(direccion)
+                .then(() => {
+                  setCopiada(true);
+                })
+                .catch(() => {
+                  setCopiada(false);
                 });
-              }}
-            >
-              PNG
-            </Boton>
-            <Boton
-              tono="texto"
-              onClick={() => {
-                void navigator.clipboard
-                  .writeText(direccion)
-                  .then(() => {
-                    setCopiada(true);
-                  })
-                  .catch(() => {
-                    setCopiada(false);
-                  });
-              }}
-            >
-              {copiada ? 'Dirección copiada' : 'Copiar la dirección'}
-            </Boton>
-          </div>
+            }}
+          >
+            {copiada ? 'Copiada' : 'Copiar'}
+          </Boton>
+          <Boton
+            ancho
+            tono="secundario"
+            icono={<IconoDescargar size={18} />}
+            aria-expanded={abierto}
+            onClick={() => {
+              setAbierto((a) => !a);
+            }}
+          >
+            QR
+          </Boton>
         </div>
       </div>
+
+      {abierto && (
+        <div className="mt-e3 flex flex-col gap-e3 border-t border-borde pt-e3 sm:flex-row sm:items-start">
+          <div className="mx-auto w-[150px] shrink-0 rounded-medio border border-borde bg-white p-e2 sm:mx-0">
+            {matriz === null ? (
+              fallo ? (
+                <p className="text-secundario text-texto-suave">No se ha podido hacer el QR.</p>
+              ) : (
+                <Cargando que="tu QR" lineas={2} />
+              )
+            ) : (
+              <DibujoDelQr matriz={matriz} etiqueta={`El QR de ${local.nombre}, en grande`} />
+            )}
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-e3">
+            <p className="text-secundario text-texto-suave">
+              Imprímelo una vez: no cambia nunca. Si cambias la carta, este mismo QR enseña la
+              nueva.
+            </p>
+            <div className="flex flex-wrap gap-e2">
+              <Boton tono="principal" disabled={matriz === null} onClick={imprimir}>
+                Imprimir el cartel
+              </Boton>
+              <Boton
+                icono={<IconoDescargar size={18} />}
+                disabled={matriz === null}
+                onClick={() => {
+                  if (matriz !== null) {
+                    bajar(
+                      new Blob([elSvgDelQr(matriz)], { type: 'image/svg+xml' }),
+                      `${nombre}.svg`,
+                    );
+                  }
+                }}
+              >
+                SVG para la imprenta
+              </Boton>
+              <Boton
+                icono={<IconoDescargar size={18} />}
+                disabled={matriz === null}
+                onClick={() => {
+                  if (matriz === null) return;
+                  void elPngDelQr(matriz).then((png) => {
+                    bajar(png, `${nombre}.png`);
+                  });
+                }}
+              >
+                PNG
+              </Boton>
+            </div>
+          </div>
+        </div>
+      )}
 
       {matriz !== null &&
         createPortal(
@@ -156,7 +186,7 @@ export function TuCartaYSuQr() {
           </div>,
           document.body,
         )}
-    </Tarjeta>
+    </section>
   );
 }
 

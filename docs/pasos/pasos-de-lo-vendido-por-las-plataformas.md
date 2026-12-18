@@ -20,14 +20,16 @@
 
 ---
 
-## 1 · Fusionar las dos PR, en orden
+## 1 · Fusionar la PR
 
-- **Dónde:** en GitHub, **primero** la PR **#289** («Lo visto en la tienda de prueba de Uber (0192)», solo
-  documentos) y **después** la de esta entrega, **«Lo vendido por las plataformas (0193)»**.
-- **Qué debe salir antes:** en las dos, las tres comprobaciones obligatorias en verde (`Calidad`,
+- **Dónde:** en GitHub, la PR **«Lo vendido por las plataformas (0193)»**. (La #289 ya está fusionada.)
+- **Qué debe salir antes:** las tres comprobaciones obligatorias en verde (`Calidad`,
   `Construccion y presupuestos` y `Migraciones reversibles`).
-- En cada una, **Merge pull request** → **Confirm merge**.
+- **Merge pull request** → **Confirm merge**.
 - **Si alguna está en rojo:** no fusiones; dime cuál.
+- **Importante:** la migración 0169 viaja **dentro** de esta PR. Si migras antes de fusionarla, sale «la
+  base de datos ya estaba al día», porque tu `main` todavía no la tiene. Por eso el orden es siempre:
+  **fusionar → traer `main` → migrar**.
 
 ## 2 · Traer `main` a tu ordenador
 

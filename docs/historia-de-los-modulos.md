@@ -3812,6 +3812,10 @@ tarjeta de Uber de Integraciones (`ElHorarioEnUber.tsx`). Las pruebas: `la-carta
 `la-carta-en-uber-antes-de-migrar.prueba.ts` (4) y la e2e `la-carta-en-uber.spec.ts`. **Quedan** el plato del
 pedido, que baja del almacén (la parte 3), y las ofertas (la 4).
 
+### M29 · 2 · 3 · Lo vendido por las plataformas
+
+_18 de diciembre de 2026._ Decisión [0193](decisiones/0193-lo-vendido-por-las-plataformas.md), **con la migración 0169** (lo que cobra cada plataforma en cada pedido, su comisión y su envase de ese día, lo que fue a merma al cancelarse y los índices de los movimientos y de lo cancelado por guardar). **El almacén**: el plato de Uber Eats y de Glovo baja al aceptarlo (`el-almacen-de-las-plataformas.ts`); al cancelarse, la caja pregunta qué estaba hecho (merma) y qué no (vuelve). **La cocina**: el cancelado, delante y en rojo, hasta su «OK, visto». **La API**: `cierres_de_caja` y `mis_cierres` con lo vendido por canal y lo que se lleva cada plataforma, aparte de la caja; `pedidos_de_las_plataformas`, de 25 en 25 por la hora y el número del último; y la caja abierta, en su día. **La app**: Cierres de caja y Ventas › Resumen rehechas como la maqueta v3 (`LoVendido.tsx`, `loVendido.ts`, `lo-vendido.css`). Las pruebas: las de la base (`uber-eats`, `glovo`, `almacen`, `la-caja`, `la-caja-de-varios-dias` y `lo-vendido-por-las-plataformas-antes-de-migrar`) y la e2e `lo-vendido.spec.ts`, en cinco anchos. **Quedan** las ofertas (la parte 4).
+
 ---
 
 ## Apéndice · el primer despliegue y lo que enseñó

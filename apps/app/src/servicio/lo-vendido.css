@@ -712,6 +712,8 @@
   background:
     radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.16), transparent 55%),
     linear-gradient(140deg, #0e6f70 0%, #0a595a 48%, #073f40 100%);
+  /* El tono del centro, debajo del degradado: el contraste se mide contra un color, no contra una imagen. */
+  background-color: #0a595a;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
     0 18px 36px -18px rgba(10, 89, 90, 0.85);
@@ -720,6 +722,7 @@
   background:
     radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.16), transparent 55%),
     linear-gradient(140deg, #ad3a2f 0%, #932920 48%, #6a1c16 100%);
+  background-color: #932920;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
     0 18px 36px -18px rgba(147, 41, 32, 0.85);

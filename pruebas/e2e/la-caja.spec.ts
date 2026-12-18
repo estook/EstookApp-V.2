@@ -345,15 +345,13 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   await foto('14-cierres-de-caja');
   await elDia.click();
   // El día, como la maqueta de la 0193: lo vendido arriba y el cuadre de cada caja, con su cajón.
-  await expect(page.getByRole('heading', { name: /El cuadre de la caja · Cajón 1/ })).toBeVisible({
-    timeout: 15_000,
-  });
+  await abrirElCuadre(page);
   await expect(page.getByText('Sacado')).toBeVisible();
   await expect(page.getByText('Se quedó para mañana')).toBeVisible();
   await foto('15-un-dia-de-caja');
 
   // Su Z en PDF, y sus tickets: los cobros de esa caja, con lo entregado y el cambio (0145).
-  await expect(page.getByRole('button', { name: 'Descargar el Z' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Descargar (el|su) Z$/ })).toBeVisible();
   await page.getByRole('button', { name: 'Sus tickets' }).click();
   await expect(page).toHaveURL(/#\/negocio\/ventas\/cobros\?caja=/);
   const losCobros = page.getByRole('list', { name: 'Los cobros' });
@@ -381,10 +379,19 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   await foto('16-informacion');
   await page.getByRole('button', { name: 'Ver el cierre' }).click();
   await expect(page).toHaveURL(/#\/servicio\/jornada\/cierre\?dia=\d{4}-\d{2}-\d{2}/);
-  await expect(page.getByRole('heading', { name: /El cuadre de la caja · Cajón 1/ })).toBeVisible({
-    timeout: 15_000,
-  });
+  await abrirElCuadre(page);
 });
+
+/**
+ * **El cuadre de la caja** del día (0193): en el ordenador, a la vista con su cajón; en el móvil,
+ * plegado, y se abre (con su Z y sus tickets dentro).
+ */
+async function abrirElCuadre(page: Page): Promise<void> {
+  const titulo = page.getByRole('heading', { name: /El cuadre de la caja · Cajón 1/ });
+  const plegado = page.locator('summary', { hasText: 'El cuadre de la caja' });
+  await expect(titulo.or(plegado)).toBeVisible({ timeout: 15_000 });
+  if (await plegado.isVisible()) await plegado.click();
+}
 
 /** Entrar en Estook por la API, con la contraseña de la cuenta nueva: vincular cierra la sesión. */
 async function otraSesion(request: APIRequestContext, correo: string): Promise<string> {

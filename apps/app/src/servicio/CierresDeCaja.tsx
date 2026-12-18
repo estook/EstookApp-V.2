@@ -764,7 +764,7 @@ function UnDiaDeCaja({
             {d.cajas.length > 1 ? `El cuadre · ${c.cajon}` : 'El cuadre de la caja'}{' '}
             <span className="suave">▾</span>
           </summary>
-          <ElCuadre caja={c} varias={d.cajas.length > 1} />
+          <ElCuadre caja={c} conSusBotones />
         </details>
       </section>
     ) : (
@@ -773,7 +773,7 @@ function UnDiaDeCaja({
           El cuadre de la caja · {c.cajon}
           {c.entregadaA != null || c.recibidaDe != null ? ` · ${c.abrio}` : ''}
         </h3>
-        <ElCuadre caja={c} varias={d.cajas.length > 1} />
+        <ElCuadre caja={c} conSusBotones={d.cajas.length > 1} />
       </section>
     ),
   );
@@ -855,7 +855,13 @@ function mayuscula(texto: string): string {
 }
 
 /** **El cuadre de una caja**, como hoy: del fondo a lo contado. Las plataformas no entran. */
-function ElCuadre({ caja: c, varias }: { readonly caja: UnaCaja; readonly varias: boolean }) {
+function ElCuadre({
+  caja: c,
+  conSusBotones,
+}: {
+  readonly caja: UnaCaja;
+  readonly conSusBotones: boolean;
+}) {
   const navegar = useNavigate();
   if (c.soloEsteDia === true) return <SoloEsteDia caja={c} />;
   return (
@@ -944,8 +950,9 @@ function ElCuadre({ caja: c, varias }: { readonly caja: UnaCaja; readonly varias
       {c.cerradaEn === null && (
         <p className="pt-e2 text-secundario font-bold text-bien">Sigue abierta</p>
       )}
-      {/* **Su Z y sus tickets** (0145; la maqueta de R3): con una sola caja, arriba; con varias, aquí. */}
-      {varias && (
+      {/* **Su Z y sus tickets** (0145; la maqueta de R3): con una sola caja, arriba; con varias, aquí.
+          En el móvil, siempre aquí, dentro del cuadre plegado: arriba no caben. */}
+      {conSusBotones && (
         <div className="flex flex-wrap gap-e2 pt-e3">
           {c.cerradaEn !== null && (
             <BotonDelDocumento

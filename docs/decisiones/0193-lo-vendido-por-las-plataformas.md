@@ -213,7 +213,8 @@ entregada):
   30 en 30 días. **El día**: lo vendido (y frente al mismo día de la semana anterior), la diferencia en
   efectivo, los gastos de las plataformas, de dónde sale lo vendido, el cuadre de cada caja **sin las
   plataformas**, los gastos con el enlace a Ajustes y los pedidos de 25 en 25, con el cancelado tachado.
-  En el móvil, el cuadre y los pedidos, plegados.
+  En el móvil, el cuadre y los pedidos, plegados; **«Descargar el Z» y «Sus tickets» van dentro del cuadre
+  plegado** (arriba no caben, y sin ellos el móvil se quedaba sin su Z: lo vio GitHub, 18-dic).
 - **Negocio › Ventas › Resumen**: lo facturado (y frente al periodo anterior), el ticket medio, el food
   cost, la previsión del mes, «Cómo se vendió» por canal, los gastos de las plataformas («de cada 100 €»),
   el día a día apilado con su detalle al pasar el ratón, y «Cada cierre», de 30 en 30.

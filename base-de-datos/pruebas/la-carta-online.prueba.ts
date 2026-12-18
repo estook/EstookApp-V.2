@@ -56,6 +56,12 @@ interface CartaOnline {
   }[];
   botones: { reservar: string | null; llamar: string | null; web: string | null; filtro: boolean };
   paraLlevar: { envioCentimos: number | null; pedidoMinimoCentimos: number | null } | null;
+  menus: {
+    nombre: string;
+    en: string | null;
+    precioCentimos: number | null;
+    partes: { nombre: string; en: string | null; platos: { nombre: string }[] }[];
+  }[];
 }
 interface LaCarta {
   nombre: string;
@@ -380,5 +386,50 @@ describe('la carta en inglés', () => {
       (t) => t.entidadId === bravas && t.campo === 'nombre',
     );
     expect(fila?.en).toBe('EN Patatas bravas');
+  });
+});
+
+describe('el menú del día (0195)', () => {
+  it('sale aparte de la carta, con sus partes, y Fogón traduce también su nombre', async () => {
+    losDatos(await api.ejecutar(rosa, 'sirve_menus', { sirve: true }));
+    const mis = losDatos<{
+      hoy: string;
+      menus: { id: string; clase: string; secciones: { id: string; nombre: string }[] }[];
+    }>(await api.consultar(rosa, 'mis_menus', {}));
+    const menu = mis.menus.find((m) => m.clase === 'del_dia');
+    const primeros = menu?.secciones.find((x) => x.nombre === 'Primeros');
+    if (menu === undefined || primeros === undefined) throw new Error('sin menú del día');
+    // Que se sirva hoy, sea el día que sea en que se pase la prueba.
+    await comoDuena(`update estook.menu set dias = '{1,2,3,4,5,6,7}' where id = $1`, [menu.id]);
+    losDatos(
+      await api.ejecutar(rosa, 'poner_plato_en_el_menu', {
+        menu_id: menu.id,
+        fecha: mis.hoy,
+        seccion_id: primeros.id,
+        nuevo: 'Lentejas estofadas',
+      }),
+    );
+
+    const antes = (await laCartaPublica()).online;
+    expect(antes?.menus).toHaveLength(1);
+    expect(antes?.menus[0]?.nombre).toBe('Menú del día');
+    expect(antes?.menus[0]?.partes[0]?.nombre).toBe('Primeros');
+    expect(antes?.menus[0]?.partes[0]?.platos.map((x) => x.nombre)).toEqual(['Lentejas estofadas']);
+    // El menú no se mezcla con la carta: sus platos no salen en sus secciones.
+    expect(
+      antes?.secciones.flatMap((x) => x.platos).some((x) => x.nombre === 'Lentejas estofadas'),
+    ).toBe(false);
+
+    losDatos(await api.ejecutar(rosa, 'traducir_la_carta', {}));
+    const despues = (await laCartaPublica()).online;
+    expect(despues?.menus[0]?.en).toBe('EN Menú del día');
+    expect(despues?.menus[0]?.partes[0]?.en).toBe('EN Primeros');
+
+    // Apagado en «Qué se enseña», no sale.
+    losDatos(
+      await api.ejecutar(rosa, 'guardar_la_carta_online', { ...DE_SERIE, menu_del_dia: false }),
+    );
+    expect((await laCartaPublica()).online?.menus).toEqual([]);
+    losDatos(await api.ejecutar(rosa, 'guardar_la_carta_online', DE_SERIE));
   });
 });

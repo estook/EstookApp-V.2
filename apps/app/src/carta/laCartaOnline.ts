@@ -5,7 +5,7 @@ import type { AjustesDeLaCartaOnline, LaCartaOnlineEntera } from '@estook/domini
  * que `servidor/aplicacion/comandos/la-carta-online.ts`.
  */
 export interface TextoEnIngles {
-  readonly entidad: 'plato' | 'seccion_de_carta' | 'seccion_de_menu';
+  readonly entidad: 'plato' | 'seccion_de_carta' | 'seccion_de_menu' | 'menu';
   readonly entidadId: string;
   readonly campo: 'nombre' | 'descripcion';
   readonly es: string;

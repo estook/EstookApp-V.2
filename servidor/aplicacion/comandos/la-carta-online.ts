@@ -79,7 +79,7 @@ async function tieneCartaSubida(contexto: Contexto, localId: string): Promise<bo
 
 /** Un texto de la carta con su inglés, para «La carta en inglés». */
 export interface TextoEnIngles {
-  readonly entidad: 'plato' | 'seccion_de_carta' | 'seccion_de_menu';
+  readonly entidad: 'plato' | 'seccion_de_carta' | 'seccion_de_menu' | 'menu';
   readonly entidadId: string;
   readonly campo: 'nombre' | 'descripcion';
   readonly es: string;
@@ -250,7 +250,7 @@ export const entradaCorregirElIngles = z
       .array(
         z
           .object({
-            entidad: z.enum(['plato', 'seccion_de_carta', 'seccion_de_menu']),
+            entidad: z.enum(['plato', 'seccion_de_carta', 'seccion_de_menu', 'menu']),
             entidad_id: z.string().uuid(),
             campo: z.enum(['nombre', 'descripcion']),
             en: z.string().trim().min(1).max(600),

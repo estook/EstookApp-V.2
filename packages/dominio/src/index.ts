@@ -1952,6 +1952,7 @@ export {
   losAjustesDeSerie,
   losAlergenosJuntos,
   pasaElFiltro,
+  laFormaDelLogo,
   tieneAlgoQueEnsenar,
 } from './la-carta-online.ts';
 export type {

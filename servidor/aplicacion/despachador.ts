@@ -10,6 +10,7 @@ import { esElReloj, latidoDelMovil, latir, type LoQueHizoElReloj } from './reloj
 import { dejoCorreos, dejoMoviles, mandarLosCorreosDeLosAvisos } from './avisos.ts';
 import { mandarLoDelMovil, type LoQueHizoElMovil } from './al-movil.ts';
 import { darLosToques } from './al-segundo.ts';
+import { mirandoLaCarta, tocarLaCarta } from './la-carta-avisa.ts';
 import { dejoAlgoPorDecir } from './por-decir-a-las-plataformas.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import {
@@ -540,7 +541,15 @@ export function crearDespachador(puertos: Puertos): Despachador {
       }
 
       const resultado = await conFallosTraducidos(async () =>
-        puertos.enTransaccion(quien, async (laDeVerdad): Promise<Resultado> => {
+        puertos.enTransaccion(quien, async (laDeEntrada): Promise<Resultado> => {
+          // **Si este comando toca la carta, el TPV la vuelve a leer** (0197): lo dicen las tablas que
+          // escribe, no que el comando se acuerde de avisar.
+          const carta = mirandoLaCarta(laDeEntrada.sql);
+          const laDeVerdad: Contexto = { ...laDeEntrada, sql: carta.sql };
+          const avisarSiTocoLaCarta = async (): Promise<void> => {
+            const localId = laDeEntrada.sesion?.localId ?? null;
+            if (carta.tocada() && localId !== null) await tocarLaCarta(laDeEntrada, localId);
+          };
           // Lo que llegó a la cocina por la caja lleva la hora a la que llegó, no la de subir.
           const contexto: Contexto =
             hechoHaceMs === null
@@ -584,6 +593,7 @@ export function crearDespachador(puertos: Puertos): Despachador {
             // devuelve un secreto no se recuerda, pero eso no lo exime de que
             // otros módulos tengan que enterarse de lo que ha hecho.
             await reaccionar(contexto);
+            await avisarSiTocoLaCarta();
             return { estado: 'ok', datos };
           }
 
@@ -625,6 +635,7 @@ export function crearDespachador(puertos: Puertos): Despachador {
           // En la MISMA transacción que el comando: si el comando se cae, la
           // clave queda libre para el reintento.
           await puertos.anotar(contexto, claveDeIdempotencia, nombre, validada.data, datos);
+          await avisarSiTocoLaCarta();
 
           return { estado: 'ok', datos };
         }),

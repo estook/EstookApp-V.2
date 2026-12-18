@@ -358,6 +358,124 @@ describe('lo cobrado sin internet, al subir', () => {
   });
 });
 
+describe('la carta cambió mientras el aparato no tenía internet (0197)', () => {
+  /** Lo que sube el aparato al volver: se abrió, se pidió y se cobró hace veinte minutos. */
+  async function subirLoVendido(vendido?: {
+    readonly precio_centimos: number;
+    readonly opciones?: readonly { readonly id: string; readonly nombre: string }[];
+  }) {
+    const cuenta = crypto.randomUUID();
+    const cobroId = crypto.randomUUID();
+    const token = await enLaCaja(ROSA);
+    const hace = { hechoHaceMs: VEINTE_MINUTOS };
+    losDatos(
+      await api.ejecutar(
+        token,
+        'abrir_mesa',
+        { cuenta_id: cuenta, tipo: 'barra', por_pases: false },
+        cuenta,
+        hace,
+      ),
+    );
+    const pedido = await api.ejecutar(
+      token,
+      'pedir',
+      {
+        cuenta_id: cuenta,
+        platos: [
+          {
+            id: crypto.randomUUID(),
+            plato_id: plato,
+            cantidad: 2,
+            ...(vendido === undefined ? {} : { vendido }),
+            ...(vendido?.opciones === undefined
+              ? {}
+              : { opciones: vendido.opciones.map((o) => o.id) }),
+          },
+        ],
+      },
+      undefined,
+      hace,
+    );
+    const cobrado = await api.ejecutar(
+      token,
+      'cobrar',
+      elCobro(cuenta, cobroId, `J-${cobroId.slice(0, 8).toUpperCase()}AA`),
+      cobroId,
+      hace,
+    );
+    return { cuenta, pedido, cobrado };
+  }
+  const ponerElPrecio = async (precio_centimos: number) =>
+    losDatos(
+      await api.ejecutar(await enLaCaja(ROSA), 'cambiar_precio_desde_el_tpv', {
+        plato_id: plato,
+        precio_centimos,
+      }),
+    );
+
+  it('se vendió a 9 € y ahora vale 12: sube a lo que pagó el cliente, y se cobra', async () => {
+    await ponerElPrecio(1200);
+    const { cuenta, cobrado } = await subirLoVendido({ precio_centimos: 900 });
+    await ponerElPrecio(900);
+    losDatos(cobrado);
+    const lineas = await comoDuena<{ precio_centimos: number }>(
+      `select precio_centimos from estook.linea_de_cuenta where cuenta_id = $1`,
+      [cuenta],
+    );
+    expect(lineas).toEqual([{ precio_centimos: 900 }]);
+  });
+
+  it('lo último que quedaba se vendió sin internet y alguien lo marcó agotado: sube igual', async () => {
+    const rosaEnEstook = await api.entrar(ROSA);
+    losDatos(
+      await api.ejecutar(rosaEnEstook, 'marcar_agotado', { plato_id: plato, hasta: 'jornada' }),
+    );
+    const { cobrado } = await subirLoVendido({ precio_centimos: 900 });
+    losDatos(await api.ejecutar(rosaEnEstook, 'quitar_agotado', { plato_id: plato }));
+    losDatos(cobrado);
+  });
+
+  it('el plato se archivó y sus opciones cambiaron: sube con lo que se eligió, por su nombre', async () => {
+    const rosaEnEstook = await api.entrar(ROSA);
+    losDatos(await api.ejecutar(rosaEnEstook, 'archivar_plato', { plato_id: plato }));
+    const { cuenta, cobrado } = await subirLoVendido({
+      precio_centimos: 900,
+      opciones: [{ id: crypto.randomUUID(), nombre: 'Sin gluten' }],
+    });
+    losDatos(await api.ejecutar(rosaEnEstook, 'recuperar_plato', { plato_id: plato }));
+    losDatos(cobrado);
+    const [linea] = await comoDuena<{ nombre: string }>(
+      `select opciones -> 0 ->> 'nombre' as nombre from estook.linea_de_cuenta where cuenta_id = $1`,
+      [cuenta],
+    );
+    expect(linea?.nombre).toBe('Sin gluten');
+  });
+
+  it('con internet, el precio lo pone Estook, diga lo que diga el aparato', async () => {
+    const cuenta = crypto.randomUUID();
+    const token = await enLaCaja(ROSA);
+    losDatos(
+      await api.ejecutar(token, 'abrir_mesa', {
+        cuenta_id: cuenta,
+        tipo: 'barra',
+        por_pases: false,
+      }),
+    );
+    losDatos(
+      await api.ejecutar(token, 'pedir', {
+        cuenta_id: cuenta,
+        platos: [{ id: crypto.randomUUID(), plato_id: plato, vendido: { precio_centimos: 1 } }],
+      }),
+    );
+    const lineas = await comoDuena<{ precio_centimos: number }>(
+      `select precio_centimos from estook.linea_de_cuenta where cuenta_id = $1`,
+      [cuenta],
+    );
+    expect(lineas).toEqual([{ precio_centimos: 900 }]);
+  });
+});
+
 describe('lo que sabe la caja de centro para dar el justificante sin internet', () => {
   it('la cola de la caja trae la empresa del justificante, que lee el sistema (0146)', async () => {
     const cola = losDatos<{

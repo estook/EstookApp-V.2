@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -34,6 +35,7 @@ import { hayCaja, loCobradoEnLaCaja, pasarLoQueFalta } from '../sinInternet/laCa
 import { elPlanoConLoGuardado, laMesaGuardada } from '../sinInternet/loGuardado.ts';
 import { elPlanoConLoDejado, elPlanoSinLoCobrado } from '../sinInternet/cobrarSinInternet.ts';
 import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
+import { LO_QUE_ENSENA_LA_CARTA, loQueSeRelee } from '../logica/losToques.ts';
 import { elPlanoDeHoy } from '../logica/comoVaLaMesa.ts';
 import { elPlanoAhora, laFirmaDelTiempo } from '../logica/elPlanoVivo.ts';
 
@@ -55,11 +57,6 @@ export const DONDE = {
 
 const CADA_POCO = 8_000;
 const POR_SI_ACASO = 60_000;
-
-/** Lo que manda el servidor en el toque de la sala: `servicio:<local>`. */
-function esDelServicio(canal: string): boolean {
-  return canal.startsWith('servicio:');
-}
 
 /**
  * Escucha los toques de la sala mientras Estook TPV está abierto. Dice si llegan. Se
@@ -99,16 +96,25 @@ export function usarEscucharAlSegundo(): boolean {
     };
   }, [cache]);
 
+  const yaEstuvo = useRef(false);
   useEffect(() => {
     if (!haySegundo(DONDE) || tema === null) return undefined;
+    const releer = (claves: readonly (readonly string[])[]) => {
+      for (const queryKey of claves) void cache.invalidateQueries({ queryKey });
+    };
     const escucha = escucharAlSegundo(
       DONDE,
       tema,
       (canal) => {
-        if (!esDelServicio(canal)) return;
-        void cache.invalidateQueries({ queryKey: ['sala'] });
+        releer(loQueSeRelee(canal));
       },
-      setConectado,
+      (si) => {
+        setConectado(si);
+        if (!si) return;
+        // Lo que cambió mientras no se oía no vuelve a avisar: al volver a oír, se mira.
+        if (yaEstuvo.current) releer(LO_QUE_ENSENA_LA_CARTA);
+        yaEstuvo.current = true;
+      },
     );
     return () => {
       escucha.parar();
@@ -311,7 +317,10 @@ export function usarLasImpresoras(conectado: boolean, tomaNota = true) {
   });
 }
 
-/** La carta cambia poco: cada dos minutos, para que un agotado se apague solo. */
+/**
+ * La carta: **al momento cuando cambia** (el toque `carta:`, 0197) y, por si acaso, cada dos minutos,
+ * que es también como un agotado se apaga solo.
+ */
 export function usarLaCarta() {
   const { cliente } = usarSesion();
   return useQuery({

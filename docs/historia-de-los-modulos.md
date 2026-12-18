@@ -3828,6 +3828,10 @@ _18 de diciembre de 2026, por la tarde._ **Lo que vio Richi en IKATZ** ([0195](d
 
 _18 de diciembre de 2026, por la noche._ **Tu enlace de la carta** ([0196](decisiones/0196-tu-enlace-de-la-carta.md), **con la migración 0171**: `direccion_antigua_de_la_carta`, y `direccion_libre_para_la_carta` que también salta los enlaces de antes). **El dominio** (`carta.ts`): `comoEnlace` y `loQueLePasaAlEnlace`. **La API**: `cambiar_el_enlace_de_la_carta` y `el_enlace_esta_libre` (`comandos/tu-enlace.ts`), y `laDireccionDeAhora` (`tu-enlace.ts`) en `la_carta`, `los_agotados_de_la_carta` y la web de reservas; `la_carta` da el `enlace` de hoy y `apps/carta` lo pone en la barra. **La app**: «Cambiar el enlace» en el panel del QR (`CambiarElEnlace.tsx`). Las pruebas: `tu-enlace.prueba.ts` de la base (7), una más en `la-web-de-reservas.prueba.ts` y cuatro en el dominio (`carta.prueba.ts`).
 
+### La carta avisa al TPV
+
+_18 de diciembre de 2026, ya de noche._ **La carta avisa al TPV** ([0197](decisiones/0197-la-carta-avisa-al-tpv.md), **con la migración 0172**: el disparador `el_tpv_sigue_a_la_seccion` y la puesta al día de las páginas que se quedaron con un nombre de antes). **La API**: `la-carta-avisa.ts`, que mira qué tablas escribe cada comando y da el toque `carta:<local>` a la caja y los comanderos; `pedir` acepta a cuánto se vendió en lo que sube después (`vendido`), y `la_carta_de_la_sala` dice que lo entiende. **Estook TPV**: relee la carta con ese toque y al volver a conectarse (`losToques.ts`), y lo ticado va al precio y al nombre de hoy (`alDiaConLaCarta`). Las pruebas: `la-carta-avisa-al-tpv.prueba.ts` (7), cuatro más en `cobrar-sin-internet.prueba.ts`, ocho en la lógica del TPV y la e2e de la venta rápida.
+
 ---
 
 ## Apéndice · el primer despliegue y lo que enseñó

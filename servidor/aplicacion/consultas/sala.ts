@@ -1351,6 +1351,8 @@ export interface SalidaLaCartaDeLaSala {
   readonly menus: readonly MenuDeLaSala[];
   /** Los tipos del local hoy (0185, 1 · 2): nulo si no se sabe el del servicio. */
   readonly iva: LosTiposDelLocal | null;
+  /** Esta API entiende a cuánto se vendió sin internet (0197): una de antes lo rechazaría. */
+  readonly subeLoVendido: true;
 }
 
 /** Del 1 (lunes) al 7 (domingo), como `menu.dias`. */
@@ -1591,6 +1593,6 @@ export const laCartaDeLaSala = consulta<Record<string, never>, SalidaLaCartaDeLa
         })),
       });
     }
-    return { hoy, montada, paginas, recomendados, menus: delMenu, iva };
+    return { hoy, montada, paginas, recomendados, menus: delMenu, iva, subeLoVendido: true };
   },
 });

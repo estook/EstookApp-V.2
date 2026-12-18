@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { LaMesa } from '../datos/tipos.ts';
+import type { LaCartaDeLaSala, LaMesa, PlatoDeLaSala } from '../datos/tipos.ts';
 import {
+  alDiaConLaCarta,
+  anadirConLoElegido,
   anadirAlMenu,
   anadirConNota,
   anadirMenus,
@@ -194,5 +196,126 @@ describe('cómo se lee la cuenta', () => {
     expect(elPaseDeFabrica(unaMesa({}), [])).toBe(1);
     const mesa = unaMesa({ platos: [plato({ pase: 1 }), plato({ pase: 2 })] });
     expect(elPaseDeFabrica(mesa, [])).toBe(2);
+  });
+});
+
+describe('si la carta cambia con el pedido a medias (0197)', () => {
+  const plato = (
+    id: string,
+    nombre: string,
+    precioCentimos: number,
+    extra = {},
+  ): PlatoDeLaSala => ({
+    id,
+    nombre,
+    precioCentimos,
+    miniatura: null,
+    agotado: false,
+    alergenos: [],
+    quienLoPrepara: 'cocina',
+    pase: '1',
+    color: null,
+    ...extra,
+  });
+  const carta = (platos: PlatoDeLaSala[], precioDelMenu = 1350): LaCartaDeLaSala => ({
+    hoy: '2026-12-18',
+    montada: true,
+    paginas: [{ id: 'g', nombre: 'Hamburguesa', color: null, pase: '1', platos }],
+    recomendados: [],
+    menus: [
+      {
+        id: 'm-dia',
+        nombre: 'Menú del día',
+        precioCentimos: precioDelMenu,
+        entraPan: true,
+        entraCafe: false,
+        secciones: [
+          {
+            id: 's',
+            nombre: 'Segundos',
+            esPostre: false,
+            esBebida: false,
+            pase: 2,
+            platos: [
+              {
+                platoId: 'p-entrecot',
+                nombre: 'Entrecot',
+                suplementoCentimos: 400,
+                agotado: false,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const enCocina = { destino: 'cocina', pase: 1 } as const;
+
+  it('lo ticado va al precio y al nombre de hoy: el total es lo que se va a cobrar', () => {
+    const b = anadirPlato(anadirPlato([], croquetas, enCocina), croquetas, enCocina);
+    const hoy = alDiaConLaCarta(b, carta([plato('p-croquetas', 'Croquetas caseras', 1000)]));
+    expect(hoy[0]).toMatchObject({ id: b[0]?.id, nombre: 'Croquetas caseras', cantidad: 2 });
+    expect(loQueVale(hoy)).toBe(2000);
+  });
+
+  it('sin cambios devuelve el mismo, y lo que ya no está se deja como estaba', () => {
+    const b = anadirPlato(anadirPlato([], croquetas, enCocina), cana, enCocina);
+    expect(alDiaConLaCarta(b, undefined)).toBe(b);
+    expect(alDiaConLaCarta(b, carta([plato('p-croquetas', 'Croquetas', 900)]))).toBe(b);
+  });
+
+  it('las opciones, por su nombre si el grupo se volvió a guardar, con lo que suman hoy', () => {
+    const smash = { id: 'p-smash', nombre: 'Smash', precioCentimos: 1000 };
+    const b = anadirConLoElegido([], smash, enCocina, {
+      opciones: [{ id: 'o-vieja', nombre: 'Bacon' }],
+      pesoGramos: null,
+      precioCentimos: 1100,
+    });
+    const grupos = [
+      {
+        id: 'g-1',
+        nombre: 'Extras',
+        minimo: 0,
+        maximo: 2,
+        opciones: [{ id: 'o-nueva', nombre: 'Bacon', precioCentimos: 150 }],
+      },
+    ];
+    expect(
+      alDiaConLaCarta(b, carta([plato('p-smash', 'Smash', 1200, { grupos })]))[0],
+    ).toMatchObject({
+      precioCentimos: 1350,
+      opciones: [{ id: 'o-nueva', nombre: 'Bacon' }],
+    });
+    // Si la opción ya no existe, no se adivina: se queda, y al mandarlo Estook dice qué falta.
+    expect(alDiaConLaCarta(b, carta([plato('p-smash', 'Smash', 1200)]))).toBe(b);
+  });
+
+  it('a peso, el kilo de hoy por lo que pesa', () => {
+    const jamon = { id: 'p-jamon', nombre: 'Jamón', precioCentimos: 12_000 };
+    const b = anadirConLoElegido([], jamon, enCocina, {
+      opciones: [],
+      pesoGramos: 120,
+      precioCentimos: 1440,
+    });
+    const hoy = alDiaConLaCarta(b, carta([plato('p-jamon', 'Jamón', 10_000, { aPeso: true })]));
+    expect(hoy[0]?.precioCentimos).toBe(1200);
+  });
+
+  it('el menú y el suplemento de lo que lleva', () => {
+    const b = anadirMenus([], menu, 1, [
+      {
+        seccion: { pase: 2, esBebida: false },
+        platos: [
+          { platoId: 'p-entrecot', nombre: 'Entrecot', suplementoCentimos: 300, cuantos: 1 },
+        ],
+      },
+    ]);
+    expect(loQueVale(alDiaConLaCarta(b, carta([], 1500)))).toBe(1500 + 400);
+  });
+
+  it('a la API le dice a cuánto se vendió solo si lo entiende', () => {
+    const b = anadirPlato([], croquetas, enCocina);
+    expect(comoPedido(b)[0]).not.toHaveProperty('vendido');
+    expect(comoPedido(b, true)[0]).toMatchObject({ vendido: { precio_centimos: 900 } });
   });
 });

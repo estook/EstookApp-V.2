@@ -440,6 +440,20 @@ const unPlato = z
       .min(PESO_DE_UNA_RACION.minimo)
       .max(PESO_DE_UNA_RACION.maximo)
       .optional(),
+    /**
+     * **A cuánto se vendió sin internet** (0197): la unidad, como la vio y la pagó el cliente, y cómo se
+     * llamaba lo elegido. Solo vale en lo que sube después: con internet, el precio lo pone la carta.
+     */
+    vendido: z
+      .object({
+        precio_centimos: z.number().int().min(0).max(100_000_000),
+        opciones: z
+          .array(z.object({ id, nombre: z.string().trim().min(1).max(80) }).strict())
+          .max(TOPES_DEL_GRUPO.maximo)
+          .optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -512,12 +526,19 @@ export const pedir = comando<EntradaPedir, { pedidos: number; yaEstaban: number 
       ...new Set(nuevos.flatMap((p) => (p.plato_id === undefined ? [] : [p.plato_id]))),
     ]);
 
+    /** Lo vendido sin internet a un precio que ya no es el de la carta: queda en la auditoría. */
+    const aOtroPrecio: { plato: string; vendido: number; carta: number }[] = [];
+
     for (const p of nuevos) {
       if ((p.plato_id === undefined) === (p.menu_id === undefined)) {
         throw new FalloDeAplicacion('faltan_datos', {
           porque: 'Cada línea es un plato o un menú.',
         });
       }
+      // **Lo vendido sin internet ya pasó** (0197): el cliente lo pidió, lo pagó y se llevó su papel.
+      // Que después se agotara, se archivara o cambiara de precio no puede dejar ese cobro sin subir:
+      // entra a lo que se vendió. Lo que solo es de hoy (lo agotado, el menú del día) no se le mira.
+      const vendido = (contexto.hechoHaceMs ?? null) === null ? undefined : p.vendido;
       let nombre: string;
       let precio: number;
       let destino: 'cocina' | 'barra' | 'ninguno' = p.destino ?? 'cocina';
@@ -542,13 +563,13 @@ export const pedir = comando<EntradaPedir, { pedidos: number; yaEstaban: number 
         if (menu === undefined) {
           throw new FalloDeAplicacion('no_existe', { porque: 'Ese menú no es de este local.' });
         }
-        if (menu.precio_centimos === null) {
+        if (menu.precio_centimos === null && vendido === undefined) {
           throw new FalloDeAplicacion('faltan_datos', {
             porque: `«${menu.nombre}» no tiene precio: pónselo en Carta › Menús.`,
           });
         }
         nombre = menu.nombre;
-        precio = menu.precio_centimos;
+        precio = menu.precio_centimos ?? 0;
         destino = 'ninguno';
         menuId = p.menu_id;
       } else {
@@ -566,14 +587,14 @@ export const pedir = comando<EntradaPedir, { pedidos: number; yaEstaban: number 
            where p.id = ${p.plato_id ?? null}::uuid and p.local_id = ${localId}::uuid
         `;
         const plato = filas[0];
-        if (plato === undefined || !plato.activo) {
+        if (plato === undefined || (!plato.activo && vendido === undefined)) {
           throw new FalloDeAplicacion('no_existe', {
             porque: 'Ese plato no está en la carta de este local.',
           });
         }
         nombre = plato.nombre;
         alergenos = loQueLleva.get(p.plato_id ?? '') ?? [];
-        if (agotados.has(p.plato_id ?? '')) {
+        if (agotados.has(p.plato_id ?? '') && vendido === undefined) {
           throw new FalloDeAplicacion('faltan_datos', {
             porque: `«${plato.nombre}» está agotado: elige otro, o quítalo de agotados si ya hay.`,
           });
@@ -598,17 +619,21 @@ export const pedir = comando<EntradaPedir, { pedidos: number; yaEstaban: number 
           // vale hoy, M10 · 2), y se cobra su suplemento de hoy.
           const elDia = await elMenuDeHoy(menuDelPadre);
           const enElMenu = elDia.platos.find((x) => x.platoId === p.plato_id);
-          if (enElMenu === undefined) {
+          if (enElMenu === undefined && vendido === undefined) {
             throw new FalloDeAplicacion('faltan_datos', {
               porque: `«${plato.nombre}» no está hoy en ese menú.`,
             });
           }
-          precio = enElMenu.suplementoCentimos;
-          if (p.destino === undefined && elDia.deBebidas.has(enElMenu.seccionId)) {
+          precio = enElMenu?.suplementoCentimos ?? 0;
+          if (
+            p.destino === undefined &&
+            enElMenu !== undefined &&
+            elDia.deBebidas.has(enElMenu.seccionId)
+          ) {
             destino = 'barra';
           }
         } else {
-          if (!plato.en_la_carta) {
+          if (!plato.en_la_carta && vendido === undefined) {
             throw new FalloDeAplicacion('faltan_datos', {
               porque: `«${plato.nombre}» solo está en el menú: pídelo dentro del menú.`,
             });
@@ -616,20 +641,25 @@ export const pedir = comando<EntradaPedir, { pedidos: number; yaEstaban: number 
           // **La botonera dice quién lo prepara** (T3, Anexo 11.11): la barra, la cocina o
           // nadie. Con la botonera montada, lo que no tiene botón no se vende en el TPV.
           const vale = await loQueValeParaElPlato(contexto, localId, p.plato_id ?? '');
-          if (!vale.enLaBotonera && (await laBotoneraEstaMontada(contexto, localId))) {
+          if (
+            vendido === undefined &&
+            !vale.enLaBotonera &&
+            (await laBotoneraEstaMontada(contexto, localId))
+          ) {
             throw new FalloDeAplicacion('no_existe', {
               porque: `«${plato.nombre}» no está en los botones del TPV: añádelo en Ajustes del TPV › Productos.`,
             });
           }
           if (p.destino === undefined) destino = elDestinoDeLaLinea(vale.quienLoPrepara);
-          if (plato.precio_centimos === null) {
+          if (plato.precio_centimos === null && vendido === undefined) {
             throw new FalloDeAplicacion('faltan_datos', {
               porque: `«${plato.nombre}» no tiene precio en la carta: pónselo en Carta.`,
             });
           }
-          precio = plato.precio_centimos;
+          precio = plato.precio_centimos ?? 0;
           // **Lo que se vende a peso** cobra lo que pesa (Anexo 10.3): el precio es el del kilo.
-          if (plato.a_peso) {
+          if (plato.a_peso && vendido !== undefined) pesoGramos = p.peso_gramos ?? null;
+          else if (plato.a_peso) {
             if (p.peso_gramos === undefined) {
               throw new FalloDeAplicacion('faltan_datos', {
                 campos: ['peso_gramos'],
@@ -643,7 +673,7 @@ export const pedir = comando<EntradaPedir, { pedidos: number; yaEstaban: number 
           // y lo que gasta, congelado (T3 · 2).
           const grupos = gruposDeLosPlatos.get(p.plato_id ?? '') ?? [];
           const elegidas = p.opciones ?? [];
-          const noCuadra = loQueFaltaPorElegir(grupos, elegidas);
+          const noCuadra = vendido === undefined ? loQueFaltaPorElegir(grupos, elegidas) : null;
           if (noCuadra !== null) {
             throw new FalloDeAplicacion('faltan_datos', {
               campos: ['opciones'],
@@ -668,21 +698,39 @@ export const pedir = comando<EntradaPedir, { pedidos: number; yaEstaban: number 
           ];
           opciones = elegidas.flatMap((opcionId) => {
             const o = porId.get(opcionId);
-            return o === undefined
-              ? []
-              : [
-                  {
-                    opcionId,
-                    grupo: o.grupo,
-                    nombre: o.nombre,
-                    precioCentimos: o.precioCentimos,
-                    anade: o.anade,
-                    quita: o.quita,
-                  },
-                ];
+            if (o === undefined) {
+              // Lo elegido que ya no está en el grupo: con su nombre, para que nadie lo pierda.
+              const dicha = vendido?.opciones?.find((x) => x.id === opcionId);
+              return dicha === undefined
+                ? []
+                : [
+                    {
+                      opcionId,
+                      grupo: '',
+                      nombre: dicha.nombre,
+                      precioCentimos: 0,
+                      anade: null,
+                      quita: null,
+                    },
+                  ];
+            }
+            return [
+              {
+                opcionId,
+                grupo: o.grupo,
+                nombre: o.nombre,
+                precioCentimos: o.precioCentimos,
+                anade: o.anade,
+                quita: o.quita,
+              },
+            ];
           });
           precio = elPrecioConLasOpciones(centimos(precio), opciones);
         }
+      }
+      if (vendido !== undefined && vendido.precio_centimos !== precio) {
+        aOtroPrecio.push({ plato: nombre, vendido: vendido.precio_centimos, carta: precio });
+        precio = vendido.precio_centimos;
       }
 
       // Con «todo junto» todo sale a la vez: un solo pase.
@@ -703,7 +751,10 @@ export const pedir = comando<EntradaPedir, { pedidos: number; yaEstaban: number 
       `;
     }
     if (nuevos.length > 0) {
-      await avisar(contexto, localId, 'pedir', cuenta.id, { platos: nuevos.length });
+      await avisar(contexto, localId, 'pedir', cuenta.id, {
+        platos: nuevos.length,
+        ...(aOtroPrecio.length === 0 ? {} : { vendidoSinInternetAOtroPrecio: aOtroPrecio }),
+      });
     }
     return { pedidos: nuevos.length, yaEstaban: entrada.platos.length - nuevos.length };
   },

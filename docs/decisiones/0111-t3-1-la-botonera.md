@@ -81,7 +81,8 @@ prueba mira que digan lo mismo.
     el teclado y el lector de pantalla no arrastran.
 13. **Quitar un botón o una página borra la fila**: es cómo se ve el TPV, no un dato del negocio. El
     plato sigue en la carta y en su historial.
-14. **Lo que cambia en la botonera llega a los demás aparatos en dos minutos como mucho** (la carta
+14. _(Cambiado por la [0197](0197-la-carta-avisa-al-tpv.md), 18-dic: ahora llega al momento, por un toque aparte.)_
+    **Lo que cambia en la botonera llega a los demás aparatos en dos minutos como mucho** (la carta
     de la sala se relee cada dos), no al segundo: releer la carta en cada toque de una mesa costaría
     mucho para algo que se cambia poco. En el aparato donde se cambia, al momento.
 15. **Crear una página o un producto sin haber montado la botonera la deja «desde cero»**.

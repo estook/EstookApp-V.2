@@ -778,6 +778,10 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
     // **Y la 0167 (la Carta en su sitio · 3, 0190) añade una**: `cambiar_las_dosis_de_la_casa`, las
     // dosis de la copa, de la copa de vino y del café, que ahora también se cambian en Carta ›
     // Bebidas. Las cambia quien monta la carta o los Ajustes del TPV, y solo esas tres columnas.
+    //
+    // **Y la 0172 (0197) añade una**: `el_tpv_sigue_a_la_seccion`, la hermana de
+    // `el_plato_entra_en_la_botonera`: al cambiar el nombre de una sección, el de su página del TPV.
+    // Lo dispara quien toca la carta, que puede no tener los Ajustes del TPV. No se llama a mano.
     const nombres = (
       await comoDuena<{ proname: string }>(
         `select p.proname from pg_proc p
@@ -826,6 +830,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'el_cliente_por_su_numero',
       'el_plan_de',
       'el_plato_entra_en_la_botonera',
+      'el_tpv_sigue_a_la_seccion',
       'el_uso_de',
       'elegir_la_modalidad',
       'es_admin_o_el_sistema',

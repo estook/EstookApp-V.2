@@ -370,6 +370,8 @@ export interface LaCartaDeLaSala {
   readonly menus: readonly MenuDeLaSala[];
   /** Los tipos del local (0185, 1 · 2). Una API de antes no los dice. */
   readonly iva?: LosTiposDelLocal | null;
+  /** Si la API entiende a cuánto se vendió sin internet (0197). Una de antes no lo dice. */
+  readonly subeLoVendido?: boolean;
 }
 
 // ── T3 · La botonera (0111): Ajustes del TPV › Productos (`consultas/botonera.ts`) ──

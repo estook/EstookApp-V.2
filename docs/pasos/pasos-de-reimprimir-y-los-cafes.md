@@ -10,7 +10,7 @@
 
 ## 1 · Fusionar, después de la otra
 
-- **Antes**, tiene que estar fusionada **«La carta avisa al TPV (0197)»** ([sus pasos](pasos-de-la-carta-avisa-al-tpv.md)).
+- **«La carta avisa al TPV (0197)»** ya está fusionada (#297): falta migrarla ([sus pasos](pasos-de-la-carta-avisa-al-tpv.md), el 2).
 - **Dónde:** en GitHub, la PR **«Reimprimir, y los cafés y las copas al final (0185, 1 · 4)»**.
 - **Qué debe salir antes:** las tres comprobaciones obligatorias en verde. **Merge pull request** → **Confirm merge**.
 - **Si alguna está en rojo:** no fusiones; dime cuál.

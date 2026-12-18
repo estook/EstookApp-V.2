@@ -8,6 +8,7 @@ import {
   unPedidoDeGlovo,
 } from '../../servidor/infraestructura/glovo-de-mentira.ts';
 import { GlovoNoLoAcepta } from '../../servidor/infraestructura/glovo.ts';
+import { alSegundoDeMentira } from '../../servidor/infraestructura/al-segundo.ts';
 import { pdfDeMentira } from '../../servidor/infraestructura/pdf.ts';
 import {
   ADMIN_DE_EJEMPLO,
@@ -36,6 +37,8 @@ vi.setConfig({ testTimeout: 30_000 });
 let base: BaseDePrueba;
 let api: ApiDePrueba;
 let sinGlovo: ApiDePrueba;
+/** Los toques al segundo que da la API: la caja se entera de lo nuevo sin esperar a preguntar. */
+const alSegundo = alSegundoDeMentira();
 const verifacti = verifactiDeMentira();
 const motor = pdfDeMentira();
 const SECRETO_DEL_RELOJ = 'el-secreto-del-reloj-de-glovo';
@@ -129,7 +132,7 @@ async function aceptar(id: string): Promise<string> {
 
 beforeAll(async () => {
   base = await levantarBase();
-  api = montarLaApi(base.bd, { facturacion: verifacti, pdf: motor, glovo });
+  api = montarLaApi(base.bd, { facturacion: verifacti, pdf: motor, glovo, alSegundo });
   sinGlovo = montarLaApi(base.bd, { facturacion: verifacti, pdf: motor });
   barCentro = await base.localPorCodigo('bar-centro');
   await comoDuena(
@@ -216,7 +219,10 @@ describe('Glovo: los avisos', () => {
   });
 
   it('con ella, el pedido llega a Nuevos una vez, Glovo sale activo y su cuerpo se borra', async () => {
+    alSegundo.toques.length = 0;
     expect((await avisar('pedido', unPedido('9001'))).porAtender).not.toBeNull();
+    // La caja se entera al momento (Richi, 18-dic): el aviso suena sin esperar a preguntar.
+    expect(alSegundo.toques.map((t) => t.canalId)).toContain(`servicio:${barCentro}`);
     // Glovo lo repite si no le llega el 200: no se dobla.
     expect((await avisar('pedido', unPedido('9001'))).porAtender).toBeNull();
     const tablero = await elTablero();

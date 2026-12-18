@@ -10,6 +10,7 @@ import { esElReloj, latidoDelMovil, latir, type LoQueHizoElReloj } from './reloj
 import { dejoCorreos, dejoMoviles, mandarLosCorreosDeLosAvisos } from './avisos.ts';
 import { mandarLoDelMovil, type LoQueHizoElMovil } from './al-movil.ts';
 import { darLosToques } from './al-segundo.ts';
+import { dejoAlgoPorDecir } from './por-decir-a-las-plataformas.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import {
   aplicarElAvisoDeVerifacti,
@@ -633,6 +634,13 @@ export function crearDespachador(puertos: Puertos): Despachador {
       // sería avisar de algo que todavía no se puede leer. Nunca lanza.
       await darLosToques(quien.correlacionId);
 
+      // Los «listo» de Uber Eats y de Glovo que dejó la cocina (Richi, 18-dic), **con el comando ya
+      // guardado y fuera de su transacción**: la cocina no espera a la plataforma, y la plataforma
+      // no espera al reloj. Lo que no conteste, lo vuelve a intentar el reloj. Nunca lanza.
+      if (dejoAlgoPorDecir(quien.correlacionId) && resultado.estado === 'ok') {
+        await decirloALasPlataformas(quien.correlacionId);
+      }
+
       // Los documentos fiscales que ha preparado (T6 · 2 · 1, 0136), **con el comando ya
       // guardado y fuera de su transacción** (Anexo 4.9): cada uno se lee y se apunta en una
       // corta, y la llamada a Verifacti va entre las dos, sin ninguna abierta. Nunca lanza.
@@ -686,31 +694,36 @@ export function crearDespachador(puertos: Puertos): Despachador {
     },
 
     async avisoDeStripe(quien, cuerpo, firma) {
-      return puertos.enTransaccion(quien, async (contexto): Promise<AvisoRecibido> => {
-        if (contexto.pagos === null) return { firmaValida: false };
-        const pagos = contexto.pagos;
-        // El secreto con el que firma Stripe: solo lo lee el sistema (0047).
-        const secreto = await enNombreDelSistema(contexto, async () => {
-          const filas = await contexto.sql<{ aviso_secreto: string | null }[]>`
-            select aviso_secreto from plataforma.stripe where modo = ${pagos.modo}
-          `;
-          return filas[0]?.aviso_secreto ?? '';
-        });
-        const deStripe = await laFirmaEsDeStripe(
-          cuerpo,
-          firma,
-          secreto,
-          Math.floor(contexto.ahora.getTime() / 1000),
-        );
-        if (!deStripe) return { firmaValida: false };
+      return conLosToques(quien, async () => {
+        return puertos.enTransaccion(quien, async (contexto): Promise<AvisoRecibido> => {
+          if (contexto.pagos === null) return { firmaValida: false };
+          const pagos = contexto.pagos;
+          // El secreto con el que firma Stripe: solo lo lee el sistema (0047).
+          const secreto = await enNombreDelSistema(contexto, async () => {
+            const filas = await contexto.sql<{ aviso_secreto: string | null }[]>`
+              select aviso_secreto from plataforma.stripe where modo = ${pagos.modo}
+            `;
+            return filas[0]?.aviso_secreto ?? '';
+          });
+          const deStripe = await laFirmaEsDeStripe(
+            cuerpo,
+            firma,
+            secreto,
+            Math.floor(contexto.ahora.getTime() / 1000),
+          );
+          if (!deStripe) return { firmaValida: false };
 
-        const evento = JSON.parse(cuerpo) as Parameters<typeof aplicarElAviso>[1];
-        return { firmaValida: true, resultado: await aplicarElAviso(contexto, evento) };
+          const evento = JSON.parse(cuerpo) as Parameters<typeof aplicarElAviso>[1];
+          return { firmaValida: true, resultado: await aplicarElAviso(contexto, evento) };
+        });
       });
     },
 
+    // El reloj crea avisos de la campana: sus toques, con lo suyo ya guardado.
     async latir(quien, secreto) {
-      return puertos.enTransaccion(quien, (contexto) => latir(contexto, secreto));
+      return conLosToques(quien, () =>
+        puertos.enTransaccion(quien, (contexto) => latir(contexto, secreto)),
+      );
     },
 
     async alMovil(quien, secreto): Promise<LoQueHizoElMovil | null> {
@@ -720,38 +733,42 @@ export function crearDespachador(puertos: Puertos): Despachador {
     // Lo fiscal que se quedó a medias (0138; Anexo 4.9, paso 7): con el secreto del reloj ya
     // comprobado, y fuera de su transacción. Lo apunta aparte: un móvil sin claves no lo para.
     async repasarDocumentos(quien, secreto) {
-      if (!(await puertos.enTransaccion(quien, (contexto) => esElReloj(contexto, secreto)))) {
-        return null;
-      }
-      try {
-        const enTransaccion: EnUnaTransaccion = (hacer) => puertos.enTransaccion(quien, hacer);
-        const hechos = await repasarLosDocumentos(enTransaccion);
-        // Lo que pidió el cliente, en cuanto Hacienda lo tiene (0141). Nunca lanza.
-        await mandarLoPedido(enTransaccion);
-        return { repasados: hechos.length };
-      } catch (fallo) {
-        await apuntarUnFallo(fallo, {
-          mensaje: 'el repaso de los documentos fiscales ha fallado',
-          correlacionId: quien.correlacionId,
-        });
-        return { repasados: 0 };
-      }
+      return conLosToques(quien, async () => {
+        if (!(await puertos.enTransaccion(quien, (contexto) => esElReloj(contexto, secreto)))) {
+          return null;
+        }
+        try {
+          const enTransaccion: EnUnaTransaccion = (hacer) => puertos.enTransaccion(quien, hacer);
+          const hechos = await repasarLosDocumentos(enTransaccion);
+          // Lo que pidió el cliente, en cuanto Hacienda lo tiene (0141). Nunca lanza.
+          await mandarLoPedido(enTransaccion);
+          return { repasados: hechos.length };
+        } catch (fallo) {
+          await apuntarUnFallo(fallo, {
+            mensaje: 'el repaso de los documentos fiscales ha fallado',
+            correlacionId: quien.correlacionId,
+          });
+          return { repasados: 0 };
+        }
+      });
     },
 
     async avisoDeVerifacti(quien, cuerpo, firma, id) {
-      const secreto = elSecretoDeLosAvisos();
-      if (!(await laFirmaEsDeVerifacti(cuerpo, firma, secreto))) return { firmaValida: false };
-      let leido: unknown;
-      try {
-        leido = JSON.parse(cuerpo);
-      } catch {
-        return { firmaValida: true, apuntados: 0 };
-      }
-      // Sin su id, la firma: es de este cuerpo. Con «» el segundo aviso se daría por repetido.
-      const apuntados = await puertos.enTransaccion(quien, (contexto) =>
-        aplicarElAvisoDeVerifacti(contexto, id ?? firma ?? '', leido),
-      );
-      return { firmaValida: true, apuntados };
+      return conLosToques(quien, async () => {
+        const secreto = elSecretoDeLosAvisos();
+        if (!(await laFirmaEsDeVerifacti(cuerpo, firma, secreto))) return { firmaValida: false };
+        let leido: unknown;
+        try {
+          leido = JSON.parse(cuerpo);
+        } catch {
+          return { firmaValida: true, apuntados: 0 };
+        }
+        // Sin su id, la firma: es de este cuerpo. Con «» el segundo aviso se daría por repetido.
+        const apuntados = await puertos.enTransaccion(quien, (contexto) =>
+          aplicarElAvisoDeVerifacti(contexto, id ?? firma ?? '', leido),
+        );
+        return { firmaValida: true, apuntados };
+      });
     },
 
     async avisoDeUber(quien, cuerpo, firma) {
@@ -771,40 +788,18 @@ export function crearDespachador(puertos: Puertos): Despachador {
       });
     },
 
+    // **El pedido que llega toca la caja al momento** (Richi, 18-dic): sin el toque, la caja no se
+    // enteraba hasta su repaso de cada minuto, y Uber da 90 segundos para aceptar.
     async atenderElAvisoDeUber(quien, avisoId) {
-      await atenderUnAvisoDeUber(quien, avisoId);
+      await conLosToques(quien, () => atenderUnAvisoDeUber(quien, avisoId));
     },
 
     async repasarUber(quien, secreto) {
-      if (!(await puertos.enTransaccion(quien, (contexto) => esElReloj(contexto, secreto)))) {
-        return null;
-      }
-      const avisos = await puertos.enTransaccion(quien, (contexto) =>
-        losAvisosSinAtender(contexto),
-      );
-      let atendidos = 0;
-      for (const avisoId of avisos) {
-        if (await atenderUnAvisoDeUber(quien, avisoId)) atendidos += 1;
-      }
-      let listos = 0;
-      try {
-        listos = await puertos.enTransaccion(quien, (contexto) => decirLosListos(contexto));
-      } catch (fallo) {
-        await apuntarUnFallo(fallo, {
-          mensaje: 'los «listo» de Uber no han salido',
-          correlacionId: quien.correlacionId,
-        });
-      }
-      // Lo agotado que no llegó a Uber, o que ya ha caducado (M29 · 2).
-      try {
-        await puertos.enTransaccion(quien, (contexto) => ponerAlDiaLoAgotadoEnUber(contexto));
-      } catch (fallo) {
-        await apuntarUnFallo(fallo, {
-          mensaje: 'lo agotado no ha llegado a Uber',
-          correlacionId: quien.correlacionId,
-        });
-      }
-      return { atendidos, listos };
+      return conLosToques(quien, () => repasarLoDeUber(quien, secreto));
+    },
+
+    async repasarGlovo(quien, secreto) {
+      return conLosToques(quien, () => repasarLoDeGlovo(quien, secreto));
     },
 
     async avisoDeGlovo(quien, tipo, cuerpo, clave) {
@@ -821,50 +816,122 @@ export function crearDespachador(puertos: Puertos): Despachador {
     },
 
     async atenderElAvisoDeGlovo(quien, avisoId) {
-      await atenderUnAvisoDeGlovo(quien, avisoId);
-    },
-
-    async repasarGlovo(quien, secreto) {
-      if (!(await puertos.enTransaccion(quien, (contexto) => esElReloj(contexto, secreto)))) {
-        return null;
-      }
-      const avisos = await puertos.enTransaccion(quien, (contexto) =>
-        losAvisosDeGlovoSinAtender(contexto),
-      );
-      let atendidos = 0;
-      for (const avisoId of avisos) {
-        if (await atenderUnAvisoDeGlovo(quien, avisoId)) atendidos += 1;
-      }
-      let dichos = 0;
-      try {
-        dichos = await puertos.enTransaccion(quien, (contexto) => decirloAGlovo(contexto));
-      } catch (fallo) {
-        await apuntarUnFallo(fallo, {
-          mensaje: 'lo pendiente de Glovo no ha salido',
-          correlacionId: quien.correlacionId,
-        });
-      }
-      return { atendidos, dichos };
+      await conLosToques(quien, () => atenderUnAvisoDeGlovo(quien, avisoId));
     },
 
     async vueltaDeUber(quien, codigo, estado, fallo) {
-      return puertos.enTransaccion(quien, (contexto) =>
-        laVueltaDeUber(contexto, codigo, estado, fallo),
-      );
+      return conLosToques(quien, async () => {
+        return puertos.enTransaccion(quien, (contexto) =>
+          laVueltaDeUber(contexto, codigo, estado, fallo),
+        );
+      });
     },
 
     async avisoDeTapaya(quien, cuerpo, firma) {
-      if (!(await esDeTapaya(cuerpo, firma, new Date(Date.now())))) return { firmaValida: false };
-      const aviso = leerElAvisoDeTapaya(cuerpo);
-      // Firmado pero sin id ni tipo: no hay nada que hacer, y reintentarlo no lo arregla.
-      if (aviso === null) return { firmaValida: true, nuevo: false, cambiado: false };
-      const hecho = await puertos.enTransaccion(quien, (contexto) =>
-        aplicarElAvisoDeTapaya(contexto, aviso),
-      );
-      return { firmaValida: true, ...hecho };
+      return conLosToques(quien, async () => {
+        if (!(await esDeTapaya(cuerpo, firma, new Date(Date.now())))) return { firmaValida: false };
+        const aviso = leerElAvisoDeTapaya(cuerpo);
+        // Firmado pero sin id ni tipo: no hay nada que hacer, y reintentarlo no lo arregla.
+        if (aviso === null) return { firmaValida: true, nuevo: false, cambiado: false };
+        const hecho = await puertos.enTransaccion(quien, (contexto) =>
+          aplicarElAvisoDeTapaya(contexto, aviso),
+        );
+        return { firmaValida: true, ...hecho };
+      });
     },
   };
   return despachador;
+
+  /** Lo que hizo una puerta de fuera (un aviso o el reloj), y sus toques al segundo al terminar. */
+  async function conLosToques<T>(quien: QuienLlama, hacer: () => Promise<T>): Promise<T> {
+    try {
+      return await hacer();
+    } finally {
+      await darLosToques(quien.correlacionId);
+    }
+  }
+
+  /** Los «listo» que dejó la cocina, a Uber Eats y a Glovo, cada una en su transacción. */
+  async function decirloALasPlataformas(correlacionId: string): Promise<void> {
+    const sistema = { tokenDeSesion: null, correlacionId };
+    try {
+      await puertos.enTransaccion(sistema, (contexto) => decirLosListos(contexto));
+    } catch (fallo) {
+      await apuntarUnFallo(fallo, {
+        mensaje: 'los «listo» de Uber no han salido: los vuelve a intentar el reloj',
+        correlacionId,
+      });
+    }
+    try {
+      await puertos.enTransaccion(sistema, (contexto) => decirloAGlovo(contexto));
+    } catch (fallo) {
+      await apuntarUnFallo(fallo, {
+        mensaje: 'lo pendiente de Glovo no ha salido: lo vuelve a intentar el reloj',
+        correlacionId,
+      });
+    }
+  }
+
+  /** El repaso de Uber del reloj de cada minuto (0183). */
+  async function repasarLoDeUber(
+    quien: QuienLlama,
+    secreto: string | null,
+  ): Promise<{ atendidos: number; listos: number } | null> {
+    if (!(await puertos.enTransaccion(quien, (contexto) => esElReloj(contexto, secreto)))) {
+      return null;
+    }
+    const avisos = await puertos.enTransaccion(quien, (contexto) => losAvisosSinAtender(contexto));
+    let atendidos = 0;
+    for (const avisoId of avisos) {
+      if (await atenderUnAvisoDeUber(quien, avisoId)) atendidos += 1;
+    }
+    let listos = 0;
+    try {
+      listos = await puertos.enTransaccion(quien, (contexto) => decirLosListos(contexto));
+    } catch (fallo) {
+      await apuntarUnFallo(fallo, {
+        mensaje: 'los «listo» de Uber no han salido',
+        correlacionId: quien.correlacionId,
+      });
+    }
+    // Lo agotado que no llegó a Uber, o que ya ha caducado (M29 · 2).
+    try {
+      await puertos.enTransaccion(quien, (contexto) => ponerAlDiaLoAgotadoEnUber(contexto));
+    } catch (fallo) {
+      await apuntarUnFallo(fallo, {
+        mensaje: 'lo agotado no ha llegado a Uber',
+        correlacionId: quien.correlacionId,
+      });
+    }
+    return { atendidos, listos };
+  }
+
+  /** El repaso de Glovo del reloj de cada minuto (0184). */
+  async function repasarLoDeGlovo(
+    quien: QuienLlama,
+    secreto: string | null,
+  ): Promise<{ atendidos: number; dichos: number } | null> {
+    if (!(await puertos.enTransaccion(quien, (contexto) => esElReloj(contexto, secreto)))) {
+      return null;
+    }
+    const avisos = await puertos.enTransaccion(quien, (contexto) =>
+      losAvisosDeGlovoSinAtender(contexto),
+    );
+    let atendidos = 0;
+    for (const avisoId of avisos) {
+      if (await atenderUnAvisoDeGlovo(quien, avisoId)) atendidos += 1;
+    }
+    let dichos = 0;
+    try {
+      dichos = await puertos.enTransaccion(quien, (contexto) => decirloAGlovo(contexto));
+    } catch (fallo) {
+      await apuntarUnFallo(fallo, {
+        mensaje: 'lo pendiente de Glovo no ha salido',
+        correlacionId: quien.correlacionId,
+      });
+    }
+    return { atendidos, dichos };
+  }
 
   /** Un aviso de Glovo, atendido en su transacción; si falla, se apunta para el reloj. */
   async function atenderUnAvisoDeGlovo(quien: QuienLlama, avisoId: string): Promise<boolean> {

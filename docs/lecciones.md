@@ -1615,3 +1615,13 @@
      Uber. **Al poner un dato nuevo a la vista, se busca dónde más se enseña y se usa la misma función del
      dominio en todas** (`precioEnLaPlataforma`, `loQueTeQueda`); y **lo que dice la decisión se busca en la
      pantalla, punto por punto**, antes de dar la entrega por hecha. Lo vio Richi el 17-dic.
+
+341. **Un toque apuntado fuera de un comando no sale nunca.** Los toques al segundo se apuntan por petición y
+     los da el despachador al acabar un comando (`darLosToques`). Los avisos de Uber Eats y de Glovo, el reloj y
+     los avisos de Stripe, Verifacti y Tapaya entran por otras puertas que no los daban: el pedido nuevo de Uber
+     apuntaba su toque y la caja no se enteraba hasta su repaso de cada minuto (o al entrar en Para llevar),
+     con 90 segundos para aceptar. Las pruebas no lo veían porque leían el tablero preguntando, no esperando el
+     toque. Y el «listo» de la cocina se dejaba para el reloj, casi un minuto tarde. **Cada puerta de fuera da
+     sus toques al terminar** (`conLosToques`), **lo que hay que decirle a una plataforma sale nada más guardar**
+     (`por-decir-a-las-plataformas.ts`), y **la prueba de algo que debe verse al momento mira el toque**, no
+     solo lo guardado. Lo vio Richi el 18-dic con un pedido de la tienda de prueba.

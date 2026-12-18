@@ -11,6 +11,7 @@ import {
   type Uber,
 } from '../infraestructura/uber.ts';
 import { tocarElServicio } from './al-segundo.ts';
+import { apuntarQueHayQueDecir } from './por-decir-a-las-plataformas.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { enNombreDelSistema } from './pago.ts';
 
@@ -780,6 +781,8 @@ export async function apuntarElListo(contexto: Contexto, cuentaId: string): Prom
       returning id
     `,
   );
+  // Se le dice a Uber nada más guardar (`por-decir-a-las-plataformas.ts`), no con el reloj.
+  if (filas.length > 0) apuntarQueHayQueDecir(contexto.correlacionId);
   return filas.length > 0;
 }
 

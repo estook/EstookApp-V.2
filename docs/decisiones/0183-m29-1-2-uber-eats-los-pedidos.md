@@ -192,3 +192,21 @@ corto:
 **Qué cambia**: nada del código. Los pasos 7 a 11 de [sus pasos](../pasos/pasos-de-uber-eats.md) ya se
 pueden hacer, **cuando acaben las partes del IVA de cada plato que se están puliendo** (0185, 1 · 3 y 1 · 4):
 así lo pidió Richi el 14-dic.
+
+## 6 · Lo que vio Richi el 18-dic, con un pedido de la tienda de prueba
+
+1. **El pedido nuevo no avisaba hasta recargar o entrar en Para llevar.** El aviso ya estaba en todo el
+   aparato (apartado 3, punto 13), pero **la caja no se enteraba de que había llegado**: el servidor apuntaba el
+   toque al segundo y no lo daba, porque el aviso de Uber no entra por un comando (lección 341). La caja lo veía
+   en su repaso de cada minuto: ese pedido se aceptó a los 97 segundos. **Arreglado**: el aviso de Uber, el de
+   Glovo, el reloj y los de Stripe, Verifacti y Tapaya dan sus toques al terminar. El cancelado también se ve al
+   momento.
+2. **«Sale de cocina» y Uber no se enteraba.** Desde el tablero, el «listo» se le decía a Uber al momento; desde
+   la cocina se dejaba al reloj de cada minuto, para que la cocina no esperase a Uber (el de ese pedido llegó a
+   Uber 48 segundos tarde). **Ahora se le dice nada más guardar, fuera de la transacción**, como el móvil y los
+   correos: la cocina sigue sin esperar y, si Uber no contesta, el reloj lo reintenta. Igual con Glovo.
+3. **«Pedido recogido» y en Uber el pedido no se acaba.** No es un fallo de Estook: **la guía de Uber no da
+   ninguna llamada para que el restaurante diga «recogido» o «entregado»** cuando reparte Uber (lo dice el
+   apartado 3, punto 6): eso lo cierra su repartidor. **La guía tampoco dice cómo termina un pedido de la tienda
+   de prueba**, que no tiene repartidor de verdad (leída el 18-dic: `order-integration` y `sandbox`): se le
+   pregunta a Uber en el caso abierto. «Pedido recogido» cierra el pedido en Estook, como hasta ahora.

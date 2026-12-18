@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { centimos, tokenDelAparato } from '@estook/dominio';
 import { codigoEn } from '../../servidor/dominio/doble-factor.ts';
 import { verifactiDeMentira } from '../../servidor/facturacion/verifacti-de-mentira.ts';
+import { alSegundoDeMentira } from '../../servidor/infraestructura/al-segundo.ts';
 import { pdfDeMentira } from '../../servidor/infraestructura/pdf.ts';
 import {
   UberNoContesta,
@@ -41,6 +42,8 @@ vi.setConfig({ testTimeout: 30_000 });
 let base: BaseDePrueba;
 let api: ApiDePrueba;
 let sinUber: ApiDePrueba;
+/** Los toques al segundo que da la API: la caja se entera de lo nuevo sin esperar a preguntar. */
+const alSegundo = alSegundoDeMentira();
 const verifacti = verifactiDeMentira();
 const motor = pdfDeMentira();
 const SECRETO_DEL_RELOJ = 'el-secreto-del-reloj-de-uber';
@@ -246,7 +249,12 @@ const lasIntegraciones = async (a: ApiDePrueba = api) =>
 
 beforeAll(async () => {
   base = await levantarBase();
-  api = montarLaApi(base.bd, { facturacion: verifacti, pdf: motor, uber: uberDeMentira });
+  api = montarLaApi(base.bd, {
+    facturacion: verifacti,
+    pdf: motor,
+    uber: uberDeMentira,
+    alSegundo,
+  });
   sinUber = montarLaApi(base.bd, { facturacion: verifacti, pdf: motor });
   barCentro = await base.localPorCodigo('bar-centro');
   await comoDuena(
@@ -409,8 +417,11 @@ describe('Uber Eats: los avisos y los pedidos', () => {
 
   it('uno bien firmado trae el pedido a Nuevos, y repetido no lo dobla', async () => {
     lo.pedidos.set('pedido-1', unPedido('pedido-1', 'A1B2C'));
+    alSegundo.toques.length = 0;
     const aviso = await avisar('orders.notification', 'pedido-1');
     expect(aviso.firmaValida).toBe(true);
+    // La caja se entera al momento (Richi, 18-dic): el aviso suena sin esperar a preguntar.
+    expect(alSegundo.toques.map((t) => t.canalId)).toContain(`servicio:${barCentro}`);
     // El mismo aviso otra vez (Uber reintenta): ya estaba.
     const otraVez = await avisarCon(aviso.cuerpo, aviso.firma);
     expect(otraVez).toMatchObject({ firmaValida: true, porAtender: null });
@@ -561,22 +572,23 @@ describe('Uber Eats: los avisos y los pedidos', () => {
     expect(tablero.listos.map((p) => p.cuentaId)).toContain(cuentaDelPedido1);
   });
 
-  it('lo que acaba la cocina está listo, y Uber lo sabe con el reloj de cada minuto', async () => {
+  it('lo que acaba la cocina está listo, y Uber lo sabe al momento, después de guardar', async () => {
     lo.pedidos.set('pedido-5', unPedido('pedido-5', 'COCI1'));
     await avisar('orders.notification', 'pedido-5');
     const { cuentaId } = losDatos<{ cuentaId: string }>(
       await api.ejecutar(await enLaCaja(), 'aceptar_pedido_de_uber', { pedido_id: 'pedido-5' }),
     );
     losDatos(await api.ejecutar(await enLaCaja(), 'todo_fuera', { cuenta_id: cuentaId }));
-    expect(lo.listos).not.toContain('pedido-5');
+    // Richi, 18-dic: «sale de cocina» y Uber no se enteraba hasta el reloj, casi un minuto después.
+    expect(lo.listos).toContain('pedido-5');
     expect((await elTablero()).listos.map((p) => p.cuentaId)).toContain(cuentaId);
 
+    // El reloj ya no tiene nada que decir.
     expect(await api.despachador.repasarUber(quien(), 'me lo invento')).toBeNull();
     expect(await api.despachador.repasarUber(quien(), SECRETO_DEL_RELOJ)).toEqual({
       atendidos: 0,
-      listos: 1,
+      listos: 0,
     });
-    expect(lo.listos).toContain('pedido-5');
   });
 
   it('el aviso que falla se queda para el reloj, que lo trae después', async () => {

@@ -130,6 +130,8 @@ describe('la pantalla de cocina', () => {
 
   it('el teclado de cocina tacha el siguiente plato de lo que está en marcha', () => {
     expect(elPlatoQueSigue(tarjeta('1'))).toBe('a');
+    // El pedido que canceló la plataforma no se tacha: solo se ve, y «OK, visto» (0193).
+    expect(elPlatoQueSigue(tarjeta('1', { cancelado: 'uber_eats' }))).toBeNull();
     const conA = tarjeta('1', {
       pases: [
         {

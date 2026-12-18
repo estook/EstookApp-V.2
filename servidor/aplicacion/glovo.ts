@@ -1,4 +1,5 @@
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
+import { apuntarLaCancelacion } from './lo-de-las-plataformas.ts';
 import {
   GlovoNoContesta,
   GlovoNoLoAcepta,
@@ -365,19 +366,31 @@ async function cancelarElPedidoDeGlovo(contexto: Contexto, cuerpo: unknown): Pro
   if (pedido === null || pedido.estado === 'cancelado' || pedido.estado === 'rechazado') return;
   const ahora = contexto.ahora.toISOString();
   await enNombreDelSistema(contexto, async () => {
-    await contexto.sql`
+    const [cancelado] = await contexto.sql<{ codigo: string }[]>`
       update estook.pedido_de_glovo
          set estado = 'cancelado', cancelado_en = ${ahora}::timestamptz,
              motivo_de_cancelacion = ${c.motivo}, paga_los_platos = ${c.pagaLosPlatos}
        where id = ${c.id}
+      returning codigo
     `;
     if (pedido.cuenta_id !== null && pedido.recogido_en === null) {
-      await contexto.sql`
+      const anuladas = await contexto.sql`
         update estook.cuenta
            set anulada_en = ${ahora}::timestamptz, motivo_de_anular = ${LO_CANCELO_GLOVO}
          where id = ${pedido.cuenta_id}::uuid and tipo = 'reparto'
            and anulada_en is null and liberada_en is null
+        returning id
       `;
+      // La cocina lo sigue viendo hasta su «OK» (0193).
+      if (anuladas.length > 0) {
+        await apuntarLaCancelacion(
+          contexto,
+          pedido.local_id,
+          'glovo',
+          pedido.cuenta_id,
+          cancelado?.codigo ?? c.id.slice(0, 8),
+        );
+      }
     }
   });
   await tocarElServicio(contexto, pedido.local_id);

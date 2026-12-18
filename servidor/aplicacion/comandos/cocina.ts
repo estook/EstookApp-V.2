@@ -12,6 +12,7 @@ import {
 } from '../sala.ts';
 import { siLaCocinaAcaboUnPedidoDeGlovo } from '../glovo.ts';
 import { siLaCocinaAcaboUnPedidoDeUber } from '../uber-eats.ts';
+import { vistoElPedidoCancelado } from '../el-almacen-de-las-plataformas.ts';
 
 /**
  * Lo que hace la cocina (M20A · 1, decisión 0106; Roles 1.12, `accion.cocinar`).
@@ -220,6 +221,26 @@ export const todoFuera = comando<{ cuenta_id: string }, { tachados: number }>({
     await siLaCocinaAcaboUnPedidoDeGlovo(contexto, cuenta.id);
     await tocarElServicio(contexto, localId);
     return { tachados: tachados.length };
+  },
+});
+
+/**
+ * **«OK, visto»** (0193; Richi, 17-dic): el pedido que canceló la plataforma se queda en rojo en su
+ * sitio hasta que la cocina lo ve; con un toque pasa a Acabados como «Cancelado». La cocina no decide
+ * nada más: qué se llegó a hacer lo dice la caja.
+ */
+export const vistoElCancelado = comando<{ cuenta_id: string }, { visto: boolean }>({
+  nombre: 'visto_el_pedido_cancelado',
+  deEstookTpv: true,
+  entrada: z.object({ cuenta_id: id }).strict(),
+  exige: 'accion.cocinar',
+  enElTpv: 'tambien',
+
+  async ejecutar(contexto, entrada) {
+    const localId = elLocalDelServicio(contexto);
+    const visto = await vistoElPedidoCancelado(contexto, localId, entrada.cuenta_id);
+    if (visto) await tocarElServicio(contexto, localId);
+    return { visto };
   },
 });
 

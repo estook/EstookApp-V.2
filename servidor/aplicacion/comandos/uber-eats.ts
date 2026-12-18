@@ -1,3 +1,6 @@
+import { lasPartesDelPedido } from '../el-almacen-de-las-plataformas.ts';
+import { congelarLoQueSeLleva, hayLoDeLasPlataformas } from '../lo-de-las-plataformas.ts';
+import { bajarLoPendiente, ponerElRepartoEnLaCola } from '../lo-vendido.ts';
 import { z } from 'zod';
 import {
   MINUTOS_QUE_DURA_EL_RETRASO,
@@ -8,7 +11,7 @@ import {
   type MotivoDeRechazoDeUber,
   type PausaDeUber,
 } from '@estook/dominio';
-import type { PlatoDeUber } from '../../infraestructura/uber.ts';
+import type { PlatoDeUberGuardado } from '../../infraestructura/uber.ts';
 import { tocarElServicio } from '../al-segundo.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elNombreDeQuien, alPapelSinPararElServicio } from '../impresion.ts';
@@ -212,7 +215,7 @@ interface ElPedidoNuevo {
   readonly cliente: string | null;
   readonly programado: boolean;
   readonly paraCuando: string | null;
-  readonly platos: readonly PlatoDeUber[];
+  readonly platos: readonly PlatoDeUberGuardado[];
   readonly notas: string | null;
   readonly totalCentimos: number | null;
 }
@@ -234,7 +237,7 @@ async function elPedidoDelLocal(
       cliente: string | null;
       programado: boolean;
       para_cuando: string | null;
-      platos: PlatoDeUber[];
+      platos: PlatoDeUberGuardado[];
       notas: string | null;
       total_centimos: number | null;
     }[]
@@ -263,7 +266,7 @@ async function elPedidoDelLocal(
 }
 
 /** Lo que la cocina lee de cada plato: sus opciones, la nota del cliente y su alergia. */
-export function laNotaDelPlato(plato: PlatoDeUber): string | null {
+export function laNotaDelPlato(plato: PlatoDeUberGuardado): string | null {
   const partes = [
     ...plato.opciones,
     ...(plato.nota === null ? [] : [`«${plato.nota}»`]),
@@ -357,6 +360,26 @@ export const aceptarPedidoDeUber = comando<{ pedido_id: string }, PedidoAceptado
              aceptado_por = ${quien}::uuid
        where id = ${pedido.id} and local_id = ${localId}::uuid
     `;
+    // **Lo que se lleva Uber, el de hoy** (0193): cambiar la comisión mañana no reescribe este pedido.
+    await congelarLoQueSeLleva(contexto, localId, 'uber_eats', pedido.id);
+    // **Sus platos bajan del almacén al aceptarlo** (0193, la A de Richi), sin cobro: cada uno con su
+    // plato de la carta y su parte del total. Sin la 0169, como antes.
+    const conLaCola = await hayLoDeLasPlataformas(contexto);
+    if (conLaCola) {
+      const partes = await lasPartesDelPedido(
+        contexto,
+        localId,
+        'uber_eats',
+        pedido.platos.map((p, i) => ({
+          lineaId: lineaIds[i] ?? '',
+          id: p.id,
+          cantidad: Math.min(Math.max(p.cantidad, 1), 999),
+          elegidas: p.elegidas,
+        })),
+        pedido.totalCentimos ?? 0,
+      );
+      await ponerElRepartoEnLaCola(contexto, localId, 'reparto', cuentaId, partes);
+    }
     await apuntarEnLaMesa(contexto, 'aceptar_pedido_de_uber', cuentaId, localId, {
       codigo: pedido.codigo,
       platos: pedido.platos.length,
@@ -379,6 +402,9 @@ export const aceptarPedidoDeUber = comando<{ pedido_id: string }, PedidoAceptado
     } catch (fallo) {
       enCristiano(contexto, fallo, 'aceptar');
     }
+    // Restar, en su punto de guardado: si algo falla, el pedido sigue aceptado y lo reintenta el
+    // siguiente (como el cobro, 0149).
+    if (conLaCola) await bajarLoPendiente(contexto, localId);
     await tocarElServicio(contexto, localId);
     return { cuentaId, yaEstaba: false };
   },

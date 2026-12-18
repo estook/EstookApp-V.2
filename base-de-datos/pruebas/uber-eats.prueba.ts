@@ -158,17 +158,28 @@ function unPedido(id: string, codigo: string, cambios: Partial<PedidoDeUber> = {
     cliente: 'Laura G.',
     platos: [
       {
+        id: null,
         nombre: 'Hamburguesa',
         cantidad: 2,
         opciones: ['Sin cebolla'],
+        elegidas: [],
         nota: null,
         alergia: 'Frutos secos',
       },
-      { nombre: 'Patatas', cantidad: 1, opciones: [], nota: 'Muy hechas', alergia: null },
+      {
+        id: null,
+        nombre: 'Patatas',
+        cantidad: 1,
+        opciones: [],
+        elegidas: [],
+        nota: 'Muy hechas',
+        alergia: null,
+      },
     ],
     notas: 'Llamar al timbre',
     listoA: null,
     totalCentimos: centimos(2450),
+    sinIvaCentimos: null,
     porQueFallo: null,
     ...cambios,
   };
@@ -594,6 +605,509 @@ describe('Uber Eats: los avisos y los pedidos', () => {
     const reparto = hoy.canales.find((c) => c.canal === 'reparto');
     // El 1 (recogido) y el 5 (listo, sin recoger): 49 € con IVA, 44,55 € sin él; el anulado, no.
     expect(reparto).toEqual({ canal: 'reparto', ventas: 4455, tickets: 2 });
+  });
+
+  it('el día de la Jornada cuenta Uber aparte de la caja, con la comisión del día de cada pedido (0193)', async () => {
+    const [{ fecha } = { fecha: '' }] = await comoDuena<{ fecha: string }>(
+      `select to_char(((now() at time zone zona_horaria) - hora_de_corte::interval)::date,
+                      'YYYY-MM-DD') as fecha
+         from estook.local where id = $1`,
+      [barCentro],
+    );
+    const elDia = async () =>
+      losDatos<{
+        total: number;
+        efectivo: number;
+        vendido: number;
+        plataformas: {
+          plataforma: string;
+          pedidos: number;
+          vendido: number;
+          comision: number;
+          envase: number;
+        }[];
+      }>(await api.consultar(await api.entrar(ROSA), 'un_dia_de_caja', { fecha }));
+
+    // Sin nada puesto en Integraciones, la comisión habitual (30 %) y sin envase. El cancelado, no.
+    const antes = await elDia();
+    expect(antes.plataformas).toEqual([
+      // Sin impuestos solo si Uber lo dio de todos: aquí no.
+      {
+        plataforma: 'uber_eats',
+        pedidos: 2,
+        vendido: 4900,
+        sinIva: null,
+        comision: 1470,
+        envase: 0,
+        // El cancelado solo se dice: no cuenta en nada de lo de arriba.
+        cancelados: 1,
+      },
+    ]);
+    // Lo vendido es la caja más las plataformas; la caja no cambia: ese dinero lo cobra Uber.
+    expect(antes.vendido).toBe(antes.total + 4900);
+
+    // **Si cambia la comisión, los pedidos de antes no cambian**: el nuevo lleva la suya.
+    await comoDuena(
+      `insert into estook.canal_de_venta_del_local
+         (local_id, canal, activo, comision_porcentaje, envase_centimos)
+       values ($1, 'uber_eats', true, 20, 40)`,
+      [barCentro],
+    );
+    lo.pedidos.set('pedido-8', unPedido('pedido-8', 'COMI2', { sinIvaCentimos: centimos(2227) }));
+    await avisar('orders.notification', 'pedido-8');
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'aceptar_pedido_de_uber', { pedido_id: 'pedido-8' }),
+    );
+    const pedidos = await comoDuena<{
+      id: string;
+      comision_porcentaje: string | null;
+      comision_centimos: number | null;
+      envase_centimos: number | null;
+    }>(
+      `select id, comision_porcentaje::text as comision_porcentaje, comision_centimos,
+              envase_centimos
+         from estook.pedido_de_uber
+        where id in ('pedido-1', 'pedido-5', 'pedido-8') order by id`,
+    );
+    expect(pedidos).toEqual([
+      { id: 'pedido-1', comision_porcentaje: '30.00', comision_centimos: 735, envase_centimos: 0 },
+      { id: 'pedido-5', comision_porcentaje: '30.00', comision_centimos: 735, envase_centimos: 0 },
+      { id: 'pedido-8', comision_porcentaje: '20.00', comision_centimos: 490, envase_centimos: 40 },
+    ]);
+    const [{ sin_iva_centimos } = { sin_iva_centimos: null }] = await comoDuena<{
+      sin_iva_centimos: number | null;
+    }>(`select sin_iva_centimos from estook.pedido_de_uber where id = 'pedido-8'`);
+    expect(sin_iva_centimos).toBe(2227);
+    const conLosTres = [
+      {
+        plataforma: 'uber_eats',
+        pedidos: 3,
+        vendido: 7350,
+        sinIva: null,
+        comision: 1960,
+        envase: 40,
+        cancelados: 1,
+      },
+    ];
+    expect((await elDia()).plataformas).toEqual(conLosTres);
+
+    // **Un pedido programado llega días antes** y cuenta el día que se entrega: la base solo lee los
+    // pedidos que llegaron cerca de esos días (con 200 al día no se leen todos desde siempre), pero
+    // con margen para él.
+    await comoDuena(
+      `update estook.pedido_de_uber set llego_en = now() - interval '10 days' where id = 'pedido-8'`,
+    );
+    expect((await elDia()).plataformas).toEqual(conLosTres);
+  });
+});
+
+describe('Uber Eats: lo vendido baja del almacén, y el pedido cancelado (0193)', () => {
+  let carne = '';
+  let hamburguesa = '';
+  const cuentas: Record<string, string> = {};
+
+  /** Lo que hay en la cámara de un producto, según la última línea de su libro. */
+  async function loQueHay(productoId: string): Promise<number> {
+    const [fila] = await comoDuena<{ cantidad: string }>(
+      'select cantidad::text as cantidad from estook.existencias where producto_id = $1',
+      [productoId],
+    );
+    return Number(fila?.cantidad ?? 0);
+  }
+
+  it('el plato de Uber baja su escandallo al aceptar, con su parte del total', async () => {
+    carne = losDatos<{ productoId: string }>(
+      await api.ejecutar(rosaEnEstook, 'crear_producto', {
+        nombre: 'Carne de hamburguesa UB',
+        formato: 'Kilo',
+        factor: 1000,
+        unidad_de_uso: 'g',
+        precio_centimos: 1200,
+        cantidad_inicial: 5000,
+      }),
+    ).productoId;
+    const { seccionId } = losDatos<{ seccionId: string }>(
+      await api.ejecutar(rosaEnEstook, 'crear_seccion', { nombre: 'Para llevar UB' }),
+    );
+    hamburguesa =
+      losDatos<{ creados: { platoId: string }[] }>(
+        await api.ejecutar(rosaEnEstook, 'crear_platos', {
+          seccion_id: seccionId,
+          platos: [{ nombre: 'Hamburguesa UB', precio_centimos: 1200 }],
+        }),
+      ).creados[0]?.platoId ?? '';
+    losDatos(
+      await api.ejecutar(rosaEnEstook, 'guardar_ficha', {
+        plato_id: hamburguesa,
+        version: 0,
+        lineas: [{ producto_id: carne, cantidad: 180, unidad: 'g' }],
+        pasos: [],
+      }),
+    );
+
+    // Dos hamburguesas (el id es el del plato de Estook, el que sube «Subir a Uber Eats») y un
+    // refresco que no es de la carta: cuenta en dinero y no resta nada.
+    const conLaCarta = (id: string, codigo: string) =>
+      unPedido(id, codigo, {
+        platos: [
+          {
+            id: hamburguesa,
+            nombre: 'Hamburguesa',
+            cantidad: 2,
+            opciones: [],
+            elegidas: [],
+            nota: null,
+            alergia: null,
+          },
+          {
+            id: 'refresco-de-uber',
+            nombre: 'Refresco',
+            cantidad: 1,
+            opciones: [],
+            elegidas: [],
+            nota: null,
+            alergia: null,
+          },
+        ],
+      });
+    for (const [id, codigo] of [
+      ['pedido-9', 'ALMA1'],
+      ['pedido-10', 'ALMA2'],
+    ] as const) {
+      lo.pedidos.set(id, conLaCarta(id, codigo));
+      await avisar('orders.notification', id);
+      cuentas[id] = losDatos<{ cuentaId: string }>(
+        await api.ejecutar(await enLaCaja(), 'aceptar_pedido_de_uber', { pedido_id: id }),
+      ).cuentaId;
+    }
+    // 180 g por hamburguesa, dos por pedido, dos pedidos.
+    expect(await loQueHay(carne)).toBe(5000 - 720);
+
+    const bajadas = await comoDuena<{
+      nombre: string;
+      estado: string;
+      importe_centimos: number;
+      plato: boolean;
+      sin_cobro: boolean;
+    }>(
+      `select nombre, estado, importe_centimos, plato_id is not null as plato,
+              cobro_id is null as sin_cobro
+         from estook.linea_bajada where cuenta_id = $1 order by nombre`,
+      [cuentas['pedido-9']],
+    );
+    // El total del pedido, repartido por el precio de cada plato: el refresco no se sabe.
+    expect(bajadas).toEqual([
+      {
+        nombre: 'Hamburguesa',
+        estado: 'bajada',
+        importe_centimos: 2450,
+        plato: true,
+        sin_cobro: true,
+      },
+      {
+        nombre: 'Refresco',
+        estado: 'sin_plato',
+        importe_centimos: 0,
+        plato: false,
+        sin_cobro: true,
+      },
+    ]);
+    // La línea de la cuenta no se toca: sigue a 0 €, con el total aparte.
+    const [linea] = await comoDuena<{ plato_id: string | null; precio_centimos: number }>(
+      `select plato_id, precio_centimos from estook.linea_de_cuenta
+        where cuenta_id = $1 and nombre = 'Hamburguesa'`,
+      [cuentas['pedido-9']],
+    );
+    expect(linea).toEqual({ plato_id: null, precio_centimos: 0 });
+  });
+
+  it('cancelado: la cocina lo sigue viendo, y al cerrar el día lo hecho va a merma y lo demás vuelve', async () => {
+    // El 9 ya salió de la cocina; el 10, no.
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'todo_fuera', { cuenta_id: cuentas['pedido-9'] }),
+    );
+    await avisar('orders.failure', 'pedido-9');
+    await avisar('orders.failure', 'pedido-10');
+    const canceladas = await comoDuena<{
+      codigo: string;
+      pregunta: boolean;
+      guardada: boolean;
+      vista: boolean;
+    }>(
+      `select codigo, pregunta, guardada_en is not null as guardada, vista_en is not null as vista
+         from estook.cancelacion_de_reparto where cuenta_id = any ($1::uuid[]) order by codigo`,
+      [[cuentas['pedido-9'], cuentas['pedido-10']]],
+    );
+    expect(canceladas).toEqual([
+      { codigo: 'ALMA1', pregunta: true, guardada: false, vista: false },
+      { codigo: 'ALMA2', pregunta: true, guardada: false, vista: false },
+    ]);
+    // Hasta que se diga qué se hizo, lo que bajó sigue fuera.
+    expect(await loQueHay(carne)).toBe(5000 - 720);
+
+    // Nadie lo dijo: al cerrar el día se guarda como estaba marcado. Sin parar el cierre.
+    const [turno] = await comoDuena<{ id: string }>(
+      `select id from estook.turno_de_caja where local_id = $1 and cerrada_en is null`,
+      [barCentro],
+    );
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'cerrar_caja', {
+        turno_id: turno?.id ?? '',
+        contado: { '5000': 3 },
+        datafono: null,
+        para_manana: 15000,
+      }),
+    );
+    const guardadas = await comoDuena<{ codigo: string; hechas: number; sola: boolean }>(
+      `select codigo, jsonb_array_length(hechas) as hechas, sola
+         from estook.cancelacion_de_reparto where cuenta_id = any ($1::uuid[]) order by codigo`,
+      [[cuentas['pedido-9'], cuentas['pedido-10']]],
+    );
+    // El 9: las hamburguesas y el refresco salieron. El 10: nada.
+    expect(guardadas).toEqual([
+      { codigo: 'ALMA1', hechas: 2, sola: true },
+      { codigo: 'ALMA2', hechas: 0, sola: true },
+    ]);
+    // Todo volvió, y lo hecho del 9 (360 g) salió a merma, «Pedido cancelado».
+    expect(await loQueHay(carne)).toBe(5000 - 360);
+    const mermas = await comoDuena<{ cantidad: string; motivo: string }>(
+      `select cantidad::text as cantidad, motivo_de_merma::text as motivo
+         from estook.movimiento_de_stock where producto_id = $1 and tipo = 'merma'`,
+      [carne],
+    );
+    expect(mermas).toEqual([{ cantidad: '-360.0000', motivo: 'pedido_cancelado' }]);
+    // Y lo que costó queda en su cancelación, para la lista de pedidos del día: 360 g a 12 €/kg.
+    const costes = await comoDuena<{ codigo: string; merma_centimos: number | null }>(
+      `select codigo, merma_centimos from estook.cancelacion_de_reparto
+        where cuenta_id = any ($1::uuid[]) order by codigo`,
+      [[cuentas['pedido-9'], cuentas['pedido-10']]],
+    );
+    expect(costes).toEqual([
+      { codigo: 'ALMA1', merma_centimos: 432 },
+      { codigo: 'ALMA2', merma_centimos: 0 },
+    ]);
+    // Ya no es una venta: ni en el día, ni en «Por producto».
+    const [{ fecha } = { fecha: '' }] = await comoDuena<{ fecha: string }>(
+      `select to_char(((now() at time zone zona_horaria) - hora_de_corte::interval)::date,
+                      'YYYY-MM-DD') as fecha
+         from estook.local where id = $1`,
+      [barCentro],
+    );
+    const dia = losDatos<{ plataformas: { pedidos: number }[] }>(
+      await api.consultar(await api.entrar(ROSA), 'un_dia_de_caja', { fecha }),
+    );
+    expect(dia.plataformas.map((p) => p.pedidos)).toEqual([3]);
+    const porProducto = losDatos<{ productos: { nombre: string }[] }>(
+      await api.consultar(await api.entrar(ROSA), 'lo_vendido_por_producto', {}),
+    );
+    expect(porProducto.productos.map((p) => p.nombre)).not.toContain('Hamburguesa UB');
+
+    // Negocio: cada día con lo suyo; lo vendido, la caja más Uber; y lo que se lleva Uber, aparte.
+    const negocio = losDatos<{
+      cierres: {
+        fecha: string;
+        totalCentimos: number;
+        vendidoCentimos: number;
+        caja?: { abrioEn: string; cerroEn: string | null; diferencia: number } | null;
+      }[];
+      plataformasDelPeriodo: { plataforma: string; pedidos: number; comision: number }[];
+      totalDelPeriodoCentimos: number;
+      vendidoDelPeriodoCentimos: number;
+      gastosDePlataformasCentimos: number;
+    }>(await api.consultar(await api.entrar(ROSA), 'mis_cierres', {}));
+    expect(negocio.cierres.map((c) => [c.totalCentimos, c.vendidoCentimos])).toEqual([[0, 7350]]);
+    expect(negocio.plataformasDelPeriodo).toEqual([
+      expect.objectContaining({ plataforma: 'uber_eats', pedidos: 3, comision: 1960 }),
+    ]);
+    expect(negocio.totalDelPeriodoCentimos).toBe(0);
+    expect(negocio.vendidoDelPeriodoCentimos).toBe(7350);
+    // 1.960 de comisión y 40 de envases: un gasto, no se resta de lo vendido.
+    expect(negocio.gastosDePlataformasCentimos).toBe(2000);
+    // Cada cierre, con las horas de su caja y si cuadró (para «Cada cierre», 0193).
+    expect(negocio.cierres[0]?.caja).toEqual({
+      abrioEn: expect.any(String) as unknown,
+      cerroEn: expect.any(String) as unknown,
+      diferencia: expect.any(Number) as unknown,
+    });
+
+    // **Los pedidos del día, uno a uno** (la maqueta del 18-dic): por la hora de llegada, el
+    // cancelado con lo que costó lo hecho (el 9) o nada si no bajó nada (el 4 y el 10).
+    const losPedidos = async (despues?: { hora: string; id: string }) =>
+      losDatos<{
+        pedidos: {
+          id: string;
+          hora: string;
+          seLleva: number | null;
+          como: string;
+          mermaCentimos: number | null;
+        }[];
+        hayMas: boolean;
+        quedan: number;
+      }>(
+        await api.consultar(await api.entrar(ROSA), 'pedidos_de_las_plataformas', {
+          fecha,
+          ...(despues === undefined ? {} : { despues_hora: despues.hora, despues_id: despues.id }),
+        }),
+      );
+    const todos = await losPedidos();
+    expect(todos.pedidos.map((p) => [p.id, p.como, p.seLleva, p.mermaCentimos])).toEqual([
+      ['pedido-8', 'en_curso', 530, null],
+      ['pedido-1', 'entregado', 735, null],
+      ['pedido-4', 'cancelado', null, 0],
+      ['pedido-5', 'en_curso', 735, null],
+      ['pedido-9', 'cancelado', null, 432],
+      ['pedido-10', 'cancelado', null, 0],
+    ]);
+    expect([todos.hayMas, todos.quedan]).toEqual([false, 0]);
+    // «Ver más» sigue desde el último visto, sin repetir ninguno.
+    const [, segundo] = todos.pedidos;
+    const despues = await losPedidos({ hora: segundo?.hora ?? '', id: segundo?.id ?? '' });
+    expect(despues.pedidos.map((p) => p.id)).toEqual([
+      'pedido-4',
+      'pedido-5',
+      'pedido-9',
+      'pedido-10',
+    ]);
+
+    // **Con muchos, de 25 en 25**: 25 copias del 1 hacen 31 en el día. Salen 25 y «quedan 6»; los
+    // totales del día no cambian por lo que se ve.
+    await comoDuena(`
+      do $$
+      declare
+        cu estook.cuenta;
+        pe estook.pedido_de_uber;
+        nueva uuid;
+      begin
+        select * into pe from estook.pedido_de_uber where id = 'pedido-1';
+        select * into cu from estook.cuenta where id = pe.cuenta_id;
+        for i in 1..25 loop
+          nueva := gen_random_uuid();
+          insert into estook.cuenta
+            select (jsonb_populate_record(null::estook.cuenta,
+                      to_jsonb(cu) || jsonb_build_object('id', nueva))).*;
+          insert into estook.pedido_de_uber
+            select (jsonb_populate_record(null::estook.pedido_de_uber,
+                      to_jsonb(pe) || jsonb_build_object('id', 'copia-' || lpad(i::text, 2, '0'),
+                        'cuenta_id', nueva, 'llego_en', pe.llego_en + make_interval(secs => i)))).*;
+        end loop;
+      end;
+      $$
+    `);
+    const primeros = await losPedidos();
+    expect([primeros.pedidos.length, primeros.hayMas, primeros.quedan]).toEqual([25, true, 6]);
+    const ultimo = primeros.pedidos[24];
+    const resto = await losPedidos({ hora: ultimo?.hora ?? '', id: ultimo?.id ?? '' });
+    expect([resto.pedidos.length, resto.hayMas, resto.quedan]).toEqual([6, false, 0]);
+    expect(new Set([...primeros.pedidos, ...resto.pedidos].map((p) => p.id)).size).toBe(31);
+    await comoDuena(`
+      with fuera as (delete from estook.pedido_de_uber where id like 'copia-%' returning cuenta_id)
+      delete from estook.cuenta where id in (select cuenta_id from fuera)
+    `);
+    // La caja, otra vez abierta, para lo que sigue.
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'abrir_caja', {
+        turno_id: crypto.randomUUID(),
+        contado: { '5000': 3 },
+      }),
+    );
+  });
+
+  it('cancelado: la cocina lo ve en rojo hasta su «OK, visto», y la caja dice qué se hizo (0193)', async () => {
+    lo.pedidos.set(
+      'pedido-11',
+      unPedido('pedido-11', 'ALMA3', {
+        platos: [
+          {
+            id: hamburguesa,
+            nombre: 'Hamburguesa',
+            cantidad: 1,
+            opciones: [],
+            elegidas: [],
+            nota: null,
+            alergia: null,
+          },
+        ],
+      }),
+    );
+    await avisar('orders.notification', 'pedido-11');
+    const cuentaId = losDatos<{ cuentaId: string }>(
+      await api.ejecutar(await enLaCaja(), 'aceptar_pedido_de_uber', { pedido_id: 'pedido-11' }),
+    ).cuentaId;
+    const antes = await loQueHay(carne);
+    losDatos(await api.ejecutar(await enLaCaja(), 'todo_fuera', { cuenta_id: cuentaId }));
+    await avisar('orders.failure', 'pedido-11');
+
+    // **La cocina**: sigue en su sitio, lo primero, marcado como cancelado; no en Acabados.
+    interface LaCocina {
+      enMarcha: { cuentaId: string; cancelado?: string | null }[];
+      fuera: { cuentaId: string }[];
+    }
+    const laCocina = async () =>
+      losDatos<LaCocina>(await api.consultar(await enLaCaja(), 'la_cocina', {}));
+    const enRojo = await laCocina();
+    expect(enRojo.enMarcha.find((t) => t.cuentaId === cuentaId)?.cancelado).toBe('uber_eats');
+    // Lo cancelado sin ver va delante de todo lo demás.
+    const primeros = enRojo.enMarcha.findIndex((t) => t.cancelado == null);
+    expect(
+      enRojo.enMarcha
+        .slice(primeros === -1 ? enRojo.enMarcha.length : primeros)
+        .map((t) => t.cancelado ?? null),
+    ).not.toContain('uber_eats');
+    expect(enRojo.fuera.map((t) => t.cuentaId)).not.toContain(cuentaId);
+    // «OK, visto»: a Acabados. Dos veces es una.
+    expect(
+      losDatos(
+        await api.ejecutar(await enLaCaja(), 'visto_el_pedido_cancelado', { cuenta_id: cuentaId }),
+      ),
+    ).toEqual({ visto: true });
+    expect(
+      losDatos(
+        await api.ejecutar(await enLaCaja(), 'visto_el_pedido_cancelado', { cuenta_id: cuentaId }),
+      ),
+    ).toEqual({ visto: false });
+    const vista = await laCocina();
+    expect(vista.enMarcha.map((t) => t.cuentaId)).not.toContain(cuentaId);
+    expect(vista.fuera.map((t) => t.cuentaId)).toContain(cuentaId);
+
+    // **La caja**: lo tiene por decir, con lo que sacó la cocina y lo que costó.
+    const laCaja = async () =>
+      losDatos<{
+        cancelados?: {
+          cuentaId: string;
+          codigo: string;
+          platos: { lineaId: string; salioEn: string | null; costeCentimos: number | null }[];
+        }[];
+      }>(await api.consultar(await enLaCaja(), 'la_caja', {}));
+    const porDecir = (await laCaja()).cancelados ?? [];
+    const suyo = porDecir.find((c) => c.cuentaId === cuentaId);
+    expect(suyo?.codigo).toBe('ALMA3');
+    // 180 g a 12 €/kg: 2,16 €. Salió de la cocina.
+    expect(suyo?.platos.map((p) => [p.salioEn !== null, p.costeCentimos])).toEqual([[true, 216]]);
+
+    // «No se empezó»: todo vuelve al almacén, nada a merma. Y no se guarda dos veces.
+    expect(
+      losDatos(
+        await api.ejecutar(await enLaCaja(), 'guardar_el_pedido_cancelado', {
+          cuenta_id: cuentaId,
+          hechas: [],
+        }),
+      ),
+    ).toEqual({ guardado: true });
+    expect(
+      elFallo(
+        await api.ejecutar(await enLaCaja(), 'guardar_el_pedido_cancelado', {
+          cuenta_id: cuentaId,
+          hechas: [],
+        }),
+      ),
+    ).toBe('ya_hecho');
+    expect((await laCaja()).cancelados?.map((c) => c.cuentaId)).not.toContain(cuentaId);
+    expect(await loQueHay(carne)).toBe(antes + 180);
+    const [cancelacion] = await comoDuena<{ merma_centimos: number | null; sola: boolean }>(
+      'select merma_centimos, sola from estook.cancelacion_de_reparto where cuenta_id = $1',
+      [cuentaId],
+    );
+    expect(cancelacion).toEqual({ merma_centimos: 0, sola: false });
   });
 });
 

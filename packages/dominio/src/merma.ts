@@ -44,6 +44,8 @@ export const MOTIVOS_DE_MERMA = [
   'fallo_de_elaboracion',
   // El cliente cambió un plato que ya estaba hecho (0132): lo apunta la sala al cambiarlo.
   'cambio_del_cliente',
+  // Una plataforma canceló un pedido ya hecho (0193): lo apunta la caja al decir qué se hizo.
+  'pedido_cancelado',
   'comida_de_personal',
   'invitacion',
   'prueba_de_carta',
@@ -54,10 +56,11 @@ export type MotivoDeMerma = (typeof MOTIVOS_DE_MERMA)[number];
 
 /**
  * Los que se eligen al apuntar una merma a mano. «Cambio del cliente» no: lo apunta la sala sola
- * al cambiar un plato que ya estaba hecho (0132), y en la lista sería uno más que leer.
+ * al cambiar un plato que ya estaba hecho (0132), y en la lista sería uno más que leer. «Pedido
+ * cancelado» tampoco: lo apunta la caja al decir qué se hizo de un pedido cancelado (0193).
  */
 export const MOTIVOS_PARA_APUNTAR_A_MANO: readonly MotivoDeMerma[] = MOTIVOS_DE_MERMA.filter(
-  (m) => m !== 'cambio_del_cliente',
+  (m) => m !== 'cambio_del_cliente' && m !== 'pedido_cancelado',
 );
 
 export const PARTIDAS_DE_MERMA = ['perdida', 'personal', 'atencion'] as const;
@@ -78,6 +81,7 @@ export const NOMBRE_DEL_MOTIVO_DE_MERMA: Readonly<Record<MotivoDeMerma, string>>
   roto: 'Se ha caído o roto',
   fallo_de_elaboracion: 'Ha salido mal',
   cambio_del_cliente: 'Cambio del cliente',
+  pedido_cancelado: 'Pedido cancelado',
   comida_de_personal: 'Comida del personal',
   invitacion: 'Invitación a un cliente',
   prueba_de_carta: 'Prueba o cata',
@@ -93,6 +97,7 @@ export const QUE_ES_CADA_MOTIVO: Readonly<Record<MotivoDeMerma, string>> = {
   fallo_de_elaboracion: 'Se quemó, se pasó de sal, se rehízo el plato',
   cambio_del_cliente:
     'El cliente cambió un plato que ya estaba hecho. Lo apunta la sala al cambiarlo',
+  pedido_cancelado: 'Uber Eats o Glovo cancelaron un pedido que ya estaba hecho. Lo apunta la caja',
   comida_de_personal: 'Lo que come el equipo. No es una pérdida: es gasto de personal',
   invitacion: 'Se le puso a un cliente sin cobrarlo',
   prueba_de_carta: 'Una cata, una foto, probar un plato nuevo',

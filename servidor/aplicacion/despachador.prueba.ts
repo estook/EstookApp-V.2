@@ -466,6 +466,8 @@ describe('las puertas se cierran solas', () => {
         'tachar_en_la_pantalla',
         'destachar_en_la_pantalla',
         'llamar_al_camarero',
+        // 0193 · el «OK, visto» del pedido que canceló la plataforma, en la pantalla de cocina.
+        'visto_el_pedido_cancelado_en_la_pantalla',
         // 0119 · la caja para Windows recoge su cola sin nadie dentro: vale por su llave, y
         // solo la de una caja. Lee lo suyo con la dirección de sus impresoras y dice cómo salió.
         'la_cola_de_la_caja',
@@ -900,6 +902,7 @@ describe('los secretos no se guardan para repetirlos', () => {
       'reservar_en_la_web',
       'sigo_aqui',
       'tachar_en_la_pantalla',
+      'visto_el_pedido_cancelado_en_la_pantalla',
       'ya_me_ha_llegado',
       'ya_voy',
     ]);
@@ -1061,6 +1064,8 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'destachar',
         'todo_fuera',
         'recuperar',
+        // El «OK, visto» del pedido que canceló la plataforma (0193), como tachar.
+        'visto_el_pedido_cancelado',
         'marcar_agotado',
         'quitar_agotado',
         'los_agotados',
@@ -1196,6 +1201,8 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'abrir_caja',
         'cobrar',
         'mover_dinero',
+        // Qué se hizo del pedido que canceló la plataforma (0193): lo dice la caja.
+        'guardar_el_pedido_cancelado',
         // Cambiar la forma de pago (M20C · 1, 0156): de la caja, mueve la caja y no el ticket.
         'cambiar_la_forma_de_pago',
         'cerrar_caja',

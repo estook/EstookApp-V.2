@@ -344,14 +344,14 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   await expect(page.getByLabel('Total facturado')).toHaveCount(0);
   await foto('14-cierres-de-caja');
   await elDia.click();
-  await expect(page.getByText('Todo el día')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText('Cajón 1', { exact: true })).toBeVisible();
+  // El día, como la maqueta de la 0193: lo vendido arriba y el cuadre de cada caja, con su cajón.
+  await abrirElCuadre(page);
   await expect(page.getByText('Sacado')).toBeVisible();
   await expect(page.getByText('Se quedó para mañana')).toBeVisible();
   await foto('15-un-dia-de-caja');
 
   // Su Z en PDF, y sus tickets: los cobros de esa caja, con lo entregado y el cambio (0145).
-  await expect(page.getByRole('button', { name: 'Descargar su Z' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Descargar (el|su) Z$/ })).toBeVisible();
   await page.getByRole('button', { name: 'Sus tickets' }).click();
   await expect(page).toHaveURL(/#\/negocio\/ventas\/cobros\?caja=/);
   const losCobros = page.getByRole('list', { name: 'Los cobros' });
@@ -359,10 +359,11 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   await expect(losCobros).toContainText('entregó 50,00 € · cambio 10,00 €');
   await foto('17-sus-tickets');
 
-  // Negocio › Ventas: el Resumen dice cómo se cobró hoy, y están Cobros y Tickets y facturas.
+  // Negocio › Ventas: el Resumen dice cómo se vendió hoy (la caja, con cómo se cobró; 0193),
+  // y están Cobros y Tickets y facturas.
   await abrirSinQueSeCaiga(page, `${APP}#/negocio/ventas/resumen`);
   await page.getByLabel('Periodo').first().selectOption('1');
-  const comoSeCobro = page.getByRole('group', { name: 'Cómo se cobró' });
+  const comoSeCobro = page.getByRole('group', { name: 'Cómo se vendió' });
   await expect(comoSeCobro).toContainText('80,00', { timeout: 15_000 });
   await expect(comoSeCobro).toContainText(/Tarjeta\s*20,00/);
   await expect(comoSeCobro).toContainText(/Efectivo\s*60,00/);
@@ -378,8 +379,19 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   await foto('16-informacion');
   await page.getByRole('button', { name: 'Ver el cierre' }).click();
   await expect(page).toHaveURL(/#\/servicio\/jornada\/cierre\?dia=\d{4}-\d{2}-\d{2}/);
-  await expect(page.getByText('Todo el día')).toBeVisible({ timeout: 15_000 });
+  await abrirElCuadre(page);
 });
+
+/**
+ * **El cuadre de la caja** del día (0193): en el ordenador, a la vista con su cajón; en el móvil,
+ * plegado, y se abre (con su Z y sus tickets dentro).
+ */
+async function abrirElCuadre(page: Page): Promise<void> {
+  const titulo = page.getByRole('heading', { name: /El cuadre de la caja · Cajón 1/ });
+  const plegado = page.locator('summary', { hasText: 'El cuadre de la caja' });
+  await expect(titulo.or(plegado)).toBeVisible({ timeout: 15_000 });
+  if (await plegado.isVisible()) await plegado.click();
+}
 
 /** Entrar en Estook por la API, con la contraseña de la cuenta nueva: vincular cierra la sesión. */
 async function otraSesion(request: APIRequestContext, correo: string): Promise<string> {

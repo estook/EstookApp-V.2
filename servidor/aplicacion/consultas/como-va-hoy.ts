@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { loDeLasPlataformas, loVendidoPorTodas } from '../lo-de-las-plataformas.ts';
 import {
   CANALES_DEL_PANEL,
   FORMAS_DE_PAGO,
@@ -294,7 +295,20 @@ export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
         laCurva(contexto, localId, desdeElHistorial, ayer, hoyEs),
         loDevuelto(contexto, localId, [hoy, elOtroDia]),
       ]);
-    const cierres = losCierres.map((c) => ({ ...c, total: elEntero(c.total) }));
+    // **Las plataformas, también en el historial** (0193): lo de hoy sale de las líneas, que ya cuentan
+    // los pedidos de Uber Eats y Glovo; los días de antes, del cierre de caja, que no los tiene. Se
+    // suman, para que la semana y el objetivo comparen lo mismo. Un día con pedidos y sin caja, también.
+    const plataformas = await loDeLasPlataformas(contexto, localId, desdeElHistorial, hoy);
+    const conCierre = losCierres.map((c) => ({
+      ...c,
+      total: elEntero(c.total) + loVendidoPorTodas(plataformas.get(c.fecha) ?? []),
+    }));
+    const cierres = [
+      ...conCierre,
+      ...[...plataformas.entries()]
+        .filter(([fecha]) => fecha < hoy && !conCierre.some((c) => c.fecha === fecha))
+        .map(([fecha, suyas]) => ({ fecha, total: loVendidoPorTodas(suyas), tickets: null })),
+    ].sort((a, b) => a.fecha.localeCompare(b.fecha));
     // **El IVA, el de lo que se cobró** (0185, 1 · 2): para llevar, cada plato con el suyo. Fuera del
     // Promise.all: la suma de los tickets se hace como sistema, y no debe tocar lo de al lado.
     const iva = (await elIvaDeLoVendido(contexto, localId, local, desdeElHistorial, hoy))

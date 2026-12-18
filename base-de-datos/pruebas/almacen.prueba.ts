@@ -858,6 +858,9 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       // pueden llamar), no cambian nada y miran todo, también lo que no ve un camarero sin la caja.
       'lo_cobrado_no_pasa_de_lo_pedido',
       'lo_cobrado_no_se_toca',
+      // Lo vendido por las plataformas (0193): a quien ve las ventas, como el cierre de caja; a los
+      // demás, nada. Lee los pedidos y sus cuentas, que son del servicio.
+      'lo_de_las_plataformas',
       'lo_gastado_en_fogon',
       // La Ampliación 4 · 3 (0131): lo que avisa el calendario, para el reloj. Solo al sistema.
       'lo_que_avisa_el_calendario',

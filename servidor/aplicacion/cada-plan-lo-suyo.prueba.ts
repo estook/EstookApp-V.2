@@ -69,6 +69,8 @@ const SE_CIERRAN = [
   'destachar',
   'todo_fuera',
   'recuperar',
+  // El pedido cancelado por la plataforma, en rojo hasta su «OK, visto» (0193).
+  'visto_el_pedido_cancelado',
   // Las reservas (la Ampliación 5 · 2, 0153), también en Servicio › Reservas: son de Pro, como el TPV.
   'las_reservas',
   'los_ajustes_de_reservas',

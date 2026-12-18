@@ -59,6 +59,32 @@ export interface LaCajaDelAparato {
     readonly desde: number;
     readonly vez: number;
   } | null;
+  /** Los pedidos que canceló la plataforma, por decir qué se hizo (0193). Una API de antes no lo dice. */
+  readonly cancelados?: readonly PedidoCanceladoPorDecir[];
+}
+
+/** Un plato del pedido cancelado, en la hoja de la caja (0193). */
+export interface PlatoCancelado {
+  readonly lineaId: string;
+  readonly nombre: string;
+  readonly cantidad: number;
+  /** Cuándo lo sacó la cocina: sale marcado «Hecho». */
+  readonly salioEn: string | null;
+  /** Si llegó a la cocina: «En marcha»; si no, «Sin servir». */
+  readonly mandado: boolean;
+  /** Lo que costó lo que bajó del almacén por él; nulo si no tiene ficha. */
+  readonly costeCentimos: number | null;
+}
+
+/** **Un pedido cancelado por decir** (0193): «¿Se llegó a hacer algo?». */
+export interface PedidoCanceladoPorDecir {
+  readonly cuentaId: string;
+  readonly plataforma: 'uber_eats' | 'glovo';
+  readonly codigo: string;
+  readonly titulo: string;
+  readonly canceladoEn: string;
+  readonly motivo: string;
+  readonly platos: readonly PlatoCancelado[];
 }
 
 export interface UnMovimiento {

@@ -1,3 +1,4 @@
+import { congelarLoQueSeLleva } from '../lo-de-las-plataformas.ts';
 import { z } from 'zod';
 import { PAUSAS_DE_UBER, hastaCuandoSePausa, type PausaDeUber } from '@estook/dominio';
 import {
@@ -289,6 +290,8 @@ export const aceptarPedidoDeGlovo = comando<
              aceptado_por = ${quien}::uuid
        where id = ${pedido.id} and local_id = ${localId}::uuid
     `;
+    // **Lo que se lleva Glovo, el de hoy** (0193): cambiar la comisión mañana no reescribe este pedido.
+    await congelarLoQueSeLleva(contexto, localId, 'glovo', pedido.id);
     await apuntarEnLaMesa(contexto, 'aceptar_pedido_de_glovo', cuentaId, localId, {
       codigo: pedido.codigo,
       platos: pedido.platos.length,

@@ -65,6 +65,8 @@ export function usarLosAvisos(): readonly AvisoDelTpv[] {
   const caja = usarLaCaja();
   const retirar = aparato.funcion === 'caja' ? (caja.data?.retirar ?? null) : null;
   const turnoId = caja.data?.abierta?.turnoId ?? null;
+  // El pedido que canceló la plataforma (0193): la caja dice qué se llegó a hacer.
+  const cancelados = aparato.funcion === 'caja' ? caja.data?.cancelados : undefined;
   // Las reservas de hoy (la Ampliación 5 · 1, 0153); y la hora, cada medio minuto, para que «llegan
   // en 10 minutos» y «llevan retraso» salgan solos aunque no cambie nada más.
   const reservas = usarLasReservas(undefined, tomaNota);
@@ -102,8 +104,10 @@ export function usarLosAvisos(): readonly AvisoDelTpv[] {
             )
           : [],
       version,
+      cancelados: cancelados ?? [],
     });
   }, [
+    cancelados,
     plano.data,
     impresoras.data,
     aparato.funcion,

@@ -178,15 +178,26 @@ export function leerElAvisoDeUber(cuerpo: string): AvisoDeUber | null {
 // ── El pedido, traducido ─────────────────────────────────────────────────────
 
 export interface PlatoDeUber {
-  /** El nombre tal como lo manda Uber (`title`): hasta M29 · 2 no se enlaza con la carta. */
+  /**
+   * Su identificador en la carta (`id`, «provided by the Partner»): el del plato de Estook, que es el
+   * que sube «Subir a Uber Eats» (0192). Con él baja del almacén (0193). Nulo si no lo trae.
+   */
+  readonly id: string | null;
+  /** El nombre tal como lo manda Uber (`title`). */
   readonly nombre: string;
   readonly cantidad: number;
   /** Lo elegido de sus opciones, con su cantidad si pasa de uno («2 × Queso»). */
   readonly opciones: readonly string[];
+  /** Lo mismo por su identificador (el de la opción de Estook) y cuántas: lo que baja del almacén. */
+  readonly elegidas: readonly { readonly id: string; readonly cantidad: number }[];
   readonly nota: string | null;
   /** Lo que el cliente dice de sus alergias, tal cual. */
   readonly alergia: string | null;
 }
+
+/** Un plato como se guardó: los pedidos de antes de la 0193 no traen su identificador. */
+export type PlatoDeUberGuardado = Omit<PlatoDeUber, 'id' | 'elegidas'> &
+  Partial<Pick<PlatoDeUber, 'id' | 'elegidas'>>;
 
 export interface PedidoDeUber {
   readonly id: string;
@@ -210,6 +221,8 @@ export interface PedidoDeUber {
   readonly listoA: Date | null;
   /** Lo que pagó el cliente con IVA, en céntimos (`order_total.gross`). */
   readonly totalCentimos: Centimos | null;
+  /** Lo mismo sin impuestos (`order_total.net`), si Uber lo da (0193). */
+  readonly sinIvaCentimos: Centimos | null;
   /** Por qué falló, si falló (`failure_info.reason`). */
   readonly porQueFallo: string | null;
 }
@@ -241,6 +254,20 @@ function cantidadDe(valor: unknown): number {
   return typeof amount === 'number' && Number.isFinite(amount) && amount > 0
     ? Math.trunc(amount)
     : 1;
+}
+
+/** Lo elegido, por su identificador, también lo de dentro de una opción. */
+function elegidasDe(item: Record<string, unknown>): { id: string; cantidad: number }[] {
+  const elegidas: { id: string; cantidad: number }[] = [];
+  for (const grupo of lista(item['selected_modifier_groups'])) {
+    for (const elegido of lista(objeto(grupo)['selected_items'])) {
+      const e = objeto(elegido);
+      const id = texto(e['id'], 80);
+      if (id !== null) elegidas.push({ id, cantidad: cantidadDe(e['quantity']) });
+      elegidas.push(...elegidasDe(e));
+    }
+  }
+  return elegidas;
 }
 
 function opcionesDe(item: Record<string, unknown>): string[] {
@@ -280,9 +307,11 @@ export function elPedidoDeUber(respuesta: unknown): PedidoDeUber | null {
     for (const item of lista(carrito['items']).map(objeto)) {
       const pide = objeto(item['customer_request']);
       platos.push({
+        id: texto(item['id'], 80),
         nombre: texto(item['title'], 160) ?? 'Plato sin nombre',
         cantidad: cantidadDe(item['quantity']),
         opciones: opcionesDe(item),
+        elegidas: elegidasDe(item),
         nota: texto(pide['special_instructions'], 400),
         alergia: texto(objeto(pide['allergy'])['instructions'], 400),
       });
@@ -308,6 +337,7 @@ export function elPedidoDeUber(respuesta: unknown): PedidoDeUber | null {
     notas: notas.length > 0 ? notas.join(' · ').slice(0, 800) : null,
     listoA: fecha(objeto(o['preparation_time'])['ready_for_pickup_time']),
     totalCentimos: centimosDeE5(objeto(objeto(pago['order_total'])['gross'])['amount_e5']),
+    sinIvaCentimos: centimosDeE5(objeto(objeto(pago['order_total'])['net'])['amount_e5']),
     porQueFallo: texto(objeto(o['failure_info'])['reason'], 60),
   };
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { lasVentasDeCadaDia } from '../lo-de-las-plataformas.ts';
 import {
   avisosDelHorario,
   comoSeLeenLasHoras,
@@ -239,7 +240,14 @@ async function lasVentasDeAntes(
        and c.fecha_operativa >= ${masDias(lunes, -28)}::date
        and c.fecha_operativa < ${lunes}::date
   `;
-  return filas.map((f) => ({ fecha: f.fecha, centimos: Number(f.centimos) }));
+  // Con Uber Eats y Glovo (0193): sus pedidos también se preparan.
+  return lasVentasDeCadaDia(
+    contexto,
+    localId,
+    filas.map((f) => ({ fecha: f.fecha, centimos: Number(f.centimos) })),
+    masDias(lunes, -28),
+    lunes,
+  );
 }
 
 export const elHorarioEnBorrador = consulta<z.infer<typeof entradaDeLaSemana>, SalidaElBorrador>({

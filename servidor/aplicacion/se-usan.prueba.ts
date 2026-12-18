@@ -105,6 +105,8 @@ const NO_LAS_LLAMA_NADIE: Readonly<Record<string, string>> = {
   destachar: 'La llama la pantalla de cocina (M20A · 1 · 3)',
   todo_fuera: 'La llama la pantalla de cocina (M20A · 1 · 3)',
   recuperar: 'La llama la pantalla de cocina (M20A · 1 · 3)',
+  // El «OK, visto» con sesión (0193), como tachar: la pantalla de cocina usa el de su llave.
+  visto_el_pedido_cancelado: 'Como tachar: la pantalla de cocina usa el de su llave (0193)',
 
   // `reactivar_producto` **ya no está aquí**, y la razón por la que estuvo es de
   // las que hay que recordar. Decía «su pantalla es la lista de desactivados, que

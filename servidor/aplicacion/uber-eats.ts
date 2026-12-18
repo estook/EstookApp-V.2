@@ -1,4 +1,5 @@
 import type { MotivoDeRechazoDeUber } from '@estook/dominio';
+import { apuntarLaCancelacion, hayLoDeLasPlataformas } from './lo-de-las-plataformas.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import {
   UberNoContesta,
@@ -601,6 +602,16 @@ async function guardarElPedido(
       on conflict (id) do nothing
     `,
   );
+  // Sin impuestos, aparte: sin la 0169 la columna no existe (lección 225).
+  if (pedido.sinIvaCentimos !== null && (await hayLoDeLasPlataformas(contexto))) {
+    await enNombreDelSistema(
+      contexto,
+      () => contexto.sql`
+        update estook.pedido_de_uber set sin_iva_centimos = ${pedido.sinIvaCentimos}
+         where id = ${pedido.id} and local_id = ${localId}::uuid and sin_iva_centimos is null
+      `,
+    );
+  }
 }
 
 /**
@@ -724,17 +735,29 @@ export async function cancelarElPedido(contexto: Contexto, pedidoId: string): Pr
   if (pedido === null || pedido.estado === 'cancelado' || pedido.estado === 'rechazado') return;
   const ahora = contexto.ahora.toISOString();
   await enNombreDelSistema(contexto, async () => {
-    await contexto.sql`
+    const [cancelado] = await contexto.sql<{ codigo: string }[]>`
       update estook.pedido_de_uber set estado = 'cancelado', cancelado_en = ${ahora}::timestamptz
        where id = ${pedidoId}
+      returning codigo
     `;
     if (pedido.cuenta_id !== null && pedido.recogido_en === null) {
-      await contexto.sql`
+      const anuladas = await contexto.sql`
         update estook.cuenta
            set anulada_en = ${ahora}::timestamptz, motivo_de_anular = ${LO_CANCELO_EL_CLIENTE}
          where id = ${pedido.cuenta_id}::uuid and tipo = 'reparto'
            and anulada_en is null and liberada_en is null
+        returning id
       `;
+      // La cocina lo sigue viendo hasta su «OK», y la caja dirá qué se hizo (0193).
+      if (anuladas.length > 0) {
+        await apuntarLaCancelacion(
+          contexto,
+          pedido.local_id,
+          'uber_eats',
+          pedido.cuenta_id,
+          cancelado?.codigo ?? pedidoId.slice(0, 5),
+        );
+      }
     }
   });
   await tocarElServicio(contexto, pedido.local_id);

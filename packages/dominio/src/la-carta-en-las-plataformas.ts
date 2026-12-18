@@ -346,3 +346,31 @@ export function losCambios(
   if (horarioCambia) cambios.push({ tipo: 'horario' });
   return cambios;
 }
+
+/**
+ * **El total de un pedido de una plataforma, repartido entre sus platos** (0193): en proporción a lo
+ * que pesa cada uno (su precio en la plataforma por sus unidades), y el céntimo que sobra, al mayor
+ * resto (a igual resto, al primero). Así lo vendido «Por producto» suma lo mismo que el pedido. Si
+ * ninguno pesa nada (sin precios), a partes iguales.
+ */
+export function repartirElTotalDelPedido(total: number, pesos: readonly number[]): number[] {
+  if (pesos.length === 0) return [];
+  const limpio = pesos.map((p) => (Number.isFinite(p) && p > 0 ? p : 0));
+  const suma = limpio.reduce((s, p) => s + p, 0);
+  const usados = suma > 0 ? limpio : limpio.map(() => 1);
+  const deTodos = suma > 0 ? suma : usados.length;
+  const reparte = Math.max(0, Math.trunc(total));
+  const exactos = usados.map((p) => (p * reparte) / deTodos);
+  const enteros = exactos.map((e) => Math.floor(e));
+  let sobra = reparte - enteros.reduce((s, e) => s + e, 0);
+  const orden = exactos
+    .map((e, i) => ({ i, resto: e - Math.floor(e) }))
+    .filter(({ i }) => (usados[i] ?? 0) > 0)
+    .sort((a, b) => b.resto - a.resto || a.i - b.i);
+  for (const { i } of orden) {
+    if (sobra <= 0) break;
+    enteros[i] = (enteros[i] ?? 0) + 1;
+    sobra--;
+  }
+  return enteros;
+}

@@ -8,6 +8,7 @@ import {
   TOPES_DE_LOS_MINUTOS_PARA_MARCHAR,
 } from '@estook/dominio';
 import { tocarElServicio } from '../al-segundo.ts';
+import { vistoElPedidoCancelado } from '../el-almacen-de-las-plataformas.ts';
 import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { laBarraDelLocal, laCocinaDelLocal, type SalidaLaCocina } from '../consultas/sala.ts';
 import { losMinutosDeLlevar } from '../consultas/para-llevar.ts';
@@ -162,6 +163,29 @@ export const destacharEnLaPantalla = comando<z.infer<typeof entradaDelPlato>, { 
 });
 
 const entradaLlamar = z.object({ llave, cuenta_id: id }).strict();
+
+/**
+ * **«OK, visto» en la pantalla de cocina** (0193): el pedido que canceló la plataforma deja de estar
+ * en rojo en su sitio y pasa a Acabados. Lo mismo que `visto_el_pedido_cancelado`, con la llave.
+ */
+export const vistoElCanceladoEnLaPantalla = comando<
+  z.infer<typeof entradaLlamar>,
+  { visto: boolean }
+>({
+  nombre: 'visto_el_pedido_cancelado_en_la_pantalla',
+  entrada: entradaLlamar,
+  sinSesion: true,
+  // Verlo dos veces es verlo.
+  sinRecordar: true,
+
+  async ejecutar(contexto, entrada) {
+    return comoLaPantalla(contexto, entrada.llave, async (aparato) => {
+      const visto = await vistoElPedidoCancelado(contexto, aparato.localId, entrada.cuenta_id);
+      if (visto) await tocarElServicio(contexto, aparato.localId);
+      return { visto };
+    });
+  },
+});
 
 export const llamarAlCamarero = comando<
   z.infer<typeof entradaLlamar>,

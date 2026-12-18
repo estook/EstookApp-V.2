@@ -9,9 +9,19 @@ import {
   precioPorUnidad,
   sinAcentos,
   sinElIva,
+  porcentajeDe,
 } from '@estook/dominio';
+import {
+  juntasPorPlataforma,
+  loDeLasPlataformas,
+  loQueSeLlevan,
+  loVendidoPorTodas,
+  sinIvaDeLasPlataformas,
+  type LoDeUnaPlataforma,
+} from '../lo-de-las-plataformas.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
+import { enNombreDelSistema } from '../pago.ts';
 
 /**
  * Lo que ha entrado (M6½).
@@ -89,6 +99,63 @@ export interface UnCierre {
    * permiso. La pantalla lo calculaba con la caja con IVA.
    */
   readonly foodCost?: number | null;
+  /** Lo de Uber Eats y Glovo ese día (0193): lo cobran ellas, no está en la caja. */
+  readonly plataformas: readonly LoDeUnaPlataforma[];
+  /** Lo vendido: la caja más las plataformas, con IVA y sin él. */
+  readonly vendidoCentimos: number;
+  readonly vendidoSinIvaCentimos: number;
+  /**
+   * Las cajas de Estook TPV de ese día (0193): cuándo se abrió la primera y se cerró la última, y si
+   * cuadró el efectivo. Nulo sin cajas, o para quien no ve la caja. Solo en `mis_cierres`.
+   */
+  readonly caja?: LasCajasDelDia | null;
+}
+
+export interface LasCajasDelDia {
+  readonly abrioEn: string;
+  /** Nulo si alguna sigue abierta. */
+  readonly cerroEn: string | null;
+  /** Lo contado menos lo que debería haber, de las ya cerradas. */
+  readonly diferencia: number;
+}
+
+/**
+ * **Las cajas de cada día** (0193), para «Cada cierre» en Negocio: una fila por día, por el índice del
+ * turno (local y fecha). Las ve quien ve la caja, como en Cierres de caja; si no, ninguna.
+ */
+async function lasCajasDeCadaDia(
+  contexto: Contexto,
+  localId: string,
+  desde: string,
+  hasta: string,
+): Promise<ReadonlyMap<string, LasCajasDelDia>> {
+  const [puede] = await contexto.sql<{ ve: boolean }[]>`
+    select estook.ve_la_caja(${localId}::uuid) as ve
+  `;
+  if (puede?.ve !== true) return new Map();
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<
+      { fecha: string; abrio_en: string; cerro_en: string | null; diferencia: number }[]
+    >`
+      select to_char(t.fecha_operativa, 'YYYY-MM-DD') as fecha,
+             to_char(min(t.abierta_en) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as abrio_en,
+             case when bool_and(t.cerrada_en is not null)
+                  then to_char(max(t.cerrada_en) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+             end as cerro_en,
+             coalesce(sum(t.diferencia), 0)::integer as diferencia
+        from estook.turno_de_caja t
+       where t.local_id = ${localId}::uuid
+         and t.fecha_operativa between ${desde}::date and ${hasta}::date
+       group by t.fecha_operativa
+    `,
+  );
+  return new Map(
+    filas.map((f) => [
+      f.fecha,
+      { abrioEn: f.abrio_en, cerroEn: f.cerro_en, diferencia: f.diferencia },
+    ]),
+  );
 }
 
 export interface SalidaMisCierres {
@@ -109,6 +176,16 @@ export interface SalidaMisCierres {
   readonly consumoDelPeriodoCentimos?: number | null;
   /** Lo que se va en género de cada cien euros que entran. Nulo si no se sabe. */
   readonly foodCost?: number | null;
+  /**
+   * **Lo vendido por las plataformas en el periodo** (0193), cada una con lo suyo: con los días que
+   * tienen cierre y los que solo tuvieron pedidos (hoy, si ya se cerró).
+   */
+  readonly plataformasDelPeriodo: readonly LoDeUnaPlataforma[];
+  /** Lo vendido en el periodo: la caja más las plataformas, con IVA y sin él. */
+  readonly vendidoDelPeriodoCentimos: number;
+  readonly vendidoSinIvaDelPeriodoCentimos: number;
+  /** **Lo que se llevan las plataformas: un gasto, aparte de lo vendido** (Richi, 17-dic). */
+  readonly gastosDePlataformasCentimos: number;
 }
 
 export const entradaMisCierres = z
@@ -220,41 +297,77 @@ export const misCierres = consulta<EntradaMisCierres, SalidaMisCierres>({
     );
     const sinIva = filas.map((f) => sinElIva(Number(f.total), iva.delDia(f.fecha)));
 
+    // **Las plataformas** (0193): cada día con cierre, con lo suyo; y los días que solo tuvieron
+    // pedidos, también (hoy, solo si ya se cerró, como la caja). Su comisión, aparte, como gasto.
+    const deLasPlataformas = await loDeLasPlataformas(
+      contexto,
+      localId,
+      fechaOperativa(desde),
+      fechaOperativa(hasta),
+    );
+    const hoyEstaCerrado = filas.some((f) => f.fecha === ficha.jornada);
+    const diasDePlataformas = [...deLasPlataformas.entries()].filter(
+      ([fecha]) => fecha < ficha.jornada || (fecha === ficha.jornada && hoyEstaCerrado),
+    );
+    const plataformasDelPeriodo = juntasPorPlataforma(diasDePlataformas.map(([, p]) => p));
+    const vendidoPlataformas = loVendidoPorTodas(plataformasDelPeriodo);
+    const sinIvaPlataformas = diasDePlataformas.reduce(
+      (s, [fecha, p]) => s + sinIvaDeLasPlataformas(p, iva.delDia(fecha)),
+      0,
+    );
+    const sinIvaCaja = sinIva.reduce((suma, c) => suma + c, 0);
+    const delDia = (fecha: string) => deLasPlataformas.get(fecha) ?? [];
+    const cajas = await lasCajasDeCadaDia(
+      contexto,
+      localId,
+      fechaOperativa(desde),
+      fechaOperativa(hasta),
+    );
+
     return {
-      cierres: filas.map((f, i) => ({
-        cierreId: f.id,
-        fecha: f.fecha,
-        totalCentimos: Number(f.total),
-        sinIvaCentimos: sinIva[i] ?? 0,
-        efectivoCentimos: f.efectivo === null ? null : Number(f.efectivo),
-        tarjetaCentimos: f.tarjeta === null ? null : Number(f.tarjeta),
-        otrosCentimos: f.otros === null ? null : Number(f.otros),
-        comensales: f.comensales,
-        tickets: f.tickets,
-        origen: f.origen,
-        notas: f.notas,
-        quien: f.quien,
-        cerradoEn: f.cerrado_en,
-        cuantasLineas: f.cuantas,
-        ...(puedeVerCostes
-          ? {
-              consumoCentimos: Number(f.consumo ?? 0),
-              foodCost: foodCostSinIva(
-                Number(f.consumo ?? 0),
-                Number(f.total),
-                iva.delDia(f.fecha),
-              ),
-            }
-          : {}),
-      })),
+      cierres: filas.map((f, i) => {
+        const plataformas = delDia(f.fecha);
+        const vendidoSinIva =
+          (sinIva[i] ?? 0) + sinIvaDeLasPlataformas(plataformas, iva.delDia(f.fecha));
+        return {
+          cierreId: f.id,
+          fecha: f.fecha,
+          totalCentimos: Number(f.total),
+          sinIvaCentimos: sinIva[i] ?? 0,
+          efectivoCentimos: f.efectivo === null ? null : Number(f.efectivo),
+          tarjetaCentimos: f.tarjeta === null ? null : Number(f.tarjeta),
+          otrosCentimos: f.otros === null ? null : Number(f.otros),
+          comensales: f.comensales,
+          tickets: f.tickets,
+          origen: f.origen,
+          notas: f.notas,
+          quien: f.quien,
+          cerradoEn: f.cerrado_en,
+          cuantasLineas: f.cuantas,
+          ...(puedeVerCostes
+            ? {
+                consumoCentimos: Number(f.consumo ?? 0),
+                // Lo que salió para las plataformas también es consumo: va contra todo lo vendido.
+                foodCost:
+                  plataformas.length === 0
+                    ? foodCostSinIva(Number(f.consumo ?? 0), Number(f.total), iva.delDia(f.fecha))
+                    : porcentajeDe(Number(f.consumo ?? 0), vendidoSinIva),
+              }
+            : {}),
+          plataformas,
+          vendidoCentimos: Number(f.total) + loVendidoPorTodas(plataformas),
+          vendidoSinIvaCentimos: vendidoSinIva,
+          caja: cajas.get(f.fecha) ?? null,
+        };
+      }),
       jornada: ficha.jornada,
       comoSeCierra: ficha.comoSeCierra,
       tpv: ficha.tpv,
       desde,
       hasta,
-      hoyEstaCerrado: filas.some((f) => f.fecha === ficha.jornada),
+      hoyEstaCerrado,
       totalDelPeriodoCentimos: total,
-      sinIvaDelPeriodoCentimos: sinIva.reduce((suma, c) => suma + c, 0),
+      sinIvaDelPeriodoCentimos: sinIvaCaja,
       diasConVentas: filas.length,
       puedeCerrar,
       puedeVerCostes,
@@ -264,9 +377,16 @@ export const misCierres = consulta<EntradaMisCierres, SalidaMisCierres>({
             // Un porcentaje con un decimal. Nulo cuando no hay ventas: un food
             // cost sin denominador no es cero, es que no se sabe, y poner cero
             // ahí sería inventarse la cifra más importante de la pantalla.
-            foodCost: foodCostSinIva(consumo, total, iva.delPeriodo),
+            foodCost:
+              plataformasDelPeriodo.length === 0
+                ? foodCostSinIva(consumo, total, iva.delPeriodo)
+                : porcentajeDe(consumo, sinIvaCaja + sinIvaPlataformas),
           }
         : {}),
+      plataformasDelPeriodo,
+      vendidoDelPeriodoCentimos: total + vendidoPlataformas,
+      vendidoSinIvaDelPeriodoCentimos: sinIvaCaja + sinIvaPlataformas,
+      gastosDePlataformasCentimos: loQueSeLlevan(plataformasDelPeriodo),
     };
   },
 });
@@ -509,6 +629,12 @@ export const unCierre = consulta<{ fecha?: string | undefined }, SalidaUnCierre>
               fechaOperativa(fila.fecha),
             )
           ).delPeriodo;
+    // Lo de las plataformas ese día (0193), aparte de la caja.
+    const plataformas =
+      fila === undefined
+        ? []
+        : ((await loDeLasPlataformas(contexto, localId, fila.fecha, fila.fecha)).get(fila.fecha) ??
+          []);
 
     return {
       cierre:
@@ -529,6 +655,11 @@ export const unCierre = consulta<{ fecha?: string | undefined }, SalidaUnCierre>
               quien: fila.quien,
               cerradoEn: fila.cerrado_en,
               cuantasLineas: lineas.length,
+              plataformas,
+              vendidoCentimos: Number(fila.total) + loVendidoPorTodas(plataformas),
+              vendidoSinIvaCentimos:
+                sinElIva(Number(fila.total), tipoDelCierre) +
+                sinIvaDeLasPlataformas(plataformas, tipoDelCierre),
             },
       lineas: lineas.map((l) => ({
         concepto: l.concepto,

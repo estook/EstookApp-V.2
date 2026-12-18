@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import {
+  guardarElPedidoCancelado,
+  guardarLasCancelacionesPendientes,
+} from '../el-almacen-de-las-plataformas.ts';
+import {
   FORMAS_DE_PAGO,
   MOTIVOS_DEL_CAMBIO_DE_PAGO,
   MOTIVOS_DE_LA_DIFERENCIA,
@@ -2011,6 +2015,45 @@ async function lasPropinasDeLaCaja(
 }
 
 /**
+ * **«¿Se llegó a hacer algo?»** (0193; Richi, 17-dic: «el gris»): de un pedido que canceló la
+ * plataforma, la caja marca lo hecho (a merma, «Pedido cancelado») y lo demás vuelve al almacén. Sale
+ * marcado lo que sacó la cocina. Una vez: si ya se guardó (otra caja, o el cierre), lo dice.
+ */
+export const guardarElCancelado = comando<
+  { cuenta_id: string; hechas: string[] },
+  { guardado: boolean }
+>({
+  nombre: 'guardar_el_pedido_cancelado',
+  entrada: z
+    .object({ cuenta_id: z.string().uuid(), hechas: z.array(z.string().uuid()).max(200) })
+    .strict(),
+  exige: 'accion.tomar_nota',
+  enElTpv: 'solo',
+  enLosAparatos: ['caja'],
+
+  async ejecutar(contexto, entrada) {
+    soloEnLaCaja(contexto);
+    const localId = elLocalDelServicio(contexto);
+    const guardado = await guardarElPedidoCancelado(
+      contexto,
+      localId,
+      entrada.cuenta_id,
+      entrada.hechas,
+      contexto.personaId,
+    );
+    if (!guardado) {
+      throw new FalloDeAplicacion('ya_hecho', {
+        porque: 'Este pedido cancelado ya está guardado.',
+      });
+    }
+    // Al momento, como un cobro: lo que no se hizo vuelve y lo hecho sale a merma. Nunca lanza.
+    await bajarLoPendiente(contexto, localId);
+    await tocarElServicio(contexto, localId);
+    return { guardado };
+  },
+});
+
+/**
  * **Cerrar caja** (Anexo 11.6, 0144): lo contado a ciegas, el datáfono y lo que se queda para mañana.
  * **La diferencia se calcula y se enseña con la caja ya cerrada**: así nadie vuelve a contar hasta
  * cuadrar. No bloquea nada y queda a nombre de quien cierra. Si era la última caja abierta del día, el
@@ -2325,6 +2368,11 @@ async function cerrarLosDias(
     `,
   );
   for (const { fecha } of tocan) await cerrarElDia(contexto, localId, fecha);
+  // **Lo que nadie dijo de un pedido cancelado** (0193), guardado como estaba marcado: lo que salió
+  // de la cocina, a merma; lo demás, de vuelta al almacén. Nada para el cierre por esto.
+  if (tocan.length > 0 && (await guardarLasCancelacionesPendientes(contexto, localId)) > 0) {
+    await bajarLoPendiente(contexto, localId);
+  }
   const cerrados = new Set(tocan.map((t) => t.fecha));
   return { diaCerrado: susFechas.every((f) => cerrados.has(f)), quedan };
 }

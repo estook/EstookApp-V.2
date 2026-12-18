@@ -718,6 +718,11 @@ export interface TarjetaDeCocina {
   readonly estado: 'en_marcha' | 'esperando' | 'fuera';
   readonly anulada: string | null;
   /**
+   * **El pedido que canceló la plataforma, sin ver** (0193): en rojo en su sitio hasta «OK, visto».
+   * Una API de antes no lo dice.
+   */
+  readonly cancelado?: 'uber_eats' | 'glovo' | null;
+  /**
    * La mesa ya se liberó (0170) y la cocina lo sigue: se lo llevan, y no hay camarero a quien
    * llamar. Una API de antes no lo dice.
    */

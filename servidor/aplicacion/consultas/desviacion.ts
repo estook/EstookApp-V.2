@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { losRepartosCancelados } from '../lo-de-las-plataformas.ts';
 import {
   comoVaFrenteAlObjetivo,
   fechaEnElLocal,
@@ -418,30 +419,40 @@ async function laBrechaDe(
       importe_centimos: number;
       estado: LineaCobrada['estado'];
       coste_milesimas: string | null;
+      cuenta_id: string | null;
     }[]
   >`
     select b.linea_id::text as linea_id, b.plato_id::text as plato_id,
            b.menu_id::text as menu_id, b.menu_de::text as menu_de, b.nombre,
            b.cantidad, b.importe_centimos, b.estado,
-           b.coste_milesimas::text as coste_milesimas
+           b.coste_milesimas::text as coste_milesimas,
+           to_jsonb(b) ->> 'cuenta_id' as cuenta_id
       from estook.linea_bajada b
      where b.local_id = ${localId}::uuid
        and b.jornada between ${desde}::date and ${hasta}::date
   `;
   if (filas.length === 0) return null;
+  // Lo de un pedido que canceló la plataforma no es una venta (0193), como en «Por producto».
+  const cancelados = await losRepartosCancelados(
+    contexto,
+    localId,
+    filas.map((f) => f.cuenta_id),
+  );
   const vendido = loVendidoPorProducto(
-    filas.map((f) => ({
-      lineaId: f.linea_id,
-      platoId: f.plato_id,
-      menuId: f.menu_id,
-      menuDe: f.menu_de,
-      nombre: f.nombre,
-      seccion: null,
-      cantidad: f.cantidad,
-      importeCentimos: f.importe_centimos,
-      estado: f.estado,
-      costeMilesimas: f.coste_milesimas === null ? null : Number(f.coste_milesimas),
-    })),
+    filas
+      .filter((f) => f.cuenta_id === null || !cancelados.has(f.cuenta_id))
+      .map((f) => ({
+        lineaId: f.linea_id,
+        platoId: f.plato_id,
+        menuId: f.menu_id,
+        menuDe: f.menu_de,
+        nombre: f.nombre,
+        seccion: null,
+        cantidad: f.cantidad,
+        importeCentimos: f.importe_centimos,
+        estado: f.estado,
+        costeMilesimas: f.coste_milesimas === null ? null : Number(f.coste_milesimas),
+      })),
     tipoDeImpuesto,
   );
   return laBrechaDelFoodCost(real, {

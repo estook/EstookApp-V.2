@@ -113,4 +113,28 @@ describe('los avisos del TPV (0148, entrega 2 · 2)', () => {
       ['Versión nueva lista', 'Actualizar'],
     ]);
   });
+
+  it('el pedido que canceló la plataforma (0193): solo en la caja, y «Ver» abre su hoja', () => {
+    const cancelados = [
+      {
+        cuentaId: 'c-uber',
+        plataforma: 'uber_eats' as const,
+        codigo: '4F2C1',
+        titulo: 'Laura G.',
+        canceladoEn: '2026-12-18T20:14:00Z',
+        motivo: 'Lo ha cancelado el cliente en Uber Eats.',
+        platos: [],
+      },
+    ];
+    expect(losAvisosDeAhora({ ...NADA, cuentas: [], cancelados })).toEqual([]);
+    const enLaCaja = losAvisosDeAhora({ ...NADA, enLaCaja: true, cuentas: [], cancelados });
+    expect(enLaCaja.map((a) => [a.clase, a.titulo, a.boton?.hace])).toEqual([
+      [
+        'cancelado',
+        'Pedido cancelado · Uber Eats #4F2C1',
+        { tipo: 'ir', donde: 'cancelado/c-uber' },
+      ],
+    ]);
+    expect(enLaCaja[0]?.detalle).toMatch(/^Laura G\. · \d\d:\d\d · ¿Se llegó a hacer algo\?$/);
+  });
 });

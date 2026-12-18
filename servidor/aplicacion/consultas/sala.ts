@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { loCobradoDeLaCuenta, type LoCobradoDeLaCuenta } from '../caja.ts';
 import { loCobradoDe, loQueQuedaDe, type LoCobrado } from '../lo-cobrado.ts';
+import { losCanceladosSinVer } from '../el-almacen-de-las-plataformas.ts';
 import {
   desdeCuandoEnCocina,
   elPaseHaSalido,
@@ -899,6 +900,11 @@ export interface TarjetaDeCocina {
    */
   readonly anulada: string | null;
   /**
+   * **El pedido que canceló la plataforma, sin ver** (0193): se queda en rojo en su sitio, «Pedido
+   * cancelado · Uber Eats», hasta su «OK, visto». Una API de antes no lo dice.
+   */
+  readonly cancelado?: 'uber_eats' | 'glovo' | null;
+  /**
    * **La mesa ya se liberó** (0170): se fueron. Lo que quede se hace para llevar (la cocina lo
    * sigue), y no hay camarero a quien llamar.
    */
@@ -1098,14 +1104,33 @@ export async function laCocinaDelLocal(
   const cuentas = await lasCuentas(contexto, localId, ids);
   const platos = porCuenta(await losPlatos(contexto, ids));
   const pases = porCuenta(await losPases(contexto, ids));
-  const tarjetas = cuentas.flatMap((c) => {
+  const sinCancelar = cuentas.flatMap((c) => {
     const t = laTarjeta(contexto, c, platos.get(c.id) ?? [], pases.get(c.id) ?? [], nombreDe);
     return t === null ? [] : [t];
   });
-  // «Tienen prisa», lo primero (0116); después, lo que va tarde: el que más lleva esperando.
+  // **El pedido cancelado por la plataforma se queda en su sitio, en rojo** (0193) hasta su «OK,
+  // visto»: la cocina no lo pierde de golpe. Después, a Acabados como lo anulado.
+  const sinVer = await losCanceladosSinVer(
+    contexto,
+    localId,
+    sinCancelar.filter((t) => t.anulada !== null).map((t) => t.cuentaId),
+  );
+  const tarjetas = sinCancelar.map((t) => {
+    const plataforma = sinVer.get(t.cuentaId);
+    return plataforma === undefined
+      ? t
+      : { ...t, estado: 'en_marcha' as const, cancelado: plataforma };
+  });
+  // Lo cancelado sin ver, lo primero; «Tienen prisa» (0116); después, lo que va tarde: el que más
+  // lleva esperando.
   const enMarcha = tarjetas
     .filter((t) => t.estado === 'en_marcha')
-    .sort((a, b) => Number(b.conPrisa) - Number(a.conPrisa) || b.minutos - a.minutos);
+    .sort(
+      (a, b) =>
+        Number(b.cancelado != null) - Number(a.cancelado != null) ||
+        Number(b.conPrisa) - Number(a.conPrisa) ||
+        b.minutos - a.minutos,
+    );
   return {
     enMarcha,
     esperando: tarjetas.filter((t) => t.estado === 'esperando'),

@@ -1,6 +1,7 @@
 import {
   abrirCaja,
   cerrarCaja,
+  guardarElCancelado,
   cobrar,
   dejarElCobroEnLaCaja,
   entregarLaCaja,
@@ -21,6 +22,7 @@ import {
   losCobros,
   unDiaDeCaja,
 } from './consultas/caja.ts';
+import { pedidosDeLasPlataformas } from './consultas/pedidos-de-las-plataformas.ts';
 import {
   cambiarNombreDelNegocio,
   exigirDobleFactor,
@@ -298,7 +300,7 @@ import {
   pedir,
   quitarPlato,
 } from './comandos/sala.ts';
-import { destachar, recuperar, tachar, todoFuera } from './comandos/cocina.ts';
+import { destachar, recuperar, tachar, todoFuera, vistoElCancelado } from './comandos/cocina.ts';
 import {
   entregarElPedido,
   guardarLasIntegraciones,
@@ -661,6 +663,7 @@ import {
   laCocinaYLaBarra,
   laPantallaDeCocina,
   llamarAlCamarero,
+  vistoElCanceladoEnLaPantalla,
   tacharEnLaPantalla,
 } from './comandos/pantalla.ts';
 import {
@@ -696,6 +699,8 @@ export const catalogo = {
     [comoVaLaCaja.nombre]: comoVaLaCaja,
     [cierresDeCaja.nombre]: cierresDeCaja,
     [unDiaDeCaja.nombre]: unDiaDeCaja,
+    // 0193: los pedidos de Uber Eats y Glovo de un día, de 25 en 25.
+    [pedidosDeLasPlataformas.nombre]: pedidosDeLasPlataformas,
     // 0145: Negocio › Ventas › Cobros, y sus totales para el Resumen.
     [losCobros.nombre]: losCobros,
     [elZEnPdf.nombre]: elZEnPdf,
@@ -1222,6 +1227,8 @@ export const catalogo = {
     [tachar.nombre]: tachar,
     [destachar.nombre]: destachar,
     [todoFuera.nombre]: todoFuera,
+    // 0193: el pedido cancelado se queda en rojo en la cocina hasta su «OK, visto».
+    [vistoElCancelado.nombre]: vistoElCancelado,
     [recuperar.nombre]: recuperar,
 
     // ── M7 · proveedores y compras ────────────────────────────────────────
@@ -1384,6 +1391,8 @@ export const catalogo = {
     [moverDinero.nombre]: moverDinero,
     [cambiarLaFormaDePago.nombre]: cambiarLaFormaDePago,
     [cerrarCaja.nombre]: cerrarCaja,
+    // 0193: la caja dice qué se llegó a hacer de un pedido cancelado.
+    [guardarElCancelado.nombre]: guardarElCancelado,
     [explicarLaDiferencia.nombre]: explicarLaDiferencia,
     [imprimirComoVa.nombre]: imprimirComoVa,
     [imprimirElZ.nombre]: imprimirElZ,
@@ -1412,6 +1421,7 @@ export const catalogo = {
     [tacharEnLaPantalla.nombre]: tacharEnLaPantalla,
     [destacharEnLaPantalla.nombre]: destacharEnLaPantalla,
     [llamarAlCamarero.nombre]: llamarAlCamarero,
+    [vistoElCanceladoEnLaPantalla.nombre]: vistoElCanceladoEnLaPantalla,
     [cambiarLaPrisa.nombre]: cambiarLaPrisa,
     [yaVoy.nombre]: yaVoy,
     [cambiarLasAlergias.nombre]: cambiarLasAlergias,

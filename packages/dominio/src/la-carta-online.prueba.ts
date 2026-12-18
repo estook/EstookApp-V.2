@@ -6,6 +6,7 @@ import {
   elIdiomaDelMovil,
   esUnaBodega,
   laBodega,
+  laFormaDelLogo,
   laQueSeEnsena,
   loQueFaltaPorTraducir,
   losAjustesDeSerie,
@@ -89,6 +90,7 @@ const CARTA: LaCartaOnlineEntera = {
     {
       id: 'menu',
       nombre: 'Menú del día',
+      en: 'Set menu',
       precioCentimos: 1450,
       entraPan: true,
       entraCafe: false,
@@ -334,5 +336,25 @@ describe('lo que le falta por traducir a Fogón', () => {
 
   it('un texto vacío no se traduce', () => {
     expect(loQueFaltaPorTraducir([{ ...nombre, texto: '  ' }], new Map())).toEqual([]);
+  });
+});
+
+describe('la forma del logo en la carta online (0195)', () => {
+  it('un logo apaisado, como el de IKATZ, sale entero: no se mete en un círculo', () => {
+    expect(laFormaDelLogo(600, 180)).toBe('libre');
+  });
+
+  it('uno alto, también entero', () => {
+    expect(laFormaDelLogo(200, 400)).toBe('libre');
+  });
+
+  it('uno cuadrado, o casi, va en el marco de su diseño', () => {
+    expect(laFormaDelLogo(512, 512)).toBe('cuadrado');
+    expect(laFormaDelLogo(500, 420)).toBe('cuadrado');
+    expect(laFormaDelLogo(420, 500)).toBe('cuadrado');
+  });
+
+  it('sin medidas (no cargó del todo), el marco de siempre', () => {
+    expect(laFormaDelLogo(0, 0)).toBe('cuadrado');
   });
 });

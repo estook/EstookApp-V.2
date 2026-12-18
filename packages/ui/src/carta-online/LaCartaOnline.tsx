@@ -11,6 +11,7 @@ import {
   enEuros,
   esUnaBodega,
   laBodega,
+  laFormaDelLogo,
   pasaElFiltro,
   type Alergeno,
   type Distintivo,
@@ -24,7 +25,6 @@ import {
 import {
   ICONO_DEL_ALERGENO,
   IconoCerrar,
-  IconoCubiertos,
   IconoEstrella,
   IconoFiltros,
   IconoPicante,
@@ -84,6 +84,7 @@ const TEXTOS = {
     alergenos: 'ALÉRGENOS',
     paraBeber: 'Para beber',
     laCarta: 'La carta',
+    laCartaOElMenu: 'La carta o el menú del día',
     conPan: 'Con pan',
     conCafe: 'Con café',
     conPanYCafe: 'Con pan y café',
@@ -132,6 +133,7 @@ const TEXTOS = {
     alergenos: 'ALLERGENS',
     paraBeber: 'Drinks',
     laCarta: 'Menu',
+    laCartaOElMenu: 'The menu or the set menu',
     conPan: 'Bread included',
     conCafe: 'Coffee included',
     conPanYCafe: 'Bread and coffee included',
@@ -176,6 +178,9 @@ interface ElContexto {
   readonly nombre: (p: PlatoDeLaCartaOnline) => string;
   readonly descripcion: (p: PlatoDeLaCartaOnline) => string | null;
   readonly seccion: (s: SeccionDeLaCartaOnline) => string;
+  /** El menú del día que se está viendo en lugar de la carta (0195); nulo: la carta. */
+  readonly menu: MenuDeLaCartaOnline | null;
+  readonly verMenu: (id: string | null) => void;
 }
 
 /** Lo que va en el logo si el local no ha subido el suyo: el nombre corto entero (IKATZ) o sus iniciales (BC). */
@@ -189,6 +194,54 @@ function lasIniciales(nombre: string): string {
         .map((x) => x[0])
         .join('')
     : limpio.slice(0, 5);
+}
+
+/** El logo del local en la carta; sin logo, o si no carga, su nombre corto o sus iniciales. */
+function ElLogo({
+  logo,
+  nombre,
+  clase,
+  iniciales = true,
+}: {
+  readonly logo: string | null;
+  readonly nombre: string;
+  /** El marco de cada diseño: `logo`, `logo-c` o `lg`. */
+  readonly clase: string;
+  /** La Clásica, sin logo, no pone nada en su lugar. */
+  readonly iniciales?: boolean;
+}) {
+  // La forma va con el logo que se midió: si cambia el logo, se vuelve a medir.
+  const [medido, setMedido] = useState<{
+    readonly logo: string;
+    readonly forma: 'cuadrado' | 'libre' | 'roto';
+  } | null>(null);
+  const forma = medido !== null && medido.logo === logo ? medido.forma : 'midiendo';
+  if (logo === null || forma === 'roto') {
+    return iniciales ? <div className={clase}>{lasIniciales(nombre)}</div> : null;
+  }
+  const medir = (img: HTMLImageElement) => {
+    setMedido({ logo, forma: laFormaDelLogo(img.naturalWidth, img.naturalHeight) });
+  };
+  return (
+    <img
+      key={logo}
+      src={logo}
+      alt={`Logo de ${nombre}`}
+      className={`${clase} ${forma}`}
+      draggable={false}
+      ref={(img) => {
+        // Si ya estaba en la caché, `load` pudo saltar antes de que React lo escuchara.
+        if (img !== null && img.complete && img.naturalWidth > 0 && forma === 'midiendo')
+          medir(img);
+      }}
+      onLoad={(e) => {
+        medir(e.currentTarget);
+      }}
+      onError={() => {
+        setMedido({ logo, forma: 'roto' });
+      }}
+    />
+  );
 }
 
 /** Lo de llevar, sin céntimos si no los hay: «2 €», «2,50 €» (como su maqueta). */
@@ -340,7 +393,53 @@ function ElBotonDelFiltro({
   );
 }
 
-/** El menú del día, con sus partes, en los cuatro. */
+const NINGUNA: readonly SeccionDeLaCartaOnline[] = [];
+
+/** El nombre del menú en el idioma que se ve. */
+function elNombreDelMenu(menu: MenuDeLaCartaOnline, c: ElContexto): string {
+  return c.idioma === 'en' && menu.en !== null ? menu.en : menu.nombre;
+}
+
+/**
+ * **La carta o el menú del día** (0195): encima de las categorías, dos botones. El menú no va mezclado
+ * con la carta: es otra cosa, con su precio cerrado. Sin menú hoy (o apagado), no sale nada.
+ */
+function ElCambio({ c }: { readonly c: ElContexto }) {
+  const { carta, t, menu } = c;
+  if (carta.menus.length === 0) return null;
+  return (
+    <div className="cambio" role="tablist" aria-label={t.laCartaOElMenu}>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={menu === null}
+        className={menu === null ? 'si' : ''}
+        onClick={() => {
+          c.verMenu(null);
+        }}
+      >
+        {t.laCarta}
+      </button>
+      {carta.menus.map((m) => (
+        <button
+          key={m.id}
+          type="button"
+          role="tab"
+          aria-selected={menu?.id === m.id}
+          className={menu?.id === m.id ? 'si' : ''}
+          onClick={() => {
+            c.verMenu(m.id);
+          }}
+        >
+          {elNombreDelMenu(m, c)}
+          {m.precioCentimos !== null && <small>{eurosCortos(m.precioCentimos)}</small>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** El menú del día: su nombre y su precio arriba, y cada parte con su título (Primeros, Segundos…). */
 function ElMenuDelDia({ menu, c }: { readonly menu: MenuDeLaCartaOnline; readonly c: ElContexto }) {
   const { t, idioma } = c;
   const incluye =
@@ -352,20 +451,26 @@ function ElMenuDelDia({ menu, c }: { readonly menu: MenuDeLaCartaOnline; readonl
           ? t.conCafe
           : null;
   return (
-    <div className="menu-dia">
+    <section className="menu-dia" aria-label={elNombreDelMenu(menu, c)}>
+      <header className="cab-m">
+        <h2>{elNombreDelMenu(menu, c)}</h2>
+        {menu.precioCentimos !== null && <b className="precio-m">{euros(menu.precioCentimos)}</b>}
+        {incluye !== null && <small>{incluye}</small>}
+      </header>
       {menu.partes.map((parte) => (
-        <div key={parte.nombre}>
-          <p className="parte">{idioma === 'en' && parte.en !== null ? parte.en : parte.nombre}</p>
-          {parte.platos.map((p, i) => (
-            <p key={`${p.nombre}-${String(i)}`} className={`uno ${p.agotado ? 'agotado' : ''}`}>
-              {idioma === 'en' && p.en !== null ? p.en : p.nombre}
-              {p.suplementoCentimos > 0 ? ` (+${euros(p.suplementoCentimos)})` : ''}
-            </p>
-          ))}
+        <div key={parte.nombre} className="parte-m">
+          <h3>{idioma === 'en' && parte.en !== null ? parte.en : parte.nombre}</h3>
+          <ul>
+            {parte.platos.map((p, i) => (
+              <li key={`${p.nombre}-${String(i)}`} className={p.agotado ? 'agotado' : ''}>
+                <span>{idioma === 'en' && p.en !== null ? p.en : p.nombre}</span>
+                {p.suplementoCentimos > 0 && <em>+{euros(p.suplementoCentimos)}</em>}
+              </li>
+            ))}
+          </ul>
         </div>
       ))}
-      {incluye !== null && <p className="parte">{incluye}</p>}
-    </div>
+    </section>
   );
 }
 
@@ -376,6 +481,9 @@ export function LaCartaOnline({ carta, agotadosAhora = null, idioma = 'es' }: La
   const [filtro, setFiltro] = useState<ElFiltroDeLaCarta>(SIN_FILTRO);
   const [hojaDelFiltro, setHojaDelFiltro] = useState(false);
   const [abierto, setAbierto] = useState<PlatoDeLaCartaOnline | null>(null);
+  const [menuId, setMenuId] = useState<string | null>(null);
+  // Si el menú deja de enseñarse (se apaga, o ya no es su día), vuelve la carta.
+  const menu = carta.menus.find((m) => m.id === menuId) ?? null;
 
   useEffect(() => {
     setLengua(carta.idiomas ? idioma : 'es');
@@ -412,6 +520,8 @@ export function LaCartaOnline({ carta, agotadosAhora = null, idioma = 'es' }: La
     nombre: (p) => (ingles && p.en !== null ? p.en.nombre : p.nombre),
     descripcion: (p) => (ingles && p.en !== null ? p.en.descripcion : p.descripcion),
     seccion: (s) => (ingles && s.en !== null ? s.en : s.nombre),
+    menu,
+    verMenu: setMenuId,
   };
 
   const cambiarIdioma = carta.idiomas
@@ -422,7 +532,7 @@ export function LaCartaOnline({ carta, agotadosAhora = null, idioma = 'es' }: La
 
   const filtrado = cuantoFiltra(filtro) > 0;
   const cuerpo = (() => {
-    const comun = { c, secciones, cambiarIdioma, filtrado };
+    const comun = { c, secciones: menu === null ? secciones : NINGUNA, cambiarIdioma, filtrado };
     switch (carta.diseno) {
       case 'desenfadada':
         return <Desenfadada {...comun} />;
@@ -448,7 +558,7 @@ export function LaCartaOnline({ carta, agotadosAhora = null, idioma = 'es' }: La
     <div className={`co co-${letra}`} lang={lengua}>
       <div className="co-pagina">
         {cuerpo}
-        {carta.diseno !== 'clasica' && (
+        {carta.diseno !== 'clasica' && menu === null && (
           <ElBotonDelFiltro
             c={c}
             filtro={filtro}
@@ -548,14 +658,7 @@ function Desenfadada({ c, secciones, cambiarIdioma }: DisenoProps) {
   const hoy = comoEstaHoy(carta, t, false);
   return (
     <div ref={raiz}>
-      <div
-        className="logo"
-        style={local.logo === null ? undefined : { backgroundImage: `url("${local.logo}")` }}
-        role={local.logo === null ? undefined : 'img'}
-        aria-label={local.logo === null ? undefined : `Logo de ${local.nombre}`}
-      >
-        {local.logo === null ? lasIniciales(local.nombre) : null}
-      </div>
+      <ElLogo logo={local.logo} nombre={local.nombre} clase="logo" />
       <h1>{local.nombre}</h1>
       {local.poblacion !== null && <p className="lema">{local.poblacion}</p>}
       <div className="datos">
@@ -565,6 +668,7 @@ function Desenfadada({ c, secciones, cambiarIdioma }: DisenoProps) {
         )}
         {cambiarIdioma !== null && <ElIdioma idioma={idioma} cambiar={cambiarIdioma} />}
       </div>
+      <ElCambio c={c} />
       {secciones.length > 1 && (
         <nav className="secs">
           {secciones.map((s) => (
@@ -581,19 +685,8 @@ function Desenfadada({ c, secciones, cambiarIdioma }: DisenoProps) {
           ))}
         </nav>
       )}
-      {carta.menus.map((m) => (
-        <section key={m.id} className="seccion">
-          <h5 className="titsec" style={etiqueta(0)}>
-            <span>
-              <IconoCubiertos size={17} />
-            </span>
-            {m.nombre}
-            {m.precioCentimos !== null ? ` · ${euros(m.precioCentimos)}` : ''}
-          </h5>
-          <ElMenuDelDia menu={m} c={c} />
-        </section>
-      ))}
-      {secciones.length === 0 && <SinNada c={c} />}
+      {c.menu !== null && <ElMenuDelDia menu={c.menu} c={c} />}
+      {secciones.length === 0 && c.menu === null && <SinNada c={c} />}
       {secciones.map((s, i) => {
         const Icono = EL_ICONO[s.icono];
         return (
@@ -692,6 +785,7 @@ function ConFotos({ c, secciones, cambiarIdioma }: DisenoProps) {
         <h1>{local.nombre}</h1>
         {linea !== '' && <small>{linea}</small>}
       </header>
+      <ElCambio c={c} />
       {pestanas.length > 1 && (
         <nav className="tabs">
           {pestanas.map((p) => (
@@ -742,16 +836,8 @@ function ConFotos({ c, secciones, cambiarIdioma }: DisenoProps) {
             </div>
           </section>
         )}
-        {carta.menus.map((m) => (
-          <section key={m.id} className="seccion">
-            <h5>
-              {m.nombre}
-              {m.precioCentimos !== null ? ` · ${euros(m.precioCentimos)}` : ''}
-            </h5>
-            <ElMenuDelDia menu={m} c={c} />
-          </section>
-        ))}
-        {secciones.length === 0 && <SinNada c={c} />}
+        {c.menu !== null && <ElMenuDelDia menu={c.menu} c={c} />}
+        {secciones.length === 0 && c.menu === null && <SinNada c={c} />}
         {secciones.map((s) => {
           const Icono = EL_ICONO[s.icono];
           return (
@@ -807,9 +893,12 @@ function Clasica({
   const bodega = secciones.filter((s) => s.esBebida && esUnaBodega(s.platos));
   const Cabecera = ({ titulo }: { readonly titulo: string }) => (
     <div className="cab">
-      {carta.local.logo !== null && (
-        <div className="logo-c" style={{ backgroundImage: `url("${carta.local.logo}")` }} />
-      )}
+      <ElLogo
+        logo={carta.local.logo}
+        nombre={carta.local.nombre}
+        clase="logo-c"
+        iniciales={false}
+      />
       <h1 className="marca-c">{carta.local.nombre}</h1>
       <div className="orn">
         <i />
@@ -819,7 +908,7 @@ function Clasica({
   );
   return (
     <div>
-      <Cabecera titulo={t.carta} />
+      <Cabecera titulo={c.menu === null ? t.carta : elNombreDelMenu(c.menu, c)} />
       {(cambiarIdioma !== null || carta.botones.filtro) && (
         <div className="idi" style={{ marginTop: -8, marginBottom: 16 }}>
           {cambiarIdioma !== null && (
@@ -849,22 +938,9 @@ function Clasica({
           )}
         </div>
       )}
-      {carta.menus.map((m) => (
-        <section key={m.id}>
-          <h5>{m.nombre}</h5>
-          <div className="pl">
-            <ElMenuDelDia menu={m} c={c} />
-            {m.precioCentimos !== null && (
-              <div className="linea-c">
-                <span />
-                <i />
-                <em>{cifra(m.precioCentimos)}</em>
-              </div>
-            )}
-          </div>
-        </section>
-      ))}
-      {secciones.length === 0 && <SinNada c={c} />}
+      <ElCambio c={c} />
+      {c.menu !== null && <ElMenuDelDia menu={c.menu} c={c} />}
+      {secciones.length === 0 && c.menu === null && <SinNada c={c} />}
       {comida.map((s) => (
         <section key={s.id}>
           <h5>{c.seccion(s)}</h5>
@@ -958,16 +1034,16 @@ function DeNoche({ c, secciones, cambiarIdioma }: DisenoProps) {
   const enOrden = [...secciones.filter((s) => s.esBebida), ...secciones.filter((s) => !s.esBebida)];
   const { activa, ir, raiz } = useLasSecciones(enOrden);
   const hoy = comoEstaHoy(carta, t, true);
-  const titulo = enOrden[0]?.esBebida === true ? t.paraBeber : t.laCarta;
+  const titulo =
+    c.menu !== null
+      ? elNombreDelMenu(c.menu, c)
+      : enOrden[0]?.esBebida === true
+        ? t.paraBeber
+        : t.laCarta;
   return (
     <div ref={raiz}>
       <header className="cab-d">
-        <span
-          className="lg"
-          style={local.logo === null ? undefined : { backgroundImage: `url("${local.logo}")` }}
-        >
-          {local.logo === null ? lasIniciales(local.nombre) : null}
-        </span>
+        <ElLogo logo={local.logo} nombre={local.nombre} clase="lg" />
         <div>
           <h1>{local.nombre}</h1>
           {hoy !== null && (
@@ -980,6 +1056,7 @@ function DeNoche({ c, secciones, cambiarIdioma }: DisenoProps) {
         {cambiarIdioma !== null && <ElIdioma idioma={idioma} cambiar={cambiarIdioma} />}
       </header>
       <div className="titulo-d">{titulo}</div>
+      <ElCambio c={c} />
       {enOrden.length > 1 && (
         <nav className="chips-d">
           {enOrden.map((s) => (
@@ -996,18 +1073,8 @@ function DeNoche({ c, secciones, cambiarIdioma }: DisenoProps) {
           ))}
         </nav>
       )}
-      {carta.menus.map((m) => (
-        <section key={m.id}>
-          <h5>
-            {m.nombre}
-            {m.precioCentimos !== null ? ` · ${euros(m.precioCentimos)}` : ''}
-          </h5>
-          <div className="cc">
-            <ElMenuDelDia menu={m} c={c} />
-          </div>
-        </section>
-      ))}
-      {enOrden.length === 0 && <SinNada c={c} />}
+      {c.menu !== null && <ElMenuDelDia menu={c.menu} c={c} />}
+      {enOrden.length === 0 && c.menu === null && <SinNada c={c} />}
       {enOrden.map((s, i) => {
         const elMas = s.platos.find((p) => p.masPedido && !c.estaAgotado(p));
         return (
@@ -1267,16 +1334,13 @@ export function LaCartaSubida({
     nombre: (p) => p.nombre,
     descripcion: (p) => p.descripcion,
     seccion: (s) => s.nombre,
+    menu: null,
+    verMenu: () => undefined,
   };
   return (
     <div className="co co-s" lang={lengua}>
       <div className="co-pagina">
-        <div
-          className="lg"
-          style={local.logo === null ? undefined : { backgroundImage: `url("${local.logo}")` }}
-        >
-          {local.logo === null ? lasIniciales(local.nombre) : null}
-        </div>
+        <ElLogo logo={local.logo} nombre={local.nombre} clase="lg" />
         <h1>{local.nombre}</h1>
         {local.valoracion !== null && (
           <p className="val">

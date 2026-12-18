@@ -4,6 +4,7 @@ import {
   DIRECCION_DE_ESTOOK,
   elIdiomaDelMovil,
   laCartaDeLaDireccion,
+  laFormaDelLogo,
   tieneAlgoQueEnsenar,
   type LaCartaOnlineQueSeEnsena,
 } from '@estook/dominio';
@@ -69,6 +70,24 @@ type ComoVa =
   | { readonly que: 'no_existe' }
   | { readonly que: 'sin_red' };
 
+/**
+ * **El icono de la pestaña, el del local** (0195): si tiene logo, carga y es casi cuadrado. Uno
+ * apaisado, como el de IKATZ, se aplastaría en el cuadradito de la pestaña: entonces se queda el
+ * de Estook, igual que si no tiene logo o no carga.
+ */
+function elLogoEnLaPestana(logo: string | null): void {
+  if (logo === null) return;
+  const imagen = new Image();
+  imagen.onload = () => {
+    if (laFormaDelLogo(imagen.naturalWidth, imagen.naturalHeight) !== 'cuadrado') return;
+    const icono = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (icono === null) return;
+    icono.removeAttribute('type');
+    icono.href = logo;
+  };
+  imagen.src = logo;
+}
+
 /** La dirección de la carta, de la barra del navegador. Nula si no es una carta. */
 function laDeEstaPagina(): string | null {
   return laCartaDeLaDireccion(window.location.pathname);
@@ -88,6 +107,7 @@ export function LaCarta() {
         if (respuesta.ok) {
           setComo({ que: 'lista', carta: respuesta.datos });
           document.title = `${respuesta.datos.nombre} · Carta`;
+          elLogoEnLaPestana(respuesta.datos.logo);
         } else {
           setComo({ que: respuesta.error.codigo === 'no_existe' ? 'no_existe' : 'sin_red' });
         }

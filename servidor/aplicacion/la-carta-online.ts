@@ -204,7 +204,7 @@ export async function lasTraducciones(
            to_jsonb(t) ->> 'del_texto' as del_texto, t.propuesta_por_ia, t.aprobada
       from estook.traduccion t
      where t.idioma = 'en'
-       and t.entidad in ('plato', 'seccion_de_carta', 'seccion_de_menu')
+       and t.entidad in ('plato', 'seccion_de_carta', 'seccion_de_menu', 'menu')
        and t.entidad_id = any (${comoLista(ids)}::text::uuid[])
   `;
   return new Map(
@@ -270,7 +270,7 @@ function elIngles(
 }
 
 interface MenuDeHoy {
-  readonly menu: Omit<MenuDeLaCartaOnline, 'partes'>;
+  readonly menu: Omit<MenuDeLaCartaOnline, 'partes' | 'en'>;
   readonly partes: readonly {
     readonly id: string;
     readonly nombre: string;
@@ -376,6 +376,12 @@ export async function laCartaEntera(
       campo: 'nombre' as const,
       texto: s.nombre,
     })),
+    ...menusDeHoy.map((m) => ({
+      entidad: 'menu' as const,
+      entidadId: m.menu.id,
+      campo: 'nombre' as const,
+      texto: m.menu.nombre,
+    })),
     ...partes.map((s) => ({
       entidad: 'seccion_de_menu' as const,
       entidadId: s.id,
@@ -450,6 +456,7 @@ export async function laCartaEntera(
   const todasLasSecciones = secciones.map(comoSeccion).filter((s) => s.platos.length > 0);
   const menus: MenuDeLaCartaOnline[] = menusDeHoy.map((m) => ({
     ...m.menu,
+    en: enIngles('menu', m.menu.id),
     partes: m.partes.map((parte) => ({
       nombre: parte.nombre,
       en: enIngles('seccion_de_menu', parte.id),

@@ -143,6 +143,8 @@ export interface PlatoDelMenuOnline {
 export interface MenuDeLaCartaOnline {
   readonly id: string;
   readonly nombre: string;
+  /** Su nombre en inglés («Set menu»), de Fogón o corregido a mano (0195). */
+  readonly en: string | null;
   readonly precioCentimos: number | null;
   readonly entraPan: boolean;
   readonly entraCafe: boolean;
@@ -448,9 +450,9 @@ export function elIdiomaDelMovil(idiomas: readonly string[]): IdiomaDeLaCarta {
 
 // ═══ Lo que le falta por traducir a Fogón ════════════════════════════════════
 
-/** Un texto de la carta para traducir: el nombre de un plato, su descripción, una sección o una parte del menú. */
+/** Un texto de la carta para traducir: el nombre de un plato, su descripción, una sección, el nombre de un menú o una de sus partes. */
 export interface TextoParaTraducir {
-  readonly entidad: 'plato' | 'seccion_de_carta' | 'seccion_de_menu';
+  readonly entidad: 'plato' | 'seccion_de_carta' | 'seccion_de_menu' | 'menu';
   readonly entidadId: string;
   readonly campo: 'nombre' | 'descripcion';
   readonly texto: string;
@@ -490,3 +492,14 @@ export function loQueFaltaPorTraducir(
 
 /** Cuántos textos se le piden a Fogón de una vez: una carta de bar cabe en dos o tres. */
 export const TEXTOS_POR_TRADUCCION = 40;
+
+/**
+ * **La forma del logo**: casi cuadrado, va en el marco de cada diseño (redondo o de esquinas
+ * redondeadas); apaisado o alto, como el de IKATZ, sale **entero y sin recortar** (0083: «lo que suban
+ * es como se verá»). Mientras se mide, no se ve: así no salta de una forma a otra.
+ */
+export function laFormaDelLogo(ancho: number, alto: number): 'cuadrado' | 'libre' {
+  if (ancho <= 0 || alto <= 0) return 'cuadrado';
+  const proporcion = ancho / alto;
+  return proporcion >= 0.8 && proporcion <= 1.25 ? 'cuadrado' : 'libre';
+}

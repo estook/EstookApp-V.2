@@ -1,7 +1,8 @@
 # 0194 · La carta online: lo que abre el QR, con sus cuatro diseños
 
 **Fecha:** 18 de diciembre de 2026
-**Estado:** **construida en su rama** (`la-carta-online`, **migración 0170**), igual que la maqueta aprobada.
+**Estado:** **en producción** (#294, la 0170 migrada y la API desplegada; comprobado el 18-dic), igual que la
+maqueta aprobada. Lo que vio Richi en IKATZ, en la [0195](0195-la-carta-online-el-menu-y-el-logo.md).
 **Sale de:** la [0185](0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md), apartado 6 (la entrega 3),
 adelantada de M12; el puesto 3 del orden de la [0190](0190-la-carta-en-su-sitio-y-a-domicilio.md).
 **Su maqueta:** [`la-carta-online.html`](../maquetas/la-carta-online.html), con la segunda vuelta del 18-dic.

@@ -65,6 +65,7 @@ const LARGO_DE_UNA_TRADUCCION = 600;
 
 function queEs(t: TextoParaTraducir): string {
   if (t.entidad === 'plato') return t.campo === 'nombre' ? 'plato' : 'descripción';
+  if (t.entidad === 'menu') return 'nombre de un menú del día';
   return 'sección';
 }
 

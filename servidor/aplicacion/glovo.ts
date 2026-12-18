@@ -10,6 +10,7 @@ import {
   type QuienLoLlevaEnGlovo,
 } from '../infraestructura/glovo.ts';
 import { tocarElServicio } from './al-segundo.ts';
+import { apuntarQueHayQueDecir } from './por-decir-a-las-plataformas.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { enNombreDelSistema } from './pago.ts';
 
@@ -416,6 +417,8 @@ export async function apuntarElListoDeGlovo(
       returning id
     `,
   );
+  // Se le dice a Glovo nada más guardar (`por-decir-a-las-plataformas.ts`), no con el reloj.
+  if (filas.length > 0) apuntarQueHayQueDecir(contexto.correlacionId);
   return filas.length > 0;
 }
 

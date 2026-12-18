@@ -137,6 +137,8 @@ describe('la carta, sin sesión', () => {
         'logo',
         'mapa',
         'nombre',
+        // La carta online (M12, 0194): lo que eligió el local, ya aplicado.
+        'online',
         // La carta que subió el local, en enlaces firmados (repaso del 25-sep, 0049).
         'paginas',
         'resenas',

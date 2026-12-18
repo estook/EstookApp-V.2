@@ -49,6 +49,8 @@ export const CREDITOS_DE_FOGON = {
   leer_contrato: 3,
   // ── La Ampliación 3 · 2 · Las nóminas (0153): el PDF del mes, o cinco fotos ──
   leer_nominas: 3,
+  // ── M12 · La carta online (0194): el inglés de la carta, de 40 en 40 textos ──
+  traducir_carta: 1,
 } as const;
 
 export type QueSeLePide = keyof typeof CREDITOS_DE_FOGON;

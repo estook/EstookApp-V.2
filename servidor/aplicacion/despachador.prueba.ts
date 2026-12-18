@@ -422,6 +422,8 @@ describe('las puertas se cierran solas', () => {
         // Entrega O (0047) · la carta de un local: quien escanea el QR de la mesa
         // no ha entrado en ningún sitio. Solo devuelve lo que el local ya enseña.
         'la_carta',
+        // M12 (0194) · lo agotado de la carta online, cada poco: los platos agotados ahora, nada más.
+        'los_agotados_de_la_carta',
         // T6 · 2 · 3 (0141) · «Pide tu factura»: quien abre el enlace de su ticket no ha entrado en
         // ningún sitio. Lo que abre la puerta es el código del ticket, con su límite de intentos.
         'abrir_pide_tu_factura',

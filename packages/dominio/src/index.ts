@@ -235,7 +235,17 @@ export type {
 } from './objetivos.ts';
 
 // ── Entrega O · la dirección de la carta, la del QR (0047) ──────────────────
-export { DIRECCION_DE_ESTOOK, direccionDeLaCarta, laCartaDeLaDireccion } from './carta.ts';
+export {
+  DIRECCION_DE_ESTOOK,
+  ENLACES_RESERVADOS,
+  LARGO_DEL_ENLACE,
+  LO_QUE_LE_PASA_AL_ENLACE,
+  comoEnlace,
+  direccionDeLaCarta,
+  laCartaDeLaDireccion,
+  loQueLePasaAlEnlace,
+} from './carta.ts';
+export type { ProblemaDelEnlace } from './carta.ts';
 
 // ── T6 · 2 · 3 · Pide tu factura (0141): la página del cliente ────────────────
 export {

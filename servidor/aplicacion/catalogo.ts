@@ -453,6 +453,7 @@ import { unIndicador } from './consultas/indicador.ts';
 import { misObjetivos } from './consultas/objetivos.ts';
 import { loDeHoyConsulta } from './consultas/hoy.ts';
 import { laCarta, losAgotadosDeLaCarta } from './consultas/carta.ts';
+import { cambiarElEnlaceDeLaCarta, elEnlaceEstaLibre } from './comandos/tu-enlace.ts';
 import { elTablon } from './consultas/tablon.ts';
 import { buscarEnElChat, genteDelChat, misCanales, unCanal } from './consultas/chat.ts';
 import {
@@ -868,6 +869,8 @@ export const catalogo = {
     [laCarta.nombre]: laCarta,
     // M12 · lo agotado de la carta online, al momento (0194).
     [losAgotadosDeLaCarta.nombre]: losAgotadosDeLaCarta,
+    // Si el enlace que quiere el local está libre en todo Estook (0196).
+    [elEnlaceEstaLibre.nombre]: elEnlaceEstaLibre,
     // El repaso del 25-sep · el Tablón del local (0049).
     [elTablon.nombre]: elTablon,
     // C1 · el chat del equipo (0073): sin permiso del catálogo, como el Tablón. Quién
@@ -1214,6 +1217,8 @@ export const catalogo = {
     [guardarLaCartaOnline.nombre]: guardarLaCartaOnline,
     [corregirElIngles.nombre]: corregirElIngles,
     [traducirLaCarta.nombre]: traducirLaCarta,
+    // Tu enlace de la carta, el que elige el local (0196).
+    [cambiarElEnlaceDeLaCarta.nombre]: cambiarElEnlaceDeLaCarta,
     // M29 · Glovo · 1 (0184).
     [conectarGlovo.nombre]: conectarGlovo,
     [desconectarGlovo.nombre]: desconectarGlovo,

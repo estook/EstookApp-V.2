@@ -596,6 +596,21 @@ describe('cancelar y «Avísame si se libera»', () => {
   });
 });
 
+describe('con el enlace de antes (0196)', () => {
+  it('un cartel viejo sigue llevando a la web de reservas del local', async () => {
+    const rosa = await api.entrar('rosa@ejemplo.estook.com');
+    losDatos(
+      await api.ejecutar(rosa, 'cambiar_el_enlace_de_la_carta', { direccion: 'bar-centro-nuevo' }),
+    );
+    const web = losDatos<{ nombre: string }>(
+      await api.consultar(null, 'la_web_de_reservas', { direccion }),
+    );
+    expect(web.nombre).not.toBe('');
+    // Y vuelve al suyo, para lo que sigue.
+    losDatos(await api.ejecutar(rosa, 'cambiar_el_enlace_de_la_carta', { direccion }));
+  });
+});
+
 describe('cada local lo suyo', () => {
   it('desde la web de otro local no se llega a esta reserva', async () => {
     const [otro] = await comoDuena<{ direccion: string }>(

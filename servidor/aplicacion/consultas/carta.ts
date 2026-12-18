@@ -17,6 +17,7 @@ import {
 } from '../la-carta-online.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { elLocalDeLaWeb } from '../reservas-web.ts';
+import { laDireccionDeAhora } from '../tu-enlace.ts';
 
 /**
  * La carta de un local, **sin sesión** (entrega O, punto 20 · decisión 0047; M12, la 0194).
@@ -68,6 +69,11 @@ export interface LaCarta {
   readonly paginas: readonly string[];
   /** La carta online (M12): lo que eligió el local, ya aplicado. Nulo antes de la 0170. */
   readonly online: LaCartaOnlineQueSeEnsena | null;
+  /**
+   * Su enlace de ahora (`estook.com/carta/<esto>`). Si se llegó por uno de antes (0196), la carta pone
+   * este en la barra del navegador.
+   */
+  readonly enlace: string;
 }
 
 /** Una hora, como el logo de la cabecera: el enlace se pide cada vez que se abre. */
@@ -147,7 +153,9 @@ export const laCarta = consulta<EntradaLaCarta, LaCarta>({
   sinSesion: true,
 
   async ejecutar(contexto, entrada) {
-    const ensena = await loQueEnsenaElLocal(contexto, entrada.direccion);
+    // Con un enlace de antes (0196), la carta de su local: los QR impresos siguen valiendo.
+    const enlace = await laDireccionDeAhora(contexto, entrada.direccion);
+    const ensena = await loQueEnsenaElLocal(contexto, enlace);
     if (ensena === null) throw new FalloDeAplicacion('no_existe');
     const { local, paginas } = ensena;
     return {
@@ -162,7 +170,8 @@ export const laCarta = consulta<EntradaLaCarta, LaCarta>({
       colorDeMarca: local.colorDeMarca,
       logo: local.logo,
       paginas,
-      online: await laCartaOnline(contexto, entrada.direccion, local, paginas),
+      online: await laCartaOnline(contexto, enlace, local, paginas),
+      enlace,
     };
   },
 });
@@ -205,7 +214,10 @@ export const losAgotadosDeLaCarta = consulta<
   sinSesion: true,
 
   async ejecutar(contexto, entrada) {
-    const local = await elLocalDeLaDireccion(contexto, entrada.direccion);
+    const local = await elLocalDeLaDireccion(
+      contexto,
+      await laDireccionDeAhora(contexto, entrada.direccion),
+    );
     if (local === null) throw new FalloDeAplicacion('no_existe');
     const agotados = await comoQuienLlevaLaCarta(contexto, local, (suyo) =>
       losAgotadosDeAhora(suyo, local.id),

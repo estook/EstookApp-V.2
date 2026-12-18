@@ -133,6 +133,8 @@ describe('la carta, sin sesión', () => {
       [
         'colorDeMarca',
         'direccion',
+        // Su enlace de hoy (0196): ya es público, es el de la barra del navegador.
+        'enlace',
         'horario',
         'logo',
         'mapa',

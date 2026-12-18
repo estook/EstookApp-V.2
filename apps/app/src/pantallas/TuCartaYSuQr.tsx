@@ -12,14 +12,17 @@ import {
   laMatriz,
   type MatrizDelQr,
 } from '@estook/ui/qr';
+import { puedeEditar } from '@estook/permisos';
 import { usarSesion } from '../sesion/Sesion.tsx';
+import { CambiarElEnlace } from './CambiarElEnlace.tsx';
 
 /**
  * **Tu enlace y tu QR** (entrega O, punto 20 · decisión 0047; en Carta › Carta online desde la 0190, y
  * con el aspecto de su maqueta desde la 0194).
  *
- * **El QR definitivo**: se imprime una vez y no cambia nunca, ni al renombrar el
- * local. Enseña la carta que haya subido el local (repaso del 25-sep, 0049), su
+ * **El QR definitivo**: se imprime una vez y no cambia al renombrar el local. Desde la 0196, el local
+ * puede elegir otro enlace («Cambiar el enlace»), y el de antes sigue llevando a su carta: los QR
+ * impresos siguen valiendo. Enseña la carta que haya subido el local (repaso del 25-sep, 0049), su
  * dirección, su teléfono y su horario de Google; el día que haya platos, **el mismo
  * QR ya impreso los enseña**.
  *
@@ -32,12 +35,13 @@ function comoNombreDeFichero(texto: string): string {
 }
 
 export function TuCartaYSuQr() {
-  const { yo } = usarSesion();
+  const { yo, permisos } = usarSesion();
   const local = yo?.local ?? null;
   const [matriz, setMatriz] = useState<MatrizDelQr | null>(null);
   const [fallo, setFallo] = useState(false);
   const [copiada, setCopiada] = useState(false);
   const [abierto, setAbierto] = useState(false);
+  const [cambiando, setCambiando] = useState(false);
 
   const direccion = local === null ? null : direccionDeLaCarta(local.direccionDeLaCarta);
 
@@ -132,8 +136,7 @@ export function TuCartaYSuQr() {
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-e3">
             <p className="text-secundario text-texto-suave">
-              Imprímelo una vez: no cambia nunca. Si cambias la carta, este mismo QR enseña la
-              nueva.
+              Imprímelo una vez: si cambias la carta, este mismo QR enseña la nueva.
             </p>
             <div className="flex flex-wrap gap-e2">
               <Boton tono="principal" disabled={matriz === null} onClick={imprimir}>
@@ -166,8 +169,29 @@ export function TuCartaYSuQr() {
                 PNG
               </Boton>
             </div>
+            {puedeEditar(permisos, 'app.ajustes') && (
+              <div>
+                <Boton
+                  tono="texto"
+                  onClick={() => {
+                    setCambiando(true);
+                  }}
+                >
+                  Cambiar el enlace
+                </Boton>
+              </div>
+            )}
           </div>
         </div>
+      )}
+
+      {cambiando && (
+        <CambiarElEnlace
+          ahora={local.direccionDeLaCarta}
+          alCerrar={() => {
+            setCambiando(false);
+          }}
+        />
       )}
 
       {matriz !== null &&

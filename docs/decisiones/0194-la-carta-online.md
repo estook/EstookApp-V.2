@@ -71,7 +71,7 @@ La carta que el local ya lleva en Estook (sus platos, precios y alérgenos) no s
 8. **Sin alérgenos apuntados**, la carta dice «No tiene alérgenos apuntados. Si tienes una alergia, pregunta al
    personal.», y no «no lleva ninguno»: eso solo lo puede afirmar el local.
 9. **La letra de la Clásica**: la del sistema que se le parece (Palatino o Georgia), sin descargar ninguna.
-   **Se le pregunta a Richi** si se sirve Cormorant Garamond desde Estook, como Montserrat (licencia libre SIL).
+   **Richi, el 18-dic: «la letra está bien así, déjala así»**: se queda la del sistema ([0196](0196-tu-enlace-de-la-carta.md), apartado 5).
 10. **«Ver tu carta» en el móvil**, con una barra arriba «Así la ve tu cliente» y «Cerrar», que no tapa el ES · EN.
 11. **El QR compacto**, y lo de imprimir y bajar dentro de «QR», como la maqueta, sin quitar nada.
 12. **El nombre del local es el título de la carta** (h1), en los cuatro diseños: lo leen el lector de pantalla

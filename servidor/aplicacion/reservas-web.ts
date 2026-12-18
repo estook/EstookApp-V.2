@@ -19,6 +19,7 @@ import {
   correoDeSeHaLiberado,
 } from './correos-de-reservas.ts';
 import { losAjustesDeReservas, type AjustesDeReservas } from './reservas.ts';
+import { laDireccionDeAhora } from './tu-enlace.ts';
 
 /**
  * Lo que comparten la web de reservas, el TPV y el reloj (la Ampliación 5 · 2, decisión 0153, sección 6;
@@ -52,8 +53,10 @@ export interface ElLocalDeLaWeb {
  */
 export async function elLocalDeLaWeb(
   contexto: Contexto,
-  direccion: string,
+  laQueLlega: string,
 ): Promise<ElLocalDeLaWeb> {
+  // Un enlace de antes (0196) lleva al local que lo tuvo: los carteles y los QR impresos siguen valiendo.
+  const direccion = await laDireccionDeAhora(contexto, laQueLlega);
   const [l] = await contexto.sql<
     {
       id: string;

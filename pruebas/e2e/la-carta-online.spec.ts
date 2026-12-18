@@ -94,6 +94,27 @@ test('la carta online enseña el enlace, el QR y la carta tal cual la verá el c
   await expect(enGrande).toHaveCount(0);
 });
 
+test('«Cambiar el enlace» escribe el enlace al momento y dice si está libre (0196)', async ({
+  page,
+}) => {
+  await abrirLaCartaOnline(page);
+  const enlace = page.getByRole('region', { name: 'Tu enlace y tu QR' });
+  await enlace.getByRole('button', { name: 'QR', exact: true }).click();
+  await enlace.getByRole('button', { name: 'Cambiar el enlace' }).click();
+  const hoja = page.getByRole('dialog', { name: 'Cambiar el enlace' });
+  await hoja.getByLabel('Tu enlace').fill('Bar Centro Ñandú');
+  await expect(hoja).toContainText('estook.com/carta/bar-centro-nandu');
+  await expect(hoja).toContainText('Libre: puedes quedártelo.', { timeout: 10_000 });
+  await expect(hoja.getByRole('button', { name: 'Guardar' })).toBeEnabled();
+  await hoja.getByLabel('Tu enlace').fill('estook');
+  await expect(hoja).toContainText('Ese enlace no se puede usar.', { timeout: 10_000 });
+  await expect(hoja.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+  await nadaSeSale(page);
+  // Sin guardar: los tres tamaños van a la vez contra la misma API.
+  await hoja.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(hoja).toHaveCount(0);
+});
+
 test('Para llevar y el diseño se guardan al momento y salen en la carta del QR', async ({
   page,
 }, info) => {

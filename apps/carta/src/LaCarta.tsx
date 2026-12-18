@@ -49,6 +49,8 @@ interface LaCartaDelLocal {
    * a lo que se enseña. Nula sin la migración 0170 o si no se pudo leer: entonces, la vista de antes.
    */
   readonly online: LaCartaOnlineQueSeEnsena | null;
+  /** Su enlace de ahora (0196); falta en una API de antes. */
+  readonly enlace?: string;
 }
 
 /** Cada cuánto se pregunta qué se ha agotado, con la carta abierta (la 0194). */
@@ -88,6 +90,16 @@ function elLogoEnLaPestana(logo: string | null): void {
   imagen.src = logo;
 }
 
+/**
+ * **Con un enlace de antes, el de ahora en la barra** (0196): quien escanea un QR viejo ve la carta y,
+ * si la guarda o la comparte, se lleva el enlace que tiene hoy el local. Sin recargar nada.
+ */
+function elEnlaceDeAhora(llegada: string, ahora: string | undefined): void {
+  if (ahora === undefined || ahora === llegada) return;
+  const camino = window.location.pathname.replace(`/carta/${llegada}`, `/carta/${ahora}`);
+  window.history.replaceState(window.history.state, '', `${camino}${window.location.search}`);
+}
+
 /** La dirección de la carta, de la barra del navegador. Nula si no es una carta. */
 function laDeEstaPagina(): string | null {
   return laCartaDeLaDireccion(window.location.pathname);
@@ -108,6 +120,7 @@ export function LaCarta() {
           setComo({ que: 'lista', carta: respuesta.datos });
           document.title = `${respuesta.datos.nombre} · Carta`;
           elLogoEnLaPestana(respuesta.datos.logo);
+          elEnlaceDeAhora(direccion, respuesta.datos.enlace);
         } else {
           setComo({ que: respuesta.error.codigo === 'no_existe' ? 'no_existe' : 'sin_red' });
         }

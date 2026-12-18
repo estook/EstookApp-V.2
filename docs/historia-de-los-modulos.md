@@ -3826,6 +3826,8 @@ _18 de diciembre de 2026._ Decisión [0194](decisiones/0194-la-carta-online.md) 
 
 _18 de diciembre de 2026, por la tarde._ **Lo que vio Richi en IKATZ** ([0195](decisiones/0195-la-carta-online-el-menu-y-el-logo.md), sin migración): el menú del día, aparte de la carta, con «La carta» y «Menú del día» encima de las categorías (`ElCambio`, y el menú elegido en el contexto de los cuatro diseños) y sus partes como títulos; el nombre del menú en inglés (`menu` entre lo que traduce Fogón y se corrige); `ElLogo`, que mide el logo (`laFormaDelLogo`, en el dominio) y lo pone entero si es apaisado; la foto del plato abierto, con su regla común a los cuatro; y el logo del local como icono de la pestaña en `apps/carta`. Las pruebas: una más en la base (19) y cuatro en el dominio (29).
 
+_18 de diciembre de 2026, por la noche._ **Tu enlace de la carta** ([0196](decisiones/0196-tu-enlace-de-la-carta.md), **con la migración 0171**: `direccion_antigua_de_la_carta`, y `direccion_libre_para_la_carta` que también salta los enlaces de antes). **El dominio** (`carta.ts`): `comoEnlace` y `loQueLePasaAlEnlace`. **La API**: `cambiar_el_enlace_de_la_carta` y `el_enlace_esta_libre` (`comandos/tu-enlace.ts`), y `laDireccionDeAhora` (`tu-enlace.ts`) en `la_carta`, `los_agotados_de_la_carta` y la web de reservas; `la_carta` da el `enlace` de hoy y `apps/carta` lo pone en la barra. **La app**: «Cambiar el enlace» en el panel del QR (`CambiarElEnlace.tsx`). Las pruebas: `tu-enlace.prueba.ts` de la base (7), una más en `la-web-de-reservas.prueba.ts` y cuatro en el dominio (`carta.prueba.ts`).
+
 ---
 
 ## Apéndice · el primer despliegue y lo que enseñó

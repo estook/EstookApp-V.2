@@ -101,12 +101,14 @@ it('desde otra organización, nada de Bar Centro se lee ni se toca', async () =>
   expect(
     (await api.ejecutar(rosa, 'escribir_en_el_chat', { canal_id: canal, texto: 'Hola' })).estado,
   ).toBe('ok');
-  // …y lo demás, lanzando cada comando con sus propios ids.
+  // …y lo demás, lanzando cada comando con sus propios ids. Menos cambiar el enlace de la carta (0196):
+  // la carta es pública —es lo que ve quien escanea el QR—, y con un enlace inventado por la prueba
+  // («2026-12-14») los atacantes, que inventan los mismos, la leerían como cualquier cliente.
   for (let vuelta = 1; vuelta <= 2; vuelta++) {
     for (const op of lasOperaciones()) {
       if (
         op.tipo !== 'comando' ||
-        /borrar|quitar|retirar|cancelar|descartar|anular|salir|poner_clave_a|regenerar_pin/.test(
+        /borrar|quitar|retirar|cancelar|descartar|anular|salir|poner_clave_a|regenerar_pin|cambiar_el_enlace/.test(
           op.nombre,
         )
       )

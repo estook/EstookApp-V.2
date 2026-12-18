@@ -529,7 +529,7 @@ AHORA       → M29 · 1 · 1 · Para llevar del local (0181, hecha)
             → El IVA de cada plato (0185: 1 · 1 a 1 · 3, hechas)
             → La Carta en su sitio (0190: la Carta en cuatro, los tipos de bebida, los tres caminos)
             → M29 · 2 · Uber Eats en Carta online (0190: la carta, lo agotado y las ofertas)
-            → M12 · La carta online (adelantada, 0185) → la 1 · 4 y M29 · Glovo · 2
+            → M12 · La carta online (0194, hecha) → la 1 · 4 y M29 · Glovo · 2
             → AUDITORÍA de Estook TPV, con M29 dentro, sin nada en medio
             → Estook Pay · 2 (0161) → T8 · Android → AUDITORÍA 2
 PERSONAS    → (M13 y M14, en la Ampliación) → M15 · Fichajes → M16b · APPCC
@@ -727,9 +727,15 @@ Cada ficha lleva: _Objetivo · Qué entra · Qué NO entra · Depende de · Dato
 
 **Para el local se llama «Carta online»** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.5), y **es su pestaña, Carta › Carta online** (Richi, 13-dic; [0185](../decisiones/0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md), apartado 6), y no una opción de «⋯». Dentro están **el enlace de su carta, bien puesto y diseñado**, el QR para descargar o imprimir, qué se enseña, qué abre el QR, los precios, **cuatro diseños** y **los botones con su interruptor**. **Se adelanta**: va después de las bebidas en su sitio, con su maqueta aprobada ([`la-carta-online.html`](../maquetas/la-carta-online.html)); la carta para imprimir sigue en M11.
 
-**Entra.** Página por local con su dirección y su QR en tres formatos · marca del local · **bonita**, que es lo que ve el cliente · precios del canal elegido · filtros por alérgeno y dieta · idiomas automáticos · agotados en vivo · **los platos destacados**, de M10 (0103) · datos de contacto y enlace a reseña · caché con invalidación por evento · SEO y datos estructurados · **cero cookies**.
+**Entra.** Página por local con su dirección y su QR en tres formatos · marca del local · **bonita**, que es lo que ve el cliente · ~~precios del canal elegido~~ **los de la sala, siempre** (Richi, 18-dic; [0194](../decisiones/0194-la-carta-online.md)) · filtros por alérgeno y dieta · idiomas automáticos · agotados en vivo · **los platos destacados**, de M10 (0103) · datos de contacto y enlace a reseña · caché con invalidación por evento · SEO y datos estructurados · **cero cookies**.
 
 **Ya hecho antes:** la dirección y el QR definitivos (entrega O, [0047](../decisiones/0047-lo-que-se-ordena.md)) y **la carta subida** página a página (repaso del 25-sep, 0049). Cuando haya platos, el local elige qué enseña su QR: la carta de Estook, con filtros y agotados, o el diseño que subió.
+
+**Hecho** (18-dic, [0194](../decisiones/0194-la-carta-online.md), migración 0170, con su maqueta aprobada). Carta › Carta online con el enlace y el QR, qué abre el QR y qué se enseña, los botones con su interruptor y **Para llevar** (el envío y el pedido mínimo, en pequeño al final); **cuatro diseños** (Desenfadada, Con fotos, Clásica y De noche) con la vista al momento; la carta del cliente en el idioma de su móvil, con lo agotado al momento (se pregunta cada 20 segundos), el filtro de alérgenos y dietas, y los datos para Google; y **el inglés**, que traduce Fogón y se corrige a mano.
+
+**Falta.** La caché con invalidación por evento (hoy lo agotado se pregunta cada 20 segundos), y medir el segundo de «Terminado cuando» en un móvil de verdad.
+
+**Reglas.** Los precios, siempre los de la sala (Uber y Glovo ponen lo suyo aparte). La carta del QR se lee sin sesión, sin cookies y **sin nada de dentro**: ni costes, ni recetas, ni quién marcó un agotado. **Los alérgenos son los que apunta el local**: sin ninguno apuntado, la carta no dice que no lleve ninguno, y Fogón traduce sin inventarlos. Lo que se corrige a mano en el inglés, Fogón no lo vuelve a tocar.
 
 **Terminado cuando.** Se escanea el QR, la carta aparece en menos de un segundo en el idioma del móvil, y un plato marcado agotado desaparece en menos de treinta segundos.
 

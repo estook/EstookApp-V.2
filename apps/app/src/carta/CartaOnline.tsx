@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { puedeEditar } from '@estook/permisos';
+import { puedeEditar, puedeVer } from '@estook/permisos';
 import { Cargando } from '@estook/ui';
 import { IconoMovil } from '@estook/iconos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { TuCartaSubida } from '../pantallas/TuCartaSubida.tsx';
 import { TuCartaYSuQr } from '../pantallas/TuCartaYSuQr.tsx';
+import { TuCartaOnline } from './TuCartaOnline.tsx';
 import { UberEatsEnLaCarta } from './UberEatsEnLaCarta.tsx';
 import { usarLaCartaEnUber } from './laCartaEnUber.ts';
 
@@ -27,6 +28,7 @@ export function CartaOnline() {
   const uber = usarLaCartaEnUber(true);
   const conUber = uber.data?.conectada === true;
   const enUber = conUber && buscar.get('en') === 'uber';
+  const conLaCarta = puedeVer(permisos, 'app.carta');
 
   return (
     <div className="flex flex-col gap-e4">
@@ -68,6 +70,10 @@ export function CartaOnline() {
         <UberEatsEnLaCarta carta={uber.data} />
       ) : buscar.get('en') === 'uber' && uber.isPending ? (
         <Cargando que="tu carta en Uber Eats" lineas={4} />
+      ) : // La carta online (M12, la 0194): el QR, qué enseña, sus botones y su diseño. Quien no
+      // lleva la carta ve lo de antes: el QR y, si lleva el local, la carta subida.
+      conLaCarta ? (
+        <TuCartaOnline />
       ) : (
         <>
           <TuCartaYSuQr />

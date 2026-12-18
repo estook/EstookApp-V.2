@@ -47,7 +47,13 @@ interface PlatoOnline {
 interface CartaOnline {
   diseno: string;
   abre: string;
-  secciones: { id: string; nombre: string; en: string | null; platos: PlatoOnline[] }[];
+  secciones: {
+    id: string;
+    nombre: string;
+    en: string | null;
+    esBebida: boolean;
+    platos: PlatoOnline[];
+  }[];
   botones: { reservar: string | null; llamar: string | null; web: string | null; filtro: boolean };
   paraLlevar: { envioCentimos: number | null; pedidoMinimoCentimos: number | null } | null;
 }
@@ -138,6 +144,16 @@ describe('la carta online, sin sesión', () => {
     // La comida primero; las bebidas, detrás.
     const nombres = carta.online?.secciones.map((s) => s.nombre) ?? [];
     expect(nombres.indexOf('Entrantes')).toBeLessThan(nombres.indexOf('Cervezas'));
+  });
+
+  it('una sección recién creada con bebidas va con las bebidas, aunque no diga de qué tipo es', async () => {
+    // «Cervezas» se crea sin tipo de bebida: cuenta lo que son sus platos (la Caña, una cerveza).
+    // Antes solo miraba el tipo de la sección, y en De noche salía con la comida (18-dic).
+    const carta = await laCartaPublica();
+    const deBeber = (nombre: string) =>
+      carta.online?.secciones.find((s) => s.nombre === nombre)?.esBebida;
+    expect(deBeber('Cervezas')).toBe(true);
+    expect(deBeber('Entrantes')).toBe(false);
   });
 
   it('no sale nada de dentro: ni costes, ni recetas, ni quién marcó un agotado', async () => {

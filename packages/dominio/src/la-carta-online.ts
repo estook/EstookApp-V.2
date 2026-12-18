@@ -202,6 +202,8 @@ export interface LaCartaOnlineQueSeEnsena {
   readonly menus: readonly MenuDeLaCartaOnline[];
   readonly paginas: readonly string[];
   readonly alergenos: boolean;
+  /** Lo agotado sale apagado; si no, no sale (tampoco lo que se agota con la carta abierta). */
+  readonly agotados: boolean;
   readonly idiomas: boolean;
   readonly botones: LosBotonesDeLaCarta;
   /** Nulo si el local no lo enseña. Con los dos vacíos, sale «Para llevar» sin cifras. */
@@ -257,6 +259,7 @@ export function laQueSeEnsena(
     menus,
     paginas: entera.paginas,
     alergenos: ajustes.alergenos,
+    agotados: ajustes.agotados,
     idiomas: ajustes.idiomas,
     botones: {
       reservar: ajustes.botonReservar ? local.reservar : null,
@@ -408,6 +411,27 @@ export function laBodega(platos: readonly PlatoDeLaCartaOnline[]): FilaDeLaBodeg
 export function esUnaBodega(platos: readonly PlatoDeLaCartaOnline[]): boolean {
   return laBodega(platos).some((f) => f.copa !== null && f.botella !== null);
 }
+
+/**
+ * **Los catorce en inglés**, cortos como los de la sala (`NOMBRE_CORTO_DEL_ALERGENO`): los del anexo II
+ * del Reglamento (UE) 1169/2011 en su versión inglesa, en una palabra o dos.
+ */
+export const NOMBRE_DEL_ALERGENO_EN_INGLES: Readonly<Record<Alergeno, string>> = {
+  gluten: 'Gluten',
+  crustaceos: 'Crustaceans',
+  huevos: 'Egg',
+  pescado: 'Fish',
+  cacahuetes: 'Peanuts',
+  soja: 'Soy',
+  lacteos: 'Milk',
+  frutos_de_cascara: 'Nuts',
+  apio: 'Celery',
+  mostaza: 'Mustard',
+  sesamo: 'Sesame',
+  sulfitos: 'Sulphites',
+  altramuces: 'Lupin',
+  moluscos: 'Molluscs',
+};
 
 // ═══ El idioma ═══════════════════════════════════════════════════════════════
 

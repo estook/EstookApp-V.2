@@ -159,6 +159,9 @@ aceite de girasol va al 10 %).
 
 ## 6 · La carta online (maqueta 3)
 
+> **Construida** en la [0194](0194-la-carta-online.md) (18-dic, migración 0170), con la segunda vuelta de su maqueta:
+> los precios, siempre los de la sala; Para llevar, con su envío y su mínimo; y el inglés que traduce Fogón.
+
 **Adelantada de M12** (Richi, 13-dic: hoy `estook.com/carta/ikatz` enseña «La carta, muy pronto aquí»).
 
 1. **Carta › Carta online**, su pestaña (antes, Carta › «⋯» › «Carta online», [0146](0146-la-reorganizacion-del-11-nov.md),

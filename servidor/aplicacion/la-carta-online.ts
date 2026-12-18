@@ -428,16 +428,23 @@ export async function laCartaEntera(
   });
 
   // Primero la comida y después los tipos de Bebidas, cada uno en el orden de la carta.
+  // Es de beber si lo dice la sección; si no lo dice, si lo son la mayoría de sus platos (lo que
+  // propone Estook para Hacienda): «Cervezas» recién creada ya va con las bebidas.
   const comoSeccion = (s: FilaDeSeccion): SeccionDeLaCartaOnline => {
     const seVe = comoSeVeLaSeccion(s);
+    const suyos = enLaCarta.filter((p) => p.seccionId === s.id);
+    const deBeber = suyos.filter((p) => esUnTipoDeBebida(p.paraHacienda.categoria)).length;
     return {
       id: s.id,
       nombre: s.nombre,
       en: enIngles('seccion_de_carta', s.id),
-      esBebida: esUnTipoDeBebida(s.para_hacienda),
+      esBebida:
+        s.para_hacienda === null
+          ? suyos.length > 0 && deBeber * 2 > suyos.length
+          : esUnTipoDeBebida(s.para_hacienda),
       icono: seVe.icono,
       color: seVe.color,
-      platos: enLaCarta.filter((p) => p.seccionId === s.id).map(comoPlato),
+      platos: suyos.map(comoPlato),
     };
   };
   const todasLasSecciones = secciones.map(comoSeccion).filter((s) => s.platos.length > 0);

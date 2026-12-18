@@ -228,7 +228,7 @@ test('la carta se sube en Carta online, se ve antes de publicarla, y la enseña 
   await entrarEnLaApp(page, ROSA);
   // La carta que subiste, en Carta › Carta online desde la 0190 (antes, en Ajustes › Tu carta).
   await abrirSinQueSeCaiga(page, `${APP}#/carta/carta-online`);
-  const tarjeta = laQueSubiste(page);
+  const tarjeta = await laQueSubiste(page);
   await tarjeta.getByLabel('Elegir el PDF o las fotos de tu carta').setInputFiles({
     name: 'carta.png',
     mimeType: 'image/png',
@@ -255,14 +255,29 @@ test('la carta se sube en Carta online, se ve antes de publicarla, y la enseña 
   // Se deja como estaba: las demás pruebas miran la carta sin páginas.
   await tarjeta.getByRole('button', { name: 'Quitarla' }).click();
   await expect(tarjeta.getByRole('button', { name: 'Subir la carta' })).toBeVisible();
+  // Y el QR vuelve a abrir la carta de Estook, como al empezar.
+  const abre = page.getByRole('radiogroup', { name: 'El QR abre' });
+  await abre.getByRole('radio', { name: 'La carta de Estook' }).click();
+  await expect(abre.getByRole('radio', { name: 'La carta de Estook' })).toBeChecked();
 });
 
-/** La tarjeta «La que subiste» de Carta online. */
-function laQueSubiste(page: Page) {
-  return page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'La que subiste', exact: true }) })
-    .last();
+/**
+ * La tarjeta «La que subiste» de Carta online: desde la carta online (la 0194), se elige en «El QR
+ * abre», y entonces sale en lugar de las secciones de la carta de Estook.
+ */
+async function laQueSubiste(page: Page) {
+  await expect(page.getByRole('region', { name: 'Tu enlace y tu QR' })).toBeVisible({
+    timeout: 15_000,
+  });
+  // En el móvil (menos de 1024 de ancho), «Qué se enseña» va plegado: se abre primero.
+  if ((page.viewportSize()?.width ?? 1280) < 1024) {
+    await page.locator('summary', { hasText: 'Qué se enseña' }).click();
+  }
+  await page
+    .getByRole('radiogroup', { name: 'El QR abre' })
+    .getByRole('radio', { name: 'La que subiste' })
+    .click();
+  return page.getByRole('region', { name: 'La que subiste' });
 }
 
 /** Una página de carta de verdad, pintada en el navegador: un PNG de 800 × 1100. */
@@ -288,7 +303,7 @@ test('una carta en PDF se pasa a páginas en el navegador, una por hoja', async 
   await entrarEnLaApp(page, ROSA);
   // La carta que subiste, en Carta › Carta online desde la 0190 (antes, en Ajustes › Tu carta).
   await abrirSinQueSeCaiga(page, `${APP}#/carta/carta-online`);
-  const tarjeta = laQueSubiste(page);
+  const tarjeta = await laQueSubiste(page);
   await tarjeta.getByLabel('Elegir el PDF o las fotos de tu carta').setInputFiles({
     name: 'carta.pdf',
     mimeType: 'application/pdf',

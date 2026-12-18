@@ -1935,6 +1935,7 @@ export type {
 // ── M12 · La carta online (0185, apartado 6; la maqueta aprobada el 18-dic) ────
 export {
   DISENOS_DE_LA_CARTA,
+  NOMBRE_DEL_ALERGENO_EN_INGLES,
   NOMBRE_DEL_DISENO,
   SIN_FILTRO,
   TEXTOS_POR_TRADUCCION,

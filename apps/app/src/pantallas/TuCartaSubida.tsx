@@ -33,7 +33,14 @@ type Paso =
   | { readonly que: 'viendo'; readonly paginas: readonly PaginaLista[] }
   | { readonly que: 'subiendo'; readonly van: number; readonly de: number };
 
-export function TuCartaSubida({ titulo = 'Tu carta' }: { readonly titulo?: string } = {}) {
+export function TuCartaSubida({
+  titulo = 'Tu carta',
+  alCambiar,
+}: {
+  readonly titulo?: string;
+  /** Al publicarla o quitarla (Carta online vuelve a leer lo que abre el QR, la 0194). */
+  readonly alCambiar?: () => void;
+} = {}) {
   const { cliente, yo, permisos } = usarSesion();
   const cache = useQueryClient();
   const elegir = useRef<HTMLInputElement>(null);
@@ -101,6 +108,7 @@ export function TuCartaSubida({ titulo = 'Tu carta' }: { readonly titulo?: strin
       return;
     }
     await cache.invalidateQueries({ queryKey: clave });
+    alCambiar?.();
     setPaso({ que: 'mirando' });
   }
 
@@ -112,6 +120,7 @@ export function TuCartaSubida({ titulo = 'Tu carta' }: { readonly titulo?: strin
       return;
     }
     await cache.invalidateQueries({ queryKey: clave });
+    alCambiar?.();
   }
 
   return (

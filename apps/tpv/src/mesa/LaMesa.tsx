@@ -31,7 +31,7 @@ import {
   loQueVale,
   type Borrador,
 } from '../logica/comanda.ts';
-import { elPase } from '../logica/laCuenta.ts';
+import { elPase, losDelFinal } from '../logica/laCuenta.ts';
 import { lasUnidades, laNotaDelPase, losPasesDeLaComanda } from '../logica/laComanda.ts';
 import { eurosConSimbolo } from '../logica/texto.ts';
 import { irAlPlano } from '../navegar.ts';
@@ -184,7 +184,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
     datos.platos
       .filter((p) => p.estado === 'sin_mandar' && p.parteDe === null)
       .reduce((suma, p) => suma + p.cantidad, 0);
-  const grupos = losPasesDeLaComanda(datos, borrador);
+  const grupos = losPasesDeLaComanda(datos, borrador, losDelFinal(carta.data));
   const total =
     datos.totalCentimos +
     loQueVale(borrador) +

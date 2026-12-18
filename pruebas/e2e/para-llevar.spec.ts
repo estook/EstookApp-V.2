@@ -290,7 +290,23 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
   await expect(ane).toBeVisible({ timeout: 15_000 });
   await expect(ane).toContainText(/Sale a las \d{2}:\d{2}/);
   await expect(ane).toContainText('2.º B');
+  // **La impresora** (0185, 7), a la izquierda de «Pedido listo» y a su altura, sin salirse. Sin
+  // impresora en el local, lo dice; que salgan la comanda y el ticket lo mira
+  // `reimprimir-y-los-cafes.prueba.ts`.
+  const laImpresora = ane.getByRole('button', { name: 'Reimprimir', exact: true });
+  const suCaja = await laImpresora.boundingBox();
+  const laDeListo = await ane
+    .getByRole('button', { name: 'Pedido listo', exact: true })
+    .boundingBox();
+  expect(suCaja?.y).toBe(laDeListo?.y);
+  expect(suCaja?.height).toBe(laDeListo?.height);
+  expect((suCaja?.x ?? 0) + (suCaja?.width ?? 0)).toBeLessThan(laDeListo?.x ?? 0);
+  expect(await loQueSeSale(ane)).toEqual([]);
   await foto('05-en-curso');
+  await laImpresora.click();
+  await expect(page.getByText(/De este pedido no hay nada que imprimir/)).toBeVisible({
+    timeout: 15_000,
+  });
   await ane.getByRole('button', { name: 'Pedido listo', exact: true }).click();
   // **La cocina no lo ha tachado: se pregunta** (0187), con la lista, y no se pierde de un toque.
   const sinTachar = page.getByRole('dialog', { name: 'La cocina no lo ha marcado como listo' });
@@ -305,6 +321,7 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
     timeout: 15_000,
   });
   await expect(ane).toContainText('Listo para salir');
+  await expect(ane.getByRole('button', { name: 'Reimprimir', exact: true })).toBeVisible();
   // **Tocar la tarjeta enseña la comanda ahí mismo** (0187): lo que va en la bolsa, bebidas incluidas.
   await ane.getByText('Listo para salir').first().click();
   await expect(ane).toContainText('Caña');

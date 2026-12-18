@@ -104,6 +104,12 @@ IVA por modo, el 5)
 - Cambia en la Carta un nombre y un precio con la venta rápida abierta: **salen en la caja al momento**.
 - Vende **sin internet**, cambia el precio y vuelve a conectar: la venta sube **a lo que cobraste**.
 
+**A10 · Los cafés y las copas, al final, y Reimprimir** ([sus pasos](pasos-de-reimprimir-y-los-cafes.md), del 4 al 7,
+**con su API antes**; sin migración)
+
+- En una mesa, pide un café y después un postre: el café va en **«Cafés y copas», el último**.
+- En **Para llevar**, la impresora de la tarjeta vuelve a sacar la comanda y, si está cobrado, la copia del ticket.
+
 ## B · El encargo por teléfono: se cobra después (toca dinero)
 
 **B1 · El tablero** ([para llevar del local](pasos-de-para-llevar-del-local.md), el 5; tres fallos, el 7)

@@ -526,10 +526,10 @@ HECHO       L · La limpieza: fuera Cuaderno, Pulse, Costes, Tareas y las pesta�
 AHORA       → M29 · 1 · 1 · Para llevar del local (0181, hecha)
             → M29 · 1 · 2 · Uber Eats, los pedidos (0183, hecha; falta la tienda de prueba)
             → M29 · Glovo · 1 · Los pedidos (0184, hecha; falta el acceso de Glovo)
-            → El IVA de cada plato (0185: 1 · 1 a 1 · 3, hechas)
+            → El IVA de cada plato (0185: 1 · 1 a 1 · 4, hechas)
             → La Carta en su sitio (0190: la Carta en cuatro, los tipos de bebida, los tres caminos)
             → M29 · 2 · Uber Eats en Carta online (0190: la carta, lo agotado y las ofertas)
-            → M12 · La carta online (0194, hecha) → la 1 · 4 y M29 · Glovo · 2
+            → M12 · La carta online (0194, hecha) → M29 · Glovo · 2 (cuando Glovo dé el acceso)
             → AUDITORÍA de Estook TPV, con M29 dentro, sin nada en medio
             → Estook Pay · 2 (0161) → T8 · Android → AUDITORÍA 2
 PERSONAS    → (M13 y M14, en la Ampliación) → M15 · Fichajes → M16b · APPCC

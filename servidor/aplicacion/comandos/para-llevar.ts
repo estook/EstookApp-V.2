@@ -3,9 +3,12 @@ import {
   TOPES_DE_LOS_MINUTOS_DEL_AMBAR,
   TOPES_DE_LOS_MINUTOS_DE_PREPARACION,
   enEuros,
+  sePuedeEntregar,
   type Centimos,
 } from '@estook/dominio';
 import { tocarElServicio } from '../al-segundo.ts';
+import { comoEsta, imprimirElDocumento, lasHistorias, losDocumentos } from '../emitir.ts';
+import { laComandaALaCola } from '../impresion.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import {
   MOTIVO_DE_VOLVER_SIN_COBRAR,
@@ -25,6 +28,7 @@ import { apuntarElListo, decirLosListos, mandarElTiempoAUber } from '../uber-eat
  * **Para llevar** (M29 · 1 · 1; decisiones 0180 y 0181): lo que se hace desde el tablero.
  *
  *   listo_para_llevar          «Listo»: sale de la cocina y de la barra, y pasa a Acabados
+ *   reimprimir_el_pedido       La impresora de cada tarjeta: la comanda y el ticket, otra vez (0185, 7)
  *   entregar_el_pedido         «Pedido entregado» y «Entregado»: la rápida pagada sale (0187)
  *   volver_sin_cobrar          La rápida que no se cobra vuelve al ticket sin ir a cocina (0187)
  *   guardar_las_integraciones  Ajustes › Integraciones: el tiempo de preparación y el ámbar
@@ -112,6 +116,68 @@ const entradaDeLasIntegraciones = z
     message: 'El ámbar avisa antes de que se acabe el tiempo: menos minutos que la preparación.',
     path: ['minutos_del_ambar'],
   });
+
+/**
+ * **«Reimprimir»** (0185, apartado 7; Richi, 13-dic): la impresora de cada tarjeta de En curso y de
+ * Acabados. Vuelve a sacar **la comanda** (cocina y barra, la que trabaje en papel) y **el ticket** de lo
+ * cobrado, las dos marcadas «COPIA». Todo sale de lo que Estook ya tiene: no se llama a ninguna
+ * plataforma ni se emite nada, y **el documento emitido no se toca** (Anexo, capítulo 9).
+ *
+ * Un pedido sin cobrar, o de una plataforma que no da ticket de Estook (0183), saca solo la comanda.
+ */
+export const reimprimirElPedido = comando<
+  { cuenta_id: string },
+  { readonly comanda: boolean; readonly ticket: boolean }
+>({
+  nombre: 'reimprimir_el_pedido',
+  entrada: z.object({ cuenta_id: id }).strict(),
+  exige: 'accion.tomar_nota',
+  enElTpv: 'solo',
+
+  async ejecutar(contexto, entrada) {
+    const localId = elLocalDelServicio(contexto);
+    const cuenta = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
+    if (cuenta.tipo !== 'para_llevar' && cuenta.tipo !== 'reparto') {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'Solo se reimprime así un pedido para llevar: el de una mesa, desde su «⋯».',
+      });
+    }
+    const mandados = (await losPlatos(contexto, [cuenta.id])).filter(
+      (l) => l.mandada_en !== null && l.quitada_en === null,
+    );
+    const papeles = await laComandaALaCola(contexto, localId, cuenta.id, {
+      que: 'nueva',
+      lineaIds: mandados.map((l) => l.id),
+      copia: true,
+    });
+    // Como sistema: quien prepara los pedidos puede no tener permiso para hojear los tickets, y aquí no
+    // los ve: solo sale por la impresora la copia del de **este pedido de este local**.
+    const tickets = await enNombreDelSistema(contexto, async () => {
+      const cobros = await contexto.sql<{ id: string }[]>`
+        select documento_id::text as id from estook.cobro
+         where cuenta_id = ${cuenta.id}::uuid and local_id = ${localId}::uuid
+         order by cobrado_en
+      `;
+      const ids = cobros.map((c) => c.id);
+      const historias = await lasHistorias(contexto, ids);
+      let salen = 0;
+      for (const doc of await losDocumentos(contexto, ids)) {
+        const h = historias.get(doc.id);
+        // El que Hacienda rechazó o está anulado no se da a nadie (Anexo 4.11).
+        if (h === undefined || !sePuedeEntregar(comoEsta(doc, h))) continue;
+        if (await imprimirElDocumento(contexto, doc, h, true)) salen += 1;
+      }
+      return salen;
+    });
+    if (papeles === 0 && tickets === 0) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque:
+          'De este pedido no hay nada que imprimir: la cocina trabaja con pantalla, o tu local no tiene impresora. Se añade en Ajustes del TPV › Impresoras y cajón.',
+      });
+    }
+    return { comanda: papeles > 0, ticket: tickets > 0 };
+  },
+});
 
 export const guardarLasIntegraciones = comando<
   z.infer<typeof entradaDeLasIntegraciones>,

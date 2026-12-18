@@ -190,6 +190,26 @@ export function elNombreDelPedido(p: Pick<PedidoParaLlevar, 'nombre' | 'codigo'>
   return nombre.endsWith(detras) ? nombre.slice(0, -detras.length) : nombre;
 }
 
+/** Lo que ha salido por la impresora al reimprimir un pedido (`reimprimir_el_pedido`). */
+export interface LoReimpreso {
+  readonly comanda: boolean;
+  readonly ticket: boolean;
+}
+
+/** «Marta R.: la comanda y el ticket, impresos otra vez»: solo lo que de verdad ha salido (0185, 7). */
+export function loQueSeHaReimpreso(
+  p: Pick<PedidoParaLlevar, 'nombre' | 'codigo'>,
+  lo: LoReimpreso,
+): string {
+  const que =
+    lo.comanda && lo.ticket
+      ? 'la comanda y el ticket, impresos otra vez'
+      : lo.ticket
+        ? 'el ticket, impreso otra vez'
+        : 'la comanda, impresa otra vez';
+  return `${p.nombre === null ? 'El pedido' : elNombreDelPedido(p)}: ${que}.`;
+}
+
 /** La hora a la que estará listo si se acepta ahora: el tiempo del local, más el retraso puesto. */
 export function laHoraDeListo(
   ahora: number,

@@ -8,6 +8,8 @@ import {
   esElPan,
   esPanOAgua,
   laPaginaDeSiempre,
+  laSeccionSaleAlFinal,
+  saleAlFinalDeLaComida,
   loQueProponeElNombre,
   loQueValeEnElBoton,
   esUnCafe,
@@ -112,6 +114,24 @@ describe('el pan, el agua y los cafés, en su página de siempre (0112)', () => 
     // Si ya está en su sección, se queda en su página.
     expect(laPaginaDeSiempre('Pan', 'Pan y agua')).toBeNull();
     expect(laPaginaDeSiempre('Cortado', 'Cafés e infusiones')).toBeNull();
+  });
+
+  it('lo que sale al final: lo dice su tipo, y un café fuera de los suyos, su nombre (0185, 5.4)', () => {
+    const sale = (plato: string, nombre: string, saleAlFinal: boolean) =>
+      saleAlFinalDeLaComida(plato, { nombre, saleAlFinal });
+    expect(sale('Gin-tonic', 'Copas y cócteles', true)).toBe(true);
+    expect(sale('Cortado', 'Bebidas', false)).toBe(true);
+    expect(saleAlFinalDeLaComida('Infusión de manzanilla', null)).toBe(true);
+    expect(sale('Caña', 'Cervezas', false)).toBe(false);
+    expect(sale('Tarta de café', 'Postres', false)).toBe(false);
+    for (const s of ['Cafés', 'Copas y cócteles', 'Licores y chupitos', 'Digestivos']) {
+      expect(laSeccionSaleAlFinal(s), s).toBe(true);
+    }
+    for (const s of ['Bebidas', 'Cervezas', 'Vinos y cava', 'Postres']) {
+      expect(laSeccionSaleAlFinal(s), s).toBe(false);
+    }
+    // El dueño dijo que sus cafés salen con la comida (un bar de desayunos): manda él.
+    expect(sale('Cortado', 'Cafés e infusiones', false)).toBe(false);
   });
 
   it('el pan de la mesa, para «Pan para 4»', () => {

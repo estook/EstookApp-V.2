@@ -225,6 +225,8 @@ export interface SalidaLoDeLlevar {
     readonly cancelados: readonly PedidoDeGlovoEnNuevos[];
   };
   readonly suenaEn: 'todos' | 'caja';
+  /** Esta API sabe volver a imprimir un pedido (0185, 7): con una de antes, el botón no sale. */
+  readonly reimprime: true;
   /** Lo que se hace, y lo programado que aún no le toca: el aparato los separa con su reloj. */
   readonly enMarcha: readonly PedidoParaLlevar[];
   /** Listo, esperando a que lo recojan o a que vuelva el repartidor para cobrarlo. */
@@ -648,6 +650,7 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
       uber,
       glovo: deGlovo.enElTablero,
       suenaEn: minutos.suenaEn,
+      reimprime: true,
       enMarcha: pedidos.filter((p) => !p.listo).sort(porSuHora),
       listos: pedidos.filter((p) => p.listo).sort(porSuHora),
       salieron: salieron.map((s) => ({

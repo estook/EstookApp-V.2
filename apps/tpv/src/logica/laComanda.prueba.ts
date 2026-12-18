@@ -113,6 +113,45 @@ describe('la comanda, por pases y en el orden de sus pestañas', () => {
     expect(grupos.map((g) => [g.nombre, g.lineas.length])).toEqual([['Bebidas', 1]]);
   });
 
+  it('los cafés y las copas, en su grupo y siempre los últimos, detrás del postre y del P3 (0185, 5.4)', () => {
+    const alFinal = new Set(['cafe', 'copa']);
+    const deBarra = { destino: 'barra', pase: null } as const;
+    const grupos = losPasesDeLaComanda(
+      unaMesa([
+        { ...deBarra, platoId: 'cafe', nombre: 'Cortado', precioCentimos: 160, estado: 'salio' },
+        { ...deBarra, platoId: 'cana', nombre: 'Caña', precioCentimos: 250, estado: 'salio' },
+        { pase: PASE_DEL_POSTRE, nombre: 'Flan' },
+        { pase: 3, nombre: 'Croquetas' },
+      ]),
+      [nueva({ ...deBarra, platoId: 'copa', nombre: 'Gin-tonic', precioCentimos: 900 })],
+      alFinal,
+    );
+    expect(grupos.map((g) => g.nombre)).toEqual(['Bebidas', 'Postre', 'P3', 'Cafés y copas']);
+    const ultimo = grupos.at(-1);
+    expect(ultimo?.lineas.map((l) => [l.nombre, l.nueva])).toEqual([
+      ['Cortado', false],
+      ['Gin-tonic', true],
+    ]);
+    expect(ultimo?.sumaCentimos).toBe(1060);
+    // No es un pase: no se marcha ni espera, y lo que se toca sigue yendo a Bebidas.
+    expect(ultimo?.marchar).toBeNull();
+    expect(ultimo?.pestana).toBe('bebidas');
+  });
+
+  it('un café que prepara la cocina va en su pase, y con una API de antes todo sigue en Bebidas', () => {
+    const cafe = { platoId: 'cafe', nombre: 'Café irlandés' };
+    expect(
+      losPasesDeLaComanda(unaMesa([{ ...cafe, pase: 2 }]), [], new Set(['cafe'])).map(
+        (g) => g.nombre,
+      ),
+    ).toEqual(['P2']);
+    expect(
+      losPasesDeLaComanda(unaMesa([{ ...cafe, destino: 'barra', pase: null }]), []).map(
+        (g) => g.nombre,
+      ),
+    ).toEqual(['Bebidas']);
+  });
+
   it('salido entero de cocina es «Listo»; marcado servido en la sala, «Servido»', () => {
     const salio = { numero: 1, marchadoEn: 'ya', haSalido: true };
     expect(losPasesDeLaComanda(unaMesa([{ estado: 'salio' }], [salio]), [])[0]?.como).toBe('listo');

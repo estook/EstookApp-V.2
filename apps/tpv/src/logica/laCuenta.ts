@@ -1,5 +1,5 @@
 import { comoSeLeeElPeso, elNombreDelPase, lasAlergiasQueLleva } from '@estook/dominio';
-import type { EstadoDelPlato, LaMesa, PlatoDeLaCuenta } from '../datos/tipos.ts';
+import type { EstadoDelPlato, LaCartaDeLaSala, LaMesa, PlatoDeLaCuenta } from '../datos/tipos.ts';
 import type { Borrador, LineaNueva } from './comanda.ts';
 import { elPaseDeLaComida } from './losPases.ts';
 import { lasUnidadesPagadas } from './loPagado.ts';
@@ -10,7 +10,8 @@ import { lasUnidadesPagadas } from './loPagado.ts';
  *   1. **Bebidas**, lo de la barra.
  *   2. **Los menús**: cuántos y a cuánto (lo que se cobra).
  *   3. **P1, P2… y el postre**, cada uno con cómo va: en espera, en marcha o ha salido todo.
- *   4. **Lo nuevo**, sin mandar, abajo, que es lo que el camarero tiene entre manos.
+ *   4. **Cafés y copas** (0185, 5.4): lo de la barra que se toma al acabar.
+ *   5. **Lo nuevo**, sin mandar, abajo, que es lo que el camarero tiene entre manos.
  *
  * Lo quitado sale tachado en su sitio, con su motivo: nadie tiene que preguntar dónde
  * fue a parar el pollo.
@@ -55,6 +56,23 @@ export interface LineaALaVista {
    * pagadas». Sin él, nada pagado.
    */
   readonly pagadas?: number;
+}
+
+/** El último grupo de la cuenta (0185, 5.4): los cafés, las copas y los licores. */
+export const CAFES_Y_COPAS = 'Cafés y copas';
+export const NADA_AL_FINAL: ReadonlySet<string> = new Set();
+
+/** Los platos que salen al final, como los dice la carta. Una API de antes no los dice: ninguno. */
+export function losDelFinal(carta: LaCartaDeLaSala | undefined): ReadonlySet<string> {
+  return carta?.alFinal === undefined ? NADA_AL_FINAL : new Set(carta.alFinal);
+}
+
+/** Si va en «Cafés y copas»: lo que no es de cocina y su carta dice que sale al final. */
+export function esDelFinal(
+  l: { readonly platoId: string | null; readonly destino: 'cocina' | 'barra' | 'ninguno' },
+  alFinal: ReadonlySet<string>,
+): boolean {
+  return l.destino !== 'cocina' && l.platoId !== null && alFinal.has(l.platoId);
 }
 
 export type ComoVaElPase = 'en_espera' | 'en_marcha' | 'ha_salido';
@@ -150,6 +168,7 @@ const COMO_VA: Record<ComoVaElPase, string> = {
 export function losGruposDeLaCuenta(
   mesa: LaMesa | undefined,
   borrador: Borrador,
+  alFinal: ReadonlySet<string> = NADA_AL_FINAL,
 ): GrupoDeLaCuenta[] {
   const platos = mesa?.platos ?? [];
   const yaMandados = platos.filter((p) => p.estado !== 'sin_mandar');
@@ -164,7 +183,9 @@ export function losGruposDeLaCuenta(
     return cuantas === undefined ? linea : { ...linea, pagadas: cuantas };
   };
 
-  const bebidas = yaMandados.filter((p) => p.destino === 'barra' && p.parteDe === null);
+  const delFinal = yaMandados.filter((p) => p.destino === 'barra' && esDelFinal(p, alFinal));
+  const deBeber = yaMandados.filter((p) => p.destino === 'barra' && !esDelFinal(p, alFinal));
+  const bebidas = deBeber.filter((p) => p.parteDe === null);
   if (bebidas.length > 0) {
     grupos.push({
       clave: 'bebidas',
@@ -208,7 +229,7 @@ export function losGruposDeLaCuenta(
   }
 
   // Las bebidas de un menú van con su menú en la barra: se ven con las bebidas.
-  const bebidasDelMenu = yaMandados.filter((p) => p.destino === 'barra' && p.parteDe !== null);
+  const bebidasDelMenu = deBeber.filter((p) => p.parteDe !== null);
   if (bebidasDelMenu.length > 0) {
     const primero = grupos.find((g) => g.clave === 'bebidas');
     const lineas = [...(primero?.lineas ?? []), ...bebidasDelMenu.map(deLaApiConAlergias)];
@@ -217,6 +238,15 @@ export function losGruposDeLaCuenta(
     } else {
       grupos[grupos.indexOf(primero)] = { ...primero, lineas };
     }
+  }
+
+  if (delFinal.length > 0) {
+    grupos.push({
+      clave: 'al_final',
+      titulo: CAFES_Y_COPAS,
+      como: null,
+      lineas: delFinal.map(deLaApiConAlergias),
+    });
   }
 
   const nuevas = [

@@ -1,7 +1,7 @@
 # 0185 · El IVA de cada plato, las bebidas en su sitio y la carta online
 
 **Fecha:** 13 de diciembre de 2026
-**Estado:** **aprobada el 13-dic, con sus cuatro maquetas** («ok quedan aprobadas»); **la 1 · 1, en producción** (#272, migraciones 0163 y 0164, API 160/441, comprobado el 13-dic); **la 1 · 2, en producción** (#273, sin migración; apartado 10); **la 1 · 3, hecha en su pull request** (14-dic, migración 0165; apartado 11). Richi dio el visto bueno a la idea el 13-dic
+**Estado:** **aprobada el 13-dic, con sus cuatro maquetas** («ok quedan aprobadas»); **la 1 · 1, en producción** (#272, migraciones 0163 y 0164, API 160/441, comprobado el 13-dic); **la 1 · 2, en producción** (#273, sin migración; apartado 10); **la 1 · 3, hecha en su pull request** (14-dic, migración 0165; apartado 11); **la 1 · 4, hecha en su pull request** (18-dic, sin migración; apartado 12). Richi dio el visto bueno a la idea el 13-dic
 («manos a la obra») tras la auditoría de cómo se añaden las bebidas, los cafés y las copas; pidió además
 adelantar la carta online y meter «Para llevar» en la venta rápida con su IVA. Ese mismo día añadió: **quitar
 Canales de la Carta**, **Análisis** arriba en el móvil y **el alta del almacén por pasos**, «ordenado y
@@ -374,3 +374,35 @@ mañana»). La prueba lleva ahora su reloj; **el programa no cambia**.
 26. **«Se guarda X sin IVA»** sigue debajo del precio cuando se escribe con IVA, y la línea que resume el formato
     al elegir por unidades: los dos estaban antes y ayudan.
 27. **«Precio del barril»**: el barril entra en «Cómo viene» junto a caja, saco, garrafa, bidón y bolsa.
+
+## 12 · La 1 · 4 · Reimprimir, y los cafés y las copas al final, hecha
+
+**18 de diciembre de 2026**, en su pull request, **sin migración**: «cuándo sale» cada tipo de bebida se guarda
+desde la 0166.
+
+**«Reimprimir»** (apartado 7). La impresora, en cada tarjeta de **En curso** y de **Acabados**, a la izquierda de
+su botón, en Para llevar del local, Uber Eats y Glovo. Saca otra vez **la comanda** (cocina y barra, la que trabaje
+en papel) y **el ticket** de lo cobrado, los dos marcados como copia. **No emite nada ni cambia el documento**
+(Anexo, capítulo 9), y no se llama a ninguna plataforma. El aviso dice lo que ha salido.
+
+**«Cafés y copas»** (5.4). En la mesa, en el comandero y en la venta rápida, los cafés, las copas y los licores van
+a su grupo, **siempre el último**, en su recuadro tostado, como en la maqueta 2. Se tocan como cualquier bebida,
+van a la barra en cuanto se mandan y no esperan al postre. **Manda el tipo** de Carta › Bebidas («al final» o «con
+la comida»); un café que está en otra sección, por su nombre.
+
+**El efecto rebote, mirado**: la cuenta de la mesa y la hoja que se abre al tocarla (las dos usan el mismo grupo);
+lo de cocina no se mueve nunca (unas «Copas de helado» siguen en el postre); la barra y su pantalla, igual que
+antes; la caja con una API de antes, que no dice qué sale al final, enseña todo en «Bebidas», como hoy; y las
+tres maneras de crear una sección (a mano, al leer la carta y desde el TPV), que no decían cuándo sale.
+
+**Lo que decidió la IA**, para que Richi lo mire (sigue el apartado 11):
+
+28. **Un pedido de Uber o Glovo saca solo la comanda**: Estook no da ticket de esos pedidos, que los factura la
+    plataforma ([0183](0183-m29-1-2-uber-eats-los-pedidos.md)).
+29. **Lo puede quien toma nota**, aunque no pueda hojear los tickets: prepara la bolsa y no ve ninguno, solo sale
+    la copia de ese pedido.
+30. **No está en los programados ni en la lista de «Entregados»**: lo programado aún no se ha mandado, y la copia
+    de un ticket de antes se saca en Tickets, como hoy.
+31. **Una sección «Cafés» o «Licores» creada sin decir cuándo sale** nace «al final», con las mismas palabras
+    que usó la 0166. Se cambia en Carta › Bebidas.
+32. **La hoja «Servido» sigue diciendo «Bebidas»**: es para marcar lo que se lleva a la mesa, y ahí no estorba.

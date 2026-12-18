@@ -21,6 +21,7 @@ import {
   comoSeVeElNombre,
   comoSeVeLaSeccion,
   laPaginaDeSiempre,
+  saleAlFinalDeLaComida,
   loQueProponeElNombre,
   loQueValeEnElBoton,
   type CategoriaFiscal,
@@ -1351,6 +1352,11 @@ export interface SalidaLaCartaDeLaSala {
   readonly menus: readonly MenuDeLaSala[];
   /** Los tipos del local hoy (0185, 1 · 2): nulo si no se sabe el del servicio. */
   readonly iva: LosTiposDelLocal | null;
+  /**
+   * **Lo que sale al final** (0185, 5.4): los cafés, las copas y los licores, por su id. En la cuenta
+   * van a «Cafés y copas», el último grupo, estén o no en un botón y aunque ya no estén en la carta.
+   */
+  readonly alFinal: readonly string[];
   /** Esta API entiende a cuánto se vendió sin internet (0197): una de antes lo rechazaría. */
   readonly subeLoVendido: true;
 }
@@ -1379,9 +1385,12 @@ export const laCartaDeLaSala = consulta<Record<string, never>, SalidaLaCartaDeLa
             nombre: string;
             color: ColorDeLaBotonera | null;
             icono: IconoDeLaSeccion | null;
+            al_final: boolean;
           }[]
         >`
-        select id::text as id, nombre, color, icono from estook.seccion_de_carta
+        select id::text as id, nombre, color, icono,
+               coalesce((to_jsonb(s) ->> 'sale_al_final')::boolean, false) as al_final
+          from estook.seccion_de_carta s
          where local_id = ${localId}::uuid
          order by orden, nombre
       `,
@@ -1593,6 +1602,26 @@ export const laCartaDeLaSala = consulta<Record<string, never>, SalidaLaCartaDeLa
         })),
       });
     }
-    return { hoy, montada, paginas, recomendados, menus: delMenu, iva, subeLoVendido: true };
+    const seccionDe = new Map(
+      secciones.map((s) => [s.id, { nombre: s.nombre, saleAlFinal: s.al_final }]),
+    );
+    const alFinal = platos
+      .filter((p) =>
+        saleAlFinalDeLaComida(
+          p.nombre,
+          p.seccionId === null ? null : (seccionDe.get(p.seccionId) ?? null),
+        ),
+      )
+      .map((p) => p.id);
+    return {
+      hoy,
+      montada,
+      paginas,
+      recomendados,
+      menus: delMenu,
+      iva,
+      alFinal,
+      subeLoVendido: true,
+    };
   },
 });

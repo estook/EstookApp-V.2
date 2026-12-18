@@ -8,6 +8,7 @@ import {
   LAS_PAGINAS_DE_SIEMPRE,
   QUIEN_LO_PREPARA,
   laPaginaDeSiempre,
+  laSeccionSaleAlFinal,
   loQueProponeElNombre,
   type PaginaDeSiempre,
 } from '@estook/dominio';
@@ -649,11 +650,12 @@ export async function crearElProductoEnLaPagina(
       seccion[0]?.id ??
       (
         await contexto.sql<{ id: string }[]>`
-          insert into estook.seccion_de_carta (local_id, nombre, orden)
+          insert into estook.seccion_de_carta (local_id, nombre, orden, sale_al_final)
           values (
             ${localId}::uuid, ${pagina.nombre},
             coalesce((select max(orden) + 1 from estook.seccion_de_carta
-                       where local_id = ${localId}::uuid), 0)
+                       where local_id = ${localId}::uuid), 0),
+            ${laSeccionSaleAlFinal(pagina.nombre)}
           )
           returning id::text as id
         `

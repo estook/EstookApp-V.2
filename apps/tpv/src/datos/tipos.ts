@@ -370,6 +370,8 @@ export interface LaCartaDeLaSala {
   readonly menus: readonly MenuDeLaSala[];
   /** Los tipos del local (0185, 1 · 2). Una API de antes no los dice. */
   readonly iva?: LosTiposDelLocal | null;
+  /** Los cafés, las copas y los licores (0185, 5.4), por su id. Una API de antes no los dice. */
+  readonly alFinal?: readonly string[];
   /** Si la API entiende a cuánto se vendió sin internet (0197). Una de antes no lo dice. */
   readonly subeLoVendido?: boolean;
 }
@@ -1032,6 +1034,8 @@ export interface LoDeLlevar {
   readonly glovo?: GlovoEnElTablero;
   /** Dónde suena el aviso de un pedido nuevo: en todos los aparatos o solo en la caja. */
   readonly suenaEn?: 'todos' | 'caja';
+  /** Si la API sabe volver a imprimir un pedido (0185, 7). Una de antes no, y el botón no sale. */
+  readonly reimprime?: boolean;
   readonly enMarcha: readonly PedidoParaLlevar[];
   readonly listos: readonly PedidoParaLlevar[];
   readonly salieron: readonly {

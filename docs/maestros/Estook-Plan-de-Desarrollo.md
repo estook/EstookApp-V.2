@@ -530,7 +530,8 @@ AHORA       → M29 · 1 · 1 · Para llevar del local (0181, hecha)
             → La Carta en su sitio (0190: la Carta en cuatro, los tipos de bebida, los tres caminos)
             → M29 · 2 · Uber Eats en Carta online (0190: la carta, lo agotado y las ofertas)
             → M12 · La carta online (0194, hecha) → M29 · Glovo · 2 (cuando Glovo dé el acceso)
-            → AUDITORÍA de Estook TPV, con M29 dentro, sin nada en medio
+            → La lista del 19-dic, en seis partes (0199) → Servicio y Negocio (0191)
+            → AUDITORÍA de Estook TPV, con M29 dentro
             → Estook Pay · 2 (0161) → T8 · Android → AUDITORÍA 2
 PERSONAS    → (M13 y M14, en la Ampliación) → M15 · Fichajes → M16b · APPCC
 LA CARTA    → M11 · La carta para imprimir (la online, adelantada a AHORA)

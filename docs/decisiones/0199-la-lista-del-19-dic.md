@@ -1,0 +1,275 @@
+# 0199 · La lista del 19-dic: fallos y mejoras, por partes, antes de Servicio y Negocio
+
+**Fecha:** 19 de diciembre de 2026
+**Estado:** el plan, escrito. **Sin código**: se programa parte a parte cuando Richi dé el visto bueno.
+**Sale de:** Richi, 19-dic, con cuatro capturas: «reorganiza esto, traza un plan por puntos y secciones»,
+«es importante no romper otras cosas», «documenta eso y agrega antes de lo siguiente esta lista de mejoras».
+**Cambia el orden de:** la [0193](0193-lo-vendido-por-las-plataformas.md) (Servicio y Negocio era lo siguiente).
+**Cambiará, al construirla:** la [0149](0149-m20-1-lo-vendido-baja.md) (cuándo baja el género, parte 4) y la
+[0145](0145-cobrar-en-la-mesa-y-negocio-ventas.md) (la pregunta «¿En qué caja va?», parte 1).
+
+> **Cómo se lee.** Cada punto lleva **qué pidió**, **qué hay hoy**, **qué se hará** y **qué vigilar** (el
+> efecto rebote, 0186). «Visto en el código» es leído y localizado. «Por reproducir» es lo más probable, sin
+> comprobar todavía: se reproduce antes de arreglarlo.
+
+## 1 · El orden
+
+| Parte | Qué                                         | Puntos  | Maqueta antes             | Base de datos |
+| ----- | ------------------------------------------- | ------- | ------------------------- | ------------- |
+| **1** | **El servicio sin tropiezos** (Estook TPV)  | 1 a 5   | Solo la marca de bebidas  | No            |
+| **2** | **Arreglos de Estook y del TPV**            | 6 a 13  | Solo Productos y precios  | No            |
+| **3** | **Compras**: pedir, registrar y los precios | 14 a 17 | **Sí, entera**            | Seguramente   |
+| **4** | **El almacén baja al mandar a cocina**      | 18 y 19 | Sí, las preguntas del TPV | **Sí**        |
+| **5** | **Equipo**: incidencias, vacaciones, nómina | 20 a 22 | **Sí**                    | Seguramente   |
+| **6** | **Los menús, las fotos y el alta**          | 23 a 25 | **Sí**                    | Seguramente   |
+
+Cada parte es una entrega con su pull request, o dos si sale grande. Después, **Servicio y Negocio** (0191).
+
+**Por qué este orden.** Primero, lo que para un cobro. Después, lo pequeño, que se nota enseguida y no toca
+nada delicado. Compras antes que el almacén, para que lo que entra esté bien cuando cambie cómo sale. La 4 va
+sola: toca los números de todo lo vendido. La 5 y la 6 no bloquean a nadie.
+
+**Las maquetas de la 3, la 5 y la 6 se pueden hacer mientras se programan la 1 y la 2**, para no esperar.
+
+## 2 · Parte 1 · El servicio sin tropiezos
+
+### 1 · La venta rápida que se queda pillada (muy urgente)
+
+- **Qué pasó**: cobraba con tarjeta un té y un refresco, se quedó cargando, recargó, y desde entonces «Esto ya
+  estaba hecho. Esos platos ya se mandaron en otra cuenta» y «1 sin cobrar · Barra · 0,00 €».
+- **Visto en el código** (`LaVentaRapida.tsx`, `pedir` en `sala.ts`, `cliente-api`): una petición que no contesta
+  no caduca nunca; la venta se guarda en el aparato **después** de mandarla, así que al recargar se vuelve a mandar
+  entera; y cada intento abre otra cuenta vacía, que es la de 0,00 €.
+- **Qué se hará**: guardar la venta, con su número, **antes** de mandarla, y reintentar siempre con el mismo. Si ya
+  estaba mandada, se recupera esa cuenta y se sigue por el cobro. Un tope de espera con «Reintentar». Y una cuenta
+  sin nada no se queda en «sin cobrar».
+- **Qué vigilar**: que no se cobre dos veces ni salga otro ticket; la cola sin internet; y «¿Cobrada?» del datáfono.
+  El tope de espera cambia todas las apps: subir un PDF o preguntar a Fogón tarda más que cobrar.
+
+### 2 · «¿En qué caja va?» no se pregunta (muy urgente)
+
+- **Visto en el código** (`laCajaDelCobro`, en `caja.ts`): sale en un aparato sin cajón, como el comandero, cuando hay
+  más de una caja abierta. Así se decidió en la 0145.
+- **Qué se hará**: no preguntarlo nunca, ni con tarjeta ni en efectivo. Quién cobra ya se sabe por el PIN. **La
+  tarjeta** va a la caja principal si está abierta y, si no, a la que se abrió antes. **El efectivo** queda pendiente,
+  como hoy, y entra en la caja que lo recoja.
+- **Qué vigilar**: el cierre de cada caja suma lo suyo y el del día lo suma todo una vez; retirar, devolver y cambiar
+  la forma de pago buscan la caja del cobro.
+
+### 3 · La marca de «faltan bebidas» en la mesa (urgente)
+
+- **Qué pidió**: un símbolo abajo a la derecha de la mesa, que se quite al entregar todas las bebidas.
+- **Qué hay hoy**: esa esquina está libre; las otras tres llevan el retraso, quién la lleva y la campanita.
+- **Qué se hará**: una copa en esa esquina, en el plano y en la cuadrícula del móvil, mientras quede una bebida
+  pedida sin marcar como servida. Su dato viaja con el plano, sin más peticiones.
+- **Qué vigilar**: las mesas pequeñas; el aparato que aún no reciba el dato; y los locales que no marcan lo servido,
+  donde la copa se quedaría siempre encendida: se apaga al cobrar y con «Servido» de la mesa entera.
+
+### 4 · En el comandero, «Sala» lo primero
+
+- **Visto en el código** (`ElPlano.tsx`): hoy son «Ahora» y «Mesas», y abre en «Ahora». Serán **«Sala»** (izquierda, la
+  que se abre) y **«Ahora»** (derecha), con su aviso de lo que espera aunque no se esté en ella.
+
+### 5 · Los avisos de dos locales, mezclados
+
+- **Visto en el código** (`consultas/avisos.ts`): la campana busca por la persona, sin mirar en qué local está. Son de
+  la misma persona: **nadie ve lo de otra empresa**, pero confunde.
+- **Qué se hará**: dentro de un local, solo lo de ese local (y lo de la empresa que no es de ninguno). En el selector
+  de locales, un punto con cuántos hay en los otros, para no perderse nada. «Leer todos» marca solo los que se ven.
+- **Qué vigilar**: la vista de cadena, que los sigue juntando con el nombre del local; el número de la campana; los
+  avisos del móvil, que se abren en su local; y lo guardado en el aparato al cambiar de local. **Se repasan todas las
+  lecturas personales** por si otra mezcla locales.
+
+## 3 · Parte 2 · Arreglos de Estook y del TPV
+
+| #      | Qué pidió                                                                 | Qué hay hoy                                                                                                                                                                                  | Qué se hará                                                                                                                                                                                                            |
+| ------ | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **6**  | **Calendario**: que un aviso de un día no corte la línea de uno de varios | Visto en el código (`Equipo.tsx`): cada día ordena su lista por su cuenta                                                                                                                    | Los de varios días, arriba y en la misma fila toda la semana; los sueltos, debajo. Igual en el mes, la semana y el móvil                                                                                               |
+| **7**  | **«Cobro con tarjeta»** no sale en Ajustes hasta tocar algo               | Por reproducir (`Ajustes.tsx`): sale cuando contesta el servidor, y si falla una vez no se repite                                                                                            | Pedirlo al entrar, reintentarlo, y reservar su sitio para que la lista no salte                                                                                                                                        |
+| **8**  | **«La cámara vale»** con un símbolo de congelado                          | Visto en el código: `IconoCongelado`, en dos sitios del Panel                                                                                                                                | El icono del almacén en los dos                                                                                                                                                                                        |
+| **9**  | **El horario de Uber**: «Publicar cambios» en el TPV, de una              | El TPV lo guarda, y hay que ir a Carta online a subirlo (0192). **Uber recibe el horario dentro de la carta entera**                                                                         | «Publicar en Uber Eats» en esa misma pantalla, con su resultado. Si hay cambios de la carta sin subir, lo dice antes. El punto B de las preguntas                                                                      |
+| **10** | **Productos y precios**: el botón «Bebidas» casi no se ve                 | Un botón blanco sin icono                                                                                                                                                                    | Con su copa y su color, en la maqueta                                                                                                                                                                                  |
+| **11** | **Las bebidas, en Secciones**: ordenarlas, pero opacas                    | Se editan en dos sitios                                                                                                                                                                      | Salen atenuadas: se arrastran, y al tocarlas llevan a «Bebidas»                                                                                                                                                        |
+| **12** | **El ron Brugal** pregunta cosas sin sentido                              | Visto en el código (`HojaDeBoton`): la hoja es la de cualquier plato y enseña **todos** los grupos del local. «¿Con qué?» y «¿Con qué? · Red Label» son los refrescos de dos copas distintas | Una hoja propia para la copa: su precio, la dosis y **sus refrescos**, con su buscador. Sin «Se vende a peso» ni grupos ajenos. Si dos copas comparten refrescos, pregunta si el cambio es para todas o solo para esta |
+| **13** | **El precio de Uber en la ficha del plato** ya no hace falta              | Está en la ficha y en Carta online: es el mismo dato                                                                                                                                         | Quitar el de las plataformas de la ficha. Los precios ya puestos no se tocan                                                                                                                                           |
+
+**Qué vigilar**: en el 9, el tope de subidas y lo que Uber rechace; en el 12, que el refresco siga bajando del
+almacén y que cambiarlo no altere lo ya vendido; en el 13, Análisis, «te quedan» y la carta que se sube.
+
+## 4 · Parte 3 · Compras (muy urgente)
+
+Richi habló de esto en tres sitios (pedidos, almacén y albaranes). **Es una sola pieza con dos botones**, y la
+misma se abre desde Compras y desde Almacén. Hacerla tres veces sería tener tres sitios que se contradicen.
+
+### 14 · «Hacer un pedido»
+
+Paso a paso, cada cosa en su pantalla: **a quién** → **para qué día** → dos tarjetas grandes con icono:
+
+- **Con la IA**: lo rellena con lo que falta y lo que se suele pedir, y se corrige a mano.
+- **A mano**: arriba, los productos de ese proveedor; abajo, los demás. Se añaden a un **carrito**, como en una tienda.
+
+Al acabar, **enviarlo** (si el proveedor tiene correo o teléfono) o **descargar el PDF** con cantidades y pesos.
+«Pedir ayuda» se queda. **Hoy** se prepara ya un pedido, se ajusta con Fogón y se manda o se imprime: cambia cómo
+se hace, no lo que se guarda.
+
+### 15 · «Registrar compra»: lo comprado fuera de Estook
+
+El botón principal, con las mismas dos tarjetas:
+
+- **Con la IA**: se sube una foto, varias o un PDF. Lee el proveedor, los productos, los precios y los pesos. Sale una
+  lista con **dos nombres a la vez**, el del albarán y el del almacén, con **cuánto había y cuánto habrá**, y el precio
+  de antes y el de ahora. Al final, **«Estos 3 productos no están en el almacén: ¿crearlos?»**, ya rellenos. Si el
+  proveedor no existe, también lo propone.
+- **A mano**: se busca o se escanea, cantidad, precio y al siguiente. **Solo sale lo que se añade**, no todo el almacén.
+
+**Siempre hay un resumen y una persona confirma**: la IA propone, nunca mueve el almacén sola. **Hoy** la IA lee ya
+una foto, pero hay que elegir antes el proveedor, y lo que no reconoce solo lo enumera.
+
+### 16 · «Precios»: qué sube y qué baja
+
+Un apartado a la vista: lo que más ha subido y bajado, con cuánto cuesta al mes según lo que se compra, la historia de
+cada producto y cada proveedor, y qué platos toca. Hoy existe la pantalla de precios; se rehace en la maqueta.
+
+### 17 · El lector de códigos de barras
+
+- **Visto en el código** (`Escaner.tsx`): en el iPhone se usa un lector propio, porque Safari no trae uno, y la cámara
+  se abre **sin pedir calidad de imagen**. **Por reproducir**: que sea eso lo que falla.
+- **Qué se hará**: pedir más resolución y enfoque, leer solo el recuadro, linterna si el móvil la tiene, y un aviso claro
+  si tarda. Se prueba con códigos de verdad, también arrugados. Va aquí porque registrar a mano depende de él.
+
+**Qué vigilar en toda la parte 3**: que **nada entre dos veces** (el pedido recibido y luego registrado, o el mismo
+albarán subido dos veces: se compara proveedor, número y fecha, y se avisa); el coste medio y el de los escandallos,
+que se mueven con cada precio; la unidad (cajas, kilos, unidades), donde la IA más puede equivocarse; el IVA del
+albarán; las facturas que se casan con él; los permisos (quién ve precios); y **lo que gasta la IA**, que no pasa del
+tope de 1,65 € por local y mes (0135).
+
+## 5 · Parte 4 · El almacén baja al mandar a cocina
+
+### 18 · Restar al mandar, y devolver lo que no se hizo
+
+- **Qué pidió**: que baje **al mandarlo a cocina** y no al cobrar. Al cancelar una mesa o un plato, preguntar si se ha
+  cocinado algo y qué. Al cambiar un plato, que vuelva el de antes y baje el nuevo; primero se pregunta si estaba hecho
+  y después se elige por cuál; y el aviso en la cocina se calla con **«OK»**.
+- **Qué hay hoy**: baja al cobrar (0149), salvo Uber y Glovo, que ya lo hacen al aceptar (0193). Cambiar un plato existe
+  (0132) y pregunta «¿Ya estaba hecho?», pero al final. Quitar un plato y anular una mesa no preguntan nada.
+
+| Lo que pasa                      | Qué hace el almacén                                                         |
+| -------------------------------- | --------------------------------------------------------------------------- |
+| Se manda a cocina o a barra      | Baja el género, también lo que espera a «Marcha»                            |
+| Se quita o se cambia, sin hacer  | Vuelve todo a su lote. Al cambiar, baja el nuevo                            |
+| Se quita o se cambia, ya hecho   | No vuelve: se apunta como merma, con su motivo                              |
+| Se anula una mesa                | Sale la lista de lo mandado y se marca lo que estaba hecho. Lo demás vuelve |
+| Se cobra                         | Nada más, si ya había bajado. Si algo no bajó, baja entonces                |
+| Se anula un ticket o se devuelve | Como hoy: vuelve lo del ticket anulado y lo de «Se cobró de más»            |
+
+**Para no parar a nadie**: la pregunta viene contestada. Si la cocina ya lo marcó hecho, «Sí»; si no, «No». Lo que
+espera a «Marcha» no pregunta: nadie lo ha empezado.
+
+**Por qué va sola.** Hoy una misma línea guarda dos cosas: **el género que baja** y **lo vendido, con su dinero y su
+coste**. Hay que separarlas: el género al mandar, el dinero al cobrar. De ahí leen Ventas, Por producto, Consumo, el
+food cost, Análisis, el consumo de Uber y Glovo y lo que hace la 0198.
+
+**Qué vigilar**: las mesas abiertas el día del cambio (una vez y solo una); lo mandado antes de medianoche y cobrado
+después; las partes, el menú, las opciones y los refrescos; juntar y mover mesas; la venta rápida, que cobra antes; lo
+hecho sin internet, que sube después; y el inventario contado con mesas abiertas. **La prueba que manda**: lo que queda en
+el almacén y lo vendido tienen que dar lo mismo que hoy en cada servicio sin cambios.
+
+### 19 · Las ventas, aparte de los movimientos, y lo que carga la base
+
+- **Qué pidió**: que los cientos de movimientos de aceite al día no tapen lo demás: «Movimientos» y «Ventas» aparte, con
+  los últimos 50, y una auditoría de los datos que crecen demasiado.
+- **Qué hay hoy**: un solo historial con un filtro «Ventas». Ya se pide de 50 en 50.
+- **Qué se hará**: dos pestañas, con «Movimientos» sin ventas. **Ventas, resumida** por día y producto («Aceite · 4,2 l en
+  63 platos»), que se abre. **Y se mide**: qué tablas crecen, cuánto por local y qué consultas tardan, con un local de
+  prueba de un año. Con los números se decide qué se resume y qué índice falta.
+- **Qué vigilar**: **el libro del almacén no se borra ni se cambia**. Se resume aparte, para leerlo más rápido. Va con el 18
+  porque cambia cuántas líneas se escriben.
+
+## 6 · Parte 5 · Equipo
+
+### 20 · Incidencias, dentro de Fichajes
+
+Un cuadro con su símbolo de alerta y cuántas hay, arriba en Fichajes, que abre la lista. Equipo queda en cuatro y el botón
+de las apps vuelve a su sitio. **Una sola lista con tres filtros**: el nombre, el periodo y el tipo (todas, faltas, retrasos o
+fichajes). Justificar y «Está bien» siguen igual. **Qué vigilar**: los avisos, el Panel y la ficha llevan a la dirección de
+hoy, que tiene que seguir llevando al sitio.
+
+### 21 · Las propuestas de vacaciones
+
+**Abiertas, en negociación y cerradas**, con quién y qué fechas se cruzaron. Hoy solo salen las pedidas y las próximas
+aprobadas: las de «otras fechas» y las rechazadas están guardadas, pero no se ven. El saldo y cómo se aprueban no cambian.
+
+### 22 · Las nóminas
+
+- **Por qué solo sale una persona**: visto en el código, la lista enseña a quien tiene su ficha laboral rellena, y nunca
+  a uno mismo.
+- **Qué se hará**: **todo el equipo, mes a mes**, con quién la tiene y a quién le falta, y subirla a cada uno o todas de
+  golpe. A quien le falte la ficha, se dice y se lleva a ella. **Un interruptor** en Ajustes para quien no lleve aquí las
+  nóminas. Y la página, rediseñada.
+- **Qué vigilar**: son datos delicados. Siguen viéndolas solo quien lleva los datos del equipo y cada uno la suya; apagarlo
+  las esconde, **no borra ninguna**.
+
+## 7 · Parte 6 · Los menús, las fotos y el alta
+
+### 23 · Descargar el menú, con diseños
+
+El botón, a la vista y con color. «Cartel en A3» pasa a **«Cartel para imprimir»**. El de hoy se queda como **«Original»** y
+se añaden otros, para el cartel, el PDF y la imagen, **con el logo del local** en el tamaño que pida cada estilo. **Qué
+vigilar**: muchos platos, nombres largos, sin logo o con un logo apaisado, y los alérgenos. Los diseños se hacen para que
+sirvan también en M11 (la carta para imprimir), sin dibujarlos dos veces.
+
+### 24 · Nuestras fotos para los platos
+
+Al tocar la foto, junto a «Cambiar» y «Quitar», **«Elige de nuestras fotos»**, por categorías (entrantes, primeros, segundos,
+postres y bebidas) y con buscador. **Dos cuidados**:
+
+- **Las marcas.** Las licencias de [Unsplash](https://unsplash.com/terms) y [Pexels](https://pexels.com/terms-of-service), leídas
+  en un buscador el 19-dic, dejan fuera los logos y las marcas para uso comercial. Una botella de Coca-Cola de su banco no
+  serviría. Se propone el refresco en su vaso, sin marca, y que quien quiera la botella suba su foto. **[VERIFICAR]** las
+  condiciones enteras antes de elegir el banco.
+- **La foto no es la de su plato.** Se dice al elegirla, y para Uber tiene que medir 320 px o más.
+
+### 25 · El código de vendedor, en su propio paso
+
+Hoy va plegado al final de Crear cuenta y se pasa por alto. Será **una de las primeras pantallas**, con correo o con Google:
+se escribe el código, **«Aceptar» se enciende en naranja** y dice el descuento, o **«No tengo código»** y se sigue. **Qué
+vigilar**: quien llega por el enlace o el QR del vendedor lo trae escrito; a la vuelta de Google no se pierde; un código que
+no vale no frena el alta; y la comisión del vendedor.
+
+## 8 · Lo que se propone de más
+
+1. **La IA aprende los nombres**: si «TOM. PERA C/5» es el tomate, la próxima vez sale unido. Se mira qué guarda hoy la ficha
+   del proveedor antes de añadir nada (parte 3).
+2. **Albarán repetido**: avisar antes de sumarlo otra vez (parte 3).
+3. **Subida fuerte de precio**: decirlo en el mismo resumen, con los platos a los que toca. El aviso de subidas ya existe: se
+   usa el mismo límite (parte 3).
+4. **El tope de espera**, en todas las apps y no solo en la venta rápida (parte 1).
+5. **El local de prueba con un año de datos** (parte 4) sirve después para la auditoría de Estook TPV.
+
+## 9 · Cómo se hace cada parte, para no romper nada
+
+1. **Antes**: se lee la decisión que lo hizo, se reproduce el fallo y se apunta todo lo que lee lo que se va a tocar.
+2. **La maqueta**, si la lleva, se aprueba antes del código.
+3. **Cada fallo, con su prueba**, que se ve fallar sin el arreglo.
+4. **Todas las pruebas** y las de pantalla, en el ordenador y en el móvil, antes de subirlo.
+5. **La migración, si la hay, se puede deshacer**, y la versión de antes sigue funcionando sin ella.
+6. **Sus pasos para Richi** y una pausa: no se empieza la siguiente con un fallo de la anterior.
+
+## 10 · Lo que se pregunta a Richi
+
+Lo que no está aquí se hace como está escrito arriba.
+
+| Letra | La pregunta                                                                                    | La recomendación                                                                                    |
+| ----- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **A** | El punto 22 dice «la nueva opción empleados en ajustes antes dicha», y no está en la lista     | Una sección **«Equipo»** en Ajustes que junte las nóminas, llegar tarde, las pausas y los objetivos |
+| **B** | Al publicar el horario desde el TPV, Uber recibe la carta entera. ¿Y si hay platos sin subir?  | Que diga «También se subirán 3 cambios de la carta» y se confirme                                   |
+| **C** | Las fotos de marcas, que las licencias no dejan usar                                           | Bebidas sin marca en nuestras fotos, y la botella de marca, con la foto de cada local               |
+| **D** | El lector de códigos: qué iPhone, si es en Safari o con Estook instalado, y qué hace al fallar | Con un vídeo corto basta                                                                            |
+
+## 11 · Lo que decidió la IA
+
+1. **Juntar tres puntos de la lista en uno** (pedidos, compras desde el almacén y albaranes): parte 3.
+2. **La tarjeta va a la caja principal** si hay varias abiertas (punto 2).
+3. **Lo que espera a «Marcha» ya baja** al mandarlo, y vuelve sin preguntar (punto 18).
+4. **La auditoría de Estook TPV sigue en su sitio**, después de Servicio y Negocio. Antes de pasar a la parte 5 se repasan
+   juntas la 3 y la 4, que son las que mueven el almacén.

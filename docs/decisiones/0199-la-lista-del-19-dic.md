@@ -270,9 +270,11 @@ que la carta tenga sin subir sigue sin subir. Si nunca se ha subido la carta, se
 Subir a Uber Eats»), que sirve también con el TPV bloqueado.
 
 **C · Las fotos de marcas** (punto 24). Dejó una carpeta con los logos: 7Up, Coca-Cola (normal, light y zero), Fanta (naranja y
-limón), Kas (naranja y limón), Lipton, Nestea, Pepsi (dos versiones y Zero), Red Bull y Schweppes. **Dos son pequeños para
-Uber**, que pide 320 px: Schweppes (225) y Coca-Cola light (250). Faltan, si los quiere: Aquarius, Fuze Tea, Sprite, las
-cervezas y las aguas.
+limón), Kas (naranja y limón), Lipton, Nestea, Pepsi (dos versiones y Zero), Red Bull y Schweppes. **El mismo día la amplió**:
+Aquarius (el de siempre y el de naranja), Fuze Tea limón, Sprite, Mahou, Heineken, Estrella Galicia y 1906, y cambió Schweppes y Coca-Cola
+light por otros grandes. **Solo la 1906 (250 px) no llega a los 320 px de Uber**; las demás, sí. Las aguas, si las quiere, faltan.
+Pidió hacerlo en el chat siguiente: **las bebidas de marca se adelantan a la parte 2**, con su maqueta antes; las fotos de comida
+del punto 24 siguen en la parte 6.
 
 **D · El lector** (punto 17). En Safari: «a veces no lee y otras tarda mucho, pero otras lo hace rapidísimo». Encaja con lo visto
 en el código (la cámara sin pedir calidad ni enfoque, y la imagen entera en cada lectura). **Por comprobar** en la parte 3, con
@@ -316,4 +318,7 @@ la forma de pago: guardan la misma que antes, elegida de otra manera.
 5. **Una vacía que Estook no deja deshacer** (tuvo platos y se quitaron) se sigue enseñando, para cerrarla a mano.
 
 **La maqueta del punto 3**: [la marca de bebidas en la mesa](../maquetas/la-marca-de-bebidas-en-la-mesa.html). En el móvil, la copa y
-la campanita asoman por fuera de la mesa: por dentro tapaban los minutos. **Se programa cuando Richi la apruebe.**
+la campanita asoman por fuera de la mesa: por dentro tapaban los minutos. **Aprobada por Richi (19-dic), con una condición**: «solo
+es un extra pequeño para avisar de que faltan bebidas; las mesas funcionan muy bien, no quiero cagarla con eso». La copa **se suma y no
+cambia nada más**: ni el estado, ni el color, ni el texto, ni los minutos, ni las otras marcas, ni lo que pasa al tocar la mesa. Una
+prueba compara la mesa con copa y sin ella: todo lo demás, igual. Se programa en la parte 2.

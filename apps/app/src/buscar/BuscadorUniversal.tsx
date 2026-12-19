@@ -13,6 +13,7 @@ import {
   type ResultadoDeBusqueda,
 } from '@estook/ui';
 import { hayApi } from '../datos/cliente.ts';
+import { usarSiSeVeElCobroConTarjeta } from '../ganchos/usarMiCobroConTarjeta.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import {
   ajustesQueVe,
@@ -102,6 +103,12 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
     },
   });
 
+  // «Cobro con tarjeta» solo se busca si se le ofrece (0161). El buscador está puesto desde que se
+  // entra: preguntarlo aquí es saberlo ya al abrir Ajustes (0199, punto 7).
+  const { seVe: veElCobroConTarjeta } = usarSiSeVeElCobroConTarjeta(
+    hayApi && yo?.local !== null && yo?.local !== undefined && yo.cuenta?.laLlevo === true,
+  );
+
   const acciones = useMemo<readonly Accion[]>(
     () => [
       {
@@ -163,6 +170,7 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
         tieneOrganizacion: yo?.organizacion !== null && yo?.organizacion !== undefined,
         llevaLaSuscripcion: yo?.cuenta?.laLlevo === true,
         deTodaLaOrganizacion: yo?.organizacion?.alcance === 'organizacion',
+        veElCobroConTarjeta,
       }).map((ajuste) => ({
         id: `ajuste-${ajuste.id}`,
         nombre: ajuste.nombre,
@@ -174,7 +182,15 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
         },
       })),
     ],
-    [apps, navegar, permisos, yo?.local, yo?.organizacion, yo?.cuenta?.laLlevo],
+    [
+      apps,
+      navegar,
+      permisos,
+      yo?.local,
+      yo?.organizacion,
+      yo?.cuenta?.laLlevo,
+      veElCobroConTarjeta,
+    ],
   );
 
   /*

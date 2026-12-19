@@ -127,7 +127,8 @@ export interface MiCarta {
   >;
   /**
    * **La regla del precio de Uber** (Carta online › Uber Eats, la 0192): el plato sin precio propio va
-   * a Uber con ella, y la ficha lo dice. Nula si el local no vende en Uber o la base no tiene la 0168.
+   * a Uber con ella. La leía la ficha del plato hasta la 0199 (su precio de Uber pasó a Carta online): se
+   * sigue mandando a las apps abiertas con la versión de antes. Nula si el local no vende en Uber o la base no tiene la 0168.
    */
   readonly reglaDeUber: LaReglaDelPrecio | null;
 }

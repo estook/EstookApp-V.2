@@ -27,10 +27,10 @@ import {
 import {
   NOMBRE_DEL_RECORDATORIO,
   PARA_QUIEN_EN_LETRA,
-  caeEn,
   comoAvisa,
   cuantosDiasDura,
   delAl,
+  lasFilasDelCalendario,
   type ParaQuien,
   type TipoDeRecordatorio,
 } from '@estook/dominio';
@@ -214,7 +214,12 @@ export function Equipo() {
   const reservas = lasReservasEnElCalendario(datos.reservas);
   const todos = [...datos.recordatorios, ...reservas];
   const visibles = todos.filter((r) => !apagadas.includes(CAPA_DE[r.tipo]));
-  const deUnDia = (fecha: string) => visibles.filter((r) => caeEn(r.dia, r.hastaEl, fecha));
+  // Lo de varios días, arriba y en la misma fila toda la semana (0199, punto 6). La semana y el día
+  // elegidos pueden caer fuera del mes que se mira: sus filas se cuentan con su semana entera.
+  const delMes = lasFilasDelCalendario(visibles, dias);
+  const deSuSemana = lasFilasDelCalendario(visibles, losDiasDeLaSemana(dia));
+  const lasFilas = (fecha: string) => delMes.get(fecha) ?? deSuSemana.get(fecha) ?? [];
+  const deUnDia = (fecha: string) => lasFilas(fecha).filter((r) => r !== null);
   const losProximos = [...datos.proximos, ...reservas.filter((r) => r.dia >= hoy)]
     .sort((a, b) => a.dia.localeCompare(b.dia) || (a.desde ?? '').localeCompare(b.desde ?? ''))
     .filter((r) => (r.hastaEl ?? r.dia) >= hoy && !apagadas.includes(CAPA_DE[r.tipo]))
@@ -373,7 +378,7 @@ export function Equipo() {
             hoy={hoy}
             elegido={dia}
             semana={comoSeVe === 'semana'}
-            deUnDia={deUnDia}
+            lasFilas={lasFilas}
             puedeMover={datos.puedePoner}
             alElegir={setElegido}
             alAbrir={setAbierto}
@@ -482,7 +487,7 @@ function ElMes({
   hoy,
   elegido,
   semana,
-  deUnDia,
+  lasFilas,
   puedeMover,
   alElegir,
   alAbrir,
@@ -493,13 +498,15 @@ function ElMes({
   readonly hoy: string;
   readonly elegido: string;
   readonly semana: boolean;
-  readonly deUnDia: (fecha: string) => readonly UnRecordatorio[];
+  /** Las filas de un día; un nulo es una fila vacía, con otra banda debajo. */
+  readonly lasFilas: (fecha: string) => readonly (UnRecordatorio | null)[];
   readonly puedeMover: boolean;
   readonly alElegir: (fecha: string) => void;
   readonly alAbrir: (r: UnRecordatorio) => void;
   readonly alMover: (r: UnRecordatorio, fecha: string) => void;
 }) {
   const [sobre, setSobre] = useState<string | null>(null);
+  const caben = semana ? 8 : 3;
   return (
     <div className="overflow-hidden rounded-[20px] border border-borde bg-superficie [box-shadow:var(--sombra-tarjeta)]">
       <div className="grid grid-cols-7 border-b border-borde bg-fondo">
@@ -515,7 +522,10 @@ function ElMes({
       </div>
       <div className="grid grid-cols-7">
         {dias.map((fecha) => {
-          const deEse = deUnDia(fecha);
+          const filas = lasFilas(fecha);
+          const deEse = filas.filter((r) => r !== null);
+          const aLaVista = filas.slice(0, caben);
+          const noCaben = deEse.length - aLaVista.filter((r) => r !== null).length;
           const fuera = !semana && fecha.slice(0, 7) !== centro.slice(0, 7);
           const esHoy = fecha === hoy;
           const esElegido = fecha === elegido;
@@ -548,8 +558,8 @@ function ElMes({
                 e.preventDefault();
                 setSobre(null);
                 const id = e.dataTransfer.getData('text/plain');
-                const r = dias.flatMap((d) => deUnDia(d)).find((x) => x.id === id);
-                if (r !== undefined) alMover(r, fecha);
+                const r = dias.flatMap((d) => lasFilas(d)).find((x) => x?.id === id);
+                if (r !== undefined && r !== null) alMover(r, fecha);
               }}
               className={clases(
                 'flex flex-col gap-[3px] border-b border-r border-borde p-[5px] text-left outline-none focus-visible:ring-2 focus-visible:ring-naranja',
@@ -581,19 +591,22 @@ function ElMes({
                 ))}
               </span>
               <span className="hidden flex-col gap-[3px] md:flex">
-                {deEse.slice(0, semana ? 8 : 3).map((r) => (
-                  <Pildora
-                    key={r.id}
-                    recordatorio={r}
-                    fecha={fecha}
-                    puedeMover={puedeMover}
-                    alAbrir={alAbrir}
-                  />
-                ))}
-                {deEse.length > (semana ? 8 : 3) && (
-                  <span className="px-[4px] text-etiqueta text-texto-suave">
-                    y {deEse.length - (semana ? 8 : 3)} más
-                  </span>
+                {aLaVista.map((r, fila) =>
+                  r === null ? (
+                    // La fila vacía: guarda el sitio para que la banda de debajo siga recta.
+                    <span key={`vacia-${String(fila)}`} aria-hidden className="h-[1.45rem]" />
+                  ) : (
+                    <Pildora
+                      key={r.id}
+                      recordatorio={r}
+                      fecha={fecha}
+                      puedeMover={puedeMover}
+                      alAbrir={alAbrir}
+                    />
+                  ),
+                )}
+                {noCaben > 0 && (
+                  <span className="px-[4px] text-etiqueta text-texto-suave">y {noCaben} más</span>
                 )}
               </span>
             </div>
@@ -636,7 +649,7 @@ function Pildora({
       }}
       title={r.titulo}
       className={clases(
-        'flex min-h-[1.45rem] items-center gap-[4px] overflow-hidden px-[6px] text-left text-[0.72rem] font-semibold leading-tight text-white',
+        'flex h-[1.45rem] items-center gap-[4px] overflow-hidden px-[6px] text-left text-[0.72rem] font-semibold leading-tight text-white',
         empieza ? 'rounded-l-[8px]' : '-ml-[6px] pl-[12px]',
         acaba ? 'rounded-r-[8px]' : '-mr-[6px] pr-[12px]',
         puedeMover && r.tipo !== 'reserva' && 'cursor-grab active:cursor-grabbing',

@@ -8,6 +8,7 @@ import type {
 } from '@estook/dominio';
 import { laBotoneraGuardada } from '../botonera.ts';
 import { consulta } from '../contrato.ts';
+import { lasCopasDelLocal } from '../la-copa.ts';
 import { elLocalDelServicio } from '../sala.ts';
 import { losPlatos, puedeEditarLaCarta } from './mi-carta.ts';
 import { losGruposDeLosPlatos } from '../opciones.ts';
@@ -40,6 +41,8 @@ export interface BotonDeLaBotonera extends PlatoParaLaBotonera {
   readonly grupoIds: readonly string[];
   /** Su plato se vende a peso. */
   readonly aPeso: boolean;
+  /** Es una copa (0199, parte 2): su hoja es la de las copas, con su dosis y sus refrescos. */
+  readonly esCopa: boolean;
 }
 
 export interface PaginaDeLaBotonera {
@@ -96,6 +99,11 @@ export const laBotonera = consulta<Record<string, never>, SalidaLaBotonera>({
       `,
     ]);
     const aPesoIds = new Set(aPeso.map((f) => f.id));
+    const copas = await lasCopasDelLocal(
+      contexto,
+      localId,
+      botonera.botones.map((b) => b.platoId),
+    );
     const deLaCarta = platos.filter((p) => p.activo && p.enLaCarta);
     const comoParaLaBotonera = (p: (typeof platos)[number]): PlatoParaLaBotonera => ({
       id: p.id,
@@ -149,6 +157,7 @@ export const laBotonera = consulta<Record<string, never>, SalidaLaBotonera>({
                 recomendado: b.recomendado,
                 grupoIds: (grupos.get(plato.id) ?? []).map((g) => g.id),
                 aPeso: aPesoIds.has(plato.id),
+                esCopa: copas.has(plato.id),
               },
             ];
           }),

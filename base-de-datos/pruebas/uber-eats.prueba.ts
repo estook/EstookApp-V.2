@@ -143,6 +143,7 @@ const uberDeMentira: Uber = {
   },
   // La carta (M29 · 2) se prueba en «la-carta-en-uber.prueba.ts».
   traerLaCarta: async () => [],
+  leerLaCartaEntera: async () => null,
   subirLaCarta: async () => undefined,
   agotar: async () => undefined,
 };

@@ -347,6 +347,194 @@ describe('2 · combinado', () => {
   });
 });
 
+/**
+ * **La hoja de la copa** (0199, parte 2, punto 12): su precio, su dosis y sus refrescos. Havana 7 y
+ * Beefeater comparten los suyos desde arriba.
+ */
+describe('cambiar una copa', () => {
+  interface LaCopa {
+    botella: string | null;
+    dosisMl: number | null;
+    puedeCambiarLaDosis: boolean;
+    grupoId: string | null;
+    refrescos: { productoId: string; nombre: string; puesto: boolean; suma: number }[];
+    sinRefresco: { nombre: string; puesto: boolean }[];
+    tambienEn: string[];
+  }
+  const elPlatoDe = async (nombre: string) =>
+    (await laCarta()).platos.find((p) => p.nombre === nombre)?.id ?? '';
+  const laCopa = async (caja: string, plato: string) =>
+    losDatos<LaCopa>(await api.consultar(caja, 'la_copa', { plato_id: plato }));
+  const losPuestos = (c: LaCopa) => c.refrescos.filter((r) => r.puesto).map((r) => r.nombre);
+  const lasOpciones = async (grupoId: string | null) =>
+    (
+      await base.bd.query<{ id: string; nombre: string; precio: number; anade: string | null }>(
+        `select id::text as id, nombre, precio_centimos as precio, anade_producto_id::text as anade
+           from estook.opcion_de_grupo where grupo_id = $1 order by orden`,
+        [grupoId],
+      )
+    ).rows;
+
+  it('la copa tiene su hoja; la caña, no', async () => {
+    const caja = await enElAparato(llaveDeLaCaja, ROSA);
+    const havana = await laCopa(caja, await elPlatoDe('Havana 7'));
+    expect(havana).toMatchObject({
+      botella: 'Ron Havana 7',
+      dosisMl: 50,
+      puedeCambiarLaDosis: true,
+      tambienEn: ['Beefeater'],
+    });
+    expect(losPuestos(havana)).toEqual(['Coca-Cola', 'Tónica']);
+    expect(havana.sinRefresco).toEqual([{ nombre: 'Solo, con hielo', puesto: true }]);
+    const cana = (await laCarta()).platos.find((p) => p.vinculadoA?.racion === '200 ml')?.id ?? '';
+    expect(elFallo(await api.consultar(caja, 'la_copa', { plato_id: cana }))).toBe('no_existe');
+    const botones = losDatos<{ paginas: { botones: { nombre: string; esCopa: boolean }[] }[] }>(
+      await api.consultar(caja, 'la_botonera'),
+    ).paginas.flatMap((p) => p.botones);
+    expect(botones.find((b) => b.nombre === 'Havana 7')?.esCopa).toBe(true);
+    expect(
+      botones
+        .filter((b) => b.esCopa)
+        .map((b) => b.nombre)
+        .sort(),
+    ).toEqual(['Beefeater', 'Havana 7']);
+  });
+
+  it('si comparte los refrescos hay que decir para cuáles; «solo esta» no toca a las demás', async () => {
+    losDatos(
+      await api.ejecutar(rosa, 'crear_producto', {
+        nombre: 'Fanta de naranja',
+        categoria_id: (
+          await base.bd.query<{ id: string }>(
+            `select categoria_id::text as id from estook.producto where id = $1`,
+            [producto['Tónica']],
+          )
+        ).rows[0]?.id,
+        zona: 'sala',
+        unidad_de_uso: 'ud',
+        formato: 'Lata',
+        factor: 1,
+        precio_centimos: 60,
+      }),
+    );
+    const caja = await enElAparato(llaveDeLaCaja, ROSA);
+    const beefeater = await elPlatoDe('Beefeater');
+    const havana = await elPlatoDe('Havana 7');
+    const antes = await laCopa(caja, beefeater);
+    const fanta = antes.refrescos.find((r) => r.nombre === 'Fanta de naranja');
+    expect(fanta?.puesto).toBe(false);
+    // La tónica suma 1 € en el grupo de las dos: copiarlo no lo pierde.
+    await base.bd.query(
+      `update estook.opcion_de_grupo set precio_centimos = 100 where grupo_id = $1 and nombre = 'Tónica'`,
+      [antes.grupoId],
+    );
+    const conQue = {
+      refrescos: [producto['Tónica'] ?? '', fanta?.productoId ?? ''],
+      sin_refresco: ['Solo, con hielo'],
+    };
+    expect(
+      elFallo(
+        await api.ejecutar(caja, 'cambiar_la_copa', { plato_id: beefeater, con_que: conQue }),
+      ),
+    ).toBe('faltan_datos');
+    losDatos(
+      await api.ejecutar(caja, 'cambiar_la_copa', {
+        plato_id: beefeater,
+        dosis_ml: 45,
+        precio_centimos: 780,
+        con_que: { ...conQue, para: 'esta' },
+      }),
+    );
+    const despues = await laCopa(caja, beefeater);
+    expect(despues).toMatchObject({ dosisMl: 45, tambienEn: [] });
+    expect(despues.grupoId).not.toBe(antes.grupoId);
+    expect(losPuestos(despues)).toEqual(['Fanta de naranja', 'Tónica']);
+    expect(despues.refrescos.find((r) => r.nombre === 'Tónica')?.suma).toBe(100);
+    // La otra copa, como estaba; y lo que lleva cada refresco baja del almacén, una unidad.
+    expect(losPuestos(await laCopa(caja, havana))).toEqual(['Coca-Cola', 'Tónica']);
+    expect((await lasOpciones(despues.grupoId)).map((o) => [o.nombre, o.anade])).toEqual([
+      ['Tónica', producto['Tónica']],
+      ['Fanta de naranja', fanta?.productoId],
+      ['Solo, con hielo', null],
+    ]);
+    const { rows } = await base.bd.query<{ precio: number }>(
+      'select precio_centimos as precio from estook.plato where id = $1',
+      [beefeater],
+    );
+    expect(rows[0]?.precio).toBe(780);
+  });
+
+  it('para todas: cambian juntas, y las opciones que se quedan son las mismas', async () => {
+    const caja = await enElAparato(llaveDeLaCaja, ROSA);
+    const beefeater = await elPlatoDe('Beefeater');
+    const havana = await elPlatoDe('Havana 7');
+    const { grupoId } = await laCopa(caja, havana);
+    // Beefeater vuelve a compartir los de Havana 7.
+    losDatos(
+      await api.ejecutar(caja, 'poner_grupos_al_plato', {
+        plato_id: beefeater,
+        grupo_ids: [grupoId],
+      }),
+    );
+    const antes = await lasOpciones(grupoId);
+    const laLinea = async () =>
+      (
+        await base.bd.query<{ linea: unknown }>(
+          `select to_jsonb(l) as linea from estook.linea_de_cuenta l where l.plato_id = $1`,
+          [havana],
+        )
+      ).rows;
+    const pedido = await laLinea();
+    expect(pedido.length).toBeGreaterThan(0);
+    losDatos(
+      await api.ejecutar(caja, 'cambiar_la_copa', {
+        plato_id: havana,
+        con_que: { refrescos: [producto['Tónica']], sin_refresco: [], para: 'todas' },
+      }),
+    );
+    expect(losPuestos(await laCopa(caja, beefeater))).toEqual(['Tónica']);
+    const despues = await lasOpciones(grupoId);
+    expect(despues).toEqual(antes.filter((o) => o.nombre === 'Tónica'));
+    // Lo que ya se había pedido (un Havana 7 con Coca-Cola) no cambia.
+    expect(await laLinea()).toEqual(pedido);
+  });
+
+  it('sin ningún refresco no se pregunta nada, y se le pueden volver a poner', async () => {
+    const caja = await enElAparato(llaveDeLaCaja, ROSA);
+    const beefeater = await elPlatoDe('Beefeater');
+    losDatos(
+      await api.ejecutar(caja, 'cambiar_la_copa', {
+        plato_id: beefeater,
+        con_que: { refrescos: [], sin_refresco: [], para: 'esta' },
+      }),
+    );
+    expect((await laCopa(caja, beefeater)).grupoId).toBeNull();
+    losDatos(
+      await api.ejecutar(caja, 'cambiar_la_copa', {
+        plato_id: beefeater,
+        con_que: { refrescos: [producto['Tónica']], sin_refresco: ['Solo, con hielo'] },
+      }),
+    );
+    const otraVez = await laCopa(caja, beefeater);
+    expect(losPuestos(otraVez)).toEqual(['Tónica']);
+    expect(otraVez.sinRefresco).toEqual([{ nombre: 'Solo, con hielo', puesto: true }]);
+  });
+
+  it('un refresco que no es de este almacén, no; y la camarera tampoco', async () => {
+    const caja = await enElAparato(llaveDeLaCaja, ROSA);
+    const beefeater = await elPlatoDe('Beefeater');
+    const ponerle = (refresco: unknown, token = caja) =>
+      api.ejecutar(token, 'cambiar_la_copa', {
+        plato_id: beefeater,
+        con_que: { refrescos: [refresco], sin_refresco: [] },
+      });
+    expect(elFallo(await ponerle(crypto.randomUUID()))).toBe('no_existe');
+    expect(elFallo(await ponerle(producto['Cerveza de barril']))).toBe('no_existe');
+    const sara = await enElAparato(llaveDelMovil, SARA);
+    expect(elFallo(await ponerle(producto['Tónica'], sara))).not.toBeNull();
+  });
+});
+
 describe('las dosis de la casa', () => {
   it('se cambian una vez, también la del café; y la camarera no puede', async () => {
     losDatos(

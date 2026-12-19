@@ -28,7 +28,6 @@ import {
   IconoAtencion,
   IconoCarta,
   IconoChat,
-  IconoCongelado,
   IconoCuenta,
   IconoCubiertos,
   IconoDinero,
@@ -765,7 +764,7 @@ function LaCamaraVale({ destacado }: { readonly destacado: boolean }) {
   return (
     <TarjetaDeCifra
       titulo="La cámara vale"
-      icono={<IconoCongelado />}
+      icono={<IconoAlmacen />}
       ir="/almacen/productos"
       destacado={destacado}
       leyendo={{ isError: fallo, refetch: () => undefined }}
@@ -1583,7 +1582,7 @@ function ElAlmacenPide() {
           )}
           {datos.puedeVerPrecios && datos.valorTotalCentimos != null && (
             <Fila
-              icono={<IconoCongelado />}
+              icono={<IconoAlmacen />}
               tono="neutro"
               titulo="La cámara vale"
               detalle={`${euros(datos.valorTotalCentimos)} en género`}

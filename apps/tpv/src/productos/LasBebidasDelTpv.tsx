@@ -12,15 +12,14 @@ import {
   laParteDeLaCarta,
   soloLoDeLaCarta,
   usarLasDosisDeLaCasa,
-  type CartaDeBebidas,
   type CosteDeLaBebida,
 } from '@estook/ui';
 import type { LaBotonera } from '../datos/tipos.ts';
 import { FalloDeLaSala } from '../ganchos/usarLaSala.ts';
+import { irA } from '../navegar.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
-
-/** `mi_carta`, lo que se lee aquí: la parte de Bebidas, por tipos. */
-type LaCarta = CartaDeBebidas;
+import { lasSeccionesQueSonDeBebidas } from './lasSeccionesDeBebidas.ts';
+import { usarMiCarta } from '../ganchos/usarMiCarta.ts';
 
 /** `mis_fichas`, lo que se lee aquí: el coste de cada plato, a quien lo ve. */
 interface LasFichas {
@@ -35,29 +34,26 @@ interface LasFichas {
  * página de su tipo.
  *
  * Tocar una bebida abre su botón (la hoja de Productos: el precio, sus opciones y «Quitar del TPV»).
- * Si está en la carta y no en el TPV, se pone primero. Cambiarla de tipo o editar los tipos se hace
- * en Estook, donde se monta la carta.
+ * Si está en la carta y no en el TPV, se pone primero. Cambiarla de tipo se hace en Estook, donde se
+ * monta la carta. **El lápiz de un tipo abre su sección del TPV**: quién lo prepara, su icono, su nombre
+ * y el orden de sus productos (0199, parte 2, punto 11).
  */
 export function LasBebidasDelTpv({
   botonera,
   alAbrirElBoton,
   alPonerEnElTpv,
+  tipo,
 }: {
   readonly botonera: LaBotonera;
   readonly alAbrirElBoton: (platoId: string) => void;
   /** Pone en el TPV lo que está en la carta y no tiene botón (`traer_de_la_carta`). */
   readonly alPonerEnElTpv: (platoId: string) => Promise<void>;
+  /** El tipo que se abre, al venir de «Secciones» tocando el suyo. */
+  readonly tipo: string | null;
 }) {
   const { cliente } = usarSesion();
   const cache = useQueryClient();
-  const carta = useQuery({
-    queryKey: ['mi_carta'],
-    queryFn: async () => {
-      const respuesta = await cliente.consultar<LaCarta>('mi_carta');
-      if (!respuesta.ok) throw new FalloDeLaSala(respuesta.error);
-      return respuesta.datos;
-    },
-  });
+  const carta = usarMiCarta();
   const fichas = useQuery({
     queryKey: ['mis_fichas'],
     queryFn: async () => {
@@ -78,6 +74,17 @@ export function LasBebidasDelTpv({
         ? undefined
         : laParteDeLaCarta(soloLoDeLaCarta(carta.data), 'bebidas'),
     [carta.data],
+  );
+  /** La sección del TPV de cada tipo: la que abre su lápiz. */
+  const paginaDelTipo = useMemo(
+    () =>
+      new Map(
+        [...lasSeccionesQueSonDeBebidas(botonera.paginas, carta.data)].map(([pagina, seccion]) => [
+          seccion,
+          pagina,
+        ]),
+      ),
+    [botonera.paginas, carta.data],
   );
   const costeDe = useMemo(() => {
     const mapa = new Map<string, CosteDeLaBebida>();
@@ -133,6 +140,12 @@ export function LasBebidasDelTpv({
         datos={bebidas}
         costeDe={costeDe}
         veCostes={fichas.data?.conImportes === true}
+        tipoInicial={tipo}
+        tieneLapiz={(id) => paginaDelTipo.has(id)}
+        alEditarTipo={({ id }) => {
+          const pagina = paginaDelTipo.get(id);
+          if (pagina !== undefined) irA(`ajustes/productos/seccion/${pagina}`);
+        }}
         alAbrir={(b) => {
           if (conBoton.has(b.id)) {
             alAbrirElBoton(b.id);

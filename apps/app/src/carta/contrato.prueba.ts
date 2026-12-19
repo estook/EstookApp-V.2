@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canalesConPrecio, queCambio, type UnCanal } from './contrato.ts';
+import { canalesConPrecio, canalesDeLaFicha, queCambio, type UnCanal } from './contrato.ts';
 
 /** El historial del plato en cristiano (0086), y qué canales llevan precio propio. */
 const seccion = (id: string | null) => (id === 's1' ? 'Entrantes' : 'Sin sección');
@@ -64,17 +64,26 @@ describe('lo nuevo de la carta en el historial (0087)', () => {
 });
 
 describe('los canales que llevan precio propio', () => {
+  const canal = (c: string, activo: boolean): UnCanal => ({
+    canal: c as UnCanal['canal'],
+    nombre: c,
+    tipo: 'plataforma',
+    disponible: true,
+    activo,
+    comisionPorcentaje: null,
+    envaseCentimos: null,
+    comisionHabitual: null,
+  });
+
+  it('en la ficha del plato, sin Uber Eats: el suyo se pone en Carta online', () => {
+    expect(
+      canalesDeLaFicha([canal('sala', true), canal('uber_eats', true), canal('glovo', true)]).map(
+        (c) => c.canal,
+      ),
+    ).toEqual(['glovo']);
+  });
+
   it('los activos, sin Sala', () => {
-    const canal = (c: string, activo: boolean): UnCanal => ({
-      canal: c as UnCanal['canal'],
-      nombre: c,
-      tipo: 'plataforma',
-      disponible: true,
-      activo,
-      comisionPorcentaje: null,
-      envaseCentimos: null,
-      comisionHabitual: null,
-    });
     expect(
       canalesConPrecio([canal('sala', true), canal('uber_eats', true), canal('glovo', false)]).map(
         (c) => c.canal,

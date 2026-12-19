@@ -19,7 +19,9 @@ import {
 } from '@estook/dominio';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import {
+  laCartaConOtroHorario,
   laCartaParaUber,
+  lasFotosDeLaCarta,
   type GrupoParaSubir,
   type PlatoParaSubir,
 } from '../infraestructura/uber-la-carta.ts';
@@ -152,6 +154,11 @@ export interface ElHorarioEnUber {
   readonly vale: HorarioDeLaSemana | null;
   /** En corto, para la fila plegada. */
   readonly enCorto: readonly string[];
+  /**
+   * Si el que vale es el que tiene Uber (0199, parte 2): `al_dia`; `sin_subir`, guardado en Estook y
+   * todavía no en Uber; `sin_carta`, aún no se ha subido la carta y va con la primera.
+   */
+  readonly enUber: 'al_dia' | 'sin_subir' | 'sin_carta';
 }
 
 export function elHorarioQueVale(
@@ -167,6 +174,12 @@ export function elHorarioQueVale(
     propio: guardada.horario,
     vale,
     enCorto: vale === null ? ['Sin poner'] : elHorarioEnCorto(vale),
+    enUber:
+      guardada.subidaEn === null
+        ? 'sin_carta'
+        : JSON.stringify(vale) === JSON.stringify(guardada.horarioSubido)
+          ? 'al_dia'
+          : 'sin_subir',
   };
 }
 
@@ -461,9 +474,7 @@ export async function prepararLaCarta(
       .filter((f) => !enLista.has(f.plato_id) && f.subido !== null)
       .map((f) => ({ platoId: f.plato_id, ahora: null, subido: f.subido })),
   ];
-  const horarioCambia =
-    JSON.stringify(horario.vale) !== JSON.stringify(guardada.horarioSubido) &&
-    guardada.subidaEn !== null;
+  const horarioCambia = horario.enUber === 'sin_subir';
 
   return {
     guardada,
@@ -508,6 +519,14 @@ function siUberNoDeja(contexto: Contexto, fallo: unknown, que: string): never {
 
 export { siUberNoDeja };
 
+/**
+ * **De una en una**: dos subidas a la vez del mismo local (la carta desde Estook y el horario desde
+ * la caja) se pisarían, porque Uber sustituye la carta entera. Se coge antes de escribir nada.
+ */
+export async function unaSubidaCadaVez(contexto: Contexto, localId: string): Promise<void> {
+  await contexto.sql`select pg_advisory_xact_lock(hashtextextended(${`uber:${localId}`}, 0))`;
+}
+
 export async function subirLaCartaAUber(
   contexto: Contexto,
   localId: string,
@@ -519,6 +538,7 @@ export async function subirLaCartaAUber(
       porque: 'Uber Eats no está conectado: conéctalo en Estook TPV › Ajustes › Integraciones.',
     });
   }
+  await unaSubidaCadaVez(contexto, localId);
   const carta = await prepararLaCarta(contexto, localId);
   const horario = carta.horario.vale;
   if (horario === null || !abreAlgunDia(horario)) {
@@ -615,6 +635,112 @@ export async function subirLaCartaAUber(
     `;
   });
   return { platos: carta.paraSubir.length, cambios: carta.cambios.length };
+}
+
+// ── Solo el horario ────────────────────────────────────────────────────────────
+
+/** Los platos que Uber tiene agotados porque Estook se lo dijo, tal como están ahora mismo. */
+async function loMandadoComoAgotado(contexto: Contexto, localId: string) {
+  return await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ plato_id: string; hasta: string | null }[]>`
+      select plato_id::text as plato_id,
+             case when agotado_mandado is null or agotado_mandado <= ${contexto.ahora.toISOString()}::timestamptz then null
+                  when agotado_mandado = 'infinity' then 'infinity'
+                  else to_char(agotado_mandado at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') end as hasta
+        from estook.plato_en_plataforma
+       where local_id = ${localId}::uuid and canal = ${CANAL_DE_UBER} and subido is not null
+    `,
+  );
+}
+
+/**
+ * **El horario, a Uber, y nada más de la carta** (0199, parte 2). Se lee la carta que hay en Uber, se
+ * le cambia el horario y se le devuelve (`laCartaConOtroHorario`): lo que esté sin subir en Estook
+ * sigue sin subir, y quién y cuándo subió la carta no cambia.
+ *
+ * Devuelve **por qué no ha llegado**, o nulo si Uber ya lo tiene. No lanza si es Uber quien falla: lo
+ * guardado en Estook se queda guardado.
+ */
+export async function subirElHorarioAUber(
+  contexto: Contexto,
+  localId: string,
+): Promise<string | null> {
+  const uber = contexto.uber ?? null;
+  const tienda = await laTiendaDeUber(contexto, localId);
+  const horario = await elHorarioEnUber(contexto, localId);
+  if (uber === null || tienda === null || horario?.enUber !== 'sin_subir') return null;
+  if (horario.vale === null) return 'Google todavía no nos ha dado tu horario.';
+  if (!abreAlgunDia(horario.vale)) return 'No hay ningún día abierto: Uber no abre sin horario.';
+
+  const antes = await loMandadoComoAgotado(contexto, localId);
+  try {
+    const token = await elTokenDeEstook(contexto, uber);
+    const laSuya = await uber.leerLaCartaEntera(token, tienda.tiendaId);
+    const claves = lasFotosDeLaCarta(laSuya, localId);
+    let fotos: ReadonlyMap<string, string> = new Map();
+    if (claves.length > 0 && contexto.almacen !== null) {
+      try {
+        fotos = await contexto.almacen.enlaces(claves, SEGUNDOS_DE_LA_FOTO_EN_UBER);
+      } catch {
+        // Sin firmar de nuevo, se quedan con el enlace que ya tenían.
+      }
+    }
+    const carta = laCartaConOtroHorario({
+      carta: laSuya,
+      horario: horario.vale,
+      localId,
+      fotos,
+      agotados: new Map(
+        antes.flatMap((p) =>
+          p.hasta === null
+            ? []
+            : [
+                [
+                  p.plato_id,
+                  p.hasta === 'infinity' ? new Date(Number.POSITIVE_INFINITY) : new Date(p.hasta),
+                ] as const,
+              ],
+        ),
+      ),
+      ahora: contexto.ahora,
+    });
+    if (carta === null) return 'La carta que hay en Uber no es la que subió Estook.';
+    await uber.subirLaCarta(token, tienda.tiendaId, carta);
+  } catch (fallo) {
+    if (fallo instanceof FalloDeAplicacion) return elPorque(fallo);
+    try {
+      siUberNoDeja(contexto, fallo, 'cambiar el horario');
+    } catch (dicho) {
+      if (dicho instanceof FalloDeAplicacion) return elPorque(dicho);
+      throw dicho;
+    }
+  }
+
+  await enNombreDelSistema(contexto, async () => {
+    await contexto.sql`
+      update estook.carta_en_plataforma
+         set lo_subido = coalesce(lo_subido, '{}'::jsonb)
+                         || jsonb_build_object('horario', ${JSON.stringify(horario.vale)}::text::jsonb)
+       where local_id = ${localId}::uuid and canal = ${CANAL_DE_UBER}
+    `;
+    // Lo que se agotó (o volvió) mientras Uber contestaba: la carta que se le ha devuelto no lo sabía.
+    // Se apunta lo que de verdad tiene, y lo que falta se le dice ahora mismo.
+    for (const p of antes) {
+      await contexto.sql`
+        update estook.plato_en_plataforma set agotado_mandado = ${p.hasta}::timestamptz
+         where plato_id = ${p.plato_id}::uuid and canal = ${CANAL_DE_UBER}
+           and agotado_mandado is distinct from ${p.hasta}::timestamptz
+      `;
+    }
+  });
+  await mandarLoAgotadoAUber(contexto, localId);
+  return null;
+}
+
+function elPorque(fallo: FalloDeAplicacion): string {
+  const porque = fallo.detalle?.['porque'];
+  return typeof porque === 'string' ? porque : 'Uber no ha contestado.';
 }
 
 // ── Lo agotado, al momento ─────────────────────────────────────────────────────

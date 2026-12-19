@@ -101,6 +101,54 @@ export function caeEn(primero: string, ultimo: string | null, fecha: string): bo
 }
 
 /**
+ * **Las filas de cada día del calendario** (0199, punto 6): lo que dura varios días va arriba y **en la
+ * misma fila toda la semana**, y lo de un solo día, debajo. Antes cada día ordenaba su lista por su
+ * cuenta, y un aviso de las 10:00 se metía delante y cortaba la banda de una limpieza de tres días.
+ *
+ * Recibe los días que se pintan, por semanas enteras de lunes a domingo, y da para cada uno sus filas.
+ * Un `null` es una fila vacía: ese día no tiene nada ahí, pero debajo sigue otra banda. Como en
+ * cualquier calendario, una banda nueva coge la primera fila que esté libre todos sus días.
+ */
+export function lasFilasDelCalendario<
+  R extends { readonly id: string; readonly dia: string; readonly hastaEl: string | null },
+>(lo: readonly R[], dias: readonly string[]): ReadonlyMap<string, readonly (R | null)[]> {
+  const seAlarga = (r: R) => cuantosDiasDura(r.dia, r.hastaEl) > 1;
+  // Primero lo que empieza antes y, si empiezan a la vez, lo más largo: así las bandas no bailan.
+  const largos = lo
+    .filter(seAlarga)
+    .sort(
+      (a, b) =>
+        a.dia.localeCompare(b.dia) ||
+        cuantosDiasDura(b.dia, b.hastaEl) - cuantosDiasDura(a.dia, a.hastaEl) ||
+        a.id.localeCompare(b.id),
+    );
+  const sueltos = lo.filter((r) => !seAlarga(r));
+  const filas = new Map<string, readonly (R | null)[]>();
+  for (let i = 0; i < dias.length; i += 7) {
+    const semana = dias.slice(i, i + 7);
+    const deLaSemana = new Map<string, (R | null)[]>(semana.map((d) => [d, []]));
+    for (const r of largos) {
+      const suyos = semana.filter((d) => caeEn(r.dia, r.hastaEl, d));
+      if (suyos.length === 0) continue;
+      let fila = 0;
+      while (suyos.some((d) => (deLaSemana.get(d)?.[fila] ?? null) !== null)) fila += 1;
+      for (const d of suyos) {
+        const deEse = deLaSemana.get(d) ?? [];
+        while (deEse.length < fila) deEse.push(null);
+        deEse[fila] = r;
+      }
+    }
+    for (const d of semana) {
+      filas.set(d, [
+        ...(deLaSemana.get(d) ?? []),
+        ...sueltos.filter((r) => caeEn(r.dia, r.hastaEl, d)),
+      ]);
+    }
+  }
+  return filas;
+}
+
+/**
  * Cómo se dice cuándo avisa: «Avisa a las 9:00», «Avisa a las 9:00, cada día», o «Sin aviso».
  */
 export function comoAvisa(avisaA: string | null, dias: number): string {

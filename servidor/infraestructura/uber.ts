@@ -675,6 +675,11 @@ export interface Uber {
   retrasar(token: string, tiendaId: string, minutos: number, hasta: Date): Promise<void>;
   /** La carta que hay en Uber, para juntarla con la de Estook la primera vez (0190). */
   traerLaCarta(token: string, tiendaId: string): Promise<PlatoDeLaCartaDeUber[]>;
+  /**
+   * La misma carta, **entera y tal como la da Uber** (0199, parte 2): para cambiar solo el horario y
+   * devolvérsela igual en todo lo demás.
+   */
+  leerLaCartaEntera(token: string, tiendaId: string): Promise<unknown>;
   /** Sube la carta entera (`PUT /v2/eats/stores/{id}/menus`): sustituye la que hay. */
   subirLaCarta(token: string, tiendaId: string, carta: unknown): Promise<void>;
   /** Agota un plato en Uber hasta ese momento, o lo vuelve a vender (nulo). */
@@ -901,6 +906,10 @@ export function uberDeVerdad(
       return laCartaQueHayEnUber(
         await pedir('GET', carta(tiendaId), suyo, undefined, ESPERA_DE_LA_CARTA_MS),
       );
+    },
+
+    async leerLaCartaEntera(suyo, tiendaId) {
+      return await pedir('GET', carta(tiendaId), suyo, undefined, ESPERA_DE_LA_CARTA_MS);
     },
 
     async subirLaCarta(suyo, tiendaId, laCarta) {

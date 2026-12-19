@@ -2,6 +2,7 @@
 import { centimos } from '@estook/dominio';
 import {
   UberNoContesta,
+  cuerpoDelAgotado,
   laFirmaEsDeUber,
   type PedidoDeUber,
   type PlatoDeLaCartaDeUber,
@@ -33,6 +34,8 @@ export interface LoQueApuntaUber {
   readonly tiempos: number[];
   /** La carta que «hay en Uber» de cada tienda, para traerla (0190); sin poner, la de la maqueta. */
   readonly cartas: Map<string, PlatoDeLaCartaDeUber[]>;
+  /** La carta entera de cada tienda, como la tiene Uber: la última subida, con lo agotado después. */
+  readonly enLaTienda: Map<string, unknown>;
   /** Las cartas subidas, tal cual, con su tienda. */
   readonly subidas: { tienda: string; carta: unknown }[];
   /** Lo agotado que se mandó: el plato y hasta cuándo (nulo: se vuelve a vender). */
@@ -132,6 +135,7 @@ export function uberDeMentira({
     retrasos: [],
     tiempos: [],
     cartas: new Map(),
+    enLaTienda: new Map(),
     subidas: [],
     agotados: [],
     noContesta: false,
@@ -208,11 +212,16 @@ export function uberDeMentira({
       siNoContesta();
       return lo.cartas.get(tienda) ?? [...LA_CARTA_QUE_HAY_EN_UBER];
     },
+    leerLaCartaEntera: async (_token, tienda) => {
+      siNoContesta();
+      return structuredClone(lo.enLaTienda.get(tienda) ?? { menus: [], categories: [], items: [] });
+    },
     subirLaCarta: async (_token, tienda, carta) => {
       siNoContesta();
       lo.subidas.push({ tienda, carta });
+      lo.enLaTienda.set(tienda, structuredClone(carta));
     },
-    agotar: async (_token, tienda, plato, hasta) => {
+    agotar: async (_token, tienda, plato, hasta, ahora) => {
       siNoContesta();
       const cuando =
         hasta === null
@@ -221,6 +230,11 @@ export function uberDeMentira({
             ? hasta.toISOString()
             : 'sin fecha';
       lo.agotados.push({ tienda, plato, hasta: cuando });
+      const suya = lo.enLaTienda.get(tienda) as { items: Record<string, unknown>[] } | undefined;
+      for (const item of suya?.items ?? []) {
+        if (item['id'] !== plato) continue;
+        item['suspension_info'] = cuerpoDelAgotado(hasta, ahora).suspension_info;
+      }
     },
   };
   return { uber, lo };

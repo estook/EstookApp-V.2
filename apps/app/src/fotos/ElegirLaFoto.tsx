@@ -181,7 +181,22 @@ export function ElegirLaFoto({
 
   if (paso.que === 'elige') {
     return (
-      <Hoja abierta ajustada alCerrar={alCerrar} titulo={`Foto de ${para.nombre}`}>
+      <Hoja
+        abierta
+        ajustada
+        alCerrar={alCerrar}
+        titulo={`Foto de ${para.nombre}`}
+        {...(elegida === null
+          ? {}
+          : {
+              pie: (
+                <div className="flex flex-col gap-e2">
+                  <p className="text-center text-secundario text-texto-suave">{ES_DE_EJEMPLO}</p>
+                  {usarla}
+                </div>
+              ),
+            })}
+      >
         <div className="flex flex-col gap-e4 pt-e4 pb-e2">
           {error}
           <div className="grid gap-e3 sm:grid-cols-2">
@@ -217,12 +232,6 @@ export function ElegirLaFoto({
                   />
                 ))}
               </div>
-              {elegida !== null && (
-                <div className="mt-e4 flex flex-col gap-e2">
-                  <p className="text-center text-secundario text-texto-suave">{ES_DE_EJEMPLO}</p>
-                  {usarla}
-                </div>
-              )}
             </section>
           )}
         </div>
@@ -326,7 +335,9 @@ function LaGaleria({
           <div>
             <p className="text-cuerpo font-bold">¿De qué marca es?</p>
             <p className="text-secundario text-texto-suave">
-              Elige la que sirves. Es su logo, no una foto de tu vaso.
+              Elige la que sirves.
+              {/* Al elegir una, lo dice el pie: aquí sobraría. */}
+              {elegida === null && ' Es su logo, no una foto de tu vaso.'}
             </p>
           </div>
         )}

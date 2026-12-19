@@ -358,16 +358,16 @@ function TablaDeBebidas<P extends BebidaDeLaCarta>({
                 </button>
               </td>
               {veCostes && (
-                <td className="px-e2 py-e2 text-right tabular-nums text-texto-suave">
+                <td className="px-e2 py-e2 text-right whitespace-nowrap tabular-nums text-texto-suave">
                   {coste === null ? '—' : comoEuros(coste)}
                 </td>
               )}
-              <td className="px-e2 py-e2 text-right font-semibold tabular-nums">
+              <td className="px-e2 py-e2 text-right font-semibold whitespace-nowrap tabular-nums">
                 {b.precioCentimos === null ? 'Sin precio' : comoEuros(b.precioCentimos)}
               </td>
               {veCostes && (
                 <td
-                  className={`px-e2 py-e2 text-right font-bold tabular-nums ${deja !== null && deja < 0 ? 'text-mal' : 'text-bien'}`}
+                  className={`px-e2 py-e2 text-right font-bold whitespace-nowrap tabular-nums ${deja !== null && deja < 0 ? 'text-mal' : 'text-bien'}`}
                 >
                   {deja === null ? '—' : comoEuros(deja)}
                 </td>

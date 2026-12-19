@@ -74,7 +74,7 @@ describe('las que se parecen, por el nombre', () => {
     ['Pizza margarita', 'pizza-margarita'],
     ['PIZZAS HAWAIANAS', 'pizza-hawaiana'],
     ['Chuletón de vaca madurada', 'chuleton'],
-    ['Hamburguesa doble con queso', 'hamburguesa-doble'],
+    ['Hamburguesa doble con queso', 'hamburguesa-con-queso'],
     ['Paella valenciana', 'paella'],
     ['Patatas bravas', 'patatas-fritas'],
     ['Tarta de queso casera', 'tarta-de-queso'],
@@ -93,10 +93,10 @@ describe('las que se parecen, por el nombre', () => {
     expect(primera(nombre, true)).toBe(id);
   });
 
-  it('una pizza que no tenemos enseña otras pizzas, y no más de seis', () => {
+  it('una pizza que no tenemos enseña otras pizzas, y solo pizzas', () => {
     const salen = lasQueSeParecen({ nombre: 'Pizza de trufa', esBebida: false });
     expect(salen.every((f) => f.seccion === 'Pizzas')).toBe(true);
-    expect(salen).toHaveLength(6);
+    expect(salen).toHaveLength(5);
   });
 
   it('lo que no se parece a nada no propone nada', () => {

@@ -157,7 +157,12 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
     ? page.getByRole('dialog', { name: /^Venta rápida/ })
     : page.getByRole('complementary', { name: 'La venta rápida' });
   const abrirElPedido = async () => {
-    if (enElMovil) await page.getByRole('button', { name: /^Ver el pedido/ }).click();
+    // Con un cobro a medias (0199), la barra lo dice: «Ver el cobro a medias».
+    if (enElMovil) {
+      await page
+        .getByRole('button', { name: /^Ver el (pedido|cobro a medias)/ })
+        .click({ timeout: 15_000 });
+    }
     await expect(laVenta).toBeVisible();
   };
   if (enElMovil) {

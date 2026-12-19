@@ -31,6 +31,7 @@ import {
   type LineaVendida,
   type MesaDelServicio,
 } from '../lo-que-se-vende.ts';
+import { conSuPlato, type VentaDeUnPlato } from '../que-plato-es.ts';
 
 /**
  * Servicio › Jornadas › Información y Negocio › Informes (la pausa del 8-nov, 0142).
@@ -222,9 +223,12 @@ async function lasCifras(
   };
 }
 
-/** Los platos de lo vendido, juntos por plato (o menú), con lo que deja cada uno. */
+/**
+ * Los platos de lo vendido, juntos por plato (o menú), con lo que deja cada uno. **Un plato, una fila**
+ * (0198), se vendiera en la mesa o en una plataforma: cada venta llega ya con su plato.
+ */
 function losPlatosVendidos(
-  vendidas: readonly LineaVendida[],
+  vendidas: readonly VentaDeUnPlato[],
   iva: number | null,
   costes: ReadonlyMap<string, number | null> | null,
 ): PlatoVendido[] {
@@ -267,10 +271,11 @@ function losPlatosVendidos(
     juntos.set(id, {
       nombre: antes?.nombre ?? l.nombre,
       seccion: antes?.seccion ?? l.seccion,
-      bebida: l.destino === 'barra',
+      // Una bebida lo es se vendiera donde se vendiera: lo de una plataforma no pasa por la barra.
+      bebida: antes?.bebida === true || l.destino === 'barra',
       // Lo devuelto de un plato deja de contar en él (0156).
       uds: (antes?.uds ?? 0) + cantidadVendida(l),
-      conIva: (antes?.conIva ?? 0) + l.precioCentimos * cantidadVendida(l),
+      conIva: (antes?.conIva ?? 0) + (l.importeDelPedido ?? l.precioCentimos * cantidadVendida(l)),
       coste:
         antes === undefined
           ? coste
@@ -311,7 +316,7 @@ export const loQueSeVende = consulta<Entrada, LoQueSeVende>({
       lasCifras(contexto, localId, periodo.desde, periodo.hasta, iva),
       lasCifras(contexto, localId, periodo.antesDesde, periodo.antesHasta, iva),
     ]);
-    const vendidas = ahora.lineas.filter(seVendio);
+    const vendidas = await conSuPlato(contexto, localId, ahora.lineas.filter(seVendio));
     const costes = conMargen
       ? await losCostesDeLosPlatos(
           contexto,

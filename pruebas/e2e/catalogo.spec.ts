@@ -150,9 +150,7 @@ test.describe('el catálogo', () => {
     await expect(page.getByText('null · no es lo mismo que cero')).toBeVisible();
   });
 
-  test('los ochenta y un errores del catálogo se pintan, y ninguno enseña su código', async ({
-    page,
-  }) => {
+  test('los errores del catálogo se pintan todos, y ninguno enseña su código', async ({ page }) => {
     // «Ningún mensaje enseña un código ni un error de base de datos» (Auditoría
     // de flujos). Se comprueba sobre los diecinueve a la vez.
     //
@@ -223,7 +221,8 @@ test.describe('el catálogo', () => {
     // lo que falla de nuestro lado ya no se hace pasar por «no ha contestado». Ochenta y dos.
     // Y la 0183 añade tres, los de Uber Eats: `uber_sin_abrir`, `uber_no_contesta` y
     // `uber_no_acepta`. Ochenta y cinco. Y la 0184 añade otros tres, los de Glovo: `glovo_sin_abrir`,
-    // `glovo_no_contesta` y `glovo_no_acepta`. Ochenta y ocho.
+    // `glovo_no_contesta` y `glovo_no_acepta`. Ochenta y ocho. Y la 0198 añade `plato_ya_vendido`: un
+    // plato con ventas no se borra, se archiva. Ochenta y nueve.
     await abrir(page);
     await irA(page, 'Avisos y vacíos');
 
@@ -231,7 +230,7 @@ test.describe('el catálogo', () => {
       has: page.getByRole('heading', { name: 'ErrorEnCristiano' }),
     });
     const avisos = seccion.getByRole('alert');
-    await expect(avisos).toHaveCount(88);
+    await expect(avisos).toHaveCount(89);
 
     const texto = (await seccion.innerText()).toLowerCase();
     for (const codigo of [

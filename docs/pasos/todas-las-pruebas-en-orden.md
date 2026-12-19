@@ -110,6 +110,11 @@ IVA por modo, el 5)
 - En una mesa, pide un café y después un postre: el café va en **«Cafés y copas», el último**.
 - En **Para llevar**, la impresora de la tarjeta vuelve a sacar la comanda y, si está cobrado, la copia del ticket.
 
+**A11 · Un plato, una fila** ([sus pasos](pasos-de-un-plato-una-fila.md), del 4 al 7, **con su API antes**; sin migración)
+
+- En el **Panel**, «Lo que más sale»: el chuletón, **una vez**, con lo del local y lo de Uber juntos.
+- En **Servicio › Información**, ningún plato se llama «Pedido de Uber Eats» y el total es el de antes.
+
 ## B · El encargo por teléfono: se cobra después (toca dinero)
 
 **B1 · El tablero** ([para llevar del local](pasos-de-para-llevar-del-local.md), el 5; tres fallos, el 7)

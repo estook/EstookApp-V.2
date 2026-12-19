@@ -534,4 +534,18 @@ describe('lo que se lee', () => {
     );
     expect(despues.platos).toEqual([]);
   });
+
+  it('un plato ya vendido no se borra: se archiva, y lo dice (0198)', async () => {
+    const resultado = await api.ejecutar(rosaEnEstook, 'borrar_plato', {
+      plato_id: plato['Hamburguesa'],
+    });
+    expect(elFallo(resultado)).toBe('plato_ya_vendido');
+    losDatos(
+      await api.ejecutar(rosaEnEstook, 'archivar_plato', { plato_id: plato['Hamburguesa'] }),
+    );
+    const r = losDatos<{ productos: { nombre: string; uds: number }[] }>(
+      await api.consultar(rosaEnEstook, 'lo_vendido_por_producto', { dias: '1' }),
+    );
+    expect(r.productos.find((p) => p.nombre === 'Hamburguesa M20')?.uds).toBe(5);
+  });
 });

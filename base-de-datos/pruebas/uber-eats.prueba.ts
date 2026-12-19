@@ -21,6 +21,7 @@ import {
 } from '../semillas/acceso.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 import { elFallo, entrarFichando, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
+import { cobrarLaMesaEscrita } from './un-cobro-escrito.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -1120,6 +1121,107 @@ describe('Uber Eats: lo vendido baja del almacén, y el pedido cancelado (0193)'
       [cuentaId],
     );
     expect(cancelacion).toEqual({ merma_centimos: 0, sola: false });
+  });
+});
+
+describe('un plato, una fila: lo del local y lo de Uber, juntos (0198)', () => {
+  interface LoQueSale {
+    cifras: { ventas: { ahora: number } };
+    platos: { nombre: string; uds: number; ventas: number; margen: number; bebida: boolean }[];
+  }
+  const loQueSale = async () =>
+    losDatos<LoQueSale>(
+      await api.consultar(await api.entrar(ROSA), 'lo_que_se_vende', { periodo: 'dia' }),
+    );
+  const laCarne = async () => {
+    const [fila] = await comoDuena<{ cantidad: string }>(
+      `select e.cantidad::text as cantidad from estook.existencias e
+         join estook.producto p on p.id = e.producto_id where p.nombre = 'Carne de hamburguesa UB'`,
+    );
+    return Number(fila?.cantidad);
+  };
+
+  it('la misma hamburguesa en la mesa y en Uber es un solo plato, con lo que se cobró por ella', async () => {
+    const [plato] = await comoDuena<{ id: string }>(
+      `select id::text as id from estook.plato where nombre = 'Hamburguesa UB'`,
+    );
+    const platoId = plato?.id ?? '';
+    const antes = await loQueSale();
+    const habia = antes.platos.find((p) => p.nombre === 'Hamburguesa UB')?.uds ?? 0;
+    const carne = await laCarne();
+
+    // En el local: 3 hamburguesas a 12,00 €, cobradas.
+    const [mesa] = await comoDuena<{ id: string }>(
+      `insert into estook.cuenta (local_id, tipo, nombre, personas, abierta_en, liberada_en)
+       values ($1, 'para_llevar', 'La mesa', 2, now(), now()) returning id::text as id`,
+      [barCentro],
+    );
+    await comoDuena(
+      `insert into estook.linea_de_cuenta
+         (id, cuenta_id, local_id, plato_id, nombre, cantidad, precio_centimos, destino, pase, pedida_en)
+       values (gen_random_uuid(), $1, $2, $3, 'Hamburguesa UB', 3, 1200, 'cocina', 1, now())`,
+      [mesa?.id, barCentro, platoId],
+    );
+    const [reloj] = await comoDuena<{ ahora: string }>('select now()::text as ahora');
+    await cobrarLaMesaEscrita(base, barCentro, mesa?.id ?? '', reloj?.ahora ?? '');
+
+    // En Uber: otras 2, en un pedido de 24,50 €, y una más que Uber manda sin decir qué plato es.
+    lo.pedidos.set(
+      'pedido-una-fila',
+      unPedido('pedido-una-fila', 'UNAFI', {
+        platos: [
+          {
+            id: platoId,
+            nombre: 'Hamburguesa UB',
+            cantidad: 2,
+            opciones: [],
+            elegidas: [],
+            nota: null,
+            alergia: null,
+          },
+          {
+            id: null,
+            nombre: 'hamburguesa ub',
+            cantidad: 1,
+            opciones: [],
+            elegidas: [],
+            nota: null,
+            alergia: null,
+          },
+        ],
+      }),
+    );
+    await avisar('orders.notification', 'pedido-una-fila');
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'aceptar_pedido_de_uber', {
+        pedido_id: 'pedido-una-fila',
+      }),
+    );
+
+    const ahora = await loQueSale();
+    const suyas = ahora.platos.filter((p) => /^hamburguesa ub/i.test(p.nombre));
+    expect(suyas).toHaveLength(1);
+    expect(suyas[0]?.uds).toBe(habia + 6);
+    // 36,00 € de la mesa y 24,50 € de Uber: 60,50 € con IVA, 55,00 € sin él.
+    expect(suyas[0]?.ventas).toBe(5500);
+    // Y deja lo que deja: 6 × 180 g a 12 €/kg son 12,96 €.
+    expect(suyas[0]?.margen).toBe(5500 - 1296);
+    // El dinero del pedido está en sus platos: no hay un «plato» que se llame como el pedido.
+    expect(ahora.platos.filter((p) => p.nombre.startsWith('Pedido de'))).toEqual([]);
+    // **Nada se cuenta dos veces**: lo vendido sube justo lo de la mesa y lo de Uber.
+    expect(ahora.cifras.ventas.ahora - antes.cifras.ventas.ahora).toBe(5500);
+    // Y del almacén baja lo de siempre, una vez: lo que Uber dijo qué plato es (la mesa está escrita a
+    // mano, sin pasar por la caja).
+    expect(await laCarne()).toBe(carne - 360);
+
+    // «Por producto», lo mismo: una fila, y la que no bajó nada cuesta lo que las otras dos.
+    const porProducto = losDatos<{
+      productos: { nombre: string; uds: number; ventas: number; coste: number | null }[];
+    }>(await api.consultar(await api.entrar(ROSA), 'lo_vendido_por_producto', { dias: '1' }));
+    const filas = porProducto.productos.filter((p) => /^hamburguesa ub/i.test(p.nombre));
+    expect(filas).toEqual([
+      expect.objectContaining({ nombre: 'Hamburguesa UB', uds: 3, coste: 648 }),
+    ]);
   });
 });
 

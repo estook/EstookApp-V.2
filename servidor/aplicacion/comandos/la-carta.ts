@@ -765,7 +765,9 @@ export const recuperarPlato = archivarORecuperar('recuperar_plato');
  * **Borrar un plato, para siempre** (Richi, 19-oct: «poder borrar platos archivados, o
  * borrarlos directamente»). Se va con su escandallo, su ficha técnica, su historial y sus
  * precios por canal, y sus fotos del almacén. La pantalla lo confirma diciendo que no
- * hay vuelta atrás; quien solo quiere quitarlo de la carta, lo archiva.
+ * hay vuelta atrás; quien solo quiere quitarlo de la carta, lo archiva. **El que ya se ha vendido se
+ * archiva**: sus ventas, sus comandas y lo que bajó del almacén son suyos (0198). La base no lo dejaba
+ * borrar, y la pantalla decía un fallo sin más.
  */
 export const borrarPlato = comando<{ plato_id: string }, { platoId: string; nombre: string }>({
   nombre: 'borrar_plato',
@@ -775,6 +777,20 @@ export const borrarPlato = comando<{ plato_id: string }, { platoId: string; nomb
   async ejecutar(contexto, entrada) {
     const localId = elLocalDeLaCarta(contexto);
     const antes = await elPlatoParaEscribir(contexto, localId, entrada.plato_id);
+    // Como el sistema, acotado al local: quien lleva la carta puede no ver las comandas.
+    const [vendido] = await enNombreDelSistema(
+      contexto,
+      () => contexto.sql<{ si: boolean }[]>`
+        select exists (
+          select 1 from estook.linea_de_cuenta
+           where local_id = ${localId}::uuid and plato_id = ${entrada.plato_id}::uuid
+             and mandada_en is not null
+        ) as si
+      `,
+    );
+    if (vendido?.si === true) {
+      throw new FalloDeAplicacion('plato_ya_vendido');
+    }
     // Las fotos, antes de que se vaya la fila que dice dónde están.
     const fotos = await contexto.sql<{ clave: string | null }[]>`
       select unnest(array[p.foto_clave, p.miniatura_clave]) as clave

@@ -701,6 +701,14 @@ export const ERRORES = {
     409,
   ),
 
+  // Un plato con ventas no se borra (0198): sus comandas y lo que bajó del almacén son suyos.
+  plato_ya_vendido: error(
+    'plato_ya_vendido',
+    'Este plato ya se ha vendido y no se puede borrar.',
+    'Archívalo: sale de la carta y del TPV, y sus ventas se conservan.',
+    409,
+  ),
+
   no_se_puede_anular: error(
     'no_se_puede_anular',
     'Ese movimiento no se puede anular.',

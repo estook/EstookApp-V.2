@@ -3836,6 +3836,10 @@ _18 de diciembre de 2026, ya de noche._ **La 1 · 4** ([0185](decisiones/0185-el
 
 _18 de diciembre de 2026, ya de noche._ **La carta avisa al TPV** ([0197](decisiones/0197-la-carta-avisa-al-tpv.md), **con la migración 0172**: el disparador `el_tpv_sigue_a_la_seccion` y la puesta al día de las páginas que se quedaron con un nombre de antes). **La API**: `la-carta-avisa.ts`, que mira qué tablas escribe cada comando y da el toque `carta:<local>` a la caja y los comanderos; `pedir` acepta a cuánto se vendió en lo que sube después (`vendido`), y `la_carta_de_la_sala` dice que lo entiende. **Estook TPV**: relee la carta con ese toque y al volver a conectarse (`losToques.ts`), y lo ticado va al precio y al nombre de hoy (`alDiaConLaCarta`). Las pruebas: `la-carta-avisa-al-tpv.prueba.ts` (7), cuatro más en `cobrar-sin-internet.prueba.ts`, ocho en la lógica del TPV y la e2e de la venta rápida.
 
+### Un plato, una fila
+
+_19 de diciembre de 2026._ **Un plato, una fila** ([0198](decisiones/0198-un-plato-una-fila.md), **sin migración**). **La API**: `que-plato-es.ts` dice qué plato es cada venta (el de la línea, el que bajó del almacén o el que se llama igual en la carta) y reparte el total del pedido de una plataforma entre sus platos; lo leen `lo_que_se_vende` (el Panel e Información) y `lo_vendido_por_producto`; y `borrar_plato` dice que un plato vendido se archiva (`plato_ya_vendido`). Las pruebas: `que-plato-es.prueba.ts` (5), y una más en `uber-eats.prueba.ts` y en `lo-vendido-baja.prueba.ts`.
+
 ---
 
 ## Apéndice · el primer despliegue y lo que enseñó

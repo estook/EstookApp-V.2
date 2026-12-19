@@ -27,6 +27,32 @@ export function LaCampana({ sinLeer }: { readonly sinLeer: number }) {
 }
 
 /**
+ * **Los avisos que esperan en los otros locales** (0199): un punto pequeño junto al nombre del local, y
+ * cuántos, en cada nombre al abrir la lista. La campana ya solo cuenta los de este.
+ */
+export function EnLosOtros({ cuantos }: { readonly cuantos: number }) {
+  if (cuantos <= 0) return null;
+  return (
+    <span
+      role="img"
+      aria-label={`${avisosDeUnLocal(cuantos)} en tus otros locales`}
+      className="size-[9px] shrink-0 rounded-redondo bg-mal"
+    />
+  );
+}
+
+export function avisosDeUnLocal(cuantos: number): string {
+  return cuantos === 1 ? '1 aviso' : `${String(cuantos)} avisos`;
+}
+
+export function losDeLosOtros(
+  locales: readonly { readonly id: string; readonly sinLeer?: number }[],
+  este: string,
+): number {
+  return locales.reduce((n, l) => (l.id === este ? n : n + (l.sinLeer ?? 0)), 0);
+}
+
+/**
  * El botón del chat de las dos barras de arriba (C1 · 0073): el bocadillo y, encima,
  * **cuántos mensajes hay sin leer**, como la campana y con el mismo dibujo.
  */

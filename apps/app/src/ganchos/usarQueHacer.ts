@@ -1,6 +1,9 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
+/** En qué local se abre una dirección: lo pone el aviso del móvil (`enSuLocal`, en la API). */
+export const EN_QUE_LOCAL = 'en_local';
+
 /**
  * «Nada más llegar, abre esto».
  *
@@ -31,9 +34,11 @@ import { useSearchParams } from 'react-router-dom';
 export function usarQueHacer(cual: string, hacerlo: () => void): void {
   const [parametros, ponerParametros] = useSearchParams();
   const pedido = parametros.get('hacer');
+  // Un aviso del móvil de otro local (0199): primero se va a ese local, y entonces se abre.
+  const cambiando = parametros.has(EN_QUE_LOCAL);
 
   useEffect(() => {
-    if (pedido !== cual) return;
+    if (pedido !== cual || cambiando) return;
 
     hacerlo();
 
@@ -44,5 +49,5 @@ export function usarQueHacer(cual: string, hacerlo: () => void): void {
     // que dispararse una vez por dirección y no una por pintado. Lo que decide es
     // qué se pide, no la identidad de la función.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pedido, cual]);
+  }, [pedido, cual, cambiando]);
 }

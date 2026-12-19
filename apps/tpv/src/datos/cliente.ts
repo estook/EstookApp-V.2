@@ -62,6 +62,20 @@ export function laDelQuiosco(): string | null {
   }
 }
 
+/** Lo que se espera a Estook en el servicio antes de darlo por «sin conexión» (0199). */
+const LO_QUE_SE_ESPERA_MS = 20_000;
+/** Lo que habla con Uber, con Glovo o hace un PDF tarda más, y nadie está cobrando. */
+const LO_QUE_TARDA_MS = 60_000;
+const LO_QUE_TARDA = /uber|glovo|_en_pdf$|configurar_canal/;
+
+/**
+ * **Nada se queda cargando para siempre** (0199; Richi, 19-dic: «lo cobraba con tarjeta y se quedó
+ * cargando»). Emitir el ticket espera a Hacienda 8 segundos como mucho: con 20 sobra.
+ */
+export function elTopeDelTpv(camino: string): number {
+  return LO_QUE_TARDA.test(camino) ? LO_QUE_TARDA_MS : LO_QUE_SE_ESPERA_MS;
+}
+
 /**
  * El cliente de siempre, que además **dice si llegamos a Estook** con cada respuesta (T5 · 2 ·
  * 1): de eso salen la franja de «sin conexión» y cuándo subir lo guardado.
@@ -74,6 +88,7 @@ export function crearClienteDelTpv(opciones: {
     base: DIRECCION_DE_LA_API,
     token: opciones.token,
     juntar: true,
+    topeMs: elTopeDelTpv,
     ...(opciones.alCaducar === undefined ? {} : { alCaducarLaSesion: opciones.alCaducar }),
   });
   const mirar = <T>(respuesta: Respuesta<T>): Respuesta<T> => {

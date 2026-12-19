@@ -1643,3 +1643,14 @@
      agrupación **no puede ser otra clave: es lo mismo sin reconocer**. Quién es cada cosa se decide en un solo
      sitio (`que-plato-es.ts`) y todos lo leen. Y **una entrada nueva de ventas se prueba junto a la de siempre**:
      cada una por su lado, las dos pruebas estaban en verde. Lo vio Richi el 19-dic.
+
+344. **Primero se guarda quién es, y después se manda.** La venta rápida se quedó cargando: la petición no tenía
+     tope, y el número de la cuenta se guardaba al contestar. Al recargar se mandó todo otra vez con otro número,
+     y Estook dijo, con razón, que esos platos ya eran de otra cuenta. La clave de un comando solo protege si
+     **la segunda vez es la misma que la primera**, también después de recargar. Así que: el número se apunta en el
+     aparato antes de mandar; toda petición tiene un final; y «ya estaba hecho» **no es un error: es por dónde se
+     sigue**. Lo vio Richi el 19-dic. Y al poner el final apareció otra cosa: **cortar no es saber que no se hizo**.
+     Si lo que se corta es un cobro, antes de seguir sin internet se pregunta otra vez con la misma clave; si no,
+     la caja que firma sus tickets haría dos. En la misma entrega, el aviso del móvil cogió para su local un nombre
+     de la dirección (`?en=`) que Carta online ya usaba: **un nombre nuevo en la dirección se busca antes en toda la
+     app**. Lo paró la prueba de pantalla de Uber, que parecía no tener nada que ver.

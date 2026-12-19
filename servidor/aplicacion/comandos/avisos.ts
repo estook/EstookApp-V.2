@@ -8,7 +8,7 @@ import {
   type TipoDeAviso,
 } from '@estook/dominio';
 import { elLocalDeLaSesion, laOrganizacionDeLaSesion } from '../alta.ts';
-import { avisar, quienesPuedenRecibir } from '../avisos.ts';
+import { avisar, dondeEsta, quienesPuedenRecibir } from '../avisos.ts';
 import { elPedidoBloqueado } from '../compras.ts';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
 import { comoLista } from '../listas.ts';
@@ -26,7 +26,7 @@ import { irAlPedido } from '../lo-que-avisa.ts';
 
 export const entradaLeerAvisos = z
   .object({
-    /** Los que se han mirado. Sin mandarlo, todos. */
+    /** Los que se han mirado. Sin mandarlo, todos los que se ven en este local. */
     ids: z.array(z.string().uuid()).min(1).max(100).optional(),
   })
   .strict();
@@ -37,12 +37,16 @@ export const leerAvisos = comando<z.infer<typeof entradaLeerAvisos>, { leidos: n
 
   async ejecutar(contexto, entrada) {
     // La política de la tabla solo deja tocar los tuyos, y el disparador, solo
-    // «leído»: aunque llegaran ids de otro, no se marcaría nada suyo.
+    // «leído»: aunque llegaran ids de otro, no se marcaría nada suyo. «Todos» son los que
+    // se ven en este local (0199): los del otro siguen esperando en el suyo.
+    const { organizacionId, localId } = dondeEsta(contexto);
     const filas =
       entrada.ids === undefined
         ? await contexto.sql<{ id: string }[]>`
             update estook.aviso set leido_en = now()
              where persona_id = ${contexto.personaId} and leido_en is null
+               and (${organizacionId}::uuid is null or organizacion_id = ${organizacionId}::uuid)
+               and (${localId}::uuid is null or local_id is null or local_id = ${localId}::uuid)
             returning id
           `
         : await contexto.sql<{ id: string }[]>`

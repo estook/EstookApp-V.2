@@ -518,7 +518,10 @@ describe('los avisos al móvil', () => {
     const mandado = movil.mandados.at(-1);
     expect(movil.mandados.length).toBe(antes + 1);
     expect(mandado?.carga.titulo).toMatch(/^Rosa ha corregido tu fichaje del lunes 5 de octubre$/);
-    expect(mandado?.carga.ir).toBe('/mis-fichajes');
+    // Se abre en su local (0199): quien lleva dos no acaba en el otro.
+    expect(mandado?.carga.ir).toBe(
+      `/mis-fichajes?en_local=${await base.localPorCodigo('bar-centro')}`,
+    );
     expect(mandado?.suscripcion.direccion).toBe(SU_MOVIL.direccion);
     // El fichaje corregido va por correo de fábrica, pero ha sonado en el móvil.
     expect(correo.mandados.slice(correosAntes).some((c) => c.para === SARA)).toBe(false);
@@ -586,7 +589,9 @@ describe('los avisos al móvil', () => {
     const resumen = movil.mandados.at(-1);
     expect(movil.mandados.length).toBe(antes + 1);
     expect(resumen?.carga.titulo).toBe('Tienes 2 avisos');
-    expect(resumen?.carga.ir).toBe('/?hacer=avisos');
+    expect(resumen?.carga.ir).toBe(
+      `/?hacer=avisos&en_local=${await base.localPorCodigo('bar-centro')}`,
+    );
   });
 
   it('el latido del móvil no lo provoca quien no tiene el secreto', async () => {
@@ -633,7 +638,9 @@ describe('los avisos al móvil', () => {
       .find((m) => m.suscripcion.direccion.endsWith('el-de-marcos'));
     expect(suyo?.carga.titulo).toBe('Entras en 5 minutos');
     expect(suyo?.carga.detalle).toBe('A las 12:00 en Bar Centro. Tócalo para fichar.');
-    expect(suyo?.carga.ir).toBe('/?hacer=fichar');
+    expect(suyo?.carga.ir).toBe(
+      `/?hacer=fichar&en_local=${await base.localPorCodigo('bar-centro')}`,
+    );
     expect(suyo?.opciones.urgente).toBe(true);
 
     // Al fichar la entrada, el aviso se da por visto.

@@ -1,6 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
-import { API, APP, ejecutarEnLaApi, entrarEnLaApp, irA, tokenDe } from './en-la-app.ts';
+import {
+  API,
+  APP,
+  consultarEnLaApi,
+  ejecutarEnLaApi,
+  entrarEnLaApp,
+  irA,
+  tokenDe,
+} from './en-la-app.ts';
 
 /**
  * R · la campana (decisión 0052), desde la pantalla.
@@ -11,6 +19,8 @@ import { API, APP, ejecutarEnLaApi, entrarEnLaApp, irA, tokenDe } from './en-la-
  *     avisa con «Listo»
  *   · Ajustes → Avisos: cada uno enciende y apaga lo suyo; la subida, quien lleva
  *     el local
+ *   · quien trabaja en dos locales ve los del suyo, cuántos hay en el otro, y el aviso del móvil se
+ *     abre en su local (0199)
  *   · el buscador se cierra con su X y tocando fuera, también en el móvil
  *
  * Las pruebas corren a la vez en tres navegadores contra la misma base, así que
@@ -23,6 +33,8 @@ const SARA = 'sara@ejemplo.estook.com';
 function unNombre(que: string): string {
   return `${que} ${String(Date.now()).slice(-6)}${String(Math.floor(Math.random() * 100))}`;
 }
+
+const NURIA = 'nuria@ejemplo.estook.com';
 
 async function abrirLaCampana(page: Page) {
   await page
@@ -141,6 +153,50 @@ test('pedir ayuda: al cocinero le llega al momento, y avisa con «Listo»', asyn
       name: new RegExp(`Marcos ha terminado el pedido a ${proveedor}`),
     }),
   ).toBeVisible({ timeout: 10_000 });
+});
+
+test('quien trabaja en dos locales: cada uno con los suyos, y el del móvil se abre en su local', async ({
+  page,
+  request,
+}) => {
+  // Elena escribe una nota en el tablón de cada local de Nuria.
+  const elena = await tokenDe(request, 'elena@ejemplo.estook.com');
+  const { locales } = await consultarEnLaApi<{ locales: { id: string; nombre: string }[] }>(
+    request,
+    elena,
+    'quien_soy',
+  );
+  const nota = { 'Bar Puerto': unNombre('Puerto'), 'Bar Playa': unNombre('Playa') };
+  const elDe = (nombre: keyof typeof nota) => locales.find((l) => l.nombre === nombre)?.id ?? '';
+  for (const nombre of ['Bar Puerto', 'Bar Playa'] as const) {
+    await ejecutarEnLaApi(request, elena, 'cambiar_de_contexto', { local_id: elDe(nombre) });
+    await ejecutarEnLaApi(request, elena, 'escribir_en_el_tablon', { texto: nota[nombre] });
+  }
+
+  await entrarEnLaApp(page, NURIA);
+  await page.getByRole('button', { name: /Bar Puerto/ }).click();
+  await expect(
+    page.getByRole('heading', { level: 1 }).filter({ hasText: 'Bar Puerto' }),
+  ).toBeVisible({ timeout: 15_000 });
+  let campana = await abrirLaCampana(page);
+  await expect(campana.getByText(nota['Bar Puerto'])).toBeVisible();
+  await expect(campana.getByText(nota['Bar Playa'])).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // El punto junto al nombre del local dice que en el otro hay algo.
+  await expect(
+    page.getByRole('img', { name: /avisos? en tus otros locales$/ }).filter({ visible: true }),
+  ).toBeVisible();
+
+  // Toca el aviso del móvil del otro local: Estook se abre allí, con su campana.
+  await abrirSinQueSeCaiga(page, `${APP}#/?hacer=avisos&en_local=${elDe('Bar Playa')}`);
+  campana = page.getByRole('dialog', { name: 'Avisos' });
+  await expect(campana.getByText(nota['Bar Playa'])).toBeVisible({ timeout: 15_000 });
+  await expect(campana.getByText(nota['Bar Puerto'])).toHaveCount(0);
+  await expect(page).not.toHaveURL(/[?&]en_local=/);
+  await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('heading', { level: 1 }).filter({ hasText: 'Bar Playa' }),
+  ).toBeVisible();
 });
 
 /**

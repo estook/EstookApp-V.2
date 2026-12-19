@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- El servicio sin tropiezos (la lista del 19-dic, parte 1), en la [0199](decisiones/0199-la-lista-del-19-dic.md), apartado 12: el TPV no espera más de 20 segundos a una petición, y Estook no tiene tope; «Se mandaron y no se han cobrado» pasa a «Pendientes de cobrar»; con el ticket mandándose no se toca; y las cuentas vacías se deshacen solas a los dos minutos.
 - El plan de la lista del 19-dic, en la [0199](decisiones/0199-la-lista-del-19-dic.md), apartado 11: pedidos, compras y albaranes en una sola pieza; la tarjeta, a la caja principal si hay varias abiertas; lo que espera a «Marcha» ya baja al mandarlo; y la auditoría de Estook TPV sigue en su sitio.
 - Un plato, una fila (19-dic, lo que vio Richi), en la [0198](decisiones/0198-un-plato-una-fila.md), apartado 4: lo que se guarda al aceptar un pedido no cambia; un artículo escrito a mano que se llama como un plato cuenta con él; si Uber no dice qué plato es y se llama igual, cuenta con él pero no baja del almacén; y «Lo más pedido» de la carta online sigue siendo solo lo del local.
 - Reimprimir, y los cafés y las copas al final (la 1 · 4, 18-dic), en la [0185](decisiones/0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md), apartado 12, del 28 al 32: un pedido de Uber o Glovo saca solo la comanda; lo puede quien toma nota; no está en los programados ni en «Entregados»; una sección «Cafés» creada sin decir cuándo sale nace «al final»; y la hoja «Servido» sigue diciendo «Bebidas».

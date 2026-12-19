@@ -90,6 +90,7 @@ async function unLocalConSuCaja(page: Page, request: APIRequestContext, info: Te
   });
 
   // ── La carta y la caja, por la API ──
+  const plato: Record<string, string> = {};
   for (const [seccion, nombre, precio] of [
     ['Bebidas', 'Caña', 250],
     ['Pizzas', 'Margarita', 950],
@@ -100,10 +101,13 @@ async function unLocalConSuCaja(page: Page, request: APIRequestContext, info: Te
       'crear_seccion',
       { nombre: seccion },
     );
-    await ejecutarEnLaApi(request, token, 'crear_platos', {
-      seccion_id: seccionId,
-      platos: [{ nombre, precio_centimos: precio }],
-    });
+    const { creados } = await ejecutarEnLaApi<{ creados: { platoId: string }[] }>(
+      request,
+      token,
+      'crear_platos',
+      { seccion_id: seccionId, platos: [{ nombre, precio_centimos: precio }] },
+    );
+    plato[nombre] = creados[0]?.platoId ?? '';
   }
   const { llave, tuPinNuevo: pin } = await ejecutarEnLaApi<{ llave: string; tuPinNuevo: string }>(
     request,
@@ -119,11 +123,17 @@ async function unLocalConSuCaja(page: Page, request: APIRequestContext, info: Te
   ).json()) as { datos: { turno: string } };
   const enLaCaja = `tpv.${dentro.datos.turno}.${llave}`;
   // Una venta de la barra que se mandó y no se cobró: la venta rápida la enseña en «1 sin cobrar».
+  // Con su caña: la que no tiene nada pedido se deshace sola y no se enseña (0199).
+  const laDeMikel = crypto.randomUUID();
   await ejecutarEnLaApi(request, enLaCaja, 'abrir_mesa', {
-    cuenta_id: crypto.randomUUID(),
+    cuenta_id: laDeMikel,
     tipo: 'barra',
     por_pases: false,
     nombre: 'Mikel',
+  });
+  await ejecutarEnLaApi(request, enLaCaja, 'mandar_a_cocina', {
+    cuenta_id: laDeMikel,
+    platos: [{ id: crypto.randomUUID(), plato_id: plato['Caña'], pase: 1 }],
   });
 
   // ── En la puerta, «Venta rápida» con el PIN ──
@@ -212,7 +222,7 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
   await expect(page.getByRole('button', { name: 'Para llevar', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: /^1 sin cobrar/ }).click();
   const sinCobrar = page.getByRole('menu', { name: 'Sin cobrar' });
-  await expect(sinCobrar.getByText('Se mandaron y no se han cobrado')).toBeVisible();
+  await expect(sinCobrar.getByText('Pendientes de cobrar')).toBeVisible();
   await expect(sinCobrar.getByRole('menuitem', { name: /Mikel/ })).toBeVisible();
   await foto('01-sin-cobrar');
   await page.keyboard.press('Escape');

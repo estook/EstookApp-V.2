@@ -112,6 +112,14 @@ export interface OpcionesDelCliente {
    * hubiera ido sola. Una suelta sigue yendo sola.
    */
   readonly juntar?: boolean;
+  /**
+   * **Cuánto se espera a que conteste** (0199), en milisegundos, según el camino
+   * («/comandos/cobrar»). El navegador no pone ninguno: con una raya de cobertura una
+   * petición se queda colgada minutos, y la pantalla, en «Cargando». Al pasarse, es
+   * como no tener conexión: quien llama ya sabe guardarlo o repetirlo con la misma
+   * clave. Sin decirlo, o con nulo, se espera lo que haga falta.
+   */
+  readonly topeMs?: (camino: string) => number | null;
 }
 
 /** Cuánto se espera a que salgan las demás antes de mandar el lote. */
@@ -204,15 +212,30 @@ export function crearCliente(opciones: OpcionesDelCliente): ClienteApi {
     const conRegion = region;
     if (conRegion !== null) cabeceras['x-region'] = conRegion;
 
+    const tope = opciones.topeMs?.(camino.split('?')[0] ?? camino) ?? null;
+    const corte = tope === null ? null : new AbortController();
+    const elReloj =
+      corte === null || tope === null
+        ? null
+        : setTimeout(() => {
+            corte.abort();
+          }, tope);
+    const sinTope = () => {
+      if (elReloj !== null) clearTimeout(elReloj);
+    };
+
     let respuesta: Response;
     try {
       respuesta = await pedir(`${raiz}/v${VERSION_DE_LA_API}${camino}`, {
         method: metodo,
         headers: cabeceras,
         ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }),
+        ...(corte === null ? {} : { signal: corte.signal }),
       });
     } catch {
-      if (conRegion !== null) {
+      sinTope();
+      // Cortada por el tope no se repite sin la región: sería esperar dos veces lo mismo.
+      if (conRegion !== null && corte?.signal.aborted !== true) {
         region = null;
         return llamar<T>(metodo, camino, cuerpo, cabecerasExtra, alResponder);
       }
@@ -229,6 +252,12 @@ export function crearCliente(opciones: OpcionesDelCliente): ClienteApi {
       datos?: T;
       error?: ErrorDeLaApi;
     } | null;
+    sinTope();
+    // Empezó a contestar y se quedó a medias: no se sabe qué decía, así que no se da por bueno.
+    if (devuelto === null && corte?.signal.aborted === true) {
+      opciones.registro?.aviso('la API ha tardado demasiado', { camino });
+      return { ok: false, error: ERROR_SIN_RED, correlacionId };
+    }
 
     if (!respuesta.ok || devuelto?.error) {
       const error = devuelto?.error ?? {

@@ -8,7 +8,7 @@ import {
   type TipoDeAviso,
 } from '@estook/dominio';
 import { LO_QUE_PIDE_EL_AVISO, type Permiso } from '@estook/permisos';
-import { quienesPuedenRecibir } from '../avisos.ts';
+import { dondeEsta, quienesPuedenRecibir } from '../avisos.ts';
 import { consulta, FalloDeAplicacion } from '../contrato.ts';
 import { suAmplitud } from '../jerarquia.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
@@ -27,16 +27,42 @@ import { loQuePuede } from '../lo-que-puede.ts';
 
 const sinNada = z.object({}).strict();
 
-export const cuantosAvisos = consulta<Record<string, never>, { sinLeer: number }>({
+/** Los que esperan en otro local suyo: para el número de su nombre al cambiar de local. */
+export interface AvisosDeOtroLocal {
+  readonly localId: string;
+  readonly sinLeer: number;
+}
+
+export interface SalidaCuantosAvisos {
+  readonly sinLeer: number;
+  readonly enOtros: readonly AvisosDeOtroLocal[];
+}
+
+/**
+ * **Dentro de un local, los de ese local** (Richi, 19-dic, 0199: «los avisos de un local salen en el
+ * otro»), con los de la empresa que no son de ninguno. Sin local puesto —el conjunto de la cadena—,
+ * los de todos los de esa empresa. Los de los demás se cuentan aparte, para no perderse nada.
+ */
+export const cuantosAvisos = consulta<Record<string, never>, SalidaCuantosAvisos>({
   nombre: 'cuantos_avisos',
   entrada: sinNada,
 
   async ejecutar(contexto) {
-    const filas = await contexto.sql<{ cuantos: number }[]>`
-      select count(*)::int as cuantos from estook.aviso
+    const { organizacionId, localId } = dondeEsta(contexto);
+    const filas = await contexto.sql<{ local_id: string | null; cuantos: number }[]>`
+      select local_id::text as local_id, count(*)::int as cuantos from estook.aviso
        where persona_id = ${contexto.personaId} and leido_en is null
+         and (${organizacionId}::uuid is null or organizacion_id = ${organizacionId}::uuid)
+       group by local_id
     `;
-    return { sinLeer: filas[0]?.cuantos ?? 0 };
+    const esDeOtro = (f: { readonly local_id: string | null }) =>
+      localId !== null && f.local_id !== null && f.local_id !== localId;
+    return {
+      sinLeer: filas.filter((f) => !esDeOtro(f)).reduce((n, f) => n + f.cuantos, 0),
+      enOtros: filas
+        .filter(esDeOtro)
+        .flatMap((f) => (f.local_id === null ? [] : [{ localId: f.local_id, sinLeer: f.cuantos }])),
+    };
   },
 });
 
@@ -70,6 +96,8 @@ export const misAvisos = consulta<Record<string, never>, SalidaMisAvisos>({
   entrada: sinNada,
 
   async ejecutar(contexto) {
+    // Los mismos que cuenta la campana (0199).
+    const { organizacionId, localId } = dondeEsta(contexto);
     const filas = await contexto.sql<
       {
         id: string;
@@ -89,12 +117,16 @@ export const misAvisos = consulta<Record<string, never>, SalidaMisAvisos>({
         from estook.aviso a
         left join estook.local l on l.id = a.local_id
        where a.persona_id = ${contexto.personaId}
+         and (${organizacionId}::uuid is null or a.organizacion_id = ${organizacionId}::uuid)
+         and (${localId}::uuid is null or a.local_id is null or a.local_id = ${localId}::uuid)
        order by a.actualizado_en desc
        limit ${AVISOS_EN_LA_CAMPANA}
     `;
     const sinLeer = await contexto.sql<{ cuantos: number }[]>`
       select count(*)::int as cuantos from estook.aviso
        where persona_id = ${contexto.personaId} and leido_en is null
+         and (${organizacionId}::uuid is null or organizacion_id = ${organizacionId}::uuid)
+         and (${localId}::uuid is null or local_id is null or local_id = ${localId}::uuid)
     `;
     return {
       hoy: fechaEnElLocal(contexto.ahora, 'Europe/Madrid'),

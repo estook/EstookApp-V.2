@@ -19,6 +19,8 @@ import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
  *   · **«Pasar a una mesa»**: lo ticado se va a la Mesa 1, que estaba libre, sin cobrar
  *   · en el plano, **«⋯ Más opciones» → «Repetir pedido»**: lo último que se mandó entra en lo que
  *     se pide de esa mesa, para mandarlo con un toque
+ *   · **si no contesta, no se pilla** (0199): se pide, la respuesta no llega nunca, se recarga y se
+ *     cobra la misma venta; y si el aparato no recuerda su número, sale el cobro a medias, sin otra vacía
  *   · **los descuentos** (0173), encendidos en Ajustes: «Aplicar descuento», pequeño bajo la cifra;
  *     10 %, quitarlo con su ✕, otro de 2 € escrito, y cobrar lo que paga el cliente
  *
@@ -155,7 +157,12 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
     ? page.getByRole('dialog', { name: /^Venta rápida/ })
     : page.getByRole('complementary', { name: 'La venta rápida' });
   const abrirElPedido = async () => {
-    if (enElMovil) await page.getByRole('button', { name: /^Ver el pedido/ }).click();
+    // Con un cobro a medias (0199), la barra lo dice: «Ver el cobro a medias».
+    if (enElMovil) {
+      await page
+        .getByRole('button', { name: /^Ver el (pedido|cobro a medias)/ })
+        .click({ timeout: 15_000 });
+    }
     await expect(laVenta).toBeVisible();
   };
   if (enElMovil) {
@@ -316,6 +323,119 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   await expect(page.getByText(/T-VR-\d{4}-000002/)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/Con 2,00\s€ de descuento/)).toBeVisible();
   await foto('03d-cobrado-con-descuento');
+  await page.getByRole('button', { name: 'Listo · otra venta' }).click();
+  await expect(page.getByText('Cobrado. Otra venta.').filter({ visible: true })).toBeVisible({
+    timeout: 15_000,
+  });
+
+  // ── **Lo que le pasó a Richi** (0199): pide, la respuesta no llega, recarga y vuelve a cobrar ──
+  // La sesión que usa la pantalla ahora: la del principio se cerró al bloquear y volver a entrar.
+  let laSesion = enLaCaja;
+  page.on('request', (p) => {
+    const suya = p.headers()['authorization'];
+    if (suya?.startsWith('Bearer tpv.') === true) laSesion = suya.replace('Bearer ', '');
+  });
+  const sinCobrar = async () =>
+    (
+      await consultarEnLaApi<{ sinMesa: { pagada?: boolean; totalCentimos: number }[] }>(
+        request,
+        laSesion,
+        'el_plano',
+      )
+    ).sinMesa.filter((c) => c.pagada !== true); // Las pagadas siguen en la cocina: no cuentan.
+  /** Estook lo hace, pero la respuesta no llega nunca: la pantalla se queda esperando. */
+  const queNoConteste = async () => {
+    let avisar = () => {};
+    const hecho = new Promise<void>((resolver) => {
+      avisar = resolver;
+    });
+    await page.route(
+      '**/v1/comandos/pedir',
+      async (ruta) => {
+        await ruta.fetch();
+        avisar();
+      },
+      { times: 1 },
+    );
+    return hecho;
+  };
+  const unaCanaQueNoContesta = async () => {
+    await page.getByRole('button', { name: 'Bebidas', exact: true }).click();
+    await page.getByRole('button', { name: /^Caña, 2,50 €/ }).click();
+    await abrirElPedido();
+    const yaEsta = queNoConteste();
+    await page.getByRole('button', { name: 'Cobrar en tarjeta' }).click();
+    await yaEsta;
+    await recargarSinQueSeCaiga(page);
+    await expect(
+      page
+        .getByText(/^2,50\s€$/)
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible({
+      timeout: 15_000,
+    });
+    await abrirElPedido();
+    await page.getByRole('button', { name: 'Cobrar en tarjeta' }).click();
+  };
+  await unaCanaQueNoContesta();
+  await expect(cobrar.getByText('A cobrar')).toBeVisible({ timeout: 15_000 });
+  await foto('03e-recargada-y-cobrando');
+  // Una sola venta, con su caña: ni otra vacía ni el plato dos veces.
+  expect((await sinCobrar()).map((c) => c.totalCentimos)).toEqual([250]);
+  await page.getByRole('button', { name: 'Cobrado con tarjeta' }).click();
+  await expect(page.getByText(/T-VR-\d{4}-000003/)).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Listo · otra venta' }).click();
+  await expect(page.getByText('Cobrado. Otra venta.').filter({ visible: true })).toBeVisible({
+    timeout: 15_000,
+  });
+
+  // Y lo que quedó pillado **antes** de la 0199: el ticket sigue en el aparato, sin número, y sus platos
+  // ya son de otra cuenta. No se abre otra: se sigue con ella.
+  await page.getByRole('button', { name: 'Bebidas', exact: true }).click();
+  await page.getByRole('button', { name: /^Caña, 2,50 €/ }).click();
+  const loTicado = () =>
+    page.evaluate(() => {
+      const clave = Object.keys(window.localStorage).find((k) =>
+        k.startsWith('estook.tpv.borrador.'),
+      );
+      const lineas = JSON.parse(window.localStorage.getItem(clave ?? '') ?? '[]') as {
+        id: string;
+        platoId: string;
+      }[];
+      return lineas[0] ?? null;
+    });
+  await expect.poll(loTicado).not.toBeNull();
+  const linea = await loTicado();
+  const laDeAntes = crypto.randomUUID();
+  await ejecutarEnLaApi(request, laSesion, 'abrir_mesa', {
+    cuenta_id: laDeAntes,
+    tipo: 'barra',
+    por_pases: false,
+  });
+  await ejecutarEnLaApi(request, laSesion, 'pedir', {
+    cuenta_id: laDeAntes,
+    platos: [{ id: linea?.id, plato_id: linea?.platoId, pase: 1 }],
+  });
+  await abrirElPedido();
+  await page.getByRole('button', { name: 'Cobrar en tarjeta' }).click();
+  await expect(page.getByText('Tienes un cobro a medias')).toBeVisible({ timeout: 15_000 });
+  await foto('03f-el-cobro-a-medias');
+  await expect
+    .poll(async () => (await sinCobrar()).map((c) => c.totalCentimos), { timeout: 15_000 })
+    .toEqual([250]);
+  await page.getByRole('button', { name: 'Cobrar en tarjeta' }).click();
+  // Y al cobrarla, Estook cobra pero su respuesta se pierde: se pregunta otra vez y sale **ese** ticket.
+  await page.route(
+    '**/v1/comandos/cobrar',
+    async (ruta) => {
+      await ruta.fetch();
+      await ruta.abort();
+    },
+    { times: 1 },
+  );
+  await page.getByRole('button', { name: 'Cobrado con tarjeta' }).click();
+  await expect(page.getByText(/T-VR-\d{4}-000004/)).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Listo · otra venta' }).click();
   await expect(page.getByText('Cobrado. Otra venta.').filter({ visible: true })).toBeVisible({
     timeout: 15_000,

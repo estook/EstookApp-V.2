@@ -27,13 +27,13 @@ export async function tocarEnElTpv(page: Page, nombre: string | RegExp): Promise
 }
 
 /**
- * **Las mesas, en el móvil** (el rediseño de cristal, 0162): la sala del móvil abre en «Ahora», lo
- * que hay que hacer, y las mesas están en su pestaña. Esto la toca en el móvil; en la tablet y el
- * PC las mesas ya se ven y no hace nada. La pestaña se queda hasta recargar.
+ * **Las mesas, en el móvil** (el rediseño de cristal, 0162): están en su pestaña, «Sala», la primera
+ * y la que se abre (0199); al lado, «Ahora», lo que hay que hacer. Esto la toca en el móvil; en la
+ * tablet y el PC las mesas ya se ven y no hace nada. La pestaña se queda hasta recargar.
  */
 export async function verLasMesas(page: Page): Promise<void> {
   if ((page.viewportSize()?.width ?? 1280) >= 768) return;
-  const mesas = page.getByRole('tab', { name: 'Mesas', exact: true });
+  const mesas = page.getByRole('tab', { name: 'Sala', exact: true });
   await mesas.click({ timeout: 15_000 });
   await expect(mesas).toHaveAttribute('aria-selected', 'true');
 }

@@ -31,26 +31,39 @@ export interface MisAvisos {
   readonly avisos: readonly UnAviso[];
 }
 
+/**
+ * Lo que cuenta la campana: los de este local y, aparte, los de los otros (0199). Una API de antes no
+ * separa los otros.
+ */
+export interface LosDeLaCampana {
+  readonly sinLeer: number;
+  readonly enOtros?: readonly { readonly localId: string; readonly sinLeer: number }[];
+}
+
+const NINGUNO: LosDeLaCampana = { sinLeer: 0 };
+
 export const CLAVE_DE_LA_CAMPANA = ['cuantos_avisos'] as const;
+/** Con su forma nueva: lo guardado de antes en el aparato era solo un número. */
+const LA_CAMPANA = [...CLAVE_DE_LA_CAMPANA, 'por_local'] as const;
 export const CLAVE_DE_MIS_AVISOS = ['mis_avisos'] as const;
 
 const CADA_MINUTO = 60_000;
 
 /** El número de la campana. Cero mientras no se sabe: una campana no se inventa avisos. */
-export function usarLaCampana(): number {
+export function usarLaCampana(): LosDeLaCampana {
   const { cliente, yo } = usarSesion();
   const consulta = useQuery({
-    queryKey: CLAVE_DE_LA_CAMPANA,
+    queryKey: LA_CAMPANA,
     enabled: yo !== null,
     refetchInterval: CADA_MINUTO,
     refetchOnWindowFocus: true,
-    queryFn: async (): Promise<number> => {
-      const respuesta = await cliente.consultar<{ sinLeer: number }>('cuantos_avisos', {});
+    queryFn: async (): Promise<LosDeLaCampana> => {
+      const respuesta = await cliente.consultar<LosDeLaCampana>('cuantos_avisos', {});
       if (!respuesta.ok) throw new Error(respuesta.error.codigo);
-      return respuesta.datos.sinLeer;
+      return respuesta.datos;
     },
   });
-  return consulta.data ?? 0;
+  return consulta.data ?? NINGUNO;
 }
 
 /** La lista, solo con la hoja abierta. */
@@ -87,9 +100,9 @@ export function usarLeerAvisos(): (ids?: readonly string[]) => Promise<void> {
         );
         const sinLeer = avisos.filter((a) => !a.leido).length;
         cache.setQueryData<MisAvisos>(CLAVE_DE_MIS_AVISOS, { ...antes, avisos, sinLeer });
-        cache.setQueryData<number>(CLAVE_DE_LA_CAMPANA, sinLeer);
+        cache.setQueryData<LosDeLaCampana>(LA_CAMPANA, (a) => ({ ...a, sinLeer }));
       } else if (ids === undefined) {
-        cache.setQueryData<number>(CLAVE_DE_LA_CAMPANA, 0);
+        cache.setQueryData<LosDeLaCampana>(LA_CAMPANA, (a) => ({ ...a, sinLeer: 0 }));
       }
 
       await cliente.ejecutar('leer_avisos', ids === undefined ? {} : { ids });

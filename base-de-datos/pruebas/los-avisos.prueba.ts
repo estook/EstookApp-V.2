@@ -544,6 +544,69 @@ describe('lo que cada uno elige', () => {
 
 // ── Nadie toca lo de otro ────────────────────────────────────────────────────
 
+describe('quien trabaja en dos locales (0199)', () => {
+  it('ve los del local en que está y los de la empresa; los del otro se cuentan aparte', async () => {
+    const puerto = await base.localPorCodigo('bar-puerto');
+    const playa = await base.localPorCodigo('bar-playa');
+    const centro = await base.localPorCodigo('bar-centro');
+    // Dos en Puerto, uno en Playa, uno de la empresa sin local, y uno de **otra empresa**.
+    await comoDuena(
+      `insert into estook.aviso (organizacion_id, local_id, persona_id, tipo, clave, titulo, quienes)
+       select v.org, v.local_id, p.id, 'tablon.nota', v.clave, v.titulo, array['Elena']
+         from estook.persona p,
+              (select l.organizacion_id as org, l.id as local_id, c.clave, c.titulo
+                 from (values ($1::uuid, 'p1', 'Puerto 1'), ($1::uuid, 'p2', 'Puerto 2'),
+                              ($2::uuid, 'y1', 'Playa 1'), ($3::uuid, 'c1', 'Otra empresa'))
+                      as c (local_id, clave, titulo)
+                 join estook.local l on l.id = c.local_id
+               union all
+               select organizacion_id, null, 'e1', 'De la empresa'
+                 from estook.local where id = $1::uuid) v
+        where p.correo = 'nuria@ejemplo.estook.com'`,
+      [puerto, playa, centro],
+    );
+    const nuria = await api.entrar('nuria@ejemplo.estook.com');
+    const enEl = async (localId: string) => {
+      losDatos(await api.ejecutar(nuria, 'cambiar_de_contexto', { local_id: localId }));
+    };
+    const losQueVe = async () => (await susAvisos(nuria)).avisos.map((a) => a.titulo).sort();
+    const campana = async () =>
+      losDatos<{ sinLeer: number; enOtros: { localId: string; sinLeer: number }[] }>(
+        await api.consultar(nuria, 'cuantos_avisos'),
+      );
+
+    await enEl(puerto);
+    expect(await losQueVe()).toEqual(['De la empresa', 'Puerto 1', 'Puerto 2']);
+    expect((await susAvisos(nuria)).sinLeer).toBe(3);
+    expect(await campana()).toEqual({ sinLeer: 3, enOtros: [{ localId: playa, sinLeer: 1 }] });
+
+    await enEl(playa);
+    expect(await losQueVe()).toEqual(['De la empresa', 'Playa 1']);
+    expect(await campana()).toEqual({ sinLeer: 2, enOtros: [{ localId: puerto, sinLeer: 2 }] });
+
+    // «Marcar todo como leído» en Playa no toca los de Puerto.
+    await leerTodo(nuria);
+    expect(await campana()).toEqual({ sinLeer: 0, enOtros: [{ localId: puerto, sinLeer: 2 }] });
+  });
+
+  it('en el conjunto de la cadena, los de todos sus locales, con su nombre', async () => {
+    const elena = await api.entrar('elena@ejemplo.estook.com');
+    await comoDuena(
+      `insert into estook.aviso (organizacion_id, local_id, persona_id, tipo, clave, titulo, quienes)
+       select l.organizacion_id, l.id, p.id, 'tablon.nota', 'cadena-' || l.codigo, l.nombre, array['Luis']
+         from estook.local l, estook.persona p
+        where l.codigo in ('bar-puerto', 'bar-playa') and p.correo = 'elena@ejemplo.estook.com'`,
+    );
+    const suyos = await susAvisos(elena);
+    expect(suyos.avisos.map((a) => a.titulo)).toEqual(
+      expect.arrayContaining(['Bar Puerto', 'Bar Playa']),
+    );
+    expect(
+      losDatos<{ enOtros: unknown[] }>(await api.consultar(elena, 'cuantos_avisos')).enOtros,
+    ).toEqual([]);
+  });
+});
+
 describe('los avisos son de cada uno', () => {
   it('nadie lee los de otro, ni marcándolos por su id', async () => {
     const deRosa = (await susAvisos(rosa)).avisos[0];

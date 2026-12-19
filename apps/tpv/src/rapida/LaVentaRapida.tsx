@@ -57,10 +57,17 @@ import {
   type ElClienteDelPedido,
 } from '../llevar/logica.ts';
 import {
+  conNumerosNuevos,
+  esUnaVacia,
+  guardarElIntento,
+  guardarLasQueSobran,
   guardarLaVentaAMedias,
   laVentaSinMesa,
+  leerElIntento,
+  leerLasQueSobran,
   leerLaVentaAMedias,
   LOS_METODOS_DE_LA_RAPIDA,
+  MINUTOS_PARA_DARLA_POR_VACIA,
   olvidarLaVentaAMedias,
 } from './sinMesa.ts';
 import type { CuentaEnElPlano, MesaDelPlano } from '../datos/tipos.ts';
@@ -101,6 +108,9 @@ import { ElIvaPlegado, VerElIva } from './ElIvaPlegado.tsx';
  * **Y lo ya mandado, también** (la Ampliación, 0153, fallo 1): en cuanto la venta se abre y se manda,
  * el aparato guarda esa cuenta y olvida el ticket suelto. Si se sale antes de cobrar, al volver sale
  * «Tienes un cobro a medias» con esa misma cuenta: nunca se abre otra con los mismos platos.
+ *
+ * **Y si no contesta, no se pilla** (0199): el número de la cuenta se guarda antes de mandar nada y se
+ * repite con él; si ya estaba hecho, se sigue por el cobro; y lo que quede vacío se deshace solo.
  */
 /** La venta abierta y pedida para cobrarla: lo ticado va con ella, por si vuelve al ticket. */
 interface LaVentaAbierta {
@@ -195,6 +205,53 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
     guardarBorrador(clave, borrador);
   }, [clave, borrador]);
 
+  // ── Lo que se quedó a medio abrir (0199): se deshace solo, y no sale en «sin cobrar» ──
+  const [sobran, setSobran] = useState<readonly string[]>(() => leerLasQueSobran(clave));
+  /** Las vacías que Estook no deja deshacer (tuvieron platos y se quitaron): esas sí se enseñan. */
+  const [noSeDeshacen, setNoSeDeshacen] = useState<readonly string[]>([]);
+  const sobra = useCallback((cuentaId: string) => {
+    setSobran((antes) => (antes.includes(cuentaId) ? antes : [...antes, cuentaId]));
+  }, []);
+  useEffect(() => {
+    guardarLasQueSobran(clave, sobran);
+  }, [clave, sobran]);
+  // El ticket vaciado con un intento sin contestar: su cuenta, si llegó a abrirse, sobra.
+  useEffect(() => {
+    if (borrador.length > 0 || ocupado) return;
+    const intento = leerElIntento(clave);
+    if (intento === null) return;
+    guardarElIntento(clave, null);
+    sobra(intento.cuentaId);
+  }, [borrador, ocupado, clave, sobra]);
+  useEffect(() => {
+    const primera = sobran[0];
+    if (primera === undefined || estamosSinInternet()) return;
+    void (async () => {
+      const hecho = await ejecutar('volver_sin_cobrar', { cuenta_id: primera });
+      if (!hecho.ok) {
+        // Sin saber si se deshizo, se queda para la próxima.
+        if (['sin_conexion', 'sin_sesion', 'fallo_nuestro'].includes(hecho.error.codigo)) return;
+        setNoSeDeshacen((antes) => [...antes, primera]);
+      }
+      setSobran((antes) => antes.filter((x) => x !== primera));
+    })();
+  }, [sobran, conectado, ejecutar]);
+  const sinMesa = plano.data?.sinMesa;
+  useEffect(() => {
+    if (sinMesa === undefined || estamosSinInternet() || loQueEspera(laCola()).length > 0) return;
+    const intento = leerElIntento(clave)?.cuentaId;
+    for (const c of sinMesa) {
+      if (
+        esUnaVacia(c) &&
+        c.minutos >= MINUTOS_PARA_DARLA_POR_VACIA &&
+        c.cuentaId !== intento &&
+        !noSeDeshacen.includes(c.cuentaId)
+      ) {
+        sobra(c.cuentaId);
+      }
+    }
+  }, [sinMesa, noSeDeshacen, clave, sobra]);
+
   const deNuevo = () => {
     setBorrador([]);
     setNombre('');
@@ -286,12 +343,78 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
     });
   }
 
+  /**
+   * **Lo que ya estaba hecho se sigue, no se repite** (0199): el pedido de este ticket llegó a Estook en
+   * un intento de antes. Si está en una mesa, se abre esa mesa; si no, es la venta a medias y se cobra.
+   */
+  function retomar(cuentaId: string) {
+    guardarElIntento(clave, null);
+    if (llevar) {
+      setFallo({
+        codigo: 'ya_hecho',
+        quePasa: 'Este pedido ya está en cocina.',
+        queSePuedeHacer: 'Ábrelo en «Para llevar» para añadir lo que falte, y vacía este.',
+        boton: null,
+      });
+      return;
+    }
+    setBorrador([]);
+    if (mesas.some((m) => m.cuenta?.cuentaId === cuentaId)) {
+      irALaMesa(cuentaId);
+      return;
+    }
+    guardarLaVentaAMedias(aparato.terminalId, cuentaId);
+    setAMedias(cuentaId);
+    if (!tumbada) setVerElPedido(true);
+  }
+
+  /**
+   * **La cuenta de este ticket** (0199): la misma en cada intento, y guardada antes de mandar nada. Si el
+   * ticket ha cambiado desde el intento anterior, aquel se deshace primero; sin internet no se puede
+   * saber si llegó, así que lo ticado sale con números nuevos y aquel se deshace al volver.
+   */
+  async function laCuentaDelTicket(): Promise<{
+    readonly cuentaId: string;
+    readonly loTicado: Borrador;
+  } | null> {
+    const laFirma = (b: Borrador) =>
+      JSON.stringify([tipo, elNombre, loDeLlevar, comoPedido(b, carta.data?.subeLoVendido)]);
+    let loTicado = borrador;
+    const antes = leerElIntento(clave);
+    if (antes !== null && antes.firma === laFirma(loTicado)) {
+      return { cuentaId: antes.cuentaId, loTicado };
+    }
+    if (antes !== null) {
+      const deshecho = estamosSinInternet()
+        ? null
+        : await ejecutar('volver_sin_cobrar', { cuenta_id: antes.cuentaId });
+      if (deshecho === null || (!deshecho.ok && deshecho.error.codigo === 'sin_conexion')) {
+        sobra(antes.cuentaId);
+        loTicado = conNumerosNuevos(loTicado);
+        setBorrador(loTicado);
+      } else if (!deshecho.ok && deshecho.error.codigo !== 'no_existe') {
+        // Ya está en la cocina o cobrado: se sigue con él.
+        if (deshecho.error.codigo === 'ya_hecho') retomar(antes.cuentaId);
+        else setFallo(deshecho.error);
+        return null;
+      }
+    }
+    const cuentaId = crypto.randomUUID();
+    guardarElIntento(clave, { cuentaId, firma: laFirma(loTicado) });
+    return { cuentaId, loTicado };
+  }
+
   /** Sin internet, se abre y se pide guardado en el aparato, en su orden: sin mandar todavía. */
   async function abrirYPedirSinInternet(): Promise<LaVentaAbierta | null> {
     setOcupado(true);
     setFallo(null);
     setAviso(null);
-    const cuentaId = crypto.randomUUID();
+    const suya = await laCuentaDelTicket();
+    if (suya === null) {
+      setOcupado(false);
+      return null;
+    }
+    const { cuentaId, loTicado } = suya;
     const conNombre = elNombre;
     const titulo = elTitulo(conNombre);
     const abierta = await ejecutar(
@@ -311,20 +434,20 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
       setFallo(abierta.error);
       return null;
     }
-    const lineas = borrador
+    const lineas = loTicado
       .filter((l) => l.parteDe === null)
       .map((l) => ({ nombre: l.nombre, cantidad: l.cantidad, precioCentimos: l.precioCentimos }));
     const pedido = await ejecutar(
       'pedir',
-      { cuenta_id: cuentaId, platos: comoPedido(borrador, carta.data?.subeLoVendido) },
+      { cuenta_id: cuentaId, platos: comoPedido(loTicado, carta.data?.subeLoVendido) },
       undefined,
       {
         que: `${titulo} · ${String(lineas.reduce((s, l) => s + l.cantidad, 0))} pedidos`,
         cuentaId,
         lineas,
         // Con lo que es para Hacienda: el IVA de cada línea en el justificante (0185, 1 · 2).
-        platos: borrador.map((l) => comoSeGuarda(l, loQueEsCadaPlato(carta.data))),
-        respuesta: { pedidos: borrador.length, yaEstaban: 0 },
+        platos: loTicado.map((l) => comoSeGuarda(l, loQueEsCadaPlato(carta.data))),
+        respuesta: { pedidos: loTicado.length, yaEstaban: 0 },
       },
     );
     setOcupado(false);
@@ -332,86 +455,88 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
       setFallo(pedido.error);
       return null;
     }
-    const loQueVa = borrador;
+    guardarElIntento(clave, null);
     setBorrador([]);
-    return { cuentaId, titulo, borrador: loQueVa };
+    return { cuentaId, titulo, borrador: loTicado };
   }
 
   /**
    * **Abre la venta y la pide, sin mandarla** (Richi, 14-dic, 0187): primero se cobra, y es el cobro
    * el que la manda a la cocina al quedar pagada. Si no se cobra, vuelve al ticket sin que la cocina
-   * se entere. Lo ticado se guarda en la venta para devolverlo.
+   * se entere. Lo ticado se guarda en la venta para devolverlo. `mandar_a_cocina` la pide y la manda:
+   * lo de llevar y «Pasar a una mesa».
+   *
+   * **Si no contesta, no se pilla** (0199): se corta a los 20 segundos y sigue como sin internet, con la
+   * misma cuenta y la misma clave de cada plato, así que nada se pide ni se cobra dos veces.
    */
-  async function abrirYPedir(): Promise<LaVentaAbierta | null> {
-    if (estamosSinInternet()) return abrirYPedirSinInternet();
+  async function abrirConInternet(
+    como: 'pedir' | 'mandar_a_cocina',
+  ): Promise<LaVentaAbierta | 'sin_internet' | null> {
     setOcupado(true);
     setFallo(null);
     setAviso(null);
-    const cuentaId = crypto.randomUUID();
-    const abierta = await ejecutar('abrir_mesa', {
-      cuenta_id: cuentaId,
-      tipo,
-      por_pases: false,
-      ...(elNombre === '' ? {} : { nombre: elNombre }),
-      ...loDeLlevar,
-    });
-    if (!abierta.ok) {
-      setOcupado(false);
-      setFallo(abierta.error);
-      return null;
-    }
-    const pedida = await ejecutar(
-      'pedir',
-      { cuenta_id: cuentaId, platos: comoPedido(borrador, carta.data?.subeLoVendido) },
-      undefined,
-      undefined,
-      ['sala', 'la_mesa', cuentaId],
-    );
-    setOcupado(false);
-    if (!pedida.ok) {
+    for (let vuelta = 0; ; vuelta += 1) {
+      const suya = await laCuentaDelTicket();
+      if (suya === null) return null;
+      const { cuentaId, loTicado } = suya;
+      const abierta = await ejecutar('abrir_mesa', {
+        cuenta_id: cuentaId,
+        tipo,
+        por_pases: false,
+        ...(elNombre === '' ? {} : { nombre: elNombre }),
+        ...loDeLlevar,
+      });
+      if (!abierta.ok) {
+        if (abierta.error.codigo === 'sin_conexion') return 'sin_internet';
+        setFallo(abierta.error);
+        return null;
+      }
+      const pedida = await ejecutar(
+        como,
+        { cuenta_id: cuentaId, platos: comoPedido(loTicado, carta.data?.subeLoVendido) },
+        undefined,
+        undefined,
+        ['sala', 'la_mesa', cuentaId],
+      );
+      if (pedida.ok) {
+        // Lo ticado ya es de esa cuenta: fuera del aparato, para no pedirlo dos veces.
+        guardarElIntento(clave, null);
+        setBorrador([]);
+        return { cuentaId, titulo: elTitulo(elNombre), borrador: loTicado };
+      }
+      if (pedida.error.codigo === 'sin_conexion') return 'sin_internet';
+      if (pedida.error.codigo === 'ya_hecho') {
+        // Esos platos ya son de otra cuenta: se sigue con ella.
+        const laOtra = pedida.error.detalle?.['cuentaId'];
+        if (typeof laOtra === 'string') {
+          // La que se acaba de abrir se queda sin nada: se deshace.
+          sobra(cuentaId);
+          retomar(laOtra);
+          return null;
+        }
+        // Esta se cerró entretanto (vacía): otra vez, con una nueva.
+        guardarElIntento(clave, null);
+        if (vuelta === 0) continue;
+      }
       setFallo(pedida.error);
       return null;
     }
-    const loQueVa = borrador;
-    // Lo ticado ya es de esa cuenta: fuera del aparato, para no pedirlo dos veces.
-    setBorrador([]);
-    return { cuentaId, titulo: elTitulo(elNombre), borrador: loQueVa };
+  }
+
+  async function abrirYPedir(): Promise<LaVentaAbierta | null> {
+    if (estamosSinInternet()) return abrirYPedirSinInternet();
+    const abierta = await abrirConInternet('pedir');
+    setOcupado(false);
+    return abierta === 'sin_internet' ? abrirYPedirSinInternet() : abierta;
   }
 
   /** Abre la cuenta y la manda: lo de cobrar y lo de pasarla, igual. */
   async function abrirYMandar(): Promise<string | null> {
     if (estamosSinInternet()) return abrirYMandarSinInternet();
-    setOcupado(true);
-    setFallo(null);
-    setAviso(null);
-    const cuentaId = crypto.randomUUID();
-    const abierta = await ejecutar('abrir_mesa', {
-      cuenta_id: cuentaId,
-      tipo,
-      por_pases: false,
-      ...(elNombre === '' ? {} : { nombre: elNombre }),
-      ...loDeLlevar,
-    });
-    if (!abierta.ok) {
-      setOcupado(false);
-      setFallo(abierta.error);
-      return null;
-    }
-    const mandada = await ejecutar(
-      'mandar_a_cocina',
-      { cuenta_id: cuentaId, platos: comoPedido(borrador, carta.data?.subeLoVendido) },
-      undefined,
-      undefined,
-      ['sala', 'la_mesa', cuentaId],
-    );
+    const abierta = await abrirConInternet('mandar_a_cocina');
     setOcupado(false);
-    if (!mandada.ok) {
-      setFallo(mandada.error);
-      return null;
-    }
-    // Lo ticado ya es de esa cuenta: fuera del aparato, para no mandarlo dos veces.
-    setBorrador([]);
-    return cuentaId;
+    if (abierta === 'sin_internet') return abrirYMandarSinInternet();
+    return abierta?.cuentaId ?? null;
   }
 
   /** «Mandar a cocina» (0181): se abre para llevar a su nombre, se manda, y al tablero. */
@@ -481,7 +606,9 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
       );
       setOcupado(false);
       if (!hecho.ok) {
-        setFallo(hecho.error);
+        const laOtra = hecho.error.detalle?.['cuentaId'];
+        if (typeof laOtra === 'string') retomar(laOtra);
+        else setFallo(hecho.error);
         return;
       }
     } else {
@@ -500,6 +627,8 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
   const mesas = (plano.data?.zonas ?? []).flatMap((z) => z.mesas);
 
   const cambiarElBorrador = (b: Borrador) => {
+    // Mientras se manda no se cambia: lo tocado se perdería al contestar.
+    if (ocupado) return;
     if (aMedias !== null) {
       setAviso('Primero cobra la venta a medias, o déjala sin cobrar.');
       return;
@@ -579,7 +708,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
         <LasLineasDeLaComanda
           grupos={grupos}
           borrador={borrador}
-          alCambiarElBorrador={setBorrador}
+          alCambiarElBorrador={cambiarElBorrador}
           porPases={false}
           pases={[]}
           tocaMarchar={null}
@@ -599,9 +728,11 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
       >
         <button
           type="button"
+          disabled={ocupado}
           onClick={() => {
             setBorrador([]);
             setAviso(null);
+            setFallo(null);
           }}
           className="letra-[13.5px] font-bold text-mal"
         >
@@ -705,6 +836,8 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
   // La de llevar dejada sin cobrar también (0187): aún no ha ido a cocina, y el tablero no la enseña.
   const sinCobrar = (plano.data?.sinMesa ?? []).filter(
     (c) =>
+      // La que se quedó vacía no se enseña: se deshace sola (0199).
+      (!esUnaVacia(c) || noSeDeshacen.includes(c.cuentaId)) &&
       (c.tipo === 'barra' || (c.tipo === 'para_llevar' && c.comoVa === 'por_mandar')) &&
       c.pagada !== true,
   );
@@ -1343,7 +1476,7 @@ function SinCobrar({
           ].join(' ')}
         >
           <p className="px-e2 pb-1 pt-[6px] letra-[12.5px] font-bold text-texto-tenue">
-            Se mandaron y no se han cobrado
+            Pendientes de cobrar
           </p>
           {cuentas.map((c) => (
             <button

@@ -80,8 +80,8 @@ export function ElPlano() {
   const ancho = usarMedia('(min-width: 1280px)');
   const conColumna = usarMedia('(min-width: 1024px)');
   const esTablet = usarMedia('(min-width: 768px)');
-  // En el móvil, «Ahora» o «Mesas» (maqueta del 4-dic): empieza en «Ahora», lo que hay que hacer,
-  // y al volver de una mesa sigue en la que estaba.
+  // En el móvil, «Sala» o «Ahora»: empieza en «Sala» (Richi, 19-dic, 0199), y «Ahora» lleva su número
+  // aunque no se esté en ella. Al volver de una mesa sigue en la que estaba.
   const [pestana, setPestanaAqui] = useState<'ahora' | 'mesas'>(() => laPestanaDelMovil);
   const setPestana = (nueva: 'ahora' | 'mesas') => {
     laPestanaDelMovil = nueva;
@@ -315,7 +315,7 @@ export function ElPlano() {
     </>
   );
 
-  // ─── El móvil: «Ahora | Mesas», las mesas de tres en fila ──────────────────────
+  // ─── El móvil: «Sala | Ahora», las mesas de tres en fila ──────────────────────
   if (!esTablet) {
     return (
       <div className="fondo-con-luz flex min-h-pantalla flex-col text-texto">
@@ -323,7 +323,7 @@ export function ElPlano() {
         {lasFranjas}
         <main className="flex flex-1 flex-col px-e3 pt-e3">
           {deLaZona === undefined ? (
-            // Sin sala dibujada, ni «Ahora» ni «Mesas»: lo primero es dibujarla.
+            // Sin sala dibujada, ni «Sala» ni «Ahora»: lo primero es dibujarla.
             <SinPlano puedeDibujar={datos.puedeDibujar} />
           ) : (
             <>
@@ -335,8 +335,8 @@ export function ElPlano() {
                 >
                   {(
                     [
+                      ['mesas', 'Sala', null],
                       ['ahora', 'Ahora', pideAhora],
-                      ['mesas', 'Mesas', null],
                     ] as const
                   ).map(([id, texto, n]) => (
                     <button
@@ -784,8 +784,8 @@ function ElLienzo({ children }: { readonly children: ReactNode }) {
   );
 }
 
-/** La pestaña del móvil mientras la app está abierta: al recargar, otra vez «Ahora». */
-let laPestanaDelMovil: 'ahora' | 'mesas' = 'ahora';
+/** La pestaña del móvil mientras la app está abierta: al recargar, otra vez «Sala» (0199). */
+let laPestanaDelMovil: 'ahora' | 'mesas' = 'mesas';
 
 function SinPlano({ puedeDibujar }: { readonly puedeDibujar: boolean }) {
   return (

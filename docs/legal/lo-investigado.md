@@ -93,6 +93,8 @@
 
 ## E · Mercantil y de producto
 
+**Usar el logo de una marca en la foto de su bebida** (leído en el BOE el 19-dic-2026, para la [0199](../decisiones/0199-la-lista-del-19-dic.md), punto 24). **INTERPRETACIÓN.** La [Ley 17/2001 de Marcas, art. 37](https://www.boe.es/buscar/act.php?id=BOE-A-2001-23093), no deja al dueño de una marca prohibir que otro la use «a efectos de designar productos o servicios como correspondientes al titular de esa marca» (37.1.c), y solo si se hace «conforme a las prácticas leales» (37.2). Poner el logo de Coca-Cola en la Coca-Cola que vende el local encaja; ponerlo en otra bebida, o como si Estook o el local fueran de la marca, no. El dibujo del logo puede llevar además derechos de autor: si una marca pide quitarlo, se quita.
+
 Las cuatro (límite de responsabilidad, cláusula de alérgenos, disponibilidad prometida y registro de marca) son **PENDIENTES**: son redacción de contrato y una gestión en la Oficina de Patentes y Marcas, y no frenan nada de lo que se construye ahora.
 
 ## F · Glovo y Just Eat: cómo se conectan y quién factura

@@ -367,7 +367,7 @@ describe('el móvil', () => {
     expect(mandado?.carga).toMatchObject({
       titulo: 'Cocina',
       detalle: 'Rosa: Mañana viene el pescado a las nueve',
-      ir: `/chat/${cocina}`,
+      ir: `/chat/${cocina}?en_local=${await base.localPorCodigo('bar-centro')}`,
     });
     // Ya ha sonado: no queda nada esperando.
     const { rows } = await base.bd.query<{ cuantos: number }>(

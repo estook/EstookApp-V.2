@@ -929,7 +929,10 @@ async function losPendientesDeLaCuenta(
 
 /**
  * **La caja del cobro** (0145). En la caja, la de su cajón: sin abrir, no se cobra. En un aparato sin
- * cajón (el comandero), la caja abierta del local; si hay más de una, la que se elija.
+ * cajón (el comandero), la caja abierta del local. **Con más de una abierta no se pregunta** (Richi,
+ * 19-dic, 0199: cada uno entra con su PIN, ya se sabe quién cobra): va a la caja de centro si está
+ * abierta y, si no, a la que se abrió antes, siempre la misma mientras siga abierta. Es lo que no pasa
+ * por el cajón (tarjeta, Bizum, cheque): el efectivo espera y entra en la caja que lo recoge.
  */
 async function laCajaDelCobro(
   contexto: Contexto,
@@ -949,28 +952,27 @@ async function laCajaDelCobro(
   }
   const abiertas = await enNombreDelSistema(
     contexto,
-    () => contexto.sql<{ id: string; nombre: string }[]>`
-      select t.id::text as id, c.nombre
-        from estook.turno_de_caja t join estook.cajon c on c.id = t.cajon_id
+    () => contexto.sql<{ id: string }[]>`
+      select t.id::text as id
+        from estook.turno_de_caja t
        where t.local_id = ${localId}::uuid and t.cerrada_en is null
-       order by c.nombre
+       order by exists (
+                  select 1 from estook.terminal a
+                   where a.cajon_id = t.cajon_id and a.retirado_en is null
+                     and a.centro_en is not null
+                ) desc,
+                t.abierta_en, t.id
     `,
   );
-  const elegida = abiertas.find((a) => a.id === turnoElegido);
-  if (elegida !== undefined) return { id: elegida.id, conCajon: false };
-  if (abiertas.length === 1 && abiertas[0] !== undefined) {
-    return { id: abiertas[0].id, conCajon: false };
-  }
-  if (abiertas.length === 0) {
+  // La que diga el aparato, si sigue abierta: sin internet, la caja de centro dice en cuál cobró (0157).
+  const suya = abiertas.find((a) => a.id === turnoElegido) ?? abiertas[0];
+  if (suya === undefined) {
     throw new FalloDeAplicacion('faltan_datos', {
       porque: 'La caja está cerrada: ábrela en la caja para poder cobrar.',
       caja: 'cerrada',
     });
   }
-  throw new FalloDeAplicacion('faltan_datos', {
-    porque: 'Hay más de una caja abierta: elige en cuál va este cobro.',
-    cajas: abiertas.map((a) => ({ turnoId: a.id, nombre: a.nombre })),
-  });
+  return { id: suya.id, conCajon: false };
 }
 
 /**

@@ -75,7 +75,7 @@ git pull
 
 ## 9 · Tres detalles de Estook
 
-- **Equipo** → el calendario: un aviso de varios días sale como **una línea seguida** aunque otro día tenga avisos
+- **Calendario** → **Equipo**: un aviso de varios días sale como **una línea seguida** aunque otro día tenga avisos
   sueltos.
 - **Ajustes**, recién entrado: **«Cobro con tarjeta»** sale desde el principio, sin tocar nada.
 - **Panel**: «La cámara vale» lleva el icono del almacén, no el copo de nieve.

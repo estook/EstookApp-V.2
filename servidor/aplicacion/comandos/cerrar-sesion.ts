@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
+import { olvidarElAparatoDe, olvidarLosDemasAparatos } from '../aparatos-de-confianza.ts';
 
 /**
  * Cerrar una sesion concreta, o todas las demas (M4).
@@ -31,7 +32,8 @@ export const cerrarSesion = comando<EntradaCerrarSesion, { readonly cerradas: nu
   sinPagar: true,
   entrada: entradaCerrarSesion,
 
-  async ejecutar({ sql, sesion }, entrada) {
+  async ejecutar(contexto, entrada) {
+    const { sql, sesion } = contexto;
     if (sesion === null) throw new FalloDeAplicacion('sin_sesion');
 
     if (entrada.todas_las_demas === true) {
@@ -45,6 +47,7 @@ export const cerrarSesion = comando<EntradaCerrarSesion, { readonly cerradas: nu
            and id <> ${sesion.id}
         returning id
       `;
+      await olvidarLosDemasAparatos(contexto, sesion);
       return { cerradas: cerradas.length };
     }
 
@@ -55,12 +58,14 @@ export const cerrarSesion = comando<EntradaCerrarSesion, { readonly cerradas: nu
     // Una concreta. Puede ser propia o de otra persona; quien decide si se puede
     // es la politica de la 0018, no este codigo. Si no deja, no cambia nada y se
     // devuelve cero: la misma respuesta que si esa sesion no existiera.
-    const cerradas = await sql<{ id: string }[]>`
+    const cerradas = await sql<{ id: string; dispositivo_id: string | null }[]>`
       update estook.sesion
          set cerrada_en = now(), cerrada_por = ${sesion.personaId}
        where id = ${entrada.sesion_id} and cerrada_en is null
-      returning id
+      returning id, dispositivo_id
     `;
+    // Y ese aparato vuelve a pedir el código del correo: el móvil perdido no entra con el PIN.
+    for (const cerrada of cerradas) await olvidarElAparatoDe(contexto, cerrada.dispositivo_id);
 
     return { cerradas: cerradas.length };
   },

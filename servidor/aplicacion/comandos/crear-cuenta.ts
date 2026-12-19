@@ -24,6 +24,7 @@ import {
   falloQueSeGuarda,
   type Contexto,
 } from '../contrato.ts';
+import { sePuedeEntrarConPin } from '../aparatos-de-confianza.ts';
 import { cambiarLaSuscripcion } from '../pago.ts';
 import { abrirLaSesion, elAparato, type SalidaEntrar } from './entrar.ts';
 import { apuntarUnFallo } from '../../infraestructura/fallos.ts';
@@ -52,6 +53,8 @@ export interface ComoSeEntra {
   readonly google: { readonly clienteId: string } | null;
   /** Si se puede crear cuenta con correo: hace falta poder mandar el código. */
   readonly conCorreo: boolean;
+  /** Si la plantilla entra con su PIN (0200): hace falta el correo, y la migración 0173. */
+  readonly conPin: boolean;
   readonly oferta: OfertaDePrueba;
 }
 
@@ -80,6 +83,7 @@ export const comoSeEntra = consulta<Record<string, never>, ComoSeEntra>({
           ? null
           : { clienteId: contexto.identidadDeGoogle.clienteId },
       conCorreo: contexto.correo !== null,
+      conPin: await sePuedeEntrarConPin(contexto),
       oferta: await laOferta(contexto),
     };
   },

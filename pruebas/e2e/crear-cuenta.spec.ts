@@ -49,7 +49,7 @@ async function abrirLimpio(page: Page, direccion: string) {
 /** Dentro, recién creada: a elegir plan, con o sin oferta (0048). Nunca la puerta. */
 async function haEntradoConSuCuentaNueva(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Crea tu cuenta' })).toHaveCount(0);
-  await expect(page.getByRole('heading', { level: 1, name: 'Entra en Estook' })).toHaveCount(0);
+  await expect(page.locator('main.puerta')).toHaveCount(0);
   const titulo = page.getByRole('heading', { level: 1 });
   await expect(titulo).toHaveText(/Elige tu plan|Empieza tus \d+ días gratis/);
 }
@@ -148,18 +148,14 @@ test.describe('la portada', () => {
 
 // ── Entrar: las formas a la vista ────────────────────────────────────────────
 
-test('la puerta enseña Google y la contraseña, sin el PIN, y lleva a crear cuenta', async ({
+test('la puerta enseña Google, el PIN y la contraseña, y lleva a crear cuenta', async ({
   page,
 }) => {
   await abrirLimpio(page, APP);
   await expect(page.getByRole('heading', { level: 1, name: 'Entra en Estook' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continuar con Google' })).toBeVisible();
-  await expect(page.getByLabel('Tu contraseña')).toBeVisible();
-  // El PIN es de los aparatos del local, no de Estook (0109).
-  await expect(page.getByLabel('Tu PIN')).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: '¿La has olvidado o no tienes una?' }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'PIN', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Contraseña', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Crea tu cuenta' })).toBeVisible();

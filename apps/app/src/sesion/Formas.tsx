@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -23,6 +24,8 @@ import './puerta.css';
 export interface ComoSeEntra {
   readonly google: { readonly clienteId: string } | null;
   readonly conCorreo: boolean;
+  /** Si la plantilla entra con su PIN (0200). Una API de antes no lo dice: entonces, no. */
+  readonly conPin?: boolean;
   readonly oferta: { readonly activa: boolean; readonly dias: number };
 }
 
@@ -40,6 +43,10 @@ export function MarcoDeLaPuerta({
   escena = 'entrar',
   paso,
   otroLado,
+  aspecto = 'entera',
+  alVolver,
+  encima,
+  centrado = encima !== undefined,
   children,
 }: {
   readonly titulo: string;
@@ -49,10 +56,32 @@ export function MarcoDeLaPuerta({
   /** En crear cuenta, en qué paso va de los tres: la cuenta, el código y el plan. */
   readonly paso?: 1 | 2 | 3;
   readonly otroLado?: ReactNode;
+  /**
+   * Cuánto ocupa la escena en el móvil (0200): `entera` en crear cuenta, `media` en entrar, y
+   * `corta` —una franja con el logo— en los pasos de después, para que el teclado quepa.
+   */
+  readonly aspecto?: 'entera' | 'media' | 'corta';
+  /** Al paso de antes. Sin él, «Volver» lleva a la web. */
+  readonly alVolver?: () => void;
+  /** Lo que va encima del título, y lo centra: un dibujo o la cara de quien vuelve. */
+  readonly encima?: ReactNode;
+  readonly centrado?: boolean;
   readonly children: ReactNode;
 }) {
   const idDelTitulo = useId();
   const raiz = useRef<HTMLElement>(null);
+  const elTitulo = useRef<HTMLHeadingElement>(null);
+
+  // Al pasar de un paso a otro se empieza por arriba, y el lector de pantalla lo dice. Si la
+  // pantalla nueva ya ha puesto el cursor en su casilla, se queda en ella.
+  const tituloDeAntes = useRef(titulo);
+  useEffect(() => {
+    if (tituloDeAntes.current === titulo) return;
+    tituloDeAntes.current = titulo;
+    window.scrollTo(0, 0);
+    if (document.activeElement instanceof HTMLInputElement) return;
+    elTitulo.current?.focus({ preventScroll: true });
+  }, [titulo]);
 
   // La luz del fondo sigue al puntero, como en la web.
   function alMover(evento: PointerEvent<HTMLElement>) {
@@ -62,7 +91,7 @@ export function MarcoDeLaPuerta({
   }
 
   return (
-    <main ref={raiz} className="puerta zona-oscura" onPointerMove={alMover}>
+    <main ref={raiz} className={`puerta zona-oscura ${aspecto}`} onPointerMove={alMover}>
       <div className="fondo-vivo" aria-hidden="true">
         <div className="luces" />
         <div className="rejilla" />
@@ -74,12 +103,19 @@ export function MarcoDeLaPuerta({
 
       <section className="lado-formulario" aria-labelledby={idDelTitulo}>
         <div className="arriba-formulario">
-          <a className="volver" href="../">
-            <span aria-hidden="true">←</span> Volver
-          </a>
+          {alVolver === undefined ? (
+            <a className="volver" href="../">
+              <span aria-hidden="true">←</span> Volver
+            </a>
+          ) : (
+            <button type="button" className="volver" onClick={alVolver}>
+              <span aria-hidden="true">←</span> Atrás
+            </button>
+          )}
           {otroLado !== undefined && <span className="otro-lado">{otroLado}</span>}
         </div>
-        <div className="caja-formulario">
+        {/* Cada pantalla, la suya: al cambiar de paso, sus líneas vuelven a entrar. */}
+        <div className="caja-formulario" key={titulo}>
           {paso !== undefined && (
             <div className="pasos-alta" role="img" aria-label={`Paso ${String(paso)} de 3`}>
               {[1, 2, 3].map((n) => (
@@ -87,8 +123,16 @@ export function MarcoDeLaPuerta({
               ))}
             </div>
           )}
-          <h1 id={idDelTitulo}>{titulo}</h1>
-          {frase !== undefined && <p className="bajada">{frase}</p>}
+          {encima}
+          <h1
+            id={idDelTitulo}
+            ref={elTitulo}
+            tabIndex={-1}
+            className={centrado ? 'centro' : undefined}
+          >
+            {titulo}
+          </h1>
+          {frase !== undefined && <p className={centrado ? 'bajada centro' : 'bajada'}>{frase}</p>}
           {children}
         </div>
       </section>
@@ -127,6 +171,15 @@ export function MarcoDelPlan({
   );
 }
 
+/** El cursor, en esa casilla al aparecer (o al pedirlo). */
+function usarElCursor(enfocar: boolean) {
+  const casilla = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (enfocar) casilla.current?.focus({ preventScroll: true });
+  }, [enfocar]);
+  return casilla;
+}
+
 /**
  * Un campo de la puerta: su etiqueta encima, la ayuda o el fallo debajo, y en la contraseña
  * el ojo para verla. La etiqueta es la de siempre: las pruebas y los lectores de pantalla
@@ -144,6 +197,7 @@ export function CampoDeLaPuerta({
   ayuda,
   error,
   obligatorio = false,
+  enfocar = false,
 }: {
   readonly etiqueta: string;
   readonly name: string;
@@ -156,8 +210,11 @@ export function CampoDeLaPuerta({
   readonly ayuda?: ReactNode;
   readonly error?: string;
   readonly obligatorio?: boolean;
+  /** Con el cursor dentro: se acaba de pulsar lo que lleva a esta casilla. */
+  readonly enfocar?: boolean;
 }) {
   const id = useId();
+  const casilla = usarElCursor(enfocar);
   const [viendo, setViendo] = useState(false);
   const idDeLaNota = `${id}-nota`;
   const nota = error ?? ayuda;
@@ -167,6 +224,7 @@ export function CampoDeLaPuerta({
     <div className={esClave ? 'campo con-ojo' : 'campo'}>
       <label htmlFor={id}>{etiqueta}</label>
       <input
+        ref={casilla}
         id={id}
         name={name}
         type={esClave ? (viendo ? 'text' : 'password') : tipo === 'correo' ? 'email' : 'text'}
@@ -210,6 +268,72 @@ export function CampoDeLaPuerta({
       {nota !== undefined && (
         <small id={idDeLaNota} className={error !== undefined ? 'fallo' : 'ayuda'}>
           {nota}
+        </small>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Las seis cifras del código, como en la maqueta: seis cajas. Por debajo es **una sola
+ * casilla** («El código»), así que pegar el código entero, o el que el móvil ofrece solo al
+ * llegar el correo, funciona igual que escribirlo.
+ */
+export function LasSeisCifras({
+  valor,
+  alCambiar,
+  soloLasCifras = false,
+  enfocar = false,
+}: {
+  readonly valor: string;
+  readonly alCambiar: (valor: string) => void;
+  /** Sin la etiqueta ni la ayuda a la vista: la pantalla ya lo ha dicho (0200). */
+  readonly soloLasCifras?: boolean;
+  readonly enfocar?: boolean;
+}) {
+  const id = useId();
+  const casilla = usarElCursor(enfocar);
+  const [dentro, setDentro] = useState(false);
+  return (
+    <div className="campo">
+      {!soloLasCifras && <label htmlFor={id}>El código</label>}
+      <div className="cifras">
+        {[0, 1, 2, 3, 4, 5].map((n) => (
+          <span
+            key={n}
+            aria-hidden="true"
+            className={dentro && n === Math.min(valor.length, 5) ? 'aqui' : undefined}
+          >
+            {valor[n] ?? ''}
+          </span>
+        ))}
+        <input
+          ref={casilla}
+          id={id}
+          name="codigo"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9]*"
+          maxLength={6}
+          value={valor}
+          required
+          {...(soloLasCifras
+            ? { 'aria-label': 'El código' }
+            : { 'aria-describedby': `${id}-ayuda` })}
+          onChange={(evento) => {
+            alCambiar(evento.target.value);
+          }}
+          onFocus={() => {
+            setDentro(true);
+          }}
+          onBlur={() => {
+            setDentro(false);
+          }}
+        />
+      </div>
+      {!soloLasCifras && (
+        <small id={`${id}-ayuda`} className="ayuda">
+          Si no llega en un minuto, mira en la carpeta de correo no deseado.
         </small>
       )}
     </div>

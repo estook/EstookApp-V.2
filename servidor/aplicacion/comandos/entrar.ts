@@ -3,16 +3,16 @@ import type { Destino as ADonde } from '@estook/dominio';
 import { comprobar, huellaDeToken, tokenNuevo } from '../../dominio/secretos.ts';
 import { decidirDestino } from '../acceso.ts';
 import { comando, FalloDeAplicacion, falloQueSeGuarda, type Contexto } from '../contrato.ts';
+import { enNombreDelSistema } from '../pago.ts';
 
 /**
  * Entrar (M4).
  *
- * Con el correo y la contraseña (o con Google, en `entrar_con_google`). **Desde la 0109
- * el PIN ya no abre Estook** (Richi, 24-oct, la A): el PIN es para los aparatos del
- * local —Estook TPV y fichar— y la contraseña para Estook, como en Square o Toast. Así
- * no se confunden, y quien no la tiene o la olvidó se la pone con un enlace al correo
- * (`pedir_enlace_de_contrasena`). Hasta la 0109 se entraba también con el PIN de un
- * local, que llevaba a ese local.
+ * Con el correo y la contraseña. Hay otras dos puertas, cada una en su fichero: Google
+ * (`entrar_con_google`) y, desde la 0200, **el PIN del local para la plantilla**
+ * (`entrar-en-estook-con-pin.ts`); entre la 0109 y la 0200 el PIN fue solo para los
+ * aparatos del local. Quien no tiene contraseña o la olvidó se la pone con un enlace al
+ * correo (`pedir_enlace_de_contrasena`).
  *
  * ── Lo que sale de aqui ──────────────────────────────────────────────────────
  *
@@ -30,7 +30,9 @@ import { comando, FalloDeAplicacion, falloQueSeGuarda, type Contexto } from '../
  * 2. **Tarda lo mismo acierte o falle.** Cuando el correo no existe se deriva
  *    igual contra una credencial de mentira. Sin eso, un correo desconocido
  *    contestaria en dos milisegundos y uno conocido en ciento cincuenta, y esa
- *    diferencia es toda la lista de clientes.
+ *    diferencia es toda la lista de clientes. **Y se para igual**: los fallos de un
+ *    correo sin cuenta se cuentan como los demas (0200); si no, «demasiados intentos»
+ *    solo saldria a los que existen.
  *
  * 3. **Cuenta los intentos en la base de datos, no en memoria.** «Bloqueo a los
  *    cinco intentos» (Manifiesto 28). En memoria no serviria de nada: las Edge
@@ -48,7 +50,7 @@ const DIAS_DE_SESION = 30;
  * que espera `comprobar`, saldria por el atajo y no se gastaria el tiempo, que
  * es justo lo que hay que gastar.
  */
-const CREDENCIAL_DE_MENTIRA =
+export const CREDENCIAL_DE_MENTIRA =
   'pbkdf2-sha256$210000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 
 /**
@@ -335,8 +337,8 @@ export async function porContrasena(
   // El correo no existe. Se deriva igual, para tardar lo mismo, y se contesta lo
   // mismo. Quien pregunta no puede saber cual de las dos cosas ha pasado.
   if (!fila) {
-    await comprobar(contrasena, CREDENCIAL_DE_MENTIRA);
-    throw new FalloDeAplicacion('no_cuadra');
+    await contarElFalloSinCuenta(contexto, correo, contrasena);
+    throw falloQueSeGuarda('no_cuadra');
   }
 
   if (fila.bloqueada_hasta !== null && fila.bloqueada_hasta > contexto.ahora) {
@@ -355,6 +357,55 @@ export async function porContrasena(
   if (!fila.persona_activa) throw falloQueSeGuarda('no_cuadra');
 
   return { personaId: fila.persona_id, debeCambiarClave: fila.debe_cambiarla, localDelPin: null };
+}
+
+/**
+ * Un fallo con un correo **sin cuenta** (o sin contraseña), contado como los de quien la
+ * tiene (0200): a los cinco, quince minutos parado. Se guarda la huella del correo, no el
+ * correo, y se borra al día.
+ */
+async function contarElFalloSinCuenta(
+  contexto: Contexto,
+  correo: string,
+  contrasena: string,
+): Promise<void> {
+  const hay = await contexto.sql<{ si: boolean }[]>`
+    select to_regclass('estook.intento_sin_cuenta') is not null as si
+  `;
+  // La API va antes que la migración (lección 225): sin la tabla, como hasta ahora.
+  if (hay[0]?.si !== true) {
+    await comprobar(contrasena, CREDENCIAL_DE_MENTIRA);
+    return;
+  }
+  const huella = await huellaDeToken(correo);
+  const ahora = contexto.ahora.toISOString();
+  const parado = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ si: boolean }[]>`
+      select true as si from estook.intento_sin_cuenta
+       where correo = ${huella} and bloqueado_hasta > ${ahora}::timestamptz
+    `,
+  );
+  if (parado.length > 0) throw new FalloDeAplicacion('demasiados_intentos');
+
+  await comprobar(contrasena, CREDENCIAL_DE_MENTIRA);
+  await enNombreDelSistema(contexto, async () => {
+    await contexto.sql`
+      delete from estook.intento_sin_cuenta
+       where ultimo_en < ${ahora}::timestamptz - interval '1 day'
+    `;
+    await contexto.sql`
+      insert into estook.intento_sin_cuenta as i (correo, intentos_fallidos, ultimo_en)
+      values (${huella}, 1, ${ahora}::timestamptz)
+      on conflict (correo) do update
+        set intentos_fallidos = least(i.intentos_fallidos + 1, 100),
+            ultimo_en = excluded.ultimo_en,
+            bloqueado_hasta = case
+              when i.intentos_fallidos + 1 >= 5 then excluded.ultimo_en + interval '15 minutes'
+              else i.bloqueado_hasta
+            end
+    `;
+  });
 }
 
 async function exigeDobleFactor(contexto: Contexto, organizaciones: string[]): Promise<boolean> {

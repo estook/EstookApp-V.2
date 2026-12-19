@@ -1,13 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { Boton, Campo, EstadoVacio, ErrorEnCristiano } from '@estook/ui';
 import { crearCliente, type ErrorDeLaApi } from '@estook/cliente-api';
-import { DIRECCION_DE_LA_API } from '../datos/cliente.ts';
+import { DIRECCION_DE_LA_API, elAparato, guardarToken } from '../datos/cliente.ts';
+import { BotonDeLaPuerta, MarcoDeLaPuerta } from './Formas.tsx';
+import { guardarLaLlave, recordarComoEntro } from './laUltimaVez.ts';
+import { Dibujo, ParaQueSirve } from './PiezasDelPin.tsx';
 
 /**
  * Los dos enlaces de recuperar el acceso (0109), abiertos desde el correo:
  *
  *   · **la contraseña**: se escribe la nueva dos veces, y las sesiones de antes se cierran
- *   · **el PIN**: un PIN nuevo para los aparatos de un local, **enseñado una vez**
+ *   · **el PIN**: un PIN nuevo para un local, **enseñado una vez**, y «Entrar ya» (0200)
  *
  * Como el cambio de correo, van antes que cualquier otra puerta y se llaman **sin
  * token**: el enlace es lo que vale. Y **abrirlo no hace nada**: hay que pulsar, porque
@@ -18,14 +21,11 @@ export function EnlaceDeAcceso({
 }: {
   readonly enlace: { readonly que: 'contrasena' | 'pin'; readonly token: string };
 }) {
+  if (enlace.que === 'pin') return <ElPin token={enlace.token} />;
   return (
     <main className="flex min-h-dvh items-center justify-center bg-fondo px-e4 pt-[env(safe-area-inset-top)]">
       <div className="w-full max-w-[30rem]">
-        {enlace.que === 'contrasena' ? (
-          <LaContrasena token={enlace.token} />
-        ) : (
-          <ElPin token={enlace.token} />
-        )}
+        <LaContrasena token={enlace.token} />
       </div>
     </main>
   );
@@ -85,7 +85,7 @@ function LaContrasena({ token }: { readonly token: string }) {
     <section className="rounded-grande bg-superficie p-e5 shadow-s1">
       <h1 className="mb-e2 text-pantalla font-semibold">Pon tu contraseña</h1>
       <p className="mb-e4 text-secundario text-texto-suave">
-        Es la de entrar en Estook con tu correo. El PIN de los aparatos del local no cambia.
+        Es la de entrar en Estook con tu correo. Tu PIN no cambia.
       </p>
       <form
         onSubmit={(evento) => {
@@ -131,67 +131,115 @@ function LaContrasena({ token }: { readonly token: string }) {
   );
 }
 
+interface PinNuevo {
+  readonly pin: string;
+  readonly local: string;
+  /**
+   * Con qué entrar ya en Estook desde aquí (0200): solo si con su puesto se entra con PIN. Una
+   * API de antes no lo dice.
+   */
+  readonly entrar?: {
+    readonly llave: string;
+    readonly correo: string;
+    readonly nombre: string;
+  } | null;
+}
+
+/** El PIN nuevo, con el aspecto de la puerta: de aquí se entra en Estook sin escribir nada más. */
 function ElPin({ token }: { readonly token: string }) {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
-  const [nuevo, setNuevo] = useState<{ pin: string; local: string } | null>(null);
+  const [nuevo, setNuevo] = useState<PinNuevo | null>(null);
+  const entrada = nuevo?.entrar ?? null;
 
   async function sacarlo() {
     setEnviando(true);
     setError(null);
-    const respuesta = await cliente().ejecutar<{ pin: string; local: string }>('pin_con_enlace', {
-      enlace: token,
-    });
+    const respuesta = await cliente().ejecutar<PinNuevo>('pin_con_enlace', { enlace: token });
     setEnviando(false);
     if (!respuesta.ok) {
       setError(respuesta.error);
       return;
     }
     setNuevo(respuesta.datos);
+    const suya = respuesta.datos.entrar ?? null;
+    if (suya !== null) guardarLaLlave(suya.correo, suya.llave);
   }
 
-  if (nuevo !== null) {
+  async function entrarYa() {
+    if (nuevo === null || entrada === null) return;
+    setEnviando(true);
+    setError(null);
+    const aparato = elAparato();
+    const respuesta = await cliente().ejecutar<{ token: string }>('entrar_en_estook_con_pin', {
+      llave: entrada.llave,
+      pin: nuevo.pin,
+      ...(aparato === null ? {} : { aparato }),
+    });
+    if (!respuesta.ok) {
+      setEnviando(false);
+      setError(respuesta.error);
+      return;
+    }
+    recordarComoEntro('pin', { correo: entrada.correo, nombre: entrada.nombre });
+    guardarToken(respuesta.datos.token);
+    aEstook();
+  }
+
+  if (nuevo === null) {
     return (
-      <section role="status" className="rounded-grande bg-superficie p-e5 text-center shadow-s1">
-        <h1 className="mb-e2 text-pantalla font-semibold">Tu PIN nuevo de {nuevo.local}</h1>
-        <p className="text-secundario text-texto-suave">
-          Para Estook TPV y para fichar. <strong>Se enseña una sola vez</strong>: apúntalo. El de
-          antes ya no vale.
-        </p>
-        <p className="my-e5 font-mono text-[2.5rem] tracking-[0.2em] text-texto">{nuevo.pin}</p>
-        <Boton tono="principal" ancho onClick={aEstook}>
-          Ya lo tengo apuntado
-        </Boton>
-      </section>
+      <MarcoDeLaPuerta
+        titulo="Saca tu PIN nuevo"
+        frase="Sale una sola vez, así que tenlo a mano para apuntarlo. El de antes dejará de valer."
+        aspecto="corta"
+        encima={<Dibujo que="candado" />}
+      >
+        {error && <ErrorEnCristiano error={error} />}
+        <BotonDeLaPuerta
+          cargando={enviando}
+          onClick={() => {
+            void sacarlo();
+          }}
+        >
+          Ver mi PIN nuevo
+        </BotonDeLaPuerta>
+      </MarcoDeLaPuerta>
     );
   }
 
   return (
-    <EstadoVacio
-      esLaPagina
-      dibujo="candado"
+    <MarcoDeLaPuerta
       titulo="Tu PIN nuevo"
-      frase="Al sacarlo, el PIN que tenías en ese local deja de valer, y el nuevo sale aquí una sola vez."
-      accion={
-        <div className="flex flex-col items-center gap-e3">
-          {error && <ErrorEnCristiano error={error} />}
-          <Boton
-            tono="principal"
-            cargando={enviando}
-            textoCargando="Un momento"
-            onClick={() => {
-              void sacarlo();
-            }}
-          >
-            Ver mi PIN nuevo
-          </Boton>
-        </div>
-      }
-      alternativa={
-        <Boton tono="texto" onClick={aEstook}>
-          Ir a Estook
-        </Boton>
-      }
-    />
+      frase={`${nuevo.local} · apúntalo, el de antes ya no vale.`}
+      aspecto="corta"
+      centrado
+    >
+      <p
+        className="el-pin"
+        role="status"
+        aria-label={`Tu PIN nuevo es ${Array.from(nuevo.pin).join(' ')}`}
+      >
+        {Array.from(nuevo.pin).map((cifra, n) => (
+          <b key={n} aria-hidden="true">
+            {cifra}
+          </b>
+        ))}
+      </p>
+      <ParaQueSirve enEstook={entrada !== null} />
+      {error && <ErrorEnCristiano error={error} />}
+      {entrada !== null ? (
+        <BotonDeLaPuerta
+          cargando={enviando}
+          textoCargando="Entrando"
+          onClick={() => {
+            void entrarYa();
+          }}
+        >
+          Entrar ya
+        </BotonDeLaPuerta>
+      ) : (
+        <BotonDeLaPuerta onClick={aEstook}>Ya lo tengo apuntado</BotonDeLaPuerta>
+      )}
+    </MarcoDeLaPuerta>
   );
 }

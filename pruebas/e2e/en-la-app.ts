@@ -30,16 +30,36 @@ export async function abrirConTema(page: Page, tema: TemaDePrueba): Promise<void
   await expect(page.locator('html')).toHaveAttribute('data-tema', tema);
 }
 
+/**
+ * La puerta, con contraseña (0200): el correo, «Contraseña», la contraseña y «Entrar». Si el
+ * aparato recuerda a otra persona, antes «No soy…».
+ *
+ * **No espera a estar dentro.** Para eso, `main.puerta` deja de estar: mirar que ya no se lee
+ * «Entra en Estook» no vale, porque la pantalla de la contraseña tiene otro título.
+ */
+export async function escribirLaContrasena(
+  page: Page,
+  correo: string,
+  clave: string,
+): Promise<void> {
+  const suCorreo = page.getByLabel('Tu correo');
+  const noSoy = page.getByRole('button', { name: /^No soy / });
+  await expect(suCorreo.or(noSoy).first()).toBeVisible({ timeout: 15_000 });
+  if (await noSoy.isVisible()) await noSoy.click();
+  await suCorreo.fill(correo);
+  await page.getByRole('button', { name: 'Contraseña', exact: true }).click();
+  await page.getByLabel('Tu contraseña').fill(clave);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+}
+
 export async function entrarEnLaApp(
   page: Page,
   correo: string,
   tema: TemaDePrueba = 'claro',
 ): Promise<void> {
   await abrirConTema(page, tema);
-  await page.getByLabel('Tu correo').fill(correo);
-  await page.getByLabel('Tu contraseña').fill(CLAVE);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Entra en Estook' })).toHaveCount(0);
+  await escribirLaContrasena(page, correo, CLAVE);
+  await expect(page.locator('main.puerta')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 });
 }
 

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import type { Sql } from '../../infraestructura/postgres.ts';
+import { entraConPin } from '@estook/dominio';
+import { sePuedeEntrarConPin, susPuestos } from '../aparatos-de-confianza.ts';
 import { consulta, FalloDeAplicacion } from '../contrato.ts';
 
 /**
@@ -37,6 +39,8 @@ export interface MiAcceso {
     readonly creadoEn: string | null;
     readonly bloqueadoHasta: string | null;
   }[];
+  /** Con su puesto, el PIN abre también Estook (0200). */
+  readonly elPinAbreEstook: boolean;
   readonly dobleFactor: {
     readonly activo: boolean;
     readonly empezadoSinTerminar: boolean;
@@ -60,12 +64,16 @@ export const miAcceso = consulta<Record<string, never>, MiAcceso>({
   sinPagar: true,
   entrada: z.object({}).strict(),
 
-  async ejecutar({ sql, sesion }) {
+  async ejecutar(contexto) {
+    const { sql, sesion } = contexto;
     if (sesion === null) throw new FalloDeAplicacion('sin_sesion');
 
     return {
       contrasena: await leerContrasena(sql, sesion.personaId),
       pines: await leerPines(sql, sesion.personaId),
+      elPinAbreEstook:
+        (await sePuedeEntrarConPin(contexto)) &&
+        entraConPin(await susPuestos(contexto, sesion.personaId)),
       dobleFactor: await leerDobleFactor(sql, sesion.personaId),
       sesiones: await leerSesiones(sql, sesion.personaId, sesion.id),
     };

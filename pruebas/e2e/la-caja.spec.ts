@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, sinElAlta, unico } from './cuenta-nueva.ts';
-import { API, APP, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
+import { API, APP, consultarEnLaApi, ejecutarEnLaApi, escribirLaContrasena } from './en-la-app.ts';
 import { codigoAhora } from './entrar-en-el-admin.ts';
 import {
   ADMIN_DE_EJEMPLO,
@@ -51,10 +51,8 @@ async function entrarEnEstook(page: Page, correo: string): Promise<void> {
     }
   });
   await abrirSinQueSeCaiga(page, APP);
-  await page.getByLabel('Tu correo').fill(correo);
-  await page.getByLabel('Tu contraseña').fill(CLAVE);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Entra en Estook' })).toHaveCount(0);
+  await escribirLaContrasena(page, correo, CLAVE);
+  await expect(page.locator('main.puerta')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 });
 }
 

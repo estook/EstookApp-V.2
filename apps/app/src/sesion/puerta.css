@@ -823,3 +823,485 @@
 .puerta .abrir-plegado:hover {
   color: var(--p-tinta);
 }
+
+/* ── Entrar con PIN (0200) ──────────────────────────────────────── */
+.puerta h1:focus {
+  outline: none;
+}
+.puerta .caja-formulario [hidden] {
+  display: none;
+}
+.puerta .centro {
+  text-align: center;
+}
+
+/* «¿Cómo quieres entrar?»: dos botones pequeños, con para qué sirve cada uno debajo. */
+.puerta .pregunta {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--p-suave);
+  margin-bottom: -4px;
+}
+.puerta .dos-formas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+}
+.puerta .dos-formas.una {
+  grid-template-columns: 1fr;
+}
+.puerta .dos-formas > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  text-align: center;
+}
+.puerta .dos-formas small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--p-suave);
+  line-height: 1.3;
+}
+.puerta .dos-formas.una small br {
+  display: none;
+}
+.puerta .forma {
+  height: 48px;
+  border-radius: 99px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 15.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: #1a0c00;
+  background: var(--p-naranja) linear-gradient(180deg, #ffa24a, var(--p-naranja));
+  box-shadow:
+    0 10px 24px -14px rgba(255, 122, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition:
+    transform 0.2s var(--p-curva),
+    filter 0.2s;
+}
+.puerta .forma.clave {
+  color: #fff;
+  background: #7546ec linear-gradient(180deg, #9b78fb, #7546ec);
+  box-shadow:
+    0 10px 24px -14px rgba(117, 70, 236, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.puerta .forma:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+.puerta .forma:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.puerta .forma:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.puerta .forma svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* Quién está entrando. */
+.puerta .quien {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px 9px 12px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.puerta .quien .cara {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 15px;
+  background: var(--p-naranja) linear-gradient(160deg, var(--p-naranja-2), var(--p-naranja));
+  color: #1a0c00;
+}
+.puerta .quien span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 14.5px;
+}
+.puerta .quien button {
+  flex: none;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--p-naranja-2);
+  background: rgba(255, 122, 0, 0.12);
+}
+
+/* «Hola, Sara». */
+.puerta .cara-grande {
+  align-self: center;
+  width: 66px;
+  height: 66px;
+  margin-bottom: -6px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 25px;
+  background: var(--p-naranja) linear-gradient(160deg, var(--p-naranja-2), var(--p-naranja));
+  color: #1a0c00;
+  box-shadow: 0 14px 34px -10px rgba(255, 122, 0, 0.8);
+}
+.puerta .cara-grande + h1 {
+  font-size: 34px;
+}
+
+/* Los seis puntos y el teclado. */
+.puerta .puntos {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  height: 20px;
+}
+.puerta .puntos i {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  transition: 0.15s;
+}
+.puerta .puntos i.si {
+  border-color: transparent;
+  background: linear-gradient(160deg, var(--p-naranja-2), var(--p-naranja));
+  box-shadow: 0 0 14px rgba(255, 122, 0, 0.75);
+  transform: scale(1.08);
+}
+.puerta .puntos.mal i {
+  border-color: #ff6b6b;
+  background: #ff6b6b;
+  box-shadow: none;
+}
+.puerta .caja-formulario > .puntos.mal {
+  animation: puerta-mal 0.45s;
+}
+@keyframes puerta-mal {
+  20%,
+  60% {
+    transform: translateX(-9px);
+  }
+  40%,
+  80% {
+    transform: translateX(9px);
+  }
+}
+.puerta .no-va {
+  border-radius: 16px;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  background: rgba(255, 107, 107, 0.12);
+  border: 1px solid rgba(255, 107, 107, 0.35);
+  color: #ffc2c2;
+}
+.puerta .no-va b {
+  color: #fff;
+  font-weight: 800;
+}
+.puerta .teclas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.puerta .teclas button,
+.puerta .teclas span {
+  height: clamp(50px, 9svh, 80px);
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+}
+.puerta .teclas button {
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.055));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 10px 20px -14px #000,
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition:
+    transform 0.12s,
+    background 0.12s;
+  /* Tecleando deprisa en el iPhone, el doble toque no amplía la pantalla. */
+  touch-action: manipulation;
+}
+.puerta .teclas button:active {
+  transform: scale(0.95);
+  background: linear-gradient(180deg, #ff9a3c, var(--p-naranja));
+  color: #1a0c00;
+}
+.puerta .teclas .borrar {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--p-suave);
+}
+.puerta .boton-segundo {
+  height: 52px;
+  width: 100%;
+  border-radius: 16px;
+  font-weight: 700;
+  font-size: 15px;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.puerta .boton-segundo:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+.puerta .boton-segundo svg {
+  width: 19px;
+  height: 19px;
+  color: var(--p-naranja-2);
+}
+
+/* El dibujo de arriba: el sobre, o el candado. */
+.puerta .sobre {
+  align-self: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 30px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(160deg, var(--p-naranja-2), var(--p-naranja) 55%, #f43f5e);
+  box-shadow:
+    0 20px 44px -14px rgba(255, 90, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.puerta .sobre.candado {
+  background: linear-gradient(160deg, #ff9d9d, #f43f5e 60%, #be123c);
+  box-shadow:
+    0 20px 44px -14px rgba(244, 63, 94, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.puerta .sobre svg {
+  width: 44px;
+  height: 44px;
+}
+
+/* El PIN nuevo, y dónde vale. */
+.puerta .el-pin {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.puerta .el-pin b {
+  height: 70px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(170deg, rgba(255, 122, 0, 0.32), rgba(255, 122, 0, 0.1));
+  border: 1.5px solid rgba(255, 122, 0, 0.6);
+}
+.puerta .sirve {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+.puerta .sirve li {
+  padding: 12px 6px;
+  border-radius: 16px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--c) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 38%, transparent);
+}
+.puerta .sirve svg {
+  width: 22px;
+  height: 22px;
+  margin: 0 auto 6px;
+  color: color-mix(in srgb, var(--c) 70%, #fff);
+}
+
+/* La letra de la maqueta, y ninguna palabra sola al final de una frase. */
+.puerta.media,
+.puerta.corta {
+  font-size: 16px;
+}
+.puerta .bajada.centro,
+.puerta.media .pequeno,
+.puerta.corta .pequeno {
+  text-wrap: balance;
+}
+.puerta.media .al-final {
+  margin-top: 0;
+}
+
+/* En los pasos se entra deprisa: cada línea espera menos que en crear cuenta. */
+.puerta.media .caja-formulario > *,
+.puerta.media .caja-formulario > form > *,
+.puerta.corta .caja-formulario > *,
+.puerta.corta .caja-formulario > form > * {
+  animation-duration: 0.5s;
+  animation-delay: calc(40ms + var(--i, 0) * 35ms);
+}
+
+@media (max-width: 1080px) {
+  .puerta.media,
+  .puerta.corta {
+    display: flex;
+    flex-direction: column;
+  }
+  .puerta.media .escena-viva {
+    height: 25svh;
+    flex: none;
+  }
+  .puerta.media .eventos {
+    inset: 54px 0 64px;
+  }
+  .puerta.media .lado-formulario,
+  .puerta.corta .lado-formulario {
+    flex: 1;
+    justify-content: flex-start;
+    padding: 18px 22px 26px;
+  }
+  .puerta.media .arriba-formulario,
+  .puerta.corta .arriba-formulario {
+    margin-bottom: 16px;
+  }
+  .puerta.corta .escena-viva {
+    height: 74px;
+    flex: none;
+    border-radius: 22px;
+    margin-bottom: 0;
+  }
+  .puerta.corta .eventos,
+  .puerta.corta .lema {
+    display: none;
+  }
+  .puerta.corta .arriba-escena {
+    top: 0;
+    bottom: 0;
+  }
+}
+@media (max-width: 680px) {
+  .puerta.media .caja-formulario h1,
+  .puerta.corta .caja-formulario h1 {
+    font-size: 30px;
+  }
+  .puerta.media .caja-formulario,
+  .puerta.corta .caja-formulario {
+    gap: 13px;
+  }
+  .puerta.media .arriba-escena,
+  .puerta.corta .arriba-escena {
+    left: 20px;
+    right: 20px;
+  }
+  .puerta.media .arriba-escena {
+    top: 18px;
+  }
+  .puerta.media .lema {
+    bottom: 16px;
+  }
+  .puerta.media .lema h2 {
+    font-size: 24px;
+  }
+  .puerta.media .columna-eventos {
+    top: 0;
+  }
+}
+/* Un móvil pequeño: la escena, solo la franja, para que el teclado quepa entero. */
+@media (max-width: 680px) and (max-height: 700px) {
+  .puerta.media .escena-viva {
+    height: 74px;
+    border-radius: 22px;
+    margin-bottom: 0;
+  }
+  .puerta.media .eventos,
+  .puerta.media .lema {
+    display: none;
+  }
+  .puerta.media .arriba-escena {
+    top: 0;
+    bottom: 0;
+  }
+  .puerta.media .lado-formulario,
+  .puerta.corta .lado-formulario {
+    padding-top: 12px;
+    padding-bottom: 14px;
+  }
+  .puerta.media .arriba-formulario,
+  .puerta.corta .arriba-formulario {
+    margin-bottom: 10px;
+  }
+  .puerta.media .caja-formulario,
+  .puerta.corta .caja-formulario {
+    gap: 11px;
+  }
+  .puerta .teclas {
+    gap: 8px;
+  }
+  .puerta .teclas button,
+  .puerta .teclas span {
+    height: 48px;
+  }
+  .puerta .boton-segundo {
+    height: 46px;
+  }
+  .puerta .puntos {
+    height: 14px;
+  }
+  .puerta .puntos i {
+    width: 14px;
+    height: 14px;
+  }
+  .puerta .cara-grande {
+    width: 48px;
+    height: 48px;
+    font-size: 19px;
+  }
+  .puerta.corta .caja-formulario .cara-grande + h1 {
+    font-size: 26px;
+  }
+}
+@media (min-width: 1081px) and (max-height: 760px) {
+  .puerta.media .lado-formulario,
+  .puerta.corta .lado-formulario {
+    padding-top: 70px;
+    padding-bottom: 20px;
+  }
+  .puerta.media .caja-formulario,
+  .puerta.corta .caja-formulario {
+    gap: 12px;
+  }
+  .puerta .teclas button,
+  .puerta .teclas span {
+    height: 56px;
+  }
+}

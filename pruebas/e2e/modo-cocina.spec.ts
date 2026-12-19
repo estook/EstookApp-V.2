@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
+import { escribirLaContrasena } from './en-la-app.ts';
 
 /**
  * V · punto 1 · el modo cocina, medido en las pantallas de verdad.
@@ -43,10 +44,8 @@ async function entrarConElModoPuesto(page: Page) {
   });
   // Por `abrir.ts`: el Safari de las pruebas se cae a veces por dentro al navegar.
   await abrirSinQueSeCaiga(page, APP);
-  await page.getByLabel('Tu correo').fill(MARCOS);
-  await page.getByLabel('Tu contraseña').fill(CLAVE);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Entra en Estook' })).toHaveCount(0);
+  await escribirLaContrasena(page, MARCOS, CLAVE);
+  await expect(page.locator('main.puerta')).toHaveCount(0);
 
   // Como lo deja el interruptor de Ajustes: en el aparato.
   await page.evaluate((clave) => {

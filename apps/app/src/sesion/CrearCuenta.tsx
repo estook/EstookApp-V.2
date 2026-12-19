@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Aviso, ErrorEnCristiano } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
@@ -15,11 +15,13 @@ import {
   DIRECCION_DE_LA_PRIVACIDAD,
   DIRECCION_DE_LAS_CONDICIONES,
   EnlaceDeLaPuerta,
+  LasSeisCifras,
   MarcoDeLaPuerta,
   Separador,
   type ComoSeEntra,
 } from './Formas.tsx';
 import { irAGoogle } from '@estook/cliente-api/con-google';
+import { recordarComoEntro } from './laUltimaVez.ts';
 import { usarSesion } from './Sesion.tsx';
 
 /**
@@ -152,6 +154,7 @@ export function CrearCuenta({
             ...(hayLlegada ? { llegada: conLaLlegada } : {}),
           });
           if (!respuesta.ok) return respuesta.error;
+          recordarComoEntro('contrasena');
           await entrar(respuesta.datos.token);
           return null;
         }}
@@ -514,60 +517,5 @@ function EscribirElCodigo({
         </p>
       </form>
     </MarcoDeLaPuerta>
-  );
-}
-
-/**
- * Las seis cifras del código, como en la maqueta: seis cajas. Por debajo es **una sola
- * casilla** («El código»), así que pegar el código entero, o el que el móvil ofrece solo al
- * llegar el correo, funciona igual que escribirlo.
- */
-function LasSeisCifras({
-  valor,
-  alCambiar,
-}: {
-  readonly valor: string;
-  readonly alCambiar: (valor: string) => void;
-}) {
-  const id = useId();
-  const [dentro, setDentro] = useState(false);
-  return (
-    <div className="campo">
-      <label htmlFor={id}>El código</label>
-      <div className="cifras">
-        {[0, 1, 2, 3, 4, 5].map((n) => (
-          <span
-            key={n}
-            aria-hidden="true"
-            className={dentro && n === Math.min(valor.length, 5) ? 'aqui' : undefined}
-          >
-            {valor[n] ?? ''}
-          </span>
-        ))}
-        <input
-          id={id}
-          name="codigo"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9]*"
-          maxLength={6}
-          value={valor}
-          required
-          aria-describedby={`${id}-ayuda`}
-          onChange={(evento) => {
-            alCambiar(evento.target.value);
-          }}
-          onFocus={() => {
-            setDentro(true);
-          }}
-          onBlur={() => {
-            setDentro(false);
-          }}
-        />
-      </div>
-      <small id={`${id}-ayuda`} className="ayuda">
-        Si no llega en un minuto, mira en la carpeta de correo no deseado.
-      </small>
-    </div>
   );
 }

@@ -33,7 +33,7 @@ test.describe('la puerta del admin', () => {
     await page.getByLabel('Tu correo').fill('plataforma@ejemplo.estook.com');
     await page.getByLabel('Tu contraseña').fill('no es esta');
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await expect(page.getByText('Ese correo y esa contraseña no cuadran.')).toBeVisible();
+    await expect(page.getByText('Correo o contraseña incorrectos.')).toBeVisible();
   });
 
   test('se entra con el código, se da acceso a alguien, se le quita y queda apuntado', async ({

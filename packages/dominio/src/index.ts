@@ -1292,6 +1292,7 @@ export type { AjustesDelBloqueo, FuncionDelAparato } from './aparatos.ts';
 
 // ── El PIN y la contraseña (0109) ────────────────────────────────────────────
 export { ENLACE_POR_CORREO } from './enlaces-por-correo.ts';
+export { ENTRAR_CON_PIN, entraConPin } from './entrar-con-pin.ts';
 export type { ParaQueEsElEnlace } from './enlaces-por-correo.ts';
 
 // ── T2 · el plano dibujado en el TPV ─────────────────────────────────────────

@@ -3,6 +3,8 @@
 **Fecha:** 24 de octubre de 2026
 **Estado:** decidido con Richi (la A) y construido, en su pull request (`el-pin-y-la-contrasena`),
 con la migración 0084.
+**La cambia:** la [0200](0200-entrar-con-pin.md) (19-dic): la plantilla **entra también en Estook con su PIN**, con un
+código al correo la primera vez en cada aparato y seis intentos. El enlace al correo y lo demás siguen.
 **Sigue:** la [0108](0108-t1-la-puerta.md) (T1 · La puerta) y la
 [0017](0017-como-avisa-estook.md), que ya decía que con el correo encendido se abriría «he olvidado
 mi contraseña».

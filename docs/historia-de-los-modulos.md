@@ -3840,6 +3840,10 @@ _18 de diciembre de 2026, ya de noche._ **La carta avisa al TPV** ([0197](decisi
 
 _19 de diciembre de 2026._ **Un plato, una fila** ([0198](decisiones/0198-un-plato-una-fila.md), **sin migración**). **La API**: `que-plato-es.ts` dice qué plato es cada venta (el de la línea, el que bajó del almacén o el que se llama igual en la carta) y reparte el total del pedido de una plataforma entre sus platos; lo leen `lo_que_se_vende` (el Panel e Información) y `lo_vendido_por_producto`; y `borrar_plato` dice que un plato vendido se archiva (`plato_ya_vendido`). Las pruebas: `que-plato-es.prueba.ts` (5), y una más en `uber-eats.prueba.ts` y en `lo-vendido-baja.prueba.ts`.
 
+### Entrar en Estook con PIN
+
+_20 de diciembre de 2026._ **La plantilla entra con su correo y su PIN** ([0200](decisiones/0200-entrar-con-pin.md), migración 0173). **Base**: los fallos de cada persona, los códigos, los aparatos de confianza y los intentos sin cuenta, que solo ve el sistema; un PIN nuevo desbloquea, y cerrar las sesiones de alguien olvida sus aparatos. **Servidor**: `entrar-en-estook-con-pin.ts`, `aparatos-de-confianza.ts` y `correo-que-no-sale.ts`, que avisa si los correos dejan de salir. **Estook**: la puerta por pasos (`Entrar.tsx`, `PasosDeEntrar.tsx`, `PiezasDelPin.tsx`), que se acuerda de quién entró y cómo (`laUltimaVez.ts`).
+
 ### La lista del 19-dic · Nuestras fotos y el botón «Bebidas»
 
 _19 de diciembre de 2026._ **Nuestras fotos** ([0199](decisiones/0199-la-lista-del-19-dic.md), apartado 14, **sin migración ni API**). **Estook**, en `apps/app/src/fotos/`: `lasMarcas.ts` dice qué marca es una bebida y, si duda, no elige; `nuestrasFotos.ts`, el catálogo por secciones y las que se parecen a un plato; `ElegirLaFoto.tsx`, la hoja y la galería, que abre `FotoQueSePone` solo en la Carta; y `LasFotosDeTusBebidas.tsx`, todas de una vez. Los ficheros, en `apps/app/public/nuestras-fotos/`. **Estook TPV**: el botón «Bebidas» de Productos y precios. Las pruebas: 87 del catálogo y las marcas, y `nuestras-fotos.spec.ts` en pantalla.

@@ -67,7 +67,7 @@ test('la puerta: vincular la caja con el correo, la tablet con su código, el PI
   await page.getByRole('button', { name: 'Listo' }).click();
 
   // Su PIN, una sola vez.
-  await expect(page.getByRole('heading', { name: 'Tu PIN de Bar Puerta' })).toBeVisible({
+  await expect(page.getByRole('heading', { name: 'Tu PIN nuevo', exact: true })).toBeVisible({
     timeout: 15_000,
   });
   const pin =
@@ -225,10 +225,10 @@ test('la puerta: vincular la caja con el correo, la tablet con su código, el PI
   const enElMovil = await movil.newPage();
   await abrirSinQueSeCaiga(enElMovil, `${APP}${enlace}`);
   await enElMovil.getByRole('button', { name: 'Ver mi PIN nuevo' }).click();
-  await expect(
-    enElMovil.getByRole('heading', { name: 'Tu PIN nuevo de Bar Puerta' }),
-  ).toBeVisible();
-  const nuevo = (await enElMovil.getByText(/^\d{6}$/).textContent()) ?? '';
+  await expect(enElMovil.getByRole('heading', { name: 'Tu PIN de Bar Puerta' })).toBeVisible();
+  // Quien lleva el local no entra en Estook con él: solo se lo apunta (0200).
+  await expect(enElMovil.getByRole('button', { name: 'Ya lo tengo apuntado' })).toBeVisible();
+  const nuevo = (await enElMovil.getByRole('status').textContent()) ?? '';
   expect(nuevo).toMatch(/^\d{6}$/);
   await movil.close();
 

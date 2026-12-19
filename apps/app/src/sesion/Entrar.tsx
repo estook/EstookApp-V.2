@@ -1,46 +1,61 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Aviso, ErrorEnCristiano } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { elAparato, hayApi } from '../datos/cliente.ts';
-import { olvidarLosAplazamientos } from '../pantallas/recordatorios.ts';
+import { hayApi } from '../datos/cliente.ts';
 import {
   BotonDeGoogle,
-  BotonDeLaPuerta,
   CampoDeLaPuerta,
   EnlaceDeLaPuerta,
   MarcoDeLaPuerta,
   Separador,
   type ComoSeEntra,
 } from './Formas.tsx';
-import { OlvideLaContrasena } from './OlvideLaContrasena.tsx';
+import { HeOlvidado, MiraTuCorreo } from './HeOlvidado.tsx';
+import { laLlaveDe, laUltimaVez, type LaUltimaVez } from './laUltimaVez.ts';
+import { ElCodigo, ElPin, LaContrasena, PinBloqueado } from './PasosDeEntrar.tsx';
+import { BotonDeForma, LaCara, QuienEntra } from './PiezasDelPin.tsx';
 import { irAGoogle } from '@estook/cliente-api/con-google';
 import { usarSesion } from './Sesion.tsx';
 
 /**
- * La pantalla de entrar (M4, con Google y crear cuenta desde la 0042).
+ * La pantalla de entrar (M4; con Google desde la 0042, y por pasos y con PIN desde la 0200).
  *
- * «Si das a iniciar sesión, puedes hacerlo con tu cuenta [...] o con Google, pero que
- *  se vean bien las opciones.» Así, de arriba abajo:
+ * Primero **quién eres** —Google, o tu correo— y después **cómo quieres entrar**: con las seis
+ * cifras que te dieron en el local, o con contraseña. La próxima vez, este aparato se acuerda:
+ * «Hola, Sara», y su teclado delante.
  *
- *   1. **Continuar con Google**, arriba y a lo ancho, que es lo más rápido.
- *   2. Un «o», y **correo con contraseña**, con «¿La has olvidado o no tienes una?»
- *      debajo, que manda un enlace al correo (0109).
- *   3. **¿No tienes cuenta? Crear cuenta**, arriba a la derecha (abajo hasta la 0175, que
- *      trajo el aspecto de la web: la escena a un lado y el formulario al otro).
- *   4. Y la demostración, al final, para quien solo quiere mirar.
- *
- * **El PIN ya no abre Estook** (0109, Richi, 24-oct, la A): es para los aparatos del
- * local, Estook TPV y fichar. Hasta la 0109 había una pestaña «Con PIN» aquí, y el PIN
- * servía para dos cosas, que es lo que lo hacía confundirse con la contraseña.
+ *   · **PIN**: camareros, cocineros y jefes de sala y de cocina. La primera vez en cada
+ *     aparato, antes un código al correo: sin él no se puede probar ni un PIN desde fuera.
+ *     A los seis fallos, ese PIN ya no abre Estook y se saca uno nuevo.
+ *   · **Contraseña o Google**: quien lleva el local, y quien ya la tenga.
  *
  * ── Lo que no se hace aquí, a propósito ──────────────────────────────────────
  *
- * **No se dice si el correo existe.** El servidor devuelve la misma frase para «ese
- * correo no está» y para «esa contraseña no es»; aquí se enseña tal cual.
+ * **No se dice si el correo existe**, ni si entra con PIN o con contraseña: la pantalla es la
+ * misma, y lo que pasa de verdad lo cuenta el correo que le llega a su dueño.
  *
- * **Google no sale si no está conectado**: un botón que no lleva a ningún sitio es
- * peor que no tener botón (0022). Lo dice `como_se_entra`.
+ * **Google no sale si no está conectado**, ni el PIN si la API todavía no lo sabe: un botón
+ * que no lleva a ningún sitio es peor que no tener botón (0022). Lo dice `como_se_entra`.
  */
+type Paso =
+  | { readonly en: 'inicio' }
+  | { readonly en: 'vuelve'; readonly ultima: LaUltimaVez }
+  | { readonly en: 'codigo'; readonly peticion: string }
+  | { readonly en: 'pin' | 'bloqueado' | 'mira-tu-correo' }
+  | { readonly en: 'contrasena'; readonly porque?: ErrorDeLaApi }
+  | { readonly en: 'olvidado'; readonly que: 'pin' | 'contrasena'; readonly desde: Paso };
+
+const INICIO: Paso = { en: 'inicio' };
+
+/** Con PIN, solo si aquí sigue su llave: sin ella habría que pedirle el código otra vez. */
+function porDondeSeEmpieza(): Paso {
+  const ultima = laUltimaVez();
+  if (ultima === null || (ultima.como === 'pin' && laLlaveDe(ultima.correo) === null)) {
+    return INICIO;
+  }
+  return { en: 'vuelve', ultima };
+}
+
 export function Entrar({
   como,
   alCrearCuenta,
@@ -51,45 +66,68 @@ export function Entrar({
   /** Lo que ha pasado al volver de Google, si ha ido mal. */
   readonly avisoDeGoogle: ReactNode;
 }) {
-  const { entrar, cliente } = usarSesion();
+  const { cliente } = usarSesion();
 
-  const [correo, setCorreo] = useState('');
-  const [contrasena, setContrasena] = useState('');
-  const [olvidada, setOlvidada] = useState(false);
+  const [elPaso, setPaso] = useState<Paso>(porDondeSeEmpieza);
+  const [correo, setCorreo] = useState(() => laUltimaVez()?.correo ?? '');
+  const [faltaElCorreo, setFaltaElCorreo] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
-  const [enviando, setEnviando] = useState(false);
+  const [pidiendo, setPidiendo] = useState(false);
   const [yendoAGoogle, setYendoAGoogle] = useState(false);
 
-  async function alEnviar(evento: FormEvent) {
-    evento.preventDefault();
-    if (enviando) return;
+  // Lo que recuerda este aparato, si sigue pudiéndose: sin Google o sin PIN, se elige otra vez.
+  const yaNoSePuede =
+    elPaso.en === 'vuelve' &&
+    ((elPaso.ultima.como === 'google' && como?.google === null) ||
+      (elPaso.ultima.como === 'pin' && como !== undefined && como.conPin !== true));
+  const paso = yaNoSePuede || !hayApi ? INICIO : elPaso;
 
-    setEnviando(true);
+  const conCorreo = como?.conCorreo !== false;
+  // Mientras llega la respuesta, el PIN ya ocupa su sitio, como Google.
+  const sinPin = como !== undefined && como.conPin !== true;
+
+  function ir(a: Paso) {
     setError(null);
+    setFaltaElCorreo(false);
+    setPaso(a);
+  }
+  const alInicio = () => {
+    ir(INICIO);
+  };
+  const olvide = (que: 'pin' | 'contrasena') => () => {
+    ir({ en: 'olvidado', que, desde: paso });
+  };
 
-    // El aparato viaja con la entrada (M5), para que «Mis dispositivos» diga
-    // «Chrome en Android» y no veintitrés visitas iguales.
-    const aparato = elAparato();
-
-    const respuesta = await cliente.ejecutar<{ token: string }>('entrar', {
+  /** Pide el código de la primera vez. Nulo si ha ido bien. */
+  async function pedirElCodigo(): Promise<ErrorDeLaApi | null> {
+    const respuesta = await cliente.ejecutar<{ peticion: string }>('pedir_codigo_para_entrar', {
       correo,
-      contrasena,
-      ...(aparato === null ? {} : { aparato }),
     });
+    if (!respuesta.ok) return respuesta.error;
+    setPaso({ en: 'codigo', peticion: respuesta.datos.peticion });
+    return null;
+  }
 
-    if (!respuesta.ok) {
-      setError(respuesta.error);
-      setEnviando(false);
-      // Lo escrito **no se borra**, salvo el secreto.
-      setContrasena('');
+  async function conPin() {
+    if (pidiendo) return;
+    if (laLlaveDe(correo) !== null) {
+      ir({ en: 'pin' });
       return;
     }
+    setPidiendo(true);
+    setError(null);
+    const fallo = await pedirElCodigo();
+    setPidiendo(false);
+    // Desde «Teclea tu PIN» también se llega aquí: si el código no sale, se cuenta al principio.
+    if (fallo !== null) {
+      setPaso(INICIO);
+      setError(fallo);
+    }
+  }
 
-    // Entrar es sentarse a hacer cosas: los avisos aplazados vuelven.
-    olvidarLosAplazamientos();
-
-    await entrar(respuesta.datos.token);
-    setEnviando(false);
+  function conCorreoEscrito(hacer: () => void) {
+    if (correo.trim() === '') setFaltaElCorreo(true);
+    else hacer();
   }
 
   async function conGoogle() {
@@ -102,23 +140,140 @@ export function Entrar({
     }
   }
 
-  if (olvidada) {
-    return (
-      <OlvideLaContrasena
-        correoDeAntes={correo}
-        alVolver={() => {
-          setOlvidada(false);
-          setError(null);
-        }}
-      />
-    );
+  const elPin = (
+    <ElPin
+      correo={correo}
+      alBloquearse={() => {
+        ir({ en: 'bloqueado' });
+      }}
+      alFaltarElCodigo={() => {
+        void conPin();
+      }}
+      alTocarContrasena={(porque) => {
+        ir({ en: 'contrasena', porque });
+      }}
+      alOlvidarlo={olvide('pin')}
+    />
+  );
+
+  switch (paso.en) {
+    case 'olvidado':
+      return (
+        <HeOlvidado
+          que={paso.que}
+          correoDeAntes={correo}
+          alVolver={() => {
+            ir(paso.desde);
+          }}
+          alAcabar={alInicio}
+        />
+      );
+
+    case 'mira-tu-correo':
+      return <MiraTuCorreo correo={correo} alVolver={alInicio} />;
+
+    case 'codigo':
+      return (
+        <ElCodigo
+          correo={correo.trim()}
+          peticion={paso.peticion}
+          alPedirOtro={pedirElCodigo}
+          alConfirmar={() => {
+            ir({ en: 'pin' });
+          }}
+          alVolver={alInicio}
+        />
+      );
+
+    case 'bloqueado':
+      return (
+        <PinBloqueado
+          correo={correo}
+          alPedirlo={() => {
+            ir({ en: 'mira-tu-correo' });
+          }}
+          alVolver={alInicio}
+        />
+      );
+
+    case 'pin':
+      return (
+        <MarcoDeLaPuerta titulo="Teclea tu PIN" centrado aspecto="corta" alVolver={alInicio}>
+          <QuienEntra correo={correo} alCambiar={alInicio} />
+          {elPin}
+        </MarcoDeLaPuerta>
+      );
+
+    case 'contrasena':
+      return (
+        <MarcoDeLaPuerta titulo="Tu contraseña" aspecto="corta" alVolver={alInicio}>
+          <QuienEntra correo={correo} alCambiar={alInicio} />
+          <LaContrasena
+            correo={correo}
+            conCorreo={conCorreo}
+            enfocar
+            alOlvidarla={olvide('contrasena')}
+            aviso={
+              paso.porque && (
+                <Aviso tono="atencion" titulo={paso.porque.quePasa}>
+                  {paso.porque.queSePuedeHacer}
+                </Aviso>
+              )
+            }
+          />
+        </MarcoDeLaPuerta>
+      );
+
+    case 'vuelve': {
+      const { como: comoEntro, nombre } = paso.ultima;
+      return (
+        <MarcoDeLaPuerta
+          titulo={`Hola, ${nombre}`}
+          aspecto="corta"
+          encima={<LaCara nombre={nombre} />}
+        >
+          {avisoDeGoogle}
+          {comoEntro === 'pin' && elPin}
+          {comoEntro === 'contrasena' && (
+            <LaContrasena
+              correo={correo}
+              conCorreo={conCorreo}
+              alOlvidarla={olvide('contrasena')}
+            />
+          )}
+          {comoEntro === 'google' && (
+            <BotonDeGoogle
+              cargando={yendoAGoogle}
+              alPulsar={() => {
+                void conGoogle();
+              }}
+            />
+          )}
+          <p className="dos-enlaces">
+            {comoEntro !== 'pin' && (
+              <EnlaceDeLaPuerta onClick={alInicio}>Entrar de otra forma</EnlaceDeLaPuerta>
+            )}
+            <EnlaceDeLaPuerta
+              onClick={() => {
+                setCorreo('');
+                alInicio();
+              }}
+            >
+              {`No soy ${nombre}`}
+            </EnlaceDeLaPuerta>
+          </p>
+        </MarcoDeLaPuerta>
+      );
+    }
+
+    case 'inicio':
   }
 
   return (
     <MarcoDeLaPuerta
       titulo="Entra en Estook"
-      frase="Con Google o con tu correo y tu contraseña."
       escena="entrar"
+      aspecto="media"
       otroLado={
         <>
           ¿No tienes cuenta?{' '}
@@ -137,10 +292,10 @@ export function Entrar({
 
           {/*
             Mientras llega `como_se_entra`, Google ya ocupa su sitio. Antes aparecía
-            al llegar y empujaba el formulario unos 90 px: quien pulsaba «Entrar» en
-            ese momento tocaba donde ya no estaba el botón y no pasaba nada (lo cazó
-            Safari en las pruebas, 25-sep). Pulsarlo antes de tiempo no hace nada, y
-            si al final Google no está conectado, se va.
+            al llegar y empujaba el formulario unos 90 px: quien pulsaba en ese momento
+            tocaba donde ya no estaba el botón y no pasaba nada (lo cazó Safari en las
+            pruebas, 25-sep). Pulsarlo antes de tiempo no hace nada, y si al final Google
+            no está conectado, se va.
           */}
           {(como === undefined || como.google != null) && (
             <>
@@ -154,9 +309,13 @@ export function Entrar({
             </>
           )}
 
+          {/* La tecla «Intro» en el correo lleva a la contraseña, que sirve a todos. */}
           <form
-            onSubmit={(evento) => {
-              void alEnviar(evento);
+            onSubmit={(evento: FormEvent) => {
+              evento.preventDefault();
+              conCorreoEscrito(() => {
+                ir({ en: 'contrasena' });
+              });
             }}
             className="caja-formulario"
             noValidate
@@ -170,53 +329,59 @@ export function Entrar({
               value={correo}
               onChange={(evento) => {
                 setCorreo(evento.target.value);
+                setFaltaElCorreo(false);
               }}
+              {...(faltaElCorreo ? { error: 'Escribe primero tu correo.', enfocar: true } : {})}
               obligatorio
             />
-
-            <CampoDeLaPuerta
-              etiqueta="Tu contraseña"
-              tipo="contrasena"
-              name="contrasena"
-              autoComplete="current-password"
-              value={contrasena}
-              onChange={(evento) => {
-                setContrasena(evento.target.value);
-              }}
-              obligatorio
-            />
-
-            {error && <ErrorEnCristiano error={error} />}
-
-            <BotonDeLaPuerta type="submit" cargando={enviando} textoCargando="Entrando">
-              Entrar
-            </BotonDeLaPuerta>
           </form>
 
-          {/*
-            Con el correo conectado, el enlace; sin él, quien lleva el local (Equipo).
-            Mientras llega `como_se_entra`, el enlace ya está: no se mueve nada al llegar.
-          */}
-          {como?.conCorreo === false ? (
-            <p className="pequeno">
-              ¿No te acuerdas? Quien lleva tu local puede darte una contraseña nueva en un momento,
-              desde Equipo.
-            </p>
-          ) : (
-            <p className="dos-enlaces">
-              <EnlaceDeLaPuerta
+          {error && <ErrorEnCristiano error={error} />}
+
+          <p className="pregunta" id="como-quieres-entrar">
+            ¿Cómo quieres entrar?
+          </p>
+          <div
+            className={sinPin ? 'dos-formas una' : 'dos-formas'}
+            role="group"
+            aria-labelledby="como-quieres-entrar"
+          >
+            {!sinPin && (
+              <BotonDeForma
+                que="pin"
+                cargando={pidiendo}
                 onClick={() => {
-                  setOlvidada(true);
-                  setError(null);
+                  conCorreoEscrito(() => {
+                    void conPin();
+                  });
                 }}
-              >
-                ¿La has olvidado o no tienes una?
-              </EnlaceDeLaPuerta>
-            </p>
-          )}
+                nota={
+                  <>
+                    Las 6 cifras que
+                    <br />
+                    te dieron en el local
+                  </>
+                }
+              />
+            )}
+            <BotonDeForma
+              que="contrasena"
+              disabled={pidiendo}
+              onClick={() => {
+                conCorreoEscrito(() => {
+                  ir({ en: 'contrasena' });
+                });
+              }}
+              nota={
+                <>
+                  Si llevas el local
+                  <br />o ya tienes una
+                </>
+              }
+            />
+          </div>
 
           <p className="pequeno">
-            {/* El texto de la maqueta aprobada (0175), más corto que el de antes. */}
             ¿Te dieron de alta sin correo? Tú entras en los aparatos del local, con tu PIN.
           </p>
 
@@ -269,9 +434,6 @@ function LaDemostracion() {
       >
         {entrando ? 'Abriendo…' : 'Verlo por dentro sin cuenta'}
       </EnlaceDeLaPuerta>
-      <p className="pequeno">
-        Un restaurante de ejemplo, entero. Puedes mirarlo todo y no se guarda nada.
-      </p>
     </div>
   );
 }

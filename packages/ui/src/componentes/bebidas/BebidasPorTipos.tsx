@@ -53,6 +53,7 @@ export function BebidasPorTipos<S extends SeccionDeLaCarta, P extends BebidaDeLa
   tieneLapiz,
   tipoInicial = null,
   cambiarDeTipo,
+  aviso,
 }: {
   readonly datos: CartaDeBebidas<S, P>;
   readonly costeDe: ReadonlyMap<string, CosteDeLaBebida>;
@@ -70,6 +71,8 @@ export function BebidasPorTipos<S extends SeccionDeLaCarta, P extends BebidaDeLa
     readonly cliente: ClienteDeFacturas;
     readonly alCambiado: () => Promise<void> | void;
   };
+  /** Lo que se dice entre los tipos y las bebidas (0199, punto 24: «Tenemos la foto de 7…»). */
+  readonly aviso?: ReactNode;
 }) {
   const conCostes = veCostes && costeDe.size > 0;
   const { tipos, sinTipo } = lasBebidasPorTipos(datos);
@@ -113,6 +116,8 @@ export function BebidasPorTipos<S extends SeccionDeLaCarta, P extends BebidaDeLa
           ))}
         </nav>
       )}
+
+      {aviso}
 
       <div className="columns-1 gap-e4 lg:columns-2">
         {visibles.map((t) => {
@@ -353,16 +358,16 @@ function TablaDeBebidas<P extends BebidaDeLaCarta>({
                 </button>
               </td>
               {veCostes && (
-                <td className="px-e2 py-e2 text-right tabular-nums text-texto-suave">
+                <td className="px-e2 py-e2 text-right whitespace-nowrap tabular-nums text-texto-suave">
                   {coste === null ? '—' : comoEuros(coste)}
                 </td>
               )}
-              <td className="px-e2 py-e2 text-right font-semibold tabular-nums">
+              <td className="px-e2 py-e2 text-right font-semibold whitespace-nowrap tabular-nums">
                 {b.precioCentimos === null ? 'Sin precio' : comoEuros(b.precioCentimos)}
               </td>
               {veCostes && (
                 <td
-                  className={`px-e2 py-e2 text-right font-bold tabular-nums ${deja !== null && deja < 0 ? 'text-mal' : 'text-bien'}`}
+                  className={`px-e2 py-e2 text-right font-bold whitespace-nowrap tabular-nums ${deja !== null && deja < 0 ? 'text-mal' : 'text-bien'}`}
                 >
                   {deja === null ? '—' : comoEuros(deja)}
                 </td>

@@ -2,8 +2,8 @@
 
 **Fecha:** 19 de diciembre de 2026
 **Estado:** el plan, aprobado por Richi el 19-dic con sus respuestas (apartado 10). **La parte 1, construida** (apartado 12)
-**y la parte 2, también** (apartado 13), menos el punto 10 y las fotos de marca, que esperan el sí a su maqueta. Las
-demás, sin código todavía.
+**y la parte 2, también** (apartado 13). **El botón «Bebidas» y «Nuestras fotos»** (los puntos 10 y 24), **construidos** con su
+maqueta aprobada (apartado 14). Las demás, sin código todavía.
 **Sale de:** Richi, 19-dic, con cuatro capturas: «reorganiza esto, traza un plan por puntos y secciones»,
 «es importante no romper otras cosas», «documenta eso y agrega antes de lo siguiente esta lista de mejoras».
 **Cambia el orden de:** la [0193](0193-lo-vendido-por-las-plataformas.md) (Servicio y Negocio era lo siguiente).
@@ -363,5 +363,45 @@ Uber la sigue mandando la API, para quien tenga Estook abierto de antes. Cambiar
    Quitarlo ahora lo dejaba sin ningún sitio.
 
 **La maqueta de lo que falta**: [el botón «Bebidas» y las fotos de marca](../maquetas/las-bebidas-de-marca.html), con los logos de
-Richi. **Espera su sí.** Trae dos cosas que no pidió, para que las decida: que Estook **encuentre la marca** por el nombre o por el
+Richi. **Aprobada el 19-dic** (apartado 14). Trae dos cosas que no pidió, para que las decida: que Estook **encuentre la marca** por el nombre o por el
 producto del almacén, y **poner de una vez** las fotos que faltan.
+
+## 14 · El botón «Bebidas» y «Nuestras fotos», construidos (19-dic)
+
+**Aprobado por Richi el 19-dic**, la maqueta entera: «para las bebidas está bien, me mola este método». Y pidió más: «para comida puedes
+agregar algunas de stock típicas», «pon secciones y un botón que sea nuestras fotos a la hora de subir, así pueden elegir», «no te pases
+pero que haya variedad». Después: «vale con una cosa de cada», «mientras no hagan la app más lenta». **El punto 24 sale entero de la
+parte 6.** Sin migración y sin tocar la API.
+
+**10 · El botón «Bebidas»** de Productos y precios, en azul y con su copa, como en la maqueta.
+
+**24 · Nuestras fotos.** Al tocar «Poner foto» en la ficha de la Carta:
+
+- **Una bebida de marca**: Estook la encuentra por su nombre («Coca-Cola Zero») o por el producto del almacén que se vende tal cual (la
+  caña, por su barril), y dice por qué. Al lado, las otras de la misma marca.
+- **Si duda, pregunta**: «Fanta» a secas no dice si es de naranja o de limón; un «Brugal con Coca-Cola» no es una Coca-Cola.
+- **Un plato**: «Tu foto» o «Nuestras fotos», y las que se le parecen por el nombre, a la vista.
+- **La galería**: 74 fotos, una de cada cosa, y los 22 logos, en once secciones y con buscador.
+- **Todas de una vez**: encima de la lista de Bebidas, «Tenemos la foto de 7 de tus bebidas». Solo las que no tienen foto y cuya marca se
+  sabe del todo. Se desmarca la que no sea; si una falla, las demás se ponen.
+- **Puesta**, la ficha enseña «Así la ve tu cliente».
+
+**De dónde salen las fotos**: de Foodiesfeed, con una licencia que deja usarlas en una app y venderla ([lo
+investigado](../legal/lo-investigado.md), apartado E). Son fotos de verdad: se miró en la ficha de cada una que no fuera de inteligencia
+artificial. El origen de cada una, en `apps/app/public/nuestras-fotos/LEEME.md`.
+
+**No hacen la app más lenta**: van fuera del programa y no se baja ninguna hasta abrir la galería (lo vigila una prueba). Las de la
+galería pesan menos de 22 KB cada una.
+
+**Lo que mira esto (efecto rebote)**: la foto se guarda con la misma orden de siempre, así que la carta del cliente, el TPV y Uber la
+leen igual. La ficha del almacén usa la misma pieza y sigue como estaba. La lista de Bebidas del TPV es la misma, sin el aviso.
+
+**Lo que decidió la IA**:
+
+1. **La foto de un plato nunca se pone sola**, aunque el nombre acierte: se sugiere y se elige. Las de marca sí se ponen juntas.
+2. **Con Uber Eats activo, se avisa de que puede no aceptar un logo**: sus normas no dejan logotipos sueltos en la foto de un artículo
+   (lo investigado, F9). Por eso la maqueta decía «En tu carta y en Uber Eats» y la app dice «En tu carta online».
+3. **No hay croquetas, tortilla, bravas ni calamares**: no salió una foto de verdad con licencia. Si Richi da las suyas, se añaden.
+4. **De paso, dos cambios seguidos en Carta online ya no se pisan** (lección 345): poner el envío y el mínimo rápido podía perder el
+   envío. Venía de la 0194 y lo sacó GitHub.
+5. **El precio ya no se parte** en la lista de Bebidas: el «€» caía a otra línea en una tarjeta estrecha.

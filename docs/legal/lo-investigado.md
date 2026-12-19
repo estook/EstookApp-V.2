@@ -95,6 +95,8 @@
 
 **Usar el logo de una marca en la foto de su bebida** (leído en el BOE el 19-dic-2026, para la [0199](../decisiones/0199-la-lista-del-19-dic.md), punto 24). **INTERPRETACIÓN.** La [Ley 17/2001 de Marcas, art. 37](https://www.boe.es/buscar/act.php?id=BOE-A-2001-23093), no deja al dueño de una marca prohibir que otro la use «a efectos de designar productos o servicios como correspondientes al titular de esa marca» (37.1.c), y solo si se hace «conforme a las prácticas leales» (37.2). Poner el logo de Coca-Cola en la Coca-Cola que vende el local encaja; ponerlo en otra bebida, o como si Estook o el local fueran de la marca, no. El dibujo del logo puede llevar además derechos de autor: si una marca pide quitarlo, se quita.
 
+**Las fotos de «Nuestras fotos»** (leído el 19-dic-2026, para la [0199](../decisiones/0199-la-lista-del-19-dic.md), apartado 14). **RESUELTO: Foodiesfeed.** [Su licencia](https://www.foodiesfeed.com/es/license) dice que equivale a CC0: copiar, cambiar y repartir, también para uso comercial, en aplicaciones y en menús, sin citar al autor. No deja vender copias sin cambios ni repartir su colección en otro banco de imágenes: por eso son una ayuda dentro de la Carta y no se descargan aparte. **Las que no valen**: Pexels y Pixabay no dejan repartir fotos solo recortadas, y Unsplash no deja bajarlas con un programa ni montar un servicio parecido.
+
 Las cuatro (límite de responsabilidad, cláusula de alérgenos, disponibilidad prometida y registro de marca) son **PENDIENTES**: son redacción de contrato y una gestión en la Oficina de Patentes y Marcas, y no frenan nada de lo que se construye ahora.
 
 ## F · Glovo y Just Eat: cómo se conectan y quién factura
@@ -220,6 +222,14 @@ Leído el 19-dic-2026 en la documentación de Uber ([leer la carta](https://deve
 - **RESUELTO.** Subir la carta **la sustituye entera**, y leerla devuelve el mismo objeto. Por eso se lee, se cambia el horario y se devuelve.
 - **OJO.** La tabla de «leer la carta» escribe `service_availablity`, con una errata. Estook entiende las dos y manda solo la buena.
 - **PENDIENTE.** No dice qué enlace devuelve de las fotos ni cuántas veces se puede subir. Se mira en la tienda de prueba.
+
+### F9 · Uber Eats: qué foto acepta
+
+Leído el 19-dic-2026 en [su ayuda para restaurantes](https://help.uber.com/es-ES/h/6985355b-0426-4523-94f2-89bb9b0566e9), para la [0199](../decisiones/0199-la-lista-del-19-dic.md), apartado 14.
+
+- **RESUELTO.** La foto enseña un solo artículo y tal como es, y **no lleva logotipos, marcas de agua ni texto**, salvo los del propio artículo o su envase. Un logo suelto puede ser rechazado; una foto de la botella, no. Estook lo avisa al elegirlo.
+- **RESUELTO.** Recomienda la proporción de 5:4 a 6:4. A mano, 550 × 440 px o más y hasta 10 MB. «Nuestras fotos» miden 660 × 528.
+- **PENDIENTE.** No dice nada de las fotos de banco. La app avisa de que es de ejemplo y pide elegir la más parecida.
 
 ## Lo que sí o sí necesita a un profesional, y cuándo
 

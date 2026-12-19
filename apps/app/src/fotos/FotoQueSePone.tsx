@@ -1,15 +1,25 @@
 import { useRef, useState } from 'react';
-import { Boton, Botones, FotoDeProducto, Hoja, clases } from '@estook/ui';
-import { IconoCamara } from '@estook/iconos';
+import { Boton, Botones, ErrorEnCristiano, FotoDeProducto, Hoja, clases } from '@estook/ui';
+import { IconoCamara, IconoFotos } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import type { Respuesta } from '@estook/cliente-api';
 import { reducirFoto } from '../almacen/reducirFoto.ts';
+import { ElegirLaFoto, type ParaQueFoto } from './ElegirLaFoto.tsx';
+import { traerLaFoto } from './traerLaFoto.ts';
 
 /** Cuando el teléfono no sabe abrir la foto, o no cabe ni reducida. */
 const NO_SE_HA_PODIDO_LEER: ErrorDeLaApi = {
   codigo: 'faltan_datos',
   quePasa: 'No hemos podido leer esa foto.',
   queSePuedeHacer: 'Prueba a hacerla otra vez, o elige otra.',
+  boton: null,
+};
+
+/** Una de las nuestras que no ha llegado: es la conexión, no la foto. */
+const NO_HA_LLEGADO: ErrorDeLaApi = {
+  codigo: 'sin_conexion',
+  quePasa: 'No hemos podido traer esa foto.',
+  queSePuedeHacer: 'Mira tu conexión y vuelve a intentarlo.',
   boton: null,
 };
 
@@ -34,6 +44,9 @@ export interface FotoReducida {
  * la cámara o la galería, que es la pregunta que hace el propio teléfono. Sin
  * permiso, la inicial con el color de su categoría, como en la lista.
  *
+ * En la Carta, además, se puede elegir **una de las nuestras** (0199, punto 24): la marca de una
+ * bebida, que se encuentra por su nombre, o una foto de comida. Se pasa `nuestras` y ya está.
+ *
  * La foto se reduce en el teléfono antes de subir (`reducirFoto`): lo que viaja
  * son unos cien kilobytes, no los cuatro megas que saca la cámara.
  */
@@ -48,6 +61,7 @@ export function FotoQueSePone({
   alHecho,
   alFallar,
   prestada,
+  nuestras,
 }: {
   readonly nombre: string;
   /** Para el color de la inicial cuando no hay foto. */
@@ -65,10 +79,15 @@ export function FotoQueSePone({
    * que se vende tal cual. No se quita (no hay nada que quitar del plato); se pone la suya.
    */
   readonly prestada?: string;
+  /** Lo que hace falta para ofrecer «Nuestras fotos». Sin ello, solo la suya (el almacén). */
+  readonly nuestras?: Omit<ParaQueFoto, 'nombre'>;
 }) {
   const elFichero = useRef<HTMLInputElement>(null);
   const [trabajando, setTrabajando] = useState<'subiendo' | 'quitando' | null>(null);
   const [viendo, setViendo] = useState(false);
+  /** La hoja de elegir: al ponerla por primera vez, o para cambiarla por una de las nuestras. */
+  const [eligiendo, setEligiendo] = useState<'la primera' | 'otra' | null>(null);
+  const [falloAlElegir, setFalloAlElegir] = useState<ErrorDeLaApi | null>(null);
 
   const tiene = foto !== null;
 
@@ -76,21 +95,29 @@ export function FotoQueSePone({
     elFichero.current?.click();
   }
 
-  async function subir(fichero: File) {
+  function abrirLaEleccion(cual: 'la primera' | 'otra') {
+    setFalloAlElegir(null);
+    setEligiendo(cual);
+  }
+
+  async function subir(traer: () => Promise<FotoReducida>, siNoSale: ErrorDeLaApi) {
+    // Con la hoja de elegir delante, el fallo se dice en ella: en la ficha quedaría tapado.
+    const decirlo = eligiendo === null ? alFallar : setFalloAlElegir;
+    setFalloAlElegir(null);
     setTrabajando('subiendo');
     try {
-      const reducida = await reducirFoto(fichero);
-      const respuesta = await poner(reducida);
-      if (!respuesta.ok) alFallar(respuesta.error);
+      const respuesta = await poner(await traer());
+      if (!respuesta.ok) decirlo(respuesta.error);
       else {
         setViendo(false);
+        setEligiendo(null);
         await alHecho(tiene ? 'Foto cambiada' : 'Foto puesta');
       }
     } catch {
       // Lo que falla aquí es el teléfono, no la API: una foto que no sabe abrir
       // (un formato raro) o que no cabe ni reducida. Se dice igual que un error
       // del servidor, en el mismo sitio de la ficha.
-      alFallar(NO_SE_HA_PODIDO_LEER);
+      decirlo(siNoSale);
     }
     setTrabajando(null);
   }
@@ -128,7 +155,10 @@ export function FotoQueSePone({
         <button
           type="button"
           aria-label={`Poner una foto de ${nombre}`}
-          onClick={elegir}
+          onClick={() => {
+            if (nuestras === undefined) elegir();
+            else abrirLaEleccion('la primera');
+          }}
           disabled={trabajando !== null}
           className={clases(
             'flex size-[88px] shrink-0 flex-col items-center justify-center gap-e1 rounded-grande',
@@ -157,7 +187,7 @@ export function FotoQueSePone({
           aria-label={`Elegir la foto de ${nombre}`}
           onChange={(evento) => {
             const fichero = evento.currentTarget.files?.[0];
-            if (fichero) void subir(fichero);
+            if (fichero) void subir(() => reducirFoto(fichero), NO_SE_HA_PODIDO_LEER);
             // Se limpia para que elegir la misma foto otra vez vuelva a valer.
             evento.currentTarget.value = '';
           }}
@@ -212,7 +242,38 @@ export function FotoQueSePone({
         {prestada !== undefined && (
           <p className="mt-e3 text-center text-secundario text-texto-suave">{prestada}</p>
         )}
+        {puedeTocar && nuestras !== undefined && (
+          <div className="mt-e3 flex justify-center">
+            <Boton
+              tono="texto"
+              icono={<IconoFotos size={18} />}
+              disabled={trabajando !== null}
+              onClick={() => {
+                setViendo(false);
+                abrirLaEleccion('otra');
+              }}
+            >
+              Elegir de nuestras fotos
+            </Boton>
+          </div>
+        )}
       </Hoja>
+
+      {eligiendo !== null && nuestras !== undefined && (
+        <ElegirLaFoto
+          para={{ nombre, ...nuestras }}
+          directoATodas={eligiendo === 'otra'}
+          subiendo={trabajando === 'subiendo'}
+          error={falloAlElegir === null ? null : <ErrorEnCristiano error={falloAlElegir} />}
+          alUsar={(id) => {
+            void subir(() => traerLaFoto(id), NO_HA_LLEGADO);
+          }}
+          alPonerLaSuya={elegir}
+          alCerrar={() => {
+            setEligiendo(null);
+          }}
+        />
+      )}
     </>
   );
 }

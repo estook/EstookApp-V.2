@@ -3,6 +3,7 @@ import { BebidasPorTipos as LaLista, type TipoEnHoja } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarRefrescarLaCarta } from '../ganchos/usarRefrescarLaCarta.ts';
 import type { PlatoEnLaLista } from '../escandallos/contrato.ts';
+import { LasFotosDeTusBebidas } from './LasFotosDeTusBebidas.tsx';
 import type { MiCarta } from './contrato.ts';
 
 type ElCoste = NonNullable<PlatoEnLaLista['coste']>;
@@ -38,6 +39,7 @@ export function BebidasPorTipos({
       alAnadir={alAnadir}
       alEditarTipo={alEditarTipo}
       cambiarDeTipo={{ cliente, alCambiado: refrescar }}
+      aviso={<LasFotosDeTusBebidas datos={datos} />}
     />
   );
 }

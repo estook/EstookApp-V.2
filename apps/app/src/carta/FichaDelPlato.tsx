@@ -17,6 +17,7 @@ import {
   PanelLateral,
   Selector,
   clases,
+  esUnaBebida,
   usarDeshacer,
 } from '@estook/ui';
 import {
@@ -460,6 +461,11 @@ function ParaEditar({
           {...(plato.fotoDelAlmacen === true
             ? { prestada: 'Es la foto del producto del almacén. Si le pones una, sale la tuya.' }
             : {})}
+          nuestras={{
+            esBebida: esUnaBebida(plato),
+            delAlmacen: plato.vinculadoA?.nombre ?? null,
+            vendeEnUber: conUber,
+          }}
           alHecho={async (frase) => {
             setHecho(frase);
             await refrescar();
@@ -488,6 +494,14 @@ function ParaEditar({
           />
         </div>
       </div>
+
+      {(hecho === 'Foto puesta' || hecho === 'Foto cambiada') && plato.miniatura !== null && (
+        <AsiLaVeTuCliente
+          nombre={plato.nombre}
+          miniatura={plato.miniatura}
+          precio={plato.precioCentimos}
+        />
+      )}
 
       <Envoltorio id={`descripcion-${plato.id}`} etiqueta="Descripción">
         <textarea
@@ -954,5 +968,32 @@ function Historial({
         ))}
       </ol>
     </details>
+  );
+}
+
+/** Recién puesta la foto, cómo queda en la carta (0199, punto 24; la maqueta, escena 2). */
+function AsiLaVeTuCliente({
+  nombre,
+  miniatura,
+  precio,
+}: {
+  readonly nombre: string;
+  readonly miniatura: string;
+  readonly precio: number | null;
+}) {
+  return (
+    <section aria-label="Así la ve tu cliente">
+      <h3 className="mb-e2 text-secundario font-bold text-texto-suave">Así la ve tu cliente</h3>
+      <div className="flex items-center gap-e3 rounded-grande border border-borde bg-superficie p-e3">
+        <img src={miniatura} alt="" className="size-14 shrink-0 rounded-grande object-cover" />
+        <span className="min-w-0 flex-1 leading-snug">
+          <b className="block text-cuerpo font-bold">{nombre}</b>
+          <span className="block text-secundario text-texto-suave">En tu carta online</span>
+        </span>
+        {precio !== null && (
+          <span className="text-cuerpo font-bold tabular-nums">{comoDinero(precio)}</span>
+        )}
+      </div>
+    </section>
   );
 }

@@ -71,7 +71,10 @@ async function irAlLocal(page: Page, nombre: string) {
     await enElMenu.click();
     await page.getByRole('menuitemradio', { name: nombre }).click();
   } else if (await enMovil.isVisible()) {
-    await enMovil.selectOption({ label: nombre });
+    // Por cómo empieza, no por el texto entero: si ese local tiene avisos sin leer, la
+    // opción dice «Bar Playa · 1 aviso» (0199), y eso depende de lo que pasó antes.
+    const opcion = enMovil.locator('option').filter({ hasText: new RegExp(`^${nombre}( · |$)`) });
+    await enMovil.selectOption(await opcion.getAttribute('value'));
   } else {
     await page
       .getByRole('listitem')

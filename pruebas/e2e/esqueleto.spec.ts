@@ -609,7 +609,10 @@ test.describe('deshacer universal', () => {
       await enElMenu.click();
       await page.getByRole('menuitemradio', { name: 'Bar Puerto' }).click();
     } else {
-      await page.locator('header').getByLabel('Dónde estás').selectOption({ label: 'Bar Puerto' });
+      // Por cómo empieza: con avisos sin leer dice «Bar Puerto · 1 aviso» (0199).
+      const enMovil = page.locator('header').getByLabel('Dónde estás');
+      const puerto = enMovil.locator('option').filter({ hasText: /^Bar Puerto( · |$)/ });
+      await enMovil.selectOption(await puerto.getAttribute('value'));
     }
 
     await expect(page.getByRole('button', { name: /Deshacer/ })).toBeVisible();

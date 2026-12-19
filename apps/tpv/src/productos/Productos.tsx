@@ -23,6 +23,7 @@ import {
   IconoEditar,
   IconoFlechaDerecha,
   IconoFlechaIzquierda,
+  IconoVino,
 } from '@estook/iconos';
 import {
   Boton,
@@ -394,14 +395,11 @@ function LaBotoneraMontada({
           {NOMBRE_DEL_CAMINO[camino]}
         </span>
         <div className="ml-auto flex flex-wrap gap-e2">
-          <Boton
-            tono="secundario"
-            onClick={() => {
+          <BotonDeBebidas
+            alAbrir={() => {
               irA('ajustes/productos/bebidas');
             }}
-          >
-            Bebidas
-          </Boton>
+          />
           {datos.puedeCrearProductos && (
             <Boton
               tono="principal"
@@ -596,6 +594,29 @@ function elIconoDe(g: {
   readonly icono?: IconoDeLaSeccion;
 }): IconoDeLaSeccion {
   return g.icono ?? comoSeVeElNombre(g.nombre).icono;
+}
+
+/**
+ * **El botón «Bebidas»** (0199, punto 10; la maqueta «las-bebidas-de-marca», escena 1): un botón blanco
+ * sin icono casi no se veía. Lleva **la copa y el azul que las bebidas ya tienen en la sala**; «Nuevo
+ * producto» sigue siendo el único naranja macizo.
+ */
+function BotonDeBebidas({ alAbrir }: { readonly alAbrir: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={alAbrir}
+      className="inline-flex min-h-toque items-center justify-center gap-e2 rounded-medio border border-[#6095ff]/65 bg-linear-140 from-[#3b82f6]/36 to-mesa-bebidas/20 pr-e4 pl-[7px] text-cuerpo font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] transition-[filter] duration-[--rapido] ease-curva select-none hover:brightness-125 active:brightness-110"
+    >
+      <span
+        aria-hidden
+        className="grid size-[30px] shrink-0 place-items-center rounded-[9px] bg-linear-140 from-[#5b93ff] to-mesa-bebidas"
+      >
+        <IconoVino size={17} strokeWidth={2.3} />
+      </span>
+      Bebidas
+    </button>
+  );
 }
 
 /** Una fila de la lista de secciones: el asa, su baldosa, su nombre y una línea. */

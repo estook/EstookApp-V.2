@@ -133,6 +133,8 @@ const ICONOS = {
   // leer una foto es Fogon (M22). Se trae ahora porque el sitio del boton ya
   // existe y un hueco sin icono se lee como un fallo, no como algo que llega.
   camera: 'Camara',
+  // «Nuestras fotos» (0199, punto 24): las que pone Estook.
+  images: 'Fotos',
   // Fichar entrar y salir. Dos iconos distintos y no una flecha girada: en un
   // movil, a las siete de la manana, la diferencia entre entrar y salir tiene que
   // verse sin leer.

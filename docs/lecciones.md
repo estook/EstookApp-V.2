@@ -1654,3 +1654,11 @@
      la caja que firma sus tickets haría dos. En la misma entrega, el aviso del móvil cogió para su local un nombre
      de la dirección (`?en=`) que Carta online ya usaba: **un nombre nuevo en la dirección se busca antes en toda la
      app**. Lo paró la prueba de pantalla de Uber, que parecía no tener nada que ver.
+
+345. **La respuesta de lo primero no puede borrar lo segundo.** En Carta online cada cambio guarda todos los ajustes
+     y la pantalla pintaba lo que contestaba el servidor. Al poner el envío y, acto seguido, el mínimo, la respuesta
+     del guardado anterior quitaba el envío de la pantalla, y el siguiente guardado mandaba «envío: nada». Se perdía
+     sin ningún error. **Lo que se guarda al tocarlo se manda de uno en uno, sumado a lo último que se quiere, y solo
+     se pinta la respuesta del último** (`guardarEnOrden.ts`); o se bloquea mientras guarda, como los Ajustes del TPV.
+     Salió el 19-dic en GitHub, una vez de muchas. **Un rojo que no tiene que ver con tu rama se mira igual**: aquí,
+     el primero era de la prueba y este era de la app.

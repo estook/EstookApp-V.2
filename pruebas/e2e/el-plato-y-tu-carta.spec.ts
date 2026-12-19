@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { abrirSinQueSeCaiga } from './abrir.ts';
+import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarEsencial, sinElAlta, unico } from './cuenta-nueva.ts';
-import { APP, ejecutarEnLaApi, entrarEnLaApp } from './en-la-app.ts';
+import { APP, consultarEnLaApi, ejecutarEnLaApi, entrarEnLaApp } from './en-la-app.ts';
 
 /**
  * M9 · 1 · El plato y tu carta (decisión 0086), en la pantalla.
  *
  * «Primero la carta»: se monta de cero, de golpe, se ordena en secciones, se activa
- * Uber Eats y se pone a mano el precio de un plato allí, y el historial lo cuenta. Con
+ * Uber Eats, el precio de un plato allí se pone en Carta online (0199) y el historial lo cuenta. Con
  * una cuenta nueva, que es quien la monta, y sin que otra prueba la toque.
  */
 test('se monta la carta de cero, con su sección, Uber Eats y el historial', async ({
@@ -65,15 +65,35 @@ test('se monta la carta de cero, con su sección, Uber Eats y el historial', asy
   const token = (await page.evaluate(() => window.localStorage.getItem('estook.sesion'))) ?? '';
   await ejecutarEnLaApi(request, token, 'configurar_canal', { canal: 'uber_eats', activo: true });
 
-  // Y el precio del plato allí, a mano; sin él decía «igual que sala».
+  // Su precio en Uber ya no está en la ficha: se pone en Carta online, que es el mismo dato (0199).
   await abrirSinQueSeCaiga(page, `${APP}#/carta/carta`);
   await page
     .getByRole('list', { name: 'Entrantes' })
     .getByRole('button', { name: /Croquetas de jamón/ })
     .click();
-  await expect(ficha.getByText(/Igual que sala \(9,50 €\)/)).toBeVisible();
-  await ficha.getByRole('textbox', { name: 'Uber Eats' }).fill('12,50');
-  await expect(ficha.getByText('Uber Eats se lleva 3,75 €: te quedan 8,75 €')).toBeVisible();
+  await expect(ficha.getByRole('textbox', { name: 'Sala' })).toHaveValue('9,50');
+  await expect(
+    ficha.getByRole('button', { name: 'El precio en Uber Eats, en Carta online' }),
+  ).toBeVisible();
+  await expect(ficha.getByRole('textbox', { name: 'Uber Eats' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // Lo mismo que manda esa columna: `cambiar_plato` con su precio en Uber.
+  const { platos } = await consultarEnLaApi<{
+    platos: { id: string; nombre: string; version: number }[];
+  }>(request, token, 'mi_carta');
+  const croquetas = platos.find((p) => p.nombre === 'Croquetas de jamón');
+  await ejecutarEnLaApi(request, token, 'cambiar_plato', {
+    plato_id: croquetas?.id,
+    version: croquetas?.version,
+    precios: { uber_eats: 1250 },
+  });
+  await recargarSinQueSeCaiga(page);
+  await page
+    .getByRole('list', { name: 'Entrantes' })
+    .getByRole('button', { name: /Croquetas de jamón/ })
+    .click();
+  // Cambiar el de sala no toca el de Uber.
+  await ficha.getByRole('textbox', { name: 'Sala' }).fill('9,80');
   await ficha.getByRole('button', { name: 'Guardar' }).click();
   await expect(ficha.getByText('Guardado')).toBeVisible();
 

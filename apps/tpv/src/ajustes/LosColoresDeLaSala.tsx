@@ -276,6 +276,19 @@ export function LosColoresDeLaSala({ conMinutos }: { readonly conMinutos: boolea
             if (n !== null) void guardar({ minutos_de_la_campana: n });
           }}
         />
+        {/* **La copa** (0199, punto 3): blanca con la copa azul, como en la esquina de la mesa. */}
+        <FilaConMuestra
+          nombre="Bebidas por servir"
+          explica="La copa de la esquina: se quita al servir la última o al cobrar"
+          muestra={
+            <span
+              aria-hidden
+              className="grid size-[30px] shrink-0 place-items-center rounded-[9px] bg-white text-[var(--color-mesa-bebidas)]"
+            >
+              <IconoVino size={17} strokeWidth={2.2} />
+            </span>
+          }
+        />
         <FilaConMuestra
           nombre="Pagada, sigue abierta"
           explica="Todo cobrado y la mesa ocupada: «Liberar» cuando se vayan"

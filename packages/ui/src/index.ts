@@ -354,6 +354,7 @@ export type {
 export { BebidasPorTipos } from './componentes/bebidas/BebidasPorTipos.tsx';
 export type { TipoEnHoja } from './componentes/bebidas/BebidasPorTipos.tsx';
 export { AnadirBebida } from './componentes/bebidas/AnadirBebida.tsx';
+export { Pastilla as PastillaQueSeElige } from './componentes/bebidas/piezas.tsx';
 export type { CaminoDeLaBebida } from './componentes/bebidas/piezas.tsx';
 export {
   DosisDeLasCopas,

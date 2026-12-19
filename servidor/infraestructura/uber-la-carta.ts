@@ -1,4 +1,5 @@
 import { elHorarioParaUber, type HorarioDeLaSemana } from '@estook/dominio';
+import { CUBO_DE_LAS_FOTOS } from './almacen.ts';
 import { cuerpoDelAgotado, textoParaUber } from './uber.ts';
 
 /**
@@ -148,6 +149,119 @@ export function laCartaParaUber(carta: CartaParaSubir) {
           quantity: { min_permitted: Math.min(g.minimo, maximo), max_permitted: maximo },
         },
         modifier_options: g.opciones.map((o) => ({ id: o.id, type: 'ITEM' })),
+      };
+    }),
+  };
+}
+
+// ── Solo el horario (0199, parte 2) ────────────────────────────────────────────
+
+type Objeto = Record<string, unknown>;
+
+const esObjeto = (valor: unknown): valor is Objeto =>
+  typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+
+/** Sin los vacíos: Uber puede contestar un campo a nulo, y al subirlo, un nulo no es un valor. */
+function sinNulos(valor: unknown): unknown {
+  if (Array.isArray(valor)) return valor.filter((v) => v !== null).map(sinNulos);
+  if (!esObjeto(valor)) return valor;
+  return Object.fromEntries(
+    Object.entries(valor).flatMap(([clave, v]) =>
+      v === null || v === undefined ? [] : [[clave, sinNulos(v)]],
+    ),
+  );
+}
+
+/**
+ * **La clave de una foto de este local, sacada de su enlace firmado**; nula si la foto no es de
+ * nuestro almacén (la puso Uber, o es de otro sitio) y entonces no se toca.
+ */
+export function laClaveDeLaFoto(enlace: unknown, localId: string): string | null {
+  if (typeof enlace !== 'string') return null;
+  const camino = /\/storage\/v1\/object\/sign\/([^?]+)/.exec(enlace)?.[1];
+  if (camino === undefined) return null;
+  let clave: string;
+  try {
+    clave = decodeURIComponent(camino);
+  } catch {
+    return null;
+  }
+  return clave.startsWith(`${CUBO_DE_LAS_FOTOS}/${localId}/`) ? clave : null;
+}
+
+/** Las claves de nuestras fotos que hay en la carta de Uber: sus enlaces caducan y se refirman. */
+export function lasFotosDeLaCarta(carta: unknown, localId: string): string[] {
+  const items = esObjeto(carta) && Array.isArray(carta['items']) ? carta['items'] : [];
+  return [
+    ...new Set(
+      items
+        .map((i) => (esObjeto(i) ? laClaveDeLaFoto(i['image_url'], localId) : null))
+        .filter((c): c is string => c !== null),
+    ),
+  ];
+}
+
+/**
+ * **La carta que hay en Uber, con otro horario y nada más** (0199, parte 2: «cambiando solo el
+ * horario y nada más de la carta»).
+ *
+ * Uber no tiene una puerta para el horario habitual: es el `service_availability` de cada menú, y
+ * `PUT /menus` sustituye la carta entera. Así que se le devuelve **la suya**, no la de Estook: lo que
+ * esté «Sin subir» en Estook se queda sin subir. Cambian dos cosas:
+ *
+ *   · el `service_availability` del menú de Estook (y solo de ese). En la referencia de «Get Menu» la
+ *     clave sale escrita `service_availablity`: si llega así, se quita, para no mandar las dos;
+ *   · la firma de nuestras fotos, que caduca a los treinta días: la foto es la misma.
+ *
+ * Y lo agotado que Estook ya le dijo se deja agotado, aunque Uber no lo cuente al leer la carta.
+ *
+ * Nulo si en Uber no está el menú de Estook: alguien ha puesto otra carta y no se le toca.
+ */
+export function laCartaConOtroHorario({
+  carta,
+  horario,
+  localId,
+  fotos,
+  agotados,
+  ahora,
+}: {
+  readonly carta: unknown;
+  readonly horario: HorarioDeLaSemana;
+  readonly localId: string;
+  /** Cada foto nuestra, con su enlace recién firmado. */
+  readonly fotos: ReadonlyMap<string, string>;
+  /** Lo que Estook tiene mandado como agotado, y hasta cuándo. */
+  readonly agotados: ReadonlyMap<string, Date>;
+  readonly ahora: Date;
+}): unknown {
+  const limpia = sinNulos(carta);
+  if (!esObjeto(limpia) || !Array.isArray(limpia['menus']) || !Array.isArray(limpia['items'])) {
+    return null;
+  }
+  const menus: unknown[] = limpia['menus'];
+  const items: unknown[] = limpia['items'];
+  if (items.length === 0 || !menus.some((m) => esObjeto(m) && m['id'] === MENU_DE_ESTOOK)) {
+    return null;
+  }
+  return {
+    ...limpia,
+    menus: menus.map((menu) => {
+      if (!esObjeto(menu) || menu['id'] !== MENU_DE_ESTOOK) return menu;
+      const resto = { ...menu };
+      delete resto['service_availablity'];
+      return { ...resto, service_availability: elHorarioParaUber(horario) };
+    }),
+    items: items.map((item) => {
+      if (!esObjeto(item)) return item;
+      const clave = laClaveDeLaFoto(item['image_url'], localId);
+      const foto = clave === null ? undefined : fotos.get(clave);
+      const hasta = typeof item['id'] === 'string' ? agotados.get(item['id']) : undefined;
+      return {
+        ...item,
+        ...(foto === undefined ? {} : { image_url: foto }),
+        ...(hasta === undefined || item['suspension_info'] !== undefined
+          ? {}
+          : { suspension_info: cuerpoDelAgotado(hasta, ahora).suspension_info }),
       };
     }),
   };

@@ -50,6 +50,8 @@ export function BebidasPorTipos<S extends SeccionDeLaCarta, P extends BebidaDeLa
   alAbrir,
   alAnadir,
   alEditarTipo,
+  tieneLapiz,
+  tipoInicial = null,
   cambiarDeTipo,
 }: {
   readonly datos: CartaDeBebidas<S, P>;
@@ -59,6 +61,10 @@ export function BebidasPorTipos<S extends SeccionDeLaCarta, P extends BebidaDeLa
   readonly alAbrir: (bebida: P) => void;
   readonly alAnadir: (seccionId: string | null) => void;
   readonly alEditarTipo?: (tipo: TipoEnHoja) => void;
+  /** Qué tipos llevan el lápiz. Sin decirlo, todos, para quien puede cambiar la carta. */
+  readonly tieneLapiz?: (seccionId: string) => boolean;
+  /** El tipo que se mira al abrir; sin él, todos. */
+  readonly tipoInicial?: string | null;
   /** Cambiar de tipo es cambiar el plato de sección: con la sesión, y lo que se hace después. */
   readonly cambiarDeTipo?: {
     readonly cliente: ClienteDeFacturas;
@@ -67,7 +73,9 @@ export function BebidasPorTipos<S extends SeccionDeLaCarta, P extends BebidaDeLa
 }) {
   const conCostes = veCostes && costeDe.size > 0;
   const { tipos, sinTipo } = lasBebidasPorTipos(datos);
-  const [mirando, setMirando] = useState<string | null>(null);
+  const [mirando, setMirando] = useState<string | null>(
+    datos.secciones.some((s) => s.id === tipoInicial) ? tipoInicial : null,
+  );
   const [cambiando, setCambiando] = useState<P | null>(null);
   const total = tipos.reduce((n, t) => n + t.bebidas.length, 0) + sinTipo.length;
   // El IVA de lo que se sirve en el local: con él, el precio sin IVA de cada bebida. El de las bebidas
@@ -118,7 +126,8 @@ export function BebidasPorTipos<S extends SeccionDeLaCarta, P extends BebidaDeLa
                   color={seVe.color}
                   saleAlFinal={t.seccion.saleAlFinal === true}
                   paraHacienda={t.paraHacienda}
-                  {...(datos.puedeEditar && alEditarTipo !== undefined
+                  {...(alEditarTipo !== undefined &&
+                  (tieneLapiz?.(t.seccion.id) ?? datos.puedeEditar)
                     ? {
                         alEditar: () => {
                           alEditarTipo({

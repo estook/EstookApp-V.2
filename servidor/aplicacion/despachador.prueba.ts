@@ -1177,6 +1177,9 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'poner_grupos_al_plato',
         'cambiar_precio_desde_el_tpv',
         'vender_a_peso',
+        // La copa, con su dosis y sus refrescos (0199, parte 2).
+        'la_copa',
+        'cambiar_la_copa',
         // Y lo que la sala le dice a la cocina, y los minutos y el sonido de la cocina (0116).
         'cambiar_la_prisa',
         'ya_voy',

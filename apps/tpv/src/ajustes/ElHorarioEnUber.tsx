@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
   DIAS_DEL_HORARIO,
@@ -7,8 +7,15 @@ import {
   type HorarioDeLaSemana,
   type Turno,
 } from '@estook/dominio';
-import { IconoAnadir, IconoCerrar, IconoFlechaAbajo, IconoReloj, IconoSubir } from '@estook/iconos';
-import { ErrorEnCristiano, Interruptor } from '@estook/ui';
+import {
+  IconoAnadir,
+  IconoAtencion,
+  IconoCerrar,
+  IconoFlechaAbajo,
+  IconoHecho,
+  IconoReloj,
+} from '@estook/iconos';
+import { Boton, ErrorEnCristiano, Interruptor } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { ElHorarioEnUber as ElHorario } from '../datos/tipos.ts';
 
@@ -16,14 +23,22 @@ import type { ElHorarioEnUber as ElHorario } from '../datos/tipos.ts';
  * **El horario en Uber Eats** (M29 · 2, la 0192; maqueta `m29-2-el-horario-en-uber.html`): un
  * desplegable en la tarjeta de Uber de Ajustes › Integraciones. De serie, **el de Google**, que no se
  * toca (los días se ven opacos). Apagando «Usar el horario de Google», cada día es tuyo: uno o dos
- * turnos, o cerrado. Sale ya puesto con el de Google, para cambiar solo lo que haga falta. Sube a Uber
- * con la carta, al pulsar «Subir a Uber Eats».
+ * turnos, o cerrado. Sale ya puesto con el de Google, para cambiar solo lo que haga falta.
  *
- * Se guarda solo, como el resto de Integraciones: al tocar el interruptor, al abrir o cerrar un día y
- * al salir de una hora.
+ * **Con «Guardar»** (0199, parte 2): nada se guarda mientras se toca. «Guardar» lo guarda en Estook y
+ * lo sube a Uber, cambiando solo el horario. Si Uber falla, lo dice, deja «Reintentar» y escribe la
+ * ruta para subirlo desde Estook, que sirve también con el TPV bloqueado. Sin la carta subida
+ * todavía, va con la primera.
  */
 
 const SIN_HORARIO: HorarioDeLaSemana = [[], [], [], [], [], [], []];
+/** Lo que se está tocando, sin guardar. */
+interface Borrador {
+  readonly deGoogle: boolean;
+  readonly semana: HorarioDeLaSemana;
+}
+/** Con el de Google, los días no cuentan: los pone Google. */
+const comoTexto = (b: Borrador) => JSON.stringify([b.deGoogle, b.deGoogle ? null : b.semana]);
 /** Lo que se pone al abrir un día o añadirle el segundo turno: lo de una comida y una cena. */
 const TURNO_NUEVO: readonly Turno[] = [
   { abre: '13:00', cierra: '16:00' },
@@ -39,40 +54,47 @@ export function ElHorarioEnUber({
 }) {
   const { cliente } = usarSesion();
   const [abierto, setAbierto] = useState(false);
-  const [semana, setSemana] = useState<HorarioDeLaSemana>(
-    horario.vale ?? horario.propio ?? SIN_HORARIO,
-  );
+  const [borrador, setBorrador] = useState<Borrador | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
+  /** Por qué no llegó a Uber la última vez que se guardó aquí. */
+  const [porque, setPorque] = useState<string | null>(null);
 
-  // Lo que llega de la API manda (otro aparato pudo cambiarlo), salvo mientras se escribe una hora.
-  useEffect(() => {
-    setSemana(horario.vale ?? horario.propio ?? SIN_HORARIO);
-  }, [horario.vale, horario.propio]);
+  // Lo que llega de la API manda (otro aparato pudo cambiarlo), salvo lo que se está tocando aquí.
+  const guardado: Borrador = {
+    deGoogle: horario.deGoogle,
+    semana: horario.vale ?? horario.propio ?? SIN_HORARIO,
+  };
+  const { deGoogle, semana } = borrador ?? guardado;
+  const hayCambios = borrador !== null && comoTexto(borrador) !== comoTexto(guardado);
+  const valido = deGoogle || elHorarioEsValido(semana);
 
   async function guardar(deGoogle: boolean, nueva: HorarioDeLaSemana | null) {
-    if (nueva !== null && !elHorarioEsValido(nueva)) return;
     setOcupado(true);
     setError(null);
-    const respuesta = await cliente.ejecutar('guardar_el_horario_de_uber', {
-      de_google: deGoogle,
-      horario: nueva === null ? null : nueva.map((d) => d.map((t) => ({ ...t }))),
-    });
+    setPorque(null);
+    const respuesta = await cliente.ejecutar<{ noHaSubido?: string | null }>(
+      'guardar_el_horario_de_uber',
+      {
+        de_google: deGoogle,
+        horario: nueva === null ? null : nueva.map((d) => d.map((t) => ({ ...t }))),
+      },
+    );
+    // También si ha fallado: pudo guardarse y no llegar la respuesta. Lo que manda es lo que hay.
+    await alCambiar();
     setOcupado(false);
     if (!respuesta.ok) {
       setError(respuesta.error);
       return;
     }
-    await alCambiar();
+    setPorque(respuesta.datos.noHaSubido ?? null);
+    setBorrador(null);
   }
 
-  function cambiarElDia(dia: number, turnos: readonly Turno[], guardarYa: boolean) {
-    const nueva = semana.map((d, i) => (i === dia ? turnos : d));
-    setSemana(nueva);
-    if (guardarYa) void guardar(false, nueva);
+  function cambiarElDia(dia: number, turnos: readonly Turno[]) {
+    setBorrador({ deGoogle: false, semana: semana.map((d, i) => (i === dia ? turnos : d)) });
   }
 
-  const deGoogle = horario.deGoogle;
   const editable = !deGoogle && !ocupado;
   const [primera, ...resto] = horario.vale === null ? [] : horario.enCorto;
   return (
@@ -91,7 +113,14 @@ export function ElHorarioEnUber({
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-bold">Horario en Uber</span>
           <span className="text-secundario text-texto-tenue">
-            {deGoogle ? 'El de Google' : 'El tuyo'} · sube con la carta
+            {deGoogle ? 'El de Google' : 'El tuyo'} ·{' '}
+            {hayCambios
+              ? 'sin guardar'
+              : horario.enUber === 'al_dia'
+                ? 'en Uber'
+                : horario.enUber === 'sin_subir'
+                  ? 'no ha llegado a Uber'
+                  : 'sube con la carta'}
           </span>
         </span>
         <span className="hidden flex-col text-right letra-[13.5px] font-bold leading-tight text-texto-suave @min-[34em]:flex">
@@ -132,14 +161,17 @@ export function ElHorarioEnUber({
                   !horario.hayGoogle
                     ? 'Tu local no está en Google: ponlo en Estook › Ajustes › Tu local'
                     : deGoogle
-                      ? 'Se pone al día solo cuando lo cambias en Google'
+                      ? 'El que tienes puesto en Google'
                       : 'Apagado: el horario de abajo es el tuyo'
                 }
                 puesto={deGoogle}
                 disabled={ocupado || (!horario.hayGoogle && !deGoogle)}
                 alCambiar={(puesto) => {
                   // Al apagarlo, el tuyo sale ya puesto con el de Google.
-                  void guardar(puesto, puesto ? null : semana);
+                  setBorrador({
+                    deGoogle: puesto,
+                    semana: puesto ? (horario.google ?? semana) : semana,
+                  });
                 }}
               />
             </div>
@@ -176,10 +208,8 @@ export function ElHorarioEnUber({
                             cambiarElDia(
                               dia,
                               turnos.map((t, j) => (j === i ? { ...t, abre } : t)),
-                              false,
                             );
                           }}
-                          alSalir={() => void guardar(false, semana)}
                         />
                         –
                         <CampoDeHora
@@ -190,10 +220,8 @@ export function ElHorarioEnUber({
                             cambiarElDia(
                               dia,
                               turnos.map((t, j) => (j === i ? { ...t, cierra } : t)),
-                              false,
                             );
                           }}
-                          alSalir={() => void guardar(false, semana)}
                         />
                         {editable && i > 0 && (
                           <button
@@ -203,7 +231,6 @@ export function ElHorarioEnUber({
                               cambiarElDia(
                                 dia,
                                 turnos.filter((_, j) => j !== i),
-                                true,
                               );
                             }}
                             className="grid size-[30px] place-items-center rounded-full text-texto-tenue"
@@ -218,7 +245,7 @@ export function ElHorarioEnUber({
                         type="button"
                         onClick={() => {
                           const nuevo = TURNO_NUEVO[turnos.length] ?? TURNO_NUEVO[0];
-                          if (nuevo !== undefined) cambiarElDia(dia, [...turnos, nuevo], true);
+                          if (nuevo !== undefined) cambiarElDia(dia, [...turnos, nuevo]);
                         }}
                         className="inline-flex h-9 items-center gap-1 rounded-full border-[1.5px] border-dashed border-borde px-e3 letra-[13px] font-bold text-[var(--naranja-letra)]"
                       >
@@ -240,7 +267,6 @@ export function ElHorarioEnUber({
                       cambiarElDia(
                         dia,
                         turnos.length === 0 && primerTurno !== undefined ? [primerTurno] : [],
-                        true,
                       );
                     }}
                     className={`inline-flex h-8 items-center rounded-full px-e3 letra-[12.5px] font-extrabold disabled:cursor-default ${
@@ -256,17 +282,103 @@ export function ElHorarioEnUber({
             })}
           </ul>
 
-          <p className="flex items-center gap-e2 letra-[13.5px] font-semibold text-texto-suave">
-            <span className="grid size-[30px] shrink-0 place-items-center rounded-[9px] bg-[linear-gradient(140deg,#6fb7e8,#2f6fb0)] text-white">
-              <IconoSubir size={15} aria-hidden />
-            </span>
-            <span>
-              Cambia en Uber al pulsar <b>«Subir a Uber Eats»</b>, en Carta › Carta online.
-            </span>
-          </p>
+          {hayCambios ? (
+            <div className="flex flex-col gap-e2">
+              {!valido && (
+                <p role="alert" className="letra-[13.5px] font-semibold text-mal">
+                  Cada turno abre y cierra a una hora distinta.
+                </p>
+              )}
+              <Boton
+                tono="principal"
+                ancho
+                cargando={ocupado}
+                textoCargando={
+                  horario.enUber === 'sin_carta' ? 'Guardando…' : 'Guardando y subiendo a Uber…'
+                }
+                disabled={!valido}
+                onClick={() => void guardar(deGoogle, deGoogle ? null : semana)}
+              >
+                Guardar
+              </Boton>
+            </div>
+          ) : (
+            <ComoEstaEnUber
+              horario={horario}
+              porque={porque}
+              ocupado={ocupado}
+              alReintentar={() => void guardar(horario.deGoogle, null)}
+            />
+          )}
         </div>
       )}
     </div>
+  );
+}
+
+/** La ruta para subirlo desde Estook: se lee y se sigue aunque el TPV esté bloqueado. */
+const LA_RUTA = 'Carta › Carta online › Uber Eats › Subir a Uber Eats';
+
+/** Guardado: si Uber ya lo tiene, si irá con la primera carta o si no ha llegado, con qué hacer. */
+function ComoEstaEnUber({
+  horario,
+  porque,
+  ocupado,
+  alReintentar,
+}: {
+  readonly horario: ElHorario;
+  readonly porque: string | null;
+  readonly ocupado: boolean;
+  readonly alReintentar: () => void;
+}) {
+  if (horario.enUber === 'al_dia') {
+    return (
+      <p role="status" className="flex items-center gap-e2 letra-[14px] font-bold text-bien">
+        <IconoHecho size={18} aria-hidden className="shrink-0" />
+        Guardado y en Uber
+      </p>
+    );
+  }
+  if (horario.enUber === 'sin_subir') {
+    return (
+      <div
+        role="status"
+        className="flex flex-col gap-e3 rounded-[14px] bg-atencion-suave p-e3 @min-[34em]:flex-row @min-[34em]:items-center"
+      >
+        <IconoAtencion
+          size={20}
+          aria-hidden
+          className="hidden shrink-0 text-atencion @min-[34em]:block"
+        />
+        <div className="min-w-0 flex-1">
+          <p className="font-bold text-atencion">Guardado, pero no ha llegado a Uber</p>
+          <p className="letra-[13.5px] font-semibold text-texto-suave">
+            {porque !== null && `${porque} `}También puedes subirlo en Estook: <b>{LA_RUTA}</b>.
+          </p>
+        </div>
+        <Boton
+          tono="secundario"
+          cargando={ocupado}
+          textoCargando="Subiendo…"
+          onClick={alReintentar}
+        >
+          Reintentar
+        </Boton>
+      </div>
+    );
+  }
+  if (horario.vale === null) {
+    return (
+      <p className="letra-[13.5px] font-semibold text-texto-suave">
+        Pon el horario de cada día y guárdalo: Uber no abre sin horario.
+      </p>
+    );
+  }
+  // Sin la carta subida todavía (o una API de antes, que solo lo sube con la carta).
+  return (
+    <p className="letra-[13.5px] font-semibold text-texto-suave">
+      Guardado. Subirá a Uber con la carta, en Estook: <b>{LA_RUTA}</b>.
+    </p>
   );
 }
 
@@ -275,13 +387,11 @@ function CampoDeHora({
   valor,
   editable,
   alEscribir,
-  alSalir,
 }: {
   readonly etiqueta: string;
   readonly valor: string;
   readonly editable: boolean;
   readonly alEscribir: (hora: string) => void;
-  readonly alSalir: () => void;
 }) {
   const caja =
     'inline-grid h-10 min-w-[76px] place-items-center rounded-[10px] border border-borde bg-[var(--relieve-fuerte)] px-[10px] font-extrabold tabular-nums text-texto';
@@ -294,7 +404,6 @@ function CampoDeHora({
       onChange={(evento) => {
         if (evento.target.value !== '') alEscribir(evento.target.value);
       }}
-      onBlur={alSalir}
       className={caja}
     />
   );

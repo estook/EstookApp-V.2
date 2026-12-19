@@ -693,6 +693,23 @@
     box-shadow: 0 0 0 6px rgb(217 58 43 / 0);
   }
 }
+/* La copa de las bebidas en la esquina de la mesa (0199, punto 3): llega creciendo y se va menguando. */
+.copa-que-llega {
+  animation: copa-que-llega 0.25s ease-out;
+}
+.copa-que-se-va {
+  animation: copa-que-se-va 0.25s ease-in forwards;
+}
+@keyframes copa-que-llega {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes copa-que-se-va {
+  to {
+    transform: scale(0);
+  }
+}
 /* El punto del estado de la tienda: verde abierta, rojo pausada. */
 .punto-de-la-tienda {
   width: 8px;
@@ -709,7 +726,9 @@
 @media (prefers-reduced-motion: reduce) {
   .pedido-de-llevar.nuevo-de-plataforma,
   .campana-que-tiembla,
-  .cuenta-que-late {
+  .cuenta-que-late,
+  .copa-que-llega,
+  .copa-que-se-va {
     animation: none;
   }
 }

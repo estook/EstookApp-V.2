@@ -398,6 +398,26 @@ export interface BotonDeLaBotonera extends PlatoParaLaBotonera {
   /** Los grupos de opciones de su plato (T3 · 2). Una API de antes no lo dice. */
   readonly grupoIds?: readonly string[];
   readonly aPeso?: boolean;
+  /** Es una copa (0199, parte 2): su hoja es la de las copas. Una API de antes no lo dice. */
+  readonly esCopa?: boolean;
+}
+
+/** `la_copa`: su botella, su dosis y sus refrescos, los del almacén con los suyos marcados. */
+export interface LaCopa {
+  readonly botella: string | null;
+  readonly dosisMl: number | null;
+  readonly dosisDeLaCasaMl: number;
+  readonly puedeCambiarLaDosis: boolean;
+  readonly grupoId: string | null;
+  readonly refrescos: readonly {
+    readonly productoId: string;
+    readonly nombre: string;
+    readonly puesto: boolean;
+    readonly suma: number;
+  }[];
+  readonly sinRefresco: readonly { readonly nombre: string; readonly puesto: boolean }[];
+  /** Las otras copas que usan estos mismos refrescos. */
+  readonly tambienEn: readonly string[];
 }
 
 // ── T3 · 2 · Las opciones (0113): `los_grupos_de_opciones` ──
@@ -1093,6 +1113,11 @@ export interface ElHorarioEnUber {
   readonly propio: HorarioDeLaSemana | null;
   readonly vale: HorarioDeLaSemana | null;
   readonly enCorto: readonly string[];
+  /**
+   * Si Uber ya lo tiene (0199, parte 2): al día, guardado pero sin llegar, o sin carta subida todavía
+   * (va con la primera). Una API de antes no lo manda.
+   */
+  readonly enUber?: 'al_dia' | 'sin_subir' | 'sin_carta';
 }
 
 export interface LasIntegraciones {

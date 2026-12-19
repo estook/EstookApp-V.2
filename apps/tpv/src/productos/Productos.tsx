@@ -51,6 +51,9 @@ import { euros } from '../logica/texto.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { HojaDeGrupo } from './HojaDeGrupo.tsx';
 import { LasBebidasDelTpv } from './LasBebidasDelTpv.tsx';
+import { lasSeccionesQueSonDeBebidas } from './lasSeccionesDeBebidas.ts';
+import { usarLaCopa } from '../ganchos/usarLaCopa.tsx';
+import { usarMiCarta } from '../ganchos/usarMiCarta.ts';
 import { irA } from '../navegar.ts';
 import { moverUnPuesto, usarArrastrar } from '../ganchos/usarArrastrar.ts';
 
@@ -110,6 +113,7 @@ export function Productos({ resto = '' }: { readonly resto?: string }) {
       await Promise.all([
         cache.invalidateQueries({ queryKey: CLAVE }),
         cache.invalidateQueries({ queryKey: ['carta_de_la_sala'] }),
+        cache.invalidateQueries({ queryKey: ['mi_carta'] }),
       ]);
       return hecho;
     },
@@ -122,6 +126,8 @@ export function Productos({ resto = '' }: { readonly resto?: string }) {
   }
   const datos = botonera.data;
   if (datos === undefined) return null;
+  // `bebidas/<tipo>` y `seccion/<sección>`: dónde se abre (0199, parte 2, punto 11).
+  const [donde = '', cual = null] = resto.split('/');
   const elAbierto =
     elBotonAbierto === null
       ? undefined
@@ -134,9 +140,11 @@ export function Productos({ resto = '' }: { readonly resto?: string }) {
       {fallo !== null && <ErrorEnCristiano error={fallo} />}
       {datos.camino === null ? (
         <TresCaminos datos={datos} orden={orden} />
-      ) : resto === 'bebidas' ? (
+      ) : donde === 'bebidas' ? (
         <>
           <LasBebidasDelTpv
+            key={cual ?? ''}
+            tipo={cual}
             botonera={datos}
             alAbrirElBoton={setElBotonAbierto}
             alPonerEnElTpv={async (platoId) => {
@@ -150,11 +158,7 @@ export function Productos({ resto = '' }: { readonly resto?: string }) {
               boton={elAbierto.boton}
               paginas={datos.paginas}
               puedeTocarLaCarta={datos.puedeCrearProductos}
-              orden={async <T,>(nombre: string, entrada: unknown) => {
-                const hecho = await orden<T>(nombre, entrada);
-                await cache.invalidateQueries({ queryKey: ['mi_carta'] });
-                return hecho;
-              }}
+              orden={orden}
               alCerrar={() => {
                 setElBotonAbierto(null);
               }}
@@ -163,6 +167,8 @@ export function Productos({ resto = '' }: { readonly resto?: string }) {
         </>
       ) : (
         <LaBotoneraMontada
+          key={donde === 'seccion' ? cual : ''}
+          seccionInicial={donde === 'seccion' ? cual : null}
           datos={datos}
           camino={datos.camino}
           orden={orden}
@@ -327,22 +333,31 @@ function LaBotoneraMontada({
   camino,
   orden,
   conElNuevoAbierto,
+  seccionInicial,
 }: {
   readonly datos: LaBotonera;
   readonly camino: CaminoDeLaBotonera;
   readonly orden: Orden;
   /** Desde la dirección de «Nuevo producto» (ajustes/productos/nuevo), abierto. */
   readonly conElNuevoAbierto: boolean;
+  /** La sección que se abre al entrar: se llega con el lápiz de su tipo en «Bebidas». */
+  readonly seccionInicial: string | null;
 }) {
   const [hoja, setHoja] = useState<LaHoja | null>(
     conElNuevoAbierto && datos.puedeCrearProductos ? { que: 'nuevo_producto' } : null,
   );
-  const [elegida, setElegida] = useState<string | null>(null);
+  const [elegida, setElegida] = useState<string | null>(seccionInicial);
+  const carta = usarMiCarta();
   const cerrar = () => {
     setHoja(null);
     if (conElNuevoAbierto) irA('ajustes/productos');
   };
   const paginas = datos.paginas;
+  // Las de bebidas se ordenan aquí y se cambian en «Bebidas» (0199): no en dos sitios.
+  const deBebidas = useMemo(
+    () => lasSeccionesQueSonDeBebidas(paginas, carta.data),
+    [paginas, carta.data],
+  );
   // Recomendar es del plato (0120): un plato con botón en dos páginas sale una vez.
   const marcados = paginas
     .flatMap((g) => g.botones.filter((b) => b.recomendado).map((b) => ({ pagina: g, boton: b })))
@@ -352,7 +367,7 @@ function LaBotoneraMontada({
   const existe = (id: string | null) =>
     id !== null && (id === RECOMENDADOS || paginas.some((g) => g.id === id));
   const tocada = existe(elegida) ? elegida : null;
-  const vista = tocada ?? paginas[0]?.id ?? null;
+  const vista = tocada ?? (paginas.find((g) => !deBebidas.has(g.id)) ?? paginas[0])?.id ?? null;
   // Lo de la hoja abierta, siempre como está ahora: tras ordenar o cambiar, no la copia vieja.
   const laDeAhora = (g: PaginaDeLaBotonera) => paginas.find((x) => x.id === g.id) ?? g;
   const hojaViva = ((): LaHoja | null => {
@@ -428,13 +443,16 @@ function LaBotoneraMontada({
                   nombre={g.nombre}
                   icono={elIconoDe(g)}
                   color={g.color}
-                  linea={`${g.botones.length === 1 ? '1 producto' : `${String(g.botones.length)} productos`} · ${NOMBRE_DE_QUIEN_LO_PREPARA[g.quienLoPrepara]}`}
+                  linea={`${g.botones.length === 1 ? '1 producto' : `${String(g.botones.length)} productos`} · ${deBebidas.has(g.id) ? 'en Bebidas' : NOMBRE_DE_QUIEN_LO_PREPARA[g.quienLoPrepara]}`}
+                  apagada={deBebidas.has(g.id)}
                   vista={vista === g.id}
                   asa={arrastre.asa(g.id)}
                   arrastrando={arrastre.arrastrando === g.id}
                   sobre={arrastre.sobre === g.id}
                   alTocar={() => {
-                    setElegida(g.id);
+                    const tipo = deBebidas.get(g.id);
+                    if (tipo === undefined) setElegida(g.id);
+                    else irA(`ajustes/productos/bebidas/${tipo}`);
                   }}
                 />
               ))}
@@ -476,6 +494,13 @@ function LaBotoneraMontada({
               Carta, que es lo mismo. Como mucho {TOPE_DE_RECOMENDADOS}, y lo agotado no sale. Sin
               nada recomendado no ocupa sitio, y el camarero llega antes a las demás.
             </p>
+            {deBebidas.size > 0 && (
+              <p className="pt-e2">
+                Las de <strong className="text-texto">bebidas</strong> salen atenuadas: aquí se
+                ordenan arrastrándolas, y al tocarlas se abre «Bebidas», donde se cambian. El lápiz
+                de cada tipo lleva a su icono, a quién lo prepara y al orden de sus productos.
+              </p>
+            )}
             <p className="pt-e2">
               Cada sección pasa a sus productos su color y quién la prepara. Un producto puede tener
               lo suyo: el pan, en Entrantes, es de «Nadie» (se sirve tal cual y no va a ninguna
@@ -632,7 +657,11 @@ function FilaDeSeccion({
           <LaBaldosaDeLaSeccion icono={icono} color={color} lado={36} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="[overflow-wrap:break-word] font-bold">{nombre}</span>
+          <span
+            className={`[overflow-wrap:break-word] font-bold ${apagada ? 'text-texto-suave' : ''}`}
+          >
+            {nombre}
+          </span>
           <span className="[overflow-wrap:break-word] text-secundario text-texto-suave">
             {linea}
           </span>
@@ -1149,6 +1178,63 @@ function HojaDeBoton({
   const donde = ids.indexOf(boton.botonId);
   const cambiar = (cambios: Record<string, unknown>) =>
     orden('cambiar_boton_del_tpv', { boton_id: boton.botonId, ...cambios });
+  // Una copa no es un plato cualquiera: su precio, su dosis y sus refrescos (0199, parte 2).
+  const copa = usarLaCopa({
+    boton,
+    puedeTocarLaCarta,
+    orden,
+    alCambiarLoQueSuma: (id) => {
+      setGrupoAbierto(grupos.data?.grupos.find((g) => g.id === id) ?? null);
+    },
+  });
+  // Los grupos que enseña: todos los del local; de una copa, solo los demás que ya pregunta.
+  const losGrupos = (grupos.data?.grupos ?? []).filter(
+    (g) => !copa.esCopa || (suyos.includes(g.id) && g.id !== copa.conQueId),
+  );
+  const lasPreguntas =
+    grupos.data === undefined ? (
+      <Cargando que="los grupos" />
+    ) : (
+      <>
+        {losGrupos.map((g) => {
+          const puesto = suyos.includes(g.id);
+          return (
+            <div key={g.id} className="flex items-center gap-e3">
+              <div className="min-w-0 flex-1">
+                <Interruptor
+                  etiqueta={g.nombre}
+                  ayuda={`${cuantasSeEligen(g)} · ${g.opciones.map((o) => o.nombre).join(', ')}`}
+                  puesto={puesto}
+                  alCambiar={(si) => {
+                    void conLosGrupos('poner_grupos_al_plato', {
+                      plato_id: boton.platoId,
+                      grupo_ids: si ? [...suyos, g.id] : suyos.filter((x) => x !== g.id),
+                    });
+                  }}
+                />
+              </div>
+              <Boton
+                tono="texto"
+                tamano="s"
+                onClick={() => {
+                  setGrupoAbierto(g);
+                }}
+              >
+                Cambiar
+              </Boton>
+            </div>
+          );
+        })}
+        <Boton
+          tono="secundario"
+          onClick={() => {
+            setGrupoAbierto('nuevo');
+          }}
+        >
+          + Grupo nuevo
+        </Boton>
+      </>
+    );
 
   return (
     <Hoja
@@ -1167,14 +1253,32 @@ function HojaDeBoton({
           >
             Quitar del TPV
           </Boton>
-          <Boton tono="principal" onClick={alCerrar}>
-            Listo
-          </Boton>
+          {copa.haCambiado ? (
+            <Boton
+              tono="principal"
+              disabled={!copa.sePuede}
+              cargando={copa.guardando}
+              textoCargando="Guardando"
+              onClick={() => {
+                void copa.guardar().then((bien) => {
+                  if (bien) alCerrar();
+                });
+              }}
+            >
+              Guardar
+            </Boton>
+          ) : (
+            <Boton tono="principal" onClick={alCerrar}>
+              Listo
+            </Boton>
+          )}
         </Botones>
       }
     >
       <div className="flex flex-col gap-e4 pt-e3">
-        {puedeTocarLaCarta ? (
+        {copa.esCopa ? (
+          copa.contenido
+        ) : puedeTocarLaCarta ? (
           <div className="flex flex-col gap-e2">
             <div className="flex flex-wrap items-end gap-e2">
               <div className="w-[10rem]">
@@ -1217,52 +1321,19 @@ function HojaDeBoton({
           </p>
         )}
 
-        <div className="flex flex-col gap-e2">
-          <span className="text-secundario font-bold text-texto-suave">Opciones al pedirlo</span>
-          {grupos.data === undefined ? (
-            <Cargando que="los grupos" />
-          ) : (
-            <>
-              {grupos.data.grupos.map((g) => {
-                const puesto = suyos.includes(g.id);
-                return (
-                  <div key={g.id} className="flex items-center gap-e3">
-                    <div className="min-w-0 flex-1">
-                      <Interruptor
-                        etiqueta={g.nombre}
-                        ayuda={`${cuantasSeEligen(g)} · ${g.opciones.map((o) => o.nombre).join(', ')}`}
-                        puesto={puesto}
-                        alCambiar={(si) => {
-                          void conLosGrupos('poner_grupos_al_plato', {
-                            plato_id: boton.platoId,
-                            grupo_ids: si ? [...suyos, g.id] : suyos.filter((x) => x !== g.id),
-                          });
-                        }}
-                      />
-                    </div>
-                    <Boton
-                      tono="texto"
-                      tamano="s"
-                      onClick={() => {
-                        setGrupoAbierto(g);
-                      }}
-                    >
-                      Cambiar
-                    </Boton>
-                  </div>
-                );
-              })}
-              <Boton
-                tono="secundario"
-                onClick={() => {
-                  setGrupoAbierto('nuevo');
-                }}
-              >
-                + Grupo nuevo
-              </Boton>
-            </>
-          )}
-        </div>
+        {copa.esCopa ? (
+          <details open={losGrupos.length > 0}>
+            <summary className="min-h-toque cursor-pointer content-center font-bold">
+              Otras preguntas al pedirla
+            </summary>
+            <div className="flex flex-col gap-e2 pt-e2">{lasPreguntas}</div>
+          </details>
+        ) : (
+          <div className="flex flex-col gap-e2">
+            <span className="text-secundario font-bold text-texto-suave">Opciones al pedirlo</span>
+            {lasPreguntas}
+          </div>
+        )}
         <Pregunta titulo="¿Quién lo prepara?">
           <Opcion
             puesto={quien === null}

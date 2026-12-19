@@ -115,8 +115,8 @@ git pull
   **«Envase por pedido»** vacío.
 - **Prueba:** pon **25** en la comisión y **0,20** en el envase; pulsa fuera de la casilla para que se
   guarde.
-- **Comprueba en Estook:** **Carta › Comida**, abre un plato con precio en Uber Eats: debajo dice
-  «Uber Eats se lleva…: te quedan…», ahora con **el 25 % más 0,20 €** (de 10,00 €, se lleva 2,70 €).
+- **Comprueba en Estook:** **Carta › Carta online › Uber Eats**, en la fila de un plato: lo que te queda,
+  ahora con **el 25 % más 0,20 €** (de 10,00 €, se lleva 2,70 €).
   Después, vuelve a poner **30** y deja el envase vacío.
 - **Glovo** sale igual cuando su tienda esté conectada.
 

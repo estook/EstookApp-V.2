@@ -5,7 +5,7 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
-**También el 19 de diciembre** ([0199](../decisiones/0199-la-lista-del-19-dic.md), Richi), sin cambiar de versión: el **Plan** pone la lista del 19-dic y Servicio y Negocio antes de la auditoría de Estook TPV, en la lista de «AHORA».
+**También el 19 de diciembre** ([0199](../decisiones/0199-la-lista-del-19-dic.md), Richi), sin cambiar de versión: el **Plan** pone la lista del 19-dic y Servicio y Negocio antes de la auditoría de Estook TPV, en la lista de «AHORA». Y con su parte 1, la **Auditoría de flujos** dice que la campana va por local y que el comandero no pregunta en qué caja va lo que cobra.
 
 **El 19 de diciembre** ([0198](../decisiones/0198-un-plato-una-fila.md), lo que vio Richi), sin cambiar de versión: la **Auditoría de flujos** dice que lo vendido por una plataforma cuenta en la misma fila que lo del local, con su parte del pedido.
 

@@ -3840,6 +3840,10 @@ _18 de diciembre de 2026, ya de noche._ **La carta avisa al TPV** ([0197](decisi
 
 _19 de diciembre de 2026._ **Un plato, una fila** ([0198](decisiones/0198-un-plato-una-fila.md), **sin migración**). **La API**: `que-plato-es.ts` dice qué plato es cada venta (el de la línea, el que bajó del almacén o el que se llama igual en la carta) y reparte el total del pedido de una plataforma entre sus platos; lo leen `lo_que_se_vende` (el Panel e Información) y `lo_vendido_por_producto`; y `borrar_plato` dice que un plato vendido se archiva (`plato_ya_vendido`). Las pruebas: `que-plato-es.prueba.ts` (5), y una más en `uber-eats.prueba.ts` y en `lo-vendido-baja.prueba.ts`.
 
+### La lista del 19-dic · 1 · El servicio sin tropiezos
+
+_19 de diciembre de 2026._ **El servicio sin tropiezos** ([0199](decisiones/0199-la-lista-del-19-dic.md), apartado 12, **sin migración**). **Estook TPV**: la venta rápida guarda el número de la cuenta antes de mandar (`sinMesa.ts`, `ElIntento`), sigue la que ya estaba hecha y deshace las vacías; el cliente de la API tiene un tope (`topeMs`, en `packages/cliente-api`), que solo usa el TPV; «Sala» primero; y fuera «¿En qué caja va?». **La API**: `laCajaDelCobro` elige la caja de centro o la que se abrió antes; `cuantos_avisos` y `mis_avisos`, por local, con los de los otros contados; y los avisos del móvil llevan su local en la dirección (`?en_local=`). **Estook**: el punto en el menú de locales y el aviso que se abre en el suyo. Las pruebas: `el-tope.prueba.ts` (4), `sinMesa.prueba.ts` (5), una más en `la-caja`, dos en `los-avisos` y la venta que no contesta en `la-venta-rapida.spec.ts`.
+
 ---
 
 ## Apéndice · el primer despliegue y lo que enseñó

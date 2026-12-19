@@ -45,7 +45,8 @@ en lo de quién ve Tickets y facturas en Estook.
 - **En la caja**, la mesa enseña «Cobro en caja» en el plano y «Cobrar efectivo · Ricardo · 30,00 €» al
   tocarla. **En la pantalla del PIN**, la lista de los de todos; la caja bloqueada se entera al momento con
   el toque de la sala. Desde ahí, el PIN es el de entrar y no se pide otra vez.
-- **Con más de una caja abierta**, el comandero pregunta en cuál va lo que cobra, y se queda elegida.
+- **Con más de una caja abierta**, el comandero no pregunta: va a la caja de centro y, si no la hay, a la que se
+  abrió antes ([0199](0199-la-lista-del-19-dic.md), punto 2; antes preguntaba en cuál).
 - **Cerrar caja** queda en tres pasos: contar, lo que se queda para mañana y el resultado.
 - **Negocio › Ventas**: **Resumen** (lo de antes, más «Cómo se cobró» y «Hoy» en el periodo; con Estook TPV,
   de cada cobro, también lo de hoy sin cerrar), **Cobros** (cada cobro con su hora, su mesa, cómo se pagó,

@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { appsVisibles, puedeVer } from '@estook/permisos';
 import { IconoAtras } from '@estook/iconos';
 import {
@@ -26,7 +26,7 @@ import {
 import { BuscadorUniversal } from './buscar/BuscadorUniversal.tsx';
 import { VentanaDeFogon } from './fogon/Fogon.tsx';
 import { BotonDeHacer, HojaDeHacer } from './acciones/BotonDeHacer.tsx';
-import { usarQueHacer } from './ganchos/usarQueHacer.ts';
+import { EN_QUE_LOCAL, usarQueHacer } from './ganchos/usarQueHacer.ts';
 import { AbrirLaRueda } from './ganchos/usarLaRueda.ts';
 import { ContextoDelEsqueleto, type LoQueAbreElEsqueleto } from './ganchos/usarElEsqueleto.tsx';
 import { MiCuenta } from './pantallas/MiCuenta.tsx';
@@ -128,7 +128,11 @@ export function Esqueleto() {
    * La campana (entrega R, 0052): el número se pregunta cada minuto con la app a la
    * vista, y la lista, al abrirla.
    */
-  const sinLeer = usarLaCampana();
+  const campana = usarLaCampana();
+  const sinLeer = campana.sinLeer;
+  // Los de los otros locales (0199): en su nombre al cambiar de local, y en el número del icono.
+  const enOtros = campana.enOtros ?? [];
+  const sinLeerEnOtros = enOtros.reduce((n, l) => n + l.sinLeer, 0);
   // El chat (C1 · 0073): lo que no se ha leído, para el número de su botón.
   const chat = usarElChatVivo();
   const [avisosAbiertos, setAvisosAbiertos] = useState(false);
@@ -148,7 +152,7 @@ export function Esqueleto() {
   // Sin señal y lo hecho sin ella; y el número del icono: la campana (0070) y, desde
   // C1 (0073), también lo que no se ha leído del chat, igual que el aviso del móvil.
   usarLoDeLaRed();
-  usarElNumeroDelIcono(sinLeer + chat.sinLeer);
+  usarElNumeroDelIcono(sinLeer + sinLeerEnOtros + chat.sinLeer);
 
   const misApps = useMemo(
     () =>
@@ -232,11 +236,40 @@ export function Esqueleto() {
     () =>
       (yo?.locales ?? [])
         .filter((local) => local.organizacionId === suOrganizacion)
-        .map((local) => ({ id: local.id, nombre: local.nombre })),
-    [yo?.locales, suOrganizacion],
+        .map((local) => ({
+          id: local.id,
+          nombre: local.nombre,
+          sinLeer: campana.enOtros?.find((l) => l.localId === local.id)?.sinLeer ?? 0,
+        })),
+    [yo?.locales, suOrganizacion, campana.enOtros],
   );
 
   const localDeAhora = yo?.local?.id ?? null;
+
+  /**
+   * **El aviso del móvil, en su local** (0199): la dirección dice de cuál es. Si se está en otro, se
+   * cambia antes de enseñar nada: ese pedido en este local no existe.
+   */
+  const [parametros, ponerParametros] = useSearchParams();
+  const localDelAviso = parametros.get(EN_QUE_LOCAL);
+  const hayQueCambiar =
+    localDelAviso !== null &&
+    localDelAviso !== localDeAhora &&
+    yo?.locales.some((l) => l.id === localDelAviso) === true;
+  useEffect(() => {
+    if (localDelAviso === null) return;
+    const limpios = new URLSearchParams(parametros);
+    limpios.delete(EN_QUE_LOCAL);
+    void (async () => {
+      if (hayQueCambiar && !(await cambiarDeSitio({ local: localDelAviso }))) {
+        navegar('/', { replace: true });
+        return;
+      }
+      ponerParametros(limpios, { replace: true });
+    })();
+    // Una vez por aviso: lo que decide es el local que trae, no la identidad de lo demás.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [localDelAviso]);
 
   const cambiarDeLocal = useCallback(
     async (id: string) => {
@@ -534,7 +567,7 @@ export function Esqueleto() {
                     </div>
                   }
                 >
-                  <Outlet />
+                  {hayQueCambiar ? <Cargando que="tu otro local" /> : <Outlet />}
                 </Suspense>
               </AbrirLaRueda.Provider>
             </SiAlgoFalla>

@@ -30,8 +30,9 @@ import { usarLeerAvisos, usarMisAvisos, type UnAviso } from '../ganchos/usarLosA
  * resuelve** (0017, regla 4) y lo da por visto. Arriba, «Marcar todo como leído»;
  * abajo, a Ajustes → Avisos, para elegir qué te llega.
  *
- * Si el aviso es de otro de tus locales, primero te lleva a ese local: el pedido
- * de Bar Puerto no se abre estando en Bar Playa.
+ * **Dentro de un local, los de ese local** (0199); los de los otros se cuentan en su
+ * nombre, al cambiar de local. En el conjunto de la cadena salen todos, con el suyo: tocar
+ * uno te lleva primero a ese local, que el pedido de Bar Puerto no se abre en Bar Playa.
  */
 const ICONO_DEL_AVISO: Readonly<Record<TipoDeAviso, Icono>> = {
   'pedido.empezado': IconoAlmacen,
@@ -233,7 +234,11 @@ export function LosAvisos({
                           )}
                           <span className="mt-e1 block text-etiqueta text-texto-suave">
                             {cuandoFue(new Date(aviso.cuando), ahora)}
-                            {variosLocales && aviso.local !== null ? ` · ${aviso.local}` : ''}
+                            {variosLocales &&
+                            aviso.local !== null &&
+                            aviso.localId !== yo?.local?.id
+                              ? ` · ${aviso.local}`
+                              : ''}
                           </span>
                         </span>
                         {!aviso.leido && (

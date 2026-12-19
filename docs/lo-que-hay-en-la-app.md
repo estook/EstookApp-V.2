@@ -45,6 +45,8 @@ HECHO       La caja 1.10.0 (0179) · M29 · 1 · 1 · Para llevar del local (018
             · La carta avisa al TPV: los nombres, los precios y lo agotado, al momento en la caja; y lo vendido sin
               internet, que sube a lo que se cobró (0197)
             · Un plato, una fila: lo del local y lo de Uber, juntos en el Panel y en Ventas (0198)
+            · El servicio sin tropiezos (la lista del 19-dic, parte 1): la venta rápida que no se queda pillada, sin
+              «¿En qué caja va?», «Sala» primero y los avisos de cada local (0199)
             · El IVA de cada plato · 1 · 4 · Reimprimir un pedido para llevar, y los cafés y las copas al final
               de la cuenta (0185)
 AHORA       → M29 · Glovo · 2 (cuando Glovo dé el acceso)

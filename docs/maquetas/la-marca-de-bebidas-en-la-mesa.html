@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Estook TPV · La marca de bebidas en la mesa (0199)</title>
+    <meta
+      name="description"
+      content="Maqueta de la 0199, punto 3: una copa abajo a la derecha de la mesa mientras quede una bebida pedida sin servir. En el plano de la caja y la tablet, y en las mesas del móvil. Se quita sola al servirlas todas."
+    />
+    <style>
+      :root {
+        --fondo: #0d1417;
+        --luz-n: rgba(255, 122, 0, 0.18);
+        --luz-a: rgba(52, 110, 240, 0.16);
+        --luz-v: rgba(20, 170, 150, 0.09);
+        --vidrio: rgba(23, 34, 39, 0.62);
+        --relieve: rgba(255, 255, 255, 0.06);
+        --linea: rgba(255, 255, 255, 0.1);
+        --linea2: rgba(255, 255, 255, 0.16);
+        --tinta: #f3f1ec;
+        --suave: #b9c4c7;
+        --tenue: #8d9b9f;
+        --libre: rgba(201, 211, 214, 0.13);
+        --libre-l: rgba(201, 211, 214, 0.32);
+        --libre-t: #dfe6e8;
+        --silla: rgba(201, 211, 214, 0.22);
+        --sombra: 0 18px 40px -22px rgba(0, 0, 0, 0.75);
+      }
+      :root[data-tema='claro'] {
+        --fondo: #efece6;
+        --luz-n: rgba(255, 140, 40, 0.22);
+        --luz-a: rgba(90, 140, 255, 0.17);
+        --luz-v: rgba(40, 190, 160, 0.1);
+        --vidrio: rgba(255, 255, 255, 0.66);
+        --relieve: rgba(17, 28, 31, 0.05);
+        --linea: rgba(17, 28, 31, 0.09);
+        --linea2: rgba(17, 28, 31, 0.16);
+        --tinta: #111c1f;
+        --suave: #46545a;
+        --tenue: #5c6a70;
+        --libre: rgba(255, 255, 255, 0.7);
+        --libre-l: rgba(17, 28, 31, 0.16);
+        --libre-t: #2b383c;
+        --silla: rgba(17, 28, 31, 0.14);
+        --sombra: 0 16px 36px -22px rgba(30, 40, 45, 0.38);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        min-height: 100vh;
+        padding: 28px 20px 48px;
+        font-family: Montserrat, 'Segoe UI', system-ui, sans-serif;
+        color: var(--tinta);
+        background-color: var(--fondo);
+        background-image:
+          radial-gradient(42% 46% at 6% 0%, var(--luz-n), transparent 70%),
+          radial-gradient(46% 50% at 100% 100%, var(--luz-a), transparent 70%),
+          radial-gradient(36% 40% at 62% 38%, var(--luz-v), transparent 70%);
+        background-attachment: fixed;
+        font-variant-numeric: tabular-nums;
+      }
+      .todo {
+        max-width: 1240px;
+        margin: 0 auto;
+        display: grid;
+        gap: 20px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        align-items: end;
+        justify-content: space-between;
+      }
+      h1 {
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+      }
+      header p {
+        margin-top: 6px;
+        color: var(--suave);
+        font-size: 15px;
+        font-weight: 500;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        border: 0;
+        background: none;
+      }
+      .botones {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .botones button {
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 14px;
+        border: 1px solid var(--linea2);
+        background: var(--relieve);
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .escena {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 372px;
+        gap: 20px;
+        align-items: start;
+      }
+      @media (max-width: 1080px) {
+        .escena {
+          grid-template-columns: minmax(0, 1fr);
+          justify-items: center;
+        }
+      }
+      .panel {
+        border: 1px solid var(--linea);
+        border-radius: 26px;
+        background: var(--vidrio);
+        box-shadow: var(--sombra);
+        backdrop-filter: blur(16px);
+        overflow: hidden;
+        width: 100%;
+      }
+      .cinta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--linea);
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .cinta small {
+        color: var(--tenue);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .desliza {
+        overflow-x: auto;
+      }
+      .plano {
+        position: relative;
+        height: 560px;
+        min-width: 780px;
+        background-image: radial-gradient(var(--linea2) 1px, transparent 1.4px);
+        background-size: 22px 22px;
+      }
+      .sitio {
+        position: absolute;
+      }
+      .silla {
+        position: absolute;
+        width: 22px;
+        height: 7px;
+        border-radius: 99px;
+        transform: translate(-50%, -50%) rotate(var(--g, 0deg));
+      }
+      .mesa {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        border-radius: 22px;
+        text-align: center;
+        transition: transform 0.15s;
+      }
+      .mesa:active {
+        transform: scale(0.97);
+      }
+      .mesa:focus-visible,
+      .botones button:focus-visible {
+        outline: 3px solid #ff9a3d;
+        outline-offset: 3px;
+      }
+      .redonda {
+        border-radius: 999px;
+      }
+      .ocupada {
+        background-color: var(--c);
+        background-image: radial-gradient(
+          120% 120% at 30% 20%,
+          color-mix(in srgb, var(--c) 78%, #fff 22%),
+          var(--c) 60%
+        );
+        color: var(--t);
+        box-shadow:
+          0 10px 24px -10px rgba(0, 0, 0, 0.55),
+          inset 0 1px 0 rgba(255, 255, 255, 0.35),
+          inset 0 -8px 16px -8px rgba(0, 0, 0, 0.25);
+      }
+      .libre {
+        background: var(--libre);
+        border: 1.5px solid var(--libre-l);
+        color: var(--libre-t);
+      }
+      .num {
+        font-size: 27px;
+        font-weight: 800;
+        line-height: 1;
+      }
+      .estado {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 14.5px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+      .libre .estado {
+        font-size: 12.5px;
+        font-weight: 600;
+        opacity: 0.8;
+      }
+      .min {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .pie {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 2px;
+        padding: 2px 8px;
+        border-radius: 99px;
+        background: rgba(0, 0, 0, 0.1);
+        font-size: 11.5px;
+        font-weight: 700;
+      }
+      .pie i {
+        width: 1px;
+        height: 10px;
+        background: currentColor;
+        opacity: 0.4;
+      }
+      .pie span {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+      .esq {
+        position: absolute;
+        z-index: 2;
+        width: 24px;
+        height: 24px;
+        border-radius: 99px;
+        display: grid;
+        place-items: center;
+        background: #fff;
+        box-shadow: 0 4px 8px -2px rgba(0, 0, 0, 0.35);
+        pointer-events: none;
+      }
+      .fuera .ai {
+        left: -8px;
+        top: -8px;
+      }
+      .fuera .ad {
+        right: -8px;
+        top: -8px;
+      }
+      .fuera .bi {
+        left: -8px;
+        bottom: -8px;
+      }
+      .fuera .bd {
+        right: -8px;
+        bottom: -8px;
+      }
+      .dentro .ai {
+        left: 6px;
+        top: 6px;
+      }
+      .dentro .ad {
+        right: 6px;
+        top: 6px;
+      }
+      /* En el móvil, las de abajo asoman por fuera: así no tapan los minutos. */
+      .dentro .bi {
+        left: -4px;
+        bottom: -4px;
+      }
+      .dentro .bd {
+        right: -4px;
+        bottom: -4px;
+      }
+      .quien {
+        color: #fff;
+        font-size: 10.5px;
+        font-weight: 800;
+        box-shadow: 0 0 0 2px var(--fondo);
+      }
+      /* La nueva: la copa, en el azul de las bebidas. */
+      .copa {
+        color: #2563eb;
+        animation: llega 0.25s ease-out;
+      }
+      .copa.se-va {
+        transform: scale(0);
+        opacity: 0;
+        transition: 0.25s;
+      }
+      @keyframes llega {
+        from {
+          transform: scale(0);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+      .movil {
+        width: 372px;
+        max-width: 100%;
+        border-radius: 44px;
+        padding: 12px;
+        background: #05090a;
+        box-shadow: var(--sombra);
+      }
+      .dentro-movil {
+        border-radius: 34px;
+        background: var(--fondo);
+        background-image: radial-gradient(90% 40% at 0% 0%, var(--luz-n), transparent 70%);
+        padding: 18px 12px 20px;
+        display: grid;
+        gap: 14px;
+      }
+      .tabs {
+        display: flex;
+        padding: 4px;
+        border-radius: 15px;
+        border: 1px solid var(--linea);
+        background: var(--vidrio);
+      }
+      .tabs span {
+        flex: 1;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border-radius: 11px;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--suave);
+      }
+      .tabs .si {
+        background: var(--tinta);
+        color: var(--fondo);
+      }
+      .tabs small {
+        font-size: 11.5px;
+        font-weight: 800;
+        opacity: 0.8;
+      }
+      .rejilla {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .casilla {
+        position: relative;
+        aspect-ratio: 1 / 0.9;
+      }
+      .casilla .num {
+        font-size: 28px;
+      }
+      .casilla .estado {
+        font-size: 12.5px;
+      }
+      .casilla .min {
+        font-size: 12.5px;
+      }
+      .casilla .pie {
+        display: none;
+      }
+      .reglas {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 12px;
+      }
+      .regla {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 16px;
+        border-radius: 18px;
+        border: 1px solid var(--linea);
+        background: var(--vidrio);
+        font-size: 14px;
+        line-height: 1.4;
+        font-weight: 500;
+        color: var(--suave);
+      }
+      .regla b {
+        display: block;
+        color: var(--tinta);
+        font-size: 15px;
+        font-weight: 800;
+      }
+      .regla .esq {
+        position: static;
+        flex: none;
+        width: 34px;
+        height: 34px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="todo">
+      <header>
+        <div>
+          <h1>Bebidas pendientes, a la vista</h1>
+          <p>Una copa abajo a la derecha de la mesa. Toca una mesa para servir sus bebidas.</p>
+        </div>
+        <div class="botones">
+          <button type="button" id="otra">Empezar otra vez</button>
+          <button type="button" id="tema">Ver en claro</button>
+        </div>
+      </header>
+
+      <div class="escena">
+        <section class="panel" aria-label="La caja y la tablet">
+          <div class="cinta"><span>Salón</span><small>La caja y la tablet</small></div>
+          <div class="desliza"><div class="plano" id="plano"></div></div>
+        </section>
+        <section class="movil" aria-label="El móvil">
+          <div class="dentro-movil">
+            <div class="tabs">
+              <span class="si">Sala</span><span>Ahora <small>4</small></span>
+            </div>
+            <div class="rejilla" id="rejilla"></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="reglas">
+        <div class="regla">
+          <span class="esq copa" data-i="copa"></span>
+          <div><b>Sale</b>Al pedir una bebida, hasta servir la última.</div>
+        </div>
+        <div class="regla">
+          <span class="esq" style="color: #16a34a" data-i="bien"></span>
+          <div><b>Se quita sola</b>Con todas servidas, o al cobrar la mesa.</div>
+        </div>
+        <div class="regla">
+          <span class="esq" style="color: #ea580c" data-i="gorro"></span>
+          <div><b>No cambia nada más</b>El color y el estado de la mesa siguen igual.</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const I = {
+        copa: '<path d="M8 22h8"/><path d="M7 10h10"/><path d="M12 15v7"/><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z"/>',
+        bien: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+        gorro:
+          '<path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/>',
+        reloj: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+        persona:
+          '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+        tarjeta:
+          '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
+        aviso:
+          '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+        campana:
+          '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+        llama:
+          '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+      };
+      const icono = (n, t = 16, g = 2) =>
+        `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+      const ESTADOS = {
+        bebidas: ['#2563eb', '#fff', 'copa', 'Bebidas'],
+        cocina: ['#ea580c', '#1d0c00', 'gorro', 'P1 · 2/4'],
+        listo: ['#16a34a', '#031a0b', 'bien', 'P1 listo'],
+        marchar: ['#7c3aed', '#fff', 'llama', 'Marchar P2'],
+        cobro: ['#db2777', '#fff', 'tarjeta', 'Cobro'],
+        retraso: ['#dc2626', '#fff', 'copa', 'Sin servir'],
+      };
+      const QUIEN = { A: '#0e9f8e', M: '#b45309' };
+      const inicio = () => [
+        { n: '1', x: 70, y: 60, w: 132, h: 124, e: 'bebidas', m: 4, p: 2, t: '9,40', q: 'A', b: 1 },
+        {
+          n: '2',
+          x: 300,
+          y: 60,
+          w: 132,
+          h: 124,
+          e: 'cocina',
+          m: 11,
+          p: 4,
+          t: '62,00',
+          q: 'M',
+          b: 1,
+        },
+        { n: '3', x: 540, y: 60, w: 150, h: 124, e: 'libre', pl: 4 },
+        {
+          n: '4',
+          x: 70,
+          y: 236,
+          w: 132,
+          h: 132,
+          r: 1,
+          e: 'retraso',
+          m: 14,
+          p: 2,
+          t: '12,50',
+          q: 'A',
+          b: 1,
+        },
+        {
+          n: '5',
+          x: 290,
+          y: 236,
+          w: 170,
+          h: 132,
+          e: 'listo',
+          m: 2,
+          p: 5,
+          t: '88,20',
+          q: 'M',
+          b: 1,
+          c: 1,
+        },
+        {
+          n: '6',
+          x: 548,
+          y: 236,
+          w: 132,
+          h: 132,
+          r: 1,
+          e: 'cocina',
+          m: 6,
+          p: 3,
+          t: '41,00',
+          q: 'A',
+          b: 0,
+        },
+        {
+          n: '7',
+          x: 70,
+          y: 412,
+          w: 220,
+          h: 116,
+          e: 'marchar',
+          m: 7,
+          p: 8,
+          t: '134,00',
+          q: 'M',
+          b: 0,
+        },
+        {
+          n: '8',
+          x: 390,
+          y: 412,
+          w: 300,
+          h: 116,
+          e: 'cobro',
+          m: 3,
+          p: 6,
+          t: '97,60',
+          q: 'A',
+          b: 0,
+        },
+      ];
+      let mesas = inicio();
+      const dentro = (m) => {
+        if (m.e === 'libre')
+          return `<span class="num">${m.n}</span><span class="estado">Libre · ${m.pl}</span>`;
+        const [, , ic, dice] = ESTADOS[m.e];
+        return `<span class="num">${m.n}</span><span class="estado">${icono(ic)}${dice}</span>
+          <span class="min">${icono('reloj', 14)}${m.m} min</span>
+          <span class="pie"><span>${icono('persona', 12)}${m.p}</span><i></i>${m.t} €</span>`;
+      };
+      const esquinas = (m) =>
+        m.e === 'libre'
+          ? ''
+          : `<span class="esq ad quien" style="background:${QUIEN[m.q]}">${m.q === 'A' ? 'AN' : 'ML'}</span>` +
+            (m.e === 'retraso'
+              ? `<span class="esq ai" style="color:#dc2626">${icono('aviso', 14, 2.4)}</span>`
+              : '') +
+            (m.c
+              ? `<span class="esq bi" style="color:#15803d">${icono('campana', 14, 2.4)}</span>`
+              : '') +
+            (m.b
+              ? `<span class="esq bd copa" data-copa="${m.n}">${icono('copa', 14, 2.4)}</span>`
+              : '');
+      const boton = (m) => {
+        const [c, t, , dice] = ESTADOS[m.e] ?? [];
+        return `<button type="button" data-mesa="${m.n}" class="mesa ${m.r ? 'redonda' : ''} ${m.e === 'libre' ? 'libre' : 'ocupada'}"
+          style="${c ? `--c:${c};--t:${t}` : ''}"
+          aria-label="Mesa ${m.n}: ${dice ?? 'Libre'}${m.b ? ', bebidas sin servir' : ''}">${dentro(m)}</button>`;
+      };
+      const sillas = (m) => {
+        const color =
+          m.e === 'libre'
+            ? 'var(--silla)'
+            : `color-mix(in srgb, ${ESTADOS[m.e][0]} 60%, transparent)`;
+        const n = Math.max(1, Math.round(m.w / 110));
+        let s = '';
+        for (let i = 0; i < n; i += 1) {
+          const x = ((i + 1) * 100) / (n + 1);
+          s += `<span class="silla" style="left:${x}%;top:-9px;background:${color}"></span>
+                <span class="silla" style="left:${x}%;top:calc(100% + 9px);background:${color}"></span>`;
+        }
+        return s;
+      };
+      function pinta() {
+        document.getElementById('plano').innerHTML = mesas
+          .map(
+            (m) =>
+              `<div class="sitio fuera" style="left:${m.x}px;top:${m.y}px;width:${m.w}px;height:${m.h}px">${sillas(m)}${boton(m)}${esquinas(m)}</div>`,
+          )
+          .join('');
+        document.getElementById('rejilla').innerHTML = mesas
+          .map((m) => `<div class="casilla dentro">${boton({ ...m, r: 0 })}${esquinas(m)}</div>`)
+          .join('');
+      }
+      document.addEventListener('click', (ev) => {
+        const b = ev.target.closest('[data-mesa]');
+        if (!b) return;
+        const m = mesas.find((x) => x.n === b.dataset.mesa);
+        if (!m.b) return;
+        document.querySelectorAll(`[data-copa="${m.n}"]`).forEach((x) => x.classList.add('se-va'));
+        setTimeout(() => {
+          m.b = 0;
+          // Con todo servido, la que solo esperaba bebidas sigue con lo suyo.
+          if (m.e === 'bebidas' || m.e === 'retraso') Object.assign(m, { e: 'cobro', m: 0 });
+          pinta();
+        }, 260);
+      });
+      document.getElementById('otra').onclick = () => {
+        mesas = inicio();
+        pinta();
+      };
+      document.getElementById('tema').onclick = (ev) => {
+        const claro = document.documentElement.dataset.tema !== 'claro';
+        document.documentElement.dataset.tema = claro ? 'claro' : 'oscuro';
+        ev.currentTarget.textContent = claro ? 'Ver en oscuro' : 'Ver en claro';
+      };
+      document
+        .querySelectorAll('[data-i]')
+        .forEach((x) => (x.innerHTML = icono(x.dataset.i, 19, 2.2)));
+      pinta();
+    </script>
+  </body>
+</html>

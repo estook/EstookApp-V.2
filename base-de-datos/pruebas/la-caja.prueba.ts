@@ -1399,3 +1399,92 @@ describe('los descuentos al cobrar (0173)', () => {
     expect(doc).toEqual({ total: 3500, descuento: 500 });
   });
 });
+
+describe('con dos cajas abiertas, el comandero no pregunta en cuál va (0199)', () => {
+  it('va a la que se abrió antes; si la otra es la de centro, a ella; y si se cierra, a la que queda', async () => {
+    const { llave: otraCaja } = losDatos<{ llave: string }>(
+      await api.ejecutar(await api.entrar(ROSA), 'vincular_el_primer_aparato', {
+        local_id: barCentro,
+        funcion: 'caja',
+        nombre: 'Caja 2',
+        cajon_nuevo: 'A de la segunda',
+      }),
+    );
+    const { llave: comandero } = losDatos<{ llave: string }>(
+      await api.ejecutar(await api.entrar(ROSA), 'vincular_el_primer_aparato', {
+        local_id: barCentro,
+        funcion: 'comandero',
+        nombre: 'El de las dos cajas',
+      }),
+    );
+    const con = async (llave: string) =>
+      tokenDelAparato(
+        losDatos<{ turno: string }>(
+          await entrarFichando(api, llave, base.pinDe(ROSA, 'bar-centro'), llaveDeLaCaja),
+        ).turno,
+        llave,
+      );
+    const abiertas = () =>
+      comoDuena<{ id: string; cajon: string }>(
+        `select t.id::text as id, c.nombre as cajon from estook.turno_de_caja t
+           join estook.cajon c on c.id = t.cajon_id
+          where t.local_id = $1 and t.cerrada_en is null order by t.abierta_en`,
+        [barCentro],
+      );
+    if ((await abiertas()).length === 0) {
+      losDatos(
+        await api.ejecutar(await enLaCaja(ROSA), 'abrir_caja', {
+          turno_id: crypto.randomUUID(),
+          contado: { '5000': 3 },
+        }),
+      );
+    }
+    const primera = (await abiertas())[0]?.id;
+    const segunda = crypto.randomUUID();
+    losDatos(
+      await api.ejecutar(await con(otraCaja), 'abrir_caja', {
+        turno_id: segunda,
+        contado: { '5000': 1 },
+      }),
+    );
+    // La segunda se abrió después, aunque por su nombre saldría la primera.
+    expect((await abiertas()).map((a) => a.id)).toEqual([primera, segunda]);
+
+    const enQueCaja = async (mesa: number) => {
+      const { cuenta } = await unaMesaPedida(mesa);
+      losDatos(
+        await api.ejecutar(await con(comandero), 'cobrar', {
+          cobro_id: crypto.randomUUID(),
+          cuenta_id: cuenta,
+          que: 'toda',
+          importe: 4000,
+          pagos: [{ forma: 'tarjeta', importe: 4000 }],
+        }),
+      );
+      const [cobro] = await comoDuena<{ turno_id: string }>(
+        `select turno_id::text as turno_id from estook.cobro where cuenta_id = $1`,
+        [cuenta],
+      );
+      return cobro?.turno_id;
+    };
+    expect(await enQueCaja(0)).toBe(primera);
+
+    // La caja de centro es la principal: si está abierta, va a ella.
+    await comoDuena(
+      `update estook.terminal t set centro_en = array['192.168.1.20:47100'], centro_visto_en = now()
+         from estook.turno_de_caja x where x.id = $1 and t.cajon_id = x.cajon_id`,
+      [segunda],
+    );
+    expect(await enQueCaja(0)).toBe(segunda);
+
+    losDatos(
+      await api.ejecutar(await con(otraCaja), 'cerrar_caja', {
+        turno_id: segunda,
+        contado: { '5000': 1 },
+        datafono: null,
+        para_manana: 5000,
+      }),
+    );
+    expect(await enQueCaja(0)).toBe(primera);
+  }, 30_000);
+});

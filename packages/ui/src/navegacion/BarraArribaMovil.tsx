@@ -2,7 +2,13 @@ import type { ReactNode } from 'react';
 import { usarHaBajado } from '../ganchos/usarHaBajado.ts';
 import { IconoBuscar } from '@estook/iconos';
 import { etiquetaDeLaCampana, etiquetaDelChat } from '@estook/dominio';
-import { ElBocadillo, LaCampana } from './LaCampana.tsx';
+import {
+  avisosDeUnLocal,
+  ElBocadillo,
+  EnLosOtros,
+  LaCampana,
+  losDeLosOtros,
+} from './LaCampana.tsx';
 import { clases } from '../clases.ts';
 import { Avatar } from '../componentes/Tarjeta.tsx';
 import { LogoDelLocal } from './LogoDelLocal.tsx';
@@ -70,7 +76,12 @@ export interface BarraArribaMovilProps {
     readonly logo: string | null;
     readonly colorDeMarca: string | null;
   } | null;
-  readonly locales: readonly { readonly id: string; readonly nombre: string }[];
+  /** Sus locales; `sinLeer`, los avisos que esperan en cada uno de los otros (0199). */
+  readonly locales: readonly {
+    readonly id: string;
+    readonly nombre: string;
+    readonly sinLeer?: number;
+  }[];
   readonly alCambiarDeLocal: (id: string) => void;
   /**
    * El logo y el nombre del local llevan al Panel (Richi, 3-oct): «es más rápido para
@@ -270,9 +281,11 @@ function DondeEstas({
         {locales.map((l) => (
           <option key={l.id} value={l.id}>
             {l.nombre}
+            {(l.sinLeer ?? 0) > 0 && ` · ${avisosDeUnLocal(l.sinLeer ?? 0)}`}
           </option>
         ))}
       </select>
+      <EnLosOtros cuantos={losDeLosOtros(locales, local.id)} />
     </div>
   );
 }

@@ -75,7 +75,7 @@ import type { Cobrado, CobroDejadoEnLaCaja } from './tipos.ts';
 import { LaVentanaDeCobrar } from './LaVentanaDeCobrar.tsx';
 import { apuntarQuienAbrioElCajon, mirarElCajonYa } from '../ganchos/usarElCajon.ts';
 
-/** Una caja abierta del local, para elegir en cuál va un cobro de la mesa (0145). */
+/** Una caja abierta del local, como la dice una API de antes de la 0199. */
 interface UnaCajaAbierta {
   readonly turnoId: string;
   readonly nombre: string;
@@ -283,12 +283,6 @@ export function Cobrar({
   const [losTickets, setLosTickets] = useState<readonly string[]>([]);
   const [dejado, setDejado] = useState<CobroDejadoEnLaCaja | null>(null);
   const [abriendoLaCaja, setAbriendoLaCaja] = useState(false);
-  /** Con más de una caja abierta, en cuál va lo que se cobra en la mesa. */
-  const [turnoElegido, setTurnoElegido] = useState<string | undefined>(undefined);
-  const [elegirCaja, setElegirCaja] = useState<{
-    readonly cajas: readonly UnaCajaAbierta[];
-    readonly reintentar: (turnoId: string) => void;
-  } | null>(null);
 
   if (mesa === undefined || caja.isLoading || caja.data === undefined) {
     return caja.error === null ? <Cargando que="la cuenta" /> : <ErrorDeLaCaja />;
@@ -654,7 +648,7 @@ export function Cobrar({
     lo: LoQueSeCobra,
     importe: number,
     pagos: readonly UnPago[],
-    turnoId: string | undefined = turnoElegido,
+    turnoId?: string,
     dePropina = 0,
   ) {
     const elEfectivoALaCaja = enLaMesa && pagos.some((p) => p.forma === 'efectivo');
@@ -707,13 +701,26 @@ export function Cobrar({
       }
       return;
     }
-    const respuesta = await cliente.ejecutar<Cobrado>('cobrar', {
-      cobro_id: cobroId,
-      ...queCubre,
-      pagos,
-      ...(enLaMesa && turnoId !== undefined ? { turno_id: turnoId } : {}),
-      ...(dePropina > 0 ? { propina: dePropina } : {}),
-    });
+    const elMismo = { claveDeIdempotencia: crypto.randomUUID() as string };
+    const pedirlo = () =>
+      cliente.ejecutar<Cobrado>(
+        'cobrar',
+        {
+          cobro_id: cobroId,
+          ...queCubre,
+          pagos,
+          ...(enLaMesa && turnoId !== undefined ? { turno_id: turnoId } : {}),
+          ...(dePropina > 0 ? { propina: dePropina } : {}),
+        },
+        elMismo,
+      );
+    let respuesta = await pedirlo();
+    // **No contestó a tiempo** (0199): casi siempre ya está cobrado y lo que tarda es lo de después (el
+    // envío del ticket). Se pregunta otra vez con la misma clave antes de seguir sin internet: la caja
+    // que firma sus tickets (0159) haría otro.
+    if (!respuesta.ok && respuesta.error.codigo === 'sin_conexion' && navigator.onLine) {
+      respuesta = await pedirlo();
+    }
     setOcupado(false);
     if (respuesta.ok) {
       // El aviso del cajón abierto dice quién lo abrió (0179).
@@ -741,17 +748,12 @@ export function Cobrar({
       await recargar();
       return;
     }
-    // Con más de una caja abierta, se elige en cuál va, y se cobra con el mismo id.
+    // **«¿En qué caja va?» ya no se pregunta** (0199): la elige Estook. Una API de antes aún contesta
+    // con las cajas abiertas: se cobra en la primera, con el mismo id, sin parar a nadie.
     const cajas = respuesta.error.detalle?.['cajas'];
-    if (enLaMesa && Array.isArray(cajas)) {
-      setElegirCaja({
-        cajas: cajas as UnaCajaAbierta[],
-        reintentar: (elegido) => {
-          setTurnoElegido(elegido);
-          setElegirCaja(null);
-          void cobrar(lo, importe, pagos, elegido);
-        },
-      });
+    const primera = Array.isArray(cajas) ? (cajas as UnaCajaAbierta[])[0] : undefined;
+    if (enLaMesa && turnoId === undefined && primera !== undefined) {
+      await cobrar(lo, importe, pagos, primera.turnoId, dePropina);
       return;
     }
     // **Se cortó justo ahora** (0157): el mismo cobro, sin internet y con la misma clave. Si llegó a
@@ -916,37 +918,6 @@ export function Cobrar({
           >
             Listo
           </button>
-        </div>
-      </Marco>
-    );
-  }
-
-  // ── En qué caja va, si hay más de una abierta ────────────────────────────────────
-  if (elegirCaja !== null) {
-    return (
-      <Marco
-        titulo={mesa.titulo}
-        alVolver={() => {
-          setElegirCaja(null);
-        }}
-      >
-        <div className="flex max-w-[30rem] flex-col gap-e3">
-          <h2 className="text-pantalla font-bold">¿En qué caja va?</h2>
-          <p className="text-texto-suave">
-            Hay más de una caja abierta. Se queda elegida para los demás cobros.
-          </p>
-          {elegirCaja.cajas.map((cj) => (
-            <button
-              key={cj.turnoId}
-              type="button"
-              onClick={() => {
-                elegirCaja.reintentar(cj.turnoId);
-              }}
-              className="min-h-toque-cocina rounded-[16px] relieve-fuerte text-seccion font-bold"
-            >
-              {cj.nombre}
-            </button>
-          ))}
         </div>
       </Marco>
     );
@@ -1452,7 +1423,7 @@ export function Cobrar({
                   { que: 'toda' },
                   queda,
                   [{ forma: 'efectivo', importe: aPagar, entregado: entregadoAhora }],
-                  turnoElegido,
+                  undefined,
                   cambio > 0 ? Math.min(propina, cambio) : 0,
                 )
               }

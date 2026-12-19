@@ -42,6 +42,19 @@ import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 
 export type ComoSeAvisa = 'juntar' | 'de_nuevo';
 
+/**
+ * **En qué local se mira la campana** (0199): el de la sesión, o ninguno en el conjunto de la cadena.
+ */
+export function dondeEsta(contexto: Contexto): {
+  readonly organizacionId: string | null;
+  readonly localId: string | null;
+} {
+  return {
+    organizacionId: contexto.sesion?.organizacionId ?? null,
+    localId: contexto.sesion?.localId ?? null,
+  };
+}
+
 export interface AvisoQueSeDa {
   readonly tipo: TipoDeAviso;
   readonly organizacionId: string;

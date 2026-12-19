@@ -14,6 +14,7 @@ import { clases } from '../clases.ts';
 import { Logo } from '../componentes/Marca.tsx';
 import { Avatar } from '../componentes/Tarjeta.tsx';
 import { LogoDelLocal } from './LogoDelLocal.tsx';
+import { avisosDeUnLocal, EnLosOtros, losDeLosOtros } from './LaCampana.tsx';
 
 /**
  * El menú del ordenador · a la izquierda, y se pliega (la experiencia, 0083).
@@ -63,7 +64,12 @@ export interface MenuDelOrdenadorProps {
     readonly colorDeMarca: string | null;
   } | null;
   readonly organizacion: string;
-  readonly locales: readonly { readonly id: string; readonly nombre: string }[];
+  /** Sus locales; `sinLeer`, los avisos que esperan en cada uno de los otros (0199). */
+  readonly locales: readonly {
+    readonly id: string;
+    readonly nombre: string;
+    readonly sinLeer?: number;
+  }[];
   readonly alCambiarDeLocal: (id: string) => void;
   readonly persona: string;
   readonly fotoDeLaPersona?: string | null;
@@ -327,6 +333,7 @@ function ElLocal({
           className="flex w-full items-center gap-e3 rounded-grande border border-white/[0.07] bg-white/[0.04] px-e3 py-e2 text-left hover:bg-white/[0.07]"
         >
           {dentro}
+          <EnLosOtros cuantos={losDeLosOtros(locales, local.id)} />
           <span className="shrink-0 text-texto-tenue">
             <IconoCambiar size={16} />
           </span>
@@ -361,6 +368,11 @@ function ElLocal({
               )}
             >
               <span className="min-w-0 flex-1 truncate">{otro.nombre}</span>
+              {otro.id !== local.id && (otro.sinLeer ?? 0) > 0 && (
+                <span className="shrink-0 text-etiqueta font-semibold text-mal">
+                  {avisosDeUnLocal(otro.sinLeer ?? 0)}
+                </span>
+              )}
               {otro.id === local.id && (
                 <span aria-hidden className="size-2 rounded-redondo bg-naranja" />
               )}

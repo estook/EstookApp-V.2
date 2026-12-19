@@ -1,7 +1,8 @@
 # 0199 · La lista del 19-dic: fallos y mejoras, por partes, antes de Servicio y Negocio
 
 **Fecha:** 19 de diciembre de 2026
-**Estado:** el plan, escrito. **Sin código**: se programa parte a parte cuando Richi dé el visto bueno.
+**Estado:** el plan, aprobado por Richi el 19-dic con sus respuestas (apartado 10). **La parte 1, construida** (apartado 12),
+menos la marca de bebidas, que espera su maqueta. Las demás, sin código todavía.
 **Sale de:** Richi, 19-dic, con cuatro capturas: «reorganiza esto, traza un plan por puntos y secciones»,
 «es importante no romper otras cosas», «documenta eso y agrega antes de lo siguiente esta lista de mejoras».
 **Cambia el orden de:** la [0193](0193-lo-vendido-por-las-plataformas.md) (Servicio y Negocio era lo siguiente).
@@ -87,13 +88,13 @@ sola: toca los números de todo lo vendido. La 5 y la 6 no bloquean a nadie.
 | **6**  | **Calendario**: que un aviso de un día no corte la línea de uno de varios | Visto en el código (`Equipo.tsx`): cada día ordena su lista por su cuenta                                                                                                                    | Los de varios días, arriba y en la misma fila toda la semana; los sueltos, debajo. Igual en el mes, la semana y el móvil                                                                                               |
 | **7**  | **«Cobro con tarjeta»** no sale en Ajustes hasta tocar algo               | Por reproducir (`Ajustes.tsx`): sale cuando contesta el servidor, y si falla una vez no se repite                                                                                            | Pedirlo al entrar, reintentarlo, y reservar su sitio para que la lista no salte                                                                                                                                        |
 | **8**  | **«La cámara vale»** con un símbolo de congelado                          | Visto en el código: `IconoCongelado`, en dos sitios del Panel                                                                                                                                | El icono del almacén en los dos                                                                                                                                                                                        |
-| **9**  | **El horario de Uber**: «Publicar cambios» en el TPV, de una              | El TPV lo guarda, y hay que ir a Carta online a subirlo (0192). **Uber recibe el horario dentro de la carta entera**                                                                         | «Publicar en Uber Eats» en esa misma pantalla, con su resultado. Si hay cambios de la carta sin subir, lo dice antes. El punto B de las preguntas                                                                      |
+| **9**  | **El horario de Uber**: «Publicar cambios» en el TPV, de una              | El TPV lo guarda, y hay que ir a Carta online a subirlo (0192). **Uber recibe el horario dentro de la carta entera**                                                                         | Un botón **«Guardar»** que lo guarda **y lo sube solo** a Uber, sin tocar nada más de la carta (el punto B del apartado 10)                                                                                            |
 | **10** | **Productos y precios**: el botón «Bebidas» casi no se ve                 | Un botón blanco sin icono                                                                                                                                                                    | Con su copa y su color, en la maqueta                                                                                                                                                                                  |
 | **11** | **Las bebidas, en Secciones**: ordenarlas, pero opacas                    | Se editan en dos sitios                                                                                                                                                                      | Salen atenuadas: se arrastran, y al tocarlas llevan a «Bebidas»                                                                                                                                                        |
 | **12** | **El ron Brugal** pregunta cosas sin sentido                              | Visto en el código (`HojaDeBoton`): la hoja es la de cualquier plato y enseña **todos** los grupos del local. «¿Con qué?» y «¿Con qué? · Red Label» son los refrescos de dos copas distintas | Una hoja propia para la copa: su precio, la dosis y **sus refrescos**, con su buscador. Sin «Se vende a peso» ni grupos ajenos. Si dos copas comparten refrescos, pregunta si el cambio es para todas o solo para esta |
 | **13** | **El precio de Uber en la ficha del plato** ya no hace falta              | Está en la ficha y en Carta online: es el mismo dato                                                                                                                                         | Quitar el de las plataformas de la ficha. Los precios ya puestos no se tocan                                                                                                                                           |
 
-**Qué vigilar**: en el 9, el tope de subidas y lo que Uber rechace; en el 12, que el refresco siga bajando del
+**Qué vigilar**: en el 9, el tope de subidas, lo que Uber rechace y **no llevarse por delante** lo que la carta tenga sin subir; en el 12, que el refresco siga bajando del
 almacén y que cambiarlo no altere lo ya vendido; en el 13, Análisis, «te quedan» y la carta que se sube.
 
 ## 4 · Parte 3 · Compras (muy urgente)
@@ -203,11 +204,12 @@ aprobadas: las de «otras fechas» y las rechazadas están guardadas, pero no se
 
 - **Por qué solo sale una persona**: visto en el código, la lista enseña a quien tiene su ficha laboral rellena, y nunca
   a uno mismo.
-- **Qué se hará**: **todo el equipo, mes a mes**, con quién la tiene y a quién le falta, y subirla a cada uno o todas de
-  golpe. A quien le falte la ficha, se dice y se lleva a ella. **Un interruptor** en Ajustes para quien no lleve aquí las
-  nóminas. Y la página, rediseñada.
-- **Qué vigilar**: son datos delicados. Siguen viéndolas solo quien lleva los datos del equipo y cada uno la suya; apagarlo
-  las esconde, **no borra ninguna**.
+- **Qué se hará** (Richi, 19-dic; el punto A del apartado 10): **«Subir una nómina»**, que pregunta **de quién es**, de qué mes
+  y el documento, y la guarda. La lista, **todo el equipo mes a mes**, con quién la tiene y a quién le falta, también quien no
+  tiene la ficha rellena. «Subir las del mes» (un PDF con todas, que se reparten) se queda. **Sin interruptor en Ajustes.**
+- **La nómina no es el contrato**: son dos documentos, cada uno en su sitio y con su nombre. La nómina, **solo en documento**.
+- **Qué vigilar**: son datos delicados. Las ven quien lleva los datos del equipo y cada uno **la suya**; subirla a quien no es
+  se puede corregir; y el aviso «ya tienes tu nómina» llega solo a esa persona.
 
 ## 7 · Parte 6 · Los menús, las fotos y el alta
 
@@ -223,10 +225,10 @@ sirvan también en M11 (la carta para imprimir), sin dibujarlos dos veces.
 Al tocar la foto, junto a «Cambiar» y «Quitar», **«Elige de nuestras fotos»**, por categorías (entrantes, primeros, segundos,
 postres y bebidas) y con buscador. **Dos cuidados**:
 
-- **Las marcas.** Las licencias de [Unsplash](https://unsplash.com/terms) y [Pexels](https://pexels.com/terms-of-service), leídas
-  en un buscador el 19-dic, dejan fuera los logos y las marcas para uso comercial. Una botella de Coca-Cola de su banco no
-  serviría. Se propone el refresco en su vaso, sin marca, y que quien quiera la botella suba su foto. **[VERIFICAR]** las
-  condiciones enteras antes de elegir el banco.
+- **Las marcas.** Las de un banco de fotos no valen: las licencias de [Unsplash](https://unsplash.com/terms) y
+  [Pexels](https://pexels.com/terms-of-service), leídas en un buscador el 19-dic, dejan fuera los logos. **Se usan los logos que
+  dio Richi** (el punto C del apartado 10), y solo en la bebida de esa marca: la ley deja nombrar el producto de otro para decir
+  cuál es, con usos leales ([lo investigado](../legal/lo-investigado.md)). **[VERIFICAR]** las condiciones enteras del banco.
 - **La foto no es la de su plato.** Se dice al elegirla, y para Uber tiene que medir 320 px o más.
 
 ### 25 · El código de vendedor, en su propio paso
@@ -255,16 +257,26 @@ no vale no frena el alta; y la comisión del vendedor.
 5. **La migración, si la hay, se puede deshacer**, y la versión de antes sigue funcionando sin ella.
 6. **Sus pasos para Richi** y una pausa: no se empieza la siguiente con un fallo de la anterior.
 
-## 10 · Lo que se pregunta a Richi
+## 10 · Lo que contestó Richi (19-dic)
 
-Lo que no está aquí se hace como está escrito arriba.
+**A · Las nóminas** (punto 22). «No hacerla activable en Ajustes, es complicarlo demasiado»: se elige de quién es al subirla,
+se guarda y cada uno ve la suya. «No es lo mismo nómina del mes que el contrato». Fuera el interruptor y la sección «Equipo».
 
-| Letra | La pregunta                                                                                    | La recomendación                                                                                    |
-| ----- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **A** | El punto 22 dice «la nueva opción empleados en ajustes antes dicha», y no está en la lista     | Una sección **«Equipo»** en Ajustes que junte las nóminas, llegar tarde, las pausas y los objetivos |
-| **B** | Al publicar el horario desde el TPV, Uber recibe la carta entera. ¿Y si hay platos sin subir?  | Que diga «También se subirán 3 cambios de la carta» y se confirme                                   |
-| **C** | Las fotos de marcas, que las licencias no dejan usar                                           | Bebidas sin marca en nuestras fotos, y la botella de marca, con la foto de cada local               |
-| **D** | El lector de códigos: qué iPhone, si es en Safari o con Estook instalado, y qué hace al fallar | Con un vídeo corto basta                                                                            |
+**B · El horario de Uber** (punto 9). Pidió un botón «Guardar» y un texto que diga dónde subirlo, «o buscar otra forma más
+óptima y automática; tú dirás cuál es la mejor forma, no quiero una chapuza». **La mejor es que se suba solo**: Uber solo acepta
+la carta entera, pero deja leer la que tiene. Al guardar, Estook lee la de Uber, le cambia **solo el horario** y la devuelve: lo
+que la carta tenga sin subir sigue sin subir. Si nunca se ha subido la carta, se guarda y va con la primera. Si Uber falla:
+«Guardado, pero no ha llegado a Uber», con «Reintentar» y la ruta escrita («en Estook: Carta › Carta online › Uber Eats ›
+Subir a Uber Eats»), que sirve también con el TPV bloqueado.
+
+**C · Las fotos de marcas** (punto 24). Dejó una carpeta con los logos: 7Up, Coca-Cola (normal, light y zero), Fanta (naranja y
+limón), Kas (naranja y limón), Lipton, Nestea, Pepsi (dos versiones y Zero), Red Bull y Schweppes. **Dos son pequeños para
+Uber**, que pide 320 px: Schweppes (225) y Coca-Cola light (250). Faltan, si los quiere: Aquarius, Fuze Tea, Sprite, las
+cervezas y las aguas.
+
+**D · El lector** (punto 17). En Safari: «a veces no lee y otras tarda mucho, pero otras lo hace rapidísimo». Encaja con lo visto
+en el código (la cámara sin pedir calidad ni enfoque, y la imagen entera en cada lectura). **Por comprobar** en la parte 3, con
+códigos de verdad.
 
 ## 11 · Lo que decidió la IA
 
@@ -273,3 +285,35 @@ Lo que no está aquí se hace como está escrito arriba.
 3. **Lo que espera a «Marcha» ya baja** al mandarlo, y vuelve sin preguntar (punto 18).
 4. **La auditoría de Estook TPV sigue en su sitio**, después de Servicio y Negocio. Antes de pasar a la parte 5 se repasan
    juntas la 3 y la 4, que son las que mueven el almacén.
+
+## 12 · La parte 1, construida (19-dic)
+
+Sin migración y sin caja nueva. La web y la API aguantan cada una la versión anterior de la otra.
+
+**1 · La venta rápida.** El número de la cuenta se guarda **antes** de mandar y se repite hasta que Estook contesta. Si ya estaba
+hecho, se sigue por el cobro de esa venta; si está en una mesa, se abre la mesa. **El TPV no espera más de 20 segundos** (60 con
+Uber, Glovo y los PDF): al pasarse, sigue como sin internet, con los mismos números. Y las cuentas vacías se deshacen solas a los
+dos minutos, **también las que ya había**.
+
+**2 · «¿En qué caja va?»**, fuera. Con varias abiertas, a **la caja de centro** y, si no la hay, a la que se abrió antes.
+
+**4 · «Sala»**, la primera y la que se abre. «Ahora», a su lado, con su número.
+
+**5 · Los avisos, por local.** La campana cuenta los del local en que se está y los de la empresa. En el menú de locales, un punto
+y cuántos hay en los otros. «Leer todos», solo los que se ven. Y el aviso del móvil se abre **en su local**.
+
+**Lo que mira esto (efecto rebote)**: el resto de lo personal. El chat y el tablón ya iban por local; los fichajes, las horas y
+las notas son de la persona en todos sus locales, a propósito. La caja del cobro la leen el cierre, retirar, devolver y cambiar
+la forma de pago: guardan la misma que antes, elegida de otra manera.
+
+**Lo que decidió la IA en la parte 1**:
+
+1. **El tope de espera, solo en el TPV.** En Estook, subir un PDF o preguntar a Fogón tarda más de 20 segundos y está bien.
+2. **«Se mandaron y no se han cobrado» pasa a «Pendientes de cobrar»**, que dice qué es.
+3. **Al cobrar, una segunda pregunta antes de seguir sin internet.** Si Estook no contesta, se le pide otra vez con la misma
+   clave: casi siempre ya está cobrado y contesta con su ticket. Sin esto, la caja que firma sus tickets (0159) haría otro.
+4. **Con el ticket mandándose, no se toca**: lo añadido en ese momento se perdía.
+5. **Una vacía que Estook no deja deshacer** (tuvo platos y se quitaron) se sigue enseñando, para cerrarla a mano.
+
+**La maqueta del punto 3**: [la marca de bebidas en la mesa](../maquetas/la-marca-de-bebidas-en-la-mesa.html). En el móvil, la copa y
+la campanita asoman por fuera de la mesa: por dentro tapaban los minutos. **Se programa cuando Richi la apruebe.**

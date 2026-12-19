@@ -112,8 +112,18 @@ export interface LoQueHizoElMovil {
   readonly hechos: number;
 }
 
+/**
+ * **El aviso se abre en su local** (0199): a dónde lleva, con el local en la dirección. Quien lleva dos
+ * tocaba un aviso de uno y se abría en el otro, donde ese pedido no está. La app de antes lo ignora.
+ */
+export function enSuLocal(ir: string, localId: string | null): string {
+  if (localId === null) return ir;
+  return `${ir}${ir.includes('?') ? '&' : '?'}en_local=${localId}`;
+}
+
 interface AvisoPendiente {
   readonly id: string;
+  readonly local_id: string | null;
   readonly persona_id: string;
   readonly tipo: TipoDeAviso;
   readonly clave: string;
@@ -203,7 +213,8 @@ async function mandarLosAvisosAlMovil(contexto: Contexto): Promise<{
   const hecho = { mandados: 0, esperan: 0, alCorreo: 0 };
 
   const pendientes = await contexto.sql<AvisoPendiente[]>`
-    select a.id, a.persona_id, a.tipo, a.clave, a.titulo, a.detalle, a.ir,
+    select a.id, a.persona_id, a.local_id::text as local_id, a.tipo, a.clave, a.titulo, a.detalle,
+           a.ir,
            to_char(a.actualizado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as actualizado_en,
            a.movil_intentos, coalesce(l.zona_horaria, 'Europe/Madrid') as zona_horaria
       from estook.aviso a
@@ -306,7 +317,7 @@ async function mandarLosAvisosAlMovil(contexto: Contexto): Promise<{
         carga: {
           titulo: aviso.titulo,
           detalle: aviso.detalle,
-          ir: aviso.ir,
+          ir: aviso.ir === null ? null : enSuLocal(aviso.ir, aviso.local_id),
           etiqueta: etiquetaDe(aviso),
           sinLeer: numero,
         },
@@ -320,7 +331,7 @@ async function mandarLosAvisosAlMovil(contexto: Contexto): Promise<{
         carga: {
           titulo: primero.titulo,
           detalle: primero.detalle,
-          ir: primero.ir,
+          ir: primero.ir === null ? null : enSuLocal(primero.ir, primero.local_id),
           etiqueta: etiquetaDe(primero),
           sinLeer: numero,
         },
@@ -330,8 +341,18 @@ async function mandarLosAvisosAlMovil(contexto: Contexto): Promise<{
       const resumen = resumenParaElMovil(resto.map((a) => a.titulo));
       envios.push({
         avisos: resto,
-        // Al tocarlo se abre la campana, donde están todos.
-        carga: { ...resumen, ir: '/?hacer=avisos', etiqueta: 'estook-resumen', sinLeer: numero },
+        // Al tocarlo se abre la campana, donde están todos: si son del mismo local, en ese.
+        carga: {
+          ...resumen,
+          ir: enSuLocal(
+            '/?hacer=avisos',
+            resto.every((a) => a.local_id === resto[0]?.local_id)
+              ? (resto[0]?.local_id ?? null)
+              : null,
+          ),
+          etiqueta: 'estook-resumen',
+          sinLeer: numero,
+        },
         urgente: resto.some((a) => URGENTES.has(a.tipo)),
       });
     }
@@ -431,6 +452,7 @@ const LO_QUE_VALE_EL_CHAT = 12 * HORA;
 const LO_QUE_ESPERA_EL_CHAT = DIAS_QUE_ESPERA_UN_AVISO * 24 * HORA;
 
 interface ChatPendiente {
+  readonly local_id: string;
   readonly persona_id: string;
   readonly canal_id: string;
   readonly cuantos: number;
@@ -623,7 +645,7 @@ async function mandarElChatAlMovil(
   const pendientes = await contexto.sql<ChatPendiente[]>`
     select c.persona_id, c.canal_id, c.cuantos, c.le_mencionan, c.intentos, c.por_correo,
            to_char(c.creado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as creado_en,
-           can.tipo::text as tipo, can.nombre, coalesce(l.zona_horaria, 'Europe/Madrid') as zona_horaria,
+           can.local_id::text as local_id, can.tipo::text as tipo, can.nombre, coalesce(l.zona_horaria, 'Europe/Madrid') as zona_horaria,
            m.autor_id::text as autor_id, m.texto, m.adjunto_tipo, m.adjunto_nombre, m.adjunto_segundos,
            m.tarjeta ->> 'tipo' as tarjeta, m.borrado_en is not null as borrado
       from estook.chat_al_movil c
@@ -728,7 +750,7 @@ async function mandarElChatAlMovil(
               {
                 titulo: dice.titulo,
                 detalle: dice.detalle,
-                ir: `/chat/${p.canal_id}`,
+                ir: enSuLocal(`/chat/${p.canal_id}`, p.local_id),
                 etiqueta: `chat:${p.canal_id}`,
                 sinLeer: numero,
               },

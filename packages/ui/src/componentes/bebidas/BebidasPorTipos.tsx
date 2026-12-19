@@ -53,6 +53,7 @@ export function BebidasPorTipos<S extends SeccionDeLaCarta, P extends BebidaDeLa
   tieneLapiz,
   tipoInicial = null,
   cambiarDeTipo,
+  aviso,
 }: {
   readonly datos: CartaDeBebidas<S, P>;
   readonly costeDe: ReadonlyMap<string, CosteDeLaBebida>;
@@ -70,6 +71,8 @@ export function BebidasPorTipos<S extends SeccionDeLaCarta, P extends BebidaDeLa
     readonly cliente: ClienteDeFacturas;
     readonly alCambiado: () => Promise<void> | void;
   };
+  /** Lo que se dice entre los tipos y las bebidas (0199, punto 24: «Tenemos la foto de 7…»). */
+  readonly aviso?: ReactNode;
 }) {
   const conCostes = veCostes && costeDe.size > 0;
   const { tipos, sinTipo } = lasBebidasPorTipos(datos);
@@ -113,6 +116,8 @@ export function BebidasPorTipos<S extends SeccionDeLaCarta, P extends BebidaDeLa
           ))}
         </nav>
       )}
+
+      {aviso}
 
       <div className="columns-1 gap-e4 lg:columns-2">
         {visibles.map((t) => {

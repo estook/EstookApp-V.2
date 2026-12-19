@@ -23,6 +23,7 @@ import {
 import { LaCartaOnline, LaCartaSubida } from '@estook/ui/carta-online';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarSesion } from '../sesion/Sesion.tsx';
+import { guardarEnOrden } from '../ganchos/guardarEnOrden.ts';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { TuCartaSubida } from '../pantallas/TuCartaSubida.tsx';
 import { TuCartaYSuQr } from '../pantallas/TuCartaYSuQr.tsx';
@@ -56,30 +57,26 @@ export function TuCartaOnline() {
   const [ingles, setIngles] = useState(false);
   const [verla, setVerla] = useState(false);
   const traduciendo = useRef(false);
+  // Dos cambios seguidos no se pisan: la respuesta del primero no borra el segundo.
+  const [guardado] = useState(() => guardarEnOrden<AjustesDeLaCartaOnline>());
 
   useEffect(() => {
     if (datos === undefined) return;
-    setAjustes(datos.ajustes);
+    if (guardado.leido(datos.ajustes)) setAjustes(datos.ajustes);
     setVista((antes) => antes ?? datos.ajustes.abre);
-  }, [datos]);
+  }, [datos, guardado]);
 
   const refrescar = () => cache.invalidateQueries({ queryKey: ['la_carta_online'] });
 
-  async function guardar(nuevos: AjustesDeLaCartaOnline) {
-    const antes = ajustes;
-    setAjustes(nuevos);
+  function guardar(parte: Partial<AjustesDeLaCartaOnline>) {
     setError(null);
-    const hecho = await cliente.ejecutar<AjustesDeLaCartaOnline>(
-      'guardar_la_carta_online',
-      paraGuardar(nuevos),
-    );
-    if (!hecho.ok) {
-      setError(hecho.error);
-      setAjustes(antes);
-      return;
-    }
-    setAjustes(hecho.datos);
-    void refrescar();
+    void guardado.cambiar(parte, {
+      mandar: (todo) =>
+        cliente.ejecutar<AjustesDeLaCartaOnline>('guardar_la_carta_online', paraGuardar(todo)),
+      pintar: setAjustes,
+      alGuardar: () => void refrescar(),
+      alFallar: setError,
+    });
   }
 
   // Fogón traduce lo que falta al abrir (y al encender el inglés): un crédito por cada 40 textos.
@@ -101,7 +98,7 @@ export function TuCartaOnline() {
   useEffect(() => {
     if (ajustes === null || datos?.puedeEditar !== true) return;
     if (vista === 'subida' && tieneSubida && ajustes.abre === 'estook') {
-      void guardar({ ...ajustes, abre: 'subida' });
+      guardar({ abre: 'subida' });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando aparece la carta subida
   }, [tieneSubida, vista]);
@@ -121,7 +118,7 @@ export function TuCartaOnline() {
   const puede = datos.puedeEditar;
   const carta = laQueSeEnsena(datos.carta, ajustes);
   const cambiar = (parte: Partial<AjustesDeLaCartaOnline>) => {
-    if (puede) void guardar({ ...ajustes, ...parte });
+    if (puede) guardar(parte);
   };
   const elegirLaVista = (nueva: 'estook' | 'subida') => {
     setVista(nueva);

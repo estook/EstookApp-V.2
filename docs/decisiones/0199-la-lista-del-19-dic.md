@@ -402,4 +402,6 @@ leen igual. La ficha del almacén usa la misma pieza y sigue como estaba. La lis
 2. **Con Uber Eats activo, se avisa de que puede no aceptar un logo**: sus normas no dejan logotipos sueltos en la foto de un artículo
    (lo investigado, F9). Por eso la maqueta decía «En tu carta y en Uber Eats» y la app dice «En tu carta online».
 3. **No hay croquetas, tortilla, bravas ni calamares**: no salió una foto de verdad con licencia. Si Richi da las suyas, se añaden.
-4. **El precio ya no se parte** en la lista de Bebidas: el «€» caía a otra línea en una tarjeta estrecha.
+4. **De paso, dos cambios seguidos en Carta online ya no se pisan** (lección 345): poner el envío y el mínimo rápido podía perder el
+   envío. Venía de la 0194 y lo sacó GitHub.
+5. **El precio ya no se parte** en la lista de Bebidas: el «€» caía a otra línea en una tarjeta estrecha.

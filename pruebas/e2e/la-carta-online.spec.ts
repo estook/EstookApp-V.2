@@ -135,9 +135,23 @@ test('Para llevar y el diseño se guardan al momento y salen en la carta del QR'
     await llevar.click();
     await expect.poll(async () => (await laDelQr(page.request))?.paraLlevar).toBeNull();
   }
+  // La respuesta del interruptor llega **después** de poner el envío y antes del mínimo: así se
+  // perdía el envío (lección 345), y sin esto solo pasaba una vez de muchas.
+  const GUARDAR = '**/comandos/guardar_la_carta_online';
+  await page.route(
+    GUARDAR,
+    async (ruta) => {
+      const respuesta = await ruta.fetch();
+      await new Promise((listo) => setTimeout(listo, 700));
+      await ruta.fulfill({ response: respuesta });
+    },
+    { times: 1 },
+  );
+  const laPrimera = page.waitForRequest(GUARDAR);
   await llevar.click();
   await botones.getByLabel('Envío').fill('2');
   await botones.getByLabel('Envío').press('Tab');
+  await (await (await laPrimera).response())?.finished();
   await botones.getByLabel('Mínimo').fill('20');
   await botones.getByLabel('Mínimo').press('Tab');
   await expect(botones.getByLabel('Mínimo')).toHaveValue('20,00 €');

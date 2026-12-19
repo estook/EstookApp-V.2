@@ -192,6 +192,29 @@ describe('cómo se lee la cuenta', () => {
     expect(grupos[3]?.lineas[0]).toMatchObject({ nombre: 'Tarta', nueva: true, pase: 3 });
   });
 
+  it('los cafés y las copas, detrás de los pases, también el del menú (0185, 5.4)', () => {
+    const mesa = unaMesa({
+      platos: [
+        plato({ platoId: 'cafe', nombre: 'Cortado', destino: 'barra', pase: null }),
+        plato({
+          platoId: 'cafe',
+          nombre: 'Café del menú',
+          destino: 'barra',
+          pase: null,
+          parteDe: 'm',
+        }),
+        plato({ platoId: 'cana', nombre: 'Caña', destino: 'barra', pase: null }),
+        plato({ nombre: 'Croquetas', pase: 1 }),
+      ],
+    });
+    const grupos = losGruposDeLaCuenta(mesa, [], new Set(['cafe']));
+    expect(grupos.map((g) => [g.clave, g.lineas.map((l) => l.nombre)])).toEqual([
+      ['bebidas', ['Caña']],
+      ['pase-1', ['Croquetas']],
+      ['al_final', ['Cortado', 'Café del menú']],
+    ]);
+  });
+
   it('el pase de fábrica: P1 en una mesa sin nada, y si no, el último abierto con algo', () => {
     expect(elPaseDeFabrica(unaMesa({}), [])).toBe(1);
     const mesa = unaMesa({ platos: [plato({ pase: 1 }), plato({ pase: 2 })] });

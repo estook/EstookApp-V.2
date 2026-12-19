@@ -8,6 +8,7 @@ import {
   IconoCajon,
   IconoEntrar,
   IconoFogon,
+  IconoImprimir,
   IconoInicio,
   IconoMoto,
   IconoNota,
@@ -43,6 +44,8 @@ import {
   lasColumnasDeLlevar,
   loQueLaCocinaNoHaTachado,
   loDeDebajo,
+  loQueSeHaReimpreso,
+  type LoReimpreso,
 } from './logica.ts';
 import { LaCocinaNoHaAcabado } from './LaCocinaNoHaAcabado.tsx';
 import {
@@ -83,6 +86,9 @@ import {
  * despliega su comanda ahí mismo** (Richi, 14-dic, 0187): lo que va en la bolsa, bebidas incluidas, sin
  * entrar en la cuenta; dentro, «Abrir la cuenta». En el móvil y la tablet de pie, las tres columnas en
  * pestañas.
+ *
+ * **La impresora de cada tarjeta** de En curso y de Acabados (0185, 7) vuelve a sacar la comanda y el
+ * ticket, en copia: se atascó el papel, se manchó o el repartidor pide otro.
  *
  * **Sin marcar nada** (0187): «Pedido listo» y «Pedido entregado» preguntan solo si la cocina tiene algo
  * sin tachar («La cocina no lo ha marcado como listo»); las bebidas van con el pedido.
@@ -129,6 +135,17 @@ export function ElTableroDeLlevar() {
     const hecho = await ejecutar(nombre, { cuenta_id: p.cuentaId });
     setHaciendo(null);
     if (hecho.ok) setNoticia(dice);
+    else setFallo(hecho.error);
+  }
+
+  /** La impresora de la tarjeta (0185, 7): dice lo que ha salido, que no siempre son los dos papeles. */
+  async function reimprimir(p: PedidoParaLlevar) {
+    setHaciendo(p.cuentaId);
+    setFallo(null);
+    setNoticia(null);
+    const hecho = await ejecutar<LoReimpreso>('reimprimir_el_pedido', { cuenta_id: p.cuentaId });
+    setHaciendo(null);
+    if (hecho.ok) setNoticia(loQueSeHaReimpreso(p, hecho.datos));
     else setFallo(hecho.error);
   }
 
@@ -272,6 +289,13 @@ export function ElTableroDeLlevar() {
         alEntregar={(p) => {
           void entregar(p, false);
         }}
+        alReimprimir={
+          datos.reimprime === true
+            ? (p) => {
+                void reimprimir(p);
+              }
+            : null
+        }
         alRecoger={(p) => {
           if (p.plataforma === 'glovo') {
             void hacer(
@@ -469,6 +493,7 @@ function ElTablero({
   pestana,
   haciendo,
   conTickets,
+  alReimprimir,
   alListo,
   alEntregar,
   alRecoger,
@@ -489,6 +514,8 @@ function ElTablero({
   readonly pestana: 'nuevos' | 'curso' | 'hechos';
   readonly haciendo: string | null;
   readonly conTickets: boolean;
+  /** La impresora de cada tarjeta (0185, 7). Nulo: una API de antes no sabe. */
+  readonly alReimprimir: ((p: PedidoParaLlevar) => void) | null;
   readonly alListo: (p: PedidoParaLlevar) => void;
   readonly alEntregar: (p: PedidoParaLlevar) => void;
   readonly alRecoger: (p: PedidoParaLlevar) => void;
@@ -502,6 +529,12 @@ function ElTablero({
   readonly alCancelarElDeGlovo: (p: PedidoDeGlovoEnNuevos) => void;
 }) {
   const { programados, enCurso, esperan } = lasColumnasDeLlevar(lo, ahora);
+  const elDeReimprimir = (p: PedidoParaLlevar) =>
+    alReimprimir === null
+      ? null
+      : () => {
+          alReimprimir(p);
+        };
   const uber = lo.uber;
   const listoALas = laHoraDeListo(ahora, lo.minutosDePreparacion, uber?.tienda ?? null);
   const conUber = uber?.tienda != null;
@@ -592,6 +625,7 @@ function ElTablero({
           ahora={ahora}
           ambar={lo.minutosDelAmbar}
           haciendo={haciendo === p.cuentaId}
+          alReimprimir={elDeReimprimir(p)}
           alListo={() => {
             alListo(p);
           }}
@@ -612,6 +646,7 @@ function ElTablero({
             key={p.cuentaId}
             p={p}
             haciendo={haciendo === p.cuentaId}
+            alReimprimir={elDeReimprimir(p)}
             alEntregar={() => {
               alEntregar(p);
             }}
@@ -938,6 +973,39 @@ const BOTON_A_LO_ANCHO =
 const EN_VERDE =
   'border border-[color-mix(in_srgb,var(--color-bien)_30%,transparent)] bg-bien-suave text-bien';
 
+/**
+ * **La fila de abajo de la tarjeta** (0185, 7; maqueta del 13-dic): la impresora, cuadrada, a la izquierda
+ * de «Pedido listo» o «Pedido recogido», y el botón en todo lo que queda.
+ */
+function ConLaImpresora({
+  haciendo,
+  alReimprimir,
+  children,
+}: {
+  readonly haciendo: boolean;
+  /** Nulo: la API todavía no sabe (una de antes), y el botón no sale. */
+  readonly alReimprimir: (() => void) | null;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-e2">
+      {alReimprimir !== null && (
+        <button
+          type="button"
+          disabled={haciendo}
+          onClick={sinAbrir(alReimprimir)}
+          title="Reimprimir"
+          aria-label="Reimprimir"
+          className="relieve grid size-11 shrink-0 place-items-center rounded-[12px] text-texto-suave disabled:opacity-60"
+        >
+          <IconoImprimir size={18} aria-hidden />
+        </button>
+      )}
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+}
+
 /** Del pedido de Glovo, sus chips: «Pago en la recogida» (lo paga su repartidor). */
 function LoQuePagaElRepartidor({ p }: { readonly p: PedidoParaLlevar }) {
   if (p.glovo?.pagaElRepartidor !== true) return null;
@@ -953,6 +1021,7 @@ function TarjetaEnCurso({
   ahora,
   ambar,
   haciendo,
+  alReimprimir,
   alListo,
   alMasTiempo,
 }: {
@@ -960,6 +1029,7 @@ function TarjetaEnCurso({
   readonly ahora: number;
   readonly ambar: number;
   readonly haciendo: boolean;
+  readonly alReimprimir: (() => void) | null;
   readonly alListo: () => void;
   readonly alMasTiempo: () => void;
 }) {
@@ -1011,15 +1081,17 @@ function TarjetaEnCurso({
             </button>
           )}
         </div>
-        <button
-          type="button"
-          disabled={haciendo}
-          onClick={sinAbrir(alListo)}
-          className={`${BOTON_A_LO_ANCHO} ${EN_VERDE}`}
-        >
-          <IconoBien size={18} aria-hidden />
-          Pedido listo
-        </button>
+        <ConLaImpresora haciendo={haciendo} alReimprimir={alReimprimir}>
+          <button
+            type="button"
+            disabled={haciendo}
+            onClick={sinAbrir(alListo)}
+            className={`${BOTON_A_LO_ANCHO} ${EN_VERDE}`}
+          >
+            <IconoBien size={18} aria-hidden />
+            Pedido listo
+          </button>
+        </ConLaImpresora>
       </div>
     </Tarjeta>
   );
@@ -1053,12 +1125,14 @@ function TarjetaProgramada({
 function TarjetaQueEspera({
   p,
   haciendo,
+  alReimprimir,
   alEntregar,
   alRecoger,
   alCobrar,
 }: {
   readonly p: PedidoParaLlevar;
   readonly haciendo: boolean;
+  readonly alReimprimir: (() => void) | null;
   readonly alEntregar: () => void;
   readonly alRecoger: () => void;
   readonly alCobrar: (() => void) | null;
@@ -1090,15 +1164,17 @@ function TarjetaQueEspera({
             </Chip>
             {glovo?.pagaElRepartidor === true && <PagoEnLaRecogida />}
           </div>
-          <button
-            type="button"
-            disabled={haciendo}
-            onClick={sinAbrir(alRecoger)}
-            className={`${BOTON_A_LO_ANCHO} ${EN_VERDE}`}
-          >
-            <IconoBien size={18} aria-hidden />
-            {quien === 'local' ? 'Pedido entregado' : 'Pedido recogido'}
-          </button>
+          <ConLaImpresora haciendo={haciendo} alReimprimir={alReimprimir}>
+            <button
+              type="button"
+              disabled={haciendo}
+              onClick={sinAbrir(alRecoger)}
+              className={`${BOTON_A_LO_ANCHO} ${EN_VERDE}`}
+            >
+              <IconoBien size={18} aria-hidden />
+              {quien === 'local' ? 'Pedido entregado' : 'Pedido recogido'}
+            </button>
+          </ConLaImpresora>
         </div>
       </Tarjeta>
     );
@@ -1128,27 +1204,29 @@ function TarjetaQueEspera({
             {p.como === 'domicilio' ? 'Listo para salir' : 'Esperando al cliente'}
           </Chip>
         </div>
-        {p.pagada ? (
-          <button
-            type="button"
-            disabled={haciendo}
-            onClick={sinAbrir(alEntregar)}
-            className={`${BOTON_A_LO_ANCHO} ${EN_VERDE}`}
-          >
-            <IconoBien size={18} aria-hidden />
-            Pedido entregado
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={haciendo || alCobrar === null}
-            title={alCobrar === null ? 'Sin permiso para cobrar' : undefined}
-            onClick={sinAbrir(alCobrar ?? (() => undefined))}
-            className={`${BOTON_A_LO_ANCHO} boton-naranja`}
-          >
-            Cobrar
-          </button>
-        )}
+        <ConLaImpresora haciendo={haciendo} alReimprimir={alReimprimir}>
+          {p.pagada ? (
+            <button
+              type="button"
+              disabled={haciendo}
+              onClick={sinAbrir(alEntregar)}
+              className={`${BOTON_A_LO_ANCHO} ${EN_VERDE}`}
+            >
+              <IconoBien size={18} aria-hidden />
+              Pedido entregado
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={haciendo || alCobrar === null}
+              title={alCobrar === null ? 'Sin permiso para cobrar' : undefined}
+              onClick={sinAbrir(alCobrar ?? (() => undefined))}
+              className={`${BOTON_A_LO_ANCHO} boton-naranja`}
+            >
+              Cobrar
+            </button>
+          )}
+        </ConLaImpresora>
       </div>
     </Tarjeta>
   );

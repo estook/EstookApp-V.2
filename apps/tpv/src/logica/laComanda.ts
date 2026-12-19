@@ -1,7 +1,14 @@
 import { PASE_DEL_POSTRE } from '@estook/dominio';
 import type { LaMesa } from '../datos/tipos.ts';
 import type { Borrador } from './comanda.ts';
-import { deLaApi, delBorrador, type LineaALaVista } from './laCuenta.ts';
+import {
+  CAFES_Y_COPAS,
+  NADA_AL_FINAL,
+  deLaApi,
+  delBorrador,
+  esDelFinal,
+  type LineaALaVista,
+} from './laCuenta.ts';
 import { lasUnidadesPagadas } from './loPagado.ts';
 import { elNombreDeLaPestana, type PestanaDelPase } from './losPases.ts';
 
@@ -13,6 +20,8 @@ import { elNombreDeLaPestana, type PestanaDelPase } from './losPases.ts';
  *
  * - Lo de la barra y lo que no prepara nadie (el pan, lo «tal cual»), en **Bebidas**: es la pestaña
  *   a la que van al tocarlos.
+ * - **Los cafés, las copas y los licores, en «Cafés y copas», siempre el último** (0185, 5.4): se tocan
+ *   como cualquier bebida, van a la barra en cuanto se mandan y no esperan al postre.
  * - Los menús, en **Menús**: la línea que se cobra. Sus platos van a su pase, sin precio.
  * - Lo quitado sale tachado en su sitio, con su motivo, y no suma.
  */
@@ -38,16 +47,20 @@ function elOrden(numero: number): number {
   return numero <= 2 ? numero : numero + 1;
 }
 
-type DeDonde = 'bebidas' | 'menus' | number;
+type DeDonde = 'bebidas' | 'menus' | 'al_final' | number;
 
-function aDondeVa(l: {
-  readonly menuId: string | null;
-  readonly parteDe: string | null;
-  readonly destino: 'cocina' | 'barra' | 'ninguno';
-  readonly pase: number | null;
-}): DeDonde {
+function aDondeVa(
+  l: {
+    readonly platoId: string | null;
+    readonly menuId: string | null;
+    readonly parteDe: string | null;
+    readonly destino: 'cocina' | 'barra' | 'ninguno';
+    readonly pase: number | null;
+  },
+  alFinal: ReadonlySet<string>,
+): DeDonde {
   if (l.menuId !== null && l.parteDe === null) return 'menus';
-  if (l.destino !== 'cocina') return 'bebidas';
+  if (l.destino !== 'cocina') return esDelFinal(l, alFinal) ? 'al_final' : 'bebidas';
   return l.pase ?? 1;
 }
 
@@ -59,7 +72,7 @@ function comoVaElGrupo(
 ): ComoVaElGrupo | null {
   if (donde === 'menus') return null;
   if (mandadas.length === 0) return hayNuevas ? 'nuevo' : null;
-  if (donde === 'bebidas') {
+  if (donde === 'bebidas' || donde === 'al_final') {
     return mandadas.every((l) => l.salio || l.servida) ? 'servido' : 'marcha';
   }
   const pase = mesa?.pases.find((p) => p.numero === donde);
@@ -75,6 +88,8 @@ function comoVaElGrupo(
 export function losPasesDeLaComanda(
   mesa: LaMesa | undefined,
   borrador: Borrador,
+  /** Los platos que salen al final, de la carta (`losDelFinal`). */
+  alFinal: ReadonlySet<string> = NADA_AL_FINAL,
 ): PaseDeLaComanda[] {
   const platos = mesa?.platos ?? [];
   const alergias = mesa?.alergias ?? [];
@@ -92,9 +107,9 @@ export function losPasesDeLaComanda(
   for (const p of platos) {
     const linea = deLaApi(p, alergias, menuDe);
     const cuantas = pagadas.get(p.id);
-    poner(aDondeVa(p), cuantas === undefined ? linea : { ...linea, pagadas: cuantas });
+    poner(aDondeVa(p, alFinal), cuantas === undefined ? linea : { ...linea, pagadas: cuantas });
   }
-  for (const l of borrador) poner(aDondeVa(l), delBorrador(l));
+  for (const l of borrador) poner(aDondeVa(l, alFinal), delBorrador(l));
 
   const orden = [...grupos.keys()].sort((a, b) => peso(a) - peso(b));
   return orden.map((donde) => {
@@ -110,14 +125,12 @@ export function losPasesDeLaComanda(
     return {
       clave: typeof donde === 'number' ? `pase-${String(donde)}` : donde,
       nombre:
-        donde === 'menus'
-          ? 'Menús'
-          : donde === 'bebidas'
-            ? 'Bebidas'
-            : porPases
-              ? elNombreDeLaPestana(donde)
-              : 'Cocina',
-      pestana: donde === 'menus' ? null : donde,
+        typeof donde === 'number'
+          ? porPases
+            ? elNombreDeLaPestana(donde)
+            : 'Cocina'
+          : EL_NOMBRE[donde],
+      pestana: donde === 'menus' ? null : donde === 'al_final' ? 'bebidas' : donde,
       como,
       marchar: typeof donde === 'number' && porPases && como === 'espera' ? donde : null,
       sumaCentimos: vivas.reduce((suma, l) => suma + (l.importeCentimos ?? 0), 0),
@@ -126,9 +139,12 @@ export function losPasesDeLaComanda(
   });
 }
 
+const EL_NOMBRE = { bebidas: 'Bebidas', menus: 'Menús', al_final: CAFES_Y_COPAS } as const;
+
 function peso(donde: DeDonde): number {
   if (donde === 'bebidas') return 0;
   if (donde === 'menus') return 0.5;
+  if (donde === 'al_final') return Number.MAX_SAFE_INTEGER;
   return elOrden(donde);
 }
 

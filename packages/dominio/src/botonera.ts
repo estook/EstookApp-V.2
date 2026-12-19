@@ -294,6 +294,31 @@ export function esElPan(nombre: string): boolean {
   return ES_PAN.test(sinAcentos(nombre).trim().replace(/\s+/g, ' '));
 }
 
+const DEL_FINAL = /(cafe|infusion|copa|coctel|combinado|licor|chupito|digestivo)/;
+
+/**
+ * **Lo que se propone al crear una sección** que no dice cuándo sale («Cafés» a mano o al leer la carta):
+ * al final, si su nombre es de cafés, copas o licores. Las mismas palabras que la migración 0166.
+ */
+export function laSeccionSaleAlFinal(nombre: string): boolean {
+  return DEL_FINAL.test(sinAcentos(nombre));
+}
+
+/**
+ * **Si una bebida sale al final de la comida** (0185, 5.4): los cafés, las copas y los licores. En el
+ * TPV va a su grupo, «Cafés y copas», siempre el último. Manda **lo que dice su tipo** en la Carta
+ * («al final» o «con la comida»); y un café que está en una sección que no es la suya («Bebidas», o sin
+ * sección), por su nombre, que para eso se sabe que es un café.
+ */
+export function saleAlFinalDeLaComida(
+  plato: string,
+  seccion: { readonly nombre: string; readonly saleAlFinal: boolean } | null,
+): boolean {
+  return (
+    seccion?.saleAlFinal === true || laPaginaDeSiempre(plato, seccion?.nombre ?? null) === 'cafes'
+  );
+}
+
 /**
  * **A qué página de siempre va un plato** al traerlo de la carta (0112): el pan y el agua, a
  * «Pan y agua»; los cafés y las infusiones, a «Cafés». **Solo si su sección no es ya la

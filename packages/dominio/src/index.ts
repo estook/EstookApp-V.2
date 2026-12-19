@@ -1345,6 +1345,8 @@ export {
   esElPan,
   esPanOAgua,
   laPaginaDeSiempre,
+  laSeccionSaleAlFinal,
+  saleAlFinalDeLaComida,
   esUnCafe,
   seMontaSolo,
   loQueProponeElNombre,

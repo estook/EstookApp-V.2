@@ -33,6 +33,7 @@ import { ElCatalogo } from '../mesa/ElCatalogo.tsx';
 import { LasLineasDeLaComanda } from '../mesa/LaComanda.tsx';
 import { Cobrar } from '../caja/Cobrar.tsx';
 import { lasUnidades, losPasesDeLaComanda } from '../logica/laComanda.ts';
+import { losDelFinal } from '../logica/laCuenta.ts';
 import {
   alDiaConLaCarta,
   comoPedido,
@@ -214,7 +215,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
       : {};
 
   const mesa = laVentaSinMesa(tipo);
-  const grupos = losPasesDeLaComanda(mesa, borrador);
+  const grupos = losPasesDeLaComanda(mesa, borrador, losDelFinal(carta.data));
   const unidades = lasUnidades(grupos);
   const total = loQueVale(borrador);
   const vacia = borrador.length === 0;

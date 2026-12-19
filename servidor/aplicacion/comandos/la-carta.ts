@@ -6,6 +6,7 @@ import {
   CODIGOS_DE_CANAL,
   COLORES_DE_LA_BOTONERA,
   ICONOS_DE_LA_SECCION,
+  laSeccionSaleAlFinal,
   type CanalDeVenta,
   type CategoriaFiscal,
 } from '@estook/dominio';
@@ -164,7 +165,11 @@ export const crearSeccion = comando<
     `;
     const seccionId = filas[0]?.id;
     if (seccionId === undefined) throw new FalloDeAplicacion('sin_permiso');
-    await guardarElTipoDeBebida(contexto, seccionId, entrada);
+    // Sin decir cuándo sale, lo que propone su nombre (0185, 5.4): «Cafés» a mano o al leer la carta.
+    await guardarElTipoDeBebida(contexto, seccionId, {
+      ...entrada,
+      sale_al_final: entrada.sale_al_final ?? (laSeccionSaleAlFinal(entrada.nombre) || undefined),
+    });
     await anotar(contexto, 'crear', 'seccion_de_carta', seccionId, localId, null, {
       nombre: entrada.nombre,
       ...(entrada.categoria_fiscal === undefined ? {} : { paraHacienda: entrada.categoria_fiscal }),

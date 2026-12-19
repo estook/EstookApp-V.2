@@ -31,11 +31,12 @@ import { losGruposParaServir } from '../logica/loServido.ts';
 import {
   usarAcciones,
   usarAlSegundo,
+  usarLaCarta,
   usarLaMesa,
   usarLasImpresoras,
 } from '../ganchos/usarLaSala.ts';
 import type { CuentaEnElPlano, ElPlano } from '../datos/tipos.ts';
-import { elPase, losGruposDeLaCuenta } from '../logica/laCuenta.ts';
+import { elPase, losDelFinal, losGruposDeLaCuenta } from '../logica/laCuenta.ts';
 import { losPasesQueSeEligen } from '../logica/losPases.ts';
 import { comensales, cuantoLlevan, euros, eurosConSimbolo, losNombres } from '../logica/texto.ts';
 import { Pagado } from './Pagado.tsx';
@@ -245,7 +246,8 @@ export function OpcionesDeLaMesa({
   const toca = cuenta.loSiguiente.que === 'marchar' ? cuenta.loSiguiente.pase : null;
   // Los platos de la mesa: los mismos que dentro de ella (y, desde dentro, ya leídos).
   const mesa = usarLaMesa(cuenta.cuentaId, usarAlSegundo());
-  const grupos = losGruposDeLaCuenta(mesa.data, []);
+  const carta = usarLaCarta();
+  const grupos = losGruposDeLaCuenta(mesa.data, [], losDelFinal(carta.data));
   const repetible = loUltimoPedido(mesa.data?.platos ?? []);
 
   /**

@@ -9,6 +9,7 @@ import {
   elEstadoDeGlovo,
   loDeDebajo,
   loQueFalta,
+  loQueSeHaReimpreso,
   UN_CLIENTE_NUEVO,
 } from './logica.ts';
 
@@ -161,5 +162,20 @@ describe('la hoja del cliente', () => {
     expect(
       cuandoYComoPaga({ ...laura, forma: 'tarjeta', paraLas: new Date(AHORA) }, AHORA, 15),
     ).toMatch(/^Para las \d{2}:\d{2} · Tarjeta$/);
+  });
+});
+
+describe('lo que dice al reimprimir (0185, 7)', () => {
+  it('solo lo que de verdad ha salido por la impresora', () => {
+    const marta = { nombre: 'Marta R. · #F2K9', codigo: 'F2K9' };
+    expect(loQueSeHaReimpreso(marta, { comanda: true, ticket: true })).toBe(
+      'Marta R.: la comanda y el ticket, impresos otra vez.',
+    );
+    expect(loQueSeHaReimpreso(marta, { comanda: true, ticket: false })).toBe(
+      'Marta R.: la comanda, impresa otra vez.',
+    );
+    expect(loQueSeHaReimpreso({ nombre: null }, { comanda: false, ticket: true })).toBe(
+      'El pedido: el ticket, impreso otra vez.',
+    );
   });
 });

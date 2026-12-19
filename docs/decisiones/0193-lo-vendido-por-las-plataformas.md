@@ -144,7 +144,7 @@ la Jornada y en Negocio › Ventas, la tarjeta roja de la cocina con su «OK, vi
 10. **Glovo dice si paga los platos al cancelar** (`payment_strategy`: `PAY_PRODUCTS`); se guardaba ya
     (migración 0162). Cuando Glovo · 2 haga bajar sus platos, la hoja lo enseñará («Glovo te paga lo hecho»).
 11. **Un fallo que ya estaba, para la 0191**: «Lo que se vende» enseña «Pedido de Uber Eats · #X» como
-    si fuera un plato, uno por pedido. Se arregla al rehacer Negocio, con «Por producto».
+    si fuera un plato, uno por pedido. **Arreglado el 19-dic** ([0198](0198-un-plato-una-fila.md)).
 
 ## 6 · El orden nuevo (cambia el de la 0190, apartado 6)
 

@@ -16,6 +16,7 @@ import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
 import { enNombreDelSistema } from '../pago.ts';
+import { laCartaParaReconocer, loCobradoConSuPlato } from '../que-plato-es.ts';
 
 /**
  * Lo vendido, plato a plato (M20 · 1, decisión 0149):
@@ -205,7 +206,11 @@ export const losVendidosPorProducto = consulta<
         estado: f.estado,
         costeMilesimas: f.coste_milesimas === null ? null : Number(f.coste_milesimas),
       }));
-    const cuenta = loVendidoPorProducto(sinLoCorregido(cobradas, corregido), iva);
+    // **Un plato, una fila** (0198): la venta que se quedó solo con el nombre, con su plato.
+    const conPlato = cobradas.some((l) => l.platoId === null && l.menuId === null)
+      ? loCobradoConSuPlato(cobradas, await laCartaParaReconocer(contexto, localId))
+      : cobradas;
+    const cuenta = loVendidoPorProducto(sinLoCorregido(conPlato, corregido), iva);
     // **El coste no se esconde: no se manda** a quien no lo ve (la regla de Almacén y Escandallos).
     return {
       desde,

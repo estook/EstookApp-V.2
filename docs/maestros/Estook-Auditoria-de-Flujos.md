@@ -851,6 +851,7 @@ Al cerrar cada módulo se comprueban las que apliquen. **Cada línea es una prue
 - Un camarero no recibe los tickets ni el informe X de otro, llamando a la API a pelo.
 - Un terminal revocado deja de poder hacer nada **en la siguiente petición**.
 - **Lo devuelto se resta** de Por producto, del Panel, de la lista de Cierres de caja y del cierre del día; y el efectivo de hoy, de lo que salió del cajón (la Auditoría 3, 16.1 y 16.2).
+- **Un plato, una fila** ([0198](../decisiones/0198-un-plato-una-fila.md)): lo vendido en el local y por una plataforma suma en el mismo plato en el Panel, en Información y en Por producto, con su parte del pedido.
 - Una propina **al bote** no suma en lo que debería haber; una **en el cajón**, sí; y cada una dice a dónde fue, aunque el ajuste cambie a mitad del día (0154).
 - **Cada cifra dice si lleva IVA**: el Panel y Negocio, sin IVA; la caja y sus cierres, con IVA (0155).
 

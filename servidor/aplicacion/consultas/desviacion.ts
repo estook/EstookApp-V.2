@@ -201,7 +201,8 @@ async function loQueSeEscapaDe(
         left join estook.plato p on p.id = b.plato_id
        where b.local_id = ${localId}::uuid and b.estado = 'sin_escandallo'
          and b.bajada_en > ${de}::timestamptz and b.bajada_en <= ${a}::timestamptz
-       group by coalesce(b.plato_id::text, b.nombre)
+       -- Por su nombre, que es uno por local (0198): el mismo plato, una vez.
+       group by estook.sin_acentos(coalesce(p.nombre, b.nombre))
        order by sum(b.cantidad) desc, 1
     `;
     platosSinEscandallo = platos.length;

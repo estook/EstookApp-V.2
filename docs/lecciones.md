@@ -1636,3 +1636,10 @@
      calcular al subir con la carta de hoy**, y si el precio había cambiado o el plato ya no estaba, el cobro no
      subía nunca. **Lo que ya pasó se sube como pasó**: con su precio y su nombre, sin volver a preguntar si hoy
      se podría. Lo vio Richi el 18-dic.
+
+343. **Lo que se suma por plato se suma por el plato, no por cómo llegó.** En «Lo que más sale» el chuletón salía
+     dos veces: la venta de Uber se guardaba solo con el nombre, y el Panel juntaba por «el plato, o si no, el
+     nombre». No se duplicaba ninguna venta, pero estaban partidas en dos filas, una con 0 €. El «si no» de una
+     agrupación **no puede ser otra clave: es lo mismo sin reconocer**. Quién es cada cosa se decide en un solo
+     sitio (`que-plato-es.ts`) y todos lo leen. Y **una entrada nueva de ventas se prueba junto a la de siempre**:
+     cada una por su lado, las dos pruebas estaban en verde. Lo vio Richi el 19-dic.

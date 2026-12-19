@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 19 de diciembre** ([0198](../decisiones/0198-un-plato-una-fila.md), lo que vio Richi), sin cambiar de versión: la **Auditoría de flujos** dice que lo vendido por una plataforma cuenta en la misma fila que lo del local, con su parte del pedido.
+
 **También el 18 de diciembre, por la noche** ([0197](../decisiones/0197-la-carta-avisa-al-tpv.md), lo que vio Richi), sin cambiar de versión: el **Anexo** (11.11) dice que el nombre de la sección sigue a la carta, que lo que cambia en ella llega al TPV al momento y que lo vendido sin internet sube a lo que pagó el cliente.
 
 **El 18 de diciembre, con la 1 · 4 del IVA de cada plato** ([0185](../decisiones/0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md), apartado 12; maquetas aprobadas el 13-dic), sin cambiar de versión: el **Plan** la da por hecha en la lista de «AHORA», y el **Anexo** (11.10) dice que los cafés y las copas van siempre al final de la cuenta y que un pedido para llevar se reimprime desde su tarjeta.

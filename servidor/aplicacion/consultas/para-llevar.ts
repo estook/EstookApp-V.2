@@ -14,20 +14,15 @@ import { elLocalDelServicio, laJornadaDeHoy, type FilaDeLinea } from '../sala.ts
 import { lasCuentasAbiertasEnElPlano } from './sala.ts';
 import type { PlatoDeGlovo, QuienLoLlevaEnGlovo } from '../../infraestructura/glovo.ts';
 import type { PlatoDeUber } from '../../infraestructura/uber.ts';
-import {
-  MINUTOS_EN_NUEVOS,
-  NOMBRE_DE_LA_LINEA_DE_GLOVO,
-  hayGlovoEnLaBase,
-  laTiendaDeGlovo,
-} from '../glovo.ts';
+import { MINUTOS_EN_NUEVOS, hayGlovoEnLaBase, laTiendaDeGlovo } from '../glovo.ts';
 import {
   MINUTOS_PARA_DECIDIR,
-  NOMBRE_DE_LA_LINEA_DEL_TOTAL,
   hayUberEnLaBase,
   laConexionAMedias,
   laTiendaDeUber,
   type LaConexionAMedias,
 } from '../uber-eats.ts';
+import { esLaLineaDelTotal as esElTotalDelPedido } from '../que-plato-es.ts';
 
 /**
  * **Para llevar** (M29 · 1 · 1; decisiones 0180 y 0181): el tablero de lo que sale del local.
@@ -282,15 +277,9 @@ function lasHorasMasAntigua(horas: readonly (string | null)[]): string | null {
   return horas.filter((h): h is string => h !== null).sort()[0] ?? null;
 }
 
-/** La línea de lo que pagó el cliente en un pedido de Uber: no se cocina ni es un plato. */
+/** La línea de lo que pagó el cliente en un pedido de una plataforma: no se cocina ni es un plato. */
 function esLaLineaDelTotal(l: FilaDeLinea): boolean {
-  return (
-    l.destino === 'ninguno' &&
-    l.plato_id === null &&
-    l.menu_id === null &&
-    (l.nombre.startsWith(NOMBRE_DE_LA_LINEA_DEL_TOTAL) ||
-      l.nombre.startsWith(NOMBRE_DE_LA_LINEA_DE_GLOVO))
-  );
+  return esElTotalDelPedido({ ...l, platoId: l.plato_id, menuId: l.menu_id });
 }
 
 /** El código de Uber de cada cuenta de reparto, y las que ya están listas (por la sala o la cocina). */

@@ -7,7 +7,6 @@ import {
   type CategoriaFiscal,
   type ColorDeLaBotonera,
   type IconoDeLaSeccion,
-  type LaReglaDelPrecio,
   hastaCuandoSeDice,
   type LoQueCambia,
   type PlatoLeido,
@@ -164,8 +163,6 @@ export interface MiCarta {
   readonly platos: readonly UnPlato[];
   /** Opcional: una API de antes no lo manda (0185). */
   readonly tiposParaHacienda?: LosTiposParaHacienda;
-  /** La regla del precio de Uber (la 0192); opcional: una API de antes no la manda. */
-  readonly reglaDeUber?: LaReglaDelPrecio | null;
 }
 
 export interface UnCambio {
@@ -185,6 +182,14 @@ export interface ElPlato {
 /** Los canales que llevan precio propio: los activos que no son Sala. */
 export function canalesConPrecio(canales: readonly UnCanal[]): readonly UnCanal[] {
   return canales.filter((c) => c.activo && c.canal !== 'sala');
+}
+
+/**
+ * Los que se ponen **en la ficha del plato**: los que no tienen su pestaña en Carta online. El de Uber
+ * Eats se pone allí (0199, parte 2, punto 13); el de Glovo, cuando la tenga.
+ */
+export function canalesDeLaFicha(canales: readonly UnCanal[]): readonly UnCanal[] {
+  return canalesConPrecio(canales).filter((c) => c.canal !== 'uber_eats');
 }
 
 function nombreDelCanal(canal: string): string {

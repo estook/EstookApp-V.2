@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { cuerpoDelAgotado, laCartaQueHayEnUber, SIN_FECHA_EN_UBER_S } from './uber.ts';
-import { laCartaParaUber, MENU_DE_ESTOOK, type PlatoParaSubir } from './uber-la-carta.ts';
+import {
+  laCartaConOtroHorario,
+  laCartaParaUber,
+  lasFotosDeLaCarta,
+  MENU_DE_ESTOOK,
+  type PlatoParaSubir,
+} from './uber-la-carta.ts';
 
 const AHORA = new Date('2026-12-17T12:00:00Z');
 
@@ -202,5 +208,82 @@ describe('la carta que hay en Uber', () => {
       },
     ]);
     expect(laCartaQueHayEnUber(null)).toEqual([]);
+  });
+});
+
+/** «Guardar» el horario (0199, parte 2): la carta de Uber, con otro horario y nada más. */
+describe('la carta de Uber con otro horario', () => {
+  const LOCAL = '11111111-1111-4111-8111-111111111111';
+  const CLAVE = `fotos-de-producto/${LOCAL}/platos/p1/foto-1.webp`;
+  const firmada = (clave: string, firma: string) =>
+    `https://base.ejemplo/storage/v1/object/sign/${clave}?token=${firma}`;
+  const laSuya = {
+    menus: [
+      {
+        id: MENU_DE_ESTOOK,
+        title: { translations: { es_es: 'IKATZ' } },
+        subtitle: null,
+        service_availablity: [{ day_of_week: 'sunday', time_periods: [] }],
+        category_ids: ['s1'],
+      },
+      { id: 'de-fuera', service_availability: [{ day_of_week: 'friday', time_periods: [] }] },
+    ],
+    categories: [{ id: 's1', entities: [{ id: 'p1', type: 'ITEM' }] }],
+    items: [
+      { id: 'p1', price_info: { price: 1090, overrides: [] }, image_url: firmada(CLAVE, 'vieja') },
+      { id: 'p2', price_info: { price: 500 }, image_url: 'https://fotos-de-uber.ejemplo/p2.jpg' },
+      { id: 'p3', price_info: { price: 0 }, suspension_info: { suspension: { suspend_until: 9 } } },
+    ],
+    modifier_groups: [],
+    display_options: { disable_item_instructions: true },
+  };
+  const cambiar = (carta: unknown, agotados = new Map<string, Date>()) =>
+    laCartaConOtroHorario({
+      carta,
+      horario: SEMANA,
+      localId: LOCAL,
+      fotos: new Map([[CLAVE, firmada(CLAVE, 'nueva')]]),
+      agotados,
+      ahora: AHORA,
+    });
+
+  it('cambia el horario del menú de Estook y vuelve a firmar nuestras fotos; lo demás, igual', () => {
+    expect(lasFotosDeLaCarta(laSuya, LOCAL)).toEqual([CLAVE]);
+    expect(cambiar(laSuya)).toEqual({
+      ...laSuya,
+      menus: [
+        {
+          id: MENU_DE_ESTOOK,
+          title: { translations: { es_es: 'IKATZ' } },
+          service_availability: [
+            { day_of_week: 'monday', time_periods: [{ start_time: '13:00', end_time: '16:00' }] },
+          ],
+          category_ids: ['s1'],
+        },
+        laSuya.menus[1],
+      ],
+      items: [{ ...laSuya.items[0], image_url: firmada(CLAVE, 'nueva') }, ...laSuya.items.slice(1)],
+    });
+  });
+
+  it('la foto de otro local no se firma', () => {
+    const ajena = { items: [{ id: 'x', image_url: firmada(CLAVE.replace(LOCAL, 'otro'), 'a') }] };
+    expect(lasFotosDeLaCarta(ajena, LOCAL)).toEqual([]);
+  });
+
+  it('lo agotado sigue agotado aunque Uber no lo cuente al leer la carta', () => {
+    const hecha = cambiar(laSuya, new Map([['p1', new Date(Number.POSITIVE_INFINITY)]])) as {
+      items: Record<string, unknown>[];
+    };
+    expect(hecha.items[0]?.['suspension_info']).toEqual({
+      suspension: { suspend_until: SIN_FECHA_EN_UBER_S, reason: 'Agotado' },
+    });
+    expect(hecha.items[2]).toEqual(laSuya.items[2]);
+  });
+
+  it('sin el menú de Estook, o con una carta vacía, no devuelve nada que subir', () => {
+    expect(cambiar({ ...laSuya, menus: [laSuya.menus[1]] })).toBeNull();
+    expect(cambiar({ ...laSuya, items: [] })).toBeNull();
+    expect(cambiar(null)).toBeNull();
   });
 });

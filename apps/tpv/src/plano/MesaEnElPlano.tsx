@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import {
   IconoAtencion,
   IconoAvisos,
@@ -288,6 +288,55 @@ function Campana({ dentro }: { readonly dentro: boolean }) {
 }
 
 /**
+ * **Si faltan bebidas por sacar** (0199, punto 3): algo pedido a la barra que la sala no ha marcado
+ * servido. Es lo mismo que ya mira el retraso de la bebida, así que se apaga a la vez: al servirlas
+ * todas, con «Servido» de la mesa entera o al cobrar. Una API de antes no lo dice: sin copa.
+ */
+export function faltanBebidas(cuenta: CuentaEnElPlano | null): boolean {
+  return cuenta?.sabe?.bebidaPorServir === true && cuenta.pagada !== true;
+}
+
+/** Lo que tarda la copa en irse: lo mismo que su animación (`copa-que-se-va`, en los estilos). */
+const LO_QUE_TARDA_EN_IRSE = 250;
+
+/**
+ * **La copa de las bebidas** (0199, punto 3), abajo a la derecha: quedan bebidas por sacar. **Es solo
+ * un añadido** (Richi, 19-dic: «las mesas funcionan muy bien, no quiero cagarla con eso»): no toca ni
+ * el color, ni el estado, ni el texto, ni los minutos, ni las otras marcas, ni lo que pasa al tocar la
+ * mesa (por eso no recoge el dedo). Lo vigila `MesaEnElPlano.prueba.ts`. En la cuadrícula del móvil
+ * asoma por fuera, que por dentro tapaba los minutos.
+ */
+function Copa({ faltan, dentro }: { readonly faltan: boolean; readonly dentro: boolean }) {
+  const [seVe, setSeVe] = useState(faltan);
+  useEffect(() => {
+    if (faltan) {
+      setSeVe(true);
+      return;
+    }
+    const reloj = setTimeout(() => {
+      setSeVe(false);
+    }, LO_QUE_TARDA_EN_IRSE);
+    return () => {
+      clearTimeout(reloj);
+    };
+  }, [faltan]);
+  if (!faltan && !seVe) return null;
+  return (
+    <span
+      aria-hidden
+      data-copa
+      className={[
+        'pointer-events-none absolute z-10 flex size-6 items-center justify-center rounded-redondo bg-white text-[var(--color-mesa-bebidas)] shadow-md',
+        faltan ? 'copa-que-llega' : 'copa-que-se-va',
+        dentro ? '-bottom-e1 -right-e1' : '-bottom-e2 -right-e2',
+      ].join(' ')}
+    >
+      <IconoVino size={14} strokeWidth={2.4} />
+    </span>
+  );
+}
+
+/**
  * **El distintivo del taburete** (0171; Richi, 8-dic: «un solo distintivo en la esquina, con un
  * símbolo reconocible»). En un taburete solo caben el número y el color: esto dice en una esquina
  * **lo más importante**, con el mismo icono que en las mesas. Primero el retraso, luego la cuenta
@@ -391,6 +440,8 @@ export function MesaEnElPlano({
   const sitio = usarElSitio(mesa);
   const derecho = usarElSitioDerecho(mesa);
   const campana = cuenta?.campana === true;
+  // En el taburete, un solo distintivo (0171): ahí la copa no se suma.
+  const faltan = mesa.forma !== 'taburete' && faltanBebidas(cuenta);
   const pequena = mesa.forma === 'taburete';
   const seHaIdo = cuenta?.suCamareroSeHaIdo === true;
   const demasiado = llevaDemasiado(cuenta, minutosParaRevisar);
@@ -420,6 +471,7 @@ export function MesaEnElPlano({
     seHaIdo ? `${cuenta.camarero ?? 'su camarero'} ha fichado la salida` : null,
     demasiado ? `lleva más de ${lasHorasParaRevisar(minutosParaRevisar)} abierta` : null,
     reservada ? `reservada a las ${reserva.hora}` : null,
+    faltan ? 'bebidas sin servir' : null,
   ].filter((a) => a !== null);
 
   // El color de su estado, para el brillo y para el pulso (0162).
@@ -644,6 +696,7 @@ export function MesaEnElPlano({
       {cuenta !== null && <Pastilla cuenta={cuenta} enLaEsquina={enElPlano ? 'fuera' : 'dentro'} />}
       {retraso && <Exclamacion dentro={!enElPlano} />}
       {campana && <Campana dentro={!enElPlano} />}
+      <Copa faltan={faltan} dentro={!enElPlano} />
     </>
   );
 

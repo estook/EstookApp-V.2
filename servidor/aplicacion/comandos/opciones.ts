@@ -26,18 +26,18 @@ const id = z.string().uuid();
 const nombre = z.string().trim().min(1).max(40);
 const centimosDeOpcion = z.number().int().min(-100_000).max(100_000);
 
-const DEL_TPV = {
+export const DEL_TPV = {
   exige: 'accion.ajustes_del_tpv',
   enElTpv: 'solo',
   enLosAparatos: ['caja'],
 } as const;
 
-function elLocal(contexto: Contexto): string {
+export function elLocalDeLasOpciones(contexto: Contexto): string {
   soloEnLaCaja(contexto);
   return elLocalDelServicio(contexto);
 }
 
-async function anotar(
+export async function anotar(
   contexto: Contexto,
   accion: string,
   entidad: 'grupo_de_opciones' | 'plato',
@@ -68,7 +68,7 @@ async function elGrupo(contexto: Contexto, localId: string, grupoId: string) {
   return filas[0];
 }
 
-async function elPlato(contexto: Contexto, localId: string, platoId: string) {
+export async function elPlato(contexto: Contexto, localId: string, platoId: string) {
   const filas = await contexto.sql<
     {
       id: string;
@@ -146,7 +146,7 @@ export const guardarGrupoDeOpciones = comando<
   ...DEL_TPV,
 
   async ejecutar(contexto, entrada) {
-    const localId = elLocal(contexto);
+    const localId = elLocalDeLasOpciones(contexto);
     // Lo que gasta tiene que ser de este almacén.
     const productos = [
       ...new Set(
@@ -251,7 +251,7 @@ export const copiarGrupoDeOpciones = comando<
   ...DEL_TPV,
 
   async ejecutar(contexto, entrada) {
-    const localId = elLocal(contexto);
+    const localId = elLocalDeLasOpciones(contexto);
     const grupo = await elGrupo(contexto, localId, entrada.grupo_id);
     let nuevo: string | undefined;
     try {
@@ -296,7 +296,7 @@ export const quitarGrupoDeOpciones = comando<{ grupo_id: string }, { platos: num
   ...DEL_TPV,
 
   async ejecutar(contexto, entrada) {
-    const localId = elLocal(contexto);
+    const localId = elLocalDeLasOpciones(contexto);
     const grupo = await elGrupo(contexto, localId, entrada.grupo_id);
     const platos = await contexto.sql<{ n: number }[]>`
       select count(*)::int as n from estook.grupo_del_plato where grupo_id = ${grupo.id}::uuid
@@ -316,7 +316,7 @@ export const ponerGruposAlPlato = comando<
   ...DEL_TPV,
 
   async ejecutar(contexto, entrada) {
-    const localId = elLocal(contexto);
+    const localId = elLocalDeLasOpciones(contexto);
     await elPlato(contexto, localId, entrada.plato_id);
     for (const grupoId of entrada.grupo_ids) await elGrupo(contexto, localId, grupoId);
     await contexto.sql`delete from estook.grupo_del_plato where plato_id = ${entrada.plato_id}::uuid`;
@@ -351,7 +351,7 @@ export const cambiarPrecioDesdeElTpv = comando<
   ...DEL_TPV,
 
   async ejecutar(contexto, entrada) {
-    const localId = elLocal(contexto);
+    const localId = elLocalDeLasOpciones(contexto);
     await conLaCarta(contexto, localId);
     const plato = await elPlato(contexto, localId, entrada.plato_id);
     // **Es el precio de la carta**, no uno del TPV (Anexo 11.11): cambia en Estook, con su
@@ -379,7 +379,7 @@ export const venderAPeso = comando<{ plato_id: string; si: boolean }, { platoId:
   ...DEL_TPV,
 
   async ejecutar(contexto, entrada) {
-    const localId = elLocal(contexto);
+    const localId = elLocalDeLasOpciones(contexto);
     await conLaCarta(contexto, localId);
     const plato = await elPlato(contexto, localId, entrada.plato_id);
     await contexto.sql`

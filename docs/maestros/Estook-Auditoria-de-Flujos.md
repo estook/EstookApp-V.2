@@ -853,6 +853,8 @@ Al cerrar cada módulo se comprueban las que apliquen. **Cada línea es una prue
 - **Lo devuelto se resta** de Por producto, del Panel, de la lista de Cierres de caja y del cierre del día; y el efectivo de hoy, de lo que salió del cajón (la Auditoría 3, 16.1 y 16.2).
 - **Los avisos, por local** ([0199](../decisiones/0199-la-lista-del-19-dic.md)): quien trabaja en dos ve los del local en que está y los de la empresa; los del otro, contados en el menú de locales. El del móvil se abre en el suyo.
 - **Cobrar con varias cajas abiertas** (0199): lo que cobra el comandero con tarjeta va a la caja de centro y, si no la hay, a la que se abrió antes. No se pregunta.
+- **El horario de Uber, al guardarlo en el TPV** (0199): sube solo. Estook lee la carta que hay en Uber, le cambia el horario y la devuelve; lo que esté sin subir sigue sin subir. Si Uber falla, queda guardado y se dice.
+- **Cambiar una copa** (0199): su precio, su dosis y con qué se pide, en una hoja; «Solo esta» o todas. Lo vendido no cambia.
 - **Un plato, una fila** ([0198](../decisiones/0198-un-plato-una-fila.md)): lo vendido en el local y por una plataforma suma en el mismo plato en el Panel, en Información y en Por producto, con su parte del pedido.
 - Una propina **al bote** no suma en lo que debería haber; una **en el cajón**, sí; y cada una dice a dónde fue, aunque el ajuste cambie a mitad del día (0154).
 - **Cada cifra dice si lleva IVA**: el Panel y Negocio, sin IVA; la caja y sus cierres, con IVA (0155).

@@ -26,6 +26,7 @@ vi.setConfig({ testTimeout: 30_000 });
  *     cada plato «Subido»; un precio cambiado vuelve a «Sin subir»
  *   · lo agotado va solo a Uber al marcarlo y al quitarlo, y el recordatorio ya no nombra a Uber
  *   · si Uber no contesta, no queda nada a medias
+ *   · «Guardar» el horario lo sube solo: cambia el horario y **nada más** de la carta (0199, parte 2)
  *   · otro local no ve nada de esto
  */
 let base: BaseDePrueba;
@@ -268,6 +269,9 @@ describe('Carta online › Uber Eats', () => {
     );
     expect(horario.deGoogle).toBe(false);
     expect(horario.enCorto[0]).toBe('Lunes 13:00–16:00 · 20:00–23:30');
+    // Sin la carta subida todavía: se guarda y va con la primera (0199, parte 2).
+    expect(horario).toMatchObject({ enUber: 'sin_carta', noHaSubido: null });
+    expect(lo.subidas).toEqual([]);
     const integraciones = losDatos<{ horarioEnUber: { enCorto: string[] } | null }>(
       await api.consultar(await enLaCaja(), 'las_integraciones', {}),
     );
@@ -371,6 +375,102 @@ describe('Carta online › Uber Eats', () => {
     const despues = await laCarta();
     expect(despues.subida).toEqual(antes.subida);
     expect(despues.cambios).toEqual(antes.cambios);
+  });
+
+  it('guardar el horario lo sube solo, y cambia el horario y nada más de la carta', async () => {
+    // Hay un precio sin subir (11,50 €) y un plato agotado: los dos se quedan como están.
+    losDatos(
+      await api.ejecutar(rosa, 'marcar_agotado', { plato_id: croquetas, hasta: 'sin_fecha' }),
+    );
+    const antes = await laCarta();
+    expect(elPlato(antes, ensalada)?.como).toBe('sin_subir');
+    type LaDeUber = {
+      menus: Record<string, unknown>[];
+      items: { id: string; price_info: { price: number }; suspension_info?: unknown }[];
+    };
+    const enUber = structuredClone(lo.enLaTienda.get(TIENDA)) as LaDeUber;
+    const cuantas = lo.subidas.length;
+
+    const nuevo = HORARIO.map((d, i) => (i === 2 ? [{ abre: '12:00', cierra: '16:30' }] : d));
+    const caja = await enLaCaja();
+    const hecho = losDatos<{ enUber: string; noHaSubido: string | null }>(
+      await api.ejecutar(caja, 'guardar_el_horario_de_uber', { de_google: false, horario: nuevo }),
+    );
+    expect(hecho).toMatchObject({ enUber: 'al_dia', noHaSubido: null });
+    expect(lo.subidas.length).toBe(cuantas + 1);
+    const subida = lo.subidas.at(-1)?.carta as LaDeUber;
+    expect(subida.menus[0]?.['service_availability']).toContainEqual({
+      day_of_week: 'wednesday',
+      time_periods: [{ start_time: '12:00', end_time: '16:30' }],
+    });
+    // Quitado el horario, la carta es la que ya había en Uber, letra por letra.
+    const sinElHorario = (c: LaDeUber) => ({
+      ...c,
+      menus: c.menus.map(({ service_availability: _, ...m }) => m),
+    });
+    expect(sinElHorario(subida)).toEqual(sinElHorario(enUber));
+    expect(subida.items.find((i) => i.id === ensalada)?.price_info.price).toBe(1090);
+    expect(subida.items.find((i) => i.id === croquetas)?.suspension_info).toBeDefined();
+
+    // En Carta online: lo sin subir sigue sin subir, y la subida es la de siempre.
+    const despues = await laCarta();
+    expect(despues.cambios).toEqual(antes.cambios);
+    expect(despues.subida).toEqual(antes.subida);
+
+    // Guardar lo mismo no se lo vuelve a mandar a Uber.
+    losDatos(
+      await api.ejecutar(caja, 'guardar_el_horario_de_uber', { de_google: false, horario: nuevo }),
+    );
+    expect(lo.subidas.length).toBe(cuantas + 1);
+    losDatos(await api.ejecutar(rosa, 'quitar_agotado', { plato_id: croquetas }));
+  });
+
+  it('si Uber falla, el horario queda guardado y «Reintentar» lo sube', async () => {
+    const caja = await enLaCaja();
+    const cuantas = lo.subidas.length;
+    lo.noContesta = true;
+    const hecho = losDatos<{ enUber: string; noHaSubido: string | null; enCorto: string[] }>(
+      await api.ejecutar(caja, 'guardar_el_horario_de_uber', {
+        de_google: false,
+        horario: HORARIO,
+      }),
+    );
+    lo.noContesta = false;
+    expect(hecho.enUber).toBe('sin_subir');
+    expect(hecho.noHaSubido).toContain('Uber no ha contestado');
+    const guardado = losDatos<{ horarioEnUber: { enUber: string; propio: unknown } | null }>(
+      await api.consultar(caja, 'las_integraciones', {}),
+    );
+    expect(guardado.horarioEnUber).toMatchObject({ enUber: 'sin_subir', propio: HORARIO });
+    expect((await laCarta()).cambios.some((c) => c.tipo === 'horario')).toBe(true);
+
+    const otraVez = losDatos<{ enUber: string; noHaSubido: string | null }>(
+      await api.ejecutar(caja, 'guardar_el_horario_de_uber', { de_google: false, horario: null }),
+    );
+    expect(otraVez).toMatchObject({ enUber: 'al_dia', noHaSubido: null });
+    expect(lo.subidas.length).toBe(cuantas + 1);
+    expect((await laCarta()).cambios.some((c) => c.tipo === 'horario')).toBe(false);
+  });
+
+  it('si en Uber hay otra carta, no se toca y lo dice', async () => {
+    const laNuestra = lo.enLaTienda.get(TIENDA);
+    lo.enLaTienda.set(TIENDA, {
+      menus: [{ id: 'otro-menu', service_availability: [] }],
+      categories: [],
+      items: [{ id: 'x' }],
+    });
+    const cuantas = lo.subidas.length;
+    const semana = HORARIO.map((d, i) => (i === 3 ? [{ abre: '13:00', cierra: '16:00' }] : d));
+    const hecho = losDatos<{ enUber: string; noHaSubido: string | null }>(
+      await api.ejecutar(await enLaCaja(), 'guardar_el_horario_de_uber', {
+        de_google: false,
+        horario: semana,
+      }),
+    );
+    expect(hecho.enUber).toBe('sin_subir');
+    expect(hecho.noHaSubido).toContain('no es la que subió Estook');
+    expect(lo.subidas.length).toBe(cuantas);
+    lo.enLaTienda.set(TIENDA, laNuestra);
   });
 
   it('otro local no ve nada de esto, ni toca sus platos', async () => {

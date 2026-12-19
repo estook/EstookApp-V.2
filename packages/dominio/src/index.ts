@@ -588,6 +588,7 @@ export {
   cuantosDiasDura,
   moverloAl,
   caeEn,
+  lasFilasDelCalendario,
   comoAvisa,
 } from './calendario-del-equipo.ts';
 export type { TipoDeRecordatorio, ParaQuien } from './calendario-del-equipo.ts';
@@ -1399,6 +1400,10 @@ export type {
   TipoDeBebida,
   RacionQueSePropone,
 } from './bebidas.ts';
+
+// ── 0199, parte 2 · La copa y sus refrescos ──────────────────────────────────
+export { CON_QUE, SOLO_CON_HIELO, elConQueDe, esUnaCopa } from './la-copa.ts';
+export type { GrupoQueSeMira } from './la-copa.ts';
 
 // ── 0190 · Los tipos de bebida, y dónde va cada bebida nueva ─────────────────
 export {

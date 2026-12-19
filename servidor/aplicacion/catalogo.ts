@@ -381,6 +381,7 @@ import {
   quitarPaginaDelTpv,
   traerDeLaCartaAlTpv,
 } from './comandos/botonera.ts';
+import { cambiarLaCopa } from './comandos/la-copa.ts';
 import {
   cambiarPrecioDesdeElTpv,
   copiarGrupoDeOpciones,
@@ -555,6 +556,7 @@ import { elPlano, laCartaDeLaSala, laCocina, laMesa } from './consultas/sala.ts'
 import { elPlanoDelLocal } from './consultas/plano.ts';
 import { laBotonera } from './consultas/botonera.ts';
 import { losGruposDeOpciones } from './consultas/opciones.ts';
+import { laCopa } from './consultas/la-copa.ts';
 import { lasBebidasParaAnadir, lasDosisDeLaCasaConsulta } from './consultas/bebidas.ts';
 import { misLocales } from './consultas/mis-locales.ts';
 import { misPermisos } from './consultas/mis-permisos.ts';
@@ -841,6 +843,7 @@ export const catalogo = {
     [laBotonera.nombre]: laBotonera,
     // T3 · 2 · las opciones y los extras de cada plato, para montarlas (0113).
     [losGruposDeOpciones.nombre]: losGruposDeOpciones,
+    [laCopa.nombre]: laCopa,
     // «Añadir bebida», por tres caminos: en Estook y en la caja, la misma (0190, la parte 3).
     [lasBebidasParaAnadir.nombre]: lasBebidasParaAnadir,
     [lasDosisDeLaCasaConsulta.nombre]: lasDosisDeLaCasaConsulta,
@@ -1178,6 +1181,7 @@ export const catalogo = {
     [copiarGrupoDeOpciones.nombre]: copiarGrupoDeOpciones,
     [quitarGrupoDeOpciones.nombre]: quitarGrupoDeOpciones,
     [ponerGruposAlPlato.nombre]: ponerGruposAlPlato,
+    [cambiarLaCopa.nombre]: cambiarLaCopa,
     [cambiarPrecioDesdeElTpv.nombre]: cambiarPrecioDesdeElTpv,
     [venderAPeso.nombre]: venderAPeso,
     // «Añadir bebida», por tres caminos, y las dosis de la casa (0190, la parte 3; antes «Monta tus

@@ -68,6 +68,7 @@ git pull
   Google»** y pon el horario a mano: en cada día, **«+ Abrir»** abre el día (de 13:00 a 16:00) y
   **«+ Turno»** añade la cena; cambia las horas tocándolas. **«Abierto»** cierra el día entero.
 - **Qué debe salir:** el resumen de arriba cambia al momento («Mar a dom 13:00–16:00 · 20:00–23:30»…).
+- **Desde la 0199 (parte 2):** pulsa **«Guardar»**. Con la carta ya subida, el horario llega a Uber solo.
 - **Si no se guarda:** copia el aviso que salga.
 
 ## 6 · La primera vez: traer la carta de Uber
@@ -109,7 +110,7 @@ git pull
 - **Los gastos de envío los pone Uber**, no el local: cambian con la distancia, los repartidores que haya y
   la demanda. Lo único que podrá hacer el local es pagar el envío del cliente con una oferta de «envío
   gratis», que va con las ofertas (cuando Uber las active).
-- **El horario**: si lo cambias en la caja, **no llega a Uber hasta que pulses «Subir a Uber Eats»**.
+- **El horario**: desde la 0199 (parte 2), al pulsar **«Guardar»** en la caja **sube solo**, sin tocar nada más.
 - **Si sale un aviso rojo:** cópialo entero y pásamelo.
 
 ## 9 · Lo agotado, al momento
@@ -139,8 +140,8 @@ desplegar la API como en los pasos 1, 2 y 4 (**no trae migración**).
 3. **Las croquetas**: en la lista, **«Foto pequeña: Uber la pide de 320 px y no la enseña»**. Su foto mide
    480 × 269 px. **Ponle una foto más grande** desde su ficha y vuelve a subir: debe salir en Uber (puede
    tardar unas horas).
-4. **El precio de Uber es uno solo**: el de la ficha y el de la columna «En Uber» son el mismo. Escrito,
-   manda él (en naranja); vacío, manda la regla.
+4. **El precio de Uber es uno solo**: el de la columna «En Uber» (desde la 0199, ya no sale en la ficha).
+   Escrito, manda él (en naranja); vacío, manda la regla.
 
 ## 12 · El correo de las ofertas a Uber (antes del 18-dic)
 

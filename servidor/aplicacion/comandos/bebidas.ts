@@ -2,6 +2,8 @@ import { z } from 'zod';
 import {
   CAFES_DE_SERIE,
   CANALES_DE_VENTA,
+  CON_QUE,
+  SOLO_CON_HIELO,
   TOPES_DE_LA_DOSIS,
   UNIDADES_DE_USO,
   elProductoDelCafe,
@@ -363,9 +365,6 @@ export const anadirDelAlmacen = comando<
 });
 
 // ═══ 2 · Combinado ═══════════════════════════════════════════════════════════════
-
-const CON_QUE = '¿Con qué?';
-const SOLO_CON_HIELO = 'Solo, con hielo';
 
 const entradaAnadirCombinado = z
   .object({

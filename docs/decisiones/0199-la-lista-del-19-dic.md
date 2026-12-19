@@ -1,8 +1,9 @@
 # 0199 · La lista del 19-dic: fallos y mejoras, por partes, antes de Servicio y Negocio
 
 **Fecha:** 19 de diciembre de 2026
-**Estado:** el plan, aprobado por Richi el 19-dic con sus respuestas (apartado 10). **La parte 1, construida** (apartado 12),
-menos la marca de bebidas, que espera su maqueta. Las demás, sin código todavía.
+**Estado:** el plan, aprobado por Richi el 19-dic con sus respuestas (apartado 10). **La parte 1, construida** (apartado 12)
+**y la parte 2, también** (apartado 13), menos el punto 10 y las fotos de marca, que esperan el sí a su maqueta. Las
+demás, sin código todavía.
 **Sale de:** Richi, 19-dic, con cuatro capturas: «reorganiza esto, traza un plan por puntos y secciones»,
 «es importante no romper otras cosas», «documenta eso y agrega antes de lo siguiente esta lista de mejoras».
 **Cambia el orden de:** la [0193](0193-lo-vendido-por-las-plataformas.md) (Servicio y Negocio era lo siguiente).
@@ -270,9 +271,11 @@ que la carta tenga sin subir sigue sin subir. Si nunca se ha subido la carta, se
 Subir a Uber Eats»), que sirve también con el TPV bloqueado.
 
 **C · Las fotos de marcas** (punto 24). Dejó una carpeta con los logos: 7Up, Coca-Cola (normal, light y zero), Fanta (naranja y
-limón), Kas (naranja y limón), Lipton, Nestea, Pepsi (dos versiones y Zero), Red Bull y Schweppes. **Dos son pequeños para
-Uber**, que pide 320 px: Schweppes (225) y Coca-Cola light (250). Faltan, si los quiere: Aquarius, Fuze Tea, Sprite, las
-cervezas y las aguas.
+limón), Kas (naranja y limón), Lipton, Nestea, Pepsi (dos versiones y Zero), Red Bull y Schweppes. **El mismo día la amplió**:
+Aquarius (el de siempre y el de naranja), Fuze Tea limón, Sprite, Mahou, Heineken, Estrella Galicia y 1906, y cambió Schweppes y Coca-Cola
+light por otros grandes. **Solo la 1906 (250 px) no llega a los 320 px de Uber**; las demás, sí. Las aguas, si las quiere, faltan.
+Pidió hacerlo en el chat siguiente: **las bebidas de marca se adelantan a la parte 2**, con su maqueta antes; las fotos de comida
+del punto 24 siguen en la parte 6.
 
 **D · El lector** (punto 17). En Safari: «a veces no lee y otras tarda mucho, pero otras lo hace rapidísimo». Encaja con lo visto
 en el código (la cámara sin pedir calidad ni enfoque, y la imagen entera en cada lectura). **Por comprobar** en la parte 3, con
@@ -316,4 +319,49 @@ la forma de pago: guardan la misma que antes, elegida de otra manera.
 5. **Una vacía que Estook no deja deshacer** (tuvo platos y se quitaron) se sigue enseñando, para cerrarla a mano.
 
 **La maqueta del punto 3**: [la marca de bebidas en la mesa](../maquetas/la-marca-de-bebidas-en-la-mesa.html). En el móvil, la copa y
-la campanita asoman por fuera de la mesa: por dentro tapaban los minutos. **Se programa cuando Richi la apruebe.**
+la campanita asoman por fuera de la mesa: por dentro tapaban los minutos. **Aprobada por Richi (19-dic), con una condición**: «solo
+es un extra pequeño para avisar de que faltan bebidas; las mesas funcionan muy bien, no quiero cagarla con eso». La copa **se suma y no
+cambia nada más**: ni el estado, ni el color, ni el texto, ni los minutos, ni las otras marcas, ni lo que pasa al tocar la mesa. Una
+prueba compara la mesa con copa y sin ella: todo lo demás, igual. Se programa en la parte 2.
+
+## 13 · La parte 2, construida (19-dic)
+
+Sin migración y sin caja nueva. La web y la API aguantan cada una la versión anterior de la otra.
+
+**3 · La copa.** Abajo a la derecha de la mesa, en un círculo blanco, mientras queden bebidas por sacar. Lo demás de la mesa no se
+ha tocado: una prueba dibuja la misma mesa con copa y sin ella, en todos sus estados, y compara el resto.
+
+**6 · El calendario.** Los avisos de varios días van arriba y cada uno guarda su fila toda la semana; los sueltos, debajo.
+
+**7 · «Cobro con tarjeta».** Se pregunta al entrar, se repite si falla y el aparato recuerda lo último que supo, así que sale desde
+el principio. Sale también en el buscador.
+
+**8 · «La cámara vale»**, con el icono del almacén en los dos sitios.
+
+**9 · El horario de Uber.** «Guardar» lo guarda y lo sube. Uber no deja cambiar solo el horario: su orden sustituye la carta entera
+([lo investigado](../legal/lo-investigado.md), F8). Por eso Estook **lee la carta que hay en Uber, le cambia el horario y la
+devuelve**. Lo que esté sin subir sigue sin subir. Dos subidas del mismo local no van a la vez: la segunda espera.
+
+**11 · Las bebidas, en Bebidas.** En «Secciones», cada tipo de bebida dice «en Bebidas»: se ordena ahí y, al tocarlo, abre Bebidas.
+
+**12 · La copa entera en una hoja.** Precio, dosis y con qué se pide. «Se vende a peso» y las preguntas de otros platos ya no salen.
+
+**13 · El precio de Uber, fuera de la ficha.** En su sitio, un enlace a Carta online. Es el mismo dato: no se pierde ninguno.
+
+**Lo que mira esto (efecto rebote)**: los pedidos de Uber, los agotados y el precio siguen leyendo lo mismo. La regla del precio de
+Uber la sigue mandando la API, para quien tenga Estook abierto de antes. Cambiar una copa deja su número, su receta y lo vendido.
+
+**Lo que decidió la IA en la parte 2**:
+
+1. **La copa no sale en los taburetes**: solo caben el número y el color, y su distintivo ya dice «bebidas».
+2. **El color y el significado de la copa**, también en Ajustes › Los colores de la sala, con los demás.
+3. **Si alguien cambia la carta directamente en Uber**, al guardar el horario se respeta: se parte de lo que hay allí.
+4. **Si la carta de Uber no es la que subió Estook, no se toca.** Se dice, con «Reintentar» y la ruta para subirla entera.
+5. **El lápiz de cada tipo de bebida**, también en el TPV: si no, al mandar los tipos a Bebidas se perdía dónde cambiar su color.
+6. **Al cambiar los refrescos de una copa, «Solo esta»** viene marcado: lo más corto, sin cambiar las demás sin querer.
+7. **El precio de Glovo sigue en la ficha**, en quien lo tenga conectado, hasta que tenga su pestaña en Carta online (Glovo · 2).
+   Quitarlo ahora lo dejaba sin ningún sitio.
+
+**La maqueta de lo que falta**: [el botón «Bebidas» y las fotos de marca](../maquetas/las-bebidas-de-marca.html), con los logos de
+Richi. **Espera su sí.** Trae dos cosas que no pidió, para que las decida: que Estook **encuentre la marca** por el nombre o por el
+producto del almacén, y **poner de una vez** las fotos que faltan.

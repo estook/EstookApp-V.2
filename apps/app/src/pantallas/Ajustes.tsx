@@ -34,6 +34,7 @@ import { puedeEditar } from '@estook/permisos';
 import {
   Aviso,
   Boton,
+  Cargando,
   COMO_SE_LLAMA,
   COMO_SE_LLAMA_EL_TEMA,
   CUANTO_MULTIPLICA,
@@ -74,8 +75,7 @@ import { TuFacturacion } from '../facturacion/TuFacturacion.tsx';
 import { TusAvisos } from './TusAvisos.tsx';
 import { BotonDeEstookTpv } from './BotonDeEstookTpv.tsx';
 import { TuCobroConTarjeta } from '../tarjeta/TuCobroConTarjeta.tsx';
-import { usarMiCobroConTarjeta } from '../ganchos/usarMiCobroConTarjeta.ts';
-import { seVeElCobroConTarjeta } from '../tarjeta/contrato.ts';
+import { usarSiSeVeElCobroConTarjeta } from '../ganchos/usarMiCobroConTarjeta.ts';
 import type { MiFichaje } from '../equipo/contrato.ts';
 import {
   ajustesQueVe,
@@ -122,15 +122,16 @@ export function Ajustes() {
 
   const tieneLocal = yo?.local !== null && yo?.local !== undefined;
   const llevaLaSuscripcion = yo?.cuenta?.laLlevo === true;
-  // El cobro con tarjeta solo se enseña si se le ofrece (0161): lo dice la API.
-  const cobroConTarjeta = usarMiCobroConTarjeta(tieneLocal && llevaLaSuscripcion);
+  // El cobro con tarjeta solo se enseña si se le ofrece (0161): lo dice la API, y mientras contesta,
+  // lo último que dijo en este local (0199, punto 7).
+  const cobroConTarjeta = usarSiSeVeElCobroConTarjeta(tieneLocal && llevaLaSuscripcion);
   const quien = {
     permisos,
     tieneLocal,
     tieneOrganizacion: yo?.organizacion !== null && yo?.organizacion !== undefined,
     llevaLaSuscripcion,
     deTodaLaOrganizacion: yo?.organizacion?.alcance === 'organizacion',
-    veElCobroConTarjeta: seVeElCobroConTarjeta(cobroConTarjeta.data),
+    veElCobroConTarjeta: cobroConTarjeta.seVe,
   };
   const secciones = seccionesQueVe(quien);
   const encontrados = buscarAjustes(ajustesQueVe(quien), buscando);
@@ -147,7 +148,9 @@ export function Ajustes() {
 
   // Una sección que no existe, o que esta persona no ve: a la lista. El cobro con tarjeta espera
   // a saber si se ve, para que su aviso de la campana no acabe en la lista.
-  if (pedida === 'cobro-con-tarjeta' && cobroConTarjeta.isLoading) return null;
+  if (pedida === 'cobro-con-tarjeta' && cobroConTarjeta.preguntando) {
+    return <Cargando que="el cobro con tarjeta" lineas={3} />;
+  }
   if (pedida !== undefined && laSeccion === undefined) return <Navigate to="/ajustes" replace />;
 
   const irA = (ruta: string) => {

@@ -13,6 +13,8 @@ export const LO_QUE_ENSENA_LA_CARTA: readonly (readonly string[])[] = [
   ['botonera'],
   ['mi_carta'],
   ['mis_fichas'],
+  // La hoja de una copa, con sus refrescos (0199, parte 2).
+  ['la_copa'],
 ];
 
 export function loQueSeRelee(canal: string): readonly (readonly string[])[] {

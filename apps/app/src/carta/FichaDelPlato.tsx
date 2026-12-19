@@ -34,7 +34,7 @@ import { usarLectura } from '../ganchos/usarLectura.ts';
 import { comoDinero } from '../almacen/contrato.ts';
 import { FotoQueSePone } from '../fotos/FotoQueSePone.tsx';
 import {
-  canalesConPrecio,
+  canalesDeLaFicha,
   comoSeLeeElCuando,
   comoSigueAgotado,
   queCambio,
@@ -48,16 +48,14 @@ import { ElegirAlergenos, LosAlergenos } from '../escandallos/Alergenos.tsx';
 import { VincularAlAlmacen } from '../escandallos/VincularAlAlmacen.tsx';
 import { losAlergenosDe } from './contrato.ts';
 import { ParaHaciendaDelPlato } from './ParaHacienda.tsx';
-import { elPrecioEnElCanal, loQueDiceElPrecioDelCanal } from './elPrecioEnElCanal.ts';
+import { loQueDiceElPrecioDelCanal } from './elPrecioEnElCanal.ts';
 
 /**
  * La ficha de un plato en la Carta (M9 · 1, decisión 0086).
  *
  * Lo que se vende y a cuánto: su foto, su nombre, su sección y su descripción; **su
- * precio de sala** y, en cada canal activo, **su precio a mano** —sin él, vale el de
- * sala, y lo dice—. Debajo de cada precio de plataforma, lo que se lleva y lo que te
- * queda («Uber Eats se lleva 3,75 €: te quedan 8,75 €»): el margen de verdad, con el
- * coste, llega cuando el plato se desgrane en Escandallos.
+ * precio de sala**. El de Uber Eats se pone en Carta online, que es el mismo dato (0199);
+ * el de Glovo, aquí hasta que tenga allí su pestaña, con lo que se lleva y lo que te queda.
  *
  * Y **el historial**, plegado: quién cambió qué precio y cuándo (Richi, 15-oct). Sale
  * de la auditoría, que ya guardaba el antes y el después.
@@ -322,7 +320,8 @@ function ParaEditar({
   const navegar = useNavigate();
   const refrescar = usarRefrescarLaCarta();
   const plato = datos.plato;
-  const conPrecio = canalesConPrecio(carta.canales);
+  const conPrecio = canalesDeLaFicha(carta.canales);
+  const conUber = carta.canales.some((c) => c.canal === 'uber_eats' && c.activo);
 
   const [nombre, setNombre] = useState(plato.nombre);
   const [seccion, setSeccion] = useState(plato.seccionId ?? '');
@@ -518,7 +517,6 @@ function ParaEditar({
             canal,
             precioDeSala: precio,
             precioPropio: suyo,
-            reglaDeUber: carta.reglaDeUber,
           });
           return (
             <CampoMoneda
@@ -536,11 +534,21 @@ function ParaEditar({
           );
         })}
         {/* Canales se fue a Estook TPV (0190, la parte 2): una plataforma se activa al conectarla. */}
-        {conPrecio.length === 0 && (
+        {conUber ? (
+          <button
+            type="button"
+            onClick={() => {
+              navegar('/carta/carta-online?en=uber');
+            }}
+            className="min-h-toque self-start text-secundario font-semibold text-naranja underline-offset-2 hover:underline"
+          >
+            El precio en Uber Eats, en Carta online
+          </button>
+        ) : conPrecio.length === 0 ? (
           <p className="text-secundario text-texto-suave">
             Uber Eats y Glovo se conectan en Estook TPV, en Ajustes › Integraciones.
           </p>
-        )}
+        ) : null}
       </section>
 
       {/* Qué es para Hacienda (0185): decide el IVA de lo que se vende para llevar. */}
@@ -877,18 +885,11 @@ function ParaMirar({ datos, carta }: { readonly datos: ElPlato; readonly carta: 
           <dt className="text-texto-suave">Sala</dt>
           <dd className="font-semibold tabular-nums">{comoDinero(plato.precioCentimos)}</dd>
         </div>
-        {canalesConPrecio(carta.canales).map((canal) => (
+        {canalesDeLaFicha(carta.canales).map((canal) => (
           <div key={canal.canal} className="flex justify-between gap-e3">
             <dt className="text-texto-suave">{canal.nombre}</dt>
             <dd className="font-semibold tabular-nums">
-              {comoDinero(
-                elPrecioEnElCanal({
-                  canal,
-                  precioDeSala: plato.precioCentimos,
-                  precioPropio: plato.precios[canal.canal] ?? null,
-                  reglaDeUber: carta.reglaDeUber,
-                }),
-              )}
+              {comoDinero(plato.precios[canal.canal] ?? plato.precioCentimos)}
             </dd>
           </div>
         ))}

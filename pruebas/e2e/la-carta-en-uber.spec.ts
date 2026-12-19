@@ -14,12 +14,13 @@ import {
  * `m29-2-el-horario-en-uber.html`), desde la pantalla, con la tienda de Uber de mentira:
  *
  *   · **Estook TPV › Integraciones**: «Horario en Uber», plegado. Sin ficha de Google no se puede
- *     usar el de Google, y el horario es tuyo: se abre el martes y queda «Abierto»
+ *     usar el de Google, y el horario es tuyo: se abre el martes y «Guardar» (0199, parte 2)
  *   · **Carta › Carta online › Uber Eats**: la primera vez, «Trae tu carta de Uber Eats», con los
  *     tres platos de la tienda (nuevos en Estook) y «Traer 3 platos»
  *   · la lista: lo de Uber con su precio fijo, lo de Estook que no estaba, «Fuera»; la comisión y lo
  *     que te queda
  *   · **«Subir a Uber Eats»**, con sus cambios: «Subir ahora» deja la carta «Subida hoy»
+ *   · de vuelta en la caja: «Guardar» otro horario lo deja «Guardado y en Uber»
  *
  * Que el precio, el IVA, lo agotado y el horario lleguen bien a Uber lo mira
  * `la-carta-en-uber.prueba.ts`; aquí, que el camino se hace de verdad en la pantalla.
@@ -156,7 +157,13 @@ test('la carta en uber: el horario en la caja, traer la carta, la lista y subirl
     timeout: 15_000,
   });
   await expect(martes.getByLabel('Martes, turno 1: abre')).toHaveValue('13:00');
+  // Nada se guarda hasta «Guardar»; sin la carta subida todavía, va con la primera.
+  await expect(horario).toContainText('sin guardar');
   await foto('h2-el-tuyo');
+  await tarjeta.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(tarjeta).toContainText('Guardado. Subirá a Uber con la carta', { timeout: 15_000 });
+  await expect(tarjeta).toContainText('Carta › Carta online › Uber Eats › Subir a Uber Eats');
+  await foto('h3-guardado');
 
   // ── Carta › Carta online › Uber Eats: la primera vez, traer la carta ──
   // La sesión de la app no sigue tras la caja: se entra con la contraseña de la cuenta nueva.
@@ -215,4 +222,17 @@ test('la carta en uber: el horario en la caja, traer la carta, la lista y subirl
     { timeout: 15_000 },
   );
   await foto('c4-subida');
+
+  // ── De vuelta en la caja: «Guardar» otro horario sube solo a Uber (0199, parte 2) ──
+  await abrirSinQueSeCaiga(page, `${TPV}#/ajustes/integraciones`);
+  await expect(horario).toContainText('El tuyo · en Uber', { timeout: 15_000 });
+  await horario.click();
+  await expect(tarjeta).toContainText('Guardado y en Uber');
+  const jueves = dias.getByRole('listitem').filter({ hasText: 'Jueves' });
+  await jueves.getByRole('button', { name: 'Abrir', exact: true }).click();
+  await expect(tarjeta).not.toContainText('Guardado y en Uber');
+  await tarjeta.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(tarjeta).toContainText('Guardado y en Uber', { timeout: 15_000 });
+  await expect(jueves.getByRole('button', { name: /Jueves: abierto/ })).toBeVisible();
+  await foto('h4-en-uber');
 });

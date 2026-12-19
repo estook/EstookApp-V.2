@@ -24,7 +24,9 @@ import {
   laCartaEnUberGuardada,
   prepararLaCarta,
   siUberNoDeja,
+  subirElHorarioAUber,
   subirLaCartaAUber,
+  unaSubidaCadaVez,
   type ElHorarioEnUber,
   type SeccionEnUber,
 } from '../la-carta-en-uber.ts';
@@ -39,7 +41,7 @@ import { crearPlatos, crearSeccion } from './la-carta.ts';
  *   poner_plato_en_uber          el interruptor de cada plato
  *   guardar_la_regla_de_uber     «+ 15 % · a 0,10 €»
  *   subir_la_carta_a_uber        «Subir ahora»: la carta entera
- *   guardar_el_horario_de_uber   Estook TPV › Integraciones › Horario en Uber
+ *   guardar_el_horario_de_uber   Estook TPV › Integraciones › Horario en Uber: guarda y sube solo
  *
  * El precio fijo de un plato es el de siempre (`cambiar_plato` con `precios.uber_eats`). Lo agotado
  * va solo, al marcarlo (`marcar_agotado`).
@@ -415,9 +417,15 @@ export const entradaGuardarElHorarioDeUber = z
   })
   .strict();
 
+/**
+ * **«Guardar» en el horario de Uber** (0199, parte 2): se guarda en Estook y **sube solo**, cambiando
+ * en Uber el horario y nada más de la carta. Sin la carta subida todavía, se guarda y va con la
+ * primera. Si Uber falla, **lo guardado se queda** y `noHaSubido` dice por qué; «Reintentar» es este
+ * mismo comando, con lo mismo.
+ */
 export const guardarElHorarioDeUber = comando<
   z.infer<typeof entradaGuardarElHorarioDeUber>,
-  ElHorarioEnUber
+  ElHorarioEnUber & { readonly noHaSubido: string | null }
 >({
   nombre: 'guardar_el_horario_de_uber',
   entrada: entradaGuardarElHorarioDeUber,
@@ -435,6 +443,7 @@ export const guardarElHorarioDeUber = comando<
         porque: 'Cada turno abre y cierra a una hora distinta.',
       });
     }
+    await unaSubidaCadaVez(contexto, localId);
     const google = await elHorarioDeGoogleDelLocal(contexto, localId);
     if (entrada.de_google && !google.hayFicha) {
       throw new FalloDeAplicacion('faltan_datos', {
@@ -455,9 +464,10 @@ export const guardarElHorarioDeUber = comando<
       de_google: entrada.de_google,
       horario,
     });
+    const noHaSubido = await subirElHorarioAUber(contexto, localId);
     await tocarElServicio(contexto, localId);
     const ahora = await elHorarioEnUber(contexto, localId);
     if (ahora === null) throw new FalloDeAplicacion('no_existe');
-    return ahora;
+    return { ...ahora, noHaSubido };
   },
 });

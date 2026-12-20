@@ -296,10 +296,14 @@ function paraFogon(lienzo: HTMLCanvasElement): PaginaParaLeer {
 /**
  * Las fotos o el PDF escaneado, en páginas para Fogón: como mucho `tope` (las de la carta,
  * de fábrica; el contrato del trabajador pide alguna más, 0153).
+ *
+ * Con `lado`, cada hoja del PDF mide eso **por su lado largo**, como las fotos del albarán: es
+ * el tamaño con el que está medida la lectura (0199, apartado 18).
  */
 export async function paginasParaFogon(
   ficheros: readonly File[],
   tope: number = PAGINAS_PARA_FOGON,
+  lado?: number,
 ): Promise<readonly PaginaParaLeer[]> {
   const paginas: PaginaParaLeer[] = [];
   for (const fichero of ficheros) {
@@ -317,7 +321,11 @@ export async function paginasParaFogon(
       for (let numero = 1; numero <= cuantas; numero++) {
         const pagina = await documento.getPage(numero);
         const tal = pagina.getViewport({ scale: 1 });
-        const vista = pagina.getViewport({ scale: ANCHO_DE_LA_PAGINA / tal.width });
+        const escala =
+          lado === undefined
+            ? ANCHO_DE_LA_PAGINA / tal.width
+            : lado / Math.max(tal.width, tal.height);
+        const vista = pagina.getViewport({ scale: escala });
         const { lienzo, pincel } = lienzoEnBlanco(
           Math.trunc(vista.width),
           Math.trunc(vista.height),

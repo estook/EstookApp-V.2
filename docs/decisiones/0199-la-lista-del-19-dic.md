@@ -545,3 +545,18 @@ gratis.
 **Lo que decidió la IA**: cuándo un precio es raro; que «mucho» es el triple de lo máximo que ha llegado; que un papel sin importes o sin total se
 mira a mano entero; que una devolución no entra; que lo que viene sin cargo se apunta sin precio; y hasta 6 hojas por lectura (la pantalla de
 varias hojas es de la entrega 3).
+
+## 19 · El albarán, también en PDF y con varias hojas (20-dic)
+
+**Lo pidió Richi al probar la lectura**: «al menos para ir probando que me deje subir un PDF». La pantalla de varias hojas era de la entrega 3;
+se adelanta **solo esto**, en la pantalla de hoy. Lo demás de la maqueta (¿Qué ha llegado?, registrar lo que no se pidió, proveedores y productos
+nuevos) sigue siendo la entrega 3.
+
+- **Dos botones**: «Foto del albarán», que abre la cámara como siempre, y **«PDF o varias fotos»**, para elegir un fichero o las fotos de todas
+  sus hojas a la vez. Cuesta lo mismo: 3 créditos.
+- **El PDF se pasa a fotos en el propio aparato**, al tamaño con el que está medida la lectura. Viaja y se lee igual que una foto: no hay una
+  segunda manera de leer, ni API ni migración nuevas.
+- **Todas las hojas o ninguna**: caben 6. Si hay más, lo dice antes de leer y no gasta; leer seis y callar las demás sería un albarán a medias.
+
+**Lo que mira esto (efecto rebote)**: el cierre de caja y la merma usan el mismo recuadro y siguen con un botón; la carta y el contrato usan el
+mismo paso de PDF a fotos, y no cambian de tamaño.

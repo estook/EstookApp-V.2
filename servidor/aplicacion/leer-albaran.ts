@@ -104,9 +104,6 @@ export const albaranCopiado: z.ZodType<PapelCopiado, z.ZodTypeDef, unknown> = z.
   precios_con_iva: z.enum(['si', 'no', 'no_lo_dice']),
 });
 
-/** Las hojas que caben en una lectura. Más, en dos veces. */
-export const HOJAS_POR_LECTURA = 6;
-
 /**
  * Lo más que puede escribir: unas 90 líneas. Solo se paga lo que escribe; si no le cabe, se
  * dice y no se rellena nada a medias.

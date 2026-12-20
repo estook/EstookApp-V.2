@@ -200,6 +200,9 @@ export const TOPE_DE_LA_FOTO_PARA_FOGON = 1_500_000;
 /** El lado largo al que se reduce esa foto en el móvil, en píxeles. */
 export const LADO_DE_LA_FOTO_PARA_FOGON = 1600;
 
+/** Las hojas de un albarán que caben en una lectura (0199, apartado 18). */
+export const HOJAS_POR_LECTURA = 6;
+
 /**
  * Cuánto se tiene que parecer un nombre leído por Fogón a uno de tus productos para
  * proponerlo (Fogón 1 · 2, 0098). Por debajo, se pregunta cuál es: casar mal es peor

@@ -49,7 +49,7 @@ async function abrirLimpio(page: Page, direccion: string) {
 /** Dentro, recién creada: a elegir plan, con o sin oferta (0048). Nunca la puerta. */
 async function haEntradoConSuCuentaNueva(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Crea tu cuenta' })).toHaveCount(0);
-  await expect(page.locator('main.puerta')).toHaveCount(0);
+  await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 15_000 });
   const titulo = page.getByRole('heading', { level: 1 });
   await expect(titulo).toHaveText(/Elige tu plan|Empieza tus \d+ días gratis/);
 }

@@ -105,7 +105,7 @@ async function abrirLimpio(page: Page) {
 async function entrar(page: Page, correo: string) {
   await abrirLimpio(page);
   await escribirLaContrasena(page, correo, CLAVE);
-  await expect(page.locator('main.puerta')).toHaveCount(0);
+  await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 15_000 });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 

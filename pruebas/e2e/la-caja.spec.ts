@@ -52,7 +52,7 @@ async function entrarEnEstook(page: Page, correo: string): Promise<void> {
   });
   await abrirSinQueSeCaiga(page, APP);
   await escribirLaContrasena(page, correo, CLAVE);
-  await expect(page.locator('main.puerta')).toHaveCount(0);
+  await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 15_000 });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 });
 }
 

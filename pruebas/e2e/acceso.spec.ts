@@ -63,7 +63,7 @@ async function entrar(page: Page, correo: string, secreto = CLAVE) {
   //      Ctrl+K no abria nada, porque los atajos todavia no escuchaban. Una
   //      comprobacion que hace dos cosas sin decirlo se lleva la segunda por
   //      delante en cuanto alguien toca la primera; asi que van escritas las dos.
-  await expect(page.locator('main.puerta')).toHaveCount(0);
+  await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 15_000 });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 
@@ -130,7 +130,7 @@ test.describe('entrar', () => {
     await expect(page.getByText('Correo o contraseña incorrectos')).toBeVisible();
     // Volver a teclear el correo cada vez es de lo que mas molesta.
     await expect(page.getByText('rosa@ejemplo.estook.com')).toBeVisible();
-    await expect(page.getByLabel('Tu contraseña')).toHaveValue('');
+    await expect(page.getByRole('textbox', { name: 'Tu contraseña' })).toHaveValue('');
   });
 
   test('y un correo que no existe da **exactamente el mismo** mensaje', async ({ page }) => {

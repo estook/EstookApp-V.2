@@ -191,7 +191,7 @@ test('quien entró con contraseña vuelve a su contraseña, o entra de otra form
   });
   await abrirSinQueSeCaiga(page, APP);
   await expect(page.getByRole('heading', { level: 1, name: 'Hola, Rosa' })).toBeVisible();
-  await expect(page.getByLabel('Tu contraseña')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Tu contraseña' })).toBeVisible();
   await cabeALoAncho(page);
   await page.getByRole('button', { name: 'Entrar de otra forma' }).click();
   await expect(page.getByLabel('Tu correo')).toHaveValue('rosa@ejemplo.estook.com');

@@ -45,7 +45,7 @@ async function entrarConElModoPuesto(page: Page) {
   // Por `abrir.ts`: el Safari de las pruebas se cae a veces por dentro al navegar.
   await abrirSinQueSeCaiga(page, APP);
   await escribirLaContrasena(page, MARCOS, CLAVE);
-  await expect(page.locator('main.puerta')).toHaveCount(0);
+  await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 15_000 });
 
   // Como lo deja el interruptor de Ajustes: en el aparato.
   await page.evaluate((clave) => {

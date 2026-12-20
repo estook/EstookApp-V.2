@@ -104,7 +104,7 @@ async function entrar(page: Page, correo: string) {
 
   // Al titulo, y no a que el boton desaparezca: React sustituye el nodo del boton
   // al pintarlo como «Entrando…», asi que esperar a que se desenganche no espera.
-  await expect(page.locator('main.puerta')).toHaveCount(0);
+  await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 15_000 });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 

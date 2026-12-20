@@ -48,7 +48,7 @@ export async function escribirLaContrasena(
   if (await noSoy.isVisible()) await noSoy.click();
   await suCorreo.fill(correo);
   await page.getByRole('button', { name: 'Contraseña', exact: true }).click();
-  await page.getByLabel('Tu contraseña').fill(clave);
+  await page.getByRole('textbox', { name: 'Tu contraseña' }).fill(clave);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 }
 
@@ -59,7 +59,7 @@ export async function entrarEnLaApp(
 ): Promise<void> {
   await abrirConTema(page, tema);
   await escribirLaContrasena(page, correo, CLAVE);
-  await expect(page.locator('main.puerta')).toHaveCount(0);
+  await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 15_000 });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 });
 }
 

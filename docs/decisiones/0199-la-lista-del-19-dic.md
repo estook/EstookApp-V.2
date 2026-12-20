@@ -3,7 +3,7 @@
 **Fecha:** 19 de diciembre de 2026
 **Estado:** el plan, aprobado por Richi el 19-dic con sus respuestas (apartado 10). **La parte 1, construida** (apartado 12)
 **y la parte 2, también** (apartado 13). **El botón «Bebidas» y «Nuestras fotos»** (los puntos 10 y 24), **construidos** con su
-maqueta aprobada (apartado 14). Las demás, sin código todavía.
+maqueta aprobada (apartado 14). **De la parte 3, Compras, la maqueta aprobada el 20-dic** (apartado 15), sin código todavía. Las demás, igual.
 **Sale de:** Richi, 19-dic, con cuatro capturas: «reorganiza esto, traza un plan por puntos y secciones»,
 «es importante no romper otras cosas», «documenta eso y agrega antes de lo siguiente esta lista de mejoras».
 **Cambia el orden de:** la [0193](0193-lo-vendido-por-las-plataformas.md) (Servicio y Negocio era lo siguiente).
@@ -405,3 +405,39 @@ leen igual. La ficha del almacén usa la misma pieza y sigue como estaba. La lis
 4. **De paso, dos cambios seguidos en Carta online ya no se pisan** (lección 345): poner el envío y el mínimo rápido podía perder el
    envío. Venía de la 0194 y lo sacó GitHub.
 5. **El precio ya no se parte** en la lista de Bebidas: el «€» caía a otra línea en una tarjeta estrecha.
+
+## 15 · Compras: la maqueta, aprobada, y que la IA no se equivoque al leer (20-dic)
+
+**Aprobada por Richi el 20-dic**, [la maqueta entera](../maquetas/compras-pedir-registrar-y-precios.html), en ordenador y en móvil:
+«acepto el tema de pedidos, las maquetas y eso, pero **que la IA que lea todo no cometa errores es importante**».
+
+**Cambia respecto al apartado 4**: filas con icono en vez de dos tarjetas grandes; «¿Es uno de estos pedidos?» antes de registrar; y
+Precios, una pestaña de Compras que no ve quien no ve precios.
+
+**Ninguna IA acierta siempre.** Lo que se puede exigir es que **un error no llegue callado al almacén**: lo que no cuadra se
+pregunta, y nada entra sin que una persona lo confirme.
+
+**Visto en el código (20-dic), lo que hoy lo permite** (`fogon-lee.ts` y `albaranDeFogon.ts`):
+
+- la IA **convierte las unidades ella** («si el albarán lo da en otra unidad, conviértelo»), y no dice que lo ha hecho;
+- **no lee el total** del papel, así que nada comprueba la suma, ni que cantidad por precio dé el importe;
+- si no sabe cuántos llegan de un producto que no estaba en el pedido, **se pone 1** sin avisar;
+- un producto casado por parecido sale igual que uno seguro.
+
+**Lo que tiene que cumplir**:
+
+1. **La IA copia, Estook calcula.** Ella devuelve lo que pone el papel, tal cual: cantidad, unidad, precio, descuento, importe, IVA y
+   totales. Las conversiones, las sumas y los céntimos los hace Estook.
+2. **Las cuentas se comprueban**: cantidad × precio − descuento = importe, línea a línea; y la suma de las líneas, con la base del papel.
+   Lo que no cuadra se señala en su línea. «Lo leído suma lo mismo que el papel» **solo sale si se ha comprobado**.
+3. **Vacío antes que inventado.** Lo que no se lee se pregunta; nunca se pone un 1.
+4. **La unidad, la que más falla**: si el papel y el producto no usan la misma, o la caja no dice cuánto trae, se pregunta. Lo que
+   contesta la persona se guarda para ese producto y ese proveedor, y la próxima vez no se pregunta.
+5. **Lo raro se pregunta aunque cuadre**: un precio o una cantidad muy lejos de lo de siempre, o un producto casado solo por parecido.
+6. **Varias páginas**: que no falte ninguna ni entre una línea repetida.
+7. **El IVA**: se guarda el precio sin IVA; un tique de supermercado lo trae con IVA, y hay que distinguirlo.
+8. **Se mide antes de darlo por hecho**: una tanda de albaranes y tiques distintos (inventados, sin datos de nadie: el repositorio es
+   público), con fotos torcidas, oscuras y arrugadas, y sus respuestas apuntadas. Cuántas líneas salen bien y, sobre todo, **cuántas
+   mal sin avisar, que tienen que ser cero**. Las de Richi se prueban en su cuenta, sin subirlas aquí.
+9. **El gasto**: leer cuesta 3 créditos y el local no pasa de 1,65 € al mes (0135). Si hiciera falta un modelo mejor o leer dos veces, se
+   mide cuánto acierta y cuánto cuesta, y **se le pregunta a Richi antes**.

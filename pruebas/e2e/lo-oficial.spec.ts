@@ -40,6 +40,8 @@ test('pedir que confirmen, fijarlo arriba, renombrar el canal y borrarlo', async
   page,
   request,
 }, info) => {
+  // Es larga: sola tarda 20 s, y con la máquina cargada se pasaba de los 30 (20-dic).
+  test.slow();
   const marca = `${info.project.name}-${String(Date.now())}`;
   const nombre = `Oficial ${marca.slice(-6)}`;
   const canalId = await unCanalPropio(request, nombre);

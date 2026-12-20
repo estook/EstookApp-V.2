@@ -1668,3 +1668,9 @@
      por casualidad, al ir a apoyar una entrega entera en el correo. Un servicio de fuera que no se arregla solo
      **tiene que avisar, y por un camino que no sea el que ha fallado**: el correo avisa por el móvil (0200). Y antes de
      construir sobre un servicio, se mira que hoy funciona.
+
+347. **Una cámara da lo que se le pide, y si no se le pide nada, da lo mínimo.** El lector abría la cámara sin decir con qué
+     calidad. Android usa su propio lector y se salvaba; Safari daba 640 × 480, y a 15 cm cada raya de un código no
+     llegaba a un píxel. «A veces no lee» era «casi nunca puede». Se vio **simulando la distancia**, no cambiando
+     cosas a ver si iba. Y `applyConstraints` no suma: pedir solo la luz quita la calidad y el zoom. La prueba, con
+     una cámara de mentira que da poco si no se le pide más.

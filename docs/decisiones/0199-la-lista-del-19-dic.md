@@ -441,3 +441,60 @@ pregunta, y nada entra sin que una persona lo confirme.
    mal sin avisar, que tienen que ser cero**. Las de Richi se prueban en su cuenta, sin subirlas aquí.
 9. **El gasto**: leer cuesta 3 créditos y el local no pasa de 1,65 € al mes (0135). Si hiciera falta un modelo mejor o leer dos veces, se
    mide cuánto acierta y cuánto cuesta, y **se le pregunta a Richi antes**.
+
+## 16 · Compras, en seis entregas, y qué se guarda de cada papel (20-dic)
+
+**Aceptado por Richi el 20-dic.** Cada entrega, en su pull request:
+
+1. **El lector de códigos** (apartado 17).
+2. **La lectura que no se equivoca**: lo del apartado 15, medido con una tanda. Mejora ya «Leer el albarán» de hoy.
+3. **«Registrar compra»**: una foto, varias hojas o un PDF, o a mano.
+4. **La factura y la lista por días**: con su maqueta, aprobada antes de programarla.
+5. **«Hacer un pedido»**.
+6. **«Precios»**, que usa lo que guardan las anteriores.
+
+**El camino que pidió**: se suben las hojas que hagan falta → **«Enviar»** → la IA saca los datos → se echa un vistazo y se corrige →
+**OK** → «¿Quieres vincular una factura?». Queda guardada en su día. El día separa la lista, y si hay varias compras el mismo día, cada
+una lleva un título que la distingue.
+
+**Qué se guarda**:
+
+| Papel       | Qué queda                                                                                                            |
+| ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Albarán** | Sus datos, **6 años**, y se descargan en PDF cuando haga falta. Su foto, **3 meses**, para mirarla si algo no cuadra |
+| **Factura** | Entera, tal como llegó (el PDF o la foto), **6 años**, unida a uno o a varios albaranes                              |
+| **Tique**   | Como el albarán, y marcado como tique: **no espera factura**                                                         |
+
+**La foto no sustituye al papel**: para tirar el original haría falta un programa homologado por Hacienda, y Estook no lo es. La app lo
+dice en una línea. De dónde sale cada plazo, en [lo investigado](../legal/lo-investigado.md), apartado A.
+
+## 17 · El lector de códigos, arreglado (20-dic)
+
+**El punto 10.** Sin migración y sin desplegar la API.
+
+**Por qué no leía.** Estook abría la cámara sin decir con qué calidad, y Safari da entonces una imagen pequeña, de 640 × 480. A la
+distancia a la que un móvil enfoca (de 15 a 25 cm), cada raya del código ocupa **menos de un píxel**: no hay nada que leer. Más cerca
+cabría, pero sale borroso. En Android casi siempre se salvaba, porque usa otro lector, el del propio móvil.
+
+**Cómo se ha comprobado**: simulando la cámara con el mismo lector que usa Estook en el iPhone. **No se ha probado aún en un iPhone de
+verdad**: es lo que tiene que mirar Richi (la 82).
+
+| A qué distancia | Antes (640 × 480) | Ahora (1080p y solo el recuadro) |
+| --------------- | ----------------- | -------------------------------- |
+| 12 cm           | 10 de 24          | 24 de 24                         |
+| De 15 a 25 cm   | **0 de 72**       | **72 de 72**                     |
+| 8 cm            | Ninguno: borroso  | Ninguno: borroso                 |
+
+**Lo que cambia**, en los tres sitios donde se escanea (Productos, el recuento y recibir un pedido):
+
+- **Se pide la cámara en alta calidad** y se lee **solo lo que hay en el recuadro**, sin encogerlo.
+- Si el móvil deja, **enfoca siempre y acerca al doble**, para no tener que arrimarlo.
+- **Un código vale cuando se lee dos veces igual**: en una simulación, una imagen mala dio un número que no era.
+- Botón **«Luz»**, solo si la cámara la tiene. Si en 6 segundos no lee nada, dice qué hacer.
+- Al volver a Estook desde otra app, la cámara se abre otra vez en vez de quedarse en negro.
+
+**Lo que mira esto (efecto rebote)**: las tres pantallas usan la misma pieza, y lo que hacen con el código no cambia; el lector de mano
+(USB o Bluetooth) y escribir el código a mano siguen igual.
+
+**Lo que decidió la IA**: se abre en la misma ventana de siempre, y no a pantalla completa como en la maqueta, para no perder lo que se
+estaba haciendo debajo; por dentro es igual. El zoom, al doble; las dos lecturas; y los 6 segundos.

@@ -155,16 +155,30 @@ export function Conversacion({ canalId }: { readonly canalId: string }) {
     await cache.invalidateQueries({ queryKey: CLAVE_DE_MIS_CANALES });
   }
 
-  async function hacer(nombre: string, entrada: Record<string, unknown>) {
+  /**
+   * `antesDeRefrescar`: al borrar el canal o salir de él, **primero se vuelve al chat**. Si se
+   * refresca aquí, la conversación que ya no está contesta que no existe, y eso es lo que se
+   * quedaba viendo quien acababa de borrarla bien (lección 353).
+   */
+  async function hacer(
+    nombre: string,
+    entrada: Record<string, unknown>,
+    antesDeRefrescar?: () => void,
+  ) {
     setError(null);
     const respuesta = await cliente.ejecutar(nombre, entrada);
     if (!respuesta.ok) {
       setError(respuesta.error);
       return false;
     }
+    antesDeRefrescar?.();
     await refrescar();
     return true;
   }
+
+  const volverAlChat = () => {
+    navegar('/chat');
+  };
 
   if (consulta.isPending) {
     return (
@@ -468,16 +482,14 @@ export function Conversacion({ canalId }: { readonly canalId: string }) {
             await hacer('silenciar_canal', { canal_id: canalId, silenciado });
           }}
           alSalir={async () => {
-            const hecho = await hacer('salir_del_canal', { canal_id: canalId });
-            if (hecho) navegar('/chat');
+            await hacer('salir_del_canal', { canal_id: canalId }, volverAlChat);
           }}
           alAnadir={(elegidas) =>
             hacer('anadir_al_canal', { canal_id: canalId, personas: elegidas })
           }
           alRenombrar={(nombre) => hacer('renombrar_canal', { canal_id: canalId, nombre })}
           alBorrar={async () => {
-            const hecho = await hacer('borrar_canal', { canal_id: canalId });
-            if (hecho) navegar('/chat');
+            await hacer('borrar_canal', { canal_id: canalId }, volverAlChat);
           }}
         />
       )}

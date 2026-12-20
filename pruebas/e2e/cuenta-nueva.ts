@@ -45,6 +45,8 @@ export async function cuentaNueva(
   await page.getByRole('button', { name: 'Crear mi cuenta' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     /Elige tu plan|Empieza tus \d+ días gratis/,
+    // Crear la cuenta es lo que más tarda de todo: con la máquina cargada, más de 5 s.
+    { timeout: 20_000 },
   );
 }
 

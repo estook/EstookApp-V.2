@@ -492,6 +492,8 @@ verdad**: es lo que tiene que mirar Richi (la 82).
 - **Un código vale cuando se lee dos veces igual**: en una simulación, una imagen mala dio un número que no era.
 - Botón **«Luz»**, solo si la cámara la tiene. Si en 6 segundos no lee nada, dice qué hacer.
 - Al volver a Estook desde otra app, la cámara se abre otra vez en vez de quedarse en negro.
+- **No espera a que el vídeo avise de que ha arrancado**: hay Safaris que no lo dicen nunca, y se quedaba en «Abriendo la cámara…». Lo vio
+  la prueba en GitHub (lección 348).
 
 **Lo que mira esto (efecto rebote)**: las tres pantallas usan la misma pieza, y lo que hacen con el código no cambia; el lector de mano
 (USB o Bluetooth) y escribir el código a mano siguen igual.

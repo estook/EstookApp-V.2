@@ -138,6 +138,9 @@ async function fotografiar(page: Page, nombre: string, donde?: Locator) {
 
 for (const tema of TEMAS) {
   test(`captura · entrar, en ${tema}`, async ({ page }) => {
+    // Sin movimiento, como lo pinta Estook si el aparato lo pide: las brasas de la escena
+    // salen al azar, y la foto no era nunca la misma (lección 348).
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await abrirConTema(page, tema);
     await expect(page.getByLabel('Tu correo')).toBeVisible();
     await fotografiar(page, `entrar-${tema}.png`);

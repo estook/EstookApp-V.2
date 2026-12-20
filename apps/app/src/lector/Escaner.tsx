@@ -124,7 +124,9 @@ export function Escaner({
       const laPista = abierto.getVideoTracks()[0] ?? null;
       pista.current = laPista;
       video.current.srcObject = abierto;
-      await video.current.play().catch(() => undefined);
+      // Sin esperarlo: hay Safaris que no avisan nunca de que el vídeo ha arrancado, y se
+      // quedaba en «Abriendo la cámara…». Si aún no hay imagen, `coger` espera a la siguiente.
+      void video.current.play().catch(() => undefined);
       if (laPista !== null) {
         await prepararLaCamara(laPista);
         if (sigueVivo()) setLuz(tieneLuz(laPista) ? 'apagada' : 'no-tiene');

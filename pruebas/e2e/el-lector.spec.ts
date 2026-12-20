@@ -284,7 +284,8 @@ async function conUnaCamara(page: Page, codigo: string | null) {
       };
       pintar();
       window.setInterval(pintar, 60);
-      if ('captureStream' in lienzo) return Promise.resolve(lienzo.captureStream(15));
+      // En Linux, el de Safari dice que sabe y no arranca: por el nombre, no por lo que dice.
+      if (navigator.userAgent.includes('Chrome')) return Promise.resolve(lienzo.captureStream(15));
       const pista = { getCapabilities: () => ({}), stop: () => undefined, readyState: 'live' };
       const prototipo = CanvasRenderingContext2D.prototype as unknown as {
         drawImage: (this: unknown, ...a: unknown[]) => void;
@@ -298,7 +299,8 @@ async function conUnaCamara(page: Page, codigo: string | null) {
         readyState: { configurable: true, get: () => 4 },
         videoWidth: { configurable: true, get: () => (lienzo as HTMLCanvasElement).width },
         videoHeight: { configurable: true, get: () => (lienzo as HTMLCanvasElement).height },
-        play: { configurable: true, value: () => Promise.resolve() },
+        // Nunca dice que ha arrancado, como le pasa al de Linux: hay que leer igual.
+        play: { configurable: true, value: () => new Promise(() => undefined) },
       });
       return Promise.resolve({
         getTracks: () => [pista],

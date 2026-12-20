@@ -54,6 +54,8 @@ export function BotonDeHacer({ alPulsar }: { readonly alPulsar: () => void }) {
         // Con el desfase del visor, y fuera con el teclado, como la barra (repaso del 25-sep).
         'bottom-[calc(var(--alto-barra-movil)+env(safe-area-inset-bottom)+var(--spacing-e3)-var(--desfase-abajo,0px))] lg:bottom-e5',
         'max-lg:[[data-teclado]_&]:hidden',
+        // En una página por pasos (Registrar compra, 0199) el botón de seguir va en su sitio.
+        '[[data-pasos]_&]:hidden',
         'transition-[translate,opacity] duration-[--normal] ease-curva',
         // Baja detrás de la barra de navegación y se apaga. Con el teclado, si recibe
         // el foco, vuelve: nada se queda fuera de alcance por estar escondido.

@@ -141,3 +141,67 @@ export async function elAlbaranYaRegistrado(
   `;
   return filas[0] ?? null;
 }
+
+/**
+ * Una compra de ese proveedor, de ese día, **con lo mismo**: los mismos productos y las mismas
+ * cantidades. Es como se reconoce un tique, que casi nunca se apunta con su número (0199,
+ * apartado 20). Si las dos traen precio y no suman igual, no es la misma.
+ */
+export async function laCompraIgual(
+  contexto: Contexto,
+  localId: string,
+  proveedorId: string,
+  fecha: string,
+  lineas: readonly { readonly productoId: string; readonly cantidad: number }[],
+  /** Lo que suma, en céntimos. Nulo: alguna línea va sin precio. */
+  suma: number | null,
+): Promise<AlbaranYaRegistrado | null> {
+  const lista = JSON.stringify(
+    lineas.map((l) => ({ producto_id: l.productoId, cantidad: l.cantidad })),
+  );
+  const filas = await contexto.sql<
+    { id: string; numero: string; fecha: string; quien: string | null }[]
+  >`
+    with nueva as (
+      select l.producto_id, round(sum(l.cantidad), 3) as cantidad
+        from jsonb_to_recordset(${lista}::text::jsonb) as l(producto_id uuid, cantidad numeric)
+       group by l.producto_id
+    )
+    select a.id::text as id, coalesce(a.numero, '') as numero,
+           to_char(a.fecha, 'YYYY-MM-DD') as fecha, p.nombre as quien
+      from estook.albaran a
+      left join estook.persona p on p.id = a.recibido_por
+     where a.local_id = ${localId}::uuid and a.proveedor_id = ${proveedorId}::uuid
+       and a.tipo = 'entrega' and a.fecha = ${fecha}::date
+       and not exists (
+         select 1
+           from (select l.producto_id, round(sum(l.cantidad), 3) as cantidad
+                   from estook.linea_de_albaran l
+                  where l.albaran_id = a.id
+                  group by l.producto_id) ya
+           full join nueva n on n.producto_id = ya.producto_id
+          where ya.cantidad is distinct from n.cantidad
+       )
+       and (
+         ${suma}::bigint is null
+         or exists (select 1 from estook.linea_de_albaran l
+                     where l.albaran_id = a.id and l.importe_centimos is null)
+         or ${suma}::bigint = (select sum(l.importe_centimos)
+                                from estook.linea_de_albaran l where l.albaran_id = a.id)
+       )
+     order by a.recibido_en desc
+     limit 1
+  `;
+  return filas[0] ?? null;
+}
+
+/** La API puede ir por delante de la 0175: sin la columna, todo son albaranes. */
+export async function hayPapel(contexto: Contexto): Promise<boolean> {
+  const [fila] = await contexto.sql<{ si: boolean }[]>`
+    select exists (
+      select 1 from pg_attribute
+       where attrelid = 'estook.albaran'::regclass and attname = 'papel' and not attisdropped
+    ) as si
+  `;
+  return fila?.si === true;
+}

@@ -526,10 +526,10 @@ test('desde la pantalla: se manda, sale en Hoy, y se recibe entero en dos toques
 
   // ── Recibir: el botón de «Hoy» abre la recepción directamente ─────────────
   await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos?pedido=${pedidoId}&recibir=1`);
-  const recibir = page.getByRole('dialog', { name: `Recibir el pedido ${numero}` });
-  await expect(recibir.getByRole('heading', { name: '¿Ha llegado entero?' })).toBeVisible();
-  await recibir.getByRole('button', { name: 'Sí, ha llegado entero' }).click();
-  await expect(recibir.getByText('Apuntado: ha entrado todo en cámara')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Ha llegado entero?' })).toBeVisible();
+  await expect(page.getByText(`${nombre} · pedido ${numero} · 1 producto`)).toBeVisible();
+  await page.getByRole('button', { name: /^Sí, entero/ }).click();
+  await expect(page.getByRole('heading', { name: 'Compra registrada' })).toBeVisible();
 
   // Y el género está dentro: 10 kg de antes y dos cajas de 5.
   expect((await cuantoHay(request, rosa, tomateId))?.cantidad).toBe(20);

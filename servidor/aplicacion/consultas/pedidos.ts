@@ -722,6 +722,8 @@ export interface SalidaComprasDeHoy {
     readonly quienLoHizo: string | null;
   }[];
   readonly puedeEnviar: boolean;
+  /** Lo siguiente que llega después de mañana: es lo que se dice cuando hoy no llega nada. */
+  readonly proximo: { readonly proveedor: string; readonly llegaCuando: string } | null;
 }
 
 export const comprasDeHoy = consulta<Record<string, never>, SalidaComprasDeHoy>({
@@ -746,6 +748,16 @@ export const comprasDeHoy = consulta<Record<string, never>, SalidaComprasDeHoy>(
          and not p.es_ejemplo
        order by p.llega_el, p.numero
        limit 30
+    `;
+
+    const [proximo] = await contexto.sql<{ proveedor: string; llega_el: string }[]>`
+      select pv.nombre as proveedor, to_char(p.llega_el, 'YYYY-MM-DD') as llega_el
+        from estook.pedido_de_compra p
+        join estook.proveedor pv on pv.id = p.proveedor_id
+       where p.local_id = ${localId} and p.estado = 'enviado'
+         and p.llega_el > ${manana}::date and not p.es_ejemplo
+       order by p.llega_el, p.numero
+       limit 1
     `;
 
     const borradores = await contexto.sql<
@@ -823,6 +835,13 @@ export const comprasDeHoy = consulta<Record<string, never>, SalidaComprasDeHoy>(
         quienLoHizo: b.quien,
       })),
       puedeEnviar: await puedeEnviar(contexto, localId),
+      proximo:
+        proximo === undefined
+          ? null
+          : {
+              proveedor: proximo.proveedor,
+              llegaCuando: cuandoCae(fechaOperativa(proximo.llega_el), reloj.hoy),
+            },
     };
   },
 });

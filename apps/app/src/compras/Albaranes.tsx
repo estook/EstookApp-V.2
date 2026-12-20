@@ -9,232 +9,25 @@ import {
   CampoMoneda,
   Cargando,
   ErrorEnCristiano,
-  EstadoVacio,
   Etiqueta,
   Hoja,
   PanelLateral,
-  Tabla,
-  Tarjeta,
 } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarAbiertoEnLaDireccion } from '../ganchos/usarAbiertoEnLaDireccion.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarRefrescarCompras } from '../ganchos/usarRefrescarCompras.ts';
-import { usarAccion } from '../ganchos/usarAccion.ts';
-import { BotonDeAccion } from '../acciones/BotonDeAccion.tsx';
 import { comoDinero, comoSeLeeLaFecha } from '../almacen/contrato.ts';
-import { Cuantos, Dato, Filtros } from './Comun.tsx';
+import { Cuantos, Dato } from './Comun.tsx';
 import {
+  NOMBRE_DEL_PAPEL,
   comoSeLeeElInstante,
   cuantosProductos,
   loQueLlego,
-  type AlbaranEnLista,
   type LineaDelAlbaran,
-  type MisAlbaranes,
   type UnAlbaran,
 } from './contrato.ts';
-
-type Filtro = 'todos' | 'sin_factura' | 'con_incidencias' | 'devoluciones';
-
-/**
- * Compras · Albaranes (M7).
- *
- * «¿Qué ha llegado, y qué no ha cuadrado?» Cada albarán es lo que entró por la
- * puerta: **lo único que mueve género**. Aquí se leen, se ve qué faltó o vino mal,
- * y desde aquí se devuelve lo que se descubre malo al día siguiente.
- *
- * Un cocinero los ve enteros, sin un importe: los recibió él.
- */
-export function Albaranes() {
-  const albaran = usarAbiertoEnLaDireccion('albaran');
-  const recibir = usarAccion('recibir');
-  const [filtro, setFiltro] = useState<Filtro>('todos');
-  const [limite, setLimite] = useState(50);
-  const lista = usarLectura<MisAlbaranes>('mis_albaranes', {
-    vista: filtro,
-    limite: String(limite),
-  });
-
-  const datos = lista.data;
-  const conPrecios = datos?.puedeVerPrecios === true;
-
-  return (
-    <Tarjeta titulo="Lo que ha llegado" origen="Cada albarán, con lo que no cuadró">
-      <div className="flex flex-col gap-e3">
-        <Filtros
-          titulo="Qué albaranes ver"
-          puesto={filtro}
-          alElegir={(valor) => {
-            setFiltro(valor);
-            setLimite(50);
-          }}
-          opciones={[
-            { valor: 'todos', texto: 'Todos' },
-            ...(conPrecios
-              ? [
-                  {
-                    valor: 'sin_factura' as const,
-                    texto: 'Sin factura',
-                    cuantos: datos.cuantos.sinFactura,
-                  },
-                ]
-              : []),
-            {
-              valor: 'con_incidencias',
-              texto: 'Con incidencias',
-              cuantos: datos?.cuantos.conIncidencias ?? 0,
-            },
-            { valor: 'devoluciones', texto: 'Devoluciones' },
-          ]}
-        />
-
-        {lista.isPending ? (
-          <Cargando que="los albaranes" forma="lista-cara" lineas={3} />
-        ) : lista.isError ? (
-          <Aviso tono="mal" titulo="No he podido leer los albaranes">
-            Vuelve a intentarlo dentro de un momento. Si sigue igual, avísanos.
-          </Aviso>
-        ) : (
-          <Tabla<AlbaranEnLista>
-            titulo="Albaranes"
-            filas={datos?.albaranes ?? []}
-            claveDe={(a) => a.id}
-            alPulsar={(a) => {
-              albaran.abrir(a.id);
-            }}
-            columnas={[
-              {
-                clave: 'albaran',
-                titulo: 'Albarán',
-                principal: true,
-                celda: (a) => (
-                  <span>
-                    {a.proveedor}
-                    <span className="text-texto-suave"> · {a.numero ?? 'sin número'}</span>
-                  </span>
-                ),
-              },
-              { clave: 'fecha', titulo: 'Fecha', celda: (a) => comoSeLeeLaFecha(a.fecha) },
-              {
-                clave: 'pedido',
-                titulo: 'Pedido',
-                celda: (a) =>
-                  a.tipo === 'devolucion'
-                    ? 'Devolución'
-                    : a.numeroDePedido === null
-                      ? 'Sin pedido'
-                      : `Nº ${a.numeroDePedido}`,
-              },
-              {
-                clave: 'como',
-                titulo: 'Cómo',
-                celda: (a) => (
-                  <span className="inline-flex flex-wrap justify-end gap-e1 md:justify-start">
-                    {a.tipo === 'devolucion' && <Etiqueta tono="info">devolución</Etiqueta>}
-                    {a.conIncidencias && <Etiqueta tono="atencion">con incidencias</Etiqueta>}
-                    {conPrecios &&
-                      (a.facturaId === null ? (
-                        <Etiqueta tono="neutro">sin factura</Etiqueta>
-                      ) : (
-                        <Etiqueta tono="bien">en factura</Etiqueta>
-                      ))}
-                    {!a.conIncidencias && a.tipo === 'entrega' && !conPrecios && (
-                      <Etiqueta tono="bien">cuadró</Etiqueta>
-                    )}
-                  </span>
-                ),
-              },
-              ...(conPrecios
-                ? [
-                    {
-                      clave: 'importe',
-                      titulo: 'Importe',
-                      numerica: true,
-                      celda: (a: AlbaranEnLista) => (
-                        <span className="tabular-nums">
-                          {a.tipo === 'devolucion' ? '−' : ''}
-                          {comoDinero(a.totalCentimos)}
-                          {(a.sinValorar ?? 0) > 0 && (
-                            <span className="block text-etiqueta text-atencion">
-                              {a.sinValorar === 1
-                                ? '1 línea sin precio'
-                                : `${a.sinValorar ?? 0} sin precio`}
-                            </span>
-                          )}
-                        </span>
-                      ),
-                    },
-                  ]
-                : []),
-            ]}
-            cuandoNoHay={
-              filtro === 'todos' ? (
-                <EstadoVacio
-                  compacto
-                  dibujo="albaranes"
-                  acento="var(--color-app-almacen)"
-                  titulo="Todavía no ha llegado nada"
-                  frase="Cada vez que se recibe un pedido, o llega algo sin pedido, queda aquí su albarán."
-                  {...(recibir === null
-                    ? { sinAccionPorque: 'Lo recibe quien lleva las compras del local.' }
-                    : {
-                        accion: (
-                          <BotonDeAccion accion={recibir} texto="Recibir lo que ha llegado" />
-                        ),
-                      })}
-                />
-              ) : (
-                // Un filtro que no encuentra nada: casi siempre, buena noticia. Lo que
-                // se ofrece es volver a todos, no crear algo (entrega V, punto 4).
-                <EstadoVacio
-                  compacto
-                  dibujo={filtro === 'devoluciones' ? 'albaranes' : 'todo-en-orden'}
-                  acento="var(--color-app-almacen)"
-                  titulo={
-                    filtro === 'sin_factura'
-                      ? 'Todos los albaranes tienen su factura'
-                      : filtro === 'con_incidencias'
-                        ? 'Ningún albarán con incidencias'
-                        : 'Ninguna devolución'
-                  }
-                  frase={
-                    filtro === 'devoluciones'
-                      ? 'Lo que se devuelve a un proveedor se apunta desde el albarán en que llegó.'
-                      : 'Nada pendiente por aquí.'
-                  }
-                  accion={
-                    <Boton
-                      tono="secundario"
-                      onClick={() => {
-                        setFiltro('todos');
-                      }}
-                    >
-                      Ver todos los albaranes
-                    </Boton>
-                  }
-                />
-              )
-            }
-          />
-        )}
-
-        {datos?.hayMas === true && (
-          <div>
-            <Boton
-              tono="texto"
-              onClick={() => {
-                setLimite((antes) => antes + 50);
-              }}
-            >
-              Ver más albaranes
-            </Boton>
-          </div>
-        )}
-      </div>
-    </Tarjeta>
-  );
-}
 
 /**
  * Un albarán: qué llegó de cada cosa, contra lo que se pidió.
@@ -273,7 +66,9 @@ export function FichaDeAlbaran({
 
   const a = datos.albaran;
   const esDevolucion = a.tipo === 'devolucion';
-  const titulo = esDevolucion ? `Devolución a ${a.proveedor}` : `Albarán de ${a.proveedor}`;
+  const titulo = esDevolucion
+    ? `Devolución a ${a.proveedor}`
+    : `${NOMBRE_DEL_PAPEL[a.papel ?? 'albaran']} de ${a.proveedor}`;
 
   return (
     <PanelLateral abierta alCerrar={alCerrar} titulo={titulo}>
@@ -306,7 +101,8 @@ export function FichaDeAlbaran({
               </button>
             </Dato>
           )}
-          {datos.puedeVerPrecios && (
+          {/* Un tique no espera factura: solo se dice si la tiene. */}
+          {datos.puedeVerPrecios && (a.papel !== 'tique' || a.facturaId !== null) && (
             <Dato que="Factura">
               {a.facturaId === null ? (
                 'Todavía sin factura'
@@ -409,7 +205,7 @@ export function FichaDeAlbaran({
                 setDevolviendo(true);
               }}
             >
-              Devolver algo de este albarán
+              Devolver algo de esta compra
             </Boton>
           </div>
         )}

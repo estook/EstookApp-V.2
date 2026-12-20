@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
 import { centimos, enlaceDeCorreo, enlaceDeWhatsApp } from '@estook/dominio';
 import { puedeEditar } from '@estook/permisos';
 import {
@@ -23,12 +22,12 @@ import { comoDinero, comoSeLeeLaFecha, conUnidadDeUso } from '../almacen/contrat
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarRefrescarCompras } from '../ganchos/usarRefrescarCompras.ts';
 import { Cuantos, Dato, EnlaceComoBoton } from './Comun.tsx';
+import { usarPorPasos } from '../ganchos/usarPorPasos.ts';
 import { copiarTexto, imprimirTexto } from './utilidades.ts';
 import { ElegirProducto } from './ElegirProducto.tsx';
 import { AyudaConElPedido } from './AyudaConElPedido.tsx';
 import { AjustarConFogon } from './AjustarConFogon.tsx';
 import { AlChat } from '../chat/AlChat.tsx';
-import { Recibir } from './Recibir.tsx';
 import {
   CANALES,
   NOMBRE_DEL_CANAL,
@@ -107,7 +106,7 @@ export function FichaDePedido({
   const refrescar = usarRefrescarCompras();
   const albaran = usarAbiertoEnLaDireccion('albaran');
   const proveedor = usarAbiertoEnLaDireccion('proveedor');
-  const [parametros, ponerParametros] = useSearchParams();
+  const { ir } = usarPorPasos();
   const consulta = usarLectura<UnPedido>('un_pedido', { pedido_id: pedidoId });
   const editaPrecios = puedeEditar(permisos, 'dato.precio_de_compra');
 
@@ -116,21 +115,7 @@ export function FichaDePedido({
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [noticia, setNoticia] = useState<string | null>(null);
   const [mandandoPor, setMandandoPor] = useState<Canal | null>(null);
-  const [recibiendo, setRecibiendo] = useState(false);
   const [cancelando, setCancelando] = useState(false);
-
-  // `?recibir=1`: se viene de «Recibir» en Hoy, en el Panel o en la lista. Se abre
-  // la recepción directamente, y se quita de la dirección para no reabrirla.
-  const quiereRecibir = parametros.get('recibir') === '1';
-  useEffect(() => {
-    if (!quiereRecibir) return;
-    setRecibiendo(true);
-    const limpios = new URLSearchParams(parametros);
-    limpios.delete('recibir');
-    ponerParametros(limpios, { replace: true });
-    // Una vez por dirección, no por pintado.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quiereRecibir]);
 
   const datos = consulta.data;
   const titulo =
@@ -296,8 +281,10 @@ export function FichaDePedido({
             tamano="l"
             ancho
             icono={<IconoReparto size={20} />}
+            // Con cambios sin guardar, primero se guardan: recibir es otra página.
+            disabled={hayCambios}
             onClick={() => {
-              setRecibiendo(true);
+              ir({ pedido: pedidoId, recibir: '1' });
             }}
           >
             Recibir lo que ha llegado
@@ -562,8 +549,10 @@ export function FichaDePedido({
           <div>
             <Boton
               tono="texto"
+              // Con cambios sin guardar, primero se guardan: recibir es otra página.
+              disabled={hayCambios}
               onClick={() => {
-                setRecibiendo(true);
+                ir({ pedido: pedidoId, recibir: '1' });
               }}
             >
               Ya ha llegado: se pidió por teléfono
@@ -610,16 +599,6 @@ export function FichaDePedido({
           </div>
         )}
       </div>
-
-      {recibiendo && (
-        <Recibir
-          pedido={datos}
-          proveedor={null}
-          alCerrar={() => {
-            setRecibiendo(false);
-          }}
-        />
-      )}
 
       {cancelando && (
         <Cancelar

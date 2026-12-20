@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { fechaEnElLocal, masDias } from '@estook/dominio';
+import { cuandoCae, fechaEnElLocal, masDias } from '@estook/dominio';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
 
@@ -491,6 +491,13 @@ describe('recibir con cambios', () => {
     // Lo rechazado en la puerta no entra.
     expect(await loQueHay(aceite)).toBe(antesAceite);
     expect(await loQueHay(pan)).toBe(4);
+
+    // En la lista se ve que faltó algo; algo de más, o que nadie pidió, no es que falte.
+    const lista = losDatos<{ albaranes: { numero: string | null; falto: boolean }[] }>(
+      await api.consultar(rosa, 'mis_albaranes', {}),
+    );
+    expect(lista.albaranes.find((a) => a.numero === 'A-2231')?.falto).toBe(true);
+    expect(lista.albaranes.some((a) => !a.falto)).toBe(true);
   });
 
   it('el peso variable no se supone: sin los kilos no se recibe', async () => {
@@ -762,6 +769,7 @@ describe('lo pactado, y quién te lo deja mejor', () => {
     const recibido = losDatos<{ avisos: string[] }>(
       await api.ejecutar(rosa, 'recibir_albaran', {
         proveedor_id: makro,
+        numero: 'PAC-1',
         lineas: [{ producto_id: aceite, formatos: 1, precio_centimos: 4_500 }],
       }),
     );
@@ -839,6 +847,7 @@ describe('el Calendario de todos', () => {
     losDatos(
       await api.ejecutar(rosa, 'recibir_albaran', {
         proveedor_id: paco,
+        numero: 'CAD-77',
         lineas: [
           {
             producto_id: tomate,
@@ -919,6 +928,28 @@ describe('lo de hoy', () => {
         expect.objectContaining({ proveedor: 'Makro M7', llegaCuando: 'mañana' }),
       ]),
     );
+  });
+
+  it('lo próximo que llega es lo primero de pasado mañana en adelante, y de otra empresa, nada', async () => {
+    const proximo = async (quien: string) =>
+      losDatos<{ proximo: { proveedor: string; llegaCuando: string } | null }>(
+        await api.consultar(quien, 'compras_de_hoy'),
+      ).proximo;
+    for (const dias of [5, 3]) {
+      const { pedidoId } = losDatos<{ pedidoId: string }>(
+        await api.ejecutar(rosa, 'crear_pedido', {
+          proveedor_id: makro,
+          llega_el: masDias(hoy, dias),
+          lineas: [{ producto_id: tomate, cantidad: 1 }],
+        }),
+      );
+      losDatos(await api.ejecutar(rosa, 'enviar_pedido', { pedido_id: pedidoId, canal: 'correo' }));
+    }
+    expect(await proximo(rosa)).toEqual({
+      proveedor: 'Makro M7',
+      llegaCuando: cuandoCae(masDias(hoy, 3), hoy),
+    });
+    expect(await proximo(luis)).toBeNull();
   });
 
   it('la lista de proveedores dice cuándo llega lo que se pide y si toca hoy', async () => {

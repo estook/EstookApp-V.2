@@ -188,11 +188,11 @@ export const ACCIONES: readonly Accion[] = [
   {
     id: 'recibir',
     app: 'almacen',
-    nombre: 'Recibir lo que ha llegado',
-    queHace: '¿Entero o con cambios? Entero son dos toques',
+    nombre: 'Registrar compra',
+    queHace: 'Lo que ha llegado: de un pedido, con una foto o a mano',
     icono: IconoReparto,
     permiso: { cual: 'app.almacen', como: 'editar' },
-    ir: '/almacen/compras/pedidos?hacer=recibir',
+    ir: '/almacen/compras/pedidos?registrar=que',
   },
   {
     id: 'apuntar-factura',

@@ -29,6 +29,7 @@ import { Dato, Filtros } from './Comun.tsx';
 import {
   NOMBRE_DEL_ESTADO_DE_LA_FACTURA,
   TONO_DEL_ESTADO_DE_LA_FACTURA,
+  comoSeLlamaElPapel,
   cuantosProductos,
   loQueLlego,
   type AlbaranParaLaFactura,
@@ -316,7 +317,9 @@ function ElegirAlbaranes({
               />
               <span className="min-w-0 flex-1">
                 <span className="block text-cuerpo font-medium">
-                  {a.tipo === 'devolucion' ? 'Devolución' : 'Albarán'} {a.numero ?? 'sin número'}
+                  {a.tipo === 'devolucion'
+                    ? `Devolución ${a.numero ?? 'sin número'}`
+                    : comoSeLlamaElPapel(a.papel, a.numero)}
                   <span className="font-normal text-texto-suave">
                     {' '}
                     · {comoSeLeeLaFecha(a.fecha)}
@@ -434,11 +437,16 @@ function correccionesParaMandar(
     .map(([lineaId, importe]) => ({ linea_de_albaran_id: lineaId, importe_centimos: importe }));
 }
 
-/** Qué albaranes se marcan solos: los que suman en ese papel, que suele ser todo el mes. */
+/**
+ * Qué albaranes se marcan solos: los que suman en ese papel, que suele ser todo el mes. Un tique
+ * no espera factura: se puede marcar, si te la han cambiado por una, pero no se marca solo.
+ */
 function losDeSiempre(albaranes: readonly AlbaranParaLaFactura[], tipo: 'factura' | 'abono') {
   return new Set(
     albaranes
-      .filter((a) => (tipo === 'factura' ? a.tipo === 'entrega' : a.tipo === 'devolucion'))
+      .filter((a) =>
+        tipo === 'factura' ? a.tipo === 'entrega' && a.papel !== 'tique' : a.tipo === 'devolucion',
+      )
       .map((a) => a.id),
   );
 }

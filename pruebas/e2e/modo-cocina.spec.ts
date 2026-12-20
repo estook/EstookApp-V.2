@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
-import { escribirLaContrasena } from './en-la-app.ts';
+import { unico } from './cuenta-nueva.ts';
+import { ejecutarEnLaApi, escribirLaContrasena, tokenDe } from './en-la-app.ts';
 
 /**
  * V · punto 1 · el modo cocina, medido en las pantallas de verdad.
@@ -17,6 +18,7 @@ import { escribirLaContrasena } from './en-la-app.ts';
 const APP = 'http://localhost:5174/';
 const CLAVE = 'estook en desarrollo';
 const MARCOS = 'marcos@ejemplo.estook.com';
+const ROSA = 'rosa@ejemplo.estook.com';
 
 /** De `usarModoCocina`: la clave del aparato y lo que guarda. */
 const DONDE_SE_GUARDA = 'estook.modo-cocina';
@@ -28,6 +30,9 @@ const PANTALLAS = [
   '#/almacen/productos/todo',
   '#/almacen/movimientos/todo',
   '#/almacen/compras/pedidos',
+  '#/almacen/compras/pedidos?registrar=que',
+  '#/almacen/compras/pedidos?registrar=mano',
+  '#/almacen/compras/pedidos?ver=todo',
   '#/calendario',
   '#/servicio',
   '#/ajustes/aparato',
@@ -214,7 +219,14 @@ for (const pantalla of PANTALLAS) {
 
 test('con el modo cocina, la hoja de apuntar una merma también se toca con guantes', async ({
   page,
-}) => {
+  request,
+}, info) => {
+  // Con la cámara vacía no hay qué tirar, y no sale el botón: no se espera a que otra prueba la llene.
+  await ejecutarEnLaApi(request, await tokenDe(request, ROSA), 'crear_producto', {
+    nombre: `Merluza ${unico(info)}`,
+    unidad_de_uso: 'kg',
+    cantidad_inicial: 3,
+  });
   await entrarConElModoPuesto(page);
   await abrirSinQueSeCaiga(page, `${APP}#/almacen/resumen`);
   await page.getByRole('button', { name: 'Apuntar merma' }).first().click();
@@ -223,6 +235,42 @@ test('con el modo cocina, la hoja de apuntar una merma también se toca con guan
   await page.waitForLoadState('networkidle');
 
   const fallos = (await loQueNoCumple(page)).filter((f) => f.alto > 0);
+  expect(fallos, JSON.stringify(fallos, null, 2)).toEqual([]);
+});
+
+/** Quien descarga el camión es la cocina: la compra a mano, con un producto abierto (0199). */
+test('con el modo cocina, registrar una compra a mano también se toca con guantes', async ({
+  page,
+  request,
+}, info) => {
+  const token = await tokenDe(request, ROSA);
+  const tienda = `Pescadería ${unico(info)}`;
+  const producto = `Sepia ${unico(info)}`;
+  const { proveedorId } = await ejecutarEnLaApi<{ proveedorId: string }>(
+    request,
+    token,
+    'crear_proveedor',
+    { nombre: tienda },
+  );
+  const { productoId } = await ejecutarEnLaApi<{ productoId: string }>(
+    request,
+    token,
+    'crear_producto',
+    { nombre: producto, formato: 'Caja 3 kg', factor: 3, unidad_de_uso: 'kg' },
+  );
+  await ejecutarEnLaApi(request, token, 'recibir_albaran', {
+    proveedor_id: proveedorId,
+    lineas: [{ producto_id: productoId, formatos: 2 }],
+  });
+  await entrarConElModoPuesto(page);
+  await abrirSinQueSeCaiga(
+    page,
+    `${APP}#/almacen/compras/pedidos?registrar=mano&de=${proveedorId}`,
+  );
+  await page.getByRole('button', { name: `Añadir ${producto}` }).click();
+  await expect(page.getByRole('group', { name: `Cuántos de ${producto}` })).toBeVisible();
+
+  const fallos = await loQueNoCumple(page);
   expect(fallos, JSON.stringify(fallos, null, 2)).toEqual([]);
 });
 

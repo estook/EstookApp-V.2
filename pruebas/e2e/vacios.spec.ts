@@ -63,20 +63,23 @@ test('Productos vacío enseña solo el vacío: un botón, y los ejemplos en text
   ).toBeVisible();
 });
 
-test('en Pedidos, el filtro vacío ofrece volver a los abiertos, y los abiertos, hacer uno', async ({
+test('en Pedidos, sin nada todavía, se dice en una línea y los dos botones están arriba', async ({
   page,
 }) => {
   await entrarEnLaApp(page, VERA);
   await irA(page, 'almacen/compras/pedidos');
 
+  await expect(page.getByText('Hoy no toca pedir a nadie.')).toBeVisible();
+  await expect(page.getByText('Hoy no esperas nada.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hacer un pedido' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Registrar compra' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Ver todo' }).click();
+  await page.getByRole('radio', { name: /^Pedidos abiertos/ }).click();
   await expect(page.getByText('No hay pedidos abiertos')).toBeVisible();
   await expect(page.locator('[data-dibujo="pedidos"] svg')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Hacer un pedido' }).last()).toBeVisible();
-
-  await page.getByRole('radio', { name: /Cancelados/ }).click();
+  await page.getByRole('radio', { name: /^Cancelados/ }).click();
   await expect(page.getByText('Ningún pedido cancelado')).toBeVisible();
-  await page.getByRole('button', { name: 'Ver los abiertos' }).click();
-  await expect(page.getByText('No hay pedidos abiertos')).toBeVisible();
 });
 
 test('el buscador, sin nada parecido, ofrece borrar lo escrito', async ({ page }) => {

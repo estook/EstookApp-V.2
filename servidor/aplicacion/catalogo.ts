@@ -245,6 +245,7 @@ import {
   unAlbaran,
   unaFactura,
 } from './consultas/albaranes.ts';
+import { aQuienSeCompra, loDeSiempre } from './consultas/registrar.ts';
 import { compararPrecios, unProveedor } from './consultas/proveedores.ts';
 import { loQueViene } from './consultas/calendario.ts';
 import { buscar } from './consultas/buscar.ts';
@@ -858,6 +859,8 @@ export const catalogo = {
     [unPedido.nombre]: unPedido,
     [sugerenciaDePedido.nombre]: sugerenciaDePedido,
     [comprasDeHoy.nombre]: comprasDeHoy,
+    [aQuienSeCompra.nombre]: aQuienSeCompra,
+    [loDeSiempre.nombre]: loDeSiempre,
     [misAlbaranes.nombre]: misAlbaranes,
     [unAlbaran.nombre]: unAlbaran,
     [misFacturas.nombre]: misFacturas,

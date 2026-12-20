@@ -43,6 +43,8 @@ git pull
   **«Foto del albarán»**. Haz la foto con el papel entero, plano y con luz. Cuesta 3 créditos.
 - **Qué debe salir:** arriba, **«Revisa estos 2 y listo»** (o «Todo claro»), con una tarjeta naranja por cada cosa dudosa y lo que pone el
   papel. Abajo, lo que está claro, también con lo que pone el papel.
+- **Si lo tienes en PDF, o son varias hojas:** pulsa **«PDF o varias fotos»** y elígelas todas a la vez. Caben 6; si hay más, lo dice y no lee
+  nada.
 - **Compáralo con el papel**: cantidades, importes, lote y caducidad. **Lo que más me importa saber: si algo salió mal y Estook no lo preguntó.**
 
 ## 5 · Contestar lo dudoso

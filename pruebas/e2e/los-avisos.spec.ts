@@ -209,6 +209,36 @@ const QUIEN_Y_QUE: Readonly<Record<string, { readonly correo: string; readonly a
   'movil-safari': { correo: MARCOS, aviso: 'Una nota nueva en el Tablón' },
 };
 
+test('al abrir Avisos, «Notificaciones» sale ya en su sitio y no se mueve', async ({ page }) => {
+  await entrarEnLaApp(page, MARCOS);
+  await irA(page, 'ajustes/avisos');
+  // Lo de arriba, tarde y en dos veces, como con poca cobertura: es cuando saltaba.
+  await page.route('**/consultas/mis_avisos_elegidos*', async (ruta) => {
+    await new Promise((sigue) => setTimeout(sigue, 500));
+    await ruta.continue();
+  });
+  await page.addInitScript(() => {
+    const ventana = window as unknown as { sitios: number[] };
+    ventana.sitios = [];
+    const mirar = () => {
+      const suya = Array.from(document.querySelectorAll('summary')).find((s) =>
+        s.textContent.includes('Notificaciones'),
+      );
+      const y = suya === undefined ? null : Math.trunc(suya.getBoundingClientRect().y);
+      if (y !== null && ventana.sitios.at(-1) !== y) ventana.sitios.push(y);
+      requestAnimationFrame(mirar);
+    };
+    requestAnimationFrame(mirar);
+  });
+  await recargarSinQueSeCaiga(page);
+  await expect(page.locator('summary', { hasText: 'Notificaciones' })).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Cuándo suena el móvil' })).toBeVisible();
+  // Un momento más, por si algo llega después y lo empuja.
+  await page.waitForTimeout(1000);
+  const sitios = await page.evaluate(() => (window as unknown as { sitios: number[] }).sitios);
+  expect(Math.max(...sitios) - Math.min(...sitios)).toBeLessThanOrEqual(8);
+});
+
 test('Ajustes → Avisos: cada uno elige lo suyo, y solo ve lo que le puede llegar', async ({
   page,
 }, info) => {
@@ -216,6 +246,13 @@ test('Ajustes → Avisos: cada uno elige lo suyo, y solo ve lo que le puede lleg
     correo: SARA,
     aviso: 'Una nota nueva en el Tablón',
   };
+  // Se empieza con la campana puesta: si la vez anterior se cortó a medias, la dejó quitada.
+  const token = await tokenDe(page.request, correo);
+  await ejecutarEnLaApi(page.request, token, 'guardar_mis_avisos', {
+    tipo: aviso === 'Hay carta nueva' ? 'carta.publicada' : 'tablon.nota',
+    en_la_app: true,
+    por_correo: false,
+  });
   await entrarEnLaApp(page, correo);
   await irA(page, 'ajustes/avisos');
   // «Notificaciones» va plegado (la Ampliación, 0153, arreglo 3): se abre para ver lo que llega.
@@ -248,6 +285,14 @@ test('Ajustes → Avisos: cada uno elige lo suyo, y solo ve lo que le puede lleg
   await tocar();
   await expect(campana).toBeChecked();
   expect((await devuelto).status()).toBe(200);
+});
+
+test('el enlace a «Desde cuánto avisa una subida» lleva hasta ella', async ({ page }) => {
+  await entrarEnLaApp(page, ROSA);
+  await irA(page, 'ajustes/avisos#subida-de-precio');
+  await expect(
+    page.getByRole('radiogroup', { name: 'Desde cuánto avisa una subida de precio' }),
+  ).toBeInViewport({ timeout: 10_000 });
 });
 
 test('la subida de precio la elige quien lleva el local, de fábrica en un 5 %', async ({

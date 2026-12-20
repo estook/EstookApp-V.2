@@ -48,7 +48,14 @@ function comoDesbloquear(): string {
     : 'Dijiste que no a los avisos. Para cambiarlo: toca el candado de la barra de direcciones (o los ajustes de la app) → Notificaciones → Permitir, y vuelve aquí.';
 }
 
-export function EsteMovil({ datos }: { readonly datos: MiMovil | undefined }) {
+export function EsteMovil({
+  datos,
+  alSaberlo,
+}: {
+  readonly datos: MiMovil | undefined;
+  /** Cuando ya dice cómo está este móvil, y por tanto no va a cambiar de alto al cargar. */
+  readonly alSaberlo: () => void;
+}) {
   const { cliente } = usarSesion();
   const cache = useQueryClient();
   const [como, setComo] = useState<ComoEstaElMovil | null>(null);
@@ -59,7 +66,8 @@ export function EsteMovil({ datos }: { readonly datos: MiMovil | undefined }) {
   const mirar = useCallback(async () => {
     if (datos === undefined) return;
     setComo(await comoEstaEsteMovil(datos.encendido));
-  }, [datos]);
+    alSaberlo();
+  }, [datos, alSaberlo]);
 
   useEffect(() => {
     void mirar();

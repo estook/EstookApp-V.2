@@ -40,6 +40,8 @@ test('pedir que confirmen, fijarlo arriba, renombrar el canal y borrarlo', async
   page,
   request,
 }, info) => {
+  // Es larga: sola tarda 20 s.
+  test.slow();
   const marca = `${info.project.name}-${String(Date.now())}`;
   const nombre = `Oficial ${marca.slice(-6)}`;
   const canalId = await unCanalPropio(request, nombre);
@@ -105,8 +107,18 @@ test('pedir que confirmen, fijarlo arriba, renombrar el canal y borrarlo', async
   await expect(
     page.getByRole('dialog').getByText('Deja de verse y de sonar. Lo dicho se guarda.'),
   ).toBeVisible();
+  // Con lo que se refresca sin contestar: se vuelve al chat igual, sin esperar a nada (lección 353).
+  let soltar: () => void = () => undefined;
+  const suelta = new Promise<void>((sigue) => {
+    soltar = sigue;
+  });
+  await page.route('**/consultas/un_canal*', async (ruta) => {
+    await suelta;
+    await ruta.continue();
+  });
   await page.getByRole('dialog').getByRole('button', { name: 'Borrar el canal' }).click();
   await expect(page).toHaveURL(/#\/chat$/);
+  soltar();
   await expect(page.getByRole('button', { name: new RegExp(`^${nombre} bis`) })).toHaveCount(0);
 });
 

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  HOJAS_POR_LECTURA,
   LETRAS_PARA_FOGON,
   MOTIVOS_DE_MERMA,
   TOPE_DE_LA_FOTO_PARA_FOGON,
@@ -21,7 +22,6 @@ import { elFogonDeLaSesion, leerElJson, pedirAFogon, type LoQueQueda } from '../
 import { productosActivos, productosDelProveedor } from '../consultas/almacen.ts';
 import {
   FORMA_DEL_ALBARAN,
-  HOJAS_POR_LECTURA,
   REGLAS_DEL_ALBARAN,
   TOKENS_DEL_ALBARAN,
   albaranCopiado,

@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarEsencial, sinElAlta, unico } from './cuenta-nueva.ts';
 import { API, APP, ejecutarEnLaApi } from './en-la-app.ts';
+import { unPdf } from './un-pdf.ts';
 
 /**
  * Fogón 1 · 2 y 1 · 3 (decisión 0098), en la pantalla.
@@ -325,6 +326,69 @@ test('un albarán con dudas no entra callado, y no entra dos veces', async ({
   await hoja.getByRole('button', { name: 'Es otro albarán, seguir' }).click();
   await apuntar.click();
   await expect(hoja.getByText('Apuntado: ha entrado todo en cámara')).toBeVisible();
+});
+
+test('el albarán se lee también en PDF, con todas sus hojas o ninguna', async ({
+  page,
+  request,
+}, info) => {
+  test.slow();
+  const correo = `fogon-pdf-${unico(info)}@correo-de-prueba.com`;
+  const token = await unaCuentaConFogon(page, request, correo, 'Bar Fogón PDF');
+  const { proveedorId } = await ejecutarEnLaApi<{ proveedorId: string }>(
+    request,
+    token,
+    'crear_proveedor',
+    { nombre: 'Verduras Inventadas' },
+  );
+  await ejecutarEnLaApi(request, token, 'crear_producto', {
+    nombre: 'Tomate',
+    unidad_de_uso: 'kg',
+    proveedor_id: proveedorId,
+  });
+
+  // Lo que viaja: se mira y se deja pasar, para que lo conteste la API de verdad.
+  const mandado: { foto?: unknown; fotos?: { tipo: string; base64: string }[] }[] = [];
+  await page.route('**/comandos/leer_albaran_con_fogon', async (ruta) => {
+    if (ruta.request().method() === 'POST') mandado.push(ruta.request().postDataJSON() as never);
+    await ruta.continue();
+  });
+
+  await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos`);
+  await page.getByRole('button', { name: 'Ha llegado algo' }).click();
+  const deQuien = page.getByRole('dialog');
+  await deQuien.getByLabel('¿De quién?').selectOption({ label: 'Verduras Inventadas' });
+  await deQuien.getByRole('button', { name: 'Apuntar lo que ha llegado' }).click();
+  const hoja = page.getByRole('dialog', { name: 'Lo que llega de Verduras Inventadas' });
+  const subir = hoja.getByLabel('PDF o varias fotos');
+  const pdf = (hojas: number) => ({
+    name: 'albaran.pdf',
+    mimeType: 'application/pdf',
+    buffer: unPdf(Array.from({ length: hojas }, (_, i) => `ALBARAN hoja ${String(i + 1)}`)),
+  });
+
+  // Nada se sale de su sitio con los dos botones.
+  await expect(hoja.getByRole('button', { name: /^PDF o varias fotos/ })).toBeVisible();
+  expect(await hoja.evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(0);
+  if (process.env['CON_FOTOS_DE_LA_LECTURA'] !== undefined) {
+    await page.screenshot({
+      path: `${process.env['CON_FOTOS_DE_LA_LECTURA']}/${info.project.name}-pdf.png`,
+    });
+  }
+
+  // Más de las que caben: se dice, y no se lee a medias ni se gasta nada.
+  await subir.setInputFiles(pdf(7));
+  await expect(hoja.getByText('Son 7 hojas y Fogón lee 6 como mucho.')).toBeVisible({
+    timeout: 20_000,
+  });
+  expect(mandado).toHaveLength(0);
+
+  // Dos hojas, dos fotos en una sola lectura.
+  await subir.setInputFiles(pdf(2));
+  await expect(hoja.getByText('Borrador de Fogón.')).toBeVisible({ timeout: 30_000 });
+  expect(mandado).toHaveLength(1);
+  expect(mandado[0]?.foto).toBeUndefined();
+  expect(mandado[0]?.fotos?.map((f) => f.tipo)).toEqual(['image/jpeg', 'image/jpeg']);
 });
 
 test('Fogón revisa y prepara: la revisión, el horario, la reseña y el pedido', async ({

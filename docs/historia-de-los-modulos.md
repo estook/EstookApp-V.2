@@ -3844,6 +3844,10 @@ _19 de diciembre de 2026._ **Un plato, una fila** ([0198](decisiones/0198-un-pla
 
 _20 de diciembre de 2026._ **La plantilla entra con su correo y su PIN** ([0200](decisiones/0200-entrar-con-pin.md), migración 0173). **Base**: los fallos de cada persona, los códigos, los aparatos de confianza y los intentos sin cuenta, que solo ve el sistema; un PIN nuevo desbloquea, y cerrar las sesiones de alguien olvida sus aparatos. **Servidor**: `entrar-en-estook-con-pin.ts`, `aparatos-de-confianza.ts` y `correo-que-no-sale.ts`, que avisa si los correos dejan de salir. **Estook**: la puerta por pasos (`Entrar.tsx`, `PasosDeEntrar.tsx`, `PiezasDelPin.tsx`), que se acuerda de quién entró y cómo (`laUltimaVez.ts`).
 
+### La lista del 19-dic · Compras · El albarán, también en PDF
+
+_20 de diciembre de 2026._ **«PDF o varias fotos»** ([0199](decisiones/0199-la-lista-del-19-dic.md), apartado 19, **sin migración ni API**), adelantado de la entrega 3 porque Richi lo necesitaba para probar la lectura. **Estook**: `hojasParaLeer.ts` pasa el PDF a fotos en el aparato, del tamaño ya medido, y si hay más de 6 hojas no lee ninguna; `FotoParaFogon.tsx` lleva el segundo botón solo en el albarán. La prueba, en `fogon-lee-y-prepara.spec.ts`, con un PDF de verdad.
+
 ### La lista del 19-dic · Compras · 2 · La lectura que no se equivoca
 
 _20 de diciembre de 2026._ **La IA copia y Estook comprueba** ([0199](decisiones/0199-la-lista-del-19-dic.md), apartado 18, migración 0174). **Dominio**: `albaran-leido.ts` (las cuentas, la suma y las dudas), `albaran-numeros.ts`, `albaran-que-producto.ts` y `albaran-unidades.ts`. **Servidor**: `leer_albaran_con_fogon` rehecho, con varias hojas; `recibir_albaran` no apunta dos veces el mismo número, usa el importe de la línea y aprende cómo llama cada proveedor a tus productos (`como_lo_llama_el_proveedor`). **Estook**: `porRevisar.ts` y `RevisarLoLeido.tsx`, dentro de recibir. **La medida**: `herramientas/lectura`, 17 papeles inventados y `medir.ts`, que gasta; `lectura.prueba.ts` corrige lo copiado sin gastar. 57 pruebas del motor, 18 de las lecturas, 13 de la pantalla, 8 contra la base y una entera en el navegador.

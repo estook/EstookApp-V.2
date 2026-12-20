@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { CREDITOS_DE_FOGON, NOMBRE_DE_LA_INCIDENCIA, centimos, comoSePide } from '@estook/dominio';
+import {
+  CREDITOS_DE_FOGON,
+  HOJAS_POR_LECTURA,
+  NOMBRE_DE_LA_INCIDENCIA,
+  centimos,
+  comoSePide,
+} from '@estook/dominio';
 import { puedeEditar } from '@estook/permisos';
 import {
   Aviso,
@@ -21,6 +27,7 @@ import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarAbiertoEnLaDireccion } from '../ganchos/usarAbiertoEnLaDireccion.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { comoDinero, type MisProductos } from '../almacen/contrato.ts';
+import type { FotoParaLeer } from '../almacen/reducirFoto.ts';
 import { usarRefrescarCompras } from '../ganchos/usarRefrescarCompras.ts';
 import { Cuantos } from './Comun.tsx';
 import { numeroEscrito } from './utilidades.ts';
@@ -279,10 +286,10 @@ export function Recibir({
     await refrescar();
   }
 
-  async function leerElAlbaran(foto: { tipo: 'image/jpeg'; base64: string }) {
+  async function leerElAlbaran(hojas: readonly FotoParaLeer[]) {
     const respuesta = await cliente.ejecutar<AlbaranLeido>('leer_albaran_con_fogon', {
       ...(pedido === null ? { proveedor_id: proveedorId } : { pedido_id: pedido.pedido.id }),
-      foto,
+      ...(hojas.length === 1 ? { foto: hojas[0] } : { fotos: hojas }),
     });
     if (!respuesta.ok) return respuesta.error;
     const leido = respuesta.datos;
@@ -451,10 +458,15 @@ export function Recibir({
         {conFogon && (paso === 'pregunta' || paso === 'cambios') && leidoPorFogon === null && (
           <FotoParaFogon
             titulo="¿Te lo lee Fogón?"
-            ayuda="Hazle una foto al albarán y Fogón rellena lo que ha llegado. Tú lo revisas antes de apuntarlo."
+            ayuda="Hazle una foto al albarán, o sube su PDF, y Fogón rellena lo que ha llegado. Tú lo revisas antes de apuntarlo."
             boton="Foto del albarán"
             gasta={CREDITOS_DE_FOGON.leer_albaran}
-            alLeer={leerElAlbaran}
+            alLeer={(foto) => leerElAlbaran([foto])}
+            hojas={{
+              boton: 'PDF o varias fotos',
+              tope: HOJAS_POR_LECTURA,
+              alLeer: leerElAlbaran,
+            }}
           />
         )}
         {leidoPorFogon !== null && paso === 'cambios' && (

@@ -1697,3 +1697,14 @@
      todo, y así uno de cada cinco códigos no se lee nunca: la prueba pasaba o fallaba según el número que saliera al
      azar, y repetirla no arreglaba nada. Medido con 300 códigos: moviéndose menos de un píxel, como en una mano, se
      leen todos. **Un rojo que va y viene no se repite hasta que salga verde: se busca qué cambia de una vez a otra.**
+
+352. **Una prueba que falla de vez en cuando puede estar contando algo que le pasa a la gente.** En Ajustes → Avisos, la prueba
+     tocaba «Notificaciones» y a veces no se abría. No era Safari: al cargar, lo de arriba llegaba en dos veces y la
+     empujaba 400 píxeles, así que el toque caía en otra cosa, como a quien la abre con prisa. Ahora lo de debajo sale
+     cuando lo de arriba ya tiene su alto. Y cada prueba **pone al empezar lo que necesita**: ésta lo reponía al acabar,
+     y si se cortaba, el segundo intento fallaba siempre.
+
+353. **Darle más tiempo a una prueba no es averiguar por qué falla.** La que borra un canal del chat fallaba con el ordenador
+     cargado; se dio por lentitud, se le puso el triple de tiempo y volvió a fallar. La foto de la pantalla lo decía: al
+     borrar, la app refrescaba la conversación que ya no estaba y enseñaba «Esta conversación no está» hasta acabar.
+     **Primero se sale, después se refresca.** Antes de alargar un tiempo se mira qué había en la pantalla.

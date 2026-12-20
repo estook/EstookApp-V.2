@@ -236,6 +236,10 @@ test('recibiendo un pedido, cada lectura marca su línea', async ({ page }, info
  * a lo que enfoca un móvil: con 480 de ancho, cada raya no llega a un píxel y no hay quien lo lea.
  * Con `null`, la cámara funciona y no tiene ningún código delante.
  *
+ * **Tiembla menos de un píxel, como cualquier mano** (lección 351). Quieta del todo, a 1,8 píxeles
+ * por raya, uno de cada cinco códigos no se lee nunca, y la prueba fallaba según el que tocara.
+ * Medido con 300 (20-dic): temblando se leen todos; con 480 de ancho, ninguno.
+ *
  * El motor de Safari de las pruebas no sabe hacer un vídeo de un lienzo: ahí el vídeo se hace
  * pasar por el lienzo. Lo que se prueba es lo mismo, y con su motor: qué se pide y qué se lee.
  */
@@ -268,12 +272,14 @@ async function conUnaCamara(page: Page, codigo: string | null) {
       lienzo.height = ancho >= 1280 ? 1920 : 640;
       const pincel = lienzo.getContext('2d');
       const raya = (lienzo.width / 200) * 0.33;
+      let vuelta = 0;
       const pintar = () => {
         if (pincel === null) return;
+        vuelta += 1;
         pincel.fillStyle = '#7c7468';
         pincel.fillRect(0, 0, lienzo.width, lienzo.height);
         if (elCodigo === null) return;
-        const x = (lienzo.width - raya * 95) / 2;
+        const x = (lienzo.width - raya * 95) / 2 + (vuelta % 10) / 10;
         const y = lienzo.height * 0.46 - raya * 35;
         pincel.fillStyle = '#f2efe8';
         pincel.fillRect(x - raya * 12, y - raya * 6, raya * 119, raya * 82);

@@ -144,6 +144,11 @@ jobs:
       # se probó en el commit de debajo. Se salta todo si: lo firma el bot de GitHub,
       # solo toca fotos de `capturas/linux/`, y en el commit de debajo «Las fotos nuevas»
       # acabó bien. Si cualquiera de las tres falla, se prueba todo, como siempre.
+      #
+      # **Calidad y Migraciones solo se saltan si en el commit de debajo salieron en verde**
+      # (20-dic, lección 350). «Las fotos nuevas» solo mira las de pantalla: con Calidad en
+      # rojo y las fotos cambiadas a la vez, este commit ponía en verde lo que había fallado,
+      # y así entró la #306 en `main`. La vuelta de debajo ya ha acabado (`concurrency`).
       - id: mira
         env:
           GH_TOKEN: ${{ github.token }}
@@ -157,7 +162,14 @@ jobs:
             if [ -n "$cambiados" ] && ! printf '%s\n' "$cambiados" | grep -qvE '^pruebas/e2e/capturas/linux/[^/]+\.png$'; then
               padre=$(git rev-parse HEAD^)
               hechas=$(gh api "repos/${{ github.repository }}/commits/$padre/check-runs?check_name=Las%20fotos%20nuevas" --jq '[.check_runs[] | select(.conclusion == "success")] | length' || echo 0)
-              if [ "$hechas" -gt 0 ]; then saltar=true; fotos=true; fi
+              if [ "$hechas" -gt 0 ]; then
+                saltar=true
+                fotos=true
+                for obligatoria in Calidad Migraciones%20reversibles; do
+                  verdes=$(gh api "repos/${{ github.repository }}/commits/$padre/check-runs?check_name=$obligatoria" --jq '[.check_runs[] | select(.conclusion == "success")] | length' || echo 0)
+                  [ "$verdes" -gt 0 ] || fotos=false
+                done
+              fi
             fi
           fi
           echo "fotos=$fotos" >> "$GITHUB_OUTPUT"

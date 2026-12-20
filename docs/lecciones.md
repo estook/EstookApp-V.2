@@ -1686,3 +1686,14 @@
      almacén con la misma cara que uno leído. Ahora copia lo que ve y las cuentas las hace Estook; **lo que no cuadra
      se pregunta**. Y se mide: 565 líneas, ninguna mal sin avisar. Dos cosas que solo se vieron al medir: en un papel
      torcido bajaba las cifras una fila (lo caza la suma), y la foto más grande no acertaba más.
+
+350. **Un verde heredado tiene que mirar de quién lo hereda.** Al subir solas las fotos nuevas, la integración continua se
+     saltaba «Calidad» dando por hecho que el commit de debajo la había pasado. En la #306 había fallado (dos líneas de
+     ESTADO demasiado largas): el commit de las fotos la puso en verde, y el fallo se vio ya en `main`. Ahora lo
+     pregunta, y si no estaba en verde se prueba entera. Y lo de siempre: **las pruebas se pasan después del último
+     cambio, también si es un documento**.
+
+351. **Lo que se finge en una prueba tiene que moverse como lo de verdad.** La cámara de mentira del lector estaba quieta del
+     todo, y así uno de cada cinco códigos no se lee nunca: la prueba pasaba o fallaba según el número que saliera al
+     azar, y repetirla no arreglaba nada. Medido con 300 códigos: moviéndose menos de un píxel, como en una mano, se
+     leen todos. **Un rojo que va y viene no se repite hasta que salga verde: se busca qué cambia de una vez a otra.**

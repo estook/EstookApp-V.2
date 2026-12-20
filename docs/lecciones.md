@@ -1686,3 +1686,9 @@
      almacén con la misma cara que uno leído. Ahora copia lo que ve y las cuentas las hace Estook; **lo que no cuadra
      se pregunta**. Y se mide: 565 líneas, ninguna mal sin avisar. Dos cosas que solo se vieron al medir: en un papel
      torcido bajaba las cifras una fila (lo caza la suma), y la foto más grande no acertaba más.
+
+350. **Un verde heredado tiene que mirar de quién lo hereda.** Al subir solas las fotos nuevas, la integración continua se
+     saltaba «Calidad» dando por hecho que el commit de debajo la había pasado. En la #306 había fallado (dos líneas de
+     ESTADO demasiado largas): el commit de las fotos la puso en verde, y el fallo se vio ya en `main`. Ahora lo
+     pregunta, y si no estaba en verde se prueba entera. Y lo de siempre: **las pruebas se pasan después del último
+     cambio, también si es un documento**.

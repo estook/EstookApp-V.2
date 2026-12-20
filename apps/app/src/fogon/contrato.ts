@@ -2,6 +2,7 @@
  * Lo que contesta la API de Fogón (Fogón 1 · 1, decisión 0097). Copia de los tipos del
  * servidor: el cliente no importa el servidor (A4).
  */
+import type { DudaDeLaLinea, DudaDelPapel } from '@estook/dominio';
 
 export interface LoQueQueda {
   readonly hoy: number;
@@ -74,6 +75,21 @@ export interface LineaLeidaDelAlbaran {
   readonly importeCentimos?: number | null;
   readonly lote: string | null;
   readonly caducaEl: string | null;
+  // Lo de la 0199, apartado 18. Opcional: la app puede ir por delante de la API.
+  /** El producto que parece, si hay algo que preguntar de la línea. */
+  readonly quiza?: ProductoLeido | null;
+  readonly cantidadDelPapel?: number | null;
+  readonly unidad?: string;
+  readonly porUnidad?: number | null;
+  readonly puedeTraer?: readonly number[];
+  readonly dudas?: readonly DudaDeLaLinea[];
+}
+
+export interface AlbaranYaRegistrado {
+  readonly id: string;
+  readonly numero: string;
+  readonly fecha: string;
+  readonly quien: string | null;
 }
 
 export interface AlbaranLeido {
@@ -81,6 +97,10 @@ export interface AlbaranLeido {
   readonly fecha: string | null;
   readonly otroProveedor: string | null;
   readonly lineas: readonly LineaLeidaDelAlbaran[];
+  readonly suma?: 'cuadra' | 'no_cuadra' | 'sin_total';
+  readonly diferenciaCentimos?: number | null;
+  readonly dudas?: readonly DudaDelPapel[];
+  readonly yaRegistrado?: AlbaranYaRegistrado | null;
   readonly queda: LoQueQueda;
 }
 

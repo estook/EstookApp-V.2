@@ -1,0 +1,114 @@
+{
+  "tipo": "albaran",
+  "proveedor": "Todo Hostelería Supuesta",
+  "numero": "V/2207",
+  "fecha": "14/12/2026",
+  "hojas": "1",
+  "lineas": [
+    {
+      "pagina": 1,
+      "texto": "VINO TINTO CRIANZA",
+      "cantidad": "12",
+      "unidad": "UD",
+      "bultos": "",
+      "precio": "5,60",
+      "descuento": "",
+      "importe": "67,20",
+      "iva": "21",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Vino tinto crianza (Caja 6)"
+    },
+    {
+      "pagina": 1,
+      "texto": "VINO BLANCO VERDEJO",
+      "cantidad": "2",
+      "unidad": "UD",
+      "bultos": "",
+      "precio": "26,40",
+      "descuento": "",
+      "importe": "52,80",
+      "iva": "21",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Vino blanco verdejo (Caja 6)"
+    },
+    {
+      "pagina": 1,
+      "texto": "TOMATE FRITO CASERO 3KG",
+      "cantidad": "4",
+      "unidad": "UD",
+      "bultos": "",
+      "precio": "6,20",
+      "descuento": "",
+      "importe": "24,80",
+      "iva": "10",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": ""
+    },
+    {
+      "pagina": 1,
+      "texto": "ACEITE DE ORUJO 5L",
+      "cantidad": "2",
+      "unidad": "UD",
+      "bultos": "",
+      "precio": "11,40",
+      "descuento": "",
+      "importe": "22,80",
+      "iva": "10",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": ""
+    },
+    {
+      "pagina": 1,
+      "texto": "MANTEQUILLA BARRA 250G",
+      "cantidad": "8",
+      "unidad": "UD",
+      "bultos": "",
+      "precio": "2,15",
+      "descuento": "",
+      "importe": "17,20",
+      "iva": "10",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": ""
+    },
+    {
+      "pagina": 1,
+      "texto": "CERVEZA ESPECIAL TERCIO",
+      "cantidad": "48",
+      "unidad": "UD",
+      "bultos": "",
+      "precio": "0,80",
+      "descuento": "",
+      "importe": "38,40",
+      "iva": "21",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Cerveza especial (Caja 24)"
+    }
+  ],
+  "cargos": [],
+  "ivas": [
+    {
+      "tipo": "10",
+      "base": "64,80",
+      "cuota": "6,48"
+    },
+    {
+      "tipo": "21",
+      "base": "158,40",
+      "cuota": "33,26"
+    }
+  ],
+  "suma_del_papel": "262,94",
+  "precios_con_iva": "no_lo_dice"
+}

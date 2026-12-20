@@ -1,4 +1,6 @@
-import type { AlbaranLeido } from '../fogon/contrato.ts';
+import { centimos, porCantidad } from '@estook/dominio';
+import type { LineaLeidaDelAlbaran } from '../fogon/contrato.ts';
+import type { PorRevisar } from './porRevisar.ts';
 
 /** Una línea en la puerta: lo que se pidió y lo que se está apuntando que llega. */
 export interface LineaAlRecibir {
@@ -13,119 +15,153 @@ export interface LineaAlRecibir {
   /** En formatos. Nulo si no estaba en el pedido. */
   readonly pedida: number | null;
   readonly formatos: number;
-  /** Para el peso variable: lo que dice la báscula, escrito. */
+  /** Para lo que va medido: lo que dice la báscula o el papel, escrito. */
   readonly kilos: string;
+  /**
+   * El papel lo da en kilos o en litros y no son cajas enteras: 12,5 kg de algo que viene en
+   * cajas de 6. Se apunta medido, como lo que va a peso.
+   */
+  readonly medida?: boolean;
   /** Por formato, sin impuestos. */
   readonly precio: number | null;
-  /** Para el peso variable: lo que cobra la línea entera. */
+  /** Lo que cobra la línea entera: en lo que va a peso, o leído del papel. */
   readonly importe: number | null;
+  /** Viene a cero en el papel: sin precio, aunque el pedido lo tuviera. */
+  readonly sinCargo?: boolean;
   readonly rechazada: boolean;
   readonly lote: string;
   readonly caducaEl: string;
   readonly nota: string;
   readonly conDetalle: boolean;
+  /** Si la ha leído Fogón: lo que ponía, para compararlo y para no volver a preguntarlo. */
+  readonly leido?: {
+    readonly texto: string;
+    readonly unidad: string;
+    readonly delPapel: number | null;
+    readonly porUnidad: number | null;
+  };
 }
 
-export interface LoQueDejaElAlbaran {
-  readonly lineas: LineaAlRecibir[];
-  /** Las claves de las líneas que ha tocado Fogón: se marcan para revisarlas. */
-  readonly deFogon: ReadonlySet<string>;
-  /** Las del pedido que no salen en la foto: se marcan, no se tocan. */
-  readonly noSalen: ReadonlySet<string>;
-  /** Lo que ha leído y no se sabe cuál de tus productos es. */
-  readonly sinCasar: readonly string[];
-}
+/** Lo que se apunta medido, y no contado en cajas. */
+export const vaMedida = (l: Pick<LineaAlRecibir, 'pesoVariable' | 'medida'>): boolean =>
+  l.pesoVariable || l.medida === true;
 
 /** «1,5» para el peso: como se escribe en la caja. */
-function enLetra(n: number): string {
+export function enLetra(n: number): string {
   return String(Number(n.toFixed(3))).replace('.', ',');
 }
 
 /**
- * Lo leído por Fogón en la foto del albarán, puesto en las líneas de la puerta
- * (Fogón 1 · 2, decisión 0098).
+ * Una línea leída y clara, puesta en las de la puerta (0098 y 0199, apartado 18).
  *
- *   · **Lo que estaba en el pedido** se rellena con lo que dice el papel: cuántos, el
- *     precio (solo a quien edita precios), el lote y la caducidad.
- *   · **Lo que no estaba** y es uno de tus productos, se añade como línea nueva.
- *   · **Lo que estaba y no sale en la foto se marca y no se toca**: puede que la foto no
- *     llegue a todo, y quitarlo sin decir nada sería apuntar de menos.
- *   · **Lo que no se sabe qué es** se dice, para añadirlo a mano.
+ *   · **Lo que estaba en el pedido** se rellena con lo que dice el papel: cuántos, lo que
+ *     cobra (solo a quien edita precios), el lote y la caducidad.
+ *   · **Lo que no estaba** se añade como línea nueva.
  *
  * Nada de esto se apunta: la persona lo mira y pulsa «Apuntar lo que ha llegado».
  */
-export function conLoLeidoDelAlbaran(
+export function conLaLeida(
   antes: readonly LineaAlRecibir[],
-  leido: Pick<AlbaranLeido, 'lineas'>,
+  yaPuestas: ReadonlySet<string>,
+  l: LineaLeidaDelAlbaran & { readonly sinCargo?: boolean },
+  clave: string,
   editaPrecios: boolean,
-): LoQueDejaElAlbaran {
+): { readonly lineas: LineaAlRecibir[]; readonly puesta: string } | null {
+  const producto = l.producto;
+  if (producto === null || l.formatos === null) return null;
+  const cantidad = l.cantidad ?? l.formatos * producto.factor;
+  const importe = editaPrecios ? (l.importeCentimos ?? null) : null;
+  const precio =
+    importe !== null && l.formatos > 0 ? porCantidad(centimos(importe), 1 / l.formatos) : null;
+  const medida = !producto.pesoVariable && !Number.isInteger(Number(l.formatos.toFixed(4)));
+  const sinCargo = l.sinCargo === true;
+  const lote = l.lote ?? '';
+  const caducaEl = l.caducaEl ?? '';
+  const leido =
+    l.unidad === undefined || l.texto.trim() === ''
+      ? {}
+      : {
+          leido: {
+            texto: l.texto.trim(),
+            unidad: l.unidad,
+            delPapel: l.cantidadDelPapel ?? null,
+            porUnidad: l.porUnidad ?? null,
+          },
+        };
+
   const lineas = [...antes];
-  const deFogon = new Set<string>();
-  const sinCasar: string[] = [];
-
-  leido.lineas.forEach((l, i) => {
-    const producto = l.producto;
-    if (producto === null) {
-      if (l.texto.trim() !== '') sinCasar.push(l.texto.trim());
-      return;
-    }
-    const donde = lineas.findIndex((x) => x.productoId === producto.id && !deFogon.has(x.clave));
-    const precio = editaPrecios ? (l.precioCentimos ?? null) : null;
-    const importe = editaPrecios ? (l.importeCentimos ?? null) : null;
-    const lote = l.lote ?? '';
-    const caducaEl = l.caducaEl ?? '';
-
-    if (donde >= 0) {
-      const ya = lineas[donde];
-      if (ya === undefined) return;
-      lineas[donde] = {
-        ...ya,
-        ...(ya.pesoVariable
-          ? {
-              kilos: l.cantidad === null ? ya.kilos : enLetra(l.cantidad),
-              importe: importe ?? ya.importe,
-            }
-          : { formatos: l.formatos ?? ya.formatos, precio: precio ?? ya.precio }),
-        lote: lote === '' ? ya.lote : lote,
-        caducaEl: caducaEl === '' ? ya.caducaEl : caducaEl,
-        conDetalle: ya.conDetalle || lote !== '' || caducaEl !== '',
-      };
-      deFogon.add(ya.clave);
-      return;
-    }
-
-    const clave = `fogon-${String(i)}-${producto.id}`;
-    lineas.push({
-      clave,
-      lineaDePedidoId: null,
-      productoId: producto.id,
-      producto: producto.nombre,
-      formato: producto.formato,
-      factor: producto.factor,
-      unidadDeUso: producto.unidadDeUso,
-      pesoVariable: producto.pesoVariable,
-      pedida: null,
-      formatos: l.formatos ?? 1,
-      kilos: l.cantidad === null ? '' : enLetra(l.cantidad),
-      precio,
-      importe,
-      rechazada: false,
-      lote,
-      caducaEl,
-      nota: '',
-      conDetalle: lote !== '' || caducaEl !== '',
-    });
-    deFogon.add(clave);
+  const donde = lineas.findIndex((x) => x.productoId === producto.id && !yaPuestas.has(x.clave));
+  const ya = lineas[donde];
+  if (ya !== undefined) {
+    lineas[donde] = {
+      ...ya,
+      ...leido,
+      medida,
+      formatos: l.formatos,
+      kilos: enLetra(cantidad),
+      sinCargo,
+      precio: sinCargo ? null : (precio ?? ya.precio),
+      importe: importe ?? ya.importe,
+      lote: lote === '' ? ya.lote : lote,
+      caducaEl: caducaEl === '' ? ya.caducaEl : caducaEl,
+      conDetalle: ya.conDetalle || lote !== '' || caducaEl !== '',
+    };
+    return { lineas, puesta: ya.clave };
+  }
+  lineas.push({
+    clave,
+    ...leido,
+    lineaDePedidoId: null,
+    productoId: producto.id,
+    producto: producto.nombre,
+    formato: producto.formato,
+    factor: producto.factor,
+    unidadDeUso: producto.unidadDeUso,
+    pesoVariable: producto.pesoVariable,
+    medida,
+    pedida: null,
+    formatos: l.formatos,
+    kilos: enLetra(cantidad),
+    sinCargo,
+    precio,
+    importe,
+    rechazada: false,
+    lote,
+    caducaEl,
+    nota: '',
+    conDetalle: lote !== '' || caducaEl !== '',
   });
+  return { lineas, puesta: clave };
+}
 
-  const noSalen = new Set(
-    antes.filter((x) => x.lineaDePedidoId !== null && !deFogon.has(x.clave)).map((x) => x.clave),
+/**
+ * Lo del pedido que no sale en el papel: **se marca y no se toca**. Puede que la foto no
+ * llegue a todo, y quitarlo sin decir nada sería apuntar de menos.
+ */
+export function lasQueNoSalen(
+  lineas: readonly LineaAlRecibir[],
+  deFogon: ReadonlySet<string>,
+  porRevisar: readonly PorRevisar[],
+): ReadonlySet<string> {
+  // Si no ha casado nada, no se marca nada: la foto no era de esto.
+  if (deFogon.size === 0) return new Set();
+  const pendientes = new Set(porRevisar.map((p) => p.producto?.id));
+  return new Set(
+    lineas
+      .filter(
+        (l) => l.lineaDePedidoId !== null && !deFogon.has(l.clave) && !pendientes.has(l.productoId),
+      )
+      .map((l) => l.clave),
   );
-  // Si no ha casado nada, no se marca nada como «no sale»: la foto no era de esto.
+}
+
+/** Lo que se toca a mano ya no es lo que ponía el papel: ni su importe ni lo que se aprende. */
+export function tocada(l: LineaAlRecibir, que: Partial<LineaAlRecibir>): LineaAlRecibir {
+  const nueva = { ...l, ...que };
+  const otraCantidad = 'formatos' in que || 'kilos' in que;
   return {
-    lineas,
-    deFogon,
-    noSalen: deFogon.size === 0 ? new Set() : noSalen,
-    sinCasar,
+    ...nueva,
+    importe: !vaMedida(l) && (otraCantidad || 'precio' in que) ? null : nueva.importe,
+    ...(otraCantidad && l.leido !== undefined ? { leido: { ...l.leido, porUnidad: null } } : {}),
   };
 }

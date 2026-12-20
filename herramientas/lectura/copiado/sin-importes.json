@@ -1,0 +1,73 @@
+{
+  "tipo": "albaran",
+  "proveedor": "Distribuciones Nadie, S.L.",
+  "numero": "AT-9981",
+  "fecha": "16/12/2026",
+  "hojas": "1",
+  "lineas": [
+    {
+      "pagina": 1,
+      "texto": "HARINA TRIGO SACO 25KG",
+      "cantidad": "2",
+      "unidad": "SC",
+      "bultos": "",
+      "precio": "",
+      "descuento": "",
+      "importe": "",
+      "iva": "",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Harina de trigo (Saco 25 kg)"
+    },
+    {
+      "pagina": 1,
+      "texto": "ARROZ BOMBA SACO 5KG",
+      "cantidad": "4",
+      "unidad": "SC",
+      "bultos": "",
+      "precio": "",
+      "descuento": "",
+      "importe": "",
+      "iva": "",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Arroz bomba (Saco 5 kg)"
+    },
+    {
+      "pagina": 1,
+      "texto": "HUEVOS FRESCOS L C/180",
+      "cantidad": "1",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "",
+      "descuento": "",
+      "importe": "",
+      "iva": "",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Huevos (Caja 180)"
+    },
+    {
+      "pagina": 1,
+      "texto": "ACEITE OLIVA GARRAFA 5L",
+      "cantidad": "6",
+      "unidad": "UD",
+      "bultos": "",
+      "precio": "",
+      "descuento": "",
+      "importe": "",
+      "iva": "",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Aceite de oliva (Garrafa 5 l)"
+    }
+  ],
+  "cargos": [],
+  "ivas": [],
+  "suma_del_papel": "",
+  "precios_con_iva": "no_lo_dice"
+}

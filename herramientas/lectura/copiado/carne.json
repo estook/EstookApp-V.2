@@ -1,0 +1,94 @@
+{
+  "tipo": "albaran",
+  "proveedor": "Carnes La Dehesa de Mentira",
+  "numero": "000871",
+  "fecha": "17/12/26",
+  "hojas": "1",
+  "lineas": [
+    {
+      "pagina": 1,
+      "texto": "SOLOMILLO CERDO",
+      "cantidad": "5.420",
+      "unidad": "Kg",
+      "bultos": "",
+      "precio": "7.10",
+      "descuento": "",
+      "importe": "38.48",
+      "iva": "10",
+      "lote": "261217A",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Solomillo de cerdo"
+    },
+    {
+      "pagina": 1,
+      "texto": "SECRETO IBERICO",
+      "cantidad": "1.250",
+      "unidad": "Kg",
+      "bultos": "",
+      "precio": "14.60",
+      "descuento": "",
+      "importe": "18.25",
+      "iva": "10",
+      "lote": "261217B",
+      "caduca": "",
+      "se_lee": false,
+      "producto": "Secreto ibérico"
+    },
+    {
+      "pagina": 1,
+      "texto": "CARNE PICADA MIXTA",
+      "cantidad": "3.000",
+      "unidad": "Kg",
+      "bultos": "",
+      "precio": "6.50",
+      "descuento": "",
+      "importe": "19.50",
+      "iva": "10",
+      "lote": "261217C",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Carne picada mixta"
+    },
+    {
+      "pagina": 1,
+      "texto": "PECHUGA POLLO LIMPIA",
+      "cantidad": "8.145",
+      "unidad": "Kg",
+      "bultos": "",
+      "precio": "5.95",
+      "descuento": "",
+      "importe": "48.46",
+      "iva": "10",
+      "lote": "261216F",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Pechuga de pollo"
+    },
+    {
+      "pagina": 1,
+      "texto": "CHORIZO FRESCO",
+      "cantidad": "2.310",
+      "unidad": "Kg",
+      "bultos": "",
+      "precio": "7.40",
+      "descuento": "",
+      "importe": "17.09",
+      "iva": "10",
+      "lote": "261215K",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Chorizo fresco"
+    }
+  ],
+  "cargos": [],
+  "ivas": [
+    {
+      "tipo": "10",
+      "base": "141.78",
+      "cuota": "14.18"
+    }
+  ],
+  "suma_del_papel": "155.96",
+  "precios_con_iva": "no_lo_dice"
+}

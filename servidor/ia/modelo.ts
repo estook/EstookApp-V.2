@@ -492,33 +492,49 @@ export function contestaDePrueba(peticion: PeticionAFogon): string {
       lineas: [{ concepto: 'Croquetas', unidades: 12, importe: 96 }],
     });
   }
+  // El albarán, copiado (0199): una línea de tu primer producto, y una que no es de
+  // nadie. Suma lo mismo que el papel.
   if (campos.includes('numero')) {
+    const linea = {
+      pagina: 1,
+      bultos: '',
+      descuento: '',
+      iva: '10',
+      lote: '',
+      caduca: '',
+      se_lee: true,
+      producto: '',
+    };
     return JSON.stringify({
+      tipo: 'albaran',
       numero: 'A-2024',
       fecha: '',
       proveedor: '',
+      hojas: '',
       lineas: [
         {
+          ...linea,
           texto: primero,
-          producto: primero,
-          formatos: 3,
-          cantidad: 0,
-          precio: 12.5,
-          importe: 37.5,
+          cantidad: '3',
+          unidad: 'CJ',
+          precio: '12,50',
+          importe: '37,50',
           lote: 'L-77',
-          caduca: '',
+          producto: primero,
         },
         {
+          ...linea,
           texto: 'Algo que no tienes',
-          producto: '',
-          formatos: 1,
-          cantidad: 0,
-          precio: 0,
-          importe: 0,
-          lote: '',
-          caduca: '',
+          cantidad: '1',
+          unidad: 'UD',
+          precio: '4,00',
+          importe: '4,00',
         },
       ],
+      cargos: [],
+      ivas: [{ tipo: '10', base: '41,50', cuota: '4,15' }],
+      suma_del_papel: '45,65',
+      precios_con_iva: 'no',
     });
   }
   if (campos.includes('mermas')) {
@@ -637,6 +653,7 @@ function primerProductoDelResumen(resumen: string): string {
         .replace(/\s*\(.*$/, '')
         .trim(),
     )
-    .find((t) => t !== '' && !t.startsWith('('));
+    // La frase que explica la lista no es un producto.
+    .find((t) => t !== '' && !t.startsWith('(') && !t.startsWith('El nombre es'));
   return primero ?? 'Producto';
 }

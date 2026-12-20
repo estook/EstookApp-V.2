@@ -515,6 +515,19 @@ export function lineaRecibida(linea: LineaQueLlega): LineaRecibida {
       ? null
       : centimos(linea.precioFormatoCentimos);
 
+  // Si se sabe lo que cobra la línea entera (0199, leída del papel), manda: 8 cajas por
+  // 147,60 € valen 147,60 €, aunque la caja redondee a 18,45.
+  if (linea.importeCentimos !== null && linea.importeCentimos !== undefined && formatos > 0) {
+    const importe = centimos(linea.importeCentimos);
+    return {
+      formatos,
+      cantidadDeUso: Number((formatos * linea.factor).toFixed(4)),
+      importeCentimos: importe,
+      costeMilesimas: costePorUnidadDeUso(importe, { factor: formatos * linea.factor }),
+      precioFormatoCentimos: porCantidad(importe, 1 / formatos),
+    };
+  }
+
   return {
     formatos,
     cantidadDeUso: Number((formatos * linea.factor).toFixed(4)),

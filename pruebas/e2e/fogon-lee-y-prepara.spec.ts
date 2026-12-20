@@ -152,8 +152,15 @@ test('Fogón lee: la merma dicha, el albarán y el Z por foto', async ({ page, r
   await expect(recibir.getByText('leído por Fogón')).toBeVisible({ timeout: 15_000 });
   await expect(recibir.getByText('Borrador de Fogón.')).toBeVisible();
   await expect(recibir.getByLabel('Número del albarán')).toHaveValue('A-2024');
-  await expect(recibir.getByText('Esto no sé cuál de tus productos es')).toBeVisible();
+  await expect(recibir.getByText('Lo leído suma lo mismo que el papel.')).toBeVisible();
+  // Lo que no se sabe qué es se pregunta, y hasta contestarlo no se puede apuntar.
+  const apuntar = recibir.getByRole('button', { name: 'Apuntar lo que ha llegado' });
+  await expect(recibir.getByRole('heading', { name: 'Revisa este y listo' })).toBeVisible();
   await expect(recibir.getByText(/Algo que no tienes/)).toBeVisible();
+  await expect(apuntar).toBeDisabled();
+  await recibir.getByRole('button', { name: 'No apuntarlo' }).click();
+  await expect(recibir.getByRole('heading', { name: 'Todo claro' })).toBeVisible();
+  await expect(apuntar).toBeEnabled();
   await page.keyboard.press('Escape');
 
   // ── El Z, por foto ───────────────────────────────────────────────────────
@@ -161,6 +168,163 @@ test('Fogón lee: la merma dicha, el albarán y el Z por foto', async ({ page, r
   await page.getByLabel('Foto del Z').setInputFiles(await unaFoto(page));
   await expect(page.getByText('Borrador de Fogón.')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByLabel('Total facturado')).toHaveValue(/1\.?234,50/);
+});
+
+test('un albarán con dudas no entra callado, y no entra dos veces', async ({
+  page,
+  request,
+}, info) => {
+  test.slow();
+  const correo = `fogon-duda-${unico(info)}@correo-de-prueba.com`;
+  const token = await unaCuentaConFogon(page, request, correo, 'Bar Fogón duda');
+  const { proveedorId } = await ejecutarEnLaApi<{ proveedorId: string }>(
+    request,
+    token,
+    'crear_proveedor',
+    { nombre: 'Pescados Inventados' },
+  );
+  const crear = async (que: Record<string, unknown>) => {
+    const { productoId } = await ejecutarEnLaApi<{ productoId: string }>(
+      request,
+      token,
+      'crear_producto',
+      { unidad_de_uso: 'kg', proveedor_id: proveedorId, ...que },
+    );
+    return productoId;
+  };
+  const gambon = await crear({ nombre: 'Gambón', formato: 'Caja 2 kg', factor: 2 });
+  const mejillon = await crear({ nombre: 'Mejillón', formato: 'Malla', factor: 2 });
+  const calamar = await crear({ nombre: 'Calamar', precio_centimos: 920 });
+
+  // Lo que contesta la lectura, puesto aquí: cada línea con su duda.
+  const linea = (que: Record<string, unknown>) => ({
+    producto: null,
+    quiza: null,
+    formatos: null,
+    cantidad: null,
+    precioCentimos: null,
+    importeCentimos: null,
+    lote: null,
+    caducaEl: null,
+    cantidadDelPapel: 3,
+    unidad: 'cj',
+    porUnidad: null,
+    puedeTraer: [],
+    dudas: [],
+    ...que,
+  });
+  const producto = (id: string, nombre: string, formato: string | null, factor: number) => ({
+    id,
+    nombre,
+    formato,
+    factor,
+    unidadDeUso: 'kg',
+    pesoVariable: false,
+  });
+  await page.route('**/comandos/leer_albaran_con_fogon', (ruta) =>
+    ruta.fulfill({
+      json: {
+        datos: {
+          numero: '2231',
+          fecha: '2026-12-20',
+          otroProveedor: null,
+          suma: 'no_cuadra',
+          diferenciaCentimos: 2160,
+          dudas: ['suma'],
+          yaRegistrado: null,
+          queda: { hoy: 10, mes: 100, delMes: 100 },
+          lineas: [
+            linea({
+              texto: 'CALAMAR LIMPIO BOLSA 1K',
+              producto: producto(calamar, 'Calamar', null, 1),
+              formatos: 4,
+              cantidad: 4,
+              cantidadDelPapel: 4,
+              unidad: 'kg',
+              porUnidad: 1,
+              importeCentimos: 3760,
+            }),
+            linea({
+              texto: 'GAMBON 20/30 CJ',
+              quiza: producto(gambon, 'Gambón', 'Caja 2 kg', 2),
+              formatos: 3,
+              cantidad: 6,
+              porUnidad: 2,
+              importeCentimos: 9540,
+              dudas: ['producto'],
+            }),
+            linea({
+              texto: 'MEJILLON MALLA',
+              unidad: 'mll',
+              quiza: producto(mejillon, 'Mejillón', 'Malla', 2),
+              puedeTraer: [2],
+              dudas: ['unidad'],
+            }),
+            linea({
+              texto: 'TONICA 24X20CL',
+              cantidadDelPapel: 2,
+              dudas: ['devolucion'],
+            }),
+          ],
+        },
+      },
+    }),
+  );
+
+  const recibirlo = async () => {
+    await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos`);
+    await page.getByRole('button', { name: 'Ha llegado algo' }).click();
+    const deQuien = page.getByRole('dialog');
+    await deQuien.getByLabel('¿De quién?').selectOption({ label: 'Pescados Inventados' });
+    await deQuien.getByRole('button', { name: 'Apuntar lo que ha llegado' }).click();
+  };
+  await recibirlo();
+  const hoja = page.getByRole('dialog', { name: 'Lo que llega de Pescados Inventados' });
+  await hoja.getByLabel('Foto del albarán').setInputFiles(await unaFoto(page));
+  await expect(hoja.getByRole('heading', { name: 'Revisa estos 4 y listo' })).toBeVisible();
+  const apuntar = hoja.getByRole('button', { name: 'Apuntar lo que ha llegado' });
+  await expect(apuntar).toBeDisabled();
+  if (process.env['CON_FOTOS_DE_LA_LECTURA'] !== undefined) {
+    await page.screenshot({
+      path: `${process.env['CON_FOTOS_DE_LA_LECTURA']}/${info.project.name}-1.png`,
+    });
+  }
+
+  await expect(hoja.getByText('Lo leído suma 21,60 € menos que el papel.')).toBeVisible();
+  await hoja.getByRole('button', { name: 'Ya lo he comparado' }).click();
+  await hoja.getByRole('button', { name: 'Sí, es ese' }).click();
+  await expect(hoja.getByText(/¿Cuánto trae cada malla\? Llegan 3\./)).toBeVisible();
+  await hoja.getByRole('button', { name: '2 kg', exact: true }).click();
+  await expect(hoja.getByText('Es una devolución: no entra en el almacén.')).toBeVisible();
+  await expect(apuntar).toBeDisabled();
+  await hoja.getByRole('button', { name: 'Entendido' }).click();
+  await expect(hoja.getByRole('heading', { name: 'Todo claro' })).toBeVisible();
+  // Nada se sale de su sitio.
+  expect(await hoja.evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(0);
+  if (process.env['CON_FOTOS_DE_LA_LECTURA'] !== undefined) {
+    await page.screenshot({
+      path: `${process.env['CON_FOTOS_DE_LA_LECTURA']}/${info.project.name}-2.png`,
+    });
+  }
+  await apuntar.click();
+  await expect(hoja.getByText(/Suma 133,00 € sin impuestos/)).toBeVisible();
+  await hoja.getByRole('button', { name: 'Hecho' }).click();
+
+  // El mismo papel otra vez: lo dice, y seguir lo decide una persona.
+  await recibirlo();
+  await hoja.getByLabel('Número del albarán').fill('2231');
+  await hoja.getByLabel('Qué ha llegado').fill('cala');
+  await hoja.getByRole('button', { name: /Calamar/ }).click();
+  await apuntar.click();
+  await expect(hoja.getByText('Este albarán ya está registrado')).toBeVisible();
+  if (process.env['CON_FOTOS_DE_LA_LECTURA'] !== undefined) {
+    await page.screenshot({
+      path: `${process.env['CON_FOTOS_DE_LA_LECTURA']}/${info.project.name}-3.png`,
+    });
+  }
+  await hoja.getByRole('button', { name: 'Es otro albarán, seguir' }).click();
+  await apuntar.click();
+  await expect(hoja.getByText('Apuntado: ha entrado todo en cámara')).toBeVisible();
 });
 
 test('Fogón revisa y prepara: la revisión, el horario, la reseña y el pedido', async ({

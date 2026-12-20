@@ -26,15 +26,24 @@ import { Cuantos } from './Comun.tsx';
 import { numeroEscrito } from './utilidades.ts';
 import { ElegirProducto } from './ElegirProducto.tsx';
 import { cuantosProductos, type LoRecibido, type UnPedido } from './contrato.ts';
-import { conLoLeidoDelAlbaran, type LineaAlRecibir } from './albaranDeFogon.ts';
+import {
+  conLaLeida,
+  enLetra,
+  lasQueNoSalen,
+  tocada,
+  vaMedida,
+  type LineaAlRecibir,
+} from './albaranDeFogon.ts';
+import { comoPorRevisar, laPregunta, yaClara, type PorRevisar } from './porRevisar.ts';
+import { RevisarLoLeido } from './RevisarLoLeido.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { FotoParaFogon } from '../fogon/FotoParaFogon.tsx';
 import { AvisoDelBorrador } from '../fogon/PedirleAFogon.tsx';
-import type { AlbaranLeido, FogonYYo } from '../fogon/contrato.ts';
+import type { AlbaranLeido, AlbaranYaRegistrado, FogonYYo } from '../fogon/contrato.ts';
 
 type Linea = LineaAlRecibir;
 
-type Paso = 'pregunta' | 'kilos' | 'cambios' | 'hecho';
+type Paso = 'pregunta' | 'kilos' | 'cambios' | 'repetido' | 'hecho';
 
 function lineasDelPedido(pedido: UnPedido): Linea[] {
   return pedido.lineas.map((l) => ({
@@ -117,11 +126,17 @@ export function Recibir({
   const fogon = usarLectura<FogonYYo>('fogon_y_yo', {});
   const conFogon = fogon.data?.habla === true;
   const [deFogon, setDeFogon] = useState<ReadonlySet<string>>(new Set());
-  const [noSalen, setNoSalen] = useState<ReadonlySet<string>>(new Set());
-  const [leidoPorFogon, setLeidoPorFogon] = useState<{
-    readonly sinCasar: readonly string[];
-    readonly otroProveedor: string | null;
-  } | null>(null);
+  const [leidoPorFogon, setLeidoPorFogon] = useState<AlbaranLeido | null>(null);
+  /** Lo leído que no está claro: hasta contestarlo, no se puede apuntar (0199, apartado 18). */
+  const [porRevisar, setPorRevisar] = useState<readonly PorRevisar[]>([]);
+  const [papelMirado, setPapelMirado] = useState(false);
+  const noSalen = lasQueNoSalen(lineas, deFogon, porRevisar);
+  const quedaPorRevisar =
+    porRevisar.length > 0 || ((leidoPorFogon?.dudas ?? []).length > 0 && !papelMirado);
+  /** Ese número ya está apuntado: se enseña, y seguir lo decide una persona. */
+  const [yaEsta, setYaEsta] = useState<AlbaranYaRegistrado | null>(null);
+  const [esOtroAlbaran, setEsOtroAlbaran] = useState(false);
+  const [vuelveA, setVuelveA] = useState<Paso>('cambios');
 
   async function marcarLaLinea(codigo: string) {
     const respuesta = await cliente.consultar<MisProductos>('mis_productos', {
@@ -155,7 +170,7 @@ export function Recibir({
 
   function cambiar(clave: string, que: Partial<Linea>) {
     setFalta(null);
-    setLineas((antes) => antes.map((l) => (l.clave === clave ? { ...l, ...que } : l)));
+    setLineas((antes) => antes.map((l) => (l.clave === clave ? tocada(l, que) : l)));
   }
 
   function paraMandar(l: Linea) {
@@ -166,18 +181,33 @@ export function Recibir({
       ...(l.nota.trim() === '' ? {} : { nota: l.nota.trim() }),
       ...(l.lote.trim() === '' ? {} : { lote: l.lote.trim() }),
       ...(l.caducaEl === '' ? {} : { caduca_el: l.caducaEl }),
+      ...(l.leido === undefined
+        ? {}
+        : {
+            leido: {
+              texto: l.leido.texto,
+              unidad: l.leido.unidad,
+              por_unidad: l.leido.porUnidad,
+            },
+          }),
     };
-    if (l.pesoVariable) {
+    if (vaMedida(l)) {
+      const cantidad = numeroEscrito(l.kilos);
       return {
         ...base,
-        cantidad: numeroEscrito(l.kilos),
+        cantidad,
+        ...(l.pesoVariable || cantidad === null ? {} : { formatos: cantidad / l.factor }),
         ...(editaPrecios && l.importe !== null ? { importe_centimos: l.importe } : {}),
       };
     }
     return {
       ...base,
       formatos: l.formatos,
-      ...(editaPrecios && l.precio !== null ? { precio_centimos: l.precio } : {}),
+      ...(editaPrecios && (l.precio !== null || l.sinCargo === true)
+        ? { precio_centimos: l.precio }
+        : {}),
+      // Lo que cobra la línea entera, si es lo que pone el papel: manda sobre el precio.
+      ...(editaPrecios && l.importe !== null ? { importe_centimos: l.importe } : {}),
     };
   }
 
@@ -194,14 +224,17 @@ export function Recibir({
             ? numeroEscrito(l.kilos) === 0
               ? pedida
               : 0
-            : Math.max(0, pedida - l.formatos);
+            : Math.max(
+                0,
+                pedida - (vaMedida(l) ? (numeroEscrito(l.kilos) ?? 0) / l.factor : l.formatos),
+              );
         return { productoId: l.productoId, cantidad: noLlego };
       })
       .filter((f) => f.cantidad > 0);
   }
 
   async function apuntar(entero: boolean) {
-    const conKilos = entero ? aPeso : lineas.filter((l) => l.pesoVariable);
+    const conKilos = entero ? aPeso : lineas.filter(vaMedida);
     const sinKilos = conKilos.filter((l) => !l.rechazada && numeroEscrito(l.kilos) === null);
     if (sinKilos.length > 0) {
       setFalta(
@@ -219,6 +252,7 @@ export function Recibir({
     const respuesta = await cliente.ejecutar<LoRecibido>('recibir_albaran', {
       ...(pedido === null ? { proveedor_id: proveedorId } : { pedido_id: pedido.pedido.id }),
       entero,
+      ...(esOtroAlbaran ? { repetido: true } : {}),
       ...(numero.trim() === '' ? {} : { numero: numero.trim() }),
       ...(entero
         ? aPeso.length === 0
@@ -229,6 +263,13 @@ export function Recibir({
     setApuntando(false);
 
     if (!respuesta.ok) {
+      const ya = respuesta.error.detalle?.['yaRegistrado'] as AlbaranYaRegistrado | undefined;
+      if (respuesta.error.codigo === 'ya_registrado' && ya !== undefined) {
+        setYaEsta(ya);
+        setVuelveA(paso);
+        setPaso('repetido');
+        return;
+      }
       setError(respuesta.error);
       return;
     }
@@ -245,15 +286,38 @@ export function Recibir({
     });
     if (!respuesta.ok) return respuesta.error;
     const leido = respuesta.datos;
-    const deja = conLoLeidoDelAlbaran(lineas, leido, editaPrecios);
-    setLineas(deja.lineas);
-    setDeFogon(deja.deFogon);
-    setNoSalen(deja.noSalen);
-    setLeidoPorFogon({ sinCasar: deja.sinCasar, otroProveedor: leido.otroProveedor });
+    const cuadra = leido.suma === undefined || leido.suma === 'cuadra';
+    ponerLoClaro(leido.lineas.map((l, i) => comoPorRevisar(l, `fogon-${String(i)}`, cuadra)));
+    setLeidoPorFogon(leido);
     if (numero.trim() === '' && leido.numero !== null) setNumero(leido.numero);
     setFalta(null);
-    setPaso('cambios');
+    const ya = leido.yaRegistrado ?? null;
+    setYaEsta(ya);
+    setVuelveA('cambios');
+    setPaso(ya === null ? 'cambios' : 'repetido');
     return null;
+  }
+
+  /** Lo que ya no tiene nada que preguntar, a la lista; lo demás, a «Revisa estos». */
+  function ponerLoClaro(leidas: readonly PorRevisar[]) {
+    const puestas = new Set(deFogon);
+    const quedan: PorRevisar[] = [];
+    let deja: Linea[] = lineas;
+    for (const p of leidas) {
+      const sale =
+        laPregunta(p) === null
+          ? conLaLeida(deja, puestas, yaClara(p), p.clave, editaPrecios)
+          : null;
+      if (sale === null) {
+        quedan.push(p);
+        continue;
+      }
+      deja = sale.lineas;
+      puestas.add(sale.puesta);
+    }
+    setLineas(deja);
+    setDeFogon(puestas);
+    setPorRevisar(quedan);
   }
 
   async function pedirLoQueFalto() {
@@ -295,6 +359,27 @@ export function Recibir({
           Hecho
         </Boton>
       </Botones>
+    ) : paso === 'repetido' ? (
+      <Botones>
+        <Boton
+          tono="secundario"
+          onClick={() => {
+            setEsOtroAlbaran(true);
+            setPaso(vuelveA);
+          }}
+        >
+          Es otro albarán, seguir
+        </Boton>
+        <Boton
+          tono="principal"
+          onClick={() => {
+            alCerrar();
+            if (yaEsta !== null) abrirAlbaran.abrir(yaEsta.id);
+          }}
+        >
+          Ver el que ya está
+        </Boton>
+      </Botones>
     ) : paso === 'pregunta' ? (
       <Botones>
         <Boton tono="texto" onClick={alCerrar}>
@@ -316,6 +401,7 @@ export function Recibir({
           tono="principal"
           cargando={apuntando}
           textoCargando="Apuntando"
+          disabled={paso === 'cambios' && quedaPorRevisar}
           onClick={() => {
             void apuntar(paso === 'kilos');
           }}
@@ -335,13 +421,28 @@ export function Recibir({
           </Aviso>
         )}
 
-        {paso !== 'hecho' && (
+        {paso === 'repetido' && yaEsta !== null && (
+          <section className="flex flex-col gap-e3">
+            <Aviso tono="atencion" titulo="Este albarán ya está registrado">
+              {nombreDelProveedor} · albarán {yaEsta.numero} ·{' '}
+              {yaEsta.quien === null ? 'registrado' : `lo registró ${yaEsta.quien}`} el{' '}
+              {yaEsta.fecha.split('-').reverse().join('/')}
+            </Aviso>
+            <h3 className="text-titulo font-semibold">No lo apunto otra vez</h3>
+            <p className="text-cuerpo text-texto-suave">
+              Si entrara dos veces, tu almacén diría que tienes el doble.
+            </p>
+          </section>
+        )}
+
+        {paso !== 'hecho' && paso !== 'repetido' && (
           <Campo
             etiqueta="Número del albarán"
             ayuda="El que viene en el papel del proveedor. Si no trae, déjalo en blanco."
             value={numero}
             onChange={(e) => {
               setNumero(e.currentTarget.value);
+              setEsOtroAlbaran(false);
             }}
           />
         )}
@@ -357,7 +458,7 @@ export function Recibir({
           />
         )}
         {leidoPorFogon !== null && paso === 'cambios' && (
-          <div className="flex flex-col gap-e2">
+          <div className="flex flex-col gap-e3">
             <AvisoDelBorrador />
             {leidoPorFogon.otroProveedor !== null && (
               <Aviso tono="atencion" titulo="¿Es de otro proveedor?">
@@ -365,11 +466,21 @@ export function Recibir({
                 {nombreDelProveedor}.
               </Aviso>
             )}
-            {leidoPorFogon.sinCasar.length > 0 && (
-              <Aviso tono="atencion" titulo="Esto no sé cuál de tus productos es">
-                {leidoPorFogon.sinCasar.join(' · ')}. Si ha llegado, añádelo abajo.
-              </Aviso>
-            )}
+            <RevisarLoLeido
+              leido={leidoPorFogon}
+              papelMirado={papelMirado}
+              alMirarElPapel={() => {
+                setPapelMirado(true);
+              }}
+              porRevisar={porRevisar}
+              proveedorId={proveedorId}
+              alContestar={(p) => {
+                ponerLoClaro(porRevisar.map((x) => (x.clave === p.clave ? p : x)));
+              }}
+              alQuitar={(clave) => {
+                setPorRevisar(porRevisar.filter((x) => x.clave !== clave));
+              }}
+            />
           </div>
         )}
 
@@ -508,13 +619,25 @@ export function Recibir({
                       )}
                     </div>
 
+                    {l.leido !== undefined && (
+                      <p className="break-words font-mono text-secundario text-texto-suave">
+                        {l.leido.texto}
+                        {l.leido.delPapel !== null &&
+                          ` · ${enLetra(l.leido.delPapel)} ${l.leido.unidad.toUpperCase()}`}
+                      </p>
+                    )}
+
                     {!l.rechazada &&
-                      (l.pesoVariable ? (
+                      (vaMedida(l) ? (
                         <div className="grid gap-e3 sm:grid-cols-2">
                           <Campo
                             etiqueta={`Cuánto ha llegado, en ${l.unidadDeUso}`}
                             inputMode="decimal"
-                            ayuda="Lo que dice la báscula. Si no ha llegado nada, 0."
+                            ayuda={
+                              l.pesoVariable
+                                ? 'Lo que dice la báscula. Si no ha llegado nada, 0.'
+                                : 'Si no ha llegado nada, 0.'
+                            }
                             value={l.kilos}
                             onChange={(e) => {
                               cambiar(l.clave, { kilos: e.currentTarget.value });

@@ -1680,3 +1680,9 @@
      hace **sin movimiento**, como la pinta Estook cuando el aparato lo pide. Y el lector esperaba a que el vídeo
      dijera que había arrancado: el motor de Safari de Linux no lo dice nunca, y se quedaba en «Abriendo la cámara…».
      Ahora no espera: mira si hay imagen. La cámara de mentira de la prueba tampoco avisa, para que no vuelva.
+
+349. **A una IA se le pide que copie, no que calcule ni que decida.** Leyendo un albarán se le pedía el producto, los formatos y
+     los importes ya convertidos, y al no saber cuántos eran la app ponía un 1: un dato inventado que entraba en el
+     almacén con la misma cara que uno leído. Ahora copia lo que ve y las cuentas las hace Estook; **lo que no cuadra
+     se pregunta**. Y se mide: 565 líneas, ninguna mal sin avisar. Dos cosas que solo se vieron al medir: en un papel
+     torcido bajaba las cifras una fila (lo caza la suma), y la foto más grande no acertaba más.

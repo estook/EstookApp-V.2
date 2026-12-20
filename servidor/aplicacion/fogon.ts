@@ -216,6 +216,12 @@ export async function pedirAFogon(
       porque: 'Fogón no ha sabido contestar a eso. Prueba a decirlo de otra forma.',
     });
   }
+  // Si no le ha cabido todo, lo ordenado está a medias: no se rellena nada con eso (0199).
+  if (respuesta.cortada && peticion.forma !== undefined) {
+    throw falloQueSeGuarda('faltan_datos', {
+      porque: 'Es demasiado largo para leerlo de una vez. Prueba por partes.',
+    });
+  }
 
   const despues: LoGastado = {
     creditosHoy: gastado.creditosHoy + creditos,

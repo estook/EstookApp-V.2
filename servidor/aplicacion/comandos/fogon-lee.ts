@@ -5,15 +5,34 @@ import {
   TOPE_DE_LA_FOTO_PARA_FOGON,
   casarConUnProducto,
   centimosDeEuros,
+  revisarLoLeido,
+  type DudaDeLaLinea,
+  type DudaDelPapel,
   type MotivoDeMerma,
+  type PapelRevisado,
+  type ProductoParaLeer,
 } from '@estook/dominio';
 import type { FotoParaFogon } from '../../ia/modelo.ts';
 import { elLocalDeLaSesion } from '../alta.ts';
-import { loQuePuedeConLosPrecios } from '../compras.ts';
+import { elRelojDelLocal, loQuePuedeConLosPrecios } from '../compras.ts';
 import { comando, FalloDeAplicacion, falloQueSeGuarda, type Contexto } from '../contrato.ts';
 import { decodificar, esDeVerdadDeEseTipo } from '../ficheros.ts';
 import { elFogonDeLaSesion, leerElJson, pedirAFogon, type LoQueQueda } from '../fogon.ts';
 import { productosActivos, productosDelProveedor } from '../consultas/almacen.ts';
+import {
+  FORMA_DEL_ALBARAN,
+  HOJAS_POR_LECTURA,
+  REGLAS_DEL_ALBARAN,
+  TOKENS_DEL_ALBARAN,
+  albaranCopiado,
+  losProductosParaLeer,
+} from '../leer-albaran.ts';
+import {
+  elAlbaranYaRegistrado,
+  loAprendidoDe,
+  loMasQueHaLlegado,
+  type AlbaranYaRegistrado,
+} from '../lo-que-se-sabe-del-papel.ts';
 
 /**
  * Fogón lee (Fogón 1 · 2, decisión 0098): **el albarán, el Z y la merma, por foto; y la
@@ -85,95 +104,41 @@ function noLoHaLeido(que: string): never {
 
 // ═══ El albarán ═══════════════════════════════════════════════════════════════
 
-const REGLAS_DEL_ALBARAN = `Eres Fogón, el ayudante de Estook para restaurantes en España. Te enseñan la FOTO DE UN ALBARÁN de un proveedor. Lees lo que pone y lo devuelves ordenado; una persona lo va a revisar antes de apuntarlo.
-
-Cómo lo haces:
-- Una línea por cada producto del albarán. Sin portes, envases retornables ni descuentos generales.
-- En "producto", el nombre EXACTO de la lista de PRODUCTOS DE ESTE LOCAL que sea ese mismo producto; si no está en la lista, déjalo vacío. En "texto", lo que pone el albarán.
-- En "formatos", cuántos formatos han llegado según el formato de ese producto en la lista (cajas, sacos, botellas…). Si el albarán lo da en otra unidad, conviértelo con lo que dice la lista (12 ud de un formato de 6 ud son 2 formatos). Si es a peso, pon en "cantidad" lo que pesa, en la unidad que dice la lista, y "formatos" a 0.
-- Precios e importes en euros SIN IVA, tal como vienen. 0 si no vienen.
-- Fechas en AAAA-MM-DD. Vacío si no vienen.
-- ${LO_QUE_DICE_LA_FOTO}`;
-
-const FORMA_DEL_ALBARAN = {
-  type: 'object',
-  properties: {
-    numero: { type: 'string', description: 'El número del albarán, o vacío.' },
-    fecha: { type: 'string', description: 'AAAA-MM-DD, o vacío.' },
-    proveedor: { type: 'string', description: 'El nombre del proveedor que sale, o vacío.' },
-    lineas: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          texto: { type: 'string' },
-          producto: { type: 'string' },
-          formatos: { type: 'number' },
-          cantidad: { type: 'number' },
-          precio: { type: 'number', description: 'Por formato, en euros sin IVA. 0 si no viene.' },
-          importe: { type: 'number', description: 'La línea entera, en euros sin IVA. 0 si no.' },
-          lote: { type: 'string' },
-          caduca: { type: 'string', description: 'AAAA-MM-DD, o vacío.' },
-        },
-        required: [
-          'texto',
-          'producto',
-          'formatos',
-          'cantidad',
-          'precio',
-          'importe',
-          'lote',
-          'caduca',
-        ],
-        additionalProperties: false,
-      },
-    },
-  },
-  required: ['numero', 'fecha', 'proveedor', 'lineas'],
-  additionalProperties: false,
-} as const;
-
-const albaranDeFogon = z.object({
-  numero: z.string().max(200),
-  fecha: z.string().max(40),
-  proveedor: z.string().max(200),
-  lineas: z
-    .array(
-      z.object({
-        texto: z.string().max(300),
-        producto: z.string().max(300),
-        formatos: z.number().min(0).max(100_000),
-        cantidad: z.number().min(0).max(10_000_000),
-        precio: z.number().min(0).max(1_000_000),
-        importe: z.number().min(0).max(10_000_000),
-        lote: z.string().max(200),
-        caduca: z.string().max(40),
-      }),
-    )
-    .max(150),
-});
-
-/** Una línea leída del albarán, ya casada (o no) con uno de tus productos. */
+/** Una línea leída del albarán, comprobada y casada (o no) con uno de tus productos. */
 export interface LineaLeidaDelAlbaran {
   /** Lo que pone el papel. */
   readonly texto: string;
-  /** Tu producto, si se ha sabido cuál es. */
-  readonly producto: {
-    readonly id: string;
-    readonly nombre: string;
-    readonly formato: string | null;
-    readonly factor: number;
-    readonly unidadDeUso: string;
-    readonly pesoVariable: boolean;
-  } | null;
+  /**
+   * Tu producto, **solo si está claro y no hay nada que preguntar**. Con alguna duda va en
+   * `quiza`: una pantalla vieja, que no sabe de dudas, la enseña como «no sé cuál es» en vez
+   * de apuntarla.
+   */
+  readonly producto: ProductoLeido | null;
+  readonly quiza: ProductoLeido | null;
   readonly formatos: number | null;
-  /** Lo que pesa, en la unidad de uso: para lo que va a peso. */
+  /** Cuánto es, en la unidad de uso. */
   readonly cantidad: number | null;
-  /** Solo a quien ve precios. */
+  /** Solo a quien ve precios. Sin IVA. */
   readonly precioCentimos?: number | null;
   readonly importeCentimos?: number | null;
   readonly lote: string | null;
   readonly caducaEl: string | null;
+  /** Lo que pone el papel: «3 CJ». */
+  readonly cantidadDelPapel: number | null;
+  readonly unidad: string;
+  /** Cuánto trae cada unidad del papel, en la unidad en que se guarda. */
+  readonly porUnidad: number | null;
+  readonly puedeTraer: readonly number[];
+  readonly dudas: readonly DudaDeLaLinea[];
+}
+
+export interface ProductoLeido {
+  readonly id: string;
+  readonly nombre: string;
+  readonly formato: string | null;
+  readonly factor: number;
+  readonly unidadDeUso: string;
+  readonly pesoVariable: boolean;
 }
 
 export interface AlbaranLeido {
@@ -182,6 +147,13 @@ export interface AlbaranLeido {
   /** El proveedor que pone el papel, si no es el que se está recibiendo. */
   readonly otroProveedor: string | null;
   readonly lineas: readonly LineaLeidaDelAlbaran[];
+  /** «cuadra» solo si Estook ha sumado lo leído y da lo que pone el papel. */
+  readonly suma: PapelRevisado['suma'];
+  /** Lo que falta para llegar al papel. Solo a quien ve precios. */
+  readonly diferenciaCentimos?: number | null;
+  readonly dudas: readonly DudaDelPapel[];
+  /** Si ese número de ese proveedor ya está apuntado. */
+  readonly yaRegistrado: AlbaranYaRegistrado | null;
   readonly queda: LoQueQueda;
 }
 
@@ -189,33 +161,29 @@ export const entradaLeerAlbaran = z
   .object({
     pedido_id: z.string().uuid().optional(),
     proveedor_id: z.string().uuid().optional(),
-    foto,
+    /** Una hoja. */
+    foto: foto.optional(),
+    /** Varias hojas del mismo papel, en orden. */
+    fotos: z.array(foto).min(1).max(HOJAS_POR_LECTURA).optional(),
   })
   .strict()
   .refine((e) => e.pedido_id !== undefined || e.proveedor_id !== undefined, {
     message: 'Hace falta el pedido, o el proveedor si llega sin pedido.',
+  })
+  .refine((e) => (e.foto === undefined) !== (e.fotos === undefined), {
+    message: 'Hace falta la foto, o las fotos si son varias hojas.',
   });
 
 export type EntradaLeerAlbaran = z.infer<typeof entradaLeerAlbaran>;
 
-/** Cuántos productos se le enseñan, con su formato. */
+/** Cuántos productos se le enseñan. Estook los compara con todos. */
 const PRODUCTOS_PARA_LEER = 300;
 
-/** El formato, para que el modelo sepa pasar de unidades a cajas. */
-function comoSeLeeElFormato(p: {
-  nombre: string;
-  formato: string | null;
-  factor: number;
-  unidadDeUso: string;
-  pesoVariable: boolean;
-}): string {
-  const formato =
-    p.formato === null || p.formato === ''
-      ? `se cuenta en ${p.unidadDeUso}`
-      : `formato «${p.formato}» = ${String(p.factor)} ${p.unidadDeUso}`;
-  return `${p.nombre} (${formato}${p.pesoVariable ? ', va a peso' : ''})`;
-}
-
+/**
+ * La foto del albarán, leída (0199, apartado 18). **La IA copia lo que pone y las cuentas las
+ * hace Estook** (`revisarLoLeido`): lo que no cuadra o no está claro vuelve con su duda, y la
+ * pantalla la pregunta antes de dejar apuntar.
+ */
 export const leerAlbaranConFogon = comando<EntradaLeerAlbaran, AlbaranLeido>({
   nombre: 'leer_albaran_con_fogon',
   entrada: entradaLeerAlbaran,
@@ -224,7 +192,7 @@ export const leerAlbaranConFogon = comando<EntradaLeerAlbaran, AlbaranLeido>({
   async ejecutar(contexto, entrada) {
     const fogon = await elFogonDeLaSesion(contexto);
     const localId = elLocalDeLaSesion(contexto);
-    const imagen = laFoto(entrada.foto);
+    const hojas = (entrada.fotos ?? (entrada.foto === undefined ? [] : [entrada.foto])).map(laFoto);
 
     let proveedorId = entrada.proveedor_id ?? null;
     if (entrada.pedido_id !== undefined) {
@@ -234,13 +202,17 @@ export const leerAlbaranConFogon = comando<EntradaLeerAlbaran, AlbaranLeido>({
       `;
       proveedorId = filas[0]?.proveedor_id ?? null;
     }
-    if (proveedorId === null) {
+    const proveedor =
+      proveedorId === null
+        ? []
+        : await contexto.sql<{ nombre: string }[]>`
+            select nombre from estook.proveedor
+             where id = ${proveedorId}::uuid and local_id = ${localId}::uuid
+          `;
+    if (proveedorId === null || proveedor[0] === undefined) {
       throw new FalloDeAplicacion('no_existe', { porque: 'Ese pedido no es de este local.' });
     }
-    const proveedor = await contexto.sql<{ nombre: string }[]>`
-      select nombre from estook.proveedor where id = ${proveedorId}::uuid
-    `;
-    const nombreDelProveedor = proveedor[0]?.nombre ?? '';
+    const nombreDelProveedor = proveedor[0].nombre;
 
     // Los suyos primero; y todos los demás, por si trae algo que en Estook es de otro.
     const suyos = (await productosDelProveedor(contexto, localId, proveedorId)).filter(
@@ -251,7 +223,33 @@ export const leerAlbaranConFogon = comando<EntradaLeerAlbaran, AlbaranLeido>({
       ...suyos,
       ...(await productosActivos(contexto, localId)).filter((p) => !deSuyos.has(p.id)),
     ];
-    const lista = todos.slice(0, PRODUCTOS_PARA_LEER).map(comoSeLeeElFormato);
+    const pedidas =
+      entrada.pedido_id === undefined
+        ? []
+        : await contexto.sql<{ producto_id: string; cantidad: string }[]>`
+            select producto_id, sum(cantidad)::text as cantidad from estook.linea_de_pedido
+             where pedido_id = ${entrada.pedido_id}::uuid group by producto_id
+          `;
+    const loPedido = new Map(pedidas.map((p) => [p.producto_id, Number(p.cantidad)] as const));
+    const loMas = await loMasQueHaLlegado(contexto, localId);
+    const aprendido = await loAprendidoDe(contexto, localId, proveedorId);
+    const paraLeer = todos.map((p): ProductoParaLeer => ({
+      id: p.id,
+      nombre: p.nombre,
+      formato: p.formato,
+      factor: p.factor,
+      unidadDeUso: p.unidadDeUso,
+      pesoVariable: p.pesoVariable,
+      precioCentimos: p.precioCentimos ?? null,
+      ivaDeCompra: p.ivaDeCompra,
+      esDelProveedor: deSuyos.has(p.id),
+      loMasQueLlega: loMas.get(p.id) ?? null,
+      pedida: loPedido.get(p.id) ?? null,
+    }));
+    // Los que se han pedido y los suyos, siempre entre los que se le enseñan.
+    const ensenados = [...paraLeer]
+      .sort((a, b) => Number(b.pedida !== null) - Number(a.pedida !== null))
+      .slice(0, PRODUCTOS_PARA_LEER);
 
     const contesta = await pedirAFogon(
       contexto,
@@ -259,72 +257,103 @@ export const leerAlbaranConFogon = comando<EntradaLeerAlbaran, AlbaranLeido>({
       'leer_albaran',
       {
         reglas: REGLAS_DEL_ALBARAN,
-        resumen: `# PRODUCTOS DE ESTE LOCAL (los de ${nombreDelProveedor}, primero)\n${lista.length === 0 ? '(ninguno todavía)' : lista.join('\n')}`,
+        resumen: losProductosParaLeer(nombreDelProveedor, ensenados),
         mensajes: [
           {
             rol: 'user',
-            texto: `Este es el albarán de ${nombreDelProveedor || 'un proveedor'}. Léelo.`,
+            texto:
+              hojas.length === 1
+                ? 'Es una hoja. Copia lo que pone.'
+                : `Son ${String(hojas.length)} hojas. Copia lo que pone.`,
           },
         ],
-        hastaTokens: 3000,
+        hastaTokens: TOKENS_DEL_ALBARAN,
         forma: FORMA_DEL_ALBARAN,
-        foto: imagen,
+        fotos: hojas,
       },
       {
         donde: 'almacen/compras',
         pregunta: `Albarán de ${nombreDelProveedor}`.slice(0, 600),
-        sello: { localId: fogon.localId, proveedorId, productos: lista.length },
+        sello: {
+          localId: fogon.localId,
+          proveedorId,
+          productos: ensenados.length,
+          hojas: hojas.length,
+        },
       },
     );
-    const leido = albaranDeFogon.safeParse(leerElJson(contesta.texto));
-    if (!leido.success || leido.data.lineas.length === 0) noLoHaLeido('este albarán');
+    const copiado = albaranCopiado.safeParse(leerElJson(contesta.texto));
+    if (!copiado.success) noLoHaLeido('este albarán');
+    if (copiado.data.tipo === 'otro') {
+      throw falloQueSeGuarda('faltan_datos', {
+        porque: 'Eso no parece un albarán, una factura ni un tique. Mira que sea la foto buena.',
+      });
+    }
+
+    const reloj = await elRelojDelLocal(contexto, localId);
+    const revisado = revisarLoLeido(copiado.data, {
+      productos: paraLeer,
+      aprendido,
+      fotos: hojas.length,
+      hoy: reloj.hoy,
+    });
+    if (revisado.lineas.length === 0) noLoHaLeido('este albarán');
 
     const precios = await loQuePuedeConLosPrecios(contexto, localId);
-    const lineas = leido.data.lineas.map((l): LineaLeidaDelAlbaran => {
-      const suyo =
-        casarConUnProducto(l.producto, todos) ??
-        casarConUnProducto(l.texto, suyos) ??
-        casarConUnProducto(l.texto, todos);
+    const deId = new Map(todos.map((p) => [p.id, p] as const));
+    const lineas = revisado.lineas.map((l): LineaLeidaDelAlbaran => {
+      const p = l.productoId === null ? undefined : deId.get(l.productoId);
+      const suyo: ProductoLeido | null =
+        p === undefined
+          ? null
+          : {
+              id: p.id,
+              nombre: p.nombre,
+              formato: p.formato,
+              factor: p.factor,
+              unidadDeUso: p.unidadDeUso,
+              pesoVariable: p.pesoVariable,
+            };
+      const claro = l.dudas.length === 0;
       const base = {
-        texto: l.texto.trim().slice(0, 200),
-        producto:
-          suyo === null
-            ? null
-            : {
-                id: suyo.id,
-                nombre: suyo.nombre,
-                formato: suyo.formato,
-                factor: suyo.factor,
-                unidadDeUso: suyo.unidadDeUso,
-                pesoVariable: suyo.pesoVariable,
-              },
-        formatos: l.formatos > 0 ? l.formatos : null,
-        cantidad: l.cantidad > 0 ? l.cantidad : null,
-        lote: texto(l.lote),
-        caducaEl: unaFecha(l.caduca),
+        texto: l.texto,
+        producto: claro ? suyo : null,
+        quiza: claro ? null : suyo,
+        formatos: l.formatos,
+        cantidad: l.cantidadDeUso,
+        lote: l.lote,
+        caducaEl: l.caducaEl,
+        cantidadDelPapel: l.cantidadDelPapel,
+        unidad: l.unidad,
+        porUnidad: l.porUnidad,
+        puedeTraer: l.puedeTraer,
+        dudas: l.dudas,
       };
       // **Un rol sin precios no recibe ni un precio** (0027): no se esconde, no se manda.
       return precios.ver
         ? {
             ...base,
-            precioCentimos: centimosDeEuros(l.precio),
-            importeCentimos: centimosDeEuros(l.importe),
+            precioCentimos: l.precioFormatoCentimos,
+            importeCentimos: l.importeCentimos,
           }
         : base;
     });
 
-    const otro = leido.data.proveedor.trim();
+    const otro = revisado.proveedor ?? '';
     const esOtro =
       otro !== '' &&
-      nombreDelProveedor !== '' &&
       casarConUnProducto(otro, [{ nombre: nombreDelProveedor }]) === null &&
       !otro.toLowerCase().includes(nombreDelProveedor.toLowerCase().split(' ')[0] ?? '');
 
     return {
-      numero: texto(leido.data.numero),
-      fecha: unaFecha(leido.data.fecha),
-      otroProveedor: esOtro ? otro.slice(0, 120) : null,
+      numero: revisado.numero,
+      fecha: revisado.fecha,
+      otroProveedor: esOtro ? otro : null,
       lineas,
+      suma: revisado.suma,
+      ...(precios.ver ? { diferenciaCentimos: revisado.diferenciaCentimos } : {}),
+      dudas: revisado.dudas,
+      yaRegistrado: await elAlbaranYaRegistrado(contexto, localId, proveedorId, revisado.numero),
       queda: contesta.queda,
     };
   },

@@ -4,6 +4,7 @@ import {
   centimos,
   incidenciasDe,
   lineaRecibida,
+  masDias,
   type Incidencia,
   type LineaRecibida,
 } from '@estook/dominio';
@@ -21,7 +22,12 @@ import {
 } from '../compras.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { comoLista } from '../listas.ts';
-import { aprenderDelPapel, elAlbaranYaRegistrado } from '../lo-que-se-sabe-del-papel.ts';
+import {
+  aprenderDelPapel,
+  elAlbaranYaRegistrado,
+  hayPapel,
+  laCompraIgual,
+} from '../lo-que-se-sabe-del-papel.ts';
 import {
   apuntar,
   elProductoBloqueado,
@@ -61,6 +67,18 @@ import {
  */
 
 const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha se escribe así: 2026-09-30.');
+
+export const PAPELES_DE_COMPRA = ['albaran', 'factura', 'tique'] as const;
+export type PapelDeCompra = (typeof PAPELES_DE_COMPRA)[number];
+
+const NOMBRE_DEL_PAPEL: Readonly<Record<PapelDeCompra, string>> = {
+  albaran: 'Albarán',
+  factura: 'Factura',
+  tique: 'Tique',
+};
+
+/** Más atrás de un año no se apunta una compra: casi seguro es una fecha mal escrita. */
+const DIAS_HACIA_ATRAS = 366;
 
 const lineaQueLlega = z
   .object({
@@ -111,8 +129,12 @@ export const entradaRecibirAlbaran = z
     /** «Ha llegado entero»: lo del pedido, tal cual. Dos toques. */
     entero: z.boolean().optional(),
     numero: z.string().trim().max(60).nullable().optional(),
+    /** Con qué papel viene. Un tique no espera factura (0175). */
+    papel: z.enum(PAPELES_DE_COMPRA).optional(),
+    /** De cuándo es el papel, si no es de hoy: el tique de ayer. Solo sin pedido. */
+    fecha: fecha.optional(),
     notas: z.string().trim().max(1000).nullable().optional(),
-    /** Ese número ya está apuntado, y una persona dice que es otro albarán. */
+    /** Ya hay una igual apuntada, y una persona dice que es otra. */
     repetido: z.boolean().optional(),
     lineas: z.array(lineaQueLlega).max(300).optional(),
   })
@@ -188,6 +210,23 @@ async function loPactado(
   return fila === undefined ? null : Number(fila.precio);
 }
 
+/** Si ese proveedor ya tiene puesto un precio posterior al papel que se apunta. */
+async function hayPrecioMasNuevo(
+  contexto: Contexto,
+  productoId: string,
+  proveedorId: string,
+  delPapel: string,
+): Promise<boolean> {
+  const filas = await contexto.sql<{ si: boolean }[]>`
+    select exists (
+      select 1 from estook.precio_de_producto
+       where producto_id = ${productoId} and proveedor_id = ${proveedorId}
+         and hasta is null and desde > ${delPapel}::date
+    ) as si
+  `;
+  return filas[0]?.si === true;
+}
+
 export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbaran>({
   nombre: 'recibir_albaran',
   entrada: entradaRecibirAlbaran,
@@ -210,10 +249,29 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
       throw new FalloDeAplicacion('no_existe', { porque: 'Ese proveedor no es de este local.' });
     }
 
+    // ── De cuándo es el papel ─────────────────────────────────────────────────
+    // Lo pedido llega hoy, que es cuando se recibe. Una compra sin pedido puede ser de ayer:
+    // se guarda su fecha, y el género entra en el libro ahora, que es cuando se apunta.
+    const reloj = await elRelojDelLocal(contexto, localId);
+    const papel = entrada.papel ?? 'albaran';
+    const delPapel = pedido === null ? (entrada.fecha ?? reloj.jornada) : reloj.jornada;
+    if (delPapel > reloj.jornada && delPapel > reloj.hoy) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        campos: ['fecha'],
+        porque: 'Esa fecha todavía no ha llegado. Mira la del papel.',
+      });
+    }
+    if (delPapel < masDias(reloj.jornada, -DIAS_HACIA_ATRAS)) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        campos: ['fecha'],
+        porque: 'Esa compra es de hace más de un año. Mira la fecha del papel.',
+      });
+    }
+
     // ── Nada dos veces (0199, apartado 15) ────────────────────────────────────
     // Con su candado: dos personas apuntando el mismo papel a la vez, desde dos móviles.
     const numero = entrada.numero === undefined || entrada.numero === '' ? null : entrada.numero;
-    if (numero !== null && entrada.repetido !== true) {
+    if (entrada.repetido !== true && (numero !== null || pedido === null)) {
       await contexto.sql`select pg_advisory_xact_lock(hashtext(${`albaran:${proveedor.id}`}))`;
       const ya = await elAlbaranYaRegistrado(contexto, localId, proveedor.id, numero);
       if (ya !== null) {
@@ -408,22 +466,57 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
       });
     }
 
+    // Un tique casi nunca se apunta con su número: si ese proveedor ya tiene ese día una compra
+    // con lo mismo, se pregunta antes de meterlo otra vez (0199, apartado 20).
+    if (pedido === null && numero === null && entrada.repetido !== true) {
+      const ya = await laCompraIgual(
+        contexto,
+        localId,
+        proveedor.id,
+        delPapel,
+        planeadas.map((p) => ({ productoId: p.producto.id, cantidad: p.recibida.cantidadDeUso })),
+        planeadas.some((p) => p.recibida.importeCentimos === null)
+          ? null
+          : planeadas.reduce((s, p) => s + (p.recibida.importeCentimos ?? 0), 0),
+      );
+      if (ya !== null) {
+        throw new FalloDeAplicacion('ya_registrado', {
+          porque: `Ya hay una compra de ${proveedor.nombre} de ese día con lo mismo.`,
+          yaRegistrado: ya,
+        });
+      }
+    }
+
     // ── 3 · El albarán, y cada línea al libro ─────────────────────────────────
-    const reloj = await elRelojDelLocal(contexto, localId);
     const conIncidencias = planeadas.some((p) => p.incidencias.length > 0);
 
-    const albaranes = await contexto.sql<{ id: string }[]>`
-      insert into estook.albaran (
-        local_id, proveedor_id, pedido_id, tipo, numero, fecha, con_incidencias, notas,
-        recibido_por, es_ejemplo
-      )
-      values (
-        ${localId}, ${proveedor.id}, ${pedido?.id ?? null}, 'entrega', ${numero},
-        ${reloj.jornada}::date, ${conIncidencias}, ${entrada.notas ?? null},
-        ${contexto.personaId}, ${proveedor.esEjemplo}
-      )
-      returning id
-    `;
+    // La API puede ir por delante de la 0175: sin la columna, se apunta como albarán.
+    const albaranes =
+      papel !== 'albaran' && (await hayPapel(contexto))
+        ? await contexto.sql<{ id: string }[]>`
+            insert into estook.albaran (
+              local_id, proveedor_id, pedido_id, tipo, numero, fecha, con_incidencias, notas,
+              recibido_por, es_ejemplo, papel
+            )
+            values (
+              ${localId}, ${proveedor.id}, ${pedido?.id ?? null}, 'entrega', ${numero},
+              ${delPapel}::date, ${conIncidencias}, ${entrada.notas ?? null},
+              ${contexto.personaId}, ${proveedor.esEjemplo}, ${papel}
+            )
+            returning id
+          `
+        : await contexto.sql<{ id: string }[]>`
+            insert into estook.albaran (
+              local_id, proveedor_id, pedido_id, tipo, numero, fecha, con_incidencias, notas,
+              recibido_por, es_ejemplo
+            )
+            values (
+              ${localId}, ${proveedor.id}, ${pedido?.id ?? null}, 'entrega', ${numero},
+              ${delPapel}::date, ${conIncidencias}, ${entrada.notas ?? null},
+              ${contexto.personaId}, ${proveedor.esEjemplo}
+            )
+            returning id
+          `;
     const albaranId = albaranes[0]?.id;
     if (albaranId === undefined) throw new FalloDeAplicacion('sin_permiso');
 
@@ -466,8 +559,8 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
           loteId,
           motivo:
             numero === null
-              ? `Albarán de ${proveedor.nombre}`
-              : `Albarán ${numero} de ${proveedor.nombre}`,
+              ? `${NOMBRE_DEL_PAPEL[papel]} de ${proveedor.nombre}`
+              : `${NOMBRE_DEL_PAPEL[papel]} ${numero} de ${proveedor.nombre}`,
           origen: 'albaran',
           referencia,
           esEjemplo: p.producto.esEjemplo,
@@ -493,7 +586,15 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
 
       // ── 4 · El precio nuevo, desde el albarán ───────────────────────────────
       const precioFormato = p.recibida.precioFormatoCentimos;
-      if (conPrecios && !p.rechazada && p.recibida.cantidadDeUso > 0 && precioFormato !== null) {
+      if (
+        conPrecios &&
+        !p.rechazada &&
+        p.recibida.cantidadDeUso > 0 &&
+        precioFormato !== null &&
+        // Un papel de hace días no pisa un precio más nuevo.
+        (delPapel >= reloj.jornada ||
+          !(await hayPrecioMasNuevo(contexto, p.producto.id, proveedor.id, delPapel)))
+      ) {
         const puesto = await ponerUnPrecio(contexto, {
           productoId: p.producto.id,
           localId,

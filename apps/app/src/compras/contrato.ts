@@ -288,6 +288,8 @@ export interface ComprasDeHoy {
     readonly quienLoHizo: string | null;
   }[];
   readonly puedeEnviar: boolean;
+  /** Opcional: una API sin desplegar no lo trae. */
+  readonly proximo?: { readonly proveedor: string; readonly llegaCuando: string } | null;
 }
 
 /** Lo que devuelve `recibir_albaran`, para contarlo al acabar. */
@@ -306,9 +308,30 @@ export interface LoRecibido {
 
 // ── Los albaranes y las facturas ─────────────────────────────────────────────
 
+/** Con qué papel llega una compra. Un tique no espera factura (0175). */
+export type PapelDeCompra = 'albaran' | 'factura' | 'tique';
+
+export const NOMBRE_DEL_PAPEL: Readonly<Record<PapelDeCompra, string>> = {
+  albaran: 'Albarán',
+  factura: 'Factura',
+  tique: 'Tique',
+};
+
+/** «Albarán 2231», «Tique», «Albarán sin número». */
+export function comoSeLlamaElPapel(
+  papel: PapelDeCompra | undefined,
+  numero: string | null,
+): string {
+  const nombre = NOMBRE_DEL_PAPEL[papel ?? 'albaran'];
+  if (numero !== null && numero !== '') return `${nombre} ${numero}`;
+  return papel === 'tique' ? nombre : `${nombre} sin número`;
+}
+
 export interface AlbaranEnLista {
   readonly id: string;
   readonly tipo: 'entrega' | 'devolucion';
+  /** Opcional: una API sin desplegar no lo trae. */
+  readonly papel?: PapelDeCompra;
   readonly numero: string | null;
   readonly fecha: string;
   readonly proveedorId: string;
@@ -316,6 +339,8 @@ export interface AlbaranEnLista {
   readonly pedidoId: string | null;
   readonly numeroDePedido: number | null;
   readonly conIncidencias: boolean;
+  /** Vino menos, o no se aceptó. Opcional: una API sin desplegar no lo trae. */
+  readonly falto?: boolean;
   readonly lineas: number;
   readonly quienLoRecibio: string | null;
   readonly facturaId: string | null;
@@ -383,6 +408,7 @@ export interface MisFacturas {
 export interface AlbaranParaLaFactura {
   readonly id: string;
   readonly tipo: 'entrega' | 'devolucion';
+  readonly papel?: PapelDeCompra;
   readonly numero: string | null;
   readonly fecha: string;
   readonly conIncidencias: boolean;
@@ -611,6 +637,8 @@ export const LO_QUE_TOCAN_LAS_COMPRAS = [
   ['una_factura'],
   ['para_conciliar'],
   ['mis_proveedores'],
+  ['a_quien_se_compra'],
+  ['lo_de_siempre'],
   ['un_proveedor'],
   ['comparar_precios'],
   ['lo_que_viene'],
@@ -626,3 +654,34 @@ export const LO_QUE_TOCAN_LAS_COMPRAS = [
   ['cuantos_avisos'],
   ['mis_avisos'],
 ] as const;
+
+// ── Registrar una compra a mano (0199, apartado 20) ──────────────────────────
+
+export interface AQuienSeCompra {
+  readonly proveedores: readonly {
+    readonly id: string;
+    readonly nombre: string;
+    readonly ultima: { readonly fecha: string; readonly papel: PapelDeCompra } | null;
+  }[];
+  readonly hoy: string;
+}
+
+export interface ProductoDeSiempre {
+  readonly id: string;
+  readonly nombre: string;
+  readonly formato: string | null;
+  readonly factor: number;
+  readonly unidadDeUso: string;
+  readonly pesoVariable: boolean;
+  readonly hay: number;
+  readonly ivaDeCompra: number | null;
+  readonly ultimaCantidad: number;
+  readonly precioCentimos?: number | null;
+}
+
+export interface LoDeSiempre {
+  readonly proveedor: { readonly id: string; readonly nombre: string };
+  readonly llevaIva: boolean;
+  readonly productos: readonly ProductoDeSiempre[];
+  readonly puedeVerPrecios: boolean;
+}

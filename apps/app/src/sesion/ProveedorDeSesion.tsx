@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Boton, Botones, Hoja, usarDeshacer } from '@estook/ui';
 import { crearClienteDeLaApp, guardarToken, hayApi, leerToken } from '../datos/cliente.ts';
 import { olvidarTodosLosRecientes } from '../buscar/recientes.ts';
+import { olvidarLasComprasAMedias } from '../compras/aMedias.ts';
 import { olvidarLosAplazamientos } from '../pantallas/recordatorios.ts';
 import { dejarDeRecibir } from '../sinConexion/avisosAlMovil.ts';
 import {
@@ -50,6 +51,8 @@ export function ProveedorDeSesion({ children }: { readonly children: ReactNode }
     void olvidarLoGuardado();
     // Y lo último abierto desde el buscador (0085): en una tablet compartida no se queda.
     olvidarTodosLosRecientes();
+    // Ni las compras a medias (0199), que llevan precios.
+    olvidarLasComprasAMedias();
   }, [cache]);
 
   // Lo último que se ha visto, guardado en el móvil para mirarlo sin señal (0070).

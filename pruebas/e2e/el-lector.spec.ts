@@ -215,9 +215,9 @@ test('recibiendo un pedido, cada lectura marca su línea', async ({ page }, info
 
   await entrarEnLaApp(page, ROSA);
   await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos?pedido=${pedidoId}&recibir=1`);
-  const recibir = page.getByRole('dialog', { name: `Recibir el pedido ${String(numero)}` });
-  await recibir.getByRole('button', { name: /^Con cambios/ }).click();
-  await recibir.getByRole('button', { name: 'Escanear lo que llega' }).click();
+  await expect(page.getByText(new RegExp(`pedido ${String(numero)} · 1 producto`))).toBeVisible();
+  await page.getByRole('button', { name: /^Con cambios/ }).click();
+  await page.getByRole('button', { name: 'Escanear', exact: true }).click();
 
   const lector = page.getByRole('dialog', { name: 'Escanear lo que llega' });
   await lector.getByLabel('O escribe el código').fill(codigo);
@@ -226,8 +226,8 @@ test('recibiendo un pedido, cada lectura marca su línea', async ({ page }, info
   await page.keyboard.press('Escape');
   await expect(lector).toHaveCount(0);
 
-  await expect(recibir.getByText('escaneada')).toBeVisible();
-  await expect(recibir.getByText(/1 de 1 marcadas/)).toBeVisible();
+  await expect(page.getByText('Escaneado', { exact: true })).toBeVisible();
+  await expect(page.getByText(/1 de 1 marcadas/)).toBeVisible();
 });
 
 /**

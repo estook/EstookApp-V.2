@@ -1,0 +1,232 @@
+import { useState } from 'react';
+import { CREDITOS_DE_FOGON } from '@estook/dominio';
+import { Aviso, Cargando, ErrorEnCristiano } from '@estook/ui';
+import { IconoAnadir, IconoCamara, IconoEscanear } from '@estook/iconos';
+import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { creditos, type FogonYYo } from '../fogon/contrato.ts';
+import { usarLectura } from '../ganchos/usarLectura.ts';
+import { usarRefrescarCompras } from '../ganchos/usarRefrescarCompras.ts';
+import { usarSesion } from '../sesion/Sesion.tsx';
+import { leerAMedias } from './aMedias.ts';
+import { cuandoFue, cuandoSeDejo } from './cuandoFue.ts';
+import {
+  NOMBRE_DEL_PAPEL,
+  cuantosProductos,
+  type AQuienSeCompra,
+  type MisPedidos,
+  type PedidoEnLista,
+} from './contrato.ts';
+import { Bloque, CajaDeBuscar, MosaicoDe, Opcion, Pagina } from './piezas.tsx';
+import { usarMiClaveDeAMedias } from './usarMiClaveDeAMedias.ts';
+import { usarPorPasos } from '../ganchos/usarPorPasos.ts';
+
+/** «llega hoy», «era para ayer», «sin fecha». */
+function cuandoLlega(p: PedidoEnLista): string {
+  if (p.llegaCuando === null) return 'sin fecha';
+  return p.atrasado ? `era para ${p.llegaCuando}` : `llega ${p.llegaCuando}`;
+}
+
+/**
+ * «¿Qué ha llegado?» (0199): **primero lo que se pidió con Estook**, para que nada entre dos veces;
+ * si no, con una foto o a mano. Y lo que se dejó a medias, para seguir.
+ */
+export function QueHaLlegado() {
+  const { ir, volver } = usarPorPasos();
+  const abiertos = usarLectura<MisPedidos>('mis_pedidos', { vista: 'abiertos', limite: '100' });
+  const fogon = usarLectura<FogonYYo>('fogon_y_yo', {});
+  const clave = usarMiClaveDeAMedias();
+  const aMedias = clave === null ? [] : leerAMedias(clave);
+
+  const hoy = abiertos.data?.hoy ?? '';
+  // Lo de hoy y lo retrasado, primero; después por el día en que llega, y al final lo que no lo dice.
+  const orden = (p: PedidoEnLista) =>
+    p.llegaEl === null ? '9' : p.llegaEl === hoy ? '0' : `1${p.llegaEl}`;
+  const pedidos = (abiertos.data?.pedidos ?? [])
+    .filter((p) => p.estado === 'enviado')
+    .sort((a, b) => orden(a).localeCompare(orden(b)));
+
+  return (
+    <Pagina
+      donde="Registrar compra"
+      alVolver={() => {
+        volver();
+      }}
+      titulo="¿Qué ha llegado?"
+      {...(pedidos.length > 0 ? { guia: 'Si lo pediste con Estook, está aquí.' } : {})}
+    >
+      {abiertos.isPending ? (
+        <Cargando que="los pedidos que esperas" lineas={2} />
+      ) : abiertos.isError ? (
+        // Sin saber qué se espera, no se deja pensar que no hay nada: podría entrar dos veces.
+        <Aviso tono="mal" titulo="No he podido leer lo que tienes pedido">
+          Míralo en un momento antes de apuntar algo a mano: si lo pediste con Estook, se recibe
+          desde su pedido.
+        </Aviso>
+      ) : (
+        pedidos.map((p, i) => (
+          <Opcion
+            key={p.id}
+            principal={i === 0 && p.llegaEl === hoy}
+            mosaico={<MosaicoDe nombre={p.proveedor} />}
+            titulo={p.proveedor}
+            debajo={`Pedido ${String(p.numero)} · ${cuantosProductos(p.lineas)} · ${cuandoLlega(p)}`}
+            alPulsar={() => {
+              ir({ pedido: p.id, recibir: '1' });
+            }}
+          />
+        ))
+      )}
+
+      {pedidos.length > 0 && (
+        <h2 className="mt-e3 text-cuerpo font-semibold">No lo pedí con Estook</h2>
+      )}
+      {fogon.data?.habla === true && (
+        <Opcion
+          mosaico={
+            <MosaicoDe color="naranja">
+              <IconoCamara size={20} />
+            </MosaicoDe>
+          }
+          titulo="Con una foto o un PDF"
+          debajo={`Fogón lee el albarán o el tique entero · ${creditos(CREDITOS_DE_FOGON.leer_albaran)}`}
+          alPulsar={() => {
+            ir({ registrar: 'foto' });
+          }}
+        />
+      )}
+      <Opcion
+        mosaico={
+          <MosaicoDe color="azul">
+            <IconoEscanear size={20} />
+          </MosaicoDe>
+        }
+        titulo="A mano"
+        debajo="Buscas o escaneas cada producto."
+        alPulsar={() => {
+          ir({ registrar: 'mano' });
+        }}
+      />
+
+      {aMedias.length > 0 && (
+        <>
+          <h2 className="mt-e3 text-cuerpo font-semibold">La dejaste a medias</h2>
+          {aMedias.slice(0, 3).map((c) => (
+            <Opcion
+              key={c.proveedorId}
+              mosaico={<MosaicoDe nombre={c.proveedor} />}
+              titulo={c.proveedor}
+              debajo={`${cuandoSeDejo(c.en)} · ${cuantosProductos(c.lineas.length)}`}
+              alPulsar={() => {
+                ir({ registrar: 'mano', de: c.proveedorId });
+              }}
+            />
+          ))}
+        </>
+      )}
+    </Pagina>
+  );
+}
+
+const sinAcentos = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
+
+/** Sin buscar, los de las últimas compras: casi siempre es uno de ellos. */
+const LOS_DE_SIEMPRE = 8;
+
+/** «¿A quién se lo has comprado?»: los de siempre a un toque, y uno nuevo con solo su nombre. */
+export function DeQuien({ como }: { readonly como: 'mano' | 'foto' }) {
+  const { cliente } = usarSesion();
+  const { ir, volver } = usarPorPasos();
+  const refrescar = usarRefrescarCompras();
+  const consulta = usarLectura<AQuienSeCompra>('a_quien_se_compra', {});
+  const [texto, setTexto] = useState('');
+  const [creando, setCreando] = useState(false);
+  const [error, setError] = useState<ErrorDeLaApi | null>(null);
+
+  const todos = consulta.data?.proveedores ?? [];
+  const hoy = consulta.data?.hoy ?? '';
+  const buscado = sinAcentos(texto);
+  const salen =
+    buscado === ''
+      ? todos.slice(0, LOS_DE_SIEMPRE)
+      : todos.filter((p) => sinAcentos(p.nombre).includes(buscado));
+  const esUnoDeLosMios = todos.some((p) => sinAcentos(p.nombre) === buscado);
+
+  async function crear() {
+    setCreando(true);
+    setError(null);
+    const respuesta = await cliente.ejecutar<{ proveedorId: string }>('crear_proveedor', {
+      nombre: texto.trim(),
+    });
+    setCreando(false);
+    if (!respuesta.ok) {
+      setError(respuesta.error);
+      return;
+    }
+    void refrescar();
+    ir({ registrar: como, de: respuesta.datos.proveedorId });
+  }
+
+  return (
+    <Pagina
+      donde={como === 'mano' ? 'Registrar a mano' : 'Con una foto o un PDF'}
+      alVolver={() => {
+        volver({ registrar: 'que' });
+      }}
+      paso={[1, 2]}
+      titulo="¿A quién se lo has comprado?"
+    >
+      {error !== null && <ErrorEnCristiano error={error} />}
+      <CajaDeBuscar etiqueta="Busca o escribe uno nuevo" valor={texto} alCambiar={setTexto} />
+      {consulta.isPending ? (
+        <Cargando que="tus proveedores" lineas={3} />
+      ) : consulta.isError ? (
+        <Aviso tono="mal" titulo="No he podido leer tus proveedores">
+          Vuelve a intentarlo dentro de un momento.
+        </Aviso>
+      ) : (
+        <>
+          {salen.map((p) => (
+            <Opcion
+              key={p.id}
+              mosaico={<MosaicoDe nombre={p.nombre} />}
+              titulo={p.nombre}
+              debajo={
+                p.ultima === null
+                  ? 'Sin compras todavía'
+                  : `${cuandoFue(p.ultima.fecha, hoy)} · ${NOMBRE_DEL_PAPEL[p.ultima.papel].toLowerCase()}`
+              }
+              alPulsar={() => {
+                ir({ registrar: como, de: p.id });
+              }}
+            />
+          ))}
+          {buscado.length >= 2 && !esUnoDeLosMios && (
+            <Opcion
+              mosaico={
+                <MosaicoDe color="naranja">
+                  <IconoAnadir size={20} />
+                </MosaicoDe>
+              }
+              titulo={`Añadir «${texto.trim()}»`}
+              debajo="Proveedor nuevo. Lo demás lo completas cuando quieras."
+              ocupada={creando}
+              alPulsar={() => {
+                void crear();
+              }}
+            />
+          )}
+          {todos.length === 0 && buscado === '' && (
+            <Bloque>
+              <p className="text-cuerpo text-texto-suave">Escribe el nombre de la tienda.</p>
+            </Bloque>
+          )}
+        </>
+      )}
+    </Pagina>
+  );
+}

@@ -147,22 +147,25 @@ test('Fogón lee: la merma dicha, el albarán y el Z por foto', async ({ page, r
     canal: 'telefono',
   });
   await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos?pedido=${pedidoId}&recibir=1`);
-  const recibir = page.getByRole('dialog', { name: `Recibir el pedido ${String(numero)}` });
+  const recibir = page.getByRole('main');
+  await expect(
+    recibir.getByText(new RegExp(`pedido ${String(numero)} · 1 producto`)),
+  ).toBeVisible();
+  await recibir.getByRole('button', { name: /^Con una foto del albarán/ }).click();
   await recibir.getByLabel('Foto del albarán').setInputFiles(await unaFoto(page));
   // Lo leído entra en las líneas, marcado, y lo que no se sabe qué es, se dice.
-  await expect(recibir.getByText('leído por Fogón')).toBeVisible({ timeout: 15_000 });
+  await expect(recibir.getByText('Leído por Fogón')).toBeVisible({ timeout: 15_000 });
   await expect(recibir.getByText('Borrador de Fogón.')).toBeVisible();
-  await expect(recibir.getByLabel('Número del albarán')).toHaveValue('A-2024');
+  await expect(recibir.getByLabel('Nº del albarán')).toHaveValue('A-2024');
   await expect(recibir.getByText('Lo leído suma lo mismo que el papel.')).toBeVisible();
   // Lo que no se sabe qué es se pregunta, y hasta contestarlo no se puede apuntar.
-  const apuntar = recibir.getByRole('button', { name: 'Apuntar lo que ha llegado' });
+  const apuntar = recibir.getByRole('button', { name: 'Registrar', exact: true });
   await expect(recibir.getByRole('heading', { name: 'Revisa este y listo' })).toBeVisible();
   await expect(recibir.getByText(/Algo que no tienes/)).toBeVisible();
   await expect(apuntar).toBeDisabled();
   await recibir.getByRole('button', { name: 'No apuntarlo' }).click();
   await expect(recibir.getByRole('heading', { name: 'Todo claro' })).toBeVisible();
   await expect(apuntar).toBeEnabled();
-  await page.keyboard.press('Escape');
 
   // ── El Z, por foto ───────────────────────────────────────────────────────
   await abrirSinQueSeCaiga(page, `${APP}#/servicio/jornada/cierre`);
@@ -274,16 +277,15 @@ test('un albarán con dudas no entra callado, y no entra dos veces', async ({
 
   const recibirlo = async () => {
     await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos`);
-    await page.getByRole('button', { name: 'Ha llegado algo' }).click();
-    const deQuien = page.getByRole('dialog');
-    await deQuien.getByLabel('¿De quién?').selectOption({ label: 'Pescados Inventados' });
-    await deQuien.getByRole('button', { name: 'Apuntar lo que ha llegado' }).click();
+    await page.getByRole('button', { name: 'Registrar compra', exact: true }).click();
+    await page.getByRole('button', { name: /^Con una foto o un PDF/ }).click();
+    await page.getByRole('button', { name: /^Pescados Inventados/ }).click();
   };
   await recibirlo();
-  const hoja = page.getByRole('dialog', { name: 'Lo que llega de Pescados Inventados' });
+  const hoja = page.getByRole('region', { name: 'Lo que llega de Pescados Inventados' });
   await hoja.getByLabel('Foto del albarán').setInputFiles(await unaFoto(page));
   await expect(hoja.getByRole('heading', { name: 'Revisa estos 4 y listo' })).toBeVisible();
-  const apuntar = hoja.getByRole('button', { name: 'Apuntar lo que ha llegado' });
+  const apuntar = hoja.getByRole('button', { name: 'Registrar', exact: true });
   await expect(apuntar).toBeDisabled();
   if (process.env['CON_FOTOS_DE_LA_LECTURA'] !== undefined) {
     await page.screenshot({
@@ -301,31 +303,38 @@ test('un albarán con dudas no entra callado, y no entra dos veces', async ({
   await hoja.getByRole('button', { name: 'Entendido' }).click();
   await expect(hoja.getByRole('heading', { name: 'Todo claro' })).toBeVisible();
   // Nada se sale de su sitio.
-  expect(await hoja.evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
   if (process.env['CON_FOTOS_DE_LA_LECTURA'] !== undefined) {
     await page.screenshot({
       path: `${process.env['CON_FOTOS_DE_LA_LECTURA']}/${info.project.name}-2.png`,
     });
   }
+  await expect(hoja.getByText('133,00 € sin IVA · 1 sin precio')).toBeVisible();
   await apuntar.click();
-  await expect(hoja.getByText(/Suma 133,00 € sin impuestos/)).toBeVisible();
+  await expect(hoja.getByRole('heading', { name: 'Compra registrada' })).toBeVisible();
   await hoja.getByRole('button', { name: 'Hecho' }).click();
 
   // El mismo papel otra vez: lo dice, y seguir lo decide una persona.
   await recibirlo();
-  await hoja.getByLabel('Número del albarán').fill('2231');
-  await hoja.getByLabel('Qué ha llegado').fill('cala');
-  await hoja.getByRole('button', { name: /Calamar/ }).click();
+  await hoja.getByLabel('Foto del albarán').setInputFiles(await unaFoto(page));
+  await hoja.getByRole('button', { name: 'Ya lo he comparado' }).click();
+  await hoja.getByRole('button', { name: 'Sí, es ese' }).click();
+  await hoja.getByRole('button', { name: '2 kg', exact: true }).click();
+  await hoja.getByRole('button', { name: 'Entendido' }).click();
+  await expect(hoja.getByLabel('Nº del albarán')).toHaveValue('2231');
   await apuntar.click();
-  await expect(hoja.getByText('Este albarán ya está registrado')).toBeVisible();
+  await expect(hoja.getByText('Esta compra ya está registrada')).toBeVisible();
   if (process.env['CON_FOTOS_DE_LA_LECTURA'] !== undefined) {
     await page.screenshot({
       path: `${process.env['CON_FOTOS_DE_LA_LECTURA']}/${info.project.name}-3.png`,
     });
   }
-  await hoja.getByRole('button', { name: 'Es otro albarán, seguir' }).click();
-  await apuntar.click();
-  await expect(hoja.getByText('Apuntado: ha entrado todo en cámara')).toBeVisible();
+  await hoja.getByRole('button', { name: 'Es otra, seguir' }).click();
+  await expect(hoja.getByRole('heading', { name: 'Compra registrada' })).toBeVisible();
 });
 
 test('el albarán se lee también en PDF, con todas sus hojas o ninguna', async ({
@@ -355,11 +364,10 @@ test('el albarán se lee también en PDF, con todas sus hojas o ninguna', async 
   });
 
   await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos`);
-  await page.getByRole('button', { name: 'Ha llegado algo' }).click();
-  const deQuien = page.getByRole('dialog');
-  await deQuien.getByLabel('¿De quién?').selectOption({ label: 'Verduras Inventadas' });
-  await deQuien.getByRole('button', { name: 'Apuntar lo que ha llegado' }).click();
-  const hoja = page.getByRole('dialog', { name: 'Lo que llega de Verduras Inventadas' });
+  await page.getByRole('button', { name: 'Registrar compra', exact: true }).click();
+  await page.getByRole('button', { name: /^Con una foto o un PDF/ }).click();
+  await page.getByRole('button', { name: /^Verduras Inventadas/ }).click();
+  const hoja = page.getByRole('region', { name: 'Lo que llega de Verduras Inventadas' });
   const subir = hoja.getByLabel('PDF o varias fotos');
   const pdf = (hojas: number) => ({
     name: 'albaran.pdf',
@@ -369,7 +377,11 @@ test('el albarán se lee también en PDF, con todas sus hojas o ninguna', async 
 
   // Nada se sale de su sitio con los dos botones.
   await expect(hoja.getByRole('button', { name: /^PDF o varias fotos/ })).toBeVisible();
-  expect(await hoja.evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
   if (process.env['CON_FOTOS_DE_LA_LECTURA'] !== undefined) {
     await page.screenshot({
       path: `${process.env['CON_FOTOS_DE_LA_LECTURA']}/${info.project.name}-pdf.png`,

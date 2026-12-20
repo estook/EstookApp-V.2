@@ -3,6 +3,7 @@ import { conciliar, type Incidencia } from '@estook/dominio';
 import { elProveedor, loQuePuedeConLosPrecios } from '../compras.ts';
 import { consulta, FalloDeAplicacion } from '../contrato.ts';
 import { comoLista } from '../listas.ts';
+import type { PapelDeCompra } from '../comandos/recibir.ts';
 import { elLocal } from './pedidos.ts';
 
 /**
@@ -18,6 +19,8 @@ import { elLocal } from './pedidos.ts';
 export interface AlbaranEnLista {
   readonly id: string;
   readonly tipo: 'entrega' | 'devolucion';
+  /** Con qué papel vino. Un tique no espera factura (0175). */
+  readonly papel: PapelDeCompra;
   readonly numero: string | null;
   readonly fecha: string;
   readonly proveedorId: string;
@@ -25,6 +28,8 @@ export interface AlbaranEnLista {
   readonly pedidoId: string | null;
   readonly numeroDePedido: number | null;
   readonly conIncidencias: boolean;
+  /** Vino menos de algo, o no se aceptó. Solo lo dice la lista. */
+  readonly falto?: boolean;
   readonly lineas: number;
   readonly quienLoRecibio: string | null;
   readonly facturaId: string | null;
@@ -68,6 +73,7 @@ export const misAlbaranes = consulta<EntradaMisAlbaranes, SalidaMisAlbaranes>({
       {
         id: string;
         tipo: 'entrega' | 'devolucion';
+        papel: PapelDeCompra;
         numero: string | null;
         fecha: string;
         proveedor_id: string;
@@ -75,6 +81,7 @@ export const misAlbaranes = consulta<EntradaMisAlbaranes, SalidaMisAlbaranes>({
         pedido_id: string | null;
         numero_de_pedido: number | null;
         con_incidencias: boolean;
+        falto: boolean;
         lineas: number;
         quien: string | null;
         factura_id: string | null;
@@ -83,9 +90,14 @@ export const misAlbaranes = consulta<EntradaMisAlbaranes, SalidaMisAlbaranes>({
         sin_valorar: number;
       }[]
     >`
-      select a.id, a.tipo::text as tipo, a.numero, to_char(a.fecha, 'YYYY-MM-DD') as fecha,
+      select a.id, a.tipo::text as tipo,
+             coalesce(to_jsonb(a) ->> 'papel', 'albaran') as papel, a.numero, to_char(a.fecha, 'YYYY-MM-DD') as fecha,
              a.proveedor_id, pv.nombre as proveedor, a.pedido_id, pd.numero as numero_de_pedido,
              a.con_incidencias,
+             a.con_incidencias and exists (
+               select 1 from estook.linea_de_albaran l
+                where l.albaran_id = a.id
+                  and l.incidencias::text[] && array['falta', 'rechazado']) as falto,
              (select count(*)::int from estook.linea_de_albaran l where l.albaran_id = a.id) as lineas,
              pe.nombre as quien, a.factura_id, f.numero as factura_numero,
              (select sum(coalesce(l.importe_facturado_centimos, l.importe_centimos))::text
@@ -101,7 +113,10 @@ export const misAlbaranes = consulta<EntradaMisAlbaranes, SalidaMisAlbaranes>({
        where a.local_id = ${localId}
          and (${entrada.proveedor_id ?? null}::uuid is null
               or a.proveedor_id = ${entrada.proveedor_id ?? null}::uuid)
-         and (${vista} <> 'sin_factura' or a.factura_id is null)
+         -- Un tique no espera factura. Leído así vale también sin la 0175.
+         and (${vista} <> 'sin_factura'
+              or (a.factura_id is null
+                  and coalesce(to_jsonb(a) ->> 'papel', 'albaran') <> 'tique'))
          and (${vista} <> 'con_incidencias' or a.con_incidencias)
          and (${vista} <> 'devoluciones' or a.tipo = 'devolucion')
        order by a.fecha desc, a.recibido_en desc
@@ -111,7 +126,10 @@ export const misAlbaranes = consulta<EntradaMisAlbaranes, SalidaMisAlbaranes>({
     const cuantos = await contexto.sql<
       { sin_factura: number; con_incidencias: number; devoluciones: number }[]
     >`
-      select count(*) filter (where factura_id is null)::int as sin_factura,
+      select count(*) filter (
+               where factura_id is null
+                 and coalesce(to_jsonb(albaran) ->> 'papel', 'albaran') <> 'tique'
+             )::int as sin_factura,
              count(*) filter (where con_incidencias)::int as con_incidencias,
              count(*) filter (where tipo = 'devolucion')::int as devoluciones
         from estook.albaran where local_id = ${localId}
@@ -122,6 +140,7 @@ export const misAlbaranes = consulta<EntradaMisAlbaranes, SalidaMisAlbaranes>({
         const base: AlbaranEnLista = {
           id: a.id,
           tipo: a.tipo,
+          papel: a.papel,
           numero: a.numero,
           fecha: a.fecha,
           proveedorId: a.proveedor_id,
@@ -129,6 +148,7 @@ export const misAlbaranes = consulta<EntradaMisAlbaranes, SalidaMisAlbaranes>({
           pedidoId: a.pedido_id,
           numeroDePedido: a.numero_de_pedido,
           conIncidencias: a.con_incidencias,
+          falto: a.falto,
           lineas: a.lineas,
           quienLoRecibio: a.quien,
           facturaId: a.factura_id,
@@ -263,6 +283,7 @@ export const unAlbaran = consulta<{ albaran_id: string }, SalidaUnAlbaran>({
       {
         id: string;
         tipo: 'entrega' | 'devolucion';
+        papel: PapelDeCompra;
         numero: string | null;
         fecha: string;
         proveedor_id: string;
@@ -277,7 +298,8 @@ export const unAlbaran = consulta<{ albaran_id: string }, SalidaUnAlbaran>({
         recibido_en: string;
       }[]
     >`
-      select a.id, a.tipo::text as tipo, a.numero, to_char(a.fecha, 'YYYY-MM-DD') as fecha,
+      select a.id, a.tipo::text as tipo,
+             coalesce(to_jsonb(a) ->> 'papel', 'albaran') as papel, a.numero, to_char(a.fecha, 'YYYY-MM-DD') as fecha,
              a.proveedor_id, pv.nombre as proveedor, a.pedido_id, pd.numero as numero_de_pedido,
              a.con_incidencias, pe.nombre as quien, a.factura_id, f.numero as factura_numero,
              a.notas, to_char(a.recibido_en, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as recibido_en
@@ -310,6 +332,7 @@ export const unAlbaran = consulta<{ albaran_id: string }, SalidaUnAlbaran>({
     const base: AlbaranEnLista = {
       id: a.id,
       tipo: a.tipo,
+      papel: a.papel,
       numero: a.numero,
       fecha: a.fecha,
       proveedorId: a.proveedor_id,
@@ -461,6 +484,7 @@ export const misFacturas = consulta<
 export interface AlbaranDeLaFactura {
   readonly id: string;
   readonly tipo: 'entrega' | 'devolucion';
+  readonly papel: PapelDeCompra;
   readonly numero: string | null;
   readonly fecha: string;
   readonly conIncidencias: boolean;
@@ -475,6 +499,7 @@ async function albaranesConLineas(
     numero: string | null;
     fecha: string;
     con_incidencias: boolean;
+    papel?: PapelDeCompra;
   }[],
 ): Promise<AlbaranDeLaFactura[]> {
   const lineas = await lasLineas(
@@ -484,6 +509,7 @@ async function albaranesConLineas(
   return filas.map((a) => ({
     id: a.id,
     tipo: a.tipo,
+    papel: a.papel ?? 'albaran',
     numero: a.numero,
     fecha: a.fecha,
     conIncidencias: a.con_incidencias,
@@ -591,9 +617,11 @@ export const paraConciliar = consulta<
         numero: string | null;
         fecha: string;
         con_incidencias: boolean;
+        papel: PapelDeCompra;
       }[]
     >`
-      select id, tipo::text as tipo, numero, to_char(fecha, 'YYYY-MM-DD') as fecha, con_incidencias
+      select id, tipo::text as tipo, numero, to_char(fecha, 'YYYY-MM-DD') as fecha, con_incidencias,
+             coalesce(to_jsonb(albaran) ->> 'papel', 'albaran') as papel
         from estook.albaran
        where proveedor_id = ${proveedor.id} and factura_id is null
        order by fecha, recibido_en

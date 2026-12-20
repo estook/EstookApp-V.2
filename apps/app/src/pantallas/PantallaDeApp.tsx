@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { appsVisibles, puedeEditar, puedeVer } from '@estook/permisos';
 import {
@@ -46,6 +46,7 @@ import {
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarAbrirLaRueda } from '../ganchos/usarLaRueda.ts';
 import { LasVistasConAlgo } from '../ganchos/usarLasVistasConAlgo.ts';
+import { LaCabecera, type LoDeLaCabecera } from '../ganchos/laCabecera.ts';
 
 /**
  * La pantalla de una app · Parte B5 del Plan.
@@ -207,6 +208,14 @@ function Dentro({
   // Las vistas que solo salen si tienen algo: cuáles lo tienen lo dice la pantalla de
   // dentro, y mientras no lo dice no sale ninguna (repaso del 9-oct y del 10-oct).
   const [conAlgo, setConAlgo] = useState<readonly string[]>([]);
+  // Los botones que pone la pantalla de dentro junto al título, y si la esconde (Compras, 0199).
+  const [huecoDeLosBotones, setHuecoDeLosBotones] = useState<HTMLElement | null>(null);
+  const [conBotones, setConBotones] = useState(false);
+  const [sinCabecera, setSinCabecera] = useState(false);
+  const cabecera = useMemo<LoDeLaCabecera>(
+    () => ({ hueco: huecoDeLosBotones, ponerBotones: setConBotones, esconder: setSinCabecera }),
+    [huecoDeLosBotones],
+  );
   // Con Estook TPV, «Cierre» pasa a «Cierres de caja» (0142, 0144): los cierra la caja y aquí se ven.
   const { yo, permisos } = usarSesion();
   const conPro = yo?.cuenta?.conEstookTpv === true;
@@ -227,8 +236,18 @@ function Dentro({
         encima de su nombre en el menú. Y las migas tampoco: en el ordenador lo dice
         la barra de arriba y en el móvil se vuelve con el logo del local.
       */}
-      <header className="flex flex-col gap-e3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 items-center gap-e3">
+      <header
+        hidden={sinCabecera}
+        className={clases(
+          'flex-col gap-e3',
+          sinCabecera ? 'hidden' : 'flex',
+          // Con botones propios, las pestañas van debajo del título, como en su maqueta.
+          conBotones
+            ? 'lg:flex-row lg:flex-wrap lg:items-center'
+            : 'lg:flex-row lg:items-center lg:justify-between',
+        )}
+      >
+        <div className={clases('flex min-w-0 items-center gap-e3', conBotones && 'lg:flex-1')}>
           <span
             aria-hidden
             className="grid size-11 shrink-0 place-items-center rounded-grande text-white"
@@ -269,9 +288,11 @@ function Dentro({
           )}
         </div>
 
+        <div ref={setHuecoDeLosBotones} className={clases(!conBotones && 'hidden')} />
+
         {/* Una pestaña sola no es una elección (0143): sin otra, no se enseña. */}
         {vista !== undefined && lasVistas.length > 1 && (
-          <div className="max-w-full lg:max-w-[40rem]">
+          <div className={clases('max-w-full', conBotones ? 'lg:w-full' : 'lg:max-w-[40rem]')}>
             <Vistas
               vistas={lasVistas}
               activa={vista.id}
@@ -284,9 +305,11 @@ function Dentro({
       </header>
 
       <div className="min-w-0">
-        <LasVistasConAlgo.Provider value={setConAlgo}>
-          <Contenido app={app} destino={destino} vista={vista} />
-        </LasVistasConAlgo.Provider>
+        <LaCabecera.Provider value={cabecera}>
+          <LasVistasConAlgo.Provider value={setConAlgo}>
+            <Contenido app={app} destino={destino} vista={vista} />
+          </LasVistasConAlgo.Provider>
+        </LaCabecera.Provider>
       </div>
     </div>
   );

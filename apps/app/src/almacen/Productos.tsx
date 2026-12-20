@@ -31,6 +31,7 @@ import {
   IconoEscanear,
   IconoFlechaAbajo,
   IconoQuitar,
+  IconoReparto,
 } from '@estook/iconos';
 import { Escaner } from '../lector/Escaner.tsx';
 import { pitar } from '../lector/pitar.ts';
@@ -526,6 +527,20 @@ export function Productos({
                     {/* En el móvil, en corto: partido en dos líneas se leía mal. */}
                     <span className="sm:hidden">Inventario</span>
                     <span className="hidden sm:inline">Hacer inventario</span>
+                  </Boton>
+                )}
+                {/* Lo que ha llegado se apunta igual desde aquí que desde Compras (0199). */}
+                {puedeTocar && (
+                  <Boton
+                    tono="secundario"
+                    icono={<IconoReparto size={18} />}
+                    onClick={() => {
+                      window.location.hash = '#/almacen/compras/pedidos?registrar=que';
+                    }}
+                    aria-label="Registrar compra"
+                  >
+                    <span className="sm:hidden">Compra</span>
+                    <span className="hidden sm:inline">Registrar compra</span>
                   </Boton>
                 )}
                 {puedeTocar && (

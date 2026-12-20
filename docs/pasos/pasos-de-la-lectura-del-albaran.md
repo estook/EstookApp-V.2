@@ -39,7 +39,7 @@ git pull
 ## 4 · Leer un albarán de verdad
 
 - **Qué necesitas:** un albarán de un proveedor que ya tengas en IKATZ, con dos o tres productos que estén en tu Almacén.
-- **Dónde:** **Almacén** → **Compras** → **«Ha llegado algo»** → elige el proveedor → **«Apuntar lo que ha llegado»** →
+- **Dónde:** **Almacén** → **Compras** → **«Registrar compra»** → **«Con una foto o un PDF»** → elige el proveedor →
   **«Foto del albarán»**. Haz la foto con el papel entero, plano y con luz. Cuesta 3 créditos.
 - **Qué debe salir:** arriba, **«Revisa estos 2 y listo»** (o «Todo claro»), con una tarjeta naranja por cada cosa dudosa y lo que pone el
   papel. Abajo, lo que está claro, también con lo que pone el papel.
@@ -50,14 +50,14 @@ git pull
 ## 5 · Contestar lo dudoso
 
 - **Qué hacer:** contesta cada tarjeta: «Sí, es ese», «Es otro», cuánto trae cada caja…
-- **Qué debe salir:** la tarjeta se va y el producto baja a la lista. **«Apuntar lo que ha llegado» no se puede pulsar hasta que no queda
+- **Qué debe salir:** la tarjeta se va y el producto baja a la lista. **«Registrar» no se puede pulsar hasta que no queda
   ninguna.** Púlsalo entonces.
 
 ## 6 · El mismo papel, otra vez
 
 - **Qué hacer:** repite el paso 4 con la misma foto.
-- **Qué debe salir:** **«Este albarán ya está registrado»**, con quién y cuándo. Pulsa **«Ver el que ya está»**. No pulses «Es otro
-  albarán, seguir».
+- **Qué debe salir:** **«Esta compra ya está registrada»**, con quién y cuándo. Pulsa **«Ver la que ya está»**. No pulses «Es otra,
+  seguir».
 
 ## 7 · El siguiente del mismo proveedor
 

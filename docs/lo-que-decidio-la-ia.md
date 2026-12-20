@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Compras · 3 · 1 · La pestaña Pedidos y registrar a mano (20-dic), en la [0199](decisiones/0199-la-lista-del-19-dic.md), apartado 20: partir la entrega en dos; qué es una compra igual; lo que se deja a medias, una semana y solo en ese aparato; y «No te falta nada» en la fila de a quién toca pedir.
 - Compras · 2 · La lectura que no se equivoca (20-dic), en la [0199](decisiones/0199-la-lista-del-19-dic.md), apartado 18: cuándo un precio o una cantidad son raros; un papel sin importes o sin total se compara a mano; una devolución no entra; lo que viene sin cargo, sin precio; y hasta 6 hojas por lectura.
 - Compras · 1 · El lector de códigos (20-dic), en la [0199](decisiones/0199-la-lista-del-19-dic.md), apartado 17: se abre en la ventana de siempre y no a pantalla completa; acerca al doble si la cámara deja; un código vale cuando se lee dos veces igual; y a los 6 segundos dice qué hacer.
 - Entrar con PIN (20-dic), en la [0200](decisiones/0200-entrar-con-pin.md), apartado 5: ser gerente en un sitio quita el PIN en todos; el PIN entra en el local del que es; antes de enseñar el nuevo hay que pulsar «Ver mi PIN nuevo»; «Mandarme otro» espera 60 segundos; y «PIN incorrecto» se queda mientras se teclea el siguiente.

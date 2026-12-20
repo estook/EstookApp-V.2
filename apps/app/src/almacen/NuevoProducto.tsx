@@ -117,6 +117,8 @@ export function NuevoProducto({
   territorio,
   codigo = null,
   nombreDeEntrada = '',
+  proveedorDeEntrada = '',
+  loQueHayLoDiceLaCompra = false,
 }: {
   readonly abierta: boolean;
   readonly alCerrar: () => void;
@@ -138,6 +140,13 @@ export function NuevoProducto({
    * Almacén (20-oct). Se busca en el catálogo nada más abrir.
    */
   readonly nombreDeEntrada?: string;
+  /** A quién se le está comprando, si el alta se abre desde una compra. */
+  readonly proveedorDeEntrada?: string;
+  /**
+   * Se abre desde «Registrar compra» (0199): **no se pregunta cuánto hay**, porque lo que ha llegado
+   * lo apunta la compra. Preguntarlo aquí lo metería dos veces en el almacén.
+   */
+  readonly loQueHayLoDiceLaCompra?: boolean;
 }) {
   const { cliente } = usarSesion();
   const cache = useQueryClient();
@@ -167,7 +176,7 @@ export function NuevoProducto({
   const [precio, setPrecio] = useState<Centimos | null>(null);
   /** Qué precio se tiene a mano: el de la caja o el de cada cosa. */
   const [precioDe, setPrecioDe] = useState<'formato' | 'unidad'>('formato');
-  const [proveedorId, setProveedorId] = useState('');
+  const [proveedorId, setProveedorId] = useState(proveedorDeEntrada);
 
   // ── Paso 3 · Lo que tienes ────────────────────────────────────────────────
   /** Cuánto hay ya en cámara, **en lo que diga su medida**. */
@@ -344,7 +353,7 @@ export function NuevoProducto({
   const minimoVale = minimoNumero === null || !Number.isNaN(minimoNumero);
   const hayAlgo = hayNumero !== null && !Number.isNaN(hayNumero) && hayNumero > 0;
   // Lo congelado no caduca: se queda viejo (0049). Con «Congelado», la fecha ni se pide ni se manda.
-  const conCaducidad = !(hayAlgo && congelado);
+  const conCaducidad = !(hayAlgo && congelado) && !loQueHayLoDiceLaCompra;
 
   const puedeSeguir = nombre.trim() !== '' && queEs !== null;
   const listo = puedeSeguir && hayVale && minimoVale && !guardando;
@@ -884,21 +893,23 @@ export function NuevoProducto({
         {paso === 3 && (
           <>
             <div className="grid gap-e2 sm:grid-cols-2">
-              <CantidadConMedida
-                etiqueta="Cuánto hay ahora"
-                Icono={IconoAlmacen}
-                valor={cuantoHay}
-                alCambiar={setCuantoHay}
-                medidas={medidas}
-                medida={
-                  hayEnEnvases && envase !== null ? 'envase' : `u:${presentacion.unidadDeUso}`
-                }
-                alElegirMedida={(clave) => {
-                  elegirMedida(clave, setHayEnEnvases);
-                }}
-                equivalencia={laOtraCuenta(cuantoHay, hayEnEnvases, envase, presentacion, como)}
-                {...(hayVale ? {} : { error: 'Pon una cantidad, o déjalo en blanco.' })}
-              />
+              {!loQueHayLoDiceLaCompra && (
+                <CantidadConMedida
+                  etiqueta="Cuánto hay ahora"
+                  Icono={IconoAlmacen}
+                  valor={cuantoHay}
+                  alCambiar={setCuantoHay}
+                  medidas={medidas}
+                  medida={
+                    hayEnEnvases && envase !== null ? 'envase' : `u:${presentacion.unidadDeUso}`
+                  }
+                  alElegirMedida={(clave) => {
+                    elegirMedida(clave, setHayEnEnvases);
+                  }}
+                  equivalencia={laOtraCuenta(cuantoHay, hayEnEnvases, envase, presentacion, como)}
+                  {...(hayVale ? {} : { error: 'Pon una cantidad, o déjalo en blanco.' })}
+                />
+              )}
               <CantidadConMedida
                 etiqueta="Avísame si baja de"
                 Icono={IconoAvisos}

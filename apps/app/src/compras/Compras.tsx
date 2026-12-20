@@ -1,16 +1,24 @@
-import { puedeVer } from '@estook/permisos';
+import { puedeEditar, puedeVer } from '@estook/permisos';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { IconoDinero, IconoFlechaDerecha } from '@estook/iconos';
+import { IconoAnadir, IconoDinero, IconoFlechaDerecha, IconoReparto } from '@estook/iconos';
 import { Tarjeta, EstadoVacio, clases } from '@estook/ui';
 import { usarAbiertoEnLaDireccion } from '../ganchos/usarAbiertoEnLaDireccion.ts';
+import { EN_QUE_LOCAL } from '../ganchos/usarQueHacer.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { FichaDeAlbaran } from './Albaranes.tsx';
+import { AMano } from './AMano.tsx';
 import { Facturas, FichaDeFactura } from './Facturas.tsx';
 import { FichaDePedido } from './FichaDePedido.tsx';
+import { NuevoPedido } from './NuevoPedido.tsx';
 import { Pedidos } from './Pedidos.tsx';
+import { BotonRedondo, BotonesDeLaCabecera } from './piezas.tsx';
 import { Precios } from './Precios.tsx';
 import { FichaDeProveedor, Proveedores } from './Proveedores.tsx';
+import { DeQuien, QueHaLlegado } from './QueHaLlegado.tsx';
+import { RecibirElPedido, RecibirSinPedido } from './Recibir.tsx';
+import { TodoLoComprado, loQueSeVe } from './TodoLoComprado.tsx';
+import { usarPorPasos } from '../ganchos/usarPorPasos.ts';
 
 /**
  * Almacén · Compras (M7).
@@ -25,8 +33,15 @@ import { FichaDeProveedor, Proveedores } from './Proveedores.tsx';
  * | **Proveedores** | ¿Quién me sirve, cuándo reparte, cómo se le pide y a qué precio?   |
  *
  * Eran cinco (Albaranes y Precios aparte) y Richi lo dijo claro: «demasiadas, y no
- * tiene sentido el orden». Lo que ha llegado es «Llegado» dentro de Pedidos, porque
- * ahí acaba un pedido; los precios, plegados encima de los proveedores.
+ * tiene sentido el orden». Lo que ha llegado está en Pedidos, porque ahí acaba un
+ * pedido; los precios, plegados encima de los proveedores.
+ *
+ * ── Los dos botones, en las tres pestañas (0199) ─────────────────────────────
+ *
+ * «Hacer un pedido» y «Registrar compra» van junto al título. Registrar es **una
+ * página por pasos**, y sus pasos van en la dirección (`?registrar=que|mano|foto`,
+ * con `&de=<proveedor>`, o `?pedido=…&recibir=1`): el «atrás» del móvil vuelve uno.
+ * «Todo lo pedido y lo comprado» es otra, con `?ver=`.
  *
  * ── Las fichas se abren desde la dirección ───────────────────────────────────
  *
@@ -42,12 +57,63 @@ export function Compras({ vista }: { readonly vista: string }) {
   const factura = usarAbiertoEnLaDireccion('factura');
   const proveedor = usarAbiertoEnLaDireccion('proveedor');
 
+  const [parametros] = useSearchParams();
+  const { ir } = usarPorPasos();
+  /** A quién se le está haciendo un pedido nuevo. Vacío: todavía no se ha elegido. */
+  const [nuevoPara, setNuevoPara] = useState<string | null>(null);
+
   const conPrecios = puedeVer(permisos, 'dato.precio_de_compra');
+  const puedeTocar = puedeEditar(permisos, 'app.almacen');
+
+  // ── Las páginas por pasos: ocupan la pantalla entera ───────────────────────
+  if (pedido.abierto !== null && parametros.get('recibir') === '1') {
+    return <RecibirElPedido key={pedido.abierto} pedidoId={pedido.abierto} />;
+  }
+  // `?hacer=recibir` es de las acciones y de los avisos de antes: es «¿Qué ha llegado?».
+  const registrar =
+    parametros.get('registrar') ??
+    (parametros.get('hacer') === 'recibir' && !parametros.has(EN_QUE_LOCAL) ? 'que' : null);
+  if (vista === 'pedidos' && puedeTocar && registrar !== null) {
+    const de = parametros.get('de');
+    if (registrar === 'mano') {
+      return de === null ? <DeQuien key="mano" como="mano" /> : <AMano key={de} proveedorId={de} />;
+    }
+    if (registrar === 'foto') {
+      return de === null ? (
+        <DeQuien key="foto" como="foto" />
+      ) : (
+        <RecibirSinPedido key={de} proveedorId={de} />
+      );
+    }
+    return <QueHaLlegado />;
+  }
+  const ver = vista === 'pedidos' ? loQueSeVe(parametros.get('ver')) : null;
 
   return (
     <>
-      {/* Lo que ha llegado (los albaranes) es «Llegado» dentro de Pedidos (0083). */}
-      {vista === 'pedidos' && <Pedidos />}
+      {puedeTocar && ver === null && (
+        <BotonesDeLaCabecera>
+          <BotonRedondo
+            icono={<IconoReparto size={20} />}
+            onClick={() => {
+              setNuevoPara('');
+            }}
+          >
+            Hacer un pedido
+          </BotonRedondo>
+          <BotonRedondo
+            tono="principal"
+            icono={<IconoAnadir size={20} />}
+            onClick={() => {
+              ir({ registrar: 'que' });
+            }}
+          >
+            Registrar compra
+          </BotonRedondo>
+        </BotonesDeLaCabecera>
+      )}
+      {ver !== null && <TodoLoComprado ver={ver} />}
+      {vista === 'pedidos' && ver === null && <Pedidos alPedirA={setNuevoPara} />}
       {vista === 'proveedores' && (
         <div className="flex flex-col gap-e4">
           {/* Los precios, con quien los pone (0083): eran una pestaña aparte. */}
@@ -70,6 +136,19 @@ export function Compras({ vista }: { readonly vista: string }) {
             />
           </Tarjeta>
         ))}
+
+      {nuevoPara !== null && (
+        <NuevoPedido
+          para={nuevoPara}
+          alCerrar={() => {
+            setNuevoPara(null);
+          }}
+          alAbrir={(pedidoId) => {
+            setNuevoPara(null);
+            pedido.abrir(pedidoId);
+          }}
+        />
+      )}
 
       {/*
         Con `key`: al saltar de un pedido a otro —«pedirle lo que faltó» abre el

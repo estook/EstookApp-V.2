@@ -560,3 +560,42 @@ nuevos) sigue siendo la entrega 3.
 
 **Lo que mira esto (efecto rebote)**: el cierre de caja y la merma usan el mismo recuadro y siguen con un botón; la carta y el contrato usan el
 mismo paso de PDF a fotos, y no cambian de tamaño.
+
+## 20 · La pestaña Pedidos y «Registrar compra», construidas (20-dic)
+
+**La entrega 3 del apartado 16, en dos pull requests** (Richi, 20-dic, al plan: «mejora lo que veas a mejorar, para que sea más lógico para
+el que lo use y fácil de usar»). Esta es **la primera: la pestaña, recibir un pedido y registrar a mano**. Migración 0175 y desplegar la API.
+La segunda, la foto entera: las hojas antes de «Enviar», el proveedor que se lee del papel, los productos nuevos ya rellenos y la foto
+guardada 3 meses. **Hasta entonces, con una foto se elige antes el proveedor**, como hasta hoy.
+
+**Como la maqueta aprobada**, en ordenador y en móvil, con [sus mejoras](../maquetas/compras-registrar-con-las-mejoras.html):
+
+- **Pedidos**: «Hacer un pedido» y «Registrar compra» junto al título; «Toca pedir hoy», «Llega hoy» y «Últimas compras». «Ver todo» es una
+  sola lista con lo pedido y lo comprado: no se ha quitado nada de lo que había.
+- **«¿Qué ha llegado?»**: primero, los pedidos que se esperan. Así nada entra dos veces.
+- **Recibir un pedido**: «Sí, entero» en un toque, o «Con cambios», donde solo se toca lo que no cuadra.
+- **A mano**: a quién, y qué. Se busca o se escanea, cuánto, el precio, y al siguiente. Se ve cuánto queda y cuánto habrá, y si el precio sube.
+- **Es la misma pieza** desde Compras, desde Almacén › Productos, desde las acciones y desde un aviso.
+
+**Lo que se ha mejorado** sobre la maqueta del 20-dic:
+
+1. **Lo que se deja a medias no se pierde**: «La dejaste a medias», en ese móvil y para esa persona y ese local, hasta que se registra.
+2. **Lo de siempre de ese proveedor**, a un toque, con lo último que costó; y «Vale lo mismo», para no escribir el precio.
+3. **Los proveedores, por la última compra**; y uno nuevo se crea escribiendo su nombre, sin salir.
+4. **Con el lector, sin tocar la pantalla**: leer otro producto da por bueno el anterior.
+5. **«Pedir lo que faltó»**, al acabar de recibir con cambios: deja el pedido preparado.
+6. **«Atrás» vuelve un paso**, también el del móvil, y no saca de la compra.
+7. **Si hoy no llega nada, dice qué es lo próximo** y quién lo trae.
+
+**Nada entra mal callado**: una compra igual (el mismo proveedor, el mismo día, las mismas cantidades y el mismo importe) se para aunque no lleve número, y seguir
+lo decide una persona; un papel de hace días no pisa un precio más nuevo; y con un producto a medio escribir no se registra.
+
+**Los tiques**: cada compra guarda con qué papel vino (albarán, factura o tique). **Un tique no espera factura** y sus precios se escriben con IVA;
+se guardan sin él. Lo apuntado antes queda como albarán.
+
+**Lo que mira esto (efecto rebote)**: la factura solo ofrece lo que la espera; la campana y Hoy llevan a la página nueva, también desde una app sin
+actualizar; quien no ve precios registra igual y no recibe ninguno; el alta de producto, abierta desde una compra, no pregunta cuánto hay, para no
+sumarlo dos veces. Si la API llega antes que la migración, todo entra como albarán.
+
+**Lo que decidió la IA**: partirla en dos; que «compra igual» sea mismo proveedor, día, cantidades e importe; que lo de a medias se quede en el
+aparato una semana, sin subir, y se borre al salir de la sesión; y que «No te falta nada» se diga en la fila de a quién toca pedir.

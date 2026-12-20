@@ -55,7 +55,7 @@ const PANTALLAS = [
   {
     nombre: 'pedidos-vacio',
     direccion: 'almacen/compras/pedidos',
-    espera: 'No hay pedidos abiertos',
+    espera: 'Hoy no esperas nada.',
   },
   { nombre: 'ajustes-del-aparato', direccion: 'ajustes/aparato', espera: 'Tema' },
   // R · la campana (0052): lo que cada uno elige que le llegue.

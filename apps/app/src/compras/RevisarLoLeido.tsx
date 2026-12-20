@@ -301,6 +301,7 @@ const DEL_PAPEL: Readonly<Record<Exclude<DudaDelPapel, 'suma'>, string>> = {
   faltan_hojas: 'El papel tiene más hojas: falta lo que traen.',
   iva: 'No se sabe si los precios llevan el IVA: no se cogen del papel.',
   no_es_un_albaran: 'No parece un albarán.',
+  dos_papeles: 'Las hojas son de dos papeles distintos: súbelos por separado.',
 };
 
 function loQueDiceLaSuma(diferencia: number | null | undefined): string {

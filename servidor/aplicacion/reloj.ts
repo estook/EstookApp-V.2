@@ -22,6 +22,7 @@ import { mandarLosCorreosDeLosAvisos } from './avisos.ts';
 import { hacerLaFotoDelUso } from './clientes.ts';
 import { MESES_QUE_SE_GUARDA_UN_CLIENTE, limpiarLoDeLasReservas } from './clientes-del-local.ts';
 import { limpiarLoDeGlovo } from './glovo.ts';
+import { borrarLasHojasCaducadas } from './hojas-de-compra.ts';
 import { limpiarLoDeUber } from './uber-eats.ts';
 import { mandarElCorreoDelLunes, traerLoCobradoDeAntes } from './ventas.ts';
 import { loQueAvisaElReloj } from './lo-que-avisa-el-reloj.ts';
@@ -250,6 +251,11 @@ export async function latir(
     // Lo mismo con Glovo (0184): los avisos de hace un mes y, a los ocho meses, los datos del cliente.
     await sinPararElReloj(contexto, 'limpiar lo de Glovo', () =>
       limpiarLoDeGlovo(contexto, MESES_QUE_SE_GUARDA_UN_CLIENTE),
+    );
+    // Cada hora, las fotos de las compras que han caducado (0176): las que no se registraron, al
+    // día siguiente; las registradas, a los 3 meses. Los datos de la compra se quedan.
+    await sinPararElReloj(contexto, 'borrar las hojas de las compras', () =>
+      borrarLasHojasCaducadas(contexto),
     );
     await sinPararElReloj(contexto, 'mandar lo del móvil', () => mandarLoDelMovil(contexto));
 

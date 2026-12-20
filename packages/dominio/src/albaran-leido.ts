@@ -44,6 +44,11 @@ export interface LineaCopiada {
   readonly caduca: string;
   /** Falso si alguna cifra de la línea no se lee bien. */
   readonly se_lee: boolean;
+  /**
+   * Si no es ninguno de tus productos, cómo se llamaría en una cocina: «ALMEJA JAPONESA MALLA 1K»
+   * → «Almeja japonesa» (0199, apartado 21). Es una propuesta: una persona la ve antes de crearlo.
+   */
+  readonly nombre?: string;
 }
 
 export interface PapelCopiado {
@@ -51,6 +56,12 @@ export interface PapelCopiado {
   readonly numero: string;
   readonly fecha: string;
   readonly proveedor: string;
+  /** Lo que pone el papel de quien lo emite (0199, apartado 21). Vacío si no viene. */
+  readonly proveedor_nif?: string;
+  readonly proveedor_telefono?: string;
+  readonly proveedor_correo?: string;
+  /** Si alguna hoja es de otro papel (otro número u otro proveedor), su número. */
+  readonly otro_papel?: string;
   /** «Página 1 de 3»: el 3. Vacío si no lo dice. */
   readonly hojas: string;
   readonly precios_con_iva: 'si' | 'no' | 'no_lo_dice';
@@ -127,6 +138,8 @@ export const DUDAS_DEL_PAPEL = [
   /** Trae importes pero no el total: no se sabe si están todas las líneas. */
   'sin_total',
   'faltan_hojas',
+  /** Las hojas son de dos papeles distintos: no se mezclan (0199, apartado 21). */
+  'dos_papeles',
   /** No se sabe si los precios llevan el IVA. */
   'iva',
 ] as const;
@@ -152,6 +165,10 @@ export interface LineaRevisada {
   readonly lote: string | null;
   readonly caducaEl: string | null;
   readonly dudas: readonly DudaDeLaLinea[];
+  /** Si no es ninguno de tus productos: el nombre que propone la IA, para crearlo. */
+  readonly nombrePropuesto: string | null;
+  /** Lo que cuesta cada unidad del papel, sin IVA: para el producto nuevo. */
+  readonly precioDelPapelCentimos: number | null;
 }
 
 export interface PapelRevisado {
@@ -302,6 +319,18 @@ const MUCHO_MAS_DE_LO_NORMAL = 3;
  * Lo copiado por la IA, comprobado y pasado a como se guarda en el almacén. Lo que no está
  * claro sale con su duda, y con el dato vacío si habría que inventarlo.
  */
+/**
+ * El nombre propuesto, limpio: sin cifras sueltas al final ni más de 60 letras. Si la IA no
+ * propone ninguno, se parte del texto del papel. Nulo si no queda nada.
+ */
+function nombreLimpio(t: string): string | null {
+  const limpio = t.replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!/\p{L}{2}/u.test(limpio)) return null;
+  return limpio === limpio.toUpperCase()
+    ? limpio.charAt(0) + limpio.slice(1).toLowerCase()
+    : limpio;
+}
+
 export function revisarLoLeido(copiado: PapelCopiado, con: LoQueHaceFalta): PapelRevisado {
   // A veces rellena con filas vacías la hoja que no tiene: no dicen nada, no son líneas.
   const papel = {
@@ -490,6 +519,12 @@ export function revisarLoLeido(copiado: PapelCopiado, con: LoQueHaceFalta): Pape
       lote: l.lote.trim() === '' ? null : l.lote.trim().slice(0, 64),
       caducaEl: dudas.has('caducidad') ? null : caducaEl,
       dudas: DUDAS_DE_LA_LINEA.filter((d) => dudas.has(d)),
+      nombrePropuesto:
+        producto === null ? (nombreLimpio(l.nombre ?? '') ?? nombreLimpio(l.texto)) : null,
+      precioDelPapelCentimos:
+        importe === null || cantidad === null || cantidad <= 0
+          ? null
+          : porCantidad(centimos(importe), 1 / cantidad),
     };
   };
   const lineas = papel.lineas.map(revisarLinea);
@@ -501,6 +536,7 @@ export function revisarLoLeido(copiado: PapelCopiado, con: LoQueHaceFalta): Pape
   if (laSuma?.como === 'sin_total') delPapel.push('sin_total');
   const hojas = elNumero(papel.hojas);
   if (hojas !== null && hojas > con.fotos && hojas <= 30) delPapel.push('faltan_hojas');
+  if ((papel.otro_papel ?? '').trim() !== '') delPapel.push('dos_papeles');
   if (laSuma !== null && conIva === null) delPapel.push('iva');
 
   const vacio = (t: string) => (t.trim() === '' ? null : t.trim().slice(0, 120));

@@ -20,6 +20,7 @@ import {
   yaEstaCerrado,
   type PedidoBloqueado,
 } from '../compras.ts';
+import { unirLasHojas } from '../hojas-de-compra.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { comoLista } from '../listas.ts';
 import {
@@ -136,6 +137,8 @@ export const entradaRecibirAlbaran = z
     notas: z.string().trim().max(1000).nullable().optional(),
     /** Ya hay una igual apuntada, y una persona dice que es otra. */
     repetido: z.boolean().optional(),
+    /** Las hojas leídas de este papel: se guardan 3 meses con la compra (0176). */
+    lectura_id: z.string().uuid().optional(),
     lineas: z.array(lineaQueLlega).max(300).optional(),
   })
   .strict()
@@ -519,6 +522,9 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
           `;
     const albaranId = albaranes[0]?.id;
     if (albaranId === undefined) throw new FalloDeAplicacion('sin_permiso');
+    if (entrada.lectura_id !== undefined) {
+      await unirLasHojas(contexto, localId, entrada.lectura_id, albaranId);
+    }
 
     const referencia = { albaranId, pedidoId: pedido?.id ?? null, numero };
     const frases: { producto: string; frase: string }[] = [];

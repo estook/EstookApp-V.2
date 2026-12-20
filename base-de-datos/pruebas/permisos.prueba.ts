@@ -394,3 +394,19 @@ describe('los cuadrantes', () => {
     expect(await nivelDelRol('cocinero', 'accion.publicar_cuadrante')).toBe('sin_acceso');
   });
 });
+
+describe('ninguna política nombra un permiso que no existe (lección 354)', () => {
+  it('cada «app.», «dato.» o «accion.» de una política está en el catálogo', async () => {
+    // Un permiso que no existe no da error: la política dice que no a todos, callada. La 0176
+    // nació con `app.inventario`, que la 0048 había quitado, y nadie podía guardar una foto.
+    const { rows } = await base.bd.query<{ politica: string; codigo: string }>(
+      `select p.tablename || '.' || p.policyname as politica, m[1] as codigo
+         from pg_policies p,
+              regexp_matches(coalesce(p.qual, '') || ' ' || coalesce(p.with_check, ''),
+                             '''((?:app|dato|accion)\\.[a-z_]+)''', 'g') as m
+        where p.schemaname in ('estook', 'plataforma', 'facturacion')
+          and not exists (select 1 from estook.permiso e where e.codigo = m[1])`,
+    );
+    expect(rows).toEqual([]);
+  });
+});

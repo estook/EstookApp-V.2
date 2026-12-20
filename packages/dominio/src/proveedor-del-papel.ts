@@ -1,4 +1,4 @@
-import { normalizarNif } from './facturacion.ts';
+import { comoEsElNif, normalizarNif } from './facturacion.ts';
 import { parecido, sinAcentos } from './parecido.ts';
 
 /**
@@ -68,11 +68,15 @@ export function nombreComparable(nombre: string): string {
     .join(' ');
 }
 
-/** «es b-00.000.000» → «B00000000». Nulo si no tiene forma de NIF. */
+/**
+ * «es b-00.000.001» → «B00000001». Nulo si no es un NIF **con su control bien**: una cifra mal
+ * leída en una foto movida casi nunca lo cumple, y un NIF mal no se rellena ni se usa para
+ * reconocer al proveedor (0199, apartado 21). Lo mismo que se mira al facturar (`comoEsElNif`).
+ */
 export function nifDelPapel(texto: string): string | null {
   let nif = normalizarNif(texto).replace(/^(NIF|CIF|NIE)[:.]?/, '');
   if (/^ES[A-Z0-9]{9}$/.test(nif)) nif = nif.slice(2);
-  return /^[A-Z0-9]{9}$/.test(nif) && /\d{7}/.test(nif) ? nif : null;
+  return comoEsElNif(nif).valido ? nif : null;
 }
 
 /** El teléfono tal cual se marca: cifras y un + delante. Nulo si no tiene forma de teléfono. */

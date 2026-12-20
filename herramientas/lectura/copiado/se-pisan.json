@@ -1,6 +1,10 @@
 {
   "tipo": "albaran",
   "proveedor": "Cash Hostelero Inexistente, S.A.",
+  "proveedor_nif": "A00285072",
+  "proveedor_telefono": "555 28 50 77",
+  "proveedor_correo": "pedidos@cash-hostelero-inexistente.example",
+  "otro_papel": "",
   "numero": "26-118901",
   "fecha": "18/12/2026",
   "hojas": "2",
@@ -260,7 +264,7 @@
     },
     {
       "tipo": "21",
-      "base": "67,50",
+      "base": "",
       "cuota": "14,18"
     }
   ],

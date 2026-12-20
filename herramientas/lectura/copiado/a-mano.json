@@ -1,6 +1,10 @@
 {
   "tipo": "albaran",
   "proveedor": "Bebidas del Puerto Inventado, S.L.",
+  "proveedor_nif": "B00089698",
+  "proveedor_telefono": "555 08 96 96",
+  "proveedor_correo": "pedidos@bebidas-del-puerto-inventado.example",
+  "otro_papel": "",
   "numero": "A-26/004533",
   "fecha": "19/12/2026",
   "hojas": "1",

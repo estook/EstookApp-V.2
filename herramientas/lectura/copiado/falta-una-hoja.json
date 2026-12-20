@@ -1,6 +1,10 @@
 {
   "tipo": "albaran",
   "proveedor": "Cash Hostelero Inexistente, S.A.",
+  "proveedor_nif": "A00285072",
+  "proveedor_telefono": "555 28 50 77",
+  "proveedor_correo": "pedidos@cash-hostelero-inexistente.example",
+  "otro_papel": "",
   "numero": "26-118834",
   "fecha": "15/12/2026",
   "hojas": "3",
@@ -126,7 +130,7 @@
       "producto": "Mantequilla (Paquete 1 kg)"
     },
     {
-      "pagina": 2,
+      "pagina": 3,
       "texto": "FILM TRANSPARENTE 30CM 300M",
       "cantidad": "2",
       "unidad": "UD",
@@ -138,10 +142,11 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": ""
+      "producto": "",
+      "nombre": "Film transparente"
     },
     {
-      "pagina": 2,
+      "pagina": 3,
       "texto": "TOMATE PERA CAJA 6KG",
       "cantidad": "3",
       "unidad": "CJ",
@@ -156,7 +161,7 @@
       "producto": "Tomate pera (Caja 6 kg)"
     },
     {
-      "pagina": 2,
+      "pagina": 3,
       "texto": "CEBOLLA MALLA 5KG",
       "cantidad": "4",
       "unidad": "ML",
@@ -171,7 +176,7 @@
       "producto": "Cebolla (Malla 5 kg)"
     },
     {
-      "pagina": 2,
+      "pagina": 3,
       "texto": "PATATA AGRIA SACO 25KG",
       "cantidad": "3",
       "unidad": "SC",
@@ -186,7 +191,7 @@
       "producto": "Patata agria (Saco 25 kg)"
     },
     {
-      "pagina": 2,
+      "pagina": 3,
       "texto": "AGUA MINERAL 24X50CL PET",
       "cantidad": "5",
       "unidad": "CJ",
@@ -201,7 +206,7 @@
       "producto": "Agua mineral (Caja 24)"
     },
     {
-      "pagina": 2,
+      "pagina": 3,
       "texto": "TONICA 24X20CL",
       "cantidad": "2",
       "unidad": "CJ",

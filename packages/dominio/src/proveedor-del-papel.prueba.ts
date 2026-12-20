@@ -9,10 +9,10 @@ import {
 } from './proveedor-del-papel.ts';
 
 const MIOS: readonly ProveedorConocido[] = [
-  { id: 'pn', nombre: 'Pescados Norte', nif: 'B00000011' },
+  { id: 'pn', nombre: 'Pescados Norte', nif: 'B00000018' },
   { id: 'fv', nombre: 'Frutas Vega', nif: null },
   { id: 'mc', nombre: 'Mercacentro', nif: null },
-  { id: 'ca', nombre: 'Carnes Aranda', nif: 'B00000029' },
+  { id: 'ca', nombre: 'Carnes Aranda', nif: 'B00000026' },
 ];
 
 const papel = (nombre: string, nif = '') =>
@@ -20,7 +20,7 @@ const papel = (nombre: string, nif = '') =>
 
 describe('De quién es el papel (0199, apartado 21)', () => {
   it('el mismo NIF es seguro, aunque el nombre del papel sea otro', () => {
-    expect(queProveedorEs(papel('PESCADERIAS DEL NORTE SL', 'B-00.000.011'), MIOS)).toEqual({
+    expect(queProveedorEs(papel('PESCADERIAS DEL NORTE SL', 'B-00.000.018'), MIOS)).toEqual({
       como: 'seguro',
       id: 'pn',
     });
@@ -31,7 +31,7 @@ describe('De quién es el papel (0199, apartado 21)', () => {
   });
 
   it('el mismo nombre con otro NIF se pregunta: pueden ser dos empresas', () => {
-    expect(queProveedorEs(papel('Carnes Aranda S.A.', 'B00000037'), MIOS)).toEqual({
+    expect(queProveedorEs(papel('Carnes Aranda S.A.', 'B00000034'), MIOS)).toEqual({
       como: 'quiza',
       id: 'ca',
       porque: 'nif_distinto',
@@ -55,16 +55,19 @@ describe('De quién es el papel (0199, apartado 21)', () => {
   });
 
   it('dos fichas con el mismo NIF no se eligen solas', () => {
-    const dos = [...MIOS, { id: 'pn2', nombre: 'Pescados Norte Bilbao', nif: 'B00000011' }];
-    expect(queProveedorEs(papel('Pescados Norte', 'B00000011'), dos).como).toBe('quiza');
+    const dos = [...MIOS, { id: 'pn2', nombre: 'Pescados Norte Bilbao', nif: 'B00000018' }];
+    expect(queProveedorEs(papel('Pescados Norte', 'B00000018'), dos).como).toBe('quiza');
   });
 });
 
 describe('Lo que se copia del proveedor, limpio', () => {
   it('el NIF, sin puntos, guiones ni el ES delante; lo que no tiene forma, fuera', () => {
-    expect(nifDelPapel('es b-00.000.011')).toBe('B00000011');
-    expect(nifDelPapel('NIF: B00000011')).toBe('B00000011');
+    expect(nifDelPapel('es b-00.000.018')).toBe('B00000018');
+    expect(nifDelPapel('NIF: B00000018')).toBe('B00000018');
     expect(nifDelPapel('Tel 600')).toBeNull();
+    // Una cifra mal leída rompe el control: ese NIF ni se rellena ni reconoce a nadie.
+    expect(nifDelPapel('B00000016')).toBeNull();
+    expect(nifDelPapel('B0000018')).toBeNull();
   });
 
   it('el teléfono y el correo, solo si lo parecen', () => {

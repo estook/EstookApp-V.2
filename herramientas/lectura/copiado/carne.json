@@ -1,6 +1,10 @@
 {
   "tipo": "albaran",
   "proveedor": "Carnes La Dehesa de Mentira",
+  "proveedor_nif": "B00096305",
+  "proveedor_telefono": "555 09 63 09",
+  "proveedor_correo": "pedidos@carnes-la-dehesa-de-mentira.example",
+  "otro_papel": "",
   "numero": "000871",
   "fecha": "17/12/26",
   "hojas": "1",
@@ -32,7 +36,7 @@
       "iva": "10",
       "lote": "261217B",
       "caduca": "",
-      "se_lee": false,
+      "se_lee": true,
       "producto": "Secreto ibérico"
     },
     {

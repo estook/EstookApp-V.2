@@ -1,5 +1,5 @@
 import type { Browser } from '@playwright/test';
-import { deLetra, elImporte, type LineaDelPapel, type Papel } from './papeles.ts';
+import { deLetra, elImporte, losDatosDe, type LineaDelPapel, type Papel } from './papeles.ts';
 
 /** Dibuja un papel de la tanda y le hace la foto: torcida, oscura, arrugada o movida. */
 
@@ -31,6 +31,7 @@ function unaHoja(papel: Papel, lineas: readonly LineaDelPapel[], n: number, ulti
   const e = (x: number) => euros(x, punto);
   const cuentas = lasCuentas(papel);
   const total = cuentas.reduce((a, c) => a + c.base + c.cuota, 0);
+  const datos = losDatosDe(papel.proveedor);
   const letra = {
     normal: '15px Arial',
     maquina: '15px "Courier New"',
@@ -43,7 +44,7 @@ function unaHoja(papel: Papel, lineas: readonly LineaDelPapel[], n: number, ulti
     return `<div style="font:26px Georgia;padding:60px;text-align:center"><h1>Bar de Mentira</h1><p>Croquetas caseras ..... 9,00 €</p><p>Gildas ..... 2,50 €</p><p>Tortilla ..... 7,00 €</p><p>Chuletón 1 kg ..... 48,00 €</p></div>`;
   }
   if (papel.tipo === 'tique') {
-    return `<div style="font:${letra};padding:26px 20px;color:#555"><center><b>${papel.proveedor}</b><br>C/ Que No Existe, 1<br>FACTURA SIMPLIFICADA: ${papel.numero}<br>${papel.fecha} 11:42</center><br>${lineas
+    return `<div style="font:${letra};padding:26px 20px;color:#555"><center><b>${papel.proveedor}</b><br>C/ Que No Existe, 1<br>CIF: ${datos.nif}<br>FACTURA SIMPLIFICADA: ${papel.numero}<br>${papel.fecha} 11:42</center><br>${lineas
       .map((l) =>
         l.c === '1'
           ? `<div style="display:flex"><span style="flex:1">1 ${l.t} ${LETRAS[l.iva] ?? ''}</span><span>${e(elImporte(l))}</span></div>`
@@ -105,7 +106,7 @@ function unaHoja(papel: Papel, lineas: readonly LineaDelPapel[], n: number, ulti
   ];
   const celda = `padding:${papel.letra === 'pequena' ? '3px 4px' : '7px 6px'};border-bottom:1px solid #bbb;`;
   return `<div style="font:${letra};padding:46px 40px;color:#1c1c1c">
-    <div style="display:flex;justify-content:space-between"><div><b style="font-size:1.5em">${papel.proveedor}</b><br>NIF B00000000 · Pol. Ind. Inventado, nave 3<br>Cliente: BAR DE PRUEBA</div>
+    <div style="display:flex;justify-content:space-between"><div><b style="font-size:1.5em">${papel.proveedor}</b><br>NIF ${datos.nif} · Pol. Ind. Inventado, nave 3<br>Tel. ${datos.telefono} · ${datos.correo}<br>Cliente: BAR DE PRUEBA</div>
     <div style="text-align:right"><b>${papel.tipo === 'factura' ? 'FACTURA' : 'ALBARÁN'}</b><br>Nº ${papel.numero}<br>Fecha ${papel.fecha}${papel.dicenSer === undefined ? '' : `<br>Hoja ${String(n)} de ${String(papel.dicenSer)}`}</div></div><br>
     <table style="width:100%;border-collapse:collapse;font:inherit"><tr>${columnas.map(([t, , d]) => `<th style="${celda}border-bottom:2px solid #333;text-align:${d ? 'right' : 'left'}">${t}</th>`).join('')}</tr>
     ${lineas.map((l) => `<tr>${columnas.map(([, v, d]) => `<td style="${celda}text-align:${d ? 'right' : 'left'}">${v(l)}</td>`).join('')}</tr>`).join('')}</table><br>

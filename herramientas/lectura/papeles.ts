@@ -1,4 +1,4 @@
-import type { ProductoParaLeer } from '../../packages/dominio/src/index.ts';
+import { comoEsElNif, type ProductoParaLeer } from '../../packages/dominio/src/index.ts';
 
 /**
  * La tanda con la que se mide lo que acierta la IA al leer (0199, apartado 18). **Todo
@@ -76,6 +76,42 @@ export const ALMACEN: readonly ProductoParaLeer[] = [
   p('Papel de cocina', 'Pack 6', 6, 'ud', 11.9, 0.21),
   p('Bolsas de basura', 'Caja 100', 100, 'ud', 13.5, 0.21),
 ];
+
+/**
+ * El NIF, el teléfono y el correo de cada proveedor, **inventados y que no pueden ser de nadie**:
+ * NIF de la provincia 00, que no existe (con su control bien, como uno de verdad); teléfonos que
+ * empiezan por 555, que no se dan; y correos `.example`, un dominio reservado. Salen siempre
+ * iguales del nombre.
+ */
+/** Le pone el control que le toca a un CIF de ocho caracteres. */
+function elNifDe(ocho: string): string {
+  for (let d = 0; d < 10; d += 1)
+    if (comoEsElNif(`${ocho}${String(d)}`).valido) return `${ocho}${String(d)}`;
+  throw new Error(`Sin control para ${ocho}`);
+}
+
+export function losDatosDe(proveedor: string): {
+  readonly nif: string;
+  readonly telefono: string;
+  readonly correo: string;
+} {
+  let h = 7;
+  for (const c of proveedor) h = (h * 31 + c.charCodeAt(0)) % 1_000_000;
+  const seis = String(h).padStart(6, '0');
+  const letra = /S\.?A\.?$/i.test(proveedor.trim()) ? 'A' : 'B';
+  const nombre = proveedor
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/,?\s*s\.?[al]\.?$/i, '')
+    .replace(/[^a-z]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return {
+    nif: elNifDe(`${letra}00${seis.slice(0, 5)}`),
+    telefono: `555 ${seis.slice(0, 2)} ${seis.slice(2, 4)} ${seis.slice(4)}`,
+    correo: `pedidos@${nombre}.example`,
+  };
+}
 
 /** Una línea del papel, y lo que es. */
 export interface LineaDelPapel {

@@ -1,6 +1,10 @@
 {
   "tipo": "albaran",
   "proveedor": "Frutas Vega Ficticia",
+  "proveedor_nif": "B00939397",
+  "proveedor_telefono": "555 93 93 93",
+  "proveedor_correo": "pedidos@frutas-vega-ficticia.example",
+  "otro_papel": "",
   "numero": "355",
   "fecha": "20/12/2026",
   "hojas": "1",

@@ -35,7 +35,6 @@ const LINEA = {
   pagina: 1,
   texto: 'ALMEJA JAPONESA MALLA 1K',
   producto: '',
-  nombre: 'Almeja japonesa',
   cantidad: '2',
   unidad: 'KG',
   bultos: '',
@@ -59,7 +58,7 @@ function apiQueLee(papel: Record<string, unknown>, ahora?: string): ApiDePrueba 
         numero: '7001',
         fecha: '20/12/2026',
         proveedor: 'MARISCOS DE LA PRUEBA, S.L.',
-        proveedor_nif: 'B-00.000.019',
+        proveedor_nif: 'B-00.000.042',
         proveedor_telefono: '555 01 23 45',
         proveedor_correo: '',
         otro_papel: '',
@@ -69,6 +68,7 @@ function apiQueLee(papel: Record<string, unknown>, ahora?: string): ApiDePrueba 
         suma_del_papel: '27,28',
         precios_con_iva: 'no',
         lineas: [LINEA],
+        nombres: [{ texto: LINEA.texto, nombre: 'Almeja japonesa' }],
         ...papel,
       }),
     ),
@@ -127,7 +127,7 @@ describe('Sin elegir antes el proveedor', () => {
       id: null,
       delPapel: {
         nombre: 'Mariscos de la Prueba, S.L.',
-        nif: 'B00000019',
+        nif: 'B00000042',
         telefono: '555012345',
       },
     });
@@ -142,7 +142,7 @@ describe('Sin elegir antes el proveedor', () => {
     proveedorId = losDatos<{ proveedorId: string }>(
       await montarLaApi(base.bd).ejecutar(rosa, 'crear_proveedor', {
         nombre: 'Mariscos Prueba',
-        cif: 'B00000019',
+        cif: 'B00000042',
       }),
     ).proveedorId;
     expect((await leer()).proveedor).toMatchObject({ como: 'seguro', id: proveedorId });

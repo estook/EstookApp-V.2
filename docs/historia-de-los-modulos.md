@@ -3844,6 +3844,10 @@ _19 de diciembre de 2026._ **Un plato, una fila** ([0198](decisiones/0198-un-pla
 
 _20 de diciembre de 2026._ **La plantilla entra con su correo y su PIN** ([0200](decisiones/0200-entrar-con-pin.md), migración 0173). **Base**: los fallos de cada persona, los códigos, los aparatos de confianza y los intentos sin cuenta, que solo ve el sistema; un PIN nuevo desbloquea, y cerrar las sesiones de alguien olvida sus aparatos. **Servidor**: `entrar-en-estook-con-pin.ts`, `aparatos-de-confianza.ts` y `correo-que-no-sale.ts`, que avisa si los correos dejan de salir. **Estook**: la puerta por pasos (`Entrar.tsx`, `PasosDeEntrar.tsx`, `PiezasDelPin.tsx`), que se acuerda de quién entró y cómo (`laUltimaVez.ts`).
 
+### La lista del 19-dic · Compras · 1 · El lector de códigos
+
+_20 de diciembre de 2026._ **El lector que no leía en el iPhone** ([0199](decisiones/0199-la-lista-del-19-dic.md), apartados 16 y 17, **sin migración ni API**). **Estook**, en `apps/app/src/lector/`: `camara.ts` pide la cámara en 1080p, calcula qué trozo de la imagen cae en el recuadro, confirma un código con dos lecturas iguales y pone el enfoque, el zoom y la luz si la cámara los tiene; `Escaner.tsx` lee solo ese trozo, dice qué hacer si tarda y vuelve a abrir la cámara al volver a la app. Las pruebas: `camara.prueba.ts` (4) y dos más en `el-lector.spec.ts`, con una cámara de mentira que da poca calidad si no se le pide más, también en el motor de Safari.
+
 ### La lista del 19-dic · Nuestras fotos y el botón «Bebidas»
 
 _19 de diciembre de 2026._ **Nuestras fotos** ([0199](decisiones/0199-la-lista-del-19-dic.md), apartado 14, **sin migración ni API**). **Estook**, en `apps/app/src/fotos/`: `lasMarcas.ts` dice qué marca es una bebida y, si duda, no elige; `nuestrasFotos.ts`, el catálogo por secciones y las que se parecen a un plato; `ElegirLaFoto.tsx`, la hoja y la galería, que abre `FotoQueSePone` solo en la Carta; y `LasFotosDeTusBebidas.tsx`, todas de una vez. Los ficheros, en `apps/app/public/nuestras-fotos/`. **Estook TPV**: el botón «Bebidas» de Productos y precios. Las pruebas: 87 del catálogo y las marcas, y `nuestras-fotos.spec.ts` en pantalla.

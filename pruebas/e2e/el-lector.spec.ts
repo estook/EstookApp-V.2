@@ -229,3 +229,112 @@ test('recibiendo un pedido, cada lectura marca su línea', async ({ page }, info
   await expect(recibir.getByText('escaneada')).toBeVisible();
   await expect(recibir.getByText(/1 de 1 marcadas/)).toBeVisible();
 });
+
+/**
+ * Una cámara de mentira que se porta como la del iPhone (0199, punto 17): **si no se le pide
+ * calidad, da 480 × 640**. Delante, un código de tienda de tamaño normal (37 mm) a 20 cm, que es
+ * a lo que enfoca un móvil: con 480 de ancho, cada raya no llega a un píxel y no hay quien lo lea.
+ * Con `null`, la cámara funciona y no tiene ningún código delante.
+ *
+ * El motor de Safari de las pruebas no sabe hacer un vídeo de un lienzo: ahí el vídeo se hace
+ * pasar por el lienzo. Lo que se prueba es lo mismo, y con su motor: qué se pide y qué se lee.
+ */
+async function conUnaCamara(page: Page, codigo: string | null) {
+  await page.addInitScript((elCodigo) => {
+    const L = '0001101 0011001 0010011 0111101 0100011 0110001 0101111 0111011 0110111 0001011';
+    const izquierda = L.split(' ');
+    const paridad = 'LLLLLL LLGLGG LLGGLG LLGGGL LGLLGG LGGLLG LGGGLL LGLGLG LGLGGL LGGLGL'.split(
+      ' ',
+    );
+    const alReves = (s: string) => Array.from(s).reverse().join('');
+    const contrario = (s: string) => Array.from(s, (c) => (c === '0' ? '1' : '0')).join('');
+    const rayas = (c: string) => {
+      const cifras = Array.from(c, Number);
+      const par = paridad[cifras[0] ?? 0] ?? '';
+      let todo = '101';
+      for (let i = 1; i <= 6; i++) {
+        const l = izquierda[cifras[i] ?? 0] ?? '';
+        todo += par[i - 1] === 'L' ? l : alReves(contrario(l));
+      }
+      todo += '01010';
+      for (let i = 7; i <= 12; i++) todo += contrario(izquierda[cifras[i] ?? 0] ?? '');
+      return `${todo}101`;
+    };
+    const camara = (pide?: MediaStreamConstraints): Promise<MediaStream> => {
+      const video = typeof pide?.video === 'object' ? pide.video : {};
+      const ancho = typeof video.width === 'object' ? (video.width.ideal ?? 0) : 0;
+      const lienzo = document.createElement('canvas');
+      lienzo.width = ancho >= 1280 ? 1080 : 480;
+      lienzo.height = ancho >= 1280 ? 1920 : 640;
+      const pincel = lienzo.getContext('2d');
+      const raya = (lienzo.width / 200) * 0.33;
+      const pintar = () => {
+        if (pincel === null) return;
+        pincel.fillStyle = '#7c7468';
+        pincel.fillRect(0, 0, lienzo.width, lienzo.height);
+        if (elCodigo === null) return;
+        const x = (lienzo.width - raya * 95) / 2;
+        const y = lienzo.height * 0.46 - raya * 35;
+        pincel.fillStyle = '#f2efe8';
+        pincel.fillRect(x - raya * 12, y - raya * 6, raya * 119, raya * 82);
+        pincel.fillStyle = '#16130f';
+        Array.from(rayas(elCodigo)).forEach((c, i) => {
+          if (c === '1') pincel.fillRect(x + i * raya, y, raya, raya * 70);
+        });
+      };
+      pintar();
+      window.setInterval(pintar, 60);
+      // En Linux, el de Safari dice que sabe y no arranca: por el nombre, no por lo que dice.
+      if (navigator.userAgent.includes('Chrome')) return Promise.resolve(lienzo.captureStream(15));
+      const pista = { getCapabilities: () => ({}), stop: () => undefined, readyState: 'live' };
+      const prototipo = CanvasRenderingContext2D.prototype as unknown as {
+        drawImage: (this: unknown, ...a: unknown[]) => void;
+      };
+      const deVerdad = prototipo.drawImage;
+      prototipo.drawImage = function (this: unknown, ...a: unknown[]) {
+        deVerdad.apply(this, a[0] instanceof HTMLVideoElement ? [lienzo, ...a.slice(1)] : a);
+      };
+      Object.defineProperties(HTMLVideoElement.prototype, {
+        srcObject: { configurable: true, set: () => undefined },
+        readyState: { configurable: true, get: () => 4 },
+        videoWidth: { configurable: true, get: () => lienzo.width },
+        videoHeight: { configurable: true, get: () => lienzo.height },
+        // Nunca dice que ha arrancado, como le pasa al de Linux: hay que leer igual.
+        play: { configurable: true, value: () => new Promise(() => undefined) },
+      });
+      return Promise.resolve({
+        getTracks: () => [pista],
+        getVideoTracks: () => [pista],
+      } as unknown as MediaStream);
+    };
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: camara },
+    });
+  }, codigo);
+}
+
+test('la cámara lee un código a 20 cm, que es a lo que enfoca un móvil', async ({ page }) => {
+  const codigo = unCodigo();
+  const nombre = `Sidra del lector ${codigo.slice(-5)}`;
+  await unProductoConCodigo(page, nombre, codigo);
+  await conUnaCamara(page, codigo);
+
+  await entrarEnLaApp(page, ROSA);
+  await abrirSinQueSeCaiga(page, `${APP}#/almacen/productos/todo`);
+  await page.getByRole('button', { name: 'Escanear' }).click();
+
+  await expect(page.getByRole('dialog', { name: nombre })).toBeVisible({ timeout: 15_000 });
+});
+
+test('si la cámara tarda en leerlo, dice qué hacer', async ({ page }) => {
+  await conUnaCamara(page, null);
+  await entrarEnLaApp(page, ROSA);
+  await abrirSinQueSeCaiga(page, `${APP}#/almacen/productos/todo`);
+  await page.getByRole('button', { name: 'Escanear' }).click();
+
+  const lector = page.getByRole('dialog', { name: 'Escanear un producto' });
+  await expect(lector.getByText('Pon el código dentro del recuadro')).toBeVisible();
+  await expect(lector.getByText('¿No lo lee?')).toBeVisible({ timeout: 15_000 });
+  await expect(lector.getByText('Acércalo o aléjalo un poco, sin sombra encima')).toBeVisible();
+});

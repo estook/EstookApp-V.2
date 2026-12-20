@@ -12,7 +12,7 @@
 - **Dónde:** en **resend.com**, con tu cuenta, **Domains** → **estook.com**.
 - **Qué debe salir:** una lista de registros. Los que no pongan **Verified** son los que faltan.
 - **Qué hacer:** en **Hostinger**, en la zona DNS de `estook.com`, pon esos registros **tal cual los da Resend** (tipo,
-  nombre y valor). El 19-dic faltaba `resend._domainkey`, y `send` apuntaba a otro sitio (`send.forge.rmta.net`).
+  nombre y valor). El 20-dic solo faltaba `resend._domainkey`; `send` y `rsend` están bien y no se tocan.
 - **Después:** en Resend, **Verify DNS Records**. Debe salir **Verified** arriba; puede tardar un rato.
 - **Si falla:** mándame una foto de la lista de Resend. **La clave, nunca por el chat.**
 - **Comprobarlo:** en `estook.com/app/`, pide «He olvidado mi contraseña» con tu correo. Tiene que llegar.

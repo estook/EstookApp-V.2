@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Aviso, Boton, Campo, Hoja, clases } from '@estook/ui';
+import { IconoSol, IconoTeclado } from '@estook/iconos';
+import { Aviso, Boton, Hoja, clases } from '@estook/ui';
+import {
+  LO_QUE_SE_PIDE,
+  crearConfirmador,
+  loQueHayEnElRecuadro,
+  ponerLaLuz,
+  prepararLaCamara,
+  tieneLuz,
+} from './camara.ts';
 import { crearDetector } from './detector.ts';
 import { limpiarElCodigo } from './codigos.ts';
 
@@ -11,6 +20,10 @@ import { limpiarElCodigo } from './codigos.ts';
  * abrir el producto, darlo de alta, preguntar cuántos hay en el inventario o marcar la línea del
  * albarán. Con `seguido`, sigue abierta después de cada lectura, que es como se
  * cuenta una estantería.
+ *
+ * **Lee solo lo que hay en el recuadro, a la calidad de la cámara** (0199, punto 17): con la
+ * imagen pequeña que da Safari por defecto, las rayas no llegaban ni a un píxel. El porqué,
+ * medido, en `camara.ts`. Si tarda, dice qué hacer.
  *
  * Y siempre **se puede escribir el código a mano**: sin cámara, sin permiso, o con
  * una etiqueta arrugada que no hay forma de leer.
@@ -32,8 +45,12 @@ export interface EscanerProps {
   readonly pregunta?: ReactNode;
 }
 
-/** Cada cuánto se mira la imagen: cuatro veces por segundo lee de sobra y no calienta el móvil. */
-const CADA_MS = 250;
+/** Lo que se descansa entre dos miradas: solo se lee el recuadro, que cuesta muy poco. */
+const CADA_MS = 90;
+/** Si en esto no ha leído nada, se dice qué hacer. */
+const TARDA_MS = 6000;
+/** Más ancho que esto no lee mejor, y cuesta más. */
+const ANCHO_DE_SOBRA = 1600;
 /** El mismo código seguido no cuenta dos veces si llega antes de esto. */
 const MISMO_CODIGO_MS = 1500;
 /**
@@ -53,7 +70,13 @@ export function Escaner({
   pregunta,
 }: EscanerProps) {
   const video = useRef<HTMLVideoElement>(null);
+  const recuadro = useRef<HTMLDivElement>(null);
+  const pista = useRef<MediaStreamTrack | null>(null);
   const [como, setComo] = useState<ComoVa>('abriendo');
+  const [tarda, setTarda] = useState(false);
+  const [luz, setLuz] = useState<'no-tiene' | 'apagada' | 'encendida'>('no-tiene');
+  // Sube si hay que volver a abrir la cámara (el iPhone la corta al salir de la app).
+  const [apertura, setApertura] = useState(0);
   const [escrito, setEscrito] = useState('');
   const alLeerAhora = useRef(alLeer);
   alLeerAhora.current = alLeer;
@@ -80,11 +103,9 @@ export function Escaner({
         setComo('sin-camara');
         return;
       }
+      let abierto: MediaStream;
       try {
-        flujo = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
-          audio: false,
-        });
+        abierto = await navigator.mediaDevices.getUserMedia(LO_QUE_SE_PIDE);
       } catch (fallo) {
         if (sigueVivo())
           setComo(
@@ -94,9 +115,22 @@ export function Escaner({
           );
         return;
       }
-      if (!sigueVivo() || video.current === null) return;
-      video.current.srcObject = flujo;
-      await video.current.play().catch(() => undefined);
+      // Si se ha cerrado mientras se pedía, la cámara se apaga: si no, se queda encendida.
+      if (!sigueVivo() || video.current === null) {
+        for (const p of abierto.getTracks()) p.stop();
+        return;
+      }
+      flujo = abierto;
+      const laPista = abierto.getVideoTracks()[0] ?? null;
+      pista.current = laPista;
+      video.current.srcObject = abierto;
+      // Sin esperarlo: hay Safaris que no avisan nunca de que el vídeo ha arrancado, y se
+      // quedaba en «Abriendo la cámara…». Si aún no hay imagen, `coger` espera a la siguiente.
+      void video.current.play().catch(() => undefined);
+      if (laPista !== null) {
+        await prepararLaCamara(laPista);
+        if (sigueVivo()) setLuz(tieneLuz(laPista) ? 'apagada' : 'no-tiene');
+      }
       const detector = await crearDetector().catch(() => null);
       if (!sigueVivo()) return;
       if (detector === null) {
@@ -105,51 +139,103 @@ export function Escaner({
       }
       setComo('leyendo');
 
+      const trozo = document.createElement('canvas');
+      const pincel = trozo.getContext('2d', { willReadFrequently: true });
+      const leidoDosVeces = crearConfirmador();
+      let buscandoDesde = Date.now();
+
+      /** Lo que se ve dentro del recuadro, sin encoger: es lo que se lee. */
+      const coger = (): boolean => {
+        const v = video.current;
+        const r = recuadro.current;
+        if (v === null || r === null || pincel === null || v.readyState < 2) return false;
+        const enPantalla = v.getBoundingClientRect();
+        const marco = r.getBoundingClientRect();
+        const donde = loQueHayEnElRecuadro(
+          { ancho: v.videoWidth, alto: v.videoHeight },
+          { x: enPantalla.x, y: enPantalla.y, ancho: enPantalla.width, alto: enPantalla.height },
+          { x: marco.x, y: marco.y, ancho: marco.width, alto: marco.height },
+        );
+        if (donde === null) return false;
+        const escala = Math.min(1, ANCHO_DE_SOBRA / donde.ancho);
+        const ancho = Math.max(1, Math.trunc(donde.ancho * escala));
+        const alto = Math.max(1, Math.trunc(donde.alto * escala));
+        trozo.width = ancho;
+        trozo.height = alto;
+        pincel.drawImage(v, donde.x, donde.y, donde.ancho, donde.alto, 0, 0, ancho, alto);
+        return true;
+      };
+
       const mirar = async () => {
-        if (!sigueVivo() || video.current === null) return;
+        if (!sigueVivo()) return;
         if (pausada.current) {
-          if (sigueVivo()) reloj = window.setTimeout(() => void mirar(), CADA_MS);
+          buscandoDesde = Date.now();
+          reloj = window.setTimeout(() => void mirar(), CADA_MS);
           return;
         }
-        const codigo = await detector.leer(video.current).catch(() => null);
+        const codigo = coger() ? await detector.leer(trozo).catch(() => null) : null;
+        // Cerrada mientras leía: lo leído no cuenta.
+        if (!sigueVivo()) return;
         const limpio = codigo === null ? null : limpiarElCodigo(codigo);
         const ahora = Date.now();
         const espera =
           ahora - reanudadaEn.current < MISMO_CODIGO_TRAS_PREGUNTAR_MS
             ? MISMO_CODIGO_TRAS_PREGUNTAR_MS
             : MISMO_CODIGO_MS;
-        if (
-          limpio !== null &&
-          (limpio !== ultimoCodigo || ahora - Math.max(ultimaVez, reanudadaEn.current) > espera)
-        ) {
-          ultimoCodigo = limpio;
-          ultimaVez = ahora;
-          alLeerAhora.current(limpio);
-          if (!seguido) return;
+        if (limpio !== null && leidoDosVeces(limpio, ahora)) {
+          buscandoDesde = ahora;
+          if (
+            limpio !== ultimoCodigo ||
+            ahora - Math.max(ultimaVez, reanudadaEn.current) > espera
+          ) {
+            ultimoCodigo = limpio;
+            ultimaVez = ahora;
+            setTarda(false);
+            alLeerAhora.current(limpio);
+            if (!seguido) return;
+          }
         }
-        if (sigueVivo()) reloj = window.setTimeout(() => void mirar(), CADA_MS);
+        setTarda(ahora - buscandoDesde > TARDA_MS);
+        reloj = window.setTimeout(() => void mirar(), CADA_MS);
       };
       void mirar();
     }
 
+    // Al volver a la app, el iPhone deja la cámara cortada y la pantalla, en negro.
+    const alVolver = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (pista.current?.readyState === 'ended') setApertura((n) => n + 1);
+      else void video.current?.play().catch(() => undefined);
+    };
+    document.addEventListener('visibilitychange', alVolver);
+
     void empezar();
     return () => {
       estado.vivo = false;
+      document.removeEventListener('visibilitychange', alVolver);
       if (reloj !== undefined) window.clearTimeout(reloj);
-      for (const pista of flujo?.getTracks() ?? []) pista.stop();
+      for (const p of flujo?.getTracks() ?? []) p.stop();
+      pista.current = null;
     };
-  }, [seguido]);
+  }, [seguido, apertura]);
+
+  async function cambiarLaLuz() {
+    if (pista.current === null) return;
+    const encender = luz !== 'encendida';
+    const bien = await ponerLaLuz(pista.current, encender);
+    setLuz(bien ? (encender ? 'encendida' : 'apagada') : 'no-tiene');
+  }
 
   const aMano = limpiarElCodigo(escrito);
 
   return (
     <Hoja abierta alCerrar={alCerrar} titulo={titulo}>
-      <div className="flex flex-col gap-e3">
+      <div className="flex flex-col gap-e3 pt-e3">
         {pregunta}
         {(como === 'abriendo' || como === 'leyendo') && (
           <div
             className={clases(
-              'relative overflow-hidden rounded-grande bg-charcoal',
+              'relative overflow-hidden rounded-mayor bg-charcoal',
               // Fuera de la vista y no quitada: quitarla, o esconderla del todo, la pararía en
               // el iPhone, y al volver habría que pedir otra vez la cámara.
               preguntando && 'sr-only',
@@ -160,16 +246,37 @@ export function Escaner({
               muted
               playsInline
               aria-label="Lo que ve la cámara"
-              className="block aspect-[4/3] w-full object-cover"
+              className="block h-[26rem] w-full object-cover"
             />
-            {/* El recuadro donde se pone el código: dice dónde, sin texto. */}
+            {/* El recuadro donde se pone el código: dice dónde, y es lo único que se lee. */}
             <div
+              ref={recuadro}
               aria-hidden
-              className="pointer-events-none absolute inset-x-[12%] top-1/2 h-[34%] -translate-y-1/2 rounded-grande border-2 border-white/90 shadow-[0_0_0_999px_rgba(0,0,0,0.35)]"
+              className="pointer-events-none absolute inset-x-[10%] top-[46%] h-40 -translate-y-1/2 rounded-mayor border-[3px] border-white shadow-[0_0_0_999px_rgba(0,0,0,0.42)]"
             />
-            <p className="absolute inset-x-0 bottom-e2 text-center text-secundario font-medium text-white">
-              {como === 'abriendo' ? 'Abriendo la cámara…' : 'Pon el código dentro del recuadro'}
-            </p>
+            <div className="absolute inset-x-0 bottom-e4 flex flex-col items-center gap-e3 px-e4">
+              <p className="text-center text-secundario font-semibold text-balance text-white">
+                {como === 'abriendo'
+                  ? 'Abriendo la cámara…'
+                  : tarda
+                    ? 'Acércalo o aléjalo un poco, sin sombra encima'
+                    : 'Pon el código dentro del recuadro'}
+              </p>
+              {luz !== 'no-tiene' && (
+                <button
+                  type="button"
+                  aria-pressed={luz === 'encendida'}
+                  className={clases(
+                    'flex min-h-11 items-center gap-e2 rounded-full px-e4 text-secundario font-semibold backdrop-blur-sm',
+                    luz === 'encendida' ? 'bg-white text-charcoal' : 'bg-white/20 text-white',
+                  )}
+                  onClick={() => void cambiarLaLuz()}
+                >
+                  <IconoSol size={18} />
+                  Luz
+                </button>
+              )}
+            </div>
           </div>
         )}
 
@@ -195,8 +302,17 @@ export function Escaner({
           </p>
         )}
 
+        {tarda && como === 'leyendo' && !preguntando && (
+          <Aviso tono="atencion" titulo="¿No lo lee?">
+            Escribe los números de debajo de las rayas.
+          </Aviso>
+        )}
+
         <form
-          className={clases('flex items-end gap-e2', preguntando && 'hidden')}
+          className={clases(
+            'flex min-h-[50px] items-center gap-e2 rounded-grande border border-borde bg-superficie pr-e1 pl-e3 text-texto-suave focus-within:border-naranja',
+            preguntando && 'hidden',
+          )}
           onSubmit={(e) => {
             e.preventDefault();
             if (aMano === null) return;
@@ -204,16 +320,18 @@ export function Escaner({
             setEscrito('');
           }}
         >
-          <div className="min-w-0 flex-1">
-            <Campo
-              etiqueta="O escribe el código"
-              inputMode="numeric"
-              value={escrito}
-              onChange={(e) => {
-                setEscrito(e.currentTarget.value);
-              }}
-            />
-          </div>
+          <IconoTeclado size={20} />
+          <input
+            className="h-12 min-w-0 flex-1 bg-transparent text-cuerpo text-texto outline-none"
+            aria-label="O escribe el código"
+            placeholder="O escribe el código"
+            inputMode="numeric"
+            autoComplete="off"
+            value={escrito}
+            onChange={(e) => {
+              setEscrito(e.currentTarget.value);
+            }}
+          />
           <Boton tono="secundario" type="submit" disabled={aMano === null}>
             Usar
           </Boton>

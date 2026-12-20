@@ -9,8 +9,8 @@
  * depende de la red de otro no lee en un sótano con mala cobertura.
  */
 export interface Detector {
-  /** El primer código que haya en la imagen, o nulo si no hay ninguno. */
-  leer(fuente: HTMLVideoElement): Promise<string | null>;
+  /** El primer código que haya en ese trozo de la imagen, o nulo si no hay ninguno. */
+  leer(fuente: HTMLCanvasElement): Promise<string | null>;
 }
 
 /** Los de producto, y los que usan los distribuidores en cajas y palés. */
@@ -26,7 +26,7 @@ const FORMATOS = [
 ] as const;
 
 interface DetectorDelNavegador {
-  detect(fuente: HTMLVideoElement): Promise<readonly { rawValue: string }[]>;
+  detect(fuente: HTMLCanvasElement): Promise<readonly { rawValue: string }[]>;
 }
 
 interface ConstructorDeDetector {
@@ -61,7 +61,6 @@ export async function crearDetector(): Promise<Detector> {
 function comoDetector(detector: DetectorDelNavegador): Detector {
   return {
     async leer(fuente) {
-      if (fuente.readyState < 2 || fuente.videoWidth === 0) return null;
       const leidos = await detector.detect(fuente);
       return leidos[0]?.rawValue ?? null;
     },

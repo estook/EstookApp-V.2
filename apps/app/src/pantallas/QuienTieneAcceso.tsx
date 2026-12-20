@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { puedeEditar } from '@estook/permisos';
 // El mismo generador que usa `bd:cuenta-de-verdad`: una lista de palabras
 // copiada es una lista que se desincroniza (regla 6).
-import { claveDeUnSoloUso } from '@estook/dominio';
+import { claveDeUnSoloUso, entraConPin } from '@estook/dominio';
 import {
   Aviso,
   Avatar,
@@ -57,7 +57,8 @@ interface Acceso {
   readonly membresiaId: string;
   readonly nombre: string;
   readonly apellidos: string | null;
-  readonly correo?: string;
+  /** Nulo si no tiene (0057); sin él si quien mira no puede verlo. */
+  readonly correo?: string | null;
   readonly rol: string;
   readonly rolNombre: string;
   readonly alcance: string;
@@ -94,6 +95,21 @@ const ESTADOS_DE_LA_VISTA: Readonly<Record<string, readonly Acceso['estado'][]>>
   retirados: ['fuera'],
 };
 
+/** Cómo entra en Estook quien, con su puesto, no entra con el PIN. */
+function PonerseLaContrasena() {
+  return (
+    <>
+      En Estook entra con Google o con contraseña: se la pone al entrar, en «He olvidado mi
+      contraseña», y le llega un correo.
+    </>
+  );
+}
+
+const deSuPuesto = (acceso: Acceso) => ({
+  sinCorreo: acceso.correo === null,
+  abreEstook: acceso.correo !== null && entraConPin([acceso.rol]),
+});
+
 export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
   const { cliente, yo, permisos } = usarSesion();
   const localId = yo?.local?.id ?? '';
@@ -125,6 +141,8 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
     yaExistia: boolean;
     /** Sin correo (0057): su PIN es para la pantalla de fichar, no para entrar. */
     sinCorreo?: boolean;
+    /** Con su puesto, el PIN abre también Estook (0200). */
+    abreEstook?: boolean;
   } | null>(null);
 
   // «Esconder un boton no protege nada» (principio 7): esto no es la protección,
@@ -163,7 +181,12 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
       setError(respuesta.error);
       return;
     }
-    setRecienInvitada({ nombre: acceso.nombre, pin: respuesta.datos.pin, yaExistia: false });
+    setRecienInvitada({
+      nombre: acceso.nombre,
+      pin: respuesta.datos.pin,
+      yaExistia: false,
+      ...deSuPuesto(acceso),
+    });
     await consulta.refetch();
   }
 
@@ -203,7 +226,12 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
       setError(respuesta.error);
       return;
     }
-    setRecienInvitada({ nombre: acceso.nombre, pin: respuesta.datos.pin, yaExistia: true });
+    setRecienInvitada({
+      nombre: acceso.nombre,
+      pin: respuesta.datos.pin,
+      yaExistia: true,
+      ...deSuPuesto(acceso),
+    });
     await consulta.refetch();
   }
 
@@ -385,14 +413,15 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
           {recienInvitada.pin === null ? (
             <p className="text-secundario text-texto-suave">
               Este rol es de toda la organización, así que no tiene PIN de un local todavía: se lo
-              pone en Mi acceso. Y para entrar en Estook desde su móvil, se pone su contraseña en la
-              puerta, en «¿La has olvidado o no tienes una?», y le llega un enlace al correo.
+              pone en Mi acceso. <PonerseLaContrasena />
             </p>
           ) : (
             <>
               <p className="text-secundario text-texto-suave">
-                Es para los aparatos del local (Estook TPV y fichar). Dáselo en mano.{' '}
-                <strong>Solo se enseña esta vez.</strong>
+                Dáselo en mano: <strong>solo se enseña esta vez.</strong>{' '}
+                {recienInvitada.abreEstook === true
+                  ? 'Con él ficha, usa Estook TPV y, con su correo, entra en Estook desde su móvil.'
+                  : 'Con él ficha y usa Estook TPV.'}
               </p>
               <p className="my-e4 text-center font-mono text-[2.5rem] tracking-[0.2em] text-texto">
                 {recienInvitada.pin}
@@ -404,10 +433,9 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
                   puede entrar desde su móvil.
                 </p>
               )}
-              {recienInvitada.sinCorreo !== true && (
+              {recienInvitada.sinCorreo !== true && recienInvitada.abreEstook !== true && (
                 <p className="mb-e4 text-secundario text-texto-suave">
-                  Para entrar en Estook desde su móvil, se pone su contraseña en la puerta, en «¿La
-                  has olvidado o no tienes una?», y le llega un enlace al correo.
+                  <PonerseLaContrasena />
                 </p>
               )}
             </>

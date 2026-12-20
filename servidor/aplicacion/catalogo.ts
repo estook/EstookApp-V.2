@@ -70,10 +70,16 @@ import { invitarPersona, ponerCorreo } from './comandos/invitar-persona.ts';
 import { cambiarMiClave, ponerClaveA, regenerarPin } from './comandos/mi-acceso.ts';
 import {
   pedirEnlaceDeContrasena,
+  pedirPinParaEntrar,
   pedirPinPorCorreo,
   pinConEnlace,
   ponerContrasenaConEnlace,
 } from './comandos/recuperar-el-acceso.ts';
+import {
+  confirmarCodigoParaEntrar,
+  entrarEnEstookConPin,
+  pedirCodigoParaEntrar,
+} from './comandos/entrar-en-estook-con-pin.ts';
 import { reactivarPersona } from './comandos/reactivar-persona.ts';
 import { retirarAcceso } from './comandos/retirar-acceso.ts';
 import { salir } from './comandos/salir.ts';
@@ -1000,6 +1006,11 @@ export const catalogo = {
     [ponerContrasenaConEnlace.nombre]: ponerContrasenaConEnlace,
     [pedirPinPorCorreo.nombre]: pedirPinPorCorreo,
     [pinConEnlace.nombre]: pinConEnlace,
+    // 0200 · entrar en Estook con el PIN: el código la primera vez en un aparato, y el PIN.
+    [pedirCodigoParaEntrar.nombre]: pedirCodigoParaEntrar,
+    [confirmarCodigoParaEntrar.nombre]: confirmarCodigoParaEntrar,
+    [entrarEnEstookConPin.nombre]: entrarEnEstookConPin,
+    [pedirPinParaEntrar.nombre]: pedirPinParaEntrar,
     [activarDobleFactor.nombre]: activarDobleFactor,
     [confirmarDobleFactor.nombre]: confirmarDobleFactor,
     [superarDobleFactor.nombre]: superarDobleFactor,

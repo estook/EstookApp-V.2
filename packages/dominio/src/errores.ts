@@ -74,8 +74,8 @@ export const ERRORES = {
   // contraseña equivocada.
   no_cuadra: error(
     'no_cuadra',
-    'Ese correo y esa contraseña no cuadran.',
-    'Vuelve a intentarlo. Si no te acuerdas, quien lleva el local puede darte una nueva en un momento.',
+    'Correo o contraseña incorrectos.',
+    'Vuelve a intentarlo. Si no te acuerdas, pulsa «He olvidado mi contraseña».',
     401,
   ),
 
@@ -321,6 +321,39 @@ export const ERRORES = {
     'Desde aquí se han pedido muchos enlaces seguidos.',
     'Espera una hora y vuelve a pedirlo. Si corre prisa, quien lleva el local te da un PIN o una contraseña nueva en Equipo.',
     429,
+  ),
+
+  // ── Entrar con PIN (0200) ──────────────────────────────────────────────────
+  // Cuántos quedan va en `detalle.porque`, que la pantalla enseña debajo.
+  pin_incorrecto: error('pin_incorrecto', 'PIN incorrecto.', 'Vuelve a intentarlo.', 401),
+
+  pin_bloqueado: error(
+    'pin_bloqueado',
+    'PIN bloqueado.',
+    'Por seguridad, ese PIN ya no abre Estook. Saca uno nuevo con tu correo.',
+    429,
+  ),
+
+  aparato_sin_confirmar: error(
+    'aparato_sin_confirmar',
+    'Hay que confirmar este aparato.',
+    'Te mandamos un código al correo. Es solo la primera vez.',
+    401,
+  ),
+
+  entra_con_contrasena: error(
+    'entra_con_contrasena',
+    'Con tu puesto se entra con contraseña o con Google.',
+    'Si no tienes contraseña, pulsa «He olvidado mi contraseña» y te mandamos un correo para ponerla.',
+    403,
+  ),
+
+  // Resend ha rechazado el correo por cómo está configurado: reintentar no lo arregla.
+  correo_no_sale: error(
+    'correo_no_sale',
+    'Ahora mismo no podemos mandar correos.',
+    'Entra con Google o con tu contraseña, o vuelve a intentarlo más tarde.',
+    503,
   ),
 
   // ── I · la app instalable (0070) ──────────────────────────────────────────

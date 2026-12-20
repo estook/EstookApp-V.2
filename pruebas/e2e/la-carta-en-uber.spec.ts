@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, sinElAlta, unico } from './cuenta-nueva.ts';
-import { API, APP, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
+import { API, APP, consultarEnLaApi, ejecutarEnLaApi, escribirLaContrasena } from './en-la-app.ts';
 import { codigoAhora } from './entrar-en-el-admin.ts';
 import { LA_PUERTA } from './la-puerta-del-tpv.ts';
 import {
@@ -168,10 +168,8 @@ test('la carta en uber: el horario en la caja, traer la carta, la lista y subirl
   // ── Carta › Carta online › Uber Eats: la primera vez, traer la carta ──
   // La sesión de la app no sigue tras la caja: se entra con la contraseña de la cuenta nueva.
   await abrirSinQueSeCaiga(page, APP);
-  await page.getByLabel('Tu correo').fill(correo);
-  await page.getByLabel('Tu contraseña').fill('una frase que recuerdo');
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Entra en Estook' })).toHaveCount(0, {
+  await escribirLaContrasena(page, correo, 'una frase que recuerdo');
+  await expect(page.locator('main.puerta')).toHaveCount(0, {
     timeout: 15_000,
   });
   await abrirSinQueSeCaiga(page, `${APP}#/carta/carta-online?en=uber`);

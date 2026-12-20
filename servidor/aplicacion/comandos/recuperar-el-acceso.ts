@@ -1,23 +1,28 @@
 import { z } from 'zod';
 import { ENLACE_POR_CORREO, type ParaQueEsElEnlace } from '@estook/dominio';
 import { derivar, huellaDeToken, porQueNoValeLaClave, tokenNuevo } from '../../dominio/secretos.ts';
-import { apuntarUnFallo } from '../../infraestructura/fallos.ts';
-import { CorreoNoSale, type CorreoParaMandar } from '../../infraestructura/correo.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import {
   correoConElEnlaceDeLaContrasena,
   correoConElEnlaceDelPin,
+  correoDeEntraConContrasena,
   correoDeSinCuenta,
   enlaceDeAcceso,
 } from '../correos.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { ponerPinNuevo, trabajaEn } from '../pines.ts';
+import { comoEsaPersona, laDireccion, mandar, suNombre } from '../sin-haber-entrado.ts';
+import {
+  confiarEnEsteAparato,
+  entraEnEstookConPin,
+  sePuedeEntrarConPin,
+} from '../aparatos-de-confianza.ts';
 
 /**
  * **Recuperar el acceso sin esperar a nadie** (0109, Richi, 24-oct).
  *
- * Desde la 0109 la contraseña es para Estook y el PIN para los aparatos del local, y
- * cada uno se recupera con un enlace al correo:
+ * La contraseña abre Estook; el PIN, los aparatos del local y, desde la 0200, también
+ * Estook a la plantilla. Cada uno se recupera con un enlace al correo:
  *
  *   pedir_enlace_de_contrasena   «He olvidado mi contraseña» (o ponerse la primera),
  *                                en la puerta de Estook
@@ -25,6 +30,8 @@ import { ponerPinNuevo, trabajaEn } from '../pines.ts';
  *                                cierran
  *   pedir_pin_por_correo         «He olvidado mi PIN», en el aparato del local: el
  *                                enlace es para **ese** local
+ *   pedir_pin_para_entrar        lo mismo en la puerta de Estook (0200): un enlace por
+ *                                cada local donde trabaja
  *   pin_con_enlace               desde el enlace: un PIN nuevo, que se enseña una vez,
  *                                y el de antes deja de valer
  *
@@ -47,11 +54,6 @@ const correoConForma = z.string().trim().toLowerCase().email().max(320);
 const elEnlace = z.string().trim().min(20).max(200);
 
 // ── El tope y las filas ──────────────────────────────────────────────────────
-
-/** La dirección de quien pide, en huella: para contar, no para saber quién era. */
-async function laDireccion(contexto: Contexto): Promise<string> {
-  return huellaDeToken(contexto.desde ?? 'sin-direccion');
-}
 
 /**
  * Diez peticiones por hora desde una dirección. **Se mira antes de buscar el correo**,
@@ -83,7 +85,11 @@ async function yaLeHanLlegadoDemasiados(
     contexto,
     () =>
       contexto.sql<{ cuantos: number }[]>`
-        select count(*)::int as cuantos from estook.enlace_por_correo
+        -- Los del PIN, por petición y no por enlace: quien trabaja en tres locales recibe
+        -- tres en un solo correo (0200).
+        select (case when ${para} = 'pin' then count(distinct pedido_en) else count(*) end)::int
+                 as cuantos
+          from estook.enlace_por_correo
          where persona_id = ${personaId}::uuid and para = ${para} and huella is not null
            and pedido_en > ${haceUnaHora}::timestamptz
       `,
@@ -156,42 +162,10 @@ async function gastarElEnlace(
       porque:
         para === 'contrasena'
           ? 'Ese enlace ya no vale: se ha usado o ha caducado. Pide otro en «He olvidado mi contraseña».'
-          : 'Ese enlace ya no vale: se ha usado o ha caducado. Pide otro en el aparato del local, en «He olvidado mi PIN».',
+          : 'Ese enlace ya no vale: se ha usado o ha caducado. Pide otro en «He olvidado mi PIN».',
     });
   }
   return { personaId: fila.persona_id, localId: fila.local_id };
-}
-
-/**
- * Manda el correo, y si no sale lo dice como lo dice crear cuenta: lo que es de
- * configuración no se arregla reintentando; lo demás, sí.
- */
-async function mandar(contexto: Contexto, correo: CorreoParaMandar, que: string): Promise<void> {
-  const saliente = contexto.correo;
-  if (saliente === null) throw new FalloDeAplicacion('todavia_no_disponible');
-  try {
-    await saliente.mandar(correo);
-  } catch (fallo) {
-    const esDeConfiguracion = fallo instanceof CorreoNoSale && fallo.esDeConfiguracion;
-    await apuntarUnFallo(fallo, {
-      mensaje: `el correo ${que} no ha salido`,
-      correlacionId: contexto.correlacionId,
-      extra: { de_configuracion: esDeConfiguracion },
-    });
-    throw new FalloDeAplicacion(esDeConfiguracion ? 'todavia_no_disponible' : 'fallo_nuestro');
-  }
-}
-
-/** Con la identidad de esa persona, como al entrar: estas operaciones corren sin sesión. */
-async function comoEsaPersona(contexto: Contexto, personaId: string | null): Promise<void> {
-  await contexto.sql`select set_config('estook.persona_id', ${personaId ?? ''}, true)`;
-}
-
-async function suNombre(contexto: Contexto, personaId: string): Promise<string> {
-  const filas = await contexto.sql<{ nombre: string }[]>`
-    select nombre from estook.persona where id = ${personaId}::uuid
-  `;
-  return filas[0]?.nombre ?? '';
 }
 
 /** Las organizaciones donde trabaja, para que lo hecho quede en la auditoría de cada una. */
@@ -218,7 +192,7 @@ export const pedirEnlaceDeContrasena = comando<
   sinSesion: true,
 
   async ejecutar(contexto, entrada) {
-    if (contexto.correo === null) throw new FalloDeAplicacion('todavia_no_disponible');
+    if (contexto.correo === null) throw new FalloDeAplicacion('correo_no_sale');
     const desde = await laDireccion(contexto);
     await noPasarDelTope(contexto, desde);
 
@@ -231,7 +205,7 @@ export const pedirEnlaceDeContrasena = comando<
     if (persona === undefined || !persona.activa) {
       // Sin cuenta (o de baja): se dice en el correo, no en la pantalla.
       await apuntarLaPeticion(contexto, desde, 'contrasena', null);
-      await mandar(contexto, correoDeSinCuenta(entrada.correo), 'de «sin cuenta»');
+      await mandar(contexto, correoDeSinCuenta(entrada.correo, 'contrasena'), 'de «sin cuenta»');
       return { enviado: true, minutos };
     }
 
@@ -324,7 +298,7 @@ export const pedirPinPorCorreo = comando<
   sinSesion: true,
 
   async ejecutar(contexto, entrada) {
-    if (contexto.correo === null) throw new FalloDeAplicacion('todavia_no_disponible');
+    if (contexto.correo === null) throw new FalloDeAplicacion('correo_no_sale');
     const desde = await laDireccion(contexto);
     await noPasarDelTope(contexto, desde);
 
@@ -371,8 +345,7 @@ export const pedirPinPorCorreo = comando<
       correoConElEnlaceDelPin(
         entrada.correo,
         nombre,
-        aparato.nombre_del_local,
-        enlaceDeAcceso('pin', token),
+        [{ local: aparato.nombre_del_local, enlace: enlaceDeAcceso('pin', token) }],
         minutos,
       ),
       'del enlace del PIN',
@@ -381,9 +354,109 @@ export const pedirPinPorCorreo = comando<
   },
 });
 
+// ═══ El PIN, desde la puerta de Estook ════════════════════════════════════════
+
+/** Más de estos locales no caben en un correo que se entienda. */
+const LOCALES_EN_EL_CORREO = 6;
+
+export const pedirPinParaEntrar = comando<
+  { correo: string },
+  { readonly enviado: true; readonly minutos: number }
+>({
+  nombre: 'pedir_pin_para_entrar',
+  entrada: z.object({ correo: correoConForma }).strict(),
+  sinSesion: true,
+
+  async ejecutar(contexto, entrada) {
+    if (!(await sePuedeEntrarConPin(contexto))) throw new FalloDeAplicacion('correo_no_sale');
+    const desde = await laDireccion(contexto);
+    await noPasarDelTope(contexto, desde);
+    const minutos = ENLACE_POR_CORREO.minutosDelPin;
+    const loMismo = { enviado: true, minutos } as const;
+
+    const personas = await contexto.sql<{ persona_id: string; activa: boolean }[]>`
+      select persona_id::text as persona_id, activa from estook.persona_por_correo(${entrada.correo})
+    `;
+    const persona = personas[0];
+    if (persona === undefined || !persona.activa) {
+      await apuntarLaPeticion(contexto, desde, 'pin', null);
+      await mandar(contexto, correoDeSinCuenta(entrada.correo, 'pin'), 'de «sin cuenta»');
+      return loMismo;
+    }
+    if (await yaLeHanLlegadoDemasiados(contexto, persona.persona_id, 'pin')) {
+      await apuntarLaPeticion(contexto, desde, 'pin', null);
+      return loMismo;
+    }
+
+    const conPin = await entraEnEstookConPin(contexto, persona.persona_id);
+    await comoEsaPersona(contexto, persona.persona_id);
+    const nombre = await suNombre(contexto, persona.persona_id);
+    const locales = conPin ? await dondeTrabaja(contexto, persona.persona_id) : [];
+    await comoEsaPersona(contexto, null);
+
+    if (locales.length === 0) {
+      // Lleva un local (o ya no trabaja en ninguno): se le dice en su correo.
+      await apuntarLaPeticion(contexto, desde, 'pin', null);
+      await mandar(
+        contexto,
+        correoDeEntraConContrasena(entrada.correo, nombre),
+        'de «entra con contraseña»',
+      );
+      return loMismo;
+    }
+
+    const enlaces: { local: string; enlace: string }[] = [];
+    for (const local of locales) {
+      const token = tokenNuevo();
+      await apuntarLaPeticion(contexto, desde, 'pin', {
+        personaId: persona.persona_id,
+        localId: local.id,
+        token,
+        minutos,
+      });
+      enlaces.push({ local: local.nombre, enlace: enlaceDeAcceso('pin', token) });
+    }
+    await mandar(
+      contexto,
+      correoConElEnlaceDelPin(entrada.correo, nombre, enlaces, minutos),
+      'del enlace del PIN',
+    );
+    return loMismo;
+  },
+});
+
+/** Los locales abiertos donde trabaja hoy, por su nombre. Con su identidad ya puesta. */
+async function dondeTrabaja(
+  contexto: Contexto,
+  personaId: string,
+): Promise<{ id: string; nombre: string }[]> {
+  return contexto.sql<{ id: string; nombre: string }[]>`
+    select distinct l.id::text as id, l.nombre
+      from estook.membresia m
+      join estook.local l on l.id = m.local_id
+     where m.persona_id = ${personaId}::uuid and l.activo
+       and m.desde <= current_date and (m.hasta is null or m.hasta >= current_date)
+       and (m.revocada_en is null or m.revocada_en > now())
+     order by l.nombre
+     limit ${LOCALES_EN_EL_CORREO}
+  `;
+}
+
 export const pinConEnlace = comando<
   { enlace: string },
-  { readonly pin: string; readonly local: string }
+  {
+    readonly pin: string;
+    readonly local: string;
+    /**
+     * Para entrar ya desde ahí (0200): quien abre el enlace ha demostrado que el correo es
+     * suyo, que es lo que pide un aparato nuevo. Nulo si entra con contraseña.
+     */
+    readonly entrar: {
+      readonly llave: string;
+      readonly correo: string;
+      readonly nombre: string;
+    } | null;
+  }
 >({
   nombre: 'pin_con_enlace',
   entrada: z.object({ enlace: elEnlace }).strict(),
@@ -415,7 +488,25 @@ export const pinConEnlace = comando<
         )
       `;
     }
+    const [suya] = await contexto.sql<{ correo: string | null; nombre: string }[]>`
+      select correo, nombre from estook.persona where id = ${personaId}::uuid
+    `;
     await comoEsaPersona(contexto, null);
-    return { pin, local: local?.nombre ?? '' };
+    const entra =
+      suya !== undefined &&
+      suya.correo !== null &&
+      (await sePuedeEntrarConPin(contexto)) &&
+      (await entraEnEstookConPin(contexto, personaId));
+    return {
+      pin,
+      local: local?.nombre ?? '',
+      entrar: entra
+        ? {
+            llave: await confiarEnEsteAparato(contexto, personaId),
+            correo: suya.correo ?? '',
+            nombre: suya.nombre,
+          }
+        : null,
+    };
   },
 });

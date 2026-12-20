@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
+import { escribirLaContrasena } from './en-la-app.ts';
 
 /**
  * M4 · aceptacion, punto por punto.
@@ -39,9 +40,7 @@ async function abrirLimpio(page: Page) {
 async function entrar(page: Page, correo: string, secreto = CLAVE) {
   await abrirLimpio(page);
 
-  await page.getByLabel('Tu correo').fill(correo);
-  await page.getByLabel('Tu contraseña').fill(secreto);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await escribirLaContrasena(page, correo, secreto);
 
   // Se espera a que el servidor conteste. Sin esto, una prueba que navegue justo
   // despues se lleva por delante la peticion y el token no llega a guardarse: la
@@ -64,16 +63,14 @@ async function entrar(page: Page, correo: string, secreto = CLAVE) {
   //      Ctrl+K no abria nada, porque los atajos todavia no escuchaban. Una
   //      comprobacion que hace dos cosas sin decirlo se lleva la segunda por
   //      delante en cuanto alguien toca la primera; asi que van escritas las dos.
-  await expect(page.getByRole('heading', { level: 1, name: 'Entra en Estook' })).toHaveCount(0);
+  await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 15_000 });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 
 /** Lo mismo, pero sin esperar: para las pruebas en las que el login falla. */
 async function intentarEntrar(page: Page, correo: string, secreto: string) {
   await abrirLimpio(page);
-  await page.getByLabel('Tu correo').fill(correo);
-  await page.getByLabel('Tu contraseña').fill(secreto);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await escribirLaContrasena(page, correo, secreto);
 }
 
 // ── La pantalla de entrar ────────────────────────────────────────────────────
@@ -97,13 +94,15 @@ test.describe('entrar', () => {
   test('**quien no tiene contraseña se la pone con un enlace al correo**, y entra con ella', async ({
     page,
   }) => {
-    // Desde la 0109 el PIN no abre Estook: quien entraba con él se pone su contraseña
-    // aquí. Alguien recién invitado, que solo tiene su PIN de los aparatos del local.
+    // Alguien recién invitado, que solo tiene el PIN que le dieron en el local (0109).
     const correo = await alguienRecienInvitado(page.request, 'Nuria');
     await abrirLimpio(page);
-    await page.getByRole('button', { name: '¿La has olvidado o no tienes una?' }).click();
     await page.getByLabel('Tu correo').fill(correo);
-    await page.getByRole('button', { name: 'Mandarme el enlace' }).click();
+    await page.getByRole('button', { name: 'Contraseña', exact: true }).click();
+    await page.getByRole('button', { name: 'He olvidado mi contraseña' }).click();
+    // El correo ya va escrito: solo hay que mandarlo.
+    await expect(page.getByLabel('Tu correo')).toHaveValue(correo);
+    await page.getByRole('button', { name: 'Mandarme el correo' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Mira tu correo' })).toBeVisible();
 
     // El enlace del correo, abierto en esta app: va tras la almohadilla.
@@ -128,16 +127,17 @@ test.describe('entrar', () => {
   test('con la contrasena mal, se dice y **no se borra el correo**', async ({ page }) => {
     await intentarEntrar(page, 'rosa@ejemplo.estook.com', 'esta no es la buena');
 
-    await expect(page.getByText('Ese correo y esa contraseña no cuadran')).toBeVisible();
+    await expect(page.getByText('Correo o contraseña incorrectos')).toBeVisible();
     // Volver a teclear el correo cada vez es de lo que mas molesta.
-    await expect(page.getByLabel('Tu correo')).toHaveValue('rosa@ejemplo.estook.com');
+    await expect(page.getByText('rosa@ejemplo.estook.com')).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Tu contraseña' })).toHaveValue('');
   });
 
   test('y un correo que no existe da **exactamente el mismo** mensaje', async ({ page }) => {
     // Si dijera cual de las dos cosas falla, cualquiera podria averiguar quien
     // trabaja donde probando direcciones.
     await intentarEntrar(page, 'nadie@ejemplo.estook.com', 'lo que sea');
-    await expect(page.getByText('Ese correo y esa contraseña no cuadran')).toBeVisible();
+    await expect(page.getByText('Correo o contraseña incorrectos')).toBeVisible();
   });
 
   test('la sesion sobrevive a recargar', async ({ page }) => {
@@ -156,12 +156,16 @@ test.describe('entrar', () => {
     await entrar(page, 'rosa@ejemplo.estook.com');
     await abrirSinQueSeCaiga(page, `${APP}#/ajustes/cuenta`);
 
+    // El aparato se acuerda de ella y de cómo entró (0200): le pide solo la contraseña.
     await page.getByRole('button', { name: /^Salir/ }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Entra en Estook');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Hola, Rosa');
 
     // Y recargar no la resucita.
     await recargarSinQueSeCaiga(page);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Hola, Rosa');
+    await page.getByRole('button', { name: 'No soy Rosa' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Entra en Estook');
+    await expect(page.getByLabel('Tu correo')).toHaveValue('');
   });
 });
 

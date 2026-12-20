@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga, vigilarLosErrores } from './abrir.ts';
-import { ejecutarEnLaApi, tokenDe } from './en-la-app.ts';
+import { ejecutarEnLaApi, tokenDe, escribirLaContrasena } from './en-la-app.ts';
 
 /**
  * M3 · aceptacion, punto por punto.
@@ -100,13 +100,11 @@ async function entrar(page: Page, correo: string) {
   });
   await recargarSinQueSeCaiga(page);
 
-  await page.getByLabel('Tu correo').fill(correo);
-  await page.getByLabel('Tu contraseña').fill(CLAVE);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await escribirLaContrasena(page, correo, CLAVE);
 
   // Al titulo, y no a que el boton desaparezca: React sustituye el nodo del boton
   // al pintarlo como «Entrando…», asi que esperar a que se desenganche no espera.
-  await expect(page.getByRole('heading', { level: 1, name: 'Entra en Estook' })).toHaveCount(0);
+  await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 15_000 });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 

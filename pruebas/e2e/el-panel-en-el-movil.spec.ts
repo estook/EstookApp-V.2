@@ -168,7 +168,7 @@ test('una ficha cerrada no deja un «Cargando» escondido en la pantalla', async
   }
 });
 
-test('«Entrar» no se mueve bajo el dedo cuando llega Google', async ({ page }) => {
+test('«PIN» y «Contraseña» no se mueven bajo el dedo cuando llega Google', async ({ page }) => {
   // Se retiene `como_se_entra`, que es lo que dice si hay Google, y se mide el botón
   // antes y después de soltarla. Antes de arreglarlo bajaba 94 px, y quien lo
   // pulsaba justo entonces tocaba el aire (lo cazó Safari en GitHub, 25-sep).
@@ -182,8 +182,9 @@ test('«Entrar» no se mueve bajo el dedo cuando llega Google', async ({ page })
   });
   await abrirSinQueSeCaiga(page, APP);
 
-  const entrar = page.getByRole('button', { name: 'Entrar', exact: true });
-  await expect(entrar).toBeVisible();
+  // Desde la 0200, la primera pantalla acaba en «PIN» y «Contraseña», en la misma fila.
+  const pin = page.getByRole('button', { name: 'PIN', exact: true });
+  await expect(pin).toBeVisible();
   // Las líneas de la puerta entran subiendo un poco (0175): se mide cuando han terminado de
   // entrar, que lo que se mira es si **llegar Google** lo mueve.
   await page.evaluate(() =>
@@ -194,11 +195,11 @@ test('«Entrar» no se mueve bajo el dedo cuando llega Google', async ({ page })
         .map((animacion) => animacion.finished.catch(() => undefined)),
     ),
   );
-  const antes = await entrar.boundingBox();
+  const antes = await pin.boundingBox();
 
   soltar();
   await page.waitForResponse('**/v1/consultas/como_se_entra');
   await expect(page.getByRole('button', { name: 'Continuar con Google' })).toBeVisible();
-  const despues = await entrar.boundingBox();
+  const despues = await pin.boundingBox();
   expect(despues?.y).toBe(antes?.y);
 });

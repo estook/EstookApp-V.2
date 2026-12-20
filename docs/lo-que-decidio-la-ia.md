@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Entrar con PIN (20-dic), en la [0200](decisiones/0200-entrar-con-pin.md), apartado 5: ser gerente en un sitio quita el PIN en todos; el PIN entra en el local del que es; antes de enseñar el nuevo hay que pulsar «Ver mi PIN nuevo»; «Mandarme otro» espera 60 segundos; y «PIN incorrecto» se queda mientras se teclea el siguiente.
 - Nuestras fotos, en la [0199](decisiones/0199-la-lista-del-19-dic.md), apartado 14: la foto de un plato se sugiere y nunca se pone sola; con Uber Eats activo se avisa de que puede no aceptar un logo; y no hay croquetas, tortilla, bravas ni calamares, porque no salió una foto de verdad con licencia.
 - Los arreglos (la lista del 19-dic, parte 2), en la [0199](decisiones/0199-la-lista-del-19-dic.md), apartado 13: la copa no sale en los taburetes; si la carta de Uber no es la de Estook, el horario no la toca; el lápiz de cada tipo de bebida, también en el TPV; al cambiar los refrescos de una copa, «Solo esta»; y el precio de Glovo sigue en la ficha hasta Glovo · 2.
 - El servicio sin tropiezos (la lista del 19-dic, parte 1), en la [0199](decisiones/0199-la-lista-del-19-dic.md), apartado 12: el TPV no espera más de 20 segundos a una petición, y Estook no tiene tope; «Se mandaron y no se han cobrado» pasa a «Pendientes de cobrar»; con el ticket mandándose no se toca; y las cuentas vacías se deshacen solas a los dos minutos.

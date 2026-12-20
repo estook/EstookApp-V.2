@@ -43,6 +43,8 @@ interface DatosDeMiAcceso {
     readonly creadoEn: string | null;
     readonly bloqueadoHasta: string | null;
   }[];
+  /** Con su puesto, el PIN abre también Estook (0200). Opcional mientras la API no esté desplegada. */
+  readonly elPinAbreEstook?: boolean;
   readonly dobleFactor: {
     readonly activo: boolean;
     readonly empezadoSinTerminar: boolean;
@@ -179,8 +181,10 @@ export function MiAcceso() {
           {/* ── El PIN, por local ─────────────────────────────────────────── */}
           <Bloque titulo="Mi PIN">
             <p className="text-secundario text-texto-suave">
-              Es <strong>para los aparatos de cada local</strong>: Estook TPV y fichar. En Estook se
-              entra con tu contraseña. No se puede volver a ver: si lo olvidas, saca uno nuevo.
+              {datos.elPinAbreEstook === true
+                ? 'Para Estook TPV, para fichar y para entrar en Estook con tu correo.'
+                : 'Para Estook TPV y para fichar. En Estook, con tu puesto, se entra con contraseña o con Google.'}{' '}
+              No se puede volver a ver: si lo olvidas, saca uno nuevo.
             </p>
             <div className="mt-e2">
               <Lista

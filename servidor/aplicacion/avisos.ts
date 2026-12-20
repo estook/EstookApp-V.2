@@ -10,6 +10,7 @@ import {
 import { LO_QUE_PIDE_EL_AVISO } from '@estook/permisos';
 import { tocarLaCampana } from './al-segundo.ts';
 import type { Contexto } from './contrato.ts';
+import { apuntarQueElCorreoNoSale } from './correo-que-no-sale.ts';
 import { correoDeUnAviso } from './correos.ts';
 import { suAmplitud } from './jerarquia.ts';
 import { comoLista } from './listas.ts';
@@ -399,6 +400,7 @@ export async function mandarLosCorreosDeLosAvisos(contexto: Contexto): Promise<n
           mensaje: 'el correo de un aviso no ha salido',
           correlacionId: contexto.correlacionId,
         });
+        await apuntarQueElCorreoNoSale(contexto, fallo);
       }
     }
     return mandados;

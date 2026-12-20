@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
+import { escribirLaContrasena } from './en-la-app.ts';
 
 /**
  * La ficha de una persona, desde el repaso del 23-sep-2026.
@@ -114,10 +115,8 @@ async function entrar(page: Page, correo: string) {
     }
   });
   await abrirSinQueSeCaiga(page, APP);
-  await page.getByLabel('Tu correo').fill(correo);
-  await page.getByLabel('Tu contraseña').fill(CLAVE);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Entra en Estook' })).toHaveCount(0);
+  await escribirLaContrasena(page, correo, CLAVE);
+  await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 15_000 });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 

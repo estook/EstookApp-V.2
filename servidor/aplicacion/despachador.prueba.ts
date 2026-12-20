@@ -507,6 +507,13 @@ describe('las puertas se cierran solas', () => {
         'poner_contrasena_con_enlace',
         'pedir_pin_por_correo',
         'pin_con_enlace',
+        // 0200 · entrar en Estook con el PIN: el código del correo la primera vez en un
+        // aparato, el PIN, y uno nuevo si se ha olvidado. Con sus topes, y sin decir si un
+        // correo existe.
+        'pedir_codigo_para_entrar',
+        'confirmar_codigo_para_entrar',
+        'entrar_en_estook_con_pin',
+        'pedir_pin_para_entrar',
       ].sort(),
     );
   });
@@ -812,6 +819,10 @@ describe('los secretos no se guardan para repetirlos', () => {
         'abrir_el_chat',
         // 0109 · el PIN nuevo que da el enlace del correo, una sola vez.
         'pin_con_enlace',
+        // 0200 · la petición del código, la llave del aparato y el token de la sesión.
+        'pedir_codigo_para_entrar',
+        'confirmar_codigo_para_entrar',
+        'entrar_en_estook_con_pin',
         // 0124 · las huellas de los PIN del local, para la caja de centro: no se guardan en
         // ninguna tabla para repetirlas.
         'los_pin_del_centro',

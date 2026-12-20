@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
+import { escribirLaContrasena } from './en-la-app.ts';
 import { ADMIN, codigoAhora, entrarEnElAdmin } from './entrar-en-el-admin.ts';
 
 /**
@@ -33,7 +34,7 @@ test.describe('la puerta del admin', () => {
     await page.getByLabel('Tu correo').fill('plataforma@ejemplo.estook.com');
     await page.getByLabel('Tu contraseña').fill('no es esta');
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await expect(page.getByText('Ese correo y esa contraseña no cuadran.')).toBeVisible();
+    await expect(page.getByText('Correo o contraseña incorrectos.')).toBeVisible();
   });
 
   test('se entra con el código, se da acceso a alguien, se le quita y queda apuntado', async ({
@@ -117,9 +118,7 @@ test('la cuenta del admin, en la app, dice que no tiene negocio y no pide el có
   page,
 }) => {
   await abrirSinQueSeCaiga(page, 'http://localhost:5174/');
-  await page.getByLabel('Tu correo').fill('plataforma@ejemplo.estook.com');
-  await page.getByLabel('Tu contraseña').fill('estook en desarrollo');
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await escribirLaContrasena(page, 'plataforma@ejemplo.estook.com', 'estook en desarrollo');
 
   await expect(page.getByText('Esta cuenta no tiene ningún negocio en Estook.')).toBeVisible({
     timeout: 15_000,

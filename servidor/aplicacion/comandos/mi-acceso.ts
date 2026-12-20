@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { comprobar, derivar, esPinConForma, porQueNoValeLaClave } from '../../dominio/secretos.ts';
 import { ponerPinNuevo, trabajaEn } from '../pines.ts';
 import { comando, FalloDeAplicacion, falloQueSeGuarda, type Contexto } from '../contrato.ts';
+import { olvidarLosDemasAparatos } from '../aparatos-de-confianza.ts';
 import { exigirQueMandeMas } from '../jerarquia.ts';
 
 /**
@@ -97,6 +98,7 @@ export const cambiarMiClave = comando<EntradaCambiarMiClave, { readonly cambiada
          set cerrada_en = now(), cerrada_por = ${sesion.personaId}
        where persona_id = ${sesion.personaId} and cerrada_en is null and id <> ${sesion.id}
     `;
+    await olvidarLosDemasAparatos(contexto, sesion);
 
     return { cambiada: true };
   },
@@ -152,7 +154,7 @@ async function exigirSuPin(
   if (!acierta) {
     throw falloQueSeGuarda('faltan_datos', {
       campos: ['pin'],
-      porque: 'Ese no es tu PIN. Es el que te dieron al darte acceso, el de entrar.',
+      porque: 'PIN incorrecto. Es el que te dieron en el local.',
     });
   }
 }

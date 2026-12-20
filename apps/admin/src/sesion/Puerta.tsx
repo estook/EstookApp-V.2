@@ -70,7 +70,15 @@ export function Entrar() {
     });
 
     if (!respuesta.ok) {
-      setError(respuesta.error);
+      // La contraseña es la misma que la de Estook, y allí está el botón de ponerse otra.
+      setError(
+        respuesta.error.codigo === 'no_cuadra'
+          ? {
+              ...respuesta.error,
+              queSePuedeHacer: 'Vuelve a intentarlo. Si no te acuerdas, pon una nueva en Estook.',
+            }
+          : respuesta.error,
+      );
       setContrasena('');
       setEnviando(false);
       return;

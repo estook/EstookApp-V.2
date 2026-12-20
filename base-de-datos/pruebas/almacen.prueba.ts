@@ -888,6 +888,9 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'persona_por_identidad',
       'personas_visibles',
       'pin_del_quiosco',
+      // Entrar con PIN (0200): un PIN nuevo, lo saque quien lo saque, borra los fallos del de
+      // antes. Es de disparo (no se puede llamar) y solo toca los de esa persona.
+      'pin_nuevo_desbloquea',
       'pines_para_entrar',
       'poner_credencial',
       'poner_de_la_casa',

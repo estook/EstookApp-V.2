@@ -4,9 +4,9 @@ import { Aviso, Cargando, ErrorEnCristiano } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { elAparato } from '../datos/cliente.ts';
 import { usarLectura } from '../ganchos/usarLectura.ts';
-import { olvidarLosAplazamientos } from '../pantallas/recordatorios.ts';
 import { CrearCuenta } from './CrearCuenta.tsx';
 import { Entrar } from './Entrar.tsx';
+import { recordarComoEntro } from './laUltimaVez.ts';
 import type { ComoSeEntra } from './Formas.tsx';
 import { laVueltaDeGoogle, type VueltaDeGoogle } from '@estook/cliente-api/con-google';
 import { usarSesion } from './Sesion.tsx';
@@ -91,7 +91,7 @@ export function SinEntrar() {
         return;
       }
 
-      olvidarLosAplazamientos();
+      recordarComoEntro('google');
       await entrar(respuesta.datos.token);
     })();
   }, [cliente, entrar]);

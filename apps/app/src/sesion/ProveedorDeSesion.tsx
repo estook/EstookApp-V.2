@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Boton, Botones, Hoja, usarDeshacer } from '@estook/ui';
 import { crearClienteDeLaApp, guardarToken, hayApi, leerToken } from '../datos/cliente.ts';
 import { olvidarTodosLosRecientes } from '../buscar/recientes.ts';
+import { olvidarLosAplazamientos } from '../pantallas/recordatorios.ts';
 import { dejarDeRecibir } from '../sinConexion/avisosAlMovil.ts';
 import {
   guardarAlCambiar,
@@ -11,6 +12,7 @@ import {
 } from '../sinConexion/cacheGuardada.ts';
 import { loPendienteDe, mandarLoPendiente, tirarLoDe } from '../sinConexion/cola.ts';
 import { hayRed, laApiContesta, marcarSinRed } from '../sinConexion/red.ts';
+import { yaSeSabeQuien } from './laUltimaVez.ts';
 import { ContextoDeSesion, type QuienSoy, type Sesion } from './Sesion.tsx';
 
 /** Lo que se espera a `quien_soy` antes de mirar si hay red de verdad (0070). */
@@ -114,6 +116,12 @@ export function ProveedorDeSesion({ children }: { readonly children: ReactNode }
     };
   }, [esperando, cache]);
 
+  // Para «Hola, Sara» la próxima vez en este aparato (0200).
+  const quienEsta = consulta.data;
+  useEffect(() => {
+    if (quienEsta !== undefined) yaSeSabeQuien(quienEsta.correo, quienEsta.nombre);
+  }, [quienEsta]);
+
   const { refetch } = consulta;
   const volverAProbar = useCallback(() => {
     void refetch();
@@ -121,6 +129,8 @@ export function ProveedorDeSesion({ children }: { readonly children: ReactNode }
 
   const entrar = useCallback(
     async (token: string) => {
+      // Entrar es sentarse a hacer cosas: los avisos aplazados vuelven.
+      olvidarLosAplazamientos();
       guardarToken(token);
       setHayToken(true);
       await cache.invalidateQueries({ queryKey: ['quien_soy'] });

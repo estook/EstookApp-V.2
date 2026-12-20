@@ -1662,3 +1662,9 @@
      se pinta la respuesta del último** (`guardarEnOrden.ts`); o se bloquea mientras guarda, como los Ajustes del TPV.
      Salió el 19-dic en GitHub, una vez de muchas. **Un rojo que no tiene que ver con tu rama se mira igual**: aquí,
      el primero era de la prueba y este era de la app.
+
+346. **Lo que falla fuera y solo se apunta en el registro no lo sabe nadie.** Del 14 al 19-dic no salió ni un correo de
+     Estook: Resend dejó de dar por verificado el dominio, y la pantalla decía «todavía no está disponible». Se vio
+     por casualidad, al ir a apoyar una entrega entera en el correo. Un servicio de fuera que no se arregla solo
+     **tiene que avisar, y por un camino que no sea el que ha fallado**: el correo avisa por el móvil (0200). Y antes de
+     construir sobre un servicio, se mira que hoy funciona.

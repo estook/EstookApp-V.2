@@ -222,7 +222,9 @@ test.describe('el catálogo', () => {
     // Y la 0183 añade tres, los de Uber Eats: `uber_sin_abrir`, `uber_no_contesta` y
     // `uber_no_acepta`. Ochenta y cinco. Y la 0184 añade otros tres, los de Glovo: `glovo_sin_abrir`,
     // `glovo_no_contesta` y `glovo_no_acepta`. Ochenta y ocho. Y la 0198 añade `plato_ya_vendido`: un
-    // plato con ventas no se borra, se archiva. Ochenta y nueve.
+    // plato con ventas no se borra, se archiva. Ochenta y nueve. Y la 0200 añade cinco, los de entrar
+    // con PIN: `pin_incorrecto`, `pin_bloqueado`, `aparato_sin_confirmar`, `entra_con_contrasena` y
+    // `correo_no_sale`. Noventa y cuatro.
     await abrir(page);
     await irA(page, 'Avisos y vacíos');
 
@@ -230,7 +232,7 @@ test.describe('el catálogo', () => {
       has: page.getByRole('heading', { name: 'ErrorEnCristiano' }),
     });
     const avisos = seccion.getByRole('alert');
-    await expect(avisos).toHaveCount(89);
+    await expect(avisos).toHaveCount(94);
 
     const texto = (await seccion.innerText()).toLowerCase();
     for (const codigo of [

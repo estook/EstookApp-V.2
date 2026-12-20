@@ -26,6 +26,7 @@ import { limpiarLoDeUber } from './uber-eats.ts';
 import { mandarElCorreoDelLunes, traerLoCobradoDeAntes } from './ventas.ts';
 import { loQueAvisaElReloj } from './lo-que-avisa-el-reloj.ts';
 import type { Contexto } from './contrato.ts';
+import { avisarDeQueElCorreoNoSale } from './correo-que-no-sale.ts';
 import { correoDeLaCuenta } from './correos.ts';
 import { losQueLlevanDemasiado } from './emitir.ts';
 import {
@@ -251,6 +252,11 @@ export async function latir(
       limpiarLoDeGlovo(contexto, MESES_QUE_SE_GUARDA_UN_CLIENTE),
     );
     await sinPararElReloj(contexto, 'mandar lo del móvil', () => mandarLoDelMovil(contexto));
+
+    // Cada hora, si el correo ha dejado de salir, al móvil de quien administra Estook (0200).
+    await sinPararElReloj(contexto, 'avisar de que el correo no sale', () =>
+      avisarDeQueElCorreoNoSale(contexto),
+    );
 
     // Cada hora, si algún documento fiscal lleva demasiado sin terminar (0138). Este latido no
     // depende del reloj de los documentos: si ese se para, se sabe por aquí.

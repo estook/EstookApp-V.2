@@ -2,7 +2,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, sinElAlta, unico } from './cuenta-nueva.ts';
-import { API, APP, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
+import { API, APP, consultarEnLaApi, ejecutarEnLaApi, escribirLaContrasena } from './en-la-app.ts';
 import { codigoAhora } from './entrar-en-el-admin.ts';
 import {
   ADMIN_DE_EJEMPLO,
@@ -171,9 +171,7 @@ async function unLocalQueVende(page: Page, request: APIRequestContext, info: Tes
 
   // Vincular cierra la sesión de la web: se vuelve a entrar, con la contraseña de la cuenta nueva.
   await abrirSinQueSeCaiga(page, APP);
-  await page.getByLabel('Tu correo').fill(correo);
-  await page.getByLabel('Tu contraseña').fill('una frase que recuerdo');
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await escribirLaContrasena(page, correo, 'una frase que recuerdo');
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     /Buen(?:os|as) (?:días|tardes|noches)/,
     { timeout: 20_000 },

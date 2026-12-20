@@ -333,11 +333,14 @@ function Brasas() {
 
     let ancho = 0;
     let alto = 0;
+    let cuantas = 70;
     const ajustar = () => {
       const caja = el.getBoundingClientRect();
       const densidad = Math.min(window.devicePixelRatio, 2);
       ancho = el.width = caja.width * densidad;
       alto = el.height = caja.height * densidad;
+      // En la franja de los pasos de entrar (0200), pocas: setenta juntas tapaban el logo.
+      cuantas = Math.min(70, Math.ceil(caja.height / 4));
     };
     ajustar();
     const observador = new ResizeObserver(ajustar);
@@ -356,7 +359,7 @@ function Brasas() {
       t += 0.016;
       c.clearRect(0, 0, ancho, alto);
       c.globalCompositeOperation = 'lighter';
-      for (const b of brasas) {
+      for (const b of brasas.slice(0, cuantas)) {
         b.y -= b.v;
         if (b.y < -0.05) {
           b.y = 1.05;

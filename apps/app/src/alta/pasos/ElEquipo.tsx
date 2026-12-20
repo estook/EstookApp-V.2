@@ -68,7 +68,11 @@ export function ElEquipo({ cliente, alGuardar, alFallar }: PropsDeUnPaso) {
   const elFichero = useRef<HTMLInputElement>(null);
   const [invitando, setInvitando] = useState(false);
   /** Quien se acaba de invitar a mano, con su PIN. Se ensena una vez. */
-  const [reciente, setReciente] = useState<{ nombre: string; pin: string | null } | null>(null);
+  const [reciente, setReciente] = useState<{
+    nombre: string;
+    pin: string | null;
+    abreEstook: boolean;
+  } | null>(null);
 
   async function subir(fichero: File) {
     setTrabajando(true);
@@ -294,19 +298,20 @@ export function ElEquipo({ cliente, alGuardar, alFallar }: PropsDeUnPaso) {
   return (
     <div className="flex flex-col gap-e4">
       <p className="text-cuerpo text-texto-suave">
-        Cada persona entra en los aparatos del local con su PIN, y lo que hace queda con su nombre.
-        Puedes hacerlo ahora o cuando llegue su primer turno.
+        Cada persona entra con su PIN, y lo que hace queda con su nombre. Puedes hacerlo ahora o
+        cuando llegue su primer turno.
       </p>
 
       {/* El PIN de quien se acaba de invitar. Se enseña una vez y no vuelve. */}
       {reciente !== null && (
         <Aviso tono="bien" titulo={`${reciente.nombre} ya puede entrar`}>
           {reciente.pin === null ? (
-            'Su puesto es de toda la organización: entra en Estook con su correo, poniéndose su contraseña en «¿La has olvidado o no tienes una?».'
+            'Su puesto es de toda la organización: entra en Estook con Google, o con su correo y la contraseña que se pone en «He olvidado mi contraseña».'
           ) : (
             <>
-              Su PIN es <strong className="font-mono tracking-widest">{reciente.pin}</strong>. Es
-              para los aparatos del local. Dáselo en mano: <strong>se enseña una sola vez</strong>.
+              Su PIN es <strong className="font-mono tracking-widest">{reciente.pin}</strong>.
+              Dáselo en mano: <strong>se enseña una sola vez</strong>. Con él ficha y usa Estook TPV
+              {reciente.abreEstook ? ', y con su correo entra en Estook.' : '.'}
             </>
           )}
         </Aviso>
@@ -389,7 +394,7 @@ export function ElEquipo({ cliente, alGuardar, alFallar }: PropsDeUnPaso) {
           }}
           alHecho={(quien) => {
             setInvitando(false);
-            setReciente({ nombre: quien.nombre, pin: quien.pin });
+            setReciente({ nombre: quien.nombre, pin: quien.pin, abreEstook: quien.abreEstook });
           }}
         />
       )}

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
-import { consultasSueltas } from './en-la-app.ts';
+import { consultasSueltas, escribirLaContrasena } from './en-la-app.ts';
 
 /** Fogón apagado (0097): el general o el del cliente. Bar Centro lo tiene apagado. */
 const FOGON_APAGADO = /Fogón (está apagado ahora mismo|todavía no está encendido en tu negocio)/;
@@ -55,10 +55,8 @@ async function abrirLimpio(page: Page) {
 
 async function entrar(page: Page, correo = ROSA) {
   await abrirLimpio(page);
-  await page.getByLabel('Tu correo').fill(correo);
-  await page.getByLabel('Tu contraseña').fill(CLAVE);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Entra en Estook' })).toHaveCount(0);
+  await escribirLaContrasena(page, correo, CLAVE);
+  await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 15_000 });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 
@@ -79,10 +77,8 @@ async function volverAEntrar(page: Page, correo = ROSA) {
   });
   await recargarSinQueSeCaiga(page);
 
-  await page.getByLabel('Tu correo').fill(correo);
-  await page.getByLabel('Tu contraseña').fill(CLAVE);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Entra en Estook' })).toHaveCount(0);
+  await escribirLaContrasena(page, correo, CLAVE);
+  await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 15_000 });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 

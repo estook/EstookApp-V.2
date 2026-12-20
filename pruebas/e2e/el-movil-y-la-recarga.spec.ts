@@ -122,7 +122,7 @@ test('si el servidor no contesta, la app lo dice y no pide entrar', async ({ pag
 
   // Tres reintentos, esperando 1, 2 y 4 segundos, y después lo dice.
   await expect(page.getByText('No llego al servidor')).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole('heading', { name: 'Entra en Estook' })).toHaveCount(0);
+  await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 15_000 });
   expect(await page.evaluate(() => window.localStorage.getItem('estook.sesion'))).not.toBeNull();
 
   // Vuelve el servidor, y con un toque se sigue donde se estaba.
@@ -151,7 +151,7 @@ test('y si el servidor dice que la sesión no vale, entonces sí pide entrar', a
   );
   await recargarSinQueSeCaiga(page);
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Entra en Estook' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Hola, Rosa' })).toBeVisible();
   await expect(page.getByText('No llego al servidor')).toHaveCount(0);
 });
 

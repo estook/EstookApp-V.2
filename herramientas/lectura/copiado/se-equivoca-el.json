@@ -1,0 +1,64 @@
+{
+  "tipo": "albaran",
+  "proveedor": "Frutas Vega Ficticia",
+  "numero": "355",
+  "fecha": "20/12/2026",
+  "hojas": "1",
+  "lineas": [
+    {
+      "pagina": 1,
+      "texto": "TOMATE PERA",
+      "cantidad": "18",
+      "unidad": "KG",
+      "bultos": "",
+      "precio": "1,60",
+      "descuento": "",
+      "importe": "28,80",
+      "iva": "4",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Tomate pera (Caja 6 kg)"
+    },
+    {
+      "pagina": 1,
+      "texto": "LIMON",
+      "cantidad": "6",
+      "unidad": "KG",
+      "bultos": "",
+      "precio": "1,75",
+      "descuento": "",
+      "importe": "15,00",
+      "iva": "4",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Limón"
+    },
+    {
+      "pagina": 1,
+      "texto": "CEBOLLA",
+      "cantidad": "10",
+      "unidad": "KG",
+      "bultos": "",
+      "precio": "0,95",
+      "descuento": "",
+      "importe": "9,50",
+      "iva": "4",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Cebolla (Malla 5 kg)"
+    }
+  ],
+  "cargos": [],
+  "ivas": [
+    {
+      "tipo": "4",
+      "base": "53,30",
+      "cuota": "2,13"
+    }
+  ],
+  "suma_del_papel": "55,43",
+  "precios_con_iva": "no_lo_dice"
+}

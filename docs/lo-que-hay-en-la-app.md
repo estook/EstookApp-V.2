@@ -52,6 +52,8 @@ HECHO       La caja 1.10.0 (0179) · M29 · 1 · 1 · Para llevar del local (018
             · Nuestras fotos, en la Carta: la marca de una bebida, que se encuentra por su nombre, todas de una vez,
               y 74 fotos de comida y bebida por secciones (0199)
             · Compras · 1 · El lector de códigos, que ya lee en el iPhone a la distancia a la que enfoca (0199)
+            · Compras · 2 · La lectura del albarán: la IA copia, Estook comprueba y pregunta lo dudoso; y el mismo
+              albarán no entra dos veces (0199)
             · El IVA de cada plato · 1 · 4 · Reimprimir un pedido para llevar, y los cafés y las copas al final
               de la cuenta (0185)
 AHORA       → M29 · Glovo · 2 (cuando Glovo dé el acceso)

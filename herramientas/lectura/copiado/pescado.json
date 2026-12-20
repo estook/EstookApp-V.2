@@ -1,0 +1,94 @@
+{
+  "tipo": "albaran",
+  "proveedor": "Pescados Norte Imaginario, S.A.",
+  "numero": "2231",
+  "fecha": "19/12/2026",
+  "hojas": "1",
+  "lineas": [
+    {
+      "pagina": 1,
+      "texto": "LUBINA 4/6 ESTERO",
+      "cantidad": "10,240",
+      "unidad": "KG",
+      "bultos": "",
+      "precio": "15,20",
+      "descuento": "",
+      "importe": "155,65",
+      "iva": "10",
+      "lote": "L26-3381",
+      "caduca": "23/12/26",
+      "se_lee": true,
+      "producto": "Lubina"
+    },
+    {
+      "pagina": 1,
+      "texto": "CALAMAR LIMPIO BOLSA 1K",
+      "cantidad": "4,000",
+      "unidad": "KG",
+      "bultos": "",
+      "precio": "9,40",
+      "descuento": "",
+      "importe": "37,60",
+      "iva": "10",
+      "lote": "C-11908",
+      "caduca": "15/06/27",
+      "se_lee": true,
+      "producto": "Calamar"
+    },
+    {
+      "pagina": 1,
+      "texto": "GAMBON 20/30 CJ 2KG",
+      "cantidad": "3",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "31,80",
+      "descuento": "",
+      "importe": "95,40",
+      "iva": "10",
+      "lote": "GB7741",
+      "caduca": "30/09/27",
+      "se_lee": true,
+      "producto": "Gambón (Caja 2 kg)"
+    },
+    {
+      "pagina": 1,
+      "texto": "MEJILLON MALLA 2KG",
+      "cantidad": "3",
+      "unidad": "MLL",
+      "bultos": "",
+      "precio": "7,20",
+      "descuento": "",
+      "importe": "21,60",
+      "iva": "10",
+      "lote": "MJ-0619",
+      "caduca": "22/12/26",
+      "se_lee": true,
+      "producto": "Mejillón (Malla)"
+    },
+    {
+      "pagina": 1,
+      "texto": "MERLUZA PINCHO S/C",
+      "cantidad": "6,735",
+      "unidad": "KG",
+      "bultos": "",
+      "precio": "12,10",
+      "descuento": "",
+      "importe": "81,49",
+      "iva": "10",
+      "lote": "L26-3390",
+      "caduca": "22/12/26",
+      "se_lee": true,
+      "producto": "Merluza"
+    }
+  ],
+  "cargos": [],
+  "ivas": [
+    {
+      "tipo": "10",
+      "base": "391,74",
+      "cuota": "39,17"
+    }
+  ],
+  "suma_del_papel": "430,91",
+  "precios_con_iva": "no_lo_dice"
+}

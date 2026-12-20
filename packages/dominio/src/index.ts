@@ -1994,3 +1994,25 @@ export type {
   TextoParaTraducir,
   TraduccionGuardada,
 } from './la-carta-online.ts';
+// ── Compras · la lectura que no se equivoca (0199, apartado 18) ──────────────
+export { DUDAS_DE_LA_LINEA, DUDAS_DEL_PAPEL, revisarLoLeido } from './albaran-leido.ts';
+export type {
+  DudaDeLaLinea,
+  DudaDelPapel,
+  LineaCopiada,
+  LineaRevisada,
+  LoAprendido,
+  LoQueHaceFalta,
+  PapelCopiado,
+  PapelRevisado,
+  ProductoParaLeer,
+} from './albaran-leido.ts';
+export { laFechaDe, losNumerosDe } from './albaran-numeros.ts';
+export { comoLoEscribe } from './albaran-que-producto.ts';
+export {
+  cuantoTrae,
+  limpiaLaUnidad,
+  loQueTraeElTexto,
+  nombreDeLaUnidad,
+} from './albaran-unidades.ts';
+export type { CuantoTrae } from './albaran-unidades.ts';

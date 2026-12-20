@@ -1,0 +1,79 @@
+{
+  "tipo": "albaran",
+  "proveedor": "Pescados Norte Imaginario, S.A.",
+  "numero": "",
+  "fecha": "13/12/2026",
+  "hojas": "1",
+  "lineas": [
+    {
+      "pagina": 1,
+      "texto": "LUBINA 4-6 ESTERO",
+      "cantidad": "8,365",
+      "unidad": "KG",
+      "bultos": "",
+      "precio": "14,80",
+      "descuento": "",
+      "importe": "123,80",
+      "iva": "10",
+      "lote": "1,26-3102",
+      "caduca": "18/12/26",
+      "se_lee": false,
+      "producto": "Lubina"
+    },
+    {
+      "pagina": 1,
+      "texto": "CALAMAR LIMPIO BOLSA 1K",
+      "cantidad": "4,000",
+      "unidad": "KG",
+      "bultos": "",
+      "precio": "9,33",
+      "descuento": "",
+      "importe": "36,10",
+      "iva": "10",
+      "lote": "IC-11980",
+      "caduca": "10/06/27",
+      "se_lee": false,
+      "producto": "Calamar"
+    },
+    {
+      "pagina": 1,
+      "texto": "MERLUZA PINCHO 6/C",
+      "cantidad": "5,280",
+      "unidad": "KG",
+      "bultos": "",
+      "precio": "11,90",
+      "descuento": "",
+      "importe": "41,64",
+      "iva": "10",
+      "lote": "1,26-3113",
+      "caduca": "15/12/26",
+      "se_lee": false,
+      "producto": "Merluza"
+    },
+    {
+      "pagina": 1,
+      "texto": "MEJILLON MALLA 2KG",
+      "cantidad": "5",
+      "unidad": "MLL",
+      "bultos": "",
+      "precio": "7,26",
+      "descuento": "",
+      "importe": "36,00",
+      "iva": "10",
+      "lote": "ME-0198",
+      "caduca": "15/12/26",
+      "se_lee": false,
+      "producto": "Mejillón (Malla)"
+    }
+  ],
+  "cargos": [],
+  "ivas": [
+    {
+      "tipo": "10",
+      "base": "277,34",
+      "cuota": "27,75"
+    }
+  ],
+  "suma_del_papel": "305,29",
+  "precios_con_iva": "no_lo_dice"
+}

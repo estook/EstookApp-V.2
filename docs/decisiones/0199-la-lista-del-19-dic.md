@@ -500,3 +500,48 @@ verdad**: es lo que tiene que mirar Richi (la 82).
 
 **Lo que decidió la IA**: se abre en la misma ventana de siempre, y no a pantalla completa como en la maqueta, para no perder lo que se
 estaba haciendo debajo; por dentro es igual. El zoom, al doble; las dos lecturas; y los 6 segundos.
+
+## 18 · La lectura que no se equivoca, construida (20-dic)
+
+**El apartado 15, hecho y medido.** Migración 0174 y desplegar la API. Mejora ya la pantalla de recibir de hoy; «Registrar compra» usará lo
+mismo.
+
+**Cómo funciona.** La IA **solo copia** lo que pone el papel: ni calcula, ni decide, ni rellena. Todo lo demás lo hace Estook con cuentas:
+
+1. **Comprueba cada línea** (cantidad por precio, menos descuento, da el importe) **y el total** (las líneas suman lo que dice el papel, con su
+   IVA).
+2. **Busca qué producto tuyo es.** Solo lo da por seguro si el nombre encaja y no hay otro parecido, y el precio acompaña.
+3. **Sabe cuánto trae cada unidad**: «6 botellas de 1 l», «caja de 5 kg», «2 docenas». Si no se sabe, lo pregunta: **nunca pone un 1**.
+4. **Avisa de lo raro aunque cuadre**: un precio que no se parece al de siempre, mucho más de lo que suele llegar, una línea que sale en dos
+   fotos, una devolución, algo sin cargo, una caducidad pasada o una hoja que falta.
+
+**En la pantalla**, como la maqueta: «Revisa estos 2 y listo», una tarjeta naranja por duda con lo que pone el papel y sus botones. Lo claro
+baja a la lista, con lo que pone el papel debajo. **Hasta que no queda ninguna, no se puede apuntar.** Lo que se contesta se aprende para ese
+proveedor (`como_lo_llama_el_proveedor`): no se vuelve a preguntar.
+
+**Nada dos veces.** Si ese número de ese proveedor ya está, dice quién lo registró y cuándo. Lo comprueba el servidor, también si dos personas
+apuntan el mismo papel a la vez. Seguir lo decide una persona: «Es otro albarán, seguir».
+
+**Medido** con 17 papeles inventados (torcidos, con sombra, arrugados, de varias hojas, tiques, a mano, con descuentos, con el IVA dentro) y la IA
+de verdad:
+
+| Tanda                                       | Líneas | Bien | Preguntadas | Mal sin avisar | Por papel            |
+| ------------------------------------------- | ------ | ---- | ----------- | -------------- | -------------------- |
+| Los 17 papeles                              | 137    | 125  | 15          | **0**          | De 0,05 a 0,26 cént. |
+| Los 8 más difíciles, cuatro veces           | 300    | 271  | 41          | **0**          | 0,10 cént.           |
+| Un folio de 32 líneas con letra muy pequeña | 128    | 128  | 0           | **0**          | Hasta 0,26 cént.     |
+
+Una línea puede estar bien y preguntarse a la vez: por eso suman más. **No hace falta gastar más**: con la foto más grande no acierta más, así que
+se queda como estaba, a 1.600 píxeles. Las pruebas gastaron unos 16 céntimos.
+
+**Lo que no puede comprobar**: el lote y la caducidad no salen de ninguna cuenta. La IA dice si no se leen, y se enseñan para mirarlos. Y son
+papeles inventados: **los de verdad los prueba Richi** ([la 83](../pasos/pasos-de-la-lectura-del-albaran.md)).
+
+**Lo que mira esto (efecto rebote)**: si se sabe el importe de la línea, manda sobre el precio redondeado, y así el albarán suma lo mismo que
+el papel; el coste medio y la factura lo leen de ahí. Recibir sin foto, la báscula, el escáner y la factura siguen igual. Quien no ve precios no
+los recibe: ve si la suma cuadra, no cuánto falta. Las lecturas quedan guardadas en `herramientas/lectura` y se vuelven a corregir en cada PR,
+gratis.
+
+**Lo que decidió la IA**: cuándo un precio es raro; que «mucho» es el triple de lo máximo que ha llegado; que un papel sin importes o sin total se
+mira a mano entero; que una devolución no entra; que lo que viene sin cargo se apunta sin precio; y hasta 6 hojas por lectura (la pantalla de
+varias hojas es de la entrega 3).

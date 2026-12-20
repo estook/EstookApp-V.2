@@ -255,3 +255,207 @@ describe('revisar los datos', () => {
     expect(delMartes).toHaveLength(0);
   });
 });
+
+// ═══ El albarán que no entra callado (0199, apartado 18) ══════════════════════
+describe('lee el albarán: la IA copia y Estook comprueba', () => {
+  interface Leido {
+    readonly numero: string | null;
+    readonly suma: string;
+    readonly diferenciaCentimos?: number | null;
+    readonly dudas: string[];
+    readonly yaRegistrado: { id: string; fecha: string; quien: string | null } | null;
+    readonly lineas: {
+      texto: string;
+      producto: { id: string; nombre: string } | null;
+      quiza: { id: string; nombre: string } | null;
+      formatos: number | null;
+      porUnidad: number | null;
+      importeCentimos?: number | null;
+      precioCentimos?: number | null;
+      lote: string | null;
+      dudas: string[];
+    }[];
+  }
+  const FOTO = { tipo: 'image/jpeg', base64: UN_JPEG.toString('base64') };
+  let proveedorId: string;
+  let gambon: string;
+
+  /** Lo que «ha copiado» la IA, escrito aquí. */
+  const apiQueLee = (papel: Record<string, unknown>) =>
+    montarLaApi(base.bd, {
+      fogon: modeloDeMentira(() =>
+        JSON.stringify({
+          tipo: 'albaran',
+          numero: '2231',
+          fecha: '20/12/2026',
+          proveedor: '',
+          hojas: '',
+          cargos: [],
+          ivas: [{ tipo: '10', base: '95,40', cuota: '9,54' }],
+          suma_del_papel: '104,94',
+          precios_con_iva: 'no',
+          lineas: [LLEGA_GAMBON],
+          ...papel,
+        }),
+      ),
+    });
+  const LLEGA_GAMBON = {
+    pagina: 1,
+    texto: 'GAMBON 20/30 ESP.',
+    producto: '',
+    cantidad: '3',
+    unidad: 'CJ',
+    bultos: '',
+    precio: '31,80',
+    descuento: '',
+    importe: '95,40',
+    iva: '10',
+    lote: 'GB7741',
+    caduca: '',
+    se_lee: true,
+  };
+  const leer = async (papel: Record<string, unknown>, quien = rosa) =>
+    losDatos<Leido>(
+      await apiQueLee(papel).ejecutar(quien, 'leer_albaran_con_fogon', {
+        proveedor_id: proveedorId,
+        foto: FOTO,
+      }),
+    );
+
+  beforeAll(async () => {
+    proveedorId = losDatos<{ proveedorId: string }>(
+      await api.ejecutar(rosa, 'crear_proveedor', { nombre: 'Pescados de la prueba' }),
+    ).proveedorId;
+    gambon = losDatos<{ productoId: string }>(
+      await api.ejecutar(rosa, 'crear_producto', {
+        nombre: 'Gambón',
+        formato: 'Estuche',
+        factor: 2,
+        unidad_de_uso: 'kg',
+        precio_centimos: 3100,
+        proveedor_id: proveedorId,
+      }),
+    ).productoId;
+  });
+
+  it('lo que no está claro va con su duda, y nunca como si estuviera claro', async () => {
+    const leido = await leer({});
+    expect(leido).toMatchObject({ numero: '2231', suma: 'cuadra', dudas: [], yaRegistrado: null });
+    expect(leido.lineas[0]).toMatchObject({
+      producto: null,
+      quiza: { id: gambon },
+      formatos: null,
+      lote: 'GB7741',
+      dudas: expect.arrayContaining(['unidad']) as string[],
+    });
+  });
+
+  it('si no suma lo del papel, lo dice; y a quien no ve precios, sin una cifra', async () => {
+    const papel = { ivas: [{ tipo: '10', base: '115,40', cuota: '11,54' }], suma_del_papel: '' };
+    expect(await leer(papel)).toMatchObject({ suma: 'no_cuadra', diferenciaCentimos: 2000 });
+    const deMarcos = await leer(papel, marcos);
+    expect(deMarcos.dudas).toContain('suma');
+    expect(JSON.stringify(deMarcos)).not.toMatch(
+      /iferenciaCentimos|precioCentimos|importeCentimos/,
+    );
+  });
+
+  it('lo que no es un albarán no rellena nada, y lo gastado queda apuntado', async () => {
+    const antes = await comoDuena('select 1 from estook.llamada_a_fogon');
+    const fallo = await apiQueLee({ tipo: 'otro', lineas: [] }).ejecutar(
+      rosa,
+      'leer_albaran_con_fogon',
+      { proveedor_id: proveedorId, foto: FOTO },
+    );
+    expect(elFallo(fallo)).toBe('faltan_datos');
+    expect(await comoDuena('select 1 from estook.llamada_a_fogon')).toHaveLength(antes.length + 1);
+  });
+
+  it('si no le cabe todo, no se rellena nada a medias', async () => {
+    const cortado = {
+      ...modelo,
+      pedir: async (p: Parameters<typeof modelo.pedir>[0]) => ({
+        ...(await modelo.pedir(p)),
+        cortada: true,
+      }),
+    };
+    const fallo = await montarLaApi(base.bd, { fogon: cortado }).ejecutar(
+      rosa,
+      'leer_albaran_con_fogon',
+      { proveedor_id: proveedorId, foto: FOTO },
+    );
+    expect(elFallo(fallo)).toBe('faltan_datos');
+  });
+
+  it('varias hojas van en la misma lectura, y más de seis no', async () => {
+    const hojas = (n: number) => ({ proveedor_id: proveedorId, fotos: Array(n).fill(FOTO) });
+    await api.ejecutar(rosa, 'leer_albaran_con_fogon', hojas(3));
+    expect(laUltimaPedida().fotos).toHaveLength(3);
+    expect(elFallo(await api.ejecutar(rosa, 'leer_albaran_con_fogon', hojas(7)))).toBe(
+      'faltan_datos',
+    );
+  });
+
+  it('al apuntarlo se aprende cómo lo llama, entra a lo que se paga, y no entra dos veces', async () => {
+    const recibir = (mas: Record<string, unknown> = {}) =>
+      api.ejecutar(rosa, 'recibir_albaran', {
+        proveedor_id: proveedorId,
+        numero: '2231',
+        lineas: [
+          {
+            producto_id: gambon,
+            formatos: 3,
+            importe_centimos: 9541,
+            leido: { texto: 'GAMBON 20/30 ESP.', unidad: 'cj', por_unidad: 2 },
+          },
+        ],
+        ...mas,
+      });
+    const hecho = losDatos<{ albaranId: string; totalCentimos: number }>(await recibir());
+    // 95,41 € entre tres cajas no son tres veces 31,80: vale lo que se paga.
+    expect(hecho.totalCentimos).toBe(9541);
+
+    // El mismo papel, con el número escrito de otra forma.
+    const otra = await recibir({ numero: ' 02-231 ' });
+    expect(elFallo(otra)).toBe('ya_registrado');
+    expect(losDatos(await recibir({ repetido: true }))).toBeTruthy();
+
+    const leido = await leer({});
+    expect(leido.yaRegistrado).toMatchObject({ quien: 'Rosa' });
+    expect(leido.lineas[0]).toMatchObject({
+      producto: { id: gambon },
+      quiza: null,
+      formatos: 3,
+      importeCentimos: 9540,
+      dudas: [],
+    });
+  });
+
+  it('lo que aprende un local no lo ve otro, ni un proveedor de otro', async () => {
+    const filas = await comoDuena<{ locales: string; seguridad: boolean }>(
+      `select (select count(distinct local_id)::text from estook.como_lo_llama_el_proveedor) as locales,
+              (select relrowsecurity from pg_class where oid = 'estook.como_lo_llama_el_proveedor'::regclass) as seguridad`,
+    );
+    expect(filas[0]).toEqual({ locales: '1', seguridad: true });
+    const ajeno = await api.ejecutar(rosa, 'leer_albaran_con_fogon', {
+      proveedor_id: crypto.randomUUID(),
+      foto: FOTO,
+    });
+    expect(elFallo(ajeno)).toBe('no_existe');
+  });
+
+  it('12,5 kg de algo que viene en cajas de 2 son 12,5 kg', async () => {
+    losDatos(
+      await api.ejecutar(rosa, 'recibir_albaran', {
+        proveedor_id: proveedorId,
+        lineas: [{ producto_id: gambon, cantidad: 12.5, importe_centimos: 19_875 }],
+      }),
+    );
+    const [fila] = await comoDuena<{ cantidad: string; importe: string }>(
+      `select cantidad::text as cantidad, importe_centimos::text as importe
+         from estook.linea_de_albaran where producto_id = $1 order by id desc limit 1`,
+      [gambon],
+    );
+    expect(fila).toEqual({ cantidad: '12.5000', importe: '19875' });
+  });
+});

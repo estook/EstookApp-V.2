@@ -21,6 +21,7 @@ import {
 } from '../compras.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { comoLista } from '../listas.ts';
+import { aprenderDelPapel, elAlbaranYaRegistrado } from '../lo-que-se-sabe-del-papel.ts';
 import {
   apuntar,
   elProductoBloqueado,
@@ -68,17 +69,35 @@ const lineaQueLlega = z
     producto_id: z.string().uuid(),
     /** Cuántos formatos. Para lo que no es peso variable. */
     formatos: z.number().min(0).max(100_000).nullable().optional(),
-    /** Cuánto de verdad, en unidad de uso. Para el peso variable: los kilos. */
+    /**
+     * Cuánto de verdad, en unidad de uso. Para el peso variable, los kilos. En lo demás, si
+     * se dice, manda sobre los formatos: 12,5 kg de algo que viene en cajas de 6.
+     */
     cantidad: z.number().min(0).max(10_000_000).nullable().optional(),
     /** Por formato, sin impuestos. */
     precio_centimos: z.number().int().min(0).max(100_000_000).nullable().optional(),
-    /** Lo que cobra la línea entera, sin impuestos. Para el peso variable. */
+    /**
+     * Lo que cobra la línea entera, sin impuestos. En el peso variable, siempre; en lo que va
+     * por formatos, si se sabe, manda sobre el precio: es lo que se paga de verdad.
+     */
     importe_centimos: z.number().int().min(0).max(100_000_000).nullable().optional(),
     /** Ha llegado y no se acepta: en mal estado, roto, caducado. */
     rechazada: z.boolean().optional(),
     nota: z.string().trim().max(200).nullable().optional(),
     lote: z.string().trim().max(64).nullable().optional(),
     caduca_el: fecha.nullable().optional(),
+    /**
+     * De qué línea del papel sale, si lo ha leído Fogón: se aprende cómo llama ese proveedor
+     * a este producto, y la próxima vez no se pregunta (0199, apartado 18).
+     */
+    leido: z
+      .object({
+        texto: z.string().trim().min(1).max(200),
+        unidad: z.string().trim().max(20),
+        por_unidad: z.number().positive().max(1_000_000).nullable(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -93,6 +112,8 @@ export const entradaRecibirAlbaran = z
     entero: z.boolean().optional(),
     numero: z.string().trim().max(60).nullable().optional(),
     notas: z.string().trim().max(1000).nullable().optional(),
+    /** Ese número ya está apuntado, y una persona dice que es otro albarán. */
+    repetido: z.boolean().optional(),
     lineas: z.array(lineaQueLlega).max(300).optional(),
   })
   .strict()
@@ -187,6 +208,20 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
     const proveedor = await elProveedor(contexto, proveedorId);
     if (proveedor.localId !== localId) {
       throw new FalloDeAplicacion('no_existe', { porque: 'Ese proveedor no es de este local.' });
+    }
+
+    // ── Nada dos veces (0199, apartado 15) ────────────────────────────────────
+    // Con su candado: dos personas apuntando el mismo papel a la vez, desde dos móviles.
+    const numero = entrada.numero === undefined || entrada.numero === '' ? null : entrada.numero;
+    if (numero !== null && entrada.repetido !== true) {
+      await contexto.sql`select pg_advisory_xact_lock(hashtext(${`albaran:${proveedor.id}`}))`;
+      const ya = await elAlbaranYaRegistrado(contexto, localId, proveedor.id, numero);
+      if (ya !== null) {
+        throw new FalloDeAplicacion('ya_registrado', {
+          porque: `El ${ya.numero} de ${proveedor.nombre} ya está registrado.`,
+          yaRegistrado: ya,
+        });
+      }
     }
 
     const precios = await loQuePuedeConLosPrecios(contexto, localId);
@@ -304,8 +339,11 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
           importeCentimos: conPrecios ? (b.entrada?.importe_centimos ?? null) : null,
         });
       } else {
+        const medido = b.entrada?.cantidad ?? null;
         const formatos =
-          b.entrada?.formatos ?? (entero && b.pedida !== null && b.entrada === null ? b.pedida : 0);
+          (medido === null ? null : medido / producto.factor) ??
+          b.entrada?.formatos ??
+          (entero && b.pedida !== null && b.entrada === null ? b.pedida : 0);
         const precio =
           conPrecios && b.entrada?.precio_centimos !== undefined
             ? b.entrada.precio_centimos
@@ -315,6 +353,7 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
           factor: producto.factor,
           formatos,
           precioFormatoCentimos: precio,
+          importeCentimos: conPrecios ? (b.entrada?.importe_centimos ?? null) : null,
         });
         if (rechazada) {
           recibida = {
@@ -372,7 +411,6 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
     // ── 3 · El albarán, y cada línea al libro ─────────────────────────────────
     const reloj = await elRelojDelLocal(contexto, localId);
     const conIncidencias = planeadas.some((p) => p.incidencias.length > 0);
-    const numero = entrada.numero === undefined || entrada.numero === '' ? null : entrada.numero;
 
     const albaranes = await contexto.sql<{ id: string }[]>`
       insert into estook.albaran (
@@ -483,6 +521,25 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
         }
       }
     }
+
+    // Lo que ha dado por bueno una persona, para no volver a preguntarlo (0174).
+    await aprenderDelPapel(
+      contexto,
+      localId,
+      proveedor.id,
+      planeadas.flatMap((p) =>
+        p.entrada?.leido === undefined
+          ? []
+          : [
+              {
+                texto: p.entrada.leido.texto,
+                unidad: p.entrada.leido.unidad,
+                productoId: p.producto.id,
+                porUnidad: p.entrada.leido.por_unidad,
+              },
+            ],
+      ),
+    );
 
     // ── 5 · El pedido, recibido ───────────────────────────────────────────────
     let estadoDelPedido: SalidaRecibirAlbaran['estadoDelPedido'] = null;

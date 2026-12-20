@@ -1,0 +1,119 @@
+{
+  "tipo": "tique",
+  "proveedor": "SUPERMERCADOS DE EJEMPLO S.A.",
+  "numero": "3312-014-558210",
+  "fecha": "20/12/2026",
+  "hojas": "1",
+  "lineas": [
+    {
+      "pagina": 1,
+      "texto": "LECHE ENTERA 1L A",
+      "cantidad": "6",
+      "unidad": "",
+      "bultos": "",
+      "precio": "0,95",
+      "descuento": "",
+      "importe": "5,70",
+      "iva": "4%",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Leche entera (Brik 1 l)"
+    },
+    {
+      "pagina": 1,
+      "texto": "AZUCAR 1KG B",
+      "cantidad": "2",
+      "unidad": "",
+      "bultos": "",
+      "precio": "1,19",
+      "descuento": "",
+      "importe": "2,38",
+      "iva": "10%",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Azúcar (Paquete 1 kg)"
+    },
+    {
+      "pagina": 1,
+      "texto": "LECHUGA A",
+      "cantidad": "3",
+      "unidad": "",
+      "bultos": "",
+      "precio": "0,89",
+      "descuento": "",
+      "importe": "2,67",
+      "iva": "4%",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Lechuga (Unidad)"
+    },
+    {
+      "pagina": 1,
+      "texto": "ACEITE GIRASOL 5L B",
+      "cantidad": "1",
+      "unidad": "",
+      "bultos": "",
+      "precio": "9,75",
+      "descuento": "",
+      "importe": "9,75",
+      "iva": "10%",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Aceite de girasol (Garrafa 5 l)"
+    },
+    {
+      "pagina": 1,
+      "texto": "LEJIA 5L C",
+      "cantidad": "1",
+      "unidad": "",
+      "bultos": "",
+      "precio": "3,85",
+      "descuento": "",
+      "importe": "3,85",
+      "iva": "21%",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Lejía (Garrafa 5 l)"
+    },
+    {
+      "pagina": 1,
+      "texto": "PILAS AA 4UD C",
+      "cantidad": "1",
+      "unidad": "",
+      "bultos": "",
+      "precio": "4,50",
+      "descuento": "",
+      "importe": "4,50",
+      "iva": "21%",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": ""
+    }
+  ],
+  "cargos": [],
+  "ivas": [
+    {
+      "tipo": "A 4%",
+      "base": "8,05",
+      "cuota": "0,32"
+    },
+    {
+      "tipo": "B 10%",
+      "base": "11,03",
+      "cuota": "1,10"
+    },
+    {
+      "tipo": "C 21%",
+      "base": "6,90",
+      "cuota": "1,45"
+    }
+  ],
+  "suma_del_papel": "28,85",
+  "precios_con_iva": "si"
+}

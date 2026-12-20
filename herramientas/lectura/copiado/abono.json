@@ -1,0 +1,84 @@
+{
+  "tipo": "factura",
+  "proveedor": "Bebidas del Puerto Inventado, S.L.",
+  "numero": "F26-00781",
+  "fecha": "20/12/2026",
+  "hojas": "1",
+  "lineas": [
+    {
+      "pagina": 1,
+      "texto": "CERVEZA ESPECIAL 24X33CL",
+      "cantidad": "10",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "18,45",
+      "descuento": "",
+      "importe": "184,50",
+      "iva": "21",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Cerveza especial (Caja 24)"
+    },
+    {
+      "pagina": 1,
+      "texto": "CERVEZA ESPECIAL 24X33CL PROMO",
+      "cantidad": "1",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "0,00",
+      "descuento": "",
+      "importe": "0,00",
+      "iva": "21",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Cerveza especial (Caja 24)"
+    },
+    {
+      "pagina": 1,
+      "texto": "TONICA 24X20CL",
+      "cantidad": "-2",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "15,30",
+      "descuento": "",
+      "importe": "-30,60",
+      "iva": "21",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Tónica (Caja 24)"
+    },
+    {
+      "pagina": 1,
+      "texto": "VINO TTO CRIANZA D.O. CAJA 6",
+      "cantidad": "5",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "36,00",
+      "descuento": "10+5",
+      "importe": "153,90",
+      "iva": "21",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Vino tinto crianza (Caja 6)"
+    }
+  ],
+  "cargos": [
+    {
+      "texto": "DTO. PRONTO PAGO",
+      "importe": "-6,50"
+    }
+  ],
+  "ivas": [
+    {
+      "tipo": "21",
+      "base": "301,30",
+      "cuota": "63,27"
+    }
+  ],
+  "suma_del_papel": "364,57",
+  "precios_con_iva": "no_lo_dice"
+}

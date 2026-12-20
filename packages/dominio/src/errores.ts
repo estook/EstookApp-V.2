@@ -692,6 +692,14 @@ export const ERRORES = {
     422,
   ),
 
+  // Compras (0199, apartado 15): nada se registra dos veces.
+  ya_registrado: error(
+    'ya_registrado',
+    'Este albarán ya está registrado.',
+    'Si entrara dos veces, tu almacén diría que tienes el doble.',
+    409,
+  ),
+
   // La Auditoría 3 (M4): lo que llega a la API no pasa de 16 MB.
   demasiado_grande: error(
     'demasiado_grande',

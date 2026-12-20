@@ -1,0 +1,119 @@
+{
+  "tipo": "albaran",
+  "proveedor": "Bebidas del Puerto Inventado, S.L.",
+  "numero": "A-26/004512",
+  "fecha": "18/12/2026",
+  "hojas": "1",
+  "lineas": [
+    {
+      "pagina": 1,
+      "texto": "CERVEZA ESPECIAL 24X33CL",
+      "cantidad": "8",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "20,50",
+      "descuento": "10",
+      "importe": "147,60",
+      "iva": "21",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Cerveza especial (Caja 24)"
+    },
+    {
+      "pagina": 1,
+      "texto": "CERVEZA SIN ALCOHOL 24X33CL",
+      "cantidad": "3",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "18,90",
+      "descuento": "10",
+      "importe": "51,03",
+      "iva": "21",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Cerveza sin alcohol (Caja 24)"
+    },
+    {
+      "pagina": 1,
+      "texto": "REFRESCO COLA 24X35CL",
+      "cantidad": "6",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "14,85",
+      "descuento": "",
+      "importe": "89,10",
+      "iva": "21",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Refresco de cola (Caja 24)"
+    },
+    {
+      "pagina": 1,
+      "texto": "TONICA 24X20CL",
+      "cantidad": "2",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "15,30",
+      "descuento": "",
+      "importe": "30,60",
+      "iva": "21",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Tónica (Caja 24)"
+    },
+    {
+      "pagina": 1,
+      "texto": "AGUA MINERAL 24X50CL",
+      "cantidad": "10",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "6,05",
+      "descuento": "",
+      "importe": "60,50",
+      "iva": "10",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Agua mineral (Caja 24)"
+    },
+    {
+      "pagina": 1,
+      "texto": "VINO TTO CRIANZA D.O. CAJA 6",
+      "cantidad": "4",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "36,00",
+      "descuento": "5",
+      "importe": "136,80",
+      "iva": "21",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Vino tinto crianza (Caja 6)"
+    }
+  ],
+  "cargos": [
+    {
+      "texto": "ENVASES RETORNABLES",
+      "importe": "12,60"
+    }
+  ],
+  "ivas": [
+    {
+      "tipo": "10",
+      "base": "60,50",
+      "cuota": "6,05"
+    },
+    {
+      "tipo": "21",
+      "base": "467,73",
+      "cuota": "98,22"
+    }
+  ],
+  "suma_del_papel": "632,50",
+  "precios_con_iva": "no_lo_dice"
+}

@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**También el 20 de diciembre** ([0199](../decisiones/0199-la-lista-del-19-dic.md), apartado 18, Richi), sin cambiar de versión: la **Auditoría de flujos** (lo que puede salir mal) dice qué pasa cuando el albarán se lee mal o llega dos veces: se pregunta lo dudoso, no se apunta hasta contestarlo y el mismo número no entra otra vez.
+
 **El 20 de diciembre** ([0200](../decisiones/0200-entrar-con-pin.md), Richi, con su maqueta **aprobada**), sin cambiar de versión: el **Manifiesto** (31) y el **Plan** (M4) dicen que la plantilla entra en Estook también con su PIN; la **Arquitectura** (16), que el PIN nunca basta solo fuera del local; y la **Auditoría de flujos** gana el PIN bloqueado y los correos que dejan de salir.
 
 **También el 19 de diciembre** ([0199](../decisiones/0199-la-lista-del-19-dic.md), Richi), sin cambiar de versión: el **Plan** pone la lista del 19-dic y Servicio y Negocio antes de la auditoría de Estook TPV, en la lista de «AHORA». Y con su parte 1, la **Auditoría de flujos** dice que la campana va por local y que el comandero no pregunta en qué caja va lo que cobra. Con su parte 2, que el horario de Uber sube al guardarlo sin tocar el resto de la carta y que una copa se cambia entera en su hoja. Con «Nuestras fotos» no cambia ningún maestro: es la foto del plato de siempre, elegida de otra manera.

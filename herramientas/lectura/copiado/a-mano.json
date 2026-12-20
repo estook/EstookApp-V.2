@@ -1,0 +1,69 @@
+{
+  "tipo": "albaran",
+  "proveedor": "Bebidas del Puerto Inventado, S.L.",
+  "numero": "A-26/004533",
+  "fecha": "19/12/2026",
+  "hojas": "1",
+  "lineas": [
+    {
+      "pagina": 1,
+      "texto": "CERVEZA ESPECIAL 24X33CL",
+      "cantidad": "6",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "18,45",
+      "descuento": "",
+      "importe": "147,60",
+      "iva": "21",
+      "lote": "",
+      "caduca": "",
+      "se_lee": false,
+      "producto": "Cerveza especial (Caja 24)"
+    },
+    {
+      "pagina": 1,
+      "texto": "REFRESCO COLA 24X35CL",
+      "cantidad": "4",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "14,85",
+      "descuento": "",
+      "importe": "59,40",
+      "iva": "21",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Refresco de cola (Caja 24)"
+    },
+    {
+      "pagina": 1,
+      "texto": "AGUA MINERAL 24X50CL",
+      "cantidad": "10",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "6,05",
+      "descuento": "",
+      "importe": "60,50",
+      "iva": "10",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Agua mineral (Caja 24)"
+    }
+  ],
+  "cargos": [],
+  "ivas": [
+    {
+      "tipo": "10",
+      "base": "60,50",
+      "cuota": "6,05"
+    },
+    {
+      "tipo": "21",
+      "base": "207,00",
+      "cuota": "43,47"
+    }
+  ],
+  "suma_del_papel": "317,02",
+  "precios_con_iva": "no_lo_dice"
+}

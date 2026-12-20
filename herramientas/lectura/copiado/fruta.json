@@ -1,0 +1,109 @@
+{
+  "tipo": "albaran",
+  "proveedor": "Frutas Vega Ficticia",
+  "numero": "341",
+  "fecha": "20/12/2026",
+  "hojas": "1",
+  "lineas": [
+    {
+      "pagina": 1,
+      "texto": "Tomate pera",
+      "cantidad": "24",
+      "unidad": "kg",
+      "bultos": "4",
+      "precio": "1,60",
+      "descuento": "",
+      "importe": "38,40",
+      "iva": "4",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Tomate pera (Caja 6 kg)"
+    },
+    {
+      "pagina": 1,
+      "texto": "Lechuga",
+      "cantidad": "12",
+      "unidad": "ud",
+      "bultos": "1",
+      "precio": "0,85",
+      "descuento": "",
+      "importe": "10,20",
+      "iva": "4",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Lechuga (Unidad)"
+    },
+    {
+      "pagina": 1,
+      "texto": "Patata agria",
+      "cantidad": "50",
+      "unidad": "kg",
+      "bultos": "2",
+      "precio": "0,78",
+      "descuento": "",
+      "importe": "39,00",
+      "iva": "4",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Patata agria (Saco 25 kg)"
+    },
+    {
+      "pagina": 1,
+      "texto": "Cebolla",
+      "cantidad": "15",
+      "unidad": "kg",
+      "bultos": "3",
+      "precio": "0,92",
+      "descuento": "",
+      "importe": "13,80",
+      "iva": "4",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Cebolla (Malla 5 kg)"
+    },
+    {
+      "pagina": 1,
+      "texto": "Limón",
+      "cantidad": "7,5",
+      "unidad": "kg",
+      "bultos": "1",
+      "precio": "1,75",
+      "descuento": "",
+      "importe": "13,13",
+      "iva": "4",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Limón"
+    },
+    {
+      "pagina": 1,
+      "texto": "Pimiento verde",
+      "cantidad": "4,8",
+      "unidad": "kg",
+      "bultos": "1",
+      "precio": "2,10",
+      "descuento": "",
+      "importe": "10,08",
+      "iva": "4",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Pimiento verde"
+    }
+  ],
+  "cargos": [],
+  "ivas": [
+    {
+      "tipo": "4",
+      "base": "124,61",
+      "cuota": "4,98"
+    }
+  ],
+  "suma_del_papel": "129,59",
+  "precios_con_iva": "no_lo_dice"
+}

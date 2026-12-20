@@ -1,0 +1,84 @@
+{
+  "tipo": "albaran",
+  "proveedor": "Bebidas del Puerto Inventado, S.L.",
+  "numero": "A-26/004560",
+  "fecha": "20/12/2026",
+  "hojas": "1",
+  "lineas": [
+    {
+      "pagina": 1,
+      "texto": "CERVEZA ESPECIAL 24X33CL",
+      "cantidad": "7",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "18,45",
+      "descuento": "",
+      "importe": "129,15",
+      "iva": "21",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Cerveza especial (Caja 24)"
+    },
+    {
+      "pagina": 1,
+      "texto": "CERVEZA SIN ALCOHOL 24X33CL",
+      "cantidad": "1",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "17,01",
+      "descuento": "",
+      "importe": "17,01",
+      "iva": "21",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Cerveza sin alcohol (Caja 24)"
+    },
+    {
+      "pagina": 1,
+      "texto": "TONICA 24X20CL",
+      "cantidad": "3",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "15,30",
+      "descuento": "",
+      "importe": "45,90",
+      "iva": "21",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Tónica (Caja 24)"
+    },
+    {
+      "pagina": 1,
+      "texto": "AGUA MINERAL 24X50CL",
+      "cantidad": "6",
+      "unidad": "CJ",
+      "bultos": "",
+      "precio": "6,05",
+      "descuento": "",
+      "importe": "36,30",
+      "iva": "10",
+      "lote": "",
+      "caduca": "",
+      "se_lee": true,
+      "producto": "Agua mineral (Caja 24)"
+    }
+  ],
+  "cargos": [],
+  "ivas": [
+    {
+      "tipo": "10",
+      "base": "36,30",
+      "cuota": "3,63"
+    },
+    {
+      "tipo": "21",
+      "base": "192,06",
+      "cuota": "40,33"
+    }
+  ],
+  "suma_del_papel": "272,32",
+  "precios_con_iva": "no_lo_dice"
+}

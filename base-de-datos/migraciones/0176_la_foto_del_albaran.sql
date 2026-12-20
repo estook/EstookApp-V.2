@@ -76,3 +76,14 @@ begin
   end if;
 end;
 $$;
+
+-- Registrar una compra, quien ve los precios de compra (0199, apartado 21; Richi, 21-dic): el precio
+-- viene escrito en el papel que tiene en la mano, y sin verlo no puede comprobar si cuadra. En
+-- hostelería la registra el jefe de cocina o el gerente; el cocinero firma en la puerta y deja el
+-- papel. Una devolución en la puerta, sin importes, la sigue apuntando quien lleva el almacén.
+drop policy albaran_alta on estook.albaran;
+create policy albaran_alta on estook.albaran
+  for insert with check (
+    estook.puede_editar('app.almacen', local_id)
+    and (tipo = 'devolucion' or estook.puede_editar('dato.precio_de_compra', local_id))
+  );

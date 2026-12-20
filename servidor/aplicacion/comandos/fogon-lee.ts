@@ -21,6 +21,7 @@ import {
 import type { FotoParaFogon } from '../../ia/modelo.ts';
 import { elLocalDeLaSesion } from '../alta.ts';
 import { elRelojDelLocal, loQuePuedeConLosPrecios } from '../compras.ts';
+import { soloQuienVeLosPrecios } from './recibir.ts';
 import { comando, FalloDeAplicacion, falloQueSeGuarda, type Contexto } from '../contrato.ts';
 import { decodificar, esDeVerdadDeEseTipo } from '../ficheros.ts';
 import { elFogonDeLaSesion, leerElJson, pedirAFogon, type LoQueQueda } from '../fogon.ts';
@@ -213,6 +214,8 @@ export const leerAlbaranConFogon = comando<EntradaLeerAlbaran, AlbaranLeido>({
   exige: 'app.almacen',
 
   async ejecutar(contexto, entrada) {
+    // Leer un papel es para registrarlo: quien no puede registrar, no gasta (0199, apartado 21).
+    await soloQuienVeLosPrecios(contexto, elLocalDeLaSesion(contexto));
     const fogon = await elFogonDeLaSesion(contexto);
     const localId = elLocalDeLaSesion(contexto);
     const hojas = (entrada.fotos ?? (entrada.foto === undefined ? [] : [entrada.foto])).map(laFoto);

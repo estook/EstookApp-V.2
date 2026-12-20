@@ -230,6 +230,22 @@ async function hayPrecioMasNuevo(
   return filas[0]?.si === true;
 }
 
+/** Lo que lee quien no puede registrar compras. */
+export const SOLO_QUIEN_VE_LOS_PRECIOS =
+  'Las compras las registra quien ve los precios de compra: el jefe de cocina o el gerente.';
+
+/**
+ * Registrar una compra, solo quien ve los precios de compra (0199, apartado 21; Richi, 21-dic): el
+ * precio viene en el papel que tiene en la mano, y sin verlo no puede comprobar si cuadra. La base
+ * lo niega igual (la 0176); esto lo dice antes y en castellano.
+ */
+export async function soloQuienVeLosPrecios(contexto: Contexto, localId: string): Promise<void> {
+  const precios = await loQuePuedeConLosPrecios(contexto, localId);
+  if (!precios.editar) {
+    throw new FalloDeAplicacion('sin_permiso', { porque: SOLO_QUIEN_VE_LOS_PRECIOS });
+  }
+}
+
 export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbaran>({
   nombre: 'recibir_albaran',
   entrada: entradaRecibirAlbaran,
@@ -238,6 +254,7 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
   async ejecutar(contexto, entrada) {
     const localId = elLocalDeLaSesion(contexto);
     const organizacionId = laOrganizacionDeLaSesion(contexto);
+    await soloQuienVeLosPrecios(contexto, localId);
 
     // ── 1 · El pedido, con su candado ─────────────────────────────────────────
     let pedido: PedidoBloqueado | null = null;

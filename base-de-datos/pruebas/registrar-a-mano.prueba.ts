@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { fechaEnElLocal, masDias } from '@estook/dominio';
+import { masDias } from '@estook/dominio';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
 
@@ -16,7 +16,11 @@ let mercacentro: string;
 let leche: string;
 let pan: string;
 
-const hoy = fechaEnElLocal(new Date(Date.now()), 'Europe/Madrid');
+/**
+ * La jornada del local, no el día del calendario: pasada la medianoche y antes de la hora de corte,
+ * el bar sigue en la jornada de ayer, y la prueba fallaba a esas horas (lección 356).
+ */
+let hoy: string;
 
 beforeAll(async () => {
   base = await levantarBase();
@@ -37,6 +41,7 @@ beforeAll(async () => {
         cantidad_inicial: 4,
       }),
     ).productoId;
+  hoy = losDatos<{ hoy: string }>(await api.consultar(rosa, 'a_quien_se_compra', {})).hoy;
   leche = await producto('Leche de Mercacentro', 'Brik de 1 l');
   pan = await producto('Pan rallado de Mercacentro', 'Bolsa de 1 kg');
 }, 120_000);

@@ -1715,11 +1715,7 @@
   <body>
     <header class="band">
       <h1 class="t">Revisar la compra, fila a fila</h1>
-      <p class="lead">
-        Lo que cambia sobre la maqueta aprobada del 20-dic (Richi, 21-dic): varios PDF antes de
-        «Enviar», y cada producto del albarán en su fila, con «En Estook» desplegable y «Es
-        correcto» en la misma fila.
-      </p>
+      <p class="lead">Lo que cambia sobre la maqueta aprobada del 20-dic (Richi, 21-dic): varios PDF antes de «Enviar», y cada producto del albarán en su fila, con «En Estook» desplegable y «Es correcto» en la misma fila; el precio, editable. <b>Aprobada por Richi el 21-dic.</b> Registra la compra quien ve los precios de compra.</p>
       <div class="mando">
         <div class="gr" role="group" aria-label="Aparato">
           <button data-ap="o" aria-pressed="true">Ordenador</button
@@ -2445,173 +2441,17 @@
         ['foto', 'Foto', 'hoja 3'],
       ];
       const FILAS = () => [
-        {
-          p: 'LUBINA 4/6 ESTERO',
-          pc: '10 KG · 15,20 €/KG',
-          e: 'Lubina',
-          ef: 'Caja de 5 kg',
-          q: '10',
-          u: 'kg',
-          us: ['kg', 'caja (5 kg)'],
-          h: '2 → 12 kg',
-          pr: '15,20 €/kg',
-          an: 'Antes 13,90 €',
-          d: '+9 %',
-          mal: 1,
-          seg: 1,
-        },
-        {
-          p: 'CALAMAR LIMPIO BOLSA 1K',
-          pc: '4 BOL · 9,40 €',
-          e: 'Calamar',
-          ef: 'Bolsa de 1 kg',
-          q: '4',
-          u: 'bolsa (1 kg)',
-          us: ['bolsa (1 kg)', 'kg'],
-          h: '3 → 7 kg',
-          pr: '9,40 €/kg',
-          an: 'Igual que antes',
-          seg: 1,
-        },
-        {
-          p: 'BACON AHUMADO LONCHAS',
-          pc: '3 KG · 7,90 €/KG',
-          e: 'Bacon ahumado',
-          ef: 'Paquete de 1 kg',
-          q: '3',
-          u: 'kg',
-          us: ['kg', 'paquete (1 kg)'],
-          h: '1,2 → 4,2 kg',
-          pr: '7,90 €/kg',
-          an: 'Antes 7,50 €',
-          d: '+5 %',
-          mal: 1,
-          por: 'Se parece, pero míralo: el nombre no es igual.',
-          ops: [
-            ['Bacon ahumado', 'Paquete de 1 kg'],
-            ['Bacon en tiras', 'Bolsa de 500 g'],
-            ['Panceta curada', 'Pieza, por kilos'],
-          ],
-        },
-        {
-          p: 'GAMBON 20/30 CJ',
-          pc: '3 CJ · 31,80 €',
-          e: 'Gambón',
-          ef: 'Caja de 2 kg',
-          q: '3',
-          u: 'caja (2 kg)',
-          us: ['caja (2 kg)', 'kg'],
-          h: '1,2 → 7,2 kg',
-          pr: '15,90 €/kg',
-          an: 'Igual que antes',
-          por: 'Hay otro parecido: Gamba roja.',
-          ops: [
-            ['Gambón', 'Caja de 2 kg'],
-            ['Gamba roja', 'Caja de 1 kg'],
-            ['Langostino cocido', 'Caja de 2 kg'],
-          ],
-        },
-        {
-          p: 'LECHE ENTERA BRIK 1L',
-          pc: '6 UD · 0,98 €',
-          e: 'Leche entera',
-          ef: 'Pack de 12 × 1 l',
-          q: '6',
-          u: 'l',
-          us: ['l', 'pack de 12 (12 l)'],
-          h: '14 → 20 l',
-          pr: '0,98 €/l',
-          an: 'Igual que antes',
-          seg: 1,
-        },
-        {
-          p: 'MEJILLON MALLA',
-          pc: '3 MALLA · 7,20 €',
-          e: 'Mejillón',
-          ef: 'Por kilos',
-          q: '3',
-          u: 'malla',
-          us: ['malla'],
-          h: '6 → 12 kg',
-          pr: '3,60 €/kg',
-          an: 'Igual que antes',
-          falta: '¿Cuántos kg trae cada malla?',
-          chips: ['1 kg', '2 kg', 'Otro'],
-          por: 'El papel no dice cuánto trae cada malla.',
-        },
-        {
-          p: 'ACEITE OLIVA V.E. 5L',
-          pc: '2 UD · 17,90 € · 37,90 €',
-          e: 'Aceite de oliva virgen',
-          ef: 'Garrafa de 5 l',
-          q: '2',
-          u: 'garrafa (5 l)',
-          us: ['garrafa (5 l)', 'l'],
-          h: '3 → 13 l',
-          pr: '17,90 €/garrafa',
-          an: 'Antes 18,90 €',
-          d: '−5 %',
-          seg: 0,
-          nc: {
-            sug: '18,95',
-            txt: '2 × 17,90 € no da los 37,90 € que pone el papel. Mira el precio.',
-          },
-        },
-        {
-          p: 'PULPO COCIDO PIEZA',
-          pc: '4 UD · 14,50 €',
-          e: 'Pulpo cocido',
-          ef: 'Pieza de 500 g',
-          q: '4',
-          u: 'pieza (500 g)',
-          us: ['pieza (500 g)', 'kg'],
-          h: '8 → 12 piezas',
-          pr: '14,50 €/pieza',
-          an: 'Igual que antes',
-          seg: 1,
-        },
-        {
-          p: 'ALMEJA JAPONESA MALLA 1K',
-          pc: '2 KG · 12,40 €/KG',
-          e: null,
-          sug: 'Almeja japonesa',
-          cat: 'Pescado y marisco',
-          como: 'Por kilos',
-          fmt: 'Malla de 1 kg',
-          q: '2',
-          u: 'kg',
-          h: '0 → 2 kg',
-          pr: '12,40 €/kg',
-          an: 'Nuevo',
-        },
-        {
-          p: 'SALSA SOJA 1L',
-          pc: '3 UD · 4,10 €',
-          e: null,
-          sug: 'Salsa de soja',
-          cat: 'Salsas',
-          como: 'Por litros',
-          fmt: 'Botella de 1 l',
-          q: '3',
-          u: 'l',
-          h: '0 → 3 l',
-          pr: '4,10 €/l',
-          an: 'Nuevo',
-        },
-        {
-          p: 'HIELO ESCAMA 10K',
-          pc: '1 UD · 6,00 €',
-          e: null,
-          sug: 'Hielo en escama',
-          cat: 'Otros',
-          como: 'Por kilos',
-          fmt: 'Bolsa de 10 kg',
-          q: '10',
-          u: 'kg',
-          h: '0 → 10 kg',
-          pr: '0,60 €/kg',
-          an: 'Nuevo',
-        },
+        { p: 'LUBINA 4/6 ESTERO', pc: '10 KG · 15,20 €/KG', e: 'Lubina', ef: 'Caja de 5 kg', q: '10', u: 'kg', us: ['kg', 'caja (5 kg)'], h: '2 → 12 kg', pr: '15,20 €/kg', an: 'Antes 13,90 €', d: '+9 %', mal: 1, seg: 1 },
+        { p: 'CALAMAR LIMPIO BOLSA 1K', pc: '4 BOL · 9,40 €', e: 'Calamar', ef: 'Bolsa de 1 kg', q: '4', u: 'bolsa (1 kg)', us: ['bolsa (1 kg)', 'kg'], h: '3 → 7 kg', pr: '9,40 €/kg', an: 'Igual que antes', seg: 1 },
+        { p: 'BACON AHUMADO LONCHAS', pc: '3 KG · 7,90 €/KG', e: 'Bacon ahumado', ef: 'Paquete de 1 kg', q: '3', u: 'kg', us: ['kg', 'paquete (1 kg)'], h: '1,2 → 4,2 kg', pr: '7,90 €/kg', an: 'Antes 7,50 €', d: '+5 %', mal: 1, por: 'Se parece, pero míralo: el nombre no es igual.', ops: [['Bacon ahumado', 'Paquete de 1 kg'], ['Bacon en tiras', 'Bolsa de 500 g'], ['Panceta curada', 'Pieza, por kilos']] },
+        { p: 'GAMBON 20/30 CJ', pc: '3 CJ · 31,80 €', e: 'Gambón', ef: 'Caja de 2 kg', q: '3', u: 'caja (2 kg)', us: ['caja (2 kg)', 'kg'], h: '1,2 → 7,2 kg', pr: '15,90 €/kg', an: 'Igual que antes', por: 'Hay otro parecido: Gamba roja.', ops: [['Gambón', 'Caja de 2 kg'], ['Gamba roja', 'Caja de 1 kg'], ['Langostino cocido', 'Caja de 2 kg']] },
+        { p: 'LECHE ENTERA BRIK 1L', pc: '6 UD · 0,98 €', e: 'Leche entera', ef: 'Pack de 12 × 1 l', q: '6', u: 'l', us: ['l', 'pack de 12 (12 l)'], h: '14 → 20 l', pr: '0,98 €/l', an: 'Igual que antes', seg: 1 },
+        { p: 'MEJILLON MALLA', pc: '3 MALLA · 7,20 €', e: 'Mejillón', ef: 'Por kilos', q: '3', u: 'malla', us: ['malla'], h: '6 → 12 kg', pr: '3,60 €/kg', an: 'Igual que antes', falta: '¿Cuántos kg trae cada malla?', chips: ['1 kg', '2 kg', 'Otro'], por: 'El papel no dice cuánto trae cada malla.' },
+        { p: 'ACEITE OLIVA V.E. 5L', pc: '2 UD · 17,90 € · 37,90 €', e: 'Aceite de oliva virgen', ef: 'Garrafa de 5 l', q: '2', u: 'garrafa (5 l)', us: ['garrafa (5 l)', 'l'], h: '3 → 13 l', pr: '17,90 €/garrafa', an: 'Antes 18,90 €', d: '−5 %', seg: 0, nc: { sug: '18,95', txt: '2 × 17,90 € no da los 37,90 € que pone el papel. Mira el precio.' } },
+        { p: 'PULPO COCIDO PIEZA', pc: '4 UD · 14,50 €', e: 'Pulpo cocido', ef: 'Pieza de 500 g', q: '4', u: 'pieza (500 g)', us: ['pieza (500 g)', 'kg'], h: '8 → 12 piezas', pr: '14,50 €/pieza', an: 'Igual que antes', seg: 1 },
+        { p: 'ALMEJA JAPONESA MALLA 1K', pc: '2 KG · 12,40 €/KG', e: null, sug: 'Almeja japonesa', cat: 'Pescado y marisco', como: 'Por kilos', fmt: 'Malla de 1 kg', q: '2', u: 'kg', h: '0 → 2 kg', pr: '12,40 €/kg', an: 'Nuevo' },
+        { p: 'SALSA SOJA 1L', pc: '3 UD · 4,10 €', e: null, sug: 'Salsa de soja', cat: 'Salsas', como: 'Por litros', fmt: 'Botella de 1 l', q: '3', u: 'l', h: '0 → 3 l', pr: '4,10 €/l', an: 'Nuevo' },
+        { p: 'HIELO ESCAMA 10K', pc: '1 UD · 6,00 €', e: null, sug: 'Hielo en escama', cat: 'Otros', como: 'Por kilos', fmt: 'Bolsa de 10 kg', q: '10', u: 'kg', h: '0 → 10 kg', pr: '0,60 €/kg', an: 'Nuevo' },
       ];
       let FIL = FILAS();
       const lista = (f) =>
@@ -2620,10 +2460,7 @@
       const cuenta = () => {
         const k = E.largo ? 6 : 1;
         const l = FIL.filter(lista).length;
-        return {
-          total: FIL.length * k,
-          listos: l * k + (E.largo ? FIL.length * 5 - (FIL.length - l) * 5 : 0),
-        };
+        return { total: FIL.length * k, listos: l * k + (E.largo ? FIL.length * 5 - (FIL.length - l) * 5 : 0) };
       };
       const ok18 = () => ic('Hecho', 18).replace('class="i"', 'class="i ok"');
       function pop(f, i) {
@@ -2634,10 +2471,7 @@
         const falta = f.falta && !f.resuelto;
         return `<span class="cant"><span class="cv"><input class="num" aria-label="Cuánto llega de ${f.e}" value="${f.q}"><button class="uni" data-uni="${i}" aria-label="Unidad de ${f.e}">${f.u}${f.us.length > 1 ? ic('Cambiar', 15) : ''}</button></span>${falta ? `<span class="falta"><small>${f.falta}</small><span>${f.chips.map((c) => `<button class="bt" data-res="${i}">${c}</button>`).join('')}</span></span>` : `<small class="num">Había ${f.h}</small>`}</span>`;
       }
-      const precio = (f) =>
-        f.falta && !f.resuelto
-          ? '<span class="dch num pr"><b>2,40 €/malla</b><small>Por kilo, al saber el peso</small></span>'
-          : precio2(f);
+      const precio = (f) => f.falta && !f.resuelto ? '<span class="dch num pr"><b>2,40 €/malla</b><small>Por kilo, al saber el peso</small></span>' : precio2(f);
       const precio2 = (f) => {
         const m = /^([\d.,]+) (.*)$/.exec(f.pr) || ['', f.pr, ''];
         const mal = f.nc && !f.ncOk;
@@ -2686,7 +2520,7 @@
         const pag = E.largo
           ? `<div class="pag"><button aria-label="Anterior">${ic('FlechaIzquierda', 18)}</button><button aria-pressed="true">1</button><button>2</button><button>3</button><button aria-label="Siguiente página">${ic('FlechaDerecha', 18)}</button><small>De 25 en 25</small></div>`
           : '';
-        return `<div class="paso ancho">${tira('Registrar compra', 2, 3, 'registrar')}<h2>${faltan ? 'Revisa la compra' : 'Todo revisado'}</h2><p class="guia">Pescados Norte · albarán 2231 · 20 de diciembre ${P('· <span class="num">488,90 €</span>')}</p>${E.pre ? `<div class="aviso ok">${ic('Hecho')}<span>Lo leído suma lo mismo que el papel.</span></div>` : ''}<div class="barra2"><div class="pes" style="margin:0">${pesta}</div>${seguros ? `<button class="bt" data-seguros="1">${ic('Hecho', 18)}Dar por buenos los ${seguros} claros</button>` : ''}</div><div class="prog" aria-label="${listos} de ${total} listos"><i style="width:${(listos / total) * 100}%"></i></div><div class="tj lis"><div class="fila h ${E.pre ? '' : 'sp'}"><span>En el albarán</span><span>En Estook</span><span>Llega</span>${P('<span class="dch">Precio</span>')}</div>${ver.length ? ver.map(([f, i]) => fila(f, i)).join('') : `<p class="vac">${E.filtro === 'Listos' ? 'Aún no hay ninguno listo.' : 'No queda nada por revisar.'}</p>`}</div>${pag}<div class="pie"><span class="s"><b class="num">${listos} de ${total} listos</b><small>${faltan ? `${faltan} por revisar` : 'Ya puedes seguir'}</small></span><button class="bt p" ${faltan ? 'disabled style="opacity:.45"' : ''} data-v="confirmar">Siguiente${ic('Adelante', 18)}</button></div>${E.crear >= 0 ? crear() : ''}</div>`;
+        return `<div class="paso ancho">${tira('Registrar compra', 2, 3, 'registrar')}<h2>${faltan ? 'Revisa la compra' : 'Todo revisado'}</h2><p class="guia">Pescados Norte · albarán 2231 · 20 de diciembre ${P('· <span class="num">488,90 €</span>')}</p>${E.pre ? `<div class="aviso ok">${ic('Hecho')}<span>Lo leído suma lo mismo que el papel.</span></div>` : ''}<div class="barra2"><div class="pes" style="margin:0">${pesta}</div>${seguros ? `<button class="bt" data-seguros="1">${ic('Hecho', 18)}Dar por buenas las ${seguros} correctas</button>` : ''}</div><div class="prog" aria-label="${listos} de ${total} listos"><i style="width:${(listos / total) * 100}%"></i></div><div class="tj lis"><div class="fila h ${E.pre ? '' : 'sp'}"><span>En el albarán</span><span>En Estook</span><span>Llega</span>${P('<span class="dch">Precio</span>')}</div>${ver.length ? ver.map(([f, i]) => fila(f, i)).join('') : `<p class="vac">${E.filtro === 'Listos' ? 'Aún no hay ninguno listo.' : 'No queda nada por revisar.'}</p>`}</div>${pag}<div class="pie"><span class="s"><b class="num">${listos} de ${total} listos</b><small>${faltan ? `${faltan} por revisar` : 'Ya puedes seguir'}</small></span><button class="bt p" ${faltan ? 'disabled style="opacity:.45"' : ''} data-v="confirmar">Siguiente${ic('Adelante', 18)}</button></div>${E.crear >= 0 ? crear() : ''}</div>`;
       };
       V.busca = () => ((E.abierto = 3), (E.crear = -1), (E.v = 'revisar'), V.revisar());
       V.crea = () => ((E.crear = 7), (E.abierto = -1), (E.v = 'revisar'), V.revisar());
@@ -2705,37 +2539,16 @@
         return `<div class="paso">${tira('Registrar compra', 0, 0, 'registrar')}<h2>Las hojas del albarán</h2><p class="guia">Añade todas, de fotos o de PDF, y después envíalo.</p><div class="tj">${n ? `<div style="display:grid;grid-template-columns:repeat(${E.m ? 2 : 4},1fr);gap:14px">${E.hojas.map(mini).join('')}</div>` : '<p class="vac">Aún no hay ninguna hoja.</p>'}</div>${lleno ? `<div class="aviso">${ic('Info')}<span><b>Ya hay 6 hojas</b>Es lo que cabe en un albarán. Quita alguna para añadir otra.</span></div>` : ''}<div class="dos" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="bt x" data-mh="foto" ${dis}>${ic('Camara')}Otra foto</button><button class="bt x" data-mh="pdf" ${dis}>${ic('Documento')}Otro PDF o fotos</button></div><div class="pie"><span class="s"><b>${n} ${n === 1 ? 'hoja' : 'hojas'}</b><small>${pdfs ? `${pdfs} PDF · ` : ''}3 créditos</small></span><button class="bt p" data-v="leyendo" ${n ? '' : 'disabled style="opacity:.45"'}>Enviar${ic('Enviar', 18)}</button></div></div>`;
       };
       NOTAS.revisar = [
-        [
-          'Una fila por producto',
-          'A la izquierda, lo que pone el papel, que no se toca. En medio, cuál es en tu almacén. Y en la misma fila, «Es correcto».',
-        ],
-        [
-          'Si no es ese',
-          'Se despliega, se busca y se toca el bueno. Si no lo tienes, «Crear un producto nuevo» abre la ventana de Almacén, ya rellena, y vuelve a su fila.',
-        ],
-        [
-          'Lo que llega, como llegó',
-          'Estook pone la cantidad y la unidad con lo que dice el papel: si trae 6 bricks de leche y la tienes en packs de 12, entran 6 litros. Si falló, se cambia.',
-        ],
-        [
-          'Nada sin revisar',
-          '«Siguiente» no se enciende hasta que cada fila tiene su producto y su cantidad. Lo que está claro se da por bueno de una vez, con un toque.',
-        ],
-        [
-          'Albaranes largos',
-          'Por revisar, Listos y Todos, y de 25 en 25. Lo que se confirma se va de «Por revisar».',
-        ],
+        ['Una fila por producto', 'A la izquierda, lo que pone el papel, que no se toca. En medio, cuál es en tu almacén. Y en la misma fila, «Es correcto».'],
+        ['Si no es ese', 'Se despliega, se busca y se toca el bueno. Si no lo tienes, «Crear un producto nuevo» abre la ventana de Almacén, ya rellena, y vuelve a su fila.'],
+        ['Lo que llega, como llegó', 'Estook pone la cantidad y la unidad con lo que dice el papel: si trae 6 bricks de leche y la tienes en packs de 12, entran 6 litros. Si falló, se cambia.'],
+        ['Nada sin revisar', '«Siguiente» no se enciende hasta que cada fila tiene su producto y su cantidad. Las filas correctas (producto de siempre y cuentas que cuadran) se dan por buenas de una vez, con un toque.'],
+        ['Albaranes largos', 'Por revisar, Listos y Todos, y de 25 en 25. Lo que se confirma se va de «Por revisar».'],
       ];
       NOTAS.hojas = [
-        [
-          'Varios PDF',
-          'Se añaden las fotos y los PDF que hagan falta, se ven y se quita el que sobra. Nada se lee hasta «Enviar».',
-        ],
+        ['Varios PDF', 'Se añaden las fotos y los PDF que hagan falta, se ven y se quita el que sobra. Nada se lee hasta «Enviar».'],
         ['Hasta 6 hojas', 'Es lo que cabe en una lectura, y no gasta más: 3 créditos.'],
-        [
-          'Dos albaranes distintos',
-          'Si las hojas son de dos papeles distintos, Estook lo dice y no los mezcla.',
-        ],
+        ['Dos albaranes distintos', 'Si las hojas son de dos papeles distintos, Estook lo dice y no los mezcla.'],
       ];
       Object.assign(DE, { revisar: 'revisar', busca: 'revisar', crea: 'revisar', hojas: 'hojas' });
       document.addEventListener('click', (e) => {
@@ -2748,8 +2561,7 @@
           E.abierto = -1;
           E.crear = -1;
           E.filtro = 'Todos';
-          if (d.v === 'registrar' || d.ir === 'hojas')
-            E.hojas = HOJAS_DE_INICIO.map((h) => h.slice());
+          if (d.v === 'registrar' || d.ir === 'hojas') E.hojas = HOJAS_DE_INICIO.map((h) => h.slice());
           if (d.v || d.ir) pinta();
           return;
         }

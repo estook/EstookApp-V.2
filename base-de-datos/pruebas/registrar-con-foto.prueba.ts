@@ -157,9 +157,11 @@ describe('Sin elegir antes el proveedor', () => {
     expect((await leer({ otro_papel: '7002' })).dudas).toContain('dos_papeles');
   });
 
-  it('a quien no ve precios, ni el precio del producto nuevo', async () => {
-    const deMarcos = await leer({}, marcos);
-    expect(JSON.stringify(deMarcos.lineas)).not.toMatch(/precioDelPapelCentimos/);
+  it('quien no ve precios no lee papeles: no le toca registrarlos', async () => {
+    const deMarcos = await apiQueLee({}).ejecutar(marcos, 'leer_albaran_con_fogon', {
+      fotos: [FOTO],
+    });
+    expect(elFallo(deMarcos)).toBe('sin_permiso');
   });
 });
 

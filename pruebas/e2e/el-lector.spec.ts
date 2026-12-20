@@ -297,8 +297,8 @@ async function conUnaCamara(page: Page, codigo: string | null) {
       Object.defineProperties(HTMLVideoElement.prototype, {
         srcObject: { configurable: true, set: () => undefined },
         readyState: { configurable: true, get: () => 4 },
-        videoWidth: { configurable: true, get: () => (lienzo as HTMLCanvasElement).width },
-        videoHeight: { configurable: true, get: () => (lienzo as HTMLCanvasElement).height },
+        videoWidth: { configurable: true, get: () => lienzo.width },
+        videoHeight: { configurable: true, get: () => lienzo.height },
         // Nunca dice que ha arrancado, como le pasa al de Linux: hay que leer igual.
         play: { configurable: true, value: () => new Promise(() => undefined) },
       });

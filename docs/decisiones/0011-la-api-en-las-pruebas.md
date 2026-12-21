@@ -67,6 +67,28 @@ construir**, no al servir, y las pruebas levantan lo ya construido. En integraci
 continua la variable se declara en el trabajo entero, que es más claro leyendo el
 flujo.
 
+## La cola, y lo que ya no espera nadie (21-dic)
+
+Como PGlite es una sola conexión, las transacciones van de una en una, en una cola
+(`base-de-datos/herramientas/la-cola-de-pglite.mjs`). Tenía un coste que no se veía: al
+abrir otra pantalla, el navegador corta lo que estaba pidiendo (el Panel pide un lote de
+consultas), y la API las seguía leyendo todas, para nadie, antes de atender a la pantalla
+nueva. Con seis navegadores a la vez, dos peticiones seguidas pasaban de los cinco segundos
+que espera una prueba, y caía una distinta cada vez.
+
+- **Una lectura cuyo navegador se ha ido se quita de la cola.** Es lo más parecido a
+  producción, donde cada petición tiene su conexión y una abandonada no hace esperar a otra.
+- **Un comando se hace siempre**, aunque nadie espere la respuesta: en producción se
+  guardaría igual.
+- **Medido** frenando cada transacción 0,7 segundos, con un solo navegador: saber quién ha
+  entrado, después de abrir otra pantalla, tardaba 6,3 segundos y ahora 1,9; y las dos
+  pruebas que fallaban de vez en cuando fallaban siempre, y ahora pasan.
+- **Cuatro navegadores a la vez en el ordenador, y no seis** (`playwright.config.ts`). El tope
+  lo pone la API: en un minuto, con cuatro se hicieron 948 y 944 transacciones y con seis 931 y
+  921 (dos vueltas de cada), y la espera media bajó de 340 a 138 milisegundos.
+- **Dos tandas de pruebas a la vez en el mismo ordenador** siguen dando rojos que no son de
+  nadie: el procesador no da para las dos. Se pasan de una en una.
+
 ## Lo que hay que saber si se toca
 
 - El fichero vive en `base-de-datos/herramientas/` y no en la raíz **por el

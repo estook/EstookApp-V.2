@@ -646,10 +646,11 @@ cocina los textos naranjas pasan a oscuro, para leerse a 7:1.
 
 **No entra ahora**: «Adjuntar factura» y la lista por días (la entrega 4), «Hacer un pedido» (5) y «Precios» (6).
 
-## 22 · La factura y la lista por días: la maqueta, por aprobar (21-dic)
+## 22 · La factura y la lista por días: la maqueta, aprobada (21-dic)
 
-**La entrega 4** (apartado 16). [La maqueta](../maquetas/compras-la-factura-y-los-dias.html), en ordenador y en móvil, **espera el sí de Richi: no
-hay nada programado**.
+**La entrega 4** (apartado 16). [La maqueta](../maquetas/compras-la-factura-y-los-dias.html), en ordenador y en móvil, **aprobada por Richi el
+21-dic, con «Reclamar»** y 1 € como mucho para medir la lectura. **Se programa en su propia PR, después de la del apartado 23.** Pide que sea más
+sencilla: **si la factura cuadra, no se revisa nada**, solo «Cuadra» y «Guardar»; lo demás sale únicamente cuando algo no cuadra.
 
 **Qué hay hoy**: en Facturas, «Apuntar una factura» pide escribir el número, la fecha y los importes, y marcar sus albaranes; dice si cuadra. **No
 guarda el papel**, no lo lee, una factura que no cuadra se queda así para siempre y, si te equivocas de albaranes, no se puede cambiar. «Todo lo
@@ -669,8 +670,8 @@ pedido y lo comprado» es una lista seguida, sin días.
    mismo proveedor el mismo día llevan la hora.
 7. **Lo que quedaba del apartado 16**: la factura se guarda 6 años tal como llegó, y los datos de una compra se descargan en PDF.
 
-**Lo que se le pregunta a Richi**: si quiere **«Reclamar»**, que abre su WhatsApp o su correo con el mensaje ya escrito y lo envía él. Es nuevo: no
-lo pidió. Se recomienda, porque sin eso Estook dice que te cobran de más y te deja a medias.
+**«Reclamar»**: Richi dijo que sí el 21-dic. Abre su WhatsApp o su correo con el mensaje ya escrito y lo envía él. Sin eso,
+Estook diría que te cobran de más y te dejaría a medias.
 
 **Lo que decidió la IA** (se puede cambiar antes de programar):
 
@@ -686,3 +687,51 @@ ocupan los PDF en el coste por local; y las facturas ya apuntadas, que siguen ig
 
 **Medir la lectura**, cuando se apruebe: una tanda de facturas inventadas, con **1 € como mucho** (la del albarán gastó unos 20 céntimos). No se ha
 gastado nada en la maqueta.
+
+## 23 · Compras, solo de quien las lleva, y el pedido en una sola página (21-dic)
+
+**Lo que vio Richi**: «Toca pedir hoy» › «Abrir» abre el panel de antes, a la derecha, y queda feo; **los cocineros no tienen que ver Compras**,
+salvo el pedido concreto al que les invita un jefe o un gerente, que les llega al chat y les avisa, lo rellenan y **no lo envían**; y el flujo de
+Compras es un poco lioso: más sencillo, no más complicado.
+
+### Construido: quién ve Compras (sin migración, con la API)
+
+**Compras es de quien envía pedidos**: jefe de cocina, gerente y los de arriba (`accion.enviar_pedidos`). **No se crea ningún permiso ni cambia el
+de nadie.** La pestaña ya lo pedía, pero un cocinero entraba por la dirección, el buscador, el Calendario, un botón suelto o el chat.
+
+- **El servidor lo niega**: la lista de pedidos, lo que toca hoy, la sugerencia, las compras y sus fotos, los proveedores (verlos, darlos de alta y
+  cambiarlos) y lo de siempre. El buscador no le devuelve pedidos, facturas ni proveedores, y el Calendario, ninguna entrega. Fogón, tampoco.
+- **La pantalla no lo enseña**: escribir la dirección de Compras lleva al Resumen de Almacén, y desaparecen «Registrar compra», «Hacer un pedido» y
+  «Pídeselo a…».
+- **La invitación llega por tres sitios**: la campana, el móvil y **el chat**, en su privado con quien se lo pide y con el pedido debajo para
+  abrirlo. **Un solo timbre**: el mensaje no suena aparte del aviso.
+- **El invitado ve ese pedido y nada más**: sin precios, sin la ficha del proveedor, sin enviar y sin cancelar. Al enviarlo el jefe, ya no lo cambia.
+- **Un hueco que se cierra**: quien estaba invitado podía cancelar el pedido, y cambiarlo ya enviado.
+
+**Lo que se queda, a propósito**: la regla de la base sobre los pedidos sigue siendo la del almacén, porque la cuenta de lo que ya viene de camino
+la lee también la cocina: sin ella, el almacén le diría que falta lo que ya está pedido. Lo que no se ve lo niega la API, que es por donde pasa todo.
+
+**El efecto rebote, mirado**: el Panel, «Lo que te falta», la campana, el resumen de la mañana, el Calendario, el buscador, el chat, Fogón (consultas
+y sugerencias), los botones rápidos y la puesta en marcha.
+
+### Por aprobar: el pedido, en una sola página
+
+[La maqueta](../maquetas/compras-el-pedido.html), en ordenador y en móvil. Es la entrega 5 (apartado 14), **más sencilla que la aprobada el 20-dic**:
+
+| Antes (20-dic)                                                | Ahora                                                       |
+| ------------------------------------------------------------- | ----------------------------------------------------------- |
+| A quién, qué día, cómo, los productos, enviar y «enviado»     | **Revisar y enviar**                                        |
+| Elegir entre la IA y a mano                                   | Se abre ya relleno con lo que falta, sin gastar             |
+| «Abrir» lleva al panel de la derecha y «Pedir», a una ventana | La misma página desde «Pedir», «Seguir» y «Hacer un pedido» |
+
+- **Un botón principal**: «Enviar el pedido». «Que lo rellene otro» y «Ajustar con Fogón» (2 créditos) son opcionales; lo demás, en los tres puntos.
+- **Se guarda solo.** Si se deja a medias, está en «Toca pedir hoy», con «Seguir».
+- **El cocinero invitado ve la misma página**, sin precios, y su botón es «Listo, avisar a Rosa».
+- **Cómo lo hacen otros**: la guía de [Choco](https://choco.com/uploads/images/Choco_Starter_Guide.pdf) es elegir proveedor, poner productos, el día y
+  enviar; [Lightspeed](https://o-series-support.lightspeedhq.com/hc/en-us/articles/31329447052699-Accessing-recommended-orders) rellena el pedido con
+  lo que está por debajo del mínimo. Aquí es lo mismo, sin tener que pedir la recomendación.
+
+**Lo que decidió la IA** (se puede cambiar): el mensaje del chat va a nombre de quien invita; quien no está en el chat del local recibe solo el aviso;
+«Seguir» en vez de «Abrir» y «Por enviar» en vez de «Sin enviar», en la maqueta; y quitar la elección entre la IA y a mano.
+
+**No se programa hasta que Richi la apruebe.** Hasta entonces, el pedido se sigue abriendo en el panel de siempre.

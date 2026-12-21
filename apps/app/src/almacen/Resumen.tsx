@@ -478,7 +478,8 @@ function LineaDeAtencion({
   const agota = cuandoSeAgota(producto.seAgotaEn, producto.diasDeCobertura);
   const { permisos } = usarSesion();
   const navegar = useNavigate();
-  const puedePedir = puedeEditar(permisos, 'app.almacen');
+  // Cuánto pedir, y a quién, a quien lleva las compras (0199, 23). A la cocina, lo que queda.
+  const puedePedir = puedeEditar(permisos, 'accion.enviar_pedidos');
   const [porQue, setPorQue] = useState(false);
 
   const cuanto =
@@ -507,7 +508,7 @@ function LineaDeAtencion({
         </span>
       </button>
 
-      {producto.sugerencia !== null && (
+      {producto.sugerencia !== null && puedePedir && (
         <div className="flex flex-wrap items-center justify-between gap-e2">
           <p className="min-w-0 text-secundario">
             {/* Como se pide, en cajas enteras: «Pide 2 × Caja 10 kg», no «13,6 kg». */}
@@ -532,7 +533,7 @@ function LineaDeAtencion({
             </button>
           </p>
           {/* Y el botón que hace algo con el aviso: pedírselo a su proveedor. */}
-          {producto.proveedorId !== null && puedePedir && (
+          {producto.proveedorId !== null && (
             <Boton
               tono="principal"
               onClick={() => {

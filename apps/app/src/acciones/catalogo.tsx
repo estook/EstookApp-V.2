@@ -174,7 +174,8 @@ export const ACCIONES: readonly Accion[] = [
     nombre: 'Añadir un proveedor',
     queHace: 'Su ficha: cuándo reparte, cómo se le pide y a quién llamar',
     icono: IconoOrganizacion,
-    permiso: { cual: 'app.almacen', como: 'editar' },
+    // Compras, entera, de quien las lleva (0199, 23).
+    permiso: { cual: 'accion.enviar_pedidos', como: 'editar' },
     ir: '/almacen/compras/proveedores?hacer=nuevo',
   },
   // ── M7 · las compras ─────────────────────────────────────────────────────
@@ -184,7 +185,7 @@ export const ACCIONES: readonly Accion[] = [
     nombre: 'Hacer un pedido',
     queHace: 'Eliges a quién, y empieza por lo que Estook le pediría hoy',
     icono: IconoAnadir,
-    permiso: { cual: 'app.almacen', como: 'editar' },
+    permiso: { cual: 'accion.enviar_pedidos', como: 'editar' },
     ir: '/almacen/compras/pedidos?hacer=nuevo',
   },
   {
@@ -193,7 +194,7 @@ export const ACCIONES: readonly Accion[] = [
     nombre: 'Registrar compra',
     queHace: 'Lo que ha llegado: de un pedido, con una foto o a mano',
     icono: IconoReparto,
-    permiso: { cual: 'app.almacen', como: 'editar' },
+    permiso: { cual: 'accion.enviar_pedidos', como: 'editar' },
     // La registra quien ve los precios de compra: vienen en el papel (0199, apartado 21).
     ademas: { cual: 'dato.precio_de_compra', como: 'editar' },
     ir: '/almacen/compras/pedidos?registrar=que',

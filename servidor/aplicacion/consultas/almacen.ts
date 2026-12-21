@@ -1633,7 +1633,7 @@ export const misProveedores = consulta<
 >({
   nombre: 'mis_proveedores',
   entrada: z.object({ incluir_desactivados: z.coerce.boolean().optional() }).strict(),
-  exige: 'app.almacen',
+  exige: 'accion.enviar_pedidos',
 
   async ejecutar(contexto, entrada) {
     const localId = elLocal(contexto);

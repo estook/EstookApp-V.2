@@ -139,20 +139,23 @@ describe('registrar una compra a mano', () => {
     expect(productos.find((p) => p.id === pan)?.precioCentimos).toBe(160);
   });
 
-  it('a quién se le compra, por lo último; y lo de siempre, sin precios para quien no los ve', async () => {
+  it('a quién se le compra, por lo último; y nada de esto a la cocina (0199, 23)', async () => {
     const quienes = losDatos<{
       proveedores: { nombre: string; ultima: { fecha: string; papel: string } | null }[];
       hoy: string;
-    }>(await api.consultar(marcos, 'a_quien_se_compra', {}));
+    }>(await api.consultar(rosa, 'a_quien_se_compra', {}));
     expect(quienes.proveedores[0]).toMatchObject({ nombre: 'Mercacentro' });
     expect(quienes.proveedores[0]?.ultima?.fecha).toBe(quienes.hoy);
 
-    const suyo = losDatos<{ productos: Record<string, unknown>[]; puedeVerPrecios: boolean }>(
-      await api.consultar(marcos, 'lo_de_siempre', { proveedor_id: mercacentro }),
+    const suyo = losDatos<{ productos: Record<string, unknown>[] }>(
+      await api.consultar(rosa, 'lo_de_siempre', { proveedor_id: mercacentro }),
     );
-    expect(suyo.puedeVerPrecios).toBe(false);
     expect(suyo.productos[0]).toMatchObject({ nombre: 'Leche de Mercacentro', hay: 23 });
-    for (const p of suyo.productos) expect(p).not.toHaveProperty('precioCentimos');
+
+    expect(elFallo(await api.consultar(marcos, 'a_quien_se_compra', {}))).toBe('sin_permiso');
+    expect(
+      elFallo(await api.consultar(marcos, 'lo_de_siempre', { proveedor_id: mercacentro })),
+    ).toBe('sin_permiso');
   });
 
   it('otra empresa no ve nada de esto', async () => {

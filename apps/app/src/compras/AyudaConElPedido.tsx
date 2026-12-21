@@ -13,7 +13,7 @@ import { usarRefrescarCompras } from '../ganchos/usarRefrescarCompras.ts';
  * ese momento para hacer la compra» (Richi, 27-sep). Dos caras:
  *
  *   · **Quien lo manda** pide ayuda a alguien del almacén: le llega al momento a la
- *     campana y, de fábrica, al correo. Aquí ve a quién se lo ha pedido y quién ha
+ *     campana, al móvil y al chat (0199, 23). Aquí ve a quién se lo ha pedido y quién ha
  *     terminado.
  *   · **Quien ayuda** ve arriba del pedido quién se lo ha pedido, lo rellena y pulsa
  *     «Listo»: a quien se lo pidió le llega que ya lo puede mandar.
@@ -192,7 +192,7 @@ function ElegirQuienAyuda({
     >
       <div className="flex flex-col gap-e3">
         <p className="text-secundario text-texto-suave">
-          Le llega al momento, también por correo. Lo rellena y te avisa; lo mandas tú.
+          Le llega un mensaje tuyo y un aviso. Lo rellena y te avisa; lo envías tú.
         </p>
         {error !== null && <ErrorEnCristiano error={error} />}
         <ul className="flex flex-col gap-e2">

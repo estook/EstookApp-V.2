@@ -147,6 +147,11 @@ export function Productos({
 
   const puedeTocar = puedeEditar(permisos, 'app.almacen');
   const puedeContar = puedeEditar(permisos, 'accion.cerrar_recuento');
+  // Registrar una compra, quien lleva las compras y ve sus precios (0199, 21 y 23).
+  const puedeRegistrar =
+    puedeTocar &&
+    puedeEditar(permisos, 'accion.enviar_pedidos') &&
+    puedeEditar(permisos, 'dato.precio_de_compra');
 
   /** A la vista de inventario, que vive en Movimientos. */
   function alRecuento() {
@@ -530,7 +535,7 @@ export function Productos({
                   </Boton>
                 )}
                 {/* Lo que ha llegado se apunta igual desde aquí que desde Compras (0199). */}
-                {puedeTocar && (
+                {puedeRegistrar && (
                   <Boton
                     tono="secundario"
                     icono={<IconoReparto size={18} />}

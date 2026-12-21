@@ -282,6 +282,31 @@ describe('pedir ayuda con un pedido', () => {
     expect(fila?.correo).toBe('mandado');
   });
 
+  it('y al chat, en su privado con quien se lo pide y con el pedido para abrirlo (0199, 23)', async () => {
+    losDatos(await api.ejecutar(marcos, 'abrir_el_chat', {}));
+    const [suyo] = await comoDuena<{ canal: string; cuantos: number }>(
+      `select m.canal_id as canal, count(*) over ()::int as cuantos
+         from estook.mensaje m join estook.canal c on c.id = m.canal_id
+        where c.tipo = 'privado' and m.tarjeta ->> 'id' = $1`,
+      [delRosa],
+    );
+    expect(suyo?.cuantos).toBe(1);
+    const conversacion = losDatos<{
+      mensajes: {
+        texto: string | null;
+        tarjeta: { pedido: { proveedor: string } | null } | null;
+      }[];
+    }>(await api.consultar(marcos, 'un_canal', { canal_id: suyo?.canal ?? '' }));
+    const ultimo = conversacion.mensajes.at(-1);
+    expect(ultimo?.texto).toContain('¿Me rellenas este pedido a Frutas Avisos?');
+    expect(ultimo?.tarjeta?.pedido?.proveedor).toBe('Frutas Avisos');
+    // Un solo timbre: el del aviso. El mensaje no apunta otro para el móvil.
+    const timbres = await comoDuena(`select 1 from estook.chat_al_movil where canal_id = $1`, [
+      suyo?.canal,
+    ]);
+    expect(timbres).toEqual([]);
+  });
+
   it('el invitado sabe quién se lo ha pedido, y no puede pedir ayuda él', async () => {
     const ayuda = losDatos<{ puedePedirAyuda: boolean; aMi: { quien: string } | null }>(
       await api.consultar(marcos, 'ayuda_con_el_pedido', { pedido_id: delRosa }),

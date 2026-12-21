@@ -95,6 +95,8 @@ Buenos dias, Sara
 
 **Qué no ve:** **ningún importe.** Ni coste de línea, ni coste total, ni margen, ni precio recomendado. **Esa columna no existe para él**, tampoco en la respuesta del servidor. La pantalla de cocina del TPV es igual: platos, tiempos y notas, sin un precio.
 
+**Compras no la ve**: ni la pestaña, ni los pedidos, ni los proveedores, ni las entregas del Calendario. Solo **el pedido al que le invita** el jefe de cocina o el gerente: le llega a la campana, al móvil y al chat, lo rellena sin precios y avisa. **No lo envía ni lo cancela**, y ya enviado no lo cambia (Richi, 21-dic; [0199](../decisiones/0199-la-lista-del-19-dic.md), apartado 23).
+
 **Y como el camarero:** ficha, apunta mermas sin ver lo que valen y ve **sus** horas. Las de sus compañeros, no.
 
 ## 1.5 Jefe de sala
@@ -166,7 +168,7 @@ Dos cosas distintas, con dos reglas distintas ([decisión 0025](../decisiones/00
 
 ## 1.11 Los avisos del Calendario
 
-Los publica quien puede editar el Calendario —gerente, jefes—, y **elige qué roles los ven**: toda la plantilla, solo la cocina, solo la sala. Lo filtra la base de datos, como las horas. Lo que publican los módulos —entregas, caducidades, turnos— lo ve quien ve ese módulo: una entrega, quien lleva compras y el almacén; un turno, su dueño y quien lleva a esa persona ([decisión 0031](../decisiones/0031-el-calendario-recoge-lo-de-todos.md)).
+Los publica quien puede editar el Calendario —gerente, jefes—, y **elige qué roles los ven**: toda la plantilla, solo la cocina, solo la sala. Lo filtra la base de datos, como las horas. Lo que publican los módulos —entregas, caducidades, turnos— lo ve quien ve ese módulo: una entrega, quien lleva compras; un turno, su dueño y quien lleva a esa persona ([decisión 0031](../decisiones/0031-el-calendario-recoge-lo-de-todos.md)).
 
 **Desde la reorganización del 11-nov-2026** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.1; Plan, M14), **construido en la Ampliación 4** ([0153](../decisiones/0153-la-ampliacion.md), sección 18): quien pone un recordatorio en Calendario › Equipo es **el gerente, los jefes o RRHH** (quien edita el Calendario), y elige si es **general, solo de sala o solo de cocina**; ese grupo recibe el aviso a la hora que se elija, y cada día si son varios. **Cada empleado tiene sus notas personales**, con recordatorio si quiere: **no las ve nadie más, tampoco el gerente**. Y **las vacaciones**: los jefes se las ponen a su equipo, o el empleado las pide y su jefe las valida o propone otros días; cada uno ve su saldo y nadie el de otro, salvo quien lleva a esa persona.
 

@@ -90,6 +90,8 @@ export const loQueViene = consulta<{ dias?: number | undefined }, SalidaLoQueVie
              se_repite::int[] as se_repite, titulo, detalle, ir, grupo, hecho
         from estook.evento_de_calendario
        where local_id = ${localId}
+         -- Las entregas y los repartos, a quien lleva las compras (0199, 23).
+         and (capa <> 'entrega' or estook.puede_ver('accion.enviar_pedidos', ${localId}::uuid))
          and dia <= ${hasta}::date
          and coalesce(hasta_el, case when se_repite is null then dia end, ${hasta}::date) >= ${hoy}::date
        order by dia

@@ -84,9 +84,9 @@ function desdeLosDatos(datos: UnPedido): Cambios {
  * La ficha de un pedido (M7) · `borrador → mandado → recibido`.
  *
  * Todo lo que se hace con un pedido está aquí, en el orden en que se hace:
- * cambiar lo que lleva, mandarlo, recibirlo. Y lo que no se puede hacer se dice
- * con su porqué, en vez de esconder el botón: un cocinero hace el borrador, y
- * **mandarlo lo hace quien puede comprometer el dinero del local** (0032).
+ * cambiar lo que lleva, mandarlo, recibirlo. **Mandarlo lo hace quien puede comprometer
+ * el dinero del local** (0032): a quien le han pedido rellenarlo solo le sale lo suyo, que
+ * es poner lo que falta y avisar (0199, 23).
  *
  * ── Estook no manda el pedido por su cuenta ──────────────────────────────────
  *
@@ -140,13 +140,12 @@ export function FichaDePedido({
   // no recuerda que `datos` estaba leído.
   const pedidoLeido: UnPedido = datos;
   const abierto = pedido.estado === 'borrador' || pedido.estado === 'enviado';
-  const sePuedeCambiar = abierto && datos.puedeTocar;
+  // Quien ayuda lo rellena mientras es un borrador; uno ya mandado, quien lo puede mandar (0199, 23).
+  const lleva = datos.puedeEnviar;
+  const sePuedeCambiar = datos.puedeTocar && (pedido.estado === 'borrador' || (abierto && lleva));
   const actual = cambios ?? desdeLosDatos(datos);
   const hayCambios = cambios !== null;
-  const puedeCancelar =
-    abierto &&
-    ((pedido.estado === 'borrador' && datos.puedeTocar) ||
-      (pedido.estado === 'enviado' && datos.puedeEnviar));
+  const puedeCancelar = abierto && lleva;
 
   function cambiar(que: (antes: Cambios) => Cambios) {
     setNoticia(null);
@@ -211,22 +210,28 @@ export function FichaDePedido({
               {NOMBRE_DEL_ESTADO_DEL_PEDIDO[pedido.estado]}
             </Etiqueta>
             {pedido.origen === 'sugerencia' && <Etiqueta tono="info">Sugerido por Estook</Etiqueta>}
-            <span className="ml-auto">
-              <AlChat tarjeta={{ tipo: 'pedido', id: pedido.id }} />
-            </span>
+            {lleva && (
+              <span className="ml-auto">
+                <AlChat tarjeta={{ tipo: 'pedido', id: pedido.id }} />
+              </span>
+            )}
           </div>
 
           <dl className="flex flex-col">
             <Dato que="Proveedor">
-              <button
-                type="button"
-                className="underline decoration-borde-fuerte underline-offset-2 hover:decoration-texto"
-                onClick={() => {
-                  proveedor.abrir(datos.proveedor.id);
-                }}
-              >
-                {datos.proveedor.nombre}
-              </button>
+              {lleva ? (
+                <button
+                  type="button"
+                  className="underline decoration-borde-fuerte underline-offset-2 hover:decoration-texto"
+                  onClick={() => {
+                    proveedor.abrir(datos.proveedor.id);
+                  }}
+                >
+                  {datos.proveedor.nombre}
+                </button>
+              ) : (
+                datos.proveedor.nombre
+              )}
             </Dato>
             {abierto && (
               <Dato que="Llega">
@@ -239,7 +244,7 @@ export function FichaDePedido({
                 )}
               </Dato>
             )}
-            {datos.proveedor.comoSeLePide !== null && abierto && (
+            {datos.proveedor.comoSeLePide !== null && abierto && lleva && (
               <Dato que="Cómo se le pide">{datos.proveedor.comoSeLePide}</Dato>
             )}
             <Dato que="Lo hizo">
@@ -412,7 +417,7 @@ export function FichaDePedido({
           )}
 
           {/* Lo que Estook no sabe, contado a Fogón (0098): un evento, un puente. */}
-          {sePuedeCambiar && pedido.estado === 'borrador' && (
+          {sePuedeCambiar && lleva && pedido.estado === 'borrador' && (
             <AjustarConFogon
               pedidoId={pedido.id}
               lineas={actual.lineas}
@@ -561,7 +566,7 @@ export function FichaDePedido({
         )}
 
         {/* ── Lo que llegó ─────────────────────────────────────────────── */}
-        {datos.albaranes.length > 0 && (
+        {lleva && datos.albaranes.length > 0 && (
           <section className="flex flex-col gap-e2">
             <h3 className="text-seccion font-semibold">Lo que llegó</h3>
             <ul className="flex flex-col rounded-medio border border-borde">
@@ -671,13 +676,8 @@ function Mandar({
     );
   }
 
-  if (!datos.puedeEnviar) {
-    return pedido.estado === 'borrador' ? (
-      <Aviso tono="info" titulo="Queda en borrador">
-        Lo manda quien puede mandar pedidos: le sale en Compras. Si corre prisa, díselo.
-      </Aviso>
-    ) : null;
-  }
+  // Quien ayuda no lo manda: arriba tiene «Listo», que avisa a quien se lo pidió.
+  if (!datos.puedeEnviar) return null;
 
   if (vacio) {
     return (

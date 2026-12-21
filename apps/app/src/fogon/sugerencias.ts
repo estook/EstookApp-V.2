@@ -11,6 +11,8 @@ export interface Sugerencia {
   readonly texto: string;
   /** Solo para quien ve importes y costes. */
   readonly conDinero?: true;
+  /** Solo para quien lleva las compras (0199, 23). */
+  readonly conCompras?: true;
 }
 
 const DE_SIEMPRE: readonly Sugerencia[] = [
@@ -21,14 +23,14 @@ const DE_SIEMPRE: readonly Sugerencia[] = [
 const POR_APP: Readonly<Record<string, readonly Sugerencia[]>> = {
   '': [
     { texto: '¿Qué tengo que atender hoy?' },
-    { texto: '¿Qué llega hoy y qué tengo que pedir?' },
+    { texto: '¿Qué llega hoy y qué tengo que pedir?', conCompras: true },
     { texto: '¿Cómo voy con mis objetivos esta semana?', conDinero: true },
     { texto: '¿Qué caduca hoy o mañana?' },
   ],
   almacen: [
     { texto: '¿Qué está bajo mínimo o agotado?' },
     { texto: '¿Qué caduca pronto?' },
-    { texto: '¿Qué tengo que pedir hoy, y a quién?' },
+    { texto: '¿Qué tengo que pedir hoy, y a quién?', conCompras: true },
     { texto: '¿Cuánto vale lo que tengo en el almacén?', conDinero: true },
   ],
   escandallos: [
@@ -49,7 +51,13 @@ const POR_APP: Readonly<Record<string, readonly Sugerencia[]>> = {
 };
 
 /** Las de la app en la que estás (`almacen/compras` → Almacén), según lo que ves. */
-export function lasSugerencias(app: string, veDinero: boolean): readonly Sugerencia[] {
+export function lasSugerencias(
+  app: string,
+  veDinero: boolean,
+  llevaCompras: boolean,
+): readonly Sugerencia[] {
   const todas = POR_APP[app] ?? DE_SIEMPRE;
-  return todas.filter((s) => veDinero || s.conDinero !== true).slice(0, 4);
+  return todas
+    .filter((s) => (veDinero || s.conDinero !== true) && (llevaCompras || s.conCompras !== true))
+    .slice(0, 4);
 }

@@ -30,15 +30,15 @@ const PANTALLAS = [
   '#/almacen/resumen',
   '#/almacen/productos/todo',
   '#/almacen/movimientos/todo',
-  '#/almacen/compras/pedidos',
-  '#/almacen/compras/pedidos?ver=todo',
   '#/calendario',
   '#/servicio',
   '#/ajustes/aparato',
 ] as const;
 
-/** Las de quien registra las compras: el jefe de cocina o el gerente. */
+/** Las de quien lleva las compras: la cocina no las ve (0199, 23). */
 const PANTALLAS_DEL_JEFE = [
+  '#/almacen/compras/pedidos',
+  '#/almacen/compras/pedidos?ver=todo',
   '#/almacen/compras/pedidos?registrar=que',
   '#/almacen/compras/pedidos?registrar=mano',
 ] as const;

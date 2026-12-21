@@ -148,12 +148,12 @@ describe('el buscador encuentra pedidos y facturas', () => {
     expect(pedido?.subtitulo).toBe('Borrador');
   });
 
-  it('el cocinero encuentra el pedido, pero no la factura: es dinero', async () => {
-    const encontrados = await buscar(marcos, 'zubiri');
-    expect(encontrados.some((e) => e.id === pedidoId)).toBe(true);
-    expect(encontrados.some((e) => e.tipo === 'factura')).toBe(false);
-    // Y por el número de la factura, tampoco.
-    expect((await buscar(marcos, '871')).some((e) => e.tipo === 'factura')).toBe(false);
+  it('el cocinero no encuentra nada de Compras: ni el pedido, ni la factura, ni el proveedor', async () => {
+    const deCompras = ['pedido', 'factura', 'proveedor'];
+    for (const texto of ['zubiri', '871']) {
+      const encontrados = await buscar(marcos, texto);
+      expect(encontrados.filter((e) => deCompras.includes(e.tipo))).toEqual([]);
+    }
   });
 
   it('la camarera, sin Almacén, no encuentra ni uno ni otra', async () => {

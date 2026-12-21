@@ -64,7 +64,8 @@ export function Compras({ vista }: { readonly vista: string }) {
   const [nuevoPara, setNuevoPara] = useState<string | null>(null);
 
   const conPrecios = puedeVer(permisos, 'dato.precio_de_compra');
-  const puedeTocar = puedeEditar(permisos, 'app.almacen');
+  // Aquí solo entra quien lleva las compras (0199, 23); un pedido suelto, el que han pedido rellenar.
+  const puedeTocar = puedeEditar(permisos, 'accion.enviar_pedidos');
   // Registrar una compra, quien ve sus precios: vienen en el papel (0199, apartado 21).
   const puedeRegistrar = puedeTocar && puedeEditar(permisos, 'dato.precio_de_compra');
 

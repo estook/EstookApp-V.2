@@ -517,6 +517,11 @@ export const unCanal = consulta<EntradaUnCanal, SalidaUnCanal>({
               from estook.pedido_de_compra p
               join estook.proveedor pr on pr.id = p.proveedor_id
              where p.id = any (${comoLista(deTipo('pedido'))}::text::uuid[])
+               -- De quien lleva las compras, o al que se lo han pedido rellenar (0199, 23).
+               and (estook.puede_ver('accion.enviar_pedidos', p.local_id) or exists (
+                     select 1 from estook.invitacion_a_pedido i
+                      where i.pedido_id = p.id and i.persona_id = ${contexto.personaId}::uuid
+                   ))
           `;
     const productos =
       deTipo('producto').length === 0

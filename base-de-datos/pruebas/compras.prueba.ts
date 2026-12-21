@@ -121,21 +121,17 @@ describe('la ficha del proveedor', () => {
     expect(await titulosDeLoQueViene(rosa)).toContain('entrega: Reparte Makro M7');
   });
 
-  it('un cocinero ve la ficha y no ve el mínimo ni los portes: no le llegan', async () => {
-    const ficha = losDatos<{ proveedor: Record<string, unknown> }>(
-      await api.consultar(marcos, 'un_proveedor', { proveedor_id: makro }),
-    );
-    expect(ficha.proveedor['diasDeReparto']).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    expect('pedidoMinimoCentimos' in ficha.proveedor).toBe(false);
-    expect('portesCentimos' in ficha.proveedor).toBe(false);
-  });
-
-  it('y si intenta poner el mínimo, se le dice que no', async () => {
-    const intento = await api.ejecutar(marcos, 'crear_proveedor', {
-      nombre: 'Proveedor de Marcos',
-      pedido_minimo_centimos: 5_000,
-    });
-    expect(elFallo(intento)).toBe('sin_permiso');
+  it('un cocinero no ve los proveedores ni sus repartos, ni puede dar uno de alta (0199, 23)', async () => {
+    for (const [consulta, entrada] of [
+      ['un_proveedor', { proveedor_id: makro }],
+      ['mis_proveedores', {}],
+    ] as const) {
+      expect(elFallo(await api.consultar(marcos, consulta, entrada)), consulta).toBe('sin_permiso');
+    }
+    expect(
+      elFallo(await api.ejecutar(marcos, 'crear_proveedor', { nombre: 'Proveedor de Marcos' })),
+    ).toBe('sin_permiso');
+    expect((await titulosDeLoQueViene(marcos)).filter((t) => t.startsWith('entrega'))).toEqual([]);
   });
 
   it('la pantalla corta de M6 guarda sin borrar lo que puso la ficha entera', async () => {
@@ -277,11 +273,27 @@ describe('un pedido recorre el ciclo, y el inventario cuadra', () => {
       canal: 'whatsapp',
     });
     expect(elFallo(intento)).toBe('sin_permiso');
+    // Ni cancelarlo, aunque sea un borrador: decidir que no se pide no es rellenarlo (0199, 23).
+    expect(
+      elFallo(
+        await api.ejecutar(marcos, 'cancelar_pedido', { pedido_id: pedidoId, motivo: 'Ya no' }),
+      ),
+    ).toBe('sin_permiso');
 
     const mandado = losDatos<{ llegaEl: string }>(
       await api.ejecutar(rosa, 'enviar_pedido', { pedido_id: pedidoId, canal: 'whatsapp' }),
     );
     expect(mandado.llegaEl).toBe(manana);
+
+    // Mandado, el invitado ya no lo cambia: el proveedor lo está preparando (0199, 23).
+    expect(
+      elFallo(
+        await api.ejecutar(marcos, 'cambiar_pedido', {
+          pedido_id: pedidoId,
+          lineas: [{ producto_id: aceite, cantidad: 9 }],
+        }),
+      ),
+    ).toBe('sin_permiso');
   });
 
   it('la entrega sale en el Calendario, y tapa al reparto genérico de ese día', async () => {
@@ -848,12 +860,18 @@ describe('quién ve qué', () => {
     ).toBe('no_existe');
   });
 
-  it('el cocinero ve solo los pedidos a los que le invitan, sin un total', async () => {
-    const lista = losDatos<{ pedidos: Record<string, unknown>[] }>(
-      await api.consultar(marcos, 'mis_pedidos', { vista: 'todos' }),
-    );
-    expect(lista.pedidos.length).toBeGreaterThan(0);
-    expect(lista.pedidos.some((p) => 'totalCentimos' in p)).toBe(false);
+  it('el cocinero no ve ninguna lista de Compras, tampoco con una invitación (0199, 23)', async () => {
+    for (const [consulta, entrada] of [
+      ['mis_pedidos', { vista: 'todos' }],
+      ['compras_de_hoy', {}],
+      ['sugerencia_de_pedido', { proveedor_id: makro }],
+      ['mis_albaranes', {}],
+      ['a_quien_se_compra', {}],
+      ['lo_de_siempre', { proveedor_id: makro }],
+      ['mis_facturas', {}],
+    ] as const) {
+      expect(elFallo(await api.consultar(marcos, consulta, entrada)), consulta).toBe('sin_permiso');
+    }
   });
 });
 

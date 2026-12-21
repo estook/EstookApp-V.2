@@ -293,13 +293,14 @@ export const cambiarPedido = comando<EntradaCambiarPedido, { pedidoId: string; l
     const pedido = await elPedidoBloqueado(contexto, entrada.pedido_id);
     if (!estaAbierto(pedido.estado)) throw yaEstaCerrado(pedido);
 
-    // Quien no manda pedidos, solo el que le han pedido rellenar (19-oct).
+    // Quien no manda pedidos, solo el que le han pedido rellenar (19-oct), **y mientras no se haya
+    // mandado**: cambiar uno que ya tiene el proveedor es cosa de quien lo mandó (0199, 23).
     const [puede] = await contexto.sql<{ puede: boolean }[]>`
       select estook.puede_editar('accion.enviar_pedidos', ${pedido.localId}::uuid)
-             or exists (
+             or (${pedido.estado} = 'borrador' and exists (
                select 1 from estook.invitacion_a_pedido i
                 where i.pedido_id = ${pedido.id} and i.persona_id = ${contexto.personaId}::uuid
-             ) as puede
+             )) as puede
     `;
     if (puede?.puede !== true) {
       throw new FalloDeAplicacion('sin_permiso', {
@@ -488,29 +489,17 @@ export type EntradaCancelarPedido = z.infer<typeof entradaCancelarPedido>;
 /**
  * Cancelar un pedido. Nada se borra: queda cancelado, con quién, cuándo y por qué.
  *
- * Un borrador lo cancela quien lleva Almacén. **Uno ya mandado, solo quien
- * puede mandar**: el proveedor ya lo está preparando, y cancelarlo es tan serio
- * como mandarlo.
+ * **Solo quien puede mandar pedidos**, también un borrador (0199, 23): a quien le han
+ * pedido rellenarlo no le toca decidir que ya no se pide.
  */
 export const cancelarPedido = comando<EntradaCancelarPedido, { pedidoId: string }>({
   nombre: 'cancelar_pedido',
   entrada: entradaCancelarPedido,
-  exige: 'app.almacen',
+  exige: 'accion.enviar_pedidos',
 
   async ejecutar(contexto, entrada) {
     const pedido = await elPedidoBloqueado(contexto, entrada.pedido_id);
     if (!estaAbierto(pedido.estado)) throw yaEstaCerrado(pedido);
-
-    if (pedido.estado === 'enviado') {
-      const puede = await contexto.sql<{ puede: boolean }[]>`
-        select estook.puede_editar('accion.enviar_pedidos', ${pedido.localId}::uuid) as puede
-      `;
-      if (puede[0]?.puede !== true) {
-        throw new FalloDeAplicacion('sin_permiso', {
-          porque: 'Ese pedido ya está mandado. Cancelarlo lo hace quien puede mandar pedidos.',
-        });
-      }
-    }
 
     await contexto.sql`
       update estook.pedido_de_compra

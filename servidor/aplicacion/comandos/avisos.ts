@@ -5,10 +5,12 @@ import {
   TIPOS_DE_AVISO,
   avisoDeInvitacion,
   avisoDePedidoListo,
+  mensajeDeInvitacion,
   type TipoDeAviso,
 } from '@estook/dominio';
 import { elLocalDeLaSesion, laOrganizacionDeLaSesion } from '../alta.ts';
 import { avisar, dondeEsta, quienesPuedenRecibir } from '../avisos.ts';
+import { mandarElPedidoPorPrivado } from '../chat.ts';
 import { elPedidoBloqueado } from '../compras.ts';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
 import { comoLista } from '../listas.ts';
@@ -167,8 +169,9 @@ export const entradaPedirAyuda = z
 /**
  * «Te han invitado a hacer este pedido» (entrega 2 de M7).
  *
- * Quien lo puede mandar pide a alguien del almacén que lo rellene —con prisa, casi
- * siempre: le llega a la campana y, de fábrica, también al correo—. Quien lo rellena
+ * Quien lo puede mandar pide a alguien del almacén que lo rellene —no está en el local, o se
+ * tiene que ir a medias—: le llega a la campana, al móvil y **al chat, con el pedido para
+ * abrirlo**, que es su única puerta: la zona de Compras no la ve (0199, 23). Quien lo rellena
  * no lo puede mandar: pulsa «Listo» y lo manda quien se lo pidió. **Solo a quien
  * lleva el almacén en ese local**: pedir ayuda no da permisos a nadie.
  */
@@ -226,6 +229,13 @@ export const pedirAyudaConElPedido = comando<
       },
       aQuien,
     );
+    // Y por el chat, con el pedido para abrirlo (0199, 23).
+    await mandarElPedidoPorPrivado(contexto, {
+      localId: pedido.localId,
+      pedidoId: pedido.id,
+      texto: mensajeDeInvitacion(proveedor),
+      aQuien: aQuien.map((q) => q.personaId),
+    });
 
     await contexto.sql`
       select estook.anotar(

@@ -239,11 +239,10 @@ describe('La foto, 3 meses', () => {
     expect(deRosa.hojas.map((h) => h.pagina)).toEqual([1, 2]);
     expect(deRosa.hojas[0]?.enlace).toMatch(/^data:image\/jpeg;base64,/);
 
-    // El cocinero ve la compra, pero no la foto: lleva los precios escritos.
-    const deMarcos = losDatos<{ hojas: unknown[] }>(
-      await api.consultar(marcos, 'un_albaran', { albaran_id: hecho.albaranId }),
-    );
-    expect(deMarcos.hojas).toEqual([]);
+    // El cocinero no ve ni la compra ni su foto (0199, 23).
+    expect(
+      elFallo(await api.consultar(marcos, 'un_albaran', { albaran_id: hecho.albaranId })),
+    ).toBe('sin_permiso');
   });
 
   it('nadie de otro negocio la ve, ni puede unirla a lo suyo', async () => {

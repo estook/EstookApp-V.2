@@ -50,6 +50,7 @@ export function ConversacionConFogon({
   const { permisos } = usarSesion();
   const final = useRef<HTMLDivElement>(null);
   const veDinero = puedeVer(permisos, 'dato.precio_de_compra') || puedeVer(permisos, 'dato.ventas');
+  const llevaCompras = puedeVer(permisos, 'accion.enviar_pedidos');
 
   useEffect(() => {
     final.current?.scrollIntoView({ block: 'end' });
@@ -66,7 +67,7 @@ export function ConversacionConFogon({
           </p>
         </div>
         <ul aria-label="Puedes preguntarle" className="flex w-full max-w-[26rem] flex-col gap-e2">
-          {lasSugerencias(app, veDinero).map((s) => (
+          {lasSugerencias(app, veDinero, llevaCompras).map((s) => (
             <li key={s.texto}>
               <button
                 type="button"

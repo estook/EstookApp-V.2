@@ -295,6 +295,7 @@ export function puedeTenerElIndicador(
  */
 export const LO_QUE_PIDE_EL_AVISO: Readonly<Record<TipoDeAviso, readonly Permiso[]>> = {
   'pedido.empezado': ['accion.enviar_pedidos'],
+  // Este llega también a quien ayudó a rellenarlo, que puede no llevar las compras.
   'pedido.mandado': ['app.almacen'],
   'pedido.invitacion': ['app.almacen'],
   'pedido.listo': ['accion.enviar_pedidos'],
@@ -323,9 +324,10 @@ export const LO_QUE_PIDE_EL_AVISO: Readonly<Record<TipoDeAviso, readonly Permiso
   // ── I (0070) ──
   // «Entras en cinco minutos», a quien ficha: es su turno.
   'turno.entras': ['accion.fichar'],
-  // Lo que caduca y el pedido que no llega, a quien lleva el almacén y recibe.
+  // Lo que caduca, a quien lleva el almacén. El pedido que no llega, a quien lleva las compras y
+  // puede reclamarlo: la cocina no ve los pedidos (0199, 23).
   'lote.caduca': ['app.almacen'],
-  'pedido.no_llega': ['app.almacen'],
+  'pedido.no_llega': ['accion.enviar_pedidos'],
   // Un fichaje del aparato que no se ha podido apuntar, a quien lleva el equipo.
   'fichaje.sin_apuntar': ['app.equipo'],
   // Lo que te falta confirmar del chat es tuyo, como tu horario (C2 · 0075).

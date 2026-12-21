@@ -161,7 +161,7 @@ export const COMO_ES_EL_AVISO: Readonly<Record<TipoDeAviso, ComoEsElAviso>> = {
   },
   'pedido.invitacion': {
     nombre: 'Te piden que rellenes un pedido',
-    explica: 'Suele ser con prisa: te llega al momento, al móvil.',
+    explica: 'Te llega al momento: al móvil y al chat.',
     grupo: 'Compras',
     deTuEquipo: false,
     correoDeFabrica: false,
@@ -684,6 +684,11 @@ export function avisoDeInvitacion(quien: string, proveedor: string): LoQueDiceUn
     titulo: `${quien} te pide que rellenes el pedido a ${proveedor}`,
     detalle: 'Añade lo que falta y pulsa «Listo»: lo manda quien te lo ha pedido.',
   };
+}
+
+/** Lo mismo, en el chat y a nombre de quien lo pide: el pedido va debajo, para abrirlo. */
+export function mensajeDeInvitacion(proveedor: string): string {
+  return `¿Me rellenas este pedido a ${proveedor}? Pon lo que falta y pulsa «Listo». Lo envío yo.`;
 }
 
 export function avisoDePedidoListo(

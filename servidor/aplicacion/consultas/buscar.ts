@@ -50,11 +50,14 @@ export function sePuedeBuscar(texto: string): boolean {
   return texto.length >= MINIMO_DE_LETRAS || /^[0-9]$/.test(texto);
 }
 
+/** Lo que se le pide a la base antes de quitar lo que no toca: el tope de la consulta. */
+const LO_MAS_QUE_SE_BUSCA = 50;
+
 export const entradaDeBuscar = z
   .object({
     texto: z.string().trim().max(120).refine(sePuedeBuscar),
     // Llega por la barra de direcciones, asi que llega como texto.
-    limite: z.coerce.number().int().min(1).max(50).optional(),
+    limite: z.coerce.number().int().min(1).max(LO_MAS_QUE_SE_BUSCA).optional(),
   })
   .strict();
 
@@ -76,8 +79,13 @@ export const buscar = consulta<EntradaDeBuscar, Resultado[]>({
         local_id: string | null;
       }[]
     >`
-      select tipo, id, titulo, subtitulo, local_id
-        from estook.buscar(${texto}, ${limite})
+      select b.tipo, b.id, b.titulo, b.subtitulo, b.local_id
+        from estook.buscar(${texto}, ${LO_MAS_QUE_SE_BUSCA}) with ordinality b
+       -- Lo de Compras, a quien las lleva en ese local (0199, 23): abriría una zona que no tiene.
+       where b.tipo not in ('pedido', 'factura', 'proveedor')
+          or estook.puede_ver('accion.enviar_pedidos', b.local_id)
+       order by b.ordinality
+       limit ${limite}
     `;
 
     // El parecido no sale: es como se ordena, no algo que la pantalla tenga que

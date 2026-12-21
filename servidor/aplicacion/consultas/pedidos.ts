@@ -112,7 +112,7 @@ export interface SalidaMisPedidos {
 export const misPedidos = consulta<EntradaMisPedidos, SalidaMisPedidos>({
   nombre: 'mis_pedidos',
   entrada: entradaMisPedidos,
-  exige: 'app.almacen',
+  exige: 'accion.enviar_pedidos',
 
   async ejecutar(contexto, entrada) {
     const localId = elLocal(contexto);
@@ -676,7 +676,7 @@ export async function sugerirPedido(
 export const sugerenciaDePedido = consulta<{ proveedor_id: string }, SalidaSugerenciaDePedido>({
   nombre: 'sugerencia_de_pedido',
   entrada: z.object({ proveedor_id: z.string().uuid() }).strict(),
-  exige: 'app.almacen',
+  exige: 'accion.enviar_pedidos',
 
   async ejecutar(contexto, entrada) {
     return sugerirPedido(contexto, elLocal(contexto), entrada.proveedor_id);
@@ -729,7 +729,7 @@ export interface SalidaComprasDeHoy {
 export const comprasDeHoy = consulta<Record<string, never>, SalidaComprasDeHoy>({
   nombre: 'compras_de_hoy',
   entrada: z.object({}).strict(),
-  exige: 'app.almacen',
+  exige: 'accion.enviar_pedidos',
 
   async ejecutar(contexto) {
     const localId = elLocal(contexto);

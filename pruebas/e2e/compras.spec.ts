@@ -565,7 +565,7 @@ test('los dos botones de Compras caben, y centrados, en cualquier móvil', async
   }
 });
 
-test('un cocinero ve el borrador al que le invitan sin un precio, y quién lo tiene que mandar', async ({
+test('un cocinero no ve Compras: abre desde el chat el pedido que le piden, sin un precio', async ({
   page,
   request,
 }, info) => {
@@ -584,19 +584,41 @@ test('un cocinero ve el borrador al que le invitan sin un precio, y quién lo ti
   );
   await invitarAMarcos(request, rosa, marcos, creado.datos?.pedidoId ?? '');
 
+  // Compras no está en Almacén, ni un botón que lleve allí; y escrita a mano, tampoco.
   await entrar(page, MARCOS);
-  await abrirSinQueSeCaiga(
-    page,
-    `${APP}#/almacen/compras/pedidos?pedido=${creado.datos?.pedidoId ?? ''}`,
-  );
+  await abrirSinQueSeCaiga(page, `${APP}#/almacen/productos/todo`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Productos' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Compras' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Compras' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Registrar compra' })).toHaveCount(0);
+  for (const direccion of ['pedidos', 'proveedores', 'facturas', 'pedidos?registrar=que']) {
+    await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/${direccion}`);
+    await expect(page).toHaveURL(/#\/almacen\/resumen$/);
+  }
+  await expect(page.getByRole('heading', { name: 'Compras de hoy' })).toHaveCount(0);
+
+  // Le llega al chat, en su privado con Rosa, con el pedido para abrirlo.
+  await abrirSinQueSeCaiga(page, `${APP}#/chat`);
+  await page.getByRole('button', { name: /^Rosa/ }).first().click();
+  await expect(
+    page.getByText(`¿Me rellenas este pedido a ${nombre}?`, { exact: false }).last(),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: new RegExp(`Pedido ${creado.datos?.numero ?? 0} · `) })
+    .click();
 
   const ficha = page.getByRole('dialog', {
     name: `Pedido ${creado.datos?.numero ?? 0} · ${nombre}`,
   });
-  await expect(ficha.getByText('Queda en borrador')).toBeVisible();
+  await expect(ficha.getByText('Rosa te ha pedido que lo rellenes')).toBeVisible();
   await expect(ficha.getByRole('heading', { name: 'Mandárselo' })).toHaveCount(0);
+  await expect(ficha.getByRole('button', { name: 'Cancelar el pedido' })).toHaveCount(0);
   // Ni un importe en la ficha: el servidor no se lo manda.
   await expect(ficha.getByText(/€/)).toHaveCount(0);
+
+  // Al cerrarlo está en su Almacén, no en Compras.
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/#\/almacen\/resumen$/);
 });
 
 test('la factura dice si cuadra mientras se escribe', async ({ page, request }, info) => {

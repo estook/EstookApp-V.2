@@ -126,7 +126,7 @@ export const ajustarElPedidoConFogon = comando<
 >({
   nombre: 'ajustar_el_pedido_con_fogon',
   entrada: entradaAjustarElPedido,
-  exige: 'app.almacen',
+  exige: 'accion.enviar_pedidos',
 
   async ejecutar(contexto, entrada) {
     const fogon = await elFogonDeLaSesion(contexto);

@@ -947,6 +947,7 @@ export {
   avisoDeCarta,
   avisoDeIncidencias,
   avisoDeInvitacion,
+  mensajeDeInvitacion,
   avisoDeMerma,
   avisoDeNota,
   avisoDeNotaDeGoogle,

@@ -110,7 +110,7 @@ export interface SalidaUnProveedor {
 export const unProveedor = consulta<{ proveedor_id: string }, SalidaUnProveedor>({
   nombre: 'un_proveedor',
   entrada: z.object({ proveedor_id: z.string().uuid() }).strict(),
-  exige: 'app.almacen',
+  exige: 'accion.enviar_pedidos',
 
   async ejecutar(contexto, entrada) {
     const localId = elLocal(contexto);

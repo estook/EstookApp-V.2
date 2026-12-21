@@ -61,7 +61,7 @@ export interface SalidaMisAlbaranes {
 export const misAlbaranes = consulta<EntradaMisAlbaranes, SalidaMisAlbaranes>({
   nombre: 'mis_albaranes',
   entrada: entradaMisAlbaranes,
-  exige: 'app.almacen',
+  exige: 'accion.enviar_pedidos',
 
   async ejecutar(contexto, entrada) {
     const localId = elLocal(contexto);
@@ -276,7 +276,7 @@ export interface SalidaUnAlbaran {
 export const unAlbaran = consulta<{ albaran_id: string }, SalidaUnAlbaran>({
   nombre: 'un_albaran',
   entrada: z.object({ albaran_id: z.string().uuid() }).strict(),
-  exige: 'app.almacen',
+  exige: 'accion.enviar_pedidos',
 
   async ejecutar(contexto, entrada) {
     const localId = elLocal(contexto);

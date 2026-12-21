@@ -20,6 +20,7 @@ import {
   apuntarParaElMovil,
   asegurarLosCanales,
   elLocalDelChat,
+  elPrivadoCon,
   llevaCanales,
   tocarElCanal,
   yaNoHaceFaltaElMovil,
@@ -787,38 +788,8 @@ export const abrirPrivado = comando<EntradaAbrirPrivado, { canalId: string; nuev
     }
     await sonDelLocal(contexto, localId, otros);
 
-    if (otros.length === 1 && (entrada.nombre ?? '') === '') {
-      const ya = await contexto.sql<{ id: string }[]>`
-        select c.id
-          from estook.canal c
-         where c.local_id = ${localId} and c.tipo = 'privado' and c.archivado_en is null
-           and c.nombre is null
-           and (select count(*) from estook.miembro_del_canal m where m.canal_id = c.id) = 2
-           and exists (select 1 from estook.miembro_del_canal m
-                        where m.canal_id = c.id and m.persona_id = ${personaId})
-           and exists (select 1 from estook.miembro_del_canal m
-                        where m.canal_id = c.id and m.persona_id = ${otros[0] ?? ''}::uuid)
-         limit 1
-      `;
-      if (ya[0] !== undefined) return { canalId: ya[0].id, nuevo: false };
-    }
-
     const nombre = (entrada.nombre ?? '') === '' ? null : (entrada.nombre ?? null);
-    // Sin `returning`, por lo mismo que al crear un canal.
-    const canalId = crypto.randomUUID();
-    await contexto.sql`
-      insert into estook.canal (id, local_id, tipo, nombre, creado_por)
-      values (${canalId}, ${localId}, 'privado', ${nombre}, ${personaId})
-    `;
-    // Los primeros, como sistema, por lo mismo que en un canal nuevo.
-    await enNombreDelSistema(contexto, async () => {
-      for (const persona of [personaId, ...otros]) {
-        await contexto.sql`
-          insert into estook.miembro_del_canal (canal_id, persona_id) values (${canalId}, ${persona})
-        `;
-      }
-    });
-    return { canalId, nuevo: true };
+    return elPrivadoCon(contexto, localId, personaId, otros, nombre);
   },
 });
 

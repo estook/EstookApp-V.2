@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Compras, solo de quien las lleva, y la maqueta del pedido (21-dic), en la [0199](decisiones/0199-la-lista-del-19-dic.md), apartado 23: el mensaje va a nombre de quien invita y suena una vez; la base sigue contando lo que viene de camino para la cocina; y en la maqueta, «Seguir», «Por enviar» y sin elegir entre la IA y a mano.
 - Compras · 3 · 2 · La compra con foto (21-dic), en la [0199](decisiones/0199-la-lista-del-19-dic.md), apartado 21: «Precio sin IVA» en la columna; el precio escrito a mano avisa sin frenar; el producto nuevo con su nombre y su proveedor; «Cambiar» el papel al final; en singular con una; y en el móvil, el total arriba y la unidad que baja de línea.
 - Compras · 3 · 1 · La pestaña Pedidos y registrar a mano (20-dic), en la [0199](decisiones/0199-la-lista-del-19-dic.md), apartado 20: partir la entrega en dos; qué es una compra igual; lo que se deja a medias, una semana y solo en ese aparato; y «No te falta nada» en la fila de a quién toca pedir.
 - Compras · 2 · La lectura que no se equivoca (20-dic), en la [0199](decisiones/0199-la-lista-del-19-dic.md), apartado 18: cuándo un precio o una cantidad son raros; un papel sin importes o sin total se compara a mano; una devolución no entra; lo que viene sin cargo, sin precio; y hasta 6 hojas por lectura.

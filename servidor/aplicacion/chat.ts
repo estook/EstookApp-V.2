@@ -2,7 +2,8 @@ import { CANALES_DE_FABRICA } from '@estook/dominio';
 import { dejarAlgoParaElMovil } from './avisos.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { comoLista } from './listas.ts';
-export { tocarElCanal } from './al-segundo.ts';
+import { tocarElCanal } from './al-segundo.ts';
+export { tocarElCanal };
 import { enNombreDelSistema } from './pago.ts';
 
 /**
@@ -167,4 +168,103 @@ export async function yaNoHaceFaltaElMovil(contexto: Contexto, canalId: string):
        where persona_id = ${personaId} and canal_id = ${canalId}
     `;
   });
+}
+
+// ── Los privados ─────────────────────────────────────────────────────────────
+
+/**
+ * El privado de estas personas: **con una sola, el que ya hubiera** —dos con la misma serían dos
+ * conversaciones que nadie sabría cuál mirar— y si no, uno nuevo.
+ */
+export async function elPrivadoCon(
+  contexto: Contexto,
+  localId: string,
+  personaId: string,
+  otros: readonly string[],
+  nombre: string | null,
+): Promise<{ canalId: string; nuevo: boolean }> {
+  if (otros.length === 1 && nombre === null) {
+    const ya = await contexto.sql<{ id: string }[]>`
+      select c.id
+        from estook.canal c
+       where c.local_id = ${localId} and c.tipo = 'privado' and c.archivado_en is null
+         and c.nombre is null
+         and (select count(*) from estook.miembro_del_canal m where m.canal_id = c.id) = 2
+         and exists (select 1 from estook.miembro_del_canal m
+                      where m.canal_id = c.id and m.persona_id = ${personaId})
+         and exists (select 1 from estook.miembro_del_canal m
+                      where m.canal_id = c.id and m.persona_id = ${otros[0] ?? ''}::uuid)
+       limit 1
+    `;
+    if (ya[0] !== undefined) return { canalId: ya[0].id, nuevo: false };
+  }
+
+  // Sin `returning`: hasta que hay alguien dentro no lo ve nadie, tampoco quien lo crea.
+  const canalId = crypto.randomUUID();
+  await contexto.sql`
+    insert into estook.canal (id, local_id, tipo, nombre, creado_por)
+    values (${canalId}, ${localId}, 'privado', ${nombre}, ${personaId})
+  `;
+  // Los primeros, como sistema, por lo mismo.
+  await enNombreDelSistema(contexto, async () => {
+    for (const persona of [personaId, ...otros]) {
+      await contexto.sql`
+        insert into estook.miembro_del_canal (canal_id, persona_id) values (${canalId}, ${persona})
+      `;
+    }
+  });
+  return { canalId, nuevo: true };
+}
+
+/**
+ * Un pedido, por el privado de quien lo pide con cada uno (0199, 23: «le sale en mensajes y en
+ * alertas»). Va a su nombre: es suyo, lo acaba de pedir. **No suena aparte en el móvil**: el aviso de
+ * la campana ya lo hace, y dos timbres por lo mismo es ruido. A quien no esté en el chat del local
+ * (lleva varios desde arriba) le llega solo el aviso.
+ */
+export async function mandarElPedidoPorPrivado(
+  contexto: Contexto,
+  datos: {
+    readonly localId: string;
+    readonly pedidoId: string;
+    readonly texto: string;
+    readonly aQuien: readonly string[];
+  },
+): Promise<void> {
+  const { localId } = datos;
+  const personaId = contexto.personaId;
+  if (personaId === null) return;
+  await asegurarLosCanales(contexto, localId);
+  const delLocal = await contexto.sql<{ id: string }[]>`
+    select q.persona_id::text as id
+      from estook.canal c, estook.quien_ve_el_canal(c.id) q
+     where c.local_id = ${localId} and c.tipo = 'equipo'
+  `;
+  const estan = new Set(delLocal.map((p) => p.id));
+  if (!estan.has(personaId)) return;
+
+  for (const otro of datos.aQuien.filter((p) => estan.has(p))) {
+    const { canalId } = await elPrivadoCon(contexto, localId, personaId, [otro], null);
+    const puestos = await contexto.sql<{ id: string }[]>`
+      insert into estook.mensaje (canal_id, local_id, autor_id, texto, tarjeta, creado_en)
+      values (
+        ${canalId}, ${localId}, ${personaId}, ${datos.texto},
+        ${JSON.stringify({ tipo: 'pedido', id: datos.pedidoId })}::text::jsonb,
+        ${contexto.ahora.toISOString()}::timestamptz
+      )
+      returning id::text as id
+    `;
+    const mensajeId = puestos[0]?.id;
+    if (mensajeId === undefined) continue;
+    // Lo propio está leído.
+    await contexto.sql`
+      insert into estook.lectura_del_canal (canal_id, persona_id, entregado_hasta, leido_hasta)
+      values (${canalId}, ${personaId}, ${mensajeId}::bigint, ${mensajeId}::bigint)
+      on conflict (canal_id, persona_id) do update
+         set entregado_hasta = greatest(estook.lectura_del_canal.entregado_hasta, excluded.entregado_hasta),
+             leido_hasta = greatest(estook.lectura_del_canal.leido_hasta, excluded.leido_hasta),
+             actualizado_en = now()
+    `;
+    await tocarElCanal(contexto, canalId);
+  }
 }

@@ -24,7 +24,7 @@ export interface AQuienSeCompra {
 export const aQuienSeCompra = consulta<Record<string, never>, AQuienSeCompra>({
   nombre: 'a_quien_se_compra',
   entrada: z.object({}).strict(),
-  exige: 'app.almacen',
+  exige: 'accion.enviar_pedidos',
 
   async ejecutar(contexto) {
     const localId = elLocal(contexto);
@@ -88,7 +88,7 @@ export const loDeSiempre = consulta<
 >({
   nombre: 'lo_de_siempre',
   entrada: z.object({ proveedor_id: z.string().uuid() }).strict(),
-  exige: 'app.almacen',
+  exige: 'accion.enviar_pedidos',
 
   async ejecutar(contexto, entrada) {
     const localId = elLocal(contexto);

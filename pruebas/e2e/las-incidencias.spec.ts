@@ -65,12 +65,15 @@ test('la falta sale en Incidencias, se justifica y se quita; y está en su ficha
   const marcosId = (await consultar<{ personaId: string }>(page.request, marcos, 'quien_soy', {}))
     .personaId;
 
-  // Un tramo de esta vuelta: un día y una hora que no se repiten.
+  // Un tramo de esta vuelta: un día y un hueco de diez minutos, de las 5 a las 21, que no
+  // pisa el de otra vuelta. Con el minuto suelto, repetir la prueba siete segundos después
+  // caía en el mismo día y encima del anterior: «Se pisa con otro tramo suyo» (21-dic).
   const vuelta = Math.floor(Date.now() / 1000);
   const { lunes, fecha } = haceDosSemanas(vuelta % 7);
-  const minuto = String(vuelta % 50).padStart(2, '0');
-  const entra = `05:${minuto}`;
-  const sale = `05:${String(Number(minuto) + 9).padStart(2, '0')}`;
+  const hueco = vuelta % 96;
+  const hora = String(5 + Math.floor(hueco / 6)).padStart(2, '0');
+  const entra = `${hora}:${String(hueco % 6)}0`;
+  const sale = `${hora}:${String(hueco % 6)}9`;
   await ejecutarEnLaApi(page.request, rosa, 'poner_tramo', {
     lunes,
     persona_id: marcosId,
@@ -86,7 +89,15 @@ test('la falta sale en Incidencias, se justifica y se quita; y está en su ficha
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Incidencias');
   await expect(page.getByRole('tab', { name: 'Faltas', selected: true })).toBeVisible();
 
-  const fila = page.getByRole('listitem').filter({ hasText: `Turno de ${entra} a ${sale}` });
+  // En su día: la misma hora puede estar en otro, de otra vuelta.
+  const suDia = new Date(`${fecha}T12:00:00Z`).toLocaleDateString('es-ES', {
+    day: 'numeric',
+    month: 'long',
+  });
+  const fila = page
+    .getByRole('region', { name: new RegExp(` ${suDia}$`) })
+    .getByRole('listitem')
+    .filter({ hasText: `Turno de ${entra} a ${sale}` });
   await expect(fila).toContainText('Marcos');
   await expect(fila).toContainText('No vino');
 

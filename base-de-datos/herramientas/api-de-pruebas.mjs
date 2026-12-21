@@ -38,6 +38,7 @@ import { createServer } from 'node:http';
 import { writeFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { comoPostgres, elSqlDePglite } from './el-sql-de-pglite.mjs';
+import { crearLaCola } from './la-cola-de-pglite.mjs';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
 import { readdir, readFile } from 'node:fs/promises';
@@ -105,32 +106,10 @@ const acceso = await sembrarAcceso(
 );
 
 /**
- * Las peticiones, de una en una.
- *
- * **PGlite es una sola conexion**, y Postgres no anida transacciones: si dos
- * peticiones se solapan, la segunda hace `begin` dentro de la primera y las dos
- * acaban compartiendo el `set local estook.persona_id`. Es decir, una peticion de
- * Rosa contestada con la identidad de Nuria.
- *
- * Lo encontro una prueba de extremo a extremo, y de la peor manera posible: en
- * serie funcionaba todo, y en paralelo la camarera veia «tu cuenta no esta
- * asociada a ningun negocio». Contra Supabase esto no pasa —hay un agrupador con
- * muchas conexiones— asi que es una limitacion de las pruebas y no del producto,
- * pero **habia que arreglarla aqui o las pruebas mentirian**.
- *
- * Una cola de promesas basta: cada peticion espera a la anterior.
+ * Las peticiones, de una en una, porque PGlite es una sola conexión; y sin leer para un
+ * navegador que ya se ha ido. El porqué de las dos cosas, en `la-cola-de-pglite.mjs`.
  */
-let laCola = Promise.resolve();
-
-function deUnaEnUna(hacer) {
-  const mio = laCola.then(hacer, hacer);
-  // La cola no se rompe si una peticion falla: la siguiente entra igual.
-  laCola = mio.then(
-    () => undefined,
-    () => undefined,
-  );
-  return mio;
-}
+const { deUnaEnUna, paraQuienLee } = crearLaCola();
 
 const puertos = {
   enTransaccion(quien, hacer) {
@@ -531,8 +510,12 @@ const servidor = createServer((peticion, respuesta) => {
         : { body: Buffer.concat(cuerpo) }),
     });
 
-    api
-      .fetch(entrada)
+    // Si el navegador corta una lectura (ha abierto otra pantalla), no se lee para nadie.
+    const seHaIdo = () => respuesta.destroyed && !respuesta.writableEnded;
+    const atender = () => api.fetch(entrada);
+    const esLectura = pedido.pathname.includes('/consultas/');
+
+    Promise.resolve(esLectura ? paraQuienLee(seHaIdo, atender) : atender())
       .then(async (salida) => {
         apuntar(peticion.url ?? '/', salida.status);
         respuesta.writeHead(salida.status, Object.fromEntries(salida.headers));

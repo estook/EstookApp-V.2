@@ -67,6 +67,14 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: enCI,
   retries: enCI ? 1 : 0,
+  /*
+    **Cuatro navegadores a la vez en el ordenador, y no los que quepan** (21-dic, 0011). El
+    tope lo pone la API de pruebas, que atiende de una en una: con seis se hacía el mismo
+    trabajo en el mismo tiempo y cada petición esperaba más del doble (340 ms de media frente
+    a 138), así que caía una prueba distinta en cada pasada. En la integración continua,
+    lo de Playwright: la mitad de los núcleos de cada máquina, que ya son menos.
+  */
+  ...(enCI ? {} : { workers: 4 }),
   // El JSON lo lee «Las fotos nuevas» de `integracion.yml`, para saber si lo único en
   // rojo son fotos (`herramientas/solo-las-fotos.mjs`, 9-nov).
   reporter: enCI

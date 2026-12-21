@@ -1719,3 +1719,8 @@
 357. **Que la página no se salga de lado no quiere decir que todo quepa.** En un iPhone de 320 px, el texto de un botón cabía porque su icono
      se encogía hasta desaparecer, y la unidad «malla (2 kg)» se cortaba en «malla (2 …». La medida de la página no lo veía. Ahora se mide
      también lo de dentro de cada botón, los textos recortados y los iconos aplastados; y ningún icono de un botón se encoge. **Y arreglar uno mueve a los demás**: con el icono fijo, «Registrar compra» se quedó pegado al borde en la cabecera de Compras; se mide ahí también, de 320 a 430.
+358. **Un rojo que cambia de prueba en cada pasada no es de esas pruebas: es de lo que comparten.** El 21-dic cayeron «Incidencias» y
+     «el enlace de un vendedor», que solas pasaban. La API de pruebas tiene una sola conexión y atiende de una en una; cada vez que una
+     prueba abría otra pantalla, el navegador soltaba el lote del Panel y la API lo seguía contestando para nadie, con lo nuevo detrás.
+     Ahora lo que nadie espera se quita de la cola, y van cuatro navegadores y no seis, que hacían lo mismo esperando el doble ([0011](decisiones/0011-la-api-en-las-pruebas.md)). **Se encontró frenando la API a
+     propósito**: con un freno, lo que falla de vez en cuando falla siempre, y se ve si el arreglo arregla.

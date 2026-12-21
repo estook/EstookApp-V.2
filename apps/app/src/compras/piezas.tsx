@@ -90,7 +90,8 @@ export function BotonRedondo({
       disabled={disabled === true || cargando}
       aria-busy={cargando || undefined}
       className={clases(
-        'inline-flex select-none items-center justify-center gap-e2 whitespace-nowrap rounded-redondo border font-semibold',
+        // El icono no se encoge para que quepa el texto (lección 357).
+        'inline-flex select-none items-center justify-center gap-e2 whitespace-nowrap rounded-redondo border font-semibold [&>svg]:shrink-0',
         'text-[0.90625rem] transition-[background-color,box-shadow,filter] duration-[--rapido]',
         'disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none',
         chico ? 'min-h-toque px-e4' : 'min-h-[46px] px-[18px] [[data-cocina=si]_&]:min-h-toque',
@@ -114,7 +115,11 @@ export function BotonesDeLaCabecera({ children }: { readonly children: ReactNode
   const hueco = usarElHuecoDeLosBotones(true);
   if (hueco === null) return null;
   return createPortal(
-    <div className="grid grid-cols-2 gap-[10px] lg:flex [&>button]:max-lg:px-e2">{children}</div>,
+    // En un móvil estrecho no cabe todo: la letra baja un punto y, por debajo de 350,
+    // el botón se queda con su texto, que es lo que se lee (lección 357).
+    <div className="grid grid-cols-2 gap-[10px] lg:flex [&>button]:max-lg:px-[6px] [&>button]:max-[389px]:gap-[4px] [&>button]:max-[389px]:text-[0.84375rem] [&>button>svg]:max-[349px]:hidden">
+      {children}
+    </div>,
     hueco,
   );
 }

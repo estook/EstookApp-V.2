@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 21 de diciembre, con la compra con foto** ([0199](../decisiones/0199-la-lista-del-19-dic.md), apartado 21, su maqueta **aprobada por Richi**), sin cambiar de versión: **Roles** dice que recibir, registrar, leer el papel y devolver al proveedor son solo del jefe de cocina, el gerente y los de arriba, y que el cocinero solo rellena el pedido al que le invitan.
+
 **El 20 de diciembre, con «Registrar compra»** ([0199](../decisiones/0199-la-lista-del-19-dic.md), apartado 20, su maqueta **aprobada por Richi**), sin cambiar de versión: la **Auditoría de flujos** dice que una compra igual se para también sin número, y que lo que se deja a medias sigue en el aparato.
 
 **También el 20 de diciembre** ([0199](../decisiones/0199-la-lista-del-19-dic.md), apartado 18, Richi), sin cambiar de versión: la **Auditoría de flujos** (lo que puede salir mal) dice qué pasa cuando el albarán se lee mal o llega dos veces: se pregunta lo dudoso, no se apunta hasta contestarlo y el mismo número no entra otra vez.

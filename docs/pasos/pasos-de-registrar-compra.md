@@ -75,4 +75,4 @@ git pull
 ## 10 · Desde el Almacén, y quien no ve precios
 
 - **Dónde:** **Almacén** → **Productos** → **«Registrar compra»** (en el móvil, **«Compra»**). Debe abrir lo mismo.
-- **Con un cocinero que no ve precios:** puede registrar, y **no sale ni un euro** en ninguna pantalla.
+- **Con un cocinero:** **no le sale «Registrar compra» ni «Recibir»**: desde el 21-dic, recibir y registrar son del jefe de cocina y del gerente ([0199](../decisiones/0199-la-lista-del-19-dic.md), apartado 21). Sí puede rellenar un pedido al que le inviten.

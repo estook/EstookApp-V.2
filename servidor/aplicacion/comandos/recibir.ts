@@ -20,6 +20,7 @@ import {
   yaEstaCerrado,
   type PedidoBloqueado,
 } from '../compras.ts';
+import { unirLasHojas } from '../hojas-de-compra.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { comoLista } from '../listas.ts';
 import {
@@ -136,6 +137,8 @@ export const entradaRecibirAlbaran = z
     notas: z.string().trim().max(1000).nullable().optional(),
     /** Ya hay una igual apuntada, y una persona dice que es otra. */
     repetido: z.boolean().optional(),
+    /** Las hojas leídas de este papel: se guardan 3 meses con la compra (0176). */
+    lectura_id: z.string().uuid().optional(),
     lineas: z.array(lineaQueLlega).max(300).optional(),
   })
   .strict()
@@ -227,6 +230,22 @@ async function hayPrecioMasNuevo(
   return filas[0]?.si === true;
 }
 
+/** Lo que lee quien no puede registrar compras. */
+export const SOLO_QUIEN_VE_LOS_PRECIOS =
+  'Las compras las registra quien ve los precios de compra: el jefe de cocina o el gerente.';
+
+/**
+ * Registrar una compra, solo quien ve los precios de compra (0199, apartado 21; Richi, 21-dic): el
+ * precio viene en el papel que tiene en la mano, y sin verlo no puede comprobar si cuadra. La base
+ * lo niega igual (la 0176); esto lo dice antes y en castellano.
+ */
+export async function soloQuienVeLosPrecios(contexto: Contexto, localId: string): Promise<void> {
+  const precios = await loQuePuedeConLosPrecios(contexto, localId);
+  if (!precios.editar) {
+    throw new FalloDeAplicacion('sin_permiso', { porque: SOLO_QUIEN_VE_LOS_PRECIOS });
+  }
+}
+
 export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbaran>({
   nombre: 'recibir_albaran',
   entrada: entradaRecibirAlbaran,
@@ -235,6 +254,7 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
   async ejecutar(contexto, entrada) {
     const localId = elLocalDeLaSesion(contexto);
     const organizacionId = laOrganizacionDeLaSesion(contexto);
+    await soloQuienVeLosPrecios(contexto, localId);
 
     // ── 1 · El pedido, con su candado ─────────────────────────────────────────
     let pedido: PedidoBloqueado | null = null;
@@ -519,6 +539,9 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
           `;
     const albaranId = albaranes[0]?.id;
     if (albaranId === undefined) throw new FalloDeAplicacion('sin_permiso');
+    if (entrada.lectura_id !== undefined) {
+      await unirLasHojas(contexto, localId, entrada.lectura_id, albaranId);
+    }
 
     const referencia = { albaranId, pedidoId: pedido?.id ?? null, numero };
     const frases: { producto: string; frase: string }[] = [];
@@ -752,16 +775,8 @@ export const devolverAlProveedor = comando<EntradaDevolverAlProveedor, { albaran
       throw new FalloDeAplicacion('no_existe', { porque: 'Ese proveedor no es de este local.' });
     }
 
-    const precios = await loQuePuedeConLosPrecios(contexto, localId);
-    if (
-      !precios.editar &&
-      entrada.lineas.some((l) => l.importe_centimos !== undefined && l.importe_centimos !== null)
-    ) {
-      throw new FalloDeAplicacion('sin_permiso', {
-        porque:
-          'Tu acceso no ve precios de compra: apunta lo que se devuelve y el importe lo pondrá el abono.',
-      });
-    }
+    // Una devolución es un albarán al revés: la apunta quien registra las compras (0199, 21).
+    await soloQuienVeLosPrecios(contexto, localId);
 
     const reloj = await elRelojDelLocal(contexto, localId);
     const numero = entrada.numero === undefined || entrada.numero === '' ? null : entrada.numero;

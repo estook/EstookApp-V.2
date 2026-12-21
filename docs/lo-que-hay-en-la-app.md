@@ -56,6 +56,8 @@ HECHO       La caja 1.10.0 (0179) · M29 · 1 · 1 · Para llevar del local (018
               albarán no entra dos veces; con una foto, varias o un PDF (0199)
             · Compras · 3 · 1 · La pestaña Pedidos nueva, recibir un pedido por pasos y registrar una compra a
               mano, con su papel: un tique no espera factura (0199)
+            · Compras · 3 · 2 · La compra con foto: varias hojas y PDF, el proveedor leído del papel, la revisión
+              fila a fila con el precio comprobado, y la foto 3 meses; registra solo el jefe o el gerente (0199)
             · El IVA de cada plato · 1 · 4 · Reimprimir un pedido para llevar, y los cafés y las copas al final
               de la cuenta (0185)
 AHORA       → M29 · Glovo · 2 (cuando Glovo dé el acceso)

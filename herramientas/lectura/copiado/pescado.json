@@ -1,6 +1,10 @@
 {
   "tipo": "albaran",
   "proveedor": "Pescados Norte Imaginario, S.A.",
+  "proveedor_nif": "A00756585",
+  "proveedor_telefono": "555 75 65 89",
+  "proveedor_correo": "pedidos@pescados-norte-imaginario.example",
+  "otro_papel": "",
   "numero": "2231",
   "fecha": "19/12/2026",
   "hojas": "1",

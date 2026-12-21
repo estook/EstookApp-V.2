@@ -419,9 +419,9 @@ describe('un albarán con incidencias', () => {
       }),
     ).pedidoId;
     losDatos(await api.ejecutar(rosa, 'enviar_pedido', { pedido_id: pedido, canal: 'telefono' }));
-    // Llega una garrafa de dos: falta una.
+    // Llega una garrafa de dos: falta una. La registra el jefe de cocina (0199, apartado 21).
     losDatos(
-      await api.ejecutar(marcos, 'recibir_albaran', {
+      await api.ejecutar(pablo, 'recibir_albaran', {
         pedido_id: pedido,
         lineas: [{ producto_id: aceite, formatos: 1 }],
       }),
@@ -429,7 +429,7 @@ describe('un albarán con incidencias', () => {
 
     const deRosa = await elDe(rosa, 'albaran.incidencias');
     expect(deRosa?.titulo).toBe('El albarán de Frutas Avisos llegó con 1 incidencia');
-    expect(deRosa?.detalle).toBe('Lo recibió Marcos. Míralo para reclamarlo.');
+    expect(deRosa?.detalle).toBe('Lo recibió Pablo. Míralo para reclamarlo.');
     expect(deRosa?.ir).toMatch(/^\/almacen\/compras\/albaranes\?albaran=/);
   });
 });

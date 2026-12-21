@@ -11,8 +11,9 @@ import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.
  *  diferencia sale conciliada con esa diferencia señalada.»
  *
  * Los dos criterios están aquí, cada uno en su bloque y con sus cifras, y junto a
- * ellos lo que no puede hacer cada rol: **un cocinero recibe el camión y no ve un
- * solo importe**, y **mandar un pedido pide su propio permiso**.
+ * ellos lo que no puede hacer cada rol: **una compra la registra quien ve los precios de
+ * compra**, no el cocinero (0199, apartado 21: el precio viene en el papel que tiene en la mano),
+ * y **mandar un pedido pide su propio permiso**.
  *
  * Las pruebas de un mismo bloque van en orden y comparten lo que crean: es un
  * ciclo, y cada paso parte del anterior.
@@ -290,14 +291,19 @@ describe('un pedido recorre el ciclo, y el inventario cuadra', () => {
     expect(titulos.filter((t) => t === 'entrega: Reparte Makro M7')).toHaveLength(1);
   });
 
-  it('el cocinero lo recibe entero, en dos toques, y no le llega un solo importe', async () => {
+  it('el cocinero no lo registra: lo recibe entero, en dos toques, quien ve los precios', async () => {
+    const delCocinero = await api.ejecutar(marcos, 'recibir_albaran', {
+      pedido_id: pedidoId,
+      entero: true,
+    });
+    expect(elFallo(delCocinero)).toBe('sin_permiso');
+    expect(JSON.stringify(delCocinero)).toMatch(/jefe de cocina o el gerente/);
+
     const recibido = losDatos<Record<string, unknown>>(
-      await api.ejecutar(marcos, 'recibir_albaran', { pedido_id: pedidoId, entero: true }),
+      await api.ejecutar(rosa, 'recibir_albaran', { pedido_id: pedidoId, entero: true }),
     );
     expect(recibido['estadoDelPedido']).toBe('recibido');
     expect(recibido['incidencias']).toEqual([]);
-    expect('totalCentimos' in recibido).toBe(false);
-    expect('precios' in recibido).toBe(false);
   });
 
   it('el inventario cuadra: lo que había más lo que ha llegado, en el libro', async () => {
@@ -317,7 +323,7 @@ describe('un pedido recorre el ciclo, y el inventario cuadra', () => {
   });
 
   it('recibirlo otra vez no deja otro albarán: ya está hecho', async () => {
-    const otra = await api.ejecutar(marcos, 'recibir_albaran', {
+    const otra = await api.ejecutar(rosa, 'recibir_albaran', {
       pedido_id: pedidoId,
       entero: true,
     });
@@ -468,7 +474,7 @@ describe('recibir con cambios', () => {
       estadoDelPedido: string;
       incidencias: { producto: string; incidencias: string[] }[];
     }>(
-      await api.ejecutar(marcos, 'recibir_albaran', {
+      await api.ejecutar(rosa, 'recibir_albaran', {
         pedido_id: pedido.pedidoId,
         numero: 'A-2231',
         lineas: [
@@ -539,12 +545,21 @@ describe('recibir con cambios', () => {
     expect(Number(entrada?.coste)).toBe(1_250_000);
   });
 
-  it('quien no ve precios no puede escribir uno al recibir', async () => {
-    const intento = await api.ejecutar(marcos, 'recibir_albaran', {
-      proveedor_id: makro,
-      lineas: [{ producto_id: pan, formatos: 1, precio_centimos: 30 }],
-    });
-    expect(elFallo(intento)).toBe('sin_permiso');
+  it('quien no ve precios no registra una compra, ni con precio ni sin él, ni en la base', async () => {
+    for (const lineas of [
+      [{ producto_id: pan, formatos: 1, precio_centimos: 30 }],
+      [{ producto_id: pan, formatos: 1 }],
+    ]) {
+      const intento = await api.ejecutar(marcos, 'recibir_albaran', {
+        proveedor_id: makro,
+        lineas,
+      });
+      expect(elFallo(intento)).toBe('sin_permiso');
+    }
+    const [politica] = await comoDuena<{ check: string }>(
+      `select with_check as check from pg_policies where tablename = 'albaran' and policyname = 'albaran_alta'`,
+    );
+    expect(politica?.check).toMatch(/dato\.precio_de_compra/);
   });
 });
 
@@ -680,9 +695,9 @@ describe('una factura con tres albaranes y una diferencia sale conciliada, con l
   });
 
   it('un albarán sin valorar recibe su precio de la factura, y el precio se abre desde ella', async () => {
-    // Lo recibe el cocinero, que no ve precios: entra sin valorar.
+    // Un papel sin importes, como el de transporte: entra sin valorar.
     const sinValorar = losDatos<{ albaranId: string }>(
-      await api.ejecutar(marcos, 'recibir_albaran', {
+      await api.ejecutar(rosa, 'recibir_albaran', {
         proveedor_id: paco,
         lineas: [{ producto_id: pan, formatos: 5 }],
       }),

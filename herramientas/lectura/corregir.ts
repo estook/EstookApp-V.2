@@ -1,9 +1,20 @@
 import {
+  correoDelPapel,
+  nifDelPapel,
+  nombreComparable,
   revisarLoLeido,
+  telefonoDelPapel,
   type PapelCopiado,
   type PapelRevisado,
 } from '../../packages/dominio/src/index.ts';
-import { ALMACEN, deLetra, elImporte, type LineaDelPapel, type Papel } from './papeles.ts';
+import {
+  ALMACEN,
+  deLetra,
+  elImporte,
+  losDatosDe,
+  type LineaDelPapel,
+  type Papel,
+} from './papeles.ts';
 
 /** Lo copiado por la IA contra lo que pone el papel de verdad (0199, apartado 18). */
 
@@ -21,7 +32,36 @@ export interface NotaDeUnPapel {
   readonly faltanCalladas: readonly string[];
   /** Líneas con alguna cifra mal copiada, avisada o no. */
   readonly malCopiadas: readonly string[];
+  /** Lo del proveedor que no se ha copiado bien: nombre, NIF, teléfono o correo (0199, ap. 21). */
+  readonly delProveedor: readonly string[];
+  /** El nombre propuesto de cada línea que no está en el almacén, para mirarlo a ojo. */
+  readonly nombres: readonly string[];
   readonly revisado: PapelRevisado;
+}
+
+/** El proveedor copiado contra el de verdad. Un papel que no es de compra no tiene. */
+function elProveedor(papel: Papel, copiado: PapelCopiado): string[] {
+  if (papel.tipo === 'otro') return [];
+  const datos = losDatosDe(papel.proveedor);
+  const mal: string[] = [];
+  if (nombreComparable(copiado.proveedor) !== nombreComparable(papel.proveedor))
+    mal.push(`nombre «${copiado.proveedor}»`);
+  // Un NIF mal leído casi nunca cumple el control: Estook lo descarta y se escribe a mano. Lo
+  // que no puede pasar es uno mal que lo cumpla, porque se usaría.
+  const nif = nifDelPapel(copiado.proveedor_nif ?? '');
+  if (nif === null) mal.push(`NIF «${copiado.proveedor_nif ?? ''}», descartado`);
+  else if (nif !== datos.nif) mal.push(`NIF MAL QUE SE USARÍA «${nif}»`);
+  // El tique no trae ni teléfono ni correo: que no se lo invente.
+  const tel = telefonoDelPapel(copiado.proveedor_telefono ?? '');
+  const correo = correoDelPapel(copiado.proveedor_correo ?? '');
+  if (papel.tipo === 'tique') {
+    if (tel !== null) mal.push(`teléfono inventado «${tel}»`);
+    if (correo !== null) mal.push(`correo inventado «${correo}»`);
+  } else {
+    if (tel !== datos.telefono.replace(/ /g, '')) mal.push(`teléfono «${tel ?? ''}»`);
+    if (correo !== datos.correo) mal.push(`correo «${correo ?? ''}»`);
+  }
+  return mal;
 }
 
 const limpio = (t: string) => t.toLowerCase().replace(/[^a-z0-9ñáéíóú]/g, '');
@@ -120,6 +160,10 @@ export function corregir(papel: Papel, copiado: PapelCopiado, fotos: number): No
     avisaElPapel,
     faltanCalladas,
     malCopiadas,
+    delProveedor: elProveedor(papel, copiado),
+    nombres: revisado.lineas
+      .filter((l) => l.productoId === null)
+      .map((l) => `${l.texto} → ${l.nombrePropuesto ?? '(sin nombre)'}`),
     revisado,
   };
 }

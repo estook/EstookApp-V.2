@@ -1,6 +1,10 @@
 {
   "tipo": "albaran",
   "proveedor": "Distribuciones Nadie, S.L.",
+  "proveedor_nif": "B00518217",
+  "proveedor_telefono": "555 51 82 16",
+  "proveedor_correo": "pedidos@distribuciones-nadie.example",
+  "otro_papel": "",
   "numero": "AT-9981",
   "fecha": "16/12/2026",
   "hojas": "1",

@@ -421,7 +421,7 @@ test('un pedido recorre el ciclo, el inventario cuadra y la factura señala su d
 
 // ── 2 · Lo que un cocinero hace, y lo que no le llega ────────────────────────
 
-test('un cocinero no empieza pedidos; rellena el que le piden sin ver un euro, y mandarlo no le deja', async ({
+test('un cocinero no empieza pedidos; rellena el que le piden sin ver un euro, ni mandarlo ni recibirlo le deja', async ({
   request,
 }, info) => {
   test.skip(info.project.name !== 'escritorio', UNA_VEZ);
@@ -470,18 +470,23 @@ test('un cocinero no empieza pedidos; rellena el que le piden sin ver un euro, y
   expect((await consultar(request, marcos, 'mis_facturas')).estado).toBe(403);
   expect((await consultar(request, marcos, 'comparar_precios')).estado).toBe(403);
 
-  // Lo manda Rosa, y lo recibe Marcos: entero, sin tocar un precio.
+  // Lo manda Rosa. Recibirlo es cosa de jefes y gerentes (Richi, 21-dic; 0199, apartado 21): el
+  // papel trae los precios. Aunque esté invitado al pedido, Marcos no lo registra.
   expect(
     (await ejecutar(request, rosa, 'enviar_pedido', { pedido_id: pedidoId, canal: 'telefono' }))
       .estado,
   ).toBe(200);
-  const recibido = await ejecutar<Record<string, unknown>>(request, marcos, 'recibir_albaran', {
+  const deMarcos = await ejecutar(request, marcos, 'recibir_albaran', {
+    pedido_id: pedidoId,
+    entero: true,
+  });
+  expect(deMarcos.estado).toBe(403);
+  const recibido = await ejecutar<Record<string, unknown>>(request, rosa, 'recibir_albaran', {
     pedido_id: pedidoId,
     entero: true,
   });
   expect(recibido.estado).toBe(200);
   expect(recibido.datos?.['estadoDelPedido']).toBe('recibido');
-  expect(recibido.datos).not.toHaveProperty('totalCentimos');
   expect((await cuantoHay(request, rosa, tomateId))?.cantidad).toBe(20);
 });
 
@@ -533,6 +538,31 @@ test('desde la pantalla: se manda, sale en Hoy, y se recibe entero en dos toques
 
   // Y el género está dentro: 10 kg de antes y dos cajas de 5.
   expect((await cuantoHay(request, rosa, tomateId))?.cantidad).toBe(20);
+});
+
+/**
+ * La cabecera de Compras es lo primero que se ve. Con el icono a su tamaño (lección
+ * 357), «Registrar compra» se quedaba pegado al borde derecho en 375, y a 320 se salía.
+ */
+test('los dos botones de Compras caben, y centrados, en cualquier móvil', async ({ page }) => {
+  await entrar(page, ROSA);
+  await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos`);
+  await expect(page.getByRole('button', { name: 'Registrar compra' })).toBeVisible();
+  for (const ancho of [320, 360, 375, 390, 430]) {
+    await page.setViewportSize({ width: ancho, height: 740 });
+    for (const nombre of ['Hacer un pedido', 'Registrar compra']) {
+      const aire = await page.getByRole('button', { name: nombre }).evaluate((boton) => {
+        const dentro = document.createRange();
+        dentro.selectNodeContents(boton);
+        const caja = boton.getBoundingClientRect();
+        const contenido = dentro.getBoundingClientRect();
+        return { izquierda: contenido.left - caja.left, derecha: caja.right - contenido.right };
+      });
+      const donde = `«${nombre}» a ${String(ancho)}`;
+      expect(Math.min(aire.izquierda, aire.derecha), donde).toBeGreaterThanOrEqual(6);
+      expect(Math.abs(aire.izquierda - aire.derecha), donde).toBeLessThanOrEqual(1.5);
+    }
+  }
 });
 
 test('un cocinero ve el borrador al que le invitan sin un precio, y quién lo tiene que mandar', async ({

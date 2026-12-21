@@ -2,7 +2,12 @@
  * Lo que contesta la API de Fogón (Fogón 1 · 1, decisión 0097). Copia de los tipos del
  * servidor: el cliente no importa el servidor (A4).
  */
-import type { DudaDeLaLinea, DudaDelPapel } from '@estook/dominio';
+import type {
+  DudaDeLaLinea,
+  DudaDelPapel,
+  ProveedorDelPapel,
+  QuienEsElProveedor,
+} from '@estook/dominio';
 
 export interface LoQueQueda {
   readonly hoy: number;
@@ -64,6 +69,10 @@ export interface ProductoLeido {
   readonly factor: number;
   readonly unidadDeUso: string;
   readonly pesoVariable: boolean;
+  /** Cuánto hay ahora, en la unidad de uso (0199, apartado 21). */
+  readonly hay?: number;
+  /** Su último precio, por formato y sin IVA. Solo a quien ve precios. */
+  readonly precioCentimos?: number | null;
 }
 
 export interface LineaLeidaDelAlbaran {
@@ -83,6 +92,22 @@ export interface LineaLeidaDelAlbaran {
   readonly porUnidad?: number | null;
   readonly puedeTraer?: readonly number[];
   readonly dudas?: readonly DudaDeLaLinea[];
+  /** Si no es ninguno de tus productos: cómo se llamaría, para crearlo ya relleno (0199, 21). */
+  readonly nombrePropuesto?: string | null;
+  /** Lo que cuesta cada unidad del papel, sin IVA. Solo a quien ve precios. */
+  readonly precioDelPapelCentimos?: number | null;
+}
+
+/**
+ * De quién es el papel (0199, apartado 21): **seguro** (el NIF o el nombre de uno de los tuyos),
+ * **quizá** (se parece a uno: se pregunta), **nuevo** (se propone crearlo, ya relleno) o
+ * **no se lee** (se elige de la lista).
+ */
+export interface ElProveedorLeido {
+  readonly como: QuienEsElProveedor['como'];
+  readonly id: string | null;
+  readonly nombre: string | null;
+  readonly delPapel: ProveedorDelPapel;
 }
 
 export interface AlbaranYaRegistrado {
@@ -93,6 +118,11 @@ export interface AlbaranYaRegistrado {
 }
 
 export interface AlbaranLeido {
+  // Lo de la 0199, apartado 21. Opcional: la app puede ir por delante de la API.
+  readonly papel?: 'albaran' | 'factura' | 'tique';
+  readonly proveedor?: ElProveedorLeido;
+  /** Con qué se unen las hojas a la compra al registrarla. Nulo si no se han guardado. */
+  readonly lecturaId?: string | null;
   readonly numero: string | null;
   readonly fecha: string | null;
   readonly otroProveedor: string | null;

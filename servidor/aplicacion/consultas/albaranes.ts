@@ -5,6 +5,7 @@ import { consulta, FalloDeAplicacion } from '../contrato.ts';
 import { comoLista } from '../listas.ts';
 import type { PapelDeCompra } from '../comandos/recibir.ts';
 import { elLocal } from './pedidos.ts';
+import { lasHojasDeLaCompra, type HojaDeLaCompra } from '../hojas-de-compra.ts';
 
 /**
  * Lo que ha llegado y lo que se ha cobrado (M7): albaranes y facturas.
@@ -268,6 +269,8 @@ export interface SalidaUnAlbaran {
   readonly lineas: readonly LineaDelAlbaran[];
   readonly puedeVerPrecios: boolean;
   readonly puedeDevolver: boolean;
+  /** Las fotos de sus hojas, mientras se guardan (3 meses). Solo a quien ve precios (0176). */
+  readonly hojas: readonly HojaDeLaCompra[];
 }
 
 export const unAlbaran = consulta<{ albaran_id: string }, SalidaUnAlbaran>({
@@ -326,7 +329,8 @@ export const unAlbaran = consulta<{ albaran_id: string }, SalidaUnAlbaran>({
     );
 
     const puede = await contexto.sql<{ puede: boolean }[]>`
-      select estook.puede_editar('app.almacen', ${localId}::uuid) as puede
+      select estook.puede_editar('app.almacen', ${localId}::uuid)
+               and estook.puede_editar('dato.precio_de_compra', ${localId}::uuid) as puede
     `;
 
     const base: AlbaranEnLista = {
@@ -356,6 +360,7 @@ export const unAlbaran = consulta<{ albaran_id: string }, SalidaUnAlbaran>({
       lineas,
       puedeVerPrecios: precios.ver,
       puedeDevolver: puede[0]?.puede === true && a.tipo === 'entrega',
+      hojas: await lasHojasDeLaCompra(contexto, localId, a.id),
     };
   },
 });

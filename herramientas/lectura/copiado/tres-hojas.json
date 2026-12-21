@@ -1,6 +1,10 @@
 {
   "tipo": "albaran",
   "proveedor": "Cash Hostelero Inexistente, S.A.",
+  "proveedor_nif": "A00285072",
+  "proveedor_telefono": "555 28 50 77",
+  "proveedor_correo": "pedidos@cash-hostelero-inexistente.example",
+  "otro_papel": "",
   "numero": "26-118834",
   "fecha": "15/12/2026",
   "hojas": "3",
@@ -18,7 +22,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Aceite de oliva (Garrafa 5 l)"
+      "producto": "Aceite de oliva"
     },
     {
       "pagina": 1,
@@ -33,7 +37,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Aceite de girasol (Garrafa 5 l)"
+      "producto": "Aceite de girasol"
     },
     {
       "pagina": 1,
@@ -48,7 +52,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Harina de trigo (Saco 25 kg)"
+      "producto": "Harina de trigo"
     },
     {
       "pagina": 1,
@@ -63,7 +67,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Arroz bomba (Saco 5 kg)"
+      "producto": "Arroz bomba"
     },
     {
       "pagina": 1,
@@ -78,7 +82,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Azúcar (Paquete 1 kg)"
+      "producto": "Azúcar"
     },
     {
       "pagina": 1,
@@ -93,7 +97,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Leche entera (Brik 1 l)"
+      "producto": "Leche entera"
     },
     {
       "pagina": 1,
@@ -108,7 +112,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Nata para cocinar (Brik 1 l)"
+      "producto": "Nata para cocinar"
     },
     {
       "pagina": 1,
@@ -123,7 +127,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Mantequilla (Paquete 1 kg)"
+      "producto": "Mantequilla"
     },
     {
       "pagina": 2,
@@ -138,7 +142,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Huevos (Caja 180)"
+      "producto": "Huevos"
     },
     {
       "pagina": 2,
@@ -153,7 +157,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Pan de hamburguesa (Caja 48)"
+      "producto": "Pan de hamburguesa"
     },
     {
       "pagina": 2,
@@ -168,7 +172,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Servilletas (Caja 40 paquetes)"
+      "producto": "Servilletas"
     },
     {
       "pagina": 2,
@@ -183,7 +187,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Lavavajillas (Garrafa 10 l)"
+      "producto": "Lavavajillas"
     },
     {
       "pagina": 2,
@@ -198,7 +202,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Lejía (Garrafa 5 l)"
+      "producto": "Lejía"
     },
     {
       "pagina": 2,
@@ -213,7 +217,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Papel de cocina (Pack 6)"
+      "producto": "Papel de cocina"
     },
     {
       "pagina": 2,
@@ -228,7 +232,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Bolsas de basura (Caja 100)"
+      "producto": "Bolsas de basura"
     },
     {
       "pagina": 2,
@@ -243,7 +247,8 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": ""
+      "producto": "",
+      "nombre": "Guantes de nitrilo"
     },
     {
       "pagina": 3,
@@ -258,7 +263,8 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": ""
+      "producto": "",
+      "nombre": "Film transparente"
     },
     {
       "pagina": 3,
@@ -273,7 +279,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Tomate pera (Caja 6 kg)"
+      "producto": "Tomate pera"
     },
     {
       "pagina": 3,
@@ -288,7 +294,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Cebolla (Malla 5 kg)"
+      "producto": "Cebolla"
     },
     {
       "pagina": 3,
@@ -303,7 +309,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Patata agria (Saco 25 kg)"
+      "producto": "Patata agria"
     },
     {
       "pagina": 3,
@@ -318,7 +324,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Agua mineral (Caja 24)"
+      "producto": "Agua mineral"
     },
     {
       "pagina": 3,
@@ -333,7 +339,7 @@
       "lote": "",
       "caduca": "",
       "se_lee": true,
-      "producto": "Tónica (Caja 24)"
+      "producto": "Tónica"
     }
   ],
   "cargos": [

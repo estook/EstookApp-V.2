@@ -1,6 +1,10 @@
 {
   "tipo": "factura",
   "proveedor": "Bebidas del Puerto Inventado, S.L.",
+  "proveedor_nif": "B00089698",
+  "proveedor_telefono": "555 08 96 96",
+  "proveedor_correo": "pedidos@bebidas-del-puerto-inventado.example",
+  "otro_papel": "",
   "numero": "F26-00781",
   "fecha": "20/12/2026",
   "hojas": "1",

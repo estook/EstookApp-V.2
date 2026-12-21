@@ -268,10 +268,23 @@ try {
       { 'x-idempotencia': `comprobar-nadie-${process.pid}` },
     )
   ).json();
-  comprobar('con la contrasena mal, no entra', conLaMala.error?.codigo === 'no_cuadra');
+  // Cada vez que se lanza esta herramienta falla una contraseña a propósito: lanzada cinco veces
+  // en quince minutos, la entrada se para, que es lo que tiene que hacer. «Parada» también es «no
+  // entra»; antes salía en rojo una API que estaba bien (lección 355).
+  comprobar(
+    'con la contrasena mal, no entra',
+    conLaMala.error?.codigo === 'no_cuadra' || conLaMala.error?.codigo === 'demasiados_intentos',
+    `ha dicho ${conLaMala.error?.codigo}`,
+  );
+  // Parado el correo de verdad, el inventado lleva su propia cuenta de intentos (la 0200 cuenta
+  // también los correos sin cuenta): entonces vale que diga «no cuadra» o «parado», nada más.
+  const parada = conLaMala.error?.codigo === 'demasiados_intentos';
   comprobar(
     'y un correo que no existe da EXACTAMENTE el mismo error',
-    conCorreoQueNoExiste.error?.codigo === conLaMala.error?.codigo,
+    parada
+      ? ['no_cuadra', 'demasiados_intentos'].includes(conCorreoQueNoExiste.error?.codigo)
+      : conCorreoQueNoExiste.error?.codigo === conLaMala.error?.codigo,
+    `ha dicho ${conCorreoQueNoExiste.error?.codigo}`,
   );
 
   titulo('M4 · un token inventado no vale');

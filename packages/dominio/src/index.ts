@@ -2009,6 +2009,22 @@ export type {
   ProductoParaLeer,
 } from './albaran-leido.ts';
 export { laFechaDe, losNumerosDe } from './albaran-numeros.ts';
+// ── Compras · de quién es el papel (0199, apartado 21) ─────────────────────
+export {
+  PARECIDO_DEL_PROVEEDOR,
+  correoDelPapel,
+  nifDelPapel,
+  nombreComparable,
+  nombreParaLaFicha,
+  proveedorDelPapel,
+  queProveedorEs,
+  telefonoDelPapel,
+} from './proveedor-del-papel.ts';
+export type {
+  ProveedorConocido,
+  ProveedorDelPapel,
+  QuienEsElProveedor,
+} from './proveedor-del-papel.ts';
 export { comoLoEscribe } from './albaran-que-producto.ts';
 export {
   cuantoTrae,

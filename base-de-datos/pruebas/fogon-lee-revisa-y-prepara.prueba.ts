@@ -350,14 +350,17 @@ describe('lee el albarán: la IA copia y Estook comprueba', () => {
     });
   });
 
-  it('si no suma lo del papel, lo dice; y a quien no ve precios, sin una cifra', async () => {
+  it('si no suma lo del papel, lo dice; y quien no ve precios no lo lee ni gasta', async () => {
     const papel = { ivas: [{ tipo: '10', base: '115,40', cuota: '11,54' }], suma_del_papel: '' };
     expect(await leer(papel)).toMatchObject({ suma: 'no_cuadra', diferenciaCentimos: 2000 });
-    const deMarcos = await leer(papel, marcos);
-    expect(deMarcos.dudas).toContain('suma');
-    expect(JSON.stringify(deMarcos)).not.toMatch(
-      /iferenciaCentimos|precioCentimos|importeCentimos/,
-    );
+    // Leer es para registrar, y registra quien ve los precios (0199, apartado 21).
+    const antes = await comoDuena('select 1 from estook.llamada_a_fogon');
+    const deMarcos = await apiQueLee(papel).ejecutar(marcos, 'leer_albaran_con_fogon', {
+      proveedor_id: proveedorId,
+      foto: FOTO,
+    });
+    expect(elFallo(deMarcos)).toBe('sin_permiso');
+    expect(await comoDuena('select 1 from estook.llamada_a_fogon')).toHaveLength(antes.length);
   });
 
   it('lo que no es un albarán no rellena nada, y lo gastado queda apuntado', async () => {

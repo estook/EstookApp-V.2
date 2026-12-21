@@ -35,7 +35,7 @@ import {
   type LineaAlRecibir,
 } from './albaranDeFogon.ts';
 import { BuscarProducto } from './BuscarProducto.tsx';
-import { cuantosProductos, type LoDeSiempre, type LoRecibido, type UnPedido } from './contrato.ts';
+import { cuantosProductos, type LoRecibido, type UnPedido } from './contrato.ts';
 import { Registrada, YaRegistrada } from './elFinal.tsx';
 import {
   Bloque,
@@ -136,32 +136,6 @@ export function RecibirElPedido({ pedidoId }: { readonly pedidoId: string }) {
             Ver el pedido
           </BotonRedondo>
         </>
-      )}
-    </Pagina>
-  );
-}
-
-/** Con una foto y sin pedido (`?registrar=foto&de=…`). */
-export function RecibirSinPedido({ proveedorId }: { readonly proveedorId: string }) {
-  const { volver } = usarPorPasos();
-  const consulta = usarLectura<LoDeSiempre>('lo_de_siempre', { proveedor_id: proveedorId });
-  if (consulta.data !== undefined) {
-    return <Recibir pedido={null} proveedor={consulta.data.proveedor} />;
-  }
-  return (
-    <Pagina
-      donde="Con una foto o un PDF"
-      alVolver={() => {
-        volver({ registrar: 'foto' });
-      }}
-      titulo="La foto del albarán"
-    >
-      {consulta.isError ? (
-        <Aviso tono="mal" titulo="No he podido abrir este proveedor">
-          Vuelve a intentarlo dentro de un momento.
-        </Aviso>
-      ) : (
-        <Cargando que="el proveedor" lineas={2} />
       )}
     </Pagina>
   );

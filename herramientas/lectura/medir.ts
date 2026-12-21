@@ -59,7 +59,15 @@ const modelo = modeloDeAnthropic(laClave());
 if (modelo === null) throw new Error('Falta AI_API_KEY.');
 
 let gastado = 0;
-const total = { lineas: 0, bien: 0, preguntadas: 0, calladas: 0, avisaElPapel: 0 };
+const total = {
+  lineas: 0,
+  bien: 0,
+  preguntadas: 0,
+  calladas: 0,
+  avisaElPapel: 0,
+  proveedores: 0,
+  proveedoresBien: 0,
+};
 
 async function unPapel(papel: (typeof PAPELES)[number]): Promise<string> {
   if (modelo === null) return '';
@@ -89,6 +97,10 @@ async function unPapel(papel: (typeof PAPELES)[number]): Promise<string> {
   total.preguntadas += nota.preguntadas;
   total.avisaElPapel += nota.avisaElPapel.length;
   total.calladas += nota.calladas.length + nota.faltanCalladas.length;
+  if (papel.tipo !== 'otro') {
+    total.proveedores += 1;
+    if (nota.delProveedor.length === 0) total.proveedoresBien += 1;
+  }
   return [
     `\n■ ${papel.clave} · ${papel.que}`,
     `  ${String(nota.bien)} bien · ${String(nota.preguntadas)} preguntadas · ${String(nota.calladas.length + nota.faltanCalladas.length)} MAL SIN AVISAR · de ${String(nota.lineas)} · suma: ${nota.revisado.suma} · papel: ${nota.revisado.dudas.join(', ') || 'sin dudas'}`,
@@ -97,6 +109,8 @@ async function unPapel(papel: (typeof PAPELES)[number]): Promise<string> {
     ...nota.avisaElPapel.map((t) => `  ! avisa el papel ${t}`),
     ...nota.faltanCalladas.map((t) => `  ✗ CALLADA ${t}`),
     ...nota.malCopiadas.map((t) => `  · mal copiada ${t}`),
+    ...nota.delProveedor.map((t) => `  ✗ proveedor: ${t}`),
+    ...nota.nombres.map((t) => `  + nuevo: ${t}`),
     ...nota.revisado.lineas
       .filter((l) => l.dudas.length > 0)
       .map((l) => `  ? ${l.texto}: ${l.dudas.join(', ')}`),
@@ -118,5 +132,5 @@ for (let i = 0; i < papeles.length; i += 8) {
 }
 await navegador.close();
 console.warn(
-  `\n══ ${String(lado)} px · ${String(total.lineas)} líneas · ${String(total.bien)} bien · ${String(total.preguntadas)} preguntadas · ${String(total.avisaElPapel)} mal y avisa el papel · ${String(total.calladas)} MAL SIN AVISAR · ${(gastado / 10_000).toFixed(2)} céntimos`,
+  `\n══ ${String(lado)} px · ${String(total.lineas)} líneas · ${String(total.bien)} bien · ${String(total.preguntadas)} preguntadas · ${String(total.avisaElPapel)} mal y avisa el papel · ${String(total.calladas)} MAL SIN AVISAR · proveedor bien en ${String(total.proveedoresBien)} de ${String(total.proveedores)} · ${(gastado / 10_000).toFixed(2)} céntimos`,
 );

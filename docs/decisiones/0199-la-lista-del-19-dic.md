@@ -599,3 +599,48 @@ sumarlo dos veces. Si la API llega antes que la migración, todo entra como alba
 
 **Lo que decidió la IA**: partirla en dos; que «compra igual» sea mismo proveedor, día, cantidades e importe; que lo de a medias se quede en el
 aparato una semana, sin subir, y se borre al salir de la sesión; y que «No te falta nada» se diga en la fila de a quién toca pedir.
+
+## 21 · La compra con foto, entera, y quién registra (21-dic)
+
+**La segunda parte de la entrega 3** (apartado 16), con la base en la migración **0176** y desplegar la API. Como
+[la maqueta aprobada](../maquetas/compras-revisar-fila-a-fila.html) (21-dic, Richi: «Dar por buenas las N correctas»), en ordenador y en móvil.
+
+**Lo que hace**, en cuatro pasos:
+
+1. **Las hojas**: fotos y PDF, **varios**, los que hagan falta. Se ven, se quita la que sobra, y **nada se lee hasta «Enviar»**. Caben 6 hojas, que es una lectura.
+2. **De quién es**: no se elige antes. Estook lo lee del papel: por su NIF (solo si su control cuadra) o por su nombre. Si es uno tuyo, sigue
+   solo; si se parece, pregunta «¿Es X?»; si es nuevo, propone crearlo **ya relleno** con el nombre, el NIF, el teléfono y el correo del papel.
+3. **La revisión, fila a fila**: a la izquierda lo que pone el papel, que no se toca; en medio **«En Estook»**, con su buscador y «Crear un
+   producto nuevo» (la ventana de siempre, con el nombre ya puesto); a la derecha **«Es correcto»**, que se convierte en cuánto llega y a qué
+   precio. La unidad se cambia (la leche registrada en packs de 12 que se compra suelta entra en litros) y se ve cuánto había y cuánto habrá.
+   **«Siguiente» no se enciende hasta que todas están listas.** De 25 en 25, para albaranes de 200 productos.
+4. **«¿Lo registro?»**: cuántos entran, el total sin IVA y cuántos han subido; el papel, el número y la fecha se pueden cambiar. **La foto se
+   guarda 3 meses** con la compra, y se ve desde su ficha («La foto», hoja a hoja).
+
+**Nada entra mal callado** (lo más importante, Richi): la IA copia y Estook calcula. **El precio no se fía de la IA** (Richi, 21-dic: «puede
+confundirse un 7 de un 1»): se comprueba con el importe de la línea; si no cuadra, sale en naranja con la cuenta («3 × 37,80 € no da los
+95,40 € que pone el papel») y «Usar 31,80 €», y no deja seguir. Si lo escribe una persona, manda ella (lo mal leído puede ser el total): se
+le avisa igual, pero no se frena. Lo que no suma, dos papeles distintos o una línea dudosa se dicen; una devolución no entra; un tique se
+marca como tique; y la misma compra no entra dos veces.
+
+**Quién registra** (Richi, 21-dic): **recibir pedidos, registrar compras, leer papeles y devolver al proveedor, solo el jefe de cocina, el
+gerente y los de arriba** (quien puede cambiar `dato.precio_de_compra`: también área, chef corporativo, compras central y dirección). Nadie
+más, ni con un permiso suelto: no existe ninguno por persona. **Hacer un pedido sigue como estaba**: lo empieza un jefe y puede invitar a un
+cocinero a rellenar lo que falta, por si el jefe no está. Lo niegan el servidor, en castellano, y la base (`albaran_alta`, en la 0176). Esto
+cambia lo que decía el apartado 20 («quien no ve precios registra igual»).
+
+**Medido** (con fotos inventadas, 21-dic): 137 líneas, 126 bien, **0 mal sin avisar**; el nombre del proveedor, bien siempre; ningún NIF mal
+usado. Gastado en medir: unos 20 céntimos, de 1 € como mucho. **Sin cambiar cómo lee**, no gasta más.
+
+**Lo que mira esto (efecto rebote)**: Compras, Pedidos y la ficha de un pedido esconden «Recibir» y «Registrar compra» a quien no registra; la
+acción «Recibir» del buscador, también; la ficha de una compra no ofrece «Devolver» a quien no registra; la prueba del modo cocina mide las
+pantallas de registrar con un jefe (Marcos, el cocinero, ya no llega a ellas); el pedido recibido «con una foto» sigue con su revisión de
+siempre; y si la API llega antes que la migración, leer sigue (la foto no se guarda) y registrar entra como hoy.
+
+**Lo que decidió la IA**: la columna se llama **«Precio sin IVA»**, para que el de un tique no se confunda; el precio empieza por el unitario
+del papel y se comprueba con el importe; el precio escrito a mano avisa sin frenar; el producto nuevo viene con su nombre y su proveedor, y el
+precio lo pone la compra; «Cambiar» el papel en el último paso; «Una foto» y «Otra foto» según haya hojas; con una sola, «Dar por buena la 1
+correcta»; en el móvil el total va arriba, a lo ancho, y si la unidad no cabe baja de línea (en 320 px el precio va debajo); y en el modo
+cocina los textos naranjas pasan a oscuro, para leerse a 7:1.
+
+**No entra ahora**: «Adjuntar factura» y la lista por días (la entrega 4), «Hacer un pedido» (5) y «Precios» (6).

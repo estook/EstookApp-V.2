@@ -216,6 +216,24 @@ export function esDeLaCartaDe(clave: string, localId: string): boolean {
   );
 }
 
+// ── Las hojas de una compra (0199, apartado 21; migración 0176) ─────────────
+
+/** Privado: solo el servidor sube y firma, y solo para quien ve precios de ese local. */
+export const CUBO_DE_LAS_COMPRAS = 'compras';
+
+/** Lo justo para mirarla: el enlace caduca enseguida. */
+export const SEGUNDOS_DEL_ENLACE_DE_LA_HOJA = 15 * 60;
+
+/** Dentro de la carpeta de su local: la base comprueba que empiece por ella (0176). */
+export function claveDeLaHoja(
+  localId: string,
+  lecturaId: string,
+  pagina: number,
+  extension: string,
+): string {
+  return `${CUBO_DE_LAS_COMPRAS}/${localId}/${lecturaId}/hoja-${String(pagina)}.${extension}`;
+}
+
 // ── El de verdad · Supabase Storage ──────────────────────────────────────────
 
 /**

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
-import { unico } from './cuenta-nueva.ts';
-import { ejecutarEnLaApi, escribirLaContrasena, tokenDe } from './en-la-app.ts';
+import { cuentaNueva, pagarEsencial, sinElAlta, unico } from './cuenta-nueva.ts';
+import { API, ejecutarEnLaApi, escribirLaContrasena, tokenDe } from './en-la-app.ts';
 
 /**
  * V · punto 1 · el modo cocina, medido en las pantallas de verdad.
@@ -13,7 +13,8 @@ import { ejecutarEnLaApi, escribirLaContrasena, tokenDe } from './en-la-app.ts';
  * sobre un fondo que no es el de la ficha, para que el guante no acierte o el texto
  * no se lea con vapor. Eso solo se ve preguntándole al navegador (regla 14).
  *
- * Entra Marcos, que es cocinero y es para quien existe este modo.
+ * Entra Marcos, que es cocinero y es para quien existe este modo. Registrar una compra es cosa del
+ * jefe de cocina o del gerente (0199, apartado 21): esas pantallas, con Rosa, en la misma tableta.
  */
 const APP = 'http://localhost:5174/';
 const CLAVE = 'estook en desarrollo';
@@ -30,15 +31,19 @@ const PANTALLAS = [
   '#/almacen/productos/todo',
   '#/almacen/movimientos/todo',
   '#/almacen/compras/pedidos',
-  '#/almacen/compras/pedidos?registrar=que',
-  '#/almacen/compras/pedidos?registrar=mano',
   '#/almacen/compras/pedidos?ver=todo',
   '#/calendario',
   '#/servicio',
   '#/ajustes/aparato',
 ] as const;
 
-async function entrarConElModoPuesto(page: Page) {
+/** Las de quien registra las compras: el jefe de cocina o el gerente. */
+const PANTALLAS_DEL_JEFE = [
+  '#/almacen/compras/pedidos?registrar=que',
+  '#/almacen/compras/pedidos?registrar=mano',
+] as const;
+
+async function entrarConElModoPuesto(page: Page, correo: string = MARCOS) {
   await abrirSinQueSeCaiga(page, APP);
   await page.evaluate(() => {
     try {
@@ -49,7 +54,7 @@ async function entrarConElModoPuesto(page: Page) {
   });
   // Por `abrir.ts`: el Safari de las pruebas se cae a veces por dentro al navegar.
   await abrirSinQueSeCaiga(page, APP);
-  await escribirLaContrasena(page, MARCOS, CLAVE);
+  await escribirLaContrasena(page, correo, CLAVE);
   await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 15_000 });
 
   // Como lo deja el interruptor de Ajustes: en el aparato.
@@ -181,11 +186,14 @@ async function loQueNoCumple(page: Page): Promise<readonly Incumplimiento[]> {
   });
 }
 
-for (const pantalla of PANTALLAS) {
+for (const [pantalla, correo] of [
+  ...PANTALLAS.map((p) => [p, MARCOS] as const),
+  ...PANTALLAS_DEL_JEFE.map((p) => [p, ROSA] as const),
+]) {
   test(`con el modo cocina, nada que se toque en ${pantalla} baja de 64 px ni de 7:1`, async ({
     page,
   }) => {
-    await entrarConElModoPuesto(page);
+    await entrarConElModoPuesto(page, correo);
     await abrirSinQueSeCaiga(page, `${APP}${pantalla}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 });
     // Que termine de llegar lo que se carga aparte, que también se toca.
@@ -238,7 +246,7 @@ test('con el modo cocina, la hoja de apuntar una merma también se toca con guan
   expect(fallos, JSON.stringify(fallos, null, 2)).toEqual([]);
 });
 
-/** Quien descarga el camión es la cocina: la compra a mano, con un producto abierto (0199). */
+/** En la tableta de la cocina la registra el jefe de cocina: la compra a mano, con un producto abierto. */
 test('con el modo cocina, registrar una compra a mano también se toca con guantes', async ({
   page,
   request,
@@ -262,7 +270,7 @@ test('con el modo cocina, registrar una compra a mano también se toca con guant
     proveedor_id: proveedorId,
     lineas: [{ producto_id: productoId, formatos: 2 }],
   });
-  await entrarConElModoPuesto(page);
+  await entrarConElModoPuesto(page, ROSA);
   await abrirSinQueSeCaiga(
     page,
     `${APP}#/almacen/compras/pedidos?registrar=mano&de=${proveedorId}`,
@@ -272,6 +280,138 @@ test('con el modo cocina, registrar una compra a mano también se toca con guant
 
   const fallos = await loQueNoCumple(page);
   expect(fallos, JSON.stringify(fallos, null, 2)).toEqual([]);
+});
+
+/**
+ * Con la foto (0199, apartado 21): las hojas, la revisión fila a fila y el desplegable de «En
+ * Estook», con guantes. Lo que lee Fogón se pone aquí, para no gastar ni depender de él.
+ */
+test('con el modo cocina, registrar una compra con foto también se toca con guantes', async ({
+  page,
+  request,
+}, info) => {
+  // Una cuenta suya, con Fogón encendido solo para ella (como en `fogon-lee-y-prepara.spec.ts`).
+  const correo = `cocina-foto-${unico(info)}@correo-de-prueba.com`;
+  await cuentaNueva(page, request, correo, 'Bar Cocina foto');
+  await pagarEsencial(page);
+  await sinElAlta(page);
+  const encendido = await request.get(
+    `${API}/pruebas/fogon?encendido=1&correo=${encodeURIComponent(correo)}`,
+  );
+  expect(encendido.status()).toBe(200);
+  const token = (await page.evaluate(() => window.localStorage.getItem('estook.sesion'))) ?? '';
+  const tienda = `Mariscos ${unico(info)}`;
+  const { proveedorId } = await ejecutarEnLaApi<{ proveedorId: string }>(
+    request,
+    token,
+    'crear_proveedor',
+    { nombre: tienda },
+  );
+  const navaja = `Navaja ${unico(info)}`;
+  const { productoId } = await ejecutarEnLaApi<{ productoId: string }>(
+    request,
+    token,
+    'crear_producto',
+    { nombre: navaja, formato: 'Malla', factor: 2, unidad_de_uso: 'kg', proveedor_id: proveedorId },
+  );
+  const linea = {
+    producto: null,
+    quiza: null,
+    formatos: null,
+    cantidad: null,
+    precioCentimos: null,
+    lote: null,
+    caducaEl: null,
+    porUnidad: null,
+    puedeTraer: [],
+    nombrePropuesto: null,
+  };
+  await page.route('**/comandos/leer_albaran_con_fogon', (ruta) =>
+    ruta.fulfill({
+      json: {
+        datos: {
+          papel: 'albaran',
+          numero: '77',
+          fecha: null,
+          otroProveedor: null,
+          proveedor: {
+            como: 'seguro',
+            id: proveedorId,
+            nombre: tienda,
+            delPapel: { nombre: tienda, nif: null, telefono: null, correo: null },
+          },
+          lecturaId: null,
+          suma: 'cuadra',
+          dudas: [],
+          yaRegistrado: null,
+          queda: { hoy: 10, mes: 100, delMes: 100 },
+          lineas: [
+            {
+              ...linea,
+              texto: 'NAVAJA MALLA',
+              quiza: {
+                id: productoId,
+                nombre: navaja,
+                formato: 'Malla',
+                factor: 2,
+                unidadDeUso: 'kg',
+                pesoVariable: false,
+                hay: 0,
+              },
+              cantidadDelPapel: 3,
+              unidad: 'MLL',
+              puedeTraer: [2],
+              importeCentimos: 1356,
+              precioDelPapelCentimos: 452,
+              dudas: ['producto', 'unidad'],
+            },
+            {
+              ...linea,
+              texto: 'ALGA WAKAME 1KG',
+              nombrePropuesto: 'Alga wakame',
+              cantidadDelPapel: 1,
+              unidad: 'UD',
+              importeCentimos: 900,
+              precioDelPapelCentimos: 900,
+              dudas: [],
+            },
+          ],
+        },
+      },
+    }),
+  );
+  await page.evaluate((clave) => {
+    window.localStorage.setItem(clave, 'si');
+  }, DONDE_SE_GUARDA);
+  await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos?registrar=foto`);
+  await expect(page.locator('html')).toHaveAttribute('data-cocina', 'si');
+  await expect(page.getByRole('heading', { name: 'Las hojas del albarán' })).toBeVisible({
+    timeout: 15_000,
+  });
+  const sinFallos = async () => {
+    const fallos = await loQueNoCumple(page);
+    expect(fallos, JSON.stringify(fallos, null, 2)).toEqual([]);
+  };
+  await page.getByLabel('Foto del albarán').setInputFiles({
+    name: 'albaran.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    ),
+  });
+  await expect(page.getByRole('list', { name: 'Las hojas' }).getByRole('listitem')).toHaveCount(1);
+  await sinFallos();
+
+  await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Revisa la compra' })).toBeVisible();
+  await sinFallos();
+  await page.getByRole('button', { name: `Es correcto: ${navaja}` }).click();
+  await expect(page.getByRole('button', { name: '2 kg', exact: true })).toBeVisible();
+  await sinFallos();
+  await page.getByRole('button', { name: /^En Estook: no está en tu almacén/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Elige el producto' })).toBeVisible();
+  await sinFallos();
 });
 
 /**

@@ -24,6 +24,8 @@ const LAS_ULTIMAS = 5;
 export function Pedidos({ alPedirA }: { readonly alPedirA: (proveedorId: string) => void }) {
   const { permisos } = usarSesion();
   const puedeTocar = puedeEditar(permisos, 'app.almacen');
+  // Recibir lo pedido es registrar la compra: quien ve sus precios (0199, apartado 21).
+  const puedeRecibir = puedeTocar && puedeEditar(permisos, 'dato.precio_de_compra');
   const [parametros, ponerParametros] = useSearchParams();
   const { ir } = usarPorPasos();
   const pedido = usarAbiertoEnLaDireccion('pedido');
@@ -78,7 +80,7 @@ export function Pedidos({ alPedirA }: { readonly alPedirA: (proveedorId: string)
             titulo={l.proveedor}
             debajo={`Pedido ${String(l.numero)} · ${l.atrasado ? `era para ${l.llegaCuando}` : cuantosProductos(l.lineas)}`}
             {...(l.atrasado ? { etiquetas: <Pastilla tono="mal">Retrasado</Pastilla> } : {})}
-            {...(puedeTocar
+            {...(puedeRecibir
               ? {}
               : {
                   alPulsar: () => {
@@ -86,7 +88,7 @@ export function Pedidos({ alPedirA }: { readonly alPedirA: (proveedorId: string)
                   },
                 })}
           >
-            {puedeTocar && (
+            {puedeRecibir && (
               <BotonRedondo
                 aria-label={`Recibir el pedido ${String(l.numero)} de ${l.proveedor}`}
                 onClick={() => {

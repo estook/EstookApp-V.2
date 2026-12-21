@@ -16,7 +16,8 @@ import { BotonRedondo, BotonesDeLaCabecera } from './piezas.tsx';
 import { Precios } from './Precios.tsx';
 import { FichaDeProveedor, Proveedores } from './Proveedores.tsx';
 import { DeQuien, QueHaLlegado } from './QueHaLlegado.tsx';
-import { RecibirElPedido, RecibirSinPedido } from './Recibir.tsx';
+import { RecibirElPedido } from './Recibir.tsx';
+import { ConUnaFoto } from './ConUnaFoto.tsx';
 import { TodoLoComprado, loQueSeVe } from './TodoLoComprado.tsx';
 import { usarPorPasos } from '../ganchos/usarPorPasos.ts';
 
@@ -64,27 +65,24 @@ export function Compras({ vista }: { readonly vista: string }) {
 
   const conPrecios = puedeVer(permisos, 'dato.precio_de_compra');
   const puedeTocar = puedeEditar(permisos, 'app.almacen');
+  // Registrar una compra, quien ve sus precios: vienen en el papel (0199, apartado 21).
+  const puedeRegistrar = puedeTocar && puedeEditar(permisos, 'dato.precio_de_compra');
 
   // ── Las páginas por pasos: ocupan la pantalla entera ───────────────────────
-  if (pedido.abierto !== null && parametros.get('recibir') === '1') {
+  if (pedido.abierto !== null && parametros.get('recibir') === '1' && puedeRegistrar) {
     return <RecibirElPedido key={pedido.abierto} pedidoId={pedido.abierto} />;
   }
   // `?hacer=recibir` es de las acciones y de los avisos de antes: es «¿Qué ha llegado?».
   const registrar =
     parametros.get('registrar') ??
     (parametros.get('hacer') === 'recibir' && !parametros.has(EN_QUE_LOCAL) ? 'que' : null);
-  if (vista === 'pedidos' && puedeTocar && registrar !== null) {
+  if (vista === 'pedidos' && puedeRegistrar && registrar !== null) {
     const de = parametros.get('de');
     if (registrar === 'mano') {
       return de === null ? <DeQuien key="mano" como="mano" /> : <AMano key={de} proveedorId={de} />;
     }
-    if (registrar === 'foto') {
-      return de === null ? (
-        <DeQuien key="foto" como="foto" />
-      ) : (
-        <RecibirSinPedido key={de} proveedorId={de} />
-      );
-    }
+    // Sin elegir proveedor antes: lo lee Estook del papel (0199, apartado 21).
+    if (registrar === 'foto') return <ConUnaFoto key="foto" />;
     return <QueHaLlegado />;
   }
   const ver = vista === 'pedidos' ? loQueSeVe(parametros.get('ver')) : null;
@@ -101,15 +99,17 @@ export function Compras({ vista }: { readonly vista: string }) {
           >
             Hacer un pedido
           </BotonRedondo>
-          <BotonRedondo
-            tono="principal"
-            icono={<IconoAnadir size={20} />}
-            onClick={() => {
-              ir({ registrar: 'que' });
-            }}
-          >
-            Registrar compra
-          </BotonRedondo>
+          {puedeRegistrar && (
+            <BotonRedondo
+              tono="principal"
+              icono={<IconoAnadir size={20} />}
+              onClick={() => {
+                ir({ registrar: 'que' });
+              }}
+            >
+              Registrar compra
+            </BotonRedondo>
+          )}
         </BotonesDeLaCabecera>
       )}
       {ver !== null && <TodoLoComprado ver={ver} />}

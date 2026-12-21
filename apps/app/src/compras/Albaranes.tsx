@@ -119,6 +119,30 @@ export function FichaDeAlbaran({
               )}
             </Dato>
           )}
+          {/* La foto del papel, 3 meses (0176): cada hoja se abre aparte, con su enlace de un rato. */}
+          {(datos.hojas ?? []).length > 0 && (
+            <Dato que="La foto">
+              <span className="flex flex-wrap gap-x-e3">
+                {(datos.hojas ?? []).map((h) => (
+                  <a
+                    key={h.pagina}
+                    href={h.enlace}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline decoration-borde-fuerte underline-offset-2 hover:decoration-texto"
+                  >
+                    {(datos.hojas ?? []).length === 1
+                      ? 'Ver la foto del albarán'
+                      : `Hoja ${String(h.pagina)}`}
+                  </a>
+                ))}
+              </span>
+              <span className="block font-normal text-texto-suave">
+                Se guarda hasta el{' '}
+                {comoSeLeeLaFecha((datos.hojas ?? [])[0]?.hasta.slice(0, 10) ?? '')}
+              </span>
+            </Dato>
+          )}
         </dl>
 
         {a.notas !== null && (

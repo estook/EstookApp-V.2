@@ -134,6 +134,10 @@ Lo decidió Richi el 2-dic-2026 ([decisión 0160](decisiones/0160-estook-pay-1-l
 - **El datáfono y Tapaya**: la comisión es del local con su banco, o con Tapaya si tiene Pay (desde 0,90 % + 0,10 € por cobro, más con tarjetas de empresa o de fuera de Europa, que Tapaya y su procesador le facturan directamente: [0160](decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)). Estook no cobra ni paga nada ahí.
 - **Las comisiones de Stripe si un cobro se devuelve o se disputa.**
 - **Más base de datos de la incluida** (8 GB con Pro; hoy son 20 MB): 0,125 $ por GB de más.
+- **Las fotos de las compras** ([0199](decisiones/0199-la-lista-del-19-dic.md), apartado 21): cada hoja, unos 0,3 MB, guardada 3 meses. Con
+  3 a 5 papeles de 2 hojas al día, **de 150 a 300 MB por local**. Supabase Pro incluye **100 GB de ficheros** y cobra **0,0213 $ por GB de
+  más** al mes ([su página de precios](https://supabase.com/pricing), leída el 21-dic): con 300 MB, menos de un céntimo por local y mes. El
+  plan gratis, el de hoy, incluye 1 GB: basta para probar, no para clientes (va con la mudanza a Pro).
 
 ## La prueba final, antes de vender
 

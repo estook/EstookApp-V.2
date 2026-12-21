@@ -329,7 +329,8 @@ export const unAlbaran = consulta<{ albaran_id: string }, SalidaUnAlbaran>({
     );
 
     const puede = await contexto.sql<{ puede: boolean }[]>`
-      select estook.puede_editar('app.almacen', ${localId}::uuid) as puede
+      select estook.puede_editar('app.almacen', ${localId}::uuid)
+               and estook.puede_editar('dato.precio_de_compra', ${localId}::uuid) as puede
     `;
 
     const base: AlbaranEnLista = {

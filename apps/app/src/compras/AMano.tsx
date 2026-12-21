@@ -756,7 +756,7 @@ function ElDetalle({
 }
 
 /** Con qué papel ha venido, su número y de qué día es. */
-function ElPapel({
+export function ElPapel({
   papel,
   numero,
   fecha,

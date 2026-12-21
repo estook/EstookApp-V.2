@@ -138,12 +138,41 @@ const sinAcentos = (t: string) =>
 const LOS_DE_SIEMPRE = 8;
 
 /** «¿A quién se lo has comprado?»: los de siempre a un toque, y uno nuevo con solo su nombre. */
-export function DeQuien({ como }: { readonly como: 'mano' | 'foto' }) {
-  const { cliente } = usarSesion();
+export function DeQuien({ como }: { readonly como: 'mano' }) {
   const { ir, volver } = usarPorPasos();
+  return (
+    <Pagina
+      donde="Registrar a mano"
+      alVolver={() => {
+        volver({ registrar: 'que' });
+      }}
+      paso={[1, 2]}
+      titulo="¿A quién se lo has comprado?"
+    >
+      <ListaDeProveedores
+        alElegir={(p) => {
+          ir({ registrar: como, de: p.id });
+        }}
+      />
+    </Pagina>
+  );
+}
+
+/**
+ * Buscar a quién se le ha comprado: los de las últimas compras a un toque, y uno nuevo con solo
+ * su nombre. La usan «A mano» y «Con una foto o un PDF», cuando el papel no dice de quién es.
+ */
+export function ListaDeProveedores({
+  alElegir,
+  textoDeEntrada = '',
+}: {
+  readonly alElegir: (proveedor: { readonly id: string; readonly nombre: string }) => void;
+  readonly textoDeEntrada?: string;
+}) {
+  const { cliente } = usarSesion();
   const refrescar = usarRefrescarCompras();
   const consulta = usarLectura<AQuienSeCompra>('a_quien_se_compra', {});
-  const [texto, setTexto] = useState('');
+  const [texto, setTexto] = useState(textoDeEntrada);
   const [creando, setCreando] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
 
@@ -159,27 +188,23 @@ export function DeQuien({ como }: { readonly como: 'mano' | 'foto' }) {
   async function crear() {
     setCreando(true);
     setError(null);
-    const respuesta = await cliente.ejecutar<{ proveedorId: string }>('crear_proveedor', {
-      nombre: texto.trim(),
-    });
+    const respuesta = await cliente.ejecutar<{ proveedorId: string; nombre: string }>(
+      'crear_proveedor',
+      {
+        nombre: texto.trim(),
+      },
+    );
     setCreando(false);
     if (!respuesta.ok) {
       setError(respuesta.error);
       return;
     }
     void refrescar();
-    ir({ registrar: como, de: respuesta.datos.proveedorId });
+    alElegir({ id: respuesta.datos.proveedorId, nombre: respuesta.datos.nombre });
   }
 
   return (
-    <Pagina
-      donde={como === 'mano' ? 'Registrar a mano' : 'Con una foto o un PDF'}
-      alVolver={() => {
-        volver({ registrar: 'que' });
-      }}
-      paso={[1, 2]}
-      titulo="¿A quién se lo has comprado?"
-    >
+    <>
       {error !== null && <ErrorEnCristiano error={error} />}
       <CajaDeBuscar etiqueta="Busca o escribe uno nuevo" valor={texto} alCambiar={setTexto} />
       {consulta.isPending ? (
@@ -201,7 +226,7 @@ export function DeQuien({ como }: { readonly como: 'mano' | 'foto' }) {
                   : `${cuandoFue(p.ultima.fecha, hoy)} · ${NOMBRE_DEL_PAPEL[p.ultima.papel].toLowerCase()}`
               }
               alPulsar={() => {
-                ir({ registrar: como, de: p.id });
+                alElegir(p);
               }}
             />
           ))}
@@ -227,6 +252,6 @@ export function DeQuien({ como }: { readonly como: 'mano' | 'foto' }) {
           )}
         </>
       )}
-    </Pagina>
+    </>
   );
 }

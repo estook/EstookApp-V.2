@@ -1708,3 +1708,14 @@
      cargado; se dio por lentitud, se le puso el triple de tiempo y volvió a fallar. La foto de la pantalla lo decía: al
      borrar, la app refrescaba la conversación que ya no estaba y enseñaba «Esta conversación no está» hasta acabar.
      **Primero se sale, después se refresca.** Antes de alargar un tiempo se mira qué había en la pantalla.
+
+354. **Un permiso que no existe no da error: dice que no a todos, callado.** La 0176 nació con `app.inventario`, que se quitó en la 0048, y
+     la política no dejaba subir la foto a nadie. Ahora una prueba lee todas las políticas y comprueba que cada permiso que nombran está en
+     el catálogo (`permisos.prueba.ts`).
+355. **Una herramienta que comprueba también puede mentir en rojo.** `comprobar-api` daba por mala una API que estaba bien cuando la entrada
+     estaba parada por intentos o con un correo inventado. Lo que comprueba se prueba igual que lo comprobado.
+356. **«Hoy» es el día del local, no el del reloj.** La prueba de registrar a mano usaba la fecha del ordenador; pasada la medianoche el bar
+     sigue en la jornada de ayer y fallaba a esas horas. Las fechas de una prueba salen de la jornada del local.
+357. **Que la página no se salga de lado no quiere decir que todo quepa.** En un iPhone de 320 px, el texto de un botón cabía porque su icono
+     se encogía hasta desaparecer, y la unidad «malla (2 kg)» se cortaba en «malla (2 …». La medida de la página no lo veía. Ahora se mide
+     también lo de dentro de cada botón, los textos recortados y los iconos aplastados; y ningún icono de un botón se encoge.

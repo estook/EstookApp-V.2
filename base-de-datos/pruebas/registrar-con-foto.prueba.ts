@@ -163,6 +163,32 @@ describe('Sin elegir antes el proveedor', () => {
     });
     expect(elFallo(deMarcos)).toBe('sin_permiso');
   });
+
+  it('una devolución es un albarán al revés: el cocinero tampoco la apunta', async () => {
+    const [p] = await comoDuena<{ id: string; local_id: string }>(
+      `select id, local_id from estook.proveedor
+        where local_id = (select id from estook.local where codigo = 'bar-centro') limit 1`,
+    );
+    if (p === undefined) throw new Error('Sin proveedor de ejemplo');
+    const deMarcos = await montarLaApi(base.bd).ejecutar(marcos, 'devolver_al_proveedor', {
+      proveedor_id: p.id,
+      motivo: 'Ha llegado en mal estado',
+      // El permiso se mira antes que el producto: no hace falta uno de verdad.
+      lineas: [{ producto_id: '00000000-0000-4000-8000-000000000001', cantidad: 1 }],
+    });
+    expect(elFallo(deMarcos)).toBe('sin_permiso');
+    // Y la base lo niega igual, aunque alguien se salte el servidor.
+    const marcosId = await base.personaPorCorreo('marcos@ejemplo.estook.com');
+    await expect(
+      base.comoPersona(marcosId, () =>
+        base.bd.query(
+          `insert into estook.albaran (local_id, proveedor_id, tipo, fecha, recibido_por)
+           values ($1, $2, 'devolucion', current_date, $3)`,
+          [p.local_id, p.id, marcosId],
+        ),
+      ),
+    ).rejects.toThrow();
+  });
 });
 
 describe('La foto, 3 meses', () => {

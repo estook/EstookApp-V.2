@@ -380,6 +380,15 @@ export interface UnAlbaran {
   readonly lineas: readonly LineaDelAlbaran[];
   readonly puedeVerPrecios: boolean;
   readonly puedeDevolver: boolean;
+  /**
+   * Las hojas del papel, si se registró con foto: se guardan 3 meses (0176). Solo a quien ve
+   * precios. Opcional: la app puede ir por delante de la API.
+   */
+  readonly hojas?: readonly {
+    readonly pagina: number;
+    readonly enlace: string;
+    readonly hasta: string;
+  }[];
 }
 
 export interface FacturaEnLista {

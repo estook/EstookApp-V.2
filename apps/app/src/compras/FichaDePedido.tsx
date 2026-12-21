@@ -275,7 +275,7 @@ export function FichaDePedido({
         </section>
 
         {/* ── Recibir: lo primero cuando está mandado ───────────────────── */}
-        {pedido.estado === 'enviado' && datos.puedeTocar && (
+        {pedido.estado === 'enviado' && datos.puedeTocar && editaPrecios && (
           <Boton
             tono="principal"
             tamano="l"
@@ -545,7 +545,7 @@ export function FichaDePedido({
           />
         )}
 
-        {pedido.estado === 'borrador' && datos.puedeTocar && (
+        {pedido.estado === 'borrador' && datos.puedeTocar && editaPrecios && (
           <div>
             <Boton
               tono="texto"

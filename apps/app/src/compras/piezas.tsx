@@ -90,7 +90,8 @@ export function BotonRedondo({
       disabled={disabled === true || cargando}
       aria-busy={cargando || undefined}
       className={clases(
-        'inline-flex select-none items-center justify-center gap-e2 whitespace-nowrap rounded-redondo border font-semibold',
+        // El icono no se encoge para que quepa el texto (lección 357).
+        'inline-flex select-none items-center justify-center gap-e2 whitespace-nowrap rounded-redondo border font-semibold [&>svg]:shrink-0',
         'text-[0.90625rem] transition-[background-color,box-shadow,filter] duration-[--rapido]',
         'disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none',
         chico ? 'min-h-toque px-e4' : 'min-h-[46px] px-[18px] [[data-cocina=si]_&]:min-h-toque',

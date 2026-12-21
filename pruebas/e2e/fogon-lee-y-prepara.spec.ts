@@ -174,6 +174,45 @@ test('Fogón lee: la merma dicha, el albarán y el Z por foto', async ({ page, r
   await expect(page.getByLabel('Total facturado')).toHaveValue(/1\.?234,50/);
 });
 
+/** Cuánto se sale de lado la página, o el texto de un botón del suyo: tiene que ser nada. */
+const loQueSeSale = (page: Page) =>
+  page.evaluate(() =>
+    Math.max(
+      document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      // Lo de dentro de cada botón (icono y texto), contra el botón: centrado, se sale por los dos lados.
+      ...Array.from(document.querySelectorAll('main button')).map((b) => {
+        const dentro = document.createRange();
+        dentro.selectNodeContents(b);
+        const caja = b.getBoundingClientRect();
+        const contenido = dentro.getBoundingClientRect();
+        return contenido.width === 0
+          ? 0
+          : Math.max(caja.left - contenido.left, contenido.right - caja.right);
+      }),
+      // Un texto recortado con puntos suspensivos tampoco: «malla (2 …» se confunde.
+      ...Array.from(document.querySelectorAll('main .truncate')).map(
+        (e) => e.scrollWidth - e.clientWidth,
+      ),
+      // Y un icono aplastado para que quepa el texto, que también es salirse (lección 357).
+      ...Array.from(document.querySelectorAll('main button svg')).map((i) => {
+        const pide = Number(i.getAttribute('width') ?? 0);
+        const tiene = i.getBoundingClientRect().width;
+        return tiene === 0 && i.closest('button')?.getBoundingClientRect().width === 0
+          ? 0
+          : pide - tiene;
+      }),
+    ),
+  );
+
+const foto = async (page: Page, info: { project: { name: string } }, cual: string) => {
+  if (process.env['CON_FOTOS_DE_LA_LECTURA'] !== undefined) {
+    await page.screenshot({
+      path: `${process.env['CON_FOTOS_DE_LA_LECTURA']}/${info.project.name}-${cual}.png`,
+      fullPage: true,
+    });
+  }
+};
+
 test('un albarán con dudas no entra callado, y no entra dos veces', async ({
   page,
   request,
@@ -199,6 +238,7 @@ test('un albarán con dudas no entra callado, y no entra dos veces', async ({
   const gambon = await crear({ nombre: 'Gambón', formato: 'Caja 2 kg', factor: 2 });
   const mejillon = await crear({ nombre: 'Mejillón', formato: 'Malla', factor: 2 });
   const calamar = await crear({ nombre: 'Calamar', precio_centimos: 920 });
+  await crear({ nombre: 'Salsa de soja', unidad_de_uso: 'ud' });
 
   // Lo que contesta la lectura, puesto aquí: cada línea con su duda.
   const linea = (que: Record<string, unknown>) => ({
@@ -208,30 +248,49 @@ test('un albarán con dudas no entra callado, y no entra dos veces', async ({
     cantidad: null,
     precioCentimos: null,
     importeCentimos: null,
+    precioDelPapelCentimos: null,
+    nombrePropuesto: null,
     lote: null,
     caducaEl: null,
     cantidadDelPapel: 3,
-    unidad: 'cj',
+    unidad: 'CJ',
     porUnidad: null,
     puedeTraer: [],
     dudas: [],
     ...que,
   });
-  const producto = (id: string, nombre: string, formato: string | null, factor: number) => ({
+  const producto = (
+    id: string,
+    nombre: string,
+    formato: string | null,
+    factor: number,
+    precioCentimos: number | null = null,
+  ) => ({
     id,
     nombre,
     formato,
     factor,
     unidadDeUso: 'kg',
     pesoVariable: false,
+    hay: 0,
+    precioCentimos,
   });
   await page.route('**/comandos/leer_albaran_con_fogon', (ruta) =>
     ruta.fulfill({
       json: {
         datos: {
+          papel: 'albaran',
           numero: '2231',
           fecha: '2026-12-20',
           otroProveedor: null,
+          // Estook lo lee del papel: se parece a uno tuyo, y se pregunta.
+          proveedor: {
+            como: 'quiza',
+            id: proveedorId,
+            nombre: 'Pescados Inventados',
+            delPapel: { nombre: 'PESCADOS INVENTADOS SL', nif: null, telefono: null, correo: null },
+          },
+          lecturaId: null,
           suma: 'no_cuadra',
           diferenciaCentimos: 2160,
           dudas: ['suma'],
@@ -240,13 +299,14 @@ test('un albarán con dudas no entra callado, y no entra dos veces', async ({
           lineas: [
             linea({
               texto: 'CALAMAR LIMPIO BOLSA 1K',
-              producto: producto(calamar, 'Calamar', null, 1),
+              producto: producto(calamar, 'Calamar', null, 1, 920),
               formatos: 4,
               cantidad: 4,
               cantidadDelPapel: 4,
-              unidad: 'kg',
+              unidad: 'KG',
               porUnidad: 1,
               importeCentimos: 3760,
+              precioDelPapelCentimos: 940,
             }),
             linea({
               texto: 'GAMBON 20/30 CJ',
@@ -255,14 +315,26 @@ test('un albarán con dudas no entra callado, y no entra dos veces', async ({
               cantidad: 6,
               porUnidad: 2,
               importeCentimos: 9540,
+              // Mal leído: un 7 donde pone un 1 (31,80 €). La cuenta con el importe lo descubre.
+              precioDelPapelCentimos: 3780,
               dudas: ['producto'],
             }),
             linea({
               texto: 'MEJILLON MALLA',
-              unidad: 'mll',
+              unidad: 'MLL',
               quiza: producto(mejillon, 'Mejillón', 'Malla', 2),
               puedeTraer: [2],
-              dudas: ['unidad'],
+              importeCentimos: 1356,
+              precioDelPapelCentimos: 452,
+              dudas: ['producto', 'unidad'],
+            }),
+            linea({
+              texto: 'SALSA SOJA 1L',
+              cantidadDelPapel: 2,
+              unidad: 'UD',
+              nombrePropuesto: 'Salsa de soja',
+              importeCentimos: 700,
+              precioDelPapelCentimos: 350,
             }),
             linea({
               texto: 'TONICA 24X20CL',
@@ -275,69 +347,107 @@ test('un albarán con dudas no entra callado, y no entra dos veces', async ({
     }),
   );
 
-  const recibirlo = async () => {
+  const siguiente = page.getByRole('button', { name: 'Siguiente', exact: true });
+  /** Las hojas, enviadas, y el proveedor que ha leído Estook, dicho que sí. */
+  const leerlo = async () => {
     await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos`);
     await page.getByRole('button', { name: 'Registrar compra', exact: true }).click();
     await page.getByRole('button', { name: /^Con una foto o un PDF/ }).click();
-    await page.getByRole('button', { name: /^Pescados Inventados/ }).click();
+    await expect(page.getByRole('heading', { name: 'Las hojas del albarán' })).toBeVisible();
+    // Nada se lee hasta «Enviar».
+    await page.getByLabel('Foto del albarán').setInputFiles(await unaFoto(page));
+    await expect(page.getByRole('list', { name: 'Las hojas' }).getByRole('listitem')).toHaveCount(
+      1,
+    );
+    await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '¿Es Pescados Inventados?' })).toBeVisible();
+    await page.getByRole('button', { name: /^Sí, es Pescados Inventados/ }).click();
+    await expect(page.getByRole('heading', { name: 'Revisa la compra' })).toBeVisible();
   };
-  await recibirlo();
-  const hoja = page.getByRole('region', { name: 'Lo que llega de Pescados Inventados' });
-  await hoja.getByLabel('Foto del albarán').setInputFiles(await unaFoto(page));
-  await expect(hoja.getByRole('heading', { name: 'Revisa estos 4 y listo' })).toBeVisible();
-  const apuntar = hoja.getByRole('button', { name: 'Registrar', exact: true });
-  await expect(apuntar).toBeDisabled();
-  if (process.env['CON_FOTOS_DE_LA_LECTURA'] !== undefined) {
-    await page.screenshot({
-      path: `${process.env['CON_FOTOS_DE_LA_LECTURA']}/${info.project.name}-1.png`,
-    });
-  }
+  /** Fila a fila: lo que se dio por bueno, lo que se parece, lo que trae cada malla y lo nuevo. */
+  const revisarlo = async () => {
+    await expect(siguiente).toBeDisabled();
+    await page.getByRole('button', { name: 'Dar por buena la 1 correcta' }).click();
+    await expect(page.getByText('Se parece, pero míralo: el nombre no es igual.')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Es correcto: Gambón' }).click();
+    // Un precio mal leído no pasa callado: sale en naranja y se arregla con la cuenta del papel.
+    await expect(
+      page.getByText('3 × 37,80 € no da los 95,40 € que pone el papel. Mira el precio.'),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Usar 31,80 €' }).click();
+    await page.getByRole('button', { name: 'Es correcto: Mejillón' }).click();
+    await page.getByRole('button', { name: '2 kg', exact: true }).click();
+    // 3 mallas de 2 kg: entran 6 kg.
+    await expect(page.getByLabel('Cuánto llega de Mejillón')).toHaveValue('3');
+    await expect(
+      page.getByRole('listitem').filter({ hasText: 'MEJILLON MALLA' }).getByText('Había 0 → 6 kg'),
+    ).toBeVisible();
+    // Lo que no está en el almacén se busca o se crea: aquí se busca.
+    await page.getByRole('button', { name: /^En Estook: no está en tu almacén/ }).click();
+    const elegir = page.getByRole('dialog', { name: 'Elige el producto' });
+    await elegir.getByLabel('Busca en tu almacén').fill('soja');
+    await elegir.getByRole('button', { name: /^Salsa de soja/ }).click();
+    await expect(page.getByLabel('Cuánto llega de Salsa de soja')).toHaveValue('2');
+    // La devolución no entra: sale tachada.
+    await expect(page.getByText('No se apunta')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Todo revisado' })).toBeVisible();
+    // Falta comparar el papel, que no suma.
+    await expect(siguiente).toBeDisabled();
+    await expect(page.getByText('Lo leído suma 21,60 € menos que el papel.')).toBeVisible();
+    await page.getByRole('button', { name: 'Ya lo he comparado' }).click();
+    await expect(siguiente).toBeEnabled();
+  };
 
-  await expect(hoja.getByText('Lo leído suma 21,60 € menos que el papel.')).toBeVisible();
-  await hoja.getByRole('button', { name: 'Ya lo he comparado' }).click();
-  await hoja.getByRole('button', { name: 'Sí, es ese' }).click();
-  await expect(hoja.getByText(/¿Cuánto trae cada malla\? Llegan 3\./)).toBeVisible();
-  await hoja.getByRole('button', { name: '2 kg', exact: true }).click();
-  await expect(hoja.getByText('Es una devolución: no entra en el almacén.')).toBeVisible();
-  await expect(apuntar).toBeDisabled();
-  await hoja.getByRole('button', { name: 'Entendido' }).click();
-  await expect(hoja.getByRole('heading', { name: 'Todo claro' })).toBeVisible();
-  // Nada se sale de su sitio.
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  await leerlo();
+  await foto(page, info, '1');
+
+  // Lo nuevo se crea con la ventana de siempre, con el nombre ya puesto.
+  await page.getByRole('button', { name: 'Crear «Salsa de soja»' }).click();
+  const alta = page.getByRole('dialog', { name: 'Un producto nuevo' });
+  await expect(alta.getByLabel('Producto', { exact: true })).toHaveValue('Salsa de soja');
+  await alta.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
+  await expect(alta).toBeHidden();
+
+  await revisarlo();
+  // Escrito a mano y sin cuadrar: se avisa, pero manda la persona.
+  const precio = page.getByLabel('Precio de Calamar');
+  await precio.fill('7,40');
+  await precio.blur();
+  await expect(
+    page.getByText(
+      '4 × 7,40 € no da los 37,60 € que pone el papel. Lo has escrito tú: se apunta así.',
     ),
-  ).toBeLessThanOrEqual(0);
-  if (process.env['CON_FOTOS_DE_LA_LECTURA'] !== undefined) {
-    await page.screenshot({
-      path: `${process.env['CON_FOTOS_DE_LA_LECTURA']}/${info.project.name}-2.png`,
-    });
-  }
-  await expect(hoja.getByText('133,00 € sin IVA · 1 sin precio')).toBeVisible();
-  await apuntar.click();
-  await expect(hoja.getByRole('heading', { name: 'Compra registrada' })).toBeVisible();
-  await hoja.getByRole('button', { name: 'Hecho' }).click();
+  ).toBeVisible();
+  await expect(siguiente).toBeEnabled();
+  await page.getByRole('button', { name: 'Usar 9,40 €' }).click();
+  await expect(
+    page.getByRole('listitem').filter({ hasText: 'CALAMAR' }).getByText('Cuadra con el papel'),
+  ).toBeVisible();
+  expect(await loQueSeSale(page)).toBeLessThanOrEqual(0);
+  await foto(page, info, '2');
+
+  await siguiente.click();
+  await expect(page.getByRole('heading', { name: '¿Lo registro?' })).toBeVisible();
+  await expect(page.getByText('153,56 €')).toBeVisible();
+  await expect(page.getByText('ha subido de precio')).toBeVisible();
+  expect(await loQueSeSale(page)).toBeLessThanOrEqual(0);
+  await foto(page, info, '3');
+  await page.getByRole('button', { name: 'Registrar la compra' }).click();
+  await expect(page.getByRole('heading', { name: 'Compra registrada' })).toBeVisible();
+  await page.getByRole('button', { name: 'Hecho' }).click();
 
   // El mismo papel otra vez: lo dice, y seguir lo decide una persona.
-  await recibirlo();
-  await hoja.getByLabel('Foto del albarán').setInputFiles(await unaFoto(page));
-  await hoja.getByRole('button', { name: 'Ya lo he comparado' }).click();
-  await hoja.getByRole('button', { name: 'Sí, es ese' }).click();
-  await hoja.getByRole('button', { name: '2 kg', exact: true }).click();
-  await hoja.getByRole('button', { name: 'Entendido' }).click();
-  await expect(hoja.getByLabel('Nº del albarán')).toHaveValue('2231');
-  await apuntar.click();
-  await expect(hoja.getByText('Esta compra ya está registrada')).toBeVisible();
-  if (process.env['CON_FOTOS_DE_LA_LECTURA'] !== undefined) {
-    await page.screenshot({
-      path: `${process.env['CON_FOTOS_DE_LA_LECTURA']}/${info.project.name}-3.png`,
-    });
-  }
-  await hoja.getByRole('button', { name: 'Es otra, seguir' }).click();
-  await expect(hoja.getByRole('heading', { name: 'Compra registrada' })).toBeVisible();
+  await leerlo();
+  await revisarlo();
+  await siguiente.click();
+  await page.getByRole('button', { name: 'Registrar la compra' }).click();
+  await expect(page.getByText('Esta compra ya está registrada')).toBeVisible();
+  await foto(page, info, '4');
+  await page.getByRole('button', { name: 'Es otra, seguir' }).click();
+  await expect(page.getByRole('heading', { name: 'Compra registrada' })).toBeVisible();
 });
 
-test('el albarán se lee también en PDF, con todas sus hojas o ninguna', async ({
+test('el albarán se lee también en PDF, varios y con todas sus hojas o ninguna', async ({
   page,
   request,
 }, info) => {
@@ -366,41 +476,74 @@ test('el albarán se lee también en PDF, con todas sus hojas o ninguna', async 
   await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos`);
   await page.getByRole('button', { name: 'Registrar compra', exact: true }).click();
   await page.getByRole('button', { name: /^Con una foto o un PDF/ }).click();
-  await page.getByRole('button', { name: /^Verduras Inventadas/ }).click();
-  const hoja = page.getByRole('region', { name: 'Lo que llega de Verduras Inventadas' });
-  const subir = hoja.getByLabel('PDF o varias fotos');
-  const pdf = (hojas: number) => ({
-    name: 'albaran.pdf',
+  const subir = page.getByLabel('PDF o fotos del albarán');
+  const hojas = page.getByRole('list', { name: 'Las hojas' }).getByRole('listitem');
+  const pdf = (cuantas: number, nombre = 'albaran.pdf') => ({
+    name: nombre,
     mimeType: 'application/pdf',
-    buffer: unPdf(Array.from({ length: hojas }, (_, i) => `ALBARAN hoja ${String(i + 1)}`)),
+    buffer: unPdf(Array.from({ length: cuantas }, (_, i) => `ALBARAN hoja ${String(i + 1)}`)),
   });
 
   // Nada se sale de su sitio con los dos botones.
-  await expect(hoja.getByRole('button', { name: /^PDF o varias fotos/ })).toBeVisible();
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    ),
-  ).toBeLessThanOrEqual(0);
-  if (process.env['CON_FOTOS_DE_LA_LECTURA'] !== undefined) {
-    await page.screenshot({
-      path: `${process.env['CON_FOTOS_DE_LA_LECTURA']}/${info.project.name}-pdf.png`,
-    });
-  }
+  await expect(page.getByRole('button', { name: /^Un PDF o fotos/ })).toBeVisible();
+  expect(await loQueSeSale(page)).toBeLessThanOrEqual(0);
+  await foto(page, info, 'pdf');
 
-  // Más de las que caben: se dice, y no se lee a medias ni se gasta nada.
+  // Más de las que caben: se dice, y no se añade ninguna ni se gasta nada.
   await subir.setInputFiles(pdf(7));
-  await expect(hoja.getByText('Son 7 hojas y Fogón lee 6 como mucho.')).toBeVisible({
-    timeout: 20_000,
-  });
+  await expect(page.getByText(/^Son 7 hojas y solo caben 6 más/)).toBeVisible({ timeout: 20_000 });
+  await expect(hojas).toHaveCount(0);
+
+  // Varios PDF antes de enviar: se ven, y la que sobra se quita.
+  await subir.setInputFiles(pdf(2));
+  await expect(hojas).toHaveCount(2, { timeout: 20_000 });
+  await subir.setInputFiles(pdf(1, 'otra-hoja.pdf'));
+  await expect(hojas).toHaveCount(3, { timeout: 20_000 });
+  await expect(page.getByText(/^2 PDF ·/)).toBeVisible();
+  await page.getByRole('button', { name: 'Quitar la hoja 3' }).click();
+  await expect(hojas).toHaveCount(2);
   expect(mandado).toHaveLength(0);
+  expect(await loQueSeSale(page)).toBeLessThanOrEqual(0);
+  await foto(page, info, 'pdf-hojas');
 
   // Dos hojas, dos fotos en una sola lectura.
-  await subir.setInputFiles(pdf(2));
-  await expect(hoja.getByText('Borrador de Fogón.')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+  // El papel no dice de quién es: se pregunta, nunca se supone.
+  await expect(page.getByRole('heading', { name: '¿De quién es este papel?' })).toBeVisible({
+    timeout: 30_000,
+  });
   expect(mandado).toHaveLength(1);
   expect(mandado[0]?.foto).toBeUndefined();
   expect(mandado[0]?.fotos?.map((f) => f.tipo)).toEqual(['image/jpeg', 'image/jpeg']);
+  await page.getByRole('button', { name: /^Verduras Inventadas/ }).click();
+
+  // Cajas en el papel y kilos en el almacén: se confirma, y se escribe cuánto ha llegado. Lo que
+  // no tienes, o se crea o no se apunta.
+  await expect(page.getByText('Lo leído suma lo mismo que el papel.')).toBeVisible();
+  await page.getByRole('button', { name: 'Es correcto: Tomate' }).click();
+  await expect(page.getByText('¿Cuántos kg trae cada cj?')).toBeVisible();
+  await page.getByRole('button', { name: 'Otro', exact: true }).click();
+  const cuanto = page.getByLabel('Cuánto llega de Tomate');
+  await cuanto.fill('15');
+  await cuanto.blur();
+  await expect(page.getByText('Había 0 → 15 kg')).toBeVisible();
+  await page.getByRole('button', { name: /^En Estook: no está en tu almacén/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Elige el producto' })
+    .getByRole('button', { name: 'No apuntar esta línea' })
+    .click();
+  await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
+  await expect(page.getByText('La foto del albarán se guarda 3 meses.')).toBeVisible();
+  const registrada = page.waitForResponse('**/comandos/recibir_albaran');
+  await page.getByRole('button', { name: 'Registrar la compra' }).click();
+  const { datos } = (await (await registrada).json()) as { datos: { albaranId: string } };
+  await expect(page.getByRole('heading', { name: 'Compra registrada' })).toBeVisible();
+
+  // Y la foto se ve en la compra, hoja a hoja, hasta que se borra sola.
+  await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos?albaran=${datos.albaranId}`);
+  await expect(page.getByRole('link', { name: 'Hoja 1' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Hoja 2' })).toBeVisible();
+  await expect(page.getByText(/^Se guarda hasta el/)).toBeVisible();
 });
 
 test('Fogón revisa y prepara: la revisión, el horario, la reseña y el pedido', async ({

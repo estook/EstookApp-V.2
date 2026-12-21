@@ -421,7 +421,7 @@ test('un pedido recorre el ciclo, el inventario cuadra y la factura señala su d
 
 // ── 2 · Lo que un cocinero hace, y lo que no le llega ────────────────────────
 
-test('un cocinero no empieza pedidos; rellena el que le piden sin ver un euro, y mandarlo no le deja', async ({
+test('un cocinero no empieza pedidos; rellena el que le piden sin ver un euro, ni mandarlo ni recibirlo le deja', async ({
   request,
 }, info) => {
   test.skip(info.project.name !== 'escritorio', UNA_VEZ);
@@ -470,18 +470,23 @@ test('un cocinero no empieza pedidos; rellena el que le piden sin ver un euro, y
   expect((await consultar(request, marcos, 'mis_facturas')).estado).toBe(403);
   expect((await consultar(request, marcos, 'comparar_precios')).estado).toBe(403);
 
-  // Lo manda Rosa, y lo recibe Marcos: entero, sin tocar un precio.
+  // Lo manda Rosa. Recibirlo es cosa de jefes y gerentes (Richi, 21-dic; 0199, apartado 21): el
+  // papel trae los precios. Aunque esté invitado al pedido, Marcos no lo registra.
   expect(
     (await ejecutar(request, rosa, 'enviar_pedido', { pedido_id: pedidoId, canal: 'telefono' }))
       .estado,
   ).toBe(200);
-  const recibido = await ejecutar<Record<string, unknown>>(request, marcos, 'recibir_albaran', {
+  const deMarcos = await ejecutar(request, marcos, 'recibir_albaran', {
+    pedido_id: pedidoId,
+    entero: true,
+  });
+  expect(deMarcos.estado).toBe(403);
+  const recibido = await ejecutar<Record<string, unknown>>(request, rosa, 'recibir_albaran', {
     pedido_id: pedidoId,
     entero: true,
   });
   expect(recibido.estado).toBe(200);
   expect(recibido.datos?.['estadoDelPedido']).toBe('recibido');
-  expect(recibido.datos).not.toHaveProperty('totalCentimos');
   expect((await cuantoHay(request, rosa, tomateId))?.cantidad).toBe(20);
 });
 

@@ -150,6 +150,10 @@ export interface ProductoLeido {
   readonly factor: number;
   readonly unidadDeUso: string;
   readonly pesoVariable: boolean;
+  /** Cuánto hay ahora, en la unidad de uso: para «había → habrá» al revisar (0199, 21). */
+  readonly hay?: number;
+  /** Su último precio, por formato y sin IVA. Solo a quien ve precios. */
+  readonly precioCentimos?: number | null;
 }
 
 /** De quién es el papel (0199, apartado 21). */
@@ -372,6 +376,8 @@ export const leerAlbaranConFogon = comando<EntradaLeerAlbaran, AlbaranLeido>({
               factor: p.factor,
               unidadDeUso: p.unidadDeUso,
               pesoVariable: p.pesoVariable,
+              hay: p.cantidad,
+              ...(precios.ver ? { precioCentimos: p.precioCentimos ?? null } : {}),
             };
       const claro = l.dudas.length === 0;
       const base = {

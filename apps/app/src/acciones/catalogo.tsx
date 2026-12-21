@@ -77,6 +77,8 @@ export interface Accion {
    * un cocinero se le ofrecería «invitar a alguien» porque ve Equipo.
    */
   readonly permiso: { readonly cual: Permiso; readonly como: 'ver' | 'editar' } | null;
+  /** Otro permiso que también hace falta: registrar una compra pide además ver sus precios. */
+  readonly ademas?: { readonly cual: Permiso; readonly como: 'ver' | 'editar' };
   /**
    * De que app es, para que Fogon pueda ofrecer **las de la pantalla de delante**
    * primero. Nulo si es de toda la aplicacion, como buscar o cambiar la clave.
@@ -192,6 +194,8 @@ export const ACCIONES: readonly Accion[] = [
     queHace: 'Lo que ha llegado: de un pedido, con una foto o a mano',
     icono: IconoReparto,
     permiso: { cual: 'app.almacen', como: 'editar' },
+    // La registra quien ve los precios de compra: vienen en el papel (0199, apartado 21).
+    ademas: { cual: 'dato.precio_de_compra', como: 'editar' },
     ir: '/almacen/compras/pedidos?registrar=que',
   },
   {
@@ -427,10 +431,10 @@ export function puedoHacer(
   conEstookTpv = false,
 ): boolean {
   if (conEstookTpv && accion.sinEstookTpv === true) return false;
-  if (accion.permiso === null) return true;
-  return accion.permiso.como === 'editar'
-    ? puedeEditar(permisos, accion.permiso.cual)
-    : puedeVer(permisos, accion.permiso.cual);
+  const tiene = (p: { readonly cual: Permiso; readonly como: 'ver' | 'editar' }) =>
+    p.como === 'editar' ? puedeEditar(permisos, p.cual) : puedeVer(permisos, p.cual);
+  if (accion.ademas !== undefined && !tiene(accion.ademas)) return false;
+  return accion.permiso === null || tiene(accion.permiso);
 }
 
 /**

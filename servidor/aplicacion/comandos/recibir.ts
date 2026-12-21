@@ -775,16 +775,8 @@ export const devolverAlProveedor = comando<EntradaDevolverAlProveedor, { albaran
       throw new FalloDeAplicacion('no_existe', { porque: 'Ese proveedor no es de este local.' });
     }
 
-    const precios = await loQuePuedeConLosPrecios(contexto, localId);
-    if (
-      !precios.editar &&
-      entrada.lineas.some((l) => l.importe_centimos !== undefined && l.importe_centimos !== null)
-    ) {
-      throw new FalloDeAplicacion('sin_permiso', {
-        porque:
-          'Tu acceso no ve precios de compra: apunta lo que se devuelve y el importe lo pondrá el abono.',
-      });
-    }
+    // Una devolución es un albarán al revés: la apunta quien registra las compras (0199, 21).
+    await soloQuienVeLosPrecios(contexto, localId);
 
     const reloj = await elRelojDelLocal(contexto, localId);
     const numero = entrada.numero === undefined || entrada.numero === '' ? null : entrada.numero;

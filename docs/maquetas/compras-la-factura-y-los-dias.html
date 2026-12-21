@@ -1,0 +1,2376 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Compras · la factura y la lista por días</title>
+    <meta
+      name="claude:search"
+      content="Maqueta de Compras (0199, entrega 4): adjuntar la factura del proveedor con su PDF o una foto, compararla con lo registrado, reclamar lo que cobran de más, y la lista de compras por días, en ordenador y en móvil."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --pg: light-dark(#e9e6e0, #07090a);
+        --pgink: light-dark(#111c1f, #eef1f3);
+        --pgs: light-dark(#56636a, #9fb0b3);
+        --fondo: light-dark(#f1efea, #0c1215);
+        --sup: light-dark(#fff, #162024);
+        --sup2: light-dark(#f7f5f1, #1c272c);
+        --b1: light-dark(#e3ded5, #2a363b);
+        --b2: light-dark(#d4cec3, #3a474d);
+        --tx: light-dark(#111c1f, #f1efea);
+        --tx2: light-dark(#4f5a5d, #b4c0c3);
+        --tx3: light-dark(#6b7477, #8f9da1);
+        --or: #ff7a00;
+        --or2: light-dark(#b85200, #ff9a3d);
+        --orbg: light-dark(#fff1e5, rgba(255, 122, 0, 0.14));
+        --bien: light-dark(#187648, #4ec98a);
+        --bienbg: light-dark(#e7f4ee, rgba(78, 201, 138, 0.14));
+        --mal: light-dark(#b3261e, #ff8a80);
+        --malbg: light-dark(#fdeceb, rgba(255, 138, 128, 0.13));
+        --ate: light-dark(#8a5200, #f0ae4e);
+        --atebg: light-dark(#fdf1de, rgba(240, 174, 78, 0.15));
+        --atel: light-dark(#f0c98a, #6b4d1d);
+        --s1: light-dark(#d96500, #e07a1f);
+        --s2: light-dark(#0086b3, #2f9fb8);
+        --som: light-dark(
+          0 14px 34px -24px rgba(30, 40, 45, 0.5),
+          0 14px 34px -20px rgba(0, 0, 0, 0.8)
+        );
+        --som2: light-dark(
+          0 30px 70px -30px rgba(20, 30, 35, 0.55),
+          0 30px 70px -26px rgba(0, 0, 0, 0.9)
+        );
+      }
+      :root[data-tema='oscuro'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--pg);
+        color: var(--pgink);
+        font:
+          16px/1.5 Montserrat,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      svg.i {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid color-mix(in srgb, var(--or) 55%, transparent);
+        outline-offset: 2px;
+      }
+      .band {
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: clamp(20px, 3vw, 40px) max(4vw, 16px) 0;
+      }
+      h1.t {
+        font-size: clamp(28px, 3.6vw, 42px);
+        line-height: 1.05;
+        margin: 0 0 8px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .lead {
+        color: var(--pgs);
+        max-width: 68ch;
+        margin: 0 0 18px;
+      }
+      .mando {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .gr {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 5px;
+        border-radius: 18px;
+        background: light-dark(#fff, #12191c);
+        box-shadow: var(--som);
+      }
+      .gr button {
+        min-height: 42px;
+        padding: 0 14px;
+        border-radius: 13px;
+        border: 0;
+        background: none;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .gr button[aria-pressed='true'] {
+        background: var(--or);
+        color: #111c1f;
+      }
+      .esc {
+        max-width: 1360px;
+        margin: 8px auto 0;
+        padding: 0 max(4vw, 16px);
+      }
+      .marco {
+        position: relative;
+        border-radius: 22px;
+        background: #05080a;
+        padding: 10px;
+        box-shadow: var(--som2);
+        overflow: hidden;
+      }
+      .marco.tel {
+        width: min(100%, 418px);
+        margin: 0 auto;
+        border-radius: 46px;
+        padding: 14px;
+      }
+      .lienzo {
+        transform-origin: 0 0;
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .tel .lienzo {
+        border-radius: 34px;
+      }
+      .notas {
+        max-width: 1360px;
+        margin: 22px auto 60px;
+        padding: 0 max(4vw, 16px);
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 14px;
+      }
+      .nota {
+        background: light-dark(#fff, #12191c);
+        border-radius: 18px;
+        padding: 15px 18px;
+        box-shadow: var(--som);
+        font-size: 14.5px;
+        color: var(--pgs);
+      }
+      .nota b {
+        display: block;
+        color: var(--pgink);
+        font-size: 15.5px;
+        margin-bottom: 3px;
+      }
+      /* ── la app ── */
+      .app {
+        width: 1280px;
+        height: 800px;
+        display: grid;
+        grid-template-columns: 248px 1fr;
+        background: var(--fondo);
+        color: var(--tx);
+        overflow: hidden;
+        font-size: 15px;
+      }
+      .lado {
+        background: #0f1416;
+        color: #cfd6d7;
+        display: flex;
+        flex-direction: column;
+        padding: 18px 12px 14px;
+        gap: 4px;
+        font-size: 14.5px;
+      }
+      .marca {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        font-size: 17px;
+        padding: 0 6px 14px;
+        color: #fff;
+      }
+      .marca svg {
+        width: 20px;
+        height: 24px;
+      }
+      .loc {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: 1px solid #262f33;
+        border-radius: 16px;
+        padding: 9px 11px;
+        margin-bottom: 10px;
+        background: #151b1e;
+        color: #fff;
+      }
+      .loc small {
+        display: block;
+        color: #8c989b;
+        font-size: 12px;
+      }
+      .av {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #1d6a73, #0d3c43);
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 12px;
+        color: #fff;
+        flex: none;
+      }
+      .nav {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 6px 8px;
+        border-radius: 14px;
+      }
+      .nav .ic {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: #1b2326;
+      }
+      .nav .ic svg {
+        width: 17px;
+        height: 17px;
+      }
+      .nav.ab {
+        background: #1a2225;
+        color: #fff;
+      }
+      .sub {
+        margin: 2px 0 6px 24px;
+        border-left: 1px solid #2a3337;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .sub span {
+        padding: 7px 12px;
+        margin-left: 10px;
+        border-radius: 11px;
+        color: #a9b3b5;
+        font-size: 14px;
+      }
+      .sub .si {
+        background: #1d2629;
+        color: #fff;
+        font-weight: 600;
+      }
+      .der {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        position: relative;
+      }
+      .arr {
+        height: 60px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 32px;
+        border-bottom: 1px solid var(--b1);
+        color: var(--tx3);
+        font-size: 14.5px;
+      }
+      .arr b {
+        color: var(--tx);
+        font-weight: 600;
+      }
+      .arr .red {
+        margin-left: auto;
+      }
+      .arr .red + .red {
+        margin-left: 0;
+      }
+      .red {
+        border: 0;
+        background: none;
+        flex: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: var(--tx2);
+      }
+      .cuerpo {
+        flex: 1;
+        overflow: auto;
+        padding: 24px 32px 28px;
+        scrollbar-width: thin;
+      }
+      .mov {
+        width: 390px;
+        height: 844px;
+        background: var(--fondo);
+        color: var(--tx);
+        display: flex;
+        flex-direction: column;
+        font-size: 15px;
+      }
+      .mov .est {
+        height: 42px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 26px;
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .mov .arm {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 2px 12px 8px 18px;
+        font-weight: 700;
+      }
+      .mov .arm .red {
+        margin-left: auto;
+      }
+      .mov .arm .red + .red {
+        margin-left: 0;
+      }
+      .mov .arm .av {
+        width: 32px;
+        height: 32px;
+        font-size: 11px;
+      }
+      .mov .cuerpo {
+        padding: 8px 16px 20px;
+      }
+      .barra {
+        flex: none;
+        display: grid;
+        grid-template-columns: 54px 1px repeat(4, 1fr);
+        align-items: center;
+        gap: 2px;
+        padding: 8px 6px 24px;
+        border-top: 1px solid var(--b1);
+        background: var(--sup);
+      }
+      .barra i {
+        width: 1px;
+        height: 32px;
+        background: var(--b2);
+      }
+      .barra span {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--tx2);
+      }
+      .barra .si {
+        color: var(--tx);
+        font-weight: 800;
+      }
+      .barra .si svg {
+        color: var(--ate);
+      }
+      .barra .apps svg {
+        color: var(--or);
+      }
+      /* ── piezas ── */
+      .cab {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+      }
+      .cab h2 {
+        margin: 0;
+        font-size: 24px;
+        line-height: 1.1;
+        font-weight: 700;
+      }
+      .cab small {
+        display: block;
+        font-size: 12.5px;
+        color: var(--tx3);
+        font-weight: 600;
+      }
+      .mov .cab h2 {
+        font-size: 21px;
+      }
+      .tile {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        flex: none;
+        background: linear-gradient(145deg, #f2a43a, #b86a06);
+        box-shadow: 0 10px 20px -10px rgba(200, 120, 20, 0.7);
+      }
+      .acc {
+        margin-left: auto;
+        display: flex;
+        gap: 10px;
+      }
+      .mov .acc {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin: 0;
+      }
+      .bt {
+        min-height: 46px;
+        padding: 0 18px;
+        border-radius: 999px;
+        border: 1px solid var(--b2);
+        background: var(--sup);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-weight: 650;
+        font-size: 14.5px;
+        white-space: nowrap;
+      }
+      .bt.p {
+        background: linear-gradient(180deg, #ff9330, #ff7a00);
+        border-color: transparent;
+        color: #1a1206;
+        box-shadow: 0 12px 24px -14px rgba(255, 122, 0, 0.9);
+      }
+      .bt.t {
+        border-color: transparent;
+        background: none;
+        color: var(--or2);
+      }
+      .bt.x {
+        width: 100%;
+      }
+      .mov .acc .bt {
+        padding: 0 8px;
+        font-size: 14px;
+      }
+      .pes {
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 16px;
+        background: light-dark(#e6e2da, #11181b);
+        margin-bottom: 16px;
+        width: max-content;
+        max-width: 100%;
+      }
+      .pes button {
+        border: 0;
+        background: none;
+        min-height: 38px;
+        padding: 0 16px;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--tx2);
+        white-space: nowrap;
+      }
+      .pes [aria-pressed='true'] {
+        background: light-dark(#fff, #2c3a41);
+        color: var(--tx);
+        box-shadow: var(--som);
+      }
+      .mov .pes {
+        width: 100%;
+      }
+      .mov .pes button {
+        flex: 1 1 auto;
+        padding: 0 6px;
+        font-size: 13px;
+      }
+      .tj {
+        background: var(--sup);
+        border: 1px solid var(--b1);
+        border-radius: 22px;
+        padding: 16px 18px;
+        margin-bottom: 14px;
+        box-shadow: var(--som);
+      }
+      .tj > h3 {
+        margin: 0 0 6px;
+        font-size: 15.5px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .tj > h3 small {
+        color: var(--tx3);
+        font-weight: 500;
+        font-size: 13px;
+      }
+      .mov .tj {
+        padding: 14px;
+        border-radius: 20px;
+      }
+      .dos {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        align-items: start;
+      }
+      .mov .dos {
+        display: block;
+      }
+      .fi {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 0;
+        border-top: 1px solid var(--b1);
+        width: 100%;
+        text-align: left;
+        background: none;
+        border-width: 1px 0 0;
+      }
+      .tj > h3 + .fi,
+      .sin {
+        border-top: 0;
+      }
+      .fi .c {
+        flex: 1;
+      }
+      .fi b {
+        display: block;
+        font-weight: 650;
+        font-size: 15px;
+        line-height: 1.3;
+      }
+      .fi small {
+        display: block;
+        color: var(--tx3);
+        font-size: 13px;
+        line-height: 1.35;
+      }
+      .ci {
+        width: 40px;
+        height: 40px;
+        border-radius: 13px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        font-weight: 800;
+        font-size: 14px;
+        color: #fff;
+      }
+      .a {
+        background: linear-gradient(145deg, #3aa0b8, #0b6478);
+      }
+      .r {
+        background: linear-gradient(145deg, #e0705a, #a3382a);
+      }
+      .v {
+        background: linear-gradient(145deg, #63b36a, #2d7a3c);
+      }
+      .m {
+        background: linear-gradient(145deg, #9a7be0, #5f3db3);
+      }
+      .n {
+        background: linear-gradient(145deg, #f2a43a, #b86a06);
+      }
+      .et {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 12.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        background: var(--sup2);
+        color: var(--tx2);
+      }
+      .et.ok {
+        background: var(--bienbg);
+        color: var(--bien);
+      }
+      .et.no {
+        background: var(--malbg);
+        color: var(--mal);
+      }
+      .et.at {
+        background: var(--atebg);
+        color: var(--ate);
+      }
+      .tj > .fi:last-child {
+        padding-bottom: 0;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      .dch {
+        text-align: right;
+        white-space: nowrap;
+      }
+      /* el camino: un paso por pantalla */
+      .paso {
+        max-width: 680px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
+      }
+      .paso.ancho {
+        max-width: 960px;
+      }
+      .tira {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+        color: var(--tx2);
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+      .tira .bt {
+        min-height: 40px;
+        padding: 0 12px 0 8px;
+      }
+      .pun {
+        display: flex;
+        gap: 6px;
+        margin-left: auto;
+      }
+      .pun i {
+        width: 22px;
+        height: 5px;
+        border-radius: 3px;
+        background: var(--b2);
+      }
+      .pun .si {
+        background: var(--or);
+      }
+      .paso h2 {
+        margin: 0 0 4px;
+        font-size: 27px;
+        line-height: 1.12;
+        letter-spacing: -0.015em;
+      }
+      .paso .guia {
+        margin: 0 0 16px;
+        color: var(--tx2);
+      }
+      .mov .paso h2 {
+        font-size: 23px;
+      }
+      .mov .paso .guia {
+        font-size: 14.5px;
+        margin-bottom: 12px;
+      }
+      .op {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        text-align: left;
+        border: 1px solid var(--b1);
+        background: var(--sup);
+        border-radius: 20px;
+        padding: 13px 16px;
+        margin-bottom: 10px;
+        box-shadow: var(--som);
+      }
+      .op:hover {
+        border-color: var(--or);
+      }
+      .op .c {
+        flex: 1;
+      }
+      .op b {
+        display: block;
+        font-size: 16px;
+      }
+      .op small {
+        display: block;
+        color: var(--tx3);
+        font-size: 13.5px;
+        line-height: 1.35;
+      }
+      .op > svg {
+        color: var(--tx3);
+      }
+      .op.f {
+        background: linear-gradient(
+          100deg,
+          color-mix(in srgb, #ff7a00 13%, var(--sup)),
+          var(--sup) 62%
+        );
+        border-color: color-mix(in srgb, #ff7a00 40%, var(--b1));
+      }
+      .dias {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .cu {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid var(--b2);
+        border-radius: 999px;
+        background: var(--sup2);
+        flex: none;
+      }
+      .cu button {
+        width: 40px;
+        height: 40px;
+        border: 0;
+        background: none;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: var(--or2);
+      }
+      .cu b {
+        min-width: 26px;
+        text-align: center;
+        font-size: 15.5px;
+      }
+      .mas {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        border: 0;
+        background: var(--orbg);
+        color: var(--or2);
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .pie {
+        position: sticky;
+        bottom: -28px;
+        margin: auto -6px -28px;
+        padding: 14px 6px 24px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        background: linear-gradient(transparent, var(--fondo) 22%);
+      }
+      .pie {
+        box-shadow: 0 30px 0 var(--fondo);
+      }
+      .pie .s {
+        flex: 1;
+      }
+      .pie .s b {
+        display: block;
+        font-size: 17px;
+      }
+      .pie .s small {
+        color: var(--tx3);
+        font-size: 13px;
+      }
+      .mov .pie {
+        bottom: -20px;
+        margin-bottom: -20px;
+        padding-bottom: 16px;
+      }
+      .aviso {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        border-radius: 18px;
+        padding: 13px 16px;
+        margin-bottom: 14px;
+        background: var(--atebg);
+        border: 1px solid var(--atel);
+        font-size: 14.5px;
+      }
+      .aviso b {
+        display: block;
+      }
+      .aviso > svg {
+        color: var(--ate);
+        margin-top: 2px;
+      }
+      .aviso.ok {
+        background: var(--bienbg);
+        border-color: transparent;
+      }
+      .aviso.ok > svg {
+        color: var(--bien);
+      }
+      /* la lista del albarán */
+      .duda {
+        border: 1px solid var(--atel);
+        background: var(--atebg);
+        border-radius: 18px;
+        padding: 13px 15px;
+        margin-bottom: 10px;
+      }
+      .duda .bts {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+        flex-wrap: wrap;
+      }
+      .duda .bt {
+        min-height: 40px;
+        padding: 0 15px;
+      }
+      .hoja {
+        width: 170px;
+        aspect-ratio: 0.74;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: var(--som2);
+        padding: 16px 14px;
+        position: relative;
+        overflow: hidden;
+      }
+      .hoja i {
+        display: block;
+        height: 6px;
+        border-radius: 3px;
+        background: #d9d4ca;
+        margin-bottom: 9px;
+      }
+      .hoja i:nth-child(1) {
+        width: 55%;
+        height: 10px;
+        background: #9aa7ab;
+      }
+      .hoja i:nth-child(3n) {
+        width: 72%;
+      }
+      .hoja:after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 46px;
+        background: linear-gradient(transparent, rgba(255, 122, 0, 0.35));
+        border-bottom: 2px solid #ff7a00;
+        animation: lee 1.9s ease-in-out infinite alternate;
+      }
+      @keyframes lee {
+        from {
+          top: -20px;
+        }
+        to {
+          top: calc(100% - 46px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .hoja:after {
+          animation: none;
+          top: 40%;
+        }
+      }
+      .cen {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 8px;
+        padding: 28px 0;
+      }
+      .sello {
+        width: 74px;
+        height: 74px;
+        border-radius: 24px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        background: linear-gradient(145deg, #47b87c, #187648);
+        box-shadow: 0 18px 34px -16px rgba(24, 118, 72, 0.9);
+      }
+      .sello svg {
+        width: 34px;
+        height: 34px;
+        stroke-width: 2.4;
+      }
+      .papel {
+        background: #fffdf9;
+        color: #1b2427;
+        border-radius: 14px;
+        padding: 18px 20px;
+        box-shadow: var(--som2);
+        font-size: 14.5px;
+        margin-bottom: 14px;
+      }
+      .papel h4 {
+        margin: 0;
+        font-size: 16px;
+      }
+      .papel p {
+        margin: 0 0 8px;
+        color: #5a6669;
+        font-size: 13px;
+      }
+      .papel div {
+        display: flex;
+        justify-content: space-between;
+        border-top: 1px solid #e9e4da;
+        padding: 6px 0;
+      }
+      /* la cámara */
+      /* la gráfica */
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 640px) {
+        .gr button {
+          padding: 0 11px;
+          font-size: 13.5px;
+        }
+      }
+      .hoja.quieta:after {
+        display: none;
+      }
+      .hoja.quieta {
+        border: 1px solid var(--b2);
+        background: var(--sup2);
+        border-radius: 14px;
+        box-shadow: none;
+      }
+      .tj > .fi:first-child {
+        border-top: 0;
+      }
+      /* ══ 21-dic · la revisión fila a fila ══ */
+      .fila {
+        display: grid;
+        grid-template-columns: 1.05fr 1.3fr 1.25fr 0.85fr;
+        gap: 6px 16px;
+        align-items: center;
+        padding: 12px 0;
+        border-top: 1px solid var(--b1);
+        font-size: 14.5px;
+      }
+      .fila.h {
+        border: 0;
+        padding: 4px 0 6px;
+        color: var(--tx3);
+        font-size: 12.5px;
+        font-weight: 650;
+      }
+      .fila.h + .fila {
+        border-top: 0;
+      }
+      .fila.qu {
+        grid-template-columns: 1fr auto;
+        opacity: 0.6;
+      }
+      .falta small {
+        display: block;
+        color: var(--ate);
+        font-weight: 600;
+        font-size: 12.5px;
+        margin-bottom: 4px;
+      }
+      .falta > span {
+        display: flex;
+        gap: 6px;
+      }
+      .falta .bt {
+        min-height: 34px;
+        padding: 0 11px;
+        font-size: 13px;
+      }
+      .vac {
+        margin: 0;
+        padding: 18px 0;
+        text-align: center;
+        color: var(--tx3);
+      }
+      .velo {
+        position: fixed;
+        inset: 0;
+        z-index: 9;
+        background: rgba(10, 16, 18, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .modal {
+        width: min(520px, 100%);
+        background: var(--fondo);
+        border-radius: 24px;
+        box-shadow: var(--som2);
+        padding: 20px;
+      }
+      .mcab {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 4px;
+      }
+      .mcab h3 {
+        margin: 0;
+        font-size: 21px;
+      }
+      .modal .fi small {
+        display: block;
+      }
+      /* en el móvil, cada producto en su tarjeta */
+      .mov .fila,
+      .mov .fila.sp {
+        grid-template-columns: 1fr auto;
+        gap: 8px 10px;
+        padding: 14px 0;
+      }
+      .mov .fila.h {
+        display: none;
+      }
+
+      /* ══ La entrega 4 · la lista por días y la factura ══ */
+      .app,
+      .mov {
+        position: relative;
+      }
+      .pil {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0 0 16px;
+      }
+      .pil button {
+        min-height: 44px;
+        padding: 0 15px;
+        border-radius: 999px;
+        border: 1px solid var(--b2);
+        background: var(--sup);
+        color: var(--tx2);
+        font-weight: 650;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      .pil button span {
+        opacity: 0.7;
+      }
+      .pil [aria-pressed='true'] {
+        background: var(--tx);
+        color: var(--sup);
+        border-color: transparent;
+      }
+      .mov .pil {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin: 0 -16px 14px;
+        padding: 0 16px;
+        scrollbar-width: none;
+      }
+      .mov .tj .pil {
+        margin: 0 -14px 6px;
+        padding: 0 14px;
+      }
+      .mes {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 12px 0 14px;
+      }
+      .mes b {
+        font-size: 16px;
+        min-width: 176px;
+        text-align: center;
+      }
+      .mes .red {
+        width: 44px;
+        height: 44px;
+        border: 1px solid var(--b2);
+        background: var(--sup);
+      }
+      .mes .red:disabled {
+        opacity: 0.4;
+      }
+      .mes small {
+        margin-left: auto;
+        color: var(--tx2);
+        font-size: 14px;
+      }
+      .mov .mes {
+        flex-wrap: wrap;
+      }
+      .mov .mes b {
+        flex: 1;
+        min-width: 0;
+      }
+      .mov .mes small {
+        width: 100%;
+        text-align: center;
+      }
+      .diah {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin: 18px 4px 8px;
+      }
+      .diah b {
+        font-size: 16px;
+      }
+      .diah small {
+        color: var(--tx3);
+        font-size: 13.5px;
+      }
+      .diah .num {
+        margin-left: auto;
+        color: var(--tx2);
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .dia1 {
+        padding: 4px 18px;
+        margin-bottom: 0;
+      }
+      .mov .dia1 {
+        padding: 4px 14px;
+      }
+      .dia1 .fi,
+      .dia1 > .fi:last-child {
+        padding: 12px 0;
+      }
+      .dia1 .fi:first-child {
+        border-top: 0;
+      }
+      .fi .et {
+        margin-top: 6px;
+      }
+      .fi .imp {
+        text-align: right;
+        flex: none;
+        white-space: nowrap;
+      }
+      .legal {
+        display: flex;
+        gap: 9px;
+        align-items: flex-start;
+        color: var(--tx2);
+        font-size: 13.5px;
+        line-height: 1.45;
+        margin: 14px 4px 0;
+      }
+      .legal svg {
+        color: var(--tx3);
+        width: 18px;
+        height: 18px;
+        margin-top: 1px;
+      }
+      .archivo {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .archivo .hoja {
+        width: 62px;
+        height: 82px;
+        padding: 9px;
+        gap: 5px;
+        flex: none;
+      }
+      .archivo .c {
+        flex: 1;
+        min-width: 0;
+      }
+      .archivo b {
+        display: block;
+        overflow-wrap: anywhere;
+      }
+      .archivo small {
+        color: var(--tx3);
+        font-size: 13.5px;
+      }
+
+      /* la factura, al lado de lo que se comprueba */
+      .rev {
+        display: grid;
+        grid-template-columns: 286px minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+      .mov .rev {
+        display: block;
+      }
+      .fac {
+        background: #fff;
+        color: #1b2427;
+        border-radius: 14px;
+        border: 1px solid var(--b1);
+        box-shadow: var(--som);
+        padding: 18px 16px;
+        font-size: 11.5px;
+        line-height: 1.45;
+      }
+      .fac .fc {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .fac .fc b {
+        display: block;
+        font-size: 13px;
+      }
+      .fac .li {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px;
+        border-top: 1px solid #e4e0d8;
+      }
+      .fac .li.ojo {
+        background: #fdebcf;
+        border-radius: 6px;
+        font-weight: 700;
+      }
+      .fac .tt {
+        border-top: 2px solid #1b2427;
+        margin-top: 10px;
+        padding-top: 8px;
+      }
+      .fac .tt div {
+        display: flex;
+        justify-content: space-between;
+        padding: 1px 6px;
+      }
+      .fac .tt .g {
+        font-weight: 800;
+        font-size: 13.5px;
+      }
+      .fac.gr2 {
+        font-size: 15px;
+        padding: 26px 22px;
+      }
+      .fac.gr2 .fc b {
+        font-size: 18px;
+      }
+      .fac.gr2 .tt .g {
+        font-size: 18px;
+      }
+      .amp {
+        width: 100%;
+        margin-top: 12px;
+      }
+      .quien {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .quien .c {
+        flex: 1;
+        min-width: 0;
+      }
+      .quien b {
+        display: block;
+        font-size: 16px;
+      }
+      .quien small {
+        color: var(--tx2);
+        font-size: 13.5px;
+        display: block;
+        line-height: 1.4;
+      }
+      .quien .red {
+        width: 44px;
+        height: 44px;
+      }
+      .cta {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0 12px;
+      }
+      .cta > div {
+        min-width: 0;
+      }
+      .cta small {
+        display: block;
+        color: var(--tx2);
+        font-size: 13.5px;
+      }
+      .cta b {
+        font-size: 24px;
+        letter-spacing: -0.01em;
+      }
+      .mov .cta b {
+        font-size: 21px;
+      }
+      .fallo {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-radius: 14px;
+        padding: 11px 14px;
+        margin-top: 12px;
+        font-weight: 650;
+        font-size: 15px;
+        background: var(--bienbg);
+        color: var(--bien);
+      }
+      .fallo.at {
+        background: var(--atebg);
+        color: var(--ate);
+      }
+      .fallo.no {
+        background: var(--malbg);
+        color: var(--mal);
+      }
+      .cp {
+        border-top: 1px solid var(--b1);
+        padding: 6px 0;
+      }
+      .cp:first-of-type {
+        border-top: 0;
+      }
+      .cpf {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 52px;
+        width: 100%;
+        border: 0;
+        background: none;
+        text-align: left;
+        padding: 0;
+      }
+      .cpf .c {
+        flex: 1;
+        min-width: 0;
+      }
+      .cpf b {
+        display: block;
+        font-weight: 650;
+        font-size: 15px;
+        line-height: 1.3;
+        white-space: nowrap;
+      }
+      .cpf small {
+        display: block;
+        color: var(--tx3);
+        font-size: 13px;
+      }
+      .chk {
+        width: 26px;
+        height: 26px;
+        border-radius: 9px;
+        border: 2px solid var(--b2);
+        display: grid;
+        place-items: center;
+        flex: none;
+        color: transparent;
+      }
+      .chk svg {
+        width: 16px;
+        height: 16px;
+        stroke-width: 3;
+      }
+      [aria-checked='true'] .chk {
+        background: var(--or);
+        border-color: var(--or);
+        color: #1a1206;
+      }
+      .dif {
+        background: var(--atebg);
+        border: 1px solid var(--atel);
+        border-radius: 16px;
+        padding: 13px 14px;
+        margin: 4px 0 10px;
+        font-size: 14.5px;
+      }
+      .dif > b {
+        display: block;
+        margin-bottom: 2px;
+      }
+      .dif > small {
+        display: block;
+        margin-top: 9px;
+        font-size: 13.5px;
+      }
+      .dif .bts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 11px;
+      }
+      .dif .bts .bt {
+        white-space: normal;
+        line-height: 1.2;
+        padding: 6px 12px;
+        font-size: 14px;
+      }
+      .dif .bt[aria-pressed='true'] {
+        border-color: var(--or);
+        background: var(--orbg);
+        color: var(--or2);
+      }
+      .pro {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 4px 12px;
+        align-items: center;
+        border-top: 1px solid var(--atel);
+        padding: 10px 0 0;
+        margin-top: 11px;
+      }
+      .pro small {
+        color: var(--tx2);
+        font-size: 13px;
+      }
+      .pro label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13.5px;
+        color: var(--tx2);
+      }
+      .pro input {
+        width: 96px;
+        height: 44px;
+        border: 1px solid var(--b2);
+        border-radius: 12px;
+        background: var(--sup);
+        text-align: right;
+        padding: 0 10px;
+        font-weight: 650;
+      }
+      .mov .pro {
+        grid-template-columns: 1fr;
+      }
+      .mov .pro label {
+        justify-content: space-between;
+      }
+
+      /* el panel de una ficha */
+      .pv0 {
+        position: absolute;
+        inset: 0;
+        background: rgba(10, 16, 18, 0.45);
+        z-index: 6;
+        display: flex;
+        justify-content: flex-end;
+      }
+      .pan {
+        width: 470px;
+        height: 100%;
+        background: var(--fondo);
+        color: var(--tx);
+        display: flex;
+        flex-direction: column;
+        box-shadow: var(--som2);
+      }
+      .mov .pv0 {
+        align-items: flex-end;
+      }
+      .mov .pan {
+        width: 100%;
+        height: calc(100% - 54px);
+        border-radius: 26px 26px 0 0;
+      }
+      .panc {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 16px 14px 12px 22px;
+        border-bottom: 1px solid var(--b1);
+      }
+      .panc h3 {
+        margin: 0;
+        flex: 1;
+        font-size: 19px;
+        line-height: 1.2;
+      }
+      .panc .red {
+        width: 44px;
+        height: 44px;
+      }
+      .pand {
+        flex: 1;
+        overflow: auto;
+        padding: 18px 22px 24px;
+        scrollbar-width: thin;
+      }
+      .mov .pand {
+        padding: 16px 16px 24px;
+      }
+      .dat {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        margin: 0;
+      }
+      .dat dt,
+      .dat dd {
+        padding: 10px 0;
+        border-top: 1px solid var(--b1);
+        margin: 0;
+        font-size: 14.5px;
+      }
+      .dat dt {
+        color: var(--tx2);
+        padding-right: 16px;
+      }
+      .dat dd {
+        text-align: right;
+        font-weight: 600;
+      }
+      .dat dt:first-of-type,
+      .dat dd:first-of-type {
+        border-top: 0;
+      }
+      .dat dd small {
+        display: block;
+        font-weight: 500;
+        color: var(--tx3);
+        font-size: 13px;
+      }
+      .b2 {
+        display: grid;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .campos {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .campos .en {
+        grid-column: 1 / -1;
+      }
+      .campos label {
+        display: block;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--tx2);
+        min-width: 0;
+      }
+      .campos input {
+        display: block;
+        width: 100%;
+        height: 50px;
+        margin-top: 5px;
+        border: 1px solid var(--b2);
+        border-radius: 14px;
+        background: var(--sup);
+        padding: 0 14px;
+        font-weight: 600;
+        font-size: 15px;
+        color: var(--tx);
+      }
+      .msg {
+        background: var(--bienbg);
+        border-radius: 20px 20px 20px 6px;
+        padding: 16px 18px;
+        margin-bottom: 14px;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+      .msg p {
+        margin: 0 0 8px;
+      }
+      .msg p:last-child {
+        margin: 0;
+      }
+      .pie .s {
+        min-width: 0;
+      }
+      .velo .modal {
+        max-height: 90vh;
+        overflow: auto;
+      }
+      .pes button {
+        min-height: 44px;
+      }
+      .pil button {
+        flex: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="band">
+      <h1 class="t">La factura y la lista por días</h1>
+      <p class="lead">
+        Compras, entrega 4 (0199). La factura del proveedor se adjunta con su PDF o una foto, y
+        Estook la compara con lo que has registrado. Y todo lo comprado, separado por días.
+        <b>Por aprobar.</b>
+      </p>
+      <div class="mando">
+        <div class="gr" role="group" aria-label="Aparato">
+          <button data-ap="o" aria-pressed="true">Ordenador</button
+          ><button data-ap="m" aria-pressed="false">Móvil</button>
+        </div>
+        <div class="gr" role="group" aria-label="Quién mira">
+          <button data-qn="g" aria-pressed="true">Gerente</button
+          ><button data-qn="c" aria-pressed="false">Cocinero, sin precios</button>
+        </div>
+        <div class="gr" role="group" aria-label="Aspecto">
+          <button data-tema="claro" aria-pressed="true">Claro</button
+          ><button data-tema="oscuro" aria-pressed="false">Oscuro</button>
+        </div>
+      </div>
+      <div class="mando">
+        <div class="gr" role="group" aria-label="Pantallas">
+          <button data-ir="dias" aria-pressed="true">1 · La lista por días</button
+          ><button data-ir="compra" aria-pressed="false">2 · Una compra</button
+          ><button data-ir="registrada" aria-pressed="false">3 · Compra registrada</button
+          ><button data-ir="facturas" aria-pressed="false">4 · Facturas</button
+          ><button data-ir="adjuntar" aria-pressed="false">5 · Adjuntar factura</button
+          ><button data-ir="amano" aria-pressed="false">6 · Escribir los datos</button
+          ><button data-ir="revisar" aria-pressed="false">7 · Revisar la factura</button
+          ><button data-ir="guardada" aria-pressed="false">8 · Guardada</button
+          ><button data-ir="reclamar" aria-pressed="false">9 · Reclamar</button
+          ><button data-ir="factura" aria-pressed="false">10 · Una factura</button
+          ><button data-ir="repetida" aria-pressed="false">11 · Ya guardada</button>
+        </div>
+      </div>
+      <div class="mando">
+        <div class="gr" role="group" aria-label="Qué dice la factura">
+          <button data-caso="cuadra" aria-pressed="true">La factura cuadra</button
+          ><button data-caso="mas" aria-pressed="false">Te cobran de más</button
+          ><button data-caso="falta" aria-pressed="false">Trae un albarán que no tienes</button>
+        </div>
+        <div class="gr" role="group" aria-label="Con qué papel llegó la compra">
+          <button data-papel="albaran" aria-pressed="true">Compra con albarán</button
+          ><button data-papel="factura" aria-pressed="false">Con factura</button
+          ><button data-papel="tique" aria-pressed="false">Con tique</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="esc">
+      <div class="marco" id="marco"><div class="lienzo" id="lienzo"></div></div>
+    </main>
+    <section class="notas" id="notas" aria-label="Qué hace"></section>
+    <div id="encima"></div>
+    <script>
+      const IC = {
+        Atras: '<path d="m12 19-7-7 7-7" /><path d="M19 12H5" />',
+        Adelante: '<path d="M5 12h14" /><path d="m12 5 7 7-7 7" />',
+        Avisos:
+          '<path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />',
+        Reparto:
+          '<circle cx="18.5" cy="17.5" r="3.5" /><circle cx="5.5" cy="17.5" r="3.5" /><circle cx="15" cy="5" r="1" /><path d="M12 17.5V14l-3-3 4-3 2 3h2" />',
+        Carta:
+          '<path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />',
+        Escandallos:
+          '<rect width="16" height="20" x="4" y="2" rx="2" /><line x1="8" x2="16" y1="6" y2="6" /><line x1="16" x2="16" y1="14" y2="18" /><path d="M16 10h.01" /><path d="M12 10h.01" /><path d="M8 10h.01" /><path d="M12 14h.01" /><path d="M8 14h.01" /><path d="M12 18h.01" /><path d="M8 18h.01" />',
+        Calendario:
+          '<path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /><path d="M8 14h.01" /><path d="M12 14h.01" /><path d="M16 14h.01" /><path d="M8 18h.01" /><path d="M12 18h.01" /><path d="M16 18h.01" />',
+        Camara:
+          '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" />',
+        Hecho: '<path d="M20 6 9 17l-5-5" />',
+        FlechaIzquierda: '<path d="m15 18-6-6 6-6" />',
+        FlechaDerecha: '<path d="m9 18 6-6-6-6" />',
+        Descargar:
+          '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" />',
+        Dinero:
+          '<path d="M4 10h12" /><path d="M4 14h9" /><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2" />',
+        Documento:
+          '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" />',
+        Inicio:
+          '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />',
+        Info: '<circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" />',
+        Rejilla:
+          '<rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" />',
+        Chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />',
+        Almacen:
+          '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /><path d="M12 22V12" /><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7" /><path d="m7.5 4.27 9 5.15" />',
+        Editar:
+          '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" />',
+        Anadir: '<path d="M5 12h14" /><path d="M12 5v14" />',
+        Escanear:
+          '<path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /><path d="M8 7v10" /><path d="M12 7v10" /><path d="M17 7v10" />',
+        Buscar: '<circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />',
+        Enviar:
+          '<path d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z" /><path d="M6 12h16" />',
+        Borrar:
+          '<path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" />',
+        Atencion:
+          '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" />',
+        Cerrar: '<path d="M18 6 6 18" /><path d="m6 6 12 12" />',
+      };
+      const MARCA =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 113.11285 139.82874" role="img" aria-label="Estook">\n  \n  <path d="M113.11285,17.06433V1.51623c0-.83739-.67884-1.51623-1.51623-1.51623H1.56457C.72718,0,.04834.67884.04834,1.51623H.04834v55.01599c0,.83739.67884,1.51623,1.51623,1.51623h110.03205c.83739,0,1.51623-.67884,1.51623-1.51623v-15.54822c0-.83739-.67884-1.51623-1.51623-1.51623H21.14526c-.83739,0-1.51623-.67884-1.51623-1.51623v-17.85474c0-.83739.67884-1.51623,1.51623-1.51623h90.45136c.83739,0,1.51623-.67884,1.51623-1.51623Z" fill="#fff"/><path d="M1.67386,72.496h109.39937c1.1257,0,2.03962.91392,2.03962,2.03962v17.17086c0,1.1257-.91392,2.03962-2.03962,2.03962H2.08796c-1.1257,0-2.03962-.91392-2.03962-2.03962v-17.58495c0-.89715.72837-1.62552,1.62552-1.62552Z" fill="#ff7a00"/><path d="M111.15729,108.34686H1.51996c-.83948,0-1.51996.68054-1.51996,1.52002v15.15344c0,.52667.2135,1.00348.55859,1.34857.5459.5459,1.22156.55859,1.34857.55859h41.70569l11.95166,12.12091c.96771,1.06451,2.08063,1.01611,2.9516,0l11.61292-12.12091h41.02826c1.05328,0,1.90723-.85388,1.90723-1.90717v-14.76624c0-1.05334-.85394-1.90723-1.90723-1.90723Z" fill="#fff"/>\n</svg>';
+
+      const $ = (s, d = document) => d.querySelector(s),
+        $$ = (s, d = document) => [...d.querySelectorAll(s)];
+      const ic = (n, s) =>
+        `<svg class="i"${s ? ` style="width:${s}px;height:${s}px"` : ''} viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
+      const eu = (n) =>
+        n
+          .toFixed(2)
+          .replace('.', ',')
+          .replace(/\B(?=(\d{3})+(?!\d),)/g, '.') + '\u00a0€';
+      const E = {
+        v: 'dias',
+        m: false,
+        pre: true,
+        caso: 'cuadra',
+        papel: 'albaran',
+        filtro: 'Compras',
+        ff: 'Todas',
+        mes: 0,
+        archivo: false,
+        marcadas: [1, 1, 1, 1],
+        dudas: '',
+        solomillo: '',
+        noLlego: false,
+        grande: false,
+        arreglada: false,
+      };
+      const P = (s) => (E.pre ? s : '');
+      const tira = (t, n, de, atras) =>
+        `<div class="tira"><button class="bt" data-v="${atras}">${ic('Atras', 18)}Atrás</button><span>${t}</span>${de ? `<span class="pun" aria-label="Paso ${n} de ${de}">${Array.from({ length: de }, (_, i) => `<i class="${i < n ? 'si' : ''}"></i>`).join('')}</span>` : ''}</div>`;
+      const op = (v, c, i, b, s, f) =>
+        `<button class="op ${f ? 'f' : ''}" data-v="${v}"><span class="ci ${c}">${ic(i)}</span><span class="c"><b>${b}</b><small>${s}</small></span>${ic('FlechaDerecha')}</button>`;
+      const et = (t, c = '') => `<span class="et ${c}">${t}</span>`;
+      const pil = (k, l) =>
+        `<div class="pil">${l.map(([t, n]) => `<button data-${k}="${t}" aria-pressed="${E[k] === t}">${t}${n ? ` <span class="num">${n}</span>` : ''}</button>`).join('')}</div>`;
+      const sello = () => `<span class="sello">${ic('Hecho')}</span>`;
+
+      /* ── Lo comprado, por días ── */
+      const DIAS = [
+        [
+          'Hoy',
+          'lunes 21 de diciembre',
+          [
+            ['MC', 'n', 'Mercacentro', 'Tique 0417', 'leche, huevos y 2\u00a0más', 'tique', 37.15],
+            [
+              'FV',
+              'v',
+              'Frutas Vega',
+              'Albarán 3310',
+              'tomate, lechuga y 7\u00a0más',
+              'sin',
+              118.4,
+            ],
+          ],
+        ],
+        [
+          'Sábado',
+          '19 de diciembre',
+          [
+            ['MC', 'n', 'Mercacentro · 19:15', 'Tique 0402', 'hielo y limón', 'tique', 9.6],
+            [
+              'CA',
+              'r',
+              'Carnes Aranda',
+              'Albarán 8812',
+              'entrecot, pollo y 3\u00a0más',
+              'sin',
+              212.4,
+            ],
+            [
+              'MC',
+              'n',
+              'Mercacentro · 9:40',
+              'Tique 0398',
+              'pan, nata y 1\u00a0más',
+              'tique',
+              18.2,
+            ],
+          ],
+        ],
+        [
+          'Jueves',
+          '17 de diciembre',
+          [
+            [
+              'BS',
+              'm',
+              'Bebidas Sierra',
+              'Factura 553',
+              'cerveza, agua y 6\u00a0más',
+              'con',
+              348.1,
+            ],
+          ],
+        ],
+        [
+          'Miércoles',
+          '16 de diciembre',
+          [
+            [
+              'PN',
+              'a',
+              'Pescados Norte',
+              'Albarán 2219',
+              'lubina, gambón y 2\u00a0más',
+              'falto',
+              164.75,
+            ],
+          ],
+        ],
+      ];
+      const PILL = {
+        tique: () => et('Tique'),
+        sin: () => P(et('Sin factura', 'at')),
+        con: () => P(et('Con factura', 'ok')),
+        falto: () => et('Faltó algo', 'at') + P(' ' + et('Sin factura', 'at')),
+      };
+
+      /* ── La factura: cuatro albaranes de Carnes Aranda ── */
+      const COMPRAS = [
+        ['8790', 'miércoles 2 de diciembre', 5, 198.6],
+        ['8796', 'sábado 5 de diciembre', 4, 154.3],
+        ['8803', 'miércoles 9 de diciembre', 3, 246.9],
+        ['8807', 'sábado 12 de diciembre', 5, 220.5],
+      ];
+      const DEMAS = 12.4,
+        OTRO = 96.2;
+      const base = () => 820.3 + (E.caso === 'mas' ? DEMAS : E.caso === 'falta' ? OTRO : 0);
+      const total = () => Math.round(base() * 110) / 100;
+      const corregido = () => E.caso === 'mas' && E.dudas === 'factura' && E.solomillo === '111,60';
+      const suma = () =>
+        COMPRAS.reduce((s, c, i) => s + (E.marcadas[i] ? c[3] : 0), 0) +
+        (corregido() && E.marcadas[2] ? DEMAS : 0);
+      const cuantas = () => E.marcadas.filter(Boolean).length;
+      const compras = (n) => `${n} ${n === 1 ? 'compra' : 'compras'}`;
+      const dif = () => Math.round((base() - suma()) * 100) / 100;
+      const faltaUno = () => E.caso === 'falta' && !E.noLlego && cuantas() === 4;
+      const estado = () => {
+        const d = dif();
+        if (d === 0) return ['', 'Hecho', 'Cuadra'];
+        if (faltaUno()) return ['at', 'Atencion', 'Falta un albarán: el 8809'];
+        return d > 0
+          ? ['no', 'Atencion', `Te cobran ${eu(d)} de más`]
+          : ['at', 'Atencion', `Te cobran ${eu(-d)} de menos`];
+      };
+      const papel = (g) => {
+        const l = COMPRAS.map((c) => [c[0], c[1].split(' ')[1] + ' dic', c[3]]);
+        if (E.caso === 'mas') l[2][2] += DEMAS;
+        if (E.caso === 'falta') l.push(['8809', '14 dic', OTRO]);
+        const ojo = (n) =>
+          (E.caso === 'mas' && n === '8803') || (E.caso === 'falta' && n === '8809') ? 'ojo' : '';
+        return `<div class="fac ${g ? 'gr2' : ''}"><div class="fc"><span><b>Carnes Aranda</b>Su NIF y su dirección</span><span class="dch"><b>FACTURA</b>A-1182<br>15 dic 2026</span></div>${l.map((x) => `<div class="li ${ojo(x[0])}"><span>Albarán ${x[0]} · ${x[1]}</span><span class="num">${eu(x[2])}</span></div>`).join('')}<div class="tt num"><div><span>Base</span><span>${eu(base())}</span></div><div><span>IVA 10 %</span><span>${eu(total() - base())}</span></div><div class="g"><span>Total</span><span>${eu(total())}</span></div><div style="margin-top:6px"><span>Vence</span><span>14 ene 2027</span></div></div></div>`;
+      };
+
+      const cabecera = () =>
+        `<div class="cab"><span class="tile">${ic('Almacen', 22)}</span><div><small>Almacén</small><h2>Compras</h2></div><div class="acc"${E.pre ? '' : ' style="grid-template-columns:1fr"'}><button class="bt">${ic('Reparto')}Hacer un pedido</button>${P(`<button class="bt p" data-v="registrada">${ic('Anadir')}Registrar compra</button>`)}</div></div>`;
+      const pestanas = (cual) =>
+        `<div class="pes">${['Pedidos', 'Facturas', 'Proveedores'].map((x) => `<button ${x === 'Pedidos' ? 'data-v="dias"' : x === 'Facturas' ? 'data-v="facturas"' : ''} aria-pressed="${x === cual}">${x}</button>`).join('')}</div>`;
+      const dato = (l) =>
+        `<dl class="dat">${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+      const panel = (titulo, cuerpo, cierra) =>
+        `<div class="pv0"><div class="pan" role="dialog" aria-label="${titulo}"><div class="panc"><h3>${titulo}</h3><button class="red" data-v="${cierra}" aria-label="Cerrar">${ic('Cerrar')}</button></div><div class="pand">${cuerpo}</div></div></div>`;
+      const elPdf = (debajo, quitar) =>
+        `<div class="tj"><div class="archivo"><div class="hoja quieta">${'<i></i>'.repeat(6)}</div><span class="c"><b>factura-A-1182.pdf</b><small>${debajo}</small></span><button class="red" ${quitar} aria-label="Quitar el fichero">${ic('Cerrar')}</button></div></div>`;
+
+      const V = {
+        /* 1 · Todo lo comprado, con el día como separador */
+        dias() {
+          const f = E.filtro;
+          const pasa = (c) =>
+            f === 'Compras' ||
+            (f === 'Sin factura' && (c[5] === 'sin' || c[5] === 'falto')) ||
+            (f === 'Con incidencias' && c[5] === 'falto');
+          const lista = DIAS.map((d) => [d[0], d[1], d[2].filter(pasa)])
+            .filter((d) => d[2].length)
+            .map(
+              ([d, r, l]) =>
+                `<div class="diah"><b>${d}</b><small>${r}</small>${P(`<span class="num">${eu(l.reduce((s, c) => s + c[6], 0))}</span>`)}</div><div class="tj dia1">${l
+                  .map(
+                    (c) =>
+                      `<button class="fi" data-v="compra"><span class="ci ${c[1]}">${c[0]}</span><span class="c"><b>${c[2]}</b><small>${c[3]} · ${c[4]}</small>${PILL[c[5]]()}</span>${P(`<b class="num imp">${eu(c[6])}</b>`)}</button>`,
+                  )
+                  .join('')}</div>`,
+            )
+            .join('');
+          const filtros = pil('filtro', [
+            ['Compras'],
+            ...(E.pre ? [['Sin factura', 9]] : []),
+            ['Con incidencias', 1],
+            ['Devoluciones'],
+            ['Pedidos abiertos', 3],
+            ['Cancelados'],
+          ]);
+          return `<div class="paso ancho">${tira('Compras', 0, 0, 'facturas')}<h2>Todo lo pedido y lo comprado</h2><div class="mes"><button class="red" data-mes="1" aria-label="El mes anterior"${E.mes ? ' disabled' : ''}>${ic('FlechaIzquierda')}</button><b>${E.mes ? 'Noviembre de 2026' : 'Diciembre de 2026'}</b><button class="red" data-mes="0" aria-label="El mes siguiente"${E.mes ? '' : ' disabled'}>${ic('FlechaDerecha')}</button><small class="num">${E.mes ? '31 compras' : '23 compras'}${P(E.mes ? ' · 5.930,15 € sin IVA' : ' · 4.218,60 € sin IVA')}</small></div>${filtros}${lista || '<div class="tj"><p class="vac">Nada por aquí este mes.</p></div>'}</div>`;
+        },
+
+        /* 2 · La ficha de una compra */
+        compra() {
+          const pp = { albaran: 'Albarán', factura: 'Factura', tique: 'Tique' }[E.papel];
+          const l = [
+            ['Entrecot', '6,2 kg', 114.7],
+            ['Pollo entero', '10 kg', 33],
+            ['Solomillo', '2 kg', 49.6],
+            ['Chorizo', '1 kg', 9.1],
+            ['Panceta', '1 kg', 6],
+          ];
+          const arriba = {
+            albaran: `<button class="bt p x" data-v="adjuntar">${ic('Anadir')}Adjuntar factura</button>`,
+            factura: `<button class="bt x" data-v="factura">${ic('Documento')}Ver la factura</button>`,
+            tique: '',
+          }[E.papel];
+          const deLaFactura = {
+            albaran: [['Factura', 'Todavía sin factura']],
+            factura: [['Factura', '8812<small>Se guarda 6 años</small>']],
+            tique: [],
+          }[E.papel];
+          const laFoto = { albaran: 1, tique: 1 }[E.papel]
+            ? [['La foto', '<u>Ver la foto</u><small>Hasta el 19 de marzo de 2027</small>']]
+            : [];
+          const datos = dato([
+            ['Número', '8812'],
+            ['Fecha', 'Sábado 19 de diciembre'],
+            ['La registró', 'Ane · 10:20'],
+            ...(E.pre ? [...deLaFactura, ...laFoto] : []),
+          ]);
+          return (
+            V.dias() +
+            panel(
+              `${pp} de Carnes Aranda`,
+              `${E.pre && arriba ? `<div class="b2">${arriba}</div>` : ''}<div class="tj">${datos}</div><div class="tj"><h3>5 productos</h3>${l.map((x) => `<div class="fi"><span class="c"><b>${x[0]}</b><small>${x[1]}</small></span>${P(`<b class="num imp">${eu(x[2])}</b>`)}</div>`).join('')}${P('<div class="fi"><span class="c"><b>Suma</b><small>sin IVA</small></span><b class="num imp">212,40 €</b></div>')}</div>${P(`<div class="b2"><button class="bt x">${ic('Descargar')}Descargar en PDF</button><button class="bt x">Devolver algo de esta compra</button></div>`)}`,
+              'dias',
+            )
+          );
+        },
+
+        /* 3 · Al acabar de registrar una compra */
+        registrada() {
+          const suFactura = {
+            albaran: op(
+              'adjuntar',
+              'a',
+              'Documento',
+              'Adjuntar su factura',
+              'Si ya la tienes. Si no, cuando te la manden.',
+            ),
+            factura: `<div class="aviso ok">${ic('Hecho')}<span><b>Su factura ya está guardada</b>La has registrado con ella. Está en Facturas, 6 años.</span></div>`,
+            tique: '',
+          }[E.papel];
+          return `<div class="paso"><div class="cen" style="padding-bottom:8px">${sello()}<h2>Compra registrada</h2><p class="guia">Tu almacén ya está al día.</p></div><button class="op"><span class="ci r">${ic('Dinero')}</span><span class="c"><b>1 producto ha subido</b><small>Entrecot: ha subido un 4 %. Míralo en Precios.</small></span>${ic('FlechaDerecha')}</button>${suFactura}<div class="cen" style="padding-top:14px"><button class="bt p" data-v="dias">Hecho</button><div><button class="bt t">Registrar otra</button><button class="bt t" data-v="compra">Ver la compra</button></div></div></div>`;
+        },
+
+        /* 4 · La pestaña Facturas */
+        facturas() {
+          if (!E.pre)
+            return `${cabecera()}${pestanas('Facturas')}<div class="tj"><div class="cen" style="padding:26px 0"><h3 style="margin:0">Esto es cosa de quien ve los precios</h3><p class="guia" style="margin:6px 0 0">Las facturas las llevan los jefes y los gerentes.</p></div></div>`;
+          const esperan = [
+            ['CA', 'r', 'Carnes Aranda', '5 compras · desde el 2 dic', 1032.7],
+            ['PN', 'a', 'Pescados Norte', '3 compras · desde el 9 dic', 501.35],
+            ['FV', 'v', 'Frutas Vega', '1 compra · de hoy', 118.4],
+          ];
+          const facs = [
+            ['BS', 'm', 'Bebidas Sierra', 'Factura 553 · 17 dic', 'ok', 'Cuadra', 348.1],
+            ['HP', 'a', 'Huevos Pinar', 'Factura 77 · 10 dic', 'at', 'Falta un albarán', 64.2],
+            [
+              'FV',
+              'v',
+              'Frutas Vega',
+              'Factura 2291 · 30 nov',
+              'no',
+              'Te cobran 8,60 € de más',
+              702.15,
+            ],
+            ['PN', 'a', 'Pescados Norte', 'Abono 41 · 28 nov', 'ok', 'Cuadra', -36.5],
+          ].filter(
+            (f) =>
+              E.ff === 'Todas' ||
+              (E.ff === 'No cuadran' && f[4] === 'no') ||
+              (E.ff === 'Falta un albarán' && f[4] === 'at'),
+          );
+          return `${cabecera()}${pestanas('Facturas')}${op('adjuntar', 'n', 'Documento', 'Adjuntar factura', 'El PDF o una foto. Estook busca qué compras cubre.', 1)}<div class="dos" style="margin-top:14px"><div class="tj"><h3>Sin factura todavía <small>sin IVA</small></h3>${esperan.map((x) => `<button class="fi" data-v="adjuntar"><span class="ci ${x[1]}">${x[0]}</span><span class="c"><b>${x[2]}</b><small>${x[3]}</small></span><b class="num imp">${eu(x[4])}</b></button>`).join('')}</div><div class="tj"><h3 style="margin-bottom:10px">Tus facturas <small>sin IVA</small></h3>${pil('ff', [['Todas'], ['No cuadran', 1], ['Falta un albarán', 1]])}${facs.map((x) => `<button class="fi" data-v="factura"><span class="ci ${x[1]}">${x[0]}</span><span class="c"><b>${x[2]}</b><small>${x[3]}</small>${et(x[5], x[4])}</span><b class="num imp">${x[6] < 0 ? '−' : ''}${eu(Math.abs(x[6]))}</b></button>`).join('')}</div></div>`;
+        },
+
+        /* 5 · El papel */
+        adjuntar() {
+          const elige = (que, color, icono, b, s, f) =>
+            `<button class="op ${f ? 'f' : ''}" ${que}><span class="ci ${color}">${ic(icono)}</span><span class="c"><b>${b}</b><small>${s}</small></span>${ic('FlechaDerecha')}</button>`;
+          const cuerpo = E.archivo
+            ? elPdf('2 hojas', 'data-quita="1"')
+            : elige(
+                'data-archivo="1"',
+                'n',
+                'Documento',
+                'El PDF, o fotos que ya tienes',
+                'La que te mandan por correo o por WhatsApp.',
+                1,
+              ) +
+              elige(
+                'data-archivo="1"',
+                'a',
+                'Camara',
+                'Hacer una foto',
+                'Si te la han dado en papel. Todas sus hojas.',
+              ) +
+              elige(
+                'data-v="amano"',
+                'v',
+                'Editar',
+                'Escribir los datos',
+                'Sin Fogón: no gasta créditos.',
+              );
+          const pie = E.archivo
+            ? `<div class="pie"><span class="s"><b>2 hojas</b><small>3 créditos</small></span><button class="bt p" data-v="leyendo">Enviar${ic('Enviar', 18)}</button></div>`
+            : '';
+          return `<div class="paso">${tira('Adjuntar factura', 1, 2, 'facturas')}<h2>La factura</h2><p class="guia">De una en una, con todas sus hojas.</p>${cuerpo}<p class="legal">${ic('Info')}<span>Estook la guarda 6 años, tal como llegó. Si te la han dado en papel, guarda también el papel.</span></p>${pie}</div>`;
+        },
+        leyendo() {
+          return `<div class="paso"><div class="cen" style="gap:20px;padding-top:60px"><div class="hoja">${'<i></i>'.repeat(9)}</div><div><h2>Leyendo la factura…</h2><p class="guia">Aún no se ha guardado nada.</p><button class="bt" data-v="adjuntar">Cancelar</button> <button class="bt t" data-v="revisar">(Maqueta) Ya está leída</button></div></div></div>`;
+        },
+
+        /* 6 · Escribir los datos: sin Fogón, o si no se lee */
+        amano() {
+          const c = (t, v, a = '') =>
+            `<label class="${a}">${t}<input value="${v}" aria-label="${t}"></label>`;
+          return `<div class="paso">${tira('Adjuntar factura', 1, 2, 'adjuntar')}<h2>Los datos de la factura</h2><p class="guia">Como los pone el papel.</p><div class="tj"><div class="campos">${c('Proveedor', 'Carnes Aranda', 'en')}${c('Número', 'A-1182')}${c('Fecha', '15/12/2026')}${c('Base, sin IVA', eu(base()))}${c('Total, con IVA', eu(total()))}${c('Vence', '14/01/2027')}</div></div>${elPdf('Se guarda, sin leerla con Fogón', '')}<div class="pie"><span class="s"></span><button class="bt p" data-v="revisar">Siguiente${ic('Adelante', 18)}</button></div></div>`;
+        },
+
+        /* 7 · Lo que cobra, contra lo que ha llegado */
+        revisar() {
+          const [c, i, t] = estado();
+          const duda = () => {
+            const abajo =
+              E.dudas === 'factura'
+                ? `<div class="pro"><span><b>Solomillo · 4 kg</b><br><small>Registraste 99,20 €</small></span><label>La factura dice<input data-solo="1" value="${E.solomillo}" placeholder="0,00" aria-label="Lo que la factura cobra por el solomillo"></label></div>${corregido() ? '<small>El solomillo pasa de 24,80 a 27,90 €/kg desde hoy.</small>' : ''}`
+                : E.dudas === 'mal'
+                  ? '<small>Al guardarla tendrás el mensaje para reclamarlo.</small>'
+                  : '';
+            return `<div class="dif"><b>La factura cobra ${eu(259.3)} y registraste ${eu(246.9)}</b>¿Cuál es el bueno?<div class="bts"><button class="bt" data-duda="factura" aria-pressed="${E.dudas === 'factura'}">El de la factura</button><button class="bt" data-duda="mal" aria-pressed="${E.dudas === 'mal'}">El que registré</button></div>${abajo}</div>`;
+          };
+          const fila = (x, k) =>
+            `<div class="cp"><button class="cpf" role="checkbox" aria-checked="${!!E.marcadas[k]}" data-marca="${k}"><span class="chk">${ic('Hecho')}</span><span class="c"><b>Albarán ${x[0]}</b><small>${x[1].replace(/^\S+ /, '')} · ${x[2]}\u00a0productos</small></span><b class="num">${eu(x[3] + (corregido() && k === 2 ? DEMAS : 0))}</b></button>${E.caso === 'mas' && k === 2 && E.marcadas[2] ? duda() : ''}</div>`;
+          const falta =
+            E.caso === 'falta'
+              ? `<div class="dif" style="margin-top:8px"><b>Albarán 8809 · 14 de diciembre · ${eu(OTRO)}</b>Está en la factura, pero no entre tus compras.<div class="bts"><button class="bt" data-v="registrada">Registrar esa compra</button><button class="bt" data-nollego="1" aria-pressed="${E.noLlego}">No ha llegado</button></div></div>`
+              : '';
+          // Lo que no cuadra, lo primero.
+          const orden = E.caso === 'mas' ? [2, 0, 1, 3] : [0, 1, 2, 3];
+          const izquierda = E.m
+            ? ''
+            : `<div>${papel()}<button class="bt amp" data-grande="1">${ic('Buscar', 18)}Ver más grande</button></div>`;
+          const verEnMovil = E.m
+            ? `<button class="bt amp" data-grande="1">${ic('Documento', 18)}Ver la factura</button>`
+            : '';
+          return `<div class="paso ancho">${tira('Adjuntar factura', 2, 2, 'adjuntar')}<h2>Revisa la factura</h2><p class="guia">Lo que te cobran, contra lo que registraste.</p><div class="rev">${izquierda}<div><div class="tj"><div class="quien"><span class="ci r">CA</span><span class="c"><b>Carnes Aranda</b><small>Factura A-1182 · 15 de diciembre · vence el 14 de enero</small></span><button class="red" data-v="amano" aria-label="Cambiar los datos">${ic('Editar')}</button></div>${verEnMovil}</div><div class="tj cta num"><div><small>La factura cobra</small><b>${eu(base())}</b></div><div><small>${cuantas() === 1 ? 'Tu compra suma' : `Tus ${cuantas()} compras suman`}</small><b>${eu(suma())}</b></div><div class="fallo ${c}">${ic(i)}<span>${t}</span></div></div><div class="tj"><h3>Las compras que cubre <small>sin IVA</small></h3>${falta}${orden.map((k) => fila(COMPRAS[k], k)).join('')}</div></div></div><div class="pie"><span class="s"><b>${compras(cuantas())}</b><small>${dif() === 0 ? 'Quedan con su factura' : 'Se guarda aunque no cuadre'}</small></span><button class="bt p" data-v="guardada"${cuantas() ? '' : ' disabled style="opacity:.45"'}>Guardar la factura</button></div></div>`;
+        },
+
+        /* 8 · Guardada */
+        guardada() {
+          const [, , t] = estado();
+          const d = dif();
+          const luego = faltaUno()
+            ? op(
+                'registrada',
+                'n',
+                'Anadir',
+                'Registrar el albarán 8809',
+                'Se une solo a esta factura.',
+                1,
+              )
+            : d > 0
+              ? op(
+                  'reclamar',
+                  'r',
+                  'Chat',
+                  `Reclamar los ${eu(d)}`,
+                  'Con el mensaje ya escrito.',
+                  1,
+                )
+              : '';
+          return `<div class="paso"><div class="cen" style="padding-bottom:8px">${sello()}<h2>Factura guardada</h2><p class="guia">Carnes Aranda · A-1182<br>${t}</p></div>${luego}<div class="cen" style="padding-top:14px"><button class="bt ${luego ? '' : 'p'}" data-v="facturas">Hecho</button><div><button class="bt t" data-v="adjuntar">Adjuntar otra</button><button class="bt t" data-v="factura">Ver la factura</button></div></div></div>`;
+        },
+
+        /* 9 · Reclamar */
+        reclamar() {
+          const que =
+            E.caso === 'falta'
+              ? 'cobra el albarán 8809, de 96,20 €, y esa entrega no nos ha llegado'
+              : 'cobra 259,30 € por el albarán 8803, y lo que nos llegó suma 246,90 €: son 12,40 € de más, sin IVA';
+          return `<div class="paso">${tira('Factura A-1182', 0, 0, 'factura')}<h2>Así le llega</h2><p class="guia">Lo puedes cambiar antes de enviarlo.</p><div class="msg"><p>Hola, Carnes Aranda:</p><p>La factura A-1182, del 15 de diciembre, ${que}.</p><p>¿Nos podéis hacer un abono? Gracias.</p><p>IKATZ</p></div><button class="bt p x" data-v="factura">${ic('Chat')}Enviar por WhatsApp</button><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px"><button class="bt x" data-v="factura">${ic('Enviar')}Por correo</button><button class="bt x">${ic('Documento')}Copiar</button></div></div>`;
+        },
+
+        /* 10 · La ficha de una factura */
+        factura() {
+          const d = dif();
+          const [c, i, t] = E.arreglada && d ? ['', 'Hecho', 'Resuelta'] : estado();
+          const hacer =
+            d <= 0 || E.arreglada
+              ? ''
+              : faltaUno()
+                ? `<button class="bt p x" data-v="registrada">${ic('Anadir')}Registrar el albarán 8809</button>`
+                : `<button class="bt p x" data-v="reclamar">${ic('Chat')}Reclamar los ${eu(d)}</button><button class="bt x" data-arreglada="1">Marcar como resuelta</button>`;
+          const datos = dato([
+            ['Proveedor', 'Carnes Aranda'],
+            ['Fecha', '15 de diciembre'],
+            ['Vence', '14 de enero de 2027'],
+            ['Base, sin IVA', eu(base())],
+            ['Total, con IVA', eu(total())],
+            ['La adjuntó', 'Ane · hoy, 11:20<small>Se guarda 6 años</small>'],
+          ]);
+          return (
+            V.facturas() +
+            panel(
+              'Factura A-1182',
+              `<div class="fallo ${c}" style="margin:0 0 14px">${ic(i)}<span>${t}</span></div><div class="b2">${hacer}<button class="bt x" data-grande="1">${ic('Documento')}Ver la factura</button></div><div class="tj">${datos}</div><div class="tj"><h3>Cubre ${compras(cuantas())} <small>sin IVA</small></h3>${COMPRAS.filter(
+                (_, k) => E.marcadas[k],
+              )
+                .map(
+                  (x) =>
+                    `<button class="fi" data-v="compra"><span class="c"><b>Albarán ${x[0]}</b><small>${x[1]}</small></span><b class="num imp">${eu(x[3])}</b></button>`,
+                )
+                .join(
+                  '',
+                )}</div><div class="b2" style="gap:0"><button class="bt t x" data-v="revisar">Cambiar qué compras cubre</button><button class="bt t x" style="color:var(--mal)">Quitar esta factura</button></div>`,
+              'facturas',
+            )
+          );
+        },
+
+        /* 11 · Dos veces, no */
+        repetida() {
+          return `<div class="paso">${tira('Adjuntar factura', 0, 0, 'adjuntar')}<h2>Esta factura ya está guardada</h2><p class="guia">No se guarda otra vez.</p><div class="aviso">${ic('Atencion')}<span><b>Carnes Aranda · A-1182</b>La adjuntó Ane el 16 de diciembre.</span></div><button class="bt p x" data-v="factura">Ver la que ya está</button><button class="bt x" style="margin-top:10px" data-v="adjuntar">Adjuntar otra</button></div>`;
+        },
+      };
+
+      const N_FACTURA = [
+        [
+          'La compara con lo tuyo',
+          'Lee el proveedor, el número, la fecha, los importes y los albaranes que lista, y marca esas compras. Si el papel no los lista, marca las que estaban sin factura hasta su fecha.',
+        ],
+        [
+          'Si no cuadra, dice dónde',
+          'Señala el albarán. Si el bueno es el de la factura, el precio de tu producto se actualiza desde hoy. Si es el tuyo, te cobran de más y lo reclamas.',
+        ],
+        [
+          'Nada te frena',
+          'Se guarda aunque no cuadre, y queda en «No cuadran» hasta que se resuelva. Hasta 5 céntimos se dan por redondeo.',
+        ],
+        [
+          'No mueve el almacén',
+          'El género ya entró con su albarán. La factura confirma lo que cuesta.',
+        ],
+      ];
+      const NOTAS = {
+        dias: [
+          [
+            'Un día, un grupo',
+            'Con lo que sumó cada día y el total del mes, sin IVA. Los días sin compras no salen.',
+          ],
+          [
+            'Cada compra se distingue',
+            'Debajo del proveedor, su papel y lo que trajo. Si hay dos del mismo proveedor el mismo día, también la hora.',
+          ],
+          ['Lo de antes', 'Con las flechas se cambia de mes. Los filtros son los de hoy.'],
+        ],
+        compra: [
+          [
+            'Desde la propia compra',
+            '«Adjuntar factura», arriba. Al adjuntarla, esa compra ya viene marcada.',
+          ],
+          [
+            'Descargar en PDF',
+            'Los datos de la compra, 6 años. La foto del albarán, 3 meses, como hasta ahora.',
+          ],
+          ['Un tique no espera factura', 'Se ve con el mando «Con tique».'],
+        ],
+        registrada: [
+          ['Sin prisa', 'Se ofrece y ya está: casi siempre la factura llega a final de mes.'],
+          [
+            'Si te trajeron la factura',
+            'Al registrar la compra con ella, se guarda sola en Facturas, 6 años y no 3 meses. No hay que adjuntarla otra vez.',
+          ],
+        ],
+        facturas: [
+          [
+            'Sin factura todavía',
+            'De quién te falta la factura, cuántas compras son y cuánto suman. Los tiques no cuentan.',
+          ],
+          [
+            'Los botones de arriba',
+            'Los dos de Compras no cambian. «Adjuntar factura» es lo primero de la pestaña.',
+          ],
+          [
+            'Abonos',
+            'Un abono se adjunta igual: Estook ve que lo es y lo compara con tus devoluciones.',
+          ],
+        ],
+        adjuntar: [
+          [
+            'Tal como llegó',
+            'El PDF se guarda entero, sin convertirlo: la ley pide conservarla en el formato en que se recibió.',
+          ],
+          ['3 créditos', 'Lo mismo que leer un albarán. Escribir los datos no gasta.'],
+          ['Si es otro papel', 'Si subes un albarán, lo dice y ofrece registrarlo como compra.'],
+        ],
+        revisar: N_FACTURA,
+        guardada: N_FACTURA,
+        reclamar: [
+          [
+            'Lo envías tú',
+            'Se abre tu WhatsApp o tu correo con el texto puesto. Estook no escribe a nadie por su cuenta.',
+          ],
+          [
+            'Cuando te respondan',
+            'Si mandan un abono, se adjunta. Si lo arregláis de otra forma, «Marcar como resuelta».',
+          ],
+        ],
+        factura: [
+          [
+            'Si te has equivocado',
+            'Se cambia qué compras cubre, o se quita, y esas compras vuelven a estar sin factura. Queda apuntado quién lo hizo.',
+          ],
+          ['6 años', 'La factura se puede ver y descargar cuando haga falta.'],
+        ],
+      };
+      Object.assign(NOTAS, {
+        leyendo: NOTAS.adjuntar,
+        amano: NOTAS.adjuntar,
+        repetida: NOTAS.adjuntar,
+      });
+
+      const lado = () =>
+        `<div class="lado"><div class="marca">${MARCA}ESTOOK</div><div class="loc"><span class="av">IK</span><span><b>IKATZ</b><small>Torrelodones</small></span></div>${[
+          ['Inicio', 'Panel', '#ff9a3d'],
+          ['Almacen', 'Almacén', '#f2a43a', 1],
+          ['Escandallos', 'Escandallos', '#4ec98a'],
+          ['Carta', 'Carta', '#f06d97'],
+          ['Calendario', 'Calendario', '#6fb7e8'],
+        ]
+          .map(
+            (n) =>
+              `<div class="nav ${n[3] ? 'ab' : ''}"><span class="ic" style="color:${n[2]}">${ic(n[0])}</span>${n[1]}</div>${n[3] ? '<div class="sub"><span>Productos</span><span class="si">Compras</span><span>Inventario</span><span>Mermas</span></div>' : ''}`,
+          )
+          .join('')}</div>`;
+      const marca = (k, v) =>
+        $$(`[data-${k}]`, $('.band')).forEach((b) =>
+          b.setAttribute('aria-pressed', String(b.dataset[k] === v)),
+        );
+      function pinta(arriba = true) {
+        const l = $('#lienzo');
+        const antes = $('.cuerpo', l)?.scrollTop || 0;
+        // El panel de una ficha va encima de toda la app, no dentro de su página.
+        const [pagina, ficha] = V[E.v]().split(/(?=<div class="pv0">)/);
+        $('#marco').className = 'marco' + (E.m ? ' tel' : '');
+        l.innerHTML = E.m
+          ? `<div class="mov"><div class="est"><span>11:20</span><span>5G</span></div><div class="arm"><span class="av">IK</span>IKATZ<span class="red">${ic('Buscar')}</span><span class="red">${ic('Avisos')}</span></div><div class="cuerpo">${pagina}</div><div class="barra"><span class="apps">${ic('Rejilla')}Apps</span><i></i><span>${ic('Almacen')}Productos</span><span class="si">${ic('Reparto')}Compras</span><span>${ic('Escanear')}Inventario</span><span>${ic('Borrar')}Mermas</span></div>${ficha || ''}</div>`
+          : `<div class="app">${lado()}<div class="der"><div class="arr"><span>Almacén › <b>Compras</b></span><span class="red">${ic('Buscar')}</span><span class="red">${ic('Avisos')}</span></div><div class="cuerpo">${pagina}</div></div>${ficha || ''}</div>`;
+        if (!arriba) $('.cuerpo', l).scrollTop = antes;
+        $('#notas').innerHTML = NOTAS[E.v]
+          .map(([t, d]) => `<div class="nota"><b>${t}</b>${d}</div>`)
+          .join('');
+        marca('ir', E.v === 'leyendo' ? 'adjuntar' : E.v);
+        $('#encima').innerHTML = E.grande
+          ? `<div class="velo"><div class="modal"><div class="mcab"><h3>Factura A-1182</h3><button class="red" data-cierra="1" aria-label="Cerrar">${ic('Cerrar')}</button></div>${papel(1)}</div></div>`
+          : '';
+        encaja();
+      }
+      function encaja() {
+        const m = $('#marco'),
+          l = $('#lienzo'),
+          h = l.firstElementChild,
+          p = parseFloat(getComputedStyle(m).paddingLeft) * 2,
+          k = Math.min(1, (m.clientWidth - p) / h.offsetWidth);
+        l.style.width = h.offsetWidth + 'px';
+        l.style.height = h.offsetHeight + 'px';
+        l.style.transform = `scale(${k})`;
+        m.style.height = h.offsetHeight * k + p + 'px';
+      }
+      const deNuevo = () =>
+        Object.assign(E, {
+          marcadas: [1, 1, 1, 1],
+          dudas: '',
+          solomillo: '',
+          noLlego: false,
+          arreglada: false,
+        });
+      function ir(v, mando) {
+        if (!E.pre && !['dias', 'compra', 'facturas'].includes(v)) v = 'dias';
+        if (v === 'adjuntar') {
+          E.archivo = false;
+          deNuevo();
+        }
+        // Desde el mando, «Reclamar» enseña un caso en que hay algo que reclamar.
+        if (v === 'reclamar' && mando) {
+          deNuevo();
+          if (E.caso === 'cuadra') E.caso = 'mas';
+          if (E.caso === 'falta') E.noLlego = true;
+          E.dudas = 'mal';
+          marca('caso', E.caso);
+        }
+        E.v = v;
+        pinta();
+      }
+      document.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b || b.disabled) return;
+        const d = b.dataset;
+        if (d.v) return ir(d.v);
+        if (d.ir) return ir(d.ir, true);
+        if (d.marca !== undefined) E.marcadas[+d.marca] ^= 1;
+        else if (d.duda) {
+          E.dudas = E.dudas === d.duda ? '' : d.duda;
+          E.solomillo = E.dudas === 'factura' ? '111,60' : '';
+        } else if (d.nollego) E.noLlego = !E.noLlego;
+        else if (d.arreglada) E.arreglada = true;
+        else if (d.archivo) E.archivo = true;
+        else if (d.quita) E.archivo = false;
+        else if (d.grande) E.grande = true;
+        else if (d.cierra) E.grande = false;
+        else if (d.filtro) E.filtro = d.filtro;
+        else if (d.ff) E.ff = d.ff;
+        else if (d.mes) E.mes = +d.mes;
+        else if (d.caso) {
+          E.caso = d.caso;
+          deNuevo();
+          marca('caso', d.caso);
+        } else if (d.papel) {
+          E.papel = d.papel;
+          marca('papel', d.papel);
+        } else if (d.ap) {
+          E.m = d.ap === 'm';
+          marca('ap', d.ap);
+          return pinta();
+        } else if (d.qn) {
+          E.pre = d.qn === 'g';
+          E.filtro = 'Compras';
+          marca('qn', d.qn);
+          return ir(E.v);
+        } else if (d.tema) {
+          document.documentElement.dataset.tema = d.tema;
+          marca('tema', d.tema);
+          return;
+        } else return;
+        pinta(false);
+      });
+      document.addEventListener('change', (e) => {
+        if (!e.target.dataset.solo) return;
+        E.solomillo = e.target.value;
+        pinta(false);
+      });
+      addEventListener('resize', encaja);
+      document.fonts?.ready.then(encaja);
+      if (innerWidth < 760) {
+        E.m = true;
+        marca('ap', 'm');
+      }
+      pinta();
+    </script>
+  </body>
+</html>

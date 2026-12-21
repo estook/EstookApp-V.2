@@ -3,7 +3,8 @@
 **Fecha:** 19 de diciembre de 2026
 **Estado:** el plan, aprobado por Richi el 19-dic con sus respuestas (apartado 10). **La parte 1, construida** (apartado 12)
 **y la parte 2, también** (apartado 13). **El botón «Bebidas» y «Nuestras fotos»** (los puntos 10 y 24), **construidos** con su
-maqueta aprobada (apartado 14). **De la parte 3, Compras, la maqueta aprobada el 20-dic** (apartado 15), sin código todavía. Las demás, igual.
+maqueta aprobada (apartado 14). **De la parte 3, Compras, la maqueta aprobada el 20-dic** (apartado 15): construidas tres de sus seis entregas (apartados 17 a 21) y, de la 4,
+**la maqueta, por aprobar** (apartado 22). Las partes 4, 5 y 6, sin código todavía.
 **Sale de:** Richi, 19-dic, con cuatro capturas: «reorganiza esto, traza un plan por puntos y secciones»,
 «es importante no romper otras cosas», «documenta eso y agrega antes de lo siguiente esta lista de mejoras».
 **Cambia el orden de:** la [0193](0193-lo-vendido-por-las-plataformas.md) (Servicio y Negocio era lo siguiente).
@@ -644,3 +645,44 @@ correcta»; en el móvil el total va arriba, a lo ancho, y si la unidad no cabe 
 cocina los textos naranjas pasan a oscuro, para leerse a 7:1.
 
 **No entra ahora**: «Adjuntar factura» y la lista por días (la entrega 4), «Hacer un pedido» (5) y «Precios» (6).
+
+## 22 · La factura y la lista por días: la maqueta, por aprobar (21-dic)
+
+**La entrega 4** (apartado 16). [La maqueta](../maquetas/compras-la-factura-y-los-dias.html), en ordenador y en móvil, **espera el sí de Richi: no
+hay nada programado**.
+
+**Qué hay hoy**: en Facturas, «Apuntar una factura» pide escribir el número, la fecha y los importes, y marcar sus albaranes; dice si cuadra. **No
+guarda el papel**, no lo lee, una factura que no cuadra se queda así para siempre y, si te equivocas de albaranes, no se puede cambiar. «Todo lo
+pedido y lo comprado» es una lista seguida, sin días.
+
+**Lo que propone**:
+
+1. **Adjuntar la factura** desde tres sitios: la pestaña Facturas, la ficha de una compra y al acabar de registrarla. El PDF, fotos o
+   escribiendo los datos, que no gasta créditos. Leerla cuesta 3, como un albarán.
+2. **Estook la compara**: lee el proveedor, el número, la fecha, los importes y los albaranes que lista, marca esas compras y dice «Cuadra», «Te
+   cobran 12,40 € de más» o «Falta un albarán: el 8809».
+3. **Si un albarán no cuadra, una pregunta**: «¿Cuál es el bueno?». **El de la factura**: el precio de ese producto se corrige desde hoy. **El que
+   registré**: te cobran de más.
+4. **Si trae un albarán que no está**: «Registrar esa compra» o «No ha llegado».
+5. **Nada frena**: se guarda aunque no cuadre, y queda en «No cuadran» hasta que se reclame, llegue el abono o se marque como resuelta.
+6. **La lista por días**: cada día, un grupo con lo que sumó; el mes se cambia con dos flechas, con su total. Cada compra dice qué trajo, y dos del
+   mismo proveedor el mismo día llevan la hora.
+7. **Lo que quedaba del apartado 16**: la factura se guarda 6 años tal como llegó, y los datos de una compra se descargan en PDF.
+
+**Lo que se le pregunta a Richi**: si quiere **«Reclamar»**, que abre su WhatsApp o su correo con el mensaje ya escrito y lo envía él. Es nuevo: no
+lo pidió. Se recomienda, porque sin eso Estook dice que te cobran de más y te deja a medias.
+
+**Lo que decidió la IA** (se puede cambiar antes de programar):
+
+- **Una compra que llega ya con su factura** (sin albarán) se guarda sola en Facturas, 6 años: hoy pide otra vez el mismo papel, y su foto se borraría a los 3 meses.
+- **Hasta 5 céntimos se dan por redondeo.** Hoy, un céntimo ya sale «Con diferencia».
+- **«Sin factura todavía»**, por proveedor, en la pestaña Facturas: de quién falta, cuántas compras son y cuánto suman.
+- «Con diferencia» pasa a llamarse **«No cuadran»**, y «Sin comprobar», **«Falta un albarán»** cuando es eso lo que falta.
+- **Equivocarse tiene arreglo**: «Cambiar qué compras cubre» y «Quitar esta factura», con quién lo hizo. Es la factura del proveedor: no toca las que emite el local.
+
+**Lo que habrá que mirar al construirla (efecto rebote)**: el coste medio y los escandallos, que leen el precio que confirma la factura; las
+devoluciones y sus abonos; la campana, Hoy y el buscador, que llevan a una factura; el plazo de 6 años en la conservación de datos; lo que
+ocupan los PDF en el coste por local; y las facturas ya apuntadas, que siguen igual y sin papel.
+
+**Medir la lectura**, cuando se apruebe: una tanda de facturas inventadas, con **1 € como mucho** (la del albarán gastó unos 20 céntimos). No se ha
+gastado nada en la maqueta.

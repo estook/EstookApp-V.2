@@ -541,7 +541,8 @@ test('el albarán se lee también en PDF, varios y con todas sus hojas o ninguna
 
   // Y la foto se ve en la compra, hoja a hoja, hasta que se borra sola.
   await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos?albaran=${datos.albaranId}`);
-  await expect(page.getByRole('link', { name: 'Hoja 1' })).toBeVisible();
+  // Abre la app entera y después la ficha: con la máquina cargada pasa de cinco segundos.
+  await expect(page.getByRole('link', { name: 'Hoja 1' })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('link', { name: 'Hoja 2' })).toBeVisible();
   await expect(page.getByText(/^Se guarda hasta el/)).toBeVisible();
 });

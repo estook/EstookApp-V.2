@@ -540,6 +540,31 @@ test('desde la pantalla: se manda, sale en Hoy, y se recibe entero en dos toques
   expect((await cuantoHay(request, rosa, tomateId))?.cantidad).toBe(20);
 });
 
+/**
+ * La cabecera de Compras es lo primero que se ve. Con el icono a su tamaño (lección
+ * 357), «Registrar compra» se quedaba pegado al borde derecho en 375, y a 320 se salía.
+ */
+test('los dos botones de Compras caben, y centrados, en cualquier móvil', async ({ page }) => {
+  await entrar(page, ROSA);
+  await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos`);
+  await expect(page.getByRole('button', { name: 'Registrar compra' })).toBeVisible();
+  for (const ancho of [320, 360, 375, 390, 430]) {
+    await page.setViewportSize({ width: ancho, height: 740 });
+    for (const nombre of ['Hacer un pedido', 'Registrar compra']) {
+      const aire = await page.getByRole('button', { name: nombre }).evaluate((boton) => {
+        const dentro = document.createRange();
+        dentro.selectNodeContents(boton);
+        const caja = boton.getBoundingClientRect();
+        const contenido = dentro.getBoundingClientRect();
+        return { izquierda: contenido.left - caja.left, derecha: caja.right - contenido.right };
+      });
+      const donde = `«${nombre}» a ${String(ancho)}`;
+      expect(Math.min(aire.izquierda, aire.derecha), donde).toBeGreaterThanOrEqual(6);
+      expect(Math.abs(aire.izquierda - aire.derecha), donde).toBeLessThanOrEqual(1.5);
+    }
+  }
+});
+
 test('un cocinero ve el borrador al que le invitan sin un precio, y quién lo tiene que mandar', async ({
   page,
   request,

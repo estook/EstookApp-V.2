@@ -1718,4 +1718,4 @@
      sigue en la jornada de ayer y fallaba a esas horas. Las fechas de una prueba salen de la jornada del local.
 357. **Que la página no se salga de lado no quiere decir que todo quepa.** En un iPhone de 320 px, el texto de un botón cabía porque su icono
      se encogía hasta desaparecer, y la unidad «malla (2 kg)» se cortaba en «malla (2 …». La medida de la página no lo veía. Ahora se mide
-     también lo de dentro de cada botón, los textos recortados y los iconos aplastados; y ningún icono de un botón se encoge.
+     también lo de dentro de cada botón, los textos recortados y los iconos aplastados; y ningún icono de un botón se encoge. **Y arreglar uno mueve a los demás**: con el icono fijo, «Registrar compra» se quedó pegado al borde en la cabecera de Compras; se mide ahí también, de 320 a 430.

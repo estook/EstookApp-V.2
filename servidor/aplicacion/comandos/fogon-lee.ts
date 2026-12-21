@@ -51,7 +51,8 @@ import {
  *
  * Como todo Fogón, **ninguno guarda nada**: devuelven lo leído ya casado con tus
  * productos, la pantalla de siempre lo rellena, y la persona lo mira y pulsa Apuntar.
- * La foto no se guarda: se le enseña al modelo y se olvida.
+ * La foto del Z y la de la merma no se guardan: se le enseñan al modelo y se olvidan. **Las
+ * hojas de una compra sí**, 3 meses si se registra y un día si no (0176, `hojas-de-compra.ts`).
  *
  * **Las cuentas las hace Estook**: el modelo dice lo que pone el papel (cantidades,
  * importes en euros); pasarlo a céntimos, casar los nombres y quitar los precios a

@@ -115,7 +115,11 @@ export function BotonesDeLaCabecera({ children }: { readonly children: ReactNode
   const hueco = usarElHuecoDeLosBotones(true);
   if (hueco === null) return null;
   return createPortal(
-    <div className="grid grid-cols-2 gap-[10px] lg:flex [&>button]:max-lg:px-e2">{children}</div>,
+    // En un móvil estrecho no cabe todo: la letra baja un punto y, por debajo de 350,
+    // el botón se queda con su texto, que es lo que se lee (lección 357).
+    <div className="grid grid-cols-2 gap-[10px] lg:flex [&>button]:max-lg:px-[6px] [&>button]:max-[389px]:gap-[4px] [&>button]:max-[389px]:text-[0.84375rem] [&>button>svg]:max-[349px]:hidden">
+      {children}
+    </div>,
     hueco,
   );
 }

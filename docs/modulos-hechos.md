@@ -68,7 +68,7 @@
 
 **Y su capa inteligente.** Consumo medio y velocidad de consumo por producto, calculados por consulta. **Días de cobertura y previsión de agotamiento con fecha y hora.** Histórico de precio por proveedor.
 
-**Reglas críticas.** El stock nunca se escribe directo. Un producto sin precio se usa y queda marcado. **El stock negativo se permite y se marca**, y dice por qué ([0202](decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md)): no es un agotado ni cuenta como «Bajo mínimo».
+**Reglas críticas.** El stock nunca se escribe directo. Un producto sin precio se usa y queda marcado. **El stock negativo se permite y se marca**, y dice por qué ([0202](decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md)): no es un agotado ni cuenta como «Bajo mínimo». **Las ventas se leen aparte** de lo que se apunta a mano, y el libro no se borra ni se resume ([0203](decisiones/0203-movimientos-y-ventas-y-que-un-ano-no-pese.md)).
 
 **Terminado cuando.** Se da de alta un producto en 30 segundos; al cambiar el precio, el coste por unidad de uso y el medio ponderado cambian bien en un producto con factor distinto de 1; el stock se reconstruye entero desde los movimientos; y la previsión de agotamiento acierta el día en un producto con consumo estable.
 

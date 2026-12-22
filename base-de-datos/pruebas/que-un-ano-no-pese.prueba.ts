@@ -152,4 +152,26 @@ describe('lo que hay (0179)', () => {
     expect(delLibro.length).toBeGreaterThan(3);
     expect(vista).toEqual(delLibro);
   });
+
+  it('y a cada persona le enseña lo mismo que su libro', async () => {
+    const personas = await q<{ id: string; nombre: string }>(
+      `select id::text as id, nombre from estook.persona`,
+    );
+    const ven = new Set<number>();
+    for (const persona of personas) {
+      await base.comoPersona(persona.id, async () => {
+        const vista = await q(
+          `select producto_id, cantidad from estook.existencias order by producto_id`,
+        );
+        const delLibro = await q(
+          `select distinct on (producto_id) producto_id, cantidad_despues as cantidad
+             from estook.movimiento_de_stock order by producto_id, id desc`,
+        );
+        expect(vista, persona.nombre).toEqual(delLibro);
+        ven.add(vista.length);
+      });
+    }
+    expect(ven.has(0)).toBe(true);
+    expect(ven.size).toBeGreaterThan(1);
+  });
 });

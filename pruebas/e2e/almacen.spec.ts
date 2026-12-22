@@ -1199,12 +1199,9 @@ test('el libro se acota por tramo, y busca en el servidor', async ({ page, reque
   await irAAlmacen(page, 'movimientos', 'todo');
 
   // Hasta dónde se mira, que es lo que acota de verdad. De fábrica, el trimestre.
-  // Desde la pausa del 8-nov (0142), en botones y con la semana delante.
-  const tramo = page.getByRole('radiogroup', { name: 'Hasta dónde miro' });
-  await expect(tramo.getByRole('radio', { name: '3 meses' })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
+  // Desde la 0203, en una pastilla que se despliega.
+  const tramo = page.getByRole('combobox', { name: 'Hasta dónde se mira' });
+  await expect(tramo).toHaveValue('trimestre');
   await expect(page.getByText(/quedaron /).first()).toBeVisible({ timeout: 15_000 });
 
   // ── Buscar busca en el servidor, y por eso encuentra ─────────────────────
@@ -1212,25 +1209,21 @@ test('el libro se acota por tramo, y busca en el servidor', async ({ page, reque
   // Antes esto filtraba **las cien líneas ya traídas**, así que un producto que
   // no estuviera entre ellas contestaba «nada con eso» aunque estuviera en el
   // libro. Ahora se busca en todo el tramo, y lo que sale es solo lo suyo.
-  await page.getByLabel('Buscar en el libro').fill(nombre);
+  await page.getByLabel('Producto, persona o motivo').fill(nombre);
   await expect(loQueSeVe(page, nombre)).toBeVisible({ timeout: 15_000 });
 
   // Y lo que no existe deja la lista vacía **con su frase**, en vez de recortar
   // lo que ya estaba en pantalla. Y desde la entrega V, el vacío de lo buscado
   // **ofrece borrarlo**, no apuntar nada: el botón vacía el buscador.
-  await page.getByLabel('Buscar en el libro').fill('zzzz-nada-de-esto');
+  await page.getByLabel('Producto, persona o motivo').fill('zzzz-nada-de-esto');
   await expect(page.getByText('Nada con «zzzz-nada-de-esto»')).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Borrar la búsqueda' }).click();
-  await expect(page.getByLabel('Buscar en el libro')).toHaveValue('');
+  await expect(page.getByLabel('Producto, persona o motivo')).toHaveValue('');
   await expect(page.getByText(/quedaron /).first()).toBeVisible({ timeout: 15_000 });
 
   // Y cambiar el tramo vuelve a preguntar al servidor, sin romperse.
-  await tramo.getByRole('radio', { name: 'Semana', exact: true }).click();
-  await expect(tramo.getByRole('radio', { name: 'Semana', exact: true })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
-  await expect(page.getByText('No he podido leer el libro')).toHaveCount(0);
+  await tramo.selectOption({ label: 'Semana' });
+  await expect(page.getByText('No he podido leer los movimientos')).toHaveCount(0);
   await expect(page.getByText(/quedaron /).first()).toBeVisible({ timeout: 15_000 });
 });
 

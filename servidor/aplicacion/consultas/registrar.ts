@@ -19,6 +19,11 @@ export interface AQuienSeCompra {
   }[];
   /** La jornada de hoy: la fecha que se propone. */
   readonly hoy: string;
+  /**
+   * El día del calendario. De madrugada va uno por delante de la jornada, y una factura con la fecha
+   * de hoy es de hoy (0199, 25).
+   */
+  readonly hoyDelCalendario: string;
 }
 
 export const aQuienSeCompra = consulta<Record<string, never>, AQuienSeCompra>({
@@ -52,6 +57,7 @@ export const aQuienSeCompra = consulta<Record<string, never>, AQuienSeCompra>({
         ultima: f.fecha === null ? null : { fecha: f.fecha, papel: f.papel ?? 'albaran' },
       })),
       hoy: reloj.jornada,
+      hoyDelCalendario: reloj.hoy,
     };
   },
 });

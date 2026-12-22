@@ -7,6 +7,7 @@ import {
   comoVaElMinimo,
   cuandoCae,
   diaDeLaSemana,
+  dondeSeEntrega,
   fechaEnLetra,
   fechaOperativa,
   importeEstimado,
@@ -15,6 +16,7 @@ import {
   textoDelPedido,
   totalDelPedido,
   type ComoVaElMinimo,
+  type DondeSeEntrega,
   type FechaOperativa,
   type SugerenciaDeCompra,
 } from '@estook/dominio';
@@ -321,6 +323,11 @@ export interface SalidaUnPedido {
   /** El pedido escrito, listo para WhatsApp o para el correo. Sin precios. */
   readonly texto: string;
   readonly asunto: string;
+  /**
+   * Dónde se entrega, para el PDF: la dirección de este local. Con lo que le falta, si le falta
+   * algo, para pedir que se ponga en Ajustes.
+   */
+  readonly entrega: DondeSeEntrega;
   readonly proximoReparto: ProximoRepartoDicho | null;
   readonly albaranes: readonly {
     readonly id: string;
@@ -365,6 +372,9 @@ export const unPedido = consulta<{ pedido_id: string }, SalidaUnPedido>({
         motivo: string | null;
         version: string;
         local: string;
+        direccion: string | null;
+        codigo_postal: string | null;
+        poblacion: string | null;
       }[]
     >`
       select p.id, p.numero, p.proveedor_id, p.estado::text as estado,
@@ -377,6 +387,7 @@ export const unPedido = consulta<{ pedido_id: string }, SalidaUnPedido>({
              recibio.nombre as quien_recibio,
              to_char(p.cancelado_en, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as cancelado_en,
              p.motivo_de_cancelacion as motivo, l.nombre as local,
+             l.direccion, l.codigo_postal, l.poblacion,
              to_char(p.actualizado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US') as version
         from estook.pedido_de_compra p
         join estook.local l on l.id = p.local_id
@@ -543,6 +554,11 @@ export const unPedido = consulta<{ pedido_id: string }, SalidaUnPedido>({
       susProductos,
       texto,
       asunto: `Pedido ${pedido.numero} · ${pedido.local}`,
+      entrega: dondeSeEntrega({
+        direccion: pedido.direccion,
+        codigoPostal: pedido.codigo_postal,
+        poblacion: pedido.poblacion,
+      }),
       proximoReparto:
         reparto === null
           ? null
@@ -642,7 +658,7 @@ export const pedidoEnPdf = consulta<{ pedido_id: string }, UnPdf>({
   exige: 'accion.enviar_pedidos',
 
   async ejecutar(contexto, entrada) {
-    const { pedido, proveedor, lineas } = await unPedido.ejecutar(contexto, entrada);
+    const { pedido, proveedor, lineas, entrega } = await unPedido.ejecutar(contexto, entrada);
     if (lineas.length === 0) {
       throw new FalloDeAplicacion('faltan_datos', {
         campos: ['lineas'],
@@ -659,6 +675,7 @@ export const pedidoEnPdf = consulta<{ pedido_id: string }, UnPdf>({
         pedido.llegaEl === null
           ? null
           : `${comoSeLlamaElDia(diaDeLaSemana(fechaOperativa(pedido.llegaEl)))} ${fechaEnLetra(fechaOperativa(pedido.llegaEl))}`,
+      entregarEn: entrega.lineas,
       notas: pedido.notas,
       lineas: lineas.map((l) => ({ producto: l.producto, cantidad: l.comoSePide, nota: l.nota })),
     });

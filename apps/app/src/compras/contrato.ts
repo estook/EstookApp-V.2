@@ -1,4 +1,11 @@
-import type { ComoVaElMinimo, Comparacion, Incidencia, Puntualidad } from '@estook/dominio';
+import type {
+  ComoVaElMinimo,
+  Comparacion,
+  DondeSeEntrega,
+  EstadoDeLaFactura,
+  Incidencia,
+  Puntualidad,
+} from '@estook/dominio';
 import type { EstadoDeExistencias } from '@estook/dominio';
 import { conUnidadDeUso } from '../almacen/contrato.ts';
 
@@ -83,20 +90,6 @@ export const NOMBRE_DE_LA_FORMA_DE_PAGO: Readonly<Record<FormaDePago, string>> =
 };
 
 export type EstadoDeFactura = 'sin_conciliar' | 'conciliada' | 'con_diferencia';
-
-export const NOMBRE_DEL_ESTADO_DE_LA_FACTURA: Readonly<Record<EstadoDeFactura, string>> = {
-  sin_conciliar: 'Sin comprobar',
-  conciliada: 'Cuadra',
-  con_diferencia: 'Con diferencia',
-};
-
-export const TONO_DEL_ESTADO_DE_LA_FACTURA: Readonly<
-  Record<EstadoDeFactura, 'neutro' | 'bien' | 'atencion'>
-> = {
-  sin_conciliar: 'neutro',
-  conciliada: 'bien',
-  con_diferencia: 'atencion',
-};
 
 /** Las iniciales de los días, del lunes al domingo. Es como se marcan en un calendario. */
 export const INICIALES_DE_LOS_DIAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
@@ -242,6 +235,8 @@ export interface UnPedido {
   readonly susProductos?: readonly ProductoDelProveedor[];
   readonly texto: string;
   readonly asunto: string;
+  /** Dónde se entrega, y qué le falta. Opcional: una API sin desplegar no lo trae. */
+  readonly entrega?: DondeSeEntrega;
   readonly proximoReparto: ProximoRepartoDicho | null;
   readonly albaranes: readonly {
     readonly id: string;
@@ -351,6 +346,12 @@ export interface LoRecibido {
   readonly precios?: readonly { readonly producto: string; readonly frase: string }[];
   readonly avisos?: readonly string[];
   readonly totalCentimos?: number;
+  /** Su factura: guardada con ella, o unida a la que la esperaba (0199, 25). */
+  readonly factura?: {
+    readonly id: string;
+    readonly numero: string;
+    readonly como: 'guardada' | 'unida';
+  } | null;
 }
 
 // ── Los albaranes y las facturas ─────────────────────────────────────────────
@@ -394,6 +395,9 @@ export interface AlbaranEnLista {
   readonly totalCentimos?: number;
   readonly sinValorar?: number;
   readonly facturaNumero?: string | null;
+  /** Los dos productos que más pesan, y la hora si se registró ese día (0199, 25). */
+  readonly trae?: readonly string[];
+  readonly hora?: string | null;
 }
 
 export interface MisAlbaranes {
@@ -401,6 +405,15 @@ export interface MisAlbaranes {
   readonly hayMas: boolean;
   readonly cuantos: Readonly<Record<'sinFactura' | 'conIncidencias' | 'devoluciones', number>>;
   readonly puedeVerPrecios: boolean;
+  /** Si se pide un mes (0199, 25). */
+  readonly mes?: {
+    readonly cual: string;
+    readonly compras: number;
+    readonly sumaCentimos?: number;
+    readonly primero: string | null;
+    readonly ultimo: string;
+  };
+  readonly hoy?: string;
 }
 
 export interface LineaDelAlbaran {
@@ -453,12 +466,29 @@ export interface FacturaEnLista {
   readonly notas: string | null;
   readonly albaranes: number;
   readonly quienLaApunto: string | null;
+  /** Cómo está, con las mismas palabras en la lista, en su ficha y al revisarla (0199, 25). */
+  // Opcional lo de la 0177: la web puede ir por delante de la API.
+  readonly comoVa?: EstadoDeLaFactura;
+  readonly cargosCentimos?: number;
+  readonly reclamadaEn?: string | null;
+  readonly resueltaComo?: 'a_mano' | 'abono' | null;
+}
+
+export interface SinFacturaTodavia {
+  readonly proveedorId: string;
+  readonly proveedor: string;
+  readonly compras: number;
+  readonly devoluciones: number;
+  readonly desde: string;
+  readonly sumaCentimos: number;
 }
 
 export interface MisFacturas {
   readonly facturas: readonly FacturaEnLista[];
   readonly hayMas: boolean;
-  readonly cuantos: Readonly<Record<'sinConciliar' | 'conDiferencia', number>>;
+  readonly cuantos: Readonly<Partial<Record<'todas' | 'noCuadran' | 'faltaAlbaran', number>>>;
+  readonly esperan?: readonly SinFacturaTodavia[];
+  readonly hoy?: string;
 }
 
 export interface AlbaranParaLaFactura {
@@ -471,10 +501,36 @@ export interface AlbaranParaLaFactura {
   readonly lineas: readonly LineaDelAlbaran[];
 }
 
+/** Un albarán de los que lista el papel de la factura, y con qué compra se ha unido. */
+export interface AlbaranDelPapel {
+  readonly numero: string;
+  readonly fecha: string | null;
+  readonly importe_centimos: number | null;
+  readonly albaran_id: string | null;
+  readonly como: 'unida' | 'falta' | 'no_ha_llegado' | 'en_otra' | 'sin_marcar';
+  readonly en_la_factura?: string;
+}
+
 export interface UnaFactura {
   readonly factura: FacturaEnLista;
   readonly albaranes: readonly AlbaranParaLaFactura[];
-  readonly frase: string | null;
+  readonly delPapel: readonly AlbaranDelPapel[];
+  readonly arregla: { readonly id: string; readonly numero: string } | null;
+  readonly suAbono: { readonly id: string; readonly numero: string } | null;
+  readonly papel: readonly {
+    readonly pagina: number;
+    readonly nombre: string;
+    readonly tipo: string;
+    readonly enlace: string;
+  }[];
+  readonly seGuardaHasta: string;
+  readonly registradaEn: string;
+  readonly reclamar: {
+    readonly texto: string;
+    readonly asunto: string;
+    readonly whatsapp: string | null;
+    readonly correo: string | null;
+  } | null;
 }
 
 export interface ParaConciliar {
@@ -484,6 +540,23 @@ export interface ParaConciliar {
     readonly diasDePago: number | null;
   };
   readonly albaranes: readonly AlbaranParaLaFactura[];
+  /** Los que ya están en otra factura: si esta los trae, se cobran dos veces. */
+  readonly yaFacturados: readonly { readonly numero: string; readonly factura: string }[];
+  /** Las suyas que cobraron de más: un abono puede arreglar una. */
+  readonly cobraronDeMas: readonly {
+    readonly id: string;
+    readonly numero: string;
+    readonly fecha: string;
+    readonly deMasCentimos: number;
+  }[];
+}
+
+/** La que ya estaba guardada, si se adjunta dos veces. */
+export interface FacturaYaGuardada {
+  readonly id: string;
+  readonly numero: string;
+  readonly fecha: string;
+  readonly quien: string | null;
 }
 
 export interface LoConciliado {
@@ -719,7 +792,10 @@ export interface AQuienSeCompra {
     readonly nombre: string;
     readonly ultima: { readonly fecha: string; readonly papel: PapelDeCompra } | null;
   }[];
+  /** La jornada: la fecha que se propone. */
   readonly hoy: string;
+  /** El día del calendario: de madrugada, uno más. */
+  readonly hoyDelCalendario?: string;
 }
 
 export interface ProductoDeSiempre {

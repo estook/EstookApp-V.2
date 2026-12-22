@@ -378,7 +378,7 @@ test('un pedido recorre el ciclo, el inventario cuadra y la factura señala su d
   const factura = await consultar<{ frase: string | null }>(request, rosa, 'una_factura', {
     factura_id: facturaId,
   });
-  expect(factura.datos?.frase).toMatch(/te cobran 2,00\s€ de más/);
+  expect(factura.datos?.frase).toMatch(/^Te cobran 2,00\s€ de más/);
 
   // ── Lo pactado, y que se diga cuando no se cumple ─────────────────────────
   const pactado = await ejecutar<{ pactadoId: string }>(request, rosa, 'pactar_precio', {
@@ -885,7 +885,10 @@ test('uno ya enviado se mira; para cambiarlo hay que decirlo, y se avisa al prov
   await expect(page.getByText('Lo trae otro')).toBeVisible();
 });
 
-test('la factura dice si cuadra mientras se escribe', async ({ page, request }, info) => {
+test('la factura, escrita a mano, dice si cuadra antes de guardarla', async ({
+  page,
+  request,
+}, info) => {
   const rosa = await tokenDe(request, ROSA);
   const sufijo = `${info.project.name}-${Date.now()}`;
   const { nombre, proveedorId, tomateId } = await unProveedorConGenero(request, rosa, sufijo);
@@ -901,21 +904,26 @@ test('la factura dice si cuadra mientras se escribe', async ({ page, request }, 
   const hoy = (await consultar<{ hoy: string }>(request, rosa, 'compras_de_hoy')).datos?.hoy ?? '';
 
   await entrar(page, ROSA);
-  // «Apuntar una factura» es una acción del catálogo: una dirección que abre la hoja.
+  // «Adjuntar una factura» es una acción del catálogo, y la dirección de antes sigue llevando.
   await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/facturas?hacer=nueva`);
+  await page.getByRole('button', { name: /^Escribir los datos/ }).click();
+  await page.getByRole('button', { name: 'Elegir el proveedor' }).click();
+  await page
+    .getByRole('dialog', { name: '¿De quién es la factura?' })
+    .getByRole('button', { name: new RegExp(`^${nombre}`) })
+    .click();
+  await page.getByRole('textbox', { name: 'Número' }).fill(`F-${sufijo}`);
+  await page.getByLabel('Fecha').fill(hoy);
+  await page.getByLabel('Base, sin IVA').fill('21,00');
+  await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
 
-  const hoja = page.getByRole('dialog', { name: 'Apuntar una factura' });
-  await hoja.getByLabel('¿De quién es?').selectOption({ label: nombre });
-  // La caja del número, y no «Albarán sin número»: esa casilla sale al elegir el
-  // proveedor, y según lo que tarde el navegador ya está o todavía no.
-  await hoja.getByRole('textbox', { name: /^Número/ }).fill(`F-${sufijo}`);
-  await hoja.getByLabel('Fecha').fill(hoy);
-  await hoja.getByLabel('Base, sin impuestos').fill('21,00');
+  // La compra se marca sola, y la cuenta sale antes de guardar nada.
+  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1);
+  await expect(
+    page.getByRole('status').filter({ hasText: /Te cobran 1,00\s€ de más/ }),
+  ).toBeVisible();
 
-  // El albarán se marca solo, y la cuenta sale antes de guardar nada.
-  await expect(hoja.getByText(/te cobran 1,00\s€ de más/)).toBeVisible();
-
-  await hoja.getByRole('button', { name: 'Apuntar y comprobar' }).click();
-  const hecha = page.getByRole('dialog', { name: 'Factura apuntada' });
-  await expect(hecha.getByText('Con diferencia')).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar la factura' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Factura guardada' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Reclamar los 1,00/ })).toBeVisible();
 });

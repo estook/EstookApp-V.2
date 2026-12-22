@@ -169,3 +169,14 @@ describe('registrar una compra a mano', () => {
     expect(elFallo(await comprar(luis))).toBe('no_existe');
   });
 });
+
+it('de madrugada, la jornada es la de ayer y el día del calendario, el de hoy', async () => {
+  // A las 01:30 el bar sigue en la jornada de ayer, pero una factura con la fecha de hoy es de hoy.
+  const deNoche = montarLaApi(base.bd, { ahora: () => new Date('2026-12-22T00:30:00Z') });
+  const quien = await deNoche.entrar('rosa@ejemplo.estook.com');
+  const dias = losDatos<{ hoy: string; hoyDelCalendario: string }>(
+    await deNoche.consultar(quien, 'a_quien_se_compra', {}),
+  );
+  expect(dias.hoy).toBe('2026-12-21');
+  expect(dias.hoyDelCalendario).toBe('2026-12-22');
+});

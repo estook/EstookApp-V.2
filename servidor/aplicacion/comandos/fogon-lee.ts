@@ -9,7 +9,9 @@ import {
   nombreParaLaFicha,
   proveedorDelPapel,
   queProveedorEs,
+  revisarLaFactura,
   revisarLoLeido,
+  type PapelCopiado,
   type ProveedorDelPapel,
   type QuienEsElProveedor,
   type DudaDeLaLinea,
@@ -59,7 +61,8 @@ import {
  * quien no los ve se hace aquí.
  */
 
-const foto = z
+/** Una foto que llega para leerla: la usan también las facturas (`leer-factura.ts`). */
+export const foto = z
   .object({
     tipo: z.enum(['image/jpeg', 'image/webp']),
     /** En base64 y sin el prefijo `data:`, ya reducida en el móvil. */
@@ -73,7 +76,7 @@ const foto = z
 type FotoQueLlega = z.infer<typeof foto>;
 
 /** Que la foto sea de verdad una foto, y que no pese más de la cuenta (regla 4). */
-function laFoto(llega: FotoQueLlega): FotoParaFogon {
+export function laFoto(llega: FotoQueLlega): FotoParaFogon {
   const bytes = decodificar(llega.base64, 'foto');
   if (bytes.byteLength > TOPE_DE_LA_FOTO_PARA_FOGON) {
     throw new FalloDeAplicacion('faltan_datos', {
@@ -104,10 +107,35 @@ function texto(t: string): string | null {
 }
 
 // Después de leer la foto: lo gastado queda apuntado (auditoría del 20-oct).
-function noLoHaLeido(que: string): never {
+export function noLoHaLeido(que: string): never {
   throw falloQueSeGuarda('faltan_datos', {
     porque: `Fogón no ha sabido leer ${que}. Prueba con otra foto, más cerca y con luz.`,
   });
+}
+
+/** Lo que cobra un papel que es una factura, con la misma cuenta que al adjuntarla. */
+function loQueCobra(papel: PapelCopiado, hoy: string): NonNullable<AlbaranLeido['factura']> {
+  const f = revisarLaFactura(
+    {
+      tipo: 'factura',
+      numero: papel.numero,
+      fecha: papel.fecha,
+      vence: '',
+      albaranes: [],
+      lineas: [],
+      cargos: papel.cargos,
+      ivas: papel.ivas,
+      base: '',
+      total: papel.suma_del_papel,
+    },
+    hoy,
+  );
+  return {
+    // Sin comprobar no se da por buena: al guardarla se pone lo que suman sus productos.
+    baseCentimos: f.suma ? f.baseCentimos : null,
+    totalCentimos: f.suma ? f.totalCentimos : null,
+    cargosCentimos: f.suma ? f.cargos.reduce((s, c) => s + c.importeCentimos, 0) : 0,
+  };
 }
 
 // ═══ El albarán ═══════════════════════════════════════════════════════════════
@@ -183,6 +211,15 @@ export interface AlbaranLeido {
   /** Lo que falta para llegar al papel. Solo a quien ve precios. */
   readonly diferenciaCentimos?: number | null;
   readonly dudas: readonly DudaDelPapel[];
+  /**
+   * Si el papel es una factura, lo que cobra: al registrar la compra se guarda sola en Facturas,
+   * con su base y su total (0199, apartado 25). Solo a quien ve precios.
+   */
+  readonly factura?: {
+    readonly baseCentimos: number | null;
+    readonly totalCentimos: number | null;
+    readonly cargosCentimos: number;
+  } | null;
   /** Si ese número de ese proveedor ya está apuntado. */
   readonly yaRegistrado: AlbaranYaRegistrado | null;
   readonly queda: LoQueQueda;
@@ -435,7 +472,12 @@ export const leerAlbaranConFogon = comando<EntradaLeerAlbaran, AlbaranLeido>({
       otroProveedor: esOtro ? otro : null,
       lineas,
       suma: revisado.suma,
-      ...(precios.ver ? { diferenciaCentimos: revisado.diferenciaCentimos } : {}),
+      ...(precios.ver
+        ? {
+            diferenciaCentimos: revisado.diferenciaCentimos,
+            factura: revisado.tipo === 'factura' ? loQueCobra(copiado.data, reloj.hoy) : null,
+          }
+        : {}),
       dudas: revisado.dudas,
       yaRegistrado:
         elDelPapel === null

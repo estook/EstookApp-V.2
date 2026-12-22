@@ -202,11 +202,11 @@ export const ACCIONES: readonly Accion[] = [
   {
     id: 'apuntar-factura',
     app: 'almacen',
-    nombre: 'Apuntar una factura',
-    queHace: 'Con sus albaranes, y te dice si te cobran lo que llegó',
+    nombre: 'Adjuntar una factura',
+    queHace: 'El PDF o una foto, y te dice si te cobran lo que llegó',
     icono: IconoDocumento,
     permiso: { cual: 'dato.precio_de_compra', como: 'editar' },
-    ir: '/almacen/compras/facturas?hacer=nueva',
+    ir: '/almacen/compras/facturas?adjuntar=papel',
   },
   {
     id: 'comparar-precios',

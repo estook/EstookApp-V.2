@@ -56,6 +56,7 @@ export {
   type PlatoDelMenuEnPapel,
   type SeccionDelMenuEnPapel,
 } from './menu.ts';
+export { documentoDeLaCompra, type DatosDeLaCompra } from './compra.ts';
 export { documentoDelPedido, type DatosDelPedido } from './pedido.ts';
 export { documentoDeLaDeclaracion, type DeclaracionResponsable } from './declaracion.ts';
 export { MONTSERRAT_WOFF2_BASE64 } from './letra.ts';

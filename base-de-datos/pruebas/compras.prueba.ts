@@ -340,6 +340,27 @@ describe('un pedido recorre el ciclo, y el inventario cuadra', () => {
     const impreso = elPdf.hechos.at(-1)?.html ?? '';
     expect(impreso).toContain('Aceite');
     expect(impreso).not.toContain('€');
+
+    // Dónde se entrega: la dirección de este local. Sin ella no sale el recuadro, y se dice.
+    const conDireccion = async (calle: string | null) => {
+      await comoDuena(
+        `update estook.local set direccion = $1, codigo_postal = '28013', poblacion = 'Madrid'
+          where id = (select local_id from estook.pedido_de_compra where id = $2)`,
+        [calle, pedidoId],
+      );
+      losDatos(await api.consultar(rosa, 'pedido_en_pdf', { pedido_id: pedidoId }));
+      const { entrega } = losDatos<{ entrega: { lineas: string[]; falta: string | null } }>(
+        await api.consultar(rosa, 'un_pedido', { pedido_id: pedidoId }),
+      );
+      return { entrega, papel: elPdf.hechos.at(-1)?.html ?? '' };
+    };
+    const con = await conDireccion('Calle de la Prueba 3');
+    expect(con.entrega).toEqual({ lineas: ['Calle de la Prueba 3', '28013 Madrid'], falta: null });
+    expect(con.papel).toMatch(/Entregar en<.*Calle de la Prueba 3<.*28013 Madrid</s);
+    const sin = await conDireccion(null);
+    expect(sin.entrega.falta).toBe('la dirección');
+    expect(sin.papel).not.toContain('Entregar en');
+
     expect(elFallo(await api.consultar(marcos, 'pedido_en_pdf', { pedido_id: pedidoId }))).toBe(
       'sin_permiso',
     );
@@ -740,7 +761,7 @@ describe('una factura con tres albaranes y una diferencia sale conciliada, con l
     expect(leida.factura.estado).toBe('con_diferencia');
     expect(leida.factura.diferenciaCentimos).toBe(650);
     expect(leida.albaranes).toHaveLength(3);
-    expect(leida.frase).toContain('te cobran 6,50 € de más');
+    expect(leida.frase).toContain('Te cobran 6,50 € de más');
   });
 
   it('la misma factura dos veces no se apunta dos veces', async () => {
@@ -750,13 +771,16 @@ describe('una factura con tres albaranes y una diferencia sale conciliada, con l
       fecha: hoy,
       base_centimos: 9_950,
     });
-    expect(elFallo(otra)).toBe('ya_hecho');
+    expect(elFallo(otra)).toBe('ya_registrado');
   });
 
-  it('ni la factura conciliada ni sus albaranes se tocan, ni pidiéndoselo a la base', async () => {
+  it('quién apuntó la factura no se cambia, ni sus albaranes se tocan, ni pidiéndoselo a la base', async () => {
     await expect(
-      comoDuena(`update estook.factura_de_compra set notas = 'otra' where id = $1`, [facturaId]),
-    ).rejects.toThrow(/ya no se cambia/);
+      comoDuena(
+        `update estook.factura_de_compra set registrada_en = now() - interval '1 day' where id = $1`,
+        [facturaId],
+      ),
+    ).rejects.toThrow(/no se cambia/);
     await expect(
       comoDuena(`update estook.albaran set numero = 'X' where id = $1`, [albaranes[0]]),
     ).rejects.toThrow(/no se cambia/);

@@ -30,6 +30,8 @@ export const CREDITOS_DE_FOGON = {
   escribir_pasos: 2,
   // ── 1 · 2 · Fotos y voz ────────────────────────────────────────────────────
   leer_albaran: 3,
+  // ── La factura del proveedor (0199, apartado 22): lo mismo que un albarán.
+  leer_factura: 3,
   leer_cierre: 2,
   leer_merma_foto: 2,
   leer_merma_voz: 1,

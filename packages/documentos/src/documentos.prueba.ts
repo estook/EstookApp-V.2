@@ -9,6 +9,7 @@ import {
   documentoDeLaFicha,
   documentoDelHorario,
   documentoDelMenu,
+  documentoDelPedido,
   documentoDelInforme,
   documentoDelRegistro,
   escapar,
@@ -287,6 +288,33 @@ describe('la factura rectificativa en A4 (0140)', () => {
       '14/11/2026',
     );
     expect(final).toContain('Descuenta la señal F-IKA-2026-000005');
+  });
+});
+
+describe('el pedido a un proveedor (0199, 25)', () => {
+  const datos = {
+    marca: MARCA,
+    hechoEl: 'Hecho el 22 de diciembre de 2026, 10:00',
+    numero: 14,
+    proveedor: 'Frutas Antonio',
+    llega: null,
+    entregarEn: ['Calle <Mayor> 12', '28013 Madrid'],
+    notas: null,
+    lineas: [{ producto: 'Tomate', cantidad: '3 × Caja de 5 kg', nota: null }],
+  };
+
+  it('dice dónde se entrega, con el nombre del local, antes de lo que se pide', () => {
+    const pagina = documentoDelPedido(datos);
+    expect(pagina).toContain(
+      'Entregar en</div><div class="local">Bar Centro</div><div>Calle &lt;Mayor&gt; 12</div><div>28013 Madrid</div>',
+    );
+    expect(pagina.indexOf('Entregar en<')).toBeLessThan(pagina.indexOf('Tomate'));
+  });
+
+  it('sin dirección no deja un recuadro vacío', () => {
+    const pagina = documentoDelPedido({ ...datos, entregarEn: [] });
+    expect(pagina).not.toContain('Entregar en');
+    expect(pagina).not.toContain('<section class="entrega"');
   });
 });
 

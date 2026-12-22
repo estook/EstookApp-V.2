@@ -16,6 +16,32 @@ export function cuandoFue(fecha: string, hoy: string): string {
   return comoSeLeeLaFecha(fecha);
 }
 
+/** «15 de diciembre», y con su año si no es el de hoy. */
+export function diaYMes(fecha: string, hoy: string): string {
+  return new Date(`${fecha}T12:00:00Z`).toLocaleDateString('es-ES', {
+    day: 'numeric',
+    month: 'long',
+    ...(fecha.slice(0, 4) === hoy.slice(0, 4) ? {} : { year: 'numeric' }),
+    timeZone: 'UTC',
+  });
+}
+
+/** «Sábado», «19 de diciembre»: el título de cada día en la lista de lo comprado. */
+export function elDia(
+  fecha: string,
+  hoy: string,
+): { readonly dia: string; readonly resto: string } {
+  const semana = new Date(`${fecha}T12:00:00Z`).toLocaleDateString('es-ES', {
+    weekday: 'long',
+    timeZone: 'UTC',
+  });
+  const dias = diasEntre(fechaOperativa(fecha), fechaOperativa(hoy));
+  const cerca = dias === 0 ? 'Hoy' : dias === 1 ? 'Ayer' : null;
+  return cerca === null
+    ? { dia: semana.charAt(0).toUpperCase() + semana.slice(1), resto: diaYMes(fecha, hoy) }
+    : { dia: cerca, resto: `${semana} ${diaYMes(fecha, hoy)}` };
+}
+
 /** «Hoy a las 10:52», «Ayer a las 9:05». En la hora de este aparato, que es donde se dejó. */
 export function cuandoSeDejo(en: string, ahora = new Date(Date.now())): string {
   const antes = new Date(en);

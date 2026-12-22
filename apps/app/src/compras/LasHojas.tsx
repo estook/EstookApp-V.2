@@ -12,6 +12,7 @@ import {
 import { reducirParaLeer, type FotoParaLeer } from '../almacen/reducirFoto.ts';
 import { cuantasPaginas, esPdf, paginasParaFogon } from '../carta/paginasDeLaCarta.ts';
 import { creditos } from '../fogon/contrato.ts';
+import type { Original } from './papelDeFactura.ts';
 import { BotonRedondo, MosaicoDe, Opcion, Pagina, PieDeLaPagina } from './piezas.tsx';
 
 /** Una hoja del papel, lista para leer, y de dónde ha salido. */
@@ -20,6 +21,8 @@ export interface HojaDelPapel {
   readonly foto: FotoParaLeer;
   /** El nombre del PDF, o nulo si es una foto. */
   readonly pdf: string | null;
+  /** De qué fichero es: si el papel resulta ser la factura, se guarda tal como llegó (0199, 25). */
+  readonly original: Original;
 }
 
 let contador = 0;
@@ -29,7 +32,11 @@ const otraClave = () => {
 };
 
 /** Las fotos y los PDF elegidos, en hojas. Si no caben todas, no se añade ninguna. */
-async function enHojas(ficheros: readonly File[], caben: number): Promise<HojaDelPapel[]> {
+async function enHojas(
+  ficheros: readonly File[],
+  caben: number,
+  camara: boolean,
+): Promise<HojaDelPapel[]> {
   let cuantas = 0;
   for (const f of ficheros) cuantas += esPdf(f) ? await cuantasPaginas(f) : 1;
   if (cuantas > caben) {
@@ -41,12 +48,13 @@ async function enHojas(ficheros: readonly File[], caben: number): Promise<HojaDe
   }
   const hojas: HojaDelPapel[] = [];
   for (const f of ficheros) {
+    const original = { fichero: f, camara };
     if (esPdf(f)) {
       const paginas = await paginasParaFogon([f], caben, LADO_DE_LA_FOTO_PARA_FOGON);
-      for (const p of paginas) hojas.push({ clave: otraClave(), foto: p, pdf: f.name });
+      for (const p of paginas) hojas.push({ clave: otraClave(), foto: p, pdf: f.name, original });
     } else {
       const foto = await reducirParaLeer(f, LADO_DE_LA_FOTO_PARA_FOGON);
-      hojas.push({ clave: otraClave(), foto, pdf: null });
+      hojas.push({ clave: otraClave(), foto, pdf: null, original });
     }
   }
   return hojas;
@@ -80,12 +88,12 @@ export function LasHojas({
   const llenas = hojas.length >= HOJAS_POR_LECTURA;
   const pdfs = new Set(hojas.flatMap((h) => (h.pdf === null ? [] : [h.pdf]))).size;
 
-  async function anadir(ficheros: readonly File[]) {
+  async function anadir(ficheros: readonly File[], camara: boolean) {
     if (ficheros.length === 0) return;
     setNoSeAbre(null);
     setPreparando(true);
     try {
-      const nuevas = await enHojas(ficheros, HOJAS_POR_LECTURA - hojas.length);
+      const nuevas = await enHojas(ficheros, HOJAS_POR_LECTURA - hojas.length, camara);
       alCambiar([...hojas, ...nuevas]);
     } catch (fallo) {
       setNoSeAbre(fallo instanceof Error ? fallo.message : 'No he podido abrir ese fichero.');
@@ -185,7 +193,7 @@ export function LasHojas({
           const elegidos = Array.from(e.currentTarget.files ?? []);
           // Se vacía: elegir la misma foto otra vez tiene que volver a añadirla.
           e.currentTarget.value = '';
-          void anadir(elegidos);
+          void anadir(elegidos, true);
         }}
       />
       <input
@@ -198,7 +206,7 @@ export function LasHojas({
         onChange={(e) => {
           const elegidos = Array.from(e.currentTarget.files ?? []);
           e.currentTarget.value = '';
-          void anadir(elegidos);
+          void anadir(elegidos, false);
         }}
       />
       {/* En un móvil de 320 px los dos no caben juntos: uno encima del otro (nada se sale). */}

@@ -543,6 +543,7 @@ export {
   totalDelPedido,
   comoVaElMinimo,
   textoDelPedido,
+  dondeSeEntrega,
   numeroParaWhatsApp,
   enlaceDeWhatsApp,
   enlaceDeCorreo,
@@ -561,6 +562,7 @@ export type {
   CuandoLlega,
   TotalDelPedido,
   ComoVaElMinimo,
+  DondeSeEntrega,
   LineaParaMandar,
   PedidoParaMandar,
   LineaQueLlega,
@@ -1996,6 +1998,32 @@ export type {
   TextoParaTraducir,
   TraduccionGuardada,
 } from './la-carta-online.ts';
+// ── Compras · la factura contra lo registrado (0199, apartados 22 y 25) ───────
+export {
+  ANOS_QUE_SE_GUARDA_LA_FACTURA,
+  REDONDEO_DE_LA_FACTURA,
+  comoVaLaFactura,
+  hastaCuandoSeGuardaLaFactura,
+  lineasQueNoCuadran,
+  numeroDelPapel,
+  queComprasCubre,
+  revisarLaFactura,
+  textoParaReclamar,
+} from './factura-de-compra.ts';
+export type {
+  AlbaranCasado,
+  AlbaranQueLista,
+  AlbaranQueSeReclama,
+  ComoVaLaFactura,
+  CompraParaUnir,
+  DatoQueFalta,
+  EstadoDeLaFactura,
+  FacturaCopiada,
+  FacturaRevisada,
+  LineaDelProveedor,
+  LineaRegistrada,
+  LoQueCubre,
+} from './factura-de-compra.ts';
 // ── Compras · la lectura que no se equivoca (0199, apartado 18) ──────────────
 export { DUDAS_DE_LA_LINEA, DUDAS_DEL_PAPEL, revisarLoLeido } from './albaran-leido.ts';
 export type {

@@ -1,6 +1,7 @@
 import { costeDeLinea, costePorUnidadDeUso, cantidad, milesimas, type Milesimas } from './coste.ts';
 import { centimos, conSimbolo, porCantidad, type Centimos } from './dinero.ts';
 import { comoSeLlamaElDia } from './equipo.ts';
+import { REDONDEO_DE_LA_FACTURA } from './factura-de-compra.ts';
 import { DIAS_DE_COBERTURA_OBJETIVO, gastoEntre, type Sugerencia } from './almacen.ts';
 import { conUnidad, conUnidadAproximada, fechaEnLetra } from './textos.ts';
 import { diaDeLaSemana, diasEntre, masDias, type FechaOperativa } from './tiempo.ts';
@@ -410,6 +411,42 @@ export function textoDelPedido(pedido: PedidoParaMandar): string {
   return partes.join('\n');
 }
 
+/** Dónde se entrega un pedido, escrito, y qué le falta a la dirección del local. */
+export interface DondeSeEntrega {
+  /** «Calle Mayor 12» y «28013 Madrid»: solo lo que está puesto. */
+  readonly lineas: readonly string[];
+  /** «la dirección», «el código postal»… o nulo si está entera. */
+  readonly falta: string | null;
+}
+
+/**
+ * La dirección de entrega para el papel del pedido (0199, 25): la de **el local que pide**. Lo que
+ * no está puesto no deja hueco, y se dice qué falta: con la calle sola, el camión no llega.
+ */
+export function dondeSeEntrega(local: {
+  readonly direccion: string | null;
+  readonly codigoPostal: string | null;
+  readonly poblacion: string | null;
+}): DondeSeEntrega {
+  const [calle, codigo, poblacion] = [local.direccion, local.codigoPostal, local.poblacion].map(
+    (t) => (t ?? '').trim(),
+  ) as [string, string, string];
+  const donde = [codigo, poblacion].filter((t) => t !== '').join(' ');
+  // Sin la calle no hay dirección que dar: el código postal solo no lleva a ninguna puerta.
+  if (calle === '') return { lineas: [], falta: 'la dirección' };
+  return {
+    lineas: donde === '' ? [calle] : [calle, donde],
+    falta:
+      codigo === '' && poblacion === ''
+        ? 'el código postal y la población'
+        : codigo === ''
+          ? 'el código postal'
+          : poblacion === ''
+            ? 'la población'
+            : null,
+  };
+}
+
 /**
  * El número tal cual lo quiere WhatsApp: solo cifras, con el prefijo del país.
  *
@@ -641,13 +678,16 @@ export interface Conciliacion {
  *   · Cada línea cuenta **lo que dice la factura** si se ha puesto, y si no, lo
  *     que decía el albarán. «La factura confirma el precio» (hallazgo 8).
  *   · Una factura suma las entregas y resta las devoluciones; un abono, al revés.
- *   · Si no cuadra al céntimo, **no se bloquea**: queda conciliada con la
+ *   · **Lo explicado no es una diferencia** (0199, 25): los portes de la factura, o lo que
+ *     ya cobró de más otra y este abono devuelve. Y hasta 5 céntimos es redondeo.
+ *   · Si no cuadra, **no se bloquea**: queda conciliada con la
  *     diferencia guardada y dicha, que es lo que alguien tiene que reclamar.
  */
 export function conciliar(
   tipo: 'factura' | 'abono',
   baseCentimos: number,
   albaranes: readonly AlbaranParaConciliar[],
+  explicadoCentimos = 0,
 ): Conciliacion {
   let suma = 0;
   let sinPrecio = 0;
@@ -670,16 +710,20 @@ export function conciliar(
   }
 
   const sumaCentimos = centimos(suma);
-  const diferenciaCentimos = centimos(baseCentimos - suma);
+  const diferenciaCentimos = centimos(baseCentimos - explicadoCentimos - suma);
+  const cuadra = Math.abs(diferenciaCentimos) <= REDONDEO_DE_LA_FACTURA;
   const cuantos =
     albaranes.length === 1 ? 'el albarán suma' : `los ${albaranes.length} albaranes suman`;
   const papel = tipo === 'factura' ? 'la factura' : 'el abono';
 
   let frase: string;
-  if (albaranes.length === 0) {
+  if (albaranes.length === 0 && explicadoCentimos === 0) {
     frase = `No hay albaranes con los que comparar ${papel}.`;
-  } else if (diferenciaCentimos === 0) {
-    frase = `Cuadra: ${cuantos} ${conSimbolo(sumaCentimos)}, lo mismo que ${papel}.`;
+  } else if (cuadra) {
+    frase =
+      diferenciaCentimos === 0 && explicadoCentimos === 0
+        ? `Cuadra: ${cuantos} ${conSimbolo(sumaCentimos)}, lo mismo que ${papel}.`
+        : 'Cuadra.';
   } else {
     const deMas = diferenciaCentimos > 0;
     const cuanto = conSimbolo(centimos(Math.abs(diferenciaCentimos)));
@@ -698,7 +742,7 @@ export function conciliar(
     diferenciaCentimos,
     sinPrecio,
     estado:
-      diferenciaCentimos === 0 && sinPrecio === 0 && albaranes.length > 0
+      cuadra && sinPrecio === 0 && (albaranes.length > 0 || explicadoCentimos !== 0)
         ? 'conciliada'
         : 'con_diferencia',
     frase,

@@ -38,6 +38,8 @@ const PANTALLAS = [
   { quien: ROSA, direccion: 'almacen/compras/pedidos?registrar=que' },
   { quien: ROSA, direccion: 'almacen/compras/pedidos?registrar=mano' },
   { quien: ROSA, direccion: 'almacen/compras/pedidos?ver=todo' },
+  { quien: ROSA, direccion: 'almacen/compras/facturas' },
+  { quien: ROSA, direccion: 'almacen/compras/facturas?adjuntar=datos' },
   { quien: ROSA, direccion: 'almacen/compras/proveedores' },
   { quien: ROSA, direccion: 'servicio' },
   { quien: ROSA, direccion: 'negocio/ventas' },
@@ -159,7 +161,7 @@ async function loQueNoSeLee(page: Page): Promise<readonly TextoQueNoSeLee[]> {
       if (razon < minimo) {
         fallos.push({
           texto: suyo.slice(0, 40),
-          donde: `${elemento.tagName.toLowerCase()}.${elemento.className.slice(0, 70)}`,
+          donde: `${elemento.tagName.toLowerCase()}.${(elemento.getAttribute('class') ?? '').slice(0, 70)}`,
           razon: Math.floor(razon * 100) / 100,
           minimo,
         });

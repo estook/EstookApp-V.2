@@ -31,7 +31,7 @@ function cuandoLlega(p: PedidoEnLista): string {
  * si no, con una foto o a mano. Y lo que se dejó a medias, para seguir.
  */
 export function QueHaLlegado() {
-  const { ir, volver } = usarPorPasos();
+  const { parametros, ir, volver, deLaFactura } = usarPorPasos();
   const abiertos = usarLectura<MisPedidos>('mis_pedidos', { vista: 'abiertos', limite: '100' });
   const fogon = usarLectura<FogonYYo>('fogon_y_yo', {});
   const clave = usarMiClaveDeAMedias();
@@ -51,8 +51,14 @@ export function QueHaLlegado() {
       alVolver={() => {
         volver();
       }}
-      titulo="¿Qué ha llegado?"
-      {...(pedidos.length > 0 ? { guia: 'Si lo pediste con Estook, está aquí.' } : {})}
+      titulo={
+        deLaFactura === null ? '¿Qué ha llegado?' : `Registra el albarán ${deLaFactura.numero}`
+      }
+      {...(deLaFactura !== null
+        ? { guia: 'Al registrarlo se une solo a su factura.' }
+        : pedidos.length > 0
+          ? { guia: 'Si lo pediste con Estook, está aquí.' }
+          : {})}
     >
       {abiertos.isPending ? (
         <Cargando que="los pedidos que esperas" lineas={2} />
@@ -103,7 +109,9 @@ export function QueHaLlegado() {
         titulo="A mano"
         debajo="Buscas o escaneas cada producto."
         alPulsar={() => {
-          ir({ registrar: 'mano' });
+          // Es el albarán que esperaba una factura: ya se sabe de quién es (0199, 25).
+          const prov = parametros.get('prov');
+          ir({ registrar: 'mano', ...(prov === null || prov === '' ? {} : { de: prov }) });
         }}
       />
 

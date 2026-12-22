@@ -304,6 +304,8 @@ export async function paginasParaFogon(
   ficheros: readonly File[],
   tope: number = PAGINAS_PARA_FOGON,
   lado?: number,
+  /** De un PDF, solo estas páginas (la factura larga de un proveedor, 0199). */
+  soloEstas?: readonly number[],
 ): Promise<readonly PaginaParaLeer[]> {
   const paginas: PaginaParaLeer[] = [];
   for (const fichero of ficheros) {
@@ -318,7 +320,8 @@ export async function paginasParaFogon(
         data: new Uint8Array(await fichero.arrayBuffer()),
       }).promise;
       const cuantas = Math.min(documento.numPages, tope - paginas.length);
-      for (let numero = 1; numero <= cuantas; numero++) {
+      const numeros = soloEstas ?? Array.from({ length: cuantas }, (_, i) => i + 1);
+      for (const numero of numeros) {
         const pagina = await documento.getPage(numero);
         const tal = pagina.getViewport({ scale: 1 });
         const escala =

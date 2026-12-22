@@ -544,7 +544,7 @@ test('el albarán se lee también en PDF, varios y con todas sus hojas o ninguna
   // Abre la app entera y después la ficha: con la máquina cargada pasa de cinco segundos.
   await expect(page.getByRole('link', { name: 'Hoja 1' })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('link', { name: 'Hoja 2' })).toBeVisible();
-  await expect(page.getByText(/^Se guarda hasta el/)).toBeVisible();
+  await expect(page.getByText(/^Hasta el \d/)).toBeVisible();
 });
 
 test('Fogón revisa y prepara: la revisión, el horario, la reseña y el pedido', async ({

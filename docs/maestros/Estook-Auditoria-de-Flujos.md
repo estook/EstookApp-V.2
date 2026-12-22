@@ -857,6 +857,8 @@ Al cerrar cada módulo se comprueban las que apliquen. **Cada línea es una prue
 - Un terminal revocado deja de poder hacer nada **en la siguiente petición**.
 - **Lo devuelto se resta** de Por producto, del Panel, de la lista de Cierres de caja y del cierre del día; y el efectivo de hoy, de lo que salió del cajón (la Auditoría 3, 16.1 y 16.2).
 - **Dos personas en el mismo pedido** (0199): se guarda solo, y si otra lo ha cambiado, lo tuyo se pone encima de lo suyo. Sin conexión lo dice y reintenta; lo que no se ha guardado no se envía.
+- **Una factura que no cuadra** (0199): se guarda igual y queda en «No cuadran» hasta que llega su abono o se marca como resuelta. Con el precio de la factura, el producto cambia desde hoy; con el registrado, se reclama. La misma no entra dos veces, y un albarán cobrado en dos facturas se dice.
+- **Quitar una factura** (0199): sus compras vuelven a estar sin factura y los precios que cambió, a los de antes. El papel se borra a los 30 días.
 - **Los avisos, por local** ([0199](../decisiones/0199-la-lista-del-19-dic.md)): quien trabaja en dos ve los del local en que está y los de la empresa; los del otro, contados en el menú de locales. El del móvil se abre en el suyo.
 - **Cobrar con varias cajas abiertas** (0199): lo que cobra el comandero con tarjeta va a la caja de centro y, si no la hay, a la que se abrió antes. No se pregunta.
 - **El horario de Uber, al guardarlo en el TPV** (0199): sube solo. Estook lee la carta que hay en Uber, le cambia el horario y la devuelve; lo que esté sin subir sigue sin subir. Si Uber falla, queda guardado y se dice.

@@ -5,6 +5,7 @@
 import type {
   DudaDeLaLinea,
   DudaDelPapel,
+  FacturaRevisada,
   ProveedorDelPapel,
   QuienEsElProveedor,
 } from '@estook/dominio';
@@ -131,6 +132,21 @@ export interface AlbaranLeido {
   readonly diferenciaCentimos?: number | null;
   readonly dudas?: readonly DudaDelPapel[];
   readonly yaRegistrado?: AlbaranYaRegistrado | null;
+  /** Si el papel es la factura, lo que cobra: se guarda sola en Facturas (0199, 25). */
+  readonly factura?: {
+    readonly baseCentimos: number | null;
+    readonly totalCentimos: number | null;
+    readonly cargosCentimos: number;
+  } | null;
+  readonly queda: LoQueQueda;
+}
+
+/** La factura de un proveedor, leída y comprobada. Aún no se ha guardado nada (0199, 25). */
+export interface FacturaLeida {
+  readonly otroPapel: 'albaran' | 'tique' | null;
+  readonly proveedor: ElProveedorLeido;
+  readonly factura: FacturaRevisada;
+  readonly yaGuardada: AlbaranYaRegistrado | null;
   readonly queda: LoQueQueda;
 }
 

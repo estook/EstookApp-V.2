@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { puedeEditar } from '@estook/permisos';
 import { enlaceDeCorreo, enlaceDeWhatsApp } from '@estook/dominio';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { ErrorEnCristiano, Hoja } from '@estook/ui';
@@ -36,8 +38,9 @@ export function EnviarElPedido({
   readonly alCerrar: () => void;
   readonly alEnviar: () => Promise<void>;
 }) {
-  const { cliente } = usarSesion();
+  const { cliente, permisos } = usarSesion();
   const { pedido, proveedor } = datos;
+  const falta = datos.entrega?.falta ?? null;
   /** Por dónde se acaba de abrir: falta decir si ha salido. */
   const [por, setPor] = useState<Canal | null>(null);
   const [papel, setPapel] = useState<File | null>(null);
@@ -240,6 +243,20 @@ export function EnviarElPedido({
           </div>
         )}
         {dePalabra === null && yaEsta}
+        {falta !== null && (
+          <p className="rounded-grande bg-atencion-suave px-[14px] py-[10px] text-secundario text-atencion">
+            {falta === 'la dirección'
+              ? 'El PDF sale sin la dirección de entrega: este local no la tiene puesta. '
+              : `En el PDF, a la dirección de entrega le falta ${falta}. `}
+            {puedeEditar(permisos, 'app.ajustes') ? (
+              <Link to="/ajustes/local#datos-del-local" className="font-semibold underline">
+                Ponerla en Ajustes
+              </Link>
+            ) : (
+              'Se pone en Ajustes: lo hace un gerente.'
+            )}
+          </p>
+        )}
         {whatsapp === null && correo === null && dePalabra === null && (
           <p className="text-secundario text-texto-suave">
             Pon su WhatsApp o su correo en su ficha y el pedido saldrá ya escrito.

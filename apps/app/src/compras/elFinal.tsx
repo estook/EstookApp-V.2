@@ -19,7 +19,7 @@ import {
   Pagina,
   Pastilla,
 } from './piezas.tsx';
-import { FACTURAS, usarPorPasos } from '../ganchos/usarPorPasos.ts';
+import { FACTURAS, PRECIOS, usarPorPasos } from '../ganchos/usarPorPasos.ts';
 
 /** Ya está apuntada: se enseña, y seguir lo decide una persona (0199, apartados 15 y 20). */
 export function YaRegistrada({
@@ -125,7 +125,7 @@ export function Registrada({
         }
         debajo={`${primero.producto}: ${frase} Míralo en Precios.`}
         alPulsar={() => {
-          navegar('/almacen/compras/proveedores?ver=precios');
+          navegar(`${PRECIOS}?ver=${como === 'subido' ? 'suben' : 'bajan'}`);
         }}
       />
     );

@@ -1,6 +1,6 @@
 import type {
   ComoVaElMinimo,
-  Comparacion,
+  ComoVaLoPactado,
   DondeSeEntrega,
   EstadoDeLaFactura,
   Incidencia,
@@ -670,39 +670,92 @@ export interface UnProveedor {
 
 // ── Los precios ──────────────────────────────────────────────────────────────
 
+/** Cómo va lo pactado con un proveedor (0199, 26). */
+export interface UnoPactado {
+  readonly id: string;
+  readonly productoId: string;
+  readonly producto: string;
+  readonly proveedorId: string;
+  readonly proveedor: string;
+  readonly hasta: string | null;
+  readonly comoVa: ComoVaLoPactado;
+  readonly pactadoPorUnidad: string;
+  readonly cobradoPorUnidad: string | null;
+}
+
+export interface UnoQueCambia {
+  readonly productoId: string;
+  readonly producto: string;
+  readonly proveedorId: string;
+  readonly proveedor: string;
+  readonly dePrecioAPrecio: string;
+  readonly variacion: string;
+  readonly alMesCentimos: number | null;
+}
+
+/** Compras · Precios (0199, 26): lo que sube, lo que baja, dónde ahorrar y lo pactado. */
 export interface CompararPrecios {
-  readonly comparaciones: readonly {
+  readonly resumen: {
+    readonly subidoAlMesCentimos: number;
+    readonly ahorroAlMesCentimos: number;
+  };
+  readonly suben: readonly UnoQueCambia[];
+  readonly bajan: readonly UnoQueCambia[];
+  readonly ahorrar: readonly {
     readonly productoId: string;
     readonly producto: string;
-    readonly unidadDeUso: string;
-    readonly precios: readonly {
-      readonly proveedorId: string;
-      readonly proveedor: string;
-      readonly costeMilesimas: number;
-      readonly costePorUnidad: string;
-      readonly precioCentimos: number;
-      readonly formato: string | null;
-      readonly desde: string;
-    }[];
-    readonly comparacion: Comparacion;
+    readonly mejor: string;
+    readonly mejorPorUnidad: string;
+    readonly actual: string;
+    readonly actualPorUnidad: string;
+    readonly ahorroAlMesCentimos: number | null;
   }[];
-  readonly subidas: readonly {
-    readonly productoId: string;
-    readonly producto: string;
-    readonly proveedor: string;
-    readonly frase: string;
-    readonly desde: string;
-  }[];
-  readonly pactados: readonly {
-    readonly id: string;
-    readonly productoId: string;
-    readonly producto: string;
+  readonly pactados: readonly UnoPactado[];
+}
+
+/** Un producto en Precios: su historia, quién lo deja más barato y qué platos lo notan. */
+export interface UnPrecioDeCompra {
+  readonly producto: { readonly id: string; readonly nombre: string };
+  readonly actual: {
     readonly proveedorId: string;
     readonly proveedor: string;
+    readonly costePorUnidad: string;
+    readonly variacion: string | null;
+    readonly sube: boolean;
+    readonly alMesCentimos: number | null;
+  } | null;
+  readonly grafica: {
+    readonly unidad: string;
+    readonly meses: readonly string[];
+    readonly lineas: readonly {
+      readonly proveedorId: string;
+      readonly proveedor: string;
+      readonly euros: readonly (number | null)[];
+    }[];
+  };
+  readonly masBaratos: readonly {
+    readonly proveedorId: string;
+    readonly proveedor: string;
+    readonly costePorUnidad: string;
+    readonly ahorroAlMesCentimos: number | null;
+  }[];
+  readonly cuantosLoVenden: number;
+  readonly paraPedir: number;
+  readonly pactados: readonly UnoPactado[];
+  readonly platos:
+    | readonly {
+        readonly id: string;
+        readonly nombre: string;
+        readonly antes: number | null;
+        readonly ahora: number | null;
+      }[]
+    | null;
+  readonly historia: readonly {
+    readonly proveedor: string;
+    readonly desde: string;
+    readonly costePorUnidad: string;
     readonly precioCentimos: number;
-    readonly hasta: string | null;
-    readonly cobradoCentimos: number | null;
-    readonly porEncima: boolean;
+    readonly formato: string | null;
   }[];
 }
 
@@ -770,6 +823,7 @@ export const LO_QUE_TOCAN_LAS_COMPRAS = [
   ['lo_de_siempre'],
   ['un_proveedor'],
   ['comparar_precios'],
+  ['un_precio_de_compra'],
   ['lo_que_viene'],
   // Lo que cambia en Almacén cuando llega o se devuelve género.
   ['mis_productos'],

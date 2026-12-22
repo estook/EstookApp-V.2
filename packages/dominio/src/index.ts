@@ -2024,6 +2024,29 @@ export type {
   LineaRegistrada,
   LoQueCubre,
 } from './factura-de-compra.ts';
+// ── Compras · Precios: qué sube, qué baja y dónde ahorrar (0199, apartado 26) ─
+export {
+  DIAS_DE_LO_COMPRADO,
+  DIAS_DEL_CAMBIO,
+  aQuienSeLeCompra,
+  comoHaPasado,
+  comoVaLoPactado,
+  comoVariacion,
+  diferenciaAlMes,
+  enSuDia,
+  loQueHaCambiadoElPrecio,
+  loQueSeCompraAlMes,
+  losMesesDeLaGrafica,
+  precioDelDia,
+  preciosPorMes,
+  valeParaAhorrar,
+} from './precios-de-compra.ts';
+export type {
+  CambioDeUnPrecio,
+  ComoVaLoPactado,
+  MesDeLaGrafica,
+  PrecioApuntado,
+} from './precios-de-compra.ts';
 // ── Compras · la lectura que no se equivoca (0199, apartado 18) ──────────────
 export { DUDAS_DE_LA_LINEA, DUDAS_DEL_PAPEL, revisarLoLeido } from './albaran-leido.ts';
 export type {

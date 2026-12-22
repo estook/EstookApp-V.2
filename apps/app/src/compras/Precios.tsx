@@ -1,42 +1,99 @@
-import { useState } from 'react';
-import { puedeEditar } from '@estook/permisos';
-import {
-  Aviso,
-  Boton,
-  Cargando,
-  ErrorEnCristiano,
-  EstadoVacio,
-  Etiqueta,
-  Tarjeta,
-} from '@estook/ui';
-import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { usarAbiertoEnLaDireccion } from '../ganchos/usarAbiertoEnLaDireccion.ts';
-import { usarSesion } from '../sesion/Sesion.tsx';
-import { comoDinero, comoSeLeeLaFecha } from '../almacen/contrato.ts';
+import { useState, type ReactNode } from 'react';
+import { Aviso, Cargando, EstadoVacio, Segmentado, clases } from '@estook/ui';
+import { IconoFlechaDerecha } from '@estook/iconos';
 import { usarLectura } from '../ganchos/usarLectura.ts';
-import { usarRefrescarCompras } from '../ganchos/usarRefrescarCompras.ts';
+import { PRECIOS, usarPorPasos } from '../ganchos/usarPorPasos.ts';
 import type { CompararPrecios } from './contrato.ts';
+import { comoVaLoPactadoDicho } from './loPactado.ts';
+import { Bloque, BotonRedondo, Fila, Filas, Pastilla } from './piezas.tsx';
+import { enEurosRedondos } from './utilidades.ts';
+
+/** Las primeras, que son las que más dinero mueven. El resto, si se piden. */
+const DE_CUANTAS = 30;
+
+const LISTAS = ['suben', 'bajan', 'ahorrar', 'pactados'] as const;
+type Lista = (typeof LISTAS)[number];
+const COMO_SE_LLAMA: Readonly<Record<Lista, string>> = {
+  suben: 'Suben',
+  bajan: 'Bajan',
+  ahorrar: 'Dónde ahorrar',
+  pactados: 'Pactados',
+};
+
+const VACIO: Readonly<Record<Lista, { readonly titulo: string; readonly frase: string }>> = {
+  suben: {
+    titulo: 'Nada ha subido este mes',
+    frase: 'Al registrar una compra más cara, sale aquí con lo que cuesta al mes.',
+  },
+  bajan: {
+    titulo: 'Nada ha bajado este mes',
+    frase: 'Al registrar una compra más barata, sale aquí.',
+  },
+  ahorrar: {
+    titulo: 'No hay nada más barato',
+    frase: 'Se compara solo cuando dos proveedores tienen precio para el mismo producto.',
+  },
+  pactados: {
+    titulo: 'No hay precios pactados',
+    frase: 'Se pactan en la ficha de cada proveedor, en «Lo que te sirve».',
+  },
+};
+
+/** Lo que va en una fila, sea de la lista que sea. */
+interface UnaFila {
+  readonly clave: string;
+  readonly productoId: string;
+  readonly producto: string;
+  readonly lineas: readonly string[];
+  readonly pastilla?: { readonly texto: string; readonly tono: 'bien' | 'mal' | 'neutro' };
+  readonly alMes?: string | null;
+}
+
+/** «+39 €» o «−14 €». */
+const conSigno = (c: number) => `${c < 0 ? '−' : '+'}${enEurosRedondos(c)}`;
+
+function lasFilas(datos: CompararPrecios, lista: Lista): UnaFila[] {
+  if (lista === 'suben' || lista === 'bajan') {
+    return datos[lista].map((u) => ({
+      clave: `${u.productoId}-${u.proveedorId}`,
+      productoId: u.productoId,
+      producto: u.producto,
+      lineas: [u.proveedor, u.dePrecioAPrecio],
+      pastilla: { texto: u.variacion, tono: lista === 'suben' ? 'mal' : 'bien' },
+      alMes: u.alMesCentimos === null ? null : conSigno(u.alMesCentimos),
+    }));
+  }
+  if (lista === 'ahorrar') {
+    return datos.ahorrar.map((a) => ({
+      clave: a.productoId,
+      productoId: a.productoId,
+      producto: a.producto,
+      lineas: [`En ${a.mejor}, a ${a.mejorPorUnidad}`, `${a.actual}, ${a.actualPorUnidad}`],
+      alMes:
+        a.ahorroAlMesCentimos === null ? null : `${enEurosRedondos(a.ahorroAlMesCentimos)} menos`,
+    }));
+  }
+  return datos.pactados.map((p) => ({
+    clave: p.id,
+    productoId: p.productoId,
+    producto: p.producto,
+    lineas: [p.proveedor, `Pactado a ${p.pactadoPorUnidad}`],
+    pastilla: comoVaLoPactadoDicho(p),
+  }));
+}
 
 /**
- * Compras · Precios (M7).
+ * Compras · Precios (0199, apartado 26), como `docs/maquetas/compras-pedir-registrar-y-precios.html`.
  *
- * «La comparación entre proveedores para lo mismo, **que es donde aparece el
- *  dinero fácil**» (Manifiesto 12). Tres listas cortas que se miran una vez a la
- * semana:
- *
- *   · **Quién te lo deja mejor**, comparado por unidad de uso —nunca por caja— y
- *     con el ahorro dicho en euros al mes, al ritmo al que lo gastas.
- *   · **Lo que ha subido** en los dos últimos meses, proveedor por proveedor.
- *   · **Lo pactado**, y si te lo están cobrando.
+ * Qué sube, qué baja, dónde ahorrar y si te respetan lo pactado, **en euros al mes con lo que se
+ * compra de verdad** y lo que más dinero mueve arriba. Cada fila abre la página del producto. La
+ * lista que se mira va en la dirección: al volver del producto se está donde se estaba.
  */
 export function Precios() {
-  const { cliente, permisos } = usarSesion();
-  const refrescar = usarRefrescarCompras();
-  const producto = usarAbiertoEnLaDireccion('producto');
-  const proveedor = usarAbiertoEnLaDireccion('proveedor');
+  const { parametros, ir } = usarPorPasos(PRECIOS);
   const consulta = usarLectura<CompararPrecios>('comparar_precios');
-  const editaPrecios = puedeEditar(permisos, 'dato.precio_de_compra');
-  const [error, setError] = useState<ErrorDeLaApi | null>(null);
+  const [todas, setTodas] = useState(false);
+  const lista = LISTAS.find((l) => l === parametros.get('ver')) ?? 'suben';
 
   if (consulta.isPending) {
     return (
@@ -45,177 +102,141 @@ export function Precios() {
       </div>
     );
   }
-
-  if (consulta.isError) {
+  // Sin `resumen`, contesta todavía la API de antes: pasa unos minutos al actualizar Estook.
+  const datos = consulta.data as (CompararPrecios & Partial<CompararPrecios>) | undefined;
+  if (datos?.resumen === undefined) {
     return (
-      <Aviso tono="mal" titulo="No he podido comparar los precios">
+      <Aviso tono="mal" titulo="No he podido leer los precios">
         Vuelve a intentarlo dentro de un momento. Si sigue igual, avísanos.
       </Aviso>
     );
   }
 
-  const datos = consulta.data;
-
-  async function dejarDePactar(pactadoId: string) {
-    setError(null);
-    const respuesta = await cliente.ejecutar('dejar_de_pactar', { pactado_id: pactadoId });
-    if (!respuesta.ok) {
-      setError(respuesta.error);
-      return;
-    }
-    await refrescar();
-  }
-
-  const botonDeProducto = (id: string, nombre: string) => (
-    <button
-      type="button"
-      className="text-left text-cuerpo font-medium underline decoration-borde-fuerte underline-offset-2 hover:decoration-texto"
-      onClick={() => {
-        producto.abrir(id);
-      }}
-    >
-      {nombre}
-    </button>
-  );
+  const { subidoAlMesCentimos: subido, ahorroAlMesCentimos: ahorro } = datos.resumen;
+  const filas = lasFilas(datos, lista);
+  const aLaVista = todas ? filas : filas.slice(0, DE_CUANTAS);
 
   return (
-    <div className="grid items-start gap-e4 xl:grid-cols-2">
-      {error !== null && (
-        <div className="xl:col-span-2">
-          <ErrorEnCristiano error={error} />
-        </div>
-      )}
-
-      <div className="xl:col-span-2">
-        <Tarjeta
-          titulo="Quién te lo deja mejor"
-          origen="Por unidad de uso, con lo último que te cobró cada uno"
+    <div className="flex flex-col gap-[14px]">
+      <div className="grid grid-cols-2 gap-[10px]">
+        <Cifra
+          valor={subido === 0 ? '0 €' : conSigno(subido)}
+          tono={subido === 0 ? 'neutro' : 'mal'}
         >
-          {datos.comparaciones.length === 0 ? (
-            <EstadoVacio
-              compacto
-              dibujo="precios"
-              acento="var(--color-app-almacen)"
-              titulo="Todavía no hay nada que comparar"
-              frase="Para comparar hace falta que dos proveedores te hayan puesto precio al mismo producto. Pon el de otro proveedor en la ficha del producto, en «Cambiar el precio»."
-              sinAccionPorque="Se compara solo en cuanto hay dos precios del mismo producto."
-            />
-          ) : (
-            <ul className="flex flex-col gap-e3">
-              {datos.comparaciones.map((c) => (
-                <li
-                  key={c.productoId}
-                  className="flex flex-col gap-e2 rounded-medio border border-borde p-e3"
-                >
-                  <span className="flex flex-wrap items-center gap-e2">
-                    {botonDeProducto(c.productoId, c.producto)}
-                    {c.comparacion.ahorroAlMesCentimos !== null &&
-                      c.comparacion.ahorroAlMesCentimos > 0 && (
-                        <Etiqueta tono="bien">
-                          unos {comoDinero(c.comparacion.ahorroAlMesCentimos)} al mes
-                        </Etiqueta>
-                      )}
-                  </span>
-                  <p className="text-secundario">{c.comparacion.frase}</p>
-                  <ul className="flex flex-col">
-                    {c.precios.map((p, i) => (
-                      <li
-                        key={p.proveedorId}
-                        className="flex items-baseline justify-between gap-e3 py-e1"
-                      >
-                        <button
-                          type="button"
-                          className="text-left text-secundario hover:underline"
-                          onClick={() => {
-                            proveedor.abrir(p.proveedorId);
-                          }}
-                        >
-                          {p.proveedor}
-                          {c.comparacion.actual?.proveedorId === p.proveedorId && (
-                            <span className="text-texto-suave"> · a quien se lo compras</span>
-                          )}
-                        </button>
-                        <span
-                          className={
-                            i === 0 ? 'text-secundario font-semibold text-bien' : 'text-secundario'
-                          }
-                        >
-                          {p.costePorUnidad}
-                          <span className="font-normal text-texto-suave">
-                            {' '}
-                            · {comoDinero(p.precioCentimos)}
-                            {p.formato === null ? '' : ` la ${p.formato.toLowerCase()}`}
-                          </span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Tarjeta>
+          al mes, por lo que ha subido
+        </Cifra>
+        <Cifra valor={enEurosRedondos(ahorro)} tono={ahorro === 0 ? 'neutro' : 'bien'}>
+          al mes puedes ahorrar cambiando de proveedor
+        </Cifra>
       </div>
 
-      <Tarjeta titulo="Lo que ha subido" origen="Los dos últimos meses, por unidad de uso">
-        {datos.subidas.length === 0 ? (
-          <p className="text-secundario text-texto-suave">
-            Nada ha subido en los dos últimos meses.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-e2">
-            {datos.subidas.map((s) => (
-              <li key={`${s.productoId}-${s.proveedor}-${s.desde}`} className="flex flex-col">
-                <span className="flex flex-wrap items-baseline gap-e2">
-                  {botonDeProducto(s.productoId, s.producto)}
-                  <span className="text-secundario text-texto-suave">
-                    · {s.proveedor} · desde el {comoSeLeeLaFecha(s.desde)}
-                  </span>
-                </span>
-                <span className="text-secundario text-atencion">{s.frase}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Tarjeta>
+      {/* En el móvil, las cuatro en una fila: cada una, lo que ocupa su nombre. */}
+      <div className="max-lg:[&>div]:flex max-lg:[&_button]:flex-auto max-lg:[&_button]:px-[6px] max-lg:[&_button]:text-[0.8125rem]">
+        <Segmentado
+          etiqueta="Qué precios ver"
+          valor={lista}
+          opciones={LISTAS.map((valor) => ({ valor, texto: COMO_SE_LLAMA[valor] }))}
+          alElegir={(valor) => {
+            setTodas(false);
+            ir({ ver: valor }, true);
+          }}
+        />
+      </div>
 
-      <Tarjeta titulo="Lo pactado" origen="Lo que te prometieron, contra lo último que te cobraron">
-        {datos.pactados.length === 0 ? (
-          <p className="text-secundario text-texto-suave">
-            No hay nada pactado. Se pacta desde la ficha de cada proveedor, en «Lo que te sirve».
-          </p>
+      <Bloque>
+        {filas.length === 0 ? (
+          <EstadoVacio
+            compacto
+            dibujo="precios"
+            acento="var(--color-app-almacen)"
+            titulo={VACIO[lista].titulo}
+            frase={VACIO[lista].frase}
+            sinAccionPorque=""
+          />
         ) : (
-          <ul className="flex flex-col gap-e3">
-            {datos.pactados.map((p) => (
-              <li key={p.id} className="flex flex-col gap-e1">
-                <span className="flex flex-wrap items-center gap-e2">
-                  {botonDeProducto(p.productoId, p.producto)}
-                  {p.porEncima && <Etiqueta tono="mal">te lo cobran más caro</Etiqueta>}
-                </span>
-                <span className="text-secundario text-texto-suave">
-                  {p.proveedor} · pactado a {comoDinero(p.precioCentimos)}
-                  {p.hasta === null ? '' : ` hasta el ${comoSeLeeLaFecha(p.hasta)}`}
-                  {p.cobradoCentimos === null
-                    ? ''
-                    : ` · lo último, ${comoDinero(p.cobradoCentimos)}`}
-                </span>
-                {editaPrecios && (
-                  <div>
-                    <Boton
-                      tono="texto"
-                      onClick={() => {
-                        void dejarDePactar(p.id);
-                      }}
-                    >
-                      Quitar lo pactado
-                    </Boton>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+          <div className="-mt-[11px] flex flex-col gap-e3">
+            <Filas>
+              {aLaVista.map((f) => (
+                <li key={f.clave}>
+                  <Fila
+                    titulo={f.producto}
+                    debajo={f.lineas.map((linea) => (
+                      <span key={linea} className="block">
+                        {linea}
+                      </span>
+                    ))}
+                    alPulsar={() => {
+                      ir({ ver: lista, precio: f.productoId });
+                    }}
+                  >
+                    <span className="flex shrink-0 flex-col items-end">
+                      {f.pastilla !== undefined && (
+                        <Pastilla tono={f.pastilla.tono}>{f.pastilla.texto}</Pastilla>
+                      )}
+                      {f.alMes !== undefined && f.alMes !== null && (
+                        <>
+                          <b className="mt-[3px] text-cuerpo font-semibold leading-snug tabular-nums">
+                            {f.alMes}
+                          </b>
+                          <small className="text-secundario leading-snug text-texto-tenue">
+                            al mes
+                          </small>
+                        </>
+                      )}
+                    </span>
+                    <span aria-hidden className="shrink-0 text-texto-tenue">
+                      <IconoFlechaDerecha size={17} />
+                    </span>
+                  </Fila>
+                </li>
+              ))}
+            </Filas>
+            {filas.length > aLaVista.length && (
+              <BotonRedondo
+                ancho
+                onClick={() => {
+                  setTodas(true);
+                }}
+              >
+                Ver los {filas.length}
+              </BotonRedondo>
+            )}
+          </div>
         )}
-      </Tarjeta>
+      </Bloque>
+      {(lista === 'suben' || lista === 'bajan') && filas.length > 0 && (
+        <p className="px-e1 text-secundario text-texto-tenue">
+          Frente a hace un mes, y con lo que compras de cada uno.
+        </p>
+      )}
+    </div>
+  );
+}
+
+const COLOR = { neutro: '', mal: 'text-mal', bien: 'text-bien' } as const;
+
+function Cifra({
+  valor,
+  tono,
+  children,
+}: {
+  readonly valor: string;
+  readonly tono: keyof typeof COLOR;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="rounded-[18px] border border-borde bg-superficie p-[10px] lg:px-[14px] lg:py-e3">
+      <b
+        className={clases(
+          'block text-[1.125rem] font-bold leading-[1.15] tabular-nums lg:text-[1.375rem]',
+          COLOR[tono],
+        )}
+      >
+        {valor}
+      </b>
+      <small className="block text-[0.75rem] leading-tight text-texto-tenue lg:text-secundario">
+        {children}
+      </small>
     </div>
   );
 }

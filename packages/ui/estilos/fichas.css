@@ -99,6 +99,10 @@
   --color-app-escandallos: #1e8e5a;
   --color-app-carta: #b23a6e;
   --color-app-calendario: #2c6e9b;
+  /* Las líneas de una gráfica con varios proveedores (0199, 26): se distinguen también con daltonismo. */
+  --color-linea-1: #d96500;
+  --color-linea-2: #0086b3;
+  --color-linea-3: #b5305f;
   --color-app-equipo: #6b4fbb;
   --color-app-servicio: #0f8b8d;
   --color-app-negocio: #c4372b;

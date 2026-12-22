@@ -215,7 +215,7 @@ export const ACCIONES: readonly Accion[] = [
     queHace: 'La comparativa entre proveedores, lo que ha subido y lo pactado',
     icono: IconoDinero,
     permiso: { cual: 'dato.precio_de_compra', como: 'ver' },
-    ir: '/almacen/compras/proveedores?ver=precios',
+    ir: '/almacen/compras/precios?ver=ahorrar',
   },
   {
     id: 'invitar',

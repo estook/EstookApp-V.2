@@ -40,6 +40,7 @@ const PANTALLAS = [
   { quien: ROSA, direccion: 'almacen/compras/pedidos?ver=todo' },
   { quien: ROSA, direccion: 'almacen/compras/facturas' },
   { quien: ROSA, direccion: 'almacen/compras/facturas?adjuntar=datos' },
+  { quien: ROSA, direccion: 'almacen/compras/precios' },
   { quien: ROSA, direccion: 'almacen/compras/proveedores' },
   { quien: ROSA, direccion: 'servicio' },
   { quien: ROSA, direccion: 'negocio/ventas' },

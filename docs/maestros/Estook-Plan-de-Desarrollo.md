@@ -315,7 +315,7 @@ Y sus vistas, donde las hay:
 | ------------------------- | ------------------------------------------------------------------- |
 | Almacén · Productos       | Todo · Bajo mínimo · Sin precio · Congelados · Desactivados · Valor |
 | Almacén · Movimientos     | Inventario · Historial · Consumo                                    |
-| Almacén · Compras         | Pedidos · Facturas · Proveedores                                    |
+| Almacén · Compras         | Pedidos · Precios · Facturas · Proveedores                          |
 | Escandallos · Escandallos | Carta · Menús · Bajo objetivo                                       |
 | Escandallos · Fichas      | Todas · Sin ficha                                                   |
 | Carta · Comida            | Comida · Agotados                                                   |
@@ -639,6 +639,8 @@ Cada ficha lleva: _Objetivo · Qué entra · Qué NO entra · Depende de · Dato
 **Terminado cuando.** Un pedido recorre el ciclo, el almacén cuadra, el precio nuevo ya está repercutido en los escandallos, y una factura con tres albaranes y una diferencia sale conciliada con esa diferencia señalada. **Y además**: las entregas de la semana salen en el Panel; al elegir el local en el alta se guardan su ficha y su posición; y al cerrar el día la ficha y las reseñas se actualizan solas, con el contador de llamadas por debajo de su tope.
 
 **La factura se adjunta, y no se apunta** ([0199](../decisiones/0199-la-lista-del-19-dic.md), apartado 25): su PDF, una foto o los datos a mano. Estook busca qué compras cubre, dice si cuadra, y si te cobran de más deja el mensaje escrito para reclamarlo. Se guarda 6 años, tal como llegó.
+
+**Precios tiene su pestaña** ([0199](../decisiones/0199-la-lista-del-19-dic.md), apartado 26), solo para quien ve los precios de compra: qué sube, qué baja, dónde ahorrar y si se respeta lo pactado, en euros al mes y con lo que se compra de verdad. Cada producto, con su historia de seis meses, quién lo deja más barato y los platos que lo notan.
 
 **Se entrega en dos veces** ([decisión 0032](../decisiones/0032-las-compras-se-mandan-se-reciben-y-se-concilian.md)). **La primera**: las compras enteras —ficha del proveedor, pedidos, recepción, devoluciones, facturas y abonos conciliados, lo pactado y la comparativa— en cinco vistas del destino Compras, y el Calendario con sus entregas, sus caducidades y «Lo que viene». El precio nuevo queda repercutido en el coste de cada producto, que es lo que leerán los escandallos de M9. «PDF» es **imprimir**, con «Guardar como PDF»; el documento con membrete es M11. **La segunda**: el reloj y el local en Google, que esperan el acceso a Business Profile y la clave de Google Cloud.
 

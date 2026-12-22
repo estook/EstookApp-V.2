@@ -56,7 +56,7 @@ export function Pedidos({ alElegirAQuien }: { readonly alElegirAQuien: () => voi
   async function pedir(proveedorId: string, porUnEnlace = false) {
     setAbriendo(proveedorId);
     setError(null);
-    setError(await pedirA(proveedorId, porUnEnlace));
+    setError(await pedirA(proveedorId, { sustituye: porUnEnlace }));
     setAbriendo(null);
   }
 

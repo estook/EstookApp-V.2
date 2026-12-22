@@ -300,9 +300,8 @@ function Puerta() {
                 element={<ALaDireccionDeAhora />}
               />
             ))}
-            {/* Compras en tres (0083): albaranes y precios llevan a su sitio nuevo. */}
+            {/* Los albaranes, dentro de Pedidos (0083). */}
             <Route path="almacen/compras/albaranes" element={<ALaDireccionDeAhora />} />
-            <Route path="almacen/compras/precios" element={<ALaDireccionDeAhora />} />
             {/* Sin pestaña de elaboraciones desde el 16-oct (0090). */}
             <Route path="escandallos/elaboraciones" element={<ALaDireccionDeAhora />} />
             {/* Tickets y facturas, de Servicio a Negocio › Ventas (0145). */}

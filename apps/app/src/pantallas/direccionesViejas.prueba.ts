@@ -6,9 +6,8 @@ describe('las direcciones de antes del 25-sep', () => {
     expect(laDireccionDeAhora('/almacen/compras/albaranes')).toBe(
       '/almacen/compras/pedidos?ver=llegado',
     );
-    expect(laDireccionDeAhora('/almacen/compras/precios')).toBe(
-      '/almacen/compras/proveedores?ver=precios',
-    );
+    // Precios vuelve a ser una pestaña (0199, 26): su dirección es la suya.
+    expect(laDireccionDeAhora('/almacen/compras/precios')).toBeNull();
     expect(laDireccionDeAhora('/almacen/compras/pedidos')).toBeNull();
   });
 

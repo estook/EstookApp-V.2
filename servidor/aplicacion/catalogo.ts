@@ -260,7 +260,8 @@ import {
   unaFactura,
 } from './consultas/facturas-de-compra.ts';
 import { aQuienSeCompra, loDeSiempre } from './consultas/registrar.ts';
-import { compararPrecios, unProveedor } from './consultas/proveedores.ts';
+import { compararPrecios, unPrecioDeCompra } from './consultas/precios-de-compra.ts';
+import { unProveedor } from './consultas/proveedores.ts';
 import { loQueViene } from './consultas/calendario.ts';
 import { buscar } from './consultas/buscar.ts';
 import {
@@ -884,6 +885,7 @@ export const catalogo = {
     [paraConciliar.nombre]: paraConciliar,
     [unProveedor.nombre]: unProveedor,
     [compararPrecios.nombre]: compararPrecios,
+    [unPrecioDeCompra.nombre]: unPrecioDeCompra,
     // M7 · el Calendario de todos: hoy y mañana en el Panel; M14 pinta el resto.
     [loQueViene.nombre]: loQueViene,
     // M7 · el Panel vivo: una cifra con su periodo, su comparación y sus días.

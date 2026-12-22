@@ -592,7 +592,13 @@ test('un cocinero no ve Compras: abre desde el chat el pedido que le piden, sin 
   await expect(page.getByRole('link', { name: 'Compras' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Compras' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Registrar compra' })).toHaveCount(0);
-  for (const direccion of ['pedidos', 'proveedores', 'facturas', 'pedidos?registrar=que']) {
+  for (const direccion of [
+    'pedidos',
+    'precios',
+    'proveedores',
+    'facturas',
+    'pedidos?registrar=que',
+  ]) {
     await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/${direccion}`);
     await expect(page).toHaveURL(/#\/almacen\/resumen$/);
   }

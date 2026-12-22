@@ -5,6 +5,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 export const PEDIDOS = '/almacen/compras/pedidos';
 /** Y donde se adjunta una factura, se revisa y se reclama (0199, 25). */
 export const FACTURAS = '/almacen/compras/facturas';
+/** Y donde se ve qué sube, qué baja y dónde ahorrar (0199, 26). */
+export const PRECIOS = '/almacen/compras/precios';
 
 /**
  * Se está registrando el albarán que le faltaba a una factura (0199, 25): va con cada paso, para

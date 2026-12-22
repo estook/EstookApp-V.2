@@ -180,8 +180,8 @@ test('Equipo enseña horas, coste, retrasos e incidencias, y cada una lleva a su
   await fila
     .getByRole('button', { name: 'Ver retrasos a detalle' })
     .click({ position: { x: 12, y: 12 } });
-  await expect(page).toHaveURL(/#\/equipo\/incidencias\/retrasos/);
-  await expect(page.getByRole('tab', { name: 'Retrasos', selected: true })).toBeVisible({
+  await expect(page).toHaveURL(/#\/equipo\/fichajes\?ver=incidencias&tipo=retrasos/);
+  await expect(page.getByRole('button', { name: /^Retrasos/, pressed: true })).toBeVisible({
     timeout: 15_000,
   });
 

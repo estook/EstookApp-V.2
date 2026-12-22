@@ -1806,6 +1806,8 @@ export const entradaMovimientos = z
      * texto que llega de fuera.
      */
     tipo: z.enum(['entrada', 'salida', 'venta', 'ajuste', 'merma', 'recuento']).optional(),
+    /** Sin lo que restan las ventas de Estook TPV, que van en su pestaña (0203). */
+    sin_ventas: z.literal('si').optional(),
     producto_id: z.string().uuid().optional(),
     /**
      * Qué se busca: el producto, quién lo apuntó o el motivo.
@@ -1850,6 +1852,8 @@ export interface SalidaMovimientos {
    * las cinco.
    */
   readonly hoy: string;
+  /** Que esta API entiende `sin_ventas`: la web se publica antes, y a la de antes no se le manda. */
+  readonly sabeApartarLasVentas: true;
 }
 
 export const misMovimientos = consulta<EntradaMovimientos, SalidaMovimientos>({
@@ -1938,6 +1942,7 @@ export const misMovimientos = consulta<EntradaMovimientos, SalidaMovimientos>({
          and (${entrada.tipo ?? null}::text is null or m.tipo::text = ${entrada.tipo ?? null}
               or (${entrada.tipo ?? null}::text = 'ajuste' and m.tipo = 'recuento')
               or (${entrada.tipo ?? null}::text = 'venta' and m.tipo = 'consumo'))
+         and (${entrada.sin_ventas !== 'si'} or not (m.tipo = 'consumo' and m.origen = 'venta'))
          and (${entrada.producto_id ?? null}::uuid is null
               or m.producto_id = ${entrada.producto_id ?? null}::uuid)
          and (${entrada.desde ?? null}::date is null
@@ -1997,6 +2002,7 @@ export const misMovimientos = consulta<EntradaMovimientos, SalidaMovimientos>({
       hayMas,
       puedeVerPrecios: conPrecios,
       hoy,
+      sabeApartarLasVentas: true,
     };
   },
 });

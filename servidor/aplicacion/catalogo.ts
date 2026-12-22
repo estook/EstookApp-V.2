@@ -291,6 +291,7 @@ import {
   unProducto,
 } from './consultas/almacen.ts';
 import { loQueNoCuadraConsulta, loYaContadoConsulta } from './consultas/lo-que-no-cuadra.ts';
+import { ventasDelAlmacen } from './consultas/ventas-del-almacen.ts';
 import { catalogoDeReferencia, recetasDeReferencia } from './consultas/catalogo-de-referencia.ts';
 import { elAlta } from './consultas/el-alta.ts';
 import { miAcceso } from './consultas/mi-acceso.ts';
@@ -785,6 +786,7 @@ export const catalogo = {
     // M6½ · el libro de movimientos, que se guardaba y no se podia leer entero,
     //        y el Panel que cada uno se monta.
     [misMovimientos.nombre]: misMovimientos,
+    [ventasDelAlmacen.nombre]: ventasDelAlmacen,
     // M8 · contar el almacén (0078): lo que toca, lo mandado, el valor en una fecha y
     // los mínimos que propone Estook.
     [elInventario.nombre]: elInventario,

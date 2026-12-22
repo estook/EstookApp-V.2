@@ -11,7 +11,7 @@
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
 - **Lo que no cuadra en el almacén, construido** ([0202](docs/decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md)), en la rama `almacen-lo-que-no-cuadra`, con su pull request ([#319](https://github.com/estook/EstookApp-V.2/pull/319)). Sin migración, con la API. Lleva dentro [las maquetas de las tres entregas](docs/maquetas/los-pasos-1-2-y-3.html), **aprobadas por Richi**.
-- **Movimientos y Ventas, aparte, y que un año no pese, construido** ([0203](docs/decisiones/0203-movimientos-y-ventas-y-que-un-ano-no-pese.md)), en la rama `almacen-movimientos-y-ventas`, con su pull request. **Con la migración 0179** y con la API. Sale de la rama anterior: **se fusiona después de la #319**.
+- **Movimientos y Ventas, aparte, y que un año no pese, construido** ([0203](docs/decisiones/0203-movimientos-y-ventas-y-que-un-ano-no-pese.md)), en la rama `almacen-movimientos-y-ventas`, con su pull request ([#320](https://github.com/estook/EstookApp-V.2/pull/320)). **Con la migración 0179** y con la API. Sale de la rama anterior: **se fusiona después de la #319**.
 - **Equipo** (la 1 del camino): con su maqueta aprobada y sin empezar. En su rama y su pull request.
 
 **Lo que hay que saber al tocar algo:**

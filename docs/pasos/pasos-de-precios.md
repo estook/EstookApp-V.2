@@ -8,7 +8,7 @@
 
 ## 1 · Fusionar
 
-- **Dónde:** en GitHub, la PR **«Precios (0199)»**, con la de la factura ya fusionada.
+- **Dónde:** en GitHub, la PR **«Precios (0199)»** (#316), con la de la factura ya fusionada.
 - **Qué debe salir antes:** las tres comprobaciones obligatorias en verde. **Merge pull request** → **Confirm merge**.
 - **Si alguna está en rojo:** no fusiones; dime cuál.
 

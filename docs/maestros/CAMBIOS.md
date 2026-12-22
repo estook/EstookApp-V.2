@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 22 de diciembre, con «¿Ya estaba hecho?»** ([0199](../decisiones/0199-la-lista-del-19-dic.md), apartado 27, su maqueta **aprobada por Richi**), sin cambiar de versión: el **Anexo** («Corregir lo que ya se mandó») y **Roles** dicen que al quitar un plato en cocina o anular una mesa se dice cuánto estaba hecho; y la **Auditoría de flujos**, qué toca eso.
+
 **El 22 de diciembre, con Precios** ([0199](../decisiones/0199-la-lista-del-19-dic.md), apartado 26, su maqueta **aprobada por Richi**), sin cambiar de versión: el **Plan** (B5 y M7) dice que Precios es una pestaña de Compras, para quien ve los precios; y la **Auditoría de flujos**, qué precio queda al registrar compras atrasadas y qué hace «Pedirle».
 
 **El 22 de diciembre, con la factura y la lista por días** ([0199](../decisiones/0199-la-lista-del-19-dic.md), apartado 25, su maqueta **aprobada por Richi**), sin cambiar de versión: el **Plan** (M7) dice que la factura se adjunta, se guarda 6 años y se reclama; y la **Auditoría de flujos**, qué pasa con una factura que no cuadra, con la que se repite y con la que se quita.

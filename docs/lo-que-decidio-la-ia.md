@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- «¿Ya estaba hecho?», al quitar un plato o anular una mesa (22-dic), en la [0199](decisiones/0199-la-lista-del-19-dic.md), apartado 27: cinco cosas, entre ellas que en una bebida se pregunta «¿Cuánto se ha gastado?», que «Se fueron sin pedir» solo sale sin nada mandado y que quien no es jefe ve antes de pulsar que hace falta el PIN.
 - Compras · 4 · La factura y la lista por días (22-dic), en la [0199](decisiones/0199-la-lista-del-19-dic.md), apartado 25: once cosas, entre ellas que los portes no se reclaman, que se avisa si un albarán se cobra dos veces, que se guarda aunque el papel no se pueda subir y que al quitar una factura su papel se borra a los 30 días.
 - Compras · 6 · Precios (22-dic), en la [0199](decisiones/0199-la-lista-del-19-dic.md), apartado 26: nueve cosas, entre ellas que se compara con hace un mes, que un precio que no se ve desde hace seis meses no cuenta como ahorro y que «Pedirle» añade el producto al pedido a medias.
 - Compras · 5 · El pedido en una sola página (22-dic), en la [0199](decisiones/0199-la-lista-del-19-dic.md), apartado 24: uno abierto y sin tocar se queda «Por enviar»; cancelar uno sin enviar no pide el porqué; 12 productos y «Ver los que faltan»; el ejemplo de Fogón, más corto; y el precio, tocando el producto entero.

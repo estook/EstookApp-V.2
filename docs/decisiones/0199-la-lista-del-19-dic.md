@@ -851,7 +851,8 @@ factura, las direcciones guardadas, y la app de quien no la ha vuelto a abrir, q
 
 **Lo que decidió Richi**: el almacén **sigue bajando al cobrar** (0149). Bajar al mandar arreglaba solo las horas que la mesa está abierta, y tocaba lo
 que se hace dentro del cobro. En su lugar, dos cosas: decir **si ya estaba hecho** al quitar un plato o anular una mesa, y que un producto en negativo
-diga **por qué lo está y cómo se arregla**. **Sin código todavía: primero la maqueta.** No se toca nada de cobrar, de tickets ni de facturas.
+diga **por qué lo está y cómo se arregla**. **La A, construida** (abajo, «La A, construida»); la B y la C, con su maqueta antes del código. No se toca
+nada de cobrar, de tickets ni de facturas.
 
 ### Lo que hay hoy, mirado en el código
 
@@ -873,7 +874,7 @@ tarde o sin apuntar, y se cuenta al cerrar, con todo ya registrado. Ninguno de l
 
 ### Lo que se propone
 
-**A · «¿Ya estaba hecho?», al quitar y al anular** (Estook TPV; [la maqueta](../maquetas/lo-que-no-cuadra-ya-estaba-hecho.html), por aprobar)
+**A · «¿Ya estaba hecho?», al quitar y al anular** (Estook TPV; [la maqueta](../maquetas/lo-que-no-cuadra-ya-estaba-hecho.html), **aprobada por Richi el 22-dic**)
 
 - **Si ya salió, no se pregunta**: se dice que baja como merma. Con la cocina en papel, la pregunta viene sin contestar.
 - **Se entiende sin leer** (Richi, 22-dic: la primera, «muy sobria», «obliga a leer todo»): la foto del plato arriba, cada motivo con su color y su
@@ -919,6 +920,31 @@ Un producto en negativo deja de salir como «agotado». Al tocarlo, **una sola c
 ### Las entregas
 
 1. **A**, con su maqueta. 2. **B y C**, con la suya. 3. **D**.
+
+### La A, construida (22-dic, la 0178 y con la API)
+
+- **Base (0178)**: el motivo «Hecho y no cobrado» en las mermas, y en cada plato quitado, cuántas unidades estaban hechas.
+- **Servidor**: `quitar_plato` y `anular_mesa` admiten lo hecho, y `aMermaLoHecho` lo baja con la receta y lo elegido al pedir, **aunque conste cero**.
+  Cambiar un plato usa la misma cuenta: los dos huecos de arriba, cerrados. **Lo que ya tiene un cobro no va a merma**: baja con su cobro. Si apuntar
+  la merma falla, el plato se quita igual y Sentry lo dice: en servicio nada para.
+- **Estook TPV**: la hoja del plato, con su foto y sus pestañas (también en Nota, Devolver y Cambiar), y la ventana de anular, con las fotos.
+  La comanda dice debajo del plato quitado «Estaba hecho», «Todo hecho» o «Hecho 1 de 2».
+- **En cualquier orden**: la web se publica antes que la API. Con la API de antes no se pregunta nada y se quita como siempre; y un TPV sin actualizar
+  tampoco falla.
+- **Un fallo que ya estaba, arreglado** (lección 360): si quien quita no es jefe, el PIN del encargado salía **debajo** de la hoja del plato y no se
+  podía tocar. Ahora sale encima de todo, también al abrir y cerrar la caja y en el cajón.
+
+**El efecto rebote, mirado**: Mermas (su lista, sus totales, el CSV y el filtro salen del mismo motivo), el food cost y la desviación (suman por partida,
+y esta es pérdida), los avisos de merma cara, Negocio › Informes (sigue leyendo el motivo de quitar y de anular), lo de llevar, liberar la mesa, y Uber y Glovo,
+que tienen lo suyo (0193).
+
+**Lo que decidió la IA**, para mirarlo:
+
+1. En una bebida pone «¿Cuánto se ha gastado?», y una ya servida viene con «Todo».
+2. De cuatro unidades en adelante, «Nada», menos y más, y «Todo»: cuatro botones no caben en un móvil.
+3. «Se fueron sin pedir» solo sale si no hay nada mandado; con algo, «Se fueron sin pagar».
+4. Quien no es jefe ve «Con el PIN de un encargado» debajo del botón, antes de pulsarlo.
+5. En la cocina de papel, un plato suelto obliga a contestar; al anular una mesa o quitar un menú, viene sin marcar.
 
 ### Qué vigilar
 

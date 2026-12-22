@@ -223,6 +223,7 @@ Un pase sin marchar **se ve en cocina en espera, no desaparece**: el cocinero sa
 - **Antes de mandar**, libre.
 - **Ya en cocina**, deja autor y motivo, y si quien lo quita no tiene el permiso de Roles 1.12, **lo aprueba un encargado con su PIN en la misma pantalla** ([0057](../decisiones/0057-quien-es-quien-en-el-tpv.md)). Y **cocina se entera**: la línea sale tachada en su pantalla, con aviso, porque puede estar ya en la plancha. Si ya se había hecho, es una merma con su motivo.
 - **Cambiar un plato por otro no pide PIN** (Richi, 5-nov; [0132](../decisiones/0132-r2-2-servido-y-cambiar-un-plato.md)): en su lugar va otro de verdad, en su mismo pase. «¿Ya estaba hecho?» lo contesta el camarero, solo si está en marcha; si lo estaba, lo que lleva su ficha va a merma, «Cambio del cliente».
+- **Quitar un plato en cocina, o anular la mesa, dice cuánto estaba hecho** (Richi, 22-dic; [0199](../decisiones/0199-la-lista-del-19-dic.md), apartado 27): por qué, en botones, y «Nada», «1» o «Todo». Lo hecho va a merma, «Hecho y no cobrado»; lo que espera a «Marcha» no se pregunta, lo que ya salió va entero, y lo ya cobrado baja con su cobro. «Era de otra mesa» no es merma.
 
 ### Mover, juntar, dividir y traspasar
 

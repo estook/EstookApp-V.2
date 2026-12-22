@@ -66,6 +66,8 @@ HECHO       La caja 1.10.0 (0179) · M29 · 1 · 1 · Para llevar del local (018
               producto con su gráfica, quién lo deja más barato y los platos que lo notan (0199)
             · Compras · 5 · El pedido en una sola página: se abre relleno, se guarda solo, dos a la vez no se
               pisan, y se envía por WhatsApp, por correo o en PDF (0199)
+            · «¿Ya estaba hecho?» al quitar un plato o anular una mesa: lo hecho y no cobrado va a merma con
+              su motivo, y lo ya cobrado no cuenta dos veces (0199)
             · El IVA de cada plato · 1 · 4 · Reimprimir un pedido para llevar, y los cafés y las copas al final
               de la cuenta (0185)
 AHORA       → M29 · Glovo · 2 (cuando Glovo dé el acceso)

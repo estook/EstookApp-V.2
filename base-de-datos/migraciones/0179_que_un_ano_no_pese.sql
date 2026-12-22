@@ -7,6 +7,7 @@
 --      producto. La usan Hoy, el Panel y todo el Almacén.
 --   2. Cada regla de «esto lo ve quien ve su documento» repasaba **todos los documentos de todas las
 --      empresas**, y en cada uno preguntaba el permiso. «Tickets y facturas» lo hace una docena de veces.
+--      Lo mismo con los platos de cada cobro, que lee «Por producto» de Negocio.
 --
 -- **Nadie ve ni más ni menos que antes**: es la misma respuesta, preguntada por su índice. No se toca
 -- ni un documento, ni un cobro, ni una línea del libro. Va sola: ni la API de antes ni la nueva la
@@ -86,3 +87,15 @@ alter policy rehecho_lo_ve_quien_ve_el_documento on facturacion.rehecho
   using (exists (select 1 from facturacion.documento d where d.id = rehecho.original_id));
 alter policy ticket_sin_internet_lo_ve_quien_ve_el_documento on facturacion.ticket_sin_internet
   using (exists (select 1 from facturacion.documento d where d.id = ticket_sin_internet.documento_id));
+
+-- ═══ 3 · Los platos de cada cobro, igual ═══════════════════════════════════════
+
+alter policy cobro_de_linea_lectura on estook.cobro_de_linea
+  using (exists (select 1 from estook.cobro c where c.id = cobro_de_linea.cobro_id));
+
+-- ═══ 4 · Cuándo se contó cada producto ═════════════════════════════════════════
+
+-- Los recuentos son muy pocos entre todo lo que se vende: con su índice, «Toca contar» no los busca
+-- uno a uno por el libro.
+create index movimiento_recuentos on estook.movimiento_de_stock (producto_id, fecha_operativa)
+ where tipo = 'recuento';

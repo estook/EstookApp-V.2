@@ -418,17 +418,20 @@ async function leerProductos(
                 and m.fecha_operativa >= ${desde}::date
                 and m.fecha_operativa <= ${hoy}::date
            ) as salidas,
-           (
-             select least(
-               ${VENTANA_DE_CONSUMO}::int,
-               coalesce(
-                 (${hoy}::date - min(m.fecha_operativa))::int,
-                 0
-               )
-             )
-               from estook.movimiento_de_stock m
-              where m.producto_id = p.id
-           ) as dias_con_datos,
+           -- Con una línea de antes de la ventana ya son todos sus días: no hace falta leer su historia
+           -- entera para saber cuál fue la primera, que con un año son miles por producto (0203).
+           case
+             when exists (
+               select 1 from estook.movimiento_de_stock m
+                where m.producto_id = p.id
+                  and m.fecha_operativa <= ${hoy}::date - ${VENTANA_DE_CONSUMO}::int
+             ) then ${VENTANA_DE_CONSUMO}::int
+             else coalesce((
+               select (${hoy}::date - min(m.fecha_operativa))::int
+                 from estook.movimiento_de_stock m
+                where m.producto_id = p.id
+             ), 0)
+           end as dias_con_datos,
            -- R2 (0053) · Lo que sale cada día de la semana, en los días enteros de
            -- la ventana: sin hoy, que va a medias. De lunes (1) a domingo (7).
            (
@@ -1795,6 +1798,10 @@ export interface MovimientoDelLibro {
   readonly cobro?: string;
   /** Lo que valía, en céntimos, al coste medio de ese momento. Solo a quien ve dinero. */
   readonly valorCentimos?: number;
+  readonly categoria: string | null;
+  readonly miniatura: string | null;
+  /** Por qué se tiró, si es una merma. */
+  readonly motivoDeMerma?: string;
 }
 
 export const entradaMovimientos = z
@@ -1906,6 +1913,9 @@ export const misMovimientos = consulta<EntradaMovimientos, SalidaMovimientos>({
         anulado: boolean;
         cobro: string | null;
         coste_medio: string;
+        categoria: string | null;
+        miniatura_clave: string | null;
+        motivo_de_merma: string | null;
       }[]
     >`
       -- La línea que revaloró la cámara (0076) no es un ajuste de nada: se dice lo que es.
@@ -1922,18 +1932,23 @@ export const misMovimientos = consulta<EntradaMovimientos, SalidaMovimientos>({
              pe.nombre as quien,
              l.codigo as lote,
              p.es_ejemplo as es_ejemplo,
+             c.nombre as categoria, p.miniatura_clave,
+             m.motivo_de_merma::text as motivo_de_merma,
              m.origen, m.lote_id::text as lote_id,
              m.referencia ->> 'anula' as anula,
              exists (
                select 1 from estook.movimiento_de_stock a
                 where a.referencia ? 'anula' and a.referencia ->> 'anula' = m.id::text
              ) as anulado,
-             -- Lo que restó un cobro de Estook TPV (0149): se junta por cobro en la pantalla.
-             case when m.tipo = 'consumo' and m.origen = 'venta' then m.referencia ->> 'cobro' end
+             -- Lo que restó un cobro de Estook TPV (0149), o un pedido de una plataforma, que no tiene
+             -- cobro (0193): se junta por él en la pantalla.
+             case when m.tipo = 'consumo' and m.origen = 'venta'
+                  then coalesce(m.referencia ->> 'cobro', m.referencia ->> 'reparto') end
                as cobro,
              m.coste_medio_despues::text as coste_medio
         from estook.movimiento_de_stock m
         join estook.producto p on p.id = m.producto_id
+        left join estook.categoria_de_producto c on c.id = p.categoria_id
         left join estook.persona pe on pe.id = m.persona_id
         left join estook.lote l on l.id = m.lote_id
        where p.local_id = ${localId}
@@ -1961,6 +1976,10 @@ export const misMovimientos = consulta<EntradaMovimientos, SalidaMovimientos>({
     `;
 
     const hayMas = filas.length > limite;
+    const fotos = await firmarLasFotos(
+      contexto,
+      filas.slice(0, limite).map((f) => f.miniatura_clave),
+    );
 
     return {
       movimientos: filas.slice(0, limite).map((f) => {
@@ -1978,6 +1997,9 @@ export const misMovimientos = consulta<EntradaMovimientos, SalidaMovimientos>({
           quien: f.quien,
           lote: f.lote,
           esEjemplo: f.es_ejemplo,
+          categoria: f.categoria,
+          miniatura: laFirmada(fotos, f.miniatura_clave),
+          ...(f.motivo_de_merma === null ? {} : { motivoDeMerma: f.motivo_de_merma }),
           ...loDeAnular(f, hoy),
           ...(f.cobro === null ? {} : { cobro: f.cobro }),
         };

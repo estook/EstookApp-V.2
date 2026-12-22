@@ -516,6 +516,67 @@ describe('lo que se lee', () => {
     expect(hamburguesa?.coste).toBe(6 * 224);
   });
 
+  it('Almacén › Ventas: una fila por producto, y en qué platos (0203)', async () => {
+    interface Ventas {
+      platos: number;
+      productos: {
+        id: string;
+        cantidad: number;
+        vendidos: number;
+        valorCentimos?: number | null;
+        platos: { nombre: string; cantidad: number; vendidos: number }[];
+      }[];
+    }
+    const deRosa = losDatos<Ventas>(
+      await api.consultar(rosaEnEstook, 'ventas_del_almacen', { cuando: 'hoy' }),
+    );
+    // Las mismas 6 que en «Por producto»: 9 cobradas, menos las 2 del ticket anulado y la «de más». La
+    // «mal hecha» se cocinó y sigue contando.
+    expect(deRosa.platos).toBe(6);
+    expect(deRosa.productos.find((p) => p.id === carne)).toMatchObject({
+      cantidad: 1080,
+      vendidos: 6,
+      valorCentimos: 1296,
+      platos: [{ nombre: 'Hamburguesa M20', cantidad: 1080, vendidos: 6 }],
+    });
+    // La carne vale más que la cebolla, y va delante.
+    expect(deRosa.productos.map((p) => p.id)).toEqual([carne, cebolla]);
+    // Y cuadra con el libro: lo que ha bajado por ventas, menos lo que ha vuelto.
+    const [libro] = await comoDuena<{ neto: string }>(
+      `select (-sum(cantidad))::text as neto from estook.movimiento_de_stock
+        where producto_id = $1 and tipo = 'consumo' and origen = 'venta'`,
+      [carne],
+    );
+    expect(Number(libro?.neto)).toBe(1080);
+
+    // Un cocinero ve cuánto, y ni un euro.
+    const marcos = await api.entrar('marcos@ejemplo.estook.com');
+    losDatos(await api.ejecutar(marcos, 'cambiar_de_contexto', { local_id: barCentro }));
+    const deMarcos = losDatos<Ventas>(
+      await api.consultar(marcos, 'ventas_del_almacen', { cuando: 'hoy' }),
+    );
+    expect(deMarcos.productos.find((p) => p.id === carne)?.cantidad).toBe(1080);
+    expect(JSON.stringify(deMarcos)).not.toContain('valorCentimos');
+    // Ayer no se vendió nada.
+    expect(
+      losDatos<Ventas>(await api.consultar(rosaEnEstook, 'ventas_del_almacen', { cuando: 'ayer' })),
+    ).toMatchObject({ platos: 0, productos: [] });
+  });
+
+  it('Movimientos, sin lo que restan las ventas; y «Por cobro», solo eso (0203)', async () => {
+    const tipos = async (entrada: Record<string, string>) =>
+      losDatos<{ movimientos: { tipo: string; cobro?: string }[] }>(
+        await api.consultar(rosaEnEstook, 'mis_movimientos', { limite: '200', ...entrada }),
+      ).movimientos;
+    const sinVentas = await tipos({ sin_ventas: 'si' });
+    expect(sinVentas.length).toBeGreaterThan(0);
+    expect(sinVentas.some((m) => m.tipo === 'consumo' || m.cobro !== undefined)).toBe(false);
+    const ventas = await tipos({ tipo: 'venta' });
+    expect(ventas.every((m) => m.cobro !== undefined)).toBe(true);
+    // Entre las dos está todo el libro: no se pierde ninguna línea.
+    expect(sinVentas.length + ventas.length).toBe((await tipos({})).length);
+  });
+
   it('Vendidos sin escandallo: el pulpo, y deja de salir al crearle uno', async () => {
     const antes = losDatos<{ platos: { nombre: string; uds: number }[] }>(
       await api.consultar(rosaEnEstook, 'vendidos_sin_escandallo', {}),

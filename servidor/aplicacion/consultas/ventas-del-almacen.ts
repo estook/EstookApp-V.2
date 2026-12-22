@@ -67,6 +67,8 @@ export interface SalidaVentasDelAlmacen {
   readonly hasta: FechaOperativa;
   readonly hoy: FechaOperativa;
   readonly puedeVerPrecios: boolean;
+  /** Cuántos platos se cobraron: cada uno, una vez. */
+  readonly platos: number;
   readonly productos: readonly ProductoQueSeHaIdo[];
 }
 
@@ -92,9 +94,10 @@ export const ventasDelAlmacen = consulta<{ cuando: CuandoSeVendio }, SalidaVenta
         plato: string;
         foto_del_plato: string | null;
         cantidad: string;
-        vendidos: string;
+        vendidos: number;
         valor: string;
         sin_coste: boolean;
+        platos: number;
       }[]
     >`
       with vueltas as (
@@ -115,22 +118,28 @@ export const ventasDelAlmacen = consulta<{ cuando: CuandoSeVendio }, SalidaVenta
            and m.fecha_operativa between ${desde}::date and ${hasta}::date
            and m.tipo = 'consumo' and m.origen = 'venta' and m.cantidad < 0
       ),
-      por_plato as (
-        select v.producto_id, b.plato_id, min(b.nombre) as nombre,
-               sum(l.value::numeric * v.queda) as cantidad,
-               sum(b.cantidad * v.queda) as vendidos,
-               sum(l.value::numeric * v.queda * v.coste) as valor,
-               bool_or(v.coste = 0) as sin_coste
+      de_cada_plato as materialized (
+        select v.producto_id, b.linea_id, b.plato_id, b.nombre, v.coste,
+               l.value::numeric * v.queda as cantidad, b.cantidad * v.queda as vendidos
           from ventas v
           cross join lateral jsonb_each_text(v.lineas) l
           join estook.linea_bajada b on b.linea_id = l.key::uuid
-         group by v.producto_id, b.plato_id, case when b.plato_id is null then b.nombre end
+      ),
+      por_plato as (
+        select producto_id, plato_id, min(nombre) as nombre, sum(cantidad) as cantidad,
+               sum(vendidos) as vendidos, sum(cantidad * coste) as valor,
+               bool_or(coste = 0) as sin_coste
+          from de_cada_plato
+         group by producto_id, plato_id, case when plato_id is null then nombre end
       )
       select p.id::text as id, p.nombre, c.nombre as categoria, p.miniatura_clave,
              p.unidad_de_uso::text as unidad_de_uso, x.plato_id::text as plato_id,
              coalesce(pl.nombre, x.nombre) as plato, pl.miniatura_clave as foto_del_plato,
-             x.cantidad::text as cantidad, x.vendidos::text as vendidos, x.valor::text as valor,
-             x.sin_coste
+             x.cantidad::text as cantidad, round(x.vendidos)::int as vendidos, x.valor::text as valor,
+             x.sin_coste,
+             -- Cada plato, una vez, aunque lleve varios productos.
+             (select round(sum(u.vendidos)) from (select max(vendidos) as vendidos from de_cada_plato
+                                            group by linea_id) u)::int as platos
         from por_plato x
         join estook.producto p on p.id = x.producto_id
         left join estook.categoria_de_producto c on c.id = p.categoria_id
@@ -163,13 +172,13 @@ export const ventasDelAlmacen = consulta<{ cuando: CuandoSeVendio }, SalidaVenta
         miniatura: laFirmada(fotos, p.miniatura_clave),
         unidadDeUso: p.unidad_de_uso,
         cantidad: Number(suma(suyas.map((f) => f.cantidad)).toFixed(4)),
-        vendidos: Math.round(suma(suyas.map((f) => f.vendidos))),
+        vendidos: suyas.reduce((s, f) => s + f.vendidos, 0),
         platos: suyas.map((f) => ({
           platoId: f.plato_id,
           nombre: f.plato,
           miniatura: laFirmada(fotos, f.foto_del_plato),
           cantidad: Number(Number(f.cantidad).toFixed(4)),
-          vendidos: Math.round(Number(f.vendidos)),
+          vendidos: f.vendidos,
         })),
       };
       return [{ producto, valor }];
@@ -187,6 +196,7 @@ export const ventasDelAlmacen = consulta<{ cuando: CuandoSeVendio }, SalidaVenta
       hasta,
       hoy,
       puedeVerPrecios: conPrecios,
+      platos: filas[0]?.platos ?? 0,
       productos: conSuValor.map(({ producto, valor }) =>
         conPrecios ? { ...producto, valorCentimos: valor } : producto,
       ),

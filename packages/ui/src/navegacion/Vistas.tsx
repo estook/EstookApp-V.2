@@ -75,7 +75,7 @@ export function Vistas({ vistas, activa, alElegir, de }: VistasProps) {
               alElegir(vista.id);
             }}
             className={clases(
-              'inline-flex min-h-[38px] shrink-0 items-center gap-e1 whitespace-nowrap rounded-redondo px-e4',
+              'inline-flex min-h-[38px] shrink-0 items-center gap-e1 whitespace-nowrap rounded-redondo px-e4 max-[359px]:px-[8px]',
               'text-secundario font-medium transition-colors duration-[--rapido]',
               esActiva
                 ? vista.enRojo === true

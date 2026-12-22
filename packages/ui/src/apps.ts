@@ -327,9 +327,14 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
         // movimientos debajo de las gráficas». Se llega por ese botón del Resumen, por
         // «Hacer inventario» de Productos y por el buscador, y su dirección sigue
         // valiendo. Y en el orden que pidió: **Inventario** primero, que es lo que se
-        // hace; el Historial y el Consumo, después. (Historial juntó el 9-oct cinco
-        // pestañas del libro en una; Consumo era «Desviación», 0080.)
-        vistas: vistas('Inventario', 'Historial', 'Consumo'),
+        // hace. (El 9-oct se juntaron cinco pestañas del libro en una; Consumo era «Desviación»,
+        // 0080.) **Las ventas, en su pestaña** desde la 0203: con Estook TPV son cientos de líneas
+        // al día y tapaban lo demás. «Movimientos» conserva su dirección de siempre, `historial`.
+        vistas: [
+          ...vistas('Inventario'),
+          { id: 'historial', nombre: 'Movimientos' },
+          ...vistas('Ventas', 'Consumo'),
+        ],
         fueraDeLaBarra: true,
       },
     ],

@@ -76,6 +76,10 @@ const Movimientos = lazy(async () => {
   const modulo = await import('./Movimientos.tsx');
   return { default: modulo.Movimientos };
 });
+const Ventas = lazy(async () => {
+  const modulo = await import('./Ventas.tsx');
+  return { default: modulo.Ventas };
+});
 
 /**
  * Las mermas, aparte del resto de Movimientos.
@@ -178,9 +182,14 @@ export function Almacen({ destino, vista }: { readonly destino: string; readonly
           <ValorDelAlmacen alAbrirProducto={setProductoAbierto} />
         </Suspense>
       )}
-      {destino === 'movimientos' && vista !== 'inventario' && vista !== 'consumo' && (
-        <Suspense fallback={<Cargando que="el libro de movimientos" forma="lista" lineas={6} />}>
+      {destino === 'movimientos' && vista === 'historial' && (
+        <Suspense fallback={<Cargando que="los movimientos" forma="lista-foto" lineas={6} />}>
           <Movimientos alAbrirProducto={setProductoAbierto} />
+        </Suspense>
+      )}
+      {destino === 'movimientos' && vista === 'ventas' && (
+        <Suspense fallback={<Cargando que="las ventas" forma="lista-foto" lineas={6} />}>
+          <Ventas alAbrirProducto={setProductoAbierto} />
         </Suspense>
       )}
       {destino === 'mermas' && (

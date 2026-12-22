@@ -32,6 +32,11 @@ alter policy rehecho_lo_ve_quien_ve_el_documento on facturacion.rehecho
 alter policy ticket_sin_internet_lo_ve_quien_ve_el_documento on facturacion.ticket_sin_internet
   using (documento_id in (select id from facturacion.documento));
 
+alter policy cobro_de_linea_lectura on estook.cobro_de_linea
+  using (cobro_id in (select id from estook.cobro));
+
+drop index estook.movimiento_recuentos;
+
 drop function facturacion.locales_que_ve();
 
 create or replace view estook.existencias

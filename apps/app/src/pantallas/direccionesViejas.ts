@@ -33,10 +33,10 @@ export function laDireccionDeAhora(ruta: string): string | null {
   if (/^\/(?:almacen|inventario)\/movimientos\/desviacion\/?$/.test(ruta)) {
     return '/almacen/movimientos/consumo';
   }
-  // Todo, Entradas, Salidas, Ventas y Ajustes, de cinco pestañas a una, Historial,
-  // con el tipo de filtro (9-oct).
+  // Todo, Entradas, Salidas y Ajustes, de cuatro pestañas a una, con el tipo de filtro (9-oct).
+  // «Ventas» vuelve a ser una pestaña desde la 0203: su dirección es la suya.
   const delLibro =
-    /^\/(?:almacen|inventario)\/movimientos\/(todo|entradas|salidas|ventas|ajustes)\/?$/.exec(ruta);
+    /^\/(?:almacen|inventario)\/movimientos\/(todo|entradas|salidas|ajustes)\/?$/.exec(ruta);
   if (delLibro !== null) {
     const filtro = delLibro[1] ?? 'todo';
     return filtro === 'todo'

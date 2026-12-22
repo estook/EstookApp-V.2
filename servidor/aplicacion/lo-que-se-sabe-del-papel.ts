@@ -1,4 +1,4 @@
-import { comoLoEscribe, limpiaLaUnidad, type LoAprendido } from '@estook/dominio';
+import { comoLoEscribe, limpiaLaUnidad, numeroDelPapel, type LoAprendido } from '@estook/dominio';
 import type { Contexto } from './contrato.ts';
 
 /**
@@ -98,14 +98,6 @@ export async function loMasQueHaLlegado(
   return new Map(filas.map((f) => [f.producto_id, Number(f.lo_mas)] as const));
 }
 
-/** «A-26/004512», «a26 4512»… Sin signos ni ceros delante: como se compara un número. */
-function comoSeCompara(numero: string): string {
-  return numero
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .replace(/^0+/, '');
-}
-
 export interface AlbaranYaRegistrado {
   readonly id: string;
   readonly numero: string;
@@ -124,7 +116,7 @@ export async function elAlbaranYaRegistrado(
   proveedorId: string,
   numero: string | null,
 ): Promise<AlbaranYaRegistrado | null> {
-  const buscado = comoSeCompara(numero ?? '');
+  const buscado = numeroDelPapel(numero ?? '');
   if (buscado === '') return null;
   const filas = await contexto.sql<
     { id: string; numero: string; fecha: string; quien: string | null }[]

@@ -1,4 +1,10 @@
-import type { ComoVaElMinimo, Comparacion, Incidencia, Puntualidad } from '@estook/dominio';
+import type {
+  ComoVaElMinimo,
+  Comparacion,
+  DondeSeEntrega,
+  Incidencia,
+  Puntualidad,
+} from '@estook/dominio';
 import type { EstadoDeExistencias } from '@estook/dominio';
 import { conUnidadDeUso } from '../almacen/contrato.ts';
 
@@ -242,6 +248,8 @@ export interface UnPedido {
   readonly susProductos?: readonly ProductoDelProveedor[];
   readonly texto: string;
   readonly asunto: string;
+  /** Dónde se entrega, y qué le falta. Opcional: una API sin desplegar no lo trae. */
+  readonly entrega?: DondeSeEntrega;
   readonly proximoReparto: ProximoRepartoDicho | null;
   readonly albaranes: readonly {
     readonly id: string;

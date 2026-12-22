@@ -13,6 +13,7 @@ import {
   incidenciasDe,
   lineaRecibida,
   numeroParaWhatsApp,
+  dondeSeEntrega,
   proximoReparto,
   puntualidad,
   quienLoDejaMejor,
@@ -341,6 +342,33 @@ describe('el pedido escrito para mandarlo', () => {
     expect(texto.startsWith('Hola. Soy de Bar Centro.\nOs hago un pedido, por favor:')).toBe(true);
     // Y sin exclamaciones: el tono de Estook es sereno.
     expect(texto).not.toMatch(/[!¡]/);
+  });
+});
+
+describe('dónde se entrega un pedido', () => {
+  const entera = { direccion: 'Calle Mayor 12', codigoPostal: '28013', poblacion: 'Madrid' };
+
+  it('la calle, y el código postal con la población', () => {
+    expect(dondeSeEntrega(entera)).toEqual({
+      lineas: ['Calle Mayor 12', '28013 Madrid'],
+      falta: null,
+    });
+  });
+
+  it('lo que no está puesto no deja hueco, y se dice qué falta', () => {
+    expect(dondeSeEntrega({ ...entera, codigoPostal: ' ' })).toEqual({
+      lineas: ['Calle Mayor 12', 'Madrid'],
+      falta: 'el código postal',
+    });
+    expect(dondeSeEntrega({ ...entera, codigoPostal: null, poblacion: null })).toEqual({
+      lineas: ['Calle Mayor 12'],
+      falta: 'el código postal y la población',
+    });
+    // Un código postal sin calle no lleva a ninguna puerta.
+    expect(dondeSeEntrega({ ...entera, direccion: null })).toEqual({
+      lineas: [],
+      falta: 'la dirección',
+    });
   });
 });
 

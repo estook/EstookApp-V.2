@@ -20,6 +20,7 @@ import {
   yaEstaCerrado,
   type PedidoBloqueado,
 } from '../compras.ts';
+import { unirASuFactura, type LaFacturaDeEstaCompra } from '../facturas-de-compra.ts';
 import { unirLasHojas } from '../hojas-de-compra.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { comoLista } from '../listas.ts';
@@ -139,6 +140,22 @@ export const entradaRecibirAlbaran = z
     repetido: z.boolean().optional(),
     /** Las hojas leídas de este papel: se guardan 3 meses con la compra (0176). */
     lectura_id: z.string().uuid().optional(),
+    /** Si el papel es la factura: lo que cobra. Se guarda sola en Facturas (0177). */
+    factura: z
+      .object({
+        base_centimos: z.number().int().min(0).max(1_000_000_000).nullable(),
+        total_centimos: z.number().int().min(0).max(1_000_000_000).nullable(),
+        cargos_centimos: z.number().int().min(-100_000_000).max(100_000_000),
+      })
+      .strict()
+      .optional(),
+    /** Su PDF o sus fotos, ya subidos con `guardar_papel_de_factura`: 6 años. */
+    envio_id: z.string().uuid().optional(),
+    /** Se registra desde una factura a la que le faltaba este albarán: se une a ella. */
+    de_la_factura: z
+      .object({ factura_id: z.string().uuid(), numero: z.string().trim().min(1).max(60) })
+      .strict()
+      .optional(),
     lineas: z.array(lineaQueLlega).max(300).optional(),
   })
   .strict()
@@ -164,6 +181,8 @@ export interface SalidaRecibirAlbaran {
   /** «Te han cobrado el aceite por encima de lo pactado.» Solo a quien ve precios. */
   readonly avisos?: readonly string[];
   readonly totalCentimos?: number;
+  /** Su factura, si ha venido con ella o si una la estaba esperando (0177). */
+  readonly factura?: LaFacturaDeEstaCompra | null;
 }
 
 interface LineaDelPedido {
@@ -712,6 +731,18 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
       correlacionId: contexto.correlacionId,
     });
 
+    // Su factura: se guarda sola si ha venido con ella, o se une a la que la esperaba (0199, 25).
+    const suFactura = await unirASuFactura(contexto, proveedor, {
+      albaranId,
+      papel,
+      numero,
+      fecha: delPapel,
+      sumaCentimos: total,
+      loQueCobra: entrada.factura,
+      envioId: entrada.envio_id,
+      deLaFactura: entrada.de_la_factura,
+    });
+
     const incidencias = planeadas
       .filter((p) => p.incidencias.length > 0)
       .map((p) => ({ producto: p.producto.nombre, incidencias: p.incidencias }));
@@ -721,7 +752,7 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
       estadoDelPedido,
       lineas: planeadas.length,
       incidencias,
-      ...(precios.ver ? { precios: frases, avisos, totalCentimos: total } : {}),
+      ...(precios.ver ? { precios: frases, avisos, totalCentimos: total, factura: suFactura } : {}),
     };
   },
 });

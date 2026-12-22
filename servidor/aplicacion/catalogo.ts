@@ -233,7 +233,15 @@ import {
 import { cambiarProveedor, crearProveedor } from './comandos/proveedores.ts';
 import { cambiarPedido, cancelarPedido, crearPedido, enviarPedido } from './comandos/pedidos.ts';
 import { devolverAlProveedor, recibirAlbaran } from './comandos/recibir.ts';
-import { conciliarFactura, registrarFactura } from './comandos/facturas.ts';
+import {
+  conciliarFactura,
+  guardarPapelDeFactura,
+  quitarFactura,
+  reclamarFactura,
+  registrarFactura,
+  resolverFactura,
+} from './comandos/facturas.ts';
+import { leerFacturaConFogon } from './comandos/leer-factura.ts';
 import { dejarDePactar, pactarPrecio } from './comandos/pactado.ts';
 import { congelar, descongelar, quitarLote } from './comandos/lotes.ts';
 import { guardarPreciosConIva, quitarIvaALosPrecios } from './comandos/precios-con-iva.ts';
@@ -244,13 +252,13 @@ import {
   sugerenciaDePedido,
   unPedido,
 } from './consultas/pedidos.ts';
+import { misAlbaranes, unAlbaran } from './consultas/albaranes.ts';
 import {
-  misAlbaranes,
+  compraEnPdf,
   misFacturas,
   paraConciliar,
-  unAlbaran,
   unaFactura,
-} from './consultas/albaranes.ts';
+} from './consultas/facturas-de-compra.ts';
 import { aQuienSeCompra, loDeSiempre } from './consultas/registrar.ts';
 import { compararPrecios, unProveedor } from './consultas/proveedores.ts';
 import { loQueViene } from './consultas/calendario.ts';
@@ -870,6 +878,7 @@ export const catalogo = {
     [loDeSiempre.nombre]: loDeSiempre,
     [misAlbaranes.nombre]: misAlbaranes,
     [unAlbaran.nombre]: unAlbaran,
+    [compraEnPdf.nombre]: compraEnPdf,
     [misFacturas.nombre]: misFacturas,
     [unaFactura.nombre]: unaFactura,
     [paraConciliar.nombre]: paraConciliar,
@@ -1291,6 +1300,10 @@ export const catalogo = {
     [devolverAlProveedor.nombre]: devolverAlProveedor,
     [registrarFactura.nombre]: registrarFactura,
     [conciliarFactura.nombre]: conciliarFactura,
+    [guardarPapelDeFactura.nombre]: guardarPapelDeFactura,
+    [reclamarFactura.nombre]: reclamarFactura,
+    [resolverFactura.nombre]: resolverFactura,
+    [quitarFactura.nombre]: quitarFactura,
     [pactarPrecio.nombre]: pactarPrecio,
     [dejarDePactar.nombre]: dejarDePactar,
 
@@ -1565,6 +1578,7 @@ export const catalogo = {
     [escribirLosPasosConFogon.nombre]: escribirLosPasosConFogon,
     // Fogón 1 · 2 (0098): leer el albarán, el Z y la merma.
     [leerAlbaranConFogon.nombre]: leerAlbaranConFogon,
+    [leerFacturaConFogon.nombre]: leerFacturaConFogon,
     [leerElCierreConFogon.nombre]: leerElCierreConFogon,
     [leerLaMermaConFogon.nombre]: leerLaMermaConFogon,
     // Fogón 1 · 3 (0098): revisar los datos y los borradores.

@@ -234,6 +234,32 @@ export function claveDeLaHoja(
   return `${CUBO_DE_LAS_COMPRAS}/${localId}/${lecturaId}/hoja-${String(pagina)}.${extension}`;
 }
 
+// ── El papel de una factura de compra (0199, apartado 25; migración 0177) ──────
+
+/** Privado, y aparte del de las hojas: aquí se guarda 6 años, y allí 3 meses. */
+export const CUBO_DE_LAS_FACTURAS = 'facturas-de-compra';
+
+/** Lo que pesa como mucho cada fichero. El mismo tope que un documento del chat. */
+export const TOPE_DEL_PAPEL_DE_FACTURA = 10 * 1024 * 1024;
+
+/** El PDF **tal como llegó**, y las fotos en los tipos que se saben enseñar. */
+export const TIPOS_DEL_PAPEL_DE_FACTURA: Readonly<Record<string, string>> = {
+  'application/pdf': 'pdf',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
+/** Dentro de la carpeta de su local: la base comprueba que empiece por ella (0177). */
+export function claveDelPapelDeFactura(
+  localId: string,
+  envioId: string,
+  pagina: number,
+  extension: string,
+): string {
+  return `${CUBO_DE_LAS_FACTURAS}/${localId}/${envioId}/papel-${String(pagina)}.${extension}`;
+}
+
 // ── El de verdad · Supabase Storage ──────────────────────────────────────────
 
 /**

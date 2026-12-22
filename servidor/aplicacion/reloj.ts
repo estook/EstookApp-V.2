@@ -23,6 +23,7 @@ import { hacerLaFotoDelUso } from './clientes.ts';
 import { MESES_QUE_SE_GUARDA_UN_CLIENTE, limpiarLoDeLasReservas } from './clientes-del-local.ts';
 import { limpiarLoDeGlovo } from './glovo.ts';
 import { borrarLasHojasCaducadas } from './hojas-de-compra.ts';
+import { borrarLosPapelesCaducados } from './papel-de-factura.ts';
 import { limpiarLoDeUber } from './uber-eats.ts';
 import { mandarElCorreoDelLunes, traerLoCobradoDeAntes } from './ventas.ts';
 import { loQueAvisaElReloj } from './lo-que-avisa-el-reloj.ts';
@@ -256,6 +257,11 @@ export async function latir(
     // día siguiente; las registradas, a los 3 meses. Los datos de la compra se quedan.
     await sinPararElReloj(contexto, 'borrar las hojas de las compras', () =>
       borrarLasHojasCaducadas(contexto),
+    );
+    // Cada hora, el papel de las facturas de compra (0177): el que se subió y no se guardó, al día
+    // siguiente; el guardado, a los 6 años; el de una factura quitada, a los 30 días.
+    await sinPararElReloj(contexto, 'borrar el papel de las facturas', () =>
+      borrarLosPapelesCaducados(contexto),
     );
     await sinPararElReloj(contexto, 'mandar lo del móvil', () => mandarLoDelMovil(contexto));
 

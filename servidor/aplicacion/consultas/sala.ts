@@ -710,6 +710,8 @@ export interface PlatoDeLaCuenta {
   readonly paraHacienda: CategoriaFiscal | null;
   /** Su precio de carta: con él se reparte un menú para llevar (art. 79.Dos). Nulo, sin plato. */
   readonly precioDeCartaCentimos: number | null;
+  /** Quitado o cambiado: cuántas estaban hechas y han ido a merma (0199, 27). */
+  readonly hechas: number | null;
 }
 
 export interface SalidaLaMesa {
@@ -827,6 +829,7 @@ export const laMesa = consulta<{ cuenta_id: string }, SalidaLaMesa>({
         paraHacienda: laCategoriaDeLaLinea(l, sonLos),
         precioDeCartaCentimos:
           l.plato_id === null ? null : (sonLos.get(l.plato_id)?.precioDeCarta ?? null),
+        hechas: l.hechas,
       })),
       pases: pases.map((p) => ({
         numero: p.numero,
@@ -1266,6 +1269,8 @@ export interface PlatoDeLaSala {
   readonly nombre: string;
   readonly precioCentimos: number;
   readonly miniatura: string | null;
+  /** La grande: la cabecera del plato, al tocarlo en la mesa (0199, 27). */
+  readonly foto: string | null;
   readonly agotado: boolean;
   /** Los puestos a mano y los que trae su receta, juntos: la sala no distingue. */
   readonly alergenos: readonly string[];
@@ -1438,6 +1443,7 @@ export const laCartaDeLaSala = consulta<Record<string, never>, SalidaLaCartaDeLa
       nombre: p.nombre,
       precioCentimos: p.precioCentimos ?? 0,
       miniatura: p.miniatura,
+      foto: p.foto,
       paraHacienda: queEs(p.id, p.nombre),
       agotado: p.agotado !== null,
       alergenos: [...new Set([...p.alergenos, ...p.alergenosDeLaReceta])],

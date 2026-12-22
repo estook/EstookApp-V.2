@@ -100,6 +100,8 @@ export interface FilaDeLinea {
   readonly cambiada_por: string | null;
   /** En el plato cambiado ya mandado: si estaba hecho (y se fue a merma). */
   readonly estaba_hecho: boolean | null;
+  /** Cuántas unidades estaban hechas (0199, 27). Nulo: no se preguntó, o la base aún no lo guarda. */
+  readonly hechas: number | null;
 }
 
 export interface FilaDePase {
@@ -178,7 +180,9 @@ export async function losPlatos(
            to_char(l.vuelve_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as vuelve_en,
            l.motivo_de_vuelve, l.opciones, l.peso_gramos, l.alergenos,
            l.salio_por::text as salio_por, l.quitada_por::text as quitada_por, l.servida_en_sala,
-           l.cambio_de, l.cambiada_por::text as cambiada_por, l.estaba_hecho
+           l.cambio_de, l.cambiada_por::text as cambiada_por, l.estaba_hecho,
+           -- De la fila entera: con la API antes que la 0178 no hay columna (lección 225).
+           (to_jsonb(l) ->> 'hechas')::integer as hechas
       from estook.linea_de_cuenta l
      where l.cuenta_id = any (${comoLista(cuentaIds)}::text::uuid[])
      order by l.pedida_en, l.id

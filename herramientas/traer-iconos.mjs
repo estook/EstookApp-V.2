@@ -279,6 +279,17 @@ const ICONOS = {
   bluetooth: 'Bluetooth',
   wifi: 'Wifi',
   'circle-help': 'Ayuda',
+  // «¿Ya estaba hecho?» (0199, 27): por qué se quita un plato o se anula una mesa, cada motivo con su
+  // dibujo, para no tener que leerlo en pleno servicio.
+  'thumbs-down': 'NoGusta',
+  'receipt-text': 'NoPedido',
+  'clock-alert': 'Tarda',
+  frown: 'Disgusto',
+  'pencil-line': 'Escribir',
+  'package-check': 'SinEmpezar',
+  wallet: 'Cartera',
+  hourglass: 'Esperando',
+  'corner-up-left': 'Devolver',
 };
 
 async function traer(nombre) {

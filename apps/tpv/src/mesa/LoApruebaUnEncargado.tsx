@@ -33,6 +33,14 @@ export function LoApruebaUnEncargado({
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
 
+  // **Por encima de todo, también de otra hoja** (0199, 27): una hoja abierta va en la capa de arriba del
+  // navegador y tapaba esta ventana. En el móvil, con el pedido abierto, el PIN no se podía ni tocar.
+  const ventana = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialogo = ventana.current;
+    if (dialogo !== null && !dialogo.open) dialogo.showModal();
+  }, []);
+
   const cancelar = useRef(alCancelar);
   cancelar.current = alCancelar;
   useEffect(() => {
@@ -81,13 +89,17 @@ export function LoApruebaUnEncargado({
   // En el cuerpo de la página, como Cobrar: abierto desde la columna de cristal del plano, lo «fijo»
   // quedaba encerrado en la columna (Richi, 4-dic).
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-fondo/80 p-e4">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Lo aprueba un encargado"
-        className="flex w-full max-w-[52rem] flex-col overflow-hidden rounded-mayor border border-borde bg-superficie md:flex-row"
-      >
+    <dialog
+      ref={ventana}
+      aria-label="Lo aprueba un encargado"
+      // «Esc» la cancela, como «No quitarlo».
+      onCancel={(e) => {
+        e.preventDefault();
+        alCancelar();
+      }}
+      className="fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center overflow-y-auto bg-fondo/80 p-e4 text-texto"
+    >
+      <div className="m-auto flex w-full max-w-[52rem] flex-col overflow-hidden rounded-mayor border border-borde bg-superficie md:flex-row">
         <div className="flex flex-1 flex-col gap-e4 p-e5">
           <span className="self-start rounded-redondo bg-naranja px-e3 py-e1 text-secundario font-bold text-sobre-naranja">
             Lo aprueba un encargado
@@ -119,7 +131,7 @@ export function LoApruebaUnEncargado({
           </span>
         </div>
       </div>
-    </div>,
+    </dialog>,
     document.body,
   );
 }

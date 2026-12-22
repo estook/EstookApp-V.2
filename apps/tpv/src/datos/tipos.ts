@@ -246,6 +246,8 @@ export interface PlatoDeLaCuenta {
   readonly paraHacienda?: CategoriaFiscal | null;
   /** Su precio de carta, para repartir un menú para llevar. Una API de antes no lo dice. */
   readonly precioDeCartaCentimos?: number | null;
+  /** Quitado o cambiado: cuántas estaban hechas (0199, 27). Una API de antes no lo dice. */
+  readonly hechas?: number | null;
 }
 
 export interface LaMesa {
@@ -289,6 +291,8 @@ export interface PlatoDeLaSala {
   readonly nombre: string;
   readonly precioCentimos: number;
   readonly miniatura: string | null;
+  /** La grande, para la cabecera del plato (0199, 27). Una API de antes no la dice. */
+  readonly foto?: string | null;
   readonly agotado: boolean;
   readonly alergenos: readonly string[];
   /** Lo que vale en su botón: lo suyo, o lo de su página (T3, Anexo 11.11). */

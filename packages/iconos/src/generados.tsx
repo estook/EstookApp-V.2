@@ -206,6 +206,12 @@ export const IconoReloj = crearIcono(
   '<circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />',
 );
 
+/** Lucide `clock-alert` */
+export const IconoTarda = crearIcono(
+  'clock-alert',
+  '<path d="M12 6v6l4 2" /><path d="M16 21.16a10 10 0 1 1 5-13.516" /><path d="M20 11.5v6" /><path d="M20 21.5h.01" />',
+);
+
 /** Lucide `coffee` */
 export const IconoCafe = crearIcono(
   'coffee',
@@ -222,6 +228,12 @@ export const IconoGalleta = crearIcono(
 export const IconoOlla = crearIcono(
   'cooking-pot',
   '<path d="M2 12h20" /><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" /><path d="m4 8 16-4" /><path d="m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8" />',
+);
+
+/** Lucide `corner-up-left` */
+export const IconoDevolver = crearIcono(
+  'corner-up-left',
+  '<polyline points="9 14 4 9 9 4" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" />',
 );
 
 /** Lucide `credit-card` */
@@ -314,6 +326,12 @@ export const IconoFogon = crearIcono(
   '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />',
 );
 
+/** Lucide `frown` */
+export const IconoDisgusto = crearIcono(
+  'frown',
+  '<circle cx="12" cy="12" r="10" /><path d="M16 16s-1.5-2-4-2-4 2-4 2" /><line x1="9" x2="9.01" y1="9" y2="9" /><line x1="15" x2="15.01" y1="9" y2="9" />',
+);
+
 /** Lucide `glass-water` */
 export const IconoAgua = crearIcono(
   'glass-water',
@@ -342,6 +360,12 @@ export const IconoEmbutido = crearIcono(
 export const IconoHistorial = crearIcono(
   'history',
   '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" />',
+);
+
+/** Lucide `hourglass` */
+export const IconoEsperando = crearIcono(
+  'hourglass',
+  '<path d="M5 22h14" /><path d="M5 2h14" /><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" /><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />',
 );
 
 /** Lucide `house` */
@@ -518,6 +542,12 @@ export const IconoAlmacen = crearIcono(
   '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /><path d="M12 22V12" /><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7" /><path d="m7.5 4.27 9 5.15" />',
 );
 
+/** Lucide `package-check` */
+export const IconoSinEmpezar = crearIcono(
+  'package-check',
+  '<path d="m16 16 2 2 4-4" /><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14" /><path d="m7.5 4.27 9 5.15" /><polyline points="3.29 7 12 12 20.71 7" /><line x1="12" x2="12" y1="22" y2="12" />',
+);
+
 /** Lucide `palette` */
 export const IconoColor = crearIcono(
   'palette',
@@ -554,6 +584,12 @@ export const IconoEditar = crearIcono(
   '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" />',
 );
 
+/** Lucide `pencil-line` */
+export const IconoEscribir = crearIcono(
+  'pencil-line',
+  '<path d="M12 20h9" /><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z" /><path d="m15 5 3 3" />',
+);
+
 /** Lucide `pin` */
 export const IconoTablon = crearIcono(
   'pin',
@@ -582,6 +618,12 @@ export const IconoImprimir = crearIcono(
 export const IconoCuenta = crearIcono(
   'receipt-euro',
   '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" /><path d="M8 12h5" /><path d="M16 9.5a4 4 0 1 0 0 5.2" />',
+);
+
+/** Lucide `receipt-text` */
+export const IconoNoPedido = crearIcono(
+  'receipt-text',
+  '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" /><path d="M14 8H8" /><path d="M16 12H8" /><path d="M13 16H8" />',
 );
 
 /** Lucide `replace` */
@@ -740,6 +782,12 @@ export const IconoEtiqueta = crearIcono(
   '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" /><circle cx="7.5" cy="7.5" r=".5" />',
 );
 
+/** Lucide `thumbs-down` */
+export const IconoNoGusta = crearIcono(
+  'thumbs-down',
+  '<path d="M17 14V2" /><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z" />',
+);
+
 /** Lucide `trash-2` */
 export const IconoBorrar = crearIcono(
   'trash-2',
@@ -816,6 +864,12 @@ export const IconoComiendo = crearIcono(
 export const IconoCubiertos = crearIcono(
   'utensils-crossed',
   '<path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8" /><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7" /><path d="m2.1 21.8 6.4-6.3" /><path d="m19 5-7 7" />',
+);
+
+/** Lucide `wallet` */
+export const IconoCartera = crearIcono(
+  'wallet',
+  '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />',
 );
 
 /** Lucide `wheat` */

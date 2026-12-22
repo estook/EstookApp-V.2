@@ -46,6 +46,8 @@ import { comoLineasNuevas, loQueSeRepite, loUltimoPedido } from '../logica/repet
 import { LaCuenta } from './LaCuenta.tsx';
 import { LoServido } from './LoServido.tsx';
 import { LiberarLaMesa } from './LiberarLaMesa.tsx';
+import { AnularLaMesa } from './AnularLaMesa.tsx';
+import { SE_FUERON_SIN_PAGAR } from '../logica/loHecho.ts';
 import { LA_COCINA_NO_HA_ACABADO, LaListaDeLaCocina } from '../llevar/LaCocinaNoHaAcabado.tsx';
 import { loQueLaCocinaNoHaTachado } from '../llevar/logica.ts';
 import { Cobrar } from '../caja/Cobrar.tsx';
@@ -86,7 +88,6 @@ export type PasoDeLaMesa =
   | 'personas'
   | 'alergias'
   | 'liberar'
-  | 'anular'
   | 'servido'
   | 'cobrar'
   | 'cobrar_pendiente'
@@ -100,7 +101,6 @@ const VUELVE_A: Readonly<Partial<Record<PasoDeLaMesa, PasoDeLaMesa>>> = {
   personas: 'mas',
   alergias: 'mas',
   liberar: 'mas',
-  anular: 'mas',
 };
 
 /**
@@ -192,6 +192,8 @@ export function OpcionesDeLaMesa({
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
   const [haciendo, setHaciendo] = useState(false);
   const [texto, setTexto] = useState('');
+  /** Anulando la mesa, en su ventana (0199, 27), con el motivo ya puesto si se fueron sin pagar. */
+  const [anulando, setAnulando] = useState<string | null>(null);
   const alergias = cuenta.alergias ?? [];
   const [marcadas, setMarcadas] = useState<readonly string[]>(alergias);
   // Guardarlas en la ficha de su cliente: solo con su sí (son datos de salud; Richi, 26-nov).
@@ -499,6 +501,32 @@ export function OpcionesDeLaMesa({
     );
   }
 
+  const anular =
+    anulando === null ? null : (
+      <AnularLaMesa
+        titulo={cuenta.titulo}
+        personas={cuenta.personas}
+        totalCentimos={cuenta.totalCentimos}
+        mesa={mesa.data}
+        carta={carta.data}
+        motivoPuesto={anulando}
+        haciendo={haciendo}
+        fallo={fallo}
+        alAnular={(motivo, loHecho) => {
+          void hacer('anular_mesa', { cuenta_id: cuenta.cuentaId, motivo, ...loHecho }, () => {
+            alCerrar();
+            irAlPlano();
+          });
+        }}
+        alCerrar={() => {
+          setFallo(null);
+          setAnulando(null);
+        }}
+      />
+    );
+  // En su ventana, y no una encima de otra; en la columna del PC, la mesa sigue detrás.
+  if (anular !== null && !enLinea) return anular;
+
   return (
     <LaHojaDeLaMesa
       enLinea={enLinea}
@@ -534,7 +562,7 @@ export function OpcionesDeLaMesa({
         </p>
       )}
 
-      {fallo !== null && (
+      {fallo !== null && anulando === null && (
         <div className="mb-e4">
           <ErrorEnCristiano error={fallo} />
         </div>
@@ -765,7 +793,8 @@ export function OpcionesDeLaMesa({
               texto="Anular la mesa"
               peligro
               onClick={() => {
-                setPaso('anular');
+                setFallo(null);
+                setAnulando('');
               }}
             />
           )}
@@ -951,11 +980,11 @@ export function OpcionesDeLaMesa({
             {esJefe && (
               <Boton
                 onClick={() => {
-                  setTexto('');
-                  setPaso('anular');
+                  setFallo(null);
+                  setAnulando(SE_FUERON_SIN_PAGAR);
                 }}
               >
-                Se fueron sin pagar
+                {SE_FUERON_SIN_PAGAR}
               </Boton>
             )}
             {cobra && (
@@ -1007,27 +1036,7 @@ export function OpcionesDeLaMesa({
           alVolver={volver}
         />
       )}
-
-      {paso === 'anular' && (
-        <Escribir
-          etiqueta="¿Por qué se anula?"
-          valor={texto}
-          alCambiar={setTexto}
-          ejemplo="O escríbelo"
-          alVolver={volver}
-          haciendo={haciendo}
-          boton="Anular la mesa"
-          peligro
-          minimo={3}
-          sugerencias={MOTIVOS_DE_ANULAR}
-          alGuardar={() => {
-            void hacer('anular_mesa', { cuenta_id: cuenta.cuentaId, motivo: texto.trim() }, () => {
-              alCerrar();
-              irAlPlano();
-            });
-          }}
-        />
-      )}
+      {anular}
     </LaHojaDeLaMesa>
   );
 }
@@ -1304,12 +1313,6 @@ function Elegir({
   );
 }
 
-/**
- * Por qué se anula una mesa, de un toque (la pausa del 8-nov, 0142): así Negocio › Informes puede
- * contar las mesas que se fueron, y el camarero no teclea en pleno servicio. Se puede escribir otro.
- */
-const MOTIVOS_DE_ANULAR = ['Se fueron sin pedir', 'Se fueron esperando', 'Se abrió por error'];
-
 function Escribir({
   etiqueta,
   valor,
@@ -1319,9 +1322,6 @@ function Escribir({
   alGuardar,
   haciendo,
   boton,
-  peligro = false,
-  minimo = 0,
-  sugerencias = [],
 }: {
   readonly etiqueta: string;
   readonly valor: string;
@@ -1331,35 +1331,9 @@ function Escribir({
   readonly alGuardar: () => void;
   readonly haciendo: boolean;
   readonly boton: string;
-  readonly peligro?: boolean;
-  readonly minimo?: number;
-  /** Los motivos de siempre, de un toque: lo escrito se puede cambiar después. */
-  readonly sugerencias?: readonly string[];
 }) {
   return (
     <div className="flex flex-col gap-e4">
-      {sugerencias.length > 0 && (
-        <div className="flex flex-wrap gap-e2" role="group" aria-label="Los motivos de siempre">
-          {sugerencias.map((motivo) => (
-            <button
-              key={motivo}
-              type="button"
-              aria-pressed={valor === motivo}
-              onClick={() => {
-                alCambiar(motivo);
-              }}
-              className={[
-                'min-h-toque rounded-redondo border px-e4 text-cuerpo font-semibold',
-                valor === motivo
-                  ? 'border-naranja bg-naranja-suave text-texto'
-                  : 'border-borde bg-superficie text-texto-suave',
-              ].join(' ')}
-            >
-              {motivo}
-            </button>
-          ))}
-        </div>
-      )}
       <Envoltorio id="texto-de-la-mesa" etiqueta={etiqueta}>
         <textarea
           id="texto-de-la-mesa"
@@ -1374,12 +1348,7 @@ function Escribir({
         />
       </Envoltorio>
       <Botonera alVolver={alVolver}>
-        <Boton
-          tono={peligro ? 'peligro' : 'principal'}
-          disabled={valor.trim().length < minimo}
-          cargando={haciendo}
-          onClick={alGuardar}
-        >
+        <Boton tono="principal" cargando={haciendo} onClick={alGuardar}>
           {boton}
         </Boton>
       </Botonera>

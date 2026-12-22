@@ -350,13 +350,7 @@ async function bajarLasLineas(
   if (lineas.length === 0) return;
   const { titulo, cuando, jornada } = de;
   const libro = await elLibroQueBaja(contexto, localId);
-  const aPeso = new Set(
-    (
-      await contexto.sql<{ id: string }[]>`
-        select id::text as id from estook.plato where local_id = ${localId}::uuid and a_peso
-      `
-    ).map((f) => f.id),
-  );
+  const aPeso = await losPlatosAPeso(contexto, localId);
 
   // ── Lo de cada plato, y lo de cada producto sumando los platos ─────────────────────
   const deCadaLinea = new Map<
@@ -633,6 +627,114 @@ async function deshacerUnReparto(
   `;
 }
 
+// ═══ Lo hecho y no cobrado (0199, 27) ═══════════════════════════════════════════════
+
+/** Un plato de la cuenta y cuántas de sus unidades estaban hechas. */
+export interface LoHechoDeUnaLinea {
+  readonly linea: {
+    readonly id: string;
+    readonly plato_id: string | null;
+    readonly nombre: string;
+    readonly peso_gramos: number | null;
+    /** Lo elegido al pedir, congelado en la línea: «sin cebolla» no gasta cebolla. */
+    readonly opciones: unknown;
+  };
+  readonly cuantas: number;
+}
+
+/**
+ * **Lo que ya estaba hecho y no se cobra, a merma**: al quitar un plato, al cambiarlo (0132) y al anular
+ * una mesa. Como baja lo vendido: lo que lleva su escandallo, con lo elegido al pedir, y **aunque el
+ * almacén diga que no queda** (se gastó igual; que conste en negativo es la pista de que falta algo por
+ * apuntar). Un movimiento por producto, en orden de id: dos a la vez no se cruzan.
+ *
+ * **Nada para el servicio**: va en un punto de guardado aparte. Si falla —una receta rara, o la API antes
+ * que la 0178—, el plato se quita igual, queda dicho que estaba hecho y el fallo se apunta en Sentry.
+ *
+ * Devuelve cuántos productos ha apuntado.
+ */
+export async function aMermaLoHecho(
+  contexto: Contexto,
+  localId: string,
+  hecho: readonly LoHechoDeUnaLinea[],
+  lo: { readonly motivo: 'hecho_y_no_cobrado' | 'cambio_del_cliente'; readonly donde: string },
+): Promise<number> {
+  if (hecho.length === 0) return 0;
+  try {
+    return await enUnPuntoDeGuardado(contexto, (aparte) =>
+      // Como el sistema (0178): quien lo quita no tiene por qué llevar las mermas.
+      enNombreDelSistema(aparte, () => apuntarLoHecho(aparte, localId, hecho, lo)),
+    );
+  } catch (fallo) {
+    await apuntarUnFallo(fallo, {
+      mensaje: 'lo hecho y no cobrado no se ha apuntado en merma',
+      correlacionId: contexto.correlacionId,
+      extra: { motivo: lo.motivo, lineas: hecho.map((h) => h.linea.id).join(', ') },
+    });
+    return 0;
+  }
+}
+
+async function apuntarLoHecho(
+  contexto: Contexto,
+  localId: string,
+  hecho: readonly LoHechoDeUnaLinea[],
+  lo: { readonly motivo: 'hecho_y_no_cobrado' | 'cambio_del_cliente'; readonly donde: string },
+): Promise<number> {
+  await contexto.sql`
+    update estook.linea_de_cuenta l
+       set hechas = least(x.cuantas, l.cantidad)
+      from jsonb_to_recordset(${JSON.stringify(
+        hecho.map((h) => ({ id: h.linea.id, cuantas: h.cuantas })),
+      )}::text::jsonb) as x(id uuid, cuantas integer)
+     where l.id = x.id and l.local_id = ${localId}::uuid
+  `;
+  const deVerdad = hecho.filter((h) => h.cuantas > 0 && h.linea.plato_id !== null);
+  if (deVerdad.length === 0) return 0;
+
+  const libro = await elLibroQueBaja(contexto, localId);
+  const aPeso = await losPlatosAPeso(contexto, localId);
+  const porProducto = new Map<string, { total: number; platos: string[] }>();
+  for (const { linea, cuantas } of deVerdad) {
+    const platoId = linea.plato_id ?? '';
+    const receta = libro.recetaDelPlato.get(platoId);
+    const baja = loQueBajaUnPlato(
+      {
+        cantidad: cuantas,
+        receta: receta === undefined ? null : { lineas: receta.lineas, raciones: receta.raciones },
+        aPeso: aPeso.has(platoId),
+        pesoGramos: linea.peso_gramos,
+        opciones: lasOpciones(linea.opciones),
+      },
+      libro.libro,
+    );
+    for (const [productoId, cuanto] of baja.porProducto) {
+      const suyo = porProducto.get(productoId) ?? { total: 0, platos: [] };
+      suyo.total += cuanto;
+      suyo.platos.push(`${String(cuantas)} ${linea.nombre}`);
+      porProducto.set(productoId, suyo);
+    }
+  }
+
+  let apuntados = 0;
+  for (const productoId of [...porProducto.keys()].sort()) {
+    const suyo = porProducto.get(productoId);
+    const cuanto = Number((suyo?.total ?? 0).toFixed(4));
+    if (suyo === undefined || cuanto <= 0) continue;
+    const producto = await elProductoBloqueado(contexto, productoId);
+    const hay = await loQueHay(contexto, producto.id);
+    await apuntarUnaMerma(contexto, producto, {
+      cuanto,
+      motivo: lo.motivo,
+      detalle: `${lo.donde} · ${suyo.platos.join(', ')}`.slice(0, 400),
+      costeMilesimas: hay.coste,
+      origen: 'sala',
+    });
+    apuntados += 1;
+  }
+  return apuntados;
+}
+
 /** Un objeto leído de la base, para mirar sus campos sin fiarse de su forma. */
 function comoObjeto(valor: unknown): Readonly<Record<string, unknown>> | null {
   return typeof valor === 'object' && valor !== null ? (valor as Record<string, unknown>) : null;
@@ -656,6 +758,14 @@ function lasOpciones(opciones: unknown): OpcionQueBaja[] {
       quita: typeof quita === 'string' ? quita : null,
     };
   });
+}
+
+/** Los platos que se venden a peso: su escandallo es para un kilo. */
+async function losPlatosAPeso(contexto: Contexto, localId: string): Promise<ReadonlySet<string>> {
+  const filas = await contexto.sql<{ id: string }[]>`
+    select id::text as id from estook.plato where local_id = ${localId}::uuid and a_peso
+  `;
+  return new Set(filas.map((f) => f.id));
 }
 
 /** Las recetas, las elaboraciones y los productos con su unidad. */

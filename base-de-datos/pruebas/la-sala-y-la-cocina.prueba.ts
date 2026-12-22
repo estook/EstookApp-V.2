@@ -1976,6 +1976,218 @@ describe('servido y cambiar un plato (R2 · 2, 0132)', () => {
     ).rows;
     expect(filas[0]?.despues).toMatchObject({ de: '1 Pollo asado', a: '1 Entrecot' });
   });
+
+  // ── «¿Ya estaba hecho?», al quitar y al anular (0199, 27) ──
+
+  /** Un producto con existencias, para saber qué baja. */
+  const unProducto = async (nombre: string, hay: number): Promise<string> =>
+    losDatos<{ productoId: string }>(
+      await api.ejecutar(rosa, 'crear_producto', {
+        nombre,
+        unidad_de_uso: 'ud',
+        zona: 'cocina',
+        cantidad_inicial: hay,
+        precio_centimos: 100,
+      }),
+    ).productoId;
+
+  const lasMermasDe = async (producto: string) =>
+    (
+      await base.bd.query<{ cantidad: string; por: string; motivo: string; queda: string }>(
+        `select cantidad::float8::text as cantidad, motivo_de_merma::text as por, motivo,
+                cantidad_despues::float8::text as queda
+           from estook.movimiento_de_stock where producto_id = $1 and tipo = 'merma' order by id`,
+        [producto],
+      )
+    ).rows;
+
+  let filete = '';
+
+  it('quitar un plato: lo que estaba hecho va a merma, «Hecho y no cobrado», y lo demás no', async () => {
+    filete = await unProducto('Filete', 3);
+    losDatos(
+      await api.ejecutar(rosa, 'guardar_ficha', {
+        plato_id: plato['Entrecot'],
+        version: 0,
+        lineas: [{ producto_id: filete, cantidad: 1, unidad: 'ud' }],
+        pasos: [],
+      }),
+    );
+    const entrecot = crypto.randomUUID();
+    const barra = await unaBarra('Quitar', [
+      { id: entrecot, plato_id: plato['Entrecot'], cantidad: 2, pase: 1 },
+    ]);
+    expect(
+      losDatos(
+        await api.ejecutar(rosaTpv, 'quitar_plato', {
+          linea_id: entrecot,
+          motivo: 'No lo quieren',
+          hechas: [{ linea_id: entrecot, cuantas: 1 }],
+        }),
+      ),
+    ).toEqual({ lineaId: entrecot, borrado: false, aMerma: 1 });
+    expect(await lasMermasDe(filete)).toEqual([
+      {
+        cantidad: '-1',
+        por: 'hecho_y_no_cobrado',
+        motivo: 'Barra · Quitar · 1 Entrecot',
+        queda: '2',
+      },
+    ]);
+    // La mesa lo dice, y la cuenta ya no lo cobra.
+    const platos = (await laMesa(barra)).platos as unknown as { id: string; hechas: number }[];
+    expect(platos.find((p) => p.id === entrecot)).toMatchObject({ estado: 'quitado', hechas: 1 });
+    expect((await laMesa(barra)).totalCentimos).toBe(0);
+  });
+
+  it('un TPV de antes no lo dice: se quita como siempre, sin apuntar nada', async () => {
+    const entrecot = crypto.randomUUID();
+    const barra = await unaBarra('De antes', [
+      { id: entrecot, plato_id: plato['Entrecot'], pase: 1 },
+    ]);
+    expect(
+      losDatos(
+        await api.ejecutar(rosaTpv, 'quitar_plato', { linea_id: entrecot, motivo: 'se equivocó' }),
+      ),
+    ).toMatchObject({ aMerma: 0 });
+    const platos = (await laMesa(barra)).platos as unknown as { hechas: number | null }[];
+    expect(platos[0]?.hechas).toBeNull();
+    // Lo que se dice de otra mesa, o de más unidades, no cuenta.
+    const otro = crypto.randomUUID();
+    await unaBarra('De más', [{ id: otro, plato_id: plato['Ensalada'], pase: 1 }]);
+    expect(
+      losDatos(
+        await api.ejecutar(rosaTpv, 'quitar_plato', {
+          linea_id: otro,
+          motivo: 'se equivocó',
+          hechas: [{ linea_id: entrecot, cuantas: 9 }],
+        }),
+      ),
+    ).toMatchObject({ aMerma: 0 });
+    expect(await lasMermasDe(filete)).toHaveLength(1);
+  });
+
+  it('quitar un menú: cuenta lo hecho de sus platos de dentro', async () => {
+    const elMenu = crypto.randomUUID();
+    const pollo = crypto.randomUUID();
+    const barra = await unaBarra('Menú quitado', []);
+    losDatos(
+      await api.ejecutar(saraTpv, 'mandar_a_cocina', {
+        cuenta_id: barra,
+        platos: [
+          { id: elMenu, menu_id: menuDelDia },
+          { id: pollo, plato_id: plato['Pollo asado'], parte_de: elMenu, pase: 1 },
+        ],
+      }),
+    );
+    const muslo = await unProducto('Muslo', 5);
+    losDatos(
+      await api.ejecutar(rosa, 'guardar_ficha', {
+        plato_id: plato['Pollo asado'],
+        version: 0,
+        lineas: [{ producto_id: muslo, cantidad: 2, unidad: 'ud' }],
+        pasos: [],
+      }),
+    );
+    losDatos(
+      await api.ejecutar(rosaTpv, 'quitar_plato', {
+        linea_id: elMenu,
+        motivo: 'Tarda demasiado',
+        hechas: [{ linea_id: pollo, cuantas: 1 }],
+      }),
+    );
+    expect(await lasMermasDe(muslo)).toMatchObject([{ cantidad: '-2', queda: '3' }]);
+  });
+
+  it('anular la mesa: un movimiento por producto, aunque el almacén diga que no queda', async () => {
+    const uno = crypto.randomUUID();
+    const dos = crypto.randomUUID();
+    const sinHacer = crypto.randomUUID();
+    const barra = await unaBarra('Se fueron', [
+      { id: uno, plato_id: plato['Entrecot'], cantidad: 2, pase: 1 },
+      { id: dos, plato_id: plato['Entrecot'], pase: 1 },
+      { id: sinHacer, plato_id: plato['Pollo asado'], pase: 1 },
+    ]);
+    expect(
+      losDatos(
+        await api.ejecutar(rosaTpv, 'anular_mesa', {
+          cuenta_id: barra,
+          motivo: 'Se fueron sin pagar',
+          hechas: [
+            { linea_id: uno, cuantas: 2 },
+            // Nunca más de las que hay.
+            { linea_id: dos, cuantas: 7 },
+            { linea_id: sinHacer, cuantas: 0 },
+          ],
+        }),
+      ),
+    ).toEqual({ cuentaId: barra, aMerma: 1 });
+    // Quedaban 2 y se hicieron 3: consta −1, que es la pista de que falta una compra por apuntar.
+    expect((await lasMermasDe(filete)).at(-1)).toEqual({
+      cantidad: '-3',
+      por: 'hecho_y_no_cobrado',
+      motivo: 'Barra · Se fueron, anulada · 2 Entrecot, 1 Entrecot',
+      queda: '-1',
+    });
+    const { rows } = await base.bd.query<{ despues: unknown; hechas: string }>(
+      `select a.despues, (select string_agg(coalesce(l.hechas::text, '-'), ',' order by l.hechas)
+                            from estook.linea_de_cuenta l where l.cuenta_id = $1::text::uuid) as hechas
+         from estook.auditoria a where a.accion = 'anular_mesa' and a.entidad_id = $1::text`,
+      [barra],
+    );
+    expect(rows).toEqual([
+      {
+        despues: { motivo: 'Se fueron sin pagar', hecho: ['2 Entrecot', '1 Entrecot'] },
+        hechas: '0,1,2',
+      },
+    ]);
+  });
+
+  it('quien no lleva las mermas también las apunta al cambiar: lo gastado se gastó igual', async () => {
+    const antes = (await lasMermasDe(filete)).length;
+    await base.bd.query(
+      `create policy de_prueba on estook.movimiento_de_stock as restrictive for insert
+         with check (tipo <> 'merma' or estook.es_el_sistema())`,
+    );
+    const entrecot = crypto.randomUUID();
+    await unaBarra('Sin permiso', [{ id: entrecot, plato_id: plato['Entrecot'], pase: 1 }]);
+    expect(
+      losDatos(
+        await api.ejecutar(saraTpv, 'cambiar_un_plato', {
+          linea_id: entrecot,
+          por: { id: crypto.randomUUID(), plato_id: plato['Ensalada'] },
+          estaba_hecho: true,
+        }),
+      ),
+    ).toMatchObject({ estabaHecho: true, aMerma: 1 });
+    expect(await lasMermasDe(filete)).toHaveLength(antes + 1);
+    await base.bd.query('drop policy de_prueba on estook.movimiento_de_stock');
+  });
+
+  it('si apuntar la merma falla, el plato se quita igual: el servicio no se para', async () => {
+    await base.bd.query(
+      `create policy de_prueba on estook.movimiento_de_stock as restrictive for insert
+         with check (tipo <> 'merma')`,
+    );
+    const entrecot = crypto.randomUUID();
+    const barra = await unaBarra('Falla', [{ id: entrecot, plato_id: plato['Entrecot'], pase: 1 }]);
+    expect(
+      losDatos(
+        await api.ejecutar(rosaTpv, 'quitar_plato', {
+          linea_id: entrecot,
+          motivo: 'No lo quieren',
+          hechas: [{ linea_id: entrecot, cuantas: 1 }],
+        }),
+      ),
+    ).toMatchObject({ aMerma: 0 });
+    expect((await losPlatosDe(barra))[0]?.estado).toBe('quitado');
+    const { rows } = await base.bd.query<{ estaba_hecho: boolean }>(
+      'select estaba_hecho from estook.linea_de_cuenta where id = $1',
+      [entrecot],
+    );
+    expect(rows[0]?.estaba_hecho).toBe(true);
+    await base.bd.query('drop policy de_prueba on estook.movimiento_de_stock');
+  });
 });
 
 // ═══ Otro negocio ═════════════════════════════════════════════════════════════

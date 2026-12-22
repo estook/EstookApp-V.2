@@ -28,4 +28,25 @@ describe('las pruebas de pantalla', () => {
     }
     expect(sueltas).toEqual([]);
   });
+
+  /**
+   * Safari apunta como error lo que el navegador corta al cambiar de pantalla (lección
+   * 192). `vigilarLosErrores` descuenta ese aviso y nada más; `los-precios.spec.ts` leía
+   * los errores a mano y tiró la #318, que solo tocaba documentos (22-dic-2026).
+   *
+   * Dos se quedan leyendo a mano, y a propósito: miran también la consola, y no entran
+   * en ninguna cuenta, así que no hay petición que cortar.
+   */
+  it('leen los errores de la página con vigilarLosErrores', () => {
+    const SIN_ENTRAR = ['arranque.spec.ts', 'catalogo.spec.ts'];
+    const aMano: string[] = [];
+    for (const nombre of readdirSync(CARPETA)) {
+      if (!nombre.endsWith('.ts') || nombre === 'abrir.ts' || SIN_ENTRAR.includes(nombre)) continue;
+      const lineas = readFileSync(`${CARPETA}${nombre}`, 'utf8').split('\n');
+      lineas.forEach((linea, i) => {
+        if (/\.on\(\s*['"]pageerror['"]/.test(linea)) aMano.push(`${nombre}:${String(i + 1)}`);
+      });
+    }
+    expect(aMano).toEqual([]);
+  });
 });

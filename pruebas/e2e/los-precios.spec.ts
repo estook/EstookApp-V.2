@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
+import { abrirSinQueSeCaiga, recargarSinQueSeCaiga, vigilarLosErrores } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
 import { APP, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
 
@@ -157,8 +157,7 @@ test('qué sube y qué baja, en euros al mes; dónde ahorrar; y lo pactado', asy
   request,
 }, info) => {
   test.slow();
-  const errores: string[] = [];
-  page.on('pageerror', (e) => errores.push(e.message));
+  const errores = vigilarLosErrores(page);
   await unBarConHistoria(page, request, `precios-${unico(info)}`);
 
   await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/precios`);
@@ -205,7 +204,7 @@ test('qué sube y qué baja, en euros al mes; dónde ahorrar; y lo pactado', asy
   await page.getByRole('button', { name: 'Atrás' }).click();
   await expect(page.getByRole('radio', { name: 'Pactados' })).toBeChecked();
   await expect(page.getByText('No hay precios pactados')).toBeVisible();
-  expect(errores).toEqual([]);
+  expect(errores()).toEqual([]);
 });
 
 test('un producto: su historia, quién lo deja más barato, los platos que lo notan y pedírselo', async ({
@@ -213,8 +212,7 @@ test('un producto: su historia, quién lo deja más barato, los platos que lo no
   request,
 }, info) => {
   test.slow();
-  const errores: string[] = [];
-  page.on('pageerror', (e) => errores.push(e.message));
+  const errores = vigilarLosErrores(page);
   const { token, lubina, fresco } = await unBarConHistoria(page, request, `precios-${unico(info)}`);
 
   // La dirección de antes, la de los avisos y los accesos guardados, lleva a la pestaña.
@@ -272,7 +270,7 @@ test('un producto: su historia, quién lo deja más barato, los platos que lo no
   });
   expect(despues.pedidos).toHaveLength(1);
   expect(fresco).not.toBe('');
-  expect(errores).toEqual([]);
+  expect(errores()).toEqual([]);
 });
 
 test('sin compras, cada lista dice cómo se llena', async ({ page, request }, info) => {

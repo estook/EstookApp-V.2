@@ -8,7 +8,7 @@
 
 ## 1 · Fusionar
 
-- **Dónde:** en GitHub, la PR **«¿Ya estaba hecho? (0199)»**.
+- **Dónde:** en GitHub, la PR **«¿Ya estaba hecho? (0199)»** ([#317](https://github.com/estook/EstookApp-V.2/pull/317)).
 - **Qué debe salir antes:** las tres comprobaciones obligatorias en verde. **Merge pull request** → **Confirm merge**.
 - **Si alguna está en rojo:** no fusiones; dime cuál.
 

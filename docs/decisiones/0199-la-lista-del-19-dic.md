@@ -147,6 +147,9 @@ tope de 1,65 € por local y mes (0135).
 
 ## 5 · Parte 4 · El almacén baja al mandar a cocina
 
+> **Cambiado por Richi el 22-dic** (apartado 27): el almacén **sigue bajando al cobrar**. De aquí solo quedan qué se hace con lo ya hecho al quitar o
+> anular, y el punto 19. La tabla de abajo, como historia.
+
 ### 18 · Restar al mandar, y devolver lo que no se hizo
 
 - **Qué pidió**: que baje **al mandarlo a cocina** y no al cobrar. Al cancelar una mesa o un plato, preguntar si se ha
@@ -843,3 +846,75 @@ se registren en el orden que se registren. Con su prueba, vista fallar sin el ar
 **El efecto rebote, mirado**: la ficha del producto en el Almacén (cambiar un precio refresca Precios), Escandallos (el mismo «ahora»), los avisos, los
 accesos rápidos, el buscador, «Compra registrada», el pedido a medias que otro tiene abierto (ve lo añadido y no guarda encima), corregir un precio con la
 factura, las direcciones guardadas, y la app de quien no la ha vuelto a abrir, que sigue leyendo lo suyo.
+
+## 27 · La parte 4, de otra manera: lo que no cuadra en el almacén (22-dic)
+
+**Lo que decidió Richi**: el almacén **sigue bajando al cobrar** (0149). Bajar al mandar arreglaba solo las horas que la mesa está abierta, y tocaba lo
+que se hace dentro del cobro. En su lugar, dos cosas: decir **si ya estaba hecho** al quitar un plato o anular una mesa, y que un producto en negativo
+diga **por qué lo está y cómo se arregla**. **Sin código todavía: primero la maqueta.** No se toca nada de cobrar, de tickets ni de facturas.
+
+### Lo que hay hoy, mirado en el código
+
+- **Quitar un plato ya mandado y anular una mesa no apuntan nada** en el almacén: lo cocinado y no cobrado sigue constando. Cambiar un plato sí pregunta
+  (0132), con `estaba_hecho` y `aMermaLoQueLlevaba` en `servidor/aplicacion/comandos/sala.ts`.
+- Esa merma tiene **dos huecos**: no apunta más de lo que consta (con el producto a cero o en negativo no apunta **nada**) y lee la receta sin lo
+  elegido al pedir («sin cebolla»). Lo vendido sí lo cuenta bien, con `loQueBajaUnPlato`.
+- **El negativo se permite a propósito** (Manifiesto 28), pero en «Hoy» sale dentro de «agotados» (`consultas/hoy.ts`), que es otra cosa.
+- `¿No cuadra?`, en la ficha, solo deja escribir cuánto hay. No dice por qué.
+- **Una compra atrasada entra en el libro el día que se registra**, no el de su papel. Si el producto se contó entre medias, **ese género cuenta dos
+  veces**. Pasa hoy, y pasaría más al arreglar negativos contando.
+- El pedido sugerido ya aparta los descuadres grandes (`cuantoPedir`).
+
+### Lo que hace el sector
+
+[Supy](https://supy.io/blog/learn-negative-inventory-restaurant-stock-reports): el negativo es una pista. Ponerlo a cero tapa el fallo, y vuelve.
+[Poster](https://knowledge-base.joinposter.com/en/why-negative-stock-levels-appear-in-poster-and-how-to-prevent-them): casi siempre es una compra apuntada
+tarde o sin apuntar, y se cuenta al cerrar, con todo ya registrado. Ninguno de los dos habla de lo cocinado y no cobrado.
+
+### Lo que se propone
+
+**A · «¿Ya estaba hecho?», al quitar y al anular** (Estook TPV)
+
+- **En la misma hoja del motivo**, sin un paso más y ya contestado: si salió, sí; si espera a «Marcha», no se pregunta; en marcha, «No».
+- **Al anular una mesa**, solo si hay algo mandado: la lista con lo que salió ya marcado, y se toca lo que cambie.
+- **Un menú** pregunta por sus platos de dentro. Lo ya cobrado no se toca.
+- Lo hecho va a **merma con su motivo propio**, con lo elegido al pedir y **aunque el almacén diga que no queda**. Lo mismo, al cambiar un plato.
+- Un TPV sin actualizar no manda la respuesta: se quita como hoy, sin error.
+
+**B · «No cuadran», en Almacén y en Hoy** (jefe de cocina y gerente)
+
+Un producto en negativo deja de salir como «agotado». Al tocarlo, **una sola causa, la más probable, y un botón que la arregla**; lo demás, plegado en
+«Es otra cosa». En este orden, porque primero va lo que se puede comprobar:
+
+| Lo que Estook ve                                               | Lo que dice                                          | El botón              |
+| -------------------------------------------------------------- | ---------------------------------------------------- | --------------------- |
+| Hay un pedido enviado con ese producto, sin recibir            | «El pedido 14 de Mar Fresco no consta como recibido» | Recibir el pedido     |
+| Una salida o una merma a mano desproporcionada                 | «El martes se sacaron 2.000 kg»                      | Anularla              |
+| Nunca se ha contado ni comprado                                | «Nunca se ha contado»                                | Contar lo que hay     |
+| Un plato resta mucho más que los demás, o es negativo a menudo | «Cada ración de Lubina a la brasa resta 5 kg»        | Revisar el escandallo |
+| Se compra cada pocos días y hace más que no entra              | «Sueles comprarlo cada 4 días y hace 9 que no entra» | Registrar compra      |
+| Nada de lo anterior                                            | «Puede estar mal contado»                            | Contar lo que hay     |
+
+- **Contar es lo último**, y antes dice: «¿Ha llegado algo sin registrar? Regístralo primero, o contará dos veces».
+- **Si hay muchos que nunca se han contado** (un local que empieza), no salen cuarenta avisos: uno, «Haz tu primer inventario».
+- Tras arreglarlo, dice cómo queda: «Ahora constan 3 kg». Si sigue en negativo, la siguiente causa.
+- **Sin campana y sin sonido**: una línea en Hoy y en el resumen del Almacén. En servicio no se avisa a nadie.
+- Lo de Compras, solo a quien lleva las compras; un cocinero ve cuánto falta, sin precios.
+
+**C · Que nada cuente dos veces**
+
+- Al registrar una compra con fecha **anterior al último recuento** de un producto: «Lo contaste el lunes, después de llegar. ¿Ya estaba contado?», con
+  «Sí» puesto. Con «Sí», la compra, su factura y su precio se guardan igual, y el almacén no sube.
+- Al empezar un inventario con mesas abiertas: «Hay 4 mesas sin cobrar: mejor cuenta al cerrar». Avisa, no para.
+
+**D · Lo que sigue igual del punto 19**: «Movimientos» y «Ventas», aparte; y medir qué tablas crecen. En su propia entrega.
+
+### Las entregas
+
+1. **A**, con su maqueta. 2. **B y C**, con la suya. 3. **D**.
+
+### Qué vigilar
+
+El food cost y «Lo que se escapa» (una merma nueva ya no es fuga; un ajuste no es gasto); los lotes, que no saben de negativos (con −2 y una compra de 10,
+el lote dice 10 y constan 8); dos personas arreglando lo mismo; anular lo arreglado; lo quitado sin internet; Uber y Glovo, que ya preguntan qué se
+hizo (0193); el pedido sugerido; los avisos y el Panel; quien solo lleva unas zonas; y el modo cocina.

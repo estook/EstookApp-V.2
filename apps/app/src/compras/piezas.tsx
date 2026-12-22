@@ -465,6 +465,34 @@ export function Filas({ children }: { readonly children: ReactNode }) {
   );
 }
 
+/** Los datos de una ficha: qué es, y a la derecha lo que es. Con su raya entre uno y otro. */
+export function Datos({ children }: { readonly children: ReactNode }) {
+  return <dl className="-my-[10px] flex flex-col divide-y divide-borde">{children}</dl>;
+}
+
+export function UnDato({
+  que,
+  debajo,
+  children,
+}: {
+  readonly que: string;
+  /** Una línea más, en pequeño: «Se guarda 6 años». */
+  readonly debajo?: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-e4 py-[10px] text-[0.90625rem]">
+      <dt className="shrink-0 text-texto-suave">{que}</dt>
+      <dd className="min-w-0 text-right font-semibold [overflow-wrap:anywhere]">
+        {children}
+        {debajo !== undefined && (
+          <small className="block text-secundario font-medium text-texto-tenue">{debajo}</small>
+        )}
+      </dd>
+    </div>
+  );
+}
+
 const TONOS = {
   neutro: 'bg-fondo text-texto-suave',
   bien: 'bg-bien-suave text-bien',

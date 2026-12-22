@@ -167,7 +167,7 @@ function Recibir({
   readonly proveedor: { readonly id: string; readonly nombre: string } | null;
 }) {
   const { cliente, permisos } = usarSesion();
-  const { parametros, ir, volver } = usarPorPasos();
+  const { parametros, ir, volver, deLaFactura } = usarPorPasos();
   const refrescar = usarRefrescarCompras();
   const editaPrecios = puedeEditar(permisos, 'dato.precio_de_compra');
 
@@ -191,7 +191,7 @@ function Recibir({
   };
 
   const [lineas, setLineas] = useState<Linea[]>(pedido === null ? [] : lineasDelPedido(pedido));
-  const [numero, setNumero] = useState('');
+  const [numero, setNumero] = useState(deLaFactura?.numero ?? '');
   const [apuntando, setApuntando] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [falta, setFalta] = useState<string | null>(null);
@@ -349,6 +349,7 @@ function Recibir({
       ...(pedido === null ? { proveedor_id: proveedorId } : { pedido_id: pedido.pedido.id }),
       entero,
       ...(esOtra ? { repetido: true } : {}),
+      ...(deLaFactura === null ? {} : { de_la_factura: deLaFactura }),
       ...(numero.trim() === '' ? {} : { numero: numero.trim() }),
       ...(entero
         ? aPeso.length === 0

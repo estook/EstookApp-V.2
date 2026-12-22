@@ -133,7 +133,7 @@ function componerFactura(f: FilaDeFactura): FacturaEnLista {
       sinPrecio: f.sin_precio,
       resuelta: (f.entera.resuelta_en ?? null) !== null,
     }),
-    cargosCentimos: Number(f.entera.cargos_centimos ?? 0),
+    cargosCentimos: f.entera.cargos_centimos ?? 0,
     reclamadaEn: f.entera.reclamada_en ?? null,
     resueltaComo: f.entera.resuelta_como ?? null,
   };

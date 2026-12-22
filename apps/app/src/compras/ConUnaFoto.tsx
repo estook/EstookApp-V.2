@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { centimos, enEuros as enEurosDelDominio } from '@estook/dominio';
 import { Aviso, Cargando, ErrorEnCristiano, clases } from '@estook/ui';
 import { IconoDocumento, IconoEditar, IconoHecho } from '@estook/iconos';
@@ -12,7 +12,9 @@ import { usarRefrescarCompras } from '../ganchos/usarRefrescarCompras.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { ElPapel } from './AMano.tsx';
 import { ElProveedorDelPapel, type ElProveedor } from './ElProveedorDelPapel.tsx';
+import { lasHojasDePaso, soltarLasHojas } from './hojasDePaso.ts';
 import { LasHojas, type HojaDelPapel } from './LasHojas.tsx';
+import { losOriginales, subirElPapel } from './papelDeFactura.ts';
 import { RevisarFilaAFila } from './RevisarFilaAFila.tsx';
 import type { AQuienSeCompra, LoRecibido, PapelDeCompra } from './contrato.ts';
 import { Registrada, YaRegistrada } from './elFinal.tsx';
@@ -45,13 +47,17 @@ const DONDE = 'Registrar compra';
  */
 export function ConUnaFoto() {
   const { cliente } = usarSesion();
-  const { parametros, ir, volver } = usarPorPasos();
+  const { parametros, ir, volver, deLaFactura } = usarPorPasos();
   const refrescar = usarRefrescarCompras();
   const fogon = usarLectura<FogonYYo>('fogon_y_yo', {});
   const deQuien = usarLectura<AQuienSeCompra>('a_quien_se_compra', {});
   const hoy = deQuien.data?.hoy ?? '';
 
-  const [hojas, setHojas] = useState<readonly HojaDelPapel[]>([]);
+  // Si se subió a Facturas y era un albarán, sus hojas vienen puestas (0199, 25).
+  const [hojas, setHojas] = useState<readonly HojaDelPapel[]>(lasHojasDePaso);
+  useEffect(soltarLasHojas, []);
+  /** Si el papel es la factura: su fichero, ya subido. */
+  const suFactura = useRef<string | null>(null);
   const [leyendo, setLeyendo] = useState(false);
   const leyendoAhora = useRef(0);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
@@ -131,6 +137,14 @@ export function ConUnaFoto() {
     if (leido === null || proveedor === null) return;
     setRegistrando(true);
     setError(null);
+    // Ha venido con su factura: se guarda tal como llegó, 6 años, y no hay que adjuntarla después.
+    // Si no se puede subir, la compra entra igual: el papel se añade desde Facturas.
+    const cobra = papel === 'factura' ? (leido.factura ?? null) : null;
+    if (papel === 'factura' && suFactura.current === null) {
+      const envioId = crypto.randomUUID();
+      const fallo = await subirElPapel(cliente, envioId, losOriginales(hojas)).catch(() => true);
+      if (fallo === null) suFactura.current = envioId;
+    }
     const lineas = filas.flatMap((f) => {
       const linea = paraRegistrar(f);
       return linea === null ? [] : [linea];
@@ -144,6 +158,17 @@ export function ConUnaFoto() {
         ? {}
         : { lectura_id: leido.lecturaId }),
       ...(repetido ? { repetido: true } : {}),
+      ...(papel === 'factura' && suFactura.current !== null ? { envio_id: suFactura.current } : {}),
+      ...(cobra === null
+        ? {}
+        : {
+            factura: {
+              base_centimos: cobra.baseCentimos,
+              total_centimos: cobra.totalCentimos,
+              cargos_centimos: cobra.cargosCentimos,
+            },
+          }),
+      ...(deLaFactura === null ? {} : { de_la_factura: deLaFactura }),
       lineas,
     });
     setRegistrando(false);
@@ -177,7 +202,9 @@ export function ConUnaFoto() {
 
   // ── El final ───────────────────────────────────────────────────────────────
   if (recibido !== null && proveedor !== null) {
-    return <Registrada donde={DONDE} recibido={recibido} proveedorId={proveedor.id} />;
+    return (
+      <Registrada donde={DONDE} recibido={recibido} proveedorId={proveedor.id} papel={papel} />
+    );
   }
   if (yaEsta !== null && paso !== 'hojas') {
     return (
@@ -264,6 +291,7 @@ export function ConUnaFoto() {
           hojas={hojas}
           alCambiar={(nuevas) => {
             setHojas(nuevas);
+            suFactura.current = null;
             // Otras hojas son otro papel: lo leído antes ya no vale.
             setLeido(null);
             setProveedor(null);
@@ -424,7 +452,9 @@ export function ConUnaFoto() {
       </BotonRedondo>
       {leido.lecturaId !== null && leido.lecturaId !== undefined && (
         <p className="text-center text-[0.84375rem] text-texto-suave">
-          La foto del albarán se guarda 3 meses.
+          {papel === 'factura'
+            ? 'La factura se guarda 6 años, en Facturas.'
+            : `La foto del ${papel === 'tique' ? 'tique' : 'albarán'} se guarda 3 meses.`}
         </p>
       )}
       {cambiandoElPapel && hoy !== '' && (

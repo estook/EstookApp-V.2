@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { NOMBRE_DE_LA_INCIDENCIA, centimos } from '@estook/dominio';
 import { puedeEditar } from '@estook/permisos';
 import {
@@ -9,18 +10,26 @@ import {
   CampoMoneda,
   Cargando,
   ErrorEnCristiano,
-  Etiqueta,
   Hoja,
   PanelLateral,
 } from '@estook/ui';
+import { IconoAnadir, IconoDescargar, IconoDocumento } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import {
+  bajarElDocumento,
+  compartirElDocumento,
+  sabeCompartir,
+  type UnDocumento,
+} from '../documentos/BotonDelDocumento.tsx';
 import { usarAbiertoEnLaDireccion } from '../ganchos/usarAbiertoEnLaDireccion.ts';
-import { usarPorPasos } from '../ganchos/usarPorPasos.ts';
+import { FACTURAS, usarPorPasos } from '../ganchos/usarPorPasos.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarRefrescarCompras } from '../ganchos/usarRefrescarCompras.ts';
 import { comoDinero, comoSeLeeLaFecha } from '../almacen/contrato.ts';
-import { Cuantos, Dato } from './Comun.tsx';
+import { Cuantos } from './Comun.tsx';
+import { diaYMes } from './cuandoFue.ts';
+import { Bloque, BotonRedondo, Datos, Fila, Filas, Pastilla, UnDato } from './piezas.tsx';
 import {
   NOMBRE_DEL_PAPEL,
   comoSeLeeElInstante,
@@ -49,6 +58,9 @@ export function FichaDeAlbaran({
   const consulta = usarLectura<UnAlbaran>('un_albaran', { albaran_id: albaranId });
   const [devolviendo, setDevolviendo] = useState(false);
 
+  const navegar = useNavigate();
+  const { permisos } = usarSesion();
+  const puedeAdjuntar = puedeEditar(permisos, 'dato.precio_de_compra');
   const datos = consulta.data;
 
   if (datos === undefined) {
@@ -71,169 +83,142 @@ export function FichaDeAlbaran({
     ? `Devolución a ${a.proveedor}`
     : `${NOMBRE_DEL_PAPEL[a.papel ?? 'albaran']} de ${a.proveedor}`;
 
+  const cuandoSeRegistro = typeof a.hora === 'string' ? a.hora : comoSeLeeElInstante(a.recibidoEn);
+  const conFactura = a.facturaId !== null;
+  const adjuntar = () => {
+    navegar(`${FACTURAS}?adjuntar=papel&de=${a.proveedorId}&compra=${a.id}`);
+  };
+  const hojas = datos.hojas ?? [];
+  const nombreDelPapel = NOMBRE_DEL_PAPEL[a.papel ?? 'albaran'].toLowerCase();
+  const estaFecha = diaYMes(a.fecha, a.fecha);
+  const semana = new Date(`${a.fecha}T12:00:00Z`).toLocaleDateString('es-ES', {
+    weekday: 'long',
+    timeZone: 'UTC',
+  });
+
   return (
     <PanelLateral abierta alCerrar={alCerrar} titulo={titulo}>
-      <div className="flex flex-col gap-e4 pt-e3">
-        <div className="flex flex-wrap gap-e2">
-          {esDevolucion && <Etiqueta tono="info">devolución</Etiqueta>}
-          {a.conIncidencias && <Etiqueta tono="atencion">con incidencias</Etiqueta>}
-        </div>
-
-        <dl className="flex flex-col">
-          <Dato que="Número">{a.numero ?? 'Sin número'}</Dato>
-          <Dato que="Fecha">{comoSeLeeLaFecha(a.fecha)}</Dato>
-          <Dato que={esDevolucion ? 'Lo apuntó' : 'Lo recibió'}>
-            {a.quienLoRecibio ?? 'Alguien que ya no está'}
-            <span className="font-normal text-texto-suave">
-              {' '}
-              · {comoSeLeeElInstante(a.recibidoEn)}
-            </span>
-          </Dato>
-          {a.pedidoId !== null && (
-            <Dato que="Pedido">
-              <button
-                type="button"
-                className="underline decoration-borde-fuerte underline-offset-2 hover:decoration-texto"
-                onClick={() => {
-                  if (a.pedidoId !== null) ir({ pedido: a.pedidoId });
-                }}
-              >
-                Nº {a.numeroDePedido ?? ''}
-              </button>
-            </Dato>
-          )}
-          {/* Un tique no espera factura: solo se dice si la tiene. */}
-          {datos.puedeVerPrecios && (a.papel !== 'tique' || a.facturaId !== null) && (
-            <Dato que="Factura">
-              {a.facturaId === null ? (
-                'Todavía sin factura'
-              ) : (
-                <button
-                  type="button"
-                  className="underline decoration-borde-fuerte underline-offset-2 hover:decoration-texto"
-                  onClick={() => {
-                    if (a.facturaId !== null) factura.abrir(a.facturaId);
-                  }}
-                >
-                  {a.facturaNumero ?? 'Ver la factura'}
-                </button>
-              )}
-            </Dato>
-          )}
-          {/* La foto del papel, 3 meses (0176): cada hoja se abre aparte, con su enlace de un rato. */}
-          {(datos.hojas ?? []).length > 0 && (
-            <Dato que="La foto">
-              <span className="flex flex-wrap gap-x-e3">
-                {(datos.hojas ?? []).map((h) => (
-                  <a
-                    key={h.pagina}
-                    href={h.enlace}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline decoration-borde-fuerte underline-offset-2 hover:decoration-texto"
-                  >
-                    {(datos.hojas ?? []).length === 1
-                      ? 'Ver la foto del albarán'
-                      : `Hoja ${String(h.pagina)}`}
-                  </a>
-                ))}
-              </span>
-              <span className="block font-normal text-texto-suave">
-                Se guarda hasta el{' '}
-                {comoSeLeeLaFecha((datos.hojas ?? [])[0]?.hasta.slice(0, 10) ?? '')}
-              </span>
-            </Dato>
-          )}
-        </dl>
-
-        {a.notas !== null && (
-          <p className="text-secundario">
-            <span className="text-texto-suave">{esDevolucion ? 'Por qué: ' : 'Nota: '}</span>
-            {a.notas}
-          </p>
+      <div className="flex flex-col gap-[14px] pt-e4">
+        {/* Su factura, lo primero: un tique no la espera. */}
+        {conFactura && datos.puedeVerPrecios ? (
+          <BotonRedondo
+            ancho
+            icono={<IconoDocumento size={20} />}
+            onClick={() => {
+              if (a.facturaId !== null) factura.abrir(a.facturaId);
+            }}
+          >
+            {esDevolucion ? 'Ver el abono' : 'Ver la factura'}
+          </BotonRedondo>
+        ) : (
+          puedeAdjuntar &&
+          datos.puedeVerPrecios &&
+          a.papel !== 'tique' && (
+            <BotonRedondo
+              tono="principal"
+              ancho
+              icono={<IconoAnadir size={20} />}
+              onClick={adjuntar}
+            >
+              {esDevolucion ? 'Adjuntar el abono' : 'Adjuntar factura'}
+            </BotonRedondo>
+          )
         )}
 
-        <section className="flex flex-col gap-e2">
-          <h3 className="text-seccion font-semibold">{cuantosProductos(datos.lineas.length)}</h3>
-          <ul className="flex flex-col rounded-medio border border-borde">
-            {datos.lineas.map((l) => {
-              const facturado = l.importeFacturadoCentimos ?? null;
-              const importe = l.importeCentimos ?? null;
-              return (
-                <li
-                  key={l.id}
-                  className="flex flex-col gap-e1 border-b border-borde p-e3 last:border-0"
+        <Bloque>
+          <Datos>
+            <UnDato que="Número">{a.numero ?? 'Sin número'}</UnDato>
+            <UnDato que="Fecha">
+              {semana.charAt(0).toUpperCase() + semana.slice(1)} {estaFecha}
+            </UnDato>
+            <UnDato que={esDevolucion ? 'La apuntó' : 'La registró'}>
+              {a.quienLoRecibio ?? 'Alguien que ya no está'} · {cuandoSeRegistro}
+            </UnDato>
+            {a.pedidoId !== null && (
+              <UnDato que="Pedido">
+                <button
+                  type="button"
+                  className={ENLACE}
+                  onClick={() => {
+                    if (a.pedidoId !== null) ir({ pedido: a.pedidoId });
+                  }}
                 >
-                  <span className="flex items-baseline justify-between gap-e3">
-                    <span className="text-cuerpo font-medium">{l.producto}</span>
-                    <span className="shrink-0 text-cuerpo">{loQueLlego(l)}</span>
-                  </span>
-                  {l.pedida !== null && !esDevolucion && (
-                    <span className="text-secundario text-texto-suave">
-                      Se pidieron {String(l.pedida).replace('.', ',')} ×{' '}
-                      {l.formato ?? l.unidadDeUso}
-                    </span>
-                  )}
-                  {l.incidencias.length > 0 && (
-                    <span className="flex flex-wrap gap-e1">
-                      {l.incidencias.map((cual) => (
-                        <Etiqueta
-                          key={cual}
-                          tono={cual === 'sobra' || cual === 'no_pedido' ? 'info' : 'atencion'}
-                        >
-                          {NOMBRE_DE_LA_INCIDENCIA[cual]}
-                        </Etiqueta>
-                      ))}
-                    </span>
-                  )}
-                  {(l.lote !== null || l.caducaEl !== null) && (
-                    <span className="text-secundario text-texto-suave">
-                      {l.lote === null ? '' : `Lote ${l.lote}`}
-                      {l.lote !== null && l.caducaEl !== null ? ' · ' : ''}
-                      {l.caducaEl === null ? '' : `caduca el ${comoSeLeeLaFecha(l.caducaEl)}`}
-                    </span>
-                  )}
-                  {l.nota !== null && (
-                    <span className="text-secundario text-texto-suave">{l.nota}</span>
-                  )}
-                  {datos.puedeVerPrecios && (
-                    <span className="text-secundario tabular-nums">
-                      {importe === null && facturado === null ? (
-                        <span className="text-atencion">Sin precio: lo pondrá la factura</span>
-                      ) : facturado !== null && facturado !== importe ? (
-                        <>
-                          <span className="text-texto-suave">Albarán {comoDinero(importe)} · </span>
-                          factura {comoDinero(facturado)}
-                        </>
-                      ) : (
-                        comoDinero(facturado ?? importe)
-                      )}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          {datos.puedeVerPrecios && a.totalCentimos !== undefined && (
-            <p className="text-cuerpo">
-              {esDevolucion ? 'Se espera que abonen ' : 'Suma '}
-              <strong className="tabular-nums">{comoDinero(a.totalCentimos)}</strong> sin impuestos.
-            </p>
-          )}
-        </section>
+                  Nº {a.numeroDePedido ?? ''}
+                </button>
+              </UnDato>
+            )}
+            {/* Un tique no espera factura: solo se dice si la tiene. */}
+            {datos.puedeVerPrecios && (a.papel !== 'tique' || conFactura) && (
+              <UnDato
+                que={esDevolucion ? 'Abono' : 'Factura'}
+                {...(conFactura ? { debajo: 'Se guarda 6 años' } : {})}
+              >
+                {conFactura
+                  ? (a.facturaNumero ?? 'Guardada')
+                  : esDevolucion
+                    ? 'Todavía sin abono'
+                    : 'Todavía sin factura'}
+              </UnDato>
+            )}
+            {/* La foto del papel, 3 meses (0176): cada hoja se abre aparte, con su enlace de un rato. */}
+            {hojas.length > 0 && (
+              <UnDato
+                que="La foto"
+                debajo={`Hasta el ${diaYMes(hojas[0]?.hasta.slice(0, 10) ?? a.fecha, a.fecha)}`}
+              >
+                <span className="flex flex-wrap justify-end gap-x-e3">
+                  {hojas.map((h) => (
+                    <a
+                      key={h.pagina}
+                      href={h.enlace}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={ENLACE}
+                    >
+                      {hojas.length === 1
+                        ? `Ver la foto del ${nombreDelPapel}`
+                        : `Hoja ${String(h.pagina)}`}
+                    </a>
+                  ))}
+                </span>
+              </UnDato>
+            )}
+            {a.notas !== null && <UnDato que={esDevolucion ? 'Por qué' : 'Nota'}>{a.notas}</UnDato>}
+          </Datos>
+        </Bloque>
 
-        {datos.puedeDevolver && (
-          <div className="border-t border-borde pt-e3">
-            <Boton
-              tono="secundario"
+        <Bloque titulo={cuantosProductos(datos.lineas.length)}>
+          <Filas>
+            {datos.lineas.map((l) => (
+              <li key={l.id}>
+                <UnaLinea l={l} esDevolucion={esDevolucion} conPrecios={datos.puedeVerPrecios} />
+              </li>
+            ))}
+            {datos.puedeVerPrecios && a.totalCentimos !== undefined && (
+              <li>
+                <Fila titulo={esDevolucion ? 'Se espera que abonen' : 'Suma'} debajo="sin IVA">
+                  <b className="shrink-0 text-cuerpo font-semibold tabular-nums">
+                    {comoDinero(a.totalCentimos)}
+                  </b>
+                </Fila>
+              </li>
+            )}
+          </Filas>
+        </Bloque>
+
+        <div className="flex flex-col gap-[10px]">
+          {datos.puedeVerPrecios && <DescargarLaCompra albaranId={a.id} />}
+          {datos.puedeDevolver && (
+            <BotonRedondo
+              ancho
               onClick={() => {
                 setDevolviendo(true);
               }}
             >
               Devolver algo de esta compra
-            </Boton>
-          </div>
-        )}
+            </BotonRedondo>
+          )}
+        </div>
       </div>
 
       {devolviendo && (
@@ -249,6 +234,115 @@ export function FichaDeAlbaran({
         />
       )}
     </PanelLateral>
+  );
+}
+
+const ENLACE =
+  'font-semibold underline decoration-borde-fuerte underline-offset-2 hover:decoration-texto';
+
+/** Un producto: cuánto llegó, qué no cuadró y lo que costó. */
+function UnaLinea({
+  l,
+  esDevolucion,
+  conPrecios,
+}: {
+  readonly l: LineaDelAlbaran;
+  readonly esDevolucion: boolean;
+  readonly conPrecios: boolean;
+}) {
+  const facturado = l.importeFacturadoCentimos ?? null;
+  const importe = l.importeCentimos ?? null;
+  const corregido = facturado !== null && facturado !== importe;
+  const debajo = [
+    loQueLlego(l),
+    ...(l.pedida !== null && !esDevolucion
+      ? [`se pidieron ${String(l.pedida).replace('.', ',')} × ${l.formato ?? l.unidadDeUso}`]
+      : []),
+    ...(l.lote === null ? [] : [`lote ${l.lote}`]),
+    ...(l.caducaEl === null ? [] : [`caduca el ${comoSeLeeLaFecha(l.caducaEl)}`]),
+    ...(l.nota === null ? [] : [l.nota]),
+    ...(conPrecios && corregido && importe !== null
+      ? [`en el albarán, ${comoDinero(importe)}`]
+      : []),
+  ].join(' · ');
+  return (
+    <Fila
+      titulo={l.producto}
+      debajo={debajo}
+      etiquetas={
+        <>
+          {l.incidencias.map((cual) => (
+            <Pastilla
+              key={cual}
+              tono={cual === 'sobra' || cual === 'no_pedido' ? 'neutro' : 'atencion'}
+            >
+              {NOMBRE_DE_LA_INCIDENCIA[cual]}
+            </Pastilla>
+          ))}
+          {conPrecios && importe === null && facturado === null && l.cantidad > 0 && (
+            <Pastilla tono="atencion">Sin precio: lo pondrá la factura</Pastilla>
+          )}
+        </>
+      }
+    >
+      {conPrecios && (importe !== null || facturado !== null) && (
+        <b className="shrink-0 text-cuerpo font-semibold tabular-nums">
+          {comoDinero(facturado ?? importe)}
+        </b>
+      )}
+    </Fila>
+  );
+}
+
+/** «Descargar en PDF»: los datos de la compra, 6 años, aunque su foto ya no esté (0199, 25). */
+function DescargarLaCompra({ albaranId }: { readonly albaranId: string }) {
+  const { cliente } = usarSesion();
+  const [haciendo, setHaciendo] = useState(false);
+  const [listo, setListo] = useState<File | null>(null);
+  const [error, setError] = useState<ErrorDeLaApi | null>(null);
+  async function descargar() {
+    setHaciendo(true);
+    setError(null);
+    const respuesta = await cliente.consultar<UnDocumento>('compra_en_pdf', {
+      albaran_id: albaranId,
+    });
+    setHaciendo(false);
+    if (respuesta.ok) setListo(bajarElDocumento(respuesta.datos));
+    else setError(respuesta.error);
+  }
+  return (
+    <>
+      <BotonRedondo
+        ancho
+        icono={<IconoDescargar size={20} />}
+        cargando={haciendo}
+        onClick={() => {
+          void descargar();
+        }}
+      >
+        Descargar en PDF
+      </BotonRedondo>
+      {error !== null && <ErrorEnCristiano error={error} />}
+      {listo !== null && (
+        <p role="status" className="text-center text-secundario text-texto-suave">
+          Descargado: {listo.name}
+          {sabeCompartir(listo) && (
+            <>
+              {' · '}
+              <button
+                type="button"
+                className={ENLACE}
+                onClick={() => {
+                  void compartirElDocumento(listo);
+                }}
+              >
+                Compartir
+              </button>
+            </>
+          )}
+        </p>
+      )}
+    </>
   );
 }
 

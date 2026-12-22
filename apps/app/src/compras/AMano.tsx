@@ -119,7 +119,7 @@ function LaCompra({
 }) {
   const { proveedor } = deSiempre;
   const { cliente, permisos } = usarSesion();
-  const { volver } = usarPorPasos();
+  const { volver, deLaFactura } = usarPorPasos();
   const refrescar = usarRefrescarCompras();
   const editaPrecios = puedeEditar(permisos, 'dato.precio_de_compra');
   const clave = usarMiClaveDeAMedias();
@@ -129,7 +129,7 @@ function LaCompra({
     clave === null ? undefined : leerAMedias(clave).find((c) => c.proveedorId === proveedor.id),
   );
   const [papel, setPapel] = useState<PapelDeCompra>(deAntes?.papel ?? papelDeEntrada);
-  const [numero, setNumero] = useState(deAntes?.numero ?? '');
+  const [numero, setNumero] = useState(deAntes?.numero ?? deLaFactura?.numero ?? '');
   const [fecha, setFecha] = useState<string | null>(deAntes?.fecha ?? null);
   // Un tique trae los precios con IVA y un albarán sin él: es como vienen.
   const [conIva, setConIva] = useState(deAntes?.conIva ?? papelDeEntrada === 'tique');
@@ -318,6 +318,7 @@ function LaCompra({
       ...(fecha === null || fecha === hoy ? {} : { fecha }),
       ...(numero.trim() === '' ? {} : { numero: numero.trim() }),
       ...(repetido ? { repetido: true } : {}),
+      ...(deLaFactura === null ? {} : { de_la_factura: deLaFactura }),
       lineas: [...lineas].reverse().map((l) => comoSeManda(l, escritoConIva, editaPrecios)),
     });
     setRegistrando(false);
@@ -337,7 +338,9 @@ function LaCompra({
   }
 
   if (recibido !== null) {
-    return <Registrada donde={DONDE} recibido={recibido} proveedorId={proveedor.id} />;
+    return (
+      <Registrada donde={DONDE} recibido={recibido} proveedorId={proveedor.id} papel={papel} />
+    );
   }
   if (yaEsta !== null) {
     return (
@@ -803,15 +806,19 @@ export function ElPapel({
           etiqueta="Qué papel es"
           opciones={[
             { valor: 'albaran', texto: 'Albarán' },
+            // Solo si lo es el papel leído: una factura suelta se adjunta en Facturas.
+            ...(papel === 'factura' ? [{ valor: 'factura' as const, texto: 'Factura' }] : []),
             { valor: 'tique', texto: 'Tique' },
           ]}
-          valor={cual === 'tique' ? 'tique' : 'albaran'}
+          valor={cual}
           alElegir={setCual}
         />
         <p className="text-secundario text-texto-suave">
           {cual === 'tique'
             ? 'Un tique no espera factura.'
-            : 'Se queda esperando la factura del proveedor.'}
+            : cual === 'factura'
+              ? 'Se guarda sola en Facturas, 6 años.'
+              : 'Se queda esperando la factura del proveedor.'}
         </p>
         <Campo
           etiqueta="Número"

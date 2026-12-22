@@ -104,7 +104,7 @@ export function revisarLaFactura(papel: FacturaCopiada, hoy: string): FacturaRev
   const total = dinero(papel.total);
 
   // Se redondea por cada tipo de IVA: con tres tipos, tres céntimos más o menos.
-  const daElTotal = (base: number | null): base is number =>
+  const daElTotal = (base: number | null): boolean =>
     base !== null && total !== null && ivas.length > 0 && esLoMismo(base + cuotas, total);
   const base = daElTotal(deLosIvas)
     ? deLosIvas
@@ -163,8 +163,7 @@ export function revisarLaFactura(papel: FacturaCopiada, hoy: string): FacturaRev
     suBase !== null &&
     importes.length > 0 &&
     importes.every((n) => n !== null) &&
-    Math.abs(suma(importes.map((n) => n ?? 0)) + aparte - suBase) <=
-      Math.max(REDONDEO_DE_LA_FACTURA, importes.length);
+    Math.abs(suma(importes) + aparte - suBase) <= Math.max(REDONDEO_DE_LA_FACTURA, importes.length);
   const escritos = listados.map((a) => a.importe);
   const sumados = listados.map((a) => porLineas(a.numero));
   const importes = daLaBase(escritos) ? escritos : daLaBase(sumados) ? sumados : null;

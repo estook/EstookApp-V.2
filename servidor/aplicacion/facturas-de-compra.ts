@@ -129,7 +129,7 @@ export async function laFacturaBloqueada(
     numero: f.numero,
     fecha: f.fecha,
     baseCentimos: Number(f.base),
-    cargosCentimos: Number(f.entera.cargos_centimos ?? 0),
+    cargosCentimos: f.entera.cargos_centimos ?? 0,
     estado: f.estado,
     diferenciaCentimos: f.diferencia === null ? null : Number(f.diferencia),
     albaranesDelPapel: f.entera.albaranes_del_papel ?? [],
@@ -788,7 +788,7 @@ export async function unirASuFactura(
   for (const f of esperan) {
     const suya = f.id === compra.deLaFactura?.factura_id;
     // Desde la propia factura vale aunque el número se haya escrito de otra forma.
-    const numero = suya ? numeroDelPapel(compra.deLaFactura?.numero ?? '') : buscado;
+    const numero = suya ? numeroDelPapel(compra.deLaFactura.numero) : buscado;
     const esta = f.albaranes.find(
       (a) => a.albaran_id === null && a.como !== 'en_otra' && numeroDelPapel(a.numero) === numero,
     );

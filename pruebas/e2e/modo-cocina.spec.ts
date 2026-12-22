@@ -39,6 +39,8 @@ const PANTALLAS = [
 const PANTALLAS_DEL_JEFE = [
   '#/almacen/compras/pedidos',
   '#/almacen/compras/pedidos?ver=todo',
+  '#/almacen/compras/facturas',
+  '#/almacen/compras/facturas?adjuntar=papel',
   '#/almacen/compras/pedidos?registrar=que',
   '#/almacen/compras/pedidos?registrar=mano',
 ] as const;

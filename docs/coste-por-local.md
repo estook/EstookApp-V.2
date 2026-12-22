@@ -138,6 +138,8 @@ Lo decidió Richi el 2-dic-2026 ([decisión 0160](decisiones/0160-estook-pay-1-l
   3 a 5 papeles de 2 hojas al día, **de 150 a 300 MB por local**. Supabase Pro incluye **100 GB de ficheros** y cobra **0,0213 $ por GB de
   más** al mes ([su página de precios](https://supabase.com/pricing), leída el 21-dic): con 300 MB, menos de un céntimo por local y mes. El
   plan gratis, el de hoy, incluye 1 GB: basta para probar, no para clientes (va con la mudanza a Pro).
+- **Las facturas de los proveedores** (0199, apartado 25): unos 0,5 MB cada una, guardadas 6 años. Con 20 al mes, **0,7 GB por local al cabo de
+  los 6 años**: céntimo y medio al mes. Leer una con Fogón cuesta menos de una décima de céntimo (medido el 22-dic).
 
 ## La prueba final, antes de vender
 

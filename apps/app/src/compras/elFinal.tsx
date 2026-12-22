@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { NOMBRE_DE_LA_INCIDENCIA } from '@estook/dominio';
 import { Aviso, ErrorEnCristiano } from '@estook/ui';
-import { IconoDinero, IconoHecho, IconoReparto } from '@estook/iconos';
+import { IconoDinero, IconoDocumento, IconoHecho, IconoReparto } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import type { AlbaranYaRegistrado } from '../fogon/contrato.ts';
 import { usarRefrescarCompras } from '../ganchos/usarRefrescarCompras.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { comoSeLeeLaFecha } from '../almacen/contrato.ts';
-import { cuantosProductos, type LoRecibido } from './contrato.ts';
+import { cuantosProductos, type LoRecibido, type PapelDeCompra } from './contrato.ts';
 import {
   Bloque,
   BotonRedondo,
@@ -19,7 +19,7 @@ import {
   Pagina,
   Pastilla,
 } from './piezas.tsx';
-import { usarPorPasos } from '../ganchos/usarPorPasos.ts';
+import { FACTURAS, usarPorPasos } from '../ganchos/usarPorPasos.ts';
 
 /** Ya está apuntada: se enseña, y seguir lo decide una persona (0199, apartados 15 y 20). */
 export function YaRegistrada({
@@ -70,11 +70,14 @@ export function Registrada({
   donde,
   recibido,
   proveedorId,
+  papel = 'albaran',
   loQueFalto = [],
 }: {
   readonly donde: string;
   readonly recibido: LoRecibido;
   readonly proveedorId: string;
+  /** Con qué papel ha venido: un tique no espera factura. */
+  readonly papel?: PapelDeCompra;
   readonly loQueFalto?: readonly { readonly productoId: string; readonly cantidad: number }[];
 }) {
   const navegar = useNavigate();
@@ -183,6 +186,42 @@ export function Registrada({
             void pedirLoQueFalto();
           }}
         />
+      )}
+
+      {/* Su factura: ya está, o se adjunta cuando llegue. Sin precios no se dice nada de ella. */}
+      {recibido.factura?.como === 'guardada' ? (
+        <Aviso tono="bien" titulo="Su factura ya está guardada">
+          La has registrado con ella. Está en Facturas, 6 años.
+        </Aviso>
+      ) : recibido.factura?.como === 'unida' ? (
+        <Opcion
+          mosaico={
+            <MosaicoDe color="verde">
+              <IconoHecho size={20} />
+            </MosaicoDe>
+          }
+          titulo={`Unida a la factura ${recibido.factura.numero}`}
+          debajo="La estaba esperando. Mira si ahora cuadra."
+          alPulsar={() => {
+            navegar(`${FACTURAS}?factura=${recibido.factura?.id ?? ''}`);
+          }}
+        />
+      ) : (
+        papel === 'albaran' &&
+        recibido.totalCentimos !== undefined && (
+          <Opcion
+            mosaico={
+              <MosaicoDe color="azul">
+                <IconoDocumento size={20} />
+              </MosaicoDe>
+            }
+            titulo="Adjuntar su factura"
+            debajo="Si ya la tienes. Si no, cuando te la manden."
+            alPulsar={() => {
+              navegar(`${FACTURAS}?adjuntar=papel&de=${proveedorId}&compra=${recibido.albaranId}`);
+            }}
+          />
+        )
       )}
 
       <div className="mt-e2 flex flex-col items-center gap-e2">

@@ -8,7 +8,10 @@ import { EN_QUE_LOCAL } from '../ganchos/usarQueHacer.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { FichaDeAlbaran } from './Albaranes.tsx';
 import { AMano } from './AMano.tsx';
-import { Facturas, FichaDeFactura } from './Facturas.tsx';
+import { AdjuntarFactura, CambiarLaFactura } from './AdjuntarFactura.tsx';
+import { Facturas } from './Facturas.tsx';
+import { FichaDeFactura } from './FichaDeFactura.tsx';
+import { ReclamarLaFactura } from './ReclamarLaFactura.tsx';
 import { AQuienLePides } from './AQuienLePides.tsx';
 import { ElPedido } from './ElPedido.tsx';
 import { Pedidos } from './Pedidos.tsx';
@@ -44,7 +47,8 @@ import { usarPorPasos } from '../ganchos/usarPorPasos.ts';
  * página por pasos**, y sus pasos van en la dirección (`?registrar=que|mano|foto`,
  * con `&de=<proveedor>`, o `?pedido=…&recibir=1`): el «atrás» del móvil vuelve uno.
  * «Todo lo pedido y lo comprado» es otra, con `?ver=`. Y **un pedido, otra** (0199, 24):
- * `?pedido=…`, desde donde sea, abre `ElPedido`, que se guarda solo.
+ * `?pedido=…`, desde donde sea, abre `ElPedido`, que se guarda solo. En Facturas, igual (0199, 25):
+ * `?adjuntar=papel|quien|datos|revisar`, `?cambiar=<factura>` y `?reclamar=<factura>`.
  *
  * ── Las fichas se abren desde la dirección ───────────────────────────────────
  *
@@ -87,6 +91,19 @@ export function Compras({ vista }: { readonly vista: string }) {
     // Sin elegir proveedor antes: lo lee Estook del papel (0199, apartado 21).
     if (registrar === 'foto') return <ConUnaFoto key="foto" />;
     return <QueHaLlegado />;
+  }
+  // La factura, igual (0199, 25). `?hacer=nueva` es de las acciones y de los enlaces de antes.
+  if (vista === 'facturas' && puedeEditar(permisos, 'dato.precio_de_compra')) {
+    const cambiar = parametros.get('cambiar');
+    if (cambiar !== null) return <CambiarLaFactura key={cambiar} facturaId={cambiar} />;
+    const reclamar = parametros.get('reclamar');
+    if (reclamar !== null) return <ReclamarLaFactura key={reclamar} facturaId={reclamar} />;
+    if (
+      parametros.has('adjuntar') ||
+      (parametros.get('hacer') === 'nueva' && !parametros.has(EN_QUE_LOCAL))
+    ) {
+      return <AdjuntarFactura key="adjuntar" />;
+    }
   }
   const ver = vista === 'pedidos' ? loQueSeVe(parametros.get('ver')) : null;
 
@@ -142,8 +159,8 @@ export function Compras({ vista }: { readonly vista: string }) {
             <EstadoVacio
               dibujo="candado"
               titulo="Esto es cosa de quien ve los precios"
-              frase="Las facturas se comparan con lo que ha llegado, euro a euro, y tu acceso no incluye los precios de compra."
-              sinAccionPorque="Lo lleva quien gestiona el local o las compras."
+              frase="Las facturas las llevan los jefes y los gerentes."
+              sinAccionPorque="Tu acceso no incluye los precios de compra."
             />
           </Tarjeta>
         ))}

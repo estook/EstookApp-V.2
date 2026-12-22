@@ -33,10 +33,17 @@ const LOS_DATOS: readonly { readonly cual: Dato; readonly etiqueta: string }[] =
  * Lo seguro (el mismo NIF, o el mismo nombre) no pasa por aquí.
  */
 export function ElProveedorDelPapel({
+  donde = 'Registrar compra',
+  paso = [1, 3],
+  deQue = 'albarán',
   leido,
   alElegir,
   alVolver,
 }: {
+  readonly donde?: string;
+  readonly paso?: readonly [number, number];
+  /** De qué papel salen sus datos: «esto sale de su factura». */
+  readonly deQue?: string;
   readonly leido: ElProveedorLeido;
   readonly alElegir: (proveedor: ElProveedor) => void;
   readonly alVolver: () => void;
@@ -49,7 +56,7 @@ export function ElProveedorDelPapel({
   if (deLaLista) {
     return (
       <Pagina
-        donde="Registrar compra"
+        donde={donde}
         alVolver={
           leido.como === 'no_se_lee' || leido.delPapel.nombre === null
             ? alVolver
@@ -57,7 +64,7 @@ export function ElProveedorDelPapel({
                 setDeLaLista(false);
               }
         }
-        paso={[1, 3]}
+        paso={paso}
         titulo="¿De quién es este papel?"
         {...(delPapel === '' ? {} : { guia: `El papel dice «${delPapel}».` })}
       >
@@ -70,9 +77,9 @@ export function ElProveedorDelPapel({
     const suyo = { id: leido.id, nombre: leido.nombre };
     return (
       <Pagina
-        donde="Registrar compra"
+        donde={donde}
         alVolver={alVolver}
-        paso={[1, 3]}
+        paso={paso}
         titulo={`¿Es ${suyo.nombre}?`}
         guia={`El papel dice «${delPapel}».`}
       >
@@ -99,6 +106,9 @@ export function ElProveedorDelPapel({
 
   return (
     <ProveedorNuevo
+      donde={donde}
+      paso={paso}
+      deQue={deQue}
       leido={leido}
       alElegir={alElegir}
       alVolver={alVolver}
@@ -111,11 +121,17 @@ export function ElProveedorDelPapel({
 
 /** «Mariscos Ría es nuevo»: ya relleno con su albarán, para crearlo de un toque. */
 function ProveedorNuevo({
+  donde,
+  paso,
+  deQue,
   leido,
   alElegir,
   alVolver,
   alSerUnoDeLosMios,
 }: {
+  readonly donde: string;
+  readonly paso: readonly [number, number];
+  readonly deQue: string;
   readonly leido: ElProveedorLeido;
   readonly alElegir: (proveedor: ElProveedor) => void;
   readonly alVolver: () => void;
@@ -157,15 +173,15 @@ function ProveedorNuevo({
 
   return (
     <Pagina
-      donde="Registrar compra"
+      donde={donde}
       alVolver={alVolver}
-      paso={[1, 3]}
+      paso={paso}
       titulo={`${nombre === '' ? 'Este proveedor' : nombre} es nuevo`}
-      guia="No está entre tus proveedores. Esto sale de su albarán."
+      guia={`No está entre tus proveedores. Esto sale de su ${deQue}.`}
     >
       {error !== null && <ErrorEnCristiano error={error} />}
       <ul
-        aria-label="Lo que dice su albarán"
+        aria-label={`Lo que dice su ${deQue}`}
         className="rounded-[22px] border border-borde bg-superficie px-e4 [box-shadow:var(--sombra-tarjeta)]"
       >
         {LOS_DATOS.map(({ cual, etiqueta }) => (

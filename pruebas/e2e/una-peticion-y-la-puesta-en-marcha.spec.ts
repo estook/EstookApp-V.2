@@ -183,9 +183,7 @@ test.describe('c · el buscador', () => {
     buscador = await abrirElBuscador();
     await buscador.getByRole('searchbox').fill(nombre.toLowerCase());
     await buscador.getByRole('button', { name: new RegExp(`Factura ${numeroDeFactura}`) }).click();
-    await expect(
-      page.getByRole('heading', { name: `Factura ${numeroDeFactura} · ${nombre}` }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: `Factura ${numeroDeFactura}` })).toBeVisible();
     await page.keyboard.press('Escape');
 
     // Con la caja vacía, lo último abierto: la factura delante, el pedido detrás.

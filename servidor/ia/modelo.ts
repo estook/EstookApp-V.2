@@ -480,6 +480,25 @@ export function contestaDePrueba(peticion: PeticionAFogon): string {
     });
   }
   // ── Fogón 1 · 2 y 1 · 3 (0098): lo que lee y lo que prepara ─────────────────
+  // La factura de un proveedor (0199, 25): el papel no dice de quién es, y su base y su IVA suman.
+  if (campos.includes('proveedor_nif') && campos.includes('vence')) {
+    return JSON.stringify({
+      tipo: 'factura',
+      proveedor: '',
+      proveedor_nif: '',
+      proveedor_telefono: '',
+      proveedor_correo: '',
+      numero: 'F-2024',
+      fecha: '01/12/2026',
+      vence: '',
+      albaranes: [{ numero: 'A-2024', fecha: '', importe: '41,50' }],
+      lineas: [{ albaran: 'A-2024', texto: primero, importe: '41,50' }],
+      cargos: [],
+      ivas: [{ tipo: '10', base: '41,50', cuota: '4,15' }],
+      base: '41,50',
+      total: '45,65',
+    });
+  }
   if (campos.includes('total')) {
     return JSON.stringify({
       fecha: '',

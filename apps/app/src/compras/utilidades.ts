@@ -1,3 +1,5 @@
+import { centimos, conSimbolo } from '@estook/dominio';
+
 /**
  * Dos utilidades de Compras que no pintan nada (M7).
  *
@@ -28,3 +30,7 @@ export function numeroEscrito(escrito: string): number | null {
   const numero = Number(limpio);
   return Number.isFinite(numero) && numero >= 0 ? numero : null;
 }
+
+/** «820,30 €», y en negativo con su signo de verdad: «−36,50 €». */
+export const enEur = (c: number): string =>
+  `${c < 0 ? '−' : ''}${conSimbolo(centimos(Math.abs(c)))}`;

@@ -60,6 +60,8 @@ HECHO       La caja 1.10.0 (0179) · M29 · 1 · 1 · Para llevar del local (018
               fila a fila con el precio comprobado, y la foto 3 meses; registra solo el jefe o el gerente (0199)
             · Compras, solo de quien las lleva: el cocinero ve únicamente el pedido al que le invitan, que le
               llega a la campana, al móvil y al chat (0199)
+            · Compras · 4 · La factura: se adjunta en PDF, con foto o a mano, Estook la compara con lo registrado,
+              se reclama por WhatsApp o correo y se guarda 6 años; y lo comprado, por días (0199)
             · Compras · 5 · El pedido en una sola página: se abre relleno, se guarda solo, dos a la vez no se
               pisan, y se envía por WhatsApp, por correo o en PDF (0199)
             · El IVA de cada plato · 1 · 4 · Reimprimir un pedido para llevar, y los cafés y las copas al final

@@ -768,3 +768,42 @@ móvil («Mañana toca pedir»), la ficha del proveedor, «Ver todo», Fogón, e
 4. En la historia de cambios, lo que toca seguido la misma persona cuenta como un cambio, no uno por toque.
 5. El ejemplo de «Ajustar con Fogón» es «Boda de 40 el sábado»: el de la maqueta se cortaba en el móvil.
 6. El precio se cambia tocando el producto entero, y no solo la cifra: es más fácil acertar.
+
+## 25 · La factura y la lista por días, construidas (22-dic)
+
+Como la maqueta del apartado 22, en ordenador y en móvil. **Con la migración 0177 y con la API.**
+
+- **Adjuntar la factura**, desde Facturas, desde una compra o al acabar de registrarla: el PDF, fotos o los datos a mano. **La IA copia y Estook
+  calcula**: comprueba que la base y el IVA dan el total, sabe de quién es, marca las compras que cubre y dice «Cuadra», «Te cobran 12,40 € de más» o
+  «Falta un albarán: el 8809». Lo que no se lee bien se pide antes de comparar.
+- **Si cuadra, solo se guarda.** Si no, se ve en qué compra, con «¿Cuál es el bueno?». Con el de la factura, el precio del producto se corrige desde
+  hoy, y con él los escandallos. Con el que se registró, sale «Reclamar».
+- **Reclamar**: el mensaje ya escrito, por WhatsApp, por correo o copiado. Lo envía la persona, y al volver se pregunta si ha salido.
+- **Un albarán que falta** se registra desde la factura, con una foto o a mano, y **se une solo a ella**. O «No ha llegado», y entonces te lo cobran de más.
+- **Facturas**: de quién falta la factura, cuántas compras son y cuánto suman; y las guardadas, con cómo está cada una.
+- **Equivocarse tiene arreglo**: cambiar los datos y las compras que cubre, marcarla como resuelta, dejarla pendiente otra vez o quitarla.
+- **La factura se guarda 6 años, tal como llegó**; una compra registrada con su factura la guarda sola. Los datos de una compra se bajan en PDF.
+- **La lista por días**, un mes cada vez, con lo que sumó cada día.
+- **«Entregar en»**, en el PDF del pedido: la dirección del local que pide. Si no está puesta, no queda un hueco, y al enviar se avisa de ponerla en Ajustes.
+
+**La lectura, medida** con cuatro facturas inventadas (una de dos hojas con cinco albaranes y portes, una con envases y descuento, un abono y una foto
+torcida que solo lista albaranes), leídas cuatro veces: **160 datos de 160**, a menos de una décima de céntimo cada una. Gastado en total: **un céntimo**.
+
+**Lo que decidió la IA** (se puede cambiar):
+
+1. **Los portes, los envases y un descuento general** no cuentan como diferencia: se dicen aparte y no se reclaman.
+2. Si un albarán de la factura **ya estaba en otra**, lo dice: te lo cobran dos veces.
+3. **Un abono por lo que cobraron de más** se une a esa factura y la da por resuelta.
+4. Si el papel no lista sus albaranes, se marcan las compras que suman lo mismo; si no hay, todas las que esperaban factura hasta su fecha.
+5. Si el producto que no cuadra se reconoce, su importe sale ya escrito.
+6. Si no se puede subir el papel, **los datos se guardan igual**, y se dice que se añada desde su ficha.
+7. **«Reclamada»** es una pastilla más: sigue sin cuadrar hasta que llegue el abono o se marque como resuelta.
+8. **Quitar una factura** deja sus compras sin factura, devuelve los precios que cambió y borra su papel a los 30 días.
+9. Los **6 años** se cuentan desde el final del año de la factura.
+10. La hora de una compra solo se dice si se registró ese mismo día, y en la lista, solo si hay dos del mismo proveedor.
+11. Lo subido como factura y que es un albarán **se registra como compra con las mismas hojas**, sin subirlas otra vez.
+
+**El efecto rebote, mirado**: el coste medio y los escandallos (leen lo corregido), las devoluciones y sus abonos, la campana, Hoy, el buscador (dice
+cómo está cada factura y no enseña las quitadas), los botones rápidos, el resumen del proveedor, el PDF del pedido, la API antes que la migración, el
+modo cocina, el modo oscuro y las facturas ya apuntadas, que siguen igual y sin papel. **Un fallo que salió al probarlo de madrugada**: entre las
+00:00 y las 05:00 la jornada es la de ayer, y no dejaba poner a una factura la fecha de hoy; arreglado, con su prueba.

@@ -25,8 +25,11 @@ export function Filtros<T extends string>({
   opciones,
   puesto,
   alElegir,
+  enUnaFila = false,
 }: {
   readonly titulo: string;
+  /** En el móvil, en una sola fila que se desliza, sin comerse la pantalla. */
+  readonly enUnaFila?: boolean;
   readonly opciones: readonly {
     readonly valor: T;
     readonly texto: string;
@@ -36,7 +39,16 @@ export function Filtros<T extends string>({
   readonly alElegir: (valor: T) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={titulo} className="flex flex-wrap gap-e2">
+    <div
+      role="radiogroup"
+      aria-label={titulo}
+      className={clases(
+        'flex gap-e2',
+        enUnaFila
+          ? 'max-lg:-mx-e3 max-lg:overflow-x-auto max-lg:px-e3 max-lg:py-px max-lg:[scrollbar-width:none] max-lg:[&>*]:shrink-0 lg:flex-wrap'
+          : 'flex-wrap',
+      )}
+    >
       {opciones.map((opcion) => {
         const esta = opcion.valor === puesto;
         return (

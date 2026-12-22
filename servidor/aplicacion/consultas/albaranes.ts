@@ -368,14 +368,18 @@ export const unAlbaran = consulta<{ albaran_id: string }, SalidaUnAlbaran>({
         factura_numero: string | null;
         notas: string | null;
         recibido_en: string;
+        hora: string | null;
       }[]
     >`
       select a.id, a.tipo::text as tipo,
              coalesce(to_jsonb(a) ->> 'papel', 'albaran') as papel, a.numero, to_char(a.fecha, 'YYYY-MM-DD') as fecha,
              a.proveedor_id, pv.nombre as proveedor, a.pedido_id, pd.numero as numero_de_pedido,
              a.con_incidencias, pe.nombre as quien, a.factura_id, f.numero as factura_numero,
-             a.notas, to_char(a.recibido_en, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as recibido_en
+             a.notas, to_char(a.recibido_en, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as recibido_en,
+             case when (a.recibido_en at time zone lo.zona_horaria - lo.hora_de_corte::interval)::date = a.fecha
+                  then to_char(a.recibido_en at time zone lo.zona_horaria, 'FMHH24:MI') end as hora
         from estook.albaran a
+        join estook.local lo on lo.id = a.local_id
         join estook.proveedor pv on pv.id = a.proveedor_id
         left join estook.pedido_de_compra pd on pd.id = a.pedido_id
         left join estook.persona pe on pe.id = a.recibido_por
@@ -416,6 +420,7 @@ export const unAlbaran = consulta<{ albaran_id: string }, SalidaUnAlbaran>({
       lineas: lineas.length,
       quienLoRecibio: a.quien,
       facturaId: a.factura_id,
+      hora: a.hora,
     };
 
     return {

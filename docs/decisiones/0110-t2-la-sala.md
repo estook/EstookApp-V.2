@@ -3,7 +3,7 @@
 **Fecha:** 24 de octubre de 2026
 **Estado:** construida, en su pull request (`t2-la-sala`), con la migración 0085.
 **Sigue:** la [0107](0107-estook-tpv-el-tpv-entero.md) (puntos 12, 13 y 14) y el Anexo, capítulo 11
-(11.8, 11.9 y 11.10). El plan, [`m20a-la-sala-y-la-cocina.md`](../m20a-la-sala-y-la-cocina.md),
+(11.8, 11.9 y 11.10). El plan, [`m20a-la-sala-y-la-cocina.md`](../historia/modulos/m20a-la-sala-y-la-cocina.md),
 «T2 · La sala, terminado cuando». Las maquetas 8, 9, 10, 12 y 13.
 **Sustituye:** de la 0106 y de M20A · 1 · 2, que el plano se dibuje en Estook › Ajustes › Tu sala
 (sale de Estook), y que el camarero solo pase sus mesas (cualquiera se queda o pasa cualquiera, como

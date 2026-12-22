@@ -390,7 +390,6 @@ venta no espera a que se recalculen los costes de toda la carta.
 | **Stripe**                     | La cuota de Estook                                           | Clave de prueba; la real al cobrar de verdad      | En producción en modo prueba                      |
 | **Google Places**              | Situar el local y la nota en Google                          | Clave con tope por local, contado antes de llamar | En producción                                     |
 | **Entrar con Google**          | Crear cuenta y entrar                                        | Cliente OAuth «Estook»                            | En producción                                     |
-| **Google Business Profile**    | Leer y contestar reseñas                                     | OAuth del dueño y acceso aprobado por Google      | Esperando a Google                                |
 | **Sentry**                     | Los errores                                                  | DSN público (solo manda errores)                  | En producción (navegador)                         |
 | **GitHub**                     | Código, pull request, pruebas y hoy la publicación           | —                                                 | En producción                                     |
 | **Cloudflare Pages**           | La publicación de las páginas                                | Dos secretos en GitHub                            | Antes del primer cliente de pago                  |
@@ -536,13 +535,13 @@ GitHub para publicar ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md
 
 # 13 · Copias de seguridad y recuperación
 
-| Qué                                                      | Estado                                                                                                                                                                                                                                                                          |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Copia semanal de la base, cifrada, fuera de Supabase** | **Escrita y aplazada** hasta la mudanza de alojamiento ([0065](../decisiones/0065-el-coste-por-local-y-la-copia-aplazada.md)): **hoy no hay ninguna copia**. Cuando se encienda: GitHub, cada lunes de madrugada, y **se restaura sola en una base de prueba en el mismo paso** |
-| **Copia de los ficheros** (logos, fotos, cartas)         | En el mismo flujo, si está puesta su clave. Aplazada con él                                                                                                                                                                                                                     |
-| **Copia diaria de siete días**                           | Con Supabase Pro, en la misma mudanza y **antes del primer cliente de pago** ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md))                                                                                                                                      |
-| **Recuperación a un punto exacto en el tiempo**          | Con el TPV en marcha: con tickets, perder un día no vale                                                                                                                                                                                                                        |
-| **Cómo se restaura**                                     | Paso a paso en [`docs/copias-de-seguridad.md`](../copias-de-seguridad.md), con lo que no va en la copia (el secreto del reloj en el Vault, los secretos de las funciones)                                                                                                       |
+| Qué                                                      | Estado                                                                                                                                                                    |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Copia semanal de la base, cifrada, fuera de Supabase** | **Encendida desde el 27-nov-2026**: GitHub, cada lunes de madrugada, noventa días, y **se restaura sola en una base de prueba en el mismo paso**                          |
+| **Copia de los ficheros** (logos, fotos, cartas)         | En el mismo flujo                                                                                                                                                         |
+| **Copia diaria de siete días**                           | Con Supabase Pro, en la misma mudanza y **antes del primer cliente de pago** ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md))                                |
+| **Recuperación a un punto exacto en el tiempo**          | Con el TPV en marcha: con tickets, perder un día no vale                                                                                                                  |
+| **Cómo se restaura**                                     | Paso a paso en [`docs/copias-de-seguridad.md`](../copias-de-seguridad.md), con lo que no va en la copia (el secreto del reloj en el Vault, los secretos de las funciones) |
 
 ---
 
@@ -569,7 +568,7 @@ cocina en menos de 2 segundos.
 
 | Locales   | Qué aguanta                                           | Qué se rompe si no se hace nada                                                             | Qué se hace                                                    |
 | --------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| **1–10**  | Todo                                                  | Sin copias, un fallo es para siempre                                                        | Copias, ya; Pro en semanas                                     |
+| **1–10**  | Todo                                                  | Sin copias, un fallo es para siempre                                                        | La semanal, ya encendida; Pro antes del primer cliente de pago |
 | **100**   | La API, la base, la seguridad por filas, el agrupador | El reloj de una pasada; los errores del servidor sin ver; el Panel de un año sin agregados  | Reloj por tandas, Sentry del servidor, región, agregados (M21) |
 | **1.000** | El diseño: datos por local e idempotencia             | Las conexiones en tiempo real de miles de terminales y pantallas; el tamaño de la auditoría | Comprobar los límites del plan antes de M20A; partir por meses |
 

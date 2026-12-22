@@ -4,7 +4,7 @@
 **Estado:** construida, en su pull request (`t3-la-botonera`), con la migración 0086.
 **Sigue:** la [0107](0107-estook-tpv-el-tpv-entero.md) (respuesta 6: «Es de bebidas» no se entiende)
 y el Anexo, capítulo 11 (11.10 y 11.11) y 7.2. El plan,
-[`m20a-la-sala-y-la-cocina.md`](../m20a-la-sala-y-la-cocina.md), «T3 · 1 · La botonera, terminado
+[`m20a-la-sala-y-la-cocina.md`](../historia/modulos/m20a-la-sala-y-la-cocina.md), «T3 · 1 · La botonera, terminado
 cuando». Las maquetas «Productos: cómo empezar» y «Productos: la botonera».
 **Sustituye:** de la 0106 y la 0082, «Es de bebidas» en las secciones de la carta, y la carta por
 secciones en el TPV.

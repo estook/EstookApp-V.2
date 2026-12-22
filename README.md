@@ -2,11 +2,12 @@
 
 **Tu cocina, bajo control.**
 
-La aplicacion donde vive todo lo que no es cobrar: el genero, los costes, la carta,
-el equipo, el calendario, el control sanitario, los documentos y las decisiones.
+El programa de un restaurante entero: Estook, para llevarlo (el genero, los costes, la carta,
+el equipo, los horarios y las decisiones), y Estook TPV, para servir y cobrar.
 
-> Antes de tocar nada, se leen [`CLAUDE.md`](CLAUDE.md) (las reglas y que leer segun la tarea)
-> y [`ESTADO.md`](ESTADO.md) (lo que esta a medias y el siguiente paso).
+> Antes de tocar nada, se leen [`CLAUDE.md`](CLAUDE.md) (las reglas y que leer segun la tarea),
+> [`ESTADO.md`](ESTADO.md) (lo que esta a medias) y [el camino](docs/MAPA-de-modulos.md) (lo que
+> queda, y en que orden).
 
 ## Arrancar
 

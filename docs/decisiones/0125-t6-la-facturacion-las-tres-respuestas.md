@@ -5,7 +5,7 @@
 ([`t6-la-facturacion.html`](../maquetas/t6-la-facturacion.html)) están **aprobadas** con la A en las
 tres preguntas. Todavía sin código.
 **Sigue:** el «Terminado cuando» de T6 en el
-[plan de M20A](../m20a-la-sala-y-la-cocina.md), del 2-nov.
+[plan de M20A](../historia/modulos/m20a-la-sala-y-la-cocina.md), del 2-nov.
 **Cambia:** el plan de M20A (T6 · 1 y T6 · 2), el Anexo (4.5 y 5.3) y
 [`lo-investigado.md`](../legal/lo-investigado.md) (A5 y de A18 a A23).
 

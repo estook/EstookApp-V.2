@@ -63,7 +63,7 @@ Facturación) y en **Ajustes del TPV › Facturación**, cada una con su «i»:
 
 ## 4 · T6 · 3 · Sin envío
 
-Su «Terminado cuando» está en [el plan](../m20a-la-sala-y-la-cocina.md). Va **después de T6 · 2**,
+Su «Terminado cuando» está en [el plan](../historia/modulos/m20a-la-sala-y-la-cocina.md). Va **después de T6 · 2**,
 porque comparte el motor de emitir. Tiene **una pregunta que no se adivina**: con qué certificado se
 firma cada registro. Puede ser el de cada empresa, guardado cifrado en Estook, o uno de Estook con
 la representación de cada empresa. La contestan Richi y el asesor antes de construirla.

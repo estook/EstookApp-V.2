@@ -30,7 +30,7 @@ Se escribió para decir, en un solo sitio, hacia dónde cambiaba Estook: de apli
 | 13 · Cadenas y auditorías                          | Manifiesto, 11 · y Roles, partes 2 y 3                                                |
 | 14 · Interfaz                                      | Manifiesto, 27 · y Plan, parte B                                                      |
 | 15 · Lo que no se toca                             | [Arquitectura](Estook-Arquitectura.md), capítulo 17                                   |
-| 16 · En qué orden se construye                     | Plan, cabecera de D y E3                                                              |
+| 16 · En qué orden se construye                     | [El camino](../MAPA-de-modulos.md)                                                    |
 | 17 · Antes de construir cualquier cosa             | Plan, A1 («Las preguntas de antes de construir»)                                      |
 | 18 · Cómo sabremos que ha salido bien              | Manifiesto, 1                                                                         |
 | 19 · Estook también cobra                          | [Anexo · TPV y facturación](Estook-Anexo-TPV-y-Facturacion.md) · y Manifiesto, 1 y 17 |

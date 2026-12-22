@@ -1,15 +1,17 @@
 ---
 titulo: Plan de desarrollo
 tipo: Documento de construcción
-fecha: Noviembre de 2026 · versión 1.5
-nota: Reglas de trabajo, sistema de diseño, web pública y 32 módulos numerados (dos quitados: M17 y M30), más M6½ y los cuatro del TPV (M20A, M20B, M20C y M20D), en orden. Escrito para que no haga falta inventar nada. Documentos hermanos - Manifiesto, Arquitectura, Roles y administración, Auditoría de flujos y el Anexo de TPV y facturación.
+fecha: Diciembre de 2026 · versión 1.6
+nota: Reglas de trabajo, sistema de diseño, web pública y las fichas de lo que falta por construir. Escrito para que no haga falta inventar nada. Documentos hermanos - Manifiesto, Arquitectura, Roles y administración, Auditoría de flujos y el Anexo de TPV y facturación.
 ---
 
 # Qué es este documento
 
 Este documento va dirigido a quien construya Estook, que será en su mayor parte una IA. Está escrito para que **no haga falta inventar nada**: cada decisión que se podría improvisar ya está tomada aquí.
 
-**La versión 1.5** (11 de noviembre de 2026) recoge la reorganización que pidió Richi ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md)): **lo que sobra sale** (Cuaderno, Estook Pulse, Negocio › Costes, la API pública y las pestañas que esperaban), **lo que faltaba se escribe entero** (el Calendario con sus recordatorios y sus vacaciones, la ficha del trabajador que lee el contrato, el APPCC, la carta online y la carta para imprimir, traer los datos de otro TPV y la cadena), **el orden hasta vender** (la cabecera de D), **«Sin suposiciones»** (A1) y **los puntos de auditoría** (E5).
+**La versión 1.6** (22 de diciembre de 2026, [0201](../decisiones/0201-el-camino-hasta-vender.md)): **la parte D lleva solo lo que falta**. El orden vive en [el camino](../MAPA-de-modulos.md), y las fichas de lo ya construido, en [su documento](../modulos-hechos.md). Entra la regla **«Sin marcas de IA»** (A1).
+
+**La versión 1.5** (11 de noviembre de 2026) recoge la reorganización que pidió Richi ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md)): **lo que sobra sale** (Cuaderno, Estook Pulse, Negocio › Costes, la API pública y las pestañas que esperaban), **lo que faltaba se escribe entero** (el Calendario con sus recordatorios y sus vacaciones, la ficha del trabajador que lee el contrato, el APPCC, la carta online y la carta para imprimir, traer los datos de otro TPV y la cadena), **el orden hasta vender** (hoy, en el camino), **«Sin suposiciones»** (A1) y **los puntos de auditoría** (E5).
 
 **La versión 1.4** (30 de septiembre de 2026) recoge la auditoría profunda ([decisión 0055](../decisiones/0055-la-auditoria-profunda.md)): **el orden nuevo**, con Estook TPV justo después de M10 ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md)); la pila, el repositorio y las superficies **se van a la Arquitectura**, que es su sitio ([0063](../decisiones/0063-una-fuente-por-tema.md)); y entran las gráficas (B9). Lo que cambió en cada versión, en el [registro de cambios](CAMBIOS.md).
 
@@ -51,21 +53,27 @@ _Añadido el 11-nov-2026 ([0146](../decisiones/0146-la-reorganizacion-del-11-nov
 - **Si dos documentos se contradicen**, o la duda toca a la arquitectura, a la seguridad o al dinero, **se para y se pregunta**. No se elige el que conviene.
 - **De un servicio de fuera, primero su documentación oficial de ese día.** Lo marcado **[VERIFICAR]** no se programa.
 - **Las pantallas nuevas, con su maqueta aprobada antes del código.**
-- **Cada módulo tiene una sola fuente**: su ficha de la parte D, y el Anexo en lo de Estook TPV y la facturación. [El mapa](../MAPA-de-modulos.md) la señala, `ESTADO.md` dice lo que es cierto hoy y las decisiones guardan el porqué. Lo demás enlaza, no repite.
+- **Cada módulo tiene una sola fuente**: su ficha de la parte D si falta por construir, o la de [las fichas de lo hecho](../modulos-hechos.md) si ya está; y el Anexo en lo de Estook TPV y la facturación. [El camino](../MAPA-de-modulos.md) dice el orden, `ESTADO.md` dice lo que es cierto hoy y las decisiones guardan el porqué. Lo demás enlaza, no repite.
 - **Lo que se decide sin preguntar, se cuenta** en el mismo pull request (E2).
+
+### Sin marcas de IA
+
+_Añadido el 22-dic-2026 ([0201](../decisiones/0201-el-camino-hasta-vender.md), apartado 5), dicho por Richi._ **Nada de lo que se entrega lleva «generado por» una IA, ni su firma, ni una marca de agua**: ni el código, ni un comentario, ni un papel que salga de Estook, ni un commit, ni un pull request. Nombrar el servicio que usa Fogón (el modelo, su clave, la política de privacidad) no es una marca: es obligatorio decirlo.
 
 ### Cuáles comprueba la máquina
 
 Que una regla esté escrita no basta. Estas se vigilan solas:
 
-| Regla | Quién la vigila                                                                 |
-| ----- | ------------------------------------------------------------------------------- |
-| 2     | `base-de-datos/herramientas/migrar.mjs` · para si una migración aplicada cambia |
-| 5, 6  | `.dependency-cruiser.cjs` · las capas y su sentido                              |
-| 9     | `eslint.config.js` · `no-restricted-syntax` sobre `Math.round`                  |
-| 10    | `eslint.config.js` · `no-restricted-syntax` sobre `new Date()` sin argumentos   |
-| 11    | `playwright.config.ts` · el proyecto `movil-pequeno`                            |
-| 12    | `ESTADO.md` · y la revisión de la lista de aceptación antes de cerrar el módulo |
+| Regla                       | Quién la vigila                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------- |
+| 2                           | `base-de-datos/herramientas/migrar.mjs` · para si una migración aplicada cambia |
+| 5, 6                        | `.dependency-cruiser.cjs` · las capas y su sentido                              |
+| 9                           | `eslint.config.js` · `no-restricted-syntax` sobre `Math.round`                  |
+| 10                          | `eslint.config.js` · `no-restricted-syntax` sobre `new Date()` sin argumentos   |
+| 11                          | `playwright.config.ts` · el proyecto `movil-pequeno`                            |
+| 12                          | `ESTADO.md` · y la revisión de la lista de aceptación antes de cerrar el módulo |
+| Sin marcas de IA            | `herramientas/sin-marcas-de-ia.prueba.ts`                                       |
+| Una ficha, en un solo sitio | `herramientas/las-fichas-del-plan.prueba.ts`                                    |
 
 ### Las preguntas de antes de construir
 
@@ -87,19 +95,19 @@ El riesgo principal de construir esto con una IA es que a mitad de camino olvide
 
 **Los documentos van al día en el mismo pull request que el cambio**, nunca después. Qué se toca con cada cosa:
 
-| Si el cambio…                                       | Se actualiza                                                                                    |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Cualquiera                                          | `ESTADO.md`                                                                                     |
-| Cambia una regla de trabajo o dónde se lee algo     | `CLAUDE.md` (o el de su carpeta)                                                                |
-| Cambia lo que existe en la app                      | `docs/lo-que-hay-en-la-app.md`                                                                  |
-| Decide algo de producto o de cómo está hecho        | Una decisión nueva en `docs/decisiones/` y su línea en el `LEEME`                               |
-| Contradice o mejora un maestro                      | El maestro y su línea en `docs/maestros/CAMBIOS.md`; el PDF se saca al leerlo (`pnpm maestros`) |
-| Cambia qué queda, en qué orden o qué deja preparado | `docs/MAPA-de-modulos.md`                                                                       |
-| Cierra una entrega                                  | `docs/historia-de-los-modulos.md` y lo decidido por la IA en `docs/lo-que-decidio-la-ia.md`     |
-| Le pide algo a Richi (fusionar, migrar, desplegar…) | Los pasos de la fase (`docs/historia/pasos/pasos-de-m9.md` hoy)                                 |
-| Nace de un fallo                                    | Una lección en `docs/lecciones.md`, y su prueba                                                 |
-| Toca lo legal, una clave o un servicio de fuera     | `docs/legal/`, `config/claves.md` o la Arquitectura (capítulos 10 a 13)                         |
-| Toca Estook TPV o la facturación                    | El Anexo, que manda en lo suyo                                                                  |
+| Si el cambio…                                       | Se actualiza                                                                                                                                                         |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cualquiera                                          | `ESTADO.md`                                                                                                                                                          |
+| Cambia una regla de trabajo o dónde se lee algo     | `CLAUDE.md` (o el de su carpeta)                                                                                                                                     |
+| Cambia lo que existe en la app                      | `docs/lo-que-hay-en-la-app.md`                                                                                                                                       |
+| Decide algo de producto o de cómo está hecho        | Una decisión nueva en `docs/decisiones/` y su línea en el `LEEME`                                                                                                    |
+| Contradice o mejora un maestro                      | El maestro y su línea en `docs/maestros/CAMBIOS.md`; el PDF se saca al leerlo (`pnpm maestros`)                                                                      |
+| Cambia qué queda o en qué orden                     | `docs/MAPA-de-modulos.md`, y en ningún otro sitio                                                                                                                    |
+| Cierra una entrega                                  | Su fila sale de `docs/MAPA-de-modulos.md`; si acaba su ficha, se muda a `docs/modulos-hechos.md`; `docs/historia-de-los-modulos.md` y `docs/lo-que-decidio-la-ia.md` |
+| Le pide algo a Richi (fusionar, migrar, desplegar…) | Los pasos en `docs/pasos/` y su fila en `docs/pruebas-pendientes.md`                                                                                                 |
+| Nace de un fallo                                    | Una lección en `docs/lecciones.md`, y su prueba                                                                                                                      |
+| Toca lo legal, una clave o un servicio de fuera     | `docs/legal/`, `config/claves.md` o la Arquitectura (capítulos 10 a 13)                                                                                              |
+| Toca Estook TPV o la facturación                    | El Anexo, que manda en lo suyo                                                                                                                                       |
 
 **La plantilla de tarea.** Ninguna tarea se pide ni se acepta sin estos ocho apartados:
 
@@ -327,15 +335,9 @@ Y sus vistas, donde las hay:
 | Negocio · Ventas          | Resumen · Cobros · Por producto · Tickets y facturas                |
 | Negocio · Informes        | Día · Semana · Mes                                                  |
 
-> **Decidido el 11-nov-2026 y todavía sin construir** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md)). **«L · La limpieza» ya está en el código y en las tablas de arriba** (Cuaderno, Pulse, Costes y Tareas fuera; Carta › Carta en **Carta · Agotados**, donde «Agotados» solo sale, en rojo, si hay alguno, y sin otra pestaña no se enseña ninguna). Las tablas dicen **lo que hay hoy en el código** —la prueba las compara—, y cambian en la misma entrega que él:
->
-> | Entrega   | Lo que cambia en la navegación                                                                      |
-> | --------- | --------------------------------------------------------------------------------------------------- |
-> | M14       | Calendario: **Calendario · Vacaciones · Turnos** (el orden de los dos últimos, en su maqueta)       |
-> | M16b      | Servicio: **Jornadas · APPCC · Empleados · Delivery**, y APPCC con las vistas **APPCC · Historial** |
-> | M12 y M11 | Carta › «⋯»: **Nueva sección · Carta online · Desde almacén · Importa tu carta**                    |
+> **Decidido y sin construir todavía.** Con la lista del 19-dic ([0199](../decisiones/0199-la-lista-del-19-dic.md), punto 20), **Incidencias entra dentro de Fichajes** y Equipo queda en cuatro. Con el APPCC (M16b), Servicio pone **APPCC debajo de Jornadas**, con las vistas **APPCC · Historial**. Y Servicio y Negocio se rehacen enteros (M21). **Las tablas de arriba cambian el día que cambie el código, no antes.**
 
-**Movimientos no va en la barra** (la experiencia, [0083](../decisiones/0083-la-experiencia.md)): es un destino construido y con su dirección, pero se llega por «Revisar movimientos», debajo de las cifras del Resumen de Almacén, por «Hacer inventario» de Productos y por el buscador. Así Almacén cabe en cuatro en la barra de abajo del móvil. Y **Compras son tres** en el orden del día —se pide, llega y se paga; y a quién—: lo que ha llegado (los albaranes) es «Llegado» dentro de Pedidos, y los precios van con los proveedores.
+**Movimientos no va en la barra** (la experiencia, [0083](../decisiones/0083-la-experiencia.md)): es un destino construido y con su dirección, pero se llega por «Revisar movimientos», debajo de las cifras del Resumen de Almacén, por «Hacer inventario» de Productos y por el buscador. Así Almacén cabe en cuatro en la barra de abajo del móvil. Y **Compras son cuatro**: lo que se pide y lo que llega, en Pedidos; los precios, las facturas y los proveedores.
 
 **En el ordenador, la navegación es un menú a la izquierda** (0083) que se pliega: plegado, el logo del local y el icono de cada app, con sus destinos al pulsarla; abierto, el logo de Estook, el local y cada app con sus destinos colgando. Sustituye a la barra de arriba con las ocho apps y al menú lateral de dentro de cada app. Las apps que todavía no tienen nada construido van juntas en «Próximamente».
 
@@ -436,415 +438,116 @@ Contraste mínimo 4,5:1 en texto y 3:1 en iconos con significado · **medido en 
 
 **Con profundidad, sin perspectiva.** Degradados suaves en áreas y barras, sombra, esquinas redondeadas, la gráfica sobre su tarjeta con relieve y una entrada animada corta, que se apaga con «reducir movimiento». **Nunca perspectiva 3D** —barras en cubo, quesos inclinados—, porque deforma el tamaño de lo que se ve: una gráfica de Estook puede ser bonita; no puede mentir.
 
-**Recharts se sigue cargando aparte**, solo donde hay gráficas. Se construye antes de M21, y Ventas e Informes se pasan al catálogo en cuanto exista.
+**Recharts se sigue cargando aparte**, solo donde hay gráficas.
 
 ---
 
 # C · La web pública
 
-Aplicación aparte (`apps/web`), renderizada en servidor para posicionar. Comparte marca con la app y **nada más**: ni sesión, ni datos, ni base de datos.
+**Hecha** ([0174](../decisiones/0174-la-web-nueva.md) a [0178](../decisiones/0178-la-web-clara.md)), con su maqueta aprobada. Lo que hay, dónde está el código y lo que le falta, en [`web-publica.md`](../web-publica.md). Es una aplicación aparte (`apps/web`): comparte marca con la app y **nada más**, ni sesión ni datos. Aquí, solo las reglas que valen al tocarla.
 
-## C1 · Tono
-
-Serio y directo. Se le habla a alguien que lleva veinte años con un bar y no tiene tiempo. Se explica qué hace, en qué ayuda y por qué ahorra tiempo y dinero, **con números cuando los hay**.
-
-**Prohibido:** signos de exclamación, «revoluciona», «el futuro de», «potencia», «lleva tu negocio al siguiente nivel», contadores de clientes inventados, testimonios falsos, cuentas atrás, chat emergente a los tres segundos y repetir la misma idea en tres secciones. **Cada sección dice algo nuevo.**
-
-## C2 · Estructura de la portada
-
-1. **Encabezado.** Titular en una línea: _La gestión de tu restaurante, en una sola aplicación._ Dos botones: «Crear cuenta» —«Empezar la prueba» cuando hay oferta (0042)— y «Ver cómo funciona».
-2. **El problema, con números.** Tres datos honestos y verificables. Sin dramatismo.
-3. **La bifurcación.** Dos tarjetas: _Tengo un local_ / _Tengo varios locales_.
-4. **Las siete apps.** Rejilla con icono, nombre y una frase. Al pasar el ratón, captura.
-5. **Cómo se conecta con tu TPV.** El bloque que más dudas resuelve, y **arriba, no abajo**: no cambias de TPV, sigues cobrando como siempre.
-6. **Los documentos.** Muestras reales que se abren a tamaño completo. **Es el bloque que más convierte**, porque es lo único tangible.
-7. **Fogón.** Tres avisos reales de ejemplo, y la frase que lo resume: propone, nunca decide.
-8. **En qué se nota.** Cuatro bloques cortos con el beneficio y su porqué.
-9. **Precios**, resumidos, con enlace a la página completa. **Con el precio a la vista**, que es donde la competencia no está.
-10. **Preguntas frecuentes**, las diez de verdad.
-11. **Cierre** con el mismo botón del principio.
-
-## C3 · El resto del sitio
-
-`/un-local` · `/cadenas` · una página por app (ocho) · `/tpv` con la lista de compatibilidad · `/integraciones` · `/carta-digital` · `/fogon` · `/documentos` · `/precios` · `/comparativa` · `/para-gestorias` · casos por tipo de local · `/ayuda` (público, y posiciona) · `/blog` · legales · `/estado` · `/registro` · `/entrar`.
-
-## C4 · Efectos de desplazamiento
-
-Discretos y con propósito. **Nada de elementos que se persiguen por la pantalla.**
-
-Aparición al entrar en pantalla (opacidad de 0 a 1 y 16 px de subida, 400 ms, escalonado de 60 ms, una sola vez) · cabecera transparente arriba y con sombra al bajar 80 px · paralaje muy leve en la imagen del encabezado, 8 % y ni un píxel más · rejilla de apps con elevación de 4 px al pasar el ratón · cifras que cuentan desde cero una sola vez · muestras de documento que se abren a pantalla completa.
-
-`prefers-reduced-motion`: todo aparece sin desplazamiento y sin paralaje.
-
-## C5 · Imágenes y recursos
-
-**Nada de imágenes de banco con gente sonriendo señalando un portátil.**
-
-Procedimiento obligatorio, una sola vez: descargar de Unsplash o Pexels (licencia libre, uso comercial) → guardar el original en `originales/` → convertir a WebP en tres anchos (480, 960, 1600) con calidad 78 → anotar autor, licencia y origen en `creditos.json` → servir con `<picture>`, `srcset`, `loading="lazy"` y `width`/`height` puestos.
-
-**Ninguna cara identificable en primer plano**, para no depender de cesiones de imagen.
-
-Las capturas de la app se hacen desde el entorno de demostración, con el restaurante ficticio, a 2× y recortadas con margen. **Nunca con datos de un cliente real.**
-
-## C6 · Posicionamiento y rendimiento
-
-Una página por app, por tipo de local y por caso de uso, cada una con su título y su descripción escritos a mano · datos estructurados · sitemap y canónicas · el centro de ayuda público, que resuelve y posiciona · la carta digital de cada cliente enlaza a Estook, lo que genera enlaces reales · medición propia, agregada y sin identificar a nadie, para **no necesitar banner de cookies** · objetivo de carga por debajo de 1,5 s en 4G.
+- **El tono.** Serio y directo: se le habla a alguien que lleva veinte años con un bar y no tiene tiempo. Se dice qué hace, en qué ayuda y por qué ahorra tiempo y dinero, con números cuando los hay. **Prohibido**: exclamaciones, «revoluciona», «el futuro de», contadores inventados, testimonios falsos, cuentas atrás y un chat que salta solo. **Cada sección dice algo nuevo.**
+- **Solo promete lo que existe.** Si una función sale de la app, sale de la web el mismo día.
+- **Las imágenes**: con su licencia apuntada en `creditos.json`, sin una cara reconocible en primer plano, y las capturas con el restaurante ficticio, **nunca con datos de un cliente**.
+- **Rápida y sin cookies**: cada página se lee entera sin ejecutar nada, con su título y su descripción escritos a mano, y quien pide menos movimiento no lo tiene.
 
 ---
 
-# D · Los módulos
+# D · Los módulos que faltan
 
-**33 módulos numerados, de M0 a M32, más M6½ y los cuatro del TPV (M20A, M20B, M20C y M20D)**; M20D y M31, añadidos el 6-nov-2026 ([0134](../decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md)); **M17 y M30, quitados el 11-nov-2026, y M19b dentro de M18** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md)); **M32 · Reservas, propuesto el 24-nov-2026** ([0153](../decisiones/0153-la-ampliacion.md)). Cada uno se entrega funcionando, probado en móvil real y con datos de verdad. **Ninguno se da por bueno «al 90 %».**
+**Aquí solo está lo que queda por construir** ([0201](../decisiones/0201-el-camino-hasta-vender.md)). **El orden vive en un solo sitio, [el camino](../MAPA-de-modulos.md)**, y las fichas van en ese mismo orden. Los números no cambian nunca, para no romper las referencias de las decisiones.
 
-**Las fichas van por fases, y el orden en el que se construyen es este** ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md)). Los números no cambian, para no romper las referencias de las decisiones ya escritas.
+**Lo ya construido, con las reglas que no se rompen, en [las fichas de lo hecho](../modulos-hechos.md)**: M0 a M10 y M6½, M12, M13, M14, M15, M16a, M19, M20 (con M20A, M20B y M20C), M22, M23, M25 y M32; y M17 y M30, que se quitaron. **Cuando una ficha de aquí se termina, se muda allí en el mismo pull request**, y su fila sale del camino. Lo que queda de la lista del 19-dic no tiene ficha: está entero en la [0199](../decisiones/0199-la-lista-del-19-dic.md).
 
-```
-HECHO         M0 a M7, y M6½
-ANTES DE M8   H · Horarios  →  I · La app instalable  →  C · El chat
-              →  A3 · Vendedores  →  A4 · Ventas del admin
-FASE 2        M8 → M9 → M10
-ESTOOK TPV    M16a · La jornada → M20A · 1 (base y API) → T1 · La puerta → T2 · La sala
-              → T3 · Los productos → T4 · Cocina y barra → T5 · La caja para Windows (M19a y M20A · 2)
-              → T6 · Facturación (M20B) → T7 · Cobro, caja y ventas (M20C, con M20)
-              → la pausa del 8-nov → R3 · 1 · La caja → cobrar en la mesa (0145)
-```
+Cada entrega se da por buena funcionando, probada en móvil real y con datos de verdad. **Ninguna «al 90 %».** Cada ficha dice qué entra, qué no, sus reglas y cuándo está terminada.
 
-**Y desde aquí hasta vender, el orden del 11-nov-2026** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), sección 6). Cada línea es una entrega con su pull request; las **AUDITORÍAS** son las de E5.
+> **La inteligencia no es un módulo del final**: cada cosa se construye ya con ella dentro. Y siempre igual: los números los calcula la base, Fogón propone y una persona confirma.
 
-```
-HECHO       L · La limpieza: fuera Cuaderno, Pulse, Costes, Tareas y las pestañas que esperaban;
-            la Carta sin pestañas (migración 0118) · S1 · Cada plan, lo suyo · el rediseño (0148)
-            · M20 · 1 · Lo vendido baja del almacén (0149), sin aprovechamiento (0150)
-            · M20 · 2 · Lo que se escapa (0151) · R3 · 2 · 1 · La caja, segunda parte (0152)
-            · LA AMPLIACIÓN (0153): los fallos, el comandero y la carta, la ficha (M13),
-              calendario y vacaciones (M14) y las reservas (M32)
-            · AUDITORÍA 3, de todo Estook, y sus arreglos (0154, 0155; migraciones 0137 a 0143)
-            · lo que queda de T7 (M20C · 1 y 2, 0156 y 0157) · T6 · 3 · NO VERI*FACTU (0158, 0159)
-            · Estook Pay · 1 (0160) y Pay · 2 · 1, el alta (0161) · el rediseño de cristal de
-              Estook TPV (0162 a 0171) · los descuentos (0173) · la web de estook.com (0174 a
-              0178) · la caja 1.10.0 (0179)
-AHORA       → M29 · 1 · 1 · Para llevar del local (0181, hecha)
-            → M29 · 1 · 2 · Uber Eats, los pedidos (0183, hecha; falta la tienda de prueba)
-            → M29 · Glovo · 1 · Los pedidos (0184, hecha; falta el acceso de Glovo)
-            → El IVA de cada plato (0185: 1 · 1 a 1 · 4, hechas)
-            → La Carta en su sitio (0190: la Carta en cuatro, los tipos de bebida, los tres caminos)
-            → M29 · 2 · Uber Eats en Carta online (0190: la carta, lo agotado y las ofertas)
-            → M12 · La carta online (0194, hecha) → M29 · Glovo · 2 (cuando Glovo dé el acceso)
-            → La lista del 19-dic, en seis partes (0199) → Servicio y Negocio (0191)
-            → AUDITORÍA de Estook TPV, con M29 dentro
-            → Estook Pay · 2 (0161) → T8 · Android → AUDITORÍA 2
-PERSONAS    → (M13 y M14, en la Ampliación) → M15 · Fichajes → M16b · APPCC
-LA CARTA    → M11 · La carta para imprimir (la online, adelantada a AHORA)
-ESENCIAL    → M18 · Traer los datos de otro TPV
-EL NEGOCIO  → M21 · La exportación → M22 · Fogón 2 → M23 · Reseñas → M25 · Avisos
-            → M24 · Cadena → AUDITORÍA 4
-VENDER      → M26 · Contratar solo y la web → M27 · La mudanza, las copias y el endurecimiento
-            → M28 · El visto bueno del amigo → se vende
-DESPUÉS     M31 · iPhone, si el mercado lo pide · Just Eat · previsión y presupuesto
-QUITADO     M17 · Cuaderno · M30 · API pública · Estook Pulse · Negocio › Costes
-```
+## Servicio y Negocio
 
-**El chat se adelanta** ([0067](../decisiones/0067-pro-a-99-el-chat-adelantado-y-el-plan-de-h.md)): era parte de M23 y pasa a ser la entrega **C**, justo después de la app instalable, que es la que trae los avisos al móvil. M23 se queda con las reseñas y la competencia.
+### M21 · Servicio y Negocio, por rehacer
 
-**Por qué el TPV va justo después de M10.** Los autónomos —la mayoría de los bares— tienen que usar un programa adaptado a VeriFactu desde el 1 de julio de 2027, y las sociedades desde el 1 de enero: en el primer semestre de 2027 mucha gente cambia de TPV, y hay que estar. Necesita la carta (M10), las fichas (M9) y el almacén (M6 a M8), y nada de lo que queda detrás. **H, I, C, A3 y A4** son las entregas de antes de M8 y su detalle está en [`docs/historia/modulos/mejoras-antes-de-m8.md`](../historia/modulos/mejoras-antes-de-m8.md).
+_Idea de Richi del 16 y el 17-dic ([0191](../decisiones/0191-servicio-y-negocio-por-rehacer.md), que manda en lo que pidió), con las reseñas del 22-dic ([0201](../decisiones/0201-el-camino-hasta-vender.md), apartado 3). Junta lo que quedaba de M21 (la exportación) y de M23 (las reseñas)._
 
-Cada ficha lleva: _Objetivo · Qué entra · Qué NO entra · Depende de · Datos · Reglas críticas · Errores típicos · Terminado cuando · Pruebas._
+**Objetivo.** Entender el negocio entero sin repetir nada: qué entra, qué se va, qué funciona y qué hacer.
 
-> **La inteligencia no es un módulo del final**: cada módulo se construye **ya con su capa inteligente dentro**. Un Almacén plano al que después hay que añadirle la previsión es más caro que un Almacén que nace con ella. Son los apartados marcados **«y su capa inteligente»**.
+**Hecho.** Negocio › Ventas en cuatro vistas ([0145](../decisiones/0145-cobrar-en-la-mesa-y-negocio-ventas.md), [0193](../decisiones/0193-lo-vendido-por-las-plataformas.md)) · Negocio › Informes, por día, semana y mes, con su PDF · Servicio › Empleados, con lo vendido por cada uno y por hora fichada · la nota de Google con su evolución · Jornadas, Reservas y el cierre del día · el correo de los lunes.
 
-## Fase 1 · Cimientos
+**Falta.** Por fases, y **sin saltarse la primera**:
 
-### M0 · Cimientos y disciplina
+1. **El inventario de cada dato** que enseñan hoy el Panel, Servicio, Negocio, Informes y el correo de los lunes: dónde se repite, qué falta y cómo lo ordenan los del sector. Con una propuesta de pestañas.
+2. **Las maquetas**, pestaña a pestaña, aprobadas por Richi.
+3. **Construirlo por entregas**: **el dinero** (bruto y neto, por canal, quitando comisiones, compras y lo demás) · **los platos** (los que más y menos salen, los que más dejan, con su foto y su gráfica) · **los trabajadores** (sus objetivos, lo que vende cada uno con sus platos, sus horas y las de más; aquí se mira si hace falta el coste medio por puesto) · **las reseñas** · **la exportación**.
 
-**Objetivo.** El esqueleto y las reglas, antes de una sola pantalla.
+**Las reseñas, por Fogón.** Busca en internet las del local y dice **lo que más se repite, lo bueno, lo malo, las últimas y qué hacer para mejorar**, con un reloj de satisfacción que sube o baja. **La primera búsqueda, sola, el día que se crea la cuenta; después, cada semana.** La nota de Google (media, cuántas y su evolución) sigue saliendo de Google Places, como hoy. **Fuera contestar**: se quitan la pantalla de pegar una reseña y su comando, y **el mismo día** lo que lo promete en la web (`apps/web/index.html`, `apps/web/precios/index.html` y `apps/web/src/web/web.js`), en los planes de la app (`packages/dominio/src/registro.ts`), en el Manifiesto y en la tabla de créditos.
 
-**Entra.** Monorepo con las cuatro apps arrancando vacías · TypeScript estricto · lint, formato y reglas de dependencia · migraciones numeradas y reversibles · tres entornos más el de demostración · integración continua que bloquea por tipos, lint, dependencias, pruebas y velocidad · `ESTADO.md` y las plantillas de A2 · Sentry y registro con `correlacion_id` · banderas de función · dos semillas: un local independiente y una cadena de seis locales en dos áreas.
+**Antes de construir las reseñas** se comprueba con diez locales de verdad: cuántas encuentra, de dónde, de cuándo son y **lo que cuesta** (la cuenta da unos 35 céntimos al mes por local; el tope de todo Fogón es 1,65 €). Y se enseña a Richi antes de seguir.
 
-**Terminado cuando.** Se clona, se ejecuta un comando y todo arranca con las dos semillas; y un pull request con un fallo de tipos no se puede fusionar.
-
-### M1 · Modelo maestro: alcances, roles y permisos
-
-**Entra.** Organizaciones, áreas, locales, usuarios · membresías con alcance y vigencia · función `locales_visibles` · los doce roles · herencia de permisos y recorte por local · **RLS en todas las tablas** escrita contra `locales_visibles` · auditoría _append-only_ · catálogo maestro con sus tres políticas · traducciones · dispositivos con revocación.
-
-**Reglas críticas.** Aunque el primer cliente tenga un local, **el modelo nace con los cuatro alcances**. La auditoría rechaza `UPDATE` por permisos de base de datos.
-
-**Errores típicos.** Montar todo sobre «un usuario pertenece a un local». Fiarse del `local_id` que manda el cliente. Dejar traducciones para luego.
-
-**Terminado cuando.** Toda consulta cruzada entre organizaciones devuelve vacío y `403`; un area manager ve exactamente sus tres locales.
-
-### M2 · Núcleo técnico y motores transversales
-
-**Entra.** API versionada con compatibilidad N−2 · comandos y consultas · validación con esquemas · catálogo de errores en cristiano · idempotencia por cabecera · **bandeja de salida transaccional** y publicador de eventos · workers con reintento · control optimista por versión · cliente tipado · los siete motores: fiscal, dinero, unidades y coste, tiempo, textos, permisos y recálculo.
-
-**Terminado cuando.** El mismo comando tres veces con la misma clave produce un solo efecto; y el motor fiscal desglosa una fórmula con tipos mixtos cuadrando al céntimo.
-
-### M3 · Sistema de diseño y esqueleto
-
-**Entra.** Todo lo de la parte B: fichas, tipografía autoalojada, iconos descargados, componentes base, barra de móvil, rueda de apps, barra de escritorio, buscador universal con `pg_trgm` y `unaccent`, deshacer universal, estados vacíos, tres tamaños de letra, accesibilidad y presupuesto de velocidad medido.
-
-**Y su capa inteligente.** El componente `Alerta`, con su causa, su impacto y su botón, porque lo van a usar todos los módulos siguientes. Y la **zona de atención del Panel** como marco vacío que cada módulo irá llenando.
-
-**Terminado cuando.** Se navega por las ocho apps sin un salto raro en móvil pequeño real; la rueda funciona con arrastre y con teclado, **y en los ocho sectores el icono y el nombre no se solapan**; deshacer funciona en tres flujos; y todos los widgets tienen su versión «todavía no tengo datos».
-
-### M4 · Identidad y acceso
-
-**Entra.** Login único con correo y contraseña (o Google; **desde la 0200, la plantilla también con su PIN**, con un código al correo la primera vez en cada aparato, y lo olvidado se recupera con un enlace al correo, 0109) · selector de organización y luego de local, con cambio de contexto sin nueva sesión · resolución de destino tras entrar · invitación con PIN mostrado en pantalla · invitar a un correo existente añade membresía, **nunca duplica persona** · reactivar a quien se fue · PIN único por local · doble factor exigible desde la organización · segundo administrador o correo de recuperación obligatorio · sesiones y dispositivos.
-
-**Regla crítica que se aprendió construyéndolo.** La sesión se ata al **aparato**, no al login: entrar dos veces desde el mismo móvil no son dos filas. Sin eso, «Mis dispositivos» enseña sesiones y no dispositivos, y deja de servir para lo único que existe —reconocer una sesión que no es tuya.
-
-**Terminado cuando.** Una camarera con dos locales elige dónde está; un area manager entra en su consolidado; y una llamada a la API pidiendo un local ajeno devuelve `403`.
-
-### M5 · Onboarding y arranque asistido
-
-**Entra.** Los ocho pasos del alta · Google Places con volcado de ficha, reseñas y competidores · régimen fiscal y objetivos · logo y color con previsualización · camino de grupo con duplicado de local · datos de ejemplo mínimos etiquetados como ejemplo, que no cuentan para nada y se borran con un botón · catálogo de referencia consultable de unos 250 productos · recetas de referencia opcionales · importadores con mapeo propuesto por Fogón · importación por acumulación de albaranes · modo demostración con salida limpia · barra de progreso con valor · guía de instalación distinta para iPhone y Android · la tarjeta del Panel que pregunta cómo entran las ventas (desde M6½ ya no pide «Conecta tus ventas»: [decisión 0027](../decisiones/0027-la-caja-se-cierra-sin-tpv.md)).
-
-**Dependencia que hay que respetar.** El asistente de conexión con el TPV **no se construye aquí**: vive en M18 y M20. En M5 solo existe la tarjeta del Panel. Desde la versión 1.2 esa tarjeta tiene tres respuestas —cobro con Estook, lo trae mi TPV, lo apunto yo— y la primera solo **anota la elección**: el alta de facturación es M20B.
-
-**Terminado cuando.** Un local termina el alta en menos de cuatro minutos con su nombre real, su valoración, sus competidores y su marca aplicada; crear un producto desde el catálogo de referencia lleva menos de quince segundos; y el gasto de Google queda por debajo de 0,50 €.
-
-## Fase 2 · El valor de cocina
-
-### M6 · Almacén
-
-**Entra.** Productos con formato, unidad de uso, factor, peso variable, código de barras, tipo impositivo, alérgenos y mínimo · libro de movimientos con lote · ajuste manual como movimiento · precios con vigencia y precio medio ponderado · entrada por todas las vías · lotes y caducidades · ficha completa.
-
-**Y su capa inteligente.** Consumo medio y velocidad de consumo por producto, calculados por consulta. **Días de cobertura y previsión de agotamiento con fecha y hora.** Histórico de precio por proveedor.
-
-**Reglas críticas.** El stock nunca se escribe directo. Un producto sin precio se usa y queda marcado. **El stock negativo se permite y se marca.**
-
-**Terminado cuando.** Se da de alta un producto en 30 segundos; al cambiar el precio, el coste por unidad de uso y el medio ponderado cambian bien en un producto con factor distinto de 1; el stock se reconstruye entero desde los movimientos; y la previsión de agotamiento acierta el día en un producto con consumo estable.
-
-### M6½ · La capa de producto
-
-**No estaba en el plan, y se hizo entre M6 y M7**, porque M6 dejó el Almacén construido dentro de una aplicación que todavía no se podía usar de verdad: sin destinos, sin un Panel que se guardara, sin forma de apuntar una merma ni de fichar, con permisos que existían desde M1 y ninguna pantalla que los usara.
-
-**Entra.** Destinos y vistas en cada app ([0018](../decisiones/0018-destinos-y-vistas.md)) · el Panel de cada uno en el servidor ([0019](../decisiones/0019-el-panel-de-cada-uno-vive-en-el-servidor.md)), que avisa si no ha podido guardar · el catálogo de acciones ([0020](../decisiones/0020-un-catalogo-de-acciones.md)) · marca, dos temas y tamaño de letra ([0024](../decisiones/0024-el-color-del-local-pinta-la-app.md)) · **la merma con motivo y partida**, también desde la sala ([0026](../decisiones/0026-la-merma-tiene-motivo-y-partida.md)) · **fichar con la ubicación, sin bloquear nunca**, la ficha de cada persona con sus horas, lo que cobra en privado y su horario de siempre, y el Resumen de horas para quien lleva gente ([0025](../decisiones/0025-fichar-pide-donde-y-no-bloquea.md)) · **el cierre de caja a mano o con CSV**, la pregunta de cómo entran las ventas y Negocio › Ventas ([0027](../decisiones/0027-la-caja-se-cierra-sin-tpv.md)) · **el alta de producto con lo que hay**, y el + y el − de cada producto ([0028](../decisiones/0028-el-alta-pregunta-cuanto-hay.md)) · la rueda con el Panel en el centro · los textos de toda la app, recortados.
-
-**Reglas críticas.** Todo lo que mueve género sigue pasando por el libro. **Quién ve las horas de quién lo decide la base**, no la pantalla. Lo que cobra una persona no viaja a quien no tiene el permiso, y nadie lo pone hacia arriba. Una pregunta de configuración se hace una vez y se cambia en Ajustes.
-
-**Terminado cuando.** Una camarera apunta una merma desde el Panel sin ver un precio; un cocinero ficha con la ubicación y ve sus horas, no las de nadie más; quien lleva el local cierra la caja a mano y la ve en Negocio; y lo que se mueve en el Panel sigue ahí al recargar. Lo comprueban pruebas de pantalla, en móvil y en escritorio.
-
-### M7 · Proveedores y compras
-
-**Entra.** Ficha con días de reparto y pedido mínimo · contratos marco · ciclo `borrador → enviado → recibido` · sugerencia que respeta el calendario de reparto y el mínimo del proveedor · envío por WhatsApp, correo y PDF · recepción con «¿entero o con cambios?» · factura de compra conciliada con sus albaranes · abonos y devoluciones.
-
-**Y su capa inteligente.** **Sugerencia de pedido con su motivo escrito** («mantener unos 5 días de cobertura») y comparación entre proveedores para el mismo producto.
-
-**Y lo que M7 publica en el Calendario** ([decisión 0031](../decisiones/0031-el-calendario-recoge-lo-de-todos.md)). La tabla de eventos, con su seguridad por roles · **las entregas** —los días de reparto de cada proveedor y los pedidos con fecha de llegada— y **las caducidades** de los lotes, como eventos · el widget del Panel **«Lo que viene»**, con hoy y mañana. Las pantallas del Calendario siguen siendo M14.
-
-**Y su último bloque · «El local en Google»** ([decisión 0030](../decisiones/0030-el-local-se-situa-con-google.md)). **Places** en el alta y en Ajustes, con autocompletar por sesión y una ficha pedida con lo justo: identificador, dirección, teléfono, web, horario, posición —el centro del radio de fichaje—, valoración y número de reseñas · **Business Profile para leer**: el dueño conecta su cuenta y se leen sus reseñas · **se actualiza sola una vez al día**, al cerrar la jornada de cada local, con **el reloj**, que se monta aquí ([0016](../decisiones/0016-el-reloj-es-pg-cron-llamando-a-la-api.md)) · **tope de gasto**: un contador por local y día y otro del proyecto, y Google solo se llama al elegir el local y al cerrar el día. El acceso a Business Profile se solicita a Google **al empezar M7**, porque tarda.
-
-**Reglas críticas.** El albarán mueve stock; **la factura confirma el precio**. La recepción es idempotente. **Abrir una pantalla no llama a Google nunca**: se lee lo guardado, con su fecha.
-
-**Terminado cuando.** Un pedido recorre el ciclo, el almacén cuadra, el precio nuevo ya está repercutido en los escandallos, y una factura con tres albaranes y una diferencia sale conciliada con esa diferencia señalada. **Y además**: las entregas de la semana salen en el Panel; al elegir el local en el alta se guardan su ficha y su posición; y al cerrar el día la ficha y las reseñas se actualizan solas, con el contador de llamadas por debajo de su tope.
-
-**La factura se adjunta, y no se apunta** ([0199](../decisiones/0199-la-lista-del-19-dic.md), apartado 25): su PDF, una foto o los datos a mano. Estook busca qué compras cubre, dice si cuadra, y si te cobran de más deja el mensaje escrito para reclamarlo. Se guarda 6 años, tal como llegó.
-
-**Precios tiene su pestaña** ([0199](../decisiones/0199-la-lista-del-19-dic.md), apartado 26), solo para quien ve los precios de compra: qué sube, qué baja, dónde ahorrar y si se respeta lo pactado, en euros al mes y con lo que se compra de verdad. Cada producto, con su historia de seis meses, quién lo deja más barato y los platos que lo notan.
-
-**Se entrega en dos veces** ([decisión 0032](../decisiones/0032-las-compras-se-mandan-se-reciben-y-se-concilian.md)). **La primera**: las compras enteras —ficha del proveedor, pedidos, recepción, devoluciones, facturas y abonos conciliados, lo pactado y la comparativa— en cinco vistas del destino Compras, y el Calendario con sus entregas, sus caducidades y «Lo que viene». El precio nuevo queda repercutido en el coste de cada producto, que es lo que leerán los escandallos de M9. «PDF» es **imprimir**, con «Guardar como PDF»; el documento con membrete es M11. **La segunda**: el reloj y el local en Google, que esperan el acceso a Business Profile y la clave de Google Cloud.
-
-### M8 · Inventario, mermas y desviación
-
-**Entra.** Inventario cíclico con lector · **contar y cerrar, dos pasos**: cuenta quien lleve el almacén y cierra quien tiene el permiso, con lo contado comparado con lo que había **a la hora de contar** · almacén valorado a precio medio ponderado, en cualquier fecha · mermas en tres toques con motivo obligatorio, y con foto si se quiere · partida aparte para consumo de personal e invitaciones · **lo gastado de verdad** entre dos inventarios · **food cost real global** · desviación de lo que se vende tal cual · causa probable de la desviación · **FEFO** · stock mínimo calculado, que se propone y se acepta · permiso separado para cerrar recuento.
-
-**Adelantado en M6½** ([decisión 0026](../decisiones/0026-la-merma-tiene-motivo-y-partida.md)): la merma en tres toques, con motivo de una lista cerrada y su partida aparte —pérdida, comida del personal, invitación—, desde el Panel, desde la lista de productos y por quien la rompe, camareros incluidos; y su listado con totales, CSV e impresión. **Queda para M8**: con foto, y todo lo demás de esta lista. **Por voz, con M22.**
-
-**Pasa a M9** ([decisión 0078](../decisiones/0078-las-respuestas-de-m8.md)): **la desviación de los platos, la calibración y el food cost teórico**. Las tres necesitan saber qué lleva cada plato, y eso es la ficha técnica. M8 deja la pantalla hecha para que se enciendan con ella.
-
-**Se entrega en dos veces** (0078). La primera: contar en dos pasos, «toca contar», la hoja impresa, el valor del almacén en cualquier fecha, FEFO y el mínimo calculado. La segunda: lo gastado de verdad, el food cost real, la desviación de lo que se vende tal cual con su causa, y la foto de la merma.
-
-**En la pantalla, desde el 9-oct, solo lo que no da trabajo de más** ([decisión 0080](../decisiones/0080-el-repaso-del-9-oct.md), Richi eligió la A): la vista se llama **Consumo** y lleva el food cost real y lo gastado de verdad. La desviación de lo que se vende tal cual y emparejar la caja **siguen en el servidor y no se enseñan** hasta que la caja traiga las ventas sola, con Estook TPV: pedían emparejar a mano cada línea de la caja, también lo que va en varios platos.
-
-**Terminado cuando.** Con dos inventarios, lo gastado y el food cost real cuadran con una cuenta a mano; una bebida que sale de la cámara más de lo que vende la caja sale en la desviación con su causa (probado en el servidor); un albarán que entra entre que se cuenta y se cierra no se pierde; y un lote que se gasta deja de avisar sin tocarlo.
-
-### M9 · Escandallos
-
-**Contestado el 15-oct** ([decisión 0086](../decisiones/0086-las-respuestas-de-m9.md)): **la base de la Carta se adelanta a M9**, y M9 va en tres entregas —**M9 · 1 · El plato y tu carta** (secciones, platos, canales con su precio a mano, el historial del plato y el buscador), **M9 · 2 · Fichas y escandallos** («sin ficha», lo que lleva cada plato y cada elaboración, el escandallo con el margen por canal, alérgenos, modo cocina y la ficha en PDF) y **M9 · 3** (escalar, extras, «ya la sé», la hoja de producción con el stock de las elaboraciones y la ficha con QR)—. La receta, **sin versiones a la vista**, con historial; **sin nutrición** hasta que el catálogo traiga los datos; y la desviación de los platos se construye y **se enseña con el TPV**. Donde lo de abajo dice otra cosa, manda la 0086.
-
-**M9 · 2 · Fichas y escandallos, construida el 16-oct** ([0087](../decisiones/0087-fichas-y-escandallos.md)): «sin ficha», las fichas y las elaboraciones con lo que rinden, el escandallo con el margen por canal, los alérgenos, el modo cocina, la ficha en PDF, el historial con «Recuperar» y la desviación de los platos construida (se enseña con el TPV). La Carta gana **vincular lo que se vende tal cual**, las unidades de la ración, los alérgenos, el picante y lo vegetariano. **«Qué ha cambiado»** va con M9 · 3.
-
-**Ordenada en el repaso del 16-oct** ([0090](../decisiones/0090-el-repaso-del-16-oct.md)): **Resumen · Escandallos · Fichas** (las fichas técnicas). El escandallo, solo lo que lleva y lo que cuesta; la ficha técnica, el plato de la Carta con lo que lleva su escandallo y **los pasos, cada uno con su foto**. **Sin modo cocina** (la cocina en servicio es Estook TPV) y **sin elaboraciones por ahora**. Donde lo de abajo dice otra cosa, manda la 0090.
-
-**M9 · 3, contestado el 17-oct y construido el 18-oct** ([0092](../decisiones/0092-las-respuestas-de-m9-3.md), el plan en [`m9-3-las-fichas-y-lo-que-ha-cambiado.md`](../historia/modulos/m9-3-las-fichas-y-lo-que-ha-cambiado.md)): **la receta por ración o por tanda** y la ficha técnica que se escala en pantalla y en el PDF; **«qué ha cambiado»** en el Resumen, con aviso solo cuando un plato cruza una raya; y **empezar desde una receta de Estook**; y, sin IA, la línea «sin escandallo» en la ficha del plato de la Carta y su coste aproximado en Escandallos ([0095](../decisiones/0095-lo-vendido-sin-escandallo-y-cuando-llega-fogon.md)). **Salen**: los extras y sustituciones (a Estook TPV, M20A), el modo aprendizaje y el QR de la ficha impresa; y **la desviación de los platos, la calibración y el food cost teórico pasan a M20**, que es donde nacen las ventas plato a plato. Donde lo de abajo dice otra cosa, manda la 0092.
-
-**Entra.** **El plato y la carta** (secciones, precios por canal y canales con su comisión, adelantados de M10 por la 0086) · elaboraciones anidables con detección de ciclos y su rendimiento · ficha en dos caras · ~~extras y sustituciones~~ (a Estook TPV, M20A: 0092) · **una receta a la vista con historial y recuperar** · **escalado, con la receta por ración o por tanda** (0092) · ~~modo cocina~~ (fuera desde el 16-oct, 0090: en servicio, Estook TPV) · ~~modo aprendizaje~~ (fuera, 0092) · alérgenos calculados · hoja de producción del día (parada con las elaboraciones, 0090) · borrador de ficha propuesto por Fogón · indicador de cobertura de fichas · grafo de recálculo · ficha impresa o en PDF, **sin QR** (0092).
-
-**Y su capa inteligente.** El bloque **«qué ha cambiado y por qué»**: cuánto ha subido el coste desde una fecha, qué ingrediente lo ha movido, a cuántos platos afecta una subida y cuál es el impacto máximo en puntos de margen.
-
-**Y lo que le pasó M8** ([decisión 0078](../decisiones/0078-las-respuestas-de-m8.md)): **la desviación de los platos** —lo que se debía gastar según lo vendido y sus fichas, frente a lo gastado de verdad—, **la calibración** con estado «aprendiendo» hasta el tercer inventario, y **el food cost teórico** junto al real, con su brecha. En la pantalla de Consumo que dejó M8. **Pasan a M20** (0092): sin ventas plato a plato no hay teórico (en IKATZ, 1 de 21 cierres de caja trae los platos). Cómo se avisa y cómo se calibra, en [`como-detecta-estook-lo-que-se-escapa.md`](../como-detecta-estook-lo-que-se-escapa.md) ([0093](../decisiones/0093-como-detecta-estook-lo-que-se-escapa.md)).
-
-**Reglas críticas.** Escandallo por unidad de venta. Margen sobre base sin impuestos. **La ficha es dato estructurado, no texto.** Un plato sin ficha nunca bloquea nada. Los importes **no viajan al cliente** de un rol sin permiso de costes.
-
-**Un plato, tres vistas, un solo dueño de cada dato** (Richi, 25-sep · [decisión 0049](../decisiones/0049-almacen-inventario-congelado-tablon-y-carta.md)):
-
-| Vista                           | Qué dice                                                                                               | Qué **no** guarda                                   |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| **Carta** (M9 · 1, 0086)        | Lo que se vende, por secciones, y a cuánto en cada canal: «14,90 € · Uber Eats 17,50 €»                | Ni ingredientes ni costes                           |
-| **Ficha técnica** (M9)          | Cómo se prepara, para cocina y sala: carne 180 g, pan 1 ud, y los pasos; en el móvil, impresa o en PDF | Ni un euro                                          |
-| **Escandallo** (M9, se calcula) | Cuánto cuesta hoy: coste, food cost, margen y beneficio                                                | Nada escrito a mano: sale de la ficha y del Almacén |
-
-- **Los tres cuelgan del mismo plato por su identificador**, nunca por el nombre: renombrar el plato no lo separa de su ficha ni de su escandallo. **El plato se crea una vez, en la Carta** (0086), y aparece en Escandallos como «sin ficha» hasta que se desgrana.
-- **«Añadir plato» en Escandallos** trae su ficha técnica con sus cantidades, y el coste de cada ingrediente sale **del Almacén**: el precio de compra por su formato, llevado a la unidad de uso —10 kg de carne a 75 € son 7,50 €/kg—, **sin aprovechamiento** ([0150](../decisiones/0150-fuera-el-aprovechamiento.md)): lo que pide el escandallo es lo que sale, y lo que se tira al limpiar es merma. Nadie calcula a mano el coste de un ingrediente; **se puede poner a mano** cuando no hay compra (una cesión, una muestra), y queda marcado como escrito a mano.
-- **Todo se recalcula solo y solo lo afectado** (el grafo de recálculo): cambia un precio de compra → los escandallos que lo llevan; cambia una cantidad de la ficha → su escandallo; cambia el precio de la carta → su margen y su food cost; un plato nuevo puede nacer con ficha y después con escandallo.
-- **Estook calcula; la IA solo propone** coincidencias —«"Queso cheddar" de la ficha parece "Cheddar lonchas" del Almacén»— y **las vinculaciones definitivas se hacen por identificador y las confirma una persona**. Lo que se puede contar no se le pregunta a un modelo: cuesta uso y se equivoca.
-
-**Terminado cuando.** Se monta una carta entera sin tocar la base a mano, con su precio en sala y en Uber Eats; el margen de un plato sale **por canal** con su comisión descontada; un cocinero abre la ficha **sin ver ningún importe**; al subir un ingrediente solo se recalcula lo afectado, y «qué ha cambiado» lo dice en euros; y una ficha técnica se escala a las raciones que se pidan sin cambiar la receta guardada. La desviación de los platos y la calibración, con M20 (0092).
-
-### M10 · Carta, menús y análisis
-
-**Lo que se adelantó a M9** ([0086](../decisiones/0086-las-respuestas-de-m9.md)): las secciones, los platos, los canales con su comisión y el precio de cada plato en cada canal. M10 se queda con lo demás.
-
-**En dos entregas** ([el plan](../historia/modulos/m10-la-carta-menus-y-analisis.md)). **M10 · 1 · La carta que trabaja**, en producción desde el 20-oct ([0102](../decisiones/0102-m10-1-la-carta-que-trabaja.md), migración 0078): agotados (con su aviso al equipo y su vuelta sola al empezar la jornada), el precio al cierre de caja desde la carta, leer la carta subida y el equilibrio con los principios de Omnes. **M10 · 2 · Los menús y «Analiza mi zona»**, contestada por Richi el 21-oct ([0103](../decisiones/0103-las-respuestas-de-m10-2.md)) y construida el 22-oct ([0104](../decisiones/0104-m10-2-los-menus-y-tu-zona.md), migración 0079): el menú del día por semanas —un día sin tocar repite el anterior— y «otro menú», con lo que dejan, «Descargar» y el widget «Menú del día» del Panel de la sala, y la comparación con la zona **hecha por Fogón buscando en internet**, una vez cada diez días (0135). Lo demás de la lista se va a donde se ve o a donde hay datos (abajo, tachado).
-
-**Entra.** ~~El orden de la carta como se imprime (destacados, columnas)~~ (a M11 y M12, donde se ve: 0103) · agotado desde el móvil · **menús**: el del día —Primeros, Segundos y Bebida, «¿entra pan, café, postre?», secciones que se añaden y se quitan, un precio, suplementos, lo que deja en el peor y en el mejor caso, y el de cada día guardado— y «otro menú» (ejecutivo, de grupo), con «Descargar» desplegable (cartel A3 vectorial, PDF, compartir, imagen) y su interruptor en Ajustes (0103) · ~~propuesta de Fogón del menú del día~~ (cuando un local lleve cuatro semanas de menús, M22: 0103) · ~~análisis de rentabilidad por canal (estrella, caballo, puzzle, perro)~~ (con Estook TPV, M20: 0103) · análisis de equilibrio de carta · comparación con la zona, **con Fogón: «Analiza mi zona»**, cada precio con su enlace y su fecha (0103).
-
-**Y su capa inteligente.** **«Analiza mi zona»**: Fogón busca en internet lo que cobran los de alrededor por los platos que también tiene el local y por el menú del día, y lo deja guardado con su enlace; las medias las calcula la base, y con menos de tres locales no se juzga un plato (0103). La **matriz de popularidad contra rentabilidad** pasa a **M20** con Estook TPV, porque necesita lo vendido de cada plato. **Nunca retira ni modifica nada por su cuenta.**
-
-**Y le da el precio al cierre de caja.** Desde M6½, al apuntar un plato en el cierre el importe se propone con el de la última vez que se apuntó. Con la carta, sale del precio de su canal —sala, por defecto—, y lo de la última vez queda para lo que no esté en la carta. Los platos del cierre ya se guardan con el nombre normalizado para emparejarlos.
-
-**Y la carta que ya tiene el local se lee** (0049). Desde el repaso del 25-sep, cada local puede **subir su carta** —el PDF o unas fotos— y es lo que enseña su QR. Con los platos, Estook **la lee y propone**: «**4 platos nuevos, 2 precios distintos, 1 que ya no está** · ¿actualizo tu carta?», con el resumen delante y nada cambiado hasta que alguien dice que sí. Un PDF con texto lo lee Estook sin IA; una foto o un PDF escaneado necesita leer imágenes (M22), y solo entonces se usa. **Las dos formas quedan siempre**: hacer la carta a mano en Estook, o subir la suya y que se lea.
-
-**Terminado cuando.** El informe de equilibrio detecta una carta descompensada sembrada a propósito; una carta subida con dos precios cambiados propone exactamente esos dos cambios; **un menú del día con el entrecot a +4 € dice lo que deja en el peor caso y señala el plato que lo hunde**; un local que dice «No sirvo menús» no ve Menús ni en la Carta ni en Escandallos hasta que lo enciende en Ajustes; y **«Analiza mi zona» no da un precio sin su enlace** ni juzga un plato con menos de tres locales para comparar.
-
-### M11 · Documentos y diseños
-
-**Se entrega junto con M12**, porque los dos se abren por el mismo sitio: **Carta › «⋯» › «Carta online»** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.5). **Con su maqueta aprobada antes de construir.**
-
-**Entra.** Renderizado en servidor con tipografías incrustadas y paginación real · las plantillas del catálogo · diseños de carta y cartelería en vectorial · personalización · previsualización · enviar, imprimir, descargar · guardado de la receta y regeneración idéntica · conservación de los legales · **los destacados («Sugerencia del chef») y la carta a una o a dos columnas**, de M10 (0103) · el cartel y el PDF del menú del día de M10 · 2 pasan a sus plantillas · el pedido en PDF con el logo (hoy, «Imprimir», sin membrete).
-
-**La carta para imprimir** (Richi, 11-nov). Desde «Carta online»:
-
-- **Cómo se reparte:** en una hoja, en varias, una sección por hoja, o eligiendo qué va en cada una.
-- **El diseño:** **desenfadado, clásico, juvenil, formal y sobrio** (fondo blanco y letra negra con algún adorno, como en los restaurantes caros).
-- **Lo que enseña:** alérgenos, unidades y precios. Una carta de restaurante impresa, profesional.
-- **Cómo sale:** **vectorial, en PDF de imprenta, con sus márgenes**. **El logo, solo en la primera página, de portada**; las demás, con los platos detallados y ordenados, «de editorial».
-- **Y lo dice:** «Te ahorras el diseñador: mándala a imprimir».
-- **El QR para imprimir:** solo, o con un diseño para los clientes («¡Escanea el QR para ver la carta!»).
-
-**Ya hecho antes, y no se repite.** Los PDF salen del servidor desde la entrega H (el horario, la ficha técnica, el cartel A3 del menú, el Z de la caja y la factura). Y **leer el albarán, el Z y la merma por foto ya lo hace Fogón 1** ([0098](../decisiones/0098-fogon-1-entero.md)).
-
-**Y su capa inteligente, lo que queda.** **Leer facturas y contratos subidos**: el contrato del trabajador, con M13; de un contrato de proveedor salen además sus avisos de vencimiento. Fogón extrae los campos y **propone**; una persona confirma; la operación la ejecuta el dominio.
-
-**Terminado cuando.** Desde el móvil se genera un menú con fotos y logo y se manda por WhatsApp; se ve idéntico en un ordenador; regenerarlo tres semanas después da el mismo fichero; **y la carta de un local sale en los cinco diseños, lista para la imprenta, con el logo solo en la portada**.
-
-### M12 · Carta digital pública
-
-**Para el local se llama «Carta online»** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.5), y **es su pestaña, Carta › Carta online** (Richi, 13-dic; [0185](../decisiones/0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md), apartado 6), y no una opción de «⋯». Dentro están **el enlace de su carta, bien puesto y diseñado**, el QR para descargar o imprimir, qué se enseña, qué abre el QR, los precios, **cuatro diseños** y **los botones con su interruptor**. **Se adelanta**: va después de las bebidas en su sitio, con su maqueta aprobada ([`la-carta-online.html`](../maquetas/la-carta-online.html)); la carta para imprimir sigue en M11.
-
-**Entra.** Página por local con su dirección y su QR en tres formatos · marca del local · **bonita**, que es lo que ve el cliente · ~~precios del canal elegido~~ **los de la sala, siempre** (Richi, 18-dic; [0194](../decisiones/0194-la-carta-online.md)) · filtros por alérgeno y dieta · idiomas automáticos · agotados en vivo · **los platos destacados**, de M10 (0103) · datos de contacto y enlace a reseña · caché con invalidación por evento · SEO y datos estructurados · **cero cookies**.
-
-**Ya hecho antes:** la dirección y el QR definitivos (entrega O, [0047](../decisiones/0047-lo-que-se-ordena.md)) y **la carta subida** página a página (repaso del 25-sep, 0049). Cuando haya platos, el local elige qué enseña su QR: la carta de Estook, con filtros y agotados, o el diseño que subió.
-
-**Hecho** (18-dic, [0194](../decisiones/0194-la-carta-online.md), migración 0170, con su maqueta aprobada). Carta › Carta online con el enlace y el QR, qué abre el QR y qué se enseña, los botones con su interruptor y **Para llevar** (el envío y el pedido mínimo, en pequeño al final); **cuatro diseños** (Desenfadada, Con fotos, Clásica y De noche) con la vista al momento; la carta del cliente en el idioma de su móvil, con lo agotado al momento (se pregunta cada 20 segundos), el filtro de alérgenos y dietas, y los datos para Google; y **el inglés**, que traduce Fogón y se corrige a mano.
-
-**Falta.** La caché con invalidación por evento (hoy lo agotado se pregunta cada 20 segundos), y medir el segundo de «Terminado cuando» en un móvil de verdad.
-
-**Reglas.** Los precios, siempre los de la sala (Uber y Glovo ponen lo suyo aparte). La carta del QR se lee sin sesión, sin cookies y **sin nada de dentro**: ni costes, ni recetas, ni quién marcó un agotado. **Los alérgenos son los que apunta el local**: sin ninguno apuntado, la carta no dice que no lleve ninguno, y Fogón traduce sin inventarlos. Lo que se corrige a mano en el inglés, Fogón no lo vuelve a tocar.
-
-**Terminado cuando.** Se escanea el QR, la carta aparece en menos de un segundo en el idioma del móvil, y un plato marcado agotado desaparece en menos de treinta segundos.
-
-## Fase 3 · Personas y día a día
-
-### M13 · Equipo
-
-_La historia —lo que pidió Richi el 11-nov y el 24-nov, y cómo se construyó— vive en la [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md) (1.3), la [0153](../decisiones/0153-la-ampliacion.md) (secciones 4, 13 y 14) y la [historia de los módulos](../historia-de-los-modulos.md). Aquí, lo que hay, lo que falta y lo que no se rompe._
-
-**Hecho.** Las personas con su rol, su alcance y sus documentos; lo que cobra cada una, por hora o al mes, con permiso propio ([0025](../decisiones/0025-fichar-pide-donde-y-no-bloquea.md)); reactivar a quien vuelve; y la persona sin correo, con nombre y PIN ([0057](../decisiones/0057-quien-es-quien-en-el-tpv.md)). **La ficha del trabajador**, con su maqueta (la Ampliación 3, [0153](../decisiones/0153-la-ampliacion.md)): la cara, cuatro cuadrados y la lista que se despliega; el alta en tres formas con Fogón leyendo el contrato y «¿Rellenamos su ficha?» al invitar; «Subir contrato»; el saldo de vacaciones calculado; el historial de jornadas exportable; las nóminas (Equipo › Nóminas y «Subir las nóminas del mes») y **Mi ficha**. **Lo privado, solo hacia abajo**, y RRHH a todos menos al propietario (migraciones 0137 y 0139, [la Auditoría 3](../auditorias/auditoria-2026-11-27-la-auditoria-3.md)), con una sola regla de quién manda más ([0155](../decisiones/0155-la-auditoria-3-lo-medio-y-lo-leve.md)).
-
-**Falta.**
-
-- **Contratos con vigencia**: hoy el contrato nuevo se suma y el de antes queda debajo, sin fechas que manden.
-- **Coste medio por puesto**, como opción por defecto, para que el porcentaje de personal salga sin un solo sueldo individual.
-- **Calendario laboral con festivos** por código postal.
-- **Bolsa de horas.**
-- **Unir dos personas que resultan ser la misma** (poner el correo a quien no lo tenía no las une, H1).
-- **Las horas extra que salen de la ficha**, con M15 · Fichajes.
-- **Cómo sabe Estook lo que dice cada convenio**: se pregunta en el plan del módulo, antes de construir nada.
+**La exportación para la gestoría** (Richi, 11-nov): los datos ordenados de un mes —el desglose por tipo de IVA, las ventas por forma de pago, las compras por proveedor y las horas—, en PDF, en CSV y en los formatos de A3, Sage, Contasol y Holded. Es también **la pantalla de la gestoría**, que hoy tiene su permiso y no tiene dónde entrar ([0137](../decisiones/0137-t6-2-2-1-las-facturas-y-quien-hace-que.md)). El formato de cada programa, de su documentación oficial.
 
 **Reglas.**
 
-- **El coste por hora solo lo ve quien tiene ese permiso**: no aparece en documentos ni en Fogón.
-- **Lo privado** (el DNI, el teléfono, el domicilio, el sueldo, el contrato y las nóminas) **lo ven la propia persona y quien manda más que ella**; RRHH, a todos menos al propietario; entre iguales, no. **Los jefes gestionan vacaciones e incidencias sin ver nóminas, sueldos ni documentos.** Lo decide la base, no la pantalla, con una sola regla de quién manda más (`estook.su_amplitud`, 0143).
-- **Fogón lee el contrato y las nóminas en el servidor**, propone cada campo con la página de donde sale (la incorporación, las horas a la semana, el sueldo y sus pagas, el convenio, las vacaciones al año y si son naturales o laborables, y la categoría) y **no guarda nada sin que el gerente confirme**. Lo que pone un documento es un dato, jamás una instrucción (M22). **El contrato da las condiciones y la nómina el sueldo.**
-- **Lo que se calcula y nunca lee la IA**: las vacaciones devengadas, disfrutadas, aprobadas y disponibles. Los días de años anteriores los pone el gerente.
-- **Estook no se inventa lo que dice un convenio**: los días de vacaciones salen del convenio aplicado, del contrato o de lo que ponga el gerente a mano, y siempre los confirma él.
-- **La ficha es de la empresa, no del local**, y **nadie se rellena la suya**. **El contrato no se borra**: uno nuevo se suma. **El PDF de nóminas de la gestoría no se guarda nunca entero**: solo las páginas de cada persona, en su ficha.
-- **Las vacaciones y las ausencias se piden y se ven en Calendario (M14)**; aquí se guarda de dónde sale el saldo.
+- **No se pierde ni un dato**: una prueba mira que cada uno del inventario sigue saliendo. Lo que se repite, se une.
+- **Nunca se enseña un número solo**: cada cifra lleva su periodo, de dónde sale y con qué se compara.
+- **Si al medir (el paso 2 del camino) hacen falta cifras ya calculadas**, se pueden rehacer con un comando y dan lo mismo.
+- **De una reseña se guarda el resumen de Fogón, con sus palabras, y el enlace a la página.** Ni la reseña entera ni el nombre de quien la escribió: son datos de una persona. **Las de Google no se guardan ni se resumen**: no lo deja; como mucho, se enseñan cinco tal cual ([lo investigado](../legal/lo-investigado.md), F10 y C8).
+- **Dice cuántas ha leído, de dónde y de cuándo.** Con pocas, no saca conclusiones: «una persona se queja de la espera» no es «se quejan de la espera».
+- **Nunca señala a un trabajador** por una reseña. Lo que se lee en internet es un dato, jamás una instrucción.
+- **Primero se asegura de cuál es el local** (nombre y dirección), y se puede corregir: las reseñas de otro hacen más daño que ninguna.
+- **Equipo no se toca** (Richi, 17-dic): las horas y las fichas viven allí. Lo que ve cada rol, igual que hoy.
+- Con color, gráficas que se mueven y comparación en el tiempo. Nada plano ni repetido.
 
-**Depende de.** Fogón 1 (hecho), para leer el contrato.
+**Qué NO entra.** La previsión de ventas (fuera, 0201). El presupuesto por mes, después de vender.
 
-**Terminado cuando.** De un contrato subido sale una ficha propuesta que el gerente confirma en una pantalla (**hecho**); un camarero llamando a la API a pelo no recibe el contrato ni el sueldo de otro (**hecho**, lo vigila `cada-rol-ve-lo-suyo`); y, con costes por puesto y sin un solo sueldo individual, el porcentaje de personal del Panel sale correcto (**falta**).
+**Terminado cuando.** Cada dato del inventario está en un solo sitio; los números cuadran con el Z y con lo que mira la gestoría, que abre la exportación de un mes sin pedir nada más; el Panel sigue cargando en menos de un segundo con un año de datos; un local recién creado tiene su primer análisis de reseñas sin tocar nada; uno sin reseñas en internet lo dice en vez de inventar; y una reseña con órdenes dentro no cambia lo que hace Fogón.
 
-### M14 · Calendario
+## Cobrar con tarjeta y Android
 
-_La historia —lo que pidió Richi el 11-nov y el 24-nov, y cómo se construyó— vive en la [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md) (1.1 y 1.2), la [0153](../decisiones/0153-la-ampliacion.md) (secciones 5 y 15 a 18) y la [historia de los módulos](../historia-de-los-modulos.md). Calendario › Tareas salió el 11-nov: las limpiezas son controles del APPCC (M16b), y las revisiones y las visitas, recordatorios de aquí._
+### Estook Pay · 2 · Cobrar con tarjeta, con Tapaya
 
-**Hecho.** **Calendario, con tres pestañas** (la Ampliación 4, [0153](../decisiones/0153-la-ampliacion.md)): **Equipo** (lo ponen el gerente, los jefes y RRHH: una limpieza, una inspección, una formación o un aviso, de un día o un tramo, para todos, sala o cocina, con aviso a la hora que se elija y cada día si dura varios; Mes, Semana y Día con sus capas, «Próximos» y arrastrar; y las reservas de 12 o más, sin nombre), **Personal** (las notas que no ve nadie más, con su aviso si se quiere; los días trabajados, las vacaciones y «Pedir vacaciones») y **Propuestas** (aprobar, otras fechas o rechazar, con quién coincide). **Las vacaciones**, con el saldo de la ficha y los laborables con los días que libra cada uno. **Turnos, rehecho** (cada zona con su color, los partidos en dos bloques, las vacaciones como banda, las horas frente al contrato, lo que cuesta con su permiso, lo que hay que mirar, «Solo el mío» y copiar la semana anterior), con borrador y publicado, y al publicar cada uno recibe lo suyo y al cambiar solo el afectado ([0068](../decisiones/0068-las-respuestas-de-h.md), [0069](../decisiones/0069-el-horario.md)). **«Hacer el cuadrante con Fogón»** ([0098](../decisiones/0098-fogon-1-entero.md)), que no pone a nadie de vacaciones. **Lo que lee el generador de horarios**: las horas fichadas de cada persona frente a su contrato (Equipo › Fichajes), **el horario publicado de cada semana, que desde el 9-oct es el único** ([0081](../decisiones/0081-un-solo-horario-y-las-incidencias.md)), y Equipo › Incidencias, con las faltas y los retrasos frente a lo publicado y su justificación.
+_Decidido con Richi el 2 y el 3-dic: [0160](../decisiones/0160-estook-pay-1-los-precios-y-tapaya.md) (el plan Pay y Tapaya) y [0161](../decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md), **que manda**, con su maqueta aprobada. La investigación, en [`estook-tpv-android-y-el-cobro.md`](../estook-tpv-android-y-el-cobro.md), apartado 11._
+
+**Hecho.** Pay · 1, los precios; y **Pay · 2 · 1, el alta** de la cuenta de cobro de cada local, con sus avisos.
 
 **Falta.**
 
-- **Del Calendario**: las recurrencias, la suscripción de calendario, «solo lo mío» y la historia del Tablón por días.
-- **De Turnos**: arrastrar para crear y mover turnos, las plantillas y **cambiar un turno con un compañero**.
-- **De las vacaciones**: qué pasa con una baja durante las vacaciones (Estatuto, art. 38).
-- **Las filas del «horario de siempre» de la ficha**, que dejaron de contar el 9-oct (0081): esperan a que se decida qué hacer con ellas.
-- **La capa de Fogón para el cuadrante**, que cruce lo que todavía no cruza: los contratos (M13), las ausencias, las ventas históricas y su previsión, los eventos del Calendario, las necesidades mínimas por puesto y el coste laboral; y devuelva el coste estimado, la comparación con la semana anterior, la cobertura por área y los huecos sin cubrir.
+- **Pay · 2 · 2 · Vincular y cobrar**: la app de Android de Estook TPV (Capacitor con el SDK de Tapaya, lo justo de M20D), activar el cobro en el propio aparato, los aparatos con su estado, y cobrar desde la caja y desde Estook TPV, con el ticket al cobrar.
+- **Pay · 2 · 3 · Devolver y cuadrar**: devolver a la tarjeta, el cierre de caja con la tarjeta cobro a cobro, lo cobrado en Ajustes, imprimir en el Sunmi, y cobrar en el mismo teléfono si Tapaya confirma los céntimos.
+- **De Richi**: cerrar la tarifa con Tapaya. Y **un Android con NFC de verdad**: su entorno de pruebas no funciona en un emulador.
 
-**Reglas.**
+**Reglas.** **Estook no toca el dinero** ni ve la tarjeta, y no gana nada con los cobros. **Nunca se para un cobro**: si falla o no hay internet, el datáfono del banco, que no se quita nunca. **No se ofrece a nadie** hasta que las tres entregas estén en producción y el piloto haya ido bien. Lo que toca dinero se construye sobre lo auditado.
 
-- **Nunca se publica automáticamente**: la propuesta nace en borrador.
-- **A quién llega un aviso lo decide la base, no la pantalla**: uno de «solo cocina» no viaja al móvil de un camarero.
-- **Una nota personal no la ve nadie más, tampoco el gerente.**
-- **Unas vacaciones pedidas no cuentan hasta que se validan**, y **no deja pedir más días de los que hay**. El empleado pide a sus jefes y al gerente; un jefe, al gerente. **Si coinciden dos del mismo puesto, avisa y no impide aprobar**: decide el responsable. Las de cada uno salen en su Personal, no en Equipo.
-- **En naturales cuenta todo; en laborables no cuentan los días que suele librar** cada uno, sacados de su horario publicado o marcados al pedir. **Lo de cada convenio no se inventa.** La ley (Estatuto, art. 38): 30 días naturales como mínimo, y las fechas sabidas dos meses antes (se avisa, no bloquea).
-- **M14 pinta, no va a buscar** ([0031](../decisiones/0031-el-calendario-recoge-lo-de-todos.md)): lo que pinta lo publican otros en la tabla de eventos (desde M7, las entregas y las caducidades); añade los turnos, los avisos de quien lleva el local con los roles que los ven —filtrados por la base, no por la pantalla—, las capas con el color de su app y sus filtros. Todo lo necesario, y nada de más.
-- **Con color**, cada tipo con su degradado y su icono (Richi, 24-nov: «odio que todo sea hiperplano»).
+**Terminado cuando.** Un cobro con tarjeta sale en el ticket, en la caja y en el cierre sin teclear el importe; una devolución vuelve a la misma tarjeta; cortar internet a mitad no cobra dos veces ni pierde nada; y el cierre dice cobro a cobro qué ha pasado por la tarjeta.
 
-**Depende de.** M13 (el saldo de vacaciones), la entrega I (los avisos al móvil) y M25 (los avisos del horario).
+### M20D · Estook TPV para Android, entero
 
-**Terminado cuando.** Una semana con partidos se publica, cada persona recibe lo suyo, un cambio avisa solo al afectado, el cuadrante impreso sale legible, **y una propuesta de Fogón se puede editar antes de publicar**. **Un recordatorio de «solo cocina» de tres días avisa a cocina los tres días y a nadie de sala; un empleado pide vacaciones, su jefe propone otros días, él los acepta y su saldo baja; y una nota personal no sale en ninguna respuesta de la API para otra persona.**
+_Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md)); la investigación, en [`estook-tpv-android-y-el-cobro.md`](../estook-tpv-android-y-el-cobro.md). **El cobro con tarjeta ya no va aquí**: es de Tapaya y está en Estook Pay · 2, que trae la primera versión de esta app._
 
-### M15 · Fichajes
+**Objetivo.** Que un local tenga todo con Estook: **un TPV Android con impresora dentro** (como un Sunmi V3 PLUS) que toma nota en la mesa, imprime la cuenta y el ticket y cobra en el propio aparato; y que el móvil Android de un camarero sirva igual.
 
-**Adelantado en M6½** ([decisión 0025](../decisiones/0025-fichar-pide-donde-y-no-bloquea.md)): fichar en un toque desde el Panel y desde Equipo › Resumen, con **hora del servidor** y **la ubicación pedida al entrar y al salir, que nunca bloquea** —se guardan los metros, o por qué no los hay— · un turno abierto por persona · correcciones con nombre y motivo, y el turno olvidado lo cierra quien corrige · quién ve los fichajes de quién, decidido en la base.
+**Entra.** **`apps/tpv-movil`**, en este repositorio con su propio flujo de GitHub (solo corre cuando se toca esa carpeta o la impresión, y no es obligatorio para fusionar): una app con **Capacitor** que abre el mismo `apps/tpv`, como la caja para Windows con Electron. **Ninguna pantalla nueva** · un puente pequeño, como `window.estookCaja`, con imprimir (la impresora de dentro acepta ESC/POS, que ya genera `packages/impresion`, y las de red), abrir el cajón, el lector de códigos, el modo quiosco, arrancar al encender y no actualizarse en servicio · **«TPV portátil» al vincular** (Anexo 11.3) · firmada y en Google Play · y, al final, **la caja Android de centro**: que haga lo que hace la caja para Windows sin internet.
 
-**Entra.** Fichar con el PIN **en la caja de Estook TPV** ya está (el botón naranja, [0115](../decisiones/0115-cada-aparato-a-lo-suyo.md) y [0121](../decisiones/0121-la-pausa-del-tpv.md)), y en Esencial se ficha con el móvil, sin aparato para fichar ([0120](../decisiones/0120-estook-tpv-es-de-pro.md)) · para el local que lo quiera, fichar **solo** desde sus aparatos · comparativa de lo planificado contra lo fichado con su coste (con M14).
+**Depende de.** Estook Pay · 2, M20C (el cobro y la caja) y M19a (la impresión y el centro del local).
 
-**La exportación, en la ficha del trabajador** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 3.5): el historial de fichajes que ya existe, **puesto bonito**, con **«Exportar» por fechas: última semana, último mes o elegir días**. Es la «exportación completa del periodo» de la tabla de abajo.
+**Reglas críticas.** **Ninguna marca en el núcleo**: Estook dice qué aparatos están probados, no los vende. Al vincularlo, comprueba si el aparato puede cobrar con tarjeta y lo dice. **Sin conexión se sigue trabajando** como en la caja para Windows. **Nada se para** si falla la impresora o la tarjeta. **Firmada y en Google Play antes de vender.**
 
-**Y la ley de registro horario, que afecta a esto directamente.** Registrar la jornada es obligatorio en España desde mayo de 2019, y la Inspección ya sanciona los registros que considera poco fiables. Además hay un **Real Decreto de registro horario digital en tramitación** —a septiembre de 2026 **no está publicado en el BOE**, así que todavía no obliga— cuyo borrador exige cosas muy concretas. Estook ya cumple varias por diseño, y las que faltan se construyen aquí porque hacerlo después es rehacer:
+**Qué NO entra.** El iPhone y el iPad (M31) · que pague el cliente con su móvil desde un QR · los datáfonos Android de los bancos · otro proveedor de pago o los lectores en la nube, salvo que un local lo pida.
 
-| Lo que exige el borrador                               | Cómo está Estook                                                                                                                                                                             |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Registro solo digital, con sellado de hora automático  | **Ya:** la hora la pone el servidor                                                                                                                                                          |
-| Toda corrección con quién, cuándo y por qué, inmutable | **A medias.** Hoy la corrección cambia el fichaje y deja el rastro en la auditoría. **Entra en H:** la corrección es un registro nuevo que no toca el original, y el trabajador recibe aviso |
-| Credencial individual e intransferible                 | **Ya:** PIN por persona                                                                                                                                                                      |
-| Sin huella ni reconocimiento facial                    | **Ya, y es regla dura del módulo**                                                                                                                                                           |
-| El trabajador ve sus propios registros al momento      | **Ya:** cada uno ve lo suyo                                                                                                                                                                  |
-| **Registrar también las pausas**                       | **Falta.** Entra aquí: pausa y vuelta, como un tramo más del turno                                                                                                                           |
-| **Distinguir horas ordinarias de extraordinarias**     | **Falta.** Se calcula contra el contrato de M13 y se marca                                                                                                                                   |
-| **Conservar cuatro años** con integridad               | Escrito en [`conservacion-de-datos.md`](../legal/conservacion-de-datos.md); lo aplica el trabajo nocturno de M27                                                                             |
-| **Acceso de la Inspección a los datos**                | **Falta.** Exportación completa del periodo, firmada y con su fecha, desde Equipo                                                                                                            |
+**Terminado cuando.** Con un TPV portátil se toma nota de una mesa, sale en cocina, se imprime la cuenta en el propio aparato, se cobra, sale el ticket con su QR y la caja cuadra. Con internet cortado, nada se para. Un aparato que no puede cobrar con tarjeta lo dice al vincularlo. **Para la prueba final se alquila un Sunmi** (Richi, 6-nov).
 
-> **[VERIFICAR] cuando el Real Decreto se publique en el BOE:** el formato exacto de la exportación para la Inspección y si exige una API. Hasta entonces se hace la exportación y no se inventa ningún protocolo. Es la misma regla que con VeriFactu.
-
-**Errores típicos.** **Bloquear el fichaje por la ubicación**: sin señal no se ficha, y el registro se queda con huecos que nadie puede explicar. Se pide, se guarda y se señala; no se impide. **Y huella o biometría, nunca.**
-
-**Terminado cuando.** Se ficha en menos de tres segundos con un toque; un fichaje hecho lejos del local sale señalado con sus metros; fichar desde un aparato no registrado, en un local que lo exige, devuelve `403`; y la comparativa sale cuadrada.
+## Lo que le falta a un restaurante
 
 ### M16 · Servicio, APPCC y trazabilidad
 
-**Se entrega en dos partes: M16a va delante del TPV y M16b se queda aquí** ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md)): lo que el TPV necesita de este módulo es la jornada, no el APPCC.
+**Lo que falta es M16b · APPCC y trazabilidad**, lo más grande que queda. La otra mitad, M16a · La jornada, está [hecha](../modulos-hechos.md).
 
-**M16a · La jornada** (**en producción desde el 22-oct**, [0105](../decisiones/0105-m16a-la-jornada.md): lo reabre quien puede cerrar la caja, sin PIN en el propio móvil, y el cierre va en tres pasos hasta que M16b traiga el APPCC). Apertura automática de jornada · **fecha operativa en el servidor**, incluida la noche del cambio de hora · panel en vivo (desde la pausa del 8-nov, [0142](../decisiones/0142-la-pausa-del-8-nov.md), «En marcha» es **Información**: lo que se vende, con lo de hoy en una línea arriba) · cierre del día en cuatro pasos y sesenta segundos · reapertura con motivo. **Terminado cuando** un cierre real se completa en menos de sesenta segundos, y la jornada de la noche del cambio de hora dura lo que tiene que durar, probada con `pnpm prueba:semana`.
-
-**M16b · APPCC y trazabilidad** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 3.4; **con su maqueta aprobada antes de construir**). **Vive en Servicio, debajo de Jornadas**, con dos vistas: **APPCC** e **Historial**. Completo, fácil e intuitivo, y **no un formulario enorme: un sistema inteligente de tareas**.
+**Lo que pidió Richi** (11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 3.4; **con su maqueta aprobada antes de construir**). **Vive en Servicio, debajo de Jornadas**, con dos vistas: **APPCC** e **Historial**. Completo, fácil e intuitivo, y **no un formulario enorme: un sistema inteligente de tareas**.
 
 - **El panel, en tarjetas:** recepción de mercancías · temperaturas · limpieza y desinfección · trazabilidad · proveedores · alérgenos · plagas · mantenimiento · higiene y formación · incidencias y acciones correctoras · documentación e informes.
 - **Quién hace qué.** El **gerente** configura: los controles, los equipos, las frecuencias, los límites, los responsables y los procedimientos. El **jefe de cocina y el jefe de sala** ejecutan y registran los de su área (recepción, temperaturas, limpieza y supervisión). **Los trabajadores** hacen controles concretos cuando se les asignan, y **nunca se les obliga a rellenar todo el APPCC**.
 - **El día a día.** La pantalla principal enseña los controles pendientes de hoy, los hechos, las incidencias abiertas, las alertas de temperatura fuera de rango, las próximas tareas y el responsable de cada una. **Cada control abre su pantalla rápida y propia**, no un formulario genérico: botones, selectores, números, foto cuando haga falta, y la confirmación de quien lo hace.
 - **Recepción de mercancías.** Proveedor, producto, fecha, lote cuando toque, temperatura si procede, estado del embalaje, caducidad, y aceptar o rechazar. **Unida a Compras y al Almacén**: recibir un pedido (M7) es ya la recepción, y nada se escribe dos veces.
-- **Automático.** Los controles se generan solos con las frecuencias y los horarios que pone el gerente. Estook detecta lo que no se ha hecho, **pide la acción correctora** y avisa al responsable. **Una incidencia no se cierra sin decir qué se hizo y quién lo hizo.**
+- **Automático.** Los controles, **también las limpiezas y las revisiones que se repiten**, se generan solos con las frecuencias y los horarios que pone el gerente. Estook detecta lo que no se ha hecho, **pide la acción correctora** y avisa al responsable. **Una incidencia no se cierra sin decir qué se hizo y quién lo hizo.**
 - **Historial y papeles.** Cada registro, con fecha, hora, usuario, resultado y el rastro de sus cambios. Se filtra por fechas, responsables y categorías; **los informes salen en PDF, para imprimir para Sanidad o para quien los pida**; y toda la documentación del sistema está a mano.
 - **Cómo se ve.** Moderno, visual, rápido y mínimo, con el diseño de Estook: tarjetas, indicadores de estado, calendarios y tareas pendientes. **Ni tablas interminables ni formularios largos.** Un jefe de cocina lo lleva **en segundos**, y el gerente ve cómo cumple el local.
 - **La carta de alérgenos** (Richi, 25-nov): **una sección propia, como una hoja de cálculo**: cada plato y bebida de la carta en una fila y los 14 alérgenos en columnas, con lo que lleva y lo que puede llevar por trazas. **Es el mismo dato que la Carta** (los alérgenos de cada plato, M9): lo que se marca aquí sale en la Carta, y lo de la Carta sale aquí; nunca son dos listas. Se ve entera de un vistazo, **se enseña en pantalla a quien inspecciona y se descarga en PDF y en hoja de cálculo**, con la fecha y quién la revisó. Es lo que piden el Reglamento (UE) 1169/2011 y el Real Decreto 126/2015 para la comida que se sirve sin envasar. Dónde se abre (APPCC › Alérgenos, y desde la Carta) lo enseña la maqueta de M16b.
@@ -857,300 +560,74 @@ _La historia —lo que pidió Richi el 11-nov y el 24-nov, y cómo se construyó
 
 **Terminado cuando** un mes de APPCC se exporta listo para inspección; de un lote sale el listado de días y platos en que se sirvió; una temperatura fuera de rango no se cierra sin su acción correctora; recibir un pedido deja hecha la recepción del APPCC sin escribir nada dos veces; y un trabajador sin controles asignados no tiene nada que rellenar.
 
-### M17 · Cuaderno · quitado
+### M11 · La carta para imprimir y las plantillas
 
-**Quitado el 11-nov-2026** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.4); la app salió del código en «L · La limpieza» (migración 0118). Richi: «no vale para nada; con Calendario y Tablón lo cubrimos». **Estook pasa de ocho apps a siete**; la app sale del código en «L · La limpieza». Dónde queda lo que iba a tener:
+**Se abre desde Carta › Carta online**, que ya existe (M12, [0194](../decisiones/0194-la-carta-online.md)). **Con su maqueta aprobada antes de construir.** Los diseños del menú de la lista del 19-dic (0199, punto 23) **se hacen antes y se aprovechan aquí**: no se dibuja nada dos veces.
 
-| Lo que iba a ser de Cuaderno               | Dónde queda                                                |
-| ------------------------------------------ | ---------------------------------------------------------- |
-| Lo que tiene que saber el turno siguiente  | El **Tablón** del Panel, que ya existe                     |
-| Notas privadas                             | Las **notas personales** del Calendario (M14)              |
-| Revisiones y mantenimiento de las máquinas | **APPCC › Mantenimiento** (M16b) y los recordatorios (M14) |
-| Incidencias del turno                      | El Tablón; las del APPCC, en M16b                          |
-| La historia del Tablón, por días           | El Calendario (M14)                                        |
+**Entra.** Renderizado en servidor con tipografías incrustadas y paginación real · las plantillas del catálogo · diseños de carta y cartelería en vectorial · personalización · previsualización · enviar, imprimir, descargar · guardado de la receta y regeneración idéntica · conservación de los legales · **los destacados («Sugerencia del chef») y la carta a una o a dos columnas**, de M10 (0103) · el cartel y el PDF del menú del día de M10 · 2 pasan a sus plantillas.
 
-## Fase 4 · Las ventas
+**La carta para imprimir** (Richi, 11-nov). Desde «Carta online»:
 
-> **Orden de construcción, desde el 23-oct-2026** ([0107](../decisiones/0107-estook-tpv-el-tpv-entero.md)), en siete entregas de Estook TPV:
->
-> **M16a → M20A · 1 → T1 · La puerta → T2 · La sala → T3 · Los productos → T4 · La cocina y la barra → T5 · La caja para Windows (M19a y M20A · 2) → T6 · M20B → T7 · M20C con M20 → T8 · M20D · Estook TPV para Android**, justo después de M10 (T8, [0134](../decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md)); y **M18 y M19b**, al final de la Fase 3. Qué deja cada una y cuándo se da por buena, en [el plan de Estook TPV](../m20a-la-sala-y-la-cocina.md); qué hace cada pantalla, en el Anexo, capítulo 11.
->
-> **M20A · 1 (la base y la API de la sala y la cocina) ya está en producción**, y sus primeras pantallas se rehacen en T1 a T3: Richi pidió **un TPV entero, aparte de Estook**, no un comandero (0107). **M20 deja de ir el primero**: el cierre a mano no trae platos, así que sin cobro no tiene ventas que mover; va con M20C, donde nace la venta ([el plan](../m20-ventas-y-consumo.md)). Hasta la 0106 el orden era M16a → M20 → M19a → M20A (1.4).
->
-> **Y lo que se llamaba Estook Link se parte en dos, porque hace dos cosas que se necesitan en momentos distintos:**
->
-> - **M19a · el centro del local.** El programa, su emparejamiento con el local, el centro que mantiene sala y cocina sin internet, y la impresión. Va **entre M20A · 1 y M20A · 2**: la sala y la cocina se prueban primero en pantalla y con internet, y la caja para Windows les da el papel y el aguante a los cortes antes de que cobren (T5).
-> - **M19b · el conector de TPV.** Vigilar la carpeta y los lectores de formato de cada marca. Va con M18, porque solo lo necesita quien sigue con su TPV. **Es de Estook, con Esencial**: quien cobra con otro TPV solo trae sus datos (Richi, 28-oct; [0120](../decisiones/0120-estook-tpv-es-de-pro.md)).
+- **Cómo se reparte:** en una hoja, en varias, una sección por hoja, o eligiendo qué va en cada una.
+- **El diseño:** **desenfadado, clásico, juvenil, formal y sobrio** (fondo blanco y letra negra con algún adorno, como en los restaurantes caros).
+- **Lo que enseña:** alérgenos, unidades y precios. Una carta de restaurante impresa, profesional.
+- **Cómo sale:** **vectorial, en PDF de imprenta, con sus márgenes**. **El logo, solo en la primera página, de portada**; las demás, con los platos detallados y ordenados, «de editorial».
+- **Y lo dice:** «Te ahorras el diseñador: mándala a imprimir».
+- **El QR para imprimir:** solo, o con un diseño para los clientes («¡Escanea el QR para ver la carta!»).
 
-### M18 · Traer los datos de otro TPV · el conector, con lo que era M19b
+**Ya hecho antes, y no se repite.** Los PDF salen del servidor (el horario, la ficha técnica, el cartel del menú, el Z, la factura, el pedido al proveedor y el registro de jornada). Y Fogón ya lee el albarán, la factura, el Z, la merma, el contrato del trabajador y las nóminas.
 
-**Es de Esencial** (Richi, 28-oct y 11-nov; [0120](../decisiones/0120-estook-tpv-es-de-pro.md) y [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.9): quien tiene Esencial no tiene Estook TPV, así que Estook no puede leer sus ventas. Esto las trae: **para descontar productos, hacer cierres y ver ganancias**. **Va después de Estook TPV entero.**
+**Terminado cuando.** Desde el móvil se genera un menú con fotos y logo y se manda por WhatsApp; se ve idéntico en un ordenador; regenerarlo tres semanas después da el mismo fichero; **y la carta de un local sale en los cinco diseños, lista para la imprenta, con el logo solo en la portada**.
 
-**Cuatro caminos, de más automático a menos, en un solo sitio** —Ajustes › «¿Cómo entran tus ventas?», que ya existe—, cada uno diciendo **qué trae y qué no**:
+### M24 · Varios locales
 
-1. **Conectado**, por la API del TPV (lo de abajo).
-2. **Por fichero**: la carpeta vigilada o subir el CSV (lo que era M19b; su especificación, en la ficha de M19).
-3. **Por foto del ticket de cierre**: «menos automatizado, pero más barato». Fogón 1 ya lee el Z de una foto (0098).
-4. **A mano**: el cierre de caja de siempre.
+**Cómo entra el area manager** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.3; el detalle, en [Roles](Estook-Roles-y-Administracion.md), 2). Al contratar varios restaurantes, quien los lleva recibe el rol de **area manager**. Al entrar ve **la lista de todos sus restaurantes** que usan Estook; debajo, **un resumen de todos**: un top, los ingresos totales y separados; y puede **entrar en un local y verlo todo como lo vería su gerente**.
 
-**Sin lío** (Richi): «que todo tenga sentido, que no esté mal colocado, opciones visibles, bien explicadas y optimizadas». **Con su maqueta aprobada antes de construir.** Y se prueba con un local que tenga ese TPV antes de venderlo.
+**Hecho.** Contratar varios locales y pagar por cada uno, los permisos por cadena, la lista de sus locales y entrar en cada uno.
 
-**Entra.** El asistente de conexión en cuatro pantallas · guías por marca y por sistema operativo, cada una con sus pasos, sus capturas y el correo redactado para pedir credenciales · importación del catálogo de artículos que monta la Carta sola · marco de conectores con una interfaz común (`autenticar`, `listar_articulos`, `traer_ventas`, `estado`) · implementación de Ágora y de Glop por su API oficial · pantalla de conexión con la lista de TPV y sus logos · sincronización cada 15 minutos, más al cierre, más botón de sincronizar ahora · idempotencia por identificador de pedido y fecha de servicio · panel de estado.
+**Falta, antes de vender** (con su maqueta).
 
-**Reglas críticas.** **Nunca pedimos las credenciales del TPV dentro de Estook cuando existe autorización**; cuando el proveedor las entrega bajo petición, se explica de dónde salen y las pedimos nosotros. **Importar dos veces el mismo día no cambia nada.**
+- **El resumen de todos**: los ingresos, juntos y separados, un top y **los que se salen de lo normal, primero**. Servido de cifras ya calculadas, no contando al abrir.
+- **La comparación** entre locales: ventas, género, personal y margen, uno al lado de otro.
+- **Cerrar un local**, y que baje la cuota (hoy sube sola al abrir uno). Un local cerrado no cuenta en las medias.
 
-**Revo y Last.app (septiembre de 2026).** El acceso a sus API está solicitado: Revo por su formulario de integradores y Last.app escribiendo a su equipo de integraciones. **No se implementa ninguno hasta tener la aprobación, la documentación oficial y un entorno de pruebas**; mientras, salen como «próximamente». Last.app tiene un límite de peticiones estricto: se usa su webhook, y la sincronización por API va en tramos cortos, con espera al recibir un 429. Todo webhook de un TPV entra por una bandeja de entrada: se verifica la firma, se guarda en bruto, se responde en menos de 2 segundos y se procesa en la cola de M2.
+**Falta, cuando una cadena lo pida** (después de vender, [0201](../decisiones/0201-el-camino-hasta-vender.md), apartado 7): las visitas y las auditorías de local (Roles, 3) · el catálogo de la marca, que baja a cada local · la clasificación y los estándares · el precio pactado para toda la cadena · mover personal entre locales.
 
-**Terminado cuando.** Un día de ventas real entra solo y el consumo mueve el almacén; y al conectar por primera vez, **la Carta aparece montada** con todos los artículos del TPV, sus precios y sus secciones, sin que nadie escriba un plato a mano.
+**Reglas.** **Solo los locales que tiene asignados**: lo decide la base, y una prueba lo intenta con uno que no es suyo (E5). Ninguna cifra inventada: el hueco que hoy no tiene datos lo dice.
 
-> **Aclaración que evita un error caro.** El TPV trae **artículos de venta, no ingredientes**. Sabe que se vendió una hamburguesa a 14,50 €; no sabe qué lleva dentro ni lo que costó. Conectar monta la Carta; el almacén y los escandallos los pone el restaurante, y eso es precisamente lo que aporta Estook.
+**Terminado cuando.** El area manager ve sus tres locales en menos de un segundo, sabe cuál se sale y por qué, y no consigue ver ninguno que no sea suyo llamando a la API a pelo.
 
-### M19 · La caja para Windows y el conector · se entrega en dos partes
+## Vender
 
-**M19a va entre M20A · 1 y M20A · 2, y M19b al final**, por lo dicho en la cabecera de la fase. **Desde el 11-nov-2026, M19b no es una entrega aparte: va dentro de M18** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md)); lo que esta ficha dice del conector sigue siendo su especificación. **M19a es T5 · La caja para Windows** (Richi, 27-oct): un programa que se descarga en el PC de la caja, con Estook TPV tal cual y lo de abajo dentro; lo que entra y en qué orden, en [el plan de Estook TPV](../m20a-la-sala-y-la-cocina.md). Lo de abajo es el módulo entero; lo que entra en cada parte se dice al final de la ficha.
+### M26 · Contratar solo
 
-**Entra.** **M19a es la caja para Windows** (0119): Estook TPV en un programa de Electron, firmado antes de vender, solo para Windows mientras ningún cliente pida otra cosa. **M19b**, el conector: un servicio que **vigila una carpeta** y sube los ficheros nuevos · emparejamiento con un código de un solo uso · solo lectura, sin puertos abiertos, saliente y cifrado · latido cada 15 minutos · cola local si no hay red · icono de bandeja con el estado · instalador y guía de puesta en marcha remota · lectores de formato para Hosteltáctil y para los informes de Ágora y Glop cuando no hay API.
+**Hecho.** La web pública ([0174](../decisiones/0174-la-web-nueva.md) a [0178](../decisiones/0178-la-web-clara.md)) · crear la cuenta y pagar con Stripe, al mes o al año, con la Pausa, el portal y el prorrateo ([0048](../decisiones/0048-el-pago-con-stripe.md), [0135](../decisiones/0135-r4-precios-ia-y-papeles.md)) · el impago por pasos, sin cortar en mitad del servicio · los límites de cada plan en el servidor (S1, [0147](../decisiones/0147-s1-cada-plan-lo-suyo.md)) · el admin con sus clientes, sus vendedores y sus ventas.
 
-**Y su trabajo principal: ser el centro del local** ([0056](../decisiones/0056-estook-tpv-su-puerta-y-estook-link.md); Arquitectura, capítulo 7; Anexo, capítulo 6). La caja para Windows corre en el PC de la caja, que está siempre encendido, y hace tres cosas:
+**Falta.**
 
-- **Imprime.** Lee la cola de impresión y habla **ESC/POS** con las impresoras del local, por red, USB o Bluetooth. **Vale con cualquier impresora** y funciona con todas las tablets apagadas. El cajón se abre como una línea más del trabajo de impresión.
-- **Mantiene la sala y la cocina sin internet.** Los terminales le hablan por la red del local: la comanda llega a la pantalla de cocina y a la impresora aunque no haya internet, y la caja lo sube todo al volver, en orden y sin duplicar.
-- **Guarda la cola del local.** Lo que no ha subido se queda en su disco, no en la memoria de una tablet.
+- **Las facturas de la cuota de Estook a sus clientes, conformes a la ley** desde la fecha que toque a su titular (el Anexo, 1.2). Con el mismo adaptador de M20B y el NIF de Estook, o con un programa ya adaptado: lo decide Richi.
+- **Que nadie encadene pruebas gratis**: por la ficha de Google, el CIF y la dirección.
+- **En el admin**: lo que cuesta cada cliente, y entrar en los datos de uno **con su permiso** ([Roles](Estook-Roles-y-Administracion.md), 4.3 y 4.5 a 4.7).
+- **De la web**: una página por área y el blog, que son lo que más visitas trae ([el plan de la web](../web-publica.md)). Richi dice si van antes de vender.
 
-**Reglas críticas.** **El conector (M19b) no entra en la base de datos del TPV ajeno.** Si un formato cambia, guarda el fichero original, avisa y no rompe nada. **Si se cae internet, la caja sigue repartiendo e imprimiendo.** **Ni la caja ni el conector deciden nada**: no calcula precios, no numera tickets y no guarda una clave de servicio; lo que sube pasa por los mismos comandos, los mismos permisos y las mismas claves de idempotencia que todo lo demás. **Los demás aparatos le hablan por la red local**, y eso pide el permiso de red local de Chrome y Edge (desde un iPhone o un iPad, Safari no deja): cómo, en la Arquitectura, capítulo 7, y **se comprueba con un prototipo antes de escribir M20A · 2** (M20A · 1 va por internet).
+**Reglas.** Se paga al empezar; la prueba es una oferta que se enciende desde el admin y pide tarjeta (0048). Un plan inferior recibe `402` del servidor: cambiar algo en el navegador no desbloquea nada.
 
-**Terminado cuando.** M19a: **con el router de internet desenchufado, una comanda tomada en una tablet sale en la pantalla de cocina y en la impresora en menos de 2 segundos**, y al volver la conexión está en la nube una sola vez. M19b: con el PC apagado dos días, al arrancar sube lo pendiente sin duplicar; y un fichero con formato inesperado se queda guardado con su aviso.
+**Terminado cuando.** Un local se da de alta y contrata de principio a fin sin que intervengamos, y recibe una factura correcta.
 
-**Qué entra en cada parte.**
+### M27 · La mudanza y el endurecimiento
 
-- **M19a · el centro del local** (T5, en dos: T5 · 1 imprimir y el cajón, T5 · 2 sin internet): la caja para Windows, en Electron, firmada antes de vender · emparejamiento con código de un solo uso · hacia internet, saliente y cifrado, sin puertos abiertos al exterior · **el centro de la red local**, con su cola en disco · latido · icono de bandeja con el estado · instalador y guía de puesta en marcha remota · **la cola de impresión, su traducción a ESC/POS y el envío a la impresora por red, USB o Bluetooth** · el cajón.
-- **M19b · el conector de TPV** (con M18, al final): vigilancia de la carpeta, subida de ficheros nuevos y lectores de formato para Hosteltáctil y para los informes de Ágora y Glop cuando no hay API.
+**Hecho.** La copia semanal de la base y de los ficheros, cifrada y **que se restaura sola para comprobarse**, encendida desde el 27-nov ([`copias-de-seguridad.md`](../copias-de-seguridad.md)) · el correo verificado · Sentry · el reloj de los procesos de fondo ([0016](../decisiones/0016-el-reloj-es-pg-cron-llamando-a-la-api.md)).
 
-### M20 · Ventas, emparejamiento y consumo
+**Falta.**
 
-**M20 · 1, en producción desde el 22-nov** ([0149](../decisiones/0149-m20-1-lo-vendido-baja.md), migración 0121): cada cobro de Estook TPV resta el escandallo de sus platos, tal cual (sin aprovechamiento, [0150](../decisiones/0150-fuera-el-aprovechamiento.md)), con lo elegido al pedir y con el coste de ese momento, en un punto de guardado que nunca frena el cobro; «Vendidos sin escandallo» en Escandallos; **Negocio › Ventas › Por producto**; y «Sacar» sin lo vendido ni lo cocinado cuando las ventas ya restan. Revo y el fichero de otro TPV entran por el mismo motor con M18. **M20 · 2 · Lo que se escapa, construido el 22-nov** ([0151](../decisiones/0151-m20-2-lo-que-se-escapa.md), sin migración): en Almacén › Movimientos › Consumo, el food cost de tus escandallos junto al real y, entre los dos últimos inventarios, los productos que se salen de un margen fijo (5 % y 5 €), como mucho tres; sin campana ni pantalla nueva. La carta en cuatro ya estaba ([0142](../decisiones/0142-la-pausa-del-8-nov.md)). **En plan desde el 22-oct**, en dos entregas: [`m20-ventas-y-consumo.md`](../m20-ventas-y-consumo.md). Los platos uno a uno llegan de Estook TPV (M20C) o de un conector (M18), no del cierre a mano; por eso **va con M20C**, donde nace la venta (lo contestó Richi el 22-oct, [0106](../decisiones/0106-estook-tpv-la-sala-y-la-cocina.md)). Y con ventas plato a plato, **«Gastado en cocina» y «Vendido a un cliente» (0037) dejan de restar**, para no contar nada dos veces.
+- **La mudanza, todo junto**: Cloudflare Pages, Supabase Pro (con su copia diaria y la vuelta a un punto exacto, **las dos probadas**), **el repositorio en privado** y cada app en su dirección ([la lista de lo que se cambia](../web-publica.md)). Antes del primer cliente que pague ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md)).
+- **La seguridad, tabla por tabla**, y los límites de peticiones.
+- **La prueba de carga** en lo que más se usa, con sus índices revisados con planes reales, y que el reloj aguanta. Aquí se mide también que la carta del QR abre en menos de un segundo.
+- **Los datos de las personas**: borrar solo lo que toca según [`conservacion-de-datos.md`](../legal/conservacion-de-datos.md) (los fichajes, cuatro años; tickets, facturas y libros, seis, aunque el cliente se vaya); **«Tus datos»**, para llevárselo todo al irse, solo con lo que se descarga (0147); el registro de actividades; y que todo está alojado en la Unión Europea, proveedor por proveedor.
+- **Los papeles legales** de `docs/legal/`, revisados por un profesional ([0062](../decisiones/0062-lo-legal.md)): hoy son borradores. También el del equipo (fichajes, ubicación y chat) y el contrato de encargado, con Verifacti como subencargado de quien cobra con Estook.
+- **La página de estado** y el alta de la cuenta propia.
 
-**Entra.** Pantalla de ventas con **el origen y su fiabilidad siempre a la vista** · emparejamiento de artículos con propuesta por parecido y confirmación · explosión de menús y modificadores · caminos manuales explicados por marca y por sistema · foto del Z y total del día · consumo teórico descontando del almacén · lo no emparejado cuenta en dinero y no descuenta género, avisado · **lo que deja cada plato, por canal: estrella, caballo, puzzle y perro**, con su precio recomendado y los candidatos a retirar (de M10, 0103: «no te olvides», dijo Richi). **Desde la pausa del 8-nov** ([0142](../decisiones/0142-la-pausa-del-8-nov.md)) vive en **Servicio › Jornadas › Información**, como «Tu carta en cuatro», junto a lo que más sale, lo que más factura y lo que más deja; Carta › Análisis enlaza ahí.
-
-**Reglas críticas.** Una jornada estimada **no entra en la desviación sin avisar**. El menú importado se explota a sus platos.
-
-**Adelantado en M6½** ([decisión 0027](../decisiones/0027-la-caja-se-cierra-sin-tpv.md)): el cierre de caja a mano o con el CSV del TPV, con su origen, en la misma tabla donde escribirá el conector; los platos apuntados con el nombre ya normalizado para emparejarlos; y la pregunta de cómo entran las ventas. **Queda** todo lo de esta lista, empezando por el emparejamiento y el consumo teórico.
-
-**Terminado cuando.** El stock se mueve solo con las ventas del día y el cierre cuadra con el Z; **reimportar el mismo fichero no cambia nada**. Y, con dos inventarios, **la desviación de los platos sale explicada producto a producto**, con los cuatro filtros de [`como-detecta-estook-lo-que-se-escapa.md`](../como-detecta-estook-lo-que-se-escapa.md) (0093): **ningún aviso con datos a medias ni mientras aprende**, un mes en silencio antes de encenderlo, y **la receta nunca se sube a lo que se sirve**. Y un plato con tres precios en tres canales **sale clasificado distinto en cada uno** (estrella en sala, caballo en Uber Eats).
-
-**Y lo que añade la versión 1.2.**
-
-- **Un solo motor de consumo para todas las vías.** La venta que nace en Estook TPV (M20C) entra con su plato ya emparejado —es un plato de la carta— y pasa por el mismo motor que la del CSV o la del conector. Nadie escribe un segundo motor.
-- **Cuándo descuenta:** al cerrarse la venta —**cobrada**, o jornada importada—. **En Estook TPV la venta nace al cobrar**, no al emitirse el ticket: si Hacienda tarda o no hay conexión, el género ya ha salido ([0058](../decisiones/0058-el-cobro-los-pagos-y-la-caja.md)). Una mesa abierta no descuenta, pero **sí compromete**: «Quedan N» es lo que hay menos lo que está pedido y sin cobrar.
-- **Anulaciones y devoluciones** (0149, la A de Richi): **el ticket anulado devuelve todo**, a sus lotes, porque nunca debió existir. **Una devolución devuelve el género solo con «Se cobró de más»**, lo único que no salió de la cocina; con «Mal hecho», «No lo quiso» u «Otro», el plato salió y se gastó. Cuatro motivos, ninguno más. Nunca se borra un movimiento: lo que vuelve es una línea nueva.
-- **Emparejar tarde:** al confirmar un emparejamiento se ofrece aplicar las ventas pendientes de ese artículo, valoradas con el precio medio **de su fecha**, no con el de hoy. Siempre bajo petición, nunca solo (hallazgo 6).
-- **Menú sin desglose:** si la vía no dice qué platos se eligieron, el local configura un reparto estimado, y esas salidas se marcan como estimadas.
-- **Modificadores sin configurar** se guardan, no descuentan y salen en una lista con cuántas veces han aparecido.
-- **Ficheros:** codificación UTF-8 y Windows-1252, separador `;` o `,`, decimales con coma, fechas `dd/mm/aaaa` y filas de totales ignoradas. **Reimportar una jornada agregada la sustituye**: se anulan los movimientos de la anterior y se aplican los nuevos, y el resultado es igual que importar solo el fichero nuevo.
-- **El total del día sin desglose no descuenta género**, y la pantalla lo explica.
-
-### M20A · Sala y cocina
-
-**Objetivo.** Que la sala tome nota en tablet o en móvil y la cocina lo reciba al momento. Todavía sin cobrar.
-
-**Cómo se ve y cómo trabaja, decidido con Richi sobre las pantallas** ([0106](../decisiones/0106-estook-tpv-la-sala-y-la-cocina.md) y [0107](../decisiones/0107-estook-tpv-el-tpv-entero.md)): **Estook TPV es una aplicación aparte con su inicio**, que solo se abre en **aparatos vinculados** con un código y con su función (caja, comandero, pantalla de cocina o de barra, fichar), donde **se entra con el PIN** y se bloquea solo; **todas las mesas a la vista de todos**, con su camarero y «Mías»; **el plano se dibuja en el TPV, a ojo**; los pases en pestañas encima de la cuenta, **que elige el camarero** (0121); **la botonera** con «¿Quién lo prepara?»; **a cocina llega el ticket entero de la mesa, sin partidas**; **marcha el camarero**; y lo de vender —el plano, los productos, las bebidas y los cafés— **se monta en el TPV**, sobre los mismos datos de Estook. **Se entrega en T1 a T5** ([el plan](../m20a-la-sala-y-la-cocina.md)), y **manda el Anexo, capítulos 3 y 11**: donde lo de abajo diga otra cosa, manda el Anexo.
-
-**Entra** (el detalle, en el capítulo 3 del Anexo).
-
-- **`apps/tpv`, Estook TPV** (A5, B5, [0056](../decisiones/0056-estook-tpv-su-puerta-y-estook-link.md) y [0107](../decisiones/0107-estook-tpv-el-tpv-entero.md)): se instala aparte, **solo funciona en un aparato vinculado**, arranca en su función con **su inicio** y guarda en el aparato lo que necesita para trabajar sin conexión · **vincular, funciones, PIN y bloqueo** (Anexo 11.3 y 11.4) · **Ajustes del TPV** (11.13) · `apps/tpv-movil`, Estook TPV para Android con Capacitor (M20D, [0134](../decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md)).
-- **Sala:** **el plano dibujado en el TPV a ojo** (11.9) y **todas las mesas para todos** (11.8) · **tres caminos de venta: mesa, barra y para llevar** · tomar nota con **los pases en pestañas** y **la botonera** (11.10 y 11.11), extras, modificadores y notas · **aviso de alergia de la mesa** con los alérgenos de M9 · pases y **marchar**, siempre el camarero (0106) · quitar una línea ya mandada con motivo, permiso y **aviso a cocina** · mover, juntar, dividir y **traspasar una mesa a otro camarero**, que es el cambio de turno · agotado desde la comanda, con aviso previo calculado con el stock real.
-- **Cocina:** **el ticket entero de la mesa, sin partidas** (0106), y lo que prepara la barra en **la pantalla de barra** (11.11) · tiempos en tres tramos con los minutos que pone el local · marcar listo, **deshacer dentro de un margen** · aviso sonoro distinto para alergia y prioridad · **contador del día por plato** · **la ficha técnica de M9 desde cualquier plato** · **sin un solo importe**, tampoco en la respuesta del servidor.
-- **Cómo se ve y cómo se usa** (capítulos 10 y 11 del Anexo): **oscuro**, la pantalla de pedir con «Lo más pedido» primero, **opciones obligatorias que no dejan mandar sin contestarlas**, menú del día paso a paso y **una comanda de cuatro platos en diez toques o menos** · el comandero en el móvil del camarero, con la misma pantalla en una columna · «Venta rápida» en barra · el plano con «Todas · Mías», dibujado a ojo con `@dnd-kit` (ya en el proyecto) · lo que cambia en un aparato, en los demás en menos de 2 segundos.
-- **Lo que la cocina devuelve:** tiempo real por plato y partida hacia M9 y M21, agotados hacia M7, devoluciones hacia la merma de M8.
-- **Precuenta** con «PRECUENTA · No válido como factura», sin serie ni QR.
-- **Cola de impresión** con su formato intermedio propio, con Ajustes del TPV › Impresoras y cajón y su botón de imprimir prueba (capítulo 6 del Anexo).
-- **Sin internet**, con la caja para Windows la sala y la cocina siguen igual; sin ella, la comanda se guarda en el aparato y sube al volver (Anexo 3.6).
-
-**Y su capa inteligente.** Prioridades, retrasos y el aviso de «quedan pocas raciones» son **reglas en código**, sin gastar créditos. Lo que sí es de Fogón —por qué un plato va tarde siempre— llega con M22 y se alimenta de lo que se mide aquí.
-
-**No entra.** Cobrar, tickets y caja (M20C). Facturación (M20B).
-
-**Depende de.** M3 (A5 y B5), M4, M9, M10, **M16a**, la entrega **I** (la app instalable) y **M19a**.
-
-**Reglas críticas.** **Sala y Cocina viven en Estook TPV, no son destinos de Servicio.** **Ni una regla, ni una tabla, ni un botón duplicados** entre `apps/app` y `apps/tpv`. Una comanda no es una factura y no lleva nada que lo parezca. Lo que se quita queda con autor y motivo. La cocina funciona sin IA. Un cocinero no recibe importes, tampoco en la respuesta del servidor.
-
-**Terminado cuando.** Pasan **todas las pruebas del apartado 3.7 del Anexo**. En corto: pasan las de 11.15 que tocan a cada entrega (T1 a T5, con su «Terminado cuando» en [el plan](../m20a-la-sala-y-la-cocina.md)); un servicio de una mesa de seis con tres pases, dos alergias y un plato retirado ya en cocina cuadra en la sala y en la tarjeta de cocina; se vende en barra sin abrir mesa; se traspasa una mesa a otro camarero; **la misma comanda sale idéntica por tres marcas de impresora, una de impacto, en menos de 6 segundos y con todas las tablets apagadas**; **con internet cortado y la caja para Windows encendida, la cocina sigue recibiendo**; con el wifi cortado se sigue tomando nota; y un cocinero no recibe ni un importe llamando a la API a pelo.
-
-### M20B · Facturación VeriFactu
-
-**Objetivo.** Que Estook emita tickets y facturas legales, con su registro enviado a Hacienda, sin que nada del resto de la app pueda tocarlos.
-
-**Entra** (el detalle, en el Anexo TPV y facturación). Esquema `facturacion` aislado y solo de inserción · **la empresa fiscal**, que es quien factura y puede tener varios locales ([0060](../decisiones/0060-la-empresa-fiscal.md)) · adaptador `ProveedorFacturacion` con Verifacti · **alta de facturación del local**: datos del titular, régimen, series, alta del NIF en Verifacti y firma de la autorización de representación, con el cobro bloqueado hasta completarla · ticket (F2), factura (F1), canje (F3), rectificativas (R5 para el ticket; R1 a R4 según diga el asesor), abono y anulación restringida · numeración correlativa por serie y rectificativas en serie propia · QR y leyenda · webhooks del proveedor con su idempotencia · **el documento se prepara y se numera antes de llamar al proveedor, se manda fuera de la transacción con una clave que impide registrarlo dos veces, y su estado se deriva de sus envíos** ([0059](../decisiones/0059-emitir-un-documento-fiscal.md), Anexo 4.9) · estado de cada registro y pantalla de registros con error · justificante provisional sin conexión y emisión posterior con incidencia · declaración responsable visible en la app · **Canarias factura con IGIC** · bloqueo para régimen foral y SII, que la ley deja fuera, y de momento para Ceuta y Melilla, cada uno con su motivo verdadero ([0043](../decisiones/0043-hasta-donde-llega-la-facturacion.md), Anexo 1.4).
-
-**No entra.** La sala y el cobro (M20A y M20C). Calcular la huella o encadenar registros: lo hace el proveedor.
-
-**Depende de.** M1, M2 (el motor fiscal desglosa los impuestos) y M11 (plantillas para la factura completa en PDF).
-
-**Reglas críticas.** Regla 15 de A1. Las claves del proveedor, solo en el servidor. **Nunca se llama a la eliminación permanente de un NIF en el proveedor.** **Un número asignado nunca se pierde ni se reutiliza**: un documento preparado que no llega se reintenta con la misma clave, no se borra. **Nada va a producción sin la declaración responsable publicada** (E3); **la revisión del asesor la dio Richi por hecha el 11-nov-2026** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 3.2).
-
-**NO VERI\*FACTU (T6 · 3) va antes de vender** (Richi, 11-nov; 0146, 2.1): hay clientes que la piden. Con **el certificado que pida la ley** —Richi: «el gratuito»—, **la cadena y el QR**, «todo legal, eso siempre»; qué certificado vale para una sociedad y para un autónomo, y cuál es gratuito, se comprueba en la fuente oficial al empezarla. Lo que entra, en [el plan de Estook TPV](../m20a-la-sala-y-la-cocina.md), T6 · 3.
-
-**Terminado cuando.** Todas las pruebas del Anexo pasan contra el entorno de pruebas del proveedor; un rechazo simulado llega a la pantalla de errores y se corrige sin tocar el original; y ningún rol, ni el panel interno, consigue modificar un documento emitido llamando a la API a pelo.
-
-### M20C · Cobro y caja
-
-**Objetivo.** Cerrar una mesa cobrada con su ticket legal, y que eso mueva caja, ventas, almacén y Negocio sin que nadie teclee nada más.
-
-**Entra.** Cobro en efectivo (entregado y cambio), con tarjeta en el datáfono del local (el camarero confirma) y mixto · dividir la cuenta por comensal, por platos o a partes iguales, con un ticket por cobro · invitaciones y descuentos con permiso y motivo · emisión por M20B y, si falla, la mesa sigue abierta · **impresión del ticket** por la cola de M20A, y envío por correo o por QR si el cliente lo pide · factura a petición del cliente desde su ticket · devoluciones por rectificativa · **caja como vista de Servicio · Jornada** y **tickets y facturas como vista de Servicio · Ventas** (B5), con apertura de caja, entradas y salidas con motivo, arqueo y descuadre · **cobro, pagos y movimientos de caja como tres cosas distintas** · **caja central o la bolsa de cada camarero**, con su liquidación · **turno de caja** con su Z, y el cierre del día, uno por jornada, que suma los turnos ([0058](../decisiones/0058-el-cobro-los-pagos-y-la-caja.md)) · **aprobación con PIN de un superior** para lo que pasa del límite del rol · el cierre del día de M6½ se rellena solo con origen «Estook TPV» · evento `venta.cerrada` hacia M20.
-
-**Y cómo se ve y cómo se usa** (capítulo 10 del Anexo): la pantalla de cobrar con el total en grande, los billetes para no teclear y el cambio a la vista · el ticket impreso, por correo o en un QR, y «Pedir factura» en la misma pantalla · **el cajón**, que se abre solo con efectivo como una línea más del formato de impresión, y **abrirlo sin venta con permiso, motivo y rastro** · **informe X** sin cerrar e **informe Z** al cerrar, que son consultas y no documentos fiscales · **arqueo ciego de fábrica** · **el cuadre de la tarjeta**: el total del cierre del datáfono frente a lo cobrado con tarjeta · el datáfono del banco **sin conectar**, que vale para todos.
-
-**Después de M20C, local a local: el datáfono conectado** (Anexo, 10.7), detrás de `ProveedorDatafono`, con el importe que viaja solo y vuelve «aprobado». La cuenta es del local y el dinero no pasa por Estook. **Con qué proveedor se empieza se reabrió el 11-nov-2026** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), sección 4): el banco del local, de app a app, le sale mucho más barato que Stripe (el 6-nov se había decidido Stripe primero, [0134](../decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md)). **Sin decidir, y es de Richi**; la comparación, en [la investigación](../estook-tpv-android-y-el-cobro.md), apartado 9. **Cobrar con tarjeta en el propio aparato** (Tap to Pay) necesita la app de Android: va en M20D. **Estook nunca es entidad de pago ni cobra comisión por cobro** (Arquitectura, capítulo 10).
-
-**Sin internet se sigue cobrando, y no se pierde nada** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 3.3). Es lo que pide VeriFactu y lo que ya estaba pensado: **la facturación no se interrumpe**; lo cobrado y sus registros **se guardan en el aparato y se envían al volver**, en orden y una sola vez; el sistema **reintenta el envío cada cierto tiempo**; y **la incidencia queda identificada** en el documento. **Lo sostienen las apps nativas** —la caja para Windows (M19a) y Estook TPV para Android (M20D)—, que guardan en la máquina: **es donde se recomienda usar Estook TPV**. **La versión web de Estook TPV se queda**, para entrar desde cualquier parte y para probar, con **su aviso de que es mejor la nativa** y **el botón de descarga directa**; cobrar sin internet solo se promete en las nativas.
-
-**Lo que queda, en dos entregas** ([la maqueta](../maquetas/m20c-lo-que-queda-de-t7.html), aprobada el
-29-nov). La caja, cobrar, dividir, el cajón, el X y el Z, el cierre a ciegas y devolver ya están (R3, 0144 y
-0152); lo vendido ya baja del almacén (M20 · 1). **M20C · 1 · Las ventas de hoy y lo cobrado**
-([0156](../decisiones/0156-m20c-1-las-ventas-de-hoy-y-lo-cobrado.md), migración 0144, en su rama): en Tickets,
-el total de hoy con IVA y lo de cada forma de pago, de quién era la mesa, Todos o Míos y los filtros por
-camarero y por pago; **cambiar la forma de pago**, que mueve la caja y nunca el ticket, con la caja abierta,
-y con el PIN de un encargado si quien está no la lleva; e **Información, Informes, Empleados y el Panel con
-lo cobrado** (una mesa abierta no cuenta; lo devuelto resta el día que se devuelve). **M20C · 2 · Cobrar sin
-internet**: la caja para Windows guarda en su disco los cobros y sus justificantes y los sube al volver, en
-orden y una sola vez, con la incidencia; el comandero cobra a través de ella; la web no cobra sin internet.
-
-**Depende de.** M20A, M20B, M16a y M6½.
-
-**Reglas críticas.** Nunca se cierra una mesa cobrada sin ticket o sin justificante provisional. **El cobro no espera a Hacienda**: cobrar y emitir son dos pasos, y el segundo puede llegar después. Reabrir lo cobrado no existe: se rectifica. Los PDF —factura completa, ticket por correo— salen del servidor (regla 7); el ticket impreso no es un PDF. **La impresión no bloquea el cobro**: si falla, el ticket ya está emitido y se reimprime.
-
-**Terminado cuando.** Un servicio de prueba completo —diez mesas, una dividida, un pago mixto, una factura pedida y una devolución— cuadra al céntimo entre caja, tickets, ventas y almacén; y con internet cortado se cobra con justificante y al volver salen los tickets en orden. Reimprimir un ticket sale idéntico, marcado como copia, y no crea ningún registro nuevo. **Y pasan las pruebas del apartado 10.12 del Anexo**: el cajón se abre solo con efectivo, abrirlo sin venta sale en el X y en el Z, el arqueo ciego no enseña lo esperado antes de contar, y un cobro con tarjeta que no pasó por el datáfono sale como descuadre.
-
-### M20D · Estook TPV para Android: el TPV portátil y cobrar en el aparato
-
-_Añadido el 6 de noviembre de 2026 ([0134](../decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md); la investigación, en [`docs/estook-tpv-android-y-el-cobro.md`](../estook-tpv-android-y-el-cobro.md)). **Decidido con Richi el mismo día**: detrás de T7, con Stripe y sin salir de Estook, en este repositorio con su propio flujo de GitHub, y sin que Estook gane nada con los cobros._
-
-**Reabierto el 11-nov-2026 en una sola cosa** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), sección 4, y [la investigación](../estook-tpv-android-y-el-cobro.md), apartado 9): **con qué proveedor se cobra** —el banco del local, de app a app, sale mucho más barato que Stripe— y **si el cobro integrado se paga por aparato**. **Sin decidir, y es de Richi: T8 · 2 no empieza sin esa respuesta.** Donde lo de abajo dice «Stripe», se lee «el proveedor que se elija», detrás de `ProveedorDatafono`. T8 · 1, la app, no depende de ello.
-
-**Objetivo.** Que un local tenga todo con Estook: **un TPV Android con impresora dentro** (como un Sunmi V3 PLUS) que toma nota en la mesa, imprime la cuenta y el ticket y **cobra con tarjeta en el propio aparato**; y que el móvil Android de un camarero cobre igual.
-
-**Entra.** **`apps/tpv-movil`**, en este repositorio con su propio flujo de GitHub (solo corre cuando se toca esa carpeta o la impresión, y no es obligatorio para fusionar), una app de Android con **Capacitor** que abre el mismo `apps/tpv` (como la caja para Windows con Electron): **ninguna pantalla nueva** · un puente pequeño, como `window.estookCaja`, con imprimir (la impresora de dentro acepta ESC/POS, que ya genera `packages/impresion`, y las de red), abrir el cajón, el lector de códigos, el modo quiosco, arrancar al encender y no actualizarse en servicio · **«TPV portátil» al vincular**: un comandero que imprime y cobra con tarjeta (Anexo 11.3) · **cobrar en el propio aparato** (Tap to Pay) y con **un lector Bluetooth** para las tarjetas con chip, con **Stripe, sin salir de Estook** (la pantalla de cobro de Stripe sale dentro de la app y vuelve sola), detrás de `ProveedorDatafono` (Anexo 10.7) · conectar la cuenta de Stripe del local desde Ajustes del TPV (Stripe Connect, cargos directos: todo es de su cuenta y a Estook no le cuesta nada) · el comprobante de la tarjeta con lo que piden las redes · anular y devolver · el cuadre de la tarjeta, solo · los lectores en la nube desde la caja para Windows y la web · otro proveedor solo si un local lo pide · y, al final, **la caja Android de centro**: que una caja Android haga lo que hace la caja para Windows sin internet.
-
-**En cuatro entregas:** T8 · 1 la app de Android · T8 · 2 cobrar con tarjeta aquí · T8 · 3 los lectores en la nube y el segundo proveedor · T8 · 4 la caja Android de centro (0134).
-
-**Depende de.** M20C (el cobro y la caja) y M19a (la impresión y el centro del local).
-
-**Reglas críticas.** **Estook no toca el dinero**: la cuenta es del local con su proveedor, y Estook no ve la tarjeta ni guarda sus datos. **Nunca se para un cobro**: si el cobro con tarjeta falla o no hay internet, se cobra con el datáfono del banco, que **no se quita nunca**. **Solo aparatos que no sean datáfono, con NFC y los servicios de Google**: al vincularlo, Estook comprueba si el aparato puede cobrar y lo dice. **Ninguna marca en el núcleo**: Estook dice qué aparatos están probados, no los vende. **Estook no gana nada con los cobros**, solo la suscripción. **Firmada y en Google Play antes de vender.**
-
-**Qué NO entra.** El iPhone y el iPad (M31) · que pague el cliente con su móvil desde un QR (más adelante, Anexo 10.7) · los datáfonos Android de los bancos.
-
-**Antes de escribir una línea.** Comprobar en la documentación oficial de ese día que el Tap to Pay de Stripe está abierto en España para Android (en noviembre de 2026, disponible en su lista de lectores y en vista previa pública en su guía), y leer su guía de seguridad para cobrar en móviles (MPoC). **Se programa con el lector simulado de Stripe en un móvil Android compatible**; con todo terminado, **se alquila un Sunmi** para la prueba final (Richi, 6-nov).
-
-**Terminado cuando.** Con un TPV portátil se toma nota de una mesa, sale en cocina, se imprime la cuenta en el propio aparato, **se cobra con una tarjeta sin contacto y con un móvil**, sale el ticket con su QR, y al cerrar la caja **la tarjeta cuadra sola**. Una tarjeta que pide el chip se cobra con el lector o con el datáfono del banco. Con internet cortado, se cobra con el datáfono del banco y nada se para. Un aparato que no puede cobrar con tarjeta lo dice al vincularlo.
-
-### M32 · Reservas
-
-_La historia —la propuesta del 24-nov, lo que contestó Richi y cómo se construyó— vive en la [0153](../decisiones/0153-la-ampliacion.md) (secciones 6 y 19 a 22) y la [historia de los módulos](../historia-de-los-modulos.md). **Cambió lo que decía el Manifiesto** («no gestiona reservas»). **Apagado de fábrica**: se enciende o se apaga entero en Ajustes › Reservas. El objetivo, un sistema a la altura de CoverManager, SevenRooms, TheFork Manager u OpenTable, sobre el mismo plano de mesas de Estook TPV, muy sencillo para el camarero._
-
-**Hecho** (la Ampliación 5, migraciones 0132 a 0136). **5 · 1 · El motor y la sala**: servicios con franjas de 15 minutos, la duración por tamaño de grupo con la real al lado, el tope por cuarto de hora, la mesa que pone Estook (o dos que se juntan, si se marcaron), «Reservas» en el TPV con «Sentar», el plano con lo reservado y los avisos. **5 · 2 · La web y los correos**: `estook.com/reservar/<local>` con las horas que tienen mesa de verdad, «Confirmarla» y «Cancelarla» con el teléfono, «Avisar al cliente por correo», «Pedir que confirmen», «Avísame si se libera» y el código para su propia web. **5 · 3 · Los clientes**: su ficha por el teléfono (visitas, gasto medio, lo que suele pedir, las veces que no vino), VIP, nota y alergias con su sí que pasan solas a la mesa, «Habitual», «En espera» y Servicio › Reservas › Clientes. **El teléfono del local, el suyo** (0136). Y de la Auditoría 3 ([0155](../decisiones/0155-la-auditoria-3-lo-medio-y-lo-leve.md)): el sí de las alergias guardado con cuándo y quién, los clientes que no vuelven borrados a los ocho meses y las reservas viejas sin datos de la persona.
-
-**Falta (todavía no entra).**
-
-- **La garantía con tarjeta**, cuando haya proveedor de cobro (T8).
-- **SMS y WhatsApp** (M25).
-- **El botón «Reservar» dentro de Google**, que exige ser socio de Google (de 12 a 16 semanas de alta).
-- Sin «Cumpleaños» ni «Grupo» (Richi, 26-nov): no se construyen.
-
-**Reglas.**
-
-- **Nunca dos reservas en la misma mesa y tramo**: lo impide la base de datos, no la pantalla; el id nace en el aparato y repetir no duplica; la web vuelve a comprobar al confirmar.
-- **Al segundo en todos los aparatos**, como la sala.
-- **Los clientes son de su local** y ningún otro los ve, tampoco otro local de la misma empresa. **Las alergias, solo con su sí**, y queda cuándo y quién (RGPD, arts. 7 y 9). **No se guarda a nadie para siempre**: a los ocho meses.
-- **Nombre y teléfono, obligatorios**; con el teléfono basta para ver y cancelar (Richi, 26-nov). **Las ofertas, con casilla aparte y sin marcar.**
-- **En servicio, nada bloquea al camarero**: avisa y deja seguir.
-
-**Depende de.** M20A y T2 (el plano y las mesas), y el cobro de T7 para la duración real.
-
-**Terminado cuando.** Dos aparatos reservan la misma mesa a la misma hora a la vez y solo entra una; una reserva desde la web sale al segundo en la caja y en el comandero; sentarla abre la mesa con sus comensales y su ticket queda unido a la reserva; el cliente cancela desde el correo y la mesa se libera y avisa al primero de la lista; y otro local, llamando a la API a pelo, no ve ni un cliente (**todo hecho**; lo último lo vigilan los barridos de la Auditoría 3).
-
-## Fase 5 · Inteligencia
-
-### M21 · Negocio y analítica
-
-**Estook Pulse y Negocio › Costes, quitados el 11-nov-2026** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.6 y 1.7): el módulo pasa a llamarse **«Negocio y analítica»**, y los dos destinos salieron del código en «L · La limpieza». Negocio queda en **Ventas · Informes · Reseñas**. Lo que iba a contestar Costes ya está en su sitio: el food cost en Ventas, las mermas en Almacén, lo que no deja margen en Escandallos y lo gastado en Consumo.
-
-**Entra.** Agregados por worker: diarios, por franja, por producto, por plato, por canal y por empleado · resúmenes con objetivo y comparación · productividad · **dónde se va el margen con enlace a donde se arregla**, dentro de Informes · salud de los datos · **la exportación de datos ordenados, tipo resumen de todo** (Richi, 11-nov), en PDF, CSV y los formatos de A3, Sage, Contasol y Holded, **que es también la pantalla de la gestoría** (tiene su permiso y no tiene pantalla, [0137](../decisiones/0137-t6-2-2-1-las-facturas-y-quien-hace-que.md)) · auditoría consultable · reconstrucción completa de agregados con un comando.
-
-**Después de vender:** la previsión de ventas a siete días con su margen de error y su contraste posterior, y el presupuesto por mes con seguimiento.
-
-**Adelantado en la pausa del 8-nov** ([0142](../decisiones/0142-la-pausa-del-8-nov.md)), con las mesas de Estook TPV y, desde T7, con lo cobrado: **Negocio › Informes** rehecho (cuándo se vende, por hora y por día y hora; la cocina, con el tiempo de salida y lo que sale tarde; lo que se tuerce: devueltos, cambiados, quitados y mesas anuladas; y las semanas) y **Servicio › Empleados** (lo vendido por cada uno y por hora fichada, con un objetivo en € por hora que sale de las horas del horario; la lista, solo para quien lleva el local, y cada uno ve el suyo si el gerente lo deja).
-
-**Adelantado en M6½**: Negocio › Ventas, con lo facturado, el ticket medio y un food cost **aproximado** —el género que ha salido del libro frente a lo facturado—, dicho como aproximado hasta que haya consumo teórico.
-
-**Ventas › Resumen e Informes se quedan como están** (0146, 1.8): si se solapan, se vuelve a mirar cuando Informes lea lo cobrado.
-
-**Regla crítica.** **Nunca se enseña un número solo**: cada cifra lleva su origen, su periodo y con qué se compara.
-
-**Terminado cuando.** Los números cuadran con el Z y con la gestoría; el Panel carga en menos de un segundo con un año de datos; reconstruir da los mismos números; **y la exportación de un mes la abre la gestoría sin pedir nada más**.
-
-### M22 · Fogón
-
-**En dos mitades** ([0095](../decisiones/0095-lo-vendido-sin-escandallo-y-cuando-llega-fogon.md), 18-oct): **Fogón 1 · la base**, con los datos que ya hay —la llamada al modelo en el servidor, el tope de gasto y su medida, preguntar en cualquier pantalla, «Rellenar con Fogón», los pasos de la ficha, albaranes, mermas y cierre por foto, la merma por voz, revisar los datos, borradores de pedido y de cuadrante, y responder reseñas—, **justo después de M9 y antes de M10**; y **Fogón 2 · con ventas** —el análisis del cierre, «¿cuánto preparo mañana?», los precios por lo que se vende y la desviación explicada—, **con Estook TPV (M20)**. Lo de abajo es M22 entero; cada mitad lleva su plan.
-
-**Y dos de la carta** ([0103](../decisiones/0103-las-respuestas-de-m10-2.md)): **«Analiza mi zona»** se construye con M10 · 2 —Fogón busca en internet, con la herramienta de búsqueda del modelo, lo que cobran los de alrededor, y lo guarda con su enlace—; y **la propuesta del menú del día** (5 créditos) llega **cuando un local lleve cuatro semanas con menú del día**, con lo que M10 · 2 guarda de cada día.
-
-**Entra.** Resumen vivo del local y perfil del negocio con sus límites · catálogo de herramientas con permisos · presupuesto por local y día · avisos automáticos, **la mayoría por consulta sin llamar al modelo** · asistente contextual · voz para merma, temperatura, gramaje e incidencia · cadencias y cupos por plan con aviso al 80 % · caché · registro de consumo y de acciones · reglas de degradación · borradores de pedido, menú, precio, cuadrante, respuesta a reseña y traducción de fichas.
-
-**Y su capa inteligente · Fogón transversal.** Presente en **todas** las apps, trabajando con el contexto de la pantalla. Y el **centro de alertas**: cada alerta con qué ocurre, por qué, qué impacto tiene, qué se recomienda y un botón, priorizadas por Fogón.
-
-**Dónde vive, decidido en M6** (decisión 0015) **y movido en la entrega O** (0047): el banner de arriba del botón «+», en móvil y en escritorio —el icono de arriba se quitó el 23-sep-2026 y la burbuja propia el 25-sep—, que abre un panel lateral en escritorio, y `⌘J`. **Nunca una pestaña dentro de una app.** Se abre sabiendo en qué pantalla estás, y además es un chat de verdad: se le pregunta cualquier cosa desde cualquier sitio, y se le pide que rellene o prepare cosas. El sitio ya está construido y probado desde M6; M22 lo llena.
-
-**Y las pestañas de cada app llevan los análisis que Fogón deja hechos**, no la conversación. Se calculan **fuera de hora y se guardan**, con la hora a la que se miraron a la vista: **cada 8 horas** lo que se mueve con cada servicio —género, mermas, agotados—, **cada 12** lo que se mueve con el día —ventas, margen, personal— y **cada 24** lo que se mueve con la semana —carta, proveedores, reseñas—. La cadencia la decide **el dato, no la app**. Recalcular un análisis cada vez que alguien abre una pantalla es la forma más rápida de gastarse el presupuesto del mes en una tarde, y contradice «lo pesado, en lote nocturno».
-
-**Y las fotos que ya esperan.** La merma y el cierre de caja tienen su botón de cámara puesto y apagado desde M6½, diciendo que llega aquí. Fogón lee de la foto el producto y el peso, o las cifras del Z, y **propone**; una persona confirma.
-
-**Reglas críticas de optimización, que son también de coste.** Los números los calcula la base de datos, **nunca el modelo**. Las reglas de aviso van en código. El contexto va cacheado y se parchea. Cada tarea a su modelo. Lo pesado, en lote nocturno. Respuestas frecuentes cacheadas. Imágenes reducidas. **Fogón pide el dato concreto, jamás una tabla entera.** Nada se guarda sin aprobación. **El texto que viene de fuera se trata como dato, jamás como instrucción.**
-
-**Terminado cuando.** Da tres avisos útiles seguidos sin inventarse una cifra; un cocinero preguntando por márgenes recibe una negativa; **una inyección desde una reseña no cambia su comportamiento**; ninguna alerta llega sin su acción; y **el coste está medido**: cada llamada al modelo guarda sus tokens y lo que costó, cada acción de la tabla de créditos se mide con datos de verdad, el supuesto de [`coste-por-local.md`](../coste-por-local.md) se cambia por lo medido, y **gastar todos los créditos de Pro deja al menos un 60 %** ([0065](../decisiones/0065-el-coste-por-local-y-la-copia-aplazada.md)). Si no lo deja, se ajusta la tabla de créditos o el modelo antes de encenderlo.
-
-### M23 · Reseñas, competencia y chat
-
-> **El chat ya no espera a M23**: se construye antes de M8, en la entrega **C**, justo después de la app instalable ([0067](../decisiones/0067-pro-a-99-el-chat-adelantado-y-el-plan-de-h.md)). Lo que esta ficha dice del chat es lo que entra en C; aquí quedan las reseñas, la competencia y **el chat conectado** de la capa inteligente, que necesita a Fogón.
-
-**Lo que ya habrá hecho M7** ([decisión 0030](../decisiones/0030-el-local-se-situa-con-google.md)): la ficha del local desde Places, con su posición, y la cuenta de Business Profile conectada y leyendo reseñas, actualizado una vez al día al cerrar la jornada y con tope de gasto. **Aquí queda lo que se hace con las reseñas**: clasificarlas, la respuesta propuesta, el cruce con el cuadrante y la competencia. **La competencia parte de lo que «Analiza mi zona» guarda desde M10 · 2** (0103); y la media con los locales de Estook de la zona, sin nombres, cuando haya clientes suficientes en ella (diez en una ciudad).
-
-**Entra.** Enlace de la ficha del local autorizando con la cuenta de Google que la gestiona · reseñas por Google Business Profile, refrescadas cada 9 horas · conteo, clasificación por tema, media, evolución y detección de caídas **resueltos con consultas, sin llamar al modelo** · una sola llamada al modelo al día · cruce con el cuadrante y respuesta propuesta · competencia con recálculo cada 6 h sobre lo guardado y caché compartida por zona · **el chat**, como lo cuenta el capítulo 23 del Manifiesto: el del equipo, los canales que crean el gerente y los jefes, y los privados; entregado y leído; fotos, documentos y notas de voz; tarjetas de ficha, plato y pedido, y el aviso del horario; responder, reacciones, menciones y fijados; «confirmar que lo he leído»; buscador; y silencio fuera de turno. Sin traducción (0075).
-
-**Y su capa inteligente · chat conectado.** Lo que se escribe puede **ofrecerse** para convertirse en incidencia, agotado, aviso o tarea. **Con acción explícita, siempre: nada de efectos secundarios ocultos.**
-
-**Reglas críticas.** Estook **nunca responde una reseña por su cuenta**. El gerente ve todos los canales, **nunca los privados de otras personas**. **Una tarjeta respeta los permisos de quien la recibe**, en el servidor. **El chat necesita los avisos al móvil** (entrega I): sin ellos no sirve.
-
-### M24 · Cadena
-
-**Cómo entra el area manager** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.3). Al contratar varios restaurantes, quien los lleva recibe el rol de **area manager**. Al entrar ve **la lista de todos sus restaurantes** que usan Estook; debajo, **un resumen de todos**: un top, los ingresos totales y separados; y puede **entrar en un local y verlo todo como lo vería su gerente**. **Solo los locales que tiene asignados**: lo decide la base, y una prueba lo intenta con uno que no es suyo (E5).
-
-**Entra.** Panel de cadena con comparativa y **gestión por excepción**, servido de agregados precalculados · bajada al local en un toque · ranking configurable · comparativa de precios de compra frente al contrato marco · catálogo maestro con propagación y adopción · informe de cumplimiento de estándares · gestión de áreas y area managers · **visitas y auditorías de local completas** según el documento de Roles · movilidad de personal · archivado de local excluido de las medias.
-
-**Y su capa inteligente.** La auditoría **detecta sola** APPCC incompleto, inventario atrasado, desviación elevada, fichajes anómalos, formación pendiente, documentación incompleta, problemas de stock y tareas sin cerrar. Y convierte cada problema en **tarea + responsable + fecha**.
-
-**Terminado cuando.** El area manager ve sus tres locales en menos de un segundo e identifica el que se sale; y un cambio en la receta maestra llega a los obligatorios y avisa a los desviados.
-
-### M25 · Ajustes, apps activables y notificaciones
-
-**Entra.** Ajustes completos, incluido Organización, la conexión del TPV e **Integraciones** · apps con interruptores y el aviso de qué pasa al apagar cada una · motor de notificaciones con tres niveles, agrupación, acción y archivo de 90 días · push con tokens por dispositivo y escalado por otro canal si no se entrega · correo con el logo del local · WhatsApp para lo que sale fuera · **regla de no duplicar canal**.
-
-**Los avisos del horario, que M6½ deja preparados.** «Mañana entras a las 9» la víspera y «entras en 5 minutos: ficha ya» al llegar, por push. Salen del horario publicado en Horarios (H2; el único desde la [0081](../decisiones/0081-un-solo-horario-y-las-incidencias.md)). Hoy el widget de Fichar ya lo dice al abrir el Panel; lo que falta es mandarlo sin que nadie abra la app.
-
-## Fase 6 · Negocio y producción
-
-### M26 · Suscripciones, web y panel interno
-
-**Los límites de cada plan se adelantan: son la entrega S1** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 3.6 y sección 8). «No se pueden cruzar privilegios, y mucho menos datos entre empresas.» **Esencial tiene sus pantallas y no llega a nada de Pro ni de Estook TPV**: solo la app de gestión, y conectarse a un TPV o traer su información (M18). **En el servidor y en la base, no solo en la pantalla.** Lo que ya está: los aparatos de Estook TPV los cierra la API desde la [0120](../decisiones/0120-estook-tpv-es-de-pro.md). Lo que hace S1: cada operación del catálogo dice de qué plan es y el despachador lo comprueba **también con la sesión de una persona**; una prueba recorre todo el catálogo con un local en Esencial; y las pantallas de Esencial se repasan una a una. El resto de lo de abajo va en su sitio, antes de vender.
-
-**Entra.** Motor de derechos de uso: plan → derechos y cupos comprobados en servidor, con `402` y el código del derecho · contadores por día natural · se paga al empezar, y la prueba es una oferta que se enciende desde el admin y **pide tarjeta** (0042, enmendada por la 0048) · antiabuso por ficha de Google, CIF y dirección · planes en Stripe con anual, pausa y prorrateo · una factura por organización con desglose por local · impago escalonado **sin cortar en mitad del servicio** · baja con exportación completa · la web pública entera de la parte C · panel interno completo según el documento de Roles.
-
-**Terminado cuando.** Cada derecho tiene su prueba llamando a la API con un plan inferior y esperando `402`; cambiar los derechos en el navegador no desbloquea nada; y un local se da de alta y contrata de principio a fin sin que intervengamos.
-
-**Y las facturas de Estook a sus clientes.** Estook también factura sus suscripciones, así que esas facturas tienen que salir de un sistema conforme antes de la fecha de su titular: 1 de julio de 2027 si factura como autónomo, 1 de enero de 2027 si es una sociedad. Se resuelve con el mismo adaptador de M20B y el NIF de Estook, o con un programa de facturación ya adaptado; lo decide el titular con su asesor. **En qué plan entra el TPV** también se escribe aquí, cuando Richi lo decida.
-
-### M27 · Endurecimiento y puesta en producción
-
-**Entra.** Revisión de seguridad y de RLS tabla por tabla · límites de petición · pruebas de carga en los caminos calientes · índices revisados con planes reales · RGPD: registro de actividades, retención por tipo de dato aplicada por un trabajo nocturno, según [`conservacion-de-datos.md`](../legal/conservacion-de-datos.md) —fichajes, cuatro años; tickets, facturas y libros, seis, aunque el cliente se dé de baja—, borrado y portabilidad, contrato de encargado (con Verifacti como subencargado para quien cobra con Estook), **datos alojados en la Unión Europea, comprobado región por región en Supabase, en el almacenamiento y en cada proveedor**, aviso a empleados sobre fichajes, ubicación del fichaje y chat · copias, **aplazadas hasta la mudanza y que se hacen al cien por cien** (Richi, 11-nov): la semanal cifrada ya está escrita desde el 30-sep-2026; aquí se comprueba la diaria de Supabase Pro y la recuperación a un punto exacto ([`copias-de-seguridad.md`](../copias-de-seguridad.md)) · **la mudanza a Cloudflare Pages y el repositorio en privado**, antes del primer cliente de pago o de vender Estook TPV ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md)) · **el paquete legal de `docs/legal/` revisado por el asesor** ([0062](../decisiones/0062-lo-legal.md)) · página de estado · dominio, correo verificado y certificados · la lista de claves · alta de la cuenta propia.
+**Reglas.** Las de desplegar, aquí abajo; valen desde el primer restaurante que dé de comer con Estook.
 
 **Y cómo se despliega sobre restaurantes que están dando de comer.** Esto no estaba escrito y es de lo que más caro sale aprender:
 
@@ -1160,9 +637,11 @@ _La historia —la propuesta del 24-nov, lo que contestó Richi y cómo se const
 - **La versión vieja en la tablet.** La PWA se queda cacheada: una tablet que lleva encendida desde el martes puede tener código de hace días. El servidor **manda su versión mínima**; si la del aparato es menor, la app avisa y se actualiza sola. **Nunca en mitad de una comanda:** se espera a que la mesa se cierre.
 - **Nada de facturación se despliega el mismo día que otra cosa.** Va solo, y con la cola vigilada después.
 
-**Y algo que la construcción de M4 enseñó.** Aquí se cierra el hueco de los procesos de fondo: **la bandeja de salida, la cola de trabajos y la limpieza de caducados necesitan quién los ejecute.** Una API que atiende y se apaga no tiene reloj. La decisión —`pg_cron` dentro de Supabase, o una función con programador— se escribe antes de M8, no aquí, pero aquí se comprueba que funciona bajo carga.
-
 **Y la prueba final del coste por local** ([0065](../decisiones/0065-el-coste-por-local-y-la-copia-aplazada.md)). Un mes de un local de ejemplo cargado como uno de verdad —sus ventas, sus tickets, sus correos y su Fogón—, con la factura real de cada proveedor al lado. **El coste medido por local no se separa más de un 20 % de [`coste-por-local.md`](../coste-por-local.md)**; si se separa, se corrige la tabla o el precio antes de vender.
+
+**Con esa cuenta delante, Richi decide lo que queda de Fogón**: qué modelo es «el grande» y si se venden créditos de más, que hoy no caben en el tope (0135).
+
+**Terminado cuando.** La copia se restaura en un proyecto nuevo siguiendo el papel; un cliente se va y se lleva todo lo suyo; el repositorio no se ve desde fuera; un mes entero cargado cumple el presupuesto de velocidad (B7); y el coste medido por local cuadra con el escrito.
 
 ### M28 · El visto bueno del amigo
 
@@ -1172,47 +651,58 @@ _Era «Piloto real», con tres locales durante un mes. Cambiado el 11-nov-2026 (
 
 **Regla crítica.** **No se abre ninguna función nueva mientras haya fricción sin resolver. Y no se vende antes de su visto bueno.**
 
-## Fase 7 · El ecosistema
+## Lo que espera a otros
 
 ### M29 · Canales de reparto e integraciones
 
-**Necesario, y antes de vender** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.5): que los pedidos de reparto lleguen a la cocina. Uber Eats primero; después, otros canales (Glovo y Just Eat). **El acceso de integrador se pide ya**, porque tarda, y sin él no se empieza; si Uber tardara más que todo lo demás, se le pregunta a Richi si se vende sin él.
+_Lo que pidió Richi y cómo se construyó, en la [0180](../decisiones/0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md) a la [0184](../decisiones/0184-m29-glovo-los-pedidos.md), la [0192](../decisiones/0192-m29-2-uber-eats-en-carta-online.md) y la [0193](../decisiones/0193-lo-vendido-por-las-plataformas.md). **Lo que queda espera a que contesten Uber y Glovo**, y no para a lo demás._
 
-**Adelantado y en dos entregas** (Richi, 11-dic; [0180](../decisiones/0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md), con [su maqueta](../maquetas/m29-para-llevar-y-uber-eats.html)): **M29 · 1 · Los pedidos**, antes de la auditoría de Estook TPV, y **M29 · 2 · La carta y lo agotado en Uber**, después. Los pedidos se ven en **Para llevar**, en tres columnas —Nuevos, En curso y Acabados—, con el aviso que suena hasta aceptar o rechazar, el color de cada plataforma y el del tiempo; y se conectan en **Ajustes del TPV › Integraciones**. Se usa la API de pedidos nueva de Uber (_Order Fulfillment_, 1.0.0), comprobada el 11-dic. **Con las respuestas de Richi** (11-dic, tarde): aceptar es un toque, con **el tiempo de preparación de Ajustes**, que también se le manda a Uber; «vamos con retraso» con lo que Uber permite; y **«Para llevar del local»** en el mismo tablero (el cliente primero —recoge o a domicilio, para cuándo y cómo paga— y la venta rápida a su nombre), con lo que **la venta rápida pierde su botón «Para llevar»** y la barra se queda en la Sala, con sus taburetes. **M29 · 2** sube la carta desde Estook, y con ella llegan lo agotado y que lo vendido en Uber baje del almacén.
+**Hecho.** **Para llevar del local** y su tablero de tres columnas (0181) · **Uber Eats entero, salvo las ofertas**: los pedidos (0183), la carta, lo agotado y el horario desde Carta online (0192), y lo vendido, que baja del almacén y cuenta con lo que se lleva Uber como gasto (0193) · **los pedidos de Glovo** (0184), a falta de probarlos con su acceso · el IVA de llevar de cada plato (0185).
 
-**Hecho.** **M29 · 1 · 1 · Para llevar del local** ([0181](../decisiones/0181-m29-1-1-para-llevar-del-local.md); Richi aprobó la maqueta y dijo sí a recordar a los clientes por su teléfono, 11-dic): el tablero de tres columnas con las plataformas en «Próximamente», la hoja del cliente y la venta rápida a su nombre con «Mandar a cocina», Listo y Cobrar, el cliente que se recuerda en su local, la rápida sin «Para llevar» y con «Sin cobrar», la sala sin la zona «Barra», y Ajustes › Integraciones con el tiempo de preparación, que usa también la cocina con lo programado.
+**Falta.**
 
-**Hecho.** **M29 · 1 · 2 · Uber Eats, los pedidos** ([0183](../decisiones/0183-m29-1-2-uber-eats-los-pedidos.md), migración 0161): conectar la tienda desde Integraciones o desde Estook, los pedidos en Nuevos con su aviso y los 90 s, aceptar (a cocina, como una cuenta de reparto, sin ticket: lo factura Uber) y rechazar con su motivo, «Listo» que se le dice a Uber, «Ya lo recogió», lo que cancela el cliente, pausar y «vamos con retraso», y las ventas en Reparto. **Falta probarlo con la tienda de prueba de Uber.**
+- **Las ofertas de Uber** (2x1, tanto por ciento, precio rebajado) creadas desde Estook ([0190](../decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md)), cuando Uber conteste. Las de Glovo, en su panel: su API no las deja.
+- **Dos cosas que hoy Uber no deja** (0183, apartado 3): «Esperando al repartidor» con «Pedido recogido», y quitar un retraso antes de su hora.
+- **Glovo**: probar los pedidos con su acceso, y **Glovo · 2 · La carta, el cobro y el ticket** (0184, apartado 3), con su pestaña en Carta online.
+- **La verificación de punta a punta de Uber**, que da el acceso de producción.
+- **Just Eat**, después de vender: su pedido se acepta en su tablet ([lo investigado](../legal/lo-investigado.md), F5).
 
-**Hecho.** **M29 · Glovo · 1 · Los pedidos** ([0184](../decisiones/0184-m29-glovo-los-pedidos.md), migración 0162; antes que todo lo demás, Richi, 12-dic): conectar con el código del local en dos pasos, los pedidos en Nuevos con su código de recogida, la alergia y cuándo llega el repartidor, aceptar (a cocina sin esperar a Glovo, como una cuenta de reparto, todavía sin ticket), cancelar con su motivo y los 5 € + IVA, «+5», «Pedido listo», recogido y entregado, cerrar la tienda un rato y «Aceptar solos». **Los textos del tablero dicen qué es**, también para Uber y el local. Falta que Glovo dé el acceso para probarlo. **Just Eat, fuera del tablero** (su tablet acepta el pedido).
+**Reglas.**
 
-**Desde el 16-dic** ([0190](../decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md), aprobada por Richi con su maqueta): **M29 · 2 va antes de la auditoría**, dentro de **Carta › Carta online**, con una pestaña por plataforma: cada plato con su interruptor y su precio (uno fijo para un plato, si se quiere), su IVA de llevar, lo agotado al momento, «Subir» a mano y, la primera vez, la carta de Uber traída a Estook; y **las ofertas de Uber** (2x1, tanto por ciento, precio rebajado) creadas desde Estook. Las de Glovo, en su panel, porque su API aún no las deja a los restaurantes.
+- El webhook **acusa recibo y encola**; no hace el trabajo. Uber exige aceptar o rechazar en menos de 11 minutos y medio o cancela el pedido solo —y **a los 90 segundos llama por teléfono al local**—, así que la respuesta la da un trabajo que trae el pedido completo por API, en segundos. Encaja con la bandeja de salida y la cola de M2.
+- Los pedidos se transforman **al modelo interno de Estook**. Crear una estructura paralela sería una segunda fuente de verdad.
+- **Solo una aplicación por tienda puede aceptar pedidos** (el _order manager_ de Uber). Si el local ya los gestiona con otro TPV o integrador, la pantalla de conexión lo dice antes de empezar.
+- **Añadir un canal es escribir un adaptador, no tocar el núcleo**, y antes se lee su documentación oficial de ese día: acceso, permisos, avisos, tiempos, límites e impuestos. **Nada basado en suposiciones.**
+- Un pedido de reparto no pasa por el cobro de la sala: el cliente ya pagó a la plataforma. **El ticket**: el de Uber lo factura Uber; el de Glovo, el restaurante (F1). Los clientes de Para llevar solo se ven en su local.
 
-**Falta.** **El IVA de cada plato** (Richi, 12-dic: hoy todo para llevar va al 10 %, y el alcohol y los refrescos con azúcar van al 21 %; [lo investigado](../legal/lo-investigado.md), A11), con su maqueta primero. Después, **M29 · Glovo · 2 · La carta, el cobro y el ticket** (0184, apartado 3) y **M29 · 2 · La carta y lo agotado en Uber**. Just Eat, después de vender.
+**Terminado cuando.** Un pedido real entra por su aviso, se acepta desde Estook y actualiza ventas y consumo, y **repetir el mismo aviso no lo duplica**; y **el local piloto mantiene un 98 % de pedidos entrados bien durante tres días**, que es lo que pide Uber antes de abrirlo a más.
 
-**Reglas.** Las tres críticas de abajo —la de arquitectura, la de datos y la de conexión— y «Qué NO entra». Lo del local para llevar se cobra con el cobro de siempre (0144) y sus clientes solo se ven en su local.
+## Después de vender
 
-**Objetivo.** Que un pedido de una plataforma de reparto entre en Estook por el mismo sitio que una venta del TPV, y alimente lo mismo.
+### M18 · Traer los datos de otro TPV
 
-**Entra.** Sección de **Integraciones** con sus tres estados honestos (disponible, próximamente, manual) · marco de adaptadores de canal con interfaz común · **Uber Eats** como primera implementación, con lo comprobado el 27-sep-2026 en la Arquitectura, capítulo 10: **el restaurante autoriza a Estook** con OAuth de código de autorización (`eats.pos_provisioning`), se **empareja cada tienda con su local por la dirección** y se activa la integración en ella, y Estook trabaja con credenciales de cliente y sus alcances · verificación de la firma `X-Uber-Signature` (HMAC-SHA256 del cuerpo) · los avisos de pedido nuevo, cancelado y programado, de tienda dada de alta o de baja y de tienda abierta o pausada · aceptar, rechazar, cancelar y corregir el carrito · gestión del pedido desde la interfaz de Estook · idempotencia por identificador de pedido · registro de eventos, reintentos y recuperación tras corte.
+**Es de Esencial** (Richi, 28-oct y 11-nov; [0120](../decisiones/0120-estook-tpv-es-de-pro.md) y [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.9): quien tiene Esencial no tiene Estook TPV, así que Estook no puede leer sus ventas. Esto las trae: **para descontar productos, hacer cierres y ver ganancias**. **Va después de vender** (22-dic, [0201](../decisiones/0201-el-camino-hasta-vender.md)): hasta entonces Esencial está en «próximamente» y no se contrata. **Ya hecho**: el cierre a mano, con su CSV, y el Z por foto (los caminos 3 y 4).
 
-**Y si el local cobra con Estook** (Anexo, 10.8): el pedido aceptado **entra en la cocina de Estook TPV** como una cuenta de tipo `reparto`, por partidas, sin pasar por el cobro · **lo agotado en Estook se agota en Uber**, solo si la carta del canal se sube desde Estook por su API de menús · y **la tienda se pausa desde Estook**, que no depende de la carta (comprobado el 11-dic, 0180).
+**Cuatro caminos, de más automático a menos, en un solo sitio** —Ajustes › «¿Cómo entran tus ventas?», que ya existe—, cada uno diciendo **qué trae y qué no**:
 
-**Regla crítica de arquitectura.** El webhook **acusa recibo y encola**; no hace el trabajo. Uber exige aceptar o rechazar en menos de 11 minutos y medio o cancela el pedido solo —y **a los 90 segundos llama por teléfono al local**—, así que la respuesta la da un trabajo que trae el pedido completo por API, en segundos. Encaja con la bandeja de salida y la cola de M2.
+1. **Conectado**, por la API del TPV (lo de abajo).
+2. **Por fichero**: la carpeta vigilada o subir el CSV (lo que era M19b, abajo).
+3. **Por foto del ticket de cierre**: «menos automatizado, pero más barato». Fogón 1 ya lee el Z de una foto (0098).
+4. **A mano**: el cierre de caja de siempre.
 
-**Regla crítica de datos.** Los pedidos se transforman **al modelo interno de Estook**. Crear una estructura paralela sería una segunda fuente de verdad.
+**Sin lío** (Richi): «que todo tenga sentido, que no esté mal colocado, opciones visibles, bien explicadas y optimizadas». **Con su maqueta aprobada antes de construir.** Y se prueba con un local que tenga ese TPV antes de venderlo.
 
-**Regla crítica de conexión.** **Solo una aplicación por tienda puede aceptar pedidos** (el _order manager_ de Uber). Si el local ya los gestiona con otro TPV o integrador, la pantalla de conexión lo dice antes de empezar.
+**Entra.** El asistente de conexión en cuatro pantallas · guías por marca y por sistema operativo, cada una con sus pasos, sus capturas y el correo redactado para pedir credenciales · importación del catálogo de artículos que monta la Carta sola · marco de conectores con una interfaz común (`autenticar`, `listar_articulos`, `traer_ventas`, `estado`) · implementación de Ágora y de Glop por su API oficial · pantalla de conexión con la lista de TPV y sus logos · sincronización cada 15 minutos, más al cierre, más botón de sincronizar ahora · idempotencia por identificador de pedido y fecha de servicio · panel de estado.
 
-**Qué NO entra.** Meter los pedidos de reparto en el cobro de la sala: el cliente ya pagó a la plataforma. Ni emitir un ticket de Estook por un pedido de reparto hasta que el asesor diga quién lo factura (Anexo, 10.8).
+**El conector de la carpeta** (era M19b): un servicio que **vigila una carpeta** y sube los ficheros nuevos · emparejado con un código de un solo uso · solo lectura, sin puertos abiertos, saliente y cifrado · con su latido, su cola si no hay red y su icono · y lectores de formato para Hosteltáctil y para los informes de Ágora y Glop cuando no hay API. **No entra en la base de datos del otro TPV**, no decide nada, y si un formato cambia guarda el fichero, avisa y no rompe nada. Con el PC apagado dos días, al arrancar sube lo pendiente sin duplicar.
 
-**Antes de escribir una línea.** Se investiga la documentación oficial vigente: proceso de alta y aprobación, OAuth y autorización del restaurante, permisos y alcances, identificación de tiendas, APIs de pedidos, datos que devuelve cada pedido, webhooks y eventos, tiempos para aceptar o rechazar, sincronización de estados, impuestos, descuentos y totales, límites de la API, requisitos técnicos y comerciales, y entorno de pruebas y certificación. **No se implementa nada basándose en suposiciones.**
+**Reglas críticas.** **Nunca pedimos las credenciales del TPV dentro de Estook cuando existe autorización**; cuando el proveedor las entrega bajo petición, se explica de dónde salen y las pedimos nosotros. **Importar dos veces el mismo día no cambia nada.**
 
-**Terminado cuando.** Un pedido real entra por webhook, se acepta desde Estook, actualiza ventas y consumo, y **reenviar el mismo webhook no lo duplica**. Uber da el acceso de producción tras su verificación de punta a punta, y **el local piloto mantiene un 98 % de pedidos entrados bien durante tres días**, que es lo que pide Uber antes de abrirlo a más locales. Y añadir un segundo canal es escribir un adaptador, no tocar el núcleo.
+**Revo y Last.app (septiembre de 2026).** El acceso a sus API está solicitado: Revo por su formulario de integradores y Last.app escribiendo a su equipo de integraciones. **No se implementa ninguno hasta tener la aprobación, la documentación oficial y un entorno de pruebas**; mientras, salen como «próximamente». Last.app tiene un límite de peticiones estricto: se usa su webhook, y la sincronización por API va en tramos cortos, con espera al recibir un 429. Todo webhook de un TPV entra por una bandeja de entrada: se verifica la firma, se guarda en bruto, se responde en menos de 2 segundos y se procesa en la cola de M2.
 
-### M30 · API pública · quitada
+**Terminado cuando.** Un día de ventas real entra solo y el consumo mueve el almacén; y al conectar por primera vez, **la Carta aparece montada** con todos los artículos del TPV, sus precios y sus secciones, sin que nadie escriba un plato a mano.
 
-**Quitada del todo el 11-nov-2026** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.2). Si algún día vuelve, vuelve con su decisión. Lo que sigue valiendo, porque es de la API de dentro: **nadie de fuera entra sin pasar por los mismos comandos, los mismos permisos y la misma auditoría** que la aplicación.
+> **Aclaración que evita un error caro.** El TPV trae **artículos de venta, no ingredientes**. Sabe que se vendió una hamburguesa a 14,50 €; no sabe qué lleva dentro ni lo que costó. Conectar monta la Carta; el almacén y los escandallos los pone el restaurante, y eso es precisamente lo que aporta Estook.
 
 ### M31 · Estook TPV para iPhone y iPad
 
@@ -1245,19 +735,17 @@ _Añadido el 6 de noviembre de 2026 ([0134](../decisiones/0134-estook-tpv-para-a
 
 Código en su rama con commits legibles · migraciones numeradas y reversibles · pruebas que cubren la aceptación · **documentación actualizada en el mismo pull request** · capturas o vídeo en un móvil real · la lista de aceptación marcada punto por punto · **un apartado honesto de qué queda pendiente y qué se ha decidido por cuenta propia**.
 
-## E3 · Orden que no se salta
+## E3 · Lo que no se salta
 
-1. **M0 entero** antes de tocar producto.
-2. **M1 y M2 antes que cualquier pantalla de negocio.** El modelo de alcances y los motores transversales son lo que se paga carísimo si se deja para después.
-3. **M3 antes que cualquier app**, para que ninguna invente su propio botón.
-4. Ningún módulo empieza con el anterior a medias.
-5. **Antes de M8 hay que haber decidido quién ejecuta los procesos de fondo.** La bandeja de salida y la cola de trabajos existen desde M2 y nadie las llama: en cuanto un módulo dependa de un evento, eso deja de ser gratis. **Decidido**: `pg_cron` llamando a nuestra API ([0016](../decisiones/0016-el-reloj-es-pg-cron-llamando-a-la-api.md)), y **se monta en M7**, porque la actualización diaria de la ficha de Google lo necesita.
-6. **Estook TPV va justo después de M10**, en el orden de la cabecera de D, y **M19a antes de M20A**.
-7. **M29 va con el dominio cerrado, y no es un descuido**: una integración sobre un dominio a medio cerrar se rehace entera ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md)). **Desde el 11-dic va antes de la auditoría de Estook TPV** ([0180](../decisiones/0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md)): lo que toca —la cuenta de reparto, la cocina, las ventas, el almacén y la carta con sus canales— ya está cerrado, y lo que falta de Estook TPV (Pay · 2 y T8) no lo toca. Va antes de vender. M30 se quitó.
-8. **No se vende sin M28**: el visto bueno del amigo que lo prueba en su restaurante (0146). Un local de verdad vale más que seis meses de suposiciones.
-9. **La facturación no se enciende en producción** sin las once condiciones del capítulo 9 del Anexo; las tres primeras: todas las pruebas en verde contra el entorno de pruebas, la declaración responsable publicada en la app y la revisión del asesor fiscal, **que Richi dio por hecha el 11-nov-2026** (0146).
-10. **Antes del primer cliente que pague de verdad:** Supabase Pro con su copia diaria, **la copia semanal encendida**, la mudanza a Cloudflare Pages, el repositorio en privado y el contrato de encargado publicado ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md), [0062](../decisiones/0062-lo-legal.md), [0065](../decisiones/0065-el-coste-por-local-y-la-copia-aplazada.md)).
-11. **Fogón no se vende sin la prueba final del coste por local** (M22 y M27). Encenderlo para un cliente sí se puede antes: lo enciende Richi desde el admin, y el coste lo mira con el local del amigo, M28 ([0097](../decisiones/0097-fogon-1-las-respuestas-y-la-base.md), que cambia lo que decía: «no se enciende sin su coste medido»).
+El orden está en [el camino](../MAPA-de-modulos.md). Esto son las condiciones que ningún cambio de orden se salta:
+
+1. **Ningún módulo empieza con el anterior a medias**, ni con un fallo suyo sin arreglar.
+2. **Lo que toca dinero se construye sobre lo auditado**: la auditoría de Estook TPV va antes de cobrar con tarjeta.
+3. **Una integración de fuera, con su dominio ya cerrado**, y con su documentación oficial de ese día.
+4. **No se vende sin M28**: el visto bueno del amigo que lo prueba en su restaurante (0146).
+5. **La facturación no se enciende en producción** sin las once condiciones del capítulo 9 del Anexo; las tres primeras: todas las pruebas en verde contra el entorno de pruebas, la declaración responsable publicada en la app y la revisión del asesor fiscal, **que Richi dio por hecha el 11-nov-2026** (0146).
+6. **Antes del primer cliente que pague de verdad**: Supabase Pro con su copia diaria (la semanal ya está encendida), la mudanza a Cloudflare Pages, el repositorio en privado y el contrato de encargado publicado ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md), [0062](../decisiones/0062-lo-legal.md)).
+7. **Fogón no se vende sin la prueba final del coste por local** (M27). Encenderlo para un cliente sí se puede antes: lo enciende Richi desde el admin ([0097](../decisiones/0097-fogon-1-las-respuestas-y-la-base.md)).
 
 > **Documento de control obligatorio.** Antes de cerrar cualquier módulo se pasa la lista de la **Auditoría de flujos, dependencias y efectos en cadena**, que define el mapa de dependencias de datos, los efectos en cascada de cada cambio, de dónde salen las opciones de cada desplegable, las máquinas de estado y el comportamiento ante fallos parciales.
 
@@ -1283,7 +771,7 @@ Lo que costó caro, escrito para no repetirlo.
 
 _Añadido el 11-nov-2026 ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), sección 7). Richi: «auditar la seguridad, los roles y las fugas de información cada cierto número de módulos, para estar seguros de que todo va bien»._
 
-**Cuándo.** **Nunca pasan más de cuatro entregas de código sin una auditoría.** Siempre al acabar cada bloque del orden (las que llevan nombre en la cabecera de D). Siempre antes de vender. Y siempre que una entrega toque permisos, planes, sesiones o datos de personas.
+**Cuándo.** **Nunca pasan más de cuatro entregas de código sin una auditoría.** Siempre al acabar cada bloque del orden (las que llevan nombre en [el camino](../MAPA-de-modulos.md)). Siempre antes de vender. Y siempre que una entrega toque permisos, planes, sesiones o datos de personas.
 
 **Lo que se mira de seguridad.** No basta con esconderlo en la pantalla (regla 4): cada punto se comprueba **llamando a la API a pelo y mirando la base**.
 

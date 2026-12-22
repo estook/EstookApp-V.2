@@ -3,9 +3,9 @@
 **Fecha:** 22 de noviembre de 2026
 **Estado:** construido en `m20-2-lo-que-se-escapa`, sin migración. API sin consultas ni comandos nuevos
 (139/371): dos consultas que ya existían dicen más.
-**Cambia:** el diseño de [lo que se escapa](../como-detecta-estook-lo-que-se-escapa.md) (0093, 0094), que
+**Cambia:** el diseño de [lo que se escapa](../historia/modulos/como-detecta-estook-lo-que-se-escapa.md) (0093, 0094), que
 pedía aprender «lo normal» de cada producto, una campana y una pregunta de tres botones; y la ficha de M20 · 2
-en el Plan y en [m20-ventas-y-consumo](../m20-ventas-y-consumo.md). La maqueta:
+en el Plan y en [m20-ventas-y-consumo](../historia/modulos/m20-ventas-y-consumo.md). La maqueta:
 [m20-2-lo-que-se-escapa.html](../maquetas/m20-2-lo-que-se-escapa.html).
 
 ## 1 · Lo que dijo Richi

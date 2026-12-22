@@ -51,8 +51,8 @@ Sin ellos, el flujo `Desplegar la API` se para y dice que faltan. Se lanza a man
 desde la pestana Actions, escribiendo «desplegar»: poner los datos de verdad al
 alcance de cualquiera con un navegador se hace mirando, no de paso.
 
-**Y los de la copia de seguridad, cuando se encienda** (aplazada hasta la mudanza, decisión 0065;
-[`docs/copias-de-seguridad.md`](../docs/copias-de-seguridad.md)):
+**Y los de la copia de seguridad**, puestos desde el 27-nov-2026
+([`docs/copias-de-seguridad.md`](../docs/copias-de-seguridad.md)):
 
 | Nombre                    | Que es                                                                                                                           |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -98,7 +98,6 @@ ponerla.
 | Qué                              | Nombre exacto                                                                                                                                                        | Dónde se pone                                                            | ¿La usa ya el código?                                                                                                                                                                                                                            |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Google Places (New)**          | `GOOGLE_MAPS_KEY`                                                                                                                                                    | Secretos de Supabase (Edge Functions)                                    | **Sí** · Ajustes → Tu local en Google (0040)                                                                                                                                                                                                     |
-| **Google Business Profile**      | **No es una clave**: acceso aprobado + OAuth                                                                                                                         | —                                                                        | No · espera a que Google apruebe                                                                                                                                                                                                                 |
 | **Resend** (correo)              | `RESEND_API_KEY`, `CORREO_REMITENTE` y el dominio verificado                                                                                                         | Secretos de Supabase + DNS en Hostinger                                  | **Sí** · el código de crear cuenta (0042)                                                                                                                                                                                                        |
 | **Entrar con Google**            | `GOOGLE_OAUTH_CLIENT_ID` y `GOOGLE_OAUTH_CLIENT_SECRET`                                                                                                              | Secretos de Supabase                                                     | **Sí** · entrar y crear cuenta (0042)                                                                                                                                                                                                            |
 | **Stripe** (el pago)             | `STRIPE_SECRET_KEY` (de prueba, empieza por `sk_test_`)                                                                                                              | Secretos de Supabase · **puesta 25-sep**                                 | **Sí** · E2, desde que se despliegue (0048)                                                                                                                                                                                                      |
@@ -145,18 +144,11 @@ y **responder a cualquier correo de Estook llega ahí**, firme quien firme. Hast
 firmaba con `hola@estook.com`, que no tiene buzón. `estookapp@gmail.com` es solo para entrar en
 el admin y no se enseña a nadie.
 
-**Business Profile no funciona con una clave**, y el nombre `GOOGLE_BUSINESS_KEY`
-que había aquí era un error: esa API exige que **el dueño de la ficha autorice con
-su cuenta de Google** (OAuth), y que Google **apruebe el acceso** del proyecto. Lo
-que hará falta cuando lo aprueben es el mismo cliente de OAuth, con el permiso de
-Business Profile añadido, y su propia vuelta; se decide al construirlo (E3).
-
-**Cómo está (16 de septiembre de 2026):** el cliente de OAuth «Estook» (aplicación web)
-**ya existe** en Google Cloud y la API está habilitada con **cuota 0** hasta la
-aprobación. Su secreto **pasó por un chat**, así que al construir la conexión se crea
-otro y se borra ese. **No va en el login de Supabase** (Authentication → Providers →
+**Google Business Profile ya no se espera** (22-dic-2026, [0201](../docs/decisiones/0201-el-camino-hasta-vender.md), apartado 3): las reseñas las
+busca Fogón en internet y no hace falta que el dueño autorice nada. **El cliente de OAuth «Estook»** de Google Cloud se
+queda, porque es el de entrar con Google. Un secreto suyo **pasó por un chat** en septiembre: regenerarlo está en la lista de
+Richi ([`ESTADO.md`](../ESTADO.md), «Cuando quiera»). **No va en el login de Supabase** (Authentication → Providers →
 Google): Estook no usa ese login (0010), y ese interruptor tiene que quedar apagado.
-Los pasos, en [`docs/historia/pasos/pasos-antes-de-m8.md`](../docs/historia/pasos/pasos-antes-de-m8.md), al final.
 
 **Places ya está construido y probado.** Al poner la clave en los secretos de
 Supabase se enciende sin desplegar otra vez: la API la lee al arrancar cada función.

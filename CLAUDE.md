@@ -31,11 +31,12 @@ Trabajan **dos cuentas de la IA por turnos, nunca a la vez**, en el mismo ordena
 6. **Sin suposiciones** (Plan, A1): una pantalla nueva lleva **su maqueta aprobada antes del código** y se construye **igual que ella**; **no se cambia lo aprobado sin preguntar**; **rediseñar no cambia lo que hace**; **lo que falla se arregla, no se quita**; no se rehace código por iniciativa propia; lo decidido no se reabre.
 7. **Lo más sencillo gana**: un botón principal y lo demás plegado, poco texto, aspecto moderno con color (nada gris ni plano), maquetas profesionales, igual que la maqueta y simétrico (se comparan lado a lado). **Los textos dicen qué es**, como una empresa seria («Pedido recogido», nunca «Ya lo recogió»), y **nada se sale de su sitio en ningún ancho**: se mide antes de enseñarlo. **La velocidad manda sobre el tamaño. No se generaliza el negocio**: lo de cada local no se supone.
 8. **En servicio nada para a la cocina** (ni PIN ni pasos de más). Estook es **un compañero, no un policía**: sin trabajo nuevo para la plantilla.
-9. **Cada tema vive en un solo documento** y los demás enlazan; **cada módulo, en su ficha de la parte D del Plan**. Un maestro no frena el producto: se propone lo mejor y se cambia con su decisión.
+9. **Cada tema vive en un solo documento** y los demás enlazan; **el orden, solo en [el camino](docs/MAPA-de-modulos.md)**; lo que falta de cada módulo, en su ficha del Plan (parte D), y lo hecho, en [las suyas](docs/modulos-hechos.md). Un maestro no frena el producto: se propone lo mejor y se cambia con su decisión.
 10. **Comprobar antes de afirmar**: ni en el chat ni en un documento se dice algo que no se ha mirado.
     **Y el efecto rebote** ([0186](docs/decisiones/0186-tres-fallos-ocultos-y-el-efecto-rebote.md)): al tocar algo, se busca **todo lo que lo lee o depende
     de ello** y se mira; no basta con que lo tocado funcione. Lo mirado va en el PR.
-11. **Una auditoría cada cuatro entregas de código** (Plan, E5). **No se vende nada** hasta que todo esté al 100 % y el amigo dé su visto bueno (M28).
+11. **Sin marcas de IA** (Richi, 22-dic): nada de «generado por», firmas ni marcas de agua de una IA, **ni en el código, ni en los comentarios, ni en los commits, ni en los pull requests** (sin `Co-Authored-By` ni pie). Lo vigila una prueba. Nombrar el servicio que usa Fogón no es una marca.
+12. **Una auditoría cada cuatro entregas de código** (Plan, E5). **No se vende nada** hasta que todo esté al 100 % y el amigo dé su visto bueno (M28).
 
 ## Cómo se trabaja
 
@@ -50,19 +51,19 @@ Trabajan **dos cuentas de la IA por turnos, nunca a la vez**, en el mismo ordena
 - **Una lección se convierte en prueba**, y una prueba nueva se ve fallar con el arreglo quitado.
 - **Cuidado con las herramientas**: escribir un fichero pisa sin avisar (mira antes si existe); en Git Bash, un heredoc sin comillas se come las barras invertidas.
 
-**Los documentos, en el mismo pull request** (Plan, A2): `ESTADO.md` siempre; una decisión nueva en `docs/decisiones/` con su línea en el `LEEME`; el maestro y `docs/maestros/CAMBIOS.md`; el [mapa](docs/MAPA-de-modulos.md) si cambia qué queda; al cerrar una entrega, [la historia](docs/historia-de-los-modulos.md) y [lo que decidió la IA](docs/lo-que-decidio-la-ia.md); los pasos de Richi en `docs/pasos/` con su fila en [las pruebas pendientes](docs/pruebas-pendientes.md); [lo que hay en la app](docs/lo-que-hay-en-la-app.md) si cambia; y **este fichero, si cambia una regla**.
+**Los documentos, en el mismo pull request** (Plan, A2): `ESTADO.md` siempre; una decisión nueva en `docs/decisiones/` con su línea en el `LEEME`; el maestro y `docs/maestros/CAMBIOS.md`; [el camino](docs/MAPA-de-modulos.md) si cambia qué queda; al cerrar una entrega, **su fila sale del camino y su ficha pasa del Plan a [las hechas](docs/modulos-hechos.md)**, [la historia](docs/historia-de-los-modulos.md) y [lo que decidió la IA](docs/lo-que-decidio-la-ia.md); los pasos de Richi en `docs/pasos/` con su fila en [las pruebas pendientes](docs/pruebas-pendientes.md); [lo que hay en la app](docs/lo-que-hay-en-la-app.md) si cambia; y **este fichero, si cambia una regla**.
 
 **Al salir, o con poco límite**: todo en un commit **subido a su rama, sin fusionar**, y ESTADO (apartado 0) dice exactamente qué falta y en qué fichero. **ESTADO no crece**: lo que pasa a ser pasado sale de él (a la historia de los módulos o a lo que hay en la app).
 
 ## Leer sin gastar
 
-- **Los maestros no se leen enteros** (el Anexo pesa 237 KB, el Plan 180 KB y el Manifiesto 141 KB): se buscan sus títulos y se lee la sección que toca. Igual las lecciones, la historia, lo que decidió la IA y las pruebas pendientes: **se busca por tema**.
+- **Los maestros no se leen enteros** (el Anexo pesa 237 KB, el Manifiesto 141 KB y el Plan 90 KB): se buscan sus títulos y se lee la sección que toca. Igual las lecciones, la historia, lo que decidió la IA y las pruebas pendientes: **se busca por tema**.
 - **Las decisiones**: el [`LEEME`](docs/decisiones/LEEME.md) resume cada una en una fila; se abre entera solo la de lo que se toca.
 
 ## Según lo que toque hacer
 
-- **Construir una entrega**: su ficha del Plan (parte D) → su decisión y su maqueta aprobada → las secciones de la Arquitectura y del Anexo que toque → el `CLAUDE.md` de la carpeta → la [plantilla de tarea](docs/plantilla-tarea.md). Una pantalla sin maqueta aprobada no se programa: primero la maqueta.
-- **Cambiar algo ya hecho**: la decisión que lo hizo y [lo que decidió la IA](docs/lo-que-decidio-la-ia.md); lo aprobado no se cambia sin preguntar, y el cambio lleva su decisión.
+- **Construir una entrega**: su fila del [camino](docs/MAPA-de-modulos.md) → su ficha del Plan (parte D) → su decisión y su maqueta aprobada → las secciones de la Arquitectura y del Anexo que toque → el `CLAUDE.md` de la carpeta → la [plantilla de tarea](docs/plantilla-tarea.md). Una pantalla sin maqueta aprobada no se programa: primero la maqueta.
+- **Cambiar algo ya hecho**: [su ficha](docs/modulos-hechos.md) (las reglas que no se rompen), la decisión que lo hizo y [lo que decidió la IA](docs/lo-que-decidio-la-ia.md); lo aprobado no se cambia sin preguntar, y el cambio lleva su decisión.
 - **Arreglar un fallo**: reproducirlo, buscar su tema en las lecciones, arreglarlo con una prueba que antes falle, y una lección si enseña algo.
 - **Una auditoría**: el Plan, E5 (cuándo y qué mira), [la carpeta de auditorías](docs/auditorias/LEEME.md) (la última sirve de modelo) y la [Auditoría de flujos](docs/maestros/Estook-Auditoria-de-Flujos.md).
 - **Los pasos para que Richi pruebe**: un fichero en `docs/pasos/` como los últimos, y su fila en las pruebas pendientes.
@@ -72,14 +73,16 @@ Trabajan **dos cuentas de la IA por turnos, nunca a la vez**, en el mismo ordena
 
 | Para…                                   | Se lee                                                                                                                                                                   |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Saber si algo existe ya en la app       | [Lo que hay en la app](docs/lo-que-hay-en-la-app.md) y [el mapa](docs/MAPA-de-modulos.md)                                                                                |
-| **Qué entra en un módulo**              | **Su ficha en la parte D del [Plan](docs/maestros/Estook-Plan-de-Desarrollo.md)**: la única fuente. Las reglas y «Sin suposiciones», en A1; qué documento se toca, en A2 |
+| **Qué queda y en qué orden**            | **[El camino](docs/MAPA-de-modulos.md)**, y en ningún otro sitio                                                                                                         |
+| Saber si algo existe ya en la app       | [Lo que hay en la app](docs/lo-que-hay-en-la-app.md)                                                                                                                     |
+| **Qué entra en lo que falta**           | **Su ficha en la parte D del [Plan](docs/maestros/Estook-Plan-de-Desarrollo.md)**: la única fuente. Las reglas y «Sin suposiciones», en A1; qué documento se toca, en A2 |
+| Las reglas de lo ya construido          | [Las fichas de lo hecho](docs/modulos-hechos.md)                                                                                                                         |
 | Qué es Estook                           | [Manifiesto](docs/maestros/Estook-Manifiesto.md)                                                                                                                         |
 | Cómo está hecho, y qué no se toca       | [Arquitectura](docs/maestros/Estook-Arquitectura.md) (lo que no se toca, capítulo 17)                                                                                    |
 | Estook TPV y la facturación             | [Anexo](docs/maestros/Estook-Anexo-TPV-y-Facturacion.md), **que manda en lo suyo**                                                                                       |
 | Quién ve qué                            | [Roles](docs/maestros/Estook-Roles-y-Administracion.md)                                                                                                                  |
 | Qué desencadena cada cambio             | [Auditoría de flujos](docs/maestros/Estook-Auditoria-de-Flujos.md)                                                                                                       |
-| Por qué está hecho así                  | [`docs/decisiones/`](docs/decisiones/LEEME.md) (200)                                                                                                                     |
+| Por qué está hecho así                  | [`docs/decisiones/`](docs/decisiones/LEEME.md) (201)                                                                                                                     |
 | Lo que decidió la IA por su cuenta      | [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md)                                                                                                           |
 | Lo aprendido fallando (360)             | [`docs/lecciones.md`](docs/lecciones.md): se busca por tema, no se lee entero                                                                                            |
 | Lo legal, y lo ya investigado           | [`docs/legal/`](docs/legal/cumplimiento.md) · [lo investigado](docs/legal/lo-investigado.md)                                                                             |

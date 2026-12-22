@@ -86,7 +86,7 @@ escriben un movimiento). Así que hoy no se puede contar nada dos veces, pero ta
 Lo que Richi describió ya estaba casi todo en el Anexo (5.1, 5.5, 10.6 y 11.6): abrir caja con el
 fondo, «Se queda para mañana», el cierre ciego, entradas y salidas con motivo, el cajón sin venta con
 permiso y rastro, y la venta que nace con el cobro. **Se añade a T7** (su «Terminado cuando», en el
-[plan de M20A](../m20a-la-sala-y-la-cocina.md)):
+[plan de M20A](../historia/modulos/m20a-la-sala-y-la-cocina.md)):
 
 - **El cajón, con tres botones**: «Cambiar» (dar cambio, sin importe), «Sacar» (con importe y
   motivo) y «Meter» (con importe y motivo), con el PIN de un encargado.

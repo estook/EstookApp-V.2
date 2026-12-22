@@ -44,6 +44,12 @@ const PLAN = readFileSync(
   'utf8',
 );
 
+/** Las fichas de lo ya construido, que salieron del Plan el 22-dic (0201). */
+const LO_HECHO = readFileSync(
+  fileURLToPath(new URL('../../../docs/modulos-hechos.md', import.meta.url)),
+  'utf8',
+);
+
 /** Las celdas de una fila de tabla de Markdown, ya recortadas. */
 function celdasDe(linea: string): readonly string[] {
   return linea
@@ -229,12 +235,13 @@ describe('las siete', () => {
  * «M13», que es Equipo, y que Negocio era «M17», que es Cuaderno.
  *
  * Ahora el numero se escribe una vez —en el catalogo de navegacion— y el nombre
- * sale de `MODULOS`, y esta prueba cuadra las dos cosas contra los titulos de la
- * parte D del Plan.
+ * sale de `MODULOS`, y esta prueba cuadra las dos cosas contra los titulos de las
+ * fichas: las de lo que falta, en la parte D del Plan, y las de lo ya construido, en
+ * `docs/modulos-hechos.md` (0201). Un modulo terminado cambia de documento, no de nombre.
  */
 describe('los modulos que se nombran en pantalla', () => {
   /**
-   * Los titulos `### M9 · Escandallos` de la parte D, tal cual estan escritos.
+   * Los titulos `### M9 · Escandallos` de las fichas, tal cual estan escritos.
    *
    * **La letra de detras del numero cuenta.** Desde la version 1.2 del Plan, la
    * Fase 4 tiene `M20A · Sala y cocina`, `M20B · Facturacion VeriFactu` y
@@ -246,35 +253,19 @@ describe('los modulos que se nombran en pantalla', () => {
    * que ya esta construido.
    */
   const delPlan = new Map<string, string>();
-  for (const linea of PLAN.split('\n')) {
+  for (const linea of [...PLAN.split('\n'), ...LO_HECHO.split('\n')]) {
     const encaja = /^### (M(\d+[A-Z]?) · .+)$/.exec(linea.trim());
     if (encaja?.[1] !== undefined && encaja[2] !== undefined) {
       delPlan.set(`M${encaja[2]}`, encaja[1]);
     }
   }
 
-  /**
-   * Y las entregas de antes de M8 (0061, 0067), que no tienen ficha: son las letras
-   * del recuadro del orden, `H · Horarios  →  I · La app instalable  →  …`. Se leen
-   * de ahi, igual que las fichas, para que una pantalla no diga «llega con H» de
-   * algo que el Plan ya no pone en H.
-   */
-  const bloque = /ANTES DE M8([\s\S]*?)FASE 2/.exec(PLAN)?.[1] ?? '';
-  for (const encaja of bloque.matchAll(/([A-Z]\d?) · ([^→\n]+?)\s*(?=→|\n)/g)) {
-    const [, letra, nombre] = encaja;
-    if (letra !== undefined && nombre !== undefined) delPlan.set(letra, `${letra} · ${nombre}`);
-  }
-
-  it('el Plan tiene sus treinta y siete fichas de modulo', () => {
+  it('entre los dos documentos hay treinta y siete fichas de modulo', () => {
     // De M0 a M32, mas M20A, M20B, M20C y M20D (Estook TPV para Android, 0134;
     // M31 es el iPhone y el iPad; M32, las reservas, 0153). Si esto se cae, es
     // que el Plan ha cambiado de forma y hay que mirarlo antes de creerse el
     // resto de esta descripcion.
-    expect([...delPlan.keys()].filter((k) => /^M\d/.test(k))).toHaveLength(37);
-  });
-
-  it('y las cinco entregas de antes de M8, en su orden', () => {
-    expect([...delPlan.keys()].filter((k) => !/^M\d/.test(k))).toEqual(['H', 'I', 'C', 'A3', 'A4']);
+    expect([...delPlan.keys()]).toHaveLength(37);
   });
 
   it('cada modulo del catalogo se llama como en el Plan', () => {

@@ -282,7 +282,7 @@ Se marca desde la comanda y desaparece de la carta y de la carta digital (M10 y 
 
 ### Sin IA
 
-Las prioridades, los retrasos y los avisos son **reglas en código**, no llamadas al modelo, y no gastan un crédito. Preguntar a Fogón por voz llega en M22 y no es requisito de este módulo.
+Las prioridades, los retrasos y los avisos son **reglas en código**, no llamadas al modelo, y no gastan un crédito.
 
 ## 3.3 Lo que la cocina devuelve al resto de Estook
 

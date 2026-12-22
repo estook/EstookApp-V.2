@@ -1,9 +1,8 @@
 # La web pública · `estook.com`
 
-> **Cómo está (9 de diciembre de 2026):** la **web nueva**, la de la maqueta que aprobó Richi, tal cual
-> ([0174](decisiones/0174-la-web-nueva.md), [la maqueta](maquetas/la-web/)). Sustituye a la portada
-> básica de la [0042](decisiones/0042-registro-abierto-google-y-la-oferta.md). Lo que queda de W · 1
-> es la compra desde la web y el aspecto nuevo de Entrar y Crear cuenta, que viven en la app.
+> **Cómo está (22 de diciembre de 2026):** publicada, con la maqueta que aprobó Richi ([0174](decisiones/0174-la-web-nueva.md) a
+> [0178](decisiones/0178-la-web-clara.md), [la maqueta](maquetas/la-web/)), con Entrar y Crear cuenta a juego y el formulario que
+> llega al correo. **Lo que falta va en el paso 16 de [el camino](MAPA-de-modulos.md)** (Plan, M26), y el cambio de direcciones, en el 17.
 
 ## Lo que hay
 
@@ -62,12 +61,8 @@ seguridad no lo deja).
 
 ## La web de verdad · el plan (Richi, 2-dic-2026)
 
-**Cuándo:** **antes que lo demás, en cuanto salga la caja 1.10.0** (Richi, 9-dic, [0172](decisiones/0172-la-web-primero-el-aviso-de-version-y-sin-internet.md)); antes iba detrás de Estook Pay · 2. Es la parte de
-la web de M26, adelantada; el antiabuso y las facturas de la cuota se quedan en M26. Va antes
-porque ya hay cosas que apuntan a ella: el «Más información» y el «Ver tarifas» de Pay, la
-ficha de Estook TPV en Google Play (T8), que pide una política de privacidad publicada, y
-Uber Eats (M29), que pide su dirección. **Primero las maquetas**, como siempre, y luego el
-código.
+**Cómo va:** la W · 1 está hecha; la W · 2 y la W · 3, abajo, van con M26 si Richi las quiere antes de vender. **Primero las
+maquetas**, como siempre. Se queda aquí entero porque es lo que pidió.
 
 **Lo que pide Richi:** una web de SaaS de verdad, para que la gente se informe y **compre su
 plan sola**. Un diseño increíble y avanzado, viva (iconos, animaciones, imágenes y «motion
@@ -129,10 +124,8 @@ existe el día que se publica**; lo que no esté hecho sale como «Próximamente
 | **Entiende el negocio** (Negocio y Panel) | **Control de ventas y objetivos** por semana o mes, informes, lo que deja cada plato, el Panel con todo en vivo                                                                                                                                             |
 | **Fogón, la IA**                          | Preguntarle a tu negocio con tus palabras y que te conteste con tus datos                                                                                                                                                                                   |
 
-**Lo que todavía no existe** y la web no puede prometer como hecho (ESTADO, «Lo que todavía
-NO está en la app»): **la carta online**, **la carta para imprimir** (los diseños de carta;
-Richi: «el más flojo»), el APPCC y los fichajes completos. Si la web sale antes, van como
-«Próximamente».
+**La web solo promete lo que existe.** Lo que no está, en [lo que hay en la app](lo-que-hay-en-la-app.md), apartado 2. **Y el día que
+se quite contestar reseñas** ([0201](decisiones/0201-el-camino-hasta-vender.md), apartado 3), sale también de aquí: la portada, Precios y las preguntas.
 
 ### El diseño
 
@@ -173,9 +166,7 @@ de IA». Con qué se hace (GSAP, desplazamiento suave, 3D en el navegador), en l
 
 ### Las entregas (orientativas, se cierran con las maquetas)
 
-1. **W · 1**: inicio, planes con sus pestañas y la compra, Estook Pay, tarifas, contacto y
-   los textos legales, con todo el SEO de base. **Hecho, salvo la compra** (0174): inicio, precios,
-   descargas, contacto y lo legal, con su SEO.
+1. **W · 1**: inicio, precios, descargas, contacto y lo legal, con su SEO. **Hecha.**
 2. **W · 2**: funciones y una página por área, Estook TPV, aparatos y «para quién».
 3. **W · 3**: el blog, las herramientas gratis y preguntas frecuentes.
 
@@ -196,23 +187,22 @@ admite los que hagan falta. **Las direcciones nuevas sustituyen a las viejas en 
 
 **La lista de lo que se cambia** (mirado en el código el 2-dic):
 
-| Dónde                       | Qué                                                                                     | Fichero o sitio                                                                                             |
-| --------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **La API**                  | Los orígenes que deja entrar: los nuevos, no `estook.com/app`                           | `NUESTROS_ORIGENES` en `servidor/api/index.ts`                                                              |
-| **Volver de Stripe**        | La dirección de vuelta al pagar                                                         | `APP_URL` en `servidor/aplicacion/pago.ts` (y el secreto `APP_URL` de Supabase)                             |
-| **Entrar con Google**       | La dirección de vuelta y los orígenes autorizados                                       | `identidad-de-google.ts`, `packages/cliente-api/src/con-google.ts` y **la consola de Google Cloud** (Richi) |
-| **Google Business Profile** | Su dirección de vuelta (OAuth)                                                          | La consola de Google Cloud (Richi)                                                                          |
-| **Supabase**                | Las direcciones de vuelta permitidas al entrar                                          | El panel de Supabase, «Authentication › URL Configuration» (Richi)                                          |
-| **Tapaya**                  | La vuelta tras el alta y la dirección de sus avisos (esta no cambia: es la de Supabase) | `redirectUrl` en el código                                                                                  |
-| **Uber Eats**               | Sus direcciones de vuelta y de privacidad                                               | Su panel (Richi, al empezar M29)                                                                            |
-| **La caja de Windows**      | La web que abre                                                                         | `LA_WEB` en `apps/caja-windows/src/principal.ts`: versión nueva                                             |
-| **Estook TPV**              | El QR de vincular (`estook.com/tpv/vincular/#…`) y sus enlaces                          | `apps/tpv/vite.config.ts`, `Vincular.tsx`, `LaPuerta.tsx`, `LosAparatos.tsx`                                |
-| **Estook**                  | El botón de Estook TPV, los enlaces a la web y la vuelta del pago                       | `BotonDeEstookTpv.tsx`, `SinEntrar.tsx`, `usarLaVueltaDelPago.ts`, `TusVentasConEstookTpv.tsx`              |
-| **La web**                  | Entrar, Crear cuenta y los botones de Descargas («Abrir Estook», «Abrir Estook TPV»)    | `apps/web` (los `href="/app/…"` y `href="/tpv/"`)                                                           |
-| **Los correos**             | Los enlaces que llevan                                                                  | `servidor/aplicacion/correos.ts`                                                                            |
-| **Los textos**              | «entra en estook.com/admin» y parecidos                                                 | `packages/dominio/src/destino.ts` y los que salgan al buscar                                                |
-| **Publicar**                | El dominio de cada parte                                                                | `.github/workflows/publicar.yml` (hoy escribe un solo `CNAME`)                                              |
-| **Las direcciones viejas**  | Redirigen a las nuevas durante un tiempo                                                | Cloudflare                                                                                                  |
+| Dónde                      | Qué                                                                                     | Fichero o sitio                                                                                             |
+| -------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **La API**                 | Los orígenes que deja entrar: los nuevos, no `estook.com/app`                           | `NUESTROS_ORIGENES` en `servidor/api/index.ts`                                                              |
+| **Volver de Stripe**       | La dirección de vuelta al pagar                                                         | `APP_URL` en `servidor/aplicacion/pago.ts` (y el secreto `APP_URL` de Supabase)                             |
+| **Entrar con Google**      | La dirección de vuelta y los orígenes autorizados                                       | `identidad-de-google.ts`, `packages/cliente-api/src/con-google.ts` y **la consola de Google Cloud** (Richi) |
+| **Supabase**               | Las direcciones de vuelta permitidas al entrar                                          | El panel de Supabase, «Authentication › URL Configuration» (Richi)                                          |
+| **Tapaya**                 | La vuelta tras el alta y la dirección de sus avisos (esta no cambia: es la de Supabase) | `redirectUrl` en el código                                                                                  |
+| **Uber Eats**              | Sus direcciones de vuelta y de privacidad                                               | Su panel (Richi, al empezar M29)                                                                            |
+| **La caja de Windows**     | La web que abre                                                                         | `LA_WEB` en `apps/caja-windows/src/principal.ts`: versión nueva                                             |
+| **Estook TPV**             | El QR de vincular (`estook.com/tpv/vincular/#…`) y sus enlaces                          | `apps/tpv/vite.config.ts`, `Vincular.tsx`, `LaPuerta.tsx`, `LosAparatos.tsx`                                |
+| **Estook**                 | El botón de Estook TPV, los enlaces a la web y la vuelta del pago                       | `BotonDeEstookTpv.tsx`, `SinEntrar.tsx`, `usarLaVueltaDelPago.ts`, `TusVentasConEstookTpv.tsx`              |
+| **La web**                 | Entrar, Crear cuenta y los botones de Descargas («Abrir Estook», «Abrir Estook TPV»)    | `apps/web` (los `href="/app/…"` y `href="/tpv/"`)                                                           |
+| **Los correos**            | Los enlaces que llevan                                                                  | `servidor/aplicacion/correos.ts`                                                                            |
+| **Los textos**             | «entra en estook.com/admin» y parecidos                                                 | `packages/dominio/src/destino.ts` y los que salgan al buscar                                                |
+| **Publicar**               | El dominio de cada parte                                                                | `.github/workflows/publicar.yml` (hoy escribe un solo `CNAME`)                                              |
+| **Las direcciones viejas** | Redirigen a las nuevas durante un tiempo                                                | Cloudflare                                                                                                  |
 
 **Lo que no cambia:** `estook.com/carta/<local>` y `estook.com/factura/<código>`, impresos en QR,
 y la dirección de los avisos (Stripe, Verifacti y Tapaya llaman a la API, que sigue donde está).

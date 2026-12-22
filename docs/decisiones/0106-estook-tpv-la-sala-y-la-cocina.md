@@ -3,7 +3,7 @@
 **Fecha:** 22 de octubre de 2026
 **Estado:** decidido con Richi sobre las pantallas dibujadas («todo correcto, lo dejamos así»), sin construir.
 **Sigue:** el Anexo de TPV y facturación (capítulos 3 y 10), que pasa a la versión 1.3 con esto, y el
-[plan de M20](../m20-ventas-y-consumo.md). **Cambia:** el Anexo 3.1, 3.2, 3.7, 10.3 y 10.4; el Plan
+[plan de M20](../historia/modulos/m20-ventas-y-consumo.md). **Cambia:** el Anexo 3.1, 3.2, 3.7, 10.3 y 10.4; el Plan
 (M20A y el orden de la Fase 4); Roles 1.12 (marchar es de la sala; la cocina tacha); el mapa y ESTADO.
 
 Las pantallas, en una página privada de Richi:
@@ -138,7 +138,7 @@ Richi dijo «ponte a ello» con el orden propuesto el 22-oct, que corrige la [00
    que resta del almacén** lo vendido.
 4. **Revo conectado** (M18), cuando Revo dé acceso, por el mismo motor.
 
-M20 ya no va el primero: sin cobro no hay ventas que mover ([el plan](../m20-ventas-y-consumo.md)).
+M20 ya no va el primero: sin cobro no hay ventas que mover ([el plan](../historia/modulos/m20-ventas-y-consumo.md)).
 
 ## 5 · Lo que decidí yo, y Richi puede cambiar
 

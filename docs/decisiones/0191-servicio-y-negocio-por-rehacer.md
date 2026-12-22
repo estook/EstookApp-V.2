@@ -70,3 +70,10 @@ dato** que enseñan hoy el Panel, Servicio, Negocio, Informes y el correo de los
 falta y cómo lo ordenan los del sector, con una propuesta de pestañas; **fase 3**, las maquetas, pestaña a
 pestaña; **fase 4**, construirlo por entregas, con **una prueba que mire que cada dato del inventario sigue
 saliendo**.
+
+## Lo que añadió Richi el 22-dic
+
+En la [0201](0201-el-camino-hasta-vender.md), apartado 3: la primera búsqueda de reseñas es **sola, el día que se crea la
+cuenta**; **fuera contestar**; y ya no se espera a la API de Google para reseñas. Ahí está también lo que se ha comprobado
+(qué deja Google, qué cuesta). La exportación para la gestoría se hace dentro de esta entrega. La ficha, en el
+[Plan](../maestros/Estook-Plan-de-Desarrollo.md), M21.

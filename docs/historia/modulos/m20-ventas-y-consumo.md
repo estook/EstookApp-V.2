@@ -1,16 +1,16 @@
 # M20 · Ventas y consumo
 
-> **Estado: M20 · 1 construido el 22-nov-2026** ([0149](decisiones/0149-m20-1-lo-vendido-baja.md), migración 0121): lo vendido baja del almacén con cada cobro de Estook TPV, el ticket anulado devuelve todo y la devolución solo con «Se cobró de más». **M20 · 2 · Lo que se escapa, construido el 22-nov** ([0151](decisiones/0151-m20-2-lo-que-se-escapa.md), sin migración), en pequeño: el food cost de tus escandallos junto al real y lo que se sale del margen, en Consumo. Lo de abajo es el plan tal como se escribió: donde dice otra cosa, mandan la 0149, la 0150 y la 0151.
+> **Estado: M20 · 1 construido el 22-nov-2026** ([0149](../../decisiones/0149-m20-1-lo-vendido-baja.md), migración 0121): lo vendido baja del almacén con cada cobro de Estook TPV, el ticket anulado devuelve todo y la devolución solo con «Se cobró de más». **M20 · 2 · Lo que se escapa, construido el 22-nov** ([0151](../../decisiones/0151-m20-2-lo-que-se-escapa.md), sin migración), en pequeño: el food cost de tus escandallos junto al real y lo que se sale del margen, en Consumo. Lo de abajo es el plan tal como se escribió: donde dice otra cosa, mandan la 0149, la 0150 y la 0151.
 >
 > Escrito el 22-oct-2026, con M16a ya en producción (80
 > migraciones, API 102/230), y **corregido el mismo día con lo que dijo Richi**: el cierre a mano es
 > una prueba y no trae platos; los platos llegarán **de Estook TPV o de Revo conectado**. **Se hace con
-> el cobro (M20C)**: lo contestó Richi el 22-oct ([0106](decisiones/0106-estook-tpv-la-sala-y-la-cocina.md), apartado 4).
+> el cobro (M20C)**: lo contestó Richi el 22-oct ([0106](../../decisiones/0106-estook-tpv-la-sala-y-la-cocina.md), apartado 4).
 
 ## 1 · Por qué toca M20, si acabamos de terminar M10
 
 **Los números no son el orden.** El 29-sep Richi decidió **«el TPV, justo después de M10»**
-([0061](decisiones/0061-el-orden-y-la-infraestructura.md)): los autónomos tienen que facturar con un
+([0061](../../decisiones/0061-el-orden-y-la-infraestructura.md)): los autónomos tienen que facturar con un
 programa adaptado a VeriFactu desde el 1-jul-2027 (las sociedades, desde el 1-ene), y en el primer
 semestre de 2027 mucha gente va a cambiar de TPV. Para no romper las referencias, **los módulos no se
 renumeraron**: Estook TPV son seis piezas con números salteados.
@@ -25,8 +25,8 @@ DESPUÉS       M11 · Documentos → M12 · Carta con QR → M13 · Equipo → M
 ```
 
 **Ese era el orden del 22-oct.** El de hoy, con M17 y M30 quitados, es el del 11-nov
-([0146](decisiones/0146-la-reorganizacion-del-11-nov.md)) y vive en la cabecera de la parte D del
-[Plan](maestros/Estook-Plan-de-Desarrollo.md): **M20 · 1 va justo después de «L · La limpieza» y de
+([0146](../../decisiones/0146-la-reorganizacion-del-11-nov.md)) y vive en la cabecera de la parte D del
+[Plan](../../maestros/Estook-Plan-de-Desarrollo.md): **M20 · 1 va justo después de «L · La limpieza» y de
 «S1 · Cada plan, lo suyo»**.
 
 **No se ha saltado nada**: M11 a M19 están detrás del TPV a propósito. **El 5-oct Hacienda anunció
@@ -65,14 +65,14 @@ se tira; y el recuento cuadra la diferencia**. Con eso:
 3. **Lo vendido baja al cobrar** cada mesa (no al final del día), con el coste de ese día congelado.
    Una mesa abierta no baja, pero cuenta para «quedan N» del agotado.
 4. **Un plato sin escandallo** cuenta en dinero y no baja género, y lo dice: «3 platos vendidos sin
-   escandallo», con «Desgranar» al lado ([0095](decisiones/0095-lo-vendido-sin-escandallo-y-cuando-llega-fogon.md)).
+   escandallo», con «Desgranar» al lado ([0095](../../decisiones/0095-lo-vendido-sin-escandallo-y-cuando-llega-fogon.md)).
 5. **Revo, cuando se conecte, entra por el mismo motor**: emparejar una vez «Croq. caseras» de Revo con
    «Croquetas de jamón» de tu carta (Estook lo propone, tú dices sí) y desde ahí, igual que Estook TPV.
 
 ## 4 · Cuándo se hace: con el cobro
 
-**Contestado el 22-oct** ([0106](decisiones/0106-estook-tpv-la-sala-y-la-cocina.md)): **B, justo antes de cobrar**. Lo siguiente es
-**M20A · 1 · la sala y la cocina en pantalla**; después **M19a · la caja para Windows** (el papel y sin internet, [0119](decisiones/0119-t5-la-caja-para-windows.md)),
+**Contestado el 22-oct** ([0106](../../decisiones/0106-estook-tpv-la-sala-y-la-cocina.md)): **B, justo antes de cobrar**. Lo siguiente es
+**M20A · 1 · la sala y la cocina en pantalla**; después **M19a · la caja para Windows** (el papel y sin internet, [0119](../../decisiones/0119-t5-la-caja-para-windows.md)),
 **M20A · 2**, **M20B** y **M20C**, y **M20 va con M20C**, cuando nazca la primera venta de verdad. Las
 pantallas que se aprobaron antes, con todo lo que hacen la sala y la cocina, en la 0106.
 
@@ -81,7 +81,7 @@ pantallas que se aprobaron antes, con todo lo que hacen la sala y la cocina, en 
 **M20 · 1 · Lo vendido mueve el almacén** (hecho, 0149): el motor (cada venta baja lo de su escandallo con el coste
 congelado; anular devuelve todo y devolver, solo con «Se cobró de más», sin borrar nada), emparejar por parecido, lo
 de los apartados 3.1 a 3.5, y **Servicio › Ventas** con «Del día» y «Por producto». **M20 · 2 · Lo que
-se escapa y lo que deja cada plato** (hecho en pequeño, [0151](decisiones/0151-m20-2-lo-que-se-escapa.md): margen fijo, sin campana ni calibración ni canal; la carta en cuatro ya estaba, 0142). Lo escrito el 22-oct: la desviación con los cuatro filtros de
+se escapa y lo que deja cada plato** (hecho en pequeño, [0151](../../decisiones/0151-m20-2-lo-que-se-escapa.md): margen fijo, sin campana ni calibración ni canal; la carta en cuatro ya estaba, 0142). Lo escrito el 22-oct: la desviación con los cuatro filtros de
 [`como-detecta-estook-lo-que-se-escapa.md`](como-detecta-estook-lo-que-se-escapa.md) (nada de avisos
 con datos a medias ni mientras aprende, un mes en silencio antes de encenderlo), la calibración en una
 pregunta de tres botones, el food cost teórico junto al real, y **estrella, caballo, puzzle y perro

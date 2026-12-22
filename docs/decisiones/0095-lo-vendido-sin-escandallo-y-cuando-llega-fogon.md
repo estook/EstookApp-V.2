@@ -2,7 +2,7 @@
 
 **Fecha:** 18 de octubre de 2026
 **Estado:** decidida entera. La 1, el 18-oct; **la 2, el 18-oct por la tarde**: «como prefieras y como sea más óptimo» → **Fogón en dos mitades**, como se propuso. Cambia el orden de la [0061](0061-el-orden-y-la-infraestructura.md): **Fogón 1 va antes de M10**.
-**Sigue:** [0094](0094-la-prueba-de-la-plantilla.md) y contesta las dos preguntas de [`fogon-en-cada-sitio.md`](../fogon-en-cada-sitio.md).
+**Sigue:** [0094](0094-la-prueba-de-la-plantilla.md) y contesta las dos preguntas de [`fogon-en-cada-sitio.md`](../historia/modulos/fogon-en-cada-sitio.md).
 
 ## 1 · El coste de un plato mientras no tiene escandallo
 

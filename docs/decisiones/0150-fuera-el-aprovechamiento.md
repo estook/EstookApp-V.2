@@ -6,7 +6,7 @@
 **Cambia:** la [0099](0099-el-repaso-del-19-oct.md) en lo del aprovechamiento (lo pagado era lo pagado en la
 cámara, y el plato dividía entre lo que se aprovecha) y la [0149](0149-m20-1-lo-vendido-baja.md) (lo vendido
 restaba «en bruto»). El Manifiesto, el Plan (M6 y M9), la Auditoría de flujos (1.2 y 2.2), el diseño de
-[lo que se escapa](../como-detecta-estook-lo-que-se-escapa.md), el mapa y ESTADO.
+[lo que se escapa](../historia/modulos/como-detecta-estook-lo-que-se-escapa.md), el mapa y ESTADO.
 
 ## 1 · Lo que dijo Richi
 

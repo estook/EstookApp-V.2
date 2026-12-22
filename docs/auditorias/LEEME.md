@@ -1,19 +1,18 @@
 # Las auditorías
 
 > **El registro de cada auditoría**: cuándo fue, qué miró, qué encontró y dónde está escrita. Y
-> **las que tocan**, con su sitio en el orden. Qué se mira y cuándo lo manda el
+> **las que tocan**, cuyo puesto está en [el camino](../MAPA-de-modulos.md). Qué se mira y cuándo lo manda el
 > [Plan, E5](../maestros/Estook-Plan-de-Desarrollo.md) ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md),
 > sección 7): **nunca más de cuatro entregas de código sin una, y siempre antes de vender**.
 
 ## Las que tocan
 
-| Cuál                        | Cuándo                                                                                                                          | Qué mira, sobre todo                                                                                                                                                              | Cómo está                         |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| **S1 · Cada plan, lo suyo** | Hecha el 18-nov ([la auditoría](auditoria-2026-11-18-cada-plan-lo-suyo.md), [0147](../decisiones/0147-s1-cada-plan-lo-suyo.md)) | Que Esencial no llegue a nada de Pro ni de Estook TPV, en el servidor: las 504 operaciones, la puerta `deEstookTpv`, la prueba que clasifica cada una y las pantallas de Esencial | Hecha, en `s1-cada-plan-lo-suyo`  |
-| **Auditoría de Estook TPV** | Justo después de M29 · 1 ([0180](../decisiones/0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md)), sin nada en medio   | El rediseño de cristal (0162 a 0171), área por área, y M29 · 1: los avisos de Uber firmados, nada repetido, aislado por local                                                     | Por hacer                         |
-| **Auditoría 2**             | Con Estook TPV entero (después de T8)                                                                                           | El cobro, la caja, sin internet, las apps nativas y la facturación en sus dos formas                                                                                              | Por hacer                         |
-| **Auditoría 3**             | Hecha el 27-nov ([la auditoría](auditoria-2026-11-27-la-auditoria-3.md)), de todo Estook                                        | Roles, locales y empresas, datos de fuera, fugas, seguridad, las cuentas, las pruebas y los documentos: 3 graves, 6 medios                                                        | Arreglos por partes (apartado 14) |
-| **Auditoría 4**             | Antes de vender (después de M24)                                                                                                | Entera, y los datos de M15 y M16b (fichajes, APPCC); el area manager solo en sus locales                                                                                          | Por hacer                         |
+| Cuál                                                | Cuándo                                                       | Qué mira, sobre todo                                                                                                  | Cómo está |
+| --------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | --------- |
+| **Revisión corta de seguridad** _(propuesta, 0201)_ | Al acabar la lista del 19-dic                                | Lo construido desde el 27-nov: permisos, datos entre empresas, entrar con PIN y Compras                               | Por hacer |
+| **Auditoría de Estook TPV**                         | Después de Servicio y Negocio, y antes de cobrar con tarjeta | El TPV de cristal (0162 a 0173), área por área; para llevar, Uber y Glovo; el IVA de cada plato; y Servicio y Negocio | Por hacer |
+| **Auditoría 2**                                     | Con Estook Pay y Estook TPV para Android hechos              | El cobro, la caja, sin internet, las apps nativas y la facturación en sus dos formas                                  | Por hacer |
+| **Auditoría 4**                                     | Antes de vender, con todo construido                         | Entera, y los datos de los fichajes y del APPCC; y que el area manager solo vea sus locales                           | Por hacer |
 
 ## La lista, para no dejarse nada
 

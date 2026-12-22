@@ -1,7 +1,7 @@
 # 0093 · M9 · 3 cerrado, y cómo detecta Estook lo que se escapa (para M20)
 
 **Fecha:** 17 de octubre de 2026
-**Estado:** M9 · 3, **contestado entero** y listo para construir. La detección, **diseñada y sin construir** (va con M20), con **dos preguntas abiertas**: [`como-detecta-estook-lo-que-se-escapa.md`](../como-detecta-estook-lo-que-se-escapa.md).
+**Estado:** M9 · 3, **contestado entero** y listo para construir. La detección, **diseñada y sin construir** (va con M20), con **dos preguntas abiertas**: [`como-detecta-estook-lo-que-se-escapa.md`](../historia/modulos/como-detecta-estook-lo-que-se-escapa.md).
 **Sigue:** [0092](0092-las-respuestas-de-m9-3.md). Sustituye, **cuando se construya M20**, los dos números fijos de M8 (el 2 % de `LO_QUE_CUADRA` y el aviso desde el 3 % de la [0079](0079-lo-gastado-y-la-desviacion.md)).
 
 ## Lo que contestó Richi a las cuatro preguntas de M9 · 3

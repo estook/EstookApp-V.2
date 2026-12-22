@@ -76,4 +76,4 @@ cada bebida y cómo se vende, en `@estook/dominio` (`bebidas.ts`).
 - **Que el almacén descuente** lo vendido en el TPV: con el cobro (T7). Cada bebida ya tiene su
   escandallo para entonces.
 - **Las bebidas del reparto con su precio propio**: cuando el reparto entre en el TPV.
-- **Lo siguiente es T4 · Cocina y barra** ([el plan](../m20a-la-sala-y-la-cocina.md)).
+- **Lo siguiente es T4 · Cocina y barra** ([el plan](../historia/modulos/m20a-la-sala-y-la-cocina.md)).

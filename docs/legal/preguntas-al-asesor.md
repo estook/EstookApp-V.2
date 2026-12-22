@@ -54,7 +54,7 @@
 | C5  | **La ubicación al fichar:** ¿hace falta evaluación de impacto? ¿La hace el local, con un modelo nuestro?                                                                    | Los fichajes                                           |           |
 | C6  | **Revisar la política de privacidad, las condiciones y el aviso legal** de la web, que son borradores                                                                       | **Antes del primer cliente de pago**                   |           |
 | C7  | **Una persona sin correo** (nombre y PIN): ¿cómo se le informa y cómo ejerce sus derechos? ¿A través del local?                                                             | La entrega H                                           |           |
-| C8  | **Las reseñas de Google** con el nombre de quien las escribe: base legal para guardarlas y analizarlas                                                                      | Negocio › Reseñas (M23)                                |           |
+| C8  | **Las reseñas que lee Fogón en internet**: se guarda solo su resumen y el enlace, sin el nombre de quien las escribe (0201). ¿Hace falta algo más?                          | Negocio › Reseñas (M21)                                |           |
 
 ## D · Laboral
 

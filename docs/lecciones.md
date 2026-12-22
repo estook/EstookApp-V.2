@@ -732,7 +732,9 @@
      rojo en Safari dos veces seguidas: «ya me ha llegado» del chat y la petición del Panel,
      cortadas al saltar de pantalla, salían como «… due to access control checks». Las
      pruebas que recorren muchas pantallas leen los errores con `vigilarLosErrores`, que
-     descuenta solo ese aviso y solo de la API de pruebas (`pruebas/e2e/abrir.ts`).
+     descuenta solo ese aviso y solo de la API de pruebas (`pruebas/e2e/abrir.ts`). **Y volvió
+     a pasar en la #318**: `los-precios.spec.ts` los leía a mano. Ahora lo vigila
+     `las-aperturas-de-las-pruebas.prueba.ts`.
 193. **Una función «en el borde» no está al lado de su base.** Supabase ejecuta la API en la
      región de quien llama (París, desde España) y la base está en Irlanda: cada viaje a la
      base cruzaba Europa, y una consulta hace de 5 a 32. En local todo iba rápido porque la

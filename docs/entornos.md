@@ -21,8 +21,7 @@ Viven en `packages/utiles/src/banderas.ts`, con un valor por entorno. El catalog
 es cerrado y tipado, para que no acaben apareciendo cadenas sueltas por el codigo.
 Se pueden pisar con `VITE_BANDERA_<NOMBRE>` en cualquier entorno.
 
-A partir de M25 se podran encender por local desde Ajustes. Hasta entonces, solo
-por catalogo y por variable.
+Solo se encienden por catalogo y por variable: no hay interruptor por local en Ajustes (0201).
 
 ## El de demostracion
 

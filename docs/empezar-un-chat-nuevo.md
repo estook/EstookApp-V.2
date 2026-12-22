@@ -30,10 +30,10 @@ fichero, no repetirlo en el chat.
 Se añade una línea, y nada más:
 
 > Lee `ESTADO.md` y dime dónde estamos antes de tocar nada.
-> Quiero seguir con **M29 · 1 · 2 · Uber Eats**.
+> Quiero seguir con **la 1 del camino**.
 
-O lo que toque: «con la auditoría de Estook TPV», «quiero mirar un fallo que me sale
-en…».
+O la que toque: los números son los de [el camino](MAPA-de-modulos.md). También vale «quiero
+mirar un fallo que me sale en…».
 
 ### Si vienes con un fallo
 
@@ -52,6 +52,7 @@ Con una captura basta. Lo que ayuda de verdad es decir **qué estabas haciendo**
 - Ni el historial de lo hecho: está en
   [`historia-de-los-modulos.md`](historia-de-los-modulos.md) y lo que decía ESTADO antes,
   en [`historia/`](historia/LEEME.md).
+- Ni qué queda ni en qué orden: está en [el camino](MAPA-de-modulos.md).
 - Ni qué existe en la app: está en [lo que hay en la app](lo-que-hay-en-la-app.md).
 - Ni por qué algo está hecho así: está en [`decisiones/`](decisiones/).
 

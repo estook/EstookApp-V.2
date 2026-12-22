@@ -3,7 +3,7 @@
 **Fecha:** 24 de octubre de 2026
 **Estado:** construida, en su pull request (`t1-la-puerta`), con la migración 0083.
 **Sigue:** la [0107](0107-estook-tpv-el-tpv-entero.md) y el Anexo, capítulo 11 (11.3, 11.4, 11.5,
-11.12 y 11.13) y 3.4. El plan, [`m20a-la-sala-y-la-cocina.md`](../m20a-la-sala-y-la-cocina.md),
+11.12 y 11.13) y 3.4. El plan, [`m20a-la-sala-y-la-cocina.md`](../historia/modulos/m20a-la-sala-y-la-cocina.md),
 «T1 · La puerta, terminado cuando».
 **Sustituye:** de la 0107, punto 5, que el código de vincular «muere a los 5 intentos fallidos»
 (sección 4, punto 1); y punto 6, que el PIN sea «de 4 cifras, lo que ya existe desde M1»: es de

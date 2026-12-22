@@ -3,23 +3,23 @@
 > **Estado (24-oct):** M20A · 1 · 1 (#130) y M20A · 1 · 2 (#131) **en producción**: la base y la API
 > de la sala y la cocina, y unas primeras pantallas en `estook.com/tpv/`. **Richi las rechazó** el
 > mismo día —un comandero dentro de Estook, no un TPV— y decidió **Estook TPV entero**
-> ([0107](decisiones/0107-estook-tpv-el-tpv-entero.md)). **Qué hace cada pantalla** está en el
-> [Anexo, capítulo 11](maestros/Estook-Anexo-TPV-y-Facturacion.md); aquí, **cómo se construye, en qué
+> ([0107](../../decisiones/0107-estook-tpv-el-tpv-entero.md)). **Qué hace cada pantalla** está en el
+> [Anexo, capítulo 11](../../maestros/Estook-Anexo-TPV-y-Facturacion.md); aquí, **cómo se construye, en qué
 > orden y cuándo se da cada entrega por buena**. **T1 · La puerta, en producción** (24-oct, #133,
-> [0108](decisiones/0108-t1-la-puerta.md), migración 0083), y después **el PIN y la contraseña**
-> ([0109](decisiones/0109-el-pin-y-la-contrasena.md)), lo que vio Richi al probarla. **T2 · La sala,
-> en producción** ([0110](decisiones/0110-t2-la-sala.md), #135). **T3 · Los productos va en dos**: **T3 ·
-> 1 · La botonera, en producción** ([0111](decisiones/0111-t3-1-la-botonera.md), #136), con el pan y el
-> café ([0112](decisiones/0112-el-pan-y-el-cafe.md), #137); y **T3 · 2**, también en dos: **T3 · 2 · 1 ·
-> Las opciones** ([0113](decisiones/0113-t3-2-1-las-opciones.md), #138) y **T3 · 2 · 2 · Monta tus
-> bebidas** ([0114](decisiones/0114-t3-2-2-monta-tus-bebidas.md), #139), **en producción**. Antes de T4,
-> **cada aparato a lo suyo** ([0115](decisiones/0115-cada-aparato-a-lo-suyo.md), #140): fichar en la caja,
+> [0108](../../decisiones/0108-t1-la-puerta.md), migración 0083), y después **el PIN y la contraseña**
+> ([0109](../../decisiones/0109-el-pin-y-la-contrasena.md)), lo que vio Richi al probarla. **T2 · La sala,
+> en producción** ([0110](../../decisiones/0110-t2-la-sala.md), #135). **T3 · Los productos va en dos**: **T3 ·
+> 1 · La botonera, en producción** ([0111](../../decisiones/0111-t3-1-la-botonera.md), #136), con el pan y el
+> café ([0112](../../decisiones/0112-el-pan-y-el-cafe.md), #137); y **T3 · 2**, también en dos: **T3 · 2 · 1 ·
+> Las opciones** ([0113](../../decisiones/0113-t3-2-1-las-opciones.md), #138) y **T3 · 2 · 2 · Monta tus
+> bebidas** ([0114](../../decisiones/0114-t3-2-2-monta-tus-bebidas.md), #139), **en producción**. Antes de T4,
+> **cada aparato a lo suyo** ([0115](../../decisiones/0115-cada-aparato-a-lo-suyo.md), #140): fichar en la caja,
 > el comandero solo la sala y Estook TPV instalable. **T4 · Cocina y barra**, con sus maquetas dadas por
-> buenas el 26-oct: **T4 · 1 · La cocina** ([0116](decisiones/0116-t4-1-la-cocina.md), migración 0090,
+> buenas el 26-oct: **T4 · 1 · La cocina** ([0116](../../decisiones/0116-t4-1-la-cocina.md), migración 0090,
 > #141), **en producción**; y **T4 · 2 · La barra y la alergia de la mesa**
-> ([0117](decisiones/0117-t4-2-la-barra-y-la-alergia.md), migración 0092, #144), **en producción**.
-> **La entrada nueva** ([0118](decisiones/0118-la-entrada-del-tpv.md), sin migración), con sus
-> maquetas dadas por buenas el 26-oct, fusionada (#145). **T5 · La caja para Windows**, en dos ([0119](decisiones/0119-t5-la-caja-para-windows.md)): **T5 · 1 · Imprimir y el cajón**, en producción (#148); después, **la pausa del TPV** ([0121](decisiones/0121-la-pausa-del-tpv.md)) y **T5 · 2 · Sin internet**, en dos: **T5 · 2 · 1 · Cada aparato aguanta solo** ([0122](decisiones/0122-t5-2-1-cada-aparato-aguanta-solo.md)) y **T5 · 2 · 2 · La caja de centro** ([0123](decisiones/0123-t5-2-2-la-caja-de-centro.md), [0124](decisiones/0124-t5-2-2-2-los-pin-y-aparatos.md)), **en producción** (la caja 1.2.0, publicada el 2-nov). **T6 · La facturación**: su «Terminado cuando», escrito el 2-nov, y sus maquetas, **aprobadas** con las tres respuestas de Richi ([0125](decisiones/0125-t6-la-facturacion-las-tres-respuestas.md)); **T6 · 1 · El alta**, construida el 4-nov ([0126](decisiones/0126-t6-1-el-alta-de-facturacion.md), migración 0099), por fusionar.
+> ([0117](../../decisiones/0117-t4-2-la-barra-y-la-alergia.md), migración 0092, #144), **en producción**.
+> **La entrada nueva** ([0118](../../decisiones/0118-la-entrada-del-tpv.md), sin migración), con sus
+> maquetas dadas por buenas el 26-oct, fusionada (#145). **T5 · La caja para Windows**, en dos ([0119](../../decisiones/0119-t5-la-caja-para-windows.md)): **T5 · 1 · Imprimir y el cajón**, en producción (#148); después, **la pausa del TPV** ([0121](../../decisiones/0121-la-pausa-del-tpv.md)) y **T5 · 2 · Sin internet**, en dos: **T5 · 2 · 1 · Cada aparato aguanta solo** ([0122](../../decisiones/0122-t5-2-1-cada-aparato-aguanta-solo.md)) y **T5 · 2 · 2 · La caja de centro** ([0123](../../decisiones/0123-t5-2-2-la-caja-de-centro.md), [0124](../../decisiones/0124-t5-2-2-2-los-pin-y-aparatos.md)), **en producción** (la caja 1.2.0, publicada el 2-nov). **T6 · La facturación**: su «Terminado cuando», escrito el 2-nov, y sus maquetas, **aprobadas** con las tres respuestas de Richi ([0125](../../decisiones/0125-t6-la-facturacion-las-tres-respuestas.md)); **T6 · 1 · El alta**, construida el 4-nov ([0126](../../decisiones/0126-t6-1-el-alta-de-facturacion.md), migración 0099), por fusionar.
 
 ## Cómo se trabaja cada entrega, para que no haya nada inventado
 
@@ -46,7 +46,7 @@
 | **T5 · La caja para Windows** (M19a y M20A · 2)    | **Imprimir** la comanda y la cuenta, **el cajón**, y sala y cocina **sin internet** (capítulo 6, 3.6) · Ajustes del TPV › Impresoras y cajón                                                                                                                                                                                                                                                                                    | —                                                                              |
 | **T6 · La facturación** (M20B)                     | **VeriFactu con Verifacti**, entero (capítulo 4), con el asesor                                                                                                                                                                                                                                                                                                                                                                 | —                                                                              |
 | **T7 · Cobrar, la caja y las ventas** (M20C y M20) | **Cobrar** (10.5), **la caja** (11.6), **las ventas de hoy** (11.7), venta rápida y para llevar, y **el motor que resta del almacén** lo vendido (M20)                                                                                                                                                                                                                                                                          | —                                                                              |
-| **T8 · Estook TPV para Android** (M20D)            | **La app de Android** con el mismo Estook TPV: imprimir en el propio aparato, **«TPV portátil»** al vincular, y **cobrar con tarjeta en el aparato** (Tap to Pay) y con un lector Bluetooth; luego los lectores en la nube y la caja Android de centro ([0134](decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md))                                                                                              | —                                                                              |
+| **T8 · Estook TPV para Android** (M20D)            | **La app de Android** con el mismo Estook TPV: imprimir en el propio aparato, **«TPV portátil»** al vincular, y **cobrar con tarjeta en el aparato** (Tap to Pay) y con un lector Bluetooth; luego los lectores en la nube y la caja Android de centro ([0134](../../decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md))                                                                                        | —                                                                              |
 | **Después, local a local**                         | El datáfono conectado (10.7), los pedidos de reparto (10.8, M29) y Revo conectado (M18)                                                                                                                                                                                                                                                                                                                                         | —                                                                              |
 
 **Por qué en este orden.** Sin la puerta no hay TPV: todo lo demás necesita saber qué aparato es y
@@ -64,13 +64,13 @@ capítulo 9): vender un programa de facturación que no cumple ya está prohibid
   cajón, el comandero personal, el bloqueo y dónde cae cada uno**.
 - **Estook TPV no se abre con la sesión de Estook** en ningún aparato, y «Abrir la sala» ya no está.
 - **El PIN nuevo nunca es fácil** (todas las cifras iguales o una escalera). **Es de 6 cifras**, el
-  de siempre (Richi, 24-oct, [0108](decisiones/0108-t1-la-puerta.md)).
+  de siempre (Richi, 24-oct, [0108](../../decisiones/0108-t1-la-puerta.md)).
 - **Lo de la base**: `terminal.funcion` con las cinco, de quién es y su cajón; `codigo_para_vincular`;
   `turno_del_operador` (Anexo 7.1). Una migración, con su `.revertir.sql`.
 
 ### T1 · La puerta, entregada (24-oct-2026)
 
-**Lo que hay** ([0108](decisiones/0108-t1-la-puerta.md), migración 0083): vincular la caja con el
+**Lo que hay** ([0108](../../decisiones/0108-t1-la-puerta.md), migración 0083): vincular la caja con el
 correo (y su sesión se cierra) y los demás con el código de 6 cifras o su QR; caja, comandero para
 todos, comandero personal y fichar (cocina y barra, con T4); el PIN y el turno del operador, «No has
 fichado» y «solo entra quien ha fichado»; el bloqueo y «Bloquear»; quitar lo ya mandado aprobado por
@@ -84,7 +84,7 @@ un aparato), `la-sala-y-la-cocina.prueba.ts` (pasada a aparatos), `aparatos.prue
 las de pantalla `la-puerta.spec.ts`, `la-sala.spec.ts`, `la-jornada.spec.ts`,
 `personas-y-fichajes.spec.ts` y `la-app-instalable.spec.ts`.
 
-**Lo que decidí al construirlo**: los catorce de la [0108](decisiones/0108-t1-la-puerta.md), sección
+**Lo que decidí al construirlo**: los catorce de la [0108](../../decisiones/0108-t1-la-puerta.md), sección
 4 —como que el código no «muere a los 5 fallos» (lo frena el tope por dirección), que recargar
 bloquea, que la sala solo se abre desde un aparato vinculado, o que el aparato para fichar solo
 cambia de nombre—.
@@ -101,7 +101,7 @@ cambia de nombre—.
 
 ### T2 · La sala, entregada (24-oct-2026)
 
-**Lo que hay** ([0110](decisiones/0110-t2-la-sala.md), migración 0085): **el editor de la sala en
+**Lo que hay** ([0110](../../decisiones/0110-t2-la-sala.md), migración 0085): **el editor de la sala en
 Estook TPV**, a ojo, con las seis mesas y lo que no se abre, el número siguiente y el tamaño por las
 plazas, estirar, girar, imán y guías, duplicar, elegir varias, deshacer y rehacer, salas en
 pestañas y tres plantillas; **el plano del servicio** con Todas · Mías, las iniciales de cada
@@ -113,11 +113,11 @@ con los pases en pestañas**, con una página por sección. «Tu sala» ya no es
 plano) y `la-sala.spec.ts` (dibujar en el TPV, pedir con las pestañas y **cuatro platos en diez
 toques, contados**).
 
-**Lo que decidí al construirlo**: los quince de la [0110](decisiones/0110-t2-la-sala.md), sección 2.
+**Lo que decidí al construirlo**: los quince de la [0110](../../decisiones/0110-t2-la-sala.md), sección 2.
 
 ### T3 · Los productos, en dos (25-oct)
 
-T3 se quedaba grande (la regla 2 de arriba), y se parte en dos ([0111](decisiones/0111-t3-1-la-botonera.md),
+T3 se quedaba grande (la regla 2 de arriba), y se parte en dos ([0111](../../decisiones/0111-t3-1-la-botonera.md),
 punto 1): **T3 · 1, la botonera**, que decide qué se vende en el TPV y a dónde va; y **T3 · 2, lo de
 cada producto**, que se monta encima.
 
@@ -135,7 +135,7 @@ cada producto**, que se monta encima.
 
 ### T3 · 1 · La botonera, entregada (25-oct-2026)
 
-**Lo que hay** ([0111](decisiones/0111-t3-1-la-botonera.md), migración 0086): **Ajustes del TPV ›
+**Lo que hay** ([0111](../../decisiones/0111-t3-1-la-botonera.md), migración 0086): **Ajustes del TPV ›
 Productos** con los tres caminos, las páginas con sus dos preguntas propuestas por el nombre, su
 color y su orden, los botones con lo suyo, «Nuevos en la carta», «Lo nuevo entra solo» y «Nuevo
 producto»; y **al pedir**, la botonera por páginas con «Lo más pedido» la primera, cada botón a quien
@@ -146,19 +146,19 @@ lo prepara. «Es de bebidas» ya no está en Estook.
 lo ponga un jefe de cocina, y la migración de lo que estaba «de bebidas») y `la-botonera.spec.ts`
 (montarla en el TPV y pedir con ella).
 
-**Lo que decidí al construirlo**: los quince de la [0111](decisiones/0111-t3-1-la-botonera.md),
+**Lo que decidí al construirlo**: los quince de la [0111](../../decisiones/0111-t3-1-la-botonera.md),
 sección 2.
 
 ### El pan, el agua y los cafés (25-oct-2026)
 
-Lo vio Richi al probar T3 · 1, y va antes de T3 · 2 ([0112](decisiones/0112-el-pan-y-el-cafe.md),
+Lo vio Richi al probar T3 · 1, y va antes de T3 · 2 ([0112](../../decisiones/0112-el-pan-y-el-cafe.md),
 migración 0087): **«Pan y agua»** la primera página y **«Cafés»** la última, y **«Pan para 4»** en la
 mesa. Las pruebas, en `la-botonera.prueba.ts` y `la-botonera.spec.ts`.
 
 ### T3 · 2 · Lo de cada producto, en dos (25-oct)
 
 Sus maquetas las aprobó Richi el 25-oct, con la auditoría que les añadió cinco cosas
-([0113](decisiones/0113-t3-2-1-las-opciones.md), sección 1). Se parte en dos (punto 1 de la 0113):
+([0113](../../decisiones/0113-t3-2-1-las-opciones.md), sección 1). Se parte en dos (punto 1 de la 0113):
 **las opciones** van primero, porque las copas de «Monta tus bebidas» las usan.
 
 ### T3 · 2 · 1 · Las opciones, terminado cuando
@@ -173,7 +173,7 @@ Sus maquetas las aprobó Richi el 25-oct, con la auditoría que les añadió cin
 
 ### T3 · 2 · 1 · Las opciones, entregada (25-oct-2026)
 
-**Lo que hay** ([0113](decisiones/0113-t3-2-1-las-opciones.md), migración 0088): en la hoja de cada
+**Lo que hay** ([0113](../../decisiones/0113-t3-2-1-las-opciones.md), migración 0088): en la hoja de cada
 botón, **«Opciones al pedirlo»** con sus grupos («+ Grupo nuevo», «Cambiar», «Copiar y cambiar»), **el
 precio** (el de la carta) y **«Se vende a peso»**; al pedir, **la hoja de lo que se elige**, de un toque
 si es una sola pregunta obligatoria; y en la cuenta y la cocina, lo elegido y lo que pesó.
@@ -182,7 +182,7 @@ si es una sola pregunta obligatoria; y en la cuenta y la cocina, lo elegido y lo
 obligatorio, el precio, lo congelado con lo que gasta, la cocina, a peso, el precio y quién lo monta) y
 `las-opciones.spec.ts` (montar la guarnición y el jamón a peso, y pedirlos).
 
-**Lo que decidí al construirlo**: los catorce de la [0113](decisiones/0113-t3-2-1-las-opciones.md),
+**Lo que decidí al construirlo**: los catorce de la [0113](../../decisiones/0113-t3-2-1-las-opciones.md),
 sección 3.
 
 ### T3 · 2 · 2 · Monta tus bebidas, terminado cuando
@@ -196,7 +196,7 @@ sección 3.
 
 ### T3 · 2 · 2 · Monta tus bebidas, entregada (25-oct-2026)
 
-**Lo que hay** ([0114](decisiones/0114-t3-2-2-monta-tus-bebidas.md), migración 0089): en Ajustes del TPV
+**Lo que hay** ([0114](../../decisiones/0114-t3-2-2-monta-tus-bebidas.md), migración 0089): en Ajustes del TPV
 › Productos, **«Monta tus bebidas»**, con tres pestañas. **Bebidas**: lo del almacén con sus raciones
 propuestas, lo que cuesta cada una y su precio. **Copas**: las botellas con la dosis de la casa, lo que
 deja cada copa y su «¿Con qué?». **Cafés**: los de serie, con su coste de verdad o el aproximado. Cada
@@ -210,12 +210,12 @@ del TPV que vive en el local (arregla un fallo de T3 · 1: punto 11 de la 0114).
 qué?», los cafés con y sin receta, las dosis y quién las monta) y `monta-tus-bebidas.spec.ts` (montar la
 caña, la Coca-Cola y una copa, y pedirlas).
 
-**Lo que decidí al construirlo**: los doce de la [0114](decisiones/0114-t3-2-2-monta-tus-bebidas.md),
+**Lo que decidí al construirlo**: los doce de la [0114](../../decisiones/0114-t3-2-2-monta-tus-bebidas.md),
 sección 3.
 
 ### Cada aparato a lo suyo, entregada (25-oct-2026)
 
-Lo vio Richi en las maquetas de T4, y va antes ([0115](decisiones/0115-cada-aparato-a-lo-suyo.md), sin
+Lo vio Richi en las maquetas de T4, y va antes ([0115](../../decisiones/0115-cada-aparato-a-lo-suyo.md), sin
 migración): **el comandero, solo la sala**, y sin fichar no entra; **se ficha en la caja**, con el botón
 naranja, sin entrar; **los Ajustes del TPV, solo en la caja**; el aparato para fichar ya no se vincula; y
 **Estook TPV instalable**, como Estook, que ahora también se ofrece a instalar en el ordenador.
@@ -224,12 +224,12 @@ naranja, sin entrar; **los Ajustes del TPV, solo en la caja**; el aparato para f
 ajustes solo en la caja), `cada-aparato-a-lo-suyo.spec.ts` (el recorrido entero en la pantalla) y
 `personas-y-fichajes.spec.ts` (quien no tiene correo ficha con su PIN en la caja).
 
-**Lo que decidí al construirlo**: los once de la [0115](decisiones/0115-cada-aparato-a-lo-suyo.md),
+**Lo que decidí al construirlo**: los once de la [0115](../../decisiones/0115-cada-aparato-a-lo-suyo.md),
 sección 3.
 
 ### T4 · La cocina y la barra, las maquetas (25-oct)
 
-**2.ª versión** ([`docs/maquetas/t4-la-cocina-y-la-barra.html`](maquetas/t4-la-cocina-y-la-barra.html)),
+**2.ª versión** ([`docs/maquetas/t4-la-cocina-y-la-barra.html`](../../maquetas/t4-la-cocina-y-la-barra.html)),
 con lo que dijo Richi de la 1.ª: **la cocina no confirma nada** (tachar y destachar de un toque, sin PIN
 ni margen; la mesa sale sola al tachar el último), **«Llamar al camarero»**, lo que ya salió **en su
 pestaña, «Acabados»** (lo de los últimos 40 minutos a la vista, lo de antes plegado; Richi, 26-oct: «si
@@ -263,7 +263,7 @@ alergia de la mesa en la sala y en la cocina, y la hora en el ✓ de la cuenta.
 
 ### T4 · 1 · La cocina, entregada (26-oct-2026)
 
-**Lo que hay** ([0116](decisiones/0116-t4-1-la-cocina.md), migración 0090): **la pantalla de cocina**,
+**Lo que hay** ([0116](../../decisiones/0116-t4-1-la-cocina.md), migración 0090): **la pantalla de cocina**,
 vinculada una vez y sin PIN, con **En marcha** y **Acabados**; el ticket entero de cada mesa, tachar y
 destachar de un toque, el color del tiempo, el sonido, el teclado de cocina y **«Llamar a …»**. En la sala,
 **«La cocina te llama»** con «Ya voy», y **«Tienen prisa»**. En la caja, **Ajustes del TPV › Cocina y
@@ -274,7 +274,7 @@ barra**.
 destachar, que no marcha ni quita, lo que lee, la prisa, la llamada y los ajustes) y `la-cocina.spec.ts`
 (el recorrido entero en la pantalla, con la sala en otra ventana).
 
-**Lo que decidí al construirlo**: los diez de la [0116](decisiones/0116-t4-1-la-cocina.md), sección 3.
+**Lo que decidí al construirlo**: los diez de la [0116](../../decisiones/0116-t4-1-la-cocina.md), sección 3.
 
 ### T4 · 2 · La barra y la alergia de la mesa, terminado cuando
 
@@ -290,7 +290,7 @@ destachar, que no marcha ni quita, lo que lee, la prisa, la llamada y los ajuste
 
 ### T4 · 2 · La barra y la alergia de la mesa, entregada (26-oct-2026)
 
-**Lo que hay** ([0117](decisiones/0117-t4-2-la-barra-y-la-alergia.md), migración 0092): **la pantalla de
+**Lo que hay** ([0117](../../decisiones/0117-t4-2-la-barra-y-la-alergia.md), migración 0092): **la pantalla de
 barra**, la de cocina con lo que prepara la barra, sin pases y por rondas; **la hora en el ✓** de la
 cuenta; y **la alergia de la mesa**: en las opciones de la mesa, en la botonera (el borde rojo y el aviso
 al tocar), en la cuenta y en las pantallas de cocina y de barra (la franja y «LLEVA GLUTEN»).
@@ -300,13 +300,13 @@ la base (cada pantalla lo suyo, la ronda, devolver, la alergia que se congela, s
 la pantalla no la cambie), `las-opciones.prueba.ts` (lo que añade una opción) y
 `la-barra-y-la-alergia.spec.ts` (el recorrido entero, con la caja, la barra y la cocina a la vez).
 
-**Lo que decidí al construirlo**: los once de la [0117](decisiones/0117-t4-2-la-barra-y-la-alergia.md),
+**Lo que decidí al construirlo**: los once de la [0117](../../decisiones/0117-t4-2-la-barra-y-la-alergia.md),
 sección 3.
 
 ### La entrada nueva, entregada (26-oct-2026)
 
-Lo pidió Richi tras T4 · 1, y va antes de T5 ([0118](decisiones/0118-la-entrada-del-tpv.md), sin
-migración, maquetas en [`docs/maquetas/la-entrada-del-tpv.html`](maquetas/la-entrada-del-tpv.html)):
+Lo pidió Richi tras T4 · 1, y va antes de T5 ([0118](../../decisiones/0118-la-entrada-del-tpv.md), sin
+migración, maquetas en [`docs/maquetas/la-entrada-del-tpv.html`](../../maquetas/la-entrada-del-tpv.html)):
 **se entra a la sala** (sin inicio de baldosas), con **Fichar y el engranaje arriba**; **el plano cabe
 entero**; **los Ajustes del TPV en grupos**, con su dibujo, su color y cómo está cada uno, y «Editar
 sala» dentro; **cada aparato con su color**; y **mantener pulsado un producto** para agotarlo o
@@ -316,14 +316,14 @@ pedirlo con una nota.
 mantener pulsado), `la-puerta.spec.ts` y `la-puerta.prueba.ts` (todos caen en la sala), y
 `comanda.prueba.ts` (pedir con una nota).
 
-**Lo que decidí al construirlo**: los doce de la [0118](decisiones/0118-la-entrada-del-tpv.md),
+**Lo que decidí al construirlo**: los doce de la [0118](../../decisiones/0118-la-entrada-del-tpv.md),
 sección 3.
 
 ### T5 · La caja para Windows, en dos (27-oct)
 
 Lo que se llamaba Estook Link va dentro de **un programa para el PC de la caja**, con Estook TPV tal
-cual ([0119](decisiones/0119-t5-la-caja-para-windows.md), maquetas en
-[`docs/maquetas/t5-la-caja-para-windows.html`](maquetas/t5-la-caja-para-windows.html), #147). Richi
+cual ([0119](../../decisiones/0119-t5-la-caja-para-windows.md), maquetas en
+[`docs/maquetas/t5-la-caja-para-windows.html`](../../maquetas/t5-la-caja-para-windows.html), #147). Richi
 contestó sus cuatro preguntas el 27-oct: se prueba **en el restaurante de un amigo** (Windows
 táctil, una Epson por cable de red, la cocina con papel y pantalla, la barra que prepara y los
 camareros con Android), **Android sí e iPhone si alguien lo pide**, **sin firmar hasta vender**, y
@@ -368,8 +368,8 @@ camareros con Android), **Android sí e iPhone si alguien lo pide**, **sin firma
 
 ### T5 · 1 · Imprimir y el cajón, en producción (27-oct-2026)
 
-En producción (#148) ([0119](decisiones/0119-t5-la-caja-para-windows.md), sección 4; migración 0093;
-[sus pasos](pasos/pasos-de-t5-1.md)): **la caja para Windows** en `apps/caja-windows` (Electron), con su
+En producción (#148) ([0119](../../decisiones/0119-t5-la-caja-para-windows.md), sección 4; migración 0093;
+[sus pasos](../../pasos/pasos-de-t5-1.md)): **la caja para Windows** en `apps/caja-windows` (Electron), con su
 instalador hecho en GitHub; **la cola** (`impresora` y `trabajo_de_impresion`), que la caja recoge con
 su llave; **el traductor** a ESC/POS en `packages/impresion`; **Ajustes del TPV › Impresoras y cajón**;
 la comanda en papel al mandar, marchar, quitar, devolver y anular; la cuenta y reimprimir en las
@@ -384,8 +384,8 @@ a la app»), y `la-caja-para-windows.spec.ts` (la pantalla, con un puente de men
 
 ### La pausa del TPV (28-oct-2026)
 
-Lo que vio Richi con la caja para Windows ya publicada, antes de seguir ([0121](decisiones/0121-la-pausa-del-tpv.md),
-migración 0095, [sus pasos](pasos/pasos-de-la-pausa-del-tpv.md)): **la zona segura del iPhone** en todo Estook
+Lo que vio Richi con la caja para Windows ya publicada, antes de seguir ([0121](../../decisiones/0121-la-pausa-del-tpv.md),
+migración 0095, [sus pasos](../../pasos/pasos-de-la-pausa-del-tpv.md)): **la zona segura del iPhone** en todo Estook
 TPV; **el pase lo elige el camarero** (fuera «¿En qué pase sale?»); **lo de llevar, todo junto y
 programado** a una hora; **«Nº de comensales»**; **«Fichar» con la caja abierta pide el PIN a todos**;
 y **volver a vincular** un aparato sin duplicarlo. Las pruebas: `la-puerta.prueba.ts` (volver a
@@ -396,7 +396,7 @@ y las de pantalla de la sala y la botonera, que ya no esperan que la página mar
 ### T5 · 2 · Sin internet, en dos (29-oct)
 
 Las pantallas que faltaban se dibujaron y **Richi las aprobó el 29-oct**
-([`docs/maquetas/t5-2-sin-internet.html`](maquetas/t5-2-sin-internet.html) =
+([`docs/maquetas/t5-2-sin-internet.html`](../../maquetas/t5-2-sin-internet.html) =
 [las maquetas](https://claude.ai/artifact/6zeuHkJtKYVZgX6Fkdjo5u)); lo demás ya estaba aprobado en
 las de T5. Se entrega en dos: primero **cada aparato aguanta solo**, que sirve también en el
 iPhone; después **la caja de centro**.
@@ -417,8 +417,8 @@ iPhone; después **la caja de centro**.
 
 ### T5 · 2 · 1 · Cada aparato aguanta solo, entregada (29-oct-2026)
 
-En su pull request ([0122](decisiones/0122-t5-2-1-cada-aparato-aguanta-solo.md), sin migración, la
-API sin órdenes nuevas; [sus pasos](pasos/pasos-de-t5-2-1.md)): **lo guardado** en `apps/tpv/src/sinInternet/`
+En su pull request ([0122](../../decisiones/0122-t5-2-1-cada-aparato-aguanta-solo.md), sin migración, la
+API sin órdenes nuevas; [sus pasos](../../pasos/pasos-de-t5-2-1.md)): **lo guardado** en `apps/tpv/src/sinInternet/`
 (`laCopia.ts`, `quienEntroHoy.ts`, `laCola.ts`, `loGuardado.ts`, `subir.ts`, `laConexion.ts` y la
 franja), **la subida** en `ganchos/usarSubirLoGuardado.ts`, y en la API, **entrar con el PIN
 cifrado** (`entrar_con_pin` con `pin_cifrado`) y **abrir, pedir, mandar, marchar y bloquear**
@@ -447,9 +447,9 @@ aceptando lo hecho sin internet. Las pruebas: `la-puerta.prueba.ts` (sin interne
 ### T5 · 2 · 2 · 1 · La comanda llega por la caja, entregada (31-oct-2026)
 
 En dos, como T5 · 2 · 1: **primero que la comanda llegue**, después los PIN y Aparatos. En su pull
-request ([0123](decisiones/0123-t5-2-2-la-caja-de-centro.md), migración **0097**, la API sin órdenes
-nuevas, la caja **1.1.0**; [sus pasos](pasos/pasos-de-t5-2-2.md); maquetas de los cuatro avisos,
-[`t5-2-2-la-caja-de-centro.html`](maquetas/t5-2-2-la-caja-de-centro.html), aprobadas el 31-oct):
+request ([0123](../../decisiones/0123-t5-2-2-la-caja-de-centro.md), migración **0097**, la API sin órdenes
+nuevas, la caja **1.1.0**; [sus pasos](../../pasos/pasos-de-t5-2-2.md); maquetas de los cuatro avisos,
+[`t5-2-2-la-caja-de-centro.html`](../../maquetas/t5-2-2-la-caja-de-centro.html), aprobadas el 31-oct):
 **el centro** en `apps/caja-windows/src/el-centro.ts` (escucha en el 47100, sobres cerrados, imprime
 una vez y guarda en el disco); **lo que viaja** en `packages/dominio/src/centro.ts` y
 `centro-cifrado.ts`; **el comandero** en `apps/tpv/src/sinInternet/laCaja.ts` y `paraLaCaja.ts`;
@@ -469,8 +469,8 @@ Chrome y los datos móviles en `LaFranjaDeLaCaja.tsx`; y en la API, el latido co
 
 ### T5 · 2 · 2 · 2 · Los PIN y Aparatos, entregada (2-nov-2026)
 
-En su pull request ([0124](decisiones/0124-t5-2-2-2-los-pin-y-aparatos.md), migración **0098**, la
-API con **un comando nuevo**, `los_pin_del_centro`, la caja **1.2.0**; [sus pasos](pasos/pasos-de-t5-2-2.md),
+En su pull request ([0124](../../decisiones/0124-t5-2-2-2-los-pin-y-aparatos.md), migración **0098**, la
+API con **un comando nuevo**, `los_pin_del_centro`, la caja **1.2.0**; [sus pasos](../../pasos/pasos-de-t5-2-2.md),
 los de las dos partes; sin pantallas nuevas): **los PIN en la caja** en
 `packages/dominio/src/centro-pin.ts` y `apps/caja-windows/src/el-centro.ts` (`pin` y `fichar`);
 **lo que dice Windows** en `apps/caja-windows/src/windows.ts`; **entrar y fichar por la caja** en
@@ -482,7 +482,7 @@ con `pin_cifrado`, y el latido y `los_aparatos` con qué es cada aparato y cómo
 ### T6 · La facturación, en dos (2-nov)
 
 Es M20B (Plan) con el capítulo 4 del Anexo y sus pruebas del capítulo 8. Las pantallas nuevas, en
-[`docs/maquetas/t6-la-facturacion.html`](maquetas/t6-la-facturacion.html) =
+[`docs/maquetas/t6-la-facturacion.html`](../../maquetas/t6-la-facturacion.html) =
 [las maquetas](https://claude.ai/artifact/6vBMCXXQKZKFMPTcMXknxS), **aprobadas por Richi el 2-nov**
 con la A en sus tres preguntas. Se entrega
 en dos, como T5 · 2: **T6 · 1 · El alta**, porque sin ella nadie emite, y **T6 · 2 · Emitir**.
@@ -526,7 +526,7 @@ vista; y donde se cobra, **qué falta**, en vez de un error.
 
 ### T6 · 1 · El alta, entregada (4-nov-2026)
 
-En su pull request ([0126](decisiones/0126-t6-1-el-alta-de-facturacion.md), migración **0099**, la
+En su pull request ([0126](../../decisiones/0126-t6-1-el-alta-de-facturacion.md), migración **0099**, la
 API pasa a **119 consultas y 331 comandos** con la 0127, 153 tablas). Todo lo de arriba, con **tres cosas que
 cambian lo escrito**, por lo que dice Verifacti en su documentación (leída entera el 4-nov):
 
@@ -544,7 +544,7 @@ pasos, quién puede, las paradas, que las series solo se insertan, la firma que 
 otra, el admin y pasar a real), y la prueba de pantalla del mismo nombre. «Imprimir un ticket de
 prueba», que dibujaba la maqueta en Ajustes, va con T6 · 2: necesita emitir.
 
-**Y cómo factura cada empresa** ([0127](decisiones/0127-con-verifactu-sin-envio-o-fuera.md), 4-nov, a
+**Y cómo factura cada empresa** ([0127](../../decisiones/0127-con-verifactu-sin-envio-o-fuera.md), 4-nov, a
 petición de Richi): **con VERI\*FACTU** (la recomendada y la de fábrica), **sin envío** (la modalidad
 «NO VERI\*FACTU», que se ve y no se elige hasta T6 · 3) o **fuera, por el SII**, que sale sola al
 contestar el SII y deja el alta lista sin Verifacti ni autorización. **El SII deja de parar el alta.**
@@ -564,11 +564,11 @@ abajo:
 3. **T6 · 2 · 3 · «Pide tu factura»**: la página del cliente, con su límite de intentos y su aviso de
    privacidad. El QR en el ticket llega con T7.
 
-**T6 · 2 · 3 · «Pide tu factura»**, en producción y probada en IKATZ el 7-nov (#176, migración 0111, [0141](decisiones/0141-t6-2-3-pide-tu-factura.md), [maqueta](maquetas/t6-2-3-pide-tu-factura.html)): la página, sus límites y su aviso de privacidad, «Copiar el enlace» en cada ticket, el correo cuando Hacienda la tiene, y recoger el ticket con el código del justificante. El QR en el papel, con T7.
+**T6 · 2 · 3 · «Pide tu factura»**, en producción y probada en IKATZ el 7-nov (#176, migración 0111, [0141](../../decisiones/0141-t6-2-3-pide-tu-factura.md), [maqueta](../../maquetas/t6-2-3-pide-tu-factura.html)): la página, sus límites y su aviso de privacidad, «Copiar el enlace» en cada ticket, el correo cuando Hacienda la tiene, y recoger el ticket con el código del justificante. El QR en el papel, con T7.
 
 **Quitar la empresa de un local** (0129), mientras se está en pruebas, ya está en T6 · 1.
 
-**T6 · 2 · 1 · El motor y el ticket, hecho** ([0136](decisiones/0136-t6-2-1-el-motor-y-el-ticket.md),
+**T6 · 2 · 1 · El motor y el ticket, hecho** ([0136](../../decisiones/0136-t6-2-1-el-motor-y-el-ticket.md),
 migración 0106, la caja para Windows 1.3.0): el motor de arriba, el ticket de prueba de Ajustes ›
 Facturación con su QR, el papel a 80 y 58 mm, el justificante, Servicio › Ventas › Tickets y
 facturas con la historia de cada documento, y las pruebas del capítulo 8 que le tocan. Lo que
@@ -576,26 +576,26 @@ cambia de lo escrito abajo: **un rechazo por los datos deja el número usado** h
 el asesor (Verifacti no registra nada con un 400), y **recoger el ticket con el código del
 justificante** llega con la página de «Pide tu factura» (T6 · 2 · 3).
 
-**T6 · 2 · 2 se entrega en dos** ([0137](decisiones/0137-t6-2-2-1-las-facturas-y-quien-hace-que.md), 7-nov):
+**T6 · 2 · 2 se entrega en dos** ([0137](../../decisiones/0137-t6-2-2-1-las-facturas-y-quien-hace-que.md), 7-nov):
 
 - **T6 · 2 · 2 · 1 · Las facturas y quién hace qué, en producción** (migración 0107, sin caja nueva,
-  [maqueta](maquetas/t6-2-2-las-facturas.html)): la factura a mano (F1), el canje de uno o varios
+  [maqueta](../../maquetas/t6-2-2-las-facturas.html)): la factura a mano (F1), el canje de uno o varios
   tickets (F3), el A4 y el papel de ticket, el correo, la lista con fechas y
   buscador, y **los permisos acción por acción**, en Estook y en Estook TPV. Pruebas 2, 6, 11 y 20.
-- **El reloj de los documentos y la auditoría de las facturas, en producción** (migración 0108, [0138](decisiones/0138-el-reloj-de-los-documentos-y-la-auditoria-de-las-facturas.md)): lo que Richi vio al probar la primera parte en IKATZ. Nada salía de «En Hacienda» y el total contaba dos veces. **Va antes de lo siguiente**: devolver y anular se apoyan en ese estado.
-- **Sin lista de clientes, en producción y comprobado en IKATZ el 7-nov** (migración 0109, [0139](decisiones/0139-sin-lista-de-clientes.md)): lo que Richi vio al hacer facturas en IKATZ.
-- **T6 · 2 · 2 · 2 · Las correcciones**, en producción (migración 0110, [0140](decisiones/0140-t6-2-2-2-las-correcciones.md)): las devoluciones (R5 y R1), corregir los datos del cliente (R4), anular y la señal de un evento, cada uno con su permiso y su motivo, y corregir lo que rechaza Hacienda. Pruebas 13 y la R5 de la 12; **la salida de caja y el almacén, con T7**.
+- **El reloj de los documentos y la auditoría de las facturas, en producción** (migración 0108, [0138](../../decisiones/0138-el-reloj-de-los-documentos-y-la-auditoria-de-las-facturas.md)): lo que Richi vio al probar la primera parte en IKATZ. Nada salía de «En Hacienda» y el total contaba dos veces. **Va antes de lo siguiente**: devolver y anular se apoyan en ese estado.
+- **Sin lista de clientes, en producción y comprobado en IKATZ el 7-nov** (migración 0109, [0139](../../decisiones/0139-sin-lista-de-clientes.md)): lo que Richi vio al hacer facturas en IKATZ.
+- **T6 · 2 · 2 · 2 · Las correcciones**, en producción (migración 0110, [0140](../../decisiones/0140-t6-2-2-2-las-correcciones.md)): las devoluciones (R5 y R1), corregir los datos del cliente (R4), anular y la señal de un evento, cada uno con su permiso y su motivo, y corregir lo que rechaza Hacienda. Pruebas 13 y la R5 de la 12; **la salida de caja y el almacén, con T7**.
 
-**Antes de T6 · 2 · 1, la pausa del 5-nov** ([0130](decisiones/0130-la-pausa-del-5-nov-r1-lo-rapido.md)):
+**Antes de T6 · 2 · 1, la pausa del 5-nov** ([0130](../../decisiones/0130-la-pausa-del-5-nov-r1-lo-rapido.md)):
 cuatro entregas con lo que Richi vio usando el TPV en IKATZ. **R1 · Lo rápido** (tachar, mandar, el
 logo y la barra del iPhone), **R2 · La mesa en el móvil**, **R3 · Ajustes y secciones** y **R4 ·
 Precios, IA y papeles**, con sus maquetas aprobadas. R2 en dos: **R2 · 1 · La sala y la mesa**
-([0131](decisiones/0131-r2-1-la-sala-y-la-mesa.md), en main con la #165) y **R2 · 2 · Servido y
-cambiar un plato** ([0132](decisiones/0132-r2-2-servido-y-cambiar-un-plato.md), migración 0103), en
-main con la #166. **R3 · Ajustes y secciones** ([0133](decisiones/0133-r3-ajustes-y-secciones.md),
+([0131](../../decisiones/0131-r2-1-la-sala-y-la-mesa.md), en main con la #165) y **R2 · 2 · Servido y
+cambiar un plato** ([0132](../../decisiones/0132-r2-2-servido-y-cambiar-un-plato.md), migración 0103), en
+main con la #166. **R3 · Ajustes y secciones** ([0133](../../decisiones/0133-r3-ajustes-y-secciones.md),
 migración 0104): los Ajustes compactos, Productos y precios en dos columnas, el icono y el color de
 cada sección, y «Lo más pedido» solo si se marca algo. **R4 · Precios, IA y papeles**
-([0135](decisiones/0135-r4-precios-ia-y-papeles.md), migración 0105): los planes sin IVA (Esencial
+([0135](../../decisiones/0135-r4-precios-ia-y-papeles.md), migración 0105): los planes sin IVA (Esencial
 39 €, Pro 99 €, Cadena 89 €, Pausa 9 €, más IVA), la Pausa con sus reglas, la IA a un tercio y el
 coste con Verifacti; Estook TPV para Android quedó decidido aparte (0134), detrás de T7. Después,
 T6 · 2 · 1.
@@ -630,8 +630,8 @@ T6 · 2 · 1.
 
 **Contestado por Richi el 2-nov: la A en las tres**, con las maquetas aprobadas, y «que sigan la
 ley y no den problemas a futuro». Lo mirado en la ley para cada una, en
-[`lo-investigado.md`](legal/lo-investigado.md) (A18 a A23), y lo decidido, en la
-[0125](decisiones/0125-t6-la-facturacion-las-tres-respuestas.md). Lo que suma a T6 · 2:
+[`lo-investigado.md`](../../legal/lo-investigado.md) (A18 a A23), y lo decidido, en la
+[0125](../../decisiones/0125-t6-la-facturacion-las-tres-respuestas.md). Lo que suma a T6 · 2:
 
 - **La factura a mano** (1, A): en Tickets y facturas, **«Hacer una factura»**. El cliente con su
   **NIF comprobado al escribirlo** y **su domicilio**, que la factura completa exige (RD 1619/2012,
@@ -639,7 +639,7 @@ ley y no den problemas a futuro». Lo mirado en la ley para cada una, en
   conceptos libres, **cada uno con su IVA**; **la fecha de la operación** si fue antes, y **si el
   cliente es una empresa, el aviso del plazo**: antes del día 16 del mes siguiente (art. 11). **Cobrada
   o pendiente**, con su vencimiento. Sale F1, con su QR y en A4. Cuenta en las ventas; no mueve la
-  caja (T7) ni el almacén. **El cliente se escribe directo, sin lista** ([0139](decisiones/0139-sin-lista-de-clientes.md)).
+  caja (T7) ni el almacén. **El cliente se escribe directo, sin lista** ([0139](../../decisiones/0139-sin-lista-de-clientes.md)).
 - **La señal de un evento**: lo cobrado por adelantado **se factura al cobrarlo** (Ley del IVA, art.
   75.Dos), con «Factura de la señal»; **la factura final la descuenta sola** y dice cuál era.
 - **Corregir los datos del cliente** de una factura (un NIF o un domicilio mal): **R4 por
@@ -674,12 +674,12 @@ numerados igual en sus series, y nada va a Verifacti.
 
 ### T6 · 3 · Sin envío (NO VERI\*FACTU), terminado cuando
 
-**Hecha** ([0158](decisiones/0158-t6-3-sin-envio.md), migración 0147, caja 1.5.0), con lo que no está hecho en su
+**Hecha** ([0158](../../decisiones/0158-t6-3-sin-envio.md), migración 0147, caja 1.5.0), con lo que no está hecho en su
 sección 6. Sin internet, el ticket de verdad, numerado por la caja en su serie
-([0159](decisiones/0159-t6-3-el-ticket-sin-internet.md), migración 0148).
+([0159](../../decisiones/0159-t6-3-el-ticket-sin-internet.md), migración 0148).
 
 Va después de T6 · 2, porque comparte su motor. Pedido por Richi el 4-nov
-([0127](decisiones/0127-con-verifactu-sin-envio-o-fuera.md)). **Verifacti no la hace**: la construye
+([0127](../../decisiones/0127-con-verifactu-sin-envio-o-fuera.md)). **Verifacti no la hace**: la construye
 Estook, y la revisa el asesor antes de poder elegirla.
 
 - **El registro de cada ticket y factura, hecho por Estook**: con los datos y la huella que pide la
@@ -697,7 +697,7 @@ Estook, y la revisa el asesor antes de poder elegirla.
 - **La regla del año natural**: con VERI\*FACTU de verdad, a «sin envío» solo desde el 1 de enero
   (`porQueNoSePuedeCambiar`, ya escrita y probada).
 - **La declaración responsable**, cambiada a «no solo VERI\*FACTU», con el asesor, y firmada otra vez.
-- **Va antes de vender** (Richi, 11-nov; [0146](decisiones/0146-la-reorganizacion-del-11-nov.md), 2.1):
+- **Va antes de vender** (Richi, 11-nov; [0146](../../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.1):
   hay clientes que piden facturar sin VERI\*FACTU, «pero siguiendo la legalidad, eso siempre».
 - **Con qué certificado se firma**: Richi dijo «el que pidan, el gratuito». **Al empezarla se comprueba
   en la fuente oficial** qué certificado cualificado vale para una sociedad y para un autónomo, cuál es
@@ -734,7 +734,7 @@ tocan. Se escribe aquí entero **antes de empezar**, con lo aprendido en T6.
 - **Contestado por Richi** el 28-oct y **cerrado** como lo hacen Toast, Square y Lightspeed (0121,
   puntos 5 y 7).
 
-**T7 · 1 es R3, la caja** ([0144](decisiones/0144-r3-la-caja.md), maqueta aprobada el 9-nov), en dos
+**T7 · 1 es R3, la caja** ([0144](../../decisiones/0144-r3-la-caja.md), maqueta aprobada el 9-nov), en dos
 entregas:
 
 - **R3 · 1, construida** (migración 0116): abrir caja al lado de Fichar y arriba en la sala, con
@@ -746,22 +746,22 @@ entregas:
   para ver. Las pruebas de arriba que le tocan, en `la-caja.prueba.ts`: el mismo cobro dos veces
   cobra una; la cuenta que cambió no se cobra a ciegas; dividir en tres suma lo mismo; y el arqueo
   cuadra al céntimo.
-- **R3 · 2 · 1** ([0152](decisiones/0152-r3-2-1-la-caja-segunda-parte.md), migración 0124): el aviso de
+- **R3 · 2 · 1** ([0152](../../decisiones/0152-r3-2-1-la-caja-segunda-parte.md), migración 0124): el aviso de
   retirar, el aviso del descuadre al gerente, las propinas con su reparto, escribir el total al contar y
   entregar la caja a otro sin cerrar el día. Sus pruebas, en `la-caja-segunda-parte.prueba.ts`.
 - **R3 · 2 · 2**: los descuentos al cobrar, con la maqueta corregida el 23-nov.
 
-**Sin internet, en las apps nativas** (Richi, 11-nov; [0146](decisiones/0146-la-reorganizacion-del-11-nov.md),
+**Sin internet, en las apps nativas** (Richi, 11-nov; [0146](../../decisiones/0146-la-reorganizacion-del-11-nov.md),
 3.3): no se interrumpe la facturación; lo cobrado y sus registros se guardan **en la máquina** y se
 envían al volver, en orden y una sola vez; el envío se reintenta cada cierto tiempo; y la incidencia
 queda identificada. **Estook TPV se recomienda siempre en la caja para Windows y en la app de Android**;
 la versión web se queda, con su aviso y el botón de descarga, y no promete cobrar sin internet.
 
-**Lo que queda de T7 después de R3**, antes de T6 · 3 ([la maqueta](maquetas/m20c-lo-que-queda-de-t7.html),
+**Lo que queda de T7 después de R3**, antes de T6 · 3 ([la maqueta](../../maquetas/m20c-lo-que-queda-de-t7.html),
 aprobada el 29-nov). Ya estaban la venta rápida (0148), que lo cobrado baje del almacén una sola vez y
 devolver con el género de vuelta (M20 · 1, 0149). Queda, en dos entregas:
 
-- **M20C · 1 · Las ventas de hoy y lo cobrado** ([0156](decisiones/0156-m20c-1-las-ventas-de-hoy-y-lo-cobrado.md),
+- **M20C · 1 · Las ventas de hoy y lo cobrado** ([0156](../../decisiones/0156-m20c-1-las-ventas-de-hoy-y-lo-cobrado.md),
   migración 0144, en su rama): Tickets con el total de hoy y lo de cada forma de pago, de quién era la mesa y
   sus filtros; cambiar la forma de pago; e Información, Informes, Empleados y el Panel con lo cobrado. Sus
   pruebas, en `las-ventas-de-hoy.prueba.ts`.

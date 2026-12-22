@@ -3191,7 +3191,7 @@ marcha») y `la-jornada.spec.ts` (la pantalla, en escritorio y en móvil).
 
 _23 de octubre de 2026._ Migración `0081`, decisión
 [0106](decisiones/0106-estook-tpv-la-sala-y-la-cocina.md), plan
-[`m20a-la-sala-y-la-cocina.md`](m20a-la-sala-y-la-cocina.md). Estook TPV sin pantallas todavía.
+[`m20a-la-sala-y-la-cocina.md`](historia/modulos/m20a-la-sala-y-la-cocina.md). Estook TPV sin pantallas todavía.
 
 - **El plano** (`zona_de_sala`, `mesa`) y **la mesa abierta** (`cuenta`, `pase`,
   `linea_de_cuenta`): cada plato con su precio congelado, su nota, su pase y cuándo salió. Lo
@@ -3212,7 +3212,7 @@ contra la base y como cada persona). Las pantallas, en M20A · 1 · 2 y 1 · 3.
 ### M20A · 1 · 2 · La sala
 
 _23 de octubre de 2026._ Migración `0082`, plan
-[`m20a-la-sala-y-la-cocina.md`](m20a-la-sala-y-la-cocina.md). **Estook TPV estrena su puerta**,
+[`m20a-la-sala-y-la-cocina.md`](historia/modulos/m20a-la-sala-y-la-cocina.md). **Estook TPV estrena su puerta**,
 `apps/tpv` (`estook.com/tpv/`), y entra con la sesión de Estook.
 
 - **La sala** (`apps/tpv`): el plano (`ElPlano`, `MesaEnElPlano`), abrir la mesa (`AbrirMesa`),
@@ -3241,7 +3241,7 @@ servidor de 1 · 1 y 1 · 2 se queda, y las pantallas se rehacen en T1 a T3.
 ### T1 · La puerta de Estook TPV
 
 _24 de octubre de 2026._ Migración `0083`, decisión [0108](decisiones/0108-t1-la-puerta.md), plan
-[`m20a-la-sala-y-la-cocina.md`](m20a-la-sala-y-la-cocina.md). **Estook TPV deja de entrar con la
+[`m20a-la-sala-y-la-cocina.md`](historia/modulos/m20a-la-sala-y-la-cocina.md). **Estook TPV deja de entrar con la
 sesión de Estook**: solo en un aparato vinculado, y cada uno con su PIN de 6 cifras.
 
 - **La base** (0083): `terminal` con sus cinco funciones, de quién es, su cajón y su latido; `cajon`,
@@ -3288,7 +3288,7 @@ a punta) y `acceso.spec.ts` (quien no tiene contraseña se la pone con el enlace
 ### T2 · La sala
 
 _24 de octubre de 2026._ Migración `0085`, decisión [0110](decisiones/0110-t2-la-sala.md), plan
-[`m20a-la-sala-y-la-cocina.md`](m20a-la-sala-y-la-cocina.md). **El plano se dibuja en Estook TPV, a
+[`m20a-la-sala-y-la-cocina.md`](historia/modulos/m20a-la-sala-y-la-cocina.md). **El plano se dibuja en Estook TPV, a
 ojo**, y «Tu sala» sale de Estook.
 
 - **La base** (0085): `mesa` con sus seis formas, su tamaño a ojo y su giro; `elemento_de_sala`;
@@ -3307,7 +3307,7 @@ Las pruebas: `plano.prueba.ts`, `geometria.prueba.ts`, `losPases.prueba.ts`,
 ### T3 · 1 · La botonera
 
 _25 de octubre de 2026._ Migración `0086`, decisión [0111](decisiones/0111-t3-1-la-botonera.md),
-plan [`m20a-la-sala-y-la-cocina.md`](m20a-la-sala-y-la-cocina.md). **Qué se vende en Estook TPV, quién
+plan [`m20a-la-sala-y-la-cocina.md`](historia/modulos/m20a-la-sala-y-la-cocina.md). **Qué se vende en Estook TPV, quién
 lo prepara y en qué pase sale**, y «Es de bebidas» sale de la Carta. T3 se partió en dos: la 2 trae
 lo de cada producto (opciones, extras, «Monta tus bebidas», a peso).
 
@@ -3847,6 +3847,10 @@ _20 de diciembre de 2026._ **La plantilla entra con su correo y su PIN** ([0200]
 ### La lista del 19-dic · Compras · El albarán, también en PDF
 
 _20 de diciembre de 2026._ **«PDF o varias fotos»** ([0199](decisiones/0199-la-lista-del-19-dic.md), apartado 19, **sin migración ni API**), adelantado de la entrega 3 porque Richi lo necesitaba para probar la lectura. **Estook**: `hojasParaLeer.ts` pasa el PDF a fotos en el aparato, del tamaño ya medido, y si hay más de 6 hojas no lee ninguna; `FotoParaFogon.tsx` lleva el segundo botón solo en el albarán. La prueba, en `fogon-lee-y-prepara.spec.ts`, con un PDF de verdad.
+
+### El camino hasta vender, rehecho
+
+_22 de diciembre de 2026._ **Solo documentos y pruebas** ([0201](decisiones/0201-el-camino-hasta-vender.md)). El orden estaba escrito en cinco sitios y ninguno al día: ahora vive en [el camino](MAPA-de-modulos.md), numerado, y solo con lo que queda. **El Plan** se queda en la mitad: sus fichas de lo ya construido pasan a [su documento](modulos-hechos.md). **ESTADO**, en lo de hoy. Se corrigió lo que contradecía a la app: las copias de seguridad, que constaban aplazadas y corren desde el 27-nov; Google Business Profile, que ya no se espera; y «lo que hay en la app», que daba Estook TPV por «sin rehacer». **Pruebas**: `las-fichas-del-plan.prueba.ts` (una ficha, en un solo sitio; el camino y el Plan hablan de lo mismo) y `sin-marcas-de-ia.prueba.ts`.
 
 ### La lista del 19-dic · Lo que no cuadra · A · «¿Ya estaba hecho?»
 

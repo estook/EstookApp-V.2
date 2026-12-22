@@ -4,7 +4,7 @@
 **Estado:** construido en `m20-1-lo-vendido-baja`, con la migración **0121** (y la **0122**, que borra
 `boton_del_tpv.fijado`). [La maqueta](../maquetas/m20-1-lo-vendido-baja.html), aprobada por Richi el
 22-nov («las maquetas me gustan») y pulida después a petición suya.
-**Sigue:** el [plan de M20](../m20-ventas-y-consumo.md), la [0095](0095-lo-vendido-sin-escandallo-y-cuando-llega-fogon.md)
+**Sigue:** el [plan de M20](../historia/modulos/m20-ventas-y-consumo.md), la [0095](0095-lo-vendido-sin-escandallo-y-cuando-llega-fogon.md)
 (lo vendido sin escandallo) y la [0145](0145-cobrar-en-la-mesa-y-negocio-ventas.md) (Negocio › Ventas).
 **Cambia:** el Plan (la ficha de M20 y la tabla B5), el Anexo (5.4 y 7.7), la Auditoría de flujos (el
 cobro), el [mapa](../MAPA-de-modulos.md) y ESTADO.

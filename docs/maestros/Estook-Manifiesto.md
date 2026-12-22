@@ -852,19 +852,18 @@ _Su navegación: Calendario · Vacaciones · Turnos_ (Tareas se quitó el 11-nov
 
 ## Lo que hace que sea una app y no una rejilla
 
-- Arrastrar para crear y para mover. Un turno se estira para alargarlo.
 - Turnos partidos con dos o más tramos.
-- Plantillas y copiar semana anterior.
+- Copiar la semana anterior.
 - **Coste en vivo mientras montas:** la semana lleva 1.240 € y el objetivo son 1.150 €.
 - Avisos automáticos: descanso menor de 12 h, más de 40 h, turno sin cubrir, choque con una vacación aprobada.
 - **Borrador y publicado.** Hasta publicar, el equipo no lo ve.
 - Al publicar, cada uno recibe **lo suyo**, no el cuadrante entero.
 - Al cambiar algo, **solo se avisa al afectado**, y el aviso dice qué cambia.
-- Recurrencias, suscripción de calendario para el móvil, y vista «solo lo mío».
+- Vista «Solo el mío».
 
 ## Horarios inteligentes
 
-Un botón: **generar horario con Fogón**. Se le pide «hazme el horario de la semana que viene» y usa, cuando existan: disponibilidad, contratos, horas objetivo, vacaciones, ausencias, turnos anteriores, ventas históricas, previsión de ventas, eventos, necesidades mínimas de cada puesto y coste laboral.
+Un botón: **generar horario con Fogón**. Se le pide «hazme el horario de la semana que viene» y usa, cuando existan: disponibilidad, contratos, horas objetivo, vacaciones, ausencias, turnos anteriores, eventos, necesidades mínimas de cada puesto y coste laboral.
 
 ```
 HORARIO PROPUESTO
@@ -883,7 +882,7 @@ HORARIO PROPUESTO
 
 > **Nunca se publica automáticamente.** El cuadrante propuesto nace en borrador, y publicar es un acto de una persona.
 
-**Lo que ya tiene para empezar:** el **horario publicado** de cada semana —quién entra, qué día y a qué hora; desde el 9-oct, el único ([0081](../decisiones/0081-un-solo-horario-y-las-incidencias.md))— y **sus horas de verdad**, fichadas, frente a las de su contrato, con las extra de cada uno. Es lo primero que un cuadrante necesita saber, y lo que Fogón leerá para proponerlo. Del mismo horario salen los avisos: **«mañana entras a las 9»** la víspera y **«entras en 5 minutos: ficha ya»** al llegar. Hoy el widget de Fichar ya lo dice al abrir el Panel; mandarlo al móvil sin abrir la app es M25.
+**Lo que ya tiene para empezar:** el **horario publicado** de cada semana —quién entra, qué día y a qué hora; desde el 9-oct, el único ([0081](../decisiones/0081-un-solo-horario-y-las-incidencias.md))— y **sus horas de verdad**, fichadas, frente a las de su contrato, con las extra de cada uno. Es lo primero que un cuadrante necesita saber, y lo que Fogón leerá para proponerlo. Del mismo horario salen los avisos al móvil: el del horario publicado, el de un cambio en lo tuyo y **«entras en 5 minutos: ficha ya»**.
 
 ---
 
@@ -926,7 +925,7 @@ Se ficha **en un toque**, desde el Panel o desde Equipo › Resumen: «Fichar la
 
 ## Ausencias
 
-Vacaciones, bajas, permisos y asuntos propios, con solicitud, aprobación y saldo. Calendario laboral con festivos nacionales, autonómicos y locales por código postal. Bolsa de horas con su saldo.
+Vacaciones, bajas, permisos y asuntos propios, con solicitud, aprobación y saldo. **Sin** calendario de festivos de cada pueblo **ni** bolsa de horas: complican mucho y ayudan poco ([0201](../decisiones/0201-el-camino-hasta-vender.md), apartado 4).
 
 ---
 
@@ -985,7 +984,7 @@ Se abre sola con el primer fichaje o la primera venta importada. Fija la **fecha
 
 > **Regla que no se rompe:** una jornada estimada no entra en la desviación de género sin avisar. Sale sombreada y etiquetada.
 
-**Sin TPV conectado, la caja se cierra a mano, y en un minuto.** El total del día, cómo se cobró —efectivo, tarjeta, otros—, tickets y comensales, y si se quiere **qué platos salieron y cuántos**. O se sube el CSV que saca el TPV y se rellena solo. Con eso ya hay ticket medio y, al cruzarlo con el libro de movimientos, **food cost del día**. La foto del Z llega con Fogón (M22). Negocio › Ventas lo lee de ahí, sin volver a escribirlo.
+**Sin TPV conectado, la caja se cierra a mano, y en un minuto.** El total del día, cómo se cobró —efectivo, tarjeta, otros—, tickets y comensales, y si se quiere **qué platos salieron y cuántos**. O se sube el CSV que saca el TPV y se rellena solo. Con eso ya hay ticket medio y, al cruzarlo con el libro de movimientos, **food cost del día**. O se le hace una foto al Z y lo lee Fogón. Negocio › Ventas lo lee de ahí, sin volver a escribirlo.
 
 **Al apuntar un plato, el importe se pone solo**: con el precio de la carta cuando exista (M10), y hasta entonces con el de la última vez que se apuntó ese plato. Se ve de dónde sale —«a 12,50 € cada uno, como la última vez»— y se puede cambiar.
 
@@ -1016,7 +1015,7 @@ Y la **trazabilidad de lote**: de un lote concreto, en qué elaboraciones entró
 
 Al cerrar se calcula el consumo teórico, se descuenta del almacén, se guarda la jornada con su origen y fiabilidad, y se dispara el análisis nocturno de Fogón. **Reabrir exige motivo escrito y queda en auditoría.**
 
-**Lo que ya existe desde M16a** ([0105](../decisiones/0105-m16a-la-jornada.md)): **el día se abre solo** a la hora de corte y dura lo que dura —25 horas la noche en que se atrasa la hora—; **se cierra en tres pasos**, las ventas, las mermas y el repaso, porque el del APPCC llega con M16b; queda a nombre de quien cierra por su sesión, **sin PIN en su móvil** (el PIN, cuando se cierre desde un aparato del local); y **lo reabre quien puede cerrar la caja**, escribiendo por qué, a la vista en el cierre. Servicio › Jornada › **En marcha** enseña el día y lo que pasa ahora, y se pone al día sola cada minuto. Descontar el consumo teórico y el análisis de Fogón al cerrar son M20 y Fogón 2, con las ventas plato a plato.
+**Lo que ya existe desde M16a** ([0105](../decisiones/0105-m16a-la-jornada.md)): **el día se abre solo** a la hora de corte y dura lo que dura —25 horas la noche en que se atrasa la hora—; **se cierra en tres pasos**, las ventas, las mermas y el repaso, porque el del APPCC llega con M16b; queda a nombre de quien cierra por su sesión, **sin PIN en su móvil** (el PIN, cuando se cierre desde un aparato del local); y **lo reabre quien puede cerrar la caja**, escribiendo por qué, a la vista en el cierre. Servicio › Jornada › **En marcha** enseña el día y lo que pasa ahora, y se pone al día sola cada minuto. Lo vendido ya baja solo del almacén (M20).
 
 ---
 
@@ -1030,9 +1029,7 @@ _Su navegación: Ventas · Informes · Reseñas_ (Pulse y Costes se quitaron el 
 
 Día, semana, mes y año: ventas, materia prima, personal, prime cost, mermas, desviación y margen, con su objetivo y su comparación. Y la otra mitad del negocio: **productividad**. Ventas por hora trabajada, ventas por franja cruzadas con el personal que había, ticket por comensal y días fuertes y flojos.
 
-**Previsión de ventas, después de vender** (0146). Con el histórico, el día de la semana, la estacionalidad y los eventos del calendario, Estook estima las ventas de los próximos siete días. Sirve para tres cosas concretas: **cuánto pedir, cuánta gente poner y cuánto producir.** Se enseña siempre como estimación, con su margen de error, y se compara después con lo que pasó de verdad.
-
-**Presupuesto, también después de vender.** Objetivo de ventas y de costes por mes, con el seguimiento al lado.
+**Presupuesto, después de vender.** Objetivo de ventas y de costes por mes, con el seguimiento al lado.
 
 En cadena, la comparativa entre locales con gestión por excepción.
 
@@ -1042,7 +1039,7 @@ En cadena, la comparativa entre locales con gestión por excepción.
 
 ## Reseñas y Competencia
 
-**Reseñas** conectadas con Google: valoración, evolución, clasificación por tema, lo que se repite, detección de caídas y respuesta propuesta en el tono del local, **para mandarla tú**. Y el cruce que importa: si las quejas de espera coinciden con los viernes noche, lo cruza con el cuadrante y sugiere refuerzo.
+**Reseñas.** Fogón **las busca en internet**, la primera vez el día que se crea la cuenta y después cada semana, y dice lo que más se repite, lo bueno, lo malo, las últimas y **qué hacer para mejorar**, con cuántas ha leído y de dónde. Al lado, la nota de Google y su evolución. **No se contestan desde Estook** ([0201](../decisiones/0201-el-camino-hasta-vender.md), apartado 3; por construir, con Servicio y Negocio). Y el cruce que importa: si las quejas de espera coinciden con los viernes noche, sugiere refuerzo, sin señalar a nadie.
 
 **Competencia:** los locales de tu zona con su precio de menú, su valoración y su evolución, refrescados una vez por semana.
 
@@ -1090,7 +1087,7 @@ No es un chat pegado al lado. Es **la capa que lee las siete apps**, y precisame
 
 ## Qué puede hacer
 
-Analizar · resumir · comparar · detectar anomalías · predecir · recomendar · rellenar · generar documentos · proponer acciones · preparar horarios · leer albaranes · analizar cierres · analizar cartas · explicar datos.
+Analizar · resumir · comparar · detectar anomalías · recomendar · rellenar · generar documentos · proponer acciones · preparar horarios · leer albaranes · analizar cierres · analizar cartas · explicar datos.
 
 ## Cómo Estook le ahorra trabajo
 
@@ -1192,7 +1189,7 @@ _Reglas que no se negocian: ninguna tabla se desborda, la cabecera se repite al 
 
 # 23 · Chat del equipo
 
-Arriba, junto a la campana. **Es la forma oficial de hablar del trabajo**, y por eso queda registrado. Un chat normal, como los que todo el mundo ya usa, pero que sabe de qué local se habla ([0066](../decisiones/0066-sin-asesor-por-ahora-verifacti-y-el-chat.md)). **Se construye antes de M8**, justo después de la app instalable, que es la que le da los avisos al móvil ([0067](../decisiones/0067-pro-a-99-el-chat-adelantado-y-el-plan-de-h.md)).
+Arriba, junto a la campana. **Es la forma oficial de hablar del trabajo**, y por eso queda registrado. Un chat normal, como los que todo el mundo ya usa, pero que sabe de qué local se habla ([0066](../decisiones/0066-sin-asesor-por-ahora-verifacti-y-el-chat.md)). **Hecho** ([0073](../decisiones/0073-c1-hablar.md), [0075](../decisiones/0075-las-respuestas-de-c2.md)), salvo lo de «Conectado al contexto», más abajo.
 
 **Dónde se habla.**
 
@@ -1416,7 +1413,7 @@ Después de entrar, en este orden: se comprueba el estado de la suscripción →
 
 **Se paga al empezar, y la prueba es una oferta.** Quien crea su cuenta monta su negocio y elige plan. **Cuando hay campaña**, se enciende desde el admin una prueba gratis de 12 días y las cuentas creadas mientras está encendida entran con ella; la web lo anuncia sola. **La prueba pide tarjeta**: ese día no se cobra nada, el primer cobro es al acabar, se avisa por correo siete días antes y cancelando antes no se paga ([0048](../decisiones/0048-el-pago-con-stripe.md)).
 
-Durante la prueba: 10 preguntas a Fogón y 3 documentos al día, 5 albaranes por foto en total, una consulta de competencia, reseñas en solo lectura y sin acceso para la gestoría. **La conexión con el TPV sí entra en la prueba**, porque es justo lo que hay que demostrar. Los avisos de Fogón siguen funcionando, que son los que enganchan y cuestan cero.
+Durante la prueba: 10 preguntas a Fogón y 3 documentos al día, 5 albaranes por foto en total, una consulta de competencia y sin acceso para la gestoría. **La conexión con el TPV sí entra en la prueba**, porque es justo lo que hay que demostrar. Los avisos de Fogón siguen funcionando, que son los que enganchan y cuestan cero.
 
 > **El cobro con Estook no entra en la prueba, y no es tacañería.** Cobrar exige dar de alta el NIF del negocio en producción ante el proveedor de VeriFactu y firmar su autorización ante Hacienda: es un trámite real con un coste real, y no se hace para doce días. Durante la prueba, **la sala y la cocina funcionan enteras** —se toma nota, sale en cocina, se ve la precuenta—, que es lo que hay que demostrar; el botón de cobrar se abre al contratar, con el alta de facturación. La pantalla lo dice así, sin letra pequeña.
 
@@ -1466,10 +1463,9 @@ Estook y Estook TPV, cobrando con **tu propio datáfono**. Todo lo de Esencial, 
 
 - **Cobro con Estook**, que es **Estook TPV**, de Pro y de Pay ([0120](../decisiones/0120-estook-tpv-es-de-pro.md)): sala, cocina, caja y tickets y facturas cumpliendo VeriFactu. _Las cuentas salen con el precio del proveedor delante: el margen aguanta entre el 89 % y el 51 % según cuántos tickets haga el local ([`el-precio-de-verifacti.md`](../el-precio-de-verifacti.md))._
 - **Canales de reparto conectados**, con su comisión descontada.
-- **Fogón Pro**: 500 créditos al mes, con el modelo grande. Análisis del cierre cada noche, resumen semanal, propuestas de menú, de precios y de cuadrante.
-- Previsión de ventas y presupuesto por mes.
+- **Fogón Pro**: 500 créditos al mes. Lee los papeles, propone el cuadrante y mira tu zona.
 - Análisis de equilibrio de carta y comparación con tu zona.
-- Reseñas con respuesta propuesta y alertas de competencia.
+- Reseñas: lo que dicen de ti en internet, cada semana, y qué mejorar _(por construir; hasta entonces, la respuesta propuesta que hay hoy)_.
 - Auditorías completas con plantillas propias.
 - Soporte prioritario y puesta en marcha remota incluida.
 
@@ -1596,30 +1592,30 @@ Topes técnicos en el código: Google Places 0,10 €/día con corte duro · cor
 
 # 34 · Riesgos
 
-| Riesgo                                                      | Cómo se cubre                                                                                                                                                                                                                                                                                             |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Un TPV cambia su formato y rompe el conector                | Link guarda el fichero original, avisa y deja el camino manual                                                                                                                                                                                                                                            |
-| Un fabricante de TPV no quiere que nos conectemos           | Por eso Link lee carpetas y no bases de datos. Y por eso hay tres vías                                                                                                                                                                                                                                    |
-| El cliente no consigue las credenciales de su TPV           | Se las pedimos nosotros por él en la puesta en marcha                                                                                                                                                                                                                                                     |
-| Una plataforma de reparto cambia su API o revoca el acceso  | Cada canal es un adaptador aparte. Si cae, el resto sigue                                                                                                                                                                                                                                                 |
-| Un cliente ve datos de otro                                 | Aislamiento en tres capas y prueba automática permanente                                                                                                                                                                                                                                                  |
-| Fogón dice una cifra inventada                              | Los números los calcula la base. Pruebas de regresión sobre respuestas                                                                                                                                                                                                                                    |
-| El proveedor de IA sube precios o cierra                    | La IA vive detrás de una interfaz propia: cambiar de modelo es cambiar un adaptador                                                                                                                                                                                                                       |
-| Google cambia condiciones de Places                         | Reseñas y Competencia están aisladas. Si caen, el resto va igual                                                                                                                                                                                                                                          |
-| Se pierde la base de datos                                  | **Hoy no hay ninguna copia**: la semanal, cifrada y fuera de Supabase, está escrita y aplazada hasta la mudanza ([0065](../decisiones/0065-el-coste-por-local-y-la-copia-aplazada.md)). Antes del primer cliente de pago: esa, y la diaria de Supabase Pro. Con el TPV, la recuperación a un punto exacto |
-| El proyecto se vuelve inmantenible                          | Arquitectura escrita antes de programar y pruebas obligatorias por módulo                                                                                                                                                                                                                                 |
-| Un TPV deja de querer integrarse porque ahora competimos    | Integración solo por API oficial o por fichero. Link lee carpetas                                                                                                                                                                                                                                         |
-| Un ticket o una factura salen mal ante Hacienda             | Facturación aislada, proveedor especializado, entorno de pruebas y revisión del asesor antes de producción                                                                                                                                                                                                |
-| Se cae internet en el local                                 | La caja para Windows mantiene la sala, la cocina y la impresión. Justificante provisional y el ticket al volver. Router 4G recomendado en el alta                                                                                                                                                         |
-| Un TPV caído en pleno servicio                              | Soporte en horario de servicio antes de vender el primer TPV, y el latido de cada terminal a la vista de soporte                                                                                                                                                                                          |
-| Una respuesta perdida deja un ticket a medias ante Hacienda | El documento se prepara y se numera antes, y se manda con una clave que impide registrarlo dos veces (Anexo 4.9)                                                                                                                                                                                          |
-| El repositorio es público y enseña el plan de negocio       | Pasa a privado en la mudanza a Cloudflare; los datos personales ya no se escriben en los documentos                                                                                                                                                                                                       |
-| El proveedor de VeriFactu cae o cierra                      | Vive detrás de una interfaz propia. Sus caídas de Hacienda las cubre su cola                                                                                                                                                                                                                              |
+| Riesgo                                                      | Cómo se cubre                                                                                                                                                                                                                                                                         |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Un TPV cambia su formato y rompe el conector                | Link guarda el fichero original, avisa y deja el camino manual                                                                                                                                                                                                                        |
+| Un fabricante de TPV no quiere que nos conectemos           | Por eso Link lee carpetas y no bases de datos. Y por eso hay tres vías                                                                                                                                                                                                                |
+| El cliente no consigue las credenciales de su TPV           | Se las pedimos nosotros por él en la puesta en marcha                                                                                                                                                                                                                                 |
+| Una plataforma de reparto cambia su API o revoca el acceso  | Cada canal es un adaptador aparte. Si cae, el resto sigue                                                                                                                                                                                                                             |
+| Un cliente ve datos de otro                                 | Aislamiento en tres capas y prueba automática permanente                                                                                                                                                                                                                              |
+| Fogón dice una cifra inventada                              | Los números los calcula la base. Pruebas de regresión sobre respuestas                                                                                                                                                                                                                |
+| El proveedor de IA sube precios o cierra                    | La IA vive detrás de una interfaz propia: cambiar de modelo es cambiar un adaptador                                                                                                                                                                                                   |
+| Google cambia condiciones de Places                         | Reseñas y Competencia están aisladas. Si caen, el resto va igual                                                                                                                                                                                                                      |
+| Se pierde la base de datos                                  | La copia semanal, cifrada, fuera de Supabase y **restaurada para comprobarla**, encendida desde el 27-nov ([`copias-de-seguridad.md`](../copias-de-seguridad.md)). Antes del primer cliente de pago, además, la diaria de Supabase Pro. Con el TPV, la recuperación a un punto exacto |
+| El proyecto se vuelve inmantenible                          | Arquitectura escrita antes de programar y pruebas obligatorias por módulo                                                                                                                                                                                                             |
+| Un TPV deja de querer integrarse porque ahora competimos    | Integración solo por API oficial o por fichero. Link lee carpetas                                                                                                                                                                                                                     |
+| Un ticket o una factura salen mal ante Hacienda             | Facturación aislada, proveedor especializado, entorno de pruebas y revisión del asesor antes de producción                                                                                                                                                                            |
+| Se cae internet en el local                                 | La caja para Windows mantiene la sala, la cocina y la impresión. Justificante provisional y el ticket al volver. Router 4G recomendado en el alta                                                                                                                                     |
+| Un TPV caído en pleno servicio                              | Soporte en horario de servicio antes de vender el primer TPV, y el latido de cada terminal a la vista de soporte                                                                                                                                                                      |
+| Una respuesta perdida deja un ticket a medias ante Hacienda | El documento se prepara y se numera antes, y se manda con una clave que impide registrarlo dos veces (Anexo 4.9)                                                                                                                                                                      |
+| El repositorio es público y enseña el plan de negocio       | Pasa a privado en la mudanza a Cloudflare; los datos personales ya no se escriben en los documentos                                                                                                                                                                                   |
+| El proveedor de VeriFactu cae o cierra                      | Vive detrás de una interfaz propia. Sus caídas de Hacienda las cubre su cola                                                                                                                                                                                                          |
 
 ---
 
 # 35 · Lo que Estook no hace
 
-No toca el dinero: no es pasarela de pago ni guarda datos de tarjeta. **Las reservas, sí, desde el 24-nov-2026** ([0153](../decisiones/0153-la-ampliacion.md), M32): sobre el mismo plano de mesas de Estook TPV, apagadas de fábrica. **No obliga a cambiar de TPV**: se conecta al tuyo o te da el suyo. No hace nóminas ni contratos: los guarda y los lee para rellenar la ficha (M13). No lleva la contabilidad. No guarda datos personales de clientes finales, salvo los que exige una factura que el cliente pide **y los de quien reserva, que son de ese local y de nadie más** (M32). No responde reseñas por su cuenta: las escribe para que las mandes tú. Y Fogón no ejecuta nada crítico por su cuenta, **y nunca emite, anula ni corrige un ticket o una factura**.
+No toca el dinero: no es pasarela de pago ni guarda datos de tarjeta. **Las reservas, sí, desde el 24-nov-2026** ([0153](../decisiones/0153-la-ampliacion.md), M32): sobre el mismo plano de mesas de Estook TPV, apagadas de fábrica. **No obliga a cambiar de TPV**: se conecta al tuyo o te da el suyo. No hace nóminas ni contratos: los guarda y los lee para rellenar la ficha (M13). No lleva la contabilidad. No guarda datos personales de clientes finales, salvo los que exige una factura que el cliente pide **y los de quien reserva, que son de ese local y de nadie más** (M32). No contesta reseñas: las lee y te dice qué mejorar. Y Fogón no ejecuta nada crítico por su cuenta, **y nunca emite, anula ni corrige un ticket o una factura**.
 
 Y no promete adivinar el futuro. **Enseña lo que pasa, con la fuente al lado, y propone lo que haría un buen jefe de cocina con esos datos delante.**

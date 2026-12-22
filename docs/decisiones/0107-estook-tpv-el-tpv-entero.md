@@ -4,7 +4,7 @@
 **Estado:** decidido con Richi sobre las maquetas y sus once respuestas, sin construir.
 **Sigue:** el Anexo de TPV y facturación, que pasa a la versión 1.4 y gana el **capítulo 11, la
 especificación entera** de Estook TPV; y el plan de construcción,
-[`m20a-la-sala-y-la-cocina.md`](../m20a-la-sala-y-la-cocina.md), con sus entregas nuevas.
+[`m20a-la-sala-y-la-cocina.md`](../historia/modulos/m20a-la-sala-y-la-cocina.md), con sus entregas nuevas.
 **Sustituye:** de la [0106](0106-estook-tpv-la-sala-y-la-cocina.md), las tres pestañas Bebidas · Carta
 · Menú del día (punto 1), «cada sección se marca como comida o como bebida» (punto 20), que todo se
 configure en Estook y nunca en el TPV (puntos 19 a 23: se monta en el TPV, con los mismos datos) y su
@@ -196,7 +196,7 @@ Se le enseñaron 13 maquetas y 10 preguntas. Contestó el mismo día.
 
 El que había (0106: M20A · 1 · 3 la cocina → 1 · 4 las bebidas en Estook → M19a → …) se cambia por
 este. Cada entrega se fusiona, se prueba en IKATZ y deja algo que se usa; el detalle de cada una, con
-lo que tiene que cumplir para darla por buena, en [el plan](../m20a-la-sala-y-la-cocina.md).
+lo que tiene que cumplir para darla por buena, en [el plan](../historia/modulos/m20a-la-sala-y-la-cocina.md).
 
 1. **T1 · La puerta**: vincular aparatos, sus funciones, el PIN y el bloqueo, el inicio y el tema
    oscuro; y fuera de Estook lo que no es suyo.

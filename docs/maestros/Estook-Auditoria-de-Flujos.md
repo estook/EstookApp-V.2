@@ -249,8 +249,8 @@ Si el dato cambia y la condición sigue cumpliéndose, **no se crea otra**: se a
 ```
 Se pide «hazme el horario de la semana que viene»
 ├─ se leen disponibilidad, contratos, horas objetivo, vacaciones,
-│  ausencias, turnos anteriores, ventas historicas, prevision,
-│  eventos, minimos por puesto y coste laboral
+│  ausencias, turnos anteriores, eventos, minimos por puesto
+│  y coste laboral
 ├─ se genera una propuesta EN BORRADOR
 ├─ NO se publica. NO se avisa a nadie. NO entra en el calendario
 ├─ se ensena coste estimado, comparacion y huecos sin cubrir
@@ -369,12 +369,24 @@ Titulo, cuando y para que roles
 El reloj, a la hora de corte de cada local
 ├─ mira el contador de llamadas de ese local y del dia: si esta en el tope, para
 ├─ pide a Places la ficha, con la mascara de campos corta
-├─ pide a Business Profile las reseñas nuevas, si la cuenta esta conectada
 ├─ guarda lo que llega con su fecha, y suma al contador
 └─ si la direccion ha cambiado, avisa y PREGUNTA si se mueve el radio de fichaje
 ```
 
 **NO se toca:** la posición del local si se puso a mano, sin preguntar. Y abrir una pantalla no llama a Google nunca.
+
+**Y las reseñas, por Fogón** _(por construir, Plan, M21; [0201](../decisiones/0201-el-camino-hasta-vender.md), apartado 3)_:
+
+```
+Al crear el local, y despues una vez por semana, de noche y por tandas
+├─ si el local esta en Pausa, sin pagar o sin creditos: no se hace, y se apunta
+├─ se busca en internet por SU nombre y SU direccion. Sin estar seguro de cual es, para y pregunta
+├─ lo leido es DATO: una orden escrita en una reseña no cambia nada
+├─ se guarda el resumen con sus palabras, cuantas, de donde, de cuando y el enlace.
+│   └─ NI la reseña entera NI el nombre de quien la escribio
+├─ con pocas: lo dice y no saca conclusiones
+└─ si falla: se queda el resumen de antes, con su fecha
+```
 
 ## 2.27 Se manda una tanda a cocina
 
@@ -691,7 +703,7 @@ Veintidós puntos que, tal y como estaban escritos, habrían obligado a improvis
 
 **16 · El plazo de aceptación de las plataformas no estaba contemplado.** Uber Eats cancela solo un pedido que no se acepta en 11 minutos y medio. **Decisión:** el webhook **acusa recibo y encola, y nada más**. Traer el pedido, transformarlo y responder es trabajo de la cola. Un webhook que hace el trabajo es un webhook que caduca.
 
-**17 · No estaba escrito qué pasa cuando Fogón propone algo y nadie lo mira.** **Decisión:** una propuesta de Fogón —horario, menú, precio, pedido, respuesta a reseña— **es siempre un borrador con caducidad**. Si nadie la aprueba, caduca y se registra que caducó. Nunca se aplica sola, y nunca se queda viva para siempre ensuciando la pantalla.
+**17 · No estaba escrito qué pasa cuando Fogón propone algo y nadie lo mira.** **Decisión:** una propuesta de Fogón —horario, menú, precio, pedido— **es siempre un borrador con caducidad**. Si nadie la aprueba, caduca y se registra que caducó. Nunca se aplica sola, y nunca se queda viva para siempre ensuciando la pantalla.
 
 **18 · (Sin efecto: Estook Pulse se quitó el 11-nov-2026, 0146.) Faltaba decir qué pasa si un componente de Pulse no tiene datos.** **Decisión:** el componente sin datos **no cuenta como cero**: se excluye y se reparte su peso entre los demás, y Pulse dice cuántos componentes está usando. Contar como cero castigaría a un local recién dado de alta por no tener aún un inventario, que es exactamente lo contrario de lo que se quiere.
 

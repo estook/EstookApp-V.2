@@ -71,7 +71,7 @@ Fusionada (#113 y #114), migrada (**0073**) y la API desplegada (**92 y 196**): 
 
 ## Hecho · cómo detecta Estook lo que se escapa
 
-Fusionado (#112). El diseño, para M20, en [`como-detecta-estook-lo-que-se-escapa.md`](../../como-detecta-estook-lo-que-se-escapa.md); tus dos respuestas, en la [0094](../../decisiones/0094-la-prueba-de-la-plantilla.md).
+Fusionado (#112). El diseño, para M20, en [`como-detecta-estook-lo-que-se-escapa.md`](../modulos/como-detecta-estook-lo-que-se-escapa.md); tus dos respuestas, en la [0094](../../decisiones/0094-la-prueba-de-la-plantilla.md).
 
 ## Hecho · el plan de M9 · 3
 

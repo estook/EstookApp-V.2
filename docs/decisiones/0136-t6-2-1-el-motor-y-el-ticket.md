@@ -6,7 +6,7 @@
 **Sigue:** la [0126](0126-t6-1-el-alta-de-facturacion.md) (el alta), la
 [0125](0125-t6-la-facturacion-las-tres-respuestas.md) (las maquetas de T6, aprobadas el 2-nov) y
 la [0059](0059-emitir-un-documento-fiscal.md) (numerar al preparar y llamar fuera de la
-transacción). Lo que tiene que estar, en [el plan de M20A](../m20a-la-sala-y-la-cocina.md), «T6 ·
+transacción). Lo que tiene que estar, en [el plan de M20A](../historia/modulos/m20a-la-sala-y-la-cocina.md), «T6 ·
 2 · Emitir».
 **Cambia:** el Anexo (4.1, 4.4, 4.5, 4.8, 4.10, 6.5 y 8), el plan de M20A, el mapa, las claves,
 el precio de Verifacti, el coste por local y ESTADO.

@@ -1,6 +1,6 @@
 # Fogón en cada sitio, y lo que se vende sin escandallo
 
-> **Estado: contestado el 18-oct** ([0095](decisiones/0095-lo-vendido-sin-escandallo-y-cuando-llega-fogon.md)).
+> **Estado: contestado el 18-oct** ([0095](../../decisiones/0095-lo-vendido-sin-escandallo-y-cuando-llega-fogon.md)).
 > La 1, decidida: dos cifras aproximadas (la de la app y la de Fogón, una vez), «Crear escandallo»
 > a mano y «Rellenar con Fogón» avisando de que la IA no es precisa. La 2, **Fogón en dos mitades**
 > —la base justo después de M9 · 3 y lo que necesita ventas con el TPV—, **aceptada por Richi el
@@ -93,7 +93,7 @@ Lo que ya dice el Manifiesto, aplicado aquí:
 
 ## 4 · Cuándo (pregunta 2)
 
-**Fogón es M22**, después de Estook TPV y de M11 a M21 ([0061](decisiones/0061-el-orden-y-la-infraestructura.md)).
+**Fogón es M22**, después de Estook TPV y de M11 a M21 ([0061](../../decisiones/0061-el-orden-y-la-infraestructura.md)).
 Pero con la regla 1A **Estook solo vigila cuando todo lo vendido tiene escandallo**, y hacer todos
 los escandallos a mano es lo que más cuesta antes de que llegue el TPV. «Rellenar con Fogón» es lo
 que lo hace posible.

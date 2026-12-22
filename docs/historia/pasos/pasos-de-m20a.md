@@ -44,7 +44,7 @@ Es **solo documentos**: no hay migración ni API que desplegar.
   Puedes seguir probándolas, pero **no las uses en un servicio de verdad**.
 - **No hay todavía**: vincular aparatos, el PIN de cada uno, el inicio, la caja, el editor del plano
   en el TPV, la botonera, la pantalla de cocina, imprimir ni cobrar. Cada cosa tiene su entrega en
-  [el plan](../../m20a-la-sala-y-la-cocina.md).
+  [el plan](../modulos/m20a-la-sala-y-la-cocina.md).
 
 ## Lo siguiente · T1 · La puerta
 

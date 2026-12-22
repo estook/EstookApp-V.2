@@ -18,6 +18,7 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarAbiertoEnLaDireccion } from '../ganchos/usarAbiertoEnLaDireccion.ts';
 import { comoDinero, conUnidadDeUso } from './contrato.ts';
+import { HayMesasSinCobrar } from './HayMesasSinCobrar.tsx';
 import { Recuento } from './Recuento.tsx';
 import {
   nombreDeZona,
@@ -54,6 +55,7 @@ export function Inventario() {
   const [contando, setContando] = useState<{ readonly soloEstos: readonly string[] | null } | null>(
     null,
   );
+  const [avisando, setAvisando] = useState<typeof contando>(null);
   const [recontando, setRecontando] = useState(false);
 
   if (datos.isPending) return <Cargando que="el inventario" forma="lista" lineas={4} />;
@@ -98,6 +100,12 @@ export function Inventario() {
   }
 
   const caros = lo.tocaContar.productos.filter((p) => p.porque === 'lo_caro');
+  const sinCobrar = lo.sinCobrar ?? [];
+  // Con mesas abiertas se avisa antes de contar, y no se para a nadie (0199, 27).
+  const contar = (cual: { readonly soloEstos: readonly string[] | null }) => {
+    if (sinCobrar.length === 0) setContando(cual);
+    else setAvisando(cual);
+  };
 
   return (
     <div className="flex flex-col gap-e4">
@@ -105,12 +113,25 @@ export function Inventario() {
         <Boton
           tono="principal"
           onClick={() => {
-            setContando({ soloEstos: null });
+            contar({ soloEstos: null });
           }}
         >
           Contar una zona
         </Boton>
       </Botones>
+
+      {avisando !== null && (
+        <HayMesasSinCobrar
+          mesas={sinCobrar}
+          alCerrar={() => {
+            setAvisando(null);
+          }}
+          alContar={() => {
+            setAvisando(null);
+            setContando(avisando);
+          }}
+        />
+      )}
 
       {lo.paraRecontar.length > 0 && (
         <Aviso
@@ -192,7 +213,7 @@ export function Inventario() {
               <Boton
                 tono="secundario"
                 onClick={() => {
-                  setContando({ soloEstos: lo.tocaContar.productos.map((p) => p.id) });
+                  contar({ soloEstos: lo.tocaContar.productos.map((p) => p.id) });
                 }}
               >
                 Contar estos
@@ -201,7 +222,7 @@ export function Inventario() {
                 <Boton
                   tono="texto"
                   onClick={() => {
-                    setContando({ soloEstos: caros.map((p) => p.id) });
+                    contar({ soloEstos: caros.map((p) => p.id) });
                   }}
                 >
                   Solo los que más valen ({caros.length})

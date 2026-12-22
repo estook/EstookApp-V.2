@@ -18,6 +18,8 @@ import { losOriginales, subirElPapel } from './papelDeFactura.ts';
 import { RevisarFilaAFila } from './RevisarFilaAFila.tsx';
 import type { AQuienSeCompra, LoRecibido, PapelDeCompra } from './contrato.ts';
 import { Registrada, YaRegistrada } from './elFinal.tsx';
+import { YaEstaba } from './YaEstaba.tsx';
+import { usarLoYaContado } from '../ganchos/usarLoYaContado.ts';
 import {
   comoProductoDeLaFila,
   comoVaElPrecio,
@@ -25,6 +27,7 @@ import {
   laFila,
   loQueCobra,
   loQueEsElPapel,
+  cuantoEntra,
   paraRegistrar,
   type FilaDelAlbaran,
 } from './filaDelAlbaran.ts';
@@ -78,6 +81,7 @@ export function ConUnaFoto() {
   const [esOtro, setEsOtro] = useState(false);
   const [registrando, setRegistrando] = useState(false);
   const [recibido, setRecibido] = useState<LoRecibido | null>(null);
+  const contado = usarLoYaContado();
 
   const pedido = parametros.get('paso') as Paso | null;
   const paso: Paso =
@@ -149,6 +153,26 @@ export function ConUnaFoto() {
       const linea = paraRegistrar(f);
       return linea === null ? [] : [linea];
     });
+    const yaEstaban = await contado.mirar(
+      filas.flatMap((f) => {
+        const cuanto = cuantoEntra(f);
+        return f.quitada || f.producto === null || cuanto === null
+          ? []
+          : [
+              {
+                productoId: f.producto.id,
+                nombre: f.producto.nombre,
+                unidadDeUso: f.producto.unidadDeUso,
+                cuanto,
+              },
+            ];
+      }),
+      { fecha },
+    );
+    if (yaEstaban === null) {
+      setRegistrando(false);
+      return;
+    }
     const respuesta = await cliente.ejecutar<LoRecibido>('recibir_albaran', {
       proveedor_id: proveedor.id,
       papel,
@@ -169,6 +193,7 @@ export function ConUnaFoto() {
             },
           }),
       ...(deLaFactura === null ? {} : { de_la_factura: deLaFactura }),
+      ...(yaEstaban.length === 0 ? {} : { ya_estaban: yaEstaban }),
       lineas,
     });
     setRegistrando(false);
@@ -204,6 +229,20 @@ export function ConUnaFoto() {
   if (recibido !== null && proveedor !== null) {
     return (
       <Registrada donde={DONDE} recibido={recibido} proveedorId={proveedor.id} papel={papel} />
+    );
+  }
+  if (contado.pregunta !== null && proveedor !== null) {
+    return (
+      <YaEstaba
+        donde={DONDE}
+        proveedor={proveedor.nombre}
+        pregunta={contado.pregunta}
+        alVolver={contado.dejarlo}
+        alGuardar={(ya) => {
+          contado.contestar(ya);
+          void registrar();
+        }}
+      />
     );
   }
   if (yaEsta !== null && paso !== 'hojas') {

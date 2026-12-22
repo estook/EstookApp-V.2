@@ -1530,6 +1530,11 @@ function ElAlmacenPide() {
   );
   const datos = almacen.data;
   const bajo = datos?.atencion ?? [];
+  // A quien lo puede arreglar, como en «Hoy» (0199, 27).
+  const noCuadran =
+    puede.editar('accion.cerrar_recuento') || puede.ver('accion.enviar_pedidos')
+      ? (datos?.noCuadran ?? [])
+      : [];
   const caducan = (datos?.caducan ?? []).filter((c) => c.dias <= 2);
   const llega = compras.data?.llegan[0];
   return (
@@ -1550,6 +1555,21 @@ function ElAlmacenPide() {
         </Silueta>
       ) : (
         <Lista>
+          {noCuadran.length > 0 && (
+            <Fila
+              icono={<IconoAtencion />}
+              tono="mal"
+              titulo={
+                noCuadran.length === 1
+                  ? '1 producto no cuadra'
+                  : `${String(noCuadran.length)} productos no cuadran`
+              }
+              detalle={noCuadran
+                .slice(0, 3)
+                .map((p) => p.nombre)
+                .join(', ')}
+            />
+          )}
           {bajo.length > 0 && (
             <Fila
               icono={<IconoAtencion />}
@@ -1588,11 +1608,14 @@ function ElAlmacenPide() {
               detalle={`${euros(datos.valorTotalCentimos)} en género`}
             />
           )}
-          {bajo.length === 0 && caducan.length === 0 && llega === undefined && (
-            <li className="text-secundario text-texto-suave">
-              Todo en orden: nada bajo mínimo ni a punto de caducar.
-            </li>
-          )}
+          {bajo.length === 0 &&
+            noCuadran.length === 0 &&
+            caducan.length === 0 &&
+            llega === undefined && (
+              <li className="text-secundario text-texto-suave">
+                Todo en orden: nada bajo mínimo ni a punto de caducar.
+              </li>
+            )}
         </Lista>
       )}
     </Tarjeta>

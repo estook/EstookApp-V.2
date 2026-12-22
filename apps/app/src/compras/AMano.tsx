@@ -41,6 +41,8 @@ import {
   type ProductoDeSiempre,
 } from './contrato.ts';
 import { Registrada, YaRegistrada } from './elFinal.tsx';
+import { YaEstaba } from './YaEstaba.tsx';
+import { usarLoYaContado } from '../ganchos/usarLoYaContado.ts';
 import {
   comoCambia,
   comoSeManda,
@@ -153,6 +155,7 @@ function LaCompra({
   const [registrando, setRegistrando] = useState(false);
   const [falta, setFalta] = useState<string | null>(null);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
+  const contado = usarLoYaContado();
   const [yaEsta, setYaEsta] = useState<AlbaranYaRegistrado | null>(null);
   const [recibido, setRecibido] = useState<LoRecibido | null>(null);
   const tarjeta = useRef<HTMLDivElement>(null);
@@ -285,7 +288,11 @@ function LaCompra({
   }
   usarLectorDeMano(
     (codigo) => void alLeerUnCodigo(codigo),
-    !escaneando && creando === null && recibido === null && yaEsta === null,
+    !escaneando &&
+      creando === null &&
+      recibido === null &&
+      yaEsta === null &&
+      contado.pregunta === null,
   );
 
   async function alCrear(productoId: string) {
@@ -312,6 +319,19 @@ function LaCompra({
     }
     setRegistrando(true);
     setError(null);
+    const yaEstaban = await contado.mirar(
+      lineas.map((l) => ({
+        productoId: l.productoId,
+        nombre: l.nombre,
+        unidadDeUso: l.unidadDeUso,
+        cuanto: l.rechazada ? 0 : l.pesoVariable ? l.cantidad : l.cantidad * l.factor,
+      })),
+      { fecha },
+    );
+    if (yaEstaban === null) {
+      setRegistrando(false);
+      return;
+    }
     const respuesta = await cliente.ejecutar<LoRecibido>('recibir_albaran', {
       proveedor_id: proveedor.id,
       papel,
@@ -319,6 +339,7 @@ function LaCompra({
       ...(numero.trim() === '' ? {} : { numero: numero.trim() }),
       ...(repetido ? { repetido: true } : {}),
       ...(deLaFactura === null ? {} : { de_la_factura: deLaFactura }),
+      ...(yaEstaban.length === 0 ? {} : { ya_estaban: yaEstaban }),
       lineas: [...lineas].reverse().map((l) => comoSeManda(l, escritoConIva, editaPrecios)),
     });
     setRegistrando(false);
@@ -340,6 +361,20 @@ function LaCompra({
   if (recibido !== null) {
     return (
       <Registrada donde={DONDE} recibido={recibido} proveedorId={proveedor.id} papel={papel} />
+    );
+  }
+  if (contado.pregunta !== null) {
+    return (
+      <YaEstaba
+        donde={DONDE}
+        proveedor={proveedor.nombre}
+        pregunta={contado.pregunta}
+        alVolver={contado.dejarlo}
+        alGuardar={(ya) => {
+          contado.contestar(ya);
+          void registrar();
+        }}
+      />
     );
   }
   if (yaEsta !== null) {

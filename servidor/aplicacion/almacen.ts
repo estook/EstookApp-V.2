@@ -176,6 +176,11 @@ export interface Apunte {
    */
   readonly cuando?: Date;
   /**
+   * Esta salida no gasta de ningún lote: es la otra mitad de una compra que ya se había contado
+   * (`ya-contado.ts`), y no ha salido nada de la cámara.
+   */
+  readonly sinLotes?: boolean;
+  /**
    * El precio medio que queda, cuando lo decide quien apunta y no la cuenta de siempre.
    * **Solo al anular una entrada** (auditoría del 20-oct): el medio, como si no hubiera
    * llegado (`elMedioSinLoAnulado`).
@@ -279,7 +284,7 @@ export async function apuntar(
   // salida a mano gastan del lote que antes caduca sin que ninguno lo tenga que
   // recordar. Y lo que devuelve una anulación, vuelve a sus lotes.
   const anula = apunte.referencia?.['anula'];
-  if (apunte.cantidad < 0) {
+  if (apunte.cantidad < 0 && apunte.sinLotes !== true) {
     await gastarDeLosLotes(
       contexto,
       producto,

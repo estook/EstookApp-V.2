@@ -14,7 +14,10 @@ import {
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elLocalDeLaSesion } from '../alta.ts';
 import { loQueTocaContar, puedeCerrar, type ProductoQueToca } from '../inventario.ts';
-import { loQueValeLoQueHay, productosActivos, puedeVerPrecios } from './almacen.ts';
+import { loVendidoBaja } from '../lo-vendido.ts';
+import { elTituloDeLaCuenta } from '../sala.ts';
+import { losProductosValorados, type ProductoValorado } from '../lo-que-vale.ts';
+import { productosActivos, puedeVerPrecios } from './almacen.ts';
 
 /**
  * Lo que enseña el inventario (M8 · decisión 0078).
@@ -63,6 +66,11 @@ export interface SalidaElInventario {
     readonly productos: readonly ProductoQueToca[];
     readonly frase: string;
   };
+  /**
+   * Las mesas que ya están tomando algo que **se restará al cobrar** (0199, 27): contar ahora deja
+   * eso contado dos veces. Se avisa, y se puede contar igual.
+   */
+  readonly sinCobrar: readonly string[];
   /** Lo mandado que espera a quien cierra. */
   readonly porCerrar: readonly InventarioEnLista[];
   /** Lo que te piden que vuelvas a contar a ti. */
@@ -142,6 +150,29 @@ async function losInventarios(
   `;
 }
 
+/**
+ * Las cuentas abiertas con algo ya mandado y sin restar. Solo si las ventas de este local restan del
+ * almacén (0149), y con las políticas de quien pregunta: quien no lleva el servicio no las ve.
+ */
+async function lasMesasSinCobrar(contexto: Contexto, localId: string): Promise<string[]> {
+  if (!(await loVendidoBaja(contexto, localId))) return [];
+  const filas = await contexto.sql<{ tipo: string; mesa: string | null; nombre: string | null }[]>`
+    select cu.tipo, m.nombre as mesa, cu.nombre
+      from estook.cuenta cu
+      left join estook.mesa m on m.id = cu.mesa_id
+     where cu.local_id = ${localId}::uuid and cu.tipo <> 'reparto'
+       and cu.liberada_en is null and cu.anulada_en is null and cu.unida_a is null
+       and exists (
+         select 1 from estook.linea_de_cuenta l
+          where l.cuenta_id = cu.id and l.mandada_en is not null and l.quitada_en is null
+            and not exists (select 1 from estook.linea_bajada b where b.linea_id = l.id)
+       )
+     order by cu.abierta_en
+     limit 60
+  `;
+  return filas.map((f) => elTituloDeLaCuenta(f));
+}
+
 export const elInventario = consulta<Record<string, never>, SalidaElInventario>({
   nombre: 'el_inventario',
   entrada: z.object({}).strict(),
@@ -181,6 +212,7 @@ export const elInventario = consulta<Record<string, never>, SalidaElInventario>(
       hoy: toca.hoy,
       puedeCerrar: cierra,
       tocaContar: { productos: toca.productos, frase: cuantoTocaContar(toca.productos) },
+      sinCobrar: await lasMesasSinCobrar(contexto, localId),
       porCerrar: porCerrar.map((f) => comoInventario(f, contexto.personaId, cierra)),
       paraRecontar: paraRecontar.map((f) => ({
         inventarioId: f.inventario_id,
@@ -359,20 +391,6 @@ export const entradaValorDelAlmacen = z
 
 export type EntradaValorDelAlmacen = z.infer<typeof entradaValorDelAlmacen>;
 
-export interface ProductoValorado {
-  readonly id: string;
-  readonly nombre: string;
-  readonly zona: string;
-  readonly categoria: string | null;
-  readonly unidadDeUso: string;
-  readonly cantidad: number;
-  /** Lo que costó cada unidad de uso, a precio medio ponderado, en milésimas. */
-  readonly costeMilesimas: number | null;
-  readonly valorCentimos: number | null;
-  /** Si el valor sale del precio de hoy, porque lo que había entró sin coste. */
-  readonly valorEsEstimado: boolean;
-}
-
 export interface SalidaValorDelAlmacen {
   readonly fecha: FechaOperativa;
   readonly hoy: FechaOperativa;
@@ -386,85 +404,6 @@ export interface SalidaValorDelAlmacen {
   readonly productos: readonly ProductoValorado[];
   /** Cuántos con género no tienen ni coste ni precio: cuentan cero. */
   readonly sinCoste: number;
-}
-
-/**
- * Lo que había de cada producto al acabar un día, y lo que valía.
- *
- * Sale del libro: cada línea guarda cómo quedó la cámara tras ella (0023), así que lo
- * que había un día es la última línea de cada producto hasta ese día. **No se
- * recalcula nada**: se lee. Lo usan «Valor» y el food cost real (0079), y por eso es
- * una sola función: el «había» y el «queda» del food cost son esta misma cifra.
- */
-export async function losProductosValorados(
-  contexto: Contexto,
-  localId: string,
-  fecha: string,
-  zona: string | null,
-  /**
-   * O hasta una línea del libro, en vez de hasta un día: lo que había justo al cerrar
-   * un inventario (el food cost entre dos inventarios, 0079). Con esto, `fecha` no se mira.
-   */
-  hastaMovimiento: string | null = null,
-): Promise<ProductoValorado[]> {
-  const filas = await contexto.sql<
-    {
-      id: string;
-      nombre: string;
-      zona: string;
-      categoria: string | null;
-      unidad_de_uso: string;
-      cantidad: string;
-      coste: string;
-      coste_vigente: string | null;
-    }[]
-  >`
-    select p.id::text as id, p.nombre, p.zona::text as zona, c.nombre as categoria,
-           p.unidad_de_uso::text as unidad_de_uso,
-           u.cantidad_despues::text as cantidad, u.coste_medio_despues::text as coste,
-           case when u.coste_medio_despues = 0
-                then (estook.precio_vigente(p.id)).coste_milesimas::text end as coste_vigente
-      from estook.producto p
-      left join estook.categoria_de_producto c on c.id = p.categoria_id
-      join lateral (
-        select m.cantidad_despues, m.coste_medio_despues
-          from estook.movimiento_de_stock m
-         where m.producto_id = p.id
-           and (case when ${hastaMovimiento}::bigint is null
-                     then m.fecha_operativa <= ${fecha}::date
-                     else m.id <= ${hastaMovimiento}::bigint end)
-         order by m.id desc
-         limit 1
-      ) u on true
-     where p.local_id = ${localId}
-       and p.activo
-       and not p.es_ejemplo
-       and u.cantidad_despues > 0
-       and (${zona}::text is null or p.zona::text = ${zona}::text)
-       and p.zona = any ((select estook.zonas_que_ve(${localId}::uuid))::estook.zona_del_producto[])
-     order by p.nombre
-  `;
-
-  return filas.map((f) => {
-    const cantidad = Number(f.cantidad);
-    const coste = Number(f.coste);
-    const valorado = loQueValeLoQueHay(
-      cantidad,
-      coste,
-      f.coste_vigente === null ? null : Number(f.coste_vigente),
-    );
-    return {
-      id: f.id,
-      nombre: f.nombre,
-      zona: f.zona,
-      categoria: f.categoria,
-      unidadDeUso: f.unidad_de_uso,
-      cantidad,
-      costeMilesimas: coste === 0 ? null : coste,
-      valorCentimos: valorado.valor,
-      valorEsEstimado: valorado.estimado,
-    };
-  });
 }
 
 /**

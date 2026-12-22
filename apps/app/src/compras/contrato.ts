@@ -829,6 +829,8 @@ export const LO_QUE_TOCAN_LAS_COMPRAS = [
   ['mis_productos'],
   ['un_producto'],
   ['almacen_hoy'],
+  ['lo_que_no_cuadra'],
+  ['lo_de_hoy'],
   ['mis_movimientos'],
   // Las cifras con flecha: el valor de la cámara y las compras (V, punto 2).
   ['un_indicador'],

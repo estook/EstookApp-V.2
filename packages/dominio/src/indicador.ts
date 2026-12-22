@@ -32,7 +32,7 @@
 
 import { porcentajeDe } from './cierre.ts';
 import { cantidad, costeDeLinea, milesimas } from './coste.ts';
-import { comoEsta, urgenciaDe } from './almacen.ts';
+import { comoEsta, leFalta } from './almacen.ts';
 import { centimos, conSimbolo } from './dinero.ts';
 import { comoSeLeenLasHoras } from './equipo.ts';
 
@@ -523,10 +523,7 @@ export function lasFotosDeLaCamara(
         const coste = costeMedio !== 0 ? costeMedio : (producto.precioDeHoy ?? 0);
         valor += costeDeLinea(milesimas(coste), cantidad(cuanto));
       }
-      if (
-        producto.cuentaEnElMinimo &&
-        urgenciaDe(comoEsta(cuanto, producto.minimo)) <= urgenciaDe('bajo_minimo')
-      ) {
+      if (producto.cuentaEnElMinimo && leFalta(comoEsta(cuanto, producto.minimo))) {
         bajoMinimo += 1;
       }
     }

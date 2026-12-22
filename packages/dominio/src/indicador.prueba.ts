@@ -198,7 +198,7 @@ describe('la foto de la cámara, día a día', () => {
     expect(fotos[0]?.valor).toBe(1000);
   });
 
-  it('bajo mínimo es lo de la lista de atención: por debajo, agotado o en negativo', () => {
+  it('bajo mínimo es lo de la lista de atención: por debajo o agotado, y no lo negativo', () => {
     const fotos = lasFotosDeLaCamara(
       [
         producto({ minimo: 5, antes: { orden: 1, cantidad: 3, costeMedio: 0 } }), // bajo
@@ -209,7 +209,7 @@ describe('la foto de la cámara, día a día', () => {
       ],
       ['2026-09-01'],
     );
-    expect(fotos[0]?.bajoMinimo).toBe(3);
+    expect(fotos[0]?.bajoMinimo).toBe(2);
   });
 
   it('un producto no cuenta como agotado los días en los que no existía', () => {

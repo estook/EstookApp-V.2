@@ -34,11 +34,15 @@ function deBase64(base64: string, tipo: string): Blob {
   return new Blob([bytes], { type: tipo });
 }
 
-/** Un documento que ha llegado del servidor, bajado como fichero (el modelo para firmar, 0126). */
-export function bajarElDocumento(documento: UnDocumento): File {
-  const fichero = new File([deBase64(documento.base64, documento.tipo)], documento.nombre, {
+export function comoFichero(documento: UnDocumento): File {
+  return new File([deBase64(documento.base64, documento.tipo)], documento.nombre, {
     type: documento.tipo,
   });
+}
+
+/** Un documento que ha llegado del servidor, bajado como fichero (el modelo para firmar, 0126). */
+export function bajarElDocumento(documento: UnDocumento): File {
+  const fichero = comoFichero(documento);
   descargar(fichero);
   return fichero;
 }
@@ -63,11 +67,24 @@ export function sabeCompartir(fichero: File): boolean {
   return typeof compartir.canShare === 'function' && compartir.canShare({ files: [fichero] });
 }
 
-export async function compartirElDocumento(fichero: File): Promise<void> {
+/**
+ * Abre la hoja de compartir del aparato. `otro_toque`: ha pasado demasiado desde que se tocó (el PDF
+ * tarda en llegar) y el navegador pide otro. Quien la cierra no quiere nada, y no es un error.
+ */
+export async function compartirElDocumento(
+  fichero: File,
+  texto?: string,
+): Promise<'compartido' | 'cerrado' | 'otro_toque'> {
   try {
-    await navigator.share({ files: [fichero], title: fichero.name });
-  } catch {
-    // Quien cierra la hoja de compartir no quiere nada, y no es un error.
+    // Con texto va sin título: WhatsApp los junta, y el nombre del fichero ya se ve en él.
+    await navigator.share(
+      texto === undefined
+        ? { files: [fichero], title: fichero.name }
+        : { files: [fichero], text: texto },
+    );
+    return 'compartido';
+  } catch (causa) {
+    return causa instanceof Error && causa.name === 'NotAllowedError' ? 'otro_toque' : 'cerrado';
   }
 }
 
@@ -99,8 +116,7 @@ export function BotonDelDocumento({
       setError(respuesta.error);
       return;
     }
-    const { nombre, tipo, base64 } = respuesta.datos;
-    const fichero = new File([deBase64(base64, tipo)], nombre, { type: tipo });
+    const fichero = comoFichero(respuesta.datos);
     descargar(fichero);
     setListo(fichero);
   }

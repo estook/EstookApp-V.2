@@ -209,7 +209,7 @@ beforeAll(async () => {
   const { zonaId } = losDatos<{ zonaId: string }>(
     await api.ejecutar(await enLaCaja(ROSA), 'crear_zona_de_sala', { nombre: 'Salón M20' }),
   );
-  for (const nombre of ['1', '2', '3', '4', '5', '6']) {
+  for (const nombre of ['1', '2', '3', '4', '5', '6', '7']) {
     mesas.push(
       losDatos<{ mesaId: string }>(
         await api.ejecutar(await enLaCaja(ROSA), 'crear_mesa', {
@@ -547,5 +547,96 @@ describe('lo que se lee', () => {
       await api.consultar(rosaEnEstook, 'lo_vendido_por_producto', { dias: '1' }),
     );
     expect(r.productos.find((p) => p.nombre === 'Hamburguesa M20')?.uds).toBe(5);
+  });
+});
+
+/** Lo que no cuadra por un escandallo, y contar con mesas abiertas (0199, 27): necesitan vender. */
+describe('lo que no cuadra', () => {
+  let solomillo: string;
+  const porQue = async () =>
+    losDatos<{ productos: { id: string; hay: number; porQue: Record<string, unknown> | null }[] }>(
+      await api.consultar(rosaEnEstook, 'lo_que_no_cuadra', {}),
+    ).productos.find((p) => p.id === solomillo);
+  const laFicha = (cantidad: number, version: number) =>
+    api.ejecutar(rosaEnEstook, 'guardar_ficha', {
+      plato_id: plato['Solomillo'],
+      version,
+      lineas: [{ producto_id: solomillo, cantidad, unidad: 'g' }],
+      pasos: [],
+    });
+
+  it('un plato que resta dos kilos por ración: se dice cuál, y corregido toca contar', async () => {
+    solomillo = losDatos<{ productoId: string }>(
+      await api.ejecutar(rosaEnEstook, 'crear_producto', {
+        nombre: 'Solomillo M20',
+        formato: 'Kilo',
+        factor: 1000,
+        unidad_de_uso: 'g',
+        precio_centimos: 3000,
+        cantidad_inicial: 3000,
+      }),
+    ).productoId;
+    const { seccionId } = losDatos<{ seccionId: string }>(
+      await api.ejecutar(rosaEnEstook, 'crear_seccion', { nombre: 'Carnes M20' }),
+    );
+    plato['Solomillo'] =
+      losDatos<{ creados: { platoId: string }[] }>(
+        await api.ejecutar(rosaEnEstook, 'crear_platos', {
+          seccion_id: seccionId,
+          platos: [{ nombre: 'Solomillo a la brasa M20', precio_centimos: 2400 }],
+        }),
+      ).creados[0]?.platoId ?? '';
+    losDatos(await laFicha(2000, 0));
+    await cobrarUnaMesa(6, [{ nombre: 'Solomillo', cantidad: 2 }], 4800);
+
+    expect(await porQue()).toMatchObject({
+      hay: -1000,
+      porQue: {
+        que: 'escandallo',
+        platoId: plato['Solomillo'],
+        plato: 'Solomillo a la brasa M20',
+        raciones: 2,
+        porRacion: 2000,
+        losDemas: null,
+      },
+    });
+
+    losDatos(await laFicha(200, 1));
+    expect(await porQue()).toMatchObject({
+      hay: -1000,
+      porQue: { que: 'contado', yaCorregido: 'Solomillo a la brasa M20' },
+    });
+    losDatos(
+      await api.ejecutar(rosaEnEstook, 'ajustar_stock', {
+        producto_id: solomillo,
+        hay: 2600,
+        motivo: 'Contado',
+      }),
+    );
+    expect(await porQue()).toBeUndefined();
+  });
+
+  it('al ir a contar se dicen las mesas que ya están tomando algo, y no las cobradas', async () => {
+    const sinCobrar = async () =>
+      losDatos<{ sinCobrar: string[] }>(await api.consultar(rosaEnEstook, 'el_inventario', {}))
+        .sinCobrar;
+    expect(await sinCobrar()).toEqual([]);
+    const cuenta = crypto.randomUUID();
+    losDatos(
+      await api.ejecutar(await enLaCaja(SARA), 'abrir_mesa', {
+        cuenta_id: cuenta,
+        mesa_id: mesas[5],
+        personas: 2,
+      }),
+    );
+    // Abierta y sin mandar nada todavía: no hay nada gastado.
+    expect(await sinCobrar()).toEqual([]);
+    losDatos(
+      await api.ejecutar(await enLaCaja(SARA), 'mandar_a_cocina', {
+        cuenta_id: cuenta,
+        platos: [{ id: crypto.randomUUID(), plato_id: plato['Solomillo'], pase: 1, cantidad: 1 }],
+      }),
+    );
+    expect(await sinCobrar()).toEqual(['Mesa 6']);
   });
 });

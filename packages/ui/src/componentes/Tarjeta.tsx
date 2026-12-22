@@ -1,6 +1,8 @@
 import { useContext, useState, type ReactNode } from 'react';
 import { DentroDeUnaHoja } from './dentroDeUnaHoja.ts';
 import { enlaceEstable } from './enlaceEstable.ts';
+import { fondoDegradado } from './fondoDegradado.ts';
+import type { NombreDeDegradado } from './Plegable.tsx';
 import { clases } from '../clases.ts';
 import { colorDe, inicialesDe } from './iniciales.ts';
 
@@ -24,6 +26,8 @@ export interface TarjetaProps {
   readonly acento?: string;
   /** El icono de la cabecera, en su pastilla del color del acento. */
   readonly icono?: ReactNode;
+  /** El icono en blanco sobre este degradado, en vez del tinte del acento: el Resumen (0199, 27). */
+  readonly degradado?: NombreDeDegradado;
   /** Un número al lado del título: cuántas cosas hay dentro. */
   readonly cuantos?: number;
   /** A la derecha del titulo: un boton, un selector de periodo. */
@@ -58,6 +62,7 @@ export function Tarjeta({
   titulo,
   acento,
   icono,
+  degradado,
   cuantos,
   accion,
   origen,
@@ -102,10 +107,14 @@ export function Tarjeta({
                   aria-hidden
                   // En una tarjeta estrecha el icono cede su sitio al título.
                   className="grid size-8 shrink-0 place-items-center rounded-medio @max-[16rem]:hidden"
-                  style={{
-                    color: acento ?? 'var(--color-texto-suave)',
-                    background: `color-mix(in srgb, ${acento ?? 'var(--color-texto-suave)'} 14%, transparent)`,
-                  }}
+                  style={
+                    degradado !== undefined
+                      ? { color: '#ffffff', ...fondoDegradado(degradado) }
+                      : {
+                          color: acento ?? 'var(--color-texto-suave)',
+                          background: `color-mix(in srgb, ${acento ?? 'var(--color-texto-suave)'} 14%, transparent)`,
+                        }
+                  }
                 >
                   {icono}
                 </span>

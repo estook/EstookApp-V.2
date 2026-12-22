@@ -52,6 +52,8 @@ export interface ElInventario {
   readonly hoy: string;
   readonly puedeCerrar: boolean;
   readonly tocaContar: { readonly productos: readonly ProductoQueToca[]; readonly frase: string };
+  /** Las mesas con algo sin cobrar (0199, 27). Sin llegar: la API de antes no lo mira. */
+  readonly sinCobrar?: readonly string[];
   readonly porCerrar: readonly InventarioEnLista[];
   readonly paraRecontar: readonly LoQueHayQueRecontar[];
   readonly cerrados: readonly InventarioEnLista[];

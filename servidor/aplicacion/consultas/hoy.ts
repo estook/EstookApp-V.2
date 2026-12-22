@@ -64,6 +64,7 @@ export const loDeHoyConsulta = consulta<Record<string, never>, SalidaLoDeHoy>({
     const localId = elLocal(contexto);
     const puede = await loQuePuede(contexto, localId, [
       'app.almacen',
+      'accion.cerrar_recuento',
       'dato.precio_de_compra',
       'dato.ventas',
     ]);
@@ -121,9 +122,12 @@ export const loDeHoyConsulta = consulta<Record<string, never>, SalidaLoDeHoy>({
             ),
           ],
         },
-        agotados: almacen.atencion
-          .filter((p) => p.estado === 'agotado' || p.estado === 'negativo')
-          .map((p) => p.nombre),
+        agotados: almacen.atencion.filter((p) => p.estado === 'agotado').map((p) => p.nombre),
+        // Lo que no cuadra, a quien lo puede arreglar (0199, 27): a la cocina no se le avisa de nada.
+        noCuadran:
+          puede.editar('accion.cerrar_recuento') || deCompras
+            ? almacen.noCuadran.map((p) => p.nombre)
+            : [],
         bajoMinimo: almacen.atencion.filter((p) => p.estado === 'bajo_minimo').length,
         llegaHoy: (deCompras ? compras.llegan : [])
           .filter((p) => !p.atrasado && p.llegaEl === compras.hoy)

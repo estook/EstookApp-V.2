@@ -213,6 +213,8 @@ export interface UnProducto {
 
 export interface AlmacenHoy {
   readonly atencion: readonly ProductoEnLista[];
+  /** Los que están en negativo (0199, 27). Sin llegar: la API de antes los manda en `atencion`. */
+  readonly noCuadran?: readonly { readonly id: string; readonly nombre: string }[];
   readonly caducan: readonly {
     readonly loteId: string;
     readonly productoId: string;
@@ -221,6 +223,9 @@ export interface AlmacenHoy {
     readonly caducaEl: string;
     readonly dias: number;
     readonly unidadDeUso: string;
+    /** Opcionales: una API sin desplegar no los trae. */
+    readonly categoria?: string | null;
+    readonly miniatura?: string | null;
   }[];
   /** Lo congelado que cumple, o casi, lo que aguanta congelado (0049). */
   readonly congelados: readonly {
@@ -233,6 +238,8 @@ export interface AlmacenHoy {
     readonly meses: number;
     readonly cuanto: number | null;
     readonly unidadDeUso: string;
+    readonly categoria?: string | null;
+    readonly miniatura?: string | null;
   }[];
   readonly sinPrecio: readonly { readonly id: string; readonly nombre: string }[];
   readonly cuantosProductos: number;

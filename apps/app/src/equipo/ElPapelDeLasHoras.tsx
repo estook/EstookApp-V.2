@@ -1,4 +1,4 @@
-import { Botones, Hoja } from '@estook/ui';
+import { Hoja } from '@estook/ui';
 import { BotonDelDocumento } from '../documentos/BotonDelDocumento.tsx';
 import { comoSeLeenMinutos, type HorasDeUnMes } from './contrato.ts';
 import { mesConMayuscula } from './ficha/comoSeLee.ts';
@@ -25,18 +25,17 @@ export function ElPapelDeLasHoras({
       alCerrar={alCerrar}
       titulo={`Las horas de ${h.nombre}`}
       pie={
-        <Botones>
-          <BotonDelDocumento
-            consulta="resumen_de_horas"
-            parametros={{ mes, persona_id: h.personaId }}
-            texto="Descargar"
-            tono="principal"
-          />
-        </Botones>
+        <BotonDelDocumento
+          consulta={'resumen_de_horas'}
+          parametros={{ mes, persona_id: h.personaId }}
+          texto="Descargar"
+          tono="principal"
+          ancho
+        />
       }
     >
       {/* Papel de verdad: blanco y con tinta oscura también en el tema oscuro. */}
-      <article className="rounded-[10px] bg-white p-e4 text-[0.875rem] leading-snug text-[#111c1f] shadow-[0_18px_40px_-24px_rgb(0_0_0/0.55),0_0_0_1px_rgb(17_28_31/0.1)] lg:p-e5">
+      <article className="mt-e3 rounded-[10px] bg-white p-e4 text-[0.875rem] leading-snug text-[#111c1f] shadow-[0_18px_40px_-24px_rgb(0_0_0/0.55),0_0_0_1px_rgb(17_28_31/0.1)] lg:p-e5">
         <h3 className="text-[1.0625rem] font-bold">Resumen de horas · {mesConMayuscula(mes)}</h3>
         <p className="mb-e3 text-[#4a575b]">
           {nombre} · {local}

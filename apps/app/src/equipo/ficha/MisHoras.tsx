@@ -7,7 +7,7 @@ import { usarSesion } from '../../sesion/Sesion.tsx';
 import { ElPapelDeLasHoras } from '../ElPapelDeLasHoras.tsx';
 import { FrenteAlContrato } from '../FrenteAlContrato.tsx';
 import { comoSeLeenMinutos, type LasHorasDelMes } from '../contrato.ts';
-import { esteMes, losUltimosMeses, mesConMayuscula } from './comoSeLee.ts';
+import { esteMes, losUltimosMeses, mesDeUnaLista } from './comoSeLee.ts';
 
 /**
  * Mi ficha › Mis horas (0204): cada uno ve las suyas del mes, al lado de sus nóminas, y descarga su
@@ -42,7 +42,7 @@ export function MisHoras() {
           valor={mes ?? lo.mes}
           opciones={losUltimosMeses(esteMes(), 13).map((m) => ({
             valor: m,
-            texto: mesConMayuscula(m),
+            texto: mesDeUnaLista(m),
           }))}
           alElegir={setMes}
         />

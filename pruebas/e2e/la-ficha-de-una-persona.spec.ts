@@ -206,7 +206,7 @@ test('la ficha se rellena a mano y salen sus cuatro cuadrados y sus vacaciones',
 
 /**
  * **Las nóminas** (la Ampliación 3 · 2, 0153): Equipo › Nóminas para quien lleva el local, con
- * «Subir las nóminas del mes» y a quién le falta; y **Mi ficha** para el trabajador, desde Tu
+ * «Subir una nómina», «Subir las del mes» y a quién le falta; y **Mi ficha** para el trabajador, desde Tu
  * cuenta, con sus nóminas y sus vacaciones.
  */
 test('Equipo › Nóminas para la gerente, y Mi ficha para la camarera', async ({ page, request }) => {
@@ -217,9 +217,8 @@ test('Equipo › Nóminas para la gerente, y Mi ficha para la camarera', async (
   await expect(page.getByRole('heading', { level: 1, name: 'Nóminas' })).toBeVisible({
     timeout: 15_000,
   });
-  await expect(
-    page.getByRole('button', { name: 'Subir las nóminas del mes' }).first(),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Subir una nómina', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Subir las del mes/ })).toBeVisible();
 
   await entrar(page, correo);
   // El avatar sale en la barra de arriba o en el menú, según el ancho: el que se ve.
@@ -231,5 +230,5 @@ test('Equipo › Nóminas para la gerente, y Mi ficha para la camarera', async (
   await expect(page.getByText('Mis nóminas', { exact: true })).toBeVisible();
   // Una camarera no tiene Nóminas del equipo.
   await abrirSinQueSeCaiga(page, `${APP}#/equipo/nominas`);
-  await expect(page.getByRole('button', { name: 'Subir las nóminas del mes' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Subir una nómina' })).toHaveCount(0);
 });

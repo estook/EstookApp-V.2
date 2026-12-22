@@ -87,7 +87,12 @@ test('la falta sale en Incidencias, se justifica y se quita; y está en su ficha
   await entrarEnLaApp(page, ROSA);
   await abrirSinQueSeCaiga(page, `${APP}#/equipo/incidencias/faltas`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Incidencias');
-  await expect(page.getByRole('tab', { name: 'Faltas', selected: true })).toBeVisible();
+  // El enlace de antes de la 0204, a la misma lista dentro de Fichajes.
+  await expect(page).toHaveURL(/equipo\/fichajes\?ver=incidencias&tipo=faltas/);
+  await expect(page.getByRole('button', { name: /^Faltas/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   // En su día: la misma hora puede estar en otro, de otra vuelta.
   const suDia = new Date(`${fecha}T12:00:00Z`).toLocaleDateString('es-ES', {
@@ -123,8 +128,8 @@ test('la falta sale en Incidencias, se justifica y se quita; y está en su ficha
   await expect(ficha.getByRole('heading', { name: 'Incidencias' })).toBeAttached();
   await expect(ficha.getByRole('heading', { name: 'Su horario' })).toHaveCount(0);
   await ficha.getByRole('button', { name: /^Ver (más|en Incidencias)/ }).click();
-  await expect(page).toHaveURL(new RegExp(`/equipo/incidencias/todas\\?de=${marcosId}`));
-  await expect(page.getByRole('button', { name: /Solo Marcos/ })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/equipo/fichajes\\?ver=incidencias&de=${marcosId}`));
+  await expect(page.getByLabel('De quién')).toHaveValue(marcosId);
 });
 
 test('la cifra «Incidencias» está con las otras tres, y lleva a Incidencias', async ({ page }) => {

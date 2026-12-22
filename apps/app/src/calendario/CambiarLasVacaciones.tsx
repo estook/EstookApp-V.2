@@ -101,7 +101,7 @@ export function CambiarLasVacaciones({
       >
         <p
           role="status"
-          className={`flex items-center gap-e3 rounded-[18px] p-e4 leading-snug ${
+          className={`mt-e3 flex items-center gap-e3 rounded-[18px] p-e4 leading-snug ${
             hecho === 'propuesto'
               ? 'bg-info-suave [&>svg]:text-info'
               : 'bg-bien-suave [&>svg]:text-bien'
@@ -131,7 +131,7 @@ export function CambiarLasVacaciones({
   if (paso === 'elige') {
     return (
       <Hoja abierta ajustada estrecha alCerrar={alCerrar} titulo="Vacaciones aprobadas">
-        <div className="flex flex-col gap-[10px]">
+        <div className="flex flex-col gap-[10px] pt-e3">
           {placa}
           {!ultimoDia && (
             <OpcionDeHoja
@@ -200,7 +200,7 @@ export function CambiarLasVacaciones({
           </Pie>
         }
       >
-        <div className="flex flex-col gap-e4">
+        <div className="flex flex-col gap-e4 pt-e3">
           {fallo}
           <Campo
             etiqueta="Desde qué día"
@@ -300,7 +300,7 @@ export function CambiarLasVacaciones({
           </Pie>
         }
       >
-        <div className="flex flex-col gap-e3">
+        <div className="flex flex-col gap-e3 pt-e3">
           {fallo}
           {placa}
           <p className="flex items-center gap-e3 rounded-[18px] bg-info-suave px-e4 py-e3">
@@ -347,7 +347,7 @@ export function CambiarLasVacaciones({
         </Pie>
       }
     >
-      <div className="flex flex-col gap-e4">
+      <div className="flex flex-col gap-e4 pt-e3">
         {fallo}
         <div className="grid grid-cols-2 gap-e3">
           <Campo

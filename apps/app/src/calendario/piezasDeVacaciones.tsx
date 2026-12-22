@@ -42,7 +42,7 @@ export function Placa({
         aria-hidden
         className="pointer-events-none absolute -bottom-[10px] -right-e1 opacity-25"
       />
-      <span className="shrink-0 rounded-redondo ring-2 ring-white/60">
+      <span className="shrink-0 [&>*]:ring-2 [&>*]:ring-white/60">
         <CaraDe nombre={nombre} {...(personaId === undefined ? {} : { personaId })} tamano={44} />
       </span>
       <span className="relative min-w-0 flex-1">
@@ -127,11 +127,14 @@ function losPasosDe(s: UnaSolicitud, nombre: string): readonly UnPaso[] {
 export function ElCruce({
   solicitud,
   nombre,
+  entero,
   personaId,
   esperando,
 }: {
   readonly solicitud: UnaSolicitud;
   readonly nombre: string;
+  /** Con sus apellidos: su cara es la misma que en la franja de arriba. */
+  readonly entero: string;
   readonly personaId: string;
   readonly esperando: string | null;
 }) {
@@ -142,7 +145,13 @@ export function ElCruce({
       {pasos.map((p, i) => (
         <Paso
           key={`${p.cuando}${String(i)}`}
-          dibujo={<CaraDe nombre={p.quien} {...(p.esSuyo ? { personaId } : {})} tamano={34} />}
+          dibujo={
+            <CaraDe
+              nombre={p.esSuyo ? entero : p.quien}
+              {...(p.esSuyo ? { personaId } : {})}
+              tamano={34}
+            />
+          }
           conLinea={i < pasos.length - 1 || esperando !== null}
         >
           <b className="block font-semibold leading-snug">

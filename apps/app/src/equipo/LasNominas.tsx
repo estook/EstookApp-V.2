@@ -80,11 +80,13 @@ export function LasNominas() {
   const equipo = aQuienSeLeSube(datos, m);
   const noLlevan = new Set(datos.noLlevan ?? []);
   const sinNomina = equipo.filter((p) => noLlevan.has(p.personaId));
-  // Primero a quien le falta la del mes que se mira.
+  // Primero a quien le falta la del mes que se mira,
   const faltan = new Set(m?.faltan.map((p) => p.personaId));
+  // y la de uno mismo, al final.
   const enOrden = [
-    ...equipo.filter((p) => faltan.has(p.personaId)),
-    ...equipo.filter((p) => !faltan.has(p.personaId)),
+    ...equipo.filter((p) => faltan.has(p.personaId) && p.personaId !== yo?.personaId),
+    ...equipo.filter((p) => !faltan.has(p.personaId) && p.personaId !== yo?.personaId),
+    ...equipo.filter((p) => p.personaId === yo?.personaId),
   ];
 
   return (
@@ -314,7 +316,7 @@ function LosMeses({
     <div
       role="group"
       aria-label="De qué mes"
-      className="flex gap-[10px] overflow-x-auto pb-e1 [scrollbar-width:none] max-lg:-mx-e4 max-lg:px-e4"
+      className="flex gap-[10px] overflow-x-auto pb-e1 [scrollbar-width:none] max-lg:-mx-e1 max-lg:px-e1"
     >
       {meses.map((m) => {
         const tienen = cuantasTienen(m);
@@ -496,7 +498,7 @@ function LoDemas({
           </Botones>
         }
       >
-        <div className="flex flex-col gap-e3">
+        <div className="flex flex-col gap-e3 pt-e3">
           {error !== null && <ErrorEnCristiano error={error} />}
           <p>
             La nómina de {soloElMes(mes)} de <b>{elNombre(p)}</b> deja de verse, también en Mi
@@ -538,7 +540,7 @@ function LoDemas({
 
   return (
     <Hoja abierta ajustada alCerrar={alCerrar} titulo={elNombre(p)}>
-      <div className="flex flex-col gap-[10px]">
+      <div className="flex flex-col gap-[10px] pt-e3">
         {error !== null && <ErrorEnCristiano error={error} />}
         {nomina !== null && (
           <>

@@ -366,7 +366,7 @@ function LoQueTeProponen({
             type="button"
             disabled={ocupado}
             className={clases(
-              'inline-flex min-h-toque items-center gap-[7px] rounded-redondo px-e4 font-semibold text-white disabled:opacity-50',
+              'inline-flex min-h-toque items-center gap-[7px] rounded-medio px-e4 font-semibold text-white disabled:opacity-50',
               LISO_EN_COCINA,
             )}
             style={deSuColor('contrato')}

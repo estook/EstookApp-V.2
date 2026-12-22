@@ -411,16 +411,22 @@ function UnaPeticion({
         )}
         {/* Si ya se han cruzado fechas, se ve todo; si no, basta con lo que dice. */}
         {(p.pasos?.length ?? 0) > 1 ? (
-          <ElCruce solicitud={p} nombre={p.nombre} personaId={p.personaId} esperando={null} />
+          <ElCruce
+            solicitud={p}
+            nombre={p.nombre}
+            entero={nombre}
+            personaId={p.personaId}
+            esperando={null}
+          />
         ) : (
           p.nota !== null && <LoQueDice>{p.nota}</LoQueDice>
         )}
-        <div className="flex flex-wrap items-center gap-e2">
+        <div className="flex flex-wrap items-center gap-e2 [&>button]:max-lg:px-[11px]">
           <button
             type="button"
             disabled={haciendo !== null}
             className={clases(
-              'inline-flex min-h-toque items-center gap-[7px] rounded-redondo px-e4 font-semibold text-white disabled:opacity-50',
+              'inline-flex min-h-toque items-center gap-[7px] rounded-medio px-e4 font-semibold text-white disabled:opacity-50',
               LISO_EN_COCINA,
             )}
             style={deSuColor('contrato')}
@@ -467,7 +473,13 @@ function EnNegociacion({
       />
       <div className="flex flex-col gap-e3 p-e4">
         {retirar.error !== null && <ErrorEnCristiano error={retirar.error} />}
-        <ElCruce solicitud={v} nombre={v.nombre} personaId={v.personaId} esperando={v.nombre} />
+        <ElCruce
+          solicitud={v}
+          nombre={v.nombre}
+          entero={nombre}
+          personaId={v.personaId}
+          esperando={v.nombre}
+        />
         <div>
           <Boton
             tono="texto"

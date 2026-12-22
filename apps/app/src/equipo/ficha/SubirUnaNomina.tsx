@@ -19,7 +19,7 @@ import {
   IconoFlechaAbajo,
   IconoHecho,
 } from '@estook/iconos';
-import { elMesPasado, type Centimos } from '@estook/dominio';
+import { elMesPasado, mesEnLetra, type Centimos } from '@estook/dominio';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { CaraDe } from '../../caras/CaraDe.tsx';
 import { PastillaQueSeDespliega, PastillaQueSeToca } from '../../piezas/pastillas.tsx';
@@ -171,11 +171,11 @@ export function SubirUnaNomina({
       >
         <p
           role="status"
-          className="flex items-center gap-e3 rounded-[18px] bg-bien-suave p-e4 text-cuerpo leading-snug"
+          className="mt-e3 flex items-center gap-e3 rounded-[18px] bg-bien-suave p-e4 text-cuerpo leading-snug"
         >
           <IconoBien size={26} aria-hidden className="shrink-0 text-bien" />
           <span>
-            <b>{elNombre(persona)}</b>, {mesConMayuscula(mes).toLowerCase()}.
+            <b>{elNombre(persona)}</b>, {mesEnLetra(mes)}.
             <br />
             {esMia ? 'La tienes en Mi ficha.' : 'Le llega el aviso y la ve en Mi ficha.'}
           </span>
@@ -210,7 +210,7 @@ export function SubirUnaNomina({
         </Boton>
       }
     >
-      <div className="flex flex-col gap-e4">
+      <div className="flex flex-col gap-e4 pt-e3">
         {error !== null && <ErrorEnCristiano error={error} />}
         {problema !== null && (
           <Aviso tono="atencion" titulo="No se ha podido guardar">

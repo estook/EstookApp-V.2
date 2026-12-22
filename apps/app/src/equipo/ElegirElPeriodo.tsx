@@ -10,11 +10,9 @@ const PERIODOS = [
 
 export function ElegirElPeriodo({
   periodo,
-  ancha = false,
   alElegir,
 }: {
   readonly periodo: PeriodoDelEquipo;
-  readonly ancha?: boolean;
   readonly alElegir: (periodo: PeriodoDelEquipo) => void;
 }) {
   return (
@@ -23,7 +21,6 @@ export function ElegirElPeriodo({
       icono={<IconoCalendario size={17} />}
       valor={periodo}
       opciones={PERIODOS}
-      ancha={ancha}
       alElegir={alElegir}
     />
   );

@@ -77,7 +77,7 @@ export function PastillaQueSeDespliega<V extends string>({
       )}
     >
       <span className="sr-only">{etiqueta}</span>
-      <span aria-hidden className="pointer-events-none absolute left-[14px]">
+      <span aria-hidden className="pointer-events-none absolute left-[13px] max-[359px]:hidden">
         {icono}
       </span>
       <select
@@ -85,7 +85,7 @@ export function PastillaQueSeDespliega<V extends string>({
         onChange={(e) => {
           alElegir(e.currentTarget.value as V);
         }}
-        className="min-h-toque w-full min-w-0 cursor-pointer appearance-none truncate rounded-redondo bg-transparent pl-[38px] pr-[34px]"
+        className="min-h-toque w-full min-w-0 cursor-pointer appearance-none truncate [field-sizing:content] rounded-redondo bg-transparent pl-[36px] pr-[30px] max-[359px]:pl-[13px]"
       >
         {opciones.map((o) => (
           <option key={o.valor} value={o.valor} className="bg-superficie text-texto">
@@ -96,7 +96,7 @@ export function PastillaQueSeDespliega<V extends string>({
       <IconoFlechaAbajo
         size={15}
         aria-hidden
-        className="pointer-events-none absolute right-[13px] text-texto-suave"
+        className="pointer-events-none absolute right-[12px] text-texto-suave"
       />
     </label>
   );

@@ -217,9 +217,9 @@ export function ResumenDelEquipo() {
           datos.puedeVerCostes ? 'grid-cols-3' : 'grid-cols-2',
         )}
       >
-        <UnaCifra valor={comoSeLeenMinutos(datos.minutosTotales)} que="Horas del equipo" />
+        <UnaCifra valor={enHoras(datos.minutosTotales)} que="Horas del equipo" />
         {datos.puedeVerCostes && (
-          <UnaCifra valor={comoDinero(datos.costeTotalCentimos ?? 0)} que="Lo que cuestan" />
+          <UnaCifra valor={enEuros(datos.costeTotalCentimos ?? 0)} que="Lo que cuestan" />
         )}
         <UnaCifra valor={String(sePasan)} que="Por encima de su contrato" />
       </section>
@@ -292,10 +292,22 @@ function loQueRevisar(f: FilaDelResumen): string | null {
   return cosas.length === 0 ? null : cosas.join(' · ');
 }
 
+/** «993 h»: de diez en adelante, sin los minutos. Los exactos, los de cada persona. */
+function enHoras(minutos: number): string {
+  return minutos < 600
+    ? comoSeLeenMinutos(minutos)
+    : `${Math.trunc(minutos / 60).toLocaleString('es-ES')} h`;
+}
+
+/** «9.840 €»: sin los céntimos. Los exactos, en la tabla. */
+function enEuros(centimos: number): string {
+  return comoDinero(centimos - (centimos % 100)).replace(',00', '');
+}
+
 function UnaCifra({ valor, que }: { readonly valor: string; readonly que: string }) {
   return (
-    <div className="rounded-mayor border border-borde bg-superficie px-e3 py-e3 [box-shadow:var(--sombra-tarjeta)] lg:px-e4">
-      <b className="block whitespace-nowrap text-[1.1875rem] font-extrabold leading-tight tracking-[-0.02em] tabular-nums max-[389px]:text-[1rem] lg:text-[1.375rem]">
+    <div className="rounded-mayor border border-borde bg-superficie px-[11px] py-e3 [box-shadow:var(--sombra-tarjeta)] sm:px-e4">
+      <b className="block whitespace-nowrap text-[1rem] font-extrabold leading-tight tracking-[-0.02em] tabular-nums max-[349px]:text-[0.875rem] sm:text-[1.1875rem] lg:text-[1.375rem]">
         {valor}
       </b>
       <span className="block text-secundario leading-snug text-texto-suave">{que}</span>
@@ -362,7 +374,7 @@ function IncidenciasSinResolver({ periodo }: { readonly periodo: PeriodoDelEquip
         <IconoAtencion size={26} />
       </span>
       <span className="relative min-w-0 flex-1">
-        <b className="block text-[1.125rem] font-bold leading-tight">
+        <b className="block text-[1.0625rem] font-bold leading-tight sm:text-[1.125rem]">
           {cuentas.todas === 1
             ? '1 incidencia sin resolver'
             : `${String(cuentas.todas)} incidencias sin resolver`}
@@ -371,7 +383,7 @@ function IncidenciasSinResolver({ periodo }: { readonly periodo: PeriodoDelEquip
           {tipos.map(({ cuantas, una, varias, icono: Icono }) => (
             <span
               key={una}
-              className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-redondo bg-white/15 px-[10px] py-[4px] text-secundario font-semibold"
+              className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-redondo bg-black/20 px-[10px] py-[4px] text-secundario font-semibold"
             >
               <Icono size={15} aria-hidden />
               {cuantas} {cuantas === 1 ? una : varias}

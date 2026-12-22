@@ -24,6 +24,12 @@ export function mesConMayuscula(mes: string): string {
   return letra.charAt(0).toUpperCase() + letra.slice(1);
 }
 
+/** «Noviembre»; y «Noviembre 2025», si es de otro año. Para una lista de meses. */
+export function mesDeUnaLista(mes: string): string {
+  const entero = mesConMayuscula(mes);
+  return mes.slice(0, 4) === esteMes().slice(0, 4) ? (entero.split(' ')[0] ?? entero) : entero;
+}
+
 /** Los últimos meses, del más nuevo al más viejo, para elegir de qué mes es una nómina. */
 export function losUltimosMeses(desde: string, cuantos: number): readonly string[] {
   const meses: string[] = [];

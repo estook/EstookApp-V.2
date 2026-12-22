@@ -98,7 +98,7 @@ export function Incidencias() {
       />
 
       <div className="flex flex-wrap items-center gap-[10px]">
-        <div className="grid w-full grid-cols-2 gap-[10px] lg:flex lg:w-auto">
+        <div className="flex w-full gap-[10px] lg:w-auto [&>:first-child]:min-w-0 [&>:first-child]:flex-1">
           <PastillaQueSeDespliega
             etiqueta="De quién"
             icono={<IconoEquipo size={17} />}
@@ -116,7 +116,6 @@ export function Incidencias() {
           />
           <ElegirElPeriodo
             periodo={periodo}
-            ancha
             alElegir={(p) => {
               poner('periodo', p === '30' ? null : p);
             }}

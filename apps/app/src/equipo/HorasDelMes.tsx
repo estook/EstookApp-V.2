@@ -15,7 +15,7 @@ import { ElPapelDeLasHoras } from './ElPapelDeLasHoras.tsx';
 import { FichaDePersona } from './FichaDePersona.tsx';
 import { FrenteAlContrato } from './FrenteAlContrato.tsx';
 import { comoSeLeenMinutos, type HorasDeUnMes, type LasHorasDelMes } from './contrato.ts';
-import { esteMes, losUltimosMeses, mesConMayuscula } from './ficha/comoSeLee.ts';
+import { esteMes, losUltimosMeses, mesConMayuscula, mesDeUnaLista } from './ficha/comoSeLee.ts';
 
 /**
  * Equipo › Fichajes › Las horas del mes (0204): las de cada persona frente a su contrato.
@@ -68,7 +68,7 @@ export function HorasDelMes() {
             valor={elMes}
             opciones={losUltimosMeses(esteMes(), 13).map((m) => ({
               valor: m,
-              texto: mesConMayuscula(m),
+              texto: mesDeUnaLista(m),
             }))}
             alElegir={(nuevo) => {
               const nuevos = new URLSearchParams(parametros);
@@ -80,7 +80,7 @@ export function HorasDelMes() {
         {elMes !== null && conHoras && (
           <BotonDelDocumento
             key={elMes}
-            consulta="resumen_de_horas"
+            consulta={'resumen_de_horas'}
             parametros={{ mes: elMes }}
             texto="Las de todos, en PDF"
           />
@@ -200,7 +200,7 @@ function LaFila({
     <button
       type="button"
       onClick={alAbrir}
-      className="flex w-full items-center gap-e3 py-e3 text-left lg:gap-e4"
+      className="flex w-full items-center gap-e3 py-e3 text-left"
     >
       <CaraDe nombre={nombre} personaId={h.personaId} tamano={44} />
       <span className="min-w-0 flex-1">

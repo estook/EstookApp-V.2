@@ -93,12 +93,15 @@ export function BotonDelDocumento({
   parametros,
   texto,
   tono = 'secundario',
+  ancho = false,
 }: {
   /** La consulta que lo hace: `mi_informe_en_pdf`, `registro_de_jornada`. */
   readonly consulta: string;
   readonly parametros: Record<string, string>;
   readonly texto: string;
   readonly tono?: 'principal' | 'secundario' | 'texto';
+  /** De lado a lado: el botón principal de una hoja en el móvil. */
+  readonly ancho?: boolean;
 }) {
   const { cliente } = usarSesion();
   const [pidiendo, setPidiendo] = useState(false);
@@ -126,6 +129,7 @@ export function BotonDelDocumento({
       <div>
         <Boton
           tono={tono}
+          ancho={ancho}
           icono={<IconoDocumento size={18} />}
           cargando={pidiendo}
           textoCargando="Haciéndolo"

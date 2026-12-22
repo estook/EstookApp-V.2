@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { fondoDegradado, type NombreDeDegradado } from '@estook/ui';
 import { IconoFlechaDerecha } from '@estook/iconos';
 
@@ -20,8 +20,14 @@ export function OpcionDeColor({
     <button
       type="button"
       onClick={alPulsar}
-      className="flex w-full items-center gap-[13px] rounded-[18px] py-[13px] pl-e3 pr-e4 text-left text-white [box-shadow:var(--sombra-tarjeta)] hover:brightness-105"
-      style={fondoDegradado(degradado)}
+      className="flex w-full items-center gap-[13px] rounded-[18px] py-[13px] pl-e3 pr-e4 text-left text-white [box-shadow:var(--sombra-tarjeta)] hover:brightness-105 [[data-cocina=si]_&]:bg-[color-mix(in_srgb,var(--su-color)_62%,black)]! [[data-cocina=si]_&]:bg-none!"
+      // En el modo cocina, liso y más oscuro: el blanco encima tiene que leerse con guantes y prisa.
+      style={
+        {
+          ...fondoDegradado(degradado),
+          '--su-color': fondoDegradado(degradado).backgroundColor,
+        } as CSSProperties
+      }
     >
       <span
         aria-hidden

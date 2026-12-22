@@ -556,3 +556,40 @@ test('la letra y el modo cocina guardados se ponen al abrir, antes de entrar', a
   await expect(page.locator('html')).toHaveAttribute('data-letra', 'grande');
   await expect(page.locator('html')).toHaveAttribute('data-cocina', 'si');
 });
+
+test('con el modo cocina, lo que no cuadra también se lee y se toca (0202)', async ({
+  page,
+  request,
+}, info) => {
+  const rosa = await tokenDe(request, ROSA);
+  const nombre = `Dorada ${unico(info)}`;
+  const { productoId } = await ejecutarEnLaApi<{ productoId: string }>(
+    request,
+    rosa,
+    'crear_producto',
+    { nombre, unidad_de_uso: 'kg', factor: 1, cantidad_inicial: 5, precio_centimos: 900 },
+  );
+  await ejecutarEnLaApi(request, rosa, 'apuntar_salida', {
+    producto_id: productoId,
+    cuanto: 300,
+    aunque_no_conste: true,
+  });
+  const bien = async (donde: string) => {
+    await page.waitForLoadState('networkidle');
+    const fallos = (await loQueNoCumple(page)).filter((x) => x.alto > 0);
+    expect(fallos, `${donde}: ${JSON.stringify(fallos, null, 2)}`).toEqual([]);
+  };
+  await entrarConElModoPuesto(page, ROSA);
+  await abrirSinQueSeCaiga(page, `${APP}#/almacen/resumen`);
+  const tarjeta = page.getByRole('region', { name: /no cuadra/ });
+  await expect(tarjeta).toBeVisible();
+  const verTodos = tarjeta.getByRole('button', { name: /^Ver los/ });
+  if (await verTodos.isVisible()) await verTodos.click();
+  await bien('la tarjeta');
+  await tarjeta.getByRole('button', { name: new RegExp(nombre) }).click();
+  const hoja = page.getByRole('dialog');
+  await hoja.getByRole('button', { name: 'Es otra cosa' }).click();
+  await bien('la causa');
+  await hoja.getByRole('button', { name: /Contar lo que hay/ }).click();
+  await bien('la pregunta');
+});

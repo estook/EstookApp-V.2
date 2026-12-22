@@ -42,7 +42,7 @@ function PorWhatsApp(resto: Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'class
   return (
     <a
       {...resto}
-      className="flex w-full items-center gap-[13px] rounded-[20px] py-[13px] pl-e3 pr-e4 text-white [box-shadow:var(--sombra-tarjeta)] hover:brightness-110"
+      className="flex w-full items-center gap-[13px] rounded-[20px] py-[13px] pl-e3 pr-e4 text-white [box-shadow:var(--sombra-tarjeta)] hover:brightness-110 [[data-cocina=si]_&]:bg-[#0a5a2e]! [[data-cocina=si]_&]:bg-none!"
       style={VERDE}
     >
       <span

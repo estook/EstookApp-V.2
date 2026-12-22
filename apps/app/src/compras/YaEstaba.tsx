@@ -146,7 +146,9 @@ export function YaEstaba({
                           }}
                           className={clases(
                             'min-h-toque rounded-[10px] px-[17px] text-[0.875rem] font-bold',
-                            si === valor ? 'text-white' : 'text-texto-suave',
+                            si === valor
+                              ? 'text-white [[data-cocina=si]_&]:bg-[#0a5a2e]! [[data-cocina=si]_&]:bg-none!'
+                              : 'text-texto-suave',
                           )}
                           style={si === valor ? fondoDegradado('contrato') : undefined}
                         >

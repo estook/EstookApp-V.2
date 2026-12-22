@@ -70,6 +70,11 @@
   --t-ref: #ff7d92;
   --t-otro: #a9bccb;
   --sombra-inicial: none;
+  /* La ventana del plato y «Anular la mesa» (0199, 27): su luz, y el naranja de lo que estaba hecho. */
+  --fondo-de-la-hoja: linear-gradient(170deg, #1e2f35 0%, #16232a 45%, #141d2b 100%);
+  --hecho-letra: #ffa552;
+  --hecho-fondo: linear-gradient(100deg, rgba(255, 122, 0, 0.27), rgba(255, 122, 0, 0.09));
+  --hecho-linea: rgba(255, 140, 40, 0.55);
 }
 
 :root[data-tema='tpv-claro'] {
@@ -102,6 +107,10 @@
   --t-ref: #c42c47;
   --t-otro: #4b5d6a;
   --sombra-inicial: 0 2px 12px rgba(0, 0, 0, 0.25);
+  --fondo-de-la-hoja: linear-gradient(170deg, #fffdfa 0%, #ffffff 45%, #f3f6fb 100%);
+  --hecho-letra: #9a4a00;
+  --hecho-fondo: linear-gradient(100deg, #ffe3c7, #fff4e9);
+  --hecho-linea: #ffb066;
 }
 
 /*
@@ -808,4 +817,399 @@
   .llega-el-repartidor svg {
     animation: none;
   }
+}
+
+/*
+ * **La ventana del plato y «Anular la mesa»** (0199, apartado 27; maqueta aprobada el 22-dic:
+ * docs/maquetas/lo-que-no-cuadra-ya-estaba-hecho.html). Se entiende sin leer: la foto del plato arriba, cada
+ * motivo con su color y su dibujo, y en naranja con su llama lo que estaba hecho.
+ */
+.cara-de-la-hoja {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  min-height: 132px;
+  padding: 16px 18px;
+  color: #ffffff;
+}
+.cara-fondo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-color: #1b2427;
+}
+.cara-de-la-hoja::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    0deg,
+    rgba(6, 12, 14, 0.92) 0%,
+    rgba(6, 12, 14, 0.5) 52%,
+    rgba(6, 12, 14, 0.12) 100%
+  );
+}
+.cara-de-la-hoja.de-anular::before {
+  background: linear-gradient(
+    90deg,
+    rgba(92, 16, 12, 0.96) 0%,
+    rgba(120, 26, 18, 0.84) 50%,
+    rgba(150, 40, 26, 0.5) 100%
+  );
+}
+.cara-de-la-hoja.de-anular {
+  min-height: 124px;
+}
+/* En el móvil, más baja: que quepa la mesa entera sin bajar. */
+@media (width < 640px) {
+  .cara-de-la-hoja.de-anular {
+    min-height: 104px;
+  }
+}
+.cara-de-la-hoja h2 {
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
+}
+.cara-numero {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 14px;
+  font-size: calc(22px * var(--escala));
+  font-weight: 800;
+  color: #1a0d00;
+  background: linear-gradient(180deg, #ff9b3f, #ff7a00);
+  box-shadow: 0 8px 18px -8px rgba(255, 122, 0, 0.9);
+}
+.cara-numero.de-anular {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+.cara-estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  font-size: calc(13.5px * var(--escala));
+  font-weight: 600;
+}
+.cara-estado .va {
+  color: #9fd4ff;
+}
+.cara-estado .salio {
+  color: #7fe6ad;
+}
+.cara-estado .espera {
+  color: #ffd08a;
+}
+.cara-estado > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cara-cerrar {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #ffffff;
+  background: rgba(10, 16, 18, 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+/* Nota, Cambiar y Quitar: la puesta, en rojo si quita y en naranja si no. */
+.pestanas-del-plato {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--relieve);
+}
+.pestanas-del-plato button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: calc(14px * var(--escala));
+  font-weight: 700;
+  color: var(--color-texto-suave);
+}
+.pestanas-del-plato button[aria-selected='true'] {
+  color: #1a0d00;
+  background: linear-gradient(180deg, #ff9030, #ff7a00);
+  box-shadow: 0 8px 18px -10px #ff7a00;
+}
+.pestanas-del-plato button.quita[aria-selected='true'] {
+  color: #ffffff;
+  background: linear-gradient(180deg, #d94d40, #bd3024);
+  box-shadow: 0 8px 18px -10px #c4372b;
+}
+
+.rotulo-de-la-hoja {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 24px;
+  margin-bottom: 9px;
+  font-size: calc(16px * var(--escala));
+  font-weight: 800;
+}
+.boton-de-motivo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 15px;
+  text-align: left;
+  font-size: calc(14px * var(--escala));
+  font-weight: 700;
+  line-height: 1.18;
+  background: var(--relieve);
+  box-shadow: inset 0 0 0 1px var(--linea-vidrio);
+}
+.boton-de-motivo i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  color: #ffffff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--mo) 78%, #ffffff), var(--mo));
+}
+.boton-de-motivo[aria-pressed='true'] {
+  color: #ffffff;
+  background: linear-gradient(120deg, var(--mo), color-mix(in srgb, var(--mo) 86%, #000000));
+  box-shadow: 0 10px 22px -12px var(--mo);
+}
+.boton-de-motivo[aria-pressed='true'] i {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.cuanto-estaba-hecho {
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 18px;
+  background: var(--relieve);
+  box-shadow: inset 0 0 0 1px var(--linea-vidrio);
+}
+.cuanto-estaba-hecho > button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 54px;
+  border-radius: 14px;
+  font-size: calc(15px * var(--escala));
+  font-weight: 800;
+  color: var(--color-texto-suave);
+}
+.cuanto-estaba-hecho > .nada-hecho[aria-checked='true'] {
+  color: #ffffff;
+  background: linear-gradient(180deg, #1f8a56, #1a7046);
+  box-shadow: 0 10px 20px -12px #1a7d4c;
+}
+.cuanto-estaba-hecho > .algo-hecho[aria-checked='true'],
+.contador-de-lo-hecho.puesto {
+  color: #1a0d00;
+  background: linear-gradient(180deg, #ffa347, #ff7a00);
+  box-shadow: 0 10px 22px -10px #ff7a00;
+}
+.contador-de-lo-hecho,
+.menos-y-mas {
+  display: flex;
+  align-items: center;
+  border-radius: 14px;
+  font-weight: 800;
+}
+.contador-de-lo-hecho {
+  flex: 1.6;
+  justify-content: center;
+  color: var(--color-texto-suave);
+}
+.contador-de-lo-hecho button,
+.menos-y-mas button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 46px;
+}
+.contador-de-lo-hecho button:disabled,
+.menos-y-mas button:disabled {
+  opacity: 0.35;
+}
+.contador-de-lo-hecho b,
+.menos-y-mas b {
+  min-width: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.menos-y-mas {
+  margin-right: 7px;
+  background: var(--relieve-fuerte);
+}
+
+/* La mesa entera: los platos con su foto; lo hecho, encendido. */
+.plato-que-pudo-hacerse {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 64px;
+  border-radius: 17px;
+  background: var(--relieve);
+  box-shadow: inset 0 0 0 1px var(--linea-vidrio);
+}
+.plato-que-pudo-hacerse > .marca {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  gap: 11px;
+  min-width: 0;
+  padding: 7px 9px 7px 7px;
+  border-radius: 17px;
+  text-align: left;
+}
+.plato-que-pudo-hacerse .como-va {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  font-size: calc(12.5px * var(--escala));
+  font-weight: 700;
+  color: var(--color-texto-tenue);
+}
+.plato-que-pudo-hacerse .redondel {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: transparent;
+  box-shadow: inset 0 0 0 2px var(--linea-vidrio-fuerte);
+}
+.plato-que-pudo-hacerse.hecho {
+  background: var(--hecho-fondo);
+  box-shadow: inset 0 0 0 1.5px var(--hecho-linea);
+}
+.plato-que-pudo-hacerse.hecho .como-va {
+  color: var(--hecho-letra);
+}
+.plato-que-pudo-hacerse.hecho .redondel {
+  color: #1a0d00;
+  background: linear-gradient(180deg, #ffa347, #ff7a00);
+  box-shadow: 0 6px 14px -6px #ff7a00;
+}
+.cuantos-son {
+  position: absolute;
+  right: -6px;
+  top: -5px;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--color-fondo);
+  background: var(--color-texto);
+}
+.todo-o-nada {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: -6px 0;
+  padding: 0 13px;
+  border-radius: 99px;
+  font-size: calc(13.5px * var(--escala));
+  font-weight: 800;
+  color: var(--hecho-letra);
+  background: var(--hecho-fondo);
+}
+
+.boton-que-quita {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  border-radius: 18px;
+  font-size: calc(17px * var(--escala));
+  font-weight: 800;
+  color: #ffffff;
+  background: linear-gradient(180deg, #d94d40, #bd3024);
+  box-shadow:
+    0 16px 30px -16px #bd3024,
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.boton-que-quita .a-merma {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px 5px 8px;
+  border-radius: 99px;
+  font-size: calc(13.5px * var(--escala));
+  background: rgba(0, 0, 0, 0.28);
+}
+.boton-que-quita .a-merma svg {
+  color: #ffc48a;
+}
+.boton-que-quita:disabled {
+  color: var(--color-texto-tenue);
+  background: var(--relieve);
+  box-shadow: inset 0 0 0 1px var(--linea-vidrio);
+}
+.boton-que-quita:disabled .a-merma {
+  background: none;
+}
+.boton-que-quita:disabled .a-merma svg {
+  color: inherit;
+}
+.era-de-otra-mesa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  font-size: calc(14.5px * var(--escala));
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(110deg, #2872b3, #1f5f9c);
+}
+.era-de-otra-mesa i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.2);
 }

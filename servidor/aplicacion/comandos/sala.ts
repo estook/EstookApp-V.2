@@ -14,7 +14,6 @@ import {
   loQueFaltaPorElegir,
   losPasesQueSalenAlMandar,
   elNombreDelPase,
-  loQueDebiaGastarse,
   loQueQuedaEnPalabras,
   laCocinaLoTieneAun,
   quedaAlgoPorServir,
@@ -27,9 +26,8 @@ import { lasSeccionesDeLosMenus, losPlatosDelDia } from '../menus.ts';
 import { tocarElServicio } from '../al-segundo.ts';
 import { alPapelSinPararElServicio, elNombreDeQuien } from '../impresion.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
-import { elProductoBloqueado, loQueHay } from '../almacen.ts';
+import { aMermaLoHecho, type LoHechoDeUnaLinea } from '../lo-vendido.ts';
 import { loServidoDelLocal, laSalaMarca } from '../servido.ts';
-import { apuntarUnaMerma } from './merma.ts';
 import { comoLista } from '../listas.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
 import { aprobarConElPin, usarLaAprobacion } from '../aprobaciones.ts';
@@ -98,6 +96,20 @@ async function siYaEstaCobrado(contexto: Contexto, lineaId: string): Promise<voi
         'Ese plato ya está cobrado: no se quita ni se cambia. Si hay que devolverlo, se hace desde Tickets, con su ticket.',
     });
   }
+}
+
+/** Las líneas de una cuenta ya cobradas. Se mira como el sistema: quien la anula quizá no ve la caja. */
+async function lasYaCobradas(contexto: Contexto, cuentaId: string): Promise<ReadonlySet<string>> {
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ id: string }[]>`
+      select cl.linea_id::text as id
+        from estook.cobro_de_linea cl
+        join estook.linea_de_cuenta l on l.id = cl.linea_id
+       where l.cuenta_id = ${cuentaId}::uuid
+    `,
+  );
+  return new Set(filas.map((f) => f.id));
 }
 
 /** Euros para un mensaje: «12,50 €». */
@@ -827,10 +839,41 @@ export const cambiarPlatoDeLaMesa = comando<EntradaCambiarPlato, { lineaId: stri
   },
 });
 
+/**
+ * **Cuánto estaba hecho** de cada plato (0199, 27), al quitarlo o al anular la mesa: lo hecho y no cobrado
+ * va a merma. Un TPV de antes no lo dice, y entonces se quita como siempre, sin apuntar nada.
+ */
+const loQueEstabaHecho = z
+  .array(z.object({ linea_id: id, cuantas: z.number().int().min(0).max(9999) }).strict())
+  .max(500)
+  .optional();
+
+/** Lo dicho por el TPV, solo de los platos que son y nunca más de los que hay. */
+function loHechoDe(
+  lineas: readonly FilaDeLinea[],
+  dicho: z.infer<typeof loQueEstabaHecho>,
+): readonly LoHechoDeUnaLinea[] {
+  if (dicho === undefined) return [];
+  const cuantas = new Map(dicho.map((d) => [d.linea_id.toLowerCase(), d.cuantas]));
+  return lineas
+    .filter((l) => l.plato_id !== null && l.mandada_en !== null)
+    .map((l) => ({ linea: l, cuantas: Math.min(cuantas.get(l.id) ?? 0, l.cantidad) }));
+}
+
+/** En lo que ha pasado en la mesa: qué estaba hecho, «2 Dorada a la brasa». Sin nada, no se dice. */
+function loHechoParaElHistorial(hecho: readonly LoHechoDeUnaLinea[]): { hecho?: string[] } {
+  const conAlgo = hecho.filter((h) => h.cuantas > 0);
+  return conAlgo.length === 0
+    ? {}
+    : { hecho: conAlgo.map((h) => `${String(h.cuantas)} ${h.linea.nombre}`) };
+}
+
 export const entradaQuitarPlato = z
   .object({
     linea_id: id,
     motivo: z.string().trim().min(3).max(300).optional(),
+    /** Ya mandado: cuánto estaba hecho, suyo o de los platos de su menú. */
+    hechas: loQueEstabaHecho,
     /**
      * Ya en cocina, si quien lo quita no puede solo: el PIN del encargado que lo aprueba,
      * tecleado en el mismo aparato (Anexo 3.4, 0107).
@@ -840,7 +883,10 @@ export const entradaQuitarPlato = z
   .strict();
 export type EntradaQuitarPlato = z.infer<typeof entradaQuitarPlato>;
 
-export const quitarPlato = comando<EntradaQuitarPlato, { lineaId: string; borrado: boolean }>({
+export const quitarPlato = comando<
+  EntradaQuitarPlato,
+  { lineaId: string; borrado: boolean; aMerma: number }
+>({
   nombre: 'quitar_plato',
   entrada: entradaQuitarPlato,
   exige: 'accion.tomar_nota',
@@ -861,7 +907,7 @@ export const quitarPlato = comando<EntradaQuitarPlato, { lineaId: string; borrad
          where (id = ${linea.id}::uuid or parte_de = ${linea.id}::uuid) and mandada_en is null
       `;
       await tocarElServicio(contexto, localId);
-      return { lineaId: linea.id, borrado: true };
+      return { lineaId: linea.id, borrado: true, aMerma: 0 };
     }
 
     // Ya en cocina: con motivo, y lo quita un jefe (Roles 1.12). Puede estar en la plancha.
@@ -893,32 +939,43 @@ export const quitarPlato = comando<EntradaQuitarPlato, { lineaId: string; borrad
         pin: entrada.pin_del_encargado,
       });
     }
+    // Lo suyo, y lo de dentro si es un menú: lo que se quita con él.
+    const suyas = (await losPlatos(contexto, [linea.cuenta_id])).filter(
+      (l) => (l.id === linea.id || l.parte_de === linea.id) && l.quitada_en === null,
+    );
+    const hecho = loHechoDe(suyas, entrada.hechas);
+    const conAlgoHecho = hecho.filter((h) => h.cuantas > 0).map((h) => h.linea.id);
     await contexto.sql`
       update estook.linea_de_cuenta
          set quitada_en = ${contexto.ahora.toISOString()}::timestamptz,
              quitada_por = ${contexto.personaId}::uuid,
              motivo_de_quitar = ${entrada.motivo},
-             aprobacion_id = ${aprobacionId}::uuid
+             aprobacion_id = ${aprobacionId}::uuid,
+             estaba_hecho = case when ${entrada.hechas === undefined} then estaba_hecho
+                                 else id = any (${comoLista(conAlgoHecho)}::text::uuid[]) end
        where (id = ${linea.id}::uuid or parte_de = ${linea.id}::uuid) and quitada_en is null
     `;
     if (aprobacionId !== null) await usarLaAprobacion(contexto, aprobacionId);
     // Si era lo último que faltaba de su pase, el pase ha salido.
     if (linea.pase !== null) await rehacerElFueraDelPase(contexto, linea.cuenta_id, linea.pase);
+    const [cuenta] = await lasCuentas(contexto, localId, [linea.cuenta_id]);
+    const aMerma = await aMermaLoHecho(contexto, localId, hecho, {
+      motivo: 'hecho_y_no_cobrado',
+      donde: cuenta === undefined ? 'Quitado de la cuenta' : elTituloDeLaCuenta(cuenta),
+    });
     await avisar(contexto, localId, 'quitar_plato', linea.cuenta_id, {
       plato: linea.nombre,
       motivo: entrada.motivo,
       salio: linea.salio_en !== null,
+      ...loHechoParaElHistorial(hecho),
       ...(aprobacionId === null ? {} : { aprobacion: aprobacionId }),
     });
     // En papel (T5 · 1): ANULADO, para que nadie cocine lo que ya no va. Lo que ya salió, no.
     if (linea.salio_en === null) {
       const quien = await elNombreDeQuien(contexto);
-      const susPlatos = (await losPlatos(contexto, [linea.cuenta_id]))
-        .filter((l) => l.id === linea.id || l.parte_de === linea.id)
-        .map((l) => l.id);
       await alPapelSinPararElServicio(contexto, localId, linea.cuenta_id, {
         que: 'anulado',
-        lineaIds: susPlatos,
+        lineaIds: suyas.map((l) => l.id),
         motivo: entrada.motivo,
         quien:
           quien === null
@@ -926,7 +983,7 @@ export const quitarPlato = comando<EntradaQuitarPlato, { lineaId: string; borrad
             : `Lo quita ${quien}${aprobacionId === null ? '' : ' · lo aprueba un encargado'}`,
       });
     }
-    return { lineaId: linea.id, borrado: false };
+    return { lineaId: linea.id, borrado: false, aMerma };
   },
 });
 
@@ -1223,7 +1280,10 @@ export const cambiarUnPlato = comando<EntradaCambiarUnPlato, SalidaCambiarUnPlat
     const [cuenta] = await lasCuentas(contexto, localId, [linea.cuenta_id]);
     const deLaMesa = cuenta === undefined ? '' : `${elTituloDeLaCuenta(cuenta)} · `;
     const aMerma = estabaHecho
-      ? await aMermaLoQueLlevaba(contexto, localId, linea, `${deLaMesa}${antes} → ${nueva.nombre}`)
+      ? await aMermaLoHecho(contexto, localId, [{ linea, cuantas: linea.cantidad }], {
+          motivo: 'cambio_del_cliente',
+          donde: `${deLaMesa}Cambiado por ${nueva.nombre}`,
+        })
       : 0;
 
     await avisar(contexto, localId, 'cambiar_un_plato', linea.cuenta_id, {
@@ -1249,48 +1309,6 @@ export const cambiarUnPlato = comando<EntradaCambiarUnPlato, SalidaCambiarUnPlat
     return { lineaId: nueva.id, estabaHecho, aMerma };
   },
 });
-
-/**
- * **Lo que llevaba un plato cambiado que ya estaba hecho, a merma** (0132): cada producto de su
- * ficha, por las raciones del plato, con «Cambio del cliente». Nunca más de lo que hay (lo que
- * no tiene existencias no se apunta), y solo si quien lo cambia puede apuntar mermas (el
- * camarero puede de fábrica): el cambio no se para por esto. El plato cambiado queda apuntado
- * igual, con «estaba hecho».
- */
-async function aMermaLoQueLlevaba(
-  contexto: Contexto,
-  localId: string,
-  linea: FilaDeLinea,
-  detalle: string,
-): Promise<number> {
-  if (linea.plato_id === null) return 0;
-  const puede = await loQuePuede(contexto, localId, ['accion.registrar_merma']);
-  if (!puede.editar('accion.registrar_merma')) return 0;
-  const elLibro = await elLibroDelLocal(contexto, localId, false);
-  const receta = elLibro.recetaDelPlato.get(linea.plato_id);
-  if (receta === undefined || receta.lineas.length === 0) return 0;
-  const lleva = loQueDebiaGastarse(
-    [{ lineas: receta.lineas, raciones: linea.cantidad, racionesDeLaReceta: receta.raciones }],
-    elLibro.libro,
-  );
-  let apuntados = 0;
-  for (const [productoId, cuanto] of lleva) {
-    if (cuanto <= 0) continue;
-    const producto = await elProductoBloqueado(contexto, productoId);
-    const hay = await loQueHay(contexto, producto.id);
-    const sale = Math.min(cuanto, Number(hay.cantidad));
-    if (!(sale > 0)) continue;
-    await apuntarUnaMerma(contexto, producto, {
-      cuanto: sale,
-      motivo: 'cambio_del_cliente',
-      detalle: detalle.slice(0, 400),
-      costeMilesimas: hay.coste,
-      origen: 'sala',
-    });
-    apuntados += 1;
-  }
-  return apuntados;
-}
 
 // ═══ Mandar y marchar ══════════════════════════════════════════════════════════
 
@@ -1920,9 +1938,19 @@ export const liberarMesa = comando<EntradaLiberarMesa, { cuentaId: string }>({
   },
 });
 
-export const anularMesa = comando<{ cuenta_id: string; motivo: string }, { cuentaId: string }>({
+export const entradaAnularMesa = z
+  .object({
+    cuenta_id: id,
+    motivo: z.string().trim().min(3).max(300),
+    /** De lo mandado y sin cobrar, cuánto estaba hecho (0199, 27). */
+    hechas: loQueEstabaHecho,
+  })
+  .strict();
+export type EntradaAnularMesa = z.infer<typeof entradaAnularMesa>;
+
+export const anularMesa = comando<EntradaAnularMesa, { cuentaId: string; aMerma: number }>({
   nombre: 'anular_mesa',
-  entrada: z.object({ cuenta_id: id, motivo: z.string().trim().min(3).max(300) }).strict(),
+  entrada: entradaAnularMesa,
   exige: 'accion.quitar_de_cocina',
   enElTpv: 'solo',
 
@@ -1930,9 +1958,20 @@ export const anularMesa = comando<{ cuenta_id: string; motivo: string }, { cuent
     const localId = elLocalDelServicio(contexto);
     const cuenta = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
     // Lo que está en cocina o en la barra sin salir: sale ANULADO en papel (T5 · 1).
-    const enMarcha = (await losPlatos(contexto, [cuenta.id])).filter(
-      (l) => l.mandada_en !== null && l.quitada_en === null && l.salio_en === null,
+    const mandadas = (await losPlatos(contexto, [cuenta.id])).filter(
+      (l) => l.mandada_en !== null && l.quitada_en === null,
     );
+    const enMarcha = mandadas.filter((l) => l.salio_en === null);
+    // **Lo ya cobrado no**: eso baja con su cobro, y contaría dos veces.
+    const cobradas = await lasYaCobradas(contexto, cuenta.id);
+    const hecho = loHechoDe(
+      mandadas.filter((l) => !cobradas.has(l.id) && !cobradas.has(l.parte_de ?? '')),
+      entrada.hechas,
+    );
+    const aMerma = await aMermaLoHecho(contexto, localId, hecho, {
+      motivo: 'hecho_y_no_cobrado',
+      donde: `${elTituloDeLaCuenta(cuenta)}, anulada`,
+    });
     await contexto.sql`
       update estook.cuenta
          set anulada_en = ${contexto.ahora.toISOString()}::timestamptz,
@@ -1940,14 +1979,17 @@ export const anularMesa = comando<{ cuenta_id: string; motivo: string }, { cuent
              motivo_de_anular = ${entrada.motivo}
        where id = ${cuenta.id}::uuid
     `;
-    await avisar(contexto, localId, 'anular_mesa', cuenta.id, { motivo: entrada.motivo });
+    await avisar(contexto, localId, 'anular_mesa', cuenta.id, {
+      motivo: entrada.motivo,
+      ...loHechoParaElHistorial(hecho),
+    });
     await alPapelSinPararElServicio(contexto, localId, cuenta.id, {
       que: 'anulado',
       lineaIds: enMarcha.map((l) => l.id),
       motivo: entrada.motivo,
       quien: null,
     });
-    return { cuentaId: cuenta.id };
+    return { cuentaId: cuenta.id, aMerma };
   },
 });
 

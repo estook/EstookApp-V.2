@@ -1727,3 +1727,6 @@
 359. **El día en que algo se apunta no es el día en que pasó.** El precio de una compra se guardaba desde el día en que se registraba. Con las compras al día daba
      igual; al poner al día una semana entera el domingo, la primera que se apuntaba parecía «de hoy» y las siguientes, viejas: quedaba el precio del lunes y no
      el del viernes. Las pruebas de atrasos registraban un solo papel. **Lo que llega con retraso se prueba con varios y en desorden.**
+360. **Una ventana hecha a mano no gana a una hoja del navegador.** El PIN del encargado se pintaba con un número de capa muy alto, pero la hoja del plato la abre el
+     navegador en su propia capa, por encima de todas: el PIN quedaba detrás y no se podía tocar, y con el teclado del ordenador sí iba, así que nadie lo vio. Ahora
+     se abre igual que las hojas. **Lo que se abre encima de otra ventana se prueba tocándolo**, y no solo mirando que exista.

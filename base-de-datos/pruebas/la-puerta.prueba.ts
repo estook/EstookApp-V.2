@@ -485,6 +485,8 @@ describe('servicio', () => {
     expect(losDatos<{ borrado: boolean }>(await quitar(base.pinDe(ROSA, 'bar-centro')))).toEqual({
       lineaId: linea,
       borrado: false,
+      // No dijo que estuviera hecho: nada a merma (0199, 27).
+      aMerma: 0,
     });
 
     const { rows } = await base.bd.query<{

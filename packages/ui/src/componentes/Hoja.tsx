@@ -53,6 +53,11 @@ interface DeLaHoja extends Comunes {
    * misma hoja con otro paso, y la flecha vuelve al de antes.
    */
   readonly alVolver?: () => void;
+  /**
+   * **Su propia cabecera**, en vez del título con la «X» (0199, 27): la foto del plato en Estook TPV. Lleva
+   * dentro su botón de cerrar; el `titulo` sigue siendo el nombre de la hoja para quien no ve.
+   */
+  readonly cabecera?: ReactNode;
 }
 
 function useDialogo(abierta: boolean, alCerrar: () => void) {
@@ -134,6 +139,7 @@ export function Hoja({
   acciones,
   enMedio = false,
   alVolver,
+  cabecera,
 }: DeLaHoja) {
   const dialogo = useDialogo(abierta, alCerrar);
 
@@ -191,14 +197,23 @@ export function Hoja({
                   ? 'md:max-w-[32.5rem]'
                   : 'md:max-w-[40rem]',
             'anima-sube',
+            // Con su cabecera: la foto se recorta en las esquinas, y el fondo puede llevar su luz.
+            cabecera !== undefined && 'overflow-hidden bg-[image:var(--fondo-de-la-hoja,none)]',
           )}
         >
-          <Cabecera titulo={titulo} alCerrar={alCerrar} acciones={acciones} alVolver={alVolver} />
+          {cabecera ?? (
+            <Cabecera titulo={titulo} alCerrar={alCerrar} acciones={acciones} alVolver={alVolver} />
+          )}
           <div className="flex-1 overflow-y-auto px-e4 pb-e4">{children}</div>
           {pie !== undefined && (
             // `pb-[env(safe-area-inset-bottom)]` para que en un iPhone los
             // botones no queden debajo de la barra del sistema.
-            <footer className="border-t border-borde px-e4 py-e3 pb-[calc(var(--spacing-e3)+env(safe-area-inset-bottom))]">
+            <footer
+              className={clases(
+                'px-e4 py-e3 pb-[calc(var(--spacing-e3)+env(safe-area-inset-bottom))]',
+                cabecera === undefined && 'border-t border-borde',
+              )}
+            >
               {pie}
             </footer>
           )}

@@ -846,6 +846,40 @@ describe('un solo rojo, con su porqué (0169)', () => {
   });
 });
 
+describe('anular con algo ya cobrado (0199, 27)', () => {
+  it('lo cobrado baja con su cobro: no va también a merma', async () => {
+    const cuenta = await abrir(6);
+    const [canas, croquetas] = await mandar(cuenta, [
+      { nombre: 'Caña', cantidad: 2 },
+      { nombre: 'Croquetas' },
+    ]);
+    losDatos(
+      await cobrar({
+        cuenta_id: cuenta,
+        que: 'platos',
+        lineas: [canas],
+        cantidades: { [canas ?? '']: 1 },
+        importe: 250,
+      }),
+    );
+    losDatos(
+      await api.ejecutar(await enLaCaja(ROSA), 'anular_mesa', {
+        cuenta_id: cuenta,
+        motivo: 'Se fueron sin pagar',
+        hechas: [canas, croquetas].map((linea_id) => ({ linea_id, cuantas: 1 })),
+      }),
+    );
+    const { rows } = await base.bd.query<{ nombre: string; hechas: number | null }>(
+      'select nombre, hechas from estook.linea_de_cuenta where cuenta_id = $1 order by nombre',
+      [cuenta],
+    );
+    expect(rows).toEqual([
+      { nombre: 'Caña', hechas: null },
+      { nombre: 'Croquetas', hechas: 1 },
+    ]);
+  });
+});
+
 describe('liberar con algo por servir (0170)', () => {
   /** Lo que tiene la mesa en la base: si está libre, si la cocina la dejó, y cada pase y plato. */
   const enLaBase = async (cuenta: string) => {

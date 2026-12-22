@@ -56,6 +56,10 @@ export interface LineaALaVista {
    * pagadas». Sin él, nada pagado.
    */
   readonly pagadas?: number;
+  /** El menú del que es, por su línea: para saber qué lleva un menú al quitarlo (0199, 27). */
+  readonly parteDe?: string | null;
+  /** Quitado: cuántas estaban hechas. Nulo, no se preguntó; sin él, la API es de antes (0199, 27). */
+  readonly hechas?: number | null;
 }
 
 /** El último grupo de la cuenta (0185, 5.4): los cafés, las copas y los licores. */
@@ -82,6 +86,15 @@ export interface GrupoDeLaCuenta {
   readonly titulo: string;
   readonly como: ComoVaElPase | null;
   readonly lineas: readonly LineaALaVista[];
+}
+
+/** Los platos de dentro de un menú, para preguntar qué estaba hecho al quitarlo entero (0199, 27). */
+export function losDeDentro(
+  grupos: readonly { readonly lineas: readonly LineaALaVista[] }[],
+  linea: LineaALaVista,
+): readonly LineaALaVista[] {
+  if (!linea.esMenu) return [];
+  return grupos.flatMap((x) => x.lineas).filter((l) => l.parteDe === linea.id);
 }
 
 /** «Patatas · doble de queso», «120 g»: lo elegido y lo que pesó, o nada. */
@@ -119,6 +132,9 @@ export function deLaApi(
     estado: p.estado,
     cambioDe: p.cambioDe ?? null,
     servida: p.servidoEnSala === true,
+    parteDe: p.parteDe,
+    // Sin decirlo, la API es de antes y no sabe de lo hecho: no se le pregunta ni se le manda.
+    ...(p.hechas === undefined ? {} : { hechas: p.hechas }),
   };
 }
 

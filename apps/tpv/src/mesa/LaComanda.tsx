@@ -19,8 +19,9 @@ import {
 import type { LaMesa } from '../datos/tipos.ts';
 import { cambiarLinea, quitarLinea, type Borrador } from '../logica/comanda.ts';
 import type { ElIvaPlegado as ElIvaDeLaCuenta } from '../logica/elIva.ts';
-import { elPase, type LineaALaVista } from '../logica/laCuenta.ts';
+import { elPase, losDeDentro, type LineaALaVista } from '../logica/laCuenta.ts';
 import type { ComoVaElGrupo, PaseDeLaComanda } from '../logica/laComanda.ts';
+import { loQueEstabaHecho } from '../logica/loHecho.ts';
 import { comensales, cuantoLlevan, eurosConSimbolo, laHora, losNombres } from '../logica/texto.ts';
 import { Avatar } from '../inicio/Avatar.tsx';
 import { ElPlato } from './LaCuenta.tsx';
@@ -334,6 +335,7 @@ export function LasLineasDeLaComanda({
       {tocada !== null && (
         <ElPlato
           linea={tocada}
+          suyos={losDeDentro(grupos, tocada)}
           borrador={borrador}
           alCambiarElBorrador={alCambiarElBorrador}
           porPases={porPases}
@@ -355,6 +357,9 @@ function LoDeDebajo({ l }: { readonly l: LineaALaVista }) {
   if (l.nota !== null) partes.push({ texto: l.nota, clase: '' });
   if (l.quitada !== null) {
     partes.push({ texto: `Quitado${l.quitada === '' ? '' : `: ${l.quitada}`}`, clase: '' });
+    // Lo que ya estaba hecho y se fue a merma (0199, 27).
+    const hecho = loQueEstabaHecho(l);
+    if (hecho !== null) partes.push({ texto: hecho, clase: 'text-[var(--hecho-letra)]' });
   } else {
     if (l.lleva.length > 0) {
       partes.push({ texto: `⚠ Lleva ${losNombres(l.lleva).toLowerCase()}`, clase: 'text-mal' });

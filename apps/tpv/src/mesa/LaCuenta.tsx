@@ -1,14 +1,50 @@
 import { useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { puedeEditar } from '@estook/permisos';
+import {
+  IconoBorrar,
+  IconoCandado,
+  IconoComiendo,
+  IconoCuaderno,
+  IconoDevolver,
+  IconoHecho,
+  IconoModoCocina,
+  IconoMover,
+  IconoReloj,
+  IconoRefresco,
+  type Icono,
+} from '@estook/iconos';
 import { Boton, CAJA, Envoltorio, ErrorEnCristiano, Hoja } from '@estook/ui';
-import { usarAcciones } from '../ganchos/usarLaSala.ts';
+import {
+  usarAcciones,
+  usarAlSegundo,
+  usarLaCarta,
+  usarLasImpresoras,
+} from '../ganchos/usarLaSala.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { LoApruebaUnEncargado } from './LoApruebaUnEncargado.tsx';
 import { CambiarElPlato } from './CambiarElPlato.tsx';
 import { cambiarLinea, quitarLinea, type Borrador } from '../logica/comanda.ts';
-import { elPase, type GrupoDeLaCuenta, type LineaALaVista } from '../logica/laCuenta.ts';
+import {
+  elPase,
+  losDeDentro,
+  type GrupoDeLaCuenta,
+  type LineaALaVista,
+} from '../logica/laCuenta.ts';
+import { comoSeVenLosPlatos, SIN_FOTO_NI_COLOR } from '../logica/comoSeVeElPlato.ts';
+import {
+  comoSeManda,
+  cuantasHechas,
+  elMotivoDicho,
+  ERA_DE_OTRA_MESA,
+  lasQueVienenHechas,
+  loQueEstabaHecho,
+  MOTIVOS_DE_QUITAR,
+  siSePregunta,
+} from '../logica/loHecho.ts';
 import { euros, laHora, losNombres } from '../logica/texto.ts';
+import { LaCabeceraDelPlato } from './LaCabeceraDelPlato.tsx';
+import { CuantoEstabaHecho, ElBotonQueQuita, LaListaDeLoHecho, PorQue } from './LoHecho.tsx';
 import { Pagado } from './Pagado.tsx';
 
 /**
@@ -142,6 +178,7 @@ export function LaCuenta({
                 {l.quitada !== null && (
                   <span className="text-secundario">
                     Quitado{l.quitada === '' ? '' : `: ${l.quitada}`}
+                    {loQueEstabaHecho(l) !== null && ` · ${loQueEstabaHecho(l) ?? ''}`}
                   </span>
                 )}
                 {l.quitada === null && l.pagadas !== undefined && l.pagadas > 0 && (
@@ -206,6 +243,7 @@ export function LaCuenta({
       {tocada !== null && (
         <ElPlato
           linea={tocada}
+          suyos={losDeDentro(grupos, tocada)}
           borrador={borrador}
           alCambiarElBorrador={alCambiarElBorrador}
           porPases={porPases}
@@ -223,6 +261,7 @@ const EJEMPLO_DE_NOTA = 'Lo que necesite la cocina: sin cebolla, poco hecho, el 
 
 export function ElPlato({
   linea,
+  suyos = [],
   borrador,
   alCambiarElBorrador,
   porPases,
@@ -230,6 +269,8 @@ export function ElPlato({
   alCerrar,
 }: {
   readonly linea: LineaALaVista;
+  /** Si es un menú, sus platos. */
+  readonly suyos?: readonly LineaALaVista[];
   readonly borrador: Borrador;
   readonly alCambiarElBorrador: (b: Borrador) => void;
   readonly porPases: boolean;
@@ -253,6 +294,13 @@ export function ElPlato({
   const [haciendo, setHaciendo] = useState(false);
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
   const [pidiendo, setPidiendo] = useState(false);
+  const carta = usarLaCarta();
+  const comoSeVen = comoSeVenLosPlatos(carta.data);
+  // ── Quitarlo: por qué, y cuánto estaba hecho (0199, 27) ──
+  const cocinaEnPapel = usarLasImpresoras(usarAlSegundo()).data?.cocinaSaleEn === 'papel';
+  const [porQue, setPorQue] = useState('');
+  const [escrito, setEscrito] = useState('');
+  const [tocadas, setTocadas] = useState<ReadonlyMap<string, number>>(new Map());
   const esMenu = enElBorrador?.menuId != null;
   // Los pases abiertos (0163), y el suyo aunque ya no lo esté, para que se vea dónde estaba.
   const opcionesDePase = [...new Set([...pases, linea.pase ?? 1])].sort((a, b) => a - b);
@@ -340,22 +388,108 @@ export function ElPlato({
 
   // Ya en la API: guardado sin mandar, o en cocina.
   const enCocina = !linea.guardada;
+  /** Lo que pudo hacerse: él o, si es un menú, sus platos. */
+  const pudieron = (linea.esMenu ? suyos.filter((l) => l.quitada === null) : [linea]).filter(
+    (l) => siSePregunta(l) !== 'no',
+  );
+  const deOtraMesa = porQue === ERA_DE_OTRA_MESA;
+  const deEntrada = (l: LineaALaVista) => tocadas.get(l.id) ?? lasQueVienenHechas(l, cocinaEnPapel);
+  const hechas = new Map(
+    pudieron.map((l) => [l.id, deOtraMesa ? 0 : Math.min(deEntrada(l) ?? 0, l.cantidad)]),
+  );
+  // Un plato con la cocina en papel: Estook no sabe si salió, y lo dice quien lo quita.
+  const sinContestar = !linea.esMenu && !deOtraMesa && pudieron.some((l) => deEntrada(l) === null);
+  const motivoDeQuitar = elMotivoDicho(porQue, escrito);
+  const quitar = (motivoDicho: string) => ({
+    linea_id: linea.id,
+    motivo: motivoDicho,
+    ...comoSeManda(hechas),
+  });
+
+  // **En lugar de la hoja, y no debajo**: la hoja va por encima de todo lo demás de la página, y con ella
+  // abierta el PIN no se veía.
+  if (pidiendo && motivoDeQuitar !== null) {
+    return (
+      <LoApruebaUnEncargado
+        que={`Quitar ${String(linea.cantidad)} ${linea.nombre}`}
+        pide={yo.nombre}
+        motivo={motivoDeQuitar}
+        alCancelar={() => {
+          setPidiendo(false);
+        }}
+        alAprobar={async (pin) => {
+          const hecho = await ejecutar('quitar_plato', {
+            ...quitar(motivoDeQuitar),
+            pin_del_encargado: pin,
+          });
+          if (!hecho.ok) return hecho.error;
+          setPidiendo(false);
+          alCerrar();
+          return null;
+        }}
+      />
+    );
+  }
+
   return (
-    <Hoja abierta alCerrar={alCerrar} titulo={`${linea.cantidad} ${linea.nombre}`}>
-      <div className="flex flex-col gap-e4 pt-e2 pb-e4">
-        <div className="flex gap-e2" role="tablist" aria-label="Qué hacer con el plato">
+    <Hoja
+      abierta
+      ajustada
+      alCerrar={alCerrar}
+      titulo={`${linea.cantidad} ${linea.nombre}`}
+      cabecera={
+        <LaCabeceraDelPlato
+          nombre={linea.nombre}
+          cantidad={linea.cantidad}
+          seVe={comoSeVen.get(linea.platoId ?? '') ?? SIN_FOTO_NI_COLOR}
+          estado={<ComoVa linea={linea} />}
+          alCerrar={alCerrar}
+        />
+      }
+      {...(modo === 'quitar'
+        ? {
+            pie: (
+              <>
+                <ElBotonQueQuita
+                  texto="Quitar"
+                  aMerma={cuantasHechas(hechas)}
+                  apagado={enCocina && (motivoDeQuitar === null || sinContestar)}
+                  haciendo={haciendo}
+                  alPulsar={() => {
+                    if (!enCocina) void hacer('quitar_plato', { linea_id: linea.id });
+                    else if (motivoDeQuitar === null) return;
+                    // Quien no puede quitarlo solo lo pide, y lo aprueba un encargado (0107).
+                    else if (esJefe) void hacer('quitar_plato', quitar(motivoDeQuitar));
+                    else setPidiendo(true);
+                  }}
+                />
+                {enCocina && !esJefe && (
+                  <p className="mt-e2 flex items-center justify-center gap-[6px] text-secundario font-semibold text-texto-suave">
+                    <IconoCandado size={15} aria-hidden />
+                    Con el PIN de un encargado
+                  </p>
+                )}
+              </>
+            ),
+          }
+        : {})}
+    >
+      <div className="flex flex-col gap-[18px] pt-e4">
+        <div className="pestanas-del-plato" role="tablist" aria-label="Qué hacer con el plato">
           {!sinNota && (
             <Pestana
+              icono={IconoCuaderno}
               puesta={modo === 'cambiar'}
               onClick={() => {
                 setModo('cambiar');
               }}
             >
-              La nota
+              Nota
             </Pestana>
           )}
           {linea.salio && (
             <Pestana
+              icono={IconoDevolver}
               puesta={modo === 'devolver'}
               onClick={() => {
                 setModo('devolver');
@@ -367,6 +501,7 @@ export function ElPlato({
           {/* **Cambiar por otro** (0132): sin PIN. Un menú entero no: se cambia su plato. */}
           {!linea.esMenu && linea.platoId !== null && (
             <Pestana
+              icono={IconoMover}
               puesta={modo === 'otro'}
               onClick={() => {
                 setModo('otro');
@@ -376,6 +511,8 @@ export function ElPlato({
             </Pestana>
           )}
           <Pestana
+            icono={IconoBorrar}
+            quita
             puesta={modo === 'quitar'}
             onClick={() => {
               setModo('quitar');
@@ -454,81 +591,44 @@ export function ElPlato({
           </>
         )}
 
-        {modo === 'quitar' &&
-          (enCocina ? (
-            <>
-              <Envoltorio
-                id="motivo-de-quitar"
-                etiqueta="¿Por qué se quita?"
-                ayuda={
-                  !esJefe
-                    ? 'Ya está mandado: lo aprueba un encargado con su PIN, aquí mismo.'
-                    : linea.destino === 'cocina'
-                      ? 'Ya está en cocina: la cocina lo verá ANULADO.'
-                      : 'Ya está mandado: queda apuntado con su motivo.'
-                }
-              >
-                <input
-                  id="motivo-de-quitar"
-                  className={CAJA}
-                  maxLength={300}
-                  placeholder="No lo pidieron, se equivocó de mesa…"
-                  value={motivo}
-                  onChange={(e) => {
-                    setMotivo(e.target.value);
+        {modo === 'quitar' && enCocina && (
+          <>
+            <PorQue
+              motivos={MOTIVOS_DE_QUITAR}
+              elegido={porQue}
+              escrito={escrito}
+              alElegir={setPorQue}
+              alEscribir={setEscrito}
+            />
+            {deOtraMesa ? (
+              <p className="era-de-otra-mesa">
+                <i aria-hidden="true">
+                  <IconoComiendo size={20} />
+                </i>
+                Apúntalo en la mesa buena
+              </p>
+            ) : linea.esMenu ? (
+              pudieron.length > 0 && (
+                <LaListaDeLoHecho
+                  platos={pudieron}
+                  hechas={hechas}
+                  comoSeVen={comoSeVen}
+                  alCambiar={setTocadas}
+                />
+              )
+            ) : (
+              siSePregunta(linea) === 'si' && (
+                <CuantoEstabaHecho
+                  cantidad={linea.cantidad}
+                  hechas={deEntrada(linea)}
+                  esBebida={linea.destino !== 'cocina'}
+                  alElegir={(n) => {
+                    setTocadas(new Map([[linea.id, n]]));
                   }}
                 />
-              </Envoltorio>
-              <Boton
-                tono="peligro"
-                disabled={motivo.trim().length < 3}
-                cargando={haciendo}
-                onClick={() => {
-                  // Quien no puede quitarlo solo lo pide, y lo aprueba un encargado (0107).
-                  if (esJefe)
-                    void hacer('quitar_plato', { linea_id: linea.id, motivo: motivo.trim() });
-                  else setPidiendo(true);
-                }}
-              >
-                {!esJefe
-                  ? 'Lo aprueba un encargado'
-                  : linea.destino === 'cocina'
-                    ? 'Quitar de cocina'
-                    : 'Quitar'}
-              </Boton>
-            </>
-          ) : (
-            <Boton
-              tono="peligro"
-              cargando={haciendo}
-              onClick={() => {
-                void hacer('quitar_plato', { linea_id: linea.id });
-              }}
-            >
-              Quitar
-            </Boton>
-          ))}
-
-        {pidiendo && (
-          <LoApruebaUnEncargado
-            que={`Quitar ${String(linea.cantidad)} ${linea.nombre}`}
-            pide={yo.nombre}
-            motivo={motivo.trim()}
-            alCancelar={() => {
-              setPidiendo(false);
-            }}
-            alAprobar={async (pin) => {
-              const hecho = await ejecutar('quitar_plato', {
-                linea_id: linea.id,
-                motivo: motivo.trim(),
-                pin_del_encargado: pin,
-              });
-              if (!hecho.ok) return hecho.error;
-              setPidiendo(false);
-              alCerrar();
-              return null;
-            }}
-          />
+              )
+            )}
+          </>
         )}
 
         {fallo !== null && <ErrorEnCristiano error={fallo} />}
@@ -537,13 +637,43 @@ export function ElPlato({
   );
 }
 
+/** Cómo va el plato, en la cabecera: con su icono y su color. */
+function ComoVa({ linea }: { readonly linea: LineaALaVista }) {
+  const [Dibujo, texto, clase]: readonly [Icono, string, string] = linea.esMenu
+    ? [IconoComiendo, 'Menú', '']
+    : linea.salio
+      ? [
+          IconoHecho,
+          linea.salioEn === null ? 'Salió' : `Salió a las ${laHora(linea.salioEn)}`,
+          'salio',
+        ]
+      : linea.estado === 'en_marcha'
+        ? [IconoModoCocina, 'En cocina', 'va']
+        : linea.estado === 'en_la_barra'
+          ? [IconoRefresco, 'En la barra', 'va']
+          : linea.estado === 'en_espera'
+            ? [IconoReloj, 'Espera a «Marchar»', 'espera']
+            : [IconoReloj, 'Sin mandar', 'espera'];
+  return (
+    <span className={clase}>
+      <Dibujo size={16} aria-hidden />
+      {texto}
+    </span>
+  );
+}
+
 function Pestana({
   puesta,
   onClick,
+  icono: Dibujo,
+  quita = false,
   children,
 }: {
   readonly puesta: boolean;
   readonly onClick: () => void;
+  readonly icono: Icono;
+  /** La que quita, en rojo. */
+  readonly quita?: boolean;
   readonly children: string;
 }) {
   return (
@@ -552,11 +682,9 @@ function Pestana({
       role="tab"
       aria-selected={puesta}
       onClick={onClick}
-      className={[
-        'min-h-toque flex-1 rounded-medio px-e3 font-semibold',
-        puesta ? 'bg-texto text-superficie' : 'border border-borde bg-superficie',
-      ].join(' ')}
+      className={quita ? 'quita' : ''}
     >
+      <Dibujo size={17} aria-hidden />
       {children}
     </button>
   );

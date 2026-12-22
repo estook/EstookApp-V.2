@@ -6,16 +6,25 @@ import {
   esGrupoDeIncidencias,
   grupoDeLaIncidencia,
 } from '@estook/dominio';
-import { Aviso, Boton, Cargando, EstadoVacio, Selector, Tarjeta } from '@estook/ui';
+import { Aviso, Boton, Cargando, EstadoVacio, Tarjeta } from '@estook/ui';
+import { IconoEquipo, IconoPersona, IconoRejilla, IconoReloj, IconoTarda } from '@estook/iconos';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarPersonaAbierta } from '../ganchos/usarPersonaAbierta.ts';
+import { DONDE_ESTA_EL_HORARIO } from '../horario/contrato.ts';
+import { CabeceraDeDentro } from '../piezas/deColor.tsx';
+import {
+  FilaDePastillas,
+  PastillaQueSeDespliega,
+  PastillaQueSeToca,
+} from '../piezas/pastillas.tsx';
 import { FichaDePersona } from './FichaDePersona.tsx';
 import type { LasIncidencias, UnaIncidencia } from './contrato.ts';
+import { ElegirElPeriodo } from './ElegirElPeriodo.tsx';
+import { esUnPeriodo } from './elPeriodo.ts';
 import { Justificar, ListaPorDias } from './ListaDeIncidencias.tsx';
-import { DONDE_ESTA_EL_HORARIO } from '../horario/contrato.ts';
 
 /**
- * Equipo → Incidencias (repaso del 9-oct, decisión 0081).
+ * Equipo › Fichajes › Incidencias (repaso del 9-oct, decisión 0081; dentro de Fichajes desde la 0204).
  *
  * «Si un día un trabajador no ficha y no está justificado no hay sitio donde lo
  * muestre.» Aquí está **cada falta, cada retraso y cada fichaje raro**, del más nuevo
@@ -26,76 +35,108 @@ import { DONDE_ESTA_EL_HORARIO } from '../horario/contrato.ts';
  *   · **Abrir** el fichaje raro en la ficha de la persona, donde se corrige.
  *   · **Está bien**, para lo fichado sin conexión.
  *
- * Las vistas de arriba —Todas, Faltas, Retrasos, Fichajes— son la misma lista
- * filtrada; `?de=` la deja en una persona (llega así desde su ficha, «Ver más»).
- * Todo sale del **horario publicado**: sin él, no hay faltas que contar, y se dice.
+ * Una lista y tres filtros —quién, cuándo y de qué tipo—, que van en la dirección: se llega con ellos
+ * puestos desde las cifras y desde la ficha de cada uno. Todo sale del **horario publicado**: sin él,
+ * no hay faltas que contar, y se dice.
  */
-export function Incidencias({ vista }: { readonly vista: string }) {
+const TIPOS = [
+  { id: 'todas', nombre: 'Todas', icono: IconoRejilla },
+  { id: 'faltas', nombre: NOMBRE_DEL_GRUPO_DE_INCIDENCIAS.faltas, icono: IconoPersona },
+  { id: 'retrasos', nombre: NOMBRE_DEL_GRUPO_DE_INCIDENCIAS.retrasos, icono: IconoTarda },
+  { id: 'fichajes', nombre: NOMBRE_DEL_GRUPO_DE_INCIDENCIAS.fichajes, icono: IconoReloj },
+] as const;
+
+export function Incidencias() {
   const navegar = useNavigate();
   const persona = usarPersonaAbierta();
   const [parametros, ponerParametros] = useSearchParams();
-  const de = parametros.get('de');
-  const [periodo, setPeriodo] = useState<'semana' | 'mes' | '30'>('30');
+  const de = parametros.get('de') ?? '';
+  const tipo = parametros.get('tipo');
+  const grupo = esGrupoDeIncidencias(tipo) ? tipo : null;
+  const pedido = parametros.get('periodo');
+  const periodo = esUnPeriodo(pedido) ? pedido : '30';
   const [justificando, setJustificando] = useState<UnaIncidencia | null>(null);
   const [noticia, setNoticia] = useState<string | null>(null);
 
-  const datos = usarLectura<LasIncidencias>('las_incidencias', {
-    periodo,
-    ...(de === null ? {} : { persona_id: de }),
-  });
-
-  if (datos.isPending) return <Cargando que="las incidencias" forma="lista-cara" lineas={4} />;
-  const lo = datos.data;
-  if (lo === undefined) {
-    return (
-      <Aviso tono="mal" titulo="No he podido leer las incidencias">
-        Vuelve a intentarlo dentro de un momento.
-      </Aviso>
-    );
+  function poner(clave: string, valor: string | null) {
+    const nuevos = new URLSearchParams(parametros);
+    if (valor === null) nuevos.delete(clave);
+    else nuevos.set(clave, valor);
+    ponerParametros(nuevos, { replace: true });
   }
 
-  const grupo = esGrupoDeIncidencias(vista) ? vista : null;
+  // Las de todos, y aquí se deja solo a quien se mire: así se sabe quién tiene alguna.
+  const datos = usarLectura<LasIncidencias>('las_incidencias', { periodo });
+  const lo = datos.data;
+  const suyas = (lo?.incidencias ?? []).filter((i) => de === '' || i.personaId === de);
   const cuentas = cuantasPorGrupo(
-    lo.incidencias.map((i) => ({ tipo: i.tipo, justificada: i.justificacion !== null })),
+    suyas.map((i) => ({ tipo: i.tipo, justificada: i.justificacion !== null })),
   );
-  const lista = lo.incidencias.filter(
-    (i) => grupo === null || grupoDeLaIncidencia(i.tipo) === grupo,
+  const lista = suyas.filter((i) => grupo === null || grupoDeLaIncidencia(i.tipo) === grupo);
+  const gente = new Map(
+    (lo?.incidencias ?? []).map((i) => [i.personaId, `${i.nombre} ${i.apellidos ?? ''}`.trim()]),
   );
-  const deQuien = de === null ? null : lo.incidencias.find((i) => i.personaId === de);
-  const sinJustificarAqui = grupo === null ? cuentas.todas : cuentas[grupo];
+  // Se llega desde su ficha aunque en estos días no tenga ninguna.
+  if (de !== '' && !gente.has(de)) gente.set(de, 'Solo una persona');
 
   return (
     <div className="flex flex-col gap-e4">
-      <div className="flex flex-wrap items-end gap-e3">
-        <div className="min-w-[12rem]">
-          <Selector
-            etiqueta="Periodo"
+      <CabeceraDeDentro
+        titulo="Incidencias"
+        aDonde="Fichajes"
+        alVolver={() => {
+          navegar(`/equipo/fichajes${periodo === '30' ? '' : `?periodo=${periodo}`}`);
+        }}
+        {...(lo === undefined
+          ? {}
+          : {
+              debajo:
+                cuentas.todas === 0
+                  ? 'Todas resueltas'
+                  : `${String(cuentas.todas)} sin resolver · desde el ${fechaCorta(lo.desde)}`,
+            })}
+      />
+
+      <div className="flex flex-wrap items-center gap-[10px]">
+        <div className="grid w-full grid-cols-2 gap-[10px] lg:flex lg:w-auto">
+          <PastillaQueSeDespliega
+            etiqueta="De quién"
+            icono={<IconoEquipo size={17} />}
+            valor={de}
             opciones={[
-              { valor: 'semana', texto: 'Esta semana' },
-              { valor: 'mes', texto: 'Este mes' },
-              { valor: '30', texto: 'Últimos 30 días' },
+              { valor: '', texto: 'Todo el equipo' },
+              ...[...gente]
+                .sort((a, b) => a[1].localeCompare(b[1], 'es'))
+                .map(([valor, texto]) => ({ valor, texto })),
             ]}
-            value={periodo}
-            onChange={(e) => {
-              setPeriodo(e.currentTarget.value as 'semana' | 'mes' | '30');
+            ancha
+            alElegir={(id) => {
+              poner('de', id === '' ? null : id);
+            }}
+          />
+          <ElegirElPeriodo
+            periodo={periodo}
+            ancha
+            alElegir={(p) => {
+              poner('periodo', p === '30' ? null : p);
             }}
           />
         </div>
-        {de !== null && (
-          <button
-            type="button"
-            onClick={() => {
-              const nuevos = new URLSearchParams(parametros);
-              nuevos.delete('de');
-              ponerParametros(nuevos);
-            }}
-            className="inline-flex min-h-toque items-center gap-e2 rounded-redondo border border-borde-fuerte bg-superficie px-e3 text-secundario font-medium hover:bg-fondo"
-          >
-            Solo {deQuien?.nombre ?? 'una persona'}
-            <span aria-hidden>✕</span>
-            <span className="sr-only">: ver las de todos</span>
-          </button>
-        )}
+        <FilaDePastillas etiqueta="De qué tipo">
+          {TIPOS.map(({ id, nombre, icono: Icono }) => (
+            <PastillaQueSeToca
+              key={id}
+              puesta={(grupo ?? 'todas') === id}
+              icono={<Icono size={17} aria-hidden className="max-lg:hidden" />}
+              alPulsar={() => {
+                poner('tipo', id === 'todas' ? null : id);
+              }}
+            >
+              {nombre}
+              {lo !== undefined && <b className="tabular-nums">{cuentas[id]}</b>}
+            </PastillaQueSeToca>
+          ))}
+        </FilaDePastillas>
       </div>
 
       {noticia !== null && (
@@ -111,76 +152,57 @@ export function Incidencias({ vista }: { readonly vista: string }) {
         </Aviso>
       )}
 
-      {/* Con la lista vacía lo dice el vacío, con su botón: dos veces sería ruido. */}
-      {!lo.hayHorarioPublicado && lista.length > 0 && (
-        <Aviso
-          tono="info"
-          titulo="Sin horario publicado en estos días"
-          accion={
-            <Boton
-              tono="secundario"
-              onClick={() => {
-                navegar(DONDE_ESTA_EL_HORARIO);
-              }}
-            >
-              Ir al horario
-            </Boton>
-          }
-        >
-          Las faltas y los retrasos se cuentan con el horario publicado.
+      {datos.isError ? (
+        <Aviso tono="mal" titulo="No he podido leer las incidencias">
+          Vuelve a intentarlo dentro de un momento.
         </Aviso>
+      ) : lo === undefined ? (
+        <Cargando que="las incidencias" forma="lista-cara" lineas={4} />
+      ) : (
+        <>
+          {/* Con la lista vacía lo dice el vacío, con su botón: dos veces sería ruido. */}
+          {!lo.hayHorarioPublicado && lista.length > 0 && (
+            <Aviso
+              tono="info"
+              titulo="Sin horario publicado en estos días"
+              accion={<IrAlHorario />}
+            >
+              Las faltas y los retrasos se cuentan con el horario publicado.
+            </Aviso>
+          )}
+          {lista.length === 0 ? (
+            <Tarjeta>
+              <EstadoVacio
+                compacto
+                dibujo="todo-en-orden"
+                acento="var(--color-app-equipo)"
+                titulo={
+                  grupo === null
+                    ? 'Nada que mirar'
+                    : `Ninguna en ${NOMBRE_DEL_GRUPO_DE_INCIDENCIAS[grupo].toLowerCase()}`
+                }
+                frase={
+                  lo.hayHorarioPublicado
+                    ? 'Todos vinieron a su turno y ficharon bien.'
+                    : 'Cuando publiques el horario, aquí sale quién no vino o llegó tarde.'
+                }
+                {...(lo.hayHorarioPublicado ? {} : { accion: <IrAlHorario /> })}
+              />
+            </Tarjeta>
+          ) : (
+            <ListaPorDias
+              incidencias={lista}
+              hoy={lo.hasta}
+              puedeJustificar={lo.puedeJustificar}
+              alJustificar={setJustificando}
+              alAbrir={(i) => {
+                persona.abrir(i.personaId);
+              }}
+              alHecho={setNoticia}
+            />
+          )}
+        </>
       )}
-
-      <Tarjeta
-        titulo={
-          sinJustificarAqui === 0 ? 'Nada pendiente' : `${String(sinJustificarAqui)} sin resolver`
-        }
-        origen={`Del ${fechaCorta(lo.desde)} al ${fechaCorta(lo.hasta)} · margen de ${String(lo.margenDeRetraso)} min`}
-        pegado
-      >
-        {lista.length === 0 ? (
-          <EstadoVacio
-            compacto
-            dibujo="todo-en-orden"
-            acento="var(--color-app-equipo)"
-            titulo={
-              grupo === null
-                ? 'Nada que mirar'
-                : `Ninguna en ${NOMBRE_DEL_GRUPO_DE_INCIDENCIAS[grupo].toLowerCase()}`
-            }
-            frase={
-              lo.hayHorarioPublicado
-                ? 'Todos vinieron a su turno y ficharon bien.'
-                : 'Cuando publiques el horario, aquí sale quién no vino o llegó tarde.'
-            }
-            {...(lo.hayHorarioPublicado
-              ? {}
-              : {
-                  accion: (
-                    <Boton
-                      tono="secundario"
-                      onClick={() => {
-                        navegar(DONDE_ESTA_EL_HORARIO);
-                      }}
-                    >
-                      Ir al horario
-                    </Boton>
-                  ),
-                })}
-          />
-        ) : (
-          <ListaPorDias
-            incidencias={lista}
-            hoy={lo.hasta}
-            puedeJustificar={lo.puedeJustificar}
-            alJustificar={setJustificando}
-            alAbrir={(i) => {
-              persona.abrir(i.personaId);
-            }}
-            alHecho={setNoticia}
-          />
-        )}
-      </Tarjeta>
 
       {justificando !== null && (
         <Justificar
@@ -197,6 +219,20 @@ export function Incidencias({ vista }: { readonly vista: string }) {
 
       <FichaDePersona personaId={persona.abierta} alCerrar={persona.cerrar} />
     </div>
+  );
+}
+
+function IrAlHorario() {
+  const navegar = useNavigate();
+  return (
+    <Boton
+      tono="secundario"
+      onClick={() => {
+        navegar(DONDE_ESTA_EL_HORARIO);
+      }}
+    >
+      Ir al horario
+    </Boton>
   );
 }
 

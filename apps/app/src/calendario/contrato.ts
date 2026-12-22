@@ -13,7 +13,31 @@ import type { Zona } from '../horario/contrato.ts';
  */
 
 export type EstadoDeLaSolicitud =
-  'pedida' | 'aprobada' | 'rechazada' | 'contrapropuesta' | 'retirada';
+  'pedida' | 'aprobada' | 'rechazada' | 'contrapropuesta' | 'retirada' | 'anulada';
+
+/** Un paso de lo que se ha cruzado en unas vacaciones: qué, quién y con qué fechas (0204). */
+export interface UnPaso {
+  readonly que:
+    | 'pide'
+    | 'pone'
+    | 'propone'
+    | 'propone_anular'
+    | 'deja_la_propuesta'
+    | 'aprueba'
+    | 'rechaza'
+    | 'acepta'
+    | 'sigue'
+    | 'cambia'
+    | 'anula'
+    | 'baja'
+    | 'retira';
+  readonly quien: string;
+  readonly esSuyo: boolean;
+  readonly desde: string | null;
+  readonly hasta: string | null;
+  readonly motivo: string | null;
+  readonly cuando: string;
+}
 
 /**
  * Los días que suele librar alguien, para contar sus vacaciones en laborables (0130): de su horario
@@ -30,6 +54,9 @@ export interface UnaSolicitud {
   readonly hasta: string;
   readonly dias: number;
   readonly estado: EstadoDeLaSolicitud;
+  /** Lo propuesto sobre unas aprobadas y sin contestar (0204). La API de antes no lo dice. */
+  readonly cambio?: 'fechas' | 'anular' | null;
+  readonly pasos?: readonly UnPaso[];
   readonly nota: string | null;
   readonly motivo: string | null;
   readonly propuestaDesde: string | null;
@@ -69,14 +96,21 @@ export interface UnaPeticionDelEquipo extends UnaSolicitud {
   readonly conPocoMargen: boolean;
 }
 
+export interface UnaDelEquipo extends UnaSolicitud {
+  readonly personaId: string;
+  readonly nombre: string;
+  readonly apellidos?: string | null;
+  readonly zona: Zona;
+}
+
 export interface LasVacacionesDelEquipo {
   readonly hoy: string;
   readonly pendientes: readonly UnaPeticionDelEquipo[];
-  readonly proximas: readonly (UnaSolicitud & {
-    readonly personaId: string;
-    readonly nombre: string;
-    readonly zona: Zona;
-  })[];
+  /** Falta la respuesta de la persona (0204). Sin esto, la API es la de antes. */
+  readonly enNegociacion?: readonly UnaDelEquipo[];
+  readonly proximas: readonly UnaDelEquipo[];
+  /** Las que pasaron, y las rechazadas, retiradas y anuladas (0204). */
+  readonly anteriores?: readonly UnaDelEquipo[];
   readonly equipo: readonly {
     readonly personaId: string;
     readonly nombre: string;

@@ -36,7 +36,7 @@ import {
   type VentasDelAlmacen,
 } from './contrato.ts';
 import { agruparPorDia, laHora } from './elLibro.ts';
-import { Pastilla } from './piezasDelLibro.tsx';
+import { PastillaQueSeToca } from '../piezas/pastillas.tsx';
 
 /**
  * Almacén · Movimientos · **Ventas** (0203): lo que han restado las ventas de Estook TPV.
@@ -102,7 +102,7 @@ export function Ventas({ alAbrirProducto }: { readonly alAbrirProducto: (id: str
         <>
           <ElTotal datos={datos} dicho={dicho} />
           <div role="group" aria-label="Cómo verlo" className="flex gap-e2">
-            <Pastilla
+            <PastillaQueSeToca
               puesta={modo === 'producto'}
               icono={<IconoAlmacen size={17} aria-hidden />}
               alPulsar={() => {
@@ -110,8 +110,8 @@ export function Ventas({ alAbrirProducto }: { readonly alAbrirProducto: (id: str
               }}
             >
               Por producto
-            </Pastilla>
-            <Pastilla
+            </PastillaQueSeToca>
+            <PastillaQueSeToca
               puesta={modo === 'cobro'}
               icono={<IconoCobrar size={17} aria-hidden />}
               alPulsar={() => {
@@ -119,7 +119,7 @@ export function Ventas({ alAbrirProducto }: { readonly alAbrirProducto: (id: str
               }}
             >
               Por cobro
-            </Pastilla>
+            </PastillaQueSeToca>
           </div>
           {modo === 'producto' ? (
             <PorProducto

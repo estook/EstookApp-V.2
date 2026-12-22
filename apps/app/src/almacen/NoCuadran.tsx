@@ -33,6 +33,7 @@ import {
   IconoSalir,
 } from '@estook/iconos';
 import { BotonRedondo, MosaicoDe, Opcion } from '../compras/piezas.tsx';
+import { Brillo } from '../piezas/deColor.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { CuantoHay } from './CuantoHay.tsx';
@@ -262,16 +263,6 @@ export function NoCuadran({ alAbrirProducto }: { readonly alAbrirProducto: (id: 
         />
       )}
     </div>
-  );
-}
-
-/** La luz de la esquina de una franja de color. */
-function Brillo() {
-  return (
-    <span
-      aria-hidden
-      className="pointer-events-none absolute -right-10 -top-[70px] size-[190px] rounded-redondo [background:radial-gradient(rgb(255_255_255/0.24),transparent_68%)]"
-    />
   );
 }
 

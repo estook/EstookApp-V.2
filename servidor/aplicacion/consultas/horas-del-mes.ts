@@ -75,7 +75,7 @@ function masDias(dia: string, cuantos: number): string {
 
 /** Los días de un tramo, contando los dos: del 1 al 1, uno. Cero si acaba antes de empezar. */
 function losDias(desde: string, hasta: string): number {
-  return Math.max(0, Math.round((aMediodia(hasta) - aMediodia(desde)) / UN_DIA) + 1);
+  return Math.max(0, (aMediodia(hasta) - aMediodia(desde)) / UN_DIA + 1);
 }
 
 function elUltimoDia(delMes: string): string {

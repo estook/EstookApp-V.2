@@ -61,7 +61,7 @@ export function SubirLasNominasDelMes({
   readonly alCerrar: () => void;
   readonly alHecho: () => void;
 }) {
-  const { cliente } = usarSesion();
+  const { cliente, yo } = usarSesion();
   const meses = losUltimosMeses(esteMes(), 13);
   const [mes, setMes] = useState(mesPropuesto);
   const [paso, setPaso] = useState<Paso>({ que: 'elegir' });
@@ -150,6 +150,8 @@ export function SubirLasNominasDelMes({
   const personas = new Map((leidas?.personas ?? []).map((p) => [p.personaId, p]));
   /** Lo que la nómina dice distinto de su ficha: lo que se propone poner al día. */
   function loQueCambia(personaId: string): { categoria?: string; convenio?: string } {
+    // De la suya, solo el documento: su categoría y su convenio los pone otra persona (0204).
+    if (personaId === yo?.personaId) return {};
     const suFicha = personas.get(personaId);
     const primera = porPersona.get(personaId)?.[0];
     if (suFicha === undefined || primera === undefined) return {};

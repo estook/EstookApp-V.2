@@ -5,11 +5,12 @@ import {
   MOTIVOS_DE_JUSTIFICACION,
   NOMBRE_DEL_MOTIVO,
   NOMBRE_DEL_TIPO_DE_INCIDENCIA,
+  grupoDeLaIncidencia,
   laJustificacionPideNota,
   loQuePaso,
   seJustifica,
+  type GrupoDeIncidencias,
   type MotivoDeJustificacion,
-  type TipoDeIncidencia,
 } from '@estook/dominio';
 import {
   Aviso,
@@ -21,11 +22,15 @@ import {
   Etiqueta,
   Hoja,
   clases,
+  fondoDegradado,
+  type NombreDeDegradado,
 } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { IconoFlechaDerecha } from '@estook/iconos';
+import { IconoHecho, IconoPersona, IconoReloj, IconoTarda, type Icono } from '@estook/iconos';
 import { usarSesion } from '../sesion/Sesion.tsx';
+import { usarEsMovil } from '../ganchos/usarEsMovil.ts';
 import { usarLectura } from '../ganchos/usarLectura.ts';
+import { Dibujito } from '../piezas/deColor.tsx';
 import type { LasIncidencias, UnaIncidencia } from './contrato.ts';
 import { CaraDe } from '../caras/CaraDe.tsx';
 
@@ -55,13 +60,13 @@ function nombreDelMotivo(motivo: string): string {
     : motivo;
 }
 
-const TONO_DEL_TIPO: Readonly<Record<TipoDeIncidencia, 'mal' | 'atencion' | 'neutro'>> = {
-  falta: 'mal',
-  retraso: 'atencion',
-  sin_cerrar: 'atencion',
-  lejos: 'neutro',
-  sin_ubicacion: 'neutro',
-  sin_conexion: 'atencion',
+/** Cada tipo, con su dibujo y su color: se distingue sin leer. El nombre va siempre al lado. */
+const COMO_ES: Readonly<
+  Record<GrupoDeIncidencias, { readonly icono: Icono; readonly degradado: NombreDeDegradado }>
+> = {
+  faltas: { icono: IconoPersona, degradado: 'incidencias' },
+  retrasos: { icono: IconoTarda, degradado: 'horas' },
+  fichajes: { icono: IconoReloj, degradado: 'fechas' },
 };
 
 /**
@@ -91,13 +96,24 @@ export function ListaPorDias({
   for (const i of incidencias) dias.set(i.fecha, [...(dias.get(i.fecha) ?? []), i]);
 
   return (
-    <div className="flex flex-col">
+    <div className={clases('flex flex-col', !sinNombre && 'gap-e4')}>
       {[...dias].map(([fecha, delDia]) => (
-        <section key={fecha} aria-label={elDia(fecha, hoy)}>
-          <h3 className="sticky top-0 z-[1] bg-superficie px-e4 pb-e1 pt-e3 text-etiqueta font-semibold text-texto-suave">
+        <section key={fecha} aria-label={elDia(fecha, hoy)} className="flex flex-col gap-e1">
+          <h2
+            className={clases(
+              'font-semibold text-texto-suave',
+              sinNombre ? 'px-e4 pt-e3 text-etiqueta' : 'text-secundario',
+            )}
+          >
             {elDia(fecha, hoy)}
-          </h3>
-          <ul className="flex flex-col divide-y divide-borde">
+          </h2>
+          <ul
+            className={clases(
+              'flex flex-col divide-y divide-borde',
+              !sinNombre &&
+                'rounded-mayor border border-borde bg-superficie py-e1 [box-shadow:var(--sombra-tarjeta)]',
+            )}
+          >
             {delDia.map((i) => (
               <FilaDeIncidencia
                 key={i.id}
@@ -138,6 +154,7 @@ function FilaDeIncidencia({
   const nombre = `${i.nombre} ${i.apellidos ?? ''}`.trim();
   const justificada = i.justificacion !== null;
   const esMia = yo?.personaId === i.personaId;
+  const esMovil = usarEsMovil();
 
   async function hacer(comando: string, parametros: Record<string, unknown>, frase: string) {
     setHaciendo(true);
@@ -175,6 +192,7 @@ function FilaDeIncidencia({
             tamano="s"
             cargando={haciendo}
             textoCargando="Quitando"
+            aria-label="Quitar la justificación"
             onClick={() => {
               void hacer(
                 'quitar_justificacion',
@@ -183,7 +201,7 @@ function FilaDeIncidencia({
               );
             }}
           >
-            Quitar la justificación
+            Quitar
           </Boton>
         )}
         {i.tipo === 'sin_conexion' && i.fichajeId !== null && (
@@ -203,37 +221,51 @@ function FilaDeIncidencia({
             Está bien
           </Boton>
         )}
-        {/* Abrir sus fichajes, en una flecha: es ir a otro sitio, no hacer nada aquí. */}
+        {/* El fichaje raro se corrige en su ficha. */}
         {!seJustifica(i.tipo) && alAbrir !== undefined && (
-          <button
-            type="button"
+          <Boton
+            tono={i.tipo === 'sin_conexion' ? 'texto' : 'secundario'}
+            tamano="s"
+            aria-label={`Abrir los fichajes de ${nombre}`}
             onClick={() => {
               alAbrir(i);
             }}
-            aria-label={`Abrir los fichajes de ${nombre}`}
-            title="Abrir sus fichajes"
-            className="grid size-toque place-items-center rounded-medio text-texto-suave hover:bg-fondo hover:text-texto"
           >
-            <IconoFlechaDerecha size={18} />
-          </button>
+            Abrir
+          </Boton>
         )}
       </>
     ) : null;
 
+  const { icono: ElDibujo, degradado } = COMO_ES[grupoDeLaIncidencia(i.tipo)];
   return (
-    <li className={clases('flex flex-col gap-e2 px-e4 py-e3', justificada && 'opacity-80')}>
+    <li className="flex flex-col gap-e2 px-e4 py-e3">
       <div className="flex flex-wrap items-center gap-x-e3 gap-y-e2">
-        <div className="flex min-w-[12rem] flex-1 items-start gap-e3">
-          {!sinNombre && <CaraDe nombre={nombre} personaId={i.personaId} tamano={36} />}
+        <div className="flex min-w-[11rem] flex-1 items-center gap-[14px]">
+          <span className="relative shrink-0">
+            {sinNombre ? (
+              <Dibujito de={degradado} chico>
+                <ElDibujo size={18} />
+              </Dibujito>
+            ) : (
+              <>
+                <CaraDe nombre={nombre} personaId={i.personaId} tamano={44} />
+                <span
+                  aria-hidden
+                  className="absolute -bottom-[5px] -right-[6px] grid size-[23px] place-items-center rounded-[8px] text-white shadow-[0_0_0_2.5px_var(--color-superficie)]"
+                  style={fondoDegradado(degradado)}
+                >
+                  <ElDibujo size={13} />
+                </span>
+              </>
+            )}
+          </span>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-e2 gap-y-e1">
-              {!sinNombre && <span className="truncate font-medium">{nombre}</span>}
-              <Etiqueta tono={justificada ? 'neutro' : TONO_DEL_TIPO[i.tipo]}>
-                {NOMBRE_DEL_TIPO_DE_INCIDENCIA[i.tipo]}
-              </Etiqueta>
-              {justificada && <Etiqueta tono="bien">Justificada</Etiqueta>}
-            </div>
-            <p className="text-secundario text-texto-suave">
+            <b className="block font-semibold leading-snug">
+              {sinNombre ? '' : `${esMovil ? i.nombre : nombre} · `}
+              {NOMBRE_DEL_TIPO_DE_INCIDENCIA[i.tipo]}
+            </b>
+            <p className="text-secundario leading-snug text-texto-suave">
               {loQuePaso(i)}
               {i.justificacion !== null
                 ? ` · ${nombreDelMotivo(i.justificacion.motivo)}${i.justificacion.nota === null ? '' : `: ${i.justificacion.nota}`}${i.justificacion.puestaPor === null ? '' : ` (${i.justificacion.puestaPor})`}`
@@ -241,8 +273,15 @@ function FilaDeIncidencia({
             </p>
           </div>
         </div>
-        {acciones !== null && (
-          <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-e2">{acciones}</div>
+        {(justificada || acciones !== null) && (
+          <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-e2">
+            {justificada && (
+              <Etiqueta tono="bien" icono={<IconoHecho size={13} />}>
+                Justificada
+              </Etiqueta>
+            )}
+            {acciones}
+          </div>
         )}
       </div>
 
@@ -405,7 +444,7 @@ export function IncidenciasDeUnaPersona({
           <Boton
             tono="texto"
             onClick={() => {
-              navegar(`/equipo/incidencias/todas?de=${personaId}`);
+              navegar(`/equipo/fichajes?ver=incidencias&de=${personaId}`);
             }}
           >
             {masDe > 0 ? `Ver más (${String(lo.incidencias.length)})` : 'Ver en Incidencias'}

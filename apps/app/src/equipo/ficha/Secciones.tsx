@@ -7,8 +7,7 @@ import {
   dniEscondido,
   type SaldoDeVacaciones,
 } from '@estook/dominio';
-import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { usarSesion } from '../../sesion/Sesion.tsx';
+import { usarAbrirUnDocumento } from '../../ganchos/usarAbrirUnDocumento.ts';
 import {
   comoDinero,
   type DocumentoDeLaFicha,
@@ -170,10 +169,7 @@ export function InformacionLaboral({
   );
 }
 
-/**
- * Una fila de documento con su «Abrir» (el contrato, una nómina): la ventana se abre al tocar y
- * se le pone el enlace firmado cuando llega, que caduca a los cinco minutos (0127).
- */
+/** Una fila de documento con su «Abrir»: el contrato, una nómina. */
 export function FilaDeDocumento({
   documento,
   titulo,
@@ -183,28 +179,7 @@ export function FilaDeDocumento({
   readonly titulo: string;
   readonly detalle: string;
 }) {
-  const { cliente } = usarSesion();
-  const [abriendo, setAbriendo] = useState(false);
-  const [error, setError] = useState<ErrorDeLaApi | null>(null);
-
-  async function abrir() {
-    setAbriendo(true);
-    setError(null);
-    // Si se abriera después de esperar, el navegador del móvil la bloquearía como una ventana
-    // que salta sola.
-    const ventana = window.open('', '_blank');
-    const respuesta = await cliente.consultar<{ enlace: string }>('abrir_un_documento_de_persona', {
-      documento_id: documento.documentoId,
-    });
-    setAbriendo(false);
-    if (!respuesta.ok) {
-      ventana?.close();
-      setError(respuesta.error);
-      return;
-    }
-    if (ventana === null) window.location.assign(respuesta.datos.enlace);
-    else ventana.location.href = respuesta.datos.enlace;
-  }
+  const { abrir, abriendo, error } = usarAbrirUnDocumento();
 
   return (
     <div className="flex flex-col gap-e1 border-t border-borde/70 py-e2 first:border-t-0">
@@ -226,7 +201,7 @@ export function FilaDeDocumento({
           textoCargando="Abriendo"
           aria-label={`Abrir ${titulo}`}
           onClick={() => {
-            void abrir();
+            void abrir(documento.documentoId);
           }}
         >
           Abrir

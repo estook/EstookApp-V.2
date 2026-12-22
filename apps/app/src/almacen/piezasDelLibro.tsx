@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { NOMBRE_DEL_MOTIVO_DE_MERMA } from '@estook/dominio';
 import {
   IconoBorrar,
@@ -15,36 +14,6 @@ import { conUnidadDeUso, type MovimientoDelLibro } from './contrato.ts';
 import { laHora } from './elLibro.ts';
 
 /** Lo que comparten Movimientos y Ventas, las dos pestañas que leen el libro (0203). */
-
-/** Una pastilla que se toca: la elegida, en oscuro. */
-export function Pastilla({
-  puesta,
-  icono,
-  alPulsar,
-  children,
-}: {
-  readonly puesta: boolean;
-  readonly icono?: ReactNode;
-  readonly alPulsar: () => void;
-  readonly children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={puesta}
-      onClick={alPulsar}
-      className={clases(
-        'inline-flex min-h-toque shrink-0 items-center gap-[7px] whitespace-nowrap rounded-redondo border px-[14px] text-secundario font-semibold transition-colors duration-[--rapido] max-lg:px-e3',
-        puesta
-          ? 'border-transparent bg-texto text-superficie'
-          : 'border-borde-fuerte/60 bg-superficie text-texto hover:border-borde-fuerte',
-      )}
-    >
-      {icono}
-      {children}
-    </button>
-  );
-}
 
 interface ComoSeVe {
   readonly icono: typeof IconoReparto;

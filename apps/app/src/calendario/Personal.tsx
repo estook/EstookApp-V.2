@@ -6,17 +6,22 @@ import {
   Cargando,
   ErrorEnCristiano,
   Etiqueta,
+  Tarjeta,
   clases,
   fondoDegradado,
 } from '@estook/ui';
-import { IconoPalmera, IconoReloj } from '@estook/iconos';
-import { delAl, diasEnLetra } from '@estook/dominio';
+import { IconoHecho, IconoPalmera, IconoReloj } from '@estook/iconos';
+import { delAl, diasDeVacaciones, diasEnLetra } from '@estook/dominio';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { Baldosa } from '../equipo/ficha/Baldosas.tsx';
 import { comoSeLeenMinutos, type UnaPersona } from '../equipo/contrato.ts';
+import { AntesYDespues } from '../piezas/deColor.tsx';
+import { LISO_EN_COCINA, deSuColor } from '../piezas/suColor.ts';
 import { PedirVacaciones } from './PedirVacaciones.tsx';
+import { cuantosDias, deTalATal, enCorto } from './comoSeDicen.ts';
+import { LoQueDice, Placa } from './piezasDeVacaciones.tsx';
 import { TusNotas } from './TusNotas.tsx';
 import type { EstadoDeLaSolicitud, MisVacaciones, UnaSolicitud } from './contrato.ts';
 
@@ -38,6 +43,7 @@ const COMO_VA: Readonly<
   rechazada: { texto: 'Rechazadas', tono: 'mal' },
   contrapropuesta: { texto: 'Te proponen otras', tono: 'info' },
   retirada: { texto: 'Retiradas', tono: 'neutro' },
+  anulada: { texto: 'Anuladas', tono: 'neutro' },
 };
 
 function saludo(): string {
@@ -54,7 +60,8 @@ export function Personal() {
     { persona_id: yo?.personaId ?? '' },
     yo !== null,
   );
-  const [pidiendo, setPidiendo] = useState<{ desde?: string; hasta?: string } | null>(null);
+  const [pidiendo, setPidiendo] = useState(false);
+  const [pidiendoOtras, setPidiendoOtras] = useState<UnaSolicitud | null>(null);
   const [haciendo, setHaciendo] = useState<string | null>(null);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [noticia, setNoticia] = useState<string | null>(null);
@@ -88,7 +95,9 @@ export function Personal() {
   }
   const datos = lo.data;
   if (datos === undefined) return <Cargando que="tus vacaciones" forma="lista" lineas={4} />;
-  const propuestas = datos.solicitudes.filter((s) => s.estado === 'contrapropuesta');
+  const propuestas = datos.solicitudes.filter(
+    (s) => s.estado === 'contrapropuesta' || (s.cambio ?? null) !== null,
+  );
   const saldo = datos.saldo;
   const total = saldo === null ? 0 : saldo.delAno + saldo.pendientes;
   const persona = yoEnLaFicha.data;
@@ -120,82 +129,29 @@ export function Personal() {
         />
       )}
 
-      {/* La contrapropuesta, arriba del todo y en azul (pregunta 8): no se pasa por alto. */}
+      {/* Lo que te proponen, arriba del todo y en azul (pregunta 8): no se pasa por alto. */}
       {propuestas.map((s) => (
-        <section
+        <LoQueTeProponen
           key={s.id}
-          aria-label="Te proponen otras fechas"
-          className="flex flex-col gap-e3 rounded-[20px] p-e4 text-white [box-shadow:var(--sombra-baldosa)]"
-          style={fondoDegradado('vacaciones')}
-        >
-          <p className="flex items-center gap-e2">
-            <span aria-hidden className="grid size-9 place-items-center rounded-[11px] bg-white/25">
-              <IconoPalmera size={18} />
-            </span>
-            <span>
-              <strong className="block text-cuerpo">
-                {s.decididaPor ?? 'Quien lleva el local'} te propone otras fechas
-              </strong>
-              <span className="text-secundario">Pediste {delAl(s.desde, s.hasta)}</span>
-            </span>
-          </p>
-          <div className="rounded-[14px] bg-white/15 p-e3">
-            <span className="text-[0.66rem] font-extrabold uppercase tracking-[0.05em]">
-              Te propone
-            </span>
-            <strong className="block text-[1.15rem] font-extrabold">
-              {delAl(s.propuestaDesde ?? '', s.propuestaHasta ?? '')}
-            </strong>
-            {s.motivo !== null && <span className="text-secundario">«{s.motivo}»</span>}
-          </div>
-          <div className="flex flex-wrap gap-e2">
-            <button
-              type="button"
-              className="min-h-toque rounded-[12px] bg-white px-e4 font-extrabold text-[#1a4fa0]"
-              disabled={haciendo !== null}
-              onClick={() => {
-                void hacer(
-                  'contestar_la_propuesta',
-                  { solicitud_id: s.id, respuesta: 'aceptar' },
-                  'Vacaciones aprobadas con las nuevas fechas',
-                );
-              }}
-            >
-              Aceptar
-            </button>
-            <button
-              type="button"
-              className="min-h-toque rounded-[12px] bg-white/20 px-e4 font-bold text-white"
-              disabled={haciendo !== null}
-              onClick={() => {
-                void (async () => {
-                  await hacer(
-                    'contestar_la_propuesta',
-                    { solicitud_id: s.id, respuesta: 'rechazar' },
-                    'Elige otras fechas',
-                  );
-                  setPidiendo({});
-                })();
-              }}
-            >
-              Otras fechas
-            </button>
-            <button
-              type="button"
-              className="min-h-toque rounded-[12px] px-e3 font-bold text-white underline-offset-2 hover:underline"
-              disabled={haciendo !== null}
-              onClick={() => {
-                void hacer(
-                  'contestar_la_propuesta',
-                  { solicitud_id: s.id, respuesta: 'rechazar' },
-                  'Propuesta rechazada: esas vacaciones quedan retiradas',
-                );
-              }}
-            >
-              Rechazar
-            </button>
-          </div>
-        </section>
+          solicitud={s}
+          ocupado={haciendo !== null}
+          alContestar={(respuesta) => {
+            void hacer(
+              'contestar_la_propuesta',
+              { solicitud_id: s.id, respuesta },
+              respuesta === 'aceptar'
+                ? s.cambio === 'anular'
+                  ? 'Vacaciones anuladas: recuperas los días'
+                  : 'Vacaciones aprobadas con las nuevas fechas'
+                : s.estado === 'aprobada'
+                  ? 'Sigues con las tuyas'
+                  : 'Propuesta rechazada: esas vacaciones quedan retiradas',
+            );
+          }}
+          alPedirOtras={() => {
+            setPidiendoOtras(s);
+          }}
+        />
       ))}
 
       <section aria-label="Tus vacaciones y tus horas" className="grid grid-cols-2 gap-e2">
@@ -243,7 +199,7 @@ export function Personal() {
           type="button"
           disabled={datos.sePuedenPedir === null || datos.sePuedenPedir <= 0}
           onClick={() => {
-            setPidiendo({});
+            setPidiendo(true);
           }}
           className="inline-flex min-h-toque items-center gap-e2 rounded-[12px] px-e4 font-extrabold text-white disabled:opacity-50"
           style={{
@@ -263,35 +219,68 @@ export function Personal() {
 
       <TusNotas />
 
-      <section className="flex flex-col gap-e2">
-        <h2 className="text-seccion font-semibold">Tus vacaciones</h2>
+      <Tarjeta titulo="Tus vacaciones" degradado="vacaciones" icono={<IconoPalmera size={18} />}>
         {datos.solicitudes.length === 0 ? (
           <p className="text-secundario text-texto-suave">Todavía no has pedido ninguna.</p>
         ) : (
-          datos.solicitudes.map((s) => (
-            <FilaDeSolicitud
-              key={s.id}
-              solicitud={s}
-              haciendo={haciendo === `retirar_vacaciones${s.id}`}
-              alRetirar={() => {
-                void hacer('retirar_vacaciones', { solicitud_id: s.id }, 'Petición retirada');
-              }}
-            />
-          ))
+          <ul className="flex flex-col divide-y divide-borde">
+            {datos.solicitudes.map((s) => (
+              <FilaDeSolicitud
+                key={s.id}
+                solicitud={s}
+                haciendo={haciendo === `retirar_vacaciones${s.id}`}
+                alRetirar={() => {
+                  void hacer('retirar_vacaciones', { solicitud_id: s.id }, 'Petición retirada');
+                }}
+              />
+            ))}
+          </ul>
         )}
-      </section>
+      </Tarjeta>
 
-      {pidiendo !== null && (
+      {pidiendoOtras !== null && (
+        <PedirVacaciones
+          hoy={datos.hoy}
+          cuenta={{ vacacionesEn: datos.vacacionesEn, libra: datos.libra }}
+          libraFija={pidiendoOtras.libra}
+          // Los días de esta misma petición ya están apartados: vuelven a contar.
+          sePuedenPedir={
+            datos.sePuedenPedir === null ? null : datos.sePuedenPedir + pidiendoOtras.dias
+          }
+          titulo="Otras fechas"
+          boton="Proponerlas"
+          desdeDeEntrada={pidiendoOtras.desde}
+          hastaDeEntrada={pidiendoOtras.hasta}
+          alCerrar={() => {
+            setPidiendoOtras(null);
+          }}
+          alEnviar={async ({ desde, hasta, texto }) => {
+            const respuesta = await cliente.ejecutar('contestar_la_propuesta', {
+              solicitud_id: pidiendoOtras.id,
+              respuesta: 'otras',
+              desde,
+              hasta,
+              ...(texto === null ? {} : { nota: texto }),
+            });
+            if (!respuesta.ok) return respuesta.error;
+            setPidiendoOtras(null);
+            await refrescar(
+              `Has propuesto ${delAl(desde, hasta)}: te avisamos cuando te contesten`,
+            );
+            return null;
+          }}
+        />
+      )}
+
+      {pidiendo && (
         <PedirVacaciones
           hoy={datos.hoy}
           cuenta={{ vacacionesEn: datos.vacacionesEn, libra: datos.libra }}
           sePuedenPedir={datos.sePuedenPedir}
           titulo="Pedir vacaciones"
           boton="Pedirlas"
-          {...(pidiendo.desde === undefined ? {} : { desdeDeEntrada: pidiendo.desde })}
-          {...(pidiendo.hasta === undefined ? {} : { hastaDeEntrada: pidiendo.hasta })}
           alCerrar={() => {
-            setPidiendo(null);
+            setPidiendo(false);
           }}
           alEnviar={async ({ desde, hasta, texto, libra }) => {
             const respuesta = await cliente.ejecutar('pedir_vacaciones', {
@@ -301,7 +290,7 @@ export function Personal() {
               ...(libra === null ? {} : { libra: [...libra] }),
             });
             if (!respuesta.ok) return respuesta.error;
-            setPidiendo(null);
+            setPidiendo(false);
             await refrescar(
               `Vacaciones pedidas ${delAl(desde, hasta)}: te avisamos cuando te contesten`,
             );
@@ -313,8 +302,114 @@ export function Personal() {
   );
 }
 
+/**
+ * Otras fechas para lo que pediste, o un cambio sobre unas ya aprobadas (0204): las tuyas y las que
+ * propone, una al lado de otra. En unas aprobadas, las tuyas siguen hasta que contestes.
+ */
+function LoQueTeProponen({
+  solicitud: s,
+  ocupado,
+  alContestar,
+  alPedirOtras,
+}: {
+  readonly solicitud: UnaSolicitud;
+  readonly ocupado: boolean;
+  readonly alContestar: (respuesta: 'aceptar' | 'rechazar') => void;
+  readonly alPedirOtras: () => void;
+}) {
+  const quien = s.decididaPor ?? 'Quien lleva el local';
+  const aprobadas = s.estado === 'aprobada';
+  const anular = s.cambio === 'anular';
+  const desde = s.propuestaDesde ?? s.desde;
+  const hasta = s.propuestaHasta ?? s.hasta;
+  return (
+    <section
+      aria-label={anular ? 'Te proponen anular tus vacaciones' : 'Te proponen otras fechas'}
+      className="overflow-hidden rounded-mayor border border-borde bg-superficie [box-shadow:var(--sombra-tarjeta)]"
+    >
+      <Placa
+        nombre={quien}
+        titulo={
+          anular ? `${quien} te propone anular tus vacaciones` : `${quien} te propone otras fechas`
+        }
+        debajo={
+          aprobadas
+            ? 'Las tuyas siguen hasta que contestes'
+            : `Pediste ${enCorto(s.desde, s.hasta)}`
+        }
+      />
+      <div className="flex flex-col gap-e3 p-e4">
+        {anular ? (
+          <p>
+            <b className="block first-letter:uppercase">{deTalATal(s.desde, s.hasta)}</b>
+            <span className="text-secundario text-texto-suave">
+              {cuantosDias(s.dias)}. Si aceptas, los recuperas para pedirlos otra vez.
+            </span>
+          </p>
+        ) : (
+          <AntesYDespues
+            antes={{
+              que: 'Las tuyas',
+              valor: enCorto(s.desde, s.hasta),
+              debajo: cuantosDias(s.dias),
+            }}
+            despues={{
+              que: 'Las que propone',
+              valor: enCorto(desde, hasta),
+              debajo: cuantosDias(diasDeVacaciones(desde, hasta, s.libra)),
+            }}
+          />
+        )}
+        {s.motivo !== null && <LoQueDice>{s.motivo}</LoQueDice>}
+        <div className="flex flex-wrap items-center gap-e2">
+          <button
+            type="button"
+            disabled={ocupado}
+            className={clases(
+              'inline-flex min-h-toque items-center gap-[7px] rounded-redondo px-e4 font-semibold text-white disabled:opacity-50',
+              LISO_EN_COCINA,
+            )}
+            style={deSuColor('contrato')}
+            onClick={() => {
+              alContestar('aceptar');
+            }}
+          >
+            <IconoHecho size={18} aria-hidden />
+            Aceptar
+          </button>
+          {aprobadas ? (
+            <Boton
+              disabled={ocupado}
+              onClick={() => {
+                alContestar('rechazar');
+              }}
+            >
+              Seguir con las mías
+            </Boton>
+          ) : (
+            <>
+              <Boton disabled={ocupado} onClick={alPedirOtras}>
+                Otras fechas
+              </Boton>
+              <Boton
+                tono="texto"
+                disabled={ocupado}
+                onClick={() => {
+                  alContestar('rechazar');
+                }}
+              >
+                Rechazar
+              </Boton>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function FilaDeSolicitud({
-  solicitud,
+  solicitud: s,
   haciendo,
   alRetirar,
 }: {
@@ -322,47 +417,25 @@ function FilaDeSolicitud({
   readonly haciendo: boolean;
   readonly alRetirar: () => void;
 }) {
-  const como = COMO_VA[solicitud.estado];
+  const como = COMO_VA[s.estado];
   return (
-    <div
-      className={clases(
-        'flex flex-wrap items-center gap-e3 rounded-mayor border border-borde bg-superficie p-e3 [box-shadow:var(--sombra-tarjeta)]',
-        solicitud.estado === 'rechazada' && 'opacity-90',
-      )}
-    >
-      <span
-        aria-hidden
-        className="grid size-10 shrink-0 place-items-center rounded-[12px] text-white"
-        style={fondoDegradado(
-          solicitud.estado === 'aprobada'
-            ? 'vacaciones'
-            : solicitud.estado === 'rechazada'
-              ? 'incidencias'
-              : 'horas',
-        )}
-      >
-        <IconoPalmera size={18} />
-      </span>
+    <li className="flex flex-wrap items-center gap-x-e3 gap-y-e1 py-[11px]">
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold first-letter:uppercase">
-          {delAl(solicitud.desde, solicitud.hasta)}
-        </span>
-        <span className="block text-secundario text-texto-suave">
-          {diasEnLetra(solicitud.dias)} {solicitud.dias === 1 ? 'día' : 'días'}
-          {solicitud.decididaPor !== null && solicitud.estado !== 'pedida'
-            ? ` · ${solicitud.decididaPor}`
-            : ''}
-          {solicitud.motivo !== null && solicitud.estado === 'rechazada'
-            ? ` · «${solicitud.motivo}»`
-            : ''}
-        </span>
+        <b className="block font-semibold leading-snug first-letter:uppercase">
+          {deTalATal(s.desde, s.hasta)}
+        </b>
+        <small className="block text-secundario leading-snug text-texto-suave">
+          {cuantosDias(s.dias)}
+          {s.decididaPor !== null && s.estado !== 'pedida' ? ` · ${s.decididaPor}` : ''}
+          {s.motivo !== null && s.estado === 'rechazada' ? ` · «${s.motivo}»` : ''}
+        </small>
       </span>
       <Etiqueta tono={como.tono}>{como.texto}</Etiqueta>
-      {solicitud.estado === 'pedida' && (
+      {s.estado === 'pedida' && (
         <Boton tono="texto" cargando={haciendo} textoCargando="Retirando" onClick={alRetirar}>
           Retirar
         </Boton>
       )}
-    </div>
+    </li>
   );
 }

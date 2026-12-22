@@ -43,6 +43,12 @@ export function laDireccionDeAhora(ruta: string): string | null {
       ? '/almacen/movimientos/historial'
       : `/almacen/movimientos/historial?tipo=${filtro}`;
   }
+  // Las incidencias, de destino de Equipo a dentro de Fichajes (0204). Su `?de=` se le suma detrás.
+  const deEquipo = /^\/equipo\/incidencias(?:\/(todas|faltas|retrasos|fichajes))?\/?$/.exec(ruta);
+  if (deEquipo !== null) {
+    const tipo = deEquipo[1] ?? 'todas';
+    return `/equipo/fichajes?ver=incidencias${tipo === 'todas' ? '' : `&tipo=${tipo}`}`;
+  }
   const vieja = /^\/inventario(\/.*)?$/.exec(ruta);
   if (vieja === null) return null;
   const resto = (vieja[1] ?? '').replace(

@@ -544,14 +544,12 @@ export function FichaDePersona({
 
       {datos !== undefined && subiendoNomina && (
         <SubirUnaNomina
-          personaId={datos.personaId}
-          nombre={datos.nombre}
+          gente={[{ personaId: datos.personaId, nombre: datos.nombre, apellidos: datos.apellidos }]}
           alCerrar={() => {
             setSubiendoNomina(false);
           }}
-          alHecho={(frase) => {
-            setSubiendoNomina(false);
-            void refrescar(frase);
+          alGuardar={() => {
+            void refrescar('Nómina guardada');
           }}
         />
       )}

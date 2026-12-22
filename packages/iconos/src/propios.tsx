@@ -22,3 +22,9 @@ export const IconoEnchufe = crearIcono(
   'enchufe',
   '<path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5" />',
 );
+
+/** **La baja** (0204; la maqueta de las vacaciones): la cruz de lo médico, en su cuadro. */
+export const IconoBaja = crearIcono(
+  'baja',
+  '<path d="M12 7.5v9M7.5 12h9" /><rect x="3" y="3" width="18" height="18" rx="5" />',
+);

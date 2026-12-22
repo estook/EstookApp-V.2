@@ -3,13 +3,16 @@ import { createContext, useContext, useEffect, useLayoutEffect } from 'react';
 /**
  * Lo que una pantalla le puede pedir a su cabecera, que pinta `PantallaDeApp` (0199, Compras):
  *
- *   · **Sus botones junto al título**, los mismos en todas sus pestañas: `hueco` es donde van.
+ *   · **Sus botones junto al título**, los mismos en todas sus pestañas: `hueco` es donde van. Con
+ *     `en-linea`, a la derecha del título también en el móvil: para uno solo y corto (0204).
  *   · **Esconderla**, en una página por pasos: ahí manda «Atrás», y el título y las pestañas de
  *     detrás solo quitan sitio y dejan salirse a medias sin querer.
  */
+export type DondeVanLosBotones = boolean | 'en-linea';
+
 export interface LoDeLaCabecera {
   readonly hueco: HTMLElement | null;
-  readonly ponerBotones: (hay: boolean) => void;
+  readonly ponerBotones: (hay: DondeVanLosBotones) => void;
   readonly esconder: (escondida: boolean) => void;
 }
 
@@ -20,7 +23,7 @@ export const LaCabecera = createContext<LoDeLaCabecera>({
 });
 
 /** El sitio de los botones. Al irse la pantalla, la cabecera vuelve a ser la de siempre. */
-export function usarElHuecoDeLosBotones(hay: boolean): HTMLElement | null {
+export function usarElHuecoDeLosBotones(hay: DondeVanLosBotones): HTMLElement | null {
   const { hueco, ponerBotones } = useContext(LaCabecera);
   useEffect(() => {
     ponerBotones(hay);
@@ -28,7 +31,18 @@ export function usarElHuecoDeLosBotones(hay: boolean): HTMLElement | null {
       ponerBotones(false);
     };
   }, [hay, ponerBotones]);
-  return hay ? hueco : null;
+  return hay === false ? null : hueco;
+}
+
+/** Sin la cabecera del destino: la pantalla que se abre dentro de otra trae la suya, con «Atrás». */
+export function usarSinCabecera(): void {
+  const { esconder } = useContext(LaCabecera);
+  useLayoutEffect(() => {
+    esconder(true);
+    return () => {
+      esconder(false);
+    };
+  }, [esconder]);
 }
 
 /**

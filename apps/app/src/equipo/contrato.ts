@@ -339,26 +339,39 @@ export interface LasNominasLeidas {
   readonly queda: { readonly hoy: number; readonly mes: number; readonly delMes: number };
 }
 
+export interface NominaDelEquipo {
+  readonly documentoId: string;
+  readonly personaId: string;
+  readonly nombre: string;
+  readonly apellidos: string | null;
+  readonly brutoCentimos: number | null;
+  readonly netoCentimos: number | null;
+  readonly subidaEn: string;
+  readonly mime: string;
+}
+
+/** Alguien a quien se le sube la nómina. Su puesto y su ficha, desde la 0204. */
+export interface QuienLlevaNomina {
+  readonly personaId: string;
+  readonly nombre: string;
+  readonly apellidos: string | null;
+  readonly rolNombre?: string;
+  readonly sinFicha?: boolean;
+}
+
+export interface UnMesDeNominas {
+  readonly mes: string;
+  readonly nominas: readonly NominaDelEquipo[];
+  readonly faltan: readonly QuienLlevaNomina[];
+}
+
 export interface LasNominasDelEquipo {
   readonly mesPropuesto: string;
-  readonly meses: readonly {
-    readonly mes: string;
-    readonly nominas: readonly {
-      readonly documentoId: string;
-      readonly personaId: string;
-      readonly nombre: string;
-      readonly apellidos: string | null;
-      readonly brutoCentimos: number | null;
-      readonly netoCentimos: number | null;
-      readonly subidaEn: string;
-      readonly mime: string;
-    }[];
-    readonly faltan: readonly {
-      readonly personaId: string;
-      readonly nombre: string;
-      readonly apellidos: string | null;
-    }[];
-  }[];
+  readonly meses: readonly UnMesDeNominas[];
+  /** Todos a los que se les puede subir, uno mismo incluido (0204). La API de antes no lo dice. */
+  readonly equipo?: readonly QuienLlevaNomina[];
+  /** De esos, quién no lleva nómina. Sin esto, la API es la de antes y no hay «⋯». */
+  readonly noLlevan?: readonly string[];
 }
 
 // ── Cómo se enseña cada cosa ─────────────────────────────────────────────────
@@ -470,4 +483,31 @@ export function comoSeLeeDonde(
   if (metros < 25) return 'En el local';
   if (enElLocal === true) return `A ${metros} m, dentro del radio`;
   return `A ${metros} m del local`;
+}
+
+// ── Las horas del mes (0204) ─────────────────────────────────────────────────
+
+export interface HorasDeUnMes {
+  readonly personaId: string;
+  readonly nombre: string;
+  readonly apellidos: string | null;
+  readonly rolNombre: string;
+  readonly minutos: number;
+  readonly sinCerrar: number;
+  readonly horasSemanales: number | null;
+  readonly diasDeVacaciones: number;
+  readonly delContrato: number | null;
+  readonly diferencia: number | null;
+  readonly semanas: readonly {
+    readonly desde: string;
+    readonly hasta: string;
+    readonly minutos: number;
+  }[];
+}
+
+export interface LasHorasDelMes {
+  readonly mes: string;
+  readonly mesPropuesto: string;
+  readonly hoy: string;
+  readonly personas: readonly HorasDeUnMes[];
 }

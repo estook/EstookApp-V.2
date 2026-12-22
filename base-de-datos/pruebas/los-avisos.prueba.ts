@@ -408,7 +408,7 @@ describe('una subida de precio', () => {
     expect(dePablo?.titulo).toBe('Frutas Avisos sube Aceite de avisos un 13 %');
     expect(dePablo?.detalle).toContain('Ahora 9,00 €/l; antes 8,00 €/l.');
     expect(dePablo?.detalle).toContain('Distribuciones Avisos te lo deja a 7,80 €/l');
-    expect(dePablo?.ir).toBe(`/almacen/compras/precios?producto=${aceite}`);
+    expect(dePablo?.ir).toBe(`/almacen/compras/precios?precio=${aceite}`);
     // Quien la ha puesto ya lo sabe.
     expect((await susAvisos(rosa)).avisos.some((a) => a.tipo === 'precio.subida')).toBe(false);
     // Y el cocinero, que no ve precios, no se entera.

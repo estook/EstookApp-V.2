@@ -172,6 +172,7 @@ export function Pagina({
   paso,
   titulo,
   guia,
+  aLaDerecha,
   ancha = false,
   sello,
   pie,
@@ -185,6 +186,8 @@ export function Pagina({
   readonly paso?: readonly [number, number];
   readonly titulo: string;
   readonly guia?: ReactNode;
+  /** En la línea del título: «+9 % en un mes». */
+  readonly aLaDerecha?: ReactNode;
   readonly ancha?: boolean;
   /** Lo que se ve encima del título cuando ya está hecho: entonces va todo centrado. */
   readonly sello?: ReactNode;
@@ -236,24 +239,29 @@ export function Pagina({
         </div>
       )}
       {sello !== undefined && <div className="mb-e3 mt-e5 flex justify-center">{sello}</div>}
-      <h1
-        className={clases(
-          'text-[1.4375rem] font-bold leading-tight tracking-[-0.015em] lg:text-[1.6875rem]',
-          sello !== undefined && 'text-center',
-        )}
-      >
-        {titulo}
-      </h1>
-      {guia !== undefined && (
-        <p
-          className={clases(
-            'mt-e1 text-cuerpo text-texto-suave',
-            sello !== undefined && 'text-center',
+      <div className={clases(aLaDerecha !== undefined && 'flex items-center gap-e3')}>
+        <div className="min-w-0 flex-1">
+          <h1
+            className={clases(
+              'text-[1.4375rem] font-bold leading-tight tracking-[-0.015em] lg:text-[1.6875rem]',
+              sello !== undefined && 'text-center',
+            )}
+          >
+            {titulo}
+          </h1>
+          {guia !== undefined && (
+            <p
+              className={clases(
+                'mt-e1 text-cuerpo text-texto-suave',
+                sello !== undefined && 'text-center',
+              )}
+            >
+              {guia}
+            </p>
           )}
-        >
-          {guia}
-        </p>
-      )}
+        </div>
+        {aLaDerecha !== undefined && <span className="shrink-0">{aLaDerecha}</span>}
+      </div>
       {/* Con el teclado, lo que toma el foco no se queda bajo el pie pegado. */}
       <div className="mt-e4 flex flex-col gap-e3 [&_:is(a,button,input,select,textarea)]:scroll-mb-[9rem]">
         {children}

@@ -144,8 +144,13 @@ async function prepararLineas(
   return listas;
 }
 
-async function guardarLineas(contexto: Contexto, pedidoId: string, lineas: readonly LineaLista[]) {
-  let orden = 0;
+async function guardarLineas(
+  contexto: Contexto,
+  pedidoId: string,
+  lineas: readonly LineaLista[],
+  desde = 0,
+) {
+  let orden = desde;
   for (const linea of lineas) {
     await contexto.sql`
       insert into estook.linea_de_pedido (
@@ -158,6 +163,34 @@ async function guardarLineas(contexto: Contexto, pedidoId: string, lineas: reado
     `;
     orden += 1;
   }
+}
+
+/**
+ * Añade a un pedido a medias lo que todavía no lleva. Lo que ya estaba no se toca: la cantidad la ha
+ * puesto alguien. Cambia su versión, así que quien lo tenga abierto lo ve y no guarda encima.
+ */
+async function anadirSiNoEstan(
+  contexto: Contexto,
+  localId: string,
+  pedidoId: string,
+  proveedorId: string,
+  lineas: readonly LineaDePedido[],
+): Promise<number> {
+  if (lineas.length === 0) return 0;
+  const yaEstan = await contexto.sql<{ producto_id: string; orden: number }[]>`
+    select producto_id, orden from estook.linea_de_pedido where pedido_id = ${pedidoId}
+  `;
+  const lleva = new Set(yaEstan.map((l) => l.producto_id));
+  const faltan = lineas.filter((l) => !lleva.has(l.producto_id));
+  if (faltan.length === 0) return 0;
+
+  const precios = await loQuePuedeConLosPrecios(contexto, localId);
+  const listas = await prepararLineas(contexto, localId, proveedorId, faltan, precios.editar);
+  await guardarLineas(contexto, pedidoId, listas, Math.max(-1, ...yaEstan.map((l) => l.orden)) + 1);
+  await contexto.sql`
+    update estook.pedido_de_compra set actualizado_en = now() where id = ${pedidoId}
+  `;
+  return listas.length;
 }
 
 // ── Hacer un pedido ──────────────────────────────────────────────────────────
@@ -211,9 +244,10 @@ export const crearPedido = comando<
     }
 
     // «Pedir» abre el que está a medias, si lo hay, y no empieza otro (0199, 24): dos borradores
-    // para el mismo proveedor acaban en un pedido repetido. Quien trae sus líneas (pedir lo que
-    // faltó en una entrega) sí quiere uno nuevo.
-    if (entrada.con_la_sugerencia === true && entrada.lineas === undefined) {
+    // para el mismo proveedor acaban en un pedido repetido. Quien trae solo sus líneas (pedir lo que
+    // faltó en una entrega) sí quiere uno nuevo. Con las dos cosas («Pedirle», en Precios), se abre
+    // el que está a medias **con ese producto añadido**, si no lo llevaba ya.
+    if (entrada.con_la_sugerencia === true) {
       const [aMedias] = await contexto.sql<
         { id: string; numero: number; llega_el: string | null; lineas: number }[]
       >`
@@ -224,12 +258,20 @@ export const crearPedido = comando<
            and p.estado = 'borrador' and not p.es_ejemplo
          order by p.creado_en desc
          limit 1
+         for update
       `;
       if (aMedias !== undefined) {
+        const anadidas = await anadirSiNoEstan(
+          contexto,
+          localId,
+          aMedias.id,
+          proveedor.id,
+          entrada.lineas ?? [],
+        );
         return {
           pedidoId: aMedias.id,
           numero: aMedias.numero,
-          lineas: aMedias.lineas,
+          lineas: aMedias.lineas + anadidas,
           llegaEl: aMedias.llega_el,
           yaEstaba: true,
         };

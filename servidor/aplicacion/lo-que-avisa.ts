@@ -303,7 +303,8 @@ export async function avisarDeLaSubida(contexto: Contexto, evento: EventoOcurrid
                 desde: fechaOperativa(otro.desde),
               },
         ),
-      ir: `/almacen/compras/precios?producto=${productoId}`,
+      // A su página en Precios: su historia, quién lo deja mejor y qué platos lo notan (0199, 26).
+      ir: `/almacen/compras/precios?precio=${productoId}`,
       quien: null,
     },
     await quienesPuedenRecibir(contexto, localId, 'precio.subida'),

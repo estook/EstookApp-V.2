@@ -296,10 +296,13 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
         // **Tres desde la experiencia (0083)**, en el orden del día: se pide, llega y
         // se paga; y a quién. Richi: «hay demasiadas y no tiene sentido el orden,
         // nadie acabaría aprendiendo a manejar todo». Lo que ha llegado (los
-        // albaranes) es «Llegado» dentro de Pedidos, que es donde acaba un pedido;
-        // los precios van con los proveedores, que son los que los ponen. Las
-        // direcciones de antes (`/compras/albaranes`, `/compras/precios`) llevan aquí.
-        vistas: vistas('Pedidos', 'Facturas', 'Proveedores'),
+        // albaranes) es «Llegado» dentro de Pedidos, que es donde acaba un pedido, y su
+        // dirección de antes (`/compras/albaranes`) lleva ahí.
+        // **Precios vuelve a verse (0199, 26)**: lo que sube, lo que baja y dónde ahorrar, solo
+        // para quien ve los precios.
+        vistas: vistas('Pedidos', 'Precios', 'Facturas', 'Proveedores').map((v) =>
+          v.id === 'precios' ? { ...v, permiso: 'dato.precio_de_compra' as const } : v,
+        ),
       },
       {
         // **Las mermas, a la vista** (Richi, 26-sep: «las mermas son importantes y

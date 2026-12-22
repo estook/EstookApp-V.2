@@ -727,11 +727,13 @@ export async function productosDelProveedor(
 export async function productosActivos(
   contexto: Contexto,
   localId: string,
+  /** Uno solo: su ficha lee una fila y no trescientas. */
+  productoId: string | null = null,
 ): Promise<ProductoEnLista[]> {
   const { filas, hoy, desde, reloj } = await leerProductos(contexto, localId, {
     texto: '',
     categoriaId: null,
-    productoId: null,
+    productoId,
     soloConProblema: false,
     soloSinPrecio: false,
     soloDesactivados: false,

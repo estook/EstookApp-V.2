@@ -1724,3 +1724,6 @@
      prueba abría otra pantalla, el navegador soltaba el lote del Panel y la API lo seguía contestando para nadie, con lo nuevo detrás.
      Ahora lo que nadie espera se quita de la cola, y van cuatro navegadores y no seis, que hacían lo mismo esperando el doble ([0011](decisiones/0011-la-api-en-las-pruebas.md)). **Se encontró frenando la API a
      propósito**: con un freno, lo que falla de vez en cuando falla siempre, y se ve si el arreglo arregla.
+359. **El día en que algo se apunta no es el día en que pasó.** El precio de una compra se guardaba desde el día en que se registraba. Con las compras al día daba
+     igual; al poner al día una semana entera el domingo, la primera que se apuntaba parecía «de hoy» y las siguientes, viejas: quedaba el precio del lunes y no
+     el del viernes. Las pruebas de atrasos registraban un solo papel. **Lo que llega con retraso se prueba con varios y en desorden.**

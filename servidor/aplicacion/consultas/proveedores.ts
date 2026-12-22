@@ -1,14 +1,11 @@
 import { z } from 'zod';
 import {
   comoHaCambiado,
-  comoPrecioPorUnidad,
   comoSeLePide,
   cuandoCae,
   fechaOperativa,
   numeroParaWhatsApp,
   puntualidad,
-  quienLoDejaMejor,
-  type Comparacion,
   type EstadoDeExistencias,
   type Puntualidad,
   type SugerenciaDeCompra,
@@ -21,7 +18,7 @@ import {
   type CanalDePedido,
 } from '../compras.ts';
 import { consulta, FalloDeAplicacion } from '../contrato.ts';
-import { productosActivos, productosDelProveedor } from './almacen.ts';
+import { productosDelProveedor } from './almacen.ts';
 import { elLocal, type ProximoRepartoDicho } from './pedidos.ts';
 
 /**
@@ -331,206 +328,6 @@ export const unProveedor = consulta<{ proveedor_id: string }, SalidaUnProveedor>
       },
       puedeVerPrecios: precios.ver,
       puedeTocar: f?.puede === true,
-    };
-  },
-});
-
-// ── Quién te lo deja mejor ───────────────────────────────────────────────────
-
-export interface PrecioComparado {
-  readonly proveedorId: string;
-  readonly proveedor: string;
-  readonly costeMilesimas: number;
-  readonly costePorUnidad: string;
-  readonly precioCentimos: number;
-  readonly formato: string | null;
-  readonly desde: string;
-}
-
-export interface SalidaCompararPrecios {
-  readonly comparaciones: readonly {
-    readonly productoId: string;
-    readonly producto: string;
-    readonly unidadDeUso: string;
-    readonly precios: readonly PrecioComparado[];
-    readonly comparacion: Comparacion;
-  }[];
-  readonly subidas: readonly {
-    readonly productoId: string;
-    readonly producto: string;
-    readonly proveedor: string;
-    readonly frase: string;
-    readonly desde: string;
-  }[];
-  readonly pactados: readonly {
-    readonly id: string;
-    readonly productoId: string;
-    readonly producto: string;
-    readonly proveedorId: string;
-    readonly proveedor: string;
-    readonly precioCentimos: number;
-    readonly hasta: string | null;
-    readonly cobradoCentimos: number | null;
-    /** Te cobran más de lo pactado. Es lo que hay que reclamar. */
-    readonly porEncima: boolean;
-  }[];
-}
-
-/**
- * «La comparación entre proveedores para lo mismo, **que es donde aparece el
- *  dinero fácil**» (Manifiesto 12), las subidas de los últimos dos meses y lo
- * pactado que no se está cumpliendo. Tres listas cortas que se miran una vez a la
- * semana y pagan la suscripción.
- */
-export const compararPrecios = consulta<Record<string, never>, SalidaCompararPrecios>({
-  nombre: 'comparar_precios',
-  entrada: z.object({}).strict(),
-  exige: 'dato.precio_de_compra',
-
-  async ejecutar(contexto) {
-    const localId = elLocal(contexto);
-    const reloj = await elRelojDelLocal(contexto, localId);
-    const productos = await productosActivos(contexto, localId);
-    const porId = new Map(productos.map((p) => [p.id, p] as const));
-
-    const vigentes = await contexto.sql<
-      {
-        producto_id: string;
-        proveedor_id: string;
-        proveedor: string;
-        coste: string;
-        precio: string;
-        formato: string | null;
-        desde: string;
-      }[]
-    >`
-      select pr.producto_id, pr.proveedor_id, pv.nombre as proveedor,
-             pr.coste_milesimas::text as coste, pr.precio_centimos::text as precio,
-             pr.formato, to_char(pr.desde, 'YYYY-MM-DD') as desde
-        from estook.precio_de_producto pr
-        join estook.proveedor pv on pv.id = pr.proveedor_id
-        join estook.producto p on p.id = pr.producto_id
-       where p.local_id = ${localId} and p.activo and not p.es_ejemplo
-         and pr.hasta is null and pr.proveedor_id is not null
-    `;
-
-    const agrupados = new Map<string, PrecioComparado[]>();
-    for (const v of vigentes) {
-      const producto = porId.get(v.producto_id);
-      if (producto === undefined) continue;
-      const lista = agrupados.get(v.producto_id) ?? [];
-      lista.push({
-        proveedorId: v.proveedor_id,
-        proveedor: v.proveedor,
-        costeMilesimas: Number(v.coste),
-        costePorUnidad: comoPrecioPorUnidad(Number(v.coste) as never, producto.unidadDeUso),
-        precioCentimos: Number(v.precio),
-        formato: v.formato,
-        desde: v.desde,
-      });
-      agrupados.set(v.producto_id, lista);
-    }
-
-    const comparaciones: SalidaCompararPrecios['comparaciones'][number][] = [];
-    for (const [productoId, precios] of agrupados) {
-      const producto = porId.get(productoId);
-      if (producto === undefined || precios.length < 2) continue;
-      const comparacion = quienLoDejaMejor(
-        precios,
-        producto.proveedorId,
-        producto.consumo.porDia,
-        producto.unidadDeUso,
-      );
-      if (comparacion === null) continue;
-      comparaciones.push({
-        productoId,
-        producto: producto.nombre,
-        unidadDeUso: producto.unidadDeUso,
-        precios: [...precios].sort((a, b) => a.costeMilesimas - b.costeMilesimas),
-        comparacion,
-      });
-    }
-    comparaciones.sort(
-      (a, b) => (b.comparacion.ahorroAlMesCentimos ?? 0) - (a.comparacion.ahorroAlMesCentimos ?? 0),
-    );
-
-    const subidas = await contexto.sql<
-      {
-        producto_id: string;
-        producto: string;
-        proveedor: string;
-        ahora: string;
-        antes: string;
-        desde: string;
-      }[]
-    >`
-      select x.producto_id, p.nombre as producto, pv.nombre as proveedor,
-             x.coste_milesimas::text as ahora, x.antes::text as antes,
-             to_char(x.desde, 'YYYY-MM-DD') as desde
-        from (
-          select pr.producto_id, pr.proveedor_id, pr.coste_milesimas, pr.desde, pr.hasta,
-                 lag(pr.coste_milesimas) over (
-                   partition by pr.producto_id, pr.proveedor_id order by pr.desde, pr.creado_en
-                 ) as antes
-            from estook.precio_de_producto pr
-        ) x
-        join estook.producto p on p.id = x.producto_id
-        join estook.proveedor pv on pv.id = x.proveedor_id
-       where p.local_id = ${localId} and p.activo and not p.es_ejemplo
-         and x.hasta is null and x.antes is not null and x.coste_milesimas > x.antes
-         and x.desde >= ${reloj.jornada}::date - 60
-       order by x.desde desc
-       limit 30
-    `;
-
-    const pactados = await contexto.sql<
-      {
-        id: string;
-        producto_id: string;
-        producto: string;
-        proveedor_id: string;
-        proveedor: string;
-        precio: string;
-        hasta: string | null;
-        cobrado: string | null;
-      }[]
-    >`
-      select pp.id, pp.producto_id, p.nombre as producto, pp.proveedor_id, pv.nombre as proveedor,
-             pp.precio_centimos::text as precio, to_char(pp.hasta, 'YYYY-MM-DD') as hasta,
-             (select pr.precio_centimos from estook.precio_de_producto pr
-               where pr.producto_id = pp.producto_id and pr.proveedor_id = pp.proveedor_id
-                 and pr.hasta is null limit 1)::text as cobrado
-        from estook.precio_pactado pp
-        join estook.producto p on p.id = pp.producto_id
-        join estook.proveedor pv on pv.id = pp.proveedor_id
-       where p.local_id = ${localId} and pp.anulado_en is null
-       order by p.nombre
-    `;
-
-    return {
-      comparaciones,
-      subidas: subidas.map((s) => ({
-        productoId: s.producto_id,
-        producto: s.producto,
-        proveedor: s.proveedor,
-        frase: comoHaCambiado(Number(s.antes), Number(s.ahora)).frase,
-        desde: s.desde,
-      })),
-      pactados: pactados.map((p) => {
-        const cobrado = p.cobrado === null ? null : Number(p.cobrado);
-        const precio = Number(p.precio);
-        return {
-          id: p.id,
-          productoId: p.producto_id,
-          producto: p.producto,
-          proveedorId: p.proveedor_id,
-          proveedor: p.proveedor,
-          precioCentimos: precio,
-          hasta: p.hasta,
-          cobradoCentimos: cobrado,
-          porEncima: cobrado !== null && cobrado > precio,
-        };
-      }),
     };
   },
 });

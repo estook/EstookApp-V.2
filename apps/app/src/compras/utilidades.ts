@@ -31,6 +31,13 @@ export function numeroEscrito(escrito: string): number | null {
   return Number.isFinite(numero) && numero >= 0 ? numero : null;
 }
 
+/** «76 €», sin céntimos: una cuenta al mes no los necesita. Por debajo de un euro, con ellos. */
+export function enEurosRedondos(c: number): string {
+  const euros = Math.abs(c) / 100;
+  const decimales = euros > 0 && euros < 1 ? 2 : 0;
+  return `${euros.toLocaleString('es-ES', { minimumFractionDigits: decimales, maximumFractionDigits: decimales })} €`;
+}
+
 /** «820,30 €», y en negativo con su signo de verdad: «−36,50 €». */
 export const enEur = (c: number): string =>
   `${c < 0 ? '−' : ''}${conSimbolo(centimos(Math.abs(c)))}`;

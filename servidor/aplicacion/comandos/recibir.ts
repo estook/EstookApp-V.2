@@ -232,7 +232,13 @@ async function loPactado(
   return fila === undefined ? null : Number(fila.precio);
 }
 
-/** Si ese proveedor ya tiene puesto un precio posterior al papel que se apunta. */
+/**
+ * Si ese proveedor ya tiene puesto un precio posterior al papel que se apunta.
+ *
+ * Se compara **el día del papel** de cada uno. Un precio se guarda desde el día en que se registra, y
+ * quien pone al día el lunes y el viernes los dos el domingo se quedaba con el del lunes: el del
+ * lunes contaba como «de hoy», y el del viernes parecía viejo (0199, 26).
+ */
 async function hayPrecioMasNuevo(
   contexto: Contexto,
   productoId: string,
@@ -241,9 +247,17 @@ async function hayPrecioMasNuevo(
 ): Promise<boolean> {
   const filas = await contexto.sql<{ si: boolean }[]>`
     select exists (
-      select 1 from estook.precio_de_producto
-       where producto_id = ${productoId} and proveedor_id = ${proveedorId}
-         and hasta is null and desde > ${delPapel}::date
+      select 1 from estook.precio_de_producto pr
+        left join estook.albaran papel on papel.id = (pr.referencia ->> 'albaranId')::uuid
+       where pr.producto_id = ${productoId} and pr.proveedor_id = ${proveedorId}
+         and pr.hasta is null and least(pr.desde, coalesce(papel.fecha, pr.desde)) > ${delPapel}::date
+    ) or exists (
+      -- Una compra posterior al mismo precio no abre otro, y también manda sobre la vieja.
+      select 1 from estook.albaran a
+        join estook.linea_de_albaran l on l.albaran_id = a.id
+       where a.proveedor_id = ${proveedorId} and l.producto_id = ${productoId}
+         and a.tipo = 'entrega' and l.cantidad > 0 and l.importe_centimos is not null
+         and a.fecha > ${delPapel}::date
     ) as si
   `;
   return filas[0]?.si === true;

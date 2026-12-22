@@ -24,12 +24,9 @@ export function laDireccionDeAhora(ruta: string): string | null {
   }
   // Escandallos (repaso del 16-oct, 0090): las elaboraciones ya no tienen pestaña.
   if (/^\/escandallos\/elaboraciones\/?$/.test(ruta)) return '/escandallos/escandallos';
-  // Compras en tres (la experiencia, 0083): lo que ha llegado es «Llegado» dentro de
-  // Pedidos, y los precios van plegados encima de los proveedores.
+  // Lo que ha llegado es «Llegado» dentro de Pedidos (la experiencia, 0083).
   if (/^\/almacen\/compras\/albaranes\/?$/.test(ruta))
     return '/almacen/compras/pedidos?ver=llegado';
-  if (/^\/almacen\/compras\/precios\/?$/.test(ruta))
-    return '/almacen/compras/proveedores?ver=precios';
   // Las mermas, de vista de Movimientos a destino propio de Almacén (26-sep).
   if (/^\/(?:almacen|inventario)\/movimientos\/mermas\/?$/.test(ruta)) return '/almacen/mermas';
   // «Desviación» es «Consumo» desde el 9-oct (0080).

@@ -3,8 +3,7 @@
 **Fecha:** 19 de diciembre de 2026
 **Estado:** el plan, aprobado por Richi el 19-dic con sus respuestas (apartado 10). **La parte 1, construida** (apartado 12)
 **y la parte 2, también** (apartado 13). **El botón «Bebidas» y «Nuestras fotos»** (los puntos 10 y 24), **construidos** con su
-maqueta aprobada (apartado 14). **De la parte 3, Compras, la maqueta aprobada el 20-dic** (apartado 15): construidas tres de sus seis entregas (apartados 17 a 21) y, de la 4,
-**la maqueta, por aprobar** (apartado 22). Las partes 4, 5 y 6, sin código todavía.
+maqueta aprobada (apartado 14). **De la parte 3, Compras, la maqueta aprobada el 20-dic** (apartado 15): **construidas sus seis entregas** (apartados 17 a 26). Las partes 4, 5 y 6, sin código todavía.
 **Sale de:** Richi, 19-dic, con cuatro capturas: «reorganiza esto, traza un plan por puntos y secciones»,
 «es importante no romper otras cosas», «documenta eso y agrega antes de lo siguiente esta lista de mejoras».
 **Cambia el orden de:** la [0193](0193-lo-vendido-por-las-plataformas.md) (Servicio y Negocio era lo siguiente).
@@ -807,3 +806,40 @@ torcida que solo lista albaranes), leídas cuatro veces: **160 datos de 160**, a
 cómo está cada factura y no enseña las quitadas), los botones rápidos, el resumen del proveedor, el PDF del pedido, la API antes que la migración, el
 modo cocina, el modo oscuro y las facturas ya apuntadas, que siguen igual y sin papel. **Un fallo que salió al probarlo de madrugada**: entre las
 00:00 y las 05:00 la jornada es la de ayer, y no dejaba poner a una factura la fecha de hoy; arreglado, con su prueba.
+
+## 26 · Precios, construida (22-dic)
+
+La sexta y última entrega de Compras (apartado 16), como su maqueta (`compras-pedir-registrar-y-precios.html`), en ordenador y en móvil. **Sin
+migración; con la API.** Con ella, la parte 3 queda entera.
+
+- **Su pestaña**, entre Pedidos y Facturas. Estaba plegada encima de los proveedores. **Solo sale a quien ve los precios de compra**, y el servidor se lo
+  niega a los demás.
+- **Dos cifras**: lo que cuesta de más al mes lo que ha subido, y lo que se puede ahorrar al mes cambiando de proveedor.
+- **Cuatro listas**: «Suben», «Bajan», «Dónde ahorrar» y «Pactados». Cada fila, con su proveedor, «6,90 → 8,20 €/l», «+19 %» y «+39 € al mes». Lo que más
+  dinero mueve, arriba.
+- **Cada producto tiene su página**: lo que ha cobrado cada proveedor en seis meses, quién lo deja más barato, con **«Pedirle»**, y lo que cuesta de cada
+  venta cada plato que lo lleva, hace un mes y ahora. Lo de los platos, solo a quien ve lo que cuestan.
+- **El aviso de una subida** lleva a la página del producto, y «Compra registrada», a «Suben» o a «Bajan». Las direcciones de antes siguen valiendo.
+
+**Cómo se cuenta**: se compara por unidad (el litro, el kilo), nunca por la caja; frente a hace un mes; y al mes, con lo comprado en los últimos noventa
+días, sin lo devuelto. Si no hay compras registradas, con lo que gasta el almacén. Lo que no se compra no lleva euros.
+
+**Un fallo que salió al construirla**: al poner al día varias compras atrasadas, el precio que quedaba era el de la primera que se registraba. Quien
+apuntaba el domingo el albarán del lunes y luego el del viernes se quedaba con el del lunes, y con él los escandallos. Ahora manda **el día del papel**,
+se registren en el orden que se registren. Con su prueba, vista fallar sin el arreglo (lección 359).
+
+**Lo que decidió la IA** (se puede cambiar):
+
+1. Se compara con el precio **de hace un mes**, como «Qué ha cambiado» en Escandallos. La lista lo dice al pie.
+2. Dos subidas en el mismo mes se suman; lo que sube y vuelve a su sitio no sale.
+3. Un precio tecleado mal y corregido el mismo día no cuenta como bajada.
+4. **«A quién se lo compras»** es a quien más se le ha comprado en tres meses, aunque la ficha del producto diga otro.
+5. Un proveedor desactivado, o un precio que no se ve desde hace más de seis meses, **no cuenta como ahorro**.
+6. Lo pactado se compara por la caja, y si ha cambiado de tamaño, por la unidad. Lo que ya se acabó lo dice y no se reclama.
+7. **«Pedirle»** abre el pedido de ese proveedor con el producto dentro. Si hay uno a medias, lo añade a ese, sin tocar lo que ya llevaba.
+8. En la gráfica, tres proveedores como mucho: a quien se le compra y los dos más baratos. Todos los precios, en «Cada precio».
+9. Lo pactado se quita desde la página del producto. En la lista ya no hay un botón por fila.
+
+**El efecto rebote, mirado**: la ficha del producto en el Almacén (cambiar un precio refresca Precios), Escandallos (el mismo «ahora»), los avisos, los
+accesos rápidos, el buscador, «Compra registrada», el pedido a medias que otro tiene abierto (ve lo añadido y no guarda encima), corregir un precio con la
+factura, las direcciones guardadas, y la app de quien no la ha vuelto a abrir, que sigue leyendo lo suyo.

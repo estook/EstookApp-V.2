@@ -150,6 +150,9 @@ export function FichaDeProducto({
     await cache.invalidateQueries({ queryKey: ['almacen_hoy'] });
     await cache.invalidateQueries({ queryKey: ['un_indicador'] });
     await cache.invalidateQueries({ queryKey: ['mis_movimientos'] });
+    // Su precio, que también se mira en Compras › Precios, con la ficha abierta encima.
+    await cache.invalidateQueries({ queryKey: ['comparar_precios'] });
+    await cache.invalidateQueries({ queryKey: ['un_precio_de_compra'] });
   }
 
   const datos = consulta.data;

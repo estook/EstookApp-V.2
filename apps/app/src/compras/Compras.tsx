@@ -1,8 +1,8 @@
 import { puedeEditar, puedeVer } from '@estook/permisos';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { IconoAnadir, IconoDinero, IconoFlechaDerecha, IconoReparto } from '@estook/iconos';
-import { Tarjeta, EstadoVacio, clases } from '@estook/ui';
+import { Navigate, useSearchParams } from 'react-router-dom';
+import { IconoAnadir, IconoReparto } from '@estook/iconos';
+import { Tarjeta, EstadoVacio } from '@estook/ui';
 import { usarAbiertoEnLaDireccion } from '../ganchos/usarAbiertoEnLaDireccion.ts';
 import { EN_QUE_LOCAL } from '../ganchos/usarQueHacer.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
@@ -22,26 +22,26 @@ import { DeQuien, QueHaLlegado } from './QueHaLlegado.tsx';
 import { RecibirElPedido } from './Recibir.tsx';
 import { ConUnaFoto } from './ConUnaFoto.tsx';
 import { TodoLoComprado, loQueSeVe } from './TodoLoComprado.tsx';
+import { UnPrecio } from './UnPrecio.tsx';
 import { usarPedirA } from '../ganchos/usarPedirA.ts';
-import { usarPorPasos } from '../ganchos/usarPorPasos.ts';
+import { PRECIOS, usarPorPasos } from '../ganchos/usarPorPasos.ts';
 
 /**
  * Almacén · Compras (M7).
  *
- * «¿Qué pido, qué ha llegado y a qué precio?» **Tres vistas** desde la experiencia
- * (0083), en el orden del día de un bar —se pide, llega y se paga; y a quién—:
+ * «¿Qué pido, qué ha llegado y a qué precio?» **Cuatro vistas**, en el orden del día de un bar —se
+ * pide, llega, se mira a cuánto, se paga; y a quién— (0083, y la 0199, 26):
  *
  * | Vista           | Qué contesta                                                       |
  * | --------------- | ------------------------------------------------------------------ |
  * | **Pedidos**     | ¿A quién le toca pedir hoy, qué llega y qué ha llegado ya?         |
+ * | **Precios**     | ¿Qué sube, qué baja y dónde puedo ahorrar? Solo quien ve precios.  |
  * | **Facturas**    | ¿Me cobran lo que ha llegado?                                      |
  * | **Proveedores** | ¿Quién me sirve, cuándo reparte, cómo se le pide y a qué precio?   |
  *
- * Eran cinco (Albaranes y Precios aparte) y Richi lo dijo claro: «demasiadas, y no
- * tiene sentido el orden». Lo que ha llegado está en Pedidos, porque ahí acaba un
- * pedido; los precios, plegados encima de los proveedores.
+ * Lo que ha llegado está en Pedidos, porque ahí acaba un pedido.
  *
- * ── Los dos botones, en las tres pestañas (0199) ─────────────────────────────
+ * ── Los dos botones, en todas las pestañas (0199) ─────────────────────────────
  *
  * «Hacer un pedido» y «Registrar compra» van junto al título. Registrar es **una
  * página por pasos**, y sus pasos van en la dirección (`?registrar=que|mano|foto`,
@@ -105,6 +105,19 @@ export function Compras({ vista }: { readonly vista: string }) {
       return <AdjuntarFactura key="adjuntar" />;
     }
   }
+  // Los precios se abrían plegados encima de los proveedores: esos enlaces llevan a su pestaña.
+  if (vista === 'proveedores' && parametros.get('ver') === 'precios') {
+    const lodemas = new URLSearchParams(parametros);
+    lodemas.delete('ver');
+    return (
+      <Navigate replace to={`${PRECIOS}${lodemas.size === 0 ? '' : `?${lodemas.toString()}`}`} />
+    );
+  }
+  // Un producto en Precios es una página, como las de los pasos (0199, 26).
+  const precio = parametros.get('precio');
+  if (vista === 'precios' && conPrecios && precio !== null) {
+    return <UnPrecio key={precio} productoId={precio} />;
+  }
   const ver = vista === 'pedidos' ? loQueSeVe(parametros.get('ver')) : null;
 
   return (
@@ -143,27 +156,15 @@ export function Compras({ vista }: { readonly vista: string }) {
       )}
       {pedido.abierto === null && vista === 'proveedores' && (
         <div className="flex flex-col gap-e4">
-          {/* Los precios, con quien los pone (0083): eran una pestaña aparte. */}
-          {conPrecios && <LosPrecios />}
           <Proveedores />
         </div>
       )}
       {pedido.abierto === null &&
+        vista === 'precios' &&
+        (conPrecios ? <Precios /> : <CosaDeQuienVePrecios titulo="Precios" />)}
+      {pedido.abierto === null &&
         vista === 'facturas' &&
-        (conPrecios ? (
-          <Facturas />
-        ) : (
-          // La factura es dinero entero. A quien no ve precios no se le enseña la
-          // pantalla vacía como si no hubiera: se le dice por qué no la ve, y quién sí.
-          <Tarjeta titulo="Facturas">
-            <EstadoVacio
-              dibujo="candado"
-              titulo="Esto es cosa de quien ve los precios"
-              frase="Las facturas las llevan los jefes y los gerentes."
-              sinAccionPorque="Tu acceso no incluye los precios de compra."
-            />
-          </Tarjeta>
-        ))}
+        (conPrecios ? <Facturas /> : <CosaDeQuienVePrecios titulo="Facturas" />)}
 
       {eligiendoAQuien && (
         <AQuienLePides
@@ -204,56 +205,18 @@ export function Compras({ vista }: { readonly vista: string }) {
 }
 
 /**
- * Los precios, plegados encima de los proveedores (la experiencia, 0083).
- *
- * «Quién te lo deja mejor, qué ha subido y lo pactado» se mira una vez a la semana:
- * no merece una pestaña, pero sí estar a mano donde están quienes ponen los precios.
- * Se abre solo si se llega con `?ver=precios` (lo que era `/compras/precios`).
+ * La factura y los precios son dinero entero. A quien no los ve no se le enseña la pantalla vacía
+ * como si no hubiera: se le dice por qué no la ve, y quién sí.
  */
-function LosPrecios() {
-  const [parametros] = useSearchParams();
-  const [abiertos, setAbiertos] = useState(parametros.get('ver') === 'precios');
+function CosaDeQuienVePrecios({ titulo }: { readonly titulo: 'Facturas' | 'Precios' }) {
   return (
-    <section className="overflow-hidden rounded-mayor border border-borde bg-superficie [background-image:var(--relleno-tarjeta)] [box-shadow:var(--sombra-tarjeta)]">
-      <button
-        type="button"
-        aria-expanded={abiertos}
-        onClick={() => {
-          setAbiertos((antes) => !antes);
-        }}
-        className="flex w-full items-center gap-e3 px-e4 py-e3 text-left hover:bg-fondo/50"
-      >
-        <span
-          aria-hidden
-          className="grid size-10 shrink-0 place-items-center rounded-grande text-white"
-          style={{
-            background:
-              'linear-gradient(140deg, color-mix(in srgb, var(--color-app-almacen) 92%, white), color-mix(in srgb, var(--color-app-almacen) 70%, black))',
-          }}
-        >
-          <IconoDinero size={18} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-cuerpo font-semibold">Precios</span>
-          <span className="block truncate text-secundario text-texto-suave">
-            Quién te lo deja mejor, qué ha subido y lo pactado
-          </span>
-        </span>
-        <span
-          aria-hidden
-          className={clases(
-            'shrink-0 text-texto-tenue transition-transform duration-[--normal]',
-            abiertos && 'rotate-90',
-          )}
-        >
-          <IconoFlechaDerecha size={18} />
-        </span>
-      </button>
-      {abiertos && (
-        <div className="border-t border-borde p-e4 anima-desplegar">
-          <Precios />
-        </div>
-      )}
-    </section>
+    <Tarjeta titulo={titulo}>
+      <EstadoVacio
+        dibujo="candado"
+        titulo="Esto es cosa de quien ve los precios"
+        frase={`${titulo === 'Facturas' ? 'Las facturas las' : 'Los precios los'} llevan los jefes y los gerentes.`}
+        sinAccionPorque="Tu acceso no incluye los precios de compra."
+      />
+    </Tarjeta>
   );
 }

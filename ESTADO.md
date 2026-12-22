@@ -10,7 +10,7 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **Los documentos del camino, rehechos** ([0201](docs/decisiones/0201-el-camino-hasta-vender.md)), en la rama `el-camino-al-dia`, **solo documentos y dos pruebas que los vigilan**: sin migración, sin API y sin web. Falta que Richi lo lea y lo fusione, y que conteste a lo del apartado 2.
+- **Los documentos del camino, rehechos** ([0201](docs/decisiones/0201-el-camino-hasta-vender.md)), en la rama `el-camino-al-dia` (#318, abierta), **solo documentos y dos pruebas que los vigilan**: sin migración, sin API y sin web. Falta que Richi lo lea y lo fusione, y que conteste a lo del apartado 2.
 - **Nada más a medias.** «¿Ya estaba hecho?» (#317) está fusionada, migrada (la 0178) y con la API desplegada: solo falta probarla (la 90).
 
 **Lo que hay que saber al tocar algo:**

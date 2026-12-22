@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 22 de diciembre de 2026 · **En `main` todo hasta la #317, y en producción**: 178 migraciones y la API entera (comprobado el 22-dic).
+Última actualización: 22 de diciembre de 2026 · **En `main` todo hasta la #318, y en producción**: 178 migraciones y la API entera (comprobado el 22-dic).
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -10,7 +10,7 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **Los documentos del camino, rehechos** ([0201](docs/decisiones/0201-el-camino-hasta-vender.md)), en la rama `el-camino-al-dia` (#318, abierta), **solo documentos y dos pruebas que los vigilan**: sin migración, sin API y sin web. Falta que Richi lo lea y lo fusione.
+- **Las maquetas de los pasos 1, 2 y 3, hechas y esperando el sí de Richi**: [una sola página](docs/maquetas/los-pasos-1-2-y-3.html), en la rama `las-maquetas-de-los-pasos-1-2-y-3`, sin pull request. **No hay nada de código**: hasta que las apruebe no se programa. Con su sí, van en el pull request del paso 1, con su decisión.
 - **Nada más a medias.** «¿Ya estaba hecho?» (#317) está fusionada, migrada (la 0178) y con la API desplegada: solo falta probarla (la 90).
 
 **Lo que hay que saber al tocar algo:**
@@ -25,7 +25,7 @@
 
 |             |                                                                                                                                                                   |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`main`**  | Todo fusionado hasta la **#317** (22-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                                   |
+| **`main`**  | Todo fusionado hasta la **#318** (22-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                                   |
 | **Base**    | Supabase, **178 de 178** migraciones (22-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                                 |
 | **API**     | Con todo lo de `main`: conoce los 467 comandos (22-dic, `bd:comprobar-api`)                                                                                       |
 | **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar             |
@@ -39,7 +39,7 @@
 
 **Ahora:**
 
-1. **Leer [el camino](docs/MAPA-de-modulos.md)** y decir sí o no a dos cosas ([0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7): la revisión corta de seguridad al acabar la lista del 19-dic, y varios locales en dos partes.
+1. **Aprobar [las maquetas de los pasos 1, 2 y 3](docs/maquetas/los-pasos-1-2-y-3.html)** o decir qué se cambia. Y tres cosas que se deciden viéndolas: el resumen de horas del mes, que un gerente pueda subir su propia nómina, y cambiar unas vacaciones aprobadas con el acuerdo de la persona. **De [el camino](docs/MAPA-de-modulos.md)**, sí o no a dos cosas ([0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7): la revisión corta de seguridad al acabar la lista del 19-dic, y varios locales en dos partes.
 2. **Probar lo último**, ya en producción, en este orden. Sus pasos, en [las pruebas pendientes](docs/pruebas-pendientes.md):
    - **Compras**: [la 84](docs/pasos/pasos-de-registrar-compra.md) a [la 89](docs/pasos/pasos-de-precios.md), y antes el lector en un iPhone ([la 82](docs/pasos/pasos-del-lector-de-codigos.md)) y un albarán de verdad ([la 83](docs/pasos/pasos-de-la-lectura-del-albaran.md)).
    - **«¿Ya estaba hecho?»** ([la 90](docs/pasos/pasos-de-ya-estaba-hecho.md)), **entrar con PIN** ([la 81](docs/pasos/pasos-de-entrar-con-pin.md)) y el servicio sin tropiezos ([la 78](docs/pasos/pasos-del-servicio-sin-tropiezos.md)).
@@ -75,7 +75,7 @@
 
 ## 3 · El siguiente paso
 
-**Los pasos 1, 2 y 3 de [el camino](docs/MAPA-de-modulos.md), seguidos** (Richi, 22-dic; [0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 8). **Primero las maquetas de los tres, juntas**, con color y con fotos desde el principio (de la anterior, Richi dijo «muy sobria»). Aprobadas, tres entregas, cada una con su pull request:
+**Los pasos 1, 2 y 3 de [el camino](docs/MAPA-de-modulos.md), seguidos** (Richi, 22-dic; [0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 8). **Las maquetas de los tres, juntas, están hechas** y esperan su sí (apartado 0). Aprobadas, tres entregas, cada una con su pull request:
 
 1. **Almacén, lo que no cuadra** (la B y la C; [0199](docs/decisiones/0199-la-lista-del-19-dic.md), apartado 27), y el pedido por WhatsApp con su PDF. El almacén sigue bajando al cobrar.
 2. **Movimientos y Ventas, aparte**, y medir qué tarda y qué crece (0199, punto 19).

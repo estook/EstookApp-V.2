@@ -2100,9 +2100,8 @@ describe('servido y cambiar un plato (R2 · 2, 0132)', () => {
   });
 
   it('anular la mesa: un movimiento por producto, aunque el almacén diga que no queda', async () => {
-    const uno = crypto.randomUUID();
-    const dos = crypto.randomUUID();
-    const sinHacer = crypto.randomUUID();
+    // Pedidos a la vez, salen por su id: en orden, para que el detalle diga siempre lo mismo.
+    const [uno = '', dos = '', sinHacer = ''] = [1, 2, 3].map(() => crypto.randomUUID()).sort();
     const barra = await unaBarra('Se fueron', [
       { id: uno, plato_id: plato['Entrecot'], cantidad: 2, pase: 1 },
       { id: dos, plato_id: plato['Entrecot'], pase: 1 },

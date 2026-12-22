@@ -14,6 +14,7 @@ import { SuCara } from './SuCara.tsx';
 import { comoSeLeenMinutos, type UnaPersona } from './contrato.ts';
 import { CuatroBaldosas } from './ficha/Baldosas.tsx';
 import { mesConMayuscula, resumenDeLasVacaciones } from './ficha/comoSeLee.ts';
+import { MisHoras } from './ficha/MisHoras.tsx';
 import {
   InformacionLaboral,
   InformacionPersonal,
@@ -95,6 +96,8 @@ export function MiFicha() {
               hoy={hoyEnFecha()}
             />
           )}
+
+          <MisHoras />
 
           {ficha !== undefined && (
             <GrupoDePlegables titulo="Tu ficha">

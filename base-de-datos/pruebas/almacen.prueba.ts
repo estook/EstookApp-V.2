@@ -908,6 +908,9 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       // La Auditoría 3 (0138): al dejar de exigir el doble factor, a quien lo activó por obligación.
       'quitar_el_doble_factor_exigido',
       'quitar_la_empresa',
+      // Una nómina a quien le toca, o quitada (0180): la fila cambia de dueño, y las políticas de la
+      // 0127 no dejan verla después a quien la mueve. Comprueba ella que lleva las de los dos.
+      'recolocar_la_nomina',
       'reconocer_dispositivo',
       'registro_pendiente_de',
       'renombrar_desde_el_admin',

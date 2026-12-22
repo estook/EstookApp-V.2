@@ -198,7 +198,7 @@ test('para no empezar de cero: copiar la semana anterior, y preguntar antes de p
 /**
  * Horarios en un solo sitio (repaso del 10-oct · 0082). «Quitar Horarios de Equipo y
  * dejarlo solo en Calendario → Turnos ("Montarlo" solo para quien puede publicar).
- * Equipo se queda en Resumen · Personas · Fichajes · Incidencias, con un acceso
+ * Equipo se queda en Resumen · Personas · Nóminas · Fichajes, con un acceso
  * "Horario de la semana →" en el Resumen. Todos los "Ir a Horarios" llevan a
  * Calendario.»
  */

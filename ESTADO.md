@@ -12,7 +12,7 @@
 
 - **Lo que no cuadra en el almacén, construido** ([0202](docs/decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md)), en la rama `almacen-lo-que-no-cuadra`, con su pull request ([#319](https://github.com/estook/EstookApp-V.2/pull/319)). Sin migración, con la API. Lleva dentro [las maquetas de las tres entregas](docs/maquetas/los-pasos-1-2-y-3.html), **aprobadas por Richi**.
 - **Movimientos y Ventas, aparte, y que un año no pese, construido** ([0203](docs/decisiones/0203-movimientos-y-ventas-y-que-un-ano-no-pese.md)), en la rama `almacen-movimientos-y-ventas`, con su pull request ([#320](https://github.com/estook/EstookApp-V.2/pull/320)). **Con la migración 0179** y con la API. Sale de la rama anterior: **se fusiona después de la #319**.
-- **Equipo** (la 1 del camino): con su maqueta aprobada y sin empezar. En su rama y su pull request.
+- **Equipo, construido** ([0204](docs/decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md)): incidencias en Fichajes, vacaciones que se cambian, nóminas y horas del mes. En la rama `equipo-incidencias-vacaciones-y-nominas`, con su pull request ([#321](https://github.com/estook/EstookApp-V.2/pull/321)). **Con la migración 0180** y con la API: **va después de la #319 y la #320**.
 
 **Lo que hay que saber al tocar algo:**
 
@@ -39,7 +39,7 @@
 
 **Ahora:**
 
-1. **Fusionar, en este orden**: lo que no cuadra en el almacén, y desplegar la API ([la 91](docs/pasos/pasos-de-lo-que-no-cuadra.md)); y Movimientos y Ventas, **migrar la 0179** y desplegar la API ([la 92](docs/pasos/pasos-de-movimientos-y-ventas.md)). Y **de [el camino](docs/MAPA-de-modulos.md)**, sí o no a dos cosas ([0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7): la revisión corta de seguridad al acabar la lista del 19-dic, y varios locales en dos partes.
+1. **Fusionar, en este orden**: lo que no cuadra en el almacén, y desplegar la API ([la 91](docs/pasos/pasos-de-lo-que-no-cuadra.md)); Movimientos y Ventas, **migrar la 0179** y desplegar la API ([la 92](docs/pasos/pasos-de-movimientos-y-ventas.md)); y Equipo, **migrar la 0180** y desplegar la API ([la 93](docs/pasos/pasos-de-equipo.md)). Y **de [el camino](docs/MAPA-de-modulos.md)**, sí o no a dos cosas ([0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7): la revisión corta de seguridad al acabar la lista del 19-dic, y varios locales en dos partes.
 2. **Probar lo último**, ya en producción, en este orden. Sus pasos, en [las pruebas pendientes](docs/pruebas-pendientes.md):
    - **Compras**: [la 84](docs/pasos/pasos-de-registrar-compra.md) a [la 89](docs/pasos/pasos-de-precios.md), y antes el lector en un iPhone ([la 82](docs/pasos/pasos-del-lector-de-codigos.md)) y un albarán de verdad ([la 83](docs/pasos/pasos-de-la-lectura-del-albaran.md)).
    - **«¿Ya estaba hecho?»** ([la 90](docs/pasos/pasos-de-ya-estaba-hecho.md)), **entrar con PIN** ([la 81](docs/pasos/pasos-de-entrar-con-pin.md)) y el servicio sin tropiezos ([la 78](docs/pasos/pasos-del-servicio-sin-tropiezos.md)).
@@ -75,6 +75,6 @@
 
 ## 3 · El siguiente paso
 
-**La 1 de [el camino](docs/MAPA-de-modulos.md): Equipo**, con su maqueta aprobada (Richi, 22-dic; [0202](docs/decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md), apartado 1; [0199](docs/decisiones/0199-la-lista-del-19-dic.md), apartado 6): Incidencias dentro de Fichajes, las propuestas de vacaciones, cambiar o anular unas aprobadas, las nóminas mes a mes y el resumen de horas del mes.
+**La 1 de [el camino](docs/MAPA-de-modulos.md): los menús y el alta** ([0199](docs/decisiones/0199-la-lista-del-19-dic.md), apartado 7): descargar el menú con varios diseños y el logo del local, y el código de vendedor en su propio paso al crear la cuenta. **Primero, la maqueta.**
 
-**Lo que decidió la IA por su cuenta**: en Movimientos y Ventas, en la [0203](docs/decisiones/0203-movimientos-y-ventas-y-que-un-ano-no-pese.md), apartado 5; en lo que no cuadra, en la [0202](docs/decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md), apartado 6; al ordenar el camino, en la [0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en Equipo, en la [0204](docs/decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md), apartado 6; en Movimientos y Ventas, en la [0203](docs/decisiones/0203-movimientos-y-ventas-y-que-un-ano-no-pese.md), apartado 5; en lo que no cuadra, en la [0202](docs/decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md), apartado 6; al ordenar el camino, en la [0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

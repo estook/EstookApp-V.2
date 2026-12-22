@@ -1739,3 +1739,6 @@
 362. **Con pocos datos todo va bien: se mide con un año.** Las pruebas tienen decenas de líneas y un local tiene 232.000 al año. «Lo que hay» leía el libro entero
      para quedarse con la última línea de cada producto, y lo hacían Hoy, el Panel y todo el Almacén. **Antes de dar por buena una lectura de algo que crece cada día,
      se prueba con un año de datos**, y se mira qué crece con lo guardado y no con lo pedido.
+363. **Un botón que cambia algo de otra persona necesita también su vuelta atrás.** Las vacaciones aprobadas no las podía cambiar nadie, y una propuesta sin contestar se quedaba
+     ahí para siempre: se había pensado en quien pide y en quien contesta, y no en quien no contesta. **De cada estado se mira quién puede sacarlo de ahí**, también si la
+     otra parte no hace nada; lo recorre entero `equipo-al-completo.spec.ts`.

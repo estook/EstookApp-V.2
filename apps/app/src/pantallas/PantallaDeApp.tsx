@@ -31,12 +31,11 @@ import {
   Delivery,
   ElHorario,
   EquipoHoy,
-  Incidencias,
   Informes,
   LasNominas,
   QuienTieneAcceso,
   Resenas,
-  ResumenDelEquipo,
+  Fichajes,
   TicketsYFacturas,
   LosCobros,
   PorProducto,
@@ -46,7 +45,7 @@ import {
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarAbrirLaRueda } from '../ganchos/usarLaRueda.ts';
 import { LasVistasConAlgo } from '../ganchos/usarLasVistasConAlgo.ts';
-import { LaCabecera, type LoDeLaCabecera } from '../ganchos/laCabecera.ts';
+import { LaCabecera, type DondeVanLosBotones, type LoDeLaCabecera } from '../ganchos/laCabecera.ts';
 
 /**
  * La pantalla de una app · Parte B5 del Plan.
@@ -210,7 +209,8 @@ function Dentro({
   const [conAlgo, setConAlgo] = useState<readonly string[]>([]);
   // Los botones que pone la pantalla de dentro junto al título, y si la esconde (Compras, 0199).
   const [huecoDeLosBotones, setHuecoDeLosBotones] = useState<HTMLElement | null>(null);
-  const [conBotones, setConBotones] = useState(false);
+  const [conBotones, setConBotones] = useState<DondeVanLosBotones>(false);
+  const enLinea = conBotones === 'en-linea';
   const [sinCabecera, setSinCabecera] = useState(false);
   const cabecera = useMemo<LoDeLaCabecera>(
     () => ({ hueco: huecoDeLosBotones, ponerBotones: setConBotones, esconder: setSinCabecera }),
@@ -239,15 +239,22 @@ function Dentro({
       <header
         hidden={sinCabecera}
         className={clases(
-          'flex-col gap-e3',
+          'gap-e3',
+          enLinea ? 'flex-row flex-wrap items-center' : 'flex-col',
           sinCabecera ? 'hidden' : 'flex',
           // Con botones propios, las pestañas van debajo del título, como en su maqueta.
-          conBotones
+          conBotones !== false
             ? 'lg:flex-row lg:flex-wrap lg:items-center'
             : 'lg:flex-row lg:items-center lg:justify-between',
         )}
       >
-        <div className={clases('flex min-w-0 items-center gap-e3', conBotones && 'lg:flex-1')}>
+        <div
+          className={clases(
+            'flex min-w-0 items-center gap-e3',
+            conBotones !== false && 'lg:flex-1',
+            enLinea && 'flex-1',
+          )}
+        >
           <span
             aria-hidden
             className="grid size-11 shrink-0 place-items-center rounded-grande text-white"
@@ -288,11 +295,17 @@ function Dentro({
           )}
         </div>
 
-        <div ref={setHuecoDeLosBotones} className={clases(!conBotones && 'hidden')} />
+        <div ref={setHuecoDeLosBotones} className={clases(conBotones === false && 'hidden')} />
 
         {/* Una pestaña sola no es una elección (0143): sin otra, no se enseña. */}
         {vista !== undefined && lasVistas.length > 1 && (
-          <div className={clases('max-w-full', conBotones ? 'lg:w-full' : 'lg:max-w-[40rem]')}>
+          <div
+            className={clases(
+              'max-w-full',
+              conBotones === false ? 'lg:max-w-[40rem]' : 'lg:w-full',
+              enLinea && 'w-full',
+            )}
+          >
             <Vistas
               vistas={lasVistas}
               activa={vista.id}
@@ -344,13 +357,9 @@ function Contenido({
     return <QuienTieneAcceso vista={vista?.id ?? ''} />;
   }
   if (app.id === 'equipo' && destino.id === 'resumen') return <EquipoHoy />;
-  if (app.id === 'equipo' && destino.id === 'fichajes') return <ResumenDelEquipo />;
+  if (app.id === 'equipo' && destino.id === 'fichajes') return <Fichajes />;
   // La Ampliación 3 · 2 (0153): las nóminas del equipo, mes a mes.
   if (app.id === 'equipo' && destino.id === 'nominas') return <LasNominas />;
-  // El repaso del 9-oct (0081): las faltas, los retrasos y los fichajes raros.
-  if (app.id === 'equipo' && destino.id === 'incidencias') {
-    return <Incidencias vista={vista?.id ?? 'todas'} />;
-  }
   // H2 (0069): el horario, en un solo sitio desde el repaso del 10-oct (0082). Lo ve
   // todo el equipo, y quien lo publica tiene además «Montarlo».
   if (app.id === 'calendario' && destino.id === 'turnos') return <ElHorario conTitulo={false} />;

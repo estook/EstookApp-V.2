@@ -1,7 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarEsencial, sinElAlta, unico } from './cuenta-nueva.ts';
-import { API, ejecutarEnLaApi, escribirLaContrasena, tokenDe } from './en-la-app.ts';
+import {
+  API,
+  consultarEnLaApi,
+  ejecutarEnLaApi,
+  escribirLaContrasena,
+  tokenDe,
+} from './en-la-app.ts';
 
 /**
  * V · punto 1 · el modo cocina, medido en las pantallas de verdad.
@@ -592,4 +598,81 @@ test('con el modo cocina, lo que no cuadra también se lee y se toca (0202)', as
   await bien('la causa');
   await hoja.getByRole('button', { name: /Contar lo que hay/ }).click();
   await bien('la pregunta');
+});
+
+test('con el modo cocina, Fichajes, Nóminas y Propuestas también se leen y se tocan (0204)', async ({
+  page,
+  request,
+}, info) => {
+  test.slow();
+  const rosa = await tokenDe(request, ROSA);
+  const yo = await consultarEnLaApi<{ local: { id: string }; organizacion: { id: string } }>(
+    request,
+    rosa,
+    'quien_soy',
+  );
+  // Alguien nuevo, con su contrato y unas vacaciones puestas para dentro de un mes.
+  const nombre = `Nora ${unico(info)}`;
+  const { personaId } = await ejecutarEnLaApi<{ personaId: string }>(
+    request,
+    rosa,
+    'invitar_persona',
+    {
+      correo: `nora.${unico(info)}@correo-de-prueba.com`,
+      nombre,
+      apellidos: 'De Cocina',
+      rol: 'camarero',
+      local_id: yo.local.id,
+      organizacion_id: yo.organizacion.id,
+    },
+  );
+  await ejecutarEnLaApi(request, rosa, 'guardar_la_ficha_del_trabajador', {
+    persona_id: personaId,
+    origen: 'a_mano',
+    laboral: {
+      incorporacion: '2024-03-01',
+      contrato: 'indefinido',
+      jornada: 'completa',
+      horas_semanales: 40,
+      categoria: null,
+      convenio: null,
+      vacaciones_al_ano: 30,
+      vacaciones_en: 'naturales',
+      pendientes_anteriores: 0,
+    },
+  });
+  const dentroDe = (dias: number) =>
+    new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10);
+  await ejecutarEnLaApi(request, rosa, 'pedir_vacaciones', {
+    persona_id: personaId,
+    desde: dentroDe(30),
+    hasta: dentroDe(36),
+  });
+
+  const bien = async (donde: string) => {
+    await page.waitForLoadState('networkidle');
+    const fallos = (await loQueNoCumple(page)).filter((x) => x.alto > 0);
+    expect(fallos, `${donde}: ${JSON.stringify(fallos, null, 2)}`).toEqual([]);
+  };
+  await entrarConElModoPuesto(page, ROSA);
+  await abrirSinQueSeCaiga(page, `${APP}#/equipo/fichajes`);
+  await expect(page.getByText('Registro para la Inspección')).toBeVisible();
+  await bien('Fichajes');
+  await abrirSinQueSeCaiga(page, `${APP}#/equipo/fichajes?ver=incidencias`);
+  await expect(page.getByRole('button', { name: /^Todas/ })).toBeVisible();
+  await bien('Incidencias');
+  await abrirSinQueSeCaiga(page, `${APP}#/equipo/fichajes?ver=horas`);
+  await expect(page.getByLabel('De qué mes')).toBeVisible();
+  await bien('Las horas del mes');
+  await abrirSinQueSeCaiga(page, `${APP}#/equipo/nominas`);
+  await page.getByRole('button', { name: `Subir la nómina de ${nombre} De Cocina` }).click();
+  await expect(page.getByRole('dialog', { name: 'Subir una nómina' })).toBeVisible();
+  await bien('Subir una nómina');
+  await abrirSinQueSeCaiga(page, `${APP}#/calendario/calendario/propuestas`);
+  await page.getByRole('button', { name: 'Cerradas' }).click();
+  await bien('Cerradas');
+  await page.getByRole('button', { name: `Cambiar las vacaciones de ${nombre} De Cocina` }).click();
+  await bien('Vacaciones aprobadas');
+  await page.getByRole('button', { name: /Está de baja/ }).click();
+  await bien('Está de baja');
 });

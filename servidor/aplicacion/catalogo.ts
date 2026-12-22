@@ -154,11 +154,18 @@ import {
   yoEnElTpv,
 } from './comandos/aparatos.ts';
 import { registroDeJornada } from './consultas/registro-de-jornada.ts';
+import { lasHorasDelMes, misHorasDelMes, resumenDeHoras } from './consultas/horas-del-mes.ts';
 import { abrirUnDocumentoDePersona } from './consultas/la-ficha.ts';
 import { guardarLaFichaDelTrabajador, leerElContratoConFogon } from './comandos/la-ficha.ts';
-import { guardarUnaNomina, leerLasNominasConFogon } from './comandos/las-nominas.ts';
+import {
+  guardarUnaNomina,
+  leerLasNominasConFogon,
+  ponerQuienLlevaNomina,
+  recolocarUnaNomina,
+} from './comandos/las-nominas.ts';
 import { lasNominasDelEquipo } from './consultas/las-nominas.ts';
 import {
+  cambiarVacaciones,
   contestarLaPropuesta,
   pedirVacaciones,
   responderVacaciones,
@@ -939,6 +946,9 @@ export const catalogo = {
     // no es nadie, con su llave.
     [miInformeEnPdf.nombre]: miInformeEnPdf,
     [registroDeJornada.nombre]: registroDeJornada,
+    [lasHorasDelMes.nombre]: lasHorasDelMes,
+    [misHorasDelMes.nombre]: misHorasDelMes,
+    [resumenDeHoras.nombre]: resumenDeHoras,
     // La Ampliación 3 · La ficha del trabajador (0153): el contrato, con enlace que caduca.
     [abrirUnDocumentoDePersona.nombre]: abrirUnDocumentoDePersona,
     // La Ampliación 3 · 2 · Las nóminas (0153): mes a mes, quién la tiene y a quién le falta.
@@ -1145,10 +1155,13 @@ export const catalogo = {
     // cada una se guarda sola en la ficha de su persona, con su aviso.
     [leerLasNominasConFogon.nombre]: leerLasNominasConFogon,
     [guardarUnaNomina.nombre]: guardarUnaNomina,
+    [recolocarUnaNomina.nombre]: recolocarUnaNomina,
+    [ponerQuienLlevaNomina.nombre]: ponerQuienLlevaNomina,
     // La Ampliación 4 · 2 (0153): pedir, contestar, aceptar otras fechas y retirar.
     [pedirVacaciones.nombre]: pedirVacaciones,
     [responderVacaciones.nombre]: responderVacaciones,
     [contestarLaPropuesta.nombre]: contestarLaPropuesta,
+    [cambiarVacaciones.nombre]: cambiarVacaciones,
     [retirarVacaciones.nombre]: retirarVacaciones,
     // La Ampliación 4 · 3 (0153): los recordatorios del equipo y las notas de cada uno.
     [ponerRecordatorio.nombre]: ponerRecordatorio,

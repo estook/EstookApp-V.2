@@ -307,15 +307,15 @@ Así la regla de profundidad sigue intacta: **app → destino → ficha**, tres 
 
 > **Y por qué vista se entra a un destino: por la primera que esté construida.** No por la primera de la tabla. Las vistas se escriben aquí **en el orden en el que se entienden** —«Información · Cierre» es el orden de un día—, y ese orden casi nunca coincide con el orden en el que se construyen. Entrar por la primera de la lista dejaría la pantalla que de verdad funciona escondida detrás de un cartel de «todavía no», que es la pestaña muerta de arriba un piso más abajo. Una vista pendiente **sí se enseña** en el control segmentado, con su módulo: ahí no le quita el sitio a nada y contesta «¿y la caja, dónde está?» antes de que nadie la busque. Si ninguna está construida, se entra por la primera, porque la dirección tiene que seguir siendo copiable.
 
-| App         | Sus destinos                                          |
-| ----------- | ----------------------------------------------------- |
-| Almacén     | Resumen · Productos · Compras · Mermas · Movimientos  |
-| Escandallos | Resumen · Escandallos · Fichas · Análisis             |
-| Carta       | Comida · Bebidas · Menús · Carta online · Análisis    |
-| Calendario  | Calendario · Turnos                                   |
-| Equipo      | Resumen · Personas · Nóminas · Fichajes · Incidencias |
-| Servicio    | Jornadas · Empleados · Reservas · Delivery · APPCC    |
-| Negocio     | Ventas · Informes · Reseñas                           |
+| App         | Sus destinos                                         |
+| ----------- | ---------------------------------------------------- |
+| Almacén     | Resumen · Productos · Compras · Mermas · Movimientos |
+| Escandallos | Resumen · Escandallos · Fichas · Análisis            |
+| Carta       | Comida · Bebidas · Menús · Carta online · Análisis   |
+| Calendario  | Calendario · Turnos                                  |
+| Equipo      | Resumen · Personas · Nóminas · Fichajes              |
+| Servicio    | Jornadas · Empleados · Reservas · Delivery · APPCC   |
+| Negocio     | Ventas · Informes · Reseñas                          |
 
 Y sus vistas, donde las hay:
 
@@ -330,12 +330,11 @@ Y sus vistas, donde las hay:
 | Carta · Análisis          | Equilibrio · Tu zona                                                |
 | Calendario · Calendario   | Equipo · Personal · Propuestas                                      |
 | Equipo · Personas         | Con acceso · Sin entrar todavía · Retirados                         |
-| Equipo · Incidencias      | Todas · Faltas · Retrasos · Fichajes                                |
 | Servicio · Jornadas       | Información · Cierre                                                |
 | Negocio · Ventas          | Resumen · Cobros · Por producto · Tickets y facturas                |
 | Negocio · Informes        | Día · Semana · Mes                                                  |
 
-> **Decidido y sin construir todavía.** Con la lista del 19-dic ([0199](../decisiones/0199-la-lista-del-19-dic.md), punto 20), **Incidencias entra dentro de Fichajes** y Equipo queda en cuatro. Con el APPCC (M16b), Servicio pone **APPCC debajo de Jornadas**, con las vistas **APPCC · Historial**. Y Servicio y Negocio se rehacen enteros (M21). **Las tablas de arriba cambian el día que cambie el código, no antes.**
+> **Decidido y sin construir todavía.** Con el APPCC (M16b), Servicio pone **APPCC debajo de Jornadas**, con las vistas **APPCC · Historial**. Y Servicio y Negocio se rehacen enteros (M21). **Las tablas de arriba cambian el día que cambie el código, no antes.**
 
 **Movimientos no va en la barra** (la experiencia, [0083](../decisiones/0083-la-experiencia.md)): es un destino construido y con su dirección, pero se llega por «Revisar movimientos», debajo de las cifras del Resumen de Almacén, por «Hacer inventario» de Productos y por el buscador. Así Almacén cabe en cuatro en la barra de abajo del móvil. Y **Compras son cuatro**: lo que se pide y lo que llega, en Pedidos; los precios, las facturas y los proveedores.
 
@@ -343,7 +342,7 @@ Y sus vistas, donde las hay:
 
 **El horario vive en un solo sitio: Calendario · Turnos** (repaso del 10-oct, [0082](../decisiones/0082-el-repaso-antes-de-m9.md)). Lo ve todo el equipo, y quien puede publicarlo tiene además «Montarlo». Equipo ya no tiene «Horarios»: su Resumen lleva a él con «Horario de la semana →».
 
-En **Equipo · Incidencias** (repaso del 9-oct, [0081](../decisiones/0081-un-solo-horario-y-las-incidencias.md)) está lo que hay que mirar del registro horario: quién no vino a su turno publicado, quién llegó tarde y los fichajes raros, con lo que se puede hacer con cada uno.
+En **Equipo · Fichajes**, arriba del todo, están **las incidencias** (repaso del 9-oct, [0081](../decisiones/0081-un-solo-horario-y-las-incidencias.md); dentro de Fichajes desde la [0204](../decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md)): lo que hay que mirar del registro horario: quién no vino a su turno publicado, quién llegó tarde y los fichajes raros, con lo que se puede hacer con cada uno.
 
 En **Historial**, lo que entra, sale, se vende o se ajusta es un filtro de la misma lista y no una vista: hasta el 9-oct eran cinco pestañas y una sola pantalla (Richi: «son demasiadas y abruman»).
 

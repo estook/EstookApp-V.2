@@ -12,7 +12,6 @@ import { Aviso, Boton, Cargando, EstadoVacio, NadaConEso, Tarjeta } from '@estoo
 import {
   IconoCalendario,
   IconoEditar,
-  IconoFlechaAbajo,
   IconoRejilla,
   IconoReparto,
   IconoSalir,
@@ -24,7 +23,12 @@ import { usarListaLarga } from '../ganchos/usarListaLarga.ts';
 import { usarQueEspere } from '../ganchos/usarQueEspere.ts';
 import { comoSeLeeElDia, type MisMovimientos } from './contrato.ts';
 import { agruparPorDia } from './elLibro.ts';
-import { LineaDelLibro, Pastilla } from './piezasDelLibro.tsx';
+import {
+  FilaDePastillas,
+  PastillaQueSeDespliega,
+  PastillaQueSeToca,
+} from '../piezas/pastillas.tsx';
+import { LineaDelLibro } from './piezasDelLibro.tsx';
 
 /**
  * Almacén · Movimientos (M6½; sin las ventas desde la 0203).
@@ -117,13 +121,9 @@ export function Movimientos({
   return (
     <div className="flex flex-col gap-e4">
       <div className="flex flex-wrap items-center gap-[10px]">
-        <div
-          role="group"
-          aria-label="Qué movimientos"
-          className="flex max-w-full gap-[7px] overflow-x-auto [scrollbar-width:none] max-lg:-mx-e1 max-lg:w-full max-lg:px-e1"
-        >
+        <FilaDePastillas etiqueta="Qué movimientos">
           {FILTROS.map(({ id, nombre, icono: Icono }) => (
-            <Pastilla
+            <PastillaQueSeToca
               key={id}
               puesta={filtro.id === id}
               icono={<Icono size={17} aria-hidden className="max-lg:hidden" />}
@@ -132,9 +132,9 @@ export function Movimientos({
               }}
             >
               {nombre}
-            </Pastilla>
+            </PastillaQueSeToca>
           ))}
-        </div>
+        </FilaDePastillas>
         <div className="min-w-0 flex-1 lg:min-w-[14rem]">
           <CajaDeBuscar
             etiqueta="Producto, persona o motivo"
@@ -143,7 +143,16 @@ export function Movimientos({
             alCambiar={setTexto}
           />
         </div>
-        <HastaDonde tramo={tramo} alElegir={setTramo} />
+        <PastillaQueSeDespliega
+          etiqueta="Hasta dónde se mira"
+          icono={<IconoCalendario size={17} />}
+          valor={tramo}
+          opciones={TRAMOS_QUE_SE_MIRAN.map((t) => ({
+            valor: t,
+            texto: NOMBRE_CORTO_DEL_TRAMO[t],
+          }))}
+          alElegir={setTramo}
+        />
       </div>
 
       {porDia.length === 0 ? (
@@ -223,39 +232,5 @@ export function Movimientos({
         )
       )}
     </div>
-  );
-}
-
-/** «3 meses»: hasta dónde se mira, en una pastilla que se despliega. */
-function HastaDonde({
-  tramo,
-  alElegir,
-}: {
-  readonly tramo: TramoQueSeMira;
-  readonly alElegir: (tramo: TramoQueSeMira) => void;
-}) {
-  return (
-    <label className="relative inline-flex min-h-toque shrink-0 items-center rounded-redondo border border-borde-fuerte/60 bg-superficie text-secundario font-semibold text-texto hover:border-borde-fuerte">
-      <span className="sr-only">Hasta dónde se mira</span>
-      <IconoCalendario size={17} aria-hidden className="pointer-events-none absolute left-[14px]" />
-      <select
-        value={tramo}
-        onChange={(e) => {
-          alElegir(e.currentTarget.value as TramoQueSeMira);
-        }}
-        className="min-h-toque cursor-pointer appearance-none rounded-redondo bg-transparent pl-[38px] pr-[34px]"
-      >
-        {TRAMOS_QUE_SE_MIRAN.map((t) => (
-          <option key={t} value={t} className="bg-superficie text-texto">
-            {NOMBRE_CORTO_DEL_TRAMO[t]}
-          </option>
-        ))}
-      </select>
-      <IconoFlechaAbajo
-        size={15}
-        aria-hidden
-        className="pointer-events-none absolute right-[13px] text-texto-suave"
-      />
-    </label>
   );
 }

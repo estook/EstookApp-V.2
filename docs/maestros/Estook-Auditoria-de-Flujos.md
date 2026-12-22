@@ -893,7 +893,7 @@ _Decidido por Richi el 11-nov-2026 ([0146](../decisiones/0146-la-reorganizacion-
 
 **FICHA DEL TRABAJADOR.** _La crea:_ el gerente, a mano, o Fogón leyendo el contrato y el gerente confirmando (M13). _La consume:_ el saldo de vacaciones (M14) · las horas ordinarias y extra (M15) · el coste de personal (M21) · el cuadrante con Fogón. _Si falta:_ las horas se cuentan como hasta hoy y el saldo se pone a mano.
 
-**VACACIONES.** _Las crea:_ el jefe, poniéndolas, o el empleado, pidiéndolas; valen cuando se validan. _Las consume:_ el saldo de la persona · el Calendario · Turnos (ese día no se le pone turno sin avisar) · el cuadrante con Fogón. _Si se quitan:_ el saldo vuelve.
+**VACACIONES.** _Las crea:_ el jefe, poniéndolas, o el empleado, pidiéndolas; valen cuando se validan. _Las consume:_ el saldo de la persona · el Calendario · Turnos (ese día no se le pone turno sin avisar) · el cuadrante con Fogón. _Si se quitan:_ el saldo vuelve. _Si se cambian o se anulan ya aprobadas_ ([0204](../decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md)): se le propone y siguen las de ahora hasta que conteste, o se hace en el momento si ya se ha hablado; vuelven los días sin disfrutar, cambia Turnos y avisa a la persona. _Si está de baja:_ recupera los que coinciden.
 
 **CONTROL DEL APPCC.** _Lo crea:_ el gerente al configurar; después se genera solo con su frecuencia (M16b). _Lo consume:_ el día a día del APPCC · el aviso al responsable · el cuarto paso del cierre del día · el historial y sus informes · las auditorías de local (Roles, 3). _Si queda sin hacer:_ sale `NO REGISTRADO` y pide su acción correctora. **La recepción la rellena recibir un pedido (M7); el mantenimiento y la limpieza viven aquí y en ningún otro sitio.**
 

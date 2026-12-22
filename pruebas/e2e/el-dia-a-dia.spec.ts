@@ -389,7 +389,7 @@ test('quien lleva el local ve quién está dentro y las horas; un cocinero no ll
   await expect(page.getByText(/Hoy llevas/)).toBeVisible();
 
   await abrirSinQueSeCaiga(page, `${APP}#/equipo/fichajes`);
-  await expect(page.getByRole('heading', { name: 'Horas del equipo' })).toBeVisible();
+  await expect(page.getByText('Horas del equipo', { exact: true })).toBeVisible();
 
   // Las horas de los demás son de quien lleva a esas personas. Un cocinero ve
   // las suyas en su Panel, y a la de sus compañeros **no llega**.

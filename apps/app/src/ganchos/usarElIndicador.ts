@@ -25,8 +25,8 @@ export const DONDE_SE_MIRA: Readonly<Record<Indicador, string | null>> = {
   // te abre la pestaña de esa info».
   'horas-equipo': '/equipo/fichajes',
   'coste-personal': '/equipo/fichajes',
-  retrasos: '/equipo/incidencias/retrasos',
-  incidencias: '/equipo/incidencias',
+  retrasos: '/equipo/fichajes?ver=incidencias&tipo=retrasos',
+  incidencias: '/equipo/fichajes?ver=incidencias',
 };
 
 /**

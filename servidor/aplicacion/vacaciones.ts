@@ -213,7 +213,7 @@ export async function queNoSePisen(
   if (pisan.length > 0) {
     throw new FalloDeAplicacion('faltan_datos', {
       campos: ['desde', 'hasta'],
-      porque: 'Ya tienes vacaciones pedidas o aprobadas en esas fechas.',
+      porque: 'Ya hay vacaciones pedidas o aprobadas en esas fechas.',
     });
   }
 }
@@ -261,6 +261,55 @@ export async function avisarALaPersona(
     (q) => q.personaId === personaId,
   );
   await avisar(contexto, { ...aviso, localId }, ella);
+}
+
+/** Lo que se cruza en unas vacaciones, paso a paso (0204): quién, qué, con qué fechas y cuándo. */
+export type QuePaso =
+  | 'pide'
+  | 'pone'
+  | 'propone'
+  | 'propone_anular'
+  | 'deja_la_propuesta'
+  | 'aprueba'
+  | 'rechaza'
+  | 'acepta'
+  | 'sigue'
+  | 'cambia'
+  | 'anula'
+  | 'baja'
+  | 'retira';
+
+export interface UnPaso {
+  readonly que: QuePaso;
+  readonly desde?: string;
+  readonly hasta?: string;
+  readonly motivo?: string;
+}
+
+/**
+ * Si la base ya tiene la migración 0180. La API puede desplegarse antes (lección 225): sin ella, las
+ * vacaciones van como siempre y no se guardan los pasos.
+ */
+export async function conLosPasos(contexto: Contexto): Promise<boolean> {
+  const filas = await contexto.sql<{ si: boolean }[]>`
+    select to_regclass('estook.sin_nomina') is not null as si
+  `;
+  return filas[0]?.si === true;
+}
+
+/** Apunta un paso en unas vacaciones. Se guarda quién por su número: el nombre se lee al enseñarlo. */
+export async function apuntarElPaso(
+  contexto: Contexto,
+  solicitudId: string,
+  paso: UnPaso,
+): Promise<void> {
+  if (!(await conLosPasos(contexto))) return;
+  const entero = [{ ...paso, de: contexto.personaId, cuando: contexto.ahora.toISOString() }];
+  await contexto.sql`
+    update estook.solicitud_de_vacaciones
+       set pasos = pasos || ${JSON.stringify(entero)}::text::jsonb
+     where id = ${solicitudId} and jsonb_array_length(pasos) < 100
+  `;
 }
 
 export async function suNombre(contexto: Contexto, personaId: string): Promise<string> {

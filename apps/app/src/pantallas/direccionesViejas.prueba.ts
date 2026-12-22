@@ -79,3 +79,16 @@ describe('Tickets y facturas, de Servicio a Negocio › Ventas (0145)', () => {
     expect(laDireccionDeAhora('/negocio/ventas/cobros')).toBeNull();
   });
 });
+
+describe('Incidencias, dentro de Fichajes (0204)', () => {
+  it('los enlaces de antes llegan a la misma lista, con su tipo', () => {
+    expect(laDireccionDeAhora('/equipo/incidencias')).toBe('/equipo/fichajes?ver=incidencias');
+    expect(laDireccionDeAhora('/equipo/incidencias/todas')).toBe(
+      '/equipo/fichajes?ver=incidencias',
+    );
+    expect(laDireccionDeAhora('/equipo/incidencias/retrasos')).toBe(
+      '/equipo/fichajes?ver=incidencias&tipo=retrasos',
+    );
+    expect(laDireccionDeAhora('/equipo/fichajes')).toBeNull();
+  });
+});

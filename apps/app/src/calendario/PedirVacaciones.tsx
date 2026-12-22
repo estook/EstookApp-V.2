@@ -131,7 +131,7 @@ export function PedirVacaciones({
     !enviando &&
     (personas === undefined || personaId !== '');
   // Si pide uno para sí («libras») o se habla de otro («libra»).
-  const tu = personas === undefined && libraFija === undefined;
+  const tu = personas === undefined && !conMotivo;
 
   async function enviar() {
     setEnviando(true);

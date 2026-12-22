@@ -1,11 +1,21 @@
 import { z } from 'zod';
-import { avisoDeVacacionesPedidas, avisoDeVacacionesRespondidas, delAl } from '@estook/dominio';
+import {
+  avisoDelCambioContestado,
+  avisoDeVacacionesPedidas,
+  avisoDeVacacionesRespondidas,
+  delAl,
+  diasDeVacaciones,
+  loDeUnAno,
+  type LoQueDiceUnAviso,
+} from '@estook/dominio';
 import { elLocalDeLaSesion, laOrganizacionDeLaSesion } from '../alta.ts';
 import { avisar } from '../avisos.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import {
+  apuntarElPaso,
   avisarALaPersona,
   comoLista,
+  conLosPasos,
   conQueDiasLibres,
   hoyEnElLocal,
   laFichaDeSusVacaciones,
@@ -20,7 +30,8 @@ import {
  *
  *   pedir_vacaciones          las pide la persona; o se las pone quien gestiona las de su gente
  *   responder_vacaciones      quien las gestiona: aprobar, proponer otras fechas o rechazar
- *   contestar_la_propuesta    la persona, a otras fechas que le proponen: aceptarlas o no
+ *   contestar_la_propuesta    la persona, a lo que le proponen: aceptarlo, seguir con las suyas o pedir otras
+ *   cambiar_vacaciones        quien las gestiona, sobre unas aprobadas: otras fechas, anularlas o una baja
  *   retirar_vacaciones        la persona retira las que pidió y aún no le han contestado
  *
  * **Cómo se cuentan los días** (Richi, 26-nov; 0130): en naturales, todos; en laborables, todos
@@ -29,7 +40,8 @@ import {
  *
  * Lo que se mira siempre: **que no se pidan más días de los que hay** (el saldo de la ficha, menos
  * lo pedido y sin contestar), que no se pisen con otras suyas, y que no sean del pasado. Quién
- * decide lo mira aquí y lo vuelve a mirar la base (0129). **Las coincidencias avisan y no impiden
+ * decide lo mira aquí y lo vuelve a mirar la base (0129). **Unas aprobadas no se tocan sin su acuerdo**
+ * (Estatuto de los Trabajadores, art. 38.2; 0204): se le propone, y mientras siguen siendo las que eran. **Las coincidencias avisan y no impiden
  * aprobar**: decide el responsable.
  */
 
@@ -69,6 +81,8 @@ interface LaSolicitud {
   readonly estado: string;
   readonly propuesta_desde: string | null;
   readonly propuesta_hasta: string | null;
+  readonly cambio: 'fechas' | 'anular' | null;
+  readonly decidida_por: string | null;
   readonly dias: string;
   readonly libra: string | null;
 }
@@ -80,8 +94,10 @@ async function laSolicitud(contexto: Contexto, id: string): Promise<LaSolicitud>
            to_char(desde, 'YYYY-MM-DD') as desde, to_char(hasta, 'YYYY-MM-DD') as hasta, estado,
            to_char(propuesta_desde, 'YYYY-MM-DD') as propuesta_desde,
            to_char(propuesta_hasta, 'YYYY-MM-DD') as propuesta_hasta,
+           to_jsonb(s) ->> 'cambio' as cambio, decidida_por::text as decidida_por,
            dias::text as dias, array_to_string(libra, ',') as libra
-      from estook.solicitud_de_vacaciones where id = ${id}
+      from estook.solicitud_de_vacaciones s where id = ${id}
+       for update
   `;
   const s = filas[0];
   if (s === undefined) {
@@ -172,6 +188,12 @@ export const pedirVacaciones = comando<
     `;
     const solicitudId = filas[0]?.id;
     if (solicitudId === undefined) throw new FalloDeAplicacion('sin_permiso');
+
+    await apuntarElPaso(contexto, solicitudId, {
+      que: seLasPone ? 'pone' : 'pide',
+      desde: entrada.desde,
+      hasta: entrada.hasta,
+    });
 
     const quien = await suNombre(contexto, contexto.personaId);
     const fechas = delAl(entrada.desde, entrada.hasta);
@@ -280,6 +302,13 @@ export const responderVacaciones = comando<EntradaResponderVacaciones, { estado:
          where id = ${s.id}
       `;
     }
+    await apuntarElPaso(contexto, s.id, {
+      que: estado === 'aprobada' ? 'aprueba' : estado === 'rechazada' ? 'rechaza' : 'propone',
+      ...(estado === 'contrapropuesta' && entrada.desde !== undefined && entrada.hasta !== undefined
+        ? { desde: entrada.desde, hasta: entrada.hasta }
+        : {}),
+      ...(entrada.motivo === undefined ? {} : { motivo: entrada.motivo }),
+    });
 
     await avisarALaPersona(contexto, s.local_id, s.persona_id, {
       tipo: 'vacaciones.respondidas',
@@ -304,7 +333,11 @@ export const responderVacaciones = comando<EntradaResponderVacaciones, { estado:
 export const entradaContestarLaPropuesta = z
   .object({
     solicitud_id: z.string().uuid(),
-    respuesta: z.enum(['aceptar', 'rechazar']),
+    /** «otras»: le contesta con otras fechas, y la petición vuelve a estar por contestar (0204). */
+    respuesta: z.enum(['aceptar', 'rechazar', 'otras']),
+    desde: fecha.optional(),
+    hasta: fecha.optional(),
+    nota: z.string().trim().min(1).max(300).optional(),
   })
   .strict();
 export type EntradaContestarLaPropuesta = z.infer<typeof entradaContestarLaPropuesta>;
@@ -321,6 +354,7 @@ export const contestarLaPropuesta = comando<EntradaContestarLaPropuesta, { estad
         porque: 'Solo contestas a lo que te proponen a ti.',
       });
     }
+    if (s.cambio !== null) return contestarElCambio(contexto, s, entrada.respuesta);
     if (
       s.estado !== 'contrapropuesta' ||
       s.propuesta_desde === null ||
@@ -334,20 +368,21 @@ export const contestarLaPropuesta = comando<EntradaContestarLaPropuesta, { estad
            set estado = 'retirada', propuesta_desde = null, propuesta_hasta = null
          where id = ${s.id}
       `;
+      await apuntarElPaso(contexto, s.id, { que: 'retira' });
       return { estado: 'retirada' };
     }
 
     const hoy = await hoyEnElLocal(contexto, s.local_id);
+    if (entrada.respuesta === 'otras') return pedirOtras(contexto, s, entrada, hoy);
     fechasBuenas(s.propuesta_desde, s.propuesta_hasta, hoy);
     const ficha = await laFichaDeSusVacaciones(contexto, s.persona_id, s.organizacion_id, hoy);
     // Con los mismos días libres con los que se pidió; y lo que ya tenía apartado esta misma
     // petición no cuenta dos veces.
-    const libra = s.libra === null || s.libra === '' ? null : s.libra.split(',').map(Number);
     const dias = quePuedaPedirlas(
       ficha,
       s.propuesta_desde,
       s.propuesta_hasta,
-      libra,
+      susLibres(s),
       Number(s.dias),
     );
     await queNoSePisen(contexto, s.persona_id, s.propuesta_desde, s.propuesta_hasta, s.id);
@@ -357,6 +392,11 @@ export const contestarLaPropuesta = comando<EntradaContestarLaPropuesta, { estad
              propuesta_desde = null, propuesta_hasta = null
        where id = ${s.id}
     `;
+    await apuntarElPaso(contexto, s.id, {
+      que: 'acepta',
+      desde: s.propuesta_desde,
+      hasta: s.propuesta_hasta,
+    });
     const quien = await suNombre(contexto, contexto.personaId);
     await avisar(
       contexto,
@@ -382,6 +422,335 @@ export const contestarLaPropuesta = comando<EntradaContestarLaPropuesta, { estad
   },
 });
 
+/** La persona contesta con otras fechas: la misma petición, otra vez por contestar. */
+async function pedirOtras(
+  contexto: Contexto,
+  s: LaSolicitud,
+  entrada: EntradaContestarLaPropuesta,
+  hoy: string,
+): Promise<{ estado: string }> {
+  if (entrada.desde === undefined || entrada.hasta === undefined) {
+    throw new FalloDeAplicacion('faltan_datos', {
+      campos: ['desde', 'hasta'],
+      porque: 'Di qué fechas prefieres.',
+    });
+  }
+  const { desde, hasta } = entrada;
+  fechasBuenas(desde, hasta, hoy);
+  const ficha = await laFichaDeSusVacaciones(contexto, s.persona_id, s.organizacion_id, hoy);
+  const dias = quePuedaPedirlas(ficha, desde, hasta, susLibres(s), Number(s.dias));
+  await queNoSePisen(contexto, s.persona_id, desde, hasta, s.id);
+  await contexto.sql`
+    update estook.solicitud_de_vacaciones
+       set estado = 'pedida', desde = ${desde}::date, hasta = ${hasta}::date, dias = ${dias},
+           nota = coalesce(${entrada.nota ?? null}, nota), motivo = null,
+           propuesta_desde = null, propuesta_hasta = null
+     where id = ${s.id}
+  `;
+  await apuntarElPaso(contexto, s.id, {
+    que: 'pide',
+    desde,
+    hasta,
+    ...(entrada.nota === undefined ? {} : { motivo: entrada.nota }),
+  });
+  const quien = await suNombre(contexto, s.persona_id);
+  await avisarAQuienLasGestiona(contexto, s, quien, () =>
+    avisoDeVacacionesPedidas(quien, delAl(desde, hasta), dias, false),
+  );
+  return { estado: 'pedida' };
+}
+
+// ═══ Cambiar o anular unas aprobadas ══════════════════════════════════════════
+
+/** Los días libres con los que se contaron, o nulo en naturales. */
+function susLibres(s: LaSolicitud): readonly number[] | null {
+  return s.libra === null || s.libra === '' ? null : s.libra.split(',').map(Number);
+}
+
+function elDiaDespues(dia: string, cuantos = 1): string {
+  return new Date(Date.parse(`${dia}T12:00:00Z`) + cuantos * 86_400_000).toISOString().slice(0, 10);
+}
+
+async function avisarAQuienLasGestiona(
+  contexto: Contexto,
+  s: LaSolicitud,
+  quien: string,
+  texto: () => LoQueDiceUnAviso,
+): Promise<void> {
+  await avisar(
+    contexto,
+    {
+      tipo: 'vacaciones.pedidas',
+      organizacionId: s.organizacion_id,
+      localId: s.local_id,
+      clave: `vacaciones:${s.id}`,
+      texto,
+      ir: '/calendario/calendario/propuestas',
+      quien,
+      como: 'de_nuevo',
+    },
+    await quienesLasGestionan(contexto, s.local_id, s.persona_id),
+  );
+}
+
+/**
+ * Mira que unas aprobadas puedan pasar a otras fechas, y dice cuántos días son.
+ *
+ * Si son los mismos días o menos, siempre se puede: ya los tenía. Si son más, tienen que caber en su
+ * saldo, sin contar dos veces los que deja libres.
+ */
+async function losDiasNuevos(
+  contexto: Contexto,
+  s: LaSolicitud,
+  desde: string,
+  hasta: string,
+  hoy: string,
+): Promise<number> {
+  // Si ya han empezado, hoy cuenta como disfrutado: se mueven los que quedan.
+  const empezadas = s.desde <= hoy;
+  fechasBuenas(desde, hasta, empezadas ? elDiaDespues(hoy) : hoy);
+  const libra = susLibres(s);
+  const quedan = empezadas ? elDiaDespues(hoy) : s.desde;
+  const suyos = diasDeVacaciones(quedan, s.hasta, libra);
+  const dias = diasDeVacaciones(desde, hasta, libra);
+  if (dias === 0 || dias > suyos) {
+    const ficha = await laFichaDeSusVacaciones(contexto, s.persona_id, s.organizacion_id, hoy);
+    const deEsteAno = loDeUnAno(quedan, s.hasta, Number(hoy.slice(0, 4)), hoy, libra).porDisfrutar;
+    quePuedaPedirlas(ficha, desde, hasta, libra, deEsteAno);
+  }
+  await queNoSePisen(contexto, s.persona_id, desde, hasta, s.id);
+  return dias;
+}
+
+/** Deja unas vacaciones hasta un día, o las anula enteras si no llega a disfrutar ninguno. */
+async function acabarlasEl(contexto: Contexto, s: LaSolicitud, ultimo: string): Promise<void> {
+  if (ultimo < s.desde) {
+    await contexto.sql`
+      update estook.solicitud_de_vacaciones
+         set estado = 'anulada', cambio = null, propuesta_desde = null, propuesta_hasta = null
+       where id = ${s.id}
+    `;
+    return;
+  }
+  await contexto.sql`
+    update estook.solicitud_de_vacaciones
+       set hasta = ${ultimo}::date, dias = ${diasDeVacaciones(s.desde, ultimo, susLibres(s))},
+           cambio = null, propuesta_desde = null, propuesta_hasta = null
+     where id = ${s.id}
+  `;
+}
+
+/** Pasa unas aprobadas a otras fechas. Las que ya habían empezado se quedan hasta hoy. */
+async function ponerlasEn(
+  contexto: Contexto,
+  s: LaSolicitud,
+  desde: string,
+  hasta: string,
+  hoy: string,
+  quienLasCambia: string | null,
+): Promise<void> {
+  const dias = await losDiasNuevos(contexto, s, desde, hasta, hoy);
+  if (s.desde > hoy) {
+    await contexto.sql`
+      update estook.solicitud_de_vacaciones
+         set desde = ${desde}::date, hasta = ${hasta}::date, dias = ${dias}, cambio = null,
+             propuesta_desde = null, propuesta_hasta = null
+       where id = ${s.id}
+    `;
+    return;
+  }
+  await acabarlasEl(contexto, s, hoy);
+  const nuevas = await contexto.sql<{ id: string }[]>`
+    insert into estook.solicitud_de_vacaciones
+      (organizacion_id, local_id, persona_id, desde, hasta, dias, libra, libra_de, estado,
+       pedida_por, decidida_por, decidida_en)
+    select organizacion_id, local_id, persona_id, ${desde}::date, ${hasta}::date, ${dias}, libra,
+           libra_de, 'aprobada', pedida_por, ${quienLasCambia}::uuid,
+           ${contexto.ahora.toISOString()}::timestamptz
+      from estook.solicitud_de_vacaciones where id = ${s.id}
+    returning id::text as id
+  `;
+  if (nuevas[0] === undefined) throw new FalloDeAplicacion('sin_permiso');
+  await apuntarElPaso(contexto, nuevas[0].id, { que: 'cambia', desde, hasta });
+}
+
+/** La persona contesta a lo que le han propuesto sobre unas ya aprobadas. */
+async function contestarElCambio(
+  contexto: Contexto,
+  s: LaSolicitud,
+  respuesta: EntradaContestarLaPropuesta['respuesta'],
+): Promise<{ estado: string }> {
+  const hoy = await hoyEnElLocal(contexto, s.local_id);
+  const acepta = respuesta === 'aceptar';
+  if (acepta && s.hasta <= hoy) {
+    throw new FalloDeAplicacion('ya_hecho', { porque: 'Esas vacaciones ya han terminado.' });
+  }
+  let fechas = delAl(s.desde, s.hasta);
+  if (!acepta) {
+    await contexto.sql`
+      update estook.solicitud_de_vacaciones
+         set cambio = null, propuesta_desde = null, propuesta_hasta = null where id = ${s.id}
+    `;
+    await apuntarElPaso(contexto, s.id, { que: 'sigue' });
+  } else if (s.cambio === 'anular') {
+    await apuntarElPaso(contexto, s.id, { que: 'acepta' });
+    await acabarlasEl(contexto, s, hoy);
+  } else {
+    const desde = s.propuesta_desde ?? '';
+    const hasta = s.propuesta_hasta ?? '';
+    fechas = delAl(desde, hasta);
+    await apuntarElPaso(contexto, s.id, { que: 'acepta', desde, hasta });
+    await ponerlasEn(contexto, s, desde, hasta, hoy, s.decidida_por);
+  }
+  const quien = await suNombre(contexto, s.persona_id);
+  await avisarAQuienLasGestiona(contexto, s, quien, () =>
+    avisoDelCambioContestado(quien, acepta, fechas),
+  );
+  return { estado: 'aprobada' };
+}
+
+export const entradaCambiarVacaciones = z
+  .object({
+    solicitud_id: z.string().uuid(),
+    /**
+     * «dejarlo» retira lo que se le había propuesto y no ha contestado. Todo lo demás es sobre unas ya
+     * aprobadas que no han terminado.
+     */
+    que: z.enum(['fechas', 'anular', 'baja', 'dejarlo']),
+    /** Con «fechas», las nuevas. Con «baja», `desde` es el primer día de baja. */
+    desde: fecha.optional(),
+    hasta: fecha.optional(),
+    motivo: z.string().trim().min(1).max(300).optional(),
+    /** Ya lo han hablado y está de acuerdo: se hace ahora. Si no, se le propone y contesta. */
+    de_acuerdo: z.boolean().optional(),
+  })
+  .strict();
+export type EntradaCambiarVacaciones = z.infer<typeof entradaCambiarVacaciones>;
+
+export const cambiarVacaciones = comando<
+  EntradaCambiarVacaciones,
+  { hecho: 'propuesto' | 'cambiadas' | 'anuladas' | 'baja' | 'dejado' }
+>({
+  nombre: 'cambiar_vacaciones',
+  entrada: entradaCambiarVacaciones,
+  exige: 'accion.gestionar_vacaciones',
+
+  async ejecutar(contexto, entrada) {
+    if (!contexto.personaId) throw new FalloDeAplicacion('sin_sesion');
+    const s = await laSolicitud(contexto, entrada.solicitud_id);
+    if (!(await lasGestiona(contexto, s.local_id, s.persona_id))) {
+      throw new FalloDeAplicacion('sin_permiso', {
+        porque: 'Solo cambias las vacaciones de la gente que llevas, y nunca las tuyas.',
+      });
+    }
+    if (!(await conLosPasos(contexto))) {
+      throw new FalloDeAplicacion('todavia_no_disponible', {
+        porque: 'Falta poner al día la base de datos. Prueba dentro de un rato.',
+      });
+    }
+
+    if (entrada.que === 'dejarlo') {
+      if (s.cambio === null && s.estado !== 'contrapropuesta') {
+        throw new FalloDeAplicacion('ya_hecho', { porque: 'Ya no hay nada propuesto ahí.' });
+      }
+      await contexto.sql`
+        update estook.solicitud_de_vacaciones
+           set estado = case when estado = 'contrapropuesta' then 'pedida' else estado end,
+               cambio = null, propuesta_desde = null, propuesta_hasta = null, motivo = null
+         where id = ${s.id}
+      `;
+      await apuntarElPaso(contexto, s.id, { que: 'deja_la_propuesta' });
+      return { hecho: 'dejado' };
+    }
+
+    const hoy = await hoyEnElLocal(contexto, s.local_id);
+    if (s.estado !== 'aprobada' || s.hasta < hoy) {
+      throw new FalloDeAplicacion('ya_hecho', {
+        porque: 'Solo se cambian unas vacaciones aprobadas que no han terminado.',
+      });
+    }
+    if (entrada.que !== 'baja' && s.hasta === hoy) {
+      throw new FalloDeAplicacion('ya_hecho', { porque: 'Hoy es su último día de vacaciones.' });
+    }
+    const quien = await suNombre(contexto, contexto.personaId);
+    const avisarle = async (
+      que: Parameters<typeof avisoDeVacacionesRespondidas>[0],
+      fechas: string,
+    ): Promise<void> => {
+      await avisarALaPersona(contexto, s.local_id, s.persona_id, {
+        tipo: 'vacaciones.respondidas',
+        organizacionId: s.organizacion_id,
+        clave: `vacaciones:${s.id}`,
+        texto: () => avisoDeVacacionesRespondidas(que, fechas, quien),
+        ir: '/calendario/calendario/personal',
+        quien,
+        como: 'de_nuevo',
+      });
+    };
+    const motivo = entrada.motivo === undefined ? {} : { motivo: entrada.motivo };
+
+    // De baja: recupera los días que coinciden (art. 38.3). No hace falta que lo acepte.
+    if (entrada.que === 'baja') {
+      const primero = entrada.desde ?? hoy;
+      if (primero < s.desde || primero > s.hasta) {
+        throw new FalloDeAplicacion('faltan_datos', {
+          campos: ['desde'],
+          porque: 'Ese día no está dentro de sus vacaciones.',
+        });
+      }
+      await apuntarElPaso(contexto, s.id, { que: 'baja', desde: primero, hasta: s.hasta });
+      await acabarlasEl(contexto, s, elDiaDespues(primero, -1));
+      await avisarle('baja', delAl(primero, s.hasta));
+      return { hecho: 'baja' };
+    }
+
+    if (entrada.que === 'fechas' && (entrada.desde === undefined || entrada.hasta === undefined)) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        campos: ['desde', 'hasta'],
+        porque: 'Di a qué fechas pasan.',
+      });
+    }
+    const desde = entrada.desde ?? '';
+    const hasta = entrada.hasta ?? '';
+
+    if (entrada.de_acuerdo === true) {
+      if (entrada.que === 'anular') {
+        await apuntarElPaso(contexto, s.id, { que: 'anula', ...motivo });
+        await acabarlasEl(contexto, s, hoy);
+        await avisarle('anuladas', delAl(s.desde > hoy ? s.desde : elDiaDespues(hoy), s.hasta));
+        return { hecho: 'anuladas' };
+      }
+      await apuntarElPaso(contexto, s.id, { que: 'cambia', desde, hasta, ...motivo });
+      await ponerlasEn(contexto, s, desde, hasta, hoy, contexto.personaId);
+      await avisarle('cambiadas', delAl(desde, hasta));
+      return { hecho: 'cambiadas' };
+    }
+
+    // Sin hablarlo: se le propone, y hasta que conteste siguen aprobadas las de ahora.
+    if (entrada.que === 'fechas') await losDiasNuevos(contexto, s, desde, hasta, hoy);
+    await contexto.sql`
+      update estook.solicitud_de_vacaciones
+         set cambio = ${entrada.que}, motivo = ${entrada.motivo ?? null},
+             propuesta_desde = ${entrada.que === 'fechas' ? desde : null}::date,
+             propuesta_hasta = ${entrada.que === 'fechas' ? hasta : null}::date,
+             decidida_por = ${contexto.personaId},
+             decidida_en = ${contexto.ahora.toISOString()}::timestamptz
+       where id = ${s.id}
+    `;
+    await apuntarElPaso(
+      contexto,
+      s.id,
+      entrada.que === 'fechas'
+        ? { que: 'propone', desde, hasta, ...motivo }
+        : { que: 'propone_anular', ...motivo },
+    );
+    await (entrada.que === 'fechas'
+      ? avisarle('propuesta', delAl(desde, hasta))
+      : avisarle('anularlas', delAl(s.desde, s.hasta)));
+    return { hecho: 'propuesto' };
+  },
+});
+
 // ═══ Retirar (la persona) ═════════════════════════════════════════════════════
 
 export const retirarVacaciones = comando<{ solicitud_id: string }, { estado: string }>({
@@ -403,6 +772,7 @@ export const retirarVacaciones = comando<{ solicitud_id: string }, { estado: str
     await contexto.sql`
       update estook.solicitud_de_vacaciones set estado = 'retirada' where id = ${s.id}
     `;
+    await apuntarElPaso(contexto, s.id, { que: 'retira' });
     return { estado: 'retirada' };
   },
 });

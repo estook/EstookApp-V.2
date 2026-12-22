@@ -622,6 +622,7 @@ export const resumenDelEquipo = consulta<EntradaResumenDelEquipo, SalidaResumenD
         forma: string | null;
         importe_centimos: string | null;
         horas_semanales: string | null;
+        horas_de_lo_que_cobra: string | null;
       }[]
     >`
       with equipo as (
@@ -651,8 +652,13 @@ export const resumenDelEquipo = consulta<EntradaResumenDelEquipo, SalidaResumenD
              coalesce(t.sin_ubicacion, 0)::int as sin_ubicacion,
              r.forma::text as forma,
              r.importe_centimos::text as importe_centimos,
-             r.horas_semanales::text as horas_semanales
+             -- Las de su contrato: las de lo que cobra o, si no las dice, las de su ficha.
+             coalesce(r.horas_semanales, fl.horas_semanales)::text as horas_semanales,
+             r.horas_semanales::text as horas_de_lo_que_cobra
         from equipo e
+        left join estook.ficha_laboral fl
+          on fl.persona_id = e.id
+         and fl.organizacion_id = (select l.organizacion_id from estook.local l where l.id = ${localId}::uuid)
         left join lateral (
           select sum(
                    estook.segundos_trabajados(f, ${contexto.ahora.toISOString()}::timestamptz) / 60
@@ -697,6 +703,15 @@ export const resumenDelEquipo = consulta<EntradaResumenDelEquipo, SalidaResumenD
     `;
     const dias = cuantos[0]?.dias ?? 1;
 
+    // Los días de vacaciones no se deben (0204): quien descansa quince días no va «60 h de menos».
+    const deVacaciones = await contexto.sql<{ persona_id: string; dias: number }[]>`
+      select persona_id::text as persona_id,
+             sum(least(hasta, ${hasta}::date) - greatest(desde, ${desde}::date) + 1)::int as dias
+        from estook.vacaciones_aprobadas(${localId}::uuid, ${desde}::date, ${hasta}::date)
+       group by persona_id
+    `;
+    const vacacionesDe = new Map(deVacaciones.map((v) => [v.persona_id, v.dias] as const));
+
     // Los retrasos, con la misma pieza que la cifra de Equipo: si la regla
     // cambia, cambia en los dos sitios a la vez.
     const { margen, entradas } = await lasEntradasDelHorario(contexto, localId, desde, hasta);
@@ -709,6 +724,7 @@ export const resumenDelEquipo = consulta<EntradaResumenDelEquipo, SalidaResumenD
     let costeTotal = 0;
     const compuestas = filas.map((f) => {
       const horasSemanales = f.horas_semanales === null ? null : Number(f.horas_semanales);
+      const susDias = dias - (vacacionesDe.get(f.persona_id) ?? 0);
       const base: FilaDelResumen = {
         personaId: f.persona_id,
         nombre: f.nombre,
@@ -721,7 +737,11 @@ export const resumenDelEquipo = consulta<EntradaResumenDelEquipo, SalidaResumenD
         fueraDelLocal: f.fuera_del_local,
         sinUbicacion: f.sin_ubicacion,
         horasSemanales,
-        frenteAlContrato: comoVaConSuContrato(f.minutos, horasSemanales, dias),
+        // Todo el periodo de vacaciones: su contrato no pide nada, y lo trabajado va de más.
+        frenteAlContrato:
+          horasSemanales !== null && horasSemanales > 0 && susDias <= 0
+            ? f.minutos
+            : comoVaConSuContrato(f.minutos, horasSemanales, susDias),
         retrasos: retrasosDe.get(f.persona_id) ?? null,
       };
 
@@ -730,7 +750,8 @@ export const resumenDelEquipo = consulta<EntradaResumenDelEquipo, SalidaResumenD
       const retribucion = {
         forma: f.forma as 'por_hora' | 'mensual',
         importeCentimos: Number(f.importe_centimos),
-        horasSemanales,
+        // Con las mismas horas que la cifra de Equipo: si no, las dos dirían un coste distinto.
+        horasSemanales: f.horas_de_lo_que_cobra === null ? null : Number(f.horas_de_lo_que_cobra),
       };
       const laHora = costeDeUnaHora(retribucion);
       const coste = loQueCuesta(f.minutos, retribucion);

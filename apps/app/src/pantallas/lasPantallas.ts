@@ -45,9 +45,8 @@ export const QuienTieneAcceso = perezosa(
   async () => (await import('./QuienTieneAcceso.tsx')).QuienTieneAcceso,
 );
 export const EquipoHoy = perezosa(async () => (await import('../equipo/EquipoHoy.tsx')).EquipoHoy);
-export const ResumenDelEquipo = perezosa(
-  async () => (await import('../equipo/ResumenDelEquipo.tsx')).ResumenDelEquipo,
-);
+// Con Incidencias y las horas del mes dentro (0204).
+export const Fichajes = perezosa(async () => (await import('../equipo/Fichajes.tsx')).Fichajes);
 // La Ampliación 4 · 2 (0153): el Calendario, con Personal y Propuestas.
 export const Calendario = perezosa(
   async () => (await import('../calendario/Calendario.tsx')).Calendario,
@@ -56,9 +55,6 @@ export const Calendario = perezosa(
 export const MiFicha = perezosa(async () => (await import('../equipo/MiFicha.tsx')).MiFicha);
 export const LasNominas = perezosa(
   async () => (await import('../equipo/LasNominas.tsx')).LasNominas,
-);
-export const Incidencias = perezosa(
-  async () => (await import('../equipo/Incidencias.tsx')).Incidencias,
 );
 export const ElHorario = perezosa(async () => (await import('../horario/ElHorario.tsx')).ElHorario);
 export const CierreDeCaja = perezosa(

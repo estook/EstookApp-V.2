@@ -522,9 +522,12 @@ Bandeja de incidencias **con contexto** (local, rol, pantalla y última acción,
 
 _Lo decide la base de datos, no la pantalla (migraciones 0127 a 0129). **«Su gente» es quien manda menos que él** (la Auditoría 3, migración 0137): nunca hacia arriba ni entre iguales, como lo que cobra cada uno (1.10). Una gerente no ve la ficha de la dirección ni la de otra gerente; el area manager no ve la de la dirección. **RRHH lleva la de todos menos la del propietario** (Richi, 27-nov; migración 0139)._
 
-| Qué                                                              | La propia persona   | Jefe de sala o de cocina                        | Gerente, dirección y RRHH                |
-| ---------------------------------------------------------------- | ------------------- | ----------------------------------------------- | ---------------------------------------- |
-| Las condiciones de la ficha (jornada, contrato, vacaciones)      | Las ve              | Las de su gente                                 | Las de su gente, y las rellena           |
-| Lo privado: DNI, teléfono, domicilio, sueldo, contrato y nóminas | Lo ve y lo descarga | No                                              | Lo de su gente (`dato.datos_del_equipo`) |
-| Pedir vacaciones                                                 | Sí                  | Sí (las contesta quien manda más)               | Sí (las contesta quien manda más)        |
-| Aprobar, proponer otras fechas o rechazar; ponérselas a alguien  | No las suyas        | Las de su gente (`accion.gestionar_vacaciones`) | Las de su gente                          |
+| Qué                                                              | La propia persona                                    | Jefe de sala o de cocina                        | Gerente, dirección y RRHH                 |
+| ---------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------- | ----------------------------------------- |
+| Las condiciones de la ficha (jornada, contrato, vacaciones)      | Las ve                                               | Las de su gente                                 | Las de su gente, y las rellena            |
+| Lo privado: DNI, teléfono, domicilio, sueldo, contrato y nóminas | Lo ve y lo descarga                                  | No                                              | Lo de su gente (`dato.datos_del_equipo`)  |
+| Pedir vacaciones                                                 | Sí                                                   | Sí (las contesta quien manda más)               | Sí (las contesta quien manda más)         |
+| Aprobar, proponer otras fechas o rechazar; ponérselas a alguien  | No las suyas                                         | Las de su gente (`accion.gestionar_vacaciones`) | Las de su gente                           |
+| Cambiar o anular unas aprobadas, con su acuerdo; o por una baja  | Contesta a lo que le proponen                        | Las de su gente                                 | Las de su gente                           |
+| Subir una nómina                                                 | Solo quien lleva las del equipo, y solo el documento | No                                              | Las de su gente (`dato.datos_del_equipo`) |
+| Las horas del mes, y su papel                                    | Las suyas                                            | Las de su gente                                 | Las de su gente                           |

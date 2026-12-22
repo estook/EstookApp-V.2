@@ -93,3 +93,5 @@ Trabajan **dos cuentas de la IA por turnos, nunca a la vez**, en el mismo ordena
 | El cobro con tarjeta (Tapaya)           | [`docs/estook-tpv-android-y-el-cobro.md`](docs/estook-tpv-android-y-el-cobro.md), apartado 11                                                                            |
 | Dónde vive cada pieza, servicio y clave | [Arquitectura](docs/maestros/Estook-Arquitectura.md), capítulos 10 a 13, y [`config/claves.md`](config/claves.md) (los nombres, nunca los valores)                       |
 | Una pantalla nueva o cambiada           | Su maqueta en [`docs/maquetas/`](docs/maquetas/) y la decisión que la aprobó                                                                                             |
+| La web, el admin y las copias           | [La web](docs/web-publica.md) · [el panel de administración](docs/panel-de-administracion.md) · [las copias de seguridad](docs/copias-de-seguridad.md)                   |
+| Impresoras, Verifacti y entornos        | [Impresoras y cajones](docs/impresoras-y-cajones.md) · [el precio de Verifacti](docs/el-precio-de-verifacti.md) · [los entornos](docs/entornos.md)                       |

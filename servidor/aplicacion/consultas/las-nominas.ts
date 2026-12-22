@@ -2,14 +2,16 @@ import { z } from 'zod';
 import { elMesPasado, fechaOperativa } from '@estook/dominio';
 import { elLocalDeLaSesion, laOrganizacionDeLaSesion } from '../alta.ts';
 import { consulta, type Contexto } from '../contrato.ts';
+import { conLosPasos } from '../vacaciones.ts';
 import { elReloj } from './equipo.ts';
 
 /**
  * Equipo › Nóminas (la Ampliación 3 · 2, decisión 0153; la maqueta, pestaña 3).
  *
  * **Mes a mes, qué nómina tiene cada uno y a quién le falta.** Lo que se lista lo deciden las
- * políticas de la 0127: las nóminas de quien lleva los datos del equipo. «Le falta» es a quien
- * tiene ficha (un contrato puesto) y empezó antes de acabar ese mes.
+ * políticas de la 0127: las nóminas de quien lleva los datos del equipo, y la suya. «Le falta» es a
+ * **todo el equipo** que ya trabajaba ese mes, también a quien no tiene la ficha rellena y a uno mismo
+ * (0204); menos a quien se ha dicho que no lleva nómina.
  */
 
 export interface NominaDelEquipo {
@@ -23,21 +25,29 @@ export interface NominaDelEquipo {
   readonly mime: string;
 }
 
+export interface QuienLlevaNomina {
+  readonly personaId: string;
+  readonly nombre: string;
+  readonly apellidos: string | null;
+  readonly rolNombre: string;
+  readonly sinFicha: boolean;
+}
+
 export interface UnMesDeNominas {
   /** «AAAA-MM». */
   readonly mes: string;
   readonly nominas: readonly NominaDelEquipo[];
-  readonly faltan: readonly {
-    readonly personaId: string;
-    readonly nombre: string;
-    readonly apellidos: string | null;
-  }[];
+  readonly faltan: readonly QuienLlevaNomina[];
 }
 
 export interface LasNominasDelEquipo {
   readonly meses: readonly UnMesDeNominas[];
   /** El mes que se propone al subir: el que acaba de terminar. */
   readonly mesPropuesto: string;
+  /** A quién se le puede subir una nómina: su gente y él mismo. */
+  readonly equipo: readonly QuienLlevaNomina[];
+  /** De esos, quién no lleva nómina: no sale como que le falta. */
+  readonly noLlevan: readonly string[];
 }
 
 /** Los meses que se enseñan: el pasado siempre, y los que tengan nóminas, hasta seis. */
@@ -84,29 +94,50 @@ export const lasNominasDelEquipo = consulta<Record<string, never>, LasNominasDel
        order by d.mes desc, p.nombre, p.apellidos, d.subido_en desc
     `;
 
-    // Quien tiene ficha en la organización, y desde cuándo: a quien le puede faltar una nómina.
-    const conFicha = await contexto.sql<
+    // Todo el equipo cuyas nóminas lleva, y desde cuándo está: a quien le puede faltar una.
+    const alDia = await conLosPasos(contexto);
+    const equipo = await contexto.sql<
       {
         persona_id: string;
         nombre: string;
         apellidos: string | null;
-        incorporacion: string | null;
+        rol_nombre: string;
+        sin_ficha: boolean;
+        desde: string;
       }[]
     >`
-      select f.persona_id::text as persona_id, p.nombre, p.apellidos,
-             to_char(f.incorporacion, 'YYYY-MM-DD') as incorporacion
-        from estook.ficha_laboral f
-        join estook.persona p on p.id = f.persona_id
-       where f.organizacion_id = ${organizacionId}
-         and f.persona_id <> ${contexto.personaId}::uuid
-         and estook.la_lleva(f.persona_id, ${organizacionId}::uuid, 'dato.datos_del_equipo', false)
-         and exists (
-           select 1 from estook.membresia m
-            where m.persona_id = f.persona_id and m.organizacion_id = ${organizacionId}
-              and m.revocada_en is null
-         )
-       order by p.nombre, p.apellidos
+      select distinct on (p.nombre, p.apellidos, p.id)
+             p.id::text as persona_id, p.nombre, p.apellidos, r.nombre as rol_nombre,
+             f.persona_id is null as sin_ficha,
+             to_char(coalesce(f.incorporacion,
+                              min(m.desde) over (partition by p.id)), 'YYYY-MM-DD') as desde
+        from estook.membresia m
+        join estook.persona p on p.id = m.persona_id
+        join estook.rol r on r.codigo = m.rol
+        left join estook.ficha_laboral f
+          on f.persona_id = p.id and f.organizacion_id = m.organizacion_id
+       where m.organizacion_id = ${organizacionId}
+         and p.activa
+         and (m.revocada_en is null or m.revocada_en > now())
+         and ((${alDia} and p.id = ${contexto.personaId}::uuid)
+              or (estook.la_lleva(p.id, ${organizacionId}::uuid, 'dato.datos_del_equipo', true)
+                  and estook.manda_mas_que(p.id, ${organizacionId}::uuid)))
+       order by p.nombre, p.apellidos, p.id, r.amplitud desc
     `;
+    const sinNomina = alDia
+      ? await contexto.sql<{ persona_id: string }[]>`
+          select persona_id::text as persona_id from estook.sin_nomina
+           where organizacion_id = ${organizacionId}
+        `
+      : [];
+    const noLlevan = new Set(sinNomina.map((s) => s.persona_id));
+    const comoSale = (p: (typeof equipo)[number]): QuienLlevaNomina => ({
+      personaId: p.persona_id,
+      nombre: p.nombre,
+      apellidos: p.apellidos,
+      rolNombre: p.rol_nombre,
+      sinFicha: p.sin_ficha,
+    });
 
     const meses = [...new Set([mesPropuesto, ...filas.map((f) => f.mes)])]
       .sort()
@@ -115,10 +146,12 @@ export const lasNominasDelEquipo = consulta<Record<string, never>, LasNominasDel
 
     return {
       mesPropuesto,
+      equipo: equipo.map(comoSale),
+      noLlevan: [...noLlevan],
       meses: meses.map((mes) => {
         const delMes = filas.filter((f) => f.mes === mes);
         const tienen = new Set(delMes.map((f) => f.persona_id));
-        // Empezó antes de acabar el mes (o no se sabe cuándo): le toca nómina.
+        // Ya estaba antes de acabar el mes: le toca nómina.
         const finDelMes = `${mes}-31`;
         return {
           mes,
@@ -132,13 +165,12 @@ export const lasNominasDelEquipo = consulta<Record<string, never>, LasNominasDel
             subidaEn: f.subida_en,
             mime: f.mime,
           })),
-          faltan: conFicha
+          faltan: equipo
             .filter(
               (p) =>
-                !tienen.has(p.persona_id) &&
-                (p.incorporacion === null || p.incorporacion <= finDelMes),
+                !tienen.has(p.persona_id) && !noLlevan.has(p.persona_id) && p.desde <= finDelMes,
             )
-            .map((p) => ({ personaId: p.persona_id, nombre: p.nombre, apellidos: p.apellidos })),
+            .map(comoSale),
         };
       }),
     };

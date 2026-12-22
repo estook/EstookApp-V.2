@@ -976,6 +976,7 @@ export {
   avisoDeNominaSubida,
   avisoDeVacacionesPedidas,
   avisoDeVacacionesRespondidas,
+  avisoDelCambioContestado,
   avisoDeRecordatorio,
   avisoDeTuNota,
   avisoDeConfirmar,

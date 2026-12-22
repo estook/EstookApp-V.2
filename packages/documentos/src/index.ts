@@ -34,6 +34,11 @@ export {
   type TotalDelRegistro,
 } from './registro-de-jornada.ts';
 export {
+  documentoDeLasHoras,
+  type DatosDeLasHoras,
+  type HorasDeUnaPersona,
+} from './resumen-de-horas.ts';
+export {
   documentoDeMiHorario,
   documentoDelHorario,
   type DatosDeMiHorario,

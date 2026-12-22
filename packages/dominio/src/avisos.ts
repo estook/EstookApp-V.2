@@ -1076,7 +1076,15 @@ export function avisoDeVacacionesPedidas(
 
 /** «Tus vacaciones del 2 al 8 de diciembre, aprobadas» (a la persona). */
 export function avisoDeVacacionesRespondidas(
-  que: 'aprobadas' | 'rechazadas' | 'propuesta' | 'puestas',
+  que:
+    | 'aprobadas'
+    | 'rechazadas'
+    | 'propuesta'
+    | 'puestas'
+    | 'anularlas'
+    | 'cambiadas'
+    | 'anuladas'
+    | 'baja',
   fechas: string,
   quien: string,
 ): LoQueDiceUnAviso {
@@ -1084,6 +1092,31 @@ export function avisoDeVacacionesRespondidas(
     return {
       titulo: `${quien} te propone otras fechas para tus vacaciones`,
       detalle: `Te propone ${fechas}. Acéptalas, recházalas o pide otras en Calendario › Personal.`,
+    };
+  }
+  // Sobre unas ya aprobadas (0204): lo propuesto se contesta; lo hablado, se avisa.
+  if (que === 'anularlas') {
+    return {
+      titulo: `${quien} te pide anular tus vacaciones ${fechas}`,
+      detalle: 'Siguen aprobadas hasta que contestes, en Calendario › Personal.',
+    };
+  }
+  if (que === 'cambiadas') {
+    return {
+      titulo: `Tus vacaciones pasan a ser ${fechas}`,
+      detalle: `Las ha cambiado ${quien}, como habíais hablado. Las ves en Calendario › Personal.`,
+    };
+  }
+  if (que === 'anuladas') {
+    return {
+      titulo: `Tus vacaciones ${fechas}, anuladas`,
+      detalle: `Las ha anulado ${quien}, como habíais hablado. Los días vuelven a tu saldo.`,
+    };
+  }
+  if (que === 'baja') {
+    return {
+      titulo: 'Recuperas días de vacaciones',
+      detalle: `${quien} ha apuntado tu baja: los días de vacaciones ${fechas} que coinciden vuelven a tu saldo.`,
     };
   }
   if (que === 'puestas') {
@@ -1099,6 +1132,23 @@ export function avisoDeVacacionesRespondidas(
         ? `Las ha aprobado ${quien}. Ya salen en Turnos.`
         : `Las ha rechazado ${quien}. Mira el motivo en Calendario › Personal.`,
   };
+}
+
+/** Lo que contesta la persona a lo que se le propuso sobre unas ya aprobadas (0204). */
+export function avisoDelCambioContestado(
+  nombre: string,
+  acepta: boolean,
+  fechas: string,
+): LoQueDiceUnAviso {
+  return acepta
+    ? {
+        titulo: `${nombre} está de acuerdo con lo que le propusiste`,
+        detalle: `Sus vacaciones ${fechas} ya están al día, también en Turnos.`,
+      }
+    : {
+        titulo: `${nombre} prefiere seguir con sus vacaciones ${fechas}`,
+        detalle: 'Siguen aprobadas, como estaban.',
+      };
 }
 
 export function avisoDeNominaSubida(mesEnLetra: string): LoQueDiceUnAviso {

@@ -12,6 +12,7 @@ import { avisar, quienesPuedenRecibir } from '../avisos.ts';
 import { comando, FalloDeAplicacion, falloQueSeGuarda, type Contexto } from '../contrato.ts';
 import { decodificar, esDeVerdadDeEseTipo } from '../ficheros.ts';
 import { elFogonDeLaSesion, leerElJson, pedirAFogon, type LoQueQueda } from '../fogon.ts';
+import { conLosPasos } from '../vacaciones.ts';
 import { esDeEsaPersona, laPersona, quePuedaRellenarla, TOPE_DEL_DOCUMENTO } from './la-ficha.ts';
 
 /**
@@ -19,6 +20,8 @@ import { esDeEsaPersona, laPersona, quePuedaRellenarla, TOPE_DEL_DOCUMENTO } fro
  *
  *   leer_las_nominas_con_fogon   el PDF del mes de la gestoría → de quién es cada página
  *   guardar_una_nomina           una nómina en la ficha de su persona, con su aviso
+ *   recolocar_una_nomina         una subida por error: pasarla a su persona, o quitarla (0204)
+ *   poner_quien_lleva_nomina     quién no lleva nómina, para no decir cada mes que le falta (0204)
  *
  * **«Subir las nóminas del mes»** (la mejora que aprobó Richi): la gestoría manda un PDF con
  * las nóminas de todos. Fogón lee de cada página el nombre, el DNI, el mes, el bruto y el neto,
@@ -29,7 +32,32 @@ import { esDeEsaPersona, laPersona, quePuedaRellenarla, TOPE_DEL_DOCUMENTO } fro
  * **El PDF entero no se guarda nunca**: lleva las nóminas de todos, y cada persona solo puede
  * ver la suya. El móvil hace un PDF con cada página y se guarda cada uno en su ficha, de uno en
  * uno (`guardar_una_nomina`), que es también lo que se usa para subir una sola desde la ficha.
+ *
+ * **La suya también** (Richi, 22-dic): quien lleva los datos del equipo sube su propia nómina, solo el
+ * documento. Su contrato y su sueldo los sigue poniendo otra persona (0137).
  */
+
+/** Que pueda llevar las nóminas de esa persona: su gente y la suya. Lo dice la base (0180). */
+async function quePuedaLlevarSusNominas(
+  contexto: Contexto,
+  personaId: string,
+  organizacionId: string,
+): Promise<void> {
+  // Sin la migración 0180, la regla de antes: la suya, no.
+  if (!(await conLosPasos(contexto))) {
+    await quePuedaRellenarla(contexto, personaId, organizacionId);
+    return;
+  }
+  const filas = await contexto.sql<{ si: boolean }[]>`
+    select estook.lleva_sus_nominas(${personaId}::uuid, ${organizacionId}::uuid) as si
+  `;
+  if (filas[0]?.si !== true) {
+    throw new FalloDeAplicacion('sin_permiso', {
+      porque: 'Solo llevas las nóminas de tu equipo, no las de quien manda más que tú.',
+    });
+  }
+}
+
 
 // ═══ Leer las nóminas con Fogón ═══════════════════════════════════════════════
 
@@ -158,7 +186,7 @@ function importe(euros: number): number | null {
 
 /**
  * A quién puede subirle una nómina quien pregunta: los de la organización que lleva con los
- * datos del equipo, menos él mismo y menos quien manda más (la regla de la ficha, 0127). Con su
+ * datos del equipo, menos quien manda más (la regla de la ficha, 0127), y él mismo (0204). Con su
  * DNI, para casar, que **lo lee la base con sus políticas**: no sale de aquí.
  */
 async function laGenteParaLasNominas(
@@ -166,6 +194,7 @@ async function laGenteParaLasNominas(
   organizacionId: string,
 ): Promise<(PersonaParaLaNomina & { readonly dni: string | null })[]> {
   if (contexto.personaId === null) return [];
+  const conLaSuya = await conLosPasos(contexto);
   const filas = await contexto.sql<
     {
       id: string;
@@ -182,14 +211,14 @@ async function laGenteParaLasNominas(
         on fp.persona_id = p.id and fp.organizacion_id = ${organizacionId}
       left join estook.ficha_laboral fl
         on fl.persona_id = p.id and fl.organizacion_id = ${organizacionId}
-     where p.id <> ${contexto.personaId}
-       and exists (
+     where exists (
          select 1 from estook.membresia m
           where m.persona_id = p.id and m.organizacion_id = ${organizacionId}
             and m.revocada_en is null
        )
-       and estook.manda_mas_que(p.id, ${organizacionId}::uuid)
-       and estook.la_lleva(p.id, ${organizacionId}::uuid, 'dato.datos_del_equipo', true)
+       and ((${conLaSuya} and p.id = ${contexto.personaId}::uuid)
+            or (estook.manda_mas_que(p.id, ${organizacionId}::uuid)
+                and estook.la_lleva(p.id, ${organizacionId}::uuid, 'dato.datos_del_equipo', true)))
      order by p.nombre, p.apellidos
   `;
   return filas.map((f) => ({
@@ -390,6 +419,38 @@ export const entradaGuardarUnaNomina = z
   .strict();
 export type EntradaGuardarUnaNomina = z.infer<typeof entradaGuardarUnaNomina>;
 
+/** A la persona, que ya tiene su nómina. A uno mismo no se le avisa de lo que acaba de hacer. */
+async function avisarDeSuNomina(
+  contexto: Contexto,
+  personaId: string,
+  organizacionId: string,
+  mes: string,
+): Promise<boolean> {
+  const localId = contexto.sesion?.localId;
+  if (localId == null || personaId === contexto.personaId) return false;
+  const quienSube = await contexto.sql<{ nombre: string }[]>`
+    select nombre from estook.persona where id = ${contexto.personaId}
+  `;
+  const ella = (await quienesPuedenRecibir(contexto, localId, 'nomina.subida')).filter(
+    (q) => q.personaId === personaId,
+  );
+  const cuantos = await avisar(
+    contexto,
+    {
+      tipo: 'nomina.subida',
+      organizacionId,
+      localId,
+      clave: `nomina:${personaId}:${mes}`,
+      texto: () => avisoDeNominaSubida(mesEnLetra(mes)),
+      ir: '/mi-ficha',
+      quien: quienSube[0]?.nombre ?? 'Alguien',
+      como: 'de_nuevo',
+    },
+    ella,
+  );
+  return cuantos > 0;
+}
+
 const EXTENSION = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg' } as const;
 
 export const guardarUnaNomina = comando<
@@ -404,7 +465,11 @@ export const guardarUnaNomina = comando<
     if (!contexto.personaId) throw new FalloDeAplicacion('sin_sesion');
     const organizacionId = laOrganizacionDeLaSesion(contexto);
     await laPersona(contexto, entrada.persona_id, organizacionId);
-    await quePuedaRellenarla(contexto, entrada.persona_id, organizacionId);
+    await quePuedaLlevarSusNominas(contexto, entrada.persona_id, organizacionId);
+    // De la suya, solo el documento: su categoría y su convenio los pone otra persona.
+    if (entrada.persona_id === contexto.personaId && entrada.poner_al_dia !== undefined) {
+      await quePuedaRellenarla(contexto, entrada.persona_id, organizacionId);
+    }
 
     const bytes = decodificar(entrada.fichero.base64, 'fichero');
     if (bytes.byteLength > TOPE_DEL_DOCUMENTO) {
@@ -470,32 +535,104 @@ export const guardarUnaNomina = comando<
     `;
 
     // **Y a la persona, su aviso** (Richi, 24-nov: a los empleados, por la app y al móvil).
-    let avisada = false;
-    const localId = contexto.sesion?.localId;
-    if (localId != null) {
-      const quienSube = await contexto.sql<{ nombre: string }[]>`
-        select nombre from estook.persona where id = ${contexto.personaId}
-      `;
-      const ella = (await quienesPuedenRecibir(contexto, localId, 'nomina.subida')).filter(
-        (q) => q.personaId === entrada.persona_id,
-      );
-      avisada =
-        (await avisar(
-          contexto,
-          {
-            tipo: 'nomina.subida',
-            organizacionId,
-            localId,
-            clave: `nomina:${entrada.persona_id}:${entrada.mes}`,
-            texto: () => avisoDeNominaSubida(mesEnLetra(entrada.mes)),
-            ir: '/mi-ficha',
-            quien: quienSube[0]?.nombre ?? 'Alguien',
-            como: 'de_nuevo',
-          },
-          ella,
-        )) > 0;
-    }
+    const avisada = await avisarDeSuNomina(contexto, entrada.persona_id, organizacionId, entrada.mes);
 
     return { documentoId, avisada };
+  },
+});
+
+// ═══ Corregir una mal puesta ══════════════════════════════════════════════════
+
+export const entradaRecolocarUnaNomina = z
+  .object({
+    documento_id: z.string().uuid(),
+    /** De quién es de verdad. Nulo, quitarla: no es de nadie del equipo, o está repetida. */
+    persona_id: z.string().uuid().nullable(),
+  })
+  .strict();
+export type EntradaRecolocarUnaNomina = z.infer<typeof entradaRecolocarUnaNomina>;
+
+function faltaLaMigracion(): FalloDeAplicacion {
+  return new FalloDeAplicacion('todavia_no_disponible', {
+    porque: 'Falta poner al día la base de datos. Prueba dentro de un rato.',
+  });
+}
+
+/**
+ * «Es de otra persona» y «Quitarla». Los documentos no se cambian ni se borran: lo hace una sola función
+ * de la base, que mira que quien lo pide lleve las nóminas de las dos personas (0180).
+ */
+export const recolocarUnaNomina = comando<
+  EntradaRecolocarUnaNomina,
+  { mes: string; avisada: boolean }
+>({
+  nombre: 'recolocar_una_nomina',
+  entrada: entradaRecolocarUnaNomina,
+  exige: 'dato.datos_del_equipo',
+
+  async ejecutar(contexto, entrada) {
+    const organizacionId = laOrganizacionDeLaSesion(contexto);
+    if (!(await conLosPasos(contexto))) throw faltaLaMigracion();
+    if (entrada.persona_id !== null) {
+      await laPersona(contexto, entrada.persona_id, organizacionId);
+      await quePuedaLlevarSusNominas(contexto, entrada.persona_id, organizacionId);
+    }
+    const filas = await contexto.sql<{ persona_antes: string; mes: string }[]>`
+      select persona_antes::text as persona_antes, to_char(mes, 'YYYY-MM') as mes
+        from estook.recolocar_la_nomina(${entrada.documento_id}::uuid, ${entrada.persona_id}::uuid)
+    `;
+    const suya = filas[0];
+    if (suya === undefined) {
+      throw new FalloDeAplicacion('no_existe', {
+        porque: 'Esa nómina no está, o no es de alguien cuyas nóminas lleves.',
+      });
+    }
+    // Quién la tuvo y quién la tiene, sin importes: la auditoría la leen más personas.
+    await contexto.sql`
+      select estook.anotar(
+        ${organizacionId}::uuid, 'editar', 'nomina', ${entrada.documento_id}, null,
+        ${JSON.stringify({ persona_id: suya.persona_antes, mes: suya.mes })}::text::jsonb,
+        ${JSON.stringify({ persona_id: entrada.persona_id, mes: suya.mes })}::text::jsonb,
+        null
+      )
+    `;
+    return {
+      mes: suya.mes,
+      avisada:
+        entrada.persona_id !== null &&
+        (await avisarDeSuNomina(contexto, entrada.persona_id, organizacionId, suya.mes)),
+    };
+  },
+});
+
+export const entradaPonerQuienLlevaNomina = z
+  .object({ persona_id: z.string().uuid(), lleva: z.boolean() })
+  .strict();
+export type EntradaPonerQuienLlevaNomina = z.infer<typeof entradaPonerQuienLlevaNomina>;
+
+export const ponerQuienLlevaNomina = comando<EntradaPonerQuienLlevaNomina, { lleva: boolean }>({
+  nombre: 'poner_quien_lleva_nomina',
+  entrada: entradaPonerQuienLlevaNomina,
+  exige: 'dato.datos_del_equipo',
+
+  async ejecutar(contexto, entrada) {
+    const organizacionId = laOrganizacionDeLaSesion(contexto);
+    if (!(await conLosPasos(contexto))) throw faltaLaMigracion();
+    await laPersona(contexto, entrada.persona_id, organizacionId);
+    await quePuedaLlevarSusNominas(contexto, entrada.persona_id, organizacionId);
+    if (entrada.lleva) {
+      await contexto.sql`
+        delete from estook.sin_nomina
+         where persona_id = ${entrada.persona_id} and organizacion_id = ${organizacionId}
+      `;
+    } else {
+      await contexto.sql`
+        insert into estook.sin_nomina (persona_id, organizacion_id, puesta_por, puesta_en)
+        values (${entrada.persona_id}, ${organizacionId}, ${contexto.personaId},
+                ${contexto.ahora.toISOString()}::timestamptz)
+        on conflict (persona_id, organizacion_id) do nothing
+      `;
+    }
+    return { lleva: entrada.lleva };
   },
 });

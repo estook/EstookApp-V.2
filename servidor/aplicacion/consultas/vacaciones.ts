@@ -7,6 +7,7 @@ import {
   hoyEnElLocal,
   laFichaDeSusVacaciones,
   susDiasLibres,
+  type QuePaso,
   type SusDiasLibres,
 } from '../vacaciones.ts';
 
@@ -15,15 +16,32 @@ import {
  *
  *   mis_vacaciones              Calendario › Personal: mi saldo, lo que puedo pedir y mis peticiones
  *   las_vacaciones_del_equipo   Calendario › Propuestas: lo pedido por mi gente, con quién coincide y
- *                               cuántos quedarían cada día si se aprueba
+ *                               cuántos quedarían cada día si se aprueba; lo que está en negociación,
+ *                               con cada fecha que se ha cruzado; y lo ya cerrado (0204)
  */
+
+/** Un paso de lo que se ha cruzado, con el nombre de quien lo dio (0204). */
+export interface UnPasoLeido {
+  readonly que: QuePaso;
+  readonly quien: string;
+  /** Si lo dio la persona de las vacaciones o quien se las lleva. */
+  readonly esSuyo: boolean;
+  readonly desde: string | null;
+  readonly hasta: string | null;
+  readonly motivo: string | null;
+  readonly cuando: string;
+}
 
 export interface UnaSolicitud {
   readonly id: string;
   readonly desde: string;
   readonly hasta: string;
   readonly dias: number;
-  readonly estado: 'pedida' | 'aprobada' | 'rechazada' | 'contrapropuesta' | 'retirada';
+  readonly estado: 'pedida' | 'aprobada' | 'rechazada' | 'contrapropuesta' | 'retirada' | 'anulada';
+  /** Lo propuesto sobre unas aprobadas y sin contestar: siguen aprobadas mientras (0204). */
+  readonly cambio: 'fechas' | 'anular' | null;
+  /** Lo que se ha cruzado. Vacío en las de antes de la 0180. */
+  readonly pasos: readonly UnPasoLeido[];
   readonly nota: string | null;
   readonly motivo: string | null;
   readonly propuestaDesde: string | null;
@@ -50,6 +68,8 @@ interface FilaDeSolicitud {
   pedida_en: string;
   libra: string | null;
   libra_de: UnaSolicitud['libraDe'];
+  cambio: UnaSolicitud['cambio'];
+  pasos: UnPasoLeido[] | string | null;
 }
 
 function comoSolicitud(f: FilaDeSolicitud): UnaSolicitud {
@@ -70,6 +90,8 @@ function comoSolicitud(f: FilaDeSolicitud): UnaSolicitud {
         ? null
         : f.libra.split(',').map((d) => Number(d) as DiaDeLaSemana),
     libraDe: f.libra_de,
+    cambio: f.cambio,
+    pasos: typeof f.pasos === 'string' ? (JSON.parse(f.pasos) as UnPasoLeido[]) : (f.pasos ?? []),
   };
 }
 
@@ -85,7 +107,17 @@ async function lasSolicitudes(
            to_char(s.propuesta_hasta, 'YYYY-MM-DD') as propuesta_hasta,
            p.nombre as decidida_por,
            to_char(s.pedida_en, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as pedida_en,
-           array_to_string(s.libra, ',') as libra, s.libra_de
+           array_to_string(s.libra, ',') as libra, s.libra_de,
+           to_jsonb(s) ->> 'cambio' as cambio,
+           -- Con la fila entera, que sin la 0180 no tiene esas columnas y no puede fallar.
+           (select jsonb_agg(jsonb_build_object(
+                     'que', x.paso ->> 'que', 'quien', coalesce(q.nombre, 'Alguien'),
+                     'esSuyo', coalesce((x.paso ->> 'de')::uuid = s.persona_id, false),
+                     'desde', x.paso ->> 'desde', 'hasta', x.paso ->> 'hasta',
+                     'motivo', x.paso ->> 'motivo', 'cuando', x.paso ->> 'cuando') order by x.n)
+              from jsonb_array_elements(coalesce(to_jsonb(s) -> 'pasos', '[]'::jsonb))
+                     with ordinality as x(paso, n)
+              left join estook.persona q on q.id = (x.paso ->> 'de')::uuid) as pasos
       from estook.solicitud_de_vacaciones s
       left join estook.persona p on p.id = s.decidida_por
      where (${donde.persona ?? null}::uuid is null or s.persona_id = ${donde.persona ?? null}::uuid)
@@ -128,7 +160,7 @@ export const misVacaciones = consulta<Record<string, never>, MisVacaciones>({
     const ficha = await laFichaDeSusVacaciones(contexto, contexto.personaId, organizacionId, hoy);
     const filas = await lasSolicitudes(contexto, {
       persona: contexto.personaId,
-      estados: ['pedida', 'aprobada', 'rechazada', 'contrapropuesta'],
+      estados: ['pedida', 'aprobada', 'rechazada', 'contrapropuesta', 'anulada'],
     });
     const gestiona = await contexto.sql<{ si: boolean }[]>`
       select estook.puede_editar('accion.gestionar_vacaciones', ${localId}::uuid) as si
@@ -172,15 +204,22 @@ export interface UnaPeticionDelEquipo extends UnaSolicitud {
   readonly conPocoMargen: boolean;
 }
 
+export interface UnaDelEquipo extends UnaSolicitud {
+  readonly personaId: string;
+  readonly nombre: string;
+  readonly apellidos: string | null;
+  readonly zona: Zona;
+}
+
 export interface LasVacacionesDelEquipo {
   readonly hoy: string;
   readonly pendientes: readonly UnaPeticionDelEquipo[];
-  /** Las aprobadas que vienen, para verlas de un vistazo. */
-  readonly proximas: readonly (UnaSolicitud & {
-    readonly personaId: string;
-    readonly nombre: string;
-    readonly zona: Zona;
-  })[];
+  /** Con otras fechas propuestas, o con un cambio propuesto sobre unas aprobadas: falta su respuesta. */
+  readonly enNegociacion: readonly UnaDelEquipo[];
+  /** Las aprobadas que vienen, para verlas de un vistazo y cambiarlas. */
+  readonly proximas: readonly UnaDelEquipo[];
+  /** Las que ya pasaron, y las rechazadas, retiradas y anuladas: de la más nueva a la más vieja. */
+  readonly anteriores: readonly UnaDelEquipo[];
   /** A quién puede ponerle vacaciones: su gente, con cómo se cuentan las suyas. */
   readonly equipo: readonly {
     readonly personaId: string;
@@ -229,11 +268,22 @@ export const lasVacacionesDelEquipo = consulta<Record<string, never>, LasVacacio
     `;
     const enQue = new Map(fichas.map((f) => [f.persona_id, f.vacaciones_en] as const));
 
-    const filas = (
-      await lasSolicitudes(contexto, { local: localId, estados: ['pedida', 'aprobada'] })
-    ).filter((f) => suyos.has(f.persona_id));
-    const pendientes = filas.filter((f) => f.estado === 'pedida');
-    const aprobadas = filas.filter((f) => f.estado === 'aprobada');
+    // Cada estado con su tope: las de hace años no le quitan el sitio a lo que falta por contestar.
+    const lasDe = async (estados: readonly string[]) =>
+      (await lasSolicitudes(contexto, { local: localId, estados })).filter((f) =>
+        suyos.has(f.persona_id),
+      );
+    const sinCerrar = await lasDe(['pedida', 'contrapropuesta']);
+    const aprobadas = await lasDe(['aprobada']);
+    const noFueron = await lasDe(['rechazada', 'retirada', 'anulada']);
+    const pendientes = sinCerrar.filter((f) => f.estado === 'pedida');
+    const comoDelEquipo = (f: FilaDeSolicitud): UnaDelEquipo => ({
+      ...comoSolicitud(f),
+      personaId: f.persona_id,
+      nombre: deQuien.get(f.persona_id)?.nombre ?? 'Alguien',
+      apellidos: deQuien.get(f.persona_id)?.apellidos ?? null,
+      zona: deQuien.get(f.persona_id)?.zona ?? 'otros',
+    });
     // Para las coincidencias y los que quedan: las de todo el local, también de quien no llevo.
     const deTodos = await contexto.sql<{ persona_id: string; desde: string; hasta: string }[]>`
       select persona_id::text as persona_id, to_char(desde, 'YYYY-MM-DD') as desde,
@@ -310,12 +360,16 @@ export const lasVacacionesDelEquipo = consulta<Record<string, never>, LasVacacio
       proximas: aprobadas
         .filter((f) => f.hasta >= hoy)
         .sort((a, b) => a.desde.localeCompare(b.desde))
-        .map((f) => ({
-          ...comoSolicitud(f),
-          personaId: f.persona_id,
-          nombre: deQuien.get(f.persona_id)?.nombre ?? 'Alguien',
-          zona: deQuien.get(f.persona_id)?.zona ?? 'otros',
-        })),
+        .map(comoDelEquipo),
+      enNegociacion: [
+        ...sinCerrar.filter((f) => f.estado === 'contrapropuesta'),
+        ...aprobadas.filter((f) => f.cambio !== null && f.hasta >= hoy),
+      ]
+        .sort((a, b) => a.desde.localeCompare(b.desde))
+        .map(comoDelEquipo),
+      anteriores: [...aprobadas.filter((f) => f.hasta < hoy), ...noFueron]
+        .sort((a, b) => b.desde.localeCompare(a.desde))
+        .map(comoDelEquipo),
       equipo: await Promise.all(
         equipo.map(async (p) => {
           const vacacionesEn = enQue.get(p.personaId) ?? 'naturales';

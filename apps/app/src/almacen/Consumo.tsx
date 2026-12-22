@@ -234,7 +234,7 @@ function FoodCostReal() {
                       navegar('/almacen/movimientos/historial');
                     }}
                   >
-                    Ver el historial
+                    Ver los movimientos
                   </Boton>
                 }
               >

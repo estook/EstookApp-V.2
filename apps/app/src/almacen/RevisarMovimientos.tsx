@@ -37,7 +37,7 @@ export function RevisarMovimientos() {
       <span className="min-w-0 flex-1">
         <span className="block text-cuerpo font-semibold">Revisar movimientos</span>
         <span className="block truncate text-secundario text-texto-suave">
-          Inventario, lo que ha entrado y salido, y lo gastado de verdad
+          Inventario, lo que entra y sale, las ventas y el consumo
         </span>
       </span>
       <span

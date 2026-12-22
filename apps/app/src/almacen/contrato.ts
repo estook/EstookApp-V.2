@@ -487,6 +487,10 @@ export interface MovimientoDelLibro {
   readonly cobro?: string;
   /** Lo que valía, en céntimos, al coste de ese momento. Solo a quien ve dinero. */
   readonly valorCentimos?: number;
+  /** Opcionales: una API sin desplegar no los trae (0203). */
+  readonly categoria?: string | null;
+  readonly miniatura?: string | null;
+  readonly motivoDeMerma?: string;
 }
 
 export interface MisMovimientos {
@@ -495,6 +499,37 @@ export interface MisMovimientos {
   readonly puedeVerPrecios: boolean;
   /** La fecha de hoy **en el local**, para poder escribir «hoy» sin mirar el reloj. */
   readonly hoy: string;
+  /** Si la API entiende `sin_ventas` (0203). */
+  readonly sabeApartarLasVentas?: true;
+}
+
+/** Lo que han restado las ventas, por producto (`ventas_del_almacen`, 0203). */
+export interface VentasDelAlmacen {
+  readonly desde: string;
+  readonly hasta: string;
+  readonly hoy: string;
+  readonly puedeVerPrecios: boolean;
+  /** Cuántos platos se cobraron, cada uno una vez aunque lleve varios productos. */
+  readonly platos: number;
+  readonly productos: readonly ProductoQueSeHaIdo[];
+}
+
+export interface ProductoQueSeHaIdo {
+  readonly id: string;
+  readonly nombre: string;
+  readonly categoria: string | null;
+  readonly miniatura: string | null;
+  readonly unidadDeUso: string;
+  readonly cantidad: number;
+  readonly vendidos: number;
+  readonly valorCentimos?: number | null;
+  readonly platos: readonly {
+    readonly platoId: string | null;
+    readonly nombre: string;
+    readonly miniatura: string | null;
+    readonly cantidad: number;
+    readonly vendidos: number;
+  }[];
 }
 
 /**

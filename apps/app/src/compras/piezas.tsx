@@ -709,11 +709,14 @@ export function CajaLarga({
 /** El buscador, con «Escanear» dentro. */
 export function CajaDeBuscar({
   etiqueta,
+  pista = etiqueta,
   valor,
   alCambiar,
   alEscanear,
 }: {
   readonly etiqueta: string;
+  /** Lo que se lee dentro, si la etiqueta entera no cabe. */
+  readonly pista?: string;
   readonly valor: string;
   readonly alCambiar: (valor: string) => void;
   readonly alEscanear?: () => void;
@@ -724,7 +727,7 @@ export function CajaDeBuscar({
       <input
         type="search"
         aria-label={etiqueta}
-        placeholder={etiqueta}
+        placeholder={pista}
         autoComplete="off"
         value={valor}
         onChange={(e) => {

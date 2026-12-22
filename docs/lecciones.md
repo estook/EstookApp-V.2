@@ -1732,3 +1732,10 @@
 360. **Una ventana hecha a mano no gana a una hoja del navegador.** El PIN del encargado se pintaba con un número de capa muy alto, pero la hoja del plato la abre el
      navegador en su propia capa, por encima de todas: el PIN quedaba detrás y no se podía tocar, y con el teclado del ordenador sí iba, así que nadie lo vio. Ahora
      se abre igual que las hojas. **Lo que se abre encima de otra ventana se prueba tocándolo**, y no solo mirando que exista.
+361. **Una regla de seguridad también es una consulta, y se paga cada vez.** «Tickets y facturas» tardaba medio segundo con cuatro tickets y no acababa con un año: la
+     regla de lo que cuelga de un documento decía «que esté en la lista de los documentos», y esa lista eran todos los de todas las empresas, preguntando el
+     permiso uno a uno. La consulta estaba bien escrita, y por eso no se veía. **Una regla busca por su índice (`exists` con el id) y pregunta el permiso una vez**; lo
+     vigila `que-un-ano-no-pese.prueba.ts`.
+362. **Con pocos datos todo va bien: se mide con un año.** Las pruebas tienen decenas de líneas y un local tiene 232.000 al año. «Lo que hay» leía el libro entero
+     para quedarse con la última línea de cada producto, y lo hacían Hoy, el Panel y todo el Almacén. **Antes de dar por buena una lectura de algo que crece cada día,
+     se prueba con un año de datos**, y se mira qué crece con lo guardado y no con lo pedido.

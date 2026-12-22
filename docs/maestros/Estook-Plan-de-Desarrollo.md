@@ -322,7 +322,7 @@ Y sus vistas, donde las hay:
 | Destino                   | Sus vistas                                                          |
 | ------------------------- | ------------------------------------------------------------------- |
 | Almacén · Productos       | Todo · Bajo mínimo · Sin precio · Congelados · Desactivados · Valor |
-| Almacén · Movimientos     | Inventario · Historial · Consumo                                    |
+| Almacén · Movimientos     | Inventario · Movimientos · Ventas · Consumo                         |
 | Almacén · Compras         | Pedidos · Precios · Facturas · Proveedores                          |
 | Escandallos · Escandallos | Carta · Menús · Bajo objetivo                                       |
 | Escandallos · Fichas      | Todas · Sin ficha                                                   |

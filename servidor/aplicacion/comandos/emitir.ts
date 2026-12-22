@@ -505,7 +505,9 @@ export const ticketsYFacturas = consulta<
         m_cheque: number;
       }[]
     >`
-      with los as (
+      -- «materialized»: cada paso se hace una vez y con lo del anterior. Sin él, Postgres los funde y
+      -- repite los de dentro por cada columna que los nombra (0203).
+      with los as materialized (
         select d.id, d.tipo, d.total, d.modalidad, d.preparado_en,
                (select lower(btrim(r.estado)) from facturacion.registro r
                  where r.documento_id = d.id
@@ -539,12 +541,12 @@ export const ticketsYFacturas = consulta<
              )
            ))
       ),
-      pedidos as (
+      pedidos as materialized (
         select * from los
          where ${que !== 'pendiente'}
             or (modalidad = 'verifactu' and coalesce(ultimo, '') not in ('correcto', 'duplicado', 'anulado'))
       ),
-      con_lo_que_suma as (
+      con_lo_que_suma as materialized (
         select p.*,
                case when not facturacion.sigue_en_pie(p.id) then 0
                     -- Una corrección de datos sustituye a la que ya sumó: el dinero no cambia.
@@ -560,24 +562,29 @@ export const ticketsYFacturas = consulta<
       ),
       -- **Los cobros de cada documento** (0156): el suyo; los de sus tickets, si es una factura que
       -- los canjeó; y los del documento que devuelve, si es una devolución.
-      con_sus_cobros as (
+      con_sus_cobros as materialized (
         select s.*,
                array(
                  select c.id from estook.cobro c
                   where c.local_id = ${localId}::uuid
-                    and (c.documento_id = s.id
-                         or c.documento_id in (select k.ticket_id from facturacion.canje k
-                                                where k.factura_id = s.id)
-                         or c.documento_id in (select r.documento_id from facturacion.rectificacion r
-                                                where r.rectificativa_id = s.id)
-                         or c.documento_id in (select k.ticket_id from facturacion.rectificacion r
-                                                 join facturacion.canje k on k.factura_id = r.documento_id
-                                                where r.rectificativa_id = s.id))
+                    -- Primero sus documentos y con ellos los cobros, por su índice. Preguntarlo al
+                    -- revés —de cada cobro del local, si es suyo— leía todos los del año por ticket (0203).
+                    and c.documento_id = any (array(
+                      select s.id
+                      union all
+                      select k.ticket_id from facturacion.canje k where k.factura_id = s.id
+                      union all
+                      select r.documento_id from facturacion.rectificacion r
+                       where r.rectificativa_id = s.id
+                      union all
+                      select k.ticket_id from facturacion.rectificacion r
+                        join facturacion.canje k on k.factura_id = r.documento_id
+                       where r.rectificativa_id = s.id))
                ) as cobros
           from con_lo_que_suma s
       ),
       -- De quién era la mesa (no quién cobró) y cómo se pagó, con su forma de ahora.
-      con_la_caja as (
+      con_la_caja as materialized (
         select s.*,
                (select cu.camarero_id from estook.cobro c
                   join estook.cuenta cu on cu.id = c.cuenta_id
@@ -589,7 +596,7 @@ export const ticketsYFacturas = consulta<
       ),
       -- **Lo de cada forma de pago**, con su signo. Lo cobrado, por sus pagos; lo devuelto, por donde
       -- se pagó: la única forma, o el efectivo si salió del cajón, o si no la otra (la tarjeta).
-      con_cada_forma as (
+      con_cada_forma as materialized (
         select s.*,
                case
                  when s.suma = 0 or cardinality(s.cobros) = 0 then '{}'::jsonb
@@ -613,7 +620,7 @@ export const ticketsYFacturas = consulta<
                end as por_forma
           from con_la_caja s
       ),
-      filtrados as (
+      filtrados as materialized (
         select * from con_cada_forma
          where (${camarero === null} or camarero_id = ${camarero ?? localId}::uuid)
            and (${pago === null} or formas @> array[${pago ?? ''}]::text[])

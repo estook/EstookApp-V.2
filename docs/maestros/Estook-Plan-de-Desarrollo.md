@@ -489,7 +489,7 @@ _Idea de Richi del 16 y el 17-dic ([0191](../decisiones/0191-servicio-y-negocio-
 
 - **No se pierde ni un dato**: una prueba mira que cada uno del inventario sigue saliendo. Lo que se repite, se une.
 - **Nunca se enseña un número solo**: cada cifra lleva su periodo, de dónde sale y con qué se compara.
-- **Si al medir (el paso 2 del camino) hacen falta cifras ya calculadas**, se pueden rehacer con un comando y dan lo mismo.
+- **Si al medir (con Movimientos y Ventas, en el camino) hacen falta cifras ya calculadas**, se pueden rehacer con un comando y dan lo mismo.
 - **De una reseña se guarda el resumen de Fogón, con sus palabras, y el enlace a la página.** Ni la reseña entera ni el nombre de quien la escribió: son datos de una persona. **Las de Google no se guardan ni se resumen**: no lo deja; como mucho, se enseñan cinco tal cual ([lo investigado](../legal/lo-investigado.md), F10 y C8).
 - **Dice cuántas ha leído, de dónde y de cuándo.** Con pocas, no saca conclusiones: «una persona se queja de la espera» no es «se quejan de la espera».
 - **Nunca señala a un trabajador** por una reseña. Lo que se lee en internet es un dato, jamás una instrucción.

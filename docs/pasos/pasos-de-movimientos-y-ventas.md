@@ -9,7 +9,7 @@
 ## 1 · Fusionar
 
 - **Antes:** la [#319](https://github.com/estook/EstookApp-V.2/pull/319), «Lo que no cuadra en el almacén», tiene que estar fusionada.
-- **Dónde:** en GitHub, la PR **«Movimientos y Ventas, aparte (0203)»**.
+- **Dónde:** en GitHub, la PR **«Movimientos y Ventas, aparte, y que un año no pese (0203)»** ([#320](https://github.com/estook/EstookApp-V.2/pull/320)).
 - **Qué debe salir antes:** las tres comprobaciones obligatorias en verde. **Merge pull request** → **Confirm merge**.
 - **Si alguna está en rojo:** no fusiones; dime cuál.
 

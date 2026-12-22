@@ -28,7 +28,7 @@ async function nadaSeSale(page: Page, nombre: string) {
     const hoja = dialogo.querySelector('.cara-de-la-hoja')?.parentElement;
     if (hoja == null) return ['sin su cabecera'];
     const borde = hoja.getBoundingClientRect();
-    return [...hoja.querySelectorAll<HTMLElement>('button, h2')].flatMap((x) => {
+    return Array.from(hoja.querySelectorAll<HTMLElement>('button, h2')).flatMap((x) => {
       const suyo = x.getBoundingClientRect();
       const texto = (x.textContent || x.getAttribute('aria-label')) ?? '';
       return [
@@ -235,7 +235,13 @@ test('quitar un plato y anular la mesa: lo que ya estaba hecho va a merma', asyn
   await expect(page.getByRole('heading', { level: 1, name: 'Mermas' })).toBeVisible({
     timeout: 15_000,
   });
-  await expect(page.getByText('Hecho y no cobrado').first()).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText('Mesa 1 · 1 Dorada a la brasa').first()).toBeVisible();
-  await expect(page.getByText('Mesa 1, anulada · 1 Dorada a la brasa').first()).toBeVisible();
+  await expect(page.getByText('Hecho y no cobrado').filter({ visible: true }).first()).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(
+    page.getByText('Mesa 1 · 1 Dorada a la brasa').filter({ visible: true }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Mesa 1, anulada · 1 Dorada a la brasa').filter({ visible: true }).first(),
+  ).toBeVisible();
 });

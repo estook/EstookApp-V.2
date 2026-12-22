@@ -8,7 +8,7 @@
 ## 1 · Fusionar
 
 - **Antes:** la [#319](https://github.com/estook/EstookApp-V.2/pull/319) y la [#320](https://github.com/estook/EstookApp-V.2/pull/320) tienen que estar fusionadas, en ese orden.
-- **Dónde:** en GitHub, la PR **«Equipo: incidencias en Fichajes, vacaciones, nóminas y horas del mes (0204)»**.
+- **Dónde:** en GitHub, la PR **«Equipo: incidencias en Fichajes, vacaciones, nóminas y horas del mes (0204)»** ([#321](https://github.com/estook/EstookApp-V.2/pull/321)).
 - **Qué debe salir antes:** las tres comprobaciones obligatorias en verde. **Merge pull request** → **Confirm merge**.
 - **Si alguna está en rojo:** no fusiones; dime cuál.
 

@@ -12,7 +12,7 @@
 
 - **Lo que no cuadra en el almacén, construido** ([0202](docs/decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md)), en la rama `almacen-lo-que-no-cuadra`, con su pull request ([#319](https://github.com/estook/EstookApp-V.2/pull/319)). Sin migración, con la API. Lleva dentro [las maquetas de las tres entregas](docs/maquetas/los-pasos-1-2-y-3.html), **aprobadas por Richi**.
 - **Movimientos y Ventas, aparte, y que un año no pese, construido** ([0203](docs/decisiones/0203-movimientos-y-ventas-y-que-un-ano-no-pese.md)), en la rama `almacen-movimientos-y-ventas`, con su pull request ([#320](https://github.com/estook/EstookApp-V.2/pull/320)). **Con la migración 0179** y con la API. Sale de la rama anterior: **se fusiona después de la #319**.
-- **Equipo, construido** ([0204](docs/decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md)): incidencias en Fichajes, vacaciones que se cambian, nóminas y horas del mes. En la rama `equipo-incidencias-vacaciones-y-nominas`, con su pull request. **Con la migración 0180** y con la API: **va después de la #319 y la #320**.
+- **Equipo, construido** ([0204](docs/decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md)): incidencias en Fichajes, vacaciones que se cambian, nóminas y horas del mes. En la rama `equipo-incidencias-vacaciones-y-nominas`, con su pull request ([#321](https://github.com/estook/EstookApp-V.2/pull/321)). **Con la migración 0180** y con la API: **va después de la #319 y la #320**.
 
 **Lo que hay que saber al tocar algo:**
 

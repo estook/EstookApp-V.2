@@ -769,7 +769,7 @@ async function losPlatosAPeso(contexto: Contexto, localId: string): Promise<Read
 }
 
 /** Las recetas, las elaboraciones y los productos con su unidad. */
-async function elLibroQueBaja(
+export async function elLibroQueBaja(
   contexto: Contexto,
   localId: string,
 ): Promise<{

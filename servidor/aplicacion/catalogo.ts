@@ -290,6 +290,7 @@ import {
   misProveedores,
   unProducto,
 } from './consultas/almacen.ts';
+import { loQueNoCuadraConsulta, loYaContadoConsulta } from './consultas/lo-que-no-cuadra.ts';
 import { catalogoDeReferencia, recetasDeReferencia } from './consultas/catalogo-de-referencia.ts';
 import { elAlta } from './consultas/el-alta.ts';
 import { miAcceso } from './consultas/mi-acceso.ts';
@@ -775,6 +776,9 @@ export const catalogo = {
     [recetasDeReferencia.nombre]: recetasDeReferencia,
     // M6 · el genero.
     [almacenHoy.nombre]: almacenHoy,
+    // Lo que no cuadra y por qué, y lo que ya se contó antes de registrar una compra (0199, 27).
+    [loQueNoCuadraConsulta.nombre]: loQueNoCuadraConsulta,
+    [loYaContadoConsulta.nombre]: loYaContadoConsulta,
     [misProductos.nombre]: misProductos,
     [unProducto.nombre]: unProducto,
     [misProveedores.nombre]: misProveedores,

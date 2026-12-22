@@ -69,16 +69,21 @@ export interface PiezaProps {
   readonly children: ReactNode;
   /** A todo lo ancho del mosaico: un aviso, o una fila de cifras. */
   readonly entera?: boolean;
+  /** Dos columnas de las que haya: la tarjeta principal, con las demás al lado. */
+  readonly doble?: boolean;
 }
 
 /**
  * Una pieza del mosaico. `Mosaico` envuelve solo a sus hijos en una; se escribe a
  * mano cuando una tiene que ir a todo lo ancho.
  */
-export function Pieza({ children, entera = false }: PiezaProps) {
+export function Pieza({ children, entera = false, doble = false }: PiezaProps) {
   const { medir, estilo } = usarFilasDelMosaico<HTMLDivElement>();
   return (
-    <div className={clases('min-w-0', entera && 'col-span-full')} style={estilo}>
+    <div
+      className={clases('min-w-0', entera && 'col-span-full', doble && 'md:col-span-2')}
+      style={estilo}
+    >
       <div ref={medir}>{children}</div>
     </div>
   );

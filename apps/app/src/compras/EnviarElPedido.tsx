@@ -1,19 +1,66 @@
-import { useState } from 'react';
+import { useState, type AnchorHTMLAttributes } from 'react';
 import { Link } from 'react-router-dom';
 import { puedeEditar } from '@estook/permisos';
 import { enlaceDeCorreo, enlaceDeWhatsApp } from '@estook/dominio';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { ErrorEnCristiano, Hoja } from '@estook/ui';
-import { IconoChat, IconoDescargar, IconoEnviar, IconoHecho } from '@estook/iconos';
+import {
+  IconoChat,
+  IconoDescargar,
+  IconoDocumento,
+  IconoEnviar,
+  IconoFlechaDerecha,
+  IconoHecho,
+} from '@estook/iconos';
+import { esUnMovil } from '../alta/queAparato.ts';
 import {
   bajarElDocumento,
+  comoFichero,
   compartirElDocumento,
   sabeCompartir,
   type UnDocumento,
 } from '../documentos/BotonDelDocumento.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { Canal, UnPedido } from './contrato.ts';
-import { BotonRedondo, EnlaceRedondo } from './piezas.tsx';
+import { BotonRedondo, EnlaceRedondo, Opcion } from './piezas.tsx';
+
+/** El verde de WhatsApp, oscurecido hasta que el blanco se lee encima. */
+const VERDE = {
+  backgroundColor: '#0f8042',
+  backgroundImage: 'linear-gradient(135deg, #0f8042, #0d7139)',
+} as const;
+
+/**
+ * WhatsApp no deja que una app abra **un chat concreto con un fichero puesto**: o su chat con el
+ * texto, o el PDF y el texto con el chat a elegir. Lo segundo lo hace la hoja de compartir del móvil.
+ */
+const SABE_CON_EL_PDF = () =>
+  esUnMovil() && sabeCompartir(new File(['%PDF'], 'pedido.pdf', { type: 'application/pdf' }));
+
+/** «Por WhatsApp», entero y en verde: abre el chat de ese proveedor. */
+function PorWhatsApp(resto: Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className'>) {
+  return (
+    <a
+      {...resto}
+      className="flex w-full items-center gap-[13px] rounded-[20px] py-[13px] pl-e3 pr-e4 text-white [box-shadow:var(--sombra-tarjeta)] hover:brightness-110 [[data-cocina=si]_&]:bg-[#0a5a2e]! [[data-cocina=si]_&]:bg-none!"
+      style={VERDE}
+    >
+      <span
+        aria-hidden
+        className="grid size-[42px] shrink-0 place-items-center rounded-[13px] bg-white/20"
+      >
+        <IconoChat size={22} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <b className="block text-[1rem] font-bold leading-snug">Por WhatsApp</b>
+        <small className="block text-[0.84375rem] leading-snug">
+          Abre su chat, con el pedido escrito
+        </small>
+      </span>
+      <IconoFlechaDerecha size={20} aria-hidden className="shrink-0" />
+    </a>
+  );
+}
 
 /**
  * «Enviar a Frutas Antonio» (0199, 24): por donde se le pide a ese proveedor, primero.
@@ -44,7 +91,12 @@ export function EnviarElPedido({
   /** Por dónde se acaba de abrir: falta decir si ha salido. */
   const [por, setPor] = useState<Canal | null>(null);
   const [papel, setPapel] = useState<File | null>(null);
-  const [haciendo, setHaciendo] = useState<'papel' | 'apuntar' | null>(null);
+  const [haciendo, setHaciendo] = useState<'papel' | 'con_pdf' | 'apuntar' | null>(null);
+  const [conPdf] = useState(SABE_CON_EL_PDF);
+  /** El PDF ya hecho, por si el móvil pide otro toque para compartirlo. */
+  const [listo, setListo] = useState<File | null>(null);
+  /** Se ha mandado con el PDF, y no abriendo su chat. */
+  const [fueConPdf, setFueConPdf] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
 
   async function apuntar(canal: Canal) {
@@ -79,6 +131,32 @@ export function EnviarElPedido({
     setPor('impreso');
   }
 
+  /** El PDF y el pedido escrito, a la vez. El chat lo elige la persona. */
+  async function mandarConElPdf() {
+    setHaciendo('con_pdf');
+    setError(null);
+    // Por si WhatsApp deja fuera el texto al llevar un fichero: queda copiado para pegarlo.
+    await navigator.clipboard.writeText(datos.texto).catch(() => undefined);
+    let fichero = listo;
+    if (fichero === null) {
+      const respuesta = await cliente.consultar<UnDocumento>('pedido_en_pdf', {
+        pedido_id: pedido.id,
+      });
+      if (!respuesta.ok) {
+        setHaciendo(null);
+        setError(respuesta.error);
+        return;
+      }
+      fichero = comoFichero(respuesta.datos);
+    }
+    const como = await compartirElDocumento(fichero, datos.texto);
+    setHaciendo(null);
+    setListo(fichero);
+    if (como !== 'compartido') return;
+    setFueConPdf(true);
+    setPor('whatsapp');
+  }
+
   if (por !== null) {
     return (
       <Hoja abierta ajustada estrecha alCerrar={alCerrar} titulo="¿Lo has enviado?">
@@ -86,7 +164,9 @@ export function EnviarElPedido({
           <p className="mb-e1 text-[0.90625rem] text-texto-suave">
             {por === 'impreso'
               ? 'Se ha descargado con el pedido ya escrito, sin precios.'
-              : 'Se ha abierto con el pedido ya escrito.'}
+              : fueConPdf
+                ? 'Van el PDF y el pedido escrito. Si el texto no ha salido, pégalo: está copiado.'
+                : 'Se ha abierto con el pedido ya escrito.'}
           </p>
           {error !== null && <ErrorEnCristiano error={error} />}
           {papel !== null && sabeCompartir(papel) && (
@@ -142,21 +222,23 @@ export function EnviarElPedido({
       : [
           {
             canal: 'whatsapp' as const,
-            boton: (
-              <EnlaceRedondo
-                key="whatsapp"
-                tono={tono('whatsapp')}
-                icono={<IconoChat size={20} />}
-                href={enlaceDeWhatsApp(whatsapp, datos.texto)}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => {
+            boton: (() => {
+              const suChat = {
+                href: enlaceDeWhatsApp(whatsapp, datos.texto),
+                target: '_blank',
+                rel: 'noreferrer',
+                onClick: () => {
                   setPor('whatsapp');
-                }}
-              >
-                Por WhatsApp
-              </EnlaceRedondo>
-            ),
+                },
+              };
+              return primero === 'whatsapp' ? (
+                <PorWhatsApp key="whatsapp" {...suChat} />
+              ) : (
+                <EnlaceRedondo key="whatsapp" icono={<IconoChat size={20} />} {...suChat}>
+                  Por WhatsApp
+                </EnlaceRedondo>
+              );
+            })(),
           },
         ]),
     ...(correo === null
@@ -231,6 +313,31 @@ export function EnviarElPedido({
         <p className="mb-e1 text-[0.90625rem] tabular-nums text-texto-suave">{resumen}</p>
         {error !== null && <ErrorEnCristiano error={error} />}
         {dePalabra === null ? cadaUno.find((c) => c.canal === primero)?.boton : yaEsta}
+        {whatsapp !== null && conPdf && (
+          <Opcion
+            mosaico={
+              <span
+                aria-hidden
+                className="grid size-10 shrink-0 place-items-center rounded-[13px] text-white"
+                style={VERDE}
+              >
+                <IconoDocumento size={20} />
+              </span>
+            }
+            titulo={listo === null ? 'WhatsApp con el PDF' : 'El PDF está listo: enviarlo'}
+            debajo={
+              haciendo === 'con_pdf'
+                ? 'Preparando el PDF…'
+                : listo === null
+                  ? 'Van los dos. El chat lo eliges tú'
+                  : 'Toca otra vez y elige el chat'
+            }
+            ocupada={haciendo === 'con_pdf'}
+            alPulsar={() => {
+              void mandarConElPdf();
+            }}
+          />
+        )}
         {losDemas.length > 0 && (
           <div
             className={

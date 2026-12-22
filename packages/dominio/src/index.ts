@@ -351,6 +351,22 @@ export type {
   ProductoVendido,
 } from './lo-vendido.ts';
 
+// ── Lo que no cuadra en el almacén, y por qué (0199, 27) ─────────────────────
+export {
+  CAUSAS_DE_NO_CUADRAR,
+  SIN_CONTAR_PARA_JUNTARLOS,
+  porQueNoCuadra,
+  yaEstariaAlContar,
+} from './no-cuadra.ts';
+export type {
+  CausaDeNoCuadrar,
+  LoQueSeSabeDelNegativo,
+  PedidoSinRecibir,
+  PlatoQueLoResta,
+  PorQueNoCuadra,
+  SalidaAMano,
+} from './no-cuadra.ts';
+
 // ── Entrega O · lo de hoy, por urgencia (0047) ───────────────────────────────
 export { NOMBRE_DEL_ESCALON, loDeHoy, ordenarLoDeHoy } from './hoy.ts';
 export type { Escalon, AppDeLoDeHoy, CosaDeHoy, LoQueHayHoy, MiTurnoDeHoy } from './hoy.ts';
@@ -398,6 +414,7 @@ export {
   NOMBRE_DEL_ESTADO,
   NOMBRE_CORTO_DEL_AVISO,
   avisa,
+  leFalta,
   esTipoDeMovimiento,
   siguienteEstado,
   reconstruir,

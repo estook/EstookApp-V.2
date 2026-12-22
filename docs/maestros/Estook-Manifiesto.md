@@ -1342,7 +1342,7 @@ Un indicador con lo que le falta al local para que Estook funcione bien: cuánto
 
 Detalles pequeños que, mal resueltos, hacen que un hostelero abandone en la primera semana.
 
-- **El stock negativo se permite.** Si el sistema dice que no queda género, deja de creerse el sistema. Se apunta, se marca en rojo y sale en el aviso de la mañana.
+- **El stock negativo se permite.** Si el sistema dice que no queda género, deja de creerse el sistema. Se apunta, se marca en rojo y sale en «Hoy» y en Almacén como «No cuadra», con por qué y el botón que lo arregla (0202).
 - **La comida del personal no es merma**, ni las invitaciones. Van con motivo propio y como partida aparte, o el food cost miente.
 - **Al servir, primero lo que caduca antes.**
 - **El bajo mínimo sabe qué día reparte tu proveedor.** Avisar el jueves de un pescado que llega los martes no sirve de nada.

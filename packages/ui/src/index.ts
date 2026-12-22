@@ -70,6 +70,7 @@ export type { SelectorProps, InterruptorProps, Opcion } from './componentes/Sele
 export { Tarjeta, EnlaceDeTarjeta, Etiqueta, Avatar } from './componentes/Tarjeta.tsx';
 export { DentroDeUnaHoja } from './componentes/dentroDeUnaHoja.ts';
 export { inicialesDe, colorDe } from './componentes/iniciales.ts';
+export { enlaceEstable } from './componentes/enlaceEstable.ts';
 export { FotoDeProducto } from './componentes/FotoDeProducto.tsx';
 export type { FotoDeProductoProps } from './componentes/FotoDeProducto.tsx';
 export { Mosaico, Pieza, CLASES_DEL_MOSAICO } from './componentes/Mosaico.tsx';

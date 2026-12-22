@@ -37,6 +37,8 @@ import {
 import { BuscarProducto } from './BuscarProducto.tsx';
 import { cuantosProductos, type LoRecibido, type UnPedido } from './contrato.ts';
 import { Registrada, YaRegistrada } from './elFinal.tsx';
+import { YaEstaba } from './YaEstaba.tsx';
+import { usarLoYaContado } from '../ganchos/usarLoYaContado.ts';
 import {
   Bloque,
   BotonDeIcono,
@@ -196,6 +198,9 @@ function Recibir({
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [falta, setFalta] = useState<string | null>(null);
   const [recibido, setRecibido] = useState<LoRecibido | null>(null);
+  const contado = usarLoYaContado();
+  /** Qué se estaba registrando al preguntar si ya estaba contado. */
+  const [elEntero, setElEntero] = useState(false);
   const [loQueFalto, setLoQueFalto] = useState<{ productoId: string; cantidad: number }[]>([]);
   /**
    * El lector (entrega L): «recibir un pedido: escanear marca la línea del
@@ -259,7 +264,11 @@ function Recibir({
 
   usarLectorDeMano(
     (codigo) => void marcarLaLinea(codigo),
-    paso === 'cambios' && !escaneando && recibido === null && yaEsta === null,
+    paso === 'cambios' &&
+      !escaneando &&
+      recibido === null &&
+      yaEsta === null &&
+      contado.pregunta === null,
   );
 
   const aPeso = lineas.filter((l) => l.pesoVariable && l.lineaDePedidoId !== null);
@@ -345,11 +354,30 @@ function Recibir({
 
     setApuntando(true);
     setError(null);
+    const yaEstaban = await contado.mirar(
+      lineas.map((l) => ({
+        productoId: l.productoId,
+        nombre: l.producto,
+        unidadDeUso: l.unidadDeUso,
+        cuanto: vaMedida(l)
+          ? (numeroEscrito(l.kilos) ?? 0)
+          : l.rechazada
+            ? 0
+            : (entero ? (l.pedida ?? 0) : l.formatos) * l.factor,
+      })),
+      pedido === null ? {} : { pedidoId: pedido.pedido.id },
+    );
+    if (yaEstaban === null) {
+      setElEntero(entero);
+      setApuntando(false);
+      return;
+    }
     const respuesta = await cliente.ejecutar<LoRecibido>('recibir_albaran', {
       ...(pedido === null ? { proveedor_id: proveedorId } : { pedido_id: pedido.pedido.id }),
       entero,
       ...(esOtra ? { repetido: true } : {}),
       ...(deLaFactura === null ? {} : { de_la_factura: deLaFactura }),
+      ...(yaEstaban.length === 0 ? {} : { ya_estaban: yaEstaban }),
       ...(numero.trim() === '' ? {} : { numero: numero.trim() }),
       ...(entero
         ? aPeso.length === 0
@@ -458,6 +486,20 @@ function Recibir({
         recibido={recibido}
         proveedorId={proveedorId}
         loQueFalto={loQueFalto}
+      />
+    );
+  }
+  if (contado.pregunta !== null) {
+    return (
+      <YaEstaba
+        donde={donde}
+        proveedor={nombreDelProveedor}
+        pregunta={contado.pregunta}
+        alVolver={contado.dejarlo}
+        alGuardar={(ya) => {
+          contado.contestar(ya);
+          void apuntar(elEntero);
+        }}
       />
     );
   }

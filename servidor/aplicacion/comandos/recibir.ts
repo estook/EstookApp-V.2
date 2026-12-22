@@ -2,6 +2,8 @@ import { z } from 'zod';
 import {
   conSimbolo,
   centimos,
+  fechaEnLetra,
+  fechaOperativa,
   incidenciasDe,
   lineaRecibida,
   masDias,
@@ -30,6 +32,7 @@ import {
   hayPapel,
   laCompraIgual,
 } from '../lo-que-se-sabe-del-papel.ts';
+import { elDiaQueLlego, loYaContado } from '../ya-contado.ts';
 import {
   apuntar,
   elProductoBloqueado,
@@ -157,6 +160,11 @@ export const entradaRecibirAlbaran = z
       .strict()
       .optional(),
     lineas: z.array(lineaQueLlega).max(300).optional(),
+    /**
+     * Lo que ya estaba cuando se contó (0199, 27): la compra, su factura y su precio se guardan
+     * igual, y el almacén no sube, porque lo contado ya lo tenía.
+     */
+    ya_estaban: z.array(z.string().uuid()).max(300).optional(),
   })
   .strict()
   .refine((e) => e.pedido_id !== undefined || e.proveedor_id !== undefined, {
@@ -577,6 +585,14 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
     }
 
     const referencia = { albaranId, pedidoId: pedido?.id ?? null, numero };
+    // **Que nada cuente dos veces** (0199, 27). Lo dice la persona, y aquí se comprueba que de verdad
+    // se contó después de llegar: si no, entra como siempre.
+    const yaEstaban = await loYaContado(
+      contexto,
+      localId,
+      entrada.ya_estaban ?? [],
+      elDiaQueLlego(pedido === null ? delPapel : pedido.llegaEl, fechaOperativa(reloj.jornada)),
+    );
     const frases: { producto: string; frase: string }[] = [];
     const avisos: string[] = [];
     let total = 0;
@@ -608,6 +624,7 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
       let movimientoId: string | null = null;
       if (p.recibida.cantidadDeUso > 0) {
         const coste = p.recibida.costeMilesimas ?? (await costeDeHoy(contexto, p.producto.id));
+        const contado = yaEstaban.get(p.producto.id);
         const apuntado = await apuntar(contexto, p.producto, {
           tipo: 'entrada',
           cantidad: p.recibida.cantidadDeUso,
@@ -618,10 +635,26 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
               ? `${NOMBRE_DEL_PAPEL[papel]} de ${proveedor.nombre}`
               : `${NOMBRE_DEL_PAPEL[papel]} ${numero} de ${proveedor.nombre}`,
           origen: 'albaran',
-          referencia,
+          referencia:
+            contado === undefined
+              ? referencia
+              : { ...referencia, ya_contado: contado.hastaMovimiento },
           esEjemplo: p.producto.esEjemplo,
         });
         movimientoId = apuntado.movimientoId;
+        if (contado !== undefined) {
+          // Entra, que es una compra y tiene su coste, y sale lo mismo: el recuento ya lo sumó. En
+          // las cuentas entre dos recuentos cae donde se contó (`desviacion.ts`).
+          await apuntar(contexto, p.producto, {
+            tipo: 'recuento',
+            cantidad: -p.recibida.cantidadDeUso,
+            motivo: `Ya estaba al contar el ${fechaEnLetra(contado.contadoEl)}`,
+            origen: 'albaran',
+            referencia: { albaranId, ya_contado: contado.hastaMovimiento },
+            esEjemplo: p.producto.esEjemplo,
+            sinLotes: true,
+          });
+        }
       }
 
       await contexto.sql`

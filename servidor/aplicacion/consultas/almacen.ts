@@ -22,6 +22,7 @@ import {
   cuantoPedir,
   previsionDeAgotamiento,
   proximoReparto,
+  leFalta,
   urgenciaDe,
   valorDeLasExistencias,
   type Consumo,
@@ -32,7 +33,7 @@ import {
 } from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { porQueNoSeAnula } from '../almacen.ts';
-import { firmarLasFotos } from '../fotos-firmadas.ts';
+import { firmarLasFotos, laFirmada } from '../fotos-firmadas.ts';
 
 /**
  * Lo que Almacén enseña (M6).
@@ -412,6 +413,8 @@ async function leerProductos(
                from estook.movimiento_que_cuenta m
               where m.producto_id = p.id
                 and m.cantidad < 0
+                -- La otra mitad de una compra que ya se había contado no es género gastado (0199, 27).
+                and not coalesce(m.referencia ? 'ya_contado', false)
                 and m.fecha_operativa >= ${desde}::date
                 and m.fecha_operativa <= ${hoy}::date
            ) as salidas,
@@ -437,6 +440,7 @@ async function leerProductos(
                    from estook.movimiento_que_cuenta m
                   where m.producto_id = p.id
                     and m.cantidad < 0
+                    and not coalesce(m.referencia ? 'ya_contado', false)
                     and m.fecha_operativa >= ${desde}::date
                     and m.fecha_operativa < ${hoy}::date
                   group by 1
@@ -922,7 +926,7 @@ export const misProductos = consulta<EntradaMisProductos, SalidaMisProductos>({
     let cuantosCumplen = filas[0]?.total_filas ?? 0;
 
     if (conProblema) {
-      productos = productos.filter((p) => urgenciaDe(p.estado) <= urgenciaDe('bajo_minimo'));
+      productos = productos.filter((p) => leFalta(p.estado));
       cuantosCumplen = productos.length;
       productos = productos.slice(salto, salto + limite);
     }
@@ -1377,8 +1381,10 @@ export const unProducto = consulta<{ producto_id: string }, SalidaUnProducto>({
 // ── «Hoy» · la pantalla de inicio de la app ──────────────────────────────────
 
 export interface SalidaAlmacenHoy {
-  /** Lo que hay que atender, ya ordenado por urgencia. */
+  /** Lo que hay que atender, ya ordenado por urgencia. Lo que no cuadra no va aquí: no falta. */
   readonly atencion: readonly ProductoEnLista[];
+  /** Los que están en negativo (0199, 27): no están agotados, es que falta algo por apuntar. */
+  readonly noCuadran: readonly { readonly id: string; readonly nombre: string }[];
   readonly caducan: readonly {
     /** El lote, para poder quitarlo desde aquí cuando se gasta o se tira. */
     readonly loteId: string;
@@ -1388,6 +1394,8 @@ export interface SalidaAlmacenHoy {
     readonly caducaEl: string;
     readonly dias: number;
     readonly unidadDeUso: string;
+    readonly categoria: string | null;
+    readonly miniatura: string | null;
   }[];
   /**
    * Lo congelado que cumple, o está a punto de cumplir, lo que aguanta congelado
@@ -1407,6 +1415,8 @@ export interface SalidaAlmacenHoy {
     /** Cuánto hay en ese lote, si se dijo al congelar. */
     readonly cuanto: number | null;
     readonly unidadDeUso: string;
+    readonly categoria: string | null;
+    readonly miniatura: string | null;
   }[];
   readonly sinPrecio: readonly { readonly id: string; readonly nombre: string }[];
   readonly cuantosProductos: number;
@@ -1448,8 +1458,8 @@ export const almacenHoy = consulta<Record<string, never>, SalidaAlmacenHoy>({
 
     const todos = filas.map((fila) => componer(fila, hoy, desde, contexto.ahora, reloj));
 
-    const atencion = todos
-      .filter((p) => urgenciaDe(p.estado) <= urgenciaDe('bajo_minimo'))
+    const faltan = todos
+      .filter((p) => leFalta(p.estado))
       .sort((a, b) => {
         const porEstado = urgenciaDe(a.estado) - urgenciaDe(b.estado);
         if (porEstado !== 0) return porEstado;
@@ -1469,14 +1479,18 @@ export const almacenHoy = consulta<Record<string, never>, SalidaAlmacenHoy>({
         caduca_el: string;
         dias: number;
         unidad_de_uso: string;
+        categoria: string | null;
+        miniatura_clave: string | null;
       }[]
     >`
       select l.id as lote_id, l.producto_id, p.nombre as producto, l.codigo as lote,
+             c.nombre as categoria, p.miniatura_clave,
              to_char(l.caduca_el, 'YYYY-MM-DD') as caduca_el,
              (l.caduca_el - ${hoy}::date)::int as dias,
              p.unidad_de_uso::text as unidad_de_uso
         from estook.lote l
         join estook.producto p on p.id = l.producto_id
+        left join estook.categoria_de_producto c on c.id = p.categoria_id
        where l.local_id = ${localId}
          and not p.es_ejemplo
          and p.activo
@@ -1509,12 +1523,15 @@ export const almacenHoy = consulta<Record<string, never>, SalidaAlmacenHoy>({
         meses: number;
         cuanto: string | null;
         unidad_de_uso: string;
+        categoria: string | null;
+        miniatura_clave: string | null;
       }[]
     >`
-      select lote_id, producto_id, producto, congelado_el, to_char(cumple, 'YYYY-MM-DD') as cumple_el,
+      select lote_id, producto_id, producto, categoria, miniatura_clave, congelado_el, to_char(cumple, 'YYYY-MM-DD') as cumple_el,
              (cumple - ${hoy}::date)::int as dias, meses, cuanto, unidad_de_uso
         from (
           select l.id as lote_id, l.producto_id, p.nombre as producto,
+                 cp.nombre as categoria, p.miniatura_clave,
                  to_char(l.congelado_el, 'YYYY-MM-DD') as congelado_el,
                  (l.congelado_el + make_interval(months => p.congelado_aguanta_meses::int))::date as cumple,
                  p.congelado_aguanta_meses::int as meses,
@@ -1522,6 +1539,7 @@ export const almacenHoy = consulta<Record<string, never>, SalidaAlmacenHoy>({
                  p.unidad_de_uso::text as unidad_de_uso
             from estook.lote l
             join estook.producto p on p.id = l.producto_id
+            left join estook.categoria_de_producto cp on cp.id = p.categoria_id
            where l.local_id = ${localId}
              and not p.es_ejemplo
              and p.activo
@@ -1572,8 +1590,20 @@ export const almacenHoy = consulta<Record<string, never>, SalidaAlmacenHoy>({
 
     const valor = conPrecios ? await elValorDeLaCamara(contexto, localId) : null;
 
+    // Con su foto, todos de una tanda: el Resumen se reconoce mirando (0199, 27).
+    const claveDe = new Map(filas.map((f) => [f.id, f.miniatura_clave] as const));
+    const fotos = await firmarLasFotos(contexto, [
+      ...faltan.map((p) => claveDe.get(p.id) ?? null),
+      ...caducan.map((c) => c.miniatura_clave),
+      ...congelados.map((c) => c.miniatura_clave),
+    ]);
+    const atencion = faltan.map((p) => ({ ...p, miniatura: laFirmada(fotos, claveDe.get(p.id)) }));
+
     return {
       atencion,
+      noCuadran: todos
+        .filter((p) => p.estado === 'negativo')
+        .map((p) => ({ id: p.id, nombre: p.nombre })),
       caducan: caducan.map((c) => ({
         loteId: c.lote_id,
         productoId: c.producto_id,
@@ -1582,6 +1612,8 @@ export const almacenHoy = consulta<Record<string, never>, SalidaAlmacenHoy>({
         caducaEl: c.caduca_el,
         dias: c.dias,
         unidadDeUso: c.unidad_de_uso,
+        categoria: c.categoria,
+        miniatura: laFirmada(fotos, c.miniatura_clave),
       })),
       congelados: congelados.map((c) => ({
         loteId: c.lote_id,
@@ -1593,6 +1625,8 @@ export const almacenHoy = consulta<Record<string, never>, SalidaAlmacenHoy>({
         meses: c.meses,
         cuanto: c.cuanto === null ? null : Number(c.cuanto),
         unidadDeUso: c.unidad_de_uso,
+        categoria: c.categoria,
+        miniatura: laFirmada(fotos, c.miniatura_clave),
       })),
       sinPrecio,
       cuantosProductos: cuentas[0]?.cuantos ?? 0,

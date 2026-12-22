@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 22 de diciembre de 2026 · **En `main` todo hasta la #317, y en producción**: 178 migraciones y la API entera (comprobado el 22-dic).
+Última actualización: 22 de diciembre de 2026 · **En `main` todo hasta la #318, y en producción**: 178 migraciones y la API entera (comprobado el 22-dic).
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -10,14 +10,14 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **Los documentos del camino, rehechos** ([0201](docs/decisiones/0201-el-camino-hasta-vender.md)), en la rama `el-camino-al-dia` (#318, abierta), **solo documentos y dos pruebas que los vigilan**: sin migración, sin API y sin web. Falta que Richi lo lea y lo fusione.
-- **Nada más a medias.** «¿Ya estaba hecho?» (#317) está fusionada, migrada (la 0178) y con la API desplegada: solo falta probarla (la 90).
+- **Lo que no cuadra en el almacén, construido** ([0202](docs/decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md)), en la rama `almacen-lo-que-no-cuadra`, con su pull request ([#319](https://github.com/estook/EstookApp-V.2/pull/319)). Sin migración, con la API. Lleva dentro [las maquetas de las tres entregas](docs/maquetas/los-pasos-1-2-y-3.html), **aprobadas por Richi**.
+- **Movimientos y Ventas, y Equipo** (la 1 y la 2 del camino): con su maqueta aprobada y sin empezar. Cada una, en su rama y su pull request.
 
 **Lo que hay que saber al tocar algo:**
 
 - **La ficha de Google de IKATZ está unida a un Burger King**: en IKATZ no se pulsa «Usar lo de Google», y sus reseñas serían las de otro.
 - **La tienda de prueba de Uber**, «Estook Test Restaurant», conectada a IKATZ desde el 16-dic. Su contraseña está en el gestor de contraseñas de Richi.
-- **`tickets_y_facturas` tarda casi medio segundo** con pocos documentos (medido el 21-dic), y a veces deja `tickets-y-facturas.spec.ts` en rojo. Se arregla en el paso 2 del camino.
+- **`tickets_y_facturas` tarda casi medio segundo** con pocos documentos (medido el 21-dic), y a veces deja `tickets-y-facturas.spec.ts` en rojo. Se arregla con Movimientos y Ventas (la 1 del camino).
 
 ---
 
@@ -25,7 +25,7 @@
 
 |             |                                                                                                                                                                   |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`main`**  | Todo fusionado hasta la **#317** (22-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                                   |
+| **`main`**  | Todo fusionado hasta la **#318** (22-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                                   |
 | **Base**    | Supabase, **178 de 178** migraciones (22-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                                 |
 | **API**     | Con todo lo de `main`: conoce los 467 comandos (22-dic, `bd:comprobar-api`)                                                                                       |
 | **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar             |
@@ -39,7 +39,7 @@
 
 **Ahora:**
 
-1. **Leer [el camino](docs/MAPA-de-modulos.md)** y decir sí o no a dos cosas ([0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7): la revisión corta de seguridad al acabar la lista del 19-dic, y varios locales en dos partes.
+1. **Fusionar lo que no cuadra en el almacén y desplegar la API** ([sus pasos, la 91](docs/pasos/pasos-de-lo-que-no-cuadra.md)). Y **de [el camino](docs/MAPA-de-modulos.md)**, sí o no a dos cosas ([0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7): la revisión corta de seguridad al acabar la lista del 19-dic, y varios locales en dos partes.
 2. **Probar lo último**, ya en producción, en este orden. Sus pasos, en [las pruebas pendientes](docs/pruebas-pendientes.md):
    - **Compras**: [la 84](docs/pasos/pasos-de-registrar-compra.md) a [la 89](docs/pasos/pasos-de-precios.md), y antes el lector en un iPhone ([la 82](docs/pasos/pasos-del-lector-de-codigos.md)) y un albarán de verdad ([la 83](docs/pasos/pasos-de-la-lectura-del-albaran.md)).
    - **«¿Ya estaba hecho?»** ([la 90](docs/pasos/pasos-de-ya-estaba-hecho.md)), **entrar con PIN** ([la 81](docs/pasos/pasos-de-entrar-con-pin.md)) y el servicio sin tropiezos ([la 78](docs/pasos/pasos-del-servicio-sin-tropiezos.md)).
@@ -75,10 +75,9 @@
 
 ## 3 · El siguiente paso
 
-**Los pasos 1, 2 y 3 de [el camino](docs/MAPA-de-modulos.md), seguidos** (Richi, 22-dic; [0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 8). **Primero las maquetas de los tres, juntas**, con color y con fotos desde el principio (de la anterior, Richi dijo «muy sobria»). Aprobadas, tres entregas, cada una con su pull request:
+**La 1 y la 2 de [el camino](docs/MAPA-de-modulos.md), seguidas**, con sus maquetas aprobadas (Richi, 22-dic; [0202](docs/decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md), apartado 1). Dos entregas, cada una con su pull request:
 
-1. **Almacén, lo que no cuadra** (la B y la C; [0199](docs/decisiones/0199-la-lista-del-19-dic.md), apartado 27), y el pedido por WhatsApp con su PDF. El almacén sigue bajando al cobrar.
-2. **Movimientos y Ventas, aparte**, y medir qué tarda y qué crece (0199, punto 19).
-3. **Equipo** (0199, apartado 6): Incidencias, las propuestas, las nóminas y **cambiar o anular unas vacaciones ya aprobadas**. El resumen de horas del mes, en la maqueta, para que Richi lo decida viéndolo.
+1. **Movimientos y Ventas, aparte**, y medir qué tarda y qué crece, con «Tickets y facturas» arreglado (0199, punto 19).
+2. **Equipo** (0199, apartado 6): Incidencias dentro de Fichajes, las propuestas de vacaciones, cambiar o anular unas aprobadas, las nóminas mes a mes y el resumen de horas del mes.
 
-**Lo que decidió la IA por su cuenta**: al ordenar el camino, en la [0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en lo que no cuadra, en la [0202](docs/decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md), apartado 6; al ordenar el camino, en la [0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

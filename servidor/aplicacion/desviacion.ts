@@ -32,7 +32,7 @@ import {
 } from '@estook/dominio';
 import { avisar, quienesPuedenRecibir } from './avisos.ts';
 import type { Contexto } from './contrato.ts';
-import { losProductosValorados } from './consultas/inventario.ts';
+import { losProductosValorados } from './lo-que-vale.ts';
 import { enNombreDelSistema } from './pago.ts';
 
 /**
@@ -438,8 +438,12 @@ export async function loGastadoDeVerdad(
           -- Una anulación cuenta como lo que anula: la de una devolución es devolución
           -- (9-oct). Su origen es «a_mano», y sin esto se perdía por el camino.
           left join estook.movimiento_de_stock o on o.id = (m.referencia ->> 'anula')::bigint
-         where m.producto_id = p.id
-           and m.id > c1.hasta_movimiento and m.id <= c2.hasta_movimiento
+         where m.producto_id = p.id and m.id > c1.hasta_movimiento
+           -- Una compra que ya estaba cuando se contó cuenta donde se contó, y no donde se apuntó
+           -- (0199, 27): lo que había esa segunda vez ya la llevaba.
+           and (m.id <= c2.hasta_movimiento or m.referencia ? 'ya_contado')
+           and coalesce((m.referencia ->> 'ya_contado')::bigint, m.id) > c1.hasta_movimiento
+           and coalesce((m.referencia ->> 'ya_contado')::bigint, m.id) <= c2.hasta_movimiento
       ) f on true
       left join lateral (
         select m.coste_medio_despues
@@ -791,7 +795,10 @@ export async function laCuentaDelFoodCost(
      where m.local_id = ${localId}
        and (case when ${hastaId}::bigint is null
                  then m.fecha_operativa between ${desde}::date and ${ultimo}::date
-                 else m.id > ${desdeId}::bigint and m.id <= ${hastaId}::bigint end)
+                 -- Una compra que ya estaba al contar cuenta donde se contó (0199, 27).
+                 else coalesce((m.referencia ->> 'ya_contado')::bigint, m.id) > ${desdeId}::bigint
+                  and coalesce((m.referencia ->> 'ya_contado')::bigint, m.id) <= ${hastaId}::bigint
+            end)
        and p.activo and not p.es_ejemplo
        and p.zona = any ((select estook.zonas_que_ve(${localId}::uuid))::estook.zona_del_producto[])
   `;

@@ -540,6 +540,15 @@ export function avisa(estado: EstadoDeExistencias): boolean {
   return NOMBRE_CORTO_DEL_AVISO[estado] !== undefined;
 }
 
+/**
+ * Lo que está agotado o por debajo de su mínimo: hay que pedirlo. **Lo que está en negativo no**
+ * (0199, 27): no falta género, falta algo por apuntar, y tiene su sitio (`no-cuadra.ts`). Es la
+ * misma cuenta para la lista de atención, «Bajo mínimo» y su cifra.
+ */
+export function leFalta(estado: EstadoDeExistencias): boolean {
+  return estado === 'agotado' || estado === 'bajo_minimo';
+}
+
 /** Cuánto pesa cada estado al ordenar la pantalla «Hoy»: primero lo peor. */
 export function urgenciaDe(estado: EstadoDeExistencias): number {
   const orden: Readonly<Record<EstadoDeExistencias, number>> = {

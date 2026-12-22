@@ -72,6 +72,8 @@ export interface LoQueHayHoy {
     readonly pronto: readonly string[];
   };
   readonly agotados?: readonly string[];
+  /** Los que están en negativo: no faltan, no cuadran (0199, 27). */
+  readonly noCuadran?: readonly string[];
   readonly bajoMinimo?: number;
   readonly llegaHoy?: readonly { readonly pedidoId: string; readonly proveedor: string }[];
   readonly tocaPedir?: readonly {
@@ -288,6 +290,20 @@ export function loDeHoy(hay: LoQueHayHoy): readonly CosaDeHoy[] {
       accion: { texto: 'Mandarlo', ir: '/almacen/compras/pedidos' },
     });
   }
+  if (hay.noCuadran !== undefined && hay.noCuadran.length > 0) {
+    const n = hay.noCuadran.length;
+    cosas.push({
+      id: 'no-cuadran',
+      escalon: 4,
+      titulo: n === 1 ? `${hay.noCuadran[0] ?? ''} no cuadra` : `${String(n)} productos no cuadran`,
+      detalle: n === 1 ? 'Se ha vendido más de lo que constaba' : algunos(hay.noCuadran),
+      centimos: null,
+      app: 'almacen',
+      tono: 'atencion',
+      accion: { texto: 'Ver', ir: '/almacen/resumen' },
+    });
+  }
+
   if (hay.bajoMinimo !== undefined && hay.bajoMinimo > 0) {
     cosas.push({
       id: 'bajo-minimo',

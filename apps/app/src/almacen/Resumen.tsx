@@ -13,18 +13,21 @@ import {
   EnlaceDeTarjeta,
   EstadoVacio,
   Etiqueta,
+  FotoDeProducto,
   Mosaico,
+  Pieza,
   Tarjeta,
   Tira,
 } from '@estook/ui';
 import {
   IconoAnadir,
   IconoAtencion,
+  IconoBien,
   IconoCongelado,
   IconoDinero,
-  IconoOrganizacion,
   IconoQuitar,
   IconoReloj,
+  IconoReparto,
 } from '@estook/iconos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarAccion } from '../ganchos/usarAccion.ts';
@@ -32,6 +35,7 @@ import { BotonDeAccion } from '../acciones/BotonDeAccion.tsx';
 import { CifrasDeLaApp } from '../panel/CifrasDeLaApp.tsx';
 import { RevisarMovimientos } from './RevisarMovimientos.tsx';
 import { ApuntarMerma } from './ApuntarMerma.tsx';
+import { NoCuadran } from './NoCuadran.tsx';
 import { QuitarLote, type LoteQueSeQuita } from './Lotes.tsx';
 import {
   TONO_DEL_ESTADO,
@@ -178,6 +182,13 @@ export function Resumen({ alAbrirProducto }: { readonly alAbrirProducto: (id: st
           <RevisarMovimientos />
 
           <Mosaico>
+            {/* Lo que no cuadra, lo primero: con su porqué y su botón (0199, 27). */}
+            {(hoy.noCuadran?.length ?? 0) > 0 && (
+              <Pieza doble>
+                <NoCuadran alAbrirProducto={alAbrirProducto} />
+              </Pieza>
+            )}
+
             {/*
               La zona de atención, justo debajo de las cifras, y no se puede quitar:
               cada aviso con su botón.
@@ -188,12 +199,18 @@ export function Resumen({ alAbrirProducto }: { readonly alAbrirProducto: (id: st
               <Tarjeta
                 titulo="Caduca esta semana"
                 icono={<IconoReloj size={18} />}
-                acento={ACENTO}
+                degradado="fechas"
                 cuantos={hoy.caducan.length}
               >
                 <ul className="flex flex-col gap-e1">
                   {hoy.caducan.map((lote) => (
                     <li key={lote.loteId} className="flex items-center gap-e2">
+                      <FotoDeProducto
+                        nombre={lote.producto}
+                        categoria={lote.categoria ?? null}
+                        enlace={lote.miniatura}
+                        lado={42}
+                      />
                       <button
                         type="button"
                         onClick={() => {
@@ -201,9 +218,7 @@ export function Resumen({ alAbrirProducto }: { readonly alAbrirProducto: (id: st
                         }}
                         className="flex min-h-toque min-w-0 flex-1 flex-col justify-center rounded-grande px-e2 text-left hover:bg-fondo"
                       >
-                        <span className="flex flex-wrap items-center gap-e2">
-                          <span className="text-cuerpo font-medium">{lote.producto}</span>
-                        </span>
+                        <span className="text-cuerpo font-semibold">{lote.producto}</span>
                         <span
                           className={
                             lote.dias < 0
@@ -249,12 +264,18 @@ export function Resumen({ alAbrirProducto }: { readonly alAbrirProducto: (id: st
               <Tarjeta
                 titulo="Lleva tiempo congelado"
                 icono={<IconoCongelado size={18} />}
-                acento={ACENTO}
+                degradado="vacaciones"
                 cuantos={hoy.congelados.length}
               >
                 <ul className="flex flex-col gap-e1">
                   {hoy.congelados.map((lote) => (
                     <li key={lote.loteId} className="flex items-center gap-e2">
+                      <FotoDeProducto
+                        nombre={lote.producto}
+                        categoria={lote.categoria ?? null}
+                        enlace={lote.miniatura}
+                        lado={42}
+                      />
                       <button
                         type="button"
                         onClick={() => {
@@ -262,7 +283,7 @@ export function Resumen({ alAbrirProducto }: { readonly alAbrirProducto: (id: st
                         }}
                         className="flex min-h-toque min-w-0 flex-1 flex-col justify-center rounded-grande px-e2 text-left hover:bg-fondo"
                       >
-                        <span className="text-cuerpo font-medium">{lote.producto}</span>
+                        <span className="text-cuerpo font-semibold">{lote.producto}</span>
                         <span
                           className={
                             lote.dias <= 0
@@ -398,7 +419,11 @@ function LoQueNecesitaTuAtencion({
 }) {
   const [todos, setTodos] = useState(false);
   const cuantos = hoy.atencion.length;
-  const nada = cuantos === 0 && hoy.caducan.length === 0 && hoy.sinPrecio.length === 0;
+  const nada =
+    cuantos === 0 &&
+    hoy.caducan.length === 0 &&
+    hoy.sinPrecio.length === 0 &&
+    (hoy.noCuadran?.length ?? 0) === 0;
   const aLaVista = todos ? hoy.atencion : hoy.atencion.slice(0, AVISOS_A_LA_VISTA);
   const escondidos = cuantos - aLaVista.length;
 
@@ -407,11 +432,7 @@ function LoQueNecesitaTuAtencion({
   if (!nada && cuantos === 0) return null;
   if (nada) {
     return (
-      <Tarjeta
-        titulo="Nada que atender"
-        icono={<IconoAtencion size={18} />}
-        acento="var(--color-bien)"
-      >
+      <Tarjeta titulo="Nada que atender" icono={<IconoBien size={18} />} degradado="contrato">
         <p className="text-secundario text-texto-suave">
           Todo por encima de su mínimo, nada caduca esta semana y todo tiene precio.
         </p>
@@ -423,7 +444,7 @@ function LoQueNecesitaTuAtencion({
     <Tarjeta
       titulo="Necesita tu atención"
       icono={<IconoAtencion size={18} />}
-      acento="var(--color-atencion)"
+      degradado="horas"
       cuantos={cuantos}
       origen={`Sobre ${hoy.cuantosProductos} ${hoy.cuantosProductos === 1 ? 'producto' : 'productos'}, ahora mismo`}
     >
@@ -494,17 +515,25 @@ function LineaDeAtencion({
         type="button"
         onClick={alAbrir}
         aria-label={`${producto.nombre}: ver la ficha`}
-        className="-mx-e2 flex min-h-toque flex-col justify-center rounded-grande px-e2 text-left hover:bg-fondo"
+        className="-mx-e2 flex min-h-toque items-center gap-e3 rounded-grande px-e2 text-left hover:bg-fondo"
       >
-        <span className="flex flex-wrap items-center gap-e2">
-          <span className="text-cuerpo font-medium">{producto.nombre}</span>
-          <Etiqueta tono={TONO_DEL_ESTADO[producto.estado]}>
-            {NOMBRE_DEL_ESTADO[producto.estado]}
-          </Etiqueta>
-        </span>
-        <span className="text-secundario text-texto-suave">
-          {cuanto}
-          {cuando === null ? '' : ` · ${cuando}`}
+        <FotoDeProducto
+          nombre={producto.nombre}
+          categoria={producto.categoria}
+          enlace={producto.miniatura}
+          lado={42}
+        />
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-x-e2 gap-y-[2px]">
+            <span className="text-cuerpo font-semibold">{producto.nombre}</span>
+            <Etiqueta tono={TONO_DEL_ESTADO[producto.estado]}>
+              {NOMBRE_DEL_ESTADO[producto.estado]}
+            </Etiqueta>
+          </span>
+          <span className="block text-secundario text-texto-suave">
+            {cuanto}
+            {cuando === null ? '' : ` · ${cuando}`}
+          </span>
         </span>
       </button>
 
@@ -576,7 +605,7 @@ function SinPrecio({
     <Tarjeta
       titulo="Sin precio todavía"
       icono={<IconoDinero size={18} />}
-      acento={ACENTO}
+      degradado="historial"
       cuantos={productos.length}
       origen="Cuentan cero en el valor de la cámara"
     >
@@ -631,8 +660,8 @@ function ComprasDeHoyEnHoy() {
   return (
     <Tarjeta
       titulo="Compras de hoy"
-      icono={<IconoOrganizacion size={18} />}
-      acento={ACENTO}
+      icono={<IconoReparto size={18} />}
+      degradado="contrato"
       accion={
         <EnlaceDeTarjeta
           etiqueta="Ver pedidos"
@@ -756,7 +785,7 @@ function MermaDeLaJornada() {
     <Tarjeta
       titulo="Merma de hoy"
       icono={<IconoQuitar size={18} />}
-      acento={ACENTO}
+      degradado="incidencias"
       origen={
         conPrecios && datos.mediaCentimos !== null && datos.mediaCentimos !== undefined
           ? `La media de estos catorce días es ${comoDinero(datos.mediaCentimos)}`

@@ -119,3 +119,16 @@ la mudanza y el visto bueno del amigo → **se vende**.
    aparte del camino, para que Richi diga cuáles quiere.
 8. **La regla de «una auditoría cada cuatro entregas» no se está cumpliendo**: la última fue el 27-nov. Se propone una **revisión corta de
    seguridad** al acabar la lista del 19-dic, antes de Servicio y Negocio (paso 5 del camino).
+
+## 8 · Lo que añadió Richi al leerlo (22-dic)
+
+1. **Los pasos 1, 2 y 3, de una**: «no son muy grandes, ¿cómo lo ves?». **Bien, con un matiz de la IA**: las maquetas de los tres, juntas,
+   para que las apruebe de una vez; y se construyen seguidos, pero **cada uno en su pull request**. El 1 y el 2 tocan el almacén y el 3,
+   las personas: si uno falla, no para a los otros, y se sabe cuál ha sido.
+2. **Cambiar o anular unas vacaciones ya aprobadas** (apartado 7, punto 5): le parece importante. En el paso 3.
+3. **El pedido por WhatsApp, con su PDF**: le interesa. En el paso 1, porque es del Almacén y es pequeño. **Hoy** «Por WhatsApp» abre la
+   conversación del proveedor con el pedido escrito, y el PDF va por otro botón. **Lo que se puede, para la maqueta**: en el móvil,
+   compartir el PDF con el texto, y es la persona quien elige WhatsApp y el proveedor. **Lo que no**: el enlace que abre a ese proveedor
+   en concreto no lleva ficheros, así que en el ordenador se sigue abriendo con el texto. **El texto escrito no se quita**: al que
+   lo lee en el móvil le vale más que un fichero. Y sigue preguntando «¿Lo has enviado?».
+4. **El resumen de horas del mes** (apartado 4) no lo contestó: se enseña en la maqueta del paso 3, aparte, y lo decide viéndolo.

@@ -10,7 +10,7 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **Los documentos del camino, rehechos** ([0201](docs/decisiones/0201-el-camino-hasta-vender.md)), en la rama `el-camino-al-dia` (#318, abierta), **solo documentos y dos pruebas que los vigilan**: sin migración, sin API y sin web. Falta que Richi lo lea y lo fusione, y que conteste a lo del apartado 2.
+- **Los documentos del camino, rehechos** ([0201](docs/decisiones/0201-el-camino-hasta-vender.md)), en la rama `el-camino-al-dia` (#318, abierta), **solo documentos y dos pruebas que los vigilan**: sin migración, sin API y sin web. Falta que Richi lo lea y lo fusione.
 - **Nada más a medias.** «¿Ya estaba hecho?» (#317) está fusionada, migrada (la 0178) y con la API desplegada: solo falta probarla (la 90).
 
 **Lo que hay que saber al tocar algo:**
@@ -39,7 +39,7 @@
 
 **Ahora:**
 
-1. **Leer [el camino](docs/MAPA-de-modulos.md)** y decir sí o no a tres cosas ([0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartados 4 y 7): el resumen de horas del mes en Equipo, la revisión corta de seguridad al acabar la lista del 19-dic, y varios locales en dos partes.
+1. **Leer [el camino](docs/MAPA-de-modulos.md)** y decir sí o no a dos cosas ([0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7): la revisión corta de seguridad al acabar la lista del 19-dic, y varios locales en dos partes.
 2. **Probar lo último**, ya en producción, en este orden. Sus pasos, en [las pruebas pendientes](docs/pruebas-pendientes.md):
    - **Compras**: [la 84](docs/pasos/pasos-de-registrar-compra.md) a [la 89](docs/pasos/pasos-de-precios.md), y antes el lector en un iPhone ([la 82](docs/pasos/pasos-del-lector-de-codigos.md)) y un albarán de verdad ([la 83](docs/pasos/pasos-de-la-lectura-del-albaran.md)).
    - **«¿Ya estaba hecho?»** ([la 90](docs/pasos/pasos-de-ya-estaba-hecho.md)), **entrar con PIN** ([la 81](docs/pasos/pasos-de-entrar-con-pin.md)) y el servicio sin tropiezos ([la 78](docs/pasos/pasos-del-servicio-sin-tropiezos.md)).
@@ -75,6 +75,10 @@
 
 ## 3 · El siguiente paso
 
-**El paso 1 de [el camino](docs/MAPA-de-modulos.md): lo que no cuadra en el almacén, la B y la C** ([0199](docs/decisiones/0199-la-lista-del-19-dic.md), apartado 27). Un producto en negativo que dice por qué lo está y trae el botón que lo arregla, y nada que cuente dos veces. **Primero su maqueta, con color y con fotos desde el principio** (de la de la A, Richi dijo «muy sobria»). El almacén sigue bajando al cobrar.
+**Los pasos 1, 2 y 3 de [el camino](docs/MAPA-de-modulos.md), seguidos** (Richi, 22-dic; [0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 8). **Primero las maquetas de los tres, juntas**, con color y con fotos desde el principio (de la anterior, Richi dijo «muy sobria»). Aprobadas, tres entregas, cada una con su pull request:
+
+1. **Almacén, lo que no cuadra** (la B y la C; [0199](docs/decisiones/0199-la-lista-del-19-dic.md), apartado 27), y el pedido por WhatsApp con su PDF. El almacén sigue bajando al cobrar.
+2. **Movimientos y Ventas, aparte**, y medir qué tarda y qué crece (0199, punto 19).
+3. **Equipo** (0199, apartado 6): Incidencias, las propuestas, las nóminas y **cambiar o anular unas vacaciones ya aprobadas**. El resumen de horas del mes, en la maqueta, para que Richi lo decida viéndolo.
 
 **Lo que decidió la IA por su cuenta**: al ordenar el camino, en la [0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

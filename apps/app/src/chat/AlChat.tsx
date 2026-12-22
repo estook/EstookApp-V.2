@@ -46,7 +46,7 @@ export function AlChat({
   );
 }
 
-function ElegirConversacion({
+export function ElegirConversacion({
   tarjeta,
   alCerrar,
 }: {

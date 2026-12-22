@@ -15,6 +15,7 @@ import {
 } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarAbiertoEnLaDireccion } from '../ganchos/usarAbiertoEnLaDireccion.ts';
+import { usarPorPasos } from '../ganchos/usarPorPasos.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarRefrescarCompras } from '../ganchos/usarRefrescarCompras.ts';
@@ -42,7 +43,7 @@ export function FichaDeAlbaran({
   readonly albaranId: string;
   readonly alCerrar: () => void;
 }) {
-  const pedido = usarAbiertoEnLaDireccion('pedido');
+  const { ir } = usarPorPasos();
   const factura = usarAbiertoEnLaDireccion('factura');
   const albaran = usarAbiertoEnLaDireccion('albaran');
   const consulta = usarLectura<UnAlbaran>('un_albaran', { albaran_id: albaranId });
@@ -94,7 +95,7 @@ export function FichaDeAlbaran({
                 type="button"
                 className="underline decoration-borde-fuerte underline-offset-2 hover:decoration-texto"
                 onClick={() => {
-                  if (a.pedidoId !== null) pedido.abrir(a.pedidoId);
+                  if (a.pedidoId !== null) ir({ pedido: a.pedidoId });
                 }}
               >
                 Nº {a.numeroDePedido ?? ''}

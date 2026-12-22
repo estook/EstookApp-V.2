@@ -224,7 +224,11 @@ test('a mano, con una tienda y un producto que no estaban', async ({ page, reque
   const papel = page.getByRole('dialog', { name: 'El papel de esta compra' });
   await papel.getByRole('radio', { name: 'Tique' }).click();
   await papel.getByLabel('Número').fill('0417');
-  await papel.getByLabel('De qué día es').fill(elDia(-1));
+  // Ayer, para el local: pasada la medianoche su jornada sigue siendo la de antes.
+  const { hoy } = await consultarEnLaApi<{ hoy: string }>(request, token, 'a_quien_se_compra', {});
+  const ayer = new Date(`${hoy}T12:00:00Z`);
+  ayer.setUTCDate(ayer.getUTCDate() - 1);
+  await papel.getByLabel('De qué día es').fill(ayer.toISOString().slice(0, 10));
   await papel.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByText('Tique 0417 de El colmado · ayer')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Con IVA' })).toBeChecked();

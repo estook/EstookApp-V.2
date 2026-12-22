@@ -39,6 +39,8 @@ interface DeLaHoja extends Comunes {
    * abre en pleno servicio y no tiene por qué tapar el plano entero.
    */
   readonly ajustada?: boolean;
+  /** Unos pocos botones en fila (enviar un pedido, 0199): en el ordenador, 520 px y no 640. */
+  readonly estrecha?: boolean;
   /** Lo que va junto al título, antes de la «X»: los iconos de la mesa del TPV (0131). */
   readonly acciones?: ReactNode;
   /**
@@ -128,6 +130,7 @@ export function Hoja({
   pie,
   amplia = false,
   ajustada = false,
+  estrecha = false,
   acciones,
   enMedio = false,
   alVolver,
@@ -184,7 +187,9 @@ export function Hoja({
                 : 'md:max-w-[30rem]'
               : amplia
                 ? 'md:max-w-[58rem]'
-                : 'md:max-w-[40rem]',
+                : estrecha
+                  ? 'md:max-w-[32.5rem]'
+                  : 'md:max-w-[40rem]',
             'anima-sube',
           )}
         >

@@ -173,12 +173,11 @@ test.describe('c · el buscador', () => {
     await buscador
       .getByRole('button', { name: new RegExp(`Pedido ${numero} · ${nombre}`) })
       .click();
-    await expect(page.getByRole('heading', { name: `Pedido ${numero} · ${nombre}` })).toBeVisible();
+    const pedido = page.getByRole('region', { name: `Pedido a ${nombre}` });
+    await expect(pedido.getByText(`Pedido ${numero}`, { exact: false })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`pedido=`));
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('heading', { name: `Pedido ${numero} · ${nombre}` })).toHaveCount(
-      0,
-    );
+    await pedido.getByRole('button', { name: 'Volver', exact: true }).click();
+    await expect(pedido).toHaveCount(0);
 
     // La factura, por su proveedor.
     buscador = await abrirElBuscador();

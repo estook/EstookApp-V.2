@@ -236,7 +236,7 @@ export function UnaCompra({
 }
 
 function UnPedidoDeLaLista({ p }: { readonly p: PedidoEnLista }) {
-  const pedido = usarAbiertoEnLaDireccion('pedido');
+  const { ir } = usarPorPasos();
   return (
     <Fila
       mosaico={<MosaicoDe nombre={p.proveedor} />}
@@ -264,7 +264,7 @@ function UnPedidoDeLaLista({ p }: { readonly p: PedidoEnLista }) {
         )
       }
       alPulsar={() => {
-        pedido.abrir(p.id);
+        ir({ pedido: p.id });
       }}
     >
       {p.totalCentimos !== undefined && (

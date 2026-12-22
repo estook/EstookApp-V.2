@@ -9,8 +9,8 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 import { FichaDeAlbaran } from './Albaranes.tsx';
 import { AMano } from './AMano.tsx';
 import { Facturas, FichaDeFactura } from './Facturas.tsx';
-import { FichaDePedido } from './FichaDePedido.tsx';
-import { NuevoPedido } from './NuevoPedido.tsx';
+import { AQuienLePides } from './AQuienLePides.tsx';
+import { ElPedido } from './ElPedido.tsx';
 import { Pedidos } from './Pedidos.tsx';
 import { BotonRedondo, BotonesDeLaCabecera } from './piezas.tsx';
 import { Precios } from './Precios.tsx';
@@ -19,6 +19,7 @@ import { DeQuien, QueHaLlegado } from './QueHaLlegado.tsx';
 import { RecibirElPedido } from './Recibir.tsx';
 import { ConUnaFoto } from './ConUnaFoto.tsx';
 import { TodoLoComprado, loQueSeVe } from './TodoLoComprado.tsx';
+import { usarPedirA } from '../ganchos/usarPedirA.ts';
 import { usarPorPasos } from '../ganchos/usarPorPasos.ts';
 
 /**
@@ -42,14 +43,15 @@ import { usarPorPasos } from '../ganchos/usarPorPasos.ts';
  * «Hacer un pedido» y «Registrar compra» van junto al título. Registrar es **una
  * página por pasos**, y sus pasos van en la dirección (`?registrar=que|mano|foto`,
  * con `&de=<proveedor>`, o `?pedido=…&recibir=1`): el «atrás» del móvil vuelve uno.
- * «Todo lo pedido y lo comprado» es otra, con `?ver=`.
+ * «Todo lo pedido y lo comprado» es otra, con `?ver=`. Y **un pedido, otra** (0199, 24):
+ * `?pedido=…`, desde donde sea, abre `ElPedido`, que se guarda solo.
  *
  * ── Las fichas se abren desde la dirección ───────────────────────────────────
  *
  * Un pedido se abre desde su lista, desde «Hoy», desde el widget del Panel y desde
- * su entrega en el Calendario. Por eso las cuatro fichas viven aquí y no dentro de
- * cada vista, y se abren con `?pedido=`, `?albaran=`, `?factura=` o
- * `?proveedor=`: da igual en qué vista se esté, y el botón de atrás las cierra.
+ * su entrega en el Calendario. Por eso las fichas viven aquí y no dentro de cada
+ * vista, y se abren con `?albaran=`, `?factura=` o `?proveedor=`: da igual en qué
+ * vista se esté, y el botón de atrás las cierra.
  */
 export function Compras({ vista }: { readonly vista: string }) {
   const { permisos } = usarSesion();
@@ -60,8 +62,8 @@ export function Compras({ vista }: { readonly vista: string }) {
 
   const [parametros] = useSearchParams();
   const { ir } = usarPorPasos();
-  /** A quién se le está haciendo un pedido nuevo. Vacío: todavía no se ha elegido. */
-  const [nuevoPara, setNuevoPara] = useState<string | null>(null);
+  const pedirA = usarPedirA();
+  const [eligiendoAQuien, setEligiendoAQuien] = useState(false);
 
   const conPrecios = puedeVer(permisos, 'dato.precio_de_compra');
   // Aquí solo entra quien lleva las compras (0199, 23); un pedido suelto, el que han pedido rellenar.
@@ -90,12 +92,13 @@ export function Compras({ vista }: { readonly vista: string }) {
 
   return (
     <>
-      {puedeTocar && ver === null && (
+      {pedido.abierto !== null && <ElPedido key={pedido.abierto} pedidoId={pedido.abierto} />}
+      {puedeTocar && ver === null && pedido.abierto === null && (
         <BotonesDeLaCabecera>
           <BotonRedondo
             icono={<IconoReparto size={20} />}
             onClick={() => {
-              setNuevoPara('');
+              setEligiendoAQuien(true);
             }}
           >
             Hacer un pedido
@@ -113,16 +116,23 @@ export function Compras({ vista }: { readonly vista: string }) {
           )}
         </BotonesDeLaCabecera>
       )}
-      {ver !== null && <TodoLoComprado ver={ver} />}
-      {vista === 'pedidos' && ver === null && <Pedidos alPedirA={setNuevoPara} />}
-      {vista === 'proveedores' && (
+      {pedido.abierto === null && ver !== null && <TodoLoComprado ver={ver} />}
+      {pedido.abierto === null && vista === 'pedidos' && ver === null && (
+        <Pedidos
+          alElegirAQuien={() => {
+            setEligiendoAQuien(true);
+          }}
+        />
+      )}
+      {pedido.abierto === null && vista === 'proveedores' && (
         <div className="flex flex-col gap-e4">
           {/* Los precios, con quien los pone (0083): eran una pestaña aparte. */}
           {conPrecios && <LosPrecios />}
           <Proveedores />
         </div>
       )}
-      {vista === 'facturas' &&
+      {pedido.abierto === null &&
+        vista === 'facturas' &&
         (conPrecios ? (
           <Facturas />
         ) : (
@@ -138,27 +148,19 @@ export function Compras({ vista }: { readonly vista: string }) {
           </Tarjeta>
         ))}
 
-      {nuevoPara !== null && (
-        <NuevoPedido
-          para={nuevoPara}
-          alCerrar={() => {
-            setNuevoPara(null);
+      {eligiendoAQuien && (
+        <AQuienLePides
+          alElegir={async (proveedorId) => {
+            const fallo = await pedirA(proveedorId);
+            if (fallo === null) setEligiendoAQuien(false);
+            return fallo;
           }}
-          alAbrir={(pedidoId) => {
-            setNuevoPara(null);
-            pedido.abrir(pedidoId);
+          alCerrar={() => {
+            setEligiendoAQuien(false);
           }}
         />
       )}
 
-      {/*
-        Con `key`: al saltar de un pedido a otro —«pedirle lo que faltó» abre el
-        nuevo encima del viejo— la ficha empieza de cero, sin arrastrar cambios a
-        medio guardar del anterior.
-      */}
-      {pedido.abierto !== null && (
-        <FichaDePedido key={pedido.abierto} pedidoId={pedido.abierto} alCerrar={pedido.cerrar} />
-      )}
       {albaran.abierto !== null && (
         <FichaDeAlbaran
           key={albaran.abierto}

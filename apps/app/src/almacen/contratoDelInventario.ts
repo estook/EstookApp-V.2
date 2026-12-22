@@ -232,7 +232,7 @@ export function nombreDelEnvase(formato: string | null): string {
  * blanco por producto y **sin lo que dice el libro** (0078): un número escrito de
  * antemano se confirma sin mirar.
  *
- * En una ventana aparte y hecha con el DOM, como el pedido (`imprimirTexto`): sale
+ * En una ventana aparte y hecha con el DOM: sale
  * igual en todos los navegadores, y un producto que se llame «<b>» sale tal cual.
  * Devuelve falso si el navegador no dejó abrirla.
  */

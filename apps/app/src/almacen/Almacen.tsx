@@ -1,13 +1,12 @@
 import { Suspense, lazy } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { puedeVer } from '@estook/permisos';
 import { Cargando } from '@estook/ui';
 import { usarAbiertoEnLaDireccion } from '../ganchos/usarAbiertoEnLaDireccion.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { Resumen } from './Resumen.tsx';
 import { Productos } from './Productos.tsx';
-import { usarSinCabecera } from '../ganchos/laCabecera.ts';
 import { usarLasVistasConAlgo } from '../ganchos/usarLasVistasConAlgo.ts';
 import type { MisProductos } from './contrato.ts';
 
@@ -132,9 +131,9 @@ const Compras = lazy(async () => {
   const modulo = await import('../compras/Compras.tsx');
   return { default: modulo.Compras };
 });
-const FichaDePedido = lazy(async () => {
-  const modulo = await import('../compras/FichaDePedido.tsx');
-  return { default: modulo.FichaDePedido };
+const ElPedido = lazy(async () => {
+  const modulo = await import('../compras/ElPedido.tsx');
+  return { default: modulo.ElPedido };
 });
 
 export function Almacen({ destino, vista }: { readonly destino: string; readonly vista: string }) {
@@ -199,9 +198,7 @@ export function Almacen({ destino, vista }: { readonly destino: string; readonly
           <Consumo />
         </Suspense>
       )}
-      {destino === 'compras' && !llevaLasCompras && (
-        <ElPedidoQueMeHanPedido alAbrirProducto={setProductoAbierto} />
-      )}
+      {destino === 'compras' && !llevaLasCompras && <ElPedidoQueMeHanPedido />}
       {destino === 'compras' && llevaLasCompras && (
         <Suspense fallback={<Cargando que="las compras" forma="lista-cara" lineas={4} />}>
           <Compras vista={vista} />
@@ -230,30 +227,15 @@ export function Almacen({ destino, vista }: { readonly destino: string; readonly
 
 /**
  * Compras, para quien no las lleva (0199, 23): **no la ve**. La única puerta es el pedido que le han
- * pedido rellenar, que abre desde el chat o la campana; al cerrarlo está en el Resumen. Cualquier
+ * pedido rellenar, que abre desde el chat o la campana, y al volver está donde estaba. Cualquier
  * otra dirección de Compras lleva al Resumen, y lo mismo lo niega el servidor.
  */
-function ElPedidoQueMeHanPedido({
-  alAbrirProducto,
-}: {
-  readonly alAbrirProducto: (id: string) => void;
-}) {
-  const navegar = useNavigate();
+function ElPedidoQueMeHanPedido() {
   const pedido = usarAbiertoEnLaDireccion('pedido');
-  usarSinCabecera();
   if (pedido.abierto === null) return <Navigate to="/almacen/resumen" replace />;
   return (
-    <>
-      <Resumen alAbrirProducto={alAbrirProducto} />
-      <Suspense fallback={null}>
-        <FichaDePedido
-          key={pedido.abierto}
-          pedidoId={pedido.abierto}
-          alCerrar={() => {
-            navegar('/almacen/resumen', { replace: true });
-          }}
-        />
-      </Suspense>
-    </>
+    <Suspense fallback={<Cargando que="el pedido" lineas={5} />}>
+      <ElPedido key={pedido.abierto} pedidoId={pedido.abierto} />
+    </Suspense>
   );
 }

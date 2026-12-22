@@ -30,6 +30,7 @@ import {
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarQueHacer } from '../ganchos/usarQueHacer.ts';
 import { usarAbiertoEnLaDireccion } from '../ganchos/usarAbiertoEnLaDireccion.ts';
+import { usarPorPasos } from '../ganchos/usarPorPasos.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import {
   TONO_DEL_ESTADO,
@@ -249,7 +250,7 @@ export function FichaDeProveedor({
   const { cliente, permisos } = usarSesion();
   const navegar = useNavigate();
   const refrescar = usarRefrescarCompras();
-  const pedido = usarAbiertoEnLaDireccion('pedido');
+  const { ir } = usarPorPasos();
   const albaran = usarAbiertoEnLaDireccion('albaran');
   const producto = usarAbiertoEnLaDireccion('producto');
   const consulta = usarLectura<UnProveedor>('un_proveedor', { proveedor_id: proveedorId });
@@ -515,7 +516,7 @@ export function FichaDeProveedor({
                   <button
                     type="button"
                     onClick={() => {
-                      pedido.abrir(pe.id);
+                      ir({ pedido: pe.id });
                     }}
                     className="flex w-full min-h-toque items-center gap-e3 px-e3 text-left hover:bg-fondo"
                   >

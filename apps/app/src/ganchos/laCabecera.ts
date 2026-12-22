@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect } from 'react';
 
 /**
  * Lo que una pantalla le puede pedir a su cabecera, que pinta `PantallaDeApp` (0199, Compras):
@@ -31,21 +31,13 @@ export function usarElHuecoDeLosBotones(hay: boolean): HTMLElement | null {
   return hay ? hueco : null;
 }
 
-/** Sin cabecera: lo que se ve debajo es de otra pantalla (el pedido que le han pedido, 0199, 23). */
-export function usarSinCabecera(): void {
-  const { esconder } = useContext(LaCabecera);
-  useEffect(() => {
-    esconder(true);
-    return () => {
-      esconder(false);
-    };
-  }, [esconder]);
-}
-
-/** Sin cabecera y sin el botón redondo de Fogón, que taparía el de seguir. */
+/**
+ * Sin cabecera y sin el botón redondo de Fogón, que taparía el de seguir. Antes de pintar: si no,
+ * por un instante se veían las dos cabeceras, una encima de la otra.
+ */
 export function usarPaginaPorPasos(): void {
   const { esconder } = useContext(LaCabecera);
-  useEffect(() => {
+  useLayoutEffect(() => {
     esconder(true);
     const raiz = document.documentElement;
     raiz.dataset['pasos'] = '';

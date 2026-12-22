@@ -514,15 +514,16 @@ test('desde la pantalla: se manda, sale en Hoy, y se recibe entero en dos toques
   await entrar(page, ROSA);
   await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos?pedido=${pedidoId}`);
 
-  // ── Mandarlo: Estook no lo manda solo; se apunta cuando se ha mandado ─────
-  const ficha = page.getByRole('dialog', { name: `Pedido ${numero} · ${nombre}` });
-  await expect(ficha.getByRole('heading', { name: 'Mandárselo' })).toBeVisible();
-  await expect(ficha.getByText('2 × Caja 5 kg de Tomate pera')).toBeVisible();
-
-  await ficha.getByRole('button', { name: 'Se lo he dicho de otra forma' }).click();
-  await ficha.getByRole('button', { name: 'Sí, ya está mandado' }).click();
-  await expect(ficha.getByText(/Apuntado: mandado/)).toBeVisible();
-  await expect(ficha.getByRole('button', { name: 'Recibir lo que ha llegado' })).toBeVisible();
+  // ── Enviarlo: a este se le pide por teléfono, y se apunta cuando ya está ──
+  await expect(page.getByRole('heading', { name: nombre })).toBeVisible();
+  await expect(page.getByText(`Pedido ${numero} · se guarda solo`)).toBeVisible();
+  await page.getByRole('button', { name: 'Enviar el pedido' }).click();
+  const enviar = page.getByRole('dialog', { name: `Enviar a ${nombre}` });
+  await expect(enviar.getByText(/^1 producto · .* · llega mañana$/)).toBeVisible();
+  await enviar.getByRole('button', { name: 'Ya se lo he pedido por teléfono' }).click();
+  await expect(enviar).toBeHidden();
+  await expect(page.getByText(/^Enviado hoy a las /)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Recibir el pedido' })).toBeVisible();
 
   // ── Y sale en «Hoy», con su botón de recibir ──────────────────────────────
   await abrirSinQueSeCaiga(page, `${APP}#/almacen/resumen`);
@@ -607,18 +608,281 @@ test('un cocinero no ve Compras: abre desde el chat el pedido que le piden, sin 
     .getByRole('button', { name: new RegExp(`Pedido ${creado.datos?.numero ?? 0} · `) })
     .click();
 
-  const ficha = page.getByRole('dialog', {
-    name: `Pedido ${creado.datos?.numero ?? 0} · ${nombre}`,
-  });
-  await expect(ficha.getByText('Rosa te ha pedido que lo rellenes')).toBeVisible();
-  await expect(ficha.getByRole('heading', { name: 'Mandárselo' })).toHaveCount(0);
-  await expect(ficha.getByRole('button', { name: 'Cancelar el pedido' })).toHaveCount(0);
-  // Ni un importe en la ficha: el servidor no se lo manda.
-  await expect(ficha.getByText(/€/)).toHaveCount(0);
+  const pedido = page.getByRole('region', { name: `Pedido a ${nombre}` });
+  await expect(pedido.getByText('Rosa te ha pedido que lo rellenes')).toBeVisible();
+  // Ni enviarlo, ni cancelarlo, ni lo demás de los tres puntos.
+  await expect(pedido.getByRole('button', { name: 'Enviar el pedido' })).toHaveCount(0);
+  await expect(pedido.getByRole('button', { name: 'Más opciones' })).toHaveCount(0);
+  // Ni un importe: el servidor no se lo manda.
+  await expect(pedido.getByText(/€/)).toHaveCount(0);
 
-  // Al cerrarlo está en su Almacén, no en Compras.
-  await page.keyboard.press('Escape');
-  await expect(page).toHaveURL(/#\/almacen\/resumen$/);
+  // Lo rellena, avisa, y vuelve al chat: a Compras no llega.
+  await pedido.getByRole('button', { name: 'Uno más' }).first().click();
+  await pedido.getByRole('button', { name: 'Listo, avisar a Rosa' }).click();
+  await expect(pedido.getByText('Rosa ya lo sabe')).toBeVisible();
+  // Y a Rosa le sale lo que ha puesto, que se ha guardado antes de avisar.
+  const leido = await consultar<PedidoLeido>(request, rosa, 'un_pedido', {
+    pedido_id: creado.datos?.pedidoId ?? '',
+  });
+  expect(leido.datos?.lineas[0]?.cantidad).toBe(4);
+  await pedido.getByRole('button', { name: 'Volver al chat' }).click();
+  await expect(page).toHaveURL(/#\/chat/);
+});
+
+test('«Pedir» lo abre ya relleno, se guarda solo y «Seguir» vuelve a él', async ({
+  page,
+  request,
+}, info) => {
+  const rosa = await tokenDe(request, ROSA);
+  const sufijo = `${info.project.name}-${Date.now()}`;
+  const { nombre, proveedorId } = await unProveedorConGenero(request, rosa, sufijo);
+  // Lo que falta sale puesto; lo que llega bien, abajo para añadirlo.
+  for (const [producto, minimo] of [
+    ['Limón', 3],
+    ['Cebolla', null],
+  ] as const) {
+    const creado = await ejecutar(request, rosa, 'crear_producto', {
+      nombre: `${producto} ${sufijo}`,
+      formato: 'Malla 3 kg',
+      factor: 3,
+      unidad_de_uso: 'kg',
+      proveedor_id: proveedorId,
+      precio_centimos: 500,
+      minimo,
+    });
+    expect(creado.estado).toBe(200);
+  }
+
+  await entrar(page, ROSA);
+  await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos`);
+  await page.getByRole('button', { name: `Pedir a ${nombre}` }).click();
+  await expect(page.getByRole('heading', { name: nombre })).toBeVisible();
+  const dentro = page.getByRole('region', { name: 'En el pedido' });
+  const anadir = page.getByRole('region', { name: 'Añadir' });
+  const resumen = page.getByRole('complementary', { name: 'Resumen del pedido' });
+  await expect(dentro.getByText(`Limón ${sufijo}`)).toBeVisible();
+  await expect(dentro.getByText('No queda')).toBeVisible();
+  await expect(resumen.getByText('5,00 €')).toBeVisible();
+
+  // Se añade, se suma y el total cambia sin guardar nada a mano.
+  await anadir.getByRole('button', { name: `Añadir Cebolla ${sufijo}` }).click();
+  await dentro
+    .getByRole('group', { name: `Cuántos de Cebolla ${sufijo}` })
+    .getByRole('button', { name: 'Uno más' })
+    .click();
+  await expect(resumen.getByText('15,00 €')).toBeVisible();
+  await expect(resumen.getByText('2 productos · sin IVA')).toBeVisible();
+
+  // Se sale sin esperar a nada: está en «Toca pedir hoy», con «Seguir», y con todo dentro.
+  await page.getByRole('button', { name: 'Volver', exact: true }).click();
+  await page.getByRole('button', { name: `Seguir el pedido a ${nombre}` }).click();
+  await expect(resumen.getByText('15,00 €')).toBeVisible();
+  // Y «Hacer un pedido» abre ese mismo, no otro.
+  const url = page.url();
+  await page.getByRole('button', { name: 'Volver', exact: true }).click();
+  await page.getByRole('button', { name: 'Hacer un pedido' }).click();
+  const quien = page.getByRole('dialog', { name: '¿A quién le pides?' });
+  const busca = quien.getByRole('searchbox', { name: 'Busca un proveedor' });
+  await expect(quien.getByText('Toca hoy').first()).toBeVisible();
+  if (await busca.isVisible()) await busca.fill(nombre);
+  await quien.getByRole('button', { name: new RegExp(nombre) }).click();
+  await expect(page).toHaveURL(url);
+
+  // La papelera del último lo quita, y vuelve abajo por si hacía falta.
+  await dentro.getByRole('button', { name: `Quitar Limón ${sufijo}` }).click();
+  await expect(anadir.getByText(`Limón ${sufijo}`)).toBeVisible();
+  await expect(resumen.getByText('10,00 €')).toBeVisible();
+});
+
+test('lo rellenan dos a la vez y no se pisan: queda lo de los dos', async ({
+  page,
+  request,
+}, info) => {
+  const rosa = await tokenDe(request, ROSA);
+  const marcos = await tokenDe(request, MARCOS);
+  const sufijo = `${info.project.name}-${Date.now()}`;
+  const { proveedorId, tomateId } = await unProveedorConGenero(request, rosa, sufijo);
+  const limon = await ejecutar<{ productoId: string }>(request, rosa, 'crear_producto', {
+    nombre: `Limón ${sufijo}`,
+    formato: 'Malla 3 kg',
+    factor: 3,
+    unidad_de_uso: 'kg',
+    proveedor_id: proveedorId,
+  });
+  const limonId = limon.datos?.productoId ?? '';
+  const creado = await ejecutar<{ pedidoId: string }>(request, rosa, 'crear_pedido', {
+    proveedor_id: proveedorId,
+    lineas: [{ producto_id: tomateId, cantidad: 1 }],
+  });
+  const pedidoId = creado.datos?.pedidoId ?? '';
+  const ayuda = await consultar<{ aQuien: { personaId: string; nombre: string }[] }>(
+    request,
+    rosa,
+    'ayuda_con_el_pedido',
+    { pedido_id: pedidoId },
+  );
+  const personaId = ayuda.datos?.aQuien.find((q) => q.nombre === 'Marcos')?.personaId ?? '';
+  await ejecutar(request, rosa, 'pedir_ayuda_con_el_pedido', {
+    pedido_id: pedidoId,
+    personas: [personaId],
+  });
+
+  await entrar(page, ROSA);
+  await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos?pedido=${pedidoId}`);
+  await expect(page.getByText('Marcos lo está rellenando')).toBeVisible();
+
+  // Rosa lo tiene abierto y, mientras, Marcos añade limones.
+  const deMarcos = await ejecutar(request, marcos, 'cambiar_pedido', {
+    pedido_id: pedidoId,
+    lineas: [
+      { producto_id: tomateId, cantidad: 1 },
+      { producto_id: limonId, cantidad: 4 },
+    ],
+  });
+  expect(deMarcos.estado).toBe(200);
+  await page
+    .getByRole('group', { name: `Cuántos de Tomate pera ${sufijo}` })
+    .getByRole('button', { name: 'Uno más' })
+    .click();
+
+  // Lo de Marcos aparece, y en la base queda lo de los dos.
+  await expect(
+    page.getByRole('region', { name: 'En el pedido' }).getByText(`Limón ${sufijo}`),
+  ).toBeVisible();
+  await expect
+    .poll(async () => {
+      const leido = await consultar<PedidoLeido>(request, rosa, 'un_pedido', {
+        pedido_id: pedidoId,
+      });
+      return leido.datos?.lineas.map((l) => [l.productoId, l.cantidad]);
+    })
+    .toEqual([
+      [tomateId, 2],
+      [limonId, 4],
+    ]);
+});
+
+test('sin conexión no se pierde lo puesto: lo dice, y se guarda al volver', async ({
+  page,
+  request,
+}, info) => {
+  const rosa = await tokenDe(request, ROSA);
+  const sufijo = `${info.project.name}-${Date.now()}`;
+  const { proveedorId, tomateId } = await unProveedorConGenero(request, rosa, sufijo);
+  const creado = await ejecutar<{ pedidoId: string }>(request, rosa, 'crear_pedido', {
+    proveedor_id: proveedorId,
+    lineas: [{ producto_id: tomateId, cantidad: 2 }],
+  });
+  const pedidoId = creado.datos?.pedidoId ?? '';
+  await entrar(page, ROSA);
+  await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos?pedido=${pedidoId}`);
+  const mas = page
+    .getByRole('group', { name: `Cuántos de Tomate pera ${sufijo}` })
+    .getByRole('button', { name: 'Uno más' });
+  await expect(mas).toBeVisible();
+
+  await page.route('**/v1/comandos/cambiar_pedido', (ruta) => ruta.abort());
+  await mas.click();
+  await expect(page.getByText('Sin guardar: se está reintentando')).toBeVisible({
+    timeout: 15_000,
+  });
+  // Y no deja enviar lo que no se ha guardado: el proveedor leería lo de antes.
+  await page.getByRole('button', { name: 'Enviar el pedido' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.unroute('**/v1/comandos/cambiar_pedido');
+  await expect(page.getByText(/se guarda solo$/)).toBeVisible({ timeout: 20_000 });
+  const leido = await consultar<PedidoLeido>(request, rosa, 'un_pedido', { pedido_id: pedidoId });
+  expect(leido.datos?.lineas[0]?.cantidad).toBe(3);
+});
+
+/** Medido el 22-dic: la barra de abajo se salía 4 px a 390 y 20 a 320, y con un pedido corto se quedaba a media pantalla. */
+test('el pedido cabe en cualquier ancho, con su barra pegada abajo en el móvil', async ({
+  page,
+  request,
+}, info) => {
+  const rosa = await tokenDe(request, ROSA);
+  const sufijo = `${info.project.name}-${Date.now()}`;
+  const { proveedorId, tomateId } = await unProveedorConGenero(request, rosa, sufijo);
+  const creado = await ejecutar<{ pedidoId: string }>(request, rosa, 'crear_pedido', {
+    proveedor_id: proveedorId,
+    lineas: [{ producto_id: tomateId, cantidad: 2 }],
+  });
+  await entrar(page, ROSA);
+  await abrirSinQueSeCaiga(
+    page,
+    `${APP}#/almacen/compras/pedidos?pedido=${creado.datos?.pedidoId ?? ''}`,
+  );
+  const resumen = page.getByRole('complementary', { name: 'Resumen del pedido' });
+  await expect(resumen).toBeVisible();
+  for (const [ancho, alto] of [
+    [320, 640],
+    [390, 1400],
+    [768, 1400],
+    [1180, 820],
+  ] as const) {
+    await page.setViewportSize({ width: ancho, height: alto });
+    const sobra = () =>
+      page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    await expect.poll(sobra, `se sale a ${String(ancho)}`).toBeLessThanOrEqual(0);
+    if (ancho >= 1024) continue;
+    const hueco = () =>
+      resumen.evaluate((barra) => {
+        const deLaApp = Array.from(document.querySelectorAll('nav'))
+          .map((nav) => nav.getBoundingClientRect().top)
+          .find((arriba) => arriba > window.innerHeight - 120);
+        return Math.abs((deLaApp ?? 0) - barra.getBoundingClientRect().bottom);
+      });
+    await expect.poll(hueco, `la barra, pegada a ${String(ancho)}`).toBeLessThanOrEqual(1);
+  }
+});
+
+test('uno ya enviado se mira; para cambiarlo hay que decirlo, y se avisa al proveedor', async ({
+  page,
+  request,
+}, info) => {
+  const rosa = await tokenDe(request, ROSA);
+  const sufijo = `${info.project.name}-${Date.now()}`;
+  const { nombre, proveedorId, tomateId } = await unProveedorConGenero(request, rosa, sufijo);
+  const creado = await ejecutar<{ pedidoId: string; numero: number }>(
+    request,
+    rosa,
+    'crear_pedido',
+    { proveedor_id: proveedorId, lineas: [{ producto_id: tomateId, cantidad: 2 }] },
+  );
+  const pedidoId = creado.datos?.pedidoId ?? '';
+  await ejecutar(request, rosa, 'enviar_pedido', { pedido_id: pedidoId, canal: 'telefono' });
+
+  await entrar(page, ROSA);
+  await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos?pedido=${pedidoId}`);
+  await expect(page.getByText(/^Enviado hoy a las /)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Uno más' })).toHaveCount(0);
+
+  const masOpciones = page.getByRole('dialog', { name: `Pedido ${creado.datos?.numero ?? 0}` });
+  await page.getByRole('button', { name: 'Más opciones' }).click();
+  await masOpciones.getByRole('button', { name: /^Cambiar el pedido/ }).click();
+  await page.getByRole('button', { name: 'Uno más' }).click();
+  // No se guarda hasta decirlo: el proveedor lo está preparando.
+  await page.waitForTimeout(1_200);
+  const cantidad = async () =>
+    (await consultar<PedidoLeido>(request, rosa, 'un_pedido', { pedido_id: pedidoId })).datos
+      ?.lineas[0]?.cantidad;
+  expect(await cantidad()).toBe(2);
+  await page.getByRole('button', { name: 'Guardar los cambios' }).click();
+  const otraVez = page.getByRole('dialog', { name: `Enviárselo otra vez a ${nombre}` });
+  await otraVez.getByRole('button', { name: 'Ya se lo he dicho' }).click();
+  await expect(otraVez).toBeHidden();
+  expect(await cantidad()).toBe(3);
+
+  // Y cancelarlo pide el porqué, porque alguien lo está preparando.
+  await page.getByRole('button', { name: 'Más opciones' }).click();
+  await masOpciones.getByRole('button', { name: /^Cancelar el pedido/ }).click();
+  const cancelar = page.getByRole('dialog', { name: /^¿Cancelar el pedido/ });
+  await expect(cancelar.getByRole('button', { name: 'Cancelarlo' })).toBeDisabled();
+  await cancelar.getByRole('textbox', { name: '¿Por qué se cancela?' }).fill('Lo trae otro');
+  await cancelar.getByRole('button', { name: 'Cancelarlo' }).click();
+  await expect(page.getByText(/^Cancelado hoy a las /)).toBeVisible();
+  await expect(page.getByText('Lo trae otro')).toBeVisible();
 });
 
 test('la factura dice si cuadra mientras se escribe', async ({ page, request }, info) => {

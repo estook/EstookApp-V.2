@@ -21,8 +21,8 @@ export type EstadoDePedido =
   'borrador' | 'enviado' | 'recibido' | 'recibido_con_incidencias' | 'cancelado';
 
 export const NOMBRE_DEL_ESTADO_DEL_PEDIDO: Readonly<Record<EstadoDePedido, string>> = {
-  borrador: 'Borrador',
-  enviado: 'Mandado',
+  borrador: 'Por enviar',
+  enviado: 'Enviado',
   recibido: 'Recibido',
   recibido_con_incidencias: 'Recibido con incidencias',
   cancelado: 'Cancelado',
@@ -49,6 +49,16 @@ export const NOMBRE_DEL_CANAL: Readonly<Record<Canal, string>> = {
   web: 'En su web',
   comercial: 'Al comercial',
   impreso: 'En papel',
+};
+
+/** «Lo envió Rosa **por WhatsApp**». */
+export const POR_DONDE: Readonly<Record<Canal, string>> = {
+  whatsapp: 'por WhatsApp',
+  correo: 'por correo',
+  telefono: 'por teléfono',
+  web: 'en su web',
+  comercial: 'por el comercial',
+  impreso: 'en papel',
 };
 
 export const FORMAS_DE_PAGO = [
@@ -129,6 +139,17 @@ export function comoSeLeenLosDias(dias: readonly number[]): string {
 
 // ── Los pedidos ──────────────────────────────────────────────────────────────
 
+/** Lo que sirve ese proveedor, para añadirlo sin buscarlo. */
+export interface ProductoDelProveedor {
+  readonly productoId: string;
+  readonly producto: string;
+  readonly formato: string | null;
+  readonly factor: number;
+  readonly unidadDeUso: string;
+  readonly hayAhora: number;
+  readonly precioCentimos?: number | null;
+}
+
 export interface ProximoRepartoDicho {
   readonly llega: string;
   readonly llegaCuando: string;
@@ -202,6 +223,8 @@ export interface UnPedido {
     readonly quienLoRecibio: string | null;
     readonly canceladoEn: string | null;
     readonly motivoDeCancelacion: string | null;
+    /** Cambia a cada guardado. Opcional, como lo de abajo: una API sin desplegar no lo trae. */
+    readonly version?: string;
   };
   readonly proveedor: {
     readonly id: string;
@@ -212,8 +235,11 @@ export interface UnPedido {
     readonly correo: string | null;
     readonly comoSePide: Canal | null;
     readonly comoSeLePide: string | null;
+    readonly minimoCentimos?: number | null;
+    readonly portesCentimos?: number | null;
   };
   readonly lineas: readonly LineaDelPedido[];
+  readonly susProductos?: readonly ProductoDelProveedor[];
   readonly texto: string;
   readonly asunto: string;
   readonly proximoReparto: ProximoRepartoDicho | null;
@@ -259,6 +285,25 @@ export interface SugerenciaDePedido {
   readonly minimo?: ComoVaElMinimo | null;
 }
 
+/** Quién ayuda a rellenar un pedido (0052). */
+export interface AyudaConElPedido {
+  readonly puedePedirAyuda: boolean;
+  readonly aQuien: readonly {
+    readonly personaId: string;
+    readonly nombre: string;
+    /** Opcionales: una API sin desplegar no los trae. */
+    readonly puesto?: string;
+    readonly trabajando?: boolean;
+    readonly entraALas?: string | null;
+  }[];
+  readonly invitados: readonly {
+    readonly personaId: string;
+    readonly nombre: string;
+    readonly terminada: boolean;
+  }[];
+  readonly aMi: { readonly quien: string; readonly terminada: boolean } | null;
+}
+
 export interface ComprasDeHoy {
   readonly hoy: string;
   readonly llegan: readonly {
@@ -286,6 +331,8 @@ export interface ComprasDeHoy {
     readonly proveedor: string;
     readonly lineas: number;
     readonly quienLoHizo: string | null;
+    /** A quién se le ha pedido que lo rellene. Opcional: una API sin desplegar no lo trae. */
+    readonly rellena?: { readonly quien: string; readonly terminada: boolean } | null;
   }[];
   readonly puedeEnviar: boolean;
   /** Opcional: una API sin desplegar no lo trae. */

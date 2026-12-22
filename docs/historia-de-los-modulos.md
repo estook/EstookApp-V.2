@@ -3848,6 +3848,10 @@ _20 de diciembre de 2026._ **La plantilla entra con su correo y su PIN** ([0200]
 
 _20 de diciembre de 2026._ **«PDF o varias fotos»** ([0199](decisiones/0199-la-lista-del-19-dic.md), apartado 19, **sin migración ni API**), adelantado de la entrega 3 porque Richi lo necesitaba para probar la lectura. **Estook**: `hojasParaLeer.ts` pasa el PDF a fotos en el aparato, del tamaño ya medido, y si hay más de 6 hojas no lee ninguna; `FotoParaFogon.tsx` lleva el segundo botón solo en el albarán. La prueba, en `fogon-lee-y-prepara.spec.ts`, con un PDF de verdad.
 
+### La lista del 19-dic · Compras · 5 · El pedido en una sola página
+
+_22 de diciembre de 2026._ **Del panel y la ventana a una página que se guarda sola** ([0199](decisiones/0199-la-lista-del-19-dic.md), apartado 24, **sin migración, con la API**). **Servidor**: `cambiar_pedido` con `version` (si no coincide, `lo_cambio_otra_persona`), `crear_pedido` que abre el que ya hay, `un_pedido` con lo que sirve el proveedor, `pedido_en_pdf` y `compras_de_hoy` en una lectura. **Estook**, en `apps/app/src/compras/`: `ElPedido.tsx` y sus hojas, `cambiosDelPedido.ts` (lo tuyo encima de lo leído) y `usarElPedido.ts` (guardar, reintentar y no pisar). Se quitan `FichaDePedido`, `NuevoPedido` y `AyudaConElPedido`. Las pruebas, en `cambiosDelPedido.prueba.ts`, `compras.prueba.ts`, `compras.spec.ts`, `los-avisos.spec.ts` y `modo-cocina.spec.ts`.
+
 ### La lista del 19-dic · Compras, solo de quien las lleva
 
 _21 de diciembre de 2026._ **La cocina, fuera de Compras** ([0199](decisiones/0199-la-lista-del-19-dic.md), apartado 23, **sin migración, con la API**). **Servidor**: las consultas y los comandos de Compras piden `accion.enviar_pedidos`, menos los cuatro que usa el invitado (`un_pedido`, `cambiar_pedido`, `ayuda_con_el_pedido` y `he_terminado_el_pedido`); `buscar` y `lo_que_viene` no le enseñan nada suyo; y `mandarElPedidoPorPrivado`, en `aplicacion/chat.ts`, deja el pedido en el privado con quien invita. **Estook**: `ElPedidoQueMeHanPedido`, en `Almacen.tsx`, abre solo ese pedido. Las pruebas, en `compras.prueba.ts`, `los-avisos.prueba.ts` y `compras.spec.ts`.

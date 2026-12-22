@@ -14,6 +14,7 @@ import {
   yaEstaCerrado,
 } from '../compras.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
+import { enNombreDelSistema } from '../pago.ts';
 import { productosDelProveedor } from '../consultas/almacen.ts';
 
 /**
@@ -26,9 +27,9 @@ import { productosDelProveedor } from '../consultas/almacen.ts';
  *
  * ── Quién hace qué ───────────────────────────────────────────────────────────
  *
- * Hacer y cambiar un borrador es de Almacén: el cocinero sabe lo que falta.
- * **Mandarlo, o cancelar uno mandado, pide `accion.enviar_pedidos`**, porque
- * compromete dinero del local (0031_compras, parte B).
+ * Empezarlo, enviarlo y cancelarlo pide `accion.enviar_pedidos`, porque compromete dinero
+ * del local (0031_compras, parte B). Un cocinero **rellena el que le piden**, y nada más
+ * (0199, 23).
  */
 
 const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha se escribe así: 2026-09-30.');
@@ -180,7 +181,14 @@ export type EntradaCrearPedido = z.infer<typeof entradaCrearPedido>;
 
 export const crearPedido = comando<
   EntradaCrearPedido,
-  { pedidoId: string; numero: number; lineas: number; llegaEl: string | null }
+  {
+    pedidoId: string;
+    numero: number;
+    lineas: number;
+    llegaEl: string | null;
+    /** Ya había uno a medias con ese proveedor, y es el que se abre. */
+    yaEstaba: boolean;
+  }
 >({
   nombre: 'crear_pedido',
   entrada: entradaCrearPedido,
@@ -200,6 +208,32 @@ export const crearPedido = comando<
       throw new FalloDeAplicacion('faltan_datos', {
         porque: `${proveedor.nombre} está desactivado: vuelve a activarlo para pedirle.`,
       });
+    }
+
+    // «Pedir» abre el que está a medias, si lo hay, y no empieza otro (0199, 24): dos borradores
+    // para el mismo proveedor acaban en un pedido repetido. Quien trae sus líneas (pedir lo que
+    // faltó en una entrega) sí quiere uno nuevo.
+    if (entrada.con_la_sugerencia === true && entrada.lineas === undefined) {
+      const [aMedias] = await contexto.sql<
+        { id: string; numero: number; llega_el: string | null; lineas: number }[]
+      >`
+        select p.id, p.numero, to_char(p.llega_el, 'YYYY-MM-DD') as llega_el,
+               (select count(*)::int from estook.linea_de_pedido l where l.pedido_id = p.id) as lineas
+          from estook.pedido_de_compra p
+         where p.local_id = ${localId} and p.proveedor_id = ${proveedor.id}
+           and p.estado = 'borrador' and not p.es_ejemplo
+         order by p.creado_en desc
+         limit 1
+      `;
+      if (aMedias !== undefined) {
+        return {
+          pedidoId: aMedias.id,
+          numero: aMedias.numero,
+          lineas: aMedias.lineas,
+          llegaEl: aMedias.llega_el,
+          yaEstaba: true,
+        };
+      }
     }
 
     const precios = await loQuePuedeConLosPrecios(contexto, localId);
@@ -259,7 +293,7 @@ export const crearPedido = comando<
       correlacionId: contexto.correlacionId,
     });
 
-    return { pedidoId, numero, lineas: lineas.length, llegaEl };
+    return { pedidoId, numero, lineas: lineas.length, llegaEl, yaEstaba: false };
   },
 });
 
@@ -272,6 +306,11 @@ export const entradaCambiarPedido = z
     lineas: z.array(lineaDePedido).max(200),
     llega_el: fecha.nullable().optional(),
     notas: z.string().trim().max(1000).nullable().optional(),
+    /**
+     * La que se leyó en `un_pedido`. El pedido se guarda solo (0199, 24) y las líneas van enteras:
+     * si otra persona lo ha cambiado mientras, se dice y no se guarda encima.
+     */
+    version: z.string().max(40).optional(),
   })
   .strict();
 
@@ -284,7 +323,10 @@ export type EntradaCambiarPedido = z.infer<typeof entradaCambiarPedido>;
  * o se añade algo por teléfono—, y la pantalla avisa de que hay que decírselo. Su
  * entrega en el Calendario se mueve sola si cambia el día.
  */
-export const cambiarPedido = comando<EntradaCambiarPedido, { pedidoId: string; lineas: number }>({
+export const cambiarPedido = comando<
+  EntradaCambiarPedido,
+  { pedidoId: string; lineas: number; version: string }
+>({
   nombre: 'cambiar_pedido',
   entrada: entradaCambiarPedido,
   exige: 'app.almacen',
@@ -307,6 +349,16 @@ export const cambiarPedido = comando<EntradaCambiarPedido, { pedidoId: string; l
         porque:
           'Los pedidos los hace quien lleva las compras. Si necesita que lo rellenes, te lo pedirá.',
       });
+    }
+
+    if (entrada.version !== undefined) {
+      const [ahora] = await contexto.sql<{ version: string }[]>`
+        select to_char(p.actualizado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US') as version
+          from estook.pedido_de_compra p where p.id = ${pedido.id}
+      `;
+      if (ahora?.version !== entrada.version) {
+        throw new FalloDeAplicacion('lo_cambio_otra_persona');
+      }
     }
 
     const precios = await loQuePuedeConLosPrecios(contexto, pedido.localId);
@@ -334,11 +386,22 @@ export const cambiarPedido = comando<EntradaCambiarPedido, { pedidoId: string; l
     const llegaEl = entrada.llega_el === undefined ? pedido.llegaEl : entrada.llega_el;
     const notas = entrada.notas === undefined ? pedido.notas : entrada.notas;
 
-    await contexto.sql`
-      update estook.pedido_de_compra
+    const [guardado] = await contexto.sql<{ version: string }[]>`
+      update estook.pedido_de_compra p
          set llega_el = ${llegaEl}::date, notas = ${notas}, actualizado_en = now()
-       where id = ${pedido.id}
+       where p.id = ${pedido.id}
+      returning to_char(p.actualizado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US') as version
     `;
+    const salida = {
+      pedidoId: pedido.id,
+      lineas: lineas.length,
+      version: guardado?.version ?? '',
+    };
+
+    // Un borrador se guarda solo a cada toque: de una misma persona, seguida, se apunta una vez.
+    if (pedido.estado === 'borrador' && (await sigueLaMismaPersona(contexto, pedido.id))) {
+      return salida;
+    }
 
     const organizacionId = laOrganizacionDeLaSesion(contexto);
     await contexto.sql`
@@ -369,9 +432,31 @@ export const cambiarPedido = comando<EntradaCambiarPedido, { pedidoId: string; l
       });
     }
 
-    return { pedidoId: pedido.id, lineas: lineas.length };
+    return salida;
   },
 });
+
+/** Cuánto dura «seguida»: rellenar un pedido son unos minutos. */
+const MINUTOS_SEGUIDOS = 10;
+
+/**
+ * Si lo último que se apuntó de este pedido es de quien lo está cambiando, y de hace un momento.
+ * Con el sistema, porque quien ayuda no lee el historial del local, y solo se mira esa línea.
+ */
+async function sigueLaMismaPersona(contexto: Contexto, pedidoId: string): Promise<boolean> {
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ sigue: boolean }[]>`
+      select a.accion = 'cambiar' and a.persona_id = ${contexto.personaId}::uuid
+             and a.ocurrido_en > now() - make_interval(mins => ${MINUTOS_SEGUIDOS}) as sigue
+        from estook.auditoria a
+       where a.entidad = 'pedido_de_compra' and a.entidad_id = ${pedidoId}
+       order by a.id desc
+       limit 1
+    `,
+  );
+  return filas[0]?.sigue === true;
+}
 
 // ── Mandarlo ─────────────────────────────────────────────────────────────────
 

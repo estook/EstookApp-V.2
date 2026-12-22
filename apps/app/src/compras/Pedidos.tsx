@@ -1,18 +1,34 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { puedeEditar } from '@estook/permisos';
-import { Aviso, Cargando } from '@estook/ui';
-import { usarAbiertoEnLaDireccion } from '../ganchos/usarAbiertoEnLaDireccion.ts';
+import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { Aviso, Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarLectura } from '../ganchos/usarLectura.ts';
-import { usarQueHacer } from '../ganchos/usarQueHacer.ts';
+import { EN_QUE_LOCAL, usarQueHacer } from '../ganchos/usarQueHacer.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { cuantosProductos, type ComprasDeHoy, type MisAlbaranes } from './contrato.ts';
 import { Bloque, BotonRedondo, Fila, Filas, MosaicoDe, Pastilla, VerTodo } from './piezas.tsx';
 import { UnaCompra } from './TodoLoComprado.tsx';
 import { usarPorPasos } from '../ganchos/usarPorPasos.ts';
+import { usarPedirA } from '../ganchos/usarPedirA.ts';
 
 /** Cuántas de las últimas se ven aquí: las de estos días. El resto, en «Ver todo». */
 const LAS_ULTIMAS = 5;
+
+type UnBorrador = ComprasDeHoy['borradores'][number];
+
+/** «Marcos lo está rellenando», «Marcos ya lo ha rellenado». Nulo si no se le ha pedido a nadie. */
+function quienLoRellena(b: UnBorrador | undefined): string | null {
+  const ayuda = b?.rellena;
+  if (ayuda === undefined || ayuda === null) return null;
+  return `${ayuda.quien} ${ayuda.terminada ? 'ya lo ha rellenado' : 'lo está rellenando'}`;
+}
+
+/** Mientras alguien lo rellena no toca enviarlo: la etiqueta sale cuando ya se puede. */
+function PorEnviar({ b }: { readonly b: UnBorrador | undefined }) {
+  if (b?.rellena !== undefined && b.rellena !== null && !b.rellena.terminada) return null;
+  return <Pastilla tono="atencion">Por enviar</Pastilla>;
+}
 
 /**
  * Compras · Pedidos (M7; así desde la 0199).
@@ -21,32 +37,48 @@ const LAS_ULTIMAS = 5;
  * Los dos botones —«Hacer un pedido» y «Registrar compra»— van arriba, en las tres pestañas
  * (`Compras.tsx`), y la lista entera de pedidos y compras, en «Ver todo».
  */
-export function Pedidos({ alPedirA }: { readonly alPedirA: (proveedorId: string) => void }) {
+export function Pedidos({ alElegirAQuien }: { readonly alElegirAQuien: () => void }) {
   const { permisos } = usarSesion();
   const puedeTocar = puedeEditar(permisos, 'app.almacen');
   // Recibir lo pedido es registrar la compra: quien ve sus precios (0199, apartado 21).
   const puedeRecibir = puedeTocar && puedeEditar(permisos, 'dato.precio_de_compra');
   const [parametros, ponerParametros] = useSearchParams();
   const { ir } = usarPorPasos();
-  const pedido = usarAbiertoEnLaDireccion('pedido');
+  const pedirA = usarPedirA();
+  /** El proveedor al que se le está abriendo su pedido. */
+  const [abriendo, setAbriendo] = useState<string | null>(null);
+  const [error, setError] = useState<ErrorDeLaApi | null>(null);
 
   usarQueHacer('nuevo', () => {
-    if (puedeTocar) alPedirA('');
+    if (puedeTocar) alElegirAQuien();
   });
 
+  async function pedir(proveedorId: string, porUnEnlace = false) {
+    setAbriendo(proveedorId);
+    setError(null);
+    setError(await pedirA(proveedorId, porUnEnlace));
+    setAbriendo(null);
+  }
+
   // `?pedir=<proveedor>`: «Hacer el pedido» desde Hoy, desde el Panel o desde la
-  // ficha del proveedor. Se abre una vez y se quita de la dirección, igual que
-  // `?hacer=`, para que recargar no lo vuelva a abrir.
-  const pedirA = parametros.get('pedir');
+  // ficha del proveedor. Abre su pedido, y el enlace no se queda en el historial: al
+  // volver se está donde se estaba.
+  const desdeFuera = parametros.get('pedir');
+  // Un aviso del móvil de otro local (0199): primero se va a ese local, y entonces se abre.
+  const cambiandoDeLocal = parametros.has(EN_QUE_LOCAL);
   useEffect(() => {
-    if (pedirA === null) return;
-    if (puedeTocar) alPedirA(pedirA);
+    if (desdeFuera === null || cambiandoDeLocal) return;
+    if (puedeTocar && desdeFuera !== '') {
+      void pedir(desdeFuera, true);
+      return;
+    }
     const limpios = new URLSearchParams(parametros);
     limpios.delete('pedir');
     ponerParametros(limpios, { replace: true });
+    if (puedeTocar) alElegirAQuien();
     // Se dispara por lo que se pide, no por la identidad de las funciones.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pedirA]);
+  }, [desdeFuera, cambiandoDeLocal]);
 
   const hoy = usarLectura<ComprasDeHoy>('compras_de_hoy');
   const ultimas = usarLectura<MisAlbaranes>('mis_albaranes', {
@@ -62,16 +94,21 @@ export function Pedidos({ alPedirA }: { readonly alPedirA: (proveedorId: string)
       </Aviso>
     );
   }
-  if (datos === undefined) return <Cargando que="tus compras" lineas={5} />;
+  if (datos === undefined || (desdeFuera !== null && error === null)) {
+    return <Cargando que={desdeFuera === null ? 'tus compras' : 'el pedido'} lineas={5} />;
+  }
 
   const tocaPedir = datos.tocaPedir.filter((t) => !t.yaPedido);
   // El borrador de quien toca hoy sale con su hora límite: aquí, los demás.
   const yaSalen = new Set(tocaPedir.map((t) => t.borradorId));
   const borradores = datos.borradores.filter((b) => !yaSalen.has(b.pedidoId));
+  const abrir = (pedidoId: string) => {
+    ir({ pedido: pedidoId });
+  };
   const deHoy = datos.llegan.filter((l) => l.atrasado || l.llegaEl <= datos.hoy);
   const deManana = datos.llegan.filter((l) => !deHoy.includes(l));
 
-  const loQueLlega = (cuales: ComprasDeHoy['llegan']) => (
+  const loQueLlega = (cuales: ComprasDeHoy['llegan'], esHoy: boolean) => (
     <Filas>
       {cuales.map((l) => (
         <li key={l.pedidoId}>
@@ -84,11 +121,21 @@ export function Pedidos({ alPedirA }: { readonly alPedirA: (proveedorId: string)
               ? {}
               : {
                   alPulsar: () => {
-                    pedido.abrir(l.pedidoId);
+                    abrir(l.pedidoId);
                   },
                 })}
           >
-            {puedeRecibir && (
+            {puedeRecibir && !esHoy && (
+              <BotonRedondo
+                aria-label={`Ver el pedido ${String(l.numero)} de ${l.proveedor}`}
+                onClick={() => {
+                  abrir(l.pedidoId);
+                }}
+              >
+                Ver
+              </BotonRedondo>
+            )}
+            {puedeRecibir && esHoy && (
               <BotonRedondo
                 aria-label={`Recibir el pedido ${String(l.numero)} de ${l.proveedor}`}
                 onClick={() => {
@@ -106,56 +153,70 @@ export function Pedidos({ alPedirA }: { readonly alPedirA: (proveedorId: string)
 
   return (
     <div className="flex flex-col gap-e4">
+      {error !== null && <ErrorEnCristiano error={error} />}
       <div className="grid items-stretch gap-e4 lg:grid-cols-2 [&>section]:min-w-0">
         <Bloque titulo="Toca pedir hoy">
           {tocaPedir.length === 0 && borradores.length === 0 ? (
             <p className="py-e2 text-cuerpo text-texto-suave">Hoy no toca pedir a nadie.</p>
           ) : (
             <Filas>
-              {tocaPedir.map((t) => (
-                <li key={t.proveedorId}>
-                  <Fila
-                    mosaico={<MosaicoDe nombre={t.proveedor} />}
-                    titulo={t.proveedor}
-                    debajo={[
-                      ...(t.pedirAntesDe === null ? [] : [`Antes de las ${t.pedirAntesDe}`]),
-                      `${t.pedirAntesDe === null ? 'Llega' : 'llega'} ${t.llegaCuando}`,
-                    ].join(' · ')}
-                    {...(t.borradorId !== null
-                      ? { etiquetas: <Pastilla tono="atencion">Sin enviar</Pastilla> }
-                      : t.productos === 0
-                        ? { etiquetas: <Pastilla tono="bien">No te falta nada</Pastilla> }
-                        : {})}
-                  >
-                    {puedeTocar && (
-                      <BotonRedondo
-                        aria-label={`${t.borradorId === null ? 'Pedir' : 'Abrir el pedido'} a ${t.proveedor}`}
-                        onClick={() => {
-                          if (t.borradorId === null) alPedirA(t.proveedorId);
-                          else pedido.abrir(t.borradorId);
-                        }}
-                      >
-                        {t.borradorId === null ? 'Pedir' : 'Abrir'}
-                      </BotonRedondo>
-                    )}
-                  </Fila>
-                </li>
-              ))}
+              {tocaPedir.map((t) => {
+                const suyo = datos.borradores.find((b) => b.pedidoId === t.borradorId);
+                const cuando = [
+                  ...(t.pedirAntesDe === null ? [] : [`Antes de las ${t.pedirAntesDe}`]),
+                  `${t.pedirAntesDe === null ? 'Llega' : 'llega'} ${t.llegaCuando}`,
+                ].join(' · ');
+                return (
+                  <li key={t.proveedorId}>
+                    <Fila
+                      mosaico={<MosaicoDe nombre={t.proveedor} />}
+                      titulo={t.proveedor}
+                      debajo={quienLoRellena(suyo) ?? cuando}
+                      {...(t.borradorId !== null
+                        ? { etiquetas: <PorEnviar b={suyo} /> }
+                        : t.productos === 0
+                          ? { etiquetas: <Pastilla tono="bien">No te falta nada</Pastilla> }
+                          : {})}
+                    >
+                      {puedeTocar && (
+                        <BotonRedondo
+                          aria-label={
+                            t.borradorId === null
+                              ? `Pedir a ${t.proveedor}`
+                              : `Seguir el pedido a ${t.proveedor}`
+                          }
+                          disabled={abriendo !== null}
+                          cargando={abriendo === t.proveedorId}
+                          onClick={() => {
+                            if (t.borradorId === null) void pedir(t.proveedorId);
+                            else abrir(t.borradorId);
+                          }}
+                        >
+                          {t.borradorId === null ? 'Pedir' : 'Seguir'}
+                        </BotonRedondo>
+                      )}
+                    </Fila>
+                  </li>
+                );
+              })}
               {borradores.map((b) => (
                 <li key={b.pedidoId}>
                   <Fila
                     mosaico={<MosaicoDe nombre={b.proveedor} />}
                     titulo={b.proveedor}
-                    debajo={`${cuantosProductos(b.lineas)}${b.quienLoHizo === null ? '' : ` · lo preparó ${b.quienLoHizo}`}`}
-                    etiquetas={<Pastilla tono="atencion">Sin enviar</Pastilla>}
+                    debajo={
+                      quienLoRellena(b) ??
+                      `${cuantosProductos(b.lineas)}${b.quienLoHizo === null ? '' : ` · lo empezó ${b.quienLoHizo}`}`
+                    }
+                    etiquetas={<PorEnviar b={b} />}
                   >
                     <BotonRedondo
-                      aria-label={`Abrir el pedido ${String(b.numero)} de ${b.proveedor}`}
+                      aria-label={`Seguir el pedido ${String(b.numero)} a ${b.proveedor}`}
                       onClick={() => {
-                        pedido.abrir(b.pedidoId);
+                        abrir(b.pedidoId);
                       }}
                     >
-                      Abrir
+                      Seguir
                     </BotonRedondo>
                   </Fila>
                 </li>
@@ -166,7 +227,7 @@ export function Pedidos({ alPedirA }: { readonly alPedirA: (proveedorId: string)
 
         <Bloque titulo="Llega hoy">
           {deHoy.length > 0 ? (
-            loQueLlega(deHoy)
+            loQueLlega(deHoy, true)
           ) : (
             <p className="py-e2 text-cuerpo text-texto-suave">
               Hoy no esperas nada.
@@ -181,7 +242,7 @@ export function Pedidos({ alPedirA }: { readonly alPedirA: (proveedorId: string)
               <h3 className="mb-[6px] mt-e4 text-secundario font-semibold text-texto-suave">
                 Mañana
               </h3>
-              {loQueLlega(deManana)}
+              {loQueLlega(deManana, false)}
             </>
           )}
         </Bloque>

@@ -1,9 +1,13 @@
 import { z } from 'zod';
+import { documentoDelPedido } from '@estook/documentos';
 import {
   comoSeLePide,
+  comoSeLlamaElDia,
   comoSePide,
   comoVaElMinimo,
   cuandoCae,
+  diaDeLaSemana,
+  fechaEnLetra,
   fechaOperativa,
   importeEstimado,
   masDias,
@@ -24,8 +28,9 @@ import {
   type EstadoDePedido,
 } from '../compras.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
+import { hacerElPdf, hechoEl, laMarcaDelLocal, type UnPdf } from '../documentos.ts';
 import { comoLista } from '../listas.ts';
-import { productosDelProveedor } from './almacen.ts';
+import { productosActivos, productosDelProveedor } from './almacen.ts';
 
 /**
  * Lo que Compras enseña de los pedidos (M7).
@@ -255,6 +260,17 @@ export interface LineaDelPedidoEnFicha {
   readonly importeCentimos?: number | null;
 }
 
+/** Uno de los productos que sirve ese proveedor, para añadirlo al pedido sin buscarlo (0199, 24). */
+export interface ProductoDelProveedor {
+  readonly productoId: string;
+  readonly producto: string;
+  readonly formato: string | null;
+  readonly factor: number;
+  readonly unidadDeUso: string;
+  readonly hayAhora: number;
+  readonly precioCentimos?: number | null;
+}
+
 export interface ProximoRepartoDicho {
   readonly llega: string;
   readonly llegaCuando: string;
@@ -282,6 +298,8 @@ export interface SalidaUnPedido {
     readonly quienLoRecibio: string | null;
     readonly canceladoEn: string | null;
     readonly motivoDeCancelacion: string | null;
+    /** Cambia a cada guardado: se manda al guardar, para no pisar lo de otra persona. */
+    readonly version: string;
   };
   readonly proveedor: {
     readonly id: string;
@@ -293,8 +311,13 @@ export interface SalidaUnPedido {
     readonly correo: string | null;
     readonly comoSePide: CanalDePedido | null;
     readonly comoSeLePide: string | null;
+    /** Solo a quien ve precios: con ellos la pantalla dice si llega al mínimo mientras se cambia. */
+    readonly minimoCentimos?: number | null;
+    readonly portesCentimos?: number | null;
   };
   readonly lineas: readonly LineaDelPedidoEnFicha[];
+  /** Lo que sirve ese proveedor. Vacío si el pedido ya no se puede cambiar. */
+  readonly susProductos: readonly ProductoDelProveedor[];
   /** El pedido escrito, listo para WhatsApp o para el correo. Sin precios. */
   readonly texto: string;
   readonly asunto: string;
@@ -340,6 +363,7 @@ export const unPedido = consulta<{ pedido_id: string }, SalidaUnPedido>({
         quien_recibio: string | null;
         cancelado_en: string | null;
         motivo: string | null;
+        version: string;
         local: string;
       }[]
     >`
@@ -352,7 +376,8 @@ export const unPedido = consulta<{ pedido_id: string }, SalidaUnPedido>({
              to_char(p.recibido_en, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as recibido_en,
              recibio.nombre as quien_recibio,
              to_char(p.cancelado_en, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as cancelado_en,
-             p.motivo_de_cancelacion as motivo, l.nombre as local
+             p.motivo_de_cancelacion as motivo, l.nombre as local,
+             to_char(p.actualizado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US') as version
         from estook.pedido_de_compra p
         join estook.local l on l.id = p.local_id
         left join estook.persona hizo on hizo.id = p.creado_por
@@ -436,6 +461,16 @@ export const unPedido = consulta<{ pedido_id: string }, SalidaUnPedido>({
         : linea;
     });
 
+    const mandaPedidos = await puedeEnviar(contexto, localId);
+    const tocaAlmacen = await puedeTocarAlmacen(contexto, localId);
+    // Los mismos que deja cambiar `cambiar_pedido`: un borrador, o uno enviado si lo lleva él.
+    const sePuedeCambiar =
+      tocaAlmacen &&
+      (pedido.estado === 'borrador' || (pedido.estado === 'enviado' && mandaPedidos));
+    const susProductos = sePuedeCambiar
+      ? await loQueSirve(contexto, localId, proveedor, reloj.jornada, precios.ver)
+      : [];
+
     const albaranes = await contexto.sql<
       { id: string; fecha: string; numero: string | null; con_incidencias: boolean }[]
     >`
@@ -485,6 +520,7 @@ export const unPedido = consulta<{ pedido_id: string }, SalidaUnPedido>({
         quienLoRecibio: pedido.quien_recibio,
         canceladoEn: pedido.cancelado_en,
         motivoDeCancelacion: pedido.motivo,
+        version: pedido.version,
       },
       proveedor: {
         id: proveedor.id,
@@ -496,8 +532,15 @@ export const unPedido = consulta<{ pedido_id: string }, SalidaUnPedido>({
         comoSePide: proveedor.comoSePide,
         comoSeLePide:
           proveedor.dias.length === 0 ? null : comoSeLePide(proveedor.plazo, proveedor.horaLimite),
+        ...(precios.ver
+          ? {
+              minimoCentimos: proveedor.minimoCentimos,
+              portesCentimos: proveedor.portesCentimos,
+            }
+          : {}),
       },
       lineas: enFicha,
+      susProductos,
       texto,
       asunto: `Pedido ${pedido.numero} · ${pedido.local}`,
       proximoReparto:
@@ -526,9 +569,103 @@ export const unPedido = consulta<{ pedido_id: string }, SalidaUnPedido>({
         : {}),
       hoy: reloj.hoy,
       puedeVerPrecios: precios.ver,
-      puedeEnviar: await puedeEnviar(contexto, localId),
-      puedeTocar: await puedeTocarAlmacen(contexto, localId),
+      puedeEnviar: mandaPedidos,
+      puedeTocar: tocaAlmacen,
     };
+  },
+});
+
+/** Lo que cabe en la página: un mayorista con más no se elige mirando, se busca. */
+const TOPE_DE_LO_QUE_SIRVE = 300;
+
+/** Los productos que se le compran a un proveedor: los suyos, y los que tienen precio con él. */
+async function loQueSirve(
+  contexto: Contexto,
+  localId: string,
+  proveedor: { readonly id: string; readonly esEjemplo: boolean },
+  jornada: string,
+  conPrecios: boolean,
+): Promise<ProductoDelProveedor[]> {
+  const filas = await contexto.sql<
+    {
+      id: string;
+      nombre: string;
+      formato: string | null;
+      factor: string;
+      unidad_de_uso: string;
+      hay: string;
+      precio: string | null;
+    }[]
+  >`
+    select p.id::text as id, p.nombre, p.formato, p.factor::text as factor,
+           p.unidad_de_uso::text as unidad_de_uso, coalesce(e.cantidad, 0)::text as hay,
+           case when ${conPrecios}::boolean then coalesce(
+             (select pp.precio_centimos from estook.precio_pactado pp
+               where pp.producto_id = p.id and pp.proveedor_id = ${proveedor.id}
+                 and pp.anulado_en is null
+                 and (pp.hasta is null or pp.hasta >= ${jornada}::date)
+               limit 1),
+             (select pr.precio_centimos from estook.precio_de_producto pr
+               where pr.producto_id = p.id and pr.proveedor_id = ${proveedor.id}
+                 and pr.hasta is null
+               limit 1)
+           ) end::text as precio
+      from estook.producto p
+      left join estook.existencias e on e.producto_id = p.id
+     where p.local_id = ${localId} and p.activo
+       and (not p.es_ejemplo or ${proveedor.esEjemplo}::boolean)
+       and (p.proveedor_id = ${proveedor.id} or exists (
+             select 1 from estook.precio_de_producto pr
+              where pr.producto_id = p.id and pr.proveedor_id = ${proveedor.id} and pr.hasta is null
+           ))
+     order by p.nombre
+     limit ${TOPE_DE_LO_QUE_SIRVE}
+  `;
+  return filas.map((f) => ({
+    productoId: f.id,
+    producto: f.nombre,
+    formato: f.formato,
+    factor: Number(f.factor),
+    unidadDeUso: f.unidad_de_uso,
+    hayAhora: Number(f.hay),
+    ...(conPrecios ? { precioCentimos: f.precio === null ? null : Number(f.precio) } : {}),
+  }));
+}
+
+/**
+ * El pedido en PDF, para mandárselo a quien no tiene WhatsApp ni correo, o imprimirlo (0199, 24).
+ * **Sin un precio**, como el mensaje: es lo que lee el proveedor.
+ */
+export const pedidoEnPdf = consulta<{ pedido_id: string }, UnPdf>({
+  nombre: 'pedido_en_pdf',
+  entrada: z.object({ pedido_id: z.string().uuid() }).strict(),
+  exige: 'accion.enviar_pedidos',
+
+  async ejecutar(contexto, entrada) {
+    const { pedido, proveedor, lineas } = await unPedido.ejecutar(contexto, entrada);
+    if (lineas.length === 0) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        campos: ['lineas'],
+        porque: 'Este pedido está vacío: añade lo que quieres pedir.',
+      });
+    }
+    const marca = await laMarcaDelLocal(contexto, elLocal(contexto));
+    const html = documentoDelPedido({
+      marca,
+      hechoEl: hechoEl(contexto.ahora, marca.zonaHoraria),
+      numero: pedido.numero,
+      proveedor: proveedor.nombre,
+      llega:
+        pedido.llegaEl === null
+          ? null
+          : `${comoSeLlamaElDia(diaDeLaSemana(fechaOperativa(pedido.llegaEl)))} ${fechaEnLetra(fechaOperativa(pedido.llegaEl))}`,
+      notas: pedido.notas,
+      lineas: lineas.map((l) => ({ producto: l.producto, cantidad: l.comoSePide, nota: l.nota })),
+    });
+    return hacerElPdf(contexto, html, {
+      nombre: `pedido-${String(pedido.numero)}.pdf`,
+      pie: `Pedido ${String(pedido.numero)} · ${marca.nombreDelLocal}`,
+    });
   },
 });
 
@@ -720,6 +857,8 @@ export interface SalidaComprasDeHoy {
     readonly proveedor: string;
     readonly lineas: number;
     readonly quienLoHizo: string | null;
+    /** A quién se le ha pedido que lo rellene, y si ya ha terminado. */
+    readonly rellena: { readonly quien: string; readonly terminada: boolean } | null;
   }[];
   readonly puedeEnviar: boolean;
   /** Lo siguiente que llega después de mañana: es lo que se dice cuando hoy no llega nada. */
@@ -768,52 +907,77 @@ export const comprasDeHoy = consulta<Record<string, never>, SalidaComprasDeHoy>(
         proveedor_id: string;
         lineas: number;
         quien: string | null;
+        lo_rellena: string | null;
+        rellenado: boolean | null;
       }[]
     >`
       select p.id, p.numero, pv.nombre as proveedor, p.proveedor_id,
              (select count(*)::int from estook.linea_de_pedido l where l.pedido_id = p.id) as lineas,
-             pe.nombre as quien
+             pe.nombre as quien, ayuda.nombre as lo_rellena, ayuda.terminada as rellenado
         from estook.pedido_de_compra p
         join estook.proveedor pv on pv.id = p.proveedor_id
         left join estook.persona pe on pe.id = p.creado_por
+        -- Con dos personas a la vez, la que sigue con él: es la que hace esperar.
+        left join lateral (
+          select coalesce(q.nombre, 'Alguien del equipo') as nombre,
+                 i.terminada_en is not null as terminada
+            from estook.invitacion_a_pedido i
+            left join estook.persona q on q.id = i.persona_id
+           where i.pedido_id = p.id
+           order by i.terminada_en is not null, i.invitada_en desc
+           limit 1
+        ) ayuda on true
        where p.local_id = ${localId} and p.estado = 'borrador' and not p.es_ejemplo
        order by p.creado_en desc
        limit 30
     `;
 
-    const proveedores = await contexto.sql<{ id: string }[]>`
-      select id from estook.proveedor
+    // **Una lectura para todos**, y no tres por proveedor (22-dic): con muchos que reparten el mismo
+    // día, la primera pantalla de Compras tardaba segundos.
+    const proveedores = await contexto.sql<
+      { id: string; nombre: string; dias: number[]; plazo: number; hora_limite: string | null }[]
+    >`
+      select id, nombre, dias_de_reparto::int[] as dias, plazo_de_entrega::int as plazo,
+             to_char(hora_limite, 'HH24:MI') as hora_limite
+        from estook.proveedor
        where local_id = ${localId} and activo and not es_ejemplo
          and cardinality(dias_de_reparto) > 0
        order by nombre
     `;
+    const deHoy = proveedores.flatMap((p) => {
+      const reparto = suProximoReparto(
+        { dias: p.dias, plazo: p.plazo, horaLimite: p.hora_limite },
+        reloj,
+      );
+      return reparto === null || reparto.pedirEl !== reloj.hoy ? [] : [{ ...p, reparto }];
+    });
 
-    const tocaPedir: SalidaComprasDeHoy['tocaPedir'][number][] = [];
-    for (const { id } of proveedores) {
-      const proveedor = await elProveedor(contexto, id);
-      const reparto = suProximoReparto(proveedor, reloj);
-      if (reparto === null || reparto.pedirEl !== reloj.hoy) continue;
-
-      // ¿Ya hay un pedido mandado que llega a ese reparto? Entonces no toca.
-      const mandados = await contexto.sql<{ cuantos: number }[]>`
-        select count(*)::int as cuantos from estook.pedido_de_compra
-         where proveedor_id = ${id} and estado = 'enviado' and llega_el = ${reparto.llega}::date
-      `;
-      const productos = (await productosDelProveedor(contexto, localId, id)).filter(
-        (p) => p.sugerencia !== null && !p.esEjemplo,
-      ).length;
-
-      tocaPedir.push({
-        proveedorId: id,
-        proveedor: proveedor.nombre,
-        pedirAntesDe: reparto.pedirAntesDe,
-        llega: reparto.llega,
-        llegaCuando: cuandoCae(reparto.llega, reloj.hoy),
-        productos,
-        borradorId: borradores.find((b) => b.proveedor_id === id)?.id ?? null,
-        yaPedido: (mandados[0]?.cuantos ?? 0) > 0,
-      });
+    // Los que ya tienen un pedido enviado para ese reparto: no toca otra vez.
+    const mandados =
+      deHoy.length === 0
+        ? []
+        : await contexto.sql<{ proveedor_id: string; llega_el: string }[]>`
+            select distinct proveedor_id, to_char(llega_el, 'YYYY-MM-DD') as llega_el
+              from estook.pedido_de_compra
+             where local_id = ${localId} and estado = 'enviado' and llega_el >= ${reloj.hoy}::date
+          `;
+    const yaMandados = new Set(mandados.map((m) => `${m.proveedor_id} ${m.llega_el}`));
+    const loQueFalta = new Map<string, number>();
+    for (const p of deHoy.length === 0 ? [] : await productosActivos(contexto, localId)) {
+      if (p.sugerencia === null || p.proveedorId === null) continue;
+      loQueFalta.set(p.proveedorId, (loQueFalta.get(p.proveedorId) ?? 0) + 1);
     }
+
+    const tocaPedir: SalidaComprasDeHoy['tocaPedir'] = deHoy.map((p) => ({
+      proveedorId: p.id,
+      proveedor: p.nombre,
+      pedirAntesDe: p.reparto.pedirAntesDe,
+      llega: p.reparto.llega,
+      llegaCuando: cuandoCae(p.reparto.llega, reloj.hoy),
+      productos: loQueFalta.get(p.id) ?? 0,
+      borradorId: borradores.find((b) => b.proveedor_id === p.id)?.id ?? null,
+      yaPedido: yaMandados.has(`${p.id} ${p.reparto.llega}`),
+    }));
 
     return {
       hoy: reloj.hoy,
@@ -833,6 +997,8 @@ export const comprasDeHoy = consulta<Record<string, never>, SalidaComprasDeHoy>(
         proveedor: b.proveedor,
         lineas: b.lineas,
         quienLoHizo: b.quien,
+        rellena:
+          b.lo_rellena === null ? null : { quien: b.lo_rellena, terminada: b.rellenado === true },
       })),
       puedeEnviar: await puedeEnviar(contexto, localId),
       proximo:

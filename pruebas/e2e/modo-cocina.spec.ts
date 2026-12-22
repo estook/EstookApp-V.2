@@ -282,6 +282,74 @@ test('con el modo cocina, registrar una compra a mano también se toca con guant
   expect(fallos, JSON.stringify(fallos, null, 2)).toEqual([]);
 });
 
+/** El pedido (0199, 24), abierto por quien lo envía, con sus tres puntos, y por el cocinero al que se lo piden. */
+test('con el modo cocina, el pedido también se toca con guantes', async ({
+  page,
+  request,
+}, info) => {
+  const rosa = await tokenDe(request, ROSA);
+  const { proveedorId } = await ejecutarEnLaApi<{ proveedorId: string }>(
+    request,
+    rosa,
+    'crear_proveedor',
+    { nombre: `Frutas ${unico(info)}`, whatsapp: '612345678', dias_de_reparto: [1, 3, 5] },
+  );
+  for (const [nombre, minimo] of [
+    ['Tomate', 5],
+    ['Cebolla', null],
+  ] as const) {
+    await ejecutarEnLaApi(request, rosa, 'crear_producto', {
+      nombre: `${nombre} ${unico(info)}`,
+      formato: 'Caja 5 kg',
+      factor: 5,
+      unidad_de_uso: 'kg',
+      proveedor_id: proveedorId,
+      precio_centimos: 980,
+      minimo,
+    });
+  }
+  const { pedidoId } = await ejecutarEnLaApi<{ pedidoId: string }>(request, rosa, 'crear_pedido', {
+    proveedor_id: proveedorId,
+    con_la_sugerencia: true,
+  });
+  const ayuda = await request.get(`${API}/v1/consultas/ayuda_con_el_pedido?pedido_id=${pedidoId}`, {
+    headers: { authorization: `Bearer ${rosa}` },
+  });
+  const { datos } = (await ayuda.json()) as {
+    datos: { aQuien: { personaId: string; nombre: string }[] };
+  };
+  await ejecutarEnLaApi(request, rosa, 'pedir_ayuda_con_el_pedido', {
+    pedido_id: pedidoId,
+    personas: [datos.aQuien.find((q) => q.nombre === 'Marcos')?.personaId ?? ''],
+  });
+
+  const bien = async () => {
+    await page.waitForLoadState('networkidle');
+    const fallos = (await loQueNoCumple(page)).filter((f) => f.alto > 0);
+    expect(fallos, JSON.stringify(fallos, null, 2)).toEqual([]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      'se sale por los lados',
+    ).toBeLessThanOrEqual(1);
+  };
+  await entrarConElModoPuesto(page, ROSA);
+  await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos?pedido=${pedidoId}`);
+  await expect(page.getByRole('button', { name: 'Enviar el pedido' })).toBeVisible();
+  await bien();
+  for (const boton of ['Más opciones', 'Que lo rellene otro', 'Enviar el pedido']) {
+    await page.getByRole('button', { name: boton }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await bien();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+
+  await entrarConElModoPuesto(page);
+  await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos?pedido=${pedidoId}`);
+  await expect(page.getByRole('button', { name: 'Listo, avisar a Rosa' })).toBeVisible();
+  await bien();
+});
+
 /**
  * Con la foto (0199, apartado 21): las hojas, la revisión fila a fila y el desplegable de «En
  * Estook», con guantes. Lo que lee Fogón se pone aquí, para no gastar ni depender de él.

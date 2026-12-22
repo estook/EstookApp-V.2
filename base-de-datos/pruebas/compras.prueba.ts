@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cuandoCae, fechaEnElLocal, masDias } from '@estook/dominio';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
+import { pdfDeMentira } from '../../servidor/infraestructura/pdf.ts';
 import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
 
 /**
@@ -19,6 +20,7 @@ import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.
  * ciclo, y cada paso parte del anterior.
  */
 let base: BaseDePrueba;
+const elPdf = pdfDeMentira();
 let api: ApiDePrueba;
 
 const ROSA = 'rosa@ejemplo.estook.com'; // gerente de Bar Centro
@@ -36,7 +38,7 @@ const manana = masDias(hoy, 1);
 
 beforeAll(async () => {
   base = await levantarBase();
-  api = montarLaApi(base.bd);
+  api = montarLaApi(base.bd, { pdf: elPdf });
   rosa = await api.entrar(ROSA);
   marcos = await api.entrar(MARCOS);
   sara = await api.entrar(SARA);
@@ -259,6 +261,88 @@ describe('un pedido recorre el ciclo, y el inventario cuadra', () => {
     expect('totalCentimos' in deMarcos).toBe(false);
     expect('minimo' in deMarcos).toBe(false);
     expect('precioCentimos' in (deMarcos.lineas[0] ?? {})).toBe(false);
+  });
+
+  it('«Pedir» abre el que está a medias, y no empieza otro para el mismo proveedor (0199, 24)', async () => {
+    const otraVez = losDatos<{ pedidoId: string; yaEstaba: boolean }>(
+      await api.ejecutar(rosa, 'crear_pedido', { proveedor_id: makro, con_la_sugerencia: true }),
+    );
+    expect(otraVez).toMatchObject({ pedidoId, yaEstaba: true });
+  });
+
+  it('trae lo que sirve ese proveedor, para añadirlo sin buscarlo; al cocinero, sin precio', async () => {
+    const suyos = async (token: string) =>
+      losDatos<{ susProductos: Record<string, unknown>[] }>(
+        await api.consultar(token, 'un_pedido', { pedido_id: pedidoId }),
+      ).susProductos.find((p) => p['productoId'] === aceite);
+    expect(await suyos(rosa)).toMatchObject({ hayAhora: 2, precioCentimos: 4_250 });
+    const elDeMarcos = await suyos(marcos);
+    expect(elDeMarcos).toMatchObject({ hayAhora: 2 });
+    expect('precioCentimos' in (elDeMarcos ?? {})).toBe(false);
+  });
+
+  it('se guarda solo sin pisar a nadie: con una versión vieja, dice que ha cambiado', async () => {
+    const leido = async (token: string) =>
+      losDatos<{ pedido: { version: string }; lineas: { cantidad: number }[] }>(
+        await api.consultar(token, 'un_pedido', { pedido_id: pedidoId }),
+      );
+    const cambia = (token: string, cantidad: number, version: string) =>
+      api.ejecutar(token, 'cambiar_pedido', {
+        pedido_id: pedidoId,
+        lineas: [{ producto_id: aceite, cantidad }],
+        version,
+      });
+    const antes = (await leido(rosa)).pedido.version;
+    // Marcos guarda primero; Rosa tenía abierto el de antes.
+    losDatos(await cambia(marcos, 3, antes));
+    expect(elFallo(await cambia(rosa, 7, antes))).toBe('lo_cambio_otra_persona');
+    const ahora = await leido(rosa);
+    expect(ahora.lineas[0]?.cantidad).toBe(3);
+
+    // Con la nueva, sí; y la que devuelve sirve para la siguiente, sin volver a leer.
+    const { version } = losDatos<{ version: string }>(await cambia(rosa, 4, ahora.pedido.version));
+    losDatos(await cambia(rosa, 5, version));
+    losDatos(await cambia(rosa, 6, (await leido(rosa)).pedido.version));
+
+    // Y guardarse solo no llena el historial: seguidos, de la misma persona, se apunta una vez.
+    const apuntes = await comoDuena<{ nombre: string }>(
+      `select p.nombre from estook.auditoria a join estook.persona p on p.id = a.persona_id
+        where a.entidad = 'pedido_de_compra' and a.entidad_id = $1 and a.accion = 'cambiar'
+          and a.despues ? 'lineas'
+        order by a.id`,
+      [pedidoId],
+    );
+    expect(apuntes.map((a) => a.nombre)).toEqual(['Marcos', 'Rosa']);
+  });
+
+  it('se ve quién lo está rellenando, y a quién se le puede pedir, con su puesto', async () => {
+    const hoy = losDatos<{ borradores: { pedidoId: string; rellena: unknown }[] }>(
+      await api.consultar(rosa, 'compras_de_hoy'),
+    );
+    expect(hoy.borradores.find((b) => b.pedidoId === pedidoId)?.rellena).toEqual({
+      quien: 'Marcos',
+      terminada: false,
+    });
+    const ayuda = losDatos<{ aQuien: Record<string, unknown>[] }>(
+      await api.consultar(rosa, 'ayuda_con_el_pedido', { pedido_id: pedidoId }),
+    );
+    expect(ayuda.aQuien.find((q) => q['nombre'] === 'Marcos')).toMatchObject({
+      puesto: expect.stringMatching(/cocin/i) as string,
+      trabajando: false,
+    });
+  });
+
+  it('en PDF, para quien no tiene WhatsApp ni correo: sin un precio', async () => {
+    const pdf = losDatos<{ nombre: string }>(
+      await api.consultar(rosa, 'pedido_en_pdf', { pedido_id: pedidoId }),
+    );
+    expect(pdf.nombre).toMatch(/^pedido-\d+\.pdf$/);
+    const impreso = elPdf.hechos.at(-1)?.html ?? '';
+    expect(impreso).toContain('Aceite');
+    expect(impreso).not.toContain('€');
+    expect(elFallo(await api.consultar(marcos, 'pedido_en_pdf', { pedido_id: pedidoId }))).toBe(
+      'sin_permiso',
+    );
   });
 
   it('el cocinero, invitado, lo rellena; mandarlo pide su propio permiso', async () => {

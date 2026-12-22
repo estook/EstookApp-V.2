@@ -161,7 +161,7 @@ async function loQueNoSeLee(page: Page): Promise<readonly TextoQueNoSeLee[]> {
       if (razon < minimo) {
         fallos.push({
           texto: suyo.slice(0, 40),
-          donde: `${elemento.tagName.toLowerCase()}.${elemento.className.slice(0, 70)}`,
+          donde: `${elemento.tagName.toLowerCase()}.${(elemento.getAttribute('class') ?? '').slice(0, 70)}`,
           razon: Math.floor(razon * 100) / 100,
           minimo,
         });

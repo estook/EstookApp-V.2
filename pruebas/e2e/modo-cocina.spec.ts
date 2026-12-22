@@ -177,7 +177,7 @@ async function loQueNoCumple(page: Page): Promise<readonly Incumplimiento[]> {
             (elemento.textContent.trim().slice(0, 40) === ''
               ? elemento.tagName.toLowerCase()
               : elemento.textContent.trim().slice(0, 40)),
-          donde: `${elemento.tagName.toLowerCase()}.${elemento.className.slice(0, 80)}`,
+          donde: `${elemento.tagName.toLowerCase()}.${(elemento.getAttribute('class') ?? '').slice(0, 80)}`,
           alto: Math.floor(caja.height),
           ancho: Math.floor(caja.width),
           contraste: razon === null ? null : Math.floor(razon * 10) / 10,
@@ -220,7 +220,7 @@ for (const [pantalla, correo] of [
         .slice(0, 8)
         .map(
           (el) =>
-            `${el.tagName.toLowerCase()}.${el.className.slice(0, 70)} → ${Math.ceil(el.getBoundingClientRect().right)} px`,
+            `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').slice(0, 70)} → ${Math.ceil(el.getBoundingClientRect().right)} px`,
         );
     });
     expect(loQueSeSale, 'la pantalla se sale por los lados').toEqual([]);
@@ -282,6 +282,58 @@ test('con el modo cocina, registrar una compra a mano también se toca con guant
 
   const fallos = await loQueNoCumple(page);
   expect(fallos, JSON.stringify(fallos, null, 2)).toEqual([]);
+});
+
+/**
+ * Con la letra grande, un proveedor de nombre largo ensanchaba la columna más que la pantalla del
+ * móvil más pequeño. Solo se veía con datos: vacía, cabía.
+ */
+test('con el modo cocina, Facturas cabe a 320 con un proveedor de nombre largo', async ({
+  page,
+  request,
+}, info) => {
+  const token = await tokenDe(request, ROSA);
+  const tienda = `Bebidas y Destilados del Norte ${unico(info)}`;
+  const { proveedorId } = await ejecutarEnLaApi<{ proveedorId: string }>(
+    request,
+    token,
+    'crear_proveedor',
+    { nombre: tienda },
+  );
+  const { productoId } = await ejecutarEnLaApi<{ productoId: string }>(
+    request,
+    token,
+    'crear_producto',
+    { nombre: `Barril ${unico(info)}`, formato: 'Barril', factor: 1, unidad_de_uso: 'ud' },
+  );
+  const llega = () =>
+    ejecutarEnLaApi<{ albaranId: string }>(request, token, 'recibir_albaran', {
+      proveedor_id: proveedorId,
+      numero: unico(info),
+      lineas: [{ producto_id: productoId, formatos: 3, precio_centimos: 1_098_765 }],
+    });
+  // Una que espera su factura y otra que ya la tiene, y no cuadra.
+  const { albaranId } = await llega();
+  await llega();
+  await ejecutarEnLaApi(request, token, 'registrar_factura', {
+    proveedor_id: proveedorId,
+    tipo: 'factura',
+    numero: `F-2026-${unico(info)}`,
+    fecha: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(
+      new Date(Date.now()),
+    ),
+    base_centimos: 4_098_765,
+    albaranes: [albaranId],
+  });
+  await entrarConElModoPuesto(page, ROSA);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/facturas`);
+  await expect(page.getByRole('button', { name: tienda })).toHaveCount(2);
+  const hastaDonde = () =>
+    page
+      .locator('main section')
+      .evaluateAll((todas) => Math.max(...todas.map((s) => s.getBoundingClientRect().right)));
+  await expect.poll(hastaDonde).toBeLessThanOrEqual(320);
 });
 
 /** El pedido (0199, 24), abierto por quien lo envía, con sus tres puntos, y por el cocinero al que se lo piden. */

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { puedeEditar } from '@estook/permisos';
-import { Aviso, Cargando, EstadoVacio } from '@estook/ui';
+import { Aviso, Cargando, EstadoVacio, clases } from '@estook/ui';
 import { IconoDocumento } from '@estook/iconos';
 import { usarAbiertoEnLaDireccion } from '../ganchos/usarAbiertoEnLaDireccion.ts';
 import { usarLectura } from '../ganchos/usarLectura.ts';
@@ -57,7 +57,13 @@ export function Facturas() {
           Vuelve a intentarlo dentro de un momento.
         </Aviso>
       ) : (
-        <div className={esperan.length > 0 ? 'grid items-start gap-[14px] lg:grid-cols-2' : 'grid'}>
+        // Las columnas, al ancho que hay: un proveedor de nombre largo no ensancha la pantalla.
+        <div
+          className={clases(
+            'grid grid-cols-[minmax(0,1fr)] items-start gap-[14px]',
+            esperan.length > 0 && 'lg:grid-cols-2',
+          )}
+        >
           {esperan.length > 0 && (
             <Bloque titulo="Sin factura todavía" junto="sin IVA">
               <Filas>

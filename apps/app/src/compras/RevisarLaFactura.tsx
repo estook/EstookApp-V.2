@@ -163,7 +163,7 @@ export function RevisarLaFactura({
       {error !== null && <ErrorEnCristiano error={error} />}
       <div
         className={clases(
-          'grid items-start gap-e5',
+          'grid grid-cols-[minmax(0,1fr)] items-start gap-e5',
           conHoja && 'lg:grid-cols-[286px_minmax(0,1fr)]',
         )}
       >

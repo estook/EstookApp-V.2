@@ -415,7 +415,9 @@ export function Fila({
 }) {
   const escrito = (
     <>
-      <b className="block text-cuerpo font-semibold leading-snug">{titulo}</b>
+      <b className="block text-cuerpo font-semibold leading-snug [overflow-wrap:anywhere]">
+        {titulo}
+      </b>
       {debajo !== undefined && (
         <small className="block text-secundario leading-snug tabular-nums text-texto-tenue">
           {debajo}

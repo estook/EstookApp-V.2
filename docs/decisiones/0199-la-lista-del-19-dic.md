@@ -873,9 +873,14 @@ tarde o sin apuntar, y se cuenta al cerrar, con todo ya registrado. Ninguno de l
 
 ### Lo que se propone
 
-**A · «¿Ya estaba hecho?», al quitar y al anular** (Estook TPV)
+**A · «¿Ya estaba hecho?», al quitar y al anular** (Estook TPV; [la maqueta](../maquetas/lo-que-no-cuadra-ya-estaba-hecho.html), por aprobar)
 
-- **En la misma hoja del motivo**, sin un paso más y ya contestado: si salió, sí; si espera a «Marcha», no se pregunta; en marcha, «No».
+- **Si ya salió, no se pregunta**: se dice que baja como merma. Con la cocina en papel, la pregunta viene sin contestar.
+- **Los motivos de siempre, en botones**, también al quitar. «Era de otra mesa» no es merma: se apunta en la buena y baja cuando se cobra. «Se fueron
+  sin pagar» marca todo.
+- **Una bebida sin abrir** no baja: «Vuelve sin abrir». El motivo nuevo en Mermas: **«Hecho y no cobrado»**.
+
+- **En la misma hoja del motivo**, sin un paso más: en marcha, viene en «No»; si espera a «Marcha», no se pregunta.
 - **Al anular una mesa**, solo si hay algo mandado: la lista con lo que salió ya marcado, y se toca lo que cambie.
 - **Un menú** pregunta por sus platos de dentro. Lo ya cobrado no se toca.
 - Lo hecho va a **merma con su motivo propio**, con lo elegido al pedir y **aunque el almacén diga que no queda**. Lo mismo, al cambiar un plato.

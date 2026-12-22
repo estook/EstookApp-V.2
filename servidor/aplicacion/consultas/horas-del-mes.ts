@@ -89,7 +89,7 @@ export function lasSemanasDelMes(
   hasta: string,
 ): { readonly desde: string; readonly hasta: string }[] {
   const semanas: { desde: string; hasta: string }[] = [];
-  for (let dia = desde; dia <= hasta; ) {
+  for (let dia = desde; dia <= hasta;) {
     const deLaSemana = new Date(aMediodia(dia)).getUTCDay();
     const domingo = masDias(dia, deLaSemana === 0 ? 0 : 7 - deLaSemana);
     const fin = domingo < hasta ? domingo : hasta;

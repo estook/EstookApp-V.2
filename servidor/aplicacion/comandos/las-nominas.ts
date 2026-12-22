@@ -58,7 +58,6 @@ async function quePuedaLlevarSusNominas(
   }
 }
 
-
 // ═══ Leer las nóminas con Fogón ═══════════════════════════════════════════════
 
 /** Las páginas de texto de una vez: una plantilla de cuarenta cabe de sobra. */
@@ -535,7 +534,12 @@ export const guardarUnaNomina = comando<
     `;
 
     // **Y a la persona, su aviso** (Richi, 24-nov: a los empleados, por la app y al móvil).
-    const avisada = await avisarDeSuNomina(contexto, entrada.persona_id, organizacionId, entrada.mes);
+    const avisada = await avisarDeSuNomina(
+      contexto,
+      entrada.persona_id,
+      organizacionId,
+      entrada.mes,
+    );
 
     return { documentoId, avisada };
   },

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { almacenEnMemoria } from '../../servidor/infraestructura/almacen.ts';
 import { lasSemanasDelMes } from '../../servidor/aplicacion/consultas/horas-del-mes.ts';
@@ -100,14 +101,8 @@ async function aprobadas(personaId: string, desde: string, hasta: string): Promi
 async function ultimoAviso(personaId: string): Promise<string | undefined> {
   const [aviso] = await comoDuena<{ titulo: string }>(
     `select titulo from estook.aviso where persona_id = $1 and tipo like 'vacaciones.%'
-      order by actualizado_en desc nulls last, creado_en desc limit 1`,
+      order by creado_en desc limit 1`,
     [personaId],
-  ).catch(async () =>
-    comoDuena<{ titulo: string }>(
-      `select titulo from estook.aviso where persona_id = $1 and tipo like 'vacaciones.%'
-        order by creado_en desc limit 1`,
-      [personaId],
-    ),
   );
   return aviso?.titulo;
 }
@@ -191,9 +186,7 @@ describe('cambiar unas vacaciones ya aprobadas', () => {
 
   it('si prefiere seguir con las suyas, no cambia nada', async () => {
     const id = await aprobadas(marcosId, '2027-05-03', '2027-05-09');
-    losDatos(
-      await api.ejecutar(rosa, 'cambiar_vacaciones', { solicitud_id: id, que: 'anular' }),
-    );
+    losDatos(await api.ejecutar(rosa, 'cambiar_vacaciones', { solicitud_id: id, que: 'anular' }));
     expect(await ultimoAviso(marcosId)).toContain('te pide anular');
     losDatos(
       await api.ejecutar(marcos, 'contestar_la_propuesta', {
@@ -326,9 +319,7 @@ describe('una petición que se negocia', () => {
 
     // Quien la propone puede dejarla, y la petición vuelve a estar por contestar.
     losDatos(await proponer('2027-03-22', '2027-03-24'));
-    losDatos(
-      await api.ejecutar(rosa, 'cambiar_vacaciones', { solicitud_id: id, que: 'dejarlo' }),
-    );
+    losDatos(await api.ejecutar(rosa, 'cambiar_vacaciones', { solicitud_id: id, que: 'dejarlo' }));
     const equipo = losDatos<{
       pendientes: { id: string; pasos: { que: string; esSuyo: boolean }[] }[];
     }>(await api.consultar(rosa, 'las_vacaciones_del_equipo', {}));
@@ -453,7 +444,10 @@ describe('las nóminas de todo el equipo', () => {
     expect(await deNoviembre()).toMatchObject({ faltan: [saraId], noLlevan: [] });
     expect(
       elFallo(
-        await api.ejecutar(sara, 'poner_quien_lleva_nomina', { persona_id: marcosId, lleva: false }),
+        await api.ejecutar(sara, 'poner_quien_lleva_nomina', {
+          persona_id: marcosId,
+          lleva: false,
+        }),
       ),
     ).toBe('sin_permiso');
   });
@@ -471,8 +465,10 @@ describe('las horas del mes', () => {
   }
   const fichar = (personaId: string, dia: string, entra: string, sale: string | null) =>
     comoDuena(
-      `insert into estook.fichaje (persona_id, local_id, fecha_operativa, entro_en, salio_en)
-       values ($1, $2, $3, $4, $5)`,
+      `insert into estook.fichaje (persona_id, local_id, fecha_operativa, entro_en, salio_en,
+                                   entro_sin_donde, salio_sin_donde)
+       values ($1, $2, $3, $4, $5::timestamptz, 'aparato_del_local',
+               case when $5::timestamptz is null then null else 'aparato_del_local' end)`,
       [personaId, centro, dia, `${dia}T${entra}:00Z`, sale === null ? null : `${dia}T${sale}:00Z`],
     );
   const deNoviembre = async (sesion: string, consulta: string) =>
@@ -548,10 +544,58 @@ describe('las horas del mes', () => {
   });
 
   it('en Fichajes, las vacaciones tampoco se deben', async () => {
+    await comoDuena(`delete from estook.fichaje where persona_id = $1 and salio_en is null`, [
+      saraId,
+    ]);
     const lo = losDatos<{ filas: { personaId: string; frenteAlContrato: number | null }[] }>(
       await api.consultar(rosa, 'resumen_del_equipo', { desde: '2026-11-01', hasta: '2026-11-30' }),
     );
     const suya = lo.filas.find((f) => f.personaId === saraId);
-    expect(suya?.frenteAlContrato).toBeGreaterThan(-4000);
+    // Lo mismo que dice el resumen del mes.
+    expect(suya?.frenteAlContrato).toBe(-3313);
+  });
+});
+
+describe('la API nueva, antes de migrar (lección 225)', () => {
+  it('sin la 0180, pedir, contestar y las nóminas van como siempre', async () => {
+    await base.bd.exec(
+      await readFile(
+        new URL('../migraciones/0180_equipo_vacaciones_y_nominas.revertir.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+    const id = losDatos<{ solicitudId: string }>(
+      await api.ejecutar(sara, 'pedir_vacaciones', { desde: '2027-11-08', hasta: '2027-11-09' }),
+    ).solicitudId;
+    losDatos(
+      await api.ejecutar(rosa, 'responder_vacaciones', { solicitud_id: id, respuesta: 'aprobar' }),
+    );
+    const mias = losDatos<{ solicitudes: { id: string; estado: string; pasos: unknown[] }[] }>(
+      await api.consultar(sara, 'mis_vacaciones', {}),
+    );
+    expect(mias.solicitudes.find((s) => s.id === id)).toMatchObject({
+      estado: 'aprobada',
+      pasos: [],
+    });
+    losDatos(await api.consultar(rosa, 'las_vacaciones_del_equipo', {}));
+    losDatos(await api.consultar(rosa, 'las_nominas_del_equipo', {}));
+    losDatos(await api.consultar(rosa, 'las_horas_del_mes', {}));
+    losDatos(
+      await api.ejecutar(rosa, 'guardar_una_nomina', {
+        persona_id: saraId,
+        mes: '2026-10',
+        fichero: { mime: 'application/pdf', base64: UN_PDF },
+      }),
+    );
+    // Lo nuevo dice que falta, sin romperse.
+    expect(
+      elFallo(
+        await api.ejecutar(rosa, 'cambiar_vacaciones', {
+          solicitud_id: id,
+          que: 'anular',
+          de_acuerdo: true,
+        }),
+      ),
+    ).toBe('todavia_no_disponible');
   });
 });

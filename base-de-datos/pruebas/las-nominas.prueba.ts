@@ -105,6 +105,8 @@ beforeAll(async () => {
   marcosId = await idDe(MARCOS);
   rosaId = await idDe(ROSA);
 
+  await comoDuena(`update estook.membresia set desde = '2024-03-12'`);
+
   // Sara con su DNI en la ficha; Marcos con ficha y sin DNI.
   losDatos(
     await api.ejecutar(rosa, 'guardar_la_ficha_del_trabajador', {
@@ -145,8 +147,8 @@ describe('Fogón lee las nóminas del mes y Estook las reparte', () => {
     expect(leidas.nominas[0]?.mes).toBe('2026-10');
     expect(leidas.nominas[0]?.netoCentimos).toBe(151_234);
 
-    // A la pantalla, la gente sin su DNI, y sin Rosa (no se sube a sí misma).
-    expect(leidas.personas.map((p) => p['personaId'])).not.toContain(rosaId);
+    // A la pantalla, la gente sin su DNI; y Rosa, que también puede subir la suya (0204).
+    expect(leidas.personas.map((p) => p['personaId'])).toContain(rosaId);
     expect(leidas.personas.every((p) => !('dni' in p))).toBe(true);
 
     // Al modelo no le llega nadie del equipo: solo lo que ponen las páginas.
@@ -249,15 +251,15 @@ describe('cada nómina, en su ficha', () => {
   });
 
   it('a quien manda más no se le sube, y lo que no es un PDF no se guarda', async () => {
-    expect(
-      elFallo(
-        await api.ejecutar(rosa, 'guardar_una_nomina', {
-          persona_id: rosaId,
-          mes: '2026-10',
-          fichero: { mime: 'application/pdf', base64: UN_PDF.toString('base64') },
-        }),
-      ),
-    ).toBe('sin_permiso');
+    const suPuesto = `update estook.membresia set rol = $2 where persona_id = $1`;
+    await comoDuena(suPuesto, [marcosId, 'gerente']);
+    const alQueManda = await api.ejecutar(rosa, 'guardar_una_nomina', {
+      persona_id: marcosId,
+      mes: '2026-10',
+      fichero: { mime: 'application/pdf', base64: UN_PDF.toString('base64') },
+    });
+    await comoDuena(suPuesto, [marcosId, 'cocinero']);
+    expect(elFallo(alQueManda)).toBe('sin_permiso');
     expect(
       elFallo(
         await api.ejecutar(rosa, 'guardar_una_nomina', {
@@ -283,7 +285,8 @@ describe('Equipo › Nóminas', () => {
     expect(lo.mesPropuesto).toBe('2026-10');
     const octubre = lo.meses.find((m) => m.mes === '2026-10');
     expect(octubre?.nominas.map((n) => n.personaId)).toEqual([saraId]);
-    expect(octubre?.faltan.map((p) => p.personaId)).toEqual([marcosId]);
+    // También quien no tiene la ficha rellena y ella misma (0204).
+    expect(octubre?.faltan.map((p) => p.personaId)).toEqual([marcosId, rosaId]);
   });
 
   it('un camarero no ve las nóminas del equipo', async () => {

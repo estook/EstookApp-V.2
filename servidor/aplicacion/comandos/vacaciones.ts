@@ -303,8 +303,7 @@ export const responderVacaciones = comando<EntradaResponderVacaciones, { estado:
       `;
     }
     await apuntarElPaso(contexto, s.id, {
-      que:
-        estado === 'aprobada' ? 'aprueba' : estado === 'rechazada' ? 'rechaza' : 'propone',
+      que: estado === 'aprobada' ? 'aprueba' : estado === 'rechazada' ? 'rechaza' : 'propone',
       ...(estado === 'contrapropuesta' && entrada.desde !== undefined && entrada.hasta !== undefined
         ? { desde: entrada.desde, hasta: entrada.hasta }
         : {}),

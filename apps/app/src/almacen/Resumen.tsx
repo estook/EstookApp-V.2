@@ -648,7 +648,7 @@ function ComprasDeHoyEnHoy() {
         <p className="text-secundario text-texto-suave">
           Hoy no llega nada y no toca pedirle a nadie.
           {datos.borradores.length > 0
-            ? ` Hay ${datos.borradores.length === 1 ? 'un borrador' : `${datos.borradores.length} borradores`} sin mandar.`
+            ? ` Hay ${datos.borradores.length === 1 ? 'un pedido' : `${datos.borradores.length} pedidos`} por enviar.`
             : ''}
         </p>
       ) : (
@@ -699,7 +699,7 @@ function ComprasDeHoyEnHoy() {
                     );
                   }}
                 >
-                  {t.borradorId === null ? 'Hacer el pedido' : 'Seguir el borrador'}
+                  {t.borradorId === null ? 'Hacer el pedido' : 'Seguir el pedido'}
                 </Boton>
               )}
             </li>

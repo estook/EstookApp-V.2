@@ -92,7 +92,7 @@ test('a quien manda le llega lo que rellena su equipo, y tocarlo lleva al pedido
   await suyo.click();
 
   await expect(page).toHaveURL(new RegExp(`pedido=${pedidoId}`));
-  await expect(page.getByRole('dialog', { name: new RegExp(`· ${proveedor}$`) })).toBeVisible();
+  await expect(page.getByRole('region', { name: `Pedido a ${proveedor}` })).toBeVisible();
 });
 
 test('pedir ayuda: al cocinero le llega al momento, y avisa con «Listo»', async ({
@@ -117,13 +117,12 @@ test('pedir ayuda: al cocinero le llega al momento, y avisa con «Listo»', asyn
   // Rosa le pide ayuda a Marcos desde el pedido.
   await entrarEnLaApp(page, ROSA);
   await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos?pedido=${pedidoId}`);
-  const ficha = page.getByRole('dialog', { name: new RegExp(`· ${proveedor}$`) });
-  await ficha.getByRole('button', { name: 'Pedir ayuda' }).click();
-  const elegir = page.getByRole('dialog', { name: 'Pedir ayuda con el pedido' });
-  await elegir.getByLabel('Marcos').check();
-  await elegir.getByRole('button', { name: 'Pedírselo' }).click();
+  const ficha = page.getByRole('region', { name: `Pedido a ${proveedor}` });
+  await ficha.getByRole('button', { name: 'Que lo rellene otro' }).click();
+  const elegir = page.getByRole('dialog', { name: '¿Quién lo rellena?' });
+  await elegir.getByRole('button', { name: /^Marcos/ }).click();
   await expect(elegir).toBeHidden();
-  await expect(ficha.getByText('Marcos · rellenando')).toBeVisible();
+  await expect(ficha.getByText('Marcos lo está rellenando')).toBeVisible();
 
   // A Marcos le llega a la campana, y desde ella llega al pedido.
   const deMarcos = await browser.newContext({ viewport: page.viewportSize() });
@@ -136,17 +135,15 @@ test('pedir ayuda: al cocinero le llega al momento, y avisa con «Listo»', asyn
         name: new RegExp(`Rosa te pide que rellenes el pedido a ${proveedor}`),
       })
       .click();
-    const suFicha = suPagina.getByRole('dialog', { name: new RegExp(`· ${proveedor}$`) });
+    const suFicha = suPagina.getByRole('region', { name: `Pedido a ${proveedor}` });
     await expect(suFicha.getByText('Rosa te ha pedido que lo rellenes')).toBeVisible();
     await suFicha.getByRole('button', { name: 'Listo, avisar a Rosa' }).click();
-    await expect(suFicha.getByText(/Ya avisaste a Rosa/)).toBeVisible();
+    await expect(suFicha.getByText('Rosa ya lo sabe')).toBeVisible();
   } finally {
     await deMarcos.close();
   }
 
-  // Y a Rosa le llega que ya lo puede mandar: cierra el pedido y mira la campana.
-  await page.keyboard.press('Escape');
-  await expect(ficha).toBeHidden();
+  // Y a Rosa le llega que ya lo puede enviar: mira la campana.
   const campana = await abrirLaCampana(page);
   await expect(
     campana.getByRole('button', {

@@ -143,7 +143,7 @@ export const ajustarElPedidoConFogon = comando<
     }
     if (pedido.estado !== 'borrador') {
       throw new FalloDeAplicacion('faltan_datos', {
-        porque: 'Ese pedido ya está mandado: Fogón solo ajusta los que están en borrador.',
+        porque: 'Ese pedido ya se ha enviado: Fogón solo ajusta los que están por enviar.',
       });
     }
 

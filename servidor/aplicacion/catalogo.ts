@@ -237,7 +237,13 @@ import { conciliarFactura, registrarFactura } from './comandos/facturas.ts';
 import { dejarDePactar, pactarPrecio } from './comandos/pactado.ts';
 import { congelar, descongelar, quitarLote } from './comandos/lotes.ts';
 import { guardarPreciosConIva, quitarIvaALosPrecios } from './comandos/precios-con-iva.ts';
-import { comprasDeHoy, misPedidos, sugerenciaDePedido, unPedido } from './consultas/pedidos.ts';
+import {
+  comprasDeHoy,
+  misPedidos,
+  pedidoEnPdf,
+  sugerenciaDePedido,
+  unPedido,
+} from './consultas/pedidos.ts';
 import {
   misAlbaranes,
   misFacturas,
@@ -859,6 +865,7 @@ export const catalogo = {
     [unPedido.nombre]: unPedido,
     [sugerenciaDePedido.nombre]: sugerenciaDePedido,
     [comprasDeHoy.nombre]: comprasDeHoy,
+    [pedidoEnPdf.nombre]: pedidoEnPdf,
     [aQuienSeCompra.nombre]: aQuienSeCompra,
     [loDeSiempre.nombre]: loDeSiempre,
     [misAlbaranes.nombre]: misAlbaranes,

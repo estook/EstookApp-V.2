@@ -1,10 +1,17 @@
-import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import {
+  useEffect,
+  useState,
+  type AnchorHTMLAttributes,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { centimos, enEuros } from '@estook/dominio';
 import { aCentimos, clases, inicialesDe } from '@estook/ui';
 import {
   IconoAnadir,
   IconoAtras,
+  IconoBorrar,
   IconoBuscar,
   IconoEscanear,
   IconoFlechaDerecha,
@@ -47,8 +54,11 @@ function colorDelNombre(nombre: string): ColorDeMosaico {
 export function MosaicoDe({
   nombre,
   color,
+  grande = false,
   children,
 }: {
+  /** El de la cabecera del pedido: 42 px en el móvil y 48 en el ordenador. */
+  readonly grande?: boolean;
   /** Con nombre, sus iniciales; si no, el icono que venga dentro. */
   readonly nombre?: string;
   readonly color?: ColorDeMosaico;
@@ -58,7 +68,12 @@ export function MosaicoDe({
   return (
     <span
       aria-hidden
-      className="grid size-10 shrink-0 place-items-center rounded-[13px] text-[0.875rem] font-extrabold text-white"
+      className={clases(
+        'grid shrink-0 place-items-center font-extrabold text-white',
+        grande
+          ? 'size-[42px] rounded-[14px] text-[0.9375rem] lg:size-[48px] lg:rounded-[16px]'
+          : 'size-10 rounded-[13px] text-[0.875rem]',
+      )}
       style={{ background: DEGRADADOS[suyo] }}
     >
       {children ?? inicialesDe(nombre ?? '')}
@@ -67,6 +82,43 @@ export function MosaicoDe({
 }
 
 // ── Los botones ──────────────────────────────────────────────────────────────
+
+type TonoRedondo = 'principal' | 'secundario' | 'texto' | 'peligro';
+
+function comoRedondo(tono: TonoRedondo, chico: boolean, ancho: boolean): string {
+  return clases(
+    // El icono no se encoge para que quepa el texto (lección 357).
+    'inline-flex select-none items-center justify-center gap-e2 whitespace-nowrap rounded-redondo border font-semibold [&>svg]:shrink-0',
+    'text-[0.90625rem] transition-[background-color,box-shadow,filter] duration-[--rapido]',
+    'disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none',
+    chico ? 'min-h-toque px-e4' : 'min-h-[46px] px-[18px] [[data-cocina=si]_&]:min-h-toque',
+    ancho && 'w-full',
+    tono === 'principal' &&
+      'border-transparent bg-naranja text-sobre-naranja shadow-[0_12px_24px_-14px_var(--color-naranja)] [background-image:linear-gradient(180deg,rgb(255_255_255/0.17),transparent)] hover:brightness-95',
+    tono === 'secundario' && 'border-borde-fuerte/60 bg-superficie text-texto hover:bg-fondo',
+    tono === 'texto' &&
+      clases('border-transparent bg-transparent hover:bg-borde/40', NARANJA_DE_TEXTO),
+    tono === 'peligro' && 'border-mal/40 bg-superficie text-mal hover:bg-mal-suave',
+  );
+}
+
+/** Un enlace que se ve como un botón: abre WhatsApp o el correo, y eso solo lo hace un enlace. */
+export function EnlaceRedondo({
+  tono = 'secundario',
+  icono,
+  children,
+  ...resto
+}: {
+  readonly tono?: TonoRedondo;
+  readonly icono?: ReactNode;
+} & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className'>) {
+  return (
+    <a className={comoRedondo(tono, false, true)} {...resto}>
+      {icono}
+      {children}
+    </a>
+  );
+}
 
 export function BotonRedondo({
   tono = 'secundario',
@@ -78,7 +130,7 @@ export function BotonRedondo({
   disabled,
   ...resto
 }: {
-  readonly tono?: 'principal' | 'secundario' | 'texto';
+  readonly tono?: TonoRedondo;
   readonly chico?: boolean;
   readonly ancho?: boolean;
   readonly cargando?: boolean;
@@ -89,19 +141,7 @@ export function BotonRedondo({
       type="button"
       disabled={disabled === true || cargando}
       aria-busy={cargando || undefined}
-      className={clases(
-        // El icono no se encoge para que quepa el texto (lección 357).
-        'inline-flex select-none items-center justify-center gap-e2 whitespace-nowrap rounded-redondo border font-semibold [&>svg]:shrink-0',
-        'text-[0.90625rem] transition-[background-color,box-shadow,filter] duration-[--rapido]',
-        'disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none',
-        chico ? 'min-h-toque px-e4' : 'min-h-[46px] px-[18px] [[data-cocina=si]_&]:min-h-toque',
-        ancho && 'w-full',
-        tono === 'principal' &&
-          'border-transparent bg-naranja text-sobre-naranja shadow-[0_12px_24px_-14px_var(--color-naranja)] [background-image:linear-gradient(180deg,rgb(255_255_255/0.17),transparent)] hover:brightness-95',
-        tono === 'secundario' && 'border-borde-fuerte/60 bg-superficie text-texto hover:bg-fondo',
-        tono === 'texto' &&
-          clases('border-transparent bg-transparent hover:bg-borde/40', NARANJA_DE_TEXTO),
-      )}
+      className={comoRedondo(tono, chico, ancho)}
       {...resto}
     >
       {icono}
@@ -253,6 +293,7 @@ export function Opcion({
   mosaico,
   titulo,
   debajo,
+  aLaDerecha,
   principal = false,
   ocupada = false,
   disabled = false,
@@ -261,6 +302,8 @@ export function Opcion({
   readonly mosaico: ReactNode;
   readonly titulo: string;
   readonly debajo?: ReactNode;
+  /** En vez de la flecha: «Toca hoy», o lo que hace al tocarla. */
+  readonly aLaDerecha?: ReactNode;
   readonly principal?: boolean;
   readonly ocupada?: boolean;
   readonly disabled?: boolean;
@@ -273,7 +316,7 @@ export function Opcion({
       disabled={disabled || ocupada}
       aria-busy={ocupada || undefined}
       className={clases(
-        'flex w-full items-center gap-[14px] rounded-[20px] border px-e4 py-[13px] text-left [box-shadow:var(--sombra-tarjeta)]',
+        'ms-0! flex w-full items-center gap-[14px] rounded-[20px] border px-e4 py-[13px] text-left [box-shadow:var(--sombra-tarjeta)]',
         'transition-colors duration-[--rapido] hover:border-naranja disabled:opacity-60',
         principal
           ? 'border-[color-mix(in_srgb,var(--color-naranja)_40%,var(--color-borde))] [background:linear-gradient(100deg,color-mix(in_srgb,var(--color-naranja)_13%,var(--color-superficie)),var(--color-superficie)_62%)]'
@@ -287,9 +330,11 @@ export function Opcion({
           <small className="block text-[0.84375rem] leading-snug text-texto-tenue">{debajo}</small>
         )}
       </span>
-      <span aria-hidden className="shrink-0 text-texto-tenue">
-        <IconoFlechaDerecha size={20} />
-      </span>
+      {aLaDerecha ?? (
+        <span aria-hidden className="shrink-0 text-texto-tenue">
+          <IconoFlechaDerecha size={20} />
+        </span>
+      )}
     </button>
   );
 }
@@ -356,6 +401,7 @@ export function Fila({
   debajo,
   etiquetas,
   alPulsar,
+  alTocarElTexto,
   children,
 }: {
   readonly mosaico?: ReactNode;
@@ -363,22 +409,38 @@ export function Fila({
   readonly debajo?: ReactNode;
   readonly etiquetas?: ReactNode;
   readonly alPulsar?: () => void;
+  /** Se toca lo escrito, y lo de la derecha hace lo suyo: con guantes, un enlace suelto no se acierta. */
+  readonly alTocarElTexto?: { readonly que: string; readonly hacer: () => void };
   readonly children?: ReactNode;
 }) {
+  const escrito = (
+    <>
+      <b className="block text-cuerpo font-semibold leading-snug">{titulo}</b>
+      {debajo !== undefined && (
+        <small className="block text-secundario leading-snug tabular-nums text-texto-tenue">
+          {debajo}
+        </small>
+      )}
+      {etiquetas !== undefined && (
+        <span className="mt-[6px] flex flex-wrap gap-e1 empty:hidden">{etiquetas}</span>
+      )}
+    </>
+  );
   const dentro = (
     <>
       {mosaico}
-      <span className="min-w-0 flex-1">
-        <b className="block text-cuerpo font-semibold leading-snug">{titulo}</b>
-        {debajo !== undefined && (
-          <small className="block text-secundario leading-snug tabular-nums text-texto-tenue">
-            {debajo}
-          </small>
-        )}
-        {etiquetas !== undefined && (
-          <span className="mt-[6px] flex flex-wrap gap-e1 empty:hidden">{etiquetas}</span>
-        )}
-      </span>
+      {alTocarElTexto === undefined ? (
+        <span className="min-w-0 flex-1">{escrito}</span>
+      ) : (
+        <button
+          type="button"
+          title={alTocarElTexto.que}
+          onClick={alTocarElTexto.hacer}
+          className="group min-h-toque min-w-0 flex-1 text-left"
+        >
+          {escrito}
+        </button>
+      )}
       {children}
     </>
   );
@@ -439,6 +501,7 @@ export function Contador({
   de,
   valor,
   alCambiar,
+  alQuitar,
   disabled = false,
 }: {
   /** Para quien no lo ve: «Cuántos de Leche entera». */
@@ -446,8 +509,11 @@ export function Contador({
   /** Nulo: sin decir todavía. */
   readonly valor: number | null;
   readonly alCambiar: (valor: number | null) => void;
+  /** Con él, el «−» del último es una papelera: quita el producto (el pedido, 0199). */
+  readonly alQuitar?: { readonly etiqueta: string; readonly hacer: () => void };
   readonly disabled?: boolean;
 }) {
+  const quita = alQuitar !== undefined && (valor ?? 0) <= 1 ? alQuitar : null;
   const [tecleando, setTecleando] = useState<string | null>(null);
   const boton =
     'grid size-toque shrink-0 place-items-center rounded-redondo disabled:opacity-40 hover:bg-borde/50';
@@ -463,14 +529,15 @@ export function Contador({
     >
       <button
         type="button"
-        aria-label="Uno menos"
-        disabled={disabled || (valor ?? 0) <= 0}
+        aria-label={quita?.etiqueta ?? 'Uno menos'}
+        disabled={disabled || (quita === null && (valor ?? 0) <= 0)}
         onClick={() => {
-          mover(-1);
+          if (quita === null) mover(-1);
+          else quita.hacer();
         }}
         className={clases(boton, NARANJA_DE_TEXTO)}
       >
-        <IconoQuitar size={18} />
+        {quita === null ? <IconoQuitar size={18} /> : <IconoBorrar size={18} />}
       </button>
       <input
         aria-label={de}
@@ -571,6 +638,33 @@ export function CajaDeTexto({
         <span className="shrink-0 pr-[10px] text-cuerpo">{detras}</span>
       )}
     </label>
+  );
+}
+
+/** Una caja para escribir una frase o dos. */
+export function CajaLarga({
+  etiqueta,
+  ejemplo,
+  valor,
+  alCambiar,
+}: {
+  readonly etiqueta: string;
+  readonly ejemplo: string;
+  readonly valor: string;
+  readonly alCambiar: (valor: string) => void;
+}) {
+  return (
+    <textarea
+      aria-label={etiqueta}
+      placeholder={ejemplo}
+      rows={3}
+      maxLength={400}
+      value={valor}
+      onChange={(e) => {
+        alCambiar(e.currentTarget.value);
+      }}
+      className="w-full rounded-grande border border-borde-fuerte/60 bg-superficie px-[14px] py-[12px] text-cuerpo text-texto placeholder:text-texto-tenue focus:border-naranja"
+    />
   );
 }
 

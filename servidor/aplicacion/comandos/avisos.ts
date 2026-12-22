@@ -187,7 +187,7 @@ export const pedirAyudaConElPedido = comando<
     const pedido = await elPedidoBloqueado(contexto, entrada.pedido_id);
     if (pedido.estado !== 'borrador') {
       throw new FalloDeAplicacion('ya_hecho', {
-        porque: 'Ese pedido ya no está en borrador: ya no hay nada que rellenar.',
+        porque: 'Ese pedido ya se ha enviado o cancelado: no hay nada que rellenar.',
       });
     }
 
@@ -259,7 +259,7 @@ export const heTerminadoElPedido = comando<{ pedido_id: string }, { avisado: str
     const pedido = await elPedidoBloqueado(contexto, entrada.pedido_id);
     if (pedido.estado !== 'borrador') {
       throw new FalloDeAplicacion('ya_hecho', {
-        porque: 'Ese pedido ya se ha mandado o cancelado: no hace falta avisar.',
+        porque: 'Ese pedido ya se ha enviado o cancelado: no hace falta avisar.',
       });
     }
 

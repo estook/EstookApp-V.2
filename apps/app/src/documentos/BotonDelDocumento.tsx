@@ -56,11 +56,19 @@ function descargar(fichero: File): void {
 }
 
 /** Si este aparato sabe mandar un fichero a otra app (el móvil, y algunos ordenadores). */
-function sabeCompartir(fichero: File): boolean {
+export function sabeCompartir(fichero: File): boolean {
   const compartir = navigator as Navigator & {
     canShare?: (datos: { files: File[] }) => boolean;
   };
   return typeof compartir.canShare === 'function' && compartir.canShare({ files: [fichero] });
+}
+
+export async function compartirElDocumento(fichero: File): Promise<void> {
+  try {
+    await navigator.share({ files: [fichero], title: fichero.name });
+  } catch {
+    // Quien cierra la hoja de compartir no quiere nada, y no es un error.
+  }
 }
 
 export function BotonDelDocumento({
@@ -97,14 +105,6 @@ export function BotonDelDocumento({
     setListo(fichero);
   }
 
-  async function compartir(fichero: File) {
-    try {
-      await navigator.share({ files: [fichero], title: fichero.name });
-    } catch {
-      // Quien cierra la hoja de compartir no quiere nada, y no es un error.
-    }
-  }
-
   return (
     <div className="flex flex-col gap-e2">
       <div>
@@ -129,7 +129,7 @@ export function BotonDelDocumento({
             <Boton
               tono="texto"
               onClick={() => {
-                void compartir(listo);
+                void compartirElDocumento(listo);
               }}
             >
               Compartir

@@ -640,11 +640,15 @@ test('Fogón revisa y prepara: la revisión, el horario, la reseña y el pedido'
     lineas: [{ producto_id: productoId, cantidad: 1 }],
   });
   await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos?pedido=${pedidoId}`);
-  await page
-    .getByRole('textbox', { name: 'Dímelo rápido' })
-    .fill('El sábado tenemos una boda de 60');
-  await page.getByRole('button', { name: 'Ajustar · 2 créditos' }).click();
-  await expect(page.getByText('Más gente el sábado.')).toBeVisible({ timeout: 15_000 });
-  await page.getByRole('button', { name: 'Ponerlo en el pedido' }).click();
-  await expect(page.getByText('Hecho: revísalo y guarda')).toBeVisible();
+  // Un botón, lo que pasa y ya están cambiadas, con su porqué y con «Deshacer» (0199, 24).
+  await page.getByRole('button', { name: 'Ajustar con Fogón' }).click();
+  await expect(page.getByText(/2 créditos/)).toBeVisible();
+  await page.getByRole('textbox', { name: 'Qué cambia' }).fill('El sábado tenemos una boda de 60');
+  await page.getByRole('button', { name: 'Ajustar', exact: true }).click();
+  const loDeFogon = page.getByRole('region', { name: 'Lo que ha cambiado Fogón' });
+  await expect(loDeFogon.getByText('Más gente el sábado.')).toBeVisible({ timeout: 15_000 });
+  const harina = page.getByRole('textbox', { name: 'Cuántos de Harina' });
+  await expect(harina).not.toHaveValue('1');
+  await loDeFogon.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(harina).toHaveValue('1');
 });

@@ -9,7 +9,8 @@ import {
 } from '@estook/dominio';
 import { LO_QUE_PIDE_EL_AVISO, type Permiso } from '@estook/permisos';
 import { dondeEsta, quienesPuedenRecibir } from '../avisos.ts';
-import { consulta, FalloDeAplicacion } from '../contrato.ts';
+import { elRelojDelLocal } from '../compras.ts';
+import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { suAmplitud } from '../jerarquia.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
 
@@ -267,11 +268,46 @@ export interface SalidaAyudaConElPedido {
   /** Si quien mira puede pedir ayuda: puede mandarlo y está en borrador. */
   readonly puedePedirAyuda: boolean;
   /** A quién se le puede pedir: quien lleva el almacén en el local, menos uno mismo. */
-  readonly aQuien: readonly PersonaDelEquipo[];
+  readonly aQuien: readonly (PersonaDelEquipo & {
+    /** «Cocinero», «Gerente»: su puesto en el local. */
+    readonly puesto: string;
+    /** Ha fichado y sigue dentro. Falso también si quien mira no puede ver sus fichajes. */
+    readonly trabajando: boolean;
+    /** Si hoy entra más tarde, a qué hora: «17:00». */
+    readonly entraALas: string | null;
+  })[];
   /** A quién ya se le ha pedido, y si ha terminado. */
   readonly invitados: readonly (PersonaDelEquipo & { readonly terminada: boolean })[];
   /** Si a quien mira le han pedido ayuda con este pedido: quién, y si ya terminó. */
   readonly aMi: { readonly quien: string; readonly terminada: boolean } | null;
+}
+
+/** De cada persona del local, si está dentro y, si hoy entra más tarde, a qué hora. */
+async function quienTrabajaAhora(
+  contexto: Contexto,
+  localId: string,
+): Promise<
+  readonly {
+    readonly persona_id: string;
+    readonly dentro: boolean;
+    readonly entra: string | null;
+  }[]
+> {
+  const reloj = await elRelojDelLocal(contexto, localId);
+  return contexto.sql<{ persona_id: string; dentro: boolean; entra: string | null }[]>`
+    select persona_id::text as persona_id, bool_or(dentro) as dentro, min(entra) as entra
+      from (
+        select f.persona_id, true as dentro, null::text as entra
+          from estook.fichaje f
+         where f.local_id = ${localId}::uuid and f.salio_en is null
+        union all
+        select tp.persona_id, false, to_char(tp.entra, 'HH24:MI')
+          from estook.turno_publicado tp
+         where tp.local_id = ${localId}::uuid and tp.dia = ${reloj.jornada}::date
+           and tp.tipo = 'trabajo' and to_char(tp.entra, 'HH24:MI') > ${reloj.hora}
+      ) x
+     group by persona_id
+  `;
 }
 
 export const ayudaConElPedido = consulta<{ pedido_id: string }, SalidaAyudaConElPedido>({
@@ -314,13 +350,43 @@ export const ayudaConElPedido = consulta<{ pedido_id: string }, SalidaAyudaConEl
       : [];
     const nombres = new Map(delEquipo.map((q) => [q.personaId, q.nombre] as const));
 
+    // Quién está trabajando, con lo que ya puede ver quien pregunta: sus fichajes los guarda la base.
+    const ahora = delEquipo.length === 0 ? [] : await quienTrabajaAhora(contexto, pedido.local_id);
+    const deCada = new Map(ahora.map((a) => [a.persona_id, a] as const));
+    const puestos = new Map(
+      delEquipo.length === 0
+        ? []
+        : (
+            await contexto.sql<{ codigo: string; nombre: string }[]>`
+              select codigo::text as codigo, nombre from estook.rol
+            `
+          ).map((r) => [r.codigo, r.nombre] as const),
+    );
+
     const mia = invitaciones.find((i) => i.persona_id === contexto.personaId);
     return {
       puedePedirAyuda,
+      // Primero quien está en el local, y de ellos quien está más cerca de la cámara.
       aQuien: delEquipo
         .filter((q) => q.personaId !== contexto.personaId)
-        .map((q) => ({ personaId: q.personaId, nombre: q.nombre }))
-        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+        .map((q) => ({
+          personaId: q.personaId,
+          nombre: q.nombre,
+          puesto: puestos.get(q.rol) ?? '',
+          trabajando: deCada.get(q.personaId)?.dentro === true,
+          entraALas:
+            deCada.get(q.personaId)?.dentro === true
+              ? null
+              : (deCada.get(q.personaId)?.entra ?? null),
+          amplitud: q.amplitud,
+        }))
+        .sort(
+          (a, b) =>
+            Number(b.trabajando) - Number(a.trabajando) ||
+            a.amplitud - b.amplitud ||
+            a.nombre.localeCompare(b.nombre, 'es'),
+        )
+        .map(({ amplitud: _, ...q }) => q),
       invitados: invitaciones.map((i) => ({
         personaId: i.persona_id,
         nombre: i.nombre ?? nombres.get(i.persona_id) ?? 'Alguien del equipo',

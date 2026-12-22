@@ -714,7 +714,7 @@ la lee también la cocina: sin ella, el almacén le diría que falta lo que ya e
 **El efecto rebote, mirado**: el Panel, «Lo que te falta», la campana, el resumen de la mañana, el Calendario, el buscador, el chat, Fogón (consultas
 y sugerencias), los botones rápidos y la puesta en marcha.
 
-### Por aprobar: el pedido, en una sola página
+### La maqueta del pedido, en una sola página (aprobada el 21-dic)
 
 [La maqueta](../maquetas/compras-el-pedido.html), en ordenador y en móvil. Es la entrega 5 (apartado 14), **más sencilla que la aprobada el 20-dic**:
 
@@ -734,4 +734,37 @@ y sugerencias), los botones rápidos y la puesta en marcha.
 **Lo que decidió la IA** (se puede cambiar): el mensaje del chat va a nombre de quien invita; quien no está en el chat del local recibe solo el aviso;
 «Seguir» en vez de «Abrir» y «Por enviar» en vez de «Sin enviar», en la maqueta; y quitar la elección entre la IA y a mano.
 
-**No se programa hasta que Richi la apruebe.** Hasta entonces, el pedido se sigue abriendo en el panel de siempre.
+**Richi, el 21-dic**: «están perfectas las compras, muy sencillo, fácil, como debería ser todo». Aprobada; construida en el apartado 24.
+
+## 24 · El pedido, en una sola página, construido (22-dic)
+
+Como la maqueta, en ordenador y en móvil, **sin migración y con la API**. El panel de la derecha y la ventana de «Un pedido nuevo» **ya no
+existen**: «Pedir», «Seguir», «Hacer un pedido», la campana, el chat, el buscador, el proveedor y el Calendario abren la misma página.
+
+- **Se guarda solo**, al momento de dejar de tocar y al salir. Sin conexión lo dice y lo reintenta, y no deja enviar lo que no se ha guardado.
+- **Dos a la vez no se pisan**: si otra persona lo ha cambiado mientras tanto, Estook lee lo suyo y pone encima lo tuyo. Queda lo de los dos.
+- **Un pedido por enviar y no dos**: «Pedir» abre el que ya haya de ese proveedor.
+- **Lo que sirve ese proveedor**, debajo, para añadirlo de un toque. Buscando, salen también los demás productos.
+- **Quién lo rellena**: su puesto, y primero quien está trabajando ahora. En Compras se lee «Marcos lo está rellenando» o «ya lo ha rellenado».
+- **El PDF**, para el proveedor sin WhatsApp ni correo: lo hace el servidor, con la marca del local y **sin un precio**.
+- **Con Fogón**: se le cuenta lo que pasa y cambia las cantidades, con el porqué de cada una y «Deshacer».
+- **Uno enviado se mira.** Para cambiarlo, en los tres puntos; no se guarda hasta decirlo, y recuerda avisar al proveedor.
+
+**Dónde está lo de antes** (no se quita nada): la nota, copiar el texto, el chat, enviarlo otra vez y cancelar, en los tres puntos; imprimir, en el
+PDF; el precio, tocando el producto; la ficha del proveedor, tocando su nombre; «ya ha llegado, se pidió por teléfono», en dos pasos: «Ya se lo he
+pedido por teléfono» y «Recibir el pedido».
+
+**Un arreglo de paso**: la primera pantalla de Compras hacía tres lecturas por cada proveedor que reparte ese día. Ahora es una para todos: con 72
+en la base de pruebas tardaba 2,6 segundos.
+
+**El efecto rebote, mirado**: la campana y el chat del invitado, el buscador, el Calendario, el Resumen de Almacén, el Panel, los avisos del
+móvil («Mañana toca pedir»), la ficha del proveedor, «Ver todo», Fogón, el modo cocina y el modo oscuro; medido a 320, 390, 768, 1180 y 1440.
+
+**Lo que decidió la IA** (se puede cambiar):
+
+1. Un pedido abierto y sin tocar se queda «Por enviar»; se quita en los tres puntos, con «Cancelar el pedido».
+2. Cancelar uno sin enviar no obliga a decir por qué; uno enviado, sí, porque alguien lo está preparando.
+3. En «Añadir» salen 12 productos y «Ver los que faltan»; en «¿A quién le pides?», el buscador sale con más de 8 proveedores.
+4. En la historia de cambios, lo que toca seguido la misma persona cuenta como un cambio, no uno por toque.
+5. El ejemplo de «Ajustar con Fogón» es «Boda de 40 el sábado»: el de la maqueta se cortaba en el móvil.
+6. El precio se cambia tocando el producto entero, y no solo la cifra: es más fácil acertar.

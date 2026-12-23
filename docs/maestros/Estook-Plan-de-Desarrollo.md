@@ -739,7 +739,7 @@ Código en su rama con commits legibles · migraciones numeradas y reversibles �
 El orden está en [el camino](../MAPA-de-modulos.md). Esto son las condiciones que ningún cambio de orden se salta:
 
 1. **Ningún módulo empieza con el anterior a medias**, ni con un fallo suyo sin arreglar.
-2. **Lo que toca dinero se construye sobre lo auditado**: la auditoría de Estook TPV va antes de cobrar con tarjeta.
+2. **Lo que toca dinero se construye sobre lo auditado**: [la auditoría a fondo](../auditorias/la-auditoria-a-fondo.md) va antes de cobrar con tarjeta.
 3. **Una integración de fuera, con su dominio ya cerrado**, y con su documentación oficial de ese día.
 4. **No se vende sin M28**: el visto bueno del amigo que lo prueba en su restaurante (0146).
 5. **La facturación no se enciende en producción** sin las once condiciones del capítulo 9 del Anexo; las tres primeras: todas las pruebas en verde contra el entorno de pruebas, la declaración responsable publicada en la app y la revisión del asesor fiscal, **que Richi dio por hecha el 11-nov-2026** (0146).

@@ -35,6 +35,7 @@ import { elPase, losDelFinal } from '../logica/laCuenta.ts';
 import { lasUnidades, laNotaDelPase, losPasesDeLaComanda } from '../logica/laComanda.ts';
 import { eurosConSimbolo } from '../logica/texto.ts';
 import { irAlPlano } from '../navegar.ts';
+import { usarTenerListaLaCaja } from '../ganchos/usarLaCaja.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { ElCatalogo } from './ElCatalogo.tsx';
 import { ElPieDeLaComanda, LaCabeceraDeLaComanda, LasLineasDeLaComanda } from './LaComanda.tsx';
@@ -86,6 +87,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   const carta = usarLaCarta();
   const ejecutar = usarAcciones();
   const { aparato, yo } = usarSesion();
+  usarTenerListaLaCaja(puedeEditar(yo.permisos, 'accion.cobrar'));
   const esTablet = usarMedia('(min-width: 768px)');
   const tumbada = usarMedia('(min-width: 1024px)');
   // Lo que lleva cada plato de la carta, para «LLEVA GLUTEN» en el papel de la caja (0123).

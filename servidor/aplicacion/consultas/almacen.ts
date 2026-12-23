@@ -1280,7 +1280,8 @@ export const unProducto = consulta<{ producto_id: string }, SalidaUnProducto>({
              m.referencia ->> 'anula' as anula,
              exists (
                select 1 from estook.movimiento_de_stock a
-                where a.referencia ? 'anula' and a.referencia ->> 'anula' = m.id::text
+                where a.producto_id = m.producto_id
+                  and a.referencia ? 'anula' and a.referencia ->> 'anula' = m.id::text
              ) as anulado
         from estook.movimiento_de_stock m
         left join estook.persona pe on pe.id = m.persona_id
@@ -1938,7 +1939,8 @@ export const misMovimientos = consulta<EntradaMovimientos, SalidaMovimientos>({
              m.referencia ->> 'anula' as anula,
              exists (
                select 1 from estook.movimiento_de_stock a
-                where a.referencia ? 'anula' and a.referencia ->> 'anula' = m.id::text
+                where a.producto_id = m.producto_id
+                  and a.referencia ? 'anula' and a.referencia ->> 'anula' = m.id::text
              ) as anulado,
              -- Lo que restó un cobro de Estook TPV (0149), o un pedido de una plataforma, que no tiene
              -- cobro (0193): se junta por él en la pantalla.
@@ -1951,7 +1953,10 @@ export const misMovimientos = consulta<EntradaMovimientos, SalidaMovimientos>({
         left join estook.categoria_de_producto c on c.id = p.categoria_id
         left join estook.persona pe on pe.id = m.persona_id
         left join estook.lote l on l.id = m.lote_id
-       where p.local_id = ${localId}
+       -- Por el local del apunte, que es el del producto (0205): por el del producto, la base leía el
+       -- libro de todos los restaurantes. **Solo uno de los dos**: con los dos, mientras no ha contado sus
+       -- filas, mira cada apunte contra cada producto y tarda minutos (lección 367).
+       where m.local_id = ${localId}
          -- «Ajustes» lleva también lo que corrigió un inventario (9-oct): los dos son
          -- «el libro decía una cosa y había otra». Y «Ventas», lo vendido en Estook TPV (0149).
          and (${entrada.tipo ?? null}::text is null or m.tipo::text = ${entrada.tipo ?? null}
@@ -1966,10 +1971,17 @@ export const misMovimientos = consulta<EntradaMovimientos, SalidaMovimientos>({
               or m.fecha_operativa <= ${entrada.hasta ?? null}::date)
          and (
            ${entrada.texto ?? ''} = ''
-           or estook.sin_acentos(p.nombre) like '%' || estook.sin_acentos(${entrada.texto ?? ''}) || '%'
-           or estook.sin_acentos(coalesce(pe.nombre, '')) like '%' || estook.sin_acentos(${entrada.texto ?? ''}) || '%'
-           or estook.sin_acentos(coalesce(m.motivo, '')) like '%' || estook.sin_acentos(${entrada.texto ?? ''}) || '%'
-           or estook.sin_acentos(coalesce(l.codigo, '')) like '%' || estook.sin_acentos(${entrada.texto ?? ''}) || '%'
+           -- Lo que se busca se prepara una vez, y los productos y las personas también (0205): el libro de un año
+           -- son cientos de miles de apuntes.
+           or p.id = any (array(
+                select b.id from estook.producto b
+                 where b.local_id = ${localId} and estook.sin_acentos(b.nombre) like (select '%' || estook.sin_acentos(${entrada.texto ?? ''}) || '%')))
+           or m.persona_id = any (array(
+                select q.id from estook.personas_visibles() v
+                  join estook.persona q on q.id = v.persona_id
+                 where estook.sin_acentos(q.nombre) like (select '%' || estook.sin_acentos(${entrada.texto ?? ''}) || '%')))
+           or (m.motivo is not null and estook.sin_acentos(m.motivo) like (select '%' || estook.sin_acentos(${entrada.texto ?? ''}) || '%'))
+           or (l.codigo is not null and estook.sin_acentos(l.codigo) like (select '%' || estook.sin_acentos(${entrada.texto ?? ''}) || '%'))
          )
        order by m.ocurrido_en desc, m.id desc
        limit ${limite + 1} offset ${salto}

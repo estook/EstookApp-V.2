@@ -782,6 +782,11 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
     // **Y la 0172 (0197) añade una**: `el_tpv_sigue_a_la_seccion`, la hermana de
     // `el_plato_entra_en_la_botonera`: al cambiar el nombre de una sección, el de su página del TPV.
     // Lo dispara quien toca la carta, que puede no tener los Ajustes del TPV. No se llama a mano.
+    //
+    // **Y la 0181 (0205, que todo responda al momento) añade dos**: `locales_de_la_caja` y
+    // `locales_del_servicio`, los locales cuya caja y cuyas mesas ve quien pregunta. Son `ve_la_caja` y
+    // `lleva_el_servicio` preguntadas una vez por lectura y no una por fila: solo dicen identificadores
+    // de locales que esa persona ya ve.
     const nombres = (
       await comoDuena<{ proname: string }>(
         `select p.proname from pg_proc p
@@ -871,6 +876,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'lo_que_avisa_el_calendario',
       'lo_que_hacen_los_clientes',
       'lo_que_he_vendido',
+      'locales_de_la_caja',
+      'locales_del_servicio',
       'locales_revisados_de_noche',
       'locales_visibles',
       'los_clientes',

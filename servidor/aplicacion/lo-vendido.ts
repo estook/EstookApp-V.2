@@ -577,11 +577,14 @@ async function deshacerUnReparto(
     select m.id::text as id, m.producto_id::text as producto_id, m.cantidad::text as cantidad,
            m.referencia -> 'lineas' as lineas
       from estook.movimiento_de_stock m
-     where m.tipo = 'consumo' and m.origen = 'venta' and m.cantidad < 0
+     where m.local_id = ${localId}::uuid
+       and m.ocurrido_en >= ${new Date(cuenta.abierta_en).toISOString()}::timestamptz - interval '1 day'
+       and m.tipo = 'consumo' and m.origen = 'venta' and m.cantidad < 0
        and m.referencia ? 'reparto' and m.referencia ->> 'reparto' = ${cuentaId}
        and not exists (
          select 1 from estook.movimiento_de_stock a
-          where a.referencia ? 'anula' and a.referencia ->> 'anula' = m.id::text
+          where a.producto_id = m.producto_id
+            and a.referencia ? 'anula' and a.referencia ->> 'anula' = m.id::text
        )
      order by m.producto_id, m.id
   `;
@@ -811,12 +814,16 @@ async function loQueRestoElCobro(
     select m.id::text as id, m.producto_id::text as producto_id, m.cantidad::text as cantidad,
            m.referencia -> 'lineas' as lineas
       from estook.movimiento_de_stock m
-     where m.tipo = 'consumo' and m.origen = 'venta' and m.cantidad < 0
-       -- Con «?», para que use su índice (0169).
+     -- Lo de su local, desde el cobro: por dentro del texto no puede usar su índice (0205).
+     where m.local_id = (select c.local_id from estook.cobro c where c.id = ${cobroId}::uuid)
+       and m.ocurrido_en >= (select c.cobrado_en - interval '1 day' from estook.cobro c
+                              where c.id = ${cobroId}::uuid)
+       and m.tipo = 'consumo' and m.origen = 'venta' and m.cantidad < 0
        and m.referencia ? 'cobro' and m.referencia ->> 'cobro' = ${cobroId}
        and not exists (
          select 1 from estook.movimiento_de_stock a
-          where a.referencia ? 'anula' and a.referencia ->> 'anula' = m.id::text
+          where a.producto_id = m.producto_id
+            and a.referencia ? 'anula' and a.referencia ->> 'anula' = m.id::text
        )
      order by m.producto_id, m.id
   `;
@@ -832,7 +839,8 @@ async function devolverUnCobro(contexto: Contexto, cobroId: string): Promise<voi
     // Lo que ya volvió de este movimiento por «Se cobró de más» no vuelve otra vez.
     const yaVolvio = await contexto.sql<{ volvio: string | null }[]>`
       select coalesce(sum(v.cantidad), 0)::text as volvio from estook.movimiento_de_stock v
-       where v.referencia ->> 'vuelve_de' = ${m.id}
+       where v.producto_id = ${m.producto_id}::uuid and v.id > ${m.id}::bigint
+         and v.referencia ->> 'vuelve_de' = ${m.id}
     `;
     const volvio = Number(yaVolvio[0]?.volvio ?? 0);
     const vuelve = Number((-Number(m.cantidad) - volvio).toFixed(4));

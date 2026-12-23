@@ -259,8 +259,10 @@ export async function ponerSusCompras(
            p.unidad_de_uso::text as unidad_de_uso
       from estook.linea_de_albaran l
       join estook.producto p on p.id = l.producto_id
-     where l.albaran_id = any(${comoLista(ids)}::text::uuid[])
-        or l.albaran_id in (select a.id from estook.albaran a where a.factura_id = ${factura.id})
+     where l.albaran_id = any (array(
+             select unnest(${comoLista(ids)}::text::uuid[])
+             union
+             select a.id from estook.albaran a where a.factura_id = ${factura.id}))
      order by l.id
   `;
   const suyas = new Set(ids);

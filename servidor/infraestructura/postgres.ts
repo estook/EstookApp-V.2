@@ -1,6 +1,7 @@
 import postgres from 'postgres';
 import { variable } from '@estook/utiles';
 import { resolverLaSesion, type SesionViva } from './quien-llama.ts';
+import { enUnSoloViaje } from './un-solo-viaje.ts';
 
 /**
  * La unica puerta a Postgres (M2, ampliada en M4).
@@ -122,7 +123,10 @@ export async function enTransaccion<T>(
   quien: QuienPregunta,
   hacer: (sql: Sql, sesion: SesionViva | null) => Promise<T>,
 ): Promise<T> {
-  return abrir().begin(async (sql) => {
+  return abrir().begin(async (deLaLibreria) => {
+    // Cada consulta, en un viaje y no en dos (0205).
+    const sql = enUnSoloViaje(deLaLibreria);
+
     // ── En dos viajes y no en cuatro (repaso del 16-oct, 0090) ───────────────
     //
     // El disfraz, el hilo, quién es y declararlo eran cuatro idas y vueltas a la
@@ -130,28 +134,32 @@ export async function enTransaccion<T>(
     // suyo. `set_config('role', …, true)` es exactamente `set local role`, así que
     // el disfraz y el hilo van juntos; y quién es se declara en la misma consulta
     // que lo averigua. El orden no cambia: primero el disfraz.
+    //
+    // Y desde la 0205, **los dos salen a la vez**: van por la misma conexión, y Postgres los
+    // hace en el orden en que salen, así que el disfraz sigue yendo primero.
 
-    // 1 · El disfraz —a partir de aquí las políticas de M1 aplican— y el hilo.
-    await sql`
+    // 1 · El disfraz —a partir de aquí las políticas de M1 aplican—, el hilo, y nadie declarado
+    //     hasta que se sepa quién es.
+    const disfraz = sql`
       select set_config('role', 'estook_api', true),
-             set_config('estook.correlacion_id', ${quien.correlacionId}, true)
-    `;
+             set_config('estook.correlacion_id', ${quien.correlacionId}, true),
+             set_config('estook.persona_id', '', true)
+    `.then(() => undefined);
 
     // 2 · Quién es, y declarado. `sesion_activa` y `turno_activo` son `security
     //     definer` a propósito: al resolver el token todavía no hay identidad puesta,
     //     que es justo lo que se está averiguando (0018, 0107). `set local`, para que
     //     muera con la transacción. Lo hace `quien-llama.ts`, el mismo para los tres
     //     sitios que lo necesitan.
-    const sesion =
+    const [, sesion] = await Promise.all([
+      disfraz,
       quien.tokenDeSesion === null
         ? null
-        : await resolverLaSesion(
+        : resolverLaSesion(
             (texto, valores) => sql.unsafe(texto, valores as never[]),
             quien.tokenDeSesion,
-          );
-
-    // 3 · Sin sesión, se declara que no hay nadie.
-    if (sesion === null) await sql`select set_config('estook.persona_id', '', true)`;
+          ),
+    ]);
 
     return hacer(sql, sesion);
   }) as Promise<T>;

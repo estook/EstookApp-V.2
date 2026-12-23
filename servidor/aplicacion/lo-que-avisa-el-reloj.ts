@@ -113,13 +113,19 @@ export async function comoSiFuera<T>(
   quien: { readonly personaId: string; readonly organizacionId: string; readonly localId: string },
   hacer: (suyo: Contexto) => Promise<T>,
 ): Promise<T> {
-  const antes = await contexto.sql<{ persona: string; sistema: string }[]>`
+  const antes = await contexto.sql<
+    { persona: string; sistema: string; van: string; guardado: string }[]
+  >`
     select coalesce(current_setting('estook.persona_id', true), '') as persona,
-           coalesce(current_setting('estook.sistema', true), '') as sistema
+           coalesce(current_setting('estook.sistema', true), '') as sistema,
+           coalesce(current_setting('estook.sistema_van', true), '') as van,
+           coalesce(current_setting('estook.sistema_antes', true), '') as guardado
   `;
   await contexto.sql`
     select set_config('estook.persona_id', ${quien.personaId}, true),
-           set_config('estook.sistema', 'no', true)
+           set_config('estook.sistema', 'no', true),
+           -- Lo que esa persona pida como sistema empieza su propia cuenta (0205).
+           set_config('estook.sistema_van', '0', true)
   `;
   const hecho = await hacer({
     ...contexto,
@@ -137,7 +143,9 @@ export async function comoSiFuera<T>(
   });
   await contexto.sql`
     select set_config('estook.persona_id', ${antes[0]?.persona ?? ''}, true),
-           set_config('estook.sistema', ${antes[0]?.sistema ?? ''}, true)
+           set_config('estook.sistema', ${antes[0]?.sistema ?? ''}, true),
+           set_config('estook.sistema_van', ${antes[0]?.van ?? ''}, true),
+           set_config('estook.sistema_antes', ${antes[0]?.guardado ?? ''}, true)
   `;
   return hecho;
 }

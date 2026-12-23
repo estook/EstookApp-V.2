@@ -117,7 +117,8 @@ async function lasSolicitudes(
                      'motivo', x.paso ->> 'motivo', 'cuando', x.paso ->> 'cuando') order by x.n)
               from jsonb_array_elements(coalesce(to_jsonb(s) -> 'pasos', '[]'::jsonb))
                      with ordinality as x(paso, n)
-              left join estook.persona q on q.id = (x.paso ->> 'de')::uuid) as pasos
+              left join lateral (select (x.paso ->> 'de')::uuid as id offset 0) suyo on true
+              left join estook.persona q on q.id = suyo.id) as pasos
       from estook.solicitud_de_vacaciones s
       left join estook.persona p on p.id = s.decidida_por
      where (${donde.persona ?? null}::uuid is null or s.persona_id = ${donde.persona ?? null}::uuid)

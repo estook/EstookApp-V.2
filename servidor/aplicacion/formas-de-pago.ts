@@ -43,9 +43,10 @@ export async function losCambiosDeLaForma(
       join estook.cobro c on c.id = x.cobro_id
       left join estook.persona p on p.id = x.hecho_por
       left join estook.persona a on a.id = x.aprobado_por
-     where c.documento_id = ${documentoId}::uuid
-        or c.documento_id in (select k.ticket_id from facturacion.canje k
-                               where k.factura_id = ${documentoId}::uuid)
+     where c.documento_id = any (array(
+            select ${documentoId}::uuid
+            union all
+            select k.ticket_id from facturacion.canje k where k.factura_id = ${documentoId}::uuid))
      order by x.en, x.id
   `;
   return filas.map((f) => {
@@ -94,9 +95,10 @@ export async function laFormaQueSeCambia(
       from estook.cobro c
       join estook.turno_de_caja t on t.id = c.turno_id
      where c.local_id = ${localId}::uuid
-       and (c.documento_id = ${documentoId}::uuid
-            or c.documento_id in (select k.ticket_id from facturacion.canje k
-                                   where k.factura_id = ${documentoId}::uuid))
+       and c.documento_id = any (array(
+              select ${documentoId}::uuid
+              union all
+              select k.ticket_id from facturacion.canje k where k.factura_id = ${documentoId}::uuid))
   `;
   const cobro = cobros[0];
   if (cobro === undefined || cobros.length > 1) return null;

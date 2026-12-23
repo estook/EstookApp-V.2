@@ -478,7 +478,8 @@ export const anularMovimiento = comando<EntradaAnularMovimiento, SalidaDeMovimie
     const producto = await elProductoBloqueado(contexto, original.producto_id);
     const yaAnulado = await contexto.sql<{ id: string }[]>`
       select id::text as id from estook.movimiento_de_stock
-       where referencia ? 'anula' and referencia ->> 'anula' = ${entrada.movimiento_id}
+       where producto_id = ${original.producto_id}::uuid
+         and referencia ? 'anula' and referencia ->> 'anula' = ${entrada.movimiento_id}
     `;
 
     const hoy = jornadaDe(contexto.ahora, producto.zonaHoraria, horaDeCorte(producto.horaDeCorte));

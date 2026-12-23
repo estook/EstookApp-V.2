@@ -15,18 +15,9 @@ import {
   type CobroParaLaCaja,
 } from '../sinInternet/laCajaSinInternet.ts';
 
-/**
- * **La caja de este aparato** (0144): si está abierta, lo que se propone al abrir, los ajustes y lo
- * que puede hacer quien está. Se relee al cambiar algo de la caja, y cada medio minuto por si la
- * abrió o la cerró otro aparato con el mismo cajón.
- *
- * **Sin internet** (M20C · 2, 0157), lo último que leyó el aparato, con lo abierto o cerrado aquí
- * sin internet: la caja sigue cobrando.
- */
-export function usarLaCaja() {
-  const { cliente } = usarSesion();
-  const cola = usarLaCola();
-  const leida = useQuery({
+/** Cómo se lee la caja: la misma lectura para verla y para tenerla lista. */
+function laLecturaDeLaCaja(cliente: ReturnType<typeof usarSesion>['cliente']) {
+  return {
     queryKey: ['caja', 'la_caja'],
     queryFn: async () => {
       const respuesta = await cliente.consultar<LaCajaDelAparato>('la_caja', {});
@@ -40,8 +31,38 @@ export function usarLaCaja() {
       }
       throw new FalloDeLaSala(respuesta.error);
     },
-    refetchInterval: 30_000,
-  });
+    // **Media hora en la memoria** (0205), y no cinco minutos: quien lleva un rato en otra pantalla
+    // abre Cobrar con ella y se pone al día por detrás. Estook comprueba la caja al cobrar.
+    gcTime: 30 * 60_000,
+  };
+}
+
+/**
+ * **La caja, lista antes de cobrar** (0205). El comandero no la enseña en ningún sitio, así que la
+ * primera vez que se le daba a «Cobrar» había que esperar a leerla. Se lee al entrar en la mesa.
+ */
+export function usarTenerListaLaCaja(cobra: boolean): void {
+  const { cliente } = usarSesion();
+  const cache = useQueryClient();
+  useEffect(() => {
+    if (!cobra) return;
+    // Si no se puede leer ahora, no pasa nada: Cobrar la lee al abrirse, y lo dice.
+    cache.query({ ...laLecturaDeLaCaja(cliente), staleTime: 60_000 }).catch(() => undefined);
+  }, [cobra, cache, cliente]);
+}
+
+/**
+ * **La caja de este aparato** (0144): si está abierta, lo que se propone al abrir, los ajustes y lo
+ * que puede hacer quien está. Se relee al cambiar algo de la caja, y cada medio minuto por si la
+ * abrió o la cerró otro aparato con el mismo cajón.
+ *
+ * **Sin internet** (M20C · 2, 0157), lo último que leyó el aparato, con lo abierto o cerrado aquí
+ * sin internet: la caja sigue cobrando.
+ */
+export function usarLaCaja() {
+  const { cliente } = usarSesion();
+  const cola = usarLaCola();
+  const leida = useQuery({ ...laLecturaDeLaCaja(cliente), refetchInterval: 30_000 });
   const data = useMemo(
     () => (leida.data === undefined ? undefined : laCajaConLoGuardado(leida.data, cola)),
     [leida.data, cola],

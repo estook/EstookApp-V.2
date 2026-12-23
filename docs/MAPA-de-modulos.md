@@ -15,25 +15,32 @@ del código.** No se empieza una con un fallo de la anterior. Las que esperan a 
 
 ## 1 · Lo que queda, en orden
 
-### A · Acabar la lista del 19-dic
+### A · Lo primero: la auditoría a fondo
 
-Lo que pidió Richi usando la app. El detalle de cada una, en la [0199](decisiones/0199-la-lista-del-19-dic.md). El Almacén,
-Movimientos y Ventas, y Equipo, que iban delante, están hechos ([0202](decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md),
-[0203](decisiones/0203-movimientos-y-ventas-y-que-un-ano-no-pese.md) y [0204](decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md)).
+La pidió Richi el 22-dic. **Sustituye** a la «Revisión corta de seguridad» y a la «AUDITORÍA de Estook TPV», que tenían su puesto aquí. Va en seis partes, una
+por chat, y **su lista, punto a punto, está en [la auditoría a fondo](auditorias/la-auditoria-a-fondo.md)** y en ningún otro sitio.
 
-| N.º   | Qué                                           | Qué deja hecho                                                                                                                                                    | Maqueta   | Dónde está escrito                |
-| ----- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | --------------------------------- |
-| **1** | **Los menús y el alta**                       | Descargar el menú con varios diseños y el logo del local; y el código de vendedor en su propio paso al crear la cuenta                                            | Por hacer | 0199, apartado 7 (puntos 23 y 25) |
-| **2** | **Revisión corta de seguridad** _(propuesta)_ | Lo construido desde el 27-nov, que fue la última auditoría: permisos, datos entre empresas y entrar con PIN. La regla es una cada cuatro entregas, y se ha pasado | —         | Plan, E5; 0201, apartado 7        |
+| N.º   | Qué                      | Qué deja hecho                                                                                                                                                  | Maqueta | Dónde está escrito                                                   |
+| ----- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------- |
+| **1** | **LA AUDITORÍA A FONDO** | Estook App y Estook TPV enteros: la velocidad, la seguridad, el dinero, un servicio de verdad, lo legal y el código, y si se puede vender. Un informe por parte | —       | [La auditoría a fondo](auditorias/la-auditoria-a-fondo.md); Plan, E5 |
 
-### B · Servicio y Negocio
+### B · APPCC, y acabar la lista del 19-dic
+
+Lo que pidió Richi el 19-dic usando la app está en la [0199](decisiones/0199-la-lista-del-19-dic.md). El Almacén, Movimientos y Ventas, y Equipo, que iban delante, están hechos
+([0202](decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md), [0203](decisiones/0203-movimientos-y-ventas-y-que-un-ano-no-pese.md) y [0204](decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md)).
+
+| N.º   | Qué                     | Qué deja hecho                                                                                                                                                               | Maqueta   | Dónde está escrito                |
+| ----- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | --------------------------------- |
+| **2** | **APPCC**               | Los controles de sanidad como tareas rápidas (temperaturas, limpieza, recepción…), la hoja de alérgenos y todo listo para enseñárselo a Sanidad. **Lo más grande que queda** | Por hacer | Plan, M16                         |
+| **3** | **Los menús y el alta** | Descargar el menú con varios diseños y el logo del local; y el código de vendedor en su propio paso al crear la cuenta                                                       | Por hacer | 0199, apartado 7 (puntos 23 y 25) |
+
+### C · Servicio y Negocio
 
 | N.º   | Qué                                 | Qué deja hecho                                                                                                                                                                                                                                                                                                      | Maqueta   | Dónde está escrito                                                   |
 | ----- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------- |
-| **3** | **Servicio y Negocio, por rehacer** | Entender el negocio entero sin repetir nada: el dinero, los platos, los trabajadores y **las reseñas que Fogón busca en internet** (el día 1 y cada semana, sin contestar). Y **la exportación para la gestoría**. Por fases: primero el inventario de cada dato, después las maquetas, y se construye por entregas | Por hacer | Plan, M21; [0191](decisiones/0191-servicio-y-negocio-por-rehacer.md) |
-| **4** | **AUDITORÍA de Estook TPV**         | El TPV de cristal, área por área; para llevar, Uber y Glovo; el IVA de cada plato; y lo nuevo de la fila 3. **Antes de tocar el cobro con tarjeta**                                                                                                                                                                 | —         | Plan, E5; [las auditorías](auditorias/LEEME.md)                      |
+| **4** | **Servicio y Negocio, por rehacer** | Entender el negocio entero sin repetir nada: el dinero, los platos, los trabajadores y **las reseñas que Fogón busca en internet** (el día 1 y cada semana, sin contestar). Y **la exportación para la gestoría**. Por fases: primero el inventario de cada dato, después las maquetas, y se construye por entregas | Por hacer | Plan, M21; [0191](decisiones/0191-servicio-y-negocio-por-rehacer.md) |
 
-### C · Cobrar con tarjeta y Android
+### D · Cobrar con tarjeta y Android
 
 | N.º   | Qué                                         | Qué deja hecho                                                                                                                                      | Maqueta   | Dónde está escrito                                                                    |
 | ----- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------- |
@@ -42,22 +49,21 @@ Movimientos y Ventas, y Equipo, que iban delante, están hechos ([0202](decision
 | **7** | **T8 · Estook TPV para Android, entero**    | El TPV portátil que imprime en el propio aparato, el cajón, el lector, en Google Play; y una caja Android que haga de centro del local sin internet | Por hacer | Plan, M20D; [0134](decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md) |
 | **8** | **AUDITORÍA 2**                             | Todo lo que cobra: la caja, sin internet, las apps y la facturación en sus dos formas, con Estook Pay dentro                                        | —         | Plan, E5                                                                              |
 
-### D · Lo que le falta a un restaurante
+### E · Lo que le falta a un restaurante
 
-| N.º    | Qué                        | Qué deja hecho                                                                                                                                                               | Maqueta   | Dónde está escrito |
-| ------ | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------ |
-| **9**  | **APPCC**                  | Los controles de sanidad como tareas rápidas (temperaturas, limpieza, recepción…), la hoja de alérgenos y todo listo para enseñárselo a Sanidad. **Lo más grande que queda** | Por hacer | Plan, M16          |
-| **10** | **La carta para imprimir** | La carta en PDF de imprenta, en cinco diseños, y el QR para la mesa                                                                                                          | Por hacer | Plan, M11          |
-| **11** | **Varios locales**         | Quien lleva varios ve la lista, el resumen de todos con sus ingresos, y entra en cada uno como su gerente. Cerrar un local, y que baje la cuota                              | Por hacer | Plan, M24          |
-| **12** | **AUDITORÍA 4, la última** | Entera, antes de vender                                                                                                                                                      | —         | Plan, E5           |
+| N.º    | Qué                        | Qué deja hecho                                                                                                                                  | Maqueta   | Dónde está escrito |
+| ------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------ |
+| **9**  | **La carta para imprimir** | La carta en PDF de imprenta, en cinco diseños, y el QR para la mesa                                                                             | Por hacer | Plan, M11          |
+| **10** | **Varios locales**         | Quien lleva varios ve la lista, el resumen de todos con sus ingresos, y entra en cada uno como su gerente. Cerrar un local, y que baje la cuota | Por hacer | Plan, M24          |
+| **11** | **AUDITORÍA 4, la última** | Entera, antes de vender                                                                                                                         | —         | Plan, E5           |
 
-### E · Vender
+### F · Vender
 
 | N.º    | Qué                                | Qué deja hecho                                                                                                                                                                                                | Dónde está escrito                              |
 | ------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| **13** | **Contratar solo**                 | Las facturas de la cuota de Estook, como manda la ley; que nadie encadene pruebas gratis; lo que cuesta cada cliente, en el admin; y las páginas de la web que falten                                         | Plan, M26; [la web](web-publica.md)             |
-| **14** | **La mudanza y el endurecimiento** | Cloudflare y Supabase Pro, cada app en su dirección, **el repositorio en privado**, borrar solo lo que la ley manda borrar, llevarse los datos al irse, la prueba de carga y lo que cuesta de verdad un local | Plan, M27                                       |
-| **15** | **El visto bueno del amigo**       | Su restaurante trabajando con Estook y Estook TPV, sin pagar. **Cuando diga que sí, se vende**                                                                                                                | Plan, M28; [las pruebas](pruebas-pendientes.md) |
+| **12** | **Contratar solo**                 | Las facturas de la cuota de Estook, como manda la ley; que nadie encadene pruebas gratis; lo que cuesta cada cliente, en el admin; y las páginas de la web que falten                                         | Plan, M26; [la web](web-publica.md)             |
+| **13** | **La mudanza y el endurecimiento** | Cloudflare y Supabase Pro, cada app en su dirección, **el repositorio en privado**, borrar solo lo que la ley manda borrar, llevarse los datos al irse, la prueba de carga y lo que cuesta de verdad un local | Plan, M27                                       |
+| **14** | **El visto bueno del amigo**       | Su restaurante trabajando con Estook y Estook TPV, sin pagar. **Cuando diga que sí, se vende**                                                                                                                | Plan, M28; [las pruebas](pruebas-pendientes.md) |
 
 ---
 
@@ -76,11 +82,11 @@ No tiene puesto: se hace cuando contesten, sin parar lo demás.
 
 **No se hace ninguna sin que Richi la pida.** Están aquí para no perderlas.
 
-| Qué                                                                                     | Cómo está                                                                                          |
-| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| **Las mesas compartidas sin internet**: que cada comandero vea también las de los demás | Propuesta ([0172](decisiones/0172-la-web-primero-el-aviso-de-version-y-sin-internet.md))           |
-| **La invitación**: quitar el 100 % de una cuenta                                        | Con una pregunta fiscal pendiente ([0173](decisiones/0173-los-descuentos-y-la-declaracion.md))     |
-| $1                                                                                      | **Del chat al servicio**: que «se ha terminado el pulpo» se pueda marcar como agotado con un toque | Pensado (Manifiesto, 23), sin construir |
+| Qué                                                                                                | Cómo está                                                                                      |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Las mesas compartidas sin internet**: que cada comandero vea también las de los demás            | Propuesta ([0172](decisiones/0172-la-web-primero-el-aviso-de-version-y-sin-internet.md))       |
+| **La invitación**: quitar el 100 % de una cuenta                                                   | Con una pregunta fiscal pendiente ([0173](decisiones/0173-los-descuentos-y-la-declaracion.md)) |
+| **Del chat al servicio**: que «se ha terminado el pulpo» se pueda marcar como agotado con un toque | Pensado (Manifiesto, 23), sin construir                                                        |
 
 **Y de código, para cuando se toque lo suyo:** pasar a zod 4 y a react-router 7 (con `BrowserRouter`, [0008](decisiones/0008-enrutado-con-almohadilla.md)); quitar
 `buscar_al_cliente` y `buscar_en_el_chat` cuando ninguna pantalla guardada las use; leer la dirección de quien llama de la cabecera
@@ -103,13 +109,13 @@ máquinas de GitHub en Ubuntu 26, todas a la vez y con las capturas rehechas.
 
 Para que nadie lo vuelva a proponer sin saberlo. Si algún día vuelve, vuelve con su decisión.
 
-| Qué                                                                                                                                                                                                  | Cuándo y por qué                                                                                                                                       |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Avisos por WhatsApp o SMS**                                                                                                                                                                        | 24-nov y 22-dic. Están la campana, el móvil y el correo. Mandar el pedido por WhatsApp sí, y ya funciona                                               |
-| **Fogón 2**: «¿cuánto preparo mañana?», la previsión de ventas, el análisis de cada cierre                                                                                                           | 22-dic. No es rentable y complica la app                                                                                                               |
-| **Contestar reseñas**, y la API de Google para reseñas (Business Profile)                                                                                                                            | 22-dic. Copiar y pegar no ahorra nada. Fogón las lee en internet                                                                                       |
-| **Equipo**: festivos de cada pueblo, bolsa de horas, cambiar un turno con un compañero, fichar solo en los aparatos del local, contratos con fechas que manden, unir dos personas que son la misma$1 | 22-dic. Mucha complicación para lo que ayuda (0201, apartado 4)                                                                                        |
-| **Del chat**: llamadas, un canal de toda la cadena, y hablar con el proveedor                                                                                                                        | 22-dic (0201, apartado 7). El proveedor, por WhatsApp o por correo                                                                                     |
-| **Calendario**: arrastrar para crear turnos, plantillas, recordatorios que se repiten, suscripción, la historia del Tablón                                                                           | 22-dic (0201, apartado 7). Está «Copiar la semana anterior»; las limpiezas, en APPCC                                                                   |
-| **Cuaderno, Estook Pulse, Negocio › Costes, Calendario › Tareas y la API pública**                                                                                                                   | 11-nov ([0146](decisiones/0146-la-reorganizacion-del-11-nov.md)). Lo que valía está en el Tablón, las notas del Calendario, Ventas, Consumo y el APPCC |
-| **El modo cocina de Escandallos** y **el aprovechamiento**                                                                                                                                           | 16-oct (0090) y 22-nov ([0150](decisiones/0150-fuera-el-aprovechamiento.md))                                                                           |
+| Qué                                                                                                                                                                                                | Cuándo y por qué                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Avisos por WhatsApp o SMS**                                                                                                                                                                      | 24-nov y 22-dic. Están la campana, el móvil y el correo. Mandar el pedido por WhatsApp sí, y ya funciona                                               |
+| **Fogón 2**: «¿cuánto preparo mañana?», la previsión de ventas, el análisis de cada cierre                                                                                                         | 22-dic. No es rentable y complica la app                                                                                                               |
+| **Contestar reseñas**, y la API de Google para reseñas (Business Profile)                                                                                                                          | 22-dic. Copiar y pegar no ahorra nada. Fogón las lee en internet                                                                                       |
+| **Equipo**: festivos de cada pueblo, bolsa de horas, cambiar un turno con un compañero, fichar solo en los aparatos del local, contratos con fechas que manden, unir dos personas que son la misma | 22-dic. Mucha complicación para lo que ayuda (0201, apartado 4)                                                                                        |
+| **Del chat**: llamadas, un canal de toda la cadena, y hablar con el proveedor                                                                                                                      | 22-dic (0201, apartado 7). El proveedor, por WhatsApp o por correo                                                                                     |
+| **Calendario**: arrastrar para crear turnos, plantillas, recordatorios que se repiten, suscripción, la historia del Tablón                                                                         | 22-dic (0201, apartado 7). Está «Copiar la semana anterior»; las limpiezas, en APPCC                                                                   |
+| **Cuaderno, Estook Pulse, Negocio › Costes, Calendario › Tareas y la API pública**                                                                                                                 | 11-nov ([0146](decisiones/0146-la-reorganizacion-del-11-nov.md)). Lo que valía está en el Tablón, las notas del Calendario, Ventas, Consumo y el APPCC |
+| **El modo cocina de Escandallos** y **el aprovechamiento**                                                                                                                                         | 16-oct (0090) y 22-nov ([0150](decisiones/0150-fuera-el-aprovechamiento.md))                                                                           |

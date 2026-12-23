@@ -78,7 +78,8 @@ export async function consultasSueltas(page: Page): Promise<void> {
 
 export async function irA(page: Page, direccion: string): Promise<void> {
   await abrirSinQueSeCaiga(page, `${APP}#/${direccion}`);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  // El de la pantalla, que es el primero: Carta online enseña dentro la carta, con el suyo.
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 15_000 });
 }
 
 export async function tokenDe(peticion: APIRequestContext, correo: string): Promise<string> {

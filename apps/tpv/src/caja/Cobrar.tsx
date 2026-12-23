@@ -200,6 +200,7 @@ export function Cobrar({
   textoSiSigue = 'Listo',
   alDejarloEnLaCaja,
   alPedirLaCuenta,
+  laQueSeAbre,
 }: {
   readonly mesa: LaMesa | undefined;
   /** Lo pedido en esta tablet que no ha salido de ella: hay que mandarlo antes. */
@@ -234,6 +235,12 @@ export function Cobrar({
     readonly dice: string;
     readonly bien: boolean;
   }>;
+  /**
+   * **La venta rápida que se está abriendo** (0205): la ventana sale al momento, con lo ticado, y la
+   * cuenta se abre por detrás. Al cobrar se espera a tenerla: da su número, o nulo si no se pudo (y
+   * entonces quien la abría ya dice por qué).
+   */
+  readonly laQueSeAbre?: () => Promise<string | null>;
 }) {
   const { cliente, yo, aparato, seSubeCon } = usarSesion();
   const [laCuentaDice, setLaCuentaDice] = useState<{
@@ -651,6 +658,14 @@ export function Cobrar({
     turnoId?: string,
     dePropina = 0,
   ) {
+    let cuentaId = mesa?.cuentaId;
+    if (laQueSeAbre !== undefined) {
+      setOcupado(true);
+      const suya = await laQueSeAbre();
+      setOcupado(false);
+      if (suya === null) return;
+      cuentaId = suya;
+    }
     const elEfectivoALaCaja = enLaMesa && pagos.some((p) => p.forma === 'efectivo');
     const loDeLaMesa = pagos
       .filter((p) => p.forma !== 'efectivo')
@@ -664,7 +679,7 @@ export function Cobrar({
     setOcupado(true);
     setFallo(null);
     const queCubre = {
-      cuenta_id: mesa?.cuentaId,
+      cuenta_id: cuentaId,
       que: lo.que,
       ...(lo.que === 'parte' ? { parte: lo.parte, de: lo.de } : {}),
       ...(lo.que === 'platos' ? { lineas: lo.lineas } : {}),

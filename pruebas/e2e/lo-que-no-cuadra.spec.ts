@@ -10,9 +10,12 @@ import { APP, consultarEnLaApi, consultasSueltas, ejecutarEnLaApi } from './en-l
  *
  * Con `CON_FOTOS=<carpeta>` deja una foto de cada pantalla, para ponerla junto a la maqueta.
  */
-function elDia(desdeHoy = 0): string {
+const CORTE_MS = 5 * 3_600_000;
+
+/** El día del restaurante, que acaba a las 5: de madrugada sigue siendo el de ayer. */
+function elDia(): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(
-    new Date(Date.now() + desdeHoy * 86_400_000),
+    new Date(Date.now() - CORTE_MS),
   );
 }
 

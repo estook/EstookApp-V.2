@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 22 de diciembre de 2026 · **En `main` todo hasta la #318, y en producción**: 178 migraciones y la API entera (comprobado el 22-dic).
+Última actualización: 23 de diciembre de 2026 · **En `main` todo hasta la #321, y en producción**: 180 migraciones y la API entera (comprobado el 22-dic).
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -10,9 +10,8 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **Lo que no cuadra en el almacén, construido** ([0202](docs/decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md)), en la rama `almacen-lo-que-no-cuadra`, con su pull request ([#319](https://github.com/estook/EstookApp-V.2/pull/319)). Sin migración, con la API. Lleva dentro [las maquetas de las tres entregas](docs/maquetas/los-pasos-1-2-y-3.html), **aprobadas por Richi**.
-- **Movimientos y Ventas, aparte, y que un año no pese, construido** ([0203](docs/decisiones/0203-movimientos-y-ventas-y-que-un-ano-no-pese.md)), en la rama `almacen-movimientos-y-ventas`, con su pull request ([#320](https://github.com/estook/EstookApp-V.2/pull/320)). **Con la migración 0179** y con la API. Sale de la rama anterior: **se fusiona después de la #319**.
-- **Equipo, construido** ([0204](docs/decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md)): incidencias en Fichajes, vacaciones que se cambian, nóminas y horas del mes. En la rama `equipo-incidencias-vacaciones-y-nominas`, con su pull request ([#321](https://github.com/estook/EstookApp-V.2/pull/321)). **Con la migración 0180** y con la API: **va después de la #319 y la #320**.
+- **La auditoría a fondo** (Richi, 22-dic), en seis partes, una por chat: [su lista](docs/auditorias/la-auditoria-a-fondo.md). **La parte 1, velocidad y capacidad, hecha** ([su informe](docs/auditorias/auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), [0205](docs/decisiones/0205-que-todo-responda-al-momento.md)), en la rama `auditoria-a-fondo-parte-1`, con su pull request ([#322](https://github.com/estook/EstookApp-V.2/pull/322)). **Con la migración 0181** y con la API.
+- **La parte 2, Seguridad, no se empieza hasta que Richi lo diga**, en un chat nuevo. Un fallo de seguridad sin arreglar no se escribe aquí: va en `C:\Users\rixy-\estook-auditoria-privada`, y **lo que haya apuntado se lee al empezar**.
 
 **Lo que hay que saber al tocar algo:**
 
@@ -25,9 +24,9 @@
 
 |             |                                                                                                                                                                   |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`main`**  | Todo fusionado hasta la **#318** (22-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                                   |
-| **Base**    | Supabase, **178 de 178** migraciones (22-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                                 |
-| **API**     | Con todo lo de `main`: conoce los 467 comandos (22-dic, `bd:comprobar-api`)                                                                                       |
+| **`main`**  | Todo fusionado hasta la **#321** (22-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                                   |
+| **Base**    | Supabase, **180 de 180** migraciones (22-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                                 |
+| **API**     | Con todo lo de `main`: conoce los 470 comandos (22-dic, `bd:comprobar-api`)                                                                                       |
 | **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar             |
 | **La caja** | Para Windows, la 1.11.0 (13-dic)                                                                                                                                  |
 | **GitHub**  | Tres comprobaciones obligatorias; las de pantalla, en cuatro máquinas a la vez. Las fotos de `capturas.spec.ts` se suben solas (lección 265)                      |
@@ -39,8 +38,9 @@
 
 **Ahora:**
 
-1. **Fusionar, en este orden**: lo que no cuadra en el almacén, y desplegar la API ([la 91](docs/pasos/pasos-de-lo-que-no-cuadra.md)); Movimientos y Ventas, **migrar la 0179** y desplegar la API ([la 92](docs/pasos/pasos-de-movimientos-y-ventas.md)); y Equipo, **migrar la 0180** y desplegar la API ([la 93](docs/pasos/pasos-de-equipo.md)). Y **de [el camino](docs/MAPA-de-modulos.md)**, sí o no a dos cosas ([0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7): la revisión corta de seguridad al acabar la lista del 19-dic, y varios locales en dos partes.
+1. **La velocidad**: fusionar su pull request, **migrar la 0181** con el local cerrado y desplegar la API ([la 94](docs/pasos/pasos-de-la-velocidad.md)). Y **decidir cinco cosas** del [informe](docs/auditorias/auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), apartado 6; la que más importa, que el cobro no espere a Verifacti. De [el camino](docs/MAPA-de-modulos.md), sí o no a varios locales en dos partes ([0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7).
 2. **Probar lo último**, ya en producción, en este orden. Sus pasos, en [las pruebas pendientes](docs/pruebas-pendientes.md):
+   - **Lo del 22-dic**: lo que no cuadra ([la 91](docs/pasos/pasos-de-lo-que-no-cuadra.md)), Movimientos y Ventas ([la 92](docs/pasos/pasos-de-movimientos-y-ventas.md)) y Equipo ([la 93](docs/pasos/pasos-de-equipo.md)).
    - **Compras**: [la 84](docs/pasos/pasos-de-registrar-compra.md) a [la 89](docs/pasos/pasos-de-precios.md), y antes el lector en un iPhone ([la 82](docs/pasos/pasos-del-lector-de-codigos.md)) y un albarán de verdad ([la 83](docs/pasos/pasos-de-la-lectura-del-albaran.md)).
    - **«¿Ya estaba hecho?»** ([la 90](docs/pasos/pasos-de-ya-estaba-hecho.md)), **entrar con PIN** ([la 81](docs/pasos/pasos-de-entrar-con-pin.md)) y el servicio sin tropiezos ([la 78](docs/pasos/pasos-del-servicio-sin-tropiezos.md)).
    - **La carta y las plataformas**: de la 67 a la 77 y «Nuestras fotos» (la 80).
@@ -75,6 +75,6 @@
 
 ## 3 · El siguiente paso
 
-**La 1 de [el camino](docs/MAPA-de-modulos.md): los menús y el alta** ([0199](docs/decisiones/0199-la-lista-del-19-dic.md), apartado 7): descargar el menú con varios diseños y el logo del local, y el código de vendedor en su propio paso al crear la cuenta. **Primero, la maqueta.**
+**La 1 de [el camino](docs/MAPA-de-modulos.md): la auditoría a fondo, parte 2, Seguridad** ([su lista](docs/auditorias/la-auditoria-a-fondo.md)), cuando Richi lo diga. Después de las seis partes, el APPCC.
 
-**Lo que decidió la IA por su cuenta**: en Equipo, en la [0204](docs/decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md), apartado 6; en Movimientos y Ventas, en la [0203](docs/decisiones/0203-movimientos-y-ventas-y-que-un-ano-no-pese.md), apartado 5; en lo que no cuadra, en la [0202](docs/decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md), apartado 6; al ordenar el camino, en la [0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en la velocidad, en la [0205](docs/decisiones/0205-que-todo-responda-al-momento.md), apartado 6; en Equipo, en la [0204](docs/decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md), apartado 6; en Movimientos y Ventas, en la [0203](docs/decisiones/0203-movimientos-y-ventas-y-que-un-ano-no-pese.md), apartado 5; en lo que no cuadra, en la [0202](docs/decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md), apartado 6; al ordenar el camino, en la [0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

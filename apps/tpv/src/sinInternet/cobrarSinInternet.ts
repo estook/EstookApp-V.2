@@ -83,7 +83,7 @@ export function losPlatosGuardados(
   );
 }
 
-function comoPlatoDeLaCuenta(p: PlatoGuardado): PlatoDeLaCuenta {
+export function comoPlatoDeLaCuenta(p: PlatoGuardado): PlatoDeLaCuenta {
   return {
     id: p.id,
     platoId: p.platoId ?? null,

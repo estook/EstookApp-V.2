@@ -510,6 +510,9 @@ export const cierresDeCaja = consulta<
           join facturacion.documento dr on dr.id = r.rectificativa_id
           join estook.local l on l.id = dr.local_id
          where dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
+           -- Antes de la jornada exacta, los de esos días con holgura, por su índice (0205).
+           and dr.preparado_en >= (${desde}::date::timestamp at time zone 'UTC') - interval '2 days'
+           and dr.preparado_en < (${hasta}::date::timestamp at time zone 'UTC') + interval '3 days'
            -- Una devolución anulada ya no resta (0170), como en el cierre que escribe la caja.
            and facturacion.sigue_en_pie(dr.id)
            and ((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
@@ -970,8 +973,12 @@ export const losCobros = consulta<
            -- sin cerrar se llevaba al 18 lo cobrado el 22, y «Hoy» salía vacío. Cada cobro cuenta en
            -- la jornada en que se cobró, con la hora de corte del local.
            and (${turno}::uuid is not null
-                or ((c.cobrado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
-                     between ${desde}::date and ${hasta}::date)
+                or (
+                  -- Antes de la jornada exacta, los de esos días con holgura, por su índice (0205).
+                  c.cobrado_en >= (${desde}::date::timestamp at time zone 'UTC') - interval '2 days'
+                  and c.cobrado_en < (${hasta}::date::timestamp at time zone 'UTC') + interval '3 days'
+                  and ((c.cobrado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
+                        between ${desde}::date and ${hasta}::date))
          order by c.cobrado_en desc
       `,
     );

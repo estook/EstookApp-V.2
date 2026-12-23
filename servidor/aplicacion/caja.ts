@@ -572,9 +572,10 @@ export async function sacarDelCajonLoDevuelto(
           select sum(p.importe)
             from estook.pago_vigente p join estook.cobro c on c.id = p.cobro_id
            where p.forma = 'efectivo' and c.local_id = ${que.localId}::uuid
-             and (c.documento_id = ${que.originalId}::uuid
-                  or c.documento_id in (select k.ticket_id from facturacion.canje k
-                                         where k.factura_id = ${que.originalId}::uuid))
+             and c.documento_id = any (array(
+                    select ${que.originalId}::uuid
+                    union all
+                    select k.ticket_id from facturacion.canje k where k.factura_id = ${que.originalId}::uuid))
         ), 0)::integer as efectivo,
         coalesce((
           select sum(m.importe)

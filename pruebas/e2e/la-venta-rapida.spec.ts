@@ -24,6 +24,9 @@ import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
  *   · **los descuentos** (0173), encendidos en Ajustes: «Aplicar descuento», pequeño bajo la cifra;
  *     10 %, quitarlo con su ✕, otro de 2 € escrito, y cobrar lo que paga el cliente
  *
+ *   · **la ventana de Cobrar, al momento** (0205): con Estook tardando tres segundos ya está delante; si se
+ *     cierra mientras se abre, el ticket vuelve; y si no se puede abrir, lo dice y no se pierde nada
+ *
  * Que el cobro cuadre lo mira `la-caja.spec.ts`; aquí, que el camino corto se hace de verdad.
  */
 const TPV = 'http://localhost:5178/';
@@ -381,8 +384,11 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   await unaCanaQueNoContesta();
   await expect(cobrar.getByText('A cobrar')).toBeVisible({ timeout: 15_000 });
   await foto('03e-recargada-y-cobrando');
-  // Una sola venta, con su caña: ni otra vacía ni el plato dos veces.
-  expect((await sinCobrar()).map((c) => c.totalCentimos)).toEqual([250]);
+  // Una sola venta, con su caña: ni otra vacía ni el plato dos veces. La ventana sale antes de que esté
+  // pedida (0205): se le da un momento.
+  await expect
+    .poll(async () => (await sinCobrar()).map((c) => c.totalCentimos), { timeout: 15_000 })
+    .toEqual([250]);
   await page.getByRole('button', { name: 'Cobrado con tarjeta' }).click();
   await expect(page.getByText(/T-VR-\d{4}-000003/)).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Listo · otra venta' }).click();
@@ -436,6 +442,64 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   );
   await page.getByRole('button', { name: 'Cobrado con tarjeta' }).click();
   await expect(page.getByText(/T-VR-\d{4}-000004/)).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Listo · otra venta' }).click();
+  await expect(page.getByText('Cobrado. Otra venta.').filter({ visible: true })).toBeVisible({
+    timeout: 15_000,
+  });
+
+  // ── **La ventana de Cobrar, al momento** (0205; Richi, 22-dic: «le doy a Cobrar y tarda 1 segundo») ──
+  await page.getByRole('button', { name: 'Bebidas', exact: true }).click();
+  await page.getByRole('button', { name: /^Caña, 2,50 €/ }).click();
+  await abrirElPedido();
+  const laVentanaDeCobrar = page.getByRole('dialog', { name: /^Cobrar/ });
+  // Estook tarda tres segundos en abrir la cuenta: la ventana ya está, con lo que hay que cobrar.
+  await page.route(
+    '**/v1/comandos/abrir_mesa*',
+    async (ruta) => {
+      await new Promise((seguir) => setTimeout(seguir, 3_000));
+      await ruta.continue();
+    },
+    { times: 1 },
+  );
+  await page.getByRole('button', { name: 'Cobrar en tarjeta' }).click();
+  await expect(cobrar.getByText('A cobrar')).toBeVisible({ timeout: 1_500 });
+  await expect(cobrar).toContainText('2,50');
+  // Se cierra antes de que esté abierta: se deshace en cuanto lo está, y el ticket vuelve.
+  await laVentanaDeCobrar.getByRole('button', { name: 'Volver', exact: true }).click();
+  await expect(
+    page
+      .getByText('Sin cobrar: vuelve al ticket. La cocina no lo ha visto.')
+      .filter({ visible: true }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(laVentanaDeCobrar).toHaveCount(0);
+  expect(await sinCobrar()).toEqual([]);
+  // Y si no se puede abrir, fuera la ventana: lo dice, y el ticket sigue como estaba.
+  if (enElMovil && !(await laVenta.isVisible())) await abrirElPedido();
+  await page.route(
+    '**/v1/comandos/abrir_mesa*',
+    (ruta) =>
+      ruta.fulfill({
+        status: 409,
+        json: {
+          ok: false,
+          error: {
+            codigo: 'no_se_puede',
+            quePasa: 'Hoy no se puede abrir.',
+            queSePuedeHacer: 'Prueba otra vez.',
+            boton: null,
+          },
+        },
+      }),
+    { times: 1 },
+  );
+  await page.getByRole('button', { name: 'Cobrar en tarjeta' }).click();
+  await expect(laVentanaDeCobrar).toHaveCount(0, { timeout: 15_000 });
+  if (enElMovil && !(await laVenta.isVisible())) await abrirElPedido();
+  await expect(page.getByText('Hoy no se puede abrir.').filter({ visible: true })).toBeVisible();
+  // A la segunda, sí: y se cobra sin esperar a nada.
+  await page.getByRole('button', { name: 'Cobrar en tarjeta' }).click();
+  await page.getByRole('button', { name: 'Cobrado con tarjeta' }).click();
+  await expect(page.getByText(/T-VR-\d{4}-000005/)).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Listo · otra venta' }).click();
   await expect(page.getByText('Cobrado. Otra venta.').filter({ visible: true })).toBeVisible({
     timeout: 15_000,

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { laClaveConLaCaja, laHuellaDeLaLlave } from '@estook/dominio';
 import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
 import type { ElAparatoPorDentro } from '../datos/tipos.ts';
+import { laCajaConLaQueHabla } from '../logica/quienLlegaALaCaja.ts';
 import {
   conocerLaCaja,
   elPermisoDeChrome,
@@ -21,7 +22,8 @@ const CADA = 60_000;
 
 /**
  * **Dentro de la propia caja** (M20C · 2, 0157): su pantalla le habla por dentro, y la clave sale de
- * su propia llave. Así cobra sin internet aunque la caja aún no escuche en el wifi del local.
+ * su propia llave. Así cobra sin internet aunque la caja aún no escuche en el wifi del local, **y aunque
+ * la caja de centro sea otra** (0211): con la clave de la otra no se abriría lo suyo, y no cobraría.
  */
 function usarLaCajaPorDentro(aparato: ElAparatoPorDentro | undefined, llave: string) {
   const [porDentro, setPorDentro] = useState<LaCajaDelAparato | null>(null);
@@ -49,7 +51,7 @@ export function usarLaCajaDeCentro(aparato: ElAparatoPorDentro | undefined, llav
   const terminalId = aparato?.terminalId ?? null;
   const porDentro = usarLaCajaPorDentro(aparato, llave);
   // En texto: así un latido que dice lo mismo no vuelve a empezar nada.
-  const elCentro = aparato?.elCentro ?? porDentro;
+  const elCentro = laCajaConLaQueHabla<LaCajaDelAparato>(porDentro, aparato?.elCentro);
   const clave = elCentro === null ? null : JSON.stringify(elCentro);
 
   useEffect(() => {

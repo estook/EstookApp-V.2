@@ -129,7 +129,8 @@ test('las opciones: montar la guarnición, el jamón a peso, y pedirlos', async 
   await expect(page.getByRole('dialog', { name: 'Hamburguesa' })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Para picar', exact: true }).click();
-  await page.getByRole('button', { name: /^Jamón ibérico, 120,00 €/ }).click();
+  // Con «/kg»: la carta se vuelve a leer al cambiarlo, y tocarlo antes lo pide como una unidad.
+  await page.getByRole('button', { name: /^Jamón ibérico, 120,00 €\/kg/ }).click();
   const pesar = page.getByRole('dialog', { name: 'Jamón ibérico' });
   await pesar.getByLabel('Lo que pesa, en gramos').fill('120');
   await pesar.getByRole('button', { name: 'Añadir · 14,40' }).click();

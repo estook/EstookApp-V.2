@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 23 de diciembre de 2026 · **En `main` todo hasta la #326.** En producción, 182 migraciones y la API hasta la #325: **falta desplegarla** (comprobado el 23-dic).
+Última actualización: 23 de diciembre de 2026 · **En `main` y en producción, todo hasta la #327**: 182 migraciones y la API entera (comprobado el 23-dic).
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -12,8 +12,8 @@
 
 - **La auditoría a fondo** (Richi, 22-dic), en seis partes, una por chat: [su lista](docs/auditorias/la-auditoria-a-fondo.md). **La parte 1, velocidad y capacidad, hecha** ([su informe](docs/auditorias/auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), [0205](docs/decisiones/0205-que-todo-responda-al-momento.md)), **en producción** ([#322](https://github.com/estook/EstookApp-V.2/pull/322), la 0181 y la API).
 - **La parte 2, Seguridad, hecha** ([su informe](docs/auditorias/auditoria-2026-12-23-parte-2-seguridad.md)) y en producción ([#324](https://github.com/estook/EstookApp-V.2/pull/324), [0207](docs/decisiones/0207-la-cuenta-es-de-la-persona.md); [#325](https://github.com/estook/EstookApp-V.2/pull/325), [0208](docs/decisiones/0208-los-topes-de-intentos.md)).
-- **La segunda revisión, con el plugin Claude Security**: hecho el servidor, en modo rápido. La [0209](docs/decisiones/0209-la-misma-regla-en-todas-las-puertas.md), fusionada (#326) y **sin desplegar**. La [0210](docs/decisiones/0210-quien-fue-y-topes-que-no-dependen-de-la-direccion.md), en la rama `los-topes-y-la-caja-sin-internet`, **por fusionar, con la API y sin migración**.
-- **Lo que queda de esa revisión**: el número 21, con su maqueta por aprobar, y los informes, solo en la carpeta privada. Faltan la base de datos y las apps, cada una con el sí de Richi por lo que gasta.
+- **La segunda revisión, con el plugin Claude Security**: hecho el servidor, en modo rápido. La [0209](docs/decisiones/0209-la-misma-regla-en-todas-las-puertas.md) (#326) y la [0210](docs/decisiones/0210-quien-fue-y-topes-que-no-dependen-de-la-direccion.md) (#327), en producción. **La [0211](docs/decisiones/0211-la-caja-de-centro-con-permiso.md), la caja de centro con permiso, en la rama `la-caja-de-centro-con-permiso`, por fusionar**: con la migración 0183, la API y la caja 1.12.0.
+- **Lo que queda de esa revisión**: los informes y lo que está sin arreglar, solo en la carpeta privada. Faltan la base de datos y las apps, cada una con el sí de Richi por lo que gasta.
 - Un fallo de seguridad sin arreglar no se escribe aquí: va en `C:\Users\rixy-\estook-auditoria-privada`, y **lo que haya apuntado se lee al empezar**.
 
 **Lo que hay que saber al tocar algo:**
@@ -27,11 +27,11 @@
 
 |             |                                                                                                                                                                   |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`main`**  | Todo fusionado hasta la **#326** (23-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                                   |
+| **`main`**  | Todo fusionado hasta la **#327** (23-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                                   |
 | **Base**    | Supabase, **182 de 182** migraciones (23-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                                 |
-| **API**     | Hasta la #325 (470 comandos, 23-dic); la #326, por desplegar                                                                                                      |
+| **API**     | Con todo lo de `main`: conoce los 470 comandos (23-dic)                                                                                                           |
 | **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar             |
-| **La caja** | Para Windows, la 1.11.0 (13-dic)                                                                                                                                  |
+| **La caja** | Para Windows, la 1.11.0 (13-dic); la 1.12.0, por publicar                                                                                                         |
 | **GitHub**  | Tres comprobaciones obligatorias; las de pantalla, en cuatro máquinas a la vez. Las fotos de `capturas.spec.ts` se suben solas (lección 265)                      |
 | **Copias**  | Cada lunes, la base entera y los ficheros: cifrada, **restaurada para comprobarla** y 90 días en GitHub ([`copias-de-seguridad.md`](docs/copias-de-seguridad.md)) |
 
@@ -41,7 +41,7 @@
 
 **Ahora:**
 
-1. **La seguridad**: fusionar la 0210 y desplegar la API una vez, que lleva también la 0209, sin migrar ([la 98](docs/pasos/pasos-de-la-misma-regla-en-todas-las-puertas.md), paso 3, y [la 99](docs/pasos/pasos-de-quien-fue-y-los-topes.md)). Y **decir sí o no a la maqueta** del número 21 de la carpeta privada.
+1. **La caja de centro, con permiso** ([la 100](docs/pasos/pasos-de-la-caja-de-centro-con-permiso.md)): fusionar, migrar la 0183, desplegar la API y publicar la caja 1.12.0. **Y probar lo de seguridad ya en producción**: [la 98](docs/pasos/pasos-de-la-misma-regla-en-todas-las-puertas.md), paso 3, y [la 99](docs/pasos/pasos-de-quien-fue-y-los-topes.md), paso 3.
    - **Los topes de intentos**, ya en producción: probar [la 97](docs/pasos/pasos-de-los-topes-de-intentos.md), paso 3. De la cuenta de cada persona, ya en producción, probar [la 96](docs/pasos/pasos-de-la-cuenta-es-de-la-persona.md), paso 4. De la velocidad, probar [la 94](docs/pasos/pasos-de-la-velocidad.md), del 4 al 6, y **decidir cinco cosas** del [informe](docs/auditorias/auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), apartado 6; la que más importa, que el cobro no espere a Verifacti. De [el camino](docs/MAPA-de-modulos.md), sí o no a varios locales en dos partes ([0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7).
    - **De la parte 2 de la auditoría**: mirar [sus cuentas](docs/auditorias/auditoria-2026-12-23-parte-2-seguridad.md) (apartado 7). Para una empresa de seguridad no hay dinero ahora (Richi, 23-dic).
 2. **Probar lo último**, ya en producción, en este orden. Sus pasos, en [las pruebas pendientes](docs/pruebas-pendientes.md):
@@ -80,6 +80,6 @@
 
 ## 3 · El siguiente paso
 
-**Acabar la seguridad**: fusionar la 0210, el número 21 de la carpeta privada, y pasar el plugin a la base de datos y a las apps. Después, **la 1 de [el camino](docs/MAPA-de-modulos.md)**: la auditoría a fondo, parte 3, El dinero y las cifras ([su lista](docs/auditorias/la-auditoria-a-fondo.md)), cuando Richi lo diga. Tras las seis partes, el APPCC.
+**Acabar la seguridad**: fusionar la 0211 y pasar el plugin a la base de datos y a las apps. Después, **la 1 de [el camino](docs/MAPA-de-modulos.md)**: la auditoría a fondo, parte 3, El dinero y las cifras ([su lista](docs/auditorias/la-auditoria-a-fondo.md)), cuando Richi lo diga. Tras las seis partes, el APPCC.
 
-**Lo que decidió la IA por su cuenta**: en quién fue y los topes, en la [0210](docs/decisiones/0210-quien-fue-y-topes-que-no-dependen-de-la-direccion.md), apartado 4; en la misma regla en todas las puertas, en la [0209](docs/decisiones/0209-la-misma-regla-en-todas-las-puertas.md), apartado 4. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en la caja de centro con permiso, en la [0211](docs/decisiones/0211-la-caja-de-centro-con-permiso.md), apartado 4; en quién fue y los topes, en la [0210](docs/decisiones/0210-quien-fue-y-topes-que-no-dependen-de-la-direccion.md), apartado 4; en la misma regla en todas las puertas, en la [0209](docs/decisiones/0209-la-misma-regla-en-todas-las-puertas.md), apartado 4. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

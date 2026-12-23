@@ -15,6 +15,8 @@ export function hayCentro(aparatos: readonly UnAparato[]): boolean {
 /** Sigue sin internet: el centro, quien llega a él, y el iPhone que guarda lo suyo. */
 function sigue(a: UnAparato): boolean {
   if (a.esElCentro === true) return true;
+  // Otra caja para Windows, que no es la de centro, cobra e imprime ella sola (0211).
+  if (a.pideSerElCentro === true) return true;
   if (a.camino === 'llega') return true;
   // Una pantalla en un iPad no recibe sin internet: la cocina tira del papel.
   return a.camino === 'guarda_lo_suyo' && a.funcion !== 'cocina' && a.funcion !== 'barra';
@@ -39,12 +41,35 @@ function elSistema(a: UnAparato): string | null {
   }
 }
 
+/** Si es la caja de centro, también apagada: la permitida o, con una API de antes, la que lo dice. */
+export function esLaCajaDeCentro(a: UnAparato): boolean {
+  return a.esElCentro === true || (a.permisoDelCentro ?? null) !== null;
+}
+
+/**
+ * **Con qué caja habla este aparato** (0211): la propia caja para Windows, consigo misma y con su clave,
+ * aunque la de centro sea otra; con la clave de la otra no se abre lo suyo, y sin internet no cobraría.
+ */
+export function laCajaConLaQueHabla<C>(porDentro: C | null, laDeCentro: C | null | undefined) {
+  return porDentro ?? laDeCentro ?? null;
+}
+
+/** «Permitida por Rosa el 23 de diciembre». Sin nombre, ya lo era antes de pedir permiso (0211). */
+export function quienLoPermitio(permiso: {
+  readonly por: string | null;
+  readonly en: string;
+}): string {
+  if (permiso.por === null) return 'Guarda los PIN del equipo, cifrados';
+  const dia = new Date(permiso.en).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+  return `Permitida por ${permiso.por} el ${dia}`;
+}
+
 /** Lo que se añade a la línea de un aparato: qué es y por qué no llegaría. */
-export function comoSeDice(a: UnAparato, esEste: boolean, loQueEs: string): string {
+export function comoSeDice(a: UnAparato, loQueEs: string): string {
   if (a.esElCentro === true) {
     const por =
       a.centroPor === 'cable' ? ' · por cable' : a.centroPor === 'wifi' ? ' · por wifi' : '';
-    return `${esEste ? 'Este · ' : ''}la caja para Windows${por}`;
+    return `${loQueEs}${por}`;
   }
   const partes = [elSistema(a), loQueEs.charAt(0).toLowerCase() + loQueEs.slice(1)].filter(
     (p): p is string => p !== null && p !== '',
@@ -55,11 +80,14 @@ export function comoSeDice(a: UnAparato, esEste: boolean, loQueEs: string): stri
   return partes.join(' · ');
 }
 
-/** A la derecha: si llega, o qué le pasa. Nulo si no se sabe (se dice si está en línea). */
+/**
+ * A la derecha: si llega, o qué le pasa. Nulo si no se sabe, y en la propia caja de centro: se dice si
+ * está en línea, y que es el centro lo dice su sello (0211).
+ */
 export function elEstado(
   a: UnAparato,
 ): { readonly texto: string; readonly tono: 'bien' | 'atencion' | 'tenue' } | 'como_darlo' | null {
-  if (a.esElCentro === true) return { texto: 'Es el centro', tono: 'bien' };
+  if (a.esElCentro === true) return null;
   switch (a.camino) {
     case 'llega':
       return { texto: 'Llega a la caja', tono: 'bien' };

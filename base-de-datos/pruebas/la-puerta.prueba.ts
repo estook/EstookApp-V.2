@@ -78,6 +78,13 @@ interface Dentro {
   caeEn: string;
 }
 
+/** Rosa permite que la caja sea la de centro, en Aparatos (0211). */
+async function permitirQueSeaElCentro(): Promise<void> {
+  const rosa = await entrarEn(llaveDeLaCaja, ROSA);
+  const { este } = losDatos<{ este: string }>(await api.consultar(rosa.token, 'los_aparatos'));
+  losDatos(await api.ejecutar(rosa.token, 'permitir_la_caja_de_centro', { terminal_id: este }));
+}
+
 /** Entrar con el PIN; en un comandero, fichando antes en la caja si hace falta (0115). */
 async function entrarEn(llave: string, correo: string): Promise<{ token: string; dentro: Dentro }> {
   const dentro = losDatos<Dentro>(
@@ -818,6 +825,7 @@ describe('la caja de centro (T5 · 2 · 2, 0123): la caja dice dónde escucha y 
     // Una dirección de internet no es la de un local.
     expect(elFallo(await latir(llaveDeLaCaja, { centro: ['8.8.8.8:47100'] }))).toBe('faltan_datos');
     losDatos(await latir(llaveDeLaCaja, { centro: ['192.168.1.20:47100'] }));
+    await permitirQueSeaElCentro();
 
     const enLaTablet = losDatos<ConCentro>(await latir(llaveDeLaTablet, { llega_al_centro: true }));
     expect(enLaTablet.elCentro?.direcciones).toEqual(['192.168.1.20:47100']);

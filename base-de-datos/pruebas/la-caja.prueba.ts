@@ -1471,7 +1471,8 @@ describe('con dos cajas abiertas, el comandero no pregunta en cuál va (0199)', 
 
     // La caja de centro es la principal: si está abierta, va a ella.
     await comoDuena(
-      `update estook.terminal t set centro_en = array['192.168.1.20:47100'], centro_visto_en = now()
+      `update estook.terminal t set centro_en = array['192.168.1.20:47100'], centro_visto_en = now(),
+              centro_permitido_en = now()
          from estook.turno_de_caja x where x.id = $1 and t.cajon_id = x.cajon_id`,
       [segunda],
     );

@@ -81,6 +81,7 @@ import { elTituloDeLaCuenta } from '../sala.ts';
  *   latir_el_aparato            cada minuto: «en línea», su versión, y lo que enseña su
  *                               pantalla del PIN (fichados, el bloqueo)
  *   los_aparatos · cambiar_aparato · desvincular_aparato   Ajustes del TPV › Aparatos
+ *   permitir_la_caja_de_centro · quitar_la_caja_de_centro  cuál guarda los PIN (0211)
  *
  * ── Quién lo usa ─────────────────────────────────────────────────────────────
  *
@@ -358,6 +359,9 @@ const EL_CENTRO_SE_OLVIDA_MS = 24 * 60 * 60 * 1000;
 /**
  * Dónde escucha la caja del local, y la clave de este aparato con ella (0123): de la huella de
  * la llave de la caja, que solo tienen Estook y la caja. Sale en el latido, con internet.
+ *
+ * **La que ha permitido un encargado** (0211), no la que lo diga. Con `to_jsonb`, porque la API puede
+ * desplegarse antes que la 0183: sin esa columna, sigue siendo la última que dijo dónde escucha.
  */
 async function elCentroPara(
   contexto: Contexto,
@@ -368,11 +372,13 @@ async function elCentroPara(
     contexto,
     () =>
       contexto.sql<{ huella: string; centro_en: string[] }[]>`
-      select huella, centro_en from estook.terminal
-       where local_id = ${aparato.localId}::uuid and funcion = 'caja' and retirado_en is null
-         and centro_en is not null
-         and centro_visto_en > ${new Date(contexto.ahora.getTime() - EL_CENTRO_SE_OLVIDA_MS).toISOString()}::timestamptz
-       order by centro_visto_en desc
+      select t.huella, t.centro_en from estook.terminal t
+       where t.local_id = ${aparato.localId}::uuid and t.funcion = 'caja' and t.retirado_en is null
+         and t.centro_en is not null
+         and (to_jsonb(t) ->> 'centro_permitido_en' is not null
+              or not (to_jsonb(t) ? 'centro_permitido_en'))
+         and t.centro_visto_en > ${new Date(contexto.ahora.getTime() - EL_CENTRO_SE_OLVIDA_MS).toISOString()}::timestamptz
+       order by t.centro_visto_en desc
        limit 1
     `,
   );
@@ -1846,9 +1852,10 @@ export const ficharEnLaCaja = comando<
  * está fichada— para comprobar sin internet el PIN de cualquiera y dejarle fichar o entrar. Lo
  * guarda en su disco cifrado con la cuenta de Windows.
  *
- * **Solo a una caja que ya hace de centro** (ha dicho en su latido dónde escucha): una caja en
- * un navegador no lo recibe. Las huellas son las de Estook, nunca el PIN; y la función que las
- * lee mira la caja otra vez (`los_pin_del_centro`, en la 0098).
+ * **Solo a la caja de centro que ha permitido un encargado** (0211): que una caja diga en su latido
+ * que lo es no basta, porque eso lo puede decir quien tenga la llave de cualquier caja. Las huellas son
+ * las de Estook, nunca el PIN; y quien mira el permiso es la función que las lee
+ * (`los_pin_del_centro`, en la 0183).
  */
 export const losPinDelCentro = comando<{ llave: string }, LosPinDelCentro>({
   nombre: 'los_pin_del_centro',
@@ -1935,6 +1942,10 @@ export interface UnAparato {
   readonly esElCentro: boolean;
   /** Solo el centro: si va por wifi o por cable. */
   readonly centroPor: 'wifi' | 'cable' | null;
+  /** Dice que hace de centro y nadie se lo ha permitido (0211): sale arriba, con «Revisar». */
+  readonly pideSerElCentro: boolean;
+  /** Quién le permitió ser la caja de centro y cuándo (0211). Sin nombre, ya lo era de antes. */
+  readonly permisoDelCentro: { readonly por: string | null; readonly en: string } | null;
   /** La impresora donde saca sus tickets (0145); nula, la de la caja. */
   readonly imprimeEn: string | null;
 }
@@ -1959,6 +1970,7 @@ export const losAparatos = consulta<Record<string, never>, LosAparatos>({
   async ejecutar(contexto) {
     const aparato = await elAparatoDeLaSesion(contexto);
     const hace2 = new Date(contexto.ahora.getTime() - 2 * 60_000).toISOString();
+    const seOlvida = new Date(contexto.ahora.getTime() - EL_CENTRO_SE_OLVIDA_MS).toISOString();
     const [filas, cajones, personas, impresoras] = await Promise.all([
       contexto.sql<
         {
@@ -1977,15 +1989,20 @@ export const losAparatos = consulta<Record<string, never>, LosAparatos>({
           camino: CaminoAlCentro | null;
           es_el_centro: boolean;
           centro_por: 'wifi' | 'cable' | null;
+          pide_ser_el_centro: boolean;
+          permitido_en: string | null;
+          permitido_por: string | null;
           imprime_en: string | null;
         }[]
       >`
         with el_centro as (
-          select id from estook.terminal
-           where local_id = ${aparato.localId}::uuid and funcion = 'caja' and retirado_en is null
-             and centro_en is not null
-             and centro_visto_en > ${new Date(contexto.ahora.getTime() - EL_CENTRO_SE_OLVIDA_MS).toISOString()}::timestamptz
-           order by centro_visto_en desc
+          select c.id from estook.terminal c
+           where c.local_id = ${aparato.localId}::uuid and c.funcion = 'caja' and c.retirado_en is null
+             and c.centro_en is not null
+             and (to_jsonb(c) ->> 'centro_permitido_en' is not null
+                  or not (to_jsonb(c) ? 'centro_permitido_en'))
+             and c.centro_visto_en > ${seOlvida}::timestamptz
+           order by c.centro_visto_en desc
            limit 1
         )
         select t.id::text as id, t.nombre, t.funcion,
@@ -1999,8 +2016,15 @@ export const losAparatos = consulta<Record<string, never>, LosAparatos>({
                ) as vale,
                t.sistema, t.camino_al_centro as camino,
                exists (select 1 from el_centro e where e.id = t.id) as es_el_centro,
-               t.centro_por, t.imprime_en::text as imprime_en
+               t.centro_por, t.imprime_en::text as imprime_en,
+               (t.funcion = 'caja' and t.centro_en is not null
+                and t.centro_visto_en > ${seOlvida}::timestamptz
+                and to_jsonb(t) ? 'centro_permitido_en'
+                and to_jsonb(t) ->> 'centro_permitido_en' is null) as pide_ser_el_centro,
+               to_jsonb(t) ->> 'centro_permitido_en' as permitido_en,
+               q.nombre as permitido_por
           from estook.terminal t
+          left join estook.persona q on q.id = (to_jsonb(t) ->> 'centro_permitido_por')::uuid
           left join estook.persona d on d.id = t.persona_id
           left join estook.cajon c on c.id = t.cajon_id
          where t.local_id = ${aparato.localId}::uuid and t.retirado_en is null
@@ -2034,6 +2058,11 @@ export const losAparatos = consulta<Record<string, never>, LosAparatos>({
         camino: f.camino,
         esElCentro: f.es_el_centro,
         centroPor: f.es_el_centro ? f.centro_por : null,
+        pideSerElCentro: f.pide_ser_el_centro,
+        permisoDelCentro:
+          f.permitido_en === null
+            ? null
+            : { por: f.permitido_por, en: new Date(f.permitido_en).toISOString() },
         imprimeEn: f.imprime_en,
       })),
       cajones,
@@ -2069,6 +2098,10 @@ export const cambiarAparato = comando<
     `;
     if (filas.length === 0) {
       throw new FalloDeAplicacion('no_existe', { porque: 'Ese aparato ya no está vinculado.' });
+    }
+    // Si deja de ser una caja, deja de ser la de centro: si vuelve a serlo, lo pide otra vez (0211).
+    if (entrada.funcion !== 'caja' && (await elCentroPidePermiso(contexto))) {
+      await yaNoEsElCentro(contexto, aparato.localId, entrada.terminal_id);
     }
     // Si cambia lo que es, quien estaba dentro vuelve a teclear su PIN.
     await enNombreDelSistema(
@@ -2141,6 +2174,124 @@ export const elegirDondeImprime = comando<
         imprime_en: entrada.impresora_id,
       },
     );
+    return { terminalId: entrada.terminal_id };
+  },
+});
+
+/** Si la 0183 ya está puesta: la API puede desplegarse antes que la migración (lección 225). */
+async function elCentroPidePermiso(contexto: Contexto): Promise<boolean> {
+  const filas = await contexto.sql<{ si: boolean }[]>`
+    select exists (
+      select 1 from pg_catalog.pg_attribute
+       where attrelid = 'estook.terminal'::regclass and attname = 'centro_permitido_en'
+         and not attisdropped
+    ) as si
+  `;
+  return filas[0]?.si === true;
+}
+
+/** Le quita el permiso a ese aparato o, sin decir cuál, a la que lo tuviera en el local. */
+async function yaNoEsElCentro(
+  contexto: Contexto,
+  localId: string,
+  terminalId: string | null,
+): Promise<number> {
+  const filas = await contexto.sql<{ id: string }[]>`
+    update estook.terminal set centro_permitido_en = null, centro_permitido_por = null
+     where local_id = ${localId}::uuid and centro_permitido_en is not null
+       and (${terminalId}::uuid is null or id = ${terminalId}::uuid)
+    returning id::text as id
+  `;
+  return filas.length;
+}
+
+/** El aparato, vivo y de este local. Si no, «ya no está vinculado». */
+async function elDeEsteLocal(contexto: Contexto, localId: string, terminalId: string) {
+  const filas = await contexto.sql<{ funcion: FuncionDelAparato; lo_dice: boolean }[]>`
+    select funcion, centro_en is not null as lo_dice from estook.terminal
+     where id = ${terminalId}::uuid and local_id = ${localId}::uuid and retirado_en is null
+  `;
+  const fila = filas[0];
+  if (fila === undefined) {
+    throw new FalloDeAplicacion('no_existe', { porque: 'Ese aparato ya no está vinculado.' });
+  }
+  return fila;
+}
+
+/**
+ * **Permitir que una caja sea la de centro** (0211; maqueta aprobada el 23-dic): guarda los PIN del
+ * equipo, cifrados, y los demás aparatos se conectan a ella. Una sola vez, y solo hay una: la que lo
+ * fuera deja de serlo. Se permite a la que lo pide, que es la que ha dicho dónde escucha.
+ */
+export const permitirLaCajaDeCentro = comando<
+  { terminal_id: string },
+  { readonly terminalId: string }
+>({
+  nombre: 'permitir_la_caja_de_centro',
+  entrada: z.object({ terminal_id: id }).strict(),
+  exige: 'accion.vincular_aparatos',
+  enElTpv: 'solo',
+  enLosAparatos: ['caja'],
+
+  async ejecutar(contexto, entrada) {
+    soloEnLaCaja(contexto);
+    const aparato = await elAparatoDeLaSesion(contexto);
+    const cual = await elDeEsteLocal(contexto, aparato.localId, entrada.terminal_id);
+    if (cual.funcion !== 'caja' || !cual.lo_dice || !(await elCentroPidePermiso(contexto))) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'Ese aparato no pide ser la caja de centro.',
+      });
+    }
+    // Dos encargados a la vez: de uno en uno, y se queda la del último.
+    await deUnoEnUno(contexto, 'centro', aparato.localId);
+    await yaNoEsElCentro(contexto, aparato.localId, null);
+    await contexto.sql`
+      update estook.terminal
+         set centro_permitido_en = ${contexto.ahora.toISOString()}::timestamptz,
+             centro_permitido_por = ${contexto.personaId}::uuid
+       where id = ${entrada.terminal_id}::uuid and local_id = ${aparato.localId}::uuid
+         and retirado_en is null
+    `;
+    await apuntar(
+      contexto,
+      aparato.organizacionId,
+      'cambiar',
+      entrada.terminal_id,
+      aparato.localId,
+      { caja_de_centro: true },
+    );
+    return { terminalId: entrada.terminal_id };
+  },
+});
+
+/** **Quitarle a una caja ser la de centro** (0211): deja de recibir los PIN y los demás no van a ella. */
+export const quitarLaCajaDeCentro = comando<
+  { terminal_id: string },
+  { readonly terminalId: string }
+>({
+  nombre: 'quitar_la_caja_de_centro',
+  entrada: z.object({ terminal_id: id }).strict(),
+  exige: 'accion.vincular_aparatos',
+  enElTpv: 'solo',
+  enLosAparatos: ['caja'],
+
+  async ejecutar(contexto, entrada) {
+    soloEnLaCaja(contexto);
+    const aparato = await elAparatoDeLaSesion(contexto);
+    await elDeEsteLocal(contexto, aparato.localId, entrada.terminal_id);
+    const quitada =
+      (await elCentroPidePermiso(contexto)) &&
+      (await yaNoEsElCentro(contexto, aparato.localId, entrada.terminal_id)) > 0;
+    if (quitada) {
+      await apuntar(
+        contexto,
+        aparato.organizacionId,
+        'cambiar',
+        entrada.terminal_id,
+        aparato.localId,
+        { caja_de_centro: false },
+      );
+    }
     return { terminalId: entrada.terminal_id };
   },
 });

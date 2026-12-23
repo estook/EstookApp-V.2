@@ -104,6 +104,10 @@ test('sin internet, lo mandado llega a la caja de centro por el wifi, y al volve
       data: { llave, centro: [`127.0.0.1:${String(PUERTO_DEL_CENTRO)}`] },
     });
     expect(latido.ok()).toBe(true);
+    // Un encargado lo permite una vez, en Aparatos (0211): si no, no recibe los PIN.
+    await ejecutarEnLaApi(request, enLaCaja, 'permitir_la_caja_de_centro', {
+      terminal_id: vinculada.aparato.terminalId,
+    });
     // Y con internet recoge los PIN del local (T5 · 2 · 2 · 2), como hace el programa.
     const losPin = async () => {
       const respuesta = await request.post(`${API}/v1/comandos/los_pin_del_centro`, {
@@ -197,8 +201,8 @@ test('sin internet, lo mandado llega a la caja de centro por el wifi, y al volve
       window.location.hash = '/ajustes/aparatos';
     });
     await expect(page.getByText('1 de 1 siguen sin internet')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('Este · la caja para Windows')).toBeVisible();
-    await expect(page.getByText('Es el centro', { exact: true })).toBeVisible();
+    await expect(page.getByText('Caja de centro', { exact: true })).toBeVisible();
+    await expect(page.getByText('En línea', { exact: true })).toBeVisible();
     await page.screenshot({ path: info.outputPath('aparatos.png') });
   } finally {
     centro.parar();

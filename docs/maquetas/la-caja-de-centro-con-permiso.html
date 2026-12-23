@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>La caja de centro, con permiso</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --fondo: #0f1719;
+        --vidrio: rgba(21, 34, 40, 0.62);
+        --ventana: #1b282e;
+        --linea: rgba(255, 255, 255, 0.08);
+        --linea2: rgba(255, 255, 255, 0.15);
+        --texto: #f1efea;
+        --suave: #9fb0b3;
+        --naranja: #ff7a00;
+        --sobre: #1a0d00;
+        --naranja-t: rgba(255, 122, 0, 0.16);
+        --naranja-l: #ff9a3d;
+        --verde: #4ec98a;
+        --verde-t: rgba(78, 201, 138, 0.14);
+        --azul: #6fb7e8;
+        --azul-t: rgba(111, 183, 232, 0.14);
+        --ambar: #f0ae4e;
+        --ambar-t: rgba(240, 174, 78, 0.15);
+        --luz1: rgba(255, 122, 0, 0.18);
+        --luz2: rgba(52, 110, 240, 0.16);
+        --brillo: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+        --sombra: 0 18px 40px -22px rgba(0, 0, 0, 0.75);
+        --velo: rgba(5, 9, 11, 0.6);
+      }
+      :root[data-t='claro'] {
+        --fondo: #f3f1ec;
+        --vidrio: rgba(255, 255, 254, 0.72);
+        --ventana: #fff;
+        --linea: rgba(17, 28, 31, 0.08);
+        --linea2: rgba(17, 28, 31, 0.15);
+        --texto: #111c1f;
+        --suave: #56636a;
+        --naranja-t: rgba(255, 122, 0, 0.13);
+        --naranja-l: #b35200;
+        --verde: #187648;
+        --verde-t: rgba(24, 118, 72, 0.1);
+        --azul: #1f5f8b;
+        --azul-t: rgba(31, 95, 139, 0.1);
+        --ambar: #8a5a00;
+        --ambar-t: rgba(224, 161, 0, 0.16);
+        --luz1: rgba(255, 140, 40, 0.22);
+        --luz2: rgba(90, 140, 255, 0.17);
+        --brillo: inset 0 1px 0 #fff;
+        --sombra: 0 16px 36px -22px rgba(30, 40, 45, 0.38);
+        --velo: rgba(40, 48, 52, 0.35);
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--fondo);
+        color: var(--texto);
+        font:
+          600 15px/1.45 Montserrat,
+          system-ui,
+          'Segoe UI',
+          sans-serif;
+        padding: 28px 16px 64px;
+      }
+      main {
+        max-width: 1120px;
+        margin: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 44px;
+      }
+      h1 {
+        font-size: clamp(24px, 4vw, 34px);
+        font-weight: 800;
+        line-height: 1.1;
+        margin: 0;
+      }
+      h2 {
+        font-size: 19px;
+        font-weight: 800;
+        margin: 0 0 12px;
+      }
+      h2 span {
+        color: var(--naranja-l);
+        margin-right: 8px;
+      }
+      .alto {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      .b {
+        min-height: 48px;
+        padding: 0 20px;
+        border-radius: 14px;
+        border: 1px solid var(--linea2);
+        background: var(--vidrio);
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .b.p {
+        background: var(--naranja);
+        border-color: var(--naranja);
+        color: var(--sobre);
+      }
+      .b:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid var(--naranja);
+        outline-offset: 2px;
+      }
+      .tpv {
+        border: 1px solid var(--linea2);
+        border-radius: 22px;
+        padding: 24px;
+        background:
+          radial-gradient(42% 60% at 4% 0, var(--luz1), transparent 70%),
+          radial-gradient(46% 60% at 100% 100%, var(--luz2), transparent 70%), var(--fondo);
+        position: relative;
+        overflow: hidden;
+      }
+      .dentro {
+        max-width: 768px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .cab {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 4px;
+      }
+      .cab b {
+        font-size: 26px;
+        font-weight: 800;
+        flex: 1;
+      }
+      .fila {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        background: var(--vidrio);
+        border: 1px solid var(--linea);
+        border-radius: 18px;
+        padding: 14px 16px;
+        box-shadow: var(--brillo), var(--sombra);
+      }
+      .fila .t {
+        flex: 1 1 11em;
+      }
+      .t b {
+        display: block;
+        font-weight: 700;
+        font-size: 17px;
+        line-height: 1.3;
+      }
+      .t small {
+        font-size: 14px;
+        color: var(--suave);
+        font-weight: 600;
+      }
+      .ico {
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .ico svg,
+      .que svg {
+        width: 25px;
+        height: 25px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .n {
+        background: var(--naranja-t);
+        color: var(--naranja-l);
+      }
+      .a {
+        background: var(--azul-t);
+        color: var(--azul);
+      }
+      .v {
+        background: var(--verde-t);
+        color: var(--verde);
+      }
+      .aviso {
+        background: var(--ambar-t);
+        border-color: color-mix(in srgb, var(--ambar) 45%, transparent);
+      }
+      .aviso .ico {
+        background: var(--ambar-t);
+        color: var(--ambar);
+      }
+      .est {
+        font-weight: 700;
+        font-size: 14px;
+        margin-left: auto;
+        white-space: nowrap;
+      }
+      .ok {
+        color: var(--verde);
+      }
+      .sello {
+        display: inline-block;
+        background: var(--verde-t);
+        color: var(--verde);
+        border-radius: 99px;
+        padding: 2px 10px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .con-hoja {
+        display: grid;
+        place-items: center;
+        padding: 36px 16px;
+      }
+      .con-hoja::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--velo);
+      }
+      .hoja {
+        position: relative;
+        width: min(100%, 500px);
+        background: var(--ventana);
+        border: 1px solid var(--linea2);
+        border-radius: 24px;
+        padding: 26px;
+        box-shadow: var(--brillo), var(--sombra);
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .hoja h3 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 800;
+        line-height: 1.2;
+      }
+      .que {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+      }
+      .bots {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      details {
+        color: var(--suave);
+        font-size: 14px;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--azul);
+        font-weight: 700;
+        min-height: 32px;
+      }
+      .dos {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 375px;
+        gap: 28px;
+        align-items: start;
+      }
+      .movil {
+        padding: 18px 14px;
+        border-radius: 34px;
+      }
+      .resto {
+        border-left: 3px solid var(--naranja);
+        padding-left: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-width: 70ch;
+      }
+      .resto p {
+        margin: 0;
+        color: var(--suave);
+      }
+      .resto b {
+        color: var(--texto);
+      }
+      @media (max-width: 900px) {
+        .dos {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .movil {
+          max-width: 375px;
+          width: 100%;
+        }
+      }
+      .movil .aviso .b {
+        width: 100%;
+      }
+      @media (max-width: 420px) {
+        .tpv {
+          padding: 18px 14px;
+        }
+        .bots {
+          grid-template-columns: 1fr;
+        }
+        .aviso .b {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="caja" viewBox="0 0 24 24">
+          <path d="M5 11h14l2 8H3z" />
+          <path d="M7 11V5h7v6M17 11V8M8 15h.01M12 15h.01M16 15h.01" />
+        </symbol>
+        <symbol id="movil" viewBox="0 0 24 24">
+          <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+          <path d="M11 18.5h2" />
+        </symbol>
+        <symbol id="pant" viewBox="0 0 24 24">
+          <rect x="3" y="5" width="18" height="13" rx="2.5" />
+          <path d="M9 21h6" />
+        </symbol>
+        <symbol id="llave" viewBox="0 0 24 24">
+          <rect x="5" y="11" width="14" height="9" rx="2.5" />
+          <path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2" />
+        </symbol>
+        <symbol id="cambio" viewBox="0 0 24 24"><path d="M4 9h14l-4-4M20 15H6l4 4" /></symbol>
+      </defs>
+    </svg>
+    <main>
+      <div class="alto">
+        <h1>La caja de centro, con permiso</h1>
+        <button class="b" id="tema" type="button">Ver en claro</button>
+      </div>
+
+      <section>
+        <h2><span>1</span>Una caja nueva lo pide, en Ajustes › Aparatos</h2>
+        <div class="dos">
+          <div class="tpv">
+            <div class="dentro">
+              <div class="cab">
+                <b>Aparatos</b><button class="b p" type="button">Añadir aparato</button>
+              </div>
+              <div class="fila aviso">
+                <span class="ico"
+                  ><svg><use href="#llave" /></svg></span
+                ><span class="t"><b>Caja terraza</b><small>Pide ser la caja de centro</small></span
+                ><button class="b" type="button">Revisar</button>
+              </div>
+              <div class="fila">
+                <span class="ico n"
+                  ><svg><use href="#caja" /></svg></span
+                ><span class="t"
+                  ><b>Caja principal · este aparato</b
+                  ><small>Caja · <span class="sello">Caja de centro</span></small></span
+                ><span class="est ok">En línea</span>
+              </div>
+              <div class="fila">
+                <span class="ico n"
+                  ><svg><use href="#caja" /></svg></span
+                ><span class="t"><b>Caja terraza</b><small>Caja</small></span
+                ><span class="est ok">En línea</span>
+              </div>
+              <div class="fila">
+                <span class="ico a"
+                  ><svg><use href="#movil" /></svg></span
+                ><span class="t"><b>Comandero 1</b><small>Comandero para todos</small></span
+                ><span class="est ok">Llega a la caja</span>
+              </div>
+              <div class="fila">
+                <span class="ico v"
+                  ><svg><use href="#pant" /></svg></span
+                ><span class="t"><b>Cocina</b><small>Pantalla de cocina</small></span
+                ><span class="est ok">Llega a la caja</span>
+              </div>
+            </div>
+          </div>
+          <div class="tpv movil">
+            <div class="dentro">
+              <div class="cab">
+                <b>Aparatos</b><button class="b p" type="button">Añadir aparato</button>
+              </div>
+              <div class="fila aviso">
+                <span class="ico"
+                  ><svg><use href="#llave" /></svg></span
+                ><span class="t"><b>Caja terraza</b><small>Pide ser la caja de centro</small></span
+                ><button class="b" type="button">Revisar</button>
+              </div>
+              <div class="fila">
+                <span class="ico n"
+                  ><svg><use href="#caja" /></svg></span
+                ><span class="t"
+                  ><b>Caja principal</b
+                  ><small>Caja · <span class="sello">Caja de centro</span></small></span
+                ><span class="est ok">En línea</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2><span>2</span>Un encargado lo permite, una sola vez</h2>
+        <div class="tpv con-hoja">
+          <div class="hoja">
+            <h3>¿Caja terraza, caja de centro?</h3>
+            <div class="que">
+              <span class="ico n"
+                ><svg><use href="#llave" /></svg></span
+              ><span>Guarda los PIN del equipo, cifrados, para entrar sin internet.</span>
+            </div>
+            <div class="que">
+              <span class="ico a"
+                ><svg><use href="#movil" /></svg></span
+              ><span>Los comanderos y la cocina se conectan a ella.</span>
+            </div>
+            <div class="que">
+              <span class="ico v"
+                ><svg><use href="#cambio" /></svg></span
+              ><span>Caja principal deja de serlo: solo hay una.</span>
+            </div>
+            <div class="bots">
+              <button class="b" type="button">Ahora no</button
+              ><button class="b p" type="button">Permitir</button>
+            </div>
+            <details>
+              <summary>Si no lo permites</summary>
+              Caja terraza cobra igual. Sin internet, en ella solo entra quien ya entró ese día.
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2><span>3</span>Queda hecho, y se puede quitar</h2>
+        <div class="tpv">
+          <div class="dentro">
+            <div class="cab"><b>Caja terraza</b></div>
+            <div class="fila">
+              <span class="ico v"
+                ><svg><use href="#llave" /></svg></span
+              ><span class="t"
+                ><b>Caja de centro</b><small>Permitida por Rosa el 23 de diciembre</small></span
+              ><button class="b" type="button">Quitar</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="resto">
+        <h2 style="margin: 0">Lo que no cambia</h2>
+        <p><b>La caja que ya hace de centro en cada local sigue siéndolo</b>, sin tocar nada.</p>
+        <p><b>En servicio no sale ningún aviso</b> en la sala ni en la cocina: solo en Aparatos.</p>
+        <p><b>Un local nuevo con una sola caja</b> también lo permite: un toque, el primer día.</p>
+      </section>
+    </main>
+    <script>
+      const r = document.documentElement,
+        b = document.getElementById('tema');
+      b.onclick = () => {
+        const c = r.dataset.t !== 'claro';
+        r.dataset.t = c ? 'claro' : 'oscuro';
+        b.textContent = c ? 'Ver en oscuro' : 'Ver en claro';
+      };
+    </script>
+  </body>
+</html>

@@ -1760,3 +1760,5 @@
      poner una regla se busca la función que hace el efecto** (`ponerPinNuevo`, quien escribe `persona.correo`) y se miran todos los que la llaman (0209).
 371. **Lo que escribe el aparato no demuestra quién fue ni desde dónde.** Un nombre, una hora o una dirección que llegan en la petición los pone quien llama. **Lo que da permiso va con algo que solo tenga esa
      persona** (su PIN cifrado, su turno), y un tope cuenta también por lo que no se puede inventar: el destino o el local (0210).
+372. **Decir que se es algo no da derecho a serlo.** Una caja recibía los PIN del equipo por decir en su latido que era la de centro. **Lo que da acceso a un secreto lo concede una persona con permiso**, queda escrito
+     quién fue, y lo mira la base (0211).

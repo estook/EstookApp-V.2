@@ -341,12 +341,15 @@ function conectar(datos: LoQueNecesitaLaCaja): void {
     void firmador?.trabajar().catch(() => undefined);
   }, EL_FIRMADOR_CADA_MS);
   // **Los PIN del local** (0124): con internet, cada poco, para comprobarlos cuando falte. La
-  // API solo los da a una caja que ya dijo dónde escucha: hasta entonces contesta que no.
+  // API solo los da a la caja de centro que ha permitido un encargado (0211): a otra le contesta que
+  // no, y la que lo fue borra los que tuviera. Sin internet no contesta, y no se borra nada.
   const recogerLasPersonas = async () => {
     const respuesta = await cliente.ejecutar<LosPinDelCentro>('los_pin_del_centro', {
       llave: datos.llave,
     });
-    if (respuesta.ok && conLaLlave === datos.llave) centro?.saberLasPersonas(respuesta.datos);
+    if (conLaLlave !== datos.llave) return;
+    if (respuesta.ok) centro?.saberLasPersonas(respuesta.datos);
+    else if (respuesta.error.codigo === 'sin_permiso') centro?.olvidarLasPersonas();
   };
   void recogerLasPersonas();
   relojDeLasPersonas = setInterval(() => {

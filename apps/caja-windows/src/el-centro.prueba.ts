@@ -303,6 +303,20 @@ describe('la caja de centro comprueba el PIN de cualquiera', () => {
     });
   });
 
+  it('si deja de ser la de centro, los PIN del equipo no se quedan en su disco; lo demás sigue', async () => {
+    const { centro, hablar, m } = await unCentro();
+    centro.saberLasPersonas(lasPersonas());
+    expect(m.disco).toContain('pbkdf2');
+    centro.olvidarLasPersonas();
+    expect(m.disco).not.toContain('pbkdf2');
+    expect(m.disco).not.toContain('Ana');
+    expect((await hablar({ que: 'pin', pin: '482913' })).cuerpo).toEqual({
+      ok: false,
+      porque: 'sin_personas',
+    });
+    expect((await hablar({ que: 'hola' })).cuerpo).toEqual({ ok: true });
+  });
+
   it('diez fallos seguidos paran ese aparato cinco minutos; la caja sigue', async () => {
     const m = unasManos();
     let ahora = Date.parse('2026-11-02T21:00:00Z');

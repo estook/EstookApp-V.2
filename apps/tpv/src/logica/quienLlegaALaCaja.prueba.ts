@@ -4,7 +4,10 @@ import {
   comoSeDice,
   cuantosSiguen,
   elEstado,
+  esLaCajaDeCentro,
   hayCentro,
+  laCajaConLaQueHabla,
+  quienLoPermitio,
   windowsNoLaDeja,
 } from './quienLlegaALaCaja.ts';
 
@@ -57,6 +60,11 @@ describe('quién llega a la caja, en Aparatos', () => {
     ).toBe('4 de 6 siguen sin internet');
   });
 
+  it('otra caja para Windows que no es la de centro también sigue: cobra ella sola', () => {
+    const otra = aparato('Caja 2', { funcion: 'caja', sistema: 'windows', pideSerElCentro: true });
+    expect(cuantosSiguen([...LA_MAQUETA, otra])).toBe('5 de 6 siguen sin internet');
+  });
+
   it('sin caja de centro no hay nada que decir', () => {
     expect(hayCentro(LA_MAQUETA.slice(1))).toBe(false);
   });
@@ -64,28 +72,25 @@ describe('quién llega a la caja, en Aparatos', () => {
   it('cada línea, como en la maqueta', () => {
     const [caja, cocina, lucia, marcos, terraza] = LA_MAQUETA;
     if (!caja || !cocina || !lucia || !marcos || !terraza) throw new Error('falta uno');
-    expect(comoSeDice(caja, true, 'Caja')).toBe('Este · la caja para Windows · por cable');
-    expect(comoSeDice(cocina, false, 'Pantalla de cocina')).toBe(
-      'Tablet Android · pantalla de cocina',
-    );
-    expect(comoSeDice(lucia, false, 'Comandero para todos')).toBe('Android · comandero para todos');
-    expect(comoSeDice(marcos, false, 'Comandero para todos')).toBe('iPhone · comandero para todos');
-    expect(comoSeDice(terraza, false, 'Comandero para todos')).toBe(
+    expect(comoSeDice(caja, 'Caja')).toBe('Caja · por cable');
+    expect(comoSeDice(cocina, 'Pantalla de cocina')).toBe('Tablet Android · pantalla de cocina');
+    expect(comoSeDice(lucia, 'Comandero para todos')).toBe('Android · comandero para todos');
+    expect(comoSeDice(marcos, 'Comandero para todos')).toBe('iPhone · comandero para todos');
+    expect(comoSeDice(terraza, 'Comandero para todos')).toBe(
       'Android · comandero para todos · sin el permiso de Chrome',
     );
     expect(
-      comoSeDice(
-        aparato('Móvil de Ana', { sistema: 'android', camino: 'con_datos' }),
-        false,
-        'Comandero',
-      ),
+      comoSeDice(aparato('Móvil de Ana', { sistema: 'android', camino: 'con_datos' }), 'Comandero'),
     ).toBe('Android · comandero · con datos');
   });
 
   it('a la derecha: si llega, qué le pasa, o «Cómo darlo»', () => {
     const [caja, cocina, , marcos, terraza] = LA_MAQUETA;
     if (!caja || !cocina || !marcos || !terraza) throw new Error('falta uno');
-    expect(elEstado(caja)).toEqual({ texto: 'Es el centro', tono: 'bien' });
+    // El centro dice si está en línea, como en la maqueta: que lo es lo dice su sello (0211).
+    expect(elEstado(caja)).toBeNull();
+    expect(esLaCajaDeCentro(caja)).toBe(true);
+    expect(esLaCajaDeCentro(cocina)).toBe(false);
     expect(elEstado(cocina)).toEqual({ texto: 'Llega a la caja', tono: 'bien' });
     expect(elEstado(marcos)).toEqual({ texto: 'Guarda lo suyo', tono: 'tenue' });
     expect(elEstado(terraza)).toBe('como_darlo');
@@ -99,6 +104,20 @@ describe('quién llega a la caja, en Aparatos', () => {
     });
     // Una versión de antes que no dice cómo llega: se dice si está en línea, como siempre.
     expect(elEstado(aparato('Viejo', {}))).toBeNull();
+  });
+
+  it('la permitida lo es también apagada, y dice quién la permitió; la de antes, qué guarda', () => {
+    const permiso = { por: 'Rosa', en: '2026-12-23T12:00:00.000Z' };
+    expect(esLaCajaDeCentro(aparato('Caja 1', { permisoDelCentro: permiso }))).toBe(true);
+    expect(esLaCajaDeCentro(aparato('Caja 2', { permisoDelCentro: null }))).toBe(false);
+    expect(quienLoPermitio(permiso)).toBe('Permitida por Rosa el 23 de diciembre');
+    expect(quienLoPermitio({ ...permiso, por: null })).toBe('Guarda los PIN del equipo, cifrados');
+  });
+
+  it('una caja para Windows habla consigo misma aunque la de centro sea otra: así cobra igual', () => {
+    expect(laCajaConLaQueHabla('ella misma', 'la otra')).toBe('ella misma');
+    expect(laCajaConLaQueHabla(null, 'la de centro')).toBe('la de centro');
+    expect(laCajaConLaQueHabla(null, undefined)).toBeNull();
   });
 
   it('Windows no la deja escuchar: solo si no es por la red pública, que tiene su propio aviso', () => {

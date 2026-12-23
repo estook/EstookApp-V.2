@@ -239,6 +239,16 @@ export class ElCentro {
     this.guardar();
   }
 
+  /**
+   * **Ya no es la caja de centro, o nadie lo ha permitido** (0211): los PIN del equipo no se quedan en
+   * su disco. Lo demás sigue: cobra e imprime sin internet como siempre.
+   */
+  olvidarLasPersonas(): void {
+    if (this.guardado.personas === null) return;
+    this.guardado = { ...this.guardado, personas: null };
+    this.guardar();
+  }
+
   /** Si ya sabe quién es cada uno: sin eso, sin internet no comprueba ningún PIN. */
   conoceLasPersonas(): boolean {
     return (this.guardado.personas?.personas.length ?? 0) > 0;

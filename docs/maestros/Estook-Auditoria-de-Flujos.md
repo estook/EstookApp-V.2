@@ -877,6 +877,7 @@ Al cerrar cada módulo se comprueban las que apliquen. **Cada línea es una prue
 - **«Pedirle» a otro proveedor** (0199, 26): abre su pedido con el producto dentro. Si hay uno a medias, lo añade a ese; si ya lo llevaba, la cantidad no se toca.
 - **Los avisos, por local** ([0199](../decisiones/0199-la-lista-del-19-dic.md)): quien trabaja en dos ve los del local en que está y los de la empresa; los del otro, contados en el menú de locales. El del móvil se abre en el suyo.
 - **Cobrar con varias cajas abiertas** (0199): lo que cobra el comandero con tarjeta va a la caja de centro y, si no la hay, a la que se abrió antes. No se pregunta.
+- **Permitir una caja de centro** (0211): recibe los PIN del equipo para entrar sin internet, los comanderos y la cocina se conectan a ella, y la que lo era deja de serlo. **Quitarla**: borra los PIN, y sin internet cada aparato guarda lo suyo.
 - **El horario de Uber, al guardarlo en el TPV** (0199): sube solo. Estook lee la carta que hay en Uber, le cambia el horario y la devuelve; lo que esté sin subir sigue sin subir. Si Uber falla, queda guardado y se dice.
 - **Cambiar una copa** (0199): su precio, su dosis y con qué se pide, en una hoja; «Solo esta» o todas. Lo vendido no cambia.
 - **Un plato, una fila** ([0198](../decisiones/0198-un-plato-una-fila.md)): lo vendido en el local y por una plataforma suma en el mismo plato en el Panel, en Información y en Por producto, con su parte del pedido.

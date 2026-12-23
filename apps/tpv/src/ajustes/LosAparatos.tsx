@@ -16,10 +16,12 @@ import {
   LaRedPublica,
   LoQueConvieneSaber,
 } from './QuienLlegaALaCaja.tsx';
+import { ElPermisoDelCentro, PermitirElCentro, PideSerElCentro } from './LaCajaDeCentro.tsx';
 import {
   comoSeDice,
   cuantosSiguen,
   elEstado,
+  esLaCajaDeCentro,
   hayCentro,
   windowsNoLaDeja,
 } from '../logica/quienLlegaALaCaja.ts';
@@ -77,6 +79,9 @@ function LaLista({ datos }: { readonly datos: LosAparatosDeLaApi }) {
   const estaCaja = usarLoDeEstaCaja();
   const [comoDarlo, setComoDarlo] = useState<UnAparato | null>(null);
   const [cortafuegos, setCortafuegos] = useState(false);
+  // La caja que pide ser la de centro (0211), con su hoja abierta.
+  const [revisando, setRevisando] = useState<string | null>(null);
+  const laRevisada = datos.aparatos.find((a) => a.id === revisando && a.pideSerElCentro === true);
 
   return (
     <div className="flex max-w-[48rem] flex-col gap-e4">
@@ -101,15 +106,27 @@ function LaLista({ datos }: { readonly datos: LosAparatosDeLaApi }) {
       </div>
       <LaRedPublica caja={estaCaja} />
       <ul className="flex flex-col gap-e3">
+        {datos.aparatos
+          .filter((a) => a.pideSerElCentro === true)
+          .map((a) => (
+            <PideSerElCentro
+              key={`pide-${a.id}`}
+              aparato={a}
+              alRevisar={() => {
+                setRevisando(a.id);
+              }}
+            />
+          ))}
         {datos.aparatos.map((a) => {
           const esEste = a.id === datos.este;
           const sinEscuchar = esEste && windowsNoLaDeja(estaCaja);
           const estado = conCentro && a.vale ? elEstado(a) : null;
           const enSuLinea = conCentro && a.funcion !== 'fichar' && (sinEscuchar || estado !== null);
+          const esElCentro = esLaCajaDeCentro(a);
           const linea = sinEscuchar
             ? 'Este · Windows no la deja escuchar en el wifi'
-            : enSuLinea
-              ? comoSeDice(a, esEste, loQueEs(a))
+            : enSuLinea || esElCentro
+              ? comoSeDice(a, loQueEs(a))
               : loQueEs(a);
           const visto = a.vale ? (a.enLinea ? 'En línea' : vistoHace(a.vistoEn)) : 'Ya no vale';
           return (
@@ -139,6 +156,14 @@ function LaLista({ datos }: { readonly datos: LosAparatosDeLaApi }) {
                   >
                     {linea}
                     {enSuLinea && !a.enLinea && a.vale ? ` · ${visto.toLowerCase()}` : ''}
+                    {esElCentro && (
+                      <>
+                        {' '}
+                        <span className="inline-block whitespace-nowrap rounded-redondo bg-bien/15 px-e2 font-bold text-bien">
+                          Caja de centro
+                        </span>
+                      </>
+                    )}
                   </span>
                 </span>
                 {!sinEscuchar && (estado === null || typeof estado === 'object') && (
@@ -184,6 +209,15 @@ function LaLista({ datos }: { readonly datos: LosAparatosDeLaApi }) {
         })}
       </ul>
       {conCentro && <LoQueConvieneSaber aparatos={datos.aparatos} este={datos.este} />}
+      {laRevisada !== undefined && (
+        <PermitirElCentro
+          aparato={laRevisada}
+          laDeAhora={datos.aparatos.find((a) => esLaCajaDeCentro(a)) ?? null}
+          alCerrar={() => {
+            setRevisando(null);
+          }}
+        />
+      )}
       {comoDarlo !== null && (
         <ComoDarlo
           aparato={comoDarlo}
@@ -565,6 +599,7 @@ function ElAparato({
         </span>
       </div>
       {error !== null && <ErrorEnCristiano error={error} />}
+      <ElPermisoDelCentro aparato={aparato} />
       {guardado && seCambiaLoQueEs && (
         <p role="status" className="text-cuerpo font-semibold text-bien">
           Guardado

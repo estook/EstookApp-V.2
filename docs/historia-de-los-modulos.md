@@ -3878,6 +3878,8 @@ _23 de diciembre de 2026._ **La segunda revisión de seguridad, el servidor** ([
 
 _23 de diciembre de 2026._ **Lo que decidió Richi de esa revisión** ([0210](decisiones/0210-quien-fue-y-topes-que-no-dependen-de-la-direccion.md), con la API y sin migración). El dinero de la caja movido sin internet a nombre de otro sube con su PIN cifrado o su turno; y los correos y las búsquedas de reservas tienen topes que no dependen de la dirección de quien pide.
 
+_23 de diciembre de 2026._ **La caja de centro, con permiso** ([0211](decisiones/0211-la-caja-de-centro-con-permiso.md), con la migración 0183, la API y la caja 1.12.0). La caja que guarda los PIN del equipo la permite un encargado en Ajustes › Aparatos, y solo hay una por local. De paso, una segunda caja de Windows vuelve a cobrar sin internet: hablaba consigo misma con la clave de la otra.
+
 ### La auditoría a fondo · Parte 1 · Que todo responda al momento
 
 _23 de diciembre de 2026._ **Cobrar pasa de 3,3 a 0,8 segundos y el Panel de 8 a 2, con un año de datos** ([0205](decisiones/0205-que-todo-responda-al-momento.md), [el informe](auditorias/auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), **migración 0181** y con la API). **Base**: las reglas de la caja y de la sala preguntan el permiso una vez; seis índices; lo vendido, por sus fechas; las funciones de permisos, en `plpgsql`; y con muchos restaurantes, cada uno lee solo lo suyo. **Servidor**: el conector `un-solo-viaje.ts` y las lecturas por días. **Cliente**: la región, en la dirección y desde la primera petición. **TPV**: `usarAcciones` espera solo a lo que hace falta, y Cobrar sale al momento también en la venta rápida. Medido en tres aparatos, con carga de hasta 500 restaurantes a la vez y con 72 horas simuladas.

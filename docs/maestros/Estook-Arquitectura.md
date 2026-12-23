@@ -320,8 +320,8 @@ de alta a alguien, el datáfono conectado y los pedidos de reparto.
   Estook, y la caja solo guarda, imprime y reparte; **cada comandero sube lo suyo** al volver,
   diciendo que pasó por la caja, y Estook no lo vuelve a imprimir. **Los PIN, en T5 · 2 · 2 · 2**
   ([0124](../decisiones/0124-t5-2-2-2-los-pin-y-aparatos.md)): la caja recoge con internet las
-  huellas de los PIN del local (las de Estook, `los_pin_del_centro`, solo para una caja que ya
-  hace de centro) y las guarda cifradas con la cuenta de Windows; sin internet comprueba el PIN de
+  huellas de los PIN del local (las de Estook, `los_pin_del_centro`, solo para la caja
+  de centro, una por local, que ha permitido un encargado: [0211](../decisiones/0211-la-caja-de-centro-con-permiso.md)) y las guarda cifradas con la cuenta de Windows; sin internet comprueba el PIN de
   cualquiera, con los mismos frenos, y deja fichar en ella; lo que vale lo dice Estook al volver,
   con el PIN cifrado de cada aparato (0070). Cada aparato dice en su latido qué es y cómo llega a
   la caja (0098), y la caja lee sin ser administrador lo que dice Windows (la red pública y el

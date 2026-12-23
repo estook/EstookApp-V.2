@@ -320,7 +320,7 @@ El modelo entero —persona, terminal, operador, aprobación— está en la [Arq
 
 **Al reiniciar o cerrarse**, vuelve a su función, bloqueado, con lo pendiente de subir intacto.
 
-**Sin conexión, los PIN los comprueba la caja para Windows**, que guarda los del local cifrados y solo para el servicio. Sin nube y sin ella, solo siguen quienes ya entraron ese día en ese terminal: guardar las huellas de los PIN en una tablet no es seguro.
+**Sin conexión, los PIN los comprueba la caja para Windows**, que guarda los del local cifrados y solo para el servicio. **Es la caja de centro, una por local, y la permite un encargado** una sola vez en Ajustes del TPV › Aparatos ([0211](../decisiones/0211-la-caja-de-centro-con-permiso.md)). Sin nube y sin ella, solo siguen quienes ya entraron ese día en ese terminal: guardar las huellas de los PIN en una tablet no es seguro.
 
 **Vincular un terminal**, en 11.3: **el primero** lo vincula quien lleva el local entrando con su correo en ese aparato, y su sesión se cierra al acabar; **los demás**, con **un código de 6 cifras o su QR** que se saca en Ajustes del TPV › Aparatos, con la función y el nombre elegidos antes, de un solo uso y que caduca a los 10 minutos. **El terminal queda vinculado al local, no a nadie** (salvo el comandero personal, que es de su dueño), y se desvincula desde la misma pantalla si se pierde.
 

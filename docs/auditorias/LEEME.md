@@ -7,11 +7,11 @@
 
 ## Las que tocan
 
-| Cuál                                                | Cuándo                                          | Qué mira, sobre todo                                                                                                                         | Cómo está                                |
-| --------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| **[La auditoría a fondo](la-auditoria-a-fondo.md)** | Lo primero del camino (Richi, 22-dic)           | Estook App y Estook TPV enteros, en seis partes, una por chat. Sustituye a la «Revisión corta de seguridad» y a la «Auditoría de Estook TPV» | La parte 1, hecha; sigue la 2, Seguridad |
-| **Auditoría 2**                                     | Con Estook Pay y Estook TPV para Android hechos | El cobro, la caja, sin internet, las apps nativas y la facturación en sus dos formas                                                         | Por hacer                                |
-| **Auditoría 4**                                     | Antes de vender, con todo construido            | Entera, y los datos de los fichajes y del APPCC; y que el area manager solo vea sus locales                                                  | Por hacer                                |
+| Cuál                                                | Cuándo                                          | Qué mira, sobre todo                                                                                                                         | Cómo está                            |
+| --------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| **[La auditoría a fondo](la-auditoria-a-fondo.md)** | Lo primero del camino (Richi, 22-dic)           | Estook App y Estook TPV enteros, en seis partes, una por chat. Sustituye a la «Revisión corta de seguridad» y a la «Auditoría de Estook TPV» | Las partes 1 y 2, hechas; sigue la 3 |
+| **Auditoría 2**                                     | Con Estook Pay y Estook TPV para Android hechos | El cobro, la caja, sin internet, las apps nativas y la facturación en sus dos formas                                                         | Por hacer                            |
+| **Auditoría 4**                                     | Antes de vender, con todo construido            | Entera, y los datos de los fichajes y del APPCC; y que el area manager solo vea sus locales                                                  | Por hacer                            |
 
 ## La lista, para no dejarse nada
 

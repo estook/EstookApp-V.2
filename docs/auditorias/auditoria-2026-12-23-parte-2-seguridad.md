@@ -8,7 +8,7 @@
 - **Entre empresas y entre locales, ningún dato cruzado**, lanzando las 649 operaciones de la API con los datos de otro.
 - **Un arreglo urgente, en producción** desde el 23-dic: [la cuenta es de la persona](../decisiones/0207-la-cuenta-es-de-la-persona.md). Una empresa podía cambiar la contraseña de alguien que también trabajaba en otra, y valía para las dos.
 - **Quien se va o cambia de puesto lo nota en la petición siguiente**, en la app y en la caja.
-- **Una segunda tanda**, el mismo día: [los topes de intentos](../decisiones/0208-los-topes-de-intentos.md) y lo que salió al seguir la guía de OWASP. Queda poco, para la mudanza, y varias cosas sin comprobar (apartado 4).
+- **Una segunda tanda**, el mismo día y también en producción: [los topes de intentos](../decisiones/0208-los-topes-de-intentos.md) y lo que salió al seguir la guía de OWASP. Queda poco, para la mudanza, y varias cosas sin comprobar (apartado 4).
 
 ## 1 · Cómo se ha hecho
 
@@ -40,12 +40,12 @@
 
 ## 3 · Lo que se ha encontrado
 
-| N.º | Gravedad       | Qué                                                                                                                                                                            | Estado                                     |
-| --- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| 1   | Urgente        | [La cuenta es de la persona](../decisiones/0207-la-cuenta-es-de-la-persona.md)                                                                                                 | Arreglado con su prueba, en producción     |
-| 2   | Medias y leves | [Los topes de intentos, y lo que quedaba](../decisiones/0208-los-topes-de-intentos.md)                                                                                         | Arreglado con su prueba; falta desplegarlo |
-| 2b  | P3             | Lo que espera a la mudanza o a una maqueta                                                                                                                                     | En la carpeta privada                      |
-| 3   | P3             | **No es de seguridad**: la gestoría, o quien lleva varios locales, abre Chat o Mi ficha sin elegir local y lee «inténtalo en un momento». Tendría que decir que elija un local | Decide Richi                               |
+| N.º | Gravedad       | Qué                                                                                                                                                                            | Estado                                 |
+| --- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
+| 1   | Urgente        | [La cuenta es de la persona](../decisiones/0207-la-cuenta-es-de-la-persona.md)                                                                                                 | Arreglado con su prueba, en producción |
+| 2   | Medias y leves | [Los topes de intentos, y lo que quedaba](../decisiones/0208-los-topes-de-intentos.md)                                                                                         | Arreglado con su prueba, en producción |
+| 2b  | P3             | Lo que espera a la mudanza o a una maqueta                                                                                                                                     | En la carpeta privada                  |
+| 3   | P3             | **No es de seguridad**: la gestoría, o quien lleva varios locales, abre Chat o Mi ficha sin elegir local y lee «inténtalo en un momento». Tendría que decir que elija un local | Decide Richi                           |
 
 ## 4 · Lo que no se ha podido comprobar
 

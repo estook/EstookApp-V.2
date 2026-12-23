@@ -95,7 +95,9 @@ try {
       from estook.local l, estook.persona p
      where l.codigo = 'bar-centro' and p.correo = 'rosa@ejemplo.estook.com'
   `;
-  const vinculados = await Promise.all([1, 2, 3].map(() => pedir('vincular_con_codigo', { codigo })));
+  const vinculados = await Promise.all(
+    [1, 2, 3].map(() => pedir('vincular_con_codigo', { codigo })),
+  );
   const cuantos = vinculados.filter((r) => r.datos?.llave !== undefined).length;
   if (cuantos !== 1) mal += 1;
   console.log(`  ${cuantos === 1 ? 'OK  ' : 'MAL '} un código vincula un aparato: ${cuantos} de 1`);

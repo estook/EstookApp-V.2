@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 23 de diciembre, con quién fue y los topes** ([0210](../decisiones/0210-quien-fue-y-topes-que-no-dependen-de-la-direccion.md)), sin cambiar de versión ni de texto: el **Anexo** ya decía que abrir, cerrar y sacar dinero lo hace o lo aprueba un encargado, y ahora se comprueba también lo hecho sin internet.
+
 **El 23 de diciembre, con la misma regla en todas las puertas** ([0209](../decisiones/0209-la-misma-regla-en-todas-las-puertas.md)), sin cambiar de versión ni de texto: **Roles** ya decía que un gerente gestiona a quien está por debajo, y ahora se cumple también al invitar, al traer un fichero y al poner un correo.
 
 **El 23 de diciembre, con los topes de intentos** ([0208](../decisiones/0208-los-topes-de-intentos.md)), sin cambiar de versión ni de texto: los maestros ya decían «cinco intentos» y «hash moderno», y ahora se cumple también con muchos a la vez.

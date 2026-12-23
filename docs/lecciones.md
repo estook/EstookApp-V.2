@@ -1762,3 +1762,5 @@
      persona** (su PIN cifrado, su turno), y un tope cuenta también por lo que no se puede inventar: el destino o el local (0210).
 372. **Decir que se es algo no da derecho a serlo.** Una caja recibía los PIN del equipo por decir en su latido que era la de centro. **Lo que da acceso a un secreto lo concede una persona con permiso**, queda escrito
      quién fue, y lo mira la base (0211).
+373. **Sumar días no es sumar horas.** La prueba de las vacaciones ponía «dentro de 96 días» con 96 veces 24 horas: entre las 23:00 y las 24:00, el cambio de hora de marzo le daba un día de más, y GitHub
+     salía en rojo solo a esa hora (23-dic). **Una fecha se cuenta desde el mediodía de su día**, y en las pruebas de pantalla, con `elDia` (`pruebas/e2e/el-dia.ts`), en un solo sitio.

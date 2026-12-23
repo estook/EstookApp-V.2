@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
+import { elDia } from './el-dia.ts';
 import { API, APP, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
 import { unPdf } from './un-pdf.ts';
 
@@ -14,12 +15,6 @@ import { unPdf } from './un-pdf.ts';
  *
  * Con `CON_FOTOS_DE_COMPRAS=<carpeta>`, deja una foto de cada pantalla para ponerla junto a la maqueta.
  */
-
-function elDia(desdeHoy = 0): string {
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(
-    new Date(Date.now() + desdeHoy * 86_400_000),
-  );
-}
 
 /** Nada se sale de su sitio, en ningún ancho. Y, si se pide, su foto. */
 async function mirar(page: Page, proyecto: string, nombre: string): Promise<void> {

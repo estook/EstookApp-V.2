@@ -65,9 +65,10 @@
 El 23 de diciembre, solo leyendo el código, en este ordenador. **El servidor (342 ficheros), en su modo rápido**: un revisor lo lee y otros comprueban cada posible fallo. Se paró en el último paso, el resumen, para no gastar de más: lo encontrado estaba ya comprobado.
 
 - **Nada crítico.** Cuatro fallos medios, arreglados con su prueba: [la misma regla en todas las puertas](../decisiones/0209-la-misma-regla-en-todas-las-puertas.md). **En producción** desde el 23-dic.
-- **Lo que decidió Richi**, arreglado con su prueba: [quién fue, y topes que no dependen de la dirección](../decisiones/0210-quien-fue-y-topes-que-no-dependen-de-la-direccion.md), **en producción** desde el 23-dic; y [la caja de centro, con permiso](../decisiones/0211-la-caja-de-centro-con-permiso.md), pendiente de fusionar, migrar y desplegar.
+- **Lo que decidió Richi**, arreglado con su prueba: [quién fue, y topes que no dependen de la dirección](../decisiones/0210-quien-fue-y-topes-que-no-dependen-de-la-direccion.md), **en producción** desde el 23-dic; y [la caja de centro, con permiso](../decisiones/0211-la-caja-de-centro-con-permiso.md), **en producción** desde el 23-dic en la base y en la API. Falta publicar la caja para Windows 1.12.0, que es la que borra los PIN de su disco al quitarle el permiso.
 - **Lo que queda**, en la carpeta privada.
-- **Sin pasar todavía**: la base de datos y las apps. Y la revisión a fondo, antes de vender.
+- **La base de datos (396 ficheros, sin las pruebas), en modo rápido**, el mismo día y hasta el final: **nada crítico ni grave**. Cuatro cosas medias y una leve, sin arreglar todavía: el detalle, en la carpeta privada.
+- **Sin pasar todavía**: las apps. Y la revisión a fondo, antes de vender.
 - **Los avisos de Dependabot**, encendidos. Ninguno crítico en lo que usan los clientes.
 
 ## 7 · Las cuentas de Richi, para mirarlas él

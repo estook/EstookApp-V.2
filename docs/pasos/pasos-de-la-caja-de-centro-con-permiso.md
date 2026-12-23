@@ -1,6 +1,6 @@
 # Pasos de la caja de centro con permiso
 
-> **Para qué es esto:** poner en marcha la [0211](../decisiones/0211-la-caja-de-centro-con-permiso.md). **Lleva migración.** Mejor fuera del servicio y en este orden.
+> **Para qué es esto:** poner en marcha la [0211](../decisiones/0211-la-caja-de-centro-con-permiso.md). **Lleva migración.** Mejor fuera del servicio y en este orden. **Los pasos 1, 2 y 3, hechos el 23-dic**: quedan el 4 y el 5.
 
 ## 1 · Fusionar
 
@@ -35,7 +35,8 @@ git pull
 ## 4 · Publicar la caja para Windows
 
 - **Dónde:** en GitHub, **Actions** → **La caja para Windows** → **Run workflow**, en `main`, y en el hueco escribe **publicar**.
-- **Qué debe salir:** en verde, en unos minutos. La caja se actualiza sola: la campana avisa de la **1.12.0**.
+- **Qué debe salir:** en verde, en unos minutos, y en **Releases**, «v1.12.0» marcada como **Latest**. La caja se actualiza sola: la campana avisa de la **1.12.0**.
+- **Si sale en verde y en Releases sigue la 1.11.0:** el hueco se quedó vacío, y entonces solo se construye. Repítelo escribiendo **publicar**.
 
 ## 5 · Probarlo en la caja
 

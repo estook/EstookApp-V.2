@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
+import { elDia } from './el-dia.ts';
 import { APP, consultarEnLaApi, consultasSueltas, ejecutarEnLaApi } from './en-la-app.ts';
 import { unPdf } from './un-pdf.ts';
 
@@ -11,12 +12,6 @@ import { unPdf } from './un-pdf.ts';
  *
  * Con `CON_FOTOS=<carpeta>` deja una foto de cada pantalla, para ponerla junto a la maqueta.
  */
-function elDia(desdeHoy = 0): string {
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(
-    new Date(Date.now() + desdeHoy * 86_400_000),
-  );
-}
-
 /** El mes que acaba de terminar: «2026-11», y como se lee: «noviembre». */
 function elMesPasado(): { mes: string; letra: string } {
   const [ano, mes] = elDia().split('-').map(Number) as [number, number];

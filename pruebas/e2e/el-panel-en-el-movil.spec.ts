@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
+import { elDia } from './el-dia.ts';
 import {
   APP,
   consultasSueltas,
@@ -35,13 +36,9 @@ const esMovil = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024;
 /** Dos lotes con fecha, hoy y mañana: dos cosas en lo de hoy, que ya se pliegan. */
 async function dosCosasParaHoy(page: Page): Promise<void> {
   const token = await tokenDe(page.request, ROSA);
-  const dia = (mas: number) =>
-    new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(
-      new Date(Date.now() + mas * 86_400_000),
-    );
   for (const [nombre, caduca] of [
-    ['Nata de hoy del móvil', dia(0)],
-    ['Leche de mañana del móvil', dia(1)],
+    ['Nata de hoy del móvil', elDia(0)],
+    ['Leche de mañana del móvil', elDia(1)],
   ] as const) {
     const { productoId } = await ejecutarEnLaApi<{ productoId: string }>(
       page.request,

@@ -54,18 +54,27 @@
 - **Engañar a Fogón con el modelo de verdad**: lo que se le manda ya va sin lo que esa persona no puede ver, y eso sí está probado.
 - **Si alguien se cuela, que salte un aviso**: hay registro de lo hecho y avisos de fallos, pero no se ha probado un aviso de entrada rara.
 - **La caja de Windows y un Android de verdad**: leído el código y pasadas sus pruebas, no atacadas en un aparato.
-- **Las cuentas de Richi** (punto 2.32): la lista, en el apartado 6.
+- **Las cuentas de Richi** (punto 2.32): la lista, en el apartado 7.
 
 ## 5 · Lo que se recomienda
 
 **Lo ideal, que una empresa de seguridad la ataque de verdad** (un «test de intrusión»). Richi, 23-dic: ahora no hay dinero para eso. Mientras tanto, lo que no cuesta: pasar otra revisión con una herramienta distinta, repetirla antes de vender, y encender los avisos de GitHub. Con los primeros ingresos, se pide presupuesto. Hasta entonces, esto es una revisión seria, no un certificado.
 
-## 6 · Las cuentas de Richi, para mirarlas él
+## 6 · La segunda revisión, con el plugin Claude Security
+
+El 23 de diciembre, solo leyendo el código, en este ordenador. **El servidor (342 ficheros), en su modo rápido**: un revisor lo lee y otros comprueban cada posible fallo. Se paró en el último paso, el resumen, para no gastar de más: lo encontrado estaba ya comprobado.
+
+- **Nada crítico.** Cuatro fallos medios, arreglados con su prueba: [la misma regla en todas las puertas](../decisiones/0209-la-misma-regla-en-todas-las-puertas.md), pendiente de desplegar.
+- **Lo que pide decidir algo**, en la carpeta privada.
+- **Sin pasar todavía**: la base de datos y las apps. Y la revisión a fondo, antes de vender.
+- **Los avisos de Dependabot**, encendidos. Ninguno crítico en lo que usan los clientes.
+
+## 7 · Las cuentas de Richi, para mirarlas él
 
 En cada una: **la verificación en dos pasos encendida**, los códigos de respaldo guardados fuera del ordenador, y que no haya nadie más con acceso.
 
 - [ ] Google (`estookapp@gmail.com`): es la llave de casi todas
-- [ ] GitHub, y ahí encender **Settings → Advanced Security → Dependabot alerts**
+- [ ] GitHub (los avisos de Dependabot, ya encendidos)
 - [ ] Supabase
 - [ ] Stripe
 - [ ] Resend

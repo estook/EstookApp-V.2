@@ -168,6 +168,44 @@ describe('crear cuenta con correo', () => {
     ).toHaveLength(0);
   });
 
+  it('si otro pide el alta con ese correo y su contraseña, el código no abre la cuenta con ella (0209)', async () => {
+    const para = 'pisada@correo-de-prueba.com';
+    const confirmar = (contrasena: string) =>
+      api.ejecutar(null, 'confirmar_registro', {
+        correo: para,
+        codigo: codigoPara(para),
+        contrasena,
+      });
+    const pasaUnMinuto = () =>
+      comoDuena(
+        `update estook.registro_pendiente set ultimo_envio_en = now() - interval '2 minutes' where correo = $1`,
+        [para],
+      );
+
+    expect((await pedir(para)).estado).toBe('ok');
+    await pasaUnMinuto();
+    const delOtro = await api.ejecutarDesde(otraDireccion(), null, 'pedir_codigo_de_registro', {
+      nombre: 'Otro',
+      negocio: 'Otro negocio',
+      correo: para,
+      contrasena: 'la frase de otra persona',
+      aceptaCondiciones: true,
+    });
+    expect(delOtro.estado).toBe('ok');
+
+    // La dueña escribe el último código que le ha llegado, con la contraseña que puso ella.
+    expect(elFallo(await confirmar('una frase que me sé'))).toBe('codigo_incorrecto');
+    expect(await comoDuena(`select 1 from estook.persona where correo = $1`, [para])).toHaveLength(
+      0,
+    );
+
+    // Pide otro, y con ese entra con la suya.
+    await pasaUnMinuto();
+    expect((await pedir(para)).estado).toBe('ok');
+    const dentro = await confirmar('una frase que me sé');
+    expect(dentro.estado, JSON.stringify(dentro)).toBe('ok');
+  });
+
   it('un código por minuto al mismo correo', async () => {
     const para = 'prisa@correo-de-prueba.com';
     losDatos(await pedir(para));

@@ -150,6 +150,7 @@ export function CrearCuenta({
           const respuesta = await cliente.ejecutar<{ token: string }>('confirmar_registro', {
             correo: codigoPedido,
             codigo,
+            contrasena,
             ...(aparato === null ? {} : { aparato }),
             ...(hayLlegada ? { llegada: conLaLlegada } : {}),
           });

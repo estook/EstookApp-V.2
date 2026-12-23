@@ -3,7 +3,7 @@ import { ALCANCE_DEL_ROL, ROLES } from '@estook/dominio';
 import { publicar } from '../../eventos/bandeja.ts';
 import { ponerPinNuevo } from '../pines.ts';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
-import { exigirQueNoDeMasDeLoQueTiene } from '../jerarquia.ts';
+import { exigirQueMandeMas, exigirQueNoDeMasDeLoQueTiene } from '../jerarquia.ts';
 
 /**
  * Invitar a alguien (M4).
@@ -149,10 +149,22 @@ export const invitarPersona = comando<EntradaInvitar, SalidaInvitar>({
       `;
       personaId = creadas[0]?.id;
       if (personaId === undefined) throw new FalloDeAplicacion('fallo_nuestro');
-    } else if (encontrada[0]?.activa === false) {
-      // «Quien se va y vuelve se reactiva: recupera su ficha, su historial y sus
-      // fichas aprendidas.» Invitar otra vez a quien se fue es reactivarla.
-      await sql`update estook.persona set activa = true where id = ${personaId}`;
+    } else {
+      // Invitar le pone un PIN nuevo y lo enseña: a quien manda igual o más, no (0209).
+      if (personaId !== sesion.personaId) {
+        await exigirQueMandeMas(
+          sql,
+          entrada.organizacion_id,
+          sesion.personaId,
+          personaId,
+          'Darle otro puesto',
+        );
+      }
+      if (encontrada[0]?.activa === false) {
+        // «Quien se va y vuelve se reactiva: recupera su ficha, su historial y sus
+        // fichas aprendidas.» Invitar otra vez a quien se fue es reactivarla.
+        await sql`update estook.persona set activa = true where id = ${personaId}`;
+      }
     }
 
     // ── La membresía ─────────────────────────────────────────────────────────
@@ -243,6 +255,24 @@ export const ponerCorreo = comando<EntradaPonerCorreo, { personaId: string }>({
     `;
     if (otra.length > 0 && otra[0]?.persona_id !== entrada.persona_id) {
       throw new FalloDeAplicacion('correo_de_otra_persona');
+    }
+
+    // Con el correo se pide el enlace de la contraseña: es poder entrar con su cuenta. Como ponerle
+    // una (0034), solo a quien está por debajo en cada empresa donde trabaja (0209).
+    if (entrada.persona_id !== contexto.sesion.personaId) {
+      const donde = await sql<{ organizacion_id: string }[]>`
+        select distinct organizacion_id::text as organizacion_id from estook.membresia
+         where persona_id = ${entrada.persona_id}::uuid
+      `;
+      for (const { organizacion_id } of donde) {
+        await exigirQueMandeMas(
+          sql,
+          organizacion_id,
+          contexto.sesion.personaId,
+          entrada.persona_id,
+          'Ponerle el correo',
+        );
+      }
     }
 
     // Solo a quien no tenía: cambiar el correo de alguien es cambiar cómo entra, y

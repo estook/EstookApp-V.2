@@ -12,8 +12,8 @@
 
 - **La auditoría a fondo** (Richi, 22-dic), en seis partes, una por chat: [su lista](docs/auditorias/la-auditoria-a-fondo.md). **La parte 1, velocidad y capacidad, hecha** ([su informe](docs/auditorias/auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), [0205](docs/decisiones/0205-que-todo-responda-al-momento.md)), **en producción** ([#322](https://github.com/estook/EstookApp-V.2/pull/322), la 0181 y la API).
 - **La parte 2, Seguridad, hecha** ([su informe](docs/auditorias/auditoria-2026-12-23-parte-2-seguridad.md)) y en producción ([#324](https://github.com/estook/EstookApp-V.2/pull/324), [0207](docs/decisiones/0207-la-cuenta-es-de-la-persona.md); [#325](https://github.com/estook/EstookApp-V.2/pull/325), [0208](docs/decisiones/0208-los-topes-de-intentos.md)).
-- **La segunda revisión, con el plugin Claude Security**: hecho el servidor, en modo rápido. La [0209](docs/decisiones/0209-la-misma-regla-en-todas-las-puertas.md) (#326) y la [0210](docs/decisiones/0210-quien-fue-y-topes-que-no-dependen-de-la-direccion.md) (#327), en producción. La [0211](docs/decisiones/0211-la-caja-de-centro-con-permiso.md) (#328), la caja de centro con permiso, también, con la 0183 y la API. **La caja 1.12.0 está construida y sin publicar**: el 23-dic se lanzó sin escribir «publicar».
-- **Lo que queda de esa revisión**: los informes y lo que está sin arreglar, solo en la carpeta privada. Faltan la base de datos y las apps, cada una con el sí de Richi por lo que gasta.
+- **La segunda revisión, con el plugin Claude Security**: hechos el servidor y la base de datos, en modo rápido. La [0209](docs/decisiones/0209-la-misma-regla-en-todas-las-puertas.md) (#326) y la [0210](docs/decisiones/0210-quien-fue-y-topes-que-no-dependen-de-la-direccion.md) (#327), en producción. La [0211](docs/decisiones/0211-la-caja-de-centro-con-permiso.md) (#328), la caja de centro con permiso, también, con la 0183 y la API. **La caja 1.12.0 está construida y sin publicar**: el 23-dic se lanzó sin escribir «publicar».
+- **Lo que queda de esa revisión**: los informes y lo que está sin arreglar, solo en la carpeta privada. De la base (23-dic), nada crítico; cinco cosas por arreglar, los números 14 y 25 a 28, que decide Richi. Faltan las apps, con su sí por lo que gasta.
 - Un fallo de seguridad sin arreglar no se escribe aquí: va en `C:\Users\rixy-\estook-auditoria-privada`, y **lo que haya apuntado se lee al empezar**.
 
 **Lo que hay que saber al tocar algo:**
@@ -80,6 +80,6 @@
 
 ## 3 · El siguiente paso
 
-**Acabar la seguridad**: publicar la caja 1.12.0 y pasar el plugin a la base de datos y a las apps. Después, **la 1 de [el camino](docs/MAPA-de-modulos.md)**: la auditoría a fondo, parte 3, El dinero y las cifras ([su lista](docs/auditorias/la-auditoria-a-fondo.md)), cuando Richi lo diga. Tras las seis partes, el APPCC.
+**Acabar la seguridad**: publicar la caja 1.12.0, arreglar lo que salió en la base (con el sí de Richi) y pasar el plugin a las apps. Después, **la 1 de [el camino](docs/MAPA-de-modulos.md)**: la auditoría a fondo, parte 3, El dinero y las cifras ([su lista](docs/auditorias/la-auditoria-a-fondo.md)), cuando Richi lo diga. Tras las seis partes, el APPCC.
 
 **Lo que decidió la IA por su cuenta**: en la caja de centro con permiso, en la [0211](docs/decisiones/0211-la-caja-de-centro-con-permiso.md), apartado 4; en quién fue y los topes, en la [0210](docs/decisiones/0210-quien-fue-y-topes-que-no-dependen-de-la-direccion.md), apartado 4; en la misma regla en todas las puertas, en la [0209](docs/decisiones/0209-la-misma-regla-en-todas-las-puertas.md), apartado 4. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

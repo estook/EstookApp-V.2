@@ -52,6 +52,10 @@ on:
         required: true
         default: ''
 
+# Solo leer, salvo el trabajo que diga otra cosa (0208).
+permissions:
+  contents: read
+
 jobs:
   desplegar:
     name: Desplegar
@@ -88,7 +92,9 @@ jobs:
       # Eso tumbo el primer intento de desplegar, y no tenia nada que ver con
       # nuestro codigo. Fijandola, el despliegue no depende de cuanta gente haya
       # desplegado hoy. Subirla es cambiar este numero, a proposito y mirando.
-      - uses: supabase/setup-cli@v3
+      # Fijada por su huella (0208): una etiqueta se puede mover, y esta máquina lleva la clave de
+      # Supabase.
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
         with:
           version: 2.116.0
 

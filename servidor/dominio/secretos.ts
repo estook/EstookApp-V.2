@@ -40,6 +40,14 @@ const ALGORITMO = 'pbkdf2-sha256';
  */
 export const VUELTAS = 210_000;
 
+/**
+ * 600.000 para una **contraseña** (0208): lo que pide hoy OWASP para PBKDF2-HMAC-SHA256.
+ *
+ * El PIN se queda en las de arriba: su huella tiene que salir siempre igual, que es como se
+ * encuentra y como se sabe que no hay dos en un local. Y los códigos de un solo uso, que caducan.
+ */
+export const VUELTAS_DE_UNA_CONTRASENA = 600_000;
+
 /** Un PIN de seis digitos: un millon de combinaciones. */
 export const DIGITOS_DEL_PIN = 6;
 
@@ -126,9 +134,34 @@ export function salNueva(): string {
  * viejo se sigue comprobando bien y lo nuevo nace mas caro. Sin ellos habria que
  * pedirle a todo el mundo que cambiara la contrasena el mismo dia.
  */
-export async function derivar(secreto: string, sal: string = salNueva()): Promise<string> {
-  const bytes = await derivarBytes(secreto, deBase64Url(sal), VUELTAS);
-  return `${ALGORITMO}$${VUELTAS}$${sal}$${aBase64Url(bytes)}`;
+export async function derivar(
+  secreto: string,
+  sal: string = salNueva(),
+  vueltas: number = VUELTAS,
+): Promise<string> {
+  const bytes = await derivarBytes(secreto, deBase64Url(sal), vueltas);
+  return `${ALGORITMO}$${vueltas}$${sal}$${aBase64Url(bytes)}`;
+}
+
+/** La contraseña de una persona, que es lo que más cuesta adivinar a propósito. */
+export function derivarContrasena(contrasena: string): Promise<string> {
+  return derivar(contrasena, salNueva(), VUELTAS_DE_UNA_CONTRASENA);
+}
+
+/** Si se guardó con menos vueltas de las de hoy. Se cambia sola la próxima vez que entre. */
+export function guardadaConPocasVueltas(guardada: string): boolean {
+  return Number(guardada.split('$')[1]) < VUELTAS_DE_UNA_CONTRASENA;
+}
+
+/**
+ * Comprueba una contraseña **tardando siempre lo mismo**: a una guardada con menos vueltas se le dan
+ * las que le faltan. Si no, por el tiempo se sabría qué correos tienen cuenta.
+ */
+export async function comprobarContrasena(contrasena: string, guardada: string): Promise<boolean> {
+  const acierta = await comprobar(contrasena, guardada);
+  const faltan = VUELTAS_DE_UNA_CONTRASENA - Number(guardada.split('$')[1]);
+  if (faltan > 0) await derivarBytes(contrasena, bytesAlAzar(16), faltan);
+  return acierta;
 }
 
 /**

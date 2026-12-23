@@ -11,12 +11,16 @@ export const CAPA = 'dominio' as const;
 
 export {
   VUELTAS,
+  VUELTAS_DE_UNA_CONTRASENA,
   DIGITOS_DEL_PIN,
   LARGO_MINIMO_DE_CLAVE,
   salNueva,
   derivar,
+  derivarContrasena,
   derivarConSalDelLocal,
   comprobar,
+  comprobarContrasena,
+  guardadaConPocasVueltas,
   pinNuevo,
   esPinConForma,
   tokenNuevo,

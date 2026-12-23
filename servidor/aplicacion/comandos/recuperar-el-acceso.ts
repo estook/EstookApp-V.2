@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { ENLACE_POR_CORREO, type ParaQueEsElEnlace } from '@estook/dominio';
-import { derivar, huellaDeToken, porQueNoValeLaClave, tokenNuevo } from '../../dominio/secretos.ts';
+import {
+  derivarContrasena,
+  huellaDeToken,
+  porQueNoValeLaClave,
+  tokenNuevo,
+} from '../../dominio/secretos.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import {
   correoConElEnlaceDeLaContrasena,
@@ -258,7 +263,7 @@ export const ponerContrasenaConEnlace = comando<
       throw new FalloDeAplicacion('faltan_datos', { campos: ['contrasena'], porque });
     }
     const { personaId } = await gastarElEnlace(contexto, entrada.enlace, 'contrasena');
-    const derivada = await derivar(entrada.contrasena);
+    const derivada = await derivarContrasena(entrada.contrasena);
 
     await comoEsaPersona(contexto, personaId);
     await contexto.sql`

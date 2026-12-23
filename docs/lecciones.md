@@ -1754,3 +1754,5 @@
 368. **Que la API conteste antes no es que la pantalla vaya fluida.** La 0205 midió los toques en un navegador pequeño y dio la velocidad por buena; en la pantalla de Richi, el ratón llegaba tarde. El freno era
      el desenfoque del cristal, calculado en cada imagen mientras latían los pulsos. **La fluidez se mide aparte**: en imágenes por segundo, a pantalla grande, con las mesas abiertas y también sin tarjeta gráfica.
      Lo que late cambia solo `transform` y `opacity` (`estilos.prueba.ts`).
+369. **Un tope que se lee, se compara y se apunta no cuenta bien si llegan varios a la vez.** Las pruebas de siempre lo daban por bueno porque su base atiende de uno en uno. **Lo que cuenta o se gasta coge su
+     candado antes de leer** (`los-intentos.ts`), y se prueba con muchos a la vez contra un PostgreSQL de verdad (`pnpm bd:intentos`, en «Migraciones reversibles»).

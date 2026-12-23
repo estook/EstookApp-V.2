@@ -1,5 +1,6 @@
 import { derivarConSalDelLocal, esPinConForma } from '../dominio/secretos.ts';
 import { FalloDeAplicacion, falloQueSeGuarda, type Contexto } from './contrato.ts';
+import { queElAparatoNoEsteParado } from './los-intentos.ts';
 import { enNombreDelSistema } from './pago.ts';
 
 /**
@@ -56,6 +57,7 @@ export async function aprobarConElPin(
   );
   const aparato = aparatos[0];
   if (aparato === undefined) throw new FalloDeAplicacion('aparato_retirado');
+  await queElAparatoNoEsteParado(contexto, terminalId);
 
   const fallo = async () => {
     // **Se guarda aunque falle**, como al teclear el PIN para entrar (0068).
@@ -139,6 +141,7 @@ export async function quienEsElPin(
   );
   const aparato = aparatos[0];
   if (aparato === undefined) throw new FalloDeAplicacion('aparato_retirado');
+  await queElAparatoNoEsteParado(contexto, terminalId);
   const fallo = async () => {
     await contexto.sql`select estook.anotar_intento_en_terminal(${terminalId}::uuid, false)`;
     return falloQueSeGuarda('pin_desconocido');

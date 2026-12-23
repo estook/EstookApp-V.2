@@ -16,6 +16,10 @@ concurrency:
   group: navegadores
   cancel-in-progress: false
 
+# Solo leer, salvo el trabajo que diga otra cosa (0208).
+permissions:
+  contents: read
+
 jobs:
   guardar:
     name: Guardar los navegadores
@@ -32,7 +36,7 @@ jobs:
           key: navegadores-ubuntu-24.04-${{ hashFiles('pnpm-lock.yaml') }}
           lookup-only: true
 
-      - uses: pnpm/action-setup@v5
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
         if: steps.paquetes.outputs.cache-hit != 'true'
 
       - uses: actions/setup-node@v6

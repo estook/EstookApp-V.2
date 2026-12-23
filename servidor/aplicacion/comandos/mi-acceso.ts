@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { comprobar, derivar, esPinConForma, porQueNoValeLaClave } from '../../dominio/secretos.ts';
+import {
+  comprobar,
+  comprobarContrasena,
+  derivarContrasena,
+  esPinConForma,
+  porQueNoValeLaClave,
+} from '../../dominio/secretos.ts';
+import { deUnoEnUno } from '../los-intentos.ts';
 import { ponerPinNuevo, trabajaEn } from '../pines.ts';
 import { comando, FalloDeAplicacion, falloQueSeGuarda, type Contexto } from '../contrato.ts';
 import { olvidarLosDemasAparatos } from '../aparatos-de-confianza.ts';
@@ -55,10 +62,7 @@ export const cambiarMiClave = comando<EntradaCambiarMiClave, { readonly cambiada
     const porque = porQueNoValeLaClave(entrada.nueva);
     if (porque !== null) throw new FalloDeAplicacion('faltan_datos', { campos: ['nueva'], porque });
 
-    const filas = await sql<{ derivada: string }[]>`
-      select derivada from estook.credencial where persona_id = ${sesion.personaId}
-    `;
-    const actual = filas[0]?.derivada;
+    const actual = await suContrasena(contexto, sesion.personaId);
 
     if (actual === undefined) await exigirSuPin(sql, sesion.personaId, entrada.pin, contexto.ahora);
 
@@ -66,9 +70,8 @@ export const cambiarMiClave = comando<EntradaCambiarMiClave, { readonly cambiada
       // Ya tenia una: hay que saberla. Sin esto, a quien se dejara la sesion
       // abierta en la tablet del pase le podrian cambiar la contrasena de un clic
       // y quedarse con la cuenta.
-      if (entrada.actual === undefined || !(await comprobar(entrada.actual, actual))) {
-        throw new FalloDeAplicacion('no_cuadra');
-      }
+      if (entrada.actual === undefined) throw new FalloDeAplicacion('no_cuadra');
+      await exigirSuContrasena(contexto, sesion.personaId, entrada.actual, actual);
       if (await comprobar(entrada.nueva, actual)) {
         throw new FalloDeAplicacion('faltan_datos', {
           campos: ['nueva'],
@@ -77,7 +80,7 @@ export const cambiarMiClave = comando<EntradaCambiarMiClave, { readonly cambiada
       }
     }
 
-    const derivada = await derivar(entrada.nueva);
+    const derivada = await derivarContrasena(entrada.nueva);
 
     await sql`
       insert into estook.credencial (persona_id, derivada, debe_cambiarla)
@@ -104,6 +107,40 @@ export const cambiarMiClave = comando<EntradaCambiarMiClave, { readonly cambiada
   },
 });
 
+/** La contraseña guardada de quien está dentro, si tiene. Con los intentos de uno en uno. */
+export async function suContrasena(
+  contexto: Contexto,
+  personaId: string,
+): Promise<string | undefined> {
+  const suya = await contexto.sql<{ correo: string | null }[]>`
+    select correo from estook.persona where id = ${personaId}::uuid
+  `;
+  await deUnoEnUno(contexto, 'contrasena', suya[0]?.correo ?? personaId);
+  const filas = await contexto.sql<{ derivada: string; bloqueada_hasta: Date | null }[]>`
+    select derivada, bloqueada_hasta from estook.credencial where persona_id = ${personaId}::uuid
+  `;
+  const fila = filas[0];
+  if (fila?.bloqueada_hasta != null && fila.bloqueada_hasta > contexto.ahora) {
+    throw new FalloDeAplicacion('demasiados_intentos');
+  }
+  return fila?.derivada;
+}
+
+/**
+ * La contraseña de quien ya está dentro, **contada como al entrar** (0208): los mismos cinco intentos
+ * y el mismo cuarto de hora. Una sesión abierta y olvidada no sirve para adivinarla.
+ */
+export async function exigirSuContrasena(
+  contexto: Contexto,
+  personaId: string,
+  contrasena: string,
+  guardada: string,
+): Promise<void> {
+  const acierta = await comprobarContrasena(contrasena, guardada);
+  await contexto.sql`select estook.anotar_intento_de_contrasena(${personaId}::uuid, ${acierta})`;
+  if (!acierta) throw falloQueSeGuarda('no_cuadra');
+}
+
 /**
  * Quien pone su primera contraseña tiene que decir **su PIN** (la experiencia, 0083).
  *
@@ -124,6 +161,7 @@ async function exigirSuPin(
   const correo = correos[0]?.correo ?? null;
   if (correo === null) return;
 
+  await deUnoEnUno({ sql }, 'pin', personaId);
   const suyos = (
     await sql<
       { pin_id: string; persona_id: string; huella: string; bloqueado_hasta: Date | null }[]
@@ -241,7 +279,7 @@ export const ponerClaveA = comando<EntradaPonerClaveA, { readonly puesta: true }
       'Poner una contraseña',
     );
 
-    const derivada = await derivar(entrada.nueva);
+    const derivada = await derivarContrasena(entrada.nueva);
 
     // `debe_cambiarla` en `true`: es la mitad de lo que hace esto aceptable.
     //

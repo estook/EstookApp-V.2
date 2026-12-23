@@ -53,3 +53,6 @@ docs/maestros/pdf/
 # La maqueta de la web (0174) usa los fotogramas del fuego de apps/web/public/fuego:
 # ver-la-maqueta.cmd los copia si faltan, para no guardar 6 MB dos veces.
 docs/maquetas/la-web/fuego/
+
+# Los informes de seguridad no van al repositorio, que es público.
+CLAUDE-SECURITY-*/

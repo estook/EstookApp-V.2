@@ -30,6 +30,7 @@ import {
   type Contexto,
 } from '../contrato.ts';
 import { avisar, quienesPuedenRecibir } from '../avisos.ts';
+import { queElAparatoNoEsteParado } from '../los-intentos.ts';
 import { comoEstaAhora, enNombreDelSistema, laSuscripcionDe } from '../pago.ts';
 import { abrirElTurno, acabarLaPausa, cerrarElTurno, empezarLaPausa } from './fichar.ts';
 
@@ -111,6 +112,7 @@ export async function quienEsElPin(
   aparato: Pick<ElAparato, 'terminalId' | 'localId' | 'salDelPin'>,
   pin: string,
 ): Promise<string> {
+  await queElAparatoNoEsteParado(contexto, aparato.terminalId);
   if (!esPinConForma(pin)) {
     await contexto.sql`select estook.anotar_intento_en_terminal(${aparato.terminalId}::uuid, false)`;
     throw falloQueSeGuarda('pin_desconocido');

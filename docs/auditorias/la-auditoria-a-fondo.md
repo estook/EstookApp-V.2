@@ -74,11 +74,11 @@ tarda menos de medio segundo.** Primero se mide, después se arregla lo claro y 
 
 ## Parte 2 · Seguridad
 
-Pensando como un atacante, contra la API de pruebas o una copia aparte. **Lo que se queda en 🟡 y por qué**, en [su informe](auditoria-2026-12-23-parte-2-seguridad.md), apartado 4; lo que esté sin arreglar, solo en la carpeta privada. El 2.1 pasa a ✅ con la 0207 en producción.
+Pensando como un atacante, contra la API de pruebas o una copia aparte. **Lo que se queda en 🟡 y por qué**, en [su informe](auditoria-2026-12-23-parte-2-seguridad.md), apartado 4; lo que esté sin arreglar, solo en la carpeta privada.
 
 | N.º  | Punto                                                                                                                                                                                                      | Estado |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 2.1  | Aislamiento absoluto entre empresas: base, API, ficheros, chat, avisos, Fogón y PDF                                                                                                                        | 🟡     |
+| 2.1  | Aislamiento absoluto entre empresas: base, API, ficheros, chat, avisos, Fogón y PDF                                                                                                                        | ✅     |
 | 2.2  | Aislamiento absoluto entre locales: lo mismo                                                                                                                                                               | ✅     |
 | 2.3  | **Roles y permisos, a fondo**: cada rol contra cada operación y cada dato, llamando a la API a pelo y no por la pantalla                                                                                   | 🟡     |
 | 2.4  | Quién ve nóminas, sueldos, contratos, DNI, ventas y caja                                                                                                                                                   | ✅     |

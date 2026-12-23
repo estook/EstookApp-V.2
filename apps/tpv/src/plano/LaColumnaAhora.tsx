@@ -541,14 +541,15 @@ function Tarea({ tarea: t }: { readonly tarea: UnaTarea }) {
         <span className="flex flex-wrap items-baseline gap-x-[7px] whitespace-nowrap letra-[15px] font-extrabold">
           {t.mesa}
           <em
-            className="letra-[13px] font-bold not-italic"
+            className="whitespace-normal letra-[13px] font-bold not-italic leading-[1.25]"
             style={{ color: elColorDelTexto(t.fondo) }}
           >
             {t.que}
           </em>
         </span>
-        <span className="line-clamp-3 letra-[12.5px] leading-[1.3] text-texto-suave">
-          {t.detalle}
+        {/* Las dos líneas parejas, y el número con lo suyo: «min» no se queda solo debajo (23-dic). */}
+        <span className="line-clamp-3 text-balance letra-[12.5px] leading-[1.3] text-texto-suave">
+          {t.detalle.replace(/(\d) (?=min|h\b|€|pers)/g, '$1\u00a0')}
         </span>
       </span>
       <button

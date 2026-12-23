@@ -50,7 +50,7 @@ export function LaVentanaDeCobrar({
         aria-labelledby={elTitulo}
         className={[
           'ventana-de-cobrar relative flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-[28px] md:max-h-[calc(100dvh-3rem)] md:rounded-[28px]',
-          ancha ? 'md:max-w-[58rem]' : 'md:max-w-[34rem]',
+          ancha ? 'md:max-w-[66rem]' : 'md:max-w-[34rem]',
         ].join(' ')}
       >
         <span

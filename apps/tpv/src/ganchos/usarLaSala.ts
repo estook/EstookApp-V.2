@@ -33,7 +33,11 @@ import {
 import { escucharLaConexion, estamosSinInternet } from '../sinInternet/laConexion.ts';
 import { hayCaja, loCobradoEnLaCaja, pasarLoQueFalta } from '../sinInternet/laCaja.ts';
 import { elPlanoConLoGuardado, laMesaGuardada } from '../sinInternet/loGuardado.ts';
-import { elPlanoConLoDejado, elPlanoSinLoCobrado } from '../sinInternet/cobrarSinInternet.ts';
+import {
+  elPlanoConLoDejado,
+  elPlanoSinLasCuentas,
+  elPlanoSinLoCobrado,
+} from '../sinInternet/cobrarSinInternet.ts';
 import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
 import { LO_QUE_ENSENA_LA_CARTA, loQueSeRelee } from '../logica/losToques.ts';
 import { elPlanoDeHoy } from '../logica/comoVaLaMesa.ts';
@@ -380,6 +384,27 @@ export interface Guardado {
  * sube al volver. **Mientras quede algo por subir, lo nuevo va detrás**: mandar una mesa que
  * Estook aún no sabe que se abrió no puede adelantarse a abrirla.
  */
+/**
+ * **La mesa, libre en cuanto el servidor dice que sí** (0206; Richi, 23-dic: «al liberar una mesa
+ * también va muy lento»). Antes se esperaba además a releer el plano, las mesas y las impresoras. Ahora
+ * sale libre con lo que ya se sabe, y lo demás se relee por detrás. Se usa después de `usarAcciones`
+ * con «nada», que no relee: si no, lo de antes llegaría tarde y la volvería a pintar ocupada.
+ */
+export function usarDejarLibre() {
+  const cache = useQueryClient();
+  return useCallback(
+    async (cuentaId: string): Promise<void> => {
+      const elPlano = ['sala', 'el_plano'];
+      await cache.cancelQueries({ queryKey: elPlano, exact: true });
+      cache.setQueryData<ElPlano>(elPlano, (p) =>
+        p === undefined ? p : elPlanoSinLasCuentas(p, new Set([cuentaId])),
+      );
+      void cache.invalidateQueries({ queryKey: ['sala'] });
+    },
+    [cache],
+  );
+}
+
 export function usarAcciones() {
   const { cliente, yo, seSubeCon } = usarSesion();
   const cache = useQueryClient();

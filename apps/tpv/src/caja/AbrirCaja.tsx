@@ -260,7 +260,7 @@ export function AbrirCaja({
           alCambiar={setLoContado}
           sePuedeEscribir={c.ajustes.contarEscribiendo === true}
         />
-        <aside className="vidrio flex flex-col gap-e3 rounded-[22px] p-e4 lg:sticky lg:top-e3">
+        <aside className="vidrio flex flex-col gap-e3 rounded-[22px] p-e4 lg:sticky lg:top-e3 lg:mt-[1.3rem]">
           {loDeLaUltimaVez}
           <div
             className={[

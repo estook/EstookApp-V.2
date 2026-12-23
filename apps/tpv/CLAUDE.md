@@ -8,6 +8,7 @@
 - **Sin internet sigue funcionando**: lo último leído se guarda en el aparato (`sinInternet/laCopia.ts`, se borra al desvincularlo) y lo que se hace va a la cola, en su orden. Una pantalla nueva decide qué hace sin internet. **Lo que ya pasó sube como pasó**, con su precio.
 - **Las rutas van con `#`**: `irA`, `irALaMesa` y `laDireccion`, en `navegar.ts`.
 - **Por debajo de 1024 px cambia la pantalla** (la tablet de pie y el móvil): lo de la cabecera puede no verse. Se prueba en el escritorio y en el móvil.
+- **Dibujar no puede costar** ([0206](../../docs/decisiones/0206-el-tpv-se-dibuja-sin-tirones.md)): un panel no desenfoca lo de detrás, y lo que se mueve sin parar solo cambia `transform` y `opacity`.
 - **Las hojas**, con `Hoja` de `packages/ui`. **Los iconos**, de Lucide con `herramientas/traer-iconos.mjs`; los que Lucide no tiene, en `packages/iconos/src/propios.tsx`.
 - **La cocina no se para en servicio**: nada de PIN ni pasos de más donde se trabaja con prisa.
 - **Sus e2e**, en `pruebas/e2e/`: se navega con `abrirSinQueSeCaiga` y se recarga con `recargarSinQueSeCaiga` (`abrir.ts`); una prueba lo vigila.

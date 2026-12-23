@@ -11,6 +11,9 @@
 - **La meta se cumple en el ordenador y casi en el móvil.** En una tablet floja, varias pestañas de la app se quedan entre 0,5 y 1,2 segundos: lo que falta ahí es lo que tarda el aparato en pintar.
 - **Ningún P0.** Lo primero que se rompería al crecer no es la base: es **el plan gratuito de Supabase**, con 2 o 3 restaurantes.
 
+> **Corregido el mismo 23-dic, con lo que vio Richi**: este informe midió cuánto tarda en **contestar** cada toque, y no cómo se **dibuja** el TPV en una pantalla grande. Ahí iba a tirones, a 5 imágenes por
+> segundo sin tarjeta gráfica. Se arregló aparte, en la [0206](../decisiones/0206-el-tpv-se-dibuja-sin-tirones.md).
+
 ## 1 · Qué se miró y cómo
 
 - **Un restaurante con un año de verdad**: 14.600 tickets, 204.000 platos pedidos y 233.000 apuntes de almacén, en un PostgreSQL 17 aparte. Después, **doce restaurantes así en la misma base** (2,8 millones de apuntes).

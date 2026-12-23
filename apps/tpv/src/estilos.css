@@ -39,7 +39,9 @@
  *     marchar, al salir un plato o al acabar un pase)
  */
 :root[data-tema='tpv'] {
-  --vidrio: rgba(23, 34, 39, 0.62);
+  --vidrio: rgba(21, 34, 40, 0.62);
+  --ventana: rgb(27, 40, 46);
+  --debajo-de-la-mesa: rgba(20, 30, 34, 0.9);
   --vidrio-firme: rgba(30, 44, 50, 0.86);
   --relieve: rgba(255, 255, 255, 0.055);
   --relieve-fuerte: rgba(255, 255, 255, 0.09);
@@ -78,7 +80,9 @@
 }
 
 :root[data-tema='tpv-claro'] {
-  --vidrio: rgba(255, 255, 255, 0.64);
+  --vidrio: rgba(255, 255, 254, 0.64);
+  --ventana: rgb(246, 246, 245);
+  --debajo-de-la-mesa: rgba(250, 249, 247, 0.9);
   --vidrio-firme: rgba(255, 255, 255, 0.92);
   --relieve: rgba(17, 28, 31, 0.045);
   --relieve-fuerte: rgba(17, 28, 31, 0.075);
@@ -132,12 +136,23 @@
   background-attachment: fixed;
 }
 
+/*
+ * **El cristal no desenfoca** (0206; Richi, 23-dic: «el TPV va lento, paso el ratón y tarda»). Cada
+ * panel volvía a calcular el desenfoque de lo que tiene detrás **en cada imagen**, y los pulsos piden
+ * una nueva sin parar: sin tarjeta gráfica que ayude, el plano iba a 5 imágenes por segundo, y sin
+ * desenfoque va a 60. Detrás de un panel solo está el fondo, que ya es liso: se ve igual. Solo
+ * desenfoca lo que flota encima de lo que se desplaza (`vidrio-flotante`), y es pequeño.
+ */
 @utility vidrio {
   background-color: var(--vidrio);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  backdrop-filter: blur(24px) saturate(1.5);
   border: 1px solid var(--linea-vidrio);
   box-shadow: var(--brillo-vidrio), var(--sombra-vidrio);
+}
+
+/* Con `vidrio`: la barra de abajo del móvil, que tiene las mesas pasando por detrás. */
+@utility vidrio-flotante {
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
 }
 
 @utility vidrio-firme {
@@ -169,13 +184,12 @@
   box-shadow: 0 6px 14px -6px rgba(255, 122, 0, 0.7);
 }
 
-/* La mesa libre, de cristal: se ve el plano a través. */
+/* La mesa libre, de cristal: el tono del plano, sin los puntos del papel detrás de la letra. */
 @utility mesa-libre-vidrio {
-  background-color: var(--mesa-libre-vidrio);
+  background-color: var(--debajo-de-la-mesa);
+  background-image: linear-gradient(var(--mesa-libre-vidrio), var(--mesa-libre-vidrio));
   border: 1.5px solid var(--mesa-libre-linea);
   color: var(--mesa-libre-letra);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
 }
 
 /* Una mesa ocupada: sólida, con su sombra y su brillo arriba. */
@@ -197,6 +211,9 @@
  * mesa, el de lo más importante: el retraso, fuerte; marchar y cobro, medio; sin pedir, suave y
  * lento; y el breve, tres latidos al marchar, al salir un plato o al acabar un pase. Con «menos
  * movimiento» en el aparato, el aro se queda quieto.
+ *
+ * **Lo que late sin parar solo cambia `transform` y `opacity`** (0206): una sombra que crece obliga a
+ * pintar la pantalla en cada imagen. Lo vigila `estilos.prueba.ts`.
  */
 .llama::after,
 .llama-suave::after,
@@ -218,6 +235,7 @@
 
 .llama-fuerte::after {
   border-width: 3px;
+  box-shadow: 0 0 14px 2px var(--color-llama, #dc2626);
   animation: llama-fuerte 1.5s ease-out infinite;
 }
 
@@ -254,29 +272,36 @@
   0% {
     opacity: 0.95;
     transform: scale(0.96);
-    box-shadow: 0 0 0 0 var(--color-llama, #dc2626);
   }
   100% {
     opacity: 0;
     transform: scale(1.16);
-    box-shadow: 0 0 18px 4px transparent;
   }
 }
 
 /* El punto de «Ahora», que late. */
 .punto-vivo {
+  position: relative;
+}
+
+.punto-vivo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: rgba(255, 122, 0, 0.55);
   animation: punto-vivo 2s infinite;
 }
 
 @keyframes punto-vivo {
   0% {
-    box-shadow: 0 0 0 0 rgba(255, 122, 0, 0.55);
+    opacity: 1;
+    transform: scale(1);
   }
-  70% {
-    box-shadow: 0 0 0 9px rgba(255, 122, 0, 0);
-  }
+  70%,
   100% {
-    box-shadow: 0 0 0 0 rgba(255, 122, 0, 0);
+    opacity: 0;
+    transform: scale(3);
   }
 }
 
@@ -351,8 +376,9 @@
     animation: none;
     opacity: 0.5;
   }
-  .punto-vivo {
+  .punto-vivo::after {
     animation: none;
+    opacity: 0;
   }
 }
 
@@ -433,13 +459,27 @@
 }
 
 @utility ventana-de-cobrar {
-  background-color: var(--vidrio-firme);
-  -webkit-backdrop-filter: blur(28px) saturate(1.5);
-  backdrop-filter: blur(28px) saturate(1.5);
+  background-color: var(--ventana);
   border: 1px solid var(--linea-vidrio-fuerte);
   box-shadow:
     var(--brillo-vidrio),
     0 30px 70px -24px rgba(0, 0, 0, 0.7);
+}
+
+/*
+ * **Las ventanas se separan de lo de detrás** (Richi, 23-dic). El velo de `Hoja` es el de la app, que
+ * es clara: sobre el fondo oscuro del TPV lo aclaraba hasta el color de la ventana, y no se veía dónde
+ * empezaba. Aquí oscurece, como en Cobrar, y la ventana lleva su borde. Y lo primero de dentro, con
+ * aire: iba pegado a la raya del título.
+ */
+:root[data-tema^='tpv'] dialog::backdrop {
+  background-color: rgb(0 0 0 / 0.55);
+}
+:root[data-tema^='tpv'] dialog > div > .bg-superficie {
+  border: 1px solid var(--linea-vidrio-fuerte);
+}
+:root[data-tema^='tpv'] dialog header.border-b + .overflow-y-auto {
+  padding-top: var(--spacing-e3);
 }
 
 @utility rayo-de-la-rapida {
@@ -642,6 +682,14 @@
 /* Lo nuevo de una plataforma: el borde naranja con el aro que late, hasta aceptarlo o rechazarlo. */
 .pedido-de-llevar.nuevo-de-plataforma {
   border: 2px solid var(--color-naranja, #ff7a00);
+}
+.pedido-de-llevar.nuevo-de-plataforma::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border: 5px solid rgb(255 122 0 / 0.4);
+  border-radius: 24px;
+  pointer-events: none;
   animation: aro-del-nuevo 1.6s ease-in-out infinite;
 }
 .pedido-de-llevar.de-uber::before {
@@ -649,20 +697,20 @@
 }
 .pedido-de-llevar.cancelado {
   opacity: 0.7;
-  animation: none;
   border-style: dashed;
+}
+.pedido-de-llevar.cancelado::after {
+  content: none;
 }
 @keyframes aro-del-nuevo {
   0%,
   100% {
-    box-shadow:
-      0 0 0 0 rgb(255 122 0 / 0.45),
-      0 10px 24px -16px rgb(0 0 0 / 0.6);
+    opacity: 1;
+    transform: scale(0.985);
   }
   50% {
-    box-shadow:
-      0 0 0 7px rgb(255 122 0 / 0),
-      0 10px 24px -16px rgb(0 0 0 / 0.6);
+    opacity: 0;
+    transform: scale(1);
   }
 }
 /* «Acepta en 0:48 o Uber llama al local»: la campana tiembla. */
@@ -695,11 +743,30 @@
   0%,
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgb(217 58 43 / 0.55);
   }
   50% {
     transform: scale(1.12);
-    box-shadow: 0 0 0 6px rgb(217 58 43 / 0);
+  }
+}
+/* Su aro: el número se mueve, y por eso el aro se coloca respecto a él sin tocar su sitio. */
+.cuenta-que-late::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: rgb(217 58 43 / 0.5);
+  z-index: -1;
+  animation: aro-de-la-cuenta 1.1s ease-in-out infinite;
+}
+@keyframes aro-de-la-cuenta {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0;
+    transform: scale(1.6);
   }
 }
 /* La copa de las bebidas en la esquina de la mesa (0199, punto 3): llega creciendo y se va menguando. */
@@ -733,12 +800,15 @@
   box-shadow: 0 0 0 3px var(--color-mal-suave);
 }
 @media (prefers-reduced-motion: reduce) {
-  .pedido-de-llevar.nuevo-de-plataforma,
   .campana-que-tiembla,
   .cuenta-que-late,
   .copa-que-llega,
   .copa-que-se-va {
     animation: none;
+  }
+  .pedido-de-llevar.nuevo-de-plataforma::after,
+  .cuenta-que-late::after {
+    content: none;
   }
 }
 

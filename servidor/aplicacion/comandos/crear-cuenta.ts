@@ -13,7 +13,12 @@ import {
   porDondeLlego,
   type OfertaDePrueba,
 } from '@estook/dominio';
-import { comprobar, derivar, porQueNoValeLaClave } from '../../dominio/secretos.ts';
+import {
+  comprobar,
+  derivar,
+  derivarContrasena,
+  porQueNoValeLaClave,
+} from '../../dominio/secretos.ts';
 import { CorreoNoSale } from '../../infraestructura/correo.ts';
 import { GoogleNoIdentifica } from '../../infraestructura/identidad-de-google.ts';
 import { correoConElCodigo, correoDeYaTienesCuenta } from '../correos.ts';
@@ -25,6 +30,7 @@ import {
   type Contexto,
 } from '../contrato.ts';
 import { sePuedeEntrarConPin } from '../aparatos-de-confianza.ts';
+import { deUnoEnUno } from '../los-intentos.ts';
 import { cambiarLaSuscripcion } from '../pago.ts';
 import { abrirLaSesion, elAparato, type SalidaEntrar } from './entrar.ts';
 import { apuntarUnFallo } from '../../infraestructura/fallos.ts';
@@ -187,7 +193,7 @@ export const pedirCodigoDeRegistro = comando<
     // el correo que ya existe contestaría antes, y por el tiempo se sabría qué
     // correos usan Estook. Es lo mismo que hace `entrar` con la contraseña.
     const codigo = codigoDeRegistro();
-    const derivados = await Promise.all([derivar(codigo), derivar(entrada.contrasena)]);
+    const derivados = await Promise.all([derivar(codigo), derivarContrasena(entrada.contrasena)]);
     const [huella, derivada] = yaTieneCuenta ? [null, null] : derivados;
 
     const estados = await contexto.sql<{ pedir_codigo_de_registro: string }[]>`
@@ -275,6 +281,7 @@ export const confirmarRegistro = comando<EntradaConfirmarRegistro, SalidaEntrar>
   conSecreto: true,
 
   async ejecutar(contexto, entrada) {
+    await deUnoEnUno(contexto, 'registro', entrada.correo);
     const filas = await contexto.sql<
       {
         registro_id: string;

@@ -1,5 +1,6 @@
 import { comprobarCodigo } from '../dominio/doble-factor.ts';
-import { FalloDeAplicacion, type Contexto } from './contrato.ts';
+import { FalloDeAplicacion, falloQueSeGuarda, type Contexto } from './contrato.ts';
+import { deUnoEnUno } from './los-intentos.ts';
 
 /**
  * Lo que comparten los comandos del admin (0041).
@@ -68,14 +69,25 @@ export async function comprobarMiCodigo(contexto: Contexto, codigo: string): Pro
   const { sql, sesion, ahora } = contexto;
   if (sesion === null) throw new FalloDeAplicacion('sin_sesion');
 
-  const filas = await sql<{ secreto: string }[]>`
-    select secreto from estook.doble_factor
+  // Contado como al entrar (0208): cinco, y un cuarto de hora. Lo comparten las dos puertas.
+  await deUnoEnUno(contexto, 'segundo-factor', sesion.personaId);
+  const filas = await sql<{ secreto: string; bloqueado: boolean }[]>`
+    select secreto, coalesce(bloqueado_hasta > now(), false) as bloqueado from estook.doble_factor
      where persona_id = ${sesion.personaId}::uuid and confirmado_en is not null
   `;
   const secreto = filas[0]?.secreto;
+  if (filas[0]?.bloqueado === true) throw new FalloDeAplicacion('demasiados_intentos');
 
-  if (secreto === undefined || !(await comprobarCodigo(secreto, codigo, ahora))) {
-    throw new FalloDeAplicacion('faltan_datos', {
+  const acierta = secreto !== undefined && (await comprobarCodigo(secreto, codigo, ahora));
+  await sql`
+    update estook.doble_factor
+       set intentos_fallidos = case when ${acierta} then 0 else intentos_fallidos + 1 end,
+           bloqueado_hasta = case when not ${acierta} and intentos_fallidos + 1 >= 5
+                                  then now() + interval '15 minutes' end
+     where persona_id = ${sesion.personaId}::uuid and confirmado_en is not null
+  `;
+  if (!acierta) {
+    throw falloQueSeGuarda('faltan_datos', {
       campos: ['codigo'],
       porque: 'Ese código no es el que enseña ahora tu aplicación de autenticación.',
     });

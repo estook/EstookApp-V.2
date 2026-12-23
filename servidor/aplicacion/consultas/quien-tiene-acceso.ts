@@ -71,12 +71,19 @@ export const quienTieneAcceso = consulta<{ local_id: string }, QuienTieneAcceso[
     `;
     if (!suyos[0]) throw new FalloDeAplicacion('local_ajeno');
 
-    // ¿Puede ver los datos del equipo? De eso depende que viaje el correo.
-    const nivel = await sql<{ nivel: string }[]>`
+    // Es la lista de Equipo: quien no ve Equipo **en ese local**, no la ve (0208). Se mira aquí y
+    // no con `exige` porque quien lleva varios la pide sin haber entrado en ninguno.
+    // Y de los datos del equipo depende que viaje el correo.
+    const nivel = await sql<{ equipo: string; nivel: string }[]>`
       select estook.nivel_de_permiso(
+        estook.persona_actual(), ${entrada.local_id}::uuid, 'app.equipo'
+      )::text as equipo, estook.nivel_de_permiso(
         estook.persona_actual(), ${entrada.local_id}::uuid, 'dato.datos_del_equipo'
       )::text as nivel
     `;
+    if ((nivel[0]?.equipo ?? 'sin_acceso') === 'sin_acceso') {
+      throw new FalloDeAplicacion('sin_permiso');
+    }
     const veLosDatos = nivel[0]?.nivel !== 'sin_acceso';
 
     const filas = await sql<

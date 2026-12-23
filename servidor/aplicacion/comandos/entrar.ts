@@ -1,9 +1,17 @@
 import { z } from 'zod';
 import type { Destino as ADonde } from '@estook/dominio';
-import { comprobar, huellaDeToken, tokenNuevo } from '../../dominio/secretos.ts';
+import {
+  comprobarContrasena,
+  derivarContrasena,
+  guardadaConPocasVueltas,
+  huellaDeToken,
+  tokenNuevo,
+} from '../../dominio/secretos.ts';
 import { decidirDestino } from '../acceso.ts';
 import { comando, FalloDeAplicacion, falloQueSeGuarda, type Contexto } from '../contrato.ts';
+import { deUnoEnUno } from '../los-intentos.ts';
 import { enNombreDelSistema } from '../pago.ts';
+import { comoEsaPersona } from '../sin-haber-entrado.ts';
 
 /**
  * Entrar (M4).
@@ -51,6 +59,10 @@ const DIAS_DE_SESION = 30;
  * es justo lo que hay que gastar.
  */
 export const CREDENCIAL_DE_MENTIRA =
+  'pbkdf2-sha256$600000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+
+/** Lo mismo para un código de un solo uso, que lleva menos vueltas: para tardar lo que el de verdad. */
+export const CODIGO_DE_MENTIRA =
   'pbkdf2-sha256$210000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 
 /**
@@ -322,6 +334,7 @@ export async function porContrasena(
   correo: string,
   contrasena: string,
 ): Promise<QuienEntra> {
+  await deUnoEnUno(contexto, 'contrasena', correo);
   const filas = await contexto.sql<
     {
       persona_id: string;
@@ -345,7 +358,7 @@ export async function porContrasena(
     throw new FalloDeAplicacion('demasiados_intentos');
   }
 
-  const acierta = await comprobar(contrasena, fila.derivada);
+  const acierta = await comprobarContrasena(contrasena, fila.derivada);
   await contexto.sql`select estook.anotar_intento_de_contrasena(${fila.persona_id}::uuid, ${acierta})`;
 
   // Ojo con el orden: el intento se anota **antes** de mirar si la persona esta
@@ -355,6 +368,18 @@ export async function porContrasena(
   // los cinco intentos no bloquearía nunca, y no bloqueaba (repaso de la 0042).
   if (!acierta) throw falloQueSeGuarda('no_cuadra');
   if (!fila.persona_activa) throw falloQueSeGuarda('no_cuadra');
+
+  // Se sabe la contraseña solo ahora: si se guardó con menos vueltas de las de hoy, se guarda
+  // otra vez con las de hoy (0208). Es la misma, y nadie tiene que cambiarla.
+  if (guardadaConPocasVueltas(fila.derivada)) {
+    const conLasDeHoy = await derivarContrasena(contrasena);
+    await comoEsaPersona(contexto, fila.persona_id);
+    await contexto.sql`
+      update estook.credencial set derivada = ${conLasDeHoy}
+       where persona_id = ${fila.persona_id}::uuid and derivada = ${fila.derivada}
+    `;
+    await comoEsaPersona(contexto, null);
+  }
 
   return { personaId: fila.persona_id, debeCambiarClave: fila.debe_cambiarla, localDelPin: null };
 }
@@ -374,7 +399,7 @@ async function contarElFalloSinCuenta(
   `;
   // La API va antes que la migración (lección 225): sin la tabla, como hasta ahora.
   if (hay[0]?.si !== true) {
-    await comprobar(contrasena, CREDENCIAL_DE_MENTIRA);
+    await comprobarContrasena(contrasena, CREDENCIAL_DE_MENTIRA);
     return;
   }
   const huella = await huellaDeToken(correo);
@@ -388,7 +413,7 @@ async function contarElFalloSinCuenta(
   );
   if (parado.length > 0) throw new FalloDeAplicacion('demasiados_intentos');
 
-  await comprobar(contrasena, CREDENCIAL_DE_MENTIRA);
+  await comprobarContrasena(contrasena, CREDENCIAL_DE_MENTIRA);
   await enNombreDelSistema(contexto, async () => {
     await contexto.sql`
       delete from estook.intento_sin_cuenta

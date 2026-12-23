@@ -9,6 +9,8 @@ import {
 import { comprobar, derivar } from '../../dominio/secretos.ts';
 import type { Sql } from '../../infraestructura/postgres.ts';
 import { comando, FalloDeAplicacion, falloQueSeGuarda } from '../contrato.ts';
+import { deUnoEnUno } from '../los-intentos.ts';
+import { exigirSuContrasena, suContrasena } from './mi-acceso.ts';
 
 /** Cinco códigos mal, quince minutos: lo mismo que la contraseña (0039). */
 const FALLOS_ANTES_DE_PARAR = 5;
@@ -162,6 +164,7 @@ export const superarDobleFactor = comando<
     if (sesion === null) throw new FalloDeAplicacion('sin_sesion');
     if (sesion.dobleFactorSuperado) return { superado: true, conUnoDeRespaldo: false };
 
+    await deUnoEnUno({ sql }, 'segundo-factor', sesion.personaId);
     const filas = await sql<
       { secreto: string; codigos_de_respaldo: string[]; bloqueado: boolean }[]
     >`
@@ -236,16 +239,13 @@ export const quitarDobleFactor = comando<
   // que es justo de lo que protege el segundo factor.
   entrada: z.object({ contrasena: z.string().min(1).max(512) }).strict(),
 
-  async ejecutar({ sql, sesion }, entrada) {
+  async ejecutar(contexto, entrada) {
+    const { sql, sesion } = contexto;
     if (sesion === null) throw new FalloDeAplicacion('sin_sesion');
 
-    const filas = await sql<{ derivada: string }[]>`
-      select derivada from estook.credencial where persona_id = ${sesion.personaId}
-    `;
-    const derivada = filas[0]?.derivada;
-    if (derivada === undefined || !(await comprobar(entrada.contrasena, derivada))) {
-      throw new FalloDeAplicacion('no_cuadra');
-    }
+    const suya = await suContrasena(contexto, sesion.personaId);
+    if (suya === undefined) throw new FalloDeAplicacion('no_cuadra');
+    await exigirSuContrasena(contexto, sesion.personaId, entrada.contrasena, suya);
 
     // Si la organizacion lo exige, no se puede quitar. La regla la pone la
     // organizacion, no cada persona.

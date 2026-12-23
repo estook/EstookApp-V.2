@@ -15,7 +15,7 @@ import {
   correoDeSinCuenta,
 } from '../correos.ts';
 import { enNombreDelSistema } from '../pago.ts';
-import { abrirLaSesion, CREDENCIAL_DE_MENTIRA, elAparato, type SalidaEntrar } from './entrar.ts';
+import { abrirLaSesion, CODIGO_DE_MENTIRA, elAparato, type SalidaEntrar } from './entrar.ts';
 import { comoEsaPersona, laDireccion, mandar, suNombre } from '../sin-haber-entrado.ts';
 
 /**
@@ -191,7 +191,7 @@ export const confirmarCodigoParaEntrar = comando<
     }
 
     // Sin nadie detrás se compara igual, y se contesta lo mismo.
-    const cuadra = await comprobar(entrada.codigo, fila.derivada ?? CREDENCIAL_DE_MENTIRA);
+    const cuadra = await comprobar(entrada.codigo, fila.derivada ?? CODIGO_DE_MENTIRA);
     const acierta =
       cuadra &&
       fila.persona_id !== null &&

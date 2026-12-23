@@ -31,6 +31,7 @@ import {
   falloQueSeGuarda,
   type Contexto,
 } from '../contrato.ts';
+import { deUnoEnUno } from '../los-intentos.ts';
 import { enNombreDelSistema, queLleveEstookTpv } from '../pago.ts';
 import { leerPermisos } from '../consultas/quien-soy.ts';
 import { lasCuentasAbiertasEnElPlano } from '../consultas/sala.ts';
@@ -1211,6 +1212,8 @@ export const vincularConCodigo = comando<
   async ejecutar(contexto, entrada) {
     // **Veinte por hora desde una dirección** (Anexo 11.3, punto 2): con un millón de
     // códigos y diez minutos de vida, probar a ciegas no sale nunca.
+    // Y de uno en uno (0208): los topes cuentan bien, y un código vincula un aparato, no dos.
+    await deUnoEnUno(contexto, 'vincular', 'todos');
     const desde = await huellaDeToken(contexto.desde ?? 'sin-direccion');
     const unaHoraAntes = new Date(contexto.ahora.getTime() - 60 * 60_000).toISOString();
     const probados = await enNombreDelSistema(

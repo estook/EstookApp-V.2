@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Los topes de intentos (23-dic), en la [0208](decisiones/0208-los-topes-de-intentos.md), apartado 4: el candado espera su turno en vez de decir que no; `react-router` 7 y `zod` 4, en su propia entrega.
 - La cuenta es de la persona (23-dic), en la [0207](decisiones/0207-la-cuenta-es-de-la-persona.md), apartado 4: cuenta también un puesto que ya acabó en otra empresa.
 - El TPV se dibuja sin tirones (23-dic), en la [0206](decisiones/0206-el-tpv-se-dibuja-sin-tirones.md), apartado 5: quitar el desenfoque del cristal, la mesa libre algo menos transparente, y el total y lo contado fijos abajo.
 - Que todo responda al momento (23-dic), en la [0205](decisiones/0205-que-todo-responda-al-momento.md), apartado 6: tres cosas, entre ellas que la ventana de Cobrar de la venta rápida sale antes de que la cuenta exista y que una mesa recién abierta se ve ya, vacía.

@@ -77,9 +77,8 @@ it('si baja de puesto con la sesión abierta, deja de poder lo de antes al momen
     local_id: barCentro,
   });
   expect(intento).toMatchObject({ estado: 'fallo', codigo: 'sin_permiso' });
-  // Ve con quién trabaja, pero ni un correo ni a nadie a quien pueda gestionar.
-  const ahora = losDatos<{ correo?: string; puedoGestionar: boolean }[]>(await accesos());
-  expect(ahora.filter((p) => p.puedoGestionar || p.correo !== undefined)).toEqual([]);
+  // Ni la lista de quién tiene acceso, que es de Equipo (0208).
+  expect(await accesos()).toMatchObject({ estado: 'fallo', codigo: 'sin_permiso' });
 });
 
 it('nadie da, ni devolviendo un acceso, un puesto de toda la empresa si no es de toda ella', async () => {

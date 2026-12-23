@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { DIAS_DE_OFERTA_MAXIMOS, DIAS_DE_OFERTA_MINIMOS, claveDeUnSoloUso } from '@estook/dominio';
-import { derivar, huellaDeToken, tokenNuevo } from '../../dominio/secretos.ts';
+import { derivarContrasena, huellaDeToken, tokenNuevo } from '../../dominio/secretos.ts';
 import { anotarEnElAdmin, comprobarMiCodigo } from '../admin.ts';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
 import { elAparato, porContrasena, tieneDobleFactorConfirmado } from './entrar.ts';
@@ -200,7 +200,7 @@ export const darAccesoAlAdmin = comando<EntradaDarAccesoAlAdmin, SalidaDarAcceso
     }
 
     const clave = claveDeUnSoloUso();
-    const derivada = await derivar(clave);
+    const derivada = await derivarContrasena(clave);
 
     const filas = await contexto.sql<
       { persona_id: string; persona_nueva: boolean; clave_puesta: boolean }[]

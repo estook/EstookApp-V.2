@@ -6,9 +6,9 @@
 ## En dos palabras
 
 - **Entre empresas y entre locales, ningún dato cruzado**, lanzando las 649 operaciones de la API con los datos de otro.
-- **Un arreglo urgente**, hecho en esta entrega: [la cuenta es de la persona](../decisiones/0207-la-cuenta-es-de-la-persona.md). **Hay que fusionar, migrar y desplegar seguido.**
+- **Un arreglo urgente, en producción** desde el 23-dic: [la cuenta es de la persona](../decisiones/0207-la-cuenta-es-de-la-persona.md). Una empresa podía cambiar la contraseña de alguien que también trabajaba en otra, y valía para las dos.
 - **Quien se va o cambia de puesto lo nota en la petición siguiente**, en la app y en la caja.
-- **Quedan ocho cosas menores** para que Richi decida, y varias sin comprobar (apartado 4).
+- **Una segunda tanda**, el mismo día: [los topes de intentos](../decisiones/0208-los-topes-de-intentos.md) y lo que salió al seguir la guía de OWASP. Queda poco, para la mudanza, y varias cosas sin comprobar (apartado 4).
 
 ## 1 · Cómo se ha hecho
 
@@ -40,15 +40,16 @@
 
 ## 3 · Lo que se ha encontrado
 
-| N.º | Gravedad          | Qué                                                                                                                                                                            | Estado                                     |
-| --- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| 1   | Urgente           | [La cuenta es de la persona](../decisiones/0207-la-cuenta-es-de-la-persona.md)                                                                                                 | Arreglado con su prueba; falta desplegarlo |
-| 2   | Una P2 y siete P3 | Ocho cosas menores de seguridad                                                                                                                                                | En la carpeta privada: decide Richi        |
-| 3   | P3                | **No es de seguridad**: la gestoría, o quien lleva varios locales, abre Chat o Mi ficha sin elegir local y lee «inténtalo en un momento». Tendría que decir que elija un local | Decide Richi                               |
+| N.º | Gravedad       | Qué                                                                                                                                                                            | Estado                                     |
+| --- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| 1   | Urgente        | [La cuenta es de la persona](../decisiones/0207-la-cuenta-es-de-la-persona.md)                                                                                                 | Arreglado con su prueba, en producción     |
+| 2   | Medias y leves | [Los topes de intentos, y lo que quedaba](../decisiones/0208-los-topes-de-intentos.md)                                                                                         | Arreglado con su prueba; falta desplegarlo |
+| 2b  | P3             | Lo que espera a la mudanza o a una maqueta                                                                                                                                     | En la carpeta privada                      |
+| 3   | P3             | **No es de seguridad**: la gestoría, o quien lleva varios locales, abre Chat o Mi ficha sin elegir local y lee «inténtalo en un momento». Tendría que decir que elija un local | Decide Richi                               |
 
 ## 4 · Lo que no se ha podido comprobar
 
-- **Muchas peticiones a la vez** contra los topes de intentos y los descuentos: la copia de pruebas atiende de una en una.
+- **Muchas peticiones a la vez**: los topes de intentos, comprobados con treinta a la vez en un PostgreSQL de verdad. Sin comprobar así, los descuentos y las pruebas gratis.
 - **Cada puesto contra cada orden que cambia algo**: se ha hecho con quien ataca desde fuera y con las delicadas, no con los once puestos y las 470.
 - **Engañar a Fogón con el modelo de verdad**: lo que se le manda ya va sin lo que esa persona no puede ver, y eso sí está probado.
 - **Si alguien se cuela, que salte un aviso**: hay registro de lo hecho y avisos de fallos, pero no se ha probado un aviso de entrada rara.
@@ -57,7 +58,7 @@
 
 ## 5 · Lo que se recomienda
 
-**Antes de vender, que una empresa de seguridad la ataque de verdad** (se llama «test de intrusión»). Cuesta dinero: se piden dos o tres presupuestos y decide Richi. Hasta entonces, lo de aquí es una revisión seria, no un certificado.
+**Lo ideal, que una empresa de seguridad la ataque de verdad** (un «test de intrusión»). Richi, 23-dic: ahora no hay dinero para eso. Mientras tanto, lo que no cuesta: pasar otra revisión con una herramienta distinta, repetirla antes de vender, y encender los avisos de GitHub. Con los primeros ingresos, se pide presupuesto. Hasta entonces, esto es una revisión seria, no un certificado.
 
 ## 6 · Las cuentas de Richi, para mirarlas él
 

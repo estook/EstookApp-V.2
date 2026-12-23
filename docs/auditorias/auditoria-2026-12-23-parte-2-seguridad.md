@@ -8,7 +8,7 @@
 - **Entre empresas y entre locales, ningún dato cruzado**, lanzando las 649 operaciones de la API con los datos de otro.
 - **Un arreglo urgente, en producción** desde el 23-dic: [la cuenta es de la persona](../decisiones/0207-la-cuenta-es-de-la-persona.md). Una empresa podía cambiar la contraseña de alguien que también trabajaba en otra, y valía para las dos.
 - **Quien se va o cambia de puesto lo nota en la petición siguiente**, en la app y en la caja.
-- **Una segunda tanda**, el mismo día: [los topes de intentos](../decisiones/0208-los-topes-de-intentos.md) y lo que salió al seguir la guía de OWASP. Queda poco, para la mudanza, y varias cosas sin comprobar (apartado 4).
+- **Una segunda tanda**, el mismo día y también en producción: [los topes de intentos](../decisiones/0208-los-topes-de-intentos.md) y lo que salió al seguir la guía de OWASP. Queda poco, para la mudanza, y varias cosas sin comprobar (apartado 4).
 
 ## 1 · Cómo se ha hecho
 
@@ -40,12 +40,12 @@
 
 ## 3 · Lo que se ha encontrado
 
-| N.º | Gravedad       | Qué                                                                                                                                                                            | Estado                                     |
-| --- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| 1   | Urgente        | [La cuenta es de la persona](../decisiones/0207-la-cuenta-es-de-la-persona.md)                                                                                                 | Arreglado con su prueba, en producción     |
-| 2   | Medias y leves | [Los topes de intentos, y lo que quedaba](../decisiones/0208-los-topes-de-intentos.md)                                                                                         | Arreglado con su prueba; falta desplegarlo |
-| 2b  | P3             | Lo que espera a la mudanza o a una maqueta                                                                                                                                     | En la carpeta privada                      |
-| 3   | P3             | **No es de seguridad**: la gestoría, o quien lleva varios locales, abre Chat o Mi ficha sin elegir local y lee «inténtalo en un momento». Tendría que decir que elija un local | Decide Richi                               |
+| N.º | Gravedad       | Qué                                                                                                                                                                            | Estado                                 |
+| --- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
+| 1   | Urgente        | [La cuenta es de la persona](../decisiones/0207-la-cuenta-es-de-la-persona.md)                                                                                                 | Arreglado con su prueba, en producción |
+| 2   | Medias y leves | [Los topes de intentos, y lo que quedaba](../decisiones/0208-los-topes-de-intentos.md)                                                                                         | Arreglado con su prueba, en producción |
+| 2b  | P3             | Lo que espera a la mudanza o a una maqueta                                                                                                                                     | En la carpeta privada                  |
+| 3   | P3             | **No es de seguridad**: la gestoría, o quien lleva varios locales, abre Chat o Mi ficha sin elegir local y lee «inténtalo en un momento». Tendría que decir que elija un local | Decide Richi                           |
 
 ## 4 · Lo que no se ha podido comprobar
 
@@ -54,18 +54,27 @@
 - **Engañar a Fogón con el modelo de verdad**: lo que se le manda ya va sin lo que esa persona no puede ver, y eso sí está probado.
 - **Si alguien se cuela, que salte un aviso**: hay registro de lo hecho y avisos de fallos, pero no se ha probado un aviso de entrada rara.
 - **La caja de Windows y un Android de verdad**: leído el código y pasadas sus pruebas, no atacadas en un aparato.
-- **Las cuentas de Richi** (punto 2.32): la lista, en el apartado 6.
+- **Las cuentas de Richi** (punto 2.32): la lista, en el apartado 7.
 
 ## 5 · Lo que se recomienda
 
 **Lo ideal, que una empresa de seguridad la ataque de verdad** (un «test de intrusión»). Richi, 23-dic: ahora no hay dinero para eso. Mientras tanto, lo que no cuesta: pasar otra revisión con una herramienta distinta, repetirla antes de vender, y encender los avisos de GitHub. Con los primeros ingresos, se pide presupuesto. Hasta entonces, esto es una revisión seria, no un certificado.
 
-## 6 · Las cuentas de Richi, para mirarlas él
+## 6 · La segunda revisión, con el plugin Claude Security
+
+El 23 de diciembre, solo leyendo el código, en este ordenador. **El servidor (342 ficheros), en su modo rápido**: un revisor lo lee y otros comprueban cada posible fallo. Se paró en el último paso, el resumen, para no gastar de más: lo encontrado estaba ya comprobado.
+
+- **Nada crítico.** Cuatro fallos medios, arreglados con su prueba: [la misma regla en todas las puertas](../decisiones/0209-la-misma-regla-en-todas-las-puertas.md), pendiente de desplegar.
+- **Lo que pide decidir algo**, en la carpeta privada.
+- **Sin pasar todavía**: la base de datos y las apps. Y la revisión a fondo, antes de vender.
+- **Los avisos de Dependabot**, encendidos. Ninguno crítico en lo que usan los clientes.
+
+## 7 · Las cuentas de Richi, para mirarlas él
 
 En cada una: **la verificación en dos pasos encendida**, los códigos de respaldo guardados fuera del ordenador, y que no haya nadie más con acceso.
 
 - [ ] Google (`estookapp@gmail.com`): es la llave de casi todas
-- [ ] GitHub, y ahí encender **Settings → Advanced Security → Dependabot alerts**
+- [ ] GitHub (los avisos de Dependabot, ya encendidos)
 - [ ] Supabase
 - [ ] Stripe
 - [ ] Resend

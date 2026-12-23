@@ -1756,3 +1756,5 @@
      Lo que late cambia solo `transform` y `opacity` (`estilos.prueba.ts`).
 369. **Un tope que se lee, se compara y se apunta no cuenta bien si llegan varios a la vez.** Las pruebas de siempre lo daban por bueno porque su base atiende de uno en uno. **Lo que cuenta o se gasta coge su
      candado antes de leer** (`los-intentos.ts`), y se prueba con muchos a la vez contra un PostgreSQL de verdad (`pnpm bd:intentos`, en «Migraciones reversibles»).
+370. **Una regla de quién puede sobre quién se busca en todas las puertas que acaban en lo mismo.** Dar un PIN y una contraseña miraban quién manda más; invitar, traer un fichero y poner un correo, no. **Al
+     poner una regla se busca la función que hace el efecto** (`ponerPinNuevo`, quien escribe `persona.correo`) y se miran todos los que la llaman (0209).

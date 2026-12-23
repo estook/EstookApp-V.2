@@ -266,6 +266,11 @@ export const entradaConfirmarRegistro = z
   .object({
     correo: z.string().trim().toLowerCase().email().max(320),
     codigo: z.string().trim().min(1).max(12),
+    /**
+     * La que puso al pedir el código (0209): si otra persona pide el alta con ese mismo correo, el
+     * código llega aquí, pero la contraseña guardada es la suya. Una app de antes no la manda.
+     */
+    contrasena: z.string().min(1).max(512).optional(),
     aparato: elAparato.optional(),
     llegada: laLlegada.optional(),
   })
@@ -299,7 +304,8 @@ export const confirmarRegistro = comando<EntradaConfirmarRegistro, SalidaEntrar>
 
     const acierta =
       esCodigoDeRegistro(entrada.codigo) &&
-      (await comprobar(entrada.codigo, fila.huella_del_codigo));
+      (await comprobar(entrada.codigo, fila.huella_del_codigo)) &&
+      (entrada.contrasena === undefined || (await comprobar(entrada.contrasena, fila.derivada)));
 
     await contexto.sql`
       select estook.anotar_intento_de_registro(

@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 23 de diciembre de 2026 · **En `main` todo hasta la #324, y en producción**: 182 migraciones y la API entera (comprobado el 23-dic).
+Última actualización: 23 de diciembre de 2026 · **En `main` todo hasta la #325, y en producción**: 182 migraciones y la API entera (comprobado el 23-dic).
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -11,7 +11,8 @@
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
 - **La auditoría a fondo** (Richi, 22-dic), en seis partes, una por chat: [su lista](docs/auditorias/la-auditoria-a-fondo.md). **La parte 1, velocidad y capacidad, hecha** ([su informe](docs/auditorias/auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), [0205](docs/decisiones/0205-que-todo-responda-al-momento.md)), **en producción** ([#322](https://github.com/estook/EstookApp-V.2/pull/322), la 0181 y la API).
-- **La parte 2, Seguridad, hecha** ([su informe](docs/auditorias/auditoria-2026-12-23-parte-2-seguridad.md)) y en producción ([#324](https://github.com/estook/EstookApp-V.2/pull/324), [0207](docs/decisiones/0207-la-cuenta-es-de-la-persona.md)). **Lo que quedaba, por fusionar**: rama `los-topes-de-intentos`, [la 0208](docs/decisiones/0208-los-topes-de-intentos.md), **con la API y sin migración**. Al estar en producción, sus números de la carpeta privada se marcan. **Sigue pasar el plugin Claude Security**, en un chat nuevo: necesita Python.
+- **La parte 2, Seguridad, hecha** ([su informe](docs/auditorias/auditoria-2026-12-23-parte-2-seguridad.md)) y en producción ([#324](https://github.com/estook/EstookApp-V.2/pull/324), [0207](docs/decisiones/0207-la-cuenta-es-de-la-persona.md); [#325](https://github.com/estook/EstookApp-V.2/pull/325), [0208](docs/decisiones/0208-los-topes-de-intentos.md)).
+- **La segunda revisión, con el plugin Claude Security**: hecho el servidor, en modo rápido. Lo arreglado, en la rama `la-segunda-revision-de-seguridad` ([0209](docs/decisiones/0209-la-misma-regla-en-todas-las-puertas.md)), **por fusionar, con la API y sin migración**. Faltan la base de datos y las apps, cada una con el sí de Richi por lo que gasta (el servidor, unos 40 puntos del límite de 5 horas). Lo que tiene que decidir él, y los informes, solo en la carpeta privada.
 - Un fallo de seguridad sin arreglar no se escribe aquí: va en `C:\Users\rixy-\estook-auditoria-privada`, y **lo que haya apuntado se lee al empezar**.
 
 **Lo que hay que saber al tocar algo:**
@@ -25,7 +26,7 @@
 
 |             |                                                                                                                                                                   |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`main`**  | Todo fusionado hasta la **#324** (23-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                                   |
+| **`main`**  | Todo fusionado hasta la **#325** (23-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                                   |
 | **Base**    | Supabase, **182 de 182** migraciones (23-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                                 |
 | **API**     | Con todo lo de `main`: conoce los 470 comandos (23-dic, `bd:comprobar-api`)                                                                                       |
 | **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar             |
@@ -39,8 +40,9 @@
 
 **Ahora:**
 
-1. **Los topes de intentos**: fusionar y desplegar la API, sin migrar ([la 97](docs/pasos/pasos-de-los-topes-de-intentos.md)). De la cuenta de cada persona, ya en producción, probar [la 96](docs/pasos/pasos-de-la-cuenta-es-de-la-persona.md), paso 4. De la velocidad, probar [la 94](docs/pasos/pasos-de-la-velocidad.md), del 4 al 6, y **decidir cinco cosas** del [informe](docs/auditorias/auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), apartado 6; la que más importa, que el cobro no espere a Verifacti. De [el camino](docs/MAPA-de-modulos.md), sí o no a varios locales en dos partes ([0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7).
-   - **De la parte 2 de la auditoría**: mirar [sus cuentas](docs/auditorias/auditoria-2026-12-23-parte-2-seguridad.md) (apartado 6) y encender los avisos de Dependabot. Para una empresa de seguridad no hay dinero ahora (Richi, 23-dic).
+1. **La misma regla en todas las puertas**: fusionar y desplegar la API, sin migrar ([la 98](docs/pasos/pasos-de-la-misma-regla-en-todas-las-puertas.md)). Y **decidir lo que salió de la segunda revisión**, en la carpeta privada, números 19, 20, 21 y 24.
+   - **Los topes de intentos**, ya en producción: probar [la 97](docs/pasos/pasos-de-los-topes-de-intentos.md), paso 3. De la cuenta de cada persona, ya en producción, probar [la 96](docs/pasos/pasos-de-la-cuenta-es-de-la-persona.md), paso 4. De la velocidad, probar [la 94](docs/pasos/pasos-de-la-velocidad.md), del 4 al 6, y **decidir cinco cosas** del [informe](docs/auditorias/auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), apartado 6; la que más importa, que el cobro no espere a Verifacti. De [el camino](docs/MAPA-de-modulos.md), sí o no a varios locales en dos partes ([0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7).
+   - **De la parte 2 de la auditoría**: mirar [sus cuentas](docs/auditorias/auditoria-2026-12-23-parte-2-seguridad.md) (apartado 7). Para una empresa de seguridad no hay dinero ahora (Richi, 23-dic).
 2. **Probar lo último**, ya en producción, en este orden. Sus pasos, en [las pruebas pendientes](docs/pruebas-pendientes.md):
    - **Lo del 22-dic**: lo que no cuadra ([la 91](docs/pasos/pasos-de-lo-que-no-cuadra.md)), Movimientos y Ventas ([la 92](docs/pasos/pasos-de-movimientos-y-ventas.md)) y Equipo ([la 93](docs/pasos/pasos-de-equipo.md)).
    - **Compras**: [la 84](docs/pasos/pasos-de-registrar-compra.md) a [la 89](docs/pasos/pasos-de-precios.md), y antes el lector en un iPhone ([la 82](docs/pasos/pasos-del-lector-de-codigos.md)) y un albarán de verdad ([la 83](docs/pasos/pasos-de-la-lectura-del-albaran.md)).
@@ -71,12 +73,12 @@
 2. **Para Estook TPV** (Anexo, «Lo que sigue pendiente de Richi»): el soporte en horario de servicio, si el camarero cobra por defecto, y el tope de tickets dentro del precio. **Y el certificado de NO VERI\*FACTU**: dijo «el gratuito»; se comprueba en la fuente oficial.
 3. **Las cosas pequeñas sin puesto** del camino (apartado 3): si quiere alguna.
 
-**Cuando quiera:** las alertas de Dependabot, quitar «Automatically expose new tables» en Supabase, regenerar las claves de Google que pasaron por un chat, y preguntar a Just Eat, en `integrations@justeattakeaway.com`, si en España se puede trabajar sin su tablet.
+**Cuando quiera:** quitar «Automatically expose new tables» en Supabase, regenerar las claves de Google que pasaron por un chat, y preguntar a Just Eat, en `integrations@justeattakeaway.com`, si en España se puede trabajar sin su tablet.
 
 ---
 
 ## 3 · El siguiente paso
 
-**Acabar la seguridad**: fusionar la 0208 y pasar el plugin Claude Security en un chat nuevo. Después, **la 1 de [el camino](docs/MAPA-de-modulos.md)**: la auditoría a fondo, parte 3, El dinero y las cifras ([su lista](docs/auditorias/la-auditoria-a-fondo.md)), cuando Richi lo diga. Tras las seis partes, el APPCC.
+**Acabar la seguridad**: fusionar la 0209, lo que decida Richi de la segunda revisión, y pasar el plugin a la base de datos y a las apps. Después, **la 1 de [el camino](docs/MAPA-de-modulos.md)**: la auditoría a fondo, parte 3, El dinero y las cifras ([su lista](docs/auditorias/la-auditoria-a-fondo.md)), cuando Richi lo diga. Tras las seis partes, el APPCC.
 
-**Lo que decidió la IA por su cuenta**: en los topes de intentos, en la [0208](docs/decisiones/0208-los-topes-de-intentos.md), apartado 4; en la cuenta de cada persona, en la [0207](docs/decisiones/0207-la-cuenta-es-de-la-persona.md), apartado 4; en el TPV sin tirones, en la [0206](docs/decisiones/0206-el-tpv-se-dibuja-sin-tirones.md), apartado 5; en la velocidad, en la [0205](docs/decisiones/0205-que-todo-responda-al-momento.md), apartado 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en la misma regla en todas las puertas, en la [0209](docs/decisiones/0209-la-misma-regla-en-todas-las-puertas.md), apartado 4; en los topes de intentos, en la [0208](docs/decisiones/0208-los-topes-de-intentos.md), apartado 4; en la cuenta de cada persona, en la [0207](docs/decisiones/0207-la-cuenta-es-de-la-persona.md), apartado 4; en el TPV sin tirones, en la [0206](docs/decisiones/0206-el-tpv-se-dibuja-sin-tirones.md), apartado 5; en la velocidad, en la [0205](docs/decisiones/0205-que-todo-responda-al-momento.md), apartado 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

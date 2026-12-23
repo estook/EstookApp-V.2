@@ -8,6 +8,7 @@ import {
 } from '../../dominio/importar.ts';
 import { publicar } from '../../eventos/bandeja.ts';
 import { elLocalDeLaSesion, laOrganizacionDeLaSesion, respondido } from '../alta.ts';
+import { estaPorEncima, rolesQuePuedeDar, suAmplitud } from '../jerarquia.ts';
 import { ponerPinNuevo } from '../pines.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 
@@ -324,6 +325,11 @@ async function aplicarAlEquipo(
     }
   }
 
+  const yoId = contexto.personaId;
+  if (yoId === null) throw new FalloDeAplicacion('sin_sesion');
+  const miAmplitud = await suAmplitud(contexto.sql, organizacionId, yoId);
+  const puedeDar = new Set(await rolesQuePuedeDar(contexto.sql, organizacionId, yoId));
+
   const salida: FilaImportada[] = [];
   const correosVistos = new Set<string>();
 
@@ -395,6 +401,37 @@ async function aplicarAlEquipo(
     `;
     const yaExistia = encontrada.length > 0;
     let personaId = encontrada[0]?.persona_id;
+
+    // Entrar da un puesto y un PIN que se enseña: lo mismo que se mira al invitar a mano (0034, 0209).
+    // Quien ya tiene ese puesto no recibe nada, y sigue saliendo como que ya estaba.
+    const suyaEs =
+      personaId === undefined || personaId === contexto.personaId
+        ? 0
+        : await suAmplitud(contexto.sql, organizacionId, personaId);
+    const mandaIgualOMas = !estaPorEncima(miAmplitud, suyaEs);
+    if (mandaIgualOMas || !puedeDar.has(rol)) {
+      const yaLoTiene =
+        personaId !== undefined &&
+        (
+          await contexto.sql<{ id: string }[]>`
+            select id from estook.membresia
+             where persona_id = ${personaId} and local_id = ${localId} and rol = ${rol} limit 1
+          `
+        ).length > 0;
+      salida.push({
+        fila: numero,
+        correo,
+        nombre,
+        estado: yaLoTiene ? 'ya_estaba' : 'se_salta',
+        porque: yaLoTiene
+          ? null
+          : mandaIgualOMas
+            ? 'Es de tu mismo nivel o de más arriba: su acceso lo lleva quien está por encima de los dos.'
+            : 'Ese puesto es como el tuyo o está por encima: lo da quien está por encima de los dos.',
+        pin: null,
+      });
+      continue;
+    }
 
     if (personaId === undefined) {
       const creadas = await contexto.sql<{ id: string }[]>`

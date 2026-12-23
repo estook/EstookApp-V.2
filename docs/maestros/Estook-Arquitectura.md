@@ -619,6 +619,8 @@ Estas reglas no se relajan con ninguna evolución del producto:
 - La API separada de las pantallas, y la lógica de negocio en el dominio.
 - PostgreSQL, con **seguridad por filas en todas las tablas**.
 - La seguridad y los permisos, en el servidor.
+- **Cada restaurante lee solo lo suyo, y por su índice**: abrir algo no puede costar más porque haya más
+  restaurantes o más días guardados ([0205](../decisiones/0205-que-todo-responda-al-momento.md)).
 - **El almacén es un libro de movimientos.**
 - **Dinero en céntimos enteros.**
 - **Toda operación es idempotente.**

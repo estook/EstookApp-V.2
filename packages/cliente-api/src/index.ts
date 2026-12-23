@@ -156,6 +156,33 @@ export const CABECERA_HECHO_HACE = 'x-hecho-hace';
 /** La cabecera de lo que ya llegó a la cocina por la caja: la lee `servidor/api/cabeceras.ts`. */
 export const CABECERA_POR_LA_CAJA = 'x-por-la-caja';
 
+const REGION_EN_LA_DIRECCION = 'forceFunctionRegion';
+const ES_UNA_REGION = /^[a-z]{2}-[a-z]+-\d$/;
+
+/** Dónde se recuerda la región, en el aparato (0205): con la dirección de la API a la que vale. */
+const DONDE_VIVE_LA_REGION = 'estook.region';
+
+function leerLaRegion(raiz: string): string | null {
+  try {
+    const [deQuien, region] = (globalThis.localStorage.getItem(DONDE_VIVE_LA_REGION) ?? '').split(
+      ' ',
+    );
+    return deQuien === raiz && region !== undefined && ES_UNA_REGION.test(region) ? region : null;
+  } catch {
+    // Sin dónde guardarla (navegación privada, el programa de la caja): se aprende cada vez.
+    return null;
+  }
+}
+
+function guardarLaRegion(raiz: string, region: string | null): void {
+  try {
+    if (region === null) globalThis.localStorage.removeItem(DONDE_VIVE_LA_REGION);
+    else globalThis.localStorage.setItem(DONDE_VIVE_LA_REGION, `${raiz} ${region}`);
+  } catch {
+    // Igual que al leerla.
+  }
+}
+
 /** Donde la API dice en qué región está su base (0090). La misma en `servidor/api`. */
 export const CABECERA_REGION_DE_LA_BASE = 'x-estook-region';
 
@@ -183,8 +210,17 @@ export function crearCliente(opciones: OpcionesDelCliente): ClienteApi {
    * `x-region` (Supabase, «Regional invocation»). Una API de antes no lo dice y no se
    * pide nada. Si algún día la cabecera no la dejara pasar, la petición fallaría por
    * red: entonces se olvida y se repite sin ella.
+   *
+   * **Y se recuerda en el aparato** (0205): cada vez que se abría la app, la primera petición —la de
+   * saber quién eres, la que espera toda la pantalla— volvía a ir a París, y allí la función estaba casi
+   * siempre dormida: despertarla cuesta cerca de un segundo.
    */
-  let region: string | null = null;
+  let region: string | null = leerLaRegion(raiz);
+  const recordarLaRegion = (nueva: string | null) => {
+    if (nueva === region) return;
+    region = nueva;
+    guardarLaRegion(raiz, nueva);
+  };
 
   async function llamar<T>(
     metodo: 'GET' | 'POST',
@@ -226,7 +262,13 @@ export function crearCliente(opciones: OpcionesDelCliente): ClienteApi {
 
     let respuesta: Response;
     try {
-      respuesta = await pedir(`${raiz}/v${VERSION_DE_LA_API}${camino}`, {
+      // **La región, también en la dirección** (0205). Antes de cada dirección nueva el navegador
+      // pregunta si puede (un `OPTIONS`), y esa pregunta no lleva cabeceras: iba siempre a París, a
+      // despertar otra función. En la dirección sí la lleva (Supabase, «forceFunctionRegion»). Solo en
+      // los `POST`: un `GET` lee lo que va detrás de la «?» como suyo.
+      const donde =
+        metodo === 'POST' && conRegion !== null ? `?${REGION_EN_LA_DIRECCION}=${conRegion}` : '';
+      respuesta = await pedir(`${raiz}/v${VERSION_DE_LA_API}${camino}${donde}`, {
         method: metodo,
         headers: cabeceras,
         ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }),
@@ -236,7 +278,7 @@ export function crearCliente(opciones: OpcionesDelCliente): ClienteApi {
       sinTope();
       // Cortada por el tope no se repite sin la región: sería esperar dos veces lo mismo.
       if (conRegion !== null && corte?.signal.aborted !== true) {
-        region = null;
+        recordarLaRegion(null);
         return llamar<T>(metodo, camino, cuerpo, cabecerasExtra, alResponder);
       }
       opciones.registro?.aviso('sin conexion con la API', { camino });
@@ -244,7 +286,7 @@ export function crearCliente(opciones: OpcionesDelCliente): ClienteApi {
     }
 
     const dicha = respuesta.headers.get(CABECERA_REGION_DE_LA_BASE);
-    if (dicha !== null && /^[a-z]{2}-[a-z]+-\d$/.test(dicha)) region = dicha;
+    if (dicha !== null && ES_UNA_REGION.test(dicha)) recordarLaRegion(dicha);
 
     alResponder?.(respuesta.status);
 
@@ -253,6 +295,9 @@ export function crearCliente(opciones: OpcionesDelCliente): ClienteApi {
       error?: ErrorDeLaApi;
     } | null;
     sinTope();
+    // **No ha contestado Estook, sino lo que hay delante** (0205): si es que esa región está caída, la
+    // siguiente va por donde quiera Supabase, en vez de insistir en ella.
+    if (respuesta.status >= 500 && devuelto === null) recordarLaRegion(null);
     // Empezó a contestar y se quedó a medias: no se sabe qué decía, así que no se da por bueno.
     if (devuelto === null && corte?.signal.aborted === true) {
       opciones.registro?.aviso('la API ha tardado demasiado', { camino });
@@ -315,7 +360,10 @@ export function crearCliente(opciones: OpcionesDelCliente): ClienteApi {
   let laApiNoJunta = false;
 
   async function mandarElLote(lote: readonly EnLaCola[]): Promise<void> {
-    if (lote.length === 1 || laApiNoJunta) {
+    // **Una sola también va por aquí en cuanto se sabe la región** (0205): es siempre la misma dirección,
+    // y el navegador no vuelve a preguntar si puede. Suelta, cada mesa que se abría era una dirección
+    // nueva, con su pregunta por delante.
+    if ((lote.length === 1 && region === null) || laApiNoJunta) {
       await Promise.all(
         lote.map(async (una) => {
           una.contestar(await consultarSuelta(una.nombre, una.parametros));

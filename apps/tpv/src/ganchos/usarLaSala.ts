@@ -226,10 +226,12 @@ function elPlanoVivoYSuFirma(base: ElPlano, ahora: number, leidoEn: number) {
  * Una mesa. Sin internet, la que guardó el aparato al abrirla; y **la que se abrió sin
  * internet**, como la ve quien la abrió, hasta que Estook la conozca.
  */
-export function usarLaMesa(cuentaId: string, conectado: boolean) {
+export function usarLaMesa(cuentaId: string, conectado: boolean, yaExiste = true) {
   const { cliente } = usarSesion();
   const leida = useQuery({
     queryKey: ['sala', 'la_mesa', cuentaId],
+    // La venta rápida que se está abriendo aún no está en Estook: no se pregunta por ella (0205).
+    enabled: yaExiste,
     queryFn: async () => {
       try {
         return await leer<LaMesa>(
@@ -391,8 +393,11 @@ export function usarAcciones() {
        * **Lo único que se espera a releer** (la pausa del 5-nov). Sin decirlo, se espera a
        * releer toda la sala, como siempre; diciéndolo (la mesa que se está mirando), lo demás
        * se relee por detrás y quien pulsa no espera al plano ni a las impresoras.
+       *
+       * **Una lista vacía** (0205): no se espera a nada, porque lo que sale a continuación no es de
+       * la sala. **«nada»**: ni se espera ni se relee, porque va otra cosa detrás que ya lo hace.
        */
-      esperarA?: readonly unknown[],
+      esperarA?: readonly unknown[] | 'nada',
     ): Promise<Resultado<T>> => {
       const laClave = clave ?? crypto.randomUUID();
       const guardar = async (): Promise<Resultado<T> | null> => {
@@ -434,13 +439,17 @@ export function usarAcciones() {
       }
       if (respuesta.ok && esperarA === undefined) {
         await cache.invalidateQueries({ queryKey: ['sala'] });
-      } else if (respuesta.ok && esperarA !== undefined) {
+      } else if (respuesta.ok && esperarA !== undefined && esperarA !== 'nada') {
         const laQueSeEspera = JSON.stringify(esperarA);
+        // **Primero la que se espera, y luego lo demás** (0205). Pedidas a la vez viajaban juntas, y
+        // juntas contesta la última: la mesa esperaba al plano, que es justo lo que no se quería.
+        if (esperarA.length > 0) {
+          await cache.invalidateQueries({ queryKey: esperarA, exact: true });
+        }
         void cache.invalidateQueries({
           queryKey: ['sala'],
           predicate: (q) => JSON.stringify(q.queryKey) !== laQueSeEspera,
         });
-        await cache.invalidateQueries({ queryKey: esperarA, exact: true });
       }
       return respuesta.ok
         ? { ok: true, datos: respuesta.datos }

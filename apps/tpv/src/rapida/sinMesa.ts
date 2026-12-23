@@ -1,6 +1,9 @@
 import type { FormaDePago } from '@estook/dominio';
 import type { CuentaEnElPlano, LaMesa } from '../datos/tipos.ts';
 import type { Borrador } from '../logica/comanda.ts';
+import { comoPlatoDeLaCuenta } from '../sinInternet/cobrarSinInternet.ts';
+import type { PlatoGuardado } from '../sinInternet/laCola.ts';
+import { NADA_COBRADO } from '../sinInternet/loGuardado.ts';
 
 /**
  * **La venta rápida, por dentro** (el rediseño, 0148): lo que no se pinta.
@@ -28,6 +31,26 @@ export function laVentaSinMesa(tipo: 'barra' | 'para_llevar'): LaMesa {
     platos: [],
     pases: [],
     loSiguiente: { que: 'pedir' },
+  };
+}
+
+/**
+ * **Lo ticado, como lo enseñará su cuenta** (0205), para cobrarlo mientras se abre: los mismos platos, con
+ * los mismos números con que se piden, y sin nada cobrado.
+ */
+export function loTicadoComoCuenta(
+  tipo: 'barra' | 'para_llevar',
+  cuentaId: string,
+  titulo: string,
+  platos: readonly PlatoGuardado[],
+): LaMesa {
+  return {
+    ...laVentaSinMesa(tipo),
+    cuentaId,
+    titulo,
+    platos: platos.map(comoPlatoDeLaCuenta),
+    totalCentimos: platos.reduce((s, p) => s + p.precioCentimos * p.cantidad, 0),
+    cobrado: NADA_COBRADO,
   };
 }
 

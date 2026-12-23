@@ -7,7 +7,9 @@ import {
   guardarLasQueSobran,
   leerElIntento,
   leerLasQueSobran,
+  loTicadoComoCuenta,
 } from './sinMesa.ts';
+import { loPagadoDeLaMesa } from '../logica/loPagado.ts';
 
 /** Lo que guarda el aparato, sin navegador. */
 function unAparato() {
@@ -70,5 +72,25 @@ describe('la venta rápida que no contesta (0199)', () => {
     expect(esUnaVacia({ ...vacia, totalCentimos: 250 })).toBe(false);
     // A 0 € pero con platos en la cocina: no se deshace.
     expect(esUnaVacia({ ...vacia, loSiguiente: { que: 'cocina' } } as never)).toBe(false);
+  });
+});
+
+describe('lo ticado, para cobrarlo mientras se abre su cuenta (0205)', () => {
+  it('lo que hay que cobrar es lo ticado, con sus mismos números, y nada está pagado', () => {
+    const plato = { parteDe: null, cantidad: 1, platoId: 'p', menuId: null };
+    const cuenta = loTicadoComoCuenta('barra', 'c1', 'Barra', [
+      { ...plato, id: 'l1', nombre: 'Caña', cantidad: 2, precioCentimos: 250 },
+      { ...plato, id: 'l2', nombre: 'Margarita', precioCentimos: 950 },
+    ]);
+    expect(cuenta.cuentaId).toBe('c1');
+    expect(cuenta.totalCentimos).toBe(1450);
+    expect(cuenta.platos.map((p) => p.id)).toEqual(['l1', 'l2']);
+    expect(loPagadoDeLaMesa(cuenta)).toMatchObject({
+      consumido: 1450,
+      pagado: 0,
+      pendiente: 1450,
+      pagada: false,
+      conLaApiNueva: true,
+    });
   });
 });

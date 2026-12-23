@@ -4,6 +4,7 @@ import type { CosaPorSubir } from './laCola.ts';
 import {
   elPlanoConLoGuardado,
   laMesaGuardada,
+  laMesaRecienAbierta,
   lineasGuardadas,
   marchadoSinInternet,
 } from './loGuardado.ts';
@@ -129,5 +130,40 @@ describe('lo guardado sin internet, en la sala', () => {
     });
     expect(lineasGuardadas('c4', [ABRIR_LA_4, PEDIR_EN_LA_4])).toHaveLength(2);
     expect(laMesaGuardada('otra', [ABRIR_LA_4], PLANO, AHORA)).toBeUndefined();
+  });
+});
+
+describe('la mesa que se acaba de abrir (0205)', () => {
+  const quien = { personaId: 'lucia', nombre: 'Lucía' };
+
+  it('se entra ya: vacía, con su nombre y su gente, y sin nada cobrado', () => {
+    const mesa = laMesaRecienAbierta(
+      { cuenta_id: 'c1', mesa_id: 'm4', personas: 3, por_pases: false },
+      quien,
+      PLANO,
+      AHORA,
+    );
+    expect(mesa).toMatchObject({
+      cuentaId: 'c1',
+      titulo: 'Mesa 4',
+      personas: 3,
+      porPases: false,
+      abierta: true,
+      platos: [],
+      totalCentimos: 0,
+    });
+    // Dicho como la API de ahora: si no, Cobrar la trataría como a una de antes.
+    expect(mesa?.cobrado?.ronda).toEqual({ importe: 0, como: 'sin_empezar' });
+  });
+
+  it('de una reserva no se inventa nada: ni cuántos son ni sus alergias', () => {
+    expect(
+      laMesaRecienAbierta(
+        { cuenta_id: 'c1', mesa_id: 'm4', reserva_id: 'r1' },
+        quien,
+        PLANO,
+        AHORA,
+      ),
+    ).toBeUndefined();
   });
 });

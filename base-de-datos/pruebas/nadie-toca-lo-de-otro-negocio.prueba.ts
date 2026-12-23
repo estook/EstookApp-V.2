@@ -129,6 +129,8 @@ it('desde otra organización, nada de Bar Centro se lee ni se toca', async () =>
     'estook.reserva',
     'estook.cliente_del_local',
     'estook.documento_de_persona',
+    'estook.fichaje',
+    'estook.solicitud_de_vacaciones',
   ])
     expect(victima.porTabla.get(tabla)?.length ?? 0, tabla).toBeGreaterThan(0);
 

@@ -69,8 +69,9 @@ import {
   LOS_METODOS_DE_LA_RAPIDA,
   MINUTOS_PARA_DARLA_POR_VACIA,
   olvidarLaVentaAMedias,
+  loTicadoComoCuenta,
 } from './sinMesa.ts';
-import type { CuentaEnElPlano, MesaDelPlano } from '../datos/tipos.ts';
+import type { CuentaEnElPlano, LaMesa, MesaDelPlano } from '../datos/tipos.ts';
 import {
   comoSeGuarda,
   elIvaPlegado,
@@ -127,6 +128,13 @@ interface LoQueSeCobra extends LaVentaAbierta {
   readonly tipo: 'barra' | 'para_llevar';
   /** La venta a medias que se retoma: no se sabe su ticket, así que no vuelve a él. */
   readonly retomada?: boolean;
+  /**
+   * **Abriéndose** (0205): la ventana de Cobrar ya está delante, con lo ticado, y la cuenta se abre por
+   * detrás. Da la venta abierta, o nulo si no se pudo. Sin ella, ya está abierta.
+   */
+  readonly abriendose?: Promise<LaVentaAbierta | null>;
+  /** Mientras se abre: lo ticado, como lo enseñará la cuenta. */
+  readonly deMomento?: LaMesa;
 }
 
 /**
@@ -471,21 +479,30 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
    */
   async function abrirConInternet(
     como: 'pedir' | 'mandar_a_cocina',
+    /** La cuenta de este ticket, si ya se sabe: en el primer intento no se vuelve a mirar. */
+    yaSuya: Awaited<ReturnType<typeof laCuentaDelTicket>> = null,
   ): Promise<LaVentaAbierta | 'sin_internet' | null> {
     setOcupado(true);
     setFallo(null);
     setAviso(null);
     for (let vuelta = 0; ; vuelta += 1) {
-      const suya = await laCuentaDelTicket();
+      const suya = (vuelta === 0 ? yaSuya : null) ?? (await laCuentaDelTicket());
       if (suya === null) return null;
       const { cuentaId, loTicado } = suya;
-      const abierta = await ejecutar('abrir_mesa', {
-        cuenta_id: cuentaId,
-        tipo,
-        por_pases: false,
-        ...(elNombre === '' ? {} : { nombre: elNombre }),
-        ...loDeLlevar,
-      });
+      const abierta = await ejecutar(
+        'abrir_mesa',
+        {
+          cuenta_id: cuentaId,
+          tipo,
+          por_pases: false,
+          ...(elNombre === '' ? {} : { nombre: elNombre }),
+          ...loDeLlevar,
+        },
+        undefined,
+        undefined,
+        // Detrás va lo pedido, que ya relee la sala (0205).
+        'nada',
+      );
       if (!abierta.ok) {
         if (abierta.error.codigo === 'sin_conexion') return 'sin_internet';
         setFallo(abierta.error);
@@ -523,9 +540,10 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
     }
   }
 
-  async function abrirYPedir(): Promise<LaVentaAbierta | null> {
-    if (estamosSinInternet()) return abrirYPedirSinInternet();
-    const abierta = await abrirConInternet('pedir');
+  async function abrirYPedir(
+    yaSuya: Awaited<ReturnType<typeof laCuentaDelTicket>>,
+  ): Promise<LaVentaAbierta | null> {
+    const abierta = await abrirConInternet('pedir', yaSuya);
     setOcupado(false);
     return abierta === 'sin_internet' ? abrirYPedirSinInternet() : abierta;
   }
@@ -552,11 +570,54 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
   }
 
   async function cobrar(forma: FormaDePago) {
-    const venta = await abrirYPedir();
-    if (venta === null) return;
-    guardarLaVentaAMedias(aparato.terminalId, venta.cuentaId);
-    setAMedias(venta.cuentaId);
-    setCobrando({ ...venta, forma, nombre, paraLlevar, tipo });
+    const ponerla = (venta: LaVentaAbierta) => {
+      guardarLaVentaAMedias(aparato.terminalId, venta.cuentaId);
+      setAMedias(venta.cuentaId);
+      setCobrando({ ...venta, forma, nombre, paraLlevar, tipo });
+    };
+    if (estamosSinInternet()) {
+      const venta = await abrirYPedirSinInternet();
+      if (venta !== null) ponerla(venta);
+      return;
+    }
+    // **La ventana, al momento** (0205; Richi, 22-dic: «le doy a Cobrar y tarda 1 segundo»): lo que hay
+    // que cobrar es lo ticado, y ya se sabe. La cuenta se abre y se pide mientras se elige el billete, y
+    // «Cobrar» la espera si aún no está.
+    setOcupado(true);
+    setFallo(null);
+    const suya = await laCuentaDelTicket();
+    if (suya === null) {
+      setOcupado(false);
+      return;
+    }
+    const abriendose = abrirYPedir(suya);
+    setCobrando({
+      cuentaId: suya.cuentaId,
+      titulo: elTitulo(elNombre),
+      borrador: suya.loTicado,
+      forma,
+      nombre,
+      paraLlevar,
+      tipo,
+      abriendose,
+      deMomento: loTicadoComoCuenta(
+        tipo,
+        suya.cuentaId,
+        elTitulo(elNombre),
+        suya.loTicado.map((l) => comoSeGuarda(l, loQueEsCadaPlato(carta.data))),
+      ),
+    });
+    const venta = await abriendose;
+    // Sin poderse abrir, fuera la ventana: el ticket sigue como estaba, y debajo dice por qué.
+    if (venta === null) setCobrando(null);
+    else {
+      guardarLaVentaAMedias(aparato.terminalId, venta.cuentaId);
+      setAMedias(venta.cuentaId);
+      // Si entretanto se cerró la ventana, no se vuelve a abrir: lo deshace `volverAlTicket`.
+      setCobrando((antes) =>
+        antes === null ? null : { ...venta, forma, nombre, paraLlevar, tipo },
+      );
+    }
   }
 
   /**
@@ -567,11 +628,19 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
   async function volverAlTicket(venta: LoQueSeCobra) {
     setCobrando(null);
     setFallo(null);
-    if (venta.retomada === true || algoCobradoSinInternet(venta.cuentaId)) return;
-    const deshecha = await ejecutar('volver_sin_cobrar', { cuenta_id: venta.cuentaId }, undefined, {
+    // Cerrada mientras se abría (0205): se espera a que esté para deshacerla. Si no se pudo abrir, no
+    // hay nada que deshacer y el ticket sigue como estaba.
+    let cuentaId = venta.cuentaId;
+    if (venta.abriendose !== undefined) {
+      const abierta = await venta.abriendose;
+      if (abierta === null) return;
+      cuentaId = abierta.cuentaId;
+    }
+    if (venta.retomada === true || algoCobradoSinInternet(cuentaId)) return;
+    const deshecha = await ejecutar('volver_sin_cobrar', { cuenta_id: cuentaId }, undefined, {
       que: `${venta.titulo} · volver sin cobrar`,
-      cuentaId: venta.cuentaId,
-      respuesta: { cuentaId: venta.cuentaId, yaEstaba: false },
+      cuentaId,
+      respuesta: { cuentaId, yaEstaba: false },
     });
     if (!deshecha.ok) return;
     olvidarAMedias();
@@ -1066,6 +1135,8 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
       {cobrando !== null && (
         <ElCobro
           cuentaId={cobrando.cuentaId}
+          deMomento={cobrando.deMomento}
+          abriendose={cobrando.abriendose}
           forma={cobrando.forma}
           alAcabar={() => {
             yaCobrada(cobrando);
@@ -1301,21 +1372,30 @@ function LoQueFaltaAMedias({
 /** El cobro de siempre (0144), con la cuenta ya abierta y pedida, empezando en el método tocado. */
 function ElCobro({
   cuentaId,
+  deMomento,
+  abriendose,
   forma,
   alAcabar,
   alVolver,
   alDejarloEnLaCaja,
 }: {
   readonly cuentaId: string;
+  readonly deMomento: LaMesa | undefined;
+  readonly abriendose: Promise<LaVentaAbierta | null> | undefined;
   readonly forma: FormaDePago;
   readonly alAcabar: () => void;
   readonly alVolver: () => void;
   readonly alDejarloEnLaCaja: () => void;
 }) {
-  const mesa = usarLaMesa(cuentaId, usarAlSegundo());
+  const mesa = usarLaMesa(cuentaId, usarAlSegundo(), abriendose === undefined);
+  // Lo ticado vale hasta que llega la cuenta: abierta y aún sin leer, se sigue viendo lo mismo.
+  const [loDeAntes] = useState(deMomento);
   return (
     <Cobrar
-      mesa={mesa.data}
+      mesa={mesa.data ?? loDeAntes}
+      {...(abriendose === undefined
+        ? {}
+        : { laQueSeAbre: async () => (await abriendose)?.cuentaId ?? null })}
       sinMandarAqui={0}
       formaDeEntrada={forma}
       textoDeAcabar="Listo · otra venta"

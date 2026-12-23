@@ -73,6 +73,8 @@ it('Bar Puerto tiene de todo, y lo de la empresa entera no cuenta como suyo', ()
     'estook.reserva',
     'estook.cliente_del_local',
     'estook.espera',
+    'estook.fichaje',
+    'estook.solicitud_de_vacaciones',
   ])
     expect(victima.porTabla.get(tabla)?.length ?? 0, tabla).toBeGreaterThan(0);
   expect(victima.porTabla.has('estook.organizacion')).toBe(false);

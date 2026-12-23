@@ -122,7 +122,10 @@ async function loQueSeSabe(
         from estook.precio_de_producto pr
         join estook.proveedor pv on pv.id = pr.proveedor_id
         join estook.producto p on p.id = pr.producto_id
-        left join estook.albaran papel on papel.id = (pr.referencia ->> 'albaranId')::uuid
+        left join lateral (
+          select (pr.referencia ->> 'albaranId')::uuid as id offset 0
+        ) su_papel on true
+        left join estook.albaran papel on papel.id = su_papel.id
        where p.local_id = ${localId}::uuid and p.activo and not p.es_ejemplo
          and (${productoId}::uuid is null or p.id = ${productoId}::uuid)
          and (pr.hasta is null or pr.hasta >= ${desde(hoy)}::date)

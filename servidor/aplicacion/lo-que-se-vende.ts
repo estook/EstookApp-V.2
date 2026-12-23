@@ -241,21 +241,27 @@ export async function loDevueltoEn(
              extract(isodow from (dr.preparado_en at time zone l.zona_horaria))::integer
                as dia_de_semana,
              (-dr.total)::integer as importe,
+             -- Por su índice: con un «o» entre las dos, la base repasaba los cobros de todos (0205).
              (select cu.camarero_id::text from estook.cobro co
                 join estook.cuenta cu on cu.id = co.cuenta_id
-               where co.documento_id = r.documento_id
-                  or co.documento_id in (select k.ticket_id from facturacion.canje k
-                                          where k.factura_id = r.documento_id)
+               where co.documento_id = any (array(
+                      select r.documento_id
+                      union all
+                      select k.ticket_id from facturacion.canje k where k.factura_id = r.documento_id))
                order by co.cobrado_en limit 1) as camarero_id,
              (select co.cuenta_id::text from estook.cobro co
-               where co.documento_id = r.documento_id
-                  or co.documento_id in (select k.ticket_id from facturacion.canje k
-                                          where k.factura_id = r.documento_id)
+               where co.documento_id = any (array(
+                      select r.documento_id
+                      union all
+                      select k.ticket_id from facturacion.canje k where k.factura_id = r.documento_id))
                order by co.cobrado_en limit 1) as cuenta_id
         from facturacion.rectificacion r
         join facturacion.documento dr on dr.id = r.rectificativa_id
         join estook.local l on l.id = dr.local_id
        where dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
+         -- Antes de la jornada exacta, los de esos días con holgura, por su índice (0205).
+         and dr.preparado_en >= (${desde}::date::timestamp at time zone 'UTC') - interval '2 days'
+         and dr.preparado_en < (${hasta}::date::timestamp at time zone 'UTC') + interval '3 days'
          and facturacion.sigue_en_pie(dr.id)
          and ((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
                between ${desde}::date and ${hasta}::date

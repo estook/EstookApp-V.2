@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { verifactiDeMentira } from '../../servidor/facturacion/verifacti-de-mentira.ts';
 import { almacenEnMemoria } from '../../servidor/infraestructura/almacen.ts';
@@ -133,10 +136,154 @@ describe('quién ve cada documento (0179)', () => {
 
   it('ninguna regla vuelve a hacer la lista de todos los documentos ni de todos los cobros', async () => {
     const lasQueSi = await q<{ cual: string }>(
+      // Las de leer **y las de escribir** (0205): la de apuntar los platos de un cobro hacía la lista de
+      // todos los cobros de todas las empresas, y cobrar tardaba tres segundos con un año.
       `select tablename || ' · ' || policyname as cual from pg_policies
-        where qual ~* 'in \\( *select +(documento|cobro)\\.id'`,
+        where coalesce(qual, '') || ' ' || coalesce(with_check, '')
+              ~* 'in \\( *select +[a-z_]+\\.id\\s+from +(estook|facturacion)\\.(documento|cobro|cuenta|linea_de_cuenta|anulacion|peticion_a_la_caja|pedido_de_compra)'`,
     );
     expect(lasQueSi).toEqual([]);
+  });
+});
+
+/** Lo de la caja y lo de la sala: la regla de antes, por fila, y la función que la pregunta de una vez. */
+const DE_UNA_VEZ = [
+  ['ve_la_caja', 'locales_de_la_caja', ['cobro', 'pago', 'turno_de_caja', 'movimiento_de_caja']],
+  ['lleva_el_servicio', 'locales_del_servicio', ['cuenta', 'linea_de_cuenta', 'pase']],
+] as const;
+
+describe('la caja y la sala: el permiso, una vez y no por fila (0181)', () => {
+  it('cada persona, y una pantalla de cocina sin nadie, ven lo mismo que con la regla de antes', async () => {
+    const personas = await q<{ id: string; nombre: string }>(
+      `select id::text as id, nombre from estook.persona`,
+    );
+    const [local] = await q<{ id: string }>(
+      `select l.id::text as id from estook.local l
+        where exists (select 1 from estook.cuenta c where c.local_id = l.id) limit 1`,
+    );
+    const [pantalla] = await q<{ id: string }>(
+      `insert into estook.terminal (local_id, nombre, funcion, huella)
+       values ($1::uuid, 'Pantalla de cocina', 'cocina', repeat('d', 64))
+       returning id::text as id`,
+      [local?.id],
+    );
+    const quienes = [
+      ...personas.map((p) => ({ ...p, pantalla: '' })),
+      { id: null, nombre: 'nadie', pantalla: '' },
+      { id: null, nombre: 'la pantalla', pantalla: pantalla?.id ?? '' },
+    ];
+    const ven = new Map<string, Set<boolean>>();
+    for (const quien of quienes) {
+      await q(
+        `select set_config('estook.persona_id', $1, false),
+                      set_config('estook.pantalla_id', $2, false)`,
+        [quien.id ?? '', quien.pantalla],
+      );
+      const antes = new Map<string, number>();
+      for (const [regla, , tablas] of DE_UNA_VEZ) {
+        for (const tabla of tablas) {
+          const [n] = await q<{ n: number }>(
+            `select count(*)::int as n from estook.${tabla} t where estook.${regla}(t.local_id)`,
+          );
+          antes.set(tabla, n?.n ?? -1);
+        }
+      }
+      await base.comoPersona(quien.id, async () => {
+        for (const [, , tablas] of DE_UNA_VEZ) {
+          for (const tabla of tablas) {
+            const [n] = await q<{ n: number }>(`select count(*)::int as n from estook.${tabla}`);
+            expect(n?.n, `${quien.nombre}, ${tabla}`).toBe(antes.get(tabla));
+            const visto = ven.get(tabla) ?? new Set<boolean>();
+            ven.set(tabla, visto.add((n?.n ?? 0) > 0));
+          }
+        }
+      });
+      if (quien.nombre === 'la pantalla') expect(antes.get('cuenta')).toBeGreaterThan(0);
+    }
+    await q(`select set_config('estook.pantalla_id', '', false)`);
+    // Para que la prueba diga algo: de cada tabla hay quien ve y quien no ve nada.
+    for (const [tabla, visto] of ven) expect([tabla, visto.size]).toEqual([tabla, 2]);
+  });
+
+  it('ninguna regla de lo que crece cada día vuelve a preguntar el permiso en cada fila', async () => {
+    const tablas = DE_UNA_VEZ.flatMap(([, , t]) => [...t]);
+    const lasQueSi = await q<{ cual: string }>(
+      `select tablename || ' · ' || policyname as cual from pg_policies
+        where schemaname = 'estook' and cmd = 'SELECT' and tablename = any ($1::text[])
+          and qual ~* '(ve_la_caja|lleva_el_servicio|puede_ver|puede_editar) *\\('`,
+      [tablas],
+    );
+    expect(lasQueSi).toEqual([]);
+  });
+});
+
+describe('las preguntas de permiso (0181)', () => {
+  it('las que usan las reglas se recuerdan: ninguna se prepara entera cada vez', async () => {
+    // Una función `security definer` en `language sql` se prepara desde cero en cada llamada, y las de las
+    // reglas se llaman en todas las consultas: era casi la mitad del trabajo de la base (lección 364).
+    const lasQueNo = await q<{ cual: string }>(
+      `select distinct n.nspname || '.' || p.proname as cual
+         from pg_proc p
+         join pg_namespace n on n.oid = p.pronamespace
+         join pg_language l on l.oid = p.prolang
+         join pg_policies r on concat(r.qual, ' ', r.with_check) ~ ('\\m' || p.proname || '\\M *\\(')
+        where n.nspname in ('estook', 'facturacion') and p.prosecdef and l.lanname = 'sql'`,
+    );
+    expect(lasQueNo).toEqual([]);
+  });
+});
+
+describe('lo vendido, entre dos fechas (0181)', () => {
+  it('se busca con las fechas de cada vez, también a la sexta: si no, vuelve a leer el año entero', async () => {
+    // Desde la sexta llamada en la misma conexión, la base puede quedarse con un camino para «cualquier
+    // fecha». Con doce restaurantes de un año, el Panel pasaba de 0,4 a 10 segundos (lección 365).
+    const plan = await q<{ cual: string; plan: string | null }>(
+      `select p.proname as cual,
+              (select x from unnest(p.proconfig) x where x like 'plan_cache_mode=%') as plan
+         from pg_proc p
+         join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'estook' and p.proname in ('las_lineas_vendidas', 'las_mesas_del_servicio')
+        order by 1`,
+    );
+    expect(plan).toEqual([
+      { cual: 'las_lineas_vendidas', plan: 'plan_cache_mode=force_custom_plan' },
+      { cual: 'las_mesas_del_servicio', plan: 'plan_cache_mode=force_custom_plan' },
+    ]);
+  });
+});
+
+describe('con muchos restaurantes, cada uno lee solo lo suyo (0181)', () => {
+  const aplicacion = fileURLToPath(new URL('../../servidor/aplicacion', import.meta.url));
+  const ficheros = readdirSync(aplicacion, { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.ts') && !f.endsWith('.prueba.ts'))
+    .map((f) => ({ f, texto: readFileSync(join(aplicacion, f), 'utf8') }));
+
+  it('nadie busca una fila por un número que saca allí mismo de un texto', () => {
+    // Con las reglas de cada fila puestas, la base no puede usar su índice así, y lee la tabla de todos
+    // los restaurantes: el food cost real tardaba dos segundos con doce (lección 366).
+    const mal = ficheros.flatMap(({ f, texto }) =>
+      [...texto.matchAll(/ on \w+\.\w+ = \(+[\w.]+ ->> '\w+'\)::\w+/g)].map((m) => `${f}:${m[0]}`),
+    );
+    expect(mal).toEqual([]);
+  });
+
+  it('y para saber si algo está anulado se mira en su producto, no en las anulaciones de todos', async () => {
+    const mal = ficheros.flatMap(({ f, texto }) =>
+      [...texto.matchAll(/where ([\w.]*referencia) \? 'anula'/g)].map((m) => `${f}:${m[0]}`),
+    );
+    expect(mal).toEqual([]);
+    const [vista] = await q<{ como: string }>(
+      "select pg_get_viewdef('estook.movimiento_que_cuenta'::regclass) as como",
+    );
+    expect(vista?.como).toMatch(/a\.producto_id = m\.producto_id/);
+  });
+
+  it('y la base sabe lo que cuesta preguntar un permiso, para no hacerlo por los de los demás', async () => {
+    const [cuesta] = await q<{ cuanto: number }>(
+      `select procost::float8 as cuanto from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'estook' and p.proname = 'nivel_de_permiso'`,
+    );
+    expect(cuesta?.cuanto).toBe(10000);
   });
 });
 
@@ -174,4 +321,38 @@ describe('lo que hay (0179)', () => {
     expect(ven.has(0)).toBe(true);
     expect(ven.size).toBeGreaterThan(1);
   });
+});
+
+describe('un local con muchos productos, que la base aún no ha contado (0205)', () => {
+  it('el food cost real y Movimientos contestan igual de rápido', async () => {
+    // Mientras no cuenta las filas de una tabla que acaba de crecer, la base cree que hay una. Con el local
+    // puesto en el apunte **y** en el producto, miraba cada apunte contra cada producto: minutos (lección 367).
+    const [local] = await q<{ id: string }>(
+      "select id from estook.local where nombre = 'Bar Centro'",
+    );
+    await q(
+      `insert into estook.producto (local_id, nombre, unidad_de_uso, zona, formato, factor)
+         select $1, 'De los muchos ' || g, 'ud', 'sala', 'Unidad', 1 from generate_series(1, 250) g`,
+      [local?.id],
+    );
+    await q(
+      `insert into estook.movimiento_de_stock (local_id, producto_id, tipo, cantidad, cantidad_despues,
+                                                coste_medio_despues, fecha_operativa, ocurrido_en, origen)
+         select $1, p.id, 'entrada', 5, 5 * g, 600, current_date - 1, now(), 'a_mano'
+           from estook.producto p, generate_series(1, 8) g
+          where p.local_id = $1 and p.nombre like 'De los muchos %'`,
+      [local?.id],
+    );
+    const api = montarLaApi(base.bd);
+    const rosa = await api.entrar('rosa@ejemplo.estook.com');
+    for (const [consulta, con] of [
+      ['el_food_cost_real', {}],
+      ['mis_movimientos', { texto: 'no existe' }],
+    ] as const) {
+      const empezo = performance.now();
+      losDatos(await api.consultar(rosa, consulta, con));
+      // Tarda menos de 100 ms: el margen es para un ordenador cargado.
+      expect(performance.now() - empezo, consulta).toBeLessThan(2_500);
+    }
+  }, 60_000);
 });

@@ -1871,9 +1871,10 @@ export const cambiarLaFormaDePago = comando<EntradaCambiarLaFormaDePago, LaForma
         from estook.cobro c
         join estook.turno_de_caja t on t.id = c.turno_id
        where c.local_id = ${localId}::uuid
-         and (c.documento_id = ${entrada.documento_id}::uuid
-              or c.documento_id in (select k.ticket_id from facturacion.canje k
-                                     where k.factura_id = ${entrada.documento_id}::uuid))
+         and c.documento_id = any (array(
+                select ${entrada.documento_id}::uuid
+                union all
+                select k.ticket_id from facturacion.canje k where k.factura_id = ${entrada.documento_id}::uuid))
     `;
     const cobro = cobros[0];
     if (cobro === undefined || cobros.length > 1) {
@@ -2411,6 +2412,9 @@ async function cerrarElDia(contexto: Contexto, localId: string, fecha: string): 
                 join facturacion.documento dr on dr.id = r.rectificativa_id
                 join estook.local l on l.id = dr.local_id
                where dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
+                 -- Antes de la jornada exacta, los de esos días con holgura, por su índice (0205).
+                 and dr.preparado_en >= (${fecha}::date::timestamp at time zone 'UTC') - interval '2 days'
+                 and dr.preparado_en < (${fecha}::date::timestamp at time zone 'UTC') + interval '3 days'
                  -- Una devolución anulada ya no resta (0170), como en Negocio › Ventas.
                  and facturacion.sigue_en_pie(dr.id)
                  and ((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date

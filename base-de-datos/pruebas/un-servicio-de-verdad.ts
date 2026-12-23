@@ -7,7 +7,8 @@ import {
 } from '../semillas/acceso.ts';
 import type { BaseDePrueba } from './entorno.ts';
 import { entrarFichando, losDatos, type ApiDePrueba } from './despachador.ts';
-import { MANANA } from './el-barrido.ts';
+import { HOY, MANANA } from './el-barrido.ts';
+import { masDias } from '@estook/dominio';
 import { servirLaMesa } from './la-mesa-servida.ts';
 
 /**
@@ -229,6 +230,30 @@ export async function montarUnServicio(
       fichero: { mime: 'application/pdf', base64: UN_PDF },
       bruto_centimos: 178_000,
       neto_centimos: 151_234,
+    }),
+  );
+  // Lo último de Equipo (0204; la auditoría a fondo, punto 0.5): un día fichado, unas vacaciones suyas y
+  // que «no lleva nómina», para que se ataquen también.
+  const ayer = masDias(HOY, -1);
+  losDatos(
+    await api.ejecutar(sesion, 'apuntar_fichaje_que_falta', {
+      persona_id: trabajador,
+      entro_en: `${ayer}T10:00:00.000Z`,
+      salio_en: `${ayer}T16:17:00.000Z`,
+      motivo: 'Se olvidó de fichar',
+    }),
+  );
+  losDatos(
+    await api.ejecutar(sesion, 'pedir_vacaciones', {
+      persona_id: trabajador,
+      desde: masDias(HOY, 1),
+      hasta: masDias(HOY, 5),
+    }),
+  );
+  losDatos(
+    await api.ejecutar(sesion, 'poner_quien_lleva_nomina', {
+      persona_id: trabajador,
+      lleva: false,
     }),
   );
   // La sala: tres mesas.

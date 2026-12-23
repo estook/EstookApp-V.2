@@ -74,18 +74,33 @@ export async function enNombreDelSistema<T>(
   contexto: Contexto,
   hacer: () => Promise<T>,
 ): Promise<T> {
-  // **Se puede anidar** (0052): el reloj, ya como sistema, manda los correos de los
-  // avisos, que también lo piden. Al salir se deja como estaba, no apagado: si no,
-  // la llamada de dentro le quitaría el sistema a la de fuera a medio camino.
-  const antes = await contexto.sql<{ valor: string }[]>`
-    select coalesce(current_setting('estook.sistema', true), '') as valor
-  `;
-  const estaba = antes[0]?.valor === 'si' ? 'si' : 'no';
-  await contexto.sql`select set_config('estook.sistema', 'si', true)`;
+  // **Se puede anidar y se puede pedir a la vez** (0052, 0205): el reloj, ya como sistema, manda los
+  // correos de los avisos, que también lo piden; y `la_caja` pide cinco cosas juntas. La base lleva la
+  // cuenta de cuántos van dentro: el primero guarda cómo estaba y el último lo deja igual.
+  //
+  // **No se espera a que contesten** (0205): salen por la misma conexión, y Postgres los hace en orden.
+  // Si fallaran, falla también lo de dentro o el final de la transacción, que se tira entera.
+  void contexto.sql`
+    select set_config('estook.sistema_antes',
+                      case when x.van = 0 then x.sistema else x.antes end, true),
+           set_config('estook.sistema_van', (x.van + 1)::text, true),
+           set_config('estook.sistema', 'si', true)
+      from (select coalesce(nullif(current_setting('estook.sistema_van', true), ''), '0')::integer as van,
+                   coalesce(current_setting('estook.sistema_antes', true), '') as antes,
+                   coalesce(current_setting('estook.sistema', true), '') as sistema
+            offset 0) x
+  `.catch(() => undefined);
   try {
     return await hacer();
   } finally {
-    await contexto.sql`select set_config('estook.sistema', ${estaba}, true)`;
+    void contexto.sql`
+      select set_config('estook.sistema_van', greatest(x.van - 1, 0)::text, true),
+             set_config('estook.sistema',
+                        case when x.van > 1 or x.antes = 'si' then 'si' else 'no' end, true)
+        from (select coalesce(nullif(current_setting('estook.sistema_van', true), ''), '0')::integer as van,
+                     coalesce(current_setting('estook.sistema_antes', true), '') as antes
+              offset 0) x
+    `.catch(() => undefined);
   }
 }
 

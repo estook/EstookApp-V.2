@@ -1742,3 +1742,12 @@
 363. **Un botón que cambia algo de otra persona necesita también su vuelta atrás.** Las vacaciones aprobadas no las podía cambiar nadie, y una propuesta sin contestar se quedaba
      ahí para siempre: se había pensado en quien pide y en quien contesta, y no en quien no contesta. **De cada estado se mira quién puede sacarlo de ahí**, también si la
      otra parte no hace nada; lo recorre entero `equipo-al-completo.spec.ts`.
+364. **Una función de permisos en `language sql` se prepara desde cero cada vez que se la llama**, si es `security definer`. Las reglas de cada fila las llaman en cada consulta, y casi
+     la mitad del trabajo de la base era ese. **Las que usan las reglas van en `plpgsql`**, que recuerda cómo se hacen (0205); lo vigila `que-un-ano-no-pese.prueba.ts`.
+365. **Una función con fechas puede ir bien cinco veces y a la sexta tardar diez segundos.** Postgres prueba cinco veces con los datos de verdad y después puede quedarse con un camino para
+     «cualquier fecha», que lee el año entero. **Lo que se busca entre dos fechas lleva `plan_cache_mode = force_custom_plan`**, y se prueba al menos diez veces en la misma conexión.
+366. **Con la seguridad por filas, la base no usa un índice si lo que busca sale de dentro de un texto** (`o.id = (referencia ->> 'anula')::bigint`): lee la tabla de todos los restaurantes. Con uno
+     solo no se nota; con doce, Movimientos tardaba tres segundos. **El número se saca antes** (`lateral … offset 0`), o se añade el local o el producto. Y **se mide con varios restaurantes
+     en la misma base**, no solo con uno de un año.
+367. **Una tabla que acaba de crecer, la base aún no la ha contado, y cree que tiene una fila.** Al añadir «y el producto es de este local» a una consulta que ya decía el del apunte, miraba cada apunte contra cada
+     producto y tardaba minutos, solo con un local recién llenado: con un año contado iba perfecta. **El local se pone una vez**, y una consulta nueva se prueba también sin contar (`que-un-ano-no-pese.prueba.ts`).

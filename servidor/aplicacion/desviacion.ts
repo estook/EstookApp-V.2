@@ -437,7 +437,11 @@ export async function loGastadoDeVerdad(
           from estook.movimiento_de_stock m
           -- Una anulación cuenta como lo que anula: la de una devolución es devolución
           -- (9-oct). Su origen es «a_mano», y sin esto se perdía por el camino.
-          left join estook.movimiento_de_stock o on o.id = (m.referencia ->> 'anula')::bigint
+          -- El número, sacado antes: si no, la base no usa su índice y lee el libro de todos (0205).
+          left join lateral (
+            select (m.referencia ->> 'anula')::bigint as id offset 0
+          ) lo_que_anula on true
+          left join estook.movimiento_de_stock o on o.id = lo_que_anula.id
          where m.producto_id = p.id and m.id > c1.hasta_movimiento
            -- Una compra que ya estaba cuando se contó cuenta donde se contó, y no donde se apuntó
            -- (0199, 27): lo que había esa segunda vez ya la llevaba.
@@ -790,8 +794,16 @@ export async function laCuentaDelFoodCost(
       join estook.producto p on p.id = m.producto_id
       -- Una anulación cuenta como lo que anula (9-oct): la de un traspaso empieza por
       -- «Anula lo apuntado…» y la de una devolución es «a_mano», y las dos se perdían.
-      left join estook.movimiento_de_stock o on o.id = (m.referencia ->> 'anula')::bigint
-      left join lateral (select (estook.precio_vigente(p.id)).coste_milesimas as coste) v on true
+      -- El número, sacado antes: si no, la base no usa su índice y lee el libro de todos (0205).
+      left join lateral (
+        select (m.referencia ->> 'anula')::bigint as id offset 0
+      ) lo_que_anula on true
+      left join estook.movimiento_de_stock o on o.id = lo_que_anula.id
+      -- El precio de hoy, solo si el apunte no trae su coste medio: es cuando se usa (0205).
+      left join lateral (
+        select case when coalesce(m.coste_medio_despues, 0) = 0
+                    then (estook.precio_vigente(p.id)).coste_milesimas end as coste
+      ) v on true
      where m.local_id = ${localId}
        and (case when ${hastaId}::bigint is null
                  then m.fecha_operativa between ${desde}::date and ${ultimo}::date

@@ -1,3 +1,4 @@
+import type { LoCobradoDeLaMesa } from '../caja/tipos.ts';
 import type { CuentaEnElPlano, ElPlano, LaMesa } from '../datos/tipos.ts';
 import { loQueEspera, type CosaPorSubir, type LineaGuardada } from './laCola.ts';
 
@@ -136,6 +137,41 @@ export function elPlanoConLoGuardado(
         .map((a) => laCuenta(a, elTitulo(a, null), cola, ahora)),
     ],
   };
+}
+
+/** Lo cobrado de una cuenta nueva: nada, dicho como lo dice la API de ahora. */
+export const NADA_COBRADO: LoCobradoDeLaMesa = {
+  importe: 0,
+  lineas: [],
+  partes: null,
+  unidades: {},
+  ronda: { importe: 0, como: 'sin_empezar' },
+};
+
+/**
+ * **La mesa que se acaba de abrir** (0205): Estook ha dicho que sí y aún no se ha leído. Está vacía y se
+ * sabe de quién es: se entra ya, y lo que diga Estook la pone al día.
+ */
+export function laMesaRecienAbierta(
+  entrada: Record<string, unknown>,
+  quien: { readonly personaId: string; readonly nombre: string },
+  plano: ElPlano | undefined,
+  ahora: number,
+): LaMesa | undefined {
+  // De una reserva no se sabe aquí cuántos son ni sus alergias: se espera a leerla.
+  if (typeof entrada['cuenta_id'] !== 'string' || entrada['reserva_id'] !== undefined)
+    return undefined;
+  const comoCosa: CosaPorSubir = {
+    id: entrada['cuenta_id'],
+    nombre: 'abrir_mesa',
+    entrada,
+    hechoEn: ahora,
+    quien: { id: quien.personaId, nombre: quien.nombre },
+    con: { turno: '' },
+    que: '',
+  };
+  const mesa = laMesaGuardada(entrada['cuenta_id'], [comoCosa], plano, ahora);
+  return mesa === undefined ? undefined : { ...mesa, cobrado: NADA_COBRADO };
 }
 
 /** La mesa abierta sin internet, para entrar en ella sin que Estook la conozca todavía. */

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { fechaEnElLocal, masDias } from '@estook/dominio';
+import { CORTE_POR_DEFECTO, jornadaDe, masDias } from '@estook/dominio';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
 
@@ -18,7 +18,8 @@ let vega: string;
 let sur: string;
 let aceite: string;
 
-const hoy = fechaEnElLocal(new Date(Date.now()), 'Europe/Madrid');
+// La jornada, y no el día del calendario: entre las doce y la hora de corte no son lo mismo (0205).
+const hoy = jornadaDe(new Date(Date.now()), 'Europe/Madrid', CORTE_POR_DEFECTO);
 
 const comoDuena = async <T>(consulta: string, parametros: unknown[] = []): Promise<T[]> =>
   (await base.bd.query<T>(consulta, parametros)).rows;

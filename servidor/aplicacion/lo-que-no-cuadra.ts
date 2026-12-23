@@ -143,7 +143,11 @@ export async function losQueNoCuadran(
                coalesce(sum(m.cantidad) filter (where m.tipo = 'merma'), 0) as merma,
                coalesce(sum(m.cantidad) filter (where m.tipo in ('ajuste', 'recuento')), 0) as ajustado
           from estook.movimiento_de_stock m
-          left join estook.movimiento_de_stock o on o.id = (m.referencia ->> 'anula')::bigint
+          -- El número, sacado antes: si no, la base no usa su índice y lee el libro de todos (0205).
+          left join lateral (
+            select (m.referencia ->> 'anula')::bigint as id offset 0
+          ) lo_que_anula on true
+          left join estook.movimiento_de_stock o on o.id = lo_que_anula.id
          where m.producto_id = n.id and m.id > coalesce(b.desde, 0)
            and not coalesce(m.referencia ? 'ya_contado', false)
            and (b.inventario_id is null

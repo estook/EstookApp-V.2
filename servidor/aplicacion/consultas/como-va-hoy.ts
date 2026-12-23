@@ -197,15 +197,17 @@ async function laCurva(
   dia: DiaDeLaSemana,
 ): Promise<{ porHora: Map<number, number>; jornadas: number }> {
   const filas = await contexto.sql<{ hora: number; ventas: string; jornadas: string }[]>`
-    select l.hora::integer as hora,
-           sum(l.precio_centimos * l.cantidad)::text as ventas,
-           (select count(distinct x.jornada)
-              from estook.las_lineas_vendidas(${localId}::uuid, ${desde}::date, ${hasta}::date) x
-             where x.quitada_en is null and x.cobrada and x.dia_de_semana = ${dia})::text as jornadas
-      from estook.las_lineas_vendidas(${localId}::uuid, ${desde}::date, ${hasta}::date) l
-     -- Lo cobrado (0156), como el resto del Panel.
-     where l.quitada_en is null and l.cobrada and l.dia_de_semana = ${dia}
-     group by l.hora
+    -- Una vez, y no dos (0205): las horas y los días salen de las mismas líneas.
+    with vendidas as materialized (
+      select l.hora, l.jornada, l.precio_centimos * l.cantidad as importe
+        from estook.las_lineas_vendidas(${localId}::uuid, ${desde}::date, ${hasta}::date) l
+       -- Lo cobrado (0156), como el resto del Panel.
+       where l.quitada_en is null and l.cobrada and l.dia_de_semana = ${dia}
+    )
+    select v.hora::integer as hora, sum(v.importe)::text as ventas,
+           (select count(distinct x.jornada) from vendidas x)::text as jornadas
+      from vendidas v
+     group by v.hora
   `;
   const jornadas = Number(filas[0]?.jornadas ?? '0');
   return {
@@ -234,6 +236,11 @@ async function loDevuelto(
         join facturacion.documento dr on dr.id = r.rectificativa_id
         join estook.local l on l.id = dr.local_id
        where dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
+         -- Antes de la jornada exacta, los de esos días con holgura, por su índice (0205).
+         and dr.preparado_en >= ((select min(j) from unnest(${jornadas as string[]}::date[]) j)::timestamp
+                                  at time zone 'UTC') - interval '2 days'
+         and dr.preparado_en < ((select max(j) from unnest(${jornadas as string[]}::date[]) j)::timestamp
+                                 at time zone 'UTC') + interval '3 days'
          -- Una devolución anulada ya no resta (0170), como en Negocio › Ventas.
          and facturacion.sigue_en_pie(dr.id)
          and ((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
@@ -426,6 +433,9 @@ export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
             join estook.local l on l.id = c.local_id
            -- El día del cobro, no el de su caja (lección 277): igual que Negocio › Ventas › Cobros.
            where c.local_id = ${localId}::uuid
+             -- Antes de la jornada exacta, los de esos días con holgura, por su índice (0205).
+             and c.cobrado_en >= (${hoy}::date::timestamp at time zone 'UTC') - interval '2 days'
+             and c.cobrado_en < (${hoy}::date::timestamp at time zone 'UTC') + interval '3 days'
              and ((c.cobrado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
                    = ${hoy}::date
            group by p.forma
@@ -440,6 +450,9 @@ export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
             from estook.movimiento_de_caja m
             join estook.local l on l.id = m.local_id
            where m.local_id = ${localId}::uuid and m.tipo = 'devolucion'
+             -- Antes de la jornada exacta, los de esos días con holgura, por su índice (0205).
+             and m.en >= (${hoy}::date::timestamp at time zone 'UTC') - interval '2 days'
+             and m.en < (${hoy}::date::timestamp at time zone 'UTC') + interval '3 days'
              and ((m.en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date = ${hoy}::date
         `,
       );

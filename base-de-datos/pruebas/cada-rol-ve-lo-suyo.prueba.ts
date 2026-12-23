@@ -4,6 +4,7 @@ import { almacenEnMemoria } from '../../servidor/infraestructura/almacen.ts';
 import { montarLaApi, type ApiDePrueba } from './despachador.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 import {
+  HOY,
   comoTexto,
   generar,
   lasOperaciones,
@@ -11,6 +12,7 @@ import {
   type LaVictima,
 } from './el-barrido.ts';
 import { montarUnServicio } from './un-servicio-de-verdad.ts';
+import { pdfDeMentira } from '../../servidor/infraestructura/pdf.ts';
 
 /**
  * **Cada rol ve, dentro de su local, solo lo que le toca** (la auditoría del 20-oct, 0101; la Auditoría
@@ -87,7 +89,11 @@ const DNI_DE: Record<string, string> = {
 
 beforeAll(async () => {
   base = await levantarBase();
-  api = montarLaApi(base.bd, { facturacion: verifactiDeMentira(), almacen: almacenEnMemoria() });
+  api = montarLaApi(base.bd, {
+    facturacion: verifactiDeMentira(),
+    almacen: almacenEnMemoria(),
+    pdf: pdfDeMentira(),
+  });
   // Bar Centro, con ventas, compras, la ficha y la nómina de Sara y un cliente alérgico.
   await montarUnServicio(api, base, {
     local: 'bar-centro',
@@ -130,7 +136,12 @@ it('cada rol ve solo las cifras y lo privado que le tocan', async () => {
     cliente: (await q<{ id: string }>(`select id::text as id from estook.cliente_del_local`)).map(
       (f) => f.id,
     ),
+    // Las vacaciones (0204): las pide cada uno, y las ve quien las gestiona.
+    vacaciones: (
+      await q<{ id: string }>(`select id::text as id from estook.solicitud_de_vacaciones`)
+    ).map((f) => f.id),
   };
+  expect(privado.vacaciones.length).toBeGreaterThan(0);
   expect(privado.dni.length).toBeGreaterThanOrEqual(5);
   expect(privado.documento.length).toBeGreaterThan(0);
   expect(privado.cliente.length).toBeGreaterThan(0);
@@ -158,11 +169,17 @@ it('cada rol ve solo las cifras y lo privado que le tocan', async () => {
           (f) => f.id,
         ),
       ),
+      vacaciones: new Set(
+        (await q<{ id: string }>(`select id::text as id from estook.solicitud_de_vacaciones`)).map(
+          (f) => f.id,
+        ),
+      ),
     }));
     const noPuede = {
       dni: privado.dni.filter((x) => !puede.dni.has(x)),
       documento: privado.documento.filter((x) => !puede.documento.has(x)),
       cliente: privado.cliente.filter((x) => !puede.cliente.has(x)),
+      vacaciones: privado.vacaciones.filter((x) => !puede.vacaciones.has(x)),
     };
 
     const token = await api.entrar(correo);
@@ -234,3 +251,63 @@ it('cada rol ve solo las cifras y lo privado que le tocan', async () => {
   console.warn(`ROLES:\n${vistas.join('\n')}`);
   expect(sospechas).toEqual([]);
 }, 3_600_000);
+
+/**
+ * **Las horas de los demás, solo de la gente que lleva** (0204; la auditoría a fondo, punto 0.5). No llevan
+ * un id que buscar en lo que contesta la API, así que se pregunta de frente: qué personas salen en «Las
+ * horas del mes», y si a cada una se le puede sacar su papel.
+ */
+it('las horas del mes: las suyas y las de la gente que lleva, y de nadie más', async () => {
+  const personas = await q<{ correo: string; id: string }>(
+    `select distinct p.correo, p.id::text as id from estook.persona p
+       join estook.membresia m on m.persona_id = p.id
+      where p.es_ejemplo and p.correo like '%@ejemplo.estook.com'
+        and p.correo <> 'plataforma@ejemplo.estook.com'`,
+  );
+  const mes = HOY.slice(0, 7);
+  const fallos: string[] = [];
+  let conPapel = 0;
+  let sinPapel = 0;
+  for (const { correo, id } of personas) {
+    const token = await api.entrar(correo);
+    const suyos = await api.consultar(token, 'mis_locales', {});
+    for (const local of suyos.estado === 'ok' ? (suyos.datos as { id: string }[]) : []) {
+      await api.ejecutar(token, 'cambiar_de_contexto', { local_id: local.id });
+      const lleva = await base.comoPersona(id, async () => {
+        const [ve] = await q<{ si: boolean }>(
+          `select estook.puede_ver('app.equipo', $1::uuid) as si`,
+          [local.id],
+        );
+        if (ve?.si !== true) return new Set<string>();
+        return new Set(
+          (
+            await q<{ id: string }>(
+              `select persona_id::text as id from estook.a_quien_lleva($1::uuid)`,
+              [local.id],
+            )
+          ).map((f) => f.id),
+        );
+      });
+      const deTodos = await api.consultar(token, 'las_horas_del_mes', { mes });
+      if (deTodos.estado === 'ok')
+        for (const p of (deTodos.datos as { personas: { personaId: string }[] }).personas)
+          if (!lleva.has(p.personaId)) fallos.push(`${correo} ve las horas de ${p.personaId}`);
+      const mias = await api.consultar(token, 'mis_horas_del_mes', { mes });
+      if (mias.estado === 'ok')
+        for (const p of (mias.datos as { personas: { personaId: string }[] }).personas)
+          if (p.personaId !== id) fallos.push(`${correo}: en las suyas sale ${p.personaId}`);
+      for (const otra of personas) {
+        if (otra.id === id) continue;
+        const papel = await api.consultar(token, 'resumen_de_horas', { mes, persona_id: otra.id });
+        if (papel.estado === 'ok') conPapel++;
+        else sinPapel++;
+        if (papel.estado === 'ok' && !lleva.has(otra.id))
+          fallos.push(`${correo} saca el papel de ${otra.correo}`);
+      }
+    }
+  }
+  expect(fallos).toEqual([]);
+  // Que la prueba pruebe algo: a unos se les da y a otros se les niega.
+  expect(conPapel).toBeGreaterThan(0);
+  expect(sinPapel).toBeGreaterThan(20);
+}, 600_000);

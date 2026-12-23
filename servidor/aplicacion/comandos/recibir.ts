@@ -256,7 +256,10 @@ async function hayPrecioMasNuevo(
   const filas = await contexto.sql<{ si: boolean }[]>`
     select exists (
       select 1 from estook.precio_de_producto pr
-        left join estook.albaran papel on papel.id = (pr.referencia ->> 'albaranId')::uuid
+        left join lateral (
+          select (pr.referencia ->> 'albaranId')::uuid as id offset 0
+        ) su_papel on true
+        left join estook.albaran papel on papel.id = su_papel.id
        where pr.producto_id = ${productoId} and pr.proveedor_id = ${proveedorId}
          and pr.hasta is null and least(pr.desde, coalesce(papel.fecha, pr.desde)) > ${delPapel}::date
     ) or exists (

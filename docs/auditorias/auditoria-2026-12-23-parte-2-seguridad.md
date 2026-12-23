@@ -1,0 +1,75 @@
+# La auditoría a fondo · Parte 2 · Seguridad
+
+> **23 de diciembre de 2026.** La parte 2 de [la auditoría a fondo](la-auditoria-a-fondo.md). **El repositorio es público**: lo que esté sin arreglar no se cuenta aquí, solo se dice que existe. El detalle, en la carpeta
+> privada de Richi. Todo contra la copia de pruebas; producción, solo mirada.
+
+## En dos palabras
+
+- **Entre empresas y entre locales, ningún dato cruzado**, lanzando las 649 operaciones de la API con los datos de otro.
+- **Un arreglo urgente**, hecho en esta entrega: [la cuenta es de la persona](../decisiones/0207-la-cuenta-es-de-la-persona.md). **Hay que fusionar, migrar y desplegar seguido.**
+- **Quien se va o cambia de puesto lo nota en la petición siguiente**, en la app y en la caja.
+- **Quedan ocho cosas menores** para que Richi decida, y varias sin comprobar (apartado 4).
+
+## 1 · Cómo se ha hecho
+
+- **Regla a regla**: se lee la protección, se mira que se cumpla llamando a la API sin pasar por la pantalla, y se deja una prueba.
+- **La batería entera**: 379 ficheros y 4.876 pruebas, con las cinco que lanzan toda la API contra lo de otro.
+- **Como una persona**: seis puestos (gerente, camarera, cocinero, jefe de cocina, gerente de un local de una cadena y gestoría) por 17 pantallas cada uno, a 2560 × 1440.
+- **Lo que no se ha hecho**: un ataque de principio a fin como el de una empresa especializada. La IA tiene límites para eso, y esto no lo sustituye (apartado 5).
+
+## 2 · Lo que se ha comprobado
+
+| Qué                                                         | Resultado                                                                                                         |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Otra empresa, con su sesión                                 | 323 operaciones contestan; **ninguna** da ni toca nada ajeno. 78 entradas no se supieron formar                   |
+| Otro local de la misma cadena                               | 162 con su sesión y 55 desde su caja: **ninguna**                                                                 |
+| Un aparato de otra empresa, y sin sesión                    | 55 y 3: **ninguna**                                                                                               |
+| Lo que ve cada puesto                                       | Sueldos, DNI, nóminas, ventas, precios de compra y clientes, solo quien debe                                      |
+| Un despido con la sesión abierta                            | Deja de valer en la petición siguiente, en la app y en la caja; su PIN se borra                                   |
+| Bajar de puesto con la sesión abierta                       | Deja de poder lo de antes al momento                                                                              |
+| Subirse de puesto                                           | Nadie da un puesto igual o mayor que el suyo, ni de toda la empresa sin serlo; tampoco al devolver un acceso      |
+| El admin                                                    | Lo valida el servidor en cada petición, con segundo factor; una sesión de la app no lo abre                       |
+| Avisos de Stripe, Verifacti, Tapaya, Uber, Glovo y el reloj | Sin su firma o su clave no tocan nada; uno repetido se aplica una vez                                             |
+| El precio                                                   | Lo pone el servidor. Lo vendido sin internet a otro precio queda apuntado                                         |
+| Ficheros                                                    | Se mira por dentro que sean lo que dicen, con su tamaño máximo; la ruta la pone el servidor                       |
+| Textos con trampa e inyección                               | La app no pinta código de nadie, y ninguna consulta a la base se monta pegando texto                              |
+| Claves                                                      | Ninguna de verdad en las webs publicadas ni en el historial de Git, buscando por la forma de las claves conocidas |
+| La red del local                                            | Lo que se dicen los aparatos y la caja va cifrado con la clave de cada aparato; no contesta a uno de otro local   |
+| Las copias                                                  | Las tres últimas, bien: cifradas y restauradas para comprobarlas                                                  |
+| Las pantallas                                               | Una pantalla cerrada devuelve a su Panel. Nada se sale ni se corta a 2560 × 1440                                  |
+
+## 3 · Lo que se ha encontrado
+
+| N.º | Gravedad          | Qué                                                                                                                                                                            | Estado                                     |
+| --- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| 1   | Urgente           | [La cuenta es de la persona](../decisiones/0207-la-cuenta-es-de-la-persona.md)                                                                                                 | Arreglado con su prueba; falta desplegarlo |
+| 2   | Una P2 y siete P3 | Ocho cosas menores de seguridad                                                                                                                                                | En la carpeta privada: decide Richi        |
+| 3   | P3                | **No es de seguridad**: la gestoría, o quien lleva varios locales, abre Chat o Mi ficha sin elegir local y lee «inténtalo en un momento». Tendría que decir que elija un local | Decide Richi                               |
+
+## 4 · Lo que no se ha podido comprobar
+
+- **Muchas peticiones a la vez** contra los topes de intentos y los descuentos: la copia de pruebas atiende de una en una.
+- **Cada puesto contra cada orden que cambia algo**: se ha hecho con quien ataca desde fuera y con las delicadas, no con los once puestos y las 470.
+- **Engañar a Fogón con el modelo de verdad**: lo que se le manda ya va sin lo que esa persona no puede ver, y eso sí está probado.
+- **Si alguien se cuela, que salte un aviso**: hay registro de lo hecho y avisos de fallos, pero no se ha probado un aviso de entrada rara.
+- **La caja de Windows y un Android de verdad**: leído el código y pasadas sus pruebas, no atacadas en un aparato.
+- **Las cuentas de Richi** (punto 2.32): la lista, en el apartado 6.
+
+## 5 · Lo que se recomienda
+
+**Antes de vender, que una empresa de seguridad la ataque de verdad** (se llama «test de intrusión»). Cuesta dinero: se piden dos o tres presupuestos y decide Richi. Hasta entonces, lo de aquí es una revisión seria, no un certificado.
+
+## 6 · Las cuentas de Richi, para mirarlas él
+
+En cada una: **la verificación en dos pasos encendida**, los códigos de respaldo guardados fuera del ordenador, y que no haya nadie más con acceso.
+
+- [ ] Google (`estookapp@gmail.com`): es la llave de casi todas
+- [ ] GitHub, y ahí encender **Settings → Advanced Security → Dependabot alerts**
+- [ ] Supabase
+- [ ] Stripe
+- [ ] Resend
+- [ ] Donde está comprado el dominio
+- [ ] Verifacti, Tapaya, Uber, Sentry, Cloudflare y la cuenta de la IA
+- [ ] Renovar las claves de Google que pasaron por un chat
+
+**Nunca se manda una clave por el chat.**

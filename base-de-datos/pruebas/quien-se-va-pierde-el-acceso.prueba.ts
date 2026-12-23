@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
+import { montarUnaCaja } from './un-servicio-de-verdad.ts';
+import { verifactiDeMentira } from '../../servidor/facturacion/verifacti-de-mentira.ts';
 
 /**
  * **Quien se va, o cambia de puesto, lo nota en la petición siguiente** (la auditoría a fondo, puntos 2.5
@@ -29,7 +31,7 @@ async function loQueLee(token: string): Promise<string[]> {
 
 beforeAll(async () => {
   base = await levantarBase();
-  api = montarLaApi(base.bd);
+  api = montarLaApi(base.bd, { facturacion: verifactiDeMentira() });
 }, 120_000);
 
 afterAll(async () => {
@@ -40,6 +42,10 @@ it('a quien se le retira el acceso, su sesión abierta deja de valer', async () 
   const sara = await base.personaPorCorreo(SARA);
   const suya = await api.entrar(SARA);
   expect((await loQueLee(suya)).length).toBeGreaterThan(0);
+  // Y con su turno abierto en la caja del local.
+  const caja = await montarUnaCaja(api, base, { local: 'bar-centro', quien: ROSA, series: 'BC' });
+  const enLaCaja = await caja.enLaCaja(SARA);
+  expect((await api.consultar(enLaCaja, 'la_caja', {})).estado).toBe('ok');
 
   const [puesto] = await q(`select id::text as id from estook.membresia where persona_id = $1`, [
     sara,
@@ -53,6 +59,8 @@ it('a quien se le retira el acceso, su sesión abierta deja de valer', async () 
   expect(await loQueLee(suya)).toEqual([]);
   expect((await api.consultar(suya, 'quien_soy', {})).estado).toBe('fallo');
   await expect(api.entrar(SARA)).rejects.toThrow();
+  expect((await api.consultar(enLaCaja, 'la_caja', {})).estado).toBe('fallo');
+  await expect(caja.enLaCaja(SARA)).rejects.toThrow();
   expect(await q(`select 1 from estook.pin where persona_id = $1`, [sara])).toEqual([]);
 });
 

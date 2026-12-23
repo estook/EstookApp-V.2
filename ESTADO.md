@@ -11,7 +11,7 @@
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
 - **La auditoría a fondo** (Richi, 22-dic), en seis partes, una por chat: [su lista](docs/auditorias/la-auditoria-a-fondo.md). **La parte 1, velocidad y capacidad, hecha** ([su informe](docs/auditorias/auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), [0205](docs/decisiones/0205-que-todo-responda-al-momento.md)), **en producción** ([#322](https://github.com/estook/EstookApp-V.2/pull/322), la 0181 y la API).
-- **La parte 2, Seguridad, a medias** (empezada el 23-dic): lo primero, [la cuenta es de la persona](docs/decisiones/0207-la-cuenta-es-de-la-persona.md), en la rama `la-cuenta-es-de-la-persona`, **migración 0182 y API**, por fusionar. Quedan el resto de sus puntos y su informe.
+- **La parte 2, Seguridad, hecha** ([su informe](docs/auditorias/auditoria-2026-12-23-parte-2-seguridad.md)), en la rama `la-cuenta-es-de-la-persona`, por fusionar ([#324](https://github.com/estook/EstookApp-V.2/pull/324)), con [la 0207](docs/decisiones/0207-la-cuenta-es-de-la-persona.md): **migración 0182 y API**. Al estar en producción, el n.º 2 de la carpeta privada pasa a su informe.
 - Un fallo de seguridad sin arreglar no se escribe aquí: va en `C:\Users\rixy-\estook-auditoria-privada`, y **lo que haya apuntado se lee al empezar**.
 
 **Lo que hay que saber al tocar algo:**
@@ -40,6 +40,7 @@
 **Ahora:**
 
 1. **La cuenta es de la persona, cuanto antes**: fusionar, migrar la 0182 y desplegar la API ([la 96](docs/pasos/pasos-de-la-cuenta-es-de-la-persona.md)). De la velocidad, ya en producción, probar [la 94](docs/pasos/pasos-de-la-velocidad.md), del 4 al 6, y **decidir cinco cosas** del [informe](docs/auditorias/auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), apartado 6; la que más importa, que el cobro no espere a Verifacti. De [el camino](docs/MAPA-de-modulos.md), sí o no a varios locales en dos partes ([0201](docs/decisiones/0201-el-camino-hasta-vender.md), apartado 7).
+   - **De la parte 2 de la auditoría**: decidir la lista de la carpeta privada, mirar [sus cuentas](docs/auditorias/auditoria-2026-12-23-parte-2-seguridad.md) (apartado 6), y si se pide presupuesto a una empresa de seguridad antes de vender.
 2. **Probar lo último**, ya en producción, en este orden. Sus pasos, en [las pruebas pendientes](docs/pruebas-pendientes.md):
    - **Lo del 22-dic**: lo que no cuadra ([la 91](docs/pasos/pasos-de-lo-que-no-cuadra.md)), Movimientos y Ventas ([la 92](docs/pasos/pasos-de-movimientos-y-ventas.md)) y Equipo ([la 93](docs/pasos/pasos-de-equipo.md)).
    - **Compras**: [la 84](docs/pasos/pasos-de-registrar-compra.md) a [la 89](docs/pasos/pasos-de-precios.md), y antes el lector en un iPhone ([la 82](docs/pasos/pasos-del-lector-de-codigos.md)) y un albarán de verdad ([la 83](docs/pasos/pasos-de-la-lectura-del-albaran.md)).
@@ -76,6 +77,6 @@
 
 ## 3 · El siguiente paso
 
-**La 1 de [el camino](docs/MAPA-de-modulos.md): acabar la parte 2 de la auditoría a fondo, Seguridad** ([su lista](docs/auditorias/la-auditoria-a-fondo.md)). La 3 no se empieza hasta que Richi lo diga. Después de las seis partes, el APPCC.
+**La 1 de [el camino](docs/MAPA-de-modulos.md): la auditoría a fondo, parte 3, El dinero y las cifras** ([su lista](docs/auditorias/la-auditoria-a-fondo.md)), en un chat nuevo y cuando Richi lo diga. Después de las seis partes, el APPCC.
 
 **Lo que decidió la IA por su cuenta**: en la cuenta de cada persona, en la [0207](docs/decisiones/0207-la-cuenta-es-de-la-persona.md), apartado 4; en el TPV sin tirones, en la [0206](docs/decisiones/0206-el-tpv-se-dibuja-sin-tirones.md), apartado 5; en la velocidad, en la [0205](docs/decisiones/0205-que-todo-responda-al-momento.md), apartado 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

@@ -28,15 +28,15 @@
 
 ## Las seis partes
 
-| Parte | Qué                    | Cómo está      | Informe                                                                               |
-| ----- | ---------------------- | -------------- | ------------------------------------------------------------------------------------- |
-| **0** | La preparación         | Hecha          | [El de la parte 1](auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), apartado 8 |
-| **1** | Velocidad y capacidad  | Hecha (23-dic) | [Su informe](auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md)                   |
-| **2** | Seguridad              | Por hacer      | —                                                                                     |
-| **3** | El dinero y las cifras | Por hacer      | —                                                                                     |
-| **4** | Un servicio de verdad  | Por hacer      | —                                                                                     |
-| **5** | Legal, caídas y código | Por hacer      | —                                                                                     |
-| **6** | Informe final          | Por hacer      | —                                                                                     |
+| Parte | Qué                    | Cómo está                                | Informe                                                                               |
+| ----- | ---------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------- |
+| **0** | La preparación         | Hecha                                    | [El de la parte 1](auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), apartado 8 |
+| **1** | Velocidad y capacidad  | Hecha (23-dic)                           | [Su informe](auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md)                   |
+| **2** | Seguridad              | Hecha (23-dic), con puntos por comprobar | [Su informe](auditoria-2026-12-23-parte-2-seguridad.md)                               |
+| **3** | El dinero y las cifras | Por hacer                                | —                                                                                     |
+| **4** | Un servicio de verdad  | Por hacer                                | —                                                                                     |
+| **5** | Legal, caídas y código | Por hacer                                | —                                                                                     |
+| **6** | Informe final          | Por hacer                                | —                                                                                     |
 
 ## Parte 0 · La preparación
 
@@ -74,41 +74,41 @@ tarda menos de medio segundo.** Primero se mide, después se arregla lo claro y 
 
 ## Parte 2 · Seguridad
 
-Pensando como un atacante, contra la API de pruebas o una copia aparte.
+Pensando como un atacante, contra la API de pruebas o una copia aparte. **Lo que se queda en 🟡 y por qué**, en [su informe](auditoria-2026-12-23-parte-2-seguridad.md), apartado 4; lo que esté sin arreglar, solo en la carpeta privada. El 2.1 pasa a ✅ con la 0207 en producción.
 
 | N.º  | Punto                                                                                                                                                                                                      | Estado |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 2.1  | Aislamiento absoluto entre empresas: base, API, ficheros, chat, avisos, Fogón y PDF                                                                                                                        | ⬜     |
-| 2.2  | Aislamiento absoluto entre locales: lo mismo                                                                                                                                                               | ⬜     |
-| 2.3  | **Roles y permisos, a fondo**: cada rol contra cada operación y cada dato, llamando a la API a pelo y no por la pantalla                                                                                   | ⬜     |
-| 2.4  | Quién ve nóminas, sueldos, contratos, DNI, ventas y caja                                                                                                                                                   | ⬜     |
-| 2.5  | Que nadie se suba de rol ni toque a quien manda más                                                                                                                                                        | ⬜     |
-| 2.6  | El area manager, solo sus locales                                                                                                                                                                          | ⬜     |
-| 2.7  | Un empleado despedido, un cambio de rol con la sesión abierta y un móvil o una tablet robados: cuánto tardan en quedarse sin acceso                                                                        | ⬜     |
-| 2.8  | Ataque 1 (**crítico**) · cambiar el ID y leer lo de otro                                                                                                                                                   | ⬜     |
-| 2.9  | Ataque 2 (**crítico**) · registrarse mandando `role: admin`                                                                                                                                                | ⬜     |
-| 2.10 | Ataque 3 (**crítico**) · entrar en `/admin` sin que el servidor valide                                                                                                                                     | ⬜     |
-| 2.11 | Ataque 4 · claves en el código del cliente                                                                                                                                                                 | ⬜     |
-| 2.12 | Ataque 5 · secretos en el historial de Git                                                                                                                                                                 | ⬜     |
-| 2.13 | Ataque 6 · cambiar el precio en la petición                                                                                                                                                                | ⬜     |
-| 2.14 | Ataque 7 · webhook de pago falso                                                                                                                                                                           | ⬜     |
-| 2.15 | Ataque 8 · usar un cupón 100 veces en paralelo                                                                                                                                                             | ⬜     |
-| 2.16 | Ataque 9 · fuerza bruta a códigos y PIN (en Estook son 6 intentos; también los del TPV y los de fichar)                                                                                                    | ⬜     |
-| 2.17 | Ataque 10 · engañar a Fogón para que suelte datos                                                                                                                                                          | ⬜     |
-| 2.18 | Ataque 11 · un script en un perfil, un nombre o una nota que robe la sesión                                                                                                                                | ⬜     |
-| 2.19 | Ataque 12 · un fichero malicioso disfrazado de foto o PDF                                                                                                                                                  | ⬜     |
-| 2.20 | Ataque 13 · inyección SQL                                                                                                                                                                                  | ⬜     |
-| 2.21 | Ataque 14 · ransomware sin copias ni plan                                                                                                                                                                  | ⬜     |
-| 2.22 | Ataque 15 · intrusos dentro sin que salte ningún aviso                                                                                                                                                     | ⬜     |
-| 2.23 | El resto de OWASP: autenticación, sesiones, tokens y contraseñas                                                                                                                                           | ⬜     |
-| 2.24 | Cabeceras, CORS y direcciones que el servidor visita                                                                                                                                                       | ⬜     |
-| 2.25 | Dependencias inseguras                                                                                                                                                                                     | ⬜     |
-| 2.26 | Límites de peticiones                                                                                                                                                                                      | ⬜     |
-| 2.27 | Uso gratis: pruebas encadenadas, funciones de un plan superior y suscripción caducada. Todo, validado en el servidor                                                                                       | ⬜     |
-| 2.28 | La comunicación entre aparatos en la red del local                                                                                                                                                         | ⬜     |
-| 2.29 | La caja para Windows y las apps compiladas                                                                                                                                                                 | ⬜     |
-| 2.30 | Los webhooks y las integraciones: Stripe, Verifacti, Uber, Glovo y Tapaya                                                                                                                                  | ⬜     |
-| 2.31 | Abuso de servicios que cuestan dinero: Fogón, correo, avisos y ficheros                                                                                                                                    | ⬜     |
+| 2.1  | Aislamiento absoluto entre empresas: base, API, ficheros, chat, avisos, Fogón y PDF                                                                                                                        | 🟡     |
+| 2.2  | Aislamiento absoluto entre locales: lo mismo                                                                                                                                                               | ✅     |
+| 2.3  | **Roles y permisos, a fondo**: cada rol contra cada operación y cada dato, llamando a la API a pelo y no por la pantalla                                                                                   | 🟡     |
+| 2.4  | Quién ve nóminas, sueldos, contratos, DNI, ventas y caja                                                                                                                                                   | ✅     |
+| 2.5  | Que nadie se suba de rol ni toque a quien manda más                                                                                                                                                        | ✅     |
+| 2.6  | El area manager, solo sus locales                                                                                                                                                                          | ✅     |
+| 2.7  | Un empleado despedido, un cambio de rol con la sesión abierta y un móvil o una tablet robados: cuánto tardan en quedarse sin acceso                                                                        | 🟡     |
+| 2.8  | Ataque 1 (**crítico**) · cambiar el ID y leer lo de otro                                                                                                                                                   | ✅     |
+| 2.9  | Ataque 2 (**crítico**) · registrarse mandando `role: admin`                                                                                                                                                | ✅     |
+| 2.10 | Ataque 3 (**crítico**) · entrar en `/admin` sin que el servidor valide                                                                                                                                     | ✅     |
+| 2.11 | Ataque 4 · claves en el código del cliente                                                                                                                                                                 | ✅     |
+| 2.12 | Ataque 5 · secretos en el historial de Git                                                                                                                                                                 | ✅     |
+| 2.13 | Ataque 6 · cambiar el precio en la petición                                                                                                                                                                | ✅     |
+| 2.14 | Ataque 7 · webhook de pago falso                                                                                                                                                                           | ✅     |
+| 2.15 | Ataque 8 · usar un cupón 100 veces en paralelo                                                                                                                                                             | 🟡     |
+| 2.16 | Ataque 9 · fuerza bruta a códigos y PIN (en Estook son 6 intentos; también los del TPV y los de fichar)                                                                                                    | 🟡     |
+| 2.17 | Ataque 10 · engañar a Fogón para que suelte datos                                                                                                                                                          | 🟡     |
+| 2.18 | Ataque 11 · un script en un perfil, un nombre o una nota que robe la sesión                                                                                                                                | ✅     |
+| 2.19 | Ataque 12 · un fichero malicioso disfrazado de foto o PDF                                                                                                                                                  | ✅     |
+| 2.20 | Ataque 13 · inyección SQL                                                                                                                                                                                  | ✅     |
+| 2.21 | Ataque 14 · ransomware sin copias ni plan                                                                                                                                                                  | ✅     |
+| 2.22 | Ataque 15 · intrusos dentro sin que salte ningún aviso                                                                                                                                                     | 🟡     |
+| 2.23 | El resto de OWASP: autenticación, sesiones, tokens y contraseñas                                                                                                                                           | 🟡     |
+| 2.24 | Cabeceras, CORS y direcciones que el servidor visita                                                                                                                                                       | 🟡     |
+| 2.25 | Dependencias inseguras                                                                                                                                                                                     | 🟡     |
+| 2.26 | Límites de peticiones                                                                                                                                                                                      | 🟡     |
+| 2.27 | Uso gratis: pruebas encadenadas, funciones de un plan superior y suscripción caducada. Todo, validado en el servidor                                                                                       | ✅     |
+| 2.28 | La comunicación entre aparatos en la red del local                                                                                                                                                         | ✅     |
+| 2.29 | La caja para Windows y las apps compiladas                                                                                                                                                                 | 🟡     |
+| 2.30 | Los webhooks y las integraciones: Stripe, Verifacti, Uber, Glovo y Tapaya                                                                                                                                  | ✅     |
+| 2.31 | Abuso de servicios que cuestan dinero: Fogón, correo, avisos y ficheros                                                                                                                                    | 🟡     |
 | 2.32 | Las cuentas de Richi: GitHub, Supabase, Stripe, Google, Resend, dominio y correo. Una lista con la doble verificación, quién tiene acceso y qué claves renovar. **Nunca se le pide una clave por el chat** | ⬜     |
 
 ## Parte 3 · El dinero y las cifras

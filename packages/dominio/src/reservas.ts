@@ -304,6 +304,12 @@ export const INTENTOS_DE_LA_WEB_DE_RESERVAS = {
   buscar: 20,
   avisame: 5,
 } as const;
+/**
+ * **Búsquedas por teléfono que no encuentran nada, en todo un local y en una hora** (0210): el tope por
+ * dirección no basta, porque la escribe quien llama. Muy por encima de lo que falla en un restaurante lleno;
+ * el enlace del correo no lo gasta ni lo mira.
+ */
+export const FALLOS_DE_TELEFONO_DEL_LOCAL_A_LA_HORA = 100;
 export type ClaseDeIntentoDeReserva = keyof typeof INTENTOS_DE_LA_WEB_DE_RESERVAS;
 
 /** `estook.com/reservar/ikatz` → «ikatz». Nula si la dirección no es de reservar. */

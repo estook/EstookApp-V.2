@@ -228,6 +228,59 @@ describe('subir lo cobrado sin internet', () => {
     expect(a.subidas).toEqual(['cobro']);
   });
 
+  it('el dinero de la caja sube con lo que demuestra quién fue: su turno, o el PIN con que entró (0210)', async () => {
+    const llamadas: unknown[] = [];
+    const mandar: Mandar = (turno, nombre, entrada) => {
+      if (nombre !== 'entrar_con_pin') llamadas.push([turno, nombre, entrada]);
+      return Promise.resolve(turno === 'T-marcos' ? bien() : mal('sin_sesion'));
+    };
+    const a = apuntes();
+    await subirLaCola(
+      [
+        cosa('cierre', 'cerrar_caja', { turno: 'T-lucia' }),
+        cosa('entra', 'entrar_con_pin', { entrada: 'entra' }, LUCIA, {
+          entrada: { pin_cifrado: 'cifrado-de-lucia' },
+        }),
+        cosa('sacar', 'mover_dinero', { entrada: 'entra' }),
+      ],
+      mandar,
+      () => 61_000,
+      a.al,
+      () => 'T-marcos',
+    );
+    expect(llamadas).toEqual([
+      ['T-lucia', 'cerrar_caja', { id: 'cierre' }],
+      ['T-marcos', 'cerrar_caja', { id: 'cierre', hecho_por: 'lucia', su_turno: 'T-lucia' }],
+      [
+        'T-marcos',
+        'mover_dinero',
+        { id: 'sacar', hecho_por: 'lucia', su_pin_cifrado: 'cifrado-de-lucia' },
+      ],
+    ]);
+  });
+
+  it('si ese PIN ya no vale, sube sin él y espera a un encargado: no se pierde (0210)', async () => {
+    const entradas: unknown[] = [];
+    const mandar: Mandar = (_turno, _nombre, entrada) => {
+      entradas.push(entrada);
+      return Promise.resolve(
+        'su_pin_cifrado' in (entrada as object) ? mal('pin_desconocido') : mal('todavia_no'),
+      );
+    };
+    const a = apuntes();
+    const conElPin = { hecho_por: 'lucia', su_pin_cifrado: 'viejo' };
+    const subido = await subirLaCola(
+      [cosa('sacar', 'mover_dinero', { turno: 'T-marcos' }, LUCIA, { entrada: conElPin })],
+      mandar,
+      () => 61_000,
+      a.al,
+      () => 'T-marcos',
+    );
+    expect(subido).toMatchObject({ subidas: 0, fallidas: 0, espera: true });
+    expect(entradas).toEqual([conElPin, { hecho_por: 'lucia' }]);
+    expect(a.fallos).toEqual([]);
+  });
+
   it('sin nadie dentro, espera; y lo de después, también', async () => {
     const mandar: Mandar = () => Promise.resolve(mal('sin_sesion'));
     const a = apuntes();

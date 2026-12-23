@@ -1758,3 +1758,5 @@
      candado antes de leer** (`los-intentos.ts`), y se prueba con muchos a la vez contra un PostgreSQL de verdad (`pnpm bd:intentos`, en «Migraciones reversibles»).
 370. **Una regla de quién puede sobre quién se busca en todas las puertas que acaban en lo mismo.** Dar un PIN y una contraseña miraban quién manda más; invitar, traer un fichero y poner un correo, no. **Al
      poner una regla se busca la función que hace el efecto** (`ponerPinNuevo`, quien escribe `persona.correo`) y se miran todos los que la llaman (0209).
+371. **Lo que escribe el aparato no demuestra quién fue ni desde dónde.** Un nombre, una hora o una dirección que llegan en la petición los pone quien llama. **Lo que da permiso va con algo que solo tenga esa
+     persona** (su PIN cifrado, su turno), y un tope cuenta también por lo que no se puede inventar: el destino o el local (0210).

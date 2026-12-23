@@ -32,6 +32,7 @@ import {
 import { sePuedeEntrarConPin } from '../aparatos-de-confianza.ts';
 import { deUnoEnUno } from '../los-intentos.ts';
 import { cambiarLaSuscripcion } from '../pago.ts';
+import { leCabeOtroCorreo } from '../sin-haber-entrado.ts';
 import { abrirLaSesion, elAparato, type SalidaEntrar } from './entrar.ts';
 import { apuntarUnFallo } from '../../infraestructura/fallos.ts';
 
@@ -182,6 +183,12 @@ export const pedirCodigoDeRegistro = comando<
     const porque = porQueNoValeLaClave(entrada.contrasena);
     if (porque !== null) {
       throw new FalloDeAplicacion('faltan_datos', { campos: ['contrasena'], porque });
+    }
+
+    // A un buzón no le llegan más de cinco en una hora, se pida desde donde se pida (0210). Se mira antes de
+    // buscar el correo: contesta igual con cuenta que sin ella.
+    if (!(await leCabeOtroCorreo(contexto, entrada.correo))) {
+      throw new FalloDeAplicacion('demasiadas_cuentas');
     }
 
     const existentes = await contexto.sql<{ persona_id: string }[]>`

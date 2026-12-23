@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Quién fue, y topes que no dependen de la dirección (23-dic), en la [0210](decisiones/0210-quien-fue-y-topes-que-no-dependen-de-la-direccion.md), apartado 4: los números, y contar los fallos por restaurante y no por teléfono.
 - La misma regla en todas las puertas (23-dic), en la [0209](decisiones/0209-la-misma-regla-en-todas-las-puertas.md), apartado 4: un gerente ya no le pone el correo a otro gerente.
 - Los topes de intentos (23-dic), en la [0208](decisiones/0208-los-topes-de-intentos.md), apartado 4: el candado espera su turno en vez de decir que no; `react-router` 7 y `zod` 4, en su propia entrega.
 - La cuenta es de la persona (23-dic), en la [0207](decisiones/0207-la-cuenta-es-de-la-persona.md), apartado 4: cuenta también un puesto que ya acabó en otra empresa.

@@ -8,7 +8,15 @@ import { enNombreDelSistema } from './pago.ts';
  * leer** y se suelta al acabar la petición: así cada intento ve lo que apuntó el anterior. Es por
  * persona, por correo o por aparato, así que nadie espera a otro que no sea él mismo.
  */
-type LoQueSeCuenta = 'contrasena' | 'segundo-factor' | 'registro' | 'pin' | 'aparato' | 'vincular';
+type LoQueSeCuenta =
+  | 'contrasena'
+  | 'segundo-factor'
+  | 'registro'
+  | 'pin'
+  | 'aparato'
+  | 'vincular'
+  | 'buzon'
+  | 'reservas-del-local';
 
 export async function deUnoEnUno(
   contexto: Pick<Contexto, 'sql'>,

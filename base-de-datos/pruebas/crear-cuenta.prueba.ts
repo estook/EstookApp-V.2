@@ -234,6 +234,24 @@ describe('crear cuenta con correo', () => {
     );
   });
 
+  it('a un correo no le llegan más de cinco en una hora, se pida desde donde se pida (0210)', async () => {
+    for (const para of ['no-lo-pidio@correo-de-prueba.com', 'sara@ejemplo.estook.com']) {
+      const antes = correo.mandados.filter((c) => c.para === para).length;
+      const respuestas: string[] = [];
+      for (let i = 0; i < 7; i += 1) {
+        await comoDuena(
+          `update estook.registro_pendiente set ultimo_envio_en = now() - interval '2 minutes' where correo = $1`,
+          [para],
+        );
+        const r = await pedir(para);
+        respuestas.push(r.estado === 'ok' ? 'ok' : elFallo(r));
+      }
+      expect(correo.mandados.filter((c) => c.para === para).length - antes).toBeLessThanOrEqual(5);
+      // Con cuenta o sin ella, se contesta lo mismo.
+      expect(respuestas.at(-1)).toBe('demasiadas_cuentas');
+    }
+  });
+
   it('una contraseña corta no se acepta', async () => {
     const corta = await api.ejecutar(null, 'pedir_codigo_de_registro', {
       nombre: 'Marta',

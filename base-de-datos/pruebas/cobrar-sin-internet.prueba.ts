@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { cifrarElPin } from '../../packages/cliente-api/src/pin-cifrado.ts';
 import { tokenDelAparato } from '@estook/dominio';
 import { codigoEn } from '../../servidor/dominio/doble-factor.ts';
 import { verifactiDeMentira } from '../../servidor/facturacion/verifacti-de-mentira.ts';
@@ -30,6 +31,8 @@ const motor = pdfDeMentira();
 
 const ROSA = 'rosa@ejemplo.estook.com';
 const SARA = 'sara@ejemplo.estook.com';
+/** Dirección de Bar Centro: se le da el puesto al empezar. */
+const ELENA_DEL_BAR = 'elena@ejemplo.estook.com';
 const VEINTE_MINUTOS = 20 * 60_000;
 
 let barCentro: string;
@@ -86,6 +89,12 @@ beforeAll(async () => {
      select organizacion_id, 'activa', true from estook.local where id = $1
      on conflict (organizacion_id) do update set de_la_casa = true`,
     [barCentro],
+  );
+  await comoDuena(
+    `insert into estook.membresia (persona_id, organizacion_id, alcance, rol)
+     select p.id, l.organizacion_id, 'organizacion', 'direccion'
+       from estook.persona p, estook.local l where p.correo = $1 and l.id = $2`,
+    [ELENA_DEL_BAR, barCentro],
   );
   const entrada = losDatos<{ token: string }>(
     await api.ejecutar(null, 'entrar_en_admin', {
@@ -483,5 +492,135 @@ describe('lo que sabe la caja de centro para dar el justificante sin internet', 
     }>(await api.ejecutar(null, 'la_cola_de_la_caja', { llave: llaveDeLaCaja, papeles: 2 }));
     // Sin esto, sin internet la caja decía «sin facturación» y no cobraba.
     expect(cola.elCentro?.elJustificante?.empresa.nif).toBe('B75777847');
+  });
+});
+
+/** El cajón, abrir y cerrar a nombre de otro (0210): con su PIN cifrado, con su turno, o lo sube un encargado. */
+describe('la caja, hecha sin internet por otra persona', () => {
+  const sacar = (extra: object = {}) => ({
+    movimiento_id: crypto.randomUUID(),
+    que: 'sacar',
+    importe: 500,
+    motivo: 'Un proveedor',
+    ...extra,
+  });
+  const sinInternet = { hechoHaceMs: VEINTE_MINUTOS };
+  const laId = async (correo: string) =>
+    (
+      await comoDuena<{ id: string }>(`select id::text from estook.persona where correo = $1`, [
+        correo,
+      ])
+    )[0]?.id ?? '';
+  const quienFue = async (movimiento: string) =>
+    (
+      await comoDuena<{ correo: string }>(
+        `select p.correo from estook.movimiento_de_caja m join estook.persona p on p.id = m.hecho_por
+          where m.id = $1`,
+        [movimiento],
+      )
+    )[0]?.correo;
+  const cifrado = async (correo: string) => {
+    const { clavePublica } = losDatos<{ clavePublica: string }>(
+      await api.ejecutar(null, 'latir_el_aparato', { llave: llaveDeLaCaja }),
+    );
+    return cifrarElPin(clavePublica, base.pinDe(correo, 'bar-centro'));
+  };
+
+  it('decir que lo hizo la encargada no basta: espera, y no se apunta nada', async () => {
+    const hecho_por = await laId(ROSA);
+    const sara = await enLaCaja(SARA);
+    const movimiento = sacar({ hecho_por });
+    expect(
+      elFallo(await api.ejecutar(sara, 'mover_dinero', movimiento, undefined, sinInternet)),
+    ).toBe('todavia_no');
+    expect(await quienFue(movimiento.movimiento_id)).toBeUndefined();
+    expect(
+      elFallo(
+        await api.ejecutar(
+          sara,
+          'cerrar_caja',
+          { turno_id: turno, contado_total: 15000, datafono: null, para_manana: 15000, hecho_por },
+          undefined,
+          sinInternet,
+        ),
+      ),
+    ).toBe('todavia_no');
+    expect(
+      elFallo(
+        await api.ejecutar(
+          sara,
+          'abrir_caja',
+          { turno_id: crypto.randomUUID(), contado: { '5000': 3 }, hecho_por },
+          undefined,
+          sinInternet,
+        ),
+      ),
+    ).toBe('todavia_no');
+  });
+
+  it('con el PIN que tecleó, cifrado, sube a su nombre; y ese cifrado no vale para otra vez', async () => {
+    const hecho_por = await laId(ROSA);
+    const sara = await enLaCaja(SARA);
+    const su_pin_cifrado = await cifrado(ROSA);
+    const movimiento = sacar({ hecho_por, su_pin_cifrado });
+    losDatos(await api.ejecutar(sara, 'mover_dinero', movimiento, undefined, sinInternet));
+    expect(await quienFue(movimiento.movimiento_id)).toBe(ROSA);
+    expect(
+      elFallo(
+        await api.ejecutar(
+          sara,
+          'mover_dinero',
+          sacar({ hecho_por, su_pin_cifrado }),
+          undefined,
+          sinInternet,
+        ),
+      ),
+    ).toBe('todavia_no');
+  });
+
+  it('el PIN de otra persona no vale, y uno que no es de nadie cuenta como fallo', async () => {
+    const hecho_por = await laId(ROSA);
+    const sara = await enLaCaja(SARA);
+    expect(
+      elFallo(
+        await api.ejecutar(
+          sara,
+          'mover_dinero',
+          sacar({ hecho_por, su_pin_cifrado: await cifrado(SARA) }),
+          undefined,
+          sinInternet,
+        ),
+      ),
+    ).toBe('todavia_no');
+  });
+
+  it('con el turno que abrió con su PIN, aunque ya no valga', async () => {
+    const hecho_por = await laId(ROSA);
+    const { turno: su_turno } = losDatos<{ turno: string }>(
+      await entrarFichando(api, llaveDeLaCaja, base.pinDe(ROSA, 'bar-centro'), llaveDeLaCaja),
+    );
+    await comoDuena(
+      `update estook.turno_del_operador set desde = now() - interval '1 hour' where hasta is null`,
+    );
+    const sara = await enLaCaja(SARA); // al entrar Sara, el de Rosa se cierra
+    const movimiento = sacar({ hecho_por, su_turno });
+    losDatos(await api.ejecutar(sara, 'mover_dinero', movimiento, undefined, sinInternet));
+    expect(await quienFue(movimiento.movimiento_id)).toBe(ROSA);
+    // Y no sirve para lo de después de cerrarse, ni a nombre de otra persona.
+    expect(
+      elFallo(
+        await api.ejecutar(sara, 'mover_dinero', sacar({ hecho_por, su_turno }), undefined, {
+          hechoHaceMs: 3 * 60 * 60_000,
+        }),
+      ),
+    ).toBe('todavia_no');
+  });
+
+  it('si quien está dentro puede llevar la caja, lo sube como siempre', async () => {
+    const movimiento = sacar({ hecho_por: await laId(ELENA_DEL_BAR) });
+    losDatos(
+      await api.ejecutar(await enLaCaja(ROSA), 'mover_dinero', movimiento, undefined, sinInternet),
+    );
+    expect(await quienFue(movimiento.movimiento_id)).toBe(ELENA_DEL_BAR);
   });
 });

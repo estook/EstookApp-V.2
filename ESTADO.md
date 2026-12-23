@@ -10,7 +10,7 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **La auditoría a fondo** (Richi, 22-dic), en seis partes, una por chat: [su lista](docs/auditorias/la-auditoria-a-fondo.md). **La parte 1, velocidad y capacidad, hecha** ([su informe](docs/auditorias/auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), [0205](docs/decisiones/0205-que-todo-responda-al-momento.md)), en la rama `auditoria-a-fondo-parte-1`, con su pull request. **Con la migración 0181** y con la API.
+- **La auditoría a fondo** (Richi, 22-dic), en seis partes, una por chat: [su lista](docs/auditorias/la-auditoria-a-fondo.md). **La parte 1, velocidad y capacidad, hecha** ([su informe](docs/auditorias/auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), [0205](docs/decisiones/0205-que-todo-responda-al-momento.md)), en la rama `auditoria-a-fondo-parte-1`, con su pull request ([#322](https://github.com/estook/EstookApp-V.2/pull/322)). **Con la migración 0181** y con la API.
 - **La parte 2, Seguridad, no se empieza hasta que Richi lo diga**, en un chat nuevo. Un fallo de seguridad sin arreglar no se escribe aquí: va en `C:\Users\rixy-\estook-auditoria-privada`, y **lo que haya apuntado se lee al empezar**.
 
 **Lo que hay que saber al tocar algo:**

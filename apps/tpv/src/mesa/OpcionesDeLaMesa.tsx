@@ -31,6 +31,7 @@ import { losGruposParaServir } from '../logica/loServido.ts';
 import {
   usarAcciones,
   usarAlSegundo,
+  usarDejarLibre,
   usarLaCarta,
   usarLaMesa,
   usarLasImpresoras,
@@ -181,6 +182,7 @@ export function OpcionesDeLaMesa({
   const conCajon = aparato.cajon !== null;
   const cobra = puedeEditar(yo.permisos, 'accion.cobrar');
   const ejecutar = usarAcciones();
+  const dejarLibre = usarDejarLibre();
   const [paso, setPaso] = useState<PasoDeLaMesa>(empiezaEn);
   const cobrando = paso === 'cobrar' || paso === 'cobrar_pendiente';
   useEffect(() => {
@@ -212,6 +214,22 @@ export function OpcionesDeLaMesa({
     else setFallo(hecho.error);
   }
 
+  /** Lo que deja la mesa libre (liberar, anular): al plano en cuanto se sabe, sin esperar a releerlo. */
+  async function hacerYDejarLibre(nombre: string, entrada: unknown) {
+    setHaciendo(true);
+    setFallo(null);
+    const hecho = await ejecutar(nombre, entrada, undefined, undefined, 'nada');
+    if (!hecho.ok) {
+      setHaciendo(false);
+      setFallo(hecho.error);
+      return;
+    }
+    await dejarLibre(cuenta.cuentaId);
+    setHaciendo(false);
+    alCerrar();
+    irAlPlano();
+  }
+
   /**
    * **La venta rápida pagada se entrega, no se libera** (Richi, 14-dic, 0187): sin marcar las bebidas
    * una a una. Si la cocina tiene algo sin tachar, el servidor lo dice y se pregunta con la lista.
@@ -221,10 +239,17 @@ export function OpcionesDeLaMesa({
   async function entregarLa(confirmado: boolean) {
     setHaciendo(true);
     setFallo(null);
-    const hecho = await ejecutar('entregar_el_pedido', {
-      cuenta_id: cuenta.cuentaId,
-      ...(confirmado ? { aunque_la_cocina_no_haya_acabado: true } : {}),
-    });
+    const hecho = await ejecutar(
+      'entregar_el_pedido',
+      {
+        cuenta_id: cuenta.cuentaId,
+        ...(confirmado ? { aunque_la_cocina_no_haya_acabado: true } : {}),
+      },
+      undefined,
+      undefined,
+      'nada',
+    );
+    if (hecho.ok) await dejarLibre(cuenta.cuentaId);
     setHaciendo(false);
     if (hecho.ok) {
       alCerrar();
@@ -432,6 +457,24 @@ export function OpcionesDeLaMesa({
   ].filter((b) => b !== null);
   const pie = (
     <div className="flex flex-col gap-e2">
+      {/* **El total, siempre a la vista** (Richi, 23-dic): iba al final de los platos, y en la pantalla
+          de un portátil los botones lo cortaban por la mitad. */}
+      <div className="flex items-baseline justify-between">
+        <span className="font-bold">Total</span>
+        <span className="text-cifra">{eurosConSimbolo(cuenta.totalCentimos)}</span>
+      </div>
+      {(cuenta.pagadoCentimos ?? 0) > 0 && (
+        // Lo pagado y lo que falta (0167).
+        <div className="flex items-center justify-between gap-e3">
+          <span className="flex items-center gap-e2">
+            <Pagado />
+            <span className="tabular-nums">{eurosConSimbolo(cuenta.pagadoCentimos ?? 0)}</span>
+          </span>
+          <span className="font-bold tabular-nums">
+            Pendiente {eurosConSimbolo(cuenta.pendienteCentimos ?? 0)}
+          </span>
+        </div>
+      )}
       {loPendiente}
       {/* **Cada botón cuando sirve** (Richi, 7-dic: «que estén apagados queda raro… un diseño más
           inteligente»): sin nada pedido, solo «Pedir»; «Servido», con algo que llevar a la mesa;
@@ -513,10 +556,7 @@ export function OpcionesDeLaMesa({
         haciendo={haciendo}
         fallo={fallo}
         alAnular={(motivo, loHecho) => {
-          void hacer('anular_mesa', { cuenta_id: cuenta.cuentaId, motivo, ...loHecho }, () => {
-            alCerrar();
-            irAlPlano();
-          });
+          void hacerYDejarLibre('anular_mesa', { cuenta_id: cuenta.cuentaId, motivo, ...loHecho });
         }}
         alCerrar={() => {
           setFallo(null);
@@ -616,22 +656,6 @@ export function OpcionesDeLaMesa({
                 void hacer('marchar', { cuenta_id: cuenta.cuentaId, pase }, () => undefined);
               }}
             />
-          )}
-          <div className="flex items-baseline justify-between border-t border-borde pt-e3">
-            <span className="font-bold">Total</span>
-            <span className="text-cifra">{eurosConSimbolo(cuenta.totalCentimos)}</span>
-          </div>
-          {(cuenta.pagadoCentimos ?? 0) > 0 && (
-            // Lo pagado y lo que falta (0167).
-            <div className="flex items-center justify-between gap-e3">
-              <span className="flex items-center gap-e2">
-                <Pagado />
-                <span className="tabular-nums">{eurosConSimbolo(cuenta.pagadoCentimos ?? 0)}</span>
-              </span>
-              <span className="font-bold tabular-nums">
-                Pendiente {eurosConSimbolo(cuenta.pendienteCentimos ?? 0)}
-              </span>
-            </div>
           )}
         </div>
       )}
@@ -1028,10 +1052,7 @@ export function OpcionesDeLaMesa({
           conLaApiNueva={plano.minutosParaRevisar !== undefined}
           haciendo={haciendo}
           alLiberar={(como) => {
-            void hacer('liberar_mesa', { cuenta_id: cuenta.cuentaId, ...como }, () => {
-              alCerrar();
-              irAlPlano();
-            });
+            void hacerYDejarLibre('liberar_mesa', { cuenta_id: cuenta.cuentaId, ...como });
           }}
           alVolver={volver}
         />

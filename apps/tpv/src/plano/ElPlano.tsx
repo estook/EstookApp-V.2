@@ -19,6 +19,7 @@ import {
   FalloDeLaSala,
   usarAcciones,
   usarAlSegundo,
+  usarDejarLibre,
   usarElPlano,
   usarLaCarta,
 } from '../ganchos/usarLaSala.ts';
@@ -74,6 +75,7 @@ export function ElPlano() {
   // aún no se hubiera abierto ninguna mesa en este aparato (T5 · 2 · 1).
   usarLaCarta();
   const ejecutar = usarAcciones();
+  const dejarLibre = usarDejarLibre();
   const { aparato } = usarSesion();
   // En el PC, la mesa tocada se abre en la columna de la derecha (0148); «Ahora» va ahí desde la
   // tablet apaisada (0162), y en la de pie, en su botón.
@@ -142,7 +144,10 @@ export function ElPlano() {
   const deLaZona = zonas.find((z) => z.id === zona);
   const filtrar = (m: MesaDelPlano) => !soloMias || m.cuenta?.esMia === true;
   const abiertas = [
-    ...datos.zonas.flatMap((z) => z.mesas.flatMap((m) => (m.cuenta === null ? [] : [m.cuenta]))),
+    // La 2 antes que la 10, también en «Ahora» (23-dic): la API las da por letras.
+    ...datos.zonas.flatMap((z) =>
+      [...z.mesas].sort(porSuNombre).flatMap((m) => (m.cuenta === null ? [] : [m.cuenta])),
+    ),
     ...datos.sinMesa,
   ];
   const mias = abiertas.filter((c) => c.esMia).length;
@@ -167,8 +172,15 @@ export function ElPlano() {
    */
   async function entregar(cuentaId: string) {
     setFallo(null);
-    const hecho = await ejecutar('entregar_el_pedido', { cuenta_id: cuentaId });
-    if (!hecho.ok) setFallo(hecho.error);
+    const hecho = await ejecutar(
+      'entregar_el_pedido',
+      { cuenta_id: cuentaId },
+      undefined,
+      undefined,
+      'nada',
+    );
+    if (hecho.ok) await dejarLibre(cuentaId);
+    else setFallo(hecho.error);
   }
 
   const filtradas = abiertas.filter((c) => !soloMias || c.esMia);
@@ -318,7 +330,7 @@ export function ElPlano() {
   // ─── El móvil: «Sala | Ahora», las mesas de tres en fila ──────────────────────
   if (!esTablet) {
     return (
-      <div className="fondo-con-luz flex min-h-pantalla flex-col text-texto">
+      <div className="fondo-con-luz flex overflow-x-clip min-h-pantalla flex-col text-texto">
         <LaBarraDeArriba titulo="Sala" />
         {lasFranjas}
         <main className="flex flex-1 flex-col px-e3 pt-e3">
@@ -423,7 +435,8 @@ export function ElPlano() {
           </div>
         )}
         <Dato
-          cifra={String(mesasAbiertas + datos.sinMesa.length)}
+          // Solo las mesas (23-dic): con dos ventas de barra decía «15 de 20» habiendo 13 ocupadas.
+          cifra={String(totalDeMesas > 0 ? mesasAbiertas : datos.sinMesa.length)}
           de={totalDeMesas > 0 ? String(totalDeMesas) : null}
           texto="Abiertas"
         />

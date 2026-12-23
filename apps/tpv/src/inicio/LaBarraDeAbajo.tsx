@@ -30,7 +30,7 @@ export function LaBarraDeAbajo() {
       <div aria-hidden className="h-[calc(4.5rem+env(safe-area-inset-bottom))] md:hidden" />
       <nav
         aria-label="Estook TPV"
-        className="vidrio fixed inset-x-e2 bottom-[calc(env(safe-area-inset-bottom)+var(--spacing-e2))] z-30 flex gap-1 rounded-[22px] p-[6px] md:hidden"
+        className="vidrio vidrio-flotante fixed inset-x-e2 bottom-[calc(env(safe-area-inset-bottom)+var(--spacing-e2))] z-30 flex gap-1 rounded-[22px] p-[6px] md:hidden"
       >
         {sitios.map((s) => {
           const Dibujo = s.icono;

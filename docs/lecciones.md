@@ -1751,3 +1751,6 @@
      en la misma base**, no solo con uno de un año.
 367. **Una tabla que acaba de crecer, la base aún no la ha contado, y cree que tiene una fila.** Al añadir «y el producto es de este local» a una consulta que ya decía el del apunte, miraba cada apunte contra cada
      producto y tardaba minutos, solo con un local recién llenado: con un año contado iba perfecta. **El local se pone una vez**, y una consulta nueva se prueba también sin contar (`que-un-ano-no-pese.prueba.ts`).
+368. **Que la API conteste antes no es que la pantalla vaya fluida.** La 0205 midió los toques en un navegador pequeño y dio la velocidad por buena; en la pantalla de Richi, el ratón llegaba tarde. El freno era
+     el desenfoque del cristal, calculado en cada imagen mientras latían los pulsos. **La fluidez se mide aparte**: en imágenes por segundo, a pantalla grande, con las mesas abiertas y también sin tarjeta gráfica.
+     Lo que late cambia solo `transform` y `opacity` (`estilos.prueba.ts`).

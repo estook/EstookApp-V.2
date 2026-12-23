@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- El TPV se dibuja sin tirones (23-dic), en la [0206](decisiones/0206-el-tpv-se-dibuja-sin-tirones.md), apartado 5: quitar el desenfoque del cristal, la mesa libre algo menos transparente, y el total y lo contado fijos abajo.
 - Que todo responda al momento (23-dic), en la [0205](decisiones/0205-que-todo-responda-al-momento.md), apartado 6: tres cosas, entre ellas que la ventana de Cobrar de la venta rápida sale antes de que la cuenta exista y que una mesa recién abierta se ve ya, vacía.
 - El camino hasta vender (22-dic), en la [0201](decisiones/0201-el-camino-hasta-vender.md), apartado 7: la previsión de ventas sale con Fogón 2; sale el aviso de la víspera; del Calendario salen las plantillas, los recordatorios que se repiten y la suscripción; varios locales, en dos partes; las cosas pequeñas, en una lista aparte; y una revisión corta de seguridad al acabar la lista del 19-dic.
 - Equipo (22-dic), en la [0204](decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md), apartado 6: seis cosas, entre ellas «Retirar la propuesta», que «Otras fechas» sigue en la misma petición y que un fichaje sin salida no suma en las horas del mes.

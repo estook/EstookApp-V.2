@@ -757,7 +757,7 @@ export function EditorDeLaSala() {
         ) : (
           <div className="flex min-h-0 flex-1">
             {/* La paleta: lo que se abre y lo que no. */}
-            <aside className="vidrio my-[12px] ml-[12px] flex w-[max(11.5rem,calc(11.5rem*var(--escala)))] shrink-0 flex-col gap-[16px] overflow-y-auto rounded-[20px] p-[12px]">
+            <aside className="vidrio my-[12px] ml-[12px] flex w-[max(12.75rem,calc(12.75rem*var(--escala)))] shrink-0 flex-col gap-[16px] overflow-y-auto rounded-[20px] p-[12px]">
               <LaPaleta
                 titulo="Mesas"
                 cosas={FORMAS_DE_MESA.map((f) => ({ cual: f, nombre: NOMBRE_DE_LA_FORMA[f] }))}

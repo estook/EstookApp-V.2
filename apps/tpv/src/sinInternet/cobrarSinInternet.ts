@@ -157,6 +157,14 @@ export function elPlanoSinLoCobrado(plano: ElPlano, cola: readonly CosaPorSubir[
       c.cobro?.liberada === true && c.cuentaId !== undefined ? [c.cuentaId] : [],
     ),
   );
+  return elPlanoSinLasCuentas(plano, cobradas);
+}
+
+/**
+ * El plano con esas mesas ya libres. También al liberarla o anularla con internet (0206): en cuanto el
+ * servidor dice que sí, la mesa sale libre, sin esperar a releer la sala entera.
+ */
+export function elPlanoSinLasCuentas(plano: ElPlano, cobradas: ReadonlySet<string>): ElPlano {
   if (cobradas.size === 0) return plano;
   return {
     ...plano,

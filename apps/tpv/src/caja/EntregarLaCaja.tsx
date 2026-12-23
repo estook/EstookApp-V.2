@@ -122,7 +122,8 @@ export function EntregarLaCaja({ alAcabar }: { readonly alAcabar: () => void }) 
             alCambiar={setLoContado}
             sePuedeEscribir={caja.data.ajustes.contarEscribiendo === true}
           />
-          <div className="flex flex-wrap items-center justify-between gap-e3 rounded-grande bg-superficie p-e4">
+          {/* Pegado abajo mientras se cuenta: lo contado y «Seguir», siempre a la vista (23-dic). */}
+          <div className="flex flex-wrap items-center justify-between gap-e3 rounded-grande bg-superficie p-e4 md:sticky md:bottom-e3 md:z-10 md:shadow-s3">
             <div className="flex flex-col">
               <span className="text-secundario text-texto-tenue">Contado</span>
               <span className="text-cifra-media font-bold tabular-nums">

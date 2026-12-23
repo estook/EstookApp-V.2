@@ -1,6 +1,7 @@
 import {
   HORA_DEL_RECORDATORIO,
   elTelefonoParaLeer,
+  FALLOS_DE_TELEFONO_DEL_LOCAL_A_LA_HORA,
   INTENTOS_DE_LA_WEB_DE_RESERVAS,
   fechaOperativa,
   hastaCuandoConfirmar,
@@ -18,6 +19,7 @@ import {
   correoDelRecordatorio,
   correoDeSeHaLiberado,
 } from './correos-de-reservas.ts';
+import { deUnoEnUno } from './los-intentos.ts';
 import { losAjustesDeReservas, type AjustesDeReservas } from './reservas.ts';
 import { laDireccionDeAhora } from './tu-enlace.ts';
 
@@ -127,6 +129,36 @@ export async function gastarUnIntento(
   await contexto.sql`
     insert into estook.intento_en_la_web_de_reservas (direccion, clase, en)
     values (${direccion}, ${clase}, ${contexto.ahora.toISOString()}::timestamptz)
+  `;
+}
+
+const loDelLocal = (localId: string) => `local:${localId}`;
+
+/**
+ * **Que ese local no lleve demasiadas búsquedas por teléfono fallidas** (0210). Solo se mira al buscar por
+ * teléfono: quien abre el enlace de su correo no se para por lo que haga otro.
+ */
+export async function queElLocalAdmitaTelefonos(
+  contexto: Contexto,
+  localId: string,
+): Promise<void> {
+  await deUnoEnUno(contexto, 'reservas-del-local', localId);
+  const haceUnaHora = new Date(contexto.ahora.getTime() - 3_600_000).toISOString();
+  const [fila] = await contexto.sql<{ van: number }[]>`
+    select count(*)::int as van from estook.intento_en_la_web_de_reservas
+     where direccion = ${loDelLocal(localId)} and clase = 'buscar'
+       and en > ${haceUnaHora}::timestamptz
+  `;
+  if ((fila?.van ?? 0) >= FALLOS_DE_TELEFONO_DEL_LOCAL_A_LA_HORA) {
+    throw new FalloDeAplicacion('demasiados_intentos');
+  }
+}
+
+/** Un teléfono que no es de ninguna reserva cuenta en el local. */
+export async function apuntarUnTelefonoFallido(contexto: Contexto, localId: string): Promise<void> {
+  await contexto.sql`
+    insert into estook.intento_en_la_web_de_reservas (direccion, clase, en)
+    values (${loDelLocal(localId)}, 'buscar', ${contexto.ahora.toISOString()}::timestamptz)
   `;
 }
 

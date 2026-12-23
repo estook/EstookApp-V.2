@@ -1,8 +1,11 @@
+import { ENLACE_POR_CORREO } from '@estook/dominio';
 import { huellaDeToken } from '../dominio/secretos.ts';
 import { CorreoNoSale, type CorreoParaMandar } from '../infraestructura/correo.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import { FalloDeAplicacion, falloQueSeGuarda, type Contexto } from './contrato.ts';
 import { apuntarQueElCorreoNoSale } from './correo-que-no-sale.ts';
+import { deUnoEnUno } from './los-intentos.ts';
+import { enNombreDelSistema } from './pago.ts';
 
 /**
  * Lo que comparten las puertas a las que se llama **sin haber entrado**: recuperar el acceso
@@ -13,6 +16,29 @@ import { apuntarQueElCorreoNoSale } from './correo-que-no-sale.ts';
 /** La dirección de quien pide, en huella: para contar, no para saber quién era. */
 export async function laDireccion(contexto: Contexto): Promise<string> {
   return huellaDeToken(contexto.desde ?? 'sin-direccion');
+}
+
+/**
+ * **Si a ese buzón le cabe otro correo esta hora, y lo cuenta** (0210). Para lo que se manda a quien no ha
+ * demostrado que el correo es suyo. Se cuenta en la misma tabla que las peticiones de enlaces, con el buzón
+ * en huella y en el sitio de la dirección: se borra al día, como ellas.
+ */
+export async function leCabeOtroCorreo(contexto: Contexto, correo: string): Promise<boolean> {
+  const buzon = await huellaDeToken(`buzon:${correo.trim().toLowerCase()}`);
+  await deUnoEnUno(contexto, 'buzon', buzon);
+  const haceUnaHora = new Date(contexto.ahora.getTime() - 60 * 60_000).toISOString();
+  return enNombreDelSistema(contexto, async () => {
+    const filas = await contexto.sql<{ cuantos: number }[]>`
+      select count(*)::int as cuantos from estook.enlace_por_correo
+       where desde = ${buzon} and pedido_en > ${haceUnaHora}::timestamptz
+    `;
+    if ((filas[0]?.cuantos ?? 0) >= ENLACE_POR_CORREO.porHoraAUnBuzon) return false;
+    await contexto.sql`
+      insert into estook.enlace_por_correo (para, desde, pedido_en)
+      values ('contrasena', ${buzon}, ${contexto.ahora.toISOString()}::timestamptz)
+    `;
+    return true;
+  });
 }
 
 /**

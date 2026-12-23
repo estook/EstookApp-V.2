@@ -16,7 +16,13 @@ import {
 } from '../correos.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { abrirLaSesion, CODIGO_DE_MENTIRA, elAparato, type SalidaEntrar } from './entrar.ts';
-import { comoEsaPersona, laDireccion, mandar, suNombre } from '../sin-haber-entrado.ts';
+import {
+  comoEsaPersona,
+  laDireccion,
+  leCabeOtroCorreo,
+  mandar,
+  suNombre,
+} from '../sin-haber-entrado.ts';
 
 /**
  * **Entrar en Estook con el PIN** (0200, Richi, 19-dic).
@@ -125,6 +131,8 @@ export const pedirCodigoParaEntrar = comando<
 
     const loMismo = { peticion, minutos: ENTRAR_CON_PIN.minutosDelCodigo } as const;
     if (conPin && !leLlega) return loMismo;
+    // Lo que no lleva código también llena un buzón: con su tope, y la pantalla dice lo mismo (0210).
+    if (!conPin && !(await leCabeOtroCorreo(contexto, entrada.correo))) return loMismo;
 
     if (suya === null) {
       await mandar(contexto, correoDeSinCuenta(entrada.correo, 'entrar'), 'de «sin cuenta»');

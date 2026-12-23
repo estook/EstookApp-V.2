@@ -66,6 +66,8 @@ import {
   losPlatos,
   loQueQuedaPorServirEn,
 } from '../sala.ts';
+import { huellaDeToken } from '../../dominio/secretos.ts';
+import { elPinCifrado } from './aparato-para-fichar.ts';
 import { soloEnLaCaja } from './aparatos.ts';
 import { laRapidaPorHacer, mandarLoQueFalta } from './sala.ts';
 import { comoLista } from '../listas.ts';
@@ -258,6 +260,7 @@ async function quienLoHizo(
   localId: string,
   hechoPor: string | undefined,
   puede: 'cobrar' | 'llevar_la_caja',
+  prueba: LaPruebaDeQuienFue = {},
 ): Promise<{ readonly personaId: string; readonly otro: boolean }> {
   const enElAparato = contexto.personaId;
   if (enElAparato === null) throw new FalloDeAplicacion('sin_sesion');
@@ -291,7 +294,70 @@ async function quienLoHizo(
       porque: 'Quien lo hizo sin internet ya no puede hacerlo en este local.',
     });
   }
+  if (
+    puede === 'llevar_la_caja' &&
+    !(await puedeLlevarLaCaja(contexto, localId)) &&
+    !(await estuvoDeVerdad(contexto, hechoPor, prueba))
+  ) {
+    // No se rechaza: lo de la caja nunca se queda sin subir (0157). Se vuelve a intentar solo.
+    throw new FalloDeAplicacion('todavia_no', {
+      porque:
+        'Espera a que entre en la caja un encargado con su PIN: lo sube a nombre de quien lo hizo.',
+    });
+  }
   return { personaId: hechoPor, otro: true };
+}
+
+/** Con qué se sabe que quien dice el aparato lo hizo de verdad (0210): su PIN o el turno que abrió con él. */
+interface LaPruebaDeQuienFue {
+  readonly pinCifrado?: string | undefined;
+  readonly turno?: string | undefined;
+}
+
+/** El reloj del aparato y el del servidor no van clavados. */
+const RELOJES_DISTINTOS_MS = 10 * 60_000;
+
+/**
+ * **Que estuvo de verdad** (0210): el nombre lo escribe el aparato, así que abrir, cerrar o mover dinero a
+ * nombre de otra persona pide el PIN que tecleó, cifrado (vale una vez, 0070), o el turno que abrió con su
+ * PIN en ese aparato y que valía a esa hora, aunque ahora ya no valga.
+ */
+async function estuvoDeVerdad(
+  contexto: Contexto,
+  personaId: string,
+  prueba: LaPruebaDeQuienFue,
+): Promise<boolean> {
+  const terminalId = contexto.sesion?.aparato?.terminalId ?? null;
+  const cuando = laHoraSinInternet(contexto);
+  if (terminalId === null || cuando === null) return false;
+  if (prueba.turno !== undefined) {
+    const huella = await huellaDeToken(prueba.turno);
+    const antes = new Date(cuando.getTime() - RELOJES_DISTINTOS_MS).toISOString();
+    const despues = new Date(cuando.getTime() + RELOJES_DISTINTOS_MS).toISOString();
+    const filas = await enNombreDelSistema(
+      contexto,
+      () => contexto.sql<{ vale: boolean }[]>`
+        select true as vale from estook.turno_del_operador
+         where huella = ${huella} and terminal_id = ${terminalId}::uuid
+           and persona_id = ${personaId}::uuid
+           and desde <= ${despues}::timestamptz
+           and (hasta is null or hasta >= ${antes}::timestamptz)
+      `,
+    );
+    if (filas.length > 0) return true;
+  }
+  if (prueba.pinCifrado !== undefined) {
+    const leido = await elPinCifrado(contexto, terminalId, prueba.pinCifrado);
+    if (leido?.nuevo === true) {
+      // Con los frenos de siempre: un PIN que no es de nadie cuenta como fallo del aparato.
+      const quien = await quienEsElPin(contexto, leido.pin, [
+        'accion.llevar_la_caja',
+        'accion.tomar_nota',
+      ]);
+      return quien.personaId === personaId;
+    }
+  }
+  return false;
 }
 
 /** «Espera a que suba otro aparato»: lo de este va detrás, en su orden, y se vuelve a intentar. */
@@ -326,6 +392,12 @@ async function elTicketDeLaCajaSinInternet(
 
 // ═══ Abrir caja ═════════════════════════════════════════════════════════════════════
 
+/** Lo que demuestra quién fue, con `hecho_por` (0210): el PIN que tecleó, cifrado, o su turno. */
+const conSuPrueba = {
+  su_pin_cifrado: z.string().trim().min(20).max(2000).optional(),
+  su_turno: z.string().trim().min(20).max(200).optional(),
+};
+
 export const entradaAbrirCaja = z
   .object({
     turno_id: id,
@@ -336,6 +408,7 @@ export const entradaAbrirCaja = z
     pin_del_encargado: z.string().optional(),
     /** Sin internet (0157): quien la abrió, si su turno ya no vale al subir. */
     hecho_por: id.optional(),
+    ...conSuPrueba,
   })
   .strict();
 export type EntradaAbrirCaja = z.infer<typeof entradaAbrirCaja>;
@@ -368,7 +441,10 @@ export const abrirCaja = comando<EntradaAbrirCaja, CajaAbierta>({
     soloEnLaCaja(contexto);
     const localId = elLocalDelServicio(contexto);
     const sinInternet = laHoraSinInternet(contexto);
-    const quien = await quienLoHizo(contexto, localId, entrada.hecho_por, 'llevar_la_caja');
+    const quien = await quienLoHizo(contexto, localId, entrada.hecho_por, 'llevar_la_caja', {
+      pinCifrado: entrada.su_pin_cifrado,
+      turno: entrada.su_turno,
+    });
     const personaId = quien.personaId;
     // Lo de la caja va con la hora a la que se hizo; la jornada, también.
     const enSuHora: Contexto =
@@ -1638,6 +1714,7 @@ export const entradaMoverDinero = z
     pin: z.string().optional(),
     /** Sin internet (0157): quien abrió el cajón (la caja comprobó su PIN, 0124). */
     hecho_por: id.optional(),
+    ...conSuPrueba,
   })
   .strict();
 export type EntradaMoverDinero = z.infer<typeof entradaMoverDinero>;
@@ -1676,7 +1753,10 @@ export const moverDinero = comando<
         : await quienEsElPin(contexto, entrada.pin, 'accion.tomar_nota');
     const quien =
       conPin === null
-        ? await quienLoHizo(contexto, localId, entrada.hecho_por, 'llevar_la_caja')
+        ? await quienLoHizo(contexto, localId, entrada.hecho_por, 'llevar_la_caja', {
+            pinCifrado: entrada.su_pin_cifrado,
+            turno: entrada.su_turno,
+          })
         : { personaId: conPin.personaId, otro: conPin.personaId !== contexto.personaId };
     const personaId = quien.personaId;
     const cajon = await elCajonOFallo(contexto);
@@ -1963,6 +2043,7 @@ export const entradaCerrarCaja = z
     pin_del_encargado: z.string().optional(),
     /** Sin internet (0157): quien la cerró, si su turno ya no vale al subir. */
     hecho_por: id.optional(),
+    ...conSuPrueba,
     /**
      * **Lo cobrado sin internet en otros aparatos** que la caja supo por el wifi (0157): el cierre
      * espera a que esté en Estook, para que el Z diga lo mismo que el cajón.
@@ -2076,7 +2157,10 @@ export const cerrarCaja = comando<EntradaCerrarCaja, LaCajaCerrada>({
     soloEnLaCaja(contexto);
     const localId = elLocalDelServicio(contexto);
     const sinInternet = laHoraSinInternet(contexto);
-    const quien = await quienLoHizo(contexto, localId, entrada.hecho_por, 'llevar_la_caja');
+    const quien = await quienLoHizo(contexto, localId, entrada.hecho_por, 'llevar_la_caja', {
+      pinCifrado: entrada.su_pin_cifrado,
+      turno: entrada.su_turno,
+    });
     const personaId = quien.personaId;
     const cajon = await elCajonOFallo(contexto);
 

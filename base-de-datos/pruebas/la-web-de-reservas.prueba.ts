@@ -461,6 +461,28 @@ describe('reservar en la web', () => {
     losDatos(await desdeLaWeb('mis_reservas_en_la_web', { telefono: '600 111 222' }, '10.0.0.2'));
   });
 
+  it('ni se van probando teléfonos cambiando de dirección: el local tiene su tope de fallos (0210)', async () => {
+    const vistos: string[] = [];
+    for (let i = 0; i < 101; i += 1) {
+      vistos.push(
+        elFallo(
+          await desdeLaWeb(
+            'mis_reservas_en_la_web',
+            { telefono: `611 000 ${String(100 + i)}` },
+            `10.7.${String(Math.floor(i / 200))}.${String(i + 1)}`,
+          ),
+        ),
+      );
+    }
+    expect(vistos.at(-1)).toBe('demasiados_intentos');
+    expect(vistos.slice(0, 50).every((v) => v === 'no_existe')).toBe(true);
+    // Lo de hace más de una hora ya no cuenta.
+    await base.bd.query(
+      `update estook.intento_en_la_web_de_reservas set en = en - interval '2 hours'`,
+    );
+    losDatos(await desdeLaWeb('mis_reservas_en_la_web', { telefono: '600 111 222' }, '10.0.0.9'));
+  });
+
   it('confirmar con el teléfono: la sala la ve confirmada', async () => {
     const confirmada = losDatos<SuReserva>(
       await desdeLaWeb('confirmar_mi_reserva', {

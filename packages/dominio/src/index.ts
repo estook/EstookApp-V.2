@@ -1813,6 +1813,7 @@ export {
   abreEseDia,
   losDiasQueAbre,
   COMENSALES_DE_LA_WEB,
+  FALLOS_DE_TELEFONO_DEL_LOCAL_A_LA_HORA,
   INTENTOS_DE_LA_WEB_DE_RESERVAS,
   laReservaDeLaDireccion,
   elCodigoDeLaReserva,

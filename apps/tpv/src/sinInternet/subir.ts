@@ -57,6 +57,32 @@ const SIN_SU_ENTRADA =
 const QUE_ENTRE_ALGUIEN =
   'Espera a que alguien entre en este aparato con su PIN: lo sube a nombre de quien lo hizo.';
 
+const EL_PIN_NO_VALE: ReadonlySet<string> = new Set([
+  'pin_desconocido',
+  'demasiados_intentos',
+  'aparato_parado',
+]);
+
+/** Lo que lleva dinero de la caja, y pide demostrar quién fue si lo sube otra persona (0210). */
+const PIDE_SU_PRUEBA: ReadonlySet<string> = new Set(['abrir_caja', 'cerrar_caja', 'mover_dinero']);
+
+/**
+ * **Lo que demuestra que lo hizo quien dice** (0210): el turno que abrió con su PIN, o el PIN cifrado con
+ * el que entró sin internet. Si ya lleva el PIN que tecleó al abrir el cajón, vale ese.
+ */
+function laPruebaDe(cosa: CosaPorSubir, cola: readonly CosaPorSubir[]): Record<string, unknown> {
+  if (!PIDE_SU_PRUEBA.has(cosa.nombre)) return {};
+  if (cosa.entrada !== null && typeof cosa.entrada === 'object' && 'hecho_por' in cosa.entrada) {
+    return {};
+  }
+  if ('turno' in cosa.con) return { su_turno: cosa.con.turno };
+  if (!('entrada' in cosa.con)) return {};
+  const suEntrada = cosa.con.entrada;
+  const entro = cola.find((c) => c.id === suEntrada)?.entrada as
+    { readonly pin_cifrado?: unknown } | undefined;
+  return typeof entro?.pin_cifrado === 'string' ? { su_pin_cifrado: entro.pin_cifrado } : {};
+}
+
 export async function subirLaCola(
   cola: readonly CosaPorSubir[],
   mandar: Mandar,
@@ -84,14 +110,23 @@ export async function subirLaCola(
     const conQuienEste = async (): Promise<Respuesta | 'nadie'> => {
       const elDeAhora = turnoDeAhora();
       if (elDeAhora === null || elDeAhora === turno) return 'nadie';
-      return mandar(
-        elDeAhora,
-        cosa.nombre,
-        { ...(cosa.entrada as Record<string, unknown>), hecho_por: cosa.quien.id },
-        cosa.id,
-        haceMs,
-        cosa.enLaCaja === true,
-      );
+      return conSuPrueba(elDeAhora, {
+        ...laPruebaDe(cosa, cola),
+        ...(cosa.entrada as Record<string, unknown>),
+        hecho_por: cosa.quien.id,
+      });
+    };
+    /**
+     * Si el PIN cifrado ya no vale (lo cambió después), sube sin él: Estook espera entonces a un
+     * encargado (0210). Lo de la caja nunca se pierde por eso.
+     */
+    const conSuPrueba = async (conTurno: string | null, entrada: unknown): Promise<Respuesta> => {
+      const mandado = (lo: unknown) =>
+        mandar(conTurno, cosa.nombre, lo, cosa.id, haceMs, cosa.enLaCaja === true);
+      const primera = await mandado(entrada);
+      if (primera.ok || !EL_PIN_NO_VALE.has(primera.error.codigo)) return primera;
+      const { su_pin_cifrado, ...sinEl } = (entrada ?? {}) as Record<string, unknown>;
+      return su_pin_cifrado === undefined ? primera : mandado(sinEl);
     };
     let respuesta: Respuesta | 'nadie';
     if (!sinTurno && turno === undefined) {
@@ -103,14 +138,7 @@ export async function subirLaCola(
       }
       respuesta = await conQuienEste();
     } else {
-      respuesta = await mandar(
-        sinTurno ? null : (turno ?? null),
-        cosa.nombre,
-        cosa.entrada,
-        cosa.id,
-        haceMs,
-        cosa.enLaCaja === true,
-      );
+      respuesta = await conSuPrueba(sinTurno ? null : (turno ?? null), cosa.entrada);
       if (!respuesta.ok && respuesta.error.codigo === 'sin_sesion' && deLaCaja) {
         respuesta = await conQuienEste();
       }

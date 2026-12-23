@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { cifrarElPin } from '@estook/cliente-api/pin-cifrado';
 import {
   CIFRAS_DEL_PIN,
   MOTIVOS_PARA_METER,
@@ -47,7 +48,7 @@ export function AbrirElCajon({
   /** Lo que se propone sacar a la caja fuerte, si se llega desde el aviso de retirar. */
   readonly retirar?: number | null;
 }) {
-  const { yo, cliente, seSubeCon } = usarSesion();
+  const { yo, cliente, seSubeCon, aparato } = usarSesion();
   const caja = usarLaCaja();
   const recargar = usarRecargarLaCaja();
   const [movimientoId, setMovimientoId] = useState(idNuevo);
@@ -158,7 +159,10 @@ export function AbrirElCajon({
     anadirALaCola({
       id: movimientoId,
       nombre: 'mover_dinero',
-      entrada: esOtro ? { ...laEntrada, hecho_por: dice.persona.id } : laEntrada,
+      // A nombre de otro, con el PIN que tecleó, cifrado: así Estook sabe que fue esa persona (0210).
+      entrada: esOtro
+        ? { ...laEntrada, hecho_por: dice.persona.id, ...(await suPinCifrado(tecleado)) }
+        : laEntrada,
       hechoEn: Date.now(),
       quien: { id: dice.persona.id, nombre: dice.persona.nombre },
       con: seSubeCon,
@@ -167,6 +171,12 @@ export function AbrirElCajon({
     await abrirElCajonPorLaCaja();
     acabar(dice.persona.nombre);
     return null;
+  }
+
+  /** El PIN cifrado con la clave del aparato; sin ella, nada, y lo sube un encargado (0210). */
+  async function suPinCifrado(tecleado: string): Promise<{ readonly su_pin_cifrado?: string }> {
+    const clave = aparato.clavePublica ?? null;
+    return clave === null ? {} : { su_pin_cifrado: await cifrarElPin(clave, tecleado) };
   }
 
   /** Con el PIN de quien lo hace y, si hace falta, el del encargado que lo aprueba. */

@@ -35,7 +35,9 @@ import {
   enlaceDeReservar,
   elDiaEnLetra,
   elLocalDeLaWeb,
+  apuntarUnTelefonoFallido,
   gastarUnIntento,
+  queElLocalAdmitaTelefonos,
   loQueSigueAReservar,
   type ElLocalDeLaWeb,
 } from '../reservas-web.ts';
@@ -450,6 +452,7 @@ export const misReservasEnLaWeb = comando<
     await comoElSistema(contexto);
     const local = await elLocalDeLaWeb(contexto, entrada.direccion);
     await gastarUnIntento(contexto, 'buscar');
+    await queElLocalAdmitaTelefonos(contexto, local.id);
     const cifras = lasCifras(entrada.telefono);
     if (cifras.length < 6) throw noHay();
     const hoy = fechaEnElLocal(contexto.ahora, local.zona);
@@ -465,7 +468,10 @@ export const misReservasEnLaWeb = comando<
       const r = await laReservaDeLaWeb(contexto, local, f.id);
       if (r !== null) reservas.push(r);
     }
-    if (reservas.length === 0) throw noHay();
+    if (reservas.length === 0) {
+      await apuntarUnTelefonoFallido(contexto, local.id);
+      throw noHay();
+    }
     return { reservas };
   },
 });
@@ -494,6 +500,9 @@ async function suReserva(
   await comoElSistema(contexto);
   const local = await elLocalDeLaWeb(contexto, entrada.direccion);
   await gastarUnIntento(contexto, 'buscar');
+  // Con el enlace del correo no se mira: solo quien viene con un teléfono.
+  const soloConTelefono = entrada.codigo === undefined;
+  if (soloConTelefono) await queElLocalAdmitaTelefonos(contexto, local.id);
   const cifras = entrada.telefono === undefined ? null : lasCifras(entrada.telefono);
   const [fila] = await contexto.sql<{ id: string; correo: string | null }[]>`
     select id::text as id, correo from estook.reserva
@@ -503,7 +512,10 @@ async function suReserva(
             or right(regexp_replace(telefono, '\D', '', 'g'), 9) = ${cifras})
   `;
   const reserva = fila === undefined ? null : await laReservaDeLaWeb(contexto, local, fila.id);
-  if (fila === undefined || reserva === null) throw noHay();
+  if (fila === undefined || reserva === null) {
+    if (soloConTelefono) await apuntarUnTelefonoFallido(contexto, local.id);
+    throw noHay();
+  }
   return { local, reserva, correo: fila.correo };
 }
 

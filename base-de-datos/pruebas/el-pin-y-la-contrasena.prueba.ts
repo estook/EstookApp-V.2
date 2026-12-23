@@ -186,6 +186,19 @@ describe('He olvidado mi contraseña', () => {
     expect(cuantosA(ROSA) - antes).toBe(ENLACE_POR_CORREO.porHoraAUnaPersona);
   });
 
+  it('a un correo no le llegan más de cinco en una hora sin tener cuenta, se pida desde donde se pida (0210)', async () => {
+    const quien = 'nadie-lo-ha-pedido@correo-de-prueba.com';
+    for (let i = 0; i < 8; i += 1) {
+      // La pantalla dice siempre lo mismo: no se sabe si le llegó.
+      losDatos(
+        await api.ejecutarDesde(otraDireccion(), null, 'pedir_enlace_de_contrasena', {
+          correo: quien,
+        }),
+      );
+    }
+    expect(correo.mandados.filter((c) => c.para === quien)).toHaveLength(5);
+  });
+
   it('una dirección no pide más de diez en una hora, exista el correo o no', async () => {
     const desde = otraDireccion();
     for (let i = 0; i < ENLACE_POR_CORREO.porHoraDesdeUnaDireccion; i++) {

@@ -16,7 +16,13 @@ import {
 } from '../correos.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { ponerPinNuevo, trabajaEn } from '../pines.ts';
-import { comoEsaPersona, laDireccion, mandar, suNombre } from '../sin-haber-entrado.ts';
+import {
+  comoEsaPersona,
+  laDireccion,
+  leCabeOtroCorreo,
+  mandar,
+  suNombre,
+} from '../sin-haber-entrado.ts';
 import {
   confiarEnEsteAparato,
   entraEnEstookConPin,
@@ -210,7 +216,9 @@ export const pedirEnlaceDeContrasena = comando<
     if (persona === undefined || !persona.activa) {
       // Sin cuenta (o de baja): se dice en el correo, no en la pantalla.
       await apuntarLaPeticion(contexto, desde, 'contrasena', null);
-      await mandar(contexto, correoDeSinCuenta(entrada.correo, 'contrasena'), 'de «sin cuenta»');
+      if (await leCabeOtroCorreo(contexto, entrada.correo)) {
+        await mandar(contexto, correoDeSinCuenta(entrada.correo, 'contrasena'), 'de «sin cuenta»');
+      }
       return { enviado: true, minutos };
     }
 
@@ -385,7 +393,9 @@ export const pedirPinParaEntrar = comando<
     const persona = personas[0];
     if (persona === undefined || !persona.activa) {
       await apuntarLaPeticion(contexto, desde, 'pin', null);
-      await mandar(contexto, correoDeSinCuenta(entrada.correo, 'pin'), 'de «sin cuenta»');
+      if (await leCabeOtroCorreo(contexto, entrada.correo)) {
+        await mandar(contexto, correoDeSinCuenta(entrada.correo, 'pin'), 'de «sin cuenta»');
+      }
       return loMismo;
     }
     if (await yaLeHanLlegadoDemasiados(contexto, persona.persona_id, 'pin')) {

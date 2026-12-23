@@ -22,6 +22,12 @@ export const ENLACE_POR_CORREO = {
   porHoraDesdeUnaDireccion: 10,
   /** Enlaces que le llegan a una persona en una hora: más, no se manda ninguno. */
   porHoraAUnaPersona: 3,
+  /**
+   * Correos que le llegan a un buzón en una hora sin que nadie haya demostrado que es suyo (0210): «no hay
+   * cuenta», «ya tienes cuenta» y el código del alta. Cuenta por destino, porque la dirección desde la que
+   * se pide la escribe quien llama.
+   */
+  porHoraAUnBuzon: 5,
 } as const;
 
 export type ParaQueEsElEnlace = 'contrasena' | 'pin';

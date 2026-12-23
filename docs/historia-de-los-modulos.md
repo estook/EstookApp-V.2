@@ -3868,6 +3868,10 @@ _22 de diciembre de 2026._ **Lo tercero y último de los tres pasos seguidos** (
 
 _23 de diciembre de 2026._ **De 5 a 60 imágenes por segundo sin tarjeta gráfica** ([0206](decisiones/0206-el-tpv-se-dibuja-sin-tirones.md)), sin migración ni API. El cristal del TPV ya no desenfoca lo de detrás, los pulsos no obligan a pintar, y una mesa liberada, anulada o entregada sale libre sin esperar a releer la sala (`usarDejarLibre`). Y nueve cosas mal puestas: contar el cajón, las ventanas sin borde, el total cortado, «Ahora», «Abiertas» y Editar sala.
 
+### La cuenta es de la persona
+
+_23 de diciembre de 2026._ **De la parte 2 de la auditoría a fondo** ([0207](decisiones/0207-la-cuenta-es-de-la-persona.md), **migración 0182** y con la API). Quien es también de otra empresa se cambia su contraseña ella misma; a quien solo es de la tuya se le sigue dando una nueva.
+
 ### La auditoría a fondo · Parte 1 · Que todo responda al momento
 
 _23 de diciembre de 2026._ **Cobrar pasa de 3,3 a 0,8 segundos y el Panel de 8 a 2, con un año de datos** ([0205](decisiones/0205-que-todo-responda-al-momento.md), [el informe](auditorias/auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), **migración 0181** y con la API). **Base**: las reglas de la caja y de la sala preguntan el permiso una vez; seis índices; lo vendido, por sus fechas; las funciones de permisos, en `plpgsql`; y con muchos restaurantes, cada uno lee solo lo suyo. **Servidor**: el conector `un-solo-viaje.ts` y las lecturas por días. **Cliente**: la región, en la dirección y desde la primera petición. **TPV**: `usarAcciones` espera solo a lo que hace falta, y Cobrar sale al momento también en la venta rápida. Medido en tres aparatos, con carga de hasta 500 restaurantes a la vez y con 72 horas simuladas.

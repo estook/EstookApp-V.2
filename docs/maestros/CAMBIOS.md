@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 23 de diciembre, con la cuenta de cada persona** ([0207](../decisiones/0207-la-cuenta-es-de-la-persona.md)), sin cambiar de versión: la **Auditoría de flujos** dice que a quien es también de otra empresa no se le da una contraseña desde Equipo: la cambia ella.
+
 **El 23 de diciembre, con la parte 1 de la auditoría a fondo** ([0205](../decisiones/0205-que-todo-responda-al-momento.md)), sin cambiar de versión: la **Arquitectura** (17) dice que abrir algo no puede costar más porque haya más restaurantes o más días guardados; y el **Plan** (E3), que antes de cobrar con tarjeta va la auditoría a fondo, que sustituye a la de Estook TPV.
 
 **El 22 de diciembre, con Equipo** ([0204](../decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md), su maqueta **aprobada por Richi**), sin cambiar de versión: en el **Plan** (B5), Equipo queda en cuatro, con Incidencias dentro de Fichajes; en los **Roles**, quién cambia unas vacaciones aprobadas, quién sube su propia nómina y quién ve las horas del mes; y en la **Auditoría de flujos**, qué pasa al cambiarlas o anularlas.

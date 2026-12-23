@@ -93,6 +93,10 @@ Todos los de este apartado están **arreglados en esta entrega**, salvo que lo d
 | 9   | **P2**   | El TPV volvía a leer la sala entera antes de dejar seguir                                                                                | `ganchos/usarLaSala.ts`, `usarAbrirLaMesa.ts`, `rapida/LaVentaRapida.tsx`       | Abrir mesa, mandar, venta rápida        | `la-venta-rapida.spec.ts`: la ventana sale antes de 1,5 s aunque la cuenta tarde 3              |
 | 10  | **P3**   | Una prueba de los precios de compra fallaba de madrugada, porque contaba el día y no la jornada                                          | `los-precios-de-compra.prueba.ts`                                               | Solo las pruebas                        | La misma                                                                                        |
 
+**Y uno de seguridad, P2, ya en producción** (se apunta aquí al estar arreglado): si una misma petición lanzaba a la vez varias lecturas de las que hace el sistema, una podía apagar el permiso antes de que acabara
+otra, o dejarlo encendido hasta el final de esa petición (`enNombreDelSistema`, en `servidor/aplicacion/pago.ts`). Cada consulta seguía filtrando por su local, y no se vio ningún dato de otro. Ahora la cuenta la
+lleva la base, con su prueba: `como-el-sistema.prueba.ts`.
+
 **Cómo se reproduce:** con la base de un año, sin la 0181, cobrar cualquier mesa (1, 5); abrir el Panel seis veces seguidas con doce restaurantes (2); abrir Almacén › Movimientos (3).
 
 ### Las pistas del encargo, comprobadas

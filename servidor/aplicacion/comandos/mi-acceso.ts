@@ -212,6 +212,25 @@ export const ponerClaveA = comando<EntradaPonerClaveA, { readonly puesta: true }
     `;
     if (!suya[0]) throw new FalloDeAplicacion('no_existe');
 
+    // **La cuenta es de la persona** (0207): si también es de otra empresa, su contraseña vale allí, y
+    // entonces solo la cambia ella. Lo cierra la base; esto es para decirlo bien.
+    const [hay] = await sql<{ si: boolean }[]>`
+      select to_regprocedure('estook.su_cuenta_es_solo_de_aqui(uuid, uuid)') is not null as si
+    `;
+    if (hay?.si === true) {
+      const [cuenta] = await sql<{ de_aqui: boolean }[]>`
+        select estook.su_cuenta_es_solo_de_aqui(
+          ${entrada.persona_id}::uuid, ${entrada.organizacion_id}::uuid
+        ) as de_aqui
+      `;
+      if (cuenta?.de_aqui !== true) {
+        throw new FalloDeAplicacion('sin_permiso', {
+          porque:
+            'Esa persona ya tenía su cuenta de Estook, y su contraseña solo la cambia ella: en la pantalla de entrar, con «He olvidado mi contraseña».',
+        });
+      }
+    }
+
     // Una contraseña se le pone a quien está por debajo (M7, repaso): ponérsela a
     // un igual es poder entrar con su cuenta.
     await exigirQueMandeMas(

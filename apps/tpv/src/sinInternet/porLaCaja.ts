@@ -63,9 +63,9 @@ export function porQueNoEntra(
       };
     case 'sin_personas':
       return {
-        titulo: 'La caja aún no sabe los PIN del local.',
+        titulo: 'La caja no tiene los PIN del local.',
         frase:
-          'Los aprende con internet. Aquí solo entra quien ya entró hoy en este aparato, o espera a que vuelva.',
+          'Los guarda la caja de centro, con internet. Aquí solo entra quien ya entró hoy en este aparato, o espera a que vuelva.',
       };
     case 'no_llega':
       return {

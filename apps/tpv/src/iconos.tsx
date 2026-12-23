@@ -17,6 +17,7 @@ import {
   IconoFogon,
   IconoImprimir,
   IconoMovil,
+  IconoMover,
   IconoPersona,
   IconoRejilla,
   IconoReloj,
@@ -64,6 +65,8 @@ export type Dibujo =
   | 'usb'
   | 'bluetooth'
   | 'ayuda'
+  // La caja de centro, con permiso (0211): una deja de serlo y pasa a otra.
+  | 'cambio'
   // Para llevar (M29 · 1 · 1, 0181): Ajustes › Integraciones.
   | 'integraciones';
 
@@ -93,6 +96,7 @@ const DE_LUCIDE: Readonly<Record<Dibujo, IconoDeLucide>> = {
   usb: IconoUsb,
   bluetooth: IconoBluetooth,
   ayuda: IconoAyuda,
+  cambio: IconoMover,
   integraciones: IconoEnchufe,
 };
 

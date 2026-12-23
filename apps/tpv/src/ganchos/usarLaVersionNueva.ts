@@ -24,6 +24,7 @@ export interface LaVersionNueva {
 const LO_QUE_TRAE: Readonly<Record<string, string>> = {
   '1.10.0': 'Impresoras de todas las marcas, y el cajón con su botón y su PIN.',
   '1.11.0': 'Sin internet, el ticket lleva el IVA de cada plato, también lo de llevar.',
+  '1.12.0': 'Solo la caja de centro guarda los PIN del equipo.',
 };
 
 export function loQueTrae(version: string): string {

@@ -1151,6 +1151,9 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'sacar_codigo_para_vincular',
         'cambiar_aparato',
         'desvincular_aparato',
+        // La caja de centro, con permiso (0211): en Aparatos, quien los vincula.
+        'permitir_la_caja_de_centro',
+        'quitar_la_caja_de_centro',
         'guardar_pin_y_bloqueo',
         // La sala se dibuja en el TPV (0110), con los Ajustes del TPV.
         'el_plano_del_local',

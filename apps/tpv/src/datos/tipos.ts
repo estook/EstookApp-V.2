@@ -646,6 +646,9 @@ export interface UnAparato {
   readonly camino?: CaminoAlCentro | null;
   readonly esElCentro?: boolean;
   readonly centroPor?: 'wifi' | 'cable' | null;
+  /** Pide ser la caja de centro (0211), y quién se lo permitió. Una API de antes no lo dice. */
+  readonly pideSerElCentro?: boolean;
+  readonly permisoDelCentro?: { readonly por: string | null; readonly en: string } | null;
   /** La impresora donde saca sus tickets (0145); nula, la de la caja. Una API de antes no lo dice. */
   readonly imprimeEn?: string | null;
 }

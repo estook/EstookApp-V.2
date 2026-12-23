@@ -136,6 +136,8 @@ import {
   cambiarAparato,
   elegirDondeImprime,
   desvincularAparato,
+  permitirLaCajaDeCentro,
+  quitarLaCajaDeCentro,
   dondePuedoVincular,
   entrarConPin,
   ficharEnElTpv,
@@ -1509,6 +1511,8 @@ export const catalogo = {
     [cambiarAparato.nombre]: cambiarAparato,
     [elegirDondeImprime.nombre]: elegirDondeImprime,
     [desvincularAparato.nombre]: desvincularAparato,
+    [permitirLaCajaDeCentro.nombre]: permitirLaCajaDeCentro,
+    [quitarLaCajaDeCentro.nombre]: quitarLaCajaDeCentro,
     [guardarPinYBloqueo.nombre]: guardarPinYBloqueo,
 
     // ── H2 · El horario (0069) ─────────────────────────────────────────────

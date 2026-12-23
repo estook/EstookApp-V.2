@@ -15,6 +15,7 @@ type LoQueSeCuenta =
   | 'pin'
   | 'aparato'
   | 'vincular'
+  | 'centro'
   | 'buzon'
   | 'reservas-del-local';
 

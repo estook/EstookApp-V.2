@@ -1036,6 +1036,8 @@ async function laCajaDelCobro(
                   select 1 from estook.terminal a
                    where a.cajon_id = t.cajon_id and a.retirado_en is null
                      and a.centro_en is not null
+                     and (to_jsonb(a) ->> 'centro_permitido_en' is not null
+                          or not (to_jsonb(a) ? 'centro_permitido_en'))
                 ) desc,
                 t.abierta_en, t.id
     `,

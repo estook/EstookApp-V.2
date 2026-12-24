@@ -26,7 +26,7 @@ import {
   anadirALaCola,
   escucharLaCola,
   laCola,
-  loQueEspera,
+  tieneQueIrDetras,
   type LineaGuardada,
   type PlatoGuardado,
 } from '../sinInternet/laCola.ts';
@@ -465,7 +465,7 @@ export function usarAcciones() {
       // camino a la cocina. Antes de mirar la cola: si se va internet, ese envío acaba en ella.
       const delante = await loQueVaDelante(nombre, entrada);
       if (delante !== null) return { ok: false, error: delante };
-      if (estamosSinInternet() || loQueEspera(laCola()).length > 0) {
+      if (estamosSinInternet() || tieneQueIrDetras(laCola(), { nombre, entrada })) {
         const guardado = await guardar();
         if (guardado !== null) return guardado;
       }

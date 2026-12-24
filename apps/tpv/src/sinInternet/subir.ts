@@ -1,7 +1,14 @@
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import type { DentroDelTpv } from '../datos/tipos.ts';
+import { elPorque } from '../logica/elPorque.ts';
 import { enLaMesaDeOtro, laQueYaEstaAbierta } from './enLaMesaDeOtro.ts';
-import { LO_DE_LA_CAJA, loQueEspera, type CosaPorSubir } from './laCola.ts';
+import {
+  laCuentaDe,
+  LO_DE_LA_CAJA,
+  loQueEspera,
+  vaDetrasDeLoQueEspera,
+  type CosaPorSubir,
+} from './laCola.ts';
 
 /**
  * **Subir lo guardado al volver internet** (T5 · 2 · 1): en orden, una cosa detrás de otra,
@@ -17,7 +24,8 @@ import { LO_DE_LA_CAJA, loQueEspera, type CosaPorSubir } from './laCola.ts';
  *     vale (internet volvió al día siguiente), lo sube quien esté dentro, diciendo quién lo hizo. Si
  *     no hay nadie dentro, espera.
  *   · **Lo que espera a otro aparato** (el efectivo que dejó un comandero, sus cobros antes del
- *     cierre) se queda en su sitio y se para ahí: lo de después no se adelanta. Se vuelve a intentar.
+ *     cierre) se queda en su sitio, y detrás, en su orden, lo de la caja y lo de esa mesa. **Lo demás de la
+ *     sala sigue** (0216): la cocina no deja de recibir por un cobro que espera. Se vuelve a intentar.
  *   · **Una mesa que otro aparato ya abrió** (0216): lo que quedaba de esa cuenta sube a la abierta.
  */
 
@@ -87,12 +95,6 @@ function laPruebaDe(cosa: CosaPorSubir, cola: readonly CosaPorSubir[]): Record<s
   return typeof entro?.pin_cifrado === 'string' ? { su_pin_cifrado: entro.pin_cifrado } : {};
 }
 
-/** Lo que dice Estook de por qué no: su motivo, si lo da, y si no el del catálogo. */
-function elPorque(error: ErrorDeLaApi): string {
-  const porque = error.detalle?.['porque'];
-  return typeof porque === 'string' ? porque : error.quePasa;
-}
-
 export async function subirLaCola(
   cola: readonly CosaPorSubir[],
   mandar: Mandar,
@@ -105,10 +107,14 @@ export async function subirLaCola(
   let subidas = 0;
   let fallidas = 0;
 
+  /** Las mesas con algo que espera a otro aparato; nulo si no espera nada. */
+  let esperando: Set<string> | null = null;
+
   let quedan = loQueEspera(cola);
   while (quedan[0] !== undefined) {
     const cosa = quedan[0];
     quedan = quedan.slice(1);
+    if (esperando !== null && vaDetrasDeLoQueEspera(cosa, esperando)) continue;
     // Lo fichado en la caja sin internet lleva su PIN cifrado: no sube con el turno de nadie.
     const sinTurno = cosa.nombre === 'entrar_con_pin' || 'sinTurno' in cosa.con;
     const deLaCaja = LO_DE_LA_CAJA.has(cosa.nombre);
@@ -162,7 +168,10 @@ export async function subirLaCola(
     }
     if (!respuesta.ok && respuesta.error.codigo === 'todavia_no') {
       al.espera?.(cosa.id, elPorque(respuesta.error));
-      return { subidas, fallidas, sinRed: false, espera: true };
+      esperando ??= new Set();
+      const cuenta = laCuentaDe(cosa);
+      if (cuenta !== null) esperando.add(cuenta);
+      continue;
     }
     if (respuesta.ok) {
       if (cosa.nombre === 'entrar_con_pin') {
@@ -198,5 +207,5 @@ export async function subirLaCola(
     al.fallo(cosa.id, elPorque(respuesta.error));
     fallidas += 1;
   }
-  return { subidas, fallidas, sinRed: false };
+  return { subidas, fallidas, sinRed: false, ...(esperando === null ? {} : { espera: true }) };
 }

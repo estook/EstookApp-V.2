@@ -31,6 +31,7 @@ import {
   subirLosTachados,
   tacharSinInternet,
 } from './losTachados.ts';
+import { elPorque } from '../logica/elPorque.ts';
 
 /**
  * **La pantalla de cocina** (T4 · 1, decisión 0116; Anexo 3.2; maquetas de T4 1, 1b y 2).
@@ -171,7 +172,7 @@ export function LaPantallaDeCocina({
     async (orden: string, entrada: Record<string, unknown>) => {
       setFallo(null);
       const respuesta = await cliente.ejecutar(orden, { llave, ...entrada });
-      if (!respuesta.ok) setFallo(respuesta.error.quePasa);
+      if (!respuesta.ok) setFallo(elPorque(respuesta.error));
       await cache.invalidateQueries({ queryKey: clave });
     },
     [cliente, llave, cache, clave],
@@ -199,7 +200,7 @@ export function LaPantallaDeCocina({
             // Se cortó justo ahora: se guarda como lo de sin internet, y sube al volver.
             if (!respuesta.ok && respuesta.error.codigo === 'sin_conexion') {
               tacharSinInternet(lineaId, !salio, toque.en);
-            } else if (!respuesta.ok) setFallo(respuesta.error.quePasa);
+            } else if (!respuesta.ok) setFallo(elPorque(respuesta.error));
             await cache.invalidateQueries({ queryKey: clave });
           } finally {
             setEnCamino((antes) => antes.filter((t) => t !== toque));

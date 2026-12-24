@@ -289,6 +289,44 @@ export function loQueEspera(cola: readonly CosaPorSubir[]): readonly CosaPorSubi
   return cola.filter((c) => c.fallo === undefined);
 }
 
+/** De qué mesa es algo de la cola, si es de alguna. */
+export function laCuentaDe(cosa: Pick<CosaPorSubir, 'cuentaId' | 'entrada'>): string | null {
+  if (cosa.cuentaId !== undefined) return cosa.cuentaId;
+  const { entrada } = cosa;
+  if (entrada === null || typeof entrada !== 'object') return null;
+  const cuentaId = (entrada as Record<string, unknown>)['cuenta_id'];
+  return typeof cuentaId === 'string' ? cuentaId : null;
+}
+
+/**
+ * **Lo que tiene que ir detrás de lo que espera a otro aparato** (0157, 0216): el dinero de la caja y lo de
+ * esa misma mesa. Lo demás no: si un comandero se quedó sin batería con un cobro dentro, la cocina no puede
+ * dejar de recibir lo que se pide en la caja hasta que alguien lo cargue.
+ */
+export function vaDetrasDeLoQueEspera(
+  cosa: Pick<CosaPorSubir, 'nombre' | 'cuentaId' | 'entrada'>,
+  mesasQueEsperan: ReadonlySet<string>,
+): boolean {
+  const cuenta = laCuentaDe(cosa);
+  return LO_DE_LA_CAJA.has(cosa.nombre) || (cuenta !== null && mesasQueEsperan.has(cuenta));
+}
+
+/** Si algo que se hace ahora tiene que ir a la cola, detrás de lo que ya hay en ella. */
+export function tieneQueIrDetras(
+  cola: readonly CosaPorSubir[],
+  cosa: Pick<CosaPorSubir, 'nombre' | 'cuentaId' | 'entrada'>,
+): boolean {
+  const mesas = new Set<string>();
+  let algoEspera = false;
+  for (const c of loQueEspera(cola)) {
+    if (c.espera === undefined && !(algoEspera && vaDetrasDeLoQueEspera(c, mesas))) return true;
+    algoEspera = true;
+    const cuenta = laCuentaDe(c);
+    if (cuenta !== null) mesas.add(cuenta);
+  }
+  return algoEspera && vaDetrasDeLoQueEspera(cosa, mesas);
+}
+
 /** Al desvincular: nada del local se queda en un aparato que ya no es suyo. */
 export function vaciarLaCola(): void {
   escribir([]);

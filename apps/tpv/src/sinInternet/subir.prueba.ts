@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ERRORES } from '@estook/dominio';
-import type { CosaPorSubir } from './laCola.ts';
+import { tieneQueIrDetras, type CosaPorSubir } from './laCola.ts';
 import { subirLaCola, type Mandar, type Respuesta } from './subir.ts';
 
 /**
@@ -319,6 +319,38 @@ describe('subir lo cobrado sin internet', () => {
     expect(llamadas).toEqual(['cobrar', 'cerrar_caja']);
     expect(esperas).toEqual(['cerrar']);
     expect(a.fallos).toEqual([]);
+  });
+
+  it('lo que espera no para a la cocina: lo de otras mesas sube, y el dinero y su mesa van detrás (0216)', async () => {
+    const llamadas: string[] = [];
+    const mandar: Mandar = (_turno, _nombre, _entrada, clave) => {
+      llamadas.push(clave);
+      return Promise.resolve(clave === 'cobro-4' ? mal('todavia_no') : bien());
+    };
+    const T = { turno: 'T-lucia' };
+    const de = (cuentaId: string) => ({ cuentaId, entrada: { cuenta_id: cuentaId } });
+    const cola = [
+      cosa('cobro-4', 'cobrar', T, LUCIA, { ...de('m4'), espera: 'Espera al comandero.' }),
+      cosa('pedir-4', 'pedir', T, LUCIA, de('m4')),
+      cosa('abrir-7', 'abrir_mesa', T, LUCIA, de('m7')),
+      cosa('mandar-7', 'mandar_a_cocina', T, LUCIA, de('m7')),
+      cosa('cobro-9', 'cobrar', T, LUCIA, de('m9')),
+    ];
+    const a = apuntes();
+    const subido = await subirLaCola(cola, mandar, () => 61_000, a.al);
+    expect(llamadas).toEqual(['cobro-4', 'abrir-7', 'mandar-7']);
+    expect(subido).toMatchObject({ subidas: 2, fallidas: 0, espera: true });
+
+    // Y lo que se hace ahora va directo, menos el dinero y lo de esa mesa.
+    const quedan = cola.filter((c) => !a.subidas.includes(c.id));
+    const detras = (nombre: string, cuentaId: string) =>
+      tieneQueIrDetras(quedan, { nombre, ...de(cuentaId) });
+    expect(detras('mandar_a_cocina', 'm8')).toBe(false);
+    expect(detras('mandar_a_cocina', 'm4')).toBe(true);
+    expect(detras('cobrar', 'm8')).toBe(true);
+    // Con algo que aún no ha ido, todo detrás, como siempre: en su orden.
+    expect(tieneQueIrDetras(cola, { nombre: 'pedir', ...de('m8') })).toBe(true);
+    expect(tieneQueIrDetras([], { nombre: 'cobrar', ...de('m8') })).toBe(false);
   });
 
   it('lo que no es de la caja no sube a nombre de otro: sin su turno, falla como siempre', async () => {

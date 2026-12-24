@@ -8,7 +8,6 @@
 import postgres from 'postgres';
 import { tokenDelAparato } from '../../packages/dominio/src/index.ts';
 import { huellaDeToken } from '../../servidor/dominio/secretos.ts';
-import { api } from '../../servidor/index.ts';
 import { CLAVE_DE_EJEMPLO } from '../semillas/claves-de-ejemplo.ts';
 
 const url = process.env['DATABASE_URL'] ?? '';
@@ -17,6 +16,11 @@ if (!enCasa) {
   console.error('Esto solo se pasa contra un PostgreSQL de este ordenador.');
   process.exit(1);
 }
+
+// Un Glovo que nunca contesta: se acepta igual, y de aquí no sale nada a internet.
+process.env['GLOVO_TOKEN'] = 'de-mentira';
+globalThis.fetch = () => Promise.reject(new Error('Aquí no se sale a internet'));
+const { api } = await import('../../servidor/index.ts');
 
 const VUELTAS = 25;
 const sql = postgres(url, { ssl: false, max: 1, onnotice: () => {} });
@@ -247,6 +251,30 @@ try {
     );
     dos.vuelve += await enElPapel(cuentaId, 'está frío');
   }
+  // ── Dos aceptan el mismo pedido de Glovo: una comanda (0216) ──
+  let aceptados = 0;
+  for (let vuelta = 0; vuelta < VUELTAS; vuelta += 1) {
+    const pedidoId = crypto.randomUUID();
+    await sql`
+      insert into estook.pedido_de_glovo (id, local_id, codigo, platos, total_centimos)
+      select ${pedidoId}, id, 'PRUEBA',
+             '[{"id":null,"nombre":"Hamburguesa","cantidad":1,"extras":[],"dentro":[]}]'::jsonb, 1250
+        from estook.local where codigo = 'bar-centro'
+    `;
+    await Promise.all(
+      [caja, uno].map((quien) => pedir('aceptar_pedido_de_glovo', { pedido_id: pedidoId }, quien)),
+    );
+    const [{ cuantas }] = await sql`
+      select count(*)::int as cuantas from estook.cuenta
+       where tipo = 'reparto' and nombre = 'Cliente · #PRUEBA' and liberada_en is null
+    `;
+    aceptados += cuantas;
+    await sql`
+      update estook.cuenta set liberada_en = now()
+       where tipo = 'reparto' and nombre = 'Cliente · #PRUEBA'
+    `;
+  }
+  apuntar('dos aceptan el mismo pedido de Glovo: una comanda', aceptados, VUELTAS);
   apuntar('dos abren la misma mesa: se abre una', dos.abiertas, VUELTAS);
   apuntar('dos cambian el mismo plato: entra uno', dos.nuevos, VUELTAS);
   apuntar('dos quitan el mismo plato: un ANULADO', dos.anulados, VUELTAS);

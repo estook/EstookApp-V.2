@@ -61,20 +61,27 @@ async function unBarConLaCajaAbierta(
     return `tpv.${dentro.datos.turno}.${enEste}`;
   };
   const enLaCaja = await entrarPorLaApi('pin');
-  /** Otro aparato del local, con alguien dentro: entrar otra vez en la caja echaría a quien está en ella. */
-  const enUnComandero = async (): Promise<string> => {
-    const { codigo } = await ejecutarEnLaApi<{ codigo: string }>(
-      request,
-      enLaCaja,
-      'sacar_codigo_para_vincular',
-      { funcion: 'comandero', nombre: 'Comandero 1' },
-    );
-    const vinculado = (await (
-      await request.post(`${API}/v1/comandos/vincular_con_codigo`, {
-        headers: { 'x-idempotencia': `vincular-${unico(info)}` },
-        data: { codigo },
-      })
-    ).json()) as { datos: { llave: string } };
+  const { codigo } = await ejecutarEnLaApi<{ codigo: string }>(
+    request,
+    enLaCaja,
+    'sacar_codigo_para_vincular',
+    { funcion: 'comandero', nombre: 'Comandero 1' },
+  );
+  const vinculado = (await (
+    await request.post(`${API}/v1/comandos/vincular_con_codigo`, {
+      headers: { 'x-idempotencia': `vincular-${unico(info)}` },
+      data: { codigo },
+    })
+  ).json()) as { datos: { llave: string } };
+  /**
+   * El otro aparato, con alguien dentro: entrar otra vez en la caja echaría a quien está en ella. En un
+   * comandero no se entra sin fichar (0115): se ficha en la caja, con el de la pantalla ya dentro.
+   */
+  const entrarEnElComandero = async () => {
+    await request.post(`${API}/v1/comandos/fichar_en_la_caja`, {
+      headers: { 'x-idempotencia': `fichar-${unico(info)}` },
+      data: { llave, pin, que: 'entrada' },
+    });
     return entrarPorLaApi('comandero', vinculado.datos.llave);
   };
   const { zonaId } = await ejecutarEnLaApi<{ zonaId: string }>(
@@ -88,8 +95,6 @@ async function unBarConLaCajaAbierta(
     x: 60,
     y: 60,
   });
-
-  const enElComandero = await enUnComandero();
 
   // ── Con internet: la caja lee la sala y la carta, y quien entra queda apuntado ──
   await abrirSinQueSeCaiga(page, TPV);
@@ -118,7 +123,7 @@ async function unBarConLaCajaAbierta(
     pin,
     guardado,
     entrarPorLaApi,
-    enElComandero,
+    entrarEnElComandero,
     mesaId,
     croquetas: creados[0]?.platoId ?? '',
   };
@@ -215,12 +220,13 @@ test('la misma mesa, abierta en otro aparato mientras este no tenía internet: l
   request,
 }, info) => {
   test.slow();
-  const { enElComandero, guardado, mesaId, croquetas } = await unBarConLaCajaAbierta(
+  const { entrarEnElComandero, guardado, mesaId, croquetas } = await unBarConLaCajaAbierta(
     page,
     request,
     info,
     'la-misma-mesa',
   );
+  const enElComandero = await entrarEnElComandero();
   await page.context().setOffline(true);
   await abrirPedirYMandar(page);
 

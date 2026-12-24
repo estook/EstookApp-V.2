@@ -1092,6 +1092,7 @@ describe('en Estook, los cobros y el Z (0145)', () => {
       };
       cobros: {
         importe: number;
+        devuelto: number;
         titulo: string;
         cobradoPor: string;
         pagos: {

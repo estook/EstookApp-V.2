@@ -23,6 +23,7 @@ import {
   usarElPlano,
   usarLaCarta,
 } from '../ganchos/usarLaSala.ts';
+import { usarMandarPorDetras } from '../ganchos/usarLosEnvios.ts';
 import type { CuentaEnElPlano, MesaDelPlano } from '../datos/tipos.ts';
 import { irA, irALaMesa } from '../navegar.ts';
 import { LaColumnaAhora, cuantoPideAhora } from './LaColumnaAhora.tsx';
@@ -76,6 +77,8 @@ export function ElPlano() {
   usarLaCarta();
   const ejecutar = usarAcciones();
   const dejarLibre = usarDejarLibre();
+  const porDetras = usarMandarPorDetras();
+  const { vaPorDetras } = porDetras;
   const { aparato } = usarSesion();
   // En el PC, la mesa tocada se abre en la columna de la derecha (0148); «Ahora» va ahí desde la
   // tablet apaisada (0162), y en la de pie, en su botón.
@@ -157,6 +160,10 @@ export function ElPlano() {
 
   async function marchar(cuentaId: string, pase: number) {
     setFallo(null);
+    if (vaPorDetras(cuentaId)) {
+      porDetras.marchar(cuentaId, laCuenta(cuentaId)?.titulo ?? 'Una mesa', pase);
+      return;
+    }
     const hecho = await ejecutar('marchar', { cuenta_id: cuentaId, pase }, undefined, {
       que: `${laCuenta(cuentaId)?.titulo ?? 'Una mesa'} · marchar ${elNombreDelPase(pase)}`,
       cuentaId,

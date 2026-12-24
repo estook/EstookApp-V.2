@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 24 de diciembre, con mandar y marchar al momento** ([0215](../decisiones/0215-mandar-y-marchar-al-momento.md), **pedido por Richi**), sin cambiar de versión: el **Anexo** (3.1) dice que el camarero no espera al servidor al mandar ni al marchar, y qué se ve mientras; y la **Auditoría de flujos**, qué espera a un envío.
+
 **El 24 de diciembre, con el ticket nada más cobrar** ([0214](../decisiones/0214-el-ticket-nada-mas-cobrar.md), **decidido por Richi**), sin cambiar de versión: el **Anexo** (4.5, 4.9 y el cobro) dice que nadie espera a Verifacti, que hay papel a los tres segundos como mucho y que anular un ticket quita su dinero de la caja; y la **Auditoría de flujos**, qué toca eso.
 
 **El 24 de diciembre, con las cuentas finas** ([0213](../decisiones/0213-las-cuentas-finas.md), **decidido por Richi**), sin cambiar de versión: la **Auditoría de flujos** dice que un turno sin cerrar deja de sumar a las doce horas y que cada día se paga con el sueldo que tenía.

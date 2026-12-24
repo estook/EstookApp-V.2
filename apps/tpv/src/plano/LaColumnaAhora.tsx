@@ -93,16 +93,19 @@ function lasTareas(
   const pide = new Map(
     abiertas.map((c) => [
       c.cuentaId,
-      loQuePideLaMesa(
-        {
-          comoVa: estadoDe(c),
-          retraso: c.retraso === true,
-          minutos: c.minutos,
-          tipo: c.tipo,
-          pagada: c.pagada === true,
-        },
-        plano.minutosParaRevisar,
-      ),
+      // Lo que va de camino a la cocina ya está hecho (0215): no se pide otra vez.
+      c.enviando === true
+        ? null
+        : loQuePideLaMesa(
+            {
+              comoVa: estadoDe(c),
+              retraso: c.retraso === true,
+              minutos: c.minutos,
+              tipo: c.tipo,
+              pagada: c.pagada === true,
+            },
+            plano.minutosParaRevisar,
+          ),
     ]),
   );
   const lasQue = (que: LoQuePideLaMesa) => abiertas.filter((c) => pide.get(c.cuentaId) === que);

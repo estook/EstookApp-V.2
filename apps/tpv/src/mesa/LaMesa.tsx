@@ -14,8 +14,7 @@ import {
   usarLasImpresoras,
 } from '../ganchos/usarLaSala.ts';
 import { lineasGuardadas, marchadoSinInternet } from '../sinInternet/loGuardado.ts';
-import { laCocinaLoTiene, loQueEspera, type LineaGuardada } from '../sinInternet/laCola.ts';
-import { estamosSinInternet } from '../sinInternet/laConexion.ts';
+import { laCocinaLoTiene, type LineaGuardada } from '../sinInternet/laCola.ts';
 import {
   laHoraDeAhora,
   laMarchaParaLaCaja,
@@ -29,9 +28,20 @@ import {
   guardarBorrador,
   leerBorrador,
   loQueVale,
+  platosPedidos,
   type Borrador,
 } from '../logica/comanda.ts';
 import { elPase, losDelFinal } from '../logica/laCuenta.ts';
+import { LaFranjaDeLosEnvios } from '../envios/LaFranjaDeLosEnvios.tsx';
+import { losDeLaMesa } from '../envios/losEnvios.ts';
+import {
+  loQueDiceAlEnviar,
+  loQueDiceAlMandar,
+  loQueDiceAlMarchar,
+  type LoMandado,
+} from '../envios/loQueDice.ts';
+import { loQueFaltaPorMandar, loQueVaDeCamino } from '../envios/loQueSeVe.ts';
+import { usarCuandoAcabe, usarLosEnvios, usarMandarPorDetras } from '../ganchos/usarLosEnvios.ts';
 import { lasUnidades, laNotaDelPase, losPasesDeLaComanda } from '../logica/laComanda.ts';
 import { eurosConSimbolo } from '../logica/texto.ts';
 import { irAlPlano } from '../navegar.ts';
@@ -98,7 +108,20 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   const loGuardado = lineasGuardadas(cuentaId, cola);
   const [apuntado, setBorradorEnMemoria] = useState<Borrador>(() => leerBorrador(cuentaId));
   // Si la carta cambia con el pedido a medias, lo ticado va con ella (0197).
-  const borrador = useMemo(() => alDiaConLaCarta(apuntado, carta.data), [apuntado, carta.data]);
+  const alDia = useMemo(() => alDiaConLaCarta(apuntado, carta.data), [apuntado, carta.data]);
+  // **Lo que va de camino a la cocina** (0215): se ve como «Enviando» hasta que Estook contesta.
+  const envios = losDeLaMesa(cuentaId, usarLosEnvios());
+  const deCamino = loQueVaDeCamino(envios, mesa.data);
+  const borrador = loQueFaltaPorMandar(alDia, deCamino, mesa.data);
+  const porDetras = usarMandarPorDetras();
+  usarCuandoAcabe(cuentaId, (envio, como) => {
+    if (como.como === 'no_llego') {
+      // Sus platos han vuelto a lo apuntado de esta mesa; el porqué lo dice la franja.
+      setHecho(null);
+      setBorradorEnMemoria(leerBorrador(cuentaId));
+    } else if (envio.que === 'marchar') setHecho(loQueDiceAlMarchar(envio.pase ?? 1, como));
+    else setHecho(loQueDiceAlMandar(como));
+  });
   const [mandando, setMandando] = useState(false);
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
   const [hecho, setHecho] = useState<string | null>(null);
@@ -184,18 +207,20 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   const porMandar =
     borrador.filter((l) => l.parteDe === null).reduce((suma, l) => suma + l.cantidad, 0) +
     datos.platos
-      .filter((p) => p.estado === 'sin_mandar' && p.parteDe === null)
+      .filter((p) => p.estado === 'sin_mandar' && p.parteDe === null && !deCamino.platos.has(p.id))
       .reduce((suma, p) => suma + p.cantidad, 0);
-  const grupos = losPasesDeLaComanda(datos, borrador, losDelFinal(carta.data));
+  const lineasNuevas = [...deCamino.lineas, ...borrador];
+  const grupos = losPasesDeLaComanda(datos, lineasNuevas, losDelFinal(carta.data));
   const total =
     datos.totalCentimos +
-    loQueVale(borrador) +
+    loQueVale(lineasNuevas) +
     loGuardado.reduce((suma, l) => suma + l.precioCentimos * l.cantidad, 0);
   const pestana = laPestanaQueVale(datos, marcada ?? laPestanaDeFabrica(datos));
   // Lo marchado sin internet no se vuelve a ofrecer: ya va camino de la cocina.
   const siguiente =
     datos.loSiguiente.que === 'marchar' &&
-    marchadoSinInternet(cuentaId, datos.loSiguiente.pase, cola)
+    (marchadoSinInternet(cuentaId, datos.loSiguiente.pase, cola) ||
+      deCamino.pases.has(datos.loSiguiente.pase))
       ? ({ que: 'pedir' } as const)
       : datos.loSiguiente;
   const enElPlano: CuentaEnElPlano | undefined = [
@@ -211,17 +236,17 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
 
   /** Lo que dice abajo al mandar, y la cuenta del móvil que se cierra. */
   function mandado(
-    datos: Parameters<typeof loQueSeMando>[0] & {
+    datos: LoMandado & {
       readonly guardado?: true;
       readonly porLaCaja?: true;
     },
   ): true {
     setHecho(
-      datos.porLaCaja === true
-        ? 'Sin internet: la cocina ya lo tiene, por la caja'
-        : datos.guardado === true
-          ? 'Guardado en este aparato: la cocina lo recibe al volver internet'
-          : loQueSeMando(datos),
+      loQueDiceAlMandar(
+        datos.guardado === true || datos.porLaCaja === true
+          ? { como: 'guardado', porLaCaja: datos.porLaCaja === true }
+          : { como: 'llego', datos },
+      ),
     );
     setCuentaEnElMovil(false);
     return true;
@@ -285,32 +310,26 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   }
 
   async function mandar(): Promise<boolean> {
+    // **Toca y sigue** (0215): se apunta en el aparato y sale por detrás; la mesa dice «Enviando» hasta
+    // que Estook contesta. Si no llega, los platos vuelven aquí y lo dice una franja en todas partes.
+    if (porDetras.vaPorDetras(cuentaId)) {
+      setFallo(null);
+      setHecho(null);
+      porDetras.mandar({
+        cuentaId,
+        titulo,
+        lineas: borrador,
+        deLaMesa: laMesaLeida.platos
+          .filter((p) => p.estado === 'sin_mandar' && !deCamino.platos.has(p.id))
+          .map((p) => p.id),
+        subeLoVendido: carta.data?.subeLoVendido,
+      });
+      setBorrador([]);
+      setCuentaEnElMovil(false);
+      return true;
+    }
     setMandando(true);
     setFallo(null);
-    // **De una vez, con internet** (la pausa del 5-nov): lo nuevo se pide y se manda en una
-    // sola orden, y solo se espera a releer esta mesa. Antes eran dos órdenes y, entre una y
-    // otra, se releía toda la sala: la cocina esperaba a las dos.
-    if (borrador.length > 0 && !estamosSinInternet() && loQueEspera(cola).length === 0) {
-      const deUnaVez = await ejecutar<Parameters<typeof loQueSeMando>[0]>(
-        'mandar_a_cocina',
-        { cuenta_id: cuentaId, platos: comoPedido(borrador, carta.data?.subeLoVendido) },
-        undefined,
-        undefined,
-        ['sala', 'la_mesa', cuentaId],
-      );
-      if (deUnaVez.ok) {
-        setBorrador([]);
-        setMandando(false);
-        return mandado(deUnaVez.datos);
-      }
-      if (deUnaVez.error.codigo !== 'sin_conexion') {
-        setMandando(false);
-        setFallo(deUnaVez.error);
-        return false;
-      }
-      // Se cortó justo ahora: como sin internet, por partes, que se guardan en el aparato y
-      // suben al volver. Pedir dos veces lo mismo no lo pide dos veces (cada plato lleva su id).
-    }
     if (borrador.length > 0) {
       const lineas = borrador
         .filter((l) => l.parteDe === null)
@@ -368,6 +387,12 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   }
 
   async function marchar(pase: number) {
+    if (porDetras.vaPorDetras(cuentaId)) {
+      setFallo(null);
+      setHecho(null);
+      porDetras.marchar(cuentaId, titulo, pase);
+      return;
+    }
     setMandando(true);
     setFallo(null);
     const marchado = await ejecutar<{ pase: number; guardado?: true; porLaCaja?: true }>(
@@ -388,11 +413,16 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
     );
     setMandando(false);
     if (!marchado.ok) setFallo(marchado.error);
-    else if (marchado.datos.porLaCaja === true) {
-      setHecho(`Sin internet: marchado ${elPase(pase)}, la cocina ya lo tiene por la caja`);
-    } else if (marchado.datos.guardado === true) {
-      setHecho(`Guardado: ${elPase(pase)} se marcha al volver internet`);
-    } else setHecho(`Marchado ${elPase(pase)}: la cocina ya lo tiene`);
+    else {
+      setHecho(
+        loQueDiceAlMarchar(
+          pase,
+          marchado.datos.guardado === true
+            ? { como: 'guardado', porLaCaja: marchado.datos.porLaCaja === true }
+            : { como: 'llego', datos: null },
+        ),
+      );
+    }
   }
 
   const unidades = lasUnidades(grupos);
@@ -411,14 +441,19 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   const loPagado = loPagadoDeLaMesa(datos);
   const enSala = datos.tipo === 'mesa';
   const nueva = loPagado.conLaApiNueva;
-  const aCobrar = enSala && nueva ? loPagado.pendiente : total;
-  const pagadaYSinNada = enSala && nueva && loPagado.pagada && porMandar === 0;
+  // Lo que va de camino entra en la cuenta en cuanto llega, y «Cobrar» lo espera (0215).
+  const aCobrar = enSala && nueva ? loPagado.pendiente + loQueVale(deCamino.lineas) : total;
+  const pagadaYSinNada =
+    enSala && nueva && loPagado.pagada && porMandar === 0 && envios.length === 0;
   // **La venta rápida** (0187): pagada, «Entregado»; sin nada mandado aún, el botón es «Cobrar», que
   // la manda al quedar pagada (no «Mandar», que la mandaría sin pagar).
   const esLaRapida = datos.tipo === 'barra' || datos.tipo === 'para_llevar';
-  const rapidaPagada = esLaRapida && nueva && loPagado.pagada && porMandar === 0;
+  const rapidaPagada =
+    esLaRapida && nueva && loPagado.pagada && porMandar === 0 && envios.length === 0;
   const rapidaSinMandar =
-    esLaRapida && datos.platos.every((p) => p.estado === 'sin_mandar' || p.estado === 'quitado');
+    esLaRapida &&
+    envios.length === 0 &&
+    datos.platos.every((p) => p.estado === 'sin_mandar' || p.estado === 'quitado');
   // **El IVA plegado de lo de llevar** (0185, 1 · 2): cada línea con el suyo, como saldrá en el ticket.
   // En la mesa y en la barra todo va al mismo tipo y no se enseña. Solo si cuadra con el total: sin
   // nada pagado ni nada pedido sin internet, que aún no se sabe qué es.
@@ -434,7 +469,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
           iva: elIvaPlegado(
             lasLineasConSuIva(
               datos.tipo,
-              [...datos.platos.filter((p) => p.estado !== 'quitado'), ...borrador],
+              [...datos.platos.filter((p) => p.estado !== 'quitado'), ...lineasNuevas],
               tipos,
               loQueEsCadaPlato(carta.data),
             ),
@@ -500,10 +535,13 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
     else irAlPlano();
   };
 
+  /** Mientras va de camino, «Enviando»; que la cocina lo tiene, solo cuando es verdad (0215). */
+  const dice = envios.length > 0 ? loQueDiceAlEnviar(envios) : hecho;
   const avisos = (
     <>
+      <LaFranjaDeLosEnvios />
       <LaFranjaSinInternet />
-      <Avisos hecho={hecho} fallo={fallo} />
+      <Avisos hecho={dice} fallo={fallo} />
     </>
   );
   const elPie = (enHoja: boolean) => (
@@ -559,6 +597,8 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
       alMarchar={(pase) => {
         void marchar(pase);
       }}
+      enviandose={deCamino.platos}
+      marchandose={deCamino.pases}
       antes={<LoGuardado lineas={loGuardado} enCocina={laCocinaLoTiene(cuentaId, cola)} />}
     />
   );
@@ -720,11 +760,12 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
       </div>
     );
     const losAvisos =
-      hecho !== null || fallo !== null ? <Avisos hecho={hecho} fallo={fallo} /> : null;
+      dice !== null || fallo !== null ? <Avisos hecho={dice} fallo={fallo} /> : null;
     pantalla = esTablet ? (
       <div className="flex h-full flex-col gap-3 p-3">
         {elCatalogo(false, encima, true)}
         {losAvisos}
+        <LaFranjaDeLosEnvios />
         <LaFranjaSinInternet />
         {/* Con el pedido abierto, su «Mandar» es el de la hoja: uno solo a la vez. */}
         {!cuentaEnElMovil && laBarra}
@@ -736,6 +777,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
           <>
             <div className="absolute inset-x-3 bottom-[100px] z-10 flex flex-col gap-2">
               {losAvisos}
+              <LaFranjaDeLosEnvios />
               <LaFranjaSinInternet />
             </div>
             {laBarra}
@@ -832,12 +874,6 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   );
 }
 
-/** «2 Croquetas, 1 Ensalada» → «3 platos pedidos». */
-function platosPedidos(lineas: readonly LineaGuardada[]): string {
-  const cuantos = lineas.reduce((suma, l) => suma + l.cantidad, 0);
-  return cuantos === 1 ? '1 plato pedido' : `${cuantos} platos pedidos`;
-}
-
 /**
  * **Lo mandado sin internet** (T5 · 2 · 1): aparte y en ámbar, porque la cocina aún no lo
  * tiene. Al subir, desaparece de aquí y sale en la cuenta como todo lo demás.
@@ -896,32 +932,4 @@ function Avisos({
     );
   }
   return null;
-}
-
-/** «A cocina 4, a la barra 2 y 1 tal cual · sale P1 · P2 espera». */
-function loQueSeMando(m: {
-  readonly aCocina: number;
-  readonly aLaBarra: number;
-  /** Lo de «Nadie»; una API de antes de T3 no lo dice. */
-  readonly talCual?: number;
-  readonly salen: readonly number[];
-  readonly esperan: readonly number[];
-}): string {
-  const adonde = [
-    m.aCocina > 0 ? `a cocina ${m.aCocina}` : null,
-    m.aLaBarra > 0 ? `a la barra ${m.aLaBarra}` : null,
-    (m.talCual ?? 0) > 0 ? `${String(m.talCual)} tal cual` : null,
-  ]
-    .filter((x) => x !== null)
-    .join(', ')
-    .replace(/, ([^,]*)$/, ' y $1');
-  const pases = [
-    m.salen.length > 0 ? `sale ${m.salen.map(elPase).join(' y ')}` : null,
-    m.esperan.length > 0
-      ? `${m.esperan.map(elPase).join(' y ')} espera${m.esperan.length > 1 ? 'n' : ''}`
-      : null,
-  ]
-    .filter((x) => x !== null)
-    .join(', ');
-  return `Mandado: ${adonde || 'nada nuevo'}${pases === '' ? '' : ` · ${pases}`}`;
 }

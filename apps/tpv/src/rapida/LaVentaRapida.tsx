@@ -44,6 +44,7 @@ import {
 } from '../logica/comanda.ts';
 import type { PestanaDelPase } from '../logica/losPases.ts';
 import { cuantoLlevan, eurosConSimbolo } from '../logica/texto.ts';
+import { usarMandarPorDetras } from '../ganchos/usarLosEnvios.ts';
 import { estamosSinInternet } from '../sinInternet/laConexion.ts';
 import { laCola, loQueEspera } from '../sinInternet/laCola.ts';
 import { laHoraDeAhora, loMandadoParaLaCaja } from '../sinInternet/paraLaCaja.ts';
@@ -156,6 +157,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
   const plano = usarElPlano(conectado);
   const caja = usarLaCaja();
   const ejecutar = usarAcciones();
+  const porDetras = usarMandarPorDetras();
   // Lo que lleva cada plato, para «LLEVA GLUTEN» en el papel de la caja sin internet (0123).
   const alergenosDe = (platoId: string): readonly string[] =>
     carta.data?.paginas.flatMap((p) => p.platos).find((p) => p.id === platoId)?.alergenos ?? [];
@@ -478,7 +480,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
    * misma cuenta y la misma clave de cada plato, así que nada se pide ni se cobra dos veces.
    */
   async function abrirConInternet(
-    como: 'pedir' | 'mandar_a_cocina',
+    como: 'pedir' | 'mandar_a_cocina' | 'mandar_por_detras',
     /** La cuenta de este ticket, si ya se sabe: en el primer intento no se vuelve a mirar. */
     yaSuya: Awaited<ReturnType<typeof laCuentaDelTicket>> = null,
   ): Promise<LaVentaAbierta | 'sin_internet' | null> {
@@ -508,8 +510,23 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
         setFallo(abierta.error);
         return null;
       }
+      if (como === 'mandar_por_detras' && porDetras.vaPorDetras(cuentaId)) {
+        const titulo = elTitulo(elNombre);
+        // Primero se guarda el envío y después se suelta lo ticado: un corte en medio no pierde nada.
+        porDetras.mandar({
+          cuentaId,
+          titulo,
+          lineas: loTicado,
+          deLaMesa: [],
+          subeLoVendido: carta.data?.subeLoVendido,
+          deMomento: { ...laVentaSinMesa(tipo), cuentaId, titulo },
+        });
+        guardarElIntento(clave, null);
+        setBorrador([]);
+        return { cuentaId, titulo, borrador: loTicado };
+      }
       const pedida = await ejecutar(
-        como,
+        como === 'pedir' ? 'pedir' : 'mandar_a_cocina',
         { cuenta_id: cuentaId, platos: comoPedido(loTicado, carta.data?.subeLoVendido) },
         undefined,
         undefined,
@@ -548,10 +565,15 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
     return abierta === 'sin_internet' ? abrirYPedirSinInternet() : abierta;
   }
 
-  /** Abre la cuenta y la manda: lo de cobrar y lo de pasarla, igual. */
-  async function abrirYMandar(): Promise<string | null> {
+  /**
+   * Abre la cuenta y la manda. **Lo de llevar, por detrás** (0215): se espera a abrirla, para que el
+   * nombre, el teléfono y la hora del cliente queden en Estook, y no a que llegue a la cocina.
+   */
+  async function abrirYMandar(
+    como: 'mandar_a_cocina' | 'mandar_por_detras' = 'mandar_a_cocina',
+  ): Promise<string | null> {
     if (estamosSinInternet()) return abrirYMandarSinInternet();
-    const abierta = await abrirConInternet('mandar_a_cocina');
+    const abierta = await abrirConInternet(como);
     setOcupado(false);
     if (abierta === 'sin_internet') return abrirYMandarSinInternet();
     return abierta?.cuentaId ?? null;
@@ -563,7 +585,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
       setConLaHoja(true);
       return;
     }
-    const cuentaId = await abrirYMandar();
+    const cuentaId = await abrirYMandar('mandar_por_detras');
     if (cuentaId === null) return;
     setCliente(null);
     irA('llevar');

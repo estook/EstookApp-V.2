@@ -65,6 +65,7 @@ export function LaCuenta({
   tocaMarchar,
   alMarchar,
   sinPreguntarAlMarchar = false,
+  marchandose,
 }: {
   readonly grupos: readonly GrupoDeLaCuenta[];
   readonly borrador: Borrador;
@@ -83,6 +84,8 @@ export function LaCuenta({
    * de antes ha salido, así que marchar va directo, sin preguntar.
    */
   readonly sinPreguntarAlMarchar?: boolean;
+  /** Los pases que se están marchando (0215): su botón ya no sale. */
+  readonly marchandose?: ReadonlySet<number>;
 }) {
   const [tocada, setTocada] = useState<LineaALaVista | null>(null);
   // Marchar no tiene vuelta atrás: si lo de antes aún no ha salido, se pregunta.
@@ -116,19 +119,24 @@ export function LaCuenta({
               {g.titulo}
             </h2>
             {/* Si ya toca, lo dice el botón grande: aquí sobraría. */}
-            {g.como === 'en_espera' && g.clave !== `pase-${String(tocaMarchar)}` && (
-              <Boton
-                tono="secundario"
-                tamano="s"
-                onClick={() => {
-                  const pase = Number(g.clave.replace('pase-', ''));
-                  if (pase === tocaMarchar || sinPreguntarAlMarchar) alMarchar(pase);
-                  else setAntesDeTiempo(pase);
-                }}
-              >
-                Marchar ya
-              </Boton>
-            )}
+            {marchandose?.has(Number(g.clave.replace('pase-', ''))) === true ? (
+              <span className="text-etiqueta font-bold text-[var(--naranja-letra)]">Enviando</span>
+            ) : null}
+            {g.como === 'en_espera' &&
+              g.clave !== `pase-${String(tocaMarchar)}` &&
+              marchandose?.has(Number(g.clave.replace('pase-', ''))) !== true && (
+                <Boton
+                  tono="secundario"
+                  tamano="s"
+                  onClick={() => {
+                    const pase = Number(g.clave.replace('pase-', ''));
+                    if (pase === tocaMarchar || sinPreguntarAlMarchar) alMarchar(pase);
+                    else setAntesDeTiempo(pase);
+                  }}
+                >
+                  Marchar ya
+                </Boton>
+              )}
           </div>
           {g.lineas.map((l) => (
             <button

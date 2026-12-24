@@ -234,6 +234,10 @@ test('la caja para Windows: impresoras, la cuenta, marchar en papel y sin papel'
   await expect(page.getByRole('button', { name: 'Marchar ya' })).toHaveCount(0, {
     timeout: 15_000,
   });
+  // El botón se va al tocarlo (0215); la cocina lo tiene cuando la mesa deja de decir «Enviando».
+  await expect(
+    page.getByRole('region', { name: 'P2', exact: true }).getByText('En marcha', { exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
 
   // Y en la cola de la caja: la cuenta y «¡MARCHA P2!», cada una por su impresora.
   const cola = (await (

@@ -222,6 +222,12 @@ export function quitarLinea(borrador: Borrador, id: string): Borrador {
   return borrador.filter((l) => l.id !== id && l.parteDe !== id);
 }
 
+/** «3 platos pedidos», para «Por subir». */
+export function platosPedidos(lineas: readonly { readonly cantidad: number }[]): string {
+  const cuantos = lineas.reduce((suma, l) => suma + l.cantidad, 0);
+  return cuantos === 1 ? '1 plato pedido' : `${String(cuantos)} platos pedidos`;
+}
+
 /** Lo que vale lo nuevo. */
 export function loQueVale(borrador: Borrador): number {
   return borrador.reduce((total, l) => total + l.precioCentimos * l.cantidad, 0);

@@ -3888,6 +3888,10 @@ _24 de diciembre de 2026._ **Las cifras dicen lo mismo en todas partes** ([0212]
 
 _24 de diciembre de 2026._ **Lo pidió Richi al ver la maqueta** ([0214](decisiones/0214-el-ticket-nada-mas-cobrar.md), con la API). El ticket tardaba hasta un minuto porque la caja recibía el aviso antes de que el papel estuviera en su cola. Ahora sale solo en cuanto Verifacti da el QR, con el justificante a los tres segundos como tope; cobrar, marcar «Listo» y dejar un aviso ya no esperan a nadie de fuera; una mesa pagada saca su ticket desde la comanda; y anular un ticket quita su dinero de la caja.
 
+### «Mandar a cocina» y «Marchar», al momento
+
+_24 de diciembre de 2026._ **Lo pidió Richi** ([0215](decisiones/0215-mandar-y-marchar-al-momento.md), con la API). El camarero toca y sigue: de 706 a 7 milésimas al mandar. El envío va por detrás, guardado en el aparato, en el orden de su mesa y una sola vez, y si no llega se avisa con su mesa. La prueba con dos aparatos a la vez sacó dos fallos de antes: el papel doble y los platos que se quedaban en una mesa ya juntada.
+
 ### La auditoría a fondo · Parte 3 · Las cuentas finas
 
 _24 de diciembre de 2026._ **Lo que decidió Richi de la parte 3** ([0213](decisiones/0213-las-cuentas-finas.md), **migración 0185** y con la API). El turno sin cerrar, el sueldo de cada día, lo devuelto por forma de pago y por hora, el género devuelto al proveedor, el margen de aquel día, Fogón con lo vendido hoy, y «con IVA» o «sin IVA» en toda cifra de dinero.

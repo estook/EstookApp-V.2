@@ -428,10 +428,13 @@ export function MesaEnElPlano({
   const cuenta = mesa.cuenta;
   const retraso = cuenta?.retraso === true;
   const porQue = cuenta === null ? null : elPorQue(cuenta);
-  const como = comoSeVe(mesa.estado, retraso, porQue);
+  const enviando = cuenta?.enviando === true;
+  const suAspecto = comoSeVe(mesa.estado, retraso, porQue);
+  // «Enviando» (0215): su color de siempre, con el dibujo de enviar.
+  const como = enviando ? { ...suAspecto, icono: IconoEnviar } : suAspecto;
   // Late tres veces al marchar, al salir un plato o al acabar un pase (0163).
   const late = usarElLatido(
-    cuenta !== null && (mesa.estado === 'cocina' || mesa.estado === 'listo')
+    cuenta !== null && !enviando && (mesa.estado === 'cocina' || mesa.estado === 'listo')
       ? `${mesa.estado}:${laPalabra(mesa.estado, cuenta)}`
       : null,
   );
@@ -459,7 +462,8 @@ export function MesaEnElPlano({
       : comoVaLaMesa(mesa);
   const minutos = cuenta === null ? null : losMinutos(mesa.estado, cuenta);
   // Lo que lleva hecho la cocina, para la barra de debajo de «P1 · 2/4» (el boceto de Richi).
-  const hecho = cuenta === null || mesa.estado !== 'cocina' ? null : loHechoEnCocina(cuenta);
+  const hecho =
+    cuenta === null || enviando || mesa.estado !== 'cocina' ? null : loHechoEnCocina(cuenta);
   // El efectivo que espera en la caja (0145): se ve desde lejos, en la misma mesa.
   const enCaja = (cuenta?.pendientes ?? []).length > 0;
   const avisos = [

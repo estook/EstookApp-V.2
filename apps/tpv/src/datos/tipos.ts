@@ -94,6 +94,8 @@ export interface CuentaEnElPlano {
   readonly pidieronLaCuenta?: boolean;
   /** La cocina acaba de sacar algo: la campanita (0163). */
   readonly campana?: boolean;
+  /** **Algo suyo va de camino a la cocina** (0215): lo pone el aparato, no la API. */
+  readonly enviando?: boolean;
   /** El efectivo que espera en la caja (0145). Una API de antes no lo dice. */
   readonly pendientes?: readonly CobroPendienteEnLaMesa[];
   /**

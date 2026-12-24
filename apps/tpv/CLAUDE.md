@@ -7,6 +7,7 @@
 - **Los datos de la sala**, con TanStack Query y claves `['sala', …]`: el toque al segundo de la API las vuelve a leer en todos los aparatos. Las acciones pasan por `usarAcciones()`. La carta tiene su toque aparte (`logica/losToques.ts`).
 - **Sin internet sigue funcionando**: lo último leído se guarda en el aparato (`sinInternet/laCopia.ts`, se borra al desvincularlo) y lo que se hace va a la cola, en su orden. Una pantalla nueva decide qué hace sin internet. **Lo que ya pasó sube como pasó**, con su precio.
 - **Mandar y marchar van por detrás** (`envios/`, [0215](../../docs/decisiones/0215-mandar-y-marchar-al-momento.md)): lo que se haga en una mesa espera a lo que lleva de camino. Con `usarAcciones()` ya lo hace; con un cliente propio, `conLosEnviosDelante`.
+- **Sin datos, primero se mira si ha fallado**: `CargandoOFallo` (`inicio/`), nunca solo «Cargando» (0216).
 - **Las rutas van con `#`**: `irA`, `irALaMesa` y `laDireccion`, en `navegar.ts`.
 - **Por debajo de 1024 px cambia la pantalla** (la tablet de pie y el móvil): lo de la cabecera puede no verse. Se prueba en el escritorio y en el móvil.
 - **Dibujar no puede costar** ([0206](../../docs/decisiones/0206-el-tpv-se-dibuja-sin-tirones.md)): un panel no desenfoca lo de detrás, y lo que se mueve sin parar solo cambia `transform` y `opacity`.

@@ -34,7 +34,7 @@
 | **1** | Velocidad y capacidad  | Hecha (23-dic)                              | [Su informe](auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md)                   |
 | **2** | Seguridad              | Hecha (23-dic), con puntos por comprobar    | [Su informe](auditoria-2026-12-23-parte-2-seguridad.md)                               |
 | **3** | El dinero y las cifras | Hecha (24-dic), con puntos que decide Richi | [Su informe](auditoria-2026-12-24-parte-3-el-dinero-y-las-cifras.md)                  |
-| **4** | Un servicio de verdad  | Por hacer                                   | —                                                                                     |
+| **4** | Un servicio de verdad  | Hecha (24-dic), con puntos que decide Richi | [Su informe](auditoria-2026-12-24-parte-4-un-servicio-de-verdad.md)                   |
 | **5** | Legal, caídas y código | Por hacer                                   | —                                                                                     |
 | **6** | Informe final          | Por hacer                                   | —                                                                                     |
 
@@ -139,26 +139,28 @@ Con la cuenta hecha a mano. **Hecha el 24-dic**: qué falta en cada 🟡, en [su
 
 ## Parte 4 · Un servicio de verdad
 
+**Hecha el 24-dic**: cómo se probó cada punto y qué falta en cada 🟡, en [su informe](auditoria-2026-12-24-parte-4-un-servicio-de-verdad.md), apartados 2 y 6.
+
 | N.º  | Punto                                                                                                                                                             | Estado |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 4.1  | Mesas: mover, unir, separar y dividir                                                                                                                             | ⬜     |
-| 4.2  | Cambiar o quitar platos ya mandados; pases, tiempos, cocina y barra                                                                                               | ⬜     |
-| 4.3  | Dos camareros en la misma mesa                                                                                                                                    | ⬜     |
-| 4.4  | Recuperar comandas si la app se cierra                                                                                                                            | ⬜     |
-| 4.5  | Sin internet: la comunicación por la red local y todo lo que debe funcionar                                                                                       | ⬜     |
-| 4.6  | Lo pendiente se guarda aunque se reinicie el aparato, y sube solo sin perder ni repetir                                                                           | ⬜     |
-| 4.7  | Internet lento o que va y viene, conflictos, apagón y reinicio del router                                                                                         | ⬜     |
-| 4.8  | Que se vea qué está hecho, pendiente o fallido                                                                                                                    | ⬜     |
-| 4.9  | Impresoras, cajones, comanderos y tablets: desconectar y volver a conectar                                                                                        | ⬜     |
-| 4.10 | Uber Eats, Glovo y para llevar: pedidos, modificadores, descuentos, promociones, cancelaciones y comisiones. Lo que espere a Uber o a Glovo, dicho como pendiente | ⬜     |
-| 4.11 | Fogón: datos reales del local, sin cifras inventadas y sin mezclar negocios                                                                                       | ⬜     |
-| 4.12 | Fogón: límites por plan, coste por cliente, qué hace si se cae el proveedor y confirmación antes de cambiar algo importante                                       | ⬜     |
-| 4.13 | Todos los botones hacen algo; nada a medias ni simulado                                                                                                           | ⬜     |
-| 4.14 | Doble pulsación, acciones sin querer, mensajes de error, cargas y confirmaciones                                                                                  | ⬜     |
-| 4.15 | Móvil, tablet y ordenador; coherencia visual                                                                                                                      | ⬜     |
-| 4.16 | Pasos de más para camareros, cocineros y gerentes                                                                                                                 | ⬜     |
-| 4.17 | El alta de un restaurante nuevo                                                                                                                                   | ⬜     |
-| 4.18 | Que el fallo de un módulo no bloquee el resto                                                                                                                     | ⬜     |
+| 4.1  | Mesas: mover, unir, separar y dividir                                                                                                                             | ✅     |
+| 4.2  | Cambiar o quitar platos ya mandados; pases, tiempos, cocina y barra                                                                                               | ✅     |
+| 4.3  | Dos camareros en la misma mesa                                                                                                                                    | ✅     |
+| 4.4  | Recuperar comandas si la app se cierra                                                                                                                            | ✅     |
+| 4.5  | Sin internet: la comunicación por la red local y todo lo que debe funcionar                                                                                       | 🟡     |
+| 4.6  | Lo pendiente se guarda aunque se reinicie el aparato, y sube solo sin perder ni repetir                                                                           | ✅     |
+| 4.7  | Internet lento o que va y viene, conflictos, apagón y reinicio del router                                                                                         | 🟡     |
+| 4.8  | Que se vea qué está hecho, pendiente o fallido                                                                                                                    | ✅     |
+| 4.9  | Impresoras, cajones, comanderos y tablets: desconectar y volver a conectar                                                                                        | 🟡     |
+| 4.10 | Uber Eats, Glovo y para llevar: pedidos, modificadores, descuentos, promociones, cancelaciones y comisiones. Lo que espere a Uber o a Glovo, dicho como pendiente | 🟡     |
+| 4.11 | Fogón: datos reales del local, sin cifras inventadas y sin mezclar negocios                                                                                       | 🟡     |
+| 4.12 | Fogón: límites por plan, coste por cliente, qué hace si se cae el proveedor y confirmación antes de cambiar algo importante                                       | ✅     |
+| 4.13 | Todos los botones hacen algo; nada a medias ni simulado                                                                                                           | ✅     |
+| 4.14 | Doble pulsación, acciones sin querer, mensajes de error, cargas y confirmaciones                                                                                  | ✅     |
+| 4.15 | Móvil, tablet y ordenador; coherencia visual                                                                                                                      | ✅     |
+| 4.16 | Pasos de más para camareros, cocineros y gerentes                                                                                                                 | 🟡     |
+| 4.17 | El alta de un restaurante nuevo                                                                                                                                   | ✅     |
+| 4.18 | Que el fallo de un módulo no bloquee el resto                                                                                                                     | ✅     |
 
 ## Parte 5 · Legal, caídas y código
 

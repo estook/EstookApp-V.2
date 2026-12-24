@@ -1781,3 +1781,10 @@
      siempre no podían verlo, porque su base atiende de uno en uno. **Lo que se hace a la vez en una mesa la toma antes de mirarla**, y se prueba en GitHub con dos aparatos de verdad (`pnpm bd:envios`, 0215).
 382. **Lo que va por detrás lo tienen que esperar los demás, no quien toca.** Quitar una espera es fácil; lo difícil es que nadie adelante a lo que va de camino: cobrar, liberar, cerrar el turno, entrar otro. **Al pasar
      algo a segundo plano se busca todo lo que contaba con que ya hubiera acabado** (0215).
+383. **Contar intentos no es contar tiempo.** «Cinco intentos» parecían cinco minutos, y con prisa eran segundos: cada comanda nueva volvía a probar con todas. **Lo que no se puede perder se deja por la hora, no por las
+     veces**, y si un aviso promete que saldrá solo, una prueba lo comprueba (0216).
+384. **Al recortar un texto, lo importante va fuera del recorte.** La alergia iba al final de la nota, y con muchos extras era lo primero que se perdía. **Primero se aparta lo que no puede faltar, y se corta lo demás**, con
+     «…» para que se vea (0216).
+385. **Un servicio al azar encuentra lo que nadie prueba.** Juntar una mesa con un pase fuera no estaba en ninguna lista. **Hacer cosas al azar y después repasar las cuentas** (cada plato una vez en papel, nada cobrado dos
+     veces) da con lo que falta entre dos pantallas que por separado van bien (0216).
+386. **«No hay datos» puede ser «ha fallado».** Doce pantallas se quedaban cargando y una decía «La carta está vacía», y no lo estaba. **Una pantalla sin datos mira si hubo un fallo antes de decir nada** (0216).

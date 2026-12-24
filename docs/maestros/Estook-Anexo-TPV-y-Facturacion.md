@@ -820,7 +820,7 @@ La puesta en marcha pregunta qué tiene, no qué le vendemos:
 
 **Reintentos.** Un trabajo `entregado` que no se confirma en un tiempo razonable vuelve a `pendiente`, con un límite de intentos para no imprimir la misma comanda quince veces.
 
-**Si una impresora no responde**, a los 10 segundos el trabajo sale por **su impresora de reserva**, si la tiene (la de la caja, por ejemplo), y la sala lo ve en una franja en todos los aparatos; la caja suena. Es lo que Toast llama la impresora de respaldo (0119).
+**Si una impresora no responde**, a los 10 segundos el trabajo sale por **su impresora de reserva**, si la tiene (la de la caja, por ejemplo), y la sala lo ve en una franja en todos los aparatos; la caja suena. Es lo que Toast llama la impresora de respaldo (0119). **Una comanda se sigue probando durante tres horas** ([0216](../decisiones/0216-un-servicio-de-verdad.md)): al encender la impresora, sale; la de anoche no sale por la mañana.
 
 **Pantalla, papel o las dos.** La cocina y la barra eligen dónde sale lo suyo (Ajustes del TPV › Cocina y barra). **Con las dos**, el papel lleva lo nuevo, lo marchado, lo anulado y lo que vuelve; tachar sigue en la pantalla. **Sin pantalla de cocina**, marchar va directo, sin el aviso de que lo de antes aún no ha salido: nadie tacha.
 

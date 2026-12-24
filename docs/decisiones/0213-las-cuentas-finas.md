@@ -17,7 +17,7 @@ Sale de las doce cosas que decidía Richi en [la parte 3 de la auditoría a fond
 - **L · Lo devuelto resta en la hora en que se vendió.**
 - **G · Una mesa que paga a partes se queda como estaba**: el Panel la cuenta al acabar de pagar.
 
-**A y C, con su maqueta** ([cobrar sin esperar y anular](../maquetas/cobrar-sin-esperar-y-anular.html)) y sin código hasta el sí de Richi: la pantalla libre en cuanto se guarda el cobro, y al anular un ticket, su dinero restado de la caja.
+**A y C, en la [0214](0214-el-ticket-nada-mas-cobrar.md)**: el ticket nada más cobrar, y al anular uno, su dinero restado de la caja. Más sencillas que en [su maqueta](../maquetas/cobrar-sin-esperar-y-anular.html).
 
 ## 2 · Dónde vive
 

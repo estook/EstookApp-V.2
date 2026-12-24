@@ -26,6 +26,7 @@ import {
   lasReferencias,
   lasSenalesConSusLineas,
   losDocumentos,
+  oTarde,
   prepararUnDocumento,
   SIN_HISTORIA,
   type ElDocumento,
@@ -83,6 +84,12 @@ export interface ElClienteComprobado {
 const limpiar = (identificador: string) => identificador.replace(/\s+/g, '').toUpperCase();
 
 /**
+ * **Lo que espera un cliente a que se compruebe su NIF, como mucho** (0214). Eran hasta veinte segundos
+ * con él delante. Si no contesta a tiempo se hace igual, como ya se hacía cuando no contestaba.
+ */
+const ESPERA_DEL_NIF_MS = 5_000;
+
+/**
  * **Lo que Hacienda rechazaría, antes de numerar** (Anexo 5.3): un rechazo de Verifacti gasta un
  * número (0136). Sin conexión con Verifacti no se para: la factura sale igual y lo termina el reloj.
  */
@@ -99,7 +106,10 @@ export async function comprobarElCliente(
   if (c.clase === 'de_fuera') {
     if (c.id_tipo !== '02' || verifacti === null) return { vale: true, dice: null, nombre: null };
     try {
-      const censo = await verifacti.comprobarIva((c.codigo_pais ?? '').toUpperCase(), numero);
+      const censo = await oTarde(
+        verifacti.comprobarIva((c.codigo_pais ?? '').toUpperCase(), numero),
+        ESPERA_DEL_NIF_MS,
+      );
       if (censo === 'no') {
         return {
           vale: false,
@@ -130,10 +140,12 @@ export async function comprobarElCliente(
   }
   if (verifacti === null) return { vale: true, dice: null, nombre: null };
   try {
-    const dice = await verifacti.comprobarNif(
-      forma.nif,
-      c.nombre.trim() === '' ? null : c.nombre.trim(),
+    const dice = await oTarde(
+      verifacti.comprobarNif(forma.nif, c.nombre.trim() === '' ? null : c.nombre.trim()),
+      ESPERA_DEL_NIF_MS,
     );
+    // Tarda demasiado: se hace igual, como cuando no contesta.
+    if (dice === 'tarde') return { vale: true, dice: null, nombre: null };
     const enHacienda = leerElResultado(dice.resultado);
     if (enHacienda === 'identificado' || enHacienda === 'parecido') {
       return { vale: true, dice: `En Hacienda: ${dice.nombre ?? forma.nif}`, nombre: dice.nombre };

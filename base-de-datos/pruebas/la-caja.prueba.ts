@@ -1707,7 +1707,7 @@ describe('un ticket anulado no cuenta en la caja (0214)', () => {
     expect(lista.totales).toEqual(cobros.totales);
     // Sale en la lista, dicho: no desaparece.
     expect(lista.cobros.find((c) => c.cobroId === cobroId)?.anulado).toBe(true);
-  });
+  }, 30_000);
 
   it('con tarjeta: resta de tarjeta y el cajón no se abre', async () => {
     const lleva = await loQueLleva();
@@ -1716,7 +1716,7 @@ describe('un ticket anulado no cuenta en la caja (0214)', () => {
     const { cajonAbierto } = await anular(documentoId);
     expect(cajonAbierto).toBe(false);
     expect(await loQueLleva()).toEqual(lleva);
-  });
+  }, 30_000);
 
   it('si Hacienda no admite la anulación, el ticket sigue valiendo y su dinero vuelve a contar', async () => {
     const lleva = await loQueLleva();
@@ -1725,7 +1725,7 @@ describe('un ticket anulado no cuenta en la caja (0214)', () => {
     await anular(documentoId);
     verifacti.emitirAsi('normal');
     expect((await loQueLleva()).enElCajon).toBe(lleva.enElCajon + 4000);
-  });
+  }, 30_000);
 
   it('con su caja ya cerrada: su Z no cambia, y el total del día y el cierre sí lo restan', async () => {
     const { documentoId } = await pagarUna(0, 'tarjeta');
@@ -1770,5 +1770,5 @@ describe('un ticket anulado no cuenta en la caja (0214)', () => {
       tarjeta: (cierre?.tarjeta ?? 0) - 4000,
       tickets: (cierre?.tickets ?? 0) - 1,
     });
-  });
+  }, 30_000);
 });

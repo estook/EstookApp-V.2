@@ -3884,6 +3884,10 @@ _23 de diciembre de 2026._ **La caja de centro, con permiso** ([0211](decisiones
 
 _24 de diciembre de 2026._ **Las cifras dicen lo mismo en todas partes** ([0212](decisiones/0212-lo-vendido-es-lo-cobrado.md), [el informe](auditorias/auditoria-2026-12-24-parte-3-el-dinero-y-las-cifras.md), **migración 0184** y con la API). Con la cuenta hecha a mano, dieciocho fallos: descuentos, devoluciones, facturas, mesas en varios tickets, la madrugada, el cierre y dos de Stripe.
 
+### La auditoría a fondo · Parte 3 · El ticket, nada más cobrar
+
+_24 de diciembre de 2026._ **Lo pidió Richi al ver la maqueta** ([0214](decisiones/0214-el-ticket-nada-mas-cobrar.md), con la API). El ticket tardaba hasta un minuto porque la caja recibía el aviso antes de que el papel estuviera en su cola. Ahora sale solo en cuanto Verifacti da el QR, con el justificante a los tres segundos como tope; cobrar, marcar «Listo» y dejar un aviso ya no esperan a nadie de fuera; una mesa pagada saca su ticket desde la comanda; y anular un ticket quita su dinero de la caja.
+
 ### La auditoría a fondo · Parte 3 · Las cuentas finas
 
 _24 de diciembre de 2026._ **Lo que decidió Richi de la parte 3** ([0213](decisiones/0213-las-cuentas-finas.md), **migración 0185** y con la API). El turno sin cerrar, el sueldo de cada día, lo devuelto por forma de pago y por hora, el género devuelto al proveedor, el margen de aquel día, Fogón con lo vendido hoy, y «con IVA» o «sin IVA» en toda cifra de dinero.

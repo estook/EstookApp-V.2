@@ -56,6 +56,14 @@ async function entrarEnEstook(page: Page, correo: string): Promise<void> {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 });
 }
 
+/** Vuelve a la sala de la caja con su PIN: lo que ha cambiado por la API se lee al entrar. */
+async function entrarEnLaCajaOtraVez(page: Page, pin: string): Promise<void> {
+  await abrirSinQueSeCaiga(page, TPV);
+  await expect(page.getByText(LA_PUERTA).first()).toBeVisible({ timeout: 15_000 });
+  await page.keyboard.type(pin);
+  await verLasMesas(page);
+}
+
 test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», cerrarla y verla en Estook', async ({
   page,
   request,
@@ -490,6 +498,7 @@ test('cobrar en la mesa: el comandero cobra con tarjeta y deja el efectivo, y la
     { nombre: 'Salón' },
   );
   const cuentas: string[] = [];
+  const mesas: string[] = [];
   for (const x of [60, 300, 540]) {
     const { mesaId } = await ejecutarEnLaApi<{ mesaId: string }>(request, enLaCaja, 'crear_mesa', {
       zona_id: zonaId,
@@ -512,6 +521,7 @@ test('cobrar en la mesa: el comandero cobra con tarjeta y deja el efectivo, y la
     // Y ya han comido (0170): con algo por servir, la mesa no se libera al cobrarla.
     await laMesaHaComido(request, enLaCaja, cuenta);
     cuentas.push(cuenta);
+    mesas.push(mesaId);
   }
   // El local libera la mesa al cobrar (0170: desmarcado de fábrica).
   await liberarAlCobrar(request, enLaCaja);
@@ -659,4 +669,52 @@ test('cobrar en la mesa: el comandero cobra con tarjeta y deja el efectivo, y la
   await expect(page.getByRole('button', { name: /^Mesa 3: Libre/ })).toBeVisible({
     timeout: 15_000,
   });
+
+  // ── **El ticket, a mano desde la mesa** (0214): pagada y sin liberar, el botón de imprimir lo saca ──
+  const otraVez = await enElAparato(request, caja.llave, pin);
+  await ejecutarEnLaApi(request, otraVez, 'guardar_impresora', {
+    nombre: 'Caja',
+    modelo: 'Epson TM-T20III',
+    direccion: '192.168.77.31:9100',
+    imprime: ['caja'],
+    tiene_cajon: true,
+  });
+  const pagada = crypto.randomUUID();
+  await ejecutarEnLaApi(request, otraVez, 'abrir_mesa', {
+    cuenta_id: pagada,
+    mesa_id: mesas[2],
+    personas: 2,
+  });
+  await ejecutarEnLaApi(request, otraVez, 'mandar_a_cocina', {
+    cuenta_id: pagada,
+    platos: [{ id: crypto.randomUUID(), plato_id: entrecot, pase: 1, cantidad: 2 }],
+  });
+  await ejecutarEnLaApi(request, otraVez, 'cobrar', {
+    cobro_id: crypto.randomUUID(),
+    cuenta_id: pagada,
+    que: 'toda',
+    importe: 4000,
+    liberar: false,
+    pagos: [{ forma: 'tarjeta', importe: 4000 }],
+  });
+  await entrarEnLaCajaOtraVez(page, pin);
+  await page.getByRole('button', { name: /^Mesa 3: (?!Libre)/ }).click({ timeout: 15_000 });
+  const laMesa = page.getByRole('dialog', { name: 'Mesa 3' });
+  await laMesa.getByRole('button', { name: 'Imprimir el ticket' }).click({ timeout: 15_000 });
+  await expect(laMesa.getByRole('status')).toHaveText(
+    'El ticket sale por la impresora, marcado «COPIA».',
+    { timeout: 15_000 },
+  );
+  await foto(page, '28-el-ticket-desde-la-mesa');
+  // Y dentro de la comanda, el mismo botón en el mismo sitio.
+  await laMesa.getByRole('button', { name: 'Pedir' }).click();
+  const verLaCuenta = page.getByRole('button', { name: /^Ver el pedido/ });
+  const elTicket = page.getByRole('button', { name: 'Imprimir el ticket' });
+  await expect(elTicket.or(verLaCuenta).first()).toBeVisible({ timeout: 15_000 });
+  if (await verLaCuenta.isVisible()) await verLaCuenta.click();
+  await elTicket.click();
+  await expect(page.getByText('El ticket sale por la impresora, marcado «COPIA».')).toBeVisible({
+    timeout: 15_000,
+  });
+  await foto(page, '29-el-ticket-desde-la-comanda');
 });

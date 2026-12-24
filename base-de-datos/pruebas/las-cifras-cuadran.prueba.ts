@@ -9,6 +9,8 @@ import { dondeEsLaUna, levantarUnBar, type UnBar } from './un-bar-que-cobra.ts';
  * va escrita al lado. Las cifras de la carta, en `un-bar-que-cobra.ts`.
  */
 let bar: UnBar;
+/** La hora del reloj a la que empezó el bar de cada caso. */
+let empezo = 0;
 
 const EMPRESA = {
   clase: 'empresa',
@@ -51,7 +53,12 @@ async function lasCifras() {
     canales: suma(panel.canales.map((c) => c.ventas)),
     ticketMedio: panel.tickets.medio,
     servicio: servicio.cifras.ventas.ahora,
-    porHoras: suma(porDentro.porHora.map((h) => h.ahora)),
+    // Lo devuelto resta en la hora en que se devuelve, sin bajar de cero: si el caso cruza una hora en
+    // punto, la suma no tiene por qué dar el total, y no se compara.
+    porHoras:
+      bar.ahora().getUTCHours() === empezo
+        ? suma(porDentro.porHora.map((h) => h.ahora))
+        : panel.ventas.hoy,
     porProducto: porProducto.ventas,
     coste: porProducto.coste,
     empleados: suma(empleados.personas.map((p) => p.ventas)),
@@ -118,6 +125,7 @@ async function losCierres() {
 const conUnBar = (zonaHoraria?: string) => {
   beforeAll(async () => {
     bar = await levantarUnBar(zonaHoraria === undefined ? {} : { zonaHoraria });
+    empezo = bar.ahora().getUTCHours();
   }, 240_000);
   afterAll(async () => {
     await bar.base.cerrar();
@@ -381,5 +389,85 @@ describe('en la mesa y para llevar, con dos tipos de IVA, a la una de la madruga
     // 22,00/1,10 + 24,20/1,21 + 11,00/1,10 = 20 + 20 + 10. De género, 3 × 2 + 2 × 5.
     expect(await lasCifras()).toEqual(cuadran(5000, 5720, 1600, 2));
     expect([await bar.hay('Carne'), await bar.hay('Vino')]).toEqual([9_400, 48]);
+  }, 120_000);
+});
+
+describe('lo que se repite, lo que se cambia y lo que se anula', () => {
+  conUnBar();
+
+  it('un cobro repetido dice el cambio y la propina de entonces: 30 − 22 − 3 = 5 €, las dos veces', async () => {
+    const mesa = await bar.pedir('mesa', [{ plato: 'Hamburguesa', cantidad: 2 }]);
+    const pedido = {
+      cobro_id: crypto.randomUUID(),
+      importe: 2200,
+      pagos: [{ forma: 'efectivo', importe: 2200, entregado: 3000 }],
+      propina: 300,
+    };
+    const primero = await bar.cobrar(mesa, pedido);
+    const repetido = await bar.cobrar(mesa, pedido);
+    expect(primero).toMatchObject({ cambio: 500, propina: 300, yaEstaba: false });
+    expect(repetido).toMatchObject({ cambio: 500, propina: 300, yaEstaba: true });
+    expect(repetido.documentoId).toBe(primero.documentoId);
+    expect(await lasCifras()).toEqual(cuadran(2000, 2200, 400));
+  }, 120_000);
+
+  it('una devolución que Hacienda rechaza deja de restar, y hecha otra vez resta una sola', async () => {
+    const mesa = await bar.pedir('mesa', [{ plato: 'Hamburguesa', cantidad: 2 }]);
+    const [cliente] = await bar.comoDuena<{ id: string }>(
+      `with c as (
+         insert into estook.cliente_del_local (organizacion_id, local_id, cifras, nombre, telefono)
+         select organizacion_id, id, '600000000', 'Cliente de ejemplo', '600000000'
+           from estook.local where id = $1 returning id, organizacion_id
+       ), r as (
+         insert into estook.reserva (id, organizacion_id, local_id, cliente_id, dia, hora, empieza, acaba,
+                                     nombre, telefono, comensales)
+         select gen_random_uuid(), organizacion_id, $1, id, current_date, '14:00', now(), now() + interval '1 hour',
+                'Cliente de ejemplo', '600000000', 2 from c returning id
+       ), m as (
+         update estook.cuenta set reserva_id = (select id from r) where id = $2
+       ) select id::text as id from c`,
+      [bar.local, mesa],
+    );
+    const loQueGasta = async () =>
+      (
+        await bar.leer<{ gastoMedioPorPersona: number }>('la_ficha_del_cliente', {
+          cliente_id: cliente?.id ?? '',
+        })
+      ).gastoMedioPorPersona;
+    const ticket = await bar.cobrar(mesa, { importe: 2200 });
+    // La mesa pagada se queda hasta que se levanta (0140): entonces cuenta como visita.
+    await bar.hacerEnLaCaja('liberar_mesa', { cuenta_id: mesa, con_lo_pendiente: 'sigue' });
+    const devolucion = await bar.devolver(ticket.documentoId, 'Hamburguesa', 1, 'mal_hecho');
+    await bar.enEstook();
+    expect(await loQueGasta()).toBe(550);
+    await bar.haciendaDiceQueNo(devolucion);
+    await bar.enEstook();
+    expect(await loQueGasta()).toBe(1100);
+    const { totales } = await bar.leer<{ totales: { total: number; devuelto: number } }>(
+      'los_cobros',
+      { dias: '1' },
+    );
+    expect(totales).toMatchObject({ total: 4400, devuelto: 0 });
+    await bar.hacer('corregir_lo_rechazado', { documento_id: devolucion });
+    expect(await loQueGasta()).toBe(550);
+    expect(await lasCifras()).toEqual(cuadran(3000, 3300, 800, 2));
+  }, 120_000);
+
+  it('se cambia la forma de pago de un ticket rechazado y hecho otra vez', async () => {
+    const mesa = await bar.pedir('mesa', [{ plato: 'Hamburguesa' }]);
+    const ticket = await bar.cobrar(mesa, { importe: 1100, forma: 'efectivo' });
+    await bar.haciendaDiceQueNo(ticket.documentoId);
+    await bar.enEstook();
+    const nuevo = await bar.hacer<{ documentoId: string }>('corregir_lo_rechazado', {
+      documento_id: ticket.documentoId,
+    });
+    expect(
+      await bar.hacerEnLaCaja('cambiar_la_forma_de_pago', {
+        cambio_id: crypto.randomUUID(),
+        documento_id: nuevo.documentoId,
+        a: 'tarjeta',
+        motivo: 'se_marco_mal',
+      }),
+    ).toMatchObject({ de: 'efectivo', a: 'tarjeta', importe: 1100 });
   }, 120_000);
 });

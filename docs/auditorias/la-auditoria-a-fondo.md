@@ -28,15 +28,15 @@
 
 ## Las seis partes
 
-| Parte | Qué                    | Cómo está                                | Informe                                                                               |
-| ----- | ---------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------- |
-| **0** | La preparación         | Hecha                                    | [El de la parte 1](auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), apartado 8 |
-| **1** | Velocidad y capacidad  | Hecha (23-dic)                           | [Su informe](auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md)                   |
-| **2** | Seguridad              | Hecha (23-dic), con puntos por comprobar | [Su informe](auditoria-2026-12-23-parte-2-seguridad.md)                               |
-| **3** | El dinero y las cifras | Por hacer                                | —                                                                                     |
-| **4** | Un servicio de verdad  | Por hacer                                | —                                                                                     |
-| **5** | Legal, caídas y código | Por hacer                                | —                                                                                     |
-| **6** | Informe final          | Por hacer                                | —                                                                                     |
+| Parte | Qué                    | Cómo está                                   | Informe                                                                               |
+| ----- | ---------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **0** | La preparación         | Hecha                                       | [El de la parte 1](auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), apartado 8 |
+| **1** | Velocidad y capacidad  | Hecha (23-dic)                              | [Su informe](auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md)                   |
+| **2** | Seguridad              | Hecha (23-dic), con puntos por comprobar    | [Su informe](auditoria-2026-12-23-parte-2-seguridad.md)                               |
+| **3** | El dinero y las cifras | Hecha (24-dic), con puntos que decide Richi | [Su informe](auditoria-2026-12-24-parte-3-el-dinero-y-las-cifras.md)                  |
+| **4** | Un servicio de verdad  | Por hacer                                   | —                                                                                     |
+| **5** | Legal, caídas y código | Por hacer                                   | —                                                                                     |
+| **6** | Informe final          | Por hacer                                   | —                                                                                     |
 
 ## Parte 0 · La preparación
 
@@ -113,28 +113,28 @@ Pensando como un atacante, contra la API de pruebas o una copia aparte. **Lo que
 
 ## Parte 3 · El dinero y las cifras
 
-Con la cuenta hecha a mano.
+Con la cuenta hecha a mano. **Hecha el 24-dic**: qué falta en cada 🟡, en [su informe](auditoria-2026-12-24-parte-3-el-dinero-y-las-cifras.md), apartado 2.
 
 | N.º  | Punto                                                                                                                                                                       | Estado |
 | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 3.1  | Stripe, en modo de prueba: altas, bajas, renovaciones y cambios de plan                                                                                                     | ⬜     |
-| 3.2  | Stripe: pagos rechazados, caducados, pendientes y duplicados; webhooks y conciliación                                                                                       | ⬜     |
-| 3.3  | Cobros del TPV: efectivo, mixtos, parciales, divididos y propinas                                                                                                           | ⬜     |
-| 3.4  | Cobros del TPV: descuentos y devoluciones totales y parciales                                                                                                               | ⬜     |
-| 3.5  | Sin cobros dobles; y qué pasa si se cobra y la app se cierra antes de registrarlo                                                                                           | ⬜     |
+| 3.1  | Stripe, en modo de prueba: altas, bajas, renovaciones y cambios de plan                                                                                                     | 🟡     |
+| 3.2  | Stripe: pagos rechazados, caducados, pendientes y duplicados; webhooks y conciliación                                                                                       | 🟡     |
+| 3.3  | Cobros del TPV: efectivo, mixtos, parciales, divididos y propinas                                                                                                           | ✅     |
+| 3.4  | Cobros del TPV: descuentos y devoluciones totales y parciales                                                                                                               | ✅     |
+| 3.5  | Sin cobros dobles; y qué pasa si se cobra y la app se cierra antes de registrarlo                                                                                           | ✅     |
 | 3.6  | Tap to Pay: se revisa cuando exista                                                                                                                                         | ➖     |
-| 3.7  | Caja: apertura, cierre, arqueo, cajas abiertas varios días y jornadas que pasan de medianoche                                                                               | ⬜     |
-| 3.8  | Tickets y facturas: numeración, simplificadas, completas, rectificativas, QR, y con y sin envío a VeriFactu                                                                 | ⬜     |
-| 3.9  | El IVA por producto, en el local, para llevar y a domicilio                                                                                                                 | ⬜     |
-| 3.10 | **Almacén: todo lo vendido descuenta igual**, en el local, para llevar, por Uber y por Glovo. El chuletón es el mismo producto se venda por donde se venda                  | ⬜     |
-| 3.11 | Almacén: modificadores, extras e ingredientes compartidos                                                                                                                   | ⬜     |
-| 3.12 | Almacén: cancelaciones (hecho o sin hacer), mermas, rendimientos, inventarios y conversión de unidades                                                                      | ⬜     |
-| 3.13 | Escandallos y costes tras una compra nueva; histórico de precios                                                                                                            | ⬜     |
-| 3.14 | Cambiar un precio, un escandallo o un empleado no altera lo pasado                                                                                                          | ⬜     |
-| 3.15 | Ventas brutas, netas, descuentos, comisiones, márgenes, food cost, coste de personal, ticket medio e impuestos: los mismos números en Panel, Servicio, Negocio, TPV y Fogón | ⬜     |
-| 3.16 | Redondeos, fechas y zonas horarias                                                                                                                                          | ⬜     |
-| 3.17 | Nada duplicado ni huérfano                                                                                                                                                  | ⬜     |
-| 3.18 | Empleados: fichajes, turnos, vacaciones, horas y coste                                                                                                                      | ⬜     |
+| 3.7  | Caja: apertura, cierre, arqueo, cajas abiertas varios días y jornadas que pasan de medianoche                                                                               | ✅     |
+| 3.8  | Tickets y facturas: numeración, simplificadas, completas, rectificativas, QR, y con y sin envío a VeriFactu                                                                 | ✅     |
+| 3.9  | El IVA por producto, en el local, para llevar y a domicilio                                                                                                                 | ✅     |
+| 3.10 | **Almacén: todo lo vendido descuenta igual**, en el local, para llevar, por Uber y por Glovo. El chuletón es el mismo producto se venda por donde se venda                  | 🟡     |
+| 3.11 | Almacén: modificadores, extras e ingredientes compartidos                                                                                                                   | ✅     |
+| 3.12 | Almacén: cancelaciones (hecho o sin hacer), mermas, rendimientos, inventarios y conversión de unidades                                                                      | ✅     |
+| 3.13 | Escandallos y costes tras una compra nueva; histórico de precios                                                                                                            | ✅     |
+| 3.14 | Cambiar un precio, un escandallo o un empleado no altera lo pasado                                                                                                          | 🟡     |
+| 3.15 | Ventas brutas, netas, descuentos, comisiones, márgenes, food cost, coste de personal, ticket medio e impuestos: los mismos números en Panel, Servicio, Negocio, TPV y Fogón | 🟡     |
+| 3.16 | Redondeos, fechas y zonas horarias                                                                                                                                          | ✅     |
+| 3.17 | Nada duplicado ni huérfano                                                                                                                                                  | ✅     |
+| 3.18 | Empleados: fichajes, turnos, vacaciones, horas y coste                                                                                                                      | 🟡     |
 | 3.19 | **Ya conocido**: un fichaje sin cerrar sigue sumando horas (0204, apartado 7). Se propone cómo arreglarlo y se espera el visto bueno de Richi                               | ❌     |
 
 ## Parte 4 · Un servicio de verdad

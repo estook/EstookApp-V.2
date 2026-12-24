@@ -1764,3 +1764,8 @@
      quién fue, y lo mira la base (0211).
 373. **Sumar días no es sumar horas.** La prueba de las vacaciones ponía «dentro de 96 días» con 96 veces 24 horas: entre las 23:00 y las 24:00, el cambio de hora de marzo le daba un día de más, y GitHub
      salía en rojo solo a esa hora (23-dic). **Una fecha se cuenta desde el mediodía de su día**, y en las pruebas de pantalla, con `elDia` (`pruebas/e2e/el-dia.ts`), en un solo sitio.
+374. **Una cifra que sale en varias pantallas se comprueba en todas a la vez, y con el caso raro.** Cada una tenía su prueba y todas pasaban; juntas, con un descuento o una devolución, decían cosas
+     distintas. **Una prueba compara todas con la cuenta a mano** (`las-cifras-cuadran.prueba.ts`), y una pantalla nueva con dinero entra en ella (0212).
+375. **La fecha de un documento no es la jornada.** El ticket de la una lleva la fecha de hoy y es del servicio de ayer. **Al cruzar tickets con ventas, los dos por jornada** (0212).
+376. **Una copia que no se ha comprobado no es una copia.** Al poner un momento el código de antes para ver fallar una prueba, la copia no se había hecho (`tar` no entiende `C:`) y la orden siguió: hubo que
+     rehacerlo paso a paso (24-dic). **Antes de quitar nada, se guarda en su rama con un commit**, y toda orden que sustituye ficheros se para al primer fallo.

@@ -1,4 +1,9 @@
-import { comoSeLeenLasHoras, comoSeLlamaElDia, loQueCuesta, type Retribucion } from './equipo.ts';
+import {
+  comoSeLeenLasHoras,
+  comoSeLlamaElDia,
+  loQueCuestanSusDias,
+  type SueldoConFechas,
+} from './equipo.ts';
 import { centimos, entreFactor } from './dinero.ts';
 import { fechaEnLetra, plural } from './textos.ts';
 import { diaDeLaSemana, diasEntre, masDias, type FechaOperativa } from './tiempo.ts';
@@ -296,23 +301,25 @@ export interface CosteDelHorario {
 /**
  * Lo que cuesta la semana. **Una hora extra cuesta lo mismo que una normal** mientras
  * nadie diga otra cosa (h-horarios, punto 7), y quien no tiene sueldo puesto no suma
- * nada: se cuenta aparte, para decir cuántos faltan.
+ * nada: se cuenta aparte, para decir cuántos faltan. **Cada día, con el sueldo de ese día** (0213).
  */
 export function costeDelHorario(
   turnos: readonly TurnoDelHorario[],
-  retribuciones: ReadonlyMap<string, Retribucion | null>,
+  sueldos: ReadonlyMap<string, readonly SueldoConFechas[]>,
 ): CosteDelHorario {
-  const minutosDe = new Map<string, number>();
+  const diasDe = new Map<string, { fecha: string; segundos: number }[]>();
   for (const t of turnos) {
-    const cuanto = minutosDeTrabajo(t);
-    if (cuanto > 0) minutosDe.set(t.personaId, (minutosDe.get(t.personaId) ?? 0) + cuanto);
+    const segundos = minutosDeTrabajo(t) * 60;
+    if (segundos <= 0) continue;
+    const suyos = diasDe.get(t.personaId) ?? [];
+    suyos.push({ fecha: t.dia, segundos });
+    diasDe.set(t.personaId, suyos);
   }
   const porPersona = new Map<string, number>();
   const sinSueldo: string[] = [];
   let totalCentimos = 0;
-  for (const [personaId, cuanto] of minutosDe) {
-    const retribucion = retribuciones.get(personaId) ?? null;
-    const coste = retribucion === null ? null : loQueCuesta(cuanto, retribucion);
+  for (const [personaId, dias] of diasDe) {
+    const coste = loQueCuestanSusDias(dias, sueldos.get(personaId) ?? []);
     if (coste === null) {
       sinSueldo.push(personaId);
       continue;

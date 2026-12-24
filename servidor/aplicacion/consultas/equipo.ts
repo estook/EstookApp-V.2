@@ -8,9 +8,9 @@ import {
   horaDeCorte,
   jornadaDe,
   llegoTarde,
-  loQueCuesta,
+  loQueCuestanSusDias,
   masDias,
-  type Retribucion,
+  type SueldoConFechas,
 } from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { comoLista } from '../listas.ts';
@@ -681,8 +681,8 @@ export const resumenDelEquipo = consulta<EntradaResumenDelEquipo, SalidaResumenD
              and f.fecha_operativa >= ${desde}::date
              and f.fecha_operativa <= ${hasta}::date
         ) t on true
-        -- La retribución **vigente al final del periodo**, no la de hoy: un
-        -- resumen de marzo tiene que costar lo que costaba en marzo.
+        -- La retribución **vigente al final del periodo**, no la de hoy: es la que se
+        -- enseña como «la hora». Lo que cuestan sus horas va día a día (0213).
         left join lateral (
           select re.forma, re.importe_centimos, re.horas_semanales
             from estook.retribucion re
@@ -721,6 +721,24 @@ export const resumenDelEquipo = consulta<EntradaResumenDelEquipo, SalidaResumenD
       retrasosDe.set(entrada.personaId, antes + (esUnRetrasoQueCuenta(entrada, margen) ? 1 : 0));
     }
 
+    // **Lo que cuesta, cada día con el sueldo de ese día** (0213), y las mismas horas que las cifras.
+    const diasDe = new Map<string, HorasDeUnDia[]>();
+    let sueldos: ReadonlyMap<string, readonly SueldoConFechas[]> = new Map();
+    if (puedeVerCostes) {
+      for (const h of await lasHorasDelEquipo(contexto, localId, desde, hasta)) {
+        const suyos = diasDe.get(h.personaId) ?? [];
+        suyos.push(h);
+        diasDe.set(h.personaId, suyos);
+      }
+      sueldos = await losSueldosDelPeriodo(
+        contexto,
+        localId,
+        filas.map((f) => f.persona_id),
+        desde,
+        hasta,
+      );
+    }
+
     let costeTotal = 0;
     const compuestas = filas.map((f) => {
       const horasSemanales = f.horas_semanales === null ? null : Number(f.horas_semanales);
@@ -754,7 +772,10 @@ export const resumenDelEquipo = consulta<EntradaResumenDelEquipo, SalidaResumenD
         horasSemanales: f.horas_de_lo_que_cobra === null ? null : Number(f.horas_de_lo_que_cobra),
       };
       const laHora = costeDeUnaHora(retribucion);
-      const coste = loQueCuesta(f.minutos, retribucion);
+      const coste = loQueCuestanSusDias(
+        diasDe.get(f.persona_id) ?? [],
+        sueldos.get(f.persona_id) ?? [],
+      );
       if (coste !== null) costeTotal += coste;
 
       return { ...base, costeDeLaHoraCentimos: laHora, costeCentimos: coste };
@@ -1077,13 +1098,17 @@ export async function lasHorasDelEquipo(
   }));
 }
 
-/** Lo que cobra cada uno de los que se le pide, vigente un día (el del final del periodo). */
-export async function lasRetribuciones(
+/**
+ * Lo que ha cobrado cada uno en un periodo, **con sus fechas** (0213): cada día se cuenta con el suyo
+ * (`loQueCuestanSusDias`). El del local y el de toda la empresa, los dos: cuál manda lo dice el dominio.
+ */
+export async function losSueldosDelPeriodo(
   contexto: Contexto,
   localId: string,
   personas: readonly string[],
-  cuando: string,
-): Promise<ReadonlyMap<string, Retribucion>> {
+  desde: string,
+  hasta: string,
+): Promise<ReadonlyMap<string, readonly SueldoConFechas[]>> {
   if (personas.length === 0) return new Map();
   const filas = await contexto.sql<
     {
@@ -1091,31 +1116,54 @@ export async function lasRetribuciones(
       forma: string;
       importe_centimos: string;
       horas_semanales: string | null;
+      desde: string;
+      hasta: string | null;
+      de_este_local: boolean;
     }[]
   >`
-    -- La vigente ese día, con la del local por delante de la de toda la
-    -- organización: el mismo orden que el Resumen.
-    select distinct on (re.persona_id)
-           re.persona_id::text as persona_id, re.forma::text as forma,
+    select re.persona_id::text as persona_id, re.forma::text as forma,
            re.importe_centimos::text as importe_centimos,
-           re.horas_semanales::text as horas_semanales
+           re.horas_semanales::text as horas_semanales,
+           to_char(re.desde, 'YYYY-MM-DD') as desde, to_char(re.hasta, 'YYYY-MM-DD') as hasta,
+           re.local_id is not null as de_este_local
       from estook.retribucion re
      where re.persona_id = any (${comoLista(personas)}::text::uuid[])
-       and re.desde <= ${cuando}::date
-       and (re.hasta is null or re.hasta >= ${cuando}::date)
+       and re.desde <= ${hasta}::date
+       and (re.hasta is null or re.hasta >= ${desde}::date)
        and (re.local_id is null or re.local_id = ${localId})
-     order by re.persona_id, re.local_id nulls last, re.desde desc
   `;
-  return new Map(
-    filas.map((f) => [
-      f.persona_id,
-      {
-        forma: f.forma as 'por_hora' | 'mensual',
-        importeCentimos: Number(f.importe_centimos),
-        horasSemanales: f.horas_semanales === null ? null : Number(f.horas_semanales),
-      },
-    ]),
-  );
+  const deCadaUno = new Map<string, SueldoConFechas[]>();
+  for (const f of filas) {
+    const suyos = deCadaUno.get(f.persona_id) ?? [];
+    suyos.push({
+      forma: f.forma as 'por_hora' | 'mensual',
+      importeCentimos: Number(f.importe_centimos),
+      horasSemanales: f.horas_semanales === null ? null : Number(f.horas_semanales),
+      desde: f.desde,
+      hasta: f.hasta,
+      deEsteLocal: f.de_este_local,
+    });
+    deCadaUno.set(f.persona_id, suyos);
+  }
+  return deCadaUno;
+}
+
+/** Las horas de una persona, día a día y en todos sus locales, como las cuenta su ficha. */
+async function lasHorasDeUna(
+  contexto: Contexto,
+  personaId: string,
+  desde: string,
+  hasta: string,
+): Promise<readonly HorasDeUnDia[]> {
+  const filas = await contexto.sql<{ fecha: string; segundos: string }[]>`
+    select to_char(f.fecha_operativa, 'YYYY-MM-DD') as fecha,
+           sum(estook.segundos_trabajados(f, ${contexto.ahora.toISOString()}::timestamptz))::text as segundos
+      from estook.fichaje f
+     where f.persona_id = ${personaId}::uuid
+       and f.fecha_operativa between ${desde}::date and ${hasta}::date
+     group by f.fecha_operativa
+  `;
+  return filas.map((f) => ({ personaId, fecha: f.fecha, segundos: Number(f.segundos) }));
 }
 
 // ── Los fichajes de una persona ──────────────────────────────────────────────
@@ -1633,7 +1681,21 @@ export const unaPersona = consulta<{ persona_id: string }, SalidaUnaPersona>({
       ...(puedeVerCostes
         ? {
             retribucion: laRetribucion,
-            costeDelMesCentimos: laRetribucion === null ? null : loQueCuesta(delMes, laRetribucion),
+            costeDelMesCentimos:
+              laRetribucion === null
+                ? null
+                : loQueCuestanSusDias(
+                    await lasHorasDeUna(contexto, quien.id, haceUnMes, reloj.jornada),
+                    (
+                      await losSueldosDelPeriodo(
+                        contexto,
+                        localId,
+                        [quien.id],
+                        haceUnMes,
+                        reloj.jornada,
+                      )
+                    ).get(quien.id) ?? [],
+                  ),
           }
         : {}),
       puedeVerCostes,

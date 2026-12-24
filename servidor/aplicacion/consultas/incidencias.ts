@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { fechaOperativa, llegoTarde, masDias, type TipoDeIncidencia } from '@estook/dominio';
+import {
+  TURNO_SOSPECHOSO_DESDE,
+  fechaOperativa,
+  llegoTarde,
+  masDias,
+  type TipoDeIncidencia,
+} from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elReloj, esUnaFalta, lasEntradasDelHorario, type Justificacion } from './equipo.ts';
 
@@ -43,9 +49,6 @@ export interface UnaIncidencia {
   /** Justificada: se ve, tachada de la cuenta, con quién lo dijo. */
   readonly justificacion: Justificacion | null;
 }
-
-/** Cuánto lleva abierto un fichaje para ser «sin fichar la salida»: doce horas. */
-const SIN_CERRAR_DESDE_HORAS = 12;
 
 /**
  * Las incidencias de la gente que llevas en un periodo, de la más nueva a la más
@@ -135,7 +138,7 @@ export async function lasIncidencias(
            to_char(f.entro_en at time zone l.zona_horaria, 'HH24:MI') as ficho_a,
            f.entro_metros as metros,
            (f.salio_en is null
-             and f.entro_en < ${ahora}::timestamptz - make_interval(hours => ${SIN_CERRAR_DESDE_HORAS}))
+             and f.entro_en < ${ahora}::timestamptz - make_interval(mins => ${TURNO_SOSPECHOSO_DESDE}::int))
              as sin_cerrar,
            (f.entro_metros is not null and f.entro_metros > ${reloj.radio}) as lejos,
            (f.entro_sin_donde is not null) as sin_ubicacion,
@@ -148,7 +151,7 @@ export async function lasIncidencias(
        and (${soloDe}::uuid is null or f.persona_id = ${soloDe}::uuid)
        and (
          (f.salio_en is null
-           and f.entro_en < ${ahora}::timestamptz - make_interval(hours => ${SIN_CERRAR_DESDE_HORAS}))
+           and f.entro_en < ${ahora}::timestamptz - make_interval(mins => ${TURNO_SOSPECHOSO_DESDE}::int))
          or (f.entro_metros is not null and f.entro_metros > ${reloj.radio})
          or f.entro_sin_donde is not null
          or f.por_revisar

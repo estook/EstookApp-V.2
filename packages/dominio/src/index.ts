@@ -454,6 +454,7 @@ export {
   DIAS_DE_LA_SEMANA,
   AVISAR_ANTES_DE_ENTRAR,
   TURNO_SOSPECHOSO_DESDE,
+  laSalidaSeHaOlvidado,
   minutos,
   duracionDelTurno,
   loQueLlevaDentro,
@@ -461,6 +462,8 @@ export {
   enHoras,
   costeDeUnaHora,
   loQueCuesta,
+  elSueldoDeEseDia,
+  loQueCuestanSusDias,
   comoVaConSuContrato,
   minutosDeSegundos,
   MARGEN_DE_RETRASO_DE_FABRICA,
@@ -470,7 +473,7 @@ export {
   minutosHasta,
 } from './equipo.ts';
 
-export type { Minutos, FormaDeRetribucion, Retribucion } from './equipo.ts';
+export type { Minutos, FormaDeRetribucion, Retribucion, SueldoConFechas } from './equipo.ts';
 
 // ── El repaso del 9-oct · las incidencias del equipo (0081) ─────────────────
 export {

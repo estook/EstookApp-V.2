@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  TURNO_SOSPECHOSO_DESDE,
+  laSalidaSeHaOlvidado,
   comoEstaLoCongelado,
   diaDeLaSemana,
   fechaOperativa,
@@ -236,8 +236,9 @@ export async function laCajaSinCerrar(
 function miTurno(mio: Awaited<ReturnType<typeof miFichaje.ejecutar>>): MiTurnoDeHoy | null {
   if (!mio.puedoFichar) return null;
   if (mio.abierto !== null) {
-    return mio.abierto.minutos >= TURNO_SOSPECHOSO_DESDE
-      ? { que: 'olvidada', horas: Math.floor(mio.abierto.minutos / 60) }
+    const dentro = Date.parse(mio.leidoEn) - Date.parse(mio.abierto.entroEn);
+    return laSalidaSeHaOlvidado(mio.abierto.entroEn, mio.leidoEn)
+      ? { que: 'olvidada', horas: Math.floor(dentro / 3_600_000) }
       : null;
   }
   // Ya ha trabajado hoy y se ha ido: su turno de hoy está hecho.

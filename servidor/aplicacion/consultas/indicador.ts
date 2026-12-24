@@ -211,7 +211,9 @@ export async function losDias(
       filas = await sql<Fila[]>`
         select to_char(c.fecha_operativa, 'YYYY-MM-DD') as fecha,
                coalesce((
-                 select sum(round(abs(m.cantidad) * m.coste_medio_despues / 1000))
+                 -- Con su signo (0212): lo cobrado de más vuelve al almacén, y resta. Sin él, contaba
+                 -- como gastado otra vez.
+                 select sum(round(-m.cantidad * m.coste_medio_despues / 1000))
                    from estook.movimiento_que_cuenta m
                    join estook.producto pr on pr.id = m.producto_id
                   where m.local_id = c.local_id

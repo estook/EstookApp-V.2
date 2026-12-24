@@ -3880,6 +3880,10 @@ _23 de diciembre de 2026._ **Lo que decidió Richi de esa revisión** ([0210](de
 
 _23 de diciembre de 2026._ **La caja de centro, con permiso** ([0211](decisiones/0211-la-caja-de-centro-con-permiso.md), con la migración 0183, la API y la caja 1.12.0). La caja que guarda los PIN del equipo la permite un encargado en Ajustes › Aparatos, y solo hay una por local. De paso, una segunda caja de Windows vuelve a cobrar sin internet: hablaba consigo misma con la clave de la otra.
 
+### La auditoría a fondo · Parte 3 · Lo vendido es lo cobrado
+
+_24 de diciembre de 2026._ **Las cifras dicen lo mismo en todas partes** ([0212](decisiones/0212-lo-vendido-es-lo-cobrado.md), [el informe](auditorias/auditoria-2026-12-24-parte-3-el-dinero-y-las-cifras.md), **migración 0184** y con la API). Con la cuenta hecha a mano, dieciocho fallos: descuentos, devoluciones, facturas, mesas en varios tickets, la madrugada, el cierre y dos de Stripe.
+
 ### La auditoría a fondo · Parte 1 · Que todo responda al momento
 
 _23 de diciembre de 2026._ **Cobrar pasa de 3,3 a 0,8 segundos y el Panel de 8 a 2, con un año de datos** ([0205](decisiones/0205-que-todo-responda-al-momento.md), [el informe](auditorias/auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), **migración 0181** y con la API). **Base**: las reglas de la caja y de la sala preguntan el permiso una vez; seis índices; lo vendido, por sus fechas; las funciones de permisos, en `plpgsql`; y con muchos restaurantes, cada uno lee solo lo suyo. **Servidor**: el conector `un-solo-viaje.ts` y las lecturas por días. **Cliente**: la región, en la dirección y desde la primera petición. **TPV**: `usarAcciones` espera solo a lo que hace falta, y Cobrar sale al momento también en la venta rápida. Medido en tres aparatos, con carga de hasta 500 restaurantes a la vez y con 72 horas simuladas.

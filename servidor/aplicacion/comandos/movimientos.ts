@@ -24,6 +24,7 @@ import {
   apuntar,
   costeDeCompra,
   elProductoBloqueado,
+  laJornadaDelProducto,
   loQueHay,
   porQueNoSeAnula,
   type FichaBasica,
@@ -178,7 +179,8 @@ export const apuntarEntrada = comando<EntradaApuntarEntrada, SalidaDeMovimiento>
         insert into estook.lote (local_id, producto_id, codigo, caduca_el, recibido_el, es_ejemplo, cantidad)
         values (
           ${producto.localId}, ${producto.id}, ${entrada.lote ?? null},
-          ${entrada.caduca_el ?? null}::date, current_date, ${producto.esEjemplo}, ${cuanto}
+          ${entrada.caduca_el ?? null}::date,
+          ${await laJornadaDelProducto(contexto, producto.id)}::date, ${producto.esEjemplo}, ${cuanto}
         )
         returning id
       `;

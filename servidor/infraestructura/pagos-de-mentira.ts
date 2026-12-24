@@ -67,6 +67,11 @@ export interface PagosDeMentira extends Pagos {
    * el cargo y lo devuelto **en total** hasta ahora.
    */
   devolver(organizacionId: string, centimos: number): Promise<void>;
+  /**
+   * La suscripción de una organización se acaba, y Stripe lo avisa. Devuelve cómo repetir ese aviso más
+   * tarde, que es lo que hace Stripe cuando el primero no le llegó bien (0212).
+   */
+  acabar(organizacionId: string): Promise<{ readonly otraVez: () => Promise<void> }>;
   /** Lo que Stripe avisa tres días antes de que acabe una prueba (A3). */
   avisarDeQueAcabaLaPrueba(organizacionId: string): Promise<void>;
   /** Los cupones creados, y el que lleva puesto la suscripción de una organización. */
@@ -82,6 +87,8 @@ export function pagosDeMentira(
 ): PagosDeMentira {
   const sesiones = new Map<string, DatosDelPago>();
   const suscripciones = new Map<string, SuscripcionGuardada>();
+  // Qué suscripción abrió cada página de pago: quien vuelve tiene más de una.
+  const abiertaPor = new Map<string, string>();
   const cupones = new Set<string>();
   // El importe de cada precio, como lo creó el catálogo: lo que dice `unit_amount`.
   const importes = new Map<string, number>();
@@ -108,9 +115,9 @@ export function pagosDeMentira(
   }
 
   function deLaOrganizacion(organizacionId: string): SuscripcionGuardada {
-    const suya = [...suscripciones.values()].find(
-      (s) => s.metadata.organizacion_id === organizacionId,
-    );
+    const suya = [...suscripciones.values()]
+      .filter((s) => s.metadata.organizacion_id === organizacionId)
+      .at(-1);
     if (suya === undefined)
       throw new Error(`Esa organización no tiene suscripción de mentira: ${organizacionId}`);
     return suya;
@@ -198,6 +205,7 @@ export function pagosDeMentira(
         cupon: conPrueba ? null : datos.cupon,
       };
       suscripciones.set(suscripcion.id, suscripcion);
+      abiertaPor.set(id, suscripcion.id);
       await avisar('checkout.session.completed', {
         id,
         object: 'checkout.session',
@@ -276,6 +284,15 @@ export function pagosDeMentira(
         .reverse();
     },
 
+    async acabar(organizacionId) {
+      const s = deLaOrganizacion(organizacionId);
+      s.status = 'canceled';
+      const otraVez = () =>
+        avisar('customer.subscription.deleted', { ...structuredClone(s), object: 'subscription' });
+      await otraVez();
+      return { otraVez };
+    },
+
     async avisarDeQueAcabaLaPrueba(organizacionId) {
       const s = deLaOrganizacion(organizacionId);
       // Como lo manda Stripe: el objeto dice que es una suscripción, que es como la
@@ -293,9 +310,7 @@ export function pagosDeMentira(
     },
 
     async leerPago(id) {
-      const s = [...suscripciones.values()].find(
-        (x) => sesiones.get(id)?.organizacionId === x.metadata.organizacion_id,
-      );
+      const s = suscripciones.get(abiertaPor.get(id) ?? '');
       return {
         suscripcion: s?.id ?? null,
         cliente: s?.customer ?? null,

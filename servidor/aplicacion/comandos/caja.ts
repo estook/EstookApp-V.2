@@ -54,6 +54,7 @@ import {
 import { elRelojYElFisco, losTiposParaCobrar } from '../desviacion.ts';
 import { lasLineasDelTicket } from '../el-iva-del-cobro.ts';
 import { prepararUnDocumento } from '../emitir.ts';
+import { losDocumentosDeLaVenta } from '../de-que-ticket-es.ts';
 import { bajarLoPendiente, ponerEnLaCola } from '../lo-vendido.ts';
 import { cuandoEnElLocal, loDelLocalParaImprimir } from '../impresion.ts';
 import {
@@ -1124,19 +1125,35 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
         }
       }
       const ahora = await comoQuedaLaCuenta(contexto, localId, yaCobrado.cuenta_id);
+      // **El cambio y la propina de entonces** (0212), de lo guardado: recalculado con lo que manda el
+      // aparato, decía de más con propina, y cero en un efectivo que esperaba en la caja.
+      const deEntonces = await contexto.sql<
+        { cambio: number; propina: number; al_bote: boolean; descuento: number }[]
+      >`
+        select coalesce((select sum(greatest(p.entregado - p.importe, 0)) from estook.pago p
+                          where p.cobro_id = c.id and p.forma = 'efectivo'), 0)::integer as cambio,
+               coalesce((select sum(m.importe) from estook.movimiento_de_caja m
+                          where m.cobro_id = c.id and m.tipo = 'propina'), 0)::integer as propina,
+               exists (select 1 from estook.movimiento_de_caja m
+                        where m.cobro_id = c.id and m.tipo = 'propina' and m.al_bote) as al_bote,
+               c.descuento
+          from estook.cobro c where c.id = ${entrada.cobro_id}::uuid
+      `;
+      const propina = deEntonces[0]?.propina ?? 0;
       return {
         cobroId: entrada.cobro_id,
         documentoId: yaCobrado.documento_id,
         numero: elNumeroEntero(yaCobrado.serie, yaCobrado.numero),
-        cambio: entrada.pagos === undefined ? 0 : elCambio(entrada.pagos),
+        cambio: (deEntonces[0]?.cambio ?? 0) - propina,
         queda: ahora.queda,
         liberada: ahora.liberada,
         pagada: ahora.queda === 0,
         cajonAbierto: false,
         yaEstaba: true,
         cobradoPor: yaCobrado.cobrado_por,
-        propina: 0,
-        propinaAlBote: false,
+        propina,
+        propinaAlBote: deEntonces[0]?.al_bote ?? false,
+        descuento: deEntonces[0]?.descuento ?? 0,
       };
     }
 
@@ -1932,7 +1949,9 @@ export const cambiarLaFormaDePago = comando<EntradaCambiarLaFormaDePago, LaForma
       };
     }
 
-    // El cobro del ticket (o del único ticket que canjeó esa factura).
+    // El cobro del ticket (o del único ticket que canjeó esa factura, o del que rechazó Hacienda y este
+    // corrige: 0212).
+    const suyos = await losDocumentosDeLaVenta(contexto, entrada.documento_id);
     const cobros = await contexto.sql<
       {
         id: string;
@@ -1943,20 +1962,18 @@ export const cambiarLaFormaDePago = comando<EntradaCambiarLaFormaDePago, LaForma
       }[]
     >`
       select c.id::text as id, c.turno_id::text as turno_id, t.cerrada_en is not null as cerrada,
-             facturacion.sigue_en_pie(c.documento_id) as en_pie,
+             (facturacion.sigue_en_pie(c.documento_id)
+              or facturacion.sigue_en_pie(${entrada.documento_id}::uuid)) as en_pie,
              exists (
                select 1 from facturacion.rectificacion r
                 where r.clase = 'devolucion'
                   and facturacion.sigue_en_pie(r.rectificativa_id)
-                  and (r.documento_id = c.documento_id or r.documento_id = ${entrada.documento_id}::uuid)
+                  and r.documento_id = any (${suyos}::uuid[])
              ) as con_devolucion
         from estook.cobro c
         join estook.turno_de_caja t on t.id = c.turno_id
        where c.local_id = ${localId}::uuid
-         and c.documento_id = any (array(
-                select ${entrada.documento_id}::uuid
-                union all
-                select k.ticket_id from facturacion.canje k where k.factura_id = ${entrada.documento_id}::uuid))
+         and c.documento_id = any (${suyos}::uuid[])
     `;
     const cobro = cobros[0];
     if (cobro === undefined || cobros.length > 1) {
@@ -2474,8 +2491,13 @@ async function cerrarLosDias(
  * **Lo cobrado menos lo devuelto ese día** (la Auditoría 3, 16.2; Richi, 28-nov: «el dígito final»): el
  * total resta las devoluciones de la jornada, y el efectivo, lo que salió del cajón al devolver.
  */
-async function cerrarElDia(contexto: Contexto, localId: string, fecha: string): Promise<void> {
-  await reabrirElDiaSiEstabaCerrado(contexto, localId, fecha, 'Se cerró otra caja del mismo día');
+async function cerrarElDia(
+  contexto: Contexto,
+  localId: string,
+  fecha: string,
+  porQue = 'Se cerró otra caja del mismo día',
+): Promise<void> {
+  await reabrirElDiaSiEstabaCerrado(contexto, localId, fecha, porQue);
   const sumas = await enNombreDelSistema(
     contexto,
     () => contexto.sql<
@@ -2574,6 +2596,29 @@ async function cerrarElDia(contexto: Contexto, localId: string, fecha: string): 
     },
     correlacionId: contexto.correlacionId,
   });
+}
+
+/**
+ * **Lo devuelto con el día ya cerrado** (0212). El cierre se escribe al cerrar la última caja; si después
+ * se devuelve un ticket esa misma jornada (desde Estook, o con la caja ya contada), el total del día se
+ * quedaba sin restarlo para siempre: Negocio decía una cifra, y Tickets y Cierres de caja otra. Se vuelve
+ * a escribir con lo mismo y lo devuelto, y queda dicho por qué. **Solo el que escribió la caja**: uno
+ * hecho a mano es de quien lo hizo.
+ */
+export async function corregirElCierreDeHoy(contexto: Contexto, localId: string): Promise<void> {
+  const fecha = await laJornadaDeHoy(contexto, localId);
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ si: boolean }[]>`
+      select exists (
+        select 1 from estook.cierre_de_caja
+         where local_id = ${localId}::uuid and fecha_operativa = ${fecha}::date
+           and origen = 'tpv' and estado = 'cerrada'
+      ) as si
+    `,
+  );
+  if (filas[0]?.si !== true) return;
+  await cerrarElDia(contexto, localId, fecha, 'Se devolvió un ticket después de cerrar');
 }
 
 // ═══ El motivo de la diferencia ═════════════════════════════════════════════════════

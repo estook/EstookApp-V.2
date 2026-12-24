@@ -529,6 +529,51 @@ export function delNombreDelPrecio(
   return { plan, intervalo: partes[2] as Intervalo };
 }
 
+const SIGUE_VIVA: readonly EstadoDeSuscripcion[] = ['activa', 'prueba', 'impago'];
+
+/**
+ * **Si esta suscripción ya no es la de la cuenta** (0212). Quien se fue y volvió tiene dos en Stripe: la
+ * de antes, acabada, y la de ahora. Un aviso de la de antes que llega tarde (Stripe lo reintenta tres
+ * días) ponía la cuenta en solo lectura estando pagada. Una acabada nunca pisa a otra; y si la de la
+ * cuenta parece viva, **se le pregunta a Stripe** antes de cambiarla: si lo está, se queda la que había.
+ *
+ * Dos vivas a la vez es cobrar dos veces al mismo cliente: se avisa a quien lleva Estook, y no se cancela
+ * nada solo.
+ */
+async function laLlevaOtraSuscripcion(
+  contexto: Contexto,
+  organizacionId: string,
+  s: SuscripcionDeStripe,
+  modo: 'prueba' | 'real',
+  porque: string,
+): Promise<boolean> {
+  // Como el sistema: el aviso llega sin sesión, y la suscripción leída a pelo sale vacía.
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<
+      { estado: string; stripe_modo: string | null; stripe_suscripcion: string | null }[]
+    >`
+      select estado, stripe_modo, stripe_suscripcion from estook.los_clientes()
+       where organizacion_id = ${organizacionId}::uuid
+    `,
+  );
+  const fila = filas[0];
+  const suya = fila?.stripe_suscripcion ?? null;
+  if (fila === undefined || suya === null || suya === s.id || fila.stripe_modo !== modo)
+    return false;
+  const estaViva = SIGUE_VIVA.includes(elEstadoDeStripe(s.estadoDeStripe));
+  if (!estaViva) return true;
+  if (!SIGUE_VIVA.includes(fila.estado as EstadoDeSuscripcion)) return false;
+  const deAhora = await conStripe(contexto, () => losPagos(contexto).leerSuscripcion(suya));
+  if (!SIGUE_VIVA.includes(elEstadoDeStripe(deAhora.estadoDeStripe))) return false;
+  await apuntarUnFallo(new Error('Una cuenta tiene dos suscripciones vivas en Stripe'), {
+    mensaje: 'a este cliente se le cobra dos veces: hay que cancelar una en Stripe',
+    correlacionId: contexto.correlacionId,
+    extra: { organizacion: organizacionId, la_de_la_cuenta: suya, la_otra: s.id, porque },
+  });
+  return true;
+}
+
 /**
  * Guarda en la suscripción lo que dice Stripe, **leído de Stripe** y no del aviso.
  * El estado lo traduce el dominio; el impago cuenta desde el primer fallo.
@@ -541,6 +586,7 @@ export async function aplicarLoDeStripe(
   quien: string,
   porque: string,
 ): Promise<void> {
+  if (await laLlevaOtraSuscripcion(contexto, organizacionId, s, modo, porque)) return;
   const estado = elEstadoDeStripe(s.estadoDeStripe);
   const delPrecio = delNombreDelPrecio(s.clave);
   const cambios = {

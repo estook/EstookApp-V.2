@@ -1,21 +1,18 @@
 import { z } from 'zod';
 import { losRepartosCancelados } from '../lo-de-las-plataformas.ts';
 import {
-  MOTIVO_DE_DEVOLUCION,
-  VUELVE_AL_ALMACEN_CON,
   jornadaDe,
   loVendidoPorProducto,
   masDias,
   sinLoCorregido,
   type FechaOperativa,
   type LineaCobrada,
-  type LoCorregidoDeUnaLinea,
   type ProductoVendido,
 } from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
+import { loCorregido } from '../lo-corregido.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
-import { enNombreDelSistema } from '../pago.ts';
 import { laCartaParaReconocer, loCobradoConSuPlato } from '../que-plato-es.ts';
 
 /**
@@ -30,79 +27,6 @@ import { laCartaParaReconocer, loCobradoConSuPlato } from '../que-plato-es.ts';
  * Las dos leen `linea_bajada`, que es lo cobrado congelado: lo que dijo la cuenta al cobrarla. «Por
  * producto» le quita después lo anulado y lo devuelto (la Auditoría 3, 16.1), como hace Cobros.
  */
-
-/**
- * **Lo anulado y lo devuelto de cada plato cobrado** (la Auditoría 3, 16.1). Las devoluciones apuntan
- * la posición de la línea en el ticket (`facturacion.rectificacion`), y cada plato cobrado sabe cuál es
- * la suya (`cobro_de_linea`). Se lee como el sistema, como Cobros: quien pregunta ya ve las ventas, y
- * solo se leen los platos de su local que ya ha leído.
- *
- * **Un plato pagado en varios cobros** (la mesa que paga y se queda, 0167): de «4 Cañas», 1 en un
- * ticket y 3 en otro. Se suma lo de todos sus tickets; si se anula uno solo, sus unidades cuentan como
- * devueltas, y el plato solo sale entero si se anulan todos.
- */
-async function loCorregido(
-  contexto: Contexto,
-  localId: string,
-  lineas: readonly string[],
-): Promise<Map<string, LoCorregidoDeUnaLinea>> {
-  if (lineas.length === 0) return new Map();
-  const filas = await enNombreDelSistema(
-    contexto,
-    () => contexto.sql<
-      {
-        linea_id: string;
-        anulada: boolean;
-        devueltas: number;
-        al_almacen: number;
-        devuelto: number;
-        unidades: number;
-        precio: number;
-      }[]
-    >`
-      select cl.linea_id::text as linea_id,
-             exists (select 1 from facturacion.anulacion a where a.documento_id = c.documento_id)
-               as anulada,
-             coalesce(sum((e ->> 'cantidad')::int), 0)::int as devueltas,
-             coalesce(sum((e ->> 'cantidad')::int)
-                        filter (where r.motivo = ${MOTIVO_DE_DEVOLUCION[VUELVE_AL_ALMACEN_CON]}), 0)::int
-               as al_almacen,
-             coalesce(sum((e ->> 'importe')::int), 0)::int as devuelto,
-             max(coalesce(cl.cantidad, x.cantidad))::int as unidades,
-             max(x.precio_centimos)::int as precio
-        from estook.cobro_de_linea cl
-        join estook.linea_de_cuenta x on x.id = cl.linea_id
-        join estook.cobro c on c.id = cl.cobro_id and c.local_id = ${localId}::uuid
-        left join facturacion.rectificacion r
-          on r.documento_id = c.documento_id and r.clase = 'devolucion'
-        left join lateral jsonb_array_elements(coalesce(r.lineas, '[]'::jsonb)) e
-          on (e ->> 'linea')::int = cl.posicion
-       where cl.linea_id = any (${lineas as string[]}::uuid[]) and not cl.al_saldar
-       group by cl.linea_id, cl.cobro_id, c.documento_id
-    `,
-  );
-  const porLinea = new Map<string, (typeof filas)[number][]>();
-  for (const f of filas) porLinea.set(f.linea_id, [...(porLinea.get(f.linea_id) ?? []), f]);
-  return new Map(
-    [...porLinea].map(([lineaId, suyas]) => {
-      const vivas = suyas.filter((f) => !f.anulada);
-      const anuladas = suyas.filter((f) => f.anulada);
-      return [
-        lineaId,
-        {
-          anulada: vivas.length === 0,
-          devueltas:
-            vivas.reduce((s, f) => s + f.devueltas, 0) +
-            anuladas.reduce((s, f) => s + f.unidades, 0),
-          alAlmacen: vivas.reduce((s, f) => s + f.al_almacen, 0),
-          devuelto:
-            vivas.reduce((s, f) => s + f.devuelto, 0) +
-            anuladas.reduce((s, f) => s + f.unidades * f.precio, 0),
-        },
-      ];
-    }),
-  );
-}
 
 function elLocal(contexto: Contexto): string {
   const localId = contexto.sesion?.localId;

@@ -481,19 +481,31 @@ describe('para llevar, cada línea al suyo', () => {
   });
 
   it('el cierre quita a lo cobrado el IVA de verdad, el de cada línea, y no un 10 % para todo', async () => {
-    // Todo lo emitido ese día en Bar Centro: la barra al 10 % y lo de llevar con sus tipos.
-    const [elDia] = await comoDuena<{ fecha: string; base: string; total: string }>(
-      `select fecha_operacion::text as fecha, sum(base)::text as base, sum(total)::text as total
-         from facturacion.documento
-        where local_id = $1 and origen = 'cobro' and tipo in ('F1', 'F2', 'R1', 'R5')
-        group by fecha_operacion order by fecha_operacion desc limit 1`,
+    // Todo lo emitido ese día en Bar Centro: la barra al 10 % y lo de llevar con sus tipos, menos lo
+    // devuelto: el cierre es lo cobrado menos lo devuelto (0156).
+    // En la jornada del local (0212): pasada la medianoche, lo cobrado es todavía del día de antes.
+    const [elDia] = await comoDuena<{
+      fecha: string;
+      jornada: string;
+      base: string;
+      total: string;
+    }>(
+      `select d.fecha_operacion::text as fecha,
+              max(((d.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date)::text
+                as jornada,
+              sum(d.base)::text as base, sum(d.total)::text as total
+         from facturacion.documento d join estook.local l on l.id = d.local_id
+        where d.local_id = $1 and d.origen in ('cobro', 'devolucion')
+          and d.tipo in ('F1', 'F2', 'R1', 'R5')
+        group by d.fecha_operacion order by d.fecha_operacion desc limit 1`,
       [barCentro],
     );
     if (elDia === undefined) throw new Error('Sin documentos.');
     const [grupos] = await comoDuena<{ n: number }>(
       `select count(*)::int as n
          from facturacion.documento d cross join lateral jsonb_array_elements(d.desglose) g
-        where d.local_id = $1 and d.origen = 'cobro' and d.fecha_operacion = $2::date
+        where d.local_id = $1 and d.origen in ('cobro', 'devolucion')
+          and d.fecha_operacion = $2::date
           and d.tipo in ('F1', 'F2', 'R1', 'R5')`,
       [barCentro, elDia.fecha],
     );
@@ -503,10 +515,13 @@ describe('para llevar, cada línea al suyo', () => {
     const [cierre] = await comoDuena<{ id: string }>(
       `insert into estook.cierre_de_caja (local_id, fecha_operativa, total_centimos, tickets)
        values ($1, $2::date, $3, 1) returning id::text`,
-      [barCentro, elDia.fecha, conIva],
+      [barCentro, elDia.jornada, conIva],
     );
     const { cierres } = losDatos<{ cierres: { cierreId: string; sinIvaCentimos: number }[] }>(
-      await api.consultar(rosaEnEstook, 'mis_cierres', { desde: elDia.fecha, hasta: elDia.fecha }),
+      await api.consultar(rosaEnEstook, 'mis_cierres', {
+        desde: elDia.jornada,
+        hasta: elDia.jornada,
+      }),
     );
     const sinElIvaDelCierre = cierres.find((c) => c.cierreId === cierre?.id)?.sinIvaCentimos;
     // Lo que suman las bases de lo emitido, con medio céntimo arriba o abajo por cada tipo de cada

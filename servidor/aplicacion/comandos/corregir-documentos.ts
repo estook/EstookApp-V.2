@@ -29,6 +29,8 @@ import {
   type UnaSenal,
 } from '../emitir.ts';
 import { sacarDelCajonLoDevuelto } from '../caja.ts';
+import { corregirElCierreDeHoy } from './caja.ts';
+import { loDevueltoDeLoSustituido, losDocumentosDeLaVenta } from '../de-que-ticket-es.ts';
 import { enLaBase } from '../facturacion.ts';
 import { bajarLoPendiente, ponerEnLaCola } from '../lo-vendido.ts';
 import { enNombreDelSistema } from '../pago.ts';
@@ -78,12 +80,14 @@ function porqueNo(porque: string): FalloDeAplicacion {
 /** El cobro de Estook TPV del que salió este ticket, o nulo si no salió de un cobro. */
 async function elCobroDelTicket(
   contexto: Parameters<typeof losDocumentos>[0],
-  documentoId: string,
+  doc: { readonly id: string; readonly tipo: string },
 ): Promise<string | null> {
+  // El que corrige a un ticket rechazado es la misma venta (0212). Una factura, no: junta tickets.
+  const suyos = doc.tipo === 'F2' ? await losDocumentosDeLaVenta(contexto, doc.id) : [doc.id];
   const filas = await enNombreDelSistema(
     contexto,
     () => contexto.sql<{ id: string }[]>`
-      select id::text as id from estook.cobro where documento_id = ${documentoId}::uuid
+      select id::text as id from estook.cobro where documento_id = any (${suyos}::uuid[])
     `,
   );
   return filas[0]?.id ?? null;
@@ -193,15 +197,30 @@ export const devolverElDocumento = comando<
       const partes = d.apuntes
         .filter((a) => a.cantidad > 0)
         .map((a) => ({ linea: a.linea, cantidad: a.cantidad }));
-      const cobroId = await elCobroDelTicket(contexto, doc.id);
-      if (cobroId !== null && partes.length > 0) {
-        await ponerEnLaCola(contexto, localId, 'devolucion', cobroId, {
-          documentoId: hecho.id,
-          partes,
-        });
-        await bajarLoPendiente(contexto, localId);
+      const cobroId = await elCobroDelTicket(contexto, doc);
+      const porCobro = new Map<string, { linea: number; cantidad: number }[]>();
+      if (cobroId !== null) porCobro.set(cobroId, partes);
+      else if (partes.length > 0) {
+        // Sobre una factura (0212): cada plato, con el ticket en que se cobró.
+        const suyos = await losDocumentosDeLaVenta(contexto, doc.id);
+        for (const p of await loDevueltoDeLoSustituido(contexto, localId, suyos)) {
+          if (p.rectificativaId !== hecho.id || p.cantidad <= 0) continue;
+          const las = porCobro.get(p.cobroId) ?? [];
+          las.push({ linea: p.posicion, cantidad: p.cantidad });
+          porCobro.set(p.cobroId, las);
+        }
       }
+      for (const [cobro, lasSuyas] of porCobro) {
+        if (lasSuyas.length === 0) continue;
+        await ponerEnLaCola(contexto, localId, 'devolucion', cobro, {
+          documentoId: hecho.id,
+          partes: lasSuyas,
+        });
+      }
+      if (porCobro.size > 0) await bajarLoPendiente(contexto, localId);
     }
+    // Si el día ya estaba cerrado, su total también lo resta (0212).
+    await corregirElCierreDeHoy(contexto, localId);
     return {
       documentoId: hecho.id,
       numero: hecho.numero,
@@ -317,7 +336,7 @@ export const anularElDocumento = comando<
     );
     if (fila === undefined) throw new Error('La anulación no se pidió.');
     // **Lo que restó del almacén vuelve entero** (0149): el ticket nunca debió existir.
-    const cobroId = await elCobroDelTicket(contexto, doc.id);
+    const cobroId = await elCobroDelTicket(contexto, doc);
     if (cobroId !== null) {
       await ponerEnLaCola(contexto, localId, 'anulacion', cobroId);
       await bajarLoPendiente(contexto, localId);

@@ -409,10 +409,11 @@ async function leerProductos(
            pr.precio_centimos::text as precio_centimos,
            pr.coste_milesimas::text as coste_vigente,
            (
-             select coalesce(sum(abs(m.cantidad)), 0)::text
+             -- Lo que salió, menos lo que volvió porque se cobró de más (0212).
+             select greatest(0, coalesce(sum(-m.cantidad), 0))::text
                from estook.movimiento_que_cuenta m
               where m.producto_id = p.id
-                and m.cantidad < 0
+                and (m.cantidad < 0 or coalesce(m.referencia ? 'vuelve_de', false))
                 -- La otra mitad de una compra que ya se había contado no es género gastado (0199, 27).
                 and not coalesce(m.referencia ? 'ya_contado', false)
                 and m.fecha_operativa >= ${desde}::date
@@ -439,10 +440,10 @@ async function leerProductos(
                from generate_series(1, 7) as d(dia)
                left join (
                  select extract(isodow from m.fecha_operativa)::int as dia,
-                        sum(abs(m.cantidad)) as cuanto
+                        greatest(0, sum(-m.cantidad)) as cuanto
                    from estook.movimiento_que_cuenta m
                   where m.producto_id = p.id
-                    and m.cantidad < 0
+                    and (m.cantidad < 0 or coalesce(m.referencia ? 'vuelve_de', false))
                     and not coalesce(m.referencia ? 'ya_contado', false)
                     and m.fecha_operativa >= ${desde}::date
                     and m.fecha_operativa < ${hoy}::date

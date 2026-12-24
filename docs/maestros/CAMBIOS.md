@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 24 de diciembre, con lo vendido es lo cobrado** ([0212](../decisiones/0212-lo-vendido-es-lo-cobrado.md)), sin cambiar de versión ni de texto: la regla de la misma cifra en todas partes ya estaba, y ahora se cumple también con descuentos, facturas y devoluciones.
+
 **El 23 de diciembre, con la caja de centro con permiso** ([0211](../decisiones/0211-la-caja-de-centro-con-permiso.md), su maqueta **aprobada por Richi**), sin cambiar de versión: el **Anexo** (3.4) y la **Arquitectura** dicen que los PIN los guarda la caja que ha permitido un encargado, y que solo hay una por local; y la **Auditoría de flujos**, qué cambia al permitirla y al quitarla.
 
 **El 23 de diciembre, con quién fue y los topes** ([0210](../decisiones/0210-quien-fue-y-topes-que-no-dependen-de-la-direccion.md)), sin cambiar de versión ni de texto: el **Anexo** ya decía que abrir, cerrar y sacar dinero lo hace o lo aprueba un encargado, y ahora se comprueba también lo hecho sin internet.

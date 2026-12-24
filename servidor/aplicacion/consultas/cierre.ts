@@ -264,7 +264,8 @@ export const misCierres = consulta<EntradaMisCierres, SalidaMisCierres>({
              -- por dónde, y meterlo aquí haría que cuadrar la cámara moviera el
              -- food cost.
              (
-               select sum(round(abs(m.cantidad) * m.coste_medio_despues / 1000))::text
+               -- Con su signo (0212): lo que vuelve al almacén resta, no se gasta dos veces.
+               select sum(round(-m.cantidad * m.coste_medio_despues / 1000))::text
                  from estook.movimiento_que_cuenta m
                  join estook.producto pr on pr.id = m.producto_id
                 where m.local_id = c.local_id

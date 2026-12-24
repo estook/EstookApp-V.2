@@ -8,6 +8,7 @@ import {
   loQueSeEscapa,
   loQueVale,
   loVendidoPorProducto,
+  sinLoCorregido,
   type CausaProbable,
   type FechaOperativa,
   type LaBrechaDelFoodCost,
@@ -29,6 +30,7 @@ import {
   type GastadoDeUnProducto,
   type LineaPorEmparejar,
 } from '../desviacion.ts';
+import { loCorregido } from '../lo-corregido.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
 import { loVendidoBaja } from '../lo-vendido.ts';
 import { puedeVerPrecios } from './almacen.ts';
@@ -439,21 +441,30 @@ async function laBrechaDe(
     localId,
     filas.map((f) => f.cuenta_id),
   );
+  // Lo anulado, lo devuelto y lo descontado, también como en «Por producto» (0212).
+  const corregido = await loCorregido(
+    contexto,
+    localId,
+    filas.map((f) => f.linea_id),
+  );
   const vendido = loVendidoPorProducto(
-    filas
-      .filter((f) => f.cuenta_id === null || !cancelados.has(f.cuenta_id))
-      .map((f) => ({
-        lineaId: f.linea_id,
-        platoId: f.plato_id,
-        menuId: f.menu_id,
-        menuDe: f.menu_de,
-        nombre: f.nombre,
-        seccion: null,
-        cantidad: f.cantidad,
-        importeCentimos: f.importe_centimos,
-        estado: f.estado,
-        costeMilesimas: f.coste_milesimas === null ? null : Number(f.coste_milesimas),
-      })),
+    sinLoCorregido(
+      filas
+        .filter((f) => f.cuenta_id === null || !cancelados.has(f.cuenta_id))
+        .map((f) => ({
+          lineaId: f.linea_id,
+          platoId: f.plato_id,
+          menuId: f.menu_id,
+          menuDe: f.menu_de,
+          nombre: f.nombre,
+          seccion: null,
+          cantidad: f.cantidad,
+          importeCentimos: f.importe_centimos,
+          estado: f.estado,
+          costeMilesimas: f.coste_milesimas === null ? null : Number(f.coste_milesimas),
+        })),
+      corregido,
+    ),
     tipoDeImpuesto,
   );
   return laBrechaDelFoodCost(real, {

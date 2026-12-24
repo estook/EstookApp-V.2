@@ -1,4 +1,4 @@
-import { aCentimos, costeDeLaReceta, porRacion, sinElIva } from '@estook/dominio';
+import { aCentimos, alCentimo, costeDeLaReceta, porRacion, sinElIva } from '@estook/dominio';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { enNombreDelSistema } from './pago.ts';
 import { elLibroDelLocal, loQueSeEligeDe } from './escandallos.ts';
@@ -43,6 +43,10 @@ export interface LineaVendida {
   readonly diaDeSemana: number;
   /** Se cobró, con su ticket en pie (0144). */
   readonly cobrada: boolean;
+  /** Cuántas de sus unidades se han cobrado (0184): de «4 Cañas» con una pagada, una. */
+  readonly cobradas: number;
+  /** Lo que se le quitó con el descuento de su cobro, con IVA (0184). */
+  readonly descuento: number;
   /** Las raciones devueltas de este plato (0144); las de dentro de un menú, con su menú. */
   readonly devueltas: number;
 }
@@ -99,6 +103,8 @@ export async function lasLineasVendidas(
         dia_de_semana: number;
         cobrada: boolean | null;
         devueltas: string | number | null;
+        cobradas?: number | null;
+        descuento?: number | null;
       }[]
     >`
       select * from estook.las_lineas_vendidas(${localId}::uuid, ${desde}::date, ${hasta}::date)
@@ -131,6 +137,9 @@ export async function lasLineasVendidas(
       // La API de antes de la 0144 no las trae: sin ellas, como hasta ahora (lo pedido).
       cobrada: f.cobrada ?? true,
       devueltas: Number(f.devueltas ?? 0),
+      // La API de antes de la 0184 no las trae: la línea entera y sin descuento, como hasta ahora.
+      cobradas: f.cobradas ?? f.cantidad,
+      descuento: f.descuento ?? 0,
     }));
     return conLoDeDentroDeLosMenus(lineas);
   } catch (fallo) {
@@ -198,12 +207,15 @@ function conLoDeDentroDeLosMenus(lineas: readonly LineaVendida[]): LineaVendida[
 
 /** Una devolución, con su día, su hora, su importe con IVA y de quién era la mesa. */
 export interface UnaDevolucion {
+  readonly en: Date;
   readonly jornada: string;
   readonly hora: number;
   readonly diaDeSemana: number;
   readonly importe: number;
   readonly camareroId: string | null;
   readonly cuentaId: string | null;
+  /** De qué era la cuenta: la mesa, la barra o para llevar (el canal del Panel, 0212). */
+  readonly tipo: string | null;
 }
 
 /**
@@ -227,37 +239,51 @@ export async function loDevueltoEn(
     contexto,
     () => contexto.sql<
       {
+        en: Date | string;
         jornada: string;
         hora: number;
         dia_de_semana: number;
         importe: number;
         camarero_id: string | null;
         cuenta_id: string | null;
+        tipo: string | null;
       }[]
     >`
-      select to_char((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval,
+      select dr.preparado_en as en,
+             to_char((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval,
                      'YYYY-MM-DD') as jornada,
              extract(hour from (dr.preparado_en at time zone l.zona_horaria))::integer as hora,
              extract(isodow from (dr.preparado_en at time zone l.zona_horaria))::integer
                as dia_de_semana,
              (-dr.total)::integer as importe,
-             -- Por su índice: con un «o» entre las dos, la base repasaba los cobros de todos (0205).
-             (select cu.camarero_id::text from estook.cobro co
-                join estook.cuenta cu on cu.id = co.cuenta_id
-               where co.documento_id = any (array(
-                      select r.documento_id
-                      union all
-                      select k.ticket_id from facturacion.canje k where k.factura_id = r.documento_id))
-               order by co.cobrado_en limit 1) as camarero_id,
-             (select co.cuenta_id::text from estook.cobro co
-               where co.documento_id = any (array(
-                      select r.documento_id
-                      union all
-                      select k.ticket_id from facturacion.canje k where k.factura_id = r.documento_id))
-               order by co.cobrado_en limit 1) as cuenta_id
+             su.camarero_id, su.cuenta_id, su.tipo
         from facturacion.rectificacion r
         join facturacion.documento dr on dr.id = r.rectificativa_id
         join estook.local l on l.id = dr.local_id
+        -- Por su índice: con un «o» entre las dos, la base repasaba los cobros de todos (0205). Y del
+        -- ticket de verdad, aunque se devuelva sobre la factura o la corrección que lo sustituye (0212).
+        left join lateral (
+          select cu.camarero_id::text as camarero_id, co.cuenta_id::text as cuenta_id, cu.tipo
+            from estook.cobro co
+            join estook.cuenta cu on cu.id = co.cuenta_id
+           where co.documento_id = any (array(
+                   with recursive de (id) as (
+                     select r.documento_id
+                     union
+                     select x.id
+                       from de
+                      cross join lateral (
+                        select k.ticket_id as id from facturacion.canje k where k.factura_id = de.id
+                        union all
+                        select h.original_id from facturacion.rehecho h where h.nuevo_id = de.id
+                        union all
+                        select c.documento_id from facturacion.rectificacion c
+                         where c.rectificativa_id = de.id and c.clase = 'datos'
+                      ) x
+                   )
+                   select id from de))
+           order by co.cobrado_en limit 1
+        ) su on true
        where dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
          -- Antes de la jornada exacta, los de esos días con holgura, por su índice (0205).
          and dr.preparado_en >= (${desde}::date::timestamp at time zone 'UTC') - interval '2 days'
@@ -268,12 +294,14 @@ export async function loDevueltoEn(
     `,
   );
   return filas.map((f) => ({
+    en: new Date(f.en),
     jornada: f.jornada,
     hora: f.hora,
     diaDeSemana: f.dia_de_semana,
     importe: f.importe,
     camareroId: f.camarero_id,
     cuentaId: f.cuenta_id,
+    tipo: f.tipo,
   }));
 }
 
@@ -295,7 +323,7 @@ export function seVendio(l: LineaVendida): boolean {
 
 /** Las raciones que cuentan de un plato vendido: las cobradas menos las devueltas. */
 export function cantidadVendida(l: LineaVendida): number {
-  return Math.max(0, l.cantidad - l.devueltas);
+  return Math.max(0, l.cobradas - l.devueltas);
 }
 
 /** Una mesa cuenta (para el ticket medio, las personas) si se cobró y no se anuló. */
@@ -303,9 +331,17 @@ export function seCobro(m: MesaDelServicio): boolean {
   return m.anuladaEn === null && m.cobrada;
 }
 
-/** El importe de una línea, con IVA, en céntimos. */
+/**
+ * **Lo que se cobró de una línea**, con IVA, en céntimos: sus unidades cobradas, menos el descuento de su
+ * cobro (0212). Es lo que dicen la caja y el ticket, no el precio de la carta.
+ */
 export function importeDe(l: LineaVendida): number {
-  return l.precioCentimos * l.cantidad;
+  return l.precioCentimos * l.cobradas - l.descuento;
+}
+
+/** Lo cobrado de una línea sin lo que se devolvió de ella, con IVA, en céntimos. */
+export function importeSinLoDevuelto(l: LineaVendida): number {
+  return l.cobradas <= 0 ? 0 : alCentimo((importeDe(l) * cantidadVendida(l)) / l.cobradas);
 }
 
 /** Sin IVA, con el tipo del local (el de restauración, 0,10 de fábrica si no se sabe). */

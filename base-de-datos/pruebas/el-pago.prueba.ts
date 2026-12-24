@@ -452,6 +452,58 @@ describe('cancelar y reanudar', () => {
     expect((await suscripcionDe(para)).cancela_al_acabar).toBe(false);
   });
 
+  it('quien se fue y volvió no se queda sin app por un aviso tardío de la de antes (0212)', async () => {
+    const para = 'vuelve@correo-de-prueba.com';
+    const token = await cuentaNueva(para, 'Bar Que Vuelve');
+    await pagar(token);
+    const { organizacion_id } = await suscripcionDe(para);
+    const laDeAntes = await pagos.acabar(organizacion_id);
+    expect((await suscripcionDe(para)).estado).toBe('solo_lectura');
+
+    // Vuelve a contratar: paga otra vez, y la app se abre.
+    await pagar(token);
+    expect((await suscripcionDe(para)).estado).toBe('activa');
+
+    // Stripe reintenta un aviso hasta tres días: llega otro de la que ya se acabó.
+    await laDeAntes.otraVez();
+    expect((await suscripcionDe(para)).estado).toBe('activa');
+    losDatos(
+      await api.ejecutar(token, 'crear_producto', {
+        nombre: 'Té',
+        unidad_de_uso: 'kg',
+        zona: 'cocina',
+      }),
+    );
+    // Y la de ahora sí manda: si se acaba, solo lectura.
+    await pagos.acabar(organizacion_id);
+    expect((await suscripcionDe(para)).estado).toBe('solo_lectura');
+  });
+
+  it('dos páginas de pago abiertas y pagadas: se queda la primera, y se avisa de la otra (0212)', async () => {
+    const para = 'dos-veces@correo-de-prueba.com';
+    const token = await cuentaNueva(para, 'Bar Que Paga Dos Veces');
+    const abrir = async () => {
+      const { url } = losDatos<{ url: string }>(
+        await api.ejecutar(token, 'empezar_a_pagar', { plan: 'pro', intervalo: 'mes' }),
+      );
+      return new URL(url).searchParams.get('sesion') ?? '';
+    };
+    const [una, otra] = [await abrir(), await abrir()];
+    await pagos.pagar(una);
+    const { organizacion_id } = await suscripcionDe(para);
+    const laDeLaCuenta = async () =>
+      (
+        await comoDuena<{ id: string }>(
+          'select stripe_suscripcion as id from estook.suscripcion where organizacion_id = $1',
+          [organizacion_id],
+        )
+      )[0]?.id;
+    const primera = await laDeLaCuenta();
+    await pagos.pagar(otra);
+    expect(await laDeLaCuenta()).toBe(primera);
+    expect((await suscripcionDe(para)).estado).toBe('activa');
+  });
+
   it('quien no lleva la facturación no puede ni mirarla', async () => {
     const sara = await api.entrar('sara@ejemplo.estook.com');
     expect(elFallo(await api.consultar(sara, 'mi_suscripcion'))).toBe('sin_permiso');

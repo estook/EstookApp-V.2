@@ -23,6 +23,7 @@ import type {
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elLocalDeLaSesion } from '../alta.ts';
 import { enNombreDelSistema } from '../pago.ts';
+import { loDevueltoDeLoSustituido } from '../de-que-ticket-es.ts';
 import { elLocalDelServicio, elTituloDeLaCuenta, laJornadaDeHoy } from '../sala.ts';
 import {
   elCajonDelAparato,
@@ -347,6 +348,8 @@ async function losTurnos(
   localId: string,
   desde: string,
   hasta: string,
+  /** Con las que siguen abiertas desde antes: sus días aún no están apuntados (0212). */
+  conLasAbiertas = false,
 ): Promise<FilaDelTurno[]> {
   return contexto.sql<FilaDelTurno[]>`
     select t.id::text as id, c.nombre as cajon, t.fecha_operativa::text as fecha,
@@ -370,7 +373,9 @@ async function losTurnos(
        and (t.fecha_operativa between ${desde}::date and ${hasta}::date
             -- Una caja de varios días que cobró en estos días, aunque se abriera antes (0170).
             or exists (select 1 from estook.dia_de_la_caja d
-                        where d.turno_id = t.id and d.fecha between ${desde}::date and ${hasta}::date))
+                        where d.turno_id = t.id and d.fecha between ${desde}::date and ${hasta}::date)
+            or (${conLasAbiertas}::boolean and t.cerrada_en is null
+                and t.fecha_operativa <= ${hasta}::date))
      order by t.fecha_operativa desc, t.abierta_en
   `;
 }
@@ -424,13 +429,16 @@ async function losTurnosDelLocal(
   localId: string,
   desde: string,
   hasta: string,
+  conLasAbiertas = false,
 ): Promise<FilaDelTurno[]> {
   // Primero, que pueda ver la caja: el sistema solo lee lo de este local.
   const puede = await contexto.sql<
     { ve: boolean }[]
   >`select estook.ve_la_caja(${localId}::uuid) as ve`;
   if (puede[0]?.ve !== true) throw new FalloDeAplicacion('sin_permiso');
-  return enNombreDelSistema(contexto, () => losTurnos(contexto, localId, desde, hasta));
+  return enNombreDelSistema(contexto, () =>
+    losTurnos(contexto, localId, desde, hasta, conLasAbiertas),
+  );
 }
 
 /**
@@ -467,6 +475,40 @@ function menosDias(fecha: string, dias: number): string {
 }
 
 /**
+ * **Lo devuelto de cada día** (la Auditoría 3, 16.2; Richi: «el dígito final»): el total del día es lo
+ * cobrado menos lo devuelto, como el cierre que escribe la caja. Lo usan la lista de días y el detalle de
+ * uno (0212), que daban dos cifras. Quien llama ya ha mirado que se ve la caja.
+ */
+async function loDevueltoDeCadaDia(
+  contexto: Contexto,
+  localId: string,
+  desde: string,
+  hasta: string,
+): Promise<ReadonlyMap<string, number>> {
+  const devueltos = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ fecha: string; devuelto: number }[]>`
+      select to_char((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval,
+                     'YYYY-MM-DD') as fecha,
+             sum(-dr.total)::integer as devuelto
+        from facturacion.rectificacion r
+        join facturacion.documento dr on dr.id = r.rectificativa_id
+        join estook.local l on l.id = dr.local_id
+       where dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
+         -- Antes de la jornada exacta, los de esos días con holgura, por su índice (0205).
+         and dr.preparado_en >= (${desde}::date::timestamp at time zone 'UTC') - interval '2 days'
+         and dr.preparado_en < (${hasta}::date::timestamp at time zone 'UTC') + interval '3 days'
+         -- Una devolución anulada ya no resta (0170), como en el cierre que escribe la caja.
+         and facturacion.sigue_en_pie(dr.id)
+         and ((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
+               between ${desde}::date and ${hasta}::date
+       group by 1
+    `,
+  );
+  return new Map(devueltos.map((d) => [d.fecha, d.devuelto]));
+}
+
+/**
  * **Cierres de caja** (0142 y 0144): en Estook, con Pro, Servicio › Jornada › Cierres de caja, **solo
  * para ver**. Hoy en vivo (lo que hay ahora en cada cajón) y un día por fila con el total y si cuadra.
  * «Buscar un día» pide ese día. **De 30 en 30 días** (0193): «Ver más días» pide los de antes de
@@ -498,29 +540,7 @@ export const cierresDeCaja = consulta<
     const desde = entrada.dia ?? menosDias(hastaDeLaVez, DIAS_POR_VEZ - 1);
     const hasta = entrada.dia ?? hastaDeLaVez;
     const turnos = await losTurnosDelLocal(contexto, localId, desde, hasta);
-    // **Lo devuelto de cada día** (la Auditoría 3, 16.2; Richi: «el dígito final»): el total del día es
-    // lo cobrado menos lo devuelto, como el cierre que escribe la caja. Ya mirado que ve la caja.
-    const devueltos = await enNombreDelSistema(
-      contexto,
-      () => contexto.sql<{ fecha: string; devuelto: number }[]>`
-        select to_char((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval,
-                       'YYYY-MM-DD') as fecha,
-               sum(-dr.total)::integer as devuelto
-          from facturacion.rectificacion r
-          join facturacion.documento dr on dr.id = r.rectificativa_id
-          join estook.local l on l.id = dr.local_id
-         where dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
-           -- Antes de la jornada exacta, los de esos días con holgura, por su índice (0205).
-           and dr.preparado_en >= (${desde}::date::timestamp at time zone 'UTC') - interval '2 days'
-           and dr.preparado_en < (${hasta}::date::timestamp at time zone 'UTC') + interval '3 days'
-           -- Una devolución anulada ya no resta (0170), como en el cierre que escribe la caja.
-           and facturacion.sigue_en_pie(dr.id)
-           and ((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
-                 between ${desde}::date and ${hasta}::date
-         group by 1
-      `,
-    );
-    const devueltoDe = new Map(devueltos.map((d) => [d.fecha, d.devuelto]));
+    const devueltoDe = await loDevueltoDeCadaDia(contexto, localId, desde, hasta);
 
     // Lo que sigue abierto es de hoy: en «Ver más días» no se repite.
     const abiertos = entrada.antes === undefined ? turnos.filter((t) => t.cerrada_en === null) : [];
@@ -692,7 +712,20 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
 
   async ejecutar(contexto, entrada) {
     const localId = elLocalDeLaSesion(contexto);
-    const turnos = await losTurnosDelLocal(contexto, localId, entrada.fecha, entrada.fecha);
+    const posibles = await losTurnosDelLocal(contexto, localId, entrada.fecha, entrada.fecha, true);
+    const losDias = await losDiasDeLosTurnos(contexto, posibles);
+    // La que sigue abierta, día a día también (0212), como en la lista: ni todo es de hoy, ni el domingo
+    // de una caja abierta el sábado «no se abrió la caja».
+    for (const t of posibles) {
+      if (t.cerrada_en === null)
+        losDias.set(t.id, await losDiasDeLaCaja(contexto, localId, t.id, t.fecha));
+    }
+    const turnos = posibles.filter(
+      (t) =>
+        t.cerrada_en !== null ||
+        t.fecha === entrada.fecha ||
+        losDias.get(t.id)?.some((d) => d.fecha === entrada.fecha),
+    );
     // Ya mirado que ve la caja: lo de las plataformas lo niega la base a quien no ve las ventas.
     const plataformas =
       (await loDeLasPlataformas(contexto, localId, entrada.fecha, entrada.fecha)).get(
@@ -701,7 +734,10 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
     // Un día sin caja, pero con pedidos de Uber o de Glovo, también es un día de ventas.
     if (turnos.length === 0 && plataformas.length === 0)
       throw new FalloDeAplicacion('no_existe', { porque: 'Ese día no se abrió la caja.' });
-    const losDias = await losDiasDeLosTurnos(contexto, turnos);
+    const devuelto =
+      (await loDevueltoDeCadaDia(contexto, localId, entrada.fecha, entrada.fecha)).get(
+        entrada.fecha,
+      ) ?? 0;
     const cajas: UnaCajaCerrada[] = [];
     /** Lo de cada caja en este día: lo que suma «Todo el día» (0170). */
     const delDia: (UnDiaDeLaCaja & { diferencia: number })[] = [];
@@ -720,18 +756,7 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
       // Abierta, o de un día: entera. De varios días, el día en que se abrió lleva el Z entero y los
       // demás solo lo suyo.
       const soloEsteDia = variosDias !== null && t.fecha !== entrada.fecha;
-      if (!cerrada) {
-        delDia.push({
-          fecha: entrada.fecha,
-          efectivo: lleva.efectivo,
-          tarjeta: lleva.tarjeta,
-          bizum: lleva.bizum,
-          cheque: lleva.cheque,
-          tickets: lleva.tickets,
-          devuelto: lleva.devuelto,
-          diferencia: 0,
-        });
-      } else if (esteDia !== undefined) {
+      if (esteDia !== undefined) {
         delDia.push({
           ...esteDia,
           diferencia: t.fecha === entrada.fecha ? (t.diferencia ?? 0) : 0,
@@ -809,8 +834,9 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
     const suma = (f: (c: UnaCajaCerrada) => number) => cajas.reduce((s, c) => s + f(c), 0);
     const delDiaSuma = (f: (d: (typeof delDia)[number]) => number) =>
       delDia.reduce((s, d) => s + f(d), 0);
-    // **Todo el día, solo lo de este día** (0170): de una caja de varios días, lo que cobró hoy.
-    const total = delDiaSuma((d) => loCobradoDelDia(d));
+    // **Todo el día, solo lo de este día** (0170): de una caja de varios días, lo que cobró hoy. Y menos
+    // lo devuelto (0212), como en la lista de días, en Tickets y en el cierre.
+    const total = Math.max(0, delDiaSuma((d) => loCobradoDelDia(d)) - devuelto);
     return {
       fecha: entrada.fecha,
       total,
@@ -821,7 +847,7 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
       tickets: delDiaSuma((d) => d.tickets),
       diferencia: delDiaSuma((d) => d.diferencia),
       cajonSinVenta: suma((c) => c.cajonSinVenta),
-      devuelto: delDiaSuma((d) => d.devuelto),
+      devuelto,
       propinas: suma((c) => c.propinas),
       propinasAlBote: suma((c) => c.propinasAlBote),
       cajas,
@@ -957,7 +983,9 @@ export const losCobros = consulta<
                coalesce((select sum(-dr.total)::integer
                            from facturacion.rectificacion r
                            join facturacion.documento dr on dr.id = r.rectificativa_id
-                          where r.documento_id = d.id and r.clase = 'devolucion'), 0) as devuelto
+                          where r.documento_id = d.id and r.clase = 'devolucion'
+                            -- La anulada no resta (0170), como en Tickets y en la caja.
+                            and facturacion.sigue_en_pie(dr.id)), 0) as devuelto
           from estook.cobro c
           join estook.turno_de_caja t on t.id = c.turno_id
           join estook.cajon cj on cj.id = t.cajon_id
@@ -982,6 +1010,15 @@ export const losCobros = consulta<
          order by c.cobrado_en desc
       `,
     );
+    // Lo devuelto sobre la factura de un ticket (0212), en su cobro: en Tickets restaba y aquí no.
+    const enFacturas = new Map<string, number>();
+    for (const x of await loDevueltoDeLoSustituido(
+      contexto,
+      localId,
+      filas.map((f) => f.documento_id),
+    )) {
+      enFacturas.set(x.cobroId, (enFacturas.get(x.cobroId) ?? 0) + x.importe);
+    }
     const cobros: UnCobroEnEstook[] = filas.map((f) => ({
       cobroId: f.id,
       en: f.en,
@@ -1006,7 +1043,7 @@ export const losCobros = consulta<
       cajon: f.cajon,
       turnoId: f.turno_id,
       ticket: { documentoId: f.documento_id, numero: elNumeroEntero(f.serie, f.numero) },
-      devuelto: f.devuelto,
+      devuelto: f.devuelto + (enFacturas.get(f.id) ?? 0),
     }));
     const deLaForma = (forma: string) =>
       cobros.reduce(

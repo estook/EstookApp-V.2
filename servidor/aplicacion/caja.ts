@@ -13,6 +13,7 @@ import {
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import { avisar, losQueLoQuieren, quienesPuedenRecibir } from './avisos.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
+import { losDocumentosDeLaVenta } from './de-que-ticket-es.ts';
 import { enNombreDelSistema } from './pago.ts';
 import {
   comoVaLaRonda,
@@ -562,8 +563,9 @@ export async function sacarDelCajonLoDevuelto(
   const caja = await laCajaAbiertaDe(contexto, cajon.id);
   if (caja === null) return null;
 
-  // Lo que se pagó en efectivo de ese documento (o del ticket que se canjeó por esa factura), y lo
-  // que ya salió del cajón en sus devoluciones de antes.
+  // Lo que se pagó en efectivo de ese documento (o del ticket que hay detrás: el que se canjeó por esa
+  // factura, el que corrige este), y lo que ya salió del cajón en sus devoluciones de antes.
+  const suyos = await losDocumentosDeLaVenta(contexto, que.originalId);
   const cuentas = await enNombreDelSistema(
     contexto,
     () => contexto.sql<{ efectivo: number; devuelto: number }[]>`
@@ -572,17 +574,14 @@ export async function sacarDelCajonLoDevuelto(
           select sum(p.importe)
             from estook.pago_vigente p join estook.cobro c on c.id = p.cobro_id
            where p.forma = 'efectivo' and c.local_id = ${que.localId}::uuid
-             and c.documento_id = any (array(
-                    select ${que.originalId}::uuid
-                    union all
-                    select k.ticket_id from facturacion.canje k where k.factura_id = ${que.originalId}::uuid))
+             and c.documento_id = any (${suyos}::uuid[])
         ), 0)::integer as efectivo,
         coalesce((
           select sum(m.importe)
             from estook.movimiento_de_caja m
            where m.tipo = 'devolucion' and m.local_id = ${que.localId}::uuid
              and m.documento_id in (select r.rectificativa_id from facturacion.rectificacion r
-                                     where r.documento_id = ${que.originalId}::uuid
+                                     where r.documento_id = any (${suyos}::uuid[])
                                        and r.clase = 'devolucion')
         ), 0)::integer as devuelto
     `,

@@ -183,6 +183,12 @@ export async function vincularUnaCaja(
   return vinculado.llave;
 }
 
+/** Una dirección inventada, con su forma: para lo que tiene un tope por hora desde un mismo sitio. */
+export function desdeOtroSitio(): string {
+  const parte = () => String(Math.trunc(Math.random() * 250));
+  return `10.${parte()}.${parte()}.${parte()}`;
+}
+
 /**
  * El token de **alguien recién invitado**, que solo tiene su PIN de los aparatos del
  * local: como en la vida (0109), se pone su contraseña con el enlace que le llega al
@@ -196,7 +202,7 @@ export async function tokenDeAlguienNuevo(
   peticion: APIRequestContext,
   correo: string,
 ): Promise<string> {
-  const desde = `10.${String(Math.trunc(Math.random() * 250))}.${String(Math.trunc(Math.random() * 250))}.${String(Math.trunc(Math.random() * 250))}`;
+  const desde = desdeOtroSitio();
   const pedido = await peticion.post(`${API}/v1/comandos/pedir_enlace_de_contrasena`, {
     headers: {
       'x-idempotencia': `enlace-${correo}-${Date.now()}-${Math.random()}`,

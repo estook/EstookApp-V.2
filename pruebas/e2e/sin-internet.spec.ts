@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
-import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
+import { API, consultarEnLaApi, desdeOtroSitio, ejecutarEnLaApi } from './en-la-app.ts';
 import { LA_PUERTA, tocarEnElTpv, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
@@ -72,7 +72,7 @@ async function unBarConLaCajaAbierta(
       headers: {
         'x-idempotencia': `vincular-${unico(info)}`,
         // Cada vuelta, desde otro sitio: veinte por hora desde uno (Anexo 11.3) no dan para todas aquí.
-        'x-forwarded-for': unico(info),
+        'x-forwarded-for': desdeOtroSitio(),
       },
       data: { codigo },
     })

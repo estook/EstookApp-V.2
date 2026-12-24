@@ -637,6 +637,15 @@ export function Productos({
 
           <Tarjeta
             titulo={comoSeCuenta(datos.cuantosCumplen, vista)}
+            {...(datos.puedeVerPrecios
+              ? {
+                  accion: (
+                    <span className="shrink-0 whitespace-nowrap text-etiqueta text-texto-suave">
+                      Precios sin IVA
+                    </span>
+                  ),
+                }
+              : {})}
             origen={
               datos.puedeVerPrecios && vista !== 'desactivados'
                 ? `La cámara vale ${comoDinero(datos.valorTotalCentimos)} sin IVA, sin contar los ejemplos`

@@ -157,7 +157,9 @@ describe('las tres frases', () => {
     expect(frases.mejor).toBe(
       'Lo mejor: las ventas sin IVA, 4.210,00 €, un 12 % más que la semana anterior.',
     );
-    expect(frases.peor).toBe('Lo peor: la merma, 84,50 €, un 30 % más que la semana anterior.');
+    expect(frases.peor).toBe(
+      'Lo peor: la merma sin IVA, 84,50 €, un 30 % más que la semana anterior.',
+    );
     expect(frases.mirar).toBe('Nada más que mirar: todo en su sitio.');
   });
 
@@ -245,7 +247,7 @@ describe('las cifras del correo', () => {
       { nombre: 'Ventas sin IVA', valor: '4.210,00 €', cambio: '+12 %', bueno: true },
       { nombre: 'Food cost', valor: '30 %', cambio: '−1 punto', bueno: true },
       { nombre: 'Cajas cerradas', valor: '6 de 7', cambio: 'igual', bueno: null },
-      { nombre: 'Merma', valor: '—', cambio: null, bueno: null },
+      { nombre: 'Merma sin IVA', valor: '—', cambio: null, bueno: null },
     ]);
   });
 });

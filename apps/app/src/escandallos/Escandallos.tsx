@@ -260,7 +260,7 @@ function filaDePlato(
         )}
         {aprox !== null && (
           <span className="shrink-0 tabular-nums" title="Precio sin IVA por tu objetivo de coste">
-            ~{comoDinero(aprox)} aprox.
+            ~{comoDinero(aprox)} sin IVA aprox.
           </span>
         )}
         <LosAlergenos alergenos={plato.alergenos} picante={plato.picante} lado={18} enUnaLinea />

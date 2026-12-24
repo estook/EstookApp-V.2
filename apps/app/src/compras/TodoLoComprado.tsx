@@ -174,7 +174,11 @@ export function TodoLoComprado({ ver }: { readonly ver: LoQueSeVe }) {
           />
         </Bloque>
       ) : sonPedidos ? (
-        <Bloque>
+        <Bloque
+          {...(pedidos.data?.pedidos.some((p) => p.totalCentimos !== undefined) === true
+            ? { titulo: 'Pedidos', junto: 'sin IVA' }
+            : {})}
+        >
           <Filas>
             {pedidos.data?.pedidos.map((p) => (
               <li key={p.id}>

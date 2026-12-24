@@ -250,6 +250,7 @@ export function Pedidos({ alElegirAQuien }: { readonly alElegirAQuien: () => voi
 
       <Bloque
         titulo="Últimas compras"
+        {...(ultimas.data?.puedeVerPrecios === true ? { junto: 'sin IVA' } : {})}
         aLaDerecha={
           <VerTodo
             alPulsar={() => {

@@ -2,6 +2,7 @@ import {
   COMO_ES_EL_INDICADOR,
   comoCambia,
   nombreDelIndicador,
+  vaSinIva,
   type Indicador,
   type PeriodoDelIndicador,
 } from '@estook/dominio';
@@ -163,6 +164,9 @@ export function TarjetaDeIndicador({
             >
               {comoSeEscribe(indicador, datos.total, dias)}
             </p>
+            {vaSinIva(indicador) && (
+              <small className="text-etiqueta font-semibold text-texto-suave">sin IVA</small>
+            )}
             {cambio !== null && (
               <Variacion
                 sube={cambio.sube}

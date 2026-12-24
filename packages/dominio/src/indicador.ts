@@ -531,3 +531,19 @@ export function lasFotosDeLaCamara(
     return { fecha, valor, bajoMinimo };
   });
 }
+
+/**
+ * **Las cifras que van sin IVA, y se dice** (0213): lo que se vende, lo que se compra y el género. El
+ * coste de personal no está: los sueldos no llevan IVA.
+ */
+const VAN_SIN_IVA: ReadonlySet<Indicador> = new Set<Indicador>([
+  'ventas',
+  'ticket-medio',
+  'merma',
+  'compras',
+  'valor-camara',
+]);
+
+export function vaSinIva(indicador: Indicador): boolean {
+  return VAN_SIN_IVA.has(indicador);
+}

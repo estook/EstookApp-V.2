@@ -1,4 +1,10 @@
-import { COMO_ES_EL_INDICADOR, comoCambia, laCifraEscrita, type Indicador } from './indicador.ts';
+import {
+  COMO_ES_EL_INDICADOR,
+  comoCambia,
+  laCifraEscrita,
+  vaSinIva,
+  type Indicador,
+} from './indicador.ts';
 import { comoSeLlamaElDia } from './equipo.ts';
 import { plural } from './textos.ts';
 import {
@@ -274,15 +280,15 @@ export interface CifraDelInforme {
   readonly diasConDato: number;
 }
 
-/** Cómo se nombra cada cifra dentro de una frase. El dinero de las ventas, sin IVA (16.3). */
+/** Cómo se nombra cada cifra dentro de una frase. Lo que va sin IVA lo dice (16.3; 0213). */
 const CON_SU_ARTICULO: Readonly<Record<Indicador, string>> = {
   ventas: 'las ventas sin IVA',
   'ticket-medio': 'el ticket medio sin IVA',
   'food-cost': 'el food cost',
-  merma: 'la merma',
-  compras: 'las compras',
+  merma: 'la merma sin IVA',
+  compras: 'las compras sin IVA',
   'mis-horas': 'tus horas',
-  'valor-camara': 'el valor de la cámara',
+  'valor-camara': 'el valor de la cámara sin IVA',
   'bajo-minimo': 'lo que está bajo mínimo',
   cierres: 'las cajas cerradas',
   'horas-equipo': 'las horas del equipo',
@@ -464,9 +470,9 @@ export function lasCifrasDelCorreo(
               : ' puntos'
             : '';
     return {
-      // Las ventas y el ticket medio, sin IVA (la Auditoría 3, 16.3), y la tabla lo dice.
+      // Lo que va sin IVA lo dice la tabla (la Auditoría 3, 16.3; 0213).
       nombre: `${COMO_ES_EL_INDICADOR[cifra.indicador].nombre}${
-        cifra.indicador === 'ventas' || cifra.indicador === 'ticket-medio' ? ' sin IVA' : ''
+        vaSinIva(cifra.indicador) ? ' sin IVA' : ''
       }`,
       valor:
         cifra.total === null ? '—' : laCifraEscrita(cifra.indicador, cifra.total, periodo.dias),

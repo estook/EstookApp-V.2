@@ -780,6 +780,7 @@ export {
   INDICADORES,
   PERIODOS_DEL_INDICADOR,
   COMO_ES_EL_INDICADOR,
+  vaSinIva,
   esIndicador,
   esPeriodoDelIndicador,
   idDelIndicador,

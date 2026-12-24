@@ -24,6 +24,8 @@ import { FalloDeLaSala, usarAcciones, usarAlSegundo, usarLaMesa } from '../ganch
 import { usarLoDeLlevar } from '../ganchos/usarLoDeLlevar.ts';
 import { Cobrar } from '../caja/Cobrar.tsx';
 import { irA, irALaMesa } from '../navegar.ts';
+import { losDeLaMesa } from '../envios/losEnvios.ts';
+import { usarLosEnvios } from '../ganchos/usarLosEnvios.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type {
   LoDeLlevar,
@@ -829,6 +831,8 @@ function Cabecera({
   readonly debajo: string;
   readonly derecha?: ReactNode;
 }) {
+  // Recién mandado (0215): hasta que Estook contesta, la cocina aún no lo tiene.
+  const enviando = losDeLaMesa(p.cuentaId, usarLosEnvios()).length > 0;
   return (
     <div className="relative flex items-center gap-[10px]">
       {p.plataforma === 'uber_eats' ? (
@@ -841,7 +845,7 @@ function Cabecera({
       <div className="min-w-0 flex-1 leading-[1.2]">
         <b className="block truncate letra-[16px] font-extrabold">{elNombreDelPedido(p)}</b>
         <small className="mt-[2px] block truncate letra-[12.5px] font-semibold text-texto-tenue">
-          {debajo}
+          {enviando ? `Enviando · ${debajo}` : debajo}
         </small>
       </div>
       {derecha}

@@ -162,6 +162,25 @@ export async function laCuentaAbierta(
   return cuenta;
 }
 
+/**
+ * **La cuenta, para uno solo a la vez** (0215): dos camareros que mandan la misma mesa en el mismo
+ * instante, o un envío que se repite porque la respuesta no llegó, pasan de uno en uno. Sin esto, los
+ * dos leían lo mismo «sin mandar» y la comanda salía dos veces por la impresora. Siempre en el mismo
+ * orden, para que dos que cogen dos mesas no se esperen el uno al otro.
+ */
+export async function bloquearLasCuentas(
+  contexto: Contexto,
+  localId: string,
+  cuentaIds: readonly string[],
+): Promise<void> {
+  await contexto.sql`
+    select id from estook.cuenta
+     where local_id = ${localId}::uuid and id = any (${comoLista(cuentaIds)}::text::uuid[])
+     order by id
+     for update
+  `;
+}
+
 export async function losPlatos(
   contexto: Contexto,
   cuentaIds: readonly string[],

@@ -158,6 +158,8 @@ export function elPorQueEnPalabras(por: PorQueSeRetrasa): string {
  * en rojo no decía qué pasaba. En los demás rojos, lo de su estado ya lo dice.
  */
 export function laPalabra(estado: EstadoDeLaMesa, cuenta: CuentaEnElPlano): string {
+  // Hasta que Estook dice que sí (0215).
+  if (estado !== 'libre' && cuenta.enviando === true) return 'Enviando';
   if (estado !== 'libre' && elPorQue(cuenta) === 'bebida') return 'Sin servir';
   switch (estado) {
     case 'libre':
@@ -194,6 +196,7 @@ export function laPalabraCorta(estado: EstadoDeLaMesa, cuenta: CuentaEnElPlano):
     estado !== 'cocina' ||
     enMarcha.length < 2 ||
     p === undefined ||
+    cuenta.enviando === true ||
     elPorQue(cuenta) === 'bebida'
   )
     return laPalabra(estado, cuenta);
@@ -213,6 +216,7 @@ export function elQueSeMarcha(pase: number): string {
  * retrasa** (0169): «Sin servir», desde que se pidió la bebida. Nulo en lo demás.
  */
 export function losMinutos(estado: EstadoDeLaMesa, cuenta: CuentaEnElPlano): number | null {
+  if (cuenta.enviando === true) return null;
   if (estado !== 'libre' && cuenta.retrasoPor !== undefined && cuenta.retrasoPor !== null) {
     return cuenta.retrasoPor.minutos;
   }

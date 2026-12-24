@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { escucharLaDireccion, laDireccion } from '../navegar.ts';
+import { LaFranjaDeLosEnvios } from '../envios/LaFranjaDeLosEnvios.tsx';
 import { LaFranjaSinInternet } from '../sinInternet/LaFranjaSinInternet.tsx';
 import { LaFranjaDeLaCaja } from '../sinInternet/LaFranjaDeLaCaja.tsx';
 import { ElAvisoDeWindows } from '../sinInternet/ElAvisoDeWindows.tsx';
@@ -11,6 +12,7 @@ import { DescargaLaCajaParaWindows } from '../plano/LasImpresorasAvisan.tsx';
  * en todas las pantallas que la llevan (la sala, la venta rápida, Para llevar, Tickets, la caja,
  * Reservas, Fichar, Agotados y Ajustes), y no solo en la sala como antes:
  *
+ *   · **lo que no ha llegado a la cocina**, con su mesa (0215);
  *   · **sin internet** y lo que queda por subir;
  *   · **la caja de centro**: el permiso de Chrome o que va con datos;
  *   · **el permiso de Windows**, la primera vez que la caja hace de centro;
@@ -24,6 +26,7 @@ export function LasFranjasDelAparato() {
   const enAjustes = direccion === 'ajustes' || direccion.startsWith('ajustes/');
   return (
     <div className="mx-e2 mt-e2 flex flex-col gap-[8px] empty:hidden md:mx-e3 md:mt-e3">
+      <LaFranjaDeLosEnvios />
       <LaFranjaSinInternet />
       <LaFranjaDeLaCaja />
       <ElAvisoDeWindows />

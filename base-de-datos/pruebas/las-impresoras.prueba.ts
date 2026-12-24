@@ -393,6 +393,52 @@ describe('lo que sale en papel', () => {
   });
 });
 
+describe('mandar y marchar, repetidos (0215)', () => {
+  it('el envío que se repite sin respuesta, y el de otro camarero, no sacan otro papel', async () => {
+    const cuenta = await abrirLaMesa(2);
+    const platos = [
+      { id: crypto.randomUUID(), plato_id: plato['Croquetas'], pase: 1 },
+      { id: crypto.randomUUID(), plato_id: plato['Entrecot'], pase: 2 },
+    ];
+    const entrada = { cuenta_id: cuenta, platos };
+    const clave = crypto.randomUUID();
+    const primero = losDatos(await api.ejecutar(sara, 'mandar_a_cocina', entrada, clave));
+    // La respuesta se perdió: el aparato repite con la misma clave y recibe lo mismo.
+    expect(losDatos(await api.ejecutar(sara, 'mandar_a_cocina', entrada, clave))).toEqual(primero);
+    // Y si acabó en la cola de sin internet, sube con otra clave y los mismos platos.
+    losDatos(await api.ejecutar(sara, 'pedir', entrada));
+    expect(
+      losDatos(await api.ejecutar(sara, 'mandar_a_cocina', { cuenta_id: cuenta })),
+    ).toMatchObject({ aCocina: 0, aLaBarra: 0 });
+    const cola = (await laCola()).trabajos;
+    expect(cola).toHaveLength(1);
+    await imprimirlo(cola);
+
+    const marca = crypto.randomUUID();
+    const marcha = { cuenta_id: cuenta, pase: 2 };
+    losDatos(await api.ejecutar(sara, 'marchar', marcha, marca));
+    losDatos(await api.ejecutar(sara, 'marchar', marcha, marca));
+    // El otro camarero llega tarde: se le dice que ya estaba, para que su aparato no lo dé por fallo.
+    const tarde = await api.ejecutar(rosaEnLaTablet, 'marchar', marcha);
+    expect(elFallo(tarde)).toBe('ya_hecho');
+    expect(tarde).toMatchObject({ detalle: { yaMarchado: true } });
+    const marchas = (await laCola()).trabajos;
+    expect(marchas).toHaveLength(1);
+    await imprimirlo(marchas);
+  });
+
+  it('en una mesa ya cerrada no se da por marchado: sí es un fallo', async () => {
+    const cuenta = await abrirYPedir([{ id: crypto.randomUUID(), plato: 'Croquetas', pase: 1 }]);
+    losDatos(
+      await api.ejecutar(rosaEnLaTablet, 'anular_mesa', { cuenta_id: cuenta, motivo: 'Prueba' }),
+    );
+    laAbierta = null;
+    const tarde = await api.ejecutar(sara, 'marchar', { cuenta_id: cuenta, pase: 1 });
+    expect(elFallo(tarde)).toBe('ya_hecho');
+    expect(JSON.stringify(tarde)).not.toContain('yaMarchado');
+  });
+});
+
 describe('la caja, con su llave', () => {
   it('una llave de comandero no recoge la cola', async () => {
     expect(

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ClienteApi } from '@estook/cliente-api';
 import { minutosDelBloqueo, tokenDelAparato } from '@estook/dominio';
 import { Boton, Cargando, EstadoVacio } from '@estook/ui';
 import {
@@ -23,6 +24,10 @@ import { Vincular } from './Vincular.tsx';
 import { YaNoEstaVinculado } from './YaNoEstaVinculado.tsx';
 import { borrarLasCopias, guardarLaCopia, leerLaCopia } from '../sinInternet/laCopia.ts';
 import { anadirALaCola, laCola, loQueEspera, vaciarLaCola } from '../sinInternet/laCola.ts';
+import { LaFranjaDeLosEnvios } from '../envios/LaFranjaDeLosEnvios.tsx';
+import { losEnvios, vaciarLosEnvios } from '../envios/losEnvios.ts';
+import { conLosEnviosDelante, esperarALoQueVaDeCamino } from '../envios/loQueVaDelante.ts';
+import { usarElMensajero } from '../ganchos/usarLosEnvios.ts';
 import { guardarSuYo, olvidarATodos } from '../sinInternet/quienEntroHoy.ts';
 import { usarSubirLoGuardado } from '../ganchos/usarSubirLoGuardado.ts';
 import { usarLaCajaDeCentro } from '../ganchos/usarLaCajaDeCentro.ts';
@@ -68,6 +73,7 @@ export function LaPuerta({ children }: { readonly children: ReactNode }) {
     borrarLasCopias();
     olvidarATodos();
     vaciarLaCola();
+    vaciarLosEnvios();
     olvidarLosTachados();
     guardarLaLlave(null);
     setLlave(null);
@@ -194,6 +200,13 @@ function ConLlave({
   const aparato = latido.data;
   if (aparato !== undefined) local.current = aparato.local.nombre;
   usarLaCajaDeCentro(aparato, llave);
+  // **Lo mandado a la cocina sigue su camino** (0215), también bloqueado o recién recargado.
+  usarElMensajero(llave, aparato?.nombre ?? '');
+  // Entrar cierra el turno de quien estaba: lo que mandó tiene que llegar antes.
+  const antesDeEntrar = useCallback(async () => {
+    await esperarALoQueVaDeCamino();
+    await subirAhora();
+  }, [subirAhora]);
   const retirado =
     latido.error instanceof FalloDeLaSala && latido.error.error.codigo === 'aparato_retirado';
 
@@ -281,10 +294,14 @@ function ConLlave({
     return (
       <>
         <GiraElAparato />
+        {/* Lo que no llegó a la cocina se sabe también bloqueado (0215). */}
+        <div className="fixed inset-x-e3 top-e3 z-20 mx-auto flex max-w-[34rem] flex-col gap-[8px] empty:hidden">
+          <LaFranjaDeLosEnvios enLaPuerta />
+        </div>
         <ElPin
           llave={llave}
           aparato={aparato}
-          antesDeEntrar={subirAhora}
+          antesDeEntrar={antesDeEntrar}
           alDesvincularse={() => {
             alDesvincular(local.current);
           }}
@@ -331,15 +348,17 @@ function ConTurno({
   );
   const cliente = useMemo(
     () =>
-      crearClienteDelTpv({
-        token: () => (sinTurno === undefined ? tokenDelAparato(dentro.turno, llave) : null),
-        // El turno ya no vale (lo acabó otro aparato, o lo desvincularon): al PIN, y el
-        // latido dirá si sigue vinculado. **Quien entró sin internet no tiene turno todavía**:
-        // no se le echa por eso; su turno llega al subir su entrada.
-        alCaducar: () => {
-          if (sinTurno === undefined) salir.current();
-        },
-      }),
+      conLosEnviosDelante(
+        crearClienteDelTpv({
+          token: () => (sinTurno === undefined ? tokenDelAparato(dentro.turno, llave) : null),
+          // El turno ya no vale (lo acabó otro aparato, o lo desvincularon): al PIN, y el
+          // latido dirá si sigue vinculado. **Quien entró sin internet no tiene turno todavía**:
+          // no se le echa por eso; su turno llega al subir su entrada.
+          alCaducar: () => {
+            if (sinTurno === undefined) salir.current();
+          },
+        }),
+      ),
     [dentro.turno, sinTurno, llave],
   );
 
@@ -371,17 +390,29 @@ function ConTurno({
         que: `${dentro.persona.nombre} · bloquea`,
       });
     };
-    if (sinTurno !== undefined || loQueEspera(laCola()).length > 0) guardarElBloqueo();
-    else {
-      void cliente.ejecutar('bloquear', {}).then((respuesta) => {
+    const mandarElBloqueo = (con: ClienteApi) => {
+      if (sinTurno !== undefined || loQueEspera(laCola()).length > 0) {
+        guardarElBloqueo();
+        return;
+      }
+      void con.ejecutar('bloquear', {}).then((respuesta) => {
         if (!respuesta.ok && respuesta.error.codigo === 'sin_conexion') guardarElBloqueo();
+      });
+    };
+    if (losEnvios().pendientes.length === 0) mandarElBloqueo(cliente);
+    else {
+      // **Se bloquea ya, y el turno se cierra detrás de lo que mandó** (0215): cerrado antes, no
+      // llegaría a la cocina. Con su propio cliente: si entretanto entró otro, no le toca la sesión.
+      const suyo = crearClienteDelTpv({ token: () => tokenDelAparato(dentro.turno, llave) });
+      void esperarALoQueVaDeCamino().then(() => {
+        mandarElBloqueo(suyo);
       });
     }
     // Lo de quien estaba no se le enseña al siguiente: se vacía lo leído.
     cache.removeQueries({ queryKey: ['sala'] });
     cache.removeQueries({ queryKey: ['yo_en_el_tpv'] });
     salir.current();
-  }, [cliente, cache, sinTurno, seSubeCon, dentro.persona]);
+  }, [cliente, cache, sinTurno, seSubeCon, dentro.persona, dentro.turno, llave]);
 
   const minutos = minutosDelBloqueo(aparato.funcion, aparato.esPersonal, aparato.bloqueo);
   usarElBloqueo(minutos, bloquear);

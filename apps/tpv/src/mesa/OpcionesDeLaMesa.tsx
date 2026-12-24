@@ -36,6 +36,12 @@ import {
   usarLaMesa,
   usarLasImpresoras,
 } from '../ganchos/usarLaSala.ts';
+import { losDeLaMesa } from '../envios/losEnvios.ts';
+import { loQueDiceAlEnviar, loQueDiceAlMarchar } from '../envios/loQueDice.ts';
+import { loQueVaDeCamino } from '../envios/loQueSeVe.ts';
+import { usarCuandoAcabe, usarLosEnvios, usarMandarPorDetras } from '../ganchos/usarLosEnvios.ts';
+import { laCola } from '../sinInternet/laCola.ts';
+import { laHoraDeAhora, laMarchaParaLaCaja } from '../sinInternet/paraLaCaja.ts';
 import type { CuentaEnElPlano, ElPlano } from '../datos/tipos.ts';
 import { elPase, losDelFinal, losGruposDeLaCuenta } from '../logica/laCuenta.ts';
 import { losPasesQueSeEligen } from '../logica/losPases.ts';
@@ -275,6 +281,58 @@ export function OpcionesDeLaMesa({
   const mesa = usarLaMesa(cuenta.cuentaId, usarAlSegundo());
   const carta = usarLaCarta();
   const grupos = losGruposDeLaCuenta(mesa.data, [], losDelFinal(carta.data));
+  // **Lo que va de camino a la cocina** (0215): se ve aquí, y cobrar lo espera.
+  const envios = losDeLaMesa(cuenta.cuentaId, usarLosEnvios());
+  const deCamino = loQueVaDeCamino(envios, mesa.data);
+  const { vaPorDetras, marchar: marcharPorDetras } = usarMandarPorDetras();
+  usarCuandoAcabe(cuenta.cuentaId, (envio, como) => {
+    if (envio.que === 'marchar' && como.como !== 'no_llego') {
+      setImpreso(loQueDiceAlMarchar(envio.pase ?? 1, como));
+    }
+  });
+
+  /** Marchar no hace esperar (0215); sin internet se guarda, como dentro de la mesa. */
+  async function marchar(pase: number) {
+    setImpreso(null);
+    setFallo(null);
+    if (vaPorDetras(cuenta.cuentaId)) {
+      marcharPorDetras(cuenta.cuentaId, cuenta.titulo, pase);
+      return;
+    }
+    setHaciendo(true);
+    const leida = mesa.data;
+    const hecho = await ejecutar<{ pase: number; guardado?: true; porLaCaja?: true }>(
+      'marchar',
+      { cuenta_id: cuenta.cuentaId, pase },
+      undefined,
+      {
+        que: `${cuenta.titulo} · marchar ${elPase(pase)}`,
+        cuentaId: cuenta.cuentaId,
+        respuesta: { pase, guardado: true },
+        ...(leida === undefined
+          ? {}
+          : {
+              paraLaCaja: (clave: string) =>
+                laMarchaParaLaCaja(clave, leida, pase, laCola(), {
+                  hora: laHoraDeAhora(),
+                  aparato: aparato.nombre,
+                }),
+            }),
+      },
+    );
+    setHaciendo(false);
+    if (!hecho.ok) setFallo(hecho.error);
+    else {
+      setImpreso(
+        loQueDiceAlMarchar(
+          pase,
+          hecho.datos.guardado === true
+            ? { como: 'guardado', porLaCaja: hecho.datos.porLaCaja === true }
+            : { como: 'llego', datos: null },
+        ),
+      );
+    }
+  }
   const repetible = loUltimoPedido(mesa.data?.platos ?? []);
 
   /**
@@ -544,6 +602,21 @@ export function OpcionesDeLaMesa({
     );
   }
 
+  if (paso === 'cobrar' && envios.length > 0) {
+    // **Lo último de la mesa, antes de cobrarla** (0215): si no, no entraría en la cuenta.
+    return (
+      <LaHojaDeLaMesa enLinea={enLinea} alCerrar={alCerrar} titulo={cuenta.titulo}>
+        <div className="flex flex-col gap-e4 pb-e4">
+          <p className="text-texto-suave">
+            Lo último de esta mesa va de camino a la cocina. Se cobra en cuanto llegue.
+          </p>
+          <Cargando que="lo último de la mesa" forma="lista" lineas={2} />
+          <Botonera alVolver={volver}>{null}</Botonera>
+        </div>
+      </LaHojaDeLaMesa>
+    );
+  }
+
   if (paso === 'cobrar') {
     return (
       <Cobrar
@@ -633,6 +706,11 @@ export function OpcionesDeLaMesa({
           <ErrorEnCristiano error={fallo} />
         </div>
       )}
+      {envios.length > 0 && (
+        <p role="status" className="mb-e4 font-semibold text-[var(--naranja-letra)]">
+          {loQueDiceAlEnviar(envios)}
+        </p>
+      )}
       {impreso !== null && (
         <p role="status" className="mb-e4 font-semibold text-bien">
           {impreso}
@@ -661,7 +739,7 @@ export function OpcionesDeLaMesa({
               ancho
               cargando={haciendo}
               onClick={() => {
-                void hacer('marchar', { cuenta_id: cuenta.cuentaId, pase: toca }, () => undefined);
+                void marchar(toca);
               }}
             >
               Marchar {elPase(toca)}
@@ -677,9 +755,10 @@ export function OpcionesDeLaMesa({
               porPases={mesa.data.porPases}
               pases={losPasesQueSeEligen(mesa.data)}
               tocaMarchar={toca}
+              marchandose={deCamino.pases}
               sinPreguntarAlMarchar={impresoras.data?.cocinaSaleEn === 'papel'}
               alMarchar={(pase) => {
-                void hacer('marchar', { cuenta_id: cuenta.cuentaId, pase }, () => undefined);
+                void marchar(pase);
               }}
             />
           )}

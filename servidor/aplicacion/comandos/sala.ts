@@ -35,6 +35,7 @@ import { enNombreDelSistema } from '../pago.ts';
 import { loCobradoDeUna, loQueQuedaDe } from '../lo-cobrado.ts';
 import {
   apuntarEnLaMesa,
+  bloquearLasCuentas,
   comoPaseDeLaMesa,
   comoPlatoDeLaMesa,
   elLocalDelServicio,
@@ -485,6 +486,7 @@ export const pedir = comando<EntradaPedir, { pedidos: number; yaEstaban: number 
 
   async ejecutar(contexto, entrada) {
     const localId = elLocalDelServicio(contexto);
+    await bloquearLasCuentas(contexto, localId, [entrada.cuenta_id]);
     const cuenta = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
 
     const existentes = await contexto.sql<{ id: string; cuenta_id: string }[]>`
@@ -1345,6 +1347,7 @@ export const mandarACocina = comando<EntradaMandarACocina, SalidaMandar>({
 
   async ejecutar(contexto, entrada) {
     const localId = elLocalDelServicio(contexto);
+    await bloquearLasCuentas(contexto, localId, [entrada.cuenta_id]);
     if (entrada.platos !== undefined) {
       await pedir.ejecutar(contexto, { cuenta_id: entrada.cuenta_id, platos: entrada.platos });
     }
@@ -1369,19 +1372,25 @@ export async function mandarLoQueFalta(
   cuenta: Pick<FilaDeCuenta, 'id' | 'por_pases'>,
 ): Promise<SalidaMandar> {
   const antes = await losPlatos(contexto, [cuenta.id]);
-  const nuevos = antes.filter((l) => l.mandada_en === null && l.quitada_en === null);
-  if (nuevos.length === 0) return { aCocina: 0, aLaBarra: 0, talCual: 0, salen: [], esperan: [] };
+  const porMandar = antes.filter((l) => l.mandada_en === null && l.quitada_en === null);
+  const nada = { aCocina: 0, aLaBarra: 0, talCual: 0, salen: [], esperan: [] };
+  if (porMandar.length === 0) return nada;
 
   // Los pases que ya esperaban la marcha antes de esto: siguen esperando al camarero.
   const yaEsperaban = (await losPases(contexto, [cuenta.id]))
     .filter((p) => p.marchado_en === null)
     .map((p) => p.numero);
   const ahora = contexto.ahora.toISOString();
-  await contexto.sql`
+  const mandadas = await contexto.sql<{ id: string }[]>`
       update estook.linea_de_cuenta
          set mandada_en = ${ahora}::timestamptz, mandada_por = ${contexto.personaId}::uuid
        where cuenta_id = ${cuenta.id}::uuid and mandada_en is null and quitada_en is null
+      returning id
     `;
+  // **Solo lo que se ha mandado aquí** va al papel (0215): lo que otro mandó un instante antes, ya salió.
+  const deVerdad = new Set(mandadas.map((l) => l.id));
+  const nuevos = porMandar.filter((l) => deVerdad.has(l.id));
+  if (nuevos.length === 0) return nada;
   const pasesNuevos = [
     ...new Set(nuevos.filter((l) => l.destino === 'cocina').map((l) => l.pase as number)),
   ];
@@ -1486,6 +1495,7 @@ export const marchar = comando<{ cuenta_id: string; pase: number }, { pase: numb
 
   async ejecutar(contexto, entrada) {
     const localId = elLocalDelServicio(contexto);
+    await bloquearLasCuentas(contexto, localId, [entrada.cuenta_id]);
     const cuenta = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
     const marchados = await contexto.sql<{ numero: number }[]>`
       update estook.pase
@@ -1503,6 +1513,8 @@ export const marchar = comando<{ cuenta_id: string; pase: number }, { pase: numb
           existe.length === 0
             ? `Esta mesa no tiene nada en ${elNombreDelPase(entrada.pase)}.`
             : `${elNombreDelPase(entrada.pase)} ya está marchado.`,
+        // Para el aparato que lo repite (0215): lo que quería ya está hecho, no es un fallo.
+        ...(existe.length === 0 ? {} : { yaMarchado: true }),
       });
     }
     await avisar(contexto, localId, 'marchar', cuenta.id, { pase: entrada.pase });
@@ -1633,6 +1645,8 @@ export const juntarMesas = comando<{ cuenta_id: string; con: string }, { cuentaI
         porque: 'Elige otra mesa para juntarla con esta.',
       });
     }
+    // Lo que otro esté mandando a una de las dos entra antes, o se le dice que ya no está abierta.
+    await bloquearLasCuentas(contexto, localId, [entrada.cuenta_id, entrada.con]);
     const queda = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
     const otra = await laCuentaAbierta(contexto, localId, entrada.con);
     // **Lo cobrado se queda en su cuenta** (0167): antes, juntar se llevaba los platos ya pagados de
@@ -1956,6 +1970,7 @@ export const anularMesa = comando<EntradaAnularMesa, { cuentaId: string; aMerma:
 
   async ejecutar(contexto, entrada) {
     const localId = elLocalDelServicio(contexto);
+    await bloquearLasCuentas(contexto, localId, [entrada.cuenta_id]);
     const cuenta = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
     // Lo que está en cocina o en la barra sin salir: sale ANULADO en papel (T5 · 1).
     const mandadas = (await losPlatos(contexto, [cuenta.id])).filter(

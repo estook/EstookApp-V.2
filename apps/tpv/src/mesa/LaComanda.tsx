@@ -135,6 +135,9 @@ const EL_CHIP: Readonly<Record<ComoVaElGrupo, { texto: string; clase: string }>>
 const EL_FINAL =
   '-mx-[10px] rounded-[14px] border border-[color-mix(in_srgb,var(--color-seccion-marron)_28%,transparent)] bg-[color-mix(in_srgb,var(--color-seccion-marron)_10%,transparent)] px-[9px] py-1';
 
+const NADA: ReadonlySet<string> = new Set();
+const NINGUN_PASE: ReadonlySet<number> = new Set();
+
 /**
  * **Lo pedido, por pases.** Tocar una línea abre lo que se puede hacer con ella (0106): lo nuevo,
  * su nota y su pase; lo mandado, cambiar la nota, cambiarlo por otro, devolverlo o quitarlo. Lo
@@ -151,6 +154,8 @@ export function LasLineasDeLaComanda({
   alMarchar,
   antes,
   enLaRapida = false,
+  enviandose = NADA,
+  marchandose = NINGUN_PASE,
 }: {
   readonly grupos: readonly PaseDeLaComanda[];
   readonly borrador: Borrador;
@@ -170,6 +175,10 @@ export function LasLineasDeLaComanda({
    * mandar» (ahí todo es nuevo), cada una con su precio por unidad, su − y su +.
    */
   readonly enLaRapida?: boolean;
+  /** Los platos que van de camino a la cocina (0215): «Enviando», y no se tocan hasta que lleguen. */
+  readonly enviandose?: ReadonlySet<string>;
+  /** Los pases que se están marchando (0215): «Enviando» en vez del botón. */
+  readonly marchandose?: ReadonlySet<number>;
 }) {
   const [tocada, setTocada] = useState<LineaALaVista | null>(null);
   // Marchar no tiene vuelta atrás: si lo de antes aún no ha salido, se pregunta.
@@ -222,7 +231,14 @@ export function LasLineasDeLaComanda({
           >
             <div className="flex items-center gap-2 whitespace-nowrap py-[6px] pl-2 pr-1 letra-[13px] font-extrabold lg:max-xl:gap-[6px] lg:max-xl:letra-[12.5px]">
               {g.nombre}
-              {g.como !== null && (
+              {g.marchar !== null && marchandose.has(g.marchar) ? (
+                <span
+                  className={`inline-flex items-center rounded-[7px] px-2 py-[3px] letra-[11.5px] font-bold ${EL_CHIP.nuevo.clase}`}
+                >
+                  Enviando
+                </span>
+              ) : null}
+              {g.como !== null && !(g.marchar !== null && marchandose.has(g.marchar)) && (
                 <span
                   className={`inline-flex items-center gap-[5px] rounded-[7px] px-2 py-[3px] letra-[11.5px] font-bold ${EL_CHIP[g.como].clase}`}
                 >
@@ -230,7 +246,7 @@ export function LasLineasDeLaComanda({
                   {EL_CHIP[g.como].texto}
                 </span>
               )}
-              {g.marchar !== null && (
+              {g.marchar !== null && !marchandose.has(g.marchar) && (
                 <button
                   type="button"
                   aria-label={
@@ -270,8 +286,9 @@ export function LasLineasDeLaComanda({
                     pegada={pegada}
                     conPaso={enElBorrador.has(l.id) && !l.esMenu && !l.delMenu}
                     conQuitar={enElBorrador.has(l.id) && l.esMenu}
+                    enviandose={enviandose.has(l.id)}
                     alTocar={() => {
-                      setTocada(l);
+                      if (!enviandose.has(l.id)) setTocada(l);
                     }}
                     alCambiar={(mas) => {
                       cambiarCuantos(l, mas);
@@ -453,6 +470,7 @@ function LineaNueva({
   separada = false,
   conPaso,
   conQuitar,
+  enviandose = false,
   alTocar,
   alCambiar,
   alQuitar,
@@ -467,6 +485,8 @@ function LineaNueva({
   readonly conPaso: boolean;
   /** Un menú de este aparato: se quita entero, con sus platos. */
   readonly conQuitar: boolean;
+  /** De camino a la cocina (0215). */
+  readonly enviandose?: boolean;
   readonly alTocar: () => void;
   readonly alCambiar: (mas: number) => void;
   readonly alQuitar: () => void;
@@ -499,9 +519,11 @@ function LineaNueva({
                 ? l.importeCentimos === null || l.cantidad === 0
                   ? null
                   : `${eurosConSimbolo(entreFactor(centimos(l.importeCentimos), l.cantidad))} / ud.`
-                : l.guardada
-                  ? 'Sin mandar · en otro aparato'
-                  : 'Sin mandar',
+                : enviandose
+                  ? 'Enviando'
+                  : l.guardada
+                    ? 'Sin mandar · en otro aparato'
+                    : 'Sin mandar',
               l.delMenu ? 'del menú' : null,
               l.detalle,
               l.nota,

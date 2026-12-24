@@ -39,6 +39,9 @@ import {
   elPlanoSinLoCobrado,
 } from '../sinInternet/cobrarSinInternet.ts';
 import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
+import { elPlanoConLosEnvios } from '../envios/loQueSeVe.ts';
+import { loQueVaDelante } from '../envios/loQueVaDelante.ts';
+import { usarLosEnvios } from './usarLosEnvios.ts';
 import { LO_QUE_ENSENA_LA_CARTA, loQueSeRelee } from '../logica/losToques.ts';
 import { elPlanoDeHoy } from '../logica/comoVaLaMesa.ts';
 import { elPlanoAhora, laFirmaDelTiempo } from '../logica/elPlanoVivo.ts';
@@ -218,7 +221,14 @@ export function usarElPlano(conectado: boolean) {
         : elPlanoVivoYSuFirma(conLoDeAqui, ahora + diferencia, recibido + diferencia),
     (a, b) => a === b || (a?.base === b?.base && a?.firma === b?.firma),
   );
-  return { ...leido, data: vivo?.plano };
+  // **Lo que va de camino** (0215), encima de lo demás: «Enviando» hasta que Estook contesta.
+  const { pendientes } = usarLosEnvios();
+  const plano = vivo?.plano;
+  const data = useMemo(
+    () => (plano === undefined ? undefined : elPlanoConLosEnvios(plano, pendientes)),
+    [plano, pendientes],
+  );
+  return { ...leido, data };
 }
 
 function elPlanoVivoYSuFirma(base: ElPlano, ahora: number, leidoEn: number) {
@@ -451,6 +461,10 @@ export function usarAcciones() {
             : sinInternet.respuesta) as T,
         };
       };
+      // **Lo de cada mesa, en su orden** (0215): cobrar, liberar o moverla esperan a lo que lleve de
+      // camino a la cocina. Antes de mirar la cola: si se va internet, ese envío acaba en ella.
+      const delante = await loQueVaDelante(nombre, entrada);
+      if (delante !== null) return { ok: false, error: delante };
       if (estamosSinInternet() || loQueEspera(laCola()).length > 0) {
         const guardado = await guardar();
         if (guardado !== null) return guardado;

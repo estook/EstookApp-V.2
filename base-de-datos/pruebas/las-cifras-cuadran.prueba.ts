@@ -73,7 +73,7 @@ async function lasCifras() {
 const cuadran = (sinIva: number, conIva: number, coste: number, mesas = 1) => ({
   panel: sinIva,
   canales: sinIva,
-  ticketMedio: Math.round(sinIva / mesas),
+  ticketMedio: Number((sinIva / mesas).toFixed(0)),
   servicio: sinIva,
   porHoras: sinIva,
   porProducto: sinIva,
@@ -350,7 +350,7 @@ describe('partes iguales, extras y precios que cambian', () => {
     // Una zona en la que la jornada del local y la fecha del servidor son siempre dos días distintos.
     await bar.comoDuena('update estook.local set zona_horaria = $2 where id = $1', [
       bar.local,
-      new Date().getUTCHours() < 15 ? 'Etc/GMT+12' : 'Etc/GMT-14',
+      bar.ahora().getUTCHours() < 15 ? 'Etc/GMT+12' : 'Etc/GMT-14',
     ]);
     const [marcos] = await bar.comoDuena<{ id: string; jornada: string }>(
       `select p.id::text as id,

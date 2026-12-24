@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { Boton, Cargando, ErrorEnCristiano, filtrarPorParecido } from '@estook/ui';
-import { usarAcciones, usarLaCarta } from '../ganchos/usarLaSala.ts';
+import { Boton, ErrorEnCristiano, filtrarPorParecido } from '@estook/ui';
+import { LA_MESA_QUE_SE_MIRA, usarAcciones, usarLaCarta } from '../ganchos/usarLaSala.ts';
 import type { PlatoDeLaSala } from '../datos/tipos.ts';
 import { lasOpcionesParaCambiar, type ParaCambiar } from '../logica/cambiarElPlato.ts';
 import type { LineaALaVista } from '../logica/laCuenta.ts';
 import { euros } from '../logica/texto.ts';
 import { LoQueSeElige } from './LoQueSeElige.tsx';
+import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 
 /**
  * **Cambiar un plato** (R2 · 2, decisión 0132; maqueta del 5-nov, punto 8.1): «quiere bravas en
@@ -43,7 +44,8 @@ export function CambiarElPlato({
     linea.estado === 'en_marcha' || linea.estado === 'en_la_barra',
   );
 
-  if (carta.data === undefined) return <Cargando que="la carta" forma="lista" lineas={4} />;
+  if (carta.data === undefined)
+    return <CargandoOFallo que="la carta" error={carta.error} forma="lista" lineas={4} />;
   const { cercanos, todos } = lasOpcionesParaCambiar(carta.data, linea);
   const buscado = buscando.trim();
   const lista = buscado === '' ? cercanos : filtrarPorParecido(todos, buscado, (p) => p.nombre);
@@ -64,7 +66,7 @@ export function CambiarElPlato({
     if (elegido === null) return;
     setHaciendo(true);
     setFallo(null);
-    const hecho = await ejecutar('cambiar_un_plato', {
+    const entrada = {
       linea_id: linea.id,
       por: {
         id: crypto.randomUUID(),
@@ -73,7 +75,14 @@ export function CambiarElPlato({
         ...(lo?.pesoGramos == null ? {} : { peso_gramos: lo.pesoGramos }),
       },
       ...(estabaHecho === undefined ? {} : { estaba_hecho: estabaHecho }),
-    });
+    };
+    const hecho = await ejecutar(
+      'cambiar_un_plato',
+      entrada,
+      undefined,
+      undefined,
+      LA_MESA_QUE_SE_MIRA,
+    );
     setHaciendo(false);
     if (hecho.ok) {
       alCambiar();

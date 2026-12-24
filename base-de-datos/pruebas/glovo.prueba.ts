@@ -267,6 +267,44 @@ describe('Glovo: el servicio', () => {
     expect(lo.aceptados).toEqual(['9001']);
   });
 
+  it('con muchos extras la alergia llega entera a la cocina, y lo que pide para todo el pedido, también (0216)', async () => {
+    const extras = Array.from({ length: 10 }, (_, i) => ({
+      id: `extra-${String(i)}`,
+      quantity: 1,
+      price: 0,
+      name: `Extra de ingrediente número ${String(i + 1)}`,
+    }));
+    await avisar(
+      'pedido',
+      unPedido('9002', {
+        special_requirements: 'Todo sin cebolla, por favor',
+        products: [
+          {
+            id: 'hamburguesa',
+            purchased_product_id: 'A1',
+            quantity: 1,
+            price: 1250,
+            name: 'Hamburguesa IKATZ',
+            attributes: extras,
+          },
+        ],
+      }),
+    );
+    const cuentaId = await aceptar('9002');
+    const cocina = losDatos<{
+      enMarcha: {
+        cuentaId: string;
+        notaParaCocina: string | null;
+        pases: { platos: { nota: string | null }[] }[];
+      }[];
+    }>(await api.consultar(await enLaCaja(), 'la_cocina'));
+    const tarjeta = cocina.enMarcha.find((t) => t.cuentaId === cuentaId);
+    expect(tarjeta?.notaParaCocina).toBe('Todo sin cebolla, por favor');
+    const nota = tarjeta?.pases[0]?.platos[0]?.nota ?? '';
+    expect(nota).toContain('Extra de ingrediente número 10');
+    expect(nota).toContain('ALERGIA: Soy alérgica a los frutos secos');
+  });
+
   it('si Glovo no contesta al aceptar, la cocina no espera: el reloj se lo dice después', async () => {
     await avisar('pedido', unPedido('9003'));
     lo.noContesta = true;

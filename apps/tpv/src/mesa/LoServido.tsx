@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { IconoHecho } from '@estook/iconos';
-import { Boton, Cargando, ErrorEnCristiano, Hoja } from '@estook/ui';
-import { usarAcciones } from '../ganchos/usarLaSala.ts';
+import { Boton, ErrorEnCristiano, Hoja } from '@estook/ui';
+import { LA_MESA_QUE_SE_MIRA, usarAcciones } from '../ganchos/usarLaSala.ts';
 import type { LaMesa } from '../datos/tipos.ts';
 import {
   losGruposParaServir,
   loQueDiceElBoton,
   type PlatoParaServir,
 } from '../logica/loServido.ts';
+import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 
 /**
  * **Servido** (R2 · 2, decisión 0132; maqueta del 5-nov, punto 1.2): el ticket de la mesa con
@@ -19,11 +20,14 @@ import {
 export function LoServido({
   titulo,
   mesa,
+  error,
   alVolver,
   alAcabar,
 }: {
   readonly titulo: string;
   readonly mesa: LaMesa | undefined;
+  /** Por qué no hay mesa, si no se ha podido leer. */
+  readonly error: unknown;
   readonly alVolver: () => void;
   readonly alAcabar: () => void;
 }) {
@@ -51,11 +55,17 @@ export function LoServido({
     if (mesa === undefined) return;
     setHaciendo(true);
     setFallo(null);
-    const hecho = await ejecutar('marcar_servido', {
-      cuenta_id: mesa.cuentaId,
-      ...(marcar.size === 0 ? {} : { servidos: [...marcar] }),
-      ...(desmarcar.size === 0 ? {} : { no_servidos: [...desmarcar] }),
-    });
+    const hecho = await ejecutar(
+      'marcar_servido',
+      {
+        cuenta_id: mesa.cuentaId,
+        ...(marcar.size === 0 ? {} : { servidos: [...marcar] }),
+        ...(desmarcar.size === 0 ? {} : { no_servidos: [...desmarcar] }),
+      },
+      undefined,
+      undefined,
+      LA_MESA_QUE_SE_MIRA,
+    );
     setHaciendo(false);
     if (hecho.ok) alAcabar();
     else setFallo(hecho.error);
@@ -89,7 +99,7 @@ export function LoServido({
         </div>
       )}
       {mesa === undefined ? (
-        <Cargando que="los platos de la mesa" forma="lista" lineas={3} />
+        <CargandoOFallo que="los platos de la mesa" error={error} forma="lista" lineas={3} />
       ) : grupos.length === 0 ? (
         <p className="py-e5 text-center text-texto-suave">
           Aún no hay nada mandado que se pueda marcar.

@@ -57,6 +57,7 @@ import { usarLaCopa } from '../ganchos/usarLaCopa.tsx';
 import { usarMiCarta } from '../ganchos/usarMiCarta.ts';
 import { irA } from '../navegar.ts';
 import { moverUnPuesto, usarArrastrar } from '../ganchos/usarArrastrar.ts';
+import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 
 /**
  * **Ajustes del TPV › Productos y precios: la botonera** (T3, Anexo 11.11; reordenada en R3,
@@ -1214,7 +1215,7 @@ function HojaDeBoton({
   );
   const lasPreguntas =
     grupos.data === undefined ? (
-      <Cargando que="los grupos" />
+      <CargandoOFallo que="los grupos" error={grupos.error} />
     ) : (
       <>
         {losGrupos.map((g) => {

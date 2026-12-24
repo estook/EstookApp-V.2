@@ -16,6 +16,7 @@ import {
 } from '@estook/iconos';
 import { Boton, CAJA, Envoltorio, ErrorEnCristiano, Hoja } from '@estook/ui';
 import {
+  LA_MESA_QUE_SE_MIRA,
   usarAcciones,
   usarAlSegundo,
   usarLaCarta,
@@ -316,7 +317,7 @@ export function ElPlato({
   async function hacer(nombre: string, entrada: unknown) {
     setHaciendo(true);
     setFallo(null);
-    const hecho = await ejecutar(nombre, entrada);
+    const hecho = await ejecutar(nombre, entrada, undefined, undefined, LA_MESA_QUE_SE_MIRA);
     setHaciendo(false);
     if (hecho.ok) alCerrar();
     else setFallo(hecho.error);
@@ -426,10 +427,13 @@ export function ElPlato({
           setPidiendo(false);
         }}
         alAprobar={async (pin) => {
-          const hecho = await ejecutar('quitar_plato', {
-            ...quitar(motivoDeQuitar),
-            pin_del_encargado: pin,
-          });
+          const hecho = await ejecutar(
+            'quitar_plato',
+            { ...quitar(motivoDeQuitar), pin_del_encargado: pin },
+            undefined,
+            undefined,
+            LA_MESA_QUE_SE_MIRA,
+          );
           if (!hecho.ok) return hecho.error;
           setPidiendo(false);
           alCerrar();

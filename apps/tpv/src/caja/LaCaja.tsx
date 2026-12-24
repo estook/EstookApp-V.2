@@ -1,4 +1,3 @@
-import { Cargando } from '@estook/ui';
 import { LaBarraDeArriba } from '../inicio/LaBarraDeArriba.tsx';
 import { irAlPlano } from '../navegar.ts';
 import { AbrirCaja } from './AbrirCaja.tsx';
@@ -7,6 +6,7 @@ import { CerrarCaja } from './CerrarCaja.tsx';
 import { ComoVa } from './ComoVa.tsx';
 import { EntregarLaCaja } from './EntregarLaCaja.tsx';
 import { usarLaCaja } from '../ganchos/usarLaCaja.ts';
+import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 
 /**
  * Las pantallas de la caja, cada una en su dirección: `#/caja/abrir`, `cerrar`, `cajon`, `como-va`, y
@@ -51,6 +51,6 @@ export function LaCaja({ pantalla }: { readonly pantalla: PantallaDeLaCaja }) {
 function Retirar() {
   const caja = usarLaCaja();
   // Hasta leer la caja no se pinta: lo propuesto se pone al entrar.
-  if (caja.data === undefined) return <Cargando que="la caja" />;
+  if (caja.data === undefined) return <CargandoOFallo que="la caja" error={caja.error} />;
   return <AbrirElCajon alAcabar={irAlPlano} retirar={caja.data.retirar?.propuesta ?? 0} />;
 }

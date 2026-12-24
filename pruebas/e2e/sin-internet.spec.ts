@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
-import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
+import { API, consultarEnLaApi, desdeOtroSitio, ejecutarEnLaApi } from './en-la-app.ts';
 import { LA_PUERTA, tocarEnElTpv, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
@@ -17,12 +17,14 @@ import { LA_PUERTA, tocarEnElTpv, verLasMesas } from './la-puerta-del-tpv.ts';
  */
 const TPV = 'http://localhost:5178/';
 
-test('sin internet se sigue: abrir la mesa, pedir, mandar, bloquear y entrar; al volver, sube una vez', async ({
-  page,
-  request,
-}, info) => {
-  test.slow();
-  await cuentaNueva(page, request, `sin-internet-${unico(info)}@correo-de-prueba.com`, 'Bar Corte');
+/** Un bar con la mesa 1 y croquetas a 9 €, y su caja con internet y con todo leído. */
+async function unBarConLaCajaAbierta(
+  page: Page,
+  request: APIRequestContext,
+  info: TestInfo,
+  quien: string,
+) {
+  await cuentaNueva(page, request, `${quien}-${unico(info)}@correo-de-prueba.com`, 'Bar Corte');
   await pagarPro(page);
   await sinElAlta(page);
   const token = (await page.evaluate(() => window.localStorage.getItem('estook.sesion'))) ?? '';
@@ -33,10 +35,15 @@ test('sin internet se sigue: abrir la mesa, pedir, mandar, bloquear y entrar; al
     'crear_seccion',
     { nombre: 'Entrantes' },
   );
-  await ejecutarEnLaApi(request, token, 'crear_platos', {
-    seccion_id: seccionId,
-    platos: [{ nombre: 'Croquetas', precio_centimos: 900 }],
-  });
+  const { creados } = await ejecutarEnLaApi<{ creados: { platoId: string }[] }>(
+    request,
+    token,
+    'crear_platos',
+    {
+      seccion_id: seccionId,
+      platos: [{ nombre: 'Croquetas', precio_centimos: 900 }],
+    },
+  );
   const yo = await consultarEnLaApi<{ local: { id: string } }>(request, token, 'quien_soy');
   const { llave, tuPinNuevo: pin } = await ejecutarEnLaApi<{ llave: string; tuPinNuevo: string }>(
     request,
@@ -44,23 +51,54 @@ test('sin internet se sigue: abrir la mesa, pedir, mandar, bloquear y entrar; al
     'vincular_el_primer_aparato',
     { local_id: yo.local.id, funcion: 'caja', nombre: 'Caja 1', cajon_nuevo: 'Cajón 1' },
   );
-  const entrarPorLaApi = async (clave: string) => {
+  const entrarPorLaApi = async (clave: string, enEste = llave) => {
     const dentro = (await (
       await request.post(`${API}/v1/comandos/entrar_con_pin`, {
         headers: { 'x-idempotencia': `${clave}-${unico(info)}` },
-        data: { llave, pin },
+        data: { llave: enEste, pin },
       })
     ).json()) as { datos: { turno: string } };
-    return `tpv.${dentro.datos.turno}.${llave}`;
+    return `tpv.${dentro.datos.turno}.${enEste}`;
   };
   const enLaCaja = await entrarPorLaApi('pin');
+  const { codigo } = await ejecutarEnLaApi<{ codigo: string }>(
+    request,
+    enLaCaja,
+    'sacar_codigo_para_vincular',
+    { funcion: 'comandero', nombre: 'Comandero 1' },
+  );
+  const vinculado = (await (
+    await request.post(`${API}/v1/comandos/vincular_con_codigo`, {
+      headers: {
+        'x-idempotencia': `vincular-${unico(info)}`,
+        // Cada vuelta, desde otro sitio: veinte por hora desde uno (Anexo 11.3) no dan para todas aquí.
+        'x-forwarded-for': desdeOtroSitio(),
+      },
+      data: { codigo },
+    })
+  ).json()) as { datos: { llave: string } };
+  /**
+   * El otro aparato, con alguien dentro: entrar otra vez en la caja echaría a quien está en ella. En un
+   * comandero no se entra sin fichar (0115): se ficha en la caja, con el de la pantalla ya dentro.
+   */
+  const entrarEnElComandero = async () => {
+    await request.post(`${API}/v1/comandos/fichar_en_la_caja`, {
+      headers: { 'x-idempotencia': `fichar-${unico(info)}` },
+      data: { llave, pin, que: 'entrada' },
+    });
+    return entrarPorLaApi('comandero', vinculado.datos.llave);
+  };
   const { zonaId } = await ejecutarEnLaApi<{ zonaId: string }>(
     request,
     enLaCaja,
     'crear_zona_de_sala',
     { nombre: 'Salón' },
   );
-  await ejecutarEnLaApi(request, enLaCaja, 'crear_mesa', { zona_id: zonaId, x: 60, y: 60 });
+  const { mesaId } = await ejecutarEnLaApi<{ mesaId: string }>(request, enLaCaja, 'crear_mesa', {
+    zona_id: zonaId,
+    x: 60,
+    y: 60,
+  });
 
   // ── Con internet: la caja lee la sala y la carta, y quien entra queda apuntado ──
   await abrirSinQueSeCaiga(page, TPV);
@@ -85,8 +123,18 @@ test('sin internet se sigue: abrir la mesa, pedir, mandar, bloquear y entrar; al
     .poll(() => guardado('estook.tpv.quien-entro-hoy'), { timeout: 15_000 })
     .toContain('"permisos"');
 
-  // ── Sin internet: abrir la mesa 1, pedir dos croquetas y mandar ──
-  await page.context().setOffline(true);
+  return {
+    pin,
+    guardado,
+    entrarPorLaApi,
+    entrarEnElComandero,
+    mesaId,
+    croquetas: creados[0]?.platoId ?? '',
+  };
+}
+
+/** Abre la mesa 1, pide dos croquetas y las manda. */
+async function abrirPedirYMandar(page: Page) {
   await page.getByRole('button', { name: /^Mesa 1: Libre/ }).click();
   await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
   await page.getByRole('button', { name: /^Por pases/ }).click();
@@ -99,6 +147,23 @@ test('sin internet se sigue: abrir la mesa, pedir, mandar, bloquear y entrar; al
       .getByText('Guardado en este aparato: la cocina lo recibe al volver internet')
       .locator('visible=true'),
   ).toBeVisible({ timeout: 15_000 });
+}
+
+test('sin internet se sigue: abrir la mesa, pedir, mandar, bloquear y entrar; al volver, sube una vez', async ({
+  page,
+  request,
+}, info) => {
+  test.slow();
+  const { pin, guardado, entrarPorLaApi } = await unBarConLaCajaAbierta(
+    page,
+    request,
+    info,
+    'sin-internet',
+  );
+
+  // ── Sin internet: abrir la mesa 1, pedir dos croquetas y mandar ──
+  await page.context().setOffline(true);
+  await abrirPedirYMandar(page);
   await expect(
     page.getByText(/^Sin conexión\. Se guarda aquí.*· 3 por subir$/).locator('visible=true'),
   ).toBeVisible();
@@ -152,4 +217,49 @@ test('sin internet se sigue: abrir la mesa, pedir, mandar, bloquear y entrar; al
   expect(mesa.platos).toHaveLength(1);
   expect(mesa.platos[0]).toMatchObject({ nombre: 'Croquetas', cantidad: 2 });
   expect(mesa.platos[0]?.estado).not.toBe('sin_mandar');
+});
+
+test('la misma mesa, abierta en otro aparato mientras este no tenía internet: lo de los dos acaba en ella (0216)', async ({
+  page,
+  request,
+}, info) => {
+  test.slow();
+  const { entrarEnElComandero, guardado, mesaId, croquetas } = await unBarConLaCajaAbierta(
+    page,
+    request,
+    info,
+    'la-misma-mesa',
+  );
+  const enElComandero = await entrarEnElComandero();
+  await page.context().setOffline(true);
+  await abrirPedirYMandar(page);
+
+  // El otro aparato, con internet, la ve libre: la abre y manda una.
+  const laOtra = crypto.randomUUID();
+  await ejecutarEnLaApi(request, enElComandero, 'abrir_mesa', {
+    cuenta_id: laOtra,
+    mesa_id: mesaId,
+    personas: 2,
+  });
+  await ejecutarEnLaApi(request, enElComandero, 'mandar_a_cocina', {
+    cuenta_id: laOtra,
+    platos: [{ id: crypto.randomUUID(), plato_id: croquetas }],
+  });
+
+  await page.context().setOffline(false);
+  await expect(
+    page.getByText('Conexión recuperada · 3 cosas subidas, ninguna repetida'),
+  ).toBeVisible({ timeout: 45_000 });
+  expect(await guardado('estook.tpv.por-subir')).toBe('');
+  // Quien la miraba sigue en la mesa 1, ya en la cuenta de los dos.
+  await expect.poll(() => page.url()).toContain(laOtra);
+
+  const respuesta = await request.get(`${API}/v1/consultas/la_mesa?cuenta_id=${laOtra}`, {
+    headers: { authorization: `Bearer ${enElComandero}` },
+  });
+  const { datos: mesa } = (await respuesta.json()) as {
+    datos: { platos: { cantidad: number; estado: string }[] };
+  };
+  expect(mesa.platos.map((p) => p.cantidad).sort()).toEqual([1, 2]);
+  expect(mesa.platos.some((p) => p.estado === 'sin_mandar')).toBe(false);
 });

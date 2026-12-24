@@ -3,6 +3,7 @@ import { tocarElServicio } from '../al-segundo.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import {
   apuntarEnLaMesa,
+  bloquearLasCuentas,
   elLocalDelServicio,
   lasCuentas,
   losPases,
@@ -46,6 +47,8 @@ async function elPlatoEnCocina(
      where id = ${lineaId}::uuid and local_id = ${localId}::uuid
   `;
   const cuentaId = filas[0]?.cuenta_id;
+  // Dos que tachan a la vez los dos últimos de un pase: el segundo ve el del primero (0216).
+  if (cuentaId !== undefined) await bloquearLasCuentas(contexto, localId, [cuentaId]);
   const linea =
     cuentaId === undefined
       ? undefined
@@ -180,6 +183,7 @@ export const destachar = comando<{ linea_id: string }, { lineaId: string }>({
 });
 
 async function laCuentaDeCocina(contexto: Contexto, localId: string, cuentaId: string) {
+  await bloquearLasCuentas(contexto, localId, [cuentaId]);
   const [cuenta] = await lasCuentas(contexto, localId, [cuentaId]);
   if (cuenta === undefined || cuenta.anulada_en !== null) {
     throw new FalloDeAplicacion('no_existe', {

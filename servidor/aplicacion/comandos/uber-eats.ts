@@ -11,7 +11,7 @@ import {
   type MotivoDeRechazoDeUber,
   type PausaDeUber,
 } from '@estook/dominio';
-import type { PlatoDeUberGuardado } from '../../infraestructura/uber.ts';
+import type { PlatoDeUberGuardado, Uber } from '../../infraestructura/uber.ts';
 import { tocarElServicio } from '../al-segundo.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elNombreDeQuien, alPapelSinPararElServicio } from '../impresion.ts';
@@ -34,6 +34,7 @@ import {
   sePuedeVolverA,
   unEstadoAlAzar,
 } from '../uber-eats.ts';
+import { laNotaConSuAlergia, laNotaDelPedido, loQueCabeEnUnaNota } from '../la-nota-del-reparto.ts';
 
 /**
  * **Uber Eats** (M29 · 1 · 2; decisiones 0180 y 0183): lo que se hace desde Estook TPV y desde Estook.
@@ -247,6 +248,7 @@ async function elPedidoDelLocal(
            platos, notas, total_centimos
       from estook.pedido_de_uber
      where id = ${pedido} and local_id = ${localId}::uuid
+       for update
   `;
   if (fila === undefined) {
     throw new FalloDeAplicacion('no_existe', { porque: 'Ese pedido no está en este local.' });
@@ -266,13 +268,9 @@ async function elPedidoDelLocal(
 }
 
 /** Lo que la cocina lee de cada plato: sus opciones, la nota del cliente y su alergia. */
-export function laNotaDelPlato(plato: PlatoDeUberGuardado): string | null {
-  const partes = [
-    ...plato.opciones,
-    ...(plato.nota === null ? [] : [`«${plato.nota}»`]),
-    ...(plato.alergia === null ? [] : [`ALERGIA: ${plato.alergia}`]),
-  ];
-  return partes.length === 0 ? null : partes.join(' · ').slice(0, 200);
+export function laNotaDelPlato(plato: PlatoDeUberGuardado, cabe: number): string | null {
+  const partes = [...plato.opciones, ...(plato.nota === null ? [] : [`«${plato.nota}»`])];
+  return laNotaConSuAlergia(partes, plato.alergia, cabe);
 }
 
 /** El nombre de la cuenta: el del cliente y el código que se canta («Laura G. · #4F2C1»). */
@@ -284,6 +282,21 @@ export function elNombreDeLaCuenta(cliente: string | null, codigo: string): stri
 export interface PedidoAceptado {
   readonly cuentaId: string;
   readonly yaEstaba: boolean;
+}
+
+/** Lo que dice Uber de un pedido que ya se aceptó (0183): `OFFERED` es que aún no. */
+const YA_ACEPTADO_EN_UBER: ReadonlySet<string> = new Set(['ACCEPTED', 'HANDED_OFF', 'SUCCEEDED']);
+
+/**
+ * **La respuesta que se pierde** (0216): Uber lo aceptó y su contestación no llegó. Se le pregunta cómo está
+ * antes de darlo por fallado; si no, el cliente espera un pedido que la cocina no sabe que tiene.
+ */
+async function yaLoTeniaAceptado(uber: Uber, token: string, pedido: string): Promise<boolean> {
+  try {
+    return YA_ACEPTADO_EN_UBER.has((await uber.traerPedido(token, pedido)).estado);
+  } catch {
+    return false;
+  }
 }
 
 export const aceptarPedidoDeUber = comando<{ pedido_id: string }, PedidoAceptado>({
@@ -308,6 +321,7 @@ export const aceptarPedidoDeUber = comando<{ pedido_id: string }, PedidoAceptado
             : 'Este pedido ya se rechazó.',
       });
     }
+    const cabe = await loQueCabeEnUnaNota(contexto);
     const cuentaId = crypto.randomUUID();
     const ahora = contexto.ahora.toISOString();
     const quien = contexto.personaId;
@@ -315,11 +329,13 @@ export const aceptarPedidoDeUber = comando<{ pedido_id: string }, PedidoAceptado
     // **Primero aquí, después Uber**: si Uber dice que no, todo esto se deshace con la transacción.
     await contexto.sql`
       insert into estook.cuenta
-        (id, local_id, tipo, nombre, camarero_id, por_pases, abierta_en, abierta_por, para_las)
+        (id, local_id, tipo, nombre, camarero_id, por_pases, abierta_en, abierta_por, para_las,
+         nota_para_cocina)
       values (${cuentaId}::uuid, ${localId}::uuid, 'reparto',
               ${elNombreDeLaCuenta(pedido.cliente, pedido.codigo)}, ${quien}::uuid, false,
               ${ahora}::timestamptz, ${quien}::uuid,
-              ${pedido.programado ? pedido.paraCuando : null}::timestamptz)
+              ${pedido.programado ? pedido.paraCuando : null}::timestamptz,
+              ${laNotaDelPedido(pedido.notas, cabe)})
     `;
     // Los platos van **tal como los manda Uber** hasta M29 · 2, sin precio: lo que pagó el cliente
     // va en una línea aparte, que no se cocina, para que las ventas cuenten lo de verdad.
@@ -333,7 +349,7 @@ export const aceptarPedidoDeUber = comando<{ pedido_id: string }, PedidoAceptado
            pedida_en, pedida_por, mandada_en, mandada_por)
         values (${lineaId}::uuid, ${cuentaId}::uuid, ${localId}::uuid,
                 ${plato.nombre.slice(0, 120)}, ${Math.min(Math.max(plato.cantidad, 1), 999)}, 0,
-                'cocina', 1, ${laNotaDelPlato(plato)}, ${ahora}::timestamptz, ${quien}::uuid,
+                'cocina', 1, ${laNotaDelPlato(plato, cabe)}, ${ahora}::timestamptz, ${quien}::uuid,
                 ${ahora}::timestamptz, ${quien}::uuid)
       `;
     }
@@ -344,7 +360,7 @@ export const aceptarPedidoDeUber = comando<{ pedido_id: string }, PedidoAceptado
       values (${crypto.randomUUID()}::uuid, ${cuentaId}::uuid, ${localId}::uuid,
               ${`${NOMBRE_DE_LA_LINEA_DEL_TOTAL} · #${pedido.codigo}`.slice(0, 120)}, 1,
               ${pedido.totalCentimos ?? 0}, 'ninguno',
-              ${pedido.notas === null ? null : pedido.notas.slice(0, 200)},
+              ${laNotaDelPedido(pedido.notas, cabe)},
               ${ahora}::timestamptz, ${quien}::uuid, ${ahora}::timestamptz, ${quien}::uuid)
     `;
     if (lineaIds.length > 0) {
@@ -392,15 +408,12 @@ export const aceptarPedidoDeUber = comando<{ pedido_id: string }, PedidoAceptado
       await alPapelSinPararElServicio(contexto, localId, cuentaId, { que: 'nueva', lineaIds });
     }
 
+    const token = await elTokenDeEstook(contexto, uber);
     try {
-      await uber.aceptar(
-        await elTokenDeEstook(contexto, uber),
-        pedido.id,
-        cuentaId,
-        (await elNombreDeQuien(contexto)) ?? 'Estook',
-      );
+      await uber.aceptar(token, pedido.id, cuentaId, (await elNombreDeQuien(contexto)) ?? 'Estook');
     } catch (fallo) {
-      enCristiano(contexto, fallo, 'aceptar');
+      if (!(await yaLoTeniaAceptado(uber, token, pedido.id)))
+        enCristiano(contexto, fallo, 'aceptar');
     }
     // Restar, en su punto de guardado: si algo falla, el pedido sigue aceptado y lo reintenta el
     // siguiente (como el cobro, 0149).

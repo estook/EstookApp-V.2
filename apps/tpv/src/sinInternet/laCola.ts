@@ -12,10 +12,31 @@
  * disco** (M20C · 2, 0157): lo cobrado sin internet no puede depender del almacén del navegador.
  */
 
-import type { CategoriaFiscal, LoQueSePasaPorLaCaja } from '@estook/dominio';
 import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
+import type { CosaPorSubir } from './cosaPorSubir.ts';
+import { enLaMesaDeOtro } from './enLaMesaDeOtro.ts';
+
+export type {
+  ConQueSeSube,
+  LineaGuardada,
+  PlatoGuardado,
+  CobroGuardado,
+  CosaPorSubir,
+} from './cosaPorSubir.ts';
 
 const DONDE = 'estook.tpv.por-subir';
+
+/**
+ * **Lo de la caja que sube con el turno de quien esté** si el de quien lo hizo ya no vale (0157): lo
+ * cobrado y el dinero de la caja nunca se quedan sin subir porque internet volviera al día siguiente.
+ */
+export const LO_DE_LA_CAJA: ReadonlySet<string> = new Set([
+  'cobrar',
+  'dejar_el_cobro_en_la_caja',
+  'abrir_caja',
+  'cerrar_caja',
+  'mover_dinero',
+]);
 
 /**
  * Dónde se guarda: el disco de la caja si el programa lo sabe (1.4.0), y si no el del navegador. Al
@@ -52,91 +73,6 @@ function elAlmacen(): { leer(): string | null; escribir(texto: string | null): v
       else window.localStorage.setItem(DONDE, texto);
     },
   };
-}
-
-/**
- * Con qué se sube: el turno vivo de quien lo hizo, o su entrada sin internet; o **sin turno**,
- * lo fichado en la caja sin internet, que lleva su PIN cifrado (0124).
- */
-export type ConQueSeSube =
-  { readonly turno: string } | { readonly entrada: string } | { readonly sinTurno: true };
-
-/** Lo que se enseña de un plato guardado, en la mesa y en «Por subir». */
-export interface LineaGuardada {
-  readonly nombre: string;
-  readonly cantidad: number;
-  readonly precioCentimos: number;
-}
-
-/** **Un plato pedido sin internet**, con su id y su menú: para cobrarlo, también por platos (0157). */
-export interface PlatoGuardado extends LineaGuardada {
-  readonly id: string;
-  readonly parteDe: string | null;
-  /** Qué plato y qué menú son, y lo que es para Hacienda (0185, 1 · 2): el IVA del justificante. */
-  readonly platoId?: string | null;
-  readonly menuId?: string | null;
-  readonly paraHacienda?: CategoriaFiscal | null;
-  readonly precioDeCartaCentimos?: number | null;
-}
-
-/** **Lo cobrado sin internet** (M20C · 2, 0157), para la mesa, el plano y «Cómo va». */
-export interface CobroGuardado {
-  readonly justificante: string;
-  readonly importe: number;
-  readonly que: 'toda' | 'platos' | 'parte';
-  readonly lineas: readonly string[];
-  readonly parte: { readonly parte: number; readonly de: number } | null;
-  /** Con esto la mesa queda pagada del todo. */
-  readonly liberada: boolean;
-  readonly pagos: readonly { readonly forma: string; readonly importe: number }[];
-  readonly propina: number;
-  readonly propinaAlBote: boolean;
-  readonly turnoId: string | null;
-}
-
-/**
- * **Lo de la caja que sube con el turno de quien esté** si el de quien lo hizo ya no vale (0157): lo
- * cobrado y el dinero de la caja nunca se quedan sin subir porque internet volviera al día siguiente.
- */
-export const LO_DE_LA_CAJA: ReadonlySet<string> = new Set([
-  'cobrar',
-  'dejar_el_cobro_en_la_caja',
-  'abrir_caja',
-  'cerrar_caja',
-  'mover_dinero',
-]);
-
-export interface CosaPorSubir {
-  /** También su clave de idempotencia. */
-  readonly id: string;
-  readonly nombre: string;
-  readonly entrada: unknown;
-  /** El reloj del aparato al hacerlo: al subir se manda cuánto hace, no qué hora era. */
-  readonly hechoEn: number;
-  readonly quien: { readonly id: string; readonly nombre: string };
-  readonly con: ConQueSeSube;
-  /** «Mesa 4 · 3 platos mandados», para «Por subir». */
-  readonly que: string;
-  readonly cuentaId?: string;
-  readonly lineas?: readonly LineaGuardada[];
-  /** Todos los platos pedidos, con su id y su menú (0157): para cobrarlos sin internet. */
-  readonly platos?: readonly PlatoGuardado[];
-  /** Lo cobrado sin internet (0157). */
-  readonly cobro?: CobroGuardado;
-  /** Lo que no se pudo hacer al subir, dicho para quien lo mira. Sin poner, aún espera. */
-  readonly fallo?: string;
-  /**
-   * **Espera a otro aparato** (0157): no es un fallo; se vuelve a intentar solo, en su orden. Lo dice
-   * para quien mira «Por subir».
-   */
-  readonly espera?: string;
-  /**
-   * **Lo que la cocina tiene que ver**, para pasárselo a la caja de centro (T5 · 2 · 2, 0123):
-   * lo mandado y lo marchado sin internet.
-   */
-  readonly paraLaCaja?: LoQueSePasaPorLaCaja;
-  /** La caja ya lo tiene: la cocina lo ha recibido. Al subir, Estook no lo vuelve a imprimir. */
-  readonly enLaCaja?: true;
 }
 
 type Escucha = () => void;
@@ -195,6 +131,11 @@ export function pasarAlTurno(entradaId: string, turno: string): void {
       'entrada' in c.con && c.con.entrada === entradaId ? { ...c, con: { turno } } : c,
     ),
   );
+}
+
+/** La mesa ya estaba abierta en otro aparato (0216): lo que queda de esta cuenta, a la otra. */
+export function pasarALaMesaDeOtro(de: string, a: string): void {
+  escribir(enLaMesaDeOtro(leer(), de, a));
 }
 
 /** La caja de centro lo recibió: ya está en cocina, aunque Estook aún no lo sepa. */
@@ -281,6 +222,44 @@ export function seEnsena(cosa: CosaPorSubir): boolean {
 /** Lo que de verdad espera: lo que falló ya no se vuelve a intentar. */
 export function loQueEspera(cola: readonly CosaPorSubir[]): readonly CosaPorSubir[] {
   return cola.filter((c) => c.fallo === undefined);
+}
+
+/** De qué mesa es algo de la cola, si es de alguna. */
+export function laCuentaDe(cosa: Pick<CosaPorSubir, 'cuentaId' | 'entrada'>): string | null {
+  if (cosa.cuentaId !== undefined) return cosa.cuentaId;
+  const { entrada } = cosa;
+  if (entrada === null || typeof entrada !== 'object') return null;
+  const cuentaId = (entrada as Record<string, unknown>)['cuenta_id'];
+  return typeof cuentaId === 'string' ? cuentaId : null;
+}
+
+/**
+ * **Lo que tiene que ir detrás de lo que espera a otro aparato** (0157, 0216): el dinero de la caja y lo de
+ * esa misma mesa. Lo demás no: si un comandero se quedó sin batería con un cobro dentro, la cocina no puede
+ * dejar de recibir lo que se pide en la caja hasta que alguien lo cargue.
+ */
+export function vaDetrasDeLoQueEspera(
+  cosa: Pick<CosaPorSubir, 'nombre' | 'cuentaId' | 'entrada'>,
+  mesasQueEsperan: ReadonlySet<string>,
+): boolean {
+  const cuenta = laCuentaDe(cosa);
+  return LO_DE_LA_CAJA.has(cosa.nombre) || (cuenta !== null && mesasQueEsperan.has(cuenta));
+}
+
+/** Si algo que se hace ahora tiene que ir a la cola, detrás de lo que ya hay en ella. */
+export function tieneQueIrDetras(
+  cola: readonly CosaPorSubir[],
+  cosa: Pick<CosaPorSubir, 'nombre' | 'cuentaId' | 'entrada'>,
+): boolean {
+  const mesas = new Set<string>();
+  let algoEspera = false;
+  for (const c of loQueEspera(cola)) {
+    if (c.espera === undefined && !(algoEspera && vaDetrasDeLoQueEspera(c, mesas))) return true;
+    algoEspera = true;
+    const cuenta = laCuentaDe(c);
+    if (cuenta !== null) mesas.add(cuenta);
+  }
+  return algoEspera && vaDetrasDeLoQueEspera(cosa, mesas);
 }
 
 /** Al desvincular: nada del local se queda en un aparato que ya no es suyo. */

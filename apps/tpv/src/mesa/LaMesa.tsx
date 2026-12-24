@@ -510,7 +510,13 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
    */
   async function pedirLaCuenta() {
     setFallo(null);
-    const pedida = await ejecutar<LaCuentaPedida>('imprimir_la_cuenta', { cuenta_id: cuentaId });
+    const pedida = await ejecutar<LaCuentaPedida>(
+      'imprimir_la_cuenta',
+      { cuenta_id: cuentaId },
+      undefined,
+      undefined,
+      [],
+    );
     if (!pedida.ok) {
       setFallo(pedida.error);
       return;
@@ -523,9 +529,15 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   /** **El ticket de una mesa ya pagada**, otra vez (0214): el mismo botón de imprimir. */
   async function sacarElTicket() {
     setFallo(null);
-    const hecho = await ejecutar<{ tickets: number }>('imprimir_el_ticket_de_la_mesa', {
-      cuenta_id: cuentaId,
-    });
+    const hecho = await ejecutar<{ tickets: number }>(
+      'imprimir_el_ticket_de_la_mesa',
+      {
+        cuenta_id: cuentaId,
+      },
+      undefined,
+      undefined,
+      [],
+    );
     if (hecho.ok) setHecho(loQueDiceElTicket(hecho.datos.tickets));
     else setFallo(hecho.error);
   }
@@ -614,7 +626,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   const elCatalogo = (enMovil: boolean, encima: ReactNode, conMas: boolean) => (
     <ElCatalogo
       carta={carta.data}
-      cargando={carta.isLoading}
+      error={carta.error}
       mesa={datos}
       borrador={borrador}
       alCambiarElBorrador={setBorrador}

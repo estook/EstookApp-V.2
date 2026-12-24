@@ -8,7 +8,6 @@
 import postgres from 'postgres';
 import { tokenDelAparato } from '../../packages/dominio/src/index.ts';
 import { huellaDeToken } from '../../servidor/dominio/secretos.ts';
-import { api } from '../../servidor/index.ts';
 import { CLAVE_DE_EJEMPLO } from '../semillas/claves-de-ejemplo.ts';
 
 const url = process.env['DATABASE_URL'] ?? '';
@@ -17,6 +16,11 @@ if (!enCasa) {
   console.error('Esto solo se pasa contra un PostgreSQL de este ordenador.');
   process.exit(1);
 }
+
+// Un Glovo que nunca contesta: se acepta igual, y de aquí no sale nada a internet.
+process.env['GLOVO_TOKEN'] = 'de-mentira';
+globalThis.fetch = () => Promise.reject(new Error('Aquí no se sale a internet'));
+const { api } = await import('../../servidor/index.ts');
 
 const VUELTAS = 25;
 const sql = postgres(url, { ssl: false, max: 1, onnotice: () => {} });
@@ -43,6 +47,9 @@ async function bien(nombre, entrada, token) {
   return r.datos;
 }
 
+/** La llave de cada aparato, por su nombre: la pantalla de cocina tacha con ella, sin persona. */
+const llaves = new Map();
+
 /** Un aparato con alguien dentro, directo a las tablas: aquí no se prueba la puerta. */
 async function dentroDe(funcion, nombre, correo) {
   const llave = `prueba-${crypto.randomUUID()}`;
@@ -63,6 +70,7 @@ async function dentroDe(funcion, nombre, correo) {
     select t.id, p.id, t.local_id, ${await huellaDeToken(turno)}
       from t, estook.persona p where p.correo = ${correo}
   `;
+  llaves.set(nombre, llave);
   return tokenDelAparato(turno, llave);
 }
 
@@ -171,6 +179,109 @@ try {
     `;
     if (tarde.error === undefined && n > 0) veces.perdido += 1;
   }
+
+  // ── Lo demás de una mesa, desde dos sitios a la vez (0216) ──
+  const cocinero = await dentroDe('cocina', 'La cocina', 'marcos@ejemplo.estook.com');
+  const dos = { nuevos: 0, anulados: 0, vuelve: 0, sinAvisar: 0, fallos: 0, abiertas: 0 };
+  for (let vuelta = 0; vuelta < VUELTAS; vuelta += 1) {
+    const { mesaId } = await bien('crear_mesa', { zona_id: zonaId, plazas: 4 }, caja);
+    const abrir = (quien) =>
+      pedir('abrir_mesa', { cuenta_id: crypto.randomUUID(), mesa_id: mesaId, personas: 2 }, quien);
+    const abiertas = await Promise.all([abrir(uno), abrir(otro)]);
+    dos.abiertas += abiertas.filter((a) => a.error === undefined).length;
+    // Al que llega segundo se le dice en cuál está, no «algo ha fallado».
+    dos.fallos += abiertas.filter((a) => a.error?.codigo === 'fallo_nuestro').length;
+    const cuentaId = abiertas.find((a) => a.error === undefined)?.datos.cuentaId;
+    if (cuentaId === undefined) continue;
+
+    const [a, b, c, d] = [
+      plato(croquetas, 1),
+      plato(ensalada, 1),
+      plato(entrecot, 1),
+      plato(ensalada, 2),
+    ];
+    await bien('mandar_a_cocina', { cuenta_id: cuentaId, platos: [a, b, c, d] }, uno);
+
+    // Los dos cambian el mismo plato: entra uno solo.
+    const cambiar = (quien) =>
+      pedir(
+        'cambiar_un_plato',
+        {
+          linea_id: c.id,
+          por: { id: crypto.randomUUID(), plato_id: croquetas },
+          estaba_hecho: false,
+        },
+        quien,
+      );
+    const cambios = await Promise.all([cambiar(uno), cambiar(otro)]);
+    dos.nuevos += cambios.filter((x) => x.error === undefined).length;
+    dos.fallos += cambios.filter((x) => x.error?.codigo === 'fallo_nuestro').length;
+
+    // Los dos quitan el mismo plato: un ANULADO.
+    await Promise.all(
+      [caja, otro].map((quien) =>
+        pedir('quitar_plato', { linea_id: d.id, motivo: 'no lo pidieron' }, quien),
+      ),
+    );
+    dos.anulados += await enElPapel(cuentaId, 'no lo pidieron');
+
+    // Dos cocineros tachan a la vez los dos últimos del pase: la sala se entera de que ha salido.
+    const quedan = await sql`
+      select id::text as id from estook.linea_de_cuenta
+       where cuenta_id = ${cuentaId} and pase = 1 and quitada_en is null order by id
+    `;
+    for (const { id } of quedan.slice(2)) await bien('tachar', { linea_id: id }, cocinero);
+    // Uno, con su PIN; el otro, en la pantalla de cocina, que va con la llave del aparato.
+    const [penultimo, ultimo] = quedan;
+    await Promise.all([
+      pedir('tachar', { linea_id: penultimo.id }, cocinero),
+      pedir('tachar_en_la_pantalla', { llave: llaves.get('La cocina'), linea_id: ultimo.id }),
+    ]);
+    const [{ fuera }] = await sql`
+      select fuera_en is not null as fuera from estook.pase
+       where cuenta_id = ${cuentaId} and numero = 1
+    `;
+    if (!fuera) dos.sinAvisar += 1;
+
+    // Y los dos lo devuelven: un VUELVE.
+    await Promise.all(
+      [uno, otro].map((quien) =>
+        pedir('devolver_a_cocina', { linea_id: a.id, motivo: 'está frío' }, quien),
+      ),
+    );
+    dos.vuelve += await enElPapel(cuentaId, 'está frío');
+  }
+  // ── Dos aceptan el mismo pedido de Glovo: una comanda (0216) ──
+  let aceptados = 0;
+  for (let vuelta = 0; vuelta < VUELTAS; vuelta += 1) {
+    const pedidoId = crypto.randomUUID();
+    await sql`
+      insert into estook.pedido_de_glovo (id, local_id, codigo, platos, total_centimos)
+      select ${pedidoId}, id, 'PRUEBA',
+             '[{"id":null,"nombre":"Hamburguesa","cantidad":1,"extras":[],"dentro":[]}]'::jsonb, 1250
+        from estook.local where codigo = 'bar-centro'
+    `;
+    await Promise.all(
+      [caja, uno].map((quien) => pedir('aceptar_pedido_de_glovo', { pedido_id: pedidoId }, quien)),
+    );
+    const [{ cuantas }] = await sql`
+      select count(*)::int as cuantas from estook.cuenta
+       where tipo = 'reparto' and nombre = 'Cliente · #PRUEBA' and liberada_en is null
+    `;
+    aceptados += cuantas;
+    await sql`
+      update estook.cuenta set liberada_en = now()
+       where tipo = 'reparto' and nombre = 'Cliente · #PRUEBA'
+    `;
+  }
+  apuntar('dos aceptan el mismo pedido de Glovo: una comanda', aceptados, VUELTAS);
+  apuntar('dos abren la misma mesa: se abre una', dos.abiertas, VUELTAS);
+  apuntar('dos cambian el mismo plato: entra uno', dos.nuevos, VUELTAS);
+  apuntar('dos quitan el mismo plato: un ANULADO', dos.anulados, VUELTAS);
+  apuntar('dos devuelven el mismo plato: un VUELVE', dos.vuelve, VUELTAS);
+  apuntar('pases que salieron sin que la sala se enterara', dos.sinAvisar, 0);
+  apuntar('veces que se dijo «ha fallado algo nuestro»', dos.fallos, 0);
+
   apuntar('lo que los dos mandaron, en papel una vez', veces.junto, VUELTAS);
   apuntar('el envío repetido, en papel una vez', veces.repetido, VUELTAS);
   apuntar('lo del segundo camarero, en papel una vez', veces.suyo, VUELTAS);

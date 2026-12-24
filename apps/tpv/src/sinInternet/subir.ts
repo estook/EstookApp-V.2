@@ -1,6 +1,14 @@
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import type { DentroDelTpv } from '../datos/tipos.ts';
-import { LO_DE_LA_CAJA, loQueEspera, type CosaPorSubir } from './laCola.ts';
+import { elPorque } from '../logica/elPorque.ts';
+import { enLaMesaDeOtro, laQueYaEstaAbierta } from './enLaMesaDeOtro.ts';
+import {
+  laCuentaDe,
+  LO_DE_LA_CAJA,
+  loQueEspera,
+  vaDetrasDeLoQueEspera,
+  type CosaPorSubir,
+} from './laCola.ts';
 
 /**
  * **Subir lo guardado al volver internet** (T5 · 2 · 1): en orden, una cosa detrás de otra,
@@ -16,7 +24,9 @@ import { LO_DE_LA_CAJA, loQueEspera, type CosaPorSubir } from './laCola.ts';
  *     vale (internet volvió al día siguiente), lo sube quien esté dentro, diciendo quién lo hizo. Si
  *     no hay nadie dentro, espera.
  *   · **Lo que espera a otro aparato** (el efectivo que dejó un comandero, sus cobros antes del
- *     cierre) se queda en su sitio y se para ahí: lo de después no se adelanta. Se vuelve a intentar.
+ *     cierre) se queda en su sitio, y detrás, en su orden, lo de la caja y lo de esa mesa. **Lo demás de la
+ *     sala sigue** (0216): la cocina no deja de recibir por un cobro que espera. Se vuelve a intentar.
+ *   · **Una mesa que otro aparato ya abrió** (0216): lo que quedaba de esa cuenta sube a la abierta.
  */
 
 export type Respuesta =
@@ -40,6 +50,8 @@ export interface AlSubir {
   readonly espera?: (id: string, porque: string) => void;
   /** La entrada de quien entró sin internet ya subió: este es su turno de verdad. */
   readonly entro: (entradaId: string, dentro: DentroDelTpv) => void;
+  /** La mesa ya estaba abierta en otro aparato: lo que queda de `de` se guarda en `a` (0216). */
+  readonly mudar?: (de: string, a: string) => void;
 }
 
 export interface LoSubido {
@@ -95,7 +107,14 @@ export async function subirLaCola(
   let subidas = 0;
   let fallidas = 0;
 
-  for (const cosa of loQueEspera(cola)) {
+  /** Las mesas con algo que espera a otro aparato; nulo si no espera nada. */
+  let esperando: Set<string> | null = null;
+
+  let quedan = loQueEspera(cola);
+  while (quedan[0] !== undefined) {
+    const cosa = quedan[0];
+    quedan = quedan.slice(1);
+    if (esperando !== null && vaDetrasDeLoQueEspera(cosa, esperando)) continue;
     // Lo fichado en la caja sin internet lleva su PIN cifrado: no sube con el turno de nadie.
     const sinTurno = cosa.nombre === 'entrar_con_pin' || 'sinTurno' in cosa.con;
     const deLaCaja = LO_DE_LA_CAJA.has(cosa.nombre);
@@ -148,9 +167,11 @@ export async function subirLaCola(
       return { subidas, fallidas, sinRed: false, espera: true };
     }
     if (!respuesta.ok && respuesta.error.codigo === 'todavia_no') {
-      const porque = respuesta.error.detalle?.['porque'];
-      al.espera?.(cosa.id, typeof porque === 'string' ? porque : respuesta.error.quePasa);
-      return { subidas, fallidas, sinRed: false, espera: true };
+      al.espera?.(cosa.id, elPorque(respuesta.error));
+      esperando ??= new Set();
+      const cuenta = laCuentaDe(cosa);
+      if (cuenta !== null) esperando.add(cuenta);
+      continue;
     }
     if (respuesta.ok) {
       if (cosa.nombre === 'entrar_con_pin') {
@@ -169,8 +190,22 @@ export async function subirLaCola(
       subidas += 1;
       continue;
     }
-    al.fallo(cosa.id, respuesta.error.quePasa);
+    // Marchar lo ya marchado es lo que se quería: lo marchó otro mientras tanto (0215).
+    if (cosa.nombre === 'marchar' && respuesta.error.detalle?.['yaMarchado'] === true) {
+      al.subida(cosa.id);
+      subidas += 1;
+      continue;
+    }
+    const abierta = laQueYaEstaAbierta(cosa, respuesta.error);
+    if (abierta !== null && cosa.cuentaId !== undefined) {
+      quedan = enLaMesaDeOtro(quedan, cosa.cuentaId, abierta);
+      al.mudar?.(cosa.cuentaId, abierta);
+      al.subida(cosa.id);
+      subidas += 1;
+      continue;
+    }
+    al.fallo(cosa.id, elPorque(respuesta.error));
     fallidas += 1;
   }
-  return { subidas, fallidas, sinRed: false };
+  return { subidas, fallidas, sinRed: false, ...(esperando === null ? {} : { espera: true }) };
 }

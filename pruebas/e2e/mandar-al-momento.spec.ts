@@ -8,7 +8,7 @@ import {
 } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
-import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
+import { API, consultarEnLaApi, desdeOtroSitio, ejecutarEnLaApi } from './en-la-app.ts';
 import { LA_PUERTA, tocarEnElTpv, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
@@ -88,7 +88,11 @@ async function unBarConDosMesas(
   );
   const vinculado = (await (
     await request.post(`${API}/v1/comandos/vincular_con_codigo`, {
-      headers: { 'x-idempotencia': crypto.randomUUID() },
+      headers: {
+        'x-idempotencia': crypto.randomUUID(),
+        // Cada vuelta, desde otro sitio: veinte por hora desde uno (Anexo 11.3) no dan para todas aquí.
+        'x-forwarded-for': desdeOtroSitio(),
+      },
       data: { codigo },
     })
   ).json()) as { datos: { llave: string } };

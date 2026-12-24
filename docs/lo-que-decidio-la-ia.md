@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Un servicio de verdad (24-dic), en la [0216](decisiones/0216-un-servicio-de-verdad.md), apartado 4: tres horas probando una comanda, que juntar dos cuentas hechas sin internet no libere la mesa, preguntar a Uber si se pierde su respuesta y dejar de esperar a releer la sala entera.
 - «Mandar» y «Marchar», al momento (24-dic), en la [0215](decisiones/0215-mandar-y-marchar-al-momento.md), apartado 7: los ocho y los veinte segundos, las dos horas, no marchar detrás de un mandar que no llegó, y marchar sin internet desde el menú de la mesa.
 - El ticket, nada más cobrar (24-dic), en la [0214](decisiones/0214-el-ticket-nada-mas-cobrar.md), apartado 6: tres segundos para el papel, cinco para comprobar un NIF, quitar la pregunta al anular y el ticket de la mesa como «COPIA».
 - Las cuentas finas (24-dic), en la [0213](decisiones/0213-las-cuentas-finas.md), apartado 4: doce horas, de qué forma de pago resta primero lo devuelto y decir el IVA una vez en la carta.

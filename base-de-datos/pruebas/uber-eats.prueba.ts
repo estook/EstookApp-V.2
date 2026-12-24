@@ -73,6 +73,8 @@ const lo = {
   retrasos: [] as number[],
   tiempos: [] as number[],
   noContesta: false,
+  /** Uber lo acepta, pero su respuesta no llega (0216). */
+  pierdeLaRespuesta: false,
   /** Lo que contesta Uber al alta, si no la deja (0189). */
   altaRechazada: null as UberNoLoAcepta | null,
   /** Si Estook ya está integrado en la tienda, porque Uber la dejó así. */
@@ -120,6 +122,11 @@ const uberDeMentira: Uber = {
   aceptar: async (_token, id) => {
     siNoContesta();
     lo.aceptados.push(id);
+    if (lo.pierdeLaRespuesta) {
+      const pedido = lo.pedidos.get(id);
+      if (pedido !== undefined) lo.pedidos.set(id, { ...pedido, estado: 'ACCEPTED' });
+      throw new UberNoContesta(null, 'la respuesta no llegó');
+    }
   },
   rechazar: async (_token, pedido, motivo) => {
     siNoContesta();
@@ -461,9 +468,12 @@ describe('Uber Eats: los avisos y los pedidos', () => {
   let cuentaDelPedido1: string;
 
   it('aceptar abre una cuenta de reparto en cocina, sin precio por plato y con el total aparte', async () => {
+    // Uber lo acepta y su respuesta se pierde: se le pregunta cómo está, y la cocina lo recibe (0216).
+    lo.pierdeLaRespuesta = true;
     const { cuentaId } = losDatos<{ cuentaId: string }>(
       await api.ejecutar(await enLaCaja(), 'aceptar_pedido_de_uber', { pedido_id: 'pedido-1' }),
     );
+    lo.pierdeLaRespuesta = false;
     cuentaDelPedido1 = cuentaId;
     expect(lo.aceptados).toEqual(['pedido-1']);
     // Otro aparato que lo acepta a la vez lo encuentra ya aceptado.

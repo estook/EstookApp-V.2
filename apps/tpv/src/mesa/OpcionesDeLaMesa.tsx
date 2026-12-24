@@ -60,6 +60,7 @@ import { loQueLaCocinaNoHaTachado } from '../llevar/logica.ts';
 import { Cobrar } from '../caja/Cobrar.tsx';
 import { CobrarElPendiente } from '../caja/CobrarElPendiente.tsx';
 import type { CobroPendienteEnLaMesa } from '../datos/tipos.ts';
+import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 
 /**
  * **La mesa, al tocarla** (0106, «MesaAcciones»; rehecha en la pausa del 5-nov, 0131).
@@ -358,9 +359,15 @@ export function OpcionesDeLaMesa({
     setImpreso(null);
     setHaciendo(true);
     setFallo(null);
-    const hecho = await ejecutar<LaCuentaPedida>('imprimir_la_cuenta', {
-      cuenta_id: cuenta.cuentaId,
-    });
+    const hecho = await ejecutar<LaCuentaPedida>(
+      'imprimir_la_cuenta',
+      {
+        cuenta_id: cuenta.cuentaId,
+      },
+      undefined,
+      undefined,
+      [],
+    );
     setHaciendo(false);
     if (!hecho.ok) {
       setFallo(hecho.error);
@@ -380,9 +387,15 @@ export function OpcionesDeLaMesa({
     setImpreso(null);
     setHaciendo(true);
     setFallo(null);
-    const hecho = await ejecutar<{ tickets: number }>('imprimir_el_ticket_de_la_mesa', {
-      cuenta_id: cuenta.cuentaId,
-    });
+    const hecho = await ejecutar<{ tickets: number }>(
+      'imprimir_el_ticket_de_la_mesa',
+      {
+        cuenta_id: cuenta.cuentaId,
+      },
+      undefined,
+      undefined,
+      [],
+    );
     setHaciendo(false);
     if (hecho.ok) setImpreso(loQueDiceElTicket(hecho.datos.tickets));
     else setFallo(hecho.error);
@@ -639,7 +652,13 @@ export function OpcionesDeLaMesa({
 
   if (paso === 'servido') {
     return (
-      <LoServido titulo={cuenta.titulo} mesa={mesa.data} alVolver={volver} alAcabar={volver} />
+      <LoServido
+        titulo={cuenta.titulo}
+        mesa={mesa.data}
+        error={mesa.error}
+        alVolver={volver}
+        alAcabar={volver}
+      />
     );
   }
 
@@ -746,7 +765,12 @@ export function OpcionesDeLaMesa({
             </Boton>
           )}
           {mesa.data === undefined ? (
-            <Cargando que="los platos de la mesa" forma="lista" lineas={3} />
+            <CargandoOFallo
+              que="los platos de la mesa"
+              error={mesa.error}
+              forma="lista"
+              lineas={3}
+            />
           ) : (
             <LaCuenta
               grupos={grupos}

@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 24 de diciembre de 2026 · **En `main`, todo hasta la #332; en producción, 185 migraciones y la API** (24-dic). **La caja para Windows 1.12.0, publicada.** Por fusionar, «Mandar» y «Marchar» al momento.
+Última actualización: 24 de diciembre de 2026 · **En `main`, todo hasta la #332; en producción, 185 migraciones y la API** (24-dic). **La caja para Windows 1.12.0, publicada.** Por fusionar, y en este orden: «Mandar» y «Marchar» al momento (#333) y la parte 4 de la auditoría (#334).
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -15,7 +15,7 @@
 - **La parte 3, El dinero y las cifras, hecha** ([su informe](docs/auditorias/auditoria-2026-12-24-parte-3-el-dinero-y-las-cifras.md), [0212](docs/decisiones/0212-lo-vendido-es-lo-cobrado.md)) y en producción ([#330](https://github.com/estook/EstookApp-V.2/pull/330), la 0184 y la API). Falta una vuelta con el Stripe de prueba de verdad.
 - **Las cuentas finas** ([0213](docs/decisiones/0213-las-cuentas-finas.md), [#331](https://github.com/estook/EstookApp-V.2/pull/331)) y **el ticket, nada más cobrar** ([0214](docs/decisiones/0214-el-ticket-nada-mas-cobrar.md), [#332](https://github.com/estook/EstookApp-V.2/pull/332)), **en producción** desde el 24-dic, con la 0185 y la API. El ticket no se ha probado con Verifacti ni con una impresora de verdad.
 - **«Mandar a cocina» y «Marchar», al momento** ([0215](docs/decisiones/0215-mandar-y-marchar-al-momento.md)), que pidió Richi: el envío va por detrás, en su orden y una sola vez. En la [#333](https://github.com/estook/EstookApp-V.2/pull/333), **sin fusionar**; sin migración, con la API.
-- **La parte 4, Un servicio de verdad**: lo siguiente, en su propia rama, que sale de la de la #333 (pedida por Richi el 24-dic).
+- **La parte 4, Un servicio de verdad, hecha** ([su informe](docs/auditorias/auditoria-2026-12-24-parte-4-un-servicio-de-verdad.md), [0216](docs/decisiones/0216-un-servicio-de-verdad.md)): diecinueve fallos, arreglados. En la [#334](https://github.com/estook/EstookApp-V.2/pull/334), **sin fusionar**, detrás de la #333. Lleva la **0186** y la **0187**, la API y la caja **1.13.0**. Falta probarla con aparatos, y cinco cosas que decide Richi (apartado 5 del informe).
 - **La segunda revisión, con el plugin Claude Security**: hechos el servidor y la base de datos, en modo rápido. La [0209](docs/decisiones/0209-la-misma-regla-en-todas-las-puertas.md) (#326) y la [0210](docs/decisiones/0210-quien-fue-y-topes-que-no-dependen-de-la-direccion.md) (#327), en producción. La [0211](docs/decisiones/0211-la-caja-de-centro-con-permiso.md) (#328), la caja de centro con permiso, también, con la 0183 y la API. **La caja 1.12.0, publicada** el 24-dic.
 - **Lo que queda de esa revisión**: los informes y lo que está sin arreglar, solo en la carpeta privada. De la base (23-dic), nada crítico; cinco cosas por arreglar, los números 14 y 25 a 28, que decide Richi. Faltan las apps, con su sí por lo que gasta.
 - Un fallo de seguridad sin arreglar no se escribe aquí: va en `C:\Users\rixy-\estook-auditoria-privada`, y **lo que haya apuntado se lee al empezar**.
@@ -32,10 +32,10 @@
 |             |                                                                                                                                                                   |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **`main`**  | Todo fusionado hasta la **#332** (24-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                                   |
-| **Base**    | Supabase, **185 de 185** migraciones (24-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                                 |
+| **Base**    | Supabase, **185** migraciones (24-dic); la #334 trae la 0186 y la 0187. Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas        |
 | **API**     | Con todo lo de `main`: conoce los 473 comandos (24-dic)                                                                                                           |
 | **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar             |
-| **La caja** | Para Windows, la 1.12.0 (24-dic)                                                                                                                                  |
+| **La caja** | Para Windows, la 1.12.0 (24-dic); la #334 trae la 1.13.0                                                                                                          |
 | **GitHub**  | Tres comprobaciones obligatorias; las de pantalla, en cuatro máquinas a la vez. Las fotos de `capturas.spec.ts` se suben solas (lección 265)                      |
 | **Copias**  | Cada lunes, la base entera y los ficheros: cifrada, **restaurada para comprobarla** y 90 días en GitHub ([`copias-de-seguridad.md`](docs/copias-de-seguridad.md)) |
 
@@ -46,6 +46,7 @@
 **Ahora:**
 
 1. **«Mandar» y «Marchar», al momento**: fusionar la [#333](https://github.com/estook/EstookApp-V.2/pull/333), desplegar la API y probar [la 104](docs/pasos/pasos-de-mandar-al-momento.md).
+   - **Después, la parte 4 de la auditoría**: fusionar la [#334](https://github.com/estook/EstookApp-V.2/pull/334), poner la 0186 y la 0187, desplegar la API, publicar la caja 1.13.0 y probar [la 105](docs/pasos/pasos-de-un-servicio-de-verdad.md). **Y decir sí o no a cinco cosas** del [informe](docs/auditorias/auditoria-2026-12-24-parte-4-un-servicio-de-verdad.md), apartado 5.
    - **Las cuentas finas y el ticket nada más cobrar**, ya en producción: probar [la 102](docs/pasos/pasos-de-las-cuentas-finas.md) y [la 103](docs/pasos/pasos-del-ticket-nada-mas-cobrar.md). **Y decir sí o no** a restar lo devuelto con tarjeta al comparar con el datáfono.
    - **Las cifras cuadran**, ya en producción: probar [la 101](docs/pasos/pasos-de-las-cifras-cuadran.md), paso 4.
    - **La caja de centro, con permiso** ([la 100](docs/pasos/pasos-de-la-caja-de-centro-con-permiso.md)): la 1.12.0 ya está publicada; probarla (paso 5). **Y probar lo de seguridad ya en producción**: [la 98](docs/pasos/pasos-de-la-misma-regla-en-todas-las-puertas.md), paso 3, y [la 99](docs/pasos/pasos-de-quien-fue-y-los-topes.md), paso 3.
@@ -87,6 +88,6 @@
 
 ## 3 · El siguiente paso
 
-**La 1 de [el camino](docs/MAPA-de-modulos.md)**: la auditoría a fondo, parte 4, Un servicio de verdad ([su lista](docs/auditorias/la-auditoria-a-fondo.md)), pedida por Richi el 24-dic. La parte 5, cuando él lo diga. De la seguridad queda lo que salió en la base (con su sí) y pasar el plugin a las apps. Tras las seis partes, el APPCC.
+**La 1 de [el camino](docs/MAPA-de-modulos.md)**: la auditoría a fondo, parte 5, Legal, caídas y código ([su lista](docs/auditorias/la-auditoria-a-fondo.md)), cuando Richi lo diga. De la seguridad queda lo que salió en la base (con su sí) y pasar el plugin a las apps. Tras las seis partes, el APPCC.
 
-**Lo que decidió la IA por su cuenta**: en mandar y marchar al momento, en la [0215](docs/decisiones/0215-mandar-y-marchar-al-momento.md), apartado 7; en el ticket nada más cobrar, en la [0214](docs/decisiones/0214-el-ticket-nada-mas-cobrar.md), apartado 6; en las cuentas finas, en la [0213](docs/decisiones/0213-las-cuentas-finas.md), apartado 4; en lo vendido es lo cobrado, en la [0212](docs/decisiones/0212-lo-vendido-es-lo-cobrado.md), apartado 4; en la caja de centro con permiso, en la [0211](docs/decisiones/0211-la-caja-de-centro-con-permiso.md), apartado 4. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en un servicio de verdad, en la [0216](docs/decisiones/0216-un-servicio-de-verdad.md), apartado 4; en mandar y marchar al momento, en la [0215](docs/decisiones/0215-mandar-y-marchar-al-momento.md), apartado 7; en el ticket nada más cobrar, en la [0214](docs/decisiones/0214-el-ticket-nada-mas-cobrar.md), apartado 6; en las cuentas finas, en la [0213](docs/decisiones/0213-las-cuentas-finas.md), apartado 4; en lo vendido es lo cobrado, en la [0212](docs/decisiones/0212-lo-vendido-es-lo-cobrado.md), apartado 4. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

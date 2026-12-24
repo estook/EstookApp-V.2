@@ -1001,7 +1001,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
   const elCatalogo = (enMovil: boolean, alLado: ReactNode) => (
     <ElCatalogo
       carta={carta.data}
-      cargando={carta.isLoading}
+      error={carta.error}
       mesa={mesa}
       borrador={borrador}
       alCambiarElBorrador={cambiarElBorrador}

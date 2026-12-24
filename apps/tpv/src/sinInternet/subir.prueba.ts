@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ERRORES } from '@estook/dominio';
-import type { CosaPorSubir } from './laCola.ts';
+import { tieneQueIrDetras, type CosaPorSubir } from './laCola.ts';
 import { subirLaCola, type Mandar, type Respuesta } from './subir.ts';
 
 /**
@@ -321,6 +321,38 @@ describe('subir lo cobrado sin internet', () => {
     expect(a.fallos).toEqual([]);
   });
 
+  it('lo que espera no para a la cocina: lo de otras mesas sube, y el dinero y su mesa van detrás (0216)', async () => {
+    const llamadas: string[] = [];
+    const mandar: Mandar = (_turno, _nombre, _entrada, clave) => {
+      llamadas.push(clave);
+      return Promise.resolve(clave === 'cobro-4' ? mal('todavia_no') : bien());
+    };
+    const T = { turno: 'T-lucia' };
+    const de = (cuentaId: string) => ({ cuentaId, entrada: { cuenta_id: cuentaId } });
+    const cola = [
+      cosa('cobro-4', 'cobrar', T, LUCIA, { ...de('m4'), espera: 'Espera al comandero.' }),
+      cosa('pedir-4', 'pedir', T, LUCIA, de('m4')),
+      cosa('abrir-7', 'abrir_mesa', T, LUCIA, de('m7')),
+      cosa('mandar-7', 'mandar_a_cocina', T, LUCIA, de('m7')),
+      cosa('cobro-9', 'cobrar', T, LUCIA, de('m9')),
+    ];
+    const a = apuntes();
+    const subido = await subirLaCola(cola, mandar, () => 61_000, a.al);
+    expect(llamadas).toEqual(['cobro-4', 'abrir-7', 'mandar-7']);
+    expect(subido).toMatchObject({ subidas: 2, fallidas: 0, espera: true });
+
+    // Y lo que se hace ahora va directo, menos el dinero y lo de esa mesa.
+    const quedan = cola.filter((c) => !a.subidas.includes(c.id));
+    const detras = (nombre: string, cuentaId: string) =>
+      tieneQueIrDetras(quedan, { nombre, ...de(cuentaId) });
+    expect(detras('mandar_a_cocina', 'm8')).toBe(false);
+    expect(detras('mandar_a_cocina', 'm4')).toBe(true);
+    expect(detras('cobrar', 'm8')).toBe(true);
+    // Con algo que aún no ha ido, todo detrás, como siempre: en su orden.
+    expect(tieneQueIrDetras(cola, { nombre: 'pedir', ...de('m8') })).toBe(true);
+    expect(tieneQueIrDetras([], { nombre: 'cobrar', ...de('m8') })).toBe(false);
+  });
+
   it('lo que no es de la caja no sube a nombre de otro: sin su turno, falla como siempre', async () => {
     const mandar: Mandar = () => Promise.resolve(mal('sin_sesion'));
     const a = apuntes();
@@ -332,5 +364,135 @@ describe('subir lo cobrado sin internet', () => {
       () => 'T-marcos',
     );
     expect(a.fallos.map(([id]) => id)).toEqual(['pedir']);
+  });
+});
+
+describe('la misma mesa, abierta también en otro aparato (0216)', () => {
+  const T = { turno: 'T-lucia' };
+  const mia = (id: string, nombre: string, entrada: object, extra: Partial<CosaPorSubir> = {}) =>
+    cosa(id, nombre, T, LUCIA, {
+      entrada: { cuenta_id: 'mia', ...entrada },
+      cuentaId: 'mia',
+      ...extra,
+    });
+  const plato = (id: string, parteDe: string | null = null) => ({
+    id,
+    parteDe,
+    nombre: id,
+    cantidad: 1,
+    precioCentimos: 900,
+  });
+  const elCobro = (que: 'toda' | 'platos' | 'parte', lineas: string[] = []) => ({
+    justificante: 'J',
+    importe: 900,
+    que,
+    lineas,
+    parte: null,
+    liberada: true,
+    pagos: [],
+    propina: 0,
+    propinaAlBote: false,
+    turnoId: null,
+  });
+  const yaAbierta: Respuesta = {
+    ok: false,
+    error: { ...ERRORES.ya_hecho, detalle: { porque: 'Ya está abierta.', cuentaId: 'la-otra' } },
+  };
+  async function subidoCon(cola: CosaPorSubir[]) {
+    const llego: [string, Record<string, unknown>][] = [];
+    const mandar: Mandar = (_t, nombre, entrada) => {
+      llego.push([nombre, entrada as Record<string, unknown>]);
+      return Promise.resolve(nombre === 'abrir_mesa' ? yaAbierta : bien());
+    };
+    const a = apuntes();
+    const mudadas: [string, string][] = [];
+    const subido = await subirLaCola(cola, mandar, () => 61_000, {
+      ...a.al,
+      mudar: (de, aCual) => mudadas.push([de, aCual]),
+    });
+    return { llego, mudadas, subido, fallos: a.fallos };
+  }
+
+  it('lo pedido y lo mandado suben a la que está abierta, y nada falla', async () => {
+    const { llego, mudadas, subido, fallos } = await subidoCon([
+      mia('abrir', 'abrir_mesa', { mesa_id: 'm4' }),
+      mia('pedir', 'pedir', { platos: [] }, { platos: [plato('p1')] }),
+      cosa('otra', 'pedir', T, LUCIA, { entrada: { cuenta_id: 'barra' }, cuentaId: 'barra' }),
+      mia('mandar', 'mandar_a_cocina', {}),
+    ]);
+    expect(fallos).toEqual([]);
+    expect(subido).toEqual({ subidas: 4, fallidas: 0, sinRed: false });
+    expect(mudadas).toEqual([['mia', 'la-otra']]);
+    expect(llego.map(([nombre, e]) => [nombre, e['cuenta_id']])).toEqual([
+      ['abrir_mesa', 'mia'],
+      ['pedir', 'la-otra'],
+      ['pedir', 'barra'],
+      ['mandar_a_cocina', 'la-otra'],
+    ]);
+  });
+
+  it('lo cobrado sube como el cobro de sus platos, sin liberar la mesa', async () => {
+    const { llego } = await subidoCon([
+      mia('abrir', 'abrir_mesa', { mesa_id: 'm4' }),
+      mia('pedir', 'pedir', {}, { platos: [plato('p1'), plato('menu'), plato('sopa', 'menu')] }),
+      mia(
+        'cobro1',
+        'cobrar',
+        { que: 'platos', lineas: ['p1'], importe: 900, liberar: true },
+        { cobro: elCobro('platos', ['p1']) },
+      ),
+      mia('pedir2', 'pedir', {}, { platos: [plato('p2')] }),
+      mia(
+        'cobro2',
+        'cobrar',
+        { que: 'toda', importe: 1800, liberar: true },
+        { cobro: elCobro('toda') },
+      ),
+      mia('pedir3', 'pedir', {}, { platos: [plato('p3')] }),
+      mia('cobro3', 'cobrar', { que: 'toda', importe: 900 }, { cobro: elCobro('toda') }),
+    ]);
+    expect(llego.filter(([nombre]) => nombre === 'cobrar').map(([, e]) => e)).toEqual([
+      { cuenta_id: 'la-otra', que: 'platos', lineas: ['p1'], importe: 900, liberar: false },
+      {
+        cuenta_id: 'la-otra',
+        que: 'platos',
+        lineas: ['menu', 'p2'],
+        importe: 1800,
+        liberar: false,
+      },
+      { cuenta_id: 'la-otra', que: 'platos', lineas: ['p3'], importe: 900, liberar: false },
+    ]);
+  });
+});
+
+describe('lo que no entra al subir', () => {
+  it('dice su motivo, no «algo no ha ido bien»', async () => {
+    const a = apuntes();
+    await subirLaCola(
+      [cosa('pedir', 'pedir', { turno: 'T-lucia' })],
+      () =>
+        Promise.resolve({
+          ok: false,
+          error: { ...ERRORES.ya_hecho, detalle: { porque: 'Las croquetas están agotadas.' } },
+        }),
+      () => 61_000,
+      a.al,
+    );
+    expect(a.fallos).toEqual([['pedir', 'Las croquetas están agotadas.']]);
+  });
+
+  it('marchar lo que ya marchó otro no es un fallo', async () => {
+    const a = apuntes();
+    await subirLaCola(
+      [cosa('marchar', 'marchar', { turno: 'T-lucia' })],
+      () =>
+        Promise.resolve({
+          ok: false,
+          error: { ...ERRORES.ya_hecho, detalle: { yaMarchado: true } },
+        }),
+      () => 61_000,
+      a.al,
+    );
+    expect([a.subidas, a.fallos]).toEqual([['marchar'], []]);
   });
 });

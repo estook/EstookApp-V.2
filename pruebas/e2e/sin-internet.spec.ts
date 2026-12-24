@@ -51,16 +51,32 @@ async function unBarConLaCajaAbierta(
     'vincular_el_primer_aparato',
     { local_id: yo.local.id, funcion: 'caja', nombre: 'Caja 1', cajon_nuevo: 'Cajón 1' },
   );
-  const entrarPorLaApi = async (clave: string) => {
+  const entrarPorLaApi = async (clave: string, enEste = llave) => {
     const dentro = (await (
       await request.post(`${API}/v1/comandos/entrar_con_pin`, {
         headers: { 'x-idempotencia': `${clave}-${unico(info)}` },
-        data: { llave, pin },
+        data: { llave: enEste, pin },
       })
     ).json()) as { datos: { turno: string } };
-    return `tpv.${dentro.datos.turno}.${llave}`;
+    return `tpv.${dentro.datos.turno}.${enEste}`;
   };
   const enLaCaja = await entrarPorLaApi('pin');
+  /** Otro aparato del local, con alguien dentro: entrar otra vez en la caja echaría a quien está en ella. */
+  const enUnComandero = async (): Promise<string> => {
+    const { codigo } = await ejecutarEnLaApi<{ codigo: string }>(
+      request,
+      enLaCaja,
+      'sacar_codigo_para_vincular',
+      { funcion: 'comandero', nombre: 'Comandero 1' },
+    );
+    const vinculado = (await (
+      await request.post(`${API}/v1/comandos/vincular_con_codigo`, {
+        headers: { 'x-idempotencia': `vincular-${unico(info)}` },
+        data: { codigo },
+      })
+    ).json()) as { datos: { llave: string } };
+    return entrarPorLaApi('comandero', vinculado.datos.llave);
+  };
   const { zonaId } = await ejecutarEnLaApi<{ zonaId: string }>(
     request,
     enLaCaja,
@@ -72,6 +88,8 @@ async function unBarConLaCajaAbierta(
     x: 60,
     y: 60,
   });
+
+  const enElComandero = await enUnComandero();
 
   // ── Con internet: la caja lee la sala y la carta, y quien entra queda apuntado ──
   await abrirSinQueSeCaiga(page, TPV);
@@ -96,7 +114,14 @@ async function unBarConLaCajaAbierta(
     .poll(() => guardado('estook.tpv.quien-entro-hoy'), { timeout: 15_000 })
     .toContain('"permisos"');
 
-  return { pin, guardado, entrarPorLaApi, enLaCaja, mesaId, croquetas: creados[0]?.platoId ?? '' };
+  return {
+    pin,
+    guardado,
+    entrarPorLaApi,
+    enElComandero,
+    mesaId,
+    croquetas: creados[0]?.platoId ?? '',
+  };
 }
 
 /** Abre la mesa 1, pide dos croquetas y las manda. */
@@ -190,7 +215,7 @@ test('la misma mesa, abierta en otro aparato mientras este no tenía internet: l
   request,
 }, info) => {
   test.slow();
-  const { enLaCaja, entrarPorLaApi, guardado, mesaId, croquetas } = await unBarConLaCajaAbierta(
+  const { enElComandero, guardado, mesaId, croquetas } = await unBarConLaCajaAbierta(
     page,
     request,
     info,
@@ -201,12 +226,12 @@ test('la misma mesa, abierta en otro aparato mientras este no tenía internet: l
 
   // El otro aparato, con internet, la ve libre: la abre y manda una.
   const laOtra = crypto.randomUUID();
-  await ejecutarEnLaApi(request, enLaCaja, 'abrir_mesa', {
+  await ejecutarEnLaApi(request, enElComandero, 'abrir_mesa', {
     cuenta_id: laOtra,
     mesa_id: mesaId,
     personas: 2,
   });
-  await ejecutarEnLaApi(request, enLaCaja, 'mandar_a_cocina', {
+  await ejecutarEnLaApi(request, enElComandero, 'mandar_a_cocina', {
     cuenta_id: laOtra,
     platos: [{ id: crypto.randomUUID(), plato_id: croquetas }],
   });
@@ -220,7 +245,7 @@ test('la misma mesa, abierta en otro aparato mientras este no tenía internet: l
   await expect.poll(() => page.url()).toContain(laOtra);
 
   const respuesta = await request.get(`${API}/v1/consultas/la_mesa?cuenta_id=${laOtra}`, {
-    headers: { authorization: `Bearer ${await entrarPorLaApi('comprobar')}` },
+    headers: { authorization: `Bearer ${enElComandero}` },
   });
   const { datos: mesa } = (await respuesta.json()) as {
     datos: { platos: { cantidad: number; estado: string }[] };

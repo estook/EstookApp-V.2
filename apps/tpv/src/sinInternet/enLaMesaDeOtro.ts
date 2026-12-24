@@ -1,5 +1,5 @@
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import type { CosaPorSubir } from './laCola.ts';
+import type { CosaPorSubir } from './cosaPorSubir.ts';
 
 /**
  * **La misma mesa, abierta también en otro aparato** (0216). Sin internet, dos comanderos no se ven: los

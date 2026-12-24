@@ -5,6 +5,7 @@ import {
   sinIvaDeLasPlataformas,
 } from '../lo-de-las-plataformas.ts';
 import {
+  QUE_ES_CADA_SALIDA,
   COMO_ES_EL_INDICADOR,
   INDICADORES,
   fechaOperativa,
@@ -220,6 +221,11 @@ export async function losDias(
                   where m.local_id = c.local_id
                     and m.fecha_operativa = c.fecha_operativa
                     and m.tipo in ('salida', 'merma', 'venta', 'consumo')
+                    -- Lo devuelto al proveedor y lo que se lleva otro local no se ha gastado (0213), como
+                    -- en el food cost real.
+                    and not (m.tipo = 'salida' and (
+                      coalesce(m.origen, '') = 'devolucion'
+                      or coalesce(m.motivo, '') like ${QUE_ES_CADA_SALIDA.traspaso.nombre} || '%'))
                     and not pr.es_ejemplo
                ), 0)::text as arriba,
                c.total_centimos::text as abajo

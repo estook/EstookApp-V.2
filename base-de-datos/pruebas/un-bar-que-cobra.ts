@@ -27,6 +27,8 @@ import { entrarFichando, losDatos, montarLaApi, type ApiDePrueba } from './despa
 const SECRETO_DEL_RELOJ = 'el-reloj-de-las-pruebas';
 
 export const ROSA = 'rosa@ejemplo.estook.com';
+/** El cocinero del Bar Centro: no ve las ventas. */
+export const MARCOS = 'marcos@ejemplo.estook.com';
 export const SARA = 'sara@ejemplo.estook.com';
 
 export interface LoCobradoAhora {
@@ -76,7 +78,7 @@ export interface UnBar {
   haciendaDiceQueNo(documentoId: string): Promise<void>;
   hay(producto: string): Promise<number>;
   /** Lo que se le manda a Fogón cuando se le pregunta desde esa pantalla: es de donde saca sus cifras. */
-  loQueLeeFogon(donde: string): Promise<string>;
+  loQueLeeFogon(donde: string, quien?: string): Promise<string>;
   lineasDe(documentoId: string): Promise<{ nombre: string; importe: number; cantidad: number }[]>;
 }
 
@@ -388,7 +390,7 @@ export async function levantarUnBar({
     },
     haciendaDiceQueSi: (documentoId) => haciendaDice(documentoId, 'Correcto'),
     haciendaDiceQueNo: (documentoId) => haciendaDice(documentoId, 'Incorrecto', '1100', 'Dato mal'),
-    async loQueLeeFogon(donde) {
+    async loQueLeeFogon(donde, quien = ROSA) {
       await comoDuena('update plataforma.fogon set encendido = true where unica');
       await comoDuena(
         `insert into plataforma.fogon_del_cliente (organizacion_id, encendido)
@@ -396,7 +398,12 @@ export async function levantarUnBar({
          on conflict (organizacion_id) do update set encendido = true`,
         [local],
       );
-      await hacer('preguntar_a_fogon', { pregunta: '¿Cómo vamos?', donde });
+      losDatos(
+        await api.ejecutar(await api.entrar(quien), 'preguntar_a_fogon', {
+          pregunta: '¿Cómo vamos?',
+          donde,
+        }),
+      );
       return fogon.pedidas.at(-1)?.resumen ?? '';
     },
     async hay(nombre) {

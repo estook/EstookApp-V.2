@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { dondeEsLaUna, levantarUnBar, type UnBar } from './un-bar-que-cobra.ts';
+import { dondeEsLaUna, levantarUnBar, MARCOS, type UnBar } from './un-bar-que-cobra.ts';
 
 /**
  * **La misma cifra en todas partes, con la cuenta hecha a mano** (la auditoría a fondo, parte 3; 0212).
@@ -31,9 +31,10 @@ async function lasCifras() {
     canales: { ventas: number }[];
     cobros: Formas;
   }>('como_va_hoy');
-  const servicio = await bar.leer<{ cifras: { ventas: { ahora: number } } }>('lo_que_se_vende', {
-    periodo: 'dia',
-  });
+  const servicio = await bar.leer<{
+    cifras: { ventas: { ahora: number } };
+    platos: { margen: number | null }[];
+  }>('lo_que_se_vende', { periodo: 'dia' });
   const porDentro = await bar.leer<{ porHora: { ahora: number }[] }>('el_servicio_por_dentro', {
     periodo: 'dia',
   });
@@ -74,6 +75,8 @@ async function lasCifras() {
     porHoras: suma(porDentro.porHora.map((h) => h.ahora)),
     porProducto: porProducto.ventas,
     coste: porProducto.coste,
+    // «Lo que más deja»: lo vendido menos el género de aquel día (0213), como en Por producto.
+    margen: suma(servicio.platos.map((p) => p.margen ?? 0)),
     empleados: suma(empleados.personas.map((p) => p.ventas)),
     cobradoMenosDevuelto: cobros.total,
     tickets: tickets.cifras.total,
@@ -91,6 +94,7 @@ const cuadran = (sinIva: number, conIva: number, coste: number, mesas = 1) => ({
   porHoras: sinIva,
   porProducto: sinIva,
   coste,
+  margen: sinIva - coste,
   empleados: sinIva,
   cobradoMenosDevuelto: conIva,
   tickets: conIva,
@@ -156,6 +160,28 @@ describe('una mesa con un descuento', () => {
     // Dos hamburguesas: 2 × 2,00 € de coste.
     expect(await lasCifras()).toEqual(cuadran(1800, 1980, 400));
     expect(await bar.hay('Carne')).toBe(10_000 - 400);
+  }, 120_000);
+
+  it('y Fogón contesta «¿cuánto hemos vendido hoy?» con la cifra del Panel, dicha sin IVA', async () => {
+    const lee = await bar.loQueLeeFogon('');
+    expect(lee).toMatch(/"ventasDeHoySinIva":"18,00 €"/);
+    expect(lee).toMatch(/"cobradoHoyConIva":{"tarjeta":"19,80 €"}/);
+    // Marcos, el cocinero, no ve las ventas: a su Fogón no se le mandan.
+    expect(await bar.loQueLeeFogon('', MARCOS)).not.toContain('Lo vendido hoy');
+  }, 120_000);
+
+  it('un pedido para llevar con descuento sale en el tablero con lo que se cobró', async () => {
+    const pedido = await bar.pedir('para_llevar', [{ plato: 'Hamburguesa', cantidad: 2 }]);
+    await bar.hacerEnLaCaja('listo_para_llevar', { cuenta_id: pedido });
+    await bar.cobrar(pedido, {
+      importe: 2200,
+      pagado: 1980,
+      descuento: { tipo: 'porcentaje', valor: 10 },
+    });
+    const { salieron } = await bar.leerEnLaCaja<{
+      salieron: { cuentaId: string; totalCentimos: number }[];
+    }>('lo_de_llevar');
+    expect(salieron.find((p) => p.cuentaId === pedido)?.totalCentimos).toBe(1980);
   }, 120_000);
 });
 
@@ -291,6 +317,38 @@ describe('lo devuelto resta de donde se cobró, y a la hora en que se vendió', 
       negocio: [1320, 0, 1100, 220],
       caja: [1320, 0, 1100, 220],
     });
+  }, 120_000);
+
+  it('lo que se devuelve al proveedor o se lleva otro local no es gasto del día', async () => {
+    const elFoodCost = async () => {
+      const m = await bar.leer<{ cierres: { foodCost: number; consumoCentimos: number }[] }>(
+        'mis_cierres',
+        { dias: '7' },
+      );
+      const i = await bar.leer<{ total: number }>('un_indicador', {
+        indicador: 'food-cost',
+        dias: '7',
+      });
+      return [m.cierres[0]?.consumoCentimos, m.cierres[0]?.foodCost, i.total];
+    };
+    await bar.enEstook();
+    // Dos hamburguesas y una caña: 4,00 + 0,50 = 4,50 € de 12,00 sin IVA, el 37,5 %.
+    const antes = await elFoodCost();
+    expect(antes).toEqual([450, 37.5, 37.5]);
+    const { proveedorId } = await bar.hacer<{ proveedorId: string }>('crear_proveedor', {
+      nombre: 'Cárnicas de Ejemplo',
+    });
+    await bar.hacer('devolver_al_proveedor', {
+      proveedor_id: proveedorId,
+      motivo: 'Vino mal',
+      lineas: [{ producto_id: bar.producto['Carne'], formatos: 2, importe_centimos: 2000 }],
+    });
+    await bar.hacer('apuntar_salida', {
+      producto_id: bar.producto['Vino'],
+      cuanto: 3,
+      por_que: 'traspaso',
+    });
+    expect(await elFoodCost()).toEqual(antes);
   }, 120_000);
 });
 

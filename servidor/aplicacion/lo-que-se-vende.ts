@@ -1,5 +1,15 @@
-import { aCentimos, alCentimo, costeDeLaReceta, porRacion, sinElIva } from '@estook/dominio';
+import {
+  aCentimos,
+  alCentimo,
+  costeDeLaReceta,
+  porRacion,
+  sinElIva,
+  sinLoCorregido,
+  type LineaCobrada,
+} from '@estook/dominio';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
+import { comoLista } from './listas.ts';
+import { loCorregido } from './lo-corregido.ts';
 import { loDevueltoDeLoSustituido } from './de-que-ticket-es.ts';
 import { enNombreDelSistema } from './pago.ts';
 import { elLibroDelLocal, loQueSeEligeDe } from './escandallos.ts';
@@ -446,6 +456,63 @@ export function importeSinLoDevuelto(l: LineaVendida): number {
 /** Sin IVA, con el tipo del local (el de restauración, 0,10 de fábrica si no se sabe). */
 export function sinIva(conIva: number, tipo: number | null): number {
   return sinElIva(conIva, tipo);
+}
+
+/**
+ * **Lo que costó cada plato vendido, el día en que se vendió** (0213), en milésimas de céntimo: el género que
+ * bajó del almacén, con el coste de aquel momento, menos lo que volvió. Es lo mismo que cuenta «Por
+ * producto»: si la carne sube hoy, lo que se ganó ayer no cambia. No sale el que no bajó nada o no tenía
+ * coste: de ese vale su escandallo de hoy (`losCostesDeLosPlatos`).
+ */
+export async function loQueCostoCadaPlato(
+  contexto: Contexto,
+  localId: string,
+  lineas: readonly string[],
+): Promise<ReadonlyMap<string, number>> {
+  if (lineas.length === 0) return new Map();
+  const filas = await contexto.sql<
+    {
+      linea_id: string;
+      menu_de: string | null;
+      cantidad: number;
+      importe: number;
+      estado: LineaCobrada['estado'];
+      coste: string | null;
+    }[]
+  >`
+    select b.linea_id::text as linea_id, b.menu_de::text as menu_de, b.cantidad,
+           b.importe_centimos as importe, b.estado, b.coste_milesimas::text as coste
+      from estook.linea_bajada b
+     where b.local_id = ${localId}::uuid
+       and b.linea_id = any (${comoLista(lineas)}::text::uuid[])
+  `;
+  const corregido = await loCorregido(
+    contexto,
+    localId,
+    filas.map((f) => f.linea_id),
+  );
+  const quedan = sinLoCorregido(
+    filas.map((f) => ({
+      lineaId: f.linea_id,
+      platoId: null,
+      menuId: null,
+      menuDe: f.menu_de,
+      nombre: '',
+      seccion: null,
+      cantidad: f.cantidad,
+      importeCentimos: f.importe,
+      estado: f.estado,
+      costeMilesimas: f.coste === null ? null : Number(f.coste),
+    })),
+    corregido,
+  );
+  return new Map(
+    quedan.flatMap((l) =>
+      l.estado === 'bajada' && l.costeMilesimas !== null
+        ? [[l.lineaId, l.costeMilesimas] as const]
+        : [],
+    ),
+  );
 }
 
 /**

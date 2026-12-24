@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   MINUTOS_PARA_IR_TARDE,
+  aCentimos,
   alCentimo,
   mediaConUnDecimal,
   PERIODOS_DEL_SERVICIO,
@@ -24,6 +25,7 @@ import {
   lasLineasVendidas,
   lasMesasDelServicio,
   loDevueltoEn,
+  loQueCostoCadaPlato,
   losCostesDeLosPlatos,
   seCobro,
   seVendio,
@@ -225,6 +227,21 @@ async function lasCifras(
   };
 }
 
+/** De dónde sale lo que costó un plato, en milésimas de céntimo. */
+interface LosCostes {
+  /** El de cada venta, el día en que se vendió. */
+  readonly deAquelDia: ReadonlyMap<string, number>;
+  /** El de una ración hoy, en céntimos: solo para la venta que no restó del almacén. */
+  readonly deHoy: ReadonlyMap<string, number | null>;
+}
+
+function loQueCosto(l: LineaVendida, costes: LosCostes): number | null {
+  const suyo = costes.deAquelDia.get(l.lineaId);
+  if (suyo !== undefined) return suyo;
+  const uno = l.platoId === null ? null : (costes.deHoy.get(l.platoId) ?? null);
+  return uno === null ? null : uno * 1000 * cantidadVendida(l);
+}
+
 /**
  * Los platos de lo vendido, juntos por plato (o menú), con lo que deja cada uno. **Un plato, una fila**
  * (0198), se vendiera en la mesa o en una plataforma: cada venta llega ya con su plato.
@@ -232,7 +249,7 @@ async function lasCifras(
 function losPlatosVendidos(
   vendidas: readonly VentaDeUnPlato[],
   iva: number | null,
-  costes: ReadonlyMap<string, number | null> | null,
+  costes: LosCostes | null,
 ): PlatoVendido[] {
   const delMenu = new Map<string, LineaVendida[]>();
   for (const l of vendidas) {
@@ -254,20 +271,18 @@ function losPlatosVendidos(
   >();
   for (const l of vendidas) {
     const id = l.platoId ?? l.menuId ?? `nombre:${l.nombre}`;
-    // Lo que cuesta: el plato, por su escandallo; un menú, lo que cuestan sus platos; el plato de
-    // dentro de un menú, nada (ya lo cuenta su menú), y deja su suplemento.
+    // Lo que costó: el género de aquel día (0213); un menú, lo de sus platos; el plato de dentro de un
+    // menú, nada (ya lo cuenta su menú), y deja su suplemento.
     let coste: number | null = 0;
     if (costes === null) coste = null;
     else if (l.parteDe !== null) coste = 0;
     else if (l.menuId !== null && l.platoId === null) {
       for (const dentro of delMenu.get(l.lineaId) ?? []) {
-        const uno = dentro.platoId === null ? null : (costes.get(dentro.platoId) ?? null);
-        coste = coste === null || uno === null ? null : coste + uno * cantidadVendida(dentro);
+        const uno = loQueCosto(dentro, costes);
+        coste = coste === null || uno === null ? null : coste + uno;
       }
-      coste = coste === null ? null : coste;
     } else {
-      const uno = l.platoId === null ? null : (costes.get(l.platoId) ?? null);
-      coste = uno === null ? null : uno * cantidadVendida(l);
+      coste = loQueCosto(l, costes);
     }
     const antes = juntos.get(id);
     juntos.set(id, {
@@ -288,7 +303,7 @@ function losPlatosVendidos(
   }
   return [...juntos.entries()].map(([id, p]) => {
     const ventas = sinIva(p.conIva, iva);
-    const margen = p.coste === null ? null : ventas - p.coste;
+    const margen = p.coste === null ? null : ventas - Number(aCentimos(p.coste));
     return {
       id,
       nombre: p.nombre,
@@ -320,11 +335,18 @@ export const loQueSeVende = consulta<Entrada, LoQueSeVende>({
     ]);
     const vendidas = await conSuPlato(contexto, localId, ahora.lineas.filter(seVendio));
     const costes = conMargen
-      ? await losCostesDeLosPlatos(
-          contexto,
-          localId,
-          vendidas.flatMap((l) => (l.platoId === null ? [] : [l.platoId])),
-        )
+      ? {
+          deAquelDia: await loQueCostoCadaPlato(
+            contexto,
+            localId,
+            vendidas.map((l) => l.lineaId),
+          ),
+          deHoy: await losCostesDeLosPlatos(
+            contexto,
+            localId,
+            vendidas.flatMap((l) => (l.platoId === null ? [] : [l.platoId])),
+          ),
+        }
       : null;
 
     let platos: PlatoVendido[];

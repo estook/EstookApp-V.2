@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  QUE_ES_CADA_SALIDA,
   LO_NORMAL_EN_EL_SECTOR,
   LO_QUE_SE_JUZGA,
   MERMA_DE_PARTIDA,
@@ -335,6 +336,11 @@ async function loQueMas(
      where m.local_id = ${localId}
        and m.fecha_operativa = any(${comoLista(fechas)}::text::date[])
        and m.tipo::text = any(${comoLista(tipos)}::text::text[])
+       -- Lo devuelto al proveedor y lo que se lleva otro local no se ha gastado (0213), como
+       -- en el food cost real.
+       and not (m.tipo = 'salida' and (
+         coalesce(m.origen, '') = 'devolucion'
+         or coalesce(m.motivo, '') like ${QUE_ES_CADA_SALIDA.traspaso.nombre} || '%'))
        and not p.es_ejemplo
      group by p.id, p.nombre
      order by 2 desc

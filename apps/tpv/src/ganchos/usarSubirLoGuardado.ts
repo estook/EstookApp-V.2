@@ -11,6 +11,7 @@ import {
   laCola,
   loQueEspera,
   loQueFaltaPasar,
+  pasarALaMesaDeOtro,
   pasarAlTurno,
   quitarDeLaCola,
   seEnsena,
@@ -20,6 +21,7 @@ import {
   escucharLaConexion,
   estamosSinInternet,
 } from '../sinInternet/laConexion.ts';
+import { irALaMesa, laDireccion } from '../navegar.ts';
 import { subirLaCola, type Mandar } from '../sinInternet/subir.ts';
 import { escucharLaCaja, hayCaja, pasarLoQueFalta } from '../sinInternet/laCaja.ts';
 
@@ -82,6 +84,11 @@ export function subirLoGuardado(
             apuntarElFallo(id, porque);
           },
           espera: apuntarQueEspera,
+          mudar: (de, a) => {
+            pasarALaMesaDeOtro(de, a);
+            // Quien la esté mirando sigue en la mesa, no en una cuenta que no existe.
+            if (laDireccion() === `mesa/${de}`) irALaMesa(a);
+          },
           entro: (entradaId, dentro) => {
             pasarAlTurno(entradaId, dentro.turno);
             alEntrar(entradaId, dentro);

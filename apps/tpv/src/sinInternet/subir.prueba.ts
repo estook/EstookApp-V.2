@@ -334,3 +334,133 @@ describe('subir lo cobrado sin internet', () => {
     expect(a.fallos.map(([id]) => id)).toEqual(['pedir']);
   });
 });
+
+describe('la misma mesa, abierta también en otro aparato (0216)', () => {
+  const T = { turno: 'T-lucia' };
+  const mia = (id: string, nombre: string, entrada: object, extra: Partial<CosaPorSubir> = {}) =>
+    cosa(id, nombre, T, LUCIA, {
+      entrada: { cuenta_id: 'mia', ...entrada },
+      cuentaId: 'mia',
+      ...extra,
+    });
+  const plato = (id: string, parteDe: string | null = null) => ({
+    id,
+    parteDe,
+    nombre: id,
+    cantidad: 1,
+    precioCentimos: 900,
+  });
+  const elCobro = (que: 'toda' | 'platos' | 'parte', lineas: string[] = []) => ({
+    justificante: 'J',
+    importe: 900,
+    que,
+    lineas,
+    parte: null,
+    liberada: true,
+    pagos: [],
+    propina: 0,
+    propinaAlBote: false,
+    turnoId: null,
+  });
+  const yaAbierta: Respuesta = {
+    ok: false,
+    error: { ...ERRORES.ya_hecho, detalle: { porque: 'Ya está abierta.', cuentaId: 'la-otra' } },
+  };
+  async function subidoCon(cola: CosaPorSubir[]) {
+    const llego: [string, Record<string, unknown>][] = [];
+    const mandar: Mandar = (_t, nombre, entrada) => {
+      llego.push([nombre, entrada as Record<string, unknown>]);
+      return Promise.resolve(nombre === 'abrir_mesa' ? yaAbierta : bien());
+    };
+    const a = apuntes();
+    const mudadas: [string, string][] = [];
+    const subido = await subirLaCola(cola, mandar, () => 61_000, {
+      ...a.al,
+      mudar: (de, aCual) => mudadas.push([de, aCual]),
+    });
+    return { llego, mudadas, subido, fallos: a.fallos };
+  }
+
+  it('lo pedido y lo mandado suben a la que está abierta, y nada falla', async () => {
+    const { llego, mudadas, subido, fallos } = await subidoCon([
+      mia('abrir', 'abrir_mesa', { mesa_id: 'm4' }),
+      mia('pedir', 'pedir', { platos: [] }, { platos: [plato('p1')] }),
+      cosa('otra', 'pedir', T, LUCIA, { entrada: { cuenta_id: 'barra' }, cuentaId: 'barra' }),
+      mia('mandar', 'mandar_a_cocina', {}),
+    ]);
+    expect(fallos).toEqual([]);
+    expect(subido).toEqual({ subidas: 4, fallidas: 0, sinRed: false });
+    expect(mudadas).toEqual([['mia', 'la-otra']]);
+    expect(llego.map(([nombre, e]) => [nombre, e['cuenta_id']])).toEqual([
+      ['abrir_mesa', 'mia'],
+      ['pedir', 'la-otra'],
+      ['pedir', 'barra'],
+      ['mandar_a_cocina', 'la-otra'],
+    ]);
+  });
+
+  it('lo cobrado sube como el cobro de sus platos, sin liberar la mesa', async () => {
+    const { llego } = await subidoCon([
+      mia('abrir', 'abrir_mesa', { mesa_id: 'm4' }),
+      mia('pedir', 'pedir', {}, { platos: [plato('p1'), plato('menu'), plato('sopa', 'menu')] }),
+      mia(
+        'cobro1',
+        'cobrar',
+        { que: 'platos', lineas: ['p1'], importe: 900, liberar: true },
+        { cobro: elCobro('platos', ['p1']) },
+      ),
+      mia('pedir2', 'pedir', {}, { platos: [plato('p2')] }),
+      mia(
+        'cobro2',
+        'cobrar',
+        { que: 'toda', importe: 1800, liberar: true },
+        { cobro: elCobro('toda') },
+      ),
+      mia('pedir3', 'pedir', {}, { platos: [plato('p3')] }),
+      mia('cobro3', 'cobrar', { que: 'toda', importe: 900 }, { cobro: elCobro('toda') }),
+    ]);
+    expect(llego.filter(([nombre]) => nombre === 'cobrar').map(([, e]) => e)).toEqual([
+      { cuenta_id: 'la-otra', que: 'platos', lineas: ['p1'], importe: 900, liberar: false },
+      {
+        cuenta_id: 'la-otra',
+        que: 'platos',
+        lineas: ['menu', 'p2'],
+        importe: 1800,
+        liberar: false,
+      },
+      { cuenta_id: 'la-otra', que: 'platos', lineas: ['p3'], importe: 900, liberar: false },
+    ]);
+  });
+});
+
+describe('lo que no entra al subir', () => {
+  it('dice su motivo, no «algo no ha ido bien»', async () => {
+    const a = apuntes();
+    await subirLaCola(
+      [cosa('pedir', 'pedir', { turno: 'T-lucia' })],
+      () =>
+        Promise.resolve({
+          ok: false,
+          error: { ...ERRORES.ya_hecho, detalle: { porque: 'Las croquetas están agotadas.' } },
+        }),
+      () => 61_000,
+      a.al,
+    );
+    expect(a.fallos).toEqual([['pedir', 'Las croquetas están agotadas.']]);
+  });
+
+  it('marchar lo que ya marchó otro no es un fallo', async () => {
+    const a = apuntes();
+    await subirLaCola(
+      [cosa('marchar', 'marchar', { turno: 'T-lucia' })],
+      () =>
+        Promise.resolve({
+          ok: false,
+          error: { ...ERRORES.ya_hecho, detalle: { yaMarchado: true } },
+        }),
+      () => 61_000,
+      a.al,
+    );
+    expect([a.subidas, a.fallos]).toEqual([['marchar'], []]);
+  });
+});

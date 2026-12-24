@@ -14,6 +14,7 @@
 
 import type { CategoriaFiscal, LoQueSePasaPorLaCaja } from '@estook/dominio';
 import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
+import { enLaMesaDeOtro } from './enLaMesaDeOtro.ts';
 
 const DONDE = 'estook.tpv.por-subir';
 
@@ -195,6 +196,11 @@ export function pasarAlTurno(entradaId: string, turno: string): void {
       'entrada' in c.con && c.con.entrada === entradaId ? { ...c, con: { turno } } : c,
     ),
   );
+}
+
+/** La mesa ya estaba abierta en otro aparato (0216): lo que queda de esta cuenta, a la otra. */
+export function pasarALaMesaDeOtro(de: string, a: string): void {
+  escribir(enLaMesaDeOtro(leer(), de, a));
 }
 
 /** La caja de centro lo recibió: ya está en cocina, aunque Estook aún no lo sepa. */

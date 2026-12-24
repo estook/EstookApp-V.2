@@ -93,8 +93,9 @@ export function LosCobros() {
     );
   }
   const { totales, cobros } = lectura.data;
-  const formasQueHay = (['efectivo', 'tarjeta', 'bizum', 'cheque'] as const).filter(
-    (f) => totales[f] > 0,
+  // De los cobros y no de los totales: con todo lo de tarjeta devuelto, su total es cero y sus cobros siguen.
+  const formasQueHay = (['efectivo', 'tarjeta', 'bizum', 'cheque'] as const).filter((f) =>
+    cobros.some((c) => c.pagos.some((p) => p.forma === f)),
   );
   const vistos =
     forma === null ? cobros : cobros.filter((c) => c.pagos.some((p) => p.forma === forma));

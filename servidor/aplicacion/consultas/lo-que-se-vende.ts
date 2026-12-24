@@ -31,6 +31,7 @@ import {
   sumaDe,
   type LineaVendida,
   type MesaDelServicio,
+  type UnaDevolucion,
 } from '../lo-que-se-vende.ts';
 import { conSuPlato, type VentaDeUnPlato } from '../que-plato-es.ts';
 
@@ -539,6 +540,9 @@ function lasCuentasDeLaCocina(lineas: readonly LineaVendida[]) {
   return tiempos;
 }
 
+const deEsaHora = (devoluciones: readonly UnaDevolucion[], hora: number) =>
+  devoluciones.flatMap((d) => d.porHoraDeLaVenta).filter((d) => d.hora === hora);
+
 const media = mediaConUnDecimal;
 
 export const elServicioPorDentro = consulta<Entrada, ElServicioPorDentro>({
@@ -566,7 +570,8 @@ export const elServicioPorDentro = consulta<Entrada, ElServicioPorDentro>({
       ]);
     const vendidas = lineas.filter(seVendio);
     const vendidasAntes = lineasAntes.filter(seVendio);
-    // Lo devuelto resta a la hora y el día en que se devolvió (0156), como en la caja.
+    // Lo devuelto resta el día en que se devolvió (0156), como en la caja, y en la hora en que se vendió
+    // (0213): una caña de las 14 devuelta a las 17 no deja las 17 en menos ni las 14 de más.
     const devueltoDelPeriodo = devuelto.filter(
       (d) => d.jornada >= periodo.desde && d.jornada <= periodo.hasta,
     );
@@ -578,7 +583,7 @@ export const elServicioPorDentro = consulta<Entrada, ElServicioPorDentro>({
         Math.max(
           0,
           vendidas.filter((l) => l.hora === hora).reduce((s, l) => s + importeDe(l), 0) -
-            sumaDe(devueltoDelPeriodo.filter((d) => d.hora === hora)),
+            sumaDe(deEsaHora(devueltoDelPeriodo, hora)),
         ),
         iva,
       ),
@@ -586,7 +591,7 @@ export const elServicioPorDentro = consulta<Entrada, ElServicioPorDentro>({
         Math.max(
           0,
           vendidasAntes.filter((l) => l.hora === hora).reduce((s, l) => s + importeDe(l), 0) -
-            sumaDe(devueltoAntes.filter((d) => d.hora === hora)),
+            sumaDe(deEsaHora(devueltoAntes, hora)),
         ),
         iva,
       ),
@@ -596,7 +601,7 @@ export const elServicioPorDentro = consulta<Entrada, ElServicioPorDentro>({
       const clave = `${String(l.diaDeSemana)}-${String(l.hora)}`;
       calor.set(clave, (calor.get(clave) ?? 0) + importeDe(l));
     }
-    for (const d of devueltoDelPeriodo) {
+    for (const d of devueltoDelPeriodo.flatMap((x) => x.porHoraDeLaVenta)) {
       const clave = `${String(d.diaDeSemana)}-${String(d.hora)}`;
       calor.set(clave, Math.max(0, (calor.get(clave) ?? 0) - d.importe));
     }

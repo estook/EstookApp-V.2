@@ -44,6 +44,7 @@ import { publicar } from '../../eventos/bandeja.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { enNombreDelSistema } from '../pago.ts';
+import { loDevueltoDeCadaDia, NADA_DEVUELTO, totalDe } from '../lo-devuelto-por-forma.ts';
 import { tocarElServicio } from '../al-segundo.ts';
 import {
   aprobarConElPin,
@@ -2489,7 +2490,7 @@ async function cerrarLosDias(
  * si estaba cerrado (otra caja del día se cerró antes), se reabre con su motivo y se vuelve a cerrar.
  *
  * **Lo cobrado menos lo devuelto ese día** (la Auditoría 3, 16.2; Richi, 28-nov: «el dígito final»): el
- * total resta las devoluciones de la jornada, y el efectivo, lo que salió del cajón al devolver.
+ * total resta las devoluciones de la jornada, y cada forma de pago, las suyas (0213).
  */
 async function cerrarElDia(
   contexto: Contexto,
@@ -2506,39 +2507,24 @@ async function cerrarElDia(
         tarjeta: number;
         otros: number;
         tickets: number;
-        del_cajon: number;
-        devuelto: number;
       }[]
     >`
       select coalesce(sum(t.efectivo_cobrado), 0)::integer as efectivo,
              coalesce(sum(t.tarjeta_cobrada), 0)::integer as tarjeta,
              coalesce(sum(t.bizum_cobrado + t.cheque_cobrado), 0)::integer as otros,
-             coalesce(sum(t.tickets), 0)::integer as tickets,
-             coalesce(sum(t.devuelto), 0)::integer as del_cajon,
-             (select coalesce(sum(-dr.total), 0)::integer
-                from facturacion.rectificacion r
-                join facturacion.documento dr on dr.id = r.rectificativa_id
-                join estook.local l on l.id = dr.local_id
-               where dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
-                 -- Antes de la jornada exacta, los de esos días con holgura, por su índice (0205).
-                 and dr.preparado_en >= (${fecha}::date::timestamp at time zone 'UTC') - interval '2 days'
-                 and dr.preparado_en < (${fecha}::date::timestamp at time zone 'UTC') + interval '3 days'
-                 -- Una devolución anulada ya no resta (0170), como en Negocio › Ventas.
-                 and facturacion.sigue_en_pie(dr.id)
-                 and ((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
-                       = ${fecha}::date) as devuelto
+             coalesce(sum(t.tickets), 0)::integer as tickets
         from (
           -- **Lo de ese día de cada caja** (0170): una caja de varios días pone aquí solo lo suyo de
           -- este día. Una cerrada antes de la 0156 no tiene días: cuenta entera en el que se abrió.
           select d.efectivo as efectivo_cobrado, d.tarjeta as tarjeta_cobrada,
-                 d.bizum as bizum_cobrado, d.cheque as cheque_cobrado, d.tickets, d.devuelto
+                 d.bizum as bizum_cobrado, d.cheque as cheque_cobrado, d.tickets
             from estook.dia_de_la_caja d
             join estook.turno_de_caja x on x.id = d.turno_id
            where d.local_id = ${localId}::uuid and d.fecha = ${fecha}::date
              and x.cerrada_en is not null
           union all
           select x.efectivo_cobrado, x.tarjeta_cobrada, x.bizum_cobrado, x.cheque_cobrado,
-                 x.tickets, x.devuelto
+                 x.tickets
             from estook.turno_de_caja x
            where x.local_id = ${localId}::uuid and x.fecha_operativa = ${fecha}::date
              and x.cerrada_en is not null
@@ -2546,16 +2532,17 @@ async function cerrarElDia(
         ) t
     `,
   );
-  const suma = sumas[0] ?? {
-    efectivo: 0,
-    tarjeta: 0,
-    otros: 0,
-    tickets: 0,
-    del_cajon: 0,
-    devuelto: 0,
+  const suma = sumas[0] ?? { efectivo: 0, tarjeta: 0, otros: 0, tickets: 0 };
+  // Lo devuelto, de la forma con que se pagó (0213): las tres suman el total.
+  const devuelto =
+    (await loDevueltoDeCadaDia(contexto, localId, fecha, fecha)).get(fecha) ?? NADA_DEVUELTO;
+  const s = {
+    ...suma,
+    efectivo: Math.max(0, suma.efectivo - devuelto.efectivo),
+    tarjeta: Math.max(0, suma.tarjeta - devuelto.tarjeta),
+    otros: Math.max(0, suma.otros - devuelto.bizum - devuelto.cheque),
   };
-  const s = { ...suma, efectivo: Math.max(0, suma.efectivo - suma.del_cajon) };
-  const total = Math.max(0, suma.efectivo + suma.tarjeta + suma.otros - suma.devuelto);
+  const total = Math.max(0, suma.efectivo + suma.tarjeta + suma.otros - totalDe(devuelto));
   const filas = await enNombreDelSistema(
     contexto,
     () => contexto.sql<{ id: string; corregido: boolean }[]>`

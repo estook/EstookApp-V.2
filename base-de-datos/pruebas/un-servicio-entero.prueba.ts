@@ -336,13 +336,14 @@ describe('un servicio entero', () => {
     expect(await elDesglose(devuelto.documentoId)).toEqual({ base: -227, cuota: -23, total: -250 });
   });
 
-  it('los cobros del día: 54,50 € (29,00 + 28,00 − 2,50)', async () => {
+  it('los cobros del día, menos lo devuelto (0213): 54,50 € (29,00 + 28,00 − 2,50)', async () => {
     const cobros = losDatos<{
       totales: { total: number; efectivo: number; tarjeta: number; devuelto: number };
     }>(await api.consultar(rosaEnEstook, 'los_cobros', { dias: '1' }));
     expect(cobros.totales.tarjeta).toBe(934 + 933);
     expect(cobros.totales.devuelto).toBe(250);
-    expect(cobros.totales.total - cobros.totales.devuelto).toBe(5450);
+    expect(cobros.totales.total).toBe(5450);
+    expect(cobros.totales.efectivo).toBe(5450 - 934 - 933);
   });
 
   it('lo vendido por producto, sin IVA y con su coste a mano', async () => {

@@ -27,6 +27,7 @@ import {
   type PapelCompuesto,
   type TipoDeDocumento,
 } from '@estook/dominio';
+import { loDevueltoPorForma } from '../lo-devuelto-por-forma.ts';
 import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elLocalDeLaSesion } from '../alta.ts';
 import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
@@ -477,6 +478,41 @@ export const ticketsYFacturas = consulta<
     const que = entrada.que ?? 'todos';
     const exacto = buscar.replace(/\s+/g, '').toUpperCase();
     const parecido = `%${buscar}%`;
+    // Lo que resta cada devolución de cada forma de pago (0213): la regla es una y está en el dominio.
+    const lasDevoluciones =
+      que === 'tickets' || que === 'facturas'
+        ? []
+        : await contexto.sql<{ id: string }[]>`
+            select d.id::text as id from facturacion.documento d
+             where d.local_id = ${localId}::uuid and d.tipo in ('R1', 'R5')
+               and (
+                 ${buscar === ''}
+                   and ((d.preparado_en at time zone ${zona}) - ${corte}::interval)::date
+                         between ${desde}::date and ${hasta}::date
+                 or ${buscar !== ''} and (
+                   d.serie || lpad(d.numero::text, 6, '0') = ${exacto}
+                   or ${puede.todo} and (
+                     d.serie || lpad(d.numero::text, 6, '0') ilike ${parecido}
+                     or d.destinatario ->> 'nombre' ilike ${parecido}
+                     or d.destinatario ->> 'identificador' ilike ${parecido}
+                   )
+                 )
+               )
+          `;
+    const devueltoPorForma = JSON.stringify(
+      Object.fromEntries(
+        (
+          await loDevueltoPorForma(
+            contexto,
+            localId,
+            lasDevoluciones.map((d) => d.id),
+          )
+        ).map((d) => [
+          d.id,
+          Object.fromEntries(FORMAS_DE_PAGO.filter((f) => d[f] > 0).map((f) => [f, -d[f]])),
+        ]),
+      ),
+    );
     // **Las cuentas salen de todo lo pedido, en la base**: con fechas largas se pueden pasar de los
     // quinientos que enseña la lista, y un total sacado de la lista saldría mal sin decir nada. Un
     // ticket canjeado no suma si su factura está también, porque es la misma venta, y lo que Hacienda
@@ -579,6 +615,13 @@ export const ticketsYFacturas = consulta<
                       union all
                       select k.ticket_id from facturacion.rectificacion r
                         join facturacion.canje k on k.factura_id = r.documento_id
+                       where r.rectificativa_id = s.id
+                      -- Y del que rechazó Hacienda, si es el que lo corrige (0213): el cobro es de aquel.
+                      union all
+                      select h.original_id from facturacion.rehecho h where h.nuevo_id = s.id
+                      union all
+                      select h.original_id from facturacion.rectificacion r
+                        join facturacion.rehecho h on h.nuevo_id = r.documento_id
                        where r.rectificativa_id = s.id))
                ) as cobros
           from con_lo_que_suma s
@@ -594,8 +637,8 @@ export const ticketsYFacturas = consulta<
                         '{}'::text[]) as formas
           from con_sus_cobros s
       ),
-      -- **Lo de cada forma de pago**, con su signo. Lo cobrado, por sus pagos; lo devuelto, por donde
-      -- se pagó: la única forma, o el efectivo si salió del cajón, o si no la otra (la tarjeta).
+      -- **Lo de cada forma de pago**, con su signo. Lo cobrado, por sus pagos; lo devuelto, de la
+      -- forma con que se pagó, con la misma regla que el Panel y el cierre (0213).
       con_cada_forma as materialized (
         select s.*,
                case
@@ -608,15 +651,7 @@ export const ticketsYFacturas = consulta<
                       group by pv.forma
                    ) x
                  ), '{}'::jsonb)
-                 else jsonb_build_object(
-                   case
-                     when cardinality(s.formas) = 1 then s.formas[1]
-                     when exists (select 1 from estook.movimiento_de_caja m
-                                   where m.tipo = 'devolucion' and m.documento_id = s.id) then 'efectivo'
-                     else coalesce((select min(f) from unnest(s.formas) f where f <> 'efectivo'),
-                                   'efectivo')
-                   end,
-                   s.suma)
+                 else coalesce(${devueltoPorForma}::text::jsonb -> s.id::text, '{}'::jsonb)
                end as por_forma
           from con_la_caja s
       ),

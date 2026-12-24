@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { Boton, Cargando, ErrorEnCristiano } from '@estook/ui';
+import { Boton, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { despertar, tocar } from '../cocina/sonidos.ts';
 import { Casilla, Minutos } from './PinYBloqueo.tsx';
+import { FalloDeLaSala } from '../ganchos/usarLaSala.ts';
+import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 
 interface LaCocinaYLaBarra {
   readonly avisoMin: number;
@@ -47,7 +49,7 @@ export function CocinaYBarra() {
     queryKey: ['la_cocina_y_la_barra'],
     queryFn: async () => {
       const respuesta = await cliente.consultar<LaCocinaYLaBarra>('la_cocina_y_la_barra');
-      if (!respuesta.ok) throw new Error(respuesta.error.quePasa);
+      if (!respuesta.ok) throw new FalloDeLaSala(respuesta.error);
       return respuesta.datos;
     },
   });
@@ -86,7 +88,7 @@ export function CocinaYBarra() {
     setGuardado(true);
   }
 
-  if (ajustes === null) return <Cargando que="la cocina" />;
+  if (ajustes === null) return <CargandoOFallo que="la cocina" error={leido.error} />;
   return (
     <div className="flex max-w-[44rem] flex-col gap-e5">
       <div className="flex flex-col gap-e1">

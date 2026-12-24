@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { Boton, ErrorEnCristiano, filtrarPorParecido } from '@estook/ui';
-import { usarAcciones, usarLaCarta } from '../ganchos/usarLaSala.ts';
+import { LA_MESA_QUE_SE_MIRA, usarAcciones, usarLaCarta } from '../ganchos/usarLaSala.ts';
 import type { PlatoDeLaSala } from '../datos/tipos.ts';
 import { lasOpcionesParaCambiar, type ParaCambiar } from '../logica/cambiarElPlato.ts';
 import type { LineaALaVista } from '../logica/laCuenta.ts';
@@ -66,7 +66,7 @@ export function CambiarElPlato({
     if (elegido === null) return;
     setHaciendo(true);
     setFallo(null);
-    const hecho = await ejecutar('cambiar_un_plato', {
+    const entrada = {
       linea_id: linea.id,
       por: {
         id: crypto.randomUUID(),
@@ -75,7 +75,14 @@ export function CambiarElPlato({
         ...(lo?.pesoGramos == null ? {} : { peso_gramos: lo.pesoGramos }),
       },
       ...(estabaHecho === undefined ? {} : { estaba_hecho: estabaHecho }),
-    });
+    };
+    const hecho = await ejecutar(
+      'cambiar_un_plato',
+      entrada,
+      undefined,
+      undefined,
+      LA_MESA_QUE_SE_MIRA,
+    );
     setHaciendo(false);
     if (hecho.ok) {
       alCambiar();

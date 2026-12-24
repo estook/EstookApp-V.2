@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { IconoHecho } from '@estook/iconos';
 import { Boton, ErrorEnCristiano, Hoja } from '@estook/ui';
-import { usarAcciones } from '../ganchos/usarLaSala.ts';
+import { LA_MESA_QUE_SE_MIRA, usarAcciones } from '../ganchos/usarLaSala.ts';
 import type { LaMesa } from '../datos/tipos.ts';
 import {
   losGruposParaServir,
@@ -55,11 +55,17 @@ export function LoServido({
     if (mesa === undefined) return;
     setHaciendo(true);
     setFallo(null);
-    const hecho = await ejecutar('marcar_servido', {
-      cuenta_id: mesa.cuentaId,
-      ...(marcar.size === 0 ? {} : { servidos: [...marcar] }),
-      ...(desmarcar.size === 0 ? {} : { no_servidos: [...desmarcar] }),
-    });
+    const hecho = await ejecutar(
+      'marcar_servido',
+      {
+        cuenta_id: mesa.cuentaId,
+        ...(marcar.size === 0 ? {} : { servidos: [...marcar] }),
+        ...(desmarcar.size === 0 ? {} : { no_servidos: [...desmarcar] }),
+      },
+      undefined,
+      undefined,
+      LA_MESA_QUE_SE_MIRA,
+    );
     setHaciendo(false);
     if (hecho.ok) alAcabar();
     else setFallo(hecho.error);

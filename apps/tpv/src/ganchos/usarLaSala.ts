@@ -415,6 +415,12 @@ export function usarDejarLibre() {
   );
 }
 
+/**
+ * **Lo único que se espera al tocar un plato** (0216): que la mesa que se mira diga ya lo hecho. El plano,
+ * las impresoras y las reservas se releen por detrás.
+ */
+export const LA_MESA_QUE_SE_MIRA: readonly unknown[] = ['sala', 'la_mesa'];
+
 export function usarAcciones() {
   const { cliente, yo, seSubeCon } = usarSesion();
   const cache = useQueryClient();
@@ -479,15 +485,15 @@ export function usarAcciones() {
       if (respuesta.ok && esperarA === undefined) {
         await cache.invalidateQueries({ queryKey: ['sala'] });
       } else if (respuesta.ok && esperarA !== undefined && esperarA !== 'nada') {
-        const laQueSeEspera = JSON.stringify(esperarA);
         // **Primero la que se espera, y luego lo demás** (0205). Pedidas a la vez viajaban juntas, y
         // juntas contesta la última: la mesa esperaba al plano, que es justo lo que no se quería.
         if (esperarA.length > 0) {
-          await cache.invalidateQueries({ queryKey: esperarA, exact: true });
+          await cache.invalidateQueries({ queryKey: esperarA });
         }
         void cache.invalidateQueries({
           queryKey: ['sala'],
-          predicate: (q) => JSON.stringify(q.queryKey) !== laQueSeEspera,
+          predicate: (q) =>
+            esperarA.length === 0 || !esperarA.every((parte, i) => q.queryKey[i] === parte),
         });
       }
       return respuesta.ok

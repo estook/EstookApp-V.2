@@ -359,9 +359,15 @@ export function OpcionesDeLaMesa({
     setImpreso(null);
     setHaciendo(true);
     setFallo(null);
-    const hecho = await ejecutar<LaCuentaPedida>('imprimir_la_cuenta', {
-      cuenta_id: cuenta.cuentaId,
-    });
+    const hecho = await ejecutar<LaCuentaPedida>(
+      'imprimir_la_cuenta',
+      {
+        cuenta_id: cuenta.cuentaId,
+      },
+      undefined,
+      undefined,
+      [],
+    );
     setHaciendo(false);
     if (!hecho.ok) {
       setFallo(hecho.error);
@@ -381,9 +387,15 @@ export function OpcionesDeLaMesa({
     setImpreso(null);
     setHaciendo(true);
     setFallo(null);
-    const hecho = await ejecutar<{ tickets: number }>('imprimir_el_ticket_de_la_mesa', {
-      cuenta_id: cuenta.cuentaId,
-    });
+    const hecho = await ejecutar<{ tickets: number }>(
+      'imprimir_el_ticket_de_la_mesa',
+      {
+        cuenta_id: cuenta.cuentaId,
+      },
+      undefined,
+      undefined,
+      [],
+    );
     setHaciendo(false);
     if (hecho.ok) setImpreso(loQueDiceElTicket(hecho.datos.tickets));
     else setFallo(hecho.error);

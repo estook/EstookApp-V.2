@@ -5,7 +5,7 @@ import {
   TOPES_DE_LOS_MINUTOS_DE_PREPARACION,
   TOPES_DE_LOS_MINUTOS_DEL_AMBAR,
 } from '@estook/dominio';
-import { Cargando, ErrorEnCristiano, Interruptor } from '@estook/ui';
+import { ErrorEnCristiano, Interruptor } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLasIntegraciones } from '../ganchos/usarLoDeLlevar.ts';
 import type { LasIntegraciones } from '../datos/tipos.ts';
@@ -17,6 +17,7 @@ import { HojaDeConectarGlovo, LaTarjetaDeGlovo } from './GlovoEnAjustes.tsx';
 import { elEstadoDeGlovo } from '../llevar/logica.ts';
 import { LoQueSeLleva } from './LoQueSeLleva.tsx';
 import { ElHorarioEnUber } from './ElHorarioEnUber.tsx';
+import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 
 const LOS_NOMBRES: Readonly<Record<LasIntegraciones['plataformas'][number]['id'], string>> = {
   uber_eats: 'Uber Eats',
@@ -115,7 +116,7 @@ export function LasIntegracionesEnAjustes() {
     await cache.invalidateQueries({ queryKey: ['sala', 'lo_de_llevar'] });
   }
 
-  if (ajustes === null) return <Cargando que="las integraciones" />;
+  if (ajustes === null) return <CargandoOFallo que="las integraciones" error={leido.error} />;
   const uber = ajustes.uber;
   const glovo = ajustes.glovo;
   const deGlovo = elEstadoDeGlovo(glovo);

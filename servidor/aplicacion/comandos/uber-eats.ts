@@ -11,7 +11,7 @@ import {
   type MotivoDeRechazoDeUber,
   type PausaDeUber,
 } from '@estook/dominio';
-import type { PlatoDeUberGuardado } from '../../infraestructura/uber.ts';
+import type { PlatoDeUberGuardado, Uber } from '../../infraestructura/uber.ts';
 import { tocarElServicio } from '../al-segundo.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elNombreDeQuien, alPapelSinPararElServicio } from '../impresion.ts';
@@ -284,6 +284,21 @@ export interface PedidoAceptado {
   readonly yaEstaba: boolean;
 }
 
+/** Lo que dice Uber de un pedido que ya se aceptó (0183): `OFFERED` es que aún no. */
+const YA_ACEPTADO_EN_UBER: ReadonlySet<string> = new Set(['ACCEPTED', 'HANDED_OFF', 'SUCCEEDED']);
+
+/**
+ * **La respuesta que se pierde** (0216): Uber lo aceptó y su contestación no llegó. Se le pregunta cómo está
+ * antes de darlo por fallado; si no, el cliente espera un pedido que la cocina no sabe que tiene.
+ */
+async function yaLoTeniaAceptado(uber: Uber, token: string, pedido: string): Promise<boolean> {
+  try {
+    return YA_ACEPTADO_EN_UBER.has((await uber.traerPedido(token, pedido)).estado);
+  } catch {
+    return false;
+  }
+}
+
 export const aceptarPedidoDeUber = comando<{ pedido_id: string }, PedidoAceptado>({
   nombre: 'aceptar_pedido_de_uber',
   entrada: z.object({ pedido_id: pedidoId }).strict(),
@@ -393,15 +408,12 @@ export const aceptarPedidoDeUber = comando<{ pedido_id: string }, PedidoAceptado
       await alPapelSinPararElServicio(contexto, localId, cuentaId, { que: 'nueva', lineaIds });
     }
 
+    const token = await elTokenDeEstook(contexto, uber);
     try {
-      await uber.aceptar(
-        await elTokenDeEstook(contexto, uber),
-        pedido.id,
-        cuentaId,
-        (await elNombreDeQuien(contexto)) ?? 'Estook',
-      );
+      await uber.aceptar(token, pedido.id, cuentaId, (await elNombreDeQuien(contexto)) ?? 'Estook');
     } catch (fallo) {
-      enCristiano(contexto, fallo, 'aceptar');
+      if (!(await yaLoTeniaAceptado(uber, token, pedido.id)))
+        enCristiano(contexto, fallo, 'aceptar');
     }
     // Restar, en su punto de guardado: si algo falla, el pedido sigue aceptado y lo reintenta el
     // siguiente (como el cobro, 0149).

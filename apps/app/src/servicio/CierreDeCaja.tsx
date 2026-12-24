@@ -249,7 +249,7 @@ function Resumen({ datos }: { readonly datos: ElCierreDeUnDia }) {
           etiqueta="Tickets"
           valor={cierre.tickets ?? 0}
           formato={(v) => (cierre.tickets === null ? '—' : String(v))}
-          origen={medio === null ? 'Sin contar' : `Ticket medio ${comoDinero(medio)}`}
+          origen={medio === null ? 'Sin contar' : `Ticket medio ${comoDinero(medio)}, con IVA`}
         />
         <Cifra
           etiqueta="Comensales"
@@ -276,7 +276,9 @@ function Resumen({ datos }: { readonly datos: ElCierreDeUnDia }) {
 
       {datos.lineas.length > 0 && (
         <>
-          <h3 className="mt-e4 text-secundario font-medium text-texto-suave">Lo que salió</h3>
+          <h3 className="mt-e4 text-secundario font-medium text-texto-suave">
+            Lo que salió, con IVA
+          </h3>
           <ul className="mt-e2 flex flex-col">
             {datos.lineas.map((linea, indice) => (
               <li
@@ -848,7 +850,7 @@ function Formulario({ datos }: { readonly datos: ElCierreDeUnDia }) {
                           }}
                         />
                         <CampoMoneda
-                          etiqueta="Importe"
+                          etiqueta="Importe, con IVA"
                           valor={linea.importe}
                           alCambiar={(valor) => {
                             // Borrarlo devuelve la propuesta: vacío no es «lo he tocado».

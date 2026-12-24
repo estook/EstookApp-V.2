@@ -434,7 +434,7 @@ export function ElPedido({ pedidoId }: { readonly pedidoId: string }) {
           {minimo !== null && !minimo.llega && (
             <Linea
               tono="atencion"
-              titulo={`Faltan ${comoDinero(minimo.falta)} para su pedido mínimo`}
+              titulo={`Faltan ${comoDinero(minimo.falta)} para su pedido mínimo, sin IVA`}
               debajo={
                 (proveedor.portesCentimos ?? 0) > 0
                   ? `Puedes enviarlo igual: son ${comoDinero(proveedor.portesCentimos ?? 0)} de portes.`
@@ -571,7 +571,7 @@ export function ElPedido({ pedidoId }: { readonly pedidoId: string }) {
           dia={elDia}
           resumen={[
             cuantosProductos(lineas.length),
-            ...(conPrecios ? [comoDinero(total.total)] : []),
+            ...(conPrecios ? [`${comoDinero(total.total)} sin IVA`] : []),
             cuando === null ? 'sin día de entrega' : `llega ${cuando}`,
           ].join(' · ')}
           porUnCambio={abierta === 'cambiado'}

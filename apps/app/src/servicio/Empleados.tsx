@@ -200,8 +200,8 @@ export function Empleados() {
                 <tr className="text-left text-etiqueta text-texto-suave">
                   <th className="px-e2 pb-e2 font-medium">Quién</th>
                   <th className="hidden px-e2 pb-e2 text-right font-medium sm:table-cell">Horas</th>
-                  <th className="px-e2 pb-e2 text-right font-medium">Ventas</th>
-                  <th className="px-e2 pb-e2 text-right font-medium">€ / hora</th>
+                  <th className="px-e2 pb-e2 text-right font-medium">Ventas sin IVA</th>
+                  <th className="px-e2 pb-e2 text-right font-medium">€ / hora sin IVA</th>
                   <th className="px-e2 pb-e2 font-medium">Su objetivo</th>
                 </tr>
               </thead>
@@ -353,7 +353,8 @@ function LaFicha({
           <div className="flex flex-col gap-e2">
             <Progreso uno={uno} />
             <p className="text-secundario">
-              <b className="tabular-nums">{dinero(uno.ventas)}</b> vendidos en {horas(uno.minutos)}.
+              <b className="tabular-nums">{dinero(uno.ventas)}</b> vendidos sin IVA en{' '}
+              {horas(uno.minutos)}.
               {uno.objetivo !== undefined && uno.objetivo !== null && (
                 <>
                   {' '}
@@ -367,9 +368,9 @@ function LaFicha({
       </Tarjeta>
       <div className="grid grid-cols-3 gap-e2">
         {[
-          ['€ / hora', uno.porHora === null ? '—' : dinero(uno.porHora)],
+          ['€ / hora, sin IVA', uno.porHora === null ? '—' : dinero(uno.porHora)],
           ['Mesas', String(uno.mesas)],
-          ['Ticket', uno.ticketMedio === null ? '—' : dinero(uno.ticketMedio)],
+          ['Ticket, con IVA', uno.ticketMedio === null ? '—' : dinero(uno.ticketMedio)],
         ].map(([que, cuanto]) => (
           <div key={que} className="rounded-grande border border-borde bg-superficie p-e3">
             <p className="text-etiqueta text-texto-suave">{que}</p>

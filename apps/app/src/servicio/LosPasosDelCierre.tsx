@@ -193,7 +193,7 @@ export function ElRepaso({
         {cuantosTickets === null
           ? 'Sin tickets contados'
           : `${String(cuantosTickets)} ${cuantosTickets === 1 ? 'ticket' : 'tickets'}`}
-        {medio === null ? '' : ` · ticket medio ${comoDinero(medio)}`}
+        {medio === null ? '' : ` · ticket medio ${comoDinero(medio)}, con IVA`}
         {' · '}
         {platos === 0
           ? 'sin platos apuntados'

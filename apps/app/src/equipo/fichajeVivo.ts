@@ -1,3 +1,4 @@
+import { TURNO_SOSPECHOSO_DESDE } from '@estook/dominio';
 import type { MiFichaje, QuienEstaTrabajando } from './contrato.ts';
 
 /**
@@ -11,13 +12,18 @@ import type { MiFichaje, QuienEstaTrabajando } from './contrato.ts';
 
 const UN_MINUTO = 60_000;
 
-/** Los minutos enteros que se han cumplido desde `desde` entre `leidoEn` y `ahora`. */
+/**
+ * Los minutos enteros que se han cumplido desde `desde` entre `leidoEn` y `ahora`. **A las doce horas se
+ * para** (0213), como en el servidor: se fue sin fichar la salida.
+ */
 function losQueSeHanCumplido(desde: string, ahora: number, leidoEn: number): number {
   const entro = Date.parse(desde);
   if (Number.isNaN(entro)) return 0;
+  const tope = entro + TURNO_SOSPECHOSO_DESDE * UN_MINUTO;
   return Math.max(
     0,
-    Math.floor((ahora - entro) / UN_MINUTO) - Math.floor((leidoEn - entro) / UN_MINUTO),
+    Math.floor((Math.min(ahora, tope) - entro) / UN_MINUTO) -
+      Math.floor((leidoEn - entro) / UN_MINUTO),
   );
 }
 

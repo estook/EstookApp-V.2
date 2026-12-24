@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { AVISAR_ANTES_DE_ENTRAR, TURNO_SOSPECHOSO_DESDE, minutosHasta } from '@estook/dominio';
+import { AVISAR_ANTES_DE_ENTRAR, laSalidaSeHaOlvidado, minutosHasta } from '@estook/dominio';
 import { IconoAdelante, IconoCerrar, IconoEntrar, IconoSalir } from '@estook/iconos';
 import { Boton, IconoDeFogon, clases } from '@estook/ui';
 import { comoSeLeeLaHora, comoSeLeenMinutos } from '../equipo/contrato.ts';
@@ -212,7 +212,7 @@ function FicharAqui() {
     faltan !== null &&
     faltan <= AVISAR_ANTES_DE_ENTRAR &&
     faltan > -240;
-  const olvidada = abierto !== null && abierto.minutos >= TURNO_SOSPECHOSO_DESDE;
+  const olvidada = abierto !== null && laSalidaSeHaOlvidado(abierto.entroEn, mio.leidoEn ?? '');
 
   const frase = dentro
     ? `Dentro desde las ${comoSeLeeLaHora(abierto.entroEn)} · ${comoSeLeenMinutos(abierto.minutos)}`

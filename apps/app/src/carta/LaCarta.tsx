@@ -641,6 +641,8 @@ function PorSecciones({
   return (
     <div className="flex flex-col gap-e4">
       {error !== null && <ErrorEnCristiano error={error} />}
+      {/* Se dice una vez, arriba (0213), y no en cada plato. */}
+      <p className="text-secundario text-texto-suave">Precios con IVA.</p>
       {/* Un atajo a cada sección, con su icono y su color: en el móvil no hay que bajar. */}
       {grupos.length > 2 && (
         <nav

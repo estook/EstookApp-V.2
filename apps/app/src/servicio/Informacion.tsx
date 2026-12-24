@@ -90,7 +90,12 @@ export function Informacion() {
           <div className="grid grid-cols-2 gap-e3 md:grid-cols-4">
             <Cifra que="Ventas sin IVA" cifra={d.cifras.ventas} como={dinero} frente={frente} />
             <Cifra que="Platos de comida" cifra={d.cifras.platos} como={entero} frente={frente} />
-            <Cifra que="Ticket medio" cifra={d.cifras.ticketMedio} como={dinero} frente={frente} />
+            <Cifra
+              que="Ticket medio con IVA"
+              cifra={d.cifras.ticketMedio}
+              como={dinero}
+              frente={frente}
+            />
             <Cifra que="Personas" cifra={d.cifras.personas} como={entero} frente={frente} />
           </div>
 
@@ -116,7 +121,7 @@ export function Informacion() {
                           </Boton>
                         }
                       >
-                        Venden {dinero(d.sinEscandallo.ventas)} y no sé cuánto te dejan.
+                        Venden {dinero(d.sinEscandallo.ventas)} sin IVA y no sé cuánto te dejan.
                       </Aviso>
                     )}
                     {d.origen === 'cierre' && (
@@ -176,9 +181,9 @@ function Cifra({
 }
 
 const EXPLICA: Readonly<Record<Que, string>> = {
-  uds: 'Las raciones vendidas.',
+  uds: 'Las raciones vendidas y lo que han facturado, sin IVA.',
   ventas: 'Lo que ha facturado cada plato, sin IVA.',
-  margen: 'Lo que te deja: lo facturado menos lo que cuesta hacerlo.',
+  margen: 'Lo que te deja: lo facturado menos el género que gastó, sin IVA.',
 };
 
 function LoQueMas({

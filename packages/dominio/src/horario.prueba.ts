@@ -176,8 +176,19 @@ describe('lo que cuesta', () => {
         },
       ],
       new Map([
-        ['ana', { forma: 'por_hora' as const, importeCentimos: 1200, horasSemanales: null }],
-        ['luis', null],
+        [
+          'ana',
+          [
+            {
+              forma: 'por_hora' as const,
+              importeCentimos: 1200,
+              horasSemanales: null,
+              desde: '2026-01-01',
+              hasta: null,
+              deEsteLocal: true,
+            },
+          ],
+        ],
       ]),
     );
     // 7 h 30 min a 12 € la hora son 90 €.

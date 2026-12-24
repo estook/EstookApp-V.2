@@ -5,13 +5,14 @@ import {
   sinIvaDeLasPlataformas,
 } from '../lo-de-las-plataformas.ts';
 import {
+  QUE_ES_CADA_SALIDA,
   COMO_ES_EL_INDICADOR,
   INDICADORES,
   fechaOperativa,
   horaDeCorte,
   jornadaDe,
   lasFotosDeLaCamara,
-  loQueCuesta,
+  loQueCuestanSusDias,
   masDias,
   minutosDeSegundos,
   porcentajeDe,
@@ -24,7 +25,7 @@ import {
   type LineaDelLibro,
   type PeriodoDelIndicador,
   type ProductoDeLaFoto,
-  type Retribucion,
+  type SueldoConFechas,
 } from '@estook/dominio';
 import { LO_QUE_PIDE_EL_INDICADOR } from '@estook/permisos';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
@@ -33,7 +34,8 @@ import {
   esUnRetrasoQueCuenta,
   lasEntradasDelHorario,
   lasHorasDelEquipo,
-  lasRetribuciones,
+  losSueldosDelPeriodo,
+  type HorasDeUnDia,
 } from './equipo.ts';
 import { lasIncidencias } from './incidencias.ts';
 import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
@@ -219,6 +221,11 @@ export async function losDias(
                   where m.local_id = c.local_id
                     and m.fecha_operativa = c.fecha_operativa
                     and m.tipo in ('salida', 'merma', 'venta', 'consumo')
+                    -- Lo devuelto al proveedor y lo que se lleva otro local no se ha gastado (0213), como
+                    -- en el food cost real.
+                    and not (m.tipo = 'salida' and (
+                      coalesce(m.origen, '') = 'devolucion'
+                      or coalesce(m.motivo, '') like ${QUE_ES_CADA_SALIDA.traspaso.nombre} || '%'))
                     and not pr.es_ejemplo
                ), 0)::text as arriba,
                c.total_centimos::text as abajo
@@ -656,9 +663,8 @@ async function laCamara(
 /**
  * Las horas y el coste del equipo, **contados como en Equipo · Resumen**.
  *
- * El Resumen redondea el total de cada persona y le aplica **la retribución
- * vigente al final del periodo** («un resumen de marzo cuesta lo que costaba en
- * marzo»). El total de aquí hace exactamente lo mismo, persona a persona, para que
+ * El Resumen cuenta **cada día con el sueldo de ese día** (0213) y redondea el total
+ * de cada persona. El total de aquí hace exactamente lo mismo, persona a persona, para que
  * las dos pantallas digan las mismas horas y el mismo dinero —lo vigila una
  * prueba—. La línea de los días se cuenta día a día con la misma regla, así que
  * puede diferir del total en algún céntimo de redondeo, que en una línea no se ve.
@@ -675,40 +681,38 @@ async function elEquipo(
   const conCoste = indicador === 'coste-personal';
   const finDeAntes = deAntes.at(-1) ?? jornada;
   const cobraAhora = conCoste
-    ? await lasRetribuciones(contexto, localId, personas, jornada)
-    : new Map<string, Retribucion>();
+    ? await losSueldosDelPeriodo(contexto, localId, personas, deAhora[0] ?? jornada, jornada)
+    : new Map<string, readonly SueldoConFechas[]>();
   const cobraAntes = conCoste
-    ? await lasRetribuciones(contexto, localId, personas, finDeAntes)
-    : new Map<string, Retribucion>();
+    ? await losSueldosDelPeriodo(contexto, localId, personas, deAntes[0] ?? jornada, finDeAntes)
+    : new Map<string, readonly SueldoConFechas[]>();
 
-  /** Lo de una persona con sus minutos ya redondeados: minutos, o lo que cuestan. */
-  const loDe = (personaId: string, minutos: number, cobra: ReadonlyMap<string, Retribucion>) => {
-    if (!conCoste) return minutos;
-    const retribucion = cobra.get(personaId);
-    // Sin salario puesto no cuenta, como en el Resumen.
-    return retribucion === undefined ? 0 : (loQueCuesta(minutos, retribucion) ?? 0);
-  };
+  type LoQueCobran = ReadonlyMap<string, readonly SueldoConFechas[]>;
+  /** Lo de unos días de una persona: sus minutos, o lo que cuestan. */
+  const loDe = (personaId: string, suyos: readonly HorasDeUnDia[], cobra: LoQueCobran): number =>
+    conCoste
+      ? // Sin salario puesto no cuenta, como en el Resumen.
+        (loQueCuestanSusDias(suyos, cobra.get(personaId) ?? []) ?? 0)
+      : minutosDeSegundos(suyos.reduce((s, h) => s + h.segundos, 0));
 
-  const delPeriodo = (fechas: readonly string[], cobra: ReadonlyMap<string, Retribucion>) => {
+  const delPeriodo = (fechas: readonly string[], cobra: LoQueCobran) => {
     const dentro = new Set(fechas);
-    const segundosDe = new Map<string, number>();
+    const suyosDe = new Map<string, HorasDeUnDia[]>();
     const dias = new Set<string>();
     for (const h of horas) {
       if (!dentro.has(h.fecha)) continue;
       dias.add(h.fecha);
-      segundosDe.set(h.personaId, (segundosDe.get(h.personaId) ?? 0) + h.segundos);
+      suyosDe.set(h.personaId, [...(suyosDe.get(h.personaId) ?? []), h]);
     }
     let total = 0;
-    for (const [personaId, segundos] of segundosDe) {
-      total += loDe(personaId, minutosDeSegundos(segundos), cobra);
-    }
+    for (const [personaId, suyos] of suyosDe) total += loDe(personaId, suyos, cobra);
     return { total, conDato: dias.size };
   };
 
-  const delDia = (fecha: string, cobra: ReadonlyMap<string, Retribucion>): number => {
+  const delDia = (fecha: string, cobra: LoQueCobran): number => {
     let valor = 0;
     for (const h of horas) {
-      if (h.fecha === fecha) valor += loDe(h.personaId, minutosDeSegundos(h.segundos), cobra);
+      if (h.fecha === fecha) valor += loDe(h.personaId, [h], cobra);
     }
     return valor;
   };

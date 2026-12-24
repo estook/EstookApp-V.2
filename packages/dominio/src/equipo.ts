@@ -141,6 +141,61 @@ export function loQueCuesta(cuantos: Minutos | number, retribucion: Retribucion)
   return centimos(Math.round((hora * Math.max(0, cuantos)) / MINUTOS_POR_HORA));
 }
 
+/** Lo que cobra alguien **y desde cuándo hasta cuándo**: una subida no toca lo de antes. */
+export interface SueldoConFechas extends Retribucion {
+  /** `2026-12-24`, los dos incluidos. Sin `hasta`, sigue vigente. */
+  readonly desde: string;
+  readonly hasta: string | null;
+  /** El que tiene puesto en este local manda sobre el de toda la empresa. */
+  readonly deEsteLocal: boolean;
+}
+
+/**
+ * El sueldo que tenía **ese día** (0213). Si ese día aún no se le había puesto ninguno, el primero que se
+ * le puso después: quien trabaja desde el lunes y tiene el sueldo apuntado el jueves cuesta la semana entera.
+ */
+export function elSueldoDeEseDia<T extends SueldoConFechas>(
+  dia: string,
+  sueldos: readonly T[],
+): T | null {
+  const elPrimero = (de: readonly T[], porDelante: (a: T, b: T) => number): T | null =>
+    [...de].sort((a, b) => Number(b.deEsteLocal) - Number(a.deEsteLocal) || porDelante(a, b))[0] ??
+    null;
+  return (
+    elPrimero(
+      sueldos.filter((s) => s.desde <= dia && (s.hasta === null || s.hasta >= dia)),
+      (a, b) => b.desde.localeCompare(a.desde),
+    ) ??
+    elPrimero(
+      sueldos.filter((s) => s.desde > dia),
+      (a, b) => a.desde.localeCompare(b.desde),
+    )
+  );
+}
+
+/**
+ * **Lo que cuestan unos días de alguien, cada uno con el sueldo de ese día** (Richi, 24-dic: «si tenía un
+ * sueldo antes se calcula el de antes, y en cuanto se cambia empieza a calcular el nuevo»). Se redondea una
+ * vez por sueldo, no por día: con uno solo da lo mismo que siempre. Nulo si no se sabe lo que cobra.
+ */
+export function loQueCuestanSusDias(
+  dias: readonly { readonly fecha: string; readonly segundos: number }[],
+  sueldos: readonly SueldoConFechas[],
+): Centimos | null {
+  const segundosCon = new Map<SueldoConFechas, number>();
+  for (const { fecha, segundos } of dias) {
+    const sueldo = elSueldoDeEseDia(fecha, sueldos);
+    if (sueldo !== null) segundosCon.set(sueldo, (segundosCon.get(sueldo) ?? 0) + segundos);
+  }
+  if (dias.length === 0 && sueldos.length > 0) return centimos(0);
+  let total: number | null = null;
+  for (const [sueldo, segundos] of segundosCon) {
+    const cuesta = loQueCuesta(minutosDeSegundos(segundos), sueldo);
+    if (cuesta !== null) total = (total ?? 0) + cuesta;
+  }
+  return total === null ? null : centimos(total);
+}
+
 // ── Si alguien se está pasando ───────────────────────────────────────────────
 
 /**
@@ -245,6 +300,15 @@ export const AVISAR_ANTES_DE_ENTRAR = 30;
  *
  * Doce. Nadie hace un turno de doce horas seguidas sin descanso, así que lo que
  * casi siempre significa es «se ha ido y no ha fichado la salida», y eso hay que
- * decirlo antes de que se convierta en una discusión a fin de mes.
+ * decirlo antes de que se convierta en una discusión a fin de mes. **Y desde ahí deja de sumar**
+ * (0213): la misma cuenta que `estook.segundos_trabajados` (0185).
  */
 export const TURNO_SOSPECHOSO_DESDE = 12 * MINUTOS_POR_HORA;
+
+/**
+ * Si entró hace tanto que se fue sin fichar. **Desde que entró, y no lo trabajado**: lo trabajado se para a
+ * las doce horas y quita las pausas, así que con una pausa no llegaría nunca. Las dos horas, en ISO.
+ */
+export function laSalidaSeHaOlvidado(entroEn: string, ahora: string): boolean {
+  return Date.parse(ahora) - Date.parse(entroEn) >= TURNO_SOSPECHOSO_DESDE * 60_000;
+}

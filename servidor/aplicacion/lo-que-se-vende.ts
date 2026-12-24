@@ -1,5 +1,16 @@
-import { aCentimos, alCentimo, costeDeLaReceta, porRacion, sinElIva } from '@estook/dominio';
+import {
+  aCentimos,
+  alCentimo,
+  costeDeLaReceta,
+  porRacion,
+  sinElIva,
+  sinLoCorregido,
+  type LineaCobrada,
+} from '@estook/dominio';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
+import { comoLista } from './listas.ts';
+import { loCorregido } from './lo-corregido.ts';
+import { loDevueltoDeLoSustituido } from './de-que-ticket-es.ts';
 import { enNombreDelSistema } from './pago.ts';
 import { elLibroDelLocal, loQueSeEligeDe } from './escandallos.ts';
 import { MOTIVO_DE_VOLVER_SIN_COBRAR } from './sala.ts';
@@ -205,6 +216,12 @@ function conLoDeDentroDeLosMenus(lineas: readonly LineaVendida[]): LineaVendida[
   });
 }
 
+export interface DevueltoDeUnaHora {
+  readonly hora: number;
+  readonly diaDeSemana: number;
+  readonly importe: number;
+}
+
 /** Una devolución, con su día, su hora, su importe con IVA y de quién era la mesa. */
 export interface UnaDevolucion {
   readonly en: Date;
@@ -212,6 +229,11 @@ export interface UnaDevolucion {
   readonly hora: number;
   readonly diaDeSemana: number;
   readonly importe: number;
+  /**
+   * **A qué hora se vendió lo devuelto** (0213), y cuánto de cada una: la hora en que se pidió cada plato,
+   * que es donde sumó. Lo cobrado a las 14 y devuelto a las 17 resta en las 14, no en las 17.
+   */
+  readonly porHoraDeLaVenta: readonly DevueltoDeUnaHora[];
   readonly camareroId: string | null;
   readonly cuentaId: string | null;
   /** De qué era la cuenta: la mesa, la barra o para llevar (el canal del Panel, 0212). */
@@ -221,7 +243,8 @@ export interface UnaDevolucion {
 /**
  * **Lo devuelto entre dos jornadas** (0156): cada devolución en pie, **el día en que se devolvió**,
  * como en la caja y en Tickets (la Auditoría 3, 16.2: una sola cifra, lo cobrado menos lo devuelto).
- * Con la mesa y el camarero del ticket que devuelve, para Empleados. Lo lee el sistema: quien ve las
+ * **Solo de lo que se cobró en la caja** (0213): devolver una factura hecha a mano no quita nada de lo que
+ * vendieron las mesas. Con la mesa y el camarero del ticket que devuelve, para Empleados. Lo lee el sistema: quien ve las
  * ventas ya ha pasado por `lasLineasVendidas`.
  */
 export async function loDevueltoEn(
@@ -239,14 +262,16 @@ export async function loDevueltoEn(
     contexto,
     () => contexto.sql<
       {
+        id: string;
         en: Date | string;
         jornada: string;
         hora: number;
         dia_de_semana: number;
         importe: number;
         camarero_id: string | null;
-        cuenta_id: string | null;
+        cuenta_id: string;
         tipo: string | null;
+        tickets: string[];
       }[]
     >`
       select dr.preparado_en as en,
@@ -255,15 +280,18 @@ export async function loDevueltoEn(
              extract(hour from (dr.preparado_en at time zone l.zona_horaria))::integer as hora,
              extract(isodow from (dr.preparado_en at time zone l.zona_horaria))::integer
                as dia_de_semana,
-             (-dr.total)::integer as importe,
-             su.camarero_id, su.cuenta_id, su.tipo
+             (-dr.total)::integer as importe, dr.id::text as id,
+             su.camarero_id, su.cuenta_id, su.tipo, su.tickets
         from facturacion.rectificacion r
         join facturacion.documento dr on dr.id = r.rectificativa_id
         join estook.local l on l.id = dr.local_id
         -- Por su índice: con un «o» entre las dos, la base repasaba los cobros de todos (0205). Y del
         -- ticket de verdad, aunque se devuelva sobre la factura o la corrección que lo sustituye (0212).
-        left join lateral (
-          select cu.camarero_id::text as camarero_id, co.cuenta_id::text as cuenta_id, cu.tipo
+        cross join lateral (
+          select (array_agg(cu.camarero_id::text order by co.cobrado_en))[1] as camarero_id,
+                 (array_agg(co.cuenta_id::text order by co.cobrado_en))[1] as cuenta_id,
+                 (array_agg(cu.tipo order by co.cobrado_en))[1] as tipo,
+                 array_agg(co.documento_id::text) as tickets
             from estook.cobro co
             join estook.cuenta cu on cu.id = co.cuenta_id
            where co.documento_id = any (array(
@@ -282,9 +310,8 @@ export async function loDevueltoEn(
                       ) x
                    )
                    select id from de))
-           order by co.cobrado_en limit 1
-        ) su on true
-       where dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
+        ) su
+       where su.cuenta_id is not null and dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
          -- Antes de la jornada exacta, los de esos días con holgura, por su índice (0205).
          and dr.preparado_en >= (${desde}::date::timestamp at time zone 'UTC') - interval '2 days'
          and dr.preparado_en < (${hasta}::date::timestamp at time zone 'UTC') + interval '3 days'
@@ -293,7 +320,9 @@ export async function loDevueltoEn(
                between ${desde}::date and ${hasta}::date
     `,
   );
+  const porHora = await aQueHoraSeVendio(contexto, localId, filas);
   return filas.map((f) => ({
+    porHoraDeLaVenta: porHora.get(f.id) ?? [],
     en: new Date(f.en),
     jornada: f.jornada,
     hora: f.hora,
@@ -305,8 +334,88 @@ export async function loDevueltoEn(
   }));
 }
 
+/**
+ * **A qué hora se vendió lo que se devuelve** (0213): la de cada plato devuelto, por su sitio en el ticket;
+ * si se devolvió sobre la factura que lo sustituye, por su plato; y lo que no dice plato (una cuenta a
+ * partes iguales), la hora en que la mesa empezó a pedir.
+ */
+async function aQueHoraSeVendio(
+  contexto: Contexto,
+  localId: string,
+  devoluciones: readonly {
+    readonly id: string;
+    readonly importe: number;
+    readonly cuenta_id: string;
+    readonly tickets: readonly string[];
+  }[],
+): Promise<ReadonlyMap<string, readonly DevueltoDeUnaHora[]>> {
+  if (devoluciones.length === 0) return new Map();
+  const enSuTicket = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ id: string; linea_id: string; importe: number }[]>`
+      select distinct on (r.rectificativa_id, x.n)
+             r.rectificativa_id::text as id, cl.linea_id::text as linea_id,
+             (x.e ->> 'importe')::integer as importe
+        from facturacion.rectificacion r
+        cross join lateral jsonb_array_elements(r.lineas) with ordinality as x (e, n)
+        join estook.cobro c on c.documento_id = r.documento_id and c.local_id = ${localId}::uuid
+        join estook.cobro_de_linea cl on cl.cobro_id = c.id
+                                     and cl.posicion = (x.e ->> 'linea')::integer
+       where r.rectificativa_id = any (${devoluciones.map((d) => d.id)}::uuid[])
+       order by r.rectificativa_id, x.n, cl.linea_id
+    `,
+  );
+  const suyas = new Set(devoluciones.map((d) => d.id));
+  const enSuFactura = (
+    await loDevueltoDeLoSustituido(contexto, localId, [
+      ...new Set(devoluciones.flatMap((d) => d.tickets)),
+    ])
+  )
+    .filter((d) => suyas.has(d.rectificativaId))
+    .map((d) => ({ id: d.rectificativaId, linea_id: d.lineaId, importe: d.importe }));
+  const platos = [...enSuTicket, ...enSuFactura];
+  // La hora de esos platos, y la primera de cada mesa, con las mismas cuentas que `las_lineas_vendidas`.
+  const horas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ id: string; hora: number; dia: number }[]>`
+      select x.id, extract(hour from (x.en at time zone l.zona_horaria))::integer as hora,
+             extract(isodow from (x.en at time zone l.zona_horaria))::integer as dia
+        from (
+          select ld.id::text as id, ld.pedida_en as en
+            from estook.linea_de_cuenta ld
+           where ld.local_id = ${localId}::uuid
+             and ld.id = any (${[...new Set(platos.map((p) => p.linea_id))]}::uuid[])
+          union all
+          select ld.cuenta_id::text, min(ld.pedida_en)
+            from estook.linea_de_cuenta ld
+           where ld.local_id = ${localId}::uuid
+             and ld.cuenta_id = any (${[...new Set(devoluciones.map((d) => d.cuenta_id))]}::uuid[])
+           group by ld.cuenta_id
+        ) x
+        join estook.local l on l.id = ${localId}::uuid
+    `,
+  );
+  const horaDe = new Map(horas.map((h) => [h.id, h]));
+  return new Map(
+    devoluciones.map((d) => {
+      let queda = d.importe;
+      const partes: DevueltoDeUnaHora[] = [];
+      const poner = (id: string, importe: number) => {
+        const h = horaDe.get(id);
+        const cuanto = Math.min(queda, importe);
+        if (h === undefined || cuanto <= 0) return;
+        partes.push({ hora: h.hora, diaDeSemana: h.dia, importe: cuanto });
+        queda -= cuanto;
+      };
+      for (const p of platos) if (p.id === d.id) poner(p.linea_id, p.importe);
+      poner(d.cuenta_id, queda);
+      return [d.id, partes];
+    }),
+  );
+}
+
 /** La suma de unas devoluciones, con IVA. */
-export function sumaDe(devoluciones: readonly UnaDevolucion[]): number {
+export function sumaDe(devoluciones: readonly { readonly importe: number }[]): number {
   return devoluciones.reduce((s, d) => s + d.importe, 0);
 }
 
@@ -347,6 +456,63 @@ export function importeSinLoDevuelto(l: LineaVendida): number {
 /** Sin IVA, con el tipo del local (el de restauración, 0,10 de fábrica si no se sabe). */
 export function sinIva(conIva: number, tipo: number | null): number {
   return sinElIva(conIva, tipo);
+}
+
+/**
+ * **Lo que costó cada plato vendido, el día en que se vendió** (0213), en milésimas de céntimo: el género que
+ * bajó del almacén, con el coste de aquel momento, menos lo que volvió. Es lo mismo que cuenta «Por
+ * producto»: si la carne sube hoy, lo que se ganó ayer no cambia. No sale el que no bajó nada o no tenía
+ * coste: de ese vale su escandallo de hoy (`losCostesDeLosPlatos`).
+ */
+export async function loQueCostoCadaPlato(
+  contexto: Contexto,
+  localId: string,
+  lineas: readonly string[],
+): Promise<ReadonlyMap<string, number>> {
+  if (lineas.length === 0) return new Map();
+  const filas = await contexto.sql<
+    {
+      linea_id: string;
+      menu_de: string | null;
+      cantidad: number;
+      importe: number;
+      estado: LineaCobrada['estado'];
+      coste: string | null;
+    }[]
+  >`
+    select b.linea_id::text as linea_id, b.menu_de::text as menu_de, b.cantidad,
+           b.importe_centimos as importe, b.estado, b.coste_milesimas::text as coste
+      from estook.linea_bajada b
+     where b.local_id = ${localId}::uuid
+       and b.linea_id = any (${comoLista(lineas)}::text::uuid[])
+  `;
+  const corregido = await loCorregido(
+    contexto,
+    localId,
+    filas.map((f) => f.linea_id),
+  );
+  const quedan = sinLoCorregido(
+    filas.map((f) => ({
+      lineaId: f.linea_id,
+      platoId: null,
+      menuId: null,
+      menuDe: f.menu_de,
+      nombre: '',
+      seccion: null,
+      cantidad: f.cantidad,
+      importeCentimos: f.importe,
+      estado: f.estado,
+      costeMilesimas: f.coste === null ? null : Number(f.coste),
+    })),
+    corregido,
+  );
+  return new Map(
+    quedan.flatMap((l) =>
+      l.estado === 'bajada' && l.costeMilesimas !== null
+        ? [[l.lineaId, l.costeMilesimas] as const]
+        : [],
+    ),
+  );
 }
 
 /**

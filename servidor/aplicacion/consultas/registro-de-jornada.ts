@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TURNO_SOSPECHOSO_DESDE } from '@estook/dominio';
 import { documentoDelRegistro, type FilaDelRegistro } from '@estook/documentos';
 import { elLocalDeLaSesion } from '../alta.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
@@ -102,7 +103,11 @@ async function leerElRegistro(
            to_char(f.fecha_operativa, 'YYYY-MM-DD') as fecha,
            to_char(f.entro_en, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as entro_en,
            to_char(f.salio_en, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as salio_en,
-           estook.segundos_trabajados(f, ${ahora}::timestamptz)::text as segundos,
+           -- Sin fichar la salida no se sabe cuánto trabajó (0213): «Sin salida» y sin horas, como en las
+           -- horas del mes. En un papel para la Inspección no va una hora que nadie ha apuntado.
+           case when f.salio_en is null
+                 and f.entro_en < ${ahora}::timestamptz - make_interval(mins => ${TURNO_SOSPECHOSO_DESDE}::int)
+                then 0 else estook.segundos_trabajados(f, ${ahora}::timestamptz) end::text as segundos,
            coalesce((
              select sum(extract(epoch from (coalesce(pa.acabo_en, f.salio_en, ${ahora}::timestamptz) - pa.empezo_en)))
                from estook.pausa pa where pa.fichaje_id = f.id

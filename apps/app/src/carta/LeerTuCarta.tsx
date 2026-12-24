@@ -386,7 +386,7 @@ function Propuesta({
       )}
 
       {nuevos.length > 0 && (
-        <Tarjeta titulo="Nuevos" cuantos={nuevos.length} pegado>
+        <Tarjeta titulo="Nuevos, con IVA" cuantos={nuevos.length} pegado>
           {nuevos.map((p) => (
             <Casilla
               key={claveNuevo(p)}
@@ -409,7 +409,7 @@ function Propuesta({
       )}
 
       {precios.length > 0 && (
-        <Tarjeta titulo="Precio distinto" cuantos={precios.length} pegado>
+        <Tarjeta titulo="Precio distinto, con IVA" cuantos={precios.length} pegado>
           {precios.map((p) => (
             <Casilla
               key={p.platoId}

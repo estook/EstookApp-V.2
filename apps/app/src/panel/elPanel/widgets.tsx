@@ -689,6 +689,7 @@ function MermaDeLaSemana({ destacado }: { readonly destacado: boolean }) {
   return (
     <TarjetaDeCifra
       titulo="Merma de la semana"
+      iva="sin IVA"
       icono={<IconoAtencion />}
       ir="/almacen/mermas"
       destacado={destacado}
@@ -729,6 +730,7 @@ function ComprasDeLaSemana({ destacado }: { readonly destacado: boolean }) {
   return (
     <TarjetaDeCifra
       titulo="Compras de la semana"
+      iva="sin IVA"
       icono={<IconoAlmacen />}
       ir="/almacen/compras/pedidos?ver=llegado"
       destacado={destacado}
@@ -764,6 +766,7 @@ function LaCamaraVale({ destacado }: { readonly destacado: boolean }) {
   return (
     <TarjetaDeCifra
       titulo="La cámara vale"
+      iva="sin IVA"
       icono={<IconoAlmacen />}
       ir="/almacen/productos"
       destacado={destacado}
@@ -896,7 +899,7 @@ function LasCifrasDelDia() {
       tip:
         datos.tickets.medio === null
           ? 'Hoy todavía no'
-          : `Ticket medio ${eurosConCentimos(datos.tickets.medio)}`,
+          : `Ticket medio ${eurosConCentimos(datos.tickets.medio)}, sin IVA`,
     });
   }
   if (fc.puede) {
@@ -910,7 +913,7 @@ function LasCifrasDelDia() {
     filas.push({
       nombre: 'Merma',
       valor: euros(merma.datos?.total ?? 0),
-      tip: 'En 7 días',
+      tip: 'En 7 días, sin IVA',
     });
   }
   return (
@@ -1038,7 +1041,7 @@ function FoodCostYMerma() {
     return {
       eje: elEje(d.fecha, i, serie.length),
       titulo: `${diaConNumero(d.fecha)}${i === ultima ? ' (hoy)' : ''}`,
-      texto: `Food cost ${d.valor === null ? 'sin caja cerrada' : porCiento(d.valor)} · merma ${euros(tirado)}`,
+      texto: `Food cost ${d.valor === null ? 'sin caja cerrada' : porCiento(d.valor)} · merma ${euros(tirado)} sin IVA`,
       linea: d.valor,
     };
   });
@@ -1075,7 +1078,7 @@ function FoodCostYMerma() {
           <div className="flex flex-wrap items-baseline gap-x-e3">
             <Cifra>{fc.datos.total === null ? '—' : porCiento(fc.datos.total)}</Cifra>
             <small className="text-etiqueta font-semibold text-texto-tenue">
-              en {dias} días · merma {euros(merma.datos?.total ?? 0)}
+              en {dias} días · merma {euros(merma.datos?.total ?? 0)} sin IVA
             </small>
             <span className="ml-auto">
               <LeyendaDeLaGrafica
@@ -1454,7 +1457,7 @@ function Objetivos() {
       icono={<IconoEstrella />}
       ir="/ajustes/local#objetivos"
       leyendo={consulta}
-      derecha="7 días"
+      derecha="7 días, sin IVA"
     >
       {consulta.data === undefined ? (
         <Cargando que="tus objetivos" lineas={3} forma="niveles" />
@@ -1605,7 +1608,7 @@ function ElAlmacenPide() {
               icono={<IconoAlmacen />}
               tono="neutro"
               titulo="La cámara vale"
-              detalle={`${euros(datos.valorTotalCentimos)} en género`}
+              detalle={`${euros(datos.valorTotalCentimos)} en género, sin IVA`}
             />
           )}
           {bajo.length === 0 &&
@@ -1765,7 +1768,7 @@ function LoQueSeEscapa() {
       icono={<IconoFlechaArriba />}
       ir="/escandallos/resumen"
       leyendo={consulta}
-      derecha="en 30 días"
+      derecha="en 30 días, sin IVA"
     >
       {consulta.data === undefined ? (
         <Cargando que="lo que se escapa" lineas={4} forma="lista" />

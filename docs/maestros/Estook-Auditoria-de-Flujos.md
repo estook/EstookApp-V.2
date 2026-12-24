@@ -307,6 +307,7 @@ Fichar la entrada
 ├─ la hora y la jornada las pone el servidor
 ├─ si ya habia una abierta, no se abre otra: «ya estabas dentro»
 ├─ con el local marcado, se guardan los metros y si cae dentro del radio
+├─ sin fichar la salida, deja de sumar a las doce horas y sale en Incidencias (0213)
 └─ evento fichaje.abierto
 ```
 
@@ -346,6 +347,7 @@ Por hora, o al mes con sus horas de contrato
 ├─ solo con permiso de coste de personal
 ├─ nunca a quien tiene un rol mas amplio, ni a uno mismo
 ├─ el anterior se cierra el dia de antes: queda el historico
+├─ cada dia se paga con el que tenia: lo ya trabajado no cambia (0213)
 └─ el coste de sus horas se calcula en el dominio, y viaja solo a quien puede verlo
 ```
 

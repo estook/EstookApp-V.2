@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  QUE_ES_CADA_SALIDA,
   fechaOperativa,
   horaDeCorte,
   jornadaDe,
@@ -273,6 +274,11 @@ export const misCierres = consulta<EntradaMisCierres, SalidaMisCierres>({
                   -- Y las ventas (0034): género que salió de la cámara y se
                   -- vendió sigue siendo género que salió, y cuesta lo que costó.
                   and m.tipo in ('salida', 'merma', 'venta', 'consumo')
+                  -- Lo devuelto al proveedor y lo que se lleva otro local no se ha gastado (0213), como
+                  -- en el food cost real.
+                  and not (m.tipo = 'salida' and (
+                    coalesce(m.origen, '') = 'devolucion'
+                    or coalesce(m.motivo, '') like ${QUE_ES_CADA_SALIDA.traspaso.nombre} || '%'))
                   and not pr.es_ejemplo
              ) as consumo
         from estook.cierre_de_caja c

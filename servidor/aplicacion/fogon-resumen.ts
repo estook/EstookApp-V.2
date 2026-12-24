@@ -2,6 +2,7 @@ import type { Permiso } from '@estook/permisos';
 import { FalloDeAplicacion, type Consulta, type Contexto } from './contrato.ts';
 import { loQuePuede } from './lo-que-puede.ts';
 import { almacenHoy } from './consultas/almacen.ts';
+import { comoVaHoy } from './consultas/como-va-hoy.ts';
 import { misFichas } from './consultas/escandallos.ts';
 import { loDeHoyConsulta } from './consultas/hoy.ts';
 import { miCarta } from './consultas/mi-carta.ts';
@@ -125,6 +126,39 @@ export function loJusto(valor: unknown, conDinero: boolean, hondo = 0): unknown 
   return valor;
 }
 
+/**
+ * **Lo vendido hoy** (0213): «¿cuánto hemos vendido hoy?» se contesta con la cifra del Panel, la misma y de
+ * la misma consulta, y solo a quien ve las ventas. Cada una dice si va con IVA o sin él, para que Fogón
+ * también lo diga.
+ */
+const loVendidoHoy: UnaDeLasDeSiempre = {
+  ...(comoVaHoy.exige === undefined ? {} : { exige: comoVaHoy.exige }),
+  async ejecutar(contexto) {
+    const d = await comoVaHoy.ejecutar(contexto, {});
+    if (d.ventas.hoy === null) return { hoy: 'Hoy todavía no hay ventas.' };
+    const euros = (centimos: number | null) => (centimos === null ? null : enEuros(centimos));
+    return {
+      hastaLas: d.hora,
+      ventasDeHoySinIva: euros(d.ventas.hoy),
+      elMismoDiaDeLaSemanaPasadaAEstaHoraSinIva: euros(d.ventas.aEstaHora),
+      elMismoDiaDeLaSemanaPasadaEnteroSinIva: euros(d.ventas.entero),
+      mesasOTicketsCobrados: d.tickets.hoy,
+      ticketMedioSinIva: euros(d.tickets.medio),
+      previsionDeHoySinIva: euros(d.prevision),
+      objetivoDeLaSemanaSinIva: euros(d.objetivo?.semanal ?? null),
+      loQueSeLlevaEstaSemanaSinIva: euros(d.objetivo?.llevas ?? null),
+      cobradoHoyConIva:
+        d.cobros === null
+          ? null
+          : Object.fromEntries(
+              Object.entries(d.cobros)
+                .filter(([, importe]) => importe > 0)
+                .map(([forma, importe]) => [forma, enEuros(importe)]),
+            ),
+    };
+  },
+};
+
 /** Qué se mira en cada app, además de lo de hoy. */
 const DE_CADA_APP: Readonly<
   Record<string, readonly { readonly titulo: string; readonly consulta: UnaDeLasDeSiempre }[]>
@@ -214,6 +248,7 @@ export async function elResumenParaFogon(
   const trozos = DE_CADA_APP[app] ?? [];
   const permisos = new Set<Permiso>(['dato.precio_de_compra', 'dato.ventas']);
   if (loDeHoyConsulta.exige !== undefined) permisos.add(loDeHoyConsulta.exige);
+  if (loVendidoHoy.exige !== undefined) permisos.add(loVendidoHoy.exige);
   for (const t of trozos) if (t.consulta.exige !== undefined) permisos.add(t.consulta.exige);
   const puede = await loQuePuede(contexto, local.id, [...permisos]);
   const conDinero = puede.ver('dato.precio_de_compra') || puede.ver('dato.ventas');
@@ -243,6 +278,8 @@ export async function elResumenParaFogon(
   ];
   const deHoy = await unTrozo(contexto, puede, 'Lo de hoy', loDeHoyConsulta, conDinero);
   if (deHoy !== null) partes.push(deHoy);
+  const vendido = await unTrozo(contexto, puede, 'Lo vendido hoy', loVendidoHoy, conDinero);
+  if (vendido !== null) partes.push(vendido);
   for (const t of trozos) {
     const trozo = await unTrozo(contexto, puede, t.titulo, t.consulta, conDinero);
     if (trozo !== null) partes.push(trozo);

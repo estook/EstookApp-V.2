@@ -1769,3 +1769,7 @@
 375. **La fecha de un documento no es la jornada.** El ticket de la una lleva la fecha de hoy y es del servicio de ayer. **Al cruzar tickets con ventas, los dos por jornada** (0212).
 376. **Una copia que no se ha comprobado no es una copia.** Al poner un momento el código de antes para ver fallar una prueba, la copia no se había hecho (`tar` no entiende `C:`) y la orden siguió: hubo que
      rehacerlo paso a paso (24-dic). **Antes de quitar nada, se guarda en su rama con un commit**, y toda orden que sustituye ficheros se para al primer fallo.
+377. **Una fecha de vigencia no sirve si la cuenta no la mira.** El sueldo guardaba desde cuándo valía, y las horas se pagaban todas con el de hoy. **Lo que tiene «desde cuándo» se busca por el día de lo
+     que se paga**, y la prueba cambia el valor a mitad (0213).
+378. **Lo devuelto resta solo de donde sumó.** Una factura a mano no entra en lo vendido en la sala, y al devolverla restaba de esa cifra. **Al restar algo se mira primero si estaba sumado**, con una prueba
+     de cada origen (0213).

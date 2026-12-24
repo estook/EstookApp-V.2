@@ -1092,6 +1092,7 @@ describe('en Estook, los cobros y el Z (0145)', () => {
       };
       cobros: {
         importe: number;
+        devuelto: number;
         titulo: string;
         cobradoPor: string;
         pagos: {
@@ -1108,7 +1109,10 @@ describe('en Estook, los cobros y el Z (0145)', () => {
     expect(hoy.totales.total).toBe(
       hoy.totales.efectivo + hoy.totales.tarjeta + hoy.totales.bizum + hoy.totales.cheque,
     );
-    expect(hoy.totales.total).toBe(hoy.cobros.reduce((suma, c) => suma + c.importe, 0));
+    // Lo cobrado menos lo devuelto (0213).
+    expect(hoy.totales.total).toBe(
+      hoy.cobros.reduce((suma, c) => suma + c.importe - c.devuelto, 0),
+    );
     // El de Sara en la caja: 10 € de tarjeta en la mesa, y 30 € en efectivo con 50 entregados.
     const deSara = hoy.cobros.find(
       (c) => c.cobradoPor === 'Sara' && c.pagos.some((p) => p.forma === 'efectivo'),

@@ -23,6 +23,7 @@ import {
 import { consulta, type Contexto } from '../contrato.ts';
 import { elLocalDeLaSesion } from '../alta.ts';
 import { enNombreDelSistema } from '../pago.ts';
+import { loDevueltoDeCadaDia, NADA_DEVUELTO } from '../lo-devuelto-por-forma.ts';
 import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
 import {
   importeDe,
@@ -107,7 +108,7 @@ export interface ComoVaHoy {
     readonly tickets: number;
   }[];
   /**
-   * Lo cobrado hoy por cada forma, **con IVA** (es la caja); el efectivo, menos lo devuelto del cajón.
+   * Lo cobrado hoy por cada forma, **con IVA** (es la caja) y menos lo devuelto en ella.
    * Nulo si quien mira no ve la caja.
    */
   readonly cobros: Readonly<Record<FormaDePago, number>> | null;
@@ -439,28 +440,12 @@ export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
         `,
       );
       const deCada = new Map(filas.map((f) => [f.forma, Number(f.importe)]));
-      // Lo devuelto en efectivo salió del cajón (0144): el efectivo de hoy es lo que queda (16.2).
-      const sacado = await enNombreDelSistema(
-        contexto,
-        () => contexto.sql<{ importe: number }[]>`
-          select coalesce(sum(m.importe), 0)::integer as importe
-            from estook.movimiento_de_caja m
-            join estook.local l on l.id = m.local_id
-           where m.local_id = ${localId}::uuid and m.tipo = 'devolucion'
-             -- Antes de la jornada exacta, los de esos días con holgura, por su índice (0205).
-             and m.en >= (${hoy}::date::timestamp at time zone 'UTC') - interval '2 days'
-             and m.en < (${hoy}::date::timestamp at time zone 'UTC') + interval '3 days'
-             and ((m.en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date = ${hoy}::date
-        `,
-      );
-      deCada.set(
-        'efectivo',
-        Math.max(0, (deCada.get('efectivo') ?? 0) - (sacado[0]?.importe ?? 0)),
-      );
-      cobros = Object.fromEntries(FORMAS_DE_PAGO.map((f) => [f, deCada.get(f) ?? 0])) as Record<
-        FormaDePago,
-        number
-      >;
+      // Lo devuelto resta de la forma con que se pagó (0213), como en Tickets, Cobros y el cierre.
+      const devueltoHoy =
+        (await loDevueltoDeCadaDia(contexto, localId, hoy, hoy)).get(hoy) ?? NADA_DEVUELTO;
+      cobros = Object.fromEntries(
+        FORMAS_DE_PAGO.map((f) => [f, Math.max(0, (deCada.get(f) ?? 0) - devueltoHoy[f])]),
+      ) as Record<FormaDePago, number>;
     }
 
     // ── La sala y la cocina, ahora ───────────────────────────────────────────────────────

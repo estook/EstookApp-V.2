@@ -5,6 +5,7 @@ import {
   comoCambia,
   esTipoDeInforme,
   hayDatos,
+  vaSinIva,
   type TipoDeInforme,
 } from '@estook/dominio';
 import { Aviso, Boton, Cargando, Tarjeta, Variacion, comoSeEscribe } from '@estook/ui';
@@ -179,8 +180,8 @@ function UnaCifra({
       ? `${String(cifra.diasConDato)} de ${String(dias)} ${dias === 1 ? 'día' : 'días'} con dato`
       : undefined;
 
-  // Las ventas y el ticket medio, sin IVA, y se dice (la Auditoría 3, 16.3).
-  const sinIva = cifra.indicador === 'ventas' || cifra.indicador === 'ticket-medio';
+  // Lo que va sin IVA, se dice (la Auditoría 3, 16.3; 0213).
+  const sinIva = vaSinIva(cifra.indicador);
   return (
     <Tarjeta
       titulo={sinIva ? `${como.nombre} sin IVA` : como.nombre}

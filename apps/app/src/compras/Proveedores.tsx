@@ -396,7 +396,9 @@ export function FichaDeProveedor({
           <dl className="flex flex-col">
             <Dato que="Albaranes este mes">{datos.resumen.albaranesDelMes}</Dato>
             {datos.resumen.gastoDelMesCentimos !== undefined && (
-              <Dato que="Gasto del mes">{comoDinero(datos.resumen.gastoDelMesCentimos)}</Dato>
+              <Dato que="Gasto del mes, sin IVA">
+                {comoDinero(datos.resumen.gastoDelMesCentimos)}
+              </Dato>
             )}
             <Dato que="Incidencias (90 días)">
               {datos.resumen.incidencias === 0 ? 'Ninguna' : datos.resumen.incidencias}
@@ -459,7 +461,7 @@ export function FichaDeProveedor({
                       <span className="text-secundario tabular-nums">
                         {pr.precioCentimos === null || pr.precioCentimos === undefined
                           ? 'Sin precio'
-                          : `${comoDinero(pr.precioCentimos)}${pr.formato === null ? '' : ` la ${pr.formato.toLowerCase()}`}`}
+                          : `${comoDinero(pr.precioCentimos)}${pr.formato === null ? '' : ` la ${pr.formato.toLowerCase()}`} sin IVA`}
                         {pr.costePorUnidad !== null && pr.costePorUnidad !== undefined && (
                           <span className="text-texto-suave"> · {pr.costePorUnidad}</span>
                         )}
@@ -468,7 +470,7 @@ export function FichaDeProveedor({
                     {pr.pactado !== null && pr.pactado !== undefined && (
                       <span className="flex flex-wrap items-center gap-e2">
                         <Etiqueta tono="marca">
-                          pactado a {comoDinero(pr.pactado.precioCentimos)}
+                          pactado a {comoDinero(pr.pactado.precioCentimos)} sin IVA
                           {pr.pactado.hasta === null
                             ? ''
                             : ` hasta el ${comoSeLeeLaFecha(pr.pactado.hasta)}`}
@@ -537,7 +539,7 @@ export function FichaDeProveedor({
 
         {datos.albaranes.length > 0 && (
           <section className="flex flex-col gap-e2">
-            <h3 className="text-seccion font-semibold">Lo último que llegó</h3>
+            <h3 className="text-seccion font-semibold">Lo último que llegó, sin IVA</h3>
             <ul className="flex flex-col rounded-medio border border-borde">
               {datos.albaranes.map((a) => (
                 <li key={a.id} className="border-b border-borde last:border-0">
@@ -579,10 +581,10 @@ export function FichaDeProveedor({
               </Dato>
             )}
             {p.pedidoMinimoCentimos !== undefined && p.pedidoMinimoCentimos !== null && (
-              <Dato que="Pedido mínimo">{comoDinero(p.pedidoMinimoCentimos)}</Dato>
+              <Dato que="Pedido mínimo, sin IVA">{comoDinero(p.pedidoMinimoCentimos)}</Dato>
             )}
             {p.portesCentimos !== undefined && p.portesCentimos !== null && (
-              <Dato que="Portes si no llega">{comoDinero(p.portesCentimos)}</Dato>
+              <Dato que="Portes si no llega, sin IVA">{comoDinero(p.portesCentimos)}</Dato>
             )}
           </dl>
           {p.notas !== null && <p className="text-secundario text-texto-suave">{p.notas}</p>}
@@ -941,13 +943,13 @@ function EditarProveedor({
             {editaPrecios && (
               <>
                 <CampoMoneda
-                  etiqueta="Pedido mínimo"
-                  ayuda="Sin impuestos. Se avisa si un pedido no llega."
+                  etiqueta="Pedido mínimo, sin IVA"
+                  ayuda="Se avisa si un pedido no llega."
                   valor={minimo === null ? null : centimos(minimo)}
                   alCambiar={setMinimo}
                 />
                 <CampoMoneda
-                  etiqueta="Portes si no llega"
+                  etiqueta="Portes si no llega, sin IVA"
                   valor={portes === null ? null : centimos(portes)}
                   alCambiar={setPortes}
                 />
@@ -1054,7 +1056,7 @@ function Pactar({
         <CampoMoneda
           etiqueta={`Precio pactado${producto.formato === null ? '' : ` por ${producto.formato.toLowerCase()}`}`}
           obligatorio
-          ayuda="Sin impuestos, como en los albaranes."
+          ayuda="Sin IVA, como en los albaranes."
           valor={precio === null ? null : centimos(precio)}
           alCambiar={setPrecio}
         />

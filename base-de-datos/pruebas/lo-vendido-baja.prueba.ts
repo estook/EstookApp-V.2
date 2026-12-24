@@ -480,9 +480,10 @@ describe('lo que se lee', () => {
     const hoy = losDatos<{ totales: { cobros: number; tarjeta: number } }>(
       await api.consultar(rosaEnEstook, 'los_cobros', { dias: '1' }),
     );
-    // Las cinco mesas cobradas hoy, la anulada también: Cobros dice lo que se cobró.
+    // Las cinco mesas cobradas hoy, la anulada también, menos las dos hamburguesas devueltas de la
+    // mesa 4: lo devuelto resta de su forma de pago (0213).
     expect(hoy.totales.cobros).toBe(5);
-    expect(hoy.totales.tarjeta).toBe(4050 + 1200 + 1200 + 2400 + 3600);
+    expect(hoy.totales.tarjeta).toBe(4050 + 1200 + 1200 + 2400 + 3600 - 2400);
   });
 
   it('Por producto dice lo cobrado, al céntimo, y su coste de aquel día', async () => {

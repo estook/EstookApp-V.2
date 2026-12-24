@@ -593,7 +593,7 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
     const porSuHora = (a: PedidoParaLlevar, b: PedidoParaLlevar) =>
       a.saleALas.localeCompare(b.saleALas);
 
-    // Lo que ya salió hoy (desde la hora de corte del local), con lo que valía.
+    // Lo que ya salió hoy (desde la hora de corte del local), con lo que se cobró.
     const salieron = await contexto.sql<
       {
         cuenta_id: string;
@@ -619,6 +619,25 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
        order by c.liberada_en desc
        limit 8
     `;
+
+    // **Lo que se cobró, y no lo que ponía la carta** (0213): un pedido de 20,00 € con un 10 % de descuento
+    // son 18,00. Los cobros se leen como el sistema, solo de estas cuentas: el tablero lo ve quien toma
+    // nota, que no tiene por qué ver la caja. Lo de una plataforma no se cobra aquí y se queda con lo suyo.
+    const cobradoDe = new Map(
+      (salieron.length === 0
+        ? []
+        : await enNombreDelSistema(
+            contexto,
+            () => contexto.sql<{ cuenta_id: string; cobrado: number }[]>`
+              select cuenta_id::text as cuenta_id, sum(importe - descuento)::int as cobrado
+                from estook.cobro
+               where local_id = ${localId}::uuid
+                 and cuenta_id = any (${`{${salieron.map((s) => s.cuenta_id).join(',')}}`}::text::uuid[])
+               group by cuenta_id
+            `,
+          )
+      ).map((c) => [c.cuenta_id, c.cobrado]),
+    );
 
     // De cuáles de las que salieron era Glovo (la tabla, solo si ya está migrada).
     const deGlovoSalieron = new Set<string>();
@@ -653,7 +672,7 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
         nombre: s.nombre,
         como: s.como ?? 'recoge',
         salioEn: s.salio_en,
-        totalCentimos: s.total,
+        totalCentimos: cobradoDe.get(s.cuenta_id) ?? s.total,
       })),
       salieronHoy: salieron[0]?.cuantas ?? 0,
       leidoEn: contexto.ahora.toISOString(),

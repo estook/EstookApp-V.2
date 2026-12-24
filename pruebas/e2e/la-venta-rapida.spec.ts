@@ -494,7 +494,8 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   );
   await page.getByRole('button', { name: 'Cobrar en tarjeta' }).click();
   await expect(laVentanaDeCobrar).toHaveCount(0, { timeout: 15_000 });
-  if (enElMovil && !(await laVenta.isVisible())) await abrirElPedido();
+  // En el móvil, el pedido vuelve a abrirse solo para enseñar el fallo: se espera, no se busca su botón.
+  await expect(laVenta).toBeVisible();
   await expect(page.getByText('Hoy no se puede abrir.').filter({ visible: true })).toBeVisible();
   // A la segunda, sí: y se cobra sin esperar a nada.
   await page.getByRole('button', { name: 'Cobrar en tarjeta' }).click();

@@ -24,6 +24,13 @@ import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elLocalDeLaSesion } from '../alta.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { loDevueltoDeLoSustituido } from '../de-que-ticket-es.ts';
+import {
+  loDevueltoDeCadaDia,
+  loDevueltoDeUnaCaja,
+  NADA_DEVUELTO,
+  sumarPorForma,
+  totalDe,
+} from '../lo-devuelto-por-forma.ts';
 import { elLocalDelServicio, elTituloDeLaCuenta, laJornadaDeHoy } from '../sala.ts';
 import {
   elCajonDelAparato,
@@ -475,40 +482,6 @@ function menosDias(fecha: string, dias: number): string {
 }
 
 /**
- * **Lo devuelto de cada día** (la Auditoría 3, 16.2; Richi: «el dígito final»): el total del día es lo
- * cobrado menos lo devuelto, como el cierre que escribe la caja. Lo usan la lista de días y el detalle de
- * uno (0212), que daban dos cifras. Quien llama ya ha mirado que se ve la caja.
- */
-async function loDevueltoDeCadaDia(
-  contexto: Contexto,
-  localId: string,
-  desde: string,
-  hasta: string,
-): Promise<ReadonlyMap<string, number>> {
-  const devueltos = await enNombreDelSistema(
-    contexto,
-    () => contexto.sql<{ fecha: string; devuelto: number }[]>`
-      select to_char((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval,
-                     'YYYY-MM-DD') as fecha,
-             sum(-dr.total)::integer as devuelto
-        from facturacion.rectificacion r
-        join facturacion.documento dr on dr.id = r.rectificativa_id
-        join estook.local l on l.id = dr.local_id
-       where dr.local_id = ${localId}::uuid and r.clase = 'devolucion'
-         -- Antes de la jornada exacta, los de esos días con holgura, por su índice (0205).
-         and dr.preparado_en >= (${desde}::date::timestamp at time zone 'UTC') - interval '2 days'
-         and dr.preparado_en < (${hasta}::date::timestamp at time zone 'UTC') + interval '3 days'
-         -- Una devolución anulada ya no resta (0170), como en el cierre que escribe la caja.
-         and facturacion.sigue_en_pie(dr.id)
-         and ((dr.preparado_en at time zone l.zona_horaria) - l.hora_de_corte::interval)::date
-               between ${desde}::date and ${hasta}::date
-       group by 1
-    `,
-  );
-  return new Map(devueltos.map((d) => [d.fecha, d.devuelto]));
-}
-
-/**
  * **Cierres de caja** (0142 y 0144): en Estook, con Pro, Servicio › Jornada › Cierres de caja, **solo
  * para ver**. Hoy en vivo (lo que hay ahora en cada cajón) y un día por fila con el total y si cuadra.
  * «Buscar un día» pide ese día. **De 30 en 30 días** (0193): «Ver más días» pide los de antes de
@@ -555,7 +528,11 @@ export const cierresDeCaja = consulta<
         fecha: t.fecha,
         deOtroDia: t.fecha < hoy,
         enElCajon: loQueDeberiaHaberEn(t.fondo, lleva),
-        tarjeta: lleva.tarjeta,
+        // Menos lo devuelto de lo que cobró esta caja (0213).
+        tarjeta: Math.max(
+          0,
+          lleva.tarjeta - (await loDevueltoDeUnaCaja(contexto, localId, t.id)).tarjeta,
+        ),
         tickets: lleva.tickets,
       });
     }
@@ -593,7 +570,7 @@ export const cierresDeCaja = consulta<
         total: Math.max(
           0,
           deEseDia.reduce((s, { dia }) => s + loCobradoDelDia(dia), 0) -
-            (devueltoDe.get(fecha) ?? 0),
+            totalDe(devueltoDe.get(fecha) ?? NADA_DEVUELTO),
         ),
         diferencia: deEseDia
           .filter(({ turno }) => turno.fecha === fecha)
@@ -734,10 +711,11 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
     // Un día sin caja, pero con pedidos de Uber o de Glovo, también es un día de ventas.
     if (turnos.length === 0 && plataformas.length === 0)
       throw new FalloDeAplicacion('no_existe', { porque: 'Ese día no se abrió la caja.' });
-    const devuelto =
+    const devueltoEn =
       (await loDevueltoDeCadaDia(contexto, localId, entrada.fecha, entrada.fecha)).get(
         entrada.fecha,
-      ) ?? 0;
+      ) ?? NADA_DEVUELTO;
+    const devuelto = totalDe(devueltoEn);
     const cajas: UnaCajaCerrada[] = [];
     /** Lo de cada caja en este día: lo que suma «Todo el día» (0170). */
     const delDia: (UnDiaDeLaCaja & { diferencia: number })[] = [];
@@ -840,10 +818,11 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
     return {
       fecha: entrada.fecha,
       total,
-      efectivo: delDiaSuma((d) => d.efectivo),
-      tarjeta: delDiaSuma((d) => d.tarjeta),
-      bizum: delDiaSuma((d) => d.bizum),
-      cheque: delDiaSuma((d) => d.cheque),
+      // Y cada forma, menos lo devuelto en ella (0213): suman el total. El Z de cada caja no se toca.
+      efectivo: Math.max(0, delDiaSuma((d) => d.efectivo) - devueltoEn.efectivo),
+      tarjeta: Math.max(0, delDiaSuma((d) => d.tarjeta) - devueltoEn.tarjeta),
+      bizum: Math.max(0, delDiaSuma((d) => d.bizum) - devueltoEn.bizum),
+      cheque: Math.max(0, delDiaSuma((d) => d.cheque) - devueltoEn.cheque),
       tickets: delDiaSuma((d) => d.tickets),
       diferencia: delDiaSuma((d) => d.diferencia),
       cajonSinVenta: suma((c) => c.cajonSinVenta),
@@ -889,6 +868,7 @@ export interface UnCobroEnEstook {
 export interface LosCobrosEnEstook {
   readonly desde: string;
   readonly hasta: string;
+  /** Lo cobrado menos lo devuelto (0213), y así cada forma de pago: suman el total. */
   readonly totales: {
     readonly cobros: number;
     readonly total: number;
@@ -1045,22 +1025,32 @@ export const losCobros = consulta<
       ticket: { documentoId: f.documento_id, numero: elNumeroEntero(f.serie, f.numero) },
       devuelto: f.devuelto + (enFacturas.get(f.id) ?? 0),
     }));
-    const deLaForma = (forma: string) =>
-      cobros.reduce(
-        (s, c) => s + c.pagos.filter((p) => p.forma === forma).reduce((t, p) => t + p.importe, 0),
+    // **Lo devuelto, de su forma de pago** (0213). Por días, lo que se devolvió esos días, como el Panel,
+    // el cierre y Tickets; de una caja, lo devuelto de lo que ella cobró.
+    const devueltoEn =
+      turno === null
+        ? sumarPorForma([...(await loDevueltoDeCadaDia(contexto, localId, desde, hasta)).values()])
+        : await loDevueltoDeUnaCaja(contexto, localId, turno);
+    const devuelto = totalDe(devueltoEn);
+    const deLaForma = (forma: FormaDePago) =>
+      Math.max(
         0,
+        cobros.reduce(
+          (s, c) => s + c.pagos.filter((p) => p.forma === forma).reduce((t, p) => t + p.importe, 0),
+          0,
+        ) - devueltoEn[forma],
       );
     return {
       desde,
       hasta,
       totales: {
         cobros: cobros.length,
-        total: cobros.reduce((s, c) => s + c.importe, 0),
+        total: Math.max(0, cobros.reduce((s, c) => s + c.importe, 0) - devuelto),
         efectivo: deLaForma('efectivo'),
         tarjeta: deLaForma('tarjeta'),
         bizum: deLaForma('bizum'),
         cheque: deLaForma('cheque'),
-        devuelto: cobros.reduce((s, c) => s + c.devuelto, 0),
+        devuelto,
       },
       cobros,
     };

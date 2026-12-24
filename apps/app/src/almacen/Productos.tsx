@@ -345,7 +345,7 @@ export function Productos({
       ? [
           {
             clave: 'coste',
-            titulo: 'Coste',
+            titulo: 'Coste sin IVA',
             numerica: true,
             celda: (p: ProductoEnLista) => (
               <span className="flex flex-col items-end">
@@ -637,9 +637,18 @@ export function Productos({
 
           <Tarjeta
             titulo={comoSeCuenta(datos.cuantosCumplen, vista)}
+            {...(datos.puedeVerPrecios
+              ? {
+                  accion: (
+                    <span className="shrink-0 whitespace-nowrap text-etiqueta text-texto-suave">
+                      Precios sin IVA
+                    </span>
+                  ),
+                }
+              : {})}
             origen={
               datos.puedeVerPrecios && vista !== 'desactivados'
-                ? `La cámara vale ${comoDinero(datos.valorTotalCentimos)}, sin contar los ejemplos`
+                ? `La cámara vale ${comoDinero(datos.valorTotalCentimos)} sin IVA, sin contar los ejemplos`
                 : 'Lo que hay en cámara, según el libro de movimientos'
             }
           >

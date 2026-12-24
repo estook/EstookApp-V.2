@@ -90,7 +90,7 @@ export function AnadirAlMenu({
     titulo: p.nombre,
     ...(p.precioCentimos === null
       ? {}
-      : { detalle: `En la carta, ${comoDinero(p.precioCentimos)}` }),
+      : { detalle: `En la carta, ${comoDinero(p.precioCentimos)} con IVA` }),
     derecha: (
       <Boton
         tono="secundario"
@@ -214,7 +214,7 @@ export function AnadirAlMenu({
               plato.
             </p>
             <CampoMoneda
-              etiqueta="Suplemento (si lo lleva)"
+              etiqueta="Suplemento, con IVA (si lo lleva)"
               ayuda="Lo que se cobra de más por elegirlo: «entrecot +4 €»."
               valor={suplemento}
               alCambiar={setSuplemento}

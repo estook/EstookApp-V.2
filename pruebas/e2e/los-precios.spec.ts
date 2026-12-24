@@ -167,7 +167,7 @@ test('qué sube y qué baja, en euros al mes; dónde ahorrar; y lo pactado', asy
   await expect(fila('Lubina')).toContainText('Pescados Norte');
   await expect(fila('Lubina')).toContainText('+9 %');
   await expect(fila('Tomate')).toHaveCount(0);
-  await expect(page.getByText('al mes, por lo que ha subido')).toBeVisible();
+  await expect(page.getByText('al mes sin IVA, por lo que ha subido')).toBeVisible();
   await mirar(page, info.project.name, 'p1-suben');
   await cabeEnTodo(page, 'la lista');
 

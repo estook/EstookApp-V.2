@@ -242,7 +242,9 @@ function filaDePlato(
         {plato.tieneFicha &&
           coste?.costeCentimos !== null &&
           coste?.costeCentimos !== undefined && (
-            <span className="shrink-0 tabular-nums">Cuesta {comoDinero(coste.costeCentimos)}</span>
+            <span className="shrink-0 tabular-nums">
+              Cuesta {comoDinero(coste.costeCentimos)} sin IVA
+            </span>
           )}
         {plato.vinculadoA !== null && (
           <IconoVincular
@@ -258,7 +260,7 @@ function filaDePlato(
         )}
         {aprox !== null && (
           <span className="shrink-0 tabular-nums" title="Precio sin IVA por tu objetivo de coste">
-            ~{comoDinero(aprox)} aprox.
+            ~{comoDinero(aprox)} sin IVA aprox.
           </span>
         )}
         <LosAlergenos alergenos={plato.alergenos} picante={plato.picante} lado={18} enUnaLinea />
@@ -549,7 +551,7 @@ function LoQueHaCambiado({ alAbrir }: { readonly alAbrir: (ficha: QueFicha) => v
   const aLaVista = todos ? platos : platos.slice(0, A_LA_VISTA);
 
   return (
-    <Tarjeta titulo="Qué ha cambiado" cuantos={platos.length} acento={ACENTO} pegado>
+    <Tarjeta titulo="Qué ha cambiado, sin IVA" cuantos={platos.length} acento={ACENTO} pegado>
       {/* Debajo del título, y no a su lado: en la tarjeta estrecha partía el título en dos. */}
       <div
         role="group"
@@ -1029,7 +1031,7 @@ function filaDeElaboracion(
             derecha: (
               <span className="flex flex-col items-end text-right">
                 <span className="text-cuerpo font-semibold tabular-nums">
-                  {comoDinero(elaboracion.costeCentimos)}
+                  {comoDinero(elaboracion.costeCentimos)} sin IVA
                 </span>
                 {elaboracion.costePorUnidad !== null &&
                   elaboracion.costePorUnidad !== undefined && (

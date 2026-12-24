@@ -1,13 +1,13 @@
 import { z } from 'zod';
 import {
+  QUE_ES_CADA_SALIDA,
   LO_NORMAL_EN_EL_SECTOR,
   LO_QUE_SE_JUZGA,
   MERMA_DE_PARTIDA,
   fechaOperativa,
   lasCifrasDelSemaforo,
-  loQueCuesta,
+  loQueCuestanSusDias,
   masDias,
-  minutosDeSegundos,
   propuestaDeVentas,
   type CifraDelSemaforo,
   type ClaveDeObjetivo,
@@ -19,7 +19,7 @@ import { LO_QUE_PIDE_EL_OBJETIVO, type Permiso } from '@estook/permisos';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { comoLista } from '../listas.ts';
 import { loQuePuede, type LoQuePuede } from '../lo-que-puede.ts';
-import { lasHorasDelEquipo, lasRetribuciones } from './equipo.ts';
+import { lasHorasDelEquipo, losSueldosDelPeriodo, type HorasDeUnDia } from './equipo.ts';
 import { laJornada, losDias, type DelDia } from './indicador.ts';
 import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
 
@@ -29,7 +29,7 @@ import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
  * Lo que se enseña en el widget «Objetivos» del Panel y en Ajustes · Tu local. Las
  * cuentas **son las de las cifras de siempre**: el género y las ventas salen de
  * `losDias` —las mismas que el food cost del Panel y que `mis_cierres`—, y las
- * horas del equipo, de `lasHorasDelEquipo` y `lasRetribuciones`, como Equipo ·
+ * horas del equipo, de `lasHorasDelEquipo` y `losSueldosDelPeriodo`, como Equipo ·
  * Resumen. Si aquí se contara distinto, el semáforo y la tarjeta de al lado
  * dirían dos food cost para la misma semana.
  *
@@ -252,21 +252,26 @@ async function loQueSeSabe(
   }
 
   // Las horas del equipo en los días con caja, como Equipo · Resumen: se suman los
-  // segundos de cada persona y se redondea una vez, con lo que cobra hoy.
+  // segundos de cada persona y se redondea una vez, cada día con el sueldo de ese día (0213).
   let personal = 0;
   let sinSalario = 0;
   if (lee.personal && conCaja.length > 0) {
     const horas = await lasHorasDelEquipo(contexto, localId, deAhora[0] ?? desde, hasta);
     const dias = new Set(conCaja);
-    const segundosDe = new Map<string, number>();
+    const suyosDe = new Map<string, HorasDeUnDia[]>();
     for (const h of horas) {
       if (!dias.has(h.fecha)) continue;
-      segundosDe.set(h.personaId, (segundosDe.get(h.personaId) ?? 0) + h.segundos);
+      suyosDe.set(h.personaId, [...(suyosDe.get(h.personaId) ?? []), h]);
     }
-    const cobra = await lasRetribuciones(contexto, localId, [...segundosDe.keys()], hasta);
-    for (const [personaId, segundos] of segundosDe) {
-      const suya = cobra.get(personaId);
-      const cuesta = suya === undefined ? null : loQueCuesta(minutosDeSegundos(segundos), suya);
+    const cobra = await losSueldosDelPeriodo(
+      contexto,
+      localId,
+      [...suyosDe.keys()],
+      deAhora[0] ?? desde,
+      hasta,
+    );
+    for (const [personaId, suyos] of suyosDe) {
+      const cuesta = loQueCuestanSusDias(suyos, cobra.get(personaId) ?? []);
       if (cuesta === null) sinSalario += 1;
       else personal += cuesta;
     }
@@ -331,6 +336,11 @@ async function loQueMas(
      where m.local_id = ${localId}
        and m.fecha_operativa = any(${comoLista(fechas)}::text::date[])
        and m.tipo::text = any(${comoLista(tipos)}::text::text[])
+       -- Lo devuelto al proveedor y lo que se lleva otro local no se ha gastado (0213), como
+       -- en el food cost real.
+       and not (m.tipo = 'salida' and (
+         coalesce(m.origen, '') = 'devolucion'
+         or coalesce(m.motivo, '') like ${QUE_ES_CADA_SALIDA.traspaso.nombre} || '%'))
        and not p.es_ejemplo
      group by p.id, p.nombre
      order by 2 desc

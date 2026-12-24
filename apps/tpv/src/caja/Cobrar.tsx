@@ -1235,7 +1235,9 @@ export function Cobrar({
                 );
               })}
               <div className="mt-1 flex items-baseline justify-between border-t border-[var(--linea-vidrio)] px-e2 pt-2">
-                <span className="font-bold">Total</span>
+                <span className="font-bold">
+                  Total <small className="font-semibold text-texto-tenue">· IVA incluido</small>
+                </span>
                 <span className="letra-[20px] font-extrabold tabular-nums">
                   {eurosConSimbolo(total)}
                 </span>

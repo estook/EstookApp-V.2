@@ -164,6 +164,52 @@ export const NOMBRE_DE_LA_FORMA_DE_PAGO: Readonly<Record<FormaDePago, string>> =
   cheque: 'Cheque',
 };
 
+/** Una devolución de una venta: lo que se devolvió y lo que salió del cajón por ella. */
+export interface LoQueSeDevolvio {
+  readonly id: string;
+  /** Con IVA, en positivo. */
+  readonly importe: number;
+  readonly delCajon: number;
+}
+
+/**
+ * **De qué forma de pago resta lo devuelto** (0213): de dos menús pagados con tarjeta, 33,00 €, si se
+ * devuelve uno quedan 16,50 € en «Tarjeta». Por orden, y nunca más de lo que queda de cada forma: lo que
+ * salió del cajón, del efectivo; el resto, de la tarjeta, el Bizum y los cheques; y lo que ya no quepa en
+ * ellas, del efectivo. Una sola regla para el Panel, Cobros, el cierre y Tickets.
+ */
+export function repartirLoDevuelto(
+  pagado: Readonly<Partial<Record<FormaDePago, number>>>,
+  devoluciones: readonly LoQueSeDevolvio[],
+): ReadonlyMap<string, Readonly<Record<FormaDePago, number>>> {
+  const queda: Record<FormaDePago, number> = {
+    efectivo: pagado.efectivo ?? 0,
+    tarjeta: pagado.tarjeta ?? 0,
+    bizum: pagado.bizum ?? 0,
+    cheque: pagado.cheque ?? 0,
+  };
+  const repartidas = new Map<string, Readonly<Record<FormaDePago, number>>>();
+  for (const d of devoluciones) {
+    const suya: Record<FormaDePago, number> = { efectivo: 0, tarjeta: 0, bizum: 0, cheque: 0 };
+    let falta = d.importe;
+    const quitar = (forma: FormaDePago, tope: number) => {
+      const cuanto = Math.max(0, Math.min(falta, queda[forma], tope));
+      suya[forma] += cuanto;
+      queda[forma] -= cuanto;
+      falta -= cuanto;
+    };
+    quitar('efectivo', d.delCajon);
+    for (const forma of ['tarjeta', 'bizum', 'cheque', 'efectivo'] as const) quitar(forma, falta);
+    // No debería: no se devuelve más de lo que se cobró. Si pasara, a la forma con que más se pagó.
+    if (falta > 0) {
+      const [mayor] = [...FORMAS_DE_PAGO].sort((a, b) => (pagado[b] ?? 0) - (pagado[a] ?? 0));
+      suya[mayor ?? 'efectivo'] += falta;
+    }
+    repartidas.set(d.id, suya);
+  }
+  return repartidas;
+}
+
 /** Las que abren el cajón al cobrar: el dinero y los cheques en papel van dentro. */
 export function abreElCajon(forma: FormaDePago): boolean {
   return forma === 'efectivo' || forma === 'cheque';

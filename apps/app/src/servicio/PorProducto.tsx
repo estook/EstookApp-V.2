@@ -112,7 +112,7 @@ export function PorProducto() {
       ? [
           {
             clave: 'coste',
-            titulo: 'Coste',
+            titulo: 'Coste sin IVA',
             numerica: true,
             celda: (p: ProductoVendido) =>
               p.coste === null ? (
@@ -162,7 +162,7 @@ export function PorProducto() {
               </div>
               {datos.conCoste && datos.coste !== null && (
                 <div className="flex flex-col gap-e1">
-                  <dt className="text-secundario text-texto-suave">Género que salió</dt>
+                  <dt className="text-secundario text-texto-suave">Género que salió, sin IVA</dt>
                   <dd className="text-cifra-media font-bold tabular-nums">
                     {enDinero(datos.coste)}
                   </dd>

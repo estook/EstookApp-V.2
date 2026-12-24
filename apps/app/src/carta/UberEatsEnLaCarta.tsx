@@ -171,8 +171,8 @@ export function UberEatsEnLaCarta({ carta }: { readonly carta: LaCartaEnUber }) 
             fondo="linear-gradient(145deg,#3cc07f,#06934e)"
           >
             <p>
-              El de sala más lo que digas. <b>Un plato con su precio</b> se escribe en la lista:
-              queda fijo, en naranja.
+              Con IVA: el de sala más lo que digas. <b>Un plato con su precio</b> se escribe en la
+              lista: queda fijo, en naranja.
             </p>
             <LaRegla carta={carta} puede={puede} hacer={hacer} />
             <p className="mt-e3 border-t border-borde pt-e3">

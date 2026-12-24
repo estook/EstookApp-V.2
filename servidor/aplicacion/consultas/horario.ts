@@ -14,9 +14,9 @@ import {
   COMO_SE_DICE_LA_AUSENCIA,
   type AvisoDelHorario,
   type FechaOperativa,
-  type Retribucion,
   type TurnoDelHorario,
 } from '@estook/dominio';
+import { losSueldosDelPeriodo } from './equipo.ts';
 import {
   documentoDeMiHorario,
   documentoDelHorario,
@@ -194,40 +194,6 @@ export interface SalidaElBorrador {
   readonly coste?: CosteDeLaSemana;
 }
 
-async function lasRetribuciones(
-  contexto: Contexto,
-  localId: string,
-  lunes: FechaOperativa,
-): Promise<Map<string, Retribucion | null>> {
-  // La vigente **el domingo**, al acabar la semana, como el Resumen de Equipo, que
-  // cuenta un periodo con la de su final: quien se incorpora el jueves con su sueldo
-  // puesto ese día cuesta esa semana. La del local antes que la de toda la
-  // organización, y solo la lee quien ve el coste de personal (0027).
-  const domingo = masDias(lunes, 6);
-  const filas = await contexto.sql<
-    { persona_id: string; forma: string; importe: string; horas: string | null }[]
-  >`
-    select distinct on (re.persona_id)
-           re.persona_id::text as persona_id, re.forma::text as forma,
-           re.importe_centimos::text as importe, re.horas_semanales::text as horas
-      from estook.retribucion re
-     where (re.local_id is null or re.local_id = ${localId})
-       and re.desde <= ${domingo}::date
-       and (re.hasta is null or re.hasta >= ${domingo}::date)
-     order by re.persona_id, re.local_id nulls last, re.desde desc
-  `;
-  return new Map(
-    filas.map((f) => [
-      f.persona_id,
-      {
-        forma: f.forma as Retribucion['forma'],
-        importeCentimos: Number(f.importe),
-        horasSemanales: f.horas === null ? null : Number(f.horas),
-      },
-    ]),
-  );
-}
-
 async function lasVentasDeAntes(
   contexto: Contexto,
   localId: string,
@@ -328,13 +294,21 @@ export const elHorarioEnBorrador = consulta<z.infer<typeof entradaDeLaSemana>, S
     // la pantalla, no se envía.
     if (!puedeVerCostes) return base;
 
-    const retribuciones = await lasRetribuciones(contexto, localId, lunes);
-    const coste = costeDelHorario(borrador, retribuciones);
+    // Cada día con el sueldo de ese día, como el Resumen de Equipo (0213): quien se incorpora el jueves
+    // con el suyo puesto ese día cuesta la semana entera.
+    const sueldos = await losSueldosDelPeriodo(
+      contexto,
+      localId,
+      [...new Set(borrador.map((t) => t.personaId))],
+      lunes,
+      masDias(lunes, 6),
+    );
+    const coste = costeDelHorario(borrador, sueldos);
     const previstas = ventasPrevistas(await lasVentasDeAntes(contexto, localId, lunes), lunes);
     const porDia = losDias(lunes).map((d, i) => ({
       costeCentimos: costeDelHorario(
         borrador.filter((t) => t.dia === d.fecha),
-        retribuciones,
+        sueldos,
       ).totalCentimos,
       ventasCentimos: previstas === null ? null : (previstas.porDia[i] ?? 0),
     }));

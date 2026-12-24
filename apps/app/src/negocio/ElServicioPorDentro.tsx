@@ -177,7 +177,7 @@ function ElCalor({
               return (
                 <span
                   key={hora}
-                  title={`${nombre}, de ${String(hora % 24)} a ${String((hora + 1) % 24)} h: ${dinero(v)}`}
+                  title={`${nombre}, de ${String(hora % 24)} a ${String((hora + 1) % 24)} h: ${dinero(v)} sin IVA`}
                   className="h-6 rounded-[5px]"
                   style={{
                     background: `color-mix(in oklab, ${ACENTO} ${(6 + (v / max) * 94).toFixed(0)}%, var(--color-fondo))`,
@@ -486,7 +486,7 @@ function LasSemanas({ d }: { readonly d: Datos }) {
                   {diaDicho(d.mejorDia.dia)}
                 </p>
                 <p className="text-etiqueta tabular-nums text-texto-suave">
-                  {dinero(d.mejorDia.ventas)}
+                  {dinero(d.mejorDia.ventas)} sin IVA
                 </p>
               </div>
             )}
@@ -497,7 +497,7 @@ function LasSemanas({ d }: { readonly d: Datos }) {
                   {diaDicho(d.peorDia.dia)}
                 </p>
                 <p className="text-etiqueta tabular-nums text-texto-suave">
-                  {dinero(d.peorDia.ventas)}
+                  {dinero(d.peorDia.ventas)} sin IVA
                 </p>
               </div>
             )}

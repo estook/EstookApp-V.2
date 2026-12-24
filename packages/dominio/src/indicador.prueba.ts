@@ -9,6 +9,7 @@ import {
   leerIdDelIndicador,
   lasFotosDeLaCamara,
   nombreDelIndicador,
+  vaSinIva,
   type ProductoDeLaFoto,
 } from './indicador.ts';
 
@@ -18,6 +19,13 @@ describe('los indicadores del Panel', () => {
       const como = COMO_ES_EL_INDICADOR[indicador];
       expect(como.nombre.length, indicador).toBeGreaterThan(0);
       expect(como.deDonde.length, indicador).toBeGreaterThan(0);
+    }
+  });
+
+  it('toda cifra de dinero dice que va sin IVA, salvo los sueldos, que no lo llevan (0213)', () => {
+    for (const indicador of INDICADORES) {
+      const esDinero = COMO_ES_EL_INDICADOR[indicador].unidad === 'dinero';
+      expect(vaSinIva(indicador), indicador).toBe(esDinero && indicador !== 'coste-personal');
     }
   });
 

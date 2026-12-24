@@ -123,10 +123,10 @@ export function Precios() {
           valor={subido === 0 ? '0 €' : conSigno(subido)}
           tono={subido === 0 ? 'neutro' : 'mal'}
         >
-          al mes, por lo que ha subido
+          al mes sin IVA, por lo que ha subido
         </Cifra>
         <Cifra valor={enEurosRedondos(ahorro)} tono={ahorro === 0 ? 'neutro' : 'bien'}>
-          al mes puedes ahorrar cambiando de proveedor
+          al mes sin IVA puedes ahorrar cambiando de proveedor
         </Cifra>
       </div>
 

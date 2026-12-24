@@ -130,12 +130,12 @@ Con la cuenta hecha a mano. **Hecha el 24-dic**: qué falta en cada 🟡, en [su
 | 3.11 | Almacén: modificadores, extras e ingredientes compartidos                                                                                                                   | ✅     |
 | 3.12 | Almacén: cancelaciones (hecho o sin hacer), mermas, rendimientos, inventarios y conversión de unidades                                                                      | ✅     |
 | 3.13 | Escandallos y costes tras una compra nueva; histórico de precios                                                                                                            | ✅     |
-| 3.14 | Cambiar un precio, un escandallo o un empleado no altera lo pasado                                                                                                          | 🟡     |
-| 3.15 | Ventas brutas, netas, descuentos, comisiones, márgenes, food cost, coste de personal, ticket medio e impuestos: los mismos números en Panel, Servicio, Negocio, TPV y Fogón | 🟡     |
+| 3.14 | Cambiar un precio, un escandallo o un empleado no altera lo pasado                                                                                                          | ✅     |
+| 3.15 | Ventas brutas, netas, descuentos, comisiones, márgenes, food cost, coste de personal, ticket medio e impuestos: los mismos números en Panel, Servicio, Negocio, TPV y Fogón | ✅     |
 | 3.16 | Redondeos, fechas y zonas horarias                                                                                                                                          | ✅     |
 | 3.17 | Nada duplicado ni huérfano                                                                                                                                                  | ✅     |
-| 3.18 | Empleados: fichajes, turnos, vacaciones, horas y coste                                                                                                                      | 🟡     |
-| 3.19 | **Ya conocido**: un fichaje sin cerrar sigue sumando horas (0204, apartado 7). Se propone cómo arreglarlo y se espera el visto bueno de Richi                               | ❌     |
+| 3.18 | Empleados: fichajes, turnos, vacaciones, horas y coste                                                                                                                      | ✅     |
+| 3.19 | **Ya conocido**: un fichaje sin cerrar sigue sumando horas (0204, apartado 7). Arreglado: deja de sumar a las doce horas (0213)                                             | ✅     |
 
 ## Parte 4 · Un servicio de verdad
 

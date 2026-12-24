@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Las cuentas finas (24-dic), en la [0213](decisiones/0213-las-cuentas-finas.md), apartado 4: doce horas, de qué forma de pago resta primero lo devuelto y decir el IVA una vez en la carta.
 - Lo vendido es lo cobrado (24-dic), en la [0212](decisiones/0212-lo-vendido-es-lo-cobrado.md), apartado 4: el descuento, repartido entre los platos; el cierre se corrige solo en su jornada; los ya guardados, no.
 - La caja de centro, con permiso (23-dic), en la [0211](decisiones/0211-la-caja-de-centro-con-permiso.md), apartado 4: conservar «por cable» en su línea, qué dice la que ya lo era y el aviso de una caja sin los PIN.
 - Quién fue, y topes que no dependen de la dirección (23-dic), en la [0210](decisiones/0210-quien-fue-y-topes-que-no-dependen-de-la-direccion.md), apartado 4: los números, y contar los fallos por restaurante y no por teléfono.

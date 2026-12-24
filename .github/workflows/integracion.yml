@@ -530,3 +530,7 @@ jobs:
       - name: Treinta intentos a la vez en cada puerta
         if: needs.ya-probado.outputs.fotos != 'true'
         run: pnpm bd:intentos
+
+      - name: La misma mesa desde dos aparatos a la vez
+        if: needs.ya-probado.outputs.fotos != 'true'
+        run: pnpm bd:envios

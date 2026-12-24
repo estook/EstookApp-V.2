@@ -788,7 +788,7 @@ function MermaDeLaJornada() {
       degradado="incidencias"
       origen={
         conPrecios && datos.mediaCentimos !== null && datos.mediaCentimos !== undefined
-          ? `La media de estos catorce días es ${comoDinero(datos.mediaCentimos)}`
+          ? `La media de estos catorce días es ${comoDinero(datos.mediaCentimos)}, sin IVA`
           : 'Lo que ha salido de cámara sin venderse'
       }
       accion={
@@ -807,7 +807,7 @@ function MermaDeLaJornada() {
           <div className="flex items-end justify-between gap-e4">
             {conPrecios ? (
               <Cifra
-                etiqueta="Hoy"
+                etiqueta="Hoy, sin IVA"
                 valor={datos.deHoy.valorCentimos ?? 0}
                 formato={(v) => comoDinero(v)}
                 origen={

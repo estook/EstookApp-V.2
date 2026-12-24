@@ -612,7 +612,10 @@ function ElFormulario({
                   deLaLista !== null &&
                   deLaLista > 0 &&
                   (precio >= deLaLista * 3 || precio * 3 <= deLaLista) && (
-                    <Aviso tono="atencion" titulo={`Tu lista dice ${comoDinero(deLaLista)}`}>
+                    <Aviso
+                      tono="atencion"
+                      titulo={`Tu lista dice ${comoDinero(deLaLista)} sin IVA`}
+                    >
                       Mira que sea el precio {delEnvase(producto.formato, producto.unidadDeUso)}: lo
                       que escribas aquí es lo que valdrá lo que entra.
                     </Aviso>
@@ -620,7 +623,7 @@ function ElFormulario({
                 {precioDistinto && puedeTocarPrecios && (
                   <Interruptor
                     etiqueta="Usarlo como su precio a partir de hoy"
-                    ayuda={`Ahora es ${comoDinero(deLaLista)}. El de antes queda en el histórico.`}
+                    ayuda={`Ahora es ${comoDinero(deLaLista)} sin IVA. El de antes queda en el histórico.`}
                     puesto={quedarseConElPrecio}
                     alCambiar={setQuedarseConElPrecio}
                   />

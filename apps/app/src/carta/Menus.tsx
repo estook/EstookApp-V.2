@@ -590,8 +590,11 @@ function ElPrecio({
           <span className="text-secundario text-texto-suave">Sin precio todavía</span>
         )
       ) : (
-        <span className="text-[2rem] font-bold leading-none tracking-tight">
-          {comoDinero(menu.precioCentimos)}
+        <span className="flex items-baseline gap-e2">
+          <span className="text-[2rem] font-bold leading-none tracking-tight">
+            {comoDinero(menu.precioCentimos)}
+          </span>
+          <span className="text-secundario text-texto-suave">con IVA</span>
         </span>
       )}
       {incluye !== null && <span className="text-secundario text-texto-suave">{incluye}</span>}

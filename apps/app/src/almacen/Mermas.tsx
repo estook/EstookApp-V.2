@@ -214,7 +214,7 @@ export function Mermas({ alAbrirProducto }: { readonly alAbrirProducto: (id: str
               etiqueta="En total"
               valor={datos.valorTotalCentimos ?? 0}
               formato={(v) => comoDinero(v)}
-              origen={`${datos.cuantasEnTotal} ${datos.cuantasEnTotal === 1 ? 'apunte' : 'apuntes'} · a precio medio ponderado`}
+              origen={`${datos.cuantasEnTotal} ${datos.cuantasEnTotal === 1 ? 'apunte' : 'apuntes'} · a precio medio ponderado, sin IVA`}
             />
           ) : (
             <Cifra
@@ -270,7 +270,7 @@ export function Mermas({ alAbrirProducto }: { readonly alAbrirProducto: (id: str
         </Tarjeta>
 
         {/* ── 2 · En qué ──────────────────────────────────────────────────── */}
-        <Tarjeta titulo="En qué se va" origen="Ordenado por lo que cuesta">
+        <Tarjeta titulo="En qué se va" origen="Ordenado por lo que cuesta, sin IVA">
           {datos.porProducto.length === 0 ? (
             <p className="text-secundario text-texto-suave">
               No hay nada apuntado en este periodo.

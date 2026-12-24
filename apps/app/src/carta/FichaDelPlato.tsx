@@ -896,12 +896,12 @@ function ParaMirar({ datos, carta }: { readonly datos: ElPlato; readonly carta: 
       )}
       <dl className="flex flex-col gap-e2">
         <div className="flex justify-between gap-e3">
-          <dt className="text-texto-suave">Sala</dt>
+          <dt className="text-texto-suave">Sala, con IVA</dt>
           <dd className="font-semibold tabular-nums">{comoDinero(plato.precioCentimos)}</dd>
         </div>
         {canalesDeLaFicha(carta.canales).map((canal) => (
           <div key={canal.canal} className="flex justify-between gap-e3">
-            <dt className="text-texto-suave">{canal.nombre}</dt>
+            <dt className="text-texto-suave">{canal.nombre}, con IVA</dt>
             <dd className="font-semibold tabular-nums">
               {comoDinero(plato.precios[canal.canal] ?? plato.precioCentimos)}
             </dd>
@@ -988,7 +988,9 @@ function AsiLaVeTuCliente({
         <img src={miniatura} alt="" className="size-14 shrink-0 rounded-grande object-cover" />
         <span className="min-w-0 flex-1 leading-snug">
           <b className="block text-cuerpo font-bold">{nombre}</b>
-          <span className="block text-secundario text-texto-suave">En tu carta online</span>
+          <span className="block text-secundario text-texto-suave">
+            En tu carta online, con IVA
+          </span>
         </span>
         {precio !== null && (
           <span className="text-cuerpo font-bold tabular-nums">{comoDinero(precio)}</span>

@@ -542,7 +542,7 @@ function ElEscandallo({
 
       <dl className="grid grid-cols-3 gap-e2">
         <CifraPequena
-          nombre="Coste"
+          nombre="Coste sin IVA"
           valor={sinCoste ? '—' : comoDinero(escandallo.costeCentimos)}
           // Una receta de olla cuesta lo de una ración (0092): la tanda entera, dividida.
           debajo={(datos.receta.raciones ?? 1) > 1 ? 'la ración' : undefined}
@@ -558,7 +558,7 @@ function ElEscandallo({
           tono={tonoDelSemaforo(escandallo.semaforo)}
         />
         <CifraPequena
-          nombre="Precio recomendado"
+          nombre="Precio recomendado, con IVA"
           valor={
             escandallo.precioRecomendadoCentimos === null
               ? '—'
@@ -587,7 +587,7 @@ function ElEscandallo({
       )}
 
       <section aria-label="Lo que deja en cada canal" className="flex flex-col gap-e2">
-        <h3 className="text-secundario font-semibold text-texto-suave">Lo que te deja</h3>
+        <h3 className="text-secundario font-semibold text-texto-suave">Lo que te deja, sin IVA</h3>
         <ul className="flex flex-col gap-e2">
           {escandallo.canales.map((c) => (
             <li
@@ -600,7 +600,9 @@ function ElEscandallo({
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-cuerpo font-medium">{c.nombre}</span>
                 <span className="text-etiqueta text-texto-suave">
-                  {c.precioCentimos === null ? 'Sin precio' : comoDinero(c.precioCentimos)}
+                  {c.precioCentimos === null
+                    ? 'Sin precio'
+                    : `${comoDinero(c.precioCentimos)} con IVA`}
                   {c.igualQueSala ? ' · igual que sala' : ''}
                   {c.seLlevaCentimos > 0 ? ` · se lleva ${comoDinero(c.seLlevaCentimos)}` : ''}
                 </span>
@@ -639,7 +641,7 @@ function ElEscandallo({
 
       <section aria-label="Desglose" className="flex flex-col">
         <h3 className="pb-e1 text-secundario font-semibold text-texto-suave">
-          Desglose
+          Desglose, sin IVA
           {(datos.receta.raciones ?? 1) > 1 &&
             ` · la tanda de ${String(datos.receta.raciones)} raciones`}
         </h3>

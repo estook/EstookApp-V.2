@@ -642,7 +642,7 @@ function LineaParaCerrar({
               {conDinero &&
               l.valorDeLaDiferenciaCentimos !== null &&
               l.valorDeLaDiferenciaCentimos !== undefined
-                ? ` · ${comoDinero(Math.abs(l.valorDeLaDiferenciaCentimos))}`
+                ? ` · ${comoDinero(Math.abs(l.valorDeLaDiferenciaCentimos))} sin IVA`
                 : ''}
             </Etiqueta>
           )}

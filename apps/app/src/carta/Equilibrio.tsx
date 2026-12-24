@@ -33,7 +33,7 @@ function UnaSeccion({ seccion }: { readonly seccion: EquilibrioDeUnaSeccion }) {
   const rango =
     seccion.masBarato === null || seccion.masCaro === null
       ? null
-      : `De ${comoDinero(seccion.masBarato)} a ${comoDinero(seccion.masCaro)}`;
+      : `De ${comoDinero(seccion.masBarato)} a ${comoDinero(seccion.masCaro)}, con IVA`;
   return (
     <Tarjeta titulo={seccion.nombre} cuantos={seccion.platos}>
       <div className="flex flex-col gap-e3">

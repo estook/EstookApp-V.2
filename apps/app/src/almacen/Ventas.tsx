@@ -166,7 +166,7 @@ function ElTotal({ datos, dicho }: { readonly datos: VentasDelAlmacen; readonly 
       <span className="relative min-w-0">
         <b className="block text-[1.3125rem] font-bold leading-tight tabular-nums">
           {datos.puedeVerPrecios
-            ? `${comoDinero(datos.productos.reduce((s, p) => s + (p.valorCentimos ?? 0), 0))} de género`
+            ? `${comoDinero(datos.productos.reduce((s, p) => s + (p.valorCentimos ?? 0), 0))} de género, sin IVA`
             : productos}
         </b>
         <small className="block text-secundario leading-snug tabular-nums">

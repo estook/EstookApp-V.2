@@ -353,7 +353,11 @@ export function FichaDeProducto({
                 {valeAlgo && (
                   <Dato
                     que="Vale"
-                    pista={datos.producto.valorEsEstimado === true ? 'a precio de hoy' : null}
+                    pista={
+                      datos.producto.valorEsEstimado === true
+                        ? 'sin IVA, a precio de hoy'
+                        : 'sin IVA'
+                    }
                   >
                     {comoDinero(datos.producto.valorCentimos)}
                   </Dato>
@@ -497,8 +501,8 @@ export function FichaDeProducto({
                   <details className="text-secundario">
                     <summary className="cursor-pointer text-texto-suave">
                       {anteriores.length === 1
-                        ? 'Un precio anterior'
-                        : `${anteriores.length} precios anteriores`}
+                        ? 'Un precio anterior, sin IVA'
+                        : `${anteriores.length} precios anteriores, sin IVA`}
                     </summary>
                     <ul className="mt-e2 flex flex-col">
                       {anteriores.map((precio) => (

@@ -303,7 +303,7 @@ function LaLista({ alAbrir }: { readonly alAbrir: (fecha: string) => void }) {
         />
       ) : (
         <section className="tarjeta">
-          <h3>Cada día</h3>
+          <h3>Cada día · con IVA</h3>
           {vistos.length === 0 ? (
             <p className="suave">
               {soloConDiferencia
@@ -360,7 +360,7 @@ function HoyEnVivo({
         {dia !== undefined && (
           <div>
             <div className="fila">
-              <span className="q">Vendido hasta ahora</span>
+              <span className="q">Vendido hasta ahora, con IVA</span>
               <span className="c" style={{ fontSize: 22 }}>
                 {enDinero(dia.vendido ?? dia.total)}
               </span>
@@ -398,7 +398,7 @@ function HoyEnVivo({
                 <span className="c">{enDinero(c.enElCajon)}</span>
               </div>
               <div className="fila">
-                <span className="q">Tarjeta · tickets</span>
+                <span className="q">Tarjeta, con IVA · tickets</span>
                 <span className="c">
                   {enDinero(c.tarjeta)} · {c.tickets}
                 </span>
@@ -620,7 +620,7 @@ function UnDiaDeCaja({
   const kpis = (
     <div className="kpis">
       <section className="kpi destacado serv">
-        <span className="e">Vendido</span>
+        <span className="e">Vendido · con IVA</span>
         <span className="v">{enDinero(vendido)}</span>
         <BarraDeCanales caja={d.total} plataformas={plataformas} grande />
         {movil ? (
@@ -770,7 +770,7 @@ function UnDiaDeCaja({
     ) : (
       <section key={c.turnoId} className="tarjeta">
         <h3>
-          El cuadre de la caja · {c.cajon}
+          El cuadre de la caja · {c.cajon} · con IVA
           {c.entregadaA != null || c.recibidaDe != null ? ` · ${c.abrio}` : ''}
         </h3>
         <ElCuadre caja={c} conSusBotones={d.cajas.length > 1} />
@@ -791,7 +791,7 @@ function UnDiaDeCaja({
             <span className="c">{enDinero(p.comision)}</span>
             {p.vendido > 0 && (
               <span className="dt">
-                El {elPorcentaje(p.comision, p.vendido)} de {enDinero(p.vendido)}
+                El {elPorcentaje(p.comision, p.vendido)} de {enDinero(p.vendido)}, con IVA
               </span>
             )}
           </div>,
@@ -1135,7 +1135,7 @@ function LosPedidosDelDia({
                 <th>Hora</th>
                 <th>Plataforma</th>
                 <th>Pedido</th>
-                <th className="n">Vendido</th>
+                <th className="n">Vendido, con IVA</th>
                 <th className="n">Comisión y envase</th>
                 <th>Estado</th>
               </tr>

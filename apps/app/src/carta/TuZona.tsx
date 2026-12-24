@@ -74,7 +74,7 @@ function UnPlato({ plato }: { readonly plato: TuPlatoEnLaZona }) {
         <p className="text-cuerpo">
           {plato.miPrecioCentimos === null
             ? 'Sin tu precio'
-            : `Tú, ${comoDinero(plato.miPrecioCentimos)}`}
+            : `Tú, ${comoDinero(plato.miPrecioCentimos)} con IVA`}
         </p>
         {comparado === null ? (
           <p className="text-secundario text-texto-suave">
@@ -90,7 +90,8 @@ function UnPlato({ plato }: { readonly plato: TuPlatoEnLaZona }) {
             </div>
             <p className="text-secundario text-texto-suave">
               De {comoDinero(comparado.desdeCentimos)} a {comoDinero(comparado.hastaCentimos)} en{' '}
-              {String(comparado.cuantos)} locales · media {comoDinero(comparado.mediaCentimos)}
+              {String(comparado.cuantos)} locales · media {comoDinero(comparado.mediaCentimos)}, con
+              IVA
             </p>
           </>
         )}

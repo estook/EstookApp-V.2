@@ -67,7 +67,7 @@ function LaFicha({
       guia={
         actual === null
           ? 'Todavía sin precio de compra.'
-          : `${actual.proveedor} · ${actual.costePorUnidad}`
+          : `${actual.proveedor} · ${actual.costePorUnidad} sin IVA`
       }
       {...(actual === null || actual.variacion === null
         ? {}
@@ -78,7 +78,7 @@ function LaFicha({
           })}
     >
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-[14px] lg:grid-cols-2">
-        <Bloque titulo="Lo que te han cobrado" junto={`€/${grafica.unidad}, seis meses`}>
+        <Bloque titulo="Lo que te han cobrado" junto={`€/${grafica.unidad} sin IVA, seis meses`}>
           {hayHistoria(dibujables) ? (
             <GraficaDelPrecio
               producto={datos.producto.nombre}
@@ -147,7 +147,7 @@ function MasBarato({ datos }: { readonly datos: UnPrecioDeCompra }) {
   const { actual, masBaratos, cuantosLoVenden } = datos;
 
   return (
-    <Bloque titulo="Más barato">
+    <Bloque titulo="Más barato" junto="sin IVA">
       {error !== null && <ErrorEnCristiano error={error} />}
       {masBaratos.length === 0 ? (
         <p className="pb-e1 text-secundario text-texto-suave">
@@ -215,7 +215,7 @@ function LoPactado({ pactados }: { readonly pactados: readonly UnoPactado[] }) {
   }
 
   return (
-    <Bloque titulo="Pactado">
+    <Bloque titulo="Pactado" junto="sin IVA">
       {error !== null && <ErrorEnCristiano error={error} />}
       <Filas>
         {pactados.map((p) => {

@@ -139,14 +139,14 @@ export function TuCartaEnCuatro({ platos }: { readonly platos: readonly PlatoVen
                 setEncima(p.id);
               }}
             >
-              <title>{`${p.nombre}: ${String(p.uds)} vendidos, deja ${enDinero(p.margenPorUnidad)} cada uno`}</title>
+              <title>{`${p.nombre}: ${String(p.uds)} vendidos, deja ${enDinero(p.margenPorUnidad)} cada uno, sin IVA`}</title>
             </circle>
           ))}
         </svg>
         <p className="min-h-[1.5rem] text-secundario text-texto-suave" aria-live="polite">
           {elDeEncima === undefined
             ? 'Toca un punto para ver el plato.'
-            : `${elDeEncima.nombre}: ${String(elDeEncima.uds)} vendidos, deja ${enDinero(elDeEncima.margenPorUnidad)} cada uno · ${QUE_ES_CADA_CUADRANTE[elDeEncima.cuadrante].nombre.toLowerCase()}`}
+            : `${elDeEncima.nombre}: ${String(elDeEncima.uds)} vendidos, deja ${enDinero(elDeEncima.margenPorUnidad)} cada uno, sin IVA · ${QUE_ES_CADA_CUADRANTE[elDeEncima.cuadrante].nombre.toLowerCase()}`}
         </p>
       </div>
       <ul className="flex flex-col gap-e3">

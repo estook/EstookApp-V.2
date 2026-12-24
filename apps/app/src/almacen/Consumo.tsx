@@ -272,7 +272,7 @@ function FoodCostReal() {
               </Aviso>
             )}
             <details className="text-secundario text-texto-suave">
-              <summary className="cursor-pointer">Cómo sale</summary>
+              <summary className="cursor-pointer">Cómo sale, sin IVA</summary>
               <ul className="mt-e2 flex flex-col gap-e1 tabular-nums">
                 <li>Había {comoDinero(f.habiaCentimos)}</li>
                 <li>+ Compraste {comoDinero(f.comprasCentimos - (f.deAltaCentimos ?? 0))}</li>
@@ -375,7 +375,7 @@ function LosDosFoodCost({
           <span className="text-etiqueta tabular-nums text-texto-tenue">
             {!conReal || f.ventasSinImpuestoCentimos === null
               ? 'Sin ventas en la caja, todavía no hay porcentaje.'
-              : `${comoDinero(f.consumoRealCentimos)} en género de ${comoDinero(f.ventasSinImpuestoCentimos)}`}
+              : `${comoDinero(f.consumoRealCentimos)} en género de ${comoDinero(f.ventasSinImpuestoCentimos)}, sin IVA`}
           </span>
           {conReal && <ElSemaforo f={f} />}
         </div>
@@ -577,7 +577,11 @@ function LoQueSeEscapa({ datos }: { readonly datos: LoQueSeEscapaEnElAlmacen }) 
         {datos.desde !== null && datos.hasta !== null && (
           <p className="text-secundario text-texto-suave">
             Entre los dos últimos inventarios: del {diaCorto(datos.desde)} al{' '}
-            {diaCorto(datos.hasta)}.
+            {diaCorto(datos.hasta)}
+            {datos.seSalen.some((p) => p.centimos !== undefined && p.centimos !== null)
+              ? ', en euros sin IVA'
+              : ''}
+            .
           </p>
         )}
         {aLaVista.length === 0 ? (
@@ -724,7 +728,7 @@ function LoGastado({
       ? [
           {
             clave: 'euros',
-            titulo: 'En euros',
+            titulo: 'En euros, sin IVA',
             numerica: true,
             celda: (p: ProductoGastado) => comoDinero(p.gastadoCentimos),
           },

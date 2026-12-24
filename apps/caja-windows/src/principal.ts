@@ -377,7 +377,12 @@ function conectar(datos: LoQueNecesitaLaCaja): void {
         return respuesta.datos;
       },
       apuntar: async (lo: LoQueSeApunta) => {
-        await cliente.ejecutar('apuntar_lo_impreso', { llave: datos.llave, ...lo });
+        const respuesta = await cliente.ejecutar('apuntar_lo_impreso', {
+          llave: datos.llave,
+          ...lo,
+        });
+        // Lo que ya salió no se imprime otra vez (0216): se apunta en la vuelta siguiente.
+        if (!respuesta.ok) throw new Error(respuesta.error.codigo);
       },
       mandar: (impresora, papel) => caminos.mandar(impresora, papel),
       comoEsta: (impresora) => caminos.comoEsta(impresora),

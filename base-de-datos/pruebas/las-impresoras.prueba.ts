@@ -497,6 +497,73 @@ describe('la caja, con su llave', () => {
       }),
     );
   });
+
+  it('una impresora de cocina apagada un buen rato no pierde las comandas: al volver, salen (0216)', async () => {
+    await imprimirlo((await laCola()).trabajos);
+    const cuenta = await abrirLaMesa(2);
+    losDatos(
+      await api.ejecutar(sara, 'mandar_a_cocina', {
+        cuenta_id: cuenta,
+        platos: [{ id: crypto.randomUUID(), plato_id: plato['Entrecot'] }],
+      }),
+    );
+    const espera = (await laCola()).trabajos.filter((t) => t.tipo === 'comanda').map((t) => t.id);
+    expect(espera.length).toBeGreaterThan(0);
+    const noSale = async () => {
+      losDatos(
+        await api.ejecutar(null, 'apuntar_lo_impreso', {
+          llave: llaveDeLaCaja,
+          trabajos: espera.map((id) => ({ id, salio: false, error: 'No responde' })),
+          impresoras: [{ id: impresora['Cocina'], estado: 'no_responde' }],
+        }),
+      );
+    };
+    // Con prisa, cada comanda nueva vuelve a probar con todas: los intentos se gastan en segundos.
+    for (let vuelta = 0; vuelta < 9; vuelta += 1) {
+      await noSale();
+      expect((await laCola()).trabajos.map((t) => t.id)).toEqual(expect.arrayContaining(espera));
+    }
+    // Mientras tanto, la sala lo ve, con cuántas esperan.
+    await base.bd.query(
+      `update estook.trabajo_de_impresion set creado_en = now() - interval '20 minutes' where id = any($1)`,
+      [espera],
+    );
+    const como = losDatos<{ avisos: { impresora: string; que: string; sinSalir: number }[] }>(
+      await api.consultar(sara, 'como_estan_las_impresoras', {}),
+    );
+    expect(como.avisos).toContainEqual({
+      impresora: 'Cocina',
+      que: 'no_responde',
+      sinSalir: espera.length,
+    });
+    // Más de 50 esperando en la de cocina no dejan sin sitio a la de la caja.
+    await base.bd.query(
+      `insert into estook.trabajo_de_impresion (local_id, impresora_id, tipo, papel, creado_en)
+       select local_id, impresora_id, tipo, papel, now() - interval '10 minutes'
+         from estook.trabajo_de_impresion, generate_series(1, 60) where id = $1`,
+      [espera[0]],
+    );
+    losDatos(await api.ejecutar(sara, 'imprimir_la_cuenta', { cuenta_id: cuenta }));
+    expect((await laCola()).trabajos.map((t) => t.tipo)).toContain('precuenta');
+
+    // Las de anoche no salen por la mañana.
+    await noSale();
+    await base.bd.query(
+      `update estook.trabajo_de_impresion set creado_en = now() - interval '4 hours', entregado_en = now() - interval '2 minutes'
+        where tipo = 'comanda' and estado in ('pendiente', 'entregado')`,
+    );
+    expect((await laCola()).trabajos.filter((t) => t.tipo === 'comanda')).toEqual([]);
+    losDatos(
+      await api.ejecutar(null, 'apuntar_lo_impreso', {
+        llave: llaveDeLaCaja,
+        trabajos: [],
+        impresoras: [{ id: impresora['Cocina'], estado: 'lista' }],
+      }),
+    );
+    await base.bd.query(
+      `update estook.trabajo_de_impresion set estado = 'impreso' where estado in ('pendiente', 'entregado')`,
+    );
+  });
 });
 
 describe('el papel con el QR (T6 · 2 · 1, 0136)', () => {

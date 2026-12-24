@@ -312,6 +312,27 @@ describe('la cola de la caja', () => {
     expect(reserva.recibido).toHaveLength(0);
   });
 
+  it('si se corta al apuntar lo impreso, no sale otra vez: se apunta al volver (0216)', async () => {
+    const impresora = await unaImpresora();
+    const api = unaApi([trabajo('1', impresora.direccion)]);
+    const red = conLaRed(api);
+    let cortada = true;
+    const cola = new LaColaEnMarcha({
+      ...red,
+      apuntar: (lo) => (cortada ? Promise.reject(new Error('sin_conexion')) : red.apuntar(lo)),
+    });
+    cola.despertar();
+    await cola.esperar();
+    cortada = false;
+    cola.despertar();
+    await cola.esperar();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(impresora.recibido).toHaveLength(1);
+    expect(api.apuntado[0]?.trabajos).toEqual([
+      { id: '1', salio: true, por_la_reserva: false, error: null },
+    ]);
+  });
+
   it('sin internet, la vuelta falla sin pararse, y la siguiente lo intenta', async () => {
     let veces = 0;
     const cola = new LaColaEnMarcha({

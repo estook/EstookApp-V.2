@@ -65,6 +65,7 @@ export interface LoQueSeApunta {
 /** Lo de fuera, para poder probarlo sin red ni impresoras. */
 export interface LoDeFuera {
   leerLaCola(): Promise<LaColaQueDaLaApi>;
+  /** Falla si Estook no lo ha apuntado: entonces se apunta en la vuelta siguiente. */
   apuntar(lo: LoQueSeApunta): Promise<void>;
   mandar(impresora: ImpresoraParaMandar, papel: PapelCompuesto): Promise<ComoSalio>;
   comoEsta(impresora: ImpresoraParaMandar): Promise<ComoEstaElPapel | 'no_responde'>;
@@ -96,8 +97,18 @@ export interface ComoFueLaVuelta {
   readonly elCentro?: LoQueSabeElCentro;
 }
 
-/** **Una vuelta**: lee la cola, imprime en orden y lo apunta. */
-export async function unaVuelta(fuera: LoDeFuera): Promise<ComoFueLaVuelta> {
+/** Lo que salió y Estook aún no sabe: por qué impresora fue, por su id. */
+export type LoImpresoSinApuntar = Map<string, { readonly porLaReserva: boolean }>;
+
+/**
+ * **Una vuelta**: lee la cola, imprime en orden y lo apunta. **Lo que salió y no se pudo apuntar** (se cortó
+ * internet justo entonces, 0216) vuelve en la cola siguiente: se apunta, y no se imprime otra vez. Dos
+ * papeles iguales en la cocina son dos platos hechos.
+ */
+export async function unaVuelta(
+  fuera: LoDeFuera,
+  sinApuntar: LoImpresoSinApuntar = new Map(),
+): Promise<ComoFueLaVuelta> {
   const cola = await fuera.leerLaCola();
   const estados = new Map<string, EstadoDeLaImpresora>();
   /** Las que se volvieron a encontrar en otra dirección en esta vuelta. */
@@ -130,6 +141,16 @@ export async function unaVuelta(fuera: LoDeFuera): Promise<ComoFueLaVuelta> {
 
   const apuntados: LoQueSeApunta['trabajos'][number][] = [];
   for (const t of cola.trabajos) {
+    const yaSalio = sinApuntar.get(t.id);
+    if (yaSalio !== undefined) {
+      apuntados.push({
+        id: t.id,
+        salio: true,
+        por_la_reserva: yaSalio.porLaReserva,
+        error: null,
+      });
+      continue;
+    }
     const estado = await comoEstaYa(t.impresora);
     const esElCajon = t.tipo === 'cajon';
     let salio: ComoSalio = {
@@ -154,6 +175,7 @@ export async function unaVuelta(fuera: LoDeFuera): Promise<ComoFueLaVuelta> {
         }
       }
     }
+    if (salio.salio) sinApuntar.set(t.id, { porLaReserva });
     apuntados.push({
       id: t.id,
       salio: salio.salio,
@@ -170,6 +192,7 @@ export async function unaVuelta(fuera: LoDeFuera): Promise<ComoFueLaVuelta> {
       trabajos: apuntados,
       impresoras: [...estados.entries()].map(([id, estado]) => ({ id, estado })),
     });
+    for (const a of apuntados) sinApuntar.delete(a.id);
   }
   return {
     impresos: apuntados.filter((a) => a.salio).length,
@@ -190,6 +213,7 @@ export class LaColaEnMarcha {
   private otraVez = false;
   private ultima: ComoFueLaVuelta | null = null;
   private conectada = false;
+  private readonly sinApuntar: LoImpresoSinApuntar = new Map();
 
   constructor(
     private readonly fuera: LoDeFuera,
@@ -220,7 +244,7 @@ export class LaColaEnMarcha {
       do {
         this.otraVez = false;
         try {
-          this.ultima = await unaVuelta(this.fuera);
+          this.ultima = await unaVuelta(this.fuera, this.sinApuntar);
           this.conectada = true;
           this.alAcabar(this.ultima);
         } catch {

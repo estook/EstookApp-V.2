@@ -105,6 +105,8 @@ export function montarLaApi(
     /** Uber Eats (0183): sin decir nada, no hay (como sin sus claves). */
     readonly uber?: Uber | null;
     readonly glovo?: Glovo | null;
+    /** Lo que sigue por detrás (0214): sin decirlo, se espera a que acabe, como antes. */
+    readonly porDetras?: (trabajo: Promise<void>) => Promise<void>;
     /** La hora que ve la API, para probar lo que depende de los días que pasan. */
     readonly ahora?: () => Date;
   } = {},
@@ -121,6 +123,7 @@ export function montarLaApi(
   }
 
   const despachador = crearDespachador({
+    ...(opciones.porDetras === undefined ? {} : { porDetras: opciones.porDetras }),
     enTransaccion: (quien, hacer) =>
       deUnaEnUna(async () => {
         await bd.exec('begin');

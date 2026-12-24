@@ -17,8 +17,10 @@ import {
   aplicarElAvisoDeVerifacti,
   elSecretoDeLosAvisos,
   laFirmaEsDeVerifacti,
+  ESPERA_DEL_PAPEL_MS,
   loQueHayQueMandar,
   mandarLosDocumentos,
+  oTarde,
   repasarLosDocumentos,
   type EnUnaTransaccion,
 } from './emitir.ts';
@@ -120,6 +122,13 @@ export interface Puertos {
     entrada: unknown,
     respuesta: unknown,
   ): Promise<void>;
+
+  /**
+   * **Lo que sigue por detrás con la respuesta ya dada** (0214): mandar el ticket a Verifacti y
+   * sacarlo por la impresora. Devuelve lo que hay que esperar antes de contestar: en Supabase, nada
+   * (`EdgeRuntime.waitUntil` lo deja acabar). Sin este puerto, se espera a que acabe.
+   */
+  porDetras?(trabajo: Promise<void>): Promise<void>;
 
   /** Si las claves de los avisos al móvil están puestas (0070). Sin decirlo, no. */
   readonly movilEncendido?: boolean;
@@ -645,62 +654,80 @@ export function crearDespachador(puertos: Puertos): Despachador {
       // sería avisar de algo que todavía no se puede leer. Nunca lanza.
       await darLosToques(quien.correlacionId);
 
-      // Los «listo» de Uber Eats y de Glovo que dejó la cocina (Richi, 18-dic), **con el comando ya
-      // guardado y fuera de su transacción**: la cocina no espera a la plataforma, y la plataforma
-      // no espera al reloj. Lo que no conteste, lo vuelve a intentar el reloj. Nunca lanza.
-      if (dejoAlgoPorDecir(quien.correlacionId) && resultado.estado === 'ok') {
-        await decirloALasPlataformas(quien.correlacionId);
-      }
+      // Lo que va después de guardar y no puede deshacerlo: los avisos al móvil y los correos.
+      const avisarAFuera = async (): Promise<void> => {
+        // Lo del móvil (0070), igual que el correo: **con el comando ya guardado**, y
+        // antes que los correos, porque lo que el móvil no recibe sale por correo.
+        let correoDeRepuesto = false;
+        if (dejoMoviles(quien.correlacionId) && resultado.estado === 'ok') {
+          try {
+            const hecho = await puertos.enTransaccion(
+              { tokenDeSesion: null, correlacionId: quien.correlacionId },
+              (contexto) => enNombreDelSistema(contexto, () => mandarLoDelMovil(contexto)),
+            );
+            correoDeRepuesto = hecho.alCorreo > 0;
+          } catch (fallo) {
+            await apuntarUnFallo(fallo, {
+              mensaje: 'los avisos al móvil no han salido',
+              correlacionId: quien.correlacionId,
+            });
+          }
+        }
+
+        // Los correos de los avisos que lo piden (0052), **con el comando ya guardado**:
+        // un correo que no sale no puede deshacer el pedido que lo provocó. Si falla,
+        // se queda pendiente y lo reintenta el reloj.
+        const conCorreos = dejoCorreos(quien.correlacionId);
+        if ((conCorreos || correoDeRepuesto) && resultado.estado === 'ok') {
+          try {
+            await puertos.enTransaccion(
+              { tokenDeSesion: null, correlacionId: quien.correlacionId },
+              (contexto) => mandarLosCorreosDeLosAvisos(contexto),
+            );
+          } catch (fallo) {
+            await apuntarUnFallo(fallo, {
+              mensaje: 'los correos de los avisos no han salido',
+              correlacionId: quien.correlacionId,
+            });
+          }
+        }
+      };
 
       // Los documentos fiscales que ha preparado (T6 · 2 · 1, 0136), **con el comando ya
       // guardado y fuera de su transacción** (Anexo 4.9): cada uno se lee y se apunta en una
       // corta, y la llamada a Verifacti va entre las dos, sin ninguna abierta. Nunca lanza.
       const documentos = loQueHayQueMandar(quien.correlacionId);
-      if (documentos.length > 0 && resultado.estado === 'ok') {
+      // Los «listo» de Uber Eats y de Glovo que dejó la cocina (Richi, 18-dic), **con el comando ya
+      // guardado y fuera de su transacción**: la cocina no espera a la plataforma, y la plataforma
+      // no espera al reloj. Lo que no conteste, lo vuelve a intentar el reloj. Nunca lanza.
+      const aLasPlataformas = dejoAlgoPorDecir(quien.correlacionId) && resultado.estado === 'ok';
+      const mandarlos = async (): Promise<void> => {
         // Con la sesión de quien lo pidió: el papel sale por la impresora de **su** local.
         // **Lo cobrado sin internet no se imprime al subir** (0157): el cliente se fue con su
         // justificante, y su ticket lo recoge con el código. Se manda igual, al momento.
-        await mandarLosDocumentos((hacer) => puertos.enTransaccion(quien, hacer), documentos, {
-          alMomento: true,
-          imprimir: (opciones.hechoHaceMs ?? null) === null,
-        });
-      }
-
-      // Lo del móvil (0070), igual que el correo: **con el comando ya guardado**, y
-      // antes que los correos, porque lo que el móvil no recibe sale por correo.
-      let correoDeRepuesto = false;
-      if (dejoMoviles(quien.correlacionId) && resultado.estado === 'ok') {
-        try {
-          const hecho = await puertos.enTransaccion(
-            { tokenDeSesion: null, correlacionId: quien.correlacionId },
-            (contexto) => enNombreDelSistema(contexto, () => mandarLoDelMovil(contexto)),
+        if (documentos.length > 0 && resultado.estado === 'ok')
+          await mandarLosDocumentos(
+            (hacer) => puertos.enTransaccion(quien, hacer),
+            documentos.map((d) => d.id),
+            {
+              alMomento: true,
+              imprimir: (opciones.hechoHaceMs ?? null) === null,
+              alDejarElPapel: () => darLosToques(quien.correlacionId),
+            },
           );
-          correoDeRepuesto = hecho.alCorreo > 0;
-        } catch (fallo) {
-          await apuntarUnFallo(fallo, {
-            mensaje: 'los avisos al móvil no han salido',
-            correlacionId: quien.correlacionId,
-          });
-        }
-      }
-
-      // Los correos de los avisos que lo piden (0052), **con el comando ya guardado**:
-      // un correo que no sale no puede deshacer el pedido que lo provocó. Si falla,
-      // se queda pendiente y lo reintenta el reloj.
-      const conCorreos = dejoCorreos(quien.correlacionId);
-      if ((conCorreos || correoDeRepuesto) && resultado.estado === 'ok') {
-        try {
-          await puertos.enTransaccion(
-            { tokenDeSesion: null, correlacionId: quien.correlacionId },
-            (contexto) => mandarLosCorreosDeLosAvisos(contexto),
-          );
-        } catch (fallo) {
-          await apuntarUnFallo(fallo, {
-            mensaje: 'los correos de los avisos no han salido',
-            correlacionId: quien.correlacionId,
-          });
-        }
-      }
+        if (aLasPlataformas) await decirloALasPlataformas(quien.correlacionId);
+        await avisarAFuera();
+        // Lo que haya dejado para la campana, al momento también.
+        await darLosToques(quien.correlacionId);
+      };
+      // **Nadie espera a un servicio de fuera** (0214): la pantalla contesta en cuanto lo suyo está
+      // guardado. Ni quien cobra espera a Verifacti, ni la cocina a Uber y a Glovo, ni nadie a que
+      // salgan un aviso al móvil o un correo: todo eso sigue por detrás. Una factura, que se mira o se imprime justo después, lo
+      // espera un momento y nunca más que el papel.
+      const trabajo = mandarlos();
+      const porDetras = puertos.porDetras?.(trabajo) ?? trabajo;
+      if (!documentos.every((d) => d.deUnCobro)) await oTarde(trabajo, ESPERA_DEL_PAPEL_MS);
+      await porDetras;
       return resultado;
     },
 

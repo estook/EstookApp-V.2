@@ -1,6 +1,7 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { tokenDelAparato } from '@estook/dominio';
 import { codigoEn } from '../../servidor/dominio/doble-factor.ts';
+import { alSegundoDeMentira } from '../../servidor/infraestructura/al-segundo.ts';
 import { verifactiDeMentira } from '../../servidor/facturacion/verifacti-de-mentira.ts';
 import { pdfDeMentira } from '../../servidor/infraestructura/pdf.ts';
 import {
@@ -26,6 +27,10 @@ import { elFallo, entrarFichando, losDatos, montarLaApi, type ApiDePrueba } from
 let base: BaseDePrueba;
 let api: ApiDePrueba;
 const verifacti = verifactiDeMentira();
+const alSegundo = alSegundoDeMentira();
+/** Lo que siguió por detrás (0214). Con `comoEnSupabase`, el cobro contesta sin esperarlo. */
+let comoEnSupabase = false;
+let porDetras: Promise<void> = Promise.resolve();
 const motor = pdfDeMentira();
 
 const ROSA = 'rosa@ejemplo.estook.com';
@@ -83,7 +88,15 @@ const loQueHayEnLaCola = async (tipo: string) =>
 
 beforeAll(async () => {
   base = await levantarBase();
-  api = montarLaApi(base.bd, { facturacion: verifacti, pdf: motor });
+  api = montarLaApi(base.bd, {
+    facturacion: verifacti,
+    pdf: motor,
+    alSegundo,
+    porDetras: (trabajo) => {
+      porDetras = trabajo;
+      return comoEnSupabase ? Promise.resolve() : trabajo;
+    },
+  });
   barCentro = await base.localPorCodigo('bar-centro');
   // Estas pruebas cuentan con que la mesa pagada entera se libere al cobrarla (0170: es una opción).
   await liberarAlCobrar(base, barCentro);
@@ -1491,5 +1504,271 @@ describe('con dos cajas abiertas, el comandero no pregunta en cuál va (0199)', 
       }),
     );
     expect(await enQueCaja(0)).toBe(primera);
+  }, 30_000);
+});
+
+/**
+ * **El ticket, nada más cobrar** (0214; Richi, 24-dic: «el cliente se queda ahí de pie»). Tres esperas
+ * que había: la caja no se enteraba del ticket hasta que miraba ella sola, una vez por minuto; la
+ * pantalla de cobrar esperaba a Verifacti hasta ocho segundos; y el papel también.
+ */
+describe('el ticket sale nada más cobrar (0214)', () => {
+  const cobrarla = async (cuenta: string) =>
+    api.ejecutar(await enLaCaja(SARA), 'cobrar', {
+      cobro_id: crypto.randomUUID(),
+      cuenta_id: cuenta,
+      que: 'toda',
+      importe: 4000,
+      liberar: false,
+      pagos: [{ forma: 'tarjeta', importe: 4000 }],
+    });
+  const elUltimoPapel = async () =>
+    (
+      await comoDuena<{ tipo: string; papel: unknown }>(
+        `select tipo, papel from estook.trabajo_de_impresion
+          where local_id = $1 and tipo in ('ticket', 'justificante') order by creado_en desc, id limit 1`,
+        [barCentro],
+      )
+    )[0];
+
+  afterEach(async () => {
+    await porDetras;
+    verifacti.tardar(0);
+    comoEnSupabase = false;
+  });
+
+  it('la caja se entera con el ticket ya en su cola, y no al minuto', async () => {
+    const { cuenta } = await unaMesaPedida(1);
+    const token = await enLaCaja(SARA);
+    alSegundo.toques.length = 0;
+    // Lo que hay en la cola de la impresora cada vez que se avisa a la caja.
+    const antes = await loQueHayEnLaCola('ticket');
+    losDatos(
+      await api.ejecutar(token, 'cobrar', {
+        cobro_id: crypto.randomUUID(),
+        cuenta_id: cuenta,
+        que: 'toda',
+        importe: 4000,
+        pagos: [{ forma: 'tarjeta', importe: 4000 }],
+      }),
+    );
+    expect(await loQueHayEnLaCola('ticket')).toBe(antes + 1);
+    // Con tarjeta no se abre el cajón: el único papel es el ticket, y es quien tiene que avisar.
+    expect(alSegundo.toques.map((t) => t.canalId)).toContain(`impresion:${barCentro}`);
+  });
+
+  it('cobrar contesta sin esperar a Verifacti, y el ticket sale solo por detrás', async () => {
+    const { cuenta } = await unaMesaPedida(1);
+    const antes = await loQueHayEnLaCola('ticket');
+    comoEnSupabase = true;
+    verifacti.tardar(1_000);
+    let acabado = false;
+    const respuesta = losDatos<{ numero: string }>(await cobrarla(cuenta));
+    void porDetras.then(() => {
+      acabado = true;
+    });
+    await Promise.resolve();
+    expect(respuesta.numero).toMatch(/^T-BC-/);
+    expect(acabado).toBe(false);
+    await porDetras;
+    expect(await loQueHayEnLaCola('ticket')).toBe(antes + 1);
+    expect(JSON.stringify((await elUltimoPapel())?.papel)).toContain('ValidarQR');
+  });
+
+  it('si Verifacti tarda, a los tres segundos sale el justificante, y el ticket no sale dos veces', async () => {
+    const { cuenta } = await unaMesaPedida(2);
+    const tickets = await loQueHayEnLaCola('ticket');
+    const justificantes = await loQueHayEnLaCola('justificante');
+    comoEnSupabase = true;
+    verifacti.tardar(4_500);
+    const { documentoId } = losDatos<{ documentoId: string }>(await cobrarla(cuenta));
+    await new Promise((seguir) => setTimeout(seguir, 3_600));
+    expect(await loQueHayEnLaCola('justificante')).toBe(justificantes + 1);
+    await porDetras;
+    // Contestó después: queda registrado, y no sale otro papel.
+    const registros = await comoDuena(
+      `select 1 from facturacion.registro where documento_id = $1`,
+      [documentoId],
+    );
+    expect(registros).toHaveLength(1);
+    expect(await loQueHayEnLaCola('ticket')).toBe(tickets);
+    expect(await loQueHayEnLaCola('justificante')).toBe(justificantes + 1);
+  }, 20_000);
+
+  it('una mesa ya pagada saca su ticket otra vez, como copia y sin tocar nada', async () => {
+    const { cuenta } = await unaMesaPedida(3);
+    const token = await enLaCaja(SARA);
+    // Sin pagar no hay ticket que sacar: se dice.
+    expect(
+      elFallo(await api.ejecutar(token, 'imprimir_el_ticket_de_la_mesa', { cuenta_id: cuenta })),
+    ).toBe('faltan_datos');
+    const { numero } = losDatos<{ numero: string }>(await cobrarla(cuenta));
+    const antes = await loQueHayEnLaCola('ticket');
+    const documentos = async () =>
+      (await comoDuena(`select 1 from facturacion.documento where local_id = $1`, [barCentro]))
+        .length;
+    const cuantos = await documentos();
+    const hecho = losDatos<{ tickets: number }>(
+      await api.ejecutar(await enLaCaja(SARA), 'imprimir_el_ticket_de_la_mesa', {
+        cuenta_id: cuenta,
+      }),
+    );
+    expect(hecho.tickets).toBe(1);
+    expect(await loQueHayEnLaCola('ticket')).toBe(antes + 1);
+    const papeles = await comoDuena<{ papel: unknown }>(
+      `select papel from estook.trabajo_de_impresion
+        where local_id = $1 and tipo = 'ticket' and papel::text like '%COPIA%' and papel::text like $2`,
+      [barCentro, `%${numero}%`],
+    );
+    expect(papeles).toHaveLength(1);
+    expect(await documentos()).toBe(cuantos);
+  });
+});
+
+/**
+ * **Anular un ticket quita su dinero de la caja** (0214; Richi, 24-dic: «claro, tienes que restar el
+ * efectivo»). La cuenta, a mano: 40,00 € cobrados en efectivo y anulados son 40,00 € menos en lo que
+ * debería haber. Sin preguntar nada: si pagó, su dinero sale; si fue un error, nunca entró.
+ */
+describe('un ticket anulado no cuenta en la caja (0214)', () => {
+  interface ElDia {
+    total: number;
+    efectivo: number;
+    tarjeta: number;
+    tickets: number;
+  }
+  interface Cobros {
+    totales: { cobros: number; total: number; efectivo: number };
+    cobros: { cobroId: string; anulado?: boolean }[];
+  }
+  /** Hacienda ya lo tiene: solo entonces se puede anular. */
+  const correcto = async (documentoId: string) =>
+    comoDuena(
+      `insert into facturacion.registro (documento_id, uuid, estado, por)
+       values ($1, gen_random_uuid()::text, 'Correcto', 'consulta')`,
+      [documentoId],
+    );
+  const pagarUna = async (mesa: number, forma: 'efectivo' | 'tarjeta') => {
+    const { cuenta } = await unaMesaPedida(mesa);
+    const cobroId = crypto.randomUUID();
+    const { documentoId } = losDatos<{ documentoId: string }>(
+      await api.ejecutar(await enLaCaja(SARA), 'cobrar', {
+        cobro_id: cobroId,
+        cuenta_id: cuenta,
+        que: 'toda',
+        importe: 4000,
+        pagos: [{ forma, importe: 4000 }],
+      }),
+    );
+    await correcto(documentoId);
+    return { cobroId, documentoId };
+  };
+  const anular = async (documentoId: string) =>
+    losDatos<{ cajonAbierto?: boolean }>(
+      await api.ejecutar(await enLaCaja(ROSA), 'anular_el_documento', {
+        documento_id: documentoId,
+        motivo: 'Se cobró la mesa que no era',
+      }),
+    );
+  const loQueLleva = async () => {
+    const { hoy } = losDatos<{ hoy: { enElCajon: number; tickets: number; tarjeta: number }[] }>(
+      await api.consultar(rosaEnEstook, 'cierres_de_caja'),
+    );
+    return {
+      enElCajon: hoy.reduce((s, c) => s + c.enElCajon, 0),
+      tarjeta: hoy.reduce((s, c) => s + c.tarjeta, 0),
+      tickets: hoy.reduce((s, c) => s + c.tickets, 0),
+    };
+  };
+  const hoyEs = async () =>
+    losDatos<{ dias: { fecha: string; total: number }[] }>(
+      await api.consultar(rosaEnEstook, 'cierres_de_caja'),
+    ).dias[0]?.fecha ?? '';
+  const elDia = async () =>
+    losDatos<ElDia>(await api.consultar(rosaEnEstook, 'un_dia_de_caja', { fecha: await hoyEs() }));
+  const losCobros = async () => losDatos<Cobros>(await api.consultar(rosaEnEstook, 'los_cobros'));
+
+  it('en efectivo: 40,00 € menos en el cajón, en el día y en Cobros, y se abre el cajón', async () => {
+    const [lleva, dia, cobros] = [await loQueLleva(), await elDia(), await losCobros()];
+    const { cobroId, documentoId } = await pagarUna(0, 'efectivo');
+    expect((await loQueLleva()).enElCajon).toBe(lleva.enElCajon + 4000);
+    expect((await elDia()).efectivo).toBe(dia.efectivo + 4000);
+
+    const { cajonAbierto } = await anular(documentoId);
+    expect(cajonAbierto).toBe(true);
+    expect(await loQueLleva()).toEqual(lleva);
+    const despues = await elDia();
+    expect([despues.total, despues.efectivo, despues.tickets]).toEqual([
+      dia.total,
+      dia.efectivo,
+      dia.tickets,
+    ]);
+    const lista = await losCobros();
+    expect(lista.totales).toEqual(cobros.totales);
+    // Sale en la lista, dicho: no desaparece.
+    expect(lista.cobros.find((c) => c.cobroId === cobroId)?.anulado).toBe(true);
+  }, 30_000);
+
+  it('con tarjeta: resta de tarjeta y el cajón no se abre', async () => {
+    const lleva = await loQueLleva();
+    const { documentoId } = await pagarUna(0, 'tarjeta');
+    expect((await loQueLleva()).tarjeta).toBe(lleva.tarjeta + 4000);
+    const { cajonAbierto } = await anular(documentoId);
+    expect(cajonAbierto).toBe(false);
+    expect(await loQueLleva()).toEqual(lleva);
+  }, 30_000);
+
+  it('si Hacienda no admite la anulación, el ticket sigue valiendo y su dinero vuelve a contar', async () => {
+    const lleva = await loQueLleva();
+    const { documentoId } = await pagarUna(0, 'efectivo');
+    verifacti.emitirAsi('rechazar');
+    await anular(documentoId);
+    verifacti.emitirAsi('normal');
+    expect((await loQueLleva()).enElCajon).toBe(lleva.enElCajon + 4000);
+  }, 30_000);
+
+  it('con su caja ya cerrada: su Z no cambia, y el total del día y el cierre sí lo restan', async () => {
+    const { documentoId } = await pagarUna(0, 'tarjeta');
+    const [suya] = await comoDuena<{ id: string }>(
+      `select turno_id::text as id from estook.cobro where documento_id = $1`,
+      [documentoId],
+    );
+    losDatos(
+      await api.ejecutar(await enLaCaja(ROSA), 'cerrar_caja', {
+        turno_id: suya?.id,
+        contado: { '5000': 3 },
+        datafono: null,
+        para_manana: 15000,
+      }),
+    );
+    const suZ = async () =>
+      (
+        await comoDuena<{ tarjeta: number; tickets: number }>(
+          `select tarjeta_cobrada as tarjeta, tickets from estook.turno_de_caja where id = $1`,
+          [suya?.id],
+        )
+      )[0];
+    const elCierre = async () =>
+      (
+        await comoDuena<{ total: number; tarjeta: number; tickets: number }>(
+          `select total_centimos::int as total, tarjeta_centimos::int as tarjeta, tickets
+             from estook.cierre_de_caja where local_id = $1 order by fecha_operativa desc limit 1`,
+          [barCentro],
+        )
+      )[0];
+    const [dia, z, cierre] = [await elDia(), await suZ(), await elCierre()];
+    const { cajonAbierto } = await anular(documentoId);
+    expect(cajonAbierto ?? false).toBe(false);
+    // El papel del Z es el que se contó: no se toca.
+    expect(await suZ()).toEqual(z);
+    const despues = await elDia();
+    expect(despues.total).toBe(dia.total - 4000);
+    expect(despues.tarjeta).toBe(dia.tarjeta - 4000);
+    expect(despues.tickets).toBe(dia.tickets - 1);
+    expect(await elCierre()).toEqual({
+      total: (cierre?.total ?? 0) - 4000,
+      tarjeta: (cierre?.tarjeta ?? 0) - 4000,
+      tickets: (cierre?.tickets ?? 0) - 1,
+    });
   }, 30_000);
 });

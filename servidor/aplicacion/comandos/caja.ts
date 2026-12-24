@@ -44,7 +44,13 @@ import { publicar } from '../../eventos/bandeja.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { enNombreDelSistema } from '../pago.ts';
-import { loDevueltoDeCadaDia, NADA_DEVUELTO, totalDe } from '../lo-devuelto-por-forma.ts';
+import { loAnuladoTrasCerrar } from '../lo-anulado.ts';
+import {
+  loDevueltoDeCadaDia,
+  NADA_DEVUELTO,
+  sumarPorForma,
+  totalDe,
+} from '../lo-devuelto-por-forma.ts';
 import { tocarElServicio } from '../al-segundo.ts';
 import {
   aprobarConElPin,
@@ -2534,10 +2540,15 @@ async function cerrarElDia(
   );
   const suma = sumas[0] ?? { efectivo: 0, tarjeta: 0, otros: 0, tickets: 0 };
   // Lo devuelto, de la forma con que se pagó (0213): las tres suman el total.
-  const devuelto =
-    (await loDevueltoDeCadaDia(contexto, localId, fecha, fecha)).get(fecha) ?? NADA_DEVUELTO;
+  // Y lo anulado con su caja ya cerrada (0214): lo de antes ya no está en su Z.
+  const anulado = (await loAnuladoTrasCerrar(contexto, localId, fecha, fecha)).get(fecha);
+  const devuelto = sumarPorForma([
+    (await loDevueltoDeCadaDia(contexto, localId, fecha, fecha)).get(fecha) ?? NADA_DEVUELTO,
+    anulado?.pagos ?? NADA_DEVUELTO,
+  ]);
   const s = {
     ...suma,
+    tickets: Math.max(0, suma.tickets - (anulado?.tickets ?? 0)),
     efectivo: Math.max(0, suma.efectivo - devuelto.efectivo),
     tarjeta: Math.max(0, suma.tarjeta - devuelto.tarjeta),
     otros: Math.max(0, suma.otros - devuelto.bizum - devuelto.cheque),
@@ -2594,6 +2605,16 @@ async function cerrarElDia(
  */
 export async function corregirElCierreDeHoy(contexto: Contexto, localId: string): Promise<void> {
   const fecha = await laJornadaDeHoy(contexto, localId);
+  await corregirElCierreDe(contexto, localId, fecha, 'Se devolvió un ticket después de cerrar');
+}
+
+/** El cierre de un día que escribió la caja, otra vez, con lo que ha cambiado después (0212, 0214). */
+export async function corregirElCierreDe(
+  contexto: Contexto,
+  localId: string,
+  fecha: string,
+  porQue: string,
+): Promise<void> {
   const filas = await enNombreDelSistema(
     contexto,
     () => contexto.sql<{ si: boolean }[]>`
@@ -2605,7 +2626,7 @@ export async function corregirElCierreDeHoy(contexto: Contexto, localId: string)
     `,
   );
   if (filas[0]?.si !== true) return;
-  await cerrarElDia(contexto, localId, fecha, 'Se devolvió un ticket después de cerrar');
+  await cerrarElDia(contexto, localId, fecha, porQue);
 }
 
 // ═══ El motivo de la diferencia ═════════════════════════════════════════════════════

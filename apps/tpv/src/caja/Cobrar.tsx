@@ -981,13 +981,13 @@ export function Cobrar({
                   <b className="whitespace-nowrap tabular-nums text-texto">{numero}</b>
                 </Fragment>
               ))}{' '}
-              salen por la impresora en cuanto los tiene Hacienda.
+              ya salen por la impresora.
             </p>
           ) : (
             <p className="text-texto-suave">
               {hecho.cajonAbierto ? 'El cajón se ha abierto. ' : ''}El ticket{' '}
-              <b className="whitespace-nowrap tabular-nums text-texto">{hecho.numero}</b> sale por
-              la impresora en cuanto lo tiene Hacienda.
+              <b className="whitespace-nowrap tabular-nums text-texto">{hecho.numero}</b> ya sale
+              por la impresora.
             </p>
           )}
           {yaEsta(hecho) ? (

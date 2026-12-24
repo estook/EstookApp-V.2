@@ -28,8 +28,9 @@ import {
   SIN_HISTORIA,
   type UnaSenal,
 } from '../emitir.ts';
-import { sacarDelCajonLoDevuelto } from '../caja.ts';
-import { corregirElCierreDeHoy } from './caja.ts';
+import { abrirElCajonParaDevolver, sacarDelCajonLoDevuelto } from '../caja.ts';
+import { losCobrosAnulados } from '../lo-anulado.ts';
+import { corregirElCierreDe, corregirElCierreDeHoy } from './caja.ts';
 import { loDevueltoDeLoSustituido, losDocumentosDeLaVenta } from '../de-que-ticket-es.ts';
 import { enLaBase } from '../facturacion.ts';
 import { bajarLoPendiente, ponerEnLaCola } from '../lo-vendido.ts';
@@ -315,7 +316,7 @@ export const corregirLosDatos = comando<
  */
 export const anularElDocumento = comando<
   { documento_id: string; motivo: string },
-  { readonly anulacionId: string }
+  { readonly anulacionId: string; readonly cajonAbierto?: boolean }
 >({
   nombre: 'anular_el_documento',
   entrada: z
@@ -353,9 +354,27 @@ export const anularElDocumento = comando<
         }),
       );
     } else {
-      dejarParaMandar(contexto.correlacionId, doc.id);
+      dejarParaMandar(contexto.correlacionId, { id: doc.id, deUnCobro: false });
     }
-    return { anulacionId: fila.id };
+    // **Su dinero deja de contar** (0214): en la caja, solo; y si su día ya estaba cerrado, se corrige.
+    if (cobroId === null) return { anulacionId: fila.id };
+    const suyo = (await losCobrosAnulados(contexto, { cobroId })).find(
+      (c) => c.cobroId === cobroId,
+    );
+    if (suyo === undefined) return { anulacionId: fila.id };
+    if (suyo.trasCerrar) {
+      await corregirElCierreDe(
+        contexto,
+        localId,
+        suyo.fecha,
+        'Se anuló un ticket después de cerrar',
+      );
+      return { anulacionId: fila.id };
+    }
+    // Lo que se pagó en efectivo, por si hay que devolverlo: se abre el cajón, como al devolver.
+    const cajonAbierto =
+      suyo.pagos.efectivo > 0 && (await abrirElCajonParaDevolver(contexto, localId));
+    return { anulacionId: fila.id, cajonAbierto };
   },
 });
 

@@ -1257,6 +1257,7 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'listo_para_llevar',
         // La impresora de cada pedido (0185, 7): la comanda y el ticket, en copia.
         'reimprimir_el_pedido',
+        'imprimir_el_ticket_de_la_mesa',
         // La venta rápida (0187): entregarla sin marcar nada, y volver al ticket sin cobrar.
         'entregar_el_pedido',
         'volver_sin_cobrar',

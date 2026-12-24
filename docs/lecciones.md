@@ -1773,3 +1773,7 @@
      que se paga**, y la prueba cambia el valor a mitad (0213).
 378. **Lo devuelto resta solo de donde sumó.** Una factura a mano no entra en lo vendido en la sala, y al devolverla restaba de esa cifra. **Al restar algo se mira primero si estaba sumado**, con una prueba
      de cada origen (0213).
+379. **Se avisa después de guardar lo que se avisa.** El toque a la caja salía antes de dejar el ticket en su cola: la caja miraba, no había nada, y el papel esperaba al minuto siguiente con el cliente de pie.
+     Todas las pruebas pasaban, porque miraban que el papel estuviera, no que alguien lo supiera. **Una prueba de algo que tiene que salir ya mira también el aviso** (0214).
+380. **Una prueba filtrada puede fallar por otra cosa.** Al comprobar que las nuevas fallaban con el código de antes, con `-t` se saltaba la que abría la caja: salían en rojo, pero por eso. **Se pasa el fichero
+     entero y se lee por qué falla**, no solo que falla (0214).

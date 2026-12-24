@@ -75,7 +75,7 @@ Los ficheros son de `servidor/aplicacion/`, y las líneas, las de esta entrega. 
 
 ## 5 · Lo que decide Richi
 
-**Decidido por Richi el 24-dic**: todas, y construidas en la [0213](../decisiones/0213-las-cuentas-finas.md), menos la A y la C, que esperan el sí a [su maqueta](../maquetas/cobrar-sin-esperar-y-anular.html), y la G, que se queda como está. Lo de abajo es como se propuso.
+**Decidido por Richi el 24-dic**: todas, y construidas en la [0213](../decisiones/0213-las-cuentas-finas.md), menos la G, que se queda como está. La A y la C, en la [0214](../decisiones/0214-el-ticket-nada-mas-cobrar.md), más sencillas que en [su maqueta](../maquetas/cobrar-sin-esperar-y-anular.html). Lo de abajo es como se propuso.
 
 | N.º | Qué                                            | Un ejemplo                                                                                                                                               | Recomendación                                                                                                                                                         |
 | --- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

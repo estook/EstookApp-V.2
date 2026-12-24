@@ -459,7 +459,7 @@ _Los motivos de rectificativa se comprobaron el 20 de septiembre de 2026 contra 
 - Sobre un ticket, la rectificativa es **R5**, no R1. Usar R1 es declarar mal el documento aunque las cifras cuadren.
 - **R2 y R3 no se programan** en la v1. Son concurso e incobrables: un restaurante que cobra al contado no los usa, y ofrecerlos en un desplegable es invitar a elegir mal. Si un día hacen falta, se añaden.
 - **El canje no es una rectificativa.** La factura F3 referencia al ticket sustituido; **el ticket no se anula ni se rectifica** y sigue en su cadena. Confundirlo anula un documento que debía quedarse.
-- **Anular es excepcional**, solo para lo emitido por error y no entregado al cliente. Un número anulado **no se reutiliza**. Su registro es otro que el del alta, con su uuid: **si Hacienda no acepta la anulación, el documento sigue valiendo** ([0140](../decisiones/0140-t6-2-2-2-las-correcciones.md)).
+- **Anular es excepcional**, solo para lo emitido por error y no entregado al cliente. Un número anulado **no se reutiliza**. Su registro es otro que el del alta, con su uuid: **si Hacienda no acepta la anulación, el documento sigue valiendo** ([0140](../decisiones/0140-t6-2-2-2-las-correcciones.md)). **Su dinero deja de contar en la caja**, sin preguntar nada ([0214](../decisiones/0214-el-ticket-nada-mas-cobrar.md)); con la caja ya cerrada, su Z no cambia y lo resta el día.
 - **Lo que hace Estook, desde T6 · 2 · 2 · 2**: la devolución, por diferencias (`I`), en negativo; corregir los datos, R4 por sustitución (`S`), con lo que Hacienda tenía antes en `importe_rectificativa`.
 - **Subsanar** solo vale para un campo sin implicación fiscal, como la descripción.
 
@@ -528,6 +528,8 @@ FUERA DE LA TRANSACCION
 ```
 
 **Lo que ya no pasa:** que una respuesta perdida deje un registro en Hacienda que Estook no conoce, que un número se use dos veces, o que un terminal espere a Verifacti porque otro está cobrando.
+
+**Nadie espera a Verifacti** ([0214](../decisiones/0214-el-ticket-nada-mas-cobrar.md); Richi, 24-dic): la pantalla contesta al acabar el paso 5, y los pasos 6 a 8 siguen por detrás. El papel sale solo en cuanto hay registro; **a los tres segundos sin respuesta, sale el justificante**, y lo que conteste después se apunta sin sacar otro papel. No se imprime antes de llamar a Verifacti: el registro va antes o a la vez que el ticket (Real Decreto 1007/2023, art. 9).
 
 **Cuatro cosas de la llamada que suelen salir mal:**
 

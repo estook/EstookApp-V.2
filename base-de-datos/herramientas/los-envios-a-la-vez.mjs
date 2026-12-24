@@ -48,10 +48,15 @@ async function dentroDe(funcion, nombre, correo) {
   const llave = `prueba-${crypto.randomUUID()}`;
   const turno = `turno-${crypto.randomUUID()}`;
   await sql`
-    with t as (
-      insert into estook.terminal (local_id, nombre, funcion, huella)
-      select id, ${nombre}, ${funcion}, ${await huellaDeToken(llave)}
-        from estook.local where codigo = 'bar-centro'
+    with l as (
+      select id from estook.local where codigo = 'bar-centro'
+    ), c as (
+      insert into estook.cajon (local_id, nombre)
+      select id, ${`Cajón ${crypto.randomUUID().slice(0, 8)}`} from l where ${funcion} = 'caja'
+      returning id
+    ), t as (
+      insert into estook.terminal (local_id, nombre, funcion, huella, cajon_id)
+      select l.id, ${nombre}, ${funcion}, ${await huellaDeToken(llave)}, (select id from c) from l
       returning id, local_id
     )
     insert into estook.turno_del_operador (terminal_id, persona_id, local_id, huella)

@@ -48,6 +48,8 @@ function linea(cambios: Partial<LineaVendida>): LineaVendida {
     diaDeSemana: 6,
     cobrada: true,
     devueltas: 0,
+    cobradas: 1,
+    descuento: 0,
     ...cambios,
   };
 }

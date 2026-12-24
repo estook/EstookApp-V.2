@@ -140,6 +140,8 @@ export async function laFichaDelCliente(
                          from facturacion.rectificacion rr
                          join facturacion.documento dr on dr.id = rr.rectificativa_id
                         where rr.documento_id = c.documento_id and rr.clase = 'devolucion'
+                          -- Una devolución anulada no resta (0212), como en los cobros.
+                          and facturacion.sigue_en_pie(dr.id)
                      )), 0) as devuelto
                 from estook.cobro c
                where c.cuenta_id = cu.id

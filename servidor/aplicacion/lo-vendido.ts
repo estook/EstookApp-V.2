@@ -829,20 +829,32 @@ async function loQueRestoElCobro(
   `;
 }
 
+/** Lo que ya volvió de un movimiento, sin anularlo entero. */
+async function loQueYaVolvio(contexto: Contexto, m: MovimientoDelCobro): Promise<number> {
+  const filas = await contexto.sql<{ volvio: string | null }[]>`
+    select coalesce(sum(v.cantidad), 0)::text as volvio from estook.movimiento_de_stock v
+     where v.producto_id = ${m.producto_id}::uuid and v.id > ${m.id}::bigint
+       and v.referencia ->> 'vuelve_de' = ${m.id}
+  `;
+  return Number(filas[0]?.volvio ?? 0);
+}
+
 /**
  * **El ticket anulado** (Anexo 4.5): nunca debió existir —se cobró la mesa que no era—, así que todo
  * lo que restó vuelve, a sus lotes, con una línea que lo anula. Si después se cobra la mesa buena,
  * restará lo suyo una sola vez.
  */
 async function devolverUnCobro(contexto: Contexto, cobroId: string): Promise<void> {
+  // **Si sus platos se pagaron en varios tickets** (0212), vuelve solo lo de este: de «4 Cañas», la que
+  // pagó el ticket anulado, y no las cuatro que restó el primero que se cobró.
+  const lasSuyas = await loSuyoDelCobro(contexto, cobroId);
+  if (lasSuyas !== null) {
+    await devolverUnasUnidades(contexto, cobroId, lasSuyas, 'Vuelve · ticket anulado');
+    return;
+  }
   for (const m of await loQueRestoElCobro(contexto, cobroId)) {
     // Lo que ya volvió de este movimiento por «Se cobró de más» no vuelve otra vez.
-    const yaVolvio = await contexto.sql<{ volvio: string | null }[]>`
-      select coalesce(sum(v.cantidad), 0)::text as volvio from estook.movimiento_de_stock v
-       where v.producto_id = ${m.producto_id}::uuid and v.id > ${m.id}::bigint
-         and v.referencia ->> 'vuelve_de' = ${m.id}
-    `;
-    const volvio = Number(yaVolvio[0]?.volvio ?? 0);
+    const volvio = await loQueYaVolvio(contexto, m);
     const vuelve = Number((-Number(m.cantidad) - volvio).toFixed(4));
     if (vuelve <= 0) continue;
     const producto = await elProductoBloqueado(contexto, m.producto_id);
@@ -896,21 +908,128 @@ async function devolverLoCobradoDeMas(
       });
     }
   }
-  if (devueltas.size === 0) return;
+  await devolverUnasUnidades(contexto, cobroId, devueltas, 'Vuelve · se cobró de más');
+}
 
-  for (const m of await loQueRestoElCobro(contexto, cobroId)) {
+/** De cada línea, cuántas unidades vuelven y de cuántas se restó. */
+type LoQueVuelveDeCadaLinea = ReadonlyMap<
+  string,
+  { readonly devueltas: number; readonly de: number }
+>;
+
+/**
+ * **Lo que pagó un cobro que se anula, si sus platos se pagaron en más de uno** (0212). El almacén resta
+ * un plato entero con el primer cobro que lo lleva («4 Cañas», aunque se pague una), y la cuenta a partes
+ * iguales, con la última parte. Nulo si no hay nada repartido: entonces vuelve todo lo que restó, a sus
+ * lotes, como siempre.
+ */
+async function loSuyoDelCobro(
+  contexto: Contexto,
+  cobroId: string,
+): Promise<LoQueVuelveDeCadaLinea | null> {
+  const filas = await contexto.sql<
+    {
+      linea_id: string;
+      parte_de: string | null;
+      cantidad: number;
+      unidades: number | null;
+      la_resto_este: boolean;
+      de_otro: boolean;
+      a_partes: boolean;
+    }[]
+  >`
+    with este as (
+      select c.id, c.cuenta_id, c.parte from estook.cobro c where c.id = ${cobroId}::uuid
+    ), otros as (
+      -- Los demás cobros de la cuenta que siguen valiendo.
+      select c.id from estook.cobro c join este e on e.cuenta_id = c.cuenta_id
+       where c.id <> e.id
+         and not exists (select 1 from facturacion.anulacion a where a.documento_id = c.documento_id)
+    )
+    select x.id::text as linea_id, x.parte_de::text as parte_de, x.cantidad,
+           (select coalesce(cl.cantidad, x.cantidad) from estook.cobro_de_linea cl
+             where cl.linea_id = x.id and cl.cobro_id = (select id from este) and not cl.al_saldar
+           ) as unidades,
+           b.cobro_id = (select id from este) as la_resto_este,
+           exists (select 1 from estook.cobro_de_linea cl
+                    where cl.linea_id = x.id and cl.cobro_id <> (select id from este)
+                      and not cl.al_saldar) as de_otro,
+           -- Pagada con partes o importes: no es de ningún cobro mientras quede otro en pie.
+           not exists (select 1 from estook.cobro_de_linea cl
+                        where cl.linea_id = x.id and not cl.al_saldar)
+             and exists (select 1 from otros) as a_partes
+      from estook.linea_de_cuenta x
+      join estook.linea_bajada b on b.linea_id = x.id
+     where x.cuenta_id = (select cuenta_id from este)
+  `;
+  const repartido = filas.some(
+    (f) =>
+      (f.unidades !== null && (!f.la_resto_este || f.unidades < f.cantidad)) ||
+      (f.unidades === null && f.la_resto_este && (f.de_otro || f.a_partes) && f.parte_de === null),
+  );
+  // La última parte en pie se anula y el género lo restó otra: también hay que ir a buscarlo.
+  const loRestoOtro = filas.some(
+    (f) => f.unidades === null && !f.de_otro && !f.a_partes && !f.la_resto_este,
+  );
+  if (!repartido && !loRestoOtro) return null;
+  const suyas = new Map<string, { devueltas: number; de: number }>();
+  for (const f of filas) {
+    const cuantas = f.unidades ?? (f.de_otro || f.a_partes || f.parte_de !== null ? 0 : f.cantidad);
+    if (cuantas > 0) suyas.set(f.linea_id, { devueltas: cuantas, de: f.cantidad });
+  }
+  // Los platos de un menú van con él, en la misma proporción.
+  for (const f of filas) {
+    if (f.parte_de === null || suyas.has(f.linea_id)) continue;
+    const menu = suyas.get(f.parte_de);
+    if (menu === undefined) continue;
+    suyas.set(f.linea_id, {
+      devueltas: (menu.devueltas / menu.de) * f.cantidad,
+      de: f.cantidad,
+    });
+  }
+  return suyas;
+}
+
+/**
+ * Vuelven al almacén unas unidades de unos platos, lo restara el cobro que lo restara (0212): el plato
+ * pagado en dos tickets lo restó el primero, y la devolución puede ser del segundo.
+ */
+async function devolverUnasUnidades(
+  contexto: Contexto,
+  cobroId: string,
+  devueltas: LoQueVuelveDeCadaLinea,
+  motivo: string,
+): Promise<void> {
+  if (devueltas.size === 0) return;
+  const losQueRestaron = await contexto.sql<{ cobro_id: string }[]>`
+    select distinct b.cobro_id::text as cobro_id
+      from estook.linea_bajada b
+     where b.linea_id = any (${comoLista([...devueltas.keys()])}::text::uuid[]) and b.cobro_id is not null
+  `;
+  const movimientos: MovimientoDelCobro[] = [];
+  for (const { cobro_id } of losQueRestaron) {
+    movimientos.push(...(await loQueRestoElCobro(contexto, cobro_id)));
+  }
+  // En orden de id de producto: dos devoluciones a la vez no se cruzan.
+  movimientos.sort(
+    (a, b) => a.producto_id.localeCompare(b.producto_id) || Number(a.id) - Number(b.id),
+  );
+  for (const m of movimientos) {
     let vuelve = 0;
     for (const [lineaId, cuanto] of Object.entries(m.lineas ?? {})) {
       const suya = devueltas.get(lineaId);
       if (suya !== undefined) vuelve += loQueVuelve(cuanto, suya.devueltas, suya.de);
     }
-    vuelve = Number(vuelve.toFixed(4));
+    // Nunca más de lo que se restó y no ha vuelto ya.
+    vuelve = Number(
+      Math.min(vuelve, -Number(m.cantidad) - (await loQueYaVolvio(contexto, m))).toFixed(4),
+    );
     if (vuelve <= 0) continue;
     const producto = await elProductoBloqueado(contexto, m.producto_id);
     await apuntar(contexto, producto, {
       tipo: 'consumo',
       cantidad: vuelve,
-      motivo: 'Vuelve · se cobró de más',
+      motivo,
       origen: 'venta',
       // Una parte: no se marca como anulado entero, y sus lotes no se tocan (un recuento lo cuadra).
       referencia: { vuelve_de: m.id, cobro: cobroId },

@@ -242,6 +242,10 @@ export interface ElIvaDeLoVendido {
  * sin él. Sale del total de cada tipo del desglose, y no de la base del documento, que va redondeada
  * al céntimo: un ticket de 20,00 € al 10 % da exactamente el 10 %, no un 10,01 % que luego descuadra
  * el objetivo de la semana.
+ *
+ * **Cada ticket, en su jornada y no en su fecha** (0212): el botellín para llevar de la 1:00 es del día
+ * que se cierra, y su IVA iba al día siguiente. **Con sus devoluciones**, que restan en su tipo; y sin los
+ * anulados ni los rechazados que se volvieron a hacer, que contarían dos veces.
  */
 export async function elIvaDeLoVendido(
   contexto: Contexto,
@@ -256,20 +260,34 @@ export async function elIvaDeLoVendido(
   const dias = await enNombreDelSistema(
     contexto,
     () => contexto.sql<{ fecha: string; total: string; sin: string }[]>`
-        select d.fecha_operacion::text as fecha,
+        select j.jornada::text as fecha,
                sum((g->>'total')::numeric)::text as total,
                sum((g->>'total')::numeric / (1 + (g->>'tipo')::numeric))::text as sin
           from facturacion.documento d
+         -- Lo cobrado sin internet se prepara después: ese lleva la fecha en que se cobró.
+         cross join lateral (
+           select case
+                    when (d.preparado_en at time zone ${local.zonaHoraria})::date = d.fecha_operacion
+                    then ((d.preparado_en at time zone ${local.zonaHoraria}) - ${local.corte}::interval)::date
+                    else d.fecha_operacion end as jornada
+         ) j
          cross join lateral jsonb_array_elements(
                  case when jsonb_typeof(d.desglose) = 'array' then d.desglose else '[]'::jsonb end
                ) g
          where d.local_id = ${localId}::uuid
-           and d.origen = 'cobro'
            and d.tipo in ('F1', 'F2', 'R1', 'R5')
-           and d.fecha_operacion between ${desde}::date and ${hasta}::date
+           and (d.origen = 'cobro' or (d.origen = 'devolucion' and exists (
+                 select 1 from facturacion.rectificacion r
+                   join facturacion.documento o on o.id = r.documento_id
+                  where r.rectificativa_id = d.id and o.origen in ('cobro', 'canje', 'pedida'))))
+           -- Por su índice, con un día de más: lo de después de medianoche es de la jornada de antes.
+           and d.fecha_operacion between ${desde}::date and ${hasta}::date + 1
+           and j.jornada between ${desde}::date and ${hasta}::date
+           and not exists (select 1 from facturacion.anulacion a where a.documento_id = d.id)
+           and not exists (select 1 from facturacion.rehecho h where h.original_id = d.id)
            and jsonb_typeof(g->'tipo') = 'number' and jsonb_typeof(g->'total') = 'number'
            and (g->>'tipo')::numeric >= 0 and (g->>'tipo')::numeric < 1
-         group by d.fecha_operacion
+         group by j.jornada
       `,
   );
   const restauracion = await elTipoDeRestauracion(contexto, local, fechaOperativa(hasta));

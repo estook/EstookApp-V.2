@@ -1,8 +1,14 @@
 import { z } from 'zod';
 import { laOrganizacionDeLaSesion, elLocalDeLaSesion } from '../alta.ts';
-import { MOTIVOS_DE_JUSTIFICACION, laJustificacionPideNota } from '@estook/dominio';
+import {
+  MOTIVOS_DE_JUSTIFICACION,
+  horaDeCorte,
+  jornadaDe,
+  laJustificacionPideNota,
+} from '@estook/dominio';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
 import { suAmplitud } from '../jerarquia.ts';
+import { laJornadaDeHoy } from '../sala.ts';
 
 /**
  * La ficha de cada persona (M6½, anticipando M15).
@@ -100,6 +106,13 @@ export const ponerRetribucion = comando<
     }
 
     const ambito = entrada.local_id ?? null;
+    // **«Hoy» es la jornada del local** (regla 10; 0212), como los precios de compra (0096): con la fecha
+    // del servidor, un sueldo puesto a las 3:00 empezaba un día tarde y dejaba esa noche con el de antes.
+    const elLocal = ambito ?? contexto.sesion?.localId ?? null;
+    const hoy =
+      elLocal === null
+        ? jornadaDe(contexto.ahora, 'Europe/Madrid', horaDeCorte('05:00'))
+        : await laJornadaDeHoy(contexto, elLocal);
 
     // ── El fallo de «a veces me da error» ────────────────────────────────────
     //
@@ -120,7 +133,7 @@ export const ponerRetribucion = comando<
              actualizado_en = now()
        where persona_id = ${entrada.persona_id}
          and hasta is null
-         and desde >= current_date
+         and desde >= ${hoy}::date
          and local_id is not distinct from ${ambito}::uuid
       returning id, to_char(desde, 'YYYY-MM-DD') as desde
     `;
@@ -133,7 +146,7 @@ export const ponerRetribucion = comando<
       // coste de hoy dependería del orden de las filas.
       await contexto.sql`
         update estook.retribucion
-           set hasta = current_date - 1, actualizado_en = now()
+           set hasta = ${hoy}::date - 1, actualizado_en = now()
          where persona_id = ${entrada.persona_id}
            and hasta is null
            and local_id is not distinct from ${ambito}::uuid
@@ -150,7 +163,7 @@ export const ponerRetribucion = comando<
           ${entrada.importe_centimos},
           ${entrada.horas_semanales ?? null},
           ${entrada.puesto ?? null},
-          current_date,
+          ${hoy}::date,
           ${contexto.personaId}
         )
         returning id, to_char(desde, 'YYYY-MM-DD') as desde

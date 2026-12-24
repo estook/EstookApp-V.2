@@ -324,7 +324,8 @@ async function loQueMas(
   tipos: readonly string[],
 ): Promise<{ readonly nombre: string; readonly centimos: number } | null> {
   const filas = await contexto.sql<{ nombre: string; centimos: string }[]>`
-    select p.nombre, sum(round(abs(m.cantidad) * m.coste_medio_despues / 1000))::text as centimos
+    -- Con su signo (0212): lo que vuelve al almacén resta.
+    select p.nombre, sum(round(-m.cantidad * m.coste_medio_despues / 1000))::text as centimos
       from estook.movimiento_que_cuenta m
       join estook.producto p on p.id = m.producto_id
      where m.local_id = ${localId}

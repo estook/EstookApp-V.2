@@ -274,6 +274,13 @@ describe('la caja que se queda abierta del sábado al lunes (0170)', () => {
       { fecha: DOMINGO, total: 2200, abierto: true, cajas: 1 },
       { fecha: SABADO, total: 1150, abierto: true, cajas: 1 },
     ]);
+    // Y al abrir cada día dice lo mismo que la lista (0212): metía los 33,50 € de los dos en los dos.
+    const elDia = async (fecha: string) =>
+      losDatos<{ total: number; tickets: number }>(
+        await api.consultar(await api.entrar(ROSA), 'un_dia_de_caja', { fecha }),
+      );
+    expect((await elDia(SABADO)).total).toBe(1150);
+    expect((await elDia(DOMINGO)).total).toBe(2200);
   });
 
   it('el lunes se cierra contando el cajón una vez, y cada día va con lo suyo a su cierre', async () => {

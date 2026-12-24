@@ -20,6 +20,7 @@ import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
 import {
   cantidadVendida,
   importeDe,
+  importeSinLoDevuelto,
   lasLineasVendidas,
   lasMesasDelServicio,
   loDevueltoEn,
@@ -260,7 +261,7 @@ function losPlatosVendidos(
     else if (l.menuId !== null && l.platoId === null) {
       for (const dentro of delMenu.get(l.lineaId) ?? []) {
         const uno = dentro.platoId === null ? null : (costes.get(dentro.platoId) ?? null);
-        coste = coste === null || uno === null ? null : coste + uno * dentro.cantidad;
+        coste = coste === null || uno === null ? null : coste + uno * cantidadVendida(dentro);
       }
       coste = coste === null ? null : coste;
     } else {
@@ -275,7 +276,7 @@ function losPlatosVendidos(
       bebida: antes?.bebida === true || l.destino === 'barra',
       // Lo devuelto de un plato deja de contar en él (0156).
       uds: (antes?.uds ?? 0) + cantidadVendida(l),
-      conIva: (antes?.conIva ?? 0) + (l.importeDelPedido ?? l.precioCentimos * cantidadVendida(l)),
+      conIva: (antes?.conIva ?? 0) + (l.importeDelPedido ?? importeSinLoDevuelto(l)),
       coste:
         antes === undefined
           ? coste

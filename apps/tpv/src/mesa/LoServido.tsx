@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { IconoHecho } from '@estook/iconos';
-import { Boton, Cargando, ErrorEnCristiano, Hoja } from '@estook/ui';
+import { Boton, ErrorEnCristiano, Hoja } from '@estook/ui';
 import { usarAcciones } from '../ganchos/usarLaSala.ts';
 import type { LaMesa } from '../datos/tipos.ts';
 import {
@@ -9,6 +9,7 @@ import {
   loQueDiceElBoton,
   type PlatoParaServir,
 } from '../logica/loServido.ts';
+import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 
 /**
  * **Servido** (R2 · 2, decisión 0132; maqueta del 5-nov, punto 1.2): el ticket de la mesa con
@@ -19,11 +20,14 @@ import {
 export function LoServido({
   titulo,
   mesa,
+  error,
   alVolver,
   alAcabar,
 }: {
   readonly titulo: string;
   readonly mesa: LaMesa | undefined;
+  /** Por qué no hay mesa, si no se ha podido leer. */
+  readonly error: unknown;
   readonly alVolver: () => void;
   readonly alAcabar: () => void;
 }) {
@@ -89,7 +93,7 @@ export function LoServido({
         </div>
       )}
       {mesa === undefined ? (
-        <Cargando que="los platos de la mesa" forma="lista" lineas={3} />
+        <CargandoOFallo que="los platos de la mesa" error={error} forma="lista" lineas={3} />
       ) : grupos.length === 0 ? (
         <p className="py-e5 text-center text-texto-suave">
           Aún no hay nada mandado que se pueda marcar.

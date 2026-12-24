@@ -10,19 +10,13 @@ import {
   IconoVincular,
   type Icono as IconoDeLucide,
 } from '@estook/iconos';
-import {
-  Aviso,
-  Boton,
-  Cargando,
-  ErrorEnCristiano,
-  fondoDegradado,
-  type NombreDeDegradado,
-} from '@estook/ui';
+import { Aviso, Boton, ErrorEnCristiano, fondoDegradado, type NombreDeDegradado } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLosAjustesDeReservas } from '../ganchos/usarLasReservas.ts';
 import type { LosAjustesDeReservas, ServicioDeReservas } from '../datos/tipos.ts';
 import { irA } from '../navegar.ts';
 import { Casilla, Minutos } from './PinYBloqueo.tsx';
+import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 
 /**
  * **Ajustes del TPV › Reservas** (la Ampliación 5 · 1 y 5 · 2, 0153), **ordenados** (Richi, 26-nov: «está todo
@@ -59,7 +53,7 @@ function enHoras(minutos: number): string {
 
 export function LasReservasEnAjustes() {
   const lo = usarLosAjustesDeReservas();
-  if (lo.data === undefined) return <Cargando que="las reservas" />;
+  if (lo.data === undefined) return <CargandoOFallo que="las reservas" error={lo.error} />;
   return <ElFormulario ajustes={lo.data} />;
 }
 

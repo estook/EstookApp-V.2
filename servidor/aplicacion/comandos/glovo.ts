@@ -23,6 +23,7 @@ import { alPapelSinPararElServicio } from '../impresion.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { apuntarEnLaMesa, elLocalDelServicio, laCuentaAbierta } from '../sala.ts';
 import { laJornadaSiguiente } from './uber-eats.ts';
+import { laNotaConSuAlergia, laNotaDelPedido, loQueCabeEnUnaNota } from '../la-nota-del-reparto.ts';
 
 /**
  * **Glovo** (M29 · Glovo · 1; decisión 0184): lo que se hace desde Estook TPV.
@@ -181,6 +182,7 @@ async function elPedidoDelLocal(
        and (${porPedido}::text is null or id = ${porPedido}::text)
        and (${porCuenta}::uuid is null or cuenta_id = ${porCuenta}::uuid)
      limit 1
+       for update
   `;
   if (fila === undefined) {
     throw new FalloDeAplicacion('no_existe', { porque: 'Ese pedido no está en este local.' });
@@ -203,13 +205,16 @@ async function elPedidoDelLocal(
 }
 
 /** Lo que la cocina lee de cada plato: sus extras, lo que lleva dentro y la alergia del pedido. */
-export function laNotaDelPlatoDeGlovo(plato: PlatoDeGlovo, alergia: string | null): string | null {
+export function laNotaDelPlatoDeGlovo(
+  plato: PlatoDeGlovo,
+  alergia: string | null,
+  cabe: number,
+): string | null {
   const partes = [
     ...plato.extras.map((e) => (e.cantidad > 1 ? `${String(e.cantidad)} × ${e.nombre}` : e.nombre)),
     ...plato.dentro,
-    ...(alergia === null ? [] : [`ALERGIA: ${alergia}`]),
   ];
-  return partes.length === 0 ? null : partes.join(' · ').slice(0, 200);
+  return laNotaConSuAlergia(partes, alergia, cabe);
 }
 
 /** El nombre de la cuenta: el del cliente y el código de Glovo («A M · #BA7DWBUL»). */
@@ -242,15 +247,16 @@ export const aceptarPedidoDeGlovo = comando<
             : 'Este pedido ya se canceló.',
       });
     }
+    const cabe = await loQueCabeEnUnaNota(contexto);
     const cuentaId = crypto.randomUUID();
     const ahora = contexto.ahora.toISOString();
     const quien = contexto.personaId;
     await contexto.sql`
       insert into estook.cuenta
-        (id, local_id, tipo, nombre, camarero_id, por_pases, abierta_en, abierta_por)
+        (id, local_id, tipo, nombre, camarero_id, por_pases, abierta_en, abierta_por, nota_para_cocina)
       values (${cuentaId}::uuid, ${localId}::uuid, 'reparto',
               ${elNombreDeLaCuentaDeGlovo(pedido.cliente, pedido.codigo)}, ${quien}::uuid, false,
-              ${ahora}::timestamptz, ${quien}::uuid)
+              ${ahora}::timestamptz, ${quien}::uuid, ${laNotaDelPedido(pedido.notas, cabe)})
     `;
     // Los platos van **tal como los manda Glovo** hasta Glovo · 2, sin precio: lo del pedido va en
     // una línea aparte, que no se cocina, para que las ventas cuenten lo de verdad.
@@ -264,7 +270,7 @@ export const aceptarPedidoDeGlovo = comando<
            pedida_en, pedida_por, mandada_en, mandada_por)
         values (${lineaId}::uuid, ${cuentaId}::uuid, ${localId}::uuid,
                 ${plato.nombre.slice(0, 120)}, ${Math.min(Math.max(plato.cantidad, 1), 999)}, 0,
-                'cocina', 1, ${laNotaDelPlatoDeGlovo(plato, pedido.alergia)},
+                'cocina', 1, ${laNotaDelPlatoDeGlovo(plato, pedido.alergia, cabe)},
                 ${ahora}::timestamptz, ${quien}::uuid, ${ahora}::timestamptz, ${quien}::uuid)
       `;
     }
@@ -275,7 +281,7 @@ export const aceptarPedidoDeGlovo = comando<
       values (${crypto.randomUUID()}::uuid, ${cuentaId}::uuid, ${localId}::uuid,
               ${`${NOMBRE_DE_LA_LINEA_DE_GLOVO} · #${pedido.codigo}`.slice(0, 120)}, 1,
               ${pedido.totalCentimos}, 'ninguno',
-              ${pedido.notas === null ? null : pedido.notas.slice(0, 200)},
+              ${laNotaDelPedido(pedido.notas, cabe)},
               ${ahora}::timestamptz, ${quien}::uuid, ${ahora}::timestamptz, ${quien}::uuid)
     `;
     if (lineaIds.length > 0) {

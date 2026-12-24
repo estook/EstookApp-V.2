@@ -1686,7 +1686,19 @@ export const juntarMesas = comando<{ cuenta_id: string; con: string }, { cuentaI
 
     // Los pases de la otra se juntan con los de esta: el marchado antes y el «fuera» se
     // rehace con lo que llega.
-    for (const pase of await losPases(contexto, [otra.id])) {
+    const deLaOtra = await losPases(contexto, [otra.id]);
+    const antes = await losPases(contexto, [queda.id, otra.id]);
+    const esperaban = (await losPlatos(contexto, [queda.id, otra.id])).filter(
+      (l) =>
+        l.destino === 'cocina' &&
+        l.mandada_en !== null &&
+        l.quitada_en === null &&
+        l.salio_en === null &&
+        antes.some(
+          (p) => p.cuenta_id === l.cuenta_id && p.numero === l.pase && p.marchado_en === null,
+        ),
+    );
+    for (const pase of deLaOtra) {
       await contexto.sql`
         insert into estook.pase (cuenta_id, numero, local_id, marchado_en, marchado_por)
         values (${queda.id}::uuid, ${pase.numero}, ${localId}::uuid, ${pase.marchado_en}::timestamptz, null)
@@ -1701,6 +1713,9 @@ export const juntarMesas = comando<{ cuenta_id: string; con: string }, { cuentaI
       update estook.linea_de_cuenta set cuenta_id = ${queda.id}::uuid
        where cuenta_id = ${otra.id}::uuid
     `;
+    // Si lo de las dos en un pase ya había salido, el pase ha salido: si no, la sala no recibiría el
+    // aviso de marchar el siguiente (0216).
+    for (const pase of deLaOtra) await rehacerElFueraDelPase(contexto, queda.id, pase.numero);
     // La alergia de las dos se queda en la que queda (0117): nadie la tiene que marcar otra vez.
     await contexto.sql`
       insert into estook.alergeno_de_la_cuenta (cuenta_id, local_id, alergeno, marcado_por, marcado_en)
@@ -1721,6 +1736,16 @@ export const juntarMesas = comando<{ cuenta_id: string; con: string }, { cuentaI
        where id = ${otra.id}::uuid
     `;
     await avisar(contexto, localId, 'juntar_mesas', queda.id, { con: otra.mesa ?? otra.nombre });
+    // Lo que esperaba y se pone en marcha con lo de la otra también sale en papel, como al marchar.
+    const enMarcha = new Set(
+      (await losPases(contexto, [queda.id]))
+        .filter((p) => p.marchado_en !== null)
+        .map((p) => p.numero),
+    );
+    await alPapelSinPararElServicio(contexto, localId, queda.id, {
+      que: 'marcha',
+      lineaIds: esperaban.filter((l) => l.pase !== null && enMarcha.has(l.pase)).map((l) => l.id),
+    });
     return { cuentaId: queda.id };
   },
 });

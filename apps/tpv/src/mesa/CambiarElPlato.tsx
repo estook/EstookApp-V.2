@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { Boton, Cargando, ErrorEnCristiano, filtrarPorParecido } from '@estook/ui';
+import { Boton, ErrorEnCristiano, filtrarPorParecido } from '@estook/ui';
 import { usarAcciones, usarLaCarta } from '../ganchos/usarLaSala.ts';
 import type { PlatoDeLaSala } from '../datos/tipos.ts';
 import { lasOpcionesParaCambiar, type ParaCambiar } from '../logica/cambiarElPlato.ts';
 import type { LineaALaVista } from '../logica/laCuenta.ts';
 import { euros } from '../logica/texto.ts';
 import { LoQueSeElige } from './LoQueSeElige.tsx';
+import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 
 /**
  * **Cambiar un plato** (R2 · 2, decisión 0132; maqueta del 5-nov, punto 8.1): «quiere bravas en
@@ -43,7 +44,8 @@ export function CambiarElPlato({
     linea.estado === 'en_marcha' || linea.estado === 'en_la_barra',
   );
 
-  if (carta.data === undefined) return <Cargando que="la carta" forma="lista" lineas={4} />;
+  if (carta.data === undefined)
+    return <CargandoOFallo que="la carta" error={carta.error} forma="lista" lineas={4} />;
   const { cercanos, todos } = lasOpcionesParaCambiar(carta.data, linea);
   const buscado = buscando.trim();
   const lista = buscado === '' ? cercanos : filtrarPorParecido(todos, buscado, (p) => p.nombre);

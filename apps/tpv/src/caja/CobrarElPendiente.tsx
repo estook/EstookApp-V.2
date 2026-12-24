@@ -27,6 +27,7 @@ import {
   lasLineasDelCobro,
 } from '../sinInternet/cobrarSinInternet.ts';
 import { LaVentanaDeCobrar } from './LaVentanaDeCobrar.tsx';
+import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 
 /**
  * **Cobrar en la caja el efectivo que dejó un camarero** (0145; Richi, 10 y 11-nov): «Cobrar efectivo ·
@@ -598,7 +599,13 @@ export function CobroPendienteDesdeLaPuerta({
       />
     );
   }
-  if (plano.data === undefined) return <Cargando que="el cobro" />;
+  if (plano.data === undefined) {
+    return (
+      <Marco titulo="" alVolver={irAlPlano}>
+        <CargandoOFallo que="el cobro" error={plano.error} />
+      </Marco>
+    );
+  }
   return (
     <Marco titulo="" alVolver={irAlPlano}>
       <div className="flex flex-col items-start gap-e4">

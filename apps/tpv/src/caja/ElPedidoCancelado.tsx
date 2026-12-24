@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { Cargando, ErrorEnCristiano } from '@estook/ui';
+import { ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLaCaja, usarRecargarLaCaja } from '../ganchos/usarLaCaja.ts';
 import { irAlPlano } from '../navegar.ts';
 import { eurosConSimbolo, laHora } from '../logica/texto.ts';
 import { LaVentanaDeCobrar } from './LaVentanaDeCobrar.tsx';
 import type { PedidoCanceladoPorDecir, PlatoCancelado } from './tipos.ts';
+import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 
 /**
  * **El pedido que canceló la plataforma, en la caja** (M29 · 2 · 3, decisión 0193; maqueta aprobada
@@ -23,7 +24,13 @@ export function ElPedidoCancelado({ cuentaId }: { readonly cuentaId: string }) {
   if (encontrado === null && ahora !== undefined) setEncontrado(ahora);
   const pedido = encontrado ?? ahora;
   if (pedido !== undefined) return <LaHoja pedido={pedido} />;
-  if (caja.data === undefined) return <Cargando que="el pedido cancelado" />;
+  if (caja.data === undefined) {
+    return (
+      <LaVentanaDeCobrar que="Pedido cancelado" titulo="" alVolver={irAlPlano}>
+        <CargandoOFallo que="el pedido cancelado" error={caja.error} />
+      </LaVentanaDeCobrar>
+    );
+  }
   return (
     <LaVentanaDeCobrar que="Pedido cancelado" titulo="" alVolver={irAlPlano}>
       <div className="flex flex-col items-start gap-e4">

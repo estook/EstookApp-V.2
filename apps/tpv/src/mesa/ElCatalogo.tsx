@@ -10,7 +10,6 @@ import {
 import { puedeEditar } from '@estook/permisos';
 import {
   Boton,
-  Cargando,
   EL_ICONO,
   EstadoVacio,
   elAcentoDelColor,
@@ -44,6 +43,7 @@ import { ponerElTamano, usarLosTamanos } from '../ganchos/usarLosTamanos.ts';
 import { ElMenuDelDia } from './ElMenuDelDia.tsx';
 import { ElProducto } from './ElProducto.tsx';
 import { usarLoQueSePide } from '../ganchos/usarLoQueSePide.tsx';
+import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 
 /**
  * **El catálogo de la mesa** (el rediseño de cristal, 0162, entrega 2 · 2; maqueta del 4-dic):
@@ -81,7 +81,7 @@ interface LaSeccion {
 
 export function ElCatalogo({
   carta,
-  cargando,
+  error,
   mesa,
   borrador,
   alCambiarElBorrador,
@@ -95,7 +95,8 @@ export function ElCatalogo({
   enLaRapida,
 }: {
   readonly carta: LaCartaDeLaSala | undefined;
-  readonly cargando: boolean;
+  /** Por qué no hay carta, si no se ha podido leer: sin ella no hay nada que tocar. */
+  readonly error: unknown;
   readonly mesa: LaMesa;
   readonly borrador: Borrador;
   readonly alCambiarElBorrador: (b: Borrador) => void;
@@ -277,46 +278,47 @@ export function ElCatalogo({
     </div>
   );
 
-  const losPlatos = cargando ? (
-    <div className="p-e6">
-      <Cargando que="los productos" />
-    </div>
-  ) : texto !== '' && encontradas.length === 0 ? (
-    <p className="py-e5 text-center text-texto-suave">Nada se parece a «{texto}».</p>
-  ) : texto === '' && laDeAhora === MENU ? (
-    <ElMenuDelDia
-      menus={menus}
-      mesa={mesa}
-      borrador={borrador}
-      alCambiarElBorrador={alCambiarElBorrador}
-      avisar={pide.avisar}
-    />
-  ) : texto === '' && (paginas.length === 0 || laDeAhora === undefined) ? (
-    <SinBotones
-      montada={carta?.montada === true}
-      montaLaBotonera={puedeEditar(yo.permisos, 'accion.ajustes_del_tpv')}
-    />
-  ) : (
-    <div className={laRejilla(tamano, enMovil)}>
-      {platos.map((p) => (
-        <ElProducto
-          key={p.id}
-          plato={p}
-          tamano={tamano}
-          enMovil={enMovil}
-          color={colorDe(p)}
-          cuantos={pide.cuantos(p)}
-          alergias={pide.alergias}
-          alPedir={() => {
-            pide.pedir(p);
-          }}
-          alMantener={() => {
-            pide.mantener(p);
-          }}
-        />
-      ))}
-    </div>
-  );
+  const losPlatos =
+    carta === undefined ? (
+      <div className="p-e6">
+        <CargandoOFallo que="los productos" error={error} />
+      </div>
+    ) : texto !== '' && encontradas.length === 0 ? (
+      <p className="py-e5 text-center text-texto-suave">Nada se parece a «{texto}».</p>
+    ) : texto === '' && laDeAhora === MENU ? (
+      <ElMenuDelDia
+        menus={menus}
+        mesa={mesa}
+        borrador={borrador}
+        alCambiarElBorrador={alCambiarElBorrador}
+        avisar={pide.avisar}
+      />
+    ) : texto === '' && (paginas.length === 0 || laDeAhora === undefined) ? (
+      <SinBotones
+        montada={carta.montada}
+        montaLaBotonera={puedeEditar(yo.permisos, 'accion.ajustes_del_tpv')}
+      />
+    ) : (
+      <div className={laRejilla(tamano, enMovil)}>
+        {platos.map((p) => (
+          <ElProducto
+            key={p.id}
+            plato={p}
+            tamano={tamano}
+            enMovil={enMovil}
+            color={colorDe(p)}
+            cuantos={pide.cuantos(p)}
+            alergias={pide.alergias}
+            alPedir={() => {
+              pide.pedir(p);
+            }}
+            alMantener={() => {
+              pide.mantener(p);
+            }}
+          />
+        ))}
+      </div>
+    );
 
   const elPan =
     pide.panQueSeOfrece !== null && texto === '' ? (

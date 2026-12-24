@@ -614,7 +614,7 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   const elCatalogo = (enMovil: boolean, encima: ReactNode, conMas: boolean) => (
     <ElCatalogo
       carta={carta.data}
-      cargando={carta.isLoading}
+      error={carta.error}
       mesa={datos}
       borrador={borrador}
       alCambiarElBorrador={setBorrador}

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { Cargando, ErrorEnCristiano } from '@estook/ui';
+import { ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLaCaja, usarRecargarLaCaja } from '../ganchos/usarLaCaja.ts';
 import { deEurosACentimos, enLaCasilla } from '../caja/dinero.ts';
@@ -22,6 +22,7 @@ function conLoDeFabrica(a: AjustesDeLaCaja): LosAjustes {
 }
 import { eurosConSimbolo } from '../logica/texto.ts';
 import { AVISAR_DESDE_DE_FABRICA, RETIRAR_DESDE_DE_FABRICA } from '@estook/dominio';
+import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 
 /**
  * **Ajustes del TPV › La caja** (R3 · 1, decisión 0144; maqueta del 9-nov, tramo 6): por apartados,
@@ -39,7 +40,7 @@ import { AVISAR_DESDE_DE_FABRICA, RETIRAR_DESDE_DE_FABRICA } from '@estook/domin
  */
 export function LaCajaEnAjustes() {
   const caja = usarLaCaja();
-  if (caja.isLoading || caja.data === undefined) return <Cargando que="la caja" />;
+  if (caja.data === undefined) return <CargandoOFallo que="la caja" error={caja.error} />;
   return (
     <ElFormulario
       parte="caja"
@@ -57,7 +58,8 @@ export function LaCajaEnAjustes() {
  */
 export function LosCobrosEnAjustes() {
   const caja = usarLaCaja();
-  if (caja.isLoading || caja.data === undefined) return <Cargando que="las formas de pago" />;
+  if (caja.data === undefined)
+    return <CargandoOFallo que="las formas de pago" error={caja.error} />;
   return (
     <ElFormulario
       parte="cobros"

@@ -120,10 +120,9 @@ export async function tacharEnElLocal(
   );
   // Un pedido de Uber Eats o de Glovo con la cocina acabada está listo (0183): se le dice nada más
   // guardar, sin que la cocina espere a la plataforma (`por-decir-a-las-plataformas.ts`).
-  if (linea.destino === 'cocina') {
-    await siLaCocinaAcaboUnPedidoDeUber(contexto, linea.cuenta_id);
-    await siLaCocinaAcaboUnPedidoDeGlovo(contexto, linea.cuenta_id);
-  }
+  // Uno solo de bebidas lo acaba la barra (0217).
+  await siLaCocinaAcaboUnPedidoDeUber(contexto, linea.cuenta_id);
+  await siLaCocinaAcaboUnPedidoDeGlovo(contexto, linea.cuenta_id);
   await tocarElServicio(contexto, localId);
   return { lineaId: linea.id, paseFuera };
 }

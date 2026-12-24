@@ -12,7 +12,9 @@ import {
   type PausaDeUber,
 } from '@estook/dominio';
 import type { PlatoDeUberGuardado, Uber } from '../../infraestructura/uber.ts';
+import { adondeVaLoDelReparto } from '../adonde-va-lo-del-reparto.ts';
 import { tocarElServicio } from '../al-segundo.ts';
+import { laBebidaSaleConElPedido } from '../la-bebida-sale-con-el-pedido.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elNombreDeQuien, alPapelSinPararElServicio } from '../impresion.ts';
 import { enNombreDelSistema } from '../pago.ts';
@@ -340,7 +342,10 @@ export const aceptarPedidoDeUber = comando<{ pedido_id: string }, PedidoAceptado
     // Los platos van **tal como los manda Uber** hasta M29 · 2, sin precio: lo que pagó el cliente
     // va en una línea aparte, que no se cocina, para que las ventas cuenten lo de verdad.
     const lineaIds: string[] = [];
-    for (const plato of pedido.platos) {
+    // Cada uno, a donde ya va en la sala (0217): la bebida a la barra, y la cocina no la ve.
+    const destinos = await adondeVaLoDelReparto(contexto, localId, pedido.platos);
+    for (const [i, plato] of pedido.platos.entries()) {
+      const destino = destinos[i] ?? 'cocina';
       const lineaId = crypto.randomUUID();
       lineaIds.push(lineaId);
       await contexto.sql`
@@ -349,7 +354,7 @@ export const aceptarPedidoDeUber = comando<{ pedido_id: string }, PedidoAceptado
            pedida_en, pedida_por, mandada_en, mandada_por)
         values (${lineaId}::uuid, ${cuentaId}::uuid, ${localId}::uuid,
                 ${plato.nombre.slice(0, 120)}, ${Math.min(Math.max(plato.cantidad, 1), 999)}, 0,
-                'cocina', 1, ${laNotaDelPlato(plato, cabe)}, ${ahora}::timestamptz, ${quien}::uuid,
+                ${destino}, ${destino === 'cocina' ? 1 : null}, ${laNotaDelPlato(plato, cabe)}, ${ahora}::timestamptz, ${quien}::uuid,
                 ${ahora}::timestamptz, ${quien}::uuid)
       `;
     }
@@ -363,7 +368,7 @@ export const aceptarPedidoDeUber = comando<{ pedido_id: string }, PedidoAceptado
               ${laNotaDelPedido(pedido.notas, cabe)},
               ${ahora}::timestamptz, ${quien}::uuid, ${ahora}::timestamptz, ${quien}::uuid)
     `;
-    if (lineaIds.length > 0) {
+    if (destinos.includes('cocina')) {
       // Todo junto y en marcha: la cocina lo empieza ya (o, si es programado, a su hora).
       await contexto.sql`
         insert into estook.pase (cuenta_id, numero, local_id, marchado_en, marchado_por)
@@ -481,6 +486,7 @@ export const recogidoPorUber = comando<{ cuenta_id: string }, { cuentaId: string
       update estook.cuenta set liberada_en = ${ahora}::timestamptz, liberada_por = ${contexto.personaId}::uuid
        where id = ${cuenta.id}::uuid and liberada_en is null and anulada_en is null
     `;
+    await laBebidaSaleConElPedido(contexto, cuenta.id);
     await contexto.sql`
       update estook.pedido_de_uber set recogido_en = ${ahora}::timestamptz
        where cuenta_id = ${cuenta.id}::uuid and local_id = ${localId}::uuid

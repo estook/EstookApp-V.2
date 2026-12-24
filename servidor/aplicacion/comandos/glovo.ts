@@ -6,7 +6,9 @@ import {
   type MotivoDeCancelar,
   type PlatoDeGlovo,
 } from '../../infraestructura/glovo.ts';
+import { adondeVaLoDelReparto } from '../adonde-va-lo-del-reparto.ts';
 import { tocarElServicio } from '../al-segundo.ts';
+import { laBebidaSaleConElPedido } from '../la-bebida-sale-con-el-pedido.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import {
   NOMBRE_DE_LA_LINEA_DE_GLOVO,
@@ -261,7 +263,10 @@ export const aceptarPedidoDeGlovo = comando<
     // Los platos van **tal como los manda Glovo** hasta Glovo · 2, sin precio: lo del pedido va en
     // una línea aparte, que no se cocina, para que las ventas cuenten lo de verdad.
     const lineaIds: string[] = [];
-    for (const plato of pedido.platos) {
+    // Cada uno, a donde ya va en la sala (0217): la bebida a la barra, y la cocina no la ve.
+    const destinos = await adondeVaLoDelReparto(contexto, localId, pedido.platos);
+    for (const [i, plato] of pedido.platos.entries()) {
+      const destino = destinos[i] ?? 'cocina';
       const lineaId = crypto.randomUUID();
       lineaIds.push(lineaId);
       await contexto.sql`
@@ -270,7 +275,7 @@ export const aceptarPedidoDeGlovo = comando<
            pedida_en, pedida_por, mandada_en, mandada_por)
         values (${lineaId}::uuid, ${cuentaId}::uuid, ${localId}::uuid,
                 ${plato.nombre.slice(0, 120)}, ${Math.min(Math.max(plato.cantidad, 1), 999)}, 0,
-                'cocina', 1, ${laNotaDelPlatoDeGlovo(plato, pedido.alergia, cabe)},
+                ${destino}, ${destino === 'cocina' ? 1 : null}, ${laNotaDelPlatoDeGlovo(plato, pedido.alergia, cabe)},
                 ${ahora}::timestamptz, ${quien}::uuid, ${ahora}::timestamptz, ${quien}::uuid)
       `;
     }
@@ -284,7 +289,7 @@ export const aceptarPedidoDeGlovo = comando<
               ${laNotaDelPedido(pedido.notas, cabe)},
               ${ahora}::timestamptz, ${quien}::uuid, ${ahora}::timestamptz, ${quien}::uuid)
     `;
-    if (lineaIds.length > 0) {
+    if (destinos.includes('cocina')) {
       await contexto.sql`
         insert into estook.pase (cuenta_id, numero, local_id, marchado_en, marchado_por)
         values (${cuentaId}::uuid, 1, ${localId}::uuid, ${ahora}::timestamptz, ${quien}::uuid)
@@ -415,6 +420,7 @@ export const salioElPedidoDeGlovo = comando<{ cuenta_id: string }, { cuentaId: s
       update estook.cuenta set liberada_en = ${ahora}::timestamptz, liberada_por = ${contexto.personaId}::uuid
        where id = ${cuenta.id}::uuid and liberada_en is null and anulada_en is null
     `;
+    await laBebidaSaleConElPedido(contexto, cuenta.id);
     await contexto.sql`
       update estook.pedido_de_glovo
          set recogido_en = coalesce(recogido_en, ${ahora}::timestamptz),

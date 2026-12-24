@@ -787,7 +787,7 @@ export async function apuntarElListo(contexto: Contexto, cuentaId: string): Prom
 }
 
 /**
- * **La cocina lo ha sacado todo**: si es un pedido de Uber, está listo. Lo llaman tachar y «Todo
+ * **La cocina lo ha sacado todo** (o la barra, si solo lleva bebidas, 0217): si es un pedido de Uber, está listo. Lo llaman tachar y «Todo
  * fuera», también desde la pantalla de cocina, que no tiene sesión.
  */
 export async function siLaCocinaAcaboUnPedidoDeUber(
@@ -800,8 +800,11 @@ export async function siLaCocinaAcaboUnPedidoDeUber(
     () => contexto.sql<{ acabado: boolean }[]>`
       select not exists (
                select 1 from estook.linea_de_cuenta l
-                where l.cuenta_id = c.id and l.destino = 'cocina' and l.quitada_en is null
-                  and l.salio_en is null
+                where l.cuenta_id = c.id and l.quitada_en is null and l.salio_en is null
+                  and (l.destino = 'cocina' or (l.destino = 'barra' and not exists (
+                        select 1 from estook.linea_de_cuenta k
+                         where k.cuenta_id = c.id and k.destino = 'cocina' and k.quitada_en is null
+                      )))
              ) as acabado
         from estook.cuenta c
        where c.id = ${cuentaId}::uuid and c.tipo = 'reparto'

@@ -10,6 +10,7 @@ import {
   type QuienLoLlevaEnGlovo,
 } from '../infraestructura/glovo.ts';
 import { tocarElServicio } from './al-segundo.ts';
+import { laBebidaSaleConElPedido } from './la-bebida-sale-con-el-pedido.ts';
 import { apuntarQueHayQueDecir } from './por-decir-a-las-plataformas.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { enNombreDelSistema } from './pago.ts';
@@ -351,6 +352,7 @@ async function recogidoPorSuRepartidor(contexto: Contexto, pedidoId: string): Pr
          where id = ${pedido.cuenta_id}::uuid and tipo = 'reparto'
            and liberada_en is null and anulada_en is null
       `;
+      await laBebidaSaleConElPedido(contexto, pedido.cuenta_id);
     }
   });
   await tocarElServicio(contexto, pedido.local_id);
@@ -422,7 +424,7 @@ export async function apuntarElListoDeGlovo(
   return filas.length > 0;
 }
 
-/** **La cocina lo ha sacado todo**: si es un pedido de Glovo, está listo. */
+/** **La cocina lo ha sacado todo** (o la barra, si solo lleva bebidas, 0217): si es un pedido de Glovo, está listo. */
 export async function siLaCocinaAcaboUnPedidoDeGlovo(
   contexto: Contexto,
   cuentaId: string,
@@ -433,8 +435,11 @@ export async function siLaCocinaAcaboUnPedidoDeGlovo(
     () => contexto.sql<{ acabado: boolean }[]>`
       select not exists (
                select 1 from estook.linea_de_cuenta l
-                where l.cuenta_id = c.id and l.destino = 'cocina' and l.quitada_en is null
-                  and l.salio_en is null
+                where l.cuenta_id = c.id and l.quitada_en is null and l.salio_en is null
+                  and (l.destino = 'cocina' or (l.destino = 'barra' and not exists (
+                        select 1 from estook.linea_de_cuenta k
+                         where k.cuenta_id = c.id and k.destino = 'cocina' and k.quitada_en is null
+                      )))
              ) as acabado
         from estook.cuenta c
        where c.id = ${cuentaId}::uuid and c.tipo = 'reparto'

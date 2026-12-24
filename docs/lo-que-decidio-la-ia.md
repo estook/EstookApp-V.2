@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Las bebidas a la barra y la mesa sin subir (25-dic), en la [0217](decisiones/0217-lo-que-decidio-richi-de-la-parte-4.md), apartado 5: no hacer «Servido» al momento, que lo que no se reconoce siga en la cocina y que la bebida quede dada al recoger el pedido.
 - Un servicio de verdad (24-dic), en la [0216](decisiones/0216-un-servicio-de-verdad.md), apartado 4: tres horas probando una comanda, que juntar dos cuentas hechas sin internet no libere la mesa, preguntar a Uber si se pierde su respuesta y dejar de esperar a releer la sala entera.
 - «Mandar» y «Marchar», al momento (24-dic), en la [0215](decisiones/0215-mandar-y-marchar-al-momento.md), apartado 7: los ocho y los veinte segundos, las dos horas, no marchar detrás de un mandar que no llegó, y marchar sin internet desde el menú de la mesa.
 - El ticket, nada más cobrar (24-dic), en la [0214](decisiones/0214-el-ticket-nada-mas-cobrar.md), apartado 6: tres segundos para el papel, cinco para comprobar un NIF, quitar la pregunta al anular y el ticket de la mesa como «COPIA».

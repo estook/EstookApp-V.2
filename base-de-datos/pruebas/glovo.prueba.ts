@@ -496,6 +496,46 @@ describe('Glovo: la tienda y los demás', () => {
     expect((await elTablero()).glovo.nuevos.some((p) => p.id === '9008')).toBe(false);
   });
 
+  it('la bebida va a la barra, y al recogerlo su repartidor no se queda en ella (0217)', async () => {
+    const rosa = await api.entrar(ROSA);
+    const { seccionId } = losDatos<{ seccionId: string }>(
+      await api.ejecutar(rosa, 'crear_seccion', { nombre: 'Bebidas GL' }),
+    );
+    losDatos(
+      await api.ejecutar(rosa, 'crear_platos', {
+        seccion_id: seccionId,
+        platos: [{ nombre: 'Limonada GL', precio_centimos: 250 }],
+      }),
+    );
+    const suyo = (nombre: string) => ({
+      id: nombre,
+      purchased_product_id: nombre,
+      quantity: 1,
+      price: 250,
+      name: nombre,
+      attributes: [],
+    });
+    await avisar(
+      'pedido',
+      unPedido('9020', { products: [suyo('Patatas bravas'), suyo('Limonada GL')] }),
+    );
+    const cuentaId = await aceptar('9020');
+    const lineas = () =>
+      comoDuena(
+        `select nombre, destino, pase, salio_en is not null as dado from estook.linea_de_cuenta
+          where cuenta_id = $1 and precio_centimos = 0 order by nombre`,
+        [cuentaId],
+      );
+    expect(await lineas()).toEqual([
+      { nombre: 'Limonada GL', destino: 'barra', pase: null, dado: false },
+      { nombre: 'Patatas bravas', destino: 'cocina', pase: 1, dado: false },
+    ]);
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'salio_el_pedido_de_glovo', { cuenta_id: cuentaId }),
+    );
+    expect((await lineas())[0]).toMatchObject({ nombre: 'Limonada GL', dado: true });
+  });
+
   it('desconectar: un pedido nuevo ya no entra', async () => {
     losDatos(await api.ejecutar(await enLaCaja(), 'desconectar_glovo', {}));
     expect((await lasIntegraciones()).plataformas.find((p) => p.id === 'glovo')?.estado).toBe(

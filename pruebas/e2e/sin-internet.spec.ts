@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
-import { abrirSinQueSeCaiga } from './abrir.ts';
+import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
 import { API, consultarEnLaApi, desdeOtroSitio, ejecutarEnLaApi } from './en-la-app.ts';
 import { LA_PUERTA, tocarEnElTpv, verLasMesas } from './la-puerta-del-tpv.ts';
@@ -262,4 +262,34 @@ test('la misma mesa, abierta en otro aparato mientras este no tenía internet: l
   };
   expect(mesa.platos.map((p) => p.cantidad).sort()).toEqual([1, 2]);
   expect(mesa.platos.some((p) => p.estado === 'sin_mandar')).toBe(false);
+});
+
+test('lo que no ha podido subir dice de qué mesa es, sin abrir la lista (0217)', async ({
+  page,
+  request,
+}, info) => {
+  test.slow();
+  await unBarConLaCajaAbierta(page, request, info, 'de-que-mesa');
+  await page.evaluate(() => {
+    const cosa = (id: string, que: string, cuentaId: string) => ({
+      id,
+      nombre: 'marchar',
+      entrada: { cuenta_id: cuentaId, pase: 1 },
+      hechoEn: Date.now(),
+      quien: { id: 'quien', nombre: 'Lucía' },
+      con: { turno: 'el-suyo' },
+      que,
+      cuentaId,
+      fallo: 'Esa mesa ya está cobrada.',
+    });
+    localStorage.setItem(
+      'estook.tpv.por-subir',
+      JSON.stringify([cosa('una', 'Mesa 6 · marchar el 1.º', 'mesa-6')]),
+    );
+  });
+  await recargarSinQueSeCaiga(page);
+  const franja = page.getByText('Mesa 6: 1 cosa sin subir').locator('visible=true');
+  await expect(franja).toBeVisible();
+  const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(sobra).toBeLessThanOrEqual(0);
 });

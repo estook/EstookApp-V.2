@@ -3888,6 +3888,10 @@ _24 de diciembre de 2026._ **Las cifras dicen lo mismo en todas partes** ([0212]
 
 _24 de diciembre de 2026._ **Lo pidió Richi al ver la maqueta** ([0214](decisiones/0214-el-ticket-nada-mas-cobrar.md), con la API). El ticket tardaba hasta un minuto porque la caja recibía el aviso antes de que el papel estuviera en su cola. Ahora sale solo en cuanto Verifacti da el QR, con el justificante a los tres segundos como tope; cobrar, marcar «Listo» y dejar un aviso ya no esperan a nadie de fuera; una mesa pagada saca su ticket desde la comanda; y anular un ticket quita su dinero de la caja.
 
+### Las bebidas de Uber y Glovo, a la barra
+
+_25 de diciembre de 2026._ **Lo decidió Richi** ([0217](decisiones/0217-lo-que-decidio-richi-de-la-parte-4.md), con la API): las bebidas de un pedido de plataforma van a la barra y la cocina no las ve, y lo que no ha podido subir dice de qué mesa es.
+
 ### La auditoría a fondo · Parte 4 · Un servicio de verdad
 
 _24 de diciembre de 2026._ **Diecinueve fallos, arreglados** ([0216](decisiones/0216-un-servicio-de-verdad.md), con las migraciones 0186 y 0187, la API y la caja 1.13.0; [su informe](auditorias/auditoria-2026-12-24-parte-4-un-servicio-de-verdad.md)). Los tres altos: la comanda que se perdía con la impresora de cocina apagada, la alergia de un pedido de Uber o Glovo cortada por el final, y la misma mesa abierta sin internet en dos aparatos, que perdía lo del segundo. Los encontraron un servicio al azar, dos aparatos a la vez y romper a propósito cada lectura del TPV.

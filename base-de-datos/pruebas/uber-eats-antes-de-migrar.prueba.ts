@@ -23,11 +23,14 @@ const uber = {
 
 beforeAll(async () => {
   base = await levantarBase();
-  const revertir = await readFile(
-    new URL('../migraciones/0161_uber_eats_los_pedidos.revertir.sql', import.meta.url),
-    'utf8',
-  );
-  await base.bd.exec(revertir);
+  // La 0184 cambia lo que devuelve una función que la vuelta atrás de la 0161 deja como estaba: va antes.
+  for (const migracion of ['0184_lo_vendido_es_lo_cobrado', '0161_uber_eats_los_pedidos']) {
+    const revertir = await readFile(
+      new URL(`../migraciones/${migracion}.revertir.sql`, import.meta.url),
+      'utf8',
+    );
+    await base.bd.exec(revertir);
+  }
   await base.bd.query(
     `update plataforma.reloj set huella = encode(sha256(convert_to($1, 'UTF8')), 'hex')`,
     [SECRETO_DEL_RELOJ],

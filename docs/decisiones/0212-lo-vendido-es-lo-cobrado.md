@@ -2,7 +2,7 @@
 
 **Fecha**: 24-dic-2026 · **Estado**: construido · **Con la migración 0184 y la API**
 
-Sale de la parte 3 de la auditoría a fondo, El dinero y las cifras ([su informe](../auditorias/auditoria-2026-12-24-parte-3-el-dinero-y-las-cifras.md)). La regla ya estaba aprobada en la [0156](0156-el-tpv-mas-grande-y-mas-claro.md): **la misma cifra en todas partes, lo cobrado menos lo devuelto**. Aquí se cumple también en los casos menos normales.
+Sale de la parte 3 de la auditoría a fondo, El dinero y las cifras ([su informe](../auditorias/auditoria-2026-12-24-parte-3-el-dinero-y-las-cifras.md)). La regla ya estaba aprobada en la [0156](0156-m20c-1-las-ventas-de-hoy-y-lo-cobrado.md): **la misma cifra en todas partes, lo cobrado menos lo devuelto**. Aquí se cumple también en los casos menos normales.
 
 ## 1 · Las reglas
 

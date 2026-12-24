@@ -22,7 +22,7 @@ Sale de las doce cosas que decidía Richi en [la parte 3 de la auditoría a fond
 ## 2 · Dónde vive
 
 - **En la base (0185)**: `segundos_trabajados`, con el tope de doce horas para lo abierto.
-- **En el dominio**: `caja.ts` (`repartirLoDevuelto`: primero lo que salió del cajón y luego las demás formas, sin pasar de lo cobrado) y el sueldo de cada día.
+- **En el dominio**: `caja.ts` (`repartirLoDevuelto`: primero lo que salió del cajón y luego las demás formas, sin pasar de lo cobrado) y el sueldo de cada día; y `indicador.ts` (`vaSinIva`), qué cifras van sin IVA para las tarjetas, los informes y sus PDF.
 - **En la API**: `lo-devuelto-por-forma.ts`, uno para todos; `lo-que-se-vende.ts`, con la hora de la venta y lo que costó cada plato.
 - **Las pruebas**: `horas-y-sueldos-de-verdad.prueba.ts` y `las-cifras-cuadran.prueba.ts`.
 

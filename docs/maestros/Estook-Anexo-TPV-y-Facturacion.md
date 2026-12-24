@@ -214,6 +214,8 @@ Esto Estook lo puede hacer sin pedir un dato más, porque los alérgenos ya est�
 
 **Los pases son del servicio, no del software**: el 1.º (entrantes y primeros del menú) y el 2.º (principales y segundos), y cada plato va solo al suyo por su sección de la carta; se cambia tocando la línea. **Los postres no se piden por adelantado**: se piden al final, como una comanda nueva de la misma mesa, ya en marcha. Una mesa «todo junto» no tiene pases: todo sale en marcha.
 
+**Mandar y marchar no hacen esperar** ([0215](../decisiones/0215-mandar-y-marchar-al-momento.md); Richi, 24-dic): se toca y se sigue, y la mesa dice «Enviando» hasta que Estook confirma. Lo de una mesa va en su orden, y cobrarla, moverla, juntarla o liberarla espera a lo que lleva de camino. Si no llega, se avisa con su mesa en cualquier pantalla. **Cobrar, mover y juntar sí esperan la confirmación.**
+
 **Marcha el camarero, nunca la cocina** ([0106](../decisiones/0106-estook-tpv-la-sala-y-la-cocina.md)): la cocina no ve cuándo una mesa va acabando el primero. Así lo hacen Toast, Aloha y Zonal. Lo que sí hace Estook es **avisar**: cuando la cocina ha tachado todo el 1.º, la sala recibe «Mesa 6 · ha salido todo el 1.º» en el plano y en el móvil, la mesa se pone en azul («Toca marchar el 2.º») y **el botón grande de la mesa pasa a ser «Marchar el 2.º»**. **Ese botón dice siempre lo siguiente**: «Mandar a cocina» si hay algo sin mandar, «Marchar el 2.º» cuando toca, y si no, «Cobrar».
 
 Un pase sin marchar **se ve en cocina en espera, no desaparece**: el cocinero sabe lo que viene.

@@ -6,6 +6,7 @@ import { DIRECCION_DE_LA_API } from '../datos/cliente.ts';
 import type { LaMesa } from '../datos/tipos.ts';
 import { guardarSinInternet } from '../envios/aLaCola.ts';
 import { crearElMensajero, type ComoAcabo } from '../envios/elMensajero.ts';
+import { elSegundoToque, vigilarElSegundoToque } from '../envios/elSegundoToque.ts';
 import {
   apuntarEnvio,
   escucharLosEnvios,
@@ -125,7 +126,9 @@ export function usarElMensajero(llave: string, aparato: string): void {
       ahora: () => Date.now(),
     });
     mensajero.empezar();
+    const dejarDeVigilar = vigilarElSegundoToque();
     return () => {
+      dejarDeVigilar();
       mensajero.parar();
     };
   }, [llave, cache]);
@@ -172,6 +175,7 @@ export function usarMandarPorDetras() {
       readonly subeLoVendido: boolean | undefined;
       readonly deMomento?: LaMesa;
     }) => {
+      elSegundoToque.seHaMandado();
       apuntarEnvio({
         ...comun(),
         que: 'mandar',
@@ -192,6 +196,7 @@ export function usarMandarPorDetras() {
 
   const marchar = useCallback(
     (cuentaId: string, titulo: string, pase: number) => {
+      elSegundoToque.seHaMandado();
       apuntarEnvio({
         ...comun(),
         que: 'marchar',

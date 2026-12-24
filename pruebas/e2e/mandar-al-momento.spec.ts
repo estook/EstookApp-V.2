@@ -221,6 +221,8 @@ test('nada llega dos veces ni se pierde: la respuesta que no llega, el doble toq
     return ruta.abort();
   });
   await elMandar(page).dblclick();
+  // El segundo toque cae donde ahora pone «Cobrar»: no cobra ni abre la caja.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(
     page.getByRole('status').getByText(/^Mandado: a cocina 2 · sale P1, P2 espera/),
   ).toBeVisible({ timeout: 15_000 });

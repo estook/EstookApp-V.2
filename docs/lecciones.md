@@ -1777,3 +1777,7 @@
      Todas las pruebas pasaban, porque miraban que el papel estuviera, no que alguien lo supiera. **Una prueba de algo que tiene que salir ya mira también el aviso** (0214).
 380. **Una prueba filtrada puede fallar por otra cosa.** Al comprobar que las nuevas fallaban con el código de antes, con `-t` se saltaba la que abría la caja: salían en rojo, pero por eso. **Se pasa el fichero
      entero y se lee por qué falla**, no solo que falla (0214).
+381. **Leer y después escribir no aguanta a dos personas a la vez.** Mandar leía lo que faltaba y luego lo marcaba: con dos camareros en el mismo instante, los dos lo leían y salía dos veces en papel. Las pruebas de
+     siempre no podían verlo, porque su base atiende de uno en uno. **Lo que se hace a la vez en una mesa la toma antes de mirarla**, y se prueba en GitHub con dos aparatos de verdad (`pnpm bd:envios`, 0215).
+382. **Lo que va por detrás lo tienen que esperar los demás, no quien toca.** Quitar una espera es fácil; lo difícil es que nadie adelante a lo que va de camino: cobrar, liberar, cerrar el turno, entrar otro. **Al pasar
+     algo a segundo plano se busca todo lo que contaba con que ya hubiera acabado** (0215).

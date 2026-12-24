@@ -1624,3 +1624,151 @@ describe('el ticket sale nada más cobrar (0214)', () => {
     expect(await documentos()).toBe(cuantos);
   });
 });
+
+/**
+ * **Anular un ticket quita su dinero de la caja** (0214; Richi, 24-dic: «claro, tienes que restar el
+ * efectivo»). La cuenta, a mano: 40,00 € cobrados en efectivo y anulados son 40,00 € menos en lo que
+ * debería haber. Sin preguntar nada: si pagó, su dinero sale; si fue un error, nunca entró.
+ */
+describe('un ticket anulado no cuenta en la caja (0214)', () => {
+  interface ElDia {
+    total: number;
+    efectivo: number;
+    tarjeta: number;
+    tickets: number;
+  }
+  interface Cobros {
+    totales: { cobros: number; total: number; efectivo: number };
+    cobros: { cobroId: string; anulado?: boolean }[];
+  }
+  /** Hacienda ya lo tiene: solo entonces se puede anular. */
+  const correcto = async (documentoId: string) =>
+    comoDuena(
+      `insert into facturacion.registro (documento_id, uuid, estado, por)
+       values ($1, gen_random_uuid()::text, 'Correcto', 'consulta')`,
+      [documentoId],
+    );
+  const pagarUna = async (mesa: number, forma: 'efectivo' | 'tarjeta') => {
+    const { cuenta } = await unaMesaPedida(mesa);
+    const cobroId = crypto.randomUUID();
+    const { documentoId } = losDatos<{ documentoId: string }>(
+      await api.ejecutar(await enLaCaja(SARA), 'cobrar', {
+        cobro_id: cobroId,
+        cuenta_id: cuenta,
+        que: 'toda',
+        importe: 4000,
+        pagos: [{ forma, importe: 4000 }],
+      }),
+    );
+    await correcto(documentoId);
+    return { cobroId, documentoId };
+  };
+  const anular = async (documentoId: string) =>
+    losDatos<{ cajonAbierto?: boolean }>(
+      await api.ejecutar(await enLaCaja(ROSA), 'anular_el_documento', {
+        documento_id: documentoId,
+        motivo: 'Se cobró la mesa que no era',
+      }),
+    );
+  const loQueLleva = async () => {
+    const { hoy } = losDatos<{ hoy: { enElCajon: number; tickets: number; tarjeta: number }[] }>(
+      await api.consultar(rosaEnEstook, 'cierres_de_caja'),
+    );
+    return {
+      enElCajon: hoy.reduce((s, c) => s + c.enElCajon, 0),
+      tarjeta: hoy.reduce((s, c) => s + c.tarjeta, 0),
+      tickets: hoy.reduce((s, c) => s + c.tickets, 0),
+    };
+  };
+  const hoyEs = async () =>
+    losDatos<{ dias: { fecha: string; total: number }[] }>(
+      await api.consultar(rosaEnEstook, 'cierres_de_caja'),
+    ).dias[0]?.fecha ?? '';
+  const elDia = async () =>
+    losDatos<ElDia>(await api.consultar(rosaEnEstook, 'un_dia_de_caja', { fecha: await hoyEs() }));
+  const losCobros = async () => losDatos<Cobros>(await api.consultar(rosaEnEstook, 'los_cobros'));
+
+  it('en efectivo: 40,00 € menos en el cajón, en el día y en Cobros, y se abre el cajón', async () => {
+    const [lleva, dia, cobros] = [await loQueLleva(), await elDia(), await losCobros()];
+    const { cobroId, documentoId } = await pagarUna(0, 'efectivo');
+    expect((await loQueLleva()).enElCajon).toBe(lleva.enElCajon + 4000);
+    expect((await elDia()).efectivo).toBe(dia.efectivo + 4000);
+
+    const { cajonAbierto } = await anular(documentoId);
+    expect(cajonAbierto).toBe(true);
+    expect(await loQueLleva()).toEqual(lleva);
+    const despues = await elDia();
+    expect([despues.total, despues.efectivo, despues.tickets]).toEqual([
+      dia.total,
+      dia.efectivo,
+      dia.tickets,
+    ]);
+    const lista = await losCobros();
+    expect(lista.totales).toEqual(cobros.totales);
+    // Sale en la lista, dicho: no desaparece.
+    expect(lista.cobros.find((c) => c.cobroId === cobroId)?.anulado).toBe(true);
+  });
+
+  it('con tarjeta: resta de tarjeta y el cajón no se abre', async () => {
+    const lleva = await loQueLleva();
+    const { documentoId } = await pagarUna(0, 'tarjeta');
+    expect((await loQueLleva()).tarjeta).toBe(lleva.tarjeta + 4000);
+    const { cajonAbierto } = await anular(documentoId);
+    expect(cajonAbierto).toBe(false);
+    expect(await loQueLleva()).toEqual(lleva);
+  });
+
+  it('si Hacienda no admite la anulación, el ticket sigue valiendo y su dinero vuelve a contar', async () => {
+    const lleva = await loQueLleva();
+    const { documentoId } = await pagarUna(0, 'efectivo');
+    verifacti.emitirAsi('rechazar');
+    await anular(documentoId);
+    verifacti.emitirAsi('normal');
+    expect((await loQueLleva()).enElCajon).toBe(lleva.enElCajon + 4000);
+  });
+
+  it('con su caja ya cerrada: su Z no cambia, y el total del día y el cierre sí lo restan', async () => {
+    const { documentoId } = await pagarUna(0, 'tarjeta');
+    const [suya] = await comoDuena<{ id: string }>(
+      `select turno_id::text as id from estook.cobro where documento_id = $1`,
+      [documentoId],
+    );
+    losDatos(
+      await api.ejecutar(await enLaCaja(ROSA), 'cerrar_caja', {
+        turno_id: suya?.id,
+        contado: { '5000': 3 },
+        datafono: null,
+        para_manana: 15000,
+      }),
+    );
+    const suZ = async () =>
+      (
+        await comoDuena<{ tarjeta: number; tickets: number }>(
+          `select tarjeta_cobrada as tarjeta, tickets from estook.turno_de_caja where id = $1`,
+          [suya?.id],
+        )
+      )[0];
+    const elCierre = async () =>
+      (
+        await comoDuena<{ total: number; tarjeta: number; tickets: number }>(
+          `select total_centimos::int as total, tarjeta_centimos::int as tarjeta, tickets
+             from estook.cierre_de_caja where local_id = $1 order by fecha_operativa desc limit 1`,
+          [barCentro],
+        )
+      )[0];
+    const [dia, z, cierre] = [await elDia(), await suZ(), await elCierre()];
+    const { cajonAbierto } = await anular(documentoId);
+    expect(cajonAbierto ?? false).toBe(false);
+    // El papel del Z es el que se contó: no se toca.
+    expect(await suZ()).toEqual(z);
+    const despues = await elDia();
+    expect(despues.total).toBe(dia.total - 4000);
+    expect(despues.tarjeta).toBe(dia.tarjeta - 4000);
+    expect(despues.tickets).toBe(dia.tickets - 1);
+    expect(await elCierre()).toEqual({
+      total: (cierre?.total ?? 0) - 4000,
+      tarjeta: (cierre?.tarjeta ?? 0) - 4000,
+      tickets: (cierre?.tickets ?? 0) - 1,
+    });
+  });
+});

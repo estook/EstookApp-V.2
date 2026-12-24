@@ -14,6 +14,7 @@ import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import { avisar, losQueLoQuieren, quienesPuedenRecibir } from './avisos.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { losDocumentosDeLaVenta } from './de-que-ticket-es.ts';
+import { losQueNoCuentanEnLaCaja } from './lo-anulado.ts';
 import { enNombreDelSistema } from './pago.ts';
 import {
   comoVaLaRonda,
@@ -184,16 +185,19 @@ export async function loQueLlevaLaCaja(
   contexto: Contexto,
   turnoId: string,
 ): Promise<LoQueLlevaLaCaja> {
+  // Lo anulado con la caja abierta no cuenta (0214).
+  const fuera = await losQueNoCuentanEnLaCaja(contexto, turnoId);
   const [pagos, cobros, movimientos, descontado] = await enNombreDelSistema(contexto, () =>
     Promise.all([
       contexto.sql<{ forma: FormaDePago; importe: number }[]>`
         select p.forma, sum(p.importe)::integer as importe
           from estook.pago_vigente p join estook.cobro c on c.id = p.cobro_id
-         where c.turno_id = ${turnoId}::uuid
+         where c.turno_id = ${turnoId}::uuid and c.id <> all(${fuera as string[]}::uuid[])
          group by p.forma
       `,
       contexto.sql<{ tickets: number }[]>`
-        select count(*)::integer as tickets from estook.cobro where turno_id = ${turnoId}::uuid
+        select count(*)::integer as tickets from estook.cobro
+         where turno_id = ${turnoId}::uuid and id <> all(${fuera as string[]}::uuid[])
       `,
       contexto.sql<
         {
@@ -219,6 +223,7 @@ export async function loQueLlevaLaCaja(
         select p.nombre, count(*)::integer as cuantos, sum(c.descuento)::integer as centimos
           from estook.cobro c join estook.persona p on p.id = c.cobrado_por
          where c.turno_id = ${turnoId}::uuid and c.descuento > 0
+           and c.id <> all(${fuera as string[]}::uuid[])
          group by p.nombre
          order by sum(c.descuento) desc
       `,
@@ -304,6 +309,7 @@ export async function losDiasDeLaCaja(
   turnoId: string,
   abiertaEl: string,
 ): Promise<UnDiaDeLaCaja[]> {
+  const fuera = await losQueNoCuentanEnLaCaja(contexto, turnoId);
   const [pagos, cobros, devoluciones] = await enNombreDelSistema(contexto, () =>
     Promise.all([
       contexto.sql<{ fecha: string; forma: FormaDePago; importe: number }[]>`
@@ -314,7 +320,7 @@ export async function losDiasDeLaCaja(
           from estook.pago_vigente p
           join estook.cobro c on c.id = p.cobro_id
           join estook.local l on l.id = ${localId}::uuid
-         where c.turno_id = ${turnoId}::uuid
+         where c.turno_id = ${turnoId}::uuid and c.id <> all(${fuera as string[]}::uuid[])
          group by 1, 2
       `,
       contexto.sql<{ fecha: string; tickets: number }[]>`
@@ -324,7 +330,7 @@ export async function losDiasDeLaCaja(
                count(*)::integer as tickets
           from estook.cobro c
           join estook.local l on l.id = ${localId}::uuid
-         where c.turno_id = ${turnoId}::uuid
+         where c.turno_id = ${turnoId}::uuid and c.id <> all(${fuera as string[]}::uuid[])
          group by 1
       `,
       contexto.sql<{ fecha: string; devuelto: number }[]>`
@@ -600,6 +606,16 @@ export async function sacarDelCajonLoDevuelto(
   `;
   const cajonAbierto = await abrirElCajonDeEsteAparato(contexto, que.localId);
   return { importe, cajonAbierto };
+}
+
+/** Abre el cajón de esta caja, si la tiene abierta: para devolver lo de un ticket anulado (0214). */
+export async function abrirElCajonParaDevolver(
+  contexto: Contexto,
+  localId: string,
+): Promise<boolean> {
+  const cajon = await elCajonDelAparato(contexto);
+  if (cajon === null || (await laCajaAbiertaDe(contexto, cajon.id)) === null) return false;
+  return abrirElCajonDeEsteAparato(contexto, localId);
 }
 
 /** «Sacar · Un proveedor · el pan», lo que dice el X y el Z de cada movimiento. */

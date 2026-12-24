@@ -32,6 +32,8 @@ interface UnCobro {
   readonly turnoId: string;
   readonly ticket: { readonly documentoId: string; readonly numero: string };
   readonly devuelto: number;
+  /** Su ticket se anuló (0214): sale en la lista y no suma arriba. Una API de antes no lo dice. */
+  readonly anulado?: boolean;
 }
 
 interface LosCobrosDeLaApi {
@@ -228,6 +230,7 @@ export function LosCobros() {
                     <span>Mesa de {c.camarero}</span>
                   )}
                   <span className="tabular-nums">{c.ticket.numero}</span>
+                  {c.anulado === true && <span className="font-semibold text-mal">Anulado</span>}
                   {c.devuelto > 0 && (
                     <span className="font-semibold text-atencion">
                       Devuelto {enDinero(c.devuelto)}

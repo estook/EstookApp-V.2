@@ -654,13 +654,6 @@ export function crearDespachador(puertos: Puertos): Despachador {
       // sería avisar de algo que todavía no se puede leer. Nunca lanza.
       await darLosToques(quien.correlacionId);
 
-      // Los «listo» de Uber Eats y de Glovo que dejó la cocina (Richi, 18-dic), **con el comando ya
-      // guardado y fuera de su transacción**: la cocina no espera a la plataforma, y la plataforma
-      // no espera al reloj. Lo que no conteste, lo vuelve a intentar el reloj. Nunca lanza.
-      if (dejoAlgoPorDecir(quien.correlacionId) && resultado.estado === 'ok') {
-        await decirloALasPlataformas(quien.correlacionId);
-      }
-
       // Lo que va después de guardar y no puede deshacerlo: los avisos al móvil y los correos.
       const avisarAFuera = async (): Promise<void> => {
         // Lo del móvil (0070), igual que el correo: **con el comando ya guardado**, y
@@ -704,29 +697,32 @@ export function crearDespachador(puertos: Puertos): Despachador {
       // guardado y fuera de su transacción** (Anexo 4.9): cada uno se lee y se apunta en una
       // corta, y la llamada a Verifacti va entre las dos, sin ninguna abierta. Nunca lanza.
       const documentos = loQueHayQueMandar(quien.correlacionId);
-      if (documentos.length === 0 || resultado.estado !== 'ok') {
-        await avisarAFuera();
-        return resultado;
-      }
+      // Los «listo» de Uber Eats y de Glovo que dejó la cocina (Richi, 18-dic), **con el comando ya
+      // guardado y fuera de su transacción**: la cocina no espera a la plataforma, y la plataforma
+      // no espera al reloj. Lo que no conteste, lo vuelve a intentar el reloj. Nunca lanza.
+      const aLasPlataformas = dejoAlgoPorDecir(quien.correlacionId) && resultado.estado === 'ok';
       const mandarlos = async (): Promise<void> => {
         // Con la sesión de quien lo pidió: el papel sale por la impresora de **su** local.
         // **Lo cobrado sin internet no se imprime al subir** (0157): el cliente se fue con su
         // justificante, y su ticket lo recoge con el código. Se manda igual, al momento.
-        await mandarLosDocumentos(
-          (hacer) => puertos.enTransaccion(quien, hacer),
-          documentos.map((d) => d.id),
-          {
-            alMomento: true,
-            imprimir: (opciones.hechoHaceMs ?? null) === null,
-            alDejarElPapel: () => darLosToques(quien.correlacionId),
-          },
-        );
+        if (documentos.length > 0 && resultado.estado === 'ok')
+          await mandarLosDocumentos(
+            (hacer) => puertos.enTransaccion(quien, hacer),
+            documentos.map((d) => d.id),
+            {
+              alMomento: true,
+              imprimir: (opciones.hechoHaceMs ?? null) === null,
+              alDejarElPapel: () => darLosToques(quien.correlacionId),
+            },
+          );
+        if (aLasPlataformas) await decirloALasPlataformas(quien.correlacionId);
         await avisarAFuera();
         // Lo que haya dejado para la campana, al momento también.
         await darLosToques(quien.correlacionId);
       };
-      // **Cobrar no espera a Verifacti** (0214): la pantalla contesta en cuanto el cobro está guardado
-      // y el ticket sale solo por detrás. Una factura, que se mira o se imprime justo después, lo
+      // **Nadie espera a un servicio de fuera** (0214): la pantalla contesta en cuanto lo suyo está
+      // guardado. Ni quien cobra espera a Verifacti, ni la cocina a Uber y a Glovo, ni nadie a que
+      // salgan un aviso al móvil o un correo: todo eso sigue por detrás. Una factura, que se mira o se imprime justo después, lo
       // espera un momento y nunca más que el papel.
       const trabajo = mandarlos();
       const porDetras = puertos.porDetras?.(trabajo) ?? trabajo;

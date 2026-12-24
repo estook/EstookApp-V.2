@@ -385,7 +385,8 @@ export function Anular({
         Anular {documento.numero}
       </Boton>
       <p className="text-etiqueta text-texto-suave">
-        El número no se vuelve a usar. Queda en la lista como «Anulado», con quién y por qué.
+        Si su caja sigue abierta, el dinero deja de contar en ella. Si el cliente ya había pagado,
+        devuélveselo. El número no se vuelve a usar.
       </p>
     </div>
   );

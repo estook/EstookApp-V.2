@@ -24,6 +24,7 @@ import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elLocalDeLaSesion } from '../alta.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { loDevueltoDeLoSustituido } from '../de-que-ticket-es.ts';
+import { loAnuladoTrasCerrar, losCobrosAnulados } from '../lo-anulado.ts';
 import {
   loDevueltoDeCadaDia,
   loDevueltoDeUnaCaja,
@@ -514,6 +515,7 @@ export const cierresDeCaja = consulta<
     const hasta = entrada.dia ?? hastaDeLaVez;
     const turnos = await losTurnosDelLocal(contexto, localId, desde, hasta);
     const devueltoDe = await loDevueltoDeCadaDia(contexto, localId, desde, hasta);
+    const anuladoDe = await loAnuladoTrasCerrar(contexto, localId, desde, hasta);
 
     // Lo que sigue abierto es de hoy: en «Ver más días» no se repite.
     const abiertos = entrada.antes === undefined ? turnos.filter((t) => t.cerrada_en === null) : [];
@@ -570,7 +572,8 @@ export const cierresDeCaja = consulta<
         total: Math.max(
           0,
           deEseDia.reduce((s, { dia }) => s + loCobradoDelDia(dia), 0) -
-            totalDe(devueltoDe.get(fecha) ?? NADA_DEVUELTO),
+            totalDe(devueltoDe.get(fecha) ?? NADA_DEVUELTO) -
+            totalDe(anuladoDe.get(fecha)?.pagos ?? NADA_DEVUELTO),
         ),
         diferencia: deEseDia
           .filter(({ turno }) => turno.fecha === fecha)
@@ -716,6 +719,11 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
         entrada.fecha,
       ) ?? NADA_DEVUELTO;
     const devuelto = totalDe(devueltoEn);
+    // Lo anulado con su caja ya cerrada también resta del día (0214): su Z no cambia.
+    const anulado = (
+      await loAnuladoTrasCerrar(contexto, localId, entrada.fecha, entrada.fecha)
+    ).get(entrada.fecha);
+    const restaEn = sumarPorForma([devueltoEn, anulado?.pagos ?? NADA_DEVUELTO]);
     const cajas: UnaCajaCerrada[] = [];
     /** Lo de cada caja en este día: lo que suma «Todo el día» (0170). */
     const delDia: (UnDiaDeLaCaja & { diferencia: number })[] = [];
@@ -814,16 +822,16 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
       delDia.reduce((s, d) => s + f(d), 0);
     // **Todo el día, solo lo de este día** (0170): de una caja de varios días, lo que cobró hoy. Y menos
     // lo devuelto (0212), como en la lista de días, en Tickets y en el cierre.
-    const total = Math.max(0, delDiaSuma((d) => loCobradoDelDia(d)) - devuelto);
+    const total = Math.max(0, delDiaSuma((d) => loCobradoDelDia(d)) - totalDe(restaEn));
     return {
       fecha: entrada.fecha,
       total,
       // Y cada forma, menos lo devuelto en ella (0213): suman el total. El Z de cada caja no se toca.
-      efectivo: Math.max(0, delDiaSuma((d) => d.efectivo) - devueltoEn.efectivo),
-      tarjeta: Math.max(0, delDiaSuma((d) => d.tarjeta) - devueltoEn.tarjeta),
-      bizum: Math.max(0, delDiaSuma((d) => d.bizum) - devueltoEn.bizum),
-      cheque: Math.max(0, delDiaSuma((d) => d.cheque) - devueltoEn.cheque),
-      tickets: delDiaSuma((d) => d.tickets),
+      efectivo: Math.max(0, delDiaSuma((d) => d.efectivo) - restaEn.efectivo),
+      tarjeta: Math.max(0, delDiaSuma((d) => d.tarjeta) - restaEn.tarjeta),
+      bizum: Math.max(0, delDiaSuma((d) => d.bizum) - restaEn.bizum),
+      cheque: Math.max(0, delDiaSuma((d) => d.cheque) - restaEn.cheque),
+      tickets: Math.max(0, delDiaSuma((d) => d.tickets) - (anulado?.tickets ?? 0)),
       diferencia: delDiaSuma((d) => d.diferencia),
       cajonSinVenta: suma((c) => c.cajonSinVenta),
       devuelto,
@@ -863,6 +871,8 @@ export interface UnCobroEnEstook {
   readonly ticket: { readonly documentoId: string; readonly numero: string };
   /** Lo devuelto después, con su rectificativa: un ticket devuelto entero da su importe. */
   readonly devuelto: number;
+  /** Su ticket se anuló (0214): sale en la lista y no suma en los totales. */
+  readonly anulado?: boolean;
 }
 
 export interface LosCobrosEnEstook {
@@ -999,8 +1009,18 @@ export const losCobros = consulta<
     )) {
       enFacturas.set(x.cobroId, (enFacturas.get(x.cobroId) ?? 0) + x.importe);
     }
+    // Los de un ticket anulado salen, dichos, y no suman (0214).
+    const anulados = new Set(
+      (
+        await losCobrosAnulados(
+          contexto,
+          turno === null ? { localId, desde, hasta } : { turnoId: turno },
+        )
+      ).map((c) => c.cobroId),
+    );
     const cobros: UnCobroEnEstook[] = filas.map((f) => ({
       cobroId: f.id,
+      ...(anulados.has(f.id) ? { anulado: true } : {}),
       en: f.en,
       titulo: elTituloDeLaCuenta({ tipo: f.tipo, mesa: f.mesa, nombre: f.nombre }),
       importe: f.importe,
@@ -1032,10 +1052,11 @@ export const losCobros = consulta<
         ? sumarPorForma([...(await loDevueltoDeCadaDia(contexto, localId, desde, hasta)).values()])
         : await loDevueltoDeUnaCaja(contexto, localId, turno);
     const devuelto = totalDe(devueltoEn);
+    const losQueSuman = cobros.filter((c) => c.anulado !== true);
     const deLaForma = (forma: FormaDePago) =>
       Math.max(
         0,
-        cobros.reduce(
+        losQueSuman.reduce(
           (s, c) => s + c.pagos.filter((p) => p.forma === forma).reduce((t, p) => t + p.importe, 0),
           0,
         ) - devueltoEn[forma],
@@ -1044,8 +1065,8 @@ export const losCobros = consulta<
       desde,
       hasta,
       totales: {
-        cobros: cobros.length,
-        total: Math.max(0, cobros.reduce((s, c) => s + c.importe, 0) - devuelto),
+        cobros: losQueSuman.length,
+        total: Math.max(0, losQueSuman.reduce((s, c) => s + c.importe, 0) - devuelto),
         efectivo: deLaForma('efectivo'),
         tarjeta: deLaForma('tarjeta'),
         bizum: deLaForma('bizum'),

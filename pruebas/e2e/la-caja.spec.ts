@@ -708,6 +708,8 @@ test('cobrar en la mesa: el comandero cobra con tarjeta y deja el efectivo, y la
   await foto(page, '28-el-ticket-desde-la-mesa');
   // Y dentro de la comanda, el mismo botón en el mismo sitio.
   await laMesa.getByRole('button', { name: 'Pedir' }).click();
+  // Al cerrarse, su botón «Ticket» sigue un instante en la pantalla: se espera a que se vaya.
+  await expect(laMesa).toHaveCount(0, { timeout: 15_000 });
   const verLaCuenta = page.getByRole('button', { name: /^Ver el pedido/ });
   const elTicket = page.getByRole('button', { name: 'Imprimir el ticket' });
   await expect(elTicket.or(verLaCuenta).first()).toBeVisible({ timeout: 15_000 });

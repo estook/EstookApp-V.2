@@ -427,6 +427,26 @@ describe('mandar y marchar, repetidos (0215)', () => {
     await imprimirlo(marchas);
   });
 
+  it('«sacadlo todo» también sale en papel: con la cocina sin pantalla, si no, no se entera (0216)', async () => {
+    const cuenta = await abrirYPedir([
+      { id: crypto.randomUUID(), plato: 'Croquetas', pase: 1 },
+      { id: crypto.randomUUID(), plato: 'Entrecot', pase: 2, nota: 'poco hecho' },
+    ]);
+    losDatos(await api.ejecutar(sara, 'mandar_a_cocina', { cuenta_id: cuenta }));
+    await imprimirlo((await laCola()).trabajos);
+    losDatos(await api.ejecutar(sara, 'cambiar_la_mesa', { cuenta_id: cuenta, por_pases: false }));
+    const marcha = (await laCola()).trabajos;
+    expect(marcha).toHaveLength(1);
+    // Solo lo que esperaba: las croquetas ya estaban en marcha.
+    const papel = textos(marcha[0]?.papel ?? { piezas: [] });
+    expect(papel).toEqual(expect.arrayContaining(['1  Entrecot', '   » poco hecho']));
+    expect(papel).not.toContain('1  Croquetas');
+    await imprimirlo(marcha);
+    // Y decirlo otra vez no saca otro.
+    losDatos(await api.ejecutar(sara, 'cambiar_la_mesa', { cuenta_id: cuenta, por_pases: false }));
+    expect((await laCola()).trabajos).toEqual([]);
+  });
+
   it('en una mesa ya cerrada no se da por marchado: sí es un fallo', async () => {
     const cuenta = await abrirYPedir([{ id: crypto.randomUUID(), plato: 'Croquetas', pase: 1 }]);
     losDatos(

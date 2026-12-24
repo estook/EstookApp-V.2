@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { tokenDelAparato } from '@estook/dominio';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
-import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
+import { elFallo, entrarFichando, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
 
 /**
  * M10 · 2 · Los menús (decisiones 0103 y 0104, migración 0079), contra una base de
@@ -19,7 +20,7 @@ let base: BaseDePrueba;
 let api: ApiDePrueba;
 
 /** Martes 20-oct-2026 a las 12:00 en Madrid: el lunes 19 ya pasó. */
-const ahora = new Date('2026-10-20T10:00:00Z');
+let ahora = new Date('2026-10-20T10:00:00Z');
 const LUNES = '2026-10-19';
 const MARTES = '2026-10-20';
 const MIERCOLES = '2026-10-21';
@@ -464,5 +465,50 @@ describe('el cierre de caja', () => {
         deLaCarta: true,
       }),
     );
+  });
+});
+
+describe('de madrugada, con la jornada sin acabar (0216)', () => {
+  it('a las 0:30 el menú es el de esta noche en Estook, en la carta online y en la sala', async () => {
+    const antes = ahora;
+    // Las 0:30 del miércoles en Madrid: se sigue sirviendo el martes, hasta las cinco.
+    ahora = new Date('2026-10-20T22:30:00Z');
+    try {
+      const menus = await losMenus(rosa);
+      expect(menus.hoy).toBe(MARTES);
+      const menu = await elDelDia(rosa);
+      const nuevo = losDatos<{ platoId: string }>(
+        await api.ejecutar(rosa, 'poner_plato_en_el_menu', {
+          menu_id: menu.id,
+          fecha: menus.hoy,
+          seccion_id: laSeccion(menu, 'Primeros'),
+          nuevo: 'Sopa de ajo',
+        }),
+      ).platoId;
+      const online = losDatos<unknown>(await api.consultar(rosa, 'la_carta_online'));
+      expect(JSON.stringify(online)).toContain(nuevo);
+
+      const { llave } = losDatos<{ llave: string }>(
+        await api.ejecutar(rosa, 'vincular_el_primer_aparato', {
+          local_id: await base.localPorCodigo('bar-centro'),
+          funcion: 'caja',
+          nombre: 'Caja 1',
+          cajon_nuevo: 'Cajón 1',
+        }),
+      );
+      const dentro = losDatos<{ turno: string }>(
+        await entrarFichando(api, llave, base.pinDe(ROSA, 'bar-centro'), llave),
+      );
+      const enLaSala = losDatos<{ menus: unknown }>(
+        await api.consultar(tokenDelAparato(dentro.turno, llave), 'la_carta_de_la_sala'),
+      );
+      expect(JSON.stringify(enLaSala.menus)).toContain(nuevo);
+
+      // A las cinco y media ya es miércoles.
+      ahora = new Date('2026-10-21T03:30:00Z');
+      expect((await losMenus(await api.entrar(ROSA))).hoy).toBe(MIERCOLES);
+    } finally {
+      ahora = antes;
+    }
   });
 });

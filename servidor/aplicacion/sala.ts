@@ -150,6 +150,8 @@ export async function laCuentaAbierta(
   localId: string,
   cuentaId: string,
 ): Promise<FilaDeCuenta> {
+  // Antes de mirarla: lo que otro esté haciendo en ella entra primero (0215, 0216).
+  await bloquearLasCuentas(contexto, localId, [cuentaId]);
   const [cuenta] = await lasCuentas(contexto, localId, [cuentaId]);
   if (cuenta === undefined) {
     throw new FalloDeAplicacion('no_existe', { porque: 'Esa mesa no está abierta en este local.' });
@@ -163,21 +165,31 @@ export async function laCuentaAbierta(
 }
 
 /**
- * **La cuenta, para uno solo a la vez** (0215): dos camareros que mandan la misma mesa en el mismo
- * instante, o un envío que se repite porque la respuesta no llegó, pasan de uno en uno. Sin esto, los
- * dos leían lo mismo «sin mandar» y la comanda salía dos veces por la impresora. Siempre en el mismo
- * orden, para que dos que cogen dos mesas no se esperen el uno al otro.
+ * **La cuenta, para uno solo a la vez** (0215, 0216): dos camareros que mandan la misma mesa en el mismo
+ * instante, dos cocineros que tachan los dos últimos platos, o quien quita un plato mientras la caja lo
+ * cobra, pasan de uno en uno. Sin esto, cada uno decidía con lo que había antes del otro.
+ *
+ * La toma quien toma nota y quien cocina, también la pantalla de cocina con su llave. Siempre por su id,
+ * para que dos que cogen dos mesas no se esperen el uno al otro.
  */
 export async function bloquearLasCuentas(
   contexto: Contexto,
   localId: string,
   cuentaIds: readonly string[],
 ): Promise<void> {
+  const ids = [...new Set(cuentaIds.map((c) => c.toLowerCase()))].sort();
   await contexto.sql`
     select id from estook.cuenta
-     where local_id = ${localId}::uuid and id = any (${comoLista(cuentaIds)}::text::uuid[])
+     where local_id = ${localId}::uuid and id = any (${comoLista(ids)}::text::uuid[])
      order by id
      for update
+  `;
+}
+
+/** **La mesa del plano, para uno solo a la vez** (0216): dos que la abren, o que se cambian a ella. */
+export async function bloquearLaMesaDelPlano(contexto: Contexto, mesaId: string): Promise<void> {
+  await contexto.sql`
+    select pg_advisory_xact_lock(hashtextextended(${`mesa:${mesaId.toLowerCase()}`}, 0))
   `;
 }
 

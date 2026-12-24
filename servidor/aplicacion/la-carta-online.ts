@@ -28,10 +28,14 @@ import { SEGUNDOS_DEL_ENLACE_DE_LA_CARTA } from '../infraestructura/almacen.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import { losPlatos, type UnPlato } from './consultas/mi-carta.ts';
 import type { Contexto } from './contrato.ts';
-import { elRelojYElFisco } from './desviacion.ts';
 import { comoLista } from './listas.ts';
 import { comoSiFuera } from './lo-que-avisa-el-reloj.ts';
-import { lasSeccionesDeLosMenus, losMenusDelLocal, losPlatosDelDia } from './menus.ts';
+import {
+  hoyEnElLocal,
+  lasSeccionesDeLosMenus,
+  losMenusDelLocal,
+  losPlatosDelDia,
+} from './menus.ts';
 import { enNombreDelSistema } from './pago.ts';
 import { enUnPuntoDeGuardado } from './punto-de-guardado.ts';
 import { esUnTipoDeBebida } from './que-es-cada-plato.ts';
@@ -349,8 +353,8 @@ export async function laCartaEntera(
   local: ElLocalDeLaCartaOnline,
   paginas: readonly string[],
 ): Promise<LaCartaLeida> {
-  const reloj = await elRelojYElFisco(contexto, localId);
-  const hoy = fechaEnElLocal(contexto.ahora, reloj.zonaHoraria);
+  // El menú de la jornada, el mismo que se sirve en la sala: a la una, el de anoche (0216).
+  const hoy = await hoyEnElLocal(contexto, localId);
   const [todos, secciones, veces] = await Promise.all([
     losPlatos(contexto, localId),
     contexto.sql<FilaDeSeccion[]>`

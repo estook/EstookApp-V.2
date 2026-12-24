@@ -2,8 +2,8 @@ import {
   costeDeLaReceta,
   costePorRacion,
   elDiaQueVale,
-  fechaEnElLocal,
   fechaOperativa,
+  jornadaDe,
   lunesDe,
   losDiasQueSeSirve,
   masDias,
@@ -160,10 +160,14 @@ export async function lasSeccionesDeLosMenus(
   }));
 }
 
-/** Hoy en el local, en su calendario (no la jornada: a la una de la mañana ya es mañana). */
+/**
+ * **El día del menú que se sirve ahora: el de la jornada** (0216), el mismo que usa el TPV. Con la fecha
+ * del calendario, entre las doce de la noche y la hora de corte la carta online enseñaba ya el menú de
+ * mañana, y lo que se cambiaba para «hoy» no lo veía el TPV hasta las cinco.
+ */
 export async function hoyEnElLocal(contexto: Contexto, localId: string): Promise<FechaOperativa> {
   const reloj = await elRelojYElFisco(contexto, localId);
-  return fechaEnElLocal(contexto.ahora, reloj.zonaHoraria);
+  return jornadaDe(contexto.ahora, reloj.zonaHoraria, reloj.corte);
 }
 
 /** Los días montados de un menú hasta una fecha, para saber qué vale cada día. */

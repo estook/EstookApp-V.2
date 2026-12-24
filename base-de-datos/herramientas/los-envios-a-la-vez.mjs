@@ -43,6 +43,9 @@ async function bien(nombre, entrada, token) {
   return r.datos;
 }
 
+/** La llave de cada aparato, por su nombre: la pantalla de cocina tacha con ella, sin persona. */
+const llaves = new Map();
+
 /** Un aparato con alguien dentro, directo a las tablas: aquí no se prueba la puerta. */
 async function dentroDe(funcion, nombre, correo) {
   const llave = `prueba-${crypto.randomUUID()}`;
@@ -63,6 +66,7 @@ async function dentroDe(funcion, nombre, correo) {
     select t.id, p.id, t.local_id, ${await huellaDeToken(turno)}
       from t, estook.persona p where p.correo = ${correo}
   `;
+  llaves.set(nombre, llave);
   return tokenDelAparato(turno, llave);
 }
 
@@ -223,9 +227,12 @@ try {
        where cuenta_id = ${cuentaId} and pase = 1 and quitada_en is null order by id
     `;
     for (const { id } of quedan.slice(2)) await bien('tachar', { linea_id: id }, cocinero);
-    await Promise.all(
-      quedan.slice(0, 2).map(({ id }) => pedir('tachar', { linea_id: id }, cocinero)),
-    );
+    // Uno, con su PIN; el otro, en la pantalla de cocina, que va con la llave del aparato.
+    const [penultimo, ultimo] = quedan;
+    await Promise.all([
+      pedir('tachar', { linea_id: penultimo.id }, cocinero),
+      pedir('tachar_en_la_pantalla', { llave: llaves.get('La cocina'), linea_id: ultimo.id }),
+    ]);
     const [{ fuera }] = await sql`
       select fuera_en is not null as fuera from estook.pase
        where cuenta_id = ${cuentaId} and numero = 1

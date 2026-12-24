@@ -47,7 +47,7 @@ import {
   type PestanaDelPase,
 } from '../logica/losPases.ts';
 import { LaVentanaDeLaMesa, type PasoDeLaMesa } from './OpcionesDeLaMesa.tsx';
-import { loQueDiceLaCuenta, type LaCuentaPedida } from './laCuentaEnPapel.ts';
+import { loQueDiceElTicket, loQueDiceLaCuenta, type LaCuentaPedida } from './laCuentaEnPapel.ts';
 import { IconoBien, IconoCobrar, IconoEnviar, IconoLibre } from '@estook/iconos';
 import { LaCocinaNoHaAcabado } from '../llevar/LaCocinaNoHaAcabado.tsx';
 import { loQueLaCocinaNoHaTachado } from '../llevar/logica.ts';
@@ -485,6 +485,16 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
     else setHecho(dice.dice);
   }
 
+  /** **El ticket de una mesa ya pagada**, otra vez (0214): el mismo botón de imprimir. */
+  async function sacarElTicket() {
+    setFallo(null);
+    const hecho = await ejecutar<{ tickets: number }>('imprimir_el_ticket_de_la_mesa', {
+      cuenta_id: cuentaId,
+    });
+    if (hecho.ok) setHecho(loQueDiceElTicket(hecho.datos.tickets));
+    else setFallo(hecho.error);
+  }
+
   const volver = () => {
     if (borrador.length > 0) setSalir(true);
     else irAlPlano();
@@ -516,8 +526,13 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
           ? () => {
               void pedirLaCuenta();
             }
-          : null
+          : listas && (pagadaYSinNada || rapidaPagada)
+            ? () => {
+                void sacarElTicket();
+              }
+            : null
       }
+      imprimeElTicket={pagadaYSinNada || rapidaPagada}
       sinCobrarPorque={sinCobrarPorque}
       sinImprimirPorque={
         total === 0

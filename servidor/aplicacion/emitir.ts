@@ -63,15 +63,21 @@ import { enNombreDelSistema, laApiPublica } from './pago.ts';
 
 // ── Lo que hay que mandar al acabar el comando ────────────────────────────────────
 
-const porMandar = new Map<string, string[]>();
+const porMandar = new Map<string, LoQueSeManda[]>();
+
+/** Un documento que dejó el comando, y si es el ticket de un cobro: ese no hace esperar a nadie. */
+export interface LoQueSeManda {
+  readonly id: string;
+  readonly deUnCobro: boolean;
+}
 
 /** El comando ha preparado un documento: se manda en cuanto el comando quede guardado. */
-export function dejarParaMandar(correlacionId: string, documentoId: string): void {
-  porMandar.set(correlacionId, [...(porMandar.get(correlacionId) ?? []), documentoId]);
+export function dejarParaMandar(correlacionId: string, documento: LoQueSeManda): void {
+  porMandar.set(correlacionId, [...(porMandar.get(correlacionId) ?? []), documento]);
 }
 
 /** Lo que dejó esta petición para mandar. Pregunta y olvida. */
-export function loQueHayQueMandar(correlacionId: string): readonly string[] {
+export function loQueHayQueMandar(correlacionId: string): readonly LoQueSeManda[] {
   const hay = porMandar.get(correlacionId) ?? [];
   porMandar.delete(correlacionId);
   return hay;
@@ -918,7 +924,7 @@ export async function prepararUnDocumento(
     `,
   );
   if (fila === undefined) throw new Error('El documento no se preparó.');
-  dejarParaMandar(contexto.correlacionId, fila.id);
+  dejarParaMandar(contexto.correlacionId, { id: fila.id, deUnCobro: que.origen === 'cobro' });
   return { id: fila.id, numero: elNumeroEntero(fila.serie, fila.numero) };
 }
 
@@ -1346,6 +1352,43 @@ export interface ComoQuedo {
 }
 
 /**
+ * **Lo que espera un cliente a su papel, como mucho** (0214). Verifacti suele contestar al momento, con
+ * el QR; si pasado esto no ha contestado, sale el justificante con su código, igual que si no hubiera
+ * llegado (4.11). El ticket no puede salir antes: la ley pide su registro antes o a la vez que él
+ * (Real Decreto 1007/2023, art. 9), y ese registro lo hace Verifacti al recibirlo.
+ */
+export const ESPERA_DEL_PAPEL_MS = 3_000;
+
+/** Lo que tarda, o «tarde» si pasa del plazo. Lo que tarda sigue su camino: no se corta. */
+export async function oTarde<T>(trabajo: Promise<T>, plazoMs: number): Promise<T | 'tarde'> {
+  let reloj: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      trabajo,
+      new Promise<'tarde'>((resolver) => {
+        reloj = setTimeout(() => {
+          resolver('tarde');
+        }, plazoMs);
+      }),
+    ]);
+  } finally {
+    clearTimeout(reloj);
+  }
+}
+
+/** El justificante de un documento que aún no está registrado, a la impresora (4.11). */
+async function sacarElJustificante(
+  contexto: Contexto,
+  doc: ElDocumento,
+  h: LaHistoria,
+): Promise<void> {
+  const [j] = await contexto.sql<{ codigo: string }[]>`
+    select facturacion.dar_el_justificante(${doc.id}::uuid) as codigo
+  `;
+  await imprimirElDocumento(contexto, doc, { ...h, justificante: j?.codigo ?? null }, false);
+}
+
+/**
  * **Manda los documentos de la lista** (4.9, paso 6): para cada uno, una transacción corta
  * para leerlo, la llamada a Verifacti **sin ninguna abierta**, y otra corta para apuntar lo que
  * pasó. Si es un ticket de prueba recién preparado, imprime el ticket con su QR o, si no se ha
@@ -1358,6 +1401,11 @@ export async function mandarLosDocumentos(
   como: {
     readonly alMomento: boolean;
     readonly imprimir: boolean;
+    /**
+     * **Avisar a la caja de que tiene un papel** (0214), en cuanto está en su cola y guardado. Sin
+     * esto no se entera hasta que mira ella sola, una vez por minuto, con el cliente delante.
+     */
+    readonly alDejarElPapel?: () => Promise<void>;
     /** Pasado esto no se empieza otro: lo que quede va en el latido siguiente. */
     readonly plazoMs?: number;
   },
@@ -1389,10 +1437,27 @@ export async function mandarLosDocumentos(
       );
       if (leido === null) continue;
       const { doc, antes, sustituidas, rectifica, plan, verifacti, primeraVez } = leido;
-      const supo =
-        verifacti === null || plan.que === 'nada'
-          ? ({ que: 'nada' } as const)
-          : await hacerElPlan(verifacti, doc, plan, sustituidas, rectifica);
+      const llevaPapel =
+        como.imprimir &&
+        primeraVez &&
+        (doc.origen === 'ticket_de_prueba' || doc.origen === 'cobro');
+      let yaTienePapel = false;
+      let supo: LoQueSeSupo = { que: 'nada' };
+      if (verifacti !== null && plan.que !== 'nada') {
+        const trabajo = hacerElPlan(verifacti, doc, plan, sustituidas, rectifica);
+        if (llevaPapel && (await oTarde(trabajo, ESPERA_DEL_PAPEL_MS)) === 'tarde') {
+          // Verifacti tarda: el cliente no espera de pie. Lo que conteste se apunta después igual.
+          yaTienePapel = true;
+          await enTransaccion((contexto) =>
+            enNombreDelSistema(contexto, async () => {
+              const h = (await lasHistorias(contexto, [id])).get(id) ?? SIN_HISTORIA;
+              await sacarElJustificante(contexto, doc, h);
+            }),
+          );
+          await como.alDejarElPapel?.();
+        }
+        supo = await trabajo;
+      }
 
       const estado = await enTransaccion((contexto) =>
         enNombreDelSistema(contexto, async () => {
@@ -1412,30 +1477,18 @@ export async function mandarLosDocumentos(
           // si la caja no puede firmar (su certificado caducó), sale el justificante ya.
           const esperaALaCaja =
             loFirmaLaCaja(doc) && (await laCajaPuedeFirmar(contexto, doc.localId));
-          if (
-            como.imprimir &&
-            primeraVez &&
-            !esperaALaCaja &&
-            (doc.origen === 'ticket_de_prueba' || doc.origen === 'cobro')
-          ) {
+          if (llevaPapel && !yaTienePapel && !esperaALaCaja) {
             if (ahora === 'pendiente' || ahora === 'correcto' || ahora === 'fuera_sii') {
               await imprimirElDocumento(contexto, doc, h, false);
             } else if (ahora === 'enviando' || ahora === 'preparado') {
-              const [j] = await contexto.sql<{ codigo: string }[]>`
-                select facturacion.dar_el_justificante(${id}::uuid) as codigo
-              `;
-              await imprimirElDocumento(
-                contexto,
-                doc,
-                { ...h, justificante: j?.codigo ?? null },
-                false,
-              );
+              await sacarElJustificante(contexto, doc, h);
             }
           }
           return ahora;
         }),
       );
       quedaron.push({ id, estado });
+      if (llevaPapel && !yaTienePapel) await como.alDejarElPapel?.();
     } catch (fallo) {
       await apuntarUnFallo(fallo, {
         mensaje: 'un documento no se ha podido mandar a Verifacti',

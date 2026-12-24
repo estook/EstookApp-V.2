@@ -29,6 +29,7 @@ import { apuntarElListo, decirLosListos, mandarElTiempoAUber } from '../uber-eat
  *
  *   listo_para_llevar          «Listo»: sale de la cocina y de la barra, y pasa a Acabados
  *   reimprimir_el_pedido       La impresora de cada tarjeta: la comanda y el ticket, otra vez (0185, 7)
+ *   imprimir_el_ticket_de_la_mesa  El botón de imprimir de una mesa ya pagada: su ticket (0214)
  *   entregar_el_pedido         «Pedido entregado» y «Entregado»: la rápida pagada sale (0187)
  *   volver_sin_cobrar          La rápida que no se cobra vuelve al ticket sin ir a cocina (0187)
  *   guardar_las_integraciones  Ajustes › Integraciones: el tiempo de preparación y el ámbar
@@ -118,6 +119,69 @@ const entradaDeLasIntegraciones = z
   });
 
 /**
+ * La copia de los tickets de una cuenta, por la impresora. Devuelve cuántos salen.
+ *
+ * Como sistema: quien atiende puede no tener permiso para hojear los tickets, y aquí no los ve: solo
+ * sale por la impresora la copia de los de **esta cuenta de este local**.
+ */
+async function losTicketsOtraVez(
+  contexto: Contexto,
+  localId: string,
+  cuentaId: string,
+  /** Solo los de lo último que se pagó: una mesa que pagó, siguió y volvió a pagar tiene más (0167). */
+  soloLoUltimo: boolean,
+): Promise<number> {
+  return enNombreDelSistema(contexto, async () => {
+    const cobros = await contexto.sql<{ id: string }[]>`
+      select documento_id::text as id from estook.cobro c
+       where cuenta_id = ${cuentaId}::uuid and local_id = ${localId}::uuid
+         and (not ${soloLoUltimo}::boolean
+              or c.ronda = (select max(o.ronda) from estook.cobro o
+                             where o.cuenta_id = ${cuentaId}::uuid and o.local_id = ${localId}::uuid))
+       order by cobrado_en
+    `;
+    const ids = cobros.map((c) => c.id);
+    const historias = await lasHistorias(contexto, ids);
+    let salen = 0;
+    for (const doc of await losDocumentos(contexto, ids)) {
+      const h = historias.get(doc.id);
+      // El que Hacienda rechazó o está anulado no se da a nadie (Anexo 4.11).
+      if (h === undefined || !sePuedeEntregar(comoEsta(doc, h))) continue;
+      if (await imprimirElDocumento(contexto, doc, h, true)) salen += 1;
+    }
+    return salen;
+  });
+}
+
+/**
+ * **El ticket de una mesa ya pagada, otra vez** (0214; Richi, 24-dic): «puedes sacar el ticket también
+ * si le das a la comanda». Es el botón de imprimir de siempre: con algo por cobrar saca la cuenta, y
+ * pagada saca su ticket, marcado «COPIA». No emite nada ni toca el documento.
+ */
+export const imprimirElTicketDeLaMesa = comando<
+  { cuenta_id: string },
+  { readonly tickets: number }
+>({
+  nombre: 'imprimir_el_ticket_de_la_mesa',
+  entrada: z.object({ cuenta_id: id }).strict(),
+  exige: 'accion.tomar_nota',
+  enElTpv: 'solo',
+
+  async ejecutar(contexto, entrada) {
+    const localId = elLocalDelServicio(contexto);
+    const cuenta = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
+    const tickets = await losTicketsOtraVez(contexto, localId, cuenta.id, true);
+    if (tickets === 0) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque:
+          'No hay ticket que imprimir, o tu local no tiene impresora para los tickets. Se añade en Ajustes del TPV › Impresoras y cajón.',
+      });
+    }
+    return { tickets };
+  },
+});
+
+/**
  * **«Reimprimir»** (0185, apartado 7; Richi, 13-dic): la impresora de cada tarjeta de En curso y de
  * Acabados. Vuelve a sacar **la comanda** (cocina y barra, la que trabaje en papel) y **el ticket** de lo
  * cobrado, las dos marcadas «COPIA». Todo sale de lo que Estook ya tiene: no se llama a ninguna
@@ -150,25 +214,7 @@ export const reimprimirElPedido = comando<
       lineaIds: mandados.map((l) => l.id),
       copia: true,
     });
-    // Como sistema: quien prepara los pedidos puede no tener permiso para hojear los tickets, y aquí no
-    // los ve: solo sale por la impresora la copia del de **este pedido de este local**.
-    const tickets = await enNombreDelSistema(contexto, async () => {
-      const cobros = await contexto.sql<{ id: string }[]>`
-        select documento_id::text as id from estook.cobro
-         where cuenta_id = ${cuenta.id}::uuid and local_id = ${localId}::uuid
-         order by cobrado_en
-      `;
-      const ids = cobros.map((c) => c.id);
-      const historias = await lasHistorias(contexto, ids);
-      let salen = 0;
-      for (const doc of await losDocumentos(contexto, ids)) {
-        const h = historias.get(doc.id);
-        // El que Hacienda rechazó o está anulado no se da a nadie (Anexo 4.11).
-        if (h === undefined || !sePuedeEntregar(comoEsta(doc, h))) continue;
-        if (await imprimirElDocumento(contexto, doc, h, true)) salen += 1;
-      }
-      return salen;
-    });
+    const tickets = await losTicketsOtraVez(contexto, localId, cuenta.id, false);
     if (papeles === 0 && tickets === 0) {
       throw new FalloDeAplicacion('faltan_datos', {
         porque:

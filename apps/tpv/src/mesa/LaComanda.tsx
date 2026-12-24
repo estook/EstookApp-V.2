@@ -577,6 +577,7 @@ export function ElPieDeLaComanda({
   aCobrarCentimos,
   alLiberar = null,
   conImpresora = true,
+  imprimeElTicket = false,
   elIva = null,
 }: {
   readonly totalCentimos: number;
@@ -601,6 +602,8 @@ export function ElPieDeLaComanda({
   readonly enHoja?: boolean;
   /** Sin impresora para la cuenta, «Cuenta» la enseña en la pantalla (0169). */
   readonly conImpresora?: boolean;
+  /** Ya pagada (0214): el botón de imprimir saca su ticket otra vez, y no la cuenta. */
+  readonly imprimeElTicket?: boolean;
   /** Lo de llevar (0185, 1 · 2): el IVA de cada tipo, plegado encima del total con «Ver el IVA». */
   readonly elIva?: { readonly iva: ElIvaDeLaCuenta; readonly tipos: LosTiposDelLocal } | null;
 }) {
@@ -670,11 +673,11 @@ export function ElPieDeLaComanda({
             <BotonDelPie
               icono={conImpresora ? IconoImprimir : IconoCuenta}
               // En papel siempre (0170): sin impresora, al tocarla se dice dónde se añade.
-              etiqueta="Imprimir la cuenta"
+              etiqueta={imprimeElTicket ? 'Imprimir el ticket' : 'Imprimir la cuenta'}
               onClick={alImprimir}
               sinPorque={sinImprimirPorque}
             >
-              Cuenta
+              {imprimeElTicket ? 'Ticket' : 'Cuenta'}
             </BotonDelPie>
             {alLiberar !== null ? (
               <BotonDelPie icono={IconoLibre} principal onClick={alLiberar} sinPorque="">

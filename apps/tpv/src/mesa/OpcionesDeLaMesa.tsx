@@ -25,7 +25,7 @@ import {
   type Icono,
 } from '@estook/iconos';
 import { Boton, CAJA, Cargando, Envoltorio, ErrorEnCristiano, Hoja } from '@estook/ui';
-import { loQueDiceLaCuenta, type LaCuentaPedida } from './laCuentaEnPapel.ts';
+import { loQueDiceElTicket, loQueDiceLaCuenta, type LaCuentaPedida } from './laCuentaEnPapel.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { losGruposParaServir } from '../logica/loServido.ts';
 import {
@@ -317,6 +317,19 @@ export function OpcionesDeLaMesa({
     return dice;
   }
 
+  /** **El ticket de una mesa ya pagada**, otra vez (0214). */
+  async function sacarElTicket() {
+    setImpreso(null);
+    setHaciendo(true);
+    setFallo(null);
+    const hecho = await ejecutar<{ tickets: number }>('imprimir_el_ticket_de_la_mesa', {
+      cuenta_id: cuenta.cuentaId,
+    });
+    setHaciendo(false);
+    if (hecho.ok) setImpreso(loQueDiceElTicket(hecho.datos.tickets));
+    else setFallo(hecho.error);
+  }
+
   const iconos = (
     <>
       <BotonRedondo
@@ -416,6 +429,19 @@ export function OpcionesDeLaMesa({
         tono="azul"
         onClick={() => {
           void pedirLaCuenta();
+        }}
+      />
+    ) : null,
+    // Pagada (0214): el mismo botón saca su ticket otra vez, por si el cliente lo pide.
+    pagada ? (
+      <BotonDeLaMesa
+        key="ticket"
+        icono={IconoImprimir}
+        texto="Ticket"
+        etiqueta="Imprimir el ticket"
+        tono="azul"
+        onClick={() => {
+          void sacarElTicket();
         }}
       />
     ) : null,

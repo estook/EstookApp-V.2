@@ -81,7 +81,16 @@ const uber = uberDeVerdad();
 /** Glovo (0184): con `GLOVO_TOKEN`. Nulo sin ella: se dice, no se rompe. */
 const glovo = glovoDeVerdad();
 
+/** Supabase deja acabar lo que se le da aquí después de contestar. Fuera de Supabase no existe. */
+const enSupabase = (globalThis as { EdgeRuntime?: { waitUntil(promesa: Promise<unknown>): void } })
+  .EdgeRuntime;
+
 const puertos: Puertos = {
+  porDetras: (trabajo) => {
+    if (enSupabase === undefined) return trabajo;
+    enSupabase.waitUntil(trabajo);
+    return Promise.resolve();
+  },
   movilEncendido: movil !== null,
   enTransaccion: (quien, hacer) =>
     enTransaccion(quien, (sql, sesion) =>

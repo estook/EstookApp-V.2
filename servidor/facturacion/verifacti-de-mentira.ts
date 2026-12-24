@@ -60,6 +60,8 @@ export interface VerifactiDeMentira extends Verifacti {
   decirHacienda(uuid: string, estado: string, codigo?: string, mensaje?: string): void;
   /** La persona firma en el enlace: la autorización pasa a «Correcto». */
   firmar(nif: string): void;
+  /** Tarda esto en contestar a lo que se le manda: como un Verifacti lento (0214). */
+  tardar(ms: number): void;
   /** Deja de contestar (o vuelve a hacerlo): como cuando Verifacti no responde. */
   callar(callado: boolean): void;
 }
@@ -69,6 +71,7 @@ export function verifactiDeMentira(): VerifactiDeMentira {
   const dadosDeAlta = new Set<string>();
   const autorizaciones = new Map<string, LaAutorizacionEnVerifacti>();
   let callado = false;
+  let tarda = 0;
   const registros: UnRegistroDeMentira[] = [];
   // Lo que se recuerda de cada clave de idempotencia: el cuerpo y lo que se contestó (24 h).
   const claves = new Map<string, { cuerpo: string; respuesta: LoQuePasoAlEmitir }>();
@@ -183,7 +186,12 @@ export function verifactiDeMentira(): VerifactiDeMentira {
       return Promise.resolve(respuesta);
     },
 
-    emitir(nif, entorno, cuerpo, idempotencia) {
+    tardar(ms) {
+      tarda = ms;
+    },
+
+    async emitir(nif, entorno, cuerpo, idempotencia) {
+      if (tarda > 0) await new Promise((seguir) => setTimeout(seguir, tarda));
       llamadas.push(`emitir ${entorno} ${nif} ${idempotencia}`);
       const texto = JSON.stringify(cuerpo);
       const recordada = claves.get(`${nif}/${idempotencia}`);

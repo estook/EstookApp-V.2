@@ -353,7 +353,7 @@ export const anularElDocumento = comando<
         }),
       );
     } else {
-      dejarParaMandar(contexto.correlacionId, doc.id);
+      dejarParaMandar(contexto.correlacionId, { id: doc.id, deUnCobro: false });
     }
     return { anulacionId: fila.id };
   },

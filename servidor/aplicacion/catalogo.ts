@@ -338,6 +338,7 @@ import {
   entregarElPedido,
   guardarLasIntegraciones,
   listoParaLlevar,
+  imprimirElTicketDeLaMesa,
   reimprimirElPedido,
   volverSinCobrar,
 } from './comandos/para-llevar.ts';
@@ -1250,6 +1251,7 @@ export const catalogo = {
     // Para llevar (0181): «Listo» en el tablero, y el tiempo y el ámbar en Ajustes › Integraciones.
     [listoParaLlevar.nombre]: listoParaLlevar,
     [reimprimirElPedido.nombre]: reimprimirElPedido,
+    [imprimirElTicketDeLaMesa.nombre]: imprimirElTicketDeLaMesa,
     // La venta rápida (0187): entregarla sin marcar nada, y volver al ticket sin cobrar.
     [entregarElPedido.nombre]: entregarElPedido,
     [volverSinCobrar.nombre]: volverSinCobrar,

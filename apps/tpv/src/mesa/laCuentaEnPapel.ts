@@ -20,6 +20,13 @@ export const SIN_IMPRESORA_PARA_LA_CUENTA: ErrorDeLaApi = {
   boton: null,
 };
 
+/** Lo que dice al sacar otra vez el ticket de una mesa ya pagada (0214). */
+export function loQueDiceElTicket(tickets: number): string {
+  return tickets === 1
+    ? 'El ticket sale por la impresora, marcado «COPIA».'
+    : `Los ${String(tickets)} tickets salen por la impresora, marcados «COPIA».`;
+}
+
 /** Qué decir al pedir la cuenta: por dónde sale, o que no hay impresora. */
 export function loQueDiceLaCuenta(
   pedida: LaCuentaPedida,

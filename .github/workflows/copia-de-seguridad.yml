@@ -15,6 +15,8 @@ name: Copia de seguridad
 #      copia que no se ha restaurado no es una copia: es un fichero.
 #   3. Copia los ficheros del almacén (logos, fotos, cartas), si está su clave.
 #   4. Cifra todo con la contraseña de la copia y lo guarda noventa días en GitHub.
+#   5. **Ensaya la recuperación entera, con reloj** (0219): abre el fichero cifrado, lo
+#      restaura en otra base vacía y mira que la API podría trabajar con ella.
 #
 # El repositorio es público: **nada sale sin cifrar**. Sin la contraseña, lo guardado
 # no se puede abrir; por eso Richi la guarda también en su gestor de contraseñas.
@@ -102,6 +104,23 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      # **Los permisos van en la copia** (0219). Se volcaba con `--no-privileges`: los datos se
+      # recuperaban, pero la API no podía leer ni una tabla, y lo que la base le niega a cada uno
+      # se perdía. Los roles no van en un volcado: se apuntan aquí y se crean antes de restaurar.
+      - name: Los roles que nombran los permisos
+        run: |
+          set -euo pipefail
+          mkdir -p copia
+          docker run --rm mirror.gcr.io/library/postgres:17 \
+            psql "$URL_DE_LA_COPIA" -At -v ON_ERROR_STOP=1 -c "
+              select rolname from pg_roles
+               where rolname !~ '^pg_' and rolname not in ('postgres') order by 1" > copia/roles.txt
+          grep -qx estook_api copia/roles.txt
+          # Lo que puede cada uno, para compararlo con lo recuperado.
+          docker run --rm -v "$PWD/herramientas:/h:ro" mirror.gcr.io/library/postgres:17 \
+            psql "$URL_DE_LA_COPIA" -At -v ON_ERROR_STOP=1 -f /h/los-permisos.sql > copia/permisos.txt
+          test -s copia/permisos.txt
+
       - name: Volcar la base
         run: |
           set -euo pipefail
@@ -149,12 +168,14 @@ jobs:
                 end \$\$"
           done < extensiones.txt
           rm extensiones.txt
-          docker run --rm --network host -e PGPASSWORD=prueba mirror.gcr.io/library/postgres:17 \
-            psql -h localhost -p 5433 -U postgres -v ON_ERROR_STOP=1 \
-              -c "do \$\$ begin create role estook_api nologin; exception when duplicate_object then null; end \$\$"
+          while read -r rol; do
+            docker run --rm --network host -e PGPASSWORD=prueba mirror.gcr.io/library/postgres:17 \
+              psql -h localhost -p 5433 -U postgres -v ON_ERROR_STOP=1 \
+                -c "do \$\$ begin create role \"$rol\" nologin; exception when duplicate_object then null; end \$\$"
+          done < copia/roles.txt
           docker run --rm --network host -e PGPASSWORD=prueba -v "$PWD/copia:/copia" mirror.gcr.io/library/postgres:17 \
             pg_restore -h localhost -p 5433 -U postgres -d postgres \
-              --no-owner --no-privileges --exit-on-error /copia/base.dump
+              --no-owner --exit-on-error /copia/base.dump
           docker run --rm --network host -e PGPASSWORD=prueba mirror.gcr.io/library/postgres:17 \
             psql -h localhost -p 5433 -U postgres -v ON_ERROR_STOP=1 -At -c "
               select 'migraciones aplicadas: ' || count(*) || ', la última la ' || max(numero)
@@ -196,6 +217,41 @@ jobs:
             -pass env:CLAVE_DE_LA_COPIA -in copia.tar.gz -out "estook-$(date -u +%F).tar.gz.cifrado"
           rm -rf copia copia.tar.gz
           ls -lh estook-*.tar.gz.cifrado
+
+      # Una recuperación de verdad, desde el fichero que se guarda y en otra base vacía (0219).
+      - name: Ensayar la recuperación, de principio a fin y con reloj
+        run: |
+          set -euo pipefail
+          empieza=$(date +%s)
+          mkdir ensayo
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:CLAVE_DE_LA_COPIA \
+            -in estook-*.tar.gz.cifrado -out ensayo/copia.tar.gz
+          tar -xzf ensayo/copia.tar.gz -C ensayo
+          en_la_base() {
+            docker run --rm --network host -e PGPASSWORD=prueba -v "$PWD/ensayo:/copia:ro" \
+              -v "$PWD/herramientas:/h:ro" mirror.gcr.io/library/postgres:17 "$@"
+          }
+          psql_en() { en_la_base psql -h localhost -p 5433 -U postgres -v ON_ERROR_STOP=1 -At "$@"; }
+          psql_en -c 'create database ensayo'
+          psql_en -d ensayo -c 'create extension if not exists pg_trgm; create extension if not exists btree_gist'
+          en_la_base pg_restore -h localhost -p 5433 -U postgres -d ensayo --no-owner --exit-on-error /copia/base.dump
+          # Lo que puede cada uno, igual que en la de verdad.
+          psql_en -d ensayo -f /h/los-permisos.sql > ensayo/permisos-recuperados.txt
+          diff ensayo/permisos.txt ensayo/permisos-recuperados.txt > ensayo/diferencias.txt || {
+            echo "::error::Los permisos recuperados no son los de la base: $(wc -l < ensayo/diferencias.txt) líneas distintas."
+            exit 1
+          }
+          # Y trabajando como la API: sin permisos, esto falla.
+          psql_en -d ensayo -c "set role estook_api; select 'la API lee la base recuperada: ' || (count(*) >= 0) from estook.local"
+          ficheros=$(find ensayo/ficheros -type f 2>/dev/null | wc -l)
+          tardo=$(( $(date +%s) - empieza ))
+          rm -rf ensayo
+          {
+            echo '### Recuperarla entera'
+            echo
+            echo "- Abrir la copia, restaurarla y comprobarla: **$tardo segundos**, con $ficheros ficheros dentro."
+            echo '- Los permisos son los mismos, y la API puede leer.'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Guardar la copia cifrada
         uses: actions/upload-artifact@v6

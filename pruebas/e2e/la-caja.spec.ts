@@ -1,7 +1,14 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, sinElAlta, unico } from './cuenta-nueva.ts';
-import { API, APP, consultarEnLaApi, ejecutarEnLaApi, escribirLaContrasena } from './en-la-app.ts';
+import {
+  API,
+  APP,
+  consultarEnLaApi,
+  consultasSueltas,
+  ejecutarEnLaApi,
+  escribirLaContrasena,
+} from './en-la-app.ts';
 import { codigoAhora } from './entrar-en-el-admin.ts';
 import {
   ADMIN_DE_EJEMPLO,
@@ -300,6 +307,8 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   // ── «Cómo va»: 150 de fondo + 40 + 20 en efectivo − 15 sacados ──
   // Y con algo devuelto con tarjeta, lo que pone el datáfono, también en negativo (0226). La cuenta la
   // prueba `el-datafono-al-cerrar.prueba.ts`; aquí, que se lee y cabe.
+  // Suelta: si coincide con otra lectura viajan juntas, y esta ruta no la vería.
+  await consultasSueltas(page);
   await page.route('**/consultas/como_va_la_caja**', async (ruta) => {
     const respuesta = await ruta.fetch();
     const cuerpo = (await respuesta.json()) as { datos: Record<string, unknown> };

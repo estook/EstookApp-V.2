@@ -4,7 +4,7 @@
 
 ## 1 · La copia de seguridad no servía para volver a abrir
 
-Cada lunes se copiaba, se restauraba y se contaba, y salía en verde. Pero se copiaba **sin los permisos**: recuperada en una base aparte, faltaban 1.168 líneas de permisos y la API no podía leer ni una tabla. Ahora van en la copia, con los roles que nombran, y cada semana **se ensaya entera**: se descifra, se restaura en otra base, se comparan los permisos con los de verdad y se lee como lee la API. Con reloj: dos segundos.
+Cada lunes se copiaba, se restauraba y se contaba, y salía en verde. Pero se copiaba **sin los permisos**: recuperada en una base aparte, había 1.168 líneas de permisos distintas y la API no podía leer ni una tabla. Ahora van en la copia, con los roles que nombran, y cada semana **se ensaya entera**: se descifra, se restaura en otra base, se comparan los permisos con los de verdad y se lee como lee la API. Con reloj: dos segundos.
 
 ## 2 · Si lo caído es Estook, el TPV también sigue
 

@@ -99,7 +99,7 @@ El detalle entero está en el **Anexo TPV y facturación**, capítulos 1 y 4, y 
 | Condiciones del servicio claras             | Código Civil y de Comercio  | Página en la web (borrador sin revisar)                            | **PENDIENTE**: revisión, límite de responsabilidad y disponibilidad prometida                                             |
 | Alojamiento que permita un servicio de pago | Condiciones de GitHub Pages | Hoy la web y la app se publican en GitHub Pages, que no lo permite | Mudanza a Cloudflare Pages antes del primer cliente de pago ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md)) |
 
-| Accesibilidad de lo que usa el público | Ley 11/2023, arts. 2 y 3.3 · INTERPRETACIÓN | La carta y las reservas en internet se leen con teclado y con lector; sin auditoría completa | **PENDIENTE** (E6): si entran, obliga al restaurante que no sea microempresa |
+| Accesibilidad de lo que usa el público | Ley 11/2023, arts. 2 y 3.3 · INTERPRETACIÓN | La carta y las reservas en internet son para el público. Sin comprobar contra su norma | **PENDIENTE** (E6): si entran, obliga al restaurante que no sea microempresa |
 
 ## Lo que no puede pasar nunca
 

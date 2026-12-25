@@ -174,7 +174,7 @@ Con la cuenta hecha a mano. **Hecha el 24-dic**: qué falta en cada 🟡, en [su
 | 5.4  | Registro horario y conservación de datos                                                                                                  | ✅     |
 | 5.5  | Las normas de IA                                                                                                                          | ✅     |
 | 5.6  | Si nos aplica la de accesibilidad                                                                                                         | 🟡     |
-| 5.7  | Licencias de librerías, fotos, iconos, tipografías e integraciones                                                                        | ✅     |
+| 5.7  | Licencias de librerías, fotos, iconos, tipografías e integraciones                                                                        | 🟡     |
 | 5.8  | Copias: una restauración real, de principio a fin y cronometrada                                                                          | ✅     |
 | 5.9  | El plan si se cae el servidor, la base, internet, la luz o un proveedor                                                                   | ✅     |
 | 5.10 | Vigilancia: que nos enteremos nosotros antes que el cliente                                                                               | 🟡     |

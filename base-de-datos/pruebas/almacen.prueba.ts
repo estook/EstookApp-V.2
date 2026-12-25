@@ -795,6 +795,10 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
     // **Y la 0192, las que apuntan qué día ha cambiado (0225)**: las llaman los avisos de las tablas (un
     // cobro, una mesa, un documento, un cierre), también cuando cobra quien no ve las ventas. Solo apuntan
     // un local y un día, y la API no las llama.
+    //
+    // **Y la 0193 añade dos (0225)**: `locales_donde_ve` y `locales_donde_edita`, los locales donde quien
+    // pregunta puede ver o cambiar algo. Son `puede_ver` y `puede_editar`, de una vez para toda la lectura y
+    // no una por fila: solo dicen identificadores de locales de sus empresas.
     const nombres = (
       await comoDuena<{ proname: string }>(
         `select p.proname from pg_proc p
@@ -896,6 +900,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'lo_que_he_vendido',
       'locales_de_la_caja',
       'locales_del_servicio',
+      'locales_donde_edita',
+      'locales_donde_ve',
       'locales_revisados_de_noche',
       'locales_visibles',
       'los_clientes',

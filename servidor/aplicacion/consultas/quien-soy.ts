@@ -435,6 +435,7 @@ async function leerLocal(contexto: Contexto, id: string): Promise<QuienSoy['loca
            exists (
              select 1 from estook.linea_bajada b
               where b.local_id = l.id and b.estado = 'bajada'
+                and b.jornada > current_date - ${DIAS_QUE_SE_MIRAN + 7}::int
                 and b.bajada_en > now() - make_interval(days => ${DIAS_QUE_SE_MIRAN})
            ) as lo_vendido_baja
       from estook.local l

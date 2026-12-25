@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- El datáfono al cerrar y el móvil perdido (25-dic), en la [0226](decisiones/0226-el-datafono-al-cerrar-y-el-movil-perdido.md), apartado 4: cómo se llaman las líneas, en qué caja cuenta cada devolución y que se paren los avisos al móvil perdido.
 - Preparado para crecer (25-dic), en la [0225](decisiones/0225-preparado-para-crecer.md), apartado 9: guardar los días y no los meses, que un enlace de foto dure un día, dejar el reloj de cada día para cuando se mida con lo de pago, y hasta dónde bajar «Cómo va hoy».
 - Stripe cobra al momento (25-dic), en la [0223](decisiones/0223-stripe-cobra-al-momento.md), apartado 7: que pagando al mes todo siga como estaba, que un cobro que falla no cambie nada, y que el reloj sí sume el local aunque la tarjeta falle. Y en la [0224](decisiones/0224-lo-que-decidio-richi-del-informe-final.md), apartado 2, con qué medida se volvería a mirar Redis.
 - El informe final (25-dic), en [su informe](auditorias/auditoria-2026-12-25-parte-6-el-informe-final.md): el orden de la lista de pruebas, y sacar de ESTADO lo de probar y lo de decidir para que cada cosa esté en una sola lista.

@@ -2,7 +2,7 @@
 
 > **Cómo está (22 de diciembre de 2026):** publicada, con la maqueta que aprobó Richi ([0174](decisiones/0174-la-web-nueva.md) a
 > [0178](decisiones/0178-la-web-clara.md), [la maqueta](maquetas/la-web/)), con Entrar y Crear cuenta a juego y el formulario que
-> llega al correo. **Lo que falta va en el paso 16 de [el camino](MAPA-de-modulos.md)** (Plan, M26), y el cambio de direcciones, en el 17.
+> llega al correo. **Lo que falta va en «Contratar solo», en [el camino](MAPA-de-modulos.md)** (Plan, M26), y el cambio de direcciones, en la mudanza.
 
 ## Lo que hay
 

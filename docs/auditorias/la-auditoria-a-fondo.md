@@ -36,7 +36,7 @@
 | **3** | El dinero y las cifras | Hecha (24-dic), con puntos que decide Richi   | [Su informe](auditoria-2026-12-24-parte-3-el-dinero-y-las-cifras.md)                  |
 | **4** | Un servicio de verdad  | Hecha (24-dic), con puntos que decide Richi   | [Su informe](auditoria-2026-12-24-parte-4-un-servicio-de-verdad.md)                   |
 | **5** | Legal, caídas y código | Hecha (25-dic), y contestado por Richi (0220) | [Su informe](auditoria-2026-12-25-parte-5-legal-caidas-y-codigo.md)                   |
-| **6** | Informe final          | Por hacer                                     | —                                                                                     |
+| **6** | Informe final          | Hecha (25-dic)                                | [Su informe](auditoria-2026-12-25-parte-6-el-informe-final.md)                        |
 
 ## Parte 0 · La preparación
 
@@ -185,8 +185,10 @@ Con la cuenta hecha a mano. **Hecha el 24-dic**: qué falta en cada 🟡, en [su
 
 ## Parte 6 · Informe final
 
+**Hecha el 25-dic**: [su informe](auditoria-2026-12-25-parte-6-el-informe-final.md), con todos los fallos por gravedad y si se puede vender. Lo que en las otras partes sigue en 🟡 o en ⬜ está en su apartado 2.
+
 | N.º | Punto                                               | Estado |
 | --- | --------------------------------------------------- | ------ |
-| 6.1 | Un resumen general: qué está listo y qué falta      | ⬜     |
-| 6.2 | Los fallos por gravedad y lo pendiente de verificar | ⬜     |
-| 6.3 | **Si Estook se puede vender o no**, siendo sincero  | ⬜     |
+| 6.1 | Un resumen general: qué está listo y qué falta      | ✅     |
+| 6.2 | Los fallos por gravedad y lo pendiente de verificar | ✅     |
+| 6.3 | **Si Estook se puede vender o no**, siendo sincero  | ✅     |

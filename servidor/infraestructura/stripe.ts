@@ -1,3 +1,4 @@
+import { NO_HA_CONTESTADO, pedirConTiempo } from './con-tiempo-maximo.ts';
 import { laCuotaSinIva } from '@estook/dominio';
 import { variable } from '@estook/utiles';
 
@@ -461,6 +462,9 @@ export function enTandas<T>(lista: readonly T[], tamano: number): T[][] {
   return tandas;
 }
 
+/** Más que a los demás: cambiar de plan calcula lo que falta por pagar, y cortarlo a medias confunde. */
+const ESPERA_DE_STRIPE_MS = 20_000;
+
 export function pagosDeStripe(
   clave: string | undefined = variable('STRIPE_SECRET_KEY'),
 ): Pagos | null {
@@ -476,7 +480,7 @@ export function pagosDeStripe(
   ): Promise<T> {
     const formulario = aFormulario(datos).toString();
     const conCuerpo = metodo === 'POST';
-    const respuesta = await fetch(
+    const respuesta = await pedirConTiempo(
       `${RAIZ}${camino}${!conCuerpo && formulario !== '' ? `?${formulario}` : ''}`,
       {
         method: metodo,
@@ -488,6 +492,8 @@ export function pagosDeStripe(
         },
         ...(conCuerpo ? { body: formulario } : {}),
       },
+      () => new StripeNoContesta(NO_HA_CONTESTADO, 'no ha contestado a tiempo'),
+      ESPERA_DE_STRIPE_MS,
     );
     const leido = (await respuesta.json().catch(() => null)) as
       (T & { error?: { message?: string } }) | null;

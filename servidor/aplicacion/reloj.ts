@@ -197,6 +197,23 @@ interface Cuenta {
   correos: string[];
 }
 
+/** Cómo va Estook, para quien lo vigila desde fuera (0219). */
+export interface ComoVaEstook {
+  readonly base: boolean;
+  /** Si el latido de cada hora ha llegado en las dos últimas. Parado, no salen ni correos ni avisos. */
+  readonly reloj: boolean;
+}
+
+export async function comoVaElReloj(contexto: Contexto): Promise<ComoVaEstook> {
+  return enNombreDelSistema(contexto, async () => {
+    const [fila] = await contexto.sql<{ reciente: boolean | null }[]>`
+      select ultimo_latido > now() - interval '2 hours' as reciente
+        from plataforma.reloj where unica
+    `;
+    return { base: true, reloj: fila?.reciente === true };
+  });
+}
+
 /** Nulo si el secreto no vale: quien no es el reloj no provoca un latido. */
 export async function latir(
   contexto: Contexto,

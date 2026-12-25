@@ -1,3 +1,4 @@
+import { NO_HA_CONTESTADO, pedirConTiempo } from './con-tiempo-maximo.ts';
 import { variable } from '@estook/utiles';
 
 /**
@@ -117,18 +118,22 @@ export function identidadDeGoogle(
   return {
     clienteId,
     async canjear({ codigo, verificador, redireccion }) {
-      const respuesta = await fetch('https://oauth2.googleapis.com/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          code: codigo,
-          client_id: clienteId,
-          client_secret: secreto,
-          redirect_uri: redireccion,
-          grant_type: 'authorization_code',
-          code_verifier: verificador,
-        }).toString(),
-      });
+      const respuesta = await pedirConTiempo(
+        'https://oauth2.googleapis.com/token',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            code: codigo,
+            client_id: clienteId,
+            client_secret: secreto,
+            redirect_uri: redireccion,
+            grant_type: 'authorization_code',
+            code_verifier: verificador,
+          }).toString(),
+        },
+        () => new GoogleNoIdentifica(NO_HA_CONTESTADO, 'Google no ha contestado.'),
+      );
       if (!respuesta.ok) {
         throw new GoogleNoIdentifica(respuesta.status, 'Google no ha aceptado el código.');
       }

@@ -1,4 +1,4 @@
-import { errorDeEstook, type CodigoDeError } from '@estook/dominio';
+import { ESTOOK_NO_RESPONDE, errorDeEstook, type CodigoDeError } from '@estook/dominio';
 import { CABECERA_CORRELACION } from '@estook/utiles';
 
 /**
@@ -30,7 +30,8 @@ export function cuerpoDeError(
   codigo: CodigoDeError,
   detalle?: Record<string, unknown>,
 ): CuerpoDeError {
-  const el = errorDeEstook(codigo);
+  // Si esto lo dice la API, internet hay: lo que falta es la base (0219).
+  const el = codigo === 'sin_conexion' ? ESTOOK_NO_RESPONDE : errorDeEstook(codigo);
   return {
     error: {
       codigo: el.codigo,

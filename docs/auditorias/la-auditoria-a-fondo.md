@@ -164,22 +164,24 @@ Con la cuenta hecha a mano. **Hecha el 24-dic**: qué falta en cada 🟡, en [su
 
 ## Parte 5 · Legal, caídas y código
 
+**Hecha el 25-dic**: [su informe](auditoria-2026-12-25-parte-5-legal-caidas-y-codigo.md).
+
 | N.º  | Punto                                                                                                                                     | Estado |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 5.1  | VeriFactu y la facturación (Anexo, las once condiciones)                                                                                  | ⬜     |
-| 5.2  | PCI DSS, en lo que nos toque                                                                                                              | ⬜     |
-| 5.3  | RGPD y LOPDGDD, privacidad, cookies, términos y contrato de encargado                                                                     | ⬜     |
-| 5.4  | Registro horario y conservación de datos                                                                                                  | ⬜     |
-| 5.5  | Las normas de IA                                                                                                                          | ⬜     |
-| 5.6  | Si nos aplica la de accesibilidad                                                                                                         | ⬜     |
-| 5.7  | Licencias de librerías, fotos, iconos, tipografías e integraciones                                                                        | ⬜     |
-| 5.8  | Copias: una restauración real, de principio a fin y cronometrada                                                                          | ⬜     |
-| 5.9  | El plan si se cae el servidor, la base, internet, la luz o un proveedor                                                                   | ⬜     |
-| 5.10 | Vigilancia: que nos enteremos nosotros antes que el cliente                                                                               | ⬜     |
-| 5.11 | Actualizar sin perder datos, poder volver atrás, y versiones distintas de la app y del TPV a la vez                                       | ⬜     |
-| 5.12 | Código duplicado, muerto o demasiado complejo, dependencias y deuda técnica. Sin rehacer nada por iniciativa propia                       | ⬜     |
-| 5.13 | Costes de infraestructura y servicios                                                                                                     | ⬜     |
-| 5.14 | La guía para la IA (`CLAUDE.md`, los de cada carpeta y ESTADO): que esté al día, que no mienta y que ahorre búsqueda. **No se crea otra** | ⬜     |
+| 5.1  | VeriFactu y la facturación (Anexo, las once condiciones)                                                                                  | ✅     |
+| 5.2  | PCI DSS, en lo que nos toque                                                                                                              | ✅     |
+| 5.3  | RGPD y LOPDGDD, privacidad, cookies, términos y contrato de encargado                                                                     | 🟡     |
+| 5.4  | Registro horario y conservación de datos                                                                                                  | ✅     |
+| 5.5  | Las normas de IA                                                                                                                          | ✅     |
+| 5.6  | Si nos aplica la de accesibilidad                                                                                                         | 🟡     |
+| 5.7  | Licencias de librerías, fotos, iconos, tipografías e integraciones                                                                        | 🟡     |
+| 5.8  | Copias: una restauración real, de principio a fin y cronometrada                                                                          | ✅     |
+| 5.9  | El plan si se cae el servidor, la base, internet, la luz o un proveedor                                                                   | ✅     |
+| 5.10 | Vigilancia: que nos enteremos nosotros antes que el cliente                                                                               | 🟡     |
+| 5.11 | Actualizar sin perder datos, poder volver atrás, y versiones distintas de la app y del TPV a la vez                                       | ✅     |
+| 5.12 | Código duplicado, muerto o demasiado complejo, dependencias y deuda técnica. Sin rehacer nada por iniciativa propia                       | ✅     |
+| 5.13 | Costes de infraestructura y servicios                                                                                                     | ✅     |
+| 5.14 | La guía para la IA (`CLAUDE.md`, los de cada carpeta y ESTADO): que esté al día, que no mienta y que ahorre búsqueda. **No se crea otra** | ✅     |
 
 ## Parte 6 · Informe final
 

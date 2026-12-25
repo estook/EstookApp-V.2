@@ -524,7 +524,7 @@ GitHub para publicar ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md
 | **La API**                | Flujo «Desplegar la API», a mano, escribiendo «desplegar». No deja pasar si la base va por detrás del código                                                  |
 | **Comprobar**             | `.\estook.cmd bd:comprobar-api` lee la base de verdad: migraciones, consultas y comandos, y el reloj                                                          |
 | **Volver atrás: páginas** | Volver a publicar el commit anterior                                                                                                                          |
-| **Volver atrás: la API**  | Volver a desplegar la versión anterior                                                                                                                        |
+| **Volver atrás: la API**  | En Actions, repetir la vuelta buena anterior de «Desplegar la API» ([si algo se cae](../si-algo-se-cae.md)). Va con la base ya cambiada                       |
 | **Volver atrás: la base** | `.\estook.cmd bd:revertir` deshace la última migración; con datos nuevos, **solo con la copia delante**                                                       |
 | **Estook TPV**            | Las actualizaciones de los terminales las decide el local (8); una versión incompatible se avisa antes                                                        |
 
@@ -535,13 +535,13 @@ GitHub para publicar ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md
 
 # 13 · Copias de seguridad y recuperación
 
-| Qué                                                      | Estado                                                                                                                                                                    |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Copia semanal de la base, cifrada, fuera de Supabase** | **Encendida desde el 27-nov-2026**: GitHub, cada lunes de madrugada, noventa días, y **se restaura sola en una base de prueba en el mismo paso**                          |
-| **Copia de los ficheros** (logos, fotos, cartas)         | En el mismo flujo                                                                                                                                                         |
-| **Copia diaria de siete días**                           | Con Supabase Pro, en la misma mudanza y **antes del primer cliente de pago** ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md))                                |
-| **Recuperación a un punto exacto en el tiempo**          | Con el TPV en marcha: con tickets, perder un día no vale                                                                                                                  |
-| **Cómo se restaura**                                     | Paso a paso en [`docs/copias-de-seguridad.md`](../copias-de-seguridad.md), con lo que no va en la copia (el secreto del reloj en el Vault, los secretos de las funciones) |
+| Qué                                                      | Estado                                                                                                                                                                                         |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Copia semanal de la base, cifrada, fuera de Supabase** | **Encendida desde el 27-nov-2026**: GitHub, cada lunes de madrugada, noventa días, y **se ensaya entera en el mismo flujo**: se descifra, se restaura aparte y se comparan los permisos (0219) |
+| **Copia de los ficheros** (logos, fotos, cartas)         | En el mismo flujo                                                                                                                                                                              |
+| **Copia diaria de siete días**                           | Con Supabase Pro, en la misma mudanza y **antes del primer cliente de pago** ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md))                                                     |
+| **Recuperación a un punto exacto en el tiempo**          | Con el TPV en marcha: con tickets, perder un día no vale                                                                                                                                       |
+| **Cómo se restaura**                                     | Paso a paso en [`docs/copias-de-seguridad.md`](../copias-de-seguridad.md), con lo que no va en la copia (el secreto del reloj en el Vault, los secretos de las funciones)                      |
 
 ---
 
@@ -552,6 +552,8 @@ GitHub para publicar ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md
 - **Los errores del navegador van a Sentry**, sin datos personales. **Los del servidor**
   van también, con el mismo hilo ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md)),
   y el panel interno los busca por él.
+- **`/salud/entera`** dice si van la API, la base y el reloj, y contesta un 503 si algo no va: es lo que vigila Sentry desde
+  fuera (0219).
 - **El reloj deja su latido**, y `bd:comprobar-api` lo dice en rojo si se para.
 - **Con el TPV, cada terminal late**: su versión, su conexión, la de su impresora y su
   último error. Si un restaurante llama diciendo «no me va el TPV», soporte lo ve antes

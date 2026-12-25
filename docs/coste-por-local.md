@@ -21,7 +21,7 @@
 | **Los planes**                | Esencial 39 €, Pro 69 €, Pay 79 € por local y Pausa 9 €, **sin IVA**; desde 3 locales, un 5 % menos cada uno           | DOCUMENTO (Manifiesto 32, [0160](decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)). El ingreso es el precio tal cual                                                                    |
 | **Los créditos y el tope**    | 100 créditos en Esencial y 500 en Pro y Pay; **nunca más de 1,65 € de IA por local y mes**                             | DOCUMENTO ([0135](decisiones/0135-r4-precios-ia-y-papeles.md)). El tope lo cumple el servidor antes de cada llamada                                                                          |
 | **Modelo económico**          | Claude Haiku 5.5: 0,10 $ por millón de tokens de entrada, 0,01 $ lo cacheado, 0,50 $ la salida (el de Fogón 1, 0097)   | COMPROBADO ([precios de Anthropic](https://platform.claude.com/docs/en/about-claude/pricing))                                                                                                |
-| **Modelo grande**             | Claude Sonnet 5.5: 2 $, 0,20 $ y 10 $                                                                                  | COMPROBADO. **Qué modelo es «el grande» no está decidido**: es de Richi, con la prueba final (M27)                                                                                           |
+| **Modelo grande**             | Claude Sonnet 5.5: 2 $, 0,10 $ y 10 $                                                                                  | COMPROBADO. **Qué modelo es «el grande» no está decidido**: es de Richi, con la prueba final (M27)                                                                                           |
 | **El más caro que se usaría** | Claude Opus 5.5: 4 $, 0,20 $ y 20 $                                                                                    | COMPROBADO. Está en la tabla para ver el techo                                                                                                                                               |
 | **Tokens de un crédito**      | 6.000 cacheados (el resumen del local), 1.500 nuevos y 400 de respuesta                                                | **SUPUESTO**. Es la cifra que más mueve la cuenta                                                                                                                                            |
 | **Uso normal**                | Un local gasta el 40 % de sus créditos; en Pro, el 30 % de ellos va al modelo grande                                   | **SUPUESTO**                                                                                                                                                                                 |
@@ -41,7 +41,7 @@
 | Modelo            | Por crédito | Los 100 de Esencial | Los 500 de Pro |
 | ----------------- | ----------- | ------------------- | -------------- |
 | Claude Haiku 5.5  | 0,04 cént.  | 0,04 €              | 0,18 €         |
-| Claude Sonnet 5.5 | 0,74 cént.  | 0,74 €              | 3,69 €         |
+| Claude Sonnet 5.5 | 0,68 cént.  | 0,68 €              | 3,42 €         |
 | Claude Opus 5.5   | 1,37 cént.  | 1,37 €              | 6,84 €         |
 
 **Nunca más de 1,65 € de IA por local y mes**: el servidor corta antes de pasarse, use el modelo que use.
@@ -63,13 +63,13 @@ En las cuentas de abajo, el de 10 clientes, más las facturas que pasen de 3.000
 | ---------------------------------------------------- | --------------- | ------ | --------------------------- | ------ | --------- | ----------- | ------------------ |
 | Esencial · uso normal                                | 39,00 €         | 0,01 € | 1,85 €                      | 1,29 € | —         | **3,15 €**  | **35,85 € · 92 %** |
 | Esencial · gasta todos sus créditos                  | 39,00 €         | 0,04 € | 1,85 €                      | 1,90 € | —         | **3,79 €**  | **35,21 € · 90 %** |
-| Pro sin TPV · uso normal                             | 69,00 €         | 0,49 € | 1,85 €                      | 2,09 € | —         | **4,43 €**  | **64,57 € · 94 %** |
+| Pro sin TPV · uso normal                             | 69,00 €         | 0,46 € | 1,85 €                      | 2,09 € | —         | **4,40 €**  | **64,60 € · 94 %** |
 | Pro sin TPV · gasta todos sus créditos               | 69,00 €         | 1,65 € | 1,85 €                      | 3,17 € | —         | **6,67 €**  | **62,33 € · 90 %** |
-| Pro con TPV · restaurante de carta, uso normal       | 69,00 €         | 0,49 € | 1,85 €                      | 2,09 € | 3,29 €    | **7,72 €**  | **61,28 € · 89 %** |
-| Pro con TPV · bar de tapas, uso normal               | 69,00 €         | 0,49 € | 1,85 €                      | 2,09 € | 12,29 €   | **16,72 €** | **52,28 € · 76 %** |
+| Pro con TPV · restaurante de carta, uso normal       | 69,00 €         | 0,46 € | 1,85 €                      | 2,09 € | 3,29 €    | **7,69 €**  | **61,31 € · 89 %** |
+| Pro con TPV · bar de tapas, uso normal               | 69,00 €         | 0,46 € | 1,85 €                      | 2,09 € | 12,29 €   | **16,69 €** | **52,31 € · 76 %** |
 | Pro con TPV · bar muy ocupado, todos sus créditos    | 69,00 €         | 1,65 € | 1,85 €                      | 3,17 € | 27,29 €   | **33,96 €** | **35,04 € · 51 %** |
-| Pay con TPV · bar de tapas, uso normal               | 79,00 €         | 0,49 € | 1,85 €                      | 2,35 € | 12,29 €   | **16,99 €** | **62,01 € · 78 %** |
-| Pro con TPV en un grupo de 3 · por local, uso normal | 65,55 €         | 0,49 € | 1,85 €                      | 1,99 € | 3,29 €    | **7,63 €**  | **57,92 € · 88 %** |
+| Pay con TPV · bar de tapas, uso normal               | 79,00 €         | 0,46 € | 1,85 €                      | 2,35 € | 12,29 €   | **16,96 €** | **62,04 € · 79 %** |
+| Pro con TPV en un grupo de 3 · por local, uso normal | 65,55 €         | 0,46 € | 1,85 €                      | 1,99 € | 3,29 €    | **7,60 €**  | **57,95 € · 88 %** |
 
 ### Lo fijo de cada mes
 
@@ -103,9 +103,9 @@ Con 600,00 € fijos al mes, uso normal, sin TPV y **sin el IVA, que no es ingre
 | Clientes                           | Ingreso sin IVA | Margen    | Resultado      |
 | ---------------------------------- | --------------- | --------- | -------------- |
 | 10 Esencial                        | 390,00 €        | 358,47 €  | **−241,53 €**  |
-| 15 mixtos (9 Esencial + 6 Pro)     | 765,00 €        | 710,04 €  | **+110,04 €**  |
-| 50 mixtos (30 Esencial + 20 Pro)   | 2550,00 €       | 2366,79 € | **+1766,79 €** |
-| 200 mixtos (120 Esencial + 80 Pro) | 10200,00 €      | 9467,15 € | **+8867,15 €** |
+| 15 mixtos (9 Esencial + 6 Pro)     | 765,00 €        | 710,23 €  | **+110,23 €**  |
+| 50 mixtos (30 Esencial + 20 Pro)   | 2550,00 €       | 2367,43 € | **+1767,43 €** |
+| 200 mixtos (120 Esencial + 80 Pro) | 10200,00 €      | 9469,74 € | **+8869,74 €** |
 
 <!-- coste:fin -->
 

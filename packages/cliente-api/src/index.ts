@@ -1,4 +1,4 @@
-import { ERRORES } from '@estook/dominio';
+import { ERRORES, ESTOOK_NO_RESPONDE } from '@estook/dominio';
 import {
   CABECERA_CORRELACION,
   CONSULTAS_POR_LOTE,
@@ -197,6 +197,12 @@ export const CABECERA_REGION_DE_LA_BASE = 'x-estook-region';
  */
 const ERROR_SIN_RED: ErrorDeLaApi = ERRORES.sin_conexion;
 
+/**
+ * **Lo que contesta lo que hay delante de Estook cuando Estook está caído** (0219). Hay internet, pero
+ * nadie nuestro ha contestado: se hace lo mismo que sin conexión, y el TPV sigue solo.
+ */
+const CAIDO_POR_DELANTE = new Set([502, 503, 504]);
+
 export function crearCliente(opciones: OpcionesDelCliente): ClienteApi {
   const pedir = opciones.pedir ?? fetch;
   const raiz = opciones.base.replace(/\/+$/, '');
@@ -302,6 +308,11 @@ export function crearCliente(opciones: OpcionesDelCliente): ClienteApi {
     if (devuelto === null && corte?.signal.aborted === true) {
       opciones.registro?.aviso('la API ha tardado demasiado', { camino });
       return { ok: false, error: ERROR_SIN_RED, correlacionId };
+    }
+
+    if (CAIDO_POR_DELANTE.has(respuesta.status) && devuelto?.error?.quePasa === undefined) {
+      opciones.registro?.aviso('Estook no responde', { camino, estado: respuesta.status });
+      return { ok: false, error: ESTOOK_NO_RESPONDE, correlacionId };
     }
 
     if (!respuesta.ok || devuelto?.error) {

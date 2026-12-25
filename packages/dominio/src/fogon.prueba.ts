@@ -96,6 +96,17 @@ describe('lo que cuesta buscar en internet', () => {
   });
 });
 
+describe('lo que cuesta un documento muy largo', () => {
+  it('con más de 100.000 tokens, Haiku cuesta cinco veces más, y el tope lo cuenta', () => {
+    const lee = (entrada: number, cacheLeidos = 0) =>
+      costeEnMicroEuros('claude-haiku-5-5', { entrada, cacheLeidos, cacheEscritos: 0, salida: 0 });
+    expect(lee(100_000)).toBe(9_000);
+    expect(lee(200_000)).toBe(90_000);
+    // Cuenta todo lo mandado, también lo cacheado: 50.000 a 0,50 $ y 60.000 a 0,05 $.
+    expect(lee(50_000, 60_000)).toBe(25_200);
+  });
+});
+
 describe('el aviso de la revisión', () => {
   it('con una cosa, la dice entera', () => {
     expect(avisoDeLaRevision(['«Huevo L» y «Huevos L» parecen el mismo producto.'])).toEqual({

@@ -27,3 +27,4 @@ export {
 
 export { crearRegistro } from './registro.ts';
 export type { Registro, Linea, Nivel, OpcionesDeRegistro } from './registro.ts';
+export { sinDatosPersonales } from './sin-datos-personales.ts';

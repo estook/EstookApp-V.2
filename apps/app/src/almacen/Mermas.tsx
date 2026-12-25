@@ -7,6 +7,7 @@ import {
   NOMBRE_DE_LA_PARTIDA,
   PARTIDAS_DE_MERMA,
   QUE_ES_CADA_PARTIDA,
+  celdaDeCsv,
 } from '@estook/dominio';
 import {
   Aviso,
@@ -561,13 +562,6 @@ function descargarCsv(datos: MisMermas, conPrecios: boolean) {
     ...(conPrecios ? ['Valor en euros'] : []),
   ];
 
-  const celda = (valor: string | number | null) => {
-    const texto = valor === null ? '' : String(valor);
-    // Las comillas se doblan y el campo se entrecomilla si lleva separador,
-    // comillas o un salto de línea. Es todo lo que un CSV necesita.
-    return /[";\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
-  };
-
   const filas = datos.mermas.map((m) => [
     m.fechaOperativa,
     new Date(m.ocurrioEn).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
@@ -583,7 +577,7 @@ function descargarCsv(datos: MisMermas, conPrecios: boolean) {
     ...(conPrecios ? [((m.valorCentimos ?? 0) / 100).toFixed(2).replace('.', ',')] : []),
   ]);
 
-  const csv = [cabecera, ...filas].map((fila) => fila.map(celda).join(';')).join('\r\n');
+  const csv = [cabecera, ...filas].map((fila) => fila.map(celdaDeCsv).join(';')).join('\r\n');
   const fichero = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
 
   const enlace = document.createElement('a');

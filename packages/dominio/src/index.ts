@@ -169,7 +169,7 @@ export {
 } from './textos.ts';
 
 // ── M2 · errores · que ha pasado, que se puede hacer y con que boton ──────────
-export { ERRORES, errorDeEstook, comoFrase } from './errores.ts';
+export { ERRORES, ESTOOK_NO_RESPONDE, errorDeEstook, comoFrase } from './errores.ts';
 export type { ErrorDeEstook, CodigoDeError } from './errores.ts';
 
 // ── M2 · recalculo · precio, elaboracion, plato, margen, aviso ────────────────

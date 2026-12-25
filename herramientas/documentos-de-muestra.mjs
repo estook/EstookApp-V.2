@@ -93,6 +93,7 @@ const muestras = [
           pausas: '30 min',
           trabajado: '6 h 36 min',
           desde: 'Móvil, a 12 m',
+          aMano: null,
           correccion: null,
         },
         {
@@ -103,6 +104,7 @@ const muestras = [
           pausas: '—',
           trabajado: '4 h 30 min',
           desde: 'Aparato del local',
+          aMano: null,
           correccion: {
             veces: 1,
             original: '20:00 – sin salida',
@@ -118,6 +120,7 @@ const muestras = [
           pausas: '—',
           trabajado: '3 h 58 min',
           desde: 'Aparato del local',
+          aMano: null,
           correccion: null,
         },
       ],

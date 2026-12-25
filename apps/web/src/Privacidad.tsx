@@ -85,7 +85,10 @@ export function Privacidad() {
         <Lista>
           <li>Supabase: la base de datos y el servidor, alojados en la Unión Europea.</li>
           <li>Resend: el envío de correos, como el código para crear tu cuenta.</li>
-          <li>Google: entrar con tu cuenta de Google, si lo eliges.</li>
+          <li>
+            Google: entrar con tu cuenta de Google, si lo eliges, y la ficha de tu local en Google
+            Maps, si la buscas.
+          </li>
           <li>
             Stripe: el pago de la suscripción. Tu tarjeta la guarda Stripe, nunca Estook; nosotros
             solo sabemos su marca y sus cuatro últimas cifras, para enseñártelas.
@@ -96,7 +99,19 @@ export function Privacidad() {
             negocio como exige la ley. Estook no guarda esos datos ni los documentos: solo en qué
             punto está y las cuatro últimas cifras de la cuenta.
           </li>
-          <li>Sentry: el registro de errores de la aplicación.</li>
+          <li>
+            Verifacti: el registro de los tickets y las facturas en Hacienda, si cobras con Estook
+            TPV.
+          </li>
+          <li>
+            Uber Eats y Glovo: los pedidos y la carta, si conectas tu tienda. De cada pedido nos
+            llega el nombre de quien lo pide y, si lo reparte el local, su teléfono y su dirección.
+          </li>
+          <li>Cloudflare: hacer los documentos en PDF. No se queda con ninguno.</li>
+          <li>
+            Sentry: el registro de errores de la aplicación, sin tu nombre, tu correo ni tu
+            dirección IP.
+          </li>
           <li>GitHub: la publicación de esta web y de la aplicación.</li>
           <li>
             Formspree: el formulario de Contacto de esta web. Recibe lo que escribes en él (tu

@@ -219,6 +219,46 @@ test('sin internet se sigue: abrir la mesa, pedir, mandar, bloquear y entrar; al
   expect(mesa.platos[0]?.estado).not.toBe('sin_mandar');
 });
 
+/**
+ * **Hay internet, y lo caído es Estook** (0219): delante contesta un 503 que no es nuestro, o la API dice
+ * que su base no contesta. Antes cada cosa salía en rojo y nada se guardaba; ahora se sigue igual.
+ */
+test('si se cae Estook y no internet, el TPV sigue solo y al volver sube una vez (0219)', async ({
+  page,
+  request,
+}, info) => {
+  test.slow();
+  const { guardado, entrarPorLaApi } = await unBarConLaCajaAbierta(
+    page,
+    request,
+    info,
+    'estook-caido',
+  );
+  await page.route(`${API}/**`, (ruta) =>
+    ruta.fulfill({
+      status: 503,
+      headers: { 'access-control-allow-origin': '*' },
+      contentType: 'text/html',
+      body: '<h1>Service Unavailable</h1>',
+    }),
+  );
+  await abrirPedirYMandar(page);
+  await expect(page.getByText(/· 3 por subir$/).locator('visible=true')).toBeVisible();
+  const cuentaId = /mesa\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? '';
+
+  await page.unroute(`${API}/**`);
+  await expect.poll(() => guardado('estook.tpv.por-subir'), { timeout: 60_000 }).toBe('');
+  const respuesta = await request.get(`${API}/v1/consultas/la_mesa?cuenta_id=${cuentaId}`, {
+    headers: { authorization: `Bearer ${await entrarPorLaApi('comprobar')}` },
+  });
+  const { datos: mesa } = (await respuesta.json()) as {
+    datos: { platos: { nombre: string; cantidad: number; estado: string }[] };
+  };
+  expect(mesa.platos).toHaveLength(1);
+  expect(mesa.platos[0]).toMatchObject({ nombre: 'Croquetas', cantidad: 2 });
+  expect(mesa.platos[0]?.estado).not.toBe('sin_mandar');
+});
+
 test('la misma mesa, abierta en otro aparato mientras este no tenía internet: lo de los dos acaba en ella (0216)', async ({
   page,
   request,

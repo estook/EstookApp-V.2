@@ -96,12 +96,24 @@ describe('el registro de jornada', () => {
         pausas: '—',
         trabajado: '4 h 30 min',
         desde: 'Aparato del local',
+        aMano: null,
         correccion: {
           veces: 1,
           original: '20:00 – sin salida',
           motivo: 'Se fue sin fichar la salida',
           quienYCuando: 'Carla Soto, el 26 de septiembre',
         },
+      },
+      {
+        persona: 'Sara P.',
+        fecha: 'sáb 26 sep',
+        entrada: '12:00',
+        salida: '16:00',
+        pausas: '—',
+        trabajado: '4 h',
+        desde: 'Apuntado a mano',
+        aMano: { quien: 'Rosa <Gil>', motivo: 'Se dejó el móvil en casa' },
+        correccion: null,
       },
     ],
     totales: [{ persona: 'Omar S.', dias: 1, trabajado: '4 h 30 min' }],
@@ -113,6 +125,11 @@ describe('el registro de jornada', () => {
     expect(pagina).toContain('Corregido');
     expect(pagina).toContain('Antes: 20:00 – sin salida');
     expect(pagina).toContain('Carla Soto, el 26 de septiembre');
+  });
+
+  it('lo que apuntó otro por ella dice quién y por qué, sin colar código (0219)', () => {
+    expect(pagina).toContain('Apuntado a mano');
+    expect(pagina).toContain('Lo apuntó Rosa &lt;Gil&gt; · Se dejó el móvil en casa');
   });
 
   it('lleva la huella de la hoja de cálculo, y va apaisado', () => {

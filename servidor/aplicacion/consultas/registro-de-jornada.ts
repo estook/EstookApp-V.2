@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { TURNO_SOSPECHOSO_DESDE } from '@estook/dominio';
+import { TURNO_SOSPECHOSO_DESDE, celdaDeCsv } from '@estook/dominio';
 import { documentoDelRegistro, type FilaDelRegistro } from '@estook/documentos';
 import { elLocalDeLaSesion } from '../alta.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
@@ -69,6 +69,11 @@ interface FilaDeLaBase {
   salio_original: string | null;
   motivo: string | null;
   quien: string | null;
+  /** Quien lo apuntó por la persona, y por qué: no lo fichó ella (0219). */
+  apuntado_por: string | null;
+  motivo_a_mano: string | null;
+  /** La hora la puso el aparato, porque no había internet. */
+  sin_internet: boolean;
   corregido_en: string | null;
 }
 
@@ -87,6 +92,11 @@ interface FilaLeida {
   salio_original: Date | null;
   motivo: string | null;
   quien: string | null;
+  /** Quien lo apuntó por la persona, y por qué: no lo fichó ella (0219). */
+  apuntado_por: string | null;
+  motivo_a_mano: string | null;
+  /** La hora la puso el aparato, porque no había internet. */
+  sin_internet: boolean;
   corregido_en: Date | null;
 }
 
@@ -117,9 +127,14 @@ async function leerElRegistro(
            to_char(primera.entro_antes, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as entro_original,
            to_char(primera.salio_antes, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as salio_original,
            ultima.motivo, ultima.quien,
+           case when f.motivo_a_mano is null then null
+                else coalesce(trim(m.nombre || ' ' || coalesce(m.apellidos, '')), 'Alguien') end as apuntado_por,
+           f.motivo_a_mano,
+           f.entro_sin_conexion or f.salio_sin_conexion as sin_internet,
            to_char(ultima.corregido_en, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as corregido_en
       from estook.fichaje f
       join estook.persona p on p.id = f.persona_id
+      left join estook.persona m on m.id = f.apuntado_por
       left join lateral (
         select c.entro_antes, c.salio_antes
           from estook.correccion_de_fichaje c
@@ -201,6 +216,12 @@ const POR_QUE_SIN_UBICACION: Readonly<Record<string, string>> = {
 };
 
 function desdeDonde(f: FilaLeida): string {
+  // Decía «Móvil, sin ubicación» de uno que nadie fichó (0219): en el papel de la Inspección no puede ir.
+  if (f.apuntado_por !== null) return 'Apuntado a mano';
+  return `${elAparato(f)}${f.sin_internet ? ', sin internet' : ''}`;
+}
+
+function elAparato(f: FilaLeida): string {
   if (f.sin_donde === 'aparato_del_local') return 'Aparato del local';
   if (f.metros !== null) return `Móvil, a ${String(f.metros)} m`;
   if (f.sin_donde !== null)
@@ -210,12 +231,6 @@ function desdeDonde(f: FilaLeida): string {
 
 function minutosDe(segundos: string): number {
   return Math.floor(Number(segundos) / 60);
-}
-
-/** Una celda de la hoja: entre comillas si lleva punto y coma, comillas o saltos. */
-function celda(valor: string | number): string {
-  const texto = String(valor);
-  return /[";\n\r]/.test(texto) ? `"${texto.replaceAll('"', '""')}"` : texto;
 }
 
 /**
@@ -237,6 +252,8 @@ export function laHoja(filas: readonly FilaLeida[], zona: string): string {
     'Motivo de la última corrección',
     'Corregido por',
     'Corregido el',
+    'Apuntado a mano por',
+    'Por qué se apuntó',
   ];
   const lineas = filas.map((f) =>
     [
@@ -259,8 +276,10 @@ export function laHoja(filas: readonly FilaLeida[], zona: string): string {
       f.corregido_en === null
         ? ''
         : `${diaDelLocal(f.corregido_en, zona)} ${hora(f.corregido_en, zona)}`,
+      f.apuntado_por ?? '',
+      f.motivo_a_mano ?? '',
     ]
-      .map(celda)
+      .map(celdaDeCsv)
       .join(';'),
   );
   // Con BOM y saltos de Windows: así Excel abre las tildes bien a la primera.
@@ -325,6 +344,8 @@ export const registroDeJornada = consulta<EntradaRegistroDeJornada, ElRegistro>(
       pausas: enHorasYMinutos(minutosDe(f.pausas)),
       trabajado: enHorasYMinutos(minutosDe(f.segundos)),
       desde: desdeDonde(f),
+      aMano:
+        f.apuntado_por === null ? null : { quien: f.apuntado_por, motivo: f.motivo_a_mano ?? '' },
       correccion:
         f.correcciones === 0 || f.entro_original === null
           ? null

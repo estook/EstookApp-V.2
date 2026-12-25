@@ -49,6 +49,7 @@ const INDICE = [
   { destino: '/privacidad/', texto: 'Privacidad', de: 'privacidad' },
   { destino: '/condiciones/', texto: 'Condiciones de uso', de: 'condiciones' },
   { destino: '/privacidad/#cookies', texto: 'Cookies', de: null },
+  { destino: '/licencias/', texto: 'Licencias', de: 'licencias' },
 ] as const;
 
 /** El identificador de un apartado, sacado de su título: «Quiénes somos» → `quienes-somos`. */
@@ -68,10 +69,13 @@ function idDelApartado(titulo: string): string {
 export function PaginaLegal({
   titulo,
   pagina,
+  fecha = `Versión del ${VERSION_DE_LOS_TEXTOS}`,
   children,
 }: {
   readonly titulo: string;
-  readonly pagina: 'privacidad' | 'condiciones';
+  readonly pagina: 'privacidad' | 'condiciones' | 'licencias';
+  /** Lo que va debajo del título; en los textos legales, su versión. */
+  readonly fecha?: string;
   readonly children: ReactNode;
 }) {
   return (
@@ -79,7 +83,7 @@ export function PaginaLegal({
       <header className="pagina-cabeza envoltura legal-cabeza">
         <span className="antetitulo">Legal</span>
         <h1 className="grande">{titulo}</h1>
-        <p className="fecha">Versión del {VERSION_DE_LOS_TEXTOS}</p>
+        <p className="fecha">{fecha}</p>
       </header>
       <section className="seccion legal-seccion" aria-label="Textos legales">
         <div className="envoltura legal">

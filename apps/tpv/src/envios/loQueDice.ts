@@ -1,4 +1,5 @@
 import { elPase } from '../logica/laCuenta.ts';
+import { segunLoQueFalla } from '../sinInternet/laConexion.ts';
 import type { ComoAcabo } from './elMensajero.ts';
 import type { Envio } from './losEnvios.ts';
 
@@ -47,8 +48,8 @@ export function loQueDiceAlMandar(como: ComoAcabo): string | null {
       return loQueSeMando(como.datos as LoMandado);
     case 'guardado':
       return como.porLaCaja
-        ? 'Sin internet: la cocina ya lo tiene, por la caja'
-        : 'Guardado en este aparato: la cocina lo recibe al volver internet';
+        ? segunLoQueFalla('Sin internet: la cocina ya lo tiene, por la caja')
+        : segunLoQueFalla('Guardado en este aparato: la cocina lo recibe al volver internet');
     case 'no_llego':
       return null;
   }
@@ -60,8 +61,10 @@ export function loQueDiceAlMarchar(pase: number, como: ComoAcabo): string | null
       return `Marchado ${elPase(pase)}: la cocina ya lo tiene`;
     case 'guardado':
       return como.porLaCaja
-        ? `Sin internet: marchado ${elPase(pase)}, la cocina ya lo tiene por la caja`
-        : `Guardado: ${elPase(pase)} se marcha al volver internet`;
+        ? segunLoQueFalla(
+            `Sin internet: marchado ${elPase(pase)}, la cocina ya lo tiene por la caja`,
+          )
+        : segunLoQueFalla(`Guardado: ${elPase(pase)} se marcha al volver internet`);
     case 'no_llego':
       return null;
   }

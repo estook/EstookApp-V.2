@@ -8,7 +8,7 @@ import { usarComoVa, usarLaCaja } from '../ganchos/usarLaCaja.ts';
 import { irAlPlano } from '../navegar.ts';
 import { AvisoDeLaCaja } from './AbrirCaja.tsx';
 import { eurosConSimbolo, laHora } from '../logica/texto.ts';
-import { estamosSinInternet } from '../sinInternet/laConexion.ts';
+import { estamosSinInternet, segunLoQueFalla } from '../sinInternet/laConexion.ts';
 import { RenglonDeLaCaja } from './CerrarCaja.tsx';
 import type { UnMovimiento } from './tipos.ts';
 
@@ -40,7 +40,9 @@ export function ComoVa() {
   async function imprimir() {
     setFallo(null);
     if (estamosSinInternet()) {
-      setImpreso('Sin internet. Imprímelo cuando vuelva: saldrá con todo lo cobrado.');
+      setImpreso(
+        segunLoQueFalla('Sin internet. Imprímelo cuando vuelva: saldrá con todo lo cobrado.'),
+      );
       return;
     }
     const r = await cliente.ejecutar<{ impreso: boolean }>('imprimir_como_va', {});

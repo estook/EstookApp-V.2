@@ -1,5 +1,6 @@
 import { centimos, enEuros } from './dinero.ts';
 import type { DeUnMenu } from './fiscal/iva-de-cada-linea.ts';
+import { comoSeDiceLoConsumido, loQueSumaLoConsumido, type LoConsumido } from './lo-consumido.ts';
 import { NOMBRE_CORTO_DEL_ALERGENO, type Alergeno } from './referencia.ts';
 import { elNombreDelPase } from './sala.ts';
 
@@ -698,6 +699,8 @@ export interface ElTicketQueSeImprime {
    * ticket, para el QR, y el código como se lee. Sin ella, «Pídela en la barra».
    */
   readonly pideTuFactura?: { readonly direccion: string; readonly codigo: string } | undefined;
+  /** **Lo consumido en la mesa** (0220), si el ticket no dice platos. Uno de antes no lo tiene. */
+  readonly consumido?: LoConsumido | undefined;
 }
 
 const MARCA_DE_PRUEBAS = texto(` ${PRUEBA_SIN_VALIDEZ} `, { alinear: 'centro', negativo: true });
@@ -782,6 +785,43 @@ function impuestosEnPapel(impuestos: readonly ImpuestoDelTicket[]): PiezaDelPape
 }
 
 /**
+ * **Lo consumido en la mesa** (0220), debajo de un ticket que no dice platos. Con su título, el aviso de que
+ * es lo de todos y su suma, que no se llama «total»: el del ticket es el de arriba. Son las piezas de
+ * siempre: una caja sin actualizar lo imprime igual.
+ */
+function loConsumidoEnPapel(
+  lo: LoConsumido | undefined,
+  lineas: readonly LineaDelTicket[],
+): PiezaDelPapel[] {
+  if (lo === undefined) return [];
+  const dice = comoSeDiceLoConsumido(
+    lo,
+    lineas.some((l) => l.sinDescuentoCentimos !== undefined),
+  );
+  return [
+    texto(dice.titulo.toUpperCase(), { alinear: 'centro', negrita: true }),
+    texto(dice.aviso, { alinear: 'centro' }),
+    { tipo: 'hueco', lineas: 1 },
+    ...lo.platos.map((p): PiezaDelPapel => {
+      const nombre = `${p.deMenu === true ? '  · ' : ''}${String(p.cantidad)} ${p.nombre}`;
+      return p.deMenu === true && p.importeCentimos === 0
+        ? texto(nombre)
+        : {
+            tipo: 'dos_columnas',
+            izquierda: nombre,
+            derecha: importeEnElPapel(p.importeCentimos),
+          };
+    }),
+    {
+      tipo: 'dos_columnas',
+      izquierda: dice.suma,
+      derecha: importeEnElPapel(loQueSumaLoConsumido(lo)),
+    },
+    RAYA,
+  ];
+}
+
+/**
  * **El ticket** (factura simplificada, F2; Anexo 4.6 y 4.7): **el QR tributario primero**, con
  * «QR tributario:» encima y «VERI*FACTU» debajo (Orden HAC/1177/2024, art. 21); después quién lo
  * emite, el número, la fecha, lo vendido, el total y el impuesto incluido. Fuera de VERI*FACTU,
@@ -830,6 +870,7 @@ export function elTicketEnPapel(t: ElTicketQueSeImprime): PapelCompuesto {
   });
   piezas.push(...impuestosEnPapel(t.impuestos));
   piezas.push(RAYA);
+  piezas.push(...loConsumidoEnPapel(t.consumido, t.lineas));
   // Una devolución no se canjea por una factura: no se invita a pedirla.
   if (t.rectifica === undefined) {
     if (t.pideTuFactura === undefined) {
@@ -964,6 +1005,8 @@ export interface ElJustificanteQueSeImprime {
   /** Con efectivo, la impresora abre el cajón (Anexo 10.6). */
   readonly abreElCajon?: boolean;
   readonly copia?: boolean;
+  /** Lo consumido en la mesa (0220), como en el ticket. */
+  readonly consumido?: LoConsumido | undefined;
 }
 
 /**
@@ -994,6 +1037,7 @@ export function elJustificanteEnPapel(j: ElJustificanteQueSeImprime): PapelCompu
   });
   piezas.push(...impuestosEnPapel(j.impuestos ?? []));
   piezas.push(RAYA);
+  piezas.push(...loConsumidoEnPapel(j.consumido, j.lineas));
   piezas.push(
     texto(
       j.sinInternet === true

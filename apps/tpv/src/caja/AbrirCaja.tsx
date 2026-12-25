@@ -198,6 +198,8 @@ export function AbrirCaja({
   // **Abrir caja, de cristal y sin bajar** (Richi, 6-dic: «sigue con el aspecto de antes y hay que
   // bajar para ver el botón»): al contar, el recuento a la izquierda y, a la derecha, lo que hay, lo
   // de la última vez y el botón, siempre a la vista. Lo que hace es lo mismo.
+  // **Uno al lado del otro si caben donde está, no según la pantalla** (0220): en la ventana de cobrar lo
+  // que dejó un comandero, con el monitor grande y la ventana estrecha, se montaban uno encima del otro.
   const loDeLaUltimaVez =
     ultima === null ? null : (
       <div className="flex flex-col gap-[2px]">
@@ -244,7 +246,7 @@ export function AbrirCaja({
   }
 
   return (
-    <div className="flex flex-col gap-e4">
+    <div className="@container flex flex-col gap-e4">
       {ultima === null && (
         <div>
           <h2 className="letra-[22px] font-extrabold tracking-[-0.01em]">¿Con cuánto empiezas?</h2>
@@ -254,13 +256,13 @@ export function AbrirCaja({
           </p>
         </div>
       )}
-      <div className="grid grid-cols-1 items-start gap-e4 lg:grid-cols-[minmax(0,1fr)_17rem]">
+      <div className="grid grid-cols-1 items-start gap-e4 @[40rem]:grid-cols-[minmax(0,1fr)_17rem]">
         <ContarOEscribir
           valor={loContado}
           alCambiar={setLoContado}
           sePuedeEscribir={c.ajustes.contarEscribiendo === true}
         />
-        <aside className="vidrio flex flex-col gap-e3 rounded-[22px] p-e4 lg:sticky lg:top-e3 lg:mt-[1.3rem]">
+        <aside className="vidrio flex flex-col gap-e3 rounded-[22px] p-e4 @[40rem]:sticky @[40rem]:top-e3 @[40rem]:mt-[1.3rem]">
           {loDeLaUltimaVez}
           <div
             className={[

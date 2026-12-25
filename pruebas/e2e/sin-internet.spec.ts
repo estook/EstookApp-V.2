@@ -134,7 +134,7 @@ async function unBarConLaCajaAbierta(
 }
 
 /** Abre la mesa 1, pide dos croquetas y las manda. */
-async function abrirPedirYMandar(page: Page) {
+async function abrirPedirYMandar(page: Page, vuelve: 'internet' | 'Estook' = 'internet') {
   await page.getByRole('button', { name: /^Mesa 1: Libre/ }).click();
   await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
   await page.getByRole('button', { name: /^Por pases/ }).click();
@@ -144,7 +144,7 @@ async function abrirPedirYMandar(page: Page) {
   await page.getByRole('button', { name: /^Mandar \d/ }).click();
   await expect(
     page
-      .getByText('Guardado en este aparato: la cocina lo recibe al volver internet')
+      .getByText(`Guardado en este aparato: la cocina lo recibe al volver ${vuelve}`)
       .locator('visible=true'),
   ).toBeVisible({ timeout: 15_000 });
 }
@@ -242,8 +242,22 @@ test('si se cae Estook y no internet, el TPV sigue solo y al volver sube una vez
       body: '<h1>Service Unavailable</h1>',
     }),
   );
-  await abrirPedirYMandar(page);
-  await expect(page.getByText(/· 3 por subir$/).locator('visible=true')).toBeVisible();
+  await abrirPedirYMandar(page, 'Estook');
+  // **Y dice que es Estook, no internet** (0220): nadie apaga el router. Sin caja de centro, la cocina
+  // aún no lo recibe.
+  await expect(
+    page
+      .getByText(
+        'Estook no responde. Todo se guarda y se sube después, pero la cocina aún no lo recibe · 3 por subir',
+      )
+      .locator('visible=true'),
+  ).toBeVisible();
+  // Si entonces se va también el internet del local, el aviso es el de siempre.
+  await page.context().setOffline(true);
+  await expect(
+    page.getByText(/^Sin conexión\. Se guarda aquí.*· 3 por subir$/).locator('visible=true'),
+  ).toBeVisible();
+  await page.context().setOffline(false);
   const cuentaId = /mesa\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? '';
 
   await page.unroute(`${API}/**`);

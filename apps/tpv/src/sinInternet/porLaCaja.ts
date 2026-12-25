@@ -1,6 +1,7 @@
 import { cifrarElPin } from '@estook/cliente-api/pin-cifrado';
 import type { ElAparatoPorDentro, YoEnElTpv } from '../datos/tipos.ts';
 import { anadirALaCola } from './laCola.ts';
+import { segunLoQueFalla } from './laConexion.ts';
 import type { LoQueDiceLaCaja, QuienEsParaLaCaja } from './laCaja.ts';
 
 /**
@@ -69,13 +70,15 @@ export function porQueNoEntra(
       };
     case 'no_llega':
       return {
-        titulo: 'Sin internet y sin llegar a la caja no se puede comprobar ese PIN.',
+        titulo: segunLoQueFalla(
+          'Sin internet y sin llegar a la caja no se puede comprobar ese PIN.',
+        ),
         frase:
           'Aquí solo entra quien ya entró hoy en este aparato. Usa la caja o espera a que vuelva.',
       };
     case 'sin_caja':
       return {
-        titulo: 'Sin conexión no se puede comprobar ese PIN.',
+        titulo: segunLoQueFalla('Sin conexión no se puede comprobar ese PIN.'),
         frase:
           'Aquí solo entra quien ya entró hoy en este aparato. Usa la caja o espera a que vuelva.',
       };

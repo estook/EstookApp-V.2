@@ -168,6 +168,22 @@ describe('el cobro, con las mismas reglas que Estook', () => {
     ]);
   });
 
+  it('a partes, el justificante lleva debajo lo consumido en la mesa (0220); con platos, no', () => {
+    const parte = armar({ que: 'parte', parte: 1, de: 2 }, 2375);
+    expect(parte.lo.consumido).toEqual({
+      donde: 'mesa',
+      platos: [
+        { cantidad: 2, nombre: 'Croquetas', importeCentimos: 1800 },
+        { cantidad: 1, nombre: 'Lubina a la brasa', importeCentimos: 2400 },
+        { cantidad: 2, nombre: 'Caña', importeCentimos: 550 },
+      ],
+    });
+    // Lo que se cobra y lo que sube a Estook, igual que antes: la lista solo es para el papel.
+    expect(parte.lo.totalCentimos).toBe(2375);
+    expect(JSON.stringify(parte.entrada)).not.toContain('Lubina');
+    expect(armar({ que: 'toda' }, 4750).lo.consumido).toBeUndefined();
+  });
+
   it('la mesa con lo pedido y lo cobrado sin internet: se cobra lo que queda de verdad', () => {
     const pedido: CosaPorSubir = {
       id: 'p1',

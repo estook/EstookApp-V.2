@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { lasLicenciasDeLoQueUsamos } from '../../herramientas/licencias.ts';
 import { laPoliticaDeSeguridad } from '../../herramientas/politica-de-seguridad.ts';
 
 /**
@@ -32,6 +33,8 @@ export default defineConfig(({ mode }) => {
         direccionDeLaApi: variables['VITE_API_URL'] ?? '',
         enDesarrollo: mode !== 'production',
       }),
+      // Los autores y las licencias de lo que se usa, leídos al construir (0220).
+      lasLicenciasDeLoQueUsamos(RAIZ),
     ],
     build: {
       outDir: 'dist',
@@ -47,6 +50,7 @@ export default defineConfig(({ mode }) => {
           contacto: fileURLToPath(new URL('./contacto/index.html', import.meta.url)),
           privacidad: fileURLToPath(new URL('./privacidad/index.html', import.meta.url)),
           condiciones: fileURLToPath(new URL('./condiciones/index.html', import.meta.url)),
+          licencias: fileURLToPath(new URL('./licencias/index.html', import.meta.url)),
         },
       },
       // El presupuesto de B7 se comprueba aparte, en herramientas/presupuesto-tamano.mjs

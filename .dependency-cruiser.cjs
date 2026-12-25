@@ -150,7 +150,11 @@ module.exports = {
         // `?url`, y dependency-cruiser no sabe resolver una consulta dentro del mapa de
         // `exports` de `zxing-wasm`, que sí está declarado en `apps/app`. Es ese
         // fichero y solo ese: cualquier otro sin declarar sigue saltando.
-        pathNot: '^(apps|packages|servidor)/|^zxing-wasm/reader/zxing_reader\\.wasm\\?url$',
+        //
+        // Y las licencias de lo que usamos (0220): no es un paquete, lo calcula Vite al
+        // construir la web (`herramientas/licencias.ts`).
+        pathNot:
+          '^(apps|packages|servidor)/|^zxing-wasm/reader/zxing_reader\\.wasm\\?url$|^virtual:licencias$',
       },
     },
   ],

@@ -11,6 +11,7 @@ import {
 } from '@estook/iconos';
 import type { ElAparatoPorDentro } from '../datos/tipos.ts';
 import { Avatar } from '../inicio/Avatar.tsx';
+import { segunLoQueFalla, type LoQueFalla } from '../sinInternet/laConexion.ts';
 
 /**
  * **La entrada, de un vistazo** (el rediseño del TPV de cristal, 0162, entrega 4; maqueta del
@@ -56,7 +57,14 @@ export function laLineaDeLaSala(aparato: ElAparatoPorDentro): string | null {
 }
 
 /** «En línea» en verde; sin internet, en ámbar. Lo mismo que ya decía la entrada, arriba. */
-export function EnLinea({ sinInternet }: { readonly sinInternet: boolean }) {
+export function EnLinea({
+  sinInternet,
+  falla,
+}: {
+  readonly sinInternet: boolean;
+  /** Si lo caído es Estook, no se culpa a internet (0220). */
+  readonly falla: LoQueFalla;
+}) {
   return (
     <span
       className={[
@@ -71,7 +79,7 @@ export function EnLinea({ sinInternet }: { readonly sinInternet: boolean }) {
           sinInternet ? 'bg-atencion' : 'bg-bien shadow-[0_0_8px_currentColor]',
         ].join(' ')}
       />
-      {sinInternet ? 'Sin internet' : 'En línea'}
+      {sinInternet ? segunLoQueFalla('Sin internet', falla) : 'En línea'}
     </span>
   );
 }

@@ -209,8 +209,9 @@ herramientas de migracion de tu ordenador.
 **Stripe ya no está pendiente** (E2, 0048): una sola clave, `STRIPE_SECRET_KEY`, de prueba,
 puesta el 25-sep. El pago se hace en la página de Stripe, así que no hace falta la
 publicable; y los productos, los precios y el aviso (webhook) los crea el código, que
-guarda el secreto del aviso donde solo llega la API. **La real (`sk_live_`) no se pone
-hasta que se decida cobrar**, con la cuenta de Stripe activada. El secreto del reloj
+guarda el secreto del aviso donde solo llega la API. **La real (`sk_live_`) se pone en
+cuanto esté probado con la de prueba** (Richi, 25-dic, 0220), con la cuenta de Stripe
+activada: la pone él, en el mismo secreto, y nunca por el chat. El secreto del reloj
 tampoco se pone a mano: lo genera la migración `0047` en el Vault de Supabase.
 
 Pendientes: la API unificada del TPV para M18 y el acceso OAuth de Google Business

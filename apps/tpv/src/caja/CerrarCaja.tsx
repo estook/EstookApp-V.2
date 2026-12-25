@@ -28,7 +28,7 @@ import {
   usarLaCaja,
   usarRecargarLaCaja,
 } from '../ganchos/usarLaCaja.ts';
-import { estamosSinInternet } from '../sinInternet/laConexion.ts';
+import { estamosSinInternet, segunLoQueFalla } from '../sinInternet/laConexion.ts';
 import { anadirALaCola } from '../sinInternet/laCola.ts';
 import { loCobradoEnLaCaja } from '../sinInternet/laCaja.ts';
 import { laCajaCerradaSinInternet } from '../sinInternet/laCajaSinInternet.ts';
@@ -104,12 +104,16 @@ export function CerrarCaja({ alAcabar }: { readonly alAcabar: () => void }) {
     const x = comoVa.data;
     if (!c.puedoLlevarla) {
       setSinInternetNo(
-        'Sin internet, la caja la cierra quien la lleva: no se puede aprobar con PIN.',
+        segunLoQueFalla(
+          'Sin internet, la caja la cierra quien la lleva: no se puede aprobar con PIN.',
+        ),
       );
       return;
     }
     if (x === undefined || x === null) {
-      setSinInternetNo('Sin internet y sin saber lo que llevaba la caja: ciérrala cuando vuelva.');
+      setSinInternetNo(
+        segunLoQueFalla('Sin internet y sin saber lo que llevaba la caja: ciérrala cuando vuelva.'),
+      );
       return;
     }
     setOcupado(true);

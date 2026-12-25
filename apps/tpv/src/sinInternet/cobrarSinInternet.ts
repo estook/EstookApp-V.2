@@ -1,12 +1,17 @@
 import {
   conSusLetras,
+  dondeSeConsumio,
   laLineaDeUnaParte,
+  laLineaSinPlatos,
   lasLetrasDelLocal,
   lasLineasConDescuento,
+  loConsumido,
+  noDicePlatos,
   repartirPorTipo,
   type Descuento,
   type LineaDelTicket,
   type LoCobradoSinInternet,
+  type LoConsumido,
   type UnPago,
 } from '@estook/dominio';
 import type { LoCobradoDeLaMesa } from '../caja/tipos.ts';
@@ -198,7 +203,12 @@ export function comoPendiente(d: DejadoEnLaCaja): CobroPendienteEnLaMesa {
     por: d.lo.quien.nombre,
     desde: d.lo.dejadoEn,
     ...(d.lo.descuento === undefined ? {} : { descuento: d.lo.descuento }),
-    sinInternet: { lineas: d.lo.lineas, liberada: d.lo.liberada, camarero: d.lo.camarero },
+    sinInternet: {
+      lineas: d.lo.lineas,
+      liberada: d.lo.liberada,
+      camarero: d.lo.camarero,
+      ...(d.lo.consumido === undefined ? {} : { consumido: d.lo.consumido }),
+    },
   };
 }
 
@@ -318,6 +328,43 @@ function sinPlatos(
   }));
 }
 
+/** Lo que se cobra de una mesa, y de ello lo que falta por cobrar: «3 Cañas» de 4. */
+function loQueSeCobraDe(mesa: LaMesa): {
+  readonly vivas: readonly PlatoDeLaCuenta[];
+  readonly sinCobrar: readonly PlatoDeLaCuenta[];
+} {
+  const pagadas = new Set(mesa.cobrado?.lineas ?? []);
+  // En una mesa, lo mandado (0167).
+  const vivas = mesa.platos.filter(
+    (p) => p.estado !== 'quitado' && (mesa.tipo !== 'mesa' || p.estado !== 'sin_mandar'),
+  );
+  const sinCobrar = vivas
+    .filter((p) => !pagadas.has(p.id))
+    .map((p) => {
+      const ya = mesa.cobrado?.unidades?.[p.id] ?? 0;
+      return ya > 0 ? { ...p, cantidad: Math.max(0, p.cantidad - ya) } : p;
+    })
+    .filter((p) => p.cantidad > 0);
+  return { vivas, sinCobrar };
+}
+
+/**
+ * **Lo consumido en la mesa** (0220), si el ticket no dice platos: lo mismo que guardará Estook al subir.
+ * Nulo si los dice, o si este aparato no conoce los platos de la mesa.
+ */
+export function loConsumidoDelCobro(
+  mesa: LaMesa,
+  lineas: readonly LineaDelTicket[],
+): LoConsumido | null {
+  if (!noDicePlatos(lineas)) return null;
+  const { vivas, sinCobrar } = loQueSeCobraDe(mesa);
+  return loConsumido(sinCobrar, {
+    donde: dondeSeConsumio(mesa.tipo),
+    pagadoAparte:
+      sinCobrar.reduce((s, p) => s + p.cantidad, 0) < vivas.reduce((s, p) => s + p.cantidad, 0),
+  });
+}
+
 /**
  * **Las líneas del justificante**, como las pondrá Estook en el ticket: la cuenta entera o lo que
  * queda por cobrar de ella, unos platos con los de su menú, una parte igual, o «el resto» si ya se
@@ -329,18 +376,7 @@ export function lasLineasDelCobro(
   importe: number,
 ): LineaDelTicket[] {
   const cobrado = mesa.cobrado ?? { importe: 0, lineas: [], partes: null };
-  const pagadas = new Set(cobrado.lineas);
-  // En una mesa, lo mandado (0167); y de lo pagado a medias, lo que falta: «3 Cañas» de 4.
-  const vivas = mesa.platos.filter(
-    (p) => p.estado !== 'quitado' && (mesa.tipo !== 'mesa' || p.estado !== 'sin_mandar'),
-  );
-  const sinCobrar = vivas
-    .filter((p) => !pagadas.has(p.id))
-    .map((p) => {
-      const ya = cobrado.unidades?.[p.id] ?? 0;
-      return ya > 0 ? { ...p, cantidad: Math.max(0, p.cantidad - ya) } : p;
-    })
-    .filter((p) => p.cantidad > 0);
+  const { vivas, sinCobrar } = loQueSeCobraDe(mesa);
   let lineas: LineaDelTicket[];
   if (lo.que === 'platos') {
     const elegidas = new Set(lo.lineas);
@@ -359,7 +395,7 @@ export function lasLineasDelCobro(
     lineas = aPartes ? [] : enElTicket(mesa, sinCobrar);
   }
   if (lineas.length > 0) return lineas;
-  return sinPlatos(mesa, vivas, `Servicio de restauración · ${mesa.titulo} · el resto`, importe);
+  return sinPlatos(mesa, vivas, laLineaSinPlatos(mesa.titulo, 'el resto'), importe);
 }
 
 /** «29/11/2026 21:14», como en el ticket. */
@@ -399,6 +435,8 @@ export function armarElCobro(a: {
   readonly enEuros: (centimos: number) => string;
   /** Las líneas, si ya se saben (el efectivo que dejó un comandero): si no, las de la mesa. */
   readonly lineas?: readonly LineaDelTicket[];
+  /** Lo consumido en la mesa (0220), si ya se sabe: lo que dejó el comandero con su efectivo. */
+  readonly consumido?: LoConsumido;
   /** Si la cuenta queda pagada, si ya se sabe: si no, con lo que queda de la mesa. */
   readonly liberada?: boolean;
   /**
@@ -433,13 +471,16 @@ export function armarElCobro(a: {
   const pagos = a.pagos.map((p) => ({ forma: p.forma, importe: p.importe }));
   // **Con descuento** (0173): lo que paga el cliente; el cobro salda igual lo de la carta (`importe`).
   const quita = a.descuento?.quita ?? 0;
+  const lineas = a.lineas ?? lasLineasDelCobro(a.mesa, a.lo, a.importe);
+  const consumido = a.consumido ?? loConsumidoDelCobro(a.mesa, lineas);
   const lo: LoCobradoSinInternet = {
     id: a.cobroId,
     justificante: a.justificante,
     cuentaId: a.mesa.cuentaId,
     titulo: a.mesa.titulo,
     camarero: a.mesa.camarero,
-    lineas: lasLineasConDescuento(a.lineas ?? lasLineasDelCobro(a.mesa, a.lo, a.importe), quita),
+    lineas: lasLineasConDescuento(lineas, quita),
+    ...(consumido === null ? {} : { consumido }),
     totalCentimos: a.importe - quita,
     pagos,
     ...(a.descuento === undefined || quita <= 0

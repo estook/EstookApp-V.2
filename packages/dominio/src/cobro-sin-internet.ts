@@ -8,6 +8,7 @@ import {
   type LineaDelTicket,
   type PapelCompuesto,
 } from './impresion.ts';
+import { esLoConsumido, type LoConsumido } from './lo-consumido.ts';
 import { direccionParaPedirLaFactura } from './pide-tu-factura.ts';
 import { repartirElDescuento } from './descuentos.ts';
 
@@ -81,6 +82,8 @@ export interface LoCobradoSinInternet {
   readonly pagos: readonly UnPagoSinInternet[];
   /** **El descuento** (0173): cuánto y cómo se dijo. Ya va repartido en las líneas. */
   readonly descuento?: ElDescuentoSinInternet;
+  /** **Lo consumido en la mesa** (0220), si las líneas no dicen platos. Un TPV de antes no lo manda. */
+  readonly consumido?: LoConsumido;
   /** Lo que se quedó de propina del cambio, y si fue al bote (0140). Fuera del justificante. */
   readonly propina: number;
   readonly propinaAlBote: boolean;
@@ -117,6 +120,8 @@ export interface LoDejadoSinInternet {
   readonly enEfectivo: number;
   /** **El descuento puesto en el comandero** (0173): la caja cobra con él. */
   readonly descuento?: ElDescuentoSinInternet;
+  /** Lo consumido en la mesa (0220): la caja quizá no conoce esa mesa. */
+  readonly consumido?: LoConsumido;
   readonly yaPagado: readonly UnPagoSinInternet[];
   /** Lo que cubre, como lo pide Estook al cobrarlo: la cuenta entera, unos platos o una parte. */
   readonly que: 'toda' | 'platos' | 'parte';
@@ -244,6 +249,7 @@ export function esLoCobradoSinInternet(valor: unknown): valor is LoCobradoSinInt
     pagos.every(esPago) &&
     suma(pagos) === v['totalCentimos'] &&
     esDescuentoONada(v['descuento']) &&
+    (v['consumido'] === undefined || esLoConsumido(v['consumido'])) &&
     esEntero(v['propina'], 0, 100_000) &&
     typeof v['propinaAlBote'] === 'boolean' &&
     typeof v['liberada'] === 'boolean' &&
@@ -276,6 +282,7 @@ export function esLoDejadoSinInternet(valor: unknown): valor is LoDejadoSinInter
     yaPagado.every(esPago) &&
     yaPagado.every((p) => p.forma !== 'efectivo') &&
     esDescuentoONada(v['descuento']) &&
+    (v['consumido'] === undefined || esLoConsumido(v['consumido'])) &&
     suma(yaPagado) + v['enEfectivo'] + loDescontado(v['descuento']) === v['totalCentimos'] &&
     (v['que'] === 'toda' || v['que'] === 'platos' || v['que'] === 'parte') &&
     Array.isArray(lineasIds) &&
@@ -375,5 +382,6 @@ export function elJustificanteSinInternet(
     direccion: laDireccionDelJustificante(lo.justificante),
     abreElCajon: como.abreElCajon,
     copia: como.copia === true,
+    consumido: lo.consumido,
   });
 }

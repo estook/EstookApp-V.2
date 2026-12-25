@@ -27,6 +27,7 @@ import { usarPantallaEncendida } from '../ganchos/usarLaPantallaDeCocina.ts';
 import { losNombres } from '../logica/texto.ts';
 import { guardarLaCopia, leerLaCopia } from '../sinInternet/laCopia.ts';
 import { hayCaja, loQueTieneLaCaja } from '../sinInternet/laCaja.ts';
+import { escucharLaConexion, loQueFalla, segunLoQueFalla } from '../sinInternet/laConexion.ts';
 import { conLoTachado, laCocinaConLoDeLaCaja, type TachadoSinInternet } from './porLaCaja.ts';
 import {
   escucharLosTachados,
@@ -98,6 +99,7 @@ export function LaPantallaDeCocina({
   const antes = useRef<LaPantallaDeCocina | undefined>(undefined);
   const oidos = useRef(new Set<string>());
   const [deDonde, setDeDonde] = useState<DeDonde>('estook');
+  const falla = useSyncExternalStore(escucharLaConexion, loQueFalla);
   const tachados = useSyncExternalStore(escucharLosTachados, losTachados);
   usarPantallaEncendida();
   // **En una pantalla grande, todo más grande** (6-dic): la de cocina o barra de 24" o más se mira
@@ -309,7 +311,7 @@ export function LaPantallaDeCocina({
         <div className="flex-1" />
         {deDonde !== 'estook' && (
           <span className="rounded-redondo border border-borde px-e3 py-e1 text-secundario font-bold">
-            {deDonde === 'por_la_caja' ? 'Por la caja' : 'Sin conexión'}
+            {deDonde === 'por_la_caja' ? 'Por la caja' : segunLoQueFalla('Sin conexión', falla)}
           </span>
         )}
         <span className="rounded-redondo bg-charcoal px-e3 py-e1 text-secundario font-bold">
@@ -331,7 +333,7 @@ export function LaPantallaDeCocina({
       {/* Sin internet (0123): con la caja todo sigue; sin ella, lo de antes sigue aquí. */}
       {deDonde === 'por_la_caja' && (
         <p role="status" className="border-b border-borde bg-superficie px-e4 py-e2 font-bold">
-          Sin internet. Todo sigue funcionando en el local
+          {segunLoQueFalla('Sin internet. Todo sigue funcionando en el local', falla)}
         </p>
       )}
       {deDonde === 'sin_caja' && (

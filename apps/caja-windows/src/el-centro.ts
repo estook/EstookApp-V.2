@@ -767,6 +767,7 @@ export class ElCentro {
         qr: cobro.ticket.qr,
         pruebas: datos.pruebas,
         copia,
+        consumido: cobro.lo.consumido,
         abreElCajon: conCajon && cobro.lo.pagos.some((p) => abreElCajon(p.forma)),
       });
     }

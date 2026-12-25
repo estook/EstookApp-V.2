@@ -8,6 +8,7 @@ import type {
   CaminoAlCentro,
   CategoriaFiscal,
   LosTiposDelLocal,
+  LoConsumido,
   CaminoDeLaBotonera,
   ColorDeLaBotonera,
   IconoDeLaSeccion,
@@ -142,6 +143,8 @@ export interface CobroPendienteEnLaMesa {
     }[];
     readonly liberada: boolean;
     readonly camarero: string | null;
+    /** Lo consumido en la mesa (0220), si las líneas no dicen platos. */
+    readonly consumido?: LoConsumido;
   };
 }
 

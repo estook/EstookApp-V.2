@@ -94,7 +94,7 @@
           </div>
           <div><h4>Estook</h4><ul>${ENLACES.map(([h, t]) => `<li><a href="${h}">${t}</a></li>`).join('')}</ul></div>
           <div><h4>Tu cuenta</h4><ul><li><a href="/app/">Entrar</a></li><li><a href="/app/#/crear-cuenta">Crear cuenta</a></li><li><a href="mailto:info@estook.com">info@estook.com</a></li><li><a href="tel:+34672296226">672 29 62 26</a></li></ul></div>
-          <div><h4>Legal</h4><ul><li><a href="/condiciones/#quienes-somos">Aviso legal</a></li><li><a href="/privacidad/">Privacidad</a></li><li><a href="/condiciones/">Condiciones</a></li><li><a href="/privacidad/#cookies">Cookies</a></li></ul></div>
+          <div><h4>Legal</h4><ul><li><a href="/condiciones/#quienes-somos">Aviso legal</a></li><li><a href="/privacidad/">Privacidad</a></li><li><a href="/condiciones/">Condiciones</a></li><li><a href="/privacidad/#cookies">Cookies</a></li><li><a href="/licencias/">Licencias</a></li></ul></div>
         </div>
         <div class="abajo"><span>© 2026 Estook</span><span>Hecho para la hostelería, en España</span></div>
       </div>

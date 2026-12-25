@@ -12,6 +12,7 @@ import {
   elJustificanteEnPapel,
   elNumeroEntero,
   elTicketEnPapel,
+  esLoConsumido,
   direccionParaPedirLaFactura,
   elCodigoParaEnsenar,
   fechaEnElLocal,
@@ -21,6 +22,7 @@ import {
   losImpuestosDelPapel,
   lineasDeLaFactura,
   loQueQuedaDeCadaLinea,
+  noDicePlatos,
   numeroEnTexto,
   porQueNoSeEmite,
   type ApunteDelDocumento,
@@ -31,6 +33,7 @@ import {
   type EstadoDelDocumento,
   type FechaOperativa,
   type LineaVendida,
+  type LoConsumido,
   type LoDevueltoDeUnaLinea,
   type LoQueRectifica,
   type PapelCompuesto,
@@ -1867,6 +1870,36 @@ export function lasReferencias(h: LaHistoria): {
 }
 
 /**
+ * **Lo consumido en la mesa** de un ticket que no dice platos (0220), como estaba al cobrarlo. Nulo si no lo
+ * tiene: el de antes de la 0189, uno que sí dice sus platos, o con la API antes que la migración (lección
+ * 225). El que corrige uno que rechazó Hacienda lleva lo del rechazado.
+ */
+export async function loConsumidoDe(
+  contexto: Contexto,
+  doc: ElDocumento,
+): Promise<LoConsumido | null> {
+  if (doc.tipo !== 'F2' || !noDicePlatos(doc.lineas)) return null;
+  if (!(await hayLoConsumido(contexto))) return null;
+  const [fila] = await contexto.sql<{ lo: unknown }[]>`
+    with recursive de (id) as (
+      select ${doc.id}::uuid
+      union
+      select r.original_id from facturacion.rehecho r join de on r.nuevo_id = de.id
+    )
+    select c.lo from facturacion.lo_consumido c join de on de.id = c.documento_id limit 1
+  `;
+  return esLoConsumido(fila?.lo) ? fila.lo : null;
+}
+
+/** Si la base ya tiene dónde guardarlo (la 0189). */
+export async function hayLoConsumido(contexto: Contexto): Promise<boolean> {
+  const [esta] = await contexto.sql<{ si: boolean }[]>`
+    select to_regclass('facturacion.lo_consumido') is not null as si
+  `;
+  return esta?.si === true;
+}
+
+/**
  * **El papel de un documento**, igual que salió: el ticket con su QR cuando Verifacti lo ha
  * aceptado, o el justificante si se dio uno y todavía no está registrado. Nulo si no hay nada
  * que imprimir todavía.
@@ -1877,6 +1910,8 @@ export function elPapelDelDocumento(
   copia: boolean,
   /** «Pide tu factura» (0141): en el papel del ticket desde que el TPV cobra (0144). */
   pideTuFactura?: { readonly direccion: string; readonly codigo: string },
+  /** Lo consumido en la mesa (0220), si lo tiene: `loConsumidoDe`. */
+  consumido?: LoConsumido | null,
 ): PapelCompuesto | null {
   const cuando = cuandoEnElLocal(new Date(doc.preparadoEn), doc.zonaHoraria);
   const empresa = {
@@ -1946,6 +1981,7 @@ export function elPapelDelDocumento(
         ? {}
         : { rectifica: { numero: h.rectifica.numero, motivo: h.rectifica.motivo } }),
       ...(pideTuFactura === undefined || h.rectifica !== null ? {} : { pideTuFactura }),
+      consumido: consumido ?? undefined,
     });
   }
   if (h.justificante !== null) {
@@ -1962,6 +1998,7 @@ export function elPapelDelDocumento(
       impuestos: losImpuestos,
       direccion: direccionParaPedirLaFactura(h.justificante),
       copia,
+      consumido: consumido ?? undefined,
     });
   }
   return null;
@@ -1977,7 +2014,13 @@ export async function imprimirElDocumento(
   h: LaHistoria,
   copia: boolean,
 ): Promise<boolean> {
-  const papel = elPapelDelDocumento(doc, h, copia, await laFacturaQueSePide(contexto, doc));
+  const papel = elPapelDelDocumento(
+    doc,
+    h,
+    copia,
+    await laFacturaQueSePide(contexto, doc),
+    await loConsumidoDe(contexto, doc),
+  );
   if (papel === null) return false;
   // **Por la impresora del aparato que lo hizo** (0145): un comandero con la suya saca allí sus
   // tickets. Sin ella, o sin aparato (Estook, el reloj), la de la caja.

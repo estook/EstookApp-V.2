@@ -19,6 +19,7 @@ import {
   escucharLaConexion,
   estamosSinInternet,
   laVuelta,
+  loQueFalla,
   sinInternetDesde,
 } from './laConexion.ts';
 
@@ -27,6 +28,8 @@ import {
  *
  *   · sin conexión, en ámbar: «Sin conexión. Se guarda aquí: la cocina aún no lo recibe ·
  *     3 por subir», y «Ver» abre lo que espera
+ *   · **si lo caído es Estook** y no el internet del local (0220), lo dice, para que nadie reinicie el router:
+ *     con la caja de centro se sigue trabajando; sin ella, la cocina aún no lo recibe
  *   · al volver, una vez, en azul: «Conexión recuperada · 12 cosas subidas, ninguna repetida»
  *   · lo que Estook no aceptó al subir, en ámbar, hasta que alguien lo mira
  *   · **con la caja de centro** (T5 · 2 · 2, 0123), sin internet pero llegando a la caja y con
@@ -51,6 +54,7 @@ export function LaFranjaSinInternet() {
   const vuelta = useSyncExternalStore(escucharLaConexion, laVuelta);
   const llega = useSyncExternalStore(escucharLaCaja, llegamosALaCaja);
   const desde = useSyncExternalStore(escucharLaConexion, sinInternetDesde);
+  const falla = useSyncExternalStore(escucharLaConexion, loQueFalla);
   const [viendo, setViendo] = useState(false);
   /** Quitar un cobro de la lista pide confirmarlo: sin él, su ticket no se emite (0157). */
   const [quitando, setQuitando] = useState<string | null>(null);
@@ -73,7 +77,15 @@ export function LaFranjaSinInternet() {
 
   let franja: { readonly tono: 'ambar' | 'azul' | 'tranquila'; readonly texto: string } | null =
     null;
-  if (sinInternet && porLaCaja) {
+  if (sinInternet && falla === 'estook') {
+    const dice = porLaCaja
+      ? 'Estook no responde. Sigue trabajando: todo se guarda y se sube después'
+      : 'Estook no responde. Todo se guarda y se sube después, pero la cocina aún no lo recibe';
+    franja = {
+      tono: porLaCaja ? 'tranquila' : 'ambar',
+      texto: `${dice}${esperan > 0 ? ` · ${String(esperan)} por subir` : '.'}`,
+    };
+  } else if (sinInternet && porLaCaja) {
     franja = {
       tono: 'tranquila',
       texto: `Sin internet${desde === null ? '' : ` desde las ${laHora(new Date(desde).toISOString())}`}. Todo sigue funcionando en el local${esperan > 0 ? ` · ${String(esperan)} por subir` : ''}`,
@@ -212,7 +224,8 @@ export function LaFranjaSinInternet() {
             ))}
           </ul>
           <p className="mt-e4 text-secundario text-texto-suave">
-            Sube solo al volver internet, en orden y una sola vez. No hace falta hacer nada.
+            Sube solo {falla === 'estook' ? 'cuando Estook vuelva' : 'al volver internet'}, en orden y
+            una sola vez. No hace falta hacer nada.
           </p>
         </Hoja>
       )}

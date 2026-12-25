@@ -3888,6 +3888,10 @@ _24 de diciembre de 2026._ **Las cifras dicen lo mismo en todas partes** ([0212]
 
 _24 de diciembre de 2026._ **Lo pidió Richi al ver la maqueta** ([0214](decisiones/0214-el-ticket-nada-mas-cobrar.md), con la API). El ticket tardaba hasta un minuto porque la caja recibía el aviso antes de que el papel estuviera en su cola. Ahora sale solo en cuanto Verifacti da el QR, con el justificante a los tres segundos como tope; cobrar, marcar «Listo» y dejar un aviso ya no esperan a nadie de fuera; una mesa pagada saca su ticket desde la comanda; y anular un ticket quita su dinero de la caja.
 
+### El ticket a partes, el aviso y las licencias
+
+_25 de diciembre de 2026._ **Lo que contestó Richi de la parte 5** ([0220](decisiones/0220-el-ticket-a-partes-el-aviso-y-las-licencias.md), con la migración 0189, la API y la caja 1.15.0). Un ticket a partes iguales lleva debajo lo consumido en la mesa, solo como información: lo que se firma y lo que va a Hacienda no cambia, y uno de antes sale como salió. El TPV dice «Estook no responde» cuando no es el internet del local. La web tiene su página de licencias, leída del código. Y abrir la caja desde un efectivo pendiente ya no monta los billetes debajo del total. **La primera prueba de eso salía en verde con el fallo puesto**: medía la columna y no los botones (lección 394).
+
 ### La auditoría a fondo · Parte 5 · Legal, caídas y código
 
 _25 de diciembre de 2026._ **La copia de seguridad no servía para volver a abrir** ([0219](decisiones/0219-legal-caidas-y-codigo.md), [el informe](auditorias/auditoria-2026-12-25-parte-5-legal-caidas-y-codigo.md), con la API). Guardaba los datos sin los permisos; ahora se ensaya entera cada semana. Si se cae Estook y no internet, el TPV sigue solo; hay una dirección que dice si todo va, para que avise Sentry; ningún servicio de fuera hace esperar sin límite; y el registro para la Inspección dice quién apuntó cada fichaje a mano.

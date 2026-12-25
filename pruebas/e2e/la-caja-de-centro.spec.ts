@@ -142,6 +142,9 @@ test('sin internet, lo mandado llega a la caja de centro por el wifi, y al volve
 
     // ── Se va internet, no el wifi: Estook no contesta, la caja sí ──
     await page.route(`${API}/**`, (ruta) => ruta.abort('internetdisconnected'));
+    // Sin internet tampoco contesta la web: es como el TPV sabe que no es Estook lo caído (0220).
+    const LA_WEB = '**/manifest.webmanifest';
+    await page.route(LA_WEB, (ruta) => ruta.abort('internetdisconnected'));
     await page.getByRole('button', { name: /^Mesa 1: Libre/ }).click();
     await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
     await page.getByRole('button', { name: /^Por pases/ }).click();
@@ -185,7 +188,17 @@ test('sin internet, lo mandado llega a la caja de centro por el wifi, y al volve
     });
     await expect(page.getByRole('button', { name: /^Mesa 1:/ })).toBeVisible({ timeout: 15_000 });
 
-    // ── Vuelve internet: sube solo, una vez ──
+    // ── Vuelve internet y no Estook (0220): lo dice, y con la caja se sigue trabajando ──
+    await page.unroute(LA_WEB);
+    await expect(
+      page
+        .getByText(
+          /^Estook no responde\. Sigue trabajando: todo se guarda y se sube después( · \d+ por subir|\.)$/,
+        )
+        .locator('visible=true'),
+    ).toBeVisible({ timeout: 45_000 });
+
+    // ── Vuelve del todo: sube solo, una vez ──
     await page.unroute(`${API}/**`);
     await expect(
       page

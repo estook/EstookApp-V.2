@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 25 de diciembre, con el ticket a partes, el aviso y las licencias** ([0220](../decisiones/0220-el-ticket-a-partes-el-aviso-y-las-licencias.md), **decidido por Richi**), sin cambiar de versión: el **Anexo** (5.1 y 10) dice que un ticket que no dice platos lleva debajo lo consumido, como información; (9) que Verifacti ya se paga y qué queda por cada restaurante; y (10) qué dice el TPV cuando lo caído es Estook.
+
 **El 25 de diciembre, con legal, caídas y código** ([0219](../decisiones/0219-legal-caidas-y-codigo.md)), sin cambiar de versión: el **Anexo** (1.2) pone la fecha de VeriFactu de los restaurantes, el 6 de octubre de 2028, con su norma; y la **Arquitectura** (12 y 13), cómo se vuelve atrás, qué se vigila y que la copia se ensaya entera.
 
 **El 25 de diciembre, con los cambios en la cocina** ([0218](../decisiones/0218-los-cambios-llegan-a-la-cocina.md), su maqueta **aprobada por Richi**), sin cambiar de versión: el **Anexo** (3.2 y 6.5) dice cómo se ve en la pantalla y en papel lo que cambia después de mandar.

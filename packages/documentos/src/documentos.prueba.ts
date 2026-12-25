@@ -240,6 +240,55 @@ describe('la factura rectificativa en A4 (0140)', () => {
     cuota: -636,
     total: -7000,
   };
+  it('«Lo consumido en la mesa», en su recuadro y después del total (0220)', () => {
+    const como = {
+      tipo: 'F2' as const,
+      numero: 'T-IKA-2026-000009',
+      empresa: { nombre: 'Ikatz, S.L.', nif: 'B12345678', domicilio: 'Calle Mayor 12, Bilbao' },
+      destinatario: null,
+      fecha: '25/12/2026',
+      fechaOperacion: null,
+      vence: null,
+      sustituye: [],
+      lineas: [
+        {
+          nombre: 'Servicio de restauración · Mesa 9 · parte 1 de 2',
+          cantidad: 1,
+          importe: 3000,
+          regimen: 'iva' as const,
+          tipo: 0.1,
+        },
+      ],
+      desglose,
+      qrEnBase64: 'iVBOR',
+      pruebas: false,
+    };
+    const sin = documentoDeLaFactura(como, MARCA, '25/12/2026');
+    const con = documentoDeLaFactura(
+      {
+        ...como,
+        consumido: {
+          donde: 'mesa',
+          platos: [
+            { cantidad: 2, nombre: 'Pan <casero>', importeCentimos: 6000 },
+            { cantidad: 2, nombre: 'Ensalada', importeCentimos: 0, deMenu: true },
+          ],
+        },
+      },
+      MARCA,
+      '25/12/2026',
+    );
+    expect(sin).not.toContain('Lo consumido');
+    const bloque = /<div class="consumido">.*?<\/table><\/div>/s.exec(con)?.[0] ?? '';
+    // Quitado el recuadro, el PDF es el de siempre: ni el total ni el impuesto cambian.
+    expect(con.replace(bloque, '')).toBe(sin);
+    expect(con.indexOf(bloque)).toBeGreaterThan(con.indexOf('class="total"'));
+    expect(bloque).toContain('Lo consumido en la mesa');
+    expect(bloque).toContain('Es lo de toda la mesa, solo como información');
+    expect(bloque).toContain('Pan &lt;casero&gt;');
+    expect(bloque).toContain('60,00 €');
+  });
+
   const laRectificativa = documentoDeLaFactura(
     {
       tipo: 'R1',

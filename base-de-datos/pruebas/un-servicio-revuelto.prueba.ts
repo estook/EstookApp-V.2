@@ -49,6 +49,14 @@ beforeAll(async () => {
   });
   const caja = await montarUnaCaja(api, base, { local: 'bar-centro', quien: ROSA, series: 'REV' });
   local = caja.local;
+  // La jornada acabó hace una hora, sea la hora que sea (lección 373): el servicio dura casi tres, y pasada
+  // la medianoche cruzaba la hora de corte. Ahí la cocina suelta lo de las mesas ya liberadas, y es lo suyo.
+  await base.bd.query(
+    `update estook.local
+        set hora_de_corte = date_trunc('hour', now() at time zone zona_horaria - interval '1 hour')::time
+      where id = $1`,
+    [local],
+  );
   rosa = await caja.enLaCaja(ROSA);
   const enUnComandero = async (correo: string, nombre: string) => {
     const { codigo } = losDatos<{ codigo: string }>(

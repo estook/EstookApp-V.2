@@ -229,9 +229,15 @@ export const auditoriaDelAdmin = consulta<
              a.ip
         from plataforma.auditoria a
         left join estook.persona p on p.id = a.persona_id
-        left join estook.persona sp
-          on a.entidad = 'administrador'
-         and sp.id::text = a.entidad_id
+        -- El identificador se saca del texto antes de buscar por él (lección 366): buscándolo escrito,
+        -- la base leía a las personas de todos los restaurantes por cada línea (0225).
+        left join lateral (
+          select case
+                   when a.entidad = 'administrador' and a.entidad_id ~ '^[0-9a-f-]{36}$'
+                   then a.entidad_id::uuid
+                 end as id offset 0
+        ) de_quien on true
+        left join estook.persona sp on sp.id = de_quien.id
        where ${entrada.antesDe ?? null}::bigint is null or a.id < ${entrada.antesDe ?? null}::bigint
        order by a.id desc
        limit ${POR_TANDA + 1}

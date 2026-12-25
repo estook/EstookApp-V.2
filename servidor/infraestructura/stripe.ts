@@ -63,6 +63,35 @@ export interface SuscripcionDeStripe {
   readonly cancelaAlAcabar: boolean;
   /** «Visa ···· 4242». */
   readonly tarjeta: string | null;
+  /** El tipo de IVA que lleva puesto. Nulo si no lleva ninguno. */
+  readonly iva: string | null;
+  /**
+   * Se pidió un cambio que se cobra hoy y **el banco no lo ha aprobado** (0223): la suscripción sigue
+   * como estaba, y el cambio espera a que se pague su factura (`pending_update` de Stripe).
+   */
+  readonly cambioSinPagar: boolean;
+}
+
+/** Lo que se cambia de lo que se paga: el precio, los locales o los dos. */
+export interface CambioDeLoQueSePaga {
+  readonly linea: string;
+  readonly precio?: string;
+  readonly cantidad?: number;
+  /**
+   * Si la diferencia **se cobra hoy** (0223), que es lo que toca pagando por años. Si no, va en la
+   * siguiente factura, que pagando por meses llega como mucho en uno. Lo que baja nunca se cobra: queda
+   * a favor y se gasta en las facturas siguientes.
+   */
+  readonly cobrarHoy?: boolean;
+  /** El instante desde el que se cuenta, en segundos: así se cobra lo mismo que se enseñó. */
+  readonly momento?: number;
+}
+
+/** Lo que costaría un cambio, dicho por Stripe y sin hacerlo. En céntimos y con el IVA. */
+export interface LoQueSeCobraria {
+  readonly importe: number;
+  /** El saldo a favor que quedaría después. */
+  readonly aFavor: number;
 }
 
 export interface DatosDelPago {
@@ -128,12 +157,19 @@ export interface Pagos {
    * para traer lo cobrado antes de A4: desde entonces cada cobro llega en su aviso.
    */
   losCobros(): Promise<readonly CobroDeStripe[]>;
+  /** La factura que saldría de un cambio, sin hacerlo (0223). */
+  loQueSeCobraria(id: string, cambio: CambioDeLoQueSePaga): Promise<LoQueSeCobraria>;
+  /** Lo que un cliente tiene a favor, en céntimos: se gasta solo en sus facturas siguientes. */
+  elSaldoAFavor(cliente: string): Promise<number>;
   cambiarSuscripcion(
     id: string,
-    cambios: {
-      readonly linea: string;
-      readonly precio?: string;
-      readonly cantidad?: number;
+    cambios: CambioDeLoQueSePaga & {
+      /**
+       * Qué pasa si el banco no aprueba lo que se cobra hoy. De fábrica, **no cambia nada** y su
+       * factura espera en «Tarjeta y facturas». Con `impago`, cambia y queda como un cobro fallido:
+       * es para lo que hace el reloj, sin nadie delante.
+       */
+      readonly siNoPasa?: 'impago';
       readonly cancelarAlAcabar?: boolean;
       /** Alargar la prueba hasta ese día (A2): sin cobrar nada por el cambio. */
       readonly pruebaHasta?: Date;
@@ -333,6 +369,25 @@ function sinElIvaSiLoLleva(importe: number, comoLlevaElIva: unknown): number {
   return comoLlevaElIva === 'inclusive' ? laCuotaSinIva(importe) : importe;
 }
 
+/** El primer tipo de IVA de una suscripción: Stripe manda el objeto o solo su identificador. */
+function elIvaPuesto(tipos: unknown): string | null {
+  const primero: unknown = Array.isArray(tipos) ? tipos[0] : null;
+  if (typeof primero === 'string') return primero;
+  const id = (primero as { id?: unknown } | null | undefined)?.id;
+  return typeof id === 'string' ? id : null;
+}
+
+/** Los campos de Stripe de un cambio de precio o de locales: los mismos al enseñarlo y al hacerlo. */
+function laParteQueSePaga(c: CambioDeLoQueSePaga) {
+  return {
+    items: [{ id: c.linea, price: c.precio, quantity: c.cantidad }],
+    // `create_prorations` solo lo apunta para la factura siguiente, también al pasar a anual: un año
+    // después (0223).
+    proration_behavior: c.cobrarHoy === true ? 'always_invoice' : 'create_prorations',
+    proration_date: c.momento,
+  };
+}
+
 /** Lo que devuelve Stripe de una suscripción, a lo que Estook entiende. */
 export function traducirSuscripcion(s: Record<string, unknown>): SuscripcionDeStripe {
   const lineas = (s['items'] as { data?: Record<string, unknown>[] } | undefined)?.data ?? [];
@@ -377,6 +432,8 @@ export function traducirSuscripcion(s: Record<string, unknown>): SuscripcionDeSt
       tarjeta?.brand !== undefined && tarjeta.last4 !== undefined
         ? `${laMarca(tarjeta.brand)} ···· ${tarjeta.last4}`
         : null,
+    iva: elIvaPuesto(s['default_tax_rates']),
+    cambioSinPagar: typeof s['pending_update'] === 'object' && s['pending_update'] !== null,
   };
 }
 
@@ -732,7 +789,9 @@ export function pagosDeStripe(
         },
         payment_method_collection: 'always',
         billing_address_collection: 'required',
-        tax_id_collection: { enabled: true },
+        // El NIF, obligatorio (0223): quien contrata es una empresa, y la factura lo lleva. Stripe no se
+        // lo vuelve a pedir a quien ya lo tiene puesto.
+        tax_id_collection: { enabled: true, required: 'if_supported' },
         customer_update: { address: 'auto', name: 'auto' },
         // Con el descuento de un código ya puesto, no se ofrece escribir otro: Stripe
         // no deja las dos cosas a la vez en la misma página.
@@ -796,15 +855,40 @@ export function pagosDeStripe(
       return cobros;
     },
 
+    async loQueSeCobraria(id, cambio) {
+      const factura = await pedir<Record<string, unknown>>('POST', '/invoices/create_preview', {
+        subscription: id,
+        subscription_details: laParteQueSePaga(cambio),
+      });
+      const numero = (campo: string) => (typeof factura[campo] === 'number' ? factura[campo] : 0);
+      return {
+        importe: numero('amount_due'),
+        // El saldo de Stripe es negativo cuando es a favor del cliente.
+        aFavor: Math.max(0, -(numero('starting_balance') + numero('total'))),
+      };
+    },
+
+    async elSaldoAFavor(cliente) {
+      const { balance } = await pedir<{ balance?: number }>('GET', `/customers/${cliente}`);
+      return Math.max(0, -(balance ?? 0));
+    },
+
     async cambiarSuscripcion(id, cambios) {
+      const cambiaLoQueSePaga = cambios.precio !== undefined || cambios.cantidad !== undefined;
       return traducirSuscripcion(
         await pedir<Record<string, unknown>>('POST', `/subscriptions/${id}`, {
-          ...(cambios.precio === undefined && cambios.cantidad === undefined
-            ? {}
-            : {
-                items: [{ id: cambios.linea, price: cambios.precio, quantity: cambios.cantidad }],
-                proration_behavior: 'create_prorations',
-              }),
+          ...(cambiaLoQueSePaga ? laParteQueSePaga(cambios) : {}),
+          ...(cambiaLoQueSePaga && cambios.cobrarHoy === true
+            ? {
+                payment_behavior:
+                  cambios.siNoPasa === 'impago'
+                    ? 'allow_incomplete'
+                    : // Cambiar el IVA no cabe en un cambio que espera al pago: o pasa, o no se hace.
+                      cambios.iva === undefined
+                      ? 'pending_if_incomplete'
+                      : 'error_if_incomplete',
+              }
+            : {}),
           cancel_at_period_end: cambios.cancelarAlAcabar,
           ...(cambios.pruebaHasta === undefined
             ? {}

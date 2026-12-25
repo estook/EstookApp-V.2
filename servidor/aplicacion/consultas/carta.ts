@@ -15,6 +15,7 @@ import {
   losAjustesDeLaCartaOnline,
   siEstaAbierto,
 } from '../la-carta-online.ts';
+import { firmarLasFotos, laFirmada } from '../fotos-firmadas.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { elLocalDeLaWeb } from '../reservas-web.ts';
 import { laDireccionDeAhora } from '../tu-enlace.ts';
@@ -109,10 +110,10 @@ export async function loQueEnsenaElLocal(
   `;
   const fila = filas[0];
   if (fila === undefined) return null;
-  const logo =
-    fila.logo_clave === null || contexto.almacen === null
-      ? null
-      : await contexto.almacen.enlace(fila.logo_clave, LO_QUE_DURA_EL_ENLACE).catch(() => null);
+  const logo = laFirmada(
+    await firmarLasFotos(contexto, [fila.logo_clave], LO_QUE_DURA_EL_ENLACE),
+    fila.logo_clave,
+  );
   return {
     local: {
       nombre: fila.nombre,

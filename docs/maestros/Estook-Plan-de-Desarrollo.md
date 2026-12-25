@@ -578,7 +578,9 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 
 **Terminado cuando.** Desde el móvil se genera un menú con fotos y logo y se manda por WhatsApp; se ve idéntico en un ordenador; regenerarlo tres semanas después da el mismo fichero; **y la carta de un local sale en los cinco diseños, lista para la imprenta, con el logo solo en la portada**.
 
-### M24 · Varios locales
+### M24 · El Centro de control, para varios locales
+
+**Cómo se llama y qué sustituye** (Richi, 25-dic; [0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md)). El **Centro de control** ocupa el sitio de «¿Dónde estás hoy?». Resuelve también el Chat y Mi ficha cuando no hay local elegido. Con un solo local no se nota nada.
 
 **Cómo entra el area manager** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.3; el detalle, en [Roles](Estook-Roles-y-Administracion.md), 2). Al contratar varios restaurantes, quien los lleva recibe el rol de **area manager**. Al entrar ve **la lista de todos sus restaurantes** que usan Estook; debajo, **un resumen de todos**: un top, los ingresos totales y separados; y puede **entrar en un local y verlo todo como lo vería su gerente**.
 
@@ -586,6 +588,7 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 
 **Falta, antes de vender** (con su maqueta).
 
+- **Volver**: dentro de un local, un botón siempre a la vista para volver al Centro de control. **Los avisos y los chats, separados por restaurante.**
 - **El resumen de todos**: los ingresos, juntos y separados, un top y **los que se salen de lo normal, primero**. Servido de cifras ya calculadas, no contando al abrir.
 - **La comparación** entre locales: ventas, género, personal y margen, uno al lado de otro.
 - **Cerrar un local**, y que baje la cuota (hoy sube sola al abrir uno). Un local cerrado no cuenta en las medias.
@@ -595,6 +598,24 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 **Reglas.** **Solo los locales que tiene asignados**: lo decide la base, y una prueba lo intenta con uno que no es suyo (E5). Ninguna cifra inventada: el hueco que hoy no tiene datos lo dice.
 
 **Terminado cuando.** El area manager ve sus tres locales en menos de un segundo, sabe cuál se sale y por qué, y no consigue ver ninguno que no sea suyo llamando a la API a pelo.
+
+### M33 · El plan de gestión
+
+**De dónde sale** (Richi, 25-dic; [0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md)). Un plan de entrada para quien quiere llevar el restaurante sin cambiar de TPV ni conectar sus ventas: **14,99 € + IVA al mes por local**, sin Pausa.
+
+**Falta**, y primero su maqueta.
+
+- **Lleva**: Almacén, Compras con foto, Escandallos, Carta con QR, Calendario, Chat, APPCC cuando esté, y Equipo, Turnos y fichajes.
+- **Ventas**: solo el total del día, a mano o con una foto del cierre, para saber cuánto se va en género y en personal.
+- **No lleva**: Estook TPV, cocina, caja, facturación, reparto, Jornadas, los informes de Negocio, el análisis de la zona ni la Pausa.
+- **Fogón**: unas 120 fotos y 30 preguntas al mes, contadas aparte, con un tope de 0,50 € por local.
+- **El NIF, opcional**, con «Necesito factura con NIF».
+- **Pasar a Pro sin perder datos.**
+- **Por decidir**: si tiene un límite de 10 personas.
+
+**Reglas.** Lo que no lleva lo niegan **el servidor y la base**, no solo la pantalla ([0147](../decisiones/0147-s1-cada-plan-lo-suyo.md)). Ninguna pantalla se queda vacía por no tener ventas: enseña otra cosa que sirva o no está. La diferencia con Esencial es clara: allí las ventas entran solas, el almacén baja solo y está Negocio entero.
+
+**Terminado cuando.** Un bar lo contrata solo, sube un albarán con el móvil, sabe lo que le cuesta un plato y qué parte de lo que vende se va en género y en personal; y pidiendo a la API algo que no lleva, se lo niega.
 
 ## Vender
 
@@ -620,6 +641,11 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 **Falta.**
 
 - **La mudanza, todo junto**: Cloudflare Pages, Supabase Pro (con su copia diaria y la vuelta a un punto exacto, **las dos probadas**), **el repositorio en privado** y cada app en su dirección ([la lista de lo que se cambia](../web-publica.md)). Antes del primer cliente que pague ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md)).
+- **Lo que sirve la red de Cloudflare, y lo que no** (0225):
+  - **Los ficheros de las apps, con caché de un año.** Su nombre lleva su huella, así que una versión nueva es otro fichero. La página de entrada de cada app y su `version.json`, sin caché: por ellas se entera de que hay versión nueva.
+  - **La carta del QR, desde su red**: la carta, un minuto, y los agotados, diez segundos. Es lo que ya ve cualquiera que escanea el código. Si nuestra base se para, el cliente sigue viendo la última carta. Al cambiar un precio, se borra esa carta de la red en el momento.
+  - **Nada de lo privado pasa por ahí**: ni la API con sesión (se queda en «no guardar»), ni las fotos de las personas, ni nóminas, contratos, albaranes o facturas. **Se comprueba pidiendo cada una dos veces y mirando que la red dice que no la tiene.**
+  - Reservar y pedir la factura no se guardan nunca, aunque estén en la misma página.
 - **La seguridad, tabla por tabla**, y los límites de peticiones.
 - **La prueba de carga** en lo que más se usa, con sus índices revisados con planes reales, y que el reloj aguanta. Aquí se mide también que la carta del QR abre en menos de un segundo.
 - **Los datos de las personas**: borrar solo lo que toca según [`conservacion-de-datos.md`](../legal/conservacion-de-datos.md) (los fichajes, cuatro años; tickets, facturas y libros, seis, aunque el cliente se vaya); **«Tus datos»**, para llevárselo todo al irse, solo con lo que se descarga (0147); el registro de actividades; y que todo está alojado en la Unión Europea, proveedor por proveedor.
@@ -641,6 +667,31 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 **Con esa cuenta delante, Richi decide lo que queda de Fogón**: qué modelo es «el grande» y si se venden créditos de más, que hoy no caben en el tope (0135).
 
 **Terminado cuando.** La copia se restaura en un proyecto nuevo siguiendo el papel; un cliente se va y se lleva todo lo suyo; el repositorio no se ve desde fuera; un mes entero cargado cumple el presupuesto de velocidad (B7); y el coste medido por local cuadra con el escrito.
+
+### M34 · Medir y mejorar con lo de pago
+
+**De dónde sale** (Richi, 25-dic; [0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md)). Todo lo medido hasta hoy es en un ordenador o en los planes gratuitos. **Va justo después de la mudanza**, con el Supabase de pago y Cloudflare puestos, y antes del primer cliente.
+
+**Falta.** La prueba de carga en el Supabase de pago, en Irlanda y con las tarifas de verdad delante, y arreglar lo que salga. La cuenta de casa y lo que se espera, en [el plan para crecer](../crecer-a-miles-de-restaurantes.md).
+
+**Y el reloj de cada día, por partes.** Hoy recorre todas las cuentas de una sola vez, y con unos cientos no le daría tiempo. Que apunte cada cuenta al acabarla y siga por la siguiente, sin repetir un correo ni un cobro. **Antes de 300 restaurantes**, y se mide aquí cuánto tarda con 100, 300 y 1.000 locales.
+
+**Qué se mide.** Doce restaurantes con un año de datos y, a la vez, 50, 100, 200 y 300 en hora punta: abrir mesa, pedir, mandar, cobrar, leer la sala, la carta del QR y el Panel. En cada escalón se apunta lo que tarda lo normal, lo que tarda uno de cada veinte, los fallos, el procesador y las conexiones de la base, los avisos al momento y **lo que ha costado**.
+
+**Qué se da por bueno**, dentro del servidor y con el tamaño de base que toque a ese escalón:
+
+| Qué                                  | Lo normal | Uno de cada veinte |
+| ------------------------------------ | --------- | ------------------ |
+| Pedir, mandar a cocina, leer la sala | 150 ms    | 400 ms             |
+| Cobrar                               | 300 ms    | 700 ms             |
+| Las cifras de Negocio y del Panel    | 400 ms    | 1 segundo          |
+| La carta del QR, desde la red        | 100 ms    | 300 ms             |
+
+Ni un cobro perdido ni repetido; el procesador de la base, por debajo del 60 %, para aguantar un pico; un día entero sin que la memoria suba; y el gasto, a menos de un 20 % de lo escrito en [el coste por local](../coste-por-local.md).
+
+**Reglas.** Contra una base aparte del Supabase de pago, nunca contra la de los clientes. Redis solo si se cumple la medida de la 0224, apartado 2.
+
+**Terminado cuando.** Las cifras de verdad están escritas, y lo que no llegaba está arreglado y vuelto a medir.
 
 ### M28 · El visto bueno del amigo
 

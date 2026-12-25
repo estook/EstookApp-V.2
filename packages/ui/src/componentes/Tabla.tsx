@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { IconoFlechaAbajo, IconoFlechaArriba } from '@estook/iconos';
 import { clases } from '../clases.ts';
+import { TrozoDeLista } from './TrozoDeLista.tsx';
+import { enTrozos } from './trozos.ts';
 
 /**
  * La tabla y la lista · Parte B4 del Plan.
@@ -83,7 +85,15 @@ export interface TablaProps<T> {
    */
   readonly orden?: OrdenDeTabla;
   readonly alOrdenar?: (clave: string) => void;
+  /**
+   * Con listas largas, dibujar solo las filas que se ven y las de al lado (0225). Se ve igual: lo que no
+   * está dibujado guarda su alto. Con cuarenta filas o menos no cambia nada.
+   */
+  readonly soloLoQueSeVe?: boolean;
 }
+
+/** Los trozos que se dibujan de entrada: más de lo que cabe en una pantalla. */
+const TROZOS_AL_EMPEZAR = 2;
 
 export function Tabla<T>({
   titulo,
@@ -96,15 +106,65 @@ export function Tabla<T>({
   nombreDeLaFila,
   orden,
   alOrdenar,
+  soloLoQueSeVe = false,
 }: TablaProps<T>) {
   if (filas.length === 0) return <>{cuandoNoHay}</>;
 
+  const trozos = soloLoQueSeVe ? enTrozos(filas) : null;
   const principal = columnas.find((c) => c.principal === true) ?? columnas[0];
+
+  const laFila = (fila: T, enElUltimo: boolean, numero?: number) => (
+    <tr
+      key={claveDe(fila)}
+      {...(numero === undefined ? {} : { 'aria-rowindex': numero })}
+      className={clases(
+        'border-b border-borde',
+        enElUltimo && 'last:border-0',
+        alPulsar !== undefined && 'cursor-pointer hover:bg-fondo',
+      )}
+      {...(alPulsar === undefined
+        ? {}
+        : {
+            onClick: () => {
+              alPulsar(fila);
+            },
+          })}
+    >
+      {columnas.map((columna) => (
+        <td
+          key={columna.clave}
+          className={clases('px-e3 py-e3 align-middle', columna.numerica === true && 'text-right')}
+        >
+          {columna.celda(fila)}
+        </td>
+      ))}
+    </tr>
+  );
+
+  const elElemento = (fila: T) => (
+    <ElementoDeTabla
+      fila={fila}
+      columnas={columnas}
+      principal={principal}
+      {...(alPulsar === undefined ? {} : { alPulsar })}
+      {...(filaCompacta === undefined ? {} : { compacta: filaCompacta })}
+      {...(nombreDeLaFila === undefined ? {} : { nombreDeLaFila })}
+    />
+  );
+  const laListaDelMovil = clases(
+    'md:hidden',
+    filaCompacta === undefined
+      ? 'flex flex-col gap-e2'
+      : 'flex flex-col overflow-hidden rounded-medio border border-borde bg-superficie',
+  );
 
   return (
     <>
       {/* ── Escritorio: una tabla de verdad ───────────────────────────────── */}
-      <table className="hidden w-full border-collapse text-cuerpo md:table">
+      <table
+        className="hidden w-full border-collapse text-cuerpo md:table"
+        {...(trozos === null ? {} : { 'aria-rowcount': filas.length + 1 })}
+      >
         <caption className="sr-only">{titulo}</caption>
         <thead>
           <tr className="border-b border-borde">
@@ -157,36 +217,25 @@ export function Tabla<T>({
             })}
           </tr>
         </thead>
-        <tbody>
-          {filas.map((fila) => (
-            <tr
-              key={claveDe(fila)}
-              className={clases(
-                'border-b border-borde last:border-0',
-                alPulsar !== undefined && 'cursor-pointer hover:bg-fondo',
-              )}
-              {...(alPulsar === undefined
-                ? {}
-                : {
-                    onClick: () => {
-                      alPulsar(fila);
-                    },
-                  })}
+        {trozos === null ? (
+          <tbody>{filas.map((fila) => laFila(fila, true))}</tbody>
+        ) : (
+          trozos.map((trozo, n) => (
+            <TrozoDeLista
+              key={claveDe(trozo.filas[0] as T)}
+              como="tbody"
+              filas={trozo.filas.length}
+              columnas={columnas.length}
+              alEmpezar={n < TROZOS_AL_EMPEZAR}
             >
-              {columnas.map((columna) => (
-                <td
-                  key={columna.clave}
-                  className={clases(
-                    'px-e3 py-e3 align-middle',
-                    columna.numerica === true && 'text-right',
-                  )}
-                >
-                  {columna.celda(fila)}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
+              {() =>
+                trozo.filas.map((fila, i) =>
+                  laFila(fila, n === trozos.length - 1, trozo.desde + i + 2),
+                )
+              }
+            </TrozoDeLista>
+          ))
+        )}
       </table>
 
       {/* ── Movil: la misma tabla, en tarjetas ────────────────────────────── */}
@@ -195,32 +244,49 @@ export function Tabla<T>({
         linea separadora, que es lo que deja recorrer trescientos productos con el
         pulgar. Sin ella, las tarjetas de pares de siempre.
       */}
-      <ul
-        className={clases(
-          'md:hidden',
-          filaCompacta === undefined
-            ? 'flex flex-col gap-e2'
-            : 'flex flex-col overflow-hidden rounded-medio border border-borde bg-superficie',
-        )}
-      >
-        {filas.map((fila) => (
-          <li
-            key={claveDe(fila)}
-            className={clases(
-              filaCompacta !== undefined && 'border-b border-borde last:border-b-0',
-            )}
-          >
-            <ElementoDeTabla
-              fila={fila}
-              columnas={columnas}
-              principal={principal}
-              {...(alPulsar === undefined ? {} : { alPulsar })}
-              {...(filaCompacta === undefined ? {} : { compacta: filaCompacta })}
-              {...(nombreDeLaFila === undefined ? {} : { nombreDeLaFila })}
-            />
-          </li>
-        ))}
-      </ul>
+      {trozos === null ? (
+        <ul className={laListaDelMovil}>
+          {filas.map((fila) => (
+            <li
+              key={claveDe(fila)}
+              className={clases(
+                filaCompacta !== undefined && 'border-b border-borde last:border-b-0',
+              )}
+            >
+              {elElemento(fila)}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div role="list" className={laListaDelMovil}>
+          {trozos.map((trozo, n) => (
+            <TrozoDeLista
+              key={claveDe(trozo.filas[0] as T)}
+              como="div"
+              filas={trozo.filas.length}
+              columnas={1}
+              alEmpezar={n < TROZOS_AL_EMPEZAR}
+            >
+              {() =>
+                trozo.filas.map((fila, i) => (
+                  <div
+                    key={claveDe(fila)}
+                    role="listitem"
+                    aria-setsize={filas.length}
+                    aria-posinset={trozo.desde + i + 1}
+                    className={clases(
+                      filaCompacta !== undefined && 'border-b border-borde',
+                      filaCompacta !== undefined && n === trozos.length - 1 && 'last:border-b-0',
+                    )}
+                  >
+                    {elElemento(fila)}
+                  </div>
+                ))
+              }
+            </TrozoDeLista>
+          ))}
+        </div>
+      )}
     </>
   );
 }

@@ -22,7 +22,12 @@ import {
   IconoCandado,
   type Icono,
 } from '@estook/iconos';
-import { CORREO_DE_AYUDA, TELEFONO_DE_AYUDA, TELEFONO_DE_AYUDA_PARA_LLAMAR } from '@estook/dominio';
+import {
+  CORREO_DE_AYUDA,
+  HORARIO_DE_AYUDA,
+  TELEFONO_DE_AYUDA,
+  TELEFONO_DE_AYUDA_PARA_LLAMAR,
+} from '@estook/dominio';
 import {
   Aviso,
   Boton,
@@ -419,6 +424,7 @@ function Atascado({
             Escribir a {CORREO_DE_AYUDA}
           </a>
         </div>
+        <p className="text-etiqueta text-texto-suave">Te atendemos {HORARIO_DE_AYUDA}.</p>
       </div>
     </Tarjeta>
   );

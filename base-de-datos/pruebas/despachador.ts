@@ -2,8 +2,10 @@ import type { PGlite } from '@electric-sql/pglite';
 import {
   crearDespachador,
   type Despachador,
+  type Puertos,
   type Resultado,
 } from '../../servidor/aplicacion/index.ts';
+import type { Contexto } from '../../servidor/aplicacion/contrato.ts';
 import { resolverLaSesion } from '../../servidor/infraestructura/quien-llama.ts';
 import { anotar, recordar } from '../../servidor/infraestructura/idempotencia.ts';
 import type { SesionViva, Sql } from '../../servidor/infraestructura/postgres.ts';
@@ -76,6 +78,8 @@ export interface ApiDePrueba {
    * que se cierra al vincular, y se deja como quedó en la base. Devuelve su llave.
    */
   vincularParaFichar(correo: string, localId: string, nombre: string): Promise<string>;
+  /** Algo de dentro de la API, en su transacción y con la sesión de ese token (0225). */
+  porDentro<T>(token: string | null, hacer: (contexto: Contexto) => Promise<T>): Promise<T>;
 }
 
 const CLAVE_DE_EJEMPLO = 'estook en desarrollo';
@@ -122,7 +126,7 @@ export function montarLaApi(
     return mio;
   }
 
-  const despachador = crearDespachador({
+  const puertos: Puertos = {
     ...(opciones.porDetras === undefined ? {} : { porDetras: opciones.porDetras }),
     enTransaccion: (quien, hacer) =>
       deUnaEnUna(async () => {
@@ -209,7 +213,8 @@ export function montarLaApi(
         200,
       );
     },
-  });
+  };
+  const despachador = crearDespachador(puertos);
 
   const quien = (token: string | null) => ({
     tokenDeSesion: token,
@@ -261,6 +266,8 @@ export function montarLaApi(
       despachador.ejecutar({ ...quien(token), desde }, nombre, entrada, crypto.randomUUID()),
 
     despachador,
+
+    porDentro: (token, hacer) => puertos.enTransaccion(quien(token), hacer),
   };
 }
 

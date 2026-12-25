@@ -1467,7 +1467,7 @@ Estook y Estook TPV, cobrando con **tu propio datáfono**. Todo lo de Esencial, 
 - Análisis de equilibrio de carta y comparación con tu zona.
 - Reseñas: lo que dicen de ti en internet, cada semana, y qué mejorar _(por construir; hasta entonces, la respuesta propuesta que hay hoy)_.
 - Auditorías completas con plantillas propias.
-- Soporte prioritario y puesta en marcha remota incluida.
+- Puesta en marcha remota incluida. El soporte es el mismo en todos los planes ([0223](../decisiones/0223-stripe-cobra-al-momento.md)): 672 29 62 26 e info@estook.com, de 9:00 a 22:00, de lunes a domingo.
 
 _Lo que cuesta y lo que deja, con TPV y sin él, en [`coste-por-local.md`](../coste-por-local.md)._
 
@@ -1484,7 +1484,9 @@ Todo lo de Pro, y **se cobra con tarjeta sin datáfono**: en el móvil Android d
 
 **PAUSA · 9 € + IVA por local y mes.** Para chiringuitos que cierran en invierno o locales en reforma. Solo lectura, datos conservados y exportables. **Empieza al momento, dura como mucho seis meses y se puede una vez cada doce.** Se vuelve cuando se quiera, sin penalización, pagando solo la parte del mes que queda; a los seis meses vuelve sola al plan de antes, con un correo siete días antes.
 
-**Anual:** un mes gratis pagando por adelantado (once meses). Esencial 429 € · Pro 759 € · Pay 869 € por local, más IVA.
+**Anual:** un mes gratis pagando por adelantado (once meses). Esencial 429 € · Pro 759 € · Pay 869 € por local, más IVA. Pasar de mes a año, o sumar un local pagando al año, **se cobra ese día**, y la pantalla dice cuánto antes de confirmar ([0223](../decisiones/0223-stripe-cobra-al-momento.md)).
+
+**Por construir: un plan solo de gestión**, 14,99 € + IVA por local y mes, sin TPV y sin Pausa ([0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md), decidido por Richi el 25-dic-2026). Hasta que su maqueta esté aprobada y construido, no se enseña ni se contrata.
 
 ## Los créditos de Fogón
 

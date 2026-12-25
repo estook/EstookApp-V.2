@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Boton, Hoja } from '@estook/ui';
 import { IconoSinConexion, IconoSubir } from '@estook/iconos';
 import { BotonDeLaFranja, LaFranja } from '../inicio/LaFranja.tsx';
+import { deQueMesas } from './deQueMesas.ts';
 import { laHora } from '../logica/texto.ts';
 import {
   elTicketFirmadoDe,
@@ -91,7 +92,15 @@ export function LaFranjaSinInternet() {
           : `Conexión recuperada · ${cosas(vuelta.subidas)} subidas, ninguna repetida${losTickets(vuelta.tickets)}`,
     };
   } else if (fallidas > 0) {
-    franja = { tono: 'ambar', texto: `${cosas(fallidas)} sin subir: hay que mirarlo` };
+    // Con su mesa delante (0217): el camarero sabe a cuál ir sin abrir la lista.
+    const mesas = deQueMesas(visibles.filter((c) => c.fallo !== undefined));
+    franja = {
+      tono: 'ambar',
+      texto:
+        mesas === null
+          ? `${cosas(fallidas)} sin subir: hay que mirarlo`
+          : `${mesas}: ${cosas(fallidas)} sin subir`,
+    };
   } else if (esperan > 0) {
     franja = { tono: 'azul', texto: `Subiendo lo guardado · ${String(esperan)} por subir` };
   }

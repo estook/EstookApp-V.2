@@ -76,6 +76,8 @@
 
 ## 5 · Lo que decide Richi
 
+**Contestadas el 25-dic**, en la [0217](../decisiones/0217-lo-que-decidio-richi-de-la-parte-4.md): C y E, hechas; A y B, sí, con su maqueta; D, no.
+
 | N.º | Qué                                                  | Un ejemplo                                                                                                                                    | Recomendación                                                                                                          |
 | --- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | A   | **Cocina en papel: lo que cambia después de mandar** | El camarero manda un entrecot y después le pone «alergia a los frutos secos», o lo pasa al primero. En pantalla sale «CAMBIO»; en papel, nada | **Sí, y lo primero**: que salga un papel «CAMBIO» con el plato y lo nuevo                                              |

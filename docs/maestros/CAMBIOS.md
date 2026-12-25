@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 25 de diciembre, con las bebidas a la barra** ([0217](../decisiones/0217-lo-que-decidio-richi-de-la-parte-4.md), **decidido por Richi**), sin cambiar de versión: el **Anexo** (10.8) dice que de un pedido de plataforma la cocina ve lo suyo, y la barra, las bebidas.
+
 **El 24 de diciembre, con un servicio de verdad** ([0216](../decisiones/0216-un-servicio-de-verdad.md)), sin cambiar de versión: el **Anexo** (6.5) dice cuánto se prueba una comanda que no sale; y la **Auditoría de flujos**, qué pasa con la misma mesa abierta sin internet en dos aparatos y con un cobro que espera a otro. Lo demás ya lo decían, y ahora se cumple.
 
 **El 24 de diciembre, con mandar y marchar al momento** ([0215](../decisiones/0215-mandar-y-marchar-al-momento.md), **pedido por Richi**), sin cambiar de versión: el **Anexo** (3.1) dice que el camarero no espera al servidor al mandar ni al marchar, y qué se ve mientras; y la **Auditoría de flujos**, qué espera a un envío.

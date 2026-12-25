@@ -1236,6 +1236,98 @@ describe('un plato, una fila: lo del local y lo de Uber, juntos (0198)', () => {
   });
 });
 
+describe('cada producto, a donde ya va en la sala (0217)', () => {
+  const producto = (id: string | null, nombre: string) => ({
+    id,
+    nombre,
+    cantidad: 1,
+    opciones: [],
+    elegidas: [],
+    nota: null,
+    alergia: null,
+  });
+  const lasLineas = async (cuentaId: string) =>
+    comoDuena<{ id: string; nombre: string; destino: string; pase: number | null; dado: boolean }>(
+      `select id::text as id, nombre, destino, pase, salio_en is not null as dado
+         from estook.linea_de_cuenta
+        where cuenta_id = $1 and nombre not like 'Pedido de%' order by nombre`,
+      [cuentaId],
+    );
+  const listo = async (cuentaId: string) =>
+    (
+      await comoDuena<{ listo: boolean }>(
+        'select listo_en is not null as listo from estook.pedido_de_uber where cuenta_id = $1',
+        [cuentaId],
+      )
+    )[0]?.listo;
+  async function aceptar(id: string, platos: ReturnType<typeof producto>[]): Promise<string> {
+    lo.pedidos.set(id, unPedido(id, id.slice(-5).toUpperCase(), { platos }));
+    await avisar('orders.notification', id);
+    return losDatos<{ cuentaId: string }>(
+      await api.ejecutar(await enLaCaja(), 'aceptar_pedido_de_uber', { pedido_id: id }),
+    ).cuentaId;
+  }
+  let cana: string;
+
+  beforeAll(async () => {
+    const rosa = await api.entrar(ROSA);
+    const { seccionId } = losDatos<{ seccionId: string }>(
+      await api.ejecutar(rosa, 'crear_seccion', { nombre: 'Bebidas UB' }),
+    );
+    cana =
+      losDatos<{ creados: { platoId: string }[] }>(
+        await api.ejecutar(rosa, 'crear_platos', {
+          seccion_id: seccionId,
+          platos: [
+            { nombre: 'Caña UB', precio_centimos: 250 },
+            { nombre: 'Limón UB', precio_centimos: 280 },
+          ],
+        }),
+      ).creados[0]?.platoId ?? '';
+  });
+
+  it('la bebida va a la barra, por su identificador o por su nombre, y la cocina no la ve', async () => {
+    const cuentaId = await aceptar('bebidas-1', [
+      producto(null, 'Hamburguesa UB'),
+      producto(cana, 'Beer'),
+      producto(null, 'limon ub'),
+      producto(null, 'Algo que no es de la carta'),
+    ]);
+    expect((await lasLineas(cuentaId)).map((l) => [l.nombre, l.destino, l.pase])).toEqual([
+      ['Algo que no es de la carta', 'cocina', 1],
+      ['Beer', 'barra', null],
+      ['Hamburguesa UB', 'cocina', 1],
+      ['limon ub', 'barra', null],
+    ]);
+    // Quien prepara la bolsa las ve todas.
+    const enElTablero = (await elTablero()).enMarcha.find((p) => p.cuentaId === cuentaId);
+    expect(enElTablero?.platos.map((p) => p.nombre).sort()).toEqual([
+      'Algo que no es de la carta',
+      'Beer',
+      'Hamburguesa UB',
+      'limon ub',
+    ]);
+
+    // Con la cocina acabada está listo, y al llevárselo la bebida no se queda en la barra.
+    losDatos(await api.ejecutar(await enLaCaja(), 'todo_fuera', { cuenta_id: cuentaId }));
+    expect(await listo(cuentaId)).toBe(true);
+    losDatos(await api.ejecutar(await enLaCaja(), 'recogido_por_uber', { cuenta_id: cuentaId }));
+    expect((await lasLineas(cuentaId)).every((l) => l.dado)).toBe(true);
+  });
+
+  it('un pedido solo de bebidas está listo cuando la barra saca la última', async () => {
+    const cuentaId = await aceptar('bebidas-2', [
+      producto(cana, 'Caña UB'),
+      producto(null, 'Limón UB'),
+    ]);
+    const [una, otra] = await lasLineas(cuentaId);
+    losDatos(await api.ejecutar(await enLaCaja(), 'tachar', { linea_id: una?.id }));
+    expect(await listo(cuentaId)).toBe(false);
+    losDatos(await api.ejecutar(await enLaCaja(), 'tachar', { linea_id: otra?.id }));
+    expect(await listo(cuentaId)).toBe(true);
+  });
+});
+
 describe('Uber Eats: la tienda', () => {
   it('pausar, volver a abrir y el retraso', async () => {
     const pausada = losDatos<{ pausadaHasta: string | null }>(

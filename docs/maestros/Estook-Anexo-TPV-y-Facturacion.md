@@ -1223,12 +1223,14 @@ _Cuando el local tiene un canal conectado (M29) **y** cobra con Estook._ Es lo q
 La plataforma avisa (webhook) → Estook trae el pedido (M29)
 ├─ suena en Estook TPV y en Servicio · Delivery: «Uber Eats · 3 platos · Laura»
 ├─ se acepta con su tiempo de preparacion (o solo, si el local lo enciende)
-├─ va a COCINA como una comanda mas, entera, con la moto, la etiqueta del
+├─ va a COCINA como una comanda mas, con la moto, la etiqueta del
 │  canal y el nombre de recogida (cuenta de tipo «reparto», 7.1)
 ├─ cocina lo marca listo → se le dice a la plataforma, si su API lo permite
 └─ NO pasa por el cobro de la sala: el cliente ya pago a la plataforma
    └─ entra en Ventas con su canal y su comision (M20) y mueve el almacen
 ```
+
+**Cada producto va a donde ya va en la sala** ([0217](../decisiones/0217-lo-que-decidio-richi-de-la-parte-4.md)): las bebidas, a la barra, y la cocina no las ve. Lo que no se reconoce en la carta, a la cocina.
 
 Y tres cosas que un TPV sin almacén no puede hacer:
 

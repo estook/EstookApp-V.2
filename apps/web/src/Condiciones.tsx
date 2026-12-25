@@ -40,8 +40,11 @@ export function Condiciones() {
             periodo, al precio de tu plan, hasta que la canceles.
           </li>
           <li>
-            La cuota es por local: si abres otro, se suma, y lo de ese periodo se ajusta en la
-            siguiente factura. Desde tres locales, cada uno paga un 5 % menos, en cualquier plan.
+            La cuota es por local: si abres otro, se suma. Pagando por meses, lo de ese mes se
+            ajusta en la siguiente factura; pagando por años, se cobra en el momento la parte del
+            año que queda. Lo mismo al cambiar de plan, y antes de confirmar te decimos cuánto se
+            cobra ese día. Si pagas menos, la diferencia queda a tu favor para las próximas cuotas.
+            Desde tres locales, cada uno paga un 5 % menos, en cualquier plan.
           </li>
           <li>
             A veces hay una oferta de prueba gratis. Si creas la cuenta mientras está activa, tienes

@@ -365,6 +365,9 @@ const servidor = createServer((peticion, respuesta) => {
         if (organizacion === null) throw new Error('Nadie lleva una cuenta con ese correo.');
         if (que === 'fallar') await pagos.fallarElCobro(organizacion);
         else if (que === 'cobrar') await pagos.cobrar(organizacion);
+        // 0223 · El banco rechaza, o vuelve a aprobar, lo que se cobra al cambiar.
+        else if (que === 'tarjeta')
+          pagos.laTarjetaPasa(organizacion, pedido.searchParams.get('pasa') === 'si');
         // A4 (0077) · devolver parte de lo último cobrado.
         else if (que === 'devolver')
           await pagos.devolver(organizacion, Number(pedido.searchParams.get('centimos') ?? 0));

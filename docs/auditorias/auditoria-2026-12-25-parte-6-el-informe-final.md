@@ -180,6 +180,8 @@ Mientras tanto, la IA sigue con el camino: el APPCC.
 
 ## 5 · Lo que decide Richi
 
+**Contestadas por Richi el 25-dic** los números 1 a 12 ([0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md)): no se vuelven a preguntar. Quedan del 13 al 19.
+
 **Una sola lista**, con lo de las partes 1 a 5. Mirado qué está ya contestado o hecho:
 
 **Ya contestadas, no se vuelven a preguntar**: de la velocidad, la A (Supabase de pago antes del primer cliente) y la B (hecha, [0214](../decisiones/0214-el-ticket-nada-mas-cobrar.md)); de la parte 3, todas menos la 6 de abajo; las de la parte 4 ([0217](../decisiones/0217-lo-que-decidio-richi-de-la-parte-4.md)); y las de la parte 5 ([0220](../decisiones/0220-el-ticket-a-partes-el-aviso-y-las-licencias.md)).

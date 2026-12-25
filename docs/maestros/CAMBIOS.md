@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 25 de diciembre, con las maquetas del Centro de control y del plan de gestión**, sin cambiar de versión: el **Plan** (M24 y M33) enlaza [la propuesta](../centro-de-control-y-plan-de-gestion.md), que espera el sí de Richi.
+
 **El 25 de diciembre, con el datáfono al cerrar y el móvil perdido** ([0226](../decisiones/0226-el-datafono-al-cerrar-y-el-movil-perdido.md), **decidido por Richi**), sin cambiar de versión: el **Anexo** (10.6 y 11) dice que al cerrar se resta lo devuelto con tarjeta y que nadie escribe el total del datáfono; la **Auditoría de flujos** (2.11), qué se cierra y qué no al perder un móvil; y el **Manifiesto**, el botón nuevo de «Acceso».
 
 **El 25 de diciembre, con Preparado para crecer** ([0225](../decisiones/0225-preparado-para-crecer.md)), sin cambiar de versión: la **Arquitectura** (17) dice que cada consulta lee lo suyo y quién lo vigila; y el **Plan**, qué sirve la red de Cloudflare en la mudanza (M27) y qué se mide con lo de pago (M34).

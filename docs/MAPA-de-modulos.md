@@ -19,10 +19,10 @@ del código.** No se empieza una con un fallo de la anterior. Las que esperan a 
 
 La auditoría a fondo está hecha: [el informe final](auditorias/auditoria-2026-12-25-parte-6-el-informe-final.md) dice qué falta para vender. Lo que contestó Richi, en la [0224](decisiones/0224-lo-que-decidio-richi-del-informe-final.md), **va antes del APPCC**.
 
-| N.º   | Qué                      | Qué deja hecho                                                                                                                                                          | Maqueta   | Dónde está escrito |
-| ----- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------ |
-| **1** | **El Centro de control** | Quien lleva varios restaurantes ve el resumen de todos, primero el que necesita atención, entra en cada uno y vuelve con un botón. Cerrar un local, y que baje la cuota | Por hacer | Plan, M24          |
-| **2** | **El plan de gestión**   | Un plan de 14,99 € + IVA sin TPV, para llevar el restaurante con fotos                                                                                                  | Por hacer | Plan, M33          |
+| N.º   | Qué                      | Qué deja hecho                                                                                                                                                          | Maqueta               | Dónde está escrito                                                  |
+| ----- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------- |
+| **1** | **El Centro de control** | Quien lleva varios restaurantes ve el resumen de todos, primero el que necesita atención, entra en cada uno y vuelve con un botón. Cerrar un local, y que baje la cuota | Espera el sí de Richi | Plan, M24, y [la propuesta](centro-de-control-y-plan-de-gestion.md) |
+| **2** | **El plan de gestión**   | Un plan de 14,99 € + IVA sin TPV, para llevar el restaurante con fotos                                                                                                  | Espera el sí de Richi | Plan, M33, y [la propuesta](centro-de-control-y-plan-de-gestion.md) |
 
 ### B · APPCC, y acabar la lista del 19-dic
 

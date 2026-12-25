@@ -25,6 +25,21 @@ import { laBotoneraEstaMontada, loQueValeParaElPlato } from '../botonera.ts';
 import { lasSeccionesDeLosMenus, losPlatosDelDia } from '../menus.ts';
 import { tocarElServicio } from '../al-segundo.ts';
 import { alPapelSinPararElServicio, elNombreDeQuien } from '../impresion.ts';
+import {
+  SITIOS,
+  elPlatoDelPapel,
+  estaPorSalir,
+  guardarLosCambios,
+  laAlergiaNueva,
+  laVez,
+  loPorSalirDe,
+  loQueCambiaDeLaAlergia,
+  losCambiosAlPapel,
+  losCambiosDe,
+  losDeAntesDe,
+  losSitiosPorSalir,
+  sustituyeEnSuSitio,
+} from '../los-cambios.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { aMermaLoHecho, type LoHechoDeUnaLinea } from '../lo-vendido.ts';
 import { loServidoDelLocal, laSalaMarca } from '../servido.ts';
@@ -816,7 +831,10 @@ export const cambiarPlatoDeLaMesa = comando<EntradaCambiarPlato, { lineaId: stri
     }
     const nota =
       entrada.nota === undefined ? linea.nota : entrada.nota === '' ? null : entrada.nota;
-    const notaCambiada = mandada && nota !== linea.nota;
+    // **Solo se avisa de lo mandado y por salir** (0218): de lo servido, ya no.
+    const porSalir = estaPorSalir(linea);
+    const notaCambiada = porSalir && nota !== linea.nota;
+    const paseNuevo = entrada.pase === linea.pase ? undefined : entrada.pase;
     await contexto.sql`
       update estook.linea_de_cuenta
          set cantidad = ${entrada.cantidad ?? linea.cantidad},
@@ -825,13 +843,44 @@ export const cambiarPlatoDeLaMesa = comando<EntradaCambiarPlato, { lineaId: stri
              pase = ${entrada.pase ?? linea.pase}
        where id = ${linea.id}::uuid
     `;
-    if (entrada.pase !== undefined && mandada) {
+    if (paseNuevo !== undefined && mandada) {
       // Un plato que pasa a un pase ya marchado sale en marcha; a uno nuevo, espera.
       await contexto.sql`
         insert into estook.pase (cuenta_id, numero, local_id)
-        values (${linea.cuenta_id}::uuid, ${entrada.pase}, ${localId}::uuid)
-        on conflict (cuenta_id, numero) do update set fuera_en = null
+        values (${linea.cuenta_id}::uuid, ${paseNuevo}, ${localId}::uuid)
+        on conflict (cuenta_id, numero) do nothing
       `;
+      // El de antes puede haber salido entero sin este; el nuevo, tener ahora algo por salir.
+      if (linea.pase !== null) await rehacerElFueraDelPase(contexto, linea.cuenta_id, linea.pase);
+      await rehacerElFueraDelPase(contexto, linea.cuenta_id, paseNuevo);
+    }
+    const suPase =
+      porSalir && paseNuevo !== undefined && linea.pase !== null
+        ? { antes: linea.pase, ahora: paseNuevo }
+        : null;
+    if (notaCambiada || suPase !== null) {
+      const yaHabia = losCambiosDe(linea.cambios);
+      await guardarLosCambios(contexto, { lineaId: linea.id }, yaHabia, [
+        ...(notaCambiada ? [{ que: 'nota' as const, antes: linea.nota, ahora: nota }] : []),
+        ...(suPase === null ? [] : [{ que: 'pase' as const, ...suPase }]),
+      ]);
+      await losCambiosAlPapel(contexto, localId, linea.cuenta_id, [
+        {
+          sitio: linea.destino === 'barra' ? 'barra' : 'cocina',
+          vez: Math.max(
+            notaCambiada ? laVez(yaHabia, ['nota']) : 1,
+            suPase === null ? 1 : laVez(yaHabia, ['pase']),
+          ),
+          cambio: {
+            que: 'en_el_plato',
+            cantidad: linea.cantidad,
+            nombre: linea.nombre,
+            opciones: linea.opciones.map((o) => o.nombre),
+            ...(notaCambiada ? { nota: { antes: linea.nota, ahora: nota } } : {}),
+            ...(suPase === null ? {} : { pase: suPase }),
+          },
+        },
+      ]);
     }
     await avisar(contexto, localId, 'cambiar_plato_de_la_mesa', linea.cuenta_id, {
       plato: linea.nombre,
@@ -1296,8 +1345,9 @@ export const cambiarUnPlato = comando<EntradaCambiarUnPlato, SalidaCambiarUnPlat
       estaba_hecho: estabaHecho,
       ...(aMerma === 0 ? {} : { a_merma: aMerma }),
     });
-    // En papel: el nuevo, «CAMBIO», con lo de antes debajo. Si lo de antes lo prepara otro
-    // sitio (era de la barra y ahora es de cocina), a ese le sale ANULADO.
+    // En papel (0218): lo de antes tachado y el nuevo en grande. Si lo de antes lo prepara otro sitio
+    // (era de la barra y ahora es de cocina), a ese le sale ANULADO, y a este, una comanda como las
+    // demás: tachar lo que nunca tuvo solo confunde. Lo mismo si lo de antes ya había salido.
     if (linea.salio_en === null && linea.destino !== nueva.destino) {
       await alPapelSinPararElServicio(contexto, localId, linea.cuenta_id, {
         que: 'anulado',
@@ -1305,11 +1355,26 @@ export const cambiarUnPlato = comando<EntradaCambiarUnPlato, SalidaCambiarUnPlat
         motivo: 'Cambio del cliente',
       });
     }
-    await alPapelSinPararElServicio(contexto, localId, linea.cuenta_id, {
-      que: 'cambio',
-      lineaIds: [nueva.id],
-      motivo: antes,
-    });
+    if (nueva.destino !== 'ninguno' && sustituyeEnSuSitio(linea, nueva)) {
+      const platos = await losPlatos(contexto, [linea.cuenta_id]);
+      await losCambiosAlPapel(contexto, localId, linea.cuenta_id, [
+        {
+          sitio: nueva.destino,
+          vez: losDeAntesDe(nueva.id, platos).length,
+          cambio: {
+            que: 'un_plato_por_otro',
+            antes,
+            ahora: elPlatoDelPapel(nueva),
+            alergias: (cuenta?.alergias ?? []).filter(esAlergeno),
+          },
+        },
+      ]);
+    } else {
+      await alPapelSinPararElServicio(contexto, localId, linea.cuenta_id, {
+        que: 'nueva',
+        lineaIds: [nueva.id],
+      });
+    }
     return { lineaId: nueva.id, estabaHecho, aMerma };
   },
 });
@@ -1541,7 +1606,8 @@ export const entradaCambiarLaMesa = z
   .object({
     cuenta_id: id,
     personas: z.number().int().min(1).max(99).optional(),
-    nota_para_cocina: z.string().trim().max(200).nullable().optional(),
+    // Mil, como la base (0186): al juntar dos mesas se juntan sus notas, y se tienen que poder corregir.
+    nota_para_cocina: z.string().trim().max(1000).nullable().optional(),
     por_pases: z.boolean().optional(),
   })
   .strict();
@@ -1574,6 +1640,27 @@ export const cambiarLaMesa = comando<EntradaCambiarLaMesa, { cuentaId: string }>
              por_pases = ${entrada.por_pases ?? cuenta.por_pases}
        where id = ${cuenta.id}::uuid
     `;
+    if (nota !== cuenta.nota_para_cocina) {
+      // La nota cambiada, a quien tenga algo por salir (0218), y antes que la marcha de abajo.
+      const sitios = losSitiosPorSalir(await losPlatos(contexto, [cuenta.id]));
+      if (sitios.length > 0) {
+        const yaHabia = losCambiosDe(cuenta.cambios);
+        const loSuyo = { antes: cuenta.nota_para_cocina, ahora: nota };
+        await guardarLosCambios(contexto, { cuentaId: cuenta.id }, yaHabia, [
+          { que: 'nota_de_la_mesa', ...loSuyo, sitios },
+        ]);
+        await losCambiosAlPapel(
+          contexto,
+          localId,
+          cuenta.id,
+          sitios.map((sitio) => ({
+            sitio,
+            vez: laVez(yaHabia, ['nota_de_la_mesa'], sitio),
+            cambio: { que: 'nota_de_la_mesa', ...loSuyo },
+          })),
+        );
+      }
+    }
     if (entrada.por_pases === false) {
       // «Marchar todo»: lo que espera, sale ya.
       const marchados = await contexto.sql<{ numero: number }[]>`
@@ -1626,6 +1713,10 @@ export const cambiarDeMesa = comando<{ cuenta_id: string; mesa_id: string }, { c
         porque: 'Esa mesa no está en el plano de este local.',
       });
     }
+    // Ya está en ella: no cambia nada, y a la cocina no se le dice «de la 4 a la 4».
+    if (cuenta.tipo === 'mesa' && cuenta.mesa_id === entrada.mesa_id.toLowerCase()) {
+      return { cuentaId: cuenta.id };
+    }
     await bloquearLaMesaDelPlano(contexto, entrada.mesa_id);
     const ocupada = await contexto.sql<{ id: string }[]>`
       select id::text as id from estook.cuenta
@@ -1641,6 +1732,26 @@ export const cambiarDeMesa = comando<{ cuenta_id: string; mesa_id: string }, { c
       update estook.cuenta set tipo = 'mesa', mesa_id = ${entrada.mesa_id}::uuid, para_las = null
        where id = ${cuenta.id}::uuid
     `;
+    // **La mesa cambia de sitio con algo por salir** (0218): «4 → 7», a quien lo está haciendo.
+    const sitios = losSitiosPorSalir(await losPlatos(contexto, [cuenta.id]));
+    if (sitios.length > 0) {
+      const yaHabia = losCambiosDe(cuenta.cambios);
+      const antes = elTituloDeLaCuenta(cuenta);
+      const ahora = elTituloDeLaCuenta({ tipo: 'mesa', mesa: mesa[0].nombre, nombre: null });
+      await guardarLosCambios(contexto, { cuentaId: cuenta.id }, yaHabia, [
+        { que: 'mesa', antes, ahora, sitios },
+      ]);
+      await losCambiosAlPapel(
+        contexto,
+        localId,
+        cuenta.id,
+        sitios.map((sitio) => ({
+          sitio,
+          vez: laVez(yaHabia, ['mesa'], sitio),
+          cambio: { que: 'mesa', antes, ahora },
+        })),
+      );
+    }
     await avisar(contexto, localId, 'cambiar_de_mesa', cuenta.id, {
       de: cuenta.mesa,
       a: mesa[0].nombre,
@@ -1648,6 +1759,58 @@ export const cambiarDeMesa = comando<{ cuenta_id: string; mesa_id: string }, { c
     return { cuentaId: cuenta.id };
   },
 });
+
+/** Las dos notas en una, sin repetir la que es igual y sin pasarse de lo que cabe (0186). */
+function lasDosNotas(una: string | null, otra: string | null): string | null {
+  const notas = [una, otra].filter((n): n is string => n !== null && n.trim() !== '');
+  return notas.length === 0 ? null : [...new Set(notas)].join(' · ').slice(0, 1000);
+}
+
+/**
+ * **Lo que cambia en la cocina al juntar** (0218): lo que tenía por salir la otra va ahora a esta mesa
+ * («4 → 7»), y una alergia que solo era de una de las dos es nueva para los platos de la otra. A lo que ya
+ * era de esta mesa no le cambia el sitio, y no se avisa.
+ */
+async function losCambiosDeJuntar(
+  contexto: Contexto,
+  localId: string,
+  queda: FilaDeCuenta,
+  otra: FilaDeCuenta,
+  porSalir: readonly FilaDeLinea[],
+): Promise<void> {
+  const deLaOtra = porSalir.filter((l) => l.cuenta_id === otra.id);
+  const antes = elTituloDeLaCuenta(otra);
+  const ahora = elTituloDeLaCuenta(queda);
+  const yaHabia = losCambiosDe(queda.cambios);
+  const lasDos = enSuOrden([...queda.alergias, ...otra.alergias]);
+  const conAlergia = SITIOS.flatMap((sitio) => {
+    const suyos = porSalir.filter((l) => l.destino === sitio);
+    const nuevas = lasDos.filter((a) =>
+      suyos.some((l) => !(l.cuenta_id === otra.id ? otra : queda).alergias.includes(a)),
+    );
+    return nuevas.length === 0 ? [] : [{ sitio, nuevas, suyos }];
+  });
+  const sitios = losSitiosPorSalir(deLaOtra);
+  await guardarLosCambios(contexto, { cuentaId: queda.id }, yaHabia, [
+    ...(sitios.length === 0
+      ? []
+      : [{ que: 'junta' as const, antes, ahora, sitios, lineas: deLaOtra.map((l) => l.id) }]),
+    ...conAlergia.map(({ sitio, nuevas }) => ({
+      que: 'alergia' as const,
+      antes: lasDos.filter((a) => !nuevas.includes(a)),
+      ahora: lasDos,
+      sitios: [sitio],
+    })),
+  ]);
+  await losCambiosAlPapel(contexto, localId, queda.id, [
+    ...sitios.map((sitio) => ({ sitio, vez: 1, cambio: { que: 'mesa' as const, antes, ahora } })),
+    ...conAlergia.map(({ sitio, nuevas, suyos }) => ({
+      sitio,
+      vez: laVez(yaHabia, ['alergia'], sitio),
+      cambio: laAlergiaNueva(nuevas, suyos),
+    })),
+  ]);
+}
 
 export const juntarMesas = comando<{ cuenta_id: string; con: string }, { cuentaId: string }>({
   nombre: 'juntar_mesas',
@@ -1688,7 +1851,8 @@ export const juntarMesas = comando<{ cuenta_id: string; con: string }, { cuentaI
     // rehace con lo que llega.
     const deLaOtra = await losPases(contexto, [otra.id]);
     const antes = await losPases(contexto, [queda.id, otra.id]);
-    const esperaban = (await losPlatos(contexto, [queda.id, otra.id])).filter(
+    const deLasDos = await losPlatos(contexto, [queda.id, otra.id]);
+    const esperaban = deLasDos.filter(
       (l) =>
         l.destino === 'cocina' &&
         l.mandada_en !== null &&
@@ -1723,6 +1887,13 @@ export const juntarMesas = comando<{ cuenta_id: string; con: string }, { cuentaI
         from estook.alergeno_de_la_cuenta where cuenta_id = ${otra.id}::uuid
       on conflict (cuenta_id, alergeno) do nothing
     `;
+    // Y la nota para cocina de las dos (0218): la de la otra se perdía con ella.
+    const nota = lasDosNotas(queda.nota_para_cocina, otra.nota_para_cocina);
+    if (nota !== queda.nota_para_cocina) {
+      await contexto.sql`
+        update estook.cuenta set nota_para_cocina = ${nota} where id = ${queda.id}::uuid
+      `;
+    }
     await contexto.sql`
       update estook.cuenta
          set personas = coalesce(${queda.personas}::smallint, 0) + coalesce(${otra.personas}::smallint, 0)
@@ -1735,6 +1906,7 @@ export const juntarMesas = comando<{ cuenta_id: string; con: string }, { cuentaI
              liberada_por = ${contexto.personaId}::uuid
        where id = ${otra.id}::uuid
     `;
+    await losCambiosDeJuntar(contexto, localId, queda, otra, deLasDos.filter(estaPorSalir));
     await avisar(contexto, localId, 'juntar_mesas', queda.id, { con: otra.mesa ?? otra.nombre });
     // Lo que esperaba y se pone en marcha con lo de la otra también sale en papel, como al marchar.
     const enMarcha = new Set(
@@ -2158,6 +2330,27 @@ export const cambiarLasAlergias = comando<
         from unnest(${comoLista(nuevas)}::text::text[]) as a
       on conflict (cuenta_id, alergeno) do nothing
     `;
+    // **Dicha después de pedir** (0218): a quien tenga algo por salir, con los platos que la llevan.
+    const porSalir = await loPorSalirDe(contexto, cuenta.id);
+    const sitios = losSitiosPorSalir(porSalir);
+    if (sitios.length > 0) {
+      const yaHabia = losCambiosDe(cuenta.cambios);
+      await guardarLosCambios(contexto, { cuentaId: cuenta.id }, yaHabia, [
+        { que: 'alergia', antes: cuenta.alergias, ahora: nuevas, sitios },
+      ]);
+      await losCambiosAlPapel(
+        contexto,
+        localId,
+        cuenta.id,
+        sitios.flatMap((sitio) =>
+          loQueCambiaDeLaAlergia(
+            cuenta.alergias,
+            nuevas,
+            porSalir.filter((l) => l.destino === sitio),
+          ).map((cambio) => ({ sitio, vez: laVez(yaHabia, ['alergia'], sitio), cambio })),
+        ),
+      );
+    }
     await avisar(contexto, localId, 'cambiar_las_alergias', cuenta.id, {
       antes: cuenta.alergias,
       ahora: nuevas,

@@ -26,6 +26,7 @@ const LO_QUE_TRAE: Readonly<Record<string, string>> = {
   '1.11.0': 'Sin internet, el ticket lleva el IVA de cada plato, también lo de llevar.',
   '1.12.0': 'Solo la caja de centro guarda los PIN del equipo.',
   '1.13.0': 'Una comanda no sale dos veces si se corta internet justo al imprimirla.',
+  '1.14.0': 'Lo que cambia después de mandar sale en papel con lo de antes tachado.',
 };
 
 export function loQueTrae(version: string): string {

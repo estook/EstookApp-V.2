@@ -16,7 +16,10 @@ import {
   losAcabados,
   loQueSuena,
   loServidoPorLaSala,
-  losCambios,
+  losAvisos,
+  elTituloConLoDeAntes,
+  loQueHabiaAntes,
+  losQueSeVen,
   type ColorDelTiempo,
 } from './laCocina.ts';
 import { alCambiarSiSuena, despertar, puedeSonar, tocar } from './sonidos.ts';
@@ -70,6 +73,13 @@ const DEL_COLOR: Readonly<Record<ColorDelTiempo, string>> = {
   tarde: 'bg-mal-suave text-mal',
 };
 
+/** La franja, el borde y el aro de cada cambio (0218), con los colores de la maqueta. */
+const DEL_AVISO = {
+  alergia: { texto: 'ALERGIA NUEVA', fondo: 'bg-mal', borde: 'border-mal', aro: 'text-mal' },
+  cambio: { texto: 'CAMBIO', fondo: 'bg-atencion', borde: 'border-atencion', aro: 'text-atencion' },
+  mesa: { texto: 'CAMBIO DE MESA', fondo: 'bg-info', borde: 'border-info', aro: 'text-info' },
+} as const;
+
 export function LaPantallaDeCocina({
   llave,
   aparato,
@@ -86,6 +96,7 @@ export function LaPantallaDeCocina({
   // En vivo (0171): cada segundo, no cada 30 (Richi, 8-dic: «tiene que ser live, todo el rato»).
   const ahora = usarElReloj();
   const antes = useRef<LaPantallaDeCocina | undefined>(undefined);
+  const oidos = useRef(new Set<string>());
   const [deDonde, setDeDonde] = useState<DeDonde>('estook');
   const tachados = useSyncExternalStore(escucharLosTachados, losTachados);
   usarPantallaEncendida();
@@ -163,7 +174,7 @@ export function LaPantallaDeCocina({
   }, [leido, deDonde, tachados, enCamino]);
   useEffect(() => {
     if (lo === undefined) return;
-    const sonido = loQueSuena(antes.current, lo);
+    const sonido = loQueSuena(antes.current, lo, oidos.current);
     antes.current = lo;
     if (sonido !== null && lo.ajustes.suena) tocar(sonido);
   }, [lo]);
@@ -234,6 +245,8 @@ export function LaPantallaDeCocina({
   }, [enMarcha, alTocarElPlato]);
 
   const esBarra = aparato.funcion === 'barra' || lo?.prepara === 'barra';
+  // Cuándo dijo Estook lo que se ve: desde ahí se cuenta el minuto que late un cambio (0218).
+  const leidoEn = deDonde === 'estook' ? datos.dataUpdatedAt : null;
 
   if (lo === undefined) {
     return (
@@ -354,6 +367,7 @@ export function LaPantallaDeCocina({
                   tecla={i < 9 && t.cancelado == null ? i + 1 : null}
                   ajustes={lo.ajustes}
                   ahora={ahora}
+                  leidoEn={leidoEn}
                   alTocarElPlato={alTocarElPlato}
                   alLlamar={() => void hacer('llamar_al_camarero', { cuenta_id: t.cuentaId })}
                   alVerElCancelado={() =>
@@ -370,6 +384,7 @@ export function LaPantallaDeCocina({
                   tecla={null}
                   ajustes={lo.ajustes}
                   ahora={ahora}
+                  leidoEn={leidoEn}
                   alTocarElPlato={alTocarElPlato}
                   alLlamar={() => void hacer('llamar_al_camarero', { cuenta_id: t.cuentaId })}
                 />
@@ -382,6 +397,7 @@ export function LaPantallaDeCocina({
                   tecla={null}
                   ajustes={lo.ajustes}
                   ahora={ahora}
+                  leidoEn={leidoEn}
                   alTocarElPlato={alTocarElPlato}
                   todaviaNo
                 />
@@ -456,6 +472,7 @@ function Tarjeta({
   tecla,
   ajustes,
   ahora,
+  leidoEn = null,
   alTocarElPlato,
   alLlamar,
   alVerElCancelado,
@@ -465,6 +482,8 @@ function Tarjeta({
   readonly tecla: number | null;
   readonly ajustes: LaPantallaDeCocina['ajustes'];
   readonly ahora: number;
+  /** Cuándo dijo Estook lo que se ve; sin él (acabados, sin internet), nada late. */
+  readonly leidoEn?: number | null;
   readonly alTocarElPlato: (lineaId: string, salio: boolean) => void;
   readonly alLlamar?: () => void;
   /** «OK, visto» del pedido que canceló la plataforma (0193). */
@@ -477,22 +496,31 @@ function Tarjeta({
   const marcha = acabada || cancelado !== null ? null : elPaseQueAcabaDeMarchar(t);
   // Lo que la sala acaba de marcar servido, con su «Deshacer», y lo cambiado (0132).
   const servido = t.anulada === null ? loServidoPorLaSala(t, ahora) : null;
-  const cambios = t.anulada === null ? losCambios(t) : [];
+  const avisos = cancelado === null ? losAvisos(t, leidoEn, ahora) : [];
+  const nuevas = avisos.flatMap((a) => a.alergias);
+  const deSiempre = (t.alergias ?? []).filter((a) => !nuevas.includes(a));
+  const titulo = elTituloConLoDeAntes(t);
+  const notaDeAntes = acabada ? null : (t.notaDeAntes ?? null);
+  const quitadas = acabada ? [] : (t.alergiasQuitadas ?? []);
+  // El color de la tarjeta, el de su franja más importante: la alergia, el cambio y la mesa.
+  const elAviso = avisos[0];
   const color = elColorDelTiempo(t.minutos, ajustes);
   const borde =
     t.anulada !== null
       ? 'border-mal'
       : acabada
         ? 'border-bien/40'
-        : t.conPrisa || color === 'tarde' || (t.alergias ?? []).length > 0
-          ? 'border-mal'
-          : marcha !== null
-            ? 'border-bien'
-            : 'border-transparent';
-  return (
+        : elAviso !== undefined
+          ? DEL_AVISO[elAviso.que].borde
+          : t.conPrisa || color === 'tarde' || (t.alergias ?? []).length > 0
+            ? 'border-mal'
+            : marcha !== null
+              ? 'border-bien'
+              : 'border-transparent';
+  const tarjeta = (
     <article
       aria-label={t.titulo}
-      className={`overflow-hidden rounded-mayor border-[3px] bg-superficie ${borde} ${acabada ? 'opacity-80' : todaviaNo ? 'opacity-60' : ''}`}
+      className={`overflow-hidden rounded-mayor border-[3px] bg-superficie text-texto ${borde} ${acabada ? 'opacity-80' : todaviaNo ? 'opacity-60' : ''}`}
     >
       {t.paraLas !== undefined && t.paraLas !== null && !acabada && (
         <p className="bg-info px-e3 py-e1 text-seccion font-bold text-fondo">
@@ -532,9 +560,25 @@ function Tarjeta({
               ⚡ TIENEN PRISA
             </p>
           )}
-          {(t.alergias ?? []).length > 0 && (
+          {/* **Lo que cambia después de mandar** (0218): qué es, quién y desde cuándo. */}
+          {avisos.map((a) => (
+            <p
+              key={a.que}
+              className={`px-e3 py-e1 text-seccion font-bold text-fondo ${DEL_AVISO[a.que].fondo}`}
+            >
+              {DEL_AVISO[a.que].texto}
+              <span className="block text-secundario font-bold">
+                {a.que === 'alergia'
+                  ? losNombres(a.alergias).toUpperCase()
+                  : [a.quien, a.reciente ? 'ahora' : laHora(a.en)]
+                      .filter((x) => x !== null)
+                      .join(' · ')}
+              </span>
+            </p>
+          ))}
+          {deSiempre.length > 0 && (
             <p className="bg-mal px-e3 py-e1 text-seccion font-bold text-fondo">
-              ⚠ ALERGIA · {losNombres(t.alergias ?? []).toUpperCase()}
+              ⚠ ALERGIA · {losNombres(deSiempre).toUpperCase()}
             </p>
           )}
           {marcha !== null && (
@@ -547,12 +591,6 @@ function Tarjeta({
               FUERA LO MARCHADO · ESPERANDO A QUE MARCHEN
             </p>
           )}
-          {cambios.map((c) => (
-            <p key={c.id} className="bg-atencion px-e3 py-e1 text-seccion font-bold text-fondo">
-              CAMBIO{c.quien === null ? '' : ` · ${c.quien}`}
-              <span className="block text-cuerpo">{c.texto}</span>
-            </p>
-          ))}
         </>
       )}
       {servido !== null && (
@@ -580,7 +618,21 @@ function Tarjeta({
             {tecla}
           </span>
         )}
-        <h2 className="text-cifra-media font-bold">{t.titulo}</h2>
+        <h2 className="min-w-0 flex-1 text-cifra-media font-bold">
+          {titulo.antes.length === 0 ? (
+            t.titulo
+          ) : (
+            <>
+              {titulo.delante}{' '}
+              {titulo.antes.map((m) => (
+                <s key={m} className="mr-e1 font-semibold text-texto-suave decoration-[3px]">
+                  {m}
+                </s>
+              ))}
+              → <span className="text-info">{titulo.ahora}</span>
+            </>
+          )}
+        </h2>
         {!acabada && cancelado === null && (
           <span
             className={`ml-auto rounded-medio px-e2 text-seccion font-bold tabular-nums ${DEL_COLOR[color]}`}
@@ -594,11 +646,20 @@ function Tarjeta({
               ? null
               : `${String(t.personas)} ${t.personas === 1 ? 'comensal' : 'comensales'}`,
             t.camarero,
-            t.notaParaCocina,
+            notaDeAntes === null ? t.notaParaCocina : null,
           ]
             .filter((x) => x !== null && x !== '')
             .join(' · ')}
         </span>
+        {notaDeAntes !== null && (
+          <LoDeAntes antes={notaDeAntes} ahora={t.notaParaCocina ?? 'sin nota'} />
+        )}
+        {quitadas.length > 0 && (
+          <LoDeAntes
+            antes={`Alergia · ${losNombres(quitadas)}`}
+            ahora={(t.alergias ?? []).length === 0 ? 'Sin alergias' : 'Ya no la tiene'}
+          />
+        )}
       </div>
       {t.pases.map((pase) => (
         <div
@@ -615,8 +676,12 @@ function Tarjeta({
                   : `${elNombreDelPase(pase.numero)} · ${pase.marchadoEn === null ? 'en espera' : 'en marcha'}`}
             </p>
           )}
-          {pase.platos.map((p) => {
+          {losQueSeVen(pase.platos).map((p) => {
             const salio = p.salioEn !== null;
+            const habia = loQueHabiaAntes(p);
+            const porSalir = !salio && !p.anulado;
+            const suNotaDeAntes = porSalir ? (p.notaDeAntes ?? null) : null;
+            const suPaseDeAntes = porSalir ? (p.paseDeAntes ?? null) : null;
             const puede = !p.anulado && pase.marchadoEn !== null && cancelado === null;
             return (
               <button
@@ -633,6 +698,9 @@ function Tarjeta({
                   {p.cantidad}
                 </span>
                 <span className="flex min-w-0 flex-col">
+                  {habia !== null && (
+                    <s className="text-seccion font-semibold text-texto-suave">{habia}</s>
+                  )}
                   <span className="text-seccion font-bold">
                     <span
                       className={
@@ -642,7 +710,9 @@ function Tarjeta({
                             ? 'text-mal line-through'
                             : salio
                               ? 'text-texto-suave line-through'
-                              : ''
+                              : habia !== null
+                                ? 'text-atencion'
+                                : ''
                       }
                     >
                       {p.nombre}
@@ -658,7 +728,8 @@ function Tarjeta({
                     {p.nuevo && !p.anulado && (p.cambioDe ?? null) === null && (
                       <Marca tono="bg-info text-fondo">NUEVO</Marca>
                     )}
-                    {(p.cambio || ((p.cambioDe ?? null) !== null && !p.anulado)) && (
+                    {/* Lo tachado ya lo dice; la marca, cuando no había nada que tachar. */}
+                    {p.cambio && porSalir && suNotaDeAntes === null && suPaseDeAntes === null && (
                       <Marca tono="bg-atencion text-fondo">CAMBIO</Marca>
                     )}
                     {(p.lleva ?? []).length > 0 && !p.anulado && (
@@ -686,8 +757,21 @@ function Tarjeta({
                   {p.vuelve !== null && p.vuelve !== '' && (
                     <span className="text-secundario text-info">«{p.vuelve}»</span>
                   )}
-                  {p.nota !== null && p.nota !== '' && (
-                    <span className="text-cuerpo font-bold text-atencion">{p.nota}</span>
+                  {suPaseDeAntes !== null && (
+                    <span className="text-cuerpo font-bold text-atencion">
+                      <s className="font-semibold text-texto-suave">
+                        {elNombreDelPase(suPaseDeAntes)}
+                      </s>{' '}
+                      → {elNombreDelPase(pase.numero)}
+                    </span>
+                  )}
+                  {suNotaDeAntes !== null && (
+                    <s className="text-cuerpo font-semibold text-texto-suave">{suNotaDeAntes}</s>
+                  )}
+                  {((p.nota !== null && p.nota !== '') || suNotaDeAntes !== null) && (
+                    <span className="text-cuerpo font-bold text-atencion">
+                      {p.nota === null || p.nota === '' ? 'sin nota' : p.nota}
+                    </span>
                   )}
                 </span>
               </button>
@@ -729,6 +813,24 @@ function Tarjeta({
           </div>
         )}
     </article>
+  );
+  // El aro va por fuera: la tarjeta recorta lo que se sale. Late un minuto y se quita (0218).
+  return elAviso === undefined || !avisos.some((a) => a.reciente) ? (
+    tarjeta
+  ) : (
+    <div className={`late-el-cambio relative rounded-mayor ${DEL_AVISO[elAviso.que].aro}`}>
+      {tarjeta}
+    </div>
+  );
+}
+
+/** Lo de antes, tachado, y lo nuevo debajo: la nota de la mesa y la alergia que se quita. */
+function LoDeAntes({ antes, ahora }: { readonly antes: string; readonly ahora: string }) {
+  return (
+    <span className="flex w-full flex-col text-cuerpo font-bold">
+      <s className="font-semibold text-texto-suave">{antes}</s>
+      <span className="text-atencion">{ahora}</span>
+    </span>
   );
 }
 

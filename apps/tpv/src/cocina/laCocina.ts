@@ -1,5 +1,10 @@
-import type { LaPantallaDeCocina, TarjetaDeCocina } from '../datos/tipos.ts';
-import { MINUTOS_PARA_DESHACER_SERVIDO } from '@estook/dominio';
+import type {
+  AvisoDeCambio,
+  LaPantallaDeCocina,
+  PlatoEnCocina,
+  TarjetaDeCocina,
+} from '../datos/tipos.ts';
+import { elSitioSinMesa, MINUTOS_PARA_DESHACER_SERVIDO } from '@estook/dominio';
 
 /**
  * **Lo que piensa la pantalla de cocina** (T4 · 1, decisión 0116), sin pintar nada: el color
@@ -72,12 +77,25 @@ export type Sonido = 'nueva' | 'marcha' | 'aviso';
  * **Qué suena** al llegar lo nuevo, comparado con lo de antes: una mesa nueva, una marcha, o
  * algo que pide mirar ya (un plato anulado, «tienen prisa»). Lo que pide mirar manda: suena
  * una sola vez, lo más importante. Nada la primera vez: al encender no suena todo lo que hay.
+ *
+ * **Un cambio suena una vez** (0218): `oidos` guarda los que ya sonaron, porque al tachar y destachar un
+ * plato su franja se va y vuelve, y no es un cambio nuevo.
  */
 export function loQueSuena(
   antes: LaPantallaDeCocina | undefined,
   ahora: LaPantallaDeCocina,
+  oidos: Set<string> = new Set(),
 ): Sonido | null {
+  let hayCambio = false;
+  for (const t of [...ahora.enMarcha, ...ahora.esperando]) {
+    for (const a of t.avisos ?? []) {
+      const cual = `${t.cuentaId} ${a.que} ${a.en}`;
+      if (!oidos.has(cual)) hayCambio = true;
+      oidos.add(cual);
+    }
+  }
   if (antes === undefined) return null;
+  if (hayCambio) return 'aviso';
   const deAntes = new Map(
     [...antes.enMarcha, ...antes.esperando, ...antes.fuera].map((t) => [t.cuentaId, t]),
   );
@@ -164,23 +182,51 @@ export function loServidoPorLaSala(t: TarjetaDeCocina, ahoraMs: number): LoServi
   };
 }
 
+/** Lo que late la tarjeta de un cambio; después se queda marcada, quieta (0218). */
+export const LO_QUE_LATE_MS = 60_000;
+
 /**
- * **Los platos cambiados que aún hay que hacer** (0132): «CAMBIO · 1 Croquetas → 1 Bravas», en
- * naranja arriba de la tarjeta, con quién lo cambió. Lo ya salido no se anuncia.
+ * **Los avisos de una tarjeta, con su minuto** (0218): si aún late y qué se lee al lado de quién, «ahora»
+ * o su hora. Cuenta desde que Estook lo dijo (`leidoEn`), y no con la hora del cambio: la del aparato
+ * puede ir a otra. Sin internet no late: lo guardado no es de ahora.
  */
-export function losCambios(
+export function losAvisos(
   t: TarjetaDeCocina,
-): readonly { readonly id: string; readonly texto: string; readonly quien: string | null }[] {
-  const platos = t.pases.flatMap((p) => p.platos);
-  return platos.flatMap((p) => {
-    if (p.cambioDe == null || p.salioEn !== null || p.anulado) return [];
-    const antes = platos.find((x) => x.anulado && x.cambiadoA === p.nombre);
-    return [
-      {
-        id: p.id,
-        texto: `${p.cambioDe} → ${String(p.cantidad)} ${p.nombre}`,
-        quien: antes?.cambioPor ?? null,
-      },
-    ];
-  });
+  leidoEn: number | null,
+  ahoraMs: number,
+): readonly (AvisoDeCambio & { readonly reciente: boolean })[] {
+  if (t.estado === 'fuera' || t.anulada !== null) return [];
+  return (t.avisos ?? []).map((a) => ({
+    ...a,
+    reciente: leidoEn !== null && ahoraMs - leidoEn + a.hace * 1000 < LO_QUE_LATE_MS,
+  }));
+}
+
+/** El título de la tarjeta, en sus trozos: «Mesa», lo de antes tachado y dónde está ahora. */
+export function elTituloConLoDeAntes(t: TarjetaDeCocina): {
+  readonly delante: string;
+  readonly antes: readonly string[];
+  readonly ahora: string;
+} {
+  const antes = t.estado === 'fuera' ? [] : (t.mesaDeAntes ?? []).filter((m) => m !== t.titulo);
+  const esMesa = (m: string) => elSitioSinMesa(m) !== m;
+  if (antes.length === 0 || !esMesa(t.titulo) || !antes.every(esMesa)) {
+    return { delante: '', antes, ahora: t.titulo };
+  }
+  return { delante: 'Mesa', antes: antes.map(elSitioSinMesa), ahora: elSitioSinMesa(t.titulo) };
+}
+
+/**
+ * Los platos que se ven: el cambiado por otro del mismo sitio no tiene fila, porque va tachado en la del
+ * nuevo (0218).
+ */
+export function losQueSeVen(platos: readonly PlatoEnCocina[]): readonly PlatoEnCocina[] {
+  return platos.filter((p) => (p.enSuLugar ?? null) === null);
+}
+
+/** «Croquetas», lo que sustituye un plato por salir; con su número solo si no es el mismo. */
+export function loQueHabiaAntes(p: PlatoEnCocina): string | null {
+  if (p.cambioDe == null || p.salioEn !== null || p.anulado) return null;
+  const suyo = `${String(p.cantidad)} `;
+  return p.cambioDe.startsWith(suyo) ? p.cambioDe.slice(suyo.length) : p.cambioDe;
 }

@@ -62,6 +62,8 @@ export interface FilaDeCuenta {
    * cobrada. Nula con la base de antes de la 0156.
    */
   readonly cocina_la_deja_en: string | null;
+  /** Lo que cambió con algo por salir (0218): se lee con `losCambiosDe`. Nulo con la base de antes. */
+  readonly cambios?: unknown;
 }
 
 export interface FilaDeLinea {
@@ -102,6 +104,8 @@ export interface FilaDeLinea {
   readonly estaba_hecho: boolean | null;
   /** Cuántas unidades estaban hechas (0199, 27). Nulo: no se preguntó, o la base aún no lo guarda. */
   readonly hechas: number | null;
+  /** Lo que cambió ya mandado y por salir (0218): se lee con `losCambiosDe`. */
+  readonly cambios?: unknown;
 }
 
 export interface FilaDePase {
@@ -135,7 +139,8 @@ export async function lasCuentas(
              where r.id = c.reserva_id) as cliente,
            -- De la fila entera: con la API desplegada antes de migrar, nula (lección 225).
            to_char((to_jsonb(c) ->> 'cocina_la_deja_en')::timestamptz at time zone 'UTC',
-                   'YYYY-MM-DD"T"HH24:MI:SS"Z"') as cocina_la_deja_en
+                   'YYYY-MM-DD"T"HH24:MI:SS"Z"') as cocina_la_deja_en,
+           to_jsonb(c) -> 'cambios' as cambios
       from estook.cuenta c
       left join estook.mesa m on m.id = c.mesa_id
       left join estook.persona p on p.id = c.camarero_id
@@ -213,7 +218,8 @@ export async function losPlatos(
            l.salio_por::text as salio_por, l.quitada_por::text as quitada_por, l.servida_en_sala,
            l.cambio_de, l.cambiada_por::text as cambiada_por, l.estaba_hecho,
            -- De la fila entera: con la API antes que la 0178 no hay columna (lección 225).
-           (to_jsonb(l) ->> 'hechas')::integer as hechas
+           (to_jsonb(l) ->> 'hechas')::integer as hechas,
+           to_jsonb(l) -> 'cambios' as cambios
       from estook.linea_de_cuenta l
      where l.cuenta_id = any (${comoLista(cuentaIds)}::text::uuid[])
      order by l.pedida_en, l.id

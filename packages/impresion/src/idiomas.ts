@@ -4,8 +4,10 @@ import {
   losPuntosDeAncho,
   type Alineacion,
   type AnchoDelPapel,
+  type CaminoDeLaImpresora,
   type ComoSeLeHabla,
   type IdiomaDeLaImpresora,
+  type LoQueSeDibuja,
   type PapelCompuesto,
   type PatillaDelCajon,
   type SensorDelCajon,
@@ -41,7 +43,9 @@ import { enLaTabla } from './letras.ts';
 
 const ESC = 0x1b;
 const GS = 0x1d;
-const VECES: Record<TamanoDeLetra, number> = { normal: 1, doble: 2, grande: 3 };
+/** «media» solo se dibuja (0218): 1,25 veces la normal. La misma cuenta, en `Ayudante.cs`. */
+type TamanoDibujado = TamanoDeLetra | 'media';
+const VECES: Record<TamanoDibujado, number> = { normal: 1, media: 1.25, doble: 2, grande: 3 };
 
 export function laImpresoraDe(como: ComoSeLeHabla, ancho: AnchoDelPapel): ComoEsLaImpresora {
   return { columnas: lasColumnas(ancho), tabla: como.tabla, patilla: como.cajon.patilla };
@@ -54,12 +58,19 @@ export type Renglon =
   | {
       readonly tipo: 'texto';
       readonly texto: string;
-      readonly tamano: TamanoDeLetra;
+      readonly tamano: TamanoDibujado;
       readonly negrita: boolean;
       readonly negativo: boolean;
       readonly alinear: Alineacion;
+      /** En negro de lado a lado del papel, no solo detrás de las letras (0218). */
+      readonly banda?: true;
+      /** Las letras tachadas, de la primera a la última sin incluir (0218). */
+      readonly tachado?: { readonly desde: number; readonly hasta: number };
     }
-  | { readonly tipo: 'raya' }
+  /** La mesa que cambia de sitio (0218): «4» tachado, una flecha y «7», tan grandes como quepan. */
+  | { readonly tipo: 'cambio_de_mesa'; readonly de: string; readonly a: string }
+  /** Discontinua, en los papeles que se dibujan por llevar algo tachado (0218). */
+  | { readonly tipo: 'raya'; readonly discontinua?: true }
   | {
       readonly tipo: 'qr';
       /** Una fila por módulo: «1» negro, «0» blanco. */
@@ -103,6 +114,35 @@ function elQrDibujado(contenido: string, milimetros: number, puntos: number): Re
   };
 }
 
+/** Si alguna pieza sale de otra manera al dibujarla: lo tachado de un cambio (0218). */
+function llevaAlgoDibujado(papel: PapelCompuesto): boolean {
+  return papel.piezas.some((p) => p.tipo === 'texto' && p.siSeDibuja !== undefined);
+}
+
+/** Lo que se dibuja en lugar de su texto (0218), partido a su ancho. */
+function loDibujado(d: LoQueSeDibuja, columnas: number): Renglon[] {
+  if (d.tipo === 'cambio_de_mesa') return [d];
+  const tamano = d.tamano ?? 'normal';
+  const margen = d.margen ?? 0;
+  const ancho = Math.max(1, Math.floor(columnas / VECES[tamano]) - margen);
+  let tachadas = d.tachado === 'entero' ? Number.POSITIVE_INFINITY : (d.tachado ?? 0);
+  return enLineas(d.texto, ancho).map((linea): Renglon => {
+    const hasta = Math.min(linea.length, tachadas);
+    // La letra que se come el salto de línea también cuenta.
+    tachadas = Math.max(0, tachadas - linea.length - 1);
+    return {
+      tipo: 'texto',
+      texto: `${' '.repeat(margen)}${linea}`,
+      tamano,
+      negrita: d.negrita === true,
+      negativo: d.negativo === true,
+      alinear: d.alinear ?? 'izquierda',
+      ...(d.banda === true ? { banda: true as const } : {}),
+      ...(hasta > 0 ? { tachado: { desde: margen, hasta: margen + hasta } } : {}),
+    };
+  });
+}
+
 /**
  * **El papel, listo para dibujar**: las mismas líneas que en letra (partidas a las mismas columnas),
  * en trozos hasta cada corte. Así se ve igual que en letra, en cualquier impresora.
@@ -121,6 +161,10 @@ export function paraDibujar(papel: PapelCompuesto, ancho: AnchoDelPapel): PapelP
   for (const pieza of papel.piezas) {
     switch (pieza.tipo) {
       case 'texto': {
+        if (pieza.siSeDibuja !== undefined) {
+          if (pieza.siSeDibuja !== null) renglones.push(...loDibujado(pieza.siSeDibuja, columnas));
+          break;
+        }
         const tamano = pieza.tamano ?? 'normal';
         const anchoEnLetras = Math.max(1, Math.floor(columnas / VECES[tamano]));
         for (const linea of enLineas(pieza.texto, anchoEnLetras)) {
@@ -142,7 +186,9 @@ export function paraDibujar(papel: PapelCompuesto, ancho: AnchoDelPapel): PapelP
         }
         break;
       case 'raya':
-        renglones.push({ tipo: 'raya' });
+        renglones.push(
+          llevaAlgoDibujado(papel) ? { tipo: 'raya', discontinua: true } : { tipo: 'raya' },
+        );
         break;
       case 'hueco':
         for (let i = 0; i < Math.max(0, Math.min(10, pieza.lineas)); i++) renglones.push(texto(''));
@@ -219,13 +265,18 @@ export function laImagenEn(
  * **Cómo sale este papel por esta impresora**:
  *
  *   · `bytes`   ya está: se mandan tal cual (en letra, o solo el cajón)
- *   · `imagen`  la caja lo dibuja y lo envuelve con `laImagenEn`
+ *   · `imagen`  la caja lo dibuja y lo envuelve con `laImagenEn`; `siNoSeDibuja`, lo mismo en letra
+ *              por si no se pudiera (0218)
  *   · `pagina`  la caja lo dibuja y lo imprime por el controlador de Windows
  *   · `nada`    no hay nada que hacer (abrir el cajón de una de oficina, que no tiene)
  */
 export type ComoSeManda =
   | { readonly como: 'bytes'; readonly bytes: Uint8Array }
-  | { readonly como: 'imagen'; readonly papel: PapelParaDibujar }
+  | {
+      readonly como: 'imagen';
+      readonly papel: PapelParaDibujar;
+      readonly siNoSeDibuja?: Uint8Array;
+    }
   | { readonly como: 'pagina'; readonly papel: PapelParaDibujar }
   | { readonly como: 'nada' };
 
@@ -234,10 +285,25 @@ export function esSoloElCajon(papel: PapelCompuesto): boolean {
   return papel.piezas.length > 0 && papel.piezas.every((p) => p.tipo === 'cajon');
 }
 
+/**
+ * **Si un papel que lleva algo tachado se dibuja en una impresora que va en letra** (0218). Solo donde es
+ * seguro: la que en su prueba sacó bien la línea dibujada, que no es de impacto (la de 76 mm no imprime
+ * imágenes) ni va por el puerto serie (una imagen tardaría un minuto). En las demás, «ANTES» y «AHORA».
+ */
+function seDibujaElTachado(
+  papel: PapelCompuesto,
+  como: ComoSeLeHabla,
+  ancho: AnchoDelPapel,
+  camino: CaminoDeLaImpresora,
+): boolean {
+  return como.imagenes === true && ancho !== 76 && camino !== 'serie' && llevaAlgoDibujado(papel);
+}
+
 export function comoSeManda(
   papel: PapelCompuesto,
   como: ComoSeLeHabla,
   ancho: AnchoDelPapel,
+  camino: CaminoDeLaImpresora = 'red',
 ): ComoSeManda {
   const patilla = como.cajon.patilla;
   // Solo el cajón no se dibuja: es una orden.
@@ -265,10 +331,11 @@ export function comoSeManda(
     return { como: 'imagen', papel: paraDibujar(papel, ancho) };
   }
   const impresora = laImpresoraDe(como, ancho);
-  return {
-    como: 'bytes',
-    bytes: como.idioma === 'star_linea' ? aStarLinea(papel, impresora) : aEscPos(papel, impresora),
-  };
+  const bytes =
+    como.idioma === 'star_linea' ? aStarLinea(papel, impresora) : aEscPos(papel, impresora);
+  return seDibujaElTachado(papel, como, ancho, camino)
+    ? { como: 'imagen', papel: paraDibujar(papel, ancho), siNoSeDibuja: bytes }
+    : { como: 'bytes', bytes };
 }
 
 // ── La prueba de las letras: «¿Qué ves?» ──────────────────────────────────────

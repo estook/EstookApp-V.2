@@ -297,9 +297,107 @@ namespace Estook
             return FontFamily.GenericMonospace;
         }
 
-        static int Veces(string tamano)
+        static float Veces(string tamano)
         {
-            return tamano == "grande" ? 3 : tamano == "doble" ? 2 : 1;
+            return tamano == "grande" ? 3 : tamano == "doble" ? 2 : tamano == "media" ? 1.25f : 1;
+        }
+
+        // ── La mesa que cambia de sitio (0218) ──────────────────────────────────
+
+        // Con la letra de los rótulos de Windows, no la de ancho fijo: es un número enorme.
+        static Font LetraDelRotulo(float tamano, bool negrita)
+        {
+            foreach (string nombre in negrita ? new[] { "Segoe UI", "Arial" } : new[] { "Segoe UI Semibold", "Segoe UI", "Arial" })
+            {
+                try { return new Font(new FontFamily(nombre), tamano, negrita ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel); } catch { }
+            }
+            return new Font(FontFamily.GenericSansSerif, tamano, negrita ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
+        }
+
+        static float AnchoDelRotulo(string texto, float tamano)
+        {
+            using (var b = new Bitmap(10, 10))
+            using (var g = Graphics.FromImage(b))
+            using (var letra = LetraDelRotulo(tamano, true))
+                return g.MeasureString(texto, letra, PointF.Empty, StringFormat.GenericTypographic).Width;
+        }
+
+        // Los dos en una fila si caben grandes; si no («Terraza 12»), uno encima del otro.
+        class CambioDeMesa
+        {
+            public bool EnFila;
+            public float TamanoDe, TamanoA, AnchoDe, AnchoA, Alto;
+        }
+
+        static CambioDeMesa MedirElCambio(Dictionary<string, object> r, int puntos)
+        {
+            string de = Texto(r, "de"), a = Texto(r, "a");
+            var m = new CambioDeMesa();
+            float grande = puntos * 0.36f, util = puntos * 0.96f, flecha = puntos * 0.33f;
+            float enFila = grande * Math.Min(1f, (util - flecha) / (AnchoDelRotulo(de, grande) + AnchoDelRotulo(a, grande)));
+            m.EnFila = enFila >= puntos * 0.19f;
+            m.TamanoDe = m.EnFila ? enFila : puntos * 0.15f * Math.Min(1f, util / AnchoDelRotulo(de, puntos * 0.15f));
+            m.TamanoA = m.EnFila ? enFila : puntos * 0.2f * Math.Min(1f, util / AnchoDelRotulo(a, puntos * 0.2f));
+            m.AnchoDe = AnchoDelRotulo(de, m.TamanoDe);
+            m.AnchoA = AnchoDelRotulo(a, m.TamanoA);
+            m.Alto = m.EnFila ? enFila * 1.35f : m.TamanoDe * 1.3f + puntos * 0.17f + m.TamanoA * 1.35f;
+            return m;
+        }
+
+        static void Flecha(Graphics g, float x, float y, float largo, float punta, bool abajo)
+        {
+            using (var pluma = new Pen(Color.Black, punta * 0.4f))
+            {
+                if (abajo)
+                {
+                    g.DrawLine(pluma, x, y, x, y + largo - punta * 0.15f);
+                    g.DrawLines(pluma, new[] { new PointF(x - punta, y + largo - punta), new PointF(x, y + largo), new PointF(x + punta, y + largo - punta) });
+                }
+                else
+                {
+                    g.DrawLine(pluma, x, y, x + largo - punta * 0.15f, y);
+                    g.DrawLines(pluma, new[] { new PointF(x + largo - punta, y - punta), new PointF(x + largo, y), new PointF(x + largo - punta, y + punta) });
+                }
+            }
+        }
+
+        // El tachón: una raya negra gruesa con su borde blanco, para que se vea sobre el número.
+        static void Tachon(Graphics g, float x0, float y0, float x1, float y1, float grueso)
+        {
+            using (var blanca = new Pen(Color.White, grueso * 1.9f)) g.DrawLine(blanca, x0, y0, x1, y1);
+            using (var negra = new Pen(Color.Black, grueso)) g.DrawLine(negra, x0, y0, x1, y1);
+        }
+
+        static void DibujarElCambio(Graphics g, Dictionary<string, object> r, int puntos, float y)
+        {
+            string de = Texto(r, "de"), a = Texto(r, "a");
+            var m = MedirElCambio(r, puntos);
+            using (var letraDe = LetraDelRotulo(m.TamanoDe, false))
+            using (var letraA = LetraDelRotulo(m.TamanoA, true))
+            {
+                if (m.EnFila)
+                {
+                    float hueco = puntos * 0.06f, largo = puntos * 0.2f;
+                    float x = (puntos - (m.AnchoDe + m.AnchoA + 2 * hueco + largo)) / 2;
+                    float medio = y + m.Alto / 2;
+                    g.DrawString(de, letraDe, Brushes.Black, x, y, StringFormat.GenericTypographic);
+                    float alto = m.TamanoDe * 0.27f;
+                    Tachon(g, x - puntos * 0.02f, medio - alto, x + m.AnchoDe + puntos * 0.02f, medio + alto, puntos * 0.028f);
+                    Flecha(g, x + m.AnchoDe + hueco, medio, largo, puntos * 0.055f, false);
+                    g.DrawString(a, letraA, Brushes.Black, x + m.AnchoDe + 2 * hueco + largo, y, StringFormat.GenericTypographic);
+                }
+                else
+                {
+                    float xDe = (puntos - m.AnchoDe) / 2, xA = (puntos - m.AnchoA) / 2;
+                    g.DrawString(de, letraDe, Brushes.Black, xDe, y, StringFormat.GenericTypographic);
+                    float raya = y + m.TamanoDe * 0.72f;
+                    using (var pluma = new Pen(Color.Black, puntos * 0.012f))
+                        g.DrawLine(pluma, Math.Max(0, xDe - 10), raya, Math.Min(puntos, xDe + m.AnchoDe + 10), raya);
+                    float bajo = y + m.TamanoDe * 1.3f;
+                    Flecha(g, puntos / 2f, bajo + puntos * 0.02f, puntos * 0.12f, puntos * 0.045f, true);
+                    g.DrawString(a, letraA, Brushes.Black, xA, bajo + puntos * 0.17f, StringFormat.GenericTypographic);
+                }
+            }
         }
 
         // Una imagen por trozo: blanco sobre negro no, negro sobre blanco; y luego a bits.
@@ -344,7 +442,7 @@ namespace Estook
                 var renglones = new List<Dictionary<string, object>>(Lista(Valor(trozo, "renglones")));
                 // Primero se mide, luego se dibuja.
                 float total = 0;
-                foreach (var r in renglones) total += AltoDe(r, alto);
+                foreach (var r in renglones) total += AltoDe(r, alto, puntos);
                 int h = Math.Max(1, (int)Math.Ceiling(total));
                 var imagen = new Bitmap(puntos, h, PixelFormat.Format32bppArgb);
                 using (var g = Graphics.FromImage(imagen))
@@ -355,7 +453,7 @@ namespace Estook
                     foreach (var r in renglones)
                     {
                         DibujarRenglon(g, r, familia, tamano, celda, alto, puntos, y);
-                        y += AltoDe(r, alto);
+                        y += AltoDe(r, alto, puntos);
                     }
                 }
                 imagenes.Add(imagen);
@@ -363,17 +461,21 @@ namespace Estook
             return imagenes;
         }
 
-        static float AltoDe(Dictionary<string, object> r, float alto)
+        static float AltoDe(Dictionary<string, object> r, float alto, int puntos)
         {
             string tipo = Texto(r, "tipo");
+            if (tipo == "cambio_de_mesa") return MedirElCambio(r, puntos).Alto;
             if (tipo == "raya") return alto;
             if (tipo == "qr")
             {
                 int lado = new List<object>(Lista2(Valor(r, "filas"))).Count;
                 return lado * Math.Max(1, Numero(r, "puntosPorModulo", 4)) + alto;
             }
-            return alto * Veces(Texto(r, "tamano"));
+            // La banda, con un poco de aire por encima y por debajo.
+            return alto * Veces(Texto(r, "tamano")) + (Si(r, "banda") ? 2 * AIRE_DE_LA_BANDA : 0);
         }
+
+        const int AIRE_DE_LA_BANDA = 6;
 
         static IEnumerable<object> Lista2(object v)
         {
@@ -388,7 +490,14 @@ namespace Estook
             string tipo = Texto(r, "tipo");
             if (tipo == "raya")
             {
-                g.FillRectangle(Brushes.Black, 0, y + alto / 2 - 1, puntos, 2);
+                if (Si(r, "discontinua"))
+                    for (float x0 = 0; x0 < puntos; x0 += 14) g.FillRectangle(Brushes.Black, x0, y + alto / 2 - 1, Math.Min(9, puntos - x0), 3);
+                else g.FillRectangle(Brushes.Black, 0, y + alto / 2 - 1, puntos, 2);
+                return;
+            }
+            if (tipo == "cambio_de_mesa")
+            {
+                DibujarElCambio(g, r, puntos, y);
                 return;
             }
             if (tipo == "qr")
@@ -406,14 +515,21 @@ namespace Estook
                 return;
             }
             string texto = Texto(r, "texto");
-            int veces = Veces(Texto(r, "tamano"));
+            float veces = Veces(Texto(r, "tamano"));
             bool negrita = Si(r, "negrita");
             bool negativo = Si(r, "negativo");
             string alinear = Texto(r, "alinear");
             float ancho = texto.Length * celda * veces;
             float x = alinear == "centro" ? (puntos - ancho) / 2 : alinear == "derecha" ? puntos - ancho : 0;
             if (x < 0) x = 0;
-            if (negativo) g.FillRectangle(Brushes.Black, x, y, ancho, alto * veces);
+            // «banda» (0218): el negro, de lado a lado del papel, y las letras un poco adentro.
+            if (negativo && Si(r, "banda"))
+            {
+                y += AIRE_DE_LA_BANDA;
+                g.FillRectangle(Brushes.Black, 0, y, puntos, alto * veces);
+                x += Math.Min(celda, Math.Max(0, puntos - x - ancho));
+            }
+            else if (negativo) g.FillRectangle(Brushes.Black, x, y, ancho, alto * veces);
             using (var letra = new Font(familia, tamano * veces, negrita ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel))
             {
                 var pincel = negativo ? Brushes.White : Brushes.Black;
@@ -423,6 +539,14 @@ namespace Estook
                     g.DrawString(texto[i].ToString(), letra, pincel, x + i * celda * veces, y + alto * veces * 0.08f,
                         StringFormat.GenericTypographic);
                 }
+            }
+            // Lo tachado (0218): de la primera letra a la última, sin los huecos del margen.
+            var tachado = Valor(r, "tachado") as Dictionary<string, object>;
+            if (tachado != null)
+            {
+                float desde = x + Numero(tachado, "desde", 0) * celda * veces;
+                float hasta = x + Numero(tachado, "hasta", 0) * celda * veces;
+                g.FillRectangle(Brushes.Black, desde, y + alto * veces * 0.52f, hasta - desde, Math.Max(3, 2.2f * veces));
             }
         }
 

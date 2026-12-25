@@ -113,7 +113,7 @@ export async function laImpresoraDelPapel(
 }
 
 /** El nombre del aparato desde el que se pide, para el pie («Comandero · Móvil de Lucía»). */
-async function elNombreDelAparato(contexto: Contexto): Promise<string> {
+export async function elNombreDelAparato(contexto: Contexto): Promise<string> {
   const terminalId = contexto.sesion?.aparato?.terminalId ?? null;
   if (terminalId === null) return 'Estook';
   const filas = await enNombreDelSistema(
@@ -126,7 +126,13 @@ async function elNombreDelAparato(contexto: Contexto): Promise<string> {
   return filas[0]?.nombre ?? 'Estook TPV';
 }
 
-/** Deja un papel en la cola. Devuelve su id. */
+/**
+ * Deja un papel en la cola. Devuelve su id.
+ *
+ * **Lo de una mesa sale en su orden** (0218): con dos camareros a la vez, el que espera su turno trae una
+ * hora de antes, y su papel se ponía delante de la comanda del otro. Va siempre detrás de lo que esa mesa
+ * (o la que se juntó a ella) tenga por salir en esa impresora.
+ */
 export async function dejarEnLaCola(
   contexto: Contexto,
   localId: string,
@@ -141,7 +147,14 @@ export async function dejarEnLaCola(
     values (${localId}::uuid, ${impresoraId}::uuid, ${tipo}, ${JSON.stringify(papel)}::text::jsonb,
             ${cuentaId}::uuid, ${contexto.personaId}::uuid,
             ${contexto.sesion?.aparato?.terminalId ?? null}::uuid,
-            ${contexto.ahora.toISOString()}::timestamptz)
+            greatest(${contexto.ahora.toISOString()}::timestamptz, (
+              select max(a.creado_en) + interval '1 millisecond'
+                from estook.trabajo_de_impresion a
+                join estook.cuenta c on c.id = a.cuenta_id
+               where ${tipo} = 'comanda' and a.impresora_id = ${impresoraId}::uuid
+                 and a.tipo = 'comanda' and a.estado in ('pendiente', 'entregado')
+                 and (c.id = ${cuentaId}::uuid or c.unida_a = ${cuentaId}::uuid)
+            )))
     returning id::text as id
   `;
   await tocarLaCaja(contexto, localId);
@@ -150,7 +163,7 @@ export async function dejarEnLaCola(
   return id;
 }
 
-function comoLineaDelPapel(l: FilaDeLinea): LineaDeLaComanda {
+export function comoLineaDelPapel(l: FilaDeLinea): LineaDeLaComanda {
   return {
     cantidad: l.cantidad,
     nombre: l.nombre,

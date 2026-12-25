@@ -90,6 +90,11 @@ export interface ComoSeLeHabla {
   readonly tabla: TablaDeLetras;
   readonly cajon: { readonly patilla: PatillaDelCajon; readonly sensor: SensorDelCajon };
   readonly huella: HuellaDeLaImpresora;
+  /**
+   * **Saca bien una imagen** (0218): se vio en su prueba, donde la línea 2 va dibujada. Sin decirlo, no se
+   * sabe (las de antes de la 1.10.0), y lo que hay que tachar le va escrito («ANTES: poco hecho»).
+   */
+  readonly imagenes?: true;
 }
 
 /** **Lo de antes de la 1.10.0**: toda impresora era ESC/POS, en letra, con la 858 y las dos patillas. */
@@ -162,6 +167,11 @@ export function leerElComo(valor: unknown): ComoSeLeHabla {
       ),
     },
     huella,
+    // Las letras solo se guardan al contestar «¿Qué ves?», y todas las respuestas que siguen dicen que la
+    // línea dibujada se lee.
+    ...(v['imagenes'] === true || typeof v['letras'] === 'string'
+      ? { imagenes: true as const }
+      : {}),
   };
 }
 

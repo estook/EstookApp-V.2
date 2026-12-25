@@ -43,6 +43,15 @@ import { laBotoneraGuardada } from '../botonera.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { laCategoriaDeLaLinea, losTiposDeHoy } from '../el-iva-del-cobro.ts';
 import { loQueEsPorSuNombre, loQueSonLosPlatos } from '../que-es-cada-plato.ts';
+import {
+  estaPorSalir,
+  loQueSustituye,
+  losCambiosDe,
+  losCambiosDelPlato,
+  losCambiosDeLaTarjeta,
+  type LosCambiosDelPlato,
+  type LosCambiosDeLaTarjeta,
+} from '../los-cambios.ts';
 import { losGruposDeLosPlatos } from '../opciones.ts';
 import {
   laSalaMarca,
@@ -849,7 +858,7 @@ export const laMesa = consulta<{ cuenta_id: string }, SalidaLaMesa>({
 
 // ═══ La cocina ════════════════════════════════════════════════════════════════
 
-export interface PlatoEnCocina {
+export interface PlatoEnCocina extends LosCambiosDelPlato {
   readonly id: string;
   readonly nombre: string;
   readonly cantidad: number;
@@ -858,7 +867,7 @@ export interface PlatoEnCocina {
   readonly salioEn: string | null;
   /** Pedido después de mandar la mesa: «NUEVO». */
   readonly nuevo: boolean;
-  /** Su nota cambió después de mandarlo: «CAMBIO». */
+  /** Su nota o su pase cambió después de mandarlo, y sigue por salir. */
   readonly cambio: boolean;
   /** Se quitó ya en cocina: «ANULADO». */
   readonly anulado: boolean;
@@ -880,7 +889,8 @@ export interface PlatoEnCocina {
   readonly cambioPor: string | null;
 }
 
-export interface TarjetaDeCocina {
+/** Con lo que cambió después de mandar (0218): sus franjas y lo de antes. */
+export interface TarjetaDeCocina extends LosCambiosDeLaTarjeta {
   readonly cuentaId: string;
   readonly titulo: string;
   readonly tipo: string;
@@ -945,6 +955,28 @@ async function elPrincipioDeHoy(contexto: Contexto, localId: string): Promise<st
   return laJornadaEntera(hoy, local.zona_horaria, corte).empieza.toISOString();
 }
 
+/** Si cambió algo del plato y aún está por salir. */
+function haCambiado(l: FilaDeLinea): boolean {
+  return estaPorSalir(l) && (l.nota_cambiada_en !== null || losCambiosDe(l.cambios).length > 0);
+}
+
+/** Lo que cambió en la tarjeta (0218). A la que se anuló o se dejó no le cambia nada. */
+function loQueCambioEn(
+  contexto: Contexto,
+  cuenta: FilaDeCuenta,
+  sitio: 'cocina' | 'barra',
+  platos: readonly FilaDeLinea[],
+  nombreDe: LosNombresDeLaSala,
+): LosCambiosDeLaTarjeta {
+  return losCambiosDeLaTarjeta(
+    cuenta,
+    sitio,
+    laCocinaLaDeja(cuenta) === null ? platos : [],
+    contexto.ahora,
+    (id) => (id === null ? null : dePila(nombreDe.get(id))),
+  );
+}
+
 /** Los nombres de pila de quien lleva el servicio, para «Lucía ha marcado servido». */
 export type LosNombresDeLaSala = ReadonlyMap<string, string>;
 
@@ -959,14 +991,18 @@ function loServidoYCambiado(
   l: FilaDeLinea,
   platos: readonly FilaDeLinea[],
   nombreDe: LosNombresDeLaSala,
-): Pick<PlatoEnCocina, 'servidoEnSala' | 'servidoPor' | 'cambioDe' | 'cambiadoA' | 'cambioPor'> {
+): Pick<
+  PlatoEnCocina,
+  'servidoEnSala' | 'servidoPor' | 'cambioDe' | 'cambiadoA' | 'cambioPor' | keyof LosCambiosDelPlato
+> {
   const nueva = l.cambiada_por === null ? undefined : platos.find((x) => x.id === l.cambiada_por);
   return {
     servidoEnSala: l.servida_en_sala,
     servidoPor:
       l.servida_en_sala && l.salio_por !== null ? dePila(nombreDe.get(l.salio_por)) : null,
-    cambioDe: l.cambio_de,
+    cambioDe: loQueSustituye(l, platos),
     cambiadoA: nueva?.nombre ?? null,
+    ...losCambiosDelPlato(l, platos),
     cambioPor:
       l.cambiada_por !== null && l.quitada_por !== null
         ? dePila(nombreDe.get(l.quitada_por))
@@ -1023,6 +1059,7 @@ function laTarjeta(
     conPrisa: cuenta.con_prisa,
     cocinaLlamaEn: cuenta.cocina_llama_en,
     alergias: cuenta.alergias,
+    ...loQueCambioEn(contexto, cuenta, 'cocina', platos, nombreDe),
     estado,
     anulada,
     liberada: cuenta.liberada_en !== null,
@@ -1056,7 +1093,7 @@ function laTarjeta(
             delMenu: l.parte_de !== null,
             salioEn: l.salio_en,
             nuevo: l.mandada_en !== null && l.mandada_en > llegoEn,
-            cambio: l.nota_cambiada_en !== null,
+            cambio: haCambiado(l),
             anulado: l.quitada_en !== null,
             vuelve: l.motivo_de_vuelve,
             opciones: l.opciones.map((o) => o.nombre),
@@ -1184,6 +1221,7 @@ function laTarjetaDeLaBarra(
     conPrisa: cuenta.con_prisa,
     cocinaLlamaEn: cuenta.cocina_llama_en,
     alergias: cuenta.alergias,
+    ...loQueCambioEn(contexto, cuenta, 'barra', platos, nombreDe),
     estado: fuera ? 'fuera' : 'en_marcha',
     anulada,
     liberada: cuenta.liberada_en !== null,
@@ -1207,7 +1245,7 @@ function laTarjetaDeLaBarra(
             delMenu: l.parte_de !== null,
             salioEn: l.salio_en,
             nuevo: (l.mandada_en as string) > ronda.llegoEn,
-            cambio: l.nota_cambiada_en !== null,
+            cambio: haCambiado(l),
             anulado: l.quitada_en !== null,
             vuelve: l.motivo_de_vuelve,
             opciones: l.opciones.map((o) => o.nombre),

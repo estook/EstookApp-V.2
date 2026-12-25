@@ -251,7 +251,7 @@ function FilaDeHoy({ cosa, quien }: { readonly cosa: CosaDeHoy; readonly quien: 
           <button
             type="button"
             onClick={() => {
-              if (cosa.accion !== null) navegar(cosa.accion.ir);
+              if (cosa.accion !== null) void navegar(cosa.accion.ir);
             }}
             className="group inline-flex min-h-toque items-center px-e1"
           >

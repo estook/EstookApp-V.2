@@ -1,4 +1,5 @@
 import postgres from 'postgres';
+import { comoSeCifra } from './como-se-cifra.mjs';
 
 /**
  * Donde vive la base a la que se esta hablando: `local` o `remota`.
@@ -66,8 +67,8 @@ export function abrirConexion() {
   const sql = postgres(url, {
     max: 1,
     onnotice: () => {},
-    // Supabase exige TLS; un Postgres local normalmente no lo tiene.
-    ssl: donde === 'local' ? false : 'require',
+    // Supabase exige TLS; un Postgres local normalmente no lo tiene. Y comprobando quién contesta (0221).
+    ssl: comoSeCifra(url),
     ...(porElAgrupador ? { prepare: false } : {}),
     // Las migraciones grandes tardan; el minuto por defecto se queda corto.
     connect_timeout: 30,

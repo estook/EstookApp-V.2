@@ -838,6 +838,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'el_tpv_sigue_a_la_seccion',
       'el_uso_de',
       'elegir_la_modalidad',
+      // Dar acceso a quien ya tenía cuenta (0190): mira y quita la contraseña que puso otra empresa.
+      'entra_en_otra_empresa',
       'es_admin_o_el_sistema',
       // La Auditoría 3 (0137): lo de toda la organización, solo para quien es de toda ella.
       'es_de_toda_la_organizacion',
@@ -855,6 +857,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'la_cola_de_la_caja',
       'la_organizacion_del_alta',
       'la_pantalla_apunta_en',
+      // Solo la suya, tras el enlace de su correo (0190).
+      'la_puso_ella',
       'las_cuentas',
       'las_impresoras_de_la_caja',
       'las_impresoras_del_centro',
@@ -902,6 +906,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'poner_credencial',
       'poner_de_la_casa',
       'poner_pide_tu_factura',
+      // Mira sus puestos en otras empresas, que quien pregunta no ve: contesta sí o no (0190).
+      'puede_cambiarle_la_foto',
       'puede_llevar_la_caja',
       'puede_ver_el_canal',
       // El rediseño del TPV, la entrada (0153): la hora y el nombre de pila de quien abrió la caja.
@@ -923,6 +929,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'renombrar_desde_el_admin',
       'sembrar_categorias',
       'sesion_activa',
+      // De quienes ya ves, quién no ha entrado en tu empresa (0190).
+      'sin_entrar_aqui',
       // La Ampliación 5 · 1 (0132): al cobrar la mesa de una reserva, suelta sus mesas.
       'soltar_las_mesas_de_la_reserva',
       // La Auditoría 3 (0143): el rango de cada uno, la única regla de quién manda más que quién.

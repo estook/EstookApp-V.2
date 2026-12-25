@@ -22,7 +22,7 @@ export function ElDiaDeHoy({ ahoraMismo }: { readonly ahoraMismo: LoQueSeVende['
   const lectura = usarLectura<LaJornada>('la_jornada', {}, true);
   const dia = lectura.data;
   const alCierre = (fecha: string | null) => {
-    navegar(
+    void navegar(
       fecha === null
         ? '/servicio/jornada/cierre'
         : `/servicio/jornada/cierre?${conEstookTpv ? 'dia' : 'fecha'}=${fecha}`,

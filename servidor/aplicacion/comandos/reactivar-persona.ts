@@ -3,6 +3,7 @@ import { publicar } from '../../eventos/bandeja.ts';
 import { ponerPinNuevo } from '../pines.ts';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
 import { exigirQueMandeMas, exigirQueNoDeMasDeLoQueTiene } from '../jerarquia.ts';
+import { entraEnOtraEmpresa } from '../ya-tenia-cuenta.ts';
 
 /**
  * Reactivar a quien se fue (M4).
@@ -52,7 +53,8 @@ export const reactivarPersona = comando<EntradaReactivar, SalidaReactivar>({
   // Devuelve el PIN en claro: no se recuerda.
   conSecreto: true,
 
-  async ejecutar({ sql, sesion, correlacionId }, entrada) {
+  async ejecutar(contexto, entrada) {
+    const { sql, sesion, correlacionId } = contexto;
     if (sesion === null) throw new FalloDeAplicacion('sin_sesion');
 
     // El rol dice en que alcance se concede, y la base de datos lo comprueba con
@@ -63,8 +65,10 @@ export const reactivarPersona = comando<EntradaReactivar, SalidaReactivar>({
     const alcance = roles[0]?.alcance;
     if (alcance === undefined) throw new FalloDeAplicacion('no_existe');
 
-    const personas = await sql<{ id: string; activa: boolean }[]>`
-      select id, activa from estook.persona where id = ${entrada.persona_id}
+    const personas = await sql<
+      { id: string; nombre: string; apellidos: string | null; correo: string | null }[]
+    >`
+      select id, nombre, apellidos, correo from estook.persona where id = ${entrada.persona_id}
     `;
     if (!personas[0]) throw new FalloDeAplicacion('no_existe');
 
@@ -110,6 +114,15 @@ export const reactivarPersona = comando<EntradaReactivar, SalidaReactivar>({
          and local_id is not distinct from ${entrada.local_id ?? null}
          and area_id is not distinct from ${entrada.area_id ?? null}
     `;
+
+    // Mientras estuvo fuera pudo entrar en otra empresa, y ponerle esa la contraseña (0221).
+    await entraEnOtraEmpresa(contexto, {
+      personaId: entrada.persona_id,
+      organizacionId: entrada.organizacion_id,
+      nombre: personas[0].nombre,
+      apellidos: personas[0].apellidos,
+      correo: personas[0].correo,
+    });
 
     const pin =
       entrada.local_id === undefined

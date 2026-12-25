@@ -232,7 +232,7 @@ export function LaCarta({ parte = 'comida' }: { readonly parte?: ParteDeLaCarta 
             tono="secundario"
             icono={<IconoNegocio size={18} />}
             onClick={() => {
-              navegar(`/carta/analisis/equilibrio?mirar=${parte}`);
+              void navegar(`/carta/analisis/equilibrio?mirar=${parte}`);
             }}
           >
             Análisis

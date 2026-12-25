@@ -56,7 +56,7 @@ export function HorasDelMes() {
         debajo="De cada persona, frente a su contrato"
         aDonde="Fichajes"
         alVolver={() => {
-          navegar('/equipo/fichajes');
+          void navegar('/equipo/fichajes');
         }}
       />
 

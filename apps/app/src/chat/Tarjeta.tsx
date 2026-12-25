@@ -30,7 +30,7 @@ export function TarjetaDelChat({ tarjeta }: { readonly tarjeta: TarjetaDelMensaj
       <button
         type="button"
         onClick={() => {
-          navegar(`/horario?semana=${tarjeta.lunes}`);
+          void navegar(`/horario?semana=${tarjeta.lunes}`);
         }}
         className={`${caja} min-h-toque hover:bg-fondo`}
       >
@@ -87,7 +87,7 @@ export function TarjetaDelChat({ tarjeta }: { readonly tarjeta: TarjetaDelMensaj
       <button
         type="button"
         onClick={() => {
-          navegar(`/almacen/compras/pedidos?pedido=${tarjeta.id}`);
+          void navegar(`/almacen/compras/pedidos?pedido=${tarjeta.id}`);
         }}
         className={`${caja} min-h-toque hover:bg-fondo`}
       >
@@ -117,7 +117,7 @@ export function TarjetaDelChat({ tarjeta }: { readonly tarjeta: TarjetaDelMensaj
       <button
         type="button"
         onClick={() => {
-          navegar(`/almacen/productos/todo?producto=${tarjeta.id}`);
+          void navegar(`/almacen/productos/todo?producto=${tarjeta.id}`);
         }}
         className={`${caja} min-h-toque hover:bg-fondo`}
       >

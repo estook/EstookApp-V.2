@@ -131,7 +131,7 @@ export function Tarjeta({
             <button
               type="button"
               onClick={() => {
-                navegar(lleva);
+                void navegar(lleva);
               }}
               title={`Ver ${titulo.toLowerCase()}`}
               className="max-w-full truncate rounded-chico text-left decoration-2 underline-offset-4 hover:underline focus-visible:underline @max-[13rem]:inline @max-[13rem]:whitespace-normal"
@@ -155,7 +155,7 @@ export function Tarjeta({
           <button
             type="button"
             onClick={() => {
-              navegar(ir);
+              void navegar(ir);
             }}
             aria-label={`Ver ${titulo.toLowerCase()}`}
             title={`Ver ${titulo.toLowerCase()}`}
@@ -457,7 +457,7 @@ export function VerTodos({ cuantos, ir }: { readonly cuantos: number; readonly i
     <button
       type="button"
       onClick={() => {
-        navegar(ir);
+        void navegar(ir);
       }}
       className="mt-e1 self-start rounded-chico text-etiqueta font-bold text-texto underline decoration-2 underline-offset-4 hover:text-naranja"
     >
@@ -499,7 +499,7 @@ export function Silueta({
           type="button"
           onClick={() => {
             if (paso.alPulsar !== undefined) paso.alPulsar();
-            else if (paso.ir !== undefined) navegar(paso.ir);
+            else if (paso.ir !== undefined) void navegar(paso.ir);
           }}
           className="min-h-[2rem] rounded-redondo bg-naranja px-e3 text-etiqueta font-bold text-sobre-naranja transition-[filter] duration-[--rapido] hover:brightness-95"
         >

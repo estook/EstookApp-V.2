@@ -155,7 +155,7 @@ export function Ajustes() {
 
   const irA = (ruta: string) => {
     setBuscando('');
-    navegar(ruta);
+    void navegar(ruta);
   };
 
   const buscador = (
@@ -449,7 +449,7 @@ function LaSeccion({
                 <Boton
                   tono="secundario"
                   onClick={() => {
-                    navegar('/carta/carta-online');
+                    void navegar('/carta/carta-online');
                   }}
                 >
                   El QR y la carta que subiste, en Carta online
@@ -583,7 +583,7 @@ function MosaicoDeAjustes({
             <button
               type="button"
               onClick={() => {
-                navegar(`/ajustes/${seccion}#${ajuste.id}`);
+                void navegar(`/ajustes/${seccion}#${ajuste.id}`);
               }}
               className={clases(
                 'group flex h-full w-full items-center gap-e3 rounded-mayor border border-borde bg-superficie p-e4 text-left',
@@ -613,7 +613,7 @@ function MosaicoDeAjustes({
           titulo={abierto.titulo}
           amplia={abierto.amplia === true}
           alCerrar={() => {
-            navegar(`/ajustes/${seccion}`, { replace: true });
+            void navegar(`/ajustes/${seccion}`, { replace: true });
           }}
         >
           <DentroDeUnaHoja.Provider value={abierto.titulo}>

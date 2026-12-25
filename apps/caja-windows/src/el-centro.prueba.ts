@@ -338,6 +338,28 @@ describe('la caja de centro comprueba el PIN de cualquiera', () => {
     expect((await hablar({ que: 'pin', pin: '482913' })).cuerpo).toMatchObject({ ok: true });
   });
 
+  it('los fallos de un día cuentan aunque entre medias se acierte; pasados cincuenta, se espera', async () => {
+    const m = unasManos();
+    let ahora = Date.parse('2026-11-02T21:00:00Z');
+    const conReloj: Mentira = { ...m, manos: { ...m.manos, ahora: () => ahora } };
+    const { centro, hablar } = await unCentro(conReloj);
+    centro.saberLasPersonas(lasPersonas());
+    const elSuyo = () => hablar({ que: 'pin', pin: '482913' });
+    for (let i = 0; i < 50; i += 1) {
+      if (i % 9 === 8) expect((await elSuyo()).cuerpo).toMatchObject({ ok: true });
+      await hablar({ que: 'pin', pin: '000111' });
+    }
+    expect((await elSuyo()).cuerpo).toMatchObject({ ok: true });
+    await hablar({ que: 'pin', pin: '000111' });
+    expect((await elSuyo()).cuerpo).toEqual({ ok: false, porque: 'aparato_parado' });
+    ahora += 10_001;
+    expect((await elSuyo()).cuerpo).toMatchObject({ ok: true });
+    // Al día siguiente, de cero.
+    ahora += 24 * 60 * 60 * 1000;
+    await hablar({ que: 'pin', pin: '000111' });
+    expect((await elSuyo()).cuerpo).toMatchObject({ ok: true });
+  });
+
   it('un PIN parado en Estook por fallarlo sigue parado en la caja', async () => {
     const { centro, hablar } = await unCentro();
     const lista = lasPersonas();

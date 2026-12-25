@@ -211,6 +211,28 @@ export function correoConElEnlaceDeLaContrasena(
 }
 
 /**
+ * Otra empresa le ha dado acceso, y su contraseña se la había puesto la primera (0221): esa ya no vale.
+ * Sin enlace que caduque: puede leerlo mañana, y poner la suya desde la pantalla de entrar.
+ */
+export function correoDeOtraEmpresa(para: string): CorreoParaMandar {
+  const lineas = [
+    'Hola:',
+    'Otro negocio te ha dado acceso en Estook. Tu cuenta es la misma, y con ella entras en los dos.',
+    'La contraseña que tenías te la puso el primero. Para que solo la sepas tú, ha dejado de valer.',
+    'Pon la tuya: en la pantalla de entrar, toca «He olvidado mi contraseña».',
+  ];
+  return {
+    para,
+    asunto: 'Pon tu contraseña de Estook',
+    texto: [...lineas, 'https://estook.com/app/'].join('\n\n'),
+    html: envolver([
+      ...lineas.map(escapar),
+      botonDelEnlace('https://estook.com/app/', 'Ir a Estook'),
+    ]),
+  };
+}
+
+/**
  * A quien pide recuperar la contraseña con un correo **que no tiene cuenta**.
  *
  * La pantalla dice lo mismo que si la tuviera, para que nadie averigüe qué correos usan

@@ -99,7 +99,7 @@ function UnaCifra({
         {...(llevaAOtroSitio
           ? {
               alVer: () => {
-                navegar(destino);
+                void navegar(destino);
               },
             }
           : {})}

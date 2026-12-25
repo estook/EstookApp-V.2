@@ -357,7 +357,7 @@ function TuPrimerInventario({ cuantos }: { readonly cuantos: number }) {
       <BotonRedondo
         icono={<IconoHecho size={18} />}
         onClick={() => {
-          navegar('/almacen/movimientos/inventario');
+          void navegar('/almacen/movimientos/inventario');
         }}
       >
         Contar una zona
@@ -419,13 +419,13 @@ function SuVentana({
     setPaso(datos.puedeRegistrarCompras && porQue?.que !== 'compra' ? 'pregunta' : 'contar');
   };
   const registrarUnaCompra = () => {
-    navegar('/almacen/compras/pedidos?registrar=que');
+    void navegar('/almacen/compras/pedidos?registrar=que');
   };
 
   function loSuyo(causa: PorQueNoCuadra) {
     switch (causa.que) {
       case 'pedido':
-        navegar(`/almacen/compras/pedidos?pedido=${causa.pedidoId}&recibir=1`);
+        void navegar(`/almacen/compras/pedidos?pedido=${causa.pedidoId}&recibir=1`);
         return;
       case 'salida':
         void arreglar('Salida anulada', 'anular_movimiento', {
@@ -434,7 +434,7 @@ function SuVentana({
         });
         return;
       case 'escandallo':
-        navegar(`/escandallos/escandallos/carta?ficha=plato.${causa.platoId}`);
+        void navegar(`/escandallos/escandallos/carta?ficha=plato.${causa.platoId}`);
         return;
       case 'compra':
         registrarUnaCompra();
@@ -517,7 +517,7 @@ function SuVentana({
                     titulo="Revisar un escandallo"
                     debajo="Un plato gasta de más"
                     alPulsar={() => {
-                      navegar('/escandallos/escandallos/carta');
+                      void navegar('/escandallos/escandallos/carta');
                     }}
                   />
                 )}

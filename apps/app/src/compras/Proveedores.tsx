@@ -337,7 +337,7 @@ export function FichaDeProveedor({
             ancho
             icono={<IconoAnadir size={20} />}
             onClick={() => {
-              navegar(`/almacen/compras/pedidos?pedir=${p.id}`);
+              void navegar(`/almacen/compras/pedidos?pedir=${p.id}`);
             }}
           >
             Hacerle un pedido

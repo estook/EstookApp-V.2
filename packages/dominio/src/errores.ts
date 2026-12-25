@@ -258,8 +258,8 @@ export const ERRORES = {
 
   aparato_parado: error(
     'aparato_parado',
-    'Se han fallado muchos PIN seguidos, así que el aparato está parado cinco minutos.',
-    'Espera un poco y vuelve a teclear el tuyo. Si tienes prisa, ficha desde tu móvil.',
+    'Se han fallado muchos PIN en este aparato, así que hay que esperar un momento.',
+    'Vuelve a teclear el tuyo en unos segundos, o en cinco minutos si se han fallado diez seguidos.',
     429,
   ),
 

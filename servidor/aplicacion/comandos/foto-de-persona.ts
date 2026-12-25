@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { TIPOS_DE_FOTO, TOPE_DE_LA_CARA, claveDeLaCara } from '../../infraestructura/almacen.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { decodificar, esDeVerdadDeEseTipo } from '../ficheros.ts';
+import { puedeCambiarleLaFoto } from '../ya-tenia-cuenta.ts';
 
 /**
  * La foto de cada persona (la experiencia, 0083).
@@ -13,9 +14,9 @@ import { decodificar, esDeVerdadDeEseTipo } from '../ficheros.ts';
  *
  * ── Quién puede ──────────────────────────────────────────────────────────────
  *
- * **No lo decide este fichero, lo decide la base**: las dos políticas de
- * `estook.persona` que ya había. La persona cambia la suya; quien da accesos en su
- * local, la de su equipo. Si ninguna de las dos le deja, la fila no se ve para
+ * **No lo decide este fichero, lo decide la base**: las políticas de `estook.persona` y
+ * `puede_cambiarle_la_foto` (0221). La persona cambia la suya; quien da accesos en su local,
+ * la de quien está por debajo y trabaja solo ahí. Si ninguna de las dos le deja, la fila no se ve para
  * escribir y la respuesta es la misma que si no existiera.
  *
  * Por eso no lleva `exige`: un cocinero puede poner **su** foto sin tener ningún
@@ -50,7 +51,9 @@ async function laFotoDeAhora(
     select foto_clave from estook.persona where id = ${personaId} for update
   `;
   const fila = filas[0];
-  return fila === undefined ? null : { clave: fila.foto_clave };
+  // La foto es la misma en todas sus empresas: la de otro, solo si trabaja aquí y nada más (0221).
+  if (fila === undefined || !(await puedeCambiarleLaFoto(contexto, personaId))) return null;
+  return { clave: fila.foto_clave };
 }
 
 async function apuntar(

@@ -121,7 +121,7 @@ export function LosAvisos({
       const esMio = yo?.locales.some((l) => l.id === aviso.localId) === true;
       if (esMio && !(await cambiarDeSitio({ local: aviso.localId }))) return;
     }
-    navegar(aviso.ir ?? '/');
+    void navegar(aviso.ir ?? '/');
   }
 
   const sinLeer = datos?.sinLeer ?? 0;
@@ -139,7 +139,7 @@ export function LosAvisos({
           icono={<IconoAjustes size={18} />}
           onClick={() => {
             alCerrar();
-            navegar('/ajustes/avisos');
+            void navegar('/ajustes/avisos');
           }}
         >
           Elegir qué me llega

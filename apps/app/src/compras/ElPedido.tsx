@@ -241,7 +241,7 @@ export function ElPedido({ pedidoId }: { readonly pedidoId: string }) {
   })();
 
   const alChat = () => {
-    navegar('/chat');
+    void navegar('/chat');
   };
 
   // ── El botón de cada momento ───────────────────────────────────────────────

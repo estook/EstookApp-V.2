@@ -88,7 +88,7 @@ No tiene puesto: se hace cuando contesten, sin parar lo demás.
 | **La invitación**: quitar el 100 % de una cuenta                                                   | Con una pregunta fiscal pendiente ([0173](decisiones/0173-los-descuentos-y-la-declaracion.md)) |
 | **Del chat al servicio**: que «se ha terminado el pulpo» se pueda marcar como agotado con un toque | Pensado (Manifiesto, 23), sin construir                                                        |
 
-**Y de código, para cuando se toque lo suyo:** pasar a zod 4 y a react-router 7 (con `BrowserRouter`, [0008](decisiones/0008-enrutado-con-almohadilla.md)); quitar
+**Y de código, para cuando se toque lo suyo:** pasar a zod 4; quitar la almohadilla de las direcciones, con `BrowserRouter`, en la mudanza ([0008](decisiones/0008-enrutado-con-almohadilla.md)); quitar
 `buscar_al_cliente` y `buscar_en_el_chat` cuando ninguna pantalla guardada las use; leer la dirección de quien llama de la cabecera
 buena; las filas del «horario de siempre», que ya no cuentan (0081); `usarListaLarga` en Pedidos y Facturas cuando crezcan; que la carta online sepa lo agotado sin preguntar cada 20 segundos, si algún día pesa; y las
 máquinas de GitHub en Ubuntu 26, todas a la vez y con las capturas rehechas.

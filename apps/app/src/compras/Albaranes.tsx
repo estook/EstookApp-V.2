@@ -86,7 +86,7 @@ export function FichaDeAlbaran({
   const cuandoSeRegistro = typeof a.hora === 'string' ? a.hora : comoSeLeeElInstante(a.recibidoEn);
   const conFactura = a.facturaId !== null;
   const adjuntar = () => {
-    navegar(`${FACTURAS}?adjuntar=papel&de=${a.proveedorId}&compra=${a.id}`);
+    void navegar(`${FACTURAS}?adjuntar=papel&de=${a.proveedorId}&compra=${a.id}`);
   };
   const hojas = datos.hojas ?? [];
   const nombreDelPapel = NOMBRE_DEL_PAPEL[a.papel ?? 'albaran'].toLowerCase();

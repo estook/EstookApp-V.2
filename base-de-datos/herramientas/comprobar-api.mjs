@@ -46,8 +46,9 @@ import { api } from '../../servidor/index.ts';
 // fallo salio como «Cannot convert undefined or null to object», que no dice
 // nada de lo que pasaba.
 import { catalogo as catalogoDeOperaciones } from '../../servidor/aplicacion/index.ts';
-import { cerrarConexion } from '../../servidor/infraestructura/postgres.ts';
+import { cerrarConexion, ponerComoSeCifra } from '../../servidor/infraestructura/postgres.ts';
 import postgres from 'postgres';
+import { comoSeCifra } from './como-se-cifra.mjs';
 import {
   LO_QUE_TIENE,
   agrupar,
@@ -93,10 +94,12 @@ function titulo(texto) {
 }
 
 // Los identificadores de las personas de ejemplo, leidos como duenos.
+// La API que se comprueba corre en este ordenador: también mira quién contesta (0221).
+ponerComoSeCifra(comoSeCifra(url));
 const directo = postgres(url, {
   max: 1,
   prepare: !url.includes('pooler.supabase.com'),
-  ssl: url.includes('localhost') ? false : 'require',
+  ssl: comoSeCifra(url),
   onnotice: () => {},
 });
 
@@ -550,7 +553,7 @@ try {
   const conexion = postgres(url, {
     max: 1,
     prepare: !url.includes('pooler.supabase.com'),
-    ssl: url.includes('localhost') ? false : 'require',
+    ssl: comoSeCifra(url),
     onnotice: () => {},
   });
   const [fiscal] = await conexion`

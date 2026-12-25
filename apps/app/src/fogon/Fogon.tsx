@@ -289,7 +289,7 @@ export function VentanaDeFogon({
                       esqueleto.abrirElBuscador();
                       return;
                     }
-                    navegar(accion.ir);
+                    void navegar(accion.ir);
                   }}
                   className={clases(
                     'flex min-h-toque items-center gap-e2 rounded-medio border border-borde',

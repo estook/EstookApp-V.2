@@ -85,7 +85,7 @@ export function Incidencias() {
         titulo="Incidencias"
         aDonde="Fichajes"
         alVolver={() => {
-          navegar(`/equipo/fichajes${periodo === '30' ? '' : `?periodo=${periodo}`}`);
+          void navegar(`/equipo/fichajes${periodo === '30' ? '' : `?periodo=${periodo}`}`);
         }}
         {...(lo === undefined
           ? {}
@@ -227,7 +227,7 @@ function IrAlHorario() {
     <Boton
       tono="secundario"
       onClick={() => {
-        navegar(DONDE_ESTA_EL_HORARIO);
+        void navegar(DONDE_ESTA_EL_HORARIO);
       }}
     >
       Ir al horario

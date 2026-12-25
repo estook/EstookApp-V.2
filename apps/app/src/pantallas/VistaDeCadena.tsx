@@ -58,7 +58,7 @@ export function VistaDeCadena() {
   async function entrarEn(id: string) {
     // Si el cambio no sale, no se navega: quedarse aqui es lo unico honesto.
     if (!(await cambiarDeSitio({ local: id }))) return;
-    navegar('/');
+    void navegar('/');
   }
 
   return (

@@ -195,7 +195,7 @@ export function ResumenDelEquipo() {
         <Boton
           tono="secundario"
           onClick={() => {
-            if (periodo === '30') navegar('/equipo/resumen');
+            if (periodo === '30') void navegar('/equipo/resumen');
             else setPeriodo('30');
           }}
         >
@@ -327,7 +327,9 @@ function IncidenciasSinResolver({ periodo }: { readonly periodo: PeriodoDelEquip
     lo.incidencias.map((i) => ({ tipo: i.tipo, justificada: i.justificacion !== null })),
   );
   const abrir = () => {
-    navegar(`/equipo/fichajes?ver=incidencias${periodo === '30' ? '' : `&periodo=${periodo}`}`);
+    void navegar(
+      `/equipo/fichajes?ver=incidencias${periodo === '30' ? '' : `&periodo=${periodo}`}`,
+    );
   };
 
   if (cuentas.todas === 0) {
@@ -472,7 +474,7 @@ function LasHorasDelMes() {
         </p>
         <Boton
           onClick={() => {
-            navegar('/equipo/fichajes?ver=horas');
+            void navegar('/equipo/fichajes?ver=horas');
           }}
         >
           Ver las de {mes}

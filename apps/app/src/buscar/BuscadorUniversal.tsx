@@ -117,7 +117,7 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
         donde: 'Panel',
         icono: <IconoInicio size={18} />,
         hacer: () => {
-          navegar('/');
+          void navegar('/');
         },
       },
       ...apps.map((app) => ({
@@ -126,7 +126,7 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
         donde: app.queHace,
         icono: <app.icono size={18} />,
         hacer: () => {
-          navegar(rutaDe(app));
+          void navegar(rutaDe(app));
         },
       })),
       /*
@@ -146,7 +146,7 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
           donde: destino.queContesta,
           icono: <app.icono size={18} />,
           hacer: () => {
-            navegar(rutaDe(app, destino));
+            void navegar(rutaDe(app, destino));
           },
         })),
       ),
@@ -156,7 +156,7 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
         donde: 'Ajustes',
         icono: <IconoAjustes size={18} />,
         hacer: () => {
-          navegar('/ajustes');
+          void navegar('/ajustes');
         },
       },
       /*
@@ -178,7 +178,7 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
         palabras: ajuste.palabras,
         icono: <IconoAjustes size={18} />,
         hacer: () => {
-          navegar(rutaDelAjuste(ajuste));
+          void navegar(rutaDelAjuste(ajuste));
         },
       })),
     ],
@@ -226,7 +226,7 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
           if (!almacen || !productos) return null;
           return () => {
             enSuLocal(fila.local_id, () => {
-              navegar(`${rutaDe(almacen, productos)}?producto=${fila.id}`);
+              void navegar(`${rutaDe(almacen, productos)}?producto=${fila.id}`);
             });
           };
         }
@@ -241,7 +241,7 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
           if (!almacen || !compras) return null;
           return () => {
             enSuLocal(fila.local_id, () => {
-              navegar(`${rutaDe(almacen, compras, vista)}?${fila.tipo}=${fila.id}`);
+              void navegar(`${rutaDe(almacen, compras, vista)}?${fila.tipo}=${fila.id}`);
             });
           };
         }
@@ -251,7 +251,7 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
           if (!carta || !lasCartas) return null;
           return () => {
             enSuLocal(fila.local_id, () => {
-              navegar(`${rutaDe(carta, lasCartas)}?plato=${fila.id}`);
+              void navegar(`${rutaDe(carta, lasCartas)}?plato=${fila.id}`);
             });
           };
         }
@@ -261,7 +261,7 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
           if (!almacen || !compras) return null;
           return () => {
             enSuLocal(fila.local_id, () => {
-              navegar(`${rutaDe(almacen, compras, proveedores)}?proveedor=${fila.id}`);
+              void navegar(`${rutaDe(almacen, compras, proveedores)}?proveedor=${fila.id}`);
             });
           };
         }
@@ -269,19 +269,19 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
           const personas = equipo && destinoPorId(equipo, 'personas');
           if (!equipo || !personas) return null;
           return () => {
-            navegar(`${rutaDe(equipo, personas)}?persona=${fila.id}`);
+            void navegar(`${rutaDe(equipo, personas)}?persona=${fila.id}`);
           };
         }
         case 'local':
           return () => {
             enSuLocal(fila.id, () => {
-              navegar('/');
+              void navegar('/');
             });
           };
         case 'organizacion':
         case 'area':
           return () => {
-            navegar('/cadena');
+            void navegar('/cadena');
           };
         default:
           return null;

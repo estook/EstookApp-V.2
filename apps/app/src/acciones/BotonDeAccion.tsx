@@ -28,7 +28,7 @@ export function BotonDeAccion({
       tono={tono}
       icono={<Icono size={18} />}
       onClick={() => {
-        navegar(accion.ir);
+        void navegar(accion.ir);
       }}
     >
       {texto}

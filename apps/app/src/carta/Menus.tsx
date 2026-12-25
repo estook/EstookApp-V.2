@@ -158,7 +158,7 @@ function SirvesMenus({ datos }: { readonly datos: MisMenus }) {
     // Girando hasta que la pantalla cambia: sin dos toques ni un botón quieto en medio.
     await Promise.all([refrescar(), refrescarLaSesion()]);
     setTrabajando(null);
-    if (!sirve) navegar('/carta', { replace: true });
+    if (!sirve) void navegar('/carta', { replace: true });
   }
 
   const noLosSirve = datos.sirveMenus === false;
@@ -453,7 +453,7 @@ function ElMenu({
         <LoQueDeja
           dia={dia}
           alDesgranar={() => {
-            navegar('/escandallos/escandallos/menus');
+            void navegar('/escandallos/escandallos/menus');
           }}
         />
       )}

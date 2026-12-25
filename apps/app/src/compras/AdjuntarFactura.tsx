@@ -276,7 +276,7 @@ export function AdjuntarFactura() {
   }
 
   const registrarLaQueFalta = (facturaId: string, numero: string) => {
-    navegar(rutaDeLaQueFalta(facturaId, numero, proveedor?.id ?? ''));
+    void navegar(rutaDeLaQueFalta(facturaId, numero, proveedor?.id ?? ''));
   };
   const empezarOtra = () => {
     setFicheros([]);
@@ -388,7 +388,7 @@ export function AdjuntarFactura() {
             alPulsar={() => {
               void comoHojasDelAlbaran(ficheros).then((hojas) => {
                 dejarLasHojas(hojas);
-                navegar(`${PEDIDOS}?registrar=foto`);
+                void navegar(`${PEDIDOS}?registrar=foto`);
               });
             }}
           />
@@ -920,7 +920,7 @@ function LaQueSeCambia({
         }
         alRegistrarLaQueFalta={(numero) => {
           void guardar(() => {
-            navegar(rutaDeLaQueFalta(f.id, numero, proveedor.id));
+            void navegar(rutaDeLaQueFalta(f.id, numero, proveedor.id));
           });
         }}
         alGuardar={() => {

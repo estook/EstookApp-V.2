@@ -55,7 +55,7 @@ export function AQuienLePides({
               tono="principal"
               ancho
               onClick={() => {
-                navegar('/almacen/compras/proveedores?hacer=nuevo');
+                void navegar('/almacen/compras/proveedores?hacer=nuevo');
               }}
             >
               Añadir un proveedor

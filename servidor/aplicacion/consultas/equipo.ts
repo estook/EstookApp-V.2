@@ -15,6 +15,7 @@ import {
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { comoLista } from '../listas.ts';
 import { laFichaDe, type LaFicha } from '../la-ficha.ts';
+import { comoSeLaVe, losQueNoHanEntrado, puedeCambiarleLaFoto } from '../ya-tenia-cuenta.ts';
 
 /**
  * Lo que Equipo enseña de verdad (M6½, anticipando M13 y M15).
@@ -345,7 +346,7 @@ export const fichajesDeHoy = consulta<Record<string, never>, SalidaFichajesDeHoy
     // A qué hora entra hoy cada uno: lo publicado en Horarios (0069, 0081). En
     // `turno_publicado` solo hay semanas publicadas: no hace falta preguntarlo.
 
-    const filas = await contexto.sql<
+    const todas = await contexto.sql<
       {
         persona_id: string;
         nombre: string;
@@ -437,6 +438,9 @@ export const fichajesDeHoy = consulta<Record<string, never>, SalidaFichajesDeHoy
         ) hp on true
        order by (a.entro_en is null), e.nombre
     `;
+    // De quien ya tenía cuenta y aún no ha entrado aquí, el nombre que se escribió (0221).
+    const sinEntrar = await losQueNoHanEntrado(contexto);
+    const filas = todas.map((f) => comoSeLaVe(f, f.persona_id, sinEntrar));
 
     // Sus caras (0083), de una tanda.
     const firmadas = await firmarLasFotos(
@@ -1557,12 +1561,13 @@ export const unaPersona = consulta<{ persona_id: string }, SalidaUnaPersona>({
        order by p.id, r.amplitud desc
     `;
 
-    const quien = gente[0];
-    if (!quien) {
+    const suFila = gente[0];
+    if (!suFila) {
       throw new FalloDeAplicacion('no_existe', {
         porque: 'Esa persona no está, o no es de un local que puedas ver.',
       });
     }
+    const quien = comoSeLaVe(suFila, suFila.id, await losQueNoHanEntrado(contexto));
 
     const lunes = masDias(fechaOperativa(reloj.jornada), -(reloj.diaDeLaSemana - 1));
     const haceUnMes = masDias(fechaOperativa(reloj.jornada), -29);
@@ -1653,9 +1658,11 @@ export const unaPersona = consulta<{ persona_id: string }, SalidaUnaPersona>({
       nombre: quien.nombre,
       apellidos: quien.apellidos,
       // Su cara (0083), y si quien mira puede cambiarla: la suya, o quien da accesos.
-      // Lo de verdad lo deciden las políticas de `estook.persona` al guardarla.
+      // Lo de verdad lo decide la base al guardarla (0221).
       foto: laFirmada(await firmarLasFotos(contexto, [quien.foto_clave]), quien.foto_clave),
-      puedeCambiarLaFoto: esMia || permisos[0]?.invitar === true,
+      puedeCambiarLaFoto:
+        esMia ||
+        (permisos[0]?.invitar === true && (await puedeCambiarleLaFoto(contexto, quien.id))),
       ...(veLosDatos ? { correo: quien.correo } : {}),
       sinCorreo: quien.correo === null,
       puedePonerCorreo: quien.correo === null && permisos[0]?.invitar === true && !esMia,

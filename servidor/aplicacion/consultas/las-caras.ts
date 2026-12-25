@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { firmarLasFotos, laFirmada } from '../fotos-firmadas.ts';
 import { consulta, FalloDeAplicacion } from '../contrato.ts';
+import { losQueNoHanEntrado } from '../ya-tenia-cuenta.ts';
 
 /**
  * Las caras de tu equipo (las bases firmes, 0084).
@@ -38,7 +39,7 @@ export const lasCaras = consulta<Record<string, never>, { readonly caras: readon
   async ejecutar(contexto) {
     if (contexto.personaId === null) throw new FalloDeAplicacion('sin_sesion');
 
-    const filas = await contexto.sql<
+    const todas = await contexto.sql<
       { id: string; nombre: string; apellidos: string | null; foto_clave: string }[]
     >`
       select p.id::text as id, p.nombre, p.apellidos, p.foto_clave
@@ -49,6 +50,9 @@ export const lasCaras = consulta<Record<string, never>, { readonly caras: readon
        order by p.nombre
        limit ${COMO_MUCHO}
     `;
+    // La de quien ya tenía cuenta y aún no ha entrado aquí, no se enseña (0221).
+    const sinEntrar = await losQueNoHanEntrado(contexto);
+    const filas = todas.filter((f) => !sinEntrar.has(f.id));
 
     const firmadas = await firmarLasFotos(
       contexto,

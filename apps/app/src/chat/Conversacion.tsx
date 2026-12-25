@@ -177,7 +177,7 @@ export function Conversacion({ canalId }: { readonly canalId: string }) {
   }
 
   const volverAlChat = () => {
-    navegar('/chat');
+    void navegar('/chat');
   };
 
   if (consulta.isPending) {
@@ -195,7 +195,7 @@ export function Conversacion({ canalId }: { readonly canalId: string }) {
           <Boton
             tono="secundario"
             onClick={() => {
-              navegar('/chat');
+              void navegar('/chat');
             }}
           >
             Volver al chat
@@ -216,7 +216,7 @@ export function Conversacion({ canalId }: { readonly canalId: string }) {
           type="button"
           aria-label="Volver a las conversaciones"
           onClick={() => {
-            navegar('/chat');
+            void navegar('/chat');
           }}
           className="grid size-toque place-items-center rounded-medio lg:hidden"
         >

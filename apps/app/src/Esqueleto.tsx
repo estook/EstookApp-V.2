@@ -209,7 +209,7 @@ export function Esqueleto() {
       // le pone su primera vista si tiene vistas. Antes esto se calculaba aqui, y
       // por eso entrar en una app podia caer en una pestana vacia.
       const destino = destinoId === undefined ? undefined : destinoPorId(app, destinoId);
-      navegar(rutaDe(app, destino));
+      void navegar(rutaDe(app, destino));
     },
     [navegar],
   );
@@ -262,7 +262,7 @@ export function Esqueleto() {
     limpios.delete(EN_QUE_LOCAL);
     void (async () => {
       if (hayQueCambiar && !(await cambiarDeSitio({ local: localDelAviso }))) {
-        navegar('/', { replace: true });
+        void navegar('/', { replace: true });
         return;
       }
       ponerParametros(limpios, { replace: true });
@@ -284,7 +284,7 @@ export function Esqueleto() {
       // arriba seguiria poniendo el local de antes, pero nadie mira la barra
       // despues de haber elegido en ella.
       if (!(await cambiarDeSitio({ local: id }))) return;
-      navegar('/');
+      void navegar('/');
 
       // **Y se puede deshacer.** Cambiar de local es exactamente lo que se hace
       // sin querer con el movil en la mano, y la consecuencia es la que el
@@ -328,7 +328,7 @@ export function Esqueleto() {
       <button
         type="button"
         onClick={() => {
-          navegar('/cadena');
+          void navegar('/cadena');
         }}
         className="inline-flex min-h-toque items-center gap-e1 rounded-medio text-secundario text-texto-suave hover:text-texto"
       >
@@ -410,10 +410,10 @@ export function Esqueleto() {
           alCambiarAbierto={setMenuAbierto}
           alIrAApp={irAApp}
           alIrAlPanel={() => {
-            navegar('/');
+            void navegar('/');
           }}
           alIrAAjustes={() => {
-            navegar('/ajustes');
+            void navegar('/ajustes');
           }}
           alAbrirMiCuenta={() => {
             setMiCuentaAbierta(true);
@@ -461,7 +461,7 @@ export function Esqueleto() {
             }}
             chatSinLeer={chat.sinLeer}
             alAbrirChat={() => {
-              navegar('/chat');
+              void navegar('/chat');
             }}
             persona={yo?.nombre ?? ''}
             fotoDeLaPersona={yo?.foto ?? null}
@@ -493,7 +493,7 @@ export function Esqueleto() {
               void cambiarDeLocal(id);
             }}
             alIrAlPanel={() => {
-              navegar('/');
+              void navegar('/');
             }}
             persona={yo?.nombre ?? ''}
             fotoDeLaPersona={yo?.foto ?? null}
@@ -505,7 +505,7 @@ export function Esqueleto() {
               setAvisosAbiertos(true);
             }}
             alAbrirChat={() => {
-              navegar('/chat');
+              void navegar('/chat');
             }}
             chatSinLeer={chat.sinLeer}
             alAbrirMiCuenta={() => {
@@ -579,10 +579,10 @@ export function Esqueleto() {
             enPanel={enPanel}
             enAjustes={enAjustes}
             alIrAlPanel={() => {
-              navegar('/');
+              void navegar('/');
             }}
             alIrAAjustes={() => {
-              navegar('/ajustes');
+              void navegar('/ajustes');
             }}
             alAbrirLaRueda={() => {
               setRuedaAbierta(true);
@@ -612,7 +612,7 @@ export function Esqueleto() {
             irAApp(app);
           }}
           alIrAlPanel={() => {
-            navegar('/');
+            void navegar('/');
           }}
         />
 
@@ -676,13 +676,13 @@ export function Esqueleto() {
             setMiCuentaAbierta(false);
           }}
           alIrAAjustes={() => {
-            navegar('/ajustes');
+            void navegar('/ajustes');
           }}
           alIrAMiAcceso={() => {
-            navegar('/ajustes/cuenta#mi-acceso');
+            void navegar('/ajustes/cuenta#mi-acceso');
           }}
           alIrAMiFicha={() => {
-            navegar('/mi-ficha');
+            void navegar('/mi-ficha');
           }}
           alCambiarDeLocal={(id) => {
             void cambiarDeLocal(id);

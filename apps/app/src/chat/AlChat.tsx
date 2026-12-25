@@ -98,7 +98,7 @@ export function ElegirConversacion({
             <Boton
               tono="principal"
               onClick={() => {
-                navegar(`/chat/${mandado.canalId}`);
+                void navegar(`/chat/${mandado.canalId}`);
               }}
             >
               Abrir el chat

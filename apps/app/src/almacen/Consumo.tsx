@@ -231,7 +231,7 @@ function FoodCostReal() {
                   <Boton
                     tono="secundario"
                     onClick={() => {
-                      navegar('/almacen/movimientos/historial');
+                      void navegar('/almacen/movimientos/historial');
                     }}
                   >
                     Ver los movimientos
@@ -533,7 +533,7 @@ function LoQueSeEscapa({ datos }: { readonly datos: LoQueSeEscapaEnElAlmacen }) 
           <Boton
             tono="secundario"
             onClick={() => {
-              navegar('/escandallos/escandallos/carta');
+              void navegar('/escandallos/escandallos/carta');
             }}
           >
             Ir a Escandallos

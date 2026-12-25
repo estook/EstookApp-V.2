@@ -54,7 +54,7 @@ export function LoQueFalta() {
     <button
       type="button"
       onClick={() => {
-        navegar('/almacen/productos/sin-precio');
+        void navegar('/almacen/productos/sin-precio');
       }}
       // Del mismo aire que «Hoy», justo encima: esquinas grandes y dos líneas como
       // mucho —qué pasa, y cuáles en una sola línea—. Antes eran tres (25-sep).

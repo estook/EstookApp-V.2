@@ -156,6 +156,35 @@ describe('el justificante de lo cobrado sin internet', () => {
   });
 });
 
+describe('lo consumido en la mesa, sin internet (0220)', () => {
+  const consumido = {
+    donde: 'mesa',
+    platos: [{ cantidad: 2, nombre: 'Croquetas', importeCentimos: 1800 }],
+  } as const;
+
+  it('la caja lo guarda con el cobro, y sale en el justificante', () => {
+    const lo = { ...COBRO, consumido };
+    expect(esLoCobradoSinInternet(lo)).toBe(true);
+    const papel = elJustificanteSinInternet(lo, {
+      empresa: EMPRESA,
+      impuesto: null,
+      pruebas: false,
+      abreElCajon: false,
+    });
+    expect(JSON.stringify(papel)).toContain('LO CONSUMIDO EN LA MESA');
+    expect(papel.piezas).toContainEqual(
+      expect.objectContaining({ tipo: 'dos_columnas', izquierda: '2 Croquetas' }),
+    );
+  });
+
+  it('con otra forma no entra; y sin él, como un TPV de antes, sí', () => {
+    expect(esLoCobradoSinInternet({ ...COBRO, consumido: { donde: 'mesa', platos: [] } })).toBe(
+      false,
+    );
+    expect(esLoCobradoSinInternet(COBRO)).toBe(true);
+  });
+});
+
 describe('el ticket que se emite otro día', () => {
   it('lleva la fecha de la venta además de la de expedición (Reglamento de facturación, art. 7.1)', () => {
     const papel = elTicketEnPapel({

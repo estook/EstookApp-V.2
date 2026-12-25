@@ -656,7 +656,24 @@ test('cobrar en la mesa: el comandero cobra con tarjeta y deja el efectivo, y la
   await expect(page.getByText('Abre la caja para cobrar')).toBeVisible({ timeout: 15_000 });
   await foto(page, '27-el-pendiente-con-la-caja-cerrada');
   await page.getByRole('button', { name: 'Abrir caja', exact: true }).click();
-  await page.getByRole('button', { name: 'Está correcto · Abrir caja' }).click();
+  // **Contando los billetes, nada se monta encima de nada** (0220; lo que vio Richi el 25-dic): la lista
+  // de billetes se metía debajo del recuadro «Al cerrar se quedó en el cajón». En todos los anchos.
+  await page.getByRole('button', { name: 'Contar', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Billetes' })).toBeVisible();
+  const elTamano = page.viewportSize();
+  for (const width of [1920, 1366, 1180, 1024, 820, 768, 640, 390, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() => loQueSeMonta(page), { message: `a ${String(width)} px` })
+      .toEqual({ encima: [], fuera: [] });
+    if (width === 1366) await foto(page, '27b-abrir-la-caja-contando');
+    if (width === 390) await foto(page, '27c-abrir-la-caja-contando-movil');
+  }
+  if (elTamano !== null) await page.setViewportSize(elTamano);
+  for (let i = 0; i < 2; i += 1) {
+    await page.getByRole('button', { name: 'Uno más de 50 €' }).click();
+  }
+  await page.getByRole('button', { name: /^Abrir caja con 100,00/ }).click();
   await expect(page.getByRole('heading', { name: /^Caja abierta con/ })).toBeVisible({
     timeout: 15_000,
   });
@@ -720,3 +737,38 @@ test('cobrar en la mesa: el comandero cobra con tarjeta y deja el efectivo, y la
   });
   await foto(page, '29-el-ticket-desde-la-comanda');
 });
+
+/**
+ * Al abrir la caja contando: qué hay de cada lista debajo del recuadro del total, y qué se sale de su
+ * lista. Se mira **cada botón, casilla e importe**, no la lista: ella cabía, y lo de dentro no.
+ */
+async function loQueSeMonta(page: Page): Promise<{ encima: string[]; fuera: string[] }> {
+  return page.getByRole('dialog').evaluate((ventana) => {
+    const recuadro = ventana.querySelector('aside')?.getBoundingClientRect();
+    const listas = Array.from(ventana.querySelectorAll('section[aria-label]'));
+    if (recuadro === undefined || listas.length < 2) return { encima: ['no está'], fuera: [] };
+    const encima = new Set<string>();
+    const fuera = new Set<string>();
+    const deLaVentana = ventana.getBoundingClientRect();
+    if (recuadro.left < deLaVentana.left || recuadro.right > deLaVentana.right) {
+      fuera.add('el recuadro');
+    }
+    for (const lista of listas) {
+      const nombre = lista.getAttribute('aria-label') ?? '';
+      const suya = lista.getBoundingClientRect();
+      for (const cosa of Array.from(lista.querySelectorAll('button, input, label, li > span'))) {
+        const c = cosa.getBoundingClientRect();
+        if (c.left < suya.left - 1 || c.right > suya.right + 1) fuera.add(nombre);
+        if (
+          c.left < recuadro.right - 1 &&
+          c.right > recuadro.left + 1 &&
+          c.top < recuadro.bottom - 1 &&
+          c.bottom > recuadro.top + 1
+        ) {
+          encima.add(nombre);
+        }
+      }
+    }
+    return { encima: [...encima], fuera: [...fuera] };
+  });
+}

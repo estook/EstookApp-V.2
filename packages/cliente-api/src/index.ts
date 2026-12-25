@@ -197,6 +197,11 @@ export const CABECERA_REGION_DE_LA_BASE = 'x-estook-region';
  */
 const ERROR_SIN_RED: ErrorDeLaApi = ERRORES.sin_conexion;
 
+/** Si contestó algo que no es Estook, o Estook dice que su base no va (0220): hay internet, y no es el local. */
+export function esEstookQuienNoResponde(error: ErrorDeLaApi): boolean {
+  return error.quePasa === ESTOOK_NO_RESPONDE.quePasa;
+}
+
 /**
  * **Lo que contesta lo que hay delante de Estook cuando Estook está caído** (0219). Hay internet, pero
  * nadie nuestro ha contestado: se hace lo mismo que sin conexión, y el TPV sigue solo.

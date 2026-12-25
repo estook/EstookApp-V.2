@@ -1,4 +1,5 @@
 import { centimos, repartirEnPartesIguales } from './dinero.ts';
+import { laLineaSinPlatos } from './lo-consumido.ts';
 import { enDinero } from './lo-que-se-vende.ts';
 
 /**
@@ -315,7 +316,7 @@ export function lasFormasEncendidas(a: {
  * 1 de 4».
  */
 export function laLineaDeUnaParte(donde: string, parte: number, de: number): string {
-  return `Servicio de restauración · ${donde} · parte ${String(parte)} de ${String(de)}`;
+  return laLineaSinPlatos(donde, `parte ${String(parte)} de ${String(de)}`);
 }
 
 // ── Abrir el cajón ─────────────────────────────────────────────────────────────────

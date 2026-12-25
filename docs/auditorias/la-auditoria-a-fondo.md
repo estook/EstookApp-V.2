@@ -28,15 +28,15 @@
 
 ## Las seis partes
 
-| Parte | Qué                    | Cómo está                                   | Informe                                                                               |
-| ----- | ---------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **0** | La preparación         | Hecha                                       | [El de la parte 1](auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), apartado 8 |
-| **1** | Velocidad y capacidad  | Hecha (23-dic)                              | [Su informe](auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md)                   |
-| **2** | Seguridad              | Hecha (23-dic), con puntos por comprobar    | [Su informe](auditoria-2026-12-23-parte-2-seguridad.md)                               |
-| **3** | El dinero y las cifras | Hecha (24-dic), con puntos que decide Richi | [Su informe](auditoria-2026-12-24-parte-3-el-dinero-y-las-cifras.md)                  |
-| **4** | Un servicio de verdad  | Hecha (24-dic), con puntos que decide Richi | [Su informe](auditoria-2026-12-24-parte-4-un-servicio-de-verdad.md)                   |
-| **5** | Legal, caídas y código | Por hacer                                   | —                                                                                     |
-| **6** | Informe final          | Por hacer                                   | —                                                                                     |
+| Parte | Qué                    | Cómo está                                     | Informe                                                                               |
+| ----- | ---------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **0** | La preparación         | Hecha                                         | [El de la parte 1](auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md), apartado 8 |
+| **1** | Velocidad y capacidad  | Hecha (23-dic)                                | [Su informe](auditoria-2026-12-23-parte-1-velocidad-y-capacidad.md)                   |
+| **2** | Seguridad              | Hecha (23-dic), con puntos por comprobar      | [Su informe](auditoria-2026-12-23-parte-2-seguridad.md)                               |
+| **3** | El dinero y las cifras | Hecha (24-dic), con puntos que decide Richi   | [Su informe](auditoria-2026-12-24-parte-3-el-dinero-y-las-cifras.md)                  |
+| **4** | Un servicio de verdad  | Hecha (24-dic), con puntos que decide Richi   | [Su informe](auditoria-2026-12-24-parte-4-un-servicio-de-verdad.md)                   |
+| **5** | Legal, caídas y código | Hecha (25-dic), y contestado por Richi (0220) | [Su informe](auditoria-2026-12-25-parte-5-legal-caidas-y-codigo.md)                   |
+| **6** | Informe final          | Por hacer                                     | —                                                                                     |
 
 ## Parte 0 · La preparación
 
@@ -174,10 +174,10 @@ Con la cuenta hecha a mano. **Hecha el 24-dic**: qué falta en cada 🟡, en [su
 | 5.4  | Registro horario y conservación de datos                                                                                                  | ✅     |
 | 5.5  | Las normas de IA                                                                                                                          | ✅     |
 | 5.6  | Si nos aplica la de accesibilidad                                                                                                         | 🟡     |
-| 5.7  | Licencias de librerías, fotos, iconos, tipografías e integraciones                                                                        | 🟡     |
+| 5.7  | Licencias de librerías, fotos, iconos, tipografías e integraciones                                                                        | ✅     |
 | 5.8  | Copias: una restauración real, de principio a fin y cronometrada                                                                          | ✅     |
 | 5.9  | El plan si se cae el servidor, la base, internet, la luz o un proveedor                                                                   | ✅     |
-| 5.10 | Vigilancia: que nos enteremos nosotros antes que el cliente                                                                               | 🟡     |
+| 5.10 | Vigilancia: que nos enteremos nosotros antes que el cliente                                                                               | ✅     |
 | 5.11 | Actualizar sin perder datos, poder volver atrás, y versiones distintas de la app y del TPV a la vez                                       | ✅     |
 | 5.12 | Código duplicado, muerto o demasiado complejo, dependencias y deuda técnica. Sin rehacer nada por iniciativa propia                       | ✅     |
 | 5.13 | Costes de infraestructura y servicios                                                                                                     | ✅     |

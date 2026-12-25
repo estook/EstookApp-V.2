@@ -20,6 +20,7 @@ import {
   laMarchaParaLaCaja,
   loMandadoParaLaCaja,
 } from '../sinInternet/paraLaCaja.ts';
+import { segunLoQueFalla } from '../sinInternet/laConexion.ts';
 import { LaFranjaSinInternet } from '../sinInternet/LaFranjaSinInternet.tsx';
 import type { CuentaEnElPlano } from '../datos/tipos.ts';
 import {
@@ -911,7 +912,7 @@ function LoGuardado({
     >
       <span className="font-bold">
         {enCocina
-          ? 'En cocina, por la caja · sube a Estook al volver internet'
+          ? segunLoQueFalla('En cocina, por la caja · sube a Estook al volver internet')
           : 'Guardado aquí · la cocina aún no lo recibe'}
       </span>
       <ul className="flex flex-col gap-e1 text-texto">

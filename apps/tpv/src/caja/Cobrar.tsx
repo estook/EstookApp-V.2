@@ -40,7 +40,12 @@ import {
   ponerElTurno,
   quitarDeLaCola,
 } from '../sinInternet/laCola.ts';
-import { dichoSinInternet, estamosSinInternet } from '../sinInternet/laConexion.ts';
+import {
+  dichoSinInternet,
+  estamosSinInternet,
+  loQueFalla,
+  segunLoQueFalla,
+} from '../sinInternet/laConexion.ts';
 import {
   cobrarPorLaCaja,
   dejarPorLaCaja,
@@ -56,6 +61,7 @@ import {
   dondeSeCobraSinInternet,
   laMesaConLoGuardado,
   lasLineasDelCobro,
+  loConsumidoDelCobro,
   type DondeSeCobraSinInternet,
 } from '../sinInternet/cobrarSinInternet.ts';
 import { euros, eurosConSimbolo } from '../logica/texto.ts';
@@ -577,12 +583,15 @@ export function Cobrar({
     const conDescuentoAqui = elDescuentoDe(lo, importe);
     const enEfectivo =
       importe - (conDescuentoAqui?.quita ?? 0) - yaPagado.reduce((s, p) => s + p.importe, 0);
+    const lineas = lasLineasDelCobro(mesa, lo, importe);
+    const consumido = loConsumidoDelCobro(mesa, lineas);
     const dejado: LoDejadoSinInternet = {
       id: cobroId,
       cuentaId: mesa.cuentaId,
       titulo: mesa.titulo,
       camarero: mesa.camarero,
-      lineas: lasLineasDelCobro(mesa, lo, importe),
+      lineas,
+      ...(consumido === null ? {} : { consumido }),
       totalCentimos: importe,
       enEfectivo,
       yaPagado,
@@ -846,7 +855,9 @@ export function Cobrar({
               <p className="font-bold text-atencion">
                 {h.ticket !== null
                   ? 'La impresora de la caja no ha respondido. Enséñale el ticket al cliente: ya está firmado, con su QR.'
-                  : 'La impresora de la caja no ha respondido. Enséñale el justificante al cliente: con su QR recoge el ticket en el móvil cuando vuelva internet.'}
+                  : segunLoQueFalla(
+                      'La impresora de la caja no ha respondido. Enséñale el justificante al cliente: con su QR recoge el ticket en el móvil cuando vuelva internet.',
+                    )}
               </p>
               {h.papel !== null ? (
                 <PapelEnPantalla papel={h.papel} />
@@ -1877,7 +1888,11 @@ function SinInternetNoSeCobra({ donde }: { readonly donde: DondeSeCobraSinIntern
   if (donde === 'web') {
     return (
       <div className="flex max-w-[34rem] flex-col items-start gap-e4">
-        <h2 className="text-pantalla font-bold">En la web, sin internet no se cobra</h2>
+        <h2 className="text-pantalla font-bold">
+          {loQueFalla() === 'estook'
+            ? 'Estook no responde: en la web, ahora no se cobra'
+            : 'En la web, sin internet no se cobra'}
+        </h2>
         <p className="text-texto-suave">
           Con la caja para Windows, sí: guarda lo cobrado en el ordenador y lo sube cuando vuelve.
           Un navegador puede borrar lo que guarda, y lo cobrado no se puede perder.
@@ -1906,7 +1921,9 @@ function SinInternetNoSeCobra({ donde }: { readonly donde: DondeSeCobraSinIntern
   }
   return (
     <div className="flex max-w-[34rem] flex-col items-start gap-e4">
-      <h2 className="text-pantalla font-bold">Sin internet no se puede cobrar aquí</h2>
+      <h2 className="text-pantalla font-bold">
+        {segunLoQueFalla('Sin internet no se puede cobrar aquí')}
+      </h2>
       <p className="text-texto-suave">
         Para cobrar sin internet, el local necesita la caja para Windows encendida: guarda lo
         cobrado y lo sube al volver. Lo apuntado sigue guardado en este aparato.

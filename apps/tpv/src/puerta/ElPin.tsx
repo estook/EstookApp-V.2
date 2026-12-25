@@ -28,7 +28,12 @@ import {
 } from './DeUnVistazo.tsx';
 import { crearClienteDelTpv } from '../datos/cliente.ts';
 import type { Dentro, DentroDelTpv, ElAparatoPorDentro } from '../datos/tipos.ts';
-import { escucharLaConexion, estamosSinInternet } from '../sinInternet/laConexion.ts';
+import {
+  escucharLaConexion,
+  estamosSinInternet,
+  loQueFalla,
+  segunLoQueFalla,
+} from '../sinInternet/laConexion.ts';
 import {
   apuntarQuienEntro,
   guardarSuYo,
@@ -141,6 +146,7 @@ export function ElPin({
     readonly frase: string;
   } | null>(null);
   const sinInternet = useSyncExternalStore(escucharLaConexion, estamosSinInternet);
+  const falla = useSyncExternalStore(escucharLaConexion, loQueFalla);
   useSyncExternalStore(escucharLaCaja, llegamosALaCaja);
   const porLaCaja = sinInternet && hayCaja() && llegamosALaCaja() !== false;
   const enLaCaja = aparato.funcion === 'caja';
@@ -566,7 +572,7 @@ export function ElPin({
               {aparato.nombre}
             </span>
           </span>
-          <EnLinea sinInternet={sinInternet} />
+          <EnLinea sinInternet={sinInternet} falla={falla} />
         </div>
         <div className="flex min-h-0 flex-col py-[10px] md:mt-[clamp(16px,5vh,64px)]">
           <span className="mt-[22px] letra-[76px] font-bold leading-[0.88] tracking-[-0.05em] tabular-nums md:mt-0 md:letra-[112px] lg:letra-[136px] xl:letra-[164px] min-[1700px]:letra-[188px]">
@@ -668,8 +674,11 @@ export function ElPin({
                   className="text-center text-secundario font-semibold text-atencion"
                 >
                   {porLaCaja
-                    ? 'Sin internet: el PIN lo mira la caja'
-                    : 'Sin conexión: entra quien ya entró hoy en este aparato.'}
+                    ? segunLoQueFalla('Sin internet: el PIN lo mira la caja', falla)
+                    : segunLoQueFalla(
+                        'Sin conexión: entra quien ya entró hoy en este aparato.',
+                        falla,
+                      )}
                 </p>
               </div>
             )}
@@ -844,8 +853,11 @@ export function ElPin({
                     className="text-center text-secundario font-semibold text-atencion"
                   >
                     {porLaCaja
-                      ? 'Sin internet: el PIN lo mira la caja'
-                      : 'Sin conexión: entra quien ya entró hoy en este aparato.'}
+                      ? segunLoQueFalla('Sin internet: el PIN lo mira la caja', falla)
+                      : segunLoQueFalla(
+                          'Sin conexión: entra quien ya entró hoy en este aparato.',
+                          falla,
+                        )}
                   </p>
                 )
               )}

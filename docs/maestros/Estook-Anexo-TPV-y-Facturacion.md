@@ -649,7 +649,7 @@ CUENTA   lo que pide la mesa (o la barra, o el para llevar, o el reparto)
 - **La venta nace con el cobro**, haya ticket o justificante: el almacén no espera al documento.
 - **Estook nunca guarda dinero ni cobra comisión por los pagos del local**, y no pasa a ser entidad de pago (Real Decreto-ley 19/2018). Richi: «sin meternos en cosas que no podemos».
 - **Propinas.** La de tarjeta la gestiona el datáfono y **Estook no la toca**. La de efectivo se apunta en la caja con «Han dejado propina» ([0154](../decisiones/0154-las-propinas-al-bote-y-los-ajustes-del-tpv.md)): todo el cambio o una cantidad, un movimiento del cajón atado a su cobro. De fábrica va **al bote** y la caja no la cuenta; con «Las propinas se quedan en el cajón», suma en lo que debería haber. Sin reparto. **La propina no va en el ticket ni se manda a Hacienda como parte de la venta**: la DGT dice que la propina voluntaria queda fuera de la base del IVA (consultas 2174-03, V2604-10 y V1808-22, leídas en fuentes secundarias; [lo investigado](../legal/lo-investigado.md), A9).
-- **Dividir la cuenta:** por comensal, por platos o a partes iguales. **Cada cobro genera su propio ticket** con lo que paga esa persona.
+- **Dividir la cuenta:** por comensal, por platos o a partes iguales. **Cada cobro genera su propio ticket** con lo que paga esa persona. **Si el ticket no dice platos** (a partes iguales, a cuenta o el resto), lleva debajo **«Lo consumido en la mesa»**, con cantidades y precios, solo como información: no va en el documento ni cambia el total, el impuesto, el QR ni lo que se manda a Hacienda ([0220](../decisiones/0220-el-ticket-a-partes-el-aviso-y-las-licencias.md)).
 - **Invitaciones y descuentos:** con permiso y motivo (Roles 1.12), y por encima del límite, con la aprobación de un encargado (3.4). **La invitación no es un pago**: es un descuento del 100 % en esas líneas, que descuenta género y cuenta como consumo interno, no como merma (Manifiesto, capítulo 28). **[VERIFICAR con el asesor si es autoconsumo a efectos del IVA.]**
 - **Si Verifacti rechaza los datos, la mesa no se cierra** y se dice qué falla. **Si no responde**, se entrega el justificante (4.11). Nunca hay una mesa cobrada sin ticket ni justificante.
 - **Al registrarse:** se imprime el ticket y la mesa queda libre. La venta ya existía desde el cobro.
@@ -1037,7 +1037,7 @@ Todas automáticas, contra el entorno de pruebas. Cada una se rompe a propósito
 2. Todos los **[VERIFICAR]** resueltos y escritos en `ESTADO.md`, con su fuente y su fecha.
 3. **Declaración responsable de Estook** redactada por el asesor y publicada dentro de la app.
 4. **Revisión del asesor fiscal** sobre el planteamiento entero. **Hecha: Richi habló con su asesor el 11-nov-2026 y «está todo ok»** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 3.2); lo que haya por escrito lo guarda él, fuera del repositorio.
-5. Suscripción de pago con el proveedor, con su NIF de producción dado de alta y su representación firmada.
+5. Suscripción de pago con el proveedor, con su NIF de producción dado de alta y su representación firmada. **La suscripción ya se paga** (Richi, 25-dic-2026: desde hace casi tres meses, con la oferta de startup). Queda, **por cada restaurante real**, dar de alta su NIF y que firme su representación ([0220](../decisiones/0220-el-ticket-a-partes-el-aviso-y-las-licencias.md)).
 6. Procedimiento de baja escrito, con la exportación de XML antes de cancelar nada.
 7. Vía de impresión decidida y probada con impresoras reales.
 8. **Supabase de pago con recuperación a un punto en el tiempo**: con tickets, perder un día no vale ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md)).
@@ -1247,6 +1247,8 @@ Arriba del TPV, siempre con icono y texto, nunca solo con color:
 | **Hacienda no responde**      | Se emite normal y el envío espera (4.10)                                                | Nada. Al gerente, un aviso si pasa de una hora                                                            |
 | **Sin conexión, con la caja** | Se toma nota, **la cocina recibe**, se imprime y se cobra con justificante (3.6 y 4.11) | Una franja discreta: «Sin internet. Todo sigue funcionando en el local»                                   |
 | **Sin conexión, sin la caja** | Se toma nota y se cobra con justificante; la cocina no recibe                           | Una franja ámbar: «Sin conexión. Se guarda aquí: **la cocina aún no lo recibe** · 3 por subir», con «Ver» |
+
+**Si lo caído es Estook y no el internet del local**, lo dice, para que nadie apague el router: «Estook no responde. Sigue trabajando: todo se guarda y se sube después.» Y sin la caja: «Estook no responde. Todo se guarda y se sube después, pero la cocina aún no lo recibe.» ([0220](../decisiones/0220-el-ticket-a-partes-el-aviso-y-las-licencias.md)).
 
 Y al volver, **una vez**: «Conexión recuperada · 12 cosas subidas, ninguna repetida» (T5 · 2 · 1, [0122](../decisiones/0122-t5-2-1-cada-aparato-aguanta-solo.md)); con el cobro (T7), también los tickets emitidos. Lo que Estook no acepte al subir se queda en «Por subir» con el porqué.
 

@@ -21,7 +21,7 @@ ninguna copia.
   público. **Sin esa contraseña la copia no se abre**: Richi la guarda también en su
   gestor de contraseñas.
 - **Se guarda noventa días**: unas doce copias semanales.
-- **Con Supabase Pro** llega además la copia diaria de siete días, y con el TPV la
+- **Con Supabase Pro**, que se paga **antes del primer cliente** (Richi, 25-dic, [0220](decisiones/0220-el-ticket-a-partes-el-aviso-y-las-licencias.md)), llega además la copia diaria de siete días, y con el TPV la
   recuperación a un punto exacto. **Esta semanal sigue**, porque vive fuera de Supabase.
 
 ## Lo que la copia no lleva, y dónde está

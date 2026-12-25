@@ -684,6 +684,26 @@ describe('la caja de centro, al cobrar sin internet', () => {
     expect(copia).toContain('T-IKA-C-2026-000001');
   });
 
+  it('a partes, lo consumido en la mesa va en el papel y no en lo que se firma (0220)', async () => {
+    const consumido = {
+      donde: 'mesa',
+      platos: [{ cantidad: 1, nombre: 'Lubina', importeCentimos: 3600 }],
+    };
+    for (const como of ['firma', 'no_puede'] as const) {
+      const f = conElFirmador(como);
+      const { laCaja } = await conLaCaja(f.m);
+      const lo = unCobro('aaaaaaaa-0000-4000-8000-0000000000d5', 'J-00000000D5', { consumido });
+      expect((await laCaja({ que: 'cobrar', lo })).cuerpo).toMatchObject({ ok: true });
+      expect(JSON.stringify(f.pedidos)).not.toContain('Lubina');
+      const papel = JSON.stringify(f.base.impreso[0]?.papel);
+      expect(papel).toContain('LO CONSUMIDO EN LA MESA');
+      expect(papel).toContain('1 Lubina');
+      // Reimprimirlo, igual: la caja lo guarda con el cobro.
+      await laCaja({ que: 'reimprimir', id: lo.id });
+      expect(JSON.stringify(f.base.impreso[1]?.papel)).toContain('1 Lubina');
+    }
+  });
+
   it('si la caja no puede firmar, o el firmador falla, sale el justificante como siempre', async () => {
     for (const como of ['no_puede', 'falla'] as const) {
       const f = conElFirmador(como);

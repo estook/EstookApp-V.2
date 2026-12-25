@@ -34,6 +34,7 @@ import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
 import {
   comoEsta,
   elPapelDelDocumento,
+  loConsumidoDe,
   esUnaSenal,
   imprimirElDocumento,
   laAnulacionEnCurso,
@@ -1135,7 +1136,7 @@ export const unDocumento = consulta<{ documento_id: string }, UnDocumento>({
     return {
       ...linea,
       historia,
-      papel: elPapelDelDocumento(doc, h, false),
+      papel: elPapelDelDocumento(doc, h, false, undefined, await loConsumidoDe(contexto, doc)),
       url: h.registros.find((r) => r.url !== null)?.url ?? null,
       loQueFalla: loQueFallaDe(
         linea,

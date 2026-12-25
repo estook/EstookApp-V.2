@@ -14,6 +14,7 @@ import {
   type LineaDelTicket,
   type PapelCompuesto,
 } from '../impresion.ts';
+import type { LoConsumido } from '../lo-consumido.ts';
 import type { FechaOperativa } from '../tiempo.ts';
 
 /**
@@ -153,6 +154,8 @@ export function elTicketDeLaCajaEnPapel(t: {
   readonly copia: boolean;
   /** Cobrado con efectivo en la propia caja: abre el cajón, como el justificante (Anexo 10.6). */
   readonly abreElCajon?: boolean;
+  /** Lo consumido en la mesa (0220): solo va en el papel, no en lo que se firma. */
+  readonly consumido?: LoConsumido | undefined;
 }): PapelCompuesto {
   const d = t.ticket.documento;
   const papel = elTicketEnPapel({
@@ -167,6 +170,7 @@ export function elTicketDeLaCajaEnPapel(t: {
     sinEnvio: true,
     pruebas: t.pruebas,
     copia: t.copia,
+    consumido: t.consumido,
   });
   return t.abreElCajon === true
     ? { ...papel, piezas: [{ tipo: 'cajon' }, ...papel.piezas] }

@@ -44,6 +44,7 @@ vendedor, y el código viaja en todos los enlaces. Si la API no contesta, no se 
 | Lo que arranca cada página                       | `apps/web/src/web/inicio.ts`, `pagina.ts`, `comun.ts`, `globales.ts`       |
 | La oferta y el código del vendedor               | `apps/web/src/web/llegada.ts`                                              |
 | Privacidad y condiciones                         | `apps/web/src/Privacidad.tsx`, `Condiciones.tsx`, `Legal.tsx` (el titular) |
+| Licencias (0220): se leen al construir           | `herramientas/licencias.ts` y `apps/web/src/Licencias.tsx`                 |
 | Las imágenes                                     | `apps/web/public/pantallas/`, `fuego/` (los fotogramas de la intro)        |
 
 Cada página tiene **su HTML** (`vite.config.ts`, `rollupOptions.input`): Google la lee entera sin

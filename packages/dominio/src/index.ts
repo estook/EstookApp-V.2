@@ -1508,6 +1508,18 @@ export {
   laHuellaDeLaLlave,
 } from './centro-cifrado.ts';
 
+// ── Lo consumido en la mesa, debajo de un ticket que no dice platos (0220) ──
+export {
+  comoSeDiceLoConsumido,
+  dondeSeConsumio,
+  esLoConsumido,
+  laLineaSinPlatos,
+  loConsumido,
+  loQueSumaLoConsumido,
+  noDicePlatos,
+} from './lo-consumido.ts';
+export type { DondeSeConsumio, LoConsumido, PlatoConsumido } from './lo-consumido.ts';
+
 // ── M20C · 2 · Cobrar sin internet (0157): el justificante y lo que viaja a la caja ──
 export {
   CON_SU_JUSTIFICANTE,

@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- El ticket a partes, el aviso y las licencias (25-dic), en la [0220](decisiones/0220-el-ticket-a-partes-el-aviso-y-las-licencias.md), apartado 7: que lo consumido salga también a cuenta y en el resto, cómo se llama en la barra y para llevar, preguntar a la web para saber qué falla y nombrar a Open Food Facts.
 - Legal, caídas y código (25-dic), en la [0219](decisiones/0219-legal-caidas-y-codigo.md), apartado 9: los segundos que se espera a cada servicio, trabajar como sin internet ante un 503 que no es nuestro y el nombre «Apuntado a mano».
 - Los cambios en la cocina (25-dic), en la [0218](decisiones/0218-los-cambios-llegan-a-la-cocina.md), apartado 6: que lo quitado también salga tachado, que al juntar mesas se junten sus notas y en qué impresoras se dibuja.
 - Las bebidas a la barra y la mesa sin subir (25-dic), en la [0217](decisiones/0217-lo-que-decidio-richi-de-la-parte-4.md), apartado 5: no hacer «Servido» al momento, que lo que no se reconoce siga en la cocina y que la bebida quede dada al recoger el pedido.

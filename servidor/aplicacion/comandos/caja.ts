@@ -25,6 +25,8 @@ import {
   LO_COBRADO_SE_SUBE_HASTA_MS,
   laDescripcion,
   laLineaDeUnaParte,
+  laLineaSinPlatos,
+  loConsumido,
   laParte,
   porQueNoSeCobra,
   quedaAlgoPorServir,
@@ -33,6 +35,7 @@ import {
   TOPE_DE_UN_TICKET,
   comoSeDiceElDescuento,
   cuantoSeDescuenta,
+  dondeSeConsumio,
   porQueNoVaElDescuento,
   repartirElDescuento,
   type LineaVendida,
@@ -60,7 +63,7 @@ import {
 } from '../aprobaciones.ts';
 import { elRelojYElFisco, losTiposParaCobrar } from '../desviacion.ts';
 import { lasLineasDelTicket } from '../el-iva-del-cobro.ts';
-import { prepararUnDocumento } from '../emitir.ts';
+import { hayLoConsumido, prepararUnDocumento } from '../emitir.ts';
 import { losDocumentosDeLaVenta } from '../de-que-ticket-es.ts';
 import { bajarLoPendiente, ponerEnLaCola } from '../lo-vendido.ts';
 import { cuandoEnElLocal, loDelLocalParaImprimir } from '../impresion.ts';
@@ -1333,7 +1336,10 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
               nombre:
                 cubre.parte !== null
                   ? laLineaDeUnaParte(cubre.titulo, cubre.parte.parte, cubre.parte.de)
-                  : `Servicio de restauración · ${cubre.titulo} · ${cubre.sinPlatos === 'a_cuenta' ? 'a cuenta' : 'el resto'}`,
+                  : laLineaSinPlatos(
+                      cubre.titulo,
+                      cubre.sinPlatos === 'a_cuenta' ? 'a cuenta' : 'el resto',
+                    ),
               importe: cubre.importe,
             },
     });
@@ -1374,6 +1380,30 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
         select facturacion.apuntar_el_justificante(
           ${hecho.id}::uuid, ${entrada.justificante}, ${cuando.toISOString()}::timestamptz)
       `;
+    }
+
+    // **Lo consumido en la mesa** (0220), si el ticket no dice platos: lo de todos, tal como está ahora, para
+    // el papel, la pantalla y el PDF. No va en el documento, así que no toca el total ni lo de Hacienda.
+    if (cubre.lineasDelCobro.length === 0 && (await hayLoConsumido(contexto))) {
+      const lo = loConsumido(
+        cubre.cobrables.map((l) => ({
+          id: l.id,
+          parteDe: l.parte_de,
+          nombre: l.nombre,
+          cantidad: loQueFaltaDe(l, cubre.cubiertas),
+          precioCentimos: l.precio_centimos,
+        })),
+        {
+          donde: dondeSeConsumio(cubre.cuenta.tipo),
+          pagadoAparte: cubre.cobrables.some((l) => (cubre.cubiertas.get(l.id) ?? 0) > 0),
+        },
+      );
+      if (lo !== null) {
+        await contexto.sql`
+          select facturacion.apuntar_lo_consumido(
+            ${hecho.id}::uuid, ${JSON.stringify(lo)}::text::jsonb, ${cuando.toISOString()}::timestamptz)
+        `;
+      }
     }
 
     // ── El cobro, lo que cubre y cómo se pagó: a nombre de quien cobra ───────────────

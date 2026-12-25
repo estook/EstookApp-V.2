@@ -59,6 +59,8 @@
 
 ## 4 · Lo que decide Richi
 
+> **Contestado el 25-dic** ([0220](../decisiones/0220-el-ticket-a-partes-el-aviso-y-las-licencias.md)): A, B y E, sí, y hechas con la 0220. C, la copia diaria al pagar Supabase, antes del primer cliente, y lo de los jueves, descartado. D, sí, en la entrega siguiente.
+
 | N.º | Qué                                                       | Un ejemplo                                                                                                                                                      | Recomendación                                                                                                                                            |
 | --- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A   | **El ticket a partes iguales no dice qué se ha comido**   | Dos personas pagan 30 € cada una. Su ticket pone «Servicio de restauración · Mesa 12 · parte 1 de 2», y nada más. Si se separa por platos, sí salen             | **Sí**: debajo, «Lo consumido en la mesa», con los platos y sus precios, como información. No cambia lo que va a Hacienda. Con maqueta                   |
@@ -69,7 +71,7 @@
 
 ## 5 · Lo que falta para vender con facturación
 
-De [las once condiciones](../maestros/Estook-Anexo-TPV-y-Facturacion.md) (capítulo 9): la declaración responsable publicada (3), Verifacti de pago (5), las impresoras de verdad (7), Supabase de pago (8), el contrato aceptado por el cliente (9), el soporte en horario de servicio (10) y Cloudflare con el repositorio privado (11). Todas están ya en [ESTADO](../../ESTADO.md) y en el camino.
+De [las once condiciones](../maestros/Estook-Anexo-TPV-y-Facturacion.md) (capítulo 9): la declaración responsable publicada (3), el NIF y la representación firmada de cada restaurante real en Verifacti, que ya se paga (5), las impresoras de verdad (7), Supabase de pago (8), el contrato aceptado por el cliente (9), el soporte en horario de servicio (10) y Cloudflare con el repositorio privado (11). Todas están ya en [ESTADO](../../ESTADO.md) y en el camino.
 
 ## 6 · Lo que no se ha podido comprobar
 

@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 25 de diciembre de 2026 · **En `main` y en producción, todo hasta la #335: 187 migraciones y la API** (25-dic). **La caja para Windows 1.13.0, publicada.** Por fusionar, en este orden: los cambios en la cocina (la 0188, la API y la caja 1.14.0) y la parte 5 de la auditoría (la API).
+Última actualización: 25 de diciembre de 2026 · **En `main` y en producción, todo hasta la #337: 188 migraciones y la API** (25-dic). **La caja para Windows 1.14.0, publicada.** Por fusionar: el ticket a partes, el aviso y las licencias (la 0189, la API y la caja 1.15.0).
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -17,11 +17,11 @@
 - **«Mandar a cocina» y «Marchar», al momento** ([0215](docs/decisiones/0215-mandar-y-marchar-al-momento.md), [#333](https://github.com/estook/EstookApp-V.2/pull/333)), **en producción** desde el 24-dic. Falta que Richi la pruebe.
 - **La parte 4, Un servicio de verdad, hecha** ([su informe](docs/auditorias/auditoria-2026-12-24-parte-4-un-servicio-de-verdad.md), [0216](docs/decisiones/0216-un-servicio-de-verdad.md)) y **en producción** ([#334](https://github.com/estook/EstookApp-V.2/pull/334), la 0186, la 0187, la API y la caja 1.13.0). Falta probarla con aparatos.
 - **Las bebidas de Uber y Glovo a la barra** ([0217](docs/decisiones/0217-lo-que-decidio-richi-de-la-parte-4.md), [#335](https://github.com/estook/EstookApp-V.2/pull/335)), **en producción** desde el 25-dic, con la API. Falta que Richi la pruebe.
-- **Los cambios llegan a la cocina** (la A y la B de la 0217; [0218](docs/decisiones/0218-los-cambios-llegan-a-la-cocina.md)), **hecho y sin fusionar**, [#336](https://github.com/estook/EstookApp-V.2/pull/336): migración 0188, API y caja 1.14.0. **Conviene ponerla pronto**: arregla que una impresora apagada más de veinte minutos deje sin imprimir a todas las de esa caja. No se ha probado con una impresora de verdad.
-- **La parte 5, Legal, caídas y código, hecha y sin fusionar** ([su informe](docs/auditorias/auditoria-2026-12-25-parte-5-legal-caidas-y-codigo.md), [0219](docs/decisiones/0219-legal-caidas-y-codigo.md)), [#337](https://github.com/estook/EstookApp-V.2/pull/337), que sale de la #336: **va después de ella**. Solo la API. Falta encender el aviso en Sentry (Richi) y cinco cosas que decide él.
+- **Los cambios llegan a la cocina** ([0218](docs/decisiones/0218-los-cambios-llegan-a-la-cocina.md), [#336](https://github.com/estook/EstookApp-V.2/pull/336)), **en producción** desde el 25-dic, con la 0188, la API y la caja 1.14.0. Falta que Richi la pruebe, y con una impresora de verdad.
+- **La parte 5, Legal, caídas y código, hecha** ([su informe](docs/auditorias/auditoria-2026-12-25-parte-5-legal-caidas-y-codigo.md), [0219](docs/decisiones/0219-legal-caidas-y-codigo.md), [#337](https://github.com/estook/EstookApp-V.2/pull/337)) y **en producción** desde el 25-dic, con la API. El vigilante de Sentry mira `/salud/entera` cada minuto (Sentry incluye uno: antes miraba `estook.com`).
+- **Lo que contestó Richi de la parte 5** (25-dic), en **cuatro entregas seguidas, cada rama sobre la anterior**: 1, el ticket, el aviso y las licencias ([0220](docs/decisiones/0220-el-ticket-a-partes-el-aviso-y-las-licencias.md), [#338](https://github.com/estook/EstookApp-V.2/pull/338)), **hecha y sin fusionar**; 2, el código que sobra y la carpeta privada; 3, Stripe, probado con el de prueba y listo para encender; 4, la parte 6, el informe final. **El APPCC no se empieza en este chat.**
 - **La segunda revisión, con el plugin Claude Security**: hechos el servidor y la base de datos, en modo rápido. La [0209](docs/decisiones/0209-la-misma-regla-en-todas-las-puertas.md) (#326) y la [0210](docs/decisiones/0210-quien-fue-y-topes-que-no-dependen-de-la-direccion.md) (#327), en producción. La [0211](docs/decisiones/0211-la-caja-de-centro-con-permiso.md) (#328), la caja de centro con permiso, también, con la 0183 y la API. **La caja 1.12.0, publicada** el 24-dic.
-- **Lo que queda de esa revisión**: los informes y lo que está sin arreglar, solo en la carpeta privada. De la base (23-dic), nada crítico; cinco cosas por arreglar, los números 14 y 25 a 28, que decide Richi. Faltan las apps, con su sí por lo que gasta.
-- **Los tickets a partes iguales** (Richi, 25-dic): es así, no dicen lo consumido. Para Hacienda vale; Consumo pide más en algunas comunidades. Propuesta en el informe de la parte 5, apartado 4, A: con su sí, maqueta.
+- **Lo que queda de esa revisión**: los informes y lo que está sin arreglar, solo en la carpeta privada. De la base (23-dic), nada crítico; cinco cosas por arreglar, los números 14 y 25 a 28: **Richi dijo que sí** (25-dic), van en la segunda entrega. Faltan las apps, con su sí por lo que gasta.
 - Un fallo de seguridad sin arreglar no se escribe aquí: va en `C:\Users\rixy-\estook-auditoria-privada`, y **lo que haya apuntado se lee al empezar**.
 
 **Lo que hay que saber al tocar algo:**
@@ -33,15 +33,15 @@
 
 ## 1 · Dónde estamos
 
-|             |                                                                                                                                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`main`**  | Todo fusionado hasta la **#335** (25-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                                           |
-| **Base**    | Supabase, **187 de 187** migraciones (25-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                                         |
-| **API**     | Con todo lo de `main`: conoce los 473 comandos (25-dic)                                                                                                                   |
-| **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar                     |
-| **La caja** | Para Windows, la 1.13.0 (24-dic)                                                                                                                                          |
-| **GitHub**  | Tres comprobaciones obligatorias; las de pantalla, en cuatro máquinas a la vez. Las fotos de `capturas.spec.ts` se suben solas (lección 265)                              |
-| **Copias**  | Cada lunes, la base entera y los ficheros: cifrada, **ensayada entera** (0219, al fusionar) y 90 días en GitHub ([`copias-de-seguridad.md`](docs/copias-de-seguridad.md)) |
+|             |                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`main`**  | Todo fusionado hasta la **#337** (25-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
+| **Base**    | Supabase, **188 de 188** migraciones (25-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                            |
+| **API**     | Con todo lo de `main`: conoce los 473 comandos (25-dic)                                                                                                      |
+| **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar        |
+| **La caja** | Para Windows, la 1.14.0 (25-dic)                                                                                                                             |
+| **GitHub**  | Tres comprobaciones obligatorias; las de pantalla, en cuatro máquinas a la vez. Las fotos de `capturas.spec.ts` se suben solas (lección 265)                 |
+| **Copias**  | Cada lunes, la base entera y los ficheros: cifrada, **ensayada entera** (0219) y 90 días en GitHub ([`copias-de-seguridad.md`](docs/copias-de-seguridad.md)) |
 
 ---
 
@@ -49,8 +49,8 @@
 
 **Ahora:**
 
-1. **Los cambios en la cocina**: fusionar, migrar la 0188, desplegar la API, publicar la caja 1.14.0 y probar ([la 107](docs/pasos/pasos-de-los-cambios-en-la-cocina.md)).
-   - **Y después, la parte 5**: fusionar, desplegar la API y encender el aviso de caída en Sentry ([la 108](docs/pasos/pasos-de-legal-caidas-y-codigo.md)). **Y decidir cinco cosas** del [informe](docs/auditorias/auditoria-2026-12-25-parte-5-legal-caidas-y-codigo.md), apartado 4.
+1. **El ticket a partes, el aviso y las licencias**: fusionar, migrar la 0189, desplegar la API, publicar la caja 1.15.0 y probar ([la 109](docs/pasos/pasos-del-ticket-a-partes.md)).
+   - **Los cambios en la cocina y la parte 5**, ya en producción: probar [la 107](docs/pasos/pasos-de-los-cambios-en-la-cocina.md), paso 5, y [la 108](docs/pasos/pasos-de-legal-caidas-y-codigo.md), pasos 5 y 6.
    - **Las bebidas a la barra**, ya en producción: probar [la 106](docs/pasos/pasos-de-las-bebidas-a-la-barra.md), paso 4.
    - **Lo del 24-dic**, ya en producción: probar [la 104](docs/pasos/pasos-de-mandar-al-momento.md), del apartado 4 en adelante, y [la 105](docs/pasos/pasos-de-un-servicio-de-verdad.md), del 5 en adelante.
    - **Las cuentas finas y el ticket nada más cobrar**, ya en producción: probar [la 102](docs/pasos/pasos-de-las-cuentas-finas.md) y [la 103](docs/pasos/pasos-del-ticket-nada-mas-cobrar.md). **Y decir sí o no** a restar lo devuelto con tarjeta al comparar con el datáfono.
@@ -74,13 +74,16 @@
 
 **Con fecha o con condición:**
 
-| Qué                                                                                                                      | Cuándo                                                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **La mudanza, todo junto** (Plan, M27)                                                                                   | Antes del primer cliente que pague o de vender Estook TPV, lo que llegue antes                                     |
-| **El contrato de encargado**, revisado y en el alta                                                                      | Antes del primer cliente que pague                                                                                 |
-| **Contratar Verifacti con la oferta de startup** (14,99 € + 1,99 € por NIF, [el precio](docs/el-precio-de-verifacti.md)) | Antes de pasar a real, con las once condiciones                                                                    |
-| **La sociedad o el alta de autónomo**, y Stripe de verdad                                                                | Para cobrar de verdad                                                                                              |
-| **Las facturas de la cuota conformes a VeriFactu**                                                                       | El 6 de octubre de 2028, como los restaurantes (Anexo 1.2). Falta ver en el BOE el acuerdo que confirma el decreto |
+| Qué                                                                                                                                                 | Cuándo                                                                                                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **La mudanza, todo junto** (Plan, M27)                                                                                                              | Antes del primer cliente que pague o de vender Estook TPV, lo que llegue antes                                     |
+| **El contrato de encargado**, revisado y en el alta                                                                                                 | Antes del primer cliente que pague                                                                                 |
+| **En Verifacti, que ya se paga** (la oferta de startup, [el precio](docs/el-precio-de-verifacti.md)): dar de alta el NIF y firmar la representación | Por cada restaurante real, al pasar a real                                                                         |
+| **VeriFactu en real**                                                                                                                               | Cuando estén la mudanza y las pruebas. IKATZ se queda con la empresa de pruebas                                    |
+| **La copia de cada día**, al pagar Supabase                                                                                                         | Antes del primer cliente. Hasta entonces, la de los lunes                                                          |
+| **El Stripe de verdad**                                                                                                                             | **En cuanto esté probado con el de prueba** (Richi, 25-dic: decidido, no se pregunta más)                          |
+| **El alta de autónomo**                                                                                                                             | Cuando entre el primer cliente que pague                                                                           |
+| **Las facturas de la cuota conformes a VeriFactu**                                                                                                  | El 6 de octubre de 2028, como los restaurantes (Anexo 1.2). Falta ver en el BOE el acuerdo que confirma el decreto |
 
 **Sin decidir, y es de Richi:**
 
@@ -94,6 +97,6 @@
 
 ## 3 · El siguiente paso
 
-**La 1 de [el camino](docs/MAPA-de-modulos.md)**: la auditoría a fondo, **parte 6, el informe final** ([su lista](docs/auditorias/la-auditoria-a-fondo.md)), en su chat y cuando Richi lo diga: si Estook se puede vender o no. De la seguridad queda lo que salió en la base (con su sí) y pasar el plugin a las apps. Tras las seis partes, el APPCC.
+**La segunda de las cuatro entregas** (apartado 0): quitar `usarElHorario.ts` e `Indicador.tsx`, subir React Router y las filas de la carpeta privada. Después, Stripe y **la parte 6, el informe final** ([su lista](docs/auditorias/la-auditoria-a-fondo.md)). Falta pasar el plugin Claude Security a las apps, **solo con el sí de Richi**. Lo siguiente del [camino](docs/MAPA-de-modulos.md), el APPCC, en otro chat.
 
-**Lo que decidió la IA por su cuenta**: en legal, caídas y código, en la [0219](docs/decisiones/0219-legal-caidas-y-codigo.md), apartado 9; en los cambios en la cocina, en la [0218](docs/decisiones/0218-los-cambios-llegan-a-la-cocina.md), apartado 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en esta entrega, en la [0220](docs/decisiones/0220-el-ticket-a-partes-el-aviso-y-las-licencias.md), apartado 7; en legal, caídas y código, en la [0219](docs/decisiones/0219-legal-caidas-y-codigo.md), apartado 9; en los cambios en la cocina, en la [0218](docs/decisiones/0218-los-cambios-llegan-a-la-cocina.md), apartado 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

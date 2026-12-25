@@ -121,6 +121,25 @@ test.describe('la portada', () => {
       .getByRole('link', { name: 'Condiciones', exact: true })
       .click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Condiciones de uso');
+
+    // **Licencias** (0220): los autores de lo que usamos, leídos del código al construir la web.
+    await page
+      .getByRole('contentinfo')
+      .getByRole('link', { name: 'Licencias', exact: true })
+      .click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Licencias');
+    const lasLicencias = page.getByRole('main');
+    for (const nombre of ['Lucide', 'Montserrat', 'Foodiesfeed', 'react', 'electron']) {
+      await expect(lasLicencias.getByRole('link', { name: nombre, exact: true })).toBeVisible();
+    }
+    await lasLicencias.getByText('El texto de la licencia MIT', { exact: true }).click();
+    await expect(
+      lasLicencias.getByText(/Permission is hereby granted, free of charge/),
+    ).toBeVisible();
+    const seSale = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(seSale).toBeLessThanOrEqual(0);
   });
 
   test('las dos paginas dicen quien es el titular, con su NIF y su domicilio', async ({ page }) => {

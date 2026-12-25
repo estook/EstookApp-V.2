@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { crearCliente, type ClienteApi } from '@estook/cliente-api';
+import { crearCliente, esEstookQuienNoResponde, type ClienteApi } from '@estook/cliente-api';
 import { tokenDelAparato } from '@estook/dominio';
 import { DIRECCION_DE_LA_API } from '../datos/cliente.ts';
 import type { LaMesa } from '../datos/tipos.ts';
@@ -113,7 +113,7 @@ export function usarElMensajero(llave: string, aparato: string): void {
           'yo_en_el_tpv',
         );
         const hay = respuesta.ok || respuesta.error.codigo !== 'sin_conexion';
-        marcarLaConexion(hay);
+        marcarLaConexion(hay, !respuesta.ok && esEstookQuienNoResponde(respuesta.error));
         return hay;
       },
       releer: (cuentaId) => releerLaMesa(cache, cuentaId),

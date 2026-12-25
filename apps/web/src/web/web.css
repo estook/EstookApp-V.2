@@ -3301,6 +3301,35 @@ h3 {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* Las licencias de lo que usamos (0220): el autor, debajo de cada nombre, y el texto entero, plegado. */
+.legal .de-otros li {
+  overflow-wrap: anywhere;
+}
+.legal .de-otros small {
+  display: block;
+  font-size: 13.5px;
+  color: var(--tenue);
+}
+.legal details {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 14px 18px;
+}
+.legal details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--tinta);
+}
+.legal details pre {
+  margin-top: 14px;
+  max-height: 420px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
 
 [data-aparece] {
   opacity: 0;

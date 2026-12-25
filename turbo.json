@@ -18,5 +18,5 @@
       "outputs": []
     }
   },
-  "globalDependencies": ["tsconfig.base.json", "herramientas/**/*.ts"]
+  "globalDependencies": ["tsconfig.base.json", "herramientas/**/*.ts", "pnpm-lock.yaml"]
 }

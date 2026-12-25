@@ -1,10 +1,13 @@
 import {
   enEuros,
   centimos,
+  comoSeDiceLoConsumido,
   lineasDeLaFactura,
+  loQueSumaLoConsumido,
   type ElDesglose,
   type ElDestinatario,
   type LineaVendida,
+  type LoConsumido,
   type TipoDeDocumento,
 } from '@estook/dominio';
 import { renderSVG } from 'uqr';
@@ -42,6 +45,8 @@ export interface LaFacturaEnA4 {
    */
   readonly qrSinEnvio?: string | null | undefined;
   readonly pruebas: boolean;
+  /** Lo consumido en la mesa (0220), en el ticket que no dice platos. */
+  readonly consumido?: LoConsumido | null | undefined;
 }
 
 const euros = (c: number) => `${c < 0 ? '−' : ''}${enEuros(centimos(Math.abs(c)))} €`;
@@ -62,7 +67,29 @@ const ESTILO = `
   .totales { margin-left: auto; width: 75mm; font-size: 10pt; font-variant-numeric: tabular-nums; }
   .totales div { display: flex; justify-content: space-between; padding: 1mm 0; }
   .totales .total { font-weight: 700; font-size: 13pt; border-top: 1px solid #1d2a2e; margin-top: 1mm; padding-top: 2mm; }
+  .consumido { margin-top: 8mm; border: 1px solid #d8d4cc; border-radius: 2mm; padding: 4mm; }
+  .consumido h2 { font-size: 11pt; margin: 0 0 1mm; }
+  .consumido p { font-size: 9pt; color: #5a6568; margin: 0 0 3mm; }
+  .consumido table.lineas { margin-bottom: 0; }
+  .consumido tr { break-inside: avoid; }
+  .consumido .menu td:first-child { padding-left: 6mm; color: #5a6568; }
+  .consumido .suma td { border-bottom: 0; font-weight: 700; }
 `;
+
+/**
+ * **Lo consumido en la mesa** (0220), en su recuadro y después del total: es lo de todos y solo informa. Sus
+ * precios llevan el impuesto dentro, como en la carta, y lo dice.
+ */
+function loConsumidoEnA4(lo: LoConsumido, conDescuento: boolean): string {
+  const dice = comoSeDiceLoConsumido(lo, conDescuento);
+  const filas = lo.platos
+    .map(
+      (p) =>
+        `<tr${p.deMenu === true ? ' class="menu"' : ''}><td>${escapar(p.nombre)}</td><td class="n">${String(p.cantidad)}</td><td class="n">${p.deMenu === true && p.importeCentimos === 0 ? '' : euros(p.importeCentimos)}</td></tr>`,
+    )
+    .join('');
+  return `<div class="consumido"><h2>${escapar(dice.titulo)}</h2><p>${escapar(dice.aviso)} Con impuestos incluidos.</p><table class="lineas"><thead><tr><th>Plato</th><th class="n">Cant.</th><th class="n">Importe</th></tr></thead><tbody>${filas}<tr class="suma"><td>${escapar(dice.suma)}</td><td></td><td class="n">${euros(loQueSumaLoConsumido(lo))}</td></tr></tbody></table></div>`;
+}
 
 export function documentoDeLaFactura(
   f: LaFacturaEnA4,
@@ -109,6 +136,12 @@ export function documentoDeLaFactura(
     `<div class="partes"><div class="parte"><b>De</b>${escapar(f.empresa.nombre)}<br/>${escapar(f.empresa.nif)}<br/>${escapar(f.empresa.domicilio)}</div>${para}</div>`,
     `<table class="lineas"><thead><tr><th>Concepto</th><th class="n">Cant.</th><th class="n">Precio sin impuesto</th><th class="n">Tipo</th><th class="n">Base</th></tr></thead><tbody>${filas}</tbody></table>`,
     `<div class="totales">${impuestos}<div class="total"><span>Total</span><span>${euros(f.desglose.total)}</span></div></div>`,
+    f.consumido == null
+      ? ''
+      : loConsumidoEnA4(
+          f.consumido,
+          f.lineas.some((l) => l.sinDescuento !== undefined),
+        ),
   ].join('');
   return paginaDelDocumento({
     titulo:

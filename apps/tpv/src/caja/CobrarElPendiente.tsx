@@ -154,6 +154,9 @@ export function CobrarElPendiente({
       enEuros: eurosConSimbolo,
       lineas: pendiente.sinInternet?.lineas ?? lasLineasDelCobro(mesa, lo, pendiente.importe),
       ...(pendiente.sinInternet === undefined ? {} : { liberada: pendiente.sinInternet.liberada }),
+      ...(pendiente.sinInternet?.consumido === undefined
+        ? {}
+        : { consumido: pendiente.sinInternet.consumido }),
       // El descuento que se puso al dejarlo (0173): el justificante sale con lo que de verdad paga.
       ...(pendiente.descuento === undefined
         ? {}
@@ -251,7 +254,7 @@ export function CobrarElPendiente({
     }
     if (caja.data.abierta === null || abriendoLaCaja) {
       return (
-        <Marco titulo={titulo} alVolver={alVolver}>
+        <Marco titulo={titulo} alVolver={alVolver} ancha={abriendoLaCaja}>
           {!abriendoLaCaja ? (
             <div className="flex flex-col items-start gap-e4">
               <p className="text-pantalla font-bold">Abre la caja para cobrar</p>
@@ -539,14 +542,17 @@ function TuPin({
 function Marco({
   titulo,
   alVolver,
+  ancha = false,
   children,
 }: {
   readonly titulo: string;
   readonly alVolver: () => void;
+  /** Para abrir la caja, que lleva los billetes y las monedas (0220). */
+  readonly ancha?: boolean;
   readonly children: ReactNode;
 }) {
   return (
-    <LaVentanaDeCobrar que="Cobrar efectivo" titulo={titulo} alVolver={alVolver}>
+    <LaVentanaDeCobrar que="Cobrar efectivo" titulo={titulo} alVolver={alVolver} ancha={ancha}>
       {children}
     </LaVentanaDeCobrar>
   );

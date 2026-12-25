@@ -1,4 +1,9 @@
-import { crearCliente, type ClienteApi, type Respuesta } from '@estook/cliente-api';
+import {
+  crearCliente,
+  esEstookQuienNoResponde,
+  type ClienteApi,
+  type Respuesta,
+} from '@estook/cliente-api';
 import { marcarLaConexion } from '../sinInternet/laConexion.ts';
 
 /**
@@ -92,7 +97,8 @@ export function crearClienteDelTpv(opciones: {
     ...(opciones.alCaducar === undefined ? {} : { alCaducarLaSesion: opciones.alCaducar }),
   });
   const mirar = <T>(respuesta: Respuesta<T>): Respuesta<T> => {
-    marcarLaConexion(respuesta.ok || respuesta.error.codigo !== 'sin_conexion');
+    if (respuesta.ok || respuesta.error.codigo !== 'sin_conexion') marcarLaConexion(true);
+    else marcarLaConexion(false, esEstookQuienNoResponde(respuesta.error));
     return respuesta;
   };
   return {

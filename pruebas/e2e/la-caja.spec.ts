@@ -298,6 +298,14 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   await page.getByRole('button', { name: 'Sala', exact: true }).click();
 
   // ── «Cómo va»: 150 de fondo + 40 + 20 en efectivo − 15 sacados ──
+  // Y con algo devuelto con tarjeta, lo que pone el datáfono, también en negativo (0226). La cuenta la
+  // prueba `el-datafono-al-cerrar.prueba.ts`; aquí, que se lee y cabe.
+  await page.route('**/consultas/como_va_la_caja**', async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const cuerpo = (await respuesta.json()) as { datos: Record<string, unknown> };
+    cuerpo.datos['tarjetaDevuelta'] = 123_456;
+    await ruta.fulfill({ response: respuesta, json: cuerpo });
+  });
   await laCaja.click();
   await page.getByRole('menuitem', { name: 'Cómo va' }).click();
   await expect(page.getByRole('heading', { name: 'Cajón 1 · cómo va' })).toBeVisible({
@@ -305,7 +313,12 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   });
   await expect(page.getByText('Debería haber en el cajón')).toBeVisible();
   await expect(page.getByRole('main')).toContainText('195,00');
+  await expect(page.getByText('Devuelto con tarjeta')).toBeVisible();
+  await expect(page.getByText('En el datáfono')).toBeVisible();
+  await expect(page.getByRole('main')).toContainText(/[-−]1\.?214,56/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await foto('09-como-va');
+  await page.unroute('**/consultas/como_va_la_caja**');
 
   // ── Cerrar caja: contar (195 €), lo de mañana y el resultado. La tarjeta no se cuenta (11-nov) ──
   await laCaja.click();

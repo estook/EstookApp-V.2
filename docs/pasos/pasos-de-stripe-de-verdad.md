@@ -4,7 +4,7 @@
 
 ## A · Ponerlo en marcha, todavía de prueba
 
-1. **Fusionar** en GitHub la PR «Stripe, listo para encender (0222)», con las tres comprobaciones en verde. Si alguna está en rojo, no fusiones y dime cuál.
+1. **Fusionar** en GitHub la #342, «Stripe cobra al momento al pasar a anual, la pantalla dice cuánto antes de confirmar, y el fallo de la sala (0223)», con las tres comprobaciones en verde. Si alguna está en rojo, no fusiones y dime cuál.
 2. **Traerla**, uno a uno:
 
 ```powershell

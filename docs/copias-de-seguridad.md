@@ -55,7 +55,7 @@ de prueba, se mira, y solo después sobre la de verdad.
 4. **Restaurar la base** en la base de destino, con `pg_restore` de la versión 17:
 
    ```bash
-   pg_restore --no-owner --no-privileges --exit-on-error -d "<dirección de la base de destino>" base.dump
+   pg_restore --no-owner --exit-on-error -d "<dirección de la base de destino>" base.dump
    ```
 
    En un proyecto de Supabase nuevo, antes: crear las extensiones y el rol del cuadro de arriba

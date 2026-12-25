@@ -135,7 +135,7 @@ jobs:
             echo "$esquemas" | grep -qx "$imprescindible"
           done
           docker run --rm mirror.gcr.io/library/postgres:17 \
-            pg_dump "$URL_DE_LA_COPIA" --format=custom --no-owner --no-privileges \
+            pg_dump "$URL_DE_LA_COPIA" --format=custom --no-owner \
               $(for e in $esquemas; do printf -- '--schema=%s ' "$e"; done) > copia/base.dump
           test -s copia/base.dump
           echo "La base, volcada: $(du -h copia/base.dump | cut -f1)"

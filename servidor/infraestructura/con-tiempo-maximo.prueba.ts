@@ -63,5 +63,6 @@ describe('un servicio de fuera que no contesta', () => {
       }
     }
     expect(sinLimite).toEqual([]);
-  });
+    // Lee cientos de ficheros: con toda la batería a la vez, pasa de los cinco segundos de siempre.
+  }, 30_000);
 });

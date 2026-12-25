@@ -566,7 +566,7 @@ function LineaDeAtencion({
             <Boton
               tono="principal"
               onClick={() => {
-                navegar(`/almacen/compras/pedidos?pedir=${producto.proveedorId ?? ''}`);
+                void navegar(`/almacen/compras/pedidos?pedir=${producto.proveedorId ?? ''}`);
               }}
             >
               Pedírselo a {producto.proveedor ?? 'su proveedor'}
@@ -666,7 +666,7 @@ function ComprasDeHoyEnHoy() {
         <EnlaceDeTarjeta
           etiqueta="Ver pedidos"
           onClick={() => {
-            navegar('/almacen/compras/pedidos');
+            void navegar('/almacen/compras/pedidos');
           }}
         />
       }
@@ -699,7 +699,7 @@ function ComprasDeHoyEnHoy() {
               <Boton
                 tono={puedeTocar ? 'principal' : 'secundario'}
                 onClick={() => {
-                  navegar(
+                  void navegar(
                     `/almacen/compras/pedidos?pedido=${l.pedidoId}${puedeTocar ? '&recibir=1' : ''}`,
                   );
                 }}
@@ -721,7 +721,7 @@ function ComprasDeHoyEnHoy() {
                 <Boton
                   tono="secundario"
                   onClick={() => {
-                    navegar(
+                    void navegar(
                       t.borradorId === null
                         ? `/almacen/compras/pedidos?pedir=${t.proveedorId}`
                         : `/almacen/compras/pedidos?pedido=${t.borradorId}`,
@@ -795,7 +795,7 @@ function MermaDeLaJornada() {
         <EnlaceDeTarjeta
           etiqueta="Ver la merma a detalle"
           onClick={() => {
-            navegar('/almacen/mermas');
+            void navegar('/almacen/mermas');
           }}
         />
       }

@@ -98,7 +98,7 @@ export function RevisionEnFogon({
                       className="font-semibold text-naranja underline"
                       onClick={() => {
                         alIr();
-                        navegar(h.ir);
+                        void navegar(h.ir);
                       }}
                     >
                       Ir

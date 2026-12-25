@@ -160,7 +160,7 @@ function ListaDeCanales({ canalAbierto }: { readonly canalAbierto: string | null
             texto={buscado}
             alAbrir={(id) => {
               setTexto('');
-              navegar(`/chat/${id}`);
+              void navegar(`/chat/${id}`);
             }}
           />
         ) : consulta.isPending ? (
@@ -188,7 +188,7 @@ function ListaDeCanales({ canalAbierto }: { readonly canalAbierto: string | null
                   abierto={canal.id === canalAbierto}
                   ahora={ahora}
                   alAbrir={() => {
-                    navegar(`/chat/${canal.id}`);
+                    void navegar(`/chat/${canal.id}`);
                   }}
                 />
               </li>
@@ -205,7 +205,7 @@ function ListaDeCanales({ canalAbierto }: { readonly canalAbierto: string | null
           }}
           alAbrir={(id) => {
             setNueva(false);
-            navegar(`/chat/${id}`);
+            void navegar(`/chat/${id}`);
           }}
         />
       )}

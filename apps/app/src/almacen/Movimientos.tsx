@@ -179,7 +179,7 @@ export function Movimientos({
                   tono="secundario"
                   onClick={() => {
                     // Si se puede mirar más atrás, eso resuelve; si ya se mira el año, falta apuntar.
-                    if (masAtras === undefined) navegar('/almacen/productos/todo');
+                    if (masAtras === undefined) void navegar('/almacen/productos/todo');
                     else setTramo(masAtras);
                   }}
                 >

@@ -607,7 +607,7 @@ function UnDiaDeCaja({
             type="button"
             className="boton"
             onClick={() => {
-              navegar(`/negocio/ventas/cobros?caja=${unaSola.turnoId}`);
+              void navegar(`/negocio/ventas/cobros?caja=${unaSola.turnoId}`);
             }}
           >
             Sus tickets
@@ -965,7 +965,7 @@ function ElCuadre({
             type="button"
             className="boton"
             onClick={() => {
-              navegar(`/negocio/ventas/cobros?caja=${c.turnoId}`);
+              void navegar(`/negocio/ventas/cobros?caja=${c.turnoId}`);
             }}
           >
             Sus tickets
@@ -1005,7 +1005,7 @@ function SoloEsteDia({ caja: c }: { readonly caja: UnaCaja }) {
             type="button"
             className="boton"
             onClick={() => {
-              navegar(`?dia=${c.variosDias?.desde ?? ''}`);
+              void navegar(`?dia=${c.variosDias?.desde ?? ''}`);
             }}
           >
             Ver su recuento
@@ -1015,7 +1015,7 @@ function SoloEsteDia({ caja: c }: { readonly caja: UnaCaja }) {
           type="button"
           className="boton"
           onClick={() => {
-            navegar(`/negocio/ventas/cobros?caja=${c.turnoId}`);
+            void navegar(`/negocio/ventas/cobros?caja=${c.turnoId}`);
           }}
         >
           Sus tickets

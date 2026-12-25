@@ -29,6 +29,7 @@ import { mandarElCorreoDelLunes, traerLoCobradoDeAntes } from './ventas.ts';
 import { loQueAvisaElReloj } from './lo-que-avisa-el-reloj.ts';
 import type { Contexto } from './contrato.ts';
 import { avisarDeQueElCorreoNoSale } from './correo-que-no-sale.ts';
+import { avisarDeLosIntentosFallidos } from './los-intentos-fallidos.ts';
 import { correoDeLaCuenta } from './correos.ts';
 import { losQueLlevanDemasiado } from './emitir.ts';
 import {
@@ -285,6 +286,10 @@ export async function latir(
     // Cada hora, si el correo ha dejado de salir, al móvil de quien administra Estook (0200).
     await sinPararElReloj(contexto, 'avisar de que el correo no sale', () =>
       avisarDeQueElCorreoNoSale(contexto),
+    );
+    // Y si están probando PIN o contraseñas (0221).
+    await sinPararElReloj(contexto, 'mirar los intentos fallidos', () =>
+      avisarDeLosIntentosFallidos(contexto),
     );
 
     // Cada hora, si algún documento fiscal lleva demasiado sin terminar (0138). Este latido no

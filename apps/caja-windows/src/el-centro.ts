@@ -187,6 +187,12 @@ const NUMEROS_QUE_SE_RECUERDAN = 5000;
 /** Como en Estook (0068): diez PIN fallados seguidos en un aparato lo paran cinco minutos. */
 const FALLOS_COMO_MUCHO = 10;
 const PARADO_MS = 5 * 60 * 1000;
+/** Y los de un día, aunque entre medias se acierte (0221): lo mismo que cuenta Estook. */
+const UN_DIA_MS = 24 * 60 * 60 * 1000;
+function laEspera(delDia: number): number {
+  if (delDia > 150) return 60_000;
+  return delDia > 50 ? 10_000 : 0;
+}
 
 /** Las direcciones de este PC en la red del local, con el puerto del centro. */
 export function lasDireccionesDelCentro(puerto = PUERTO_DEL_CENTRO): string[] {
@@ -211,7 +217,15 @@ export class ElCentro {
   private imprimiendo = false;
   private host: string | null = null;
   private empezando: Promise<void> | null = null;
-  private readonly fallos = new Map<string, { readonly veces: number; readonly hasta: number }>();
+  private readonly fallos = new Map<
+    string,
+    {
+      readonly veces: number;
+      readonly hasta: number;
+      readonly delDia: number;
+      readonly desde: number;
+    }
+  >();
   /** Cobrar y dejar, de uno en uno: firmar espera, y una mesa no se cobra dos veces a la vez. */
   private cobrando: Promise<unknown> = Promise.resolve();
 
@@ -538,13 +552,18 @@ export class ElCentro {
     if (persona === null) {
       const veces = (fallos?.veces ?? 0) + 1;
       const parado = veces >= FALLOS_COMO_MUCHO;
+      const deHoy = fallos !== undefined && ahora - fallos.desde < UN_DIA_MS;
+      const delDia = deHoy ? fallos.delDia + 1 : 1;
       this.fallos.set(terminalId, {
         veces: parado ? 0 : veces,
-        hasta: parado ? ahora + PARADO_MS : 0,
+        hasta: ahora + (parado ? PARADO_MS : laEspera(delDia)),
+        delDia,
+        desde: deHoy ? fallos.desde : ahora,
       });
       return { porque: 'pin_desconocido' };
     }
-    this.fallos.delete(terminalId);
+    // Acertar borra los seguidos, no los del día.
+    if (fallos !== undefined) this.fallos.set(terminalId, { ...fallos, veces: 0, hasta: 0 });
     if (persona.paradoHasta !== null && Date.parse(persona.paradoHasta) > ahora) {
       return { porque: 'demasiados_intentos' };
     }

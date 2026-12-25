@@ -112,7 +112,7 @@ export function LoQueVieneDelCalendario() {
                       type="button"
                       disabled={o.ir === null}
                       onClick={() => {
-                        if (o.ir !== null) navegar(o.ir);
+                        if (o.ir !== null) void navegar(o.ir);
                       }}
                       className="flex min-h-[2rem] w-full items-center gap-e2 rounded-medio px-e1 text-left hover:bg-fondo disabled:cursor-default disabled:hover:bg-transparent"
                     >

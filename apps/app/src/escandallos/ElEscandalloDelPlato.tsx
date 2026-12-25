@@ -132,7 +132,7 @@ export function ElEscandalloDelPlato({
                   tono="secundario"
                   icono={<IconoDocumento size={18} />}
                   onClick={() => {
-                    navegar(`/escandallos/fichas/todas?ficha=${datos.tipo}.${datos.id}`);
+                    void navegar(`/escandallos/fichas/todas?ficha=${datos.tipo}.${datos.id}`);
                   }}
                 >
                   Ficha técnica
@@ -579,7 +579,7 @@ function ElEscandallo({
         <Boton
           tono="texto"
           onClick={() => {
-            navegar(`/carta/carta/por-secciones?plato=${datos.id}`);
+            void navegar(`/carta/carta/por-secciones?plato=${datos.id}`);
           }}
         >
           Ponle precio en la Carta

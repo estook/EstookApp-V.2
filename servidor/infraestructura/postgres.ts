@@ -92,6 +92,14 @@ export function laPuertaDeLaApi(url: string): string {
   return url.replace(/(pooler\.supabase\.com):5432(?=\/|$|\?)/, '$1:6543');
 }
 
+/** Cómo se cifra, si lo dice quien la arranca. Sin decirlo: con cifrado, salvo en este ordenador. */
+let cifrado: false | { readonly rejectUnauthorized: true; readonly ca?: string } | null = null;
+
+/** Lo llaman las herramientas que corren la API fuera de Supabase, antes de la primera consulta (0221). */
+export function ponerComoSeCifra(como: NonNullable<typeof cifrado>): void {
+  cifrado = como;
+}
+
 function abrir(): postgres.Sql {
   if (conexion) return conexion;
 
@@ -106,7 +114,7 @@ function abrir(): postgres.Sql {
   conexion = postgres(url, {
     // El agrupador de Supabase no lleva bien las consultas preparadas.
     prepare: !url.includes('pooler.supabase.com'),
-    ssl: url.includes('localhost') || url.includes('127.0.0.1') ? false : 'require',
+    ssl: cifrado ?? (url.includes('localhost') || url.includes('127.0.0.1') ? false : 'require'),
     connect_timeout: 15,
     idle_timeout: 20,
     onnotice: () => {},

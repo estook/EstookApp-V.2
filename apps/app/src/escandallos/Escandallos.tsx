@@ -325,7 +325,7 @@ function Resumen({
                   <Boton
                     tono="principal"
                     onClick={() => {
-                      navegar('/carta/carta/por-secciones?hacer=nuevo');
+                      void navegar('/carta/carta/por-secciones?hacer=nuevo');
                     }}
                   >
                     Ir a la Carta
@@ -428,7 +428,7 @@ function Resumen({
                     tono="texto"
                     tamano="s"
                     onClick={() => {
-                      navegar('/escandallos/escandallos/carta?hacer=anadir-plato');
+                      void navegar('/escandallos/escandallos/carta?hacer=anadir-plato');
                     }}
                   >
                     Ver todos
@@ -1195,7 +1195,7 @@ function AnadirEscandallo({
               <Boton
                 tono="texto"
                 onClick={() => {
-                  navegar('/carta/carta/por-secciones?hacer=nuevo');
+                  void navegar('/carta/carta/por-secciones?hacer=nuevo');
                 }}
               >
                 Poner platos en la Carta
@@ -1480,7 +1480,7 @@ function CrearFichaTecnica({
               <button
                 type="button"
                 onClick={() => {
-                  navegar('/escandallos/escandallos/carta?hacer=anadir-plato');
+                  void navegar('/escandallos/escandallos/carta?hacer=anadir-plato');
                 }}
                 className="font-semibold text-texto underline decoration-borde-fuerte underline-offset-4"
               >

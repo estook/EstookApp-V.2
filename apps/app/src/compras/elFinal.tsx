@@ -125,7 +125,7 @@ export function Registrada({
         }
         debajo={`${primero.producto}: ${frase} Míralo en Precios.`}
         alPulsar={() => {
-          navegar(`${PRECIOS}?ver=${como === 'subido' ? 'suben' : 'bajan'}`);
+          void navegar(`${PRECIOS}?ver=${como === 'subido' ? 'suben' : 'bajan'}`);
         }}
       />
     );
@@ -203,7 +203,7 @@ export function Registrada({
           titulo={`Unida a la factura ${recibido.factura.numero}`}
           debajo="La estaba esperando. Mira si ahora cuadra."
           alPulsar={() => {
-            navegar(`${FACTURAS}?factura=${recibido.factura?.id ?? ''}`);
+            void navegar(`${FACTURAS}?factura=${recibido.factura?.id ?? ''}`);
           }}
         />
       ) : (
@@ -218,7 +218,9 @@ export function Registrada({
             titulo="Adjuntar su factura"
             debajo="Si ya la tienes. Si no, cuando te la manden."
             alPulsar={() => {
-              navegar(`${FACTURAS}?adjuntar=papel&de=${proveedorId}&compra=${recibido.albaranId}`);
+              void navegar(
+                `${FACTURAS}?adjuntar=papel&de=${proveedorId}&compra=${recibido.albaranId}`,
+              );
             }}
           />
         )

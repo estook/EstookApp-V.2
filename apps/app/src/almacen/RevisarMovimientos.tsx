@@ -16,7 +16,7 @@ export function RevisarMovimientos() {
     <button
       type="button"
       onClick={() => {
-        navegar('/almacen/movimientos');
+        void navegar('/almacen/movimientos');
       }}
       className={clases(
         'group flex w-full items-center gap-e3 rounded-mayor border border-borde bg-superficie px-e4 py-e3 text-left',

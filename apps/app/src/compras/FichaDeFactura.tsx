@@ -114,7 +114,7 @@ function LaFicha({
       ancho
       icono={<IconoAnadir size={20} />}
       onClick={() => {
-        navegar(rutaDeLaQueFalta(f.id, falta.numero, f.proveedorId));
+        void navegar(rutaDeLaQueFalta(f.id, falta.numero, f.proveedorId));
       }}
     >
       Registrar el albarán {falta.numero}

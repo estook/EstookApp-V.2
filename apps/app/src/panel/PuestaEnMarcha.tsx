@@ -173,7 +173,7 @@ export function PuestaEnMarcha() {
                 type="button"
                 disabled={hecho}
                 onClick={() => {
-                  navegar(como.ir);
+                  void navegar(como.ir);
                 }}
                 className={clases(
                   'flex min-h-toque w-full items-center gap-e3 rounded-grande px-e2 py-e2 text-left transition-colors duration-[--rapido]',

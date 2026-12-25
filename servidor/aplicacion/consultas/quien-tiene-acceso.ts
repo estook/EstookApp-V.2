@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { firmarLasFotos, laFirmada } from '../fotos-firmadas.ts';
 import { consulta, FalloDeAplicacion } from '../contrato.ts';
 import { estaPorEncima, suAmplitud } from '../jerarquia.ts';
+import { comoSeLaVe, losQueNoHanEntrado } from '../ya-tenia-cuenta.ts';
 
 /**
  * Quien tiene acceso a este local, y con que (M4).
@@ -86,7 +87,7 @@ export const quienTieneAcceso = consulta<{ local_id: string }, QuienTieneAcceso[
     }
     const veLosDatos = nivel[0]?.nivel !== 'sin_acceso';
 
-    const filas = await sql<
+    const todas = await sql<
       {
         persona_id: string;
         membresia_id: string;
@@ -152,6 +153,9 @@ export const quienTieneAcceso = consulta<{ local_id: string }, QuienTieneAcceso[
          and p.id in (select persona_id from estook.personas_visibles())
        order by r.amplitud desc, p.nombre
     `;
+    // De quien ya tenía cuenta y aún no ha entrado aquí, el nombre que se escribió (0221).
+    const sinEntrar = await losQueNoHanEntrado(contexto);
+    const filas = todas.map((f) => comoSeLaVe(f, f.persona_id, sinEntrar));
 
     const organizacionId = filas[0]?.organizacion_id;
     const mia = organizacionId === undefined ? 0 : await suAmplitud(sql, organizacionId, personaId);

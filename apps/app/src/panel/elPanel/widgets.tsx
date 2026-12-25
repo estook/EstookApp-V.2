@@ -2314,7 +2314,7 @@ function Agotados() {
               ? {
                   texto: 'Marcar agotado',
                   alPulsar: () => {
-                    navegar('/?hacer=agotado');
+                    void navegar('/?hacer=agotado');
                   },
                 }
               : undefined
@@ -2341,7 +2341,7 @@ function Agotados() {
                 tono="secundario"
                 icono={<IconoAnadir size={16} />}
                 onClick={() => {
-                  navegar('/?hacer=agotado');
+                  void navegar('/?hacer=agotado');
                 }}
               >
                 Marcar agotado
@@ -2438,7 +2438,7 @@ function ElTablon() {
           paso={{
             texto: 'Escribir',
             alPulsar: () => {
-              navegar('/?hacer=tablon');
+              void navegar('/?hacer=tablon');
             },
           }}
         >
@@ -2463,7 +2463,7 @@ function ElTablon() {
               tono="texto"
               icono={<IconoAnadir size={16} />}
               onClick={() => {
-                navegar('/?hacer=tablon');
+                void navegar('/?hacer=tablon');
               }}
             >
               Escribir
@@ -2504,7 +2504,7 @@ function Atajos() {
             tono="secundario"
             icono={b.icono}
             onClick={() => {
-              navegar(b.ir);
+              void navegar(b.ir);
             }}
           >
             {b.texto}

@@ -3892,6 +3892,10 @@ _24 de diciembre de 2026._ **Lo pidió Richi al ver la maqueta** ([0214](decisio
 
 _25 de diciembre de 2026._ **Lo que contestó Richi de la parte 5** ([0220](decisiones/0220-el-ticket-a-partes-el-aviso-y-las-licencias.md), con la migración 0189, la API y la caja 1.15.0). Un ticket a partes iguales lleva debajo lo consumido en la mesa, solo como información: lo que se firma y lo que va a Hacienda no cambia, y uno de antes sale como salió. El TPV dice «Estook no responde» cuando no es el internet del local. La web tiene su página de licencias, leída del código. Y abrir la caja desde un efectivo pendiente ya no monta los billetes debajo del total. **La primera prueba de eso salía en verde con el fallo puesto**: medía la columna y no los botones (lección 394).
 
+### El código que sobra y la cuenta de cada uno
+
+_25 de diciembre de 2026._ **La D de la parte 5 y lo que quedaba de seguridad en la base** ([0221](decisiones/0221-el-codigo-que-sobra-y-la-cuenta-de-cada-uno.md), con la migración 0190, la API y la caja 1.16.0). Fuera dos ficheros que no usaba nadie, y React Router a la 7 sin cambiar una dirección. Quien trabaja en dos empresas con la misma cuenta lleva cada una por su lado: ni la contraseña, ni la actividad, ni la foto pasan de una a otra. Los PIN fallados se cuentan por día y avisan, sin parar el servicio. **Cinco fallos que solo estaban leídos resultaron ciertos**: sus pruebas fallaban antes del arreglo.
+
 ### La auditoría a fondo · Parte 5 · Legal, caídas y código
 
 _25 de diciembre de 2026._ **La copia de seguridad no servía para volver a abrir** ([0219](decisiones/0219-legal-caidas-y-codigo.md), [el informe](auditorias/auditoria-2026-12-25-parte-5-legal-caidas-y-codigo.md), con la API). Guardaba los datos sin los permisos; ahora se ensaya entera cada semana. Si se cae Estook y no internet, el TPV sigue solo; hay una dirección que dice si todo va, para que avise Sentry; ningún servicio de fuera hace esperar sin límite; y el registro para la Inspección dice quién apuntó cada fichaje a mano.

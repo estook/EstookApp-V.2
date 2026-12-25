@@ -27,7 +27,7 @@ export function AvisoDeLaCuenta({
     <Boton
       tono="principal"
       onClick={() => {
-        navegar('/ajustes/suscripcion');
+        void navegar('/ajustes/suscripcion');
       }}
     >
       Pagar ahora
@@ -45,7 +45,7 @@ export function AvisoDeLaCuenta({
             <Boton
               tono="secundario"
               onClick={() => {
-                navegar('/ajustes/suscripcion');
+                void navegar('/ajustes/suscripcion');
               }}
             >
               Volver

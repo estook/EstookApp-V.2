@@ -150,7 +150,7 @@ export function PantallaDeApp() {
           destino,
           destino.vistas.find((v) => v.id === id),
         );
-        navegar(mirar === null ? ruta : `${ruta}?mirar=${encodeURIComponent(mirar)}`);
+        void navegar(mirar === null ? ruta : `${ruta}?mirar=${encodeURIComponent(mirar)}`);
       }}
     />
   );

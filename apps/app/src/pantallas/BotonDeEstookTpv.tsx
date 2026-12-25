@@ -151,7 +151,7 @@ export function BotonDeEstookTpv() {
                   tono="principal"
                   onClick={() => {
                     alCerrar();
-                    navegar('/ajustes/suscripcion');
+                    void navegar('/ajustes/suscripcion');
                   }}
                 >
                   Pasar a Pro

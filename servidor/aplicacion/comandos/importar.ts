@@ -11,6 +11,7 @@ import { elLocalDeLaSesion, laOrganizacionDeLaSesion, respondido } from '../alta
 import { estaPorEncima, rolesQuePuedeDar, suAmplitud } from '../jerarquia.ts';
 import { ponerPinNuevo } from '../pines.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
+import { entraEnOtraEmpresa } from '../ya-tenia-cuenta.ts';
 
 /**
  * Importar (M5) · el paso 7 del alta, cuando el equipo ya está en un Excel.
@@ -472,6 +473,16 @@ async function aplicarAlEquipo(
         pin: null,
       });
       continue;
+    }
+
+    if (yaExistia) {
+      await entraEnOtraEmpresa(contexto, {
+        personaId,
+        organizacionId,
+        nombre,
+        apellidos: (fila[columnaDe.apellidos] ?? '').trim() || null,
+        correo,
+      });
     }
 
     const pin = await ponerPinNuevo(contexto.sql, personaId, localId);

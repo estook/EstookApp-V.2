@@ -444,7 +444,7 @@ export function IncidenciasDeUnaPersona({
           <Boton
             tono="texto"
             onClick={() => {
-              navegar(`/equipo/fichajes?ver=incidencias&de=${personaId}`);
+              void navegar(`/equipo/fichajes?ver=incidencias&de=${personaId}`);
             }}
           >
             {masDe > 0 ? `Ver más (${String(lo.incidencias.length)})` : 'Ver en Incidencias'}

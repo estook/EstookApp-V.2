@@ -91,7 +91,7 @@ export function UnPlatoEnElMenu({
             tono="secundario"
             icono={<IconoEscandallos size={16} />}
             onClick={() => {
-              navegar(`/escandallos/escandallos/menus?ficha=plato.${plato.platoId}`);
+              void navegar(`/escandallos/escandallos/menus?ficha=plato.${plato.platoId}`);
             }}
           >
             {plato.tieneEscandallo ? 'Ver su escandallo' : 'Desgranarlo en Escandallos'}

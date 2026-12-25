@@ -4,6 +4,7 @@ import { publicar } from '../../eventos/bandeja.ts';
 import { ponerPinNuevo } from '../pines.ts';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
 import { exigirQueMandeMas, exigirQueNoDeMasDeLoQueTiene } from '../jerarquia.ts';
+import { entraEnOtraEmpresa } from '../ya-tenia-cuenta.ts';
 
 /**
  * Invitar a alguien (M4).
@@ -188,6 +189,16 @@ export const invitarPersona = comando<EntradaInvitar, SalidaInvitar>({
     `;
 
     if (membresias.length === 0 && !yaExistia) throw new FalloDeAplicacion('sin_permiso');
+
+    if (yaExistia && membresias.length > 0) {
+      await entraEnOtraEmpresa(contexto, {
+        personaId,
+        organizacionId: entrada.organizacion_id,
+        nombre: entrada.nombre,
+        apellidos: entrada.apellidos ?? null,
+        correo: entrada.correo ?? null,
+      });
+    }
 
     // ── El PIN, si la membresía es de un local ───────────────────────────────
     //

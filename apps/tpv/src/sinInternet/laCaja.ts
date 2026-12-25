@@ -286,7 +286,7 @@ export interface QuienEsParaLaCaja {
  *   · `no_llega`             no se llega a la caja (o el local no tiene)
  *   · `sin_personas`         la caja aún no sabe quién es cada uno (no ha tenido internet)
  *   · `pin_desconocido`      el PIN no es de nadie del local
- *   · `aparato_parado`       diez fallos seguidos desde este aparato: cinco minutos parado
+ *   · `aparato_parado`       muchos PIN fallados desde este aparato: hay que esperar (0221)
  *   · `demasiados_intentos`  ese PIN está parado en Estook por fallarlo
  *   · `no_toca`              al fichar: eso no toca ahora (entrar estando dentro)
  */

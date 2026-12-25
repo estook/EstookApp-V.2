@@ -77,7 +77,7 @@ export function Resenas() {
                     <Boton
                       tono="principal"
                       onClick={() => {
-                        navegar('/ajustes/local#google');
+                        void navegar('/ajustes/local#google');
                       }}
                     >
                       Enlazarlo con Google

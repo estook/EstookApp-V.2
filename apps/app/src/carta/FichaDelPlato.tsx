@@ -552,7 +552,7 @@ function ParaEditar({
           <button
             type="button"
             onClick={() => {
-              navegar('/carta/carta-online?en=uber');
+              void navegar('/carta/carta-online?en=uber');
             }}
             className="min-h-toque self-start text-secundario font-semibold text-naranja underline-offset-2 hover:underline"
           >
@@ -594,7 +594,7 @@ function ParaEditar({
             await refrescarLasFichas();
           }}
           alVerLaFicha={() => {
-            navegar(`/escandallos/escandallos/carta?ficha=plato.${plato.id}`);
+            void navegar(`/escandallos/escandallos/carta?ficha=plato.${plato.id}`);
           }}
         />
       )}
@@ -916,7 +916,7 @@ function ParaMirar({ datos, carta }: { readonly datos: ElPlato; readonly carta: 
           onClick={() => {
             // Quien solo mira la carta (la sala) va a la ficha técnica: cómo se hace y
             // qué lleva, sin un euro (0090).
-            navegar(`/escandallos/fichas/todas?ficha=plato.${plato.id}`);
+            void navegar(`/escandallos/fichas/todas?ficha=plato.${plato.id}`);
           }}
         >
           Ver la ficha técnica

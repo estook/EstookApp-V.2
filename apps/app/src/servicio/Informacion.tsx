@@ -114,7 +114,7 @@ export function Informacion() {
                           <Boton
                             tono="secundario"
                             onClick={() => {
-                              navegar('/escandallos/escandallos');
+                              void navegar('/escandallos/escandallos');
                             }}
                           >
                             Hacerlos

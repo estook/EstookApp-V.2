@@ -24,6 +24,7 @@
  */
 import postgres from 'postgres';
 import { laPuertaDeLaApi } from '../../servidor/infraestructura/postgres.ts';
+import { comoSeCifra } from './como-se-cifra.mjs';
 
 const A_LA_VEZ = 30;
 const API =
@@ -60,7 +61,7 @@ async function rafagaALaBase(direccion) {
       const sql = postgres(direccion, {
         max: 1,
         prepare: false,
-        ssl: 'require',
+        ssl: comoSeCifra(url),
         connect_timeout: 15,
         onnotice: () => {},
       });
@@ -80,7 +81,12 @@ async function rafagaALaBase(direccion) {
 }
 
 // ── La dirección de una carta de verdad ───────────────────────────────────────
-const lectura = postgres(url, { max: 1, prepare: false, ssl: 'require', onnotice: () => {} });
+const lectura = postgres(url, {
+  max: 1,
+  prepare: false,
+  ssl: comoSeCifra(url),
+  onnotice: () => {},
+});
 const [local] = await lectura`
   select direccion_de_la_carta as direccion
     from estook.local

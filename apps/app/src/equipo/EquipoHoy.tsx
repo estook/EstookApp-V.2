@@ -214,7 +214,7 @@ export function EquipoHoy() {
             <Boton
               tono="secundario"
               onClick={() => {
-                navegar('/ajustes/local#donde-esta-el-local');
+                void navegar('/ajustes/local#donde-esta-el-local');
               }}
             >
               Ir a Ajustes

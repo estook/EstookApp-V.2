@@ -72,7 +72,7 @@ export function FilaDelSemaforo({ cifra }: { readonly cifra: CifraDelSemaforo })
             <Boton
               tono="secundario"
               onClick={() => {
-                navegar(queHacer.ir);
+                void navegar(queHacer.ir);
               }}
             >
               {queHacer.texto}
@@ -147,7 +147,7 @@ export function ListaDelSemaforo({
                   key={accion.texto}
                   tono="secundario"
                   onClick={() => {
-                    navegar(accion.ir);
+                    void navegar(accion.ir);
                   }}
                 >
                   {accion.texto}

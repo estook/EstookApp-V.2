@@ -256,7 +256,11 @@ function Puerta() {
 
   return (
     <ProveedorDelChat>
-      <HashRouter>
+      {/*
+        Sin transiciones: desde la 7, al pulsar un sitio se queda la pantalla de antes hasta que llega
+        la nueva, y parece que no ha hecho nada. Aquí se cambia al momento (0205).
+      */}
+      <HashRouter useTransitions={false}>
         <Routes>
           <Route element={<Esqueleto />}>
             <Route

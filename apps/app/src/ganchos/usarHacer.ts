@@ -23,7 +23,7 @@ export function usarHacer(): (accion: Accion) => void {
         esqueleto.abrirFogon();
         return;
       }
-      navegar(accion.ir);
+      void navegar(accion.ir);
     },
     [navegar, esqueleto],
   );

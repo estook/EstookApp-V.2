@@ -187,7 +187,7 @@ export function Panel() {
           tono="info"
           titulo="Esa pantalla no está entre tus apps"
           alCerrar={() => {
-            navegar('.', { replace: true, state: null });
+            void navegar('.', { replace: true, state: null });
           }}
         >
           Si la necesitas, pídesela a quien lleva el local.

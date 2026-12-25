@@ -284,6 +284,13 @@ export const ponerContrasenaConEnlace = comando<
             intentos_fallidos = 0,
             bloqueada_hasta = null
     `;
+    // Con el enlace de su correo demuestra que la cuenta es suya (0221).
+    const [hay] = await contexto.sql<{ si: boolean }[]>`
+      select to_regprocedure('estook.la_puso_ella(uuid)') is not null as si
+    `;
+    if (hay?.si === true) {
+      await contexto.sql`select estook.la_puso_ella(${personaId}::uuid)`;
+    }
     // **Todas las sesiones se cierran**: si alguien la sabía, cambiarla tiene que echarle.
     await contexto.sql`select estook.cerrar_sesiones_de(${personaId}::uuid, ${personaId}::uuid)`;
     for (const organizacionId of await susOrganizaciones(contexto, personaId)) {

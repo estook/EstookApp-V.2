@@ -33,7 +33,7 @@ export function usarPorPasos(donde: string = PEDIDOS) {
         }
       }
       const cola = paso.toString();
-      navegar(cola === '' ? donde : `${donde}?${cola}`, { replace: sustituye });
+      void navegar(cola === '' ? donde : `${donde}?${cola}`, { replace: sustituye });
     },
     [navegar, donde, parametros],
   );
@@ -42,7 +42,7 @@ export function usarPorPasos(donde: string = PEDIDOS) {
   const volver = useCallback(
     (siNoHay: Readonly<Record<string, string>> = {}) => {
       const estado = window.history.state as { idx?: number } | null;
-      if ((estado?.idx ?? 0) > 0) navegar(-1);
+      if ((estado?.idx ?? 0) > 0) void navegar(-1);
       else ir(siNoHay, true);
     },
     [navegar, ir],

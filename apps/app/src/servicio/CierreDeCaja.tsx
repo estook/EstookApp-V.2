@@ -170,7 +170,7 @@ function CierreAMano() {
         <Boton
           tono="texto"
           onClick={() => {
-            navegar('/negocio/ventas');
+            void navegar('/negocio/ventas');
           }}
         >
           Ver todas las ventas

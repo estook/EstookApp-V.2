@@ -50,7 +50,7 @@ export function porQueNoEntra(
     case 'aparato_parado':
       return {
         titulo: 'Demasiados PIN fallados en este aparato.',
-        frase: 'Espera cinco minutos y vuelve a probar.',
+        frase: 'Espera un momento y vuelve a probar.',
       };
     case 'demasiados_intentos':
       return {

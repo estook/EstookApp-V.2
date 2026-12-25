@@ -77,7 +77,7 @@ function ElAnalisis({ vista }: { readonly vista: string }) {
           tono="texto"
           icono={<IconoAtras size={18} />}
           onClick={() => {
-            navegar(volverA === 'bebidas' ? '/carta/bebidas' : '/carta/carta');
+            void navegar(volverA === 'bebidas' ? '/carta/bebidas' : '/carta/carta');
           }}
         >
           {volverA === 'bebidas' ? 'Bebidas' : 'Comida'}

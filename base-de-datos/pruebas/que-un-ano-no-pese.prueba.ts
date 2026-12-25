@@ -323,6 +323,50 @@ describe('lo que hay (0179)', () => {
   });
 });
 
+describe('los permisos, una vez y no fila a fila (0193)', () => {
+  it('a cada persona le salen los mismos locales que preguntando uno a uno, en cada permiso', async () => {
+    const permisos = await q<{ codigo: string }>(`select codigo from estook.permiso`);
+    const personas = await q<{ id: string; nombre: string }>(
+      `select id::text as id, nombre from estook.persona`,
+    );
+    const locales = await q<{ id: string }>(`select id::text as id from estook.local order by id`);
+    const cuantos = new Set<number>();
+    for (const persona of personas) {
+      await base.comoPersona(persona.id, async () => {
+        const filas = await q<{
+          codigo: string;
+          ve: string[];
+          edita: string[];
+          ve_de_una: string[];
+          edita_de_una: string[];
+        }>(
+          `select p.codigo,
+                  array(select l from unnest($2::text[]) l where estook.puede_ver(p.codigo, l::uuid)) as ve,
+                  array(select l from unnest($2::text[]) l
+                         where estook.puede_editar(p.codigo, l::uuid)) as edita,
+                  array(select v::text from estook.locales_donde_ve(p.codigo) v order by 1) as ve_de_una,
+                  array(select v::text from estook.locales_donde_edita(p.codigo) v order by 1)
+                    as edita_de_una
+             from unnest($1::text[]) p(codigo)`,
+          [permisos.map((p) => p.codigo), locales.map((l) => l.id)],
+        );
+        for (const f of filas) {
+          expect([...f.ve_de_una].sort(), `${persona.nombre} · ${f.codigo}`).toEqual(
+            [...f.ve].sort(),
+          );
+          expect([...f.edita_de_una].sort(), `${persona.nombre} · ${f.codigo}`).toEqual(
+            [...f.edita].sort(),
+          );
+          cuantos.add(f.ve.length);
+        }
+      });
+    }
+    // Que la prueba mira algo: hay quien no ve ninguno, quien ve uno y quien ve varios.
+    expect(cuantos.has(0)).toBe(true);
+    expect(cuantos.size).toBeGreaterThan(2);
+  }, 120_000);
+});
+
 describe('un local con muchos productos, que la base aún no ha contado (0205)', () => {
   it('el food cost real y Movimientos contestan igual de rápido', async () => {
     // Mientras no cuenta las filas de una tabla que acaba de crecer, la base cree que hay una. Con el local

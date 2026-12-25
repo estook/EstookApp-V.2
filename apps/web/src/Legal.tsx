@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
-import { CORREO_DE_AYUDA } from '@estook/dominio';
+import {
+  CORREO_DE_AYUDA,
+  HORARIO_DE_AYUDA,
+  TELEFONO_DE_AYUDA,
+  TELEFONO_DE_AYUDA_PARA_LLAMAR,
+} from '@estook/dominio';
 
 /**
  * Las páginas legales de la web (0042): la privacidad y las condiciones.
@@ -41,7 +46,7 @@ export const TITULAR = {
 } as const;
 
 /** La fecha de la versión vigente. Se cambia cada vez que cambie el texto. */
-export const VERSION_DE_LOS_TEXTOS = '9 de diciembre de 2026';
+export const VERSION_DE_LOS_TEXTOS = '25 de diciembre de 2026';
 
 /** Los textos legales, en el índice de la izquierda (0174). El aviso legal es «Quiénes somos». */
 const INDICE = [
@@ -133,7 +138,8 @@ export function ElTitular() {
       {TITULAR.nif !== null && <li>NIF: {TITULAR.nif}</li>}
       {TITULAR.domicilio !== null && <li>Domicilio: {TITULAR.domicilio}</li>}
       <li>
-        Contacto: <a href={`mailto:${TITULAR.correo}`}>{TITULAR.correo}</a>
+        Contacto: <a href={`mailto:${TITULAR.correo}`}>{TITULAR.correo}</a> y{' '}
+        <a href={TELEFONO_DE_AYUDA_PARA_LLAMAR}>{TELEFONO_DE_AYUDA}</a>, {HORARIO_DE_AYUDA}
       </li>
     </Lista>
   );

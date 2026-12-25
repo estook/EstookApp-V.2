@@ -27,7 +27,6 @@ import {
   loDevueltoEn,
   loQueCostoCadaPlato,
   losCostesDeLosPlatos,
-  seCobro,
   seVendio,
   sinIva,
   sumaDe,
@@ -35,6 +34,7 @@ import {
   type MesaDelServicio,
   type UnaDevolucion,
 } from '../lo-que-se-vende.ts';
+import { lasCifrasDe, loDeUnasMesas, loDelCierreEntre, type LasCifras } from '../cifras-del-dia.ts';
 import { conSuPlato, type VentaDeUnPlato } from '../que-plato-es.ts';
 
 /**
@@ -143,88 +143,23 @@ export interface LoQueSeVende {
   } | null;
 }
 
-/** Las cifras de un trozo de tiempo, de las mesas o de los cierres. */
+/** Las cifras de un trozo de tiempo, de las mesas o de los cierres, con las cuentas de todos (0225). */
 async function lasCifras(
   contexto: Contexto,
   localId: string,
   desde: string,
   hasta: string,
   iva: number | null,
-): Promise<{
-  origen: 'tpv' | 'cierre' | 'nada';
-  lineas: readonly LineaVendida[];
-  mesas: readonly MesaDelServicio[];
-  ventas: number | null;
-  platos: number | null;
-  ticketMedio: number | null;
-  personas: number | null;
-}> {
+): Promise<LasCifras & { lineas: readonly LineaVendida[]; mesas: readonly MesaDelServicio[] }> {
   const [lineas, mesas, devuelto] = await Promise.all([
     lasLineasVendidas(contexto, localId, desde, hasta),
     lasMesasDelServicio(contexto, localId, desde, hasta),
     loDevueltoEn(contexto, localId, desde, hasta),
   ]);
-  const vendidas = lineas.filter(seVendio);
-  if (vendidas.length > 0) {
-    // Lo cobrado menos lo devuelto (0156): la misma cifra que la caja y que Tickets.
-    const conIva = Math.max(0, vendidas.reduce((s, l) => s + importeDe(l), 0) - sumaDe(devuelto));
-    const servidas = mesas.filter(seCobro);
-    const personas = servidas.reduce((s, m) => s + (m.personas ?? 0), 0);
-    const platos = vendidas
-      .filter((l) => l.destino === 'cocina')
-      .reduce((s, l) => s + cantidadVendida(l), 0);
-    return {
-      origen: 'tpv',
-      lineas,
-      mesas,
-      ventas: sinIva(conIva, iva),
-      platos,
-      // Con IVA, como lo paga el cliente: «la mesa sale a 27 €».
-      ticketMedio: servidas.length === 0 ? null : alCentimo(conIva / servidas.length),
-      personas: personas === 0 ? null : personas,
-    };
-  }
-  const cierres = await contexto.sql<
-    {
-      total: string | null;
-      comensales: string | null;
-      tickets: string | null;
-      platos: string | null;
-    }[]
-  >`
-    select sum(c.total_centimos)::text as total, sum(c.comensales)::text as comensales,
-           sum(c.tickets)::text as tickets,
-           (select sum(l.unidades) from estook.linea_de_cierre l
-              join estook.cierre_de_caja c2 on c2.id = l.cierre_id
-             where c2.local_id = ${localId}::uuid
-               and c2.fecha_operativa between ${desde}::date and ${hasta}::date)::text as platos
-      from estook.cierre_de_caja c
-     where c.local_id = ${localId}::uuid
-       and c.fecha_operativa between ${desde}::date and ${hasta}::date
-  `;
-  const fila = cierres[0];
-  if (fila?.total == null) {
-    return {
-      origen: 'nada',
-      lineas,
-      mesas,
-      ventas: null,
-      platos: null,
-      ticketMedio: null,
-      personas: null,
-    };
-  }
-  const total = Number(fila.total);
-  const tickets = fila.tickets === null ? null : Number(fila.tickets);
-  return {
-    origen: 'cierre',
-    lineas,
-    mesas,
-    ventas: sinIva(total, iva),
-    platos: fila.platos === null ? null : alCentimo(Number(fila.platos)),
-    ticketMedio: tickets === null || tickets === 0 ? null : alCentimo(total / tickets),
-    personas: fila.comensales === null ? null : Number(fila.comensales),
-  };
+  const deLasMesas = loDeUnasMesas(lineas, mesas, sumaDe(devuelto));
+  const cierre =
+    deLasMesas.lineas > 0 ? null : await loDelCierreEntre(contexto, localId, desde, hasta);
+  return { lineas, mesas, ...lasCifrasDe({ ...deLasMesas, cierre }, iva) };
 }
 
 /** De dónde sale lo que costó un plato, en milésimas de céntimo. */

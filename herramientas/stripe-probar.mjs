@@ -9,6 +9,7 @@
  * contraseña de la base: usa una de usar y tirar.
  */
 import { spawnSync } from 'node:child_process';
+import { estaUnidoALaApi } from './stripe-unido-a-la-api.mjs';
 
 const clave = (process.env.STRIPE_CLAVE_DE_PRUEBA ?? '').trim();
 
@@ -27,18 +28,46 @@ if (!/^(sk|rk)_test_/.test(clave)) {
   process.exit(1);
 }
 
+/**
+ * **Nunca contra el entorno que está unido a la API de verdad** (0223): sus avisos le llegarían a la app
+ * de Estook, de una cuenta que no existe. Se sabe porque ese entorno tiene puesto el aviso de la API.
+ */
+const respuesta = await fetch('https://api.stripe.com/v1/webhook_endpoints?limit=100', {
+  headers: { Authorization: `Bearer ${clave}` },
+  signal: AbortSignal.timeout(20_000),
+}).catch(() => null);
+const avisos = respuesta?.ok === true ? (await respuesta.json()).data : null;
+if (avisos === null) {
+  console.log(
+    respuesta?.status === 401
+      ? 'Stripe no reconoce esa clave. Cópiala otra vez entera, sin espacios.\nNo se ha hecho nada.'
+      : 'No se ha podido preguntar a Stripe. Mira que haya internet y vuelve a lanzarlo.\nNo se ha hecho nada.',
+  );
+  process.exit(1);
+}
+if (estaUnidoALaApi(avisos)) {
+  console.log(
+    'Esa clave es la del Stripe que ya usa la app de Estook: los avisos de la comprobación le llegarían a\n' +
+      'la app de verdad. Hace falta la de una cuenta aparte y sin activar, que se crea en tu mismo Stripe\n' +
+      '(arriba a la izquierda, el nombre de tu cuenta → Crear cuenta). Llámala Comprobacion.\n' +
+      'No se ha hecho nada. Los pasos, en docs/pasos/pasos-de-stripe-de-verdad.md, B1.',
+  );
+  process.exit(1);
+}
+
 const LO_DE_VERDAD = ['DATABASE_URL', 'CLAVE_DE_SERVICIO', 'STRIPE_SECRET_KEY'];
 const entorno = Object.fromEntries(
   Object.entries(process.env).filter(([nombre]) => !LO_DE_VERDAD.includes(nombre)),
 );
 
-console.log('Hablando con el Stripe de prueba. Tarda unos cinco minutos.\n');
+console.log('Hablando con el Stripe de prueba. Tarda unos tres minutos.\n');
 const { status } = spawnSync(
   process.execPath,
   [
     'node_modules/vitest/vitest.mjs',
     'run',
     'base-de-datos/pruebas/stripe-de-prueba.prueba.ts',
+    'base-de-datos/pruebas/stripe-de-prueba-anual.prueba.ts',
     '--reporter=verbose',
   ],
   { stdio: 'inherit', env: entorno },

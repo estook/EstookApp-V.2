@@ -13,6 +13,7 @@ import {
 import type { Permiso } from '@estook/permisos';
 import { puedeVer } from '@estook/permisos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { ERRORES } from '@estook/dominio';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
@@ -106,6 +107,9 @@ interface ElPanelGuardado {
   readonly version: number;
 }
 
+/** Un gesto sobre el Panel, dicho como «de lo que haya, a cómo queda». */
+type Gesto = (widgets: readonly WidgetPuesto[]) => readonly WidgetPuesto[];
+
 /**
  * **La última colocación, recordada en el aparato** (0085), para pintar los widgets
  * desde el primer momento.
@@ -146,6 +150,13 @@ export function usarMiPanel(): MiPanel {
   const clave = useMemo(() => ['mi_panel', aparato] as const, [aparato]);
 
   const tienePermiso = useCallback((permiso: Permiso) => puedeVer(permisos, permiso), [permisos]);
+
+  /** Lo que se pinta de lo guardado: sin tocar, el de su puesto; tocado, el suyo, aunque lo vaciara. */
+  const deLoGuardado = useCallback(
+    ({ widgets }: ElPanelGuardado) =>
+      widgets === null ? elPanelDeFabrica(tienePermiso) : loGuardadoDeAhora(widgets, tienePermiso),
+    [tienePermiso],
+  );
 
   const consulta = useQuery({
     queryKey: clave,
@@ -206,15 +217,16 @@ export function usarMiPanel(): MiPanel {
    * vaciado a propósito»: lo primero se rellena con el de fábrica, lo segundo se
    * respeta vacío.
    */
-  const puestos = useMemo(() => {
-    const datos = consulta.data;
-    if (datos === undefined) return null;
-    // Sin tocar, el de su puesto (mejora 9); tocado, el suyo, aunque lo vaciara.
-    const guardados = datos.widgets ?? null;
-    return guardados === null
-      ? elPanelDeFabrica(tienePermiso)
-      : loGuardadoDeAhora(guardados, tienePermiso);
-  }, [consulta.data, tienePermiso]);
+  const puestos = useMemo(
+    () => (consulta.data === undefined ? null : deLoGuardado(consulta.data)),
+    [consulta.data, deLoGuardado],
+  );
+
+  /**
+   * **Lo tocado antes de que llegue lo guardado** (25-dic). Se ve al momento, sobre lo adelantado,
+   * y espera aquí. Mandarlo sin saber qué había guardaba un Panel con solo eso.
+   */
+  const [enEspera, setEnEspera] = useState<readonly Gesto[]>([]);
 
   // Lo que se pinta mientras llega lo guardado: lo último de este aparato, o lo de su
   // puesto. Pasa por los mismos permisos que lo de verdad.
@@ -410,13 +422,58 @@ export function usarMiPanel(): MiPanel {
     [cambiar],
   );
 
+  /** Los gestos sueltos: sobre lo guardado si ya se sabe, y si no, a la espera de saberlo. */
+  const aplicar = useCallback(
+    (gesto: Gesto) => {
+      const guardado = cache.getQueryData<ElPanelGuardado>(clave);
+      if (guardado === undefined) {
+        setEnEspera((antes) => [...antes, gesto]);
+        setGuardando(true);
+        return;
+      }
+      cambiar(gesto(deLoGuardado(guardado)));
+    },
+    [cache, clave, cambiar, deLoGuardado],
+  );
+
+  // Ya se sabe lo que había: lo que esperaba se hace encima, y se guarda una vez.
+  useEffect(() => {
+    if (puestos === null || enEspera.length === 0) return;
+    cambiar(enEspera.reduce((widgets, gesto) => gesto(widgets), puestos));
+    setEnEspera([]);
+  }, [puestos, enEspera, cambiar]);
+
+  // Y si se sale del Panel antes de saberlo, se guarda igual en cuanto llega la lectura.
+  const alSalirEsperando = useRef(() => {});
+  alSalirEsperando.current = () => {
+    if (enEspera.length === 0) return;
+    cache
+      .query<ElPanelGuardado>({ queryKey: clave, staleTime: 'static' })
+      .then((guardado) => {
+        cambiar(enEspera.reduce((widgets, gesto) => gesto(widgets), deLoGuardado(guardado)));
+      })
+      .catch(() => {
+        // Sin poder leerlo no hay sobre qué guardar.
+      });
+  };
+  useEffect(
+    () => () => {
+      alSalirEsperando.current();
+    },
+    [],
+  );
+
   const anadir = useCallback(
     (id: string) => {
       const widget = widgetPorId(id);
       if (widget === undefined) return;
-      cambiar([...(puestos ?? []), { id: widget.id, tamano: TAMANO_DE_LOS_ANADIDOS }]);
+      aplicar((widgets) =>
+        widgets.some((p) => p.id === widget.id)
+          ? widgets
+          : [...widgets, { id: widget.id, tamano: TAMANO_DE_LOS_ANADIDOS }],
+      );
     },
-    [puestos, cambiar],
+    [aplicar],
   );
 
   /**
@@ -429,24 +486,27 @@ export function usarMiPanel(): MiPanel {
    */
   const quitar = useCallback(
     (id: string) => {
-      const antes = puestos ?? [];
+      let antes: readonly WidgetPuesto[] = [];
       const nombre = widgetPorId(id)?.nombre ?? 'Ese widget';
-      cambiar(antes.filter((p) => p.id !== id));
+      aplicar((widgets) => {
+        antes = widgets;
+        return widgets.filter((p) => p.id !== id);
+      });
       sePuedeDeshacer({
         que: `${nombre} fuera del panel`,
         deshacer: () => {
-          cambiar(antes);
+          aplicar(() => antes);
         },
       });
     },
-    [puestos, cambiar, sePuedeDeshacer],
+    [aplicar, sePuedeDeshacer],
   );
 
   const cambiarTamano = useCallback(
     (id: string, tamano: TamanoDeWidget) => {
-      cambiar((puestos ?? []).map((p) => (p.id === id ? { id: p.id, tamano } : p)));
+      aplicar((widgets) => widgets.map((p) => (p.id === id ? { id: p.id, tamano } : p)));
     },
-    [puestos, cambiar],
+    [aplicar],
   );
 
   /**
@@ -457,20 +517,24 @@ export function usarMiPanel(): MiPanel {
    * debería existir.
    */
   const volverAlDeFabrica = useCallback(() => {
-    const antes = puestos ?? [];
-    cambiar(elPanelDeFabrica(tienePermiso));
+    let antes: readonly WidgetPuesto[] = [];
+    aplicar((widgets) => {
+      antes = widgets;
+      return elPanelDeFabrica(tienePermiso);
+    });
     sePuedeDeshacer({
       que: 'Panel de tu puesto puesto',
       deshacer: () => {
-        cambiar(antes);
+        aplicar(() => antes);
       },
     });
-  }, [puestos, cambiar, tienePermiso, sePuedeDeshacer]);
+  }, [aplicar, tienePermiso, sePuedeDeshacer]);
 
   const recargar = useCallback(() => {
     setLoCambioOtroAparato(false);
     setNoSeHaGuardado(null);
     pendiente.current = null;
+    setEnEspera([]);
     void consulta.refetch();
   }, [consulta]);
 
@@ -483,17 +547,23 @@ export function usarMiPanel(): MiPanel {
    */
   const reintentar = useCallback(() => {
     setNoSeHaGuardado(null);
+    // Lo que esperaba a saber lo guardado, y no se pudo leer: se vuelve a leer, y sale solo.
+    if (enEspera.length > 0) void consulta.refetch();
     if (pendiente.current === null) return;
     setGuardando(true);
     void mandarAhora.current();
-  }, []);
+  }, [enEspera, consulta]);
+
+  // Tocado algo y sin poder leer lo guardado: se dice, que si no se ve igual que un sí.
+  const sinPoderLeer = enEspera.length > 0 && consulta.isError && !consulta.isFetching;
+  const alaVista = puestos ?? adelantados ?? [];
 
   return {
-    puestos: puestos ?? adelantados ?? [],
-    cargando: consulta.isPending,
+    puestos: enEspera.reduce((widgets, gesto) => gesto(widgets), alaVista),
+    cargando: consulta.data === undefined,
     guardando,
     loCambioOtroAparato,
-    noSeHaGuardado,
+    noSeHaGuardado: noSeHaGuardado ?? (sinPoderLeer ? ERRORES.sin_conexion : null),
     reintentar,
     reordenar,
     anadir,

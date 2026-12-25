@@ -81,6 +81,7 @@ import {
   pedirCodigoParaEntrar,
 } from './comandos/entrar-en-estook-con-pin.ts';
 import { reactivarPersona } from './comandos/reactivar-persona.ts';
+import { cerrarEnSusAparatos } from './comandos/cerrar-en-sus-aparatos.ts';
 import { retirarAcceso } from './comandos/retirar-acceso.ts';
 import { salir } from './comandos/salir.ts';
 import { sigoAqui } from './comandos/sigo-aqui.ts';
@@ -528,7 +529,7 @@ import {
   yaMeHaLlegado,
 } from './comandos/chat.ts';
 import { publicarLaCarta, quitarLaCarta, subirPaginaDeLaCarta } from './comandos/carta.ts';
-import { miSuscripcion } from './consultas/suscripcion.ts';
+import { cuantoSeCobra, miSaldoAFavor, miSuscripcion } from './consultas/suscripcion.ts';
 import { adminLosClientes, adminUnCliente } from './consultas/clientes.ts';
 import { adminLosVendedores, adminUnVendedor } from './consultas/vendedores.ts';
 import { adminLasVentas } from './consultas/ventas.ts';
@@ -936,6 +937,8 @@ export const catalogo = {
     [miInforme.nombre]: miInforme,
     [miNotaEnGoogle.nombre]: miNotaEnGoogle,
     [miSuscripcion.nombre]: miSuscripcion,
+    [cuantoSeCobra.nombre]: cuantoSeCobra,
+    [miSaldoAFavor.nombre]: miSaldoAFavor,
     // A2 · los clientes, en el admin (migración 0049): la lista y la ficha de cada uno.
     [adminLosClientes.nombre]: adminLosClientes,
     [adminUnCliente.nombre]: adminUnCliente,
@@ -1058,6 +1061,7 @@ export const catalogo = {
     // M4 · quien entra y quien deja de entrar.
     [invitarPersona.nombre]: invitarPersona,
     [reactivarPersona.nombre]: reactivarPersona,
+    [cerrarEnSusAparatos.nombre]: cerrarEnSusAparatos,
     [retirarAcceso.nombre]: retirarAcceso,
     [ponerClaveA.nombre]: ponerClaveA,
     // M4 · lo que decide la organizacion.

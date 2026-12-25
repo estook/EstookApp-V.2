@@ -633,6 +633,31 @@ describe('el papel de la caja (0144)', () => {
     expect(filas.at(-1)).toBe('cortar');
   });
 
+  it('lo devuelto con tarjeta se resta, para compararlo con el datáfono; sin devolver, no sale (0226)', () => {
+    const lasDeTarjeta = (tarjetaDevuelta: number) =>
+      laCajaEnPapel({
+        ...base,
+        que: 'Z',
+        cerro: 'Marcos, 23:48',
+        contado: 72240,
+        diferencia: -500,
+        datafono: null,
+        paraManana: 15000,
+        tarjeta: 50000,
+        tarjetaDevuelta,
+      }).piezas.flatMap((p) =>
+        p.tipo === 'dos_columnas' && /tarjeta|datáfono/.test(p.izquierda)
+          ? [`${p.izquierda}=${p.derecha}`]
+          : [],
+      );
+    expect(lasDeTarjeta(2000)).toEqual([
+      'Con tarjeta=500,00',
+      'Devuelto con tarjeta=-20,00',
+      'En el datáfono=480,00',
+    ]);
+    expect(lasDeTarjeta(0)).toEqual(['Con tarjeta=500,00']);
+  });
+
   it('el X no dice lo contado ni la diferencia', () => {
     const x = laCajaEnPapel({
       ...base,

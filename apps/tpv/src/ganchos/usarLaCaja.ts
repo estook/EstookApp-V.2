@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import { FalloDeLaSala, usarLaCola } from './usarLaSala.ts';
+import { FalloDeLaSala, usarAlSegundo, usarLaCola } from './usarLaSala.ts';
 import type { ComoVaLaCaja, LaCajaDelAparato } from '../caja/tipos.ts';
 import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
 import { guardarLaCopia, leerLaCopia } from '../sinInternet/laCopia.ts';
@@ -14,6 +14,10 @@ import {
   losCobrosDeLaCola,
   type CobroParaLaCaja,
 } from '../sinInternet/laCajaSinInternet.ts';
+
+/** Con los avisos al momento, cada dos minutos por si alguno se pierde; sin ellos, como antes. */
+const POR_SI_ACASO = 120_000;
+const SIN_AVISOS = 30_000;
 
 /** Cómo se lee la caja: la misma lectura para verla y para tenerla lista. */
 function laLecturaDeLaCaja(cliente: ReturnType<typeof usarSesion>['cliente']) {
@@ -53,8 +57,8 @@ export function usarTenerListaLaCaja(cobra: boolean): void {
 
 /**
  * **La caja de este aparato** (0144): si está abierta, lo que se propone al abrir, los ajustes y lo
- * que puede hacer quien está. Se relee al cambiar algo de la caja, y cada medio minuto por si la
- * abrió o la cerró otro aparato con el mismo cajón.
+ * que puede hacer quien está. Se relee al cambiar algo de la caja: si la
+ * abre, la cierra, la entrega o le mueve dinero otro aparato, avisa al momento (0225).
  *
  * **Sin internet** (M20C · 2, 0157), lo último que leyó el aparato, con lo abierto o cerrado aquí
  * sin internet: la caja sigue cobrando.
@@ -62,7 +66,11 @@ export function usarTenerListaLaCaja(cobra: boolean): void {
 export function usarLaCaja() {
   const { cliente } = usarSesion();
   const cola = usarLaCola();
-  const leida = useQuery({ ...laLecturaDeLaCaja(cliente), refetchInterval: 30_000 });
+  const conectado = usarAlSegundo();
+  const leida = useQuery({
+    ...laLecturaDeLaCaja(cliente),
+    refetchInterval: conectado ? POR_SI_ACASO : SIN_AVISOS,
+  });
   const data = useMemo(
     () => (leida.data === undefined ? undefined : laCajaConLoGuardado(leida.data, cola)),
     [leida.data, cola],

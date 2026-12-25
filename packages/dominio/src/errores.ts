@@ -237,6 +237,15 @@ export const ERRORES = {
     { texto: 'Reintentar', accion: 'reintentar' },
   ),
 
+  // Un cambio que se cobra hoy (0223). El plan no cambia hasta que se paga.
+  pago_no_pasa: error(
+    'pago_no_pasa',
+    'El banco no ha aprobado el pago, así que todo sigue como estaba.',
+    'No se ha cobrado nada. En Ajustes → Suscripción → «Tarjeta y facturas» puedes confirmarlo con tu banco, si sale como pendiente, o cambiar la tarjeta y volver a intentarlo.',
+    402,
+    { texto: 'Ver mi suscripción', accion: 'ir_a_suscripcion' },
+  ),
+
   // Esencial y Pay se enseñan, pero todavía no se contratan (0160).
   plan_proximamente: error(
     'plan_proximamente',

@@ -902,7 +902,7 @@ Orientativo: **manda el esquema real**. Todo lo operativo vive en el esquema **`
 - `cobro` — cuenta, **qué líneas o qué comensales o qué parte paga**, importe, operador, terminal, **turno de caja o bolsa**, `documento_id` o `justificante_id`, estado, y su identificador nacido en el aparato
 - `pago` — cobro, **forma** (`efectivo`, `tarjeta`, `otro`), importe, **entregado y cambio** si es efectivo, y si el datáfono está conectado (10.7), **la operación del proveedor y su estado**. **Un cobro, uno o varios pagos**
 - `cajon` — local, nombre, la impresora que lo abre
-- `turno_de_caja` — **un cajón o una persona** (la bolsa del camarero), apertura con su fondo contado, **si el arqueo es ciego**, arqueo por billetes y monedas, **el total que dio el datáfono al cerrar**, cierre, descuadre de efectivo y de tarjeta, y quién abrió y cerró
+- `turno_de_caja` — **un cajón o una persona** (la bolsa del camarero), apertura con su fondo contado, **si el arqueo es ciego**, arqueo por billetes y monedas, **el total que dio el datáfono al cerrar**, si se dice, **lo devuelto con tarjeta**, cierre, descuadre de efectivo y de tarjeta, y quién abrió y cerró
 - `movimiento_de_caja` — turno, tipo (`fondo`, `cobro_en_efectivo`, `cambio`, `entrada`, `salida`, `apertura_sin_venta`, `liquidacion_de_bolsa`, `devolucion`), importe, motivo, autor, aprobación si la hubo
 
 **Los informes X y Z no se guardan**: son consultas sobre el turno de caja, sus movimientos y sus cobros. **El cierre del día** es la suma de los Z, y rellena `cierre_de_caja` (M6½), que sigue siendo uno por jornada.
@@ -1156,7 +1156,7 @@ descontado, los tiempos de cocina, Negocio y el «Tu dia» de mañana
 - **Informe X**: cómo va el turno sin cerrarlo, para el cambio de turno; el camarero ve el de su bolsa. **Informe Z**: el cierre del turno. **El cierre del día** suma los Z. Son los nombres que usa cualquier hostelero, y **ninguno es un documento fiscal**: los tickets ya están en Hacienda uno a uno.
 - **El Z enseña lo que el dueño quiere vigilar**: las anulaciones, las invitaciones, los descuentos y las aperturas del cajón sin venta, con quién y quién lo aprobó. Es el control de lo que se escapa, y nadie lo apaga.
 - **Arqueo ciego, de fábrica.** Al cerrar se cuenta por billetes y monedas **sin ver lo que debería haber**, y solo después se enseña la diferencia: contar sabiendo el número invita a cuadrarlo. El gerente lo puede apagar en su local.
-- **La tarjeta también se cuadra.** Al cerrar se escribe el total que da el cierre del datáfono, y Estook lo compara con lo cobrado con tarjeta. Un cobro marcado «con tarjeta» que no pasó por el datáfono sale ese mismo día, y no a fin de mes. Con el datáfono conectado (10.7), se hace solo.
+- **La tarjeta también se cuadra.** Al cerrar, Estook dice lo que tiene que poner el datáfono: lo cobrado con tarjeta **menos lo devuelto con tarjeta** mientras la caja estuvo abierta, y con varias cajas, cada devolución en una sola ([0226](../decisiones/0226-el-datafono-al-cerrar-y-el-movil-perdido.md)). No se escribe nada (Richi, 11-nov). Un cobro marcado «con tarjeta» que no pasó por el datáfono sale ese mismo día, y no a fin de mes. Con el datáfono conectado (10.7), se hace solo.
 - **El descuadre se guarda y no bloquea el cierre** (5.5). El Z rellena el cierre de caja de Servicio con origen «TPV de Estook».
 - **Más adelante, por adaptador:** los cajones que cuentan solos (Cashlogy, CashDro, Glory), que cobran, dan el cambio y cierran sin descuadre. **[VERIFICAR cómo se integra cada uno cuando haya un cliente que lo tenga.]**
 

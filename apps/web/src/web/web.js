@@ -801,7 +801,7 @@
         'Cobra con tu propio datáfono',
         'Canales de reparto conectados',
         'Reseñas con respuesta propuesta',
-        'Soporte prioritario y puesta en marcha',
+        'Te ayudamos a ponerlo en marcha',
       ],
     },
     {

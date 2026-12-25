@@ -274,7 +274,7 @@ export const quienSoy = consulta<Record<string, never>, QuienSoy>({
       organizacionId === null
         ? null
         : leerOrganizacion(sql, organizacionId, laSuya?.alcance ?? 'local'),
-      localId === null ? null : leerLocal(sql, localId, contexto.almacen),
+      localId === null ? null : leerLocal(contexto, localId),
       localId === null ? {} : leerPermisos(sql, sesion.personaId, localId),
       sql<{ confirmado: boolean }[]>`
         select confirmado_en is not null as confirmado
@@ -407,18 +407,14 @@ async function leerOrganizacion(
 /**
  * Cuánto vale un enlace al logo antes de caducar.
  *
- * Una hora. La cabecera se pinta en cada pantalla, así que un enlace corto se
- * rompería a media mañana; y uno eterno no sería un enlace firmado, sería una
- * dirección pública con pasos de más.
+ * Una hora como poco (se da el mismo mientras le quede eso, 0225). La cabecera se
+ * pinta en cada pantalla, así que un enlace corto se rompería a media mañana; y uno
+ * eterno no sería un enlace firmado, sería una dirección pública con pasos de más.
  */
 const LO_QUE_DURA_EL_ENLACE = 3600;
 
-async function leerLocal(
-  sql: Sql,
-  id: string,
-  almacen: Contexto['almacen'],
-): Promise<QuienSoy['local']> {
-  const filas = await sql<
+async function leerLocal(contexto: Contexto, id: string): Promise<QuienSoy['local']> {
+  const filas = await contexto.sql<
     {
       id: string;
       nombre: string;
@@ -439,6 +435,7 @@ async function leerLocal(
            exists (
              select 1 from estook.linea_bajada b
               where b.local_id = l.id and b.estado = 'bajada'
+                and b.jornada > current_date - ${DIAS_QUE_SE_MIRAN + 7}::int
                 and b.bajada_en > now() - make_interval(days => ${DIAS_QUE_SE_MIRAN})
            ) as lo_vendido_baja
       from estook.local l
@@ -452,10 +449,10 @@ async function leerLocal(
   // Si el almacén no contesta, se enseña la marca sin logo en vez de romper la
   // pantalla entera. «Nunca un error rojo por algo que no lo es» (Auditoría,
   // parte 5): que un enlace no se pueda firmar no es un fallo del restaurante.
-  const logo =
-    fila.logo_clave === null || almacen === null
-      ? null
-      : await almacen.enlace(fila.logo_clave, LO_QUE_DURA_EL_ENLACE).catch(() => null);
+  const logo = laFirmada(
+    await firmarLasFotos(contexto, [fila.logo_clave], LO_QUE_DURA_EL_ENLACE),
+    fila.logo_clave,
+  );
 
   return {
     id: fila.id,

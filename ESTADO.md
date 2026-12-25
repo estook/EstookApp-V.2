@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 25 de diciembre de 2026 · **En `main` y en producción, todo hasta la #341: 190 migraciones y la API** (25-dic). **La caja para Windows 1.16.0, publicada.** Por fusionar: la entrega de Stripe (apartado 0).
+Última actualización: 25 de diciembre de 2026 · **En `main` y en producción, todo hasta la #341: 190 migraciones y la API** (25-dic). **La caja para Windows 1.16.0, publicada.** Por fusionar: la #342, la de Stripe (apartado 0).
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -11,7 +11,7 @@
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
 - **Cuatro entregas antes del APPCC** (Richi, 25-dic, [0224](docs/decisiones/0224-lo-que-decidio-richi-del-informe-final.md)), cada rama sobre la anterior:
-  - 1, **Stripe cobra al momento, y el fallo de la sala** ([0223](docs/decisiones/0223-stripe-cobra-al-momento.md)): rama `stripe-cobra-al-momento`. Hecha. Con la API, sin migración.
+  - 1, **Stripe cobra al momento, y el fallo de la sala** ([0223](docs/decisiones/0223-stripe-cobra-al-momento.md)): rama `stripe-cobra-al-momento`, [#342](https://github.com/estook/EstookApp-V.2/pull/342). Hecha. Con la API, sin migración.
   - 2, preparado para crecer; 3, la caja y la pantalla de seguridad; 4, **solo maquetas en Figma**: el Centro de control y el plan de gestión. Sin empezar. No se construye nada de la 4 sin su sí.
 - **La auditoría a fondo, hecha y en producción** (25-dic): [su lista](docs/auditorias/la-auditoria-a-fondo.md) y [el informe final](docs/auditorias/auditoria-2026-12-25-parte-6-el-informe-final.md), que dice qué falta para vender. Falta que Richi lo pruebe, y con aparatos.
 - **La revisión con el plugin Claude Security**: hechos el servidor y la base, y en producción lo arreglado. **A las apps no se pasa** (Richi, 25-dic): no se vuelve a preguntar. Lo que queda sin arreglar, solo en la carpeta privada.

@@ -73,7 +73,7 @@ export const cambiarDeContexto = comando<EntradaCambiarDeContexto, SalidaCambiar
         ? contexto.sesion.localId
         : entrada.local_id;
 
-    const destino = await decidirDestino(contexto.sql, {
+    const destino = await decidirDestino(contexto, {
       organizacionId: pedida,
       localId: pedido,
     });

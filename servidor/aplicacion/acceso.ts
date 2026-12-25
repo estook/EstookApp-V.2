@@ -8,7 +8,7 @@ import {
   type ResolucionDeDestino,
 } from '@estook/dominio';
 import type { Contexto } from './contrato.ts';
-import type { Sql } from '../infraestructura/postgres.ts';
+import { pagoConTarjetaDePrueba } from './pago.ts';
 
 /**
  * Lo que comparten entrar, saber a donde, y cambiar de contexto (M4).
@@ -31,9 +31,10 @@ import type { Sql } from '../infraestructura/postgres.ts';
  * que no vuelve es que no se puede ver.
  */
 export async function reunirParaDecidir(
-  sql: Sql,
+  contexto: Pick<Contexto, 'sql' | 'pagos'>,
   sesion: { readonly organizacionId: string | null; readonly localId: string | null } | null,
 ): Promise<QuienAcabaDeEntrar> {
+  const { sql } = contexto;
   const organizaciones = await sql<
     {
       id: string;
@@ -45,6 +46,8 @@ export async function reunirParaDecidir(
       de_la_casa: boolean;
       es_ejemplo: boolean;
       con_stripe: boolean;
+      stripe_modo: string | null;
+      stripe_suscripcion: string | null;
       // Nulo cuando la membresia ya no esta vigente: la organizacion se sigue
       // viendo un rato por `organizaciones_visibles`, pero ya no es suya.
       alcance: string | null;
@@ -58,6 +61,7 @@ export async function reunirParaDecidir(
            s.plan, to_char(s.prueba_hasta, 'YYYY-MM-DD') as prueba_hasta,
            s.impago_desde::text as impago_desde, coalesce(s.de_la_casa, false) as de_la_casa,
            o.es_ejemplo, s.stripe_suscripcion is not null as con_stripe,
+           s.stripe_modo, s.stripe_suscripcion,
            -- El alcance mas amplio que tiene aqui. El orden importa: quien es
            -- gerente de un local y ademas area manager de la zona entra por lo
            -- segundo, que es lo que dice «gana el mas amplio».
@@ -105,7 +109,13 @@ export async function reunirParaDecidir(
       .map((o) => ({
         id: o.id,
         nombre: o.nombre,
-        estado: comoEntra(o),
+        estado: comoEntra({
+          ...o,
+          con_tarjeta_de_prueba: pagoConTarjetaDePrueba(contexto, {
+            modo: o.stripe_modo,
+            suscripcion: o.stripe_suscripcion,
+          }),
+        }),
         alcance: o.alcance as 'organizacion' | 'area' | 'local',
       })),
     locales: locales.map((l) => ({
@@ -128,10 +138,10 @@ export interface Destino extends ResolucionDeDestino {
 }
 
 export async function decidirDestino(
-  sql: Sql,
+  contexto: Pick<Contexto, 'sql' | 'pagos'>,
   sesion: { readonly organizacionId: string | null; readonly localId: string | null } | null,
 ): Promise<Destino> {
-  const quien = await reunirParaDecidir(sql, sesion);
+  const quien = await reunirParaDecidir(contexto, sesion);
   return { ...aDondeEntra(quien), organizaciones: quien.organizaciones, locales: quien.locales };
 }
 
@@ -171,6 +181,7 @@ function comoEntra(o: {
   de_la_casa: boolean;
   es_ejemplo: boolean;
   con_stripe: boolean;
+  con_tarjeta_de_prueba: boolean;
 }): QuienAcabaDeEntrar['organizaciones'][number]['estado'] {
   const ahora = new Date(Date.now());
   const { como } = comoEstaLaCuenta(
@@ -182,6 +193,7 @@ function comoEntra(o: {
       deLaCasa: o.de_la_casa,
       esEjemplo: o.es_ejemplo,
       conStripe: o.con_stripe,
+      conTarjetaDePrueba: o.con_tarjeta_de_prueba,
     },
     ahora,
     new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(ahora) as FechaOperativa,

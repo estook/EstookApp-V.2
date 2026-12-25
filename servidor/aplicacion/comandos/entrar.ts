@@ -207,7 +207,7 @@ export async function abrirLaSesion(
   // sin sesion. Asi que se declara a mano, solo para esta transaccion.
   await contexto.sql`select set_config('estook.persona_id', ${quien.personaId}, true)`;
 
-  const destino = await decidirDestino(contexto.sql, {
+  const destino = await decidirDestino(contexto, {
     organizacionId: null,
     localId: quien.localDelPin,
   });

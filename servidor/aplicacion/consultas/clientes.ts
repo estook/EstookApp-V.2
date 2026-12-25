@@ -17,7 +17,7 @@ import {
 } from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { comoLista } from '../listas.ts';
-import { hoyEnMadrid } from '../pago.ts';
+import { hoyEnMadrid, pagoConTarjetaDePrueba } from '../pago.ts';
 
 /**
  * Los clientes, en el admin (A2 · decisión 0041 · panel de administración 2).
@@ -177,6 +177,10 @@ export async function losClientes(contexto: Contexto): Promise<{
         deLaCasa: f.de_la_casa,
         esEjemplo: f.es_ejemplo,
         conStripe: f.stripe_suscripcion !== null,
+        conTarjetaDePrueba: pagoConTarjetaDePrueba(contexto, {
+          modo: f.stripe_modo,
+          suscripcion: f.stripe_suscripcion,
+        }),
       },
       contexto.ahora,
       hoy,

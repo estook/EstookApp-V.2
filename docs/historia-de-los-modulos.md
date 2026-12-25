@@ -3896,6 +3896,10 @@ _25 de diciembre de 2026._ **Lo que contestó Richi de la parte 5** ([0220](deci
 
 _25 de diciembre de 2026._ **La D de la parte 5 y lo que quedaba de seguridad en la base** ([0221](decisiones/0221-el-codigo-que-sobra-y-la-cuenta-de-cada-uno.md), con la migración 0190, la API y la caja 1.16.0). Fuera dos ficheros que no usaba nadie, y React Router a la 7 sin cambiar una dirección. Quien trabaja en dos empresas con la misma cuenta lleva cada una por su lado: ni la contraseña, ni la actividad, ni la foto pasan de una a otra. Los PIN fallados se cuentan por día y avisan, sin parar el servicio. **Cinco fallos que solo estaban leídos resultaron ciertos**: sus pruebas fallaban antes del arreglo.
 
+### Stripe, listo para encender
+
+_25 de diciembre de 2026._ **El paso de la clave de prueba a la real** ([0222](decisiones/0222-stripe-listo-para-encender.md), con la API). Quien pagó con una tarjeta de prueba elige plan otra vez en vez de quedarse gratis para siempre, y quien paga de verdad sigue dentro aunque haya que volver atrás. `stripe:probar` recorre la vida entera de una cuenta contra el Stripe de prueba de verdad. **Falta pasarla**: necesita una clave que pone Richi.
+
 ### La auditoría a fondo · Parte 5 · Legal, caídas y código
 
 _25 de diciembre de 2026._ **La copia de seguridad no servía para volver a abrir** ([0219](decisiones/0219-legal-caidas-y-codigo.md), [el informe](auditorias/auditoria-2026-12-25-parte-5-legal-caidas-y-codigo.md), con la API). Guardaba los datos sin los permisos; ahora se ensaya entera cada semana. Si se cae Estook y no internet, el TPV sigue solo; hay una dirección que dice si todo va, para que avise Sentry; ningún servicio de fuera hace esperar sin límite; y el registro para la Inspección dice quién apuntó cada fichaje a mano.

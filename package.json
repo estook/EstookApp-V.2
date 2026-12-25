@@ -29,6 +29,7 @@
     "bd:sembrar": "node --experimental-strip-types --env-file-if-exists=.env.local base-de-datos/herramientas/sembrar.mjs",
     "bd:comprobar": "node --env-file-if-exists=.env.local base-de-datos/herramientas/comprobar.mjs",
     "bd:comprobar-api": "node --experimental-strip-types --env-file-if-exists=.env.local base-de-datos/herramientas/comprobar-api.mjs",
+    "stripe:probar": "node --env-file-if-exists=.env.local herramientas/stripe-probar.mjs",
     "bd:intentos": "node --experimental-strip-types base-de-datos/herramientas/los-intentos-a-la-vez.mjs",
     "bd:envios": "node --experimental-strip-types base-de-datos/herramientas/los-envios-a-la-vez.mjs",
     "bd:rafaga": "node --experimental-strip-types --env-file-if-exists=.env.local base-de-datos/herramientas/rafaga.mjs",

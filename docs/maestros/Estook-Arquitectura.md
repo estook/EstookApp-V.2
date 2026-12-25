@@ -383,20 +383,20 @@ venta no espera a que se recalculen los costes de toda la carta.
 > oficial vigente, y solo se usa lo que de verdad está disponible. Cada servicio vive
 > detrás de su adaptador: cambiarlo es cambiar el adaptador.
 
-| Servicio                       | Para qué                                                     | Cómo se entra                                     | Estado                                            |
-| ------------------------------ | ------------------------------------------------------------ | ------------------------------------------------- | ------------------------------------------------- |
-| **Supabase**                   | Base, API, ficheros, reloj                                   | Proyecto en la UE                                 | En producción, **plan gratuito** (Pro en semanas) |
-| **Resend**                     | Los correos                                                  | Clave en los secretos de Supabase                 | En producción                                     |
-| **Stripe**                     | La cuota de Estook                                           | Clave de prueba; la real al cobrar de verdad      | En producción en modo prueba                      |
-| **Google Places**              | Situar el local y la nota en Google                          | Clave con tope por local, contado antes de llamar | En producción                                     |
-| **Entrar con Google**          | Crear cuenta y entrar                                        | Cliente OAuth «Estook»                            | En producción                                     |
-| **Sentry**                     | Los errores                                                  | DSN público (solo manda errores)                  | En producción (navegador)                         |
-| **GitHub**                     | Código, pull request, pruebas y hoy la publicación           | —                                                 | En producción                                     |
-| **Cloudflare Pages**           | La publicación de las páginas                                | Dos secretos en GitHub                            | Antes del primer cliente de pago                  |
-| **Verifacti**                  | El registro VeriFactu de tickets y facturas                  | Una clave por NIF y entorno, en el Vault          | M20B · Anexo 4                                    |
-| **Datáfonos conectados**       | Cobrar con tarjeta sin teclear, también en el propio aparato | La cuenta del local con su proveedor              | Después de M20C, y M20D · Anexo 10.7              |
-| **Uber Eats, Glovo, Just Eat** | Los pedidos de reparto                                       | Acceso aprobado por cada plataforma               | M29 · abajo                                       |
-| **Proveedor de IA**            | Fogón                                                        | Clave en los secretos de Supabase                 | M22                                               |
+| Servicio                       | Para qué                                                     | Cómo se entra                                         | Estado                                            |
+| ------------------------------ | ------------------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------- |
+| **Supabase**                   | Base, API, ficheros, reloj                                   | Proyecto en la UE                                     | En producción, **plan gratuito** (Pro en semanas) |
+| **Resend**                     | Los correos                                                  | Clave en los secretos de Supabase                     | En producción                                     |
+| **Stripe**                     | La cuota de Estook                                           | Clave de prueba; la real, tras `stripe:probar` (0222) | En producción en modo prueba                      |
+| **Google Places**              | Situar el local y la nota en Google                          | Clave con tope por local, contado antes de llamar     | En producción                                     |
+| **Entrar con Google**          | Crear cuenta y entrar                                        | Cliente OAuth «Estook»                                | En producción                                     |
+| **Sentry**                     | Los errores                                                  | DSN público (solo manda errores)                      | En producción (navegador)                         |
+| **GitHub**                     | Código, pull request, pruebas y hoy la publicación           | —                                                     | En producción                                     |
+| **Cloudflare Pages**           | La publicación de las páginas                                | Dos secretos en GitHub                                | Antes del primer cliente de pago                  |
+| **Verifacti**                  | El registro VeriFactu de tickets y facturas                  | Una clave por NIF y entorno, en el Vault              | M20B · Anexo 4                                    |
+| **Datáfonos conectados**       | Cobrar con tarjeta sin teclear, también en el propio aparato | La cuenta del local con su proveedor                  | Después de M20C, y M20D · Anexo 10.7              |
+| **Uber Eats, Glovo, Just Eat** | Los pedidos de reparto                                       | Acceso aprobado por cada plataforma                   | M29 · abajo                                       |
+| **Proveedor de IA**            | Fogón                                                        | Clave en los secretos de Supabase                     | M22                                               |
 
 ## Los pedidos de reparto · lo comprobado de Uber Eats
 

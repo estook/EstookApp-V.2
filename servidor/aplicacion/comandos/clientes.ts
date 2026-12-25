@@ -239,7 +239,7 @@ export const adminAlargarLaPrueba = comando<
     }
     const hasta = masDias(cliente.pruebaHasta as FechaOperativa, e.dias);
     const pagos = contexto.pagos;
-    const deStripe = cliente.conStripe && pagos !== null && cliente.stripe !== null;
+    const deStripe = cliente.conStripe && pagos !== null && cliente.modo === pagos.modo;
 
     if (deStripe) {
       const filas = await contexto.sql<{ stripe_suscripcion: string | null }[]>`
@@ -351,7 +351,7 @@ export const adminCancelarAlAcabar = comando<
   async ejecutar(contexto, e) {
     const cliente = await elCliente(contexto, e.organizacion_id);
     const pagos = contexto.pagos;
-    if (!cliente.conStripe || pagos === null) {
+    if (!cliente.conStripe || pagos === null || cliente.modo !== pagos.modo) {
       throw new FalloDeAplicacion('faltan_datos', {
         porque: 'Este cliente no tiene una suscripción en Stripe que cancelar.',
       });

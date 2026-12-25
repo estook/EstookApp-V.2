@@ -32,6 +32,7 @@ function una(cambios: Partial<LaSuscripcion> = {}): LaSuscripcion {
     deLaCasa: false,
     esEjemplo: false,
     conStripe: true,
+    conTarjetaDePrueba: false,
     ...cambios,
   };
 }
@@ -53,6 +54,15 @@ describe('cómo está la cuenta (0048)', () => {
     expect(comoEstaLaCuenta(una({ estado: 'impago', esEjemplo: true }), AHORA, HOY).como).toBe(
       'al_dia',
     );
+  });
+
+  it('pagada con una tarjeta de prueba y el cobro ya de verdad: sin pagar (0222)', () => {
+    for (const estado of ['activa', 'prueba', 'impago', 'solo_lectura'] as const) {
+      const suya = una({ estado, conTarjetaDePrueba: true });
+      expect(comoEstaLaCuenta(suya, AHORA, HOY).como).toBe('sin_pagar');
+    }
+    const deCasa = una({ conTarjetaDePrueba: true, deLaCasa: true });
+    expect(comoEstaLaCuenta(deCasa, AHORA, HOY).como).toBe('al_dia');
   });
 
   it('una prueba con tarjeta sigue lo que diga Stripe; una vieja sin tarjeta, al acabar, a pagar', () => {

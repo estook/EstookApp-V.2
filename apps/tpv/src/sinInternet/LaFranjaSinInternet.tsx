@@ -224,8 +224,8 @@ export function LaFranjaSinInternet() {
             ))}
           </ul>
           <p className="mt-e4 text-secundario text-texto-suave">
-            Sube solo {falla === 'estook' ? 'cuando Estook vuelva' : 'al volver internet'}, en orden y
-            una sola vez. No hace falta hacer nada.
+            Sube solo {falla === 'estook' ? 'cuando Estook vuelva' : 'al volver internet'}, en orden
+            y una sola vez. No hace falta hacer nada.
           </p>
         </Hoja>
       )}

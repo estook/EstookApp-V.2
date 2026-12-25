@@ -20,6 +20,8 @@ Ahora **el mismo enlace sirve mientras dura**, un día como mucho, y el móvil u
 
 En una tablet floja, un almacén de 300 productos tardaba 1,2 segundos en pintarse. Ahora se dibujan los que caben en pantalla y unos pocos más, y los demás al bajar. Buscar, filtrar y contar miran siempre la lista entera. Con menos de 40 productos no cambia nada.
 
+El hueco de lo que no está dibujado mide lo que miden las primeras filas, no un número a ojo: en el iPhone, con 68 puntos por fila, la página saltaba y bajar del todo no llegaba al último producto. Lo cazó la prueba en Safari.
+
 ## 4 · Las cifras de cada día, guardadas
 
 Para ver un mes, Estook sumaba plato a plato todo lo vendido. Con veinte restaurantes a la vez, como hará el Centro de control, sería lento.

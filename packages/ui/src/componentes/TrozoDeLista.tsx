@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { clases } from '../clases.ts';
 
 /**
@@ -6,8 +6,11 @@ import { clases } from '../clases.ts';
  * dejando su hueco exacto. En una tablet floja, pintar trescientos productos de golpe tardaba 1,2 segundos.
  */
 
-/** Lo que mide una fila que todavía no se ha dibujado; al dibujarla se mide de verdad. */
-const ALTO_DE_UNA_FILA = 68;
+/**
+ * Lo que mide una fila sin dibujar: lo que miden **las primeras, ya dibujadas**, que lo apuntan en la lista.
+ * Con un número a ojo, en el iPhone la página saltaba al dibujarlas y bajar del todo no llegaba al final.
+ */
+const ALTO_DE_UNA_FILA = '--alto-de-una-fila';
 
 /** Cuánto antes de asomar se dibuja: más de una pantalla, para que al bajar deprisa ya esté. */
 const MARGEN = '1200px 0px';
@@ -56,7 +59,19 @@ export function TrozoDeLista({
     };
   }, [filas]);
 
-  const alto = medido?.filas === filas ? medido.alto : filas * ALTO_DE_UNA_FILA;
+  useLayoutEffect(() => {
+    const el = sitio.current;
+    const lista = el?.parentElement;
+    if (!alEmpezar || el === null || !lista) return;
+    const alto = el.getBoundingClientRect().height / filas;
+    // La que está escondida (la tabla en el móvil, la lista en el ordenador) mide cero: no dice nada.
+    if (alto > 0) lista.style.setProperty(ALTO_DE_UNA_FILA, `${String(alto)}px`);
+  }, [alEmpezar, filas]);
+
+  const alto =
+    medido?.filas === filas
+      ? medido.alto
+      : `calc(var(${ALTO_DE_UNA_FILA}, 68px) * ${String(filas)})`;
   const poner = (el: HTMLElement | null) => {
     sitio.current = el;
   };

@@ -48,6 +48,7 @@ import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { loAnuladoTrasCerrar } from '../lo-anulado.ts';
+import { apuntarLoDevueltoConTarjeta } from '../lo-devuelto-con-tarjeta.ts';
 import {
   loDevueltoDeCadaDia,
   NADA_DEVUELTO,
@@ -2115,8 +2116,10 @@ export interface LaCajaCerrada {
   readonly contado: number;
   readonly diferencia: number;
   readonly tarjeta: number;
+  /** Lo devuelto con tarjeta (0226): el datáfono dice la tarjeta menos esto. */
+  readonly tarjetaDevuelta: number;
   readonly datafono: number | null;
-  /** El datáfono menos lo cobrado con tarjeta en Estook; nulo sin datáfono. */
+  /** El datáfono menos lo que debería decir; nulo sin datáfono. */
   readonly diferenciaDeTarjeta: number | null;
   readonly bizum: number;
   readonly cheque: number;
@@ -2276,9 +2279,10 @@ export const cerrarCaja = comando<EntradaCerrarCaja, LaCajaCerrada>({
         porque: 'Para mañana no se puede dejar más de lo que has contado.',
       });
     }
-    const lleva = await loQueLlevaLaCaja(contexto, caja.id);
+    const lleva = await loQueLlevaLaCaja(contexto, caja.id, sinInternet ?? contexto.ahora);
     const deberia = loQueDeberiaHaberEn(caja.fondo, lleva);
     const diferencia = contadoTotal - deberia;
+    await apuntarLoDevueltoConTarjeta(contexto, caja.id, lleva.tarjetaDevuelta);
 
     await comoQuien(
       contexto,
@@ -2355,8 +2359,12 @@ export const cerrarCaja = comando<EntradaCerrarCaja, LaCajaCerrada>({
       contado: contadoTotal,
       diferencia,
       tarjeta: lleva.tarjeta,
+      tarjetaDevuelta: lleva.tarjetaDevuelta,
       datafono: entrada.datafono,
-      diferenciaDeTarjeta: entrada.datafono === null ? null : entrada.datafono - lleva.tarjeta,
+      diferenciaDeTarjeta:
+        entrada.datafono === null
+          ? null
+          : entrada.datafono - (lleva.tarjeta - lleva.tarjetaDevuelta),
       bizum: lleva.bizum,
       cheque: lleva.cheque,
       paraManana: entrada.para_manana,
@@ -2407,6 +2415,7 @@ async function elZ(
         contado_total: number;
         diferencia: number;
         tarjeta_cobrada: number;
+        tarjeta_devuelta: number;
         datafono: number | null;
         bizum_cobrado: number;
         cheque_cobrado: number;
@@ -2414,9 +2423,10 @@ async function elZ(
         fecha: string;
       }[]
     >`
-      select deberia_haber, contado_total, diferencia, tarjeta_cobrada, datafono, bizum_cobrado,
-             cheque_cobrado, para_manana, fecha_operativa::text as fecha
-        from estook.turno_de_caja
+      select deberia_haber, contado_total, diferencia, tarjeta_cobrada,
+             coalesce((to_jsonb(t) ->> 'tarjeta_devuelta')::integer, 0) as tarjeta_devuelta,
+             datafono, bizum_cobrado, cheque_cobrado, para_manana, fecha_operativa::text as fecha
+        from estook.turno_de_caja t
        where id = ${turnoId}::uuid and local_id = ${localId}::uuid and cerrada_en is not null
     `,
   );
@@ -2434,8 +2444,10 @@ async function elZ(
     contado: z.contado_total,
     diferencia: z.diferencia,
     tarjeta: z.tarjeta_cobrada,
+    tarjetaDevuelta: z.tarjeta_devuelta,
     datafono: z.datafono,
-    diferenciaDeTarjeta: z.datafono === null ? null : z.datafono - z.tarjeta_cobrada,
+    diferenciaDeTarjeta:
+      z.datafono === null ? null : z.datafono - (z.tarjeta_cobrada - z.tarjeta_devuelta),
     bizum: z.bizum_cobrado,
     cheque: z.cheque_cobrado,
     paraManana: z.para_manana,
@@ -2817,6 +2829,7 @@ export const entregarLaCaja = comando<EntradaEntregarLaCaja, LaCajaEntregada>({
     const lleva = await loQueLlevaLaCaja(contexto, caja.id);
     const deberia = loQueDeberiaHaberEn(caja.fondo, lleva);
     const diferencia = conto.total - deberia;
+    await apuntarLoDevueltoConTarjeta(contexto, caja.id, lleva.tarjetaDevuelta);
     const ahora = contexto.ahora.toISOString();
     const terminalId = contexto.sesion?.aparato?.terminalId ?? null;
     const recuento = conto.recuento === null ? null : JSON.stringify(conto.recuento);
@@ -2930,6 +2943,7 @@ export const imprimirComoVa = comando<Record<string, never>, { readonly impreso:
       fondo: caja.fondo,
       efectivo: lleva.efectivo,
       tarjeta: lleva.tarjeta,
+      tarjetaDevuelta: lleva.tarjetaDevuelta,
       bizum: lleva.bizum,
       cheque: lleva.cheque,
       movimientos: losMovimientosParaElPapel(lleva.movimientos),
@@ -2986,6 +3000,7 @@ export const imprimirElZ = comando<{ turno_id: string }, { readonly impreso: boo
           fondo: number;
           efectivo_cobrado: number;
           tarjeta_cobrada: number;
+          tarjeta_devuelta: number;
           bizum_cobrado: number;
           cheque_cobrado: number;
           deberia_haber: number;
@@ -3007,6 +3022,7 @@ export const imprimirElZ = comando<{ turno_id: string }, { readonly impreso: boo
                to_char(t.cerrada_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as cerrada_en,
                t.cerrada_por::text as cerrada_por,
                t.fondo, t.efectivo_cobrado, t.tarjeta_cobrada, t.bizum_cobrado, t.cheque_cobrado,
+               coalesce((to_jsonb(t) ->> 'tarjeta_devuelta')::integer, 0) as tarjeta_devuelta,
                t.deberia_haber, t.contado_total, t.diferencia, t.datafono, t.para_manana, t.tickets,
                t.cajon_sin_venta, t.propinas, t.propinas_al_bote, pe.nombre as entregada_a,
                exists (select 1 from estook.auditoria a
@@ -3043,6 +3059,7 @@ export const imprimirElZ = comando<{ turno_id: string }, { readonly impreso: boo
       fondo: z.fondo,
       efectivo: z.efectivo_cobrado,
       tarjeta: z.tarjeta_cobrada,
+      tarjetaDevuelta: z.tarjeta_devuelta,
       bizum: z.bizum_cobrado,
       cheque: z.cheque_cobrado,
       movimientos: losMovimientosParaElPapel(lleva.movimientos),

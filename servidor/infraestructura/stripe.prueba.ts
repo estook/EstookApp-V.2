@@ -97,6 +97,111 @@ describe('la suscripción de Stripe, traducida', () => {
   });
 });
 
+describe('lo que se le pide a Stripe (0223)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** Lo que se manda en una llamada, con un Stripe que contesta lo mínimo. */
+  async function loQueSeManda(
+    hacer: (pagos: NonNullable<ReturnType<typeof pagosDeStripe>>) => Promise<unknown>,
+    contesta: Record<string, unknown> = {},
+  ): Promise<{ camino: string; campos: Record<string, string> }> {
+    let visto = { camino: '', campos: {} as Record<string, string> };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((direccion: string, opciones: { body?: string }) => {
+        visto = {
+          camino: new URL(direccion).pathname,
+          campos: Object.fromEntries(new URLSearchParams(opciones.body)),
+        };
+        return Promise.resolve(new Response(JSON.stringify({ id: 'x', ...contesta })));
+      }),
+    );
+    const pagos = pagosDeStripe('sk_test_prueba');
+    if (pagos === null) throw new Error('sin pagos');
+    await hacer(pagos);
+    return visto;
+  }
+
+  it('lo anual se cobra hoy y no se cambia si no se paga; de mes a mes, en la siguiente factura', async () => {
+    const anual = await loQueSeManda((p) =>
+      p.cambiarSuscripcion('sub_1', { linea: 'si_1', precio: 'price_a', cobrarHoy: true }),
+    );
+    expect(anual.campos).toMatchObject({
+      proration_behavior: 'always_invoice',
+      payment_behavior: 'pending_if_incomplete',
+    });
+    const mes = await loQueSeManda((p) =>
+      p.cambiarSuscripcion('sub_1', { linea: 'si_1', cantidad: 2 }),
+    );
+    expect(mes.campos['proration_behavior']).toBe('create_prorations');
+    expect(mes.campos['payment_behavior']).toBeUndefined();
+  });
+
+  it('el reloj cambia aunque no se cobre, y Stripe no admite el IVA en un cambio que espera', async () => {
+    const reloj = await loQueSeManda((p) =>
+      p.cambiarSuscripcion('sub_1', {
+        linea: 'si_1',
+        cantidad: 2,
+        cobrarHoy: true,
+        siNoPasa: 'impago',
+      }),
+    );
+    expect(reloj.campos['payment_behavior']).toBe('allow_incomplete');
+    const conIva = await loQueSeManda((p) =>
+      p.cambiarSuscripcion('sub_1', { linea: 'si_1', precio: 'p', cobrarHoy: true, iva: 'txr_1' }),
+    );
+    expect(conIva.campos['payment_behavior']).toBe('error_if_incomplete');
+  });
+
+  it('lo que se enseña se calcula con lo mismo que se va a cambiar, y el saldo es a favor', async () => {
+    let cuanto: unknown;
+    const { camino, campos } = await loQueSeManda(
+      async (p) => {
+        cuanto = await p.loQueSeCobraria('sub_1', {
+          linea: 'si_1',
+          precio: 'price_m',
+          cobrarHoy: true,
+          momento: 1_800_000_000,
+        });
+      },
+      { amount_due: 0, total: -83_490, starting_balance: -1_000 },
+    );
+    expect(camino).toBe('/v1/invoices/create_preview');
+    expect(campos).toEqual({
+      subscription: 'sub_1',
+      'subscription_details[items][0][id]': 'si_1',
+      'subscription_details[items][0][price]': 'price_m',
+      'subscription_details[proration_behavior]': 'always_invoice',
+      'subscription_details[proration_date]': '1800000000',
+    });
+    expect(cuanto).toEqual({ importe: 0, aFavor: 84_490 });
+  });
+
+  it('al contratar, el NIF es obligatorio', async () => {
+    const { campos } = await loQueSeManda((p) =>
+      p.crearPago({
+        cliente: 'cus_1',
+        precio: 'price_1',
+        cantidad: 1,
+        diasDePrueba: null,
+        organizacionId: 'org',
+        iva: 'txr_1',
+        exito: 'https://x',
+        cancelar: 'https://x',
+        aviso: 'x',
+        cupon: null,
+      }),
+    );
+    expect(campos).toMatchObject({
+      'tax_id_collection[enabled]': 'true',
+      'tax_id_collection[required]': 'if_supported',
+      'customer_update[name]': 'auto',
+    });
+  });
+});
+
 describe('el catálogo de Stripe, con todos los precios por hacer (10-dic)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();

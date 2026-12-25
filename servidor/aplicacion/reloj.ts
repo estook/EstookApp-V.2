@@ -19,10 +19,12 @@ import {
   type LoQueHizoElMovil,
 } from './al-movil.ts';
 import { mandarLosCorreosDeLosAvisos } from './avisos.ts';
+import { guardarLasCifrasDeCadaDia } from './cifras-de-noche.ts';
 import { hacerLaFotoDelUso } from './clientes.ts';
 import { MESES_QUE_SE_GUARDA_UN_CLIENTE, limpiarLoDeLasReservas } from './clientes-del-local.ts';
 import { limpiarLoDeGlovo } from './glovo.ts';
 import { borrarLasHojasCaducadas } from './hojas-de-compra.ts';
+import { borrarLosEnlacesCaducados } from './fotos-firmadas.ts';
 import { borrarLosPapelesCaducados } from './papel-de-factura.ts';
 import { limpiarLoDeUber } from './uber-eats.ts';
 import { mandarElCorreoDelLunes, traerLoCobradoDeAntes } from './ventas.ts';
@@ -33,9 +35,7 @@ import { avisarDeLosIntentosFallidos } from './los-intentos-fallidos.ts';
 import { correoDeLaCuenta } from './correos.ts';
 import { losQueLlevanDemasiado } from './emitir.ts';
 import {
-  aplicarLoDeStripe,
-  conStripe,
-  elCatalogo,
+  cambiarLoQueSePaga,
   enNombreDelSistema,
   hoyEnMadrid,
   pagoConTarjetaDePrueba,
@@ -330,6 +330,11 @@ export async function latir(
       ),
     );
 
+    // Cada hora, las ventas de los días ya cerrados, sumadas y guardadas (0225): unos segundos por latido.
+    await sinPararElReloj(contexto, 'guardar las cifras de cada día', () =>
+      guardarLasCifrasDeCadaDia(contexto),
+    );
+
     if (fila.ultimo_diario === hoy || laHoraEnMadrid(contexto.ahora) < HORA_DEL_DIARIO) {
       return {
         diario: false,
@@ -531,35 +536,21 @@ async function elDiario(
       plan !== null &&
       plan !== 'pausa' &&
       (cuenta.estado === 'activa' || cuenta.estado === 'prueba') &&
-      cuenta.locales_activos > 0 &&
-      cuenta.locales_activos !== cuenta.locales_pagados;
+      // **Solo sube** (0142): quien pagó tres locales y aún no ha creado los tres no ve bajar la cuota
+      // de noche. Baja cuando lo pide quien paga.
+      cuenta.locales_activos > (cuenta.locales_pagados ?? 0);
     if (cobraEsto) {
       const idDeStripe = cuenta.stripe_suscripcion ?? '';
       try {
-        const catalogo = await elCatalogo(contexto);
         // El precio cambia solo si se cruza el de grupo, desde tres locales (0160).
         const otroPrecio =
           claveDelPrecio(plan, intervalo, cuenta.locales_activos) !==
           claveDelPrecio(plan, intervalo, cuenta.locales_pagados ?? 1);
-        const actual = await conStripe(contexto, () => pagos.leerSuscripcion(idDeStripe));
-        const nueva = await conStripe(contexto, () =>
-          pagos.cambiarSuscripcion(idDeStripe, {
-            linea: actual.linea,
-            cantidad: cuenta.locales_activos,
-            ...(otroPrecio
-              ? {
-                  precio:
-                    catalogo.precios[claveDelPrecio(plan, intervalo, cuenta.locales_activos)] ?? '',
-                  iva: catalogo.iva,
-                }
-              : {}),
-          }),
-        );
-        await aplicarLoDeStripe(
+        await cambiarLoQueSePaga(
           contexto,
           cuenta.organizacion_id,
-          nueva,
-          pagos.modo,
+          idDeStripe,
+          { plan, intervalo, locales: cuenta.locales_activos, conSuPrecio: !otroPrecio },
           'reloj',
           'los locales, cuadrados',
         );
@@ -609,6 +600,9 @@ async function elDiario(
      where actualizado_en < ${contexto.ahora.toISOString()}::timestamptz
                             - make_interval(days => ${DIAS_QUE_SE_GUARDA_UN_AVISO})
   `;
+
+  // Y los enlaces de fotos que ya no valen (0225).
+  await borrarLosEnlacesCaducados(contexto);
 
   // 5 · Lo que avisa el reloj (R2 · 0053), de las cuentas que pagan o están en
   // prueba. Sus fallos se apuntan y no hacen repetir el día: no cobran ni escriben

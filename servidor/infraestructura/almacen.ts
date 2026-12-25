@@ -260,6 +260,31 @@ export function claveDelPapelDeFactura(
   return `${CUBO_DE_LAS_FACTURAS}/${localId}/${envioId}/papel-${String(pagina)}.${extension}`;
 }
 
+// ── Las fotos que se dan dos veces (0225) ────────────────────────────────────
+
+/** Cuánto se firma el enlace que se guarda para darlo otra vez: el mismo durante medio día largo. */
+export const SEGUNDOS_DEL_ENLACE_QUE_SE_REPITE = 24 * 60 * 60;
+
+const CUBOS_DE_FOTOS = [CUBO_DE_LAS_FOTOS, CUBO_DE_LA_MARCA, CUBO_DE_LAS_CARTAS];
+
+/**
+ * Si el enlace de este fichero puede ser el mismo para varias peticiones: **solo las fotos**, el logo y las
+ * páginas de la carta. Los papeles (nóminas, contratos, albaranes, facturas y lo del chat) se firman cada
+ * vez, duran minutos y no los guarda ninguna red por el camino.
+ */
+export function seRepiteElEnlace(clave: string): boolean {
+  return CUBOS_DE_FOTOS.some((cubo) => clave.startsWith(`${cubo}/`));
+}
+
+/**
+ * Lo que se le dice al navegador al guardar el fichero. Una foto no cambia nunca (su clave lleva la hora),
+ * así que no hace falta volver a preguntar por ella; sin esto, Supabase dice «pregunta siempre». `private`:
+ * la guarda quien la ve, no la red de en medio.
+ */
+function loQueSeGuarda(clave: string): Record<string, string> {
+  return seRepiteElEnlace(clave) ? { 'cache-control': 'private, max-age=31536000, immutable' } : {};
+}
+
 // ── El de verdad · Supabase Storage ──────────────────────────────────────────
 
 /**
@@ -292,7 +317,12 @@ export function almacenDeSupabase(opciones?: {
     async guardar(claveDelObjeto, contenido, tipo) {
       const respuesta = await pedir(`${raiz}/object/${claveDelObjeto}`, {
         method: 'POST',
-        headers: { ...cabeceras, 'content-type': tipo, 'x-upsert': 'true' },
+        headers: {
+          ...cabeceras,
+          'content-type': tipo,
+          'x-upsert': 'true',
+          ...loQueSeGuarda(claveDelObjeto),
+        },
         // Los bytes tal cual. El tipo se afloja porque el servidor compila con la
         // biblioteca de Node (`lib: ES2023`), que no declara `BodyInit`; en Deno,
         // que es donde esto corre de verdad, un `Uint8Array` es un cuerpo válido.

@@ -2024,7 +2024,12 @@ export const losAparatos = consulta<Record<string, never>, LosAparatos>({
                to_jsonb(t) ->> 'centro_permitido_en' as permitido_en,
                q.nombre as permitido_por
           from estook.terminal t
-          left join estook.persona q on q.id = (to_jsonb(t) ->> 'centro_permitido_por')::uuid
+          -- Se saca del texto antes de buscar por él (lección 366): si no, se lee a las personas de todos los
+          -- restaurantes (0225). Del texto, para que la API valga también sin la 0183.
+          left join lateral (
+            select (to_jsonb(t) ->> 'centro_permitido_por')::uuid as id offset 0
+          ) permitio on true
+          left join estook.persona q on q.id = permitio.id
           left join estook.persona d on d.id = t.persona_id
           left join estook.cajon c on c.id = t.cajon_id
          where t.local_id = ${aparato.localId}::uuid and t.retirado_en is null

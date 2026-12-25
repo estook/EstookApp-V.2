@@ -42,7 +42,11 @@ import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
 import { elPlanoConLosEnvios } from '../envios/loQueSeVe.ts';
 import { loQueVaDelante } from '../envios/loQueVaDelante.ts';
 import { usarLosEnvios } from './usarLosEnvios.ts';
-import { LO_QUE_ENSENA_LA_CARTA, loQueSeRelee } from '../logica/losToques.ts';
+import {
+  LO_QUE_CAMBIA_A_MENUDO,
+  LO_QUE_ENSENA_LA_CARTA,
+  loQueSeRelee,
+} from '../logica/losToques.ts';
 import { elPlanoDeHoy } from '../logica/comoVaLaMesa.ts';
 import { elPlanoAhora, laFirmaDelTiempo } from '../logica/elPlanoVivo.ts';
 
@@ -82,17 +86,20 @@ export function usarEscucharAlSegundo(): boolean {
   const [vuelta, setVuelta] = useState(0);
   useEffect(() => {
     let fuera: number | null = null;
+    const ponerAlDia = () => {
+      for (const queryKey of LO_QUE_CAMBIA_A_MENUDO) void cache.invalidateQueries({ queryKey });
+    };
     const alCambiar = () => {
       if (document.visibilityState === 'hidden') {
         fuera = Date.now();
         return;
       }
-      void cache.invalidateQueries({ queryKey: ['sala'] });
+      ponerAlDia();
       if (fuera !== null && Date.now() - fuera > 30_000) setVuelta((v) => v + 1);
       fuera = null;
     };
     const alVolverLaRed = () => {
-      void cache.invalidateQueries({ queryKey: ['sala'] });
+      ponerAlDia();
       setVuelta((v) => v + 1);
     };
     document.addEventListener('visibilitychange', alCambiar);
@@ -119,7 +126,7 @@ export function usarEscucharAlSegundo(): boolean {
         setConectado(si);
         if (!si) return;
         // Lo que cambió mientras no se oía no vuelve a avisar: al volver a oír, se mira.
-        if (yaEstuvo.current) releer(LO_QUE_ENSENA_LA_CARTA);
+        if (yaEstuvo.current) releer([...LO_QUE_ENSENA_LA_CARTA, ...LO_QUE_CAMBIA_A_MENUDO]);
         yaEstuvo.current = true;
       },
     );

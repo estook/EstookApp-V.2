@@ -4,7 +4,7 @@
 
 ## A · Ponerlo en marcha, todavía de prueba
 
-1. **Fusionar** en GitHub la PR «Stripe, listo para encender (0222)», con las tres comprobaciones en verde. Si alguna está en rojo, no fusiones y dime cuál.
+1. **Fusionar** en GitHub la #342, «Stripe cobra al momento al pasar a anual, la pantalla dice cuánto antes de confirmar, y el fallo de la sala (0223)», con las tres comprobaciones en verde. Si alguna está en rojo, no fusiones y dime cuál.
 2. **Traerla**, uno a uno:
 
 ```powershell
@@ -21,8 +21,10 @@ git pull
 
 **B1 · La comprobación automática.**
 
-1. Entra en `dashboard.stripe.com`. Arriba a la izquierda, pulsa el nombre de tu cuenta → **Entornos de prueba** (_Sandboxes_) → **Crear**. Llámalo `Comprobacion`. Es un Stripe vacío y aparte: no toca nada de lo tuyo.
-2. Dentro de él, **Desarrolladores** → **Claves de API** → copia la **clave secreta**. Empieza por `sk_test_`.
+**Ya está hecho** (25-dic): 17 de 17 en verde, con la clave que dejaste puesta. Solo se repite si algo de Stripe cambia. Así se preparó:
+
+1. En `dashboard.stripe.com`, arriba a la izquierda, pulsa el nombre de tu cuenta → **Nueva cuenta**. Llámala `Comprobacion`. **No la actives**: es un Stripe vacío y aparte, solo para probar. **No se usa la de Estook**: está unida a la API de verdad, y la comprobación se niega a correr si se la das.
+2. Dentro de ella, en modo de prueba, **Desarrolladores** → **Claves de API** → copia la **clave secreta**. Empieza por `sk_test_`.
 3. En la carpeta de Estook, abre `.env.local` con el Bloc de notas y añade al final una línea: `STRIPE_CLAVE_DE_PRUEBA=` y, pegada, la clave. Guarda.
 4. En el terminal:
 
@@ -30,17 +32,18 @@ git pull
 .\estook.cmd stripe:probar
 ```
 
-- **Qué debe salir:** una lista en verde y, al final, «Todo bien: Estook y Stripe se entienden de punta a punta». Tarda unos cinco minutos.
+- **Qué debe salir:** una lista en verde y, al final, «Todo bien: Estook y Stripe se entienden de punta a punta». Tarda unos cuatro minutos.
 - **Si sale algo en rojo:** no sigas. Mándame una foto, sin la clave. También puedes dejar puesta la clave en el fichero y decírmelo: la paso yo.
 
 **B2 · Pagar en la página, con una tarjeta de mentira.** IKATZ no vale, porque es de la casa y no paga.
 
 1. En una ventana de incógnito, `estook.com` → **Crear cuenta**, con otro correo tuyo.
 2. Elige Pro al mes. En la página de Stripe tiene que poner **«Modo de prueba»** o **«Entorno de prueba»**. Si no lo pone, no pagues.
-3. Tarjeta `4242 4242 4242 4242`, una fecha que no haya pasado y tres números cualquiera.
+3. Tiene que pedirte el **NIF** y no dejarte pagar sin él. Para la prueba, escribe `B12345674`. Tarjeta `4242 4242 4242 4242`, una fecha que no haya pasado y tres números cualquiera. **Si no te pide el NIF, mándame una foto y no sigas con la C.**
 4. **Qué debe salir:** vuelve a Estook y entra. En **Ajustes → Suscripción**, el plan y «Visa ···· 4242».
 5. Pulsa **Cancelar la suscripción** → **Sí, cancelar**, y después deshazlo con el botón que sale: lo dice cada vez. Abre **Tarjeta y facturas**: sale la factura con el IVA aparte.
-6. En Stripe, con tu cuenta en modo de prueba: **Desarrolladores** → **Webhooks** → el de Estook. Los últimos avisos, en verde (200).
+6. **Pásate a anual**: Ajustes → Suscripción → **Cambiar de plan** → Pro al año. Antes de confirmar tiene que decir cuánto se cobra hoy: **unos 834,90 €, IVA incluido**, si lo haces el mismo día. Confirma, y en **Tarjeta y facturas** sale esa factura pagada. Es dinero de mentira.
+7. En Stripe, con tu cuenta en modo de prueba: **Desarrolladores** → **Webhooks** → el de Estook. Los últimos avisos, en verde (200).
 
 ## C · Encenderlo de verdad
 
@@ -62,7 +65,7 @@ git pull
 **C4 · Un pago tuyo, de verdad.**
 
 1. Otra cuenta nueva, con otro correo tuyo, en una ventana de incógnito. Elige Pro al mes.
-2. La página de Stripe **ya no** dice «prueba» y pone **69,00 € + 21 % de IVA = 83,49 €**. Si pone otra cosa, no pagues y dímelo. Si está encendida la oferta de días gratis, hoy no cobra: apágala antes en el admin.
+2. La página te pide tu NIF: ponlo. **Ya no** dice «prueba» y pone **69,00 € + 21 % de IVA = 83,49 €**. Si pone otra cosa, no pagues y dímelo. Si está encendida la oferta de días gratis, hoy no cobra: apágala antes en el admin.
 3. Paga con tu tarjeta. Tienes que entrar en Estook, y verla en Ajustes → Suscripción.
 4. En **Stripe → Desarrolladores → Webhooks**: el aviso de Estook existe y sus envíos están en verde.
 5. En **el admin → Ventas**: el cobro, como real. Y abre la factura en PDF: tu nombre, tu NIF, el número y el IVA aparte.

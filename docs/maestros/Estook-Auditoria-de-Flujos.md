@@ -190,6 +190,8 @@ Cada persona recibe **solo lo suyo**; al cambiar algo después, solo se avisa al
 
 PIN muerto al instante · sesiones cerradas · sus turnos futuros quedan **sin cubrir con aviso** · **la persona no se borra**: sigue en lo que firmó, en sus fichajes y en su historial · deja de escribir en el chat pero su historial permanece · si vuelve, se reactiva con todo.
 
+**Si solo ha perdido el móvil** ([0226](../decisiones/0226-el-datafono-al-cerrar-y-el-movil-perdido.md)), no se le retira nada: «Cerrar Estook en sus aparatos» cierra sus sesiones en todas partes y para los avisos a esos móviles · su PIN, su contraseña, sus turnos y el TPV del local siguen igual.
+
 ## 2.12 Se cambia el rol de alguien
 
 Los permisos se recalculan **en la petición siguiente**, sin cerrar sesión. Si pierde acceso a costes, **los campos dejan de viajar desde el servidor**, así que la información ya no está en su navegador. Si estaba en una pantalla que ya no puede ver, se le lleva al Panel con un mensaje corto.

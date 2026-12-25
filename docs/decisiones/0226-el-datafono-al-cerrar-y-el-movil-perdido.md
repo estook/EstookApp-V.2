@@ -37,7 +37,13 @@ Lo hace quien puede darle un PIN o retirarle el acceso, y solo a quien está por
 
 **Quien trabaja en dos empresas**: se cierra en todas partes, también lo de la otra. El móvil perdido es uno, y volver a entrar es escribir la contraseña. Su puesto y sus datos de la otra empresa ni se ven ni se tocan (0221).
 
-## 3 · El efecto rebote, mirado
+## 3 · De paso, lo que se añade al Panel nada más abrirlo
+
+**Qué pasaba.** El Panel se pinta al momento y lo guardado llega uno o dos segundos después. Si Marta añadía una tarjeta en ese rato, se guardaba un Panel con solo esa, o salía «Lo cambiaste en otro aparato» y la tarjeta desaparecía. Lo cazó una prueba en GitHub, que falló dos veces seguidas.
+
+**Cómo queda**: la tarjeta se ve al momento, y se guarda junto a las que ya tenía en cuanto se sabe cuáles eran, también si sale del Panel antes. Si no hay conexión, se dice.
+
+## 4 · El efecto rebote, mirado
 
 - **El efectivo del cajón**: no cambia ni lo que debería haber ni la diferencia.
 - **El total del día y Negocio**: ya restaban lo devuelto (0213). Siguen igual.
@@ -47,7 +53,7 @@ Lo hace quien puede darle un PIN o retirarle el acceso, y solo a quien está por
 - **La API antes que la migración**: la caja se cierra igual y no apunta lo devuelto.
 - **Los avisos al móvil**: al volver a entrar, el móvil que sí tiene se apunta otra vez.
 
-## 4 · Lo que ha decidido la IA
+## 5 · Lo que ha decidido la IA
 
 - Cómo se llaman las líneas: «Devuelto con tarjeta» y «En el datáfono».
 - Que con varias cajas mande el cajón donde se hizo la devolución.

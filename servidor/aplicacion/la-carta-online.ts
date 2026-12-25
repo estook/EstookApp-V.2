@@ -25,6 +25,7 @@ import {
   type TramoDelHorario,
 } from '@estook/dominio';
 import { SEGUNDOS_DEL_ENLACE_DE_LA_CARTA } from '../infraestructura/almacen.ts';
+import { firmarLasFotos } from './fotos-firmadas.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import { losPlatos, type UnPlato } from './consultas/mi-carta.ts';
 import type { Contexto } from './contrato.ts';
@@ -575,9 +576,7 @@ export async function firmarLasPaginas(
   claves: readonly string[],
 ): Promise<readonly string[]> {
   if (claves.length === 0 || contexto.almacen === null) return [];
-  const enlaces = await contexto.almacen
-    .enlaces(claves, SEGUNDOS_DEL_ENLACE_DE_LA_CARTA)
-    .catch(() => new Map<string, string>());
+  const enlaces = await firmarLasFotos(contexto, claves, SEGUNDOS_DEL_ENLACE_DE_LA_CARTA);
   return claves.flatMap((clave) => {
     const enlace = enlaces.get(clave);
     return enlace === undefined ? [] : [enlace];

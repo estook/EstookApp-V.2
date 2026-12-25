@@ -315,3 +315,52 @@ describe('lo que cambia la carta avisa al TPV al momento', () => {
     expect(sinDecidir).toEqual([]);
   });
 });
+
+describe('lo que cambia la caja avisa a los demás aparatos al momento (0225)', () => {
+  const PIN_DE_SARA = () => base.pinDe(SARA, 'bar-centro');
+  const aQuienAvisa = async (token: string, nombre: string, entrada: unknown) => {
+    alSegundo.toques.length = 0;
+    losDatos(await api.ejecutar(token, nombre, entrada));
+    return alSegundo.toques
+      .filter((t) => t.canalId === `caja:${barCentro}`)
+      .map((t) => t.tema)
+      .sort();
+  };
+
+  it('abrir, meter, sacar, cambio, entregar, cerrar y explicar; pedir, no', async () => {
+    const losDos = [temaDeLaCaja, temaDelComandero].sort();
+    const avisa = async (nombre: string, entrada: unknown, token = enLaCaja) => {
+      expect(await aQuienAvisa(token, nombre, entrada), nombre).toEqual(losDos);
+    };
+    await base.bd.query(
+      `insert into estook.ajustes_del_tpv (local_id, caja_la_abren) values ($1, 'todos')
+       on conflict (local_id) do update set caja_la_abren = 'todos'`,
+      [barCentro],
+    );
+    const [mia, laDeSara] = [crypto.randomUUID(), crypto.randomUUID()];
+    await avisa('abrir_caja', { turno_id: mia, contado: { '5000': 3 } });
+    for (const [que, mas] of [
+      ['meter', { motivo: 'Cambio del banco', importe: 2000 }],
+      ['sacar', { motivo: 'Un proveedor', importe: 1000 }],
+      ['cambio', {}],
+    ] as const) {
+      await avisa('mover_dinero', { movimiento_id: crypto.randomUUID(), que, ...mas });
+    }
+    expect(
+      await aQuienAvisa(enLaCaja, 'abrir_mesa', { cuenta_id: crypto.randomUUID(), tipo: 'barra' }),
+    ).toEqual([]);
+    await avisa('entregar_la_caja', {
+      turno_id: mia,
+      nuevo_turno_id: laDeSara,
+      contado: { '5000': 3 },
+      pin: PIN_DE_SARA(),
+    });
+    await avisa('cerrar_caja', {
+      turno_id: laDeSara,
+      contado: { '5000': 2 },
+      datafono: null,
+      para_manana: 10000,
+    });
+    await avisa('explicar_la_diferencia', { turno_id: laDeSara, motivo: 'no_se_sabe' });
+  });
+});

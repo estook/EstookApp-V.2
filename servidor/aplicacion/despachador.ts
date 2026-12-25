@@ -17,7 +17,7 @@ import {
 import { dejoCorreos, dejoMoviles, mandarLosCorreosDeLosAvisos } from './avisos.ts';
 import { mandarLoDelMovil, type LoQueHizoElMovil } from './al-movil.ts';
 import { darLosToques } from './al-segundo.ts';
-import { mirandoLaCarta, tocarLaCarta } from './la-carta-avisa.ts';
+import { mirandoLoQueCambia, tocarLoQueCambia } from './la-carta-avisa.ts';
 import { dejoAlgoPorDecir } from './por-decir-a-las-plataformas.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import { laBaseNoContesta } from '../infraestructura/la-base-no-contesta.ts';
@@ -564,13 +564,13 @@ export function crearDespachador(puertos: Puertos): Despachador {
 
       const resultado = await conFallosTraducidos(async () =>
         puertos.enTransaccion(quien, async (laDeEntrada): Promise<Resultado> => {
-          // **Si este comando toca la carta, el TPV la vuelve a leer** (0197): lo dicen las tablas que
-          // escribe, no que el comando se acuerde de avisar.
-          const carta = mirandoLaCarta(laDeEntrada.sql);
-          const laDeVerdad: Contexto = { ...laDeEntrada, sql: carta.sql };
-          const avisarSiTocoLaCarta = async (): Promise<void> => {
+          // **Si este comando toca la carta o la caja, el TPV la vuelve a leer** (0197, 0225): lo dicen
+          // las tablas que escribe, no que el comando se acuerde de avisar.
+          const mirado = mirandoLoQueCambia(laDeEntrada.sql);
+          const laDeVerdad: Contexto = { ...laDeEntrada, sql: mirado.sql };
+          const avisarDeLoQueCambia = async (): Promise<void> => {
             const localId = laDeEntrada.sesion?.localId ?? null;
-            if (carta.tocada() && localId !== null) await tocarLaCarta(laDeEntrada, localId);
+            if (localId !== null) await tocarLoQueCambia(laDeEntrada, localId, mirado.tocado());
           };
           // Lo que llegó a la cocina por la caja lleva la hora a la que llegó, no la de subir.
           const contexto: Contexto =
@@ -615,7 +615,7 @@ export function crearDespachador(puertos: Puertos): Despachador {
             // devuelve un secreto no se recuerda, pero eso no lo exime de que
             // otros módulos tengan que enterarse de lo que ha hecho.
             await reaccionar(contexto);
-            await avisarSiTocoLaCarta();
+            await avisarDeLoQueCambia();
             return { estado: 'ok', datos };
           }
 
@@ -657,7 +657,7 @@ export function crearDespachador(puertos: Puertos): Despachador {
           // En la MISMA transacción que el comando: si el comando se cae, la
           // clave queda libre para el reintento.
           await puertos.anotar(contexto, claveDeIdempotencia, nombre, validada.data, datos);
-          await avisarSiTocoLaCarta();
+          await avisarDeLoQueCambia();
 
           return { estado: 'ok', datos };
         }),

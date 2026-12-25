@@ -641,6 +641,11 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 **Falta.**
 
 - **La mudanza, todo junto**: Cloudflare Pages, Supabase Pro (con su copia diaria y la vuelta a un punto exacto, **las dos probadas**), **el repositorio en privado** y cada app en su dirección ([la lista de lo que se cambia](../web-publica.md)). Antes del primer cliente que pague ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md)).
+- **Lo que sirve la red de Cloudflare, y lo que no** (0225):
+  - **Los ficheros de las apps, con caché de un año.** Su nombre lleva su huella, así que una versión nueva es otro fichero. La página de entrada de cada app y su `version.json`, sin caché: por ellas se entera de que hay versión nueva.
+  - **La carta del QR, desde su red**: la carta, un minuto, y los agotados, diez segundos. Es lo que ya ve cualquiera que escanea el código. Si nuestra base se para, el cliente sigue viendo la última carta. Al cambiar un precio, se borra esa carta de la red en el momento.
+  - **Nada de lo privado pasa por ahí**: ni la API con sesión (se queda en «no guardar»), ni las fotos de las personas, ni nóminas, contratos, albaranes o facturas. **Se comprueba pidiendo cada una dos veces y mirando que la red dice que no la tiene.**
+  - Reservar y pedir la factura no se guardan nunca, aunque estén en la misma página.
 - **La seguridad, tabla por tabla**, y los límites de peticiones.
 - **La prueba de carga** en lo que más se usa, con sus índices revisados con planes reales, y que el reloj aguanta. Aquí se mide también que la carta del QR abre en menos de un segundo.
 - **Los datos de las personas**: borrar solo lo que toca según [`conservacion-de-datos.md`](../legal/conservacion-de-datos.md) (los fichajes, cuatro años; tickets, facturas y libros, seis, aunque el cliente se vaya); **«Tus datos»**, para llevárselo todo al irse, solo con lo que se descarga (0147); el registro de actividades; y que todo está alojado en la Unión Europea, proveedor por proveedor.
@@ -667,7 +672,22 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 
 **De dónde sale** (Richi, 25-dic; [0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md)). Todo lo medido hasta hoy es en un ordenador o en los planes gratuitos. **Va justo después de la mudanza**, con el Supabase de pago y Cloudflare puestos, y antes del primer cliente.
 
-**Falta.** Repetir allí la prueba de carga de restaurantes cobrando a la vez, y arreglar lo que salga. Qué se mide y qué se da por bueno se escribe con la entrega «Preparado para crecer».
+**Falta.** La prueba de carga en el Supabase de pago, en Irlanda y con las tarifas de verdad delante, y arreglar lo que salga. La cuenta de casa y lo que se espera, en [el plan para crecer](../crecer-a-miles-de-restaurantes.md).
+
+**Y el reloj de cada día, por partes.** Hoy recorre todas las cuentas de una sola vez, y con unos cientos no le daría tiempo. Que apunte cada cuenta al acabarla y siga por la siguiente, sin repetir un correo ni un cobro. **Antes de 300 restaurantes**, y se mide aquí cuánto tarda con 100, 300 y 1.000 locales.
+
+**Qué se mide.** Doce restaurantes con un año de datos y, a la vez, 50, 100, 200 y 300 en hora punta: abrir mesa, pedir, mandar, cobrar, leer la sala, la carta del QR y el Panel. En cada escalón se apunta lo que tarda lo normal, lo que tarda uno de cada veinte, los fallos, el procesador y las conexiones de la base, los avisos al momento y **lo que ha costado**.
+
+**Qué se da por bueno**, dentro del servidor y con el tamaño de base que toque a ese escalón:
+
+| Qué                                  | Lo normal | Uno de cada veinte |
+| ------------------------------------ | --------- | ------------------ |
+| Pedir, mandar a cocina, leer la sala | 150 ms    | 400 ms             |
+| Cobrar                               | 300 ms    | 700 ms             |
+| Las cifras de Negocio y del Panel    | 400 ms    | 1 segundo          |
+| La carta del QR, desde la red        | 100 ms    | 300 ms             |
+
+Ni un cobro perdido ni repetido; el procesador de la base, por debajo del 60 %, para aguantar un pico; un día entero sin que la memoria suba; y el gasto, a menos de un 20 % de lo escrito en [el coste por local](../coste-por-local.md).
 
 **Reglas.** Contra una base aparte del Supabase de pago, nunca contra la de los clientes. Redis solo si se cumple la medida de la 0224, apartado 2.
 

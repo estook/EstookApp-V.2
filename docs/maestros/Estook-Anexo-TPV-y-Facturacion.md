@@ -252,9 +252,10 @@ Se marca desde la comanda y desaparece de la carta y de la carta digital (M10 y 
 - **Al tachar el último plato, la mesa pasa sola a «Acabados»**, su pestaña: **lo acabado no se mezcla con lo nuevo** (Richi, 26-oct: «si se vende mucho se peta»). Allí, **lo de los últimos 40 minutos se ve entero**, para encontrarlo aunque no se sepa qué mesa es, y **lo de antes, plegado**, con la mesa, la hora y una flecha. Tocar un plato lo destacha y la mesa vuelve a «En marcha».
 - **«Llamar al camarero»** en cada tarjeta: a la sala le sale el aviso azul **«Cocina llama · Mesa 4»** (al suyo le vibra el móvil) hasta que alguien dice «Ya voy» (los avisos, 11.5).
 - **Pestañas: En marcha · Acabados**, y **Delivery** cuando el local tenga pedidos de reparto en el TPV. El pedido de reparto lleva la moto, la plataforma, el nombre, **la hora a la que pasa el repartidor** y lo que va a la bolsa, y se cierra con «Listo para el repartidor».
-- **Lo que cambia sale en la misma tarjeta**: «NUEVO» con su hora, «ANULADO» en rojo y con sonido, «CAMBIO» de nota, y «VUELVE» arriba del todo cuando un plato devuelto se rehace.
-- **Un plato cambiado** ([0132](../decisiones/0132-r2-2-servido-y-cambiar-un-plato.md)): franja naranja «CAMBIO · Lucía · 1 Croquetas → 1 Bravas», el de antes tachado con «→ Bravas» y el aviso fuerte. **Lo que marca servido la sala** (si el local lo deja, o con la cocina solo en papel; **lo de la barra, siempre**, [0153](../decisiones/0153-la-ampliacion.md)): franja verde «Lucía ha marcado servido», con «Deshacer» durante 5 minutos.
-- **Pantalla, papel o las dos**, a elección del local. En papel sale el ticket entero con sus pases, y un papelito por cada marcha, plato nuevo o anulado.
+- **Lo que cambia sale en la misma tarjeta**: «NUEVO» con su hora, «ANULADO» en rojo y con sonido, y «VUELVE» arriba del todo cuando un plato devuelto se rehace.
+- **Lo que cambia después de mandar** ([0218](../decisiones/0218-los-cambios-llegan-a-la-cocina.md)): una franja, **CAMBIO**, **ALERGIA NUEVA** o **CAMBIO DE MESA**, con quién y a qué hora, y en su sitio lo de antes tachado y lo nuevo («~~Croquetas~~ Bravas», «Mesa ~~4~~ → 7»). Suena una vez, late un minuto y se queda marcada hasta que sale. Solo de lo que está por salir, y la cocina no toca nada.
+- **Lo que marca servido la sala** (si el local lo deja, o con la cocina solo en papel; **lo de la barra, siempre**, [0153](../decisiones/0153-la-ampliacion.md)): franja verde «Lucía ha marcado servido», con «Deshacer» durante 5 minutos.
+- **Pantalla, papel o las dos**, a elección del local. En papel sale el ticket entero con sus pases, y un papelito por cada marcha, plato nuevo, anulado o cambio (0218).
 - **Lo que no prepara la cocina no va a cocina**: va a la barra, o a ninguna parte, según **«¿Quién lo prepara?»** de su sección (11.11).
 
 ### La barra
@@ -821,6 +822,8 @@ La puesta en marcha pregunta qué tiene, no qué le vendemos:
 **Reintentos.** Un trabajo `entregado` que no se confirma en un tiempo razonable vuelve a `pendiente`, con un límite de intentos para no imprimir la misma comanda quince veces.
 
 **Si una impresora no responde**, a los 10 segundos el trabajo sale por **su impresora de reserva**, si la tiene (la de la caja, por ejemplo), y la sala lo ve en una franja en todos los aparatos; la caja suena. Es lo que Toast llama la impresora de respaldo (0119). **Una comanda se sigue probando durante tres horas** ([0216](../decisiones/0216-un-servicio-de-verdad.md)): al encender la impresora, sale; la de anoche no sale por la mañana.
+
+**Lo que cambia, tachado** ([0218](../decisiones/0218-los-cambios-llegan-a-la-cocina.md)). El papel de un cambio lleva lo de antes tachado, dibujado por la caja, donde la impresora pasó su prueba; en las demás (de impacto, por el puerto serie o sin probar), «ANTES» y «AHORA». Va detrás de la comanda de su mesa, nunca delante.
 
 **Pantalla, papel o las dos.** La cocina y la barra eligen dónde sale lo suyo (Ajustes del TPV › Cocina y barra). **Con las dos**, el papel lleva lo nuevo, lo marchado, lo anulado y lo que vuelve; tachar sigue en la pantalla. **Sin pantalla de cocina**, marchar va directo, sin el aviso de que lo de antes aún no ha salido: nadie tacha.
 

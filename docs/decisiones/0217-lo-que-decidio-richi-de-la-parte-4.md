@@ -1,6 +1,6 @@
 # 0217 · Lo que decidió Richi de la parte 4
 
-**Fecha**: 25-dic-2026 · **Estado**: C y E, construidas; A y B, con [su maqueta](../maquetas/los-cambios-en-cocina.html) por aprobar; D, no se hace · **Sin migración, con la API**
+**Fecha**: 25-dic-2026 · **Estado**: C y E, construidas; A y B, con [su maqueta](../maquetas/los-cambios-en-cocina.html) aprobada, en la [0218](0218-los-cambios-llegan-a-la-cocina.md); D, no se hace · **Sin migración, con la API**
 
 Son las cinco cosas que dejó en sus manos [el informe de la parte 4](../auditorias/auditoria-2026-12-24-parte-4-un-servicio-de-verdad.md), apartado 5. Las contestó la noche del 24 al 25 de diciembre.
 

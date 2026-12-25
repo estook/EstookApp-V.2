@@ -539,8 +539,10 @@ export function ElPlato({
             <Envoltorio
               id="nota-en-cocina"
               etiqueta={paraQuien}
-              {...(enCocina && linea.destino === 'cocina'
-                ? { ayuda: 'La cocina lo verá marcado como CAMBIO.' }
+              {...(enCocina && !linea.salio && linea.destino !== 'ninguno'
+                ? {
+                    ayuda: `${linea.destino === 'barra' ? 'La barra' : 'La cocina'} lo verá marcado como CAMBIO.`,
+                  }
                 : {})}
             >
               <textarea

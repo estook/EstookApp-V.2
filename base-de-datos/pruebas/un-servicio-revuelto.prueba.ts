@@ -14,6 +14,7 @@ import { montarUnaCaja } from './un-servicio-de-verdad.ts';
  *   · Estook nunca contesta «ha fallado algo nuestro»
  *   · un plato mandado sale en papel una vez, y si se quita sin haber salido, «ANULADO» una vez
  *   · un pase que esperaba no se pone en marcha sin su «¡MARCHA!» en papel
+ *   · **un cambio de algo por salir sale en papel una vez**, y de lo demás no sale nada (0218)
  *   · la cocina ve cada plato en marcha una vez, y ninguno que no lo esté
  *   · la mesa, el plano y lo cobrado dicen lo mismo, y no se cobra dos veces un plato
  *   · en una mesa cerrada no se queda nada sin mandar ni por cobrar
@@ -48,6 +49,14 @@ beforeAll(async () => {
   });
   const caja = await montarUnaCaja(api, base, { local: 'bar-centro', quien: ROSA, series: 'REV' });
   local = caja.local;
+  // La jornada acabó hace una hora, sea la hora que sea (lección 373): el servicio dura casi tres, y pasada
+  // la medianoche cruzaba la hora de corte. Ahí la cocina suelta lo de las mesas ya liberadas, y es lo suyo.
+  await base.bd.query(
+    `update estook.local
+        set hora_de_corte = date_trunc('hour', now() at time zone zona_horaria - interval '1 hour')::time
+      where id = $1`,
+    [local],
+  );
   rosa = await caja.enLaCaja(ROSA);
   const enUnComandero = async (correo: string, nombre: string) => {
     const { codigo } = losDatos<{ codigo: string }>(
@@ -159,6 +168,8 @@ const lasLineas = () =>
      where c.local_id = '${local}' and l.nota like 'n%'
      order by l.id`);
 
+const ES_UN_CAMBIO = /^(\d+\.º )?CAMBIO( DE MESA)?$|^ALERGIA NUEVA$/;
+
 /** Cuántas veces ha salido cada plato en papel, por lo que decía el papel. */
 async function losPapeles(): Promise<Map<string, Record<string, number>>> {
   const filas = await sql<{ papel: string }>(
@@ -166,13 +177,23 @@ async function losPapeles(): Promise<Map<string, Record<string, number>>> {
   );
   const cuenta = new Map<string, Record<string, number>>();
   for (const { papel } of filas) {
-    const que = papel.includes('¡MARCHA')
+    // Lo que se lee: la pieza de un cambio lleva además lo mismo para dibujarlo tachado.
+    const textos = (JSON.parse(papel) as { piezas: { texto?: string }[] }).piezas.flatMap(
+      (x) => x.texto ?? [],
+    );
+    const que = textos.some((t) => t.includes('¡MARCHA'))
       ? 'marcha'
-      : (['ANULADO', 'VUELVE', 'CAMBIO'].find((t) => papel.includes(`"${t}"`)) ?? 'nueva');
-    for (const [, nota] of papel.matchAll(/» (n\d+)"/g)) {
-      const suyo = cuenta.get(nota ?? '') ?? {};
+      : textos.some((t) => ES_UN_CAMBIO.test(t))
+        ? 'CAMBIO'
+        : (['ANULADO', 'VUELVE'].find((t) => textos.includes(t)) ?? 'nueva');
+    if (que === 'CAMBIO')
+      cuenta.set('cambios', { todos: (cuenta.get('cambios')?.['todos'] ?? 0) + 1 });
+    for (const texto of textos) {
+      const nota = /» (n\d+)$/.exec(texto)?.[1];
+      if (nota === undefined) continue;
+      const suyo = cuenta.get(nota) ?? {};
       suyo[que] = (suyo[que] ?? 0) + 1;
-      cuenta.set(nota ?? '', suyo);
+      cuenta.set(nota, suyo);
     }
   }
   return cuenta;
@@ -208,6 +229,8 @@ describe('un servicio revuelto', () => {
       }
       /** Con qué platos se cuenta que «esperaban» en papel y luego se marcharon. */
       const esperaban = new Set<string>();
+      /** Los que cambiaron de pase: su papel es el del cambio, y pueden marchar más de una vez. */
+      const movidos = new Set<string>();
 
       for (let toque = 0; toque < 160; toque += 1) {
         pasados += 20_000;
@@ -265,8 +288,18 @@ describe('un servicio revuelto', () => {
             paso = [quien, 'juntar_mesas', { cuenta_id: cuenta.id, con: otra.id }];
         } else if (que < 0.79) {
           paso = [quien, 'cambiar_de_mesa', { cuenta_id: cuenta.id, mesa_id: uno(mesas) }];
-        } else if (que < 0.81) {
+        } else if (que < 0.8) {
           paso = [quien, 'cambiar_la_mesa', { cuenta_id: cuenta.id, por_pases: tira() < 0.5 }];
+        } else if (que < 0.815) {
+          const nota = uno(['sin prisa', 'primero lo del niño', null]);
+          paso = [quien, 'cambiar_la_mesa', { cuenta_id: cuenta.id, nota_para_cocina: nota }];
+        } else if (que < 0.825) {
+          const alergenos = uno([[], ['gluten'], ['gluten', 'huevos']]);
+          paso = [quien, 'cambiar_las_alergias', { cuenta_id: cuenta.id, alergenos }];
+        } else if (que < 0.835 && linea !== undefined) {
+          const pase = 1 + Math.floor(tira() * 3);
+          paso = [quien, 'cambiar_plato_de_la_mesa', { linea_id: linea.id, pase }];
+          if (pase !== linea.pase) movidos.add(linea.id);
         } else if (que < 0.84) {
           paso = [marcos, 'todo_fuera', { cuenta_id: cuenta.id }];
         } else if (que < 0.94) {
@@ -305,6 +338,18 @@ describe('un servicio revuelto', () => {
 
         const [token, nombre, entrada] = paso;
         const clave = crypto.randomUUID();
+        const comoEstaba = async () =>
+          (
+            await sql<{ como: string }>(
+              `select concat_ws('|', c.mesa_id, c.nota_para_cocina, (
+                  select string_agg(a.alergeno, ',' order by a.alergeno)
+                    from estook.alergeno_de_la_cuenta a where a.cuenta_id = c.id)) as como
+                 from estook.cuenta c where c.id = $1`,
+              [cuenta?.id ?? null],
+            )
+          )[0]?.como;
+        const deAntes = await comoEstaba();
+        const papelesDeAntes = (await losPapeles()).get('cambios')?.['todos'] ?? 0;
         const r = await api.ejecutar(token, nombre, entrada, clave);
         historia.push(
           `${nombre} ${JSON.stringify(entrada)} → ${r.estado === 'fallo' ? `${r.codigo} ${JSON.stringify(r.detalle)}` : 'bien'}`,
@@ -331,6 +376,19 @@ describe('un servicio revuelto', () => {
         // ── Lo que tiene que ser verdad siempre ──
         const ahora = await lasLineas();
         const papeles = await losPapeles();
+        // **El papel de un cambio** (0218): uno si cambió algo con platos por salir, y si no, ninguno.
+        const cuantos = (papeles.get('cambios')?.['todos'] ?? 0) - papelesDeAntes;
+        if (['cambiar_de_mesa', 'cambiar_la_mesa', 'cambiar_las_alergias'].includes(nombre)) {
+          const cambio = r.estado !== 'fallo' && deAntes !== (await comoEstaba());
+          // Quitar una alergia y poner otra a la vez son dos papeles; aquí se pone o se quita.
+          expect(cuantos, `el papel del cambio\n${donde}`).toBe(
+            cambio && mandadas.length > 0 ? 1 : 0,
+          );
+        } else if (nombre === 'cambiar_plato_de_la_mesa') {
+          const cambio = r.estado !== 'fallo' && entrada['pase'] !== linea?.pase;
+          const porSalir = linea !== undefined && linea.mandada && !linea.salio;
+          expect(cuantos, `el papel del cambio\n${donde}`).toBe(cambio && porSalir ? 1 : 0);
+        }
         for (const l of ahora) {
           const p = papeles.get(l.nota) ?? {};
           const llego = (p['nueva'] ?? 0) + (p['CAMBIO'] ?? 0);
@@ -339,9 +397,10 @@ describe('un servicio revuelto', () => {
             l.mandada ? 1 : 0,
           ]);
           expect((p['ANULADO'] ?? 0) <= 1, `ANULADO una vez\n${donde}`).toBe(true);
-          expect((p['marcha'] ?? 0) <= 1, `¡MARCHA! una vez\n${donde}`).toBe(true);
-          if (l.mandada && !l.quitada && !l.salio && !l.marchado) esperaban.add(l.id);
-          if (esperaban.has(l.id) && l.marchado && !l.salio && !l.quitada) {
+          const movido = movidos.has(l.id);
+          expect((p['marcha'] ?? 0) <= 1 || movido, `¡MARCHA! una vez\n${donde}`).toBe(true);
+          if (!movido && l.mandada && !l.quitada && !l.salio && !l.marchado) esperaban.add(l.id);
+          if (!movido && esperaban.has(l.id) && l.marchado && !l.salio && !l.quitada) {
             expect([l.nota, p['marcha'] ?? 0], `marchó sin decirlo en papel\n${donde}`).toEqual([
               l.nota,
               1,

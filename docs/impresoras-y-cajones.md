@@ -143,3 +143,9 @@ llave echada). Solo con sensor se sabe de verdad; sin sensor, la caja dice «Se 
 - Windows: [mandar datos en crudo a una impresora](https://learn.microsoft.com/en-us/windows/win32/printdocs/sending-data-directly-to-a-printer), [el ejemplo de Microsoft](https://support.microsoft.com/kb/138594), [la clase de impresoras USB y su puerto](https://learn.microsoft.com/en-us/answers/questions/552590/facing-an-issue-regarding-usbprint-port-creation-a).
 - OPOS: [el cajón en POS for .NET](https://learn.microsoft.com/en-us/dotnet/api/microsoft.pointofservice.cashdrawer), [probar el cajón de un Elo](https://elosupport.elotouch.com/hc/en-us/articles/31648744614935-How-can-I-test-the-cash-drawer-port-on-the-Windows-Expansion-Module-for-X-Series-and-E-Series), [cajones USB de APG](https://apgsolutions.com/model-554a-usb-cash-drawer/).
 - Android: [Sunmi, la impresora incorporada](https://cdn.sunmi.com/public/generalfile/mgt-document/841c6680d673447ba9c5d9b1e1131d01.pdf), [iMin, SDK 2.0](https://imin-sg-resources.oss-ap-southeast-1.aliyuncs.com/docs/demo/iMinPrinterSDK2.0%20Developer%20Documentation.pdf), [iMin en Flutter, con el cajón](https://github.com/iminsoftware/imin_printer).
+
+## Lo tachado de un cambio (0218)
+
+Las impresoras no tachan en modo letra. Desde la caja 1.14.0, el papel de un cambio **se dibuja y va como imagen** si la impresora pasó su prueba (en «Añadir» se contestó a «¿Qué ves?»), no es de impacto (76 mm) y no va por el puerto serie. En las demás, y con una caja sin actualizar, sale en letra: «ANTES: poco hecho», «AHORA: muy hecho». Si el dibujo falla, sale en letra en el momento. Las comandas de siempre siguen yendo en letra.
+
+**Una impresora que se dio de alta antes de la caja 1.10.0 no tiene esa prueba**: sale en letra. Para que tache, se quita y se vuelve a añadir en Ajustes del TPV › Impresoras.

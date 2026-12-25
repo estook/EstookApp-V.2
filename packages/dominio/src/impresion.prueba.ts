@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   abrirElCajonEnPapel,
+  elCambioEnPapel,
+  elSitioSinMesa,
   esPapelCompuesto,
   importeEnElPapel,
   laComandaEnPapel,
   laCuentaEnPapel,
   laPruebaEnPapel,
   type LaComandaQueSeImprime,
+  type LoQueCambio,
+  type PapelCompuesto,
   type PiezaDelPapel,
 } from './impresion.ts';
 import { elNombreDelPase, PASE_DEL_POSTRE } from './sala.ts';
@@ -275,5 +279,83 @@ describe('la prueba y el cajón', () => {
     // La 2 es la del QR (0136); una que todavía no existe, no.
     expect(esPapelCompuesto({ version: 3, piezas: [] })).toBe(false);
     expect(esPapelCompuesto('papel')).toBe(false);
+  });
+});
+
+describe('el papel de un cambio (0218)', () => {
+  const papelDe = (cambio: LoQueCambio, vez = 1) =>
+    elCambioEnPapel({
+      sitio: 'cocina',
+      hora: '14:07',
+      mesa: 'Mesa 4',
+      cambio,
+      vez,
+      quien: 'Lucía',
+      aparato: 'Comandero 1',
+    });
+  const seLee = (p: PapelCompuesto) =>
+    p.piezas.flatMap((x) => (x.tipo === 'texto' && x.texto !== '' ? [x.texto] : []));
+  const seDibuja = (p: PapelCompuesto) =>
+    p.piezas.flatMap((x) => (x.tipo === 'texto' && x.siSeDibuja != null ? [x.siSeDibuja] : []));
+  const nota: LoQueCambio = {
+    que: 'en_el_plato',
+    cantidad: 1,
+    nombre: 'Entrecot',
+    opciones: [],
+    nota: { antes: 'poco hecho', ahora: 'muy hecho' },
+  };
+
+  it('en letra se lee igual de claro, y va en la versión de siempre: la imprime cualquier caja', () => {
+    const p = papelDe(nota);
+    expect(p.version).toBe(1);
+    expect(seLee(p)).toEqual([
+      'COCINA · 14:07',
+      'CAMBIO',
+      'MESA 4',
+      '1 Entrecot',
+      'ANTES: poco hecho',
+      'AHORA: muy hecho',
+      'Lucía · Comandero 1',
+    ]);
+    expect(p.piezas[p.piezas.length - 1]).toEqual({ tipo: 'cortar' });
+  });
+
+  it('dibujado, lo de antes va tachado y lo nuevo no', () => {
+    const textos = seDibuja(papelDe(nota)).flatMap((d) => (d.tipo === 'texto' ? [d] : []));
+    expect(textos.find((d) => d.texto === 'poco hecho')?.tachado).toBe('entero');
+    expect(textos.find((d) => d.texto === '» muy hecho')?.tachado).toBeUndefined();
+  });
+
+  it('el pase tacha solo el de antes, y el postre va por su nombre', () => {
+    const p = papelDe({
+      que: 'en_el_plato',
+      cantidad: 1,
+      nombre: 'Lubina',
+      opciones: [],
+      pase: { antes: 2, ahora: 1 },
+    });
+    expect(seLee(p).slice(4, 6)).toEqual(['ANTES: 2.º', 'AHORA: 1.º']);
+    expect(seDibuja(p)).toContainEqual(expect.objectContaining({ texto: '2.º → 1.º', tachado: 3 }));
+  });
+
+  it('la mesa: los dos sitios en grande, y en la barra dice BARRA', () => {
+    const p = papelDe({ que: 'mesa', antes: 'Mesa 4', ahora: 'Mesa Terraza 12' }, 2);
+    expect(seLee(p).slice(1, 4)).toEqual([
+      '2.º CAMBIO DE MESA',
+      'ANTES: MESA 4',
+      'AHORA: MESA TERRAZA 12',
+    ]);
+    expect(seDibuja(p)).toContainEqual({ tipo: 'cambio_de_mesa', de: '4', a: 'TERRAZA 12' });
+    expect(elSitioSinMesa('Mesa Terraza 12')).toBe('Terraza 12');
+    expect(elSitioSinMesa('Barra · Ana')).toBe('Barra · Ana');
+  });
+
+  it('una nota que se quita, y una que no la había', () => {
+    expect(seLee(papelDe({ que: 'nota_de_la_mesa', antes: 'sin prisa', ahora: null }))).toContain(
+      'AHORA: sin nota',
+    );
+    expect(
+      seLee(papelDe({ que: 'nota_de_la_mesa', antes: null, ahora: 'sin prisa' })).join(' '),
+    ).not.toContain('ANTES');
   });
 });

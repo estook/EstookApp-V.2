@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   COMO_DE_SIEMPRE,
   abrirElCajonEnPapel,
+  elCambioEnPapel,
   laPruebaEnPapel,
   type ComoSeLeHabla,
   type PapelCompuesto,
@@ -215,5 +216,60 @@ describe('el sensor del cajón (0179)', () => {
     expect(elCajonSegunElSensor(0x12, 'abierto_bajo')).toBe('abierto');
     expect(elCajonSegunElSensor(0x16, 'no_tiene')).toBeNull();
     expect(elCajonSegunElSensor(0x16, 'sin_saber')).toBeNull();
+  });
+});
+
+describe('lo tachado (0218)', () => {
+  const cambio = (nota: { antes: string | null; ahora: string | null }) =>
+    elCambioEnPapel({
+      sitio: 'cocina',
+      hora: '14:07',
+      mesa: 'Mesa 4',
+      cambio: { que: 'en_el_plato', cantidad: 1, nombre: 'Entrecot', opciones: [], nota },
+      vez: 1,
+      quien: 'Lucía',
+      aparato: 'Comandero 1',
+    });
+  const papel = cambio({ antes: 'poco hecho', ahora: 'muy hecho' });
+  const sabeDibujar = como({ imagenes: true });
+  const enLetra = (b: Uint8Array) => Buffer.from(b).toString('latin1');
+
+  it('se dibuja solo donde se sabe que sale: con su prueba hecha, ni de impacto ni por el puerto serie', () => {
+    const manda = comoSeManda(papel, sabeDibujar, 80, 'red');
+    expect(manda.como).toBe('imagen');
+    // Y por si no se pudiera dibujar, lo mismo en letra.
+    expect(manda.como === 'imagen' && enLetra(manda.siNoSeDibuja ?? new Uint8Array())).toContain(
+      'ANTES: poco hecho',
+    );
+    for (const [c, ancho, camino] of [
+      [COMO_DE_SIEMPRE, 80, 'red'],
+      [sabeDibujar, 76, 'red'],
+      [sabeDibujar, 80, 'serie'],
+    ] as const) {
+      const letra = comoSeManda(papel, c, ancho, camino);
+      expect(letra.como).toBe('bytes');
+      expect(letra.como === 'bytes' && enLetra(letra.bytes)).toContain('AHORA: muy hecho');
+    }
+  });
+
+  it('una comanda de siempre sigue yendo en letra, aunque sepa dibujar', () => {
+    expect(comoSeManda(PAPEL, sabeDibujar, 80, 'red').como).toBe('bytes');
+  });
+
+  it('dibujado no dice «ANTES»: lo tacha, también si ocupa varias líneas', () => {
+    const largo = cambio({
+      antes: 'uno poco hecho y el otro al punto, sin sal los dos',
+      ahora: null,
+    });
+    const renglones = paraDibujar(largo, 58).trozos.flatMap((t) => t.renglones);
+    const textos = renglones.flatMap((r) => (r.tipo === 'texto' ? [r] : []));
+    expect(textos.map((t) => t.texto).join(' ')).not.toMatch(/ANTES|AHORA/);
+    const tachados = textos.filter((t) => t.tachado !== undefined);
+    expect(tachados.length).toBeGreaterThan(1);
+    for (const t of tachados) {
+      // De la primera letra a la última, sin el margen.
+      expect(t.tachado).toEqual({ desde: 1, hasta: t.texto.length });
+    }
+    expect(renglones).toContainEqual({ tipo: 'raya', discontinua: true });
   });
 });

@@ -97,7 +97,7 @@ export class LosCaminos {
       const r = await ayudante.opos(impresora.direccion, 'abrir');
       return { salio: r.salio, porque: r.porque };
     }
-    const manda = comoSeManda(papel, como, elAncho(impresora.anchoMm));
+    const manda = comoSeManda(papel, como, elAncho(impresora.anchoMm), impresora.camino ?? 'red');
     switch (manda.como) {
       case 'nada':
         return { salio: false, porque: 'Esta impresora no tiene cajón' };
@@ -107,9 +107,13 @@ export class LosCaminos {
         if (ayudante === null) return SIN_AYUDANTE;
         return ayudante.pagina(impresora.direccion, manda.papel);
       case 'imagen': {
-        if (ayudante === null) return SIN_AYUDANTE;
-        const dibujos = await ayudante.dibujar(manda.papel);
-        if (dibujos === null) return { salio: false, porque: 'No se pudo dibujar' };
+        const enLetra = manda.siNoSeDibuja;
+        const dibujos = ayudante === null ? null : await ayudante.dibujar(manda.papel);
+        if (dibujos === null) {
+          // **El papel sale siempre** (0218): si no se puede dibujar, en letra, con «ANTES» y «AHORA».
+          if (enLetra !== undefined) return this.enviar(impresora, enLetra);
+          return ayudante === null ? SIN_AYUDANTE : { salio: false, porque: 'No se pudo dibujar' };
+        }
         return this.enviar(
           impresora,
           laImagenEn(como.idioma, dibujos, manda.papel, como.cajon.patilla),

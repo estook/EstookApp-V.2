@@ -163,7 +163,9 @@ export function CambiarElPlato({
       {elegido !== null && (
         <div className="flex flex-col gap-e3 border-t border-borde pt-e3">
           <p className="text-secundario text-texto-suave">
-            {yaMandado ? 'La cocina lo verá como CAMBIO, con su sonido. ' : ''}
+            {yaMandado && !linea.salio && linea.destino !== 'ninguno'
+              ? `${linea.destino === 'barra' ? 'La barra' : 'La cocina'} lo verá como CAMBIO, con su sonido. `
+              : ''}
             {queCambia}
           </p>
           {preguntar ? (

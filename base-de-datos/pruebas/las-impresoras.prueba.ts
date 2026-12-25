@@ -519,7 +519,7 @@ describe('la caja, con su llave', () => {
       );
     };
     // Con prisa, cada comanda nueva vuelve a probar con todas: los intentos se gastan en segundos.
-    for (let vuelta = 0; vuelta < 9; vuelta += 1) {
+    for (let vuelta = 0; vuelta < 25; vuelta += 1) {
       await noSale();
       expect((await laCola()).trabajos.map((t) => t.id)).toEqual(expect.arrayContaining(espera));
     }

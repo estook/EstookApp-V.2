@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   COMO_DE_SIEMPRE,
   abrirElCajonEnPapel,
+  elCambioEnPapel,
   laComandaEnPapel,
   type ComoSeLeHabla,
   type PapelCompuesto,
@@ -59,7 +60,7 @@ const como = (cambios: Partial<ComoSeLeHabla>): ComoSeLeHabla => ({
 });
 
 /** Un ayudante y una red de mentira que apuntan todo lo que les llega. */
-function deMentira() {
+function deMentira(sabeDibujar = true) {
   const visto: { que: string; donde: string; bytes?: Uint8Array }[] = [];
   const ayudante: NonNullable<LosCaminosDeFuera['ayudante']> = {
     crudo: (cola, bytes) => {
@@ -72,6 +73,7 @@ function deMentira() {
     },
     dibujar: (papel: PapelParaDibujar) => {
       visto.push({ que: 'dibujar', donde: '' });
+      if (!sabeDibujar) return Promise.resolve(null);
       return Promise.resolve(
         papel.trozos.map((): Dibujo => ({ anchoEnBytes: 2, filas: Uint8Array.from([1, 2, 3, 4]) })),
       );
@@ -296,6 +298,32 @@ describe('cada impresora por su camino', () => {
     expect(visto.map((v) => v.que)).toEqual(['dibujar', 'crudo']);
     // ESC * r A: entrar en modo imagen.
     expect(empiezaPor(visto[1]?.bytes, 0x1b, 0x2a, 0x72, 0x41)).toBe(true);
+  });
+
+  it('un cambio se dibuja tachado; **si no se puede dibujar, sale en letra** y no se pierde (0218)', async () => {
+    const cambio = elCambioEnPapel({
+      sitio: 'cocina',
+      hora: '14:07',
+      mesa: 'Mesa 7',
+      cambio: { que: 'mesa', antes: 'Mesa 4', ahora: 'Mesa 7' },
+      vez: 1,
+      quien: 'Lucía',
+      aparato: 'Comandero 1',
+    });
+    const cocina = { direccion: '192.168.1.50:9100', anchoMm: 80, como: como({ imagenes: true }) };
+    const bien = deMentira();
+    expect((await bien.caminos.mandar(cocina, cambio)).salio).toBe(true);
+    expect(bien.visto.map((v) => v.que)).toEqual(['dibujar', 'red']);
+
+    const mal = deMentira(false);
+    expect((await mal.caminos.mandar(cocina, cambio)).salio).toBe(true);
+    expect(mal.visto.map((v) => v.que)).toEqual(['dibujar', 'red']);
+    expect(Buffer.from(mal.visto[1]?.bytes ?? []).toString('latin1')).toContain('ANTES: MESA 4');
+
+    // La que no ha pasado su prueba, en letra y sin intentarlo.
+    const sinProbar = deMentira();
+    await sinProbar.caminos.mandar({ direccion: '192.168.1.50:9100', anchoMm: 80 }, cambio);
+    expect(sinProbar.visto.map((v) => v.que)).toEqual(['red']);
   });
 
   it('la de oficina, por su controlador; el cajón OPOS solo se abre', async () => {

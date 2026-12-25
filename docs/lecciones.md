@@ -1788,3 +1788,7 @@
 385. **Un servicio al azar encuentra lo que nadie prueba.** Juntar una mesa con un pase fuera no estaba en ninguna lista. **Hacer cosas al azar y después repasar las cuentas** (cada plato una vez en papel, nada cobrado dos
      veces) da con lo que falta entre dos pantallas que por separado van bien (0216).
 386. **«No hay datos» puede ser «ha fallado».** Doce pantallas se quedaban cargando y una decía «La carta está vacía», y no lo estaba. **Una pantalla sin datos mira si hubo un fallo antes de decir nada** (0216).
+387. **Un tope puesto en dos sitios se cambia en los dos.** La función dejaba probar una comanda mil veces y la tabla solo admitía veinte: al intento 21 fallaba la cola entera, y con ella los tickets. La prueba daba
+     nueve vueltas y pasaba. **Al subir un límite se busca quién más lo comprueba**, y la prueba llega más allá del de antes (0218).
+388. **Lo que una impresora no sabe hacer se dice de otra manera, no se calla.** Tachar pide dibujar, y dibujar puede fallar. **El papel lleva siempre lo que se lee en cualquiera** y, aparte, cómo se dibuja: así lo
+     imprime también una caja sin actualizar (0218).

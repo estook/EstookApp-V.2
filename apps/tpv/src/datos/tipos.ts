@@ -731,6 +731,21 @@ export interface PlatoEnCocina {
   readonly cambioDe?: string | null;
   readonly cambiadoA?: string | null;
   readonly cambioPor?: string | null;
+  /** Lo de antes de un plato por salir (0218). Una API de antes no lo dice. */
+  readonly notaDeAntes?: string | null;
+  readonly paseDeAntes?: number | null;
+  /** En el cambiado por otro del mismo sitio: el nuevo, que enseña el de antes tachado en su fila. */
+  readonly enSuLugar?: string | null;
+}
+
+/** La franja de lo que cambió después de mandar (0218). */
+export interface AvisoDeCambio {
+  readonly que: 'cambio' | 'alergia' | 'mesa';
+  readonly en: string;
+  /** Los segundos que hacía cuando lo dijo Estook: el primer minuto, la tarjeta late. */
+  readonly hace: number;
+  readonly quien: string | null;
+  readonly alergias: readonly string[];
 }
 
 export interface TarjetaDeCocina {
@@ -748,6 +763,11 @@ export interface TarjetaDeCocina {
   readonly cocinaLlamaEn: string | null;
   /** La alergia de la mesa (0117): la franja roja. */
   readonly alergias?: readonly string[];
+  /** Lo que cambió con algo por salir (0218), con lo de antes. Una API de antes no lo dice. */
+  readonly avisos?: readonly AvisoDeCambio[];
+  readonly mesaDeAntes?: readonly string[];
+  readonly notaDeAntes?: string | null;
+  readonly alergiasQuitadas?: readonly string[];
   readonly estado: 'en_marcha' | 'esperando' | 'fuera';
   readonly anulada: string | null;
   /**

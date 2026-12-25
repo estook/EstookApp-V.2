@@ -1454,6 +1454,8 @@ export {
   elTicketEnPapel,
   esPapelCompuesto,
   importeEnElPapel,
+  elCambioEnPapel,
+  elSitioSinMesa,
   laComandaEnPapel,
   laCuentaEnPapel,
   laCajaEnPapel,
@@ -1461,6 +1463,9 @@ export {
 } from './impresion.ts';
 export type {
   Alineacion,
+  ElCambioQueSeImprime,
+  LoQueCambio,
+  LoQueSeDibuja,
   ElJustificanteQueSeImprime,
   ElTicketQueSeImprime,
   ImpuestoDelTicket,

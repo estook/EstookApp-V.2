@@ -34,6 +34,30 @@ export type Alineacion = 'izquierda' | 'centro' | 'derecha';
 /** «doble» es el doble de alto y de ancho; «grande», el triple: la mesa en la comanda. */
 export type TamanoDeLetra = 'normal' | 'doble' | 'grande';
 
+/**
+ * **Lo que sale en lugar de un texto cuando el papel va dibujado** (0218). Las impresoras no tachan en
+ * modo letra: la pieza lleva escrito lo que se lee en cualquiera («ANTES: poco hecho»), que es lo que
+ * imprime también una caja sin actualizar, y aquí, lo mismo tachado para la que sabe dibujar.
+ *
+ *   · `texto`           con las primeras letras tachadas, o todas; `banda`, en negro de lado a lado
+ *   · `cambio_de_mesa`  el sitio de antes tachado, una flecha y el nuevo, tan grandes como quepan
+ */
+export type LoQueSeDibuja =
+  | {
+      readonly tipo: 'texto';
+      readonly texto: string;
+      readonly alinear?: Alineacion;
+      /** «media» solo existe dibujada: algo más que la normal. */
+      readonly tamano?: TamanoDeLetra | 'media';
+      readonly negrita?: boolean;
+      readonly negativo?: boolean;
+      readonly banda?: boolean;
+      readonly tachado?: 'entero' | number;
+      /** Letras de margen a la izquierda, para lo que cuelga de un plato. */
+      readonly margen?: number;
+    }
+  | { readonly tipo: 'cambio_de_mesa'; readonly de: string; readonly a: string };
+
 export type PiezaDelPapel =
   | {
       readonly tipo: 'texto';
@@ -43,6 +67,8 @@ export type PiezaDelPapel =
       readonly negrita?: boolean;
       /** Letras blancas sobre negro: lo único que salta a la vista en papel (la alergia). */
       readonly negativo?: boolean;
+      /** Dibujado, sale esto en su lugar; nulo, no sale nada (ya lo dice la pieza de al lado). */
+      readonly siSeDibuja?: LoQueSeDibuja | null;
     }
   /** Un nombre a la izquierda y su importe a la derecha, en la misma línea. */
   | {
@@ -85,8 +111,8 @@ const CORTAR: PiezaDelPapel = { tipo: 'cortar' };
 // ═══ La comanda ═════════════════════════════════════════════════════════════════
 
 /** Por qué sale este papel en cocina o en la barra. */
-/** `cambio` (0132): el plato nuevo de un plato cambiado, con «En lugar de» lo de antes. */
-export type QueSaleEnLaComanda = 'nueva' | 'marcha' | 'anulado' | 'vuelve' | 'cambio';
+/** Lo que cambia (la nota, otro plato, la mesa…) no es una comanda: `elCambioEnPapel` (0218). */
+export type QueSaleEnLaComanda = 'nueva' | 'marcha' | 'anulado' | 'vuelve';
 
 export interface LineaDeLaComanda {
   readonly cantidad: number;
@@ -122,7 +148,7 @@ export interface LaComandaQueSeImprime {
   /** Lo de llevar programado (0121): «21:30», en la hora del local. */
   readonly paraLas?: string | null;
   readonly pases: readonly PaseDeLaComanda[];
-  /** Por qué se anula o por qué vuelve; en un cambio, lo que había antes («1 Croquetas»). */
+  /** Por qué se anula o por qué vuelve. */
   readonly motivo: string | null;
   /** Quién lo quita y quién lo aprueba, en lo anulado. */
   readonly quien: string | null;
@@ -136,7 +162,6 @@ const TITULO: Record<QueSaleEnLaComanda, string | null> = {
   marcha: null,
   anulado: 'ANULADO',
   vuelve: 'VUELVE',
-  cambio: 'CAMBIO',
 };
 
 function nombreDeLaAlergia(a: Alergeno): string {
@@ -220,16 +245,246 @@ export function laComandaEnPapel(c: LaComandaQueSeImprime): PapelCompuesto {
 
   if (c.motivo !== null && c.motivo.trim() !== '') {
     piezas.push(RAYA);
-    // En un cambio, lo de antes, bien grande: es lo que el cocinero tiene que dejar de hacer.
-    if (c.que === 'cambio') {
-      piezas.push(texto(`EN LUGAR DE: ${c.motivo.trim()}`, { tamano: 'doble', negrita: true }));
-    } else {
-      piezas.push(texto(`Motivo: ${c.motivo.trim()}`));
-    }
+    piezas.push(texto(`Motivo: ${c.motivo.trim()}`));
   }
   if (c.quien !== null && c.quien.trim() !== '') piezas.push(texto(c.quien.trim()));
   piezas.push(RAYA);
   piezas.push(texto(`Estook TPV · ${c.aparato}`, { alinear: 'centro' }));
+  piezas.push(CORTAR);
+  return papel(piezas);
+}
+
+// ═══ Lo que cambia después de mandar (0218) ══════════════════════════════════════════
+
+/** Lo que cambió, para su papel. Cada uno lleva solo lo suyo, no la comanda entera. */
+export type LoQueCambio =
+  /** La nota, el pase o los dos, de un plato. */
+  | {
+      readonly que: 'en_el_plato';
+      readonly cantidad: number;
+      readonly nombre: string;
+      readonly opciones: readonly string[];
+      readonly nota?: { readonly antes: string | null; readonly ahora: string | null };
+      readonly pase?: { readonly antes: number; readonly ahora: number };
+    }
+  /** Un plato por otro: `antes`, «1 Croquetas». */
+  | {
+      readonly que: 'un_plato_por_otro';
+      readonly antes: string;
+      readonly ahora: LineaDeLaComanda;
+      readonly alergias: readonly Alergeno[];
+    }
+  /** Una alergia dicha después de pedir, con los platos por salir que la llevan. */
+  | {
+      readonly que: 'alergia';
+      readonly nuevas: readonly Alergeno[];
+      readonly platos: readonly {
+        readonly cantidad: number;
+        readonly nombre: string;
+        readonly lleva: readonly Alergeno[];
+      }[];
+    }
+  /** Una alergia que se quita: se dijo por error. */
+  | {
+      readonly que: 'alergia_quitada';
+      readonly quitadas: readonly Alergeno[];
+      readonly quedan: readonly Alergeno[];
+    }
+  | {
+      readonly que: 'nota_de_la_mesa';
+      readonly antes: string | null;
+      readonly ahora: string | null;
+    }
+  /** La mesa que cambia de sitio, o lo de una que se junta a otra: «Mesa 4», «Mesa 7». */
+  | { readonly que: 'mesa'; readonly antes: string; readonly ahora: string };
+
+export interface ElCambioQueSeImprime {
+  readonly sitio: 'cocina' | 'barra';
+  readonly hora: string;
+  readonly mesa: string;
+  readonly cambio: LoQueCambio;
+  /** Cuántas veces ha cambiado ya eso mismo, con esta. A la segunda se dice, para saber cuál vale. */
+  readonly vez: number;
+  readonly quien: string | null;
+  readonly aparato: string;
+}
+
+/** «1.º», «2.º»… y «Postre», como en la maqueta de los cambios. */
+function elPaseEnOrdinal(numero: number): string {
+  return elNombreDelPase(numero) === 'Postre' ? 'Postre' : `${String(numero)}.º`;
+}
+
+/** «Mesa 4» → «4»; «Mesa Terraza 12» → «Terraza 12»; «Barra · Ana» se queda igual. */
+export function elSitioSinMesa(titulo: string): string {
+  const sinMesa = titulo.replace(/^mesa\s+/i, '').trim();
+  return sinMesa === '' ? titulo : sinMesa;
+}
+
+/** Un texto, como se dibuja. */
+function dibujado(
+  suTexto: string,
+  como: Omit<Extract<LoQueSeDibuja, { tipo: 'texto' }>, 'tipo' | 'texto'>,
+): LoQueSeDibuja {
+  return { tipo: 'texto', texto: suTexto, ...como };
+}
+
+/** Una nota que cambia: la de antes tachada y la nueva en grande. */
+function laNotaQueCambia(antes: string | null, ahora: string | null): PiezaDelPapel[] {
+  const nueva = ahora === null || ahora.trim() === '' ? 'sin nota' : ahora.trim();
+  return [
+    ...(antes === null || antes.trim() === ''
+      ? []
+      : [
+          texto(`ANTES: ${antes.trim()}`, {
+            siSeDibuja: dibujado(antes.trim(), { tamano: 'media', tachado: 'entero', margen: 1 }),
+          }),
+        ]),
+    texto(`AHORA: ${nueva}`, {
+      tamano: 'doble',
+      negrita: true,
+      siSeDibuja: dibujado(`» ${nueva}`, { tamano: 'doble', negrita: true }),
+    }),
+  ];
+}
+
+/**
+ * **El papel de un cambio** (0218; la maqueta `los-cambios-en-cocina.html`): lo de antes tachado, lo
+ * nuevo en grande y solo lo que cambia. **Va siempre en la versión 1**: una caja sin actualizar lo
+ * imprime en letra, con «ANTES» y «AHORA», y no se pierde ninguno.
+ */
+export function elCambioEnPapel(c: ElCambioQueSeImprime): PapelCompuesto {
+  const { cambio } = c;
+  const otraVez = c.vez > 1 ? `${String(c.vez)}.º ` : '';
+  const titulo =
+    cambio.que === 'alergia'
+      ? 'ALERGIA NUEVA'
+      : `${otraVez}${cambio.que === 'mesa' ? 'CAMBIO DE MESA' : 'CAMBIO'}`;
+  const cabeza = c.sitio === 'cocina' ? 'COCINA' : 'BARRA';
+  const enNegro = (t: string): PiezaDelPapel =>
+    texto(t, {
+      tamano: 'doble',
+      negrita: true,
+      negativo: true,
+      siSeDibuja: dibujado(t, { tamano: 'doble', negrita: true, negativo: true, banda: true }),
+    });
+  const plato = (cantidad: number, nombre: string) =>
+    texto(`${String(cantidad)} ${nombre}`, { tamano: 'doble', negrita: true });
+  const opcion = (o: string) =>
+    texto(`  + ${o}`, {
+      negrita: true,
+      siSeDibuja: dibujado(`+ ${o}`, { tamano: 'media', margen: 1 }),
+    });
+  const lleva = (cuales: readonly Alergeno[]) => {
+    const t = `LLEVA ${cuales.map(nombreDeLaAlergia).join(', ')}`;
+    return texto(`  ${t}`, {
+      negrita: true,
+      siSeDibuja: dibujado(t, { tamano: 'media', negrita: true, margen: 1 }),
+    });
+  };
+
+  const piezas: PiezaDelPapel[] = [
+    texto(
+      `${cabeza} · ${c.hora}${cambio.que === 'alergia' && c.vez > 1 ? ` · ${String(c.vez)}.º cambio de alergia` : ''}`,
+      { negrita: true },
+    ),
+    enNegro(titulo),
+  ];
+  if (cambio.que === 'mesa') {
+    const de = elSitioSinMesa(cambio.antes).toUpperCase();
+    const a = elSitioSinMesa(cambio.ahora).toUpperCase();
+    piezas.push(
+      texto(`ANTES: ${cambio.antes.toUpperCase()}`, {
+        tamano: 'doble',
+        siSeDibuja: { tipo: 'cambio_de_mesa', de, a },
+      }),
+      texto(`AHORA: ${cambio.ahora.toUpperCase()}`, {
+        tamano: 'grande',
+        negrita: true,
+        siSeDibuja: null,
+      }),
+    );
+  } else {
+    piezas.push(texto(c.mesa.toUpperCase(), { tamano: 'grande', negrita: true }), RAYA);
+  }
+  switch (cambio.que) {
+    case 'en_el_plato':
+      piezas.push(plato(cambio.cantidad, cambio.nombre));
+      piezas.push(...cambio.opciones.map(opcion));
+      if (cambio.pase !== undefined) {
+        const de = elPaseEnOrdinal(cambio.pase.antes);
+        const a = elPaseEnOrdinal(cambio.pase.ahora);
+        piezas.push(
+          texto(`ANTES: ${de}`, {
+            siSeDibuja: dibujado(`${de} → ${a}`, {
+              tamano: 'doble',
+              negrita: true,
+              tachado: de.length,
+            }),
+          }),
+          texto(`AHORA: ${a}`, { tamano: 'doble', negrita: true, siSeDibuja: null }),
+        );
+      }
+      if (cambio.nota !== undefined) {
+        piezas.push(...laNotaQueCambia(cambio.nota.antes, cambio.nota.ahora));
+      }
+      break;
+    case 'un_plato_por_otro': {
+      const { ahora } = cambio;
+      const peso = ahora.pesoGramos === null ? '' : ` · ${String(ahora.pesoGramos)} g`;
+      const nuevo = `${String(ahora.cantidad)} ${ahora.nombre}${peso}`;
+      piezas.push(
+        texto(`ANTES: ${cambio.antes}`, {
+          tamano: 'doble',
+          siSeDibuja: dibujado(cambio.antes, { tamano: 'doble', tachado: 'entero' }),
+        }),
+        texto(`AHORA: ${nuevo}`, {
+          tamano: 'doble',
+          negrita: true,
+          siSeDibuja: dibujado(nuevo, { tamano: 'doble', negrita: true }),
+        }),
+        ...ahora.opciones.map(opcion),
+      );
+      if (ahora.nota !== null && ahora.nota.trim() !== '') {
+        const nota = `» ${ahora.nota.trim()}`;
+        piezas.push(
+          texto(`  ${nota}`, {
+            negrita: true,
+            siSeDibuja: dibujado(nota, { tamano: 'media', negrita: true, margen: 1 }),
+          }),
+        );
+      }
+      const suyas = cambio.alergias.filter((a) => ahora.alergenos.includes(a));
+      if (suyas.length > 0) piezas.push(lleva(suyas));
+      break;
+    }
+    case 'alergia':
+      piezas.push(enNegro(cambio.nuevas.map(nombreDeLaAlergia).join(', ')));
+      if (cambio.platos.length > 0) piezas.push({ tipo: 'hueco', lineas: 1 });
+      for (const p of cambio.platos) piezas.push(plato(p.cantidad, p.nombre), lleva(p.lleva));
+      break;
+    case 'alergia_quitada':
+      piezas.push(
+        texto('ALERGIA EN LA MESA'),
+        ...laNotaQueCambia(
+          cambio.quitadas.map(nombreDeLaAlergia).join(', '),
+          cambio.quedan.length === 0
+            ? 'sin alergias'
+            : cambio.quedan.map(nombreDeLaAlergia).join(', '),
+        ),
+      );
+      break;
+    case 'nota_de_la_mesa':
+      piezas.push(
+        texto(c.sitio === 'cocina' ? 'NOTA PARA COCINA' : 'NOTA DE LA MESA'),
+        ...laNotaQueCambia(cambio.antes, cambio.ahora),
+      );
+      break;
+    case 'mesa':
+      break;
+  }
+  piezas.push(RAYA);
+  const pie = [c.quien, c.aparato].filter((t): t is string => t !== null && t.trim() !== '');
+  piezas.push(texto(pie.join(' · '), { alinear: 'centro' }));
   piezas.push(CORTAR);
   return papel(piezas);
 }

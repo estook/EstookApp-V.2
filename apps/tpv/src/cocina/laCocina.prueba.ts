@@ -7,7 +7,10 @@ import {
   losAcabados,
   loQueSuena,
   loServidoPorLaSala,
-  losCambios,
+  losAvisos,
+  losQueSeVen,
+  loQueHabiaAntes,
+  elTituloConLoDeAntes,
   separarLoProgramado,
 } from './laCocina.ts';
 
@@ -215,20 +218,6 @@ describe('lo servido por la sala y lo cambiado (0132)', () => {
     expect(loServidoPorLaSala(t, ahora + 5 * 60_000)).toBeNull();
   });
 
-  it('«CAMBIO · Ana»: lo de antes y lo nuevo, mientras no salga', () => {
-    const t = conPlatos([
-      plato('Croquetas', { anulado: true, cambiadoA: 'Bravas', cambioPor: 'Ana' }),
-      plato('Bravas', { cambioDe: '1 Croquetas' }),
-    ]);
-    expect(losCambios(t)).toEqual([
-      { id: 'Bravas', texto: '1 Croquetas → 1 Bravas', quien: 'Ana' },
-    ]);
-    const salida = conPlatos([
-      plato('Bravas', { cambioDe: '1 Croquetas', salioEn: '2026-11-06T21:57:00Z' }),
-    ]);
-    expect(losCambios(salida)).toEqual([]);
-  });
-
   it('un plato cambiado suena como lo anulado: fuerte, que hay que mirarlo', () => {
     const antes = pantalla([conPlatos([plato('Croquetas')])]);
     const ahoraPantalla = pantalla([
@@ -238,5 +227,81 @@ describe('lo servido por la sala y lo cambiado (0132)', () => {
       ]),
     ]);
     expect(loQueSuena(antes, ahoraPantalla)).toBe('aviso');
+  });
+});
+
+describe('lo que cambia después de mandar (0218)', () => {
+  const EN = '2026-12-25T13:07:00Z';
+  const aviso = (cambios: Partial<NonNullable<TarjetaDeCocina['avisos']>[number]> = {}) => ({
+    que: 'cambio' as const,
+    en: EN,
+    hace: 5,
+    quien: 'Lucía',
+    alergias: [],
+    ...cambios,
+  });
+
+  it('un cambio suena una vez, aunque su franja se vaya y vuelva', () => {
+    const oidos = new Set<string>();
+    const sin = pantalla([tarjeta('1')]);
+    const con = pantalla([tarjeta('1', { avisos: [aviso()] })]);
+    expect(loQueSuena(sin, con, oidos)).toBe('aviso');
+    expect(loQueSuena(con, con, oidos)).toBeNull();
+    // Se tacha el plato y se destacha: el mismo cambio, que ya sonó.
+    expect(loQueSuena(sin, con, oidos)).toBeNull();
+    // Cambia otra vez: suena otra vez.
+    const otro = pantalla([tarjeta('1', { avisos: [aviso({ en: '2026-12-25T13:09:00Z' })] })]);
+    expect(loQueSuena(con, otro, oidos)).toBe('aviso');
+  });
+
+  it('al encender no suena lo que ya estaba, y después tampoco', () => {
+    const oidos = new Set<string>();
+    const con = pantalla([tarjeta('1', { avisos: [aviso()] })]);
+    expect(loQueSuena(undefined, con, oidos)).toBeNull();
+    expect(loQueSuena(con, con, oidos)).toBeNull();
+  });
+
+  it('late un minuto desde que Estook lo dijo, y sin internet no', () => {
+    const t = tarjeta('1', { avisos: [aviso({ hace: 10 })] });
+    const leido = 1_000_000;
+    expect(losAvisos(t, leido, leido)[0]?.reciente).toBe(true);
+    expect(losAvisos(t, leido, leido + 49_000)[0]?.reciente).toBe(true);
+    expect(losAvisos(t, leido, leido + 50_000)[0]?.reciente).toBe(false);
+    expect(losAvisos(t, null, leido)[0]?.reciente).toBe(false);
+    // Acabada o anulada, sin franja.
+    expect(losAvisos({ ...t, estado: 'fuera' }, leido, leido)).toEqual([]);
+    expect(losAvisos({ ...t, anulada: 'se fueron' }, leido, leido)).toEqual([]);
+    // Una API de antes no lo dice.
+    expect(losAvisos(tarjeta('1'), leido, leido)).toEqual([]);
+  });
+
+  it('«Mesa 4 → 7», con nombres largos y desde la barra', () => {
+    const de = (titulo: string, ...mesaDeAntes: string[]) =>
+      elTituloConLoDeAntes(tarjeta('1', { titulo, mesaDeAntes }));
+    expect(de('Mesa 7', 'Mesa 4')).toEqual({ delante: 'Mesa', antes: ['4'], ahora: '7' });
+    expect(de('Mesa Terraza 12', 'Mesa 4', 'Mesa 5')).toEqual({
+      delante: 'Mesa',
+      antes: ['4', '5'],
+      ahora: 'Terraza 12',
+    });
+    expect(de('Mesa 7', 'Barra · Ana')).toEqual({
+      delante: '',
+      antes: ['Barra · Ana'],
+      ahora: 'Mesa 7',
+    });
+    expect(de('Mesa 7')).toEqual({ delante: '', antes: [], ahora: 'Mesa 7' });
+    // De ida y vuelta: está donde estaba.
+    expect(de('Mesa 4', 'Mesa 4').antes).toEqual([]);
+  });
+
+  it('un plato por otro, en una sola fila', () => {
+    const croquetas = plato('Croquetas', { anulado: true, enSuLugar: 'Bravas' });
+    const bravas = plato('Bravas', { cambioDe: '1 Croquetas' });
+    expect(losQueSeVen([croquetas, bravas]).map((p) => p.id)).toEqual(['Bravas']);
+    expect(loQueHabiaAntes(bravas)).toBe('Croquetas');
+    expect(loQueHabiaAntes({ ...bravas, cantidad: 2 })).toBe('1 Croquetas');
+    expect(loQueHabiaAntes({ ...bravas, salioEn: EN })).toBeNull();
+    // Lo quitado de verdad sí se ve, con su «ANULADO».
+    expect(losQueSeVen([plato('Pan', { anulado: true })])).toHaveLength(1);
   });
 });

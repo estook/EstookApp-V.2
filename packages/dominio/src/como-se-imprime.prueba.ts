@@ -33,6 +33,8 @@ describe('cómo se le habla a cada impresora (0179)', () => {
     ).toEqual({
       idioma: 'star_grafico',
       letras: 'imagen',
+      // Lo que sacó bien la línea dibujada de su prueba sabe imágenes: puede tachar (0218).
+      imagenes: true,
       tabla: '1252',
       cajon: { patilla: '5', sensor: 'abierto_bajo' },
       huella: { mac: '00:11:62:ab:cd:ef', usb: { vid: '0519', pid: '0003', serie: null } },

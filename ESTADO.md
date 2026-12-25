@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 25 de diciembre de 2026 · **En `main` y en producción, todo hasta la #334: 187 migraciones y la API** (25-dic). **La caja para Windows 1.13.0, publicada.** Por fusionar, las bebidas a la barra (#335).
+Última actualización: 25 de diciembre de 2026 · **En `main` y en producción, todo hasta la #335: 187 migraciones y la API** (25-dic). **La caja para Windows 1.13.0, publicada.** Por fusionar, los cambios en la cocina, con la 0188 y la caja 1.14.0.
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -16,9 +16,11 @@
 - **Las cuentas finas** ([0213](docs/decisiones/0213-las-cuentas-finas.md), [#331](https://github.com/estook/EstookApp-V.2/pull/331)) y **el ticket, nada más cobrar** ([0214](docs/decisiones/0214-el-ticket-nada-mas-cobrar.md), [#332](https://github.com/estook/EstookApp-V.2/pull/332)), **en producción** desde el 24-dic, con la 0185 y la API. El ticket no se ha probado con Verifacti ni con una impresora de verdad.
 - **«Mandar a cocina» y «Marchar», al momento** ([0215](docs/decisiones/0215-mandar-y-marchar-al-momento.md), [#333](https://github.com/estook/EstookApp-V.2/pull/333)), **en producción** desde el 24-dic. Falta que Richi la pruebe.
 - **La parte 4, Un servicio de verdad, hecha** ([su informe](docs/auditorias/auditoria-2026-12-24-parte-4-un-servicio-de-verdad.md), [0216](docs/decisiones/0216-un-servicio-de-verdad.md)) y **en producción** ([#334](https://github.com/estook/EstookApp-V.2/pull/334), la 0186, la 0187, la API y la caja 1.13.0). Falta probarla con aparatos.
-- **Lo que decidió Richi de la parte 4** ([0217](docs/decisiones/0217-lo-que-decidio-richi-de-la-parte-4.md)): las bebidas de Uber y Glovo a la barra y «Mesa 6: 1 cosa sin subir», en la [#335](https://github.com/estook/EstookApp-V.2/pull/335), **sin fusionar**; sin migración, con la API. **Los cambios en la cocina (A y B), con [su maqueta](docs/maquetas/los-cambios-en-cocina.html) por aprobar**: hasta su sí no se programa. «Servido» al momento (D), no se hace.
+- **Las bebidas de Uber y Glovo a la barra** ([0217](docs/decisiones/0217-lo-que-decidio-richi-de-la-parte-4.md), [#335](https://github.com/estook/EstookApp-V.2/pull/335)), **en producción** desde el 25-dic, con la API. Falta que Richi la pruebe.
+- **Los cambios llegan a la cocina** (la A y la B de la 0217; [0218](docs/decisiones/0218-los-cambios-llegan-a-la-cocina.md)), **hecho y sin fusionar**, [#336](https://github.com/estook/EstookApp-V.2/pull/336): migración 0188, API y caja 1.14.0. **Conviene ponerla pronto**: arregla que una impresora apagada más de veinte minutos deje sin imprimir a todas las de esa caja. No se ha probado con una impresora de verdad.
 - **La segunda revisión, con el plugin Claude Security**: hechos el servidor y la base de datos, en modo rápido. La [0209](docs/decisiones/0209-la-misma-regla-en-todas-las-puertas.md) (#326) y la [0210](docs/decisiones/0210-quien-fue-y-topes-que-no-dependen-de-la-direccion.md) (#327), en producción. La [0211](docs/decisiones/0211-la-caja-de-centro-con-permiso.md) (#328), la caja de centro con permiso, también, con la 0183 y la API. **La caja 1.12.0, publicada** el 24-dic.
 - **Lo que queda de esa revisión**: los informes y lo que está sin arreglar, solo en la carpeta privada. De la base (23-dic), nada crítico; cinco cosas por arreglar, los números 14 y 25 a 28, que decide Richi. Faltan las apps, con su sí por lo que gasta.
+- **Apuntado por Richi el 25-dic, por mirar**: al pagar por separado (dos personas), el ticket no dice qué se ha consumido. Ver si es así, si la ley lo exige y qué se propone. Va en la parte 5, punto 5.1.
 - Un fallo de seguridad sin arreglar no se escribe aquí: va en `C:\Users\rixy-\estook-auditoria-privada`, y **lo que haya apuntado se lee al empezar**.
 
 **Lo que hay que saber al tocar algo:**
@@ -32,7 +34,7 @@
 
 |             |                                                                                                                                                                   |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`main`**  | Todo fusionado hasta la **#334** (24-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                                   |
+| **`main`**  | Todo fusionado hasta la **#335** (25-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                                   |
 | **Base**    | Supabase, **187 de 187** migraciones (25-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                                 |
 | **API**     | Con todo lo de `main`: conoce los 473 comandos (25-dic)                                                                                                           |
 | **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar             |
@@ -46,8 +48,8 @@
 
 **Ahora:**
 
-1. **Los cambios en la cocina**: mirar [la maqueta](docs/maquetas/los-cambios-en-cocina.html) y decir sí o qué cambia.
-   - **Las bebidas a la barra**: fusionar la [#335](https://github.com/estook/EstookApp-V.2/pull/335), desplegar la API y probar [la 106](docs/pasos/pasos-de-las-bebidas-a-la-barra.md).
+1. **Los cambios en la cocina**: fusionar, migrar la 0188, desplegar la API, publicar la caja 1.14.0 y probar ([la 107](docs/pasos/pasos-de-los-cambios-en-la-cocina.md)).
+   - **Las bebidas a la barra**, ya en producción: probar [la 106](docs/pasos/pasos-de-las-bebidas-a-la-barra.md), paso 4.
    - **Lo del 24-dic**, ya en producción: probar [la 104](docs/pasos/pasos-de-mandar-al-momento.md), del apartado 4 en adelante, y [la 105](docs/pasos/pasos-de-un-servicio-de-verdad.md), del 5 en adelante.
    - **Las cuentas finas y el ticket nada más cobrar**, ya en producción: probar [la 102](docs/pasos/pasos-de-las-cuentas-finas.md) y [la 103](docs/pasos/pasos-del-ticket-nada-mas-cobrar.md). **Y decir sí o no** a restar lo devuelto con tarjeta al comparar con el datáfono.
    - **Las cifras cuadran**, ya en producción: probar [la 101](docs/pasos/pasos-de-las-cifras-cuadran.md), paso 4.
@@ -90,6 +92,6 @@
 
 ## 3 · El siguiente paso
 
-**Los cambios en la cocina**, en cuanto Richi apruebe la maqueta ([0217](docs/decisiones/0217-lo-que-decidio-richi-de-la-parte-4.md)). Después, **la 1 de [el camino](docs/MAPA-de-modulos.md)**: la auditoría a fondo, parte 5, Legal, caídas y código ([su lista](docs/auditorias/la-auditoria-a-fondo.md)); Richi dijo que sí el 25-dic, en su propio chat. De la seguridad queda lo que salió en la base (con su sí) y pasar el plugin a las apps. Tras las seis partes, el APPCC.
+**La 1 de [el camino](docs/MAPA-de-modulos.md)**: la auditoría a fondo, parte 5, Legal, caídas y código ([su lista](docs/auditorias/la-auditoria-a-fondo.md)), en su propia rama, que sale de la de los cambios en la cocina (Richi, 25-dic). No se empieza la parte 6. De la seguridad queda lo que salió en la base (con su sí) y pasar el plugin a las apps. Tras las seis partes, el APPCC.
 
-**Lo que decidió la IA por su cuenta**: en las bebidas a la barra, en la [0217](docs/decisiones/0217-lo-que-decidio-richi-de-la-parte-4.md), apartado 5; en un servicio de verdad, en la [0216](docs/decisiones/0216-un-servicio-de-verdad.md), apartado 4; en mandar y marchar al momento, en la [0215](docs/decisiones/0215-mandar-y-marchar-al-momento.md), apartado 7; en el ticket nada más cobrar, en la [0214](docs/decisiones/0214-el-ticket-nada-mas-cobrar.md), apartado 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en los cambios en la cocina, en la [0218](docs/decisiones/0218-los-cambios-llegan-a-la-cocina.md), apartado 6; en las bebidas a la barra, en la [0217](docs/decisiones/0217-lo-que-decidio-richi-de-la-parte-4.md), apartado 5; en un servicio de verdad, en la [0216](docs/decisiones/0216-un-servicio-de-verdad.md), apartado 4; en mandar y marchar al momento, en la [0215](docs/decisiones/0215-mandar-y-marchar-al-momento.md), apartado 7; en el ticket nada más cobrar, en la [0214](docs/decisiones/0214-el-ticket-nada-mas-cobrar.md), apartado 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

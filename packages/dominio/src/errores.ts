@@ -805,6 +805,18 @@ export const ERRORES = {
 
 export type CodigoDeError = keyof typeof ERRORES;
 
+/**
+ * **Estook no responde** (0219): hay internet, pero la base o el servidor están caídos. Es el mismo código
+ * que quedarse sin conexión, porque se hace lo mismo —el TPV sigue solo y sube lo suyo al volver—, y dice
+ * la verdad: no es el wifi del local.
+ */
+export const ESTOOK_NO_RESPONDE: ErrorDeEstook = {
+  ...ERRORES.sin_conexion,
+  quePasa: 'Estook no responde.',
+  queSePuedeHacer:
+    'No es tu internet. Lo que has escrito sigue en la pantalla: prueba en un minuto.',
+};
+
 export function errorDeEstook(codigo: CodigoDeError): ErrorDeEstook {
   return ERRORES[codigo];
 }

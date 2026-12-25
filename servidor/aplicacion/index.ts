@@ -22,3 +22,4 @@ export {
   hayAvisadorDeFallos,
   ponerElAvisadorDeFallos,
 } from '../infraestructura/fallos.ts';
+export { laBaseNoContesta } from '../infraestructura/la-base-no-contesta.ts';

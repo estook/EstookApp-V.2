@@ -41,6 +41,8 @@ export interface FilaDelRegistro {
   readonly pausas: string;
   readonly trabajado: string;
   readonly desde: string;
+  /** Si no lo fichó la persona: quién lo apuntó y por qué. Nulo si lo fichó ella (0219). */
+  readonly aMano: { readonly quien: string; readonly motivo: string } | null;
   readonly correccion: CorreccionEnElRegistro | null;
 }
 
@@ -62,6 +64,32 @@ export interface DatosDelRegistro {
   readonly pausaCuenta: boolean;
 }
 
+/** Su nombre, y debajo lo que se corrigió o quién lo apuntó por ella. */
+function laPersona(f: FilaDelRegistro): string | { readonly html: string } {
+  const aMano =
+    f.aMano === null
+      ? null
+      : {
+          marca: 'A mano',
+          dice: `Lo apuntó ${f.aMano.quien} · ${f.aMano.motivo}`,
+        };
+  const corregido =
+    f.correccion === null
+      ? null
+      : {
+          marca:
+            f.correccion.veces === 1
+              ? 'Corregido'
+              : `Corregido ${String(f.correccion.veces)} veces`,
+          dice: `Antes: ${f.correccion.original} · ${f.correccion.motivo} · ${f.correccion.quienYCuando}`,
+        };
+  const lo = [aMano, corregido].filter((x) => x !== null);
+  if (lo.length === 0) return f.persona;
+  return {
+    html: `${escapar(f.persona)} ${lo.map((x) => unaMarca(x.marca)).join(' ')}${lo.map((x) => `<small>${escapar(x.dice)}</small>`).join('')}`,
+  };
+}
+
 export function documentoDelRegistro(datos: DatosDelRegistro): string {
   const fichajes =
     datos.filas.length === 0
@@ -77,11 +105,7 @@ export function documentoDelRegistro(datos: DatosDelRegistro): string {
             { titulo: 'Desde' },
           ],
           datos.filas.map((f) => [
-            f.correccion === null
-              ? f.persona
-              : {
-                  html: `${escapar(f.persona)} ${unaMarca(f.correccion.veces === 1 ? 'Corregido' : `Corregido ${String(f.correccion.veces)} veces`)}<small>Antes: ${escapar(f.correccion.original)} · ${escapar(f.correccion.motivo)} · ${escapar(f.correccion.quienYCuando)}</small>`,
-                },
+            laPersona(f),
             f.fecha,
             f.entrada,
             f.salida,
@@ -108,7 +132,7 @@ export function documentoDelRegistro(datos: DatosDelRegistro): string {
     fichajes,
     totales,
     unaNota(
-      `La hora la pone el servidor, no el aparato. Una corrección no borra el fichaje: se ve cómo era antes, quién lo cambió y por qué. Las pausas de descanso ${datos.pausaCuenta ? 'cuentan' : 'no cuentan'} como trabajo en este local. Se guarda cuatro años (Estatuto de los Trabajadores, art. 34.9).`,
+      `La hora la pone el servidor, no el aparato; si no había internet, la del aparato, y se dice. Lo que alguien apuntó por otra persona lleva su nombre y el motivo. Una corrección no borra el fichaje: se ve cómo era antes, quién lo cambió y por qué. Las pausas de descanso ${datos.pausaCuenta ? 'cuentan' : 'no cuentan'} como trabajo en este local. Se guarda cuatro años (Estatuto de los Trabajadores, art. 34.9).`,
     ),
     `<div class="aviso"><strong>Huella de la hoja de cálculo de este periodo</strong> (SHA-256). Si la hoja cambia, deja de cuadrar:<br><span class="huella">${escapar(datos.huella)}</span></div>`,
   ].join('');

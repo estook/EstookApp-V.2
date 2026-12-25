@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/browser';
 import type { Entorno } from './entorno.ts';
 import { nuevaSesionId } from './correlacion.ts';
+import { sinDatosPersonales } from './sin-datos-personales.ts';
 
 /**
  * Sentry (M0), detras de nuestra propia puerta.
@@ -20,6 +21,62 @@ export interface OpcionesDeObservabilidad {
   readonly sesion_id?: string;
 }
 
+/** Lo que se mira de un error antes de mandarlo. */
+interface LoQueSeManda {
+  message?: string;
+  user?: { id?: string | number };
+  request?: { url?: string };
+  exception?: { values?: { value?: string }[] };
+  breadcrumbs?: { message?: string; data?: Record<string, unknown> }[];
+}
+
+/** Una dirección sin lo que va detrás de la «?»: ahí viaja lo que alguien busca. */
+const sinLaPregunta = (direccion: string) => direccion.replace(/[?#].*$/, '');
+
+/**
+ * **El error, sin nada de nadie** (0219): sin la dirección IP, sin correos, teléfonos ni documentos en
+ * los textos, y las direcciones sin lo que se buscaba. De quién era, solo su identificador.
+ */
+export function sinLoDeNadie<T extends LoQueSeManda>(evento: T): T {
+  const id = evento.user?.id;
+  return {
+    ...evento,
+    user: { ...(id === undefined ? {} : { id }), ip_address: null },
+    ...(evento.message === undefined ? {} : { message: sinDatosPersonales(evento.message) }),
+    ...(evento.request?.url === undefined
+      ? {}
+      : { request: { url: sinLaPregunta(evento.request.url) } }),
+    ...(evento.exception?.values === undefined
+      ? {}
+      : {
+          exception: {
+            ...evento.exception,
+            values: evento.exception.values.map((v) =>
+              v.value === undefined ? v : { ...v, value: sinDatosPersonales(v.value) },
+            ),
+          },
+        }),
+    ...(evento.breadcrumbs === undefined
+      ? {}
+      : {
+          breadcrumbs: evento.breadcrumbs.map((miga) => ({
+            ...miga,
+            ...(miga.message === undefined ? {} : { message: sinDatosPersonales(miga.message) }),
+            ...(miga.data === undefined
+              ? {}
+              : {
+                  data: Object.fromEntries(
+                    Object.entries(miga.data).map(([clave, valor]) => [
+                      clave,
+                      typeof valor === 'string' ? sinDatosPersonales(sinLaPregunta(valor)) : valor,
+                    ]),
+                  ),
+                }),
+          })),
+        }),
+  };
+}
+
 export function arrancarObservabilidad(opciones: OpcionesDeObservabilidad): string {
   const sesion_id = opciones.sesion_id ?? nuevaSesionId();
 
@@ -37,6 +94,9 @@ export function arrancarObservabilidad(opciones: OpcionesDeObservabilidad): stri
     // nada que ellos no tengan encendido: si algun dia hace falta medir tiempos,
     // se enciende alli y se anade aqui `tracesSampleRate`.
     sendDefaultPii: false,
+    // Y ni la dirección IP ni lo que alguien haya escrito (0219): esta versión de Sentry apunta la IP
+    // aunque lo de arriba esté apagado, si no se le dice que no.
+    beforeSend: (evento) => sinLoDeNadie(evento),
   });
 
   Sentry.setTags({

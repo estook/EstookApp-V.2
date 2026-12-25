@@ -133,6 +133,43 @@ describe('la salud', () => {
     expect(app).toBeDefined();
   });
 
+  /** La base, como contesta el reloj de cada hora; o caída, con lo que dice su librería. */
+  function conLaBase(reloj: 'late' | 'parado' | 'caida') {
+    const { puertos } = puertosDeMentira();
+    const sql = (() =>
+      Promise.resolve([{ reciente: reloj === 'late' }])) as unknown as Contexto['sql'];
+    return crearApi(
+      crearDespachador({
+        ...puertos,
+        enTransaccion: (quien, hacer) =>
+          reloj === 'caida'
+            ? Promise.reject(Object.assign(new Error('caída'), { code: 'CONNECT_TIMEOUT' }))
+            : puertos.enTransaccion(quien, (contexto) => hacer({ ...contexto, sql })),
+      }),
+    );
+  }
+
+  it('entera: en verde solo si la base contesta y el reloj ha latido (0219)', async () => {
+    const mirar = async (como: 'late' | 'parado' | 'caida') => {
+      const respuesta = await conLaBase(como).request('/api/salud/entera');
+      return { estado: respuesta.status, ...((await cuerpoDe(respuesta)).datos as object) };
+    };
+    expect(await mirar('late')).toEqual({ estado: 200, api: true, base: true, reloj: true });
+    expect(await mirar('parado')).toEqual({ estado: 503, api: true, base: true, reloj: false });
+    expect(await mirar('caida')).toEqual({ estado: 503, api: true, base: false, reloj: false });
+  });
+
+  it('con la base caída se dice sin conexión, no un fallo nuestro: el TPV sigue solo (0219)', async () => {
+    const suelta = await conLaBase('caida').request('/api/v1/consultas/mis_locales', {
+      headers: { authorization: 'Bearer uno' },
+    });
+    expect(suelta.status).toBe(503);
+    expect((await cuerpoDe(suelta)).error).toMatchObject({
+      codigo: 'sin_conexion',
+      quePasa: 'Estook no responde.',
+    });
+  });
+
   it('dice si los avisos al móvil están encendidos, sin enseñar ninguna clave (0070)', async () => {
     const { puertos } = puertosDeMentira();
     const app = crearApi(crearDespachador({ ...puertos, movilEncendido: true }));

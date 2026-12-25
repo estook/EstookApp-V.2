@@ -4,6 +4,7 @@ import { CABECERA_CORRELACION, correlacionIdDeEntrada, variable } from '@estook/
 import {
   CONSULTAS_POR_LOTE,
   apuntarUnFallo,
+  laBaseNoContesta,
   hayAvisadorDeFallos,
   type ConsultaDelLote,
   type Despachador,
@@ -238,11 +239,13 @@ export function crearApi(despachador: Despachador) {
    */
   api.onError(async (fallo, c) => {
     const correlacionId = c.get('correlacionId');
+    // La base caída no es un fallo nuestro (0219): el TPV sigue solo, como sin internet.
+    const caida = laBaseNoContesta(fallo);
     await apuntarUnFallo(fallo, {
-      mensaje: 'fallo no previsto en la API',
+      mensaje: caida ? 'la base no contesta' : 'fallo no previsto en la API',
       correlacionId,
     });
-    return respuestaDeError('fallo_nuestro', correlacionId);
+    return respuestaDeError(caida ? 'sin_conexion' : 'fallo_nuestro', correlacionId);
   });
 
   // El tope, después de la cabecera de CORS: el navegador tiene que poder leer el «pesa demasiado».
@@ -271,6 +274,21 @@ export function crearApi(despachador: Despachador) {
       { 'cache-control': 'no-store' },
     ),
   );
+
+  /*
+    **Si Estook funciona entero** (0219), para quien lo vigila desde fuera cada minuto: la API, la base y
+    el reloj de cada hora. `/salud` solo dice que la API está en pie, y con la base caída seguía en verde.
+    Un 503 si algo no va. No enseña nada de nadie.
+  */
+  api.get('/salud/entera', async (c) => {
+    const correlacionId = c.get('correlacionId');
+    const hay = await despachador.comoVaEstook(
+      quienLlama(undefined, correlacionId, c.req.header(CABECERA_DIRECCION)),
+    );
+    return c.json({ datos: { api: true, ...hay } }, hay.base && hay.reloj ? 200 : 503, {
+      'cache-control': 'no-store',
+    });
+  });
 
   api.get('/v:version{[0-9]+}/consultas/:nombre', async (c) => {
     const correlacionId = c.get('correlacionId');

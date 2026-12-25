@@ -267,6 +267,21 @@ describe('el fichaje que falta, apuntado a mano', () => {
     expect(lista.fichajes.some((f) => f.aMano?.quien === 'Rosa')).toBe(true);
   });
 
+  it('y en el registro para la Inspección se ve que no lo fichó ella, quién lo puso y por qué (0219)', async () => {
+    const hoja = losDatos<{ base64: string }>(
+      await api.consultar(rosa, 'registro_de_jornada', {
+        desde: '2026-10-04',
+        hasta: '2026-10-04',
+        formato: 'hoja',
+      }),
+    );
+    const lineas = Buffer.from(hoja.base64, 'base64').toString('utf8').split('\r\n');
+    const suya = lineas.find((l) => l.includes('Fichó en la tablet sin conexión con otro PIN'));
+    expect(suya).toContain(';Apuntado a mano;');
+    expect(suya).toMatch(/;Rosa[^;]*;Fichó en la tablet/);
+    expect(suya).not.toContain('Móvil');
+  });
+
   it('ni encima de otro suyo, ni en el futuro, ni por quien no lleva el equipo', async () => {
     const encima = await api.ejecutar(rosa, 'apuntar_fichaje_que_falta', {
       persona_id: saraId,

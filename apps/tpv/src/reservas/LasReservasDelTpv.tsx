@@ -19,6 +19,7 @@ import { NuevaReserva } from './NuevaReserva.tsx';
 import { LaFichaDelCliente, LasEtiquetas } from './ElCliente.tsx';
 import { EnEspera } from './EnEspera.tsx';
 import { cuantoFalta, laReservaDeLaMesa, minutosHasta, susMesas } from './logica.ts';
+import { elDiaEnLetra, masDias } from './elDia.ts';
 
 /**
  * **«Reservas» en Estook TPV** (la Ampliación 5 · 1, 0153; maqueta, «Reservas en el TPV, a la derecha de
@@ -29,23 +30,6 @@ import { cuantoFalta, laReservaDeLaMesa, minutosHasta, susMesas } from './logica
  * **La 5 · 3**: junto a cada nombre, las etiquetas de su cliente (la alergia, «2 sin venir», VIP, habitual);
  * al tocarla, su ficha; y debajo, **«En espera»**, la lista de quien llega sin reservar.
  */
-
-function masDias(fecha: string, dias: number): string {
-  return new Date(Date.parse(`${fecha}T12:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10);
-}
-
-function elDiaEnLetra(fecha: string, hoy: string): string {
-  const texto = new Date(`${fecha}T12:00:00Z`).toLocaleDateString('es-ES', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  });
-  const dicho = `${texto.charAt(0).toUpperCase()}${texto.slice(1)}`;
-  if (fecha === hoy) return `Hoy, ${texto}`;
-  if (fecha === masDias(hoy, 1)) return `Mañana, ${texto}`;
-  return dicho;
-}
 
 export function LasReservasDelTpv() {
   const [dia, setDia] = useState<string | undefined>(undefined);
@@ -66,7 +50,8 @@ export function LasReservasDelTpv() {
   // En vivo (0171): «llegan en», «tarde» y lo que espera se mueven solos.
   const ahora = usarElReloj();
   const hoy = datos?.hoy ?? '';
-  const elDia = datos?.dia ?? hoy;
+  // El que se ha pedido vale mientras llega: así las flechas no se quedan sin día (0219).
+  const elDia = datos?.dia ?? dia ?? hoy;
   const mesasDelPlano: readonly MesaDelPlano[] = (plano.data?.zonas ?? []).flatMap((z) => z.mesas);
   const ocupada = (r: UnaReserva) =>
     r.mesas.some((m) => mesasDelPlano.find((p) => p.id === m.id)?.cuenta != null);
@@ -122,7 +107,7 @@ export function LasReservasDelTpv() {
         <button
           type="button"
           aria-label="El día de antes"
-          disabled={elDia <= hoy}
+          disabled={hoy === '' || elDia <= hoy}
           onClick={() => {
             setDia(masDias(elDia, -1));
           }}
@@ -142,10 +127,12 @@ export function LasReservasDelTpv() {
         <button
           type="button"
           aria-label="El día siguiente"
+          // Sin saber aún qué día es, no hay día siguiente (0219).
+          disabled={elDia === ''}
           onClick={() => {
             setDia(masDias(elDia, 1));
           }}
-          className="grid size-toque place-items-center rounded-full border border-borde bg-fondo"
+          className="grid size-toque place-items-center rounded-full border border-borde bg-fondo disabled:opacity-35"
         >
           <IconoFlechaDerecha size={18} />
         </button>

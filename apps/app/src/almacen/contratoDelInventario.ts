@@ -1,4 +1,4 @@
-import { NOMBRE_DE_LA_ZONA, esZona } from '@estook/dominio';
+import { NOMBRE_DE_LA_ZONA, celdaDeCsv, esZona } from '@estook/dominio';
 import type { ProductoEnLista } from './contrato.ts';
 
 /**
@@ -319,10 +319,6 @@ export function imprimirLaHoja(
  * lo abre Excel de un doble clic y con los acentos bien.
  */
 export function descargarElValor(datos: ValorDelAlmacen): void {
-  const celda = (valor: string | number | null) => {
-    const texto = valor === null ? '' : String(valor);
-    return /[";\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
-  };
   const euros = (centimos: number | null) =>
     centimos === null ? '' : (centimos / 100).toFixed(2).replace('.', ',');
   const cabecera = ['Producto', 'Zona', 'Categoria', 'Cantidad', 'Unidad', 'Valor en euros'];
@@ -335,7 +331,7 @@ export function descargarElValor(datos: ValorDelAlmacen): void {
     euros(p.valorCentimos),
   ]);
   const csv = [cabecera, ...filas, ['Total', '', '', '', '', euros(datos.totalCentimos)]]
-    .map((fila) => fila.map(celda).join(';'))
+    .map((fila) => fila.map(celdaDeCsv).join(';'))
     .join('\r\n');
   const fichero = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
   const enlace = document.createElement('a');

@@ -6,13 +6,21 @@ import { catalogo } from './catalogo.ts';
 import { reaccionar } from './reacciones.ts';
 import { laFirmaEsDeStripe } from '../infraestructura/stripe.ts';
 import { aplicarElAviso, enNombreDelSistema, porQueNoPasaElPago } from './pago.ts';
-import { esElReloj, latidoDelMovil, latir, type LoQueHizoElReloj } from './reloj.ts';
+import {
+  comoVaElReloj,
+  esElReloj,
+  latidoDelMovil,
+  latir,
+  type ComoVaEstook,
+  type LoQueHizoElReloj,
+} from './reloj.ts';
 import { dejoCorreos, dejoMoviles, mandarLosCorreosDeLosAvisos } from './avisos.ts';
 import { mandarLoDelMovil, type LoQueHizoElMovil } from './al-movil.ts';
 import { darLosToques } from './al-segundo.ts';
 import { mirandoLaCarta, tocarLaCarta } from './la-carta-avisa.ts';
 import { dejoAlgoPorDecir } from './por-decir-a-las-plataformas.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
+import { laBaseNoContesta } from '../infraestructura/la-base-no-contesta.ts';
 import {
   aplicarElAvisoDeVerifacti,
   elSecretoDeLosAvisos,
@@ -277,6 +285,8 @@ export interface Despachador {
    * que `bd:comprobar-api` salga en rojo si se olvidaron: no enseña ninguna clave.
    */
   readonly movilEncendido: boolean;
+  /** Si la base contesta y el reloj de cada hora ha latido (0219). Nunca lanza. */
+  comoVaEstook(quien: QuienLlama): Promise<ComoVaEstook>;
 }
 
 /** Lo que se hizo con un aviso de Stripe. Nulo si la firma no era de Stripe. */
@@ -435,7 +445,10 @@ export function crearDespachador(puertos: Puertos): Despachador {
             mensaje: `fallo no previsto en ${nombre}, dentro de un lote`,
             correlacionId: quien.correlacionId,
           });
-          return { estado: 'fallo', codigo: 'fallo_nuestro' };
+          return {
+            estado: 'fallo',
+            codigo: laBaseNoContesta(fallo) ? 'sin_conexion' : 'fallo_nuestro',
+          };
         }
       };
       const resultados: Resultado[] = new Array<Resultado>(consultas.length);
@@ -758,6 +771,18 @@ export function crearDespachador(puertos: Puertos): Despachador {
     },
 
     // El reloj crea avisos de la campana: sus toques, con lo suyo ya guardado.
+    async comoVaEstook(quien) {
+      try {
+        return await puertos.enTransaccion(quien, (contexto) => comoVaElReloj(contexto));
+      } catch (fallo) {
+        await apuntarUnFallo(fallo, {
+          mensaje: 'Estook no va entero: la base no contesta',
+          correlacionId: quien.correlacionId,
+        });
+        return { base: false, reloj: false };
+      }
+    },
+
     async latir(quien, secreto) {
       return conLosToques(quien, () =>
         puertos.enTransaccion(quien, (contexto) => latir(contexto, secreto)),

@@ -76,7 +76,7 @@ beforeAll(async () => {
   );
   clave = claveDeLaFoto(local, productoId, 'miniatura', 'webp', new Date(ahora));
   await base.bd.query(
-    `update estook.producto set foto_clave = $2, miniatura_clave = $2 where id = $1`,
+    `update estook.producto set foto_clave = $2, miniatura_clave = $2, foto_puesta_en = now() where id = $1`,
     [productoId, clave],
   );
 }, 120_000);

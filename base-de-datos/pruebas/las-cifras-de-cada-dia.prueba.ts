@@ -177,6 +177,8 @@ describe('quién las ve y quién las hace', () => {
 
   it('el reloj deja hechos los días cerrados de cada local, y la segunda vez no tiene nada que hacer', async () => {
     await bar.comoDuena(`delete from estook.cifra_del_dia`);
+    // Los de ejemplo no se guardan: este, para la prueba, es un cliente.
+    await bar.comoDuena(`update estook.local set es_ejemplo = false where id = $1`, [bar.local]);
     const pasar = () =>
       bar.api.porDentro(null, (c) => enNombreDelSistema(c, () => guardarLasCifrasDeCadaDia(c, 60)));
     expect(await pasar()).toBeGreaterThan(0);
@@ -188,6 +190,7 @@ describe('quién las ve y quién las hace', () => {
     // El reloj de la base va en el día de verdad, y el del bar, unos días por delante.
     expect(hechas?.hasta).toBe(ayer);
     expect(await cambiados(ayer)).toBe(0);
+    expect(await pasar()).toBe(0);
     await cuadra('hechas por el reloj');
   });
 

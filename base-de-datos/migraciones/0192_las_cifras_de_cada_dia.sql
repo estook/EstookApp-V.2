@@ -291,5 +291,24 @@ create trigger local_cambia_sus_dias after update on estook.local
   when ((old.zona_horaria, old.hora_de_corte) is distinct from (new.zona_horaria, new.hora_de_corte))
   execute function estook.el_reloj_del_local_cambia_sus_dias();
 
-revoke all on function estook.apuntar_que_cambia(uuid, timestamptz) from public;
-revoke all on function facturacion.apuntar_los_dias_de(uuid) from public;
+-- Nadie de fuera las llama: solo la API, y las que son de un aviso, ni eso (las llama su tabla).
+revoke all on function
+  estook.apuntar_que_cambia(uuid, timestamptz),
+  estook.la_cuenta_cambia_su_dia(),
+  estook.lo_de_una_cuenta_cambia_su_dia(),
+  estook.el_cierre_cambia_su_dia(),
+  estook.los_platos_del_cierre_cambian_su_dia(),
+  estook.el_reloj_del_local_cambia_sus_dias(),
+  facturacion.apuntar_los_dias_de(uuid),
+  facturacion.un_documento_cambia_su_dia()
+  from public;
+grant execute on function
+  estook.apuntar_que_cambia(uuid, timestamptz),
+  estook.la_cuenta_cambia_su_dia(),
+  estook.lo_de_una_cuenta_cambia_su_dia(),
+  estook.el_cierre_cambia_su_dia(),
+  estook.los_platos_del_cierre_cambian_su_dia(),
+  estook.el_reloj_del_local_cambia_sus_dias(),
+  facturacion.apuntar_los_dias_de(uuid),
+  facturacion.un_documento_cambia_su_dia()
+  to estook_api;

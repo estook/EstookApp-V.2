@@ -23,10 +23,8 @@ export async function guardarLasCifrasDeCadaDia(
            q.persona_id::text as persona_id
       from estook.local l
      cross join lateral (
-       select m.persona_id from estook.membresia m
-        where m.organizacion_id = l.organizacion_id and m.revocada_en is null
-          and estook.nivel_de_permiso(m.persona_id, l.id, 'dato.ventas') <> 'sin_acceso'
-        limit 1
+       -- El sistema no lee los puestos de nadie: quién ve las ventas lo dice la base, como en los avisos.
+       select r.persona_id from estook.quien_recibe(l.id, array['dato.ventas']) r limit 1
      ) q
      where l.activo and not l.es_ejemplo
        -- Lo que le falta a cada uno, por su índice. El día de hoy no cuenta: se hace al mirarlo.

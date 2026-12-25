@@ -236,7 +236,7 @@ export const quienSoy = consulta<Record<string, never>, QuienSoy>({
     // organizacion cae en impago, la aplicacion se entera en la peticion
     // siguiente y no cuando vuelva a entrar. «Cambiar el rol de alguien surte
     // efecto en la peticion siguiente» (Auditoria, Parte 8).
-    const destino = await decidirDestino(sql, sesion);
+    const destino = await decidirDestino(contexto, sesion);
 
     // **La sesión se pone al día si se ha quedado atrás** (0048). Quien entra sin
     // pagar abre la sesión sin local —va a elegir su plan—, y al pagar la decisión

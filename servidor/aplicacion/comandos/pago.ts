@@ -21,6 +21,7 @@ import {
   hoyEnMadrid,
   laAppPublica,
   laSuscripcionDe,
+  olvidarElDescuentoDePrueba,
   losPagos,
   volverDeLaPausa,
   type FilaDeSuscripcion,
@@ -79,6 +80,22 @@ function tieneStripe(
   return fila.stripeSuscripcion !== null && fila.stripeModo === modo;
 }
 
+/** Lo que deja una suscripción de prueba y no vale para la de verdad (0222). */
+const SIN_LO_DE_PRUEBA = {
+  estado: 'pendiente_de_pago',
+  plan: null,
+  intervalo: null,
+  locales_pagados: null,
+  prueba_hasta: null,
+  periodo_hasta: null,
+  cancela_al_acabar: false,
+  impago: false,
+  tarjeta: null,
+  pausa_empezo: null,
+  vuelve_a_plan: null,
+  vuelve_a_intervalo: null,
+} as const;
+
 // ── Empezar a pagar ──────────────────────────────────────────────────────────
 
 export const entradaEmpezarAPagar = z
@@ -123,6 +140,11 @@ export const empezarAPagar = comando<z.infer<typeof entradaEmpezarAPagar>, { url
       });
     }
 
+    // Con la clave de prueba puesta otra vez, quien paga de verdad no pasa a una de prueba (0222).
+    if (pagos.modo === 'prueba' && fila.stripeModo === 'real' && fila.stripeSuscripcion !== null) {
+      throw new FalloDeAplicacion('pago_no_disponible');
+    }
+
     noSiEsProximamente(entrada.plan, null);
     const catalogo = await elCatalogo(contexto);
     const locales = Math.max(1, fila.localesActivos, entrada.locales ?? 1);
@@ -133,6 +155,8 @@ export const empezarAPagar = comando<z.infer<typeof entradaEmpezarAPagar>, { url
 
     // El cliente de Stripe, uno por organización y modo.
     let cliente = fila.stripeModo === pagos.modo ? fila.stripeCliente : null;
+    // Lo que pagó con la tarjeta de prueba no cuenta (0222): empieza de cero, con sus días gratis.
+    const desdeCero = fila.conTarjetaDePrueba;
     if (cliente === null) {
       const quien = await contexto.sql<{ correo: string; organizacion: string }[]>`
         select p.correo, o.nombre as organizacion
@@ -148,13 +172,19 @@ export const empezarAPagar = comando<z.infer<typeof entradaEmpezarAPagar>, { url
       await cambiarLaSuscripcion(
         contexto,
         organizacionId,
-        { stripe_cliente: nuevo, stripe_modo: pagos.modo, stripe_suscripcion: null },
+        {
+          stripe_cliente: nuevo,
+          stripe_modo: pagos.modo,
+          stripe_suscripcion: null,
+          ...(desdeCero ? SIN_LO_DE_PRUEBA : {}),
+        },
         `persona:${contexto.personaId ?? ''}`,
-        'el cliente de Stripe',
+        desdeCero ? 'lo de antes era con una tarjeta de prueba' : 'el cliente de Stripe',
       );
+      if (desdeCero) await olvidarElDescuentoDePrueba(contexto, organizacionId);
     }
 
-    const primeraVez = fila.stripeSuscripcion === null;
+    const primeraVez = fila.stripeSuscripcion === null || desdeCero;
     const diasDePrueba = primeraVez ? fila.diasDePrueba : null;
     // El descuento del código con que llegó (0076): la primera vez y en el pago
     // mensual. Sin prueba, va en esta página; con prueba, se pone al acabarla.
@@ -230,7 +260,7 @@ export const volverDelPago = comando<z.infer<typeof entradaVolverDelPago>, { com
       'vuelve de pagar',
     );
     // Y la sesión, a su local: entró sin él, porque sin pagar no había a dónde ir.
-    const destino = await decidirDestino(contexto.sql, contexto.sesion);
+    const destino = await decidirDestino(contexto, contexto.sesion);
     if (destino.organizacionId === organizacionId) {
       await guardarContexto(contexto, destino.organizacionId, destino.localId);
     }

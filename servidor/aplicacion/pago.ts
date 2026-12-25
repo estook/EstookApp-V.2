@@ -128,6 +128,19 @@ export interface FilaDeSuscripcion {
   /** En Pausa, el plan y el intervalo a los que vuelve. */
   readonly vuelveAPlan: CodigoDePlan | null;
   readonly vuelveAIntervalo: Intervalo | null;
+  /** Pagó con una tarjeta de prueba y el cobro ya es de verdad (0222). */
+  readonly conTarjetaDePrueba: boolean;
+}
+
+/**
+ * Si su suscripción es de prueba y la clave puesta, la de verdad (0222): Stripe no la conoce ni la va a
+ * cobrar nunca. Sin esto, esa cuenta se quedaba al día para siempre sin pagar.
+ */
+export function pagoConTarjetaDePrueba(
+  contexto: Pick<Contexto, 'pagos'>,
+  suya: { readonly modo: string | null; readonly suscripcion: string | null },
+): boolean {
+  return contexto.pagos?.modo === 'real' && suya.modo === 'prueba' && suya.suscripcion !== null;
 }
 
 /** La lee quien ve la organización (la política de la 0018). */
@@ -191,6 +204,10 @@ export async function laSuscripcionDe(
     pausaEmpezo: f.pausa_empezo as FechaOperativa | null,
     vuelveAPlan: f.vuelve_a_plan as CodigoDePlan | null,
     vuelveAIntervalo: f.vuelve_a_intervalo as Intervalo | null,
+    conTarjetaDePrueba: pagoConTarjetaDePrueba(contexto, {
+      modo: f.stripe_modo,
+      suscripcion: f.stripe_suscripcion,
+    }),
   };
 }
 
@@ -203,6 +220,7 @@ export function paraElDominio(f: FilaDeSuscripcion): LaSuscripcion {
     deLaCasa: f.deLaCasa,
     esEjemplo: f.esEjemplo,
     conStripe: f.stripeSuscripcion !== null,
+    conTarjetaDePrueba: f.conTarjetaDePrueba,
   };
 }
 
@@ -483,6 +501,20 @@ export async function elDescuentoDe(
   });
 }
 
+/** El descuento que se gastó en un cobro de prueba no se gastó (0222): vuelve a valer. */
+export async function olvidarElDescuentoDePrueba(
+  contexto: Contexto,
+  organizacionId: string,
+): Promise<void> {
+  await enNombreDelSistema(
+    contexto,
+    () => contexto.sql`
+      update plataforma.llegada set descuento_puesto_en = null
+       where organizacion_id = ${organizacionId}::uuid
+    `,
+  );
+}
+
 /**
  * Con prueba, el descuento se pone **cuando Stripe avisa de que la prueba acaba**:
  * así cae en el primer cobro de verdad y no en la factura de cero euros del principio,
@@ -559,8 +591,9 @@ async function laLlevaOtraSuscripcion(
   );
   const fila = filas[0];
   const suya = fila?.stripe_suscripcion ?? null;
-  if (fila === undefined || suya === null || suya === s.id || fila.stripe_modo !== modo)
-    return false;
+  if (fila === undefined || suya === null || suya === s.id) return false;
+  // Quien paga de verdad no pasa a una de prueba, aunque se haya vuelto a la clave de prueba (0222).
+  if (fila.stripe_modo !== modo) return fila.stripe_modo === 'real';
   const estaViva = SIGUE_VIVA.includes(elEstadoDeStripe(s.estadoDeStripe));
   if (!estaViva) return true;
   if (!SIGUE_VIVA.includes(fila.estado as EstadoDeSuscripcion)) return false;

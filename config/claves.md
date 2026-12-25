@@ -211,7 +211,9 @@ puesta el 25-sep. El pago se hace en la página de Stripe, así que no hace falt
 publicable; y los productos, los precios y el aviso (webhook) los crea el código, que
 guarda el secreto del aviso donde solo llega la API. **La real (`sk_live_`) se pone en
 cuanto esté probado con la de prueba** (Richi, 25-dic, 0220), con la cuenta de Stripe
-activada: la pone él, en el mismo secreto, y nunca por el chat. El secreto del reloj
+activada: la pone él, en el mismo secreto, y nunca por el chat ([sus pasos](../docs/pasos/pasos-de-stripe-de-verdad.md)).
+Para comprobarlo hay otra, `STRIPE_CLAVE_DE_PRUEBA`, **solo en `.env.local`** y solo de prueba
+(`sk_test_`, de un entorno de prueba aparte): la lee `.\estook.cmd stripe:probar` (0222). El secreto del reloj
 tampoco se pone a mano: lo genera la migración `0047` en el Vault de Supabase.
 
 Pendientes: la API unificada del TPV para M18 y el acceso OAuth de Google Business

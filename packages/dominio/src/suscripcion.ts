@@ -47,6 +47,11 @@ export interface LaSuscripcion {
   readonly esEjemplo: boolean;
   /** Si Stripe lleva esta cuenta. Una prueba sin Stripe es de antes de la 0048. */
   readonly conStripe: boolean;
+  /**
+   * Pagó con una tarjeta de prueba y el cobro ya es de verdad (0222): eso no es pagar, así que elige
+   * plan otra vez. Al revés no pasa: quien paga de verdad está al día aunque se vuelva a la de prueba.
+   */
+  readonly conTarjetaDePrueba: boolean;
 }
 
 export interface LaCuentaAhora {
@@ -61,6 +66,7 @@ const UN_DIA = 86_400_000;
  * Cómo está la cuenta ahora.
  *
  *   · **De la casa** (`ikatz`, los ejemplos): al día, siempre.
+ *   · **Pagada con una tarjeta de prueba**, con el cobro de verdad puesto: sin pagar (0222).
  *   · **Pausa**: solo lectura, aunque el cobro esté al día (es lo que se paga).
  *   · **Impago**: los siete primeros días se trabaja con el aviso; del octavo, solo
  *     lectura. No hace falta que el reloj lo cambie: lo cuenta la hora.
@@ -74,6 +80,7 @@ export function comoEstaLaCuenta(
   hoy: FechaOperativa,
 ): LaCuentaAhora {
   if (s.deLaCasa || s.esEjemplo) return { como: 'al_dia', diasQuedan: null };
+  if (s.conTarjetaDePrueba) return { como: 'sin_pagar', diasQuedan: null };
 
   switch (s.estado) {
     case 'activa':
@@ -229,7 +236,8 @@ export function elCorreoDeHoy(
   hoy: FechaOperativa,
 ): CorreoDeLaCuenta | null {
   const { suscripcion: s, nombre } = cuenta;
-  if (s.deLaCasa || s.esEjemplo) return null;
+  // Con una tarjeta de prueba no hay nada que cobrar, así que no se le escribe (0222).
+  if (s.deLaCasa || s.esEjemplo || s.conTarjetaDePrueba) return null;
   const ahoraEsta = comoEstaLaCuenta(s, ahora, hoy);
 
   if (s.estado === 'impago' && ahoraEsta.como === 'impago') {

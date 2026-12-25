@@ -38,6 +38,7 @@ import {
   elCatalogo,
   enNombreDelSistema,
   hoyEnMadrid,
+  pagoConTarjetaDePrueba,
   volverDeLaPausa,
 } from './pago.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
@@ -110,7 +111,7 @@ function laHoraEnMadrid(ahora: Date): number {
  * **A quién se le avisa**: a las cuentas que pagan o están en prueba, y a las de la
  * casa. Ni a los ejemplos ni a quien está en impago o en solo lectura (R2).
  */
-function seLeAvisa(cuenta: Cuenta, ahora: Date, hoy: FechaOperativa): boolean {
+function seLeAvisa(contexto: Contexto, cuenta: Cuenta, hoy: FechaOperativa): boolean {
   const como = comoEstaLaCuenta(
     {
       estado: cuenta.estado as EstadoDeSuscripcion,
@@ -120,8 +121,12 @@ function seLeAvisa(cuenta: Cuenta, ahora: Date, hoy: FechaOperativa): boolean {
       deLaCasa: cuenta.de_la_casa,
       esEjemplo: cuenta.es_ejemplo,
       conStripe: cuenta.stripe_suscripcion !== null,
+      conTarjetaDePrueba: pagoConTarjetaDePrueba(contexto, {
+        modo: cuenta.stripe_modo,
+        suscripcion: cuenta.stripe_suscripcion,
+      }),
     },
-    ahora,
+    contexto.ahora,
     hoy,
   ).como;
   return !cuenta.es_ejemplo && (como === 'al_dia' || como === 'prueba');
@@ -253,7 +258,7 @@ export async function latir(
         programarLoDelMovil(
           contexto,
           cuentas
-            .filter((c) => seLeAvisa(c, contexto.ahora, hoy))
+            .filter((c) => seLeAvisa(contexto, c, hoy))
             .map((c) => ({ organizacionId: c.organizacion_id })),
         ),
       )) ?? 0;
@@ -312,7 +317,7 @@ export async function latir(
     await sinPararElReloj(contexto, 'revisar los datos con Fogón', () =>
       revisarDeNoche(
         contexto,
-        cuentas.filter((c) => seLeAvisa(c, contexto.ahora, hoy)).map((c) => c.organizacion_id),
+        cuentas.filter((c) => seLeAvisa(contexto, c, hoy)).map((c) => c.organizacion_id),
         laHoraEnMadrid(contexto.ahora),
       ),
     );
@@ -321,7 +326,7 @@ export async function latir(
     await sinPararElReloj(contexto, 'traducir las cartas', () =>
       traducirLasCartas(
         contexto,
-        cuentas.filter((c) => seLeAvisa(c, contexto.ahora, hoy)).map((c) => c.organizacion_id),
+        cuentas.filter((c) => seLeAvisa(contexto, c, hoy)).map((c) => c.organizacion_id),
       ),
     );
 
@@ -430,8 +435,12 @@ async function elDiario(
       deLaCasa: cuenta.de_la_casa,
       esEjemplo: cuenta.es_ejemplo,
       conStripe: cuenta.stripe_suscripcion !== null,
+      conTarjetaDePrueba: pagoConTarjetaDePrueba(contexto, {
+        modo: cuenta.stripe_modo,
+        suscripcion: cuenta.stripe_suscripcion,
+      }),
     };
-    if (seLeAvisa(cuenta, contexto.ahora, hoy)) {
+    if (seLeAvisa(contexto, cuenta, hoy)) {
       queSeAvisan.push({ organizacionId: cuenta.organizacion_id });
     }
 

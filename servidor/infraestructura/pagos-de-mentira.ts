@@ -84,6 +84,7 @@ export interface PagosDeMentira extends Pagos {
 export function pagosDeMentira(
   raiz: string,
   reloj: () => number = () => Date.now(),
+  modo: 'prueba' | 'real' = 'prueba',
 ): PagosDeMentira {
   const sesiones = new Map<string, DatosDelPago>();
   const suscripciones = new Map<string, SuscripcionGuardada>();
@@ -126,7 +127,7 @@ export function pagosDeMentira(
   const clavePorPrecio = (precio: string) => precio.replace(/^price_/, '');
 
   return {
-    modo: 'prueba',
+    modo,
 
     enganchar(entregarAqui) {
       entregar = entregarAqui;

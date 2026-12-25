@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- El informe final (25-dic), en [su informe](auditorias/auditoria-2026-12-25-parte-6-el-informe-final.md): el orden de la lista de pruebas, y sacar de ESTADO lo de probar y lo de decidir para que cada cosa esté en una sola lista.
 - Stripe, listo para encender (25-dic), en la [0222](decisiones/0222-stripe-listo-para-encender.md), apartado 6: que quien pagó de prueba elija plan otra vez, que nadie se quede fuera al volver atrás y comprobarlo en un entorno de prueba aparte.
 - El código que sobra y la cuenta de cada uno (25-dic), en la [0221](decisiones/0221-el-codigo-que-sobra-y-la-cuenta-de-cada-uno.md), apartado 6: cuántos PIN fallados hacen esperar y cuánto, cuándo se avisa, la frase del aparato, el correo «Pon tu contraseña de Estook» y que a un igual no se le cambie la foto.
 - El ticket a partes, el aviso y las licencias (25-dic), en la [0220](decisiones/0220-el-ticket-a-partes-el-aviso-y-las-licencias.md), apartado 7: que lo consumido salga también a cuenta y en el resto, cómo se llama en la barra y para llevar, preguntar a la web para saber qué falla y nombrar a Open Food Facts.

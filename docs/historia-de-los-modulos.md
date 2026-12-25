@@ -3900,6 +3900,10 @@ _25 de diciembre de 2026._ **La D de la parte 5 y lo que quedaba de seguridad en
 
 _25 de diciembre de 2026._ **El paso de la clave de prueba a la real** ([0222](decisiones/0222-stripe-listo-para-encender.md), con la API). Quien pagó con una tarjeta de prueba elige plan otra vez en vez de quedarse gratis para siempre, y quien paga de verdad sigue dentro aunque haya que volver atrás. `stripe:probar` recorre la vida entera de una cuenta contra el Stripe de prueba de verdad. **Falta pasarla**: necesita una clave que pone Richi.
 
+### La auditoría a fondo · Parte 6 · El informe final
+
+_25 de diciembre de 2026._ **La última** ([el informe](auditorias/auditoria-2026-12-25-parte-6-el-informe-final.md), solo documentos). Ochenta fallos arreglados en las seis partes, y los trece importantes, vueltos a mirar con su prueba en verde. **Todavía no se puede vender**: la gestión es la que está más cerca, y al TPV con facturación le queda algo en diez de las once condiciones. Lo de probar y lo de decidir, en dos listas únicas. Y un coste que no se había medido: con el repositorio en privado, las comprobaciones de GitHub costarían unos 100 € al mes al ritmo de diciembre.
+
 ### La auditoría a fondo · Parte 5 · Legal, caídas y código
 
 _25 de diciembre de 2026._ **La copia de seguridad no servía para volver a abrir** ([0219](decisiones/0219-legal-caidas-y-codigo.md), [el informe](auditorias/auditoria-2026-12-25-parte-5-legal-caidas-y-codigo.md), con la API). Guardaba los datos sin los permisos; ahora se ensaya entera cada semana. Si se cae Estook y no internet, el TPV sigue solo; hay una dirección que dice si todo va, para que avise Sentry; ningún servicio de fuera hace esperar sin límite; y el registro para la Inspección dice quién apuntó cada fichaje a mano.

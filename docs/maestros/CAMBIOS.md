@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 25 de diciembre, con Stripe que cobra al momento y lo que decidió Richi** ([0223](../decisiones/0223-stripe-cobra-al-momento.md) y [0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md), **decidido por Richi**), sin cambiar de versión: el **Manifiesto** (32) dice el horario del soporte, igual en todos los planes, cuándo se cobra una diferencia y que habrá un plan solo de gestión; el **Plan**, las fichas del Centro de control (M24), del plan de gestión (M33) y de medir después de la mudanza (M34); y la **Arquitectura** (13), con qué se ha comprobado Stripe.
+
 **El 25 de diciembre, con Stripe listo para encender** ([0222](../decisiones/0222-stripe-listo-para-encender.md)): la **Arquitectura** (13) dice cuándo se pone la clave real y con qué se comprueba.
 
 **El 25 de diciembre, con el código que sobra y la cuenta de cada uno** ([0221](../decisiones/0221-el-codigo-que-sobra-y-la-cuenta-de-cada-uno.md)): la **Arquitectura** (2) dice React Router 7. Lo que dicen los Roles sobre quién lleva a quién se cumple ahora también con la foto y entre dos empresas.

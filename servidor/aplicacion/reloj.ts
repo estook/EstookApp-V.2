@@ -33,9 +33,7 @@ import { avisarDeLosIntentosFallidos } from './los-intentos-fallidos.ts';
 import { correoDeLaCuenta } from './correos.ts';
 import { losQueLlevanDemasiado } from './emitir.ts';
 import {
-  aplicarLoDeStripe,
-  conStripe,
-  elCatalogo,
+  cambiarLoQueSePaga,
   enNombreDelSistema,
   hoyEnMadrid,
   pagoConTarjetaDePrueba,
@@ -531,35 +529,21 @@ async function elDiario(
       plan !== null &&
       plan !== 'pausa' &&
       (cuenta.estado === 'activa' || cuenta.estado === 'prueba') &&
-      cuenta.locales_activos > 0 &&
-      cuenta.locales_activos !== cuenta.locales_pagados;
+      // **Solo sube** (0142): quien pagó tres locales y aún no ha creado los tres no ve bajar la cuota
+      // de noche. Baja cuando lo pide quien paga.
+      cuenta.locales_activos > (cuenta.locales_pagados ?? 0);
     if (cobraEsto) {
       const idDeStripe = cuenta.stripe_suscripcion ?? '';
       try {
-        const catalogo = await elCatalogo(contexto);
         // El precio cambia solo si se cruza el de grupo, desde tres locales (0160).
         const otroPrecio =
           claveDelPrecio(plan, intervalo, cuenta.locales_activos) !==
           claveDelPrecio(plan, intervalo, cuenta.locales_pagados ?? 1);
-        const actual = await conStripe(contexto, () => pagos.leerSuscripcion(idDeStripe));
-        const nueva = await conStripe(contexto, () =>
-          pagos.cambiarSuscripcion(idDeStripe, {
-            linea: actual.linea,
-            cantidad: cuenta.locales_activos,
-            ...(otroPrecio
-              ? {
-                  precio:
-                    catalogo.precios[claveDelPrecio(plan, intervalo, cuenta.locales_activos)] ?? '',
-                  iva: catalogo.iva,
-                }
-              : {}),
-          }),
-        );
-        await aplicarLoDeStripe(
+        await cambiarLoQueSePaga(
           contexto,
           cuenta.organizacion_id,
-          nueva,
-          pagos.modo,
+          idDeStripe,
+          { plan, intervalo, locales: cuenta.locales_activos, conSuPrecio: !otroPrecio },
           'reloj',
           'los locales, cuadrados',
         );

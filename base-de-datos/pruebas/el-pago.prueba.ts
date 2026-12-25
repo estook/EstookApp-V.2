@@ -252,6 +252,32 @@ describe('los avisos de Stripe', () => {
     expect(vieja.firmaValida).toBe(false);
   });
 
+  it('uno de una cuenta que ya no existe se contesta bien, y Stripe no lo repite (0223)', async () => {
+    const para = 'se-fue@correo-de-prueba.com';
+    const token = await cuentaNueva(para, 'Bar Que Se Borró');
+    await pagar(token);
+    const { organizacion_id: org } = await suscripcionDe(para);
+    const [suya] = await comoDuena<{ id: string }>(
+      `select stripe_suscripcion as id from estook.suscripcion where organizacion_id = $1`,
+      [org],
+    );
+    await comoDuena(`delete from estook.suscripcion where organizacion_id = $1`, [org]);
+    const cuerpo = JSON.stringify({
+      id: 'evt_de_quien_se_fue',
+      type: 'customer.subscription.updated',
+      data: { object: { object: 'subscription', id: suya?.id } },
+    });
+    const firma = await firmarComoStripe(
+      cuerpo,
+      SECRETO_DEL_AVISO_DE_MENTIRA,
+      Math.floor(ahora.getTime() / 1000),
+    );
+    expect(await api.despachador.avisoDeStripe(quien(), cuerpo, firma)).toEqual({
+      firmaValida: true,
+      resultado: 'sin_organizacion',
+    });
+  });
+
   it('y el mismo aviso dos veces se aplica una', async () => {
     const cuerpo = JSON.stringify({
       id: 'evt_repetido',
@@ -431,6 +457,125 @@ describe('Esencial y Pay, próximamente (0160)', () => {
   });
 });
 
+describe('lo que toca a un plan anual se cobra hoy (0223)', () => {
+  interface Cuanto {
+    hoy: number;
+    siguiente: { importe: number; dia: string | null } | null;
+    aFavor: number;
+    momento: number;
+  }
+  const cuanto = async (token: string, que: Record<string, string>) =>
+    losDatos<Cuanto | null>(await api.consultar(token, 'cuanto_se_cobra', que));
+  const losCobros = async (org: string) =>
+    (
+      await comoDuena<{ importe: number }>(
+        `select importe from plataforma.cobro where organizacion_id = $1 order by cobrado_en, id`,
+        [org],
+      )
+    ).map((c) => c.importe);
+  const aAnual = { que: 'plan', plan: 'pro', intervalo: 'ano' };
+  /** Los avisos del Stripe de mentira salen un momento después, como los de verdad. */
+  const queLleguen = () => new Promise((listo) => setTimeout(listo, 150));
+
+  it('a anual: se enseña lo que se cobra hoy, y se cobra eso', async () => {
+    const para = 'a-anual@correo-de-prueba.com';
+    const token = await cuentaNueva(para, 'Bar Que Pasa A Anual');
+    await pagar(token);
+    const { organizacion_id: org } = await suscripcionDe(para);
+
+    const antes = await cuanto(token, aAnual);
+    // 759 € menos los 69 € recién pagados, con su IVA.
+    expect(antes).toMatchObject({ hoy: 83_490, siguiente: null, aFavor: 0 });
+    // Mirarlo no cambia nada.
+    expect(await losCobros(org)).toEqual([]);
+
+    losDatos(
+      await api.ejecutar(token, 'cambiar_de_plan', {
+        plan: 'pro',
+        intervalo: 'ano',
+        momento: antes?.momento,
+      }),
+    );
+    await queLleguen();
+    expect(await losCobros(org)).toEqual([83_490]);
+
+    // Un local más, pagando por años: también hoy.
+    const otro = await cuanto(token, { que: 'un_local_mas' });
+    expect(otro).toMatchObject({ hoy: 91_839 });
+    losDatos(await api.ejecutar(token, 'crear_local', { nombre: 'Segundo' }));
+    await queLleguen();
+    expect(await losCobros(org)).toEqual([83_490, 91_839]);
+
+    // Y de vuelta a mensual: hoy nada, y lo que sobra queda a su favor.
+    const aMes = await cuanto(token, { que: 'plan', plan: 'pro', intervalo: 'mes' });
+    expect(aMes?.hoy).toBe(0);
+    expect(aMes?.aFavor).toBeGreaterThan(160_000);
+    losDatos(
+      await api.ejecutar(token, 'cambiar_de_plan', {
+        plan: 'pro',
+        intervalo: 'mes',
+        momento: aMes?.momento,
+      }),
+    );
+    expect(
+      losDatos<{ aFavor: number }>(await api.consultar(token, 'mi_saldo_a_favor')).aFavor,
+    ).toBe(aMes?.aFavor);
+    await queLleguen();
+  });
+
+  it('de mes a mes hoy no se cobra: va en la siguiente factura, y se dice cuánto', async () => {
+    const para = 'mes-a-mes@correo-de-prueba.com';
+    const token = await cuentaNueva(para, 'Bar Mes A Mes');
+    await pagar(token);
+    const uno = await cuanto(token, { que: 'un_local_mas' });
+    expect(uno?.hoy).toBe(0);
+    expect(uno?.siguiente?.importe).toBeGreaterThan(0);
+    expect(uno?.siguiente?.dia).not.toBeNull();
+    // Con los locales que ya se pagan, no hay nada que decir.
+    expect(await cuanto(token, { que: 'solo_estos' })).toBeNull();
+  });
+
+  it('si el banco no lo aprueba, ni cambia el plan ni se crea el local; al pagarlo, sí', async () => {
+    const para = 'banco-que-no@correo-de-prueba.com';
+    const token = await cuentaNueva(para, 'Bar Sin Saldo');
+    await pagar(token);
+    const { organizacion_id: org } = await suscripcionDe(para);
+    pagos.laTarjetaPasa(org, false);
+    expect(
+      elFallo(await api.ejecutar(token, 'cambiar_de_plan', { plan: 'pro', intervalo: 'ano' })),
+    ).toBe('pago_no_pasa');
+    const intervalo = async () =>
+      (
+        await comoDuena<{ intervalo: string }>(
+          `select intervalo from estook.suscripcion where organizacion_id = $1`,
+          [org],
+        )
+      )[0]?.intervalo;
+    expect(await intervalo()).toBe('mes');
+    expect((await suscripcionDe(para)).estado).toBe('activa');
+
+    // Lo paga en «Tarjeta y facturas», y el cambio entra solo con el aviso.
+    await pagos.pagarElCambio(org);
+    expect(await intervalo()).toBe('ano');
+
+    expect(elFallo(await api.ejecutar(token, 'crear_local', { nombre: 'El otro' }))).toBe(
+      'pago_no_pasa',
+    );
+    const [{ n } = { n: 0 }] = await comoDuena<{ n: number }>(
+      `select count(*)::int as n from estook.local where organizacion_id = $1`,
+      [org],
+    );
+    expect(n).toBe(1);
+    expect(await suscripcionDe(para)).toMatchObject({ estado: 'activa', locales_pagados: 1 });
+  });
+
+  it('la cifra solo la ve quien lleva la facturación', async () => {
+    const sara = await api.entrar('sara@ejemplo.estook.com');
+    expect(elFallo(await api.consultar(sara, 'cuanto_se_cobra', aAnual))).toBe('sin_permiso');
+    expect(elFallo(await api.consultar(sara, 'mi_saldo_a_favor'))).toBe('sin_permiso');
+  });
+});
+
 describe('cancelar y reanudar', () => {
   it('se cancela al acabar lo pagado, y se puede deshacer', async () => {
     const para = 'cancela@correo-de-prueba.com';
@@ -525,6 +670,22 @@ describe('el reloj', () => {
     expect(await api.despachador.latir(quien(), null)).toBeNull();
     expect(await api.despachador.latir(quien(), 'otro')).toBeNull();
   });
+
+  it('no baja la cuota de quien pagó locales que aún no ha creado (0142)', async () => {
+    const para = 'tres-y-uno@correo-de-prueba.com';
+    const token = await cuentaNueva(para, 'Grupo Que Va Poco A Poco');
+    await pagar(token, 'pro', 'ano', 3);
+    const antes = ahora;
+    try {
+      // Pasadas las ocho de Madrid, sea la hora que sea.
+      ahora = new Date(Date.now());
+      ahora.setUTCHours(10, 10, 0, 0);
+      expect(await api.despachador.latir(quien(), SECRETO)).toMatchObject({ diario: true });
+      expect((await suscripcionDe(para)).locales_pagados).toBe(3);
+    } finally {
+      ahora = antes;
+    }
+  }, 30_000);
 
   it('antes de las ocho solo late; después, manda el correo del impago una vez al día', async () => {
     const para = 'reloj@correo-de-prueba.com';

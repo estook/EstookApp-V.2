@@ -528,7 +528,7 @@ import {
   yaMeHaLlegado,
 } from './comandos/chat.ts';
 import { publicarLaCarta, quitarLaCarta, subirPaginaDeLaCarta } from './comandos/carta.ts';
-import { miSuscripcion } from './consultas/suscripcion.ts';
+import { cuantoSeCobra, miSaldoAFavor, miSuscripcion } from './consultas/suscripcion.ts';
 import { adminLosClientes, adminUnCliente } from './consultas/clientes.ts';
 import { adminLosVendedores, adminUnVendedor } from './consultas/vendedores.ts';
 import { adminLasVentas } from './consultas/ventas.ts';
@@ -936,6 +936,8 @@ export const catalogo = {
     [miInforme.nombre]: miInforme,
     [miNotaEnGoogle.nombre]: miNotaEnGoogle,
     [miSuscripcion.nombre]: miSuscripcion,
+    [cuantoSeCobra.nombre]: cuantoSeCobra,
+    [miSaldoAFavor.nombre]: miSaldoAFavor,
     // A2 · los clientes, en el admin (migración 0049): la lista y la ficha de cada uno.
     [adminLosClientes.nombre]: adminLosClientes,
     [adminUnCliente.nombre]: adminUnCliente,

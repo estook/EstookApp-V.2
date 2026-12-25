@@ -20,6 +20,7 @@ import {
   IconoFlechaIzquierda,
   IconoLocal,
   IconoLuna,
+  IconoMovil,
   IconoOrganizacion,
   IconoPersona,
   IconoSalir,
@@ -29,7 +30,14 @@ import {
   IconoVer,
   type Icono,
 } from '@estook/iconos';
-import { CORREO_DE_AYUDA, IDIOMAS, NOMBRE_DEL_IDIOMA } from '@estook/dominio';
+import {
+  CORREO_DE_AYUDA,
+  HORARIO_DE_AYUDA,
+  IDIOMAS,
+  NOMBRE_DEL_IDIOMA,
+  TELEFONO_DE_AYUDA,
+  TELEFONO_DE_AYUDA_PARA_LLAMAR,
+} from '@estook/dominio';
 import { puedeEditar } from '@estook/permisos';
 import {
   Aviso,
@@ -499,6 +507,13 @@ function LaSeccion({
                 ¿Dudas? Escríbenos
               </EnlaceComoBoton>
             </Ancla>
+            <EnlaceComoBoton
+              icono={<IconoMovil size={18} />}
+              href={TELEFONO_DE_AYUDA_PARA_LLAMAR}
+              title={TELEFONO_DE_AYUDA}
+            >
+              Llámanos: {TELEFONO_DE_AYUDA}
+            </EnlaceComoBoton>
             <Ancla id="salir">
               <Boton
                 tono="secundario"
@@ -511,6 +526,7 @@ function LaSeccion({
               </Boton>
             </Ancla>
           </div>
+          <p className="mt-e2 text-secundario text-texto-suave">Te atendemos {HORARIO_DE_AYUDA}.</p>
         </>
       )}
 

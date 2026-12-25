@@ -77,4 +77,4 @@
 
 **El sí de Richi a las maquetas** del Centro de control y del plan de gestión, y construirlos: el 1 y el 2 del [camino](docs/MAPA-de-modulos.md). El APPCC, después de las cuatro entregas y del Centro de control y el plan de gestión.
 
-**Lo que decidió la IA por su cuenta**: en el datáfono y el móvil perdido, en la [0226](docs/decisiones/0226-el-datafono-al-cerrar-y-el-movil-perdido.md), apartado 4; en Preparado para crecer, en la [0225](docs/decisiones/0225-preparado-para-crecer.md), apartado 9; en Stripe, en la [0223](docs/decisiones/0223-stripe-cobra-al-momento.md), apartado 7. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en el datáfono y el móvil perdido, en la [0226](docs/decisiones/0226-el-datafono-al-cerrar-y-el-movil-perdido.md), apartado 5; en Preparado para crecer, en la [0225](docs/decisiones/0225-preparado-para-crecer.md), apartado 9; en Stripe, en la [0223](docs/decisiones/0223-stripe-cobra-al-momento.md), apartado 7. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

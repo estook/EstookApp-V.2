@@ -22,7 +22,7 @@ Estook TPV, el almacén y lo demás no cambian. Cambia **cuándo se cobra una di
 
 **Antes de confirmar, la pantalla dice cuánto se cobra hoy**, con el IVA incluido: «Hoy se cobran 834,90 €, IVA incluido». La cifra la calcula Stripe, no Estook, y es la misma que se cobra después: se confirma con el mismo momento que se enseñó. El texto «Se prorratea en la siguiente factura» ya no está.
 
-**Si la tarjeta falla justo en ese cobro**, no cambia nada: sigue con el plan de antes y la pantalla lo dice. Lo mismo si el banco pide confirmar. La factura queda unas 23 horas en «Tarjeta y facturas»; si la paga, el cambio entra solo.
+**Si la tarjeta falla justo en ese cobro**, no cambia nada: sigue con el plan de antes y la pantalla lo dice. Lo mismo si el banco pide confirmar. La factura queda unas 23 horas en «Tarjeta y facturas»; si la paga, el cambio entra solo. Si lo vuelve a intentar, la factura del intento anterior se anula: nunca se pagan las dos.
 
 **El reloj de la noche solo sube locales, nunca baja.** Se encontró mirando lo demás: a quien pagaba tres locales y todavía había creado uno, la noche le bajaba la cuota, en contra de la 0142.
 

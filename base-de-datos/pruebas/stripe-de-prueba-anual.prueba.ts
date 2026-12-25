@@ -75,7 +75,10 @@ describe.skipIf(!HAY_CLAVE)('pagar Estook por años, con el Stripe de prueba', (
   it('si el banco no aprueba el pago, no se crea el local ni cambia nada; al pagarlo, ya está pagado', async () => {
     await v.conLaTarjeta('pm_card_chargeCustomerFail');
     const antes = (await v.losCobros()).length;
-    expect(elFallo(await v.ejecutar('crear_local', { nombre: 'Tercero' }))).toBe('pago_no_pasa');
+    // Dos veces: el segundo intento anula la factura del primero, y nunca se pagan las dos.
+    for (let vez = 0; vez < 2; vez += 1) {
+      expect(elFallo(await v.ejecutar('crear_local', { nombre: 'Tercero' }))).toBe('pago_no_pasa');
+    }
     await v.queLleguenLosAvisos();
     expect(await v.laFila()).toMatchObject({ estado: 'activa', locales_pagados: 2 });
     expect(await v.losCobros()).toHaveLength(antes);

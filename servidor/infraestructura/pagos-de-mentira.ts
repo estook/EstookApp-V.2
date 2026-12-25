@@ -418,6 +418,9 @@ export function pagosDeMentira(
         }
         if (cambios.cantidad !== undefined) linea.quantity = cambios.cantidad;
       };
+      // Un cambio nuevo anula el que esperaba al banco, y su factura: solo se paga uno.
+      esperan.delete(s.id);
+      s.pending_update = null;
       let cobrada: Record<string, unknown> | null = null;
       if (cambios.cobrarHoy === true) {
         const total = elImporte(s, cambios);

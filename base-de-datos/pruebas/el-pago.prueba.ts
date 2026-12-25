@@ -567,6 +567,14 @@ describe('lo que toca a un plan anual se cobra hoy (0223)', () => {
     );
     expect(n).toBe(1);
     expect(await suscripcionDe(para)).toMatchObject({ estado: 'activa', locales_pagados: 1 });
+
+    // Y si cambia de tarjeta y lo vuelve a intentar, entra y se cobra una sola vez.
+    pagos.laTarjetaPasa(org, true);
+    const antes = (await losCobros(org)).length;
+    losDatos(await api.ejecutar(token, 'crear_local', { nombre: 'El otro' }));
+    await queLleguen();
+    expect(await suscripcionDe(para)).toMatchObject({ estado: 'activa', locales_pagados: 2 });
+    expect(await losCobros(org)).toHaveLength(antes + 1);
   });
 
   it('la cifra solo la ve quien lleva la facturación', async () => {

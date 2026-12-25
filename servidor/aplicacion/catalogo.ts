@@ -81,6 +81,7 @@ import {
   pedirCodigoParaEntrar,
 } from './comandos/entrar-en-estook-con-pin.ts';
 import { reactivarPersona } from './comandos/reactivar-persona.ts';
+import { cerrarEnSusAparatos } from './comandos/cerrar-en-sus-aparatos.ts';
 import { retirarAcceso } from './comandos/retirar-acceso.ts';
 import { salir } from './comandos/salir.ts';
 import { sigoAqui } from './comandos/sigo-aqui.ts';
@@ -1060,6 +1061,7 @@ export const catalogo = {
     // M4 · quien entra y quien deja de entrar.
     [invitarPersona.nombre]: invitarPersona,
     [reactivarPersona.nombre]: reactivarPersona,
+    [cerrarEnSusAparatos.nombre]: cerrarEnSusAparatos,
     [retirarAcceso.nombre]: retirarAcceso,
     [ponerClaveA.nombre]: ponerClaveA,
     // M4 · lo que decide la organizacion.

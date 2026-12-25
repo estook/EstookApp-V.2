@@ -170,6 +170,22 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
     await consulta.refetch();
   }
 
+  /** Un móvil perdido con Estook abierto: se cierra sin echar a nadie del equipo (0226). */
+  async function cerrarEnSusAparatos(acceso: Acceso): Promise<boolean> {
+    setError(null);
+    const respuesta = await cliente.ejecutar('cerrar_en_sus_aparatos', {
+      persona_id: acceso.personaId,
+      organizacion_id: yo?.organizacion?.id ?? '',
+    });
+    if (!respuesta.ok) {
+      setGestionando(null);
+      setError(respuesta.error);
+      return false;
+    }
+    await consulta.refetch();
+    return true;
+  }
+
   async function pinNuevo(acceso: Acceso) {
     setError(null);
     const respuesta = await cliente.ejecutar<{ pin: string }>('regenerar_pin', {
@@ -375,6 +391,7 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
           alClave={() => {
             void claveNueva(gestionando);
           }}
+          alCerrarlo={() => cerrarEnSusAparatos(gestionando)}
           alRetirar={() => {
             void retirar(gestionando);
           }}
@@ -512,8 +529,8 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
 /**
  * El acceso de una persona · lo que antes eran tres botones en cada fila.
  *
- * Y retirar **pregunta antes**. Es lo único de los tres que no se deshace con otro
- * toque: deja a alguien sin poder entrar al momento y le cierra las sesiones.
+ * Cerrar Estook en sus aparatos y retirar **preguntan antes**: no se deshacen con otro
+ * toque. Retirar deja a alguien sin poder entrar; cerrar, no (0226).
  */
 function GestionarAcceso({
   acceso,
@@ -521,6 +538,7 @@ function GestionarAcceso({
   alCerrar,
   alPin,
   alClave,
+  alCerrarlo,
   alRetirar,
 }: {
   readonly acceso: Acceso;
@@ -528,14 +546,26 @@ function GestionarAcceso({
   readonly alCerrar: () => void;
   readonly alPin: () => void;
   readonly alClave: () => void;
+  /** Dice si se ha cerrado de verdad. */
+  readonly alCerrarlo: () => Promise<boolean>;
   readonly alRetirar: () => void;
 }) {
-  const [seguro, setSeguro] = useState(false);
+  const [seguro, setSeguro] = useState<'cerrar' | 'cerrado' | 'retirar' | null>(null);
+  const mejorNo = (
+    <Boton
+      tono="texto"
+      onClick={() => {
+        setSeguro(null);
+      }}
+    >
+      Mejor no
+    </Boton>
+  );
 
   return (
     <Hoja abierta alCerrar={alCerrar} titulo={`El acceso de ${acceso.nombre}`}>
       <div className="flex flex-col gap-e2">
-        {!seguro ? (
+        {seguro === null ? (
           <>
             <Boton ancho tono="secundario" onClick={alPin}>
               Darle un PIN nuevo
@@ -550,6 +580,18 @@ function GestionarAcceso({
                 Darle una contraseña nueva
               </Boton>
             )}
+            {/* Sin echarlo (0226): ha perdido el móvil y Estook estaba abierto. */}
+            {!esYo && (
+              <Boton
+                ancho
+                tono="secundario"
+                onClick={() => {
+                  setSeguro('cerrar');
+                }}
+              >
+                Cerrar Estook en sus aparatos
+              </Boton>
+            )}
             {/*
               A uno mismo no se le retira el acceso desde aquí: lo hace quien está
               por encima, y el servidor lo dice igual si alguien lo intenta.
@@ -559,27 +601,57 @@ function GestionarAcceso({
                 ancho
                 tono="peligro"
                 onClick={() => {
-                  setSeguro(true);
+                  setSeguro('retirar');
                 }}
               >
                 Retirar el acceso
               </Boton>
             )}
           </>
+        ) : seguro === 'cerrar' ? (
+          <Aviso
+            tono="atencion"
+            titulo={`¿Cerrar Estook en los aparatos de ${acceso.nombre}?`}
+            accion={
+              <Botones>
+                {mejorNo}
+                <Boton
+                  tono="peligro"
+                  onClick={() => {
+                    void alCerrarlo().then((cerrado) => {
+                      if (cerrado) setSeguro('cerrado');
+                    });
+                  }}
+                >
+                  Sí, cerrarlo
+                </Boton>
+              </Botones>
+            }
+          >
+            Se cierra ahora mismo en su móvil y en cualquier otro sitio donde lo tenga abierto.
+            Sigue en el equipo y vuelve a entrar con su PIN o su contraseña. El TPV del local no se
+            toca.
+          </Aviso>
+        ) : seguro === 'cerrado' ? (
+          <Aviso
+            tono="bien"
+            titulo="Cerrado en sus aparatos"
+            esNoticia
+            accion={
+              <Boton tono="texto" onClick={alPin}>
+                Darle un PIN nuevo
+              </Boton>
+            }
+          >
+            Si el móvil no aparece, dale también un PIN nuevo.
+          </Aviso>
         ) : (
           <Aviso
             tono="atencion"
             titulo={`¿Seguro que quieres retirarle el acceso a ${acceso.nombre}?`}
             accion={
               <Botones>
-                <Boton
-                  tono="texto"
-                  onClick={() => {
-                    setSeguro(false);
-                  }}
-                >
-                  Mejor no
-                </Boton>
+                {mejorNo}
                 <Boton tono="peligro" onClick={alRetirar}>
                   Sí, retirarlo
                 </Boton>

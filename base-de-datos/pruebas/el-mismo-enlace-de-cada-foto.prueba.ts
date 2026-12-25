@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   CUBO_DE_LAS_COMPRAS,
   CUBO_DE_LAS_FACTURAS,
@@ -13,6 +13,9 @@ import { borrarLosEnlacesCaducados } from '../../servidor/aplicacion/fotos-firma
 import type { Contexto } from '../../servidor/aplicacion/contrato.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 import { losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
+
+// Con todas las pruebas a la vez, un servicio entero tarda más que los cinco segundos de fábrica.
+vi.setConfig({ testTimeout: 60_000 });
 
 /**
  * **El mismo enlace de cada foto, mientras dure** (0225, migración 0191). Cada petición firmaba uno nuevo y

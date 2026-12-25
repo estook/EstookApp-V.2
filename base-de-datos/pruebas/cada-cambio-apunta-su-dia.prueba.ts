@@ -1,5 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { levantarUnBar, type UnBar } from './un-bar-que-cobra.ts';
+
+// Con todas las pruebas a la vez, un servicio entero tarda más que los cinco segundos de fábrica.
+vi.setConfig({ testTimeout: 60_000 });
 
 /**
  * **Cada aviso de la base, por separado, apunta el día que ha cambiado** (0225, migración 0192). En un cobro

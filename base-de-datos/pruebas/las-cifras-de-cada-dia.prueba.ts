@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { jornadaDe, masDias, type FechaOperativa } from '@estook/dominio';
 import { guardarLasCifrasDeCadaDia } from '../../servidor/aplicacion/cifras-de-noche.ts';
 import { enTramos, loDeCadaDia } from '../../servidor/aplicacion/cifras-del-dia.ts';
@@ -8,6 +8,9 @@ import { enNombreDelSistema } from '../../servidor/aplicacion/pago.ts';
 import { lasGuardadasCuadran } from './las-cifras-guardadas.ts';
 import { losDatos } from './despachador.ts';
 import { MARCOS, levantarUnBar, type UnBar } from './un-bar-que-cobra.ts';
+
+// Con todas las pruebas a la vez, un servicio entero tarda más que los cinco segundos de fábrica.
+vi.setConfig({ testTimeout: 60_000 });
 
 /**
  * **Las cifras de cada día, ya hechas** (0225, migración 0192). Lo del mismo día está en

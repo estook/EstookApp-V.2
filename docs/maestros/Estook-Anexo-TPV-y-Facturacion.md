@@ -59,22 +59,14 @@ Documentos hermanos: **Manifiesto** (qué es el producto), **Arquitectura** (có
 
 ## 1.2 Fechas
 
-| Quién                                                      | Cuándo                              |
-| ---------------------------------------------------------- | ----------------------------------- |
-| Fabricantes y comercializadores de software                | **29 de julio de 2025**, ya vencida |
-| Restaurantes que declaran por el Impuesto sobre Sociedades | 1 de enero de 2027                  |
-| Autónomos y el resto                                       | 1 de julio de 2027                  |
+| Quién                                       | Cuándo                              |
+| ------------------------------------------- | ----------------------------------- |
+| Fabricantes y comercializadores de software | **29 de julio de 2025**, ya vencida |
+| Los restaurantes, sociedades y autónomos    | **6 de octubre de 2028**            |
 
-Las dos últimas las fijó el Real Decreto-ley 15/2025, que retrasó un año las de 2026 ([nota de la AEAT](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/nota-informativa-ampliacion-plazo-adaptacion-facturacion.html), comprobado el 29 de septiembre de 2026). **Y son la razón del orden**: en el primer semestre de 2027 mucha gente cambia de TPV, y por eso Estook TPV va justo después de M10 ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md)).
+**De dónde sale la segunda** (comprobado el 25 de diciembre de 2026): el [Real Decreto-ley 43/2026](https://www.boe.es/buscar/doc.php?id=BOE-A-2026-24701), disposición final primera, la lleva al plazo de la letra b) del apartado 1 de la disposición final cuarta del [RD 238/2026](https://www.boe.es/buscar/act.php?id=BOE-A-2026-7295), la factura electrónica: 24 meses desde su orden, la [HAC/1028/2026](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-20587). La AEAT pone ese plazo en el [6 de octubre de 2028](https://sede.agenciatributaria.gob.es/Sede/iva/factura-electronica/calendario-implantacion.html). Antes eran el 1 de enero y el 1 de julio de 2027 (RD-ley 15/2025), y por eso Estook TPV fue justo después de M10 ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md)).
 
-**Anunciado, y todavía sin norma** (mirado el 17 de octubre de 2026): el 5 de octubre Hacienda publicó una [nota informativa](https://www.hacienda.gob.es/sgt/gabsehacienda/nota-informativa-verifactu.pdf) con la **previsión** de aplazar las obligaciones pendientes del RD 1007/2023 **hasta octubre de 2028**, para que coincidan con la factura electrónica obligatoria de quien factura menos de 8 millones al año. **No está en el BOE**, y la nota de la AEAT de arriba sigue diciendo 2027: **hasta que se publique, mandan las fechas de la tabla**. No cambia nada de lo que se construye (la nota dice que los requisitos técnicos se mantienen «en términos sustancialmente equivalentes») ni la primera fila, que ya está vencida. Si se publica, se revisa con Richi si el orden de la 0061 sigue teniendo sentido.
-
-**Y ya en norma** (mirado el 30 de noviembre de 2026): el **Real Decreto-ley 43/2026** (BOE del 25-nov,
-[disposición final primera](https://www.boe.es/buscar/doc.php?id=BOE-A-2026-24701)) cambia la disposición final
-cuarta del RD 1007/2023: los restaurantes tienen que tener su programa adaptado **cuando venza el plazo de la letra
-b) del apartado 1 de la disposición final cuarta del RD 238/2026** (la factura electrónica): 24 meses desde la
-orden ministerial que lo desarrolla. **La fecha exacta, sin confirmar en el BOE** (un despacho la pone en octubre de
-2028). Hasta confirmarla, las dos últimas filas de la tabla ya no valen como fecha; la primera, sí ([0158](../decisiones/0158-t6-3-sin-envio.md)).
+**Lo que falta por ver:** el acuerdo del Congreso que confirma ese decreto. Se votó el 22 de diciembre y la prensa dice que salió adelante; el 25 no estaba aún en el BOE. Si no se confirmase, volverían las fechas de 2027.
 
 **La primera fila es la nuestra y ya está vencida:** solo se puede comercializar software de facturación conforme. Vender uno que no lo sea expone a la infracción del artículo 201 bis de la Ley General Tributaria.
 

@@ -31,10 +31,11 @@
 | A12 | **Varios locales con el mismo NIF:** ¿una serie por local? ¿Cómo se encadenan los registros?                                                                                                                                   | La empresa fiscal ([0060](../decisiones/0060-la-empresa-fiscal.md)) y facturar sin internet desde el local |           |
 | A13 | **Ceuta y Melilla (IPSI)** y los **territorios forales**: confirmar que quedan fuera por ahora, y qué haría falta para entrar                                                                                                  | A quién se le puede vender el TPV                                                                          |           |
 | A14 | **La autorización de representación** para que Verifacti envíe en nombre del restaurante: qué documento, quién lo firma y cómo se guarda                                                                                       | El alta de facturación (Anexo 4.3)                                                                         |           |
-| A15 | **Las facturas de Estook a sus clientes:** el titular, ¿autónomo o sociedad?, ¿desde qué fecha le obliga?, ¿valen las de Stripe?                                                                                               | M26. **Tiene fecha: 1-ene o 1-jul de 2027**                                                                |           |
+| A15 | **Las facturas de Estook a sus clientes:** el titular, ¿autónomo o sociedad?, ¿desde qué fecha le obliga?, ¿valen las de Stripe?                                                                                               | M26. **Tiene fecha: 6-oct-2028 (Anexo 1.2)**                                                               |           |
 | A16 | **La conservación:** seis años de facturas aunque el cliente se dé de baja. ¿Quién responde de conservarlas, él o Estook?                                                                                                      | [`conservacion-de-datos.md`](conservacion-de-datos.md) y la baja                                           |           |
 | A17 | **El informe Z y el X** son consultas, no documentos fiscales. ¿Correcto?                                                                                                                                                      | La caja (Anexo 5.5)                                                                                        |           |
 | A18 | **«Pide tu factura»:** quien se encuentra un ticket la pide a su nombre, y el ticket es la única prueba. ¿Basta con que el local la pueda anular? ¿Valen el aviso de privacidad y el correo cuando Hacienda rechaza los datos? | La página ([0141](../decisiones/0141-t6-2-3-pide-tu-factura.md))                                           |           |
+| A34 | **El ticket de un pago a partes iguales** dice «Servicio de restauración · Mesa 12 · parte 1 de 2», con su IVA. ¿Basta para Hacienda y para Consumo de cada comunidad, o tiene que llevar los platos?                          | El ticket                                                                                                  |           |
 
 ## B · Pagos
 
@@ -45,16 +46,17 @@
 
 ## C · Protección de datos
 
-| N.º | La pregunta                                                                                                                                                                 | Qué depende                                            | Respuesta |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | --------- |
-| C1  | **Revisar el contrato de encargado** ([borrador](contrato-de-encargado.md)) y cómo se acepta al crear la cuenta                                                             | **Antes del primer cliente de pago**                   |           |
-| C2  | **Los subencargados y las transferencias** fuera de la UE: comprobar la garantía de cada uno (Resend, Stripe, Sentry, Google, GitHub, y Anthropic para Fogón desde la 0097) | La lista del contrato                                  |           |
-| C3  | **La tabla de conservación** ([borrador](conservacion-de-datos.md)): plazos y qué se anonimiza                                                                              | El trabajo nocturno de M27 y la política de privacidad |           |
-| C4  | ¿Tiene Estook que nombrar **delegado de protección de datos**?                                                                                                              | El aviso legal                                         |           |
-| C5  | **La ubicación al fichar:** ¿hace falta evaluación de impacto? ¿La hace el local, con un modelo nuestro?                                                                    | Los fichajes                                           |           |
-| C6  | **Revisar la política de privacidad, las condiciones y el aviso legal** de la web, que son borradores                                                                       | **Antes del primer cliente de pago**                   |           |
-| C7  | **Una persona sin correo** (nombre y PIN): ¿cómo se le informa y cómo ejerce sus derechos? ¿A través del local?                                                             | La entrega H                                           |           |
-| C8  | **Las reseñas que lee Fogón en internet**: se guarda solo su resumen y el enlace, sin el nombre de quien las escribe (0201). ¿Hace falta algo más?                          | Negocio › Reseñas (M21)                                |           |
+| N.º | La pregunta                                                                                                                                                                  | Qué depende                                            | Respuesta |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | --------- |
+| C1  | **Revisar el contrato de encargado** ([borrador](contrato-de-encargado.md)) y cómo se acepta al crear la cuenta                                                              | **Antes del primer cliente de pago**                   |           |
+| C2  | **Los subencargados y las transferencias** fuera de la UE: comprobar la garantía de cada uno (Resend, Stripe, Sentry, Google, GitHub, y Anthropic para Fogón desde la 0097)  | La lista del contrato                                  |           |
+| C3  | **La tabla de conservación** ([borrador](conservacion-de-datos.md)): plazos y qué se anonimiza                                                                               | El trabajo nocturno de M27 y la política de privacidad |           |
+| C4  | ¿Tiene Estook que nombrar **delegado de protección de datos**?                                                                                                               | El aviso legal                                         |           |
+| C5  | **La ubicación al fichar:** ¿hace falta evaluación de impacto? ¿La hace el local, con un modelo nuestro?                                                                     | Los fichajes                                           |           |
+| C6  | **Revisar la política de privacidad, las condiciones y el aviso legal** de la web, que son borradores                                                                        | **Antes del primer cliente de pago**                   |           |
+| C7  | **Una persona sin correo** (nombre y PIN): ¿cómo se le informa y cómo ejerce sus derechos? ¿A través del local?                                                              | La entrega H                                           |           |
+| C8  | **Las reseñas que lee Fogón en internet**: se guarda solo su resumen y el enlace, sin el nombre de quien las escribe (0201). ¿Hace falta algo más?                           | Negocio › Reseñas (M21)                                |           |
+| C9  | **Lo que escribe Fogón** (descripciones y traducciones de la carta, que acepta una persona): ¿tiene que ir marcado como hecho con IA (Reglamento (UE) 2024/1689, art. 50.2)? | La carta online                                        |           |
 
 ## D · Laboral
 
@@ -69,10 +71,11 @@
 
 ## E · Mercantil y de producto
 
-| N.º | La pregunta                                                                                                                     | Qué depende                 | Respuesta |
-| --- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | --------- |
-| E1  | **El límite de responsabilidad** de Estook si el TPV se cae en pleno servicio, o si un cálculo de alérgenos o de coste está mal | Las condiciones             |           |
-| E2  | **La cláusula de los alérgenos:** Estook ayuda a informar; la información es del local                                          | Las condiciones, M9 y M12   |           |
-| E3  | **La disponibilidad prometida** y el soporte: qué se puede prometer y qué no                                                    | Las condiciones y el precio |           |
-| E4  | **La marca «Estook», «Estook TPV», «Estook Link» y «Fogón»:** registro                                                          | Antes de hacer publicidad   |           |
-| E5  | **Los precios de otros locales** que lee Fogón en sus webs públicas («Analiza mi zona», 0103), guardados solo para ese local    | M10 · 2 y M23               |           |
+| N.º | La pregunta                                                                                                                                                               | Qué depende                 | Respuesta |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | --------- |
+| E1  | **El límite de responsabilidad** de Estook si el TPV se cae en pleno servicio, o si un cálculo de alérgenos o de coste está mal                                           | Las condiciones             |           |
+| E2  | **La cláusula de los alérgenos:** Estook ayuda a informar; la información es del local                                                                                    | Las condiciones, M9 y M12   |           |
+| E3  | **La disponibilidad prometida** y el soporte: qué se puede prometer y qué no                                                                                              | Las condiciones y el precio |           |
+| E4  | **La marca «Estook», «Estook TPV», «Estook Link» y «Fogón»:** registro                                                                                                    | Antes de hacer publicidad   |           |
+| E5  | **Los precios de otros locales** que lee Fogón en sus webs públicas («Analiza mi zona», 0103), guardados solo para ese local                                              | M10 · 2 y M23               |           |
+| E6  | **La accesibilidad (Ley 11/2023)**: la carta y las reservas en internet, ¿son «servicios de comercio electrónico»? Si lo son, ¿qué le toca a Estook y qué al restaurante? | La carta y las reservas     |           |

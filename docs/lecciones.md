@@ -1792,3 +1792,10 @@
      nueve vueltas y pasaba. **Al subir un límite se busca quién más lo comprueba**, y la prueba llega más allá del de antes (0218).
 388. **Lo que una impresora no sabe hacer se dice de otra manera, no se calla.** Tachar pide dibujar, y dibujar puede fallar. **El papel lleva siempre lo que se lee en cualquiera** y, aparte, cómo se dibuja: así lo
      imprime también una caja sin actualizar (0218).
+389. **Que los datos vuelvan no es que se pueda volver a abrir.** La copia se restauraba cada lunes, se contaba y salía en verde; pero iba sin los permisos y la API no habría leído nada. **Un ensayo acaba usando lo recuperado como lo
+     usa la app**, no contando filas (0219).
+390. **Una dirección que dice «en pie» tiene que mirar lo que hace falta para trabajar.** `/salud` contestaba bien con la base caída. **Lo que se vigila falla cuando falla lo de detrás** (0219).
+391. **Toda espera a alguien de fuera lleva su límite.** Tres servicios lo tenían y otros tres no, y nadie lo veía porque siempre contestaban. Una prueba lee el servidor entero y se para en la petición que no lo lleva (0219).
+392. **Lo que se guarda para que conste tiene que salir en el papel.** Quién apuntó un fichaje y por qué estaba en la base y en la pantalla, y no en el registro para la Inspección, que es donde importa. **Al guardar un «quién» y un
+     «por qué», se mira cada sitio que enseña ese dato** (0219).
+393. **Una prueba que adelanta el reloj cruza la medianoche del negocio.** El servicio al azar dura tres horas y, pasada la una, se salía de la jornada del local. **La prueba pone la hora de corte, no la hereda de cuando se pasa** (la 373, otra vez).

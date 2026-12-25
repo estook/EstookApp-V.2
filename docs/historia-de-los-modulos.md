@@ -3888,6 +3888,10 @@ _24 de diciembre de 2026._ **Las cifras dicen lo mismo en todas partes** ([0212]
 
 _24 de diciembre de 2026._ **Lo pidió Richi al ver la maqueta** ([0214](decisiones/0214-el-ticket-nada-mas-cobrar.md), con la API). El ticket tardaba hasta un minuto porque la caja recibía el aviso antes de que el papel estuviera en su cola. Ahora sale solo en cuanto Verifacti da el QR, con el justificante a los tres segundos como tope; cobrar, marcar «Listo» y dejar un aviso ya no esperan a nadie de fuera; una mesa pagada saca su ticket desde la comanda; y anular un ticket quita su dinero de la caja.
 
+### La auditoría a fondo · Parte 5 · Legal, caídas y código
+
+_25 de diciembre de 2026._ **La copia de seguridad no servía para volver a abrir** ([0219](decisiones/0219-legal-caidas-y-codigo.md), [el informe](auditorias/auditoria-2026-12-25-parte-5-legal-caidas-y-codigo.md), con la API). Guardaba los datos sin los permisos; ahora se ensaya entera cada semana. Si se cae Estook y no internet, el TPV sigue solo; hay una dirección que dice si todo va, para que avise Sentry; ningún servicio de fuera hace esperar sin límite; y el registro para la Inspección dice quién apuntó cada fichaje a mano.
+
 ### Los cambios llegan a la cocina
 
 _25 de diciembre de 2026._ **Lo pidió Richi y aprobó su maqueta** ([0218](decisiones/0218-los-cambios-llegan-a-la-cocina.md), con la migración 0188, la API y la caja 1.14.0). Lo que cambia después de mandar sale en papel y en la pantalla, en la cocina y en la barra: lo de antes tachado y lo nuevo en grande. Vale para la nota, el pase, un plato por otro, la alergia, la nota para cocina y la mesa. De paso, una impresora apagada más de veinte minutos ya no deja sin imprimir a las demás.

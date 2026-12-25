@@ -1,3 +1,4 @@
+import { NO_HA_CONTESTADO, pedirConTiempo } from './con-tiempo-maximo.ts';
 import { CORREO_DE_AYUDA } from '@estook/dominio';
 import { variable } from '@estook/utiles';
 import { apuntarUnFallo } from './fallos.ts';
@@ -160,31 +161,35 @@ export function correoDeResend(
 
   return {
     async mandar(correo) {
-      const respuesta = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${clave}`,
-          'Content-Type': 'application/json',
+      const respuesta = await pedirConTiempo(
+        'https://api.resend.com/emails',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${clave}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: remitente(),
+            // Responder a cualquier correo de Estook llega al buzón de los clientes (Richi, 2-dic):
+            // aunque firme otra dirección, nadie escribe a un buzón que no existe.
+            reply_to: CORREO_DE_AYUDA,
+            to: [correo.para],
+            subject: correo.asunto,
+            text: correo.texto,
+            html: correo.html,
+            ...(correo.adjuntos === undefined
+              ? {}
+              : {
+                  attachments: correo.adjuntos.map((a) => ({
+                    filename: a.nombre,
+                    content: a.base64,
+                  })),
+                }),
+          }),
         },
-        body: JSON.stringify({
-          from: remitente(),
-          // Responder a cualquier correo de Estook llega al buzón de los clientes (Richi, 2-dic):
-          // aunque firme otra dirección, nadie escribe a un buzón que no existe.
-          reply_to: CORREO_DE_AYUDA,
-          to: [correo.para],
-          subject: correo.asunto,
-          text: correo.texto,
-          html: correo.html,
-          ...(correo.adjuntos === undefined
-            ? {}
-            : {
-                attachments: correo.adjuntos.map((a) => ({
-                  filename: a.nombre,
-                  content: a.base64,
-                })),
-              }),
-        }),
-      });
+        () => new CorreoNoSale(NO_HA_CONTESTADO, 'no ha contestado a tiempo'),
+      );
       if (!respuesta.ok) {
         // El cuerpo es donde Resend explica qué pasa. Se lee con cuidado: si no
         // se puede leer, el fallo sigue siendo el fallo, y quedarse sin motivo es

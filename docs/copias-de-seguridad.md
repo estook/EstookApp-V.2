@@ -10,11 +10,12 @@ ninguna copia.
 
 ## Qué se copia, y dónde queda
 
-| Qué                                                  | Cómo                                                                              | Dónde queda                                                                           |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **La base** (`estook`, `plataforma` y `facturacion`) | `pg_dump`, cada lunes a las 03:23 UTC, con el flujo «Copia de seguridad»          | GitHub → Actions → la vuelta → «copia-de-seguridad»                                   |
-| **Los ficheros** (logos, fotos, cartas)              | `herramientas/copia-de-los-ficheros.mjs`, en el mismo flujo, si está su clave     | Dentro del mismo fichero cifrado                                                      |
-| **Comprobación**                                     | La copia **se restaura sola en una base de prueba** en el mismo paso, y se cuenta | El resumen de la vuelta: migraciones, organizaciones, locales, personas y movimientos |
+| Qué                                                              | Cómo                                                                                                                                  | Dónde queda                                                                           |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **La base** (`estook`, `plataforma` y `facturacion`)             | `pg_dump`, cada lunes a las 03:23 UTC, con el flujo «Copia de seguridad»                                                              | GitHub → Actions → la vuelta → «copia-de-seguridad»                                   |
+| **Los ficheros** (logos, fotos, cartas)                          | `herramientas/copia-de-los-ficheros.mjs`, en el mismo flujo, si está su clave                                                         | Dentro del mismo fichero cifrado                                                      |
+| **Comprobación**                                                 | La copia **se restaura sola en una base de prueba** en el mismo paso, y se cuenta                                                     | El resumen de la vuelta: migraciones, organizaciones, locales, personas y movimientos |
+| **El ensayo** ([0219](decisiones/0219-legal-caidas-y-codigo.md)) | Se descifra lo guardado, se restaura en otra base, **se comparan los permisos** con los de verdad y se lee como lee la API, con reloj | El resumen: «Recuperarla entera». Si falta un permiso, sale en rojo                   |
 
 - **Todo sale cifrado** (AES-256 con `CLAVE_DE_LA_COPIA`), porque el repositorio es
   público. **Sin esa contraseña la copia no se abre**: Richi la guarda también en su
@@ -25,14 +26,14 @@ ninguna copia.
 
 ## Lo que la copia no lleva, y dónde está
 
-| Qué                                                            | Dónde vive                               | Qué hacer al restaurar                                                                                                                                         |
-| -------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| El esquema                                                     | En la propia copia, y en las migraciones | Nada                                                                                                                                                           |
-| Las extensiones (`pg_trgm`, `btree_gist`, `pg_cron`, `pg_net`) | En Supabase                              | En un proyecto nuevo, se crean antes de restaurar                                                                                                              |
-| El rol de la API (`estook_api`)                                | En Supabase (migración `0006`)           | En una base nueva, se crea antes de restaurar: las políticas van dirigidas a él                                                                                |
-| El secreto del reloj                                           | El Vault de Supabase                     | En un proyecto nuevo, se genera otro, se guarda en el Vault como `estook_reloj` y su huella en `plataforma.reloj`, como hace la parte E de la migración `0047` |
-| Los secretos de la API                                         | Supabase → Edge Functions → Secrets      | Se vuelven a poner (`config/claves.md`)                                                                                                                        |
-| La programación del reloj (`pg_cron`)                          | Supabase                                 | En un proyecto nuevo, se programa como en esa misma parte E                                                                                                    |
+| Qué                                                            | Dónde vive                                                   | Qué hacer al restaurar                                                                                                                                         |
+| -------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| El esquema                                                     | En la propia copia, y en las migraciones                     | Nada                                                                                                                                                           |
+| Las extensiones (`pg_trgm`, `btree_gist`, `pg_cron`, `pg_net`) | En Supabase                                                  | En un proyecto nuevo, se crean antes de restaurar                                                                                                              |
+| Los roles (`estook_api` y los de Supabase)                     | En Supabase. Sus nombres, en `roles.txt`, dentro de la copia | En una base nueva, **se crean antes de restaurar los que falten**: los permisos y las políticas van dirigidos a ellos                                          |
+| El secreto del reloj                                           | El Vault de Supabase                                         | En un proyecto nuevo, se genera otro, se guarda en el Vault como `estook_reloj` y su huella en `plataforma.reloj`, como hace la parte E de la migración `0047` |
+| Los secretos de la API                                         | Supabase → Edge Functions → Secrets                          | Se vuelven a poner (`config/claves.md`)                                                                                                                        |
+| La programación del reloj (`pg_cron`)                          | Supabase                                                     | En un proyecto nuevo, se programa como en esa misma parte E                                                                                                    |
 
 ## Restaurar, paso a paso
 
@@ -50,7 +51,7 @@ de prueba, se mira, y solo después sobre la de verdad.
 
    Pide la contraseña de la copia. Si no es la buena, dice `bad decrypt`.
 
-3. **Abrirla:** `tar -xzf copia.tar.gz`. Salen `base.dump`, `lo-que-hay.txt` (lo que se
+3. **Abrirla:** `tar -xzf copia.tar.gz`. Salen `base.dump`, `roles.txt`, `permisos.txt`, `lo-que-hay.txt` (lo que se
    contó al hacerla) y, si estaba la clave, la carpeta `ficheros`.
 4. **Restaurar la base** en la base de destino, con `pg_restore` de la versión 17:
 
@@ -66,6 +67,8 @@ de prueba, se mira, y solo después sobre la de verdad.
 6. **El reloj y los secretos**, como dice el cuadro de arriba.
 7. **Comprobar:** `.\estook.cmd bd:comprobar` y, desplegada la API,
    `.\estook.cmd bd:comprobar-api`.
+
+**Cuánto tarda** (medido el 25-dic-2026, en GitHub): volcar la base, 50 segundos; bajar los 133 ficheros, 32; abrirla, restaurarla y comprobarla, 2. **Las copias de antes del 25 de diciembre no llevan los permisos**: habría que volver a dárselos con las migraciones. **Ponerla en un proyecto de Supabase nuevo no se ha ensayado.** Qué hacer en cada caída, en [si algo se cae](si-algo-se-cae.md).
 
 ## Si la copia falla
 

@@ -136,18 +136,25 @@ export const POR_QUE_NO_HABLA: Readonly<Record<PorQueNoHabla, string>> = {
 };
 
 /**
- * El precio de cada modelo, en dólares por millón de tokens. COMPROBADO el 18-oct-2026
- * en la documentación de Anthropic: lo cacheado que se lee cuesta una décima parte y lo
- * que se escribe en caché, 1,25 veces. Un modelo que no está aquí se cobra como el más
+ * El precio de cada modelo, en dólares por millón de tokens. COMPROBADO el 25-dic-2026
+ * en la documentación de Anthropic: lo cacheado que se lee cuesta una décima parte (en Sonnet y Opus
+ * 5.5, una vigésima) y lo que se escribe en caché, 1,25 veces. Un modelo que no está aquí se cobra como el más
  * caro de la lista, para que el freno en euros no se quede corto.
  */
 export const PRECIO_DE_LOS_MODELOS: Readonly<
   Record<string, { entrada: number; cacheLeida: number; cacheEscrita: number; salida: number }>
 > = {
   'claude-haiku-5-5': { entrada: 0.1, cacheLeida: 0.01, cacheEscrita: 0.125, salida: 0.5 },
-  'claude-sonnet-5-5': { entrada: 2, cacheLeida: 0.2, cacheEscrita: 2.5, salida: 10 },
+  'claude-sonnet-5-5': { entrada: 2, cacheLeida: 0.1, cacheEscrita: 2.5, salida: 10 },
   'claude-opus-5-5': { entrada: 4, cacheLeida: 0.2, cacheEscrita: 5, salida: 20 },
 };
+
+/**
+ * **Haiku 5.5 vale cinco veces más, entero, si lo que se le manda pasa de 100.000 tokens** (contando lo
+ * cacheado). COMPROBADO el 25-dic-2026. Sin contarlo, una carta muy larga se saltaba el tope en euros.
+ */
+const A_PARTIR_DE_CUANTOS_TOKENS = 100_000;
+const EL_LARGO: Readonly<Record<string, number>> = { 'claude-haiku-5-5': 5 };
 
 /** SUPUESTO, el mismo de `coste-por-local.mjs`: un dólar, en euros. */
 export const EUROS_POR_DOLAR = 0.9;
@@ -171,12 +178,15 @@ export const DOLARES_POR_BUSQUEDA = 0.01;
 export function costeEnMicroEuros(modelo: string, tokens: TokensDeUnaLlamada): number {
   const precio = PRECIO_DE_LOS_MODELOS[modelo] ?? PRECIO_DE_LOS_MODELOS['claude-opus-5-5'];
   if (precio === undefined) return 0;
+  const loMandado = tokens.entrada + tokens.cacheLeidos + tokens.cacheEscritos;
+  const veces = loMandado > A_PARTIR_DE_CUANTOS_TOKENS ? (EL_LARGO[modelo] ?? 1) : 1;
   // Dólares por millón de tokens × tokens = millonésimas de dólar.
   const microDolares =
-    precio.entrada * tokens.entrada +
-    precio.cacheLeida * tokens.cacheLeidos +
-    precio.cacheEscrita * tokens.cacheEscritos +
-    precio.salida * tokens.salida +
+    veces *
+      (precio.entrada * tokens.entrada +
+        precio.cacheLeida * tokens.cacheLeidos +
+        precio.cacheEscrita * tokens.cacheEscritos +
+        precio.salida * tokens.salida) +
     DOLARES_POR_BUSQUEDA * 1_000_000 * (tokens.busquedas ?? 0);
   return Math.ceil(microDolares * EUROS_POR_DOLAR);
 }

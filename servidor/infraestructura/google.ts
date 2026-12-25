@@ -1,3 +1,4 @@
+import { NO_HA_CONTESTADO, pedirConTiempo } from './con-tiempo-maximo.ts';
 import type { ParteDeLaDireccion, TramoDelHorario } from '@estook/dominio';
 import { variable } from '@estook/utiles';
 
@@ -147,20 +148,24 @@ export function lugaresDeGoogle(
 
   return {
     async buscar(texto, sesion) {
-      const respuesta = await fetch(`${RAIZ}/places:autocomplete`, {
-        method: 'POST',
-        headers: cabeceras(
-          'suggestions.placePrediction.placeId,suggestions.placePrediction.structuredFormat,suggestions.placePrediction.text',
-        ),
-        body: JSON.stringify({
-          input: texto,
-          sessionToken: sesion,
-          languageCode: 'es',
-          regionCode: 'es',
-          // Solo sitios, no direcciones sueltas ni búsquedas: se busca un local.
-          includeQueryPredictions: false,
-        }),
-      });
+      const respuesta = await pedirConTiempo(
+        `${RAIZ}/places:autocomplete`,
+        {
+          method: 'POST',
+          headers: cabeceras(
+            'suggestions.placePrediction.placeId,suggestions.placePrediction.structuredFormat,suggestions.placePrediction.text',
+          ),
+          body: JSON.stringify({
+            input: texto,
+            sessionToken: sesion,
+            languageCode: 'es',
+            regionCode: 'es',
+            // Solo sitios, no direcciones sueltas ni búsquedas: se busca un local.
+            includeQueryPredictions: false,
+          }),
+        },
+        () => new GoogleNoContesta(NO_HA_CONTESTADO),
+      );
       if (!respuesta.ok) throw new GoogleNoContesta(respuesta.status);
       const datos = (await respuesta.json()) as RespuestaDeBuscar;
       return (datos.suggestions ?? []).flatMap((s) => {
@@ -179,9 +184,10 @@ export function lugaresDeGoogle(
     async ficha(id, sesion) {
       const parametros = new URLSearchParams({ languageCode: 'es', regionCode: 'es' });
       if (sesion !== null) parametros.set('sessionToken', sesion);
-      const respuesta = await fetch(
+      const respuesta = await pedirConTiempo(
         `${RAIZ}/places/${encodeURIComponent(id)}?${parametros.toString()}`,
         { headers: cabeceras(CAMPOS_DE_LA_FICHA) },
+        () => new GoogleNoContesta(NO_HA_CONTESTADO),
       );
       if (!respuesta.ok) throw new GoogleNoContesta(respuesta.status);
       const d = (await respuesta.json()) as RespuestaDeFicha;

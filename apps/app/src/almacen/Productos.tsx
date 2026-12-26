@@ -654,6 +654,7 @@ export function Productos({
           >
             <Tabla
               titulo="Tu género"
+              soloLoQueSeVe
               columnas={columnas}
               filas={datos.productos}
               claveDe={(p) => p.id}

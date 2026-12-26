@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 25 de diciembre de 2026 · **En `main` y en producción, todo hasta la #341: 190 migraciones y la API** (25-dic). **La caja para Windows 1.16.0, publicada.** Por fusionar: la #342, la de Stripe (apartado 0).
+Última actualización: 25 de diciembre de 2026 · **En `main` y en producción, todo hasta la #341: 190 migraciones y la API** (25-dic). **La caja para Windows 1.16.0, publicada.** Por fusionar, y en este orden: la #342 (Stripe) y la de «Preparado para crecer» (apartado 0).
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -12,7 +12,8 @@
 
 - **Cuatro entregas antes del APPCC** (Richi, 25-dic, [0224](docs/decisiones/0224-lo-que-decidio-richi-del-informe-final.md)), cada rama sobre la anterior:
   - 1, **Stripe cobra al momento, y el fallo de la sala** ([0223](docs/decisiones/0223-stripe-cobra-al-momento.md)): rama `stripe-cobra-al-momento`, [#342](https://github.com/estook/EstookApp-V.2/pull/342). Hecha. Con la API, sin migración.
-  - 2, preparado para crecer; 3, la caja y la pantalla de seguridad; 4, **solo maquetas en Figma**: el Centro de control y el plan de gestión. Sin empezar. No se construye nada de la 4 sin su sí.
+  - 2, **Preparado para crecer** ([0225](docs/decisiones/0225-preparado-para-crecer.md)): rama `preparado-para-crecer`, sobre la anterior. Hecha. Con las migraciones 0191, 0192 y 0193, y la API.
+  - 3, la caja y la pantalla de seguridad (rama `la-caja-y-el-movil-perdido`); 4, **solo maquetas en Figma**: el Centro de control y el plan de gestión. No se construye nada de la 4 sin su sí.
 - **La auditoría a fondo, hecha y en producción** (25-dic): [su lista](docs/auditorias/la-auditoria-a-fondo.md) y [el informe final](docs/auditorias/auditoria-2026-12-25-parte-6-el-informe-final.md), que dice qué falta para vender. Falta que Richi lo pruebe, y con aparatos.
 - **La revisión con el plugin Claude Security**: hechos el servidor y la base, y en producción lo arreglado. **A las apps no se pasa** (Richi, 25-dic): no se vuelve a preguntar. Lo que queda sin arreglar, solo en la carpeta privada.
 - Un fallo de seguridad sin arreglar no se escribe aquí: va en `C:\Users\rixy-\estook-auditoria-privada`, y **lo que haya apuntado se lee al empezar**.
@@ -42,7 +43,7 @@
 
 **Ahora:**
 
-1. **Fusionar y desplegar la API de Stripe**, y seguir con [la 111](docs/pasos/pasos-de-stripe-de-verdad.md), que acaba con el Stripe de verdad encendido. Lo de la [109](docs/pasos/pasos-del-ticket-a-partes.md) y la [110](docs/pasos/pasos-de-la-cuenta-de-cada-uno.md), ya desplegado: falta probarlo.
+1. **Fusionar y desplegar la API de Stripe**, y seguir con [la 111](docs/pasos/pasos-de-stripe-de-verdad.md), que acaba con el Stripe de verdad encendido. Lo de la [109](docs/pasos/pasos-del-ticket-a-partes.md) y la [110](docs/pasos/pasos-de-la-cuenta-de-cada-uno.md), ya desplegado: falta probarlo. Y después, **Preparado para crecer**: fusionar, migrar y desplegar ([la 112](docs/pasos/pasos-de-preparado-para-crecer.md)).
 2. **Probar, por orden**: una sola lista, en [las pruebas pendientes](docs/pruebas-pendientes.md), apartado 0. Las once primeras filas son lo que hace falta antes de vender.
 3. **El correo de Estook**: verificado en Resend el 20-dic. Pedir «He olvidado mi contraseña» y ver que llega.
 4. **Uber**: si no se hizo antes del 18-dic, contestar a su caso con el aviso de la pausa, cómo se quita un retraso, cómo se acaba un pedido de prueba y las ofertas (los textos, en la [0189](docs/decisiones/0189-conectar-uber-sin-quedarse-atascado.md), apartado 5, y en [la 69](docs/pasos/pasos-de-uber-en-carta-online.md)).
@@ -72,6 +73,6 @@
 
 ## 3 · El siguiente paso
 
-**Preparado para crecer**, el 1 del [camino](docs/MAPA-de-modulos.md). El APPCC, después de las cuatro entregas y del Centro de control y el plan de gestión.
+**La caja y la pantalla de seguridad**, el 1 del [camino](docs/MAPA-de-modulos.md). El APPCC, después de las cuatro entregas y del Centro de control y el plan de gestión.
 
-**Lo que decidió la IA por su cuenta**: en Stripe, en la [0223](docs/decisiones/0223-stripe-cobra-al-momento.md), apartado 7, y en la [0222](docs/decisiones/0222-stripe-listo-para-encender.md), apartado 6; en la cuenta de cada uno, en la [0221](docs/decisiones/0221-el-codigo-que-sobra-y-la-cuenta-de-cada-uno.md), apartado 6; en el ticket a partes, en la [0220](docs/decisiones/0220-el-ticket-a-partes-el-aviso-y-las-licencias.md), apartado 7. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en Preparado para crecer, en la [0225](docs/decisiones/0225-preparado-para-crecer.md), apartado 9; en Stripe, en la [0223](docs/decisiones/0223-stripe-cobra-al-momento.md), apartado 7, y en la [0222](docs/decisiones/0222-stripe-listo-para-encender.md), apartado 6; en la cuenta de cada uno, en la [0221](docs/decisiones/0221-el-codigo-que-sobra-y-la-cuenta-de-cada-uno.md), apartado 6; en el ticket a partes, en la [0220](docs/decisiones/0220-el-ticket-a-partes-el-aviso-y-las-licencias.md), apartado 7. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

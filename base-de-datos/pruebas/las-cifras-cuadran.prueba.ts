@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { lasGuardadasCuadran } from './las-cifras-guardadas.ts';
 import { dondeEsLaUna, levantarUnBar, MARCOS, type UnBar } from './un-bar-que-cobra.ts';
 
 /**
@@ -24,7 +25,8 @@ let formas: Formas;
 
 /** Lo que dicen las pantallas de lo vendido hoy. Sin IVA, menos `cobrado`, que es con él. */
 async function lasCifras() {
-  await bar.enEstook();
+  // Y lo guardado de cada día (0225), que se ha tenido que enterar de lo que acaba de pasar.
+  await lasGuardadasCuadran(bar.api, await bar.enEstook(), bar.local);
   const panel = await bar.leer<{
     ventas: { hoy: number };
     tickets: { medio: number };
@@ -121,7 +123,7 @@ async function cerrarLaCaja(): Promise<void> {
 
 /** El cierre de Negocio y los dos sitios de «Cierres de caja», del mismo día. */
 async function losCierres() {
-  await bar.enEstook();
+  await lasGuardadasCuadran(bar.api, await bar.enEstook(), bar.local);
   const m = await bar.leer<{
     cierres: { fecha: string; totalCentimos: number; sinIvaCentimos: number; foodCost: number }[];
   }>('mis_cierres', { dias: '7' });

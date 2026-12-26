@@ -77,6 +77,9 @@ export async function loVendidoBaja(contexto: Contexto, localId: string): Promis
     select exists (
       select 1 from estook.linea_bajada b
        where b.local_id = ${localId}::uuid and b.estado = 'bajada'
+         -- El día, para ir por su índice a lo último y no empezar por el primer año (0225). Con una
+         -- semana de más, por lo cobrado sin internet que baja después.
+         and b.jornada > (${contexto.ahora.toISOString()}::timestamptz)::date - ${DIAS_QUE_SE_MIRAN + 7}::int
          and b.bajada_en > ${contexto.ahora.toISOString()}::timestamptz - make_interval(days => ${DIAS_QUE_SE_MIRAN})
     ) as baja
   `;

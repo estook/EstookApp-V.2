@@ -254,10 +254,37 @@ export async function elIvaDeLoVendido(
   desde: string,
   hasta: string,
 ): Promise<ElIvaDeLoVendido> {
+  const dias = await lasSumasDelIva(contexto, localId, local, desde, hasta);
+  const restauracion = await elTipoDeRestauracion(contexto, local, fechaOperativa(hasta));
+  const porDia = new Map(
+    dias.map((d) => [d.fecha, elTipoDeLasSumas(Number(d.total), Number(d.sin)) ?? restauracion]),
+  );
+  const total = dias.reduce((s, d) => s + Number(d.total), 0);
+  const sin = dias.reduce((s, d) => s + Number(d.sin), 0);
+  return {
+    delPeriodo: elTipoDeLasSumas(total, sin) ?? restauracion,
+    delDia: (fecha) => porDia.get(fecha) ?? restauracion,
+  };
+}
+
+/** El tipo que sale de lo que suman los documentos, o nulo si no hay. */
+export function elTipoDeLasSumas(total: number, sin: number): number | null {
+  // Seis decimales: lo justo para que un 10 % sea un 10 % y no un 10,0000000003 %.
+  return total > 0 && sin > 0 && total >= sin ? Number((total / sin - 1).toFixed(6)) : null;
+}
+
+/** Lo que suman los documentos de cada día, con IVA y sin él. Con toda su precisión, por eso van como texto. */
+export async function lasSumasDelIva(
+  contexto: Contexto,
+  localId: string,
+  local: RelojYFiscoDelLocal,
+  desde: string,
+  hasta: string,
+): Promise<readonly { readonly fecha: string; readonly total: string; readonly sin: string }[]> {
   // Los documentos los ve quien lleva la facturación; aquí solo se suman, y solo los de este local.
   // La F3 no cuenta: junta tickets que ya están contados.
   // Uno detrás de otro: el sistema solo para la suma, no para lo de al lado.
-  const dias = await enNombreDelSistema(
+  return enNombreDelSistema(
     contexto,
     () => contexto.sql<{ fecha: string; total: string; sin: string }[]>`
         select j.jornada::text as fecha,
@@ -290,19 +317,6 @@ export async function elIvaDeLoVendido(
          group by j.jornada
       `,
   );
-  const restauracion = await elTipoDeRestauracion(contexto, local, fechaOperativa(hasta));
-  // Seis decimales: lo justo para que un 10 % sea un 10 % y no un 10,0000000003 %.
-  const elTipo = (total: number, sin: number): number | null =>
-    total > 0 && sin > 0 && total >= sin ? Number((total / sin - 1).toFixed(6)) : null;
-  const porDia = new Map(
-    dias.map((d) => [d.fecha, elTipo(Number(d.total), Number(d.sin)) ?? restauracion]),
-  );
-  const total = dias.reduce((s, d) => s + Number(d.total), 0);
-  const sin = dias.reduce((s, d) => s + Number(d.sin), 0);
-  return {
-    delPeriodo: elTipo(total, sin) ?? restauracion,
-    delDia: (fecha) => porDia.get(fecha) ?? restauracion,
-  };
 }
 
 // ── Lo gastado de verdad, producto a producto ────────────────────────────────

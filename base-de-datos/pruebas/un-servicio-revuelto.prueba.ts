@@ -3,6 +3,7 @@ import { tokenDelAparato } from '@estook/dominio';
 import { verifactiDeMentira } from '../../servidor/facturacion/verifacti-de-mentira.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 import { entrarFichando, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
+import { lasGuardadasCuadran } from './las-cifras-guardadas.ts';
 import { montarUnaCaja } from './un-servicio-de-verdad.ts';
 
 /**
@@ -461,6 +462,10 @@ describe('un servicio revuelto', () => {
     },
     170_000,
   );
+
+  it('y lo guardado de cada día dice lo mismo que contar otra vez (0225)', async () => {
+    await lasGuardadasCuadran(api, await api.entrar(ROSA), local);
+  });
 
   it('y al final, la caja tiene justo lo cobrado en efectivo', async () => {
     const [efectivo] = await sql<{ suma: string }>(

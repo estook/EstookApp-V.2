@@ -787,6 +787,18 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
     // `locales_del_servicio`, los locales cuya caja y cuyas mesas ve quien pregunta. Son `ve_la_caja` y
     // `lleva_el_servicio` preguntadas una vez por lectura y no una por fila: solo dicen identificadores
     // de locales que esa persona ya ve.
+    //
+    // **Y la 0191 añade dos (0225)**: los enlaces de las fotos que se dan otra vez mientras duran.
+    // `los_enlaces_de_las_fotos` y `guardar_los_enlaces_de_las_fotos` trabajan con las claves que quien
+    // pregunta ya ha visto en su propia lectura; la tabla no la lee nadie, y nunca lleva un papel.
+    //
+    // **Y la 0192, las que apuntan qué día ha cambiado (0225)**: las llaman los avisos de las tablas (un
+    // cobro, una mesa, un documento, un cierre), también cuando cobra quien no ve las ventas. Solo apuntan
+    // un local y un día, y la API no las llama.
+    //
+    // **Y la 0193 añade dos (0225)**: `locales_donde_ve` y `locales_donde_edita`, los locales donde quien
+    // pregunta puede ver o cambiar algo. Son `puede_ver` y `puede_editar`, de una vez para toda la lectura y
+    // no una por fila: solo dicen identificadores de locales de sus empresas.
     const nombres = (
       await comoDuena<{ proname: string }>(
         `select p.proname from pg_proc p
@@ -811,6 +823,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'apuntar_la_autorizacion',
       'apuntar_la_direccion_nueva',
       'apuntar_lo_impreso',
+      'apuntar_que_cambia',
       'cambiar_la_suscripcion',
       'cambiar_las_dosis_de_la_casa',
       'cambiar_lo_del_tpv_del_local',
@@ -830,11 +843,13 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'direccion_libre_para_la_carta',
       // La Ampliación 5 · 3 (0135): al guardar una reserva, crea o encuentra a su cliente.
       // Para llevar del local (0181): al guardar la entrega, lo mismo con su teléfono.
+      'el_cierre_cambia_su_dia',
       'el_cliente_de_la_entrega',
       'el_cliente_de_la_reserva',
       'el_cliente_por_su_numero',
       'el_plan_de',
       'el_plato_entra_en_la_botonera',
+      'el_reloj_del_local_cambia_sus_dias',
       'el_tpv_sigue_a_la_seccion',
       'el_uso_de',
       'elegir_la_modalidad',
@@ -850,11 +865,13 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       // `fichados_del_dia` (0124, para repartir las propinas) se fue con el reparto (0141).
       'fichados_en_el_aparato',
       'guardar_la_empresa',
+      'guardar_los_enlaces_de_las_fotos',
       'han_fichado_la_salida',
       'horas_de_contrato',
       'la_carta_publica',
       'la_cocina_del_local',
       'la_cola_de_la_caja',
+      'la_cuenta_cambia_su_dia',
       'la_organizacion_del_alta',
       'la_pantalla_apunta_en',
       // Solo la suya, tras el enlace de su correo (0190).
@@ -875,6 +892,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       // Lo vendido por las plataformas (0193): a quien ve las ventas, como el cierre de caja; a los
       // demás, nada. Lee los pedidos y sus cuentas, que son del servicio.
       'lo_de_las_plataformas',
+      'lo_de_una_cuenta_cambia_su_dia',
       'lo_gastado_en_fogon',
       // La Ampliación 4 · 3 (0131): lo que avisa el calendario, para el reloj. Solo al sistema.
       'lo_que_avisa_el_calendario',
@@ -882,13 +900,17 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'lo_que_he_vendido',
       'locales_de_la_caja',
       'locales_del_servicio',
+      'locales_donde_edita',
+      'locales_donde_ve',
       'locales_revisados_de_noche',
       'locales_visibles',
       'los_clientes',
       'los_cobros_pendientes_de_la_caja',
+      'los_enlaces_de_las_fotos',
       'los_nombres_de_la_sala',
       'los_pin_del_centro',
       // La Auditoría 3 (0137): la ficha privada, solo hacia abajo.
+      'los_platos_del_cierre_cambian_su_dia',
       'manda_mas_que',
       'nivel_de_permiso',
       'nivel_de_permiso_en_organizacion',

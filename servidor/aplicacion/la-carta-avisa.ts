@@ -61,26 +61,51 @@ const FUNCIONES_QUE_LA_CAMBIAN = /\bestook\.cambiar_lo_del_tpv_del_local\s*\(/i;
 const LO_QUE_ESCRIBE =
   /\b(?:insert\s+into|update|delete\s+from)\s+(?:only\s+)?estook\.([a-z_0-9]+)/gi;
 
-/** Si esta consulta cambia algo de lo que enseña el TPV al pedir. */
-export function cambiaLaCarta(texto: string): boolean {
-  if (FUNCIONES_QUE_LA_CAMBIAN.test(texto)) return true;
+/**
+ * **Lo que cambia la caja** (0225): abrirla, cerrarla, entregarla, meter y sacar dinero, devolver, una
+ * forma de pago que se corrige y sus ajustes. Antes la enseñaba al día cada aparato preguntando dos veces
+ * por minuto. **Los cobros no están**: salen con cada mesa, y la caja se comprueba al cobrar.
+ */
+export const TABLAS_DE_LA_CAJA: ReadonlySet<string> = new Set([
+  'turno_de_caja',
+  'movimiento_de_caja',
+  'cambio_de_forma_de_pago',
+  'cajon',
+  'ajustes_del_tpv',
+]);
+
+export interface LoQueCambia {
+  readonly carta: boolean;
+  readonly caja: boolean;
+}
+
+/** Qué cambia esta consulta de lo que enseña el TPV: la carta, la caja o nada de eso. */
+export function loQueCambia(texto: string): LoQueCambia {
+  let carta = FUNCIONES_QUE_LA_CAMBIAN.test(texto);
+  let caja = false;
   for (const [, tabla] of texto.matchAll(LO_QUE_ESCRIBE)) {
-    if (tabla !== undefined && TABLAS_DE_LA_CARTA.has(tabla.toLowerCase())) return true;
+    const cual = tabla?.toLowerCase() ?? '';
+    carta ||= TABLAS_DE_LA_CARTA.has(cual);
+    caja ||= TABLAS_DE_LA_CAJA.has(cual);
   }
-  return false;
+  return { carta, caja };
 }
 
 type Sql = Contexto['sql'];
 
 /**
- * El mismo `sql`, que además apunta si se ha tocado la carta. **No cambia nada de lo que hace**: mira
- * el texto y se lo pasa al de verdad, también dentro de un punto de guardado.
+ * El mismo `sql`, que además apunta si se ha tocado la carta o la caja. **No cambia nada de lo que
+ * hace**: mira el texto y se lo pasa al de verdad, también dentro de un punto de guardado.
  */
-export function mirandoLaCarta(sql: Sql): { readonly sql: Sql; readonly tocada: () => boolean } {
-  let tocada = false;
+export function mirandoLoQueCambia(sql: Sql): {
+  readonly sql: Sql;
+  readonly tocado: () => LoQueCambia;
+} {
+  let tocado: LoQueCambia = { carta: false, caja: false };
   const mirar = (trozos: unknown) => {
-    if (tocada || !Array.isArray(trozos)) return;
-    tocada = cambiaLaCarta(trozos.join('?'));
+    if ((tocado.carta && tocado.caja) || !Array.isArray(trozos)) return;
+    const esta = loQueCambia(trozos.join('?'));
+    tocado = { carta: tocado.carta || esta.carta, caja: tocado.caja || esta.caja };
   };
   const envolver = (deVerdad: Sql): Sql =>
     new Proxy(deVerdad, {
@@ -103,25 +128,28 @@ export function mirandoLaCarta(sql: Sql): { readonly sql: Sql; readonly tocada: 
           );
       },
     });
-  return { sql: envolver(sql), tocada: () => tocada };
+  return { sql: envolver(sql), tocado: () => tocado };
 }
 
-/** «La carta ha cambiado», a la caja y a los comanderos del local: la vuelven a leer. */
-export async function tocarLaCarta(contexto: Contexto, localId: string): Promise<void> {
-  if ((contexto.alSegundo ?? null) === null) return;
-  const temas = await enNombreDelSistema(
-    contexto,
-    () =>
-      contexto.sql<{ tema: string }[]>`
-      select a.tema_al_segundo as tema
-        from estook.terminal a
-       where a.local_id = ${localId}::uuid and a.retirado_en is null
-         and a.funcion in ('caja', 'comandero') and a.tema_al_segundo is not null
-    `,
-  );
-  apuntarLosToques(
-    contexto,
-    temas.map((t) => t.tema),
-    `carta:${localId}`,
-  );
+/** «La carta (o la caja) ha cambiado», a la caja y a los comanderos del local: la vuelven a leer. */
+export async function tocarLoQueCambia(
+  contexto: Contexto,
+  localId: string,
+  { carta, caja }: LoQueCambia,
+): Promise<void> {
+  if ((contexto.alSegundo ?? null) === null || (!carta && !caja)) return;
+  const temas = (
+    await enNombreDelSistema(
+      contexto,
+      () =>
+        contexto.sql<{ tema: string }[]>`
+        select a.tema_al_segundo as tema
+          from estook.terminal a
+         where a.local_id = ${localId}::uuid and a.retirado_en is null
+           and a.funcion in ('caja', 'comandero') and a.tema_al_segundo is not null
+      `,
+    )
+  ).map((t) => t.tema);
+  if (carta) apuntarLosToques(contexto, temas, `carta:${localId}`);
+  if (caja) apuntarLosToques(contexto, temas, `caja:${localId}`);
 }

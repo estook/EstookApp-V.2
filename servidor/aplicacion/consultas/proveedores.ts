@@ -218,6 +218,10 @@ export const unProveedor = consulta<{ proveedor_id: string }, SalidaUnProveedor>
                      ) as antes
                 from estook.precio_de_producto pr
                where pr.proveedor_id = ${ficha.id}
+                 -- Los de los productos de este local: solo por el proveedor, se leían los de todos (0225).
+                 and pr.producto_id = any (
+                   array(select g.id from estook.producto g where g.local_id = ${localId}::uuid)
+                 )
             ) x
             join estook.producto p on p.id = x.producto_id
            where x.hasta is null and x.antes is not null and x.coste_milesimas > x.antes

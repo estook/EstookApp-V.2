@@ -344,7 +344,10 @@ async function losPlatosQueLoRestan(
        case when jsonb_typeof(m.referencia -> 'lineas') = 'object'
             then m.referencia -> 'lineas' else '{}'::jsonb end
      ) x(linea, cuanto)
+      -- Con su local y sus días, como lo vendido del almacén (0225).
       join estook.linea_bajada b on b.linea_id = x.linea::uuid
+           and b.local_id = ${localId}::uuid
+           and b.jornada >= ${masDias(hoy, -DIAS_SIN_CONTAR)}::date - 2
       join estook.plato pl on pl.id = b.plato_id
      where m.local_id = ${localId}::uuid
        and m.tipo = 'consumo' and m.origen = 'venta' and m.cantidad < 0

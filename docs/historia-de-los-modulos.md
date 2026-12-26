@@ -3904,6 +3904,10 @@ _25 de diciembre de 2026._ **El paso de la clave de prueba a la real** ([0222](d
 
 _25 de diciembre de 2026._ **Lo que faltaba para encender el Stripe de verdad** ([0223](decisiones/0223-stripe-cobra-al-momento.md), con la API). Contra el Stripe de prueba salió que pasar de mes a año no cobraba nada en un año entero, y sumar un local pagando al año, tampoco. Ahora se cobra ese día, y la pantalla dice cuánto antes de confirmar. El NIF, obligatorio al contratar; `stripe:probar`, 17 de 17. Y «Calidad», que salía en rojo a veces: un plato ya servido que cambiaba de pase dejaba el pase servido sin haberse marchado. Lo que contestó Richi del informe final, en la [0224](decisiones/0224-lo-que-decidio-richi-del-informe-final.md).
 
+### Preparado para crecer
+
+_25 de diciembre de 2026._ **Para que con miles de restaurantes vaya como con uno** ([0225](decisiones/0225-preparado-para-crecer.md), con las migraciones 0191, 0192 y 0193, y la API). Miradas las 181 consultas con 3.000 restaurantes: la lista de clientes del admin tardaba casi seis minutos y lo vendido del Almacén, nueve segundos; ahora, menos de uno y trece milésimas. La caja avisa al momento a los demás aparatos y pregunta cuatro veces menos, las fotos no se descargan otra vez, el Almacén dibuja lo que se ve y las cifras de cada día quedan hechas para el Centro de control. Y [el plan para crecer](crecer-a-miles-de-restaurantes.md), hasta 5.000.
+
 ### La auditoría a fondo · Parte 6 · El informe final
 
 _25 de diciembre de 2026._ **La última** ([el informe](auditorias/auditoria-2026-12-25-parte-6-el-informe-final.md), solo documentos). Ochenta fallos arreglados en las seis partes, y los trece importantes, vueltos a mirar con su prueba en verde. **Todavía no se puede vender**: la gestión es la que está más cerca, y al TPV con facturación le queda algo en diez de las once condiciones. Lo de probar y lo de decidir, en dos listas únicas. Y un coste que no se había medido: con el repositorio en privado, las comprobaciones de GitHub costarían unos 100 € al mes al ritmo de diciembre.

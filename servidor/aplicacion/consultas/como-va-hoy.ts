@@ -211,9 +211,16 @@ async function laCurva(
              -- Lo que se cobró, con su descuento (0212). Leído de la fila entera: sin la 0184 no están.
              l.precio_centimos * coalesce((to_jsonb(l) ->> 'cobradas')::integer, l.cantidad)
                - coalesce((to_jsonb(l) ->> 'descuento')::integer, 0) as importe
-        from estook.las_lineas_vendidas(${localId}::uuid, ${desde}::date, ${hasta}::date) l
+        -- Solo alrededor de ese día de cada semana, y no las ocho enteras (0225). El de antes y el de
+        -- después también: lo pedido pasada la medianoche es de una jornada y de otro día de la semana.
+        from generate_series(${desde}::date, ${hasta}::date, interval '1 day') d
+       cross join lateral estook.las_lineas_vendidas(
+               ${localId}::uuid,
+               greatest(d::date - 1, ${desde}::date), least(d::date + 1, ${hasta}::date)
+             ) l
        -- Lo cobrado (0156), como el resto del Panel.
-       where l.quitada_en is null and l.cobrada and l.dia_de_semana = ${dia}
+       where extract(isodow from d) = ${dia}
+         and l.quitada_en is null and l.cobrada and l.dia_de_semana = ${dia}
     )
     select v.hora::integer as hora, sum(v.importe)::text as ventas,
            (select count(distinct x.jornada) from vendidas x)::text as jornadas

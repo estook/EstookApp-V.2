@@ -19,10 +19,12 @@ import {
   type LoQueHizoElMovil,
 } from './al-movil.ts';
 import { mandarLosCorreosDeLosAvisos } from './avisos.ts';
+import { guardarLasCifrasDeCadaDia } from './cifras-de-noche.ts';
 import { hacerLaFotoDelUso } from './clientes.ts';
 import { MESES_QUE_SE_GUARDA_UN_CLIENTE, limpiarLoDeLasReservas } from './clientes-del-local.ts';
 import { limpiarLoDeGlovo } from './glovo.ts';
 import { borrarLasHojasCaducadas } from './hojas-de-compra.ts';
+import { borrarLosEnlacesCaducados } from './fotos-firmadas.ts';
 import { borrarLosPapelesCaducados } from './papel-de-factura.ts';
 import { limpiarLoDeUber } from './uber-eats.ts';
 import { mandarElCorreoDelLunes, traerLoCobradoDeAntes } from './ventas.ts';
@@ -328,6 +330,11 @@ export async function latir(
       ),
     );
 
+    // Cada hora, las ventas de los días ya cerrados, sumadas y guardadas (0225): unos segundos por latido.
+    await sinPararElReloj(contexto, 'guardar las cifras de cada día', () =>
+      guardarLasCifrasDeCadaDia(contexto),
+    );
+
     if (fila.ultimo_diario === hoy || laHoraEnMadrid(contexto.ahora) < HORA_DEL_DIARIO) {
       return {
         diario: false,
@@ -593,6 +600,9 @@ async function elDiario(
      where actualizado_en < ${contexto.ahora.toISOString()}::timestamptz
                             - make_interval(days => ${DIAS_QUE_SE_GUARDA_UN_AVISO})
   `;
+
+  // Y los enlaces de fotos que ya no valen (0225).
+  await borrarLosEnlacesCaducados(contexto);
 
   // 5 · Lo que avisa el reloj (R2 · 0053), de las cuentas que pagan o están en
   // prueba. Sus fallos se apuntan y no hacen repetir el día: no cobran ni escriben

@@ -123,7 +123,10 @@ export const ventasDelAlmacen = consulta<{ cuando: CuandoSeVendio }, SalidaVenta
                l.value::numeric * v.queda as cantidad, b.cantidad * v.queda as vendidos
           from ventas v
           cross join lateral jsonb_each_text(v.lineas) l
+          -- Con su local y sus días: solo por el plato, la base recorría lo vendido por todos (0225).
           join estook.linea_bajada b on b.linea_id = l.key::uuid
+               and b.local_id = ${localId}::uuid
+               and b.jornada between ${desde}::date - 2 and ${hasta}::date + 2
       ),
       por_plato as (
         select producto_id, plato_id, min(nombre) as nombre, sum(cantidad) as cantidad,

@@ -104,6 +104,8 @@ async function leerPines(sql: Sql, personaId: string): Promise<MiAcceso['pines']
       from estook.local l
       left join estook.pin n on n.local_id = l.id and n.persona_id = ${personaId}
      where l.activo
+       -- Por los suyos, y no por los de todos los restaurantes (0225).
+       and l.id in (select v.local_id from estook.locales_visibles() v)
        and exists (
          select 1 from estook.membresia m
           where m.persona_id = ${personaId}

@@ -8,7 +8,6 @@ import {
   mediaPorDia,
 } from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
-import { SEGUNDOS_DEL_ENLACE_DE_LA_FOTO } from '../../infraestructura/almacen.ts';
 import { firmarLasFotos, laFirmada } from '../fotos-firmadas.ts';
 
 /**
@@ -392,14 +391,7 @@ export const misMermas = consulta<EntradaMisMermas, SalidaMisMermas>({
           .filter((clave): clave is string => clave !== null),
       ),
     ];
-    let fotos: ReadonlyMap<string, string> = new Map();
-    if (claves.length > 0 && contexto.almacen !== null) {
-      try {
-        fotos = await contexto.almacen.enlaces(claves, SEGUNDOS_DEL_ENLACE_DE_LA_FOTO);
-      } catch {
-        fotos = new Map();
-      }
-    }
+    const fotos = await firmarLasFotos(contexto, claves);
 
     /**
      * Juntar los totales por lo que diga `clave`.

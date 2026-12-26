@@ -125,7 +125,10 @@ async function loQueSeSabe(
         left join lateral (
           select (pr.referencia ->> 'albaranId')::uuid as id offset 0
         ) su_papel on true
-        left join estook.albaran papel on papel.id = su_papel.id
+        -- Preguntado por su id, cada uno: uniéndolos, la base repasaba los de todos por cada precio (0225).
+        left join lateral (
+          select (select a.fecha from estook.albaran a where a.id = su_papel.id) as fecha
+        ) papel on true
        where p.local_id = ${localId}::uuid and p.activo and not p.es_ejemplo
          and (${productoId}::uuid is null or p.id = ${productoId}::uuid)
          and (pr.hasta is null or pr.hasta >= ${desde(hoy)}::date)

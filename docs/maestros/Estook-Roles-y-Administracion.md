@@ -255,7 +255,7 @@ Cómo se pasa de ver seis locales a estar dentro de uno.
 
 ## 2.1 Al entrar
 
-**Un area manager no entra en un local: entra en su conjunto.** Y lo primero que ve es lo que se sale, no una tabla ordenada alfabéticamente.
+**Un area manager no entra en un local: entra en su [Centro de control](../decisiones/0230-el-centro-de-control.md).** Y lo primero que ve es lo que se sale, no una tabla ordenada alfabéticamente.
 
 ```
 ┌───────────────────────────────────────────────────────────────┐

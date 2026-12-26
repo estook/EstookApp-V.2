@@ -83,10 +83,16 @@ function UnChat({
   readonly ahora: Date;
   readonly alAbrir: () => void;
 }) {
-  const { ultimo } = canal;
+  const loUltimo = canal.ultimo;
   const entreDos = canal.tipo === 'privado' && canal.otros.length === 1;
   const quien =
-    ultimo === null ? '' : ultimo.esMio ? 'Tú: ' : entreDos ? '' : `${ultimo.autor ?? 'Alguien'}: `;
+    loUltimo === null
+      ? ''
+      : loUltimo.esMio
+        ? 'Tú: '
+        : entreDos
+          ? ''
+          : `${loUltimo.autor ?? 'Alguien'}: `;
   return (
     <button
       type="button"
@@ -99,12 +105,12 @@ function UnChat({
         <span className="nombre truncate !font-bold">{canal.nombre}</span>
         <span className="de truncate">
           {quien}
-          {ultimo?.vista}
+          {loUltimo?.vista}
         </span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-[3px]">
         <span className="text-[calc(13px*var(--e))] text-texto-suave">
-          {ultimo === null ? '' : cuandoEnLaLista(ultimo.en, ahora)}
+          {loUltimo === null ? '' : cuandoEnLaLista(loUltimo.en, ahora)}
         </span>
         {canal.sinLeer > 0 && (
           <span className="cc-numero !bg-[#c4372b] !text-white">{canal.sinLeer}</span>

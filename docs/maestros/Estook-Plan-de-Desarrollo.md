@@ -584,14 +584,9 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 
 **Cómo entra el area manager** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.3; el detalle, en [Roles](Estook-Roles-y-Administracion.md), 2). Al contratar varios restaurantes, quien los lleva recibe el rol de **area manager**. Al entrar ve **la lista de todos sus restaurantes** que usan Estook; debajo, **un resumen de todos**: un top, los ingresos totales y separados; y puede **entrar en un local y verlo todo como lo vería su gerente**.
 
-**Hecho.** Contratar varios locales y pagar por cada uno, los permisos por cadena, la lista de sus locales y entrar en cada uno.
+**Hecho.** Contratar varios locales y pagar por cada uno, los permisos por cadena, y el Centro de control entero ([0230](../decisiones/0230-el-centro-de-control.md)): el resumen, a cuál hay que entrar y por qué, la comparación, el botón de volver, y los avisos, los chats y Mi ficha sin elegir restaurante.
 
-**Falta, antes de vender** (con su maqueta).
-
-- **Volver**: dentro de un local, un botón siempre a la vista para volver al Centro de control. **Los avisos y los chats, separados por restaurante.**
-- **El resumen de todos**: los ingresos, juntos y separados, un top y **los que se salen de lo normal, primero**. Servido de cifras ya calculadas, no contando al abrir.
-- **La comparación** entre locales: ventas, género, personal y margen, uno al lado de otro.
-- **Cerrar un local**, y que baje la cuota (hoy sube sola al abrir uno). Un local cerrado no cuenta en las medias.
+**Falta, antes de vender.** **Cerrar un local**, y que baje la cuota (hoy sube sola al abrir uno). Un local cerrado no cuenta en las medias y no pierde nada suyo. [Su maqueta](../maquetas/cerrar-un-local.html) **espera el sí de Richi**.
 
 **Falta, cuando una cadena lo pida** (después de vender, [0201](../decisiones/0201-el-camino-hasta-vender.md), apartado 7): las visitas y las auditorías de local (Roles, 3) · el catálogo de la marca, que baja a cada local · la clasificación y los estándares · el precio pactado para toda la cadena · mover personal entre locales.
 

@@ -211,6 +211,18 @@ describe('las ventas previstas', () => {
     expect(previstas?.totalCentimos).toBe(240_000);
   });
 
+  it('en Gestión, un día que se olvidó poner no baja la media; el que no se abrió, sí', () => {
+    const ventas = [
+      { fecha: '2026-09-28', centimos: 100_000 },
+      { fecha: '2026-09-26', centimos: 300_000 },
+      { fecha: '2026-09-22', centimos: 80_000 },
+      { fecha: '2026-09-29', centimos: 0 },
+    ];
+    const previstas = ventasPrevistas(ventas, LUNES, { soloLosPuestos: true });
+    expect(previstas?.porDia).toEqual([100_000, 40_000, 0, 0, 0, 300_000, 0]);
+    expect(ventasPrevistas(ventas, LUNES)?.porDia[5]).toBe(150_000);
+  });
+
   it('con menos de dos semanas de cajas, todavía no se sabe', () => {
     expect(ventasPrevistas([{ fecha: '2026-09-28', centimos: 100_000 }], LUNES)).toBeNull();
   });

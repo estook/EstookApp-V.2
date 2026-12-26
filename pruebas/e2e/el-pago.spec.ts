@@ -88,6 +88,10 @@ test('Ajustes → Suscripción: el plan, la renovación, cancelar y seguir', asy
     .filter({ hasText: 'Pro' })
     .getByRole('button', { name: 'Cambiar' })
     .click();
+  // De mes a mes no se cobra hoy, y se dice antes de confirmar (0223).
+  await expect(deNuevo.getByText('¿Cambiar a Pro, cada mes?')).toBeVisible();
+  await expect(deNuevo).toContainText('Hoy no se cobra nada.');
+  await deNuevo.getByRole('button', { name: 'Sí, cambiar' }).click();
   await expect(deNuevo).toContainText('Pro · mensual');
   await expect(deNuevo).toContainText('69,00 € + IVA');
 
@@ -106,6 +110,8 @@ test('Ajustes → Suscripción: el plan, la renovación, cancelar y seguir', asy
   await expect(deNuevo.getByRole('button', { name: 'Pagar ahora' })).toHaveCount(0);
 
   await deNuevo.getByRole('button', { name: 'Volver a Pro' }).click();
+  await expect(deNuevo.getByText('¿Volver a Pro?')).toBeVisible();
+  await deNuevo.getByRole('button', { name: 'Sí, volver' }).click();
   await expect(deNuevo).toContainText('Pro · mensual');
   await expect(deNuevo.getByText(/^En Pausa desde el/)).toHaveCount(0);
 
@@ -114,6 +120,51 @@ test('Ajustes → Suscripción: el plan, la renovación, cancelar y seguir', asy
   const laPausa = deNuevo.getByRole('listitem').filter({ hasText: 'Pausa' });
   await expect(laPausa).toContainText('La Pausa se puede una vez al año');
   await expect(laPausa.getByRole('button', { name: 'Pausar' })).toBeDisabled();
+});
+
+test('a anual: dice cuánto se cobra hoy, y si el banco no lo aprueba no cambia nada (0223)', async ({
+  page,
+  request,
+}, info) => {
+  const correo = `anual-${unico(info)}@correo-de-prueba.com`;
+  await cuentaNueva(page, request, correo, 'Bar Que Paga Por Años');
+  await pagarPro(page);
+  await sinElAlta(page);
+  const laTarjeta = async (pasa: 'si' | 'no') => {
+    const r = await request.post(
+      `${API}/pruebas/stripe/tarjeta?pasa=${pasa}&correo=${encodeURIComponent(correo)}`,
+    );
+    expect(r.ok()).toBe(true);
+  };
+  await irA(page, 'ajustes/suscripcion');
+  const tarjeta = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'Tu suscripción' }) })
+    .last();
+  const pedirElAnual = async () => {
+    await tarjeta.getByRole('button', { name: 'Cambiar de plan' }).click();
+    await tarjeta.getByRole('tab', { name: /Cada año/ }).click();
+    await tarjeta
+      .getByRole('listitem')
+      .filter({ hasText: 'Pro' })
+      .getByRole('button', { name: 'Cambiar' })
+      .click();
+    await expect(tarjeta.getByText('¿Cambiar a Pro, cada año?')).toBeVisible();
+    // 759 € menos los 69 € del mes que acaba de pagar, con el IVA.
+    await expect(tarjeta).toContainText('Hoy se cobran 834,90 €, IVA incluido');
+  };
+
+  await laTarjeta('no');
+  await pedirElAnual();
+  await tarjeta.getByRole('button', { name: 'Sí, cambiar' }).click();
+  await expect(tarjeta).toContainText('El banco no ha aprobado el pago');
+  await expect(tarjeta).toContainText('Pro · mensual');
+
+  await laTarjeta('si');
+  await tarjeta.getByRole('button', { name: 'Sí, cambiar' }).click();
+  await expect(tarjeta).toContainText('Pro · anual');
+  await expect(tarjeta).toContainText('759,00 € + IVA al año');
+  await expect(tarjeta.getByText('El banco no ha aprobado el pago')).toHaveCount(0);
 });
 
 test('un cobro que falla: arriba, los días que quedan y que no se pierde nada', async ({

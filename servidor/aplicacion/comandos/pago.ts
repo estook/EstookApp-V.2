@@ -14,10 +14,12 @@ import { laOrganizacionDeLaSesion } from '../alta.ts';
 import {
   aplicarLoDeStripe,
   cambiarLaSuscripcion,
+  cambiarLoQueSePaga,
   conStripe,
   elCatalogo,
   elCuponDe,
   elDescuentoDe,
+  elMomentoQueSeVio,
   hoyEnMadrid,
   laAppPublica,
   laSuscripcionDe,
@@ -299,13 +301,15 @@ export const entradaCambiarDePlan = z
   .object({
     plan: z.enum(PLANES_QUE_SE_ELIGEN),
     intervalo: z.enum(['mes', 'ano']),
+    /** El de `cuanto_se_cobra`: se cobra lo mismo que se enseñó (0223). */
+    momento: z.number().int().positive().optional(),
   })
   .strict();
 
 /**
- * Cambia el plan, o de mensual a anual. Se prorratea en la siguiente factura, y a
- * anual lo cobra Stripe al momento, que es lo que hace al cambiar de periodo. Pausa
- * solo es mensual.
+ * Cambia el plan, o de mensual a anual. **Lo que toca a un plan anual se cobra al momento** y, si el
+ * banco no lo aprueba, el plan sigue como estaba (0223); de mes a mes se prorratea en la siguiente
+ * factura. Pausa solo es mensual.
  *
  * **La Pausa** (0135): empieza al instante y se prorratea; se puede **una vez cada doce
  * meses** y no en la prueba ni debiendo (`porQueNoSePuedePausar`). Se guarda cuándo
@@ -348,6 +352,7 @@ export const cambiarDePlan = comando<
         fila,
         quien,
         'vuelve de la Pausa',
+        elMomentoQueSeVio(contexto, entrada.momento),
       );
       return { plan, intervalo: fila.vuelveAIntervalo ?? 'mes' };
     }
@@ -356,26 +361,11 @@ export const cambiarDePlan = comando<
     const intervalo: Intervalo = pausar ? 'mes' : entrada.intervalo;
     const plan = entrada.plan;
     const locales = Math.max(1, fila.localesActivos);
-    const catalogo = await elCatalogo(contexto);
-    const precio = catalogo.precios[claveDelPrecio(plan, intervalo, locales)];
-    if (precio === undefined)
-      throw new FalloDeAplicacion('faltan_datos', { campos: ['intervalo'] });
-
-    const id = fila.stripeSuscripcion;
-    const actual = await conStripe(contexto, () => pagos.leerSuscripcion(id));
-    const nueva = await conStripe(contexto, () =>
-      pagos.cambiarSuscripcion(id, {
-        linea: actual.linea,
-        precio,
-        cantidad: locales,
-        iva: catalogo.iva,
-      }),
-    );
-    await aplicarLoDeStripe(
+    await cambiarLoQueSePaga(
       contexto,
       organizacionId,
-      nueva,
-      pagos.modo,
+      fila.stripeSuscripcion,
+      { plan, intervalo, locales, ...elMomentoQueSeVio(contexto, entrada.momento) },
       quien,
       pausar ? 'empieza la Pausa' : `cambia a ${plan} (${intervalo})`,
     );
@@ -452,9 +442,10 @@ export const reanudarLaSuscripcion = cancelarOReanudar('reanudar_la_suscripcion'
 // ── Al crear un local ────────────────────────────────────────────────────────
 
 /**
- * La cuota sigue a los locales (0048, cinco): al crear uno, se cambia en Stripe,
- * prorrateado en la siguiente factura. Si Stripe no contesta, falla el comando entero
- * y el local no se crea: mejor eso que un local sin cobrar. Lo llama `crear_local`.
+ * La cuota sigue a los locales (0048, cinco): al crear uno, se cambia en Stripe. Pagando por meses, la
+ * diferencia va en la siguiente factura; por años, se cobra al momento (0223). Si Stripe no contesta o
+ * el banco no lo aprueba, falla el comando entero y el local no se crea: mejor eso que un local sin
+ * cobrar. Lo llama `crear_local`.
  */
 export async function laCuotaSigueALosLocales(
   contexto: Contexto,
@@ -482,24 +473,13 @@ export async function laCuotaSigueALosLocales(
     claveDelPrecio(fila.plan, intervalo, fila.localesPagados ?? 1);
   if (locales === fila.localesPagados && !otroPrecio) return;
 
-  const catalogo = await elCatalogo(contexto);
-  const precio = catalogo.precios[claveDelPrecio(fila.plan, intervalo, locales)];
-  const id = fila.stripeSuscripcion;
-  const actual = await conStripe(contexto, () => pagos.leerSuscripcion(id));
-  const nueva = await conStripe(contexto, () =>
-    pagos.cambiarSuscripcion(id, {
-      linea: actual.linea,
-      cantidad: locales,
-      ...(!otroPrecio || precio === undefined ? {} : { precio, iva: catalogo.iva }),
-    }),
-  );
-  await aplicarLoDeStripe(
+  await cambiarLoQueSePaga(
     contexto,
     organizacionId,
-    nueva,
-    pagos.modo,
+    fila.stripeSuscripcion,
+    { plan: fila.plan, intervalo, locales, conSuPrecio: !otroPrecio },
     `persona:${contexto.personaId ?? ''}`,
-    'un local más',
+    bajar ? 'solo tiene estos locales' : 'un local más',
   );
 }
 

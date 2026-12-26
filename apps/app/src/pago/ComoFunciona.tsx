@@ -27,7 +27,11 @@ export function ComoFunciona({ diasDePrueba }: { readonly diasDePrueba: number |
         <li>
           Si cierras una temporada, la <strong className="text-texto">Pausa</strong> guarda tus
           datos en solo lectura: hasta {MESES_DE_PAUSA} meses, una vez al año, y vuelves cuando
-          quieras pagando solo la parte del mes que quede.
+          quieras. Antes de volver te decimos cuánto se cobra.
+        </li>
+        <li>
+          Al pagar se pide el <strong className="text-texto">NIF</strong> de tu empresa: sale en tus
+          facturas.
         </li>
         {diasDePrueba !== null && (
           <li>

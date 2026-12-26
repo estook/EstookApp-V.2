@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  claveDelPrecio,
   cuandoAcabaLaPausa,
   laCuota,
   porQueNoSePausaEnLetra,
@@ -11,7 +12,15 @@ import {
 } from '@estook/dominio';
 import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { consulta, FalloDeAplicacion } from '../contrato.ts';
-import { comoEstaAhora, elDescuentoDe, hoyEnMadrid, laSuscripcionDe } from '../pago.ts';
+import {
+  comoEstaAhora,
+  conStripe,
+  elDescuentoDe,
+  hoyEnMadrid,
+  laSuscripcionDe,
+  loQueCostaria,
+  type LoQueSeCobraAlCambiar,
+} from '../pago.ts';
 
 /**
  * La suscripción de tu organización (entrega E2 · decisión 0048): lo que enseñan
@@ -127,5 +136,77 @@ export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
           : null,
       noPuedePausar: noPausa === null ? null : porQueNoSePausaEnLetra(noPausa),
     };
+  },
+});
+
+// ── Lo que se cobra, antes de confirmar (0223) ───────────────────────────────
+
+export const entradaCuantoSeCobra = z.discriminatedUnion('que', [
+  z
+    .object({
+      que: z.literal('plan'),
+      plan: z.enum(['esencial', 'pro', 'pay', 'pausa']),
+      intervalo: z.enum(['mes', 'ano']),
+    })
+    .strict(),
+  z.object({ que: z.literal('un_local_mas') }).strict(),
+  z.object({ que: z.literal('solo_estos') }).strict(),
+]);
+
+/**
+ * Lo que se cobra hoy por un cambio, **con la cifra de Stripe** y sin cambiar nada. Se enseña antes de
+ * confirmar, y su `momento` vuelve en el comando para cobrar lo mismo.
+ *
+ * Nulo si no hay nada que calcular: sin suscripción en Stripe, o un local que ya está pagado.
+ */
+export const cuantoSeCobra = consulta<
+  z.infer<typeof entradaCuantoSeCobra>,
+  LoQueSeCobraAlCambiar | null
+>({
+  nombre: 'cuanto_se_cobra',
+  entrada: entradaCuantoSeCobra,
+  exige: 'dato.facturacion',
+
+  async ejecutar(contexto, entrada) {
+    const fila = await laSuscripcionDe(contexto, laOrganizacionDeLaSesion(contexto));
+    const id = fila?.stripeSuscripcion ?? null;
+    if (fila === null || id === null || fila.deLaCasa || fila.esEjemplo) return null;
+    if (contexto.pagos === null || fila.stripeModo !== contexto.pagos.modo) return null;
+
+    if (entrada.que === 'plan') {
+      return loQueCostaria(contexto, id, {
+        plan: entrada.plan,
+        intervalo: entrada.plan === 'pausa' ? 'mes' : entrada.intervalo,
+        locales: Math.max(1, fila.localesActivos),
+      });
+    }
+    if (fila.plan === null || fila.plan === 'pausa') return null;
+    const pagados = Math.max(1, fila.localesPagados ?? 1);
+    const locales = Math.max(1, fila.localesActivos + (entrada.que === 'un_local_mas' ? 1 : 0));
+    if (entrada.que === 'un_local_mas' ? locales <= pagados : locales === pagados) return null;
+    const intervalo = fila.intervalo ?? 'mes';
+    return loQueCostaria(contexto, id, {
+      plan: fila.plan,
+      intervalo,
+      locales,
+      conSuPrecio:
+        claveDelPrecio(fila.plan, intervalo, locales) ===
+        claveDelPrecio(fila.plan, intervalo, pagados),
+    });
+  },
+});
+
+/** Lo que tiene a favor en Stripe, en céntimos: se gasta solo en las cuotas siguientes (0223). */
+export const miSaldoAFavor = consulta<Record<string, never>, { readonly aFavor: number }>({
+  nombre: 'mi_saldo_a_favor',
+  entrada: z.object({}).strict(),
+  exige: 'dato.facturacion',
+
+  async ejecutar(contexto) {
+    const fila = await laSuscripcionDe(contexto, laOrganizacionDeLaSesion(contexto));
+    const pagos = contexto.pagos;
+    const cliente = fila?.stripeCliente ?? null;
+    if (pagos === null || cliente === null || fila?.stripeModo !== pagos.modo) return { aFavor: 0 };
+    return { aFavor: await conStripe(contexto, () => pagos.elSaldoAFavor(cliente)) };
   },
 });

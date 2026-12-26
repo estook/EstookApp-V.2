@@ -120,6 +120,8 @@ export const CORREO_DE_AYUDA = 'info@estook.com';
  */
 export const TELEFONO_DE_AYUDA = '672 29 62 26';
 export const TELEFONO_DE_AYUDA_PARA_LLAMAR = 'tel:+34672296226';
+/** Cuándo se atiende, por teléfono y por correo y **en todos los planes** (Richi, 25-dic; 0223). */
+export const HORARIO_DE_AYUDA = 'de 9:00 a 22:00, de lunes a domingo';
 
 /**
  * Los planes del Manifiesto (32), **sin IVA**: el IVA se suma aparte en cada cobro.
@@ -162,7 +164,7 @@ export const PLANES: readonly Plan[] = [
       'Cobra con tu propio datáfono',
       'Canales de reparto conectados',
       'Reseñas con respuesta propuesta',
-      'Soporte prioritario y puesta en marcha',
+      'Te ayudamos a ponerlo en marcha',
     ],
   },
   {

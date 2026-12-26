@@ -41,3 +41,13 @@ export interface MiSuscripcion {
   /** Por qué no puede pausar hoy, en una frase. Nulo: puede. */
   readonly noPuedePausar: string | null;
 }
+
+/** Lo que devuelve `cuanto_se_cobra` (0223), en céntimos y con el IVA. */
+export interface CuantoSeCobra {
+  readonly hoy: number;
+  /** Si hoy no se cobra: lo que dirá la siguiente factura, y cuándo. */
+  readonly siguiente: { readonly importe: number; readonly dia: string | null } | null;
+  readonly aFavor: number;
+  /** Vuelve en `cambiar_de_plan`, para cobrar lo mismo que se ha enseñado. */
+  readonly momento: number;
+}

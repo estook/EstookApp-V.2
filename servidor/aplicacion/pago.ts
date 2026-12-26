@@ -360,7 +360,8 @@ export async function conStripe<T>(contexto: Contexto, hacer: () => Promise<T>):
         correlacionId: contexto.correlacionId,
         extra: { estado: fallo.estado },
       });
-      throw new FalloDeAplicacion('pago_no_disponible');
+      // 402: el banco ha dicho que no (0223). Stripe contestó, y no ha cambiado nada.
+      throw new FalloDeAplicacion(fallo.estado === 402 ? 'pago_no_pasa' : 'pago_no_disponible');
     }
     throw fallo;
   }
@@ -719,6 +720,104 @@ export async function apuntarLaDevolucion(
   return true;
 }
 
+// ── Cambiar lo que se paga (0223) ────────────────────────────────────────────
+
+/** A qué se cambia: el plan, cada cuánto y por cuántos locales. */
+export interface LoQueSePagara {
+  readonly plan: CodigoDePlan;
+  readonly intervalo: Intervalo;
+  readonly locales: number;
+  /** Un local más o menos no cambia el precio de quien entró con uno de antes, salvo el de grupo. */
+  readonly conSuPrecio?: boolean;
+  /** El instante con el que se enseñó lo que se cobra. */
+  readonly momento?: number;
+}
+
+/**
+ * El cambio de Stripe, igual para enseñarlo y para hacerlo. **Lo que toca a un plan anual se cobra
+ * hoy**: la siguiente factura llega un año después. De mes a mes va en la siguiente, como siempre.
+ */
+async function elCambioEnStripe(contexto: Contexto, id: string, a: LoQueSePagara) {
+  const pagos = losPagos(contexto);
+  const catalogo = await elCatalogo(contexto);
+  const precio = catalogo.precios[claveDelPrecio(a.plan, a.intervalo, a.locales)];
+  if (precio === undefined) throw new FalloDeAplicacion('faltan_datos', { campos: ['intervalo'] });
+  const actual = await conStripe(contexto, () => pagos.leerSuscripcion(id));
+  const cambio = {
+    linea: actual.linea,
+    cantidad: a.locales,
+    cobrarHoy: a.intervalo === 'ano' || delNombreDelPrecio(actual.clave)?.intervalo === 'ano',
+    ...(a.conSuPrecio === true ? {} : { precio }),
+    ...(a.momento === undefined ? {} : { momento: a.momento }),
+  };
+  const iva = a.conSuPrecio === true || actual.iva === catalogo.iva ? {} : { iva: catalogo.iva };
+  return { actual, cambio, iva };
+}
+
+/**
+ * Cambia el plan o los locales en Stripe y lo guarda. **El único camino**: lo usan cambiar de plan,
+ * crear un local, «Solo tengo estos», volver de la Pausa y el reloj.
+ *
+ * Si se cobra hoy y el banco no lo aprueba, falla con `pago_no_pasa` y no cambia nada. Con el reloj no
+ * hay nadie delante: cambia, y queda como cualquier cobro fallido, con sus siete días y su correo.
+ */
+export async function cambiarLoQueSePaga(
+  contexto: Contexto,
+  organizacionId: string,
+  id: string,
+  a: LoQueSePagara,
+  quien: string,
+  porque: string,
+): Promise<void> {
+  const pagos = losPagos(contexto);
+  const { cambio, iva } = await elCambioEnStripe(contexto, id, a);
+  const nueva = await conStripe(contexto, () =>
+    pagos.cambiarSuscripcion(id, {
+      ...cambio,
+      ...iva,
+      ...(quien === 'reloj' ? { siNoPasa: 'impago' } : {}),
+    }),
+  );
+  if (nueva.cambioSinPagar) throw new FalloDeAplicacion('pago_no_pasa');
+  await aplicarLoDeStripe(contexto, organizacionId, nueva, pagos.modo, quien, porque);
+}
+
+export interface LoQueSeCobraAlCambiar {
+  /** Lo que se cobra hoy, en céntimos y con el IVA. */
+  readonly hoy: number;
+  /** Si hoy no se cobra: lo que dirá la siguiente factura, y cuándo. Nulo si no va a haberla. */
+  readonly siguiente: { readonly importe: number; readonly dia: string | null } | null;
+  /** Lo que queda a favor y se gasta en las cuotas siguientes. */
+  readonly aFavor: number;
+  /** Se manda de vuelta al confirmar, para cobrar lo mismo que se ha enseñado. */
+  readonly momento: number;
+}
+
+/** Lo que costaría ese cambio, con la cifra de Stripe y sin cambiar nada. */
+export async function loQueCostaria(
+  contexto: Contexto,
+  id: string,
+  a: LoQueSePagara,
+): Promise<LoQueSeCobraAlCambiar> {
+  const pagos = losPagos(contexto);
+  const momento = Math.floor(contexto.ahora.getTime() / 1000);
+  const { actual, cambio } = await elCambioEnStripe(contexto, id, { ...a, momento });
+  // Cancelada al acabar y sin cobrar hoy, no hay más facturas que enseñar.
+  if (!cambio.cobrarHoy && actual.cancelaAlAcabar) {
+    return { hoy: 0, siguiente: null, aFavor: 0, momento };
+  }
+  const { importe, aFavor } = await conStripe(contexto, () => pagos.loQueSeCobraria(id, cambio));
+  if (cambio.cobrarHoy) return { hoy: importe, siguiente: null, aFavor, momento };
+  const dia = actual.pruebaHasta ?? actual.periodoHasta;
+  return { hoy: 0, siguiente: { importe, dia }, aFavor, momento };
+}
+
+/** El instante que manda la pantalla vale una hora: después, se cuenta desde ahora. */
+export function elMomentoQueSeVio(contexto: Contexto, momento: number | undefined) {
+  const ahora = Math.floor(contexto.ahora.getTime() / 1000);
+  return momento !== undefined && momento <= ahora && ahora - momento < 3600 ? { momento } : {};
+}
+
 // ── Volver de la Pausa (0135) ────────────────────────────────────────────────
 
 /**
@@ -733,24 +832,22 @@ export async function volverDeLaPausa(
   },
   quien: string,
   porque: string,
+  momento: { readonly momento?: number } = {},
 ): Promise<CodigoDePlan> {
-  const pagos = losPagos(contexto);
   const plan = fila.vuelveAPlan ?? 'pro';
-  const intervalo = fila.vuelveAIntervalo ?? 'mes';
-  const catalogo = await elCatalogo(contexto);
-  const precio = catalogo.precios[claveDelPrecio(plan, intervalo, fila.localesActivos)];
-  if (precio === undefined) throw new FalloDeAplicacion('faltan_datos', { campos: ['plan'] });
-  const id = fila.stripeSuscripcion;
-  const actual = await conStripe(contexto, () => pagos.leerSuscripcion(id));
-  const nueva = await conStripe(contexto, () =>
-    pagos.cambiarSuscripcion(id, {
-      linea: actual.linea,
-      precio,
-      cantidad: Math.max(1, fila.localesActivos),
-      iva: catalogo.iva,
-    }),
+  await cambiarLoQueSePaga(
+    contexto,
+    organizacionId,
+    fila.stripeSuscripcion,
+    {
+      plan,
+      intervalo: fila.vuelveAIntervalo ?? 'mes',
+      locales: Math.max(1, fila.localesActivos),
+      ...momento,
+    },
+    quien,
+    porque,
   );
-  await aplicarLoDeStripe(contexto, organizacionId, nueva, pagos.modo, quien, porque);
   await cambiarLaSuscripcion(
     contexto,
     organizacionId,
@@ -774,6 +871,14 @@ export async function cambiarLaSuscripcion(
       ${organizacionId}::uuid, ${JSON.stringify(cambios)}::text::jsonb, ${quien}, ${porque}
     )
   `;
+}
+
+/** Si esa cuenta sigue en Estook. Lo que venga escrito en Stripe puede no ser ni un identificador. */
+async function existeLaCuenta(contexto: Contexto, organizacionId: string): Promise<boolean> {
+  const filas = await contexto.sql<{ organizacion_id: string }[]>`
+    select organizacion_id from estook.los_clientes() where organizacion_id::text = ${organizacionId}
+  `;
+  return filas.length > 0;
 }
 
 // ── El aviso de Stripe ───────────────────────────────────────────────────────
@@ -836,6 +941,18 @@ export async function aplicarElAviso(
         ? evento.data.object['client_reference_id']
         : null);
     if (organizacionId === null) return 'sin_organizacion';
+    if (!(await existeLaCuenta(contexto, organizacionId))) {
+      // Contestar con un error haría que Stripe lo repitiera días, y la cuenta no va a volver. Pero si
+      // su suscripción sigue viva se le está cobrando a alguien que ya no está: se avisa a Estook.
+      if (SIGUE_VIVA.includes(elEstadoDeStripe(suscripcion.estadoDeStripe))) {
+        await apuntarUnFallo(new Error('Stripe cobra a una cuenta que ya no existe'), {
+          mensaje: 'hay que cancelar su suscripción en Stripe',
+          correlacionId: contexto.correlacionId,
+          extra: { organizacion: organizacionId, suscripcion: id },
+        });
+      }
+      return 'sin_organizacion';
+    }
 
     await aplicarLoDeStripe(
       contexto,

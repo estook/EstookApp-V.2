@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Aviso, Boton, Campo, Selector, clases } from '@estook/ui';
 import { centimos, conSimbolo, planPorCodigo } from '@estook/dominio';
+import { usarCuantoSeCobra } from '../../ganchos/usarCuantoSeCobra.ts';
 import { usarMiSuscripcion } from '../../ganchos/usarMiSuscripcion.ts';
+import { LoQueSeCobraHoy } from '../../pago/CuantoSeCobra.tsx';
 import type { PropsDeUnPaso } from '../contrato.ts';
 
 /**
@@ -62,6 +64,10 @@ export function CuantosLocales({ alta, cliente, alGuardar, alFallar }: PropsDeUn
     await cache.invalidateQueries({ queryKey: ['mi_suscripcion'] });
   }
   const conUnoMas = suya.data?.conStripe === true ? suya.data.conUnLocalMas : null;
+  const costaria = usarCuantoSeCobra(
+    { que: 'un_local_mas' },
+    conUnoMas !== null && creando && faltan > 0,
+  );
 
   async function crear() {
     if (nombre.trim() === '') return;
@@ -170,7 +176,7 @@ export function CuantosLocales({ alta, cliente, alGuardar, alFallar }: PropsDeUn
               {conUnoMas.plan !== suya.data?.plan
                 ? ` (plan ${planPorCodigo(conUnoMas.plan)?.nombre ?? conUnoMas.plan}, más barato por local)`
                 : ''}
-              . Lo de este periodo se ajusta en la siguiente factura.
+              . <LoQueSeCobraHoy de={costaria} tarjeta={suya.data?.tarjeta ?? null} />
             </p>
           )}
 

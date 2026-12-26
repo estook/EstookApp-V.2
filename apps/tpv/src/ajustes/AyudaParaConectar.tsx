@@ -1,3 +1,4 @@
+import { CORREO_DE_AYUDA, HORARIO_DE_AYUDA, TELEFONO_DE_AYUDA } from '@estook/dominio';
 import { IconoFlechaAbajo } from '@estook/iconos';
 import { IconoEnSuColor, type Dibujo } from '../iconos.tsx';
 
@@ -54,7 +55,7 @@ const CASOS: readonly {
       'Mira que tenga papel, la tapa cerrada y la luz de error apagada.',
       'En la red: que esté en el mismo router que el ordenador.',
       'Toca «Añadir» otra vez. Si en la prueba no sale nada, «No ha salido nada» prueba sola otra forma de hablarle.',
-      '¿Sigue sin salir? Escríbenos a info@estook.com con su marca y modelo.',
+      `¿Sigue sin salir? Llámanos al ${TELEFONO_DE_AYUDA} o escríbenos a ${CORREO_DE_AYUDA} con su marca y modelo, ${HORARIO_DE_AYUDA}.`,
     ],
   },
 ];

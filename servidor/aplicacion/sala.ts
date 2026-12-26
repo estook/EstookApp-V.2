@@ -300,7 +300,13 @@ export function elTituloDeLaCuenta(cuenta: Pick<FilaDeCuenta, 'tipo' | 'mesa' | 
   return cuenta.nombre === null ? tipo : `${tipo} · ${cuenta.nombre}`;
 }
 
-/** Si el pase de este plato ha salido entero, lo marca fuera; si no, lo deja abierto. */
+/**
+ * Si el pase de este plato ha salido entero, lo marca fuera; si no, lo deja abierto.
+ *
+ * **Lo que ha salido se marchó** (0223): al pasar un plato ya servido a un pase que nadie había marchado,
+ * o al quitar lo único que esperaba en él, el pase queda como marchado y salido a la vez. La base no
+ * admite lo uno sin lo otro, y la sala leía «ha fallado algo nuestro».
+ */
 export async function rehacerElFueraDelPase(
   contexto: Contexto,
   cuentaId: string,
@@ -310,7 +316,9 @@ export async function rehacerElFueraDelPase(
   const salio = elPaseHaSalido(platos, pase);
   await contexto.sql`
     update estook.pase
-       set fuera_en = ${salio ? contexto.ahora.toISOString() : null}::timestamptz
+       set fuera_en = ${salio ? contexto.ahora.toISOString() : null}::timestamptz,
+           marchado_en = case when ${salio} then coalesce(marchado_en, ${contexto.ahora.toISOString()}::timestamptz)
+                              else marchado_en end
      where cuenta_id = ${cuentaId}::uuid and numero = ${pase}
        and (fuera_en is null) = ${salio}
   `;

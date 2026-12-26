@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   MESES_DE_PAUSA,
   PLANES,
@@ -15,8 +15,10 @@ import {
 import { Aviso, Boton, Cargando, ErrorEnCristiano, Etiqueta, Tarjeta, clases } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { FalloDeLaApi } from '../datos/FalloDeLaApi.ts';
+import { usarCuantoSeCobra } from '../ganchos/usarCuantoSeCobra.ts';
 import { usarMiSuscripcion } from '../ganchos/usarMiSuscripcion.ts';
 import { ComoFunciona } from '../pago/ComoFunciona.tsx';
+import { LoQueSeCobraHoy } from '../pago/CuantoSeCobra.tsx';
 import type { MiSuscripcion } from '../pago/contrato.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
@@ -56,6 +58,18 @@ export function TuSuscripcion() {
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [cambiando, setCambiando] = useState(false);
   const [cancelando, setCancelando] = useState(false);
+  const [volviendo, setVolviendo] = useState(false);
+  // Lo que tiene a favor en Stripe: le queda a quien baja de anual a mensual o quita un local (0223).
+  const saldo = useQuery({
+    queryKey: ['mi_suscripcion', 'saldo_a_favor'],
+    enabled: suya.data?.conStripe === true,
+    retry: false,
+    queryFn: async () => {
+      const respuesta = await cliente.consultar<{ aFavor: number }>('mi_saldo_a_favor', {});
+      return respuesta.ok ? respuesta.datos.aFavor : 0;
+    },
+  });
+  const aFavor = saldo.data ?? 0;
 
   const ir = useMutation({
     mutationFn: async () => {
@@ -86,6 +100,7 @@ export function TuSuscripcion() {
       setError(null);
       setCambiando(false);
       setCancelando(false);
+      setVolviendo(false);
       await cache.invalidateQueries({ queryKey: ['mi_suscripcion'] });
     },
     onError: (fallo: FalloDeLaApi) => {
@@ -157,6 +172,12 @@ export function TuSuscripcion() {
               {s.tarjeta !== null && (
                 <p className="mt-e1 text-secundario text-texto-suave">Con tu {s.tarjeta}</p>
               )}
+              {aFavor > 0 && (
+                <p className="mt-e1 text-secundario text-texto-suave">
+                  Tienes {conSimbolo(centimos(aFavor))} a favor: se descuentan de tus próximas
+                  cuotas.
+                </p>
+              )}
             </div>
 
             {s.como === 'impago' && (
@@ -168,16 +189,37 @@ export function TuSuscripcion() {
                 lectura; no se pierde nada.
               </Aviso>
             )}
-            {s.pausa !== null && s.conStripe && (
+            {s.pausa !== null && s.conStripe && !volviendo && (
               <EnPausa
                 pausa={s.pausa}
-                ocupado={hacer.isPending}
                 alVolver={() => {
+                  setError(null);
+                  setCambiando(false);
+                  setVolviendo(true);
+                }}
+              />
+            )}
+            {s.pausa !== null && volviendo && (
+              <ConfirmarElCambio
+                titulo={`¿Volver a ${planPorCodigo(s.pausa.vuelveA)?.nombre ?? 'tu plan'}?`}
+                boton="Sí, volver"
+                plan={s.pausa.vuelveA}
+                intervalo={s.pausa.vuelveAIntervalo}
+                tarjeta={s.tarjeta}
+                ocupado={hacer.isPending}
+                alConfirmar={(momento) => {
                   if (s.pausa === null) return;
                   hacer.mutate({
                     nombre: 'cambiar_de_plan',
-                    entrada: { plan: s.pausa.vuelveA, intervalo: s.pausa.vuelveAIntervalo },
+                    entrada: {
+                      plan: s.pausa.vuelveA,
+                      intervalo: s.pausa.vuelveAIntervalo,
+                      momento,
+                    },
                   });
+                }}
+                alDejarlo={() => {
+                  setVolviendo(false);
                 }}
               />
             )}
@@ -205,8 +247,10 @@ export function TuSuscripcion() {
                   <Boton
                     tono="secundario"
                     onClick={() => {
+                      setError(null);
                       setCambiando(true);
                       setCancelando(false);
+                      setVolviendo(false);
                     }}
                   >
                     Cambiar de plan
@@ -219,8 +263,11 @@ export function TuSuscripcion() {
               <CambiarDePlan
                 s={s}
                 ocupado={hacer.isPending}
-                alElegir={(nuevo, intervalo) => {
-                  hacer.mutate({ nombre: 'cambiar_de_plan', entrada: { plan: nuevo, intervalo } });
+                alElegir={(nuevo, intervalo, momento) => {
+                  hacer.mutate({
+                    nombre: 'cambiar_de_plan',
+                    entrada: { plan: nuevo, intervalo, momento },
+                  });
                 }}
                 alCerrar={() => {
                   setCambiando(false);
@@ -322,11 +369,9 @@ function LoQueViene({ s }: { readonly s: MiSuscripcion }) {
 /** En Pausa (0135): desde cuándo, cuándo vuelve sola y el botón para volver ya. */
 function EnPausa({
   pausa,
-  ocupado,
   alVolver,
 }: {
   readonly pausa: NonNullable<MiSuscripcion['pausa']>;
-  readonly ocupado: boolean;
   readonly alVolver: () => void;
 }) {
   const vuelveA = planPorCodigo(pausa.vuelveA)?.nombre ?? 'tu plan';
@@ -335,13 +380,66 @@ function EnPausa({
       tono="info"
       titulo={`En Pausa desde el ${elDia(pausa.desde) ?? ''}`}
       accion={
-        <Boton tono="principal" cargando={ocupado} textoCargando="Volviendo" onClick={alVolver}>
+        <Boton tono="principal" onClick={alVolver}>
           Volver a {vuelveA}
         </Boton>
       }
     >
-      Tus datos, guardados en solo lectura. Vuelves cuando quieras, pagando solo lo que quede del
-      mes; si no, el {elDia(pausa.vuelveSola) ?? ''} vuelves solo a {vuelveA}.
+      Tus datos, guardados en solo lectura. Vuelves cuando quieras, y antes ves lo que se cobra; si
+      no, el {elDia(pausa.vuelveSola) ?? ''} vuelves solo a {vuelveA}.
+    </Aviso>
+  );
+}
+
+/** Lo último antes de cambiar: a qué se cambia y **cuánto se cobra hoy**, con la cifra de Stripe (0223). */
+function ConfirmarElCambio({
+  titulo,
+  boton,
+  plan,
+  intervalo,
+  tarjeta,
+  ocupado,
+  alConfirmar,
+  alDejarlo,
+  children,
+}: {
+  readonly titulo: string;
+  readonly boton: string;
+  readonly plan: CodigoDePlan;
+  readonly intervalo: Intervalo;
+  readonly tarjeta: string | null;
+  readonly ocupado: boolean;
+  readonly alConfirmar: (momento: number) => void;
+  readonly alDejarlo: () => void;
+  readonly children?: ReactNode;
+}) {
+  const costaria = usarCuantoSeCobra({ que: 'plan', plan, intervalo });
+  const momento = costaria.data?.momento;
+  return (
+    <Aviso
+      tono="atencion"
+      titulo={titulo}
+      accion={
+        <div className="flex flex-wrap gap-e2">
+          <Boton
+            tono="principal"
+            disabled={momento === undefined}
+            cargando={ocupado}
+            textoCargando="Cambiando"
+            onClick={() => {
+              if (momento !== undefined) alConfirmar(momento);
+            }}
+          >
+            {boton}
+          </Boton>
+          <Boton tono="texto" disabled={ocupado} onClick={alDejarlo}>
+            No
+          </Boton>
+        </div>
+      }
+    >
+      {children}
+      <LoQueSeCobraHoy de={costaria} tarjeta={tarjeta} />
     </Aviso>
   );
 }
@@ -358,47 +456,45 @@ function CambiarDePlan({
 }: {
   readonly s: MiSuscripcion;
   readonly ocupado: boolean;
-  readonly alElegir: (plan: CodigoDePlan, intervalo: Intervalo) => void;
+  readonly alElegir: (plan: CodigoDePlan, intervalo: Intervalo, momento: number) => void;
   readonly alCerrar: () => void;
 }) {
   const [intervalo, setIntervalo] = useState<Intervalo>(s.intervalo ?? 'mes');
-  const [pausando, setPausando] = useState(false);
+  const [elegido, setElegido] = useState<{ plan: CodigoDePlan; intervalo: Intervalo } | null>(null);
   const locales = Math.max(1, s.localesActivos);
   const opciones = PLANES;
   const pausa = planPorCodigo('pausa');
 
-  if (pausando && pausa !== undefined) {
+  if (elegido !== null) {
+    const pausando = elegido.plan === 'pausa' && pausa !== undefined;
     return (
-      <Aviso
-        tono="atencion"
-        titulo="¿Pausar tu cuenta?"
-        accion={
-          <div className="flex flex-wrap gap-e2">
-            <Boton
-              tono="principal"
-              cargando={ocupado}
-              textoCargando="Pausando"
-              onClick={() => {
-                alElegir('pausa', 'mes');
-              }}
-            >
-              Sí, pausar
-            </Boton>
-            <Boton
-              tono="texto"
-              onClick={() => {
-                setPausando(false);
-              }}
-            >
-              No
-            </Boton>
-          </div>
+      <ConfirmarElCambio
+        titulo={
+          pausando
+            ? '¿Pausar tu cuenta?'
+            : `¿Cambiar a ${planPorCodigo(elegido.plan)?.nombre ?? 'ese plan'}, ${elegido.intervalo === 'ano' ? 'cada año' : 'cada mes'}?`
         }
+        boton={pausando ? 'Sí, pausar' : 'Sí, cambiar'}
+        plan={elegido.plan}
+        intervalo={elegido.intervalo}
+        tarjeta={s.tarjeta}
+        ocupado={ocupado}
+        alConfirmar={(momento) => {
+          alElegir(elegido.plan, elegido.intervalo, momento);
+        }}
+        alDejarlo={() => {
+          setElegido(null);
+        }}
       >
-        Desde hoy, solo lectura por{' '}
-        {conSimbolo(centimos(elPrecioPorLocal(pausa.alMesPorLocal, locales) * locales))} + IVA al
-        mes. Hasta {MESES_DE_PAUSA} meses, una vez al año; vuelves cuando quieras, sin penalización.
-      </Aviso>
+        {pausando && (
+          <span className="mb-e2 block">
+            Desde hoy, solo lectura por{' '}
+            {conSimbolo(centimos(elPrecioPorLocal(pausa.alMesPorLocal, locales) * locales))} + IVA
+            al mes. Hasta {MESES_DE_PAUSA} meses, una vez al año; vuelves cuando quieras, sin
+            penalización.
+          </span>
+        )}
+      </ConfirmarElCambio>
     );
   }
 
@@ -462,8 +558,7 @@ function CambiarDePlan({
                   tono="secundario"
                   disabled={ocupado || noSePuede !== null}
                   onClick={() => {
-                    if (esLaPausa) setPausando(true);
-                    else alElegir(p.codigo, soloMensual ? 'mes' : intervalo);
+                    setElegido({ plan: p.codigo, intervalo: soloMensual ? 'mes' : intervalo });
                   }}
                 >
                   {esLaPausa ? 'Pausar' : 'Cambiar'}
@@ -474,7 +569,7 @@ function CambiarDePlan({
         })}
       </ul>
       <p className="text-etiqueta text-texto-suave">
-        Se prorratea en la siguiente factura. Precios por local, más IVA.
+        Precios por local, más IVA. Antes de cambiar te decimos cuánto se cobra hoy.
       </p>
       <div>
         <Boton tono="texto" onClick={alCerrar}>

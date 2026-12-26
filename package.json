@@ -14,7 +14,7 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "tipos": "turbo run tipos",
-    "lint": "eslint .",
+    "lint": "node --max-old-space-size=6144 node_modules/eslint/bin/eslint.js .",
     "formato": "prettier --check .",
     "formato:arreglar": "prettier --write .",
     "dependencias": "depcruise apps packages servidor --config .dependency-cruiser.cjs",

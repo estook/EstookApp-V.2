@@ -1,0 +1,553 @@
+/*
+ * **Las cuentas del plan de gestión** (0232; maqueta aprobada el 26-dic, `docs/maquetas/el-plan-de-gestion.html`).
+ * Usan las piezas del Centro de control (`centro/centro.css`): tarjeta, fila, botón y tabla. Aquí, lo suyo.
+ */
+.ct {
+  --ct-genero: light-dark(#c77700, #e09a2f);
+  --ct-personal: light-dark(#6b4fbb, #9c86e3);
+  --ct-queda: light-dark(#1f8f5f, #3fb583);
+}
+
+/* La pregunta de cada mañana: es lo único que se pide, y se ve la primera. */
+.ct-pregunta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-color: color-mix(in srgb, var(--color-naranja) 62%, var(--color-borde));
+  padding: 14px;
+}
+.ct-pregunta h2 {
+  font-size: calc(16px * var(--e));
+  line-height: 1.35;
+  font-weight: 700;
+}
+.ct-pregunta p {
+  font-size: calc(14px * var(--e));
+  line-height: 1.45;
+  color: var(--color-texto-suave);
+}
+.ct-pregunta .botones {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr;
+  gap: 8px;
+}
+@media (min-width: 640px) {
+  .ct-pregunta {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 18px 22px;
+  }
+  .ct-pregunta .botones {
+    display: flex;
+    flex-shrink: 0;
+    gap: 18px;
+  }
+}
+
+/* «Faltan 3 días»: siempre en columna, y en una pantalla ancha no se estira. */
+.ct-pregunta.en-columna {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 14px;
+}
+@media (min-width: 768px) {
+  .ct-pregunta.en-columna > .cc-boton {
+    align-self: flex-end;
+    width: auto;
+    min-width: 180px;
+  }
+}
+
+/* Lo de ayer, ya puesto. */
+.ct-puesto {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  border: 1px solid color-mix(in srgb, var(--color-bien) 30%, transparent);
+  border-radius: 20px;
+  background: var(--color-bien-suave);
+  padding: 14px 18px;
+  font-size: calc(14px * var(--e));
+  line-height: 1.5;
+}
+.ct-puesto > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-bien);
+}
+.ct-puesto b {
+  display: block;
+  font-weight: 700;
+}
+
+/* De lo que se vende, cuánto se va. */
+.ct-reparto {
+  padding: 14px;
+}
+.ct-reparto .total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+.ct-reparto h2 {
+  font-size: calc(16.5px * var(--e));
+  line-height: 1.35;
+  font-weight: 700;
+}
+.ct-reparto .cuanto {
+  margin-left: auto;
+  font-size: calc(19px * var(--e));
+  line-height: 1.35;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.ct-reparto .en-que {
+  width: 100%;
+  font-size: calc(13px * var(--e));
+  color: var(--color-texto-suave);
+}
+.ct-reparto .ir {
+  display: none;
+}
+.ct-barra {
+  display: flex;
+  height: 27px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--carril);
+}
+.ct-barra > span {
+  transition: width 420ms ease;
+}
+.ct-barra .genero,
+.ct-parte.genero .punto {
+  background: var(--ct-genero);
+}
+.ct-barra .personal,
+.ct-parte.personal .punto {
+  background: var(--ct-personal);
+}
+.ct-barra .queda,
+.ct-parte.queda .punto {
+  background: var(--ct-queda);
+}
+.ct-partes {
+  margin-top: 6px;
+}
+.ct-parte {
+  display: grid;
+  grid-template-columns: 1fr auto minmax(68px, auto);
+  align-items: baseline;
+  gap: 0 12px;
+  padding: 6px 0;
+}
+.ct-parte dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: calc(14.5px * var(--e));
+  font-weight: 600;
+}
+.ct-parte .punto {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 99px;
+}
+.ct-parte dd {
+  font-variant-numeric: tabular-nums;
+}
+.ct-parte .puntos {
+  font-size: calc(14.5px * var(--e));
+  font-weight: 700;
+}
+.ct-parte .euros {
+  text-align: right;
+  font-size: calc(14.5px * var(--e));
+  color: var(--color-texto-suave);
+}
+.ct-parte .frente {
+  display: none;
+}
+.ct-parte.se-pasa .puntos {
+  color: var(--color-mal);
+}
+@media (min-width: 768px) {
+  .ct-reparto {
+    padding: 22px;
+  }
+  .ct-reparto h2 {
+    font-size: calc(17px * var(--e));
+  }
+  .ct-reparto .cuanto {
+    margin-left: 0;
+    font-size: calc(23px * var(--e));
+  }
+  .ct-reparto .en-que {
+    width: auto;
+    font-size: calc(14px * var(--e));
+  }
+  .ct-reparto .ir {
+    display: inline-flex;
+    min-height: 44px;
+    margin: -10px 0 -10px auto;
+    align-items: center;
+    gap: 10px;
+    font-size: calc(14px * var(--e));
+    font-weight: 600;
+    color: var(--color-texto-suave);
+  }
+  .ct-reparto .ir:hover {
+    color: var(--color-texto);
+  }
+  .ct-barra {
+    height: 34px;
+    margin-top: 16px;
+    border-radius: 11px;
+  }
+  /* Cada una debajo de su trozo, mientras quepa su texto. */
+  .ct-partes {
+    display: grid;
+    grid-template-columns:
+      minmax(172px, var(--g, 1fr))
+      minmax(172px, var(--p, 1fr))
+      minmax(190px, var(--q, 1fr));
+    margin-top: 12px;
+  }
+  .ct-parte {
+    display: block;
+    padding: 0 14px 0 0;
+  }
+  .ct-parte dt {
+    font-size: calc(14px * var(--e));
+  }
+  .ct-parte .cifras {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+  }
+  .ct-parte .puntos {
+    font-size: calc(21px * var(--e));
+    line-height: 1.4;
+  }
+  .ct-parte .euros {
+    font-weight: 600;
+  }
+  .ct-parte .frente {
+    display: block;
+    font-size: calc(13px * var(--e));
+    line-height: 1.4;
+    color: var(--color-texto-suave);
+  }
+  .ct-parte.se-pasa .puntos {
+    color: inherit;
+  }
+}
+@media (max-width: 767px) {
+  .ct-parte .cifras {
+    display: contents;
+  }
+}
+
+/* El Panel: lo que mirar a un lado, el equipo y lo que llega al otro. */
+.ct-columnas {
+  display: grid;
+  gap: 14px;
+}
+.ct-columnas > * {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+}
+@media (min-width: 768px) {
+  .ct-columnas,
+  .ct-columnas > * {
+    gap: 20px;
+  }
+}
+@media (min-width: 1024px) {
+  .ct-columnas {
+    grid-template-columns: minmax(0, 1.94fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.ct-cara {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 10px;
+  background: light-dark(#56656a, #4a585c);
+  font-size: calc(12px * var(--e));
+  font-weight: 700;
+  color: #fff;
+}
+
+/* El total, en grande y escribiéndose ahí mismo. */
+.ct-total {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 20px 16px 22px;
+  text-align: center;
+}
+.ct-total label {
+  font-size: calc(14px * var(--e));
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+.ct-total .escribir {
+  display: flex;
+  max-width: 100%;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.22em;
+  font-size: calc(clamp(32px, 10.5vw, 43px) * var(--e));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.ct-total input {
+  width: auto;
+  min-width: 2.6ch;
+  max-width: calc(100% - 1.2em);
+  field-sizing: content;
+  border-radius: 10px;
+  background: none;
+  text-align: right;
+  font: inherit;
+  letter-spacing: -0.02em;
+}
+.ct-total input::placeholder {
+  color: var(--color-texto-tenue);
+  opacity: 0.6;
+}
+.ct-total p {
+  font-size: calc(13.5px * var(--e));
+  line-height: 1.45;
+  color: var(--color-texto-suave);
+}
+
+.ct-cerrasteis {
+  font-size: calc(14px * var(--e));
+  color: var(--color-texto-suave);
+}
+.ct-cerrasteis button {
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--color-texto);
+}
+.ct-cerrasteis button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Lo leído en la foto: una fila por dato, y se corrige pulsando encima. */
+.ct-leido {
+  display: flex;
+  min-height: 49px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 14px;
+  font-size: calc(14.5px * var(--e));
+  font-weight: 600;
+}
+.ct-leido + .ct-leido {
+  border-top: 1px solid var(--linea);
+}
+.ct-leido .valor {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: calc(16px * var(--e));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ct-leido input {
+  width: 8.2ch;
+  min-height: 38px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: none;
+  padding: 0 7px;
+  text-align: right;
+  font: inherit;
+}
+.ct-leido input:hover {
+  border-color: var(--color-borde);
+}
+.ct-leido.por-mirar input {
+  background: var(--color-atencion-suave);
+}
+
+/* Los días que faltan, cada uno con su casilla. */
+.ct-falta {
+  display: grid;
+  grid-template-columns: 1fr minmax(120px, 36%);
+  align-items: center;
+  gap: 8px 14px;
+  font-size: calc(15px * var(--e));
+  font-weight: 600;
+}
+.ct-casilla {
+  position: relative;
+  display: block;
+}
+.ct-casilla input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: 14px;
+  background: var(--color-superficie);
+  padding: 0 32px 0 12px;
+  text-align: right;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.ct-casilla > span {
+  position: absolute;
+  top: 50%;
+  right: 13px;
+  transform: translateY(-50%);
+  color: var(--color-texto-suave);
+}
+
+.ct-leido .valor.suelto {
+  padding-right: 0;
+}
+.cc-aviso.azul {
+  border-color: color-mix(in srgb, var(--color-info) 30%, transparent);
+  background: var(--color-info-suave);
+}
+.cc-aviso.azul > svg {
+  color: var(--color-info);
+}
+.cc-boton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Cuentas: el periodo, su descarga y los días. */
+.ct-elegir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ct-sin {
+  font-size: calc(14.5px * var(--e)) !important;
+  color: var(--color-texto-suave);
+}
+.ct-dias th:last-child,
+.ct-dias td:last-child {
+  width: 38%;
+}
+.ct-detalle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: calc(13px * var(--e));
+}
+.ct-detalle button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--color-texto-suave);
+}
+@media (max-width: 1023px) {
+  .ct-dias th:last-child,
+  .ct-dias td:last-child {
+    width: 28%;
+  }
+}
+@media (max-width: 767px) {
+  .ct-elegir {
+    width: 100%;
+  }
+  .ct-elegir > [role='radiogroup'] {
+    width: 100%;
+  }
+}
+
+/* El Panel de gestión: sus listas. */
+.ct-empezar > header {
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.ct-empezar > header p {
+  margin-top: 1px;
+  font-size: calc(14px * var(--e));
+  line-height: 1.45;
+  color: var(--color-texto-suave);
+}
+.ct-empezar .ocultar {
+  min-height: 44px;
+  margin: -8px 0;
+  flex-shrink: 0;
+  font-size: calc(13px * var(--e));
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+.ct-empezar .tarda {
+  display: none;
+  flex-shrink: 0;
+  font-size: calc(13px * var(--e));
+  color: var(--color-texto-suave);
+}
+.ct-cuantos {
+  font-size: calc(13px * var(--e));
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+.ct-cara {
+  overflow: hidden;
+}
+.ct-cara img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ct-persona {
+  font-size: calc(14px * var(--e));
+}
+.ct-persona .suave,
+.ct-persona .cuando {
+  color: var(--color-texto-suave);
+}
+.ct-persona .cuando {
+  flex-shrink: 0;
+  font-size: calc(13px * var(--e));
+}
+.ct-persona .cuando.atencion {
+  color: var(--color-atencion);
+}
+.ct-ver-mas {
+  border-top: 1px solid var(--linea);
+  justify-content: center;
+  font-size: calc(14px * var(--e));
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+@media (min-width: 640px) {
+  .ct-empezar .tarda {
+    display: block;
+  }
+  .ct .solo-en-el-movil {
+    display: none;
+  }
+}
+@media (max-width: 639px) {
+  .ct .solo-con-sitio {
+    display: none;
+  }
+}

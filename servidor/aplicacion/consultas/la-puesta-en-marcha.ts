@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { consulta, FalloDeAplicacion } from '../contrato.ts';
+import { laOrganizacionEsDeGestion } from '../pago.ts';
 
 /**
  * La puesta en marcha de un local (0085).
@@ -26,7 +28,19 @@ import { consulta, FalloDeAplicacion } from '../contrato.ts';
  * ni si se pidió «No me lo recuerdes más» en la tarjeta del alta: es la misma
  * puesta en marcha, y se apaga una vez.
  */
-export type PasoDeLaPuestaEnMarcha = 'logo' | 'producto' | 'proveedor' | 'horario' | 'equipo';
+export type PasoDeLaPuestaEnMarcha =
+  | 'logo'
+  | 'producto'
+  | 'proveedor'
+  | 'horario'
+  | 'equipo'
+  // Los del plan de gestión (0232, maqueta 8): lo que hace falta para que las cuentas digan algo.
+  | 'albaran'
+  | 'platos'
+  | 'total';
+
+/** Con cinco platos ya se ve en qué se gana: «los 5 que más vendes». */
+const PLATOS_PARA_EMPEZAR = 5;
 
 export interface LaPuestaEnMarcha {
   /** Los pasos que esta persona puede dar, en su orden, con si ya están hechos. */
@@ -57,6 +71,10 @@ export const laPuestaEnMarcha = consulta<Record<string, never>, LaPuestaEnMarcha
         puede_almacen: boolean;
         puede_horario: boolean;
         puede_invitar: boolean;
+        platos: boolean;
+        total: boolean;
+        puede_carta: boolean;
+        puede_total: boolean;
       }[]
     >`
       select l.es_ejemplo,
@@ -93,12 +111,36 @@ export const laPuestaEnMarcha = consulta<Record<string, never>, LaPuestaEnMarcha
              estook.puede_editar('app.ajustes', l.id) as puede_logo,
              estook.puede_editar('app.almacen', l.id) as puede_almacen,
              estook.puede_editar('accion.publicar_cuadrante', l.id) as puede_horario,
-             estook.puede_editar('accion.invitar_personas', l.id) as puede_invitar
+             estook.puede_editar('accion.invitar_personas', l.id) as puede_invitar,
+             (select count(*) from (
+                select 1 from estook.plato pl
+                 where pl.local_id = l.id and pl.activo and not pl.es_ejemplo
+                 limit ${PLATOS_PARA_EMPEZAR}
+              ) suyos) >= ${PLATOS_PARA_EMPEZAR} as platos,
+             exists (
+               select 1 from estook.cierre_de_caja c where c.local_id = l.id
+             ) as total,
+             estook.puede_editar('app.carta', l.id) as puede_carta,
+             estook.puede_editar('app.servicio', l.id)
+               and estook.puede_editar('dato.ventas', l.id) as puede_total
         from estook.local l
        where l.id = ${localId}::uuid
     `;
     const fila = filas[0];
     if (fila === undefined) throw new FalloDeAplicacion('no_existe');
+
+    if (await laOrganizacionEsDeGestion(contexto, laOrganizacionDeLaSesion(contexto))) {
+      const deGestion = [
+        ...(fila.puede_almacen ? [{ paso: 'albaran' as const, hecho: fila.producto }] : []),
+        ...(fila.puede_carta ? [{ paso: 'platos' as const, hecho: fila.platos }] : []),
+        ...(fila.puede_invitar ? [{ paso: 'equipo' as const, hecho: fila.equipo }] : []),
+        ...(fila.puede_total ? [{ paso: 'total' as const, hecho: fila.total }] : []),
+      ];
+      return {
+        pasos: deGestion,
+        oculta: fila.es_ejemplo || fila.apagada || deGestion.length === 0,
+      };
+    }
 
     const pasos = [
       ...(fila.puede_logo ? [{ paso: 'logo' as const, hecho: fila.logo }] : []),

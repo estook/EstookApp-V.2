@@ -19,6 +19,10 @@
 // ── Las ocho apps: icono, acento, forma, destinos y vistas ───────────────────
 export {
   APPS,
+  CUENTAS,
+  laAppEnGestion,
+  laDireccionEnGestion,
+  laDireccionFueraDeGestion,
   MODULOS,
   PANEL,
   appPorId,

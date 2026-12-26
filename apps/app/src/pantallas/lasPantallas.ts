@@ -80,6 +80,8 @@ export const Reservas = perezosa(async () => (await import('../servicio/Reservas
 export const Empleados = perezosa(
   async () => (await import('../servicio/Empleados.tsx')).Empleados,
 );
+// El plan de gestión (0232): Cuentas, en el sitio de Negocio.
+export const Cuentas = perezosa(async () => (await import('../cuentas/Cuentas.tsx')).Cuentas);
 export const TicketsYFacturas = perezosa(
   async () => (await import('../facturacion/TicketsYFacturas.tsx')).TicketsYFacturas,
 );

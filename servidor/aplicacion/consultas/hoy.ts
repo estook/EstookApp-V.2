@@ -13,12 +13,11 @@ import {
   type MiTurnoDeHoy,
 } from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
-import { comoLista } from '../listas.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
 import { miFichaje } from './equipo.ts';
 import { laJornada } from './indicador.ts';
 import { almacenHoy } from './almacen.ts';
-import { comprasDeHoy } from './pedidos.ts';
+import { comprasDeHoy, losImportes } from './pedidos.ts';
 import { elTablon } from './tablon.ts';
 
 /**
@@ -178,24 +177,6 @@ export const loDeHoyConsulta = consulta<Record<string, never>, SalidaLoDeHoy>({
     return { hoy, cosas: loDeHoy(hay) };
   },
 });
-
-/** Lo que vale cada pedido, con los precios de sus líneas. Sin precio no suma. */
-async function losImportes(
-  contexto: Contexto,
-  pedidos: readonly string[],
-): Promise<ReadonlyMap<string, number>> {
-  if (pedidos.length === 0) return new Map();
-  const filas = await contexto.sql<{ pedido_id: string; centimos: string | null }[]>`
-    select l.pedido_id, sum(round(l.cantidad * l.precio_centimos))::text as centimos
-      from estook.linea_de_pedido l
-     where l.pedido_id = any(${comoLista(pedidos)}::text::uuid[])
-       and l.precio_centimos is not null
-     group by l.pedido_id
-  `;
-  return new Map(
-    filas.filter((f) => f.centimos !== null).map((f) => [f.pedido_id, Number(f.centimos)] as const),
-  );
-}
 
 /**
  * La caja de ayer, si el local la cierra a mano y **suele cerrarla ese día**.

@@ -839,6 +839,24 @@ export const sugerenciaDePedido = consulta<{ proveedor_id: string }, SalidaSuger
 
 // ── Lo de hoy ────────────────────────────────────────────────────────────────
 
+/** Lo que vale cada pedido, con los precios de sus líneas. Sin precio no suma. */
+export async function losImportes(
+  contexto: Contexto,
+  pedidos: readonly string[],
+): Promise<ReadonlyMap<string, number>> {
+  if (pedidos.length === 0) return new Map();
+  const filas = await contexto.sql<{ pedido_id: string; centimos: string | null }[]>`
+    select l.pedido_id, sum(round(l.cantidad * l.precio_centimos))::text as centimos
+      from estook.linea_de_pedido l
+     where l.pedido_id = any(${comoLista(pedidos)}::text::uuid[])
+       and l.precio_centimos is not null
+     group by l.pedido_id
+  `;
+  return new Map(
+    filas.filter((f) => f.centimos !== null).map((f) => [f.pedido_id, Number(f.centimos)] as const),
+  );
+}
+
 export interface SalidaComprasDeHoy {
   readonly hoy: string;
   /** Lo que tiene que llegar hoy o mañana, y lo que ya tenía que haber llegado. */
@@ -850,6 +868,8 @@ export interface SalidaComprasDeHoy {
     readonly llegaCuando: string;
     readonly atrasado: boolean;
     readonly lineas: number;
+    /** Lo que vale, sin IVA. Solo a quien ve los precios de compra, y si alguna línea tiene el suyo. */
+    readonly importeCentimos?: number;
   }[];
   /**
    * A quién hay que pedirle hoy para llegar a su próximo reparto.
@@ -996,6 +1016,13 @@ export const comprasDeHoy = consulta<Record<string, never>, SalidaComprasDeHoy>(
       yaPedido: yaMandados.has(`${p.id} ${p.reparto.llega}`),
     }));
 
+    const importes = (await loQuePuedeConLosPrecios(contexto, localId)).ver
+      ? await losImportes(
+          contexto,
+          llegan.map((p) => p.id),
+        )
+      : new Map<string, number>();
+
     return {
       hoy: reloj.hoy,
       llegan: llegan.map((p) => ({
@@ -1006,6 +1033,7 @@ export const comprasDeHoy = consulta<Record<string, never>, SalidaComprasDeHoy>(
         llegaCuando: cuandoCae(fechaOperativa(p.llega_el), reloj.hoy),
         atrasado: p.llega_el < reloj.hoy,
         lineas: p.lineas,
+        ...(importes.has(p.id) ? { importeCentimos: importes.get(p.id) ?? 0 } : {}),
       })),
       tocaPedir,
       borradores: borradores.map((b) => ({

@@ -309,6 +309,8 @@ export interface ComprasDeHoy {
     readonly llegaCuando: string;
     readonly atrasado: boolean;
     readonly lineas: number;
+    /** Lo que vale, sin IVA, si quien mira ve los precios y hay alguno puesto (0232). */
+    readonly importeCentimos?: number;
   }[];
   readonly tocaPedir: readonly {
     readonly proveedorId: string;

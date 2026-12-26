@@ -60,9 +60,9 @@ describe('los planes', () => {
     }
   });
 
-  it('Esencial y Pay, próximamente: hoy solo se contrata Pro (0160)', () => {
+  it('Esencial y Pay, próximamente: se contratan Gestión y Pro (0160 y 0232)', () => {
     expect(planPorCodigo('esencial')?.proximamente).toBe(true);
     expect(planPorCodigo('pay')?.proximamente).toBe(true);
-    expect(losPlanesQueSeContratan().map((p) => p.codigo)).toEqual(['pro']);
+    expect(losPlanesQueSeContratan().map((p) => p.codigo)).toEqual(['gestion', 'pro']);
   });
 });

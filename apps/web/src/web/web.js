@@ -783,12 +783,33 @@
 
   // ══ 7 · Los precios: el carrusel ═══════════════════════════════
   // Lo que lleva cada plan, tal cual lo dice la app (packages/dominio/src/registro.ts).
+  // **Gestión empieza en «Próximamente»** y se enciende cuando la API dice que se puede contratar
+  // (`abrirLosPlanes`, en `llegada.ts`): la web se publica sola al fusionar, antes que la API (0232).
   const PLANES = [
     {
+      codigo: 'gestion',
+      nombre: 'Gestión',
+      color: '#a78bfa',
+      luz: '139,92,246',
+      para: 'Lleva las compras, los costes y el equipo. Sigues cobrando con tu caja de siempre.',
+      mes: 14.99,
+      ano: 164.89,
+      pronto: true,
+      lleva: [
+        'Almacén, compras y precios, con una foto',
+        'Lo que cuesta cada plato',
+        'Carta con QR y alérgenos',
+        'Turnos, fichajes y chat del equipo',
+        'El total del día, a mano o con foto',
+        '120 fotos y 30 preguntas a Fogón al mes',
+      ],
+    },
+    {
+      codigo: 'esencial',
       nombre: 'Esencial',
       color: '#38bdf8',
       luz: '56,189,248',
-      para: 'La app de gestión, conectada al TPV que ya tienes.',
+      para: 'Con el TPV que ya tienes: sus ventas entran solas en Estook. El primero, Ágora.',
       mes: 39,
       ano: 429,
       pronto: true,
@@ -801,27 +822,31 @@
       ],
     },
     {
+      codigo: 'pro',
       nombre: 'Pro',
       color: '#ff7a00',
       luz: '255,122,0',
-      para: 'Gestión y TPV completos, cobrando con tu propio datáfono.',
+      para: 'Todo lo de Gestión, y además cobras con Estook TPV y tu datáfono.',
       mes: 69,
       ano: 759,
       pronto: false,
       lleva: [
-        'Todo lo de Esencial',
         'Estook TPV: la sala, la cocina y la caja',
-        'Cobra con tu propio datáfono',
-        'Canales de reparto conectados',
-        'Reseñas con respuesta propuesta',
+        'Tickets y facturas como pide Hacienda',
+        'Las ventas entran solas',
+        'El almacén baja solo con cada venta',
+        'Con qué platos ganas más',
+        'Uber Eats y para llevar',
+        '500 créditos de Fogón al mes',
         'Te ayudamos a ponerlo en marcha',
       ],
     },
     {
+      codigo: 'pay',
       nombre: 'Pay',
       color: '#22c55e',
       luz: '34,197,94',
-      para: 'Todo lo de Pro, cobrando con tarjeta en el móvil o en el TPV, sin datáfono.',
+      para: 'Todo lo de Pro, y cobras con tarjeta en el móvil, sin datáfono.',
       mes: 79,
       ano: 869,
       pronto: true,
@@ -835,6 +860,12 @@
   ];
   ESTOOK.PLANES = PLANES;
   const coma = (n) => n.toFixed(2).replace('.', ',');
+  // 69 €, 14,99 €: los céntimos, solo si los hay.
+  const enEuros = (n) => (Number.isInteger(n) ? String(n) : coma(n));
+  const elBotonDe = (p) =>
+    p.pronto
+      ? '<a class="boton cristal" aria-disabled="true" tabindex="-1">Muy pronto</a>'
+      : `<a class="boton principal" href="/app/#/crear-cuenta">Empezar con ${p.nombre} <span class="flecha">→</span></a>`;
   const visto =
     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
   const flecha = (d) =>
@@ -846,32 +877,31 @@
         <div class="nombre-gigante" aria-hidden="true"></div>
         ${PLANES.map(
           (p, i) => `
-        <article class="tarjeta-plan" style="--c:${p.color}" aria-roledescription="plan" aria-label="${i + 1} de ${PLANES.length}: ${p.nombre}">
+        <article class="tarjeta-plan" data-plan="${p.codigo}" style="--c:${p.color}" aria-roledescription="plan" aria-label="${i + 1} de ${PLANES.length}: ${p.nombre}">
           <div class="arriba"><span class="nombre">${p.nombre}</span><span class="chapita ${p.pronto ? '' : 'viva'}">${p.pronto ? 'Próximamente' : 'Disponible'}</span></div>
           <p class="para">${p.para}</p>
-          <div class="precio"><strong data-mes="${p.mes}" data-ano="${p.ano}">${p.mes}</strong><span>€ <em class="periodo" style="font-style:normal">al mes</em></span></div>
+          <div class="precio"><strong data-mes="${p.mes}" data-ano="${p.ano}">${enEuros(p.mes)}</strong><span>€ <em class="periodo" style="font-style:normal">al mes</em></span></div>
           <p class="nota" data-nota-mes="Por local, sin IVA." data-nota-ano="Te sale a ${coma(p.ano / 12)} € al mes: un mes gratis.">Por local, sin IVA.</p>
           <ul>${p.lleva.map((l) => `<li>${visto}<span>${l}</span></li>`).join('')}</ul>
-          ${
-            p.pronto
-              ? '<a class="boton cristal" aria-disabled="true" tabindex="-1">Muy pronto</a>'
-              : `<a class="boton principal" href="/app/#/crear-cuenta">Empezar con ${p.nombre} <span class="flecha">→</span></a>`
-          }
+          ${elBotonDe(p)}
         </article>`,
         ).join('')}
         <div class="flechas-carrusel"><button type="button" aria-label="Plan anterior">${flecha('m15 18-6-6 6-6')}</button><button type="button" aria-label="Plan siguiente">${flecha('m9 18 6-6-6-6')}</button></div>
       </div>
       <div class="puntos-planes" role="group" aria-label="Elige un plan">${PLANES.map((p) => `<button type="button" style="--c:${p.color}" aria-label="${p.nombre}"></button>`).join('')}</div>
-      <div class="envoltura"><p class="letra-pequena"><span>Precios <b>por local</b>, sin IVA.</span><span>Al mes, <b>sin permanencia</b>.</span><span>Aparatos y empleados <b>sin límite</b>.</span><span>Desde 3 locales, <b>un 5 % menos</b>.</span><span>Más de 10 locales: <a href="/contacto/" style="text-decoration:underline">hablamos</a>.</span><span>¿Cierras por temporada? <b>Pausa</b>, 9 € al mes.</span></p></div>`;
+      <div class="envoltura"><p class="letra-pequena"><span>Precios <b>por local</b>, sin IVA.</span><span>Al mes, <b>sin permanencia</b>.</span><span>Aparatos y empleados <b>sin límite</b>.</span><span>Desde 3 locales, <b>un 5 % menos</b>.</span><span>Más de 10 locales: <a href="/contacto/" style="text-decoration:underline">hablamos</a>.</span><span>¿Cierras por temporada? <b>Pausa</b>, 9 € al mes, desde Esencial.</span></p></div>`;
     const carrusel = $('.carrusel', seccion);
     const tarjetas = $$('.tarjeta-plan', carrusel);
     const gigante = $('.nombre-gigante', carrusel);
     const puntos = $$('.puntos-planes button', seccion);
     const fondo = $('.fondo-plan', seccion);
-    let actualPlan = 1;
+    // Se empieza por Pro, el que se recomienda.
+    let actualPlan = PLANES.findIndex((p) => p.codigo === 'pro');
     let arrastre = 0;
     // El nombre de fondo cabe siempre entero: «Esencial» no cabía en el móvil (Richi, 10-dic).
     const encajar = () => {
+      // La tarjeta más larga cabe entera: en un móvil estrecho tapaba los puntos de debajo.
+      carrusel.style.minHeight = `${Math.max(...tarjetas.map((t) => t.offsetHeight)) + 84}px`;
       gigante.style.fontSize = '';
       const sitio = carrusel.clientWidth * 0.92;
       const ancho = gigante.scrollWidth;
@@ -1020,9 +1050,9 @@
         const ano = b.dataset.periodo === 'ano';
         $$('.precio strong[data-mes]').forEach((s) => {
           const hasta = Number(ano ? s.dataset.ano : s.dataset.mes);
-          const desde = Number(s.textContent.replace(/\D/g, '')) || 0;
+          const desde = Number(s.textContent.replace(',', '.')) || 0;
           if (quieto || !g) {
-            s.textContent = hasta;
+            s.textContent = enEuros(hasta);
             return;
           }
           const o = { v: desde };
@@ -1031,6 +1061,8 @@
             duration: 0.9,
             ease: 'expo.out',
             onUpdate: () => (s.textContent = Math.round(o.v)),
+            // Los céntimos, al llegar: contándolos parpadean.
+            onComplete: () => (s.textContent = enEuros(hasta)),
           });
         });
         $$('.periodo').forEach((p) => (p.textContent = ano ? 'al año' : 'al mes'));
@@ -1045,7 +1077,7 @@
   const PREGUNTAS = [
     [
       '¿Tengo que cambiar de TPV?',
-      'Con Pro, Estook trae su propio TPV: la sala, la cocina y la caja, en los aparatos que quieras. Si prefieres seguir con el tuyo, el plan Esencial lo conectará (muy pronto, empezando por Ágora).',
+      'No. Con Gestión sigues cobrando con tu caja: cada día pones el total, a mano o con una foto del cierre. Con Pro, Estook trae su propio TPV: la sala, la cocina y la caja, en los aparatos que quieras. Y Esencial conectará el que ya tienes (muy pronto, empezando por Ágora).',
     ],
     [
       '¿Y si se va internet?',
@@ -1065,7 +1097,7 @@
     ],
     [
       '¿Qué es Fogón?',
-      'La IA de Estook. Lee tus albaranes, prepara el pedido, te ayuda con el cuadrante y responde reseñas. Viene en tu plan: con Pro, 500 créditos al mes: una pregunta gasta 1 y leer un albarán, 3.',
+      'La IA de Estook. Lee tus albaranes, prepara el pedido, te ayuda con el cuadrante y responde reseñas. Viene en tu plan. Con Gestión, 120 fotos y 30 preguntas al mes; con Pro, 500 créditos: una pregunta gasta 1 y leer un albarán, 3.',
     ],
     [
       '¿Mis datos son míos?',

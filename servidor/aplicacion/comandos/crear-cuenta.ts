@@ -11,6 +11,7 @@ import {
   elNombreDeLaWeb,
   esCodigoDeRegistro,
   porDondeLlego,
+  type CodigoDePlan,
   type OfertaDePrueba,
 } from '@estook/dominio';
 import {
@@ -31,7 +32,7 @@ import {
 } from '../contrato.ts';
 import { sePuedeEntrarConPin } from '../aparatos-de-confianza.ts';
 import { deUnoEnUno } from '../los-intentos.ts';
-import { cambiarLaSuscripcion } from '../pago.ts';
+import { cambiarLaSuscripcion, losPlanesAbiertos } from '../pago.ts';
 import { leCabeOtroCorreo } from '../sin-haber-entrado.ts';
 import { abrirLaSesion, elAparato, type SalidaEntrar } from './entrar.ts';
 import { apuntarUnFallo } from '../../infraestructura/fallos.ts';
@@ -63,6 +64,8 @@ export interface ComoSeEntra {
   /** Si la plantilla entra con su PIN (0200): hace falta el correo, y la migración 0173. */
   readonly conPin: boolean;
   readonly oferta: OfertaDePrueba;
+  /** Los planes que ya se pueden contratar: la web enciende los suyos con esto (0232). */
+  readonly seContratan: readonly CodigoDePlan[];
 }
 
 async function laOferta(contexto: Contexto): Promise<OfertaDePrueba> {
@@ -92,6 +95,7 @@ export const comoSeEntra = consulta<Record<string, never>, ComoSeEntra>({
       conCorreo: contexto.correo !== null,
       conPin: await sePuedeEntrarConPin(contexto),
       oferta: await laOferta(contexto),
+      seContratan: await losPlanesAbiertos(contexto),
     };
   },
 });

@@ -3,7 +3,16 @@ import { puedeVer } from '@estook/permisos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /** La puesta en marcha del local (0085): lo que pinta `panel/PuestaEnMarcha.tsx`. */
-export type PasoDeLaPuestaEnMarcha = 'logo' | 'producto' | 'proveedor' | 'horario' | 'equipo';
+export type PasoDeLaPuestaEnMarcha =
+  | 'logo'
+  | 'producto'
+  | 'proveedor'
+  | 'horario'
+  | 'equipo'
+  // Los del plan de gestión (0232): los pinta su Panel.
+  | 'albaran'
+  | 'platos'
+  | 'total';
 
 export interface LaPuestaEnMarcha {
   readonly pasos: readonly { readonly paso: PasoDeLaPuestaEnMarcha; readonly hecho: boolean }[];

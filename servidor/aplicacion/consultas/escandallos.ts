@@ -6,6 +6,7 @@ import {
   aCentimos,
   alergenosDeLaReceta,
   cantidad,
+  comoHaPasado,
   comoPrecioPorUnidad,
   comoSeLeeEscalada,
   comoSeVeLaSeccion,
@@ -98,6 +99,9 @@ function enOrdenOficial(todos: Iterable<string>): Alergeno[] {
 
 export interface CosteEnLaLista {
   readonly costeCentimos: number | null;
+  /** Lo que cuesta en la carta, con IVA, y lo que deja en la sala: sin IVA y quitado su coste (0232). */
+  readonly precioCentimos: number | null;
+  readonly dejaCentimos: number | null;
   readonly faltanPrecios: number;
   readonly foodCost: number | null;
   readonly semaforo: Semaforo;
@@ -179,6 +183,16 @@ export interface MisFichas {
     readonly pierden?: number;
     readonly foodCostMedio?: number | null;
   };
+}
+
+/** Lo que deja una ración en la sala: el precio sin IVA menos lo que cuesta. Sin alguno de los dos, nulo. */
+function loQueDeja(e: {
+  readonly precioSinIvaCentimos: number | null;
+  readonly costeCentimos: number | null;
+}): number | null {
+  return e.precioSinIvaCentimos === null || e.costeCentimos === null
+    ? null
+    : e.precioSinIvaCentimos - e.costeCentimos;
 }
 
 function cuantasVecesSeUsa(libro: ElLibro, elaboracionId: string): number {
@@ -271,6 +285,8 @@ export const misFichas = consulta<Record<string, never>, MisFichas>({
         ...base,
         coste: {
           costeCentimos: escandallo.costeCentimos,
+          precioCentimos: p.precioCentimos,
+          dejaCentimos: loQueDeja(escandallo),
           faltanPrecios: escandallo.faltanPrecios,
           foodCost: escandallo.foodCost,
           semaforo: escandallo.semaforo,
@@ -882,7 +898,15 @@ export interface PlatoQueHaCambiado {
   readonly foodCostAntes: number | null;
   readonly foodCostAhora: number | null;
   /** El ingrediente que más lo ha movido por su precio, con lo que lo movió por ración. */
-  readonly porQue: { readonly nombre: string; readonly centimos: number } | null;
+  readonly porQue: {
+    readonly nombre: string;
+    readonly centimos: number;
+    /** «14,20 → 17,90 €/kg». Nulo si es una elaboración, o si lo que cambió fue la cantidad. */
+    readonly dePrecioAPrecio: string | null;
+  } | null;
+  /** Lo que deja hoy y lo que dejaba, sin IVA, al precio de hoy en la carta (0232). */
+  readonly dejaCentimos: number | null;
+  readonly dejabaCentimos: number | null;
   readonly cambioLaReceta: boolean;
   /** Las rayas que ha cruzado hacia lo malo, con lo que dice cada una. */
   readonly cruza: readonly RayaCruzada[];
@@ -984,7 +1008,13 @@ export async function loQueHaCambiado(
       porQue:
         masLoMovio === null
           ? null
-          : { nombre: masLoMovio.nombre, centimos: aCentimos(masLoMovio.milesimas) },
+          : {
+              nombre: masLoMovio.nombre,
+              centimos: aCentimos(masLoMovio.milesimas),
+              dePrecioAPrecio: suPrecio(masLoMovio.id, libro.productos, entonces.libro.productos),
+            },
+      dejaCentimos: loQueDeja(ahora),
+      dejabaCentimos: loQueDeja(deEntonces),
       cambioLaReceta: cambioLaReceta(antes, hoy),
       cruza: rayasQueCruza(deEntonces, ahora, cuenta.objetivo).map((r): RayaCruzada => {
         const canal = ahora.canales.find((c) => c.canal === r.canal);
@@ -1008,6 +1038,20 @@ export async function loQueHaCambiado(
     objetivo: cuenta.objetivo,
     platos: cambiados,
   };
+}
+
+type DeUnLibro = ReadonlyMap<
+  string,
+  { readonly unidad: UnidadDeUso; readonly costeMilesimas: number | null }
+>;
+
+function suPrecio(id: string, hoy: DeUnLibro, entonces: DeUnLibro): string | null {
+  const ahora = hoy.get(id);
+  const antes = entonces.get(id);
+  if (ahora === undefined || antes === undefined) return null;
+  if (ahora.costeMilesimas === null || antes.costeMilesimas === null) return null;
+  if (ahora.unidad !== antes.unidad || ahora.costeMilesimas === antes.costeMilesimas) return null;
+  return comoHaPasado(antes.costeMilesimas, ahora.costeMilesimas, ahora.unidad);
 }
 
 /** Frente a hace 7, 30 (de fábrica) o 90 días. Llega por la dirección: es texto. */

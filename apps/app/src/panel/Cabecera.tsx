@@ -17,10 +17,13 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 export function CabeceraDelPanel({
   puesto,
   acciones,
+  saludo,
 }: {
   /** «Gerente», «Jefe de cocina»… */
   readonly puesto: string;
   readonly acciones?: ReactNode;
+  /** Otro saludo que el de la hora: «Hola», el primer día en el plan de gestión. */
+  readonly saludo?: string | undefined;
 }) {
   const { yo } = usarSesion();
   const local = yo?.local ?? null;
@@ -43,7 +46,7 @@ export function CabeceraDelPanel({
       )}
       <h1 className="min-w-[12rem] flex-1">
         <span className="block truncate text-[calc(24px*var(--escala))] font-extrabold leading-tight tracking-[-0.01em] lg:text-[calc(26px*var(--escala))]">
-          {elSaludo(ahora.getHours())}, {nombre}
+          {saludo ?? elSaludo(ahora.getHours())}, {nombre}
         </span>
         <span className="block truncate text-secundario font-semibold text-texto-tenue">
           {[laFecha(ahora), donde, puesto].filter((parte) => parte !== '').join(' · ')}

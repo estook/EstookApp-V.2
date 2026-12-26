@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { firmarLasFotos, laFirmada } from '../fotos-firmadas.ts';
 import {
+  esDeGestion,
   esPeriodoDelIndicador,
   llevaEstookTpv,
   type ComoEstaLaCuenta,
@@ -180,6 +181,8 @@ export interface QuienSoy {
     readonly laLlevo: boolean;
     /** Si su plan lleva Estook TPV (0120): el botón de Ajustes, abierto o con candado. */
     readonly conEstookTpv: boolean;
+    /** Si es del plan de gestión (0232): otro Panel, Cuentas en vez de Servicio y Negocio, y sin caja. */
+    readonly enGestion: boolean;
     /** Si está en Pausa (0135): solo lectura porque lo ha pedido, no porque deba nada. */
     readonly enPausa: boolean;
   } | null;
@@ -302,6 +305,7 @@ export const quienSoy = consulta<Record<string, never>, QuienSoy>({
             ...comoEstaAhora(suscripcion, contexto.ahora),
             laLlevo,
             conEstookTpv: llevaEstookTpv(paraElDominio(suscripcion)),
+            enGestion: esDeGestion(paraElDominio(suscripcion)),
             enPausa: suscripcion.plan === 'pausa' && !suscripcion.deLaCasa,
           };
 

@@ -2185,4 +2185,19 @@ export type {
   UnPorcentajeDeLaSemana,
 } from './centro-de-control.ts';
 
+export {
+  elRepartoDeCien,
+  frenteASuObjetivo,
+  losTrozosDeLaBarra,
+  type LoQueSeVa,
+} from './las-cuentas.ts';
+
+export {
+  DIAS_SIN_CONTAR,
+  deCuantoACuanto,
+  queMirarHoy,
+  type CosaQueMirar,
+  type LoQueSeSabeParaMirar,
+} from './que-mirar-hoy.ts';
+
 export { DIAS_QUE_SE_RECLAMAN, losTotalesQueFaltan, type UnDiaConTotal } from './total-del-dia.ts';

@@ -747,6 +747,82 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
 /** Las siete, en el orden de la rueda. */
 export const APPS: readonly App[] = ORDEN_DE_LA_RUEDA.map((permiso) => CATALOGO[permiso]);
 
+/**
+ * **Cuentas**, la app del plan de gestión en el sitio de Negocio (0232, maqueta 9): sin ventas una a
+ * una, lo que se mira es de lo que se vende cuánto se va. Es de quien ve Negocio, con su mismo permiso:
+ * al pasar a Pro, vuelve Negocio sola.
+ */
+export const CUENTAS: App = {
+  id: 'cuentas',
+  nombre: 'Cuentas',
+  permiso: 'app.negocio',
+  icono: IconoNegocio,
+  acento: 'var(--color-app-negocio)',
+  forma: 'panel',
+  queHace: 'Lo que se vende, y cuánto se va en género y en personal',
+  destinos: [
+    {
+      id: 'resumen',
+      nombre: 'Cuentas',
+      icono: IconoNegocio,
+      queContesta: '¿De lo que se vende, cuánto se va y cuánto queda?',
+      vistas: [],
+    },
+    {
+      // Los que se emitieron con Estook TPV antes de bajar de plan: se ven y se descargan siempre.
+      id: 'tickets-y-facturas',
+      nombre: 'Tickets y facturas',
+      icono: IconoDocumento,
+      queContesta: '¿Qué tickets y facturas emití con Estook TPV?',
+      permiso: 'accion.factura_de_un_ticket',
+      vistas: [],
+      fueraDeLaBarra: true,
+    },
+  ],
+};
+
+/**
+ * La app como es en el plan de gestión (0232), o nada si no la lleva: sin Servicio, con Cuentas en vez
+ * de Negocio, y sin lo que sale de cada venta. Lo niega el servidor; esto es no enseñar un botón que
+ * va a decir que no.
+ */
+export function laAppEnGestion(app: App): App | null {
+  if (app.id === 'servicio') return null;
+  if (app.id === 'negocio') return CUENTAS;
+  if (app.id === 'carta') {
+    return { ...app, destinos: app.destinos.filter((d) => d.id !== 'analisis') };
+  }
+  if (app.id === 'almacen') {
+    return {
+      ...app,
+      destinos: app.destinos.map((d) =>
+        d.id === 'movimientos' ? { ...d, vistas: d.vistas.filter((v) => v.id !== 'ventas') } : d,
+      ),
+    };
+  }
+  return app;
+}
+
+/**
+ * A dónde lleva en el plan de gestión una dirección que ahí no existe: la de un aviso guardado, la de
+ * un correo o la de antes de bajar de plan. Nada, si esa dirección vale tal cual.
+ */
+export function laDireccionEnGestion(ruta: string): string | null {
+  if (/\/tickets-y-facturas\/?$/.test(ruta)) {
+    return ruta.startsWith('/cuentas/') ? null : '/cuentas/tickets-y-facturas';
+  }
+  if (/^\/(servicio|negocio)(\/|$)/.test(ruta)) return '/cuentas/resumen';
+  if (/^\/carta\/analisis(\/|$)/.test(ruta)) return '/carta/carta/por-secciones';
+  if (/^\/almacen\/movimientos\/ventas\/?$/.test(ruta)) return '/almacen/movimientos/historial';
+  return null;
+}
+
+/** Y al revés: Cuentas, en un plan que lleva Negocio (un enlace de cuando se tenía Gestión). */
+export function laDireccionFueraDeGestion(ruta: string): string | null {
+  if (!/^\/cuentas(\/|$)/.test(ruta)) return null;
+  return /tickets-y-facturas/.test(ruta) ? '/negocio/ventas/tickets-y-facturas' : '/negocio/ventas';
+}
+
 /** El Panel no es una de las siete: es la pantalla de inicio y no entra en la rueda. */
 export const PANEL = {
   id: 'panel',
@@ -761,7 +837,7 @@ export const PANEL = {
 } as const satisfies App;
 
 export function appPorId(id: string): App | undefined {
-  return APPS.find((app) => app.id === id);
+  return id === CUENTAS.id ? CUENTAS : APPS.find((app) => app.id === id);
 }
 
 export function appPorPermiso(permiso: PermisoDeApp): App | undefined {

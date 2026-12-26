@@ -1,6 +1,7 @@
 import {
   LOCALES_PARA_EL_DESCUENTO,
   PLANES,
+  losPlanesQueSeContratan,
   centimos,
   claveDelPrecio,
   porFraccion,
@@ -326,6 +327,41 @@ export async function laOrganizacionLlevaEstookTpv(
       esEjemplo: fila.es_ejemplo,
     })
   );
+}
+
+/**
+ * Si la organización está en el plan de gestión (0231), para lo que una consulta **enseña** de otra manera:
+ * sin ventas al momento, lo que manda es el total de cada día. Quien lo niega es `noEnGestion`.
+ */
+export async function laOrganizacionEsDeGestion(
+  contexto: Contexto,
+  organizacionId: string,
+): Promise<boolean> {
+  const [fila] = await contexto.sql<
+    { plan: string | null; de_la_casa: boolean; es_ejemplo: boolean }[]
+  >`select plan, de_la_casa, es_ejemplo from estook.el_plan_de(${organizacionId}::uuid)`;
+  return (
+    fila !== undefined &&
+    esDeGestion({
+      plan: fila.plan as CodigoDePlan | null,
+      deLaCasa: fila.de_la_casa,
+      esEjemplo: fila.es_ejemplo,
+    })
+  );
+}
+
+/**
+ * **Los planes que se pueden contratar ahora mismo**, sin la Pausa (0232). La app y la web se publican solas
+ * al fusionar, y la API puede desplegarse antes que la migración: por eso lo dice el servidor, y Gestión no
+ * se abre hasta que la base sabe llevar su cuenta (0197). Lo enseñan Elegir plan, Suscripción y la web.
+ */
+export async function losPlanesAbiertos(contexto: Contexto): Promise<readonly CodigoDePlan[]> {
+  const [base] = await contexto.sql<{ lista: boolean }[]>`
+    select to_regprocedure('estook.lo_gastado_en_gestion(uuid)') is not null as lista
+  `;
+  return losPlanesQueSeContratan()
+    .map((p) => p.codigo)
+    .filter((codigo) => codigo !== 'gestion' || base?.lista === true);
 }
 
 // ── El catálogo de Stripe ────────────────────────────────────────────────────

@@ -38,9 +38,11 @@ import {
  * de «Termina de configurar», que esta tarjeta sustituye mientras está a la vista.
  */
 const COMO_ES: Readonly<
-  Record<
-    PasoDeLaPuestaEnMarcha,
-    { readonly nombre: string; readonly icono: Icono; readonly ir: string }
+  Partial<
+    Record<
+      PasoDeLaPuestaEnMarcha,
+      { readonly nombre: string; readonly icono: Icono; readonly ir: string }
+    >
   >
 > = {
   logo: { nombre: 'Tu logo', icono: IconoColor, ir: '/ajustes/local#tu-marca' },
@@ -167,6 +169,7 @@ export function PuestaEnMarcha() {
       <ul className="mt-e3 grid gap-e1 sm:grid-cols-2 lg:grid-cols-3">
         {puesta.pasos.map(({ paso, hecho }) => {
           const como = COMO_ES[paso];
+          if (como === undefined) return null;
           return (
             <li key={paso}>
               <button

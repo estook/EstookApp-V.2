@@ -48,8 +48,10 @@ async function contarElGenero(
            coalesce(s.comprado, 0)::text as comprado
       from unnest(${comoLista(dias.map((d) => d.localId))}::text::uuid[],
                   ${comoLista(dias.map((d) => d.dia))}::text::date[]) as x(local_id, dia)
-     cross join lateral (
-       select sum(round(-m.cantidad * m.coste_medio_despues / 1000)) filter (
+      left join (
+       -- Todos los días de una vez: día a día, la base volvía a leer el libro entero en cada uno.
+       select m.local_id, m.fecha_operativa,
+              sum(round(-m.cantidad * m.coste_medio_despues / 1000)) filter (
                 where m.tipo in ('salida', 'merma', 'venta', 'consumo')
                   -- Lo devuelto al proveedor y lo que se lleva otro local no se ha gastado (0213).
                   and not (m.tipo = 'salida' and (
@@ -63,8 +65,11 @@ async function contarElGenero(
                 filter (where m.tipo = 'entrada' and m.origen <> 'alta' and m.cantidad > 0) as comprado
          from estook.movimiento_que_cuenta m
          join estook.producto p on p.id = m.producto_id
-        where m.local_id = x.local_id and m.fecha_operativa = x.dia and not p.es_ejemplo
-     ) s
+        where m.local_id = any (${comoLista([...new Set(dias.map((d) => d.localId))])}::text::uuid[])
+          and m.fecha_operativa = any (${comoLista([...new Set(dias.map((d) => d.dia))])}::text::date[])
+          and not p.es_ejemplo
+        group by 1, 2
+     ) s on s.local_id = x.local_id and s.fecha_operativa = x.dia
   `;
   for (const f of filas) {
     const suyos = salida.get(f.local_id) ?? new Map<string, ElGeneroDeUnDia>();

@@ -729,7 +729,7 @@ async function comoEstanAhora(
                                              - interval '1 day') as abierta,
              (select to_char(max(a.ultimo_latido_en) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
                 from estook.terminal a
-               where a.local_id = l and a.funcion = 'caja') as hablo_en
+               where a.local_id = l and a.funcion = 'caja' and a.retirado_en is null) as hablo_en
         from unnest(${comoLista(venVentas)}::text::uuid[]) as l
     `,
   );

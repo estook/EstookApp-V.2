@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { recargarSinQueSeCaiga } from './abrir.ts';
 import {
   BAR_NORTE,
   CASA_PURA,
@@ -174,7 +175,7 @@ test('mientras cargan las cifras ya se puede entrar, y si fallan también', asyn
   await expect(loDe(page).getByRole('button', { name: /La Terraza/ })).toBeEnabled();
   await page.unroute('**/v1/consultas/mis_restaurantes*');
   await conLosDeLaMaqueta(page, { restaurantes: LOS_CINCO, como: 'falla' });
-  await page.reload();
+  await recargarSinQueSeCaiga(page);
   await expect(page.getByRole('alert')).toContainText('No hemos podido leer tus restaurantes', {
     timeout: 20_000,
   });

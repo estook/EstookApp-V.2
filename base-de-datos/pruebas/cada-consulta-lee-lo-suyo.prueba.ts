@@ -133,6 +133,10 @@ async function loQuePidenAlgunas(): Promise<Readonly<Record<string, Record<strin
   const uno = async (texto: string): Promise<string> =>
     (await q<{ id: string }>(texto, [bar.local]))[0]?.id ?? '';
 
+  // Con dos restaurantes, para que el Centro de control tenga qué comparar (0230).
+  await hacer('crear_local', { nombre: 'El segundo' });
+  await hacer('cambiar_de_contexto', { local_id: bar.local });
+
   const { proveedorId } = await hacer<{ proveedorId: string }>('crear_proveedor', {
     nombre: 'Un proveedor',
   });

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { masDias, masMeses, type FechaOperativa } from '@estook/dominio';
 import { correoEnMemoria } from '../../servidor/infraestructura/correo.ts';
 import {
@@ -9,6 +9,10 @@ import {
 import { firmarComoStripe } from '../../servidor/infraestructura/stripe.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
+
+// Varias crean tres locales y esperan a Stripe: con el ordenador ocupado pasan de cinco segundos, y la que se
+// queda a medias estropea la siguiente.
+vi.setConfig({ testTimeout: 30_000 });
 
 /**
  * El pago con Stripe (entrega E2 · decisión 0048), contra Postgres de verdad y con
@@ -1115,5 +1119,6 @@ describe('la Pausa (0135)', () => {
     } finally {
       ahora = antes;
     }
-  }, 30_000);
+    // Tres pasadas del reloj, y cada una dedica hasta doce segundos a sumar los días de todos los locales.
+  }, 90_000);
 });

@@ -631,6 +631,7 @@ describe('las puertas se cierran solas', () => {
         'volver_del_pago',
         'abrir_el_portal',
         'cambiar_de_plan',
+        'quitar_el_cambio_pedido',
         'cancelar_la_suscripcion',
         'reanudar_la_suscripcion',
         // Quién soy, a dónde voy e irse.

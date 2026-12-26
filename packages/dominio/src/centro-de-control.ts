@@ -164,7 +164,14 @@ export const DIAS_PARA_JUZGAR_LA_SEMANA = 3;
 /** Lo vendido tiene que ser algo para compararlo: a las 12:05, dos cafés menos son un 60 %. */
 export const LO_NORMAL_PARA_COMPARAR = 10_000;
 
-export const MOTIVOS_DE_ATENCION = ['genero', 'ventas', 'personal', 'caja', 'equipo'] as const;
+export const MOTIVOS_DE_ATENCION = [
+  'total',
+  'genero',
+  'ventas',
+  'personal',
+  'caja',
+  'equipo',
+] as const;
 export type MotivoDeAtencion = (typeof MOTIVOS_DE_ATENCION)[number];
 
 /** Un porcentaje de la semana (género o personal), en puntos, con su objetivo y su media. */
@@ -194,6 +201,8 @@ export interface LoQueSeSabeDeUnRestaurante {
   } | null;
   /** La gente del horario de hoy cuya hora ya ha pasado y que no ha fichado. */
   readonly equipo: { readonly esperados: number; readonly fichados: number } | null;
+  /** Los días sin su total, el más antiguo primero (0232). Solo en el plan de gestión: los demás, nada. */
+  readonly totalesQueFaltan?: readonly FechaOperativa[];
 }
 
 export interface UnaAtencion {
@@ -249,6 +258,30 @@ function unPorcentaje(
 }
 
 /**
+ * El plan de gestión no sabe lo que se vende si nadie lo pone: es lo primero que se pide (0232, láminas 12 y
+ * 13). «Falta el total de ayer», «Faltan los totales del miércoles y del jueves», y con más de tres, cuántos.
+ */
+function losTotales(faltan: readonly FechaOperativa[], hoy: FechaOperativa): UnaAtencion | null {
+  const [uno, ...mas] = faltan;
+  if (uno === undefined) return null;
+  const solo = mas.length === 0;
+  const que = solo
+    ? uno === masDias(hoy, -1)
+      ? 'Falta el total de ayer'
+      : `Falta el total del ${nombreDelDia(uno)}`
+    : faltan.length > 3
+      ? `Faltan los totales de ${String(faltan.length)} días`
+      : `Faltan los totales ${enumerar(faltan.map((dia) => `del ${nombreDelDia(dia)}`))}`;
+  return {
+    motivo: 'total',
+    que,
+    porque: `Sin ${solo ? 'él' : 'ellos'} no se sabe cuánto se va en género esta semana.`,
+    ir: '/?hacer=total',
+    boton: solo ? 'Ponerlo' : 'Ponerlos',
+  };
+}
+
+/**
  * **Por qué necesita atención un restaurante**, de lo que más pesa a lo que menos. Vacío si no la necesita.
  * No depende de si se está mirando el día, la semana o el mes: lo que hay que mirar hoy es lo que es.
  */
@@ -256,6 +289,9 @@ export function porQueNecesitaAtencion(sabe: LoQueSeSabeDeUnRestaurante): readon
   const salida: UnaAtencion[] = [];
   const falta =
     sabe.equipo !== null && sabe.equipo.fichados < sabe.equipo.esperados ? sabe.equipo : null;
+
+  const totales = losTotales(sabe.totalesQueFaltan ?? [], sabe.hoy);
+  if (totales !== null) salida.push(totales);
 
   const genero = unPorcentaje('genero', sabe.genero, sabe.loQueMasSube);
   if (genero !== null) salida.push(genero);

@@ -15,6 +15,7 @@ import { CaraACara } from './CaraACara.tsx';
 import { Cargando } from './Cargando.tsx';
 import {
   comoEstanTodos,
+  cuantosConElDeAyer,
   deCuandoEs,
   elDetalleDeLoVendido,
   elDetalleDelObjetivo,
@@ -26,6 +27,7 @@ import {
 } from './comoSeDice.ts';
 import type { MisRestaurantes } from './contrato.ts';
 import { DondeTrabajas } from './DondeTrabajas.tsx';
+import { LosDeGestion } from './LosDeGestion.tsx';
 import { NecesitanAtencion } from './NecesitanAtencion.tsx';
 import { Cabeza, FilaDeRestaurante, TarjetaDelCentro, UnaCifra } from './Piezas.tsx';
 import { SinRestaurantes } from './SinRestaurantes.tsx';
@@ -64,10 +66,15 @@ export function Resumen() {
   }
 
   const enMovil = ancho === 'movil';
+  // En el plan de gestión se sabe lo de ayer, no lo de ahora (0232).
+  const deAyer = datos?.deAyer ?? yo.cuenta?.enGestion === true;
   const elegir = (
     <Segmentado
       etiqueta="De cuándo"
-      opciones={PERIODOS_DEL_CENTRO.map((p) => ({ valor: p, texto: LOS_PERIODOS[p] }))}
+      opciones={PERIODOS_DEL_CENTRO.map((p) => ({
+        valor: p,
+        texto: p === 'hoy' && deAyer ? 'Ayer' : LOS_PERIODOS[p],
+      }))}
       valor={periodo}
       alElegir={setPeriodo}
       ancho={enMovil}
@@ -77,9 +84,11 @@ export function Resumen() {
   const frase =
     datos === undefined
       ? elDiaEnLetra(hoyEnElReloj)
-      : `${elDiaEnLetra(datos.hoy)} · ${
-          ancho === 'ordenador' && callados === null ? comoEstanTodos(datos) : datos.hora
-        }`;
+      : deAyer
+        ? cuantosConElDeAyer(datos)
+        : `${elDiaEnLetra(datos.hoy)} · ${
+            ancho === 'ordenador' && callados === null ? comoEstanTodos(datos) : datos.hora
+          }`;
 
   return (
     <div className="cc">
@@ -110,6 +119,14 @@ function LasCifrasYLosSuyos({ datos }: { readonly datos: MisRestaurantes }) {
   const sonDos = restaurantes.length === 2 && restaurantes.every((r) => r.ventas !== null);
   const enMovil = ancho === 'movil';
 
+  if (datos.deAyer === true) {
+    return (
+      <>
+        <NecesitanAtencion datos={datos} />
+        <LosDeGestion datos={datos} />
+      </>
+    );
+  }
   if (sonDos && (conCostes || !enMovil)) {
     return (
       <>

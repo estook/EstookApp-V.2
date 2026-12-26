@@ -3,9 +3,11 @@ import { recargarSinQueSeCaiga } from './abrir.ts';
 import {
   BAR_NORTE,
   CASA_PURA,
+  DOS_DE_GESTION,
   LA_MARINA,
   LOS_CINCO,
   LOS_VEINTE,
+  VEINTE_MEZCLADOS,
   conLosDeLaMaqueta,
   sinCostes,
   sinDinero,
@@ -89,6 +91,37 @@ test('con veinte: se ven tres de los que necesitan atención, se filtra por zona
     await todos.getByLabel('Buscar en la lista').fill('canovas');
     await expect(todos.getByRole('button', { name: /^Entrar en / })).toHaveCount(1);
   }
+  await nadaSeSale(page);
+});
+
+test('en Gestión: el total de ayer, su plan, y a quién le falta, con su botón para ponerlo', async ({
+  page,
+}) => {
+  await enSuCentro(page, { restaurantes: DOS_DE_GESTION });
+  const atencion = page.getByRole('region', { name: /^Necesita atención/ });
+  await expect(atencion).toContainText('Faltan los totales del miércoles y del jueves');
+  await expect(atencion.getByRole('button', { name: /^Ponerlos/ })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Ayer' })).toBeChecked();
+  await expect(loDe(page)).toContainText('2.310 €');
+  // Nada de lo que Gestión no sabe: ni mesas, ni comparar con un viernes a esta hora.
+  await expect(loDe(page)).not.toContainText(/[Mm]esa|normal|Vendido hoy/);
+  if (!enElMovil(page)) {
+    await expect(page.getByRole('row', { name: /El Horno/ })).toContainText('Sin poner');
+    await expect(page.getByRole('columnheader', { name: 'Plan' })).toBeVisible();
+  }
+  await nadaSeSale(page);
+});
+
+test('veinte con planes mezclados: cada uno dice el suyo, y los que faltan salen arriba', async ({
+  page,
+}) => {
+  await enSuCentro(page, { restaurantes: VEINTE_MEZCLADOS });
+  if (!enElMovil(page)) {
+    await expect(loDe(page)).toContainText('18 de 20 con el total de ayer');
+    await expect(page.getByRole('row', { name: /La Marina/ })).toContainText('Pro');
+    await expect(page.getByRole('row', { name: /Elche/ })).toContainText('Gestión');
+  }
+  await expect(page.getByRole('region', { name: /^Necesitan atención/ })).toContainText('Grao');
   await nadaSeSale(page);
 });
 

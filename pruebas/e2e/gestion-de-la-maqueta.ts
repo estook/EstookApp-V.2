@@ -8,7 +8,8 @@ import { consultasSueltas } from './en-la-app.ts';
  */
 const HOY = '2026-12-25';
 
-export type ComoEstaElPanel = 'por_la_manana' | 'puesto' | 'faltan' | 'cargando' | 'falla';
+export type ComoEstaElPanel =
+  'por_la_manana' | 'puesto' | 'faltan' | 'cargando' | 'falla' | 'sin_fotos';
 
 const parte = (importe: number, vendido: number) => ({
   importe,
@@ -357,13 +358,32 @@ function loQueContesta(
   }
 }
 
+/** Las fotos del mes gastadas (lámina 8). */
+const SIN_FOTOS = {
+  habla: true,
+  queda: {
+    hoy: 0,
+    mes: 0,
+    delMes: 0,
+    gestion: { fotos: { usadas: 120, de: 120 }, preguntas: { usadas: 4, de: 30 } },
+  },
+  casiSinCreditos: false,
+  puedeRellenar: true,
+  puedeRevisar: true,
+};
+
 export async function conLaMaquetaDeGestion(page: Page, como: ComoEstaElPanel): Promise<void> {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
   await consultasSueltas(page);
   await page.route('**/v1/consultas/*', async (ruta) => {
     const url = new URL(ruta.request().url());
     const consulta = url.pathname.split('/').at(-1) ?? '';
-    const datos = loQueContesta(consulta, url.searchParams, como);
+    const datos =
+      como === 'sin_fotos'
+        ? consulta === 'fogon_y_yo'
+          ? SIN_FOTOS
+          : undefined
+        : loQueContesta(consulta, url.searchParams, como);
     if (datos === undefined || ruta.request().method() === 'OPTIONS') return ruta.fallback();
     if (consulta === 'las_cuentas' && como === 'cargando') return undefined;
     if (consulta === 'las_cuentas' && como === 'falla') return ruta.abort();

@@ -174,5 +174,14 @@ test('las pantallas de Gestión caben y dicen lo de su maqueta', async ({ page, 
       timeout: 20_000,
     });
     await foto(page, info, `m8-falla${enQue}`, true);
+
+    // Con las fotos del mes gastadas no se hace ninguna para nada: se dice antes, y a mano se puede.
+    await conLaMaquetaDeGestion(page, 'sin_fotos');
+    await irA(page, 'almacen/compras/pedidos?registrar=foto');
+    await expect(page.getByText('Ya has hecho las 120 fotos de este mes')).toBeVisible();
+    await expect(page.getByText(/^Vuelven el 1 de \S+\. Mientras, los albaranes/)).toBeVisible();
+    await foto(page, info, `m8-sin-fotos${enQue}`);
+    await page.getByRole('button', { name: 'Apuntarlo a mano' }).click();
+    await expect(page).toHaveURL(/registrar=mano/);
   }
 });

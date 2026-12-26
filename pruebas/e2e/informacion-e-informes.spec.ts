@@ -7,7 +7,7 @@ import { APP, entrarEnLaApp } from './en-la-app.ts';
  *
  *   · Servicio entra en Jornadas › Información, con el periodo y sus flechas
  *   · la dirección de «En marcha» lleva a Información
- *   · Negocio › Informes trae cuándo se vende, la cocina, lo que se tuerce y las semanas
+ *   · Negocio › Informes trae horas de venta, cocina, incidencias y las semanas
  *
  * Cómo cuenta cada cifra lo prueba `lo-que-se-vende.prueba.ts` contra la base.
  */
@@ -34,13 +34,13 @@ test('Información: el periodo con sus flechas, y «En marcha» lleva aquí', as
   await page.screenshot({ path: info.outputPath('informacion-semana.png'), fullPage: true });
 });
 
-test('Informes: cuándo se vende, la cocina, lo que se tuerce y las semanas', async ({
+test('Informes: horas de venta, cocina, incidencias y las semanas', async ({
   page,
 }, info) => {
   await entrarEnLaApp(page, ROSA);
   await abrirSinQueSeCaiga(page, `${APP}#/negocio/informes/semana`);
   // Los locales de ejemplo no tienen mesas de Estook TPV: una tarjeta lo dice, y las semanas.
-  for (const titulo of [/^Cuándo se vende/, /^Las semanas$/]) {
+  for (const titulo of [/^Horas de venta/, /^Las semanas$/]) {
     await expect(page.getByText(titulo).first()).toBeVisible({ timeout: 15_000 });
   }
   await page.screenshot({ path: info.outputPath('informes-semana.png'), fullPage: true });

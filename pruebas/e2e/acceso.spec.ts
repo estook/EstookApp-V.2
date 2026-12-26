@@ -113,12 +113,12 @@ test.describe('entrar', () => {
     expect(enlace).not.toBe('');
     await abrirSinQueSeCaiga(page, `${APP}${enlace}`);
     await expect(page.getByRole('heading', { name: 'Pon tu contraseña' })).toBeVisible();
-    await page.getByLabel('La nueva').fill('una frase que recuerdo bien');
-    await page.getByLabel('Repítela').fill('una frase que recuerdo bien');
+    await page.getByLabel('La nueva').fill('Una frase que recuerdo bien, 1');
+    await page.getByLabel('Repítela').fill('Una frase que recuerdo bien, 1');
     await page.getByRole('button', { name: 'Poner mi contraseña' }).click();
     await expect(page.getByRole('heading', { name: 'Contraseña puesta' })).toBeVisible();
 
-    await entrar(page, correo, 'una frase que recuerdo bien');
+    await entrar(page, correo, 'Una frase que recuerdo bien, 1');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
       /Buen(?:os|as) (?:días|tardes|noches), Nuria/,
     );
@@ -550,7 +550,7 @@ test.describe.serial('la contraseña que te dio otra persona', () => {
   // contraseña sin dejar a nadie fuera.
   const GESTORIA = 'asesoria@ejemplo.estook.com';
   const TEMPORAL = 'la que me dieron 123';
-  const MIA = 'una frase mia que recuerdo';
+  const MIA = 'Una frase mía que recuerdo, 1';
 
   test('se puede cambiar, y se entra', async ({ page, request }) => {
     // Elena lleva la dirección: puede ponerle una contraseña a alguien de su
@@ -603,7 +603,9 @@ test.describe.serial('la contraseña que te dio otra persona', () => {
     await page.getByLabel('La contraseña que te dieron').fill(TEMPORAL);
     await page.getByLabel('Tu contraseña nueva').fill('corta');
     await page.getByLabel('Otra vez, para comprobar').fill('corta');
-    await expect(page.getByText(/caracteres/i).first()).toBeVisible();
+    await expect(
+      page.getByRole('listitem').filter({ hasText: 'Más de 10 caracteres' }),
+    ).toContainText('falta');
     await expect(page.getByText('Los campos que faltan están marcados debajo')).toBeHidden();
 
     // Y con las tres bien puestas, se pasa.

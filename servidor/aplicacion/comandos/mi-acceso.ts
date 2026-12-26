@@ -5,6 +5,7 @@ import {
   derivarContrasena,
   esPinConForma,
   porQueNoValeLaClave,
+  porQueNoValeLaTemporal,
 } from '../../dominio/secretos.ts';
 import { deUnoEnUno } from '../los-intentos.ts';
 import { ponerPinNuevo, trabajaEn } from '../pines.ts';
@@ -235,7 +236,8 @@ export const ponerClaveA = comando<EntradaPonerClaveA, { readonly puesta: true }
       });
     }
 
-    const porque = porQueNoValeLaClave(entrada.nueva);
+    // La temporal: cinco palabras que se dictan. La suya, al entrar, ya con la regla (0227).
+    const porque = porQueNoValeLaTemporal(entrada.nueva);
     if (porque !== null) throw new FalloDeAplicacion('faltan_datos', { campos: ['nueva'], porque });
 
     // Que esa persona sea de verdad de esta organizacion, y no un identificador

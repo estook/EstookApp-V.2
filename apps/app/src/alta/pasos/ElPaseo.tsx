@@ -94,7 +94,7 @@ export function ElPaseo({ alGuardar }: PropsDeUnPaso) {
             void alGuardar();
           }}
         >
-          Ya está, vamos allá
+          Empezar
         </Boton>
       </div>
     );
@@ -144,7 +144,7 @@ export function ElPaseo({ alGuardar }: PropsDeUnPaso) {
           else void alGuardar();
         }}
       >
-        {!ultima ? 'Siguiente' : enUnMovil ? 'Ponerlo en mi móvil' : 'Ya está, vamos allá'}
+        {!ultima ? 'Siguiente' : enUnMovil ? 'Ponerlo en mi móvil' : 'Empezar'}
       </Boton>
 
       <div className="flex flex-col items-center gap-e1">

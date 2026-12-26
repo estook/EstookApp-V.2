@@ -30,7 +30,7 @@ function pasan(minutos: number): void {
 const ROSA = 'rosa@ejemplo.estook.com'; // gerente de Bar Centro
 const SARA = 'sara@ejemplo.estook.com'; // camarera de Bar Centro
 const LUIS = 'luis@ejemplo.estook.com'; // jefe de cocina de Bar Puerto, otra organización
-const CLAVE_NUEVA = 'una frase nueva que recuerdo';
+const CLAVE_NUEVA = 'Una frase nueva que recuerdo, 1';
 
 /** Cada petición, desde su dirección: así el tope por dirección no se cruza entre pruebas. */
 let ultimaDireccion = 0;

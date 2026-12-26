@@ -88,7 +88,7 @@ export function Personal() {
 
   if (lo.isError) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer tus vacaciones">
+      <Aviso tono="mal" titulo="No se ha podido leer tus vacaciones">
         Vuelve a intentarlo dentro de un momento.
       </Aviso>
     );

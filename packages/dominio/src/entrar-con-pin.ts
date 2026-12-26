@@ -1,20 +1,20 @@
 /**
- * Entrar en Estook con el PIN (0200, Richi, 19-dic).
+ * Entrar en Estook con el PIN (0200, Richi, 19-dic; y desde la 0228, para todos).
  *
- * La plantilla entra con su correo y el PIN del local, además de con contraseña o Google.
+ * Quien tiene PIN y correo entra en Estook con los dos, además de con contraseña o Google.
  * Un PIN son seis cifras tecleadas delante de los compañeros, así que:
  *
- *   · **en un aparato nuevo, primero, un código al correo**: sin abrir ese correo no se
- *     puede probar ni un PIN, ni bloquearle el suyo a nadie desde fuera
- *   · **seis fallos** y ese PIN deja de abrir Estook hasta que se saque uno nuevo. En el
+ *   · **antes que el PIN, un código al correo**: sin abrir ese correo no se puede probar ni
+ *     un PIN, ni bloquearle el suyo a nadie desde fuera
+ *   · **la plantilla lo escribe la primera vez en cada aparato; quien lleva un local, cada
+ *     vez que inicia sesión** (0228): ve el dinero y los datos de todos
+ *   · **diez fallos** y ese PIN deja de abrir Estook hasta que se saque uno nuevo. En el
  *     TPV y para fichar sigue valiendo: en servicio no se para a nadie
- *   · **quien lleva un local, no**: ve el dinero y los datos de todos, y entra con su
- *     contraseña o con Google
  */
 export const ENTRAR_CON_PIN = {
-  /** Fallos seguidos antes de que el PIN deje de abrir Estook. */
-  intentos: 6,
-  /** Lo que vale el código del correo. */
+  /** Fallos seguidos antes de que el PIN deje de abrir Estook (Richi, 26-dic; antes, seis). */
+  intentos: 10,
+  /** Lo que vale el código del correo. Y, a quien se le pide cada vez, lo que tiene para poner su PIN. */
   minutosDelCodigo: 10,
   /** Veces que se puede fallar un código antes de pedir otro. */
   intentosDelCodigo: 5,
@@ -26,8 +26,8 @@ export const ENTRAR_CON_PIN = {
   diasDelAparato: 90,
 } as const;
 
-/** Los puestos que entran en Estook con su PIN. Los demás, con contraseña o con Google. */
-export const PUESTOS_QUE_ENTRAN_CON_PIN: readonly string[] = [
+/** Los puestos a los que un aparato ya confirmado no les vuelve a pedir el código. */
+const CON_EL_CODIGO_UNA_VEZ: readonly string[] = [
   'camarero',
   'cocinero',
   'jefe_de_sala',
@@ -35,9 +35,10 @@ export const PUESTOS_QUE_ENTRAN_CON_PIN: readonly string[] = [
 ];
 
 /**
- * Si alguien con estos puestos entra con PIN. **Tienen que serlo todos**: quien es camarera
- * en un local y gerente en otro no puede entrar al segundo por la puerta floja.
+ * Si a alguien con estos puestos se le pide el código **cada vez** que entra con su PIN. Basta
+ * con uno: a quien es jefe de sala en un local y gerente en otro, siempre. Se le pasan **todos**
+ * sus puestos de hoy, en todas partes; con solo el de un local, la respuesta engaña.
  */
-export function entraConPin(puestos: readonly string[]): boolean {
-  return puestos.length > 0 && puestos.every((p) => PUESTOS_QUE_ENTRAN_CON_PIN.includes(p));
+export function pideElCodigoCadaVez(puestos: readonly string[]): boolean {
+  return puestos.length === 0 || puestos.some((p) => !CON_EL_CODIGO_UNA_VEZ.includes(p));
 }

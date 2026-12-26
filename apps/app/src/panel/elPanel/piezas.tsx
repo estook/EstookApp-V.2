@@ -182,7 +182,7 @@ export function Tarjeta({
 function NoSeHaPodidoLeer({ reintentar }: { readonly reintentar: () => unknown }) {
   return (
     <div className="flex flex-1 flex-col items-start justify-center gap-e2">
-      <p className="text-secundario text-texto-suave">No he podido leerlo.</p>
+      <p className="text-secundario text-texto-suave">No se ha podido leerlo.</p>
       <Boton
         tono="secundario"
         onClick={() => {

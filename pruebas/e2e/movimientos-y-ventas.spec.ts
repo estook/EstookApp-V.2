@@ -182,7 +182,7 @@ async function unBarQueCobra(page: Page, request: APIRequestContext, info: TestI
 
   // Vincular cierra la sesión de la web: se vuelve a entrar.
   await abrirSinQueSeCaiga(page, APP);
-  await escribirLaContrasena(page, correo, 'una frase que recuerdo');
+  await escribirLaContrasena(page, correo, 'Una frase que recuerdo, 1');
   await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 20_000 });
   const deNuevo = (await page.evaluate(() => window.localStorage.getItem('estook.sesion'))) ?? '';
   return { dorada, aceite, brasa, patatas, cana, cobrar, token: deNuevo };

@@ -85,7 +85,7 @@ export function LasMermasDelDia({
 
   return (
     <section className="flex flex-col gap-e3">
-      <h3 className="text-seccion font-semibold">Lo que se ha tirado</h3>
+      <h3 className="text-seccion font-semibold">Mermas del día</h3>
       {!veAlmacen ? (
         <p className="text-secundario text-texto-suave">
           Las mermas se miran en Almacén, y no está en tu acceso.
@@ -93,7 +93,7 @@ export function LasMermasDelDia({
       ) : mermas.isPending ? (
         <Cargando que="las mermas" />
       ) : mermas.isError ? (
-        <Aviso tono="mal" titulo="No he podido leer las mermas">
+        <Aviso tono="mal" titulo="No se ha podido leer las mermas">
           Puedes seguir y cerrar igual.
         </Aviso>
       ) : mermas.data.mermas.length === 0 ? (

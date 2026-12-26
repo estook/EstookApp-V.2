@@ -109,7 +109,7 @@ export function ElPedido({ pedidoId }: { readonly pedidoId: string }) {
     return (
       <Marco titulo="Pedido" alVolver={volver}>
         {consulta.isError ? (
-          <Aviso tono="mal" titulo="No he podido abrir este pedido">
+          <Aviso tono="mal" titulo="No se ha podido abrir este pedido">
             Puede que ya no esté, o que sea de otro local.
           </Aviso>
         ) : (

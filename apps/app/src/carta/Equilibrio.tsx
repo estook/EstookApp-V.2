@@ -106,7 +106,7 @@ export function Equilibrio({ que = 'todo' }: { readonly que?: LoQueSeAnaliza }) 
   const datos = consulta.data;
   if (datos === undefined) {
     return (
-      <Aviso tono="mal" titulo="No he podido mirar tu carta">
+      <Aviso tono="mal" titulo="No se ha podido mirar tu carta">
         Prueba en un momento.
       </Aviso>
     );

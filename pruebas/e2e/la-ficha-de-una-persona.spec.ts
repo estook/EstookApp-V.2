@@ -17,6 +17,8 @@ import { escribirLaContrasena } from './en-la-app.ts';
 const APP = 'http://localhost:5174/';
 const API = 'http://localhost:5177/api';
 const CLAVE = 'estook en desarrollo';
+/** La que se pone alguien nuevo, con lo que se le pide a una contraseña desde la 0227. */
+const CLAVE_PROPIA = 'Una frase que recuerdo, 1';
 const ROSA = 'rosa@ejemplo.estook.com';
 
 function unaVezMas(): Record<string, string> {
@@ -88,12 +90,12 @@ async function unaCamareraConCuatroTurnos(peticion: APIRequestContext) {
     (
       await ejecutar(peticion, primeraVez, 'cambiar_mi_clave', {
         actual: provisional,
-        nueva: CLAVE,
+        nueva: CLAVE_PROPIA,
       })
     ).estado,
   ).toBe(200);
 
-  const suya = await unToken(peticion, correo);
+  const suya = await unToken(peticion, correo, CLAVE_PROPIA);
   for (let turno = 0; turno < 4; turno++) {
     expect(
       (await ejecutar(peticion, suya, 'fichar_entrada', { sin_donde: 'la_nego' })).estado,
@@ -105,7 +107,7 @@ async function unaCamareraConCuatroTurnos(peticion: APIRequestContext) {
   return { personaId, correo };
 }
 
-async function entrar(page: Page, correo: string) {
+async function entrar(page: Page, correo: string, clave = CLAVE) {
   await abrirSinQueSeCaiga(page, APP);
   await page.evaluate(() => {
     try {
@@ -115,7 +117,7 @@ async function entrar(page: Page, correo: string) {
     }
   });
   await abrirSinQueSeCaiga(page, APP);
-  await escribirLaContrasena(page, correo, CLAVE);
+  await escribirLaContrasena(page, correo, clave);
   await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 15_000 });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
@@ -220,7 +222,7 @@ test('Equipo › Nóminas para la gerente, y Mi ficha para la camarera', async (
   await expect(page.getByRole('button', { name: 'Subir una nómina', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Subir las del mes/ })).toBeVisible();
 
-  await entrar(page, correo);
+  await entrar(page, correo, CLAVE_PROPIA);
   // El avatar sale en la barra de arriba o en el menú, según el ancho: el que se ve.
   await page.locator('button[aria-label^="Tu cuenta"]:visible').first().click();
   await page.getByRole('button', { name: /^Mi ficha/ }).click();

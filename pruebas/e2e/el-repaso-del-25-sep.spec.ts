@@ -263,7 +263,7 @@ test('la carta se sube en Carta online, se ve antes de publicarla, y la enseña 
 });
 
 /**
- * La tarjeta «La que subiste» de Carta online: desde la carta online (la 0194), se elige en «El QR
+ * La tarjeta «Tu carta subida» de Carta online: desde la carta online (la 0194), se elige en «El QR
  * abre», y entonces sale en lugar de las secciones de la carta de Estook.
  */
 async function laQueSubiste(page: Page) {
@@ -276,9 +276,9 @@ async function laQueSubiste(page: Page) {
   }
   await page
     .getByRole('radiogroup', { name: 'El QR abre' })
-    .getByRole('radio', { name: 'La que subiste' })
+    .getByRole('radio', { name: 'Tu carta subida' })
     .click();
-  return page.getByRole('region', { name: 'La que subiste' });
+  return page.getByRole('region', { name: 'Tu carta subida' });
 }
 
 /** Una página de carta de verdad, pintada en el navegador: un PNG de 800 × 1100. */

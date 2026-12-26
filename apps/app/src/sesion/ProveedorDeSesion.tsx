@@ -41,7 +41,13 @@ export function ProveedorDeSesion({ children }: { readonly children: ReactNode }
     [],
   );
 
+  const dentro = useRef(hayToken);
+  dentro.current = hayToken;
   olvidarToken.current = useCallback(() => {
+    // **Una sola vez** (0228). La segunda llegaba con la pantalla de entrar ya puesta, y vaciar la
+    // caché le quitaba lo que acababa de pedir: se quedaba sin saber si se entra con Google.
+    if (!dentro.current) return;
+    dentro.current = false;
     guardarToken(null);
     setHayToken(false);
     // Se tira la cache entera, no solo `quien_soy`: dentro puede haber datos del

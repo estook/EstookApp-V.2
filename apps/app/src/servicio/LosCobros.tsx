@@ -89,7 +89,7 @@ export function LosCobros() {
   if (lectura.isPending) return <Cargando que="los cobros" />;
   if (lectura.isError) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer los cobros">
+      <Aviso tono="mal" titulo="No se ha podido leer los cobros">
         Vuelve a intentarlo dentro de un momento.
       </Aviso>
     );

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { puedeEditar } from '@estook/permisos';
 // El mismo generador que usa `bd:cuenta-de-verdad`: una lista de palabras
 // copiada es una lista que se desincroniza (regla 6).
-import { claveDeUnSoloUso, entraConPin } from '@estook/dominio';
+import { claveDeUnSoloUso } from '@estook/dominio';
 import {
   Aviso,
   Avatar,
@@ -19,7 +19,7 @@ import {
 } from '@estook/ui';
 import { IconoFlechaAbajo } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { Invitar } from './Invitar.tsx';
+import { EL_CODIGO_ANTES_DEL_PIN, Invitar } from './Invitar.tsx';
 import { usarQueHacer } from '../ganchos/usarQueHacer.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { FichaDePersona } from '../equipo/FichaDePersona.tsx';
@@ -95,19 +95,10 @@ const ESTADOS_DE_LA_VISTA: Readonly<Record<string, readonly Acceso['estado'][]>>
   retirados: ['fuera'],
 };
 
-/** Cómo entra en Estook quien, con su puesto, no entra con el PIN. */
-function PonerseLaContrasena() {
-  return (
-    <>
-      En Estook entra con Google o con contraseña: se la pone al entrar, en «He olvidado mi
-      contraseña», y le llega un correo.
-    </>
-  );
-}
-
-const deSuPuesto = (acceso: Acceso) => ({
+const conSuCorreo = (acceso: Acceso) => ({
   sinCorreo: acceso.correo === null,
-  abreEstook: acceso.correo !== null && entraConPin([acceso.rol]),
+  // Sin él, quien mira no puede verlo: no se sabe si tiene.
+  noSeSabeSuCorreo: acceso.correo === undefined,
 });
 
 export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
@@ -141,8 +132,7 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
     yaExistia: boolean;
     /** Sin correo (0057): su PIN es para la pantalla de fichar, no para entrar. */
     sinCorreo?: boolean;
-    /** Con su puesto, el PIN abre también Estook (0200). */
-    abreEstook?: boolean;
+    noSeSabeSuCorreo?: boolean;
   } | null>(null);
 
   // «Esconder un boton no protege nada» (principio 7): esto no es la protección,
@@ -201,7 +191,7 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
       nombre: acceso.nombre,
       pin: respuesta.datos.pin,
       yaExistia: false,
-      ...deSuPuesto(acceso),
+      ...conSuCorreo(acceso),
     });
     await consulta.refetch();
   }
@@ -246,7 +236,7 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
       nombre: acceso.nombre,
       pin: respuesta.datos.pin,
       yaExistia: true,
-      ...deSuPuesto(acceso),
+      ...conSuCorreo(acceso),
     });
     await consulta.refetch();
   }
@@ -429,16 +419,19 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
 
           {recienInvitada.pin === null ? (
             <p className="text-secundario text-texto-suave">
-              Este rol es de toda la organización, así que no tiene PIN de un local todavía: se lo
-              pone en Mi acceso. <PonerseLaContrasena />
+              Su puesto es de toda la empresa, así que todavía no tiene PIN. Entra en Estook con
+              Google, o con su correo: en «He olvidado mi contraseña» se pone una contraseña, y en
+              «He olvidado mi PIN», su PIN.
             </p>
           ) : (
             <>
               <p className="text-secundario text-texto-suave">
                 Dáselo en mano: <strong>solo se enseña esta vez.</strong>{' '}
-                {recienInvitada.abreEstook === true
-                  ? 'Con él ficha, usa Estook TPV y, con su correo, entra en Estook desde su móvil.'
-                  : 'Con él ficha y usa Estook TPV.'}
+                {recienInvitada.sinCorreo === true
+                  ? 'Con él ficha y usa Estook TPV.'
+                  : recienInvitada.noSeSabeSuCorreo === true
+                    ? 'Con él ficha, usa Estook TPV y, si tiene un correo puesto, entra en Estook.'
+                    : 'Con él ficha, usa Estook TPV y, con su correo, entra en Estook desde su móvil.'}
               </p>
               <p className="my-e4 text-center font-mono text-[2.5rem] tracking-[0.2em] text-texto">
                 {recienInvitada.pin}
@@ -450,10 +443,8 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
                   puede entrar desde su móvil.
                 </p>
               )}
-              {recienInvitada.sinCorreo !== true && recienInvitada.abreEstook !== true && (
-                <p className="mb-e4 text-secundario text-texto-suave">
-                  <PonerseLaContrasena />
-                </p>
+              {recienInvitada.sinCorreo !== true && (
+                <p className="mb-e4 text-secundario text-texto-suave">{EL_CODIGO_ANTES_DEL_PIN}</p>
               )}
             </>
           )}

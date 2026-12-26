@@ -24,7 +24,7 @@ const APP = 'http://localhost:5174/';
  *   · **¿Has olvidado tu PIN?** (0109): el enlace al correo da uno nuevo, y entra con él
  */
 const TPV = 'http://localhost:5178/';
-const CLAVE = 'una frase que recuerdo';
+const CLAVE = 'Una frase que recuerdo, 1';
 
 test('la puerta: vincular la caja con el correo, la tablet con su código, el PIN y desvincular', async ({
   page,

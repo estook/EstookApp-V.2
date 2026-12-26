@@ -86,7 +86,7 @@ it('una contraseña mala se niega, y la nueva se pone con el enlace del correo',
   ).toBe('no_cuadra');
   losDatos(await api.ejecutar(null, 'pedir_enlace_de_contrasena', { correo: LUIS }));
   const enlace = /contrasena=([A-Za-z0-9_-]+)/.exec(correos.at(-1)?.texto ?? '')?.[1] ?? '';
-  const contrasena = 'la frase que elige él mismo';
+  const contrasena = 'La frase que elige él mismo, 1';
   losDatos(await api.ejecutar(null, 'poner_contrasena_con_enlace', { enlace, contrasena }));
   losDatos(await api.ejecutar(null, 'entrar', { correo: LUIS, contrasena }));
 });

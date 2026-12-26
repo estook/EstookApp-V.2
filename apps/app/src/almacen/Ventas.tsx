@@ -380,7 +380,7 @@ function PorCobro({
   if (consulta.isPending) return <Cargando que="los cobros" forma="lista" lineas={6} />;
   if (consulta.isError) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer los cobros">
+      <Aviso tono="mal" titulo="No se ha podido leer los cobros">
         Vuelve a intentarlo dentro de un momento.
       </Aviso>
     );

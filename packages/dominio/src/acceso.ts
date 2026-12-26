@@ -14,14 +14,110 @@
  *
  * Eso es exactamente lo que la regla 6 prohíbe: un cálculo, un dueño. El día que
  * el mínimo suba a doce, la ayuda seguiría diciendo diez y la pantalla rechazaría
- * lo que ella misma acaba de pedir.
+ * lo que ella misma acaba de pedir. Desde la 0227 vive aquí la regla entera.
  *
  * Aquí lo ven los dos. El servidor lo importa para comprobar; la pantalla, para
  * contarlo y para no hacer un viaje que ya sabe que va a fallar.
  */
 
-/** Lo mínimo que se le pide a una contraseña. */
-export const LARGO_MINIMO_DE_CLAVE = 10;
+/** Lo mínimo que se le pide a una contraseña: más de diez caracteres (Richi, 26-dic; 0227). */
+export const LARGO_MINIMO_DE_CLAVE = 11;
+
+export interface RequisitoDeLaClave {
+  readonly codigo: 'largo' | 'mayuscula' | 'numero' | 'simbolo';
+  /** Como sale en la lista de la pantalla, que se marca al cumplirlo. */
+  readonly texto: string;
+  /** Como se dice en una frase: «Le falta un número y un símbolo». */
+  readonly enUnaFrase: string;
+  readonly cumple: (clave: string) => boolean;
+}
+
+/** Lo que cuenta quien la escribe: «ñ» es una letra, venga como venga del teclado. */
+const susCaracteres = (clave: string) => Array.from(clave.normalize('NFC'));
+
+/**
+ * Lo que se le pide a una contraseña **nueva** (0227). La comprueba el servidor y la enseña la
+ * pantalla: es la misma lista. Las letras con tilde y la Ñ son letras; un espacio vale, pero no
+ * es un símbolo.
+ */
+export const REQUISITOS_DE_LA_CLAVE: readonly RequisitoDeLaClave[] = [
+  {
+    codigo: 'largo',
+    texto: `Más de ${String(LARGO_MINIMO_DE_CLAVE - 1)} caracteres`,
+    enUnaFrase: `tener más de ${String(LARGO_MINIMO_DE_CLAVE - 1)} caracteres`,
+    cumple: (clave) => susCaracteres(clave).length >= LARGO_MINIMO_DE_CLAVE,
+  },
+  {
+    codigo: 'mayuscula',
+    texto: 'Una mayúscula',
+    enUnaFrase: 'una mayúscula',
+    cumple: (clave) => /\p{Lu}/u.test(clave.normalize('NFC')),
+  },
+  {
+    codigo: 'numero',
+    texto: 'Un número',
+    enUnaFrase: 'un número',
+    cumple: (clave) => /\p{Nd}/u.test(clave),
+  },
+  {
+    codigo: 'simbolo',
+    texto: 'Un símbolo (! ? -)',
+    enUnaFrase: 'un símbolo',
+    // Ni letras (con sus tildes sueltas), ni números, ni espacios, ni caracteres que no se ven.
+    cumple: (clave) => /[^\p{L}\p{M}\p{N}\p{Z}\p{C}]/u.test(clave.normalize('NFC')),
+  },
+];
+
+/** Las que se prueban primero, sin mirar los números y los símbolos que se les añaden. */
+const LAS_DE_SIEMPRE: ReadonlySet<string> = new Set([
+  'contrasena',
+  'contraseña',
+  'password',
+  'qwertyuiop',
+  'administrador',
+  'estook',
+  'restaurante',
+]);
+const LOS_NUMEROS_DE_SIEMPRE: ReadonlySet<string> = new Set(['1234567890', '0123456789']);
+
+function esDeLasDeSiempre(clave: string): boolean {
+  const enMinusculas = clave.normalize('NFC').toLowerCase();
+  return (
+    LAS_DE_SIEMPRE.has(enMinusculas.replace(/[^\p{L}]/gu, '')) ||
+    LOS_NUMEROS_DE_SIEMPRE.has(enMinusculas.replace(/\D/g, ''))
+  );
+}
+
+const DE_LAS_PRIMERAS = 'Esa es de las primeras que se prueban. Pon otra.';
+
+/**
+ * Por qué no vale una contraseña nueva, para leerlo. Nulo si vale. **Quien decide es el
+ * servidor**; la pantalla la usa para no mandar un viaje que ya sabe fallido.
+ */
+export function porQueNoValeLaClave(clave: string): string | null {
+  const faltan = REQUISITOS_DE_LA_CLAVE.filter((r) => !r.cumple(clave)).map((r) => r.enUnaFrase);
+  if (faltan.length > 0) {
+    const ultima = faltan.at(-1) ?? '';
+    const todas = faltan.length === 1 ? ultima : `${faltan.slice(0, -1).join(', ')} y ${ultima}`;
+    return `A tu contraseña le falta ${todas}.`;
+  }
+  if (esDeLasDeSiempre(clave)) return DE_LAS_PRIMERAS;
+  if (new Set(susCaracteres(clave.toLowerCase())).size < 5) {
+    return 'Repite casi siempre el mismo carácter. Pon otra.';
+  }
+  return null;
+}
+
+/**
+ * La **temporal** que da un encargado: cinco palabras que se dictan. No se le pide lo de arriba
+ * (0227): solo sirve para entrar una vez y poner la propia.
+ */
+export function porQueNoValeLaTemporal(clave: string): string | null {
+  if (susCaracteres(clave).length < 10) return 'Necesita al menos 10 caracteres.';
+  if (esDeLasDeSiempre(clave)) return DE_LAS_PRIMERAS;
+  if (/^(.)\1+$/.test(clave)) return 'Es el mismo carácter repetido. Pon otra.';
+  return null;
+}
 
 /**
  * Las palabras con las que se arma una contraseña de un solo uso.

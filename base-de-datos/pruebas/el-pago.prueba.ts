@@ -54,7 +54,7 @@ async function cuentaNueva(para: string, negocio: string): Promise<string> {
       nombre: 'Lucía',
       negocio,
       correo: para,
-      contrasena: 'una frase que me sé',
+      contrasena: 'Una frase que me sé, 1',
       aceptaCondiciones: true,
     }),
   );

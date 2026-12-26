@@ -64,7 +64,7 @@ export function FichaTecnica({
     return (
       <PanelLateral abierta alCerrar={alCerrar} titulo="Ficha técnica">
         {consulta.isError ? (
-          <Aviso tono="mal" titulo="No he podido abrir esta ficha técnica">
+          <Aviso tono="mal" titulo="No se ha podido abrir esta ficha técnica">
             Puede que sea de otro local.
           </Aviso>
         ) : (

@@ -168,7 +168,7 @@ test('la carta en uber: el horario en la caja, traer la carta, la lista y subirl
   // ── Carta › Carta online › Uber Eats: la primera vez, traer la carta ──
   // La sesión de la app no sigue tras la caja: se entra con la contraseña de la cuenta nueva.
   await abrirSinQueSeCaiga(page, APP);
-  await escribirLaContrasena(page, correo, 'una frase que recuerdo');
+  await escribirLaContrasena(page, correo, 'Una frase que recuerdo, 1');
   await expect(page.locator('main.puerta')).toHaveCount(0, {
     timeout: 15_000,
   });

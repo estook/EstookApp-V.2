@@ -52,7 +52,7 @@ export function Resenas() {
   if (consulta.isPending) return <Cargando que="tu nota en Google" lineas={3} />;
   if (consulta.isError) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer tu nota en Google">
+      <Aviso tono="mal" titulo="No se ha podido leer tu nota en Google">
         Vuelve a intentarlo dentro de un momento.
       </Aviso>
     );

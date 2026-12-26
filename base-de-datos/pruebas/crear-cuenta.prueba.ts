@@ -61,7 +61,7 @@ async function pedir(para: string, desde = otraDireccion(), negocio = 'La Tabern
     nombre: 'Marta',
     negocio,
     correo: para,
-    contrasena: 'una frase que me sé',
+    contrasena: 'Una frase que me sé, 1',
     aceptaCondiciones: true,
   });
 }
@@ -93,7 +93,7 @@ describe('sin correo ni Google conectados', () => {
           nombre: 'Marta',
           negocio: 'Taberna',
           correo: 'marta@correo-de-prueba.com',
-          contrasena: 'una frase que me sé',
+          contrasena: 'Una frase que me sé, 1',
           aceptaCondiciones: true,
         }),
       ),
@@ -107,7 +107,7 @@ describe('crear cuenta con correo', () => {
       nombre: 'Marta',
       negocio: 'Taberna',
       correo: 'sin-aceptar@correo-de-prueba.com',
-      contrasena: 'una frase que me sé',
+      contrasena: 'Una frase que me sé, 1',
       aceptaCondiciones: false,
     });
     expect(elFallo(sinAceptar)).toBe('faltan_datos');
@@ -141,7 +141,7 @@ describe('crear cuenta con correo', () => {
     );
     expect(membresia).toEqual({ rol: 'direccion', alcance: 'organizacion' });
     losDatos(
-      await api.ejecutar(null, 'entrar', { correo: para, contrasena: 'una frase que me sé' }),
+      await api.ejecutar(null, 'entrar', { correo: para, contrasena: 'Una frase que me sé, 1' }),
     );
 
     // Y el código ya no vale: se ha gastado.
@@ -188,13 +188,13 @@ describe('crear cuenta con correo', () => {
       nombre: 'Otro',
       negocio: 'Otro negocio',
       correo: para,
-      contrasena: 'la frase de otra persona',
+      contrasena: 'La frase de otra persona, 2',
       aceptaCondiciones: true,
     });
     expect(delOtro.estado).toBe('ok');
 
     // La dueña escribe el último código que le ha llegado, con la contraseña que puso ella.
-    expect(elFallo(await confirmar('una frase que me sé'))).toBe('codigo_incorrecto');
+    expect(elFallo(await confirmar('Una frase que me sé, 1'))).toBe('codigo_incorrecto');
     expect(await comoDuena(`select 1 from estook.persona where correo = $1`, [para])).toHaveLength(
       0,
     );
@@ -202,7 +202,7 @@ describe('crear cuenta con correo', () => {
     // Pide otro, y con ese entra con la suya.
     await pasaUnMinuto();
     expect((await pedir(para)).estado).toBe('ok');
-    const dentro = await confirmar('una frase que me sé');
+    const dentro = await confirmar('Una frase que me sé, 1');
     expect(dentro.estado, JSON.stringify(dentro)).toBe('ok');
   });
 
@@ -498,7 +498,7 @@ describe('cuando el correo no sale', () => {
       nombre: 'Marta',
       negocio: 'Taberna',
       correo: para,
-      contrasena: 'una frase que me sé',
+      contrasena: 'Una frase que me sé, 1',
       aceptaCondiciones: true,
     });
 

@@ -765,7 +765,7 @@ function LaCamaraVale({ destacado }: { readonly destacado: boolean }) {
   const { datos, fallo } = usarElIndicador('valor-camara', 7);
   return (
     <TarjetaDeCifra
-      titulo="La cámara vale"
+      titulo="Valor del almacén"
       iva="sin IVA"
       icono={<IconoAlmacen />}
       ir="/almacen/productos"
@@ -1183,7 +1183,7 @@ function LoQueMasSale() {
   const secciones = new Map((datos?.secciones ?? []).map((s) => [s.nombre, s]));
   return (
     <Tarjeta
-      titulo="Lo que más sale"
+      titulo="Los más vendidos"
       icono={<IconoEstrella />}
       ir="/servicio/jornada/informacion"
       leyendo={consulta}
@@ -1541,12 +1541,7 @@ function ElAlmacenPide() {
   const caducan = (datos?.caducan ?? []).filter((c) => c.dias <= 2);
   const llega = compras.data?.llegan[0];
   return (
-    <Tarjeta
-      titulo="El almacén pide"
-      icono={<IconoAlmacen />}
-      ir="/almacen/resumen"
-      leyendo={almacen}
-    >
+    <Tarjeta titulo="Por pedir" icono={<IconoAlmacen />} ir="/almacen/resumen" leyendo={almacen}>
       {datos === undefined ? (
         <Cargando que="el almacén" lineas={4} forma="lista" />
       ) : datos.cuantosProductos === 0 ? (
@@ -1607,7 +1602,7 @@ function ElAlmacenPide() {
             <Fila
               icono={<IconoAlmacen />}
               tono="neutro"
-              titulo="La cámara vale"
+              titulo="Valor del almacén"
               detalle={`${euros(datos.valorTotalCentimos)} en género, sin IVA`}
             />
           )}
@@ -1764,14 +1759,14 @@ function LoQueSeEscapa() {
   const platos = consulta.data?.platos ?? [];
   return (
     <Tarjeta
-      titulo="Lo que se escapa"
+      titulo="Cambios de coste"
       icono={<IconoFlechaArriba />}
       ir="/escandallos/resumen"
       leyendo={consulta}
       derecha="en 30 días, sin IVA"
     >
       {consulta.data === undefined ? (
-        <Cargando que="lo que se escapa" lineas={4} forma="lista" />
+        <Cargando que="los cambios de coste" lineas={4} forma="lista" />
       ) : platos.length === 0 ? (
         <NadaQueVer>Ningún plato ha cambiado de coste en 30 días.</NadaQueVer>
       ) : (
@@ -2100,7 +2095,7 @@ function TuDia({ destacado }: { readonly destacado: boolean }) {
   if (fichar.noSeHaPodidoLeer) {
     return (
       <Tarjeta titulo="Tu día" icono={<IconoReloj />} destacado={destacado}>
-        <p className="text-secundario">No he podido leer tu fichaje.</p>
+        <p className="text-secundario">No se ha podido leer tu fichaje.</p>
         <div className="mt-e3">
           <Boton tono="secundario" onClick={fichar.volverALeer}>
             Volver a intentarlo
@@ -2246,7 +2241,7 @@ function MisHoras() {
     <Tarjeta titulo="Mis horas" icono={<IconoReloj />} ir="/mis-fichajes">
       {fichar.noSeHaPodidoLeer ? (
         <div className="flex flex-1 flex-col items-start justify-center gap-e2">
-          <p className="text-secundario text-texto-suave">No he podido leer tu fichaje.</p>
+          <p className="text-secundario text-texto-suave">No se ha podido leer tu fichaje.</p>
           <Boton tono="secundario" onClick={fichar.volverALeer}>
             Volver a intentarlo
           </Boton>

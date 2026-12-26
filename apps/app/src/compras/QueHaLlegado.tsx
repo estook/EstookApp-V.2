@@ -64,7 +64,7 @@ export function QueHaLlegado() {
         <Cargando que="los pedidos que esperas" lineas={2} />
       ) : abiertos.isError ? (
         // Sin saber qué se espera, no se deja pensar que no hay nada: podría entrar dos veces.
-        <Aviso tono="mal" titulo="No he podido leer lo que tienes pedido">
+        <Aviso tono="mal" titulo="No se ha podido leer lo que tienes pedido">
           Míralo en un momento antes de apuntar algo a mano: si lo pediste con Estook, se recibe
           desde su pedido.
         </Aviso>
@@ -218,7 +218,7 @@ export function ListaDeProveedores({
       {consulta.isPending ? (
         <Cargando que="tus proveedores" lineas={3} />
       ) : consulta.isError ? (
-        <Aviso tono="mal" titulo="No he podido leer tus proveedores">
+        <Aviso tono="mal" titulo="No se ha podido leer tus proveedores">
           Vuelve a intentarlo dentro de un momento.
         </Aviso>
       ) : (

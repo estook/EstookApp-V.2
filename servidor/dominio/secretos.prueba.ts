@@ -2,14 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { CIFRAS_DEL_PIN, esPinFacil } from '@estook/dominio';
 import {
   DIGITOS_DEL_PIN,
-  LARGO_MINIMO_DE_CLAVE,
   comprobar,
   derivar,
   derivarConSalDelLocal,
   esPinConForma,
   huellaDeToken,
   pinNuevo,
-  porQueNoValeLaClave,
   salNueva,
   tokenNuevo,
 } from './secretos.ts';
@@ -73,33 +71,6 @@ describe('la contrasena', () => {
     // No acierta, porque el resultado se calculo con otras vueltas...
     await expect(comprobar('la cocina cierra a las once', bajado)).resolves.toBe(false);
     // ...pero no se rompe, que es lo que se esta comprobando.
-  });
-});
-
-describe('lo que se le pide a una contrasena', () => {
-  it('deja pasar una frase corta y normal', () => {
-    expect(porQueNoValeLaClave('la cocina cierra a las once')).toBeNull();
-  });
-
-  it('no deja pasar las cortas', () => {
-    expect(porQueNoValeLaClave('a'.repeat(LARGO_MINIMO_DE_CLAVE - 1))).toContain(
-      String(LARGO_MINIMO_DE_CLAVE),
-    );
-  });
-
-  it('no deja pasar las de siempre', () => {
-    expect(porQueNoValeLaClave('Contrasena')).not.toBeNull();
-    expect(porQueNoValeLaClave('1234567890')).not.toBeNull();
-    expect(porQueNoValeLaClave('restaurante')).not.toBeNull();
-  });
-
-  it('no deja pasar el mismo caracter repetido', () => {
-    expect(porQueNoValeLaClave('aaaaaaaaaaaa')).not.toBeNull();
-  });
-
-  it('no exige mayusculas ni simbolos, a proposito', () => {
-    // Si los exigiera, media Espana usaria «Verano2024!».
-    expect(porQueNoValeLaClave('bacalao con tomate')).toBeNull();
   });
 });
 

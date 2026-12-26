@@ -109,7 +109,7 @@ export function RecibirElPedido({ pedidoId }: { readonly pedidoId: string }) {
       titulo={datos === undefined ? 'Recibir un pedido' : `Pedido ${String(datos.pedido.numero)}`}
     >
       {consulta.isError ? (
-        <Aviso tono="mal" titulo="No he podido abrir este pedido">
+        <Aviso tono="mal" titulo="No se ha podido abrir este pedido">
           Puede que ya no esté, o que sea de otro local.
         </Aviso>
       ) : datos === undefined ? (

@@ -191,7 +191,7 @@ export function FichaDePersona({
       )}
 
       {consulta.isError && (
-        <Aviso tono="mal" titulo="No he podido abrir esta ficha">
+        <Aviso tono="mal" titulo="No se ha podido abrir esta ficha">
           Puede que esa persona ya no esté en este local, o que no la lleves tú.
         </Aviso>
       )}

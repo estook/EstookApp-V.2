@@ -35,7 +35,7 @@ import { laMesaHaComido, liberarAlCobrar } from './la-mesa-ha-comido.ts';
  * `base-de-datos/pruebas/la-caja.prueba.ts`; aquí, que una persona lo ve y lo hace.
  */
 const TPV = 'http://localhost:5178/';
-const CLAVE = 'una frase que recuerdo';
+const CLAVE = 'Una frase que recuerdo, 1';
 
 /** El admin, por la API: el código del segundo factor es el de este medio minuto. */
 async function comoAdmin(request: APIRequestContext): Promise<string> {
@@ -347,7 +347,7 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   await foto('10-cerrar-contar');
   await page.getByRole('button', { name: 'Seguir', exact: true }).click();
   await expect(page.getByText(/datáfono/i)).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Lo que se queda para mañana' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fondo para mañana' })).toBeVisible();
   await expect(page.getByLabel('Se queda en el cajón')).toHaveValue('150,00');
   await foto('12-cerrar-para-manana');
   await page.getByRole('button', { name: 'Cerrar caja y ver el resultado' }).click();

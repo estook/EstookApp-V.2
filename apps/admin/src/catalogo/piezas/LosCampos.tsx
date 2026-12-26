@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { centimos, conSimbolo, type Centimos } from '@estook/dominio';
-import { Campo, CampoMoneda, Interruptor, Selector } from '@estook/ui';
+import { Campo, CampoDeClaveNueva, CampoMoneda, Interruptor, Selector } from '@estook/ui';
 import { Pieza } from '../Pieza.tsx';
 
 /**
@@ -14,6 +14,7 @@ export function LosCampos() {
   const [importe, setImporte] = useState<Centimos | null>(centimos(1230));
   const [aviso, setAviso] = useState(true);
   const [silencio, setSilencio] = useState(false);
+  const [clave, setClave] = useState('Croqueta 7');
 
   return (
     <>
@@ -52,6 +53,21 @@ export function LosCampos() {
             ayuda="Teclado numérico en móvil, y sin las pegas de un campo de número"
           />
           <Campo etiqueta="Sin tocar" placeholder="Deshabilitado" disabled />
+        </div>
+      </Pieza>
+
+      <Pieza
+        nombre="CampoDeClaveNueva"
+        cuando="Siempre que se pone una contraseña (0227). Lo que se le pide se marca al cumplirlo, con su marca y no solo con el color, y al escribir no se mueve nada."
+      >
+        <div className="max-w-sm">
+          <CampoDeClaveNueva
+            etiqueta="Tu contraseña nueva"
+            value={clave}
+            onChange={(evento) => {
+              setClave(evento.target.value);
+            }}
+          />
         </div>
       </Pieza>
 

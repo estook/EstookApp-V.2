@@ -152,7 +152,7 @@ export function Incidencias() {
       )}
 
       {datos.isError ? (
-        <Aviso tono="mal" titulo="No he podido leer las incidencias">
+        <Aviso tono="mal" titulo="No se ha podido leer las incidencias">
           Vuelve a intentarlo dentro de un momento.
         </Aviso>
       ) : lo === undefined ? (

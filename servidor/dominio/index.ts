@@ -26,6 +26,7 @@ export {
   tokenNuevo,
   huellaDeToken,
   porQueNoValeLaClave,
+  porQueNoValeLaTemporal,
 } from './secretos.ts';
 
 export {

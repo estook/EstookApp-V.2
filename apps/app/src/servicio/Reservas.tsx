@@ -103,7 +103,7 @@ export function Reservas() {
   const d = lectura.data;
   if (d === undefined) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer las reservas">
+      <Aviso tono="mal" titulo="No se ha podido leer las reservas">
         Vuelve a intentarlo en un momento.
       </Aviso>
     );

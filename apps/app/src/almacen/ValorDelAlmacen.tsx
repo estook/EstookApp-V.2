@@ -68,7 +68,7 @@ export function ValorDelAlmacen({
   const datos = lectura.data;
   if (datos === undefined) {
     return (
-      <Aviso tono="mal" titulo="No he podido calcular el valor">
+      <Aviso tono="mal" titulo="No se ha podido calcular el valor">
         Mira que la fecha no sea de mañana, y vuelve a intentarlo.
       </Aviso>
     );

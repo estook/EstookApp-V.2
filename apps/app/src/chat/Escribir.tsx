@@ -199,7 +199,7 @@ export function Escribir({
         bytes: elegido.size,
       });
     } catch {
-      setAviso('No he podido preparar ese fichero. Prueba con otro.');
+      setAviso('No se ha podido preparar ese fichero. Prueba con otro.');
     }
   }
 

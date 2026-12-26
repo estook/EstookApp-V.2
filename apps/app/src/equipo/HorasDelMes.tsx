@@ -88,7 +88,7 @@ export function HorasDelMes() {
       </div>
 
       {consulta.isError ? (
-        <Aviso tono="mal" titulo="No he podido leer las horas del mes">
+        <Aviso tono="mal" titulo="No se ha podido leer las horas del mes">
           Vuelve a intentarlo dentro de un momento.
         </Aviso>
       ) : datos === undefined ? (

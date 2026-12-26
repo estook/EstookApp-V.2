@@ -193,7 +193,7 @@ export function AjustesDelMenu({
 
         {conProductos && (
           <Plegable
-            titulo="Lo que cuestan el pan y el café"
+            titulo="Coste del pan y del café"
             resumen={
               menu.pan === null && menu.cafe === null
                 ? 'Sin decir: cuentan 0 €'

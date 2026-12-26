@@ -59,7 +59,7 @@ function queMirar(f: FacturaRevisada): string | null {
   if (f.faltan.length > 0) {
     const cuales = f.faltan.map((d) => NOMBRE[d]);
     const ultima = cuales.pop() ?? '';
-    return `No he podido leer ${cuales.length === 0 ? ultima : `${cuales.join(', ')} ni ${ultima}`}. Míralo en el papel.`;
+    return `No se ha podido leer ${cuales.length === 0 ? ultima : `${cuales.join(', ')} ni ${ultima}`}. Míralo en el papel.`;
   }
   return f.suma ? null : 'La base y el IVA que he leído no dan el total. Mira los importes.';
 }
@@ -206,7 +206,7 @@ export function AdjuntarFactura() {
     } catch {
       if (leyendoAhora.current === esta) {
         setLeyendo(false);
-        setAviso('No he podido abrir sus hojas. Escribe los datos, y el papel se guarda igual.');
+        setAviso('No se ha podido abrir sus hojas. Escribe los datos, y el papel se guarda igual.');
         irA('datos');
       }
       return;
@@ -512,7 +512,7 @@ export function AdjuntarFactura() {
     return (
       <Pagina ancha donde={DONDE} alVolver={atras} paso={[2, 2]} titulo="Revisa la factura">
         {para.isError ? (
-          <Aviso tono="mal" titulo="No he podido leer sus compras">
+          <Aviso tono="mal" titulo="No se ha podido leer sus compras">
             Vuelve a intentarlo dentro de un momento.
           </Aviso>
         ) : (
@@ -766,7 +766,7 @@ export function CambiarLaFactura({ facturaId }: { readonly facturaId: string }) 
     return (
       <Pagina ancha donde="Cambiar la factura" alVolver={alVolver} titulo="Revisa la factura">
         {factura.isError || para.isError ? (
-          <Aviso tono="mal" titulo="No he podido abrir esta factura">
+          <Aviso tono="mal" titulo="No se ha podido abrir esta factura">
             Vuelve a intentarlo dentro de un momento.
           </Aviso>
         ) : (

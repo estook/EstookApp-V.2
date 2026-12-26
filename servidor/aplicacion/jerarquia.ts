@@ -1,4 +1,5 @@
 import { ALCANCE_DEL_ROL, type Rol } from '@estook/dominio';
+import type { Permiso } from '@estook/permisos';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 
 /**
@@ -72,6 +73,40 @@ export async function exigirQueMandeMas(
   if (!estaPorEncima(mia, suya)) {
     throw new FalloDeAplicacion('sin_permiso', {
       porque: `${que} a alguien de tu mismo nivel, o de más arriba, lo hace quien está por encima de los dos.`,
+    });
+  }
+}
+
+/**
+ * Para aquí si esa persona **no trabaja en ningún local donde tú tienes ese permiso** (0228). Mandar más no
+ * basta: en una cadena, quien lleva un local está por encima del cocinero de otro, y no es su cocinero.
+ * Es la misma cuenta que hace la base al poner una contraseña (`poner_credencial`).
+ *
+ * Cuentan también los puestos ya acabados: a quien se fue el mes pasado aún se le corrige lo suyo.
+ */
+export async function exigirQueSeaDeLosTuyos(
+  sql: Sql,
+  organizacionId: string,
+  otraId: string,
+  permiso: Permiso,
+): Promise<void> {
+  const filas = await sql<{ si: boolean }[]>`
+    select exists (
+      select 1
+        from estook.membresia m
+        join estook.local l
+          on l.organizacion_id = m.organizacion_id
+         and (m.alcance = 'organizacion'
+              or (m.alcance = 'area' and l.area_id = m.area_id)
+              or (m.alcance = 'local' and l.id = m.local_id))
+       where m.persona_id = ${otraId}::uuid
+         and m.organizacion_id = ${organizacionId}::uuid
+         and estook.puede_editar(${permiso}, l.id)
+    ) as si
+  `;
+  if (filas[0]?.si !== true) {
+    throw new FalloDeAplicacion('no_existe', {
+      porque: 'Esa persona no trabaja en ningún local de los que llevas.',
     });
   }
 }

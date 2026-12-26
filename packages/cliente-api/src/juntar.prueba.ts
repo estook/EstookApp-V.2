@@ -140,4 +140,38 @@ describe('lo que le pasa al lote entero', () => {
     await Promise.all([cliente.consultar('a'), cliente.consultar('b'), cliente.consultar('c')]);
     expect(alCaducarLaSesion).toHaveBeenCalledTimes(1);
   });
+
+  it('lo que se pidió con la sesión de antes, al contestar tarde, no saca de la de ahora (0228)', async () => {
+    let token: string | null = 'la de antes';
+    let contestar: (r: Response) => void = () => undefined;
+    const pedir = (() =>
+      new Promise<Response>((listo) => {
+        contestar = listo;
+      })) as typeof fetch;
+    const alCaducarLaSesion = vi.fn();
+    const cliente = crearCliente({
+      base: 'https://api',
+      pedir,
+      alCaducarLaSesion,
+      token: () => token,
+    });
+    const caducada = () =>
+      respuesta(401, { error: { codigo: 'sin_sesion', quePasa: 'Caducada.' } });
+
+    const tarde = cliente.consultar('a');
+    await vi.waitFor(() => {
+      expect(contestar).not.toBe(undefined);
+    });
+    token = null;
+    contestar(caducada());
+    expect(await tarde).toMatchObject({ ok: false, error: { codigo: 'sin_sesion' } });
+    expect(alCaducarLaSesion).not.toHaveBeenCalled();
+
+    // Y la de ahora, si caduca, sí avisa.
+    token = 'la de ahora';
+    const ahora = cliente.consultar('a');
+    contestar(caducada());
+    await ahora;
+    expect(alCaducarLaSesion).toHaveBeenCalledTimes(1);
+  });
 });

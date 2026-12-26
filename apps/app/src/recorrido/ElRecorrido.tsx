@@ -44,7 +44,7 @@ const PASOS: readonly Paso[] = [
   },
   {
     donde: 'hacer',
-    titulo: 'Lo que más haces, a un toque',
+    titulo: 'Tus acciones frecuentes',
     frase: {
       movil: 'Fichar, apuntar una merma, hacer un pedido o preguntar a Fogón. Siempre aquí.',
       escritorio: 'Fichar, apuntar una merma, hacer un pedido o preguntar a Fogón. Siempre aquí.',

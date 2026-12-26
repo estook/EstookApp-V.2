@@ -89,7 +89,7 @@ export function ResumenDelEquipo() {
 
   if (consulta.isError) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer las horas">
+      <Aviso tono="mal" titulo="No se ha podido leer las horas">
         Vuelve a intentarlo dentro de un momento.
       </Aviso>
     );

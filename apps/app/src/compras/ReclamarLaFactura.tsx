@@ -36,7 +36,7 @@ export function ReclamarLaFactura({ facturaId }: { readonly facturaId: string })
     return (
       <Pagina donde={donde} alVolver={alVolver} titulo="Así le llega">
         {lectura.isError ? (
-          <Aviso tono="mal" titulo="No he podido abrir esta factura">
+          <Aviso tono="mal" titulo="No se ha podido abrir esta factura">
             Vuelve a intentarlo dentro de un momento.
           </Aviso>
         ) : (

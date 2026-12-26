@@ -138,7 +138,7 @@ function CierreAMano() {
 
   if (consulta.isError) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer el cierre">
+      <Aviso tono="mal" titulo="No se ha podido leer el cierre">
         Vuelve a intentarlo dentro de un momento.
       </Aviso>
     );

@@ -36,7 +36,7 @@ export function UnPrecio({ productoId }: { readonly productoId: string }) {
     return (
       <Pagina donde="Precios" alVolver={atras} ancha titulo="Un producto">
         {ficha.isError ? (
-          <Aviso tono="mal" titulo="No he podido leer este precio">
+          <Aviso tono="mal" titulo="No se ha podido leer este precio">
             Puede que el producto esté desactivado. Si no es eso, vuelve a intentarlo dentro de un
             momento.
           </Aviso>

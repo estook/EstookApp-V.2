@@ -146,7 +146,7 @@ export function TarjetaDeIndicador({
     >
       {fallo ? (
         <p className="text-secundario text-texto-suave">
-          No he podido leerlo. Prueba dentro de un momento.
+          No se ha podido leerlo. Prueba dentro de un momento.
         </p>
       ) : datos === undefined ? (
         <Cargando que={como.nombre.toLowerCase()} lineas={2} />

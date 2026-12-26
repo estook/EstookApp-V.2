@@ -54,7 +54,7 @@ export function Informacion() {
   const d = lectura.data;
   if (d === undefined) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer lo que se vende">
+      <Aviso tono="mal" titulo="No se ha podido leer lo que se vende">
         Vuelve a intentarlo en un momento.
       </Aviso>
     );
@@ -212,9 +212,9 @@ function LoQueMas({
           <Segmentado
             etiqueta="Qué se mira"
             opciones={[
-              { valor: 'uds' as const, texto: 'Sale más' },
-              { valor: 'ventas' as const, texto: 'Factura más' },
-              ...(conMargen ? [{ valor: 'margen' as const, texto: 'Deja más' }] : []),
+              { valor: 'uds' as const, texto: 'Más vendidos' },
+              { valor: 'ventas' as const, texto: 'Más ventas' },
+              ...(conMargen ? [{ valor: 'margen' as const, texto: 'Con qué ganas más' }] : []),
             ]}
             valor={que}
             alElegir={(q) => {

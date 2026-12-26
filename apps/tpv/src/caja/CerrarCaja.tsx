@@ -315,7 +315,7 @@ export function CerrarCaja({ alAcabar }: { readonly alAcabar: () => void }) {
       {paso === 2 && (
         <div className="flex max-w-[30rem] flex-col gap-e3">
           <div>
-            <h2 className="text-pantalla font-bold">Lo que se queda para mañana</h2>
+            <h2 className="text-pantalla font-bold">Fondo para mañana</h2>
             <p className="text-texto-suave">El fondo de siempre. Lo demás lo retiras.</p>
           </div>
           <div className="flex flex-col gap-e3 rounded-grande border border-borde bg-superficie p-e4">

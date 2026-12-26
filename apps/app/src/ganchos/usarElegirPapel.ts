@@ -31,7 +31,7 @@ export function usarElegirPapel(
       const nuevos = await prepararLosFicheros(elegidos, camara, ficheros.length);
       alCambiar([...ficheros, ...nuevos]);
     } catch (fallo) {
-      setNoSeAbre(fallo instanceof Error ? fallo.message : 'No he podido abrir ese fichero.');
+      setNoSeAbre(fallo instanceof Error ? fallo.message : 'No se ha podido abrir ese fichero.');
     } finally {
       setPreparando(false);
     }

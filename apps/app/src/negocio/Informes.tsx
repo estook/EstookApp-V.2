@@ -59,7 +59,7 @@ export function Informes({ vista }: { readonly vista: string }) {
     return (
       <Aviso
         tono="mal"
-        titulo="No he podido leer tu informe"
+        titulo="No se ha podido leer tu informe"
         accion={
           <Boton
             tono="secundario"

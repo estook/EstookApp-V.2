@@ -106,7 +106,7 @@ export function Precios() {
   const datos = consulta.data as (CompararPrecios & Partial<CompararPrecios>) | undefined;
   if (datos?.resumen === undefined) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer los precios">
+      <Aviso tono="mal" titulo="No se ha podido leer los precios">
         Vuelve a intentarlo dentro de un momento. Si sigue igual, avísanos.
       </Aviso>
     );

@@ -62,7 +62,7 @@ export function Inventario() {
   const lo = datos.data;
   if (lo === undefined) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer el inventario">
+      <Aviso tono="mal" titulo="No se ha podido leer el inventario">
         Vuelve a intentarlo dentro de un momento.
       </Aviso>
     );
@@ -347,7 +347,7 @@ function RevisarInventario({
     return (
       <Aviso
         tono="mal"
-        titulo="No he podido leer ese inventario"
+        titulo="No se ha podido leer ese inventario"
         accion={
           <Boton tono="secundario" onClick={alVolver}>
             Volver

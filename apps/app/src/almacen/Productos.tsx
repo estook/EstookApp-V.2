@@ -268,7 +268,7 @@ export function Productos({
 
   if (consulta.isError) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer tus productos">
+      <Aviso tono="mal" titulo="No se ha podido leer tus productos">
         Vuelve a intentarlo dentro de un momento.
       </Aviso>
     );
@@ -648,7 +648,7 @@ export function Productos({
               : {})}
             origen={
               datos.puedeVerPrecios && vista !== 'desactivados'
-                ? `La cámara vale ${comoDinero(datos.valorTotalCentimos)} sin IVA, sin contar los ejemplos`
+                ? `Valor del almacén: ${comoDinero(datos.valorTotalCentimos)} sin IVA, sin contar los ejemplos`
                 : 'Lo que hay en cámara, según el libro de movimientos'
             }
           >

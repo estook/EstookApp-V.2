@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import type { Sql } from '../../infraestructura/postgres.ts';
-import { entraConPin } from '@estook/dominio';
+import { pideElCodigoCadaVez } from '@estook/dominio';
 import { sePuedeEntrarConPin, susPuestos } from '../aparatos-de-confianza.ts';
-import { consulta, FalloDeAplicacion } from '../contrato.ts';
+import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 
 /**
  * La pantalla «Mi acceso» (M4).
@@ -39,8 +39,10 @@ export interface MiAcceso {
     readonly creadoEn: string | null;
     readonly bloqueadoHasta: string | null;
   }[];
-  /** Con su puesto, el PIN abre también Estook (0200). */
+  /** El PIN abre también Estook (0200): a todo el que tiene correo (0228). */
   readonly elPinAbreEstook: boolean;
+  /** Con el código del correo cada vez, y no solo la primera en cada aparato (0228). */
+  readonly codigoCadaVez: boolean;
   readonly dobleFactor: {
     readonly activo: boolean;
     readonly empezadoSinTerminar: boolean;
@@ -71,14 +73,20 @@ export const miAcceso = consulta<Record<string, never>, MiAcceso>({
     return {
       contrasena: await leerContrasena(sql, sesion.personaId),
       pines: await leerPines(sql, sesion.personaId),
-      elPinAbreEstook:
-        (await sePuedeEntrarConPin(contexto)) &&
-        entraConPin(await susPuestos(contexto, sesion.personaId)),
+      elPinAbreEstook: (await sePuedeEntrarConPin(contexto)) && (await tieneCorreo(contexto)),
+      codigoCadaVez: pideElCodigoCadaVez(await susPuestos(contexto, sesion.personaId)),
       dobleFactor: await leerDobleFactor(sql, sesion.personaId),
       sesiones: await leerSesiones(sql, sesion.personaId, sesion.id),
     };
   },
 });
+
+async function tieneCorreo({ sql, personaId }: Contexto): Promise<boolean> {
+  const filas = await sql<{ hay: boolean }[]>`
+    select correo is not null as hay from estook.persona where id = ${personaId}
+  `;
+  return filas[0]?.hay === true;
+}
 
 async function leerContrasena(sql: Sql, personaId: string): Promise<MiAcceso['contrasena']> {
   const filas = await sql<{ cambiada_en: Date; debe_cambiarla: boolean }[]>`

@@ -169,7 +169,7 @@ function ListaDeCanales({ canalAbierto }: { readonly canalAbierto: string | null
           </div>
         ) : consulta.isError ? (
           <p className="p-e4 text-secundario text-texto-suave">
-            No he podido leer el chat. Vuelve a intentarlo en un momento.
+            No se ha podido leer el chat. Vuelve a intentarlo en un momento.
           </p>
         ) : consulta.data.canales.length === 0 ? (
           <div className="p-e4">

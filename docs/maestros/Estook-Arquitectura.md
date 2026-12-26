@@ -589,9 +589,13 @@ mide antes y después ([0061](../decisiones/0061-el-orden-y-la-infraestructura.m
   acceso corta al instante.
 - **El PIN es único por local** (índice único con la sal del local) y **lo genera el
   sistema**, así que elegirlo nunca revela el de otro. En los aparatos del local basta él;
-  **en Estook, nunca solo** ([0200](../decisiones/0200-entrar-con-pin.md)): solo la plantilla,
-  en un aparato donde antes escribió el código de su correo (se guarda la huella de su
-  llave, 90 días), y con seis fallos contados aparte de los del local.
+  **en Estook, nunca solo**: antes va el código de su correo. A la plantilla se le guarda la
+  huella de la llave de ese aparato, 90 días; a quien tiene algún otro puesto en cualquier
+  sitio, la llave le vale para un inicio de sesión y se borra. Lo decide el servidor con sus
+  puestos de ese momento, y los diez fallos se cuentan aparte de los del local
+  ([0228](../decisiones/0228-quien-tiene-pin-entra-con-su-pin.md)).
+- **Lo que se le pide a una contraseña nueva** está en un solo sitio, `acceso.ts` del
+  dominio: lo comprueba el servidor y lo enseña la pantalla (0228).
 - **Recuperar el acceso, con un enlace al correo** (0109): de un uso, una hora la
   contraseña y media el PIN, guardado por su huella y tras la almohadilla; no dice si un
   correo existe, y tiene tope por dirección y por persona. La contraseña nueva no se

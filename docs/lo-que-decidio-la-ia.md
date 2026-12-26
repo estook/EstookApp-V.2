@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- El PIN de quien lleva un local y la contraseña (26-dic), en la [0228](decisiones/0228-quien-tiene-pin-entra-con-su-pin.md), apartado 6: diez fallos y no seis, que un código sin usar dure diez minutos, que el enlace de «He olvidado mi PIN» haga de código esa vez, y los tres textos que no son los de la propuesta.
 - El datáfono al cerrar y el móvil perdido (25-dic), en la [0226](decisiones/0226-el-datafono-al-cerrar-y-el-movil-perdido.md), apartado 5: cómo se llaman las líneas, en qué caja cuenta cada devolución y que se paren los avisos al móvil perdido.
 - Preparado para crecer (25-dic), en la [0225](decisiones/0225-preparado-para-crecer.md), apartado 9: guardar los días y no los meses, que un enlace de foto dure un día, dejar el reloj de cada día para cuando se mida con lo de pago, y hasta dónde bajar «Cómo va hoy».
 - Sin saldo y la contraseña (26-dic), en la [0227](decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md), apartado 4: que la Pausa entre también al acabar lo pagado, que la diferencia se cobre al momento también a quien paga al mes, y que la contraseña temporal no cambie.

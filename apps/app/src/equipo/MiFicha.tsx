@@ -60,7 +60,7 @@ export function MiFicha() {
       </header>
 
       {consulta.isError && (
-        <Aviso tono="mal" titulo="No he podido abrir tu ficha">
+        <Aviso tono="mal" titulo="No se ha podido abrir tu ficha">
           Vuelve a intentarlo dentro de un momento.
         </Aviso>
       )}

@@ -157,7 +157,7 @@ export function Ventas() {
 
   if (consulta.isError) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer tus ventas">
+      <Aviso tono="mal" titulo="No se ha podido leer tus ventas">
         Vuelve a intentarlo dentro de un momento.
       </Aviso>
     );

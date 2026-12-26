@@ -107,7 +107,7 @@ export function Movimientos({
 
   if (consulta.isError) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer los movimientos">
+      <Aviso tono="mal" titulo="No se ha podido leer los movimientos">
         Vuelve a intentarlo dentro de un momento.
       </Aviso>
     );

@@ -1,13 +1,13 @@
-import { ENTRAR_CON_PIN, entraConPin } from '@estook/dominio';
+import { ENTRAR_CON_PIN } from '@estook/dominio';
 import { huellaDeToken, tokenNuevo } from '../dominio/secretos.ts';
 import type { SesionViva } from '../infraestructura/postgres.ts';
 import type { Contexto } from './contrato.ts';
 import { enNombreDelSistema } from './pago.ts';
-import { comoEsaPersona } from './sin-haber-entrado.ts';
+import { trabajaEn } from './pines.ts';
 
 /**
- * Los aparatos donde alguien de la plantilla ya escribió el código de su correo, y por eso
- * entra en Estook solo con su PIN (0200). Y quién entra así.
+ * Los aparatos donde alguien ya escribió el código de su correo (0200): la plantilla entra ahí
+ * solo con su PIN; a quien lleva un local, esa llave le sirve para una vez (0228).
  */
 
 /** La API se despliega antes que la migración 0173: sin ella, esto todavía no está. */
@@ -27,12 +27,26 @@ export async function susPuestos(contexto: Contexto, personaId: string): Promise
   return filas.map((f) => f.rol);
 }
 
-/** Si esa persona entra en Estook con su PIN. Deja la identidad como estaba. */
-export async function entraEnEstookConPin(contexto: Contexto, personaId: string): Promise<boolean> {
-  await comoEsaPersona(contexto, personaId);
-  const puede = entraConPin(await susPuestos(contexto, personaId));
-  await comoEsaPersona(contexto, null);
-  return puede;
+/**
+ * Los PIN con los que entra en Estook: los de los locales donde trabaja hoy. Con su identidad ya
+ * puesta. El parado de un rato del TPV no cuenta aquí, ni el de aquí allí.
+ */
+export async function susPines(
+  contexto: Contexto,
+  personaId: string,
+  correo: string,
+): Promise<{ localId: string; huella: string }[]> {
+  const filas = await contexto.sql<{ persona_id: string; local_id: string; huella: string }[]>`
+    select persona_id::text as persona_id, local_id::text as local_id, huella
+      from estook.pines_para_entrar(${correo})
+  `;
+  const suyos: { localId: string; huella: string }[] = [];
+  for (const fila of filas) {
+    if (fila.persona_id !== personaId) continue;
+    if (!(await trabajaEn(contexto.sql, personaId, fila.local_id))) continue;
+    suyos.push({ localId: fila.local_id, huella: fila.huella });
+  }
+  return suyos;
 }
 
 /**
@@ -49,9 +63,9 @@ export async function confiarEnEsteAparato(contexto: Contexto, personaId: string
        where caduca_en <= ${contexto.ahora.toISOString()}::timestamptz
     `;
     await contexto.sql`
-      insert into estook.aparato_de_confianza (persona_id, huella, caduca_en)
+      insert into estook.aparato_de_confianza (persona_id, huella, creado_en, caduca_en)
       values (
-        ${personaId}::uuid, ${huella},
+        ${personaId}::uuid, ${huella}, ${contexto.ahora.toISOString()}::timestamptz,
         ${hastaCuando(contexto)}::timestamptz
       )
     `;

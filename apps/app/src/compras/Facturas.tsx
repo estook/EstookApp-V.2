@@ -53,7 +53,7 @@ export function Facturas() {
         />
       )}
       {lista.isError ? (
-        <Aviso tono="mal" titulo="No he podido leer las facturas">
+        <Aviso tono="mal" titulo="No se ha podido leer las facturas">
           Vuelve a intentarlo dentro de un momento.
         </Aviso>
       ) : (

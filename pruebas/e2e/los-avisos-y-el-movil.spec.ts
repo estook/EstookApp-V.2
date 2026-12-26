@@ -16,7 +16,7 @@ import { LA_PUERTA, tocarEnElTpv, verLasMesas } from './la-puerta-del-tpv.ts';
  *   · **Ajustes en grupos**: Tú, El servicio, El dinero y Los aparatos
  */
 const TPV = 'http://localhost:5178/';
-const CLAVE = 'una frase que recuerdo';
+const CLAVE = 'Una frase que recuerdo, 1';
 /**
  * En las pruebas el aviso al segundo no llega: la sala vuelve a leer sola, como mucho al minuto, y
  * lo que hace la cocina tarda eso en salir aquí.

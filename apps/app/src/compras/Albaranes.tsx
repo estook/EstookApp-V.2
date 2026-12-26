@@ -67,7 +67,7 @@ export function FichaDeAlbaran({
     return (
       <PanelLateral abierta alCerrar={alCerrar} titulo="Albarán">
         {consulta.isError ? (
-          <Aviso tono="mal" titulo="No he podido abrir este albarán">
+          <Aviso tono="mal" titulo="No se ha podido abrir este albarán">
             Puede que sea de otro local.
           </Aviso>
         ) : (

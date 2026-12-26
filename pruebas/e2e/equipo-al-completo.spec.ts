@@ -48,7 +48,7 @@ function laTarjeta(page: Page, titulo: string | RegExp) {
     .filter({ has: page.getByRole('heading', { level: 2, name: titulo }) });
 }
 
-const CLAVE = 'una frase que recuerdo';
+const CLAVE = 'Una frase que recuerdo, 1';
 
 /** Un bar con su gente: cada uno con su contrato, y una de ellas con su clave. */
 async function unEquipo(page: Page, request: APIRequestContext, quien: string) {

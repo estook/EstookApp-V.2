@@ -160,7 +160,7 @@ export function TuZona({ que = 'todo' }: { readonly que?: LoQueSeAnaliza }) {
   const datos = consulta.data;
   if (datos === undefined) {
     return (
-      <Aviso tono="mal" titulo="No he podido mirar tu zona">
+      <Aviso tono="mal" titulo="No se ha podido mirar tu zona">
         Prueba en un momento.
       </Aviso>
     );

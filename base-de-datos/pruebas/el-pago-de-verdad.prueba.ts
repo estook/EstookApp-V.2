@@ -27,7 +27,7 @@ async function cuentaNueva(para: string, negocio: string): Promise<string> {
       nombre: 'Lucía',
       negocio,
       correo: para,
-      contrasena: 'una frase que me sé',
+      contrasena: 'Una frase que me sé, 1',
       aceptaCondiciones: true,
     }),
   );
@@ -93,7 +93,10 @@ describe('quien pagó con una tarjeta de prueba', () => {
     expect(await comoEsta(conReal, token)).toBe('sin_pagar');
     // Y al entrar, también: la puerta del servidor no la deja pasar.
     const otra = losDatos<{ token: string }>(
-      await conReal.ejecutar(null, 'entrar', { correo: CORREO, contrasena: 'una frase que me sé' }),
+      await conReal.ejecutar(null, 'entrar', {
+        correo: CORREO,
+        contrasena: 'Una frase que me sé, 1',
+      }),
     ).token;
     expect(elFallo(await conReal.consultar(otra, 'mis_productos'))).toBe('cuenta_sin_pagar');
   });

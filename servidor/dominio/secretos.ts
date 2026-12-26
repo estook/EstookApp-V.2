@@ -28,7 +28,7 @@
  * no sirve para entrar. Quien se lleve la base de datos entera no se lleva una
  * sola sesion.
  */
-import { LARGO_MINIMO_DE_CLAVE, esPinFacil } from '@estook/dominio';
+import { esPinFacil } from '@estook/dominio';
 
 const ALGORITMO = 'pbkdf2-sha256';
 
@@ -52,16 +52,15 @@ export const VUELTAS_DE_UNA_CONTRASENA = 600_000;
 export const DIGITOS_DEL_PIN = 6;
 
 /**
- * Lo minimo que se le pide a una contrasena.
- *
- * El numero vive en `@estook/dominio` porque **la pantalla tambien lo necesita**
- * —para decirlo en la ayuda y para no mandar un viaje que ya sabe fallido— y las
- * aplicaciones no pueden importar de `servidor/`. Se reexporta aqui para que
- * quien lea estas reglas lo siga encontrando donde lo buscaria.
- *
- * Quien decide sigue siendo este fichero: la pantalla avisa, el servidor manda.
+ * Lo que se le pide a una contrasena vive en `@estook/dominio` (`acceso.ts`), porque **la
+ * pantalla lo ensena** y las aplicaciones no pueden importar de `servidor/`. Se reexporta aqui
+ * porque quien decide es el servidor: la pantalla avisa, este manda.
  */
-export { LARGO_MINIMO_DE_CLAVE };
+export {
+  LARGO_MINIMO_DE_CLAVE,
+  porQueNoValeLaClave,
+  porQueNoValeLaTemporal,
+} from '@estook/dominio';
 
 // ── Azar ─────────────────────────────────────────────────────────────────────
 
@@ -255,41 +254,6 @@ export function tokenNuevo(): string {
 export async function huellaDeToken(token: string): Promise<string> {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
   return aHexadecimal(new Uint8Array(bytes));
-}
-
-// ── Que se le pide a una contrasena ──────────────────────────────────────────
-
-/**
- * Largo y nada mas.
- *
- * Nada de «una mayuscula, un numero y un simbolo»: esas reglas producen
- * `Verano2024!` en todos los restaurantes de Espana. Diez caracteres, y que no
- * sea de la lista corta de las que se prueban primero. Es lo que recomienda el
- * NIST desde 2017 y lo unico que de verdad cambia algo.
- */
-const LAS_DE_SIEMPRE = new Set([
-  '1234567890',
-  '0123456789',
-  'contrasena',
-  'contraseña',
-  'password123',
-  'qwertyuiop',
-  'administrador',
-  'estook12345',
-  'restaurante',
-]);
-
-export function porQueNoValeLaClave(clave: string): string | null {
-  if (clave.length < LARGO_MINIMO_DE_CLAVE) {
-    return `Necesita al menos ${LARGO_MINIMO_DE_CLAVE} caracteres. No hacen falta símbolos raros: una frase corta que recuerdes vale más que «Verano2024!».`;
-  }
-  if (LAS_DE_SIEMPRE.has(clave.toLowerCase())) {
-    return 'Esa es de las primeras que se prueban. Pon otra cosa.';
-  }
-  if (/^(.)\1+$/.test(clave)) {
-    return 'Es el mismo carácter repetido. Pon otra cosa.';
-  }
-  return null;
 }
 
 // ── El PIN tecleado sin conexión (I · 0070) ─────────────────────────────────

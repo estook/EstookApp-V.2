@@ -41,7 +41,7 @@ export function ElServicioPorDentro({
   if (!d.conTpv) {
     return (
       <Mosaico columnas="grid-cols-1 lg:grid-cols-2">
-        <Tarjeta titulo="Cuándo se vende, la cocina y lo que se tuerce" acento={ACENTO}>
+        <Tarjeta titulo="Horas de venta, cocina e incidencias" acento={ACENTO}>
           <SinTpv que="Las horas fuertes, los tiempos de cocina, lo devuelto y las mesas que se van" />
         </Tarjeta>
         <LasSemanas d={d} />
@@ -321,14 +321,18 @@ function LaCocina({ d }: { readonly d: Datos }) {
 function LoQueSeTuerce({ d }: { readonly d: Datos }) {
   if (!d.conTpv) {
     return (
-      <Tarjeta titulo="Lo que se tuerce" acento={ACENTO}>
+      <Tarjeta titulo="Incidencias del servicio" acento={ACENTO}>
         <SinTpv que="Lo devuelto y las mesas que se van" />
       </Tarjeta>
     );
   }
   const t = d.seTuerce;
   return (
-    <Tarjeta titulo="Lo que se tuerce" acento={ACENTO} origen={`Frente a ${frenteA(d.periodo)}`}>
+    <Tarjeta
+      titulo="Incidencias del servicio"
+      acento={ACENTO}
+      origen={`Frente a ${frenteA(d.periodo)}`}
+    >
       <div className="flex flex-col divide-y divide-borde">
         <Fila
           cuantos={t.devueltos.ahora}

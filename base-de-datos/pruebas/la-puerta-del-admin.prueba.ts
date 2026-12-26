@@ -388,7 +388,7 @@ describe('dar acceso al admin', () => {
     losDatos(
       await api.ejecutar(suyo, 'cambiar_mi_clave', {
         actual: clave,
-        nueva: 'una frase larga que solo sé yo',
+        nueva: 'Una frase larga que solo sé yo, 1',
       }),
     );
 
@@ -415,7 +415,7 @@ describe('dar acceso al admin', () => {
     expect(
       elFallo(
         await api.ejecutar(suyo, 'quitar_doble_factor', {
-          contrasena: 'una frase larga que solo sé yo',
+          contrasena: 'Una frase larga que solo sé yo, 1',
         }),
       ),
     ).toBe('sin_permiso');

@@ -81,7 +81,7 @@ export function Dictar({
           ? 'Dale permiso al micrófono en el navegador para dictar.'
           : evento.error === 'no-speech'
             ? 'No te he oído. Prueba otra vez.'
-            : 'No he podido escucharte. Escríbelo.',
+            : 'No se ha oído bien. Escríbelo.',
       );
     };
     reconocimiento.onend = () => {
@@ -94,7 +94,7 @@ export function Dictar({
       reconocimiento.start();
     } catch {
       setEscuchando(false);
-      setNoOye('No he podido escucharte. Escríbelo.');
+      setNoOye('No se ha oído bien. Escríbelo.');
     }
   }
 

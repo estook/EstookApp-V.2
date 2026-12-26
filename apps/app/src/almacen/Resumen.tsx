@@ -122,7 +122,7 @@ export function Resumen({ alAbrirProducto }: { readonly alAbrirProducto: (id: st
 
   if (consulta.isError) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer tu almacén">
+      <Aviso tono="mal" titulo="No se ha podido leer tu almacén">
         Vuelve a intentarlo dentro de un momento. Si sigue igual, avísanos.
       </Aviso>
     );

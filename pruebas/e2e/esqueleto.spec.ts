@@ -938,8 +938,8 @@ test.describe('el Panel de cada uno, que es uno solo', () => {
     for (const titulo of [
       'Ventas de hoy',
       'Ventas y compras',
-      'Lo que más sale',
-      'El almacén pide',
+      'Los más vendidos',
+      'Por pedir',
       'Ventas según canal',
     ]) {
       await expect(page.getByRole('region', { name: titulo })).toBeVisible();
@@ -1236,7 +1236,7 @@ test.describe('el Panel de cada uno, que es uno solo', () => {
     await expect(
       catalogo
         .getByRole('listitem')
-        .filter({ hasText: /^Lo que más sale/ })
+        .filter({ hasText: /^Los más vendidos/ })
         .getByText('En tu panel'),
     ).toBeVisible();
     await expect(catalogo.getByText('Con M29')).toBeVisible();

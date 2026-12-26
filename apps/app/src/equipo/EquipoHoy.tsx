@@ -117,7 +117,7 @@ export function EquipoHoy() {
 
   if (consulta.isError) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer los fichajes">
+      <Aviso tono="mal" titulo="No se ha podido leer los fichajes">
         Vuelve a intentarlo dentro de un momento.
       </Aviso>
     );

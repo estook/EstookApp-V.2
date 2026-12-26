@@ -45,6 +45,8 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
  */
 const API = 'http://localhost:5177/api';
 const CLAVE = 'estook en desarrollo';
+/** La que se pone alguien nuevo, con lo que se le pide a una contraseña desde la 0227. */
+const CLAVE_PROPIA = 'Una frase que recuerdo, 1';
 
 /** Un identificador distinto por llamada: el despachador rechaza repetir uno. */
 function unaVezMas(): Record<string, string> {
@@ -166,7 +168,7 @@ async function unaPersonaNueva(
   const primeraVez = await unToken(peticion, correo, provisional);
   const cambiada = await ejecutar(peticion, primeraVez, 'cambiar_mi_clave', {
     actual: provisional,
-    nueva: CLAVE,
+    nueva: CLAVE_PROPIA,
   });
   expect(cambiada.estado, 'no ha podido ponerse su propia clave').toBe(200);
 
@@ -180,7 +182,7 @@ async function unaPersonaNueva(
     personaId,
     membresiaId: suya.membresiaId,
     correo,
-    token: await unToken(peticion, correo),
+    token: await unToken(peticion, correo, CLAVE_PROPIA),
     ...donde,
   };
 }
@@ -307,7 +309,7 @@ test.describe('el segundo factor', () => {
     // La sesión en la que se acaba de activar ya lo tiene superado a propósito:
     // pedirle el código justo después de escribirlo sería absurdo. Lo que hay que
     // comprobar es la de mañana por la mañana.
-    const otroDia = await unToken(request, suya.correo);
+    const otroDia = await unToken(request, suya.correo, CLAVE_PROPIA);
     const superado = await ejecutar(request, otroDia, 'superar_doble_factor', {
       codigo: codigoAhora(secreto),
     });
@@ -315,7 +317,7 @@ test.describe('el segundo factor', () => {
     expect((superado.cuerpo['datos'] as { superado: boolean }).superado).toBe(true);
 
     // ── Y un código de respaldo se gasta ──────────────────────────────────
-    const terceraVez = await unToken(request, suya.correo);
+    const terceraVez = await unToken(request, suya.correo, CLAVE_PROPIA);
     const deRespaldo = codigosDeRespaldo[0];
     if (deRespaldo === undefined) throw new Error('sin códigos de respaldo');
 
@@ -328,7 +330,7 @@ test.describe('el segundo factor', () => {
     );
 
     // El mismo, otra vez, ya no vale: un código de respaldo vale una vez.
-    const cuartaVez = await unToken(request, suya.correo);
+    const cuartaVez = await unToken(request, suya.correo, CLAVE_PROPIA);
     const repetido = await ejecutar(request, cuartaVez, 'superar_doble_factor', {
       codigo: deRespaldo,
     });
@@ -341,7 +343,7 @@ test.describe('el segundo factor', () => {
     expect(sinClave.estado, 'lo ha quitado con una contraseña que no es').toBe(401);
 
     const quitado = await ejecutar(request, suya.token, 'quitar_doble_factor', {
-      contrasena: CLAVE,
+      contrasena: CLAVE_PROPIA,
     });
     expect(quitado.estado).toBe(200);
   });
@@ -355,7 +357,7 @@ test.describe('las sesiones abiertas', () => {
     // te deje fuera justo cuando estás arreglando el problema.
     const suya = await unaPersonaNueva(request, 'rosa@ejemplo.estook.com');
 
-    const elMovilPerdido = await unToken(request, suya.correo);
+    const elMovilPerdido = await unToken(request, suya.correo, CLAVE_PROPIA);
 
     const abiertas = await consultar(request, suya.token, 'mi_acceso');
     expect(abiertas.estado).toBe(200);
@@ -411,7 +413,7 @@ test.describe('quien deja de entrar, y quien vuelve', () => {
 
     // Y ya no entra.
     const intento = await request.post(`${API}/v1/comandos/entrar`, {
-      data: { correo: suya.correo, contrasena: CLAVE },
+      data: { correo: suya.correo, contrasena: CLAVE_PROPIA },
     });
     expect(intento.status(), 'entra alguien a quien se le ha retirado el acceso').not.toBe(200);
 
@@ -618,7 +620,7 @@ test.describe('el recordatorio del alta', () => {
     expect(apagado.estado).toBe(200);
 
     // Sesión nueva, que es lo más parecido a otro aparato.
-    const otroAparato = await unToken(request, suya.correo);
+    const otroAparato = await unToken(request, suya.correo, CLAVE_PROPIA);
     const alta = await consultar(request, otroAparato, 'el_alta');
     expect(alta.estado).toBe(200);
     expect((alta.cuerpo['datos'] as { recordatorioOculto: boolean }).recordatorioOculto).toBe(true);

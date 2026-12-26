@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
-import { exigirQueMandeMas } from '../jerarquia.ts';
+import { exigirQueMandeMas, exigirQueSeaDeLosTuyos } from '../jerarquia.ts';
 import { enNombreDelSistema } from '../pago.ts';
 
 /**
@@ -42,6 +42,13 @@ export const cerrarEnSusAparatos = comando<
        limit 1
     `;
     if (!suya[0]) throw new FalloDeAplicacion('no_existe');
+    // Y de los tuyos: la gerente de un local no cierra nada a la gente de otro (0228).
+    await exigirQueSeaDeLosTuyos(
+      sql,
+      entrada.organizacion_id,
+      entrada.persona_id,
+      'accion.invitar_personas',
+    );
     await exigirQueMandeMas(
       sql,
       entrada.organizacion_id,

@@ -171,7 +171,7 @@ async function unLocalQueVende(page: Page, request: APIRequestContext, info: Tes
 
   // Vincular cierra la sesión de la web: se vuelve a entrar, con la contraseña de la cuenta nueva.
   await abrirSinQueSeCaiga(page, APP);
-  await escribirLaContrasena(page, correo, 'una frase que recuerdo');
+  await escribirLaContrasena(page, correo, 'Una frase que recuerdo, 1');
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     /Buen(?:os|as) (?:días|tardes|noches)/,
     { timeout: 20_000 },

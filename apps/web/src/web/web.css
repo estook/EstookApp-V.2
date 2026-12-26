@@ -2232,6 +2232,11 @@ h3 {
 .letra-pequena b {
   color: var(--suave);
 }
+.ver-planes {
+  display: flex;
+  justify-content: center;
+  margin-top: 26px;
+}
 
 /* ══ 8 · PREGUNTAS Y EL CIERRE ═══════════════════════════════════ */
 .preguntas .lista {

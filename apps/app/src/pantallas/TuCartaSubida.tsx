@@ -133,7 +133,7 @@ export function TuCartaSubida({
       <div className="flex flex-col gap-e3">
         {error !== null && <ErrorEnCristiano error={error} />}
         {noSeLee !== null && (
-          <Aviso tono="mal" titulo="No he podido leer esa carta">
+          <Aviso tono="mal" titulo="No se ha podido leer esa carta">
             {noSeLee}
           </Aviso>
         )}

@@ -89,7 +89,7 @@ export function Pedidos({ alElegirAQuien }: { readonly alElegirAQuien: () => voi
   const datos = hoy.data;
   if (hoy.isError) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer tus compras">
+      <Aviso tono="mal" titulo="No se ha podido leer tus compras">
         Vuelve a intentarlo dentro de un momento. Si sigue igual, avísanos.
       </Aviso>
     );

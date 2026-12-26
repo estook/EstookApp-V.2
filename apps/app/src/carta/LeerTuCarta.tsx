@@ -127,7 +127,7 @@ export function LeerTuCarta({
       await conFogon(elegidos);
     } catch (fallo) {
       setProblema(
-        fallo instanceof NoSeHaPodidoLeer ? fallo.message : 'No he podido leer ese fichero.',
+        fallo instanceof NoSeHaPodidoLeer ? fallo.message : 'No se ha podido leer ese fichero.',
       );
       setPaso({ como: 'elegir' });
     }
@@ -255,7 +255,7 @@ export function LeerTuCarta({
       <div className="flex flex-col gap-e3 pt-e3">
         {error !== null && <ErrorEnCristiano error={error} />}
         {problema !== null && (
-          <Aviso tono="mal" titulo="No he podido leerla">
+          <Aviso tono="mal" titulo="No se ha podido leerla">
             {problema}
           </Aviso>
         )}
@@ -318,7 +318,7 @@ export function LeerTuCarta({
               ? {
                   alLeerConFogon: () => {
                     void conFogon(ficheros).catch(() => {
-                      setProblema('No he podido preparar las páginas para Fogón.');
+                      setProblema('No se ha podido preparar las páginas para Fogón.');
                       setPaso({ como: 'elegir' });
                     });
                   },
@@ -446,7 +446,7 @@ function Propuesta({
       )}
 
       {leida.sinEntender.length > 0 && (
-        <Plegable titulo={`No he entendido ${String(leida.sinEntender.length)} líneas`}>
+        <Plegable titulo={`${String(leida.sinEntender.length)} líneas sin entender`}>
           <ul className="flex flex-col gap-e1 text-secundario text-texto-suave">
             {leida.sinEntender.map((linea) => (
               <li key={linea}>{linea}</li>

@@ -43,8 +43,10 @@ interface DatosDeMiAcceso {
     readonly creadoEn: string | null;
     readonly bloqueadoHasta: string | null;
   }[];
-  /** Con su puesto, el PIN abre también Estook (0200). Opcional mientras la API no esté desplegada. */
+  /** El PIN abre también Estook (0200, 0228). Opcional mientras la API no esté desplegada. */
   readonly elPinAbreEstook?: boolean;
+  /** Con el código del correo cada vez que entra, por su puesto (0228). */
+  readonly codigoCadaVez?: boolean;
   readonly dobleFactor: {
     readonly activo: boolean;
     readonly empezadoSinTerminar: boolean;
@@ -182,8 +184,11 @@ export function MiAcceso() {
           <Bloque titulo="Mi PIN">
             <p className="text-secundario text-texto-suave">
               {datos.elPinAbreEstook === true
-                ? 'Para Estook TPV, para fichar y para entrar en Estook con tu correo.'
-                : 'Para Estook TPV y para fichar. En Estook, con tu puesto, se entra con contraseña o con Google.'}{' '}
+                ? 'Para Estook TPV, para fichar y para entrar en Estook con tu correo. ' +
+                  (datos.codigoCadaVez === true
+                    ? 'Por tu puesto, cada vez que entres con él te mandaremos antes un código al correo.'
+                    : 'La primera vez en cada aparato te mandaremos antes un código al correo.')
+                : 'Para Estook TPV y para fichar.'}{' '}
               No se puede volver a ver: si lo olvidas, saca uno nuevo.
             </p>
             <div className="mt-e2">

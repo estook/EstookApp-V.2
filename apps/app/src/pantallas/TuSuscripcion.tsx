@@ -121,7 +121,7 @@ export function TuSuscripcion() {
         {suya.error !== null ? (
           <ErrorEnCristiano error={suya.error.error} />
         ) : (
-          <p className="text-secundario text-texto-suave">No he podido leerla.</p>
+          <p className="text-secundario text-texto-suave">No se ha podido leerla.</p>
         )}
       </Tarjeta>
     );

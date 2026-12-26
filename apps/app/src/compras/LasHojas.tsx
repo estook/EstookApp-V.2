@@ -96,7 +96,7 @@ export function LasHojas({
       const nuevas = await enHojas(ficheros, HOJAS_POR_LECTURA - hojas.length, camara);
       alCambiar([...hojas, ...nuevas]);
     } catch (fallo) {
-      setNoSeAbre(fallo instanceof Error ? fallo.message : 'No he podido abrir ese fichero.');
+      setNoSeAbre(fallo instanceof Error ? fallo.message : 'No se ha podido abrir ese fichero.');
     } finally {
       setPreparando(false);
     }

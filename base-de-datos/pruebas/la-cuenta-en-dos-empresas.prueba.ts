@@ -24,8 +24,8 @@ const SARA = 'sara@ejemplo.estook.com'; // camarera de Bar Centro
 const MARCOS = 'marcos@ejemplo.estook.com'; // cocinero de Bar Centro
 
 const LA_DE_FUERA = 'una frase que puso otra empresa';
-const LA_QUE_CAMBIO = 'y otra frase puesta después';
-const LA_SUYA = 'la frase que elige ella misma';
+const LA_QUE_CAMBIO = 'Y otra frase puesta después, 2';
+const LA_SUYA = 'La frase que elige ella misma, 1';
 
 const WEBP = Buffer.concat([
   Buffer.from('RIFF'),

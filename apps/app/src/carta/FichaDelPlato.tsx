@@ -81,7 +81,7 @@ export function FichaDelPlato({
     return (
       <PanelLateral abierta alCerrar={alCerrar} titulo="Plato">
         {consulta.isError ? (
-          <Aviso tono="mal" titulo="No he podido abrir este plato">
+          <Aviso tono="mal" titulo="No se ha podido abrir este plato">
             Puede que sea de otro local.
           </Aviso>
         ) : (

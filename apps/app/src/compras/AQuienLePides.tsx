@@ -43,7 +43,7 @@ export function AQuienLePides({
       <div className="flex flex-col gap-[10px] pb-e2 pt-e3">
         {error !== null && <ErrorEnCristiano error={error} />}
         {consulta.isError ? (
-          <Aviso tono="mal" titulo="No he podido leer tus proveedores">
+          <Aviso tono="mal" titulo="No se ha podido leer tus proveedores">
             Vuelve a intentarlo dentro de un momento.
           </Aviso>
         ) : consulta.data === undefined ? (

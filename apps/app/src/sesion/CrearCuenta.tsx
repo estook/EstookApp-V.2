@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Aviso, ErrorEnCristiano } from '@estook/ui';
+import { Aviso, ErrorEnCristiano, RequisitosDeLaClave } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
-  LARGO_MINIMO_DE_CLAVE,
+  porQueNoValeLaClave,
   SEGUNDOS_ENTRE_CODIGOS,
   elDescuentoEnPalabras,
   type LlegadaDelEnlace,
@@ -23,6 +23,8 @@ import {
 import { irAGoogle } from '@estook/cliente-api/con-google';
 import { recordarComoEntro } from './laUltimaVez.ts';
 import { usarSesion } from './Sesion.tsx';
+
+const ID_DE_LOS_REQUISITOS = 'requisitos-de-la-contrasena';
 
 /**
  * Crear cuenta (0042).
@@ -79,7 +81,7 @@ export function CrearCuenta({
   const [codigoPedido, setCodigoPedido] = useState<string | null>(null);
 
   const negocioVale = negocio.trim().length >= 2;
-  const corta = contrasena !== '' && contrasena.length < LARGO_MINIMO_DE_CLAVE;
+  const [faltaEnLaClave, setFaltaEnLaClave] = useState<string | null>(null);
 
   function faltaLoComun(): string | null {
     if (!negocioVale) return 'Escribe el nombre de tu negocio.';
@@ -108,7 +110,9 @@ export function CrearCuenta({
     evento.preventDefault();
     const motivo = faltaLoComun();
     setFalta(motivo);
-    if (motivo !== null || corta || enviando) return;
+    const porque = porQueNoValeLaClave(contrasena);
+    setFaltaEnLaClave(porque);
+    if (motivo !== null || porque !== null || enviando) return;
 
     setEnviando(true);
     setError(null);
@@ -295,12 +299,15 @@ export function CrearCuenta({
                 value={contrasena}
                 onChange={(evento) => {
                   setContrasena(evento.target.value);
+                  setFaltaEnLaClave(null);
                 }}
-                ayuda={`Al menos ${LARGO_MINIMO_DE_CLAVE} caracteres. Una frase que recuerdes vale más que un símbolo raro.`}
-                {...(corta
-                  ? { error: `Te faltan caracteres: tiene que tener ${LARGO_MINIMO_DE_CLAVE}.` }
-                  : {})}
+                descritoPor={ID_DE_LOS_REQUISITOS}
                 obligatorio
+              />
+              <RequisitosDeLaClave
+                id={ID_DE_LOS_REQUISITOS}
+                clave={contrasena}
+                falta={faltaEnLaClave}
               />
 
               {error && <ErrorEnCristiano error={error} />}

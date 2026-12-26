@@ -1486,7 +1486,9 @@ Todo lo de Pro, y **se cobra con tarjeta sin datáfono**: en el móvil Android d
 
 **Anual:** un mes gratis pagando por adelantado (once meses). Esencial 429 € · Pro 759 € · Pay 869 € por local, más IVA. Pasar de mes a año, o sumar un local pagando al año, **se cobra ese día**, y la pantalla dice cuánto antes de confirmar ([0223](../decisiones/0223-stripe-cobra-al-momento.md)).
 
-**Por construir: un plan solo de gestión**, 14,99 € + IVA por local y mes, sin TPV y sin Pausa ([0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md), decidido por Richi el 25-dic-2026). Hasta que su maqueta esté aprobada y construido, no se enseña ni se contrata.
+**Por construir: un plan solo de gestión**, 14,99 € + IVA por local y mes, sin TPV y sin Pausa ([0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md), y [0227](../decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md), decidido por Richi), sin límite de personas y también al año, 164,89 € + IVA. Hasta que esté construido, no se enseña ni se contrata.
+
+**Por construir: subir y bajar de plan sin saldo a favor.** Subir entra y se cobra al momento; bajar, darse de baja y la Pausa entran al acabar lo ya pagado, que no se devuelve (0227).
 
 ## Los créditos de Fogón
 

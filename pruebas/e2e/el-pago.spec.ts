@@ -41,9 +41,9 @@ test('sin pago no hay app: se elige plan, se paga y se entra al alta', async ({
   await page.getByText('Cómo funciona el pago').click();
   await expect(page.getByText(/se renueva\s+sola/)).toBeVisible();
 
-  // Esencial y Pay se ven, pero llegan pronto (0160): hoy se contrata Pro.
-  await expect(page.getByRole('button', { name: 'Llega pronto' })).toHaveCount(2);
-  await expect(page.getByText('Próximamente')).toHaveCount(2);
+  // Gestión, Esencial y Pay se ven, pero llegan pronto (0160, 0231): hoy se contrata Pro.
+  await expect(page.getByRole('button', { name: 'Llega pronto' })).toHaveCount(3);
+  await expect(page.getByText('Próximamente')).toHaveCount(3);
   await pagarPro(page);
 });
 

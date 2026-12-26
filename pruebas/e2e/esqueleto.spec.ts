@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga, vigilarLosErrores } from './abrir.ts';
-import { ejecutarEnLaApi, tokenDe, escribirLaContrasena } from './en-la-app.ts';
+import {
+  ejecutarEnLaApi,
+  entrarEnElRestaurante,
+  escribirLaContrasena,
+  tokenDe,
+} from './en-la-app.ts';
 
 /**
  * M3 · aceptacion, punto por punto.
@@ -591,11 +596,8 @@ test.describe('deshacer universal', () => {
     // razon por la que el selector existe.
     await entrar(page, 'nuria@ejemplo.estook.com');
 
-    // Nuria llega a dos locales, asi que se le pregunta donde esta.
-    await page.getByRole('button', { name: /Bar Playa/ }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(
-      /Buen(?:os|as) (?:días|tardes|noches)/,
-    );
+    // Nuria llega a dos locales, asi que empieza en «Tus restaurantes» (0230).
+    await entrarEnElRestaurante(page, 'Bar Playa');
 
     // El selector esta en dos sitios segun el ancho, y a proposito: la barra de
     // escritorio es `hidden lg:flex`, asi que en movil el suyo va en la barra de

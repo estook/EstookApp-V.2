@@ -499,7 +499,7 @@ describe('subir entra hoy, y bajar cuando acaba lo pagado (0227)', () => {
   const aAnual = { que: 'plan', plan: 'pro', intervalo: 'ano' };
   const aMes = { que: 'plan', plan: 'pro', intervalo: 'mes' };
   /** Los avisos del Stripe de mentira salen un momento después, como los de verdad. */
-  const queLleguen = () => new Promise((listo) => setTimeout(listo, 150));
+  const queLleguen = () => pagos.queLleguenLosAvisos();
 
   let numero = 0;
   /** Una cuenta que ya paga. */
@@ -1016,7 +1016,7 @@ describe('la Pausa (0135)', () => {
         zona: 'cocina',
       }),
     );
-    await new Promise((listo) => setTimeout(listo, 150));
+    await pagos.queLleguenLosAvisos();
     await pagos.cobrar(org);
     const enPausa = await laPausaDe(para);
     expect(enPausa).toMatchObject({ plan: 'pausa', vuelve_a_plan: 'pro' });
@@ -1081,7 +1081,7 @@ describe('la Pausa (0135)', () => {
     await pagar(token, 'pro', 'mes');
     losDatos(await api.ejecutar(token, 'cambiar_de_plan', { plan: 'pausa', intervalo: 'mes' }));
     const { organizacion_id: org } = await suscripcionDe(para);
-    await new Promise((listo) => setTimeout(listo, 150));
+    await pagos.queLleguenLosAvisos();
     await pagos.cobrar(org);
     const antes = ahora;
     try {
@@ -1115,7 +1115,7 @@ describe('la Pausa (0135)', () => {
       expect(await laPausaDe(para)).toMatchObject({ plan: 'pro', vuelve_a_plan: null });
       // El Stripe de mentira avisa del cambio por su cuenta, como el de verdad: se le espera
       // para que no llegue con la base ya cerrada.
-      await new Promise((listo) => setTimeout(listo, 300));
+      await pagos.queLleguenLosAvisos();
     } finally {
       ahora = antes;
     }
@@ -1149,7 +1149,7 @@ describe('el NIF y el plan de gestión (0231)', () => {
       iva: suya.iva ?? '',
     });
     await pagos.cobrar(org);
-    await new Promise((listo) => setTimeout(listo, 150));
+    await pagos.queLleguenLosAvisos();
     // Lo ha dicho el aviso de Stripe, por la misma puerta que los de verdad.
     expect(await elPlan(org)).toBe('gestion');
     return fila.cliente;

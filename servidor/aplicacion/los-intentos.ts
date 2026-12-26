@@ -17,7 +17,8 @@ type LoQueSeCuenta =
   | 'vincular'
   | 'centro'
   | 'buzon'
-  | 'reservas-del-local';
+  | 'reservas-del-local'
+  | 'suscripcion';
 
 export async function deUnoEnUno(
   contexto: Pick<Contexto, 'sql'>,

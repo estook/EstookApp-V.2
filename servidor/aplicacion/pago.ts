@@ -18,6 +18,7 @@ import {
   type Intervalo,
   type LaCuentaAhora,
   type LaSuscripcion,
+  type LoQuePaga,
 } from '@estook/dominio';
 import { variable } from '@estook/utiles';
 import {
@@ -130,6 +131,20 @@ export interface FilaDeSuscripcion {
   readonly vuelveAIntervalo: Intervalo | null;
   /** Pagó con una tarjeta de prueba y el cobro ya es de verdad (0222). */
   readonly conTarjetaDePrueba: boolean;
+  /** Lo que ha pedido para cuando acabe lo pagado (0227), y cuándo entra. */
+  readonly pide: (LoQuePaga & { readonly el: string }) | null;
+}
+
+/** Lo pedido, como lo guarda la base. Leído de la fila entera: la API puede ir antes que la 0195. */
+function loPedido(fila: Record<string, unknown>): FilaDeSuscripcion['pide'] {
+  const { pide_plan: plan, pide_intervalo: intervalo, pide_locales: locales, pide_el: el } = fila;
+  if (typeof plan !== 'string' || typeof el !== 'string') return null;
+  return {
+    plan: plan as CodigoDePlan,
+    intervalo: intervalo as Intervalo,
+    locales: Number(locales),
+    el: new Date(el).toISOString(),
+  };
 }
 
 /**
@@ -169,6 +184,7 @@ export async function laSuscripcionDe(
       pausa_empezo: string | null;
       vuelve_a_plan: string | null;
       vuelve_a_intervalo: string | null;
+      entera: Record<string, unknown>;
     }[]
   >`
     select s.estado::text as estado, s.plan, s.intervalo, s.locales_pagados,
@@ -177,7 +193,8 @@ export async function laSuscripcionDe(
            s.periodo_hasta::text as periodo_hasta, s.cancela_al_acabar,
            s.impago_desde::text as impago_desde, s.dias_de_prueba, s.de_la_casa, o.es_ejemplo,
            s.stripe_modo, s.stripe_cliente, s.stripe_suscripcion, s.tarjeta,
-           to_char(s.pausa_empezo, 'YYYY-MM-DD') as pausa_empezo, s.vuelve_a_plan, s.vuelve_a_intervalo
+           to_char(s.pausa_empezo, 'YYYY-MM-DD') as pausa_empezo, s.vuelve_a_plan, s.vuelve_a_intervalo,
+           to_jsonb(s) as entera
       from estook.suscripcion s
       join estook.organizacion o on o.id = s.organizacion_id
      where s.organizacion_id = ${organizacionId}
@@ -208,6 +225,7 @@ export async function laSuscripcionDe(
       modo: f.stripe_modo,
       suscripcion: f.stripe_suscripcion,
     }),
+    pide: loPedido(f.entera),
   };
 }
 
@@ -562,6 +580,51 @@ export function delNombreDelPrecio(
   return { plan, intervalo: partes[2] as Intervalo };
 }
 
+interface LoQueHabia {
+  readonly estado: string;
+  readonly plan: string | null;
+  readonly intervalo: string | null;
+  readonly stripe_modo: string | null;
+  readonly stripe_suscripcion: string | null;
+}
+
+/** Cómo estaba la cuenta. Como el sistema: el aviso llega sin sesión, y leída a pelo sale vacía. */
+async function comoEstaba(
+  contexto: Contexto,
+  organizacionId: string,
+): Promise<LoQueHabia | undefined> {
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<LoQueHabia[]>`
+      select estado, plan, intervalo, stripe_modo, stripe_suscripcion from estook.los_clientes()
+       where organizacion_id = ${organizacionId}::uuid
+    `,
+  );
+  return filas[0];
+}
+
+/**
+ * La Pausa **empieza cuando Stripe la pone**, al acabar lo pagado (0227), y no cuando se pide: ese día se
+ * apunta cuándo empezó, de donde salen los seis y los doce meses, y a qué plan vuelve. Un aviso repetido
+ * no la vuelve a empezar, porque la cuenta ya está en Pausa.
+ */
+function laPausaQueEmpiezaOAcaba(
+  contexto: Contexto,
+  habia: LoQueHabia | undefined,
+  plan: CodigoDePlan,
+): Record<string, unknown> {
+  const estaba = habia?.plan === 'pausa';
+  if (plan === 'pausa' && !estaba) {
+    return {
+      pausa_empezo: hoyEnMadrid(contexto.ahora),
+      vuelve_a_plan: habia?.plan ?? 'pro',
+      vuelve_a_intervalo: habia?.intervalo ?? 'mes',
+    };
+  }
+  if (plan !== 'pausa' && estaba) return { vuelve_a_plan: null, vuelve_a_intervalo: null };
+  return {};
+}
+
 const SIGUE_VIVA: readonly EstadoDeSuscripcion[] = ['activa', 'prueba', 'impago'];
 
 /**
@@ -579,18 +642,8 @@ async function laLlevaOtraSuscripcion(
   s: SuscripcionDeStripe,
   modo: 'prueba' | 'real',
   porque: string,
+  fila: LoQueHabia | undefined,
 ): Promise<boolean> {
-  // Como el sistema: el aviso llega sin sesión, y la suscripción leída a pelo sale vacía.
-  const filas = await enNombreDelSistema(
-    contexto,
-    () => contexto.sql<
-      { estado: string; stripe_modo: string | null; stripe_suscripcion: string | null }[]
-    >`
-      select estado, stripe_modo, stripe_suscripcion from estook.los_clientes()
-       where organizacion_id = ${organizacionId}::uuid
-    `,
-  );
-  const fila = filas[0];
   const suya = fila?.stripe_suscripcion ?? null;
   if (fila === undefined || suya === null || suya === s.id) return false;
   // Quien paga de verdad no pasa a una de prueba, aunque se haya vuelto a la clave de prueba (0222).
@@ -620,12 +673,27 @@ export async function aplicarLoDeStripe(
   quien: string,
   porque: string,
 ): Promise<void> {
-  if (await laLlevaOtraSuscripcion(contexto, organizacionId, s, modo, porque)) return;
+  const habia = await comoEstaba(contexto, organizacionId);
+  if (await laLlevaOtraSuscripcion(contexto, organizacionId, s, modo, porque, habia)) return;
   const estado = elEstadoDeStripe(s.estadoDeStripe);
   const delPrecio = delNombreDelPrecio(s.clave);
+  // Lo programado para cuando acabe lo pagado (0227). Una base sin la 0195 no conoce estos cuatro, y los
+  // deja pasar.
+  const viene = delNombreDelPrecio(s.programado?.clave ?? null);
+  const pide = viene === null ? null : s.programado;
   const cambios = {
     estado,
-    ...(delPrecio === null ? {} : { plan: delPrecio.plan, intervalo: delPrecio.intervalo }),
+    ...(delPrecio === null
+      ? {}
+      : {
+          plan: delPrecio.plan,
+          intervalo: delPrecio.intervalo,
+          ...laPausaQueEmpiezaOAcaba(contexto, habia, delPrecio.plan),
+        }),
+    pide_plan: pide === null ? null : (viene?.plan ?? null),
+    pide_intervalo: pide === null ? null : (viene?.intervalo ?? null),
+    pide_locales: pide === null ? null : Math.max(1, pide.cantidad),
+    pide_el: pide?.el ?? null,
     locales_pagados: Math.max(1, s.cantidad),
     prueba_hasta: s.pruebaHasta,
     periodo_hasta: s.periodoHasta,
@@ -665,7 +733,7 @@ async function laOrganizacionDelCliente(
 
 /**
  * Lo que es sin IVA de lo cobrado, como lo dice la factura. Lo normal es que se pague
- * entera; si no (un saldo a favor que pagó una parte), la parte que le toca.
+ * entera; si no (un descuento que Estook le puso a mano en Stripe), la parte que le toca.
  */
 export function loCobradoSinIva(cobro: CobroDeStripe): number {
   const sinIva =
@@ -720,143 +788,7 @@ export async function apuntarLaDevolucion(
   return true;
 }
 
-// ── Cambiar lo que se paga (0223) ────────────────────────────────────────────
-
-/** A qué se cambia: el plan, cada cuánto y por cuántos locales. */
-export interface LoQueSePagara {
-  readonly plan: CodigoDePlan;
-  readonly intervalo: Intervalo;
-  readonly locales: number;
-  /** Un local más o menos no cambia el precio de quien entró con uno de antes, salvo el de grupo. */
-  readonly conSuPrecio?: boolean;
-  /** El instante con el que se enseñó lo que se cobra. */
-  readonly momento?: number;
-}
-
-/**
- * El cambio de Stripe, igual para enseñarlo y para hacerlo. **Lo que toca a un plan anual se cobra
- * hoy**: la siguiente factura llega un año después. De mes a mes va en la siguiente, como siempre.
- */
-async function elCambioEnStripe(contexto: Contexto, id: string, a: LoQueSePagara) {
-  const pagos = losPagos(contexto);
-  const catalogo = await elCatalogo(contexto);
-  const precio = catalogo.precios[claveDelPrecio(a.plan, a.intervalo, a.locales)];
-  if (precio === undefined) throw new FalloDeAplicacion('faltan_datos', { campos: ['intervalo'] });
-  const actual = await conStripe(contexto, () => pagos.leerSuscripcion(id));
-  const cambio = {
-    linea: actual.linea,
-    cantidad: a.locales,
-    cobrarHoy: a.intervalo === 'ano' || delNombreDelPrecio(actual.clave)?.intervalo === 'ano',
-    ...(a.conSuPrecio === true ? {} : { precio }),
-    ...(a.momento === undefined ? {} : { momento: a.momento }),
-  };
-  const iva = a.conSuPrecio === true || actual.iva === catalogo.iva ? {} : { iva: catalogo.iva };
-  return { actual, cambio, iva };
-}
-
-/**
- * Cambia el plan o los locales en Stripe y lo guarda. **El único camino**: lo usan cambiar de plan,
- * crear un local, «Solo tengo estos», volver de la Pausa y el reloj.
- *
- * Si se cobra hoy y el banco no lo aprueba, falla con `pago_no_pasa` y no cambia nada. Con el reloj no
- * hay nadie delante: cambia, y queda como cualquier cobro fallido, con sus siete días y su correo.
- */
-export async function cambiarLoQueSePaga(
-  contexto: Contexto,
-  organizacionId: string,
-  id: string,
-  a: LoQueSePagara,
-  quien: string,
-  porque: string,
-): Promise<void> {
-  const pagos = losPagos(contexto);
-  const { cambio, iva } = await elCambioEnStripe(contexto, id, a);
-  const nueva = await conStripe(contexto, () =>
-    pagos.cambiarSuscripcion(id, {
-      ...cambio,
-      ...iva,
-      ...(quien === 'reloj' ? { siNoPasa: 'impago' } : {}),
-    }),
-  );
-  if (nueva.cambioSinPagar) throw new FalloDeAplicacion('pago_no_pasa');
-  await aplicarLoDeStripe(contexto, organizacionId, nueva, pagos.modo, quien, porque);
-}
-
-export interface LoQueSeCobraAlCambiar {
-  /** Lo que se cobra hoy, en céntimos y con el IVA. */
-  readonly hoy: number;
-  /** Si hoy no se cobra: lo que dirá la siguiente factura, y cuándo. Nulo si no va a haberla. */
-  readonly siguiente: { readonly importe: number; readonly dia: string | null } | null;
-  /** Lo que queda a favor y se gasta en las cuotas siguientes. */
-  readonly aFavor: number;
-  /** Se manda de vuelta al confirmar, para cobrar lo mismo que se ha enseñado. */
-  readonly momento: number;
-}
-
-/** Lo que costaría ese cambio, con la cifra de Stripe y sin cambiar nada. */
-export async function loQueCostaria(
-  contexto: Contexto,
-  id: string,
-  a: LoQueSePagara,
-): Promise<LoQueSeCobraAlCambiar> {
-  const pagos = losPagos(contexto);
-  const momento = Math.floor(contexto.ahora.getTime() / 1000);
-  const { actual, cambio } = await elCambioEnStripe(contexto, id, { ...a, momento });
-  // Cancelada al acabar y sin cobrar hoy, no hay más facturas que enseñar.
-  if (!cambio.cobrarHoy && actual.cancelaAlAcabar) {
-    return { hoy: 0, siguiente: null, aFavor: 0, momento };
-  }
-  const { importe, aFavor } = await conStripe(contexto, () => pagos.loQueSeCobraria(id, cambio));
-  if (cambio.cobrarHoy) return { hoy: importe, siguiente: null, aFavor, momento };
-  const dia = actual.pruebaHasta ?? actual.periodoHasta;
-  return { hoy: 0, siguiente: { importe, dia }, aFavor, momento };
-}
-
-/** El instante que manda la pantalla vale una hora: después, se cuenta desde ahora. */
-export function elMomentoQueSeVio(contexto: Contexto, momento: number | undefined) {
-  const ahora = Math.floor(contexto.ahora.getTime() / 1000);
-  return momento !== undefined && momento <= ahora && ahora - momento < 3600 ? { momento } : {};
-}
-
-// ── Volver de la Pausa (0135) ────────────────────────────────────────────────
-
-/**
- * De la Pausa al plan que tenía antes, con los locales de hoy (desde tres, el precio de grupo). **Sin penalización**: Stripe prorratea lo que quede del mes. Lo llaman «Volver»
- * en Ajustes → Suscripción y el reloj el día que la Pausa llega a sus seis meses.
- */
-export async function volverDeLaPausa(
-  contexto: Contexto,
-  organizacionId: string,
-  fila: Pick<FilaDeSuscripcion, 'vuelveAPlan' | 'vuelveAIntervalo' | 'localesActivos'> & {
-    readonly stripeSuscripcion: string;
-  },
-  quien: string,
-  porque: string,
-  momento: { readonly momento?: number } = {},
-): Promise<CodigoDePlan> {
-  const plan = fila.vuelveAPlan ?? 'pro';
-  await cambiarLoQueSePaga(
-    contexto,
-    organizacionId,
-    fila.stripeSuscripcion,
-    {
-      plan,
-      intervalo: fila.vuelveAIntervalo ?? 'mes',
-      locales: Math.max(1, fila.localesActivos),
-      ...momento,
-    },
-    quien,
-    porque,
-  );
-  await cambiarLaSuscripcion(
-    contexto,
-    organizacionId,
-    { vuelve_a_plan: null, vuelve_a_intervalo: null },
-    quien,
-    porque,
-  );
-  return plan;
-}
+// ── Lo que cambia el código ──────────────────────────────────────────────────
 
 /** Cambia la suscripción con lo que diga el código (no Stripe): el cliente nuevo, los días de prueba. */
 export async function cambiarLaSuscripcion(

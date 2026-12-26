@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { PLANES } from '@estook/dominio';
+import { PLANES, claveDelPrecio } from '@estook/dominio';
 import { variable } from '@estook/utiles';
 import { losPreciosDeEstook } from '../../servidor/aplicacion/pago.ts';
 import { correoEnMemoria } from '../../servidor/infraestructura/correo.ts';
@@ -161,8 +161,17 @@ export function unaVuelta(nombre: string) {
     return catalogo;
   }
 
-  /** Adelantar el reloj de Stripe y esperar a que haga lo suyo. */
+  /**
+   * Adelantar el reloj de Stripe y esperar a que haga lo suyo. Un año va por partes: de una vez, Stripe
+   * no deja pasar de dos periodos del precio más corto, que es el mensual de lo programado.
+   */
   async function adelantar(segundos: number): Promise<void> {
+    const DE_UNA_VEZ = 55 * DIA;
+    if (segundos > DE_UNA_VEZ) {
+      await adelantar(DE_UNA_VEZ);
+      await adelantar(segundos - DE_UNA_VEZ);
+      return;
+    }
     ahoraS += segundos;
     await stripe('POST', `/test_helpers/test_clocks/${reloj}/advance`, { frozen_time: ahoraS });
     for (let i = 0; i < 60; i += 1) {
@@ -204,7 +213,10 @@ export function unaVuelta(nombre: string) {
   }
 
   /** La suscripción que deja la página de Stripe al pagar, con sus mismos datos. */
-  async function comoSiPagaraEnSuPagina(diasGratis: number | null): Promise<void> {
+  async function comoSiPagaraEnSuPagina(
+    diasGratis: number | null,
+    intervalo: 'mes' | 'ano' = 'mes',
+  ): Promise<void> {
     const [catalogo] = await consulta<{ precios: Record<string, string>; iva: string }>(
       `select precios, iva from plataforma.stripe where modo = 'prueba'`,
     );
@@ -212,7 +224,7 @@ export function unaVuelta(nombre: string) {
       customer: cliente,
     });
     const clave = losPreciosDeEstook().find(
-      (p) => p.producto === 'estook-pro' && p.intervalo === 'month' && p.centimos === PRO,
+      (p) => p.clave === claveDelPrecio('pro', intervalo),
     )?.clave;
     await stripe('POST', '/subscriptions', {
       customer: cliente,

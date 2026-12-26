@@ -124,49 +124,46 @@ describe('lo que se le pide a Stripe (0223)', () => {
     return visto;
   }
 
-  it('lo anual se cobra hoy y no se cambia si no se paga; de mes a mes, en la siguiente factura', async () => {
-    const anual = await loQueSeManda((p) =>
-      p.cambiarSuscripcion('sub_1', { linea: 'si_1', precio: 'price_a', cobrarHoy: true }),
+  it('subir se cobra hoy, al mes o al año, y no se cambia si no se paga; en los días gratis, nada', async () => {
+    const sube = await loQueSeManda((p) =>
+      p.cambiarSuscripcion('sub_1', { linea: 'si_1', cantidad: 2, momento: 1_800_000_000 }),
     );
-    expect(anual.campos).toMatchObject({
+    expect(sube.campos).toMatchObject({
       proration_behavior: 'always_invoice',
       payment_behavior: 'pending_if_incomplete',
+      proration_date: '1800000000',
     });
-    const mes = await loQueSeManda((p) =>
-      p.cambiarSuscripcion('sub_1', { linea: 'si_1', cantidad: 2 }),
+    const gratis = await loQueSeManda((p) =>
+      p.cambiarSuscripcion('sub_1', { linea: 'si_1', cantidad: 2, sinCobrar: true, momento: 1 }),
     );
-    expect(mes.campos['proration_behavior']).toBe('create_prorations');
-    expect(mes.campos['payment_behavior']).toBeUndefined();
+    expect(gratis.campos['proration_behavior']).toBe('none');
+    expect(gratis.campos['payment_behavior']).toBeUndefined();
+    expect(gratis.campos['proration_date']).toBeUndefined();
   });
 
-  it('el reloj cambia aunque no se cobre, y Stripe no admite el IVA en un cambio que espera', async () => {
-    const reloj = await loQueSeManda((p) =>
-      p.cambiarSuscripcion('sub_1', {
-        linea: 'si_1',
-        cantidad: 2,
-        cobrarHoy: true,
-        siNoPasa: 'impago',
-      }),
-    );
-    expect(reloj.campos['payment_behavior']).toBe('allow_incomplete');
-    const conIva = await loQueSeManda((p) =>
-      p.cambiarSuscripcion('sub_1', { linea: 'si_1', precio: 'p', cobrarHoy: true, iva: 'txr_1' }),
-    );
-    expect(conIva.campos['payment_behavior']).toBe('error_if_incomplete');
+  it('el reloj cambia aunque no se cobre; con algo programado o con el IVA, o pasa o no se hace', async () => {
+    const elPago = async (mas: { siNoPasa?: 'impago' | 'nada'; iva?: string }) =>
+      (
+        await loQueSeManda((p) =>
+          p.cambiarSuscripcion('sub_1', { linea: 'si_1', cantidad: 2, ...mas }),
+        )
+      ).campos['payment_behavior'];
+    expect(await elPago({ siNoPasa: 'impago' })).toBe('allow_incomplete');
+    expect(await elPago({ siNoPasa: 'nada' })).toBe('error_if_incomplete');
+    expect(await elPago({ iva: 'txr_1' })).toBe('error_if_incomplete');
   });
 
-  it('lo que se enseña se calcula con lo mismo que se va a cambiar, y el saldo es a favor', async () => {
+  it('lo que se enseña se calcula con lo mismo que se va a cambiar', async () => {
     let cuanto: unknown;
     const { camino, campos } = await loQueSeManda(
       async (p) => {
         cuanto = await p.loQueSeCobraria('sub_1', {
           linea: 'si_1',
           precio: 'price_m',
-          cobrarHoy: true,
           momento: 1_800_000_000,
         });
       },
-      { amount_due: 0, total: -83_490, starting_balance: -1_000 },
+      { amount_due: 83_490 },
     );
     expect(camino).toBe('/v1/invoices/create_preview');
     expect(campos).toEqual({
@@ -176,7 +173,127 @@ describe('lo que se le pide a Stripe (0223)', () => {
       'subscription_details[proration_behavior]': 'always_invoice',
       'subscription_details[proration_date]': '1800000000',
     });
-    expect(cuanto).toEqual({ importe: 0, aFavor: 84_490 });
+    expect(cuanto).toBe(83_490);
+  });
+
+  /** Una suscripción de Stripe con un calendario de dos fases: hoy al año, después al mes. */
+  const conCalendario = (ahora: { start_date: number; end_date: number }) => ({
+    id: 'sub_1',
+    status: 'active',
+    customer: 'cus_1',
+    items: {
+      data: [
+        {
+          id: 'si_1',
+          quantity: 1,
+          current_period_end: 2_000,
+          price: { id: 'price_ano', lookup_key: 'estook-pro-ano-v4' },
+        },
+      ],
+    },
+    schedule: {
+      id: 'sub_sched_1',
+      status: 'active',
+      current_phase: ahora,
+      phases: [
+        {
+          start_date: 1_000,
+          end_date: 2_000,
+          items: [{ price: { id: 'price_ano' }, quantity: 1 }],
+        },
+        {
+          start_date: 2_000,
+          end_date: 3_000,
+          items: [{ price: { id: 'price_mes', lookup_key: 'estook-pro-mes-v4' }, quantity: 2 }],
+        },
+      ],
+    },
+  });
+
+  it('lo programado se lee del calendario, y el periodo siguiente ya no hay nada por llegar', () => {
+    expect(
+      traducirSuscripcion(conCalendario({ start_date: 1_000, end_date: 2_000 })),
+    ).toMatchObject({
+      precio: 'price_ano',
+      calendario: 'sub_sched_1',
+      programado: {
+        clave: 'estook-pro-mes-v4',
+        cantidad: 2,
+        el: new Date(2_000_000).toISOString(),
+      },
+    });
+    expect(
+      traducirSuscripcion(conCalendario({ start_date: 2_000, end_date: 3_000 })),
+    ).toMatchObject({
+      calendario: 'sub_sched_1',
+      programado: null,
+    });
+  });
+
+  it('programar repite la fase de hoy entera, con su IVA y su descuento, y no cobra ni devuelve', async () => {
+    const llamadas: { metodo: string; camino: string; campos: Record<string, string> }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((direccion: string, opciones: { method: string; body?: string }) => {
+        const camino = new URL(direccion).pathname;
+        llamadas.push({
+          metodo: opciones.method,
+          camino,
+          campos: Object.fromEntries(new URLSearchParams(opciones.body)),
+        });
+        const contesta = camino.includes('/subscriptions/')
+          ? conCalendario({ start_date: 1_000, end_date: 2_000 })
+          : {
+              id: 'sub_sched_1',
+              current_phase: { start_date: 1_000, end_date: 2_000 },
+              phases: [
+                {
+                  start_date: 1_000,
+                  end_date: 2_000,
+                  items: [{ price: 'price_ano', quantity: 1 }],
+                  default_tax_rates: [{ id: 'txr_de_antes' }],
+                  discounts: [{ coupon: null, discount: 'di_1', promotion_code: null }],
+                },
+              ],
+            };
+        return Promise.resolve(new Response(JSON.stringify(contesta)));
+      }),
+    );
+    const pagos = pagosDeStripe('sk_test_prueba');
+    const s = {
+      ...traducirSuscripcion(conCalendario({ start_date: 1_000, end_date: 2_000 })),
+      calendario: null,
+    };
+    await pagos?.programar(s, {
+      precio: 'price_mes',
+      cantidad: 2,
+      intervalo: 'month',
+      iva: 'txr_1',
+    });
+    expect(llamadas.map((l) => `${l.metodo} ${l.camino}`)).toEqual([
+      'POST /v1/subscription_schedules',
+      'POST /v1/subscription_schedules/sub_sched_1',
+      'GET /v1/subscriptions/sub_1',
+    ]);
+    expect(llamadas[0]?.campos).toEqual({ from_subscription: 'sub_1' });
+    expect(llamadas[1]?.campos).toEqual({
+      end_behavior: 'release',
+      proration_behavior: 'none',
+      'phases[0][items][0][price]': 'price_ano',
+      'phases[0][items][0][quantity]': '1',
+      'phases[0][start_date]': '1000',
+      'phases[0][end_date]': '2000',
+      'phases[0][default_tax_rates][0]': 'txr_de_antes',
+      'phases[0][discounts][0][discount]': 'di_1',
+      'phases[0][proration_behavior]': 'none',
+      'phases[1][items][0][price]': 'price_mes',
+      'phases[1][items][0][quantity]': '2',
+      'phases[1][duration][interval]': 'month',
+      'phases[1][duration][interval_count]': '1',
+      'phases[1][default_tax_rates][0]': 'txr_1',
+      'phases[1][discounts][0][discount]': 'di_1',
+      'phases[1][proration_behavior]': 'none',
+    });
   });
 
   it('al contratar, el NIF es obligatorio', async () => {

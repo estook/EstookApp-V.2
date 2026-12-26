@@ -67,7 +67,7 @@ const { status } = spawnSync(
     'node_modules/vitest/vitest.mjs',
     'run',
     'base-de-datos/pruebas/stripe-de-prueba.prueba.ts',
-    'base-de-datos/pruebas/stripe-de-prueba-anual.prueba.ts',
+    'base-de-datos/pruebas/stripe-de-prueba-sube-y-baja.prueba.ts',
     '--reporter=verbose',
   ],
   { stdio: 'inherit', env: entorno },

@@ -864,6 +864,7 @@ export {
   claveDelPrecio,
   comoEstaLaCuenta,
   cuandoAcabaLaPausa,
+  cuandoEntraElCambio,
   cuandoSePuedeOtraPausa,
   masMeses,
   porQueNoSePuedePausar,
@@ -886,6 +887,7 @@ export type {
   LaCuentaAhora,
   LaPausa,
   LaSuscripcion,
+  LoQuePaga,
   LoQueSabeElReloj,
   PorQueNoSePausa,
 } from './suscripcion.ts';

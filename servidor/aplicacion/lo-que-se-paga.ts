@@ -1,0 +1,493 @@
+import {
+  centimos,
+  claveDelPrecio,
+  conIva,
+  cuandoEntraElCambio,
+  laCuota,
+  masMeses,
+  type CodigoDePlan,
+  type FechaOperativa,
+  type Intervalo,
+  type LoQuePaga,
+} from '@estook/dominio';
+import { apuntarUnFallo } from '../infraestructura/fallos.ts';
+import type { SuscripcionDeStripe } from '../infraestructura/stripe.ts';
+import { FalloDeAplicacion, type Contexto } from './contrato.ts';
+import { deUnoEnUno } from './los-intentos.ts';
+import {
+  aplicarLoDeStripe,
+  conStripe,
+  delNombreDelPrecio,
+  elCatalogo,
+  hoyEnMadrid,
+  losPagos,
+  type FilaDeSuscripcion,
+} from './pago.ts';
+
+/**
+ * **Cambiar lo que se paga** (0227): el plan, cada cuánto y por cuántos locales. Es el único camino, y lo
+ * usan cambiar de plan, crear un local, «Solo tengo estos», volver de la Pausa y el reloj.
+ *
+ * **Lo que sube entra hoy** y se cobra hoy la diferencia. **Lo que baja espera a que acabe lo pagado**: lo
+ * guarda Stripe en el calendario de la suscripción y lo hace él ese día, esté Estook en marcha o no. Así
+ * nunca sobra dinero, y no hay saldo a favor. Qué es subir y qué es bajar lo dice el dominio
+ * (`cuandoEntraElCambio`), mirando lo que paga **en Stripe** en ese momento.
+ *
+ * Siempre vale **lo último que se pide**: subir quita la bajada o la baja que hubiera pedidas, y pedir la
+ * baja quita la bajada. La pantalla lo dice antes de confirmar.
+ */
+
+/** A qué se cambia. */
+export interface LoQueSePagara extends LoQuePaga {
+  /** El instante con el que se enseñó lo que se cobra. */
+  readonly momento?: number;
+  /** Un local más no quita lo que hubiera pedido para el final: lo deja con los locales nuevos. */
+  readonly mantieneLoPedido?: boolean;
+}
+
+/** Lo que paga hoy, dicho por Stripe. Nulo si su precio no es de los nuestros. */
+function loDeHoy(s: SuscripcionDeStripe): LoQuePaga | null {
+  const precio = delNombreDelPrecio(s.clave);
+  return precio === null ? null : { ...precio, locales: Math.max(1, s.cantidad) };
+}
+
+/**
+ * Los locales con los que va un cambio de plan: los que ya paga, y nunca menos de los que hay. Con menos
+ * locales ya pedidos para el final, una bajada más va con ellos; una subida entra hoy y no los baja.
+ */
+export function losLocalesDelCambio(
+  fila: Pick<
+    FilaDeSuscripcion,
+    'plan' | 'intervalo' | 'localesActivos' | 'localesPagados' | 'pide' | 'estado'
+  >,
+  a: Pick<LoQuePaga, 'plan' | 'intervalo'>,
+): number {
+  const locales = Math.max(1, fila.localesActivos, fila.localesPagados ?? 1);
+  if (fila.pide === null || fila.plan === null) return locales;
+  const de = { plan: fila.plan, intervalo: fila.intervalo ?? 'mes', locales };
+  return cuandoEntraElCambio(de, { ...a, locales }, fila.estado === 'prueba') === 'al_acabar'
+    ? Math.max(1, fila.localesActivos, fila.pide.locales)
+    : locales;
+}
+
+/** El día que empezaría la Pausa si se pide hoy: cuando acaba lo pagado. */
+export function elDiaQueEmpezariaLaPausa(
+  fila: Pick<FilaDeSuscripcion, 'periodoHasta'>,
+  ahora: Date,
+): FechaOperativa {
+  return hoyEnMadrid(fila.periodoHasta === null ? ahora : new Date(fila.periodoHasta));
+}
+
+/** Lo que tiene programado, en lo nuestro. */
+export function loQuePideDeStripe(
+  s: SuscripcionDeStripe,
+): (LoQuePaga & { readonly el: string }) | null {
+  if (s.programado === null) return null;
+  const precio = delNombreDelPrecio(s.programado.clave);
+  if (precio === null) return null;
+  return { ...precio, locales: Math.max(1, s.programado.cantidad), el: s.programado.el };
+}
+
+async function elPrecioDe(contexto: Contexto, a: LoQuePaga): Promise<string> {
+  const precio = (await elCatalogo(contexto)).precios[
+    claveDelPrecio(a.plan, a.intervalo, a.locales)
+  ];
+  if (precio === undefined) throw new FalloDeAplicacion('faltan_datos', { campos: ['intervalo'] });
+  return precio;
+}
+
+/**
+ * Si se queda con el precio con el que entró: un local más no cambia el de quien entró con uno de antes,
+ * salvo que cruce el de grupo, desde tres (0160).
+ */
+function sigueConSuPrecio(de: LoQuePaga | null, a: LoQuePaga): boolean {
+  return (
+    de !== null &&
+    de.plan === a.plan &&
+    de.intervalo === a.intervalo &&
+    claveDelPrecio(a.plan, a.intervalo, a.locales) ===
+      claveDelPrecio(de.plan, de.intervalo, de.locales)
+  );
+}
+
+function cuandoEntra(s: SuscripcionDeStripe, a: LoQuePaga) {
+  const de = loDeHoy(s);
+  return de === null ? 'hoy' : cuandoEntraElCambio(de, a, s.estadoDeStripe === 'trialing');
+}
+
+/** Lo pedido, con los locales de ahora: si pedía los mismos, los nuevos; si pedía menos, los que caben. */
+function loPedidoConLosLocales(pide: LoQuePaga, de: LoQuePaga, locales: number): LoQuePaga {
+  const pedidos = pide.locales >= de.locales ? locales : Math.max(pide.locales, locales);
+  return { plan: pide.plan, intervalo: pide.intervalo, locales: pedidos };
+}
+
+async function programar(
+  contexto: Contexto,
+  s: SuscripcionDeStripe,
+  a: LoQuePaga,
+): Promise<SuscripcionDeStripe> {
+  const pagos = losPagos(contexto);
+  const { iva } = await elCatalogo(contexto);
+  const precio = await elPrecioDe(contexto, a);
+  return conStripe(contexto, () =>
+    pagos.programar(s, {
+      precio,
+      cantidad: a.locales,
+      intervalo: a.intervalo === 'mes' ? 'month' : 'year',
+      iva,
+    }),
+  );
+}
+
+/** Un cambio que esperaba al banco ya no se quiere: se quita, y su factura con él. */
+async function sinLoQueEsperabaAlBanco(
+  contexto: Contexto,
+  s: SuscripcionDeStripe,
+): Promise<SuscripcionDeStripe> {
+  if (!s.cambioSinPagar || s.precio === null) return s;
+  const { precio } = s;
+  return conStripe(contexto, () =>
+    losPagos(contexto).cambiarSuscripcion(s.id, {
+      linea: s.linea,
+      precio,
+      cantidad: s.cantidad,
+      sinCobrar: true,
+    }),
+  );
+}
+
+/** Lo que baja: hoy no cambia nada, y entra al acabar lo pagado. */
+async function dejarloParaElFinal(
+  contexto: Contexto,
+  actual: SuscripcionDeStripe,
+  a: LoQuePaga,
+): Promise<SuscripcionDeStripe> {
+  const pagos = losPagos(contexto);
+  let s = await sinLoQueEsperabaAlBanco(contexto, actual);
+  if (s.cancelaAlAcabar) {
+    s = await conStripe(contexto, () =>
+      pagos.cambiarSuscripcion(s.id, { linea: s.linea, cancelarAlAcabar: false }),
+    );
+  }
+  return programar(contexto, s, a);
+}
+
+/** Lo que sube: se cobra hoy, y si el banco no lo aprueba no cambia nada, tampoco lo que hubiera pedido. */
+async function cambiarloHoy(
+  contexto: Contexto,
+  actual: SuscripcionDeStripe,
+  a: LoQueSePagara,
+  delReloj: boolean,
+): Promise<SuscripcionDeStripe> {
+  const pagos = losPagos(contexto);
+  const { iva } = await elCatalogo(contexto);
+  const de = loDeHoy(actual);
+  const pide = loQuePideDeStripe(actual);
+  const conSuPrecio = sigueConSuPrecio(de, a);
+  const quitaLaBaja = actual.cancelaAlAcabar && a.mantieneLoPedido !== true;
+  const siNoPasa = delReloj
+    ? ({ siNoPasa: 'impago' } as const)
+    : actual.calendario !== null || quitaLaBaja
+      ? ({ siNoPasa: 'nada' } as const)
+      : {};
+  const precio = conSuPrecio ? {} : { precio: await elPrecioDe(contexto, a) };
+  const nueva = await conStripe(contexto, () =>
+    pagos.cambiarSuscripcion(actual.id, {
+      linea: actual.linea,
+      cantidad: a.locales,
+      ...precio,
+      ...siNoPasa,
+      ...(actual.estadoDeStripe === 'trialing' ? { sinCobrar: true } : {}),
+      ...(a.momento === undefined ? {} : { momento: a.momento }),
+      ...(conSuPrecio || actual.iva === iva ? {} : { iva }),
+      ...(quitaLaBaja ? { cancelarAlAcabar: false } : {}),
+    }),
+  );
+  if (nueva.cambioSinPagar) throw new FalloDeAplicacion('pago_no_pasa');
+  if (nueva.calendario === null) return nueva;
+
+  // Ya está cobrado: si ahora fallara lo de detrás, el cambio vale igual. Se enseña lo que diga Stripe y
+  // se avisa a Estook, en vez de decirle a quien ha pagado que no ha pasado nada.
+  try {
+    if (a.mantieneLoPedido === true && pide !== null && de !== null) {
+      const sigue = loPedidoConLosLocales(pide, de, a.locales);
+      if (cuandoEntra(nueva, sigue) === 'al_acabar') return await programar(contexto, nueva, sigue);
+    }
+    return await sinCalendario(contexto, nueva);
+  } catch (fallo) {
+    await apuntarUnFallo(fallo, {
+      mensaje: 'se ha cobrado una subida y lo que había pedido para el final sigue programado',
+      correlacionId: contexto.correlacionId,
+      extra: { suscripcion: actual.id },
+    });
+    return nueva;
+  }
+}
+
+async function sinCalendario(
+  contexto: Contexto,
+  s: SuscripcionDeStripe,
+): Promise<SuscripcionDeStripe> {
+  const { calendario } = s;
+  if (calendario === null) return s;
+  await conStripe(contexto, () => losPagos(contexto).soltar(calendario));
+  return { ...s, calendario: null, programado: null };
+}
+
+/** Cambia lo que se paga, hoy o al acabar lo pagado. Dice cuándo ha entrado. */
+export async function cambiarLoQueSePaga(
+  contexto: Contexto,
+  organizacionId: string,
+  id: string,
+  a: LoQueSePagara,
+  quien: string,
+  porque: string,
+): Promise<'hoy' | 'al_acabar' | 'igual'> {
+  const pagos = losPagos(contexto);
+  // Dos cambios a la vez de la misma cuenta, uno detrás de otro: el segundo decide con lo que dejó el
+  // primero, y no se cobra dos veces ni se queda programado lo que no toca.
+  await deUnoEnUno(contexto, 'suscripcion', organizacionId);
+  const actual = await conStripe(contexto, () => pagos.leerSuscripcion(id));
+  const cuando = cuandoEntra(actual, a);
+  let nueva: SuscripcionDeStripe;
+  if (cuando === 'al_acabar') {
+    nueva = await dejarloParaElFinal(contexto, actual, a);
+  } else if (cuando === 'hoy') {
+    nueva = await cambiarloHoy(contexto, actual, a, quien === 'reloj');
+  } else {
+    // Quedarse como está: se quita lo que hubiera pedido.
+    nueva = await sinCalendario(contexto, await sinLoQueEsperabaAlBanco(contexto, actual));
+  }
+  await aplicarLoDeStripe(contexto, organizacionId, nueva, pagos.modo, quien, porque);
+  return cuando;
+}
+
+/** Deja la bajada pedida sin efecto, si todavía no ha llegado el día. */
+export async function quitarLoPedido(
+  contexto: Contexto,
+  organizacionId: string,
+  id: string,
+  quien: string,
+): Promise<void> {
+  const pagos = losPagos(contexto);
+  await deUnoEnUno(contexto, 'suscripcion', organizacionId);
+  const actual = await conStripe(contexto, () => pagos.leerSuscripcion(id));
+  const nueva = actual.programado === null ? actual : await sinCalendario(contexto, actual);
+  await aplicarLoDeStripe(
+    contexto,
+    organizacionId,
+    nueva,
+    pagos.modo,
+    quien,
+    'quita lo que había pedido',
+  );
+}
+
+/**
+ * Los locales, después de crear uno o de decir «Solo tengo estos». Un local más se cobra hoy y **no quita
+ * lo que hubiera pedido**: solo le pone los locales que hay ahora.
+ */
+export async function losLocalesQueSePagan(
+  contexto: Contexto,
+  organizacionId: string,
+  fila: Pick<
+    FilaDeSuscripcion,
+    'plan' | 'intervalo' | 'localesActivos' | 'localesPagados' | 'pide'
+  > & {
+    readonly stripeSuscripcion: string;
+  },
+  bajar: boolean,
+  quien: string,
+  porque: string,
+): Promise<void> {
+  if (fila.plan === null || fila.plan === 'pausa') return;
+  const activos = Math.max(1, fila.localesActivos);
+  const pagados = Math.max(1, fila.localesPagados ?? 1);
+  const hoy: LoQuePaga = {
+    plan: fila.plan,
+    intervalo: fila.intervalo ?? 'mes',
+    locales: pagados,
+  };
+  const cambiar = (a: LoQueSePagara) =>
+    cambiarLoQueSePaga(contexto, organizacionId, fila.stripeSuscripcion, a, quien, porque);
+
+  if (activos > pagados) {
+    await cambiar({ ...hoy, locales: activos, mantieneLoPedido: true });
+    return;
+  }
+  const { pide } = fila;
+  if (bajar) {
+    // Con otra bajada ya pedida, los locales van con ella.
+    if (activos < pagados) await cambiar({ ...(pide ?? hoy), locales: activos });
+    return;
+  }
+  // El local nuevo ya estaba pagado, pero lo pedido para el final contaba con uno menos.
+  if (pide !== null && pide.locales < activos) {
+    await cambiar({ plan: pide.plan, intervalo: pide.intervalo, locales: activos });
+  }
+}
+
+/** Darse de baja al acabar lo pagado, o seguir. Quita la bajada que hubiera pedida: vale lo último. */
+export async function pedirLaBaja(
+  contexto: Contexto,
+  organizacionId: string,
+  id: string,
+  baja: boolean,
+  quien: string,
+  porque: string,
+): Promise<SuscripcionDeStripe> {
+  const pagos = losPagos(contexto);
+  await deUnoEnUno(contexto, 'suscripcion', organizacionId);
+  const actual = await conStripe(contexto, () => pagos.leerSuscripcion(id));
+  // Seguir cuando no había baja no toca nada, tampoco una bajada que estuviera pedida.
+  if (!baja && !actual.cancelaAlAcabar) {
+    await aplicarLoDeStripe(contexto, organizacionId, actual, pagos.modo, quien, porque);
+    return actual;
+  }
+  const pide = loQuePideDeStripe(actual);
+  const suelta = await sinCalendario(contexto, await sinLoQueEsperabaAlBanco(contexto, actual));
+  try {
+    const nueva = await conStripe(contexto, () =>
+      pagos.cambiarSuscripcion(id, { linea: actual.linea, cancelarAlAcabar: baja }),
+    );
+    await aplicarLoDeStripe(contexto, organizacionId, nueva, pagos.modo, quien, porque);
+    return nueva;
+  } catch (fallo) {
+    // No se ha podido: lo que tenía pedido vuelve a su sitio.
+    if (pide !== null) await programar(contexto, suelta, pide).catch(() => undefined);
+    throw fallo;
+  }
+}
+
+// ── Lo que se enseña antes de confirmar ──────────────────────────────────────
+
+export interface LoQueSeCobraAlCambiar {
+  /** Si entra al confirmar o espera a que acabe lo pagado. */
+  readonly cuando: 'hoy' | 'al_acabar';
+  /** Lo que se cobra hoy, en céntimos y con el IVA. */
+  readonly hoy: number;
+  /** El siguiente cobro, con el IVA, y su día. Nulo si no va a haberlo: ha pedido la baja. */
+  readonly siguiente: { readonly importe: number; readonly dia: string | null } | null;
+  /** Cada cuánto se paga desde ese cobro. */
+  readonly cada: Intervalo;
+  /** Lo que deja sin efecto: la bajada o la baja que tenía pedidas. */
+  readonly quita: 'lo_pedido' | 'la_baja' | null;
+  /** Se manda de vuelta al confirmar, para cobrar lo mismo que se ha enseñado. */
+  readonly momento: number;
+}
+
+/** La cuota de un periodo con el IVA. Con el precio con el que entró, la que le dice Stripe. */
+function laCuotaConIva(s: SuscripcionDeStripe, a: LoQuePaga): number {
+  const suya =
+    s.importe !== null && sigueConSuPrecio(loDeHoy(s), a)
+      ? (s.importe / Math.max(1, s.cantidad)) * a.locales
+      : laCuota(a.plan, a.intervalo, a.locales);
+  return suya === null ? 0 : conIva(centimos(suya), 0.21);
+}
+
+/** Lo que costaría ese cambio, sin hacerlo: lo de hoy lo dice Stripe. */
+export async function loQueCostaria(
+  contexto: Contexto,
+  id: string,
+  a: LoQueSePagara,
+): Promise<LoQueSeCobraAlCambiar | null> {
+  const pagos = losPagos(contexto);
+  const momento = Math.floor(contexto.ahora.getTime() / 1000);
+  const actual = await conStripe(contexto, () => pagos.leerSuscripcion(id));
+  const cuando = cuandoEntra(actual, a);
+  if (cuando === 'igual') return null;
+
+  const de = loDeHoy(actual);
+  const pide = loQuePideDeStripe(actual);
+  const acaba = actual.pruebaHasta ?? actual.periodoHasta;
+  const quita =
+    a.mantieneLoPedido === true
+      ? null
+      : actual.cancelaAlAcabar
+        ? 'la_baja'
+        : pide !== null
+          ? 'lo_pedido'
+          : null;
+
+  if (cuando === 'al_acabar') {
+    return {
+      cuando,
+      hoy: 0,
+      siguiente: { importe: laCuotaConIva(actual, a), dia: acaba },
+      cada: a.intervalo,
+      quita,
+      momento,
+    };
+  }
+
+  const enPrueba = actual.estadoDeStripe === 'trialing';
+  const precio = sigueConSuPrecio(de, a) ? {} : { precio: await elPrecioDe(contexto, a) };
+  const hoy = enPrueba
+    ? 0
+    : await conStripe(contexto, () =>
+        pagos.loQueSeCobraria(id, {
+          linea: actual.linea,
+          cantidad: a.locales,
+          ...precio,
+          momento,
+        }),
+      );
+  // Al cambiar de cada cuánto se paga, el periodo empieza hoy.
+  const empiezaHoy = !enPrueba && de !== null && de.intervalo !== a.intervalo;
+  const dia = empiezaHoy
+    ? masMeses(hoyEnMadrid(contexto.ahora), a.intervalo === 'ano' ? 12 : 1)
+    : acaba;
+  const despues =
+    a.mantieneLoPedido === true && pide !== null && de !== null
+      ? loPedidoConLosLocales(pide, de, a.locales)
+      : a;
+  const seAcaba = actual.cancelaAlAcabar && a.mantieneLoPedido === true;
+  return {
+    cuando,
+    hoy,
+    siguiente: seAcaba ? null : { importe: laCuotaConIva(actual, despues), dia },
+    cada: despues.intervalo,
+    quita,
+    momento,
+  };
+}
+
+/** El instante que manda la pantalla vale una hora: después, se cuenta desde ahora. */
+export function elMomentoQueSeVio(contexto: Contexto, momento: number | undefined) {
+  const ahora = Math.floor(contexto.ahora.getTime() / 1000);
+  return momento !== undefined && momento <= ahora && ahora - momento < 3600 ? { momento } : {};
+}
+
+// ── Volver de la Pausa (0135) ────────────────────────────────────────────────
+
+/**
+ * De la Pausa al plan que tenía antes, con los locales de hoy. Entra al momento y se cobra la diferencia
+ * de lo que quede del mes. Lo llaman «Volver» en Ajustes → Suscripción y el reloj el día que la Pausa
+ * llega a sus seis meses.
+ */
+export async function volverDeLaPausa(
+  contexto: Contexto,
+  organizacionId: string,
+  fila: Pick<FilaDeSuscripcion, 'vuelveAPlan' | 'vuelveAIntervalo' | 'localesActivos'> & {
+    readonly stripeSuscripcion: string;
+  },
+  quien: string,
+  porque: string,
+  momento: { readonly momento?: number } = {},
+): Promise<CodigoDePlan> {
+  const plan = fila.vuelveAPlan ?? 'pro';
+  await cambiarLoQueSePaga(
+    contexto,
+    organizacionId,
+    fila.stripeSuscripcion,
+    {
+      plan,
+      intervalo: fila.vuelveAIntervalo ?? 'mes',
+      locales: Math.max(1, fila.localesActivos),
+      ...momento,
+    },
+    quien,
+    porque,
+  );
+  return plan;
+}

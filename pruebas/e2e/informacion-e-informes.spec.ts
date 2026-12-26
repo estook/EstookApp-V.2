@@ -34,9 +34,7 @@ test('Información: el periodo con sus flechas, y «En marcha» lleva aquí', as
   await page.screenshot({ path: info.outputPath('informacion-semana.png'), fullPage: true });
 });
 
-test('Informes: horas de venta, cocina, incidencias y las semanas', async ({
-  page,
-}, info) => {
+test('Informes: horas de venta, cocina, incidencias y las semanas', async ({ page }, info) => {
   await entrarEnLaApp(page, ROSA);
   await abrirSinQueSeCaiga(page, `${APP}#/negocio/informes/semana`);
   // Los locales de ejemplo no tienen mesas de Estook TPV: una tarjeta lo dice, y las semanas.

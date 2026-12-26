@@ -595,6 +595,7 @@ import { losGruposDeOpciones } from './consultas/opciones.ts';
 import { laCopa } from './consultas/la-copa.ts';
 import { lasBebidasParaAnadir, lasDosisDeLaCasaConsulta } from './consultas/bebidas.ts';
 import { misLocales } from './consultas/mis-locales.ts';
+import { compararRestaurantes, misRestaurantes } from './consultas/centro-de-control.ts';
 import { misPermisos } from './consultas/mis-permisos.ts';
 import { quienSoy } from './consultas/quien-soy.ts';
 import { quienTieneAcceso } from './consultas/quien-tiene-acceso.ts';
@@ -771,6 +772,8 @@ export const catalogo = {
     // A3 (0076) · si un código de vendedor vale, para la casilla de crear cuenta.
     [elCodigoDeVendedor.nombre]: elCodigoDeVendedor,
     [misLocales.nombre]: misLocales,
+    [misRestaurantes.nombre]: misRestaurantes,
+    [compararRestaurantes.nombre]: compararRestaurantes,
     [unLocal.nombre]: unLocal,
     // M3 · lo que necesitan el esqueleto y el buscador universal.
     [misPermisos.nombre]: misPermisos,

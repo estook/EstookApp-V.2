@@ -199,16 +199,16 @@ describe('quién las ve y quién las hace', () => {
 
   it('sin la migración, contar da lo mismo y no se rompe nada', async () => {
     const sql = (cual: string) =>
-      readFile(
-        new URL(`../migraciones/0192_las_cifras_de_cada_dia${cual}.sql`, import.meta.url),
-        'utf8',
-      );
-    await bar.base.bd.exec(await sql('.revertir'));
+      readFile(new URL(`../migraciones/${cual}.sql`, import.meta.url), 'utf8');
+    // La 0196 va encima de esta: se quita antes y se pone después.
+    await bar.base.bd.exec(await sql('0196_el_centro_de_control.revertir'));
+    await bar.base.bd.exec(await sql('0192_las_cifras_de_cada_dia.revertir'));
     losDatos(
       await bar.api.consultar(await bar.enEstook(), 'lo_que_se_vende', { periodo: 'semana' }),
     );
     await unaVenta();
-    await bar.base.bd.exec(await sql(''));
+    await bar.base.bd.exec(await sql('0192_las_cifras_de_cada_dia'));
+    await bar.base.bd.exec(await sql('0196_el_centro_de_control'));
     await cuadra('con la migración puesta otra vez');
   });
 });

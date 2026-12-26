@@ -1,5 +1,8 @@
 import {
+  CUARTOS_DEL_DIA,
   alCentimo,
+  elCuartoDeHora,
+  elMinutoDeLaJornada,
   fechaOperativa,
   jornadaDe,
   jornadasEntre,
@@ -61,6 +64,11 @@ export interface LoDeUnDia extends LoDeUnTrozo {
   readonly dia: string;
   readonly ivaTotal: number;
   readonly ivaSin: number;
+}
+
+/** Y lo de cada cuarto de hora (0230), para guardarlo. Nulo sin mesas: el cierre solo da el total. */
+interface LoDeUnDiaConSusHoras extends LoDeUnDia {
+  readonly porCuartos: readonly number[] | null;
 }
 
 export interface LasCifras {
@@ -208,13 +216,31 @@ export async function loDelCierreEntre(
   return [...dias.values()].reduce<LoDelCierre | null>(sumarLosCierres, null);
 }
 
+/** Lo cobrado menos lo devuelto en cada cuarto de hora, desde la hora de corte. */
+function loDeCadaCuarto(
+  lineas: readonly LineaVendida[],
+  devuelto: readonly { readonly en: Date; readonly importe: number }[],
+  minutoDe: (instante: Date) => number,
+): readonly number[] | null {
+  const vendidas = lineas.filter(seVendio);
+  if (vendidas.length === 0) return null;
+  const cuartos = Array.from({ length: CUARTOS_DEL_DIA }, () => 0);
+  const sumar = (instante: Date, importe: number) => {
+    const i = elCuartoDeHora(minutoDe(instante));
+    cuartos[i] = (cuartos[i] ?? 0) + importe;
+  };
+  for (const l of vendidas) sumar(new Date(l.pedidaEn), importeDe(l));
+  for (const d of devuelto) sumar(d.en, -d.importe);
+  return cuartos;
+}
+
 /** Se cuenta de una lectura, y se reparte por días. */
-export async function contarLosDias(
+async function contarConSusHoras(
   contexto: Contexto,
   localId: string,
   desde: FechaOperativa,
   hasta: FechaOperativa,
-): Promise<readonly LoDeUnDia[]> {
+): Promise<readonly LoDeUnDiaConSusHoras[]> {
   const local = await elRelojYElFisco(contexto, localId);
   const [lineas, mesas, cierres] = await Promise.all([
     lasLineasVendidas(contexto, localId, desde, hasta),
@@ -246,7 +272,21 @@ export async function contarLosDias(
     cierre: cierres.get(dia) ?? null,
     ivaTotal: Number(iva.get(dia)?.total ?? 0),
     ivaSin: Number(iva.get(dia)?.sin ?? 0),
+    porCuartos: loDeCadaCuarto(lineasDe.get(dia) ?? [], devueltoDe.get(dia) ?? [], (instante) =>
+      elMinutoDeLaJornada(instante, local.zonaHoraria, local.corte),
+    ),
   }));
+}
+
+const sinSusHoras = ({ porCuartos: _, ...dia }: LoDeUnDiaConSusHoras): LoDeUnDia => dia;
+
+export async function contarLosDias(
+  contexto: Contexto,
+  localId: string,
+  desde: FechaOperativa,
+  hasta: FechaOperativa,
+): Promise<readonly LoDeUnDia[]> {
+  return (await contarConSusHoras(contexto, localId, desde, hasta)).map(sinSusHoras);
 }
 
 /** Si está la tabla de la 0192. La API puede ir antes que la migración (lección 225). */
@@ -258,6 +298,46 @@ export async function hayCifrasGuardadas(contexto: Contexto): Promise<boolean> {
   `;
   estaLaTabla = fila?.si === true;
   return estaLaTabla;
+}
+
+/** Si está la columna de la 0196. */
+let estanLosCuartos = false;
+async function hayCuartosGuardados(contexto: Contexto): Promise<boolean> {
+  if (estanLosCuartos) return true;
+  const [fila] = await contexto.sql<{ si: boolean }[]>`
+    select exists (select 1 from pg_attribute
+                    where attrelid = to_regclass('estook.cifra_del_dia')
+                      and attname = 'por_cuartos' and not attisdropped) as si
+  `;
+  estanLosCuartos = fila?.si === true;
+  return estanLosCuartos;
+}
+
+/**
+ * **Lo de cada cuarto de hora de unos días** de varios locales (0230). Se pide después de `loDeCadaDia`, que
+ * es quien los pone al día. Vacío sin la migración: entonces no se compara con nada, y se dice.
+ */
+export async function losCuartosDeEsosDias(
+  contexto: Contexto,
+  locales: readonly string[],
+  dias: readonly FechaOperativa[],
+): Promise<ReadonlyMap<string, ReadonlyMap<string, readonly number[]>>> {
+  const salida = new Map<string, Map<string, readonly number[]>>();
+  if (!(await hayCifrasGuardadas(contexto)) || !(await hayCuartosGuardados(contexto)))
+    return salida;
+  const filas = await contexto.sql<{ local_id: string; dia: string; cuartos: string }[]>`
+    select c.local_id::text as local_id, to_char(c.dia, 'YYYY-MM-DD') as dia,
+           c.por_cuartos::text as cuartos
+      from estook.cifra_del_dia c
+     where c.local_id = any (${comoLista(locales)}::text::uuid[])
+       and c.dia = any (${comoLista(dias)}::text::date[])
+       and c.por_cuartos is not null
+  `;
+  for (const f of filas) {
+    const suyos = salida.get(f.local_id) ?? new Map<string, readonly number[]>();
+    salida.set(f.local_id, suyos.set(f.dia, JSON.parse(f.cuartos) as number[]));
+  }
+  return salida;
 }
 
 /**
@@ -279,7 +359,8 @@ async function hacerLosDias(
     delete from estook.dia_cambiado
      where local_id = ${localId}::uuid and dia between ${desde}::date and ${hasta}::date
   `;
-  const dias = await contarLosDias(contexto, localId, desde, hasta);
+  const conSusHoras = await contarConSusHoras(contexto, localId, desde, hasta);
+  const dias = conSusHoras.map(sinSusHoras);
   const filas = dias.map((d) => ({
     dia: d.dia,
     lineas: d.lineas,
@@ -313,6 +394,16 @@ async function hacerLosDias(
            cierre_tickets = excluded.cierre_tickets, cierre_platos = excluded.cierre_platos,
            iva_total = excluded.iva_total, iva_sin = excluded.iva_sin, hecha_en = excluded.hecha_en
   `;
+  if (await hayCuartosGuardados(contexto)) {
+    const cuartos = conSusHoras.map((d) => ({ dia: d.dia, por_cuartos: d.porCuartos }));
+    await contexto.sql`
+      update estook.cifra_del_dia c
+         set por_cuartos = nullif(x.por_cuartos, 'null'::jsonb)
+        from jsonb_to_recordset(${JSON.stringify(cuartos)}::text::jsonb)
+               as x (dia date, por_cuartos jsonb)
+       where c.local_id = ${localId}::uuid and c.dia = x.dia
+    `;
+  }
   return dias;
 }
 
@@ -327,23 +418,13 @@ export function enTramos(dias: readonly string[]): readonly (readonly [string, s
   return tramos;
 }
 
-/**
- * **Lo de cada día de unos locales**, para quien ve sus ventas. Sale de lo guardado, y se cuenta solo lo que
- * falta o ha cambiado. Sin la migración, se cuenta todo.
- */
-export async function loDeCadaDia(
+/** Lo que hay guardado y al día, por local y día. Lo que falta o ha cambiado no sale. */
+export async function loGuardadoDeCadaDia(
   contexto: Contexto,
   locales: readonly string[],
   desde: FechaOperativa,
   hasta: FechaOperativa,
-): Promise<ReadonlyMap<string, readonly LoDeUnDia[]>> {
-  const salida = new Map<string, readonly LoDeUnDia[]>();
-  if (!(await hayCifrasGuardadas(contexto))) {
-    for (const id of locales) {
-      salida.set(id, await contarLosDias(contexto, id, desde, hasta));
-    }
-    return salida;
-  }
+): Promise<ReadonlyMap<string, Map<string, LoDeUnDia>>> {
   const guardadas = await contexto.sql<
     {
       local_id: string;
@@ -396,6 +477,27 @@ export async function loDeCadaDia(
       ivaSin: Number(f.iva_sin),
     });
   }
+  return porLocal;
+}
+
+/**
+ * **Lo de cada día de unos locales**, para quien ve sus ventas. Sale de lo guardado, y se cuenta solo lo que
+ * falta o ha cambiado. Sin la migración, se cuenta todo.
+ */
+export async function loDeCadaDia(
+  contexto: Contexto,
+  locales: readonly string[],
+  desde: FechaOperativa,
+  hasta: FechaOperativa,
+): Promise<ReadonlyMap<string, readonly LoDeUnDia[]>> {
+  const salida = new Map<string, readonly LoDeUnDia[]>();
+  if (!(await hayCifrasGuardadas(contexto))) {
+    for (const id of locales) {
+      salida.set(id, await contarLosDias(contexto, id, desde, hasta));
+    }
+    return salida;
+  }
+  const porLocal = await loGuardadoDeCadaDia(contexto, locales, desde, hasta);
   const todos = jornadasEntre(desde, masDias(hasta, 1));
   for (const [id, dias] of porLocal) {
     for (const [a, b] of enTramos(todos.filter((dia) => !dias.has(dia)))) {
@@ -428,8 +530,8 @@ export async function lasCifrasDelPeriodo(
   return lasCifrasDe(juntarLosDias(dias), iva);
 }
 
-/** Hasta dónde se guarda hacia atrás: para comparar un mes con el mismo del año pasado. */
-const DIAS_HACIA_ATRAS = 400;
+/** Hasta dónde se guarda hacia atrás: para comparar un año con el anterior (0230). */
+export const DIAS_HACIA_ATRAS = 750;
 /** De cada vez, un mes. */
 const DIAS_DE_CADA_VEZ = 31;
 

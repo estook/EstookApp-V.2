@@ -42,6 +42,7 @@ import { LosAlergenos } from './Alergenos.tsx';
 import { AnilloDelCoste } from './AnilloDelCoste.tsx';
 import { ElEscandalloDelPlato } from './ElEscandalloDelPlato.tsx';
 import { FichaTecnica } from './FichaTecnica.tsx';
+import { LoQueDejaCadaPlato } from './LoQueDejaCadaPlato.tsx';
 import {
   NOMBRE_DE_LA_UNIDAD,
   comoPorcentaje,
@@ -307,7 +308,7 @@ function Resumen({
   readonly alAbrir: (ficha: QueFicha) => void;
 }) {
   const navegar = useNavigate();
-  const { permisos } = usarSesion();
+  const { permisos, yo } = usarSesion();
   const { cifras } = datos;
   const seVe = seVeDe(datos);
 
@@ -344,58 +345,66 @@ function Resumen({
     .filter((p) => p.coste?.semaforo === 'rojo' || p.coste?.semaforo === 'ambar')
     .sort((a, b) => (b.coste?.foodCost ?? 0) - (a.coste?.foodCost ?? 0));
   const conEscandallo = cifras.platos - cifras.sinFicha;
+  // Sin ventas de cada plato, lo primero es lo que deja cada uno (0232, lámina 14).
+  const loQueDeja = yo?.cuenta?.enGestion === true && datos.conImportes;
 
   return (
     <Mosaico>
-      <Pieza entera>
-        <Tarjeta
-          titulo="Estado de los escandallos"
-          acento={ACENTO}
-          icono={<IconoEscandallos size={18} />}
-        >
-          <div className="flex flex-col gap-e4">
-            <dl className="grid grid-cols-2 gap-e3 sm:grid-cols-4">
-              <Dato
-                nombre="Con escandallo"
-                valor={`${String(conEscandallo)} de ${String(cifras.platos)}`}
+      {loQueDeja ? (
+        <Pieza entera>
+          <LoQueDejaCadaPlato datos={datos} alAbrir={alAbrir} />
+        </Pieza>
+      ) : (
+        <Pieza entera>
+          <Tarjeta
+            titulo="Estado de los escandallos"
+            acento={ACENTO}
+            icono={<IconoEscandallos size={18} />}
+          >
+            <div className="flex flex-col gap-e4">
+              <dl className="grid grid-cols-2 gap-e3 sm:grid-cols-4">
+                <Dato
+                  nombre="Con escandallo"
+                  valor={`${String(conEscandallo)} de ${String(cifras.platos)}`}
+                />
+                {cifras.conFichaTecnica !== undefined && (
+                  <Dato nombre="Con ficha técnica" valor={String(cifras.conFichaTecnica)} />
+                )}
+                {datos.conImportes && (
+                  <>
+                    <Dato
+                      nombre="Food cost de la carta"
+                      valor={
+                        cifras.foodCostMedio === null || cifras.foodCostMedio === undefined
+                          ? '—'
+                          : comoPorcentaje(cifras.foodCostMedio)
+                      }
+                      {...(datos.objetivo === null || datos.objetivo === undefined
+                        ? {}
+                        : { debajo: `objetivo ${comoPorcentaje(datos.objetivo * 100)}` })}
+                    />
+                    <Dato
+                      nombre="Pierden en un canal"
+                      valor={String(cifras.pierden ?? 0)}
+                      {...((cifras.pierden ?? 0) > 0 ? { mal: true } : {})}
+                    />
+                  </>
+                )}
+              </dl>
+              <Proporcion
+                titulo="Platos con escandallo"
+                soloLaBarra
+                trozos={[
+                  { que: 'Con escandallo', cuantos: conEscandallo, tono: 'bien' },
+                  { que: 'Sin escandallo', cuantos: cifras.sinFicha, tono: 'neutro' },
+                ]}
               />
-              {cifras.conFichaTecnica !== undefined && (
-                <Dato nombre="Con ficha técnica" valor={String(cifras.conFichaTecnica)} />
-              )}
-              {datos.conImportes && (
-                <>
-                  <Dato
-                    nombre="Food cost de la carta"
-                    valor={
-                      cifras.foodCostMedio === null || cifras.foodCostMedio === undefined
-                        ? '—'
-                        : comoPorcentaje(cifras.foodCostMedio)
-                    }
-                    {...(datos.objetivo === null || datos.objetivo === undefined
-                      ? {}
-                      : { debajo: `objetivo ${comoPorcentaje(datos.objetivo * 100)}` })}
-                  />
-                  <Dato
-                    nombre="Pierden en un canal"
-                    valor={String(cifras.pierden ?? 0)}
-                    {...((cifras.pierden ?? 0) > 0 ? { mal: true } : {})}
-                  />
-                </>
-              )}
-            </dl>
-            <Proporcion
-              titulo="Platos con escandallo"
-              soloLaBarra
-              trozos={[
-                { que: 'Con escandallo', cuantos: conEscandallo, tono: 'bien' },
-                { que: 'Sin escandallo', cuantos: cifras.sinFicha, tono: 'neutro' },
-              ]}
-            />
-          </div>
-        </Tarjeta>
-      </Pieza>
+            </div>
+          </Tarjeta>
+        </Pieza>
+      )}
 
-      {datos.conImportes && <LoQueHaCambiado alAbrir={alAbrir} />}
+      {datos.conImportes && !loQueDeja && <LoQueHaCambiado alAbrir={alAbrir} />}
 
       {pierden.length > 0 && (
         <Tarjeta
@@ -413,7 +422,7 @@ function Resumen({
         </Tarjeta>
       )}
 
-      <VendidosSinEscandallo datos={datos} alAbrir={alAbrir} />
+      {yo?.cuenta?.enGestion !== true && <VendidosSinEscandallo datos={datos} alAbrir={alAbrir} />}
 
       {sinEscandallo.length > 0 && (
         <Tarjeta
@@ -457,7 +466,7 @@ function Resumen({
         </Tarjeta>
       )}
 
-      {sinEscandallo.length === 0 && pierden.length === 0 && pasan.length === 0 && (
+      {!loQueDeja && sinEscandallo.length === 0 && pierden.length === 0 && pasan.length === 0 && (
         <Tarjeta>
           <EstadoVacio
             dibujo="todo-en-orden"

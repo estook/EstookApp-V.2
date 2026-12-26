@@ -1,0 +1,167 @@
+/* El Almacén del plan de gestión (0232, lámina 10), con las piezas de `centro/centro.css`. */
+.ga-ultimo {
+  margin-top: -6px;
+  font-size: calc(14px * var(--e));
+  color: var(--color-texto-suave);
+}
+.ga-botones {
+  flex-direction: row;
+  gap: 10px;
+  padding: 0;
+}
+.ga-gastado {
+  padding: 16px 14px;
+}
+.ga-gastado h2 {
+  font-size: calc(17px * var(--e));
+  line-height: 1.35;
+  font-weight: 700;
+}
+.ga-gastado .de {
+  margin-top: 1px;
+  font-size: calc(14px * var(--e));
+  line-height: 1.45;
+  color: var(--color-texto-suave);
+}
+.ga-gastado dl > div {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 6px 0;
+  font-size: calc(14px * var(--e));
+}
+.ga-gastado dl i {
+  order: 2;
+  font-style: normal;
+  font-weight: 600;
+}
+.ga-gastado dt {
+  flex: 1;
+  color: var(--color-texto-suave);
+}
+.ga-gastado dd {
+  order: 3;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ga-gastado .total {
+  margin-top: 3px;
+  border-top: 1px solid var(--linea);
+  padding-top: 11px;
+  font-size: calc(17px * var(--e));
+}
+.ga-gastado .total i {
+  display: none;
+}
+.ga-gastado .total dt {
+  font-weight: 700;
+  color: var(--color-texto);
+}
+.ga-gastado .frase {
+  margin-top: 4px;
+  font-size: calc(14px * var(--e));
+  line-height: 1.5;
+}
+.ga-gastado .cuenta {
+  margin-top: 8px;
+}
+.ga-dos {
+  display: grid;
+  align-items: start;
+  gap: 14px;
+}
+.ga-segun {
+  margin-left: auto;
+  text-align: right;
+  font-size: calc(13.5px * var(--e));
+  font-weight: 500;
+  color: var(--color-texto-suave);
+}
+.ga-nada {
+  padding: 14px 22px;
+  font-size: calc(14px * var(--e));
+  color: var(--color-texto-suave);
+}
+.ga-todos {
+  width: 100%;
+  min-height: 44px;
+  border-top: 1px solid var(--linea);
+  font-size: calc(14px * var(--e));
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+@media (max-width: 639px) {
+  .ga-botones {
+    width: 100%;
+  }
+  .ga-botones > * {
+    flex: 1;
+    padding: 0 10px;
+  }
+}
+@media (min-width: 768px) {
+  .ga-gastado {
+    padding: 20px 22px;
+  }
+}
+@media (min-width: 1000px) {
+  .ga-dos {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .ga-gastado .cuenta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    margin-top: 12px;
+  }
+  .ga-gastado dl {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+  }
+  .ga-gastado dl > div {
+    position: relative;
+    display: block;
+    padding: 0;
+  }
+  .ga-gastado dl > div + div {
+    padding-left: 34px;
+  }
+  .ga-gastado dl i {
+    position: absolute;
+    left: 0;
+    bottom: 5px;
+    font-size: calc(20px * var(--e));
+    font-weight: 400;
+    color: var(--color-texto-suave);
+  }
+  .ga-gastado dd {
+    font-size: calc(23px * var(--e));
+    line-height: 1.35;
+  }
+  .ga-gastado dl .total {
+    margin: 0 0 0 34px;
+    border: 0;
+    border-radius: 14px;
+    background: light-dark(#fdeed8, rgba(255, 166, 77, 0.16));
+    padding: 10px 18px;
+    font-size: calc(14px * var(--e));
+  }
+  .ga-gastado .total i {
+    display: block;
+    left: -34px;
+    bottom: 14px;
+  }
+  .ga-gastado .total dt {
+    font-weight: 500;
+    color: var(--color-texto-suave);
+  }
+  .ga-gastado .frase {
+    max-width: 300px;
+    margin: 0;
+  }
+}

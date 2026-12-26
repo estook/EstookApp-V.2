@@ -17,7 +17,7 @@ import { Esqueleto } from './Esqueleto.tsx';
 import { Panel } from './panel/Panel.tsx';
 import { PantallaDeApp } from './pantallas/PantallaDeApp.tsx';
 // Las pantallas, aparte del paquete inicial (0084): se traen al entrar o en segundo plano.
-import { Ajustes, ElCentro, ElChat, ElHorario, MiFicha } from './pantallas/lasPantallas.ts';
+import { Ajustes, ElChat, ElHorario, MiFicha } from './pantallas/lasPantallas.ts';
 // Mis fichajes, en el paquete inicial: es de lo que se abre sin señal (0084).
 import { MisFichajes } from './equipo/MisFichajes.tsx';
 import { ElegirPlan } from './sesion/ElegirPlan.tsx';
@@ -39,6 +39,14 @@ import {
 import { ProveedorDeSesion } from './sesion/ProveedorDeSesion.tsx';
 import { usarSesion } from './sesion/Sesion.tsx';
 import { ElArranque } from './sesion/ElArranque.tsx';
+
+/**
+ * El Centro de control (0230), aparte y sin precargar: quien lleva un solo restaurante no lo baja. No va en
+ * `lasPantallas` porque él las usa, y sería un círculo.
+ */
+const ElCentro = lazy(async () => ({
+  default: (await import('./centro/ElCentro.tsx')).ElCentro,
+}));
 
 /**
  * El alta, **aparte del paquete inicial**.
